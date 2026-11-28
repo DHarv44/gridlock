@@ -9,6 +9,42 @@ import { lambert, UNIT } from './instancing';
 
 interface Slot { mesh: THREE.InstancedMesh; index: number; part: (typeof STREET_PROPS)[number]['parts'][number] }
 
+function stopSign() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#b92121';
+  ctx.fillRect(0, 0, 128, 128);
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const angle = (i + 0.5) * Math.PI / 4;
+    const x = 64 + 59 * Math.cos(angle), y = 64 + 59 * Math.sin(angle);
+    if (i === 0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  }
+  ctx.closePath();
+  ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 34px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('STOP', 64, 65);
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const face = new THREE.CircleGeometry(0.5, 8, Math.PI / 8).translate(0, 0.5, 0);
+  const back = face.clone().rotateY(Math.PI).translate(0, 0, -0.025);
+  // One instanced mesh for both faces, with a plain metal reverse.
+  const geometry = face.toNonIndexed(), reverse = back.toNonIndexed();
+  for (const key of ['position', 'normal', 'uv']) {
+    const a = geometry.getAttribute(key), b = reverse.getAttribute(key);
+    geometry.setAttribute(key, new THREE.Float32BufferAttribute([...a.array, ...b.array], a.itemSize));
+  }
+  geometry.addGroup(0, 24, 0);
+  geometry.addGroup(24, 24, 1);
+  return {geometry, materials: [new THREE.MeshLambertMaterial({map}), new THREE.MeshLambertMaterial({color: '#a6a7aa'})]};
+}
+
 export class StreetPropsView {
   /** Lamp heads, for the night glows: `off` once the post is down. */
   readonly lamps: { x: number; y: number; off?: boolean }[] = [];
@@ -23,23 +59,24 @@ export class StreetPropsView {
   private meshes: THREE.InstancedMesh[] = [];
 
   constructor(scene: THREE.Scene, readonly props: Breakables) {
-    const count = { cyl: 0, box: 0 };
+    const count = { cyl: 0, box: 0, stopFace: 0 };
     for (const p of props.list) for (const part of STREET_PROPS[p.kind].parts) count[part.shape]++;
-    const make = (geo: THREE.BufferGeometry, n: number) => {
-      const mesh = new THREE.InstancedMesh(geo, lambert(), Math.max(1, n));
+    const make = (geo: THREE.BufferGeometry, n: number, material: THREE.Material | THREE.Material[] = lambert()) => {
+      const mesh = new THREE.InstancedMesh(geo, material, Math.max(1, n));
       mesh.castShadow = true; mesh.receiveShadow = true;
       mesh.count = n;
       scene.add(mesh);
       this.meshes.push(mesh);
       return mesh;
     };
-    const meshes = { cyl: make(UNIT.cyl(8), count.cyl), box: make(UNIT.box(), count.box) };
-    const used = { cyl: 0, box: 0 };
+    const meshes = { cyl: make(UNIT.cyl(8), count.cyl), box: make(UNIT.box(), count.box),
+      stopFace: count.stopFace ? (() => { const sign = stopSign(); return make(sign.geometry, count.stopFace, sign.materials); })() : undefined };
+    const used = { cyl: 0, box: 0, stopFace: 0 };
     const col = new THREE.Color();
     props.list.forEach((p, i) => {
       const slots: Slot[] = [];
       for (const part of STREET_PROPS[p.kind].parts) {
-        const mesh = meshes[part.shape], index = used[part.shape]++;
+        const mesh = meshes[part.shape]!, index = used[part.shape]++;
         mesh.setColorAt(index, col.set(part.color));
         slots.push({ mesh, index, part });
         if (part.lamp) { this.lampOf.set(i, this.lamps.length); this.lamps.push({ x: p.x + p.ox * (part.out ?? 0), y: p.y + p.oy * (part.out ?? 0) }); }
@@ -133,10 +170,15 @@ export class StreetPropsView {
       // Standing: the part's own spot, its long side out over the road for an arm.
       const along = p.ox !== 0 ? [sz, sy, sx] : [sx, sy, sz];
       this.m.compose(this.v.set(p.ox * out, y, p.oy * out), this.q.identity(), this.sc.set(along[0], along[1], along[2]));
+      if (part.shape === 'stopFace') {
+        this.q.setFromEuler(this.signRotation.set(-0.12, Math.atan2(p.ox, p.oy), 0, 'YXZ'));
+        this.m.compose(this.v.set(0, y, 0), this.q, this.sc.set(sx, sy, 1));
+      }
       s.mesh.setMatrixAt(s.index, this.m.premultiply(pivot));
     }
   }
 
+  private signRotation = new THREE.Euler();
   private pivot = new THREE.Matrix4();
   private r1 = new THREE.Matrix4();
   private r2 = new THREE.Matrix4();

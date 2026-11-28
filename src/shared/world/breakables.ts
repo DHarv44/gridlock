@@ -3,6 +3,7 @@
 // the server, the client's prediction and the drawing agree. Fast enough, a vehicle knocks it flat
 // and loses a little speed; slower, it's in the way like a wall. Shared physics: pure.
 import { STREET_PROPS, ZONES } from '../packs';
+import { hasStopSign } from './traffic';
 import { Rng } from '../rng';
 import type { Body } from '../sim/physics';
 import { type City, LANE_W, type RoadNode } from './cityTypes';
@@ -48,6 +49,16 @@ export class Breakables {
       }
     });
     this.onKerbs(city);
+    // Append signs so fallen furniture in existing saves keeps its index.
+    const kind = STREET_PROPS.findIndex(s => s.along === 'stop');
+    if (kind >= 0) for (const node of city.nodes) for (const id of node.segs) {
+      const road = city.segs[id];
+      if (!hasStopSign(node, road.axis)) continue;
+      const dir = road.b === node.id ? 1 : -1;
+      const hx = road.axis === 'h' ? dir : 0, hy = road.axis === 'v' ? dir : 0;
+      const back = (hx ? node.wv : node.wh) / 2 + 1.5, right = road.width / 2 + 0.65;
+      this.list.push({kind, x: node.x - hx * back - hy * right, y: node.y - hy * back + hx * right, ox: -hx, oy: -hy});
+    }
     this.list.forEach((p, i) => {
       const k = this.key(Math.floor(p.x / CELL), Math.floor(p.y / CELL));
       const arr = this.cells.get(k);

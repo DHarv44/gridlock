@@ -37,4 +37,9 @@ export const STREET_PROPS: StreetPropSpec[] = [
     id: 'mailbox', name: 'Mailbox', radius: 0.26, knockSpeed: 3, carDamage: 6, slow: 0.93, along: 'kerb', perBlock: [0, 1], busyOnly: true,
     parts: [{ shape: 'box', w: 0.45, h: 1.0, color: '#b0302a' }],
   },
+  {
+    id: 'stop', name: 'Stop sign', along: 'stop', radius: 0.1, knockSpeed: 3, carDamage: 6, slow: 0.95,
+    parts: [{shape: 'cyl', w: 0.09, h: 2.25, color: '#9a9da0'},
+      {shape: 'stopFace', w: 0.9, h: 0.9, y: 1.9, color: '#ffffff'}],
+  },
 ];

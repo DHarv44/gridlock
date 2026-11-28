@@ -34,6 +34,7 @@ export interface RoadNode {
   x: number; y: number;
   segs: number[];
   lights: boolean;
+  stopAxis?: 'all' | 'h' | 'v';
   wv: number;           // width of the vertical road through this node
   wh: number;           // width of the horizontal road through this node
 }

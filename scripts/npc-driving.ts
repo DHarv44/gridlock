@@ -1,3 +1,6 @@
+import { Breakables } from '../src/shared/world/breakables';
+import { hasStopSign } from '../src/shared/world/traffic';
+import { STREET_PROPS } from '../src/shared/packs';
 import assert from 'node:assert/strict';
 import { updateVehicles } from '../src/server/game/systems/movement';
 import { obbVsObb } from '../src/shared/sim/dynamic';
@@ -408,4 +411,50 @@ for (const dir of [1, -1] as const) {
     assert(!obbVsObb(box(car), box(suv)), 'driver clears SUV at junction entry');
   }
   assert((car.body.y - node.y) * dir >= 18, 'clear the blocked entry from direction ' + dir);
+}
+
+// Compare generated physical signs with the approaches the traffic AI obeys.
+{
+  const scene = new World(1337);
+  const signs = new Breakables(scene.city).list.filter(p => STREET_PROPS[p.kind].id === 'stop');
+  const counts = new Set<number>();
+  let approaches = 0;
+  for (const n of scene.city.nodes) {
+    const arms = n.segs.map(id => scene.city.segs[id]).filter(s => hasStopSign(n, s.axis));
+    counts.add(arms.length);
+    approaches += arms.length;
+    for (const s of arms) {
+      const dir = s.b === n.id ? 1 : -1;
+      const lane = laneOf(scene, s, dir, 0);
+      assert(signs.some(p => p.ox === -lane.hx && p.oy === -lane.hy &&
+        Math.abs((p.x-lane.ex)*lane.hx + (p.y-lane.ey)*lane.hy) < 0.1 &&
+        Math.abs((p.y-lane.ey)*lane.hx - (p.x-lane.ex)*lane.hy - (s.width/2 + 0.65 - 1.8)) < 0.1));
+    }
+  }
+  assert.equal(signs.length, approaches);
+  for (const count of [1,2,3,4]) assert(counts.has(count), 'generated ' + count + ' signed approaches');
+  const n = scene.city.nodes.find(n => n.segs.length === 4 && n.stopAxis !== 'all' && n.stopAxis)!;
+  const signedRoad = scene.city.segs[n.segs.find(id => hasStopSign(n, scene.city.segs[id].axis))!];
+  const lane = laneOf(scene, signedRoad, signedRoad.b === n.id ? 1 : -1, 0);
+  const car = spawnVehicle(scene, vehicleIndex('sedan'), lane.ex - 18 * lane.hx, lane.ey - 18 * lane.hy, Math.atan2(lane.hy, lane.hx));
+  const npc = spawnPed(scene, pedIndex('civilian'), car.body.x, car.body.y);
+  seatPed(scene, npc, car, 0);
+  car.body.vx = lane.hx * 8; car.body.vy = lane.hy * 8;
+  let dwell = 0, longest = 0, crossed = false;
+  for (let i = 0; i < 600 && !crossed; i++) {
+    scene.time += 1/30; scene.rebuildHashes(); cruise(scene,car,npc,1/30);
+    stepVehicle(car.body,car.spec,car.ctl,1/30,scene.statics,true);
+    const ahead = (lane.ex-car.body.x)*lane.hx + (lane.ey-car.body.y)*lane.hy;
+    dwell = ahead >= 0 && ahead < car.spec.length/2 + 1.1 && Math.hypot(car.body.vx,car.body.vy) < 0.2 ? dwell + 1/30 : 0;
+    longest = Math.max(longest, dwell);
+    crossed = ahead < -1;
+  }
+  assert(crossed && longest >= 0.75, 'full stop at the signed line before proceeding');
+  const through = scene.city.segs[n.segs.find(id => !hasStopSign(n, scene.city.segs[id].axis))!];
+  const main = laneOf(scene, through, through.b === n.id ? 1 : -1, 0);
+  const moving = spawnVehicle(scene, vehicleIndex('sedan'), main.ex - 14*main.hx, main.ey - 14*main.hy, Math.atan2(main.hy,main.hx));
+  moving.body.vx = 10*main.hx; moving.body.vy = 10*main.hy;
+  Object.assign(car.body, {x:lane.ex-2*lane.hx, y:lane.ey-2*lane.hy, vx:0, vy:0});
+  scene.rebuildHashes();
+  assert(!mayEnter(scene,car,n,signedRoad.axis,null), 'signed side yields to approaching through traffic');
 }

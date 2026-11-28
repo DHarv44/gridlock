@@ -208,10 +208,36 @@ export function genGraph(L: RoadLayout): { nodes: RoadNode[]; segs: Segment[]; b
       add('v', node(i, j), node(i, j + 1), xs[i], false, trail);
     }
   }
+  // Measure uninterrupted streets in blocks. A substantially longer through
+  // street gets priority over the shorter side street at local crossings.
+  const spans = segs.map(() => 0);
+  for (const road of segs) {
+    if (spans[road.id] || road.trail) continue;
+    const chain = [road];
+    const seen = new Set([road.id]);
+    for (const part of chain) for (const end of [part.a, part.b]) {
+      for (const id of nodes[end].segs) {
+        if (seen.has(id) || segs[id].axis !== road.axis || segs[id].trail) continue;
+        seen.add(id);
+        chain.push(segs[id]);
+      }
+    }
+    for (const part of chain) spans[part.id] = chain.length;
+  }
   for (const n of nodes) {
     n.lights = WORLD.modern && n.segs.length >= 3 && (xs[n.i].arterial || ys[n.j].arterial);
     // Where only trails meet, the crossing is trail-sized and has no lights.
     if (n.segs.every((s) => segs[s].trail)) { n.wv = Math.min(n.wv, TRAIL_W); n.wh = Math.min(n.wh, TRAIL_W); n.lights = false; }
+    if (WORLD.modern && !n.lights && n.segs.length >= 3 && n.segs.every(id => !segs[id].trail)) {
+      const roads = n.segs.map(id => segs[id]);
+      const through = (axis: 'h' | 'v') => {
+        const arms = roads.filter(s => s.axis === axis);
+        return arms.length === 2 ? spans[arms[0].id] : 0;
+      };
+      const h = through('h'), v = through('v');
+      const span = (axis: 'h' | 'v') => Math.max(...roads.filter(s => s.axis === axis).map(s => spans[s.id]));
+      n.stopAxis = h >= 2 * span('v') ? 'v' : v >= 2 * span('h') ? 'h' : 'all';
+    }
   }
   return { nodes, segs, bridges };
 }

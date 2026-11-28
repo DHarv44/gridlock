@@ -1,5 +1,6 @@
 // Junction right-of-way for AI traffic: don't enter a box that crossing traffic is using, yield to
 // whoever reaches an unsignalled junction first, and don't enter unless there's room on the far side.
+import { hasStopSign } from '../../../shared/world/traffic';
 import { playerBlocksLane } from './roadObstruction';
 import { obbVsObb } from '../../../shared/sim/dynamic';
 import { flies, floats } from '../../../shared/sim/kinds';
@@ -89,7 +90,11 @@ export function mayEnter(w: World, v: Vehicle, node: RoadNode, axis: 'h' | 'v', 
   }
   const mine = toBox(v, node);
   let arrival = arrivals.get(v);
-  if (!node.lights && mine < 10 && mine > -2) {
+  const signed = hasStopSign(node, axis);
+  const atLine = signed
+    ? mine <= v.spec.length / 2 + 2.6 && Math.hypot(v.body.vx, v.body.vy) < 0.2
+    : mine < 10;
+  if (!node.lights && atLine && mine > -2) {
     if (arrival?.node !== node || w.time - arrival.seen > 2) {
       const horizontalExit = exit && Math.abs(exit.x - node.x) > node.wv / 2;
       arrival = { node, at: w.time, seen: w.time, heading: v.body.angle, urgent,
@@ -99,7 +104,7 @@ export function mayEnter(w: World, v: Vehicle, node: RoadNode, axis: 'h' | 'v', 
     arrival.seen = w.time;
     arrival.urgent = urgent;
   }
-  const r = Math.max(node.wv, node.wh) / 2 + 22;
+  const r = Math.max(node.wv, node.wh) / 2 + (hasStopSign(node, axis) && node.stopAxis !== 'all' ? 75 : 22);
   let ok = true;
   w.vehiclesNear(node.x, node.y, r, (o) => {
     if (!ok || o === v || o.wrecked || !occupiesRoad(o)) return;
@@ -109,6 +114,14 @@ export function mayEnter(w: World, v: Vehicle, node: RoadNode, axis: 'h' | 'v', 
     // Crossing traffic inside the box (moving or stuck there): wait for it to clear.
     if (crossing && inBox(node, o.body.x, o.body.y, 0.5) && (moving || (o.seats[0] && !playerBlocksLane(w, o)))) { ok = false; return; }
     // Unsignalled junction: first to arrive goes; ties broken by id.
+    if (node.stopAxis && node.stopAxis !== 'all' && crossing) {
+      if (hasStopSign(node, axis)) {
+        const ahead = toBox(o, node);
+        const toward = (node.x - o.body.x) * o.body.vx + (node.y - o.body.y) * o.body.vy;
+        if (moving && toward > 0 && ahead >= -o.spec.length && ahead < Math.hypot(o.body.vx, o.body.vy) * 3 + o.spec.length / 2) ok = false;
+      }
+      return;
+    }
     const other = arrivals.get(o);
     if (!node.lights && o.seats[0] && other?.node === node && w.time - other.seen <= 2) {
       const opposite = Math.cos(other.heading - v.body.angle) < -0.5;

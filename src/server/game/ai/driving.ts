@@ -13,7 +13,7 @@ import { forwardSpeed } from '../../../shared/sim/physics';
 import { LANE_W, type RoadNode, type Segment } from '../../../shared/world/cityTypes';
 import { groundOf } from '../../../shared/world/levels';
 import { rayAabb } from '../../../shared/world/shapes';
-import { lightState } from '../../../shared/world/traffic';
+import { hasStopSign, lightState } from '../../../shared/world/traffic';
 import type { DriveState, Ped, Vehicle } from '../entities';
 import type { World } from '../world';
 import { commitJunction, exitClear, mayEnter, nextJunction, obstructedTurn, occupiesRoad } from './junctions';
@@ -393,6 +393,24 @@ function mustStop(node: RoadNode, axis: 'h' | 'v', t: number, dist: number, vf: 
   return dist - 1 > (vf * vf) / (2 * 4);
 }
 
+const signStops = new WeakMap<Vehicle, {node: RoadNode; since?: number; released: boolean}>();
+
+// Count dwell only at the front of the queue, with the bumper at the line.
+function signHold(w: World, v: Vehicle, node: RoadNode, axis: 'h' | 'v', distance: number): boolean {
+  if (!hasStopSign(node, axis)) return false;
+  let stop = signStops.get(v);
+  if (stop?.node !== node) {
+    stop = {node, released: false};
+    signStops.set(v, stop);
+  }
+  if (stop.released) return false;
+  if (distance <= v.spec.length / 2 + 1.1 && Math.hypot(v.body.vx, v.body.vy) < 0.2) {
+    stop.since ??= w.time;
+    if (w.time - stop.since >= 0.8) stop.released = true;
+  } else delete stop.since;
+  return !stop.released;
+}
+
 /** Ordinary traffic: follow lanes, obey lights, keep distance. */
 export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, goal?: Destination): void {
   const ai = p.ai!;
@@ -414,6 +432,8 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   const vf = forwardSpeed(b);
   const stop = d.pts[0];
   const stopDistance = Math.hypot(stop.x - P.x, stop.y - P.y);
+  const lineDistance = stop.axis === 'h' ? Math.abs(stop.x - P.x) : Math.abs(stop.y - P.y);
+  const atSign = !panic && stop.stop !== undefined && signHold(w, v, w.city.nodes[stop.stop], stop.axis!, lineDistance);
   const signalHold = stop.stop !== undefined && (stopDistance > 12 ||
     (!panic && mustStop(w.city.nodes[stop.stop], stop.axis!, w.time, stopDistance, vf)));
   const junctionPass = planJunctionPass(w, v, d, signalHold);
@@ -463,10 +483,10 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
     // A stop line only counts as passed once you're clearly into the junction: a car stopped
     // at the line in a neighbouring lane has the point beside it, not behind it.
     const passed = pt.stop !== undefined ? ahead < -2 && dd < 10 : ahead < 0 && dd < 10;
-    if (pt === junction?.at && blockedEntry) break;
+    if (pt === stop && atSign || pt === junction?.at && blockedEntry) break;
     if (!passed && pt.stop !== undefined && !panic && mustStop(w.city.nodes[pt.stop], pt.axis!, w.time, Math.max(0, ahead), vf)) break;
     if (dd >= 2 + Math.abs(vf) * 0.12 && !passed) break;
-    if (pt.stop !== undefined) commitJunction(w, v, w.city.nodes[pt.stop]);
+    if (pt.stop !== undefined) { commitJunction(w, v, w.city.nodes[pt.stop]); signStops.delete(v); }
     d.pts.shift();
   }
   if (d.pts.length < 5) extend(w, d, goal);
@@ -495,7 +515,7 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
       if (pt.stop === undefined) continue;
       const node = w.city.nodes[pt.stop];
       // Measure around the turn: a red signal on the next block is still far away.
-      if (mustStop(node, pt.axis!, w.time, dist, vf)) {
+      if ((atSign && pt.stop === stop.stop) || mustStop(node, pt.axis!, w.time, dist, vf)) {
         // Brake to stop on the line (5 m/s² comfortable), then hold.
         target = Math.min(target, Math.sqrt(2 * 5 * Math.max(0, dist - Math.max(1, v.spec.length / 2))));
         red = target < 2;

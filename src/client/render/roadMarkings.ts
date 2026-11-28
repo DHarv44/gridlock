@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { CityMap } from '../../shared/world/city';
 import { lotLayout, BAY_WIDTH, BAY_DEPTH, DRIVE_WIDTH } from '../../shared/world/parkingLayout';
 import { LANE_W } from '../../shared/world/cityTypes';
+import { hasStopSign } from '../../shared/world/traffic';
 import { WORLD } from '../../shared/world/worldSpec';
 import { tileKey } from './instancing';
 
@@ -66,8 +67,8 @@ export function buildRoadMarkings(scene: THREE.Scene, map: CityMap): void {
     const barWidth = s.bridge ? 0.25 : 0.4;
     const near = s.bridge && map.river ? map.river.y0 - barWidth : start + (a.lights ? 2.6 : 0);
     const far = s.bridge && map.river ? map.river.y1 + barWidth : end - (b.lights ? 2.6 : 0);
-    if (a.segs.length > 2) strip(near, near + barWidth, horizontal ? -0.2 - lanes : 0.2, lanes, WHITE);
-    if (b.segs.length > 2) strip(far - barWidth, far, horizontal ? 0.2 : -0.2 - lanes, lanes, WHITE);
+    if (a.lights || hasStopSign(a, s.axis)) strip(near, near + barWidth, horizontal ? -0.2 - lanes : 0.2, lanes, WHITE);
+    if (b.lights || hasStopSign(b, s.axis)) strip(far - barWidth, far, horizontal ? 0.2 : -0.2 - lanes, lanes, WHITE);
     for (const n of [a, b]) {
       if (!n.lights) continue;
       const direction = n === a ? 1 : -1;
