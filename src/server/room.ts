@@ -19,7 +19,7 @@ import { Dispatch } from './game/systems/dispatch';
 import { Economy } from './game/systems/economy';
 import { updateNpcPeds, updateVehicles } from './game/systems/movement';
 import { devTeleport } from './game/systems/ways';
-import { updateTowing } from './game/systems/towing';
+import { towStatus, updateTowing } from './game/systems/towing';
 import { updateBuses } from './game/systems/buses';
 import { updateTrains } from './game/systems/trains';
 import { CardTables } from './game/systems/cardTables';
@@ -215,6 +215,29 @@ export class Room {
       }
       case 'chat': {
         const text = String(msg.text ?? '').replace(/[\u0000-\u001f]/g, '').slice(0, 160).trim();
+        const traffic = process.env.GRIDLOCK_DEV && /^\/traffic(?:\s+(\d+))?$/.exec(text);
+        if (traffic) {
+          const w = this.world, observer = w.peds.get(pl.pid);
+          let id = Number(traffic[1]);
+          if (!id && observer) {
+            const pos = w.pedPos(observer);
+            let nearest = 45;
+            w.vehiclesNear(pos.x, pos.y, nearest, v => {
+              const distance = Math.hypot(pos.x - v.body.x, pos.y - v.body.y);
+              if (distance < nearest && w.peds.get(v.seats[0])?.ai) { nearest = distance; id = v.id; }
+            });
+          }
+          const vehicle = w.vehicles.get(id);
+          const ai = vehicle && w.peds.get(vehicle.seats[0])?.ai, d = ai?.drive;
+          let status = vehicle ? `#${id} ${vehicle.spec.name}: ${ai?.task ?? 'no NPC driver'}` : 'No matching NPC vehicle.';
+          if (d?.sampledAt !== undefined && w.time - d.sampledAt < 0.2) {
+            const seconds = d.stoppedSince === undefined ? 0 : Math.floor(w.time - d.stoppedSince);
+            status += ` · ${d.why}, stopped ${seconds}s, blocker ${d.blocker ? '#' + d.blocker : 'none'}`;
+            if (d.lastPass) status += ` · last junction pass rejected ${Math.floor(w.time - d.lastPass.at)}s ago: ${d.lastPass.reason}`;
+          }
+          for (const line of [status, towStatus(w)]) pl.send({ t: 'msg', kind: 'chat', text: line } satisfies S2C);
+          break;
+        }
         // Dev only (npm run dev sets GRIDLOCK_DEV): "/tp x y" puts you (and your vehicle) there.
         const tp = process.env.GRIDLOCK_DEV ? /^\/tp\s+(-?[\d.]+)\s+(-?[\d.]+)$/.exec(text) : null;
         if (tp) { devTeleport(this.world, pl, Number(tp[1]), Number(tp[2])); break; }

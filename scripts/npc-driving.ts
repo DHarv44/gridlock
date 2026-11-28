@@ -20,8 +20,8 @@ room.stop();
 const w = room.world;
 const seg = w.city.segs.find(s => s.lanes > 1 && s.axis === 'h' && s.x1 - s.x0 > 90)!;
 const lane = laneOf(w, seg, 1, 1);
-function driver(x: number, y: number, angle: number) {
-  const car = spawnVehicle(w, vehicleIndex('sedan'), x, y, angle);
+function driver(x: number, y: number, angle: number, model = 'sedan') {
+  const car = spawnVehicle(w, vehicleIndex(model), x, y, angle);
   const ped = spawnPed(w, pedIndex('civilian'), x, y);
   seatPed(w, ped, car, 0);
   return { car, ped };
@@ -391,27 +391,41 @@ for (const scenario of ['bus at exit', 'bus mid-turn', 'SUV in junction']) {
   assert.deepEqual(registration.at, {x: spot.x, y: spot.y});
 }
 
-// A diagonal SUV clips the entry to a straight crossing on the north side.
-for (const dir of [1, -1] as const) {
+// A diagonal SUV clips the entry to a straight crossing from each compass direction.
+for (const model of ['sedan', 'van']) for (const axis of ['h', 'v'] as const) for (const dir of [1, -1] as const) {
   w.vehicles.clear(); w.peds.clear();
   const node = w.city.nodes.find(n => !n.lights && n.segs.length === 4)!;
-  const roads = node.segs.map(id => w.city.segs[id]).filter(s => s.axis === 'v');
+  const roads = node.segs.map(id => w.city.segs[id]).filter(s => s.axis === axis);
   const incoming = roads.find(s => (dir === 1 ? s.b : s.a) === node.id)!;
   const outgoing = roads.find(s => s !== incoming)!;
   const line = laneOf(w, incoming, dir, 0);
-  const {car, ped} = driver(line.ex, line.ey - dir * 8, dir * Math.PI / 2);
+  const {car, ped} = driver(line.ex - line.hx * 8, line.ey - line.hy * 8, Math.atan2(line.hy, line.hx), model);
   const drive = ped.ai!.drive = newDrive(w, car);
   drive.serviceRoads = [incoming.id, outgoing.id];
-  const suv = spawnVehicle(w, vehicleIndex('suv'), line.ex, line.ey + dir * 3, -0.9);
+  const suv = spawnVehicle(w, vehicleIndex('suv'), line.ex + line.hx * 3, line.ey + line.hy * 3, Math.atan2(line.hy, line.hx) + 0.67);
   const box = (v: typeof car) => ({...v.body, hl: v.spec.length / 2, hw: v.spec.width / 2});
-  for (let i = 0; i < 1500 && (car.body.y - node.y) * dir < 18; i++) {
+  const follower = driver(line.ex - line.hx * 17, line.ey - line.hy * 17, Math.atan2(line.hy, line.hx));
+  follower.ped.ai!.drive = newDrive(w, follower.car);
+  follower.ped.ai!.drive.serviceRoads = [incoming.id, outgoing.id];
+  const progress = (v: typeof car) => (v.body.x - node.x) * line.hx + (v.body.y - node.y) * line.hy;
+  const scenario = `${model} crossing ${axis} in direction ${dir}`;
+  const queue = [{car, ped}, follower];
+  for (let i = 0; i < 1500 && progress(follower.car) < 18; i++) {
     w.time += 1/30; w.rebuildHashes();
-    cruise(w, car, ped, 1/30);
-    stepVehicle(car.body, car.spec, car.ctl, 1/30, w.statics, true);
-    assert(!obbVsObb(box(car), box(suv)), 'driver clears SUV at junction entry');
+    for (const actor of queue) cruise(w, actor.car, actor.ped, 1/30);
+    for (const actor of queue) {
+      stepVehicle(actor.car.body, actor.car.spec, actor.car.ctl, 1/30, w.statics, true);
+      assert(!obbVsObb(box(actor.car), box(suv)), `${scenario} clipped the SUV at tick ${i}`);
+    }
+    assert(!obbVsObb(box(car), box(follower.car)), `${scenario} rear-ended at tick ${i}`);
   }
-  assert((car.body.y - node.y) * dir >= 18, 'clear the blocked entry from direction ' + dir);
+  for (const actor of queue) {
+    const d = actor.ped.ai!.drive!;
+    assert(progress(actor.car) >= 18, `${scenario} stalled: ${d.why}, blocker ${d.blocker}, last rejection ${d.lastPass?.reason}`);
+  }
 }
+
+console.log('Sedan and courier van cleared diagonal SUV on all four approaches');
 
 // Compare generated physical signs with the approaches the traffic AI obeys.
 {

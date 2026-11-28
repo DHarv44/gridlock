@@ -73,7 +73,13 @@ export function planJunctionPass(w: World, v: Vehicle, d: DriveState, signalHold
   }
   const past = Math.max(2, far) + v.spec.length / 2 + 2;
   const rejoin = past + 3 * LANE_W;
-  if (rejoin + v.spec.length >= length) return false;
+  const rejected = (reason: string) => {
+    if (d.lastPass?.reason === reason) d.lastPass.at = w.time;
+    else d.lastPass = { reason, at: w.time };
+    return false;
+  };
+  if (rejoin + v.spec.length >= length) return rejected('too little space to merge back');
+  let reason = 'no clear exit';
   // Prefer lanes on our side first, then the closest opposing travel lane.
   const offsets = Array.from({length: seg.lanes * 2}, (_, i) => (i - seg.lanes + 0.5) * LANE_W)
     .sort((a, b) => Number(a < 0) - Number(b < 0) || Math.abs(a - lateral) - Math.abs(b - lateral));
@@ -94,7 +100,8 @@ export function planJunctionPass(w: World, v: Vehicle, d: DriveState, signalHold
       if (along > -margin && along + closing * seconds < rejoin + margin &&
           Math.abs(y * ax - x * ay) < (v.spec.width + o.spec.width) / 2 + 0.6) { safe = false; break; }
     }
-    if (!safe || !exitClear(w, v, node, side)) continue;
+    if (!safe) { reason = 'oncoming traffic'; continue; }
+    if (!exitClear(w, v, node, side)) { reason = 'occupied exit lane'; continue; }
     const start = atLine ? 1 : 0;
     const samples = d.pts.slice(start, endIndex).map((p, i, a) => {
       const fraction = (i + 1) / a.length;
@@ -120,8 +127,12 @@ export function planJunctionPass(w: World, v: Vehicle, d: DriveState, signalHold
           return {...p, x: p.x - hy * offset, y: p.y + hx * offset};
         });
         const sweep = stop ? [stop, ...path] : path;
-        if (!staysOnRoad(w, v, sweep) || obstructedTurn(w, v, node, sweep, true) ||
-            (stop && !mayEnter(w, v, node, stop.axis!, side, false, sweep))) continue;
+        // Steering smooths the lane change on a straight crossing. Leave space
+        // between the sampled path and the obstacle for the body to track it.
+        const margin = atLine && d.pts[0].axis === end.axis ? 0.7 : 0.25;
+        if (!staysOnRoad(w, v, sweep)) { reason = 'would leave pavement'; continue; }
+        if (obstructedTurn(w, v, node, sweep, true, margin)) { reason = 'vehicle in swept path'; continue; }
+        if (stop && !mayEnter(w, v, node, stop.axis!, side, false, sweep)) { reason = 'junction priority'; continue; }
         if (entryShift && stop) {
           let traffic = false;
           w.vehiclesNear(stop.x, stop.y, 65, o => {
@@ -132,8 +143,9 @@ export function planJunctionPass(w: World, v: Vehicle, d: DriveState, signalHold
             if (closing > 0.5 && along > -o.spec.length && along < closing * seconds + v.spec.length &&
                 Math.abs(dy * hx - dx * hy) < (v.spec.width + o.spec.width) / 2 + 0.5) traffic = true;
           });
-          if (traffic) continue;
+          if (traffic) { reason = 'oncoming traffic at entry'; continue; }
         }
+        d.lastPass = undefined;
         if (stop) d.pts[0] = stop;
         const original = d.pts.splice(start, endIndex - start, ...path);
         active.set(d, { back: path[path.length - 1], original, stop, line });
@@ -141,5 +153,5 @@ export function planJunctionPass(w: World, v: Vehicle, d: DriveState, signalHold
       }
     }
   }
-  return false;
+  return rejected(reason);
 }

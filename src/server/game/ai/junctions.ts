@@ -40,7 +40,7 @@ export function commitJunction(w: World, v: Vehicle, node: RoadNode): void {
 }
 
 /** Sweep the intended lane through the junction against stationary, unattended vehicles. */
-export function obstructedTurn(w: World, v: Vehicle, node: RoadNode, points: { x: number; y: number }[], includeOccupied = false): boolean {
+export function obstructedTurn(w: World, v: Vehicle, node: RoadNode, points: { x: number; y: number }[], includeOccupied = false, margin = 0.25, report?: DriveState): boolean {
   let blocked = false;
   w.vehiclesNear(node.x, node.y, Math.max(node.wv,node.wh) + 10, o => {
     if (blocked || o === v || (!includeOccupied && o.seats[0] && !playerBlocksLane(w, o) && !stalled(w, o)) || !occupiesRoad(o) || Math.hypot(o.body.vx,o.body.vy) > 0.5) return;
@@ -50,7 +50,8 @@ export function obstructedTurn(w: World, v: Vehicle, node: RoadNode, points: { x
       const length = Math.hypot(dx,dy), steps = Math.max(1,Math.ceil(length));
       for (let i = 1; i <= steps; i++) {
         if (obbVsObb({ x: from.x+dx*i/steps, y: from.y+dy*i/steps, angle: Math.atan2(dy,dx),
-          hl: v.spec.length/2, hw: v.spec.width/2+0.25 }, { ...o.body, hl: o.spec.length/2, hw: o.spec.width/2 })) {
+          hl: v.spec.length/2, hw: v.spec.width/2+margin }, { ...o.body, hl: o.spec.length/2, hw: o.spec.width/2 })) {
+          if (report) report.blocker = o.id;
           blocked = true;
           return;
         }
@@ -73,18 +74,21 @@ function toBox(v: Vehicle, n: RoadNode): number {
  * May this car (approaching `node` on `axis`) enter the junction now? `exit` is the start of the
  * lane it will leave by.
  */
-export function mayEnter(w: World, v: Vehicle, node: RoadNode, axis: 'h' | 'v', exit: { x: number; y: number } | null, urgent = false, path?: { x: number; y: number }[]): boolean {
+export function mayEnter(w: World, v: Vehicle, node: RoadNode, axis: 'h' | 'v', exit: { x: number; y: number } | null, urgent = false, path?: { x: number; y: number }[], report?: DriveState): boolean {
   if (inBox(node, v.body.x, v.body.y)) return true; // already committed: clear the box
   const canSkirt = (other: Vehicle) => !!path && stalled(w, other) && !obstructedTurn(w, v, node, path, true);
   const claim = committed.get(node);
   if (claim && claim.vehicle !== v) {
     const owner = claim.vehicle;
     if (w.vehicles.has(owner.id) && !owner.wrecked && owner.seats[0] &&
-        (w.time < claim.until || (inBox(node, owner.body.x, owner.body.y, owner.spec.length / 2) && !canSkirt(owner)))) return false;
+        (w.time < claim.until || (inBox(node, owner.body.x, owner.body.y, owner.spec.length / 2) && !canSkirt(owner)))) {
+      if (report) report.blocker = owner.id;
+      return false;
+    }
     committed.delete(node);
   }
   // A driver who cannot clear its exit must not hold priority over other approaches.
-  if (exit && !exitClear(w, v, node, exit)) {
+  if (exit && !exitClear(w, v, node, exit, report)) {
     arrivals.delete(v);
     return false;
   }
@@ -112,7 +116,7 @@ export function mayEnter(w: World, v: Vehicle, node: RoadNode, axis: 'h' | 'v', 
     const crossing = axisOf(o.body.angle) !== axis;
     const moving = Math.hypot(o.body.vx, o.body.vy) > 0.5;
     // Crossing traffic inside the box (moving or stuck there): wait for it to clear.
-    if (crossing && inBox(node, o.body.x, o.body.y, 0.5) && (moving || (o.seats[0] && !playerBlocksLane(w, o)))) { ok = false; return; }
+    if (crossing && inBox(node, o.body.x, o.body.y, 0.5) && (moving || (o.seats[0] && !playerBlocksLane(w, o)))) { if (report) report.blocker = o.id; ok = false; return; }
     // Unsignalled junction: first to arrive goes; ties broken by id.
     if (node.stopAxis && node.stopAxis !== 'all' && crossing) {
       if (hasStopSign(node, axis)) {
@@ -120,6 +124,7 @@ export function mayEnter(w: World, v: Vehicle, node: RoadNode, axis: 'h' | 'v', 
         const toward = (node.x - o.body.x) * o.body.vx + (node.y - o.body.y) * o.body.vy;
         if (moving && toward > 0 && ahead >= -o.spec.length && ahead < Math.hypot(o.body.vx, o.body.vy) * 3 + o.spec.length / 2) ok = false;
       }
+      if (!ok && report) report.blocker = o.id;
       return;
     }
     const other = arrivals.get(o);
@@ -130,6 +135,7 @@ export function mayEnter(w: World, v: Vehicle, node: RoadNode, axis: 'h' | 'v', 
         else if (other.urgent !== urgent) ok = !other.urgent;
         else if (other.at < arrival.at || (other.at === arrival.at && o.id < v.id)) ok = false;
       }
+      if (!ok && report) report.blocker = o.id;
       return;
     }
     // A player-driven vehicle has no arrival record.
@@ -137,11 +143,12 @@ export function mayEnter(w: World, v: Vehicle, node: RoadNode, axis: 'h' | 'v', 
       const theirs = toBox(o, node);
       if (theirs > -0.5 && theirs < 9 && (theirs < mine - 0.5 || (Math.abs(theirs - mine) <= 0.5 && o.id < v.id))) ok = false;
     }
+    if (!ok && report) report.blocker = o.id;
   });
   return ok;
 }
 
-export function exitClear(w: World, v: Vehicle, node: RoadNode, exit: { x: number; y: number }): boolean {
+export function exitClear(w: World, v: Vehicle, node: RoadNode, exit: { x: number; y: number }, report?: DriveState): boolean {
   let ok = true;
   // Keep the box clear: only go if the lane we're heading into isn't backed up to the junction.
   // Lane starts lie one metre beyond the junction edge. Reserve enough space for
@@ -159,12 +166,13 @@ export function exitClear(w: World, v: Vehicle, node: RoadNode, exit: { x: numbe
   // Include tractor centres beyond the reserved space whose trailers can still overlap it.
   w.vehiclesNear(cx, cy, length / 2 + 20, (o) => {
     if (!ok || o === v || !occupiesRoad(o) || Math.hypot(o.body.vx, o.body.vy) >= 1) return;
-    if (overlaps(o.body.x, o.body.y, o.body.angle, o.spec.length, o.spec.width)) { ok = false; return; }
+    if (overlaps(o.body.x, o.body.y, o.body.angle, o.spec.length, o.spec.width)) { if (report) report.blocker = o.id; ok = false; return; }
     const trailer = o.spec.trailer;
     if (trailer) {
       const pos = trailerCentre(o.body, o.spec, o.trailer);
       if (overlaps(pos.x, pos.y, o.trailer, trailer.length, trailer.width)) ok = false;
     }
+    if (!ok && report) report.blocker = o.id;
   });
   return ok;
 }

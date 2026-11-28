@@ -424,7 +424,12 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   const d = ai.drive;
   const feeder = v.feeder && feederRoute(w.city);
   if (feeder) d.serviceRoads = feeder.roads;
-  if (resolveStandoff(w,v,dt) || avoidHeadOn(w, v) || recovering(w, v, d, dt)) return;
+  d.sampledAt = w.time;
+  d.stoppedSince = Math.hypot(v.body.vx, v.body.vy) < 0.6 ? d.stoppedSince ?? w.time : undefined;
+  d.blocker = undefined;
+  if (resolveStandoff(w,v,dt)) { d.why = 'head-on standoff'; return; }
+  if (avoidHeadOn(w, v)) { d.why = 'head-on avoidance'; return; }
+  if (recovering(w, v, d, dt)) { d.why = 'detour'; return; }
   const b = v.body;
   // The lane points are ground coordinates.
   const P = groundOf(b.x, b.y);
@@ -439,9 +444,9 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   const junctionPass = planJunctionPass(w, v, d, signalHold);
   const junction = nextJunction(w, d);
   const pathBlocked = junction && junction.at === d.pts[0] && Math.abs(vf) < 1 &&
-    Math.hypot(junction.at.x-P.x,junction.at.y-P.y) < 22 && obstructedTurn(w,v,junction.node,d.pts.slice(0,4));
+    Math.hypot(junction.at.x-P.x,junction.at.y-P.y) < 22 && obstructedTurn(w,v,junction.node,d.pts.slice(0,4), false, 0.25, d);
   const blockedEntry = pathBlocked || junction && Math.hypot(junction.at.x - P.x, junction.at.y - P.y) < 22
-    && !mayEnter(w, v, junction.node, junction.axis, junction.exit, panic, junction.at === d.pts[0] ? d.pts.slice(0, 4) : undefined);
+    && !mayEnter(w, v, junction.node, junction.axis, junction.exit, panic, junction.at === d.pts[0] ? d.pts.slice(0, 4) : undefined, d);
   if (blockedEntry && junction?.at === d.pts[0] && Math.abs(vf) < 0.6) {
     d.junctionWait = (d.junctionWait ?? 0) + dt;
     if (d.junctionWait >= 10 && junction.exit && (pathBlocked || !exitClear(w, v, junction.node, junction.exit))) {
@@ -659,6 +664,8 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   // Spooked drivers don't wait: when actually blocked they swerve around (if there's room) and go.
   if (panic && clear.still && canPass && clear.cap < 1.5 && vf < 3 && d.bypassT <= 0 && laneClear(w, v)) { d.passing = clear.blocker; d.bypassT = 2; }
   d.why = pulling ? 'siren' : d.reverseT > 0 ? 'reverse' : d.bypassT > 0 ? 'bypass' : red ? 'light' : yielding ? 'junction' : clear.ped && clear.cap < 2 ? 'ped' : clear.cap < 2 ? 'car' : 'free';
+  if (!yielding) d.blocker = clear.cap < 2 && !clear.ped ? clear.blocker || undefined : undefined;
+  if (red && atSign && !pulling) d.why = 'stop sign';
   if (unstick(w, v, d, target, dt)) return;
   // Apply the passing or pull-over offset to the lane target.
 

@@ -16,6 +16,15 @@ export function activeTow(w: World) {
   const job = services.get(w)?.job;
   if (job) return { x: job.truck.body.x, y: job.truck.body.y, loaded: job.car.towedBy === job.truck.id };
 }
+export function towStatus(w: World): string {
+  const service = services.get(w), truck = service?.truck;
+  if (!truck) return 'Tow truck has no standby vehicle.';
+  const job = service.job;
+  if (!job) return `Tow #${truck.id}: ${service.returning ? 'returning to standby' : 'standing by'}, ${service.since.size} obstruction(s) under observation.`;
+  const stage = job.enteringYard ? 'unloading at yard' : job.car.towedBy ? 'hauling to yard' :
+    job.via ? 'alternate approach to pickup' : 'approaching pickup';
+  return `Tow #${truck.id}: ${stage}, target #${job.car.id}, bay ${job.bay}, ${Math.floor(w.time - job.started)}s on job.`;
+}
 const empty = (v: Vehicle) => !v.seats.some(Boolean);
 const stopped = (v: Vehicle) => Math.hypot(v.body.vx, v.body.vy) < 0.6;
 

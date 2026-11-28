@@ -14,6 +14,10 @@ export interface DriveState {
   curbBlocker?: number;
   borrowedLane?: boolean;
   junctionWait?: number;
+  blocker?: number;
+  stoppedSince?: number;
+  sampledAt?: number;
+  lastPass?: { reason: string; at: number };
   pts: { x: number; y: number; stop?: number; lanes?: number; axis?: 'h' | 'v' }[];
   seg: number; dir: 1 | -1; lane: number;
   route: number[];          // node ids remaining (route mode)
