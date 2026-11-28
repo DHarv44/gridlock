@@ -7,8 +7,9 @@ import type { Vehicle } from '../entities';
 import { occupiesRoad } from './junctions';
 
 type Point = { x: number; y: number };
-interface Pass { points: Point[]; pickup: number; checkAt: number; waiting: boolean }
+interface Pass { points: Point[]; pickup: number; checkAt: number; blockedSince?: number }
 const retryAt = new WeakMap<Vehicle, number>();
+const retreats = new WeakMap<Vehicle, Point>();
 const passes = new WeakMap<Vehicle, Pass>();
 
 function clearPath(w: World, v: Vehicle, points: Point[]) {
@@ -43,17 +44,32 @@ function clearPath(w: World, v: Vehicle, points: Point[]) {
   return true;
 }
 
-export function towPass(w: World, v: Vehicle, pickup: Vehicle, goal: Point, blocker?: Vehicle): (Point & { hold?: boolean }) | undefined {
+export function towPass(w: World, v: Vehicle, pickup: Vehicle, goal: Point, blocker?: Vehicle): (Point & { hold?: boolean; reverse?: boolean }) | undefined {
+  const retreat = retreats.get(v);
+  if (retreat) {
+    if (Math.hypot(retreat.x - v.body.x, retreat.y - v.body.y) > 0.4) {
+      const c = Math.cos(v.body.angle), s = Math.sin(v.body.angle);
+      let pedestrian = false;
+      w.pedsNear(v.body.x, v.body.y, v.spec.length + 8, p => {
+        const dx = p.body.x - v.body.x, dy = p.body.y - v.body.y;
+        if (!p.vehicle && dx * c + dy * s < 0 && Math.abs(dx * s - dy * c) < v.spec.width / 2 + 0.7) pedestrian = true;
+      });
+      if (!pedestrian && clearPath(w, v, [retreat])) return {...retreat, reverse: true};
+    }
+    retreats.delete(v);
+  }
   let pass = passes.get(v);
   if (pass?.pickup !== pickup.id) pass = undefined;
   if (pass) {
     while (pass.points.length && Math.hypot(pass.points[0].x - v.body.x, pass.points[0].y - v.body.y) < 1.7) pass.points.shift();
     if (pass.points.length) {
       if (w.time >= pass.checkAt) {
-        pass.waiting = !clearPath(w, v, pass.points);
+        if (clearPath(w, v, pass.points)) delete pass.blockedSince;
+        else pass.blockedSince ??= w.time;
         pass.checkAt = w.time + 0.4;
       }
-      return pass.waiting ? { x: v.body.x, y: v.body.y, hold: true } : pass.points[0];
+      if (pass.blockedSince === undefined) return pass.points[0];
+      if (w.time - pass.blockedSince < 2) return { x: v.body.x, y: v.body.y, hold: true };
     }
     passes.delete(v);
   }
@@ -93,7 +109,13 @@ export function towPass(w: World, v: Vehicle, pickup: Vehicle, goal: Point, bloc
     if (finish > 7) points.push(point(finish, side));
     if (!nearPickup) points.push(point(past + 10, lateral));
     if (!clearPath(w, v, points)) continue;
-    passes.set(v, {points, pickup: pickup.id, checkAt: w.time + 0.4, waiting: false});
+    passes.set(v, {points, pickup: pickup.id, checkAt: w.time + 0.4});
     return points[0];
   }
+  const noseGap = ahead(blocker.body) - (blocker.spec.length + v.spec.length) / 2;
+  if (noseGap < 4 && Math.hypot(b.vx, b.vy) < 0.5) {
+    const back = { x: b.x - 5 * Math.cos(b.angle), y: b.y - 5 * Math.sin(b.angle) };
+    if (clearPath(w, v, [back])) retreats.set(v, back);
+  }
+
 }

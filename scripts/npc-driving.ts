@@ -256,7 +256,7 @@ for (const inLot of [false, true]) {
 }
 console.log('Occupied lot and curb departures passed.');
 
-{
+for (const model of ['sedan', 'streetbike']) {
   const scene = new World(1337);
   const street = scene.city.segs.find(s => s.axis === 'h' && s.lanes === 1 && s.x1 - s.x0 > 95)!;
   const lane = laneOf(scene, street, 1, 0);
@@ -264,7 +264,7 @@ console.log('Occupied lot and curb departures passed.');
   const car = spawnVehicle(scene, vehicleIndex('sedan'), x, y, 0);
   const resident = spawnPed(scene, pedIndex('civilian'), x, y);
   seatPed(scene, resident, car, 0);
-  const obstacle = spawnVehicle(scene, car.type, x + car.spec.length + 0.12, y, 0);
+  const obstacle = spawnVehicle(scene, vehicleIndex(model), x + car.spec.length + 0.12, model === 'streetbike' ? y - 0.5 : y, 0);
   let reversed = false;
   for (let i = 0; i < 1500 && car.body.x < obstacle.body.x + 9; i++) {
     scene.time += 1 / 30; scene.rebuildHashes();
@@ -274,7 +274,8 @@ console.log('Occupied lot and curb departures passed.');
     const shape = (v: typeof car) => ({ ...v.body, hl: v.spec.length / 2, hw: v.spec.width / 2 });
     assert(!obbVsObb(shape(car), shape(obstacle)));
   }
-  assert(reversed && car.body.x > obstacle.body.x + 8, 'boxed-in driver backs up and replans around a stationary road obstruction');
+  assert(car.body.x > obstacle.body.x + 8, 'driver passes the stationary ' + model);
+  if (model === 'sedan') assert(reversed, 'boxed-in driver backs up to gain space');
 }
 
 // Test both approaching the line and discovering the blockage partway through the turn.
@@ -315,7 +316,7 @@ for (const scenario of ['bus at exit', 'bus mid-turn', 'SUV in junction']) {
     borrowed ||= car.body.x > exit.sx && car.body.y < node.y;
     returned = car.body.x > obstacle.body.x + 18 && Math.abs(car.body.y - exit.sy) < 0.5;
   }
-  assert(borrowed && returned, 'clear ' + scenario + ' and return to the outbound lane');
+  assert((scenario === 'SUV in junction' || borrowed) && returned, 'clear ' + scenario + ' and return to the outbound lane');
 }
 
 // The player can deliberately block a lane while remaining at the wheel.
@@ -355,4 +356,34 @@ for (const scenario of ['bus at exit', 'bus mid-turn', 'SUV in junction']) {
   w.time += 4.1;
   assert(!mayEnter(w, waiting, n, 'h', clearExit, false, [van.body, clearExit]), 'a path through the stationary van stays blocked');
   assert(mayEnter(w, waiting, n, 'h', clearExit, false, [clearExit]), 'the independent lane resumes while the van and SUV are still there');
+}
+
+// Both drivers meet on the centreline. Decide controls from the same frame.
+{
+  w.vehicles.clear(); w.peds.clear();
+  const x = (seg.x0 + seg.x1) / 2, y = seg.y0;
+  const east = driver(x - 17, y, 0), west = driver(x + 17, y, Math.PI);
+  east.car.body.vx = 10; west.car.body.vx = -10;
+  const pair = [east, west];
+  for (let i = 0; i < 330 && east.car.body.x < west.car.body.x + 6; i++) {
+    w.time += 1 / 30; w.rebuildHashes();
+    for (const {car, ped} of pair) cruise(w, car, ped, 1 / 30);
+    if (!i) assert(pair.every(({car}) => car.ctl.steer > 0 && car.ctl.throttle < 0), 'both drivers brake and steer right');
+    for (const {car} of pair) stepVehicle(car.body, car.spec, car.ctl, 1 / 30, w.statics, true);
+    const box = (v: typeof car) => ({...v.body, hl: v.spec.length / 2, hw: v.spec.width / 2});
+    assert(!obbVsObb(box(east.car), box(west.car)));
+  }
+  assert(east.car.body.x > west.car.body.x + 5, 'both drivers pass and resume travel');
+}
+
+{
+  const bike = spawnVehicle(w, vehicleIndex('streetbike'), lane.sx + 28, lane.sy, 0);
+  const rider = spawnPed(w, pedIndex('civilian'), bike.body.x, bike.body.y);
+  bike.authorizedDriver = rider.id;
+  seatPed(w, rider, bike, 0);
+  const registration = w.registry.get(bike)!;
+  removeVehicle(w, bike, true);
+  assert(registration.slot?.startsWith('parking:'));
+  const spot = w.city.parking[Number(registration.slot!.slice(8))];
+  assert.deepEqual(registration.at, {x: spot.x, y: spot.y});
 }

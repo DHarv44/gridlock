@@ -51,12 +51,17 @@ const record = w.registry.get(car)!;
 record.taken = record.reported = true;
 let hitched = false, tracked = false;
 assert.equal(activeTow(w), undefined);
+updateTowing(w, 1 / 30);
+const standbyTruck = [...w.vehicles.values()].find(v => v.recoveryDriver)!;
+const standby = {x: standbyTruck.body.x, y: standbyTruck.body.y};
+assert((yard.x - standby.x) * yard.fx + (yard.y - standby.y) * yard.fy > standbyTruck.spec.length / 2);
 for (let i = 0; i < 30 * 295; i++) {
   w.time += 1 / 30; w.rebuildHashes(); updateAi(w, 1 / 30); updateTowing(w, 1 / 30);
   updateVehicles(w, 1 / 30); w.rebuildHashes(); resolveContacts(w);
   const marker = activeTow(w);
   if (marker) {
     const truck = [...w.vehicles.values()].find(o => o.recoveryDriver)!;
+    assert.equal(truck.id, standbyTruck.id);
     assert.deepEqual([marker.x, marker.y], [truck.body.x, truck.body.y]);
     assert.equal(marker.loaded, !!car.towedBy);
     if (!tracked) {
@@ -83,6 +88,11 @@ for (let i = 0; i < 30 * 295; i++) {
 assert(tracked && !activeTow(w), 'marker tracks dispatch and clears after delivery');
 assert(hitched, 'truck reached the disabled car and loaded it');
 assert(record.slot && record.impoundBay !== undefined, 'truck deposited the car at the impound');
+for (let i = 0; i < 1800; i++) {
+  w.time += 1 / 30; w.rebuildHashes(); updateTowing(w, 1 / 30); updateVehicles(w, 1 / 30);
+}
+assert(w.vehicles.has(standbyTruck.id) && standbyTruck.ctl.handbrake);
+assert(Math.hypot(standbyTruck.body.x - standby.x, standbyTruck.body.y - standby.y) < 0.1, 'same truck parks back inside the yard');
 const saved = structuredClone(w.registry.save());
 const reloaded = new World(1337); reloaded.registry.load(saved);
 assert.equal(reloaded.registry.find(car.vin)?.slot, record.slot);
@@ -155,19 +165,19 @@ assert(obstructedTurn(w, approach, j, [van.body]), 'driver must avoid the blocke
   assert(waited && resumed, 'tow operator waits for opposing traffic and resumes the pickup');
 }
 
-// The only open approach to this pickup runs alongside a stationary queue.
-{
+// Also start bumper-close, where a forward lane change cannot clear the queue.
+for (const tight of [false, true]) {
   const scene = new World(1337);
   const road = scene.city.segs.find(s => s.axis === 'h' && s.lanes === 1 && s.x1 - s.x0 > 100)!;
   const x = road.x0 + 25, y = road.y0 + 1.8;
   const truck = spawnVehicle(scene, vehicleIndex('towtruck'), x, y, 0);
   const operator = spawnPed(scene, pedIndex('civilian'), x, y);
   seatPed(scene, operator, truck, 0); truck.recoveryDriver = operator.id;
-  const queue = [16, 23, 30].map(dx => spawnVehicle(scene, vehicleIndex('sedan'), x + dx, y, 0));
+  const queue = [tight ? 6.7 : 16, 23, 30].map(dx => spawnVehicle(scene, vehicleIndex('sedan'), x + dx, y, 0));
   const pickup = spawnVehicle(scene, vehicleIndex('suv'), x + 40, y, 0.5);
-  const oncoming = spawnVehicle(scene, vehicleIndex('sedan'), x + 55, road.y0 - 1.8, Math.PI);
+  const oncoming = spawnVehicle(scene, vehicleIndex('sedan'), x + (tight ? -20 : 55), road.y0 - 1.8, Math.PI);
   oncoming.body.vx = -8;
-  let borrowed = false, reached = false;
+  let borrowed = false, reached = false, reversed = false;
   for (let tick = 0; tick < 1500 && !reached; tick++) {
     scene.time += 1 / 30; scene.rebuildHashes();
     const dist = driveTo(scene, truck, operator, pickup.body.x, pickup.body.y, 1 / 30, {stopAt: 7, ram: false, speed: 14, pickup});
@@ -176,8 +186,10 @@ assert(obstructedTurn(w, approach, j, [van.body]), 'driver must avoid the blocke
     const box = (v: typeof truck) => ({...v.body, hl: v.spec.length / 2, hw: v.spec.width / 2});
     for (const o of [...queue, oncoming, pickup]) assert(!obbVsObb(box(truck), box(o)), 'pass without contact');
     if (oncoming.body.x > truck.body.x - 4) assert(truck.body.y > road.y0, 'yield to opposing traffic first');
+    reversed ||= truck.body.x < x - 1;
     borrowed ||= truck.body.y < road.y0;
     reached = dist < 8.5 && Math.hypot(truck.body.vx, truck.body.vy) < 3;
   }
+  if (tight) assert(reversed, 'backs away before trying to pass from bumper range');
   assert(borrowed && reached, 'flatbed can cross centreline and reach SUV beside a queue');
 }

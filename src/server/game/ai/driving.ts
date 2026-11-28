@@ -312,6 +312,49 @@ function steerTo(v: Vehicle, tx: number, ty: number, speed: number): void {
   else v.ctl.throttle = clamp(dv * (dv > 0 ? 0.45 : 0.5), -1, 1);
 }
 
+// Keep the chosen side until the noses and tails have passed. Otherwise the
+// normal lane controller can steer straight back into the encounter.
+interface Meeting { other: Vehicle; ax: number; ay: number; side: number; lastMoving: number }
+const meetings = new WeakMap<Vehicle, Meeting>();
+function avoidHeadOn(w: World, v: Vehicle): boolean {
+  const b = v.body, ax = Math.cos(b.angle), ay = Math.sin(b.angle);
+  let meeting = meetings.get(v);
+  if (!meeting) {
+    if (forwardSpeed(b) < 1) return false;
+    let soonest = 2.5;
+    w.vehiclesNear(b.x, b.y, 100, other => {
+      if (other === v || !occupiesRoad(other) || forwardSpeed(other.body) < 1 ||
+          Math.cos(other.body.angle - b.angle) > -0.85) return;
+      const dx = other.body.x - b.x, dy = other.body.y - b.y;
+      const vx = b.vx - other.body.vx, vy = b.vy - other.body.vy;
+      const along = dx * ax + dy * ay, closing = vx * ax + vy * ay;
+      if (along <= 0 || closing <= 1) return;
+      const t = along / closing;
+      if (t >= soonest || Math.abs((dy - t * vy) * ax - (dx - t * vx) * ay) >
+          (v.spec.width + other.spec.width) / 2 + 0.25) return;
+      soonest = t;
+      meeting = {other, ax, ay, lastMoving: w.time, side: b.y * ax - b.x * ay + (v.spec.width + other.spec.width) / 4 + 0.55};
+    });
+    if (!meeting) return false;
+    meetings.set(v, meeting);
+  }
+  const {other, ax: hx, ay: hy, side} = meeting;
+  const dx = other.body.x - b.x, dy = other.body.y - b.y;
+  if (Math.hypot(other.body.vx, other.body.vy) > 0.6) meeting.lastMoving = w.time;
+  if (w.time - meeting.lastMoving > 2 || !w.vehicles.has(other.id) || !occupiesRoad(other) || dx * hx + dy * hy < -(v.spec.length + other.spec.length) / 2 ||
+      Math.hypot(dx, dy) > 100 || Math.abs(dy * hx - dx * hy) > LANE_W * 1.5) {
+    meetings.delete(v);
+    return false;
+  }
+  const offset = clamp(side - (b.y * hx - b.x * hy), -2, 2);
+  const point = {x: b.x + 6 * hx - offset * hy, y: b.y + 6 * hy + offset * hx};
+  const edge = v.spec.width / 2 + 0.2;
+  const onRoad = [-edge, edge].every(k => w.map.onRoad(point.x - k * hy, point.y + k * hx));
+  const hazards = clearance(w, v, false, true, [point]);
+  steerTo(v, point.x, point.y, onRoad ? Math.min(5, hazards.cap) : 0);
+  return true;
+}
+
 /** Handles being wedged: back up with opposite lock for a moment. */
 function unstick(w: World, v: Vehicle, d: DriveState, wanted: number, dt: number): boolean {
   if (d.reverseT > 0) {
@@ -363,7 +406,7 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   const d = ai.drive;
   const feeder = v.feeder && feederRoute(w.city);
   if (feeder) d.serviceRoads = feeder.roads;
-  if (recovering(w, v, d, dt)) return;
+  if (avoidHeadOn(w, v) || recovering(w, v, d, dt)) return;
   const b = v.body;
   // The lane points are ground coordinates.
   const P = groundOf(b.x, b.y);
@@ -484,16 +527,25 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
     const ahead = dir * (horizontal ? curbPass.body.x - P.x : curbPass.body.y - P.y);
     const reach = (curbPass.spec.length + v.spec.length) / 2 + 1;
     const ax = horizontal ? dir : 0, ay = horizontal ? 0 : dir;
+    if (!curbPass.seats[0] && curbPass.spec.movement === 'bike' && ahead > 0 &&
+        ahead < reach + 1.5 && Math.abs(right) < (v.spec.width + curbPass.spec.width) / 2 &&
+        Math.abs(vf) < 0.5 && !red && !yielding && opposingLaneClear(w, v, curbPass, ax, ay, pt, ahead, reach)) {
+      startDetour(w, v, d, curbPass);
+    }
     const angle = curbPass.body.angle - Math.atan2(ay, ax);
     const width = Math.abs(Math.sin(angle)) * curbPass.spec.length + Math.abs(Math.cos(angle)) * curbPass.spec.width;
     const ownLane = (LANE_W - v.spec.width) / 2 - 0.12;
-    const needed = (v.spec.width + width) / 2 + 0.65 - right;
-    const borrowing = needed > ownLane && pt.lanes === 1;
-    const offset = borrowing ? Math.min(LANE_W, Math.max(LANE_W * 0.65, needed)) : ownLane;
+    const clearanceWidth = (v.spec.width + width) / 2 + 0.65;
+    const passRight = right < 0 && !curbPass.seats[0] &&
+      w.map.onRoad(curbPass.body.x - ay * (clearanceWidth + v.spec.width / 2),
+        curbPass.body.y + ax * (clearanceWidth + v.spec.width / 2));
+    const needed = clearanceWidth - (passRight ? -right : right);
+    const borrowing = !passRight && needed > ownLane && pt.lanes === 1;
+    const offset = passRight ? -needed : borrowing ? Math.min(LANE_W, Math.max(LANE_W * 0.65, needed)) : ownLane;
     const curbObstruction = !curbPass.seats[0] || playerBlocksLane(w, curbPass) || (right > LANE_W * 0.35 && Math.abs(Math.sin(angle)) > 0.15);
     const room = Math.hypot(pt.x - P.x, pt.y - P.y) - ahead - reach;
     const gap = !borrowing || opposingLaneClear(w, v, curbPass, ax, ay, pt, ahead, reach);
-    if (curbObstruction && right >= 0 && needed < LANE_W && offset > 0 && ahead > -reach && ahead < 18 &&
+    if (curbObstruction && needed > 0 && needed < LANE_W && ahead > -reach && ahead < 18 &&
         room > (borrowing ? v.spec.length / 2 + 2 : 0) && (gap || d.curbBlocker === curbPass.id)) {
       const shifted = { x: aim.x + ay * offset, y: aim.y - ax * offset };
       const beyond = { x: shifted.x + ax * (look + reach), y: shifted.y + ay * (look + reach) };
@@ -694,12 +746,19 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
   const P = groundOf(b.x, b.y), T = groundOf(tx, ty);
   const dist = Math.hypot(T.x - P.x, T.y - P.y);
   if (flies(v.spec)) return flyTo(w, v, T.x, T.y, opts.stopAt, dt);
+  if (!opts.ram && avoidHeadOn(w, v)) return dist;
   const fast = opts.speed ?? Math.min(v.spec.maxSpeed * 0.92, 30);
   const tow = !!v.recoveryDriver;
   const clear = clearance(w, v, !tow);
   const approachTow = (gx: number, gy: number, speed: number) => {
     const pass = opts.pickup && dist > opts.stopAt &&
       towPass(w, v, opts.pickup, {x: gx, y: gy}, w.vehicles.get(clear.blocker));
+    if (pass && pass.reverse) {
+      v.ctl.steer = 0;
+      v.ctl.handbrake = false;
+      v.ctl.throttle = clamp((-1.6 - forwardSpeed(b)) * 0.7, -1, 1);
+      return;
+    }
     if (pass) {
       const hazards = clearance(w, v, false, true, [pass]);
       driveTow(w, v, d, pass.x, pass.y, pass.hold ? 0 : Math.min(4, hazards.cap), dt);

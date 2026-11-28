@@ -78,7 +78,7 @@ export function planJunctionPass(w: World, v: Vehicle, d: DriveState, signalHold
     .sort((a, b) => Number(a < 0) - Number(b < 0) || Math.abs(a - lateral) - Math.abs(b - lateral));
   for (const lane of offsets) {
     const shift = lane - lateral;
-    if (Math.abs(shift) < 0.1) continue;
+    // A wider arc can also lead back into the original exit lane.
     const point = (along: number, offset: number) => ({x: exit.x + along * ax - offset * ay, y: exit.y + along * ay + offset * ax});
     const side = point(0, shift);
     const seconds = 2 + (Math.hypot(v.body.x - exit.x, v.body.y - exit.y) + rejoin) / 3;

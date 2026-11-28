@@ -4,13 +4,13 @@ import { impound } from '../../../shared/world/impound';
 import { findRoute, laneOf } from '../ai/route';
 import { driveTo } from '../ai/driving';
 import { obstructsRoad } from '../ai/roadObstruction';
-import { parkingFits } from '../ai/parking';
+import { finishParking, parkingFits } from '../ai/parking';
 import type { Vehicle } from '../entities';
 import { removeVehicle, seatPed, spawnPed, spawnVehicle } from '../factory';
 import type { World } from '../world';
 
 interface Job { truck: Vehicle; car: Vehicle; bay: number; originalPersistent: boolean; started: number; enteringYard?: boolean; via?: { x: number; y: number; avoid: number }; checkApproach: number }
-interface Service { scan: number; since: Map<number, number>; job?: Job }
+interface Service { truck?: Vehicle; returning?: boolean; scan: number; since: Map<number, number>; job?: Job }
 const services = new WeakMap<World, Service>();
 export function activeTow(w: World) {
   const job = services.get(w)?.job;
@@ -55,7 +55,36 @@ export function updateTowing(w: World, dt: number) {
   if (!yard) return;
   let service = services.get(w);
   if (!service) { service = { scan: 0, since: new Map() }; services.set(w, service); }
+  const type = vehicleIndex('towtruck');
+  const standbyDepth = VEHICLES[type].length / 2 + 1;
+  const standby = { x: yard.x - standbyDepth * yard.fx, y: yard.y - standbyDepth * yard.fy, angle: Math.atan2(yard.fy, yard.fx) };
   if (!service.job) {
+    let truck = service.truck;
+    if (truck && (!w.vehicles.has(truck.id) || truck.wrecked || truck.burning >= 0 || !w.peds.get(truck.seats[0])?.ai || w.peds.get(truck.seats[0])?.dead)) {
+      removeVehicle(w, truck);
+      service.truck = truck = undefined;
+      service.returning = false;
+    }
+    if (!truck) {
+      if (!parkingFits(w, VEHICLES[type], standby)) return;
+      truck = spawnVehicle(w, type, standby.x, standby.y, standby.angle, 7, { publicService: true });
+      const driver = spawnPed(w, pedWith('civilian'), standby.x, standby.y);
+      seatPed(w, driver, truck, 0);
+      truck.recoveryDriver = driver.id;
+      truck.persistent = true;
+      service.truck = truck;
+    }
+    if (service.returning) {
+      const distance = Math.hypot(truck.body.x - standby.x, truck.body.y - standby.y);
+      if (distance > 3) {
+        driveTo(w, truck, w.peds.get(truck.seats[0])!, standby.x, standby.y, dt, {stopAt: 1, ram: false, speed: 8});
+        return;
+      }
+      if (!finishParking(w, truck, standby, dt)) return;
+      service.returning = false;
+    }
+    truck.ctl.throttle = truck.ctl.steer = 0;
+    truck.ctl.handbrake = true;
     if (w.time < service.scan) return;
     service.scan = w.time + 2;
     const reserved = [...w.registry.registrations()].find(r => r.towReservation !== undefined);
@@ -64,7 +93,7 @@ export function updateTowing(w: World, dt: number) {
     const ready: Vehicle[] = [];
     for (const car of pending ? [pending] : w.vehicles.values()) {
       const r = w.registry.get(car);
-      if (!r || car.spec.movement !== 'wheels' || car.spec.trailer || car.spec.length > 6 ||
+      if (!r || (car.spec.movement !== 'wheels' && car.spec.movement !== 'bike') || car.spec.trailer || car.spec.length > 6 ||
         car.wrecked || car.burning >= 0 || !empty(car) || !stopped(car) || r.impoundBay !== undefined ||
         !obstructsRoad(w, car.body.x, car.body.y, car.body.angle, car.spec)) continue;
       const parked = car.spot >= 0 && w.city.parking[car.spot];
@@ -86,17 +115,7 @@ export function updateTowing(w: World, dt: number) {
       const bay = r.towReservation !== undefined && yard.bays.includes(r.towReservation) && free(r.towReservation)
         ? r.towReservation : yard.bays.find(free);
       if (bay === undefined) continue;
-      const type = vehicleIndex('towtruck');
-      const pose = [0, VEHICLES[type].length + 1].map(depth => ({
-        x: yard.x - depth * yard.fx, y: yard.y - depth * yard.fy,
-        angle: Math.atan2(yard.fy, yard.fx)
-      })).find(at => parkingFits(w, VEHICLES[type], at));
-      if (!pose) continue;
-      const truck = spawnVehicle(w, type, pose.x, pose.y, pose.angle, 7, { publicService: true });
-      const driver = spawnPed(w, pedWith('civilian'), pose.x, pose.y);
-      seatPed(w, driver, truck, 0);
-      truck.recoveryDriver = driver.id;
-      truck.persistent = true;
+      w.peds.get(truck.seats[0])!.ai!.drive = null;
       r.towReservation = bay;
       service.job = { truck, car, bay, originalPersistent: car.persistent, started: w.time, checkApproach: w.time };
       car.persistent = true;
@@ -115,7 +134,7 @@ export function updateTowing(w: World, dt: number) {
     car.body.alt = 0;
     delete car.towedBy;
     if (record) { delete record.impoundBay; delete record.towReservation; }
-    removeVehicle(w, truck);
+    service.returning = true;
     delete service.job;
     return;
   }
@@ -162,6 +181,6 @@ export function updateTowing(w: World, dt: number) {
   car.spot = bay;
   w.registry.parkHousehold(record, bay);
   delete record.parkedLot;
-  removeVehicle(w, truck);
+  service.returning = true;
   delete service.job;
 }

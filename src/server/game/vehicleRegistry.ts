@@ -90,7 +90,7 @@ export class VehicleRegistry {
     if (this.get(v)) return;
     const { x, y, angle } = v.body;
     if (!owner) {
-      if (v.spec.movement !== 'wheels' || !this.households.length || this.dealerAt(x, y)) return;
+      if ((v.spec.movement !== 'wheels' && v.spec.movement !== 'bike') || !this.households.length || this.dealerAt(x, y)) return;
       const pool = this.districts.get(this.w.map.districtAt(x, y)) ?? this.households;
       owner = 'house:' + pool[parseInt(v.vin.slice(0, 8), 16) % pool.length];
     }
@@ -225,7 +225,7 @@ export class VehicleRegistry {
   // Traffic drivers are unloaded with their cars. When the car next streams in alone,
   // finish the offscreen trip in a parking space instead of leaving it in a travel lane.
   private parkReturningTraffic(r: Registration, spec: VehicleSpec): void {
-    if (r.towReservation !== undefined || r.stored || r.slot || r.taken || r.lastDriver !== r.owner || !r.owner.startsWith('house:') || spec.movement !== 'wheels') return;
+    if (r.towReservation !== undefined || r.stored || r.slot || r.taken || r.lastDriver !== r.owner || !r.owner.startsWith('house:') || (spec.movement !== 'wheels' && spec.movement !== 'bike')) return;
     const { x, y } = r.at;
     if (!obstructsRoad(this.w, x, y, r.angle, spec)) return;
     const length = spec.length + (spec.trailer?.length ?? 0);
