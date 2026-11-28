@@ -60,6 +60,7 @@ function playerDriven(w: World, v: Vehicle): boolean {
 
 export function updateVehicles(w: World, dt: number): void {
   for (const v of w.vehicles.values()) {
+    if (v.towedBy) continue;
     v.fireCd = Math.max(0, v.fireCd - dt);
     if (v.horn) { w.emit(FX.Horn, v.id); v.horn = false; }
     const driver = v.seats[0] ? w.peds.get(v.seats[0]) : undefined;

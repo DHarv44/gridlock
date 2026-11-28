@@ -20,10 +20,11 @@ const afloat = (v: Vehicle) => floats(v.spec);
 
 export function resolveContacts(w: World): void {
   for (const a of w.vehicles.values()) {
+    if (a.towedBy) continue;
     const A = a.body;
     const reach = a.spec.length / 2 + 7;
     w.vehHash.query(A.x, A.y, reach, (b) => {
-      if (b.id <= a.id || flying(a) !== flying(b) || afloat(a) !== afloat(b)) return;
+      if (b.towedBy || b.id <= a.id || flying(a) !== flying(b) || afloat(a) !== afloat(b)) return;
       if (flying(a) && Math.abs(a.body.alt - b.body.alt) > 4) return;
       const h = obbVsObb(box(a), box(b));
       if (h) vehicleHit(w, a, b, h);

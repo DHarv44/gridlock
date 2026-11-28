@@ -1,3 +1,4 @@
+import { drawYard } from './impoundIcon';
 // The city map (M): pan by dragging, zoom with the wheel, click to set a waypoint (click it again
 // or right-click to clear), hover a pin for its name; the legend (mapLegend.ts) hides or shows kinds.
 // A controller pans with the D-pad, zooms with the bumpers and drops the waypoint at the centre.
@@ -154,6 +155,7 @@ export class BigMap {
     this.route(ctx, f);
     this.pins = [];
     drawTransit(ctx, this.map.city, f.transit, (x, y) => this.toScreen(x, y), false, this.hidden, this.pins);
+    if (!this.hidden.has('impound')) drawYard(ctx,this.map.city,(x,y) => this.toScreen(x,y),false,this.pins);
     this.properties(ctx, f); // each kind hides with its own toggle
     for (const s of this.map.city.services) {
       const verb = SERVICES[s.spec].verb;

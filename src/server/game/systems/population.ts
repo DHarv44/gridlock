@@ -369,7 +369,7 @@ export class Population {
       if (wreckGone || stalled || (near > far2 && v.spot < 0 && v.spot !== -2)) removeVehicle(w, v, true);
     }
     for (const p of w.peds.values()) {
-      if (p.player || p.persistent || p.vehicle) continue;
+      if (p.player || p.persistent || p.vehicle || (!p.dead && p.collectingVin && w.registry.find(p.collectingVin)?.impoundBay !== undefined)) continue;
       const near = w.nearestPlayerDist2(p.body.x, p.body.y);
       const waitingForBus = !p.dead && p.ai?.task === 'wander' && p.busTrip && approaching.has(p.busTrip.from);
       if ((near > far2 && !waitingForBus) || (p.dead && p.deadT > 75 && near > 50 * 50) || (p.dead && p.deadT > 180)) {

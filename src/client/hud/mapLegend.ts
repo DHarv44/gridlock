@@ -1,3 +1,5 @@
+import { yardIcon } from './impoundIcon';
+import { impound } from '../../shared/world/impound';
 // The city map's legend: one button per kind of marker (icon, name, how many there are) that
 // shows or hides it with a click, plus All / None. Plain DOM over the map so it reads at full size
 // and clicks on it never land on the map underneath. The choice is remembered in this browser.
@@ -43,6 +45,7 @@ export class MapLegend {
       ...Object.entries(PLACE_ICON).filter(([k]) => count.has(k))
         .map(([key, v]) => ({ key, label: SERVICES.find((s) => s.verb === key)?.name ?? v.label, icon: dot(v.color, v.glyph) })),
       ...[...icons.values()].map((i) => ({ key: iconKey(i.label), label: i.label, icon: glyphCanvas(i.color, i.glyph, 'Bahnschrift, "Segoe UI", sans-serif') as HTMLElement })),
+      ...(impound(map.city) ? [{ key: 'impound', label: 'Vehicle impound', icon: yardIcon() }] : []),
       ...(cards ? [{ key: 'cards', label: CARD_ICON.label, icon: dot(CARD_ICON.color, CARD_ICON.glyph) }] : []),
       ...(feederRoute(map.city) ? [
         { key: 'busRoute', label: 'L feeder route', icon: dot(BUS_COLOR, '━') },

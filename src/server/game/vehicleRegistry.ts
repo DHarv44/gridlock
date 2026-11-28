@@ -3,7 +3,8 @@ import { parkedAngle, parkingFits } from './ai/parking';
 import { randomUUID } from 'node:crypto';
 import { rectContains, type Rect } from '../../shared/math';
 import type { Census } from './census';
-import { LANE_W } from '../../shared/world/cityTypes';
+import { obstructsRoad } from './ai/roadObstruction';
+import { impound } from '../../shared/world/impound';
 import type { VehicleSpec } from '../../shared/packs/types';
 import { SERVICES, VEHICLES } from '../../shared/packs';
 import type { Ped, Vehicle } from './entities';
@@ -15,6 +16,8 @@ export interface Registration {
   vin: string; model: string; color: number; hp: number; angle: number; at: Spot;
   owner: string; parked: Spot; taken: boolean; reported: boolean; disguised: boolean;
   stored?: boolean; slot?: string; parkedLot?: number;
+  towReservation?: number; // Dispatched, awaiting pickup.
+  impoundBay?: number; // Loaded onto the flatbed or awaiting collection.
   holder?: string; lastDriver?: string;
 }
 export const newVin = () => randomUUID();
@@ -79,6 +82,7 @@ export class VehicleRegistry {
     Object.assign(r, { at: { x, y }, parked: { x, y }, angle, slot: 'parking:' + index });
     this.index(r);
   }
+  registrations() { return this.records.values(); }
   owned(owner: string) { return this.byOwner.get(owner); }
   get(v: Vehicle) { return this.records.get(v.vin); }
   find(vin: string) { return this.records.get(vin); }
@@ -99,6 +103,8 @@ export class VehicleRegistry {
     if (!r) return;
     if (p.player && r.owner === keeper(p)) v.owner = p.player.id;
     this.releaseSlot(r);
+    delete r.impoundBay;
+    delete r.towReservation;
     delete r.parkedLot;
     r.holder = v.authorizedDriver === p.id ? r.owner : keeper(p);
     r.lastDriver = r.holder;
@@ -127,7 +133,7 @@ export class VehicleRegistry {
     const owner = keeper(p);
     if (!owner || p.vehicle || p.dead || p.down > 0) return;
     for (const r of this.owned(owner) ?? []) {
-      if (!r.taken || r.reported || Math.hypot(p.body.x - r.parked.x, p.body.y - r.parked.y) > 6) continue;
+      if (r.impoundBay !== undefined || !r.taken || r.reported || Math.hypot(p.body.x - r.parked.x, p.body.y - r.parked.y) > 6) continue;
       const actual = this.live.get(r.vin)?.body ?? r.at;
       if (Math.hypot(actual.x - r.parked.x, actual.y - r.parked.y) < 10) continue;
       r.reported = true;
@@ -170,6 +176,11 @@ export class VehicleRegistry {
     for (const r of records) if (VEHICLES.some(v => v.id === r.model)) {
       if (!r.taken && r.holder === r.owner) r.parked = { ...r.at };
       r.holder = undefined;
+      if (r.impoundBay !== undefined && impound(this.w.city)?.bays.includes(r.impoundBay)) {
+        this.parkHousehold(r, r.impoundBay);
+        continue;
+      }
+      delete r.impoundBay;
       if (r.slot?.startsWith('parking:')) {
         const previous = this.w.city.parking[Number(r.slot.slice(8))];
         const exact = this.parkingIndex(r.at.x, r.at.y);
@@ -198,6 +209,7 @@ export class VehicleRegistry {
       let index = -1, best = 75;
       this.w.city.parking.forEach((spot, i) => {
         const distance = Math.hypot(spot.x - r.at.x, spot.y - r.at.y);
+        if (spot.lot !== undefined && spot.lot === impound(this.w.city)?.lot) return;
         if (distance < best && !this.dealerAt(spot.x, spot.y) && !this.atSlot('parking:' + i) && parkingFits(this.w, spec, spot)) {
           best = distance; index = i;
         }
@@ -213,15 +225,14 @@ export class VehicleRegistry {
   // Traffic drivers are unloaded with their cars. When the car next streams in alone,
   // finish the offscreen trip in a parking space instead of leaving it in a travel lane.
   private parkReturningTraffic(r: Registration, spec: VehicleSpec): void {
-    if (r.stored || r.slot || r.taken || r.lastDriver !== r.owner || !r.owner.startsWith('house:') || spec.movement !== 'wheels') return;
+    if (r.towReservation !== undefined || r.stored || r.slot || r.taken || r.lastDriver !== r.owner || !r.owner.startsWith('house:') || spec.movement !== 'wheels') return;
     const { x, y } = r.at;
-    if (!this.w.map.onRoad(x, y)) return;
-    const { seg, d } = this.w.map.nearestSegment(x, y);
-    if (d > seg.lanes * LANE_W) return;
+    if (!obstructsRoad(this.w, x, y, r.angle, spec)) return;
     const length = spec.length + (spec.trailer?.length ?? 0);
     let best = Infinity, index = -1;
     for (const [i, spot] of this.w.city.parking.entries()) {
       const distance = (spot.x - x) ** 2 + (spot.y - y) ** 2;
+      if (spot.lot === impound(this.w.city)?.lot && spot.lot !== undefined) continue;
       if (distance >= best || this.slots.has('parking:' + i)) continue;
       const pose = { x: spot.x, y: spot.y, angle: spot.angle };
       if (this.w.statics.resolveObb(pose, length / 2, spec.width / 2)) continue;

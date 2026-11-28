@@ -1,3 +1,4 @@
+import { impound } from '../../../shared/world/impound';
 import { lotLayout } from '../../../shared/world/parkingLayout';
 import { WORLD } from '../../../shared/world/worldSpec';
 // Scheduled civilians use the same street graph as traffic. Foot waypoints follow the edges
@@ -24,6 +25,7 @@ function publicLots(w: World) {
   const byLot = new Map<number, PublicLot>();
   if (WORLD.modern) w.city.parking.forEach((spot, index) => {
     if (spot.lot === undefined) return;
+      if (spot.lot === impound(w.city)?.lot) return;
     let lot = byLot.get(spot.lot);
     if (!lot) {
       const layout = lotLayout(w.city.lots[spot.lot]);

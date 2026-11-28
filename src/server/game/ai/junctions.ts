@@ -1,5 +1,6 @@
 // Junction right-of-way for AI traffic: don't enter a box that crossing traffic is using, yield to
 // whoever reaches an unsignalled junction first, and don't enter unless there's room on the far side.
+import { obbVsObb } from '../../../shared/sim/dynamic';
 import { flies, floats } from '../../../shared/sim/kinds';
 import { trailerCentre } from '../../../shared/sim/physics';
 import { obbVsAabb } from '../../../shared/world/shapes';
@@ -22,6 +23,28 @@ const arrivals = new WeakMap<Vehicle, { node: RoadNode; at: number; seen: number
 const committed = new WeakMap<RoadNode, { vehicle: Vehicle; until: number }>();
 export function commitJunction(w: World, v: Vehicle, node: RoadNode): void {
   committed.set(node, { vehicle: v, until: w.time + 2 });
+}
+
+/** Sweep the intended lane through the junction against stationary, unattended vehicles. */
+export function obstructedTurn(w: World, v: Vehicle, node: RoadNode, points: { x: number; y: number }[]): boolean {
+  let blocked = false;
+  w.vehiclesNear(node.x, node.y, Math.max(node.wv,node.wh) + 10, o => {
+    if (blocked || o === v || o.seats[0] || !occupiesRoad(o) || Math.hypot(o.body.vx,o.body.vy) > 0.5) return;
+    let from = v.body as { x: number; y: number };
+    for (const to of points) {
+      const dx = to.x-from.x, dy = to.y-from.y;
+      const length = Math.hypot(dx,dy), steps = Math.max(1,Math.ceil(length));
+      for (let i = 1; i <= steps; i++) {
+        if (obbVsObb({ x: from.x+dx*i/steps, y: from.y+dy*i/steps, angle: Math.atan2(dy,dx),
+          hl: v.spec.length/2, hw: v.spec.width/2+0.25 }, { ...o.body, hl: o.spec.length/2, hw: o.spec.width/2 })) {
+          blocked = true;
+          return;
+        }
+      }
+      from = to;
+    }
+  });
+  return blocked;
 }
 
 /** Distance from a vehicle to the edge of the node's box along its heading (negative = inside). */
@@ -69,7 +92,7 @@ export function mayEnter(w: World, v: Vehicle, node: RoadNode, axis: 'h' | 'v', 
     const crossing = axisOf(o.body.angle) !== axis;
     const moving = Math.hypot(o.body.vx, o.body.vy) > 0.5;
     // Crossing traffic inside the box (moving or stuck there): wait for it to clear.
-    if (crossing && inBox(node, o.body.x, o.body.y, 0.5)) { ok = false; return; }
+    if ((moving || o.seats[0]) && crossing && inBox(node, o.body.x, o.body.y, 0.5)) { ok = false; return; }
     // Unsignalled junction: first to arrive goes; ties broken by id.
     const other = arrivals.get(o);
     if (!node.lights && o.seats[0] && other?.node === node && w.time - other.seen <= 2) {

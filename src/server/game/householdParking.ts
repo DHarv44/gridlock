@@ -1,3 +1,4 @@
+import { impound } from '../../shared/world/impound';
 import { BAY_DEPTH, BAY_WIDTH } from '../../shared/world/parkingLayout';
 // A parked household car has a persistent title even when neither end of its trip is streamed.
 import { VEHICLES, ZONES, paletteFor, vehicleIndex } from '../../shared/packs';
@@ -39,7 +40,7 @@ export class HouseholdParking {
       const reserved = this.pickups.get(car.vin);
       if (reserved?.deceased) this.releasePickup(reserved);
       else if (reserved && reserved !== r) continue;
-      if (car.stored || car.taken || car.reported || car.holder || car.hp <= 0 || !car.slot?.startsWith('parking:')) continue;
+      if (car.impoundBay !== undefined || car.stored || car.taken || car.reported || car.holder || car.hp <= 0 || !car.slot?.startsWith('parking:')) continue;
       if (car.parkedLot === undefined) {
         const door = buildingAccess(this.w, origin).entrance;
         if (Math.hypot(door.x - car.parked.x, door.y - car.parked.y) > RANGE) continue;
@@ -59,6 +60,7 @@ export class HouseholdParking {
     }
     w.city.parking.forEach((s, i) => {
       if (w.registry.dealerAt(s.x, s.y)) return;
+      if (s.lot !== undefined && s.lot === impound(w.city)?.lot) return;
       const key = cell(Math.floor(s.x / RANGE), Math.floor(s.y / RANGE));
       const list = this.buckets.get(key) ?? [];
       list.push(i);
@@ -76,7 +78,7 @@ export class HouseholdParking {
       const rng = new Rng(w.seed ^ Math.imul(r.household, 0x85ebca6b));
       const owner = 'house:' + r.household;
       const owned = w.registry.owned(owner);
-      const existing = [...owned ?? []].find(v => v.slot?.startsWith('parking:') && !v.stored && !v.taken && !v.reported);
+      const existing = [...owned ?? []].find(v => v.impoundBay === undefined && v.slot?.startsWith('parking:') && !v.stored && !v.taken && !v.reported);
       if (!existing && (owned?.size || !rng.chance(0.4))) continue;
       const lot = r.occupiedLot ?? scheduledLot(census, r, w.gameMinutes);
       const zone = w.city.blocks[w.city.lots[lot].block].zone;
@@ -135,7 +137,7 @@ export class HouseholdParking {
   }
 
   park(car: Registration, lot: number): boolean {
-    if (car.taken || car.reported || car.stored || car.holder || this.w.registry.liveVehicle(car.vin)) return false;
+    if (car.impoundBay !== undefined || car.taken || car.reported || car.stored || car.holder || this.w.registry.liveVehicle(car.vin)) return false;
     const spec = VEHICLES[vehicleIndex(car.model)];
     for (const i of this.nearby(lot)) {
       const slot = 'parking:' + i;

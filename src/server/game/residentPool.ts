@@ -60,6 +60,11 @@ export class ResidentPool {
     if (!ped.resident) return;
     if (ped.resident.occupiedLot !== undefined) this.occupants.add(ped.resident);
     delete ped.resident.walk;
+    if (ped.collectingVin && this.w.registry.find(ped.collectingVin)?.impoundBay !== undefined) {
+      // The pickup is a yard errand; -1 is not a residential address.
+      this.walking.delete(ped.resident);
+      return;
+    }
     if (ped.collectingVin && ped.commute) {
       ped.resident.occupiedLot = ped.commute.lot;
       this.occupants.add(ped.resident);
@@ -141,16 +146,47 @@ export class ResidentPool {
     return walk ? undefined : car;
   }
 
+  private retrieveImpounds(): void {
+    const w = this.w;
+    for (const car of w.registry.registrations()) {
+      if (car.impoundBay === undefined || !car.slot || !car.owner.startsWith('house:')) continue;
+      const house = this.census.households[Number(car.owner.slice(6))-1];
+      if (!house) continue;
+      const members = this.census.residents.filter(r => r.household === house.id && !r.deceased);
+      members.sort((a,b) => Number(b.commuteVin === car.vin) - Number(a.commuteVin === car.vin));
+      if (members.some(r => r.pickupVin === car.vin && w.peds.get(this.active.get(r.id) ?? 0)?.collectingVin === car.vin)) continue;
+      const resident = members.find(r => {
+        const p = w.peds.get(this.active.get(r.id) ?? 0);
+        return !r.walk && (!r.pickupVin || r.pickupVin === car.vin) && (!p || (!p.vehicle && !p.dead && !p.collectingVin && p.ai?.task === 'wander'));
+      });
+      if (!resident) continue;
+      let ped = w.peds.get(this.active.get(resident.id) ?? 0);
+      if (!ped) {
+        if (w.peds.size >= RULES.pedCap) continue;
+        const origin = resident.occupiedLot ?? scheduledLot(this.census,resident,w.gameMinutes);
+        const door = footDestination(w,origin).entrance;
+        ped = spawnPed(w,resident.archetype ? pedIndex(resident.archetype) : pedWith('civilian'),door.x,door.y);
+        this.bind(resident,ped);
+      }
+      this.parking!.reservePickup(resident,car.vin);
+      delete ped.busTrip; delete ped.railTrip; delete ped.arrivedAt;
+      delete resident.occupiedLot;
+      ped.collectingVin = car.vin;
+      ped.commute = pickupDestination(w,-1,car.parked);
+      setTask(ped,'wander');
+    }
+  }
   private nextParkingUpdate = 0;
   update(): void {
     if (this.parking && this.w.time >= this.nextParkingUpdate) {
       this.nextParkingUpdate = this.w.time + 3;
+      this.retrieveImpounds();
       for (const r of this.census.residents) {
         if (!r.job || !this.w.registry.owned('house:' + r.household)?.size) continue;
         if (r.deceased || r.walk || this.w.peds.has(this.active.get(r.id) ?? 0)) continue;
         const lot = scheduledLot(this.census, r, this.w.gameMinutes);
         if (r.occupiedLot === lot) {
-          this.parking.releasePickup(r);
+          if (!r.pickupVin || this.w.registry.find(r.pickupVin)?.impoundBay === undefined) this.parking.releasePickup(r);
           continue;
         }
         const previousCar = r.commuteVin && this.w.registry.find(r.commuteVin);
@@ -245,7 +281,7 @@ export class ResidentPool {
         if (due && r && !r.stored) {
           this.w.registry.checkSpot(ped);
           const actual = this.w.registry.location(r);
-          if (!r.holder && !r.taken && !r.reported && Math.hypot(actual.x - ped.body.x, actual.y - ped.body.y) < 6) {
+          if (!r.holder && (r.impoundBay !== undefined || (!r.taken && !r.reported)) && Math.hypot(actual.x - ped.body.x, actual.y - ped.body.y) < 6) {
             const car = this.w.registry.show(r);
             if (!car.wrecked && !car.seats[0]) {
               seatPed(this.w, ped, car, 0);
@@ -258,7 +294,7 @@ export class ResidentPool {
         if (ped.resident) delete ped.resident.occupiedLot;
         this.parking?.releasePickup(ped.resident);
         ped.collectingVin = undefined;
-        ped.commute = undefined;
+        ped.commute = ped.vehicle && !ped.resident.job ? this.goal(this.census.households[ped.resident.household - 1].lot) : undefined;
       }
       this.assign(ped, ped.resident);
       if (!ped.dead && !ped.vehicle && ped.ai?.task === 'wander' && ped.commute && !ped.commute.indoors &&

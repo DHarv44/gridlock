@@ -19,6 +19,7 @@ import { Dispatch } from './game/systems/dispatch';
 import { Economy } from './game/systems/economy';
 import { updateNpcPeds, updateVehicles } from './game/systems/movement';
 import { devTeleport } from './game/systems/ways';
+import { updateTowing } from './game/systems/towing';
 import { updateBuses } from './game/systems/buses';
 import { updateTrains } from './game/systems/trains';
 import { CardTables } from './game/systems/cardTables';
@@ -341,6 +342,7 @@ export class Room {
     w.rebuildHashes();
     processPlayers(w, DT);
     updateAi(w, DT);
+    updateTowing(w, DT);
     updateNpcPeds(w, DT);
     updateMounts(w, DT);
     updateVehicles(w, DT);

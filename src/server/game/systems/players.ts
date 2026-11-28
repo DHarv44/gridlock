@@ -113,7 +113,7 @@ function nearestVehicle(w: World, p: Ped): Vehicle | null {
   w.vehiclesNear(p.body.x, p.body.y, 9, (v) => {
     // A seatless vehicle (a wagon standing without its team) can't be got into.
     // A train is boarded at a station (systems/trains.ts), not like a car.
-    if (v.feeder || v.wrecked || v.burning >= 0 || v.spec.seats === 0 || onRails(v.spec) || (flies(v.spec) && v.body.alt > 1)) return;
+    if (v.towedBy || v.recoveryDriver || v.feeder || v.wrecked || v.burning >= 0 || v.spec.seats === 0 || onRails(v.spec) || (flies(v.spec) && v.body.alt > 1)) return;
     const d = dist(p.body.x, p.body.y, v.body.x, v.body.y) - Math.max(v.spec.length, v.spec.width) / 2;
     if (d < 1.8 && d < bd) { bd = d; best = v; }
   });

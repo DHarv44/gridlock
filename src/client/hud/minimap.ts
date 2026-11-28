@@ -1,3 +1,4 @@
+import { drawYard } from './impoundIcon';
 // Radar: the baked city map around you, place pins, players, hostiles, job blips, and waypoint
 // routes as dashed lines in their owners' colours (markers cling to the edge when out of range).
 import { PROPERTIES, SERVICES, type ServiceVerb } from '../../shared/packs';
@@ -56,6 +57,7 @@ export class Minimap {
     ctx.drawImage(this.baked, (x - range) * SCALE, (y - range) * SCALE, src, src, 0, 0, size, size);
     const to = (wx: number, wy: number) => [size / 2 + (wx - x) * k, size / 2 + (wy - y) * k] as const;
     drawTransit(ctx, this.map.city, transit, to, true);
+    drawYard(ctx,this.map.city,to,true);
     const clampEdge = (px: number, py: number) => {
       const dx = px - size / 2, dy = py - size / 2, d = Math.hypot(dx, dy), m = size / 2 - 9;
       return d > m ? [size / 2 + (dx / d) * m, size / 2 + (dy / d) * m] as const : [px, py] as const;

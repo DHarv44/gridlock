@@ -25,6 +25,7 @@ export function updateAi(w: World, dt: number): void {
       continue;
     }
     const service = p.vehicle ? w.vehicles.get(p.vehicle) : undefined;
+    if (service?.recoveryDriver === p.id) continue;
     if (service?.feeder && !service.wrecked && service.burning < 0) {
       if (p.seat === 0) {
         if (service.feeder.dwell > 0) {

@@ -88,6 +88,8 @@ export interface Ped {
 }
 
 export interface Vehicle {
+  towedBy?: number;
+  recoveryDriver?: number;
   feeder?: { next: number; dwell: number };
   vin: string;
   authorizedDriver?: number;

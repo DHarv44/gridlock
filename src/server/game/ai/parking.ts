@@ -11,12 +11,12 @@ import type { Destination } from './commute';
 const curbByStreet = new WeakMap<Segment, ParkSpot[]>();
 type Pose = { x: number; y: number; angle: number };
 
-export function parkingFits(w: World, spec: VehicleSpec, pose: Pose, self?: Vehicle): boolean {
+export function parkingFits(w: World, spec: VehicleSpec, pose: Pose, self?: Vehicle, loader?: Vehicle): boolean {
   const footprint: Obb = { ...pose, hl: spec.length / 2 + 0.35, hw: spec.width / 2 + 0.15 };
   if (w.statics.resolveObb({ ...pose }, footprint.hl, footprint.hw)) return false;
   // The live collection includes cars placed earlier in the same population tick.
   for (const other of w.vehicles.values()) {
-    if (other === self || other.body.alt > 2) continue;
+    if (other === self || other === loader || other.body.alt > 2) continue;
     for (const at of [other.body, other.parkingTarget]) {
       if (!at || Math.abs(at.x - pose.x) + Math.abs(at.y - pose.y) > (spec.length + other.spec.length + 4)) continue;
       if (obbVsObb(footprint, { ...at, hl: other.spec.length / 2, hw: other.spec.width / 2 })) return false;

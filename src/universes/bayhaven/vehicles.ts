@@ -112,4 +112,6 @@ export const VEHICLES: VehicleSpec[] = [
   // The L: a rapid-transit car on the elevated railway (world/railgen.ts; systems/trains.ts runs
   // it). Never spawned on the street, never for sale; you ride it from its stations.
   { ...heavy, horn: 'horn_bus', engine: 'engine_diesel', id: 'metro', name: 'L Train', movement: 'rail', length: 14.6, width: 2.9, height: 3.7, mass: 30000, maxSpeed: 18, accel: 1, brake: 1.2, reverse: 0, grip: 50, turnRate: 0, turnIn: 0, hp: 100000, seats: 9, armored: true, crushes: true, price: 0, colors: [0], roles: [], model: M.metro() },
+  { ...heavy, id: 'towtruck', name: 'Bayhaven Recovery', length: 8.8, width: 2.5, height: 2.6, seats: 2,
+    hp: 650, price: 0, colors: [7], roles: [], model: M.recoveryTruck() },
 ];

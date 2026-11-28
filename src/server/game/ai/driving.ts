@@ -13,7 +13,7 @@ import { rayAabb } from '../../../shared/world/shapes';
 import { lightState } from '../../../shared/world/traffic';
 import type { DriveState, Ped, Vehicle } from '../entities';
 import type { World } from '../world';
-import { commitJunction, exitClear, mayEnter, nextJunction, occupiesRoad } from './junctions';
+import { commitJunction, exitClear, mayEnter, nextJunction, obstructedTurn, occupiesRoad } from './junctions';
 import { findRoute, laneOf, segBetween } from './route';
 
 export function newDrive(w: World, v: Vehicle): DriveState {
@@ -365,18 +365,20 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   while (d.pts.length < 5) extend(w, d, goal);
   const vf = forwardSpeed(b);
   const junction = nextJunction(w, d);
-  const blockedEntry = junction && Math.hypot(junction.at.x - P.x, junction.at.y - P.y) < 22
+  const pathBlocked = junction && junction.at === d.pts[0] && Math.abs(vf) < 1 &&
+    Math.hypot(junction.at.x-P.x,junction.at.y-P.y) < 22 && obstructedTurn(w,v,junction.node,d.pts.slice(0,4));
+  const blockedEntry = pathBlocked || junction && Math.hypot(junction.at.x - P.x, junction.at.y - P.y) < 22
     && !mayEnter(w, v, junction.node, junction.axis, junction.exit, panic);
   if (blockedEntry && junction?.at === d.pts[0] && Math.abs(vf) < 0.6) {
     d.junctionWait = (d.junctionWait ?? 0) + dt;
-    if (d.junctionWait >= 10 && junction.exit && !exitClear(w, v, junction.node, junction.exit)) {
+    if (d.junctionWait >= 10 && junction.exit && (pathBlocked || !exitClear(w, v, junction.node, junction.exit))) {
       d.junctionWait = 0;
       const approach = newDrive(w, v);
       if (approach.pts[0].stop === junction.node.id) {
         const blockedSeg = w.map.nearestSegment(junction.exit.x, junction.exit.y).seg.id;
         extend(w, approach, goal, blockedSeg);
         const alternate = nextJunction(w, approach);
-        if (alternate?.exit && exitClear(w, v, junction.node, alternate.exit)) {
+        if (alternate?.exit && !obstructedTurn(w,v,junction.node,approach.pts.slice(0,4)) && exitClear(w, v, junction.node, alternate.exit)) {
           ai.drive = approach;
           // Recheck the new turn's right of way on the next tick.
           v.ctl.throttle = 0; v.ctl.handbrake = true;
