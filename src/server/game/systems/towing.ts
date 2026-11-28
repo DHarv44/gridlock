@@ -12,6 +12,10 @@ import type { World } from '../world';
 interface Job { truck: Vehicle; car: Vehicle; bay: number; originalPersistent: boolean; started: number; enteringYard?: boolean; via?: { x: number; y: number; avoid: number }; checkApproach: number }
 interface Service { scan: number; since: Map<number, number>; job?: Job }
 const services = new WeakMap<World, Service>();
+export function activeTow(w: World) {
+  const job = services.get(w)?.job;
+  if (job) return { x: job.truck.body.x, y: job.truck.body.y, loaded: job.car.towedBy === job.truck.id };
+}
 const empty = (v: Vehicle) => !v.seats.some(Boolean);
 const stopped = (v: Vehicle) => Math.hypot(v.body.vx, v.body.vy) < 0.6;
 
@@ -124,13 +128,13 @@ export function updateTowing(w: World, dt: number) {
     }
     if (job.via) {
       const via = job.via;
-      if (driveTo(w, truck, driver, via.x, via.y, dt, { stopAt: 0, ram: false, speed: 14, avoidNode: via.avoid }) > 10) return;
+      if (driveTo(w, truck, driver, via.x, via.y, dt, { stopAt: 0, ram: false, speed: 14, pickup: car, avoidNode: via.avoid }) > 10) return;
       delete job.via;
       job.checkApproach = w.time + 30;
       driver.ai!.drive = null;
     }
     const reach = truck.spec.length / 2 + car.spec.width / 2 + 2;
-    const dist = driveTo(w, truck, driver, car.body.x, car.body.y, dt, { stopAt: reach, ram: false, speed: 14 });
+    const dist = driveTo(w, truck, driver, car.body.x, car.body.y, dt, { stopAt: reach, ram: false, speed: 14, pickup: car });
     if (dist > reach + 1.5 || Math.hypot(truck.body.vx, truck.body.vy) > 3 || w.statics.raycast(truck.body.x, truck.body.y, car.body.x, car.body.y, 1)) return;
     w.registry.leaveSlot(car);
     car.spot = -1;

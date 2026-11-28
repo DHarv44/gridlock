@@ -278,7 +278,7 @@ console.log('Occupied lot and curb departures passed.');
 }
 
 // Test both approaching the line and discovering the blockage partway through the turn.
-for (const midTurn of [false, true]) {
+for (const scenario of ['bus at exit', 'bus mid-turn', 'SUV in junction']) {
   w.vehicles.clear(); w.peds.clear();
   const node = w.city.nodes.find(n => !n.lights && n.segs.length === 4 && n.segs.some(id => {
     const s = w.city.segs[id];
@@ -291,13 +291,15 @@ for (const midTurn of [false, true]) {
   const {car, ped} = driver(approach.ex, approach.ey + 3, -Math.PI / 2);
   const drive = ped.ai!.drive = newDrive(w, car);
   drive.serviceRoads = [south.id, east.id];
-  if (midTurn) {
+  if (scenario === 'bus mid-turn') {
     w.rebuildHashes();
     cruise(w, car, ped, 1 / 30);
     drive.pts.shift();
     Object.assign(car.body, { x: drive.pts[0].x, y: drive.pts[0].y, angle: -Math.PI / 3 });
   }
-  const bus = spawnVehicle(w, vehicleIndex('bus'), exit.sx + 6, exit.sy, 0);
+  const obstacle = scenario === 'SUV in junction'
+    ? spawnVehicle(w, vehicleIndex('suv'), exit.sx - 4, exit.sy + 1, -0.8)
+    : spawnVehicle(w, vehicleIndex('bus'), exit.sx + 6, exit.sy, 0);
   const oncoming = driver(exit.sx + 48, 2 * node.y - exit.sy, Math.PI).car;
   oncoming.body.vx = -8;
   let borrowed = false, returned = false;
@@ -309,11 +311,11 @@ for (const midTurn of [false, true]) {
     cruise(w, car, ped, 1 / 30);
     stepVehicle(car.body, car.spec, car.ctl, 1 / 30, w.statics, true);
     if (oncoming.body.x > node.x - 4) assert(car.body.y >= node.y, 'yield before borrowing the opposing lane');
-    assert(!obbVsObb(shape(car), shape(bus)) && !obbVsObb(shape(car), shape(oncoming)), 'clear both vehicles during the turn');
+    assert(!obbVsObb(shape(car), shape(obstacle)) && !obbVsObb(shape(car), shape(oncoming)), 'clear both vehicles during the turn');
     borrowed ||= car.body.x > exit.sx && car.body.y < node.y;
-    returned = car.body.x > bus.body.x + 14 && Math.abs(car.body.y - exit.sy) < 0.5;
+    returned = car.body.x > obstacle.body.x + 18 && Math.abs(car.body.y - exit.sy) < 0.5;
   }
-  assert(borrowed && returned, 'turn around the empty bus and return to the outbound lane');
+  assert(borrowed && returned, 'clear ' + scenario + ' and return to the outbound lane');
 }
 
 // The player can deliberately block a lane while remaining at the wheel.

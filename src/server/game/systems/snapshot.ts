@@ -1,3 +1,4 @@
+import { activeTow } from './towing';
 import { busPositions, otherBusPassengers } from './buses';
 import { trainPositions, fellowPassengers } from './trains';
 // Per-player snapshots with interest management.
@@ -134,6 +135,7 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
   const v = p?.vehicle ? w.vehicles.get(p.vehicle) : undefined;
   const b = v && p!.seat === 0 ? v.body : p?.body;
   return {
+    towTruck: activeTow(w),
     pid: pl.pid, vid: v?.id ?? 0,
     mode: pl.mode === Mode.Foot && v ? (p!.seat === 0 ? Mode.Driver : Mode.Passenger) : pl.mode,
     // [x, y, angle, vx, vy, av, alt, trailer angle] — the trailer for client prediction of rigs.

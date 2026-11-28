@@ -80,6 +80,7 @@ export interface YouState {
   wi: number;              // index into w
   rl: number;              // reload time left
   vt: number;              // vehicle type index (-1 on foot)
+  towTruck?: { x: number; y: number; loaded: boolean };
   transit?: { buses: [number, number][]; trains: [number, number][] };
   fellowPassengers?: number; // other passengers on this transit service
   vhp: number;             // vehicle health fraction

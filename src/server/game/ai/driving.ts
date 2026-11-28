@@ -1,3 +1,4 @@
+import { towPass } from './towPass';
 // NPC driving: lane-following traffic with lights, and routed/direct pursuit driving.
 import { playerBlocksLane } from './roadObstruction';
 import { planJunctionPass } from './junctionPass';
@@ -677,7 +678,7 @@ function driveTow(w: World, v: Vehicle, d: DriveState, x: number, y: number, tar
   if (!unstick(w, v, d, target, dt)) steerTo(v, x, y, target);
 }
 
-interface DriveGoal { stopAt: number; ram: boolean; speed?: number; frontage?: Segment; avoidNode?: number }
+interface DriveGoal { stopAt: number; ram: boolean; speed?: number; frontage?: Segment; avoidNode?: number; pickup?: Vehicle }
 
 /** Routed driving toward a point, switching to a straight line when close. */
 export function driveTo(w: World, v: Vehicle, p: Ped, tx: number, ty: number, dt: number, opts: DriveGoal): number {
@@ -696,6 +697,14 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
   const fast = opts.speed ?? Math.min(v.spec.maxSpeed * 0.92, 30);
   const tow = !!v.recoveryDriver;
   const clear = clearance(w, v, !tow);
+  const approachTow = (gx: number, gy: number, speed: number) => {
+    const pass = opts.pickup && dist > opts.stopAt &&
+      towPass(w, v, opts.pickup, {x: gx, y: gy}, w.vehicles.get(clear.blocker));
+    if (pass) {
+      const hazards = clearance(w, v, false, true, [pass]);
+      driveTow(w, v, d, pass.x, pass.y, pass.hold ? 0 : Math.min(4, hazards.cap), dt);
+    } else driveTow(w, v, d, gx, gy, Math.min(speed, clear.cap), dt);
+  };
   // A shop can be halfway down a long block. Once on its street (including
   // either end junction), the entrance is the destination, even beyond 45 m.
   const street = opts.frontage;
@@ -719,7 +728,7 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
           else { gx = seg.x0 - dir * LANE_W / 2; gy = P.y + dir * 8; }
         }
       }
-      driveTow(w, v, d, gx, gy, target, dt);
+      approachTow(gx, gy, target);
       return dist;
     }
     if (unstick(w, v, d, Math.max(target, 3), dt)) return dist;
@@ -762,7 +771,7 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
     if (bend > 0.7 && toNode < 28) target = Math.min(target, 6 + toNode * 0.25);
   }
   if (tow) {
-    driveTow(w, v, d, gx, gy, Math.min(target, clear.cap), dt);
+    approachTow(gx, gy, target);
     return dist;
   }
   target = Math.min(target, clear.cap + 4);

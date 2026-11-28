@@ -1,4 +1,4 @@
-import { drawYard } from './impoundIcon';
+import { drawTow, drawYard } from './impoundIcon';
 // The city map (M): pan by dragging, zoom with the wheel, click to set a waypoint (click it again
 // or right-click to clear), hover a pin for its name; the legend (mapLegend.ts) hides or shows kinds.
 // A controller pans with the D-pad, zooms with the bumpers and drops the waypoint at the centre.
@@ -29,6 +29,7 @@ export interface MapFrame {
   me: { x: number; y: number; angle: number };
   players: PlayerInfo[]; meId: number;
   owned: Set<number>; owners: Map<number, string>;
+  towTruck?: YouState['towTruck'];
   transit?: YouState['transit'];
   blips: Blip[];
   /** Your own waypoint (clicking it again clears it). */
@@ -156,6 +157,7 @@ export class BigMap {
     this.pins = [];
     drawTransit(ctx, this.map.city, f.transit, (x, y) => this.toScreen(x, y), false, this.hidden, this.pins);
     if (!this.hidden.has('impound')) drawYard(ctx,this.map.city,(x,y) => this.toScreen(x,y),false,this.pins);
+    if (!this.hidden.has('towTruck')) drawTow(ctx, f.towTruck, (x,y) => this.toScreen(x,y), false, this.pins);
     this.properties(ctx, f); // each kind hides with its own toggle
     for (const s of this.map.city.services) {
       const verb = SERVICES[s.spec].verb;

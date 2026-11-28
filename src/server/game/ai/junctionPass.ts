@@ -65,7 +65,11 @@ export function planJunctionPass(w: World, v: Vehicle, d: DriveState, signalHold
         Math.abs(y * ax - x * ay) > (s * o.spec.length + c * o.spec.width + v.spec.width) / 2 + 0.4) return;
     far = Math.max(far, along + reach);
   });
-  if (!Number.isFinite(far)) return false;
+  if (!Number.isFinite(far)) {
+    const turn = d.pts.slice(0, endIndex);
+    if (!obstructedTurn(w, v, node, turn)) return false;
+    far = 0;
+  }
   const past = Math.max(2, far) + v.spec.length / 2 + 2;
   const rejoin = past + 3 * LANE_W;
   if (rejoin + v.spec.length >= length) return false;
@@ -96,12 +100,22 @@ export function planJunctionPass(w: World, v: Vehicle, d: DriveState, signalHold
       return {x: p.x - shift * ay * fraction, y: p.y + shift * ax * fraction};
     });
     const back = point(rejoin, 0);
-    samples.push(point(past, shift), back);
-    const sweep = atLine ? [d.pts[0], ...samples] : samples;
-    if (!staysOnRoad(w, v, sweep) || obstructedTurn(w, v, node, sweep, true) || (atLine && !mayEnter(w, v, node, d.pts[0].axis!, side))) continue;
-    const original = d.pts.splice(start, endIndex - start, ...samples);
-    active.set(d, { back, original, stop: atLine ? d.pts[0] : undefined });
-    return true;
+    // A car diagonally across the corner can block the first half of the
+    // turn even when the shifted exit is clear. Try wider entry arcs too.
+    const heading = atLine ? Math.atan2(node.y - d.pts[0].y, node.x - d.pts[0].x) : v.body.angle;
+    for (const bow of [0, LANE_W, -LANE_W, 2 * LANE_W, -2 * LANE_W]) {
+      const curve = samples.map((p, i) => {
+        const shift = bow * Math.sin(Math.PI * (i + 1) / samples.length);
+        return {x: p.x - Math.sin(heading) * shift, y: p.y + Math.cos(heading) * shift};
+      });
+      curve.push(point(past, shift), back);
+      const sweep = atLine ? [d.pts[0], ...curve] : curve;
+      if (!staysOnRoad(w, v, sweep) || obstructedTurn(w, v, node, sweep, true) ||
+          (atLine && !mayEnter(w, v, node, d.pts[0].axis!, side, false, sweep))) continue;
+      const original = d.pts.splice(start, endIndex - start, ...curve);
+      active.set(d, { back, original, stop: atLine ? d.pts[0] : undefined });
+      return true;
+    }
   }
   return false;
 }

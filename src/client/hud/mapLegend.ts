@@ -45,7 +45,7 @@ export class MapLegend {
       ...Object.entries(PLACE_ICON).filter(([k]) => count.has(k))
         .map(([key, v]) => ({ key, label: SERVICES.find((s) => s.verb === key)?.name ?? v.label, icon: dot(v.color, v.glyph) })),
       ...[...icons.values()].map((i) => ({ key: iconKey(i.label), label: i.label, icon: glyphCanvas(i.color, i.glyph, 'Bahnschrift, "Segoe UI", sans-serif') as HTMLElement })),
-      ...(impound(map.city) ? [{ key: 'impound', label: 'Vehicle impound', icon: yardIcon() }] : []),
+      ...(impound(map.city) ? [{ key: 'impound', label: 'Vehicle impound', icon: yardIcon() }, { key: 'towTruck', label: 'Active tow truck', icon: yardIcon(true) }] : []),
       ...(cards ? [{ key: 'cards', label: CARD_ICON.label, icon: dot(CARD_ICON.color, CARD_ICON.glyph) }] : []),
       ...(feederRoute(map.city) ? [
         { key: 'busRoute', label: 'L feeder route', icon: dot(BUS_COLOR, '━') },
