@@ -118,6 +118,7 @@ export class Population {
     this.w.registry.update();
     this.residents?.update();
     this.residents?.resumeWalks();
+    this.residents?.stationTraffic();
     for (const pl of this.w.players.values()) {
       const p = this.w.peds.get(pl.pid);
       if (!p) continue;

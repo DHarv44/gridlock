@@ -67,6 +67,7 @@ export interface Ped {
   trigger: boolean; triggerPrev: boolean;
   /** Players: aiming on purpose this tick (BTN.aim), as a hold-up needs. */
   aimHeld?: boolean;
+  railTrip?: { from: number; to: number; entrance: import('./ai/commute').Destination };
   commute?: import('./ai/commute').Destination;
   collectingVin?: string;
   arrivedAt?: number;

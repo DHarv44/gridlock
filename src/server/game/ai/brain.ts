@@ -20,6 +20,10 @@ export function updateAi(w: World, dt: number): void {
   for (const p of w.peds.values()) {
     if (!p.ai || p.dead || p.player) continue;
     const ai = p.ai;
+    if (p.vehicle && w.vehicles.get(p.vehicle)?.spec.movement === 'rail' && p.seat > 0) {
+      p.trigger = false;
+      continue;
+    }
     ai.t += dt;
     if (p.down > 0 || (p.stagger ?? 0) > 0) { p.ctl.mx = 0; p.ctl.my = 0; p.trigger = false; continue; }
     ai.think -= dt;
@@ -43,7 +47,12 @@ function footTask(w: World, p: Ped, dt: number): void {
   p.trigger = ai.task === 'attack' ? p.trigger : false;
   switch (ai.task) {
     case 'wander':
-      if (p.commute) walkCommute(w, p, p.commute, dt);
+      if (p.railTrip) {
+        const entry = p.railTrip.entrance;
+        if (Math.hypot(entry.entrance.x - p.body.x, entry.entrance.y - p.body.y) <= 3.5) {
+          p.ctl.mx = p.ctl.my = 0;
+        } else walkCommute(w, p, entry, dt);
+      } else if (p.commute) walkCommute(w, p, p.commute, dt);
       else wander(w, p, dt);
       break;
     case 'stand': case 'guard': standAt(w, p, dt); break;
