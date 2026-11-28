@@ -26,10 +26,10 @@ export function commitJunction(w: World, v: Vehicle, node: RoadNode): void {
 }
 
 /** Sweep the intended lane through the junction against stationary, unattended vehicles. */
-export function obstructedTurn(w: World, v: Vehicle, node: RoadNode, points: { x: number; y: number }[]): boolean {
+export function obstructedTurn(w: World, v: Vehicle, node: RoadNode, points: { x: number; y: number }[], includeOccupied = false): boolean {
   let blocked = false;
   w.vehiclesNear(node.x, node.y, Math.max(node.wv,node.wh) + 10, o => {
-    if (blocked || o === v || o.seats[0] || !occupiesRoad(o) || Math.hypot(o.body.vx,o.body.vy) > 0.5) return;
+    if (blocked || o === v || (!includeOccupied && o.seats[0]) || !occupiesRoad(o) || Math.hypot(o.body.vx,o.body.vy) > 0.5) return;
     let from = v.body as { x: number; y: number };
     for (const to of points) {
       const dx = to.x-from.x, dy = to.y-from.y;

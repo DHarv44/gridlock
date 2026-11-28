@@ -275,3 +275,42 @@ console.log('Occupied lot and curb departures passed.');
   }
   assert(reversed && car.body.x > obstacle.body.x + 8, 'boxed-in driver backs up and replans around a stationary road obstruction');
 }
+
+// Test both approaching the line and discovering the blockage partway through the turn.
+for (const midTurn of [false, true]) {
+  w.vehicles.clear(); w.peds.clear();
+  const node = w.city.nodes.find(n => !n.lights && n.segs.length === 4 && n.segs.some(id => {
+    const s = w.city.segs[id];
+    return s.a === n.id && s.axis === 'h' && s.lanes === 1 && s.x1 - s.x0 > 90;
+  }))!;
+  const east = w.city.segs[node.segs.find(id => w.city.segs[id].a === node.id && w.city.segs[id].axis === 'h')!];
+  const south = w.city.segs[node.segs.find(id => w.city.segs[id].a === node.id && w.city.segs[id].axis === 'v')!];
+  const approach = laneOf(w, south, -1, south.lanes - 1);
+  const exit = laneOf(w, east, 1, 0);
+  const {car, ped} = driver(approach.ex, approach.ey + 3, -Math.PI / 2);
+  const drive = ped.ai!.drive = newDrive(w, car);
+  drive.serviceRoads = [south.id, east.id];
+  if (midTurn) {
+    w.rebuildHashes();
+    cruise(w, car, ped, 1 / 30);
+    drive.pts.shift();
+    Object.assign(car.body, { x: drive.pts[0].x, y: drive.pts[0].y, angle: -Math.PI / 3 });
+  }
+  const bus = spawnVehicle(w, vehicleIndex('bus'), exit.sx + 6, exit.sy, 0);
+  const oncoming = driver(exit.sx + 48, 2 * node.y - exit.sy, Math.PI).car;
+  oncoming.body.vx = -8;
+  let borrowed = false, returned = false;
+  const shape = (v: typeof car) => ({...v.body, hl: v.spec.length / 2, hw: v.spec.width / 2});
+  for (let tick = 0; tick < 1800 && !returned; tick++) {
+    w.time += 1 / 30;
+    oncoming.body.x += oncoming.body.vx / 30;
+    w.rebuildHashes();
+    cruise(w, car, ped, 1 / 30);
+    stepVehicle(car.body, car.spec, car.ctl, 1 / 30, w.statics, true);
+    if (oncoming.body.x > node.x - 4) assert(car.body.y >= node.y, 'yield before borrowing the opposing lane');
+    assert(!obbVsObb(shape(car), shape(bus)) && !obbVsObb(shape(car), shape(oncoming)), 'clear both vehicles during the turn');
+    borrowed ||= car.body.x > exit.sx && car.body.y < node.y;
+    returned = car.body.x > bus.body.x + 14 && Math.abs(car.body.y - exit.sy) < 0.5;
+  }
+  assert(borrowed && returned, 'turn around the empty bus and return to the outbound lane');
+}

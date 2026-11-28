@@ -1,0 +1,86 @@
+// A blocked exit sometimes needs a different turning arc and enough room to
+// pass the entire obstruction before steering back into the destination lane.
+import { LANE_W } from '../../../shared/world/cityTypes';
+import type { DriveState, Vehicle } from '../entities';
+import type { World } from '../world';
+import { exitClear, mayEnter, obstructedTurn, occupiesRoad } from './junctions';
+
+type Point = DriveState['pts'][number];
+const active = new WeakMap<DriveState, { back: Point; stop?: Point; original: Point[] }>();
+
+export function planJunctionPass(w: World, v: Vehicle, d: DriveState, signalHold: boolean): boolean {
+  const pass = active.get(d);
+  if (pass && d.pts.includes(pass.back)) {
+    if (d.pts[0] !== pass.stop) return true;
+    // While waiting at the line another car can arrive or the light can change.
+    // Re-evaluate the original turn until the driver actually commits.
+    d.pts.splice(1, d.pts.indexOf(pass.back), ...pass.original);
+  }
+  active.delete(d);
+  if (signalHold || v.parkingTarget || v.spec.trailer || Math.hypot(v.body.vx, v.body.vy) > 2) return false;
+  const atLine = d.pts[0].stop !== undefined;
+  const endIndex = atLine ? 4 : d.pts.findIndex(p => p.stop !== undefined);
+  if (endIndex < 1 || endIndex > 4) return false;
+  const end = d.pts[endIndex], exit = d.pts[endIndex - 1];
+  const dx = end.x - exit.x, dy = end.y - exit.y;
+  const length = Math.hypot(dx, dy);
+  if (!end.axis || length < 15 || Math.hypot(v.body.x - exit.x, v.body.y - exit.y) > 32) return false;
+  const ax = dx / length, ay = dy / length;
+  const seg = w.map.nearestSegment((end.x + exit.x) / 2, (end.y + exit.y) / 2).seg;
+  const node = w.city.nodes[seg.a === end.stop ? seg.b : seg.a];
+  const lateral = (exit.y - node.y) * ax - (exit.x - node.x) * ay;
+  let far = -Infinity;
+  w.vehiclesNear(exit.x, exit.y, 25, o => {
+    if (o === v || !occupiesRoad(o) || Math.hypot(o.body.vx, o.body.vy) > 0.5) return;
+    const x = o.body.x - exit.x, y = o.body.y - exit.y;
+    const c = Math.abs(Math.cos(o.body.angle) * ax + Math.sin(o.body.angle) * ay);
+    const s = Math.abs(Math.sin(o.body.angle) * ax - Math.cos(o.body.angle) * ay);
+    // An occupied car waiting in its lane is ordinary traffic. A driver
+    // wedged diagonally across the exit for several seconds is an obstruction.
+    if (o.seats[0] && !o.wrecked && !(s > 0.25 && (w.peds.get(o.seats[0])?.ai?.drive?.blockT ?? 0) > 4)) return;
+    const reach = (c * o.spec.length + s * o.spec.width) / 2;
+    const along = x * ax + y * ay;
+    if (along + reach < -2 || along - reach > 9 ||
+        Math.abs(y * ax - x * ay) > (s * o.spec.length + c * o.spec.width + v.spec.width) / 2 + 0.4) return;
+    far = Math.max(far, along + reach);
+  });
+  if (!Number.isFinite(far)) return false;
+  const past = Math.max(2, far) + v.spec.length / 2 + 2;
+  const rejoin = past + 3 * LANE_W;
+  if (rejoin + v.spec.length >= length) return false;
+  // Prefer lanes on our side first, then the closest opposing travel lane.
+  const offsets = Array.from({length: seg.lanes * 2}, (_, i) => (i - seg.lanes + 0.5) * LANE_W)
+    .sort((a, b) => Number(a < 0) - Number(b < 0) || Math.abs(a - lateral) - Math.abs(b - lateral));
+  for (const lane of offsets) {
+    const shift = lane - lateral;
+    if (Math.abs(shift) < 0.1) continue;
+    const point = (along: number, offset: number) => ({x: exit.x + along * ax - offset * ay, y: exit.y + along * ay + offset * ax});
+    const side = point(0, shift);
+    const seconds = 2 + (Math.hypot(v.body.x - exit.x, v.body.y - exit.y) + rejoin) / 3;
+    let safe = true;
+    for (const o of w.vehicles.values()) {
+      if (o === v || !occupiesRoad(o)) continue;
+      const x = o.body.x - side.x, y = o.body.y - side.y;
+      const closing = o.body.vx * ax + o.body.vy * ay;
+      if (closing >= -0.1) continue;
+      const along = x * ax + y * ay;
+      const margin = (v.spec.length + o.spec.length) / 2 + 1;
+      if (along > -margin && along + closing * seconds < rejoin + margin &&
+          Math.abs(y * ax - x * ay) < (v.spec.width + o.spec.width) / 2 + 0.6) { safe = false; break; }
+    }
+    if (!safe || !exitClear(w, v, node, side)) continue;
+    const start = atLine ? 1 : 0;
+    const samples = d.pts.slice(start, endIndex).map((p, i, a) => {
+      const fraction = (i + 1) / a.length;
+      return {x: p.x - shift * ay * fraction, y: p.y + shift * ax * fraction};
+    });
+    const back = point(rejoin, 0);
+    samples.push(point(past, shift), back);
+    const sweep = atLine ? [d.pts[0], ...samples] : samples;
+    if (obstructedTurn(w, v, node, sweep, true) || (atLine && !mayEnter(w, v, node, d.pts[0].axis!, side))) continue;
+    const original = d.pts.splice(start, endIndex - start, ...samples);
+    active.set(d, { back, original, stop: atLine ? d.pts[0] : undefined });
+    return true;
+  }
+  return false;
+}

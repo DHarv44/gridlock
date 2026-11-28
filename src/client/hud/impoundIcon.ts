@@ -14,6 +14,7 @@ function truck(ctx: CanvasRenderingContext2D, x: number, y: number, size: number
 }
 export function yardIcon() {
   const cv = document.createElement('canvas'); cv.width = cv.height = 24;
+  cv.className = 'ml-icon ml-canvas';
   truck(cv.getContext('2d')!, 12, 12, 24);
   return cv;
 }

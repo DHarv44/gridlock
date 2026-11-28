@@ -1,4 +1,5 @@
 // NPC driving: lane-following traffic with lights, and routed/direct pursuit driving.
+import { planJunctionPass } from './junctionPass';
 import { feederRoute } from '../../../shared/world/busRoute';
 import { parkingGoal, enterLot, leaveParking, recovering, startDetour } from './manoeuvres';
 import { chooseCurb } from './parking';
@@ -364,6 +365,11 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   const P = groundOf(b.x, b.y);
   while (d.pts.length < 5) extend(w, d, goal);
   const vf = forwardSpeed(b);
+  const stop = d.pts[0];
+  const stopDistance = Math.hypot(stop.x - P.x, stop.y - P.y);
+  const signalHold = stop.stop !== undefined && (stopDistance > 12 ||
+    (!panic && mustStop(w.city.nodes[stop.stop], stop.axis!, w.time, stopDistance, vf)));
+  const junctionPass = planJunctionPass(w, v, d, signalHold);
   const junction = nextJunction(w, d);
   const pathBlocked = junction && junction.at === d.pts[0] && Math.abs(vf) < 1 &&
     Math.hypot(junction.at.x-P.x,junction.at.y-P.y) < 22 && obstructedTurn(w,v,junction.node,d.pts.slice(0,4));
@@ -406,7 +412,7 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   if (d.pts.length < 5) extend(w, d, goal);
   const laneCount = d.pts.find(pt => pt.stop !== undefined)?.lanes ?? 1;
   let target = panic ? 18 : laneCount > 1 ? 16 : 11.5;
-  target = Math.min(target, v.spec.maxSpeed * 0.8);
+  target = Math.min(target, v.spec.maxSpeed * 0.8, junctionPass ? 3.5 : Infinity);
   // Slow for turns ahead.
   let pathDistance = 0, lastX = P.x, lastY = P.y;
   for (const pt of d.pts) {
