@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
+import { stepVehicle } from '../src/shared/sim/physics';
+import { obbVsObb } from '../src/shared/sim/dynamic';
+import { driveTo } from '../src/server/game/ai/driving';
 import { World } from '../src/server/game/world';
 import { impound } from '../src/shared/world/impound';
-import { vehicleIndex } from '../src/shared/packs';
-import { spawnVehicle } from '../src/server/game/factory';
+import { pedIndex, vehicleIndex } from '../src/shared/packs';
+import { spawnVehicle, seatPed, spawnPed } from '../src/server/game/factory';
 import { updateTowing } from '../src/server/game/systems/towing';
 import { updateVehicles, updateNpcPeds } from '../src/server/game/systems/movement';
 import { resolveContacts } from '../src/server/game/systems/contacts';
@@ -64,3 +67,52 @@ assert(obstructsRoad(w, van.body.x, van.body.y, van.body.angle, van.spec));
 assert(mayEnter(w, approach, j, 'h', exit));
 assert(!obstructedTurn(w, approach, j, [exit]), 'crosswalk obstruction leaves straight movement open');
 assert(obstructedTurn(w, approach, j, [van.body]), 'driver must avoid the blocked turn');
+
+// An occupied queue lies between the truck and its pickup. Check real contact
+// resolution too: even a low throttle floor can shove a whole row of cars.
+{
+  const scene = new World(1337);
+  const s = scene.city.segs.find(s => s.axis === 'h' && s.lanes === 1 && s.x1 - s.x0 > 100)!;
+  const x = s.x0 + 25, y = s.y0 + 1.8;
+  const truck = spawnVehicle(scene, vehicleIndex('towtruck'), x, y, 0);
+  const operator = spawnPed(scene, pedIndex('civilian'), x, y);
+  seatPed(scene, operator, truck, 0);
+  truck.recoveryDriver = operator.id;
+  const queue = [14, 19.5, 25].map(dx => {
+    const car = spawnVehicle(scene, vehicleIndex('sedan'), x + dx, y, Math.PI);
+    seatPed(scene, spawnPed(scene, pedIndex('civilian'), x + dx, y), car, 0);
+    return car;
+  });
+  for (let tick = 0; tick < 450; tick++) {
+    scene.time += 1 / 30; scene.rebuildHashes();
+    driveTo(scene, truck, operator, x + 35, y, 1 / 30, {stopAt: 5, ram: false, speed: 14});
+    updateVehicles(scene, 1 / 30); scene.rebuildHashes(); resolveContacts(scene);
+  }
+  assert(truck.body.x > x + 1 && truck.ctl.handbrake, 'truck approaches and holds behind the obstruction');
+  for (const [i, car] of queue.entries()) assert(Math.abs(car.body.x - (x + 14 + i * 5.5)) < 0.02, 'tow truck never pushes the queue');
+}
+
+// A pickup across the centreline must yield to the sedan approaching that lane.
+{
+  const scene = new World(1337);
+  const s = scene.city.segs.find(s => s.axis === 'h' && s.lanes === 1 && s.x1 - s.x0 > 100)!;
+  const x = s.x0 + 35;
+  const truck = spawnVehicle(scene, vehicleIndex('towtruck'), x, s.y0 + 1.8, 0);
+  const operator = spawnPed(scene, pedIndex('civilian'), x, truck.body.y);
+  seatPed(scene, operator, truck, 0);
+  truck.recoveryDriver = operator.id;
+  const other = spawnVehicle(scene, vehicleIndex('sedan'), x + 18, s.y0 - 1.8, Math.PI);
+  other.body.vx = -8;
+  let waited = false, resumed = false;
+  for (let tick = 0; tick < 240; tick++) {
+    scene.time += 1 / 30; scene.rebuildHashes();
+    driveTo(scene, truck, operator, x + 10, s.y0 - 2, 1 / 30, {stopAt: 2, ram: false, speed: 10});
+    stepVehicle(truck.body, truck.spec, truck.ctl, 1 / 30, scene.statics, true);
+    other.body.x += other.body.vx / 30;
+    const box = (v: typeof truck) => ({...v.body, hl: v.spec.length / 2, hw: v.spec.width / 2});
+    assert(!obbVsObb(box(truck), box(other)), 'oncoming sedan has a clear passage');
+    if (other.body.x > x) waited ||= truck.ctl.handbrake;
+    if (other.body.x < x - 7) resumed ||= truck.body.x > x + 4;
+  }
+  assert(waited && resumed, 'tow operator waits for opposing traffic and resumes the pickup');
+}

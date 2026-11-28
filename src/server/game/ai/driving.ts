@@ -1,4 +1,5 @@
 // NPC driving: lane-following traffic with lights, and routed/direct pursuit driving.
+import { playerBlocksLane } from './roadObstruction';
 import { planJunctionPass } from './junctionPass';
 import { feederRoute } from '../../../shared/world/busRoute';
 import { parkingGoal, enterLot, leaveParking, recovering, startDetour } from './manoeuvres';
@@ -208,7 +209,7 @@ function clearance(w: World, v: Vehicle, aggressive: boolean, keepGap = false, p
       blocker = o.id; cap = cc;
       // Worth going around: parked/empty/wrecked cars, or a driven car stalled for no reason
       // (not one patiently queuing at a light or junction).
-      still = Math.hypot(o.body.vx, o.body.vy) < 0.5 && (o.wrecked || o.burning >= 0 || !o.seats[0] || o.idleT > 8);
+      still = Math.hypot(o.body.vx, o.body.vy) < 0.5 && (o.wrecked || o.burning >= 0 || !o.seats[0] || (w.peds.get(o.seats[0])?.player ? playerBlocksLane(w, o) : o.idleT > 8));
       // Someone sitting at the wheel in the road for no reason: the one car worth honking at.
       stalled = still && !!o.seats[0] && !o.wrecked && o.burning < 0;
     }
@@ -473,7 +474,7 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
     const needed = (v.spec.width + width) / 2 + 0.65 - right;
     const borrowing = needed > ownLane && pt.lanes === 1;
     const offset = borrowing ? Math.min(LANE_W, Math.max(LANE_W * 0.65, needed)) : ownLane;
-    const curbObstruction = !curbPass.seats[0] || (right > LANE_W * 0.35 && Math.abs(Math.sin(angle)) > 0.15);
+    const curbObstruction = !curbPass.seats[0] || playerBlocksLane(w, curbPass) || (right > LANE_W * 0.35 && Math.abs(Math.sin(angle)) > 0.15);
     const room = Math.hypot(pt.x - P.x, pt.y - P.y) - ahead - reach;
     const gap = !borrowing || opposingLaneClear(w, v, curbPass, ax, ay, pt, ahead, reach);
     if (curbObstruction && right >= 0 && needed < LANE_W && offset > 0 && ahead > -reach && ahead < 18 &&
@@ -553,7 +554,7 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
     const otherDrive = blocker && w.peds.get(blocker.seats[0])?.ai?.drive;
     const crossed = blocker && otherDrive && v.id < blocker.id && otherDrive.why === 'car' &&
       Math.hypot(blocker.body.vx, blocker.body.vy) < 0.5 && Math.abs(Math.sin(b.angle - blocker.body.angle)) > 0.25;
-    if (d.blockT > 4 && blocker && ((!blocker.seats[0] && clear.still) || crossed) && !clear.ped && pt.axis &&
+    if (d.blockT > 4 && blocker && (((!blocker.seats[0] || playerBlocksLane(w, blocker)) && clear.still) || crossed) && !clear.ped && pt.axis &&
         !v.parkingTarget && v.spec.movement === 'wheels' && !v.spec.trailer) {
       const dir = Math.sign(pt.axis === 'h' ? pt.x - P.x : pt.y - P.y);
       const ax = pt.axis === 'h' ? dir : 0, ay = pt.axis === 'v' ? dir : 0;
@@ -627,6 +628,40 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   if (creeping && !d.curbBlocker && !v.parkingTarget) v.ctl.steer = 0;
 }
 
+// Check the truck's immediate turning path for crossing and oncoming traffic.
+function driveTow(w: World, v: Vehicle, d: DriveState, x: number, y: number, target: number, dt: number) {
+  const b = v.body, dx = x - b.x, dy = y - b.y;
+  const distance = Math.hypot(dx, dy);
+  const horizon = 2;
+  const speed = Math.max(2, Math.hypot(b.vx, b.vy), target);
+  let blocked = false;
+  w.vehiclesNear(b.x, b.y, speed * horizon + 65, o => {
+    if (blocked || o === v || !occupiesRoad(o)) return;
+    for (let t = 0.25; t <= horizon; t += 0.25) {
+      const fraction = Math.min(1, speed * t / Math.max(distance, 0.01));
+      const truck = { x: b.x + dx * fraction, y: b.y + dy * fraction,
+        angle: b.angle + angleDiff(b.angle, Math.atan2(dy, dx)) * fraction,
+        hl: v.spec.length / 2 + 0.35, hw: v.spec.width / 2 + 0.15 };
+      if (obbVsObb(truck, { x: o.body.x + o.body.vx * t, y: o.body.y + o.body.vy * t,
+        angle: o.body.angle, hl: o.spec.length / 2, hw: o.spec.width / 2 })) {
+        // Slow as conflict approaches. At short range hold both brakes.
+        const crossing = Math.hypot(o.body.vx, o.body.vy) > 0.6 &&
+          (o.body.vx * dx + o.body.vy * dy) / Math.max(distance, 0.01) < 0.5;
+        target = crossing ? 0 : Math.min(target, Math.max(0, speed * t - 1.5) / horizon);
+        blocked = target < 0.25;
+        break;
+      }
+    }
+  });
+  if (target < 0.25) {
+    d.reverseT = d.stuckT = 0;
+    v.ctl.throttle = v.ctl.steer = 0;
+    v.ctl.handbrake = true;
+    return;
+  }
+  if (!unstick(w, v, d, target, dt)) steerTo(v, x, y, target);
+}
+
 interface DriveGoal { stopAt: number; ram: boolean; speed?: number; frontage?: Segment }
 
 /** Routed driving toward a point, switching to a straight line when close. */
@@ -644,7 +679,8 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
   const dist = Math.hypot(T.x - P.x, T.y - P.y);
   if (flies(v.spec)) return flyTo(w, v, T.x, T.y, opts.stopAt, dt);
   const fast = opts.speed ?? Math.min(v.spec.maxSpeed * 0.92, 30);
-  const clear = clearance(w, v, true);
+  const tow = !!v.recoveryDriver;
+  const clear = clearance(w, v, !tow);
   // A shop can be halfway down a long block. Once on its street (including
   // either end junction), the entrance is the destination, even beyond 45 m.
   const street = opts.frontage;
@@ -653,7 +689,24 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
     && P.y >= street.y0 - half && P.y <= street.y1 + half;
   if ((dist < 45 || onFrontage) && P.f === T.f && !w.statics.raycast(b.x, b.y, tx, ty, 1)) {
     let target = dist <= opts.stopAt ? 0 : opts.ram ? fast : Math.min(fast, Math.sqrt(2 * 8 * Math.max(0, dist - opts.stopAt)));
-    if (!opts.ram) target = Math.min(target, clear.cap + 2);
+    if (!opts.ram) target = Math.min(target, clear.cap + (tow ? 0 : 2));
+    if (tow) {
+      // Approach along our side of the street until the final pickup or yard turn.
+      const { seg } = w.map.nearestSegment(P.x, P.y);
+      let gx = T.x, gy = T.y;
+      if (dist > 13 && w.map.onRoad(P.x, P.y)) {
+        const horizontal = seg.axis === 'h';
+        const along = horizontal ? T.x - P.x : T.y - P.y;
+        const across = horizontal ? T.y - P.y : T.x - P.x;
+        if (Math.abs(along) > Math.abs(across)) {
+          const dir = Math.sign(along);
+          if (horizontal) { gx = P.x + dir * 8; gy = seg.y0 + dir * LANE_W / 2; }
+          else { gx = seg.x0 - dir * LANE_W / 2; gy = P.y + dir * 8; }
+        }
+      }
+      driveTow(w, v, d, gx, gy, target, dt);
+      return dist;
+    }
     if (unstick(w, v, d, Math.max(target, 3), dt)) return dist;
     steerTo(v, T.x, T.y, target);
     return dist;
@@ -692,6 +745,10 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
     const toNode = Math.hypot(n0.x - P.x, n0.y - P.y);
     const bend = Math.abs(angleDiff(b.angle, Math.atan2(n1.y - n0.y, n1.x - n0.x)));
     if (bend > 0.7 && toNode < 28) target = Math.min(target, 6 + toNode * 0.25);
+  }
+  if (tow) {
+    driveTow(w, v, d, gx, gy, Math.min(target, clear.cap), dt);
+    return dist;
   }
   target = Math.min(target, clear.cap + 4);
   // Lights and siren on: traffic pulls over to the right, so go by on the left when it's clear.

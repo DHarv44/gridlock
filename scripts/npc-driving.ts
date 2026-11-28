@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { updateVehicles } from '../src/server/game/systems/movement';
 import { obbVsObb } from '../src/shared/sim/dynamic';
 import { pedIndex, vehicleIndex, weaponIndex } from '../src/shared/packs';
 import { World } from '../src/server/game/world';
@@ -313,4 +314,25 @@ for (const midTurn of [false, true]) {
     returned = car.body.x > bus.body.x + 14 && Math.abs(car.body.y - exit.sy) < 0.5;
   }
   assert(borrowed && returned, 'turn around the empty bus and return to the outbound lane');
+}
+
+// The player can deliberately block a lane while remaining at the wheel.
+{
+  w.vehicles.clear(); w.peds.clear();
+  const lane = laneOf(w, narrow, 1, 0);
+  const x = lane.sx + 30;
+  const player = driver(x, lane.sy, 0);
+  player.ped.player = {id: 1, pid: player.ped.id} as import('../src/server/game/entities').Player;
+  const follower = driver(x - 14, lane.sy, 0);
+  let passed = false;
+  for (let tick = 0; tick < 1800; tick++) {
+    w.time += 1 / 30; w.rebuildHashes();
+    cruise(w, follower.car, follower.ped, 1 / 30);
+    updateVehicles(w, 1 / 30);
+    const shape = (v: typeof car) => ({...v.body, hl: v.spec.length / 2, hw: v.spec.width / 2});
+    assert(!obbVsObb(shape(follower.car), shape(player.car)), 'clear the occupied player car');
+    if (tick < 210) assert(follower.car.body.y > narrow.y0, 'allow time for a brief player stop');
+    if (follower.car.body.x > x + 12 && Math.abs(follower.car.body.y - lane.sy) < 0.6) { passed = true; break; }
+  }
+  assert(passed && player.car.seats[0] === player.ped.id, 'pass and rejoin while the player is still seated');
 }

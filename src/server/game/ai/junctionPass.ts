@@ -3,6 +3,7 @@
 import { LANE_W } from '../../../shared/world/cityTypes';
 import type { DriveState, Vehicle } from '../entities';
 import type { World } from '../world';
+import { playerBlocksLane } from './roadObstruction';
 import { exitClear, mayEnter, obstructedTurn, occupiesRoad } from './junctions';
 
 type Point = DriveState['pts'][number];
@@ -37,7 +38,7 @@ export function planJunctionPass(w: World, v: Vehicle, d: DriveState, signalHold
     const s = Math.abs(Math.sin(o.body.angle) * ax - Math.cos(o.body.angle) * ay);
     // An occupied car waiting in its lane is ordinary traffic. A driver
     // wedged diagonally across the exit for several seconds is an obstruction.
-    if (o.seats[0] && !o.wrecked && !(s > 0.25 && (w.peds.get(o.seats[0])?.ai?.drive?.blockT ?? 0) > 4)) return;
+    if (o.seats[0] && !o.wrecked && !playerBlocksLane(w, o) && !(s > 0.25 && (w.peds.get(o.seats[0])?.ai?.drive?.blockT ?? 0) > 4)) return;
     const reach = (c * o.spec.length + s * o.spec.width) / 2;
     const along = x * ax + y * ay;
     if (along + reach < -2 || along - reach > 9 ||
