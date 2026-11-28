@@ -19,6 +19,7 @@ import { Dispatch } from './game/systems/dispatch';
 import { Economy } from './game/systems/economy';
 import { updateNpcPeds, updateVehicles } from './game/systems/movement';
 import { devTeleport } from './game/systems/ways';
+import { updateBuses } from './game/systems/buses';
 import { updateTrains } from './game/systems/trains';
 import { CardTables } from './game/systems/cardTables';
 import { dialFriend, meetFriend, sendFriends, updateInvites } from './game/systems/cardInvites';
@@ -344,6 +345,7 @@ export class Room {
     updateMounts(w, DT);
     updateVehicles(w, DT);
     updateTrains(w, DT);
+    updateBuses(w, DT);
     w.rebuildHashes();
     resolveContacts(w);
     this.furniture.update(DT);

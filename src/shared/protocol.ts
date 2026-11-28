@@ -80,6 +80,7 @@ export interface YouState {
   wi: number;              // index into w
   rl: number;              // reload time left
   vt: number;              // vehicle type index (-1 on foot)
+  transit?: { buses: [number, number][]; trains: [number, number][] };
   fellowPassengers?: number; // other passengers on this train
   vhp: number;             // vehicle health fraction
   st: number;              // the mount's wind (stamina) 0..1; -1 when not riding something with gaits

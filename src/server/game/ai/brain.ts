@@ -24,6 +24,17 @@ export function updateAi(w: World, dt: number): void {
       p.trigger = false;
       continue;
     }
+    const service = p.vehicle ? w.vehicles.get(p.vehicle) : undefined;
+    if (service?.feeder && !service.wrecked && service.burning < 0) {
+      if (p.seat === 0) {
+        if (service.feeder.dwell > 0) {
+          service.ctl.throttle = service.ctl.steer = 0;
+          service.ctl.handbrake = true;
+        } else cruise(w, service, p, dt);
+      }
+      p.trigger = false;
+      continue;
+    }
     ai.t += dt;
     if (p.down > 0 || (p.stagger ?? 0) > 0) { p.ctl.mx = 0; p.ctl.my = 0; p.trigger = false; continue; }
     ai.think -= dt;
@@ -47,8 +58,8 @@ function footTask(w: World, p: Ped, dt: number): void {
   p.trigger = ai.task === 'attack' ? p.trigger : false;
   switch (ai.task) {
     case 'wander':
-      if (p.railTrip) {
-        const entry = p.railTrip.entrance;
+      if (p.busTrip || p.railTrip) {
+        const entry = (p.busTrip ?? p.railTrip)!.entrance;
         if (Math.hypot(entry.entrance.x - p.body.x, entry.entrance.y - p.body.y) <= 3.5) {
           p.ctl.mx = p.ctl.my = 0;
         } else walkCommute(w, p, entry, dt);

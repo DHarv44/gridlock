@@ -2,7 +2,8 @@
 // or right-click to clear), hover a pin for its name; the legend (mapLegend.ts) hides or shows kinds.
 // A controller pans with the D-pad, zooms with the bumpers and drops the waypoint at the centre.
 import { DISTRICTS, FACTIONS, PROPERTIES, RULES, SERVICES } from '../../shared/packs';
-import type { PlayerInfo } from '../../shared/protocol';
+import { drawTransit } from './transitMap';
+import type { YouState, PlayerInfo } from '../../shared/protocol';
 import type { CityMap } from '../../shared/world/city';
 import { type Atm, atmsOf } from '../../shared/world/atms';
 import { MAP_SIZE } from '../../shared/world/cityTypes';
@@ -26,6 +27,7 @@ export interface MapFrame {
   me: { x: number; y: number; angle: number };
   players: PlayerInfo[]; meId: number;
   owned: Set<number>; owners: Map<number, string>;
+  transit?: YouState['transit'];
   blips: Blip[];
   /** Your own waypoint (clicking it again clears it). */
   waypoint: Pt | null;
@@ -149,6 +151,7 @@ export class BigMap {
     this.labels(ctx);
     this.route(ctx, f);
     this.pins = [];
+    drawTransit(ctx, this.map.city, f.transit, (x, y) => this.toScreen(x, y), false, this.hidden, this.pins);
     this.properties(ctx, f); // each kind hides with its own toggle
     for (const s of this.map.city.services) {
       const verb = SERVICES[s.spec].verb;

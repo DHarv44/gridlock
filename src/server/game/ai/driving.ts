@@ -1,4 +1,5 @@
 // NPC driving: lane-following traffic with lights, and routed/direct pursuit driving.
+import { feederRoute } from '../../../shared/world/busRoute';
 import { parkingGoal, enterLot, leaveParking, recovering, startDetour } from './manoeuvres';
 import { chooseCurb } from './parking';
 import type { Destination } from './commute';
@@ -105,6 +106,11 @@ function extend(w: World, d: DriveState, goal?: Destination, avoidExit?: number)
         if (score < best) { best = score; pick = id; }
       }
     }
+  }
+  if (d.serviceRoads) {
+    const i = d.serviceRoads.indexOf(seg.id);
+    const road = d.serviceRoads[(i + 1) % d.serviceRoads.length];
+    if (node.segs.includes(road)) pick = road;
   }
   const next = w.city.segs[pick];
   const ndir: 1 | -1 = next.a === node.id ? 1 : -1;
@@ -350,6 +356,8 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   if (goal?.publicLot && !panic && enterLot(w, v, goal, dt)) return;
   if (!ai.drive) ai.drive = newDrive(w, v);
   const d = ai.drive;
+  const feeder = v.feeder && feederRoute(w.city);
+  if (feeder) d.serviceRoads = feeder.roads;
   if (recovering(w, v, d, dt)) return;
   const b = v.body;
   // The lane points are ground coordinates.
@@ -600,6 +608,12 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
       if (approaching) target = 0;
       else target = Math.min(target, 4);
     }
+  }
+  if (feeder && v.feeder) {
+    const stop = feeder.stops[v.feeder.next];
+    const dx = stop.lane.x - P.x, dy = stop.lane.y - P.y;
+    if (Math.abs(dy) < LANE_W && Math.abs(dx) < 40 && dx * Math.cos(b.angle) >= -1)
+      target = Math.min(target, Math.sqrt(4 * Math.max(0, Math.abs(dx) - 0.6)));
   }
   steerTo(v, tx, ty, target);
   if (creeping && !d.curbBlocker && !v.parkingTarget) v.ctl.steer = 0;

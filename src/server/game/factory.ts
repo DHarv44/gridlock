@@ -52,7 +52,7 @@ export function giveWeapon(p: Ped, wi: number, ammo: number): number {
   return p.weapons.findIndex((h) => h.w === wi);
 }
 
-export function spawnVehicle(w: World, type: number, x: number, y: number, angle: number, color = -1, registration: { vin?: string; owner?: string; slot?: string } = {}): Vehicle {
+export function spawnVehicle(w: World, type: number, x: number, y: number, angle: number, color = -1, registration: { publicService?: boolean; vin?: string; owner?: string; slot?: string } = {}): Vehicle {
   const spec = VEHICLES[type];
   const pal = paletteFor(spec.colors);
   const v: Vehicle = {
@@ -64,7 +64,7 @@ export function spawnVehicle(w: World, type: number, x: number, y: number, angle
     stolenBy: 0, horn: false, trailer: angle, dents: [0, 0, 0, 0],
     stamina: spec.stamina?.gallop ?? 0, blown: false, calledBy: 0, rearT: 0, boltT: 0, boltX: 0, boltY: 0,
   };
-  w.registry.registerSpawn(v, registration.owner, registration.slot);
+  if (!registration.publicService) w.registry.registerSpawn(v, registration.owner, registration.slot);
   w.vehicles.set(v.id, v);
   return v;
 }

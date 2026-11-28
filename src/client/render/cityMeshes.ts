@@ -1,3 +1,4 @@
+import { feederRoute } from '../../shared/world/busRoute';
 // Static city geometry: building masses + rooftop detail, signs, containers/fences, trees, lamps.
 import * as THREE from 'three';
 import { Rng } from '../../shared/rng';
@@ -88,6 +89,11 @@ export class CityMeshes {
       if (o.kind === 'pump' || o.kind === 'pole') continue; // gas stations draw their own (gasStations.ts)
       const r = o.rect;
       obs.add((r.x0 + r.x1) / 2, 0, (r.y0 + r.y1) / 2, r.x1 - r.x0, o.h, r.y1 - r.y0, o.color);
+    }
+    for (const stop of feederRoute(city)?.stops ?? []) {
+      obs.add(stop.x + 1, 0, stop.y, 0.14, 2.5, 0.14, '#71868a');
+      obs.add(stop.x + 1, 2.1, stop.y, 0.85, 0.63, 0.18, '#3ce6d0');
+      obs.add(stop.x + 1, 2.73, stop.y, 0.85, 0.03, 0.32, '#3ce6d0');
     }
     obs.build(scene);
     // Open country's buttes, mesas, outcrops and boulders; churches, barns, windmills, cacti...

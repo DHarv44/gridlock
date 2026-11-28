@@ -1,4 +1,5 @@
-import { fellowPassengers } from './trains';
+import { busPositions } from './buses';
+import { trainPositions, fellowPassengers } from './trains';
 // Per-player snapshots with interest management.
 import { r2 } from '../../../shared/math';
 import { GANGS, RULES } from '../../../shared/packs';
@@ -139,6 +140,7 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
     body: b ? [b.x, b.y, b.angle, b.vx, b.vy, b.av, b.alt, v && p!.seat === 0 && v.spec.trailer ? v.trailer : b.angle] : [0, 0, 0, 0, 0, 0, 0, 0],
     hp: Math.ceil(p?.hp ?? 0), ar: Math.ceil(p?.armor ?? 0), cash: pl.cash, bank: pl.bank, wl: pl.wanted, heat: Math.round(pl.heat),
     w: p ? p.weapons.map((h) => [h.w, h.ammo, h.clip]) : [], wi: p?.wi ?? 0, rl: p ? a2(p.reloadT) : 0,
+    ...(w.city.railway?.strip ? { transit: { buses: busPositions(w), trains: trainPositions(w) } } : {}),
     ...(v?.spec.movement === 'rail' ? { fellowPassengers: fellowPassengers(w, v) } : {}),
     vt: v ? v.type : -1, vhp: v ? Math.max(0, Math.round((v.hp / v.spec.hp) * 100) / 100) : 0,
     // A blown mount reads 0 (no gallop, as the server will have it); otherwise never quite 0.

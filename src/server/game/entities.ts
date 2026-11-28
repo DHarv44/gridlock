@@ -9,6 +9,7 @@ export type TaskName = 'wander' | 'stand' | 'flee' | 'attack' | 'arrest' | 'driv
   | 'revive' | 'extinguish' | 'return' | 'cower' | 'guard' | 'surrender' | 'chat' | 'none';
 
 export interface DriveState {
+  serviceRoads?: number[];
   merging?: boolean;
   curbBlocker?: number;
   borrowedLane?: boolean;
@@ -67,6 +68,7 @@ export interface Ped {
   trigger: boolean; triggerPrev: boolean;
   /** Players: aiming on purpose this tick (BTN.aim), as a hold-up needs. */
   aimHeld?: boolean;
+  busTrip?: { from: number; to: number; entrance: import('./ai/commute').Destination };
   railTrip?: { from: number; to: number; entrance: import('./ai/commute').Destination };
   commute?: import('./ai/commute').Destination;
   collectingVin?: string;
@@ -86,6 +88,7 @@ export interface Ped {
 }
 
 export interface Vehicle {
+  feeder?: { next: number; dwell: number };
   vin: string;
   authorizedDriver?: number;
   departureBay?: number;

@@ -1,6 +1,7 @@
 // Keeps the streets alive around players: ambient peds, traffic, parked cars, and
 // the fixed vehicles/guards at services. Despawns what nobody can see.
 import { Rng } from '../../../shared/rng';
+import { planBusTrip } from './buses';
 import { parkingFits } from '../ai/parking';
 import { dist2 } from '../../../shared/math';
 import { flies } from '../../../shared/sim/kinds';
@@ -171,7 +172,7 @@ export class Population {
         const resident = spec.behaviour === 'civilian' ? this.residents?.nearby(s.spot.x, s.spot.y) : undefined;
         if (this.residents && spec.behaviour === 'civilian' && !resident) continue;
         const p = spawnPed(w, resident?.archetype ? pedIndex(resident.archetype) : arch, s.spot.x + g * 0.9, s.spot.y + g * 0.6, s.spot.angle);
-        if (resident) this.residents!.bind(resident, p);
+        if (resident) { this.residents!.bind(resident, p); planBusTrip(w, p); }
         this.initNpc(p, p.spec, s.spot, s.block.id);
       }
     }

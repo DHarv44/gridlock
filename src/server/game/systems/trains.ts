@@ -3,6 +3,7 @@
 // vehicles laid along the track every tick (no physics step). You take a train at a station: Enter by
 // a stair tower's door (at grade: beside the platform) and you board the next one that stops there;
 // Enter at a station gets you off at the nearest exit.
+import { planBusTrip } from './buses';
 import { pickupDestination } from '../ai/commute';
 import { setTask } from '../ai/tasks';
 import { VEHICLES, vehicleIndex } from '../../../shared/packs';
@@ -124,9 +125,9 @@ function board(w: World, tr: Train, p: Ped, reservePlayerSeat = false): boolean 
 }
 
 /** Plan an L ride only when the walk to both stations is shorter than the direct trip. */
-export function planRailTrip(w: World, p: Ped): void {
+export function planRailTrip(w: World, p: Ped, destination = p.commute?.entrance): void {
   const rail = w.city.railway, goal = p.commute;
-  if (!rail?.strip || !goal || p.vehicle || p.collectingVin) return;
+  if (!rail?.strip || !goal || !destination || p.vehicle || p.collectingVin) return;
   const nearest = (x: number, y: number) => {
     let si = -1, meters = Infinity, exit = { x, y };
     rail.stations.forEach((s, i) => {
@@ -137,9 +138,9 @@ export function planRailTrip(w: World, p: Ped): void {
     });
     return { si, meters, exit };
   };
-  const from = nearest(p.body.x, p.body.y), to = nearest(goal.entrance.x, goal.entrance.y);
+  const from = nearest(p.body.x, p.body.y), to = nearest(destination.x, destination.y);
   if (from.si === to.si || from.meters > 240 || to.meters > 240 ||
-      from.meters + to.meters + 100 >= Math.hypot(p.body.x - goal.entrance.x, p.body.y - goal.entrance.y)) return;
+      from.meters + to.meters + 100 >= Math.hypot(p.body.x - destination.x, p.body.y - destination.y)) return;
   p.railTrip = { from: from.si, to: to.si, entrance: pickupDestination(w, -1, from.exit) };
 }
 
@@ -159,6 +160,7 @@ function exchangeResidents(w: World, st: State, tr: Train): void {
       delete p.railTrip;
       delete p.arrivedAt;
       setTask(p, 'wander');
+      planBusTrip(w, p, false);
     }
   }
   const dir = tr.at === 0 ? 1 : tr.at === st.rail.stations.length - 1 ? -1 : tr.dir;
@@ -208,6 +210,15 @@ export function trainLeave(w: World, pl: Player, p: Ped, v: Vehicle): void {
   unseatPed(w, p, false);
   p.body.x = best.x; p.body.y = best.y; p.body.vx = 0; p.body.vy = 0; p.body.alt = 0;
   w.notify('info', s.name, pl);
+}
+
+export function trainPositions(w: World): [number, number][] {
+  const st = states.get(w);
+  if (!st?.rail.strip) return [];
+  return st.trains.map(tr => {
+    const p = trackPoint(st.rail, tr.s, tr.track);
+    return [Math.round(p.x), Math.round(p.y)];
+  });
 }
 
 /** Whole train, excluding the observing player. Closed cars hide seated riders. */

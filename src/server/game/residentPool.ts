@@ -1,3 +1,5 @@
+import { feederRoute } from '../../shared/world/busRoute';
+import { planBusTrip } from './systems/buses';
 import { planRailTrip } from './systems/trains';
 import { groundOf } from '../../shared/world/levels';
 // Home and work indexes cover the whole room; only nearby, currently scheduled residents spawn.
@@ -61,14 +63,15 @@ export class ResidentPool {
     if (ped.collectingVin && ped.commute) {
       ped.resident.occupiedLot = ped.commute.lot;
       this.occupants.add(ped.resident);
-    } else if (ped.railTrip && ped.commute && !ped.dead) {
+    } else if ((ped.railTrip || ped.busTrip) && ped.commute && !ped.dead) {
       // An unloaded passenger resumes on the street network. Elevated car coordinates
       // cannot be used as ground-floor waypoints in the room save.
       const pos = this.w.pedPos(ped), rail = this.w.city.railway!;
-      const start = ped.vehicle ? rail.stations[ped.railTrip.to].exits[0] : groundOf(pos.x, pos.y);
+      const alight = ped.busTrip ? feederRoute(this.w.city)!.stops[ped.busTrip.to] : rail.stations[ped.railTrip!.to].exits[0];
+      const start = ped.vehicle ? { x: alight.x, y: alight.y } : groundOf(pos.x, pos.y);
       const trip = walkingTrip(this.w, start, ped.commute);
       if (Number.isFinite(trip.length)) {
-        const remaining = ped.vehicle ? Math.hypot(groundOf(pos.x, pos.y).x - start.x, pos.y - start.y) / rail.spec.speed : 0;
+        const remaining = ped.vehicle ? Math.hypot(groundOf(pos.x, pos.y).x - start.x, pos.y - start.y) / (ped.busTrip ? 8 : rail.spec.speed) : 0;
         ped.resident.walk = { lot: ped.commute.lot, points: trip.points, speed: ped.spec.walkSpeed / RULES.gameMinutesPerSecond,
           minute: this.w.gameDay * 1440 + this.w.gameMinutes + remaining * RULES.gameMinutesPerSecond };
       }
@@ -271,7 +274,8 @@ export class ResidentPool {
     if (!resident.job) return;
     const lot = scheduledLot(this.census, resident, this.w.gameMinutes);
     if (ped.commute?.lot === lot) return;
-    if (ped.vehicle && ped.railTrip) return; // Finish the current ride before changing destinations.
+    if (ped.vehicle && (ped.busTrip || ped.railTrip)) return; // Finish the current ride before changing destinations.
+    delete ped.busTrip;
     delete ped.railTrip;
     this.parking?.releasePickup(resident);
     const parked = resident.commuteVin ? this.w.registry.find(resident.commuteVin) : undefined;
@@ -291,7 +295,7 @@ export class ResidentPool {
           this.parking.reservePickup(resident, car.vin);
           ped.collectingVin = car.vin;
           ped.commute = pickupDestination(this.w, previous, car.parked);
-        } else planRailTrip(this.w, ped);
+        } else { planRailTrip(this.w, ped); planBusTrip(this.w, ped); }
         return;
       }
       for (const car of this.w.registry.owned('house:' + resident.household) ?? []) {
@@ -312,34 +316,41 @@ export class ResidentPool {
     const w = this.w, rail = w.city.railway;
     if (!rail?.strip || !w.players.size || w.time < this.nextStationTraffic || w.peds.size >= RULES.pedCap) return;
     this.nextStationTraffic = w.time + 4;
-    const stops = rail.stations;
+    const busStops = feederRoute(w.city)?.stops ?? [];
+    const stops = [...rail.stations.map(s => s.exits[0]), ...busStops];
     for (let n = 0; n < stops.length; n++) {
       const si = (this.stationCursor + n) % stops.length;
-      const entry = stops[si].exits[0];
+      const entry = stops[si], busIndex = si - rail.stations.length;
+      const byBus = busIndex >= 0;
       if (w.nearestPlayerDist2(entry.x, entry.y) > RULES.interestRadius ** 2) continue;
       let waiting = 0;
-      for (const p of w.peds.values()) if (!p.vehicle && p.railTrip?.from === si) waiting++;
+      for (const p of w.peds.values()) if (!p.vehicle && (byBus ? p.busTrip?.from === busIndex : p.railTrip?.from === si)) waiting++;
       if (waiting >= 3) continue;
       for (let j = 1; j < stops.length; j++) {
-        const dest = stops[(si + j) % stops.length].exits[0];
+        const di = (si + j) % stops.length;
+        const dest = stops[di];
+        if (!byBus && di >= rail.stations.length) continue;
+        if (byBus && Math.hypot(dest.x - entry.x, dest.y - entry.y) < 300) continue;
         const resident = this.nearby(dest.x, dest.y, r => {
           if (!r.job || w.registry.owned('house:' + r.household)?.size) return false;
           const home = this.census.households[r.household - 1].lot;
           const target = scheduledLot(this.census, r, w.gameMinutes);
           const origin = target === home ? r.job.lot : home;
           const rect = w.city.lots[origin].rect;
-          return Math.hypot((rect.x0 + rect.x1) / 2 - entry.x, (rect.y0 + rect.y1) / 2 - entry.y) < 240 &&
-            Math.hypot(this.goal(target).entrance.x - dest.x, this.goal(target).entrance.y - dest.y) < 210;
+          return Math.hypot((rect.x0 + rect.x1) / 2 - entry.x, (rect.y0 + rect.y1) / 2 - entry.y) < (byBus ? 140 : 240) &&
+            Math.hypot(this.goal(target).entrance.x - dest.x, this.goal(target).entrance.y - dest.y) < (byBus ? 120 : 210);
         });
         if (!resident) continue;
-        const exit = stops[si].exits[resident.id % stops[si].exits.length];
+        const exit = byBus ? entry : rail.stations[si].exits[resident.id % rail.stations[si].exits.length];
         const along = 1 + resident.id % 4;
-        const x = exit.x + (rail.axis === 'h' ? along : 0), y = exit.y + (rail.axis === 'v' ? along : 0);
+        const horizontal = byBus || rail.axis === 'h';
+        const x = exit.x + (horizontal ? along : 0), y = exit.y + (horizontal ? 0 : along);
         if (w.statics.resolveCircle({ x, y }, 0.45) || w.map.isWater(x, y)) continue;
         const p = spawnPed(w, resident.archetype ? pedIndex(resident.archetype) : pedWith('civilian'), x, y);
         this.bind(resident, p);
         setTask(p, 'wander');
-        planRailTrip(w, p);
+        if (byBus) planBusTrip(w, p);
+        else planRailTrip(w, p);
         this.stationCursor = (si + 1) % stops.length;
         return;
       }

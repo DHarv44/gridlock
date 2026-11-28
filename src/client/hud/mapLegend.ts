@@ -3,6 +3,8 @@
 // and clicks on it never land on the map underneath. The choice is remembered in this browser.
 import { PROPERTIES, RULES, SERVICES } from '../../shared/packs';
 import type { CityMap } from '../../shared/world/city';
+import { BUS_COLOR, TRAIN_COLOR } from './transitMap';
+import { feederRoute } from '../../shared/world/busRoute';
 import { CARD_ICON } from './cardMarks';
 import { glyphCanvas } from './mapGlyphs';
 import { iconKey } from './mapPlaces';
@@ -42,6 +44,12 @@ export class MapLegend {
         .map(([key, v]) => ({ key, label: SERVICES.find((s) => s.verb === key)?.name ?? v.label, icon: dot(v.color, v.glyph) })),
       ...[...icons.values()].map((i) => ({ key: iconKey(i.label), label: i.label, icon: glyphCanvas(i.color, i.glyph, 'Bahnschrift, "Segoe UI", sans-serif') as HTMLElement })),
       ...(cards ? [{ key: 'cards', label: CARD_ICON.label, icon: dot(CARD_ICON.color, CARD_ICON.glyph) }] : []),
+      ...(feederRoute(map.city) ? [
+        { key: 'busRoute', label: 'L feeder route', icon: dot(BUS_COLOR, '━') },
+        { key: 'busStops', label: 'Bus stops', icon: dot(BUS_COLOR, '•') },
+        { key: 'buses', label: 'In-service buses', icon: dot(BUS_COLOR, 'B') }
+      ] : []),
+      ...(map.city.railway?.strip ? [{ key: 'trains', label: 'L trains', icon: dot(TRAIN_COLOR, 'L') }] : []),
       { key: 'phones', label: RULES.jobPost === 'post' ? 'Job post with work' : 'Ringing payphone', icon: phone() },
       { key: 'property', label: 'Property', icon: house() },
       { key: 'players', label: 'Players', icon: dot('#ffffff', '') },

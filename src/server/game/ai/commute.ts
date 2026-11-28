@@ -187,7 +187,7 @@ export function walkCommute(w: World, p: Ped, goal: Destination, dt: number): vo
     route.crossing = false;
     if (!route.steps.length) {
       p.arrivedAt = goal.lot;
-      if (p.resident && !p.collectingVin && !p.railTrip) p.resident.occupiedLot = goal.lot;
+      if (p.resident && !p.collectingVin && !p.railTrip && !p.busTrip) p.resident.occupiedLot = goal.lot;
     }
   }
 }
