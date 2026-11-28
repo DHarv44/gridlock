@@ -209,3 +209,59 @@ console.log('Multi-street overnight round trip, checkpoint resumption, and stree
   assert(Math.hypot(departed.body.x - origin.x, departed.body.y - origin.y) > 8);
   console.log(drivers.length + ' household cars checked. Offscreen shift, VIN reload and visible return departure passed.');
 }
+
+// Two employed residents start at the same home. The VIN's previous driver
+// walks a short route, leaving the shared car for the longer commute.
+{
+  const { HouseholdParking } = await import('../src/server/game/householdParking');
+  const { walkingTrip } = await import('../src/server/game/ai/commute');
+  const city = new World(RULES.citySeed);
+  const origin = destination(city, home.lot);
+  const short = city.city.buildings.find(b => b.lot !== home.lot &&
+    Math.hypot(b.rect.x0 - origin.entrance.x, b.rect.y0 - origin.entrance.y) < 90 &&
+    walkingTrip(city, origin.entrance, destination(city, b.lot)).length < 160)!;
+  const makeWorker = (id: number, lot: number): Resident => ({ id, household: 1, occupiedLot: home.lot,
+    job: { lot, start: 480, duration: 480 } });
+  const first = makeWorker(1, short.lot), second = makeWorker(2, goal.lot);
+  const roster = { householdParkingSeeded: true, households: [{ id: 1, lot: home.lot, unit: 1 }],
+    addresses: [], residents: [first, second] };
+  const fleet = new HouseholdParking(city, roster);
+  const spec = VEHICLES[vType];
+  const reg = { vin: 'shared-car', model: spec.id, hp: spec.hp, owner: 'house:1', taken: false, reported: false,
+    disguised: false, color: 0, angle: 0, parked: origin.entrance, at: origin.entrance };
+  assert(fleet.park(reg, home.lot));
+  fleet.assignDriver(first, reg.vin);
+  city.gameMinutes = 480;
+  const manager = new ResidentPool(city, roster, fleet);
+  manager.update();
+  assert.equal(first.walk?.lot, short.lot);
+  assert.equal(second.commuteVin, reg.vin);
+  assert.equal(city.registry.find(reg.vin)?.parkedLot, goal.lot);
+  const reload = new World(city.seed);
+  const saved = structuredClone(roster);
+  reload.registry.load(structuredClone(city.registry.save()));
+  const restored = new HouseholdParking(reload, saved);
+  const back = new ResidentPool(reload, saved, restored);
+  reload.gameMinutes = 970;
+  back.update();
+  assert.equal(reload.registry.find(reg.vin)?.parkedLot, home.lot);
+
+  // Both now need a long trip. Observe the approach before either can board.
+  reload.gameMinutes = 480;
+  for (const r of saved.residents) {
+    delete r.walk; r.occupiedLot = home.lot; r.job!.lot = goal.lot;
+  }
+  const visible = new ResidentPool(reload, saved, restored);
+  for (const r of saved.residents) {
+    const ped = spawnPed(reload, pedWith('civilian'), origin.entrance.x, origin.entrance.y);
+    visible.bind(r, ped);
+    visible.checkpoint(ped);
+  }
+  const collectors = [...reload.peds.values()].filter(p => p.collectingVin === reg.vin);
+  assert.equal(collectors.length, 1);
+  const pendingSave = structuredClone(saved);
+  const pending = new HouseholdParking(reload, pendingSave);
+  assert.equal(pending.available(pendingSave.residents[0], home.lot, home.lot)?.vin, reg.vin);
+  assert.equal(pending.available(pendingSave.residents[1], home.lot, home.lot), undefined);
+  console.log('Short walk, shared VIN, overlapping shifts, return home and saved pickup reservation passed.');
+}

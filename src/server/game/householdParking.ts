@@ -14,14 +14,49 @@ const cell = (x: number, y: number) => x + ':' + y;
 export class HouseholdParking {
   readonly driverByVin = new Map<string, Resident>();
   assignDriver(r: Resident, vin: string) {
+    const previous = this.driverByVin.get(vin);
+    if (previous && previous !== r) delete previous.commuteVin;
+    if (r.commuteVin && this.driverByVin.get(r.commuteVin) === r) this.driverByVin.delete(r.commuteVin);
     r.commuteVin = vin;
     this.driverByVin.set(vin, r);
+  }
+
+  private pickups = new Map<string, Resident>();
+
+  releasePickup(r: Resident) {
+    if (r.pickupVin && this.pickups.get(r.pickupVin) === r) this.pickups.delete(r.pickupVin);
+    delete r.pickupVin;
+  }
+
+  reservePickup(r: Resident, vin: string) {
+    this.releasePickup(r);
+    this.pickups.set(vin, r);
+    r.pickupVin = vin;
+  }
+
+  available(r: Resident, origin: number, home: number) {
+    for (const car of this.w.registry.owned('house:' + r.household) ?? []) {
+      const reserved = this.pickups.get(car.vin);
+      if (reserved?.deceased) this.releasePickup(reserved);
+      else if (reserved && reserved !== r) continue;
+      if (car.stored || car.taken || car.reported || car.holder || car.hp <= 0 || !car.slot?.startsWith('parking:')) continue;
+      if (car.parkedLot === undefined) {
+        const door = buildingAccess(this.w, origin).entrance;
+        if (Math.hypot(door.x - car.parked.x, door.y - car.parked.y) > RANGE) continue;
+      } else if (car.parkedLot !== origin) continue;
+      if (origin !== home && this.driverByVin.get(car.vin) !== r) continue;
+      return car;
+    }
   }
 
   private buckets = new Map<string, number[]>();
   private bays = new Map<number, number[]>();
 
   constructor(private w: World, census: Census) {
+    for (const r of census.residents) {
+      if (r.pickupVin && !r.deceased && !this.pickups.has(r.pickupVin)) this.reservePickup(r, r.pickupVin);
+      else delete r.pickupVin;
+    }
     w.city.parking.forEach((s, i) => {
       if (w.registry.dealerAt(s.x, s.y)) return;
       const key = cell(Math.floor(s.x / RANGE), Math.floor(s.y / RANGE));

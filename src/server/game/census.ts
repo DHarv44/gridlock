@@ -21,6 +21,7 @@ export interface Resident {
   household: number;
   identity?: { name: string; gender: 'male' | 'female' };
   commuteVin?: string;
+  pickupVin?: string;
   occupiedLot?: number;
   walk?: { lot: number; minute: number; speed: number; points: { x: number; y: number; cross?: boolean }[] };
   archetype?: string;

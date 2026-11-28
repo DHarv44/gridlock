@@ -65,10 +65,15 @@ export function buildingAccess(w: World, lotId: number) {
   return { entrance, approach, indoors: !!interior };
 }
 
-export function destination(w: World, lotId: number): Destination {
+export function footDestination(w: World, lotId: number): Destination {
   const { entrance, approach, indoors } = buildingAccess(w, lotId);
   const { seg, t } = w.map.nearestSegment(approach.x, approach.y);
   const curb = sidewalk(seg, t, approach);
+  return { lot: lotId, entrance, curb, pullOver: curb, street: seg, indoors };
+}
+
+export function destination(w: World, lotId: number): Destination {
+  const { entrance, curb, street: seg, indoors } = footDestination(w, lotId);
   let closest = Infinity, pullOver = curb;
   for (const spot of w.city.parking) {
     if (spot.lot !== undefined) continue;
@@ -151,6 +156,13 @@ function itinerary(w: World, start: Point, goal: Destination): Waypoint[] {
   append(goal.curb);
   append(goal.entrance);
   return steps;
+}
+
+export function walkingTrip(w: World, start: Point, goal: Destination) {
+  const points = itinerary(w, start, goal);
+  let previous = start, length = 0;
+  for (const point of points) { length += distance(previous, point); previous = point; }
+  return { points: [start, ...points], length: points.length ? length : Infinity };
 }
 
 export function walkCommute(w: World, p: Ped, goal: Destination, dt: number): void {

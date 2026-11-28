@@ -1,8 +1,8 @@
 // Home and work indexes cover the whole room; only nearby, currently scheduled residents spawn.
-import { RULES, pedIndex, pedWith } from '../../shared/packs';
+import { PEDS, RULES, pedIndex, pedWith } from '../../shared/packs';
 import { removePed, seatPed, spawnPed } from './factory';
 import { setTask } from './ai/tasks';
-import { destination, pickupDestination, checkpointWalk, indoorSpot, resumeRoute, walkPosition, type Destination } from './ai/commute';
+import { footDestination, destination, pickupDestination, walkingTrip, checkpointWalk, indoorSpot, resumeRoute, walkPosition, type Destination } from './ai/commute';
 import type { Ped } from './entities';
 import { assignFamilyNames } from './familyNames';
 import type { Census, Resident } from './census';
@@ -11,6 +11,7 @@ import type { HouseholdParking } from './householdParking';
 import type { World } from './world';
 
 const CELL = 120;
+const WALK_TO_WORK = 160; // metres along the sidewalk route
 const key = (x: number, y: number) => x + ':' + y;
 
 export class ResidentPool {
@@ -82,7 +83,7 @@ export class ResidentPool {
       if (w.nearestPlayerDist2(pos.x, pos.y) > RULES.spawnRadius[1] ** 2 || w.map.isWater(pos.x, pos.y)) continue;
       const probe = { ...pos };
       if (w.statics.resolveCircle(probe, 0.4)) continue;
-      const arch = pedIndex(r.archetype!);
+      const arch = r.archetype ? pedIndex(r.archetype) : pedWith('civilian');
       const ped = spawnPed(w, arch, pos.x, pos.y);
       const steps = r.walk!.points.slice(pos.index);
       const crossing = !!steps[0]?.cross && w.map.onRoad(pos.x, pos.y);
@@ -103,15 +104,49 @@ export class ResidentPool {
     return this.w.nearestPlayerDist2((rect.x0 + rect.x1) / 2, (rect.y0 + rect.y1) / 2) < (RULES.spawnRadius[1] + 30) ** 2;
   }
 
+  private walkable = new Map<string, boolean>();
+
+  private tripCar(r: Resident, origin: number, target: number) {
+    const home = this.census.households[r.household - 1].lot;
+    const car = this.parking?.available(r, origin, home);
+    if (!car || origin === target) return;
+    // Bring a car already at work home even if this older save has a short commute.
+    if (origin !== home) return car;
+    const key = origin + ':' + target;
+    let walk = this.walkable.get(key);
+    if (walk === undefined) {
+      const start = footDestination(this.w, origin).entrance, goal = footDestination(this.w, target);
+      walk = Math.hypot(goal.entrance.x - start.x, goal.entrance.y - start.y) <= WALK_TO_WORK &&
+        walkingTrip(this.w, start, goal).length <= WALK_TO_WORK;
+      this.walkable.set(key, walk);
+    }
+    return walk ? undefined : car;
+  }
+
   private nextParkingUpdate = 0;
   update(): void {
     if (this.parking && this.w.time >= this.nextParkingUpdate) {
       this.nextParkingUpdate = this.w.time + 3;
-      for (const r of this.parking.driverByVin.values()) {
+      for (const r of this.census.residents) {
+        if (!r.job || !this.w.registry.owned('house:' + r.household)?.size) continue;
         if (r.deceased || r.walk || this.w.peds.has(this.active.get(r.id) ?? 0)) continue;
         const lot = scheduledLot(this.census, r, this.w.gameMinutes);
-        if (r.occupiedLot === lot) continue;
-        const car = this.w.registry.find(r.commuteVin!);
+        if (r.occupiedLot === lot) {
+          this.parking.releasePickup(r);
+          continue;
+        }
+        const previousCar = r.commuteVin && this.w.registry.find(r.commuteVin);
+        if (r.occupiedLot === undefined && previousCar && previousCar.slot && previousCar.parkedLot !== undefined) {
+          r.occupiedLot = previousCar.parkedLot;
+          this.occupants.add(r);
+          if (r.occupiedLot === lot) continue;
+        }
+        if (r.occupiedLot === undefined && !previousCar) {
+          r.occupiedLot = lot;
+          this.occupants.add(r);
+          continue;
+        }
+        const car = r.occupiedLot === undefined ? previousCar || undefined : this.tripCar(r, r.occupiedLot, lot);
         if (r.occupiedLot !== undefined && this.nearLot(r.occupiedLot)) continue;
         if (car && this.w.nearestPlayerDist2(car.parked.x, car.parked.y) < RULES.spawnRadius[1] ** 2) {
           // A driver can stream out between leaving the car and reaching the door.
@@ -130,8 +165,22 @@ export class ResidentPool {
           }
           continue;
         }
-        // The resident can travel without a missing or impounded vehicle.
+        if (!car && r.occupiedLot !== undefined) {
+          this.parking.releasePickup(r);
+          const trip = walkingTrip(this.w, footDestination(this.w, r.occupiedLot).entrance, footDestination(this.w, lot));
+          if (Number.isFinite(trip.length)) {
+            r.walk = { lot, minute: this.w.gameDay * 1440 + this.w.gameMinutes,
+              speed: PEDS[r.archetype ? pedIndex(r.archetype) : pedWith('civilian')].walkSpeed / RULES.gameMinutesPerSecond,
+              points: trip.points };
+            delete r.occupiedLot;
+            this.occupants.delete(r);
+            this.walking.add(r);
+            continue;
+          }
+        }
         if (!car || car.taken || car.reported || car.stored || this.parking.park(car, lot)) {
+          this.parking.releasePickup(r);
+          if (car && car.parkedLot === lot) this.parking.assignDriver(r, car.vin);
           r.occupiedLot = lot;
           this.occupants.add(r);
         }
@@ -142,9 +191,12 @@ export class ResidentPool {
       const old = r.occupiedLot;
       if (old === undefined || r.deceased) { this.occupants.delete(r); continue; }
       const due = scheduledLot(this.census, r, this.w.gameMinutes) !== old;
-      const ride = due && r.commuteVin ? this.w.registry.find(r.commuteVin) : undefined;
+      const householdCars = this.parking && this.w.registry.owned('house:' + r.household);
+      const carNearby = due && householdCars && [...householdCars].some(car =>
+        this.w.nearestPlayerDist2(car.parked.x, car.parked.y) < RULES.spawnRadius[1] ** 2);
+      if (householdCars?.size && !carNearby && !this.nearLot(old)) continue;
+      const ride = carNearby ? this.tripCar(r, old, scheduledLot(this.census, r, this.w.gameMinutes)) : undefined;
       const observedCar = !!ride && this.w.nearestPlayerDist2(ride.parked.x, ride.parked.y) < RULES.spawnRadius[1] ** 2;
-      if (r.commuteVin && !observedCar && !this.nearLot(old)) continue;
       const goal = this.goal(old);
       const near = this.w.nearestPlayerDist2(goal.entrance.x, goal.entrance.y) < RULES.spawnRadius[1] ** 2;
       if (!near && due && !r.commuteVin) { delete r.occupiedLot; this.occupants.delete(r); continue; }
@@ -170,17 +222,23 @@ export class ResidentPool {
       if (!ped?.resident) { this.active.delete(id); continue; }
       if (ped.collectingVin && !ped.dead && !ped.vehicle && ped.ai?.task === 'wander') {
         const r = this.w.registry.find(ped.collectingVin);
-        if (r && Math.hypot(ped.body.x - r.parked.x, ped.body.y - r.parked.y) >= 4) continue;
-        if (r) {
+        const due = scheduledLot(this.census, ped.resident, this.w.gameMinutes) !== ped.commute?.lot;
+        if (due && r && !r.stored && (!r.holder || r.taken) && Math.hypot(ped.body.x - r.parked.x, ped.body.y - r.parked.y) >= 4) continue;
+        if (due && r && !r.stored) {
           this.w.registry.checkSpot(ped);
           const actual = this.w.registry.location(r);
-          if (Math.hypot(actual.x - ped.body.x, actual.y - ped.body.y) < 6) {
+          if (!r.holder && !r.taken && !r.reported && Math.hypot(actual.x - ped.body.x, actual.y - ped.body.y) < 6) {
             const car = this.w.registry.show(r);
-            if (!car.wrecked && !car.seats[0]) { seatPed(this.w, ped, car, 0); setTask(ped, 'drive'); }
+            if (!car.wrecked && !car.seats[0]) {
+              seatPed(this.w, ped, car, 0);
+              this.parking?.assignDriver(ped.resident, car.vin);
+              setTask(ped, 'drive');
+            }
           }
         }
         ped.arrivedAt = undefined;
         if (ped.resident) delete ped.resident.occupiedLot;
+        this.parking?.releasePickup(ped.resident);
         ped.collectingVin = undefined;
         ped.commute = undefined;
       }
@@ -198,6 +256,7 @@ export class ResidentPool {
     if (!resident.job) return;
     const lot = scheduledLot(this.census, resident, this.w.gameMinutes);
     if (ped.commute?.lot === lot) return;
+    this.parking?.releasePickup(resident);
     const parked = resident.commuteVin ? this.w.registry.find(resident.commuteVin) : undefined;
     const previous = resident.occupiedLot ?? ped.arrivedAt ?? parked?.parkedLot;
     delete resident.occupiedLot;
@@ -205,10 +264,21 @@ export class ResidentPool {
     const goal = this.goal(lot);
     ped.commute = goal.indoors ? { ...goal, entrance: indoorSpot(this.w, goal, resident.id) } : goal;
     ped.arrivedAt = undefined;
-    if (!ped.vehicle && previous !== undefined && previous !== lot) {
+    if (!ped.vehicle && !resident.walk && previous !== undefined && previous !== lot) {
+      if (this.parking) {
+        // An unreported theft is only discovered when the household checks the bay.
+        const missing = parked && parked.taken && !parked.reported && !parked.stored &&
+          Math.hypot(parked.parked.x - ped.body.x, parked.parked.y - ped.body.y) <= 100 ? parked : undefined;
+        const car = this.tripCar(resident, previous, lot) ?? missing;
+        if (car) {
+          this.parking.reservePickup(resident, car.vin);
+          ped.collectingVin = car.vin;
+          ped.commute = pickupDestination(this.w, previous, car.parked);
+        }
+        return;
+      }
       for (const car of this.w.registry.owned('house:' + resident.household) ?? []) {
-        const driver = this.parking?.driverByVin.get(car.vin);
-        if ((driver && driver !== resident) || (resident.commuteVin && resident.commuteVin !== car.vin)) continue;
+        if (resident.commuteVin && resident.commuteVin !== car.vin) continue;
         if (car.stored || car.reported || (car.holder === car.owner) || (car.parkedLot !== previous && Math.hypot(car.parked.x - ped.body.x, car.parked.y - ped.body.y) > 100)) continue;
         ped.collectingVin = car.vin;
         ped.commute = pickupDestination(this.w, previous, car.parked);
@@ -219,8 +289,8 @@ export class ResidentPool {
 
   bind(resident: Resident, ped: Ped): void {
     this.walking.delete(resident);
-    delete resident.walk;
     this.assign(ped, resident);
+    delete resident.walk;
     this.active.set(resident.id, ped.id);
     resident.archetype = ped.spec.id;
     ped.resident = resident;
