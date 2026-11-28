@@ -387,3 +387,25 @@ for (const scenario of ['bus at exit', 'bus mid-turn', 'SUV in junction']) {
   const spot = w.city.parking[Number(registration.slot!.slice(8))];
   assert.deepEqual(registration.at, {x: spot.x, y: spot.y});
 }
+
+// A diagonal SUV clips the entry to a straight crossing on the north side.
+for (const dir of [1, -1] as const) {
+  w.vehicles.clear(); w.peds.clear();
+  const node = w.city.nodes.find(n => !n.lights && n.segs.length === 4)!;
+  const roads = node.segs.map(id => w.city.segs[id]).filter(s => s.axis === 'v');
+  const incoming = roads.find(s => (dir === 1 ? s.b : s.a) === node.id)!;
+  const outgoing = roads.find(s => s !== incoming)!;
+  const line = laneOf(w, incoming, dir, 0);
+  const {car, ped} = driver(line.ex, line.ey - dir * 8, dir * Math.PI / 2);
+  const drive = ped.ai!.drive = newDrive(w, car);
+  drive.serviceRoads = [incoming.id, outgoing.id];
+  const suv = spawnVehicle(w, vehicleIndex('suv'), line.ex, line.ey + dir * 3, -0.9);
+  const box = (v: typeof car) => ({...v.body, hl: v.spec.length / 2, hw: v.spec.width / 2});
+  for (let i = 0; i < 1500 && (car.body.y - node.y) * dir < 18; i++) {
+    w.time += 1/30; w.rebuildHashes();
+    cruise(w, car, ped, 1/30);
+    stepVehicle(car.body, car.spec, car.ctl, 1/30, w.statics, true);
+    assert(!obbVsObb(box(car), box(suv)), 'driver clears SUV at junction entry');
+  }
+  assert((car.body.y - node.y) * dir >= 18, 'clear the blocked entry from direction ' + dir);
+}

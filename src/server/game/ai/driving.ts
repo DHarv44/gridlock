@@ -770,7 +770,9 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
   const half = street ? street.width / 2 : 0;
   const onFrontage = street && P.x >= street.x0 - half && P.x <= street.x1 + half
     && P.y >= street.y0 - half && P.y <= street.y1 + half;
-  if ((dist < 45 || onFrontage) && P.f === T.f && !w.statics.raycast(b.x, b.y, tx, ty, 1)) {
+  const behindTruck = tow && dist > Math.max(opts.stopAt + 2, 10) && w.map.onRoad(P.x, P.y) &&
+    (T.x - P.x) * Math.cos(b.angle) + (T.y - P.y) * Math.sin(b.angle) < -4;
+  if (!behindTruck && (dist < 45 || onFrontage) && P.f === T.f && !w.statics.raycast(b.x, b.y, tx, ty, 1)) {
     let target = dist <= opts.stopAt ? 0 : opts.ram ? fast : Math.min(fast, Math.sqrt(2 * 8 * Math.max(0, dist - opts.stopAt)));
     if (!opts.ram) target = Math.min(target, clear.cap + (tow ? 0 : 2));
     if (tow) {
@@ -798,7 +800,32 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
   if (d.routeT <= 0 || !d.route.length) {
     d.routeT = 2;
     const from = w.map.nearestNode(b.x, b.y), to = w.map.nearestNode(tx, ty);
-    d.route = findRoute(w, from.id, to.id, opts.avoidNode);
+    let origin = from;
+    let approachRoad: Segment | undefined;
+    if (tow && w.map.onRoad(P.x, P.y)) {
+      const {seg} = w.map.nearestSegment(P.x, P.y);
+      const along = seg.axis === 'h' ? Math.cos(b.angle) : Math.sin(b.angle);
+      const ahead = w.city.nodes[along > 0 ? seg.b : seg.a];
+      // Finish the current block before changing direction. Nearest-node
+      // routing can otherwise order a U-turn halfway down a clear street.
+      if (Math.abs(along) > 0.8 && Math.hypot(from.x - P.x, from.y - P.y) > Math.max(from.wv, from.wh) / 2 + 3 &&
+          ahead.id !== opts.avoidNode) { origin = ahead; approachRoad = seg; }
+    }
+    const delays = new Map<number, number>();
+    if (tow) {
+      // A queue at a junction can make even a legal turn inaccessible to a
+      // long flatbed. Prefer circling the block on ordinary travel lanes.
+      for (const other of w.vehicles.values()) {
+        if (other === v || other === opts.pickup || !occupiesRoad(other) ||
+            Math.hypot(other.body.vx, other.body.vy) > 0.6) continue;
+        const {seg} = w.map.nearestSegment(other.body.x, other.body.y);
+        const across = seg.axis === 'h' ? other.body.y - seg.y0 : other.body.x - seg.x0;
+        if (Math.abs(across) > seg.lanes * LANE_W + other.spec.width / 2) continue;
+        delays.set(seg.id, (delays.get(seg.id) ?? 0) + 90);
+      }
+    }
+    if (approachRoad && origin.segs.length > 1) delays.set(approachRoad.id, (delays.get(approachRoad.id) ?? 0) + 500);
+    d.route = findRoute(w, origin.id, to.id, opts.avoidNode, tow ? road => delays.get(road.id) ?? 0 : undefined);
     // Skip the first node if we're already past it.
     if (d.route.length > 1) {
       const n0 = w.city.nodes[d.route[0]], n1 = w.city.nodes[d.route[1]];
@@ -815,7 +842,15 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
     gx = cur.x; gy = cur.y;
     // Keep to the right-hand lane of the segment ahead.
     const seg = nxt ? segBetween(w, cur.id, nxt.id) : null;
-    if (seg && nxt) {
+    const incoming = tow && w.map.nearestSegment(P.x, P.y).seg;
+    if (incoming && (incoming.a === cur.id || incoming.b === cur.id) &&
+        Math.hypot(cur.x - P.x, cur.y - P.y) > Math.max(cur.wv, cur.wh) / 2 + 2) {
+      const lane = laneOf(w, incoming, incoming.b === cur.id ? 1 : -1, 0);
+      // Track the lane of the approach, even when the *next* block turns.
+      const along = Math.min(10, (cur.x - P.x) * lane.hx + (cur.y - P.y) * lane.hy);
+      gx = lane.hx ? P.x + along * lane.hx : lane.ex;
+      gy = lane.hy ? P.y + along * lane.hy : lane.ey;
+    } else if (seg && nxt) {
       const hx = Math.sign(nxt.x - cur.x), hy = Math.sign(nxt.y - cur.y);
       gx += -hy * 1.8; gy += hx * 1.8;
     }

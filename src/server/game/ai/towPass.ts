@@ -8,6 +8,7 @@ import { occupiesRoad } from './junctions';
 
 type Point = { x: number; y: number };
 interface Pass { points: Point[]; pickup: number; checkAt: number; blockedSince?: number }
+const obstructions = new WeakMap<Vehicle, {id: number; since: number}>();
 const retryAt = new WeakMap<Vehicle, number>();
 const retreats = new WeakMap<Vehicle, Point>();
 const passes = new WeakMap<Vehicle, Pass>();
@@ -73,7 +74,18 @@ export function towPass(w: World, v: Vehicle, pickup: Vehicle, goal: Point, bloc
     }
     passes.delete(v);
   }
-  if (!blocker || blocker === pickup || Math.hypot(blocker.body.vx, blocker.body.vy) > 0.6) return;
+  if (!blocker || blocker === pickup || Math.hypot(blocker.body.vx, blocker.body.vy) > 0.6) {
+    obstructions.delete(v);
+    return;
+  }
+  const obstruction = obstructions.get(v);
+  if (obstruction?.id !== blocker.id || Math.hypot(v.body.vx, v.body.vy) > 2) {
+    obstructions.set(v, {id: blocker.id, since: w.time});
+    return;
+  }
+  // Give an occupied queue time to move. Spend that time approaching on
+  // our side of the road rather than crossing the line on first sight.
+  if (w.time - obstruction.since < (blocker.seats[0] ? 4 : 1.2)) return;
   const b = v.body, {seg} = w.map.nearestSegment(b.x, b.y);
   const horizontal = seg.axis === 'h';
   const dir = Math.sign(horizontal ? goal.x - b.x : goal.y - b.y);

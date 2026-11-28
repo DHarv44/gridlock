@@ -193,3 +193,29 @@ for (const tight of [false, true]) {
   if (tight) assert(reversed, 'backs away before trying to pass from bumper range');
   assert(borrowed && reached, 'flatbed can cross centreline and reach SUV beside a queue');
 }
+
+// Even when the destination is around a corner, keep the incoming lane
+// throughout the open block. Check both axes and both directions.
+for (const axis of ['h', 'v'] as const) for (const dir of [-1, 1] as const) {
+  const scene = new World(1337);
+  const road = scene.city.segs.find(s => s.axis === axis && s.x1 - s.x0 + s.y1 - s.y0 > 115 &&
+    scene.city.nodes[dir === 1 ? s.b : s.a].segs.length >= 3)!;
+  const lane = laneOf(scene, road, dir, 0);
+  const bend = scene.city.segs[lane.to.segs.find(id => scene.city.segs[id].axis !== axis)!];
+  const next = scene.city.nodes[bend.a === lane.to.id ? bend.b : bend.a];
+  const truck = spawnVehicle(scene, vehicleIndex('towtruck'), lane.sx + lane.hx * 24, lane.sy + lane.hy * 24, Math.atan2(lane.hy, lane.hx));
+  const operator = spawnPed(scene, pedIndex('civilian'), truck.body.x, truck.body.y);
+  seatPed(scene, operator, truck, 0);
+  truck.recoveryDriver = operator.id;
+  const pickup = spawnVehicle(scene, vehicleIndex('sedan'), next.x, next.y, 0);
+  let progress = 0;
+  for (let i = 0; i < 300 && progress < 52; i++) {
+    scene.time += 1/30; scene.rebuildHashes();
+    driveTo(scene, truck, operator, next.x, next.y, 1/30, {speed: 14, stopAt: 5, ram: false, pickup});
+    stepVehicle(truck.body, truck.spec, truck.ctl, 1/30, scene.statics, true);
+    const dx = truck.body.x - lane.sx, dy = truck.body.y - lane.sy;
+    assert(Math.abs(dy * lane.hx - dx * lane.hy) < 0.4, 'track incoming lane on a clear road');
+    progress = dx * lane.hx + dy * lane.hy;
+  }
+  assert(progress >= 52);
+}

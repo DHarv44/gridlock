@@ -7,7 +7,7 @@ import { playerBlocksLane } from './roadObstruction';
 import { exitClear, mayEnter, obstructedTurn, occupiesRoad } from './junctions';
 
 type Point = DriveState['pts'][number];
-const active = new WeakMap<DriveState, { back: Point; stop?: Point; original: Point[] }>();
+const active = new WeakMap<DriveState, { back: Point; stop?: Point; line?: Point; original: Point[] }>();
 
 // Test the swept corners of the vehicle. A lane centre can be on asphalt
 // while a van's outside wheels cut the corner onto the sidewalk.
@@ -35,6 +35,7 @@ export function planJunctionPass(w: World, v: Vehicle, d: DriveState, signalHold
     if (d.pts[0] !== pass.stop) return true;
     // While waiting at the line another car can arrive or the light can change.
     // Re-evaluate the original turn until the driver actually commits.
+    if (pass.line) d.pts[0] = pass.line;
     d.pts.splice(1, d.pts.indexOf(pass.back), ...pass.original);
   }
   active.delete(d);
@@ -109,12 +110,35 @@ export function planJunctionPass(w: World, v: Vehicle, d: DriveState, signalHold
         return {x: p.x - Math.sin(heading) * shift, y: p.y + Math.cos(heading) * shift};
       });
       curve.push(point(past, shift), back);
-      const sweep = atLine ? [d.pts[0], ...curve] : curve;
-      if (!staysOnRoad(w, v, sweep) || obstructedTurn(w, v, node, sweep, true) ||
-          (atLine && !mayEnter(w, v, node, d.pts[0].axis!, side, false, sweep))) continue;
-      const original = d.pts.splice(start, endIndex - start, ...curve);
-      active.set(d, { back, original, stop: atLine ? d.pts[0] : undefined });
-      return true;
+      const line = atLine ? d.pts[0] : undefined;
+      const hx = line?.axis === 'h' ? Math.sign(node.x - line.x) : 0;
+      const hy = line?.axis === 'v' ? Math.sign(node.y - line.y) : 0;
+      for (const entryShift of line ? [0, LANE_W, -LANE_W] : [0]) {
+        const stop = line && {...line, x: line.x - hy * entryShift, y: line.y + hx * entryShift};
+        const path = curve.map((p, i) => {
+          const offset = entryShift * Math.max(0, 1 - i / samples.length);
+          return {...p, x: p.x - hy * offset, y: p.y + hx * offset};
+        });
+        const sweep = stop ? [stop, ...path] : path;
+        if (!staysOnRoad(w, v, sweep) || obstructedTurn(w, v, node, sweep, true) ||
+            (stop && !mayEnter(w, v, node, stop.axis!, side, false, sweep))) continue;
+        if (entryShift && stop) {
+          let traffic = false;
+          w.vehiclesNear(stop.x, stop.y, 65, o => {
+            if (o === v || !occupiesRoad(o)) return;
+            const closing = -(o.body.vx * hx + o.body.vy * hy);
+            const dx = o.body.x - stop.x, dy = o.body.y - stop.y;
+            const along = dx * hx + dy * hy;
+            if (closing > 0.5 && along > -o.spec.length && along < closing * seconds + v.spec.length &&
+                Math.abs(dy * hx - dx * hy) < (v.spec.width + o.spec.width) / 2 + 0.5) traffic = true;
+          });
+          if (traffic) continue;
+        }
+        if (stop) d.pts[0] = stop;
+        const original = d.pts.splice(start, endIndex - start, ...path);
+        active.set(d, { back: path[path.length - 1], original, stop, line });
+        return true;
+      }
     }
   }
   return false;
