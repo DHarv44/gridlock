@@ -9,6 +9,26 @@ import { exitClear, mayEnter, obstructedTurn, occupiesRoad } from './junctions';
 type Point = DriveState['pts'][number];
 const active = new WeakMap<DriveState, { back: Point; stop?: Point; original: Point[] }>();
 
+// Test the swept corners of the vehicle. A lane centre can be on asphalt
+// while a van's outside wheels cut the corner onto the sidewalk.
+function staysOnRoad(w: World, v: Vehicle, points: Point[]) {
+  let from: Point = v.body;
+  for (const to of points) {
+    const dx = to.x - from.x, dy = to.y - from.y, len = Math.hypot(dx, dy);
+    if (len < 0.05) continue;
+    const ax = dx / len, ay = dy / len, steps = Math.ceil(len);
+    for (let i = 1; i <= steps; i++) {
+      const x = from.x + dx * i / steps, y = from.y + dy * i / steps;
+      for (const end of [-0.5, 0.5]) for (const side of [-0.5, 0.5]) {
+        if (!w.map.onRoad(x + ax * end * v.spec.length - ay * side * v.spec.width,
+          y + ay * end * v.spec.length + ax * side * v.spec.width)) return false;
+      }
+    }
+    from = to;
+  }
+  return true;
+}
+
 export function planJunctionPass(w: World, v: Vehicle, d: DriveState, signalHold: boolean): boolean {
   const pass = active.get(d);
   if (pass && d.pts.includes(pass.back)) {
@@ -78,7 +98,7 @@ export function planJunctionPass(w: World, v: Vehicle, d: DriveState, signalHold
     const back = point(rejoin, 0);
     samples.push(point(past, shift), back);
     const sweep = atLine ? [d.pts[0], ...samples] : samples;
-    if (obstructedTurn(w, v, node, sweep, true) || (atLine && !mayEnter(w, v, node, d.pts[0].axis!, side))) continue;
+    if (!staysOnRoad(w, v, sweep) || obstructedTurn(w, v, node, sweep, true) || (atLine && !mayEnter(w, v, node, d.pts[0].axis!, side))) continue;
     const original = d.pts.splice(start, endIndex - start, ...samples);
     active.set(d, { back, original, stop: atLine ? d.pts[0] : undefined });
     return true;

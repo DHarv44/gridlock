@@ -244,7 +244,9 @@ function canCreep(w: World, v: Vehicle, blocker: Vehicle): boolean {
       const heading = b.angle;
       const probe = { x: b.x + distance * Math.cos(heading), y: b.y + distance * Math.sin(heading),
         angle: heading, hl: v.spec.length / 2 + 0.12, hw: v.spec.width / 2 + 0.12 };
-      if (obbVsObb(probe, other)) { clear = false; break; }
+      if (!w.map.onRoad(probe.x + probe.hl * Math.cos(heading) - probe.hw * Math.sin(heading), probe.y + probe.hl * Math.sin(heading) + probe.hw * Math.cos(heading)) ||
+          !w.map.onRoad(probe.x + probe.hl * Math.cos(heading) + probe.hw * Math.sin(heading), probe.y + probe.hl * Math.sin(heading) - probe.hw * Math.cos(heading)) ||
+          obbVsObb(probe, other)) { clear = false; break; }
     }
   });
   return clear;
@@ -375,13 +377,26 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   const pathBlocked = junction && junction.at === d.pts[0] && Math.abs(vf) < 1 &&
     Math.hypot(junction.at.x-P.x,junction.at.y-P.y) < 22 && obstructedTurn(w,v,junction.node,d.pts.slice(0,4));
   const blockedEntry = pathBlocked || junction && Math.hypot(junction.at.x - P.x, junction.at.y - P.y) < 22
-    && !mayEnter(w, v, junction.node, junction.axis, junction.exit, panic);
+    && !mayEnter(w, v, junction.node, junction.axis, junction.exit, panic, junction.at === d.pts[0] ? d.pts.slice(0, 4) : undefined);
   if (blockedEntry && junction?.at === d.pts[0] && Math.abs(vf) < 0.6) {
     d.junctionWait = (d.junctionWait ?? 0) + dt;
     if (d.junctionWait >= 10 && junction.exit && (pathBlocked || !exitClear(w, v, junction.node, junction.exit))) {
       d.junctionWait = 0;
-      const approach = newDrive(w, v);
-      if (approach.pts[0].stop === junction.node.id) {
+      // A van angled toward the curb may now be nearest the cross street.
+      // Recover from its actual approach lane, as recorded by the stop point.
+      const node = junction.node, horizontal = junction.axis === 'h';
+      const dir = (horizontal ? node.x - junction.at.x : node.y - junction.at.y) > 0 ? 1 : -1;
+      const incoming = node.segs.map(id => w.city.segs[id]).find(s => s.axis === junction.axis &&
+        (dir === 1 ? s.b : s.a) === node.id);
+      if (incoming) {
+        const approach = newDrive(w, v);
+        approach.seg = incoming.id;
+        approach.dir = dir;
+        const offset = dir * (horizontal ? junction.at.y - node.y : node.x - junction.at.x);
+        approach.lane = clamp(Math.floor(offset / LANE_W), 0, incoming.lanes - 1);
+        approach.pts = [d.pts[0]];
+        approach.merging = false;
+        approach.serviceRoads = d.serviceRoads;
         const blockedSeg = w.map.nearestSegment(junction.exit.x, junction.exit.y).seg.id;
         extend(w, approach, goal, blockedSeg);
         const alternate = nextJunction(w, approach);
@@ -662,7 +677,7 @@ function driveTow(w: World, v: Vehicle, d: DriveState, x: number, y: number, tar
   if (!unstick(w, v, d, target, dt)) steerTo(v, x, y, target);
 }
 
-interface DriveGoal { stopAt: number; ram: boolean; speed?: number; frontage?: Segment }
+interface DriveGoal { stopAt: number; ram: boolean; speed?: number; frontage?: Segment; avoidNode?: number }
 
 /** Routed driving toward a point, switching to a straight line when close. */
 export function driveTo(w: World, v: Vehicle, p: Ped, tx: number, ty: number, dt: number, opts: DriveGoal): number {
@@ -715,7 +730,7 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
   if (d.routeT <= 0 || !d.route.length) {
     d.routeT = 2;
     const from = w.map.nearestNode(b.x, b.y), to = w.map.nearestNode(tx, ty);
-    d.route = findRoute(w, from.id, to.id);
+    d.route = findRoute(w, from.id, to.id, opts.avoidNode);
     // Skip the first node if we're already past it.
     if (d.route.length > 1) {
       const n0 = w.city.nodes[d.route[0]], n1 = w.city.nodes[d.route[1]];

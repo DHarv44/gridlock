@@ -1,3 +1,4 @@
+import { findRoute, laneOf } from '../src/server/game/ai/route';
 import assert from 'node:assert/strict';
 import { stepVehicle } from '../src/shared/sim/physics';
 import { obbVsObb } from '../src/shared/sim/dynamic';
@@ -5,7 +6,7 @@ import { driveTo } from '../src/server/game/ai/driving';
 import { World } from '../src/server/game/world';
 import { impound } from '../src/shared/world/impound';
 import { pedIndex, vehicleIndex } from '../src/shared/packs';
-import { spawnVehicle, seatPed, spawnPed } from '../src/server/game/factory';
+import { spawnVehicle, seatPed, spawnPed, unseatPed } from '../src/server/game/factory';
 import { updateTowing } from '../src/server/game/systems/towing';
 import { updateVehicles, updateNpcPeds } from '../src/server/game/systems/movement';
 import { resolveContacts } from '../src/server/game/systems/contacts';
@@ -26,7 +27,24 @@ const home = census.households.reduce((a, b) => {
   return distance(a.lot) < distance(b.lot) ? a : b;
 });
 const node = w.map.nearestNode(yard.x + 420, yard.y - 250);
-const car = spawnVehicle(w, vehicleIndex('sedan'), node.x, node.y, 0.3, 3, { owner: 'house:' + home.id });
+const car = spawnVehicle(w, vehicleIndex('suv'), node.x, node.y, 0.3, 3, { owner: 'house:' + home.id });
+// Abandon a Bastion at a junction with a stationary queue on the shortest approach.
+const player = spawnPed(w, pedIndex('civilian'), node.x, node.y);
+player.player = { id: 1, pid: player.id, ownerKey: 'driver' } as import('../src/server/game/entities').Player;
+seatPed(w, player, car, 0);
+unseatPed(w, player, false);
+player.body.x = node.x + node.wv; player.body.y = node.y + node.wh;
+const route = findRoute(w, w.map.nearestNode(yard.x, yard.y).id, node.id);
+const incoming = w.city.segs[node.segs.find(id => {
+  const s = w.city.segs[id]; return s.a === route[route.length - 2] || s.b === route[route.length - 2];
+})!];
+const lane = laneOf(w, incoming, incoming.b === node.id ? 1 : -1, 0);
+for (const gap of [2, 9, 16]) {
+  const vehicle = spawnVehicle(w, vehicleIndex('van'), lane.ex - gap * lane.hx, lane.ey - gap * lane.hy, Math.atan2(lane.hy, lane.hx));
+  const occupant = spawnPed(w, pedIndex('civilian'), vehicle.body.x, vehicle.body.y);
+  seatPed(w, occupant, vehicle, 0);
+  occupant.player = player.player; // Keep the test queue stationary.
+}
 const record = w.registry.get(car)!;
 record.taken = record.reported = true;
 let hitched = false;

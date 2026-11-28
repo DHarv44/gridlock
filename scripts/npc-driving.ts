@@ -336,3 +336,21 @@ for (const midTurn of [false, true]) {
   }
   assert(passed && player.car.seats[0] === player.ped.id, 'pass and rejoin while the player is still seated');
 }
+
+// A committed van stopped at the corner keeps its physical space, but an
+// unobstructed straight movement must eventually get past the abandoned SUV.
+{
+  w.vehicles.clear(); w.peds.clear();
+  const n = four;
+  const van = driver(n.x - n.wv / 2 + 0.25, n.y - n.wh / 2 + 0.25, 1.15).car;
+  const waiting = driver(n.x - n.wv / 2 - 4, n.y + 1.8, 0).car;
+  spawnVehicle(w, vehicleIndex('suv'), n.x - n.wv / 4, n.y - n.wh / 4, -0.95);
+  const clearExit = {x: n.x + n.wv / 2 + 1, y: waiting.body.y};
+  commitJunction(w, van, n); w.rebuildHashes();
+  assert(!mayEnter(w, waiting, n, 'h', clearExit, false, [clearExit]));
+  w.time += 2.1;
+  mayEnter(w, waiting, n, 'h', clearExit, false, [clearExit]);
+  w.time += 4.1;
+  assert(!mayEnter(w, waiting, n, 'h', clearExit, false, [van.body, clearExit]), 'a path through the stationary van stays blocked');
+  assert(mayEnter(w, waiting, n, 'h', clearExit, false, [clearExit]), 'the independent lane resumes while the van and SUV are still there');
+}

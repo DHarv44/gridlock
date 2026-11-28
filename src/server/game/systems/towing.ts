@@ -1,6 +1,7 @@
 // Bayhaven's municipal flatbed. Each room runs one recovery at a time.
 import { pedWith, vehicleIndex, VEHICLES } from '../../../shared/packs';
 import { impound } from '../../../shared/world/impound';
+import { findRoute, laneOf } from '../ai/route';
 import { driveTo } from '../ai/driving';
 import { obstructsRoad } from '../ai/roadObstruction';
 import { parkingFits } from '../ai/parking';
@@ -8,11 +9,42 @@ import type { Vehicle } from '../entities';
 import { removeVehicle, seatPed, spawnPed, spawnVehicle } from '../factory';
 import type { World } from '../world';
 
-interface Job { truck: Vehicle; car: Vehicle; bay: number; originalPersistent: boolean; started: number; enteringYard?: boolean }
+interface Job { truck: Vehicle; car: Vehicle; bay: number; originalPersistent: boolean; started: number; enteringYard?: boolean; via?: { x: number; y: number; avoid: number }; checkApproach: number }
 interface Service { scan: number; since: Map<number, number>; job?: Job }
 const services = new WeakMap<World, Service>();
 const empty = (v: Vehicle) => !v.seats.some(Boolean);
 const stopped = (v: Vehicle) => Math.hypot(v.body.vx, v.body.vy) < 0.6;
+
+// Compare the incoming lanes near a junction pickup. A grid route based only
+// on distance otherwise sends the flatbed straight into the longest queue.
+function pickupApproach(w: World, truck: Vehicle, car: Vehicle) {
+  const node = w.map.nearestNode(car.body.x, car.body.y);
+  if (Math.abs(node.x - car.body.x) > node.wv / 2 + 2 || Math.abs(node.y - car.body.y) > node.wh / 2 + 2) return;
+  const from = w.map.nearestNode(truck.body.x, truck.body.y);
+  const normal = findRoute(w, from.id, node.id);
+  const road = w.map.nearestSegment(truck.body.x, truck.body.y).seg;
+  const usual = normal[normal.length - 2] ?? (road.a === node.id ? road.b : road.a);
+  const approaches = node.segs.map(id => {
+    const road = w.city.segs[id], dir = road.b === node.id ? 1 : -1;
+    const lane = laneOf(w, road, dir, 0);
+    let queue = 0;
+    w.vehiclesNear(node.x, node.y, 50, other => {
+      if (other === truck || other === car || !other.seats[0] || !stopped(other)) return;
+      const dx = other.body.x - lane.ex, dy = other.body.y - lane.ey;
+      const ahead = dx * lane.hx + dy * lane.hy;
+      if (ahead < 4 && ahead > -40 && Math.abs(dx * lane.hy - dy * lane.hx) < (truck.spec.width + other.spec.width) / 2) queue++;
+    });
+    return { upstream: dir === 1 ? road.a : road.b, lane, queue };
+  });
+  const current = approaches.find(a => a.upstream === usual);
+  if (!current?.queue) return;
+  const choices = approaches.filter(a => a.queue < current.queue).map(a => {
+    const route = findRoute(w, from.id, a.upstream, node.id);
+    return { ...a, route };
+  }).filter(a => a.route.length).sort((a, b) => a.queue - b.queue || a.route.length - b.route.length);
+  const best = choices[0];
+  if (best) return { x: best.lane.sx, y: best.lane.sy, avoid: node.id };
+}
 
 export function updateTowing(w: World, dt: number) {
   const yard = impound(w.city);
@@ -25,6 +57,7 @@ export function updateTowing(w: World, dt: number) {
     const reserved = [...w.registry.registrations()].find(r => r.towReservation !== undefined);
     const pending = reserved && w.registry.show(reserved);
     const seen = new Set<number>();
+    const ready: Vehicle[] = [];
     for (const car of pending ? [pending] : w.vehicles.values()) {
       const r = w.registry.get(car);
       if (!r || car.spec.movement !== 'wheels' || car.spec.trailer || car.spec.length > 6 ||
@@ -37,26 +70,35 @@ export function updateTowing(w: World, dt: number) {
       const since = service.since.get(car.id) ?? w.time;
       service.since.set(car.id, since);
       if (!pending && w.time - since < 20) continue;
+      ready.push(car);
+    }
+    if (reserved && (!pending || !seen.has(pending.id))) delete reserved.towReservation;
+    for (const id of service.since.keys()) if (!seen.has(id)) service.since.delete(id);
+    const waiting = service.since;
+    ready.sort((a, b) => waiting.get(a.id)! - waiting.get(b.id)!);
+    for (const car of ready) {
+      const r = w.registry.get(car)!;
       const free = (i: number) => !w.registry.atSlot('parking:' + i) && parkingFits(w, car.spec, w.city.parking[i]);
       const bay = r.towReservation !== undefined && yard.bays.includes(r.towReservation) && free(r.towReservation)
         ? r.towReservation : yard.bays.find(free);
       if (bay === undefined) continue;
-      const pose = { x: yard.x, y: yard.y, angle: Math.atan2(yard.fy, yard.fx) };
       const type = vehicleIndex('towtruck');
-      if (!parkingFits(w, VEHICLES[type], pose)) continue;
+      const pose = [0, VEHICLES[type].length + 1].map(depth => ({
+        x: yard.x - depth * yard.fx, y: yard.y - depth * yard.fy,
+        angle: Math.atan2(yard.fy, yard.fx)
+      })).find(at => parkingFits(w, VEHICLES[type], at));
+      if (!pose) continue;
       const truck = spawnVehicle(w, type, pose.x, pose.y, pose.angle, 7, { publicService: true });
       const driver = spawnPed(w, pedWith('civilian'), pose.x, pose.y);
       seatPed(w, driver, truck, 0);
       truck.recoveryDriver = driver.id;
       truck.persistent = true;
       r.towReservation = bay;
-      service.job = { truck, car, bay, originalPersistent: car.persistent, started: w.time };
+      service.job = { truck, car, bay, originalPersistent: car.persistent, started: w.time, checkApproach: w.time };
       car.persistent = true;
-      service.since.clear();
+      service.since.delete(car.id);
       break;
     }
-    if (pending && reserved && !seen.has(pending.id)) delete reserved.towReservation;
-    for (const id of service.since.keys()) if (!seen.has(id)) service.since.delete(id);
     return;
   }
   const { truck, car, bay, originalPersistent, started } = service.job;
@@ -74,6 +116,19 @@ export function updateTowing(w: World, dt: number) {
     return;
   }
   if (!car.towedBy) {
+    const job = service.job;
+    if (!job.via && w.time >= job.checkApproach) {
+      job.checkApproach = w.time + 12;
+      job.via = pickupApproach(w, truck, car);
+      if (job.via) driver.ai!.drive = null;
+    }
+    if (job.via) {
+      const via = job.via;
+      if (driveTo(w, truck, driver, via.x, via.y, dt, { stopAt: 0, ram: false, speed: 14, avoidNode: via.avoid }) > 10) return;
+      delete job.via;
+      job.checkApproach = w.time + 30;
+      driver.ai!.drive = null;
+    }
     const reach = truck.spec.length / 2 + car.spec.width / 2 + 2;
     const dist = driveTo(w, truck, driver, car.body.x, car.body.y, dt, { stopAt: reach, ram: false, speed: 14 });
     if (dist > reach + 1.5 || Math.hypot(truck.body.vx, truck.body.vy) > 3 || w.statics.raycast(truck.body.x, truck.body.y, car.body.x, car.body.y, 1)) return;

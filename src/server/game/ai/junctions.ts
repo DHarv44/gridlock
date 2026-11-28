@@ -21,6 +21,18 @@ const arrivals = new WeakMap<Vehicle, { node: RoadNode; at: number; seen: number
 
 // A driver commits before its centre reaches the box. Protect that interval and
 // the turn itself until the rear clears, even if the traffic light changes.
+// A driver stalled across a corner loses exclusive priority once stationary.
+// Its footprint still blocks every route that would touch it.
+const stationary = new WeakMap<Vehicle, { x: number; y: number; since: number }>();
+function stalled(w: World, v: Vehicle) {
+  const b = v.body;
+  const last = stationary.get(v);
+  if (!last || Math.hypot(b.vx, b.vy) > 0.5 || Math.hypot(b.x - last.x, b.y - last.y) > 0.5) {
+    stationary.set(v, { x: b.x, y: b.y, since: w.time });
+    return false;
+  }
+  return w.time - last.since > 4;
+}
 const committed = new WeakMap<RoadNode, { vehicle: Vehicle; until: number }>();
 export function commitJunction(w: World, v: Vehicle, node: RoadNode): void {
   committed.set(node, { vehicle: v, until: w.time + 2 });
@@ -30,7 +42,7 @@ export function commitJunction(w: World, v: Vehicle, node: RoadNode): void {
 export function obstructedTurn(w: World, v: Vehicle, node: RoadNode, points: { x: number; y: number }[], includeOccupied = false): boolean {
   let blocked = false;
   w.vehiclesNear(node.x, node.y, Math.max(node.wv,node.wh) + 10, o => {
-    if (blocked || o === v || (!includeOccupied && o.seats[0] && !playerBlocksLane(w, o)) || !occupiesRoad(o) || Math.hypot(o.body.vx,o.body.vy) > 0.5) return;
+    if (blocked || o === v || (!includeOccupied && o.seats[0] && !playerBlocksLane(w, o) && !stalled(w, o)) || !occupiesRoad(o) || Math.hypot(o.body.vx,o.body.vy) > 0.5) return;
     let from = v.body as { x: number; y: number };
     for (const to of points) {
       const dx = to.x-from.x, dy = to.y-from.y;
@@ -60,13 +72,14 @@ function toBox(v: Vehicle, n: RoadNode): number {
  * May this car (approaching `node` on `axis`) enter the junction now? `exit` is the start of the
  * lane it will leave by.
  */
-export function mayEnter(w: World, v: Vehicle, node: RoadNode, axis: 'h' | 'v', exit: { x: number; y: number } | null, urgent = false): boolean {
+export function mayEnter(w: World, v: Vehicle, node: RoadNode, axis: 'h' | 'v', exit: { x: number; y: number } | null, urgent = false, path?: { x: number; y: number }[]): boolean {
   if (inBox(node, v.body.x, v.body.y)) return true; // already committed: clear the box
+  const canSkirt = (other: Vehicle) => !!path && stalled(w, other) && !obstructedTurn(w, v, node, path, true);
   const claim = committed.get(node);
   if (claim && claim.vehicle !== v) {
     const owner = claim.vehicle;
     if (w.vehicles.has(owner.id) && !owner.wrecked && owner.seats[0] &&
-        (w.time < claim.until || inBox(node, owner.body.x, owner.body.y, owner.spec.length / 2))) return false;
+        (w.time < claim.until || (inBox(node, owner.body.x, owner.body.y, owner.spec.length / 2) && !canSkirt(owner)))) return false;
     committed.delete(node);
   }
   // A driver who cannot clear its exit must not hold priority over other approaches.
@@ -90,6 +103,7 @@ export function mayEnter(w: World, v: Vehicle, node: RoadNode, axis: 'h' | 'v', 
   let ok = true;
   w.vehiclesNear(node.x, node.y, r, (o) => {
     if (!ok || o === v || o.wrecked || !occupiesRoad(o)) return;
+    if (inBox(node, o.body.x, o.body.y, o.spec.width / 2) && canSkirt(o)) return;
     const crossing = axisOf(o.body.angle) !== axis;
     const moving = Math.hypot(o.body.vx, o.body.vy) > 0.5;
     // Crossing traffic inside the box (moving or stuck there): wait for it to clear.
