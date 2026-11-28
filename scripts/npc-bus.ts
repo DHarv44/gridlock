@@ -8,7 +8,10 @@ import { busEnter, busLeave, busPositions, updateBuses, planBusTrip } from '../s
 import { trainPositions, updateTrains } from '../src/server/game/systems/trains';
 import type { Player } from '../src/server/game/entities';
 import { drawTransit } from '../src/client/hud/transitMap';
-import { spawnPed } from '../src/server/game/factory';
+import { Population } from '../src/server/game/systems/population';
+import { createCensus } from '../src/server/game/census';
+import { buildSnapshot } from '../src/server/game/systems/snapshot';
+import { freeSeat, seatPed, spawnPed, unseatPed } from '../src/server/game/factory';
 
 const w = new World(RULES.citySeed), line = feederRoute(w.city)!;
 assert(line && line.stops.length >= 3);
@@ -62,3 +65,35 @@ drawTransit(ctx, w.city, live, (x, y) => [x, y], false, undefined, pins);
 assert.equal(pins.length, line.stops.length + 4);
 for (const [x, y] of [...live.buses, ...live.trains]) assert(pins.some(pin => pin.x === x && pin.y === y));
 console.log('Feeder loop served all ' + served.size + ' stops, handed a passenger to the L and reported live vehicle positions.');
+
+// Use the production population system (including household parking), with an
+// observer across town. A bus approaching its stop should still collect commuters.
+const city = new World(RULES.citySeed);
+const population = new Population(city, createCensus(city.city, city.seed));
+const distant = spawnPed(city, pedWith('civilian'), 20, 20);
+distant.ai = null;
+const observer = { pid: distant.id, sent: new Map(), snapCount: 0, respect: {} } as Player;
+city.players.set(1, observer);
+updateBuses(city, 0.01);
+let occupied: typeof bus | undefined;
+for (let i = 0; i < 14 && !occupied; i++) {
+  city.time += 0.5;
+  population.update(0.5);
+  updateBuses(city, 0.5);
+  occupied = [...city.vehicles.values()].find(v => v.feeder && v.seats.slice(1).some(id => city.peds.get(id)?.resident));
+}
+assert(occupied, 'a named resident boarded an offscreen feeder through normal population updates');
+seatPed(city, distant, occupied, freeSeat(occupied, 1));
+const passengers = occupied.seats.slice(1).filter(id => id && id !== distant.id);
+assert(passengers.length > 0);
+function countInHud() {
+  const snapshot = buildSnapshot(city, observer);
+  assert(snapshot.t === 's');
+  return snapshot.you.fellowPassengers;
+}
+assert.equal(countInHud(), passengers.length);
+for (const id of passengers) unseatPed(city, city.peds.get(id)!);
+assert.equal(countInHud(), 0);
+unseatPed(city, distant);
+assert.equal(countInHud(), undefined);
+console.log('Offscreen feeder picked up a census resident; passenger count excludes the observer and driver.');

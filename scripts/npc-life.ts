@@ -23,7 +23,8 @@ try {
   const live = [...w.peds.values()].filter(ped => ped.resident);
   assert.equal(new Set(live.map(ped => ped.resident!.id)).size, live.length);
   assert.ok(live.some(ped => !ped.vehicle));
-  const driver = live.find(ped => ped.vehicle)!;
+  const driver = live.find(ped => ped.vehicle && ped.seat === 0);
+  assert.ok(driver, "a named resident is driving");
   const car = w.vehicles.get(driver.vehicle)!;
   const npc = driver.resident!;
   const name = npc.identity!.name;

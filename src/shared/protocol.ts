@@ -81,7 +81,7 @@ export interface YouState {
   rl: number;              // reload time left
   vt: number;              // vehicle type index (-1 on foot)
   transit?: { buses: [number, number][]; trains: [number, number][] };
-  fellowPassengers?: number; // other passengers on this train
+  fellowPassengers?: number; // other passengers on this transit service
   vhp: number;             // vehicle health fraction
   st: number;              // the mount's wind (stamina) 0..1; -1 when not riding something with gaits
   ml: number;              // your mount: VF.rearing (no control) | VF.lame (no faster than a trot)

@@ -6,6 +6,7 @@ import { drawTransit } from './transitMap';
 import type { YouState, PlayerInfo } from '../../shared/protocol';
 import type { CityMap } from '../../shared/world/city';
 import { type Atm, atmsOf } from '../../shared/world/atms';
+import { groundOf } from '../../shared/world/levels';
 import { MAP_SIZE } from '../../shared/world/cityTypes';
 import { type CardVenue, cardVenues } from '../../shared/world/tables';
 import { CARD_ICON, venueLabel } from './cardMarks';
@@ -92,7 +93,8 @@ export class BigMap {
   get isOpen(): boolean { return !this.root.hidden; }
 
   open(x: number, y: number): void {
-    this.cx = x; this.cy = y;
+    const ground = groundOf(x, y);
+    this.cx = ground.x; this.cy = ground.y;
     this.root.hidden = false;
   }
 

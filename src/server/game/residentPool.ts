@@ -1,5 +1,5 @@
 import { feederRoute } from '../../shared/world/busRoute';
-import { planBusTrip } from './systems/buses';
+import { approachingBusStops, planBusTrip } from './systems/buses';
 import { planRailTrip } from './systems/trains';
 import { groundOf } from '../../shared/world/levels';
 // Home and work indexes cover the whole room; only nearby, currently scheduled residents spawn.
@@ -317,12 +317,13 @@ export class ResidentPool {
     if (!rail?.strip || !w.players.size || w.time < this.nextStationTraffic || w.peds.size >= RULES.pedCap) return;
     this.nextStationTraffic = w.time + 4;
     const busStops = feederRoute(w.city)?.stops ?? [];
+    const approaching = approachingBusStops(w);
     const stops = [...rail.stations.map(s => s.exits[0]), ...busStops];
     for (let n = 0; n < stops.length; n++) {
       const si = (this.stationCursor + n) % stops.length;
       const entry = stops[si], busIndex = si - rail.stations.length;
       const byBus = busIndex >= 0;
-      if (w.nearestPlayerDist2(entry.x, entry.y) > RULES.interestRadius ** 2) continue;
+      if (!approaching.has(busIndex) && w.nearestPlayerDist2(entry.x, entry.y) > RULES.interestRadius ** 2) continue;
       let waiting = 0;
       for (const p of w.peds.values()) if (!p.vehicle && (byBus ? p.busTrip?.from === busIndex : p.railTrip?.from === si)) waiting++;
       if (waiting >= 3) continue;
@@ -332,10 +333,11 @@ export class ResidentPool {
         if (!byBus && di >= rail.stations.length) continue;
         if (byBus && Math.hypot(dest.x - entry.x, dest.y - entry.y) < 300) continue;
         const resident = this.nearby(dest.x, dest.y, r => {
-          if (!r.job || w.registry.owned('house:' + r.household)?.size) return false;
+          if (!r.job) return false;
           const home = this.census.households[r.household - 1].lot;
           const target = scheduledLot(this.census, r, w.gameMinutes);
           const origin = target === home ? r.job.lot : home;
+          if (this.parking?.available(r, origin, home) || r.pickupVin) return false;
           const rect = w.city.lots[origin].rect;
           return Math.hypot((rect.x0 + rect.x1) / 2 - entry.x, (rect.y0 + rect.y1) / 2 - entry.y) < (byBus ? 140 : 240) &&
             Math.hypot(this.goal(target).entrance.x - dest.x, this.goal(target).entrance.y - dest.y) < (byBus ? 120 : 210);

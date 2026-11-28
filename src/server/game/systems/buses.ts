@@ -133,6 +133,15 @@ export function busLeave(w: World, pl: Player, p: Ped, v: Vehicle) {
   else w.notify('info', 'Wait for the next bus stop to get off.', pl);
 }
 
+/** Stops where a service bus will next exchange riders, even outside player interest. */
+export function approachingBusStops(w: World): Set<number> {
+  return new Set(services.get(w)?.buses.flatMap(v => v.feeder ? [v.feeder.next] : []));
+}
+
+export function otherBusPassengers(bus: Vehicle, observer: number): number {
+  return bus.seats.slice(1).filter(id => id && id !== observer).length;
+}
+
 export function busPositions(w: World): [number, number][] {
   return services.get(w)?.buses.filter(b => b.feeder).map(b => [Math.round(b.body.x), Math.round(b.body.y)]) ?? [];
 }

@@ -1,7 +1,7 @@
 // Keeps the streets alive around players: ambient peds, traffic, parked cars, and
 // the fixed vehicles/guards at services. Despawns what nobody can see.
 import { Rng } from '../../../shared/rng';
-import { planBusTrip } from './buses';
+import { approachingBusStops, planBusTrip } from './buses';
 import { parkingFits } from '../ai/parking';
 import { dist2 } from '../../../shared/math';
 import { flies } from '../../../shared/sim/kinds';
@@ -355,6 +355,7 @@ export class Population {
 
   private despawn(): void {
     const w = this.w;
+    const approaching = approachingBusStops(w);
     const far2 = RULES.despawnRadius * RULES.despawnRadius;
     for (const v of w.vehicles.values()) {
       if (v.owner || v.persistent) continue;
@@ -370,7 +371,8 @@ export class Population {
     for (const p of w.peds.values()) {
       if (p.player || p.persistent || p.vehicle) continue;
       const near = w.nearestPlayerDist2(p.body.x, p.body.y);
-      if (near > far2 || (p.dead && p.deadT > 75 && near > 50 * 50) || (p.dead && p.deadT > 180)) {
+      const waitingForBus = !p.dead && p.ai?.task === 'wander' && p.busTrip && approaching.has(p.busTrip.from);
+      if ((near > far2 && !waitingForBus) || (p.dead && p.deadT > 75 && near > 50 * 50) || (p.dead && p.deadT > 180)) {
         this.residents?.checkpoint(p);
         removePed(w, p);
       }
