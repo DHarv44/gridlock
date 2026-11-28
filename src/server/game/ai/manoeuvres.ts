@@ -10,11 +10,13 @@ import { obbVsObb } from '../../../shared/sim/dynamic';
 import { DIR_VEC, LANE_W } from '../../../shared/world/cityTypes';
 import type { DriveState, Vehicle } from '../entities';
 import type { World } from '../world';
+import { occupiesRoad } from './junctions';
 import { laneOf } from './route';
 
 interface Move { speed: number; steer: number }
 interface LaneSection { x: number; y: number; hx: number; hy: number; length: number }
 interface Maneuver extends LaneSection {
+  onStreet?: boolean;
   bay?: number;
   road?: LaneSection & { width: number };
   move: Move;
@@ -54,7 +56,7 @@ function throttle(b: Body, speed: number) { return clamp((speed - forwardSpeed(b
 
 function surroundings(w: World, v: Vehicle) {
   const cars: Vehicle[] = [];
-  w.vehiclesNear(v.body.x, v.body.y, 45, o => { if (o !== v && o.body.alt < 2) cars.push(o); });
+  w.vehiclesNear(v.body.x, v.body.y, 45, o => { if (o !== v && !o.towedBy && o.body.alt < 2) cars.push(o); });
   const people: Body[] = [];
   w.pedsNear(v.body.x, v.body.y, 35, p => { if (!p.vehicle && !p.dead) people.push(p.body); });
   return { cars, people };
@@ -68,6 +70,12 @@ function rollout(w: World, v: Vehicle, from: Body, move: Move, steps: number, e:
     ctl.throttle = throttle(b, move.speed);
     if (stepVehicle(b, v.spec, ctl, 0.1, w.statics, true) || w.map.isWater(b.x, b.y)) return;
     const ours = { x: b.x, y: b.y, angle: b.angle, hl: v.spec.length / 2 + 0.12, hw: v.spec.width / 2 + 0.08 };
+    if (e.onStreet) {
+      const c = Math.cos(b.angle), s = Math.sin(b.angle);
+      for (const end of [-ours.hl, ours.hl]) for (const side of [-ours.hw, ours.hw]) {
+        if (!w.map.onRoad(b.x + c * end - s * side, b.y + s * end + c * side)) return;
+      }
+    }
     if (e.road) {
       const road = e.road, dx = b.x - road.x, dy = b.y - road.y;
       const across = Math.abs(dx * road.hy - dy * road.hx), along = dx * road.hx + dy * road.hy;
@@ -249,4 +257,125 @@ function run(w: World, v: Vehicle, e: Maneuver, dt: number): boolean {
   v.ctl.throttle = e.move === hold ? 0 : throttle(v.body, e.move.speed);
   v.ctl.steer = e.move.steer;
   return true;
+}
+
+// One driver creates turning room and steers around the other. Both must keep
+// the same roles until the pass is complete, even as their headings change.
+interface Standoff {
+  a: Vehicle; b: Vehicle; since: number; mover?: Vehicle; retryLast?: Vehicle; startX: number; startY: number;
+  plan?: Maneuver; backing: boolean; lastX: number; lastY: number; progress: number;
+}
+const standoffs = new WeakMap<Vehicle, Standoff>();
+const participating = new WeakMap<Vehicle, number>();
+const reverseMove = {speed: -2, steer: 0};
+
+function waitForPass(v: Vehicle) {
+  v.ctl.throttle = v.ctl.steer = 0;
+  v.ctl.handbrake = true;
+}
+function releasePair(pair: Standoff) {
+  standoffs.delete(pair.a);
+  standoffs.delete(pair.b);
+}
+
+function facing(v: Vehicle, other: Vehicle) {
+  const dx = other.body.x - v.body.x, dy = other.body.y - v.body.y;
+  const hx = Math.cos(v.body.angle), hy = Math.sin(v.body.angle);
+  const along = dx * hx + dy * hy;
+  return along > 0 && along < (v.spec.length + other.spec.length) / 2 + 2.5 &&
+    Math.abs(dy * hx - dx * hy) < (v.spec.width + other.spec.width) / 2 - 0.15;
+}
+
+export function resolveStandoff(w: World, v: Vehicle, dt: number): boolean {
+  if (v.spec.trailer) return false;
+  participating.set(v, w.time);
+  let pair = standoffs.get(v);
+  if (!pair) {
+    if (Math.hypot(v.body.vx, v.body.vy) > 0.6 || !w.map.onRoad(v.body.x, v.body.y)) return false;
+    let opponent: Vehicle | undefined;
+    w.vehiclesNear(v.body.x, v.body.y, v.spec.length / 2 + 14, o => {
+      if (o === v || !o.seats[0] || !occupiesRoad(o) || standoffs.has(o) ||
+          Math.hypot(o.body.vx, o.body.vy) > 0.6 || Math.cos(v.body.angle - o.body.angle) > -0.85) return;
+      if (facing(v, o) && facing(o, v)) opponent = o;
+    });
+    if (!opponent) return false;
+    pair = {a:v, b:opponent, since:w.time, startX:0, startY:0, lastX:0, lastY:0, progress:w.time, backing:true};
+    standoffs.set(v, pair); standoffs.set(opponent, pair);
+  }
+  const peer = v === pair.a ? pair.b : pair.a;
+  if (!w.vehicles.has(peer.id) || !peer.seats[0] || peer.wrecked || !occupiesRoad(peer) ||
+      (pair.mover === peer && (participating.get(peer) ?? -Infinity) < w.time - 0.5) ||
+      (!pair.mover && (!facing(v, peer) || !facing(peer, v) || Math.hypot(peer.body.vx, peer.body.vy) > 0.8))) {
+    releasePair(pair);
+    return false;
+  }
+  if (!pair.mover && w.time - pair.since >= 3) {
+    // Check both rear corridors. Only drivers running this controller can volunteer.
+    const first = pair.retryLast === pair.a ? pair.b : pair.retryLast === pair.b ? pair.a :
+      pair.a.id < pair.b.id ? pair.a : pair.b;
+    for (const car of [first, first === pair.a ? pair.b : pair.a]) {
+      if ((participating.get(car) ?? -Infinity) < w.time - 0.2 || w.peds.get(car.seats[0])?.player) continue;
+      const other = car === pair.a ? pair.b : pair.a;
+      const hx = Math.cos(car.body.angle), hy = Math.sin(car.body.angle);
+      const lateral = (other.spec.width + car.spec.width) / 2 + 0.75;
+      const ahead = (other.spec.length + car.spec.length) / 2 + 2;
+      const nearby = surroundings(w, car);
+      let plan: Maneuver | undefined;
+      for (const side of [lateral, -lateral]) {
+        const x = other.body.x + ahead * hx - side * hy, y = other.body.y + ahead * hy + side * hx;
+        const candidate = waypoint(x, y, hx, hy);
+        candidate.onStreet = true;
+        const edge = car.spec.width / 2 + 0.15;
+        if (![-edge, edge].every(k => w.map.onRoad(x - k * hy, y + k * hx)) ||
+            !parkingFits(w, car.spec, {x, y, angle:car.body.angle}, car)) continue;
+        // Wait for traffic closing down the passing corridor before entering it.
+        let closingTraffic = false;
+        w.vehiclesNear(x, y, 85, vehicle => {
+          if (vehicle === car || vehicle === other || !occupiesRoad(vehicle)) return;
+          const dx = vehicle.body.x - x, dy = vehicle.body.y - y;
+          const along = dx * hx + dy * hy, closing = -(vehicle.body.vx * hx + vehicle.body.vy * hy);
+          if (closing > 0.5 && along > -ahead && along < closing * 6 + vehicle.spec.length &&
+              Math.abs(dy * hx - dx * hy) < (vehicle.spec.width + car.spec.width) / 2 + 0.4) closingTraffic = true;
+        });
+        if (!closingTraffic && rollout(w, car, car.body, reverseMove, 17, candidate, nearby)) {
+          plan = candidate;
+          break;
+        }
+      }
+      if (!plan) continue;
+      pair.mover = car;
+      pair.plan = plan;
+      pair.startX = pair.lastX = car.body.x; pair.startY = pair.lastY = car.body.y;
+      pair.progress = w.time;
+      break;
+    }
+    if (!pair.mover) pair.since = w.time - 2.4;
+  }
+  if (pair.mover !== v || !pair.plan) { waitForPass(v); return true; }
+  if (Math.hypot(v.body.x - pair.lastX, v.body.y - pair.lastY) > 0.4) {
+    pair.lastX = v.body.x; pair.lastY = v.body.y; pair.progress = w.time;
+  }
+  if (w.time - pair.progress > 4) {
+    pair.retryLast = v;
+    pair.mover = undefined;
+    pair.plan = undefined;
+    pair.backing = true;
+    pair.since = w.time - 2;
+    waitForPass(v);
+    return true;
+  }
+  if (Math.hypot(peer.body.vx, peer.body.vy) > 1.5) {
+    releasePair(pair);
+    return false;
+  }
+  if (pair.backing && Math.hypot(v.body.x - pair.startX, v.body.y - pair.startY) < 3) {
+    if (rollout(w, v, v.body, reverseMove, 5, pair.plan, surroundings(w, v))) {
+      v.ctl.throttle = throttle(v.body, -2); v.ctl.steer = 0; v.ctl.handbrake = false;
+    } else waitForPass(v);
+    return true;
+  }
+  pair.backing = false;
+  if (run(w, v, pair.plan, dt)) return true;
+  releasePair(pair);
+  return false;
 }

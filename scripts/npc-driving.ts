@@ -458,3 +458,46 @@ for (const dir of [1, -1] as const) {
   scene.rebuildHashes();
   assert(!mayEnter(scene,car,n,signedRoad.axis,null), 'signed side yields to approaching through traffic');
 }
+
+// A close stationary pair must coordinate even though there is no closing speed.
+for (const blockedRear of [false, true]) {
+  w.vehicles.clear(); w.peds.clear();
+  const x = (seg.x0 + seg.x1) / 2, y = seg.y0;
+  const east = driver(x-2.6,y,0), west = driver(x+2.6,y,Math.PI);
+  const rear = blockedRear ? spawnVehicle(w,vehicleIndex('sedan'), x-8,y,0) : undefined;
+  const box = (v: typeof car) => ({...v.body,hl:v.spec.length/2,hw:v.spec.width/2});
+  let reversed = false, passed = false;
+  for (let i = 0; i < 1800 && !passed; i++) {
+    w.time += 1/30; w.rebuildHashes();
+    for (const {car,ped} of [east,west]) cruise(w,car,ped,1/30);
+    if (i < 89) assert(east.car.ctl.handbrake && west.car.ctl.handbrake);
+    for (const {car} of [east,west]) stepVehicle(car.body,car.spec,car.ctl,1/30,w.statics,true);
+    reversed ||= forwardSpeed((blockedRear ? west : east).car.body) < -0.5;
+    assert(!obbVsObb(box(east.car),box(west.car)), 'no bumper contact during recovery');
+    if (rear) assert(!obbVsObb(box(east.car),box(rear)), 'yielding driver clears the car behind');
+    passed = east.car.body.x > x+8 && west.car.body.x < x-8;
+  }
+  assert(reversed && passed, 'reverse, pass and resume both routes');
+}
+
+// Both reverse corridors are initially occupied. Moving the pedestrian
+// opens only the westbound driver's retreat.
+{
+  w.vehicles.clear(); w.peds.clear();
+  const x = (seg.x0 + seg.x1) / 2, y = seg.y0;
+  const east = driver(x - 2.6, y, 0), west = driver(x + 2.6, y, Math.PI);
+  spawnVehicle(w, vehicleIndex('sedan'), x - 8, y, 0);
+  const pedestrian = spawnPed(w, pedIndex('civilian'), x + 6.4, y);
+  let reversed = false;
+  for (let i = 0; i < 300; i++) {
+    if (i === 180) pedestrian.body.y += 8;
+    w.time += 1/30; w.rebuildHashes();
+    for (const {car, ped} of [east, west]) {
+      cruise(w, car, ped, 1/30);
+      stepVehicle(car.body, car.spec, car.ctl, 1/30, w.statics, true);
+    }
+    if (i < 180) assert(east.car.ctl.handbrake && west.car.ctl.handbrake, 'both wait for safe backing space');
+    else reversed ||= forwardSpeed(west.car.body) < -0.5;
+  }
+  assert(reversed, 'retry when pedestrian clears the reverse path');
+}

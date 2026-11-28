@@ -3,7 +3,7 @@ import { towPass } from './towPass';
 import { playerBlocksLane } from './roadObstruction';
 import { planJunctionPass } from './junctionPass';
 import { feederRoute } from '../../../shared/world/busRoute';
-import { parkingGoal, enterLot, leaveParking, recovering, startDetour } from './manoeuvres';
+import { parkingGoal, enterLot, leaveParking, recovering, resolveStandoff, startDetour } from './manoeuvres';
 import { chooseCurb } from './parking';
 import type { Destination } from './commute';
 import { angleDiff, clamp } from '../../../shared/math';
@@ -424,7 +424,7 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   const d = ai.drive;
   const feeder = v.feeder && feederRoute(w.city);
   if (feeder) d.serviceRoads = feeder.roads;
-  if (avoidHeadOn(w, v) || recovering(w, v, d, dt)) return;
+  if (resolveStandoff(w,v,dt) || avoidHeadOn(w, v) || recovering(w, v, d, dt)) return;
   const b = v.body;
   // The lane points are ground coordinates.
   const P = groundOf(b.x, b.y);
@@ -766,7 +766,7 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
   const P = groundOf(b.x, b.y), T = groundOf(tx, ty);
   const dist = Math.hypot(T.x - P.x, T.y - P.y);
   if (flies(v.spec)) return flyTo(w, v, T.x, T.y, opts.stopAt, dt);
-  if (!opts.ram && avoidHeadOn(w, v)) return dist;
+  if (!opts.ram && (resolveStandoff(w,v,dt) || avoidHeadOn(w, v))) return dist;
   const fast = opts.speed ?? Math.min(v.spec.maxSpeed * 0.92, 30);
   const tow = !!v.recoveryDriver;
   const clear = clearance(w, v, !tow);

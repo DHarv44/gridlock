@@ -136,7 +136,8 @@ assert(obstructedTurn(w, approach, j, [van.body]), 'driver must avoid the blocke
     driveTo(scene, truck, operator, x + 35, y, 1 / 30, {stopAt: 5, ram: false, speed: 14});
     updateVehicles(scene, 1 / 30); scene.rebuildHashes(); resolveContacts(scene);
   }
-  assert(truck.body.x > x + 1 && truck.ctl.handbrake, 'truck approaches and holds behind the obstruction');
+  assert(truck.body.x > x + 1 && (truck.ctl.handbrake || Math.abs(truck.body.y - y) > truck.spec.width),
+    'flatbed holds or takes a path clear of the queue');
   for (const [i, car] of queue.entries()) assert(Math.abs(car.body.x - (x + 14 + i * 5.5)) < 0.02, 'tow truck never pushes the queue');
 }
 
