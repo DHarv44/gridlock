@@ -45,8 +45,19 @@ export class CityMeshes {
       const owner = open.has(bi) ? bi : -1;
       const ms = massesFor(b, city.seed, bi);
       masses.push(...ms.map((m) => ({ ...m, owner })));
-      // A turned building (a hand-made map) has no rooftop detail or graffiti spots yet.
-      if (b.obb) return;
+      // A turned building (a hand-made map): a house gets its pitched roof (and often a stovepipe),
+      // turned with it; no other rooftop detail or graffiti spots yet.
+      if (b.obb) {
+        const o = b.obb, rot = Math.atan2(-o.uy, o.ux), top = ms[0].h;
+        if (b.kind === 'house') {
+          out.gable.add(o.cx, top, o.cy, o.hl * 2 + 0.8, 1.7, o.hw * 2 + 0.8, b.roof, rot);
+          if (rng.chance(0.5)) {
+            const t = rng.range(-0.5, 0.5) * o.hl;
+            out.box.add(o.cx + o.ux * t, top, o.cy + o.uy * t, 0.35, 2.2, 0.35, '#4a4540', rot);
+          }
+        }
+        return;
+      }
       const lot = city.lots[b.lot];
       for (const batch of Object.values(out)) batch.owner = owner;
       const deco = decorate(b, lot, ms, rng, out);

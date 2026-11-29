@@ -12,12 +12,14 @@ export const DEFAULT_UNIVERSE: Universe = BAYHAVEN;
 const LOADERS: Record<string, () => Promise<Universe>> = {
   bayhaven: async () => BAYHAVEN,
   redrock: async () => (await import('./redrock')).REDROCK,
+  dallas: async () => (await import('./dallas')).DALLAS,
 };
 
 /** What the universe picker lists (no packs loaded for it). */
 export const UNIVERSE_INFO: UniverseInfo[] = [
   { id: BAYHAVEN.id, name: BAYHAVEN.name, blurb: BAYHAVEN.blurb },
   { id: 'redrock', name: 'Redrock Territory', blurb: 'An 1870s frontier territory: timber towns, prairie and badlands, horses, outlaws and the law.' },
+  { id: 'dallas', name: 'Dallas 1930', blurb: 'Proof of concept: West Dallas, the Trinity and downtown in 1930, on a hand-made map.' },
 ];
 
 export const isUniverse = (id: unknown): id is string => typeof id === 'string' && id in LOADERS;

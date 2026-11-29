@@ -158,6 +158,10 @@
   (the right-hand HUD is one `.hud-right` column; desktop layout unchanged); map gestures in
   hud/mapTouch.ts. Checked in headless Chrome at 360x627 and 740x340 (touch) and 1440x900 (desktop).
 
+- Bonnie & Clyde proof of concept (2026-11-29, branch bonnie-clyde-poc; docs/PLAN.md L): hand-made
+  maps at any angle (world/authored.ts) and the Dallas 1930 universe (`?u=dallas`). Streets empty
+  for now: traffic and pedestrians still assume the grid. Checks: `npx tsx scripts/universe.ts dallas smoke 20`.
+
 ## Known gaps / next
 - **The plan: docs/PLAN.md** (milestones A–G, agreed 2026-11-23). Work milestone by milestone.
 - Body armour on the gun shop turntable is still a box model (packs/weaponModels.ts ARMOR_MODEL).

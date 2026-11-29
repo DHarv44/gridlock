@@ -209,3 +209,19 @@ No app install or radio re-encodes unless asked.
   note that sideways shows more. Fullscreen is asked on a finger lifting (browsers ignore it on landing).
 - Next: pausing and reconnecting when the app is backgrounded; mobile graphics defaults; climb and
   descend for aircraft on touch.
+
+## L. Bonnie & Clyde proof of concept (started 2026-11-29; branch bonnie-clyde-poc)
+
+The Bonnie & Clyde game (design doc in Claude Docs) on this engine, as a new universe: Dallas 1930.
+Built on its own branch, off main at `pre-bonnie-clyde`, so it can be dropped whole.
+- L1. (done) Hand-made maps with roads and buildings at any angle: WorldSpec.map, world/mapTypes.ts,
+  world/authored.ts; turned boxes in collision, drawing, radar and map; per-road surface (paved,
+  brick, dirt). Generated cities unchanged (byte-identical against main).
+- L2. (done) The Dallas 1930 universe (src/universes/dallas): West Dallas, the Trinity and downtown
+  by hand (map.ts, laid out with mapKit.ts); period cars as box models; city police only; no phone.
+  Everything else borrowed from Bayhaven for now. Play it with `?u=dallas`.
+- L3. Traffic and pedestrians on angled roads: the driving AI's lanes and lights, sidewalks, spawns
+  (all assume the grid today; Dallas runs with empty streets until then).
+- L4. Art: shacks' porches and fences, downtown cornices, signs, a period palette and look.
+- L5. A first story mission: 1.1, the turkey truck.
+

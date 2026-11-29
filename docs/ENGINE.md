@@ -7,7 +7,12 @@ that universe's packs. The game feel never changes: top-down, GTA2 movement, cam
 Not a fork: one engine, every universe gets every engine fix.
 
 Universes we build are original settings (genre and mechanics borrowed, never another game's or
-film's names, characters, story, map or look).
+film's names, characters, story, map or look). Real history is allowed: a universe can be real
+places and real people, as Dallas 1930 (the Bonnie & Clyde game) is; not another work's take on them.
+
+A universe gets its city one of two ways: generated from its seed on the engine's north-south grid
+(Bayhaven, Redrock), or from a hand-made map (`WorldSpec.map`, shared/world/mapTypes.ts) with roads
+and buildings at any angle (Dallas 1930); world/authored.ts builds the same City from it.
 
 ## Phases
 
