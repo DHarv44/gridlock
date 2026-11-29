@@ -3,7 +3,7 @@ import { towPass } from './towPass';
 import { playerBlocksLane } from './roadObstruction';
 import { planJunctionPass } from './junctionPass';
 import { feederRoute } from '../../../shared/world/busRoute';
-import { clearTowJunction, yieldToFlatbed, parkingGoal, enterLot, leaveParking, recovering, resolveStandoff, startDetour } from './manoeuvres';
+import { turnToPickup, clearTowJunction, yieldToFlatbed, parkingGoal, enterLot, leaveParking, recovering, resolveStandoff, startDetour } from './manoeuvres';
 import { chooseCurb } from './parking';
 import type { Destination } from './commute';
 import { angleDiff, clamp } from '../../../shared/math';
@@ -795,6 +795,8 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
   const dist = Math.hypot(T.x - P.x, T.y - P.y);
   if (flies(v.spec)) return flyTo(w, v, T.x, T.y, opts.stopAt, dt);
   const towCar = opts.pickup ?? opts.load;
+  if (v.recoveryDriver && opts.pickup && tx === opts.pickup.body.x && ty === opts.pickup.body.y &&
+      dist < 80 && turnToPickup(w, v, d, opts.pickup, dt)) return dist;
   if (v.recoveryDriver && dist > opts.stopAt + 3 && clearTowJunction(w, v, towCar, tx, ty, dt)) {
     d.why = v.ctl.handbrake ? 'tow junction waiting for space' : 'tow junction recovery';
     d.route.length = 0;

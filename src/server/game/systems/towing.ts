@@ -5,7 +5,7 @@ import { obbVsObb } from '../../../shared/sim/dynamic';
 import { pedWith, vehicleIndex, VEHICLES } from '../../../shared/packs';
 import { impound } from '../../../shared/world/impound';
 import { findRoute, laneOf } from '../ai/route';
-import { cancelDeparture, departureStatus, leaveParking, recoverPickup, returnToBay } from '../ai/manoeuvres';
+import { cancelDeparture, departureStatus, pickupTurnState, leaveParking, recoverPickup, returnToBay } from '../ai/manoeuvres';
 import { driveTo } from '../ai/driving';
 import { BAY_DEPTH, BAY_WIDTH } from '../../../shared/world/parkingLayout';
 import { finishParking, legallyParked, parkingFits } from '../ai/parking';
@@ -13,7 +13,7 @@ import type { Vehicle } from '../entities';
 import { removeVehicle, seatPed, spawnPed, spawnVehicle } from '../factory';
 import type { World } from '../world';
 
-interface Job { truck: Vehicle; car: Vehicle; bay: number; originalPersistent: boolean; started: number; enteringYard?: boolean; winch?: { x: number; y: number; angle: number; start: number }; via?: { x: number; y: number; avoid: number }; checkApproach: number }
+interface Job { truck: Vehicle; car: Vehicle; bay: number; originalPersistent: boolean; started: number; hitched?: number; cornerArrival?: number; cornerClear?: number; enteringYard?: boolean; winch?: { x: number; y: number; angle: number; start: number }; via?: { x: number; y: number; avoid: number }; checkApproach: number }
 interface Service { truck?: Vehicle; returning?: boolean; scan: number; since: Map<number, number>; job?: Job }
 const services = new WeakMap<World, Service>();
 export function activeTow(w: World) {
@@ -29,7 +29,10 @@ export function towStatus(w: World): string {
     job.car.towedBy && truck.departureBay !== undefined ? 'leaving pickup lot, ' + departureStatus(truck) :
     job.car.towedBy ? 'hauling to yard' :
     job.truck.departureBay !== undefined ? 'leaving yard through driveway' : job.via ? 'alternate approach to pickup' : 'approaching pickup';
-  return `Tow #${truck.id}: ${stage}, target #${job.car.id}, bay ${job.bay}, ${Math.floor(w.time - job.started)}s on job.`;
+  const times = Object.entries({corner: job.cornerArrival, cleared: job.cornerClear, hitched: job.hitched})
+    .filter((entry): entry is [string, number] => entry[1] !== undefined)
+    .map(([stage, time]) => stage + ' +' + Math.floor(time - job.started) + 's');
+  return `Tow #${truck.id}: ${stage}, target #${job.car.id}, bay ${job.bay}, ${Math.floor(w.time - job.started)}s on job. ${times.join(', ')}`.trimEnd();
 }
 const empty = (v: Vehicle) => !v.seats.some(Boolean);
 const stopped = (v: Vehicle) => Math.hypot(v.body.vx, v.body.vy) < 0.6;
@@ -187,14 +190,25 @@ export function updateTowing(w: World, dt: number) {
       });
     }
     if (!linedUp || obstructed) {
-      if (!(dist < 20 && recoverPickup(w, job, dt))) {
+      const activeTurn = pickupTurnState(driver.ai!.drive);
+      if (!(dist < 20 && (!activeTurn || activeTurn.finished) && recoverPickup(w, job, dt))) {
         driveTo(w, truck, driver, car.body.x, car.body.y, dt, { stopAt: reach, ram: false, speed: 14, pickup: car });
+        const turn = pickupTurnState(driver.ai!.drive);
+        if (turn) {
+          job.cornerArrival = turn.arrived;
+          job.cornerClear = turn.cleared;
+          if (turn.cleared !== undefined && turn.via) {
+            job.via = turn.via;
+            driver.ai!.drive = null;
+          }
+        }
       }
       return;
     }
     truck.ctl.handbrake = true;
     truck.ctl.throttle = truck.ctl.steer = 0;
     if (!stopped(truck)) return;
+    job.hitched = w.time;
     job.winch = {x: car.body.x, y: car.body.y, angle: car.body.angle, start: w.time};
     w.registry.leaveSlot(car);
     car.spot = -1;

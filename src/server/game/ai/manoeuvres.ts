@@ -11,8 +11,8 @@ import { obbVsObb, type Obb } from '../../../shared/sim/dynamic';
 import { DIR_VEC, LANE_W } from '../../../shared/world/cityTypes';
 import type { DriveState, Vehicle } from '../entities';
 import type { World } from '../world';
-import { occupiesRoad } from './junctions';
-import { laneOf } from './route';
+import { exitClear, occupiesRoad } from './junctions';
+import { findRoute, laneOf } from './route';
 
 interface Move { speed: number; steer: number }
 interface LaneSection { x: number; y: number; hx: number; hy: number; length: number }
@@ -554,6 +554,112 @@ export function returnToBay(w: World, job: Pickup, gate: NonNullable<Maneuver['d
   }
   if (steps.length) return false;
   waitForPass(job.truck);
+  return true;
+}
+
+// The last street turn is easy to miss when a driveway is within direct
+// steering range across the corner. Keep its receiving lane as the goal
+// until the tail clears the junction.
+interface PickupTurn {
+  car: Vehicle;
+  node: World['city']['nodes'][number];
+  exit: {x: number; y: number};
+  incoming: number;
+  frontage: number;
+  step: Maneuver;
+  committed: boolean;
+  via?: {x: number; y: number; avoid: number};
+  arrived: number;
+  cleared?: number;
+  previousError: number;
+  progress: number;
+  finished?: boolean;
+}
+const pickupTurns = new WeakMap<DriveState, PickupTurn>();
+export function pickupTurnState(d: DriveState | null) {
+  return d && pickupTurns.get(d);
+}
+
+function pickupExitStep(truck: Vehicle, lane: ReturnType<typeof laneOf>) {
+  const tail = truck.spec.length / 2 + 1;
+  const step = waypoint(lane.sx + tail * lane.hx, lane.sy + tail * lane.hy, lane.hx, lane.hy);
+  step.onStreet = true;
+  step.completeTurn = true;
+  return step;
+}
+
+export function turnToPickup(w: World, truck: Vehicle, d: DriveState, car: Vehicle, dt: number) {
+  const b = truck.body;
+  let turn = pickupTurns.get(d);
+  if (turn?.car !== car) turn = undefined;
+  if (turn?.finished) return false;
+  if (!turn) {
+    const incoming = w.map.nearestSegment(b.x, b.y).seg;
+    const frontage = w.map.nearestSegment(car.body.x, car.body.y).seg;
+    if (incoming.axis === frontage.axis || w.map.onRoad(car.body.x, car.body.y)) return false;
+    const dir = incoming.axis === 'h' ? Math.cos(b.angle) : Math.sin(b.angle);
+    if (Math.abs(dir) < 0.8) return false;
+    const lane = laneOf(w, incoming, dir > 0 ? 1 : -1, 0);
+    const node = lane.to;
+    if (!node.segs.includes(frontage.id) || Math.hypot(car.body.x-node.x, car.body.y-node.y) > 55) return false;
+    const ahead = (lane.ex-b.x)*lane.hx + (lane.ey-b.y)*lane.hy;
+    if (ahead < 0 || ahead > truck.spec.length + 4) return false;
+    const out = laneOf(w, frontage, frontage.a === node.id ? 1 : -1, 0);
+    turn = {
+      car, node, incoming: incoming.id, frontage: frontage.id, arrived: w.time,
+      exit: {x: out.sx, y: out.sy}, step: pickupExitStep(truck, out),
+      committed: false, previousError: Infinity, progress: w.time
+    };
+    pickupTurns.set(d, turn);
+  }
+  d.sampledAt = w.time;
+  d.blocker = undefined;
+  let blocked = !turn.committed && !exitClear(w, truck, turn.node, turn.exit, d);
+  if (blocked && w.time - turn.progress >= 12) {
+    // An indefinitely occupied receiving lane is a reason to circle the
+    // block. Prove a complete alternative turn before releasing the brakes.
+    const nearby = surroundings(w, truck);
+    for (const id of turn.node.segs) {
+      if (id === turn.incoming || id === turn.frontage) continue;
+      const road = w.city.segs[id];
+      const lane = laneOf(w, road, road.a === turn.node.id ? 1 : -1, 0);
+      const exit = {x:lane.sx, y:lane.sy};
+      if (!exitClear(w, truck, turn.node, exit)) continue;
+      const frontage = w.city.segs[turn.frontage];
+      const farEnd = frontage.a === turn.node.id ? frontage.b : frontage.a;
+      if (!findRoute(w, lane.to.id, farEnd, turn.node.id).length) continue;
+      const step = pickupExitStep(truck, lane);
+      step.plan = nextMove(w, truck, step, nearby);
+      if (!step.plan.length) continue;
+      turn.exit = exit;
+      turn.step = step;
+      const alternate = laneOf(w, frontage, frontage.a === farEnd ? 1 : -1, 0);
+      turn.via = {x:alternate.sx, y:alternate.sy, avoid:turn.node.id};
+      blocked = false;
+      break;
+    }
+    turn.progress = w.time;
+  }
+  if (blocked) {
+    waitForPass(truck);
+    d.why = 'tow waiting for pickup street';
+    return true;
+  }
+  if (w.time - turn.progress > 12) { turn.finished = true; return false; }
+  const remaining = error(b, turn.step);
+  if (remaining < turn.previousError - 0.5) {
+    turn.previousError = remaining;
+    turn.progress = w.time;
+  }
+  if (!run(w, truck, turn.step, dt)) {
+    turn.cleared = w.time;
+    turn.finished = true;
+    d.routeT = 0;
+    return false;
+  }
+  if (turn.step.move !== hold) turn.committed = true;
+  reserveSwing(w, truck, turn.step);
+  d.why = turn.via ? 'tow circling blocked pickup street' : 'tow turning onto pickup street';
   return true;
 }
 

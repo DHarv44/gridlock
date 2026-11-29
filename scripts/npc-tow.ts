@@ -551,3 +551,53 @@ for (const angledExit of [false, true]) {
   assert(sceneTick !== undefined && hitched && record.slot === 'parking:' + record.impoundBay,
     'flatbed leaves the curb after the queue clears and delivers the driveway pickup');
 }
+
+// The flatbed approaches a driveway on the next street. A stationary queue
+// fills the exit lane until a gap opens five seconds later.
+for (const persistentQueue of [false, true]) {
+  const scene = new World(1337);
+  const [gate, road, node] = [...driveways(scene.map).values()].flatMap(gate => {
+    const road = scene.map.nearestSegment(gate.x, gate.y).seg;
+    return [road.a, road.b].map(id => [gate, road, scene.city.nodes[id]] as const);
+  }).find(([gate, road, n]) => road.lanes === 1 && n.segs.length === 4 &&
+    Math.hypot(n.x-gate.x, n.y-gate.y) < 42 && Math.hypot(n.x-gate.x, n.y-gate.y) > 22)!;
+  const out = laneOf(scene, road, road.a === node.id ? 1 : -1, 0);
+  const incoming = node.segs.map(id => scene.city.segs[id]).find(seg => {
+    const dir = seg.b === node.id ? 1 : -1;
+    const cross = seg.axis === 'h' ? dir*out.hy : -dir*out.hx;
+    return cross > 0;
+  })!;
+  const lane = laneOf(scene, incoming, incoming.b === node.id ? 1 : -1, 0);
+  const x = lane.ex - lane.hx*6, y = lane.ey - lane.hy*6;
+  const truck = spawnVehicle(scene, vehicleIndex('towtruck'), x, y, Math.atan2(lane.hy, lane.hx));
+  const operator = spawnPed(scene, pedIndex('civilian'), x, y);
+  seatPed(scene, operator, truck, 0);
+  truck.recoveryDriver = operator.id;
+  const target = spawnVehicle(scene, vehicleIndex('sedan'), gate.x, gate.y, 0.5);
+  const queue = [3, 10, 17].map(d => spawnVehicle(scene, vehicleIndex('sedan'),
+    out.sx + d*out.hx, out.sy + d*out.hy, Math.atan2(out.hy,out.hx)));
+  let cleared = false;
+  const box = (v: typeof truck) => ({...v.body, hl:v.spec.length/2, hw:v.spec.width/2});
+  const otherExits = node.segs.filter(id => id !== incoming.id && id !== road.id)
+    .map(id => laneOf(scene, scene.city.segs[id], scene.city.segs[id].a === node.id ? 1 : -1, 0));
+  for (let tick = 0; tick < 30*28; tick++) {
+    if (!persistentQueue && tick === 150) for (const vehicle of queue) removeVehicle(scene, vehicle);
+    scene.time += 1/30;
+    scene.rebuildHashes();
+    driveTo(scene, truck, operator, target.body.x, target.body.y, 1/30,
+      {stopAt: 6, ram:false, speed:14, pickup:target});
+    updateVehicles(scene, 1/30);
+    if (tick < 150) assert(Math.hypot(truck.body.x-x,truck.body.y-y) < 0.5, 'wait outside the queued pickup turn');
+    if (persistentQueue || tick < 150) {
+      for (const car of queue) assert(!obbVsObb(box(truck), box(car)), 'queue is never pushed aside');
+    }
+    for (const lane of persistentQueue ? otherExits : [out]) {
+      const dx = truck.body.x - lane.sx, dy = truck.body.y - lane.sy;
+      const tail = dx*lane.hx + dy*lane.hy - truck.spec.length/2;
+      if (tail > 0 && Math.abs(dx*lane.hy - dy*lane.hx) < 1 &&
+          Math.cos(truck.body.angle - Math.atan2(lane.hy,lane.hx)) > 0.98) cleared = true;
+    }
+    if (cleared) break;
+  }
+  assert(cleared, persistentQueue ? 'take a clear alternate exit past a persistent queue' : 'finish the pickup turn when the gap opens');
+}
