@@ -805,36 +805,55 @@ for (const persistentQueue of [false, true]) {
 
 // Loaded flatbed across a two-way street, parked car by its cab and queues
 // approaching from both sides. Let each driver run its own normal controller.
-{
+for (const [angle, atCurb] of [[1.3,false], [2.88,false], [2.88,true]] as const) {
   const scene = new World(1337), yard = impound(scene.city)!;
   const road = scene.city.segs.filter(s => s.axis === 'h' && s.parking && s.lanes === 1 && s.x1-s.x0 > 95)
     .sort((a,b) => Math.hypot(a.x0-yard.x,a.y0-yard.y)-Math.hypot(b.x0-yard.x,b.y0-yard.y))[0];
   const x = (road.x0+road.x1)/2, y = road.y0, dt = 1/30;
+  const startY = angle === 1.3 ? y+0.9 : y+road.width/2-2.7;
+  const parkedX = x - (angle === 1.3 ? 5 : 8);
   const target = spawnVehicle(scene,vehicleIndex('pickup'),x,y,0,0,{owner:'house:1'});
-  const parked = spawnVehicle(scene,vehicleIndex('sedan'),x-5,y+road.width/2-1.25,0);
+  const parked = spawnVehicle(scene,vehicleIndex('sedan'),parkedX,y+road.width/2-1.25,0);
   const record = scene.registry.get(target)!;
   const traffic: {car:Vehicle; dir:number; crossed:boolean}[] = [];
-  let staged = false;
+  let staged = false, start = 0, clearTime = Infinity, gear = 0, changes = 0, revisits = 0, leftStart = false;
+  const pedestrian = atCurb ? spawnPed(scene,pedIndex('civilian'),x+2,y+road.width/2+0.4) : undefined;
   for (let tick=0; tick<30*300 && !record.slot; tick++) {
     scene.time += dt; scene.rebuildHashes(); updateTowing(scene,dt);
     const truck = [...scene.vehicles.values()].find(v => v.recoveryDriver)!;
     if (!staged && target.towedBy && truck.body.alt === 0 && target.body.alt === 1) {
-      Object.assign(truck.body,{x,y:y+0.9,angle:1.3,vx:0,vy:0,av:0});
+      Object.assign(truck.body,{x,y:startY,angle,vx:0,vy:0,av:0});
       for (const dir of [1,-1] as const) for (const gap of [8,16]) {
         const lane = laneOf(scene,road,dir,0);
         const car = spawnVehicle(scene,vehicleIndex('sedan'),x-dir*gap,lane.sy,dir===1?0:Math.PI);
         seatPed(scene,spawnPed(scene,pedIndex('civilian'),car.body.x,car.body.y),car,0);
         traffic.push({car,dir,crossed:false});
       }
-      staged = true; scene.rebuildHashes();
+      staged = true; start = scene.time; scene.rebuildHashes();
     }
     for (const actor of traffic) {
       cruise(scene,actor.car,scene.peds.get(actor.car.seats[0])!,dt);
       actor.crossed ||= (actor.car.body.x-x)*actor.dir > 7;
     }
     updateVehicles(scene,dt); scene.rebuildHashes(); resolveContacts(scene);
-    if (staged) assert(Math.hypot(parked.body.x-(x-5),parked.body.y-(y+road.width/2-1.25)) < 0.15,'leave the curbside car in place');
+    if (staged && clearTime === Infinity) {
+      const b = truck.body;
+      const along = b.vx*Math.cos(b.angle)+b.vy*Math.sin(b.angle);
+      if (Math.abs(along) > 0.4) {
+        if (gear && gear !== Math.sign(along)) changes++;
+        gear = Math.sign(along);
+      }
+      const displacement = Math.hypot(b.x-x,b.y-startY);
+      if (displacement > 2.5) leftStart = true;
+      if (leftStart && displacement < 1 && Math.cos(b.angle-angle) > 0.97) { revisits++; leftStart = false; }
+      if (Math.abs(b.x-x) > 10 && Math.abs(Math.sin(b.angle)) < 0.3) clearTime = scene.time-start;
+      if (pedestrian) assert(!obbVsObb({...b, hl:truck.spec.length/2, hw:truck.spec.width/2},
+        {...pedestrian.body, hl:0.45, hw:0.45}), 'keep the full flatbed clear of the pedestrian');
+    }
+    if (staged) assert(Math.hypot(parked.body.x-parkedX,parked.body.y-(y+road.width/2-1.25)) < 0.15,'leave the curbside car in place');
   }
+  assert(clearTime < 25, 'clear the lane within 25 seconds of staging');
+  assert(changes <= (atCurb ? 5 : 2) && revisits === 0, 'avoid repeated forward/reverse cycles');
   assert(staged && record.slot === 'parking:'+record.impoundBay,'deliver the crosswise street pickup');
   assert(traffic.every(actor => actor.crossed),'both queues clear the pickup site');
 }

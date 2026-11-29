@@ -22,6 +22,8 @@ interface Maneuver extends LaneSection {
   curbMerge?: boolean;
   onStreet?: boolean;
   reenterStreet?: boolean;
+  curbAllowance?: number; // maximum tyre intrusion during a loaded street recovery
+  load?: Vehicle;
   rejectedBy?: number | 'curb' | 'terrain' | 'pedestrian';
   driveway?: Apron;
   bay?: number;
@@ -106,8 +108,9 @@ function rollout(w: World, v: Vehicle, from: Body, move: Move, steps: number, e:
     if (e.onStreet || e.driveway) {
       const c = Math.cos(b.angle), s = Math.sin(b.angle);
       // Tyres determine curb access. Obstacles and people still see the full body.
-      const axle = e.driveway || e.curbMerge ? v.spec.length * 0.35 : ours.hl;
-      const track = e.driveway || e.curbMerge ? v.spec.width * 0.46 : ours.hw;
+      const useTyres = e.driveway || e.curbMerge || e.curbAllowance !== undefined;
+      const axle = useTyres ? v.spec.length * 0.35 : ours.hl;
+      const track = useTyres ? v.spec.width * 0.46 : ours.hw;
       for (const end of [-axle, axle]) for (const side of [-track, track]) {
         const x = b.x + c * end - s * side, y = b.y + s * end + c * side;
         if (w.map.onRoad(x, y)) continue;
@@ -118,6 +121,11 @@ function rollout(w: World, v: Vehicle, from: Body, move: Move, steps: number, e:
         if (!e.reenterStreet || w.map.isWater(x, y)) { e.rejectedBy = 'curb'; return; }
         const block = w.map.blockAt(x, y);
         if (!block) return;
+        if (e.curbAllowance && w.map.onRoad(b.x,b.y)) {
+          const r = block.rect;
+          const depth = Math.min(x-r.x0, r.x1-x, y-r.y0, r.y1-y);
+          if (depth >= 0 && depth <= e.curbAllowance) continue;
+        }
         const pc = Math.cos(previous.angle), ps = Math.sin(previous.angle);
         const px = previous.x + pc * end - ps * side, py = previous.y + ps * end + pc * side;
         const r = block.rect;
@@ -133,6 +141,15 @@ function rollout(w: World, v: Vehicle, from: Body, move: Move, steps: number, e:
       const yaw = b.angle - Math.atan2(road.hy, road.hx);
       if (across + Math.abs(Math.sin(yaw)) * ours.hl + Math.abs(Math.cos(yaw)) * ours.hw > road.width / 2 ||
           along < ours.hl || along > road.length - ours.hl) return;
+    }
+    if (e.load) {
+      // The winch carries the load centred 1.5 m behind the truck centre.
+      ours.hl = Math.max(ours.hl, 1.5 + e.load.spec.length/2);
+      ours.hw = Math.max(ours.hw, e.load.spec.width/2);
+      if (w.statics.resolveObb({ ...b }, ours.hl, ours.hw)) {
+        e.rejectedBy = 'terrain';
+        return;
+      }
     }
     const t = elapsed + i * 0.1;
     for (const car of nearby.cars) {
@@ -164,7 +181,7 @@ function nextMove(w: World, v: Vehicle, e: Maneuver, nearby: ReturnType<typeof s
   const precise = e.completeTurn || e.docking;
   const speeds = e.docking ? [1.6, -1.4] : [3, -2.5];
   const resolution = e.docking ? 4 : 1;
-  const steering = e.docking ? [0, -0.35, 0.35, -0.8, 0.8] : [0, -0.8, 0.8];
+  const steering = e.docking || e.curbAllowance !== undefined ? [0, -0.35, 0.35, -0.8, 0.8] : [0, -0.8, 0.8];
   type Node = { b: Body; cost: number; time: number; rank: number; parent?: Node; move?: Move };
   const open: Node[] = [{ b: v.body, cost: 0, time: 0, rank: start }];
   const seen = new Set<string>();
@@ -180,8 +197,9 @@ function nextMove(w: World, v: Vehicle, e: Maneuver, nearby: ReturnType<typeof s
       if (seen.has(key)) continue;
       seen.add(key);
       const remaining = error(b, e);
-      const shunt = e.docking && node.move && Math.sign(node.move.speed) !== Math.sign(speed);
-      const cost = node.cost + (speed < 0 ? 1.2 : 1) + (shunt ? 1.5 : 0);
+      const shunt = (e.docking || e.curbAllowance !== undefined) && node.move && Math.sign(node.move.speed) !== Math.sign(speed);
+      const steeringChange = e.load && node.move ? Math.abs(steer-node.move.steer) : 0;
+      const cost = node.cost + (speed < 0 ? 1.2 : 1) + (shunt ? (e.load ? 4 : 1.5) : 0) + steeringChange;
       const next = { b, parent: node, move, cost, time: node.time + 0.8, rank: cost + 2 * remaining };
       if (precise && reached(w, v, b, e)) {
         choice = next;
@@ -1054,6 +1072,7 @@ export function turnToPickup(w: World, truck: Vehicle, d: DriveState, car: Vehic
 interface TowRoadEscape {
   jobCar?: Vehicle; loaded: boolean; x: number; y: number; since: number; retry: number; checkAt?: number; step?: Maneuver;
   best: number; progress: number;
+  gear?: number; reversals?: Map<number, ParkingPose>;
 }
 const roadEscapes = new WeakMap<Vehicle, TowRoadEscape>();
 export function clearTowRoad(w: World, truck: Vehicle, jobCar: Vehicle | undefined, destX: number, destY: number, dt: number) {
@@ -1065,8 +1084,7 @@ export function clearTowRoad(w: World, truck: Vehicle, jobCar: Vehicle | undefin
   const junction = { x: n.x, y: n.y, angle: 0, hl: n.wv / 2 + 3, hw: n.wh / 2 + 3 };
   const atJunction = obbVsObb({ ...b, hl: truck.spec.length / 2, hw: truck.spec.width / 2 }, junction);
   const street = loaded && !atJunction && w.map.onRoad(b.x, b.y) ? w.map.nearestSegment(b.x, b.y).seg : undefined;
-  const crosswise = street && Math.abs(street.axis === 'h' ? Math.cos(b.angle) : Math.sin(b.angle)) < 0.68;
-  if (!state?.step && !atJunction && !crosswise) {
+  if (!state?.step && !atJunction && !street) {
     roadEscapes.delete(truck);
     return false;
   }
@@ -1076,42 +1094,51 @@ export function clearTowRoad(w: World, truck: Vehicle, jobCar: Vehicle | undefin
   }
   if (!state.step) {
     // Rocking from curb to curb does not clear a blocked travel lane.
-    const progress = crosswise ? Math.abs(street.axis === 'h' ? b.x - state.x : b.y - state.y) :
+    const progress = street ? Math.abs(street.axis === 'h' ? b.x - state.x : b.y - state.y) :
       Math.hypot(b.x - state.x, b.y - state.y);
-    if (progress > (crosswise ? 3 : 1)) {
+    if (progress > (street ? 3 : 1)) {
       state.x = b.x; state.y = b.y; state.since = w.time;
     }
-    if (w.time - state.since < 3) return false;
+    // Let an ongoing retreat finish while the truck is backing up. A stalled
+    // or rocking truck can hand off at rest, including between gear changes.
+    if (w.time - state.since < 3 || (street && forwardSpeed(b) < -1)) return false;
     if (state.checkAt !== undefined && w.time < state.checkAt) {
       waitForPass(truck);
       return true;
     }
-    const lanes = crosswise ? ([1, -1] as const).map(dir => laneOf(w, street, dir, 0)) :
+    const lanes = street ? ([1, -1] as const).map(dir => laneOf(w, street, dir, 0)) :
       n.segs.map(id => {
         const seg = w.city.segs[id];
         return laneOf(w, seg, seg.a === n.id ? 1 : -1, 0);
       });
     const exits = lanes.map(lane => {
-      const start = crosswise ? (b.x - lane.sx) * lane.hx + (b.y - lane.sy) * lane.hy : Math.max(n.wv, n.wh) / 2;
-      const along = Math.min(Math.hypot(lane.ex - lane.sx, lane.ey - lane.sy), start + truck.spec.length);
+      const start = street ? (b.x - lane.sx) * lane.hx + (b.y - lane.sy) * lane.hy : Math.max(n.wv, n.wh) / 2;
+      const along = Math.min(Math.hypot(lane.ex - lane.sx, lane.ey - lane.sy), start + truck.spec.length * (street ? 0.8 : 1));
       const x = lane.sx + lane.hx * along, y = lane.sy + lane.hy * along;
       const step = waypoint(x, y, lane.hx, lane.hy);
       step.onStreet = true;
       step.reenterStreet = true;
-      step.completeTurn = !!crosswise;
+      step.completeTurn = !!street;
+      if (street) step.load = jobCar;
       const alignment = Math.cos(b.angle - Math.atan2(lane.hy, lane.hx));
-      const score = Math.hypot(x - destX, y - destY) + 12 * (1 - alignment);
+      const score = Math.hypot(x - destX, y - destY) + (street ? 45 : 12) * (1 - alignment);
       return { step, score };
     }).sort((a, b) => a.score - b.score);
     if (!exits.length) return false;
     const nearby = surroundings(w, truck);
-    for (let i = 0; i < exits.length; i++) {
-      const candidate = exits[(state.retry + i) % exits.length].step;
-      candidate.plan = nextMove(w, truck, candidate, nearby);
-      if (!candidate.plan.length) continue;
-      state.step = candidate;
-      state.retry = (state.retry + i + 1) % exits.length;
-      break;
+    // First try both receiving lanes with the tyres on asphalt. Only then
+    // borrow the outer strip of sidewalk for a complete low-speed turn.
+    for (const allowance of street ? [0, 0.75] : [undefined]) {
+      for (let i = 0; i < exits.length; i++) {
+        const candidate = exits[(state.retry + i) % exits.length].step;
+        candidate.curbAllowance = allowance;
+        candidate.plan = nextMove(w, truck, candidate, nearby);
+        if (!candidate.plan.length) continue;
+        state.step = candidate;
+        state.retry = (state.retry + i + 1) % exits.length;
+        break;
+      }
+      if (state.step) break;
     }
     if (!state.step) {
       waitForPass(truck);
@@ -1121,8 +1148,21 @@ export function clearTowRoad(w: World, truck: Vehicle, jobCar: Vehicle | undefin
       return true;
     }
     state.best = Infinity; state.progress = w.time;
+    state.gear = undefined; state.reversals = state.step.load ? new Map() : undefined;
   }
   const step = state.step;
+  const speed = forwardSpeed(b);
+  const gear = Math.sign(speed);
+  if (state.reversals && Math.abs(speed) > 0.4 && gear !== state.gear) {
+    const prior = state.reversals.get(gear);
+    if (prior && Math.hypot(b.x-prior.x,b.y-prior.y) < 0.8 && Math.abs(angleDiff(b.angle,prior.angle)) < 0.15) {
+      delete state.step;
+      waitForPass(truck);
+      return true;
+    }
+    state.reversals.set(gear, { x:b.x, y:b.y, angle:b.angle });
+    state.gear = gear;
+  }
   const remaining = error(b, step);
   if (remaining < state.best - 0.4) { state.best = remaining; state.progress = w.time; }
   if (w.time - state.progress > 4) {
@@ -1167,6 +1207,10 @@ export function recovering(w: World, v: Vehicle, d: DriveState, dt: number): boo
 
 function reached(w: World, v: Vehicle, b: Body, e: Maneuver) {
   const yaw = Math.abs(angleDiff(b.angle, Math.atan2(e.hy, e.hx)));
+  if (e.curbAllowance !== undefined) {
+    const lateral = Math.abs((b.y-e.y)*e.hx - (b.x-e.x)*e.hy);
+    return distance(b,e) < 2.5 && lateral < 0.8 && yaw < 0.19 && forwardSpeed(b) > 0;
+  }
   if (e.docking) {
     const lateral = (b.y-e.y)*e.hx - (b.x-e.x)*e.hy;
     return Math.abs(lateral) <= 0.08 && yaw <= 0.035 && distance(b, e) < 1.6;
