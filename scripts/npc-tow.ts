@@ -454,7 +454,7 @@ for (const loaded of [false, true]) {
 
 // A car left diagonally in a lot entrance is outside the travel lanes.
 // A manually parked neighbour has no slot claim but fits within its stripes.
-{
+for (const angledExit of [false, true]) {
   const scene = new World(1337), yard = impound(scene.city)!;
   const [lot, gate] = [...driveways(scene.map)].filter(([id]) => id !== yard.lot)
     .sort(([,a], [,b]) => Math.hypot(a.x-yard.x, a.y-yard.y) - Math.hypot(b.x-yard.x, b.y-yard.y))[0];
@@ -473,14 +473,40 @@ for (const loaded of [false, true]) {
   unseatPed(scene, occupant, false);
   occupant.body.x = bay.x; occupant.body.y = bay.y;
   const record = scene.registry.get(car)!;
-  let hitched = false;
+  let hitched = false, reversed = false, crossedApron = false, merged = false;
   for (let i = 0; i < 30 * 288 && !(record.impoundBay !== undefined && record.slot); i++) {
     scene.time += 1/30; scene.rebuildHashes(); updateTowing(scene, 1/30);
     updateVehicles(scene, 1/30); scene.rebuildHashes(); resolveContacts(scene);
+    if (angledExit && car.towedBy) {
+      const truck = scene.vehicles.get(car.towedBy)!;
+      const b = truck.body;
+      if (!hitched) {
+        // Reproduce the loaded cab pointing at the sidewalk beside the opening.
+        Object.assign(b, {x: gate.x - 4*gate.fx - 3*gate.fy, y: gate.y - 4*gate.fy + 3*gate.fx,
+          angle: Math.atan2(gate.fy, gate.fx) + 0.75, vx: 0, vy: 0, av: 0});
+      }
+      if (!merged && b.vx*Math.cos(b.angle) + b.vy*Math.sin(b.angle) < -0.3) reversed = true;
+      if (!merged) {
+        const depth = (b.x-gate.x)*gate.fx + (b.y-gate.y)*gate.fy;
+        if (depth > 0 && depth < gate.span) {
+          assert(insideApron(gate, b.x, b.y), 'loaded truck crosses the sidewalk through the driveway');
+          crossedApron = true;
+        }
+        if (crossedApron && truck.departureBay === undefined) {
+          for (const end of [-1, 1]) for (const side of [-1, 1]) {
+            const along = end * truck.spec.length / 2, across = side * truck.spec.width / 2;
+            assert(scene.map.onRoad(b.x + along*Math.cos(b.angle) - across*Math.sin(b.angle),
+              b.y + along*Math.sin(b.angle) + across*Math.cos(b.angle)), 'entire flatbed clears the curb before handoff');
+          }
+          merged = true;
+        }
+      }
+    }
     hitched ||= !!car.towedBy;
     assert.equal(scene.registry.get(parked)!.towReservation, undefined);
   }
   assert(hitched && record.impoundBay !== undefined && record.slot === 'parking:' + record.impoundBay, 'driveway pickup delivered to impound');
+  if (angledExit) assert(reversed && merged, 'loaded truck backs up, realigns and merges');
 }
 
 // A driveway pickup one block from a flatbed whose rear corner overhangs

@@ -20,6 +20,7 @@ interface Maneuver extends LaneSection {
   completeTurn?: boolean;
   onStreet?: boolean;
   reenterStreet?: boolean;
+  rejectedBy?: number | 'curb' | 'terrain' | 'pedestrian';
   driveway?: Apron;
   bay?: number;
   road?: LaneSection & { width: number };
@@ -72,7 +73,10 @@ function rollout(w: World, v: Vehicle, from: Body, move: Move, steps: number, e:
   for (let i = 1; i <= steps; i++) {
     const previous = { x: b.x, y: b.y, angle: b.angle };
     ctl.throttle = throttle(b, move.speed);
-    if (stepVehicle(b, v.spec, ctl, 0.1, w.statics, true) || w.map.isWater(b.x, b.y)) return;
+    if (stepVehicle(b, v.spec, ctl, 0.1, w.statics, true) || w.map.isWater(b.x, b.y)) {
+      e.rejectedBy = 'terrain';
+      return;
+    }
     const ours = { x: b.x, y: b.y, angle: b.angle, hl: v.spec.length / 2 + 0.12, hw: v.spec.width / 2 + 0.08 };
     if (e.onStreet || e.driveway) {
       const c = Math.cos(b.angle), s = Math.sin(b.angle);
@@ -99,7 +103,10 @@ function rollout(w: World, v: Vehicle, from: Body, move: Move, steps: number, e:
           continue;
         }
         const dx = x - gate.x, dy = y - gate.y;
-        if (dx * gate.fx + dy * gate.fy > 0 && !insideApron(gate, x, y)) return;
+        if (dx * gate.fx + dy * gate.fy > 0 && !insideApron(gate, x, y)) {
+          e.rejectedBy = 'curb';
+          return;
+        }
       }
     }
     if (e.road) {
@@ -118,11 +125,17 @@ function rollout(w: World, v: Vehicle, from: Body, move: Move, steps: number, e:
       if (hit) {
         // If bumpers already touch, allow only movement that separates them.
         const before = obbVsObb({ ...ours, ...previous }, obstacle);
-        if (!before || hit.depth >= before.depth) return;
+        if (!before || hit.depth >= before.depth) {
+          e.rejectedBy = car.id;
+          return;
+        }
       }
     }
     for (const p of nearby.people) {
-      if (obbVsObb(ours, { x: p.x + p.vx * t, y: p.y + p.vy * t, angle: 0, hl: 0.45, hw: 0.45 })) return;
+      if (obbVsObb(ours, { x: p.x + p.vx * t, y: p.y + p.vy * t, angle: 0, hl: 0.45, hw: 0.45 })) {
+        e.rejectedBy = 'pedestrian';
+        return;
+      }
     }
   }
   return b;
@@ -332,6 +345,15 @@ export function enterLot(w: World, v: Vehicle, goal: Destination, dt: number): b
 }
 
 const departures = new WeakMap<Vehicle, { bay: number; steps: Maneuver[]; retreat?: Maneuver; blocked: number; backing?: {x: number; y: number; distance: number} }>();
+export function departureStatus(v: Vehicle): string {
+  const path = departures.get(v);
+  const step = path?.retreat ?? path?.steps[0];
+  if (!step) return 'waiting for aisle';
+  const target = path?.retreat ? 'realign' : step.completeTurn ? 'merge into near lane' : 'align at driveway';
+  const obstacle = typeof step.rejectedBy === 'number' ? 'vehicle #' + step.rejectedBy : step.rejectedBy;
+  return step.move === hold && obstacle ? target + ' (last rejected path: ' + obstacle + ')' : target;
+}
+
 export function cancelDeparture(v: Vehicle) {
   bayRetreats.delete(v);
   departures.delete(v);
@@ -373,7 +395,10 @@ export function leaveParking(w: World, v: Vehicle, dt: number): boolean {
     const apron = spot.lot === undefined ? undefined : driveways(w.map).get(spot.lot);
     if (apron && steps.length) steps[steps.length - 1].driveway = apron;
     if (a && apron && v.recoveryDriver) {
-      const offset = (v.body.y - a.y) * a.fx - (v.body.x - a.x) * a.fy;
+      // The yard has a widened apron at the standby position. A pickup
+      // lot has an ordinary mouth, so line up inside its paved opening.
+      const offset = clamp((v.body.y - a.y) * a.fx - (v.body.x - a.x) * a.fy,
+        apron.left + v.spec.width / 2, apron.right - v.spec.width / 2);
       steps.splice(0, steps.length, waypoint(a.x - offset * a.fy, a.y + offset * a.fx, a.fx, a.fy));
       const merge = exitFor(w, index);
       merge.completeTurn = true;
@@ -657,6 +682,7 @@ function run(w: World, v: Vehicle, e: Maneuver, dt: number): boolean {
     }
     if (!e.plan.length) {
       lastSearch.set(w, w.time);
+      e.rejectedBy = undefined;
       e.plan = nextMove(w, v, e, nearby);
     }
     e.move = e.plan.shift() ?? hold;

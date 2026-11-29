@@ -1,11 +1,11 @@
-import { driveways } from '../../../shared/world/driveway';
+import { driveways, insideApron } from '../../../shared/world/driveway';
 import { angleDiff } from '../../../shared/math';
 import { obbVsObb } from '../../../shared/sim/dynamic';
 // Bayhaven's municipal flatbed. Each room runs one recovery at a time.
 import { pedWith, vehicleIndex, VEHICLES } from '../../../shared/packs';
 import { impound } from '../../../shared/world/impound';
 import { findRoute, laneOf } from '../ai/route';
-import { cancelDeparture, leaveParking, recoverPickup, returnToBay } from '../ai/manoeuvres';
+import { cancelDeparture, departureStatus, leaveParking, recoverPickup, returnToBay } from '../ai/manoeuvres';
 import { driveTo } from '../ai/driving';
 import { BAY_DEPTH, BAY_WIDTH } from '../../../shared/world/parkingLayout';
 import { finishParking, legallyParked, parkingFits } from '../ai/parking';
@@ -25,7 +25,9 @@ export function towStatus(w: World): string {
   if (!truck) return 'Tow truck has no standby vehicle.';
   const job = service.job;
   if (!job) return `Tow #${truck.id}: ${service.returning ? 'returning to standby' : 'standing by'}, ${service.since.size} illegally parked vehicle(s) under observation.`;
-  const stage = job.enteringYard ? 'unloading at yard' : job.car.towedBy ? 'hauling to yard' :
+  const stage = job.enteringYard ? 'unloading at yard' :
+    job.car.towedBy && truck.departureBay !== undefined ? 'leaving pickup lot, ' + departureStatus(truck) :
+    job.car.towedBy ? 'hauling to yard' :
     job.truck.departureBay !== undefined ? 'leaving yard through driveway' : job.via ? 'alternate approach to pickup' : 'approaching pickup';
   return `Tow #${truck.id}: ${stage}, target #${job.car.id}, bay ${job.bay}, ${Math.floor(w.time - job.started)}s on job.`;
 }
@@ -215,7 +217,23 @@ export function updateTowing(w: World, dt: number) {
       angle: from.angle + angleDiff(from.angle,b.angle)*blend, alt: blend, vx: 0, vy: 0, av: 0});
     if (t < 1) return;
     delete job.winch;
+    // A driveway pickup can finish with the cab deep inside the source lot.
+    // Give the parking planner the frontage before starting the city road route.
+    for (const [id, gate] of driveways(w.map)) {
+      const r = w.city.lots[id].rect;
+      const inLot = b.x >= r.x0 && b.x <= r.x1 && b.y >= r.y0 && b.y <= r.y1;
+      const depth = (b.x-gate.x)*gate.fx + (b.y-gate.y)*gate.fy;
+      if (!inLot && !(depth >= 0 && !w.map.onRoad(b.x, b.y) && insideApron(gate, b.x, b.y))) continue;
+      const index = w.city.parking.findIndex(spot => spot.lot === id);
+      if (index >= 0) truck.departureBay = index;
+      break;
+    }
   }
+  Object.assign(car.body, {
+    x: b.x - 1.5 * Math.cos(b.angle), y: b.y - 1.5 * Math.sin(b.angle), angle: b.angle, alt: 1,
+    vx: b.vx, vy: b.vy, av: b.av
+  });
+  if (truck.departureBay !== undefined && leaveParking(w, truck, dt)) return;
   const frontage = w.map.nearestSegment(yard.x, yard.y).seg;
   const nearGate = Math.hypot(truck.body.x - yard.x, truck.body.y - yard.y) < 35;
   const street = w.map.nearestSegment(truck.body.x, truck.body.y).seg;
@@ -231,10 +249,6 @@ export function updateTowing(w: World, dt: number) {
     driveTo(w, truck, driver, lane.sx + approach*lane.hx, lane.sy + approach*lane.hy, dt,
       { stopAt: 2, ram: false, speed: 12, load: car });
   }
-  Object.assign(car.body, {
-    x: b.x - 1.5 * Math.cos(b.angle), y: b.y - 1.5 * Math.sin(b.angle), angle: b.angle, alt: 1,
-    vx: b.vx, vy: b.vy, av: b.av
-  });
   if (!atBay || !stopped(truck) || !parkingFits(w, car.spec, target, car, truck)) return;
   Object.assign(car.body, { x: target.x, y: target.y, angle: target.angle, alt: 0, vx: 0, vy: 0, av: 0 });
   delete car.towedBy;
