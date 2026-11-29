@@ -69,6 +69,11 @@ for (let i = 0; i < 30 * 295; i++) {
   w.time += 1 / 30; w.rebuildHashes(); updateAi(w, 1 / 30); updateTowing(w, 1 / 30);
   if (car.body.alt < before.alt) {
     lowering = true;
+    const dx = car.body.x-before.x, dy = car.body.y-before.y;
+    const hx = Math.cos(standbyTruck.body.angle), hy = Math.sin(standbyTruck.body.angle);
+    assert(dx*hx + dy*hy <= 0.001, 'load rolls off the rear of the bed');
+    assert(Math.abs(dy*hx - dx*hy) < 0.001, 'load stays on the bed axis');
+    assert(Math.cos(car.body.angle-standbyTruck.body.angle) > 0.999, 'load keeps its heading while descending');
     assert(Math.hypot(car.body.x-before.x, car.body.y-before.y) < 0.4, 'unload continuously into the bay');
   }
   updateVehicles(w, 1 / 30); w.rebuildHashes(); resolveContacts(w);
@@ -114,6 +119,7 @@ assert(Math.hypot(standbyTruck.body.x - standby.x, standbyTruck.body.y - standby
 const saved = structuredClone(w.registry.save());
 const reloaded = new World(1337); reloaded.registry.load(saved);
 assert.equal(reloaded.registry.find(car.vin)?.slot, record.slot);
+assert.equal(reloaded.registry.find(car.vin)?.angle, car.body.angle);
 assert.equal(reloaded.registry.find(car.vin)?.owner, record.owner);
 // Reload a pre-side-bay save with one VIN in the converted row and another
 // already occupying the first regular stall. Neither claim may replace the other.

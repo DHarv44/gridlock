@@ -348,7 +348,7 @@ function steerTo(v: Vehicle, tx: number, ty: number, speed: number, cruiseLane =
 // normal lane controller can steer straight back into the encounter.
 interface Meeting { other: Vehicle; ax: number; ay: number; side: number; lastMoving: number }
 const meetings = new WeakMap<Vehicle, Meeting>();
-function avoidHeadOn(w: World, v: Vehicle): boolean {
+function avoidHeadOn(w: World, v: Vehicle, dt: number, turn?: DriveState): boolean {
   const b = v.body, ax = Math.cos(b.angle), ay = Math.sin(b.angle);
   let meeting = meetings.get(v);
   if (!meeting) {
@@ -383,12 +383,18 @@ function avoidHeadOn(w: World, v: Vehicle): boolean {
     meetings.delete(v);
     return false;
   }
+  if (turn) {
+    // Brake on the planned arc while the conflicting car passes.
+    const aim = laneAim(groundOf(b.x, b.y), turn, v.spec.length);
+    steerTo(v, aim.x, aim.y, 0, false, dt, true);
+    return true;
+  }
   const offset = clamp(side - (b.y * hx - b.x * hy), -2, 2);
   const point = {x: b.x + 6 * hx - offset * hy, y: b.y + 6 * hy + offset * hx};
   const edge = v.spec.width / 2 + 0.2;
   const onRoad = [-edge, edge].every(k => w.map.onRoad(point.x - k * hy, point.y + k * hx));
   const hazards = clearance(w, v, false, true, [point]);
-  steerTo(v, point.x, point.y, onRoad ? Math.min(5, hazards.cap) : 0);
+  steerTo(v, point.x, point.y, onRoad ? Math.min(5, hazards.cap) : 0, false, dt);
   return true;
 }
 
@@ -482,7 +488,12 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
     d.why = 'yield to tow truck'; return;
   }
   if (resolveStandoff(w,v,dt)) { d.why = 'head-on standoff'; return; }
-  if (avoidHeadOn(w, v)) { d.why = 'head-on avoidance'; return; }
+  const turn = d.pts[0] && !d.pts[0].axis ? d : undefined;
+  if (avoidHeadOn(w, v, dt, turn)) {
+    d.stuckT = d.reverseT = 0;
+    d.why = 'head-on avoidance';
+    return;
+  }
   if (recovering(w, v, d, dt)) { d.why = 'detour'; return; }
   const b = v.body;
   // The lane points are ground coordinates.
@@ -971,7 +982,7 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
       return dist;
     }
   }
-  if (!committed && !opts.ram && (resolveStandoff(w,v,dt) || avoidHeadOn(w, v))) return dist;
+  if (!committed && !opts.ram && (resolveStandoff(w,v,dt) || avoidHeadOn(w, v, dt))) return dist;
   const fast = opts.speed ?? Math.min(v.spec.maxSpeed * 0.92, 30);
   const tow = !!v.recoveryDriver;
   const clear = clearance(w, v, !tow);

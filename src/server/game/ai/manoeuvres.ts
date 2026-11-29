@@ -957,22 +957,41 @@ export function yieldToFlatbed(w: World, v: Vehicle, points: DriveState['pts']) 
 
 // Keep the loaded flatbed on the paved approach until it can turn its full
 // footprint through the driveway. Each leg uses the same live obstacle sweep as departure.
-const yardEntries = new WeakMap<Pickup, {steps: Maneuver[]; best: number; since: number; retry: number}>();
-export function returnToBay(w: World, job: Pickup, gate: NonNullable<Maneuver['driveway']>, depth: number, dt: number) {
+const yardEntries = new WeakMap<Pickup, {steps: Maneuver[]; best: number; since: number; retry: number; gateStep: Maneuver}>();
+export function returnToBay(w: World, job: Pickup, gate: Apron, target: ParkingPose, dt: number) {
   let entry = yardEntries.get(job);
   if (!entry) {
     const {x, y, fx, fy} = gate;
-    const steps = [waypoint(x, y, -fx, -fy), waypoint(x + depth * fx, y + depth * fy, -fx, -fy)];
-    for (const step of steps) step.driveway = gate;
-    entry = {steps, best: Infinity, since: w.time, retry: 0};
+    const gateStep = waypoint(x, y, -fx, -fy);
+    const depth = (target.x-x)*fx + (target.y-y)*fy;
+    const aisle = waypoint(x+depth*fx, y+depth*fy, -fx, -fy);
+    // Face away from the stall so the load can roll straight off the rear.
+    const hx = -Math.cos(target.angle), hy = -Math.sin(target.angle);
+    const gap = (job.truck.spec.length + job.car.spec.length)/2 + 0.6;
+    const dock = waypoint(target.x+gap*hx, target.y+gap*hy, hx, hy);
+    dock.docking = true;
+    const steps = [gateStep, aisle, dock];
+    for (const step of steps) { step.driveway = gate; step.load = job.car; }
+    entry = {steps, best: Infinity, since: w.time, retry: 0, gateStep};
     yardEntries.set(job, entry);
   }
   const steps = entry.steps;
+  // Crossing the mouth inside the opening completes the gate leg even if the
+  // truck still needs to straighten. Never restage in the street after that.
+  const gateIndex = steps.indexOf(entry.gateStep);
+  const b = job.truck.body;
+  const inside = -(b.x-gate.x)*gate.fx - (b.y-gate.y)*gate.fy;
+  const lateral = (b.y-gate.y)*gate.fx - (b.x-gate.x)*gate.fy;
+  if (gateIndex >= 0 && inside > 0 && lateral > gate.left && lateral < gate.right &&
+      Math.cos(b.angle)*gate.fx + Math.sin(b.angle)*gate.fy < -0.4) {
+    steps.splice(0, gateIndex+1);
+    entry.best = Infinity; entry.since = w.time;
+  }
   if (steps.length) {
     const remaining = error(job.truck.body, steps[0]);
     if (remaining < entry.best - 0.5) { entry.best = remaining; entry.since = w.time; }
-    if (w.time-entry.since > 7 && steps.length >= 2) {
-      if (steps.length > 2) steps.shift();
+    if (w.time-entry.since > 7 && steps.includes(entry.gateStep)) {
+      if (steps[0] !== entry.gateStep) steps.shift();
       const {seg} = w.map.nearestSegment(gate.x, gate.y);
       const dir = seg.axis === 'h' ? -gate.fy : gate.fx;
       const lane = laneOf(w, seg, dir > 0 ? 1 : -1, seg.lanes-1);

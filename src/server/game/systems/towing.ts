@@ -5,7 +5,7 @@ import { obbVsObb } from '../../../shared/sim/dynamic';
 import { pedWith, vehicleIndex, VEHICLES } from '../../../shared/packs';
 import { impound } from '../../../shared/world/impound';
 import { findRoute, laneOf } from '../ai/route';
-import { approachAislePickup, cancelDeparture, finishParking, finishingParking, departureStatus, preparePickupExit, reservePickupExit, pickupTurnState, leaveParking, recoverPickup, returnToBay } from '../ai/manoeuvres';
+import { approachAislePickup, cancelDeparture, finishParking, departureStatus, preparePickupExit, reservePickupExit, pickupTurnState, leaveParking, recoverPickup, returnToBay } from '../ai/manoeuvres';
 import { passingToPickup } from '../ai/towPass';
 import { driveTo } from '../ai/driving';
 import { BAY_DEPTH, BAY_WIDTH } from '../../../shared/world/parkingLayout';
@@ -93,8 +93,10 @@ export function updateTowing(w: World, dt: number) {
       service.truck = truck;
     }
     if (service.returning) {
-      const distance = Math.hypot(truck.body.x - standby.x, truck.body.y - standby.y);
-      if (distance > 3 && !finishingParking(truck, standby)) {
+      // Cancelled jobs can leave the truck across town. Inside the yard
+      // keep using the parking planner, which can reverse into standby.
+      const r = w.city.lots[yard.lot].rect, b = truck.body;
+      if (b.x < r.x0 || b.x > r.x1 || b.y < r.y0 || b.y > r.y1) {
         driveTo(w, truck, w.peds.get(truck.seats[0])!, standby.x, standby.y, dt, {stopAt: 1, ram: false, speed: 8});
         return;
       }
@@ -290,7 +292,6 @@ export function updateTowing(w: World, dt: number) {
     driver.ai!.drive = null;
   }
   // Follow the entrance to the aisle beside the reserved bay.
-  const depth = (target.x - yard.x) * yard.fx + (target.y - yard.y) * yard.fy;
   const job = service.job;
   const b = truck.body;
   if (job.winch) {
@@ -329,7 +330,7 @@ export function updateTowing(w: World, dt: number) {
   const street = w.map.nearestSegment(truck.body.x, truck.body.y).seg;
   if (nearGate && street === frontage) job.enteringYard = true;
   let atBay = false;
-  if (job.enteringYard) atBay = returnToBay(w, job, driveways(w.map).get(yard.lot)!, depth, dt);
+  if (job.enteringYard) atBay = returnToBay(w, job, driveways(w.map).get(yard.lot)!, target, dt);
   else {
     const dir = frontage.axis === 'h' ? -yard.fy : yard.fx;
     const lane = laneOf(w, frontage, dir > 0 ? 1 : -1, frontage.lanes - 1);
@@ -338,15 +339,13 @@ export function updateTowing(w: World, dt: number) {
     driveTo(w, truck, driver, lane.sx + approach*lane.hx, lane.sy + approach*lane.hy, dt,
       { stopAt: 2, ram: false, speed: 12, load: car, frontage });
   }
-  if (!atBay || !stopped(truck) || !parkingFits(w, car.spec, target, car, truck)) return;
+  if (!atBay || Math.hypot(b.vx, b.vy) > 0.01 || Math.abs(b.av) > 0.01 || !parkingFits(w, car.spec, target, car, truck)) return;
   const progress = Math.min(1, (job.unloading ?? 0) + dt / 2.5);
   const blend = progress * progress * (3 - 2 * progress);
   const bedX = b.x - 1.5 * Math.cos(b.angle), bedY = b.y - 1.5 * Math.sin(b.angle);
-  const pose = {
-    x: bedX + (target.x - bedX) * blend,
-    y: bedY + (target.y - bedY) * blend,
-    angle: b.angle + angleDiff(b.angle, target.angle) * blend
-  };
+  const hx = Math.cos(b.angle), hy = Math.sin(b.angle);
+  const travel = (target.x-bedX)*hx + (target.y-bedY)*hy;
+  const pose = {x: bedX + hx*travel*blend, y: bedY + hy*travel*blend, angle: b.angle};
   if (!parkingFits(w, car.spec, pose, car, truck)) return;
   Object.assign(car.body, pose, {alt: 1 - blend, vx: 0, vy: 0, av: 0});
   job.unloading = progress;
@@ -354,7 +353,7 @@ export function updateTowing(w: World, dt: number) {
   delete car.towedBy;
   car.persistent = originalPersistent;
   car.spot = bay;
-  w.registry.parkHousehold(record, bay);
+  w.registry.parkHousehold(record, bay, car.body.angle);
   delete record.parkedLot;
   service.returning = true;
   delete service.job;

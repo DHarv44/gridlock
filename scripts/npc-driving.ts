@@ -413,6 +413,11 @@ for (const scenario of ['bus at exit', 'bus mid-turn', 'SUV in junction']) {
   w.rebuildHashes();
   cruise(w, east.car, east.ped, 1/30);
   assert.equal(east.ped.ai!.drive!.why, 'head-on avoidance');
+  // The route switches to a turn point while the threat is still present.
+  east.ped.ai!.drive!.pts.unshift({x, y: y+2});
+  w.time += 1/30;
+  cruise(w, east.car, east.ped, 1/30);
+  assert(east.car.ctl.throttle < 0 && !east.car.ctl.handbrake, 'yield on the bend without another straight-line swerve');
   Object.assign(west.car.body, {angle: 0, vx: 8});
   w.time += 1/30;
   w.rebuildHashes();

@@ -77,10 +77,10 @@ export class VehicleRegistry {
     list.add(r);
   }
   dealerAt(x: number, y: number) { return this.dealerLots.some(lot => rectContains(lot, x, y)); }
-  parkHousehold(r: Registration, index: number): void {
+  parkHousehold(r: Registration, index: number, heading = this.w.city.parking[index].angle): void {
     this.releaseSlot(r);
-    const { x, y, angle } = this.w.city.parking[index];
-    Object.assign(r, { at: { x, y }, parked: { x, y }, angle, slot: 'parking:' + index });
+    const { x, y } = this.w.city.parking[index];
+    Object.assign(r, { at: { x, y }, parked: { x, y }, angle: heading, slot: 'parking:' + index });
     this.index(r);
   }
   registrations() { return this.records.values(); }
@@ -196,7 +196,7 @@ export class VehicleRegistry {
         }
       }
       if (r.impoundBay !== undefined && yard?.bays.includes(r.impoundBay)) {
-        this.parkHousehold(r, r.impoundBay);
+        this.parkHousehold(r, r.impoundBay, r.slot === 'parking:' + r.impoundBay ? r.angle : undefined);
         continue;
       }
       delete r.impoundBay;
