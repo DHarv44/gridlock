@@ -53,6 +53,7 @@ export class Steering {
     const pointed = mouse ?? stick ?? (inCar ? input.mouseDirection() : null);
     input.aimingNow = mouse !== null || stick !== null;
     input.fireBlocked = false;
+    input.driveHandbrake = false;
     if (inCar) {
       this.lastHeading = heading;
       const spec = you.vt >= 0 ? VEHICLES[you.vt] : null;
@@ -74,9 +75,10 @@ export class Steering {
       this.facing = aim;
       if (mode !== Mode.Driver) return { mx: 0, my: 0, throttle: 0, steer: 0, aim };
       // Touch: the thumb points where to go, as on foot (game/pointDrive.ts).
-      if (input.driveStick) {
-        const vf = (from.vx ?? 0) * Math.cos(heading) + (from.vy ?? 0) * Math.sin(heading);
-        return { mx: 0, my: 0, ...this.point.step(input.driveStick, heading, vf, air), aim };
+      if (input.driveStick && spec) {
+        const d = this.point.step(input.driveStick, heading, from.vx ?? 0, from.vy ?? 0, spec);
+        input.driveHandbrake = d.handbrake;
+        return { mx: 0, my: 0, throttle: d.throttle, steer: d.steer, aim };
       }
       // Pad: left stick steers in proportion, RT/LT are progressive gas and brake.
       return { mx: 0, my: 0, throttle: clamp1(fwd + pad.rt - pad.lt), steer: clamp1(turn + pad.lx), aim };

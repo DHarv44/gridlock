@@ -114,13 +114,15 @@ export class Input {
   touch: TouchControls | null = null;
   /** Touch in a vehicle: the screen direction the left thumb points (length = push), or null. */
   driveStick: { x: number; y: number } | null = null;
+  /** Touch driving pulled the handbrake for a turn this tick (game/pointDrive.ts). */
+  driveHandbrake = false;
 
   /** Is the action held (or was it tapped since the last tick)? */
   held(a: Action): boolean {
     if (!this.enabled) return false;
     if (this.pressed.has(a)) return true;
     const t = this.touch;
-    if (t?.active && !this.navMode && ((a === 'fire' && t.fire) || (a === 'handbrake' && t.handbrake) || (a === 'sprint' && t.sprint))) return true;
+    if (t?.active && !this.navMode && ((a === 'fire' && t.fire) || (a === 'handbrake' && (t.handbrake || this.driveHandbrake)) || (a === 'sprint' && t.sprint))) return true;
     if (this.bindings.keys(a).some((k) => this.down.has(k))) return true;
     if (this.navMode) return false;
     if (a === 'fire' && this.triggerFires && this.pad.rt > 0.35) return true;

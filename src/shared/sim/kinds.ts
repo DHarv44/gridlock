@@ -15,13 +15,16 @@ export interface MovementTraits {
   legs?: boolean;
   /** Ridden astride (drawn at rider scale): bikes and horses. */
   astride?: boolean;
+  /** Locks its wheels on the handbrake and slews round on them (sim/physics.ts stepHandbrake),
+   *  unless it's a long rig that turns on its steering geometry (spec `minTurnRadius`). */
+  handbrakeTurns?: boolean;
   /** Runs on a railway (systems/trains.ts moves it): no physics step, boarded only at a station. */
   rails?: boolean;
 }
 
 export const MOVEMENTS: Record<Movement, MovementTraits> = {
-  wheels: { skids: true },
-  bike: { astride: true },
+  wheels: { skids: true, handbrakeTurns: true },
+  bike: { astride: true, handbrakeTurns: true },
   tracks: {},
   rotor: { flies: true },
   boat: { floats: true },
@@ -37,3 +40,4 @@ export const astride = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].
 export const flies = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].flies === true;
 export const floats = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].floats === true;
 export const skids = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].skids === true;
+export const handbrakeTurns = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].handbrakeTurns === true && !spec.minTurnRadius;

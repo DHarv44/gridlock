@@ -154,7 +154,7 @@
   Taps' made-up mouse events are ignored (touch.ts fromTouch) so a tap never reads as a mouse. Checked
   in headless Chrome with phone emulation: walk, aim and fire, tap-fire, Get in by the chip, drive,
   weapon switch, map and pause; desktop keyboard play unchanged. Driving by touch is point-to-go, the
-  same as walking (client/game/pointDrive.ts, `npx tsx scripts/pointdrive.ts` over every ground vehicle;
+  same as walking, with a handbrake turn when you point behind on the move (kinds.ts `handbrakeTurns`) (client/game/pointDrive.ts, `npx tsx scripts/pointdrive.ts` over every ground vehicle;
   `npx tsx scripts/universe.ts redrock pointdrive` for horses and teams).
 
 ## Known gaps / next

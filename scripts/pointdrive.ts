@@ -1,11 +1,11 @@
 // Headless checks of touch driving (game/pointDrive.ts) through the shared physics on open ground:
 // the thumb points where to go, as on foot. Pointing anywhere ahead or to the side turns the car to
-// that heading and drives it; pointing behind at a crawl backs up that way; pointing behind at speed
-// brakes; letting go stops the car. `npx tsx scripts/pointdrive.ts`
+// that heading and drives it; pointing behind on the move is a handbrake turn (a long rig brakes);
+// pointing behind at a crawl backs up that way; letting go stops it. `npx tsx scripts/pointdrive.ts`
 import { PointDrive } from '../src/client/game/pointDrive';
 import { angleDiff } from '../src/shared/math';
 import { VEHICLES } from '../src/shared/packs';
-import { flies, floats, onRails } from '../src/shared/sim/kinds';
+import { flies, floats, handbrakeTurns, onRails } from '../src/shared/sim/kinds';
 import { type Body, type Controls, stepVehicle } from '../src/shared/sim/physics';
 import type { StaticWorld } from '../src/shared/world/collision';
 
@@ -15,14 +15,21 @@ const DT = 1 / 30, DEG = Math.PI / 180;
 const open = { resolveObb: () => null, gradeAt: () => 0, cliff: () => null } as unknown as StaticWorld;
 const ctl = (o: Partial<Controls>): Controls => ({ mx: 0, my: 0, throttle: 0, steer: 0, handbrake: false, sprint: false, up: false, down: false, ...o } as Controls);
 const at = (angle: number, speed = 0): Body => ({ x: 0, y: 0, angle, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, av: 0, alt: 0 });
+const along = (b: Body, dir: number) => b.vx * Math.cos(dir) + b.vy * Math.sin(dir);
 const vf = (b: Body) => b.vx * Math.cos(b.angle) + b.vy * Math.sin(b.angle);
 const moving = (b: Body) => Math.atan2(b.vy, b.vx);
 const deg = (a: number) => Math.round(a / DEG);
 
 /** Holds the thumb at `dir` (screen angle; null = let go) for `secs`, stepping the physics. */
+let pulled = false; // did the last hold() pull the handbrake?
 function hold(b: Body, spec: (typeof VEHICLES)[number], pd: PointDrive, dir: number | null, secs: number, push = 1): void {
   const stick = dir === null ? { x: 0, y: 0 } : { x: Math.cos(dir) * push, y: Math.sin(dir) * push };
-  for (let t = 0; t < secs; t += DT) stepVehicle(b, spec, ctl(pd.step(stick, b.angle, vf(b), false)), DT, open, true);
+  pulled = false;
+  for (let t = 0; t < secs; t += DT) {
+    const d = pd.step(stick, b.angle, b.vx, b.vy, spec);
+    pulled ||= d.handbrake;
+    stepVehicle(b, spec, ctl(d), DT, open, true);
+  }
 }
 
 // Everything a player drives on the ground (aircraft and boats steer the same way but don't back
@@ -33,10 +40,12 @@ for (const spec of VEHICLES.filter(v => !flies(v) && !floats(v) && !onRails(v) &
     const b = at(0), pd = new PointDrive();
     hold(b, spec, pd, 90 * DEG, 5);
     check(Math.abs(angleDiff(b.angle, 90 * DEG)) < 10 * DEG && vf(b) > 1, `${id}: thumb 90° -> heading ${deg(b.angle)}° at ${vf(b).toFixed(1)} m/s`);
+    hold(b, spec, pd, -90 * DEG, 5);
+    check(Math.abs(angleDiff(b.angle, -90 * DEG)) < 10 * DEG && vf(b) > 1, `${id}: thumb behind -> walks round, heading ${deg(b.angle)}° at ${vf(b).toFixed(1)} m/s`);
     continue;
   }
   // From a standstill facing east, point each way round the clock.
-  for (const want of [0, 45, 90, -90, 120, -120]) {
+  for (const want of [0, 45, 90, -90, 110, -110]) {
     const b = at(0), pd = new PointDrive();
     hold(b, spec, pd, want * DEG, 4);
     const off = Math.abs(angleDiff(b.angle, want * DEG)), goes = Math.abs(angleDiff(moving(b), want * DEG));
@@ -55,13 +64,18 @@ for (const spec of VEHICLES.filter(v => !flies(v) && !floats(v) && !onRails(v) &
     hold(b, spec, pd, 150 * DEG, 3);
     check(Math.abs(angleDiff(moving(b), 150 * DEG)) < 15 * DEG, `${id}: backing up, the tail follows the thumb (moving ${deg(moving(b))}°, wanted 150°)`);
   }
-  // At speed, pointing behind brakes, then backs up once it's a crawl.
-  {
-    const b = at(0, Math.min(20, spec.maxSpeed * 0.8)), pd = new PointDrive();
-    hold(b, spec, pd, Math.PI, 0.5);
-    const braking = vf(b);
-    hold(b, spec, pd, Math.PI, 5);
-    check(braking > 0 && braking < Math.min(20, spec.maxSpeed * 0.8) && vf(b) < -1, `${id}: thumb behind at speed brakes (${braking.toFixed(1)} m/s), then backs up`);
+  // On the move, pointing behind (a little to one side or dead behind): a handbrake turn that comes
+  // round to face the thumb and drives off that way. A long rig brakes, then backs up.
+  for (const [speed, back] of [[8, 170], [16, -165], [24, 180]]) {
+    const v0 = Math.min(speed, spec.maxSpeed * 0.8);
+    const b = at(0, v0), pd = new PointDrive(), want = back * DEG;
+    hold(b, spec, pd, want, 4);
+    if (handbrakeTurns(spec)) {
+      check(pulled && Math.abs(angleDiff(b.angle, want)) < 12 * DEG && along(b, want) > 3,
+        `${id}: thumb ${back}° at ${v0.toFixed(0)} m/s: handbrake turn, faces ${deg(b.angle)}°, drives off at ${along(b, want).toFixed(1)} m/s`);
+    } else {
+      check(!pulled && vf(b) < -1, `${id}: thumb behind at ${v0.toFixed(0)} m/s: brakes, then backs up (${vf(b).toFixed(1)} m/s)`);
+    }
   }
   // Let go at speed: it stops and stays stopped (it doesn't set off backwards).
   {

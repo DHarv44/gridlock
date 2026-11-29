@@ -5,6 +5,7 @@ import type { StaticWorld } from '../world/collision';
 import { slopeFactor } from '../world/terrain';
 import { stepBoat } from './boat';
 import { stepMount } from './mount';
+import { handbrakeTurns } from './kinds';
 
 export const DT = 1 / 30;
 export const PED_RADIUS = 0.35;
@@ -92,7 +93,7 @@ export function stepVehicle(b: Body, spec: VehicleSpec, c: Controls, dt: number,
   if (spec.gaits) return stepMount(b, spec, c, dt, world, driven);
   if (spec.movement === 'rotor') return stepHeli(b, spec, c, dt, world, driven);
   if (spec.movement === 'boat') return stepBoat(b, spec, c, dt, world, driven);
-  if (driven && c.handbrake && (spec.movement === 'wheels' || spec.movement === 'bike') && !spec.minTurnRadius) {
+  if (driven && c.handbrake && handbrakeTurns(spec)) {
     return stepHandbrake(b, spec, c, dt, world);
   }
   const fx = Math.cos(b.angle), fy = Math.sin(b.angle);
