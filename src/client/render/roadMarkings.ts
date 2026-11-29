@@ -2,7 +2,7 @@ import { impound } from '../../shared/world/impound';
 // Road paint in world metres. Each stripe is a lit quad, batched by map tile.
 import * as THREE from 'three';
 import type { CityMap } from '../../shared/world/city';
-import { lotLayout, BAY_WIDTH, BAY_DEPTH, DRIVE_WIDTH } from '../../shared/world/parkingLayout';
+import { BAY_WIDTH, BAY_DEPTH } from '../../shared/world/parkingLayout';
 import { LANE_W } from '../../shared/world/cityTypes';
 import { hasStopSign } from '../../shared/world/traffic';
 import { WORLD } from '../../shared/world/worldSpec';
@@ -81,16 +81,6 @@ export function buildRoadMarkings(scene: THREE.Scene, map: CityMap): void {
     }
   }
 
-  for (const lot of city.lots) {
-    const a = lotLayout(lot);
-    if (!a) continue;
-    const { seg } = map.nearestSegment(a.x, a.y);
-    const span = Math.abs(a.fx ? a.x - seg.x0 : a.y - seg.y0) - seg.width / 2;
-    if (span > 0 && span < 15) {
-      if (a.fx) rect(Math.min(a.x, a.x + span * a.fx), a.y - DRIVE_WIDTH / 2, span, DRIVE_WIDTH, '#45484d');
-      else rect(a.x - DRIVE_WIDTH / 2, Math.min(a.y, a.y + span * a.fy), DRIVE_WIDTH, span, '#45484d');
-    }
-  }
   const painted = new Set<string>();
   const yard = impound(city);
   if (yard) {

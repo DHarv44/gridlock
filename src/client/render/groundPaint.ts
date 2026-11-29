@@ -1,3 +1,4 @@
+import { driveways } from '../../shared/world/driveway';
 // Paints a square chunk of the city ground (roads, markings, sidewalks, lots, water) to a canvas.
 import { Rng } from '../../shared/rng';
 import { ZONES } from '../../shared/packs';
@@ -116,6 +117,28 @@ export function* paintChunk(map: CityMap, cx: number, cy: number, canvas: HTMLCa
     else if (z.busy) boardwalk(ctx, br); // a town's plank walks; elsewhere bare ground
 
     for (const li of b.lots) paintLot(ctx, city.lots[li], z.ground);
+  }
+
+  if (WORLD.modern) for (const a of driveways(map).values()) {
+    if (!inView(a.x-18,a.y-18,a.x+18,a.y+18)) continue;
+    ctx.save();
+    ctx.transform(a.fx, a.fy, -a.fy, a.fx, a.x, a.y);
+    ctx.beginPath();
+    ctx.moveTo(0,a.left); ctx.lineTo(a.span,a.left-a.flare);
+    ctx.lineTo(a.span,a.right+a.flare); ctx.lineTo(0,a.right); ctx.closePath();
+    ctx.fillStyle = '#aba89e'; ctx.fill();
+    ctx.strokeStyle = '#88857c'; ctx.lineWidth = 0.1; ctx.stroke();
+    ctx.clip();
+    // Concrete panels carry the walking surface across the dropped curb.
+    const panels = Math.max(2, Math.round((a.right-a.left)/2.8));
+    for (let j = 1; j < panels; j++) {
+      const t = j/panels;
+      ctx.beginPath(); ctx.moveTo(0,a.left+(a.right-a.left)*t);
+      ctx.lineTo(a.span,a.left-a.flare+(a.right-a.left+2*a.flare)*t); ctx.stroke();
+    }
+    ctx.fillStyle = '#99968c';
+    ctx.fillRect(a.span-0.25,a.left-a.flare,0.25,a.right-a.left+2*a.flare);
+    ctx.restore();
   }
 
   yield;

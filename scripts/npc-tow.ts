@@ -1,10 +1,12 @@
+import { yieldToFlatbed } from '../src/server/game/ai/manoeuvres';
+import { driveways, insideApron } from '../src/shared/world/driveway';
 import { buildSnapshot } from '../src/server/game/systems/snapshot';
 import { drawTow } from '../src/client/hud/impoundIcon';
 import { findRoute, laneOf } from '../src/server/game/ai/route';
 import assert from 'node:assert/strict';
 import { stepVehicle } from '../src/shared/sim/physics';
 import { obbVsObb } from '../src/shared/sim/dynamic';
-import { driveTo } from '../src/server/game/ai/driving';
+import { cruise, driveTo } from '../src/server/game/ai/driving';
 import { World } from '../src/server/game/world';
 import { impound } from '../src/shared/world/impound';
 import { pedIndex, vehicleIndex } from '../src/shared/packs';
@@ -49,7 +51,7 @@ for (const gap of [2, 9, 16]) {
 }
 const record = w.registry.get(car)!;
 record.taken = record.reported = true;
-let hitched = false, tracked = false;
+let hitched = false, tracked = false, lifting = false;
 assert.equal(activeTow(w), undefined);
 updateTowing(w, 1 / 30);
 const standbyTruck = [...w.vehicles.values()].find(v => v.recoveryDriver)!;
@@ -74,6 +76,10 @@ for (let i = 0; i < 30 * 295; i++) {
     }
     tracked ||= !marker.loaded;
   }
+  if (car.towedBy && car.body.alt > 0 && car.body.alt < 1) {
+    lifting = true;
+    assert(standbyTruck.ctl.handbrake, 'flatbed holds position while winching');
+  }
   if (car.towedBy && !hitched) {
     const pins: { x: number; y: number; label: string }[] = [];
     const ctx = new Proxy({}, { get: () => () => {} }) as CanvasRenderingContext2D;
@@ -89,7 +95,7 @@ for (let i = 0; i < 30 * 295; i++) {
   if (record.impoundBay !== undefined && record.slot) break;
 }
 assert(tracked && !activeTow(w), 'marker tracks dispatch and clears after delivery');
-assert(hitched, 'truck reached the disabled car and loaded it');
+assert(hitched && lifting, 'truck reached the disabled car and loaded it');
 assert(record.slot && record.impoundBay !== undefined, 'truck deposited the car at the impound');
 for (let i = 0; i < 1800; i++) {
   w.time += 1 / 30; w.rebuildHashes(); updateTowing(w, 1 / 30); updateVehicles(w, 1 / 30);
@@ -255,7 +261,8 @@ for (const blocked of [false, true]) {
   const target = spawnVehicle(scene, vehicleIndex('pickup'), corner.x + 3, corner.y - corner.wh / 2, 0.45, 3, {owner: 'test:crosswalk'});
   updateTowing(scene, 1/30);
   const truck = [...scene.vehicles.values()].find(v => v.recoveryDriver)!;
-  let maxSwing = 0, returnedThroughGate = false;
+  const apron = driveways(scene.map).get(yard.lot)!;
+  let returnedThroughGate = false;
   let crossedDrive = false, road = false, reversed = false, alternate = false;
   const obstacleX = corner.x + 14, obstacleY = corner.y - 1.8;
   const obstacle = blocked ? spawnVehicle(scene, vehicleIndex('sedan'), obstacleX, obstacleY, Math.PI) : undefined;
@@ -272,12 +279,31 @@ for (const blocked of [false, true]) {
   const curbY = yard.y + near.hy * 11 + yard.fy * (street.d - street.seg.width / 2 + 1.2);
   const curbCar = spawnVehicle(scene, vehicleIndex('sedan'), curbX, curbY, Math.atan2(near.hy, near.hx));
   let passing: typeof parked | undefined, passed = false, loaded = false;
+  const drivers: {car: typeof truck; driver: ReturnType<typeof spawnPed>; hx: number; hy: number}[] = [];
+  let sentTraffic = false;
+  const yielded = new Set<number>();
   for (let tick = 0; tick < 30 * 290; tick++) {
     const depth = (truck.body.x-yard.x)*yard.fx + (truck.body.y-yard.y)*yard.fy;
     if (!blocked && !passing && !passed && truck.departureBay !== undefined && depth > -1) {
       const along = (yard.x-near.sx)*near.hx + (yard.y-near.sy)*near.hy - 20;
       passing = spawnVehicle(scene, vehicleIndex('sedan'), near.sx + near.hx*along,
         near.sy + near.hy*along, Math.atan2(near.hy, near.hx));
+    }
+    if (!blocked && !sentTraffic && loaded && Math.hypot(truck.body.x-yard.x, truck.body.y-yard.y) < 13) {
+      for (const direction of [-1, 1] as const) {
+        const l = laneOf(scene, street.seg, direction, street.seg.lanes - 1);
+        const along = (yard.x-l.sx)*l.hx + (yard.y-l.sy)*l.hy - 24;
+        const car = spawnVehicle(scene, vehicleIndex('sedan'), l.sx+l.hx*along, l.sy+l.hy*along, Math.atan2(l.hy,l.hx));
+        const driver = spawnPed(scene, pedIndex('civilian'), car.body.x, car.body.y);
+        seatPed(scene, driver, car, 0);
+        car.body.vx = 4*l.hx; car.body.vy = 4*l.hy;
+        drivers.push({car,driver,hx:l.hx,hy:l.hy});
+      }
+      sentTraffic = true;
+    }
+    for (const actor of drivers) {
+      cruise(scene, actor.car, actor.driver, 1/30);
+      if (Number.isFinite(yieldToFlatbed(scene, actor.car, actor.driver.ai!.drive!.pts))) yielded.add(actor.car.id);
     }
     if (passing) {
       passing.body.vx = 7 * near.hx;
@@ -297,13 +323,17 @@ for (const blocked of [false, true]) {
       const box = (v: typeof truck) => ({ ...v.body, hl: v.spec.length / 2 + 0.02, hw: v.spec.width / 2 + 0.02 });
       assert(!obbVsObb(box(truck), box(passing)), 'yield to moving traffic at the driveway');
     }
+    for (const actor of drivers) {
+      const box = (v: typeof truck) => ({...v.body, hl:v.spec.length/2, hw:v.spec.width/2});
+      assert(!obbVsObb(box(truck), box(actor.car)), 'approaching drivers give the loaded flatbed turning room');
+    }
     loaded ||= target.towedBy === truck.id;
     if (loaded && scene.registry.get(target)?.slot) break;
     if (loaded) {
       const b = truck.body;
       const fromGate = (b.x-yard.x)*yard.fx + (b.y-yard.y)*yard.fy;
       if (fromGate > 0 && !scene.map.onRoad(b.x,b.y) && Math.hypot(b.x-yard.x,b.y-yard.y) < 16) {
-        assert(Math.abs((b.x-yard.x)*yard.fy-(b.y-yard.y)*yard.fx) < 2.5, 'loaded truck enters through driveway');
+        assert(insideApron(apron, b.x, b.y), 'loaded truck enters through driveway');
         returnedThroughGate = true;
       }
       continue;
@@ -311,17 +341,16 @@ for (const blocked of [false, true]) {
     const b = truck.body;
     if (!road || Math.hypot(b.x-yard.x,b.y-yard.y) < 16) {
       for (const end of [-1, 1]) for (const side of [-1, 1]) {
-        const x = b.x + end * truck.spec.length/2 * Math.cos(b.angle) - side * truck.spec.width/2 * Math.sin(b.angle);
-        const y = b.y + end * truck.spec.length/2 * Math.sin(b.angle) + side * truck.spec.width/2 * Math.cos(b.angle);
+        const x = b.x + end * truck.spec.length*0.35 * Math.cos(b.angle) - side * truck.spec.width*0.46 * Math.sin(b.angle);
+        const y = b.y + end * truck.spec.length*0.35 * Math.sin(b.angle) + side * truck.spec.width*0.46 * Math.cos(b.angle);
         if ((x-yard.x)*yard.fx+(y-yard.y)*yard.fy>0 && !scene.map.onRoad(x,y))
-          maxSwing=Math.max(maxSwing,Math.abs((x-yard.x)*yard.fy-(y-yard.y)*yard.fx));
+          assert(insideApron(apron, x, y), 'wheels cross the sidewalk on the apron');
       }
     }
     if (!road) {
       const depth = (b.x - yard.x) * yard.fx + (b.y - yard.y) * yard.fy;
       if (depth > 0 && !scene.map.onRoad(b.x,b.y)) {
-        const offset = Math.abs((b.x-yard.x)*yard.fy - (b.y-yard.y)*yard.fx);
-        assert(offset < 2.5, 'exit through driveway instead of cutting across sidewalk');
+        assert(insideApron(apron, b.x, b.y), 'exit through driveway instead of cutting across sidewalk');
         crossedDrive = true;
       }
       road = scene.map.onRoad(b.x,b.y);
@@ -332,7 +361,18 @@ for (const blocked of [false, true]) {
       alternate ||= reversed && Math.abs(b.y-obstacle.body.y) > truck.spec.width;
     }
   }
-  assert(maxSwing < 2.5, 'all four corners stay within the driveway while crossing the sidewalk');
   assert(returnedThroughGate && crossedDrive && road && (blocked || passed) && loaded && scene.registry.get(target)?.slot, 'clear the driveway and deliver the adjacent crosswalk pickup');
+  if (!blocked) {
+    assert(sentTraffic && yielded.size === 2, 'both approaches leave the flatbed room');
+    const waiting = drivers.map(a => ({...a.car.body}));
+    for (let tick = 0; tick < 600; tick++) {
+      scene.time += 1/30; scene.rebuildHashes();
+      updateTowing(scene, 1/30);
+      for (const actor of drivers) cruise(scene, actor.car, actor.driver, 1/30);
+      updateVehicles(scene, 1/30); scene.rebuildHashes(); resolveContacts(scene);
+    }
+    assert(drivers.every((a,i) => Math.hypot(a.car.body.x-waiting[i].x, a.car.body.y-waiting[i].y)>10),
+      'waiting traffic resumes after the flatbed clears the entrance');
+  }
   if (blocked) assert(obstacle && reversed && alternate, 'back out of blocked approach and use a different line');
 }

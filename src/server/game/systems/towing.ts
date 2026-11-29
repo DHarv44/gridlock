@@ -1,3 +1,5 @@
+import { driveways } from '../../../shared/world/driveway';
+import { angleDiff } from '../../../shared/math';
 import { obbVsObb } from '../../../shared/sim/dynamic';
 // Bayhaven's municipal flatbed. Each room runs one recovery at a time.
 import { pedWith, vehicleIndex, VEHICLES } from '../../../shared/packs';
@@ -11,7 +13,7 @@ import type { Vehicle } from '../entities';
 import { removeVehicle, seatPed, spawnPed, spawnVehicle } from '../factory';
 import type { World } from '../world';
 
-interface Job { truck: Vehicle; car: Vehicle; bay: number; originalPersistent: boolean; started: number; enteringYard?: boolean; via?: { x: number; y: number; avoid: number }; checkApproach: number }
+interface Job { truck: Vehicle; car: Vehicle; bay: number; originalPersistent: boolean; started: number; enteringYard?: boolean; winch?: { x: number; y: number; angle: number; start: number }; via?: { x: number; y: number; avoid: number }; checkApproach: number }
 interface Service { truck?: Vehicle; returning?: boolean; scan: number; since: Map<number, number>; job?: Job }
 const services = new WeakMap<World, Service>();
 export function activeTow(w: World) {
@@ -153,7 +155,7 @@ export function updateTowing(w: World, dt: number) {
   if (!car.towedBy) {
     const job = service.job;
     if (truck.departureBay !== undefined && leaveParking(w, truck, dt)) return;
-    if (!job.via && w.time >= job.checkApproach) {
+    if (!job.via && Math.hypot(truck.body.x-car.body.x, truck.body.y-car.body.y) > 25 && w.time >= job.checkApproach) {
       job.checkApproach = w.time + 12;
       job.via = pickupApproach(w, truck, car);
       if (job.via) driver.ai!.drive = null;
@@ -172,20 +174,28 @@ export function updateTowing(w: World, dt: number) {
       Math.abs(Math.sin(v.body.angle - sight)) * v.spec.width) / 2;
     const reach = truck.spec.length / 2 + car.spec.width / 2 + 2;
     const dist = Math.hypot(car.body.x - truck.body.x, car.body.y - truck.body.y);
-    if (!(dist < 25 && w.map.onRoad(truck.body.x, truck.body.y) && recoverPickup(w, job, dt))) {
-      driveTo(w, truck, driver, car.body.x, car.body.y, dt, { stopAt: reach, ram: false, speed: 14, pickup: car });
-    }
-    const hitchRange = stopped(truck) ? Math.max(reach + 1.5, extent(truck) + extent(car) + 2) : reach + 1.5;
-    if (dist > hitchRange || Math.hypot(truck.body.vx, truck.body.vy) > 3 || w.statics.raycast(truck.body.x, truck.body.y, car.body.x, car.body.y, 1)) return;
-    // A third vehicle between the two centres also blocks the hookup.
-    const cable = { x: (truck.body.x + car.body.x) / 2, y: (truck.body.y + car.body.y) / 2,
-      angle: sight, hl: dist / 2, hw: 0.1 };
+    const hitchRange = Math.max(reach + 1.5, extent(truck) + extent(car) + 2);
+    const linedUp = Math.cos(sight - truck.body.angle) < -0.8 && dist <= hitchRange;
     let obstructed = false;
-    w.vehiclesNear(cable.x, cable.y, dist + 15, other => {
-      if (other !== truck && other !== car && other.body.alt < 2 &&
-          obbVsObb(cable, {...other.body, hl: other.spec.length / 2, hw: other.spec.width / 2})) obstructed = true;
-    });
-    if (obstructed) return;
+    if (linedUp) {
+      obstructed = !!w.statics.raycast(truck.body.x, truck.body.y, car.body.x, car.body.y, 1);
+      const cable = { x: (truck.body.x + car.body.x) / 2, y: (truck.body.y + car.body.y) / 2,
+        angle: sight, hl: dist / 2, hw: 0.1 };
+      w.vehiclesNear(cable.x, cable.y, dist + 15, other => {
+        if (other !== truck && other !== car && other.body.alt < 2 &&
+            obbVsObb(cable, {...other.body, hl: other.spec.length / 2, hw: other.spec.width / 2})) obstructed = true;
+      });
+    }
+    if (!linedUp || obstructed) {
+      if (!(dist < 20 && w.map.onRoad(truck.body.x, truck.body.y) && recoverPickup(w, job, dt))) {
+        driveTo(w, truck, driver, car.body.x, car.body.y, dt, { stopAt: reach, ram: false, speed: 14, pickup: car });
+      }
+      return;
+    }
+    truck.ctl.handbrake = true;
+    truck.ctl.throttle = truck.ctl.steer = 0;
+    if (!stopped(truck)) return;
+    job.winch = {x: car.body.x, y: car.body.y, angle: car.body.angle, start: w.time};
     w.registry.leaveSlot(car);
     car.spot = -1;
     car.towedBy = truck.id;
@@ -196,13 +206,25 @@ export function updateTowing(w: World, dt: number) {
   // Follow the entrance to the aisle beside the reserved bay.
   const depth = (target.x - yard.x) * yard.fx + (target.y - yard.y) * yard.fy;
   const job = service.job;
+  const b = truck.body;
+  if (job.winch) {
+    const from = job.winch;
+    const t = Math.min(1, (w.time-from.start)/2.5);
+    const blend = t*t*(3-2*t);
+    truck.ctl.handbrake = true; truck.ctl.throttle = truck.ctl.steer = 0;
+    Object.assign(car.body, {x: from.x + (b.x-1.5*Math.cos(b.angle)-from.x)*blend,
+      y: from.y + (b.y-1.5*Math.sin(b.angle)-from.y)*blend,
+      angle: from.angle + angleDiff(from.angle,b.angle)*blend, alt: blend, vx: 0, vy: 0, av: 0});
+    if (t < 1) return;
+    delete job.winch;
+  }
   const frontage = w.map.nearestSegment(yard.x, yard.y).seg;
   const nearGate = Math.hypot(truck.body.x - yard.x, truck.body.y - yard.y) < 35;
   const street = w.map.nearestSegment(truck.body.x, truck.body.y).seg;
   if (nearGate && (street === frontage || street.a === frontage.a || street.b === frontage.a ||
       street.a === frontage.b || street.b === frontage.b)) job.enteringYard = true;
   let atBay = false;
-  if (job.enteringYard) atBay = returnToBay(w, job, yard, depth, dt);
+  if (job.enteringYard) atBay = returnToBay(w, job, driveways(w.map).get(yard.lot)!, depth, dt);
   else {
     const dir = frontage.axis === 'h' ? -yard.fy : yard.fx;
     const lane = laneOf(w, frontage, dir > 0 ? 1 : -1, frontage.lanes - 1);
@@ -211,7 +233,6 @@ export function updateTowing(w: World, dt: number) {
     driveTo(w, truck, driver, lane.sx + approach*lane.hx, lane.sy + approach*lane.hy, dt,
       { stopAt: 2, ram: false, speed: 12, load: car });
   }
-  const b = truck.body;
   Object.assign(car.body, {
     x: b.x - 1.5 * Math.cos(b.angle), y: b.y - 1.5 * Math.sin(b.angle), angle: b.angle, alt: 1,
     vx: b.vx, vy: b.vy, av: b.av

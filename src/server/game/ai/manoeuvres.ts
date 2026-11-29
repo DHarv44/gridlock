@@ -1,12 +1,13 @@
+import { driveways, insideApron, type Apron } from '../../../shared/world/driveway';
 import { WORLD } from '../../../shared/world/worldSpec';
 import type { Destination } from './commute';
 import { parkingFits } from './parking';
-import { lotLayout, BAY_DEPTH, BAY_WIDTH, DRIVE_WIDTH } from '../../../shared/world/parkingLayout';
+import { lotLayout, BAY_DEPTH, BAY_WIDTH } from '../../../shared/world/parkingLayout';
 // Find short forward/reverse manoeuvres into the adjacent travel lane using the
 // same steering and acceleration as the live car. Departures and blocked-road recovery share this search.
 import { angleDiff, clamp } from '../../../shared/math';
 import { emptyControls, forwardSpeed, stepVehicle, type Body } from '../../../shared/sim/physics';
-import { obbVsObb } from '../../../shared/sim/dynamic';
+import { obbVsObb, type Obb } from '../../../shared/sim/dynamic';
 import { DIR_VEC, LANE_W } from '../../../shared/world/cityTypes';
 import type { DriveState, Vehicle } from '../entities';
 import type { World } from '../world';
@@ -18,7 +19,7 @@ interface LaneSection { x: number; y: number; hx: number; hy: number; length: nu
 interface Maneuver extends LaneSection {
   completeTurn?: boolean;
   onStreet?: boolean;
-  driveway?: { x: number; y: number; fx: number; fy: number };
+  driveway?: Apron;
   bay?: number;
   road?: LaneSection & { width: number };
   move: Move;
@@ -74,13 +75,16 @@ function rollout(w: World, v: Vehicle, from: Body, move: Move, steps: number, e:
     const ours = { x: b.x, y: b.y, angle: b.angle, hl: v.spec.length / 2 + 0.12, hw: v.spec.width / 2 + 0.08 };
     if (e.onStreet || e.driveway) {
       const c = Math.cos(b.angle), s = Math.sin(b.angle);
-      for (const end of [-ours.hl, ours.hl]) for (const side of [-ours.hw, ours.hw]) {
+      // Tyres determine curb access. Obstacles and people still see the full body.
+      const axle = e.driveway ? v.spec.length * 0.35 : ours.hl;
+      const track = e.driveway ? v.spec.width * 0.46 : ours.hw;
+      for (const end of [-axle, axle]) for (const side of [-track, track]) {
         const x = b.x + c * end - s * side, y = b.y + s * end + c * side;
         if (w.map.onRoad(x, y)) continue;
         const gate = e.driveway;
         if (!gate) return;
         const dx = x - gate.x, dy = y - gate.y;
-        if (dx * gate.fx + dy * gate.fy > 0 && Math.abs(dx * gate.fy - dy * gate.fx) > DRIVE_WIDTH / 2) return;
+        if (dx * gate.fx + dy * gate.fy > 0 && !insideApron(gate, x, y)) return;
       }
     }
     if (e.road) {
@@ -173,6 +177,7 @@ export function enterLot(w: World, v: Vehicle, goal: Destination, dt: number): b
         waypoint(aisleX, aisleY, -lot.fx, -lot.fy),
         waypoint(spot.x, spot.y, Math.cos(spot.angle), Math.sin(spot.angle))
       ] };
+      if (spot.lot !== undefined) arrival.steps[0].driveway = driveways(w.map).get(spot.lot);
       arrivals.set(v, arrival);
     }
   }
@@ -210,11 +215,15 @@ export function leaveParking(w: World, v: Vehicle, dt: number): boolean {
       waypoint(a.fx ? spot.x : a.x, a.fy ? spot.y : a.y, a.fx, a.fy),
       waypoint(a.x, a.y, a.fx, a.fy)
     ] : [];
-    if (a && v.recoveryDriver) {
+    const apron = spot.lot === undefined ? undefined : driveways(w.map).get(spot.lot);
+    if (apron && steps.length) steps[steps.length - 1].driveway = apron;
+    if (a && apron && v.recoveryDriver) {
+      const offset = (v.body.y-a.y)*a.fx - (v.body.x-a.x)*a.fy;
+      steps.splice(0, steps.length, waypoint(a.x-offset*a.fy, a.y+offset*a.fx, a.fx, a.fy));
       const merge = exitFor(w, index);
       merge.completeTurn = true;
       steps.push(merge);
-      for (const step of steps) step.driveway = a;
+      for (const step of steps) step.driveway = apron;
     }
     path = { bay: index, steps, blocked: 0 };
     departures.set(v, path);
@@ -230,6 +239,7 @@ export function leaveParking(w: World, v: Vehicle, dt: number): boolean {
       path.blocked = 0;
     }
     if (run(w, v, step, dt)) {
+      if (step.driveway && v.recoveryDriver) reserveSwing(w, v, step);
       if (step.completeTurn && step.driveway) {
         path.blocked = step.move === hold ? path.blocked + dt : 0;
         const gate = step.driveway;
@@ -255,18 +265,97 @@ export function leaveParking(w: World, v: Vehicle, dt: number): boolean {
   return false;
 }
 
+// A slow flatbed needs room for the next swing of both ends. Publish its
+// swept body briefly; traffic outside that sweep can still pass.
+const towSweep = new WeakMap<World, {until: number; boxes: Obb[]; truck: Vehicle}>();
+function reserveSwing(w: World, truck: Vehicle, step: Maneuver) {
+  const old = towSweep.get(w);
+  if (old && old.until > w.time+0.45) return;
+  const boxes: Obb[] = [];
+  const b = {...truck.body}, ctl = emptyControls();
+  const moves = [step.move, ...step.plan.slice(0,3)];
+  for (const move of moves) {
+    for (let i = 0; i < 8; i++) {
+      ctl.throttle = throttle(b, move.speed); ctl.steer = move.steer;
+      stepVehicle(b, truck.spec, ctl, 0.1, w.statics, true);
+      if (i % 3 === 0) boxes.push({x:b.x, y:b.y, angle:b.angle, hl:truck.spec.length/2+2, hw:truck.spec.width/2+1.3});
+    }
+  }
+  const gate = step.driveway;
+  if (gate) {
+    const depth = (truck.body.x-gate.x)*gate.fx + (truck.body.y-gate.y)*gate.fy;
+    const side = (truck.body.y-gate.y)*gate.fx - (truck.body.x-gate.x)*gate.fy;
+    // Keep the near lane open even during the pause between reversing and
+    // steering forward. Release it as soon as the rear clears the apron.
+    if (depth > -truck.spec.length/2 && depth < gate.span+LANE_W*2 &&
+        side > gate.left-truck.spec.length && side < gate.right+truck.spec.length) {
+      const along = gate.span + LANE_W;
+      boxes.push({x:gate.x + gate.fx*along, y:gate.y + gate.fy*along,
+        angle:Math.atan2(gate.fy,gate.fx), hl:LANE_W, hw:truck.spec.length});
+    }
+  }
+  towSweep.set(w, {truck, boxes, until:w.time+0.8});
+}
+
+export function yieldToFlatbed(w: World, v: Vehicle, points: DriveState['pts']) {
+  const sweep = towSweep.get(w);
+  if (!sweep || w.time > sweep.until || v === sweep.truck || Math.hypot(v.body.x-sweep.truck.body.x,v.body.y-sweep.truck.body.y)>45) return Infinity;
+  const probe = {...v.body, hl:v.spec.length/2, hw:v.spec.width/2};
+  const overlaps = () => sweep.boxes.some(box => obbVsObb(probe, box));
+  const initial = overlaps();
+  let travelled = 0;
+  for (const p of points) {
+    const dx = p.x-probe.x, dy = p.y-probe.y, length = Math.hypot(dx,dy);
+    if (length < 0.1) continue;
+    probe.angle = Math.atan2(dy,dx);
+    const steps = Math.ceil(length);
+    for (let i = 0; i < steps && travelled < 36; i++) {
+      probe.x += dx/steps; probe.y += dy/steps; travelled += length/steps;
+      if (overlaps()) {
+        if (initial && (probe.x-sweep.truck.body.x)*dx+(probe.y-sweep.truck.body.y)*dy > 0) return Infinity;
+        const room = Math.max(0, travelled-3);
+        return Math.min(room, Math.sqrt(8*room));
+      }
+    }
+    if (travelled >= 36) break;
+  }
+  return Infinity;
+}
+
 // Keep the loaded flatbed on the paved approach until it can turn its full
 // footprint through the driveway. Each leg uses the same live obstacle sweep as departure.
-const yardEntries = new WeakMap<Pickup, Maneuver[]>();
+const yardEntries = new WeakMap<Pickup, {steps: Maneuver[]; best: number; since: number; retry: number}>();
 export function returnToBay(w: World, job: Pickup, gate: NonNullable<Maneuver['driveway']>, depth: number, dt: number) {
-  let steps = yardEntries.get(job);
-  if (!steps) {
+  let entry = yardEntries.get(job);
+  if (!entry) {
     const {x, y, fx, fy} = gate;
-    steps = [waypoint(x, y, -fx, -fy), waypoint(x + depth * fx, y + depth * fy, -fx, -fy)];
+    const steps = [waypoint(x, y, -fx, -fy), waypoint(x + depth * fx, y + depth * fy, -fx, -fy)];
     for (const step of steps) step.driveway = gate;
-    yardEntries.set(job, steps);
+    entry = {steps, best: Infinity, since: w.time, retry: 0};
+    yardEntries.set(job, entry);
   }
-  if (steps.length && !run(w, job.truck, steps[0], dt)) steps.shift();
+  const steps = entry.steps;
+  if (steps.length) {
+    const remaining = error(job.truck.body, steps[0]);
+    if (remaining < entry.best - 0.5) { entry.best = remaining; entry.since = w.time; }
+    if (w.time-entry.since > 7 && steps.length >= 2) {
+      if (steps.length > 2) steps.shift();
+      const {seg} = w.map.nearestSegment(gate.x, gate.y);
+      const dir = seg.axis === 'h' ? -gate.fy : gate.fx;
+      const lane = laneOf(w, seg, dir > 0 ? 1 : -1, seg.lanes-1);
+      const along = (gate.x-lane.sx)*lane.hx + (gate.y-lane.sy)*lane.hy;
+      const stage = Math.max(2, along-job.truck.spec.length*(1.1+0.5*(entry.retry++%3)));
+      const retry = waypoint(lane.sx+stage*lane.hx, lane.sy+stage*lane.hy, lane.hx, lane.hy);
+      retry.driveway = gate;
+      steps.unshift(retry);
+      entry.best = Infinity; entry.since = w.time;
+    }
+    const moving = run(w, job.truck, steps[0], dt);
+    reserveSwing(w, job.truck, steps[0]);
+    if (!moving) {
+      steps.shift(); entry.best = Infinity; entry.since = w.time;
+    }
+  }
   if (steps.length) return false;
   waitForPass(job.truck);
   return true;
@@ -342,7 +431,7 @@ const participating = new WeakMap<Vehicle, number>();
 const reverseMove = {speed: -2, steer: 0};
 
 interface HitchRecovery {
-  since: number; x: number; y: number;
+  since: number; x: number; y: number; retryAt?: number;
   back?: { x: number; y: number }; plan?: Maneuver; side: number;
 }
 type Pickup = { truck: Vehicle; car: Vehicle };
@@ -361,27 +450,31 @@ export function recoverPickup(w: World, job: Pickup, dt: number): boolean {
   if (Math.hypot(b.x - state.x, b.y - state.y) > 0.75) {
     state.x = b.x; state.y = b.y; state.since = w.time;
   }
-  if (!state.plan && w.time - state.since < 4) return false;
+
+  if (!state.plan && w.time < (state.retryAt ?? 0)) { waitForPass(truck); return true; }
   if (!state.plan || w.time - state.since > 8) {
     const bearing = Math.atan2(car.body.y - b.y, car.body.x - b.x);
     const nearby = surroundings(w, truck);
     state.plan = undefined;
     state.back = undefined;
-    for (const delta of [1, -1, 1.6, -1.6, 0]) {
-      const heading = bearing + (state.side % 2 ? -delta : delta);
+    for (const delta of [2.45, -2.45, 1.6, -1.6, 0]) {
+      const heading = bearing + Math.PI + (state.side % 2 ? -delta : delta);
       const hx = Math.cos(heading), hy = Math.sin(heading);
       const yaw = car.body.angle - heading;
       const projectedLength = Math.abs(Math.cos(yaw)) * car.spec.length + Math.abs(Math.sin(yaw)) * car.spec.width;
       const gap = (truck.spec.length + projectedLength) / 2 + 1;
-      const x = car.body.x - gap * hx, y = car.body.y - gap * hy;
+      const x = car.body.x + gap * hx, y = car.body.y + gap * hy;
       const plan = waypoint(x, y, hx, hy);
       plan.onStreet = true;
+      plan.completeTurn = true;
       if (!w.map.onRoad(x, y) || !parkingFits(w, truck.spec, { x, y, angle: heading }, truck)) continue;
+      plan.plan = nextMove(w, truck, plan, nearby);
+      if (!plan.plan.length) continue;
       state.plan = plan;
-      if (rollout(w, truck, b, reverseMove, 16, plan, nearby)) state.back = { x: b.x, y: b.y };
+      if (state.side > 0 && rollout(w, truck, b, reverseMove, 16, plan, nearby)) state.back = { x: b.x, y: b.y };
       break;
     }
-    state.side++; state.since = w.time;
+    state.side++; state.since = w.time; state.retryAt = w.time + 0.75;
   }
   if (!state.plan) return false;
   if (state.back && Math.hypot(b.x - state.back.x, b.y - state.back.y) < 3 &&
@@ -390,7 +483,9 @@ export function recoverPickup(w: World, job: Pickup, dt: number): boolean {
     return true;
   }
   state.back = undefined;
-  return run(w, truck, state.plan, dt);
+  const moving = run(w, truck, state.plan, dt);
+  reserveSwing(w, truck, state.plan);
+  return moving;
 }
 
 function waitForPass(v: Vehicle) {

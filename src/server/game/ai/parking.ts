@@ -1,3 +1,4 @@
+import { blocksApron } from '../../../shared/world/driveway';
 // A curb manoeuvre needs space for the whole vehicle between its lane and the curb.
 import { obbVsObb, type Obb } from '../../../shared/sim/dynamic';
 import type { VehicleSpec } from '../../../shared/packs/types';
@@ -82,7 +83,8 @@ export function chooseCurb(w: World, v: Vehicle, goal: Destination) {
   const distance = (p: Pose) => Math.hypot(p.x - goal.pullOver.x, p.y - goal.pullOver.y);
   for (const spot of candidates.sort((a, b) => distance(a) - distance(b))) {
     const i = w.registry.parkingIndex(spot.x, spot.y);
-    if (i === undefined || w.registry.atSlot('parking:' + i)) continue;
+    if (blocksApron(w.map, spot.x, spot.y, v.spec.length)) continue;
+      if (i === undefined || w.registry.atSlot('parking:' + i)) continue;
     if (clearParkingApproach(w, v, spot)) return { ...spot, lot: goal.lot };
   }
 }

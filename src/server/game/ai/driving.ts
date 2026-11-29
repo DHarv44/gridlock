@@ -3,7 +3,7 @@ import { towPass } from './towPass';
 import { playerBlocksLane } from './roadObstruction';
 import { planJunctionPass } from './junctionPass';
 import { feederRoute } from '../../../shared/world/busRoute';
-import { parkingGoal, enterLot, leaveParking, recovering, resolveStandoff, startDetour } from './manoeuvres';
+import { yieldToFlatbed, parkingGoal, enterLot, leaveParking, recovering, resolveStandoff, startDetour } from './manoeuvres';
 import { chooseCurb } from './parking';
 import type { Destination } from './commute';
 import { angleDiff, clamp } from '../../../shared/math';
@@ -432,6 +432,11 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   d.sampledAt = w.time;
   d.stoppedSince = Math.hypot(v.body.vx, v.body.vy) < 0.6 ? d.stoppedSince ?? w.time : undefined;
   d.blocker = undefined;
+  const towCap = yieldToFlatbed(w, v, d.pts);
+  if (towCap < 0.3) {
+    v.ctl.handbrake = true; v.ctl.throttle = v.ctl.steer = 0;
+    d.why = 'yield to tow truck'; return;
+  }
   if (resolveStandoff(w,v,dt)) { d.why = 'head-on standoff'; return; }
   if (avoidHeadOn(w, v)) { d.why = 'head-on avoidance'; return; }
   if (recovering(w, v, d, dt)) { d.why = 'detour'; return; }
@@ -725,7 +730,7 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
     if (Math.abs(dy) < LANE_W && Math.abs(dx) < 40 && dx * Math.cos(b.angle) >= -1)
       target = Math.min(target, Math.sqrt(4 * Math.max(0, Math.abs(dx) - 0.6)));
   }
-  steerTo(v, tx, ty, target);
+  steerTo(v, tx, ty, Math.min(target,towCap));
   if (creeping && !d.curbBlocker && !v.parkingTarget) v.ctl.steer = 0;
 }
 
@@ -842,7 +847,7 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
       const ahead = w.city.nodes[along > 0 ? seg.b : seg.a];
       // Finish the current block before changing direction. Nearest-node
       // routing can otherwise order a U-turn halfway down a clear street.
-      if (Math.abs(along) > 0.8 && Math.hypot(from.x - P.x, from.y - P.y) > Math.max(from.wv, from.wh) / 2 + 3 &&
+      if (Math.abs(along) > 0.8 && (from === ahead || Math.hypot(from.x - P.x, from.y - P.y) > Math.max(from.wv, from.wh) / 2 + 3) &&
           ahead.id !== opts.avoidNode) { origin = ahead; approachRoad = seg; }
     }
     const delays = new Map<number, number>();
