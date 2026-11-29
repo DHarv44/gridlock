@@ -158,7 +158,7 @@ export class Game {
       actionLabel: () => this.touchLabel, overlay: () => this.bigMap.isOpen,
       action: () => this.ui('action'), map: () => this.ui('map'), menu: () => this.ui(this.bigMap.isOpen ? 'map' : 'menu'),
       nextWeapon: () => this.input.nextWeapon(), tapFire: () => this.input.tap('fire'),
-      phone: RULES.cellPhone ? () => this.ui('phone') : null,
+      phone: RULES.cellPhone ? () => this.ui('phone') : null, phoneUnread: () => this.phone.unread,
     });
     // The pad drives whichever overlay is up: the paint shop, the map (B closes it) or the pane.
     this.input.onNav = (c) => {
@@ -198,7 +198,7 @@ export class Game {
     this.interiors = new Interiors(this.stage.scene, city, new GameTables(this.stage.scene, city).drawn);
     if (RULES.graffiti) new Graffiti(this.stage.scene, city, meshes.graffitiSpots);
     this.quality = new QualityGovernor(this.stage);
-    this.quality.onAuto = (q) => this.hud.notify(`Graphics set to ${q} for a smoother frame rate (Esc to change)`, 'info');
+    this.quality.onAuto = (q) => this.hud.notify(`Graphics set to ${q} for a smoother frame rate (${this.touch?.active ? 'change it in the pause menu' : 'Esc to change'})`, 'info');
     requestAnimationFrame(() => this.frame());
   }
 
@@ -384,7 +384,8 @@ export class Game {
     const now = performance.now();
     const dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
-    this.input.pollPad(dt, this.pane.isOpen || this.bigMap.isOpen || this.garage.isOpen || this.shop.isOpen || this.tables.isOpen || this.phone.capturing, this.phone.ringingNow);
+    // The phone takes the controller's sticks to browse it; by touch it's tapped, so thumbs keep going.
+    this.input.pollPad(dt, this.pane.isOpen || this.bigMap.isOpen || this.garage.isOpen || this.shop.isOpen || this.tables.isOpen || (this.phone.capturing && !this.touch.active), this.phone.ringingNow);
     this.acc += dt;
     let n = 0;
     while (this.acc >= STEP && n < 4) {

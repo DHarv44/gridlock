@@ -53,6 +53,8 @@ export class MapLegend {
     const head = document.createElement('div');
     head.className = 'ml-head';
     head.innerHTML = '<span>Show</span>';
+    // On a phone the list folds away behind "Show" so the map has the screen (game/touch.css).
+    head.firstElementChild!.addEventListener('click', () => box.classList.toggle('unfolded'));
     const all = button('All', 'ml-bulk', () => this.set(rows.map((r) => r.key), false));
     const none = button('None', 'ml-bulk', () => this.set(rows.map((r) => r.key), true));
     head.append(all, none);

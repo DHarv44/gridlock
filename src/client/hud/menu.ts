@@ -42,6 +42,17 @@ function padSummary(input: Input): string {
 }
 const SUMMARY_PAD: PadAction[] = ['action', 'jump', 'sprint', 'handbrake', 'fire', 'prevWeapon', 'nextWeapon'];
 
+/** Touch play (game/touch.ts): what each thumb and tap does. */
+const TOUCH: [string, string][] = [
+  ['Left thumb', 'Point where to go, on foot or driving'], ['Push it far', 'Run (on a horse, gallop)'],
+  ['Point behind', 'Driving: handbrake turn; slow: reverse'], ['Let go', 'Stop'],
+  ['Right thumb', 'Drag to aim and fire; tap to fire once'], ['Hold it still', 'Driving: handbrake'],
+  ['Yellow button', 'Get in or out, doors, shops, talk'], ['Weapon', 'Tap for the next weapon'],
+  ['Radar', 'City map'], ['Phone button', 'Phone; tap the bar at its foot to go back'],
+];
+const touchSummary = () => TOUCH.map(([k, label]) => `<kbd>${k}</kbd><span>${label}</span>`).join('');
+const touchPlay = () => document.body.classList.contains('touch');
+
 /** A 1–100 volume slider with its number. */
 const slider = (id: string, label: string, value: number) =>
   `<div class="field volume"><span>${label}</span><input type="range" id="${id}" min="1" max="100" step="1" value="${value}"><b id="${id}-n">${value}</b></div>`;
@@ -63,9 +74,9 @@ export function openMenu(d: MenuDeps): void {
       <div class="group">Invite friends</div>
       <div class="field"><span>${location.origin}/#${code}</span></div>
       <div class="group">Controls</div>
-      <div class="keys">${input.pad.active ? padSummary(input) : keySummary(input)}</div>`,
+      <div class="keys">${input.pad.active ? padSummary(input) : touchPlay() ? touchSummary() : keySummary(input)}</div>`,
     rows: [
-      { name: 'Change controls…', sub: 'Keyboard, mouse and controller', group: 'Controls', onClick: () => openControls(pane, input, () => openMenu(d)) },
+      ...(touchPlay() ? [] : [{ name: 'Change controls…', sub: 'Keyboard, mouse and controller', group: 'Controls', onClick: () => openControls(pane, input, () => openMenu(d)) }]),
       ...LEVELS.map((l) => ({
         name: `${l.label}${quality.current === l.q ? '  ✓' : ''}`, sub: l.sub, group: 'Graphics',
         onClick: () => quality.choose(l.q),

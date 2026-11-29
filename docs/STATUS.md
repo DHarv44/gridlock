@@ -149,17 +149,14 @@
   seats (spec `saddles`, protocol 11); gun trucks (Humvee, MRAP) traverse a roof
   gun like the tank (spec `turret`). `npx tsx scripts/riders.ts`, `npx tsx scripts/turret.ts`.
 
-- Mobile (2026-11-29): the lobby scrolls on phones (style.css #lobby); touch play
-  (client/game/touch.ts, merged by Input.mergeTouch into the pad's sticks and triggers; docs/PLAN.md G).
-  Taps' made-up mouse events are ignored (touch.ts fromTouch) so a tap never reads as a mouse. Checked
-  in headless Chrome with phone emulation: walk, aim and fire, tap-fire, Get in by the chip, drive,
-  weapon switch, map and pause; desktop keyboard play unchanged. Driving by touch is point-to-go, the
-  same as walking, with a handbrake turn when you point behind on the move (kinds.ts `handbrakeTurns`); at speed it steers
-  more gently for small corrections and filters thumb wobble; the camera keeps the car centred in
-  touch play (render/camera.ts `centered`), desktop keeps its lead. Touch HUD: radar top-left, weapon top-right by
-  the cash (hud.ts `.hud-right` column; desktop layout unchanged), phone button, the phone's home bar
-  goes back, the action chip drops the district from a place's name (client/game/pointDrive.ts, `npx tsx scripts/pointdrive.ts` over every ground vehicle;
-  `npx tsx scripts/universe.ts redrock pointdrive` for horses and teams).
+- Mobile (2026-11-29, docs/PLAN.md G): the lobby scrolls on phones (style.css #lobby). Touch play
+  (client/game/touch.ts, merged by Input.mergeTouch into the pad's sticks; taps' made-up mouse events
+  are ignored, touch.ts fromTouch). Driving by touch is point-to-go (client/game/pointDrive.ts; checks:
+  `npx tsx scripts/pointdrive.ts`, `npx tsx scripts/universe.ts redrock pointdrive`), with handbrake
+  turns (kinds.ts `handbrakeTurns`); the camera keeps the car centred (render/camera.ts `centered`).
+  The phone HUD, menus, shops, tables and city map have their own layout in client/game/touch.css
+  (the right-hand HUD is one `.hud-right` column; desktop layout unchanged); map gestures in
+  hud/mapTouch.ts. Checked in headless Chrome at 360x627 and 740x340 (touch) and 1440x900 (desktop).
 
 ## Known gaps / next
 - **The plan: docs/PLAN.md** (milestones A–G, agreed 2026-11-23). Work milestone by milestone.

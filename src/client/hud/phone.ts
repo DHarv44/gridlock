@@ -65,6 +65,9 @@ export class Phone {
 
   get isOpen(): boolean { return this.root.classList.contains('open'); }
 
+  /** Texts not read or voicemails not heard yet (the touch phone button shows a dot). */
+  get unread(): boolean { return this.texts.some((t) => !t.read) || this.voicemails.some((v) => !v.heard); }
+
   /** Whether the phone has the controls: browsing it does. A call ringing or on the line doesn't
    *  (the handset just shows who it is), so you keep driving or walking. */
   get capturing(): boolean { return this.isOpen && this.screen !== 'ring' && this.screen !== 'talk'; }

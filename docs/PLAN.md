@@ -191,18 +191,21 @@ The user wants the game playable on a phone, using mobile best practice for this
 a gamepad drawn on screen (a visible pad only ever as a testing aid) and without changing desktop play.
 No app install or radio re-encodes unless asked.
 - G1. (done) The lobby scrolls on phones.
-- G2. (done) Touch play (client/game/touch.ts): invisible floating twin-stick (left half points where
-  to go, on foot or driving: client/game/pointDrive.ts steers toward it; pointing behind on the move is a
-  handbrake turn (long rigs brake), behind at a crawl backs up; letting go stops; a hard push is a gallop; right half aims where you drag and fires while held, a quick tap fires once, a
-  still hold in a car is the handbrake), taps on the HUD (radar opens the map, weapon readout switches
-  weapon), one action chip only when there's something to do (the E prompt's place, Get in, Get out),
-  a small pause button (it closes the city map while that's open), a faint ring under a thumb only while
-  it's down. Merged into the pad's sticks and triggers by Input, so keyboard, mouse and controller are
-  untouched; in touch play the camera keeps a vehicle centred (no lead along travel, render/camera.ts
-  `centered`; it still zooms out with speed); phones start in touch play, a key or the mouse switches it off. The radar and bars sit top-left in touch play (the
-  bottom-left is the steering thumb's), the weapon beside the cash along the top (under it in
-  portrait), a phone button beside pause; the phone's home bar is Back. Smaller HUD, phone handset
-  and radio line on touch screens; safe-area insets.
-- Next: menus and the city map sized for touch (pinch zoom, tap targets), touch controls in the pause
-  menu's controls list, mobile graphics defaults, pausing and reconnecting when the app is backgrounded,
-  climb and descend for aircraft on touch.
+- G2. (done) Touch play (client/game/touch.ts): an invisible floating twin-stick. The left half points
+  where to go, on foot or driving (client/game/pointDrive.ts: steers toward it, gentler at speed with
+  thumb wobble filtered; pointing behind on the move is a handbrake turn, long rigs brake; behind at a
+  crawl backs up; letting go stops; a hard push runs or gallops). The right half aims where you drag
+  and fires while held; a quick tap fires once; a still hold in a car is the handbrake. Merged into the
+  pad's sticks by Input, so keyboard, mouse and controller are untouched; phones start in touch play,
+  a key or the mouse switches it off. In touch play the camera keeps a vehicle centred.
+- G3. (done) The phone HUD (client/game/touch.css, all under body.touch; desktop never sees it):
+  sized for a 360 px screen, everything in a band along the top. Left: radar, a thin health line,
+  pause and phone buttons (drawn SVG icons; the phone shows a dot for unread texts). Right: clock,
+  cash, stars, a weapon pill (tap: next weapon), gang standing. Smaller notices, mission panel, feed,
+  banners; one action chip when there's something to do. Thumbs keep working with the phone out; its
+  home bar is Back. The pause menu lists the touch controls. Shops and the paint shop fill the screen
+  with a swipeable card strip and Buy beside Walk out; tables' titles shorten. The city map: drag,
+  pinch, tap for a waypoint (hud/mapTouch.ts), legend folded behind "Show". Upright, a once-a-visit
+  note that sideways shows more. Fullscreen is asked on a finger lifting (browsers ignore it on landing).
+- Next: pausing and reconnecting when the app is backgrounded; mobile graphics defaults; climb and
+  descend for aircraft on touch.

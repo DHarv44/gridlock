@@ -8,6 +8,7 @@
 // sticks, or Input.driveStick in a vehicle), so keyboard, mouse and controller play are untouched; it switches itself
 // off the moment a key, the mouse or a controller is used, and back on at the next touch.
 
+import './touch.css';
 import { EK } from '../../shared/protocol';
 import type { EntityStore } from '../net/entities';
 
@@ -49,7 +50,16 @@ export interface TouchHooks {
   tapFire(): void;
   /** The phone button (takes the phone out, puts it away, answers a call); null: no phone here. */
   phone: (() => void) | null;
+  /** Something new on the phone (a dot on its button). */
+  phoneUnread(): boolean;
 }
+
+// Icons are drawn, not typed: a symbol font may not have ❚❚ (Android shows a box).
+const ICON = {
+  pause: '<svg viewBox="0 0 16 16"><rect x="3" y="2" width="3.6" height="12" rx="1"/><rect x="9.4" y="2" width="3.6" height="12" rx="1"/></svg>',
+  close: '<svg viewBox="0 0 16 16"><path d="M3.2 1.8 8 6.6l4.8-4.8 1.4 1.4L9.4 8l4.8 4.8-1.4 1.4L8 9.4l-4.8 4.8-1.4-1.4L6.6 8 1.8 3.2z"/></svg>',
+  phone: '<svg viewBox="0 0 16 16"><path d="M4.5 0h7A1.5 1.5 0 0 1 13 1.5v13a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 14.5v-13A1.5 1.5 0 0 1 4.5 0zM5 2.5v10h6v-10zM8 13.4a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8z"/></svg>',
+};
 
 const el = (tag: string, cls: string, parent: HTMLElement): HTMLElement => {
   const e = document.createElement(tag);
@@ -74,23 +84,24 @@ export class TouchControls {
   private phone: HTMLElement;
   private pauseClose = false;
   private fullscreenAsked = false;
+  private layer: HTMLElement;
 
   constructor(canvas: HTMLCanvasElement, root: HTMLElement, private hooks: TouchHooks) {
-    const layer = el('div', 'touch-layer', root);
+    const layer = this.layer = el('div', 'touch-layer', root);
     const ring = (side: string) => { const r = el('div', `touch-ring ${side}`, layer); el('div', 'touch-knob', r); r.hidden = true; return r; };
     this.rings = { left: ring('left'), right: ring('right') };
     this.chip = el('div', 'touch-chip', layer);
     this.chip.hidden = true;
-    this.pause = el('div', 'touch-pause', layer);
-    this.pause.textContent = '❚❚';
+    this.pause = el('div', 'touch-btn touch-pause', layer);
+    this.pause.innerHTML = ICON.pause;
     // Chips answer on touchstart (and cancel it) so the browser never sends the mouse events a tap
     // would otherwise make, which the game would read as a mouse being used.
     const tap = (e: HTMLElement, go: () => void) => e.addEventListener('touchstart', (ev) => { ev.preventDefault(); ev.stopPropagation(); go(); }, { passive: false });
     tap(this.chip, () => this.hooks.action());
     tap(this.pause, () => this.hooks.menu());
     // The cell phone (P on a keyboard): a handset beside the pause button.
-    this.phone = el('div', 'touch-phone', layer);
-    this.phone.innerHTML = '<svg viewBox="0 0 24 24"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 3v13h10V5zm5 14.2a1.1 1.1 0 1 0 0 .01z"/></svg>';
+    this.phone = el('div', 'touch-btn touch-phone', layer);
+    this.phone.innerHTML = ICON.phone;
     this.phone.hidden = !hooks.phone;
     tap(this.phone, () => this.hooks.phone?.());
     const opts = { passive: false } as const;
@@ -125,9 +136,10 @@ export class TouchControls {
     const close = this.hooks.overlay();
     if (close !== this.pauseClose) {
       this.pauseClose = close;
-      this.pause.textContent = close ? '✕' : '❚❚';
+      this.pause.innerHTML = close ? ICON.close : ICON.pause;
       this.phone.hidden = close || !this.hooks.phone;
     }
+    this.phone.classList.toggle('unread', this.hooks.phoneUnread());
     const label = this.hooks.actionLabel() ?? '';
     if (label === this.chipText) return;
     this.chipText = label;
@@ -138,7 +150,6 @@ export class TouchControls {
   private start(e: TouchEvent): void {
     e.preventDefault();
     this.setActive(true);
-    this.askFullscreen();
     for (const t of Array.from(e.changedTouches)) {
       if (this.hud(t.clientX, t.clientY)) continue;
       const th: Thumb = { id: t.identifier, ox: t.clientX, oy: t.clientY, x: t.clientX, y: t.clientY, t0: e.timeStamp, moved: false };
@@ -166,6 +177,8 @@ export class TouchControls {
 
   private end(e: TouchEvent): void {
     e.preventDefault();
+    // Fullscreen needs a user gesture, and a browser counts a finger lifting, not landing.
+    if (e.type === 'touchend') this.askFullscreen();
     for (const t of Array.from(e.changedTouches)) {
       if (this.left?.id === t.identifier) this.left = null;
       else if (this.right?.id === t.identifier) {
@@ -225,9 +238,23 @@ export class TouchControls {
 
   /** On phones that allow it (not iPhone Safari), the first touch in play goes full screen. */
   private askFullscreen(): void {
+    this.hintPortrait();
     if (this.fullscreenAsked) return;
     this.fullscreenAsked = true;
     const d = document.documentElement as HTMLElement & { requestFullscreen?: (o?: FullscreenOptions) => Promise<void> };
     if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen({ navigationUI: 'hide' }).catch(() => { /* not allowed */ });
+  }
+
+  /** Once per visit, playing upright: a note that sideways shows more of the city. Portrait stays
+   *  fully playable; the note goes on a tap or after a few seconds. */
+  private hinted = false;
+  private hintPortrait(): void {
+    if (this.hinted || !matchMedia('(orientation: portrait)').matches) return;
+    this.hinted = true;
+    const n = el('div', 'touch-hint', this.layer);
+    n.textContent = 'Turn your phone sideways to see more of the city';
+    const go = () => n.remove();
+    n.addEventListener('touchstart', (ev) => { ev.preventDefault(); go(); }, { passive: false });
+    setTimeout(go, 6000);
   }
 }

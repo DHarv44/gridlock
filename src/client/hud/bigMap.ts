@@ -1,6 +1,7 @@
 // The city map (M): pan by dragging, zoom with the wheel, click to set a waypoint (click it again
 // or right-click to clear), hover a pin for its name; the legend (mapLegend.ts) hides or shows kinds.
 // A controller pans with the D-pad, zooms with the bumpers and drops the waypoint at the centre.
+// By touch: drag, pinch to zoom, tap for the waypoint (hud/mapTouch.ts).
 import { DISTRICTS, FACTIONS, PROPERTIES, RULES, SERVICES } from '../../shared/packs';
 import type { PlayerInfo } from '../../shared/protocol';
 import type { CityMap } from '../../shared/world/city';
@@ -17,6 +18,7 @@ import { gamesAt, iconKey } from './mapPlaces';
 import { MapLegend } from './mapLegend';
 import { phoneBlip } from './phoneIcon';
 import { PLACE_ICON } from './minimap';
+import { attachMapTouch } from './mapTouch';
 
 export const WAYPOINT_COLOR = '#ff4fd8';
 const FONT = 'Bahnschrift, "Segoe UI", sans-serif';
@@ -85,6 +87,12 @@ export class BigMap {
       e.preventDefault();
       this.zoomAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.offsetX, e.offsetY);
     }, { passive: false });
+    // Touch: drag, pinch, tap for the waypoint (hud/mapTouch.ts).
+    attachMapTouch(canvas, {
+      pan: (dx, dy) => { this.cx -= dx / this.zoom; this.cy -= dy / this.zoom; },
+      zoomAt: (f, sx, sy) => this.zoomAt(f, sx, sy),
+      tap: (sx, sy) => this.click(sx, sy),
+    });
   }
 
   get isOpen(): boolean { return !this.root.hidden; }
