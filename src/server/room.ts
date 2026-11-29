@@ -235,6 +235,24 @@ export class Room {
             status += ` · ${d.why}, stopped ${seconds}s, blocker ${d.blocker ? '#' + d.blocker : 'none'}`;
             if (d.lastPass) status += ` · last junction pass rejected ${Math.floor(w.time - d.lastPass.at)}s ago: ${d.lastPass.reason}`;
           }
+          const last = d?.lastTrafficStop;
+          if (last && (d?.stoppedSince === undefined || w.time-(d.sampledAt ?? 0) >= 0.2)) {
+            status += ` · last stop: ${last.reason}, ${Math.floor(last.duration)}s, blocker ${last.blocker ? '#' + last.blocker : 'none'}`;
+          }
+          // Inspect the head of a stopped queue from any of its followers.
+          const seen = new Set([id]);
+          let lead = d;
+          while (lead?.sampledAt !== undefined && w.time-lead.sampledAt < 0.2 &&
+                 lead.blocker && !seen.has(lead.blocker) && seen.size < 12) {
+            const car = w.vehicles.get(lead.blocker);
+            if (!car) break;
+            seen.add(car.id);
+            const driver = w.peds.get(car.seats[0]);
+            lead = driver?.ai?.drive;
+            const reason = lead?.sampledAt !== undefined && w.time-lead.sampledAt < 0.2 ? lead.why :
+              driver?.ai?.task ?? (driver ? 'player driving' : 'unoccupied');
+            status += ` → #${car.id} ${car.spec.name}: ${reason}`;
+          }
           for (const line of [status, towStatus(w)]) pl.send({ t: 'msg', kind: 'chat', text: line } satisfies S2C);
           break;
         }

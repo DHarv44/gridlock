@@ -174,6 +174,20 @@ function nextMove(w: World, v: Vehicle, e: Maneuver, nearby: ReturnType<typeof s
   return e.completeTurn ? plan : plan.slice(0, 3);
 }
 
+const retreatSteps = new WeakMap<{x:number; y:number; angle:number}, Maneuver>();
+export function retraceTowPass(w: World, truck: Vehicle, pose: {x:number; y:number; angle:number}, dt: number) {
+  let step = retreatSteps.get(pose);
+  if (!step) {
+    step = waypoint(pose.x, pose.y, Math.cos(pose.angle), Math.sin(pose.angle));
+    step.onStreet = true;
+    retreatSteps.set(pose, step);
+  }
+  const moving = run(w, truck, step, dt);
+  if (moving) reserveSwing(w, truck, step);
+  else waitForPass(truck);
+  return moving;
+}
+
 function waypoint(x: number, y: number, hx: number, hy: number): Maneuver {
   return { x: x - 2 * hx, y: y - 2 * hy, hx, hy, length: 4, move: hold, left: 0, plan: [] };
 }

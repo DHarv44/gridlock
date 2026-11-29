@@ -1,4 +1,4 @@
-import { towPass } from './towPass';
+import { followTowPass, towPass } from './towPass';
 // NPC driving: lane-following traffic with lights, and routed/direct pursuit driving.
 import { playerBlocksLane } from './roadObstruction';
 import { planJunctionPass } from './junctionPass';
@@ -212,7 +212,7 @@ function clearance(w: World, v: Vehicle, aggressive: boolean, keepGap = false, p
     const space = Math.max(0, gap - standstillGap);
     const cc = Math.min(space / 1.15, Math.sqrt(leadSpeed * leadSpeed + 8 * space));
     if (cc < cap) {
-      blocker = o.id; cap = cc;
+      blocker = o.id; cap = cc; ped = false;
       // Worth going around: parked/empty/wrecked cars, or a driven car stalled for no reason
       // (not one patiently queuing at a light or junction).
       still = Math.hypot(o.body.vx, o.body.vy) < 0.5 && (o.wrecked || o.burning >= 0 || !o.seats[0] || (w.peds.get(o.seats[0])?.player ? playerBlocksLane(w, o) : o.idleT > 8));
@@ -228,7 +228,7 @@ function clearance(w: World, v: Vehicle, aggressive: boolean, keepGap = false, p
       const f = rx * c + ry * s, l = -rx * s + ry * c;
       if (f <= 0 || f > hl + 9 || Math.abs(l) > hw + 1) return;
       const pc = Math.max(0, (f - hl - 2.5) * 0.8);
-      if (pc < cap) { cap = pc; ped = true; still = false; stalled = false; }
+      if (pc < cap) { cap = pc; blocker = o.id; ped = true; still = false; stalled = false; }
     });
   }
   return { blocker, cap, ped, still, stalled };
@@ -429,6 +429,11 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   const d = ai.drive;
   const feeder = v.feeder && feederRoute(w.city);
   if (feeder) d.serviceRoads = feeder.roads;
+  if (d.sampledAt !== undefined && w.time - d.sampledAt < 0.2 && d.stoppedSince !== undefined &&
+      d.sampledAt - d.stoppedSince >= 2 && (!d.lastTrafficStop || w.time - d.lastTrafficStop.at >= 1 ||
+      d.lastTrafficStop.reason !== d.why || d.lastTrafficStop.blocker !== d.blocker)) {
+    d.lastTrafficStop = {reason:d.why, blocker:d.blocker, at:d.sampledAt, duration:d.sampledAt-d.stoppedSince};
+  }
   d.sampledAt = w.time;
   d.stoppedSince = Math.hypot(v.body.vx, v.body.vy) < 0.6 ? d.stoppedSince ?? w.time : undefined;
   d.blocker = undefined;
@@ -675,7 +680,7 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   // Spooked drivers don't wait: when actually blocked they swerve around (if there's room) and go.
   if (panic && clear.still && canPass && clear.cap < 1.5 && vf < 3 && d.bypassT <= 0 && laneClear(w, v)) { d.passing = clear.blocker; d.bypassT = 2; }
   d.why = pulling ? 'siren' : d.reverseT > 0 ? 'reverse' : d.bypassT > 0 ? 'bypass' : red ? 'light' : yielding ? 'junction' : clear.ped && clear.cap < 2 ? 'ped' : clear.cap < 2 ? 'car' : 'free';
-  if (!yielding) d.blocker = clear.cap < 2 && !clear.ped ? clear.blocker || undefined : undefined;
+  if (!yielding) d.blocker = clear.cap < 2 ? clear.blocker || undefined : undefined;
   if (red && atSign && !pulling) d.why = 'stop sign';
   if (unstick(w, v, d, target, dt)) return;
   // Apply the passing or pull-over offset to the lane target.
@@ -802,6 +807,18 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
     d.route.length = 0;
     d.routeT = 0;
     return dist;
+  }
+  if (v.recoveryDriver && towCar) {
+    const pass = followTowPass(w, v, towCar, dt);
+    if (pass) {
+      d.sampledAt = w.time;
+      if (pass.maneuver) d.why = 'tow retreating from pass';
+      else {
+        const hazards = clearance(w, v, false, true, [pass]);
+        driveTow(w, v, d, pass.x, pass.y, pass.hold ? 0 : Math.min(4, hazards.cap), dt);
+      }
+      return dist;
+    }
   }
   if (!opts.ram && (resolveStandoff(w,v,dt) || avoidHeadOn(w, v))) return dist;
   const fast = opts.speed ?? Math.min(v.spec.maxSpeed * 0.92, 30);

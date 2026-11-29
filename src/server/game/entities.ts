@@ -17,6 +17,7 @@ export interface DriveState {
   blocker?: number;
   stoppedSince?: number;
   sampledAt?: number;
+  lastTrafficStop?: { reason: string; blocker?: number; at: number; duration: number };
   lastPass?: { reason: string; at: number };
   pts: { x: number; y: number; stop?: number; crossingPoints?: number; lanes?: number; axis?: 'h' | 'v' }[];
   seg: number; dir: 1 | -1; lane: number;

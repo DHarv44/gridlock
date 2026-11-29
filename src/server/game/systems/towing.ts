@@ -6,6 +6,7 @@ import { pedWith, vehicleIndex, VEHICLES } from '../../../shared/packs';
 import { impound } from '../../../shared/world/impound';
 import { findRoute, laneOf } from '../ai/route';
 import { cancelDeparture, departureStatus, pickupTurnState, leaveParking, recoverPickup, returnToBay } from '../ai/manoeuvres';
+import { passingToPickup } from '../ai/towPass';
 import { driveTo } from '../ai/driving';
 import { BAY_DEPTH, BAY_WIDTH } from '../../../shared/world/parkingLayout';
 import { finishParking, legallyParked, parkingFits } from '../ai/parking';
@@ -191,7 +192,7 @@ export function updateTowing(w: World, dt: number) {
     }
     if (!linedUp || obstructed) {
       const activeTurn = pickupTurnState(driver.ai!.drive);
-      if (!(dist < 20 && (!activeTurn || activeTurn.finished) && recoverPickup(w, job, dt))) {
+      if (!(dist < 20 && !passingToPickup(truck, car) && (!activeTurn || activeTurn.finished) && recoverPickup(w, job, dt))) {
         driveTo(w, truck, driver, car.body.x, car.body.y, dt, { stopAt: reach, ram: false, speed: 14, pickup: car });
         const turn = pickupTurnState(driver.ai!.drive);
         if (turn) {

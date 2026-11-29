@@ -590,3 +590,25 @@ for (const scenario of ['street', 'nose-to-nose', 'blocked rear']) {
   if (scenario === 'nose-to-nose') assert(reversed, 'inbound taxi backs out for the van');
 }
 console.log('Driveway priority, opposed drivers and blocked-rear recovery passed.');
+
+// A long lead car has an open travel lane alongside a diagonal driveway pickup.
+{
+  const scene = new World(1337);
+  const [gate, road] = [...driveways(scene.map).values()].map(g => [g, scene.map.nearestSegment(g.x,g.y).seg] as const)
+    .find(([g, s]) => s.axis === 'h' && s.lanes === 1 && g.x > s.x0+32 && g.x < s.x1-32)!;
+  const dir = gate.fy > 0 ? -1 : 1;
+  const lane = laneOf(scene, road, dir, 0);
+  const x = gate.x-dir*14, y = lane.sy;
+  const lead = spawnVehicle(scene,vehicleIndex('limo'),x,y,Math.atan2(lane.hy,lane.hx));
+  const driver = spawnPed(scene,pedIndex('civilian'),x,y);
+  seatPed(scene,driver,lead,0);
+  const target = spawnVehicle(scene,vehicleIndex('suv'),gate.x,gate.y+gate.fy*gate.span/2,0.7);
+  for (let tick=0; tick<30*10 && (lead.body.x-gate.x)*dir < 5; tick++) {
+    scene.time += 1/30; scene.rebuildHashes();
+    cruise(scene,lead,driver,1/30);
+    stepVehicle(lead.body,lead.spec,lead.ctl,1/30,scene.statics,true);
+    assert(Math.abs(lead.body.y-y)<0.6, 'lead car stays in its clear travel lane');
+    assert(Math.hypot(target.body.x-lead.body.x,target.body.y-lead.body.y)>lead.spec.width, 'driveway vehicle remains clear');
+  }
+  assert((lead.body.x-gate.x)*dir >= 5, 'long vehicle drives past the driveway');
+}

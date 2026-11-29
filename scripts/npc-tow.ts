@@ -228,6 +228,42 @@ for (const tight of [false, true]) {
   assert(borrowed && reached, 'flatbed can cross centreline and reach SUV beside a queue');
 }
 
+// An oncoming van enters only after the truck is alongside the queue.
+{
+  const scene = new World(1337);
+  const road = scene.city.segs.find(s => s.axis === 'h' && s.lanes === 1 && s.x1-s.x0 > 110)!;
+  const x = road.x0+25, y = road.y0+1.8;
+  const truck = spawnVehicle(scene, vehicleIndex('towtruck'), x, y, 0);
+  const driver = spawnPed(scene, pedIndex('civilian'), x, y);
+  seatPed(scene, driver, truck, 0);
+  truck.recoveryDriver = driver.id;
+  const queue = [16,23,30].map(dx => spawnVehicle(scene, vehicleIndex('sedan'), x+dx, y, 0));
+  const pickup = spawnVehicle(scene, vehicleIndex('suv'), x+40, road.y0-road.width/2-1, 0.7);
+  let van: typeof truck | undefined, reversed = false, reclaimed = false, resumed = false;
+  for (let i = 0; i < 30*60; i++) {
+    if (!van && truck.body.y < road.y0-0.5) {
+      van = spawnVehicle(scene, vehicleIndex('van'), truck.body.x+18, road.y0-1.8, Math.PI);
+      van.body.vx = -3;
+    }
+    scene.time += 1/30; scene.rebuildHashes();
+    driveTo(scene,truck,driver,pickup.body.x,pickup.body.y,1/30,{stopAt:6,ram:false,speed:12,pickup});
+    stepVehicle(truck.body,truck.spec,truck.ctl,1/30,scene.statics,true);
+    if (!van) continue;
+    if (reclaimed) van.body.vx = -4;
+    else if (van.body.x-truck.body.x < 10) van.body.vx = 0;
+    van.body.x += van.body.vx/30;
+    reversed ||= truck.body.vx < -0.5;
+    const box = (v: typeof truck) => ({...v.body, hl:v.spec.length/2, hw:v.spec.width/2});
+    for (const other of [...queue,van]) assert(!obbVsObb(box(truck),box(other)), 'recovery keeps both lanes collision-free');
+    const across = (Math.abs(Math.sin(truck.body.angle))*truck.spec.length +
+      Math.abs(Math.cos(truck.body.angle))*truck.spec.width)/2;
+    if (reversed && truck.body.x < x+9 && truck.body.y - across > road.y0) reclaimed = true;
+    if (reclaimed && truck.body.x > x+30) { resumed = true; break; }
+  }
+  assert(van && reversed && reclaimed, 'late oncoming van makes the flatbed back behind the queue');
+  assert(resumed, 'flatbed resumes the approach after the van passes');
+}
+
 // Even when the destination is around a corner, keep the incoming lane
 // throughout the open block. Check both axes and both directions.
 for (const axis of ['h', 'v'] as const) for (const dir of [-1, 1] as const) {
