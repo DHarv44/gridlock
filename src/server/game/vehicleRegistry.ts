@@ -173,10 +173,22 @@ export class VehicleRegistry {
   }
   load(records: Registration[]): void {
     const displaced: Registration[] = [];
+    const yard = impound(this.w.city);
+    // Preserve saved claims before moving older impounds out of the flatbed space.
+    const claimed = new Set(records.flatMap(r => [r.impoundBay, r.towReservation,
+      r.slot?.startsWith('parking:') ? Number(r.slot.slice(8)) : undefined]));
     for (const r of records) if (VEHICLES.some(v => v.id === r.model)) {
       if (!r.taken && r.holder === r.owner) r.parked = { ...r.at };
       r.holder = undefined;
-      if (r.impoundBay !== undefined && impound(this.w.city)?.bays.includes(r.impoundBay)) {
+      if (r.impoundBay !== undefined && yard && !yard.bays.includes(r.impoundBay) && this.w.city.parking[r.impoundBay]?.lot !== undefined) {
+        const free = yard.bays.find(i => !claimed.has(i));
+        // A previously full yard can keep an old car here until its owner retrieves it.
+        if (free !== undefined) { r.impoundBay = free; claimed.add(free); }
+        delete r.slot;
+        this.parkHousehold(r, r.impoundBay);
+        continue;
+      }
+      if (r.impoundBay !== undefined && yard?.bays.includes(r.impoundBay)) {
         this.parkHousehold(r, r.impoundBay);
         continue;
       }

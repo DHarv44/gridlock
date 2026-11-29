@@ -54,6 +54,9 @@ assert.equal(activeTow(w), undefined);
 updateTowing(w, 1 / 30);
 const standbyTruck = [...w.vehicles.values()].find(v => v.recoveryDriver)!;
 const standby = {x: standbyTruck.body.x, y: standbyTruck.body.y};
+const sideOffset = Math.abs((standby.x - yard.x) * yard.fy - (standby.y - yard.y) * yard.fx);
+assert(sideOffset - standbyTruck.spec.width / 2 > 2.5, 'entire flatbed clears the five-metre drive aisle');
+assert(yard.reserved.every(i => !yard.bays.includes(i)), 'dispatch never allocates the oversized bay');
 assert((yard.x - standby.x) * yard.fx + (yard.y - standby.y) * yard.fy > standbyTruck.spec.length / 2);
 for (let i = 0; i < 30 * 295; i++) {
   w.time += 1 / 30; w.rebuildHashes(); updateAi(w, 1 / 30); updateTowing(w, 1 / 30);
@@ -97,14 +100,38 @@ const saved = structuredClone(w.registry.save());
 const reloaded = new World(1337); reloaded.registry.load(saved);
 assert.equal(reloaded.registry.find(car.vin)?.slot, record.slot);
 assert.equal(reloaded.registry.find(car.vin)?.owner, record.owner);
+// Reload a pre-side-bay save with one VIN in the converted row and another
+// already occupying the first regular stall. Neither claim may replace the other.
+const legacy = structuredClone(saved.find(r => r.vin === car.vin)!);
+legacy.vin += '-legacy';
+legacy.impoundBay = yard.reserved[0];
+legacy.slot = 'parking:' + legacy.impoundBay;
+const migratedWorld = new World(1337);
+migratedWorld.registry.load([legacy, ...structuredClone(saved)]);
+const migrated = migratedWorld.registry.find(legacy.vin)!;
+assert(yard.bays.includes(migrated.impoundBay!) && migrated.impoundBay !== record.impoundBay);
+assert.equal(migratedWorld.registry.atSlot(migrated.slot!)?.vin, legacy.vin);
+assert.equal(migratedWorld.registry.atSlot(record.slot!)?.vin, car.vin);
 const pool = new ResidentPool(w, census, new HouseholdParking(w, census));
-for (let i = 0; i < 30 * 500 && !car.seats[0]; i++) {
-  w.time += 1 / 30; w.rebuildHashes(); if (i % 15 === 0) pool.update();
-  updateAi(w, 1 / 30); updateNpcPeds(w, 1 / 30);
+const second = spawnVehicle(w, vehicleIndex('sedan'), node.x, node.y, -0.4, 3, {owner: 'test:second'});
+const secondRecord = w.registry.get(second)!;
+const site = w.city.lots[yard.lot].rect;
+let claimedByOwner = false, clearedYard = false, secondLoaded = false;
+for (let i = 0; i < 30 * 500; i++) {
+  w.time += 1 / 30; w.rebuildHashes();
+  if (i % 15 === 0) pool.update();
+  updateAi(w, 1 / 30); updateNpcPeds(w, 1 / 30); updateTowing(w, 1 / 30);
+  updateVehicles(w, 1 / 30); w.rebuildHashes(); resolveContacts(w);
+  claimedByOwner ||= w.peds.get(car.seats[0])?.resident?.household === home.id;
+  clearedYard ||= claimedByOwner && (car.body.x < site.x0 || car.body.x > site.x1 || car.body.y < site.y0 || car.body.y > site.y1);
+  secondLoaded ||= second.towedBy === standbyTruck.id;
+  if (clearedYard && secondRecord.slot && secondLoaded && Math.hypot(standbyTruck.body.x - standby.x, standbyTruck.body.y - standby.y) < 0.1) break;
 }
-assert.equal(w.peds.get(car.seats[0])?.resident?.household, home.id, 'household member walks to and collects original vehicle');
+assert(claimedByOwner && clearedYard, 'owner retrieves the original VIN and drives out while towing runs');
 assert.equal(record.impoundBay, undefined);
-console.log('Tow truck collected the obstruction; impound survived reload and the household reclaimed its VIN.');
+assert(secondLoaded && secondRecord.slot && yard.bays.includes(secondRecord.impoundBay!), 'same truck completes second delivery');
+assert(Math.hypot(standbyTruck.body.x - standby.x, standbyTruck.body.y - standby.y) < 0.1, 'parks clear after second call');
+console.log('Two consecutive tows completed and the owner drove out of the impound.');
 
 const j = w.city.nodes.find(n => n.lights && n.segs.length === 4 && n.wv >= 12 && n.wh >= 12)!;
 const approach = spawnVehicle(w, vehicleIndex('sedan'), j.x - j.wv / 2 - 5, j.y + 1.8, 0);
