@@ -370,6 +370,22 @@ for (const scenario of ['bus at exit', 'bus mid-turn', 'SUV in junction']) {
   assert(mayEnter(w, waiting, n, 'h', clearExit, false, [clearExit]), 'the independent lane resumes while the van and SUV are still there');
 }
 
+// A turning vehicle in the box can share the entrant's heading axis before its tail clears.
+{
+  w.vehicles.clear(); w.peds.clear();
+  const n = four;
+  const turning = driver(n.x, n.y + 1.8, 0.55).car;
+  turning.body.vx = 2;
+  turning.body.vy = 1;
+  const waiting = driver(n.x - n.wv/2 - 4, n.y + 1.8, 0).car;
+  const exit = {x: n.x + n.wv/2 + 1, y: waiting.body.y};
+  w.rebuildHashes();
+  assert(!mayEnter(w, waiting, n, 'h', exit, false, [exit]));
+  turning.body.y = n.y - n.wh/2;
+  w.rebuildHashes();
+  assert(mayEnter(w, waiting, n, 'h', exit, false, [exit]));
+}
+
 // Both drivers meet on the centreline. Decide controls from the same frame.
 {
   w.vehicles.clear(); w.peds.clear();
@@ -386,6 +402,22 @@ for (const scenario of ['bus at exit', 'bus mid-turn', 'SUV in junction']) {
     assert(!obbVsObb(box(east.car), box(west.car)));
   }
   assert(east.car.body.x > west.car.body.x + 5, 'both drivers pass and resume travel');
+}
+
+// A former head-on threat has turned away while still ahead of the driver.
+{
+  w.vehicles.clear(); w.peds.clear();
+  const x = (seg.x0 + seg.x1) / 2, y = seg.y0;
+  const east = driver(x - 9, y, 0), west = driver(x + 9, y, Math.PI);
+  east.car.body.vx = 6; west.car.body.vx = -6;
+  w.rebuildHashes();
+  cruise(w, east.car, east.ped, 1/30);
+  assert.equal(east.ped.ai!.drive!.why, 'head-on avoidance');
+  Object.assign(west.car.body, {angle: 0, vx: 8});
+  w.time += 1/30;
+  w.rebuildHashes();
+  cruise(w, east.car, east.ped, 1/30);
+  assert.notEqual(east.ped.ai!.drive!.why, 'head-on avoidance');
 }
 
 {
@@ -730,14 +762,21 @@ console.log('Driveway priority, opposed drivers and blocked-rear recovery passed
     'finish the forward curb merge aligned with traffic');
 }
 
-// Measure the exit of the same unobstructed junction, including the recovery truck's loaded road route.
-for (const model of ['sedan', 'van', 'towtruck']) for (const dir of [1, -1] as const) {
+// Measure turns with a clear exit, including junctions with a vehicle in the opposing lane.
+for (const layout of ['clear', 'signal', 'T']) for (const model of ['sedan', 'van', 'towtruck']) for (const dir of [1, -1] as const) {
   const scene = new World(1337);
-  const node = scene.city.nodes.find(n => !n.lights && n.segs.length === 4)!;
+  const node = scene.city.nodes.find(n => Boolean(n.lights) === (layout === 'signal') &&
+    n.segs.length === (layout === 'T' ? 3 : 4) &&
+    n.segs.some(id => scene.city.segs[id].axis === 'v' && scene.city.segs[id].a === n.id) &&
+    n.segs.filter(id => scene.city.segs[id].axis === 'h').length === 2)!;
   const south = scene.city.segs[node.segs.find(id => scene.city.segs[id].axis === 'v' && scene.city.segs[id].a === node.id)!];
   const outgoing = scene.city.segs[node.segs.find(id => scene.city.segs[id].axis === 'h' && (dir === 1 ? scene.city.segs[id].a : scene.city.segs[id].b) === node.id)!];
-  const entry = laneOf(scene, south, -1, dir === 1 ? south.lanes - 1 : 0);
-  const exit = laneOf(scene, outgoing, dir, dir === 1 ? outgoing.lanes - 1 : 0);
+  const entry = laneOf(scene, south, -1, model !== 'towtruck' && dir === 1 ? south.lanes - 1 : 0);
+  const exit = laneOf(scene, outgoing, dir, model !== 'towtruck' && dir === 1 ? outgoing.lanes - 1 : 0);
+  if (layout !== 'clear') {
+    const opposite = laneOf(scene, outgoing, dir === 1 ? -1 : 1, 0);
+    spawnVehicle(scene, vehicleIndex('sedan'), exit.sx + dir*6, opposite.ey, dir === 1 ? Math.PI : 0);
+  }
   const car = spawnVehicle(scene, vehicleIndex(model), entry.ex, entry.ey + 20, -Math.PI/2);
   const ped = spawnPed(scene, pedIndex('civilian'), car.body.x, car.body.y);
   seatPed(scene, ped, car, 0);
@@ -768,6 +807,7 @@ for (const model of ['sedan', 'van', 'towtruck']) for (const dir of [1, -1] as c
     }
   }
   assert(dir*(car.body.x-exit.sx) >= 15, model + ' completes junction turn');
-  assert(drift < (towing ? 0.85 : 0.5), model + ' exits on its lane centre');
+  const maxDrift = towing ? 0.85 : layout === 'signal' ? 0.65 : 0.5;
+  assert(drift < maxDrift, model + ' exits on its lane centre at ' + layout);
   assert(counterYaw < 0.02, model + ' unwinds steering without a second sharp correction');
 }

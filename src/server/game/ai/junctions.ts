@@ -39,24 +39,30 @@ export function commitJunction(w: World, v: Vehicle, node: RoadNode): void {
   committed.set(node, { vehicle: v, until: w.time + 2 });
 }
 
+function turnTouches(v: Vehicle, points: { x: number; y: number }[], o: Vehicle, margin: number): boolean {
+  let from = v.body as { x: number; y: number };
+  for (const to of points) {
+    const dx = to.x-from.x, dy = to.y-from.y;
+    const length = Math.hypot(dx,dy), steps = Math.max(1,Math.ceil(length));
+    for (let i = 1; i <= steps; i++) {
+      if (obbVsObb({ x: from.x+dx*i/steps, y: from.y+dy*i/steps, angle: Math.atan2(dy,dx),
+        hl: v.spec.length/2, hw: v.spec.width/2+margin }, { ...o.body, hl: o.spec.length/2, hw: o.spec.width/2 })) {
+        return true;
+      }
+    }
+    from = to;
+  }
+  return false;
+}
+
 /** Sweep the intended lane through the junction against stationary, unattended vehicles. */
 export function obstructedTurn(w: World, v: Vehicle, node: RoadNode, points: { x: number; y: number }[], includeOccupied = false, margin = 0.25, report?: DriveState): boolean {
   let blocked = false;
   w.vehiclesNear(node.x, node.y, Math.max(node.wv,node.wh) + 10, o => {
     if (blocked || o === v || (!includeOccupied && o.seats[0] && !playerBlocksLane(w, o) && !stalled(w, o)) || !occupiesRoad(o) || Math.hypot(o.body.vx,o.body.vy) > 0.5) return;
-    let from = v.body as { x: number; y: number };
-    for (const to of points) {
-      const dx = to.x-from.x, dy = to.y-from.y;
-      const length = Math.hypot(dx,dy), steps = Math.max(1,Math.ceil(length));
-      for (let i = 1; i <= steps; i++) {
-        if (obbVsObb({ x: from.x+dx*i/steps, y: from.y+dy*i/steps, angle: Math.atan2(dy,dx),
-          hl: v.spec.length/2, hw: v.spec.width/2+margin }, { ...o.body, hl: o.spec.length/2, hw: o.spec.width/2 })) {
-          if (report) report.blocker = o.id;
-          blocked = true;
-          return;
-        }
-      }
-      from = to;
+    if (turnTouches(v, points, o, margin)) {
+      if (report) report.blocker = o.id;
+      blocked = true;
     }
   });
   return blocked;
@@ -117,6 +123,13 @@ export function mayEnter(w: World, v: Vehicle, node: RoadNode, axis: 'h' | 'v', 
     const moving = Math.hypot(o.body.vx, o.body.vy) > 0.5;
     // Crossing traffic inside the box (moving or stuck there): wait for it to clear.
     if (crossing && inBox(node, o.body.x, o.body.y, 0.5) && (moving || (o.seats[0] && !playerBlocksLane(w, o)))) { if (report) report.blocker = o.id; ok = false; return; }
+    // A turning car can already point along our axis while its body still
+    // crosses our turn. Check the actual crossing before granting entry.
+    if (!crossing && moving && path && inBox(node, o.body.x, o.body.y) && turnTouches(v, path, o, 0.25)) {
+      if (report) report.blocker = o.id;
+      ok = false;
+      return;
+    }
     // Unsignalled junction: first to arrive goes; ties broken by id.
     if (node.stopAxis && node.stopAxis !== 'all' && crossing) {
       if (hasStopSign(node, axis)) {

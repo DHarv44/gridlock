@@ -373,7 +373,12 @@ function avoidHeadOn(w: World, v: Vehicle): boolean {
   const {other, ax: hx, ay: hy, side} = meeting;
   const dx = other.body.x - b.x, dy = other.body.y - b.y;
   if (Math.hypot(other.body.vx, other.body.vy) > 0.6) meeting.lastMoving = w.time;
-  if (w.time - meeting.lastMoving > 2 || !w.vehicles.has(other.id) || !occupiesRoad(other) || dx * hx + dy * hy < -(v.spec.length + other.spec.length) / 2 ||
+  // A driver can turn off at a junction before passing our original heading.
+  // Release the dodge once the two bodies are clear and moving apart.
+  const separating = dx * (other.body.vx - b.vx) + dy * (other.body.vy - b.vy) > 0;
+  const clearDistance = (Math.hypot(v.spec.length, v.spec.width) +
+    Math.hypot(other.spec.length, other.spec.width)) / 2 + 1;
+  if ((separating && Math.hypot(dx, dy) > clearDistance) || w.time - meeting.lastMoving > 2 || !w.vehicles.has(other.id) || !occupiesRoad(other) || dx * hx + dy * hy < -(v.spec.length + other.spec.length) / 2 ||
       Math.hypot(dx, dy) > 100 || Math.abs(dy * hx - dx * hy) > LANE_W * 1.5) {
     meetings.delete(v);
     return false;
@@ -597,7 +602,12 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
     const end = d.pts.findIndex((p, i) => i > 0 && p.stop !== undefined);
     const exit = d.pts[Math.max(0, end-1)];
     w.vehiclesNear(exit.x, exit.y, v.spec.length + 12, other => {
-      if (other !== v && occupiesRoad(other)) clearBend = false;
+      if (other === v || !occupiesRoad(other)) return;
+      const horizontal = d.pts[end]?.axis === 'h';
+      const across = horizontal ? other.body.y - exit.y : other.body.x - exit.x;
+      const angle = other.body.angle - (horizontal ? 0 : Math.PI / 2);
+      const width = Math.abs(Math.sin(angle))*other.spec.length + Math.abs(Math.cos(angle))*other.spec.width;
+      if (Math.abs(across) < (width + v.spec.width)/2 + 0.3) clearBend = false;
     });
   }
   const look = clearBend ? cornerLook : pt.axis ? straightLook : 2.8 + Math.abs(vf)*0.15;
@@ -792,7 +802,7 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
 }
 
 // Check the truck's immediate turning path for crossing and oncoming traffic.
-function driveTow(w: World, v: Vehicle, d: DriveState, x: number, y: number, target: number, dt: number) {
+function driveTow(w: World, v: Vehicle, d: DriveState, x: number, y: number, target: number, dt: number, followCurve = false) {
   const b = v.body, dx = x - b.x, dy = y - b.y;
   // Slow before steering across a lane. At speed the flatbed is limited by
   // lateral grip, so accelerating into a sharp approach makes it swing wide.
@@ -815,7 +825,7 @@ function driveTow(w: World, v: Vehicle, d: DriveState, x: number, y: number, tar
     let conflict = false;
     for (let i = 1; i <= 16; i++) {
       const px = probe.body.x, py = probe.body.y;
-      steerTo(probe, x, y, target, straight, 0.125);
+      steerTo(probe, x, y, target, straight, 0.125, followCurve);
       stepVehicle(probe.body, v.spec, probe.ctl, 0.125, w.statics, true);
       travelled += Math.hypot(probe.body.x - px, probe.body.y - py);
       const hull = { ...probe.body, hl: v.spec.length / 2 + 0.35, hw: v.spec.width / 2 + 0.15 };
@@ -840,7 +850,7 @@ function driveTow(w: World, v: Vehicle, d: DriveState, x: number, y: number, tar
     v.ctl.handbrake = true;
     return;
   }
-  if (!unstick(w, v, d, target, dt)) steerTo(v, x, y, target, straight, dt);
+  if (!unstick(w, v, d, target, dt)) steerTo(v, x, y, target, straight, dt, followCurve);
 }
 
 interface TowCorner {
@@ -891,7 +901,7 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
   const tow = !!v.recoveryDriver;
   const clear = clearance(w, v, !tow);
   if (tow) d.blocker = clear.blocker || undefined;
-  const approachTow = (gx: number, gy: number, speed: number) => {
+  const approachTow = (gx: number, gy: number, speed: number, followCurve = false) => {
     const pass = towCar && dist > opts.stopAt &&
       towPass(w, v, towCar, {x: gx, y: gy}, w.vehicles.get(clear.blocker));
     if (pass && pass.reverse) {
@@ -903,7 +913,7 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
     if (pass) {
       const hazards = clearance(w, v, false, true, [pass]);
       driveTow(w, v, d, pass.x, pass.y, pass.hold ? 0 : Math.min(4, hazards.cap), dt);
-    } else driveTow(w, v, d, gx, gy, Math.min(speed, clear.cap), dt);
+    } else driveTow(w, v, d, gx, gy, Math.min(speed, clear.cap), dt, followCurve);
   };
   let corner = towCorners.get(d);
   if (corner && (corner.tx !== tx || corner.ty !== ty || !d.route.length)) {
@@ -939,7 +949,7 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
       }
       const aim = laneAim(P, corner, clamp(3 + Math.abs(forwardSpeed(b))*0.4, 3, 6));
       const cornerSpeed = Math.sqrt((v.spec.maxLateral ?? 4)*(v.spec.minTurnRadius ?? 4));
-      approachTow(aim.x, aim.y, Math.min(fast, cornerSpeed));
+      approachTow(aim.x, aim.y, Math.min(fast, cornerSpeed), true);
       return dist;
     }
     towCorners.delete(d);
