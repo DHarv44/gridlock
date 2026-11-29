@@ -299,7 +299,7 @@ function opposingLaneClear(w: World, v: Vehicle, obstacle: Vehicle, ax: number, 
 }
 
 /** Steers toward a ground point (world/levels.ts: measured over the map). */
-function steerTo(v: Vehicle, tx: number, ty: number, speed: number): void {
+function steerTo(v: Vehicle, tx: number, ty: number, speed: number, cruiseLane = false): void {
   const b = v.body;
   const P = groundOf(b.x, b.y);
   const want = Math.atan2(ty - P.y, tx - P.x);
@@ -307,7 +307,10 @@ function steerTo(v: Vehicle, tx: number, ty: number, speed: number): void {
   const vf = forwardSpeed(b);
   const backing = speed < 0;
   if (backing) diff = angleDiff(b.angle + Math.PI, want);
-  v.ctl.steer = clamp(diff * 2.4, -1, 1) * (backing ? -1 : 1);
+  // On a clear straight, account for the yaw already in progress. Ease off
+  // the wheel as the nose comes into line, before it crosses the lane heading.
+  const lead = cruiseLane ? clamp((vf - 3) / 4, 0, 1) * 0.18 : 0;
+  v.ctl.steer = clamp((diff - b.av * lead) * 2.4, -1, 1) * (backing ? -1 : 1);
   if (speed >= 0 && speed < 0.25) speed = 0;
   const dv = speed - vf;
   if (speed === 0 && Math.abs(vf) < 0.6) { v.ctl.throttle = 0; v.ctl.handbrake = true; return; }
@@ -735,13 +738,22 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
     if (Math.abs(dy) < LANE_W && Math.abs(dx) < 40 && dx * Math.cos(b.angle) >= -1)
       target = Math.min(target, Math.sqrt(4 * Math.max(0, Math.abs(dx) - 0.6)));
   }
-  steerTo(v, tx, ty, Math.min(target,towCap));
+  const cruiseLane = pt.stop !== undefined && Math.hypot(pt.x - P.x, pt.y - P.y) > look &&
+    !panic && !pulling && !v.parkingTarget && !d.curbBlocker && d.bypassT <= 0 && !creeping;
+  steerTo(v, tx, ty, Math.min(target,towCap), cruiseLane);
   if (creeping && !d.curbBlocker && !v.parkingTarget) v.ctl.steer = 0;
 }
 
 // Check the truck's immediate turning path for crossing and oncoming traffic.
 function driveTow(w: World, v: Vehicle, d: DriveState, x: number, y: number, target: number, dt: number) {
   const b = v.body, dx = x - b.x, dy = y - b.y;
+  // Slow before steering across a lane. At speed the flatbed is limited by
+  // lateral grip, so accelerating into a sharp approach makes it swing wide.
+  const headingError = Math.abs(angleDiff(b.angle, Math.atan2(dy, dx)));
+  if (headingError > 0.15) {
+    const radius = Math.hypot(dx, dy) / (2 * Math.sin(Math.min(headingError, Math.PI / 2)));
+    target = Math.min(target, Math.sqrt((v.spec.maxLateral ?? 4) * Math.max(radius, v.spec.minTurnRadius ?? 4)));
+  }
   const horizon = 2;
   const speed = Math.max(2, Math.hypot(b.vx, b.vy), target);
   d.why = target < 0.25 ? 'tow waiting for clearance' : 'tow route';

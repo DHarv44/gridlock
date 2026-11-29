@@ -33,13 +33,15 @@ const d = newDrive(w, car);
 assert.equal(d.lane, 1, 'start in the occupied outer lane');
 ped.ai!.drive = d;
 car.body.vx = 16.2;
-let brakeTicks = 0;
+let brakeTicks = 0, peakYawRate = 0;
 for (let i = 0; i < 45; i++) {
   w.rebuildHashes();
   cruise(w, car, ped, 1/30);
+  peakYawRate = Math.max(peakYawRate, Math.abs(car.body.av));
   if (car.ctl.throttle < 0 || car.ctl.handbrake) brakeTicks++;
   stepVehicle(car.body, car.spec, car.ctl, 1/30, w.statics, true);
 }
+assert(peakYawRate < 0.26, 'settle into the lane without a sharp heading correction');
 assert(Math.abs(car.body.y - lane.sy) < 0.35, 'recover lane centre before the next junction');
 assert.equal(brakeTicks, 0, 'a slight cruise overshoot needs no brake lights');
 
