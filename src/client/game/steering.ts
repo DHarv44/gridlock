@@ -76,7 +76,7 @@ export class Steering {
       if (mode !== Mode.Driver) return { mx: 0, my: 0, throttle: 0, steer: 0, aim };
       // Touch: the thumb points where to go, as on foot (game/pointDrive.ts).
       if (input.driveStick && spec) {
-        const d = this.point.step(input.driveStick, heading, from.vx ?? 0, from.vy ?? 0, spec);
+        const d = this.point.step(input.driveStick, heading, from.vx ?? 0, from.vy ?? 0, spec, dt);
         input.driveHandbrake = d.handbrake;
         return { mx: 0, my: 0, throttle: d.throttle, steer: d.steer, aim };
       }

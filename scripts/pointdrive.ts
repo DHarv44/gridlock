@@ -92,6 +92,23 @@ for (const spec of VEHICLES.filter(v => !flies(v) && !floats(v) && !onRails(v) &
     for (let t = 0; t < 2; t += DT) { hold(b, spec, pd, 90 * DEG, DT); weave = Math.max(weave, Math.abs(angleDiff(b.angle, last))); last = b.angle; }
     check(Math.abs(angleDiff(b.angle, 90 * DEG)) < 6 * DEG, `${id}: quarter turn on the move settles on the new heading (${deg(b.angle)}°)`);
   }
+  // At speed: a thumb is never still. Its wobble mustn't weave the car, but a real swing still turns it.
+  if (handbrakeTurns(spec)) {
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) - 0.5;
+    const b = at(0, spec.maxSpeed * 0.9), pd = new PointDrive();
+    let a = 0, sq = 0, n = 0;
+    for (let t = 0; t < 6; t += DT) {
+      a = Math.max(-8 * DEG, Math.min(8 * DEG, a + rnd() * 4 * DEG));
+      hold(b, spec, pd, a, DT);
+      if (t > 1) { sq += moving(b) ** 2; n++; }
+    }
+    const wobble = Math.sqrt(sq / n) / DEG;
+    const s = at(0, spec.maxSpeed * 0.9), ps = new PointDrive();
+    let t = 0;
+    while (t < 3 && Math.abs(angleDiff(moving(s), 30 * DEG)) > 5 * DEG) { hold(s, spec, ps, 30 * DEG, DT); t += DT; }
+    check(wobble < 3.2 && t < 2, `${id}: at top speed a wobbling thumb weaves ${wobble.toFixed(1)}° rms; a 30° swing takes ${t.toFixed(1)} s`);
+  }
   // A light push is a slow drive.
   {
     const b = at(0), pd = new PointDrive();
