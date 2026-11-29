@@ -361,6 +361,62 @@ export function returnToBay(w: World, job: Pickup, gate: NonNullable<Maneuver['d
   return true;
 }
 
+// When a loaded truck stops mid-turn, lane-following alone may keep asking
+// for a turn it cannot make from this heading. Clear one junction exit
+// using forward/reverse moves before asking for another route to the yard.
+interface JunctionEscape {
+  load: Vehicle; x: number; y: number; since: number; retry: number; step?: Maneuver;
+  best: number; progress: number;
+}
+const loadedEscapes = new WeakMap<Vehicle, JunctionEscape>();
+export function clearLoadedJunction(w: World, truck: Vehicle, load: Vehicle, destX: number, destY: number, dt: number) {
+  const b = truck.body;
+  let state = loadedEscapes.get(truck);
+  if (state?.load !== load) state = undefined;
+  const n = w.map.nearestNode(b.x, b.y);
+  if (!state?.step && (Math.abs(b.x - n.x) > n.wv / 2 + 3 || Math.abs(b.y - n.y) > n.wh / 2 + 3)) {
+    loadedEscapes.delete(truck);
+    return false;
+  }
+  if (!state) {
+    state = { load, x: b.x, y: b.y, since: w.time, retry: 0, best: Infinity, progress: w.time };
+    loadedEscapes.set(truck, state);
+  }
+  if (!state.step) {
+    if (Math.hypot(b.x - state.x, b.y - state.y) > 1) {
+      state.x = b.x; state.y = b.y; state.since = w.time;
+    }
+    if (w.time - state.since < 3) return false;
+    const exits = n.segs.map(id => {
+      const seg = w.city.segs[id];
+      const lane = laneOf(w, seg, seg.a === n.id ? 1 : -1, 0);
+      const out = Math.min(Math.hypot(lane.ex - lane.sx, lane.ey - lane.sy), Math.max(n.wv, n.wh) / 2 + truck.spec.length);
+      const x = lane.sx + lane.hx * out, y = lane.sy + lane.hy * out;
+      const step = waypoint(x, y, lane.hx, lane.hy);
+      step.onStreet = true;
+      const alignment = Math.cos(b.angle - Math.atan2(lane.hy, lane.hx));
+      const score = Math.hypot(x - destX, y - destY) + 12 * (1 - alignment);
+      return { step, score };
+    }).sort((a, b) => a.score - b.score);
+    if (!exits.length) return false;
+    state.step = exits[state.retry++ % exits.length].step;
+    state.best = Infinity; state.progress = w.time;
+  }
+  const step = state.step;
+  const remaining = error(b, step);
+  if (remaining < state.best - 0.4) { state.best = remaining; state.progress = w.time; }
+  if (w.time - state.progress > 4) {
+    delete state.step;
+    return false;
+  }
+  if (!run(w, truck, step, dt)) {
+    loadedEscapes.delete(truck);
+    return false;
+  }
+  reserveSwing(w, truck, step);
+  return true;
+}
+
 const recoveries = new WeakMap<DriveState, Maneuver>();
 
 export function startDetour(w: World, v: Vehicle, d: DriveState, blocker: Vehicle): void {
