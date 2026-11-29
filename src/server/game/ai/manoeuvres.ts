@@ -151,6 +151,96 @@ function waypoint(x: number, y: number, hx: number, hy: number): Maneuver {
 }
 const arrivals = new WeakMap<Vehicle, { goal: Destination; steps: Maneuver[]; phaseTime: number }>();
 
+// A public lot has a single aisle between its rows. Keep one driver in
+// charge until it has parked or merged. The short lease also covers an
+// interrupted commute, a removed driver, or a vehicle taken by the player.
+type LotLayout = NonNullable<ReturnType<typeof lotLayout>>;
+const aisleUsers = new WeakMap<World['city']['lots'][number], { car: Vehicle; until: number }>();
+const apronRetreats = new WeakMap<Vehicle, Maneuver>();
+// If the arrival has no reverse path, let the departure back into its
+// original stall. Only transfer the aisle after the stall is reached.
+const bayRetreats = new WeakMap<Vehicle, { step: Maneuver; arrival: Vehicle; since: number; best: number }>();
+const apronWait = new WeakMap<Vehicle, number>();
+function aisleTurn(w: World, car: Vehicle, id: number, lot: LotLayout, entering: boolean) {
+  const site = w.city.lots[id];
+  const lease = aisleUsers.get(site);
+  if (lease && lease.until >= w.time && w.vehicles.get(lease.car.id) === lease.car &&
+    lease.car.seats[0]) {
+    if (lease.car !== car) return false;
+    lease.until = w.time + 0.6;
+    return true;
+  } else {
+    // Among departures, let the one already nearest the mouth finish first.
+    let first: Vehicle | undefined;
+    let best = Infinity;
+    for (const other of w.vehicles.values()) {
+      if (!other.seats[0] || other.departureBay === undefined ||
+        w.city.parking[other.departureBay]?.lot !== id) continue;
+      const distance = Math.hypot(other.body.x - lot.x, other.body.y - lot.y);
+      if (distance < best || (distance === best && (!first || other.id < first.id))) {
+        first = other; best = distance;
+      }
+    }
+    if (first && first !== car) return false;
+    if (entering) {
+      const gate = driveways(w.map).get(id);
+      const end = gate?.span ?? 3;
+      const corridor = {
+        x: lot.x + lot.fx * (end - lot.length) / 2, y: lot.y + lot.fy * (end - lot.length) / 2,
+        angle: Math.atan2(lot.fy, lot.fx), hl: (lot.length + end) / 2, hw: car.spec.width / 2 + 0.25
+      };
+      for (const other of w.vehicles.values()) {
+        if (other !== car && occupiesRoad(other) && obbVsObb(corridor, {
+          ...other.body,
+          hl: other.spec.length / 2, hw: other.spec.width / 2
+        })) return false;
+      }
+    }
+  }
+  aisleUsers.set(site, { car, until: w.time + 0.6 });
+  return true;
+}
+
+function waitOutsideLot(w: World, car: Vehicle, id: number, lot: NonNullable<Destination['publicLot']>, dt: number) {
+  let retreat = apronRetreats.get(car);
+  if (!retreat) {
+    const gate = driveways(w.map).get(id);
+    const dx = car.body.x - lot.x, dy = car.body.y - lot.y;
+    const depth = dx * lot.fx + dy * lot.fy;
+    const lateral = dy * lot.fx - dx * lot.fy;
+    if (gate && depth < gate.span + car.spec.length / 2 && Math.abs(lateral) < car.spec.length + 1) {
+      const dir = lot.street.axis === 'h' ? -lot.fy : lot.fx;
+      const lane = laneOf(w, lot.street, dir > 0 ? 1 : -1, lot.street.lanes - 1);
+      const along = ((lot.x - lane.sx) * lane.hx + (lot.y - lane.sy) * lane.hy) - car.spec.length - 3;
+      retreat = waypoint(lane.sx + along * lane.hx, lane.sy + along * lane.hy, lane.hx, lane.hy);
+      retreat.driveway = gate;
+      apronRetreats.set(car, retreat);
+    }
+  }
+  if (retreat && run(w, car, retreat, dt)) {
+    if (retreat.move !== hold) apronWait.delete(car);
+    else {
+      const since = apronWait.get(car) ?? w.time;
+      apronWait.set(car, since);
+      const other = aisleUsers.get(w.city.lots[id])?.car;
+      const index = other?.departureBay;
+      if (w.time - since > 3 && other && index !== undefined && !bayRetreats.has(other)) {
+        const bay = w.city.parking[index];
+        if (bay.lot === id && !other.recoveryDriver && parkingFits(w, other.spec, bay, other)) {
+          const step = waypoint(bay.x, bay.y, Math.cos(bay.angle), Math.sin(bay.angle));
+          step.driveway = driveways(w.map).get(id);
+          bayRetreats.set(other, { step, arrival: car, since: w.time, best: Infinity });
+        }
+        apronWait.set(car, w.time);
+      }
+    }
+    return;
+  }
+  apronWait.delete(car);
+  apronRetreats.delete(car);
+  waitForPass(car);
+}
+
 const failures = new WeakMap<Vehicle, { goal: Destination; until: number; curb: Destination }>();
 export function parkingGoal(w: World, v: Vehicle, goal?: Destination) {
   const failed = failures.get(v);
@@ -160,28 +250,42 @@ export function parkingGoal(w: World, v: Vehicle, goal?: Destination) {
 export function enterLot(w: World, v: Vehicle, goal: Destination, dt: number): boolean {
   const lot = goal.publicLot;
   if (!lot) return false;
+  const id = lot.bays[0]?.spot.lot;
+  if (id === undefined) return false;
   let arrival = arrivals.get(v);
   if (arrival?.goal !== goal || !v.parkingTarget) arrival = undefined;
   if (!arrival) {
     const dx = lot.x - v.body.x, dy = lot.y - v.body.y;
     const ahead = dx * Math.cos(v.body.angle) + dy * Math.sin(v.body.angle);
-    if (dx * -Math.sin(v.body.angle) + dy * Math.cos(v.body.angle) < 0 || Math.hypot(dx, dy) > 17 || ahead < -1 || w.map.nearestSegment(v.body.x, v.body.y).seg !== lot.street) return false;
+    const facingDrive = Math.cos(v.body.angle) * lot.fx + Math.sin(v.body.angle) * lot.fy < -0.5 &&
+      Math.abs(dx * lot.fy - dy * lot.fx) < BAY_WIDTH && ahead >= -1;
+    if (!apronRetreats.has(v)) {
+      if (Math.hypot(dx, dy) > 17 || ahead < -1) return false;
+      if (!facingDrive && (dx * -Math.sin(v.body.angle) + dy * Math.cos(v.body.angle) < 0 ||
+        w.map.nearestSegment(v.body.x, v.body.y).seg !== lot.street)) return false;
+    }
+    if (!aisleTurn(w, v, id, lot, true)) { waitOutsideLot(w, v, id, lot, dt); return true; }
+    apronRetreats.delete(v);
     const bay = lot.bays.find(({ spot, index }) => v.spec.length <= BAY_DEPTH && v.spec.width <= BAY_WIDTH &&
       !w.registry.atSlot('parking:' + index) && parkingFits(w, v.spec, spot, v));
     if (bay) {
       const { spot } = bay;
       v.parkingTarget = { ...spot, lot: goal.lot };
       const aisleX = lot.fx ? spot.x : lot.x, aisleY = lot.fy ? spot.y : lot.y;
-      arrival = { goal, phaseTime: 0, steps: [
-        waypoint(lot.x, lot.y, -lot.fx, -lot.fy),
-        waypoint(aisleX, aisleY, -lot.fx, -lot.fy),
-        waypoint(spot.x, spot.y, Math.cos(spot.angle), Math.sin(spot.angle))
-      ] };
+      arrival = {
+        goal, phaseTime: 0, steps: [
+          waypoint(lot.x, lot.y, -lot.fx, -lot.fy),
+          waypoint(aisleX, aisleY, -lot.fx, -lot.fy),
+          waypoint(spot.x, spot.y, Math.cos(spot.angle), Math.sin(spot.angle))
+        ]
+      };
       if (spot.lot !== undefined) arrival.steps[0].driveway = driveways(w.map).get(spot.lot);
       arrivals.set(v, arrival);
     }
   }
   if (arrival && arrival.phaseTime < 45) {
+    if (!aisleTurn(w, v, id, lot, true)) { waitOutsideLot(w, v, id, lot, dt); return true; }
+    apronRetreats.delete(v);
     const step = arrival.steps[0];
     if (step && run(w, v, step, dt)) arrival.phaseTime += dt;
     else {
@@ -200,6 +304,7 @@ export function enterLot(w: World, v: Vehicle, goal: Destination, dt: number): b
 
 const departures = new WeakMap<Vehicle, { bay: number; steps: Maneuver[]; retreat?: Maneuver; blocked: number }>();
 export function cancelDeparture(v: Vehicle) {
+  bayRetreats.delete(v);
   departures.delete(v);
   exits.delete(v);
   delete v.departureBay;
@@ -207,10 +312,30 @@ export function cancelDeparture(v: Vehicle) {
 
 export function leaveParking(w: World, v: Vehicle, dt: number): boolean {
   const index = v.departureBay!;
+  const spot = w.city.parking[index];
+  const layout = WORLD.modern && spot.lot !== undefined ? lotLayout(w.city.lots[spot.lot]) : undefined;
+  if (layout && spot.lot !== undefined && !aisleTurn(w, v, spot.lot, layout, false)) {
+    waitForPass(v);
+    return true;
+  }
+  const retreat = bayRetreats.get(v);
+  if (retreat && spot.lot !== undefined) {
+    const remaining = error(v.body, retreat.step);
+    if (remaining < retreat.best - 0.3) { retreat.best = remaining; retreat.since = w.time; }
+    if (w.time - retreat.since < 4 && retreat.arrival.seats[0]) {
+      if (run(w, v, retreat.step, dt)) return true;
+      aisleUsers.set(w.city.lots[spot.lot], { car: retreat.arrival, until: w.time + 0.6 });
+      apronRetreats.delete(retreat.arrival);
+      departures.delete(v);
+      waitForPass(v);
+      bayRetreats.delete(v);
+      return true;
+    }
+    bayRetreats.delete(v);
+  }
   let path = departures.get(v);
   if (path?.bay !== index) {
-    const spot = w.city.parking[index];
-    const a = !WORLD.modern || spot.lot === undefined ? undefined : lotLayout(w.city.lots[spot.lot]);
+    const a = layout;
     const steps = a ? [
       waypoint(a.fx ? spot.x : a.x, a.fy ? spot.y : a.y, a.fx, a.fy),
       waypoint(a.x, a.y, a.fx, a.fy)
@@ -218,8 +343,8 @@ export function leaveParking(w: World, v: Vehicle, dt: number): boolean {
     const apron = spot.lot === undefined ? undefined : driveways(w.map).get(spot.lot);
     if (apron && steps.length) steps[steps.length - 1].driveway = apron;
     if (a && apron && v.recoveryDriver) {
-      const offset = (v.body.y-a.y)*a.fx - (v.body.x-a.x)*a.fy;
-      steps.splice(0, steps.length, waypoint(a.x-offset*a.fy, a.y+offset*a.fx, a.fx, a.fy));
+      const offset = (v.body.y - a.y) * a.fx - (v.body.x - a.x) * a.fy;
+      steps.splice(0, steps.length, waypoint(a.x - offset * a.fy, a.y + offset * a.fx, a.fx, a.fy));
       const merge = exitFor(w, index);
       merge.completeTurn = true;
       steps.push(merge);

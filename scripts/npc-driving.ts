@@ -1,3 +1,5 @@
+import { driveways } from '../src/shared/world/driveway';
+import { lotLayout } from '../src/shared/world/parkingLayout';
 import { Breakables } from '../src/shared/world/breakables';
 import { hasStopSign } from '../src/shared/world/traffic';
 import { STREET_PROPS } from '../src/shared/packs';
@@ -541,3 +543,47 @@ for (const blockedRear of [false, true]) {
   }
   assert(reversed, 'retry when pedestrian clears the reverse path');
 }
+
+// Exercise normal arrivals and an already opposed pair at the driveway.
+for (const scenario of ['street', 'nose-to-nose', 'blocked rear']) {
+  const jam = scenario !== 'street';
+  const scene = new World(1337);
+  const gateEntry = [...driveways(scene.map)].find(([i, a]) => a.fy === 1 && lotLayout(scene.city.lots[i])!.rows === 2 && lotLayout(scene.city.lots[i])!.count >= 5 && Math.abs(scene.map.nearestNode(a.x, a.y).x - a.x) > 25)!;
+  const [id, gate] = gateEntry;
+  const layout = lotLayout(scene.city.lots[id])!;
+  const street = scene.map.nearestSegment(gate.x, gate.y).seg;
+  const bays = scene.city.parking.map((spot, index) => ({ spot, index })).filter(b => b.spot.lot === id);
+  const lot = { ...layout, street, bays };
+  const goal = { lot: id, publicLot: lot, street, curb: gate, entrance: gate, pullOver: gate, indoors: false };
+  const lane = laneOf(scene, street, -1, street.lanes - 1);
+  function actor(x: number, y: number, angle: number, model: string) {
+    const car = spawnVehicle(scene, vehicleIndex(model), x, y, angle), ped = spawnPed(scene, pedIndex('civilian'), x, y);
+    seatPed(scene, ped, car, 0); return { car, ped };
+  }
+  const bay = bays[0];
+  const van = actor(jam ? gate.x : bay.spot.x, jam ? gate.y - 2 : bay.spot.y, jam ? Math.PI / 2 : bay.spot.angle, 'van');
+  van.car.departureBay = bay.index;
+  const cab = actor(gate.x + (jam ? 0 : 10), jam ? gate.y + 4 : lane.sy, jam ? -Math.PI / 2 : Math.PI, 'taxi');
+  const parked = bays.slice(-2).map(({ spot }) => spawnVehicle(scene, vehicleIndex('sedan'), spot.x, spot.y, spot.angle));
+  if (scenario === 'blocked rear') parked.push(spawnVehicle(scene, vehicleIndex('sedan'), gate.x, gate.y + 8.5, Math.PI));
+  let reversed = false, departed = false, parkedCab = false;
+  for (let tick = 0; tick < 30 * 100; tick++) {
+    scene.time += 1 / 30; scene.rebuildHashes();
+    cruise(scene, cab.car, cab.ped, 1 / 30, false, goal);
+    cruise(scene, van.car, van.ped, 1 / 30);
+    for (const a of [cab, van]) stepVehicle(a.car.body, a.car.spec, a.car.ctl, 1 / 30, scene.statics, true);
+    reversed ||= forwardSpeed(cab.car.body) < -0.5;
+    if (!departed && !jam) assert(scene.map.onRoad(cab.car.body.x, cab.car.body.y), 'incoming car waits on the street');
+    departed ||= van.car.departureBay === undefined;
+    const b = cab.car.parkingTarget;
+    parkedCab = !!b && Math.hypot(b.x - cab.car.body.x, b.y - cab.car.body.y) < 1;
+    const box = (v: typeof van.car) => ({ ...v.body, hl: v.spec.length / 2, hw: v.spec.width / 2 });
+    for (const other of [van.car, ...parked]) assert(!obbVsObb(box(cab.car), box(other)), 'arrival keeps clear');
+    for (const other of parked) assert(!obbVsObb(box(van.car), box(other)), 'departure clears parked cars');
+    if (departed && parkedCab) break;
+  }
+
+  assert(departed && parkedCab, scenario + ' clears the driveway and reaches the stall');
+  if (scenario === 'nose-to-nose') assert(reversed, 'inbound taxi backs out for the van');
+}
+console.log('Driveway priority, opposed drivers and blocked-rear recovery passed.');
