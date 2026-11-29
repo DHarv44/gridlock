@@ -353,7 +353,7 @@ function followArrival(w: World, v: Vehicle, path: ArrivalPath, gate: Maneuver, 
   v.ctl.throttle = throttle(b, speed);
 }
 
-const arrivals = new WeakMap<Vehicle, { goal: Destination; steps: Maneuver[]; phaseTime: number; path?: ArrivalPath }>();
+const arrivals = new WeakMap<Vehicle, { goal: Destination; steps: Maneuver[]; phaseTime: number; bestError: number; path?: ArrivalPath }>();
 
 // Give turning and reversing vehicles priority across both lanes.
 // The short lease also covers an
@@ -459,15 +459,32 @@ function waitOutsideLot(w: World, car: Vehicle, id: number, lot: NonNullable<Des
 }
 
 const failures = new WeakMap<Vehicle, { goal: Destination; until: number; curb: Destination }>();
+const withdrawing = new WeakMap<Vehicle, Destination>();
 const entranceWait = new WeakMap<Vehicle, { goal: Destination; elapsed: number }>();
 
 function useCurbInstead(w: World, v: Vehicle, goal: Destination) {
   arrivals.delete(v);
+  withdrawing.delete(v);
   entranceWait.delete(v);
   apronRetreats.delete(v);
   apronWait.delete(v);
   delete v.parkingTarget;
   failures.set(v, { goal, until: w.time + 180, curb: { ...goal, ...goal.fallback, publicLot: undefined } });
+}
+
+function yieldAtEntrance(w: World, v: Vehicle, goal: Destination, id: number, lot: NonNullable<Destination['publicLot']>, dt: number) {
+  waitOutsideLot(w, v, id, lot, dt);
+  if (!goal.fallback) return true;
+  const previous = entranceWait.get(v);
+  const elapsed = (previous?.goal === goal ? previous.elapsed : 0) + dt;
+  entranceWait.set(v, {goal, elapsed});
+  if (elapsed < 10) return true;
+  if (apronRetreats.has(v)) {
+    withdrawing.set(v, goal);
+    return true;
+  }
+  useCurbInstead(w, v, goal);
+  return false;
 }
 
 export function parkingGoal(w: World, v: Vehicle, goal?: Destination) {
@@ -480,6 +497,12 @@ export function enterLot(w: World, v: Vehicle, goal: Destination, dt: number): b
   if (!lot) return false;
   const id = lot.bays[0]?.spot.lot;
   if (id === undefined) return false;
+  if (withdrawing.get(v) === goal) {
+    const retreat = apronRetreats.get(v);
+    if (retreat && run(w, v, retreat, dt)) return true;
+    useCurbInstead(w, v, goal);
+    return false;
+  }
   let arrival = arrivals.get(v);
   if (arrival?.goal !== goal || !v.parkingTarget) arrival = undefined;
   if (!arrival) {
@@ -492,21 +515,27 @@ export function enterLot(w: World, v: Vehicle, goal: Destination, dt: number): b
       if (!facingDrive && (dx * -Math.sin(v.body.angle) + dy * Math.cos(v.body.angle) < 0 ||
         w.map.nearestSegment(v.body.x, v.body.y).seg !== lot.street)) return false;
     }
-    if (!aisleTurn(w, v, id, lot, true)) {
-      // Drivers still on the street can look for curb parking. Drivers already
-      // in the mouth must finish yielding or backing out before rejoining traffic.
-      if (goal.fallback && w.map.onRoad(v.body.x, v.body.y) && !facingDrive && !apronRetreats.has(v)) {
-        const previous = entranceWait.get(v);
-        const elapsed = (previous?.goal === goal ? previous.elapsed : 0) + dt;
-        if (elapsed >= 10) {
+    // Check the inbound half before turning off the street. A diagonal
+    // abandoned vehicle can block this lane without touching the aisle centre.
+    if (goal.fallback && w.map.onRoad(v.body.x, v.body.y) && !facingDrive && !apronRetreats.has(v)) {
+      const gate = driveways(w.map).get(id);
+      if (gate) {
+        const inbound = {
+          x: gate.x + gate.fx * gate.span / 2 + gate.fy * DRIVE_WIDTH / 4,
+          y: gate.y + gate.fy * gate.span / 2 - gate.fx * DRIVE_WIDTH / 4,
+          angle: Math.atan2(gate.fy, gate.fx), hl: gate.span / 2 + v.spec.width / 2,
+          hw: v.spec.width / 2 + 0.25
+        };
+        const blocked = surroundings(w, v).cars.some(other => !other.seats[0] &&
+          Math.hypot(other.body.vx, other.body.vy) < 0.3 && obbVsObb(inbound,
+            {...other.body, hl: other.spec.length / 2, hw: other.spec.width / 2}));
+        if (blocked) {
           useCurbInstead(w, v, goal);
           return false;
         }
-        entranceWait.set(v, { goal, elapsed });
-      } else entranceWait.delete(v);
-      waitOutsideLot(w, v, id, lot, dt);
-      return true;
+      }
     }
+    if (!aisleTurn(w, v, id, lot, true)) return yieldAtEntrance(w, v, goal, id, lot, dt);
     entranceWait.delete(v);
     apronRetreats.delete(v);
     const bay = lot.bays.find(({ spot, index }) => v.spec.length <= BAY_DEPTH && v.spec.width <= BAY_WIDTH &&
@@ -521,7 +550,7 @@ export function enterLot(w: World, v: Vehicle, goal: Destination, dt: number): b
       const depth = (lot.x - aisleX)*lot.fx + (lot.y - aisleY)*lot.fy;
       const lead = Math.min(Math.max(0, depth), v.spec.minTurnRadius ?? v.spec.length * 0.7);
       arrival = {
-        goal, phaseTime: 0, path: arrivalPath(v, lot, v.parkingTarget, {x: laneX, y: laneY}), steps: [
+        goal, phaseTime: 0, bestError: Infinity, path: arrivalPath(v, lot, v.parkingTarget, {x: laneX, y: laneY}), steps: [
           waypoint(laneX, laneY, -lot.fx, -lot.fy),
           waypoint(aisleX + lead*lot.fx, aisleY + lead*lot.fy, -lot.fx, -lot.fy),
           waypoint(spot.x, spot.y, Math.cos(spot.angle), Math.sin(spot.angle))
@@ -532,24 +561,50 @@ export function enterLot(w: World, v: Vehicle, goal: Destination, dt: number): b
     }
   }
   if (arrival && arrival.phaseTime < 45) {
-    if (!aisleTurn(w, v, id, lot, true)) { waitOutsideLot(w, v, id, lot, dt); return true; }
+    if (!aisleTurn(w, v, id, lot, true)) return yieldAtEntrance(w, v, goal, id, lot, dt);
+    entranceWait.delete(v);
     apronRetreats.delete(v);
     if (arrival.path) {
-      followArrival(w, v, arrival.path, arrival.steps[0], dt);
-      arrival.phaseTime += dt;
-      if (arrival.path.blocked < 1.5 && arrival.phaseTime < 25) return true;
+      const path = arrival.path;
+      const cursor = path.cursor;
+      followArrival(w, v, path, arrival.steps[0], dt);
+      const next = path.points[path.cursor];
+      const remaining = Math.hypot(v.body.x-next.x, v.body.y-next.y);
+      if (path.cursor !== cursor || remaining < arrival.bestError - 0.5) {
+        arrival.bestError = remaining;
+        arrival.phaseTime = 0;
+      } else arrival.phaseTime += dt;
+      if (path.blocked < 1.5 && arrival.phaseTime < 8) return true;
       // A new obstruction can invalidate the forward arc. Recover from the
       // current aisle position instead of retracing the driveway.
       if ((v.body.x-lot.x)*lot.fx + (v.body.y-lot.y)*lot.fy < 0) arrival.steps.splice(0, 2);
       delete arrival.path;
+      arrival.bestError = Infinity;
       arrival.phaseTime = 0;
     }
     while (arrival.steps.length) {
+      const remaining = error(v.body, arrival.steps[0]);
+      if (remaining < arrival.bestError - 0.5) {
+        arrival.bestError = remaining;
+        arrival.phaseTime = 0;
+      }
+      if (goal.fallback && arrival.phaseTime >= 8) {
+        if (!w.map.onRoad(v.body.x, v.body.y)) {
+          waitOutsideLot(w, v, id, lot, dt);
+          if (apronRetreats.has(v)) {
+            withdrawing.set(v, goal);
+            return true;
+          }
+        }
+        useCurbInstead(w, v, goal);
+        return false;
+      }
       if (run(w, v, arrival.steps[0], dt)) {
         arrival.phaseTime += dt;
         return true;
       }
       arrival.steps.shift();
+      arrival.bestError = Infinity;
       arrival.phaseTime = 0;
     }
     waitForPass(v);
@@ -570,7 +625,7 @@ export function preparePickupExit(w: World, truck: Vehicle, car: Vehicle): boole
     const side = dy * gate.fx - dx * gate.fy;
     const cross = Math.cos(b.angle) * gate.fx + Math.sin(b.angle) * gate.fy;
     const reach = truck.spec.length / 2 + car.spec.length / 2 + 2;
-    if (depth < gate.span || depth > gate.span + reach ||
+    if (depth < gate.span - (Math.abs(cross) < 0.45 ? truck.spec.width / 2 : 0) || depth > gate.span + reach ||
         side < gate.left - reach || side > gate.right + reach) continue;
     const mid = (gate.left + gate.right) / 2;
     const mouth = {
@@ -598,6 +653,17 @@ export function preparePickupExit(w: World, truck: Vehicle, car: Vehicle): boole
     const nearby = surroundings(w, truck);
     nearby.cars = nearby.cars.filter(other => other !== car);
     merge.plan = nextMove(w, truck, merge, nearby);
+    if (!merge.plan.length && Math.abs(cross) < 0.45) {
+      // A curbside obstacle may leave room to merge before the usual lead
+      // point. Search for the first safe aligned pose along the same lane.
+      const lane = exitFor(w, index);
+      const along = (b.x-lane.x)*lane.hx + (b.y-lane.y)*lane.hy;
+      const start = clamp(along - truck.spec.length / 2, 0, lane.length - 4);
+      merge.x = lane.x + start*lane.hx;
+      merge.y = lane.y + start*lane.hy;
+      merge.length = lane.length - start;
+      merge.plan = nextMove(w, truck, merge, nearby);
+    }
     reserveSwing(w, truck, merge);
     if (!merge.plan.length) return false;
     truck.departureBay = index;

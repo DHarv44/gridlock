@@ -1,6 +1,7 @@
+import { parkingGoal } from '../src/server/game/ai/manoeuvres';
 import { updateAi } from '../src/server/game/ai/brain';
 import { driveways } from '../src/shared/world/driveway';
-import { BAY_DEPTH, BAY_WIDTH, lotLayout } from '../src/shared/world/parkingLayout';
+import { BAY_DEPTH, BAY_WIDTH, DRIVE_WIDTH, lotLayout } from '../src/shared/world/parkingLayout';
 import { Breakables } from '../src/shared/world/breakables';
 import { hasStopSign } from '../src/shared/world/traffic';
 import { STREET_PROPS } from '../src/shared/packs';
@@ -630,7 +631,7 @@ console.log('Driveway priority, opposed drivers and blocked-rear recovery passed
   const lot = { ...lotLayout(scene.city.lots[id])!, street, bays };
   const goal = { lot: id, street, publicLot: lot, curb: gate, entrance: gate, pullOver: gate,
     fallback: { pullOver: {x: gate.x - 60, y: lane.sy}, parkingStreet: street }, indoors: false };
-  const obstruction = spawnVehicle(scene, vehicleIndex('suv'), gate.x, gate.y + gate.span / 2, 1.2);
+  const obstruction = spawnVehicle(scene, vehicleIndex('suv'), gate.x + DRIVE_WIDTH / 4, gate.y + gate.span / 2, 1.2);
   const cars = [10, 18].map(dx => {
     const car = spawnVehicle(scene, vehicleIndex('sedan'), gate.x + dx, lane.sy, Math.PI);
     const ped = spawnPed(scene, pedIndex('civilian'), car.body.x, car.body.y);
@@ -643,6 +644,8 @@ console.log('Driveway priority, opposed drivers and blocked-rear recovery passed
     scene.rebuildHashes();
     for (const [i, { car, ped }] of cars.entries()) {
       cruise(scene, car, ped, 1/30, false, i === 0 ? goal : undefined);
+      if (tick === 0 && i === 0) assert(!parkingGoal(scene, car, goal)?.publicLot,
+        'choose alternate parking before turning toward a diagonal obstruction in the inbound half');
       stepVehicle(car.body, car.spec, car.ctl, 1/30, scene.statics, true);
       assert(!obbVsObb(box(car), box(obstruction)), 'pass the blocked mouth without contact');
     }

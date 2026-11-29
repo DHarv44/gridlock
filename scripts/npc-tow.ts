@@ -1,6 +1,6 @@
 import { legallyParked } from '../src/server/game/ai/parking';
 import type { Vehicle } from '../src/server/game/entities';
-import { yieldToFlatbed } from '../src/server/game/ai/manoeuvres';
+import { leaveParking, preparePickupExit, yieldToFlatbed } from '../src/server/game/ai/manoeuvres';
 import { driveways, insideApron, restrictedCurb } from '../src/shared/world/driveway';
 import { buildSnapshot } from '../src/server/game/systems/snapshot';
 import { drawTow } from '../src/client/hud/impoundIcon';
@@ -591,6 +591,30 @@ for (const angledExit of [false, true]) {
     }
   }
   assert(staged && merged && record.slot === 'parking:' + record.impoundBay, 'deliver after a broadside driveway pickup');
+}
+
+// The cab straddles the curb at hitch time, with a parked taxi ahead.
+{
+  const scene = new World(1337);
+  const gate = [...driveways(scene.map).values()].find(g => g.fy === 1 &&
+    Math.abs(scene.map.nearestNode(g.x, g.y).x - g.x) > 30)!;
+  const y = gate.y + gate.span - 0.1;
+  const truck = spawnVehicle(scene, vehicleIndex('towtruck'), gate.x, y, Math.PI);
+  const target = spawnVehicle(scene, vehicleIndex('sedan'), gate.x + 4, y, 0.5);
+  const taxi = spawnVehicle(scene, vehicleIndex('taxi'), gate.x - 13, y + 0.8, Math.PI);
+  scene.rebuildHashes();
+  assert(preparePickupExit(scene, truck, target) && truck.departureBay !== undefined,
+    'plan the curbside merge at pickup');
+  target.towedBy = truck.id;
+  for (let i = 0; i < 30*15 && truck.departureBay !== undefined; i++) {
+    scene.time += 1/30;
+    scene.rebuildHashes();
+    leaveParking(scene, truck, 1/30);
+    stepVehicle(truck.body, truck.spec, truck.ctl, 1/30, scene.statics, true);
+    assert(!obbVsObb({...truck.body, hl: truck.spec.length/2, hw: truck.spec.width/2},
+      {...taxi.body, hl: taxi.spec.length/2, hw: taxi.spec.width/2}), 'merge without contacting the taxi');
+  }
+  assert.equal(truck.departureBay, undefined, 'finish the loaded merge while the taxi remains parked');
 }
 
 // A driveway pickup one block from a flatbed whose rear corner overhangs
