@@ -1,7 +1,7 @@
 import { lotLayout } from '../src/shared/world/parkingLayout';
 import { legallyParked } from '../src/server/game/ai/parking';
 import type { Vehicle } from '../src/server/game/entities';
-import { leaveParking, preparePickupExit, yieldToFlatbed } from '../src/server/game/ai/manoeuvres';
+import { clearFlatbedSide, leaveParking, preparePickupExit, yieldToFlatbed } from '../src/server/game/ai/manoeuvres';
 import { driveways, insideApron, restrictedCurb } from '../src/shared/world/driveway';
 import { buildSnapshot } from '../src/server/game/systems/snapshot';
 import { drawTow } from '../src/client/hud/impoundIcon';
@@ -748,4 +748,57 @@ for (const persistentQueue of [false, true]) {
   }
   assert(hitched && record.slot === 'parking:' + record.impoundBay, 'remove the abandoned car from a full lot aisle and deliver it');
   assert(neighbours.every(v => legallyParked(scene,v)), 'the parked row stays in its stalls');
+}
+
+// A driver boxed against the side of a stopped flatbed must check the
+// adjacent lane, then steer out when the oncoming vehicle clears.
+{
+  const scene = new World(1337);
+  const road = scene.city.segs.find(s => s.axis === 'h' && s.parking && s.lanes === 1 && s.x1-s.x0 > 70)!;
+  const lane = laneOf(scene, road, -1, 0), x = (road.x0+road.x1)/2;
+  const truck = spawnVehicle(scene,vehicleIndex('towtruck'),x,lane.sy,Math.PI);
+  const operator = spawnPed(scene,pedIndex('civilian'),x,lane.sy);
+  seatPed(scene,operator,truck,0); truck.recoveryDriver = operator.id;
+  const pickup = spawnVehicle(scene,vehicleIndex('pickup'),x+1.4,lane.sy+2.65,Math.PI);
+  const driver = spawnPed(scene,pedIndex('civilian'),pickup.body.x,pickup.body.y);
+  seatPed(scene,driver,pickup,0);
+  const oncoming = spawnVehicle(scene,vehicleIndex('van'),x-10,pickup.body.y+1.5,0);
+  oncoming.body.vx = 5;
+  scene.rebuildHashes();
+  assert(!clearFlatbedSide(scene,pickup,truck),'wait while oncoming traffic occupies the escape path');
+  removeVehicle(scene,oncoming);
+  let steeredOut = false;
+  for (let tick = 0; tick < 30*10 && pickup.body.x > x-9; tick++) {
+    scene.time += 1/30; scene.rebuildHashes(); cruise(scene,pickup,driver,1/30);
+    steeredOut ||= driver.ai!.drive?.why === 'clearing side of flatbed';
+    stepVehicle(pickup.body,pickup.spec,pickup.ctl,1/30,scene.statics,true);
+    assert(!obbVsObb({...pickup.body, hl: pickup.spec.length/2, hw: pickup.spec.width/2},
+      {...truck.body, hl: truck.spec.length/2, hw: truck.spec.width/2}), 'pickup clears the bed without contact');
+  }
+  assert(steeredOut && pickup.body.x < x-8,'occupied pickup drives clear of the stopped truck');
+}
+
+// Dispatch to a truck-sized obstruction near a junction, with the flatbed
+// already parallel to it and another vehicle occupying the curb strip.
+{
+  const scene = new World(1337), yard = impound(scene.city)!;
+  const road = scene.city.segs.filter(s => s.axis === 'h' && s.parking && s.x1-s.x0 > 70)
+    .sort((a,b) => Math.hypot(a.x0-yard.x,a.y0-yard.y)-Math.hypot(b.x0-yard.x,b.y0-yard.y))[0];
+  const lane = laneOf(scene,road,-1,0), x = road.x0 + 23;
+  const target = spawnVehicle(scene,vehicleIndex('pickup'),x,road.y0,Math.PI-0.16,0,{owner:'house:2'});
+  const taxi = spawnVehicle(scene,vehicleIndex('taxi'),x-4,road.y0-road.width/2+1,Math.PI,0,{owner:'house:3'});
+  const record = scene.registry.get(target)!;
+  let staged = false, hitched = false;
+  for (let tick=0; tick<30*299 && !record.slot; tick++) {
+    scene.time += 1/30; scene.rebuildHashes(); updateTowing(scene,1/30);
+    const truck = [...scene.vehicles.values()].find(v => v.recoveryDriver)!;
+    if (!staged && activeTow(scene) && truck.departureBay === undefined) {
+      Object.assign(truck.body,{x:x-2, y:lane.sy-1, angle:target.body.angle, vx:0, vy:0, av:0});
+      staged = true;
+    }
+    updateVehicles(scene,1/30); scene.rebuildHashes(); resolveContacts(scene);
+    hitched ||= target.towedBy === truck.id;
+  }
+  assert(staged && hitched && record.slot === 'parking:'+record.impoundBay,'complete the parallel street pickup and delivery');
+  assert(Math.abs(taxi.body.x-(x-4)) < 0.2,'flatbed leaves the curbside taxi in place');
 }

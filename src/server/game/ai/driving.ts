@@ -3,7 +3,7 @@ import { followTowPass, towPass } from './towPass';
 import { playerBlocksLane } from './roadObstruction';
 import { planJunctionPass } from './junctionPass';
 import { feederRoute } from '../../../shared/world/busRoute';
-import { turnToPickup, clearTowJunction, yieldToFlatbed, parkingGoal, enterLot, leaveParking, recovering, resolveStandoff, startDetour } from './manoeuvres';
+import { turnToPickup, clearTowJunction, clearFlatbedSide, yieldToFlatbed, parkingGoal, enterLot, leaveParking, recovering, resolveStandoff, startDetour } from './manoeuvres';
 import { chooseCurb } from './parking';
 import type { Destination } from './commute';
 import { angleDiff, clamp } from '../../../shared/math';
@@ -464,6 +464,13 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   d.sampledAt = w.time;
   d.stoppedSince = Math.hypot(v.body.vx, v.body.vy) < 0.6 ? d.stoppedSince ?? w.time : undefined;
   d.blocker = undefined;
+  if (!panic && !v.recoveryDriver && Math.abs(forwardSpeed(v.body)) < 3) {
+    let escaping = false;
+    w.vehiclesNear(v.body.x,v.body.y,10, other => {
+      if (!escaping && other.recoveryDriver) escaping = clearFlatbedSide(w,v,other);
+    });
+    if (escaping) { d.why = 'clearing side of flatbed'; return; }
+  }
   const towCap = yieldToFlatbed(w, v, d.pts);
   if (towCap < 0.3) {
     v.ctl.handbrake = true; v.ctl.throttle = v.ctl.steer = 0;

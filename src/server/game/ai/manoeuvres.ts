@@ -844,6 +844,38 @@ function reserveSwing(w: World, truck: Vehicle, step: Maneuver) {
   towSweep.set(w, {truck, boxes, until:w.time+0.8});
 }
 
+// A driver caught alongside a stopped flatbed may need to leave its
+// turning space before either vehicle can continue.
+export function clearFlatbedSide(w: World, v: Vehicle, truck: Vehicle) {
+  const b = v.body, t = truck.body;
+  if (!truck.recoveryDriver || v === truck || !w.map.onRoad(b.x, b.y) ||
+      Math.hypot(t.vx, t.vy) > 0.7 || Math.abs(forwardSpeed(b)) > 3 ||
+      Math.abs(Math.cos(b.angle - t.angle)) < 0.8) return false;
+  const dx = b.x-t.x, dy = b.y-t.y;
+  const side = dy*Math.cos(t.angle) - dx*Math.sin(t.angle);
+  if (Math.abs(dx*Math.cos(t.angle) + dy*Math.sin(t.angle)) > truck.spec.length/2 ||
+      Math.abs(side) < truck.spec.width/2 || Math.abs(side) > (v.spec.width+truck.spec.width)/2 + 1.6) return false;
+  const away = Math.sign(dy*Math.cos(b.angle) - dx*Math.sin(b.angle));
+  const step = waypoint(b.x,b.y,Math.cos(b.angle),Math.sin(b.angle));
+  step.onStreet = true;
+  const nearby = surroundings(w,v);
+  for (const steer of [0.3, 0.55, 0.16, 0.08]) {
+    const move = {speed: 2.5, steer: steer*away};
+    const end = rollout(w,v,b,move,16,step,nearby);
+    if (!end) continue;
+    const gain = ((end.y-b.y)*Math.cos(t.angle) - (end.x-b.x)*Math.sin(t.angle))*Math.sign(side);
+    if (gain < 0.08) continue;
+    // Include the space to straighten after turning out, especially when
+    // the escape borrows a lane with approaching traffic.
+    if (!rollout(w,v,end,{speed: 2.5, steer: 0},12,step,nearby,1.6)) continue;
+    v.ctl.handbrake = false;
+    v.ctl.throttle = throttle(b,move.speed);
+    v.ctl.steer = move.steer;
+    return true;
+  }
+  return false;
+}
+
 export function yieldToFlatbed(w: World, v: Vehicle, points: DriveState['pts']) {
   const sweep = towSweep.get(w);
   if (!sweep || w.time > sweep.until || v === sweep.truck || Math.hypot(v.body.x-sweep.truck.body.x,v.body.y-sweep.truck.body.y)>45) return Infinity;
@@ -1238,8 +1270,16 @@ export function recoverPickup(w: World, job: Pickup, dt: number): boolean {
     const nearby = surroundings(w, truck);
     state.plan = undefined;
     state.back = undefined;
-    for (const delta of [2.45, -2.45, 1.6, -1.6, 0]) {
-      const heading = bearing + Math.PI + (state.side % 2 ? -delta : delta);
+    const headings = [2.45, -2.45, 1.6, -1.6, 0].map(delta =>
+      bearing + Math.PI + (state.side % 2 ? -delta : delta));
+    // Alongside a road pickup, pull ahead in the current direction so the
+    // rear of the bed can reach the target without turning across traffic.
+    if (w.map.onRoad(car.body.x,car.body.y) && Math.abs(Math.cos(bearing-b.angle)) < 0.7) {
+      const road = w.map.nearestSegment(car.body.x,car.body.y).seg;
+      const axis = road.axis === 'h' ? 0 : Math.PI/2;
+      headings.unshift(Math.cos(b.angle-axis) >= 0 ? axis : axis+Math.PI);
+    }
+    for (const heading of headings) {
       const hx = Math.cos(heading), hy = Math.sin(heading);
       const yaw = car.body.angle - heading;
       const projectedLength = Math.abs(Math.cos(yaw)) * car.spec.length + Math.abs(Math.sin(yaw)) * car.spec.width;
