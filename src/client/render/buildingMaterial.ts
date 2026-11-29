@@ -60,7 +60,9 @@ export function buildingMaterial(): { mat: THREE.MeshLambertMaterial; uniforms: 
             }
           } else {
             col = vWall;
-            float u = abs(vGN.x) > 0.5 ? vGW.z : vGW.x;
+            // Along the wall: world z or x for a wall square to the map; a turned building's wall
+            // (a hand-made map) runs along its own direction.
+            float u = abs(vGN.x) > 0.999 ? vGW.z : abs(vGN.z) > 0.999 ? vGW.x : dot(vGW.xz, normalize(vec2(-vGN.z, vGN.x)));
             float v = vGW.y;
             float density = vWin.x;
             float floorH = kind > 1.5 ? 2.8 : 3.3;

@@ -2,6 +2,8 @@
 import type { Rect } from '../math';
 import { Rng } from '../rng';
 import { type Block, type City, LAND0, LAND1, MAP_SIZE, type ParkSpot, type RoadNode, type Segment } from './cityTypes';
+import { buildAuthoredCity } from './authored';
+import { inPoly } from './mapTypes';
 import { WORLD } from './worldSpec';
 import { LotBuilder } from './lotgen';
 import { placeFixtures } from './fixtures';
@@ -40,6 +42,8 @@ function curbSpots(segs: Segment[], nodes: RoadNode[]): ParkSpot[] {
 }
 
 export function generateCity(seed: number): City {
+  // A hand-made map (world/authored.ts): built from the universe's data, not generated.
+  if (WORLD.map) return buildAuthoredCity(WORLD.map, seed);
   const rng = new Rng(seed);
   const layout = genLayout(rng);
   const { nodes, segs, bridges } = genGraph(layout);
@@ -123,6 +127,7 @@ export class CityMap {
   }
 
   zoneAt(x: number, y: number): number {
+    if (this.city.authored) return this.areaAt(x, y).zone;
     const c = this.cellAt(x, y);
     if (c < 0) return -1;
     const z = this.city.cellZone[c];
@@ -132,11 +137,13 @@ export class CityMap {
   }
 
   districtAt(x: number, y: number): number {
+    if (this.city.authored) return this.areaAt(x, y).district;
     const c = this.cellAt(x, y);
     return c < 0 ? -1 : this.city.cellDistrict[c];
   }
 
   blockAt(x: number, y: number): Block | null {
+    if (this.city.authored) return this.city.blocks.find((b) => x >= b.rect.x0 && x <= b.rect.x1 && y >= b.rect.y0 && y <= b.rect.y1) ?? null;
     const c = this.cellAt(x, y);
     if (c < 0) return null;
     const bi = this.city.cellBlock[c];
@@ -149,6 +156,8 @@ export class CityMap {
   isWater(x: number, y: number): boolean {
     if (x >= LEVEL_BAND) return false; // an upper floor: dry
     if (x < LAND0 || x > LAND1 || y < LAND0 || y > LAND1) return this.city.edge === 'sea';
+    const a = this.city.authored;
+    if (a) return a.water.some((p) => inPoly(p, x, y)) && !this.onBridge(x, y);
     const r = this.river;
     if (r && y > r.y0 && y < r.y1) {
       for (const b of this.city.bridges) if (x >= b.x0 && x <= b.x1) return false;
@@ -161,6 +170,7 @@ export class CityMap {
 
   /** True when (x,y) lies on a road surface (not sidewalk/lot). */
   onRoad(x: number, y: number): boolean {
+    if (this.city.authored) return this.roadUnder(x, y, false) !== null;
     if (this.isWater(x, y)) return false;
     const c = this.cellAt(x, y);
     if (c < 0) return true;
@@ -200,6 +210,13 @@ export class CityMap {
     }
     for (const si of near) {
       const s = this.city.segs[si];
+      if (s.ux !== undefined) {
+        // A road at an angle (a hand-made map): project onto it.
+        const len = segLength(s), t = Math.max(0, Math.min(len, (x - s.x0) * s.ux + (y - s.y0) * s.uy!));
+        const d = (s.x0 + s.ux * t - x) ** 2 + (s.y0 + s.uy! * t - y) ** 2;
+        if (d < bd) { bd = d; best = s; bt = t; }
+        continue;
+      }
       const len = s.axis === 'h' ? s.x1 - s.x0 : s.y1 - s.y0;
       const along = s.axis === 'h' ? x - s.x0 : y - s.y0;
       const t = Math.max(0, Math.min(len, along));
@@ -209,4 +226,33 @@ export class CityMap {
     }
     return { seg: best, t: bt, d: Math.sqrt(bd) };
   }
+
+  // A hand-made map's lookups (world/authored.ts): by its polygons and roads instead of the grid.
+  private areaAt(x: number, y: number): { zone: number; district: number } {
+    const a = this.city.authored!;
+    return a.areas.find((ar) => inPoly(ar.poly, x, y)) ?? { zone: a.defaultZone, district: a.defaultDistrict };
+  }
+
+  /** The road (a hand-made map's) whose surface is under (x, y), with its sidewalks if asked. */
+  roadUnder(x: number, y: number, walks: boolean): Segment | null {
+    for (const s of this.city.segs) {
+      const ux = s.ux ?? (s.axis === 'h' ? 1 : 0), uy = s.uy ?? (s.axis === 'v' ? 1 : 0);
+      const dx = x - s.x0, dy = y - s.y0, t = dx * ux + dy * uy, len = segLength(s);
+      const half = s.width / 2 + (walks ? s.sidewalk ?? 0 : 0);
+      if (t < -half || t > len + half) continue;
+      if (Math.abs(-dx * uy + dy * ux) <= half) return s;
+    }
+    return null;
+  }
+
+  private onBridge(x: number, y: number): boolean {
+    const s = this.roadUnder(x, y, true);
+    return !!s?.bridge;
+  }
+}
+
+/** A road's length, centre to centre (any angle). */
+export function segLength(s: Segment): number {
+  const dx = s.x1 - s.x0, dy = s.y1 - s.y0;
+  return Math.sqrt(dx * dx + dy * dy);
 }

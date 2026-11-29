@@ -5,6 +5,7 @@ import { fixtureRect } from '../../shared/world/fixtures';
 import type { CityMap } from '../../shared/world/city';
 import { LAND0, LAND1, MAP_SIZE } from '../../shared/world/cityTypes';
 import { turfGang } from '../../shared/world/gangTurf';
+import { drawAuthoredMap } from './mapArtAuthored';
 
 export const MAP_COLORS = { water: '#0e2431', land: '#15181d', road: '#3a404a', arterial: '#4b525e', rock: '#3a2a22', rail: '#8f96a3', station: '#d8dde6' };
 
@@ -40,6 +41,8 @@ export function bakeCityMap(map: CityMap, scale: number): HTMLCanvasElement {
   ctx.scale(scale, scale);
   ctx.fillStyle = MAP_COLORS.land;
   ctx.fillRect(LAND0, LAND0, LAND1 - LAND0, LAND1 - LAND0);
+  // A hand-made map draws its own (mapArtAuthored.ts): roads and buildings at any angle.
+  if (city.authored) { drawAuthoredMap(ctx, map); ctx.restore(); return c; }
   ctx.fillStyle = MAP_COLORS.water;
   if (map.river) ctx.fillRect(0, map.river.y0, MAP_SIZE, map.river.y1 - map.river.y0);
   for (const b of city.blocks) {

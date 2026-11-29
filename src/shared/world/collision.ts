@@ -9,7 +9,8 @@ import { gangSpots } from './gangSpots';
 import { WORLD_X } from './levels';
 import { KIND, massesFor } from './massing';
 import { wayCollision } from './ways';
-import { type Box2, type Hit, type RayHit, obbVsAabb, obbVsCircle, rayAabb, rayCircle } from './shapes';
+import { type Box2, circleVsObb2, type Hit, obbVsAabb, obbVsCircle, obbVsObb2, rayAabb, rayCircle, type RayHit, rayObb2 } from './shapes';
+import { inObb } from './mapTypes';
 import { cliff, grade, groundZ, type Terrain, terrainHit } from './terrain';
 
 /** `gate` on a Box2: a box that can open (a vault door: its interior's index); open gates are passed through. */
@@ -49,7 +50,8 @@ export class StaticWorld {
     // Walk-in buildings: their room's walls (with the door gap), furniture and the solid rest,
     // instead of one solid box.
     const open = new Set(city.interiors.map((i) => i.building));
-    city.buildings.forEach((b, bi) => { if (!open.has(bi)) this.addBox({ ...b.rect, h: b.h }); });
+    // A turned building (a hand-made map) carries its exact box.
+    city.buildings.forEach((b, bi) => { if (!open.has(bi)) this.addBox({ ...b.rect, h: b.h, ...(b.obb ? { o: b.obb } : {}) }); });
     city.interiors.forEach((i, k) => {
       for (const w of [...i.walls, ...i.rest]) this.addBox({ ...w.rect, h: w.h });
       for (const p of i.props) if (!FLAT_PROPS.has(p.kind)) this.addBox({ ...p.rect, h: p.h });
@@ -60,7 +62,7 @@ export class StaticWorld {
         for (const p of fl.props) if (!FLAT_PROPS.has(p.kind)) this.addBox({ ...p.rect, h: p.h });
       }
     });
-    for (const o of city.obstacles) this.addBox({ ...o.rect, h: o.h });
+    for (const o of city.obstacles) this.addBox({ ...o.rect, h: o.h, ...(o.obb ? { o: o.obb } : {}) });
     // A friend's card table out in the yard (world/tables.ts; tables indoors are their room's props).
     for (const t of city.tables) if (t.yard) this.addBox({ ...t.rect, h: 0.8 });
     // Payphone booths are solid (they don't get knocked over): the booth's body, square to the kerb,
@@ -92,7 +94,7 @@ export class StaticWorld {
     city.buildings.forEach((b, bi) => {
       for (const m of massesFor(b, city.seed, bi)) {
         // A house's pitched roof: it sits on the ridge, half a metre or so above the eaves.
-        const id = this.roofs.push({ ...m.r, h: m.h + (m.kind === KIND.house ? 0.8 : 0), bi }) - 1;
+        const id = this.roofs.push({ ...m.r, h: m.h + (m.kind === KIND.house ? 0.8 : 0), bi, ...(m.o ? { o: m.o } : {}) }) - 1;
         const [i0, j0, i1, j1] = StaticWorld.cellRange(m.r.x0, m.r.y0, m.r.x1, m.r.y1);
         for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) this.roofCells[j * N + i].push(id);
       }
@@ -131,7 +133,7 @@ export class StaticWorld {
     let top = 0;
     for (const id of this.roofCells[Math.floor(y / CELL) * N + Math.floor(x / CELL)]) {
       const r = this.roofs[id];
-      if (r.h > top && x >= r.x0 + inset && x <= r.x1 - inset && y >= r.y0 + inset && y <= r.y1 - inset) top = r.h;
+      if (r.h > top && (r.o ? inObb(r.o, x, y, inset) : x >= r.x0 + inset && x <= r.x1 - inset && y >= r.y0 + inset && y <= r.y1 - inset)) top = r.h;
     }
     return top;
   }
@@ -142,7 +144,7 @@ export class StaticWorld {
     let best = -1, top = 0;
     for (const id of this.roofCells[Math.floor(y / CELL) * N + Math.floor(x / CELL)]) {
       const r = this.roofs[id];
-      if (r.h > top && x >= r.x0 + inset && x <= r.x1 - inset && y >= r.y0 + inset && y <= r.y1 - inset) { top = r.h; best = r.bi; }
+      if (r.h > top && (r.o ? inObb(r.o, x, y, inset) : x >= r.x0 + inset && x <= r.x1 - inset && y >= r.y0 + inset && y <= r.y1 - inset)) { top = r.h; best = r.bi; }
     }
     return best;
   }
@@ -193,6 +195,11 @@ export class StaticWorld {
     let hit: Hit | null = null;
     this.near(p.x - r, p.y - r, p.x + r, p.y + r, (b) => {
       if (b.h <= z) return;
+      if (b.o) {
+        const h = circleVsObb2(p.x, p.y, r, b.o);
+        if (h) { p.x += h.nx * h.depth; p.y += h.ny * h.depth; hit = h; }
+        return;
+      }
       const cx = Math.max(b.x0, Math.min(p.x, b.x1)), cy = Math.max(b.y0, Math.min(p.y, b.y1));
       let dx = p.x - cx, dy = p.y - cy;
       const d2 = dx * dx + dy * dy;
@@ -234,7 +241,7 @@ export class StaticWorld {
     for (let pass = 0; pass < 2; pass++) {
       this.near(o.x - ex - 1, o.y - ey - 1, o.x + ex + 1, o.y + ey + 1, (b) => {
         if (b.h <= z) return;
-        const h = obbVsAabb(o.x, o.y, c, s, hl, hw, b);
+        const h = b.o ? obbVsObb2(o.x, o.y, c, s, hl, hw, b.o) : obbVsAabb(o.x, o.y, c, s, hl, hw, b);
         if (!h) return;
         o.x += h.nx * h.depth; o.y += h.ny * h.depth;
         if (!worst || h.depth > worst.depth) worst = h;
@@ -269,7 +276,7 @@ export class StaticWorld {
       const ax = x0 + dx * ta, ay = y0 + dy * ta, bx = x0 + dx * tb, by = y0 + dy * tb;
       this.near(Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by), (b) => {
         if (b.h <= z) return;
-        const h = rayAabb(x0, y0, dx, dy, b);
+        const h = b.o ? rayObb2(x0, y0, dx, dy, b.o) : rayAabb(x0, y0, dx, dy, b);
         if (h && (!out.best || h.t < out.best.t)) out.best = h;
       }, (c) => {
         if (c.h <= z) return;

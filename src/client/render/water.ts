@@ -66,6 +66,33 @@ export class Water {
     if (r) plane(LAND0, r.y0, LAND1, r.y1);
     for (const p of map.city.ponds) plane(p.x0, p.y0, p.x1, p.y1);
     if (r) this.bridges(scene, map, r);
+    // A hand-made map's rivers and ponds: its own polygons (y flipped so the face turns up).
+    for (const w of map.city.authored?.water ?? []) {
+      const shape = new THREE.Shape(w.map((p) => new THREE.Vector2(p.x, -p.y)));
+      const m = new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2), mat);
+      m.position.y = 0.03;
+      m.receiveShadow = true;
+      scene.add(m);
+    }
+    if (map.city.authored) this.turnedBridges(scene, map);
+  }
+
+  /** A hand-made map's bridges (roads at any angle over its water): a deck just over the water in
+   *  the road's colour (its parapets are solid obstacles: world/authored.ts). */
+  private turnedBridges(scene: THREE.Scene, map: CityMap): void {
+    const deckCol = { paved: '#3d3f42', brick: '#7a4636', dirt: '#8f7656' } as const;
+    for (const s of map.city.segs) {
+      if (!s.bridge) continue;
+      const len = Math.hypot(s.x1 - s.x0, s.y1 - s.y0), rot = Math.atan2(-(s.uy ?? 0), s.ux ?? 1);
+      const g = new THREE.Group();
+      g.position.set((s.x0 + s.x1) / 2, 0, (s.y0 + s.y1) / 2);
+      g.rotation.y = rot;
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(len, 0.06, s.width), new THREE.MeshLambertMaterial({ color: deckCol[s.surface ?? 'paved'] }));
+      deck.position.y = 0.04;
+      deck.receiveShadow = true;
+      g.add(deck);
+      scene.add(g);
+    }
   }
 
   private bridges(scene: THREE.Scene, map: CityMap, r: { y0: number; y1: number }): void {

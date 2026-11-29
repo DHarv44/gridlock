@@ -6,6 +6,7 @@ import { LAND0, LAND1, LANE_W, MAP_SIZE, type Segment } from '../../shared/world
 import { WORLD } from '../../shared/world/worldSpec';
 import { hasWild, paintRelief } from './groundRelief';
 import { boardwalk, grid, paintLot } from './lotPaint';
+import { paintAuthored } from './authoredPaint';
 
 export const CHUNK = 128;
 export const PX = 4; // pixels per metre
@@ -50,72 +51,76 @@ export function* paintChunk(map: CityMap, cx: number, cy: number, canvas: HTMLCa
     rect(LAND0 - 3, LAND0 - 3, LAND1 + 3, LAND1 + 3, '#2c5866');
   }
   rect(LAND0, LAND0, LAND1, LAND1, WORLD.ground);
-  // Open country's ground from the lie of the land (groundRelief.ts); towns and roads go over it.
-  if (hasWild()) { yield* paintRelief(ctx, map, X0, Y0, CHUNK); grain(ctx, map, cx, cy); yield; }
-  const r = map.river;
-  if (r && inView(0, r.y0, MAP_SIZE, r.y1)) {
-    // Embankment: concrete in a modern city, a muddy bank before.
-    rect(X0, r.y0 - 1.5, X1, r.y1 + 1.5, WORLD.modern ? '#8c8a82' : '#6e5a40');
-    rect(X0, r.y0, X1, r.y1, WATER);
-  }
+  // A hand-made map paints its own ground, water and roads at any angle (authoredPaint.ts).
+  if (city.authored) paintAuthored(ctx, map, inView, (cy * 4099 + cx) * 7907 + 11);
+  else {
+    // Open country's ground from the lie of the land (groundRelief.ts); towns and roads go over it.
+    if (hasWild()) { yield* paintRelief(ctx, map, X0, Y0, CHUNK); grain(ctx, map, cx, cy); yield; }
+    const r = map.river;
+    if (r && inView(0, r.y0, MAP_SIZE, r.y1)) {
+      // Embankment: concrete in a modern city, a muddy bank before.
+      rect(X0, r.y0 - 1.5, X1, r.y1 + 1.5, WORLD.modern ? '#8c8a82' : '#6e5a40');
+      rect(X0, r.y0, X1, r.y1, WATER);
+    }
 
-  // A railway's own corridor (world/corridors.ts): a paved alley under the viaduct.
-  for (const [lines, v] of [[city.xs, true], [city.ys, false]] as const) {
-    for (const l of lines) {
-      if (!l.rail) continue;
-      const r = v ? { x0: l.pos - l.width / 2, x1: l.pos + l.width / 2, y0: LAND0, y1: LAND1 } : { x0: LAND0, x1: LAND1, y0: l.pos - l.width / 2, y1: l.pos + l.width / 2 };
-      if (!inView(r.x0, r.y0, r.x1, r.y1)) continue;
-      rect(r.x0, r.y0, r.x1, r.y1, WORLD.modern ? '#6f6c66' : '#6e5a40');
-      ctx.fillStyle = 'rgba(0,0,0,0.07)';
-      for (let a = Math.floor((v ? Math.max(r.y0, Y0) : Math.max(r.x0, X0)) / 2.4) * 2.4; a < (v ? Math.min(r.y1, Y1) : Math.min(r.x1, X1)); a += 2.4) {
-        if (v) ctx.fillRect(r.x0, a, r.x1 - r.x0, 0.12); else ctx.fillRect(a, r.y0, 0.12, r.y1 - r.y0);
+    // A railway's own corridor (world/corridors.ts): a paved alley under the viaduct.
+    for (const [lines, v] of [[city.xs, true], [city.ys, false]] as const) {
+      for (const l of lines) {
+        if (!l.rail) continue;
+        const r = v ? { x0: l.pos - l.width / 2, x1: l.pos + l.width / 2, y0: LAND0, y1: LAND1 } : { x0: LAND0, x1: LAND1, y0: l.pos - l.width / 2, y1: l.pos + l.width / 2 };
+        if (!inView(r.x0, r.y0, r.x1, r.y1)) continue;
+        rect(r.x0, r.y0, r.x1, r.y1, WORLD.modern ? '#6f6c66' : '#6e5a40');
+        ctx.fillStyle = 'rgba(0,0,0,0.07)';
+        for (let a = Math.floor((v ? Math.max(r.y0, Y0) : Math.max(r.x0, X0)) / 2.4) * 2.4; a < (v ? Math.min(r.y1, Y1) : Math.min(r.x1, X1)); a += 2.4) {
+          if (v) ctx.fillRect(r.x0, a, r.x1 - r.x0, 0.12); else ctx.fillRect(a, r.y0, 0.12, r.y1 - r.y0);
+        }
       }
     }
-  }
-  // Roads (trails: packed dirt).
-  for (const s of city.segs) {
-    const hw = s.width / 2;
-    const x0 = Math.min(s.x0, s.x1) - (s.axis === 'v' ? hw : 0), x1 = Math.max(s.x0, s.x1) + (s.axis === 'v' ? hw : 0);
-    const y0 = Math.min(s.y0, s.y1) - (s.axis === 'h' ? hw : 0), y1 = Math.max(s.y0, s.y1) + (s.axis === 'h' ? hw : 0);
-    if (!inView(x0, y0, x1, y1)) continue;
-    rect(x0, y0, x1, y1, s.trail || !WORLD.modern ? TRAIL() : s.lanes > 1 ? ASPHALT_ART : ASPHALT);
-    if (s.bridge) {
-      const kerb = WORLD.modern ? '#9a978e' : '#6a4e34';
-      rect(x0 - 1.2, y0, x0, y1, kerb);
-      rect(x1, y0, x1 + 1.2, y1, kerb);
+    // Roads (trails: packed dirt).
+    for (const s of city.segs) {
+      const hw = s.width / 2;
+      const x0 = Math.min(s.x0, s.x1) - (s.axis === 'v' ? hw : 0), x1 = Math.max(s.x0, s.x1) + (s.axis === 'v' ? hw : 0);
+      const y0 = Math.min(s.y0, s.y1) - (s.axis === 'h' ? hw : 0), y1 = Math.max(s.y0, s.y1) + (s.axis === 'h' ? hw : 0);
+      if (!inView(x0, y0, x1, y1)) continue;
+      rect(x0, y0, x1, y1, s.trail || !WORLD.modern ? TRAIL() : s.lanes > 1 ? ASPHALT_ART : ASPHALT);
+      if (s.bridge) {
+        const kerb = WORLD.modern ? '#9a978e' : '#6a4e34';
+        rect(x0 - 1.2, y0, x0, y1, kerb);
+        rect(x1, y0, x1 + 1.2, y1, kerb);
+      }
     }
-  }
-  for (const n of city.nodes) {
-    if (!inView(n.x - n.wv, n.y - n.wh, n.x + n.wv, n.y + n.wh)) continue;
-    rect(n.x - n.wv / 2, n.y - n.wh / 2, n.x + n.wv / 2, n.y + n.wh / 2, !WORLD.modern || n.segs.every((si) => city.segs[si].trail) ? TRAIL() : ASPHALT);
-  }
-  if (WORLD.modern) for (const s of city.segs) if (!s.trail) roadWear(ctx, s, inView);
+    for (const n of city.nodes) {
+      if (!inView(n.x - n.wv, n.y - n.wh, n.x + n.wv, n.y + n.wh)) continue;
+      rect(n.x - n.wv / 2, n.y - n.wh / 2, n.x + n.wv / 2, n.y + n.wh / 2, !WORLD.modern || n.segs.every((si) => city.segs[si].trail) ? TRAIL() : ASPHALT);
+    }
+    if (WORLD.modern) for (const s of city.segs) if (!s.trail) roadWear(ctx, s, inView);
 
-  // Blocks and lots.
-  for (const b of city.blocks) {
-    const br = b.rect;
-    if (!inView(br.x0, br.y0, br.x1, br.y1)) continue;
-    const z = ZONES[b.zone];
-    if (z.layout === 'wild') continue; // painted by the lie of the land, above
-    rect(br.x0, br.y0, br.x1, br.y1, z.sidewalk);
-    if (WORLD.modern) {
-      grid(ctx, { x0: br.x0 + 0.4, y0: br.y0 + 0.4, x1: br.x1 - 0.4, y1: br.y1 - 0.4 }, 1.5, 'rgba(0,0,0,0.08)');
-      // Curb edge.
-      ctx.strokeStyle = 'rgba(0,0,0,0.25)';
-      ctx.lineWidth = 0.25;
-      ctx.strokeRect(br.x0 + 0.12, br.y0 + 0.12, br.x1 - br.x0 - 0.24, br.y1 - br.y0 - 0.24);
-    } else if (z.busy) boardwalk(ctx, br); // a town's plank walks; elsewhere bare ground
+    // Blocks and lots.
+    for (const b of city.blocks) {
+      const br = b.rect;
+      if (!inView(br.x0, br.y0, br.x1, br.y1)) continue;
+      const z = ZONES[b.zone];
+      if (z.layout === 'wild') continue; // painted by the lie of the land, above
+      rect(br.x0, br.y0, br.x1, br.y1, z.sidewalk);
+      if (WORLD.modern) {
+        grid(ctx, { x0: br.x0 + 0.4, y0: br.y0 + 0.4, x1: br.x1 - 0.4, y1: br.y1 - 0.4 }, 1.5, 'rgba(0,0,0,0.08)');
+        // Curb edge.
+        ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+        ctx.lineWidth = 0.25;
+        ctx.strokeRect(br.x0 + 0.12, br.y0 + 0.12, br.x1 - br.x0 - 0.24, br.y1 - br.y0 - 0.24);
+      } else if (z.busy) boardwalk(ctx, br); // a town's plank walks; elsewhere bare ground
 
-    for (const li of b.lots) paintLot(ctx, city.lots[li], z.ground);
-  }
-  // Ponds, with a muddy shore.
-  for (const p of city.ponds) {
-    if (!inView(p.x0 - 2, p.y0 - 2, p.x1 + 2, p.y1 + 2)) continue;
-    rect(p.x0 - 1.4, p.y0 - 1.4, p.x1 + 1.4, p.y1 + 1.4, '#6a5a44');
-    rect(p.x0, p.y0, p.x1, p.y1, WATER);
-  }
+      for (const li of b.lots) paintLot(ctx, city.lots[li], z.ground);
+    }
+    // Ponds, with a muddy shore.
+    for (const p of city.ponds) {
+      if (!inView(p.x0 - 2, p.y0 - 2, p.x1 + 2, p.y1 + 2)) continue;
+      rect(p.x0 - 1.4, p.y0 - 1.4, p.x1 + 1.4, p.y1 + 1.4, '#6a5a44');
+      rect(p.x0, p.y0, p.x1, p.y1, WATER);
+    }
 
-  if (WORLD.modern) paintMarkings(ctx, map, inView);
+    if (WORLD.modern) paintMarkings(ctx, map, inView);
+  }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 0.12;
   ctx.globalCompositeOperation = 'overlay';

@@ -45,6 +45,8 @@ export class CityMeshes {
       const owner = open.has(bi) ? bi : -1;
       const ms = massesFor(b, city.seed, bi);
       masses.push(...ms.map((m) => ({ ...m, owner })));
+      // A turned building (a hand-made map) has no rooftop detail or graffiti spots yet.
+      if (b.obb) return;
       const lot = city.lots[b.lot];
       for (const batch of Object.values(out)) batch.owner = owner;
       const deco = decorate(b, lot, ms, rng, out);
@@ -61,7 +63,9 @@ export class CityMeshes {
     for (const o of city.obstacles) {
       if (o.kind === 'pump' || o.kind === 'pole') continue; // gas stations draw their own (gasStations.ts)
       const r = o.rect;
-      obs.add((r.x0 + r.x1) / 2, 0, (r.y0 + r.y1) / 2, r.x1 - r.x0, o.h, r.y1 - r.y0, o.color);
+      // Turned (a hand-made map); drawing only, so an angle is fine here.
+      if (o.obb) obs.add(o.obb.cx, 0, o.obb.cy, o.obb.hl * 2, o.h, o.obb.hw * 2, o.color, Math.atan2(-o.obb.uy, o.obb.ux));
+      else obs.add((r.x0 + r.x1) / 2, 0, (r.y0 + r.y1) / 2, r.x1 - r.x0, o.h, r.y1 - r.y0, o.color);
     }
     obs.build(scene);
     // Open country's buttes, mesas, outcrops and boulders; churches, barns, windmills, cacti...
@@ -81,14 +85,19 @@ export class CityMeshes {
     const { mat, uniforms } = buildingMaterial();
     const base = UNIT.box();
     const m4 = new THREE.Matrix4(), c = new THREE.Color();
+    const xa = new THREE.Vector3(), ya = new THREE.Vector3(0, 1, 0), za = new THREE.Vector3(), sv = new THREE.Vector3();
     for (const group of byTile(masses, (ms) => [(ms.r.x0 + ms.r.x1) / 2, (ms.r.y0 + ms.r.y1) / 2]).values()) {
       const n = group.length;
       const geo = base.clone();
       const wall = new Float32Array(n * 3), roof = new Float32Array(n * 3), win = new Float32Array(n * 3);
       const mesh = new THREE.InstancedMesh(geo, mat, n);
       group.forEach((ms, i) => {
-        const r = ms.r;
-        m4.makeScale(r.x1 - r.x0, ms.h - ms.base, r.y1 - r.y0).setPosition((r.x0 + r.x1) / 2, ms.base, (r.y0 + r.y1) / 2);
+        const r = ms.r, o = ms.o;
+        if (o) {
+          // Turned (a hand-made map): its length along (ux, uy), straight from the vectors, no angle.
+          xa.set(o.ux, 0, o.uy); za.set(-o.uy, 0, o.ux);
+          m4.makeBasis(xa, ya, za).scale(sv.set(o.hl * 2, ms.h - ms.base, o.hw * 2)).setPosition(o.cx, ms.base, o.cy);
+        } else m4.makeScale(r.x1 - r.x0, ms.h - ms.base, r.y1 - r.y0).setPosition((r.x0 + r.x1) / 2, ms.base, (r.y0 + r.y1) / 2);
         mesh.setMatrixAt(i, m4);
         if (ms.owner >= 0) ownInstance(ms.owner, mesh, i, m4);
         // Color.set() converts sRGB hex to the linear working space already.

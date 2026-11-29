@@ -4,6 +4,7 @@ import type { Way } from './wayTypes';
 import type { Railway } from './railgen';
 import type { TableSpot } from './tables';
 import type { Terrain } from './terrain';
+import type { AuthoredMap, Obb2, Pt, Surface } from './mapTypes';
 
 /** Map size and the land's edges come from the installed universe (worldSpec.ts). */
 export { LAND0, LAND1, MAP_SIZE } from './worldSpec';
@@ -49,6 +50,13 @@ export interface Segment {
   bridge: boolean;
   /** A trail through open country: a dirt road, no markings (roadgen.ts). */
   trail?: boolean;
+  /** A hand-made map's road (world/authored.ts) runs at any angle: its unit direction from a to b
+   *  (`axis` is then only the nearer of the two), what it's made of and its sidewalks. Generated
+   *  roads leave these out and run exactly along their axis. */
+  ux?: number; uy?: number;
+  surface?: Surface;
+  sidewalk?: number;
+  name?: string;
 }
 
 /** `wild`: open country (zone layout 'wild'): ground, rock formations, ponds. */
@@ -63,6 +71,8 @@ export interface Building {
   windows: number;
   sign?: string;
   lot: number;
+  /** Turned to any angle (a hand-made map): the exact box; `rect` then bounds it. */
+  obb?: Obb2;
 }
 
 export interface Lot {
@@ -105,6 +115,8 @@ export interface Obstacle {
   color: string;
   // pump islands, sign poles: gas stations; rock: open country's buttes and outcrops, cliffs at the edge
   kind: 'container' | 'fence' | 'wall' | 'crane' | 'pump' | 'pole' | 'rock';
+  /** Turned to any angle: the exact box; `rect` bounds it. */
+  obb?: Obb2;
 }
 
 export interface ParkSpot { x: number; y: number; angle: number; zone: number; lot?: number }
@@ -158,4 +170,16 @@ export interface City {
   tables: TableSpot[];
   /** The ground's height in open country (world/terrain.ts); absent: flat. */
   terrain?: Terrain;
+  /** Built from a hand-made map (world/authored.ts), not generated: its water, areas and ground,
+   *  read by CityMap's lookups and the ground painter. */
+  authored?: AuthoredCity;
+}
+
+export interface AuthoredCity {
+  map: AuthoredMap;
+  water: Pt[][];
+  /** Areas with the universe's zone and district resolved to indexes. */
+  areas: { poly: Pt[]; zone: number; district: number }[];
+  defaultZone: number;
+  defaultDistrict: number;
 }

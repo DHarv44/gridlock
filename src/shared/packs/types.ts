@@ -517,6 +517,9 @@ export interface WorldSpec {
    *  (world/terrain.ts), with its zones' mesas and gorges; towns, water and the railway stay level.
    *  Without it the world is flat. */
   terrain?: { scale: number };
+  /** A hand-made map (shared/world/mapTypes.ts): the city is built from it instead of generated
+   *  (roads and buildings at any angle, real places where they belong). */
+  map?: import('../world/mapTypes').AuthoredMap;
 }
 
 /** A railway along one road line. 'elevated': on a viaduct over the street (a city's L), on its own

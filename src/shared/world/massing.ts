@@ -5,8 +5,10 @@
 import type { Rect } from '../math';
 import { Rng } from '../rng';
 import type { Building } from './cityTypes';
+import type { Obb2 } from './mapTypes';
 
-export interface Mass { r: Rect; base: number; h: number; wall: string; roof: string; win: number; kind: number }
+/** `o`: a turned building's exact box (a hand-made map); `r` then bounds it. */
+export interface Mass { r: Rect; base: number; h: number; wall: string; roof: string; win: number; kind: number; o?: Obb2 }
 
 /** kind codes for the building shader: 0 flat roof, 1 corrugated (warehouse), 2 house. */
 export const KIND = { flat: 0, metal: 1, house: 2 } as const;
@@ -26,6 +28,8 @@ export function massesFor(b: Building, seed: number, bi: number): Mass[] {
   const win = b.kind === 'house' ? 0.25 : b.windows;
   const base = { wall: b.wall, roof: b.roof, win, kind: b.kind === 'house' ? KIND.house : b.kind === 'warehouse' || b.kind === 'hangar' ? KIND.metal : KIND.flat };
   const r = b.rect;
+  // A turned building is one block, as it's drawn on the map.
+  if (b.obb) return [{ ...base, r, o: b.obb, base: 0, h: b.kind === 'house' ? b.h - 1.6 : b.h }];
   if (b.kind === 'tower' && W(r) > 20 && D(r) > 20) {
     const podium = rng.range(7, 13);
     const ins = rng.range(2.5, Math.min(6, Math.min(W(r), D(r)) * 0.18));

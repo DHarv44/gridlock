@@ -1,7 +1,10 @@
-// Contact and ray tests between the static world's shapes (axis-aligned boxes, circles) and an
-// oriented box or a segment. Pure geometry; collision.ts re-exports them.
+// Contact and ray tests between the static world's shapes (axis-aligned boxes, circles, and the
+// turned boxes of a hand-made map) and an oriented box or a segment. Pure geometry; collision.ts
+// re-exports them.
+import type { Obb2 } from './mapTypes';
 
-export interface Box2 { x0: number; y0: number; x1: number; y1: number; h: number; gate?: number }
+/** `o`: the box is turned (a hand-made map's building); x0..y1 then only bound it. */
+export interface Box2 { x0: number; y0: number; x1: number; y1: number; h: number; gate?: number; o?: Obb2 }
 export interface Hit { nx: number; ny: number; depth: number }
 export interface RayHit { t: number; nx: number; ny: number }
 
@@ -70,4 +73,35 @@ export function rayCircle(x0: number, y0: number, dx: number, dy: number, cx: nu
   if (t < 0 || t > 1) return null;
   const hx = x0 + dx * t - cx, hy = y0 + dy * t - cy;
   return { t, nx: hx / r, ny: hy / r };
+}
+
+/** SAT between a moving OBB (centre, cos/sin of its angle, half extents) and a turned static box;
+ *  the minimum translation for the moving one. */
+export function obbVsObb2(x: number, y: number, c: number, s: number, hl: number, hw: number, o: Obb2): Hit | null {
+  const dx = x - o.cx, dy = y - o.cy;
+  const axes: [number, number][] = [[o.ux, o.uy], [-o.uy, o.ux], [c, s], [-s, c]];
+  let best = Infinity, nx = 0, ny = 0;
+  for (const [ax, ay] of axes) {
+    const ra = hl * Math.abs(c * ax + s * ay) + hw * Math.abs(-s * ax + c * ay);
+    const rb = o.hl * Math.abs(o.ux * ax + o.uy * ay) + o.hw * Math.abs(-o.uy * ax + o.ux * ay);
+    const d = dx * ax + dy * ay;
+    const ov = ra + rb - Math.abs(d);
+    if (ov <= 0) return null;
+    if (ov < best) { best = ov; const sg = d < 0 ? -1 : 1; nx = ax * sg; ny = ay * sg; }
+  }
+  return { nx, ny, depth: best };
+}
+
+/** A circle against a turned box: the push for the circle (away from the box), or null. */
+export function circleVsObb2(px: number, py: number, r: number, o: Obb2): Hit | null {
+  const h = obbVsCircle(o.cx, o.cy, o.ux, o.uy, o.hl, o.hw, { x: px, y: py, r });
+  return h ? { nx: -h.nx, ny: -h.ny, depth: h.depth } : null;
+}
+
+/** A segment (start, delta) against a turned box: done in the box's own frame. */
+export function rayObb2(x0: number, y0: number, dx: number, dy: number, o: Obb2): RayHit | null {
+  const rx = x0 - o.cx, ry = y0 - o.cy;
+  const h = rayAabb(rx * o.ux + ry * o.uy, -rx * o.uy + ry * o.ux, dx * o.ux + dy * o.uy, -dx * o.uy + dy * o.ux,
+    { x0: -o.hl, y0: -o.hw, x1: o.hl, y1: o.hw, h: 0 });
+  return h ? { t: h.t, nx: h.nx * o.ux - h.ny * o.uy, ny: h.nx * o.uy + h.ny * o.ux } : null;
 }
