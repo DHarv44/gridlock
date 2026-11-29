@@ -87,26 +87,19 @@ function rollout(w: World, v: Vehicle, from: Body, move: Move, steps: number, e:
         const x = b.x + c * end - s * side, y = b.y + s * end + c * side;
         if (w.map.onRoad(x, y)) continue;
         const gate = e.driveway;
-        if (!gate) {
-          // A stranded flatbed may already overhang a curb. Let that corner
-          // retreat toward the street, while checking the entire swept body.
-          if (!e.reenterStreet || w.map.isWater(x, y)) return;
-          const block = w.map.blockAt(x, y);
-          if (!block) return;
-          const pc = Math.cos(previous.angle), ps = Math.sin(previous.angle);
-          const px = previous.x + pc * end - ps * side, py = previous.y + ps * end + pc * side;
-          const r = block.rect;
-          if (w.map.blockAt(px, py) !== block) return;
-          const withdrawing = (b.x >= r.x1 && x > px) || (b.x <= r.x0 && x < px) ||
-            (b.y >= r.y1 && y > py) || (b.y <= r.y0 && y < py);
-          if (!withdrawing) return;
-          continue;
-        }
-        const dx = x - gate.x, dy = y - gate.y;
-        if (dx * gate.fx + dy * gate.fy > 0 && !insideApron(gate, x, y)) {
-          e.rejectedBy = 'curb';
-          return;
-        }
+        if (gate && ((x-gate.x)*gate.fx + (y-gate.y)*gate.fy <= 0 || insideApron(gate, x, y))) continue;
+        // A stranded flatbed may already overhang a curb. Let that corner
+        // retreat toward the street, while checking the entire swept body.
+        if (!e.reenterStreet || w.map.isWater(x, y)) { e.rejectedBy = 'curb'; return; }
+        const block = w.map.blockAt(x, y);
+        if (!block) return;
+        const pc = Math.cos(previous.angle), ps = Math.sin(previous.angle);
+        const px = previous.x + pc * end - ps * side, py = previous.y + ps * end + pc * side;
+        const r = block.rect;
+        if (w.map.blockAt(px, py) !== block) return;
+        const withdrawing = (b.x >= r.x1 && x > px) || (b.x <= r.x0 && x < px) ||
+          (b.y >= r.y1 && y > py) || (b.y <= r.y0 && y < py);
+        if (!withdrawing) return;
       }
     }
     if (e.road) {
@@ -160,7 +153,7 @@ function nextMove(w: World, v: Vehicle, e: Maneuver, nearby: ReturnType<typeof s
       const remaining = error(b, e);
       const cost = node.cost + (speed < 0 ? 1.2 : 1);
       const next = { b, parent: node, move, cost, time: node.time + 0.8, rank: cost + 2 * remaining };
-      if (e.completeTurn && reached(b, e)) {
+      if (e.completeTurn && reached(w, v, b, e)) {
         choice = next;
         break search;
       }
@@ -359,6 +352,48 @@ export function enterLot(w: World, v: Vehicle, goal: Destination, dt: number): b
 }
 
 const departures = new WeakMap<Vehicle, { bay: number; steps: Maneuver[]; retreat?: Maneuver; blocked: number; backing?: {x: number; y: number; distance: number} }>();
+// At a driveway pickup the rear of the bed can be at the opening while
+// the cab is across the road. Plan from that pose directly into a travel lane.
+export function preparePickupExit(w: World, truck: Vehicle, car: Vehicle): boolean {
+  const b = truck.body;
+  for (const [lot, gate] of driveways(w.map)) {
+    const dx = b.x - gate.x, dy = b.y - gate.y;
+    const depth = dx * gate.fx + dy * gate.fy;
+    const side = dy * gate.fx - dx * gate.fy;
+    const cross = Math.cos(b.angle) * gate.fx + Math.sin(b.angle) * gate.fy;
+    const reach = truck.spec.length / 2 + car.spec.length / 2 + 2;
+    if (depth < gate.span || depth > gate.span + reach || Math.abs(cross) < 0.45 ||
+        side < gate.left - reach || side > gate.right + reach) continue;
+    const mid = (gate.left + gate.right) / 2;
+    const mouth = {
+      x: gate.x + gate.fx * gate.span / 2 - gate.fy * mid,
+      y: gate.y + gate.fy * gate.span / 2 + gate.fx * mid,
+      angle: Math.atan2(gate.fy, gate.fx), hl: gate.span / 2, hw: (gate.right - gate.left) / 2 + gate.flare
+    };
+    if (!obbVsObb(mouth, {...car.body, hl: car.spec.length / 2, hw: car.spec.width / 2})) continue;
+    const index = w.city.parking.findIndex(spot => spot.lot === lot);
+    if (index < 0) continue;
+    const merge = exitFor(w, index);
+    merge.completeTurn = true;
+    merge.driveway = gate;
+    merge.reenterStreet = true;
+    const nearby = surroundings(w, truck);
+    nearby.cars = nearby.cars.filter(other => other !== car);
+    merge.plan = nextMove(w, truck, merge, nearby);
+    reserveSwing(w, truck, merge);
+    if (!merge.plan.length) return false;
+    truck.departureBay = index;
+    departures.set(truck, {bay: index, steps: [merge], blocked: 0});
+    return true;
+  }
+  return true;
+}
+
+export function reservePickupExit(w: World, truck: Vehicle) {
+  const step = departures.get(truck)?.steps[0];
+  if (step) reserveSwing(w, truck, step);
+}
+
 export function departureStatus(v: Vehicle): string {
   const path = departures.get(v);
   const step = path?.retreat ?? path?.steps[0];
@@ -783,14 +818,24 @@ export function recovering(w: World, v: Vehicle, d: DriveState, dt: number): boo
   return false;
 }
 
-function reached(b: Body, e: Maneuver) {
+function reached(w: World, v: Vehicle, b: Body, e: Maneuver) {
   const yaw = Math.abs(angleDiff(b.angle, Math.atan2(e.hy, e.hx)));
-  if (e.completeTurn) return distance(b, e) < 0.6 && yaw < 0.13 && forwardSpeed(b) > 0;
+  if (e.completeTurn) {
+    if (distance(b, e) >= 0.6 || yaw >= 0.13 || forwardSpeed(b) <= 0) return false;
+    if (e.driveway && e.reenterStreet) {
+      const c = Math.cos(b.angle), s = Math.sin(b.angle);
+      for (const end of [-1, 1]) for (const side of [-1, 1]) {
+        const along = end * v.spec.length / 2, across = side * v.spec.width / 2;
+        if (!w.map.onRoad(b.x + c*along - s*across, b.y + s*along + c*across)) return false;
+      }
+    }
+    return true;
+  }
   return distance(b, e) < LANE_W * 0.28 && yaw < 0.32;
 }
 
 function run(w: World, v: Vehicle, e: Maneuver, dt: number): boolean {
-  if (reached(v.body, e)) {
+  if (reached(w, v, v.body, e)) {
     return false;
   }
   const nearby = surroundings(w, v);

@@ -5,7 +5,7 @@ import { obbVsObb } from '../../../shared/sim/dynamic';
 import { pedWith, vehicleIndex, VEHICLES } from '../../../shared/packs';
 import { impound } from '../../../shared/world/impound';
 import { findRoute, laneOf } from '../ai/route';
-import { cancelDeparture, departureStatus, pickupTurnState, leaveParking, recoverPickup, returnToBay } from '../ai/manoeuvres';
+import { cancelDeparture, departureStatus, preparePickupExit, reservePickupExit, pickupTurnState, leaveParking, recoverPickup, returnToBay } from '../ai/manoeuvres';
 import { passingToPickup } from '../ai/towPass';
 import { driveTo } from '../ai/driving';
 import { BAY_DEPTH, BAY_WIDTH } from '../../../shared/world/parkingLayout';
@@ -14,7 +14,7 @@ import type { Vehicle } from '../entities';
 import { removeVehicle, seatPed, spawnPed, spawnVehicle } from '../factory';
 import type { World } from '../world';
 
-interface Job { truck: Vehicle; car: Vehicle; bay: number; originalPersistent: boolean; started: number; hitched?: number; cornerArrival?: number; cornerClear?: number; enteringYard?: boolean; winch?: { x: number; y: number; angle: number; start: number }; via?: { x: number; y: number; avoid: number }; checkApproach: number }
+interface Job { truck: Vehicle; car: Vehicle; bay: number; originalPersistent: boolean; started: number; hitched?: number; cornerArrival?: number; cornerClear?: number; enteringYard?: boolean; winch?: { x: number; y: number; angle: number; start: number }; via?: { x: number; y: number; avoid: number }; checkApproach: number; retryExit?: number }
 interface Service { truck?: Vehicle; returning?: boolean; scan: number; since: Map<number, number>; job?: Job }
 const services = new WeakMap<World, Service>();
 export function activeTow(w: World) {
@@ -209,6 +209,11 @@ export function updateTowing(w: World, dt: number) {
     truck.ctl.handbrake = true;
     truck.ctl.throttle = truck.ctl.steer = 0;
     if (!stopped(truck)) return;
+    if (w.time < (job.retryExit ?? 0)) return;
+    if (!preparePickupExit(w, truck, car)) {
+      job.retryExit = w.time + 0.6;
+      return;
+    }
     job.hitched = w.time;
     job.winch = {x: car.body.x, y: car.body.y, angle: car.body.angle, start: w.time};
     w.registry.leaveSlot(car);
@@ -223,6 +228,7 @@ export function updateTowing(w: World, dt: number) {
   const job = service.job;
   const b = truck.body;
   if (job.winch) {
+    reservePickupExit(w, truck);
     const from = job.winch;
     const t = Math.min(1, (w.time-from.start)/2.5);
     const blend = t*t*(3-2*t);

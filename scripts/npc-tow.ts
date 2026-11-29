@@ -1,3 +1,4 @@
+import type { Vehicle } from '../src/server/game/entities';
 import { yieldToFlatbed } from '../src/server/game/ai/manoeuvres';
 import { driveways, insideApron } from '../src/shared/world/driveway';
 import { buildSnapshot } from '../src/server/game/systems/snapshot';
@@ -543,6 +544,52 @@ for (const angledExit of [false, true]) {
   }
   assert(hitched && record.impoundBay !== undefined && record.slot === 'parking:' + record.impoundBay, 'driveway pickup delivered to impound');
   if (angledExit) assert(reversed && merged, 'loaded truck backs up, realigns and merges');
+}
+
+// Stage the reported pickup with the truck's centre already in the street
+// and the target at its tail. Drive both approaches during the winch and merge.
+{
+  const scene = new World(1337), yard = impound(scene.city)!;
+  const [, gate] = [...driveways(scene.map)].filter(([id]) => id !== yard.lot)
+    .sort(([,a], [,b]) => Math.hypot(a.x-yard.x, a.y-yard.y) - Math.hypot(b.x-yard.x, b.y-yard.y))[0];
+  const road = scene.map.nearestSegment(gate.x,gate.y).seg;
+  const heading = Math.atan2(gate.fy, gate.fx);
+  const car = spawnVehicle(scene, vehicleIndex('sedan'), gate.x + (gate.span+0.5)*gate.fx,
+    gate.y + (gate.span+0.5)*gate.fy, heading + 0.3, 0, {owner:'house:2'});
+  const record = scene.registry.get(car)!;
+  const traffic: {car: Vehicle; ped: ReturnType<typeof spawnPed>}[] = [];
+  let staged = false, loaded = false, merged = false;
+  for (let i = 0; i < 30*288 && !record.slot; i++) {
+    scene.time += 1/30; scene.rebuildHashes(); updateTowing(scene, 1/30);
+    const truck = [...scene.vehicles.values()].find(v => v.recoveryDriver)!;
+    if (!staged && activeTow(scene) && truck.departureBay === undefined) {
+      const gap = (truck.spec.length+car.spec.length)/2+0.7;
+      Object.assign(truck.body, {x:car.body.x+gap*gate.fx, y:car.body.y+gap*gate.fy, angle:heading, vx:0, vy:0, av:0});
+      for (const dir of [-1,1] as const) {
+        const lane = laneOf(scene, road, dir, 0);
+        const along = (gate.x-lane.sx)*lane.hx + (gate.y-lane.sy)*lane.hy - 26;
+        const v = spawnVehicle(scene, car.type, lane.sx+along*lane.hx, lane.sy+along*lane.hy, Math.atan2(lane.hy,lane.hx));
+        const ped = spawnPed(scene, pedIndex('civilian'), v.body.x, v.body.y);
+        seatPed(scene,ped,v,0);
+        traffic.push({car:v,ped});
+      }
+      staged = true;
+    }
+    for (const actor of traffic) cruise(scene, actor.car, actor.ped, 1/30);
+    updateVehicles(scene,1/30); scene.rebuildHashes(); resolveContacts(scene);
+    if (car.towedBy && !merged) {
+      if (!loaded) assert(truck.departureBay !== undefined, 'reserve the street-side exit before winching');
+      loaded = true;
+      for (const actor of traffic) assert(!obbVsObb(
+        {...truck.body, hl:truck.spec.length/2, hw:truck.spec.width/2},
+        {...actor.car.body, hl:actor.car.spec.length/2, hw:actor.car.spec.width/2}), 'traffic clears the loaded truck');
+      if (truck.departureBay === undefined) {
+        assert(Math.abs(Math.cos(truck.body.angle-heading)) < 0.16, 'finish the turn before road routing');
+        merged = true;
+      }
+    }
+  }
+  assert(staged && merged && record.slot === 'parking:' + record.impoundBay, 'deliver after a broadside driveway pickup');
 }
 
 // A driveway pickup one block from a flatbed whose rear corner overhangs
