@@ -1,7 +1,7 @@
 import { WORLD } from '../../../shared/world/worldSpec';
 import type { Destination } from './commute';
 import { parkingFits } from './parking';
-import { lotLayout, BAY_DEPTH, BAY_WIDTH } from '../../../shared/world/parkingLayout';
+import { lotLayout, BAY_DEPTH, BAY_WIDTH, DRIVE_WIDTH } from '../../../shared/world/parkingLayout';
 // Find short forward/reverse manoeuvres into the adjacent travel lane using the
 // same steering and acceleration as the live car. Departures and blocked-road recovery share this search.
 import { angleDiff, clamp } from '../../../shared/math';
@@ -17,6 +17,7 @@ interface Move { speed: number; steer: number }
 interface LaneSection { x: number; y: number; hx: number; hy: number; length: number }
 interface Maneuver extends LaneSection {
   onStreet?: boolean;
+  driveway?: { x: number; y: number; fx: number; fy: number };
   bay?: number;
   road?: LaneSection & { width: number };
   move: Move;
@@ -70,10 +71,15 @@ function rollout(w: World, v: Vehicle, from: Body, move: Move, steps: number, e:
     ctl.throttle = throttle(b, move.speed);
     if (stepVehicle(b, v.spec, ctl, 0.1, w.statics, true) || w.map.isWater(b.x, b.y)) return;
     const ours = { x: b.x, y: b.y, angle: b.angle, hl: v.spec.length / 2 + 0.12, hw: v.spec.width / 2 + 0.08 };
-    if (e.onStreet) {
+    if (e.onStreet || e.driveway) {
       const c = Math.cos(b.angle), s = Math.sin(b.angle);
       for (const end of [-ours.hl, ours.hl]) for (const side of [-ours.hw, ours.hw]) {
-        if (!w.map.onRoad(b.x + c * end - s * side, b.y + s * end + c * side)) return;
+        const x = b.x + c * end - s * side, y = b.y + s * end + c * side;
+        if (w.map.onRoad(x, y)) continue;
+        const gate = e.driveway;
+        if (!gate) return;
+        const dx = x - gate.x, dy = y - gate.y;
+        if (dx * gate.fx + dy * gate.fy > 0 && Math.abs(dx * gate.fy - dy * gate.fx) > DRIVE_WIDTH / 2) return;
       }
     }
     if (e.road) {
@@ -181,6 +187,12 @@ export function enterLot(w: World, v: Vehicle, goal: Destination, dt: number): b
 }
 
 const departures = new WeakMap<Vehicle, { bay: number; steps: Maneuver[] }>();
+export function cancelDeparture(v: Vehicle) {
+  departures.delete(v);
+  exits.delete(v);
+  delete v.departureBay;
+}
+
 export function leaveParking(w: World, v: Vehicle, dt: number): boolean {
   const index = v.departureBay!;
   let path = departures.get(v);
@@ -191,6 +203,12 @@ export function leaveParking(w: World, v: Vehicle, dt: number): boolean {
       waypoint(a.fx ? spot.x : a.x, a.fy ? spot.y : a.y, a.fx, a.fy),
       waypoint(a.x, a.y, a.fx, a.fy)
     ] : [];
+    if (a && v.recoveryDriver) {
+      // Pull the rear through the opening before turning into the near lane.
+      const distanceToRoad = w.map.nearestSegment(a.x, a.y).d;
+      steps.push(waypoint(a.x + distanceToRoad * a.fx, a.y + distanceToRoad * a.fy, a.fx, a.fy));
+      for (const step of steps) step.driveway = a;
+    }
     path = { bay: index, steps };
     departures.set(v, path);
   }
@@ -202,7 +220,7 @@ export function leaveParking(w: World, v: Vehicle, dt: number): boolean {
   let e = exits.get(v);
   if (!e || e.bay !== v.departureBay) { e = exitFor(w, v.departureBay!); exits.set(v, e); }
   if (run(w, v, e, dt)) return true;
-  departures.delete(v); exits.delete(v); delete v.departureBay;
+  cancelDeparture(v);
   return false;
 }
 
@@ -268,6 +286,58 @@ interface Standoff {
 const standoffs = new WeakMap<Vehicle, Standoff>();
 const participating = new WeakMap<Vehicle, number>();
 const reverseMove = {speed: -2, steer: 0};
+
+interface HitchRecovery {
+  since: number; x: number; y: number;
+  back?: { x: number; y: number }; plan?: Maneuver; side: number;
+}
+type Pickup = { truck: Vehicle; car: Vehicle };
+const hitchRecovery = new WeakMap<Pickup, HitchRecovery>();
+
+// Near a blocked pickup, make room first, then approach an accessible end
+// or side of the car. Use the parking planner's vehicle and pedestrian sweeps.
+export function recoverPickup(w: World, job: Pickup, dt: number): boolean {
+  const { truck, car } = job;
+  const b = truck.body;
+  let state = hitchRecovery.get(job);
+  if (!state) {
+    state = { since: w.time, x: b.x, y: b.y, side: 0 };
+    hitchRecovery.set(job, state);
+  }
+  if (Math.hypot(b.x - state.x, b.y - state.y) > 0.75) {
+    state.x = b.x; state.y = b.y; state.since = w.time;
+  }
+  if (!state.plan && w.time - state.since < 4) return false;
+  if (!state.plan || w.time - state.since > 8) {
+    const bearing = Math.atan2(car.body.y - b.y, car.body.x - b.x);
+    const nearby = surroundings(w, truck);
+    state.plan = undefined;
+    state.back = undefined;
+    for (const delta of [1, -1, 1.6, -1.6, 0]) {
+      const heading = bearing + (state.side % 2 ? -delta : delta);
+      const hx = Math.cos(heading), hy = Math.sin(heading);
+      const yaw = car.body.angle - heading;
+      const projectedLength = Math.abs(Math.cos(yaw)) * car.spec.length + Math.abs(Math.sin(yaw)) * car.spec.width;
+      const gap = (truck.spec.length + projectedLength) / 2 + 1;
+      const x = car.body.x - gap * hx, y = car.body.y - gap * hy;
+      const plan = waypoint(x, y, hx, hy);
+      plan.onStreet = true;
+      if (!w.map.onRoad(x, y) || !parkingFits(w, truck.spec, { x, y, angle: heading }, truck)) continue;
+      state.plan = plan;
+      if (rollout(w, truck, b, reverseMove, 16, plan, nearby)) state.back = { x: b.x, y: b.y };
+      break;
+    }
+    state.side++; state.since = w.time;
+  }
+  if (!state.plan) return false;
+  if (state.back && Math.hypot(b.x - state.back.x, b.y - state.back.y) < 3 &&
+      rollout(w, truck, b, reverseMove, 5, state.plan, surroundings(w, truck))) {
+    truck.ctl.throttle = throttle(b, -2); truck.ctl.steer = 0; truck.ctl.handbrake = false;
+    return true;
+  }
+  state.back = undefined;
+  return run(w, truck, state.plan, dt);
+}
 
 function waitForPass(v: Vehicle) {
   v.ctl.throttle = v.ctl.steer = 0;

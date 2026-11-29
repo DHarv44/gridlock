@@ -247,3 +247,46 @@ for (const axis of ['h', 'v'] as const) for (const dir of [-1, 1] as const) {
   }
   assert(progress >= 52);
 }
+
+// A diagonal pickup on the crosswalk adjacent to the impound, as in the corner playtest.
+for (const blocked of [false, true]) {
+  const scene = new World(1337), yard = impound(scene.city)!;
+  const corner = scene.map.nearestNode(yard.x, yard.y);
+  const target = spawnVehicle(scene, vehicleIndex('pickup'), corner.x + 3, corner.y - corner.wh / 2, 0.45, 3, {owner: 'test:crosswalk'});
+  updateTowing(scene, 1/30);
+  const truck = [...scene.vehicles.values()].find(v => v.recoveryDriver)!;
+  let maxSwing = 0;
+  let crossedDrive = false, road = false, reversed = false, alternate = false;
+  const obstacleX = corner.x + 14, obstacleY = corner.y - 1.8;
+  const obstacle = blocked ? spawnVehicle(scene, vehicleIndex('sedan'), obstacleX, obstacleY, Math.PI) : undefined;
+  for (let tick = 0; tick < 30 * 290 && !target.towedBy; tick++) {
+    scene.time += 1/30; scene.rebuildHashes(); updateTowing(scene, 1/30);
+    updateVehicles(scene, 1/30); scene.rebuildHashes(); resolveContacts(scene);
+    const b = truck.body;
+    if (!road || Math.hypot(b.x-yard.x,b.y-yard.y) < 16) {
+      for (const end of [-1, 1]) for (const side of [-1, 1]) {
+        const x = b.x + end * truck.spec.length/2 * Math.cos(b.angle) - side * truck.spec.width/2 * Math.sin(b.angle);
+        const y = b.y + end * truck.spec.length/2 * Math.sin(b.angle) + side * truck.spec.width/2 * Math.cos(b.angle);
+        if ((x-yard.x)*yard.fx+(y-yard.y)*yard.fy>0 && !scene.map.onRoad(x,y))
+          maxSwing=Math.max(maxSwing,Math.abs((x-yard.x)*yard.fy-(y-yard.y)*yard.fx));
+      }
+    }
+    if (!road) {
+      const depth = (b.x - yard.x) * yard.fx + (b.y - yard.y) * yard.fy;
+      if (depth > 0 && !scene.map.onRoad(b.x,b.y)) {
+        const offset = Math.abs((b.x-yard.x)*yard.fy - (b.y-yard.y)*yard.fx);
+        assert(offset < 2.5, 'exit through driveway instead of cutting across sidewalk');
+        crossedDrive = true;
+      }
+      road = scene.map.onRoad(b.x,b.y);
+    }
+    if (obstacle) {
+      assert(Math.hypot(obstacle.body.x-obstacleX, obstacle.body.y-obstacleY) < 0.05, 'recover without pushing the blocking car');
+      reversed ||= b.vx*Math.cos(b.angle) + b.vy*Math.sin(b.angle) < -0.4;
+      alternate ||= reversed && Math.abs(b.y-obstacle.body.y) > truck.spec.width;
+    }
+  }
+  assert(maxSwing < 2.5, 'all four corners stay within the driveway while crossing the sidewalk');
+  assert(crossedDrive && road && target.towedBy === truck.id, 'reach and hitch the adjacent crosswalk pickup');
+  if (blocked) assert(obstacle && reversed && alternate, 'back out of blocked approach and use a different line');
+}

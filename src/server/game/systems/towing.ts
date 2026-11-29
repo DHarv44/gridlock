@@ -1,7 +1,9 @@
+import { obbVsObb } from '../../../shared/sim/dynamic';
 // Bayhaven's municipal flatbed. Each room runs one recovery at a time.
 import { pedWith, vehicleIndex, VEHICLES } from '../../../shared/packs';
 import { impound } from '../../../shared/world/impound';
 import { findRoute, laneOf } from '../ai/route';
+import { cancelDeparture, leaveParking, recoverPickup } from '../ai/manoeuvres';
 import { driveTo } from '../ai/driving';
 import { obstructsRoad } from '../ai/roadObstruction';
 import { finishParking, parkingFits } from '../ai/parking';
@@ -22,7 +24,7 @@ export function towStatus(w: World): string {
   const job = service.job;
   if (!job) return `Tow #${truck.id}: ${service.returning ? 'returning to standby' : 'standing by'}, ${service.since.size} obstruction(s) under observation.`;
   const stage = job.enteringYard ? 'unloading at yard' : job.car.towedBy ? 'hauling to yard' :
-    job.via ? 'alternate approach to pickup' : 'approaching pickup';
+    job.truck.departureBay !== undefined ? 'leaving yard through driveway' : job.via ? 'alternate approach to pickup' : 'approaching pickup';
   return `Tow #${truck.id}: ${stage}, target #${job.car.id}, bay ${job.bay}, ${Math.floor(w.time - job.started)}s on job.`;
 }
 const empty = (v: Vehicle) => !v.seats.some(Boolean);
@@ -124,6 +126,7 @@ export function updateTowing(w: World, dt: number) {
         ? r.towReservation : yard.bays.find(free);
       if (bay === undefined) continue;
       w.peds.get(truck.seats[0])!.ai!.drive = null;
+      truck.departureBay = yard.reserved[1];
       r.towReservation = bay;
       service.job = { truck, car, bay, originalPersistent: car.persistent, started: w.time, checkApproach: w.time };
       car.persistent = true;
@@ -142,12 +145,14 @@ export function updateTowing(w: World, dt: number) {
     car.body.alt = 0;
     delete car.towedBy;
     if (record) { delete record.impoundBay; delete record.towReservation; }
+    cancelDeparture(truck);
     service.returning = true;
     delete service.job;
     return;
   }
   if (!car.towedBy) {
     const job = service.job;
+    if (truck.departureBay !== undefined && leaveParking(w, truck, dt)) return;
     if (!job.via && w.time >= job.checkApproach) {
       job.checkApproach = w.time + 12;
       job.via = pickupApproach(w, truck, car);
@@ -160,9 +165,27 @@ export function updateTowing(w: World, dt: number) {
       job.checkApproach = w.time + 30;
       driver.ai!.drive = null;
     }
+    // Clearance stops at the near edge of the pickup. A lengthwise or diagonal
+    // vehicle presents a longer footprint than a vehicle approached broadside.
+    const sight = Math.atan2(car.body.y - truck.body.y, car.body.x - truck.body.x);
+    const extent = (v: Vehicle) => (Math.abs(Math.cos(v.body.angle - sight)) * v.spec.length +
+      Math.abs(Math.sin(v.body.angle - sight)) * v.spec.width) / 2;
     const reach = truck.spec.length / 2 + car.spec.width / 2 + 2;
-    const dist = driveTo(w, truck, driver, car.body.x, car.body.y, dt, { stopAt: reach, ram: false, speed: 14, pickup: car });
-    if (dist > reach + 1.5 || Math.hypot(truck.body.vx, truck.body.vy) > 3 || w.statics.raycast(truck.body.x, truck.body.y, car.body.x, car.body.y, 1)) return;
+    const dist = Math.hypot(car.body.x - truck.body.x, car.body.y - truck.body.y);
+    if (!(dist < 25 && w.map.onRoad(truck.body.x, truck.body.y) && recoverPickup(w, job, dt))) {
+      driveTo(w, truck, driver, car.body.x, car.body.y, dt, { stopAt: reach, ram: false, speed: 14, pickup: car });
+    }
+    const hitchRange = stopped(truck) ? Math.max(reach + 1.5, extent(truck) + extent(car) + 2) : reach + 1.5;
+    if (dist > hitchRange || Math.hypot(truck.body.vx, truck.body.vy) > 3 || w.statics.raycast(truck.body.x, truck.body.y, car.body.x, car.body.y, 1)) return;
+    // A third vehicle between the two centres also blocks the hookup.
+    const cable = { x: (truck.body.x + car.body.x) / 2, y: (truck.body.y + car.body.y) / 2,
+      angle: sight, hl: dist / 2, hw: 0.1 };
+    let obstructed = false;
+    w.vehiclesNear(cable.x, cable.y, dist + 15, other => {
+      if (other !== truck && other !== car && other.body.alt < 2 &&
+          obbVsObb(cable, {...other.body, hl: other.spec.length / 2, hw: other.spec.width / 2})) obstructed = true;
+    });
+    if (obstructed) return;
     w.registry.leaveSlot(car);
     car.spot = -1;
     car.towedBy = truck.id;
