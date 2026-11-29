@@ -3,7 +3,7 @@ import { towPass } from './towPass';
 import { playerBlocksLane } from './roadObstruction';
 import { planJunctionPass } from './junctionPass';
 import { feederRoute } from '../../../shared/world/busRoute';
-import { clearLoadedJunction, yieldToFlatbed, parkingGoal, enterLot, leaveParking, recovering, resolveStandoff, startDetour } from './manoeuvres';
+import { clearTowJunction, yieldToFlatbed, parkingGoal, enterLot, leaveParking, recovering, resolveStandoff, startDetour } from './manoeuvres';
 import { chooseCurb } from './parking';
 import type { Destination } from './commute';
 import { angleDiff, clamp } from '../../../shared/math';
@@ -784,7 +784,8 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
   const P = groundOf(b.x, b.y), T = groundOf(tx, ty);
   const dist = Math.hypot(T.x - P.x, T.y - P.y);
   if (flies(v.spec)) return flyTo(w, v, T.x, T.y, opts.stopAt, dt);
-  if (opts.load && dist > opts.stopAt + 3 && clearLoadedJunction(w, v, opts.load, tx, ty, dt)) {
+  const towCar = opts.pickup ?? opts.load;
+  if (v.recoveryDriver && dist > opts.stopAt + 3 && clearTowJunction(w, v, towCar, tx, ty, dt)) {
     d.route.length = 0;
     d.routeT = 0;
     return dist;
@@ -794,7 +795,6 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
   const tow = !!v.recoveryDriver;
   const clear = clearance(w, v, !tow);
   const approachTow = (gx: number, gy: number, speed: number) => {
-    const towCar = opts.pickup ?? opts.load;
     const pass = towCar && dist > opts.stopAt &&
       towPass(w, v, towCar, {x: gx, y: gy}, w.vehicles.get(clear.blocker));
     if (pass && pass.reverse) {

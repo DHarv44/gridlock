@@ -377,9 +377,10 @@ for (const blocked of [false, true]) {
   if (blocked) assert(obstacle && reversed && alternate, 'back out of blocked approach and use a different line');
 }
 
-// A loaded truck angled across the western crosswalk, with a van beside
+// A flatbed angled across the western crosswalk, with a van beside
 // its rear quarter and another car behind the van (night-time playtest).
-{
+for (const leg of ['pickup', 'delivery', 'standby']) {
+  const loaded = leg === 'delivery';
   const scene = new World(1337);
   const yard = impound(scene.city)!;
   const junction = scene.map.nearestNode(yard.x, yard.y);
@@ -388,20 +389,22 @@ for (const blocked of [false, true]) {
   const operator = spawnPed(scene, pedIndex('civilian'), x, y);
   seatPed(scene, operator, truck, 0);
   truck.recoveryDriver = operator.id;
-  const load = spawnVehicle(scene, vehicleIndex('pickup'), x, y, truck.body.angle);
-  load.towedBy = truck.id;
+  const dest = {x:junction.x - 80, y:junction.y};
+  const jobCar = leg === 'standby' ? undefined : spawnVehicle(scene, vehicleIndex('pickup'), loaded ? x : dest.x, loaded ? y : dest.y, truck.body.angle);
+  if (loaded && jobCar) jobCar.towedBy = truck.id;
   const van = spawnVehicle(scene, vehicleIndex('van'), x - 4.8, y + 2.4, 0);
   const follower = spawnVehicle(scene, vehicleIndex('sedan'), van.body.x - 6, van.body.y, 0);
-  const dest = {x:junction.x - 80, y:junction.y};
+  const goal = {speed:12, ram:false, stopAt:leg === 'pickup' ? 7 : 2,
+    pickup:leg === 'pickup' ? jobCar : undefined, load:loaded ? jobCar : undefined};
   let arrived = false;
   for (let tick = 0; tick < 30 * 60; tick++) {
     scene.time += 1/30; scene.rebuildHashes();
     const dist = driveTo(scene, truck, operator, dest.x, dest.y, 1/30,
-      {speed:12, ram:false, stopAt:2, load});
+      goal);
     updateVehicles(scene, 1/30); scene.rebuildHashes(); resolveContacts(scene);
     assert(Math.hypot(van.body.x-(x-4.8), van.body.y-(y+2.4)) < 0.05, 'flatbed clears the leading van');
     assert(Math.hypot(follower.body.x-(x-10.8), follower.body.y-(y+2.4)) < 0.05, 'queue stays in place');
-    if (dist < 4) { arrived = true; break; }
+    if (dist < goal.stopAt + 2) { arrived = true; break; }
   }
-  assert(arrived, 'loaded flatbed clears a diagonal junction stall and continues along its return route');
+  assert(arrived, `flatbed clears the diagonal junction on the ${leg} leg`);
 }

@@ -516,26 +516,27 @@ export function returnToBay(w: World, job: Pickup, gate: NonNullable<Maneuver['d
   return true;
 }
 
-// When a loaded truck stops mid-turn, lane-following alone may keep asking
+// When a dispatched truck stops mid-turn, lane-following alone may keep asking
 // for a turn it cannot make from this heading. Clear one junction exit
-// using forward/reverse moves before asking for another route to the yard.
+// using forward/reverse moves before asking for another route to its destination.
 interface JunctionEscape {
-  load: Vehicle; x: number; y: number; since: number; retry: number; step?: Maneuver;
+  jobCar?: Vehicle; loaded: boolean; x: number; y: number; since: number; retry: number; step?: Maneuver;
   best: number; progress: number;
 }
-const loadedEscapes = new WeakMap<Vehicle, JunctionEscape>();
-export function clearLoadedJunction(w: World, truck: Vehicle, load: Vehicle, destX: number, destY: number, dt: number) {
+const junctionEscapes = new WeakMap<Vehicle, JunctionEscape>();
+export function clearTowJunction(w: World, truck: Vehicle, jobCar: Vehicle | undefined, destX: number, destY: number, dt: number) {
   const b = truck.body;
-  let state = loadedEscapes.get(truck);
-  if (state?.load !== load) state = undefined;
+  let state = junctionEscapes.get(truck);
+  const loaded = jobCar?.towedBy === truck.id;
+  if (state && (state.jobCar !== jobCar || state.loaded !== loaded)) state = undefined;
   const n = w.map.nearestNode(b.x, b.y);
   if (!state?.step && (Math.abs(b.x - n.x) > n.wv / 2 + 3 || Math.abs(b.y - n.y) > n.wh / 2 + 3)) {
-    loadedEscapes.delete(truck);
+    junctionEscapes.delete(truck);
     return false;
   }
   if (!state) {
-    state = { load, x: b.x, y: b.y, since: w.time, retry: 0, best: Infinity, progress: w.time };
-    loadedEscapes.set(truck, state);
+    state = { jobCar, loaded, x: b.x, y: b.y, since: w.time, retry: 0, best: Infinity, progress: w.time };
+    junctionEscapes.set(truck, state);
   }
   if (!state.step) {
     if (Math.hypot(b.x - state.x, b.y - state.y) > 1) {
@@ -565,7 +566,7 @@ export function clearLoadedJunction(w: World, truck: Vehicle, load: Vehicle, des
     return false;
   }
   if (!run(w, truck, step, dt)) {
-    loadedEscapes.delete(truck);
+    junctionEscapes.delete(truck);
     return false;
   }
   reserveSwing(w, truck, step);
