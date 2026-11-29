@@ -478,7 +478,7 @@ for (const loaded of [false, true]) {
     const distance = driveTo(scene, truck, driver, dest.x, dest.y, 1/30,
       {stopAt: 7, ram:false, speed:12, pickup:loaded ? undefined : jobCar, load:loaded ? jobCar : undefined});
     if (tick < 180) {
-      recovered ||= driver.ai!.drive!.why.startsWith('tow junction');
+      recovered ||= driver.ai!.drive!.why.startsWith('tow recovery');
       assert(Math.hypot(truck.body.x-x, truck.body.y-y) < 0.6, 'boxed truck waits');
     }
     updateVehicles(scene, 1/30); scene.rebuildHashes(); resolveContacts(scene);
@@ -801,4 +801,40 @@ for (const persistentQueue of [false, true]) {
   }
   assert(staged && hitched && record.slot === 'parking:'+record.impoundBay,'complete the parallel street pickup and delivery');
   assert(Math.abs(taxi.body.x-(x-4)) < 0.2,'flatbed leaves the curbside taxi in place');
+}
+
+// Loaded flatbed across a two-way street, parked car by its cab and queues
+// approaching from both sides. Let each driver run its own normal controller.
+{
+  const scene = new World(1337), yard = impound(scene.city)!;
+  const road = scene.city.segs.filter(s => s.axis === 'h' && s.parking && s.lanes === 1 && s.x1-s.x0 > 95)
+    .sort((a,b) => Math.hypot(a.x0-yard.x,a.y0-yard.y)-Math.hypot(b.x0-yard.x,b.y0-yard.y))[0];
+  const x = (road.x0+road.x1)/2, y = road.y0, dt = 1/30;
+  const target = spawnVehicle(scene,vehicleIndex('pickup'),x,y,0,0,{owner:'house:1'});
+  const parked = spawnVehicle(scene,vehicleIndex('sedan'),x-5,y+road.width/2-1.25,0);
+  const record = scene.registry.get(target)!;
+  const traffic: {car:Vehicle; dir:number; crossed:boolean}[] = [];
+  let staged = false;
+  for (let tick=0; tick<30*300 && !record.slot; tick++) {
+    scene.time += dt; scene.rebuildHashes(); updateTowing(scene,dt);
+    const truck = [...scene.vehicles.values()].find(v => v.recoveryDriver)!;
+    if (!staged && target.towedBy && truck.body.alt === 0 && target.body.alt === 1) {
+      Object.assign(truck.body,{x,y:y+0.9,angle:1.3,vx:0,vy:0,av:0});
+      for (const dir of [1,-1] as const) for (const gap of [8,16]) {
+        const lane = laneOf(scene,road,dir,0);
+        const car = spawnVehicle(scene,vehicleIndex('sedan'),x-dir*gap,lane.sy,dir===1?0:Math.PI);
+        seatPed(scene,spawnPed(scene,pedIndex('civilian'),car.body.x,car.body.y),car,0);
+        traffic.push({car,dir,crossed:false});
+      }
+      staged = true; scene.rebuildHashes();
+    }
+    for (const actor of traffic) {
+      cruise(scene,actor.car,scene.peds.get(actor.car.seats[0])!,dt);
+      actor.crossed ||= (actor.car.body.x-x)*actor.dir > 7;
+    }
+    updateVehicles(scene,dt); scene.rebuildHashes(); resolveContacts(scene);
+    if (staged) assert(Math.hypot(parked.body.x-(x-5),parked.body.y-(y+road.width/2-1.25)) < 0.15,'leave the curbside car in place');
+  }
+  assert(staged && record.slot === 'parking:'+record.impoundBay,'deliver the crosswise street pickup');
+  assert(traffic.every(actor => actor.crossed),'both queues clear the pickup site');
 }

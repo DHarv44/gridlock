@@ -1049,31 +1049,36 @@ export function turnToPickup(w: World, truck: Vehicle, d: DriveState, car: Vehic
   return true;
 }
 
-// When a dispatched truck stops mid-turn, lane-following alone may keep asking
-// for a turn it cannot make from this heading. Clear one junction exit
-// using forward/reverse moves before asking for another route to its destination.
-interface JunctionEscape {
+// Recover a stranded truck at a junction or a loaded flatbed across a street.
+// Finish the local turn before resuming the route to the destination.
+interface TowRoadEscape {
   jobCar?: Vehicle; loaded: boolean; x: number; y: number; since: number; retry: number; checkAt?: number; step?: Maneuver;
   best: number; progress: number;
 }
-const junctionEscapes = new WeakMap<Vehicle, JunctionEscape>();
-export function clearTowJunction(w: World, truck: Vehicle, jobCar: Vehicle | undefined, destX: number, destY: number, dt: number) {
+const roadEscapes = new WeakMap<Vehicle, TowRoadEscape>();
+export function clearTowRoad(w: World, truck: Vehicle, jobCar: Vehicle | undefined, destX: number, destY: number, dt: number) {
   const b = truck.body;
-  let state = junctionEscapes.get(truck);
+  let state = roadEscapes.get(truck);
   const loaded = jobCar?.towedBy === truck.id;
   if (state && (state.jobCar !== jobCar || state.loaded !== loaded)) state = undefined;
   const n = w.map.nearestNode(b.x, b.y);
   const junction = { x: n.x, y: n.y, angle: 0, hl: n.wv / 2 + 3, hw: n.wh / 2 + 3 };
-  if (!state?.step && !obbVsObb({ ...b, hl: truck.spec.length / 2, hw: truck.spec.width / 2 }, junction)) {
-    junctionEscapes.delete(truck);
+  const atJunction = obbVsObb({ ...b, hl: truck.spec.length / 2, hw: truck.spec.width / 2 }, junction);
+  const street = loaded && !atJunction && w.map.onRoad(b.x, b.y) ? w.map.nearestSegment(b.x, b.y).seg : undefined;
+  const crosswise = street && Math.abs(street.axis === 'h' ? Math.cos(b.angle) : Math.sin(b.angle)) < 0.68;
+  if (!state?.step && !atJunction && !crosswise) {
+    roadEscapes.delete(truck);
     return false;
   }
   if (!state) {
     state = { jobCar, loaded, x: b.x, y: b.y, since: w.time, retry: 0, best: Infinity, progress: w.time };
-    junctionEscapes.set(truck, state);
+    roadEscapes.set(truck, state);
   }
   if (!state.step) {
-    if (Math.hypot(b.x - state.x, b.y - state.y) > 1) {
+    // Rocking from curb to curb does not clear a blocked travel lane.
+    const progress = crosswise ? Math.abs(street.axis === 'h' ? b.x - state.x : b.y - state.y) :
+      Math.hypot(b.x - state.x, b.y - state.y);
+    if (progress > (crosswise ? 3 : 1)) {
       state.x = b.x; state.y = b.y; state.since = w.time;
     }
     if (w.time - state.since < 3) return false;
@@ -1081,14 +1086,19 @@ export function clearTowJunction(w: World, truck: Vehicle, jobCar: Vehicle | und
       waitForPass(truck);
       return true;
     }
-    const exits = n.segs.map(id => {
-      const seg = w.city.segs[id];
-      const lane = laneOf(w, seg, seg.a === n.id ? 1 : -1, 0);
-      const out = Math.min(Math.hypot(lane.ex - lane.sx, lane.ey - lane.sy), Math.max(n.wv, n.wh) / 2 + truck.spec.length);
-      const x = lane.sx + lane.hx * out, y = lane.sy + lane.hy * out;
+    const lanes = crosswise ? ([1, -1] as const).map(dir => laneOf(w, street, dir, 0)) :
+      n.segs.map(id => {
+        const seg = w.city.segs[id];
+        return laneOf(w, seg, seg.a === n.id ? 1 : -1, 0);
+      });
+    const exits = lanes.map(lane => {
+      const start = crosswise ? (b.x - lane.sx) * lane.hx + (b.y - lane.sy) * lane.hy : Math.max(n.wv, n.wh) / 2;
+      const along = Math.min(Math.hypot(lane.ex - lane.sx, lane.ey - lane.sy), start + truck.spec.length);
+      const x = lane.sx + lane.hx * along, y = lane.sy + lane.hy * along;
       const step = waypoint(x, y, lane.hx, lane.hy);
       step.onStreet = true;
       step.reenterStreet = true;
+      step.completeTurn = !!crosswise;
       const alignment = Math.cos(b.angle - Math.atan2(lane.hy, lane.hx));
       const score = Math.hypot(x - destX, y - destY) + 12 * (1 - alignment);
       return { step, score };
@@ -1121,7 +1131,7 @@ export function clearTowJunction(w: World, truck: Vehicle, jobCar: Vehicle | und
     return true;
   }
   if (!run(w, truck, step, dt)) {
-    junctionEscapes.delete(truck);
+    roadEscapes.delete(truck);
     return false;
   }
   reserveSwing(w, truck, step);
