@@ -1,3 +1,4 @@
+import { restrictedCurb } from '../../shared/world/driveway';
 // The room keeps the registration when a parked vehicle leaves an observer's simulation.
 import { parkedAngle, parkingFits } from './ai/parking';
 import { randomUUID } from 'node:crypto';
@@ -228,7 +229,7 @@ export class VehicleRegistry {
       this.w.city.parking.forEach((spot, i) => {
         const distance = Math.hypot(spot.x - r.at.x, spot.y - r.at.y);
         if (spot.lot !== undefined && spot.lot === impound(this.w.city)?.lot) return;
-        if (distance < best && !this.dealerAt(spot.x, spot.y) && !this.atSlot('parking:' + i) && parkingFits(this.w, spec, spot)) {
+        if (distance < best && (spot.lot !== undefined || !restrictedCurb(this.w.map, spot.x, spot.y, spec.length)) && !this.dealerAt(spot.x, spot.y) && !this.atSlot('parking:' + i) && parkingFits(this.w, spec, spot)) {
           best = distance; index = i;
         }
       });
@@ -252,6 +253,7 @@ export class VehicleRegistry {
       const distance = (spot.x - x) ** 2 + (spot.y - y) ** 2;
       if (spot.lot === impound(this.w.city)?.lot && spot.lot !== undefined) continue;
       if (distance >= best || this.slots.has('parking:' + i)) continue;
+      if (spot.lot === undefined && restrictedCurb(this.w.map, spot.x, spot.y, length)) continue;
       const pose = { x: spot.x, y: spot.y, angle: spot.angle };
       if (this.w.statics.resolveObb(pose, length / 2, spec.width / 2)) continue;
       let occupied = false;

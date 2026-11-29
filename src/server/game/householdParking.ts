@@ -1,4 +1,4 @@
-import { blocksApron } from '../../shared/world/driveway';
+import { restrictedCurb } from '../../shared/world/driveway';
 import { impound } from '../../shared/world/impound';
 import { BAY_DEPTH, BAY_WIDTH } from '../../shared/world/parkingLayout';
 // A parked household car has a persistent title even when neither end of its trip is streamed.
@@ -143,7 +143,7 @@ export class HouseholdParking {
     for (const i of this.nearby(lot)) {
       const slot = 'parking:' + i;
       const bay = this.w.city.parking[i];
-      if (bay.lot === undefined && blocksApron(this.w.map, bay.x, bay.y, spec.length)) continue;
+      if (bay.lot === undefined && restrictedCurb(this.w.map, bay.x, bay.y, spec.length)) continue;
       if (bay.lot !== undefined && this.w.city.lots[bay.lot].use === 'parking' &&
           (spec.length > BAY_DEPTH || spec.width > BAY_WIDTH)) continue;
       if (car.slot === slot) { car.parkedLot = lot; return true; }

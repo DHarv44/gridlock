@@ -684,3 +684,27 @@ console.log('Driveway priority, opposed drivers and blocked-rear recovery passed
   }
   assert(firstAligned !== undefined && !ped.vehicle && taxi.spot === bays[2].index, 'taxi settles in the third stall');
 }
+
+// A clear curb departure is a forward merge, with the car straight in the
+// receiving lane before cruise takes over.
+{
+  const scene = new World(1337);
+  const index = scene.city.parking.findIndex(spot => {
+    if (spot.lot !== undefined || spot.angle !== 0) return false;
+    const {seg, t} = scene.map.nearestSegment(spot.x, spot.y);
+    return t > 30 && seg.x1 - spot.x > 30;
+  });
+  const spot = scene.city.parking[index];
+  const car = spawnVehicle(scene, vehicleIndex('sedan'), spot.x, spot.y, spot.angle);
+  const driver = spawnPed(scene, pedIndex('civilian'), spot.x, spot.y);
+  car.spot = index;
+  seatPed(scene, driver, car, 0);
+  for (let i = 0; i < 30*15 && car.departureBay !== undefined; i++) {
+    scene.time += 1/30; scene.rebuildHashes();
+    cruise(scene, car, driver, 1/30);
+    stepVehicle(car.body, car.spec, car.ctl, 1/30, scene.statics, true);
+    assert(forwardSpeed(car.body) >= -0.1, 'no reverse correction when the curb ahead is free');
+  }
+  assert(car.departureBay === undefined && car.body.x > spot.x + 5 && Math.cos(car.body.angle) > 0.98,
+    'finish the forward curb merge aligned with traffic');
+}

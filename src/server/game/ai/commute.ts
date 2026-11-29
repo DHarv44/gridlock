@@ -1,3 +1,4 @@
+import { restrictedCurb } from '../../../shared/world/driveway';
 import { impound } from '../../../shared/world/impound';
 import { lotLayout } from '../../../shared/world/parkingLayout';
 import { WORLD } from '../../../shared/world/worldSpec';
@@ -80,7 +81,7 @@ export function destination(w: World, lotId: number): Destination {
   for (const spot of w.city.parking) {
     if (spot.lot !== undefined) continue;
     const d = distance(spot, curb);
-    if (d < closest) { closest = d; pullOver = spot; }
+    if (d < closest && !restrictedCurb(w.map, spot.x, spot.y, 0)) { closest = d; pullOver = spot; }
   }
   const parkingStreet = closest < Infinity ? w.map.nearestSegment(pullOver.x, pullOver.y).seg : undefined;
   const publicLot = publicLots(w).filter(a => distance(a, entrance) <= 65)

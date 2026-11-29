@@ -1,4 +1,4 @@
-import { blocksApron } from '../../../shared/world/driveway';
+import { restrictedCurb } from '../../../shared/world/driveway';
 import { impound } from '../../../shared/world/impound';
 // Keeps the streets alive around players: ambient peds, traffic, parked cars, and
 // the fixed vehicles/guards at services. Despawns what nobody can see.
@@ -290,7 +290,7 @@ export class Population {
       const parkingRoll = new Rng(w.seed ^ Math.imul(si + 1, 0x85ebca6b));
       if (!parkingRoll.chance(chance) || w.vehicles.size > RULES.vehicleCap) { this.spotState.set(si, 0); continue; }
       const type = vehicleIndex(w.rng.weighted(z.parked).id);
-      if (s.lot === undefined && blocksApron(w.map, s.x, s.y, VEHICLES[type].length)) continue;
+      if (s.lot === undefined && restrictedCurb(w.map, s.x, s.y, VEHICLES[type].length)) continue;
       if (!parkingFits(w, VEHICLES[type], s)) continue;
       const gang = turfGang(w.map.districtAt(s.x, s.y));
       const tint = gang && VEHICLES[type].roles.includes('gang') ? gangCarColor(gang) ?? -1 : -1;

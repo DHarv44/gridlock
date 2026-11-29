@@ -1,3 +1,4 @@
+import { curbZones } from '../../shared/world/driveway';
 import { impound } from '../../shared/world/impound';
 // Road paint in world metres. Each stripe is a lit quad, batched by map tile.
 import * as THREE from 'three';
@@ -28,6 +29,8 @@ export function buildRoadMarkings(scene: THREE.Scene, map: CityMap): void {
     tile.indices.push(i, i + 1, i + 2, i, i + 2, i + 3);
   };
 
+  const signs: { x: number; y: number; angle: number }[] = [];
+  const zones = curbZones(map);
   const city = map.city;
   for (const s of city.segs) {
     if (s.trail) continue;
@@ -40,6 +43,15 @@ export function buildRoadMarkings(scene: THREE.Scene, map: CityMap): void {
       if (horizontal) rect(from, s.y0 + side, to - from, width, color);
       else rect(s.x0 + side, from, width, to - from, color);
     };
+    for (const z of zones.get(s.id) ?? []) {
+      const from = Math.max(start, z.from), to = Math.min(end, z.to);
+      if (to <= from) continue;
+      const offset = z.side * (s.width/2 - 0.15);
+      strip(from, to, offset - 0.12, 0.24, '#c23e36');
+      const at = to - Math.min(1, (to-from)/2), post = z.side*(s.width/2 + 0.65);
+      signs.push({x: horizontal ? at : s.x0 + post, y: horizontal ? s.y0 + post : at,
+        angle: horizontal ? (z.side > 0 ? Math.PI : 0) : -z.side*Math.PI/2});
+    }
     const line = (off: number, width: number, color: string, dash = Infinity, gap = 0) => {
       for (let at = start; at < end; at += dash + gap) {
         // Keep the dash phase along the segment, but leave the crossing and stop bar clear.
@@ -116,6 +128,7 @@ export function buildRoadMarkings(scene: THREE.Scene, map: CityMap): void {
       rect(x - w / 2, y - h / 2, w, h, STALL);
     }
   }
+  drawTowSigns(scene, signs);
   for (const tile of tiles.values()) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(tile.positions, 3));
@@ -126,4 +139,34 @@ export function buildRoadMarkings(scene: THREE.Scene, map: CityMap): void {
     mesh.receiveShadow = true;
     scene.add(mesh);
   }
+}
+
+function drawTowSigns(scene: THREE.Scene, signs: {x: number; y: number; angle: number}[]) {
+  if (!signs.length) return;
+  const canvas = document.createElement('canvas');
+  canvas.width = 192; canvas.height = 240;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#fff9eb';
+  ctx.fillRect(0, 0, 192, 240);
+  ctx.strokeStyle = ctx.fillStyle = '#a32525';
+  ctx.lineWidth = 7; ctx.strokeRect(6, 6, 180, 228);
+  ctx.textAlign = 'center'; ctx.font = 'bold 48px sans-serif';
+  ctx.fillText('NO', 96, 64); ctx.fillText('PARKING', 96, 123, 168);
+  ctx.fillRect(8, 153, 176, 78);
+  ctx.fillStyle = '#ffffff'; ctx.font = 'bold 31px sans-serif';
+  ctx.fillText('TOW AWAY', 96, 185, 162); ctx.fillText('ZONE', 96, 219);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const faces = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.75, 0.94),
+    new THREE.MeshLambertMaterial({map: texture, side: THREE.DoubleSide}), signs.length);
+  const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(0.075, 2.3, 0.075),
+    new THREE.MeshLambertMaterial({color: '#898d91'}), signs.length);
+  const pose = new THREE.Object3D();
+  signs.forEach(({x, y, angle}, i) => {
+    pose.rotation.set(0, angle, 0);
+    pose.position.set(x, 1.15, y); pose.updateMatrix(); posts.setMatrixAt(i, pose.matrix);
+    pose.rotateX(-0.22); pose.position.y = 2.23; pose.translateZ(0.12);
+    pose.updateMatrix(); faces.setMatrixAt(i, pose.matrix);
+  });
+  scene.add(faces, posts);
 }

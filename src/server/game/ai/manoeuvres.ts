@@ -19,6 +19,7 @@ interface LaneSection { x: number; y: number; hx: number; hy: number; length: nu
 interface Maneuver extends LaneSection {
   completeTurn?: boolean;
   docking?: boolean;
+  curbMerge?: boolean;
   onStreet?: boolean;
   reenterStreet?: boolean;
   rejectedBy?: number | 'curb' | 'terrain' | 'pedestrian';
@@ -34,7 +35,7 @@ const exits = new WeakMap<Vehicle, Maneuver>();
 const lastSearch = new WeakMap<World, number>();
 const hold = { speed: 0, steer: 0 };
 
-function exitFor(w: World, index: number): Maneuver {
+function exitFor(w: World, index: number, car?: Vehicle): Maneuver {
   const bay = w.city.parking[index];
   let x = bay.x, y = bay.y;
   const lot = bay.lot === undefined ? undefined : w.city.lots[bay.lot];
@@ -46,6 +47,29 @@ function exitFor(w: World, index: number): Maneuver {
   const { seg } = w.map.nearestSegment(x, y);
   const right = seg.axis === 'h' ? bay.y - seg.y0 : seg.x0 - bay.x;
   const lane = laneOf(w, seg, right >= 0 ? 1 : -1, seg.lanes - 1);
+  let frontBlocked = false;
+  if (bay.lot === undefined && car) {
+    w.vehiclesNear(bay.x, bay.y, car.spec.length + 8, other => {
+      if (other === car || !occupiesRoad(other)) return;
+      const dx = other.body.x-bay.x, dy = other.body.y-bay.y;
+      const along = dx*lane.hx + dy*lane.hy;
+      const across = Math.abs(dx*lane.hy - dy*lane.hx);
+      if (along > 0 && along < (car.spec.length+other.spec.length)/2 + 4 &&
+          across < (car.spec.width+other.spec.width)/2) frontBlocked = true;
+    });
+  }
+  if (bay.lot === undefined && car && !frontBlocked) {
+    // Pull forward into the receiving lane; the nearest point on the lane
+    // would reward a sharp sideways shunt next to the parked car.
+    const distance = (bay.x-lane.sx)*lane.hx + (bay.y-lane.sy)*lane.hy;
+    const length = Math.hypot(lane.ex-lane.sx, lane.ey-lane.sy);
+    const lead = Math.min(distance + 2*car.spec.length, length - 2);
+    const merge = waypoint(lane.sx + lead*lane.hx, lane.sy + lead*lane.hy, lane.hx, lane.hy);
+    merge.curbMerge = true;
+    merge.bay = index;
+    merge.onStreet = true;
+    return merge;
+  }
   return { bay: index, x: lane.sx, y: lane.sy, hx: lane.hx, hy: lane.hy,
     length: Math.hypot(lane.ex - lane.sx, lane.ey - lane.sy), move: hold, left: 0, plan: [] };
 }
@@ -82,8 +106,8 @@ function rollout(w: World, v: Vehicle, from: Body, move: Move, steps: number, e:
     if (e.onStreet || e.driveway) {
       const c = Math.cos(b.angle), s = Math.sin(b.angle);
       // Tyres determine curb access. Obstacles and people still see the full body.
-      const axle = e.driveway ? v.spec.length * 0.35 : ours.hl;
-      const track = e.driveway ? v.spec.width * 0.46 : ours.hw;
+      const axle = e.driveway || e.curbMerge ? v.spec.length * 0.35 : ours.hl;
+      const track = e.driveway || e.curbMerge ? v.spec.width * 0.46 : ours.hw;
       for (const end of [-axle, axle]) for (const side of [-track, track]) {
         const x = b.x + c * end - s * side, y = b.y + s * end + c * side;
         if (w.map.onRoad(x, y)) continue;
@@ -140,6 +164,7 @@ function nextMove(w: World, v: Vehicle, e: Maneuver, nearby: ReturnType<typeof s
   const precise = e.completeTurn || e.docking;
   const speeds = e.docking ? [1.6, -1.4] : [3, -2.5];
   const resolution = e.docking ? 4 : 1;
+  const steering = e.docking ? [0, -0.35, 0.35, -0.8, 0.8] : [0, -0.8, 0.8];
   type Node = { b: Body; cost: number; time: number; rank: number; parent?: Node; move?: Move };
   const open: Node[] = [{ b: v.body, cost: 0, time: 0, rank: start }];
   const seen = new Set<string>();
@@ -147,7 +172,7 @@ function nextMove(w: World, v: Vehicle, e: Maneuver, nearby: ReturnType<typeof s
   search: for (let n = 0; n < (precise ? 440 : 90) && open.length && (precise || best > 0.9); n++) {
     open.sort((a, b) => b.rank - a.rank);
     const node = open.pop()!;
-    for (const speed of speeds) for (const steer of [0, -0.8, 0.8]) {
+    for (const speed of speeds) for (const steer of steering) {
       const move = { speed, steer };
       const b = rollout(w, v, node.b, move, 8, e, nearby, e.completeTurn ? node.time : 0);
       if (!b) continue;
@@ -155,7 +180,8 @@ function nextMove(w: World, v: Vehicle, e: Maneuver, nearby: ReturnType<typeof s
       if (seen.has(key)) continue;
       seen.add(key);
       const remaining = error(b, e);
-      const cost = node.cost + (speed < 0 ? 1.2 : 1);
+      const shunt = e.docking && node.move && Math.sign(node.move.speed) !== Math.sign(speed);
+      const cost = node.cost + (speed < 0 ? 1.2 : 1) + (shunt ? 1.5 : 0);
       const next = { b, parent: node, move, cost, time: node.time + 0.8, rank: cost + 2 * remaining };
       if (precise && reached(w, v, b, e)) {
         choice = next;
@@ -168,7 +194,7 @@ function nextMove(w: World, v: Vehicle, e: Maneuver, nearby: ReturnType<typeof s
   const plan: Move[] = [];
   for (let node = choice; node?.move; node = node.parent) plan.push(node.move);
   plan.reverse();
-  return e.completeTurn ? plan : plan.slice(0, 3);
+  return e.completeTurn || (e.docking && choice && reached(w, v, choice.b, e)) ? plan : plan.slice(0, 3);
 }
 
 const retreatSteps = new WeakMap<{x:number; y:number; angle:number}, Maneuver>();
@@ -602,8 +628,26 @@ export function leaveParking(w: World, v: Vehicle, dt: number): boolean {
     return true;
   }
   let e = exits.get(v);
-  if (!e || e.bay !== v.departureBay) { e = exitFor(w, v.departureBay!); exits.set(v, e); }
-  if (run(w, v, e, dt)) return true;
+  if (!e || e.bay !== v.departureBay) { e = exitFor(w, v.departureBay!, v); exits.set(v, e); }
+  if (e.curbMerge && !reached(w, v, v.body, e)) {
+    const b = v.body;
+    const lateral = (e.y-b.y)*e.hx - (e.x-b.x)*e.hy;
+    const aim = Math.atan2(e.hy, e.hx) + Math.atan2(lateral, 5);
+    const steer = clamp(1.9*angleDiff(b.angle, aim) - 0.25*b.av, -0.72, 0.72);
+    const move = {speed: 3, steer};
+    if (rollout(w, v, b, move, 10, e, surroundings(w, v))) {
+      v.ctl.handbrake = false;
+      v.ctl.throttle = throttle(b, move.speed);
+      v.ctl.steer = steer;
+      path.blocked = 0;
+      return true;
+    }
+    waitForPass(v);
+    path.blocked += dt;
+    if (path.blocked > 3) exits.set(v, exitFor(w, index));
+    return true;
+  }
+  if (!e.curbMerge && run(w, v, e, dt)) return true;
   cancelDeparture(v);
   return false;
 }
@@ -925,6 +969,11 @@ function reached(w: World, v: Vehicle, b: Body, e: Maneuver) {
   if (e.docking) {
     const lateral = (b.y-e.y)*e.hx - (b.x-e.x)*e.hy;
     return Math.abs(lateral) <= 0.08 && yaw <= 0.035 && distance(b, e) < 1.6;
+  }
+  if (e.curbMerge) {
+    const along = (b.x-e.x)*e.hx + (b.y-e.y)*e.hy;
+    const across = Math.abs((b.x-e.x)*e.hy - (b.y-e.y)*e.hx);
+    return along >= 1 && across < 0.4 && yaw < 0.15;
   }
   if (e.completeTurn) {
     if (distance(b, e) >= 0.6 || yaw >= 0.13 || forwardSpeed(b) <= 0) return false;

@@ -1,6 +1,7 @@
+import { legallyParked } from '../src/server/game/ai/parking';
 import type { Vehicle } from '../src/server/game/entities';
 import { yieldToFlatbed } from '../src/server/game/ai/manoeuvres';
-import { driveways, insideApron } from '../src/shared/world/driveway';
+import { driveways, insideApron, restrictedCurb } from '../src/shared/world/driveway';
 import { buildSnapshot } from '../src/server/game/systems/snapshot';
 import { drawTow } from '../src/client/hud/impoundIcon';
 import { findRoute, laneOf } from '../src/server/game/ai/route';
@@ -683,4 +684,22 @@ for (const persistentQueue of [false, true]) {
     if (cleared) break;
   }
   assert(cleared, persistentQueue ? 'take a clear alternate exit past a persistent queue' : 'finish the pickup turn when the gap opens');
+}
+
+// A previously valid curb slot at a corner stays addressable in old saves,
+// but an empty car there is dispatched for towing. A legal neighbour stays.
+{
+  const scene = new World(1337);
+  const curb = scene.city.parking.filter(p => p.lot === undefined);
+  const spec = VEHICLES[vehicleIndex('sedan')];
+  const illegal = curb.find(p => restrictedCurb(scene.map, p.x, p.y, spec.length))!;
+  const legal = curb.find(p => !restrictedCurb(scene.map, p.x, p.y, spec.length))!;
+  const cars = [illegal, legal].map(p => spawnVehicle(scene, vehicleIndex('sedan'),
+    p.x, p.y, p.angle, -1, {owner:'house:test'}));
+  assert(!legallyParked(scene, cars[0]) && legallyParked(scene, cars[1]));
+  for (let i = 0; i < 24 && !activeTow(scene); i++) {
+    scene.time++; scene.rebuildHashes(); updateTowing(scene, 1/30);
+  }
+  assert(scene.registry.get(cars[0])?.towReservation !== undefined);
+  assert(scene.registry.get(cars[1])?.towReservation === undefined);
 }

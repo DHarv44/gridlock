@@ -1,7 +1,7 @@
 import { BAY_DEPTH, BAY_WIDTH } from '../../../shared/world/parkingLayout';
 import { CURB_BAY_LENGTH, PARK_W } from '../../../shared/world/cityTypes';
 import { SpatialHash } from '../spatial';
-import { blocksApron } from '../../../shared/world/driveway';
+import { restrictedCurb } from '../../../shared/world/driveway';
 // A curb manoeuvre needs space for the whole vehicle between its lane and the curb.
 import { obbVsObb, type Obb } from '../../../shared/sim/dynamic';
 import type { VehicleSpec } from '../../../shared/packs/types';
@@ -41,7 +41,7 @@ export function legallyParked(w: World, car: Vehicle): boolean {
     const { length, width } = car.spec;
     if (2 * along + cos * length + sin * width > (curb ? CURB_BAY_LENGTH : BAY_DEPTH) + 0.1 ||
         2 * across + sin * length + cos * width > (curb ? PARK_W : BAY_WIDTH) + 0.1) return;
-    fits = !curb || !blocksApron(w.map, x, y, cos * length + sin * width);
+    fits = !curb || !restrictedCurb(w.map, x, y, cos * length + sin * width);
   });
   return fits;
 }
@@ -98,7 +98,7 @@ export function chooseCurb(w: World, v: Vehicle, goal: Destination) {
   const distance = (p: Pose) => Math.hypot(p.x - goal.pullOver.x, p.y - goal.pullOver.y);
   for (const spot of candidates.sort((a, b) => distance(a) - distance(b))) {
     const i = w.registry.parkingIndex(spot.x, spot.y);
-    if (blocksApron(w.map, spot.x, spot.y, v.spec.length)) continue;
+    if (restrictedCurb(w.map, spot.x, spot.y, v.spec.length)) continue;
       if (i === undefined || w.registry.atSlot('parking:' + i)) continue;
     if (clearParkingApproach(w, v, spot)) return { ...spot, lot: goal.lot };
   }

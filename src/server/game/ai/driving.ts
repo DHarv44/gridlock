@@ -762,6 +762,7 @@ function driveTow(w: World, v: Vehicle, d: DriveState, x: number, y: number, tar
   // Slow before steering across a lane. At speed the flatbed is limited by
   // lateral grip, so accelerating into a sharp approach makes it swing wide.
   const headingError = Math.abs(angleDiff(b.angle, Math.atan2(dy, dx)));
+  const straight = headingError < 0.2 && Math.hypot(dx, dy) > v.spec.length;
   if (headingError > 0.15) {
     const radius = Math.hypot(dx, dy) / (2 * Math.sin(Math.min(headingError, Math.PI / 2)));
     target = Math.min(target, Math.sqrt((v.spec.maxLateral ?? 4) * Math.max(radius, v.spec.minTurnRadius ?? 4)));
@@ -779,7 +780,7 @@ function driveTow(w: World, v: Vehicle, d: DriveState, x: number, y: number, tar
     let conflict = false;
     for (let i = 1; i <= 16; i++) {
       const px = probe.body.x, py = probe.body.y;
-      steerTo(probe, x, y, target, false, 0.125);
+      steerTo(probe, x, y, target, straight, 0.125);
       stepVehicle(probe.body, v.spec, probe.ctl, 0.125, w.statics, true);
       travelled += Math.hypot(probe.body.x - px, probe.body.y - py);
       const hull = { ...probe.body, hl: v.spec.length / 2 + 0.35, hw: v.spec.width / 2 + 0.15 };
@@ -804,7 +805,7 @@ function driveTow(w: World, v: Vehicle, d: DriveState, x: number, y: number, tar
     v.ctl.handbrake = true;
     return;
   }
-  if (!unstick(w, v, d, target, dt)) steerTo(v, x, y, target, false, dt);
+  if (!unstick(w, v, d, target, dt)) steerTo(v, x, y, target, straight, dt);
 }
 
 interface DriveGoal { stopAt: number; ram: boolean; speed?: number; frontage?: Segment; avoidNode?: number; pickup?: Vehicle; load?: Vehicle }
@@ -961,7 +962,13 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
     const n0 = w.city.nodes[d.route[0]], n1 = w.city.nodes[d.route[1]];
     const toNode = Math.hypot(n0.x - P.x, n0.y - P.y);
     const bend = Math.abs(angleDiff(b.angle, Math.atan2(n1.y - n0.y, n1.x - n0.x)));
-    if (bend > 0.7 && toNode < 28) target = Math.min(target, 6 + toNode * 0.25);
+    if (bend > 0.7 && toNode < 28) {
+      const radius = v.spec.minTurnRadius ?? 4;
+      const cornerSpeed = Math.sqrt((v.spec.maxLateral ?? 4) * radius);
+      const brakingRoom = Math.max(0, toNode - Math.max(n0.wh, n0.wv)/2 - v.spec.length/2);
+      const cap = tow ? Math.sqrt(cornerSpeed**2 + 4*brakingRoom) : 6 + toNode*0.25;
+      target = Math.min(target, cap);
+    }
   }
   if (tow) {
     approachTow(gx, gy, target);
