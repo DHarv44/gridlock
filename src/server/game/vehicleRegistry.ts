@@ -113,8 +113,11 @@ export class VehicleRegistry {
     } else r.taken = true;
   }
   exit(p: Ped, v: Vehicle): void {
+    if (p.seat !== 0) return;
+    // Dealer inventory can leave its lot before receiving a registration.
+    if (!this.get(v) && !v.recoveryDriver && !v.feeder) this.registerSpawn(v);
     const r = this.get(v);
-    if (!r || p.seat !== 0) return;
+    if (!r) return;
     const spot = v.parkingTarget;
     if (spot && Math.hypot(v.body.x - spot.x, v.body.y - spot.y) < 1.2) {
       const i = this.parkingIndex(spot.x, spot.y);

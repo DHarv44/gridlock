@@ -699,9 +699,9 @@ export function recoverPickup(w: World, job: Pickup, dt: number): boolean {
       const gap = (truck.spec.length + projectedLength) / 2 + 1;
       const x = car.body.x + gap * hx, y = car.body.y + gap * hy;
       const plan = waypoint(x, y, hx, hy);
-      plan.onStreet = true;
+      plan.onStreet = w.map.onRoad(car.body.x, car.body.y);
       plan.completeTurn = true;
-      if (!w.map.onRoad(x, y) || !parkingFits(w, truck.spec, { x, y, angle: heading }, truck)) continue;
+      if ((plan.onStreet && !w.map.onRoad(x, y)) || !parkingFits(w, truck.spec, { x, y, angle: heading }, truck)) continue;
       plan.plan = nextMove(w, truck, plan, nearby);
       if (!plan.plan.length) continue;
       state.plan = plan;

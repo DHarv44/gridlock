@@ -1,3 +1,6 @@
+import { BAY_DEPTH, BAY_WIDTH } from '../../../shared/world/parkingLayout';
+import { CURB_BAY_LENGTH, PARK_W } from '../../../shared/world/cityTypes';
+import { SpatialHash } from '../spatial';
 import { blocksApron } from '../../../shared/world/driveway';
 // A curb manoeuvre needs space for the whole vehicle between its lane and the curb.
 import { obbVsObb, type Obb } from '../../../shared/sim/dynamic';
@@ -11,6 +14,37 @@ import type { Destination } from './commute';
 
 const curbByStreet = new WeakMap<Segment, ParkSpot[]>();
 type Pose = { x: number; y: number; angle: number };
+
+const parkingByCity = new WeakMap<World['city'], SpatialHash<{ id: number }>>();
+
+// A manually parked car has no assigned slot. Test its oriented footprint
+// against nearby marked spaces, including cars backed into a bay.
+export function legallyParked(w: World, car: Vehicle): boolean {
+  const { x, y, angle } = car.body;
+  const record = w.registry.get(car);
+  if (record?.slot?.startsWith('fixed:') && Math.hypot(x - record.parked.x, y - record.parked.y) < 0.5) return true;
+  let index = parkingByCity.get(w.city);
+  if (!index) {
+    index = new SpatialHash();
+    w.city.parking.forEach((spot, id) => index!.insert({ id }, spot.x, spot.y));
+    parkingByCity.set(w.city, index);
+  }
+  let fits = false;
+  index.query(x, y, CURB_BAY_LENGTH / 2, ({ id }) => {
+    if (fits) return;
+    const spot = w.city.parking[id];
+    const curb = spot.lot === undefined;
+    const dx = x - spot.x, dy = y - spot.y;
+    const c = Math.cos(spot.angle), s = Math.sin(spot.angle);
+    const along = Math.abs(dx * c + dy * s), across = Math.abs(dy * c - dx * s);
+    const cos = Math.abs(Math.cos(angle - spot.angle)), sin = Math.abs(Math.sin(angle - spot.angle));
+    const { length, width } = car.spec;
+    if (2 * along + cos * length + sin * width > (curb ? CURB_BAY_LENGTH : BAY_DEPTH) + 0.1 ||
+        2 * across + sin * length + cos * width > (curb ? PARK_W : BAY_WIDTH) + 0.1) return;
+    fits = !curb || !blocksApron(w.map, x, y, cos * length + sin * width);
+  });
+  return fits;
+}
 
 export function parkingFits(w: World, spec: VehicleSpec, pose: Pose, self?: Vehicle, loader?: Vehicle): boolean {
   const footprint: Obb = { ...pose, hl: spec.length / 2 + 0.35, hw: spec.width / 2 + 0.15 };

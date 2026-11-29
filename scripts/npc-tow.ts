@@ -451,3 +451,34 @@ for (const loaded of [false, true]) {
   assert(through.body.x > x, 'unaffected opposing driver passes the flatbed');
   assert(recovered && cleared, 'truck detects a crosswalk under its tail and leaves when the taxi moves');
 }
+
+// A car left diagonally in a lot entrance is outside the travel lanes.
+// A manually parked neighbour has no slot claim but fits within its stripes.
+{
+  const scene = new World(1337), yard = impound(scene.city)!;
+  const [lot, gate] = [...driveways(scene.map)].filter(([id]) => id !== yard.lot)
+    .sort(([,a], [,b]) => Math.hypot(a.x-yard.x, a.y-yard.y) - Math.hypot(b.x-yard.x, b.y-yard.y))[0];
+  const bay = scene.city.parking.find(s => s.lot === lot)!;
+  const sedan = vehicleIndex('sedan');
+  const parked = spawnVehicle(scene, sedan, bay.x + 0.1, bay.y, bay.angle + Math.PI, 0, {owner:'house:1'});
+  const car = spawnVehicle(scene, sedan, gate.x + gate.fx * gate.span / 2, gate.y + gate.fy * gate.span / 2,
+    Math.atan2(gate.fy, gate.fx) + 0.25, 0, {owner:'house:2'});
+  assert(!obstructsRoad(scene, car.body.x, car.body.y, car.body.angle, car.spec));
+  const occupant = spawnPed(scene, pedIndex('civilian'), car.body.x, car.body.y);
+  seatPed(scene, occupant, car, 1);
+  updateTowing(scene, 1/30);
+  scene.time += 23;
+  updateTowing(scene, 1/30);
+  assert(!activeTow(scene), 'passenger and legally parked neighbour are left alone');
+  unseatPed(scene, occupant, false);
+  occupant.body.x = bay.x; occupant.body.y = bay.y;
+  const record = scene.registry.get(car)!;
+  let hitched = false;
+  for (let i = 0; i < 30 * 288 && !(record.impoundBay !== undefined && record.slot); i++) {
+    scene.time += 1/30; scene.rebuildHashes(); updateTowing(scene, 1/30);
+    updateVehicles(scene, 1/30); scene.rebuildHashes(); resolveContacts(scene);
+    hitched ||= !!car.towedBy;
+    assert.equal(scene.registry.get(parked)!.towReservation, undefined);
+  }
+  assert(hitched && record.impoundBay !== undefined && record.slot === 'parking:' + record.impoundBay, 'driveway pickup delivered to impound');
+}

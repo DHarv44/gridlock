@@ -4,7 +4,7 @@ import { dockRect, moorings } from './moorings';
 import { waterfront } from './waterfront';
 import { rectContains, type Rect } from '../math';
 import { Rng } from '../rng';
-import { type Block, type City, LAND0, LAND1, MAP_SIZE, type ParkSpot, type RoadNode, type Segment } from './cityTypes';
+import { type Block, type City, CURB_BAY_LENGTH, LAND0, LAND1, MAP_SIZE, type ParkSpot, type RoadNode, type Segment } from './cityTypes';
 import { WORLD } from './worldSpec';
 import { LotBuilder } from './lotgen';
 import { placeFixtures } from './fixtures';
@@ -29,7 +29,7 @@ export function curbSpots(segs: Segment[], nodes: RoadNode[]): ParkSpot[] {
     const endPad = (s.axis === 'h' ? b.wv : b.wh) / 2 + 6;
     const len = s.axis === 'h' ? s.x1 - s.x0 : s.y1 - s.y0;
     const off = s.width / 2 - 0.2 - 1.2;
-    for (let p = startPad; p < len - endPad; p += 6.6) {
+    for (let p = startPad; p < len - endPad; p += CURB_BAY_LENGTH) {
       if (s.axis === 'h') {
         out.push({ x: s.x0 + p, y: s.y0 + off, angle: 0, zone: -1 });
         out.push({ x: s.x0 + p, y: s.y0 - off, angle: Math.PI, zone: -1 });

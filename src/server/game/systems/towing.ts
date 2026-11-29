@@ -7,8 +7,8 @@ import { impound } from '../../../shared/world/impound';
 import { findRoute, laneOf } from '../ai/route';
 import { cancelDeparture, leaveParking, recoverPickup, returnToBay } from '../ai/manoeuvres';
 import { driveTo } from '../ai/driving';
-import { obstructsRoad } from '../ai/roadObstruction';
-import { finishParking, parkingFits } from '../ai/parking';
+import { BAY_DEPTH, BAY_WIDTH } from '../../../shared/world/parkingLayout';
+import { finishParking, legallyParked, parkingFits } from '../ai/parking';
 import type { Vehicle } from '../entities';
 import { removeVehicle, seatPed, spawnPed, spawnVehicle } from '../factory';
 import type { World } from '../world';
@@ -24,7 +24,7 @@ export function towStatus(w: World): string {
   const service = services.get(w), truck = service?.truck;
   if (!truck) return 'Tow truck has no standby vehicle.';
   const job = service.job;
-  if (!job) return `Tow #${truck.id}: ${service.returning ? 'returning to standby' : 'standing by'}, ${service.since.size} obstruction(s) under observation.`;
+  if (!job) return `Tow #${truck.id}: ${service.returning ? 'returning to standby' : 'standing by'}, ${service.since.size} illegally parked vehicle(s) under observation.`;
   const stage = job.enteringYard ? 'unloading at yard' : job.car.towedBy ? 'hauling to yard' :
     job.truck.departureBay !== undefined ? 'leaving yard through driveway' : job.via ? 'alternate approach to pickup' : 'approaching pickup';
   return `Tow #${truck.id}: ${stage}, target #${job.car.id}, bay ${job.bay}, ${Math.floor(w.time - job.started)}s on job.`;
@@ -105,12 +105,10 @@ export function updateTowing(w: World, dt: number) {
     const ready: Vehicle[] = [];
     for (const car of pending ? [pending] : w.vehicles.values()) {
       const r = w.registry.get(car);
-      if (!r || (car.spec.movement !== 'wheels' && car.spec.movement !== 'bike') || car.spec.trailer || car.spec.length > 6 ||
-        car.wrecked || car.burning >= 0 || !empty(car) || !stopped(car) || r.impoundBay !== undefined ||
-        !obstructsRoad(w, car.body.x, car.body.y, car.body.angle, car.spec)) continue;
-      const parked = car.spot >= 0 && w.city.parking[car.spot];
-      if (parked && Math.hypot(parked.x - car.body.x, parked.y - car.body.y) < 0.4 &&
-        Math.abs(Math.sin(parked.angle - car.body.angle)) < 0.08) continue;
+      if (!r || (car.spec.movement !== 'wheels' && car.spec.movement !== 'bike') || car.spec.trailer || car.spec.length > BAY_DEPTH || car.spec.width > BAY_WIDTH ||
+        car.wrecked || car.burning >= 0 || !empty(car) || !stopped(car) ||
+        legallyParked(w, car)) continue;
+
       seen.add(car.id);
       const since = service.since.get(car.id) ?? w.time;
       service.since.set(car.id, since);
@@ -142,7 +140,7 @@ export function updateTowing(w: World, dt: number) {
   const target = w.city.parking[bay];
   if (!driver || driver.dead || truck.wrecked || truck.burning >= 0 || car.wrecked || !record ||
     !w.vehicles.has(car.id) || !empty(car) || w.time - started > 300 ||
-    (!car.towedBy && !obstructsRoad(w, car.body.x, car.body.y, car.body.angle, car.spec))) {
+    (!car.towedBy && legallyParked(w, car))) {
     car.persistent = originalPersistent;
     car.body.alt = 0;
     delete car.towedBy;
@@ -187,7 +185,7 @@ export function updateTowing(w: World, dt: number) {
       });
     }
     if (!linedUp || obstructed) {
-      if (!(dist < 20 && w.map.onRoad(truck.body.x, truck.body.y) && recoverPickup(w, job, dt))) {
+      if (!(dist < 20 && recoverPickup(w, job, dt))) {
         driveTo(w, truck, driver, car.body.x, car.body.y, dt, { stopAt: reach, ram: false, speed: 14, pickup: car });
       }
       return;

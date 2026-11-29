@@ -8,6 +8,7 @@ import type { Terrain } from './terrain';
 /** Map size and the land's edges come from the installed universe (worldSpec.ts). */
 export { LAND0, LAND1, MAP_SIZE } from './worldSpec';
 export const LANE_W = 3.6;
+export const CURB_BAY_LENGTH = 6.6;
 export const PARK_W = 2.4;
 export const SIDEWALK_W = 3;
 export const RIVER_W = 76;
