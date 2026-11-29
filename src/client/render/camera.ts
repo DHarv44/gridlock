@@ -1,4 +1,5 @@
-// Top-down chase camera: looks straight down, rises with speed, leads movement and aim.
+// Top-down chase camera: looks straight down, rises with speed, leads movement and aim. On a touch
+// screen (`centered`) a vehicle stays in the middle: no lead along travel, only the zoom with speed.
 import * as THREE from 'three';
 
 // GTA2 frames ~25 x 19 m on foot at 4:3; widescreen and longer gun ranges get a bit more room.
@@ -31,8 +32,9 @@ export class ChaseCamera {
   }
 
   /** `scoped`: Aim held, the camera closes in (quickly, and back out quickly on letting go), but
-   *  never further than `scopeFloor` (the zoom that keeps the spot you're aiming at in view). */
-  update(dt: number, tx: number, ty: number, vx: number, vy: number, alt: number, aimX: number, aimY: number, driving: boolean, scoped = false, scopeFloor = 0): void {
+   *  never further than `scopeFloor` (the zoom that keeps the spot you're aiming at in view).
+   *  `centered`: touch play, where a car led to the edge of a phone screen is hard to steer. */
+  update(dt: number, tx: number, ty: number, vx: number, vy: number, alt: number, aimX: number, aimY: number, driving: boolean, scoped = false, scopeFloor = 0, centered = false): void {
     const speed = Math.hypot(vx, vy);
     const dev = window as unknown as { __camHeight?: number; __camAt?: { x: number; y: number } }; // dev hooks
     if (dev.__camAt) { tx = dev.__camAt.x; ty = dev.__camAt.y; vx = 0; vy = 0; aimX = tx; aimY = ty; }
@@ -47,8 +49,9 @@ export class ChaseCamera {
     this.height = forced ?? this.base * this.scope;
     // Big lead along travel in vehicles (capped to part of the view); on foot, toward the aim point.
     const half = this.height * Math.tan(THREE.MathUtils.degToRad(this.cam.fov / 2));
-    let lx = driving ? vx * 1.1 : (aimX - tx) * 0.22;
-    let ly = driving ? vy * 1.1 : (aimY - ty) * 0.22;
+    const lead = driving && centered ? 0 : 1.1;
+    let lx = driving ? vx * lead : (aimX - tx) * 0.22;
+    let ly = driving ? vy * lead : (aimY - ty) * 0.22;
     const ll = Math.hypot(lx, ly), cap = half * (driving ? 0.6 : 0.35);
     if (ll > cap) { lx *= cap / ll; ly *= cap / ll; }
     const k = Math.min(1, dt * (driving ? 2 : 4));

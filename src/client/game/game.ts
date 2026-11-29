@@ -409,7 +409,7 @@ export class Game {
     const disp = own && up ? { ...own, x: up.x, y: up.y } : null;
     if (own && disp && up) {
       // GTA2: centred on you on foot; leads along travel in vehicles.
-      this.cam.update(dt, disp.x, disp.y, own.vx, own.vy, own.alt + upH, disp.x, disp.y, !!own.vid, this.input.scoped, zoomFloor(this.input));
+      this.cam.update(dt, disp.x, disp.y, own.vx, own.vy, own.alt + upH, disp.x, disp.y, !!own.vid, this.input.scoped, zoomFloor(this.input), this.touch.active);
       this.sound.listenerX = disp.x; this.sound.listenerY = disp.y; this.sound.listenerZ = upH;
     }
     const vr = this.cam.viewRect();

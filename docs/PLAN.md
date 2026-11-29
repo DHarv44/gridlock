@@ -198,7 +198,8 @@ No app install or radio re-encodes unless asked.
   weapon), one action chip only when there's something to do (the E prompt's place, Get in, Get out),
   a small pause button (it closes the city map while that's open), a faint ring under a thumb only while
   it's down. Merged into the pad's sticks and triggers by Input, so keyboard, mouse and controller are
-  untouched; phones start in touch play, a key or the mouse switches it off. Smaller HUD, phone handset
+  untouched; in touch play the camera keeps a vehicle centred (no lead along travel, render/camera.ts
+  `centered`; it still zooms out with speed); phones start in touch play, a key or the mouse switches it off. Smaller HUD, phone handset
   and radio line on touch screens; safe-area insets.
 - Next: menus and the city map sized for touch (pinch zoom, tap targets), touch controls in the pause
   menu's controls list, mobile graphics defaults, pausing and reconnecting when the app is backgrounded,
