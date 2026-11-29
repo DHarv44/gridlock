@@ -255,7 +255,7 @@ for (const blocked of [false, true]) {
   const target = spawnVehicle(scene, vehicleIndex('pickup'), corner.x + 3, corner.y - corner.wh / 2, 0.45, 3, {owner: 'test:crosswalk'});
   updateTowing(scene, 1/30);
   const truck = [...scene.vehicles.values()].find(v => v.recoveryDriver)!;
-  let maxSwing = 0;
+  let maxSwing = 0, returnedThroughGate = false;
   let crossedDrive = false, road = false, reversed = false, alternate = false;
   const obstacleX = corner.x + 14, obstacleY = corner.y - 1.8;
   const obstacle = blocked ? spawnVehicle(scene, vehicleIndex('sedan'), obstacleX, obstacleY, Math.PI) : undefined;
@@ -266,6 +266,11 @@ for (const blocked of [false, true]) {
   const parked = spawnVehicle(scene, vehicleIndex('sedan'), yard.x + yard.fx * across,
     yard.y + yard.fy * across, Math.atan2(-near.hy, -near.hx));
   const initial = { ...parked.body };
+  // A parked vehicle between the corner and the yard gate constrained the
+  // return in the playtest. Leave the driveway itself open.
+  const curbX = yard.x + near.hx * 11 + yard.fx * (street.d - street.seg.width / 2 + 1.2);
+  const curbY = yard.y + near.hy * 11 + yard.fy * (street.d - street.seg.width / 2 + 1.2);
+  const curbCar = spawnVehicle(scene, vehicleIndex('sedan'), curbX, curbY, Math.atan2(near.hy, near.hx));
   let passing: typeof parked | undefined, passed = false, loaded = false;
   for (let tick = 0; tick < 30 * 290; tick++) {
     const depth = (truck.body.x-yard.x)*yard.fx + (truck.body.y-yard.y)*yard.fy;
@@ -286,6 +291,7 @@ for (const blocked of [false, true]) {
     }
     scene.time += 1/30; scene.rebuildHashes(); updateTowing(scene, 1/30);
     updateVehicles(scene, 1/30); scene.rebuildHashes(); resolveContacts(scene);
+    assert(Math.hypot(curbCar.body.x-curbX, curbCar.body.y-curbY) < 0.05, 'truck clears occupied near curb');
     assert(Math.hypot(parked.body.x-initial.x, parked.body.y-initial.y) < 0.05, 'far curb car stays untouched');
     if (passing) {
       const box = (v: typeof truck) => ({ ...v.body, hl: v.spec.length / 2 + 0.02, hw: v.spec.width / 2 + 0.02 });
@@ -293,7 +299,15 @@ for (const blocked of [false, true]) {
     }
     loaded ||= target.towedBy === truck.id;
     if (loaded && scene.registry.get(target)?.slot) break;
-    if (loaded) continue;
+    if (loaded) {
+      const b = truck.body;
+      const fromGate = (b.x-yard.x)*yard.fx + (b.y-yard.y)*yard.fy;
+      if (fromGate > 0 && !scene.map.onRoad(b.x,b.y) && Math.hypot(b.x-yard.x,b.y-yard.y) < 16) {
+        assert(Math.abs((b.x-yard.x)*yard.fy-(b.y-yard.y)*yard.fx) < 2.5, 'loaded truck enters through driveway');
+        returnedThroughGate = true;
+      }
+      continue;
+    }
     const b = truck.body;
     if (!road || Math.hypot(b.x-yard.x,b.y-yard.y) < 16) {
       for (const end of [-1, 1]) for (const side of [-1, 1]) {
@@ -319,6 +333,6 @@ for (const blocked of [false, true]) {
     }
   }
   assert(maxSwing < 2.5, 'all four corners stay within the driveway while crossing the sidewalk');
-  assert(crossedDrive && road && (blocked || passed) && loaded && scene.registry.get(target)?.slot, 'clear the driveway and deliver the adjacent crosswalk pickup');
+  assert(returnedThroughGate && crossedDrive && road && (blocked || passed) && loaded && scene.registry.get(target)?.slot, 'clear the driveway and deliver the adjacent crosswalk pickup');
   if (blocked) assert(obstacle && reversed && alternate, 'back out of blocked approach and use a different line');
 }

@@ -3,7 +3,7 @@ import { obbVsObb } from '../../../shared/sim/dynamic';
 import { pedWith, vehicleIndex, VEHICLES } from '../../../shared/packs';
 import { impound } from '../../../shared/world/impound';
 import { findRoute, laneOf } from '../ai/route';
-import { cancelDeparture, leaveParking, recoverPickup } from '../ai/manoeuvres';
+import { cancelDeparture, leaveParking, recoverPickup, returnToBay } from '../ai/manoeuvres';
 import { driveTo } from '../ai/driving';
 import { obstructsRoad } from '../ai/roadObstruction';
 import { finishParking, parkingFits } from '../ai/parking';
@@ -195,17 +195,28 @@ export function updateTowing(w: World, dt: number) {
   }
   // Follow the entrance to the aisle beside the reserved bay.
   const depth = (target.x - yard.x) * yard.fx + (target.y - yard.y) * yard.fy;
-  const aisle = { x: yard.x + depth * yard.fx, y: yard.y + depth * yard.fy };
-  const close = Math.hypot(truck.body.x - yard.x, truck.body.y - yard.y) < 8;
-  if (close) service.job.enteringYard = true;
-  const approach = service.job.enteringYard ? aisle : yard;
-  const dist = driveTo(w, truck, driver, approach.x, approach.y, dt, { stopAt: 2, ram: false, speed: 12 });
+  const job = service.job;
+  const frontage = w.map.nearestSegment(yard.x, yard.y).seg;
+  const nearGate = Math.hypot(truck.body.x - yard.x, truck.body.y - yard.y) < 35;
+  const street = w.map.nearestSegment(truck.body.x, truck.body.y).seg;
+  if (nearGate && (street === frontage || street.a === frontage.a || street.b === frontage.a ||
+      street.a === frontage.b || street.b === frontage.b)) job.enteringYard = true;
+  let atBay = false;
+  if (job.enteringYard) atBay = returnToBay(w, job, yard, depth, dt);
+  else {
+    const dir = frontage.axis === 'h' ? -yard.fy : yard.fx;
+    const lane = laneOf(w, frontage, dir > 0 ? 1 : -1, frontage.lanes - 1);
+    const along = (yard.x-lane.sx)*lane.hx + (yard.y-lane.sy)*lane.hy;
+    const approach = Math.max(0, along - truck.spec.length);
+    driveTo(w, truck, driver, lane.sx + approach*lane.hx, lane.sy + approach*lane.hy, dt,
+      { stopAt: 2, ram: false, speed: 12, load: car });
+  }
   const b = truck.body;
   Object.assign(car.body, {
     x: b.x - 1.5 * Math.cos(b.angle), y: b.y - 1.5 * Math.sin(b.angle), angle: b.angle, alt: 1,
     vx: b.vx, vy: b.vy, av: b.av
   });
-  if (!service.job.enteringYard || dist > 4 || !stopped(truck) || !parkingFits(w, car.spec, target, car, truck)) return;
+  if (!atBay || !stopped(truck) || !parkingFits(w, car.spec, target, car, truck)) return;
   Object.assign(car.body, { x: target.x, y: target.y, angle: target.angle, alt: 0, vx: 0, vy: 0, av: 0 });
   delete car.towedBy;
   car.persistent = originalPersistent;

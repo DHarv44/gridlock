@@ -183,7 +183,7 @@ export function nextJunction(w: World, d: DriveState): { node: RoadNode; axis: '
     const pt = d.pts[i];
     if (pt.stop === undefined) continue;
     // After the stop point come two turn samples, then the next lane's start.
-    const exit = d.pts[i + 3] ?? null;
+    const exit = d.pts[i + (pt.crossingPoints ?? 3)] ?? null;
     return { node: w.city.nodes[pt.stop], axis: pt.axis!, at: pt, exit };
   }
   return null;

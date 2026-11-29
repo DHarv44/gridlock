@@ -146,10 +146,15 @@ function laneAim(P: { x: number; y: number }, d: DriveState, look: number) {
     if (pt.axis === 'h') tx = P.x + Math.sign(pt.x - P.x) * look;
     else ty = P.y + Math.sign(pt.y - P.y) * look;
   } else if (d0 < look && d.pts[1]) {
-    const n = d.pts[1];
-    const segLen = Math.hypot(n.x - pt.x, n.y - pt.y) || 1;
-    const t = Math.min(1, (look - d0) / segLen);
-    tx = pt.x + (n.x - pt.x) * t; ty = pt.y + (n.y - pt.y) * t;
+    let left = look - d0;
+    for (let i = 1; i < d.pts.length; i++) {
+      const n = d.pts[i];
+      const len = Math.hypot(n.x - tx, n.y - ty);
+      const t = Math.min(1, left / (len || 1));
+      tx += (n.x - tx) * t; ty += (n.y - ty) * t;
+      left -= len;
+      if (left <= 0 || n.stop !== undefined) break;
+    }
   }
   return { x: tx, y: ty };
 }
@@ -443,10 +448,11 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
     (!panic && mustStop(w.city.nodes[stop.stop], stop.axis!, w.time, stopDistance, vf)));
   const junctionPass = planJunctionPass(w, v, d, signalHold);
   const junction = nextJunction(w, d);
-  const pathBlocked = junction && junction.at === d.pts[0] && Math.abs(vf) < 1 &&
-    Math.hypot(junction.at.x-P.x,junction.at.y-P.y) < 22 && obstructedTurn(w,v,junction.node,d.pts.slice(0,4), false, 0.25, d);
+  const crossing = junction?.at === d.pts[0] ? d.pts.slice(0, 1 + (d.pts[0].crossingPoints ?? 3)) : undefined;
+  const pathBlocked = crossing && junction && Math.abs(vf) < 1 &&
+    Math.hypot(junction.at.x-P.x,junction.at.y-P.y) < 22 && obstructedTurn(w,v,junction.node,crossing, false, 0.25, d);
   const blockedEntry = pathBlocked || junction && Math.hypot(junction.at.x - P.x, junction.at.y - P.y) < 22
-    && !mayEnter(w, v, junction.node, junction.axis, junction.exit, panic, junction.at === d.pts[0] ? d.pts.slice(0, 4) : undefined, d);
+    && !mayEnter(w, v, junction.node, junction.axis, junction.exit, panic, crossing, d);
   if (blockedEntry && junction?.at === d.pts[0] && Math.abs(vf) < 0.6) {
     d.junctionWait = (d.junctionWait ?? 0) + dt;
     if (d.junctionWait >= 10 && junction.exit && (pathBlocked || !exitClear(w, v, junction.node, junction.exit))) {
@@ -757,7 +763,7 @@ function driveTow(w: World, v: Vehicle, d: DriveState, x: number, y: number, tar
   if (!unstick(w, v, d, target, dt)) steerTo(v, x, y, target);
 }
 
-interface DriveGoal { stopAt: number; ram: boolean; speed?: number; frontage?: Segment; avoidNode?: number; pickup?: Vehicle }
+interface DriveGoal { stopAt: number; ram: boolean; speed?: number; frontage?: Segment; avoidNode?: number; pickup?: Vehicle; load?: Vehicle }
 
 /** Routed driving toward a point, switching to a straight line when close. */
 export function driveTo(w: World, v: Vehicle, p: Ped, tx: number, ty: number, dt: number, opts: DriveGoal): number {
@@ -778,8 +784,9 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
   const tow = !!v.recoveryDriver;
   const clear = clearance(w, v, !tow);
   const approachTow = (gx: number, gy: number, speed: number) => {
-    const pass = opts.pickup && dist > opts.stopAt &&
-      towPass(w, v, opts.pickup, {x: gx, y: gy}, w.vehicles.get(clear.blocker));
+    const towCar = opts.pickup ?? opts.load;
+    const pass = towCar && dist > opts.stopAt &&
+      towPass(w, v, towCar, {x: gx, y: gy}, w.vehicles.get(clear.blocker));
     if (pass && pass.reverse) {
       v.ctl.steer = 0;
       v.ctl.handbrake = false;

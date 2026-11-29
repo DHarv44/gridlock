@@ -427,6 +427,32 @@ for (const model of ['sedan', 'van']) for (const axis of ['h', 'v'] as const) fo
 
 console.log('Sedan and courier van cleared diagonal SUV on all four approaches');
 
+// Southbound taxi passing an obstruction in the box of a signalized intersection.
+{
+  const w = new World(1337);
+  const node = w.city.nodes.find(n => n.lights && n.segs.length === 4)!;
+  const roads = node.segs.map(id => w.city.segs[id]).filter(s => s.axis === 'v');
+  const incoming = roads.find(s => s.b === node.id)!;
+  const outgoing = roads.find(s => s.a === node.id)!;
+  const lane = laneOf(w, incoming, 1, 0);
+  const car = spawnVehicle(w, vehicleIndex('taxi'), lane.ex, lane.ey - 6, Math.PI/2);
+  const ped = spawnPed(w, pedIndex('civilian'), car.body.x, car.body.y);
+  seatPed(w, ped, car, 0);
+  const d = ped.ai!.drive = newDrive(w, car);
+  d.serviceRoads = [incoming.id, outgoing.id];
+  const blocker = spawnVehicle(w, vehicleIndex('suv'), lane.ex, node.y, 0.3);
+  const shape = (v: typeof blocker) => ({...v.body, hl: v.spec.length / 2, hw: v.spec.width / 2});
+  let maxYaw = 0, usedBend = false;
+  for (let i = 0; i < 2100 && car.body.y < node.y + 24; i++) {
+    w.time += 1/30; w.rebuildHashes(); cruise(w, car, ped, 1/30);
+    usedBend ||= d.pts.some(p => p.crossingPoints !== undefined);
+    stepVehicle(car.body, car.spec, car.ctl, 1/30, w.statics, true);
+    assert(!obbVsObb(shape(car), shape(blocker)), 'taxi clears the obstructed crosswalk');
+    maxYaw = Math.max(maxYaw, Math.acos(Math.sin(car.body.angle)));
+  }
+  assert(usedBend && maxYaw < Math.PI/3, 'take the clear bend without swinging across the junction');
+  assert(car.body.y >= node.y + 24 && Math.abs(car.body.x - lane.ex) < 0.5, 'rejoin southbound lane');
+}
 // Compare generated physical signs with the approaches the traffic AI obeys.
 {
   const scene = new World(1337);

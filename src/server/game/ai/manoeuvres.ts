@@ -255,6 +255,23 @@ export function leaveParking(w: World, v: Vehicle, dt: number): boolean {
   return false;
 }
 
+// Keep the loaded flatbed on the paved approach until it can turn its full
+// footprint through the driveway. Each leg uses the same live obstacle sweep as departure.
+const yardEntries = new WeakMap<Pickup, Maneuver[]>();
+export function returnToBay(w: World, job: Pickup, gate: NonNullable<Maneuver['driveway']>, depth: number, dt: number) {
+  let steps = yardEntries.get(job);
+  if (!steps) {
+    const {x, y, fx, fy} = gate;
+    steps = [waypoint(x, y, -fx, -fy), waypoint(x + depth * fx, y + depth * fy, -fx, -fy)];
+    for (const step of steps) step.driveway = gate;
+    yardEntries.set(job, steps);
+  }
+  if (steps.length && !run(w, job.truck, steps[0], dt)) steps.shift();
+  if (steps.length) return false;
+  waitForPass(job.truck);
+  return true;
+}
+
 const recoveries = new WeakMap<DriveState, Maneuver>();
 
 export function startDetour(w: World, v: Vehicle, d: DriveState, blocker: Vehicle): void {

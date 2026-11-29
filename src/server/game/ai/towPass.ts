@@ -60,7 +60,8 @@ export function towPass(w: World, v: Vehicle, pickup: Vehicle, goal: Point, bloc
     retreats.delete(v);
   }
   let pass = passes.get(v);
-  if (pass?.pickup !== pickup.id) pass = undefined;
+  const trip = pickup.towedBy === v.id ? -pickup.id : pickup.id;
+  if (pass?.pickup !== trip) pass = undefined;
   if (pass) {
     while (pass.points.length && Math.hypot(pass.points[0].x - v.body.x, pass.points[0].y - v.body.y) < 1.7) pass.points.shift();
     if (pass.points.length) {
@@ -114,14 +115,14 @@ export function towPass(w: World, v: Vehicle, pickup: Vehicle, goal: Point, bloc
   for (const side of sides) {
     if (Math.abs(side - lateral) < v.spec.width) continue;
     const past = far + v.spec.length / 2 + 2;
-    const nearPickup = ahead(pickup.body) > 0 && ahead(pickup.body) < past + 12 &&
+    const nearPickup = !pickup.towedBy && ahead(pickup.body) > 0 && ahead(pickup.body) < past + 12 &&
       Math.abs((pickup.body.y - b.y) * ax - (pickup.body.x - b.x) * ay) < seg.width / 2 + 2;
     const finish = nearPickup ? Math.max(4, ahead(pickup.body) - v.spec.length / 2 - 1) : past;
     const points = [point(Math.min(7, finish), side)];
     if (finish > 7) points.push(point(finish, side));
     if (!nearPickup) points.push(point(past + 10, lateral));
     if (!clearPath(w, v, points)) continue;
-    passes.set(v, {points, pickup: pickup.id, checkAt: w.time + 0.4});
+    passes.set(v, {points, pickup: trip, checkAt: w.time + 0.4});
     return points[0];
   }
   const noseGap = ahead(blocker.body) - (blocker.spec.length + v.spec.length) / 2;

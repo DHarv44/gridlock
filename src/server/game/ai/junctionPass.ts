@@ -9,6 +9,22 @@ import { exitClear, mayEnter, obstructedTurn, occupiesRoad } from './junctions';
 type Point = DriveState['pts'][number];
 const active = new WeakMap<DriveState, { back: Point; stop?: Point; line?: Point; original: Point[] }>();
 
+// Round each corner before checking clearance so the driver follows the same
+// bend that was checked. Keep the terminal point for lane and priority checks.
+function roundBends(start: Point, points: Point[]): Point[] {
+  const bend: Point[] = [];
+  let prev = start;
+  const mix = (a: Point, b: Point, t: number) => ({x: a.x + (b.x-a.x)*t, y: a.y + (b.y-a.y)*t});
+  for (let i = 0; i < points.length - 1; i++) {
+    const corner = points[i], next = points[i+1];
+    const before = mix(corner, prev, 0.4), after = mix(corner, next, 0.4);
+    bend.push(before, mix(mix(before, corner, 0.5), mix(corner, after, 0.5), 0.5), after);
+    prev = corner;
+  }
+  bend.push(points[points.length-1]);
+  return bend;
+}
+
 // Test the swept corners of the vehicle. A lane centre can be on asphalt
 // while a van's outside wheels cut the corner onto the sidewalk.
 function staysOnRoad(w: World, v: Vehicle, points: Point[]) {
@@ -39,7 +55,10 @@ export function planJunctionPass(w: World, v: Vehicle, d: DriveState, signalHold
     d.pts.splice(1, d.pts.indexOf(pass.back), ...pass.original);
   }
   active.delete(d);
-  if (signalHold || v.parkingTarget || v.spec.trailer || Math.hypot(v.body.vx, v.body.vy) > 2) return false;
+  // Rechecking a straight pass at the stop line must not discard it just
+  // because the driver has accelerated above the stationary search threshold.
+  const straightPass = pass?.line && pass.line.axis === d.pts[4]?.axis;
+  if (signalHold || v.parkingTarget || v.spec.trailer || (!straightPass && Math.hypot(v.body.vx, v.body.vy) > 2)) return false;
   const atLine = d.pts[0].stop !== undefined;
   const endIndex = atLine ? 4 : d.pts.findIndex(p => p.stop !== undefined);
   if (endIndex < 1 || endIndex > 4) return false;
@@ -116,16 +135,32 @@ export function planJunctionPass(w: World, v: Vehicle, d: DriveState, signalHold
         const shift = bow * Math.sin(Math.PI * (i + 1) / samples.length);
         return {x: p.x - Math.sin(heading) * shift, y: p.y + Math.cos(heading) * shift};
       });
+      if (atLine && d.pts[0].axis === end.axis && Math.abs(bow) > 0) {
+        // Establish clearance before the centre of the box and carry it
+        // beyond the blocker. Returning early creates an S-turn beside it.
+        const line = d.pts[0];
+        for (let i = 0; i < samples.length; i++) {
+          const t = (i+1) / samples.length;
+          const ease = Math.min(1, t * 2);
+          const offset = shift * ease * ease * (3 - 2 * ease) + bow * (1 - Math.abs(2*t - 1)**3);
+          curve[i] = { x: line.x + (exit.x-line.x)*t - ay*offset,
+            y: line.y + (exit.y-line.y)*t + ax*offset };
+        }
+      }
       curve.push(point(past, shift), back);
       const line = atLine ? d.pts[0] : undefined;
       const hx = line?.axis === 'h' ? Math.sign(node.x - line.x) : 0;
       const hy = line?.axis === 'v' ? Math.sign(node.y - line.y) : 0;
       for (const entryShift of line ? [0, LANE_W, -LANE_W] : [0]) {
         const stop = line && {...line, x: line.x - hy * entryShift, y: line.y + hx * entryShift};
-        const path = curve.map((p, i) => {
+        const anchors = curve.map((p, i) => {
           const offset = entryShift * Math.max(0, 1 - i / samples.length);
           return {...p, x: p.x - hy * offset, y: p.y + hx * offset};
         });
+        const crossing = roundBends(stop ?? v.body, anchors.slice(0, samples.length));
+        const exit = crossing[crossing.length - 1];
+        const path = [...crossing, ...roundBends(exit, anchors.slice(samples.length))];
+        if (stop) stop.crossingPoints = crossing.length;
         const sweep = stop ? [stop, ...path] : path;
         // Steering smooths the lane change on a straight crossing. Leave space
         // between the sampled path and the obstacle for the body to track it.
