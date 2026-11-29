@@ -2,7 +2,7 @@ import { driveways, insideApron, type Apron } from '../../../shared/world/drivew
 import { WORLD } from '../../../shared/world/worldSpec';
 import type { Destination } from './commute';
 import { parkingFits } from './parking';
-import { lotLayout, BAY_DEPTH, BAY_WIDTH } from '../../../shared/world/parkingLayout';
+import { lotLayout, DRIVE_WIDTH, BAY_DEPTH, BAY_WIDTH } from '../../../shared/world/parkingLayout';
 // Find short forward/reverse manoeuvres into the adjacent travel lane using the
 // same steering and acceleration as the live car. Departures and blocked-road recovery share this search.
 import { angleDiff, clamp } from '../../../shared/math';
@@ -151,8 +151,8 @@ function waypoint(x: number, y: number, hx: number, hy: number): Maneuver {
 }
 const arrivals = new WeakMap<Vehicle, { goal: Destination; steps: Maneuver[]; phaseTime: number }>();
 
-// A public lot has a single aisle between its rows. Keep one driver in
-// charge until it has parked or merged. The short lease also covers an
+// Give turning and reversing vehicles priority across both lanes.
+// The short lease also covers an
 // interrupted commute, a removed driver, or a vehicle taken by the player.
 type LotLayout = NonNullable<ReturnType<typeof lotLayout>>;
 const aisleUsers = new WeakMap<World['city']['lots'][number], { car: Vehicle; until: number }>();
@@ -166,7 +166,20 @@ function aisleTurn(w: World, car: Vehicle, id: number, lot: LotLayout, entering:
   const lease = aisleUsers.get(site);
   if (lease && lease.until >= w.time && w.vehicles.get(lease.car.id) === lease.car &&
     lease.car.seats[0]) {
-    if (lease.car !== car) return false;
+    if (lease.car !== car) {
+      const leaving = lease.car;
+      if (!entering || leaving.departureBay === undefined || leaving.recoveryDriver) return false;
+      // Once the departing car is straight in its outbound lane, an arrival
+      // can use the other half of the mouth. Keep bay turns serialized.
+      const dx = leaving.body.x - lot.x, dy = leaving.body.y - lot.y;
+      const along = dx * lot.fx + dy * lot.fy;
+      const across = dy * lot.fx - dx * lot.fy;
+      const yaw = leaving.body.angle - Math.atan2(lot.fy, lot.fx);
+      const reach = (leaving.spec.length * Math.abs(Math.sin(yaw)) +
+        leaving.spec.width * Math.abs(Math.cos(yaw))) / 2;
+      return Math.cos(yaw) > 0.94 && forwardSpeed(leaving.body) >= -0.1 &&
+        along > -leaving.spec.length && across - reach > 0.15 && across + reach < DRIVE_WIDTH / 2;
+    }
     lease.until = w.time + 0.6;
     return true;
   } else {
@@ -271,10 +284,11 @@ export function enterLot(w: World, v: Vehicle, goal: Destination, dt: number): b
     if (bay) {
       const { spot } = bay;
       v.parkingTarget = { ...spot, lot: goal.lot };
-      const aisleX = lot.fx ? spot.x : lot.x, aisleY = lot.fy ? spot.y : lot.y;
+      const laneX = lot.x + lot.fy * DRIVE_WIDTH / 4, laneY = lot.y - lot.fx * DRIVE_WIDTH / 4;
+      const aisleX = lot.fx ? spot.x : laneX, aisleY = lot.fy ? spot.y : laneY;
       arrival = {
         goal, phaseTime: 0, steps: [
-          waypoint(lot.x, lot.y, -lot.fx, -lot.fy),
+          waypoint(laneX, laneY, -lot.fx, -lot.fy),
           waypoint(aisleX, aisleY, -lot.fx, -lot.fy),
           waypoint(spot.x, spot.y, Math.cos(spot.angle), Math.sin(spot.angle))
         ]
@@ -302,7 +316,7 @@ export function enterLot(w: World, v: Vehicle, goal: Destination, dt: number): b
   return false;
 }
 
-const departures = new WeakMap<Vehicle, { bay: number; steps: Maneuver[]; retreat?: Maneuver; blocked: number }>();
+const departures = new WeakMap<Vehicle, { bay: number; steps: Maneuver[]; retreat?: Maneuver; blocked: number; backing?: {x: number; y: number; distance: number} }>();
 export function cancelDeparture(v: Vehicle) {
   bayRetreats.delete(v);
   departures.delete(v);
@@ -336,9 +350,10 @@ export function leaveParking(w: World, v: Vehicle, dt: number): boolean {
   let path = departures.get(v);
   if (path?.bay !== index) {
     const a = layout;
+    const laneX = a ? a.x - a.fy * DRIVE_WIDTH / 4 : 0, laneY = a ? a.y + a.fx * DRIVE_WIDTH / 4 : 0;
     const steps = a ? [
-      waypoint(a.fx ? spot.x : a.x, a.fy ? spot.y : a.y, a.fx, a.fy),
-      waypoint(a.x, a.y, a.fx, a.fy)
+      waypoint(a.fx ? spot.x : laneX, a.fy ? spot.y : laneY, a.fx, a.fy),
+      waypoint(laneX, laneY, a.fx, a.fy)
     ] : [];
     const apron = spot.lot === undefined ? undefined : driveways(w.map).get(spot.lot);
     if (apron && steps.length) steps[steps.length - 1].driveway = apron;
@@ -351,7 +366,22 @@ export function leaveParking(w: World, v: Vehicle, dt: number): boolean {
       for (const step of steps) step.driveway = apron;
     }
     path = { bay: index, steps, blocked: 0 };
+    if (a && !v.recoveryDriver && Math.hypot(v.body.x - spot.x, v.body.y - spot.y) < 0.6 &&
+        Math.cos(v.body.angle - spot.angle) > 0.95) {
+      path.backing = { x: v.body.x, y: v.body.y, distance: Math.min(BAY_DEPTH / 2, v.spec.length * 0.6) };
+    }
     departures.set(v, path);
+  }
+  if (path.backing) {
+    const back = path.backing;
+    if (Math.hypot(v.body.x - back.x, v.body.y - back.y) < back.distance &&
+        rollout(w, v, v.body, reverseMove, 5, path.steps[0], surroundings(w, v))) {
+      v.ctl.steer = 0;
+      v.ctl.handbrake = false;
+      v.ctl.throttle = throttle(v.body, -2);
+      return true;
+    }
+    delete path.backing;
   }
   if (path.steps.length) {
     const step = path.steps[0];

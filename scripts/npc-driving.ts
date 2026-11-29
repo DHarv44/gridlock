@@ -1,5 +1,5 @@
 import { driveways } from '../src/shared/world/driveway';
-import { lotLayout } from '../src/shared/world/parkingLayout';
+import { BAY_WIDTH, lotLayout } from '../src/shared/world/parkingLayout';
 import { Breakables } from '../src/shared/world/breakables';
 import { hasStopSign } from '../src/shared/world/traffic';
 import { STREET_PROPS } from '../src/shared/packs';
@@ -224,7 +224,7 @@ for (const inLot of [false, true]) {
   const car = spawnVehicle(scene, type, bay.x, bay.y, bay.angle);
   const resident = spawnPed(scene, pedIndex('civilian'), bay.x, bay.y);
   const neighbours = spots.filter(o => o !== bay && o.lot === bay.lot && o.angle === bay.angle &&
-    Math.hypot(o.x - bay.x, o.y - bay.y) < (inLot ? 7 : 8)).map(o => spawnVehicle(scene, type, o.x, o.y, o.angle));
+    Math.hypot(o.x - bay.x, o.y - bay.y) < (inLot ? 2 * BAY_WIDTH + 0.1 : 8)).map(o => spawnVehicle(scene, type, o.x, o.y, o.angle));
   assert(neighbours.length >= 2);
   if (inLot) {
     // Another car is already stopped nose-to-nose with this stall.
@@ -248,6 +248,9 @@ for (const inLot of [false, true]) {
     scene.rebuildHashes();
     cruise(scene, car, resident, 1 / 30);
     stepVehicle(car.body, car.spec, car.ctl, 1 / 30, scene.statics, true);
+    if (inLot && !backedUp && Math.hypot(car.body.x - bay.x, car.body.y - bay.y) < 1) {
+      assert(Math.cos(car.body.angle - bay.angle) > 0.999, 'starts backing straight between occupied stalls');
+    }
     backedUp ||= forwardSpeed(car.body) < -0.5;
     assert(neighbours.every(o => !obbVsObb(shape(car), shape(o))), 'departure clears each parked car');
     if (passing) assert(!obbVsObb(shape(car), shape(passing)), 'departure yields to approaching traffic');

@@ -180,13 +180,16 @@ export class VehicleRegistry {
     for (const r of records) if (VEHICLES.some(v => v.id === r.model)) {
       if (!r.taken && r.holder === r.owner) r.parked = { ...r.at };
       r.holder = undefined;
-      if (r.impoundBay !== undefined && yard && !yard.bays.includes(r.impoundBay) && this.w.city.parking[r.impoundBay]?.lot !== undefined) {
+      if (r.impoundBay !== undefined && yard && !yard.bays.includes(r.impoundBay)) {
         const free = yard.bays.find(i => !claimed.has(i));
-        // A previously full yard can keep an old car here until its owner retrieves it.
-        if (free !== undefined) { r.impoundBay = free; claimed.add(free); }
-        delete r.slot;
-        this.parkHousehold(r, r.impoundBay);
-        continue;
+        // Remap old yard slots even when the new city has fewer spaces.
+        if (free !== undefined) {
+          r.impoundBay = free;
+          claimed.add(free);
+          delete r.slot;
+          this.parkHousehold(r, free);
+          continue;
+        }
       }
       if (r.impoundBay !== undefined && yard?.bays.includes(r.impoundBay)) {
         this.parkHousehold(r, r.impoundBay);

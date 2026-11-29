@@ -110,7 +110,7 @@ assert.equal(reloaded.registry.find(car.vin)?.owner, record.owner);
 // already occupying the first regular stall. Neither claim may replace the other.
 const legacy = structuredClone(saved.find(r => r.vin === car.vin)!);
 legacy.vin += '-legacy';
-legacy.impoundBay = yard.reserved[0];
+legacy.impoundBay = w.city.parking.length + 10;
 legacy.slot = 'parking:' + legacy.impoundBay;
 const migratedWorld = new World(1337);
 migratedWorld.registry.load([legacy, ...structuredClone(saved)]);

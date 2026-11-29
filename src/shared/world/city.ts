@@ -66,10 +66,17 @@ export function generateCity(seed: number): City {
   const buildings = lo.lots.filter((l) => l.building).map((l) => l.building!);
   const serviceLots = new Set(places.services.map((p) => p.lot));
   // Parking stalls on lots turned into services/pads are dropped.
+  const removedLots = new Set<number>();
+  const lotsPerBlock = new Map<number, number>();
   const driveways = lo.lots.flatMap(lot => {
     if (!WORLD.modern || lot.use !== 'parking' || serviceLots.has(lot.id)) return [];
     const layout = lotLayout(lot);
-    if (layout) return [layout];
+    const count = lotsPerBlock.get(lot.block) ?? 0;
+    if (layout && count < 2) {
+      lotsPerBlock.set(lot.block, count + 1);
+      return [layout];
+    }
+    removedLots.add(lot.id);
     lot.use = 'plaza';
     return [];
   });
@@ -78,7 +85,7 @@ export function generateCity(seed: number): City {
     const outward = dx * a.fx + dy * a.fy;
     return outward >= 0 && outward < 12 && Math.abs(dx * a.fy - dy * a.fx) < DRIVE_WIDTH / 2 + 4;
   }));
-  const parking = [...lo.parking.filter((p) => p.lot === undefined || !serviceLots.has(p.lot)), ...curbs];
+  const parking = [...lo.parking.filter((p) => p.lot === undefined || (!serviceLots.has(p.lot) && !removedLots.has(p.lot))), ...curbs];
   // A landlocked map ends in cliffs all round: solid rock over the margin.
   if (WORLD.edge === 'cliffs') {
     const M = MAP_SIZE, a = LAND0, b = LAND1, rock = '#8a6a4f', h = 26;

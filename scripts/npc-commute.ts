@@ -14,8 +14,12 @@ import { roomAt } from '../src/server/game/ai/doors';
 import type { Resident } from '../src/server/game/census';
 
 const w = new World(RULES.citySeed);
+const lotCounts = new Map<number, number>();
 const rows = new Set<number>();
 for (const lot of w.city.lots.filter(l => l.use === 'parking')) {
+  const count = (lotCounts.get(lot.block) ?? 0) + 1;
+  lotCounts.set(lot.block, count);
+  assert(count <= 2);
   const a = lotLayout(lot);
   assert(a, 'every striped parcel has a street entrance');
   rows.add(a.rows);
@@ -29,7 +33,7 @@ for (const lot of w.city.lots.filter(l => l.use === 'parking')) {
   }
 }
 assert.deepEqual(rows, new Set([1, 2]));
-const place = w.city.interiors.find(i => i.clerkArch)!;
+const place = w.city.interiors.find(i => i.clerkArch && destination(w, i.place.lot).publicLot)!;
 const goal = destination(w, place.place.lot);
 const home = w.city.buildings.find(b => {
   const other = destination(w, b.lot);

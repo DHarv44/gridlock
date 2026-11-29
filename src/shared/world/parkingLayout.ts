@@ -2,7 +2,7 @@
 // generated parking poses, painted bay boundaries, and the driveway opening.
 import { DIR_VEC, type Lot, type ParkSpot } from './cityTypes';
 
-export const BAY_WIDTH = 2.9, BAY_DEPTH = 5.4, DRIVE_WIDTH = 5;
+export const BAY_WIDTH = 3.6, BAY_DEPTH = 6.4, DRIVE_WIDTH = 8;
 
 export function lotLayout(lot: Lot) {
   if (lot.use !== 'parking' || lot.front === -1) return;

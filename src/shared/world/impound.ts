@@ -29,7 +29,7 @@ export function impound(city: City): Yard | null {
       if (!layout || site.service !== undefined || site.property !== undefined || layout.count < 4 || bays.length <= 4) continue;
       const score = Math.hypot(layout.x - cx, layout.y - cy);
       if (score >= best) continue;
-      // Four adjacent stalls form one 11.6 m longitudinal bay for the 8.8 m flatbed.
+      // Four adjacent stalls form one longitudinal bay for the flatbed.
       const reserved = bays.filter((_, i) => i < 4 * layout.rows && i % layout.rows === 0);
       const first = city.parking[reserved[0]], last = city.parking[reserved[3]];
       const standby = { x: (first.x + last.x) / 2, y: (first.y + last.y) / 2,

@@ -2,7 +2,7 @@ import { impound } from '../../shared/world/impound';
 // Road paint in world metres. Each stripe is a lit quad, batched by map tile.
 import * as THREE from 'three';
 import type { CityMap } from '../../shared/world/city';
-import { BAY_WIDTH, BAY_DEPTH } from '../../shared/world/parkingLayout';
+import { BAY_WIDTH, BAY_DEPTH, lotLayout } from '../../shared/world/parkingLayout';
 import { LANE_W } from '../../shared/world/cityTypes';
 import { hasStopSign } from '../../shared/world/traffic';
 import { WORLD } from '../../shared/world/worldSpec';
@@ -78,6 +78,16 @@ export function buildRoadMarkings(scene: THREE.Scene, map: CityMap): void {
       for (let off = -s.width / 2 + 0.6; off < s.width / 2 - 0.6; off += 1.2) {
         strip(at, at + 2.4, off, 0.6, CROSSWALK);
       }
+    }
+  }
+
+  for (const lot of city.lots) {
+    const aisle = lotLayout(lot);
+    if (!aisle) continue;
+    for (let depth = 2; depth + 1 < aisle.length; depth += 4) {
+      const x = aisle.x - depth * aisle.fx, y = aisle.y - depth * aisle.fy;
+      const width = aisle.fx ? 1.5 : 0.12, height = aisle.fy ? 1.5 : 0.12;
+      rect(x - width / 2, y - height / 2, width, height, STALL);
     }
   }
 
