@@ -1313,6 +1313,20 @@ interface HitchRecovery {
 type Pickup = { truck: Vehicle; car: Vehicle };
 const hitchRecovery = new WeakMap<Pickup, HitchRecovery>();
 
+function apronPickupPose({truck,car}: Pickup, gate: Apron) {
+  const depth = (car.body.x-gate.x)*gate.fx + (car.body.y-gate.y)*gate.fy;
+  const gap = (truck.spec.length+car.spec.length)/2 + 0.65;
+  // Pull past a car on the apron, leaving the rear of the bed toward it.
+  // Only angle out enough to put the cab in the curbside lane.
+  const outward = clamp((gate.span-depth+truck.spec.width/2+0.5)/gap, 0.15, 0.8);
+  const along = Math.sqrt(1-outward*outward);
+  const hx = -gate.fy*along + gate.fx*outward, hy = gate.fx*along + gate.fy*outward;
+  const yaw = car.body.angle-Math.atan2(hy,hx);
+  const reach = (truck.spec.length + Math.abs(Math.cos(yaw))*car.spec.length +
+    Math.abs(Math.sin(yaw))*car.spec.width)/2 + 0.65;
+  return waypoint(car.body.x+reach*hx, car.body.y+reach*hy, hx, hy);
+}
+
 // Back through the driveway with the bed facing the target. The same
 // outward heading lets the loaded truck leave without turning inside a full lot.
 const aisleApproaches = new WeakMap<Pickup, Maneuver[]>();
@@ -1326,9 +1340,13 @@ export function approachAislePickup(w: World, job: Pickup, gate: Apron, dt: numb
     const yaw = car.body.angle - Math.atan2(gate.fy,gate.fx);
     const gap = (truck.spec.length + Math.abs(Math.cos(yaw))*car.spec.length + Math.abs(Math.sin(yaw))*car.spec.width)/2 + 0.65;
     const x = gate.x - gate.fy*side, y = gate.y + gate.fx*side;
-    const stop = depth + gap;
-    steps = [waypoint(x+gate.fx*stop, y+gate.fy*stop, gate.fx, gate.fy)];
-    if (stop < -2) steps.unshift(waypoint(x,y,gate.fx,gate.fy));
+    if (depth >= 0) {
+      steps = [apronPickupPose(job,gate)];
+    } else {
+      const stop = depth + gap;
+      steps = [waypoint(x+gate.fx*stop, y+gate.fy*stop, gate.fx, gate.fy)];
+      if (stop < -2) steps.unshift(waypoint(x,y,gate.fx,gate.fy));
+    }
     for (const step of steps) step.driveway = gate;
     aisleApproaches.set(job, steps);
   }

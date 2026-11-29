@@ -14,7 +14,7 @@ import type { Vehicle } from '../entities';
 import { removeVehicle, seatPed, spawnPed, spawnVehicle } from '../factory';
 import type { World } from '../world';
 
-interface Job { aisle?: Apron; atDriveway?: boolean; truck: Vehicle; car: Vehicle; bay: number; originalPersistent: boolean; started: number; hitched?: number; cornerArrival?: number; cornerClear?: number; enteringYard?: boolean; unloading?: number; winch?: { x: number; y: number; angle: number; start: number }; via?: { x: number; y: number; avoid: number }; checkApproach: number; retryExit?: number }
+interface Job { aisle?: Apron; atDriveway?: boolean; stageBlockedAt?: number; truck: Vehicle; car: Vehicle; bay: number; originalPersistent: boolean; started: number; hitched?: number; cornerArrival?: number; cornerClear?: number; enteringYard?: boolean; unloading?: number; winch?: { x: number; y: number; angle: number; start: number }; via?: { x: number; y: number; avoid: number }; checkApproach: number; retryExit?: number }
 interface Service { truck?: Vehicle; returning?: boolean; scan: number; since: Map<number, number>; job?: Job }
 const services = new WeakMap<World, Service>();
 export function activeTow(w: World) {
@@ -139,7 +139,13 @@ export function updateTowing(w: World, dt: number) {
       for (const id of block?.lots ?? []) {
         const gate = driveways(w.map).get(id);
         const r = w.city.lots[id].rect;
-        if (!gate || car.body.x < r.x0 || car.body.x > r.x1 || car.body.y < r.y0 || car.body.y > r.y1) continue;
+        if (!gate) continue;
+        const depth = (car.body.x-gate.x)*gate.fx + (car.body.y-gate.y)*gate.fy;
+        if (depth >= 0 && insideApron(gate, car.body.x, car.body.y)) {
+          service.job.aisle = gate;
+          break;
+        }
+        if (car.body.x < r.x0 || car.body.x > r.x1 || car.body.y < r.y0 || car.body.y > r.y1) continue;
         const across = (car.body.y-gate.y)*gate.fx - (car.body.x-gate.x)*gate.fy;
         if (across >= gate.left && across <= gate.right) {
           service.job.aisle = gate;
@@ -173,10 +179,26 @@ export function updateTowing(w: World, dt: number) {
     if (job.aisle && !job.atDriveway) {
       const gate = job.aisle, road = w.map.nearestSegment(gate.x, gate.y).seg;
       const lane = laneOf(w, road, gate.fx - gate.fy > 0 ? 1 : -1, road.lanes - 1);
-      const along = (gate.x-lane.sx)*lane.hx + (gate.y-lane.sy)*lane.hy + truck.spec.length;
+      const depth = (car.body.x-gate.x)*gate.fx + (car.body.y-gate.y)*gate.fy;
+      const pullAhead = depth >= 0 ? truck.spec.length/2 + car.spec.length/2 + 1 : truck.spec.length;
+      const anchor = depth >= 0 ? car.body : gate;
+      const along = (anchor.x-lane.sx)*lane.hx + (anchor.y-lane.sy)*lane.hy + pullAhead;
       const at = Math.max(1, Math.min(along, Math.hypot(lane.ex-lane.sx,lane.ey-lane.sy)-1));
-      const x = lane.sx + at*lane.hx, y = lane.sy + at*lane.hy;
-      if (driveTo(w, truck, driver, x, y, dt, {stopAt: 1, ram: false, speed: 12}) > 4) return;
+      const stage = {x: lane.sx + at*lane.hx, y: lane.sy + at*lane.hy};
+      if (depth >= 0) {
+        stage.x -= gate.fx*0.8;
+        stage.y -= gate.fy*0.8;
+      }
+      const remaining = driveTo(w, truck, driver, stage.x, stage.y, dt,
+        {stopAt: 0.8, ram: false, speed: 10, frontage: road, pickup: car});
+      if (remaining > (depth >= 0 ? 2 : 4)) {
+        if (depth < 0 || remaining > truck.spec.length || !stopped(truck)) {
+          delete job.stageBlockedAt;
+          return;
+        }
+        job.stageBlockedAt ??= w.time;
+        if (w.time-job.stageBlockedAt < 4) return;
+      }
       job.atDriveway = true;
     }
     if (!job.aisle && !job.via && Math.hypot(truck.body.x-car.body.x, truck.body.y-car.body.y) > 25 && w.time >= job.checkApproach) {
@@ -199,7 +221,15 @@ export function updateTowing(w: World, dt: number) {
     const reach = truck.spec.length / 2 + car.spec.width / 2 + 2;
     const dist = Math.hypot(car.body.x - truck.body.x, car.body.y - truck.body.y);
     const hitchRange = Math.max(reach + 1.5, extent(truck) + extent(car) + 2);
-    const linedUp = Math.cos(sight - truck.body.angle) < -0.8 && dist <= hitchRange;
+    const gate = job.aisle;
+    const atApron = gate && (car.body.x-gate.x)*gate.fx + (car.body.y-gate.y)*gate.fy >= 0;
+    const hx = Math.cos(truck.body.angle), hy = Math.sin(truck.body.angle);
+    const dx = car.body.x-truck.body.x, dy = car.body.y-truck.body.y;
+    const behindBed = -(dx*hx + dy*hy) - truck.spec.length/2;
+    // The short winch can reach diagonally behind a bed parked beside the apron.
+    const alongsideGate = atApron && -hx*gate.fy + hy*gate.fx > 0.9 &&
+      behindBed >= 0 && Math.hypot(behindBed, dy*hx-dx*hy) <= 7;
+    const linedUp = alongsideGate || (Math.cos(sight - truck.body.angle) < -0.8 && dist <= hitchRange);
     let obstructed = false;
     if (linedUp) {
       obstructed = !!w.statics.raycast(truck.body.x, truck.body.y, car.body.x, car.body.y, 1);
@@ -209,6 +239,21 @@ export function updateTowing(w: World, dt: number) {
         if (other !== truck && other !== car && other.body.alt < 2 &&
             obbVsObb(cable, {...other.body, hl: other.spec.length / 2, hw: other.spec.width / 2})) obstructed = true;
       });
+    }
+    if (alongsideGate && !obstructed) {
+      const toX = truck.body.x-1.5*hx, toY = truck.body.y-1.5*hy;
+      const yaw = angleDiff(car.body.angle, truck.body.angle);
+      const steps = Math.ceil(Math.hypot(toX-car.body.x, toY-car.body.y) + Math.abs(yaw)*car.spec.length/2);
+      for (let i = 1; i <= steps && !obstructed; i++) {
+        const t = i/steps;
+        const pose = {x: car.body.x+(toX-car.body.x)*t, y: car.body.y+(toY-car.body.y)*t,
+          angle: car.body.angle+yaw*t};
+        obstructed = !parkingFits(w, car.spec, pose, car, truck);
+        w.pedsNear(pose.x, pose.y, car.spec.length/2+1, ped => {
+          if (!ped.vehicle && !ped.dead && obbVsObb({...pose, hl:car.spec.length/2, hw:car.spec.width/2},
+              {...ped.body, hl:0.3, hw:0.3})) obstructed = true;
+        });
+      }
     }
     if (!linedUp || obstructed) {
       if (job.aisle && approachAislePickup(w, job, job.aisle, dt)) return;

@@ -507,8 +507,14 @@ for (const angledExit of [false, true]) {
   const sedan = vehicleIndex('sedan');
   const parked = spawnVehicle(scene, sedan, bay.x + 0.1, bay.y, bay.angle + Math.PI, 0, {owner:'house:1'});
   const car = spawnVehicle(scene, sedan, gate.x + gate.fx * gate.span / 2, gate.y + gate.fy * gate.span / 2,
-    Math.atan2(gate.fy, gate.fx) + 0.25, 0, {owner:'house:2'});
+    Math.atan2(gate.fy, gate.fx) + 0.78, 0, {owner:'house:2'});
   assert(!obstructsRoad(scene, car.body.x, car.body.y, car.body.angle, car.spec));
+  const curb = scene.city.parking.filter(s => s.lot === undefined && !restrictedCurb(scene.map,s.x,s.y,5) &&
+    (s.y-gate.y)*gate.fx-(s.x-gate.x)*gate.fy > 0 &&
+    Math.abs((s.x-gate.x)*gate.fx+(s.y-gate.y)*gate.fy-gate.span) < 2.5)
+    .sort((a,b) => Math.hypot(a.x-gate.x,a.y-gate.y)-Math.hypot(b.x-gate.x,b.y-gate.y)).slice(0,3);
+  for (const spot of curb) spawnVehicle(scene,sedan,spot.x,spot.y,spot.angle,0,{owner:'house:3'});
+  let approachTick: number | undefined;
   const occupant = spawnPed(scene, pedIndex('civilian'), car.body.x, car.body.y);
   seatPed(scene, occupant, car, 1);
   updateTowing(scene, 1/30);
@@ -522,6 +528,13 @@ for (const angledExit of [false, true]) {
   for (let i = 0; i < 30 * 288 && !(record.impoundBay !== undefined && record.slot); i++) {
     scene.time += 1/30; scene.rebuildHashes(); updateTowing(scene, 1/30);
     updateVehicles(scene, 1/30); scene.rebuildHashes(); resolveContacts(scene);
+    const rig = [...scene.vehicles.values()].find(v => v.recoveryDriver)!;
+    if (!hitched && Math.hypot(rig.body.x-car.body.x,rig.body.y-car.body.y) < 18) {
+      approachTick ??= i;
+      const vf = rig.body.vx*Math.cos(rig.body.angle) + rig.body.vy*Math.sin(rig.body.angle);
+      assert(vf > -0.5, 'pull forward past the driveway without rocking across traffic');
+      if (car.towedBy) assert(i-approachTick < 6*30, 'get the bed into reach on the first approach');
+    }
     if (angledExit && car.towedBy) {
       const truck = scene.vehicles.get(car.towedBy)!;
       const b = truck.body;
