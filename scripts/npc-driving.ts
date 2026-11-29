@@ -10,7 +10,7 @@ import { obbVsObb } from '../src/shared/sim/dynamic';
 import { pedIndex, vehicleIndex, weaponIndex } from '../src/shared/packs';
 import { World } from '../src/server/game/world';
 import { forwardSpeed, stepVehicle } from '../src/shared/sim/physics';
-import { cruise, newDrive } from '../src/server/game/ai/driving';
+import { cruise, newDrive, routeTo } from '../src/server/game/ai/driving';
 import { mayEnter, commitJunction, nextJunction } from '../src/server/game/ai/junctions';
 import { laneOf } from '../src/server/game/ai/route';
 import { giveWeapon, removeVehicle, seatPed, spawnPed, spawnVehicle } from '../src/server/game/factory';
@@ -707,4 +707,46 @@ console.log('Driveway priority, opposed drivers and blocked-rear recovery passed
   }
   assert(car.departureBay === undefined && car.body.x > spot.x + 5 && Math.cos(car.body.angle) > 0.98,
     'finish the forward curb merge aligned with traffic');
+}
+
+// Measure the exit of the same unobstructed junction, including the recovery truck's loaded road route.
+for (const model of ['sedan', 'van', 'towtruck']) for (const dir of [1, -1] as const) {
+  const scene = new World(1337);
+  const node = scene.city.nodes.find(n => !n.lights && n.segs.length === 4)!;
+  const south = scene.city.segs[node.segs.find(id => scene.city.segs[id].axis === 'v' && scene.city.segs[id].a === node.id)!];
+  const outgoing = scene.city.segs[node.segs.find(id => scene.city.segs[id].axis === 'h' && (dir === 1 ? scene.city.segs[id].a : scene.city.segs[id].b) === node.id)!];
+  const entry = laneOf(scene, south, -1, dir === 1 ? south.lanes - 1 : 0);
+  const exit = laneOf(scene, outgoing, dir, dir === 1 ? outgoing.lanes - 1 : 0);
+  const car = spawnVehicle(scene, vehicleIndex(model), entry.ex, entry.ey + 20, -Math.PI/2);
+  const ped = spawnPed(scene, pedIndex('civilian'), car.body.x, car.body.y);
+  seatPed(scene, ped, car, 0);
+  const drive = ped.ai!.drive = newDrive(scene, car);
+  drive.serviceRoads = [south.id, outgoing.id];
+  const towing = model === 'towtruck';
+  const load = towing ? spawnVehicle(scene, vehicleIndex('sedan'), car.body.x, car.body.y, car.body.angle) : undefined;
+  if (load) {
+    load.towedBy = car.id;
+    load.body.alt = 1;
+    car.recoveryDriver = ped.id;
+    drive.route = [node.id, exit.to.id];
+    drive.routeT = 10;
+  }
+  let drift = 0, counterYaw = 0;
+  for (let i = 0; i < 900 && dir*(car.body.x-exit.sx) < 15; i++) {
+    scene.time += 1/30;
+    scene.rebuildHashes();
+    if (load) {
+      load.body.x = car.body.x - 1.5*Math.cos(car.body.angle);
+      load.body.y = car.body.y - 1.5*Math.sin(car.body.angle);
+      routeTo(scene, car, drive, exit.ex, exit.ey, 1/30, {stopAt: 2, ram: false, speed: 12, load});
+    } else cruise(scene, car, ped, 1/30);
+    stepVehicle(car.body, car.spec, car.ctl, 1/30, scene.statics, true);
+    if (dir*(car.body.x-exit.sx) >= 0) {
+      drift = Math.max(drift, Math.abs(car.body.y - exit.sy));
+      counterYaw += Math.max(0, -dir*car.body.av)/30;
+    }
+  }
+  assert(dir*(car.body.x-exit.sx) >= 15, model + ' completes junction turn');
+  assert(drift < (towing ? 0.85 : 0.5), model + ' exits on its lane centre');
+  assert(counterYaw < 0.02, model + ' unwinds steering without a second sharp correction');
 }

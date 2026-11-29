@@ -9,7 +9,7 @@ import type { Destination } from './commute';
 import { angleDiff, clamp } from '../../../shared/math';
 import { obbVsObb } from '../../../shared/sim/dynamic';
 import { flies } from '../../../shared/sim/kinds';
-import { forwardSpeed, stepVehicle } from '../../../shared/sim/physics';
+import { forwardSpeed, rollingYawRate, stepVehicle } from '../../../shared/sim/physics';
 import { LANE_W, type RoadNode, type Segment } from '../../../shared/world/cityTypes';
 import { groundOf } from '../../../shared/world/levels';
 import { rayAabb } from '../../../shared/world/shapes';
@@ -17,7 +17,7 @@ import { hasStopSign, lightState } from '../../../shared/world/traffic';
 import type { DriveState, Ped, Vehicle } from '../entities';
 import type { World } from '../world';
 import { commitJunction, exitClear, mayEnter, nextJunction, obstructedTurn, occupiesRoad } from './junctions';
-import { findRoute, laneOf, segBetween } from './route';
+import { findRoute, laneOf, segBetween, type LanePoints } from './route';
 
 export function newDrive(w: World, v: Vehicle): DriveState {
   const { seg } = w.map.nearestSegment(v.body.x, v.body.y);
@@ -64,6 +64,16 @@ export function sirenApproaching(w: World, v: Vehicle): boolean {
     if (f > 0 && same < -0.5 && forwardSpeed(o.body) > 1) return true; // oncoming
   }
   return false;
+}
+
+// A tangent quarter ellipse joins perpendicular lanes even when the roads
+// have different widths. The controller can preview past its exit on the straight.
+function cornerPoint(entry: LanePoints, exit: LanePoints, t: number) {
+  const cx = entry.hx ? exit.sx : entry.ex;
+  const cy = entry.hy ? exit.sy : entry.ey;
+  const a = Math.sin(t * Math.PI / 2), b = 1 - Math.cos(t * Math.PI / 2);
+  return {x: entry.ex + (cx-entry.ex)*a + (exit.sx-cx)*b,
+    y: entry.ey + (cy-entry.ey)*a + (exit.sy-cy)*b};
 }
 
 /** Appends the next lane (and the turn into it) to the traffic polyline. */
@@ -121,22 +131,16 @@ function extend(w: World, d: DriveState, goal?: Destination, avoidExit?: number)
   const cross = cur.hx * probe.hy - cur.hy * probe.hx;
   const nlane = cross > 0.5 ? next.lanes - 1 : cross < -0.5 ? 0 : Math.min(d.lane, next.lanes - 1);
   const L = laneOf(w, next, ndir, nlane);
-  // Corner control point: where the two lane lines meet.
+  // Straight connections and dead-end U-turns use a quadratic control point.
   let cx: number, cy: number;
   if (next.id === seg.id) { cx = node.x + cur.hx * 4; cy = node.y + cur.hy * 4; }
-  else if (seg.axis === next.axis) { cx = (cur.ex + L.sx) / 2; cy = (cur.ey + L.sy) / 2; }
-  else if (seg.axis === 'h') { cx = L.sx; cy = cur.ey; }
-  else { cx = cur.ex; cy = L.sy; }
+  else { cx = (cur.ex + L.sx) / 2; cy = (cur.ey + L.sy) / 2; }
   const turn = seg.axis !== next.axis || next.id === seg.id;
   // Sample a quarter ellipse tangent to both lane centres. The approach
   // and exit can have different radii where the streets have different widths.
   for (const t of [1 / 3, 2 / 3]) {
     if (seg.axis !== next.axis) {
-      const theta = t * Math.PI / 2;
-      d.pts.push({
-        x: cur.ex + (cx - cur.ex) * Math.sin(theta) + (L.sx - cx) * (1 - Math.cos(theta)),
-        y: cur.ey + (cy - cur.ey) * Math.sin(theta) + (L.sy - cy) * (1 - Math.cos(theta))
-      });
+      d.pts.push(cornerPoint(cur, L, t));
       continue;
     }
     const a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t;
@@ -147,7 +151,7 @@ function extend(w: World, d: DriveState, goal?: Destination, avoidExit?: number)
   d.seg = next.id; d.dir = ndir; d.lane = nlane;
 }
 
-function laneAim(P: { x: number; y: number }, d: DriveState, look: number) {
+function laneAim(P: { x: number; y: number }, d: Pick<DriveState, 'pts'>, look: number) {
   const pt = d.pts[0];
   let tx = pt.x, ty = pt.y;
   const d0 = Math.hypot(pt.x - P.x, pt.y - P.y);
@@ -309,7 +313,7 @@ function opposingLaneClear(w: World, v: Vehicle, obstacle: Vehicle, ax: number, 
 }
 
 /** Steers toward a ground point (world/levels.ts: measured over the map). */
-function steerTo(v: Vehicle, tx: number, ty: number, speed: number, cruiseLane = false, turnDt?: number): void {
+function steerTo(v: Vehicle, tx: number, ty: number, speed: number, cruiseLane = false, turnDt?: number, followCurve = false): void {
   const b = v.body;
   const P = groundOf(b.x, b.y);
   const want = Math.atan2(ty - P.y, tx - P.x);
@@ -320,7 +324,15 @@ function steerTo(v: Vehicle, tx: number, ty: number, speed: number, cruiseLane =
   // On a clear straight, account for the yaw already in progress. Ease off
   // the wheel as the nose comes into line, before it crosses the lane heading.
   const lead = cruiseLane ? clamp((vf - 3) / 4, 0, 1) * 0.18 : 0;
-  const wantedSteer = clamp((diff - b.av * lead) * 2.4, -1, 1) * (backing ? -1 : 1);
+  let wantedSteer = clamp((diff - b.av * lead) * 2.4, -1, 1) * (backing ? -1 : 1);
+  // Pure pursuit: ask for the yaw rate of the circle through the preview
+  // point. The same curvature requires different steering at different speeds.
+  if (followCurve && vf > 0.5 && Math.abs(diff) < Math.PI / 2) {
+    const distance = Math.max(1, Math.hypot(tx - P.x, ty - P.y));
+    const yaw = 2 * vf * Math.sin(diff) / distance;
+    const maxYaw = rollingYawRate(v.spec, vf);
+    wantedSteer = clamp(yaw / Math.max(0.1, maxYaw), -1, 1);
+  }
   v.ctl.steer = turnDt === undefined ? wantedSteer :
     v.ctl.steer + clamp(wantedSteer - v.ctl.steer, -3 * turnDt, 3 * turnDt);
   if (speed >= 0 && speed < 0.25) speed = 0;
@@ -568,7 +580,20 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   }
   // Spooked drivers ignore people in the road but still keep a gap to the car ahead.
   const pt = d.pts[0];
-  const look = pt.axis ? 4.5 + Math.abs(vf) * 0.35 : 2.8 + Math.abs(vf) * 0.15;
+  const straightLook = 4.5 + Math.abs(vf) * 0.35;
+  const cornerLook = clamp(v.spec.length * 0.55 + Math.abs(vf) * 0.32, 3, 7);
+  const turnEntry = pt.stop !== undefined && d.pts[1] && !d.pts[1].axis;
+  const onBend = !pt.axis || (turnEntry && Math.hypot(pt.x - P.x, pt.y - P.y) < straightLook);
+  let clearBend = onBend && !junctionPass && (v.spec.movement === 'wheels' || v.spec.movement === 'bike');
+  if (clearBend) {
+    // Keep the short preview used by avoidance when the exit is occupied.
+    const end = d.pts.findIndex((p, i) => i > 0 && p.stop !== undefined);
+    const exit = d.pts[Math.max(0, end-1)];
+    w.vehiclesNear(exit.x, exit.y, v.spec.length + 12, other => {
+      if (other !== v && occupiesRoad(other)) clearBend = false;
+    });
+  }
+  const look = clearBend ? cornerLook : pt.axis ? straightLook : 2.8 + Math.abs(vf)*0.15;
   const aim = laneAim(P, d, look);
   const path = pt.stop !== undefined && Math.hypot(pt.x - P.x, pt.y - P.y) > look ? [aim, ...d.pts] : d.pts;
   let clear = clearance(w, v, panic, true, d.bypassT > 0 ? undefined : path, d.bypassT > 0 ? d.passing : 0);
@@ -752,7 +777,10 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   }
   const cruiseLane = pt.stop !== undefined && Math.hypot(pt.x - P.x, pt.y - P.y) > look &&
     !panic && !pulling && !v.parkingTarget && !d.curbBlocker && d.bypassT <= 0 && !creeping;
-  steerTo(v, tx, ty, Math.min(target,towCap), cruiseLane, !pt.axis && !junctionPass && !d.curbBlocker && d.bypassT <= 0 && !pulling ? dt : undefined);
+  const tracking = !junctionPass && !d.curbBlocker && d.bypassT <= 0 && !pulling;
+  const followBend = clearBend && tracking && !v.parkingTarget;
+  const turnDt = tracking && (!pt.axis || followBend) ? dt : undefined;
+  steerTo(v, tx, ty, Math.min(target,towCap), cruiseLane, turnDt, followBend);
   if (creeping && !d.curbBlocker && !v.parkingTarget) v.ctl.steer = 0;
 }
 
@@ -808,6 +836,11 @@ function driveTow(w: World, v: Vehicle, d: DriveState, x: number, y: number, tar
   if (!unstick(w, v, d, target, dt)) steerTo(v, x, y, target, straight, dt);
 }
 
+interface TowCorner {
+  pts: DriveState['pts']; exit: LanePoints; tx: number; ty: number;
+}
+const towCorners = new WeakMap<DriveState, TowCorner>();
+
 interface DriveGoal { stopAt: number; ram: boolean; speed?: number; frontage?: Segment; avoidNode?: number; pickup?: Vehicle; load?: Vehicle }
 
 /** Routed driving toward a point, switching to a straight line when close. */
@@ -836,6 +869,7 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
   if (v.recoveryDriver && towCar) {
     const pass = followTowPass(w, v, towCar, dt);
     if (pass) {
+      towCorners.delete(d);
       d.sampledAt = w.time;
       if (pass.maneuver) d.why = 'tow retreating from pass';
       else {
@@ -864,6 +898,46 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
       driveTow(w, v, d, pass.x, pass.y, pass.hold ? 0 : Math.min(4, hazards.cap), dt);
     } else driveTow(w, v, d, gx, gy, Math.min(speed, clear.cap), dt);
   };
+  let corner = towCorners.get(d);
+  if (corner && (corner.tx !== tx || corner.ty !== ty || !d.route.length)) {
+    towCorners.delete(d);
+    corner = undefined;
+  }
+  if (tow && dist > 45 && !corner && d.route.length >= 2) {
+    const node = w.city.nodes[d.route[0]];
+    const incoming = w.map.nearestSegment(P.x, P.y).seg;
+    const outgoing = segBetween(w, node.id, d.route[1]);
+    if (outgoing && incoming.axis !== outgoing.axis && node.segs.includes(incoming.id)) {
+      const entry = laneOf(w, incoming, incoming.b === node.id ? 1 : -1, 0);
+      const front = (entry.ex-P.x)*entry.hx + (entry.ey-P.y)*entry.hy;
+      const aligned = Math.cos(b.angle)*entry.hx + Math.sin(b.angle)*entry.hy;
+      if (front >= -1 && front <= 14 && aligned > 0.85 &&
+          Math.abs((P.y-entry.ey)*entry.hx - (P.x-entry.ex)*entry.hy) < LANE_W) {
+        const exit = laneOf(w, outgoing, outgoing.a === node.id ? 1 : -1, 0);
+        const pts = Array.from({length: 9}, (_, i) => cornerPoint(entry, exit, i/8));
+        pts.push({x: exit.sx + exit.hx*12, y: exit.sy + exit.hy*12});
+        corner = {pts, exit, tx, ty};
+        towCorners.set(d, corner);
+      }
+    }
+  }
+  if (corner) {
+    const {exit, pts} = corner;
+    const along = (P.x-exit.sx)*exit.hx + (P.y-exit.sy)*exit.hy;
+    if (along < 4) {
+      while (pts.length > 1) {
+        const a = pts[0], next = pts[1];
+        if ((P.x-a.x)*(next.x-a.x) + (P.y-a.y)*(next.y-a.y) < 0) break;
+        pts.shift();
+      }
+      const aim = laneAim(P, corner, clamp(3 + Math.abs(forwardSpeed(b))*0.4, 3, 6));
+      const cornerSpeed = Math.sqrt((v.spec.maxLateral ?? 4)*(v.spec.minTurnRadius ?? 4));
+      approachTow(aim.x, aim.y, Math.min(fast, cornerSpeed));
+      return dist;
+    }
+    towCorners.delete(d);
+    d.routeT = 0;
+  }
   // A shop can be halfway down a long block. Once on its street (including
   // either end junction), the entrance is the destination, even beyond 45 m.
   const street = opts.frontage;

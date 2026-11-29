@@ -266,7 +266,7 @@ export function finishParking(w: World, v: Vehicle, pose: ParkingPose, dt: numbe
     return false;
   }
   if (Math.abs(along) > 0.042) {
-    const move = { speed: clamp(along * 1.7, -1, 1), steer: Math.sign(along) * yaw };
+    const move = { speed: clamp(along * 1.7, -1, 1), steer: clamp(Math.sign(along) * yaw + across * 0.65, -0.25, 0.25) };
     if (rollout(w, v, b, move, 4, step, surroundings(w, v))) {
       v.ctl.handbrake = false;
       v.ctl.steer = move.steer;
@@ -487,7 +487,7 @@ export function preparePickupExit(w: World, truck: Vehicle, car: Vehicle): boole
     const side = dy * gate.fx - dx * gate.fy;
     const cross = Math.cos(b.angle) * gate.fx + Math.sin(b.angle) * gate.fy;
     const reach = truck.spec.length / 2 + car.spec.length / 2 + 2;
-    if (depth < gate.span || depth > gate.span + reach || Math.abs(cross) < 0.45 ||
+    if (depth < gate.span || depth > gate.span + reach ||
         side < gate.left - reach || side > gate.right + reach) continue;
     const mid = (gate.left + gate.right) / 2;
     const mouth = {
@@ -499,6 +499,16 @@ export function preparePickupExit(w: World, truck: Vehicle, car: Vehicle): boole
     const index = w.city.parking.findIndex(spot => spot.lot === lot);
     if (index < 0) continue;
     const merge = exitFor(w, index);
+    if (Math.abs(cross) < 0.45) {
+      const laneOffset = Math.abs((b.y-merge.y)*merge.hx - (b.x-merge.x)*merge.hy);
+      if (laneOffset < 0.5) continue;
+      // Already parallel to the street, but still against the curb. Give
+      // the loaded cab room to pull ahead and align in its receiving lane.
+      const along = (b.x-merge.x)*merge.hx + (b.y-merge.y)*merge.hy;
+      const goal = clamp(along + 2*truck.spec.length, 0, merge.length - 1);
+      merge.x += goal*merge.hx;
+      merge.y += goal*merge.hy;
+    }
     merge.completeTurn = true;
     merge.driveway = gate;
     merge.reenterStreet = true;

@@ -53,6 +53,13 @@ export function copyBody(dst: Body, src: Body): Body {
 export const speedOf = (b: Body): number => Math.hypot(b.vx, b.vy);
 export const forwardSpeed = (b: Body): number => b.vx * Math.cos(b.angle) + b.vy * Math.sin(b.angle);
 
+/** Yaw rate at full steering lock for rolling wheels, in radians per second. */
+export function rollingYawRate(spec: VehicleSpec, speed: number): number {
+  if (spec.minTurnRadius)
+    return Math.min(speed / spec.minTurnRadius, (spec.maxLateral ?? 4) / Math.max(speed, 0.5));
+  return spec.turnRate * clamp(speed / 3.5, 0, 1) * (1.25 - 0.75 * clamp(speed / spec.maxSpeed, 0, 1));
+}
+
 /** On-foot movement. Returns true if the ped bumped into static geometry. */
 export function stepFoot(b: Body, c: Controls, speed: number, dt: number, world: StaticWorld): boolean {
   let mx = c.mx, my = c.my;
@@ -131,17 +138,9 @@ export function stepVehicle(b: Body, spec: VehicleSpec, c: Controls, dt: number,
   let targetAv: number;
   if (spec.movement === 'tracks') {
     targetAv = steer * spec.turnRate * (vf < -0.5 ? -1 : 1);
-  } else if (spec.minTurnRadius) {
-    // Truck: turning rate follows the steering geometry (v / radius) up to the grip a heavy rig
-    // has (lateral accel / v), so it turns tight at a crawl and wide at speed.
-    const sp = Math.abs(vf);
-    const most = Math.min(sp / spec.minTurnRadius, (spec.maxLateral ?? 4) / Math.max(sp, 0.5));
-    targetAv = steer * most * Math.sign(vf) * (hand ? 1.3 : 1);
   } else {
-    // Tight at low speed, much lazier at top speed (GTA2: ~1.25x down to ~0.5x).
-    const low = clamp(Math.abs(vf) / 3.5, 0, 1);
-    const bySpeed = 1.25 - 0.75 * speedK;
-    targetAv = steer * spec.turnRate * low * Math.sign(vf) * bySpeed * (hand ? 1.5 : 1);
+    const skid = hand ? (spec.minTurnRadius ? 1.3 : 1.5) : 1;
+    targetAv = steer * rollingYawRate(spec, Math.abs(vf)) * Math.sign(vf) * skid;
   }
   b.av += (targetAv - b.av) * Math.min(1, 12 * dt);
   b.angle += b.av * dt;
