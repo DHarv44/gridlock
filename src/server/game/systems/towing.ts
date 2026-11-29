@@ -5,11 +5,11 @@ import { obbVsObb } from '../../../shared/sim/dynamic';
 import { pedWith, vehicleIndex, VEHICLES } from '../../../shared/packs';
 import { impound } from '../../../shared/world/impound';
 import { findRoute, laneOf } from '../ai/route';
-import { cancelDeparture, departureStatus, preparePickupExit, reservePickupExit, pickupTurnState, leaveParking, recoverPickup, returnToBay } from '../ai/manoeuvres';
+import { cancelDeparture, finishParking, finishingParking, departureStatus, preparePickupExit, reservePickupExit, pickupTurnState, leaveParking, recoverPickup, returnToBay } from '../ai/manoeuvres';
 import { passingToPickup } from '../ai/towPass';
 import { driveTo } from '../ai/driving';
 import { BAY_DEPTH, BAY_WIDTH } from '../../../shared/world/parkingLayout';
-import { finishParking, legallyParked, parkingFits } from '../ai/parking';
+import { legallyParked, parkingFits } from '../ai/parking';
 import type { Vehicle } from '../entities';
 import { removeVehicle, seatPed, spawnPed, spawnVehicle } from '../factory';
 import type { World } from '../world';
@@ -94,7 +94,7 @@ export function updateTowing(w: World, dt: number) {
     }
     if (service.returning) {
       const distance = Math.hypot(truck.body.x - standby.x, truck.body.y - standby.y);
-      if (distance > 3) {
+      if (distance > 3 && !finishingParking(truck, standby)) {
         driveTo(w, truck, w.peds.get(truck.seats[0])!, standby.x, standby.y, dt, {stopAt: 1, ram: false, speed: 8});
         return;
       }

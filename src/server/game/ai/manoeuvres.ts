@@ -1,7 +1,7 @@
 import { driveways, insideApron, type Apron } from '../../../shared/world/driveway';
 import { WORLD } from '../../../shared/world/worldSpec';
 import type { Destination } from './commute';
-import { parkingFits } from './parking';
+import { parkedAngle, parkingFits } from './parking';
 import { lotLayout, DRIVE_WIDTH, BAY_DEPTH, BAY_WIDTH } from '../../../shared/world/parkingLayout';
 // Find short forward/reverse manoeuvres into the adjacent travel lane using the
 // same steering and acceleration as the live car. Departures and blocked-road recovery share this search.
@@ -18,6 +18,7 @@ interface Move { speed: number; steer: number }
 interface LaneSection { x: number; y: number; hx: number; hy: number; length: number }
 interface Maneuver extends LaneSection {
   completeTurn?: boolean;
+  docking?: boolean;
   onStreet?: boolean;
   reenterStreet?: boolean;
   rejectedBy?: number | 'curb' | 'terrain' | 'pedestrian';
@@ -136,24 +137,27 @@ function rollout(w: World, v: Vehicle, from: Body, move: Move, steps: number, e:
 
 function nextMove(w: World, v: Vehicle, e: Maneuver, nearby: ReturnType<typeof surroundings>): Move[] {
   const start = error(v.body, e);
+  const precise = e.completeTurn || e.docking;
+  const speeds = e.docking ? [1.6, -1.4] : [3, -2.5];
+  const resolution = e.docking ? 4 : 1;
   type Node = { b: Body; cost: number; time: number; rank: number; parent?: Node; move?: Move };
   const open: Node[] = [{ b: v.body, cost: 0, time: 0, rank: start }];
   const seen = new Set<string>();
   let best = start, choice: Node | undefined;
-  search: for (let n = 0; n < (e.completeTurn ? 440 : 90) && open.length && (e.completeTurn || best > 0.9); n++) {
+  search: for (let n = 0; n < (precise ? 440 : 90) && open.length && (precise || best > 0.9); n++) {
     open.sort((a, b) => b.rank - a.rank);
     const node = open.pop()!;
-    for (const speed of [3, -2.5]) for (const steer of [0, -0.8, 0.8]) {
+    for (const speed of speeds) for (const steer of [0, -0.8, 0.8]) {
       const move = { speed, steer };
       const b = rollout(w, v, node.b, move, 8, e, nearby, e.completeTurn ? node.time : 0);
       if (!b) continue;
-      const key = [Math.round(b.x), Math.round(b.y), Math.round(Math.atan2(Math.sin(b.angle), Math.cos(b.angle)) * 5), Math.sign(forwardSpeed(b))].join(',');
+      const key = [Math.round(b.x * resolution), Math.round(b.y * resolution), Math.round(Math.atan2(Math.sin(b.angle), Math.cos(b.angle)) * 5 * resolution), Math.sign(forwardSpeed(b))].join(',');
       if (seen.has(key)) continue;
       seen.add(key);
       const remaining = error(b, e);
       const cost = node.cost + (speed < 0 ? 1.2 : 1);
       const next = { b, parent: node, move, cost, time: node.time + 0.8, rank: cost + 2 * remaining };
-      if (e.completeTurn && reached(w, v, b, e)) {
+      if (precise && reached(w, v, b, e)) {
         choice = next;
         break search;
       }
@@ -184,6 +188,54 @@ export function retraceTowPass(w: World, truck: Vehicle, pose: {x:number; y:numb
 function waypoint(x: number, y: number, hx: number, hy: number): Maneuver {
   return { x: x - 2 * hx, y: y - 2 * hy, hx, hy, length: 4, move: hold, left: 0, plan: [] };
 }
+type ParkingPose = { x: number; y: number; angle: number };
+const docking = new WeakMap<Vehicle, { pose: ParkingPose; step: Maneuver }>();
+
+export function finishingParking(v: Vehicle, pose: ParkingPose): boolean {
+  return docking.get(v)?.pose === pose;
+}
+
+// Line up along the bay first, then creep along its axis to the stopping point.
+// Both phases use the normal drivetrain, including when the car has to back up.
+export function finishParking(w: World, v: Vehicle, pose: ParkingPose, dt: number): boolean {
+  let state = docking.get(v);
+  if (!parkingFits(w, v.spec, pose, v)) {
+    delete v.parkingTarget;
+    docking.delete(v);
+    waitForPass(v);
+    return false;
+  }
+  if (state?.pose !== pose) {
+    const angle = parkedAngle(v.vin, v.body.angle, pose.angle);
+    const hx = Math.cos(angle), hy = Math.sin(angle);
+    const step = waypoint(pose.x, pose.y, hx, hy);
+    step.docking = true;
+    state = {pose, step};
+    docking.set(v, state);
+  }
+  const step = state.step, b = v.body;
+  const dx = pose.x - b.x, dy = pose.y - b.y;
+  const along = dx*step.hx + dy*step.hy, across = dy*step.hx - dx*step.hy;
+  const yaw = angleDiff(b.angle, Math.atan2(step.hy, step.hx));
+  if (Math.abs(across) > 0.08 || Math.abs(yaw) > 0.035) {
+    run(w, v, step, dt);
+    return false;
+  }
+  if (Math.abs(along) > 0.042) {
+    const move = { speed: clamp(along * 1.7, -1, 1), steer: Math.sign(along) * yaw };
+    if (rollout(w, v, b, move, 4, step, surroundings(w, v))) {
+      v.ctl.handbrake = false;
+      v.ctl.steer = move.steer;
+      v.ctl.throttle = throttle(b, move.speed);
+    } else waitForPass(v);
+    return false;
+  }
+  waitForPass(v);
+  if (Math.hypot(b.vx, b.vy) > 0.05) return false;
+  docking.delete(v);
+  return true;
+}
+
 const arrivals = new WeakMap<Vehicle, { goal: Destination; steps: Maneuver[]; phaseTime: number }>();
 
 // Give turning and reversing vehicles priority across both lanes.
@@ -335,14 +387,15 @@ export function enterLot(w: World, v: Vehicle, goal: Destination, dt: number): b
   if (arrival && arrival.phaseTime < 45) {
     if (!aisleTurn(w, v, id, lot, true)) { waitOutsideLot(w, v, id, lot, dt); return true; }
     apronRetreats.delete(v);
-    const step = arrival.steps[0];
-    if (step && run(w, v, step, dt)) arrival.phaseTime += dt;
-    else {
+    while (arrival.steps.length) {
+      if (run(w, v, arrival.steps[0], dt)) {
+        arrival.phaseTime += dt;
+        return true;
+      }
       arrival.steps.shift();
       arrival.phaseTime = 0;
-      v.ctl.throttle = v.ctl.steer = 0;
-      v.ctl.handbrake = true;
     }
+    waitForPass(v);
     return true;
   }
   arrivals.delete(v);
@@ -820,6 +873,10 @@ export function recovering(w: World, v: Vehicle, d: DriveState, dt: number): boo
 
 function reached(w: World, v: Vehicle, b: Body, e: Maneuver) {
   const yaw = Math.abs(angleDiff(b.angle, Math.atan2(e.hy, e.hx)));
+  if (e.docking) {
+    const lateral = (b.y-e.y)*e.hx - (b.x-e.x)*e.hy;
+    return Math.abs(lateral) <= 0.08 && yaw <= 0.035 && distance(b, e) < 1.6;
+  }
   if (e.completeTurn) {
     if (distance(b, e) >= 0.6 || yaw >= 0.13 || forwardSpeed(b) <= 0) return false;
     if (e.driveway && e.reenterStreet) {

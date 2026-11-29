@@ -128,7 +128,17 @@ function extend(w: World, d: DriveState, goal?: Destination, avoidExit?: number)
   else if (seg.axis === 'h') { cx = L.sx; cy = cur.ey; }
   else { cx = cur.ex; cy = L.sy; }
   const turn = seg.axis !== next.axis || next.id === seg.id;
-  for (const t of [0.35, 0.7]) {
+  // Sample a quarter ellipse tangent to both lane centres. The approach
+  // and exit can have different radii where the streets have different widths.
+  for (const t of [1 / 3, 2 / 3]) {
+    if (seg.axis !== next.axis) {
+      const theta = t * Math.PI / 2;
+      d.pts.push({
+        x: cur.ex + (cx - cur.ex) * Math.sin(theta) + (L.sx - cx) * (1 - Math.cos(theta)),
+        y: cur.ey + (cy - cur.ey) * Math.sin(theta) + (L.sy - cy) * (1 - Math.cos(theta))
+      });
+      continue;
+    }
     const a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t;
     d.pts.push({ x: a * cur.ex + b * cx + c * L.sx, y: a * cur.ey + b * cy + c * L.sy, axis: turn ? undefined : seg.axis });
   }
@@ -299,7 +309,7 @@ function opposingLaneClear(w: World, v: Vehicle, obstacle: Vehicle, ax: number, 
 }
 
 /** Steers toward a ground point (world/levels.ts: measured over the map). */
-function steerTo(v: Vehicle, tx: number, ty: number, speed: number, cruiseLane = false): void {
+function steerTo(v: Vehicle, tx: number, ty: number, speed: number, cruiseLane = false, turnDt?: number): void {
   const b = v.body;
   const P = groundOf(b.x, b.y);
   const want = Math.atan2(ty - P.y, tx - P.x);
@@ -310,10 +320,12 @@ function steerTo(v: Vehicle, tx: number, ty: number, speed: number, cruiseLane =
   // On a clear straight, account for the yaw already in progress. Ease off
   // the wheel as the nose comes into line, before it crosses the lane heading.
   const lead = cruiseLane ? clamp((vf - 3) / 4, 0, 1) * 0.18 : 0;
-  v.ctl.steer = clamp((diff - b.av * lead) * 2.4, -1, 1) * (backing ? -1 : 1);
+  const wantedSteer = clamp((diff - b.av * lead) * 2.4, -1, 1) * (backing ? -1 : 1);
+  v.ctl.steer = turnDt === undefined ? wantedSteer :
+    v.ctl.steer + clamp(wantedSteer - v.ctl.steer, -3 * turnDt, 3 * turnDt);
   if (speed >= 0 && speed < 0.25) speed = 0;
   const dv = speed - vf;
-  if (speed === 0 && Math.abs(vf) < 0.6) { v.ctl.throttle = 0; v.ctl.handbrake = true; return; }
+  if (speed === 0 && Math.abs(vf) < 0.6) { v.ctl.throttle = v.ctl.steer = 0; v.ctl.handbrake = true; return; }
   v.ctl.handbrake = false;
   // Coast through small speed overshoots. Real stops still brake down to a hold.
   if (speed > 0 && dv <= 0 && dv > -0.9) v.ctl.throttle = 0;
@@ -740,7 +752,7 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   }
   const cruiseLane = pt.stop !== undefined && Math.hypot(pt.x - P.x, pt.y - P.y) > look &&
     !panic && !pulling && !v.parkingTarget && !d.curbBlocker && d.bypassT <= 0 && !creeping;
-  steerTo(v, tx, ty, Math.min(target,towCap), cruiseLane);
+  steerTo(v, tx, ty, Math.min(target,towCap), cruiseLane, !pt.axis && !junctionPass && !d.curbBlocker && d.bypassT <= 0 && !pulling ? dt : undefined);
   if (creeping && !d.curbBlocker && !v.parkingTarget) v.ctl.steer = 0;
 }
 
@@ -767,7 +779,7 @@ function driveTow(w: World, v: Vehicle, d: DriveState, x: number, y: number, tar
     let conflict = false;
     for (let i = 1; i <= 16; i++) {
       const px = probe.body.x, py = probe.body.y;
-      steerTo(probe, x, y, target);
+      steerTo(probe, x, y, target, false, 0.125);
       stepVehicle(probe.body, v.spec, probe.ctl, 0.125, w.statics, true);
       travelled += Math.hypot(probe.body.x - px, probe.body.y - py);
       const hull = { ...probe.body, hl: v.spec.length / 2 + 0.35, hw: v.spec.width / 2 + 0.15 };
@@ -792,7 +804,7 @@ function driveTow(w: World, v: Vehicle, d: DriveState, x: number, y: number, tar
     v.ctl.handbrake = true;
     return;
   }
-  if (!unstick(w, v, d, target, dt)) steerTo(v, x, y, target);
+  if (!unstick(w, v, d, target, dt)) steerTo(v, x, y, target, false, dt);
 }
 
 interface DriveGoal { stopAt: number; ram: boolean; speed?: number; frontage?: Segment; avoidNode?: number; pickup?: Vehicle; load?: Vehicle }

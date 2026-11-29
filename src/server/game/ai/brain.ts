@@ -11,7 +11,7 @@ import { BEHAVIOURS } from './behaviours';
 import { interruptCommute, walkCommute } from './commute';
 import { streetGoal } from './doors';
 import { waitForTrain } from './crossings';
-import { finishParking } from './parking';
+import { finishParking, finishingParking } from './manoeuvres';
 import { cruise, driveTo } from './driving';
 import { soldierHostile } from './soldiers';
 import { armBest, arrest, attack, extinguish, flee, returnToVehicle, revive, setTask, standAt, wander } from './tasks';
@@ -121,8 +121,8 @@ function vehicleTask(w: World, p: Ped, dt: number): void {
       if (flies(v.spec)) { v.ctl.down = true; v.ctl.throttle = 0; v.ctl.steer = 0; break; }
       const goal = ai.panicT > 0 ? undefined : p.commute;
       const spot = v.parkingTarget;
-      if (goal && spot && spot.lot === goal.lot && Math.hypot(v.body.x - spot.x, v.body.y - spot.y) < 1.2 &&
-          Math.hypot(v.body.vx, v.body.vy) < 1.2) {
+      if (goal && spot && spot.lot === goal.lot && (finishingParking(v, spot) || (Math.hypot(v.body.x - spot.x, v.body.y - spot.y) < 1.2 &&
+          Math.hypot(v.body.vx, v.body.vy) < 1.2))) {
         if (!finishParking(w, v, spot, dt)) break;
         unseatPed(w, p, true);
         setTask(p, 'wander');

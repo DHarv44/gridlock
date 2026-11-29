@@ -89,10 +89,16 @@ assert(vType >= 0);
   seatPed(w, p, car, 0);
   w.gameMinutes = 1380;
   pool.update();
-  for (let i = 0; i < 1500 && p.vehicle; i++) { tick(); updateVehicles(w, 1 / 30); }
+  for (let i = 0; i < 1500 && p.vehicle; i++) {
+    const { x, y, angle } = car.body;
+    tick();
+    assert.deepEqual([car.body.x, car.body.y, car.body.angle], [x, y, angle],
+      'parking controls leave every translation and rotation to vehicle physics');
+    updateVehicles(w, 1 / 30);
+  }
   assert.equal(p.vehicle, 0, 'driver stops and gets out at the destination curb');
-  const bay = w.city.parking[w.registry.parkingIndex(car.body.x, car.body.y)!];
-  assert(bay, 'vehicle finishes centered in its chosen bay');
+  const bay = w.city.parking[car.spot];
+  assert(bay && Math.hypot(car.body.x - bay.x, car.body.y - bay.y) < 0.15, 'vehicle finishes centered in its chosen bay');
   assert(goal.publicLot && bay.lot === goal.publicLot.bays[0].spot.lot, 'worker uses the public lot near the job');
   assert(Math.abs(angleDiff(car.body.angle, bay.angle)) <= 0.051, 'driver straightens before leaving the car');
   assert.equal(parkedAngle('00000001', 0.3, 0), 0);
