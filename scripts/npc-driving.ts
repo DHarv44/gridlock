@@ -1,3 +1,4 @@
+import { updateAi } from '../src/server/game/ai/brain';
 import { driveways } from '../src/shared/world/driveway';
 import { BAY_WIDTH, lotLayout } from '../src/shared/world/parkingLayout';
 import { Breakables } from '../src/shared/world/breakables';
@@ -648,4 +649,38 @@ console.log('Driveway priority, opposed drivers and blocked-rear recovery passed
     assert(!obbVsObb(box(cars[0].car), box(cars[1].car)), 'follower keeps its distance');
   }
   assert(cars.every(({car}) => car.body.x < gate.x - 3), 'commuter and through traffic clear the obstructed entrance');
+}
+
+// A taxi using the third stall must clear the first two parked cars, then
+// finish the trip without repeatedly pulling back out to perfect its pose.
+{
+  const scene = new World(1337);
+  const [id, gate] = [...driveways(scene.map)].find(([id, g]) =>
+    g.fy === 1 && lotLayout(scene.city.lots[id])!.rows === 1 &&
+    lotLayout(scene.city.lots[id])!.count >= 3 && Math.abs(scene.map.nearestNode(g.x,g.y).x-g.x) > 25)!;
+  const layout = lotLayout(scene.city.lots[id])!;
+  const street = scene.map.nearestSegment(gate.x, gate.y).seg;
+  const bays = scene.city.parking.map((spot, index) => ({spot, index})).filter(b => b.spot.lot === id);
+  const parked = bays.slice(0, 2).map(({spot}) => spawnVehicle(scene, vehicleIndex('sedan'), spot.x, spot.y, spot.angle));
+  const goal = {lot: id, street, curb: gate, entrance: gate, pullOver: gate, indoors: false,
+    publicLot: {...layout, street, bays}};
+  const lane = laneOf(scene, street, -1, street.lanes - 1);
+  const taxi = spawnVehicle(scene, vehicleIndex('taxi'), gate.x + 15, lane.sy, Math.PI, -1, {owner: 'house:test'});
+  const ped = spawnPed(scene, pedIndex('civilian'), taxi.body.x, taxi.body.y);
+  seatPed(scene, ped, taxi, 0);
+  ped.commute = goal;
+  const target = bays[2].spot;
+  let firstAligned: number | undefined;
+  for (let i = 0; i < 30 * 30 && ped.vehicle; i++) {
+    scene.time += 1/30;
+    scene.rebuildHashes();
+    updateAi(scene, 1/30);
+    updateVehicles(scene, 1/30);
+    const d = Math.hypot(taxi.body.x-target.x, taxi.body.y-target.y);
+    if (d < 0.6 && Math.cos(taxi.body.angle-target.angle) > 0.995) firstAligned ??= i;
+    if (firstAligned !== undefined) assert(d < 1, 'taxi stays in the stall once aligned');
+    const box = (v: typeof taxi) => ({...v.body, hl:v.spec.length/2, hw:v.spec.width/2});
+    for (const other of parked) assert(!obbVsObb(box(taxi),box(other)), 'taxi clears neighbouring stalls');
+  }
+  assert(firstAligned !== undefined && !ped.vehicle && taxi.spot === bays[2].index, 'taxi settles in the third stall');
 }

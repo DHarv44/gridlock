@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { angleDiff } from '../src/shared/math';
 import { lotLayout, BAY_WIDTH, DRIVE_WIDTH, BAY_DEPTH } from '../src/shared/world/parkingLayout';
-import { parkedAngle, parkingFits, chooseCurb } from '../src/server/game/ai/parking';
+import { legallyParked, parkedAngle, parkingFits, chooseCurb } from '../src/server/game/ai/parking';
 import { RULES, VEHICLES, pedWith } from '../src/shared/packs';
 import { World } from '../src/server/game/world';
 import { spawnPed, removePed, spawnVehicle, seatPed } from '../src/server/game/factory';
@@ -98,9 +98,9 @@ assert(vType >= 0);
   }
   assert.equal(p.vehicle, 0, 'driver stops and gets out at the destination curb');
   const bay = w.city.parking[car.spot];
-  assert(bay && Math.hypot(car.body.x - bay.x, car.body.y - bay.y) < 0.15, 'vehicle finishes centered in its chosen bay');
+  assert(bay && Math.hypot(car.body.x - bay.x, car.body.y - bay.y) < 0.55 && legallyParked(w, car), 'vehicle finishes fully inside its chosen bay');
   assert(goal.publicLot && bay.lot === goal.publicLot.bays[0].spot.lot, 'worker uses the public lot near the job');
-  assert(Math.abs(angleDiff(car.body.angle, bay.angle)) <= 0.051, 'driver straightens before leaving the car');
+  assert(Math.abs(angleDiff(car.body.angle, bay.angle)) <= 0.08, 'driver straightens before leaving the car');
   assert.equal(parkedAngle('00000001', 0.3, 0), 0);
   assert.equal(parkedAngle('00000008', 0.3, 0), 0.05);
   for (let i = 0; i < 3600 && p.arrivedAt !== goal.lot; i++) tick();

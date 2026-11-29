@@ -215,6 +215,24 @@ export function finishParking(w: World, v: Vehicle, pose: ParkingPose, dt: numbe
   }
   const step = state.step, b = v.body;
   const dx = pose.x - b.x, dy = pose.y - b.y;
+  // End a lot manoeuvre as soon as the body is straight and fully inside
+  // its assigned stripes. Chasing the exact centre can require another shunt.
+  const index = w.registry.parkingIndex(pose.x, pose.y);
+  if (index !== undefined && w.city.parking[index]?.lot !== undefined) {
+    const c = Math.cos(pose.angle), s = Math.sin(pose.angle);
+    const yaw = angleDiff(b.angle, pose.angle);
+    const cos = Math.abs(Math.cos(yaw)), sin = Math.abs(Math.sin(yaw));
+    const length = v.spec.length * cos + v.spec.width * sin;
+    const width = v.spec.width * cos + v.spec.length * sin;
+    if (Math.abs(yaw) < 0.08 && Math.hypot(dx, dy) < 0.55 &&
+        2 * Math.abs(dx*c + dy*s) + length < BAY_DEPTH &&
+        2 * Math.abs(dy*c - dx*s) + width < BAY_WIDTH) {
+      waitForPass(v);
+      if (Math.hypot(b.vx, b.vy) > 0.05) return false;
+      docking.delete(v);
+      return true;
+    }
+  }
   const along = dx*step.hx + dy*step.hy, across = dy*step.hx - dx*step.hy;
   const yaw = angleDiff(b.angle, Math.atan2(step.hy, step.hx));
   if (Math.abs(across) > 0.08 || Math.abs(yaw) > 0.035) {
@@ -399,10 +417,14 @@ export function enterLot(w: World, v: Vehicle, goal: Destination, dt: number): b
       v.parkingTarget = { ...spot, lot: goal.lot };
       const laneX = lot.x + lot.fy * DRIVE_WIDTH / 4, laneY = lot.y - lot.fx * DRIVE_WIDTH / 4;
       const aisleX = lot.fx ? spot.x : laneX, aisleY = lot.fy ? spot.y : laneY;
+      // Start the turn before drawing level with the stall. Leave the full
+      // driveway waypoint in place for spots immediately beside the entrance.
+      const depth = (lot.x - aisleX)*lot.fx + (lot.y - aisleY)*lot.fy;
+      const lead = Math.min(Math.max(0, depth), v.spec.minTurnRadius ?? v.spec.length * 0.7);
       arrival = {
         goal, phaseTime: 0, steps: [
           waypoint(laneX, laneY, -lot.fx, -lot.fy),
-          waypoint(aisleX, aisleY, -lot.fx, -lot.fy),
+          waypoint(aisleX + lead*lot.fx, aisleY + lead*lot.fy, -lot.fx, -lot.fy),
           waypoint(spot.x, spot.y, Math.cos(spot.angle), Math.sin(spot.angle))
         ]
       };
