@@ -14,7 +14,7 @@ import type { Vehicle } from '../entities';
 import { removeVehicle, seatPed, spawnPed, spawnVehicle } from '../factory';
 import type { World } from '../world';
 
-interface Job { aisle?: Apron; atDriveway?: boolean; truck: Vehicle; car: Vehicle; bay: number; originalPersistent: boolean; started: number; hitched?: number; cornerArrival?: number; cornerClear?: number; enteringYard?: boolean; winch?: { x: number; y: number; angle: number; start: number }; via?: { x: number; y: number; avoid: number }; checkApproach: number; retryExit?: number }
+interface Job { aisle?: Apron; atDriveway?: boolean; truck: Vehicle; car: Vehicle; bay: number; originalPersistent: boolean; started: number; hitched?: number; cornerArrival?: number; cornerClear?: number; enteringYard?: boolean; unloading?: number; winch?: { x: number; y: number; angle: number; start: number }; via?: { x: number; y: number; avoid: number }; checkApproach: number; retryExit?: number }
 interface Service { truck?: Vehicle; returning?: boolean; scan: number; since: Map<number, number>; job?: Job }
 const services = new WeakMap<World, Service>();
 export function activeTow(w: World) {
@@ -267,20 +267,22 @@ export function updateTowing(w: World, dt: number) {
       const depth = (b.x-gate.x)*gate.fx + (b.y-gate.y)*gate.fy;
       if (!inLot && !(depth >= 0 && !w.map.onRoad(b.x, b.y) && insideApron(gate, b.x, b.y))) continue;
       const index = w.city.parking.findIndex(spot => spot.lot === id);
-      if (index >= 0) truck.departureBay = index;
+      if (index >= 0) {
+        cancelDeparture(truck);
+        truck.departureBay = index;
+      }
       break;
     }
   }
-  Object.assign(car.body, {
+  if (job.unloading === undefined) Object.assign(car.body, {
     x: b.x - 1.5 * Math.cos(b.angle), y: b.y - 1.5 * Math.sin(b.angle), angle: b.angle, alt: 1,
     vx: b.vx, vy: b.vy, av: b.av
   });
   if (truck.departureBay !== undefined && leaveParking(w, truck, dt)) return;
   const frontage = w.map.nearestSegment(yard.x, yard.y).seg;
-  const nearGate = Math.hypot(truck.body.x - yard.x, truck.body.y - yard.y) < 35;
+  const nearGate = Math.hypot(truck.body.x - yard.x, truck.body.y - yard.y) < 22;
   const street = w.map.nearestSegment(truck.body.x, truck.body.y).seg;
-  if (nearGate && (street === frontage || street.a === frontage.a || street.b === frontage.a ||
-      street.a === frontage.b || street.b === frontage.b)) job.enteringYard = true;
+  if (nearGate && street === frontage) job.enteringYard = true;
   let atBay = false;
   if (job.enteringYard) atBay = returnToBay(w, job, driveways(w.map).get(yard.lot)!, depth, dt);
   else {
@@ -289,10 +291,21 @@ export function updateTowing(w: World, dt: number) {
     const along = (yard.x-lane.sx)*lane.hx + (yard.y-lane.sy)*lane.hy;
     const approach = Math.max(0, along - truck.spec.length);
     driveTo(w, truck, driver, lane.sx + approach*lane.hx, lane.sy + approach*lane.hy, dt,
-      { stopAt: 2, ram: false, speed: 12, load: car });
+      { stopAt: 2, ram: false, speed: 12, load: car, frontage });
   }
   if (!atBay || !stopped(truck) || !parkingFits(w, car.spec, target, car, truck)) return;
-  Object.assign(car.body, { x: target.x, y: target.y, angle: target.angle, alt: 0, vx: 0, vy: 0, av: 0 });
+  const progress = Math.min(1, (job.unloading ?? 0) + dt / 2.5);
+  const blend = progress * progress * (3 - 2 * progress);
+  const bedX = b.x - 1.5 * Math.cos(b.angle), bedY = b.y - 1.5 * Math.sin(b.angle);
+  const pose = {
+    x: bedX + (target.x - bedX) * blend,
+    y: bedY + (target.y - bedY) * blend,
+    angle: b.angle + angleDiff(b.angle, target.angle) * blend
+  };
+  if (!parkingFits(w, car.spec, pose, car, truck)) return;
+  Object.assign(car.body, pose, {alt: 1 - blend, vx: 0, vy: 0, av: 0});
+  job.unloading = progress;
+  if (progress < 1) return;
   delete car.towedBy;
   car.persistent = originalPersistent;
   car.spot = bay;

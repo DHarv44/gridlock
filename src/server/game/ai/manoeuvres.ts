@@ -784,6 +784,24 @@ export function leaveParking(w: World, v: Vehicle, dt: number): boolean {
       delete path.retreat;
       path.blocked = 0;
     }
+    // Once parallel with the curb, merge on a forward arc. The short parking
+    // search can otherwise alternate lock and reverse beside an open lane.
+    if (step.reenterStreet && step.driveway && step.completeTurn &&
+        Math.cos(v.body.angle)*step.hx + Math.sin(v.body.angle)*step.hy > 0.9 &&
+        !reached(w, v, v.body, step)) {
+      const lateral = (step.y-v.body.y)*step.hx - (step.x-v.body.x)*step.hy;
+      const aim = Math.atan2(step.hy,step.hx) + Math.atan2(lateral, v.spec.length);
+      const move = { speed: 3, steer: clamp(1.8*angleDiff(v.body.angle,aim)-0.25*v.body.av,-0.65,0.65) };
+      const along = (v.body.x-step.x)*step.hx + (v.body.y-step.y)*step.hy;
+      if (along < step.length-3 && rollout(w,v,v.body,move,12,step,surroundings(w,v))) {
+        step.move = move;
+        step.plan = [];
+        step.left = 0;
+        v.ctl.steer = move.steer; v.ctl.throttle = throttle(v.body,move.speed); v.ctl.handbrake = false;
+        reserveSwing(w,v,step);
+        return true;
+      }
+    }
     if (run(w, v, step, dt)) {
       if (step.driveway && v.recoveryDriver) reserveSwing(w, v, step);
       if (step.completeTurn && step.driveway) {
@@ -1075,6 +1093,8 @@ interface TowRoadEscape {
   gear?: number; reversals?: Map<number, ParkingPose>;
 }
 const roadEscapes = new WeakMap<Vehicle, TowRoadEscape>();
+export function resetTowRecovery(v: Vehicle) { roadEscapes.delete(v); }
+
 export function clearTowRoad(w: World, truck: Vehicle, jobCar: Vehicle | undefined, destX: number, destY: number, dt: number) {
   const b = truck.body;
   let state = roadEscapes.get(truck);
@@ -1328,17 +1348,24 @@ export function recoverPickup(w: World, job: Pickup, dt: number): boolean {
       bearing + Math.PI + (state.side % 2 ? -delta : delta));
     // Alongside a road pickup, pull ahead in the current direction so the
     // rear of the bed can reach the target without turning across traffic.
-    if (w.map.onRoad(car.body.x,car.body.y) && Math.abs(Math.cos(bearing-b.angle)) < 0.7) {
-      const road = w.map.nearestSegment(car.body.x,car.body.y).seg;
-      const axis = road.axis === 'h' ? 0 : Math.PI/2;
-      headings.unshift(Math.cos(b.angle-axis) >= 0 ? axis : axis+Math.PI);
+    const {seg: road, d: roadDistance} = w.map.nearestSegment(car.body.x, car.body.y);
+    const roadHeading = road.axis === 'h' ? 0 : Math.PI/2;
+    const parallel = Math.cos(b.angle-roadHeading) >= 0 ? roadHeading : roadHeading + Math.PI;
+    if (roadDistance <= road.width/2 + 2 && Math.abs(Math.cos(bearing-b.angle)) < 0.85) {
+      headings.unshift(parallel);
     }
     for (const heading of headings) {
       const hx = Math.cos(heading), hy = Math.sin(heading);
       const yaw = car.body.angle - heading;
       const projectedLength = Math.abs(Math.cos(yaw)) * car.spec.length + Math.abs(Math.sin(yaw)) * car.spec.width;
       const gap = (truck.spec.length + projectedLength) / 2 + 1;
-      const x = car.body.x + gap * hx, y = car.body.y + gap * hy;
+      let x = car.body.x + gap * hx, y = car.body.y + gap * hy;
+      if (heading === parallel && roadDistance >= road.lanes * LANE_W) {
+        const side = road.axis === 'h' ? Math.sign(car.body.y-road.y0) : Math.sign(car.body.x-road.x0);
+        const offset = side * (road.width/2 - truck.spec.width/2 - 0.35);
+        if (road.axis === 'h') y = road.y0 + offset;
+        else x = road.x0 + offset;
+      }
       const plan = waypoint(x, y, hx, hy);
       plan.onStreet = w.map.onRoad(car.body.x, car.body.y);
       plan.completeTurn = true;

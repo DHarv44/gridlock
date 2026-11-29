@@ -1,3 +1,4 @@
+import { lightState, hasStopSign } from '../src/shared/world/traffic';
 import { lotLayout } from '../src/shared/world/parkingLayout';
 import { legallyParked } from '../src/server/game/ai/parking';
 import type { Vehicle } from '../src/server/game/entities';
@@ -54,7 +55,7 @@ for (const gap of [2, 9, 16]) {
 }
 const record = w.registry.get(car)!;
 record.taken = record.reported = true;
-let hitched = false, tracked = false, lifting = false;
+let hitched = false, tracked = false, lifting = false, lowering = false;
 assert.equal(activeTow(w), undefined);
 updateTowing(w, 1 / 30);
 const standbyTruck = [...w.vehicles.values()].find(v => v.recoveryDriver)!;
@@ -64,7 +65,12 @@ assert(sideOffset - standbyTruck.spec.width / 2 > 2.5, 'entire flatbed clears th
 assert(yard.reserved.every(i => !yard.bays.includes(i)), 'dispatch never allocates the oversized bay');
 assert((yard.x - standby.x) * yard.fx + (yard.y - standby.y) * yard.fy > standbyTruck.spec.length / 2);
 for (let i = 0; i < 30 * 295; i++) {
+  const before = {x: car.body.x, y: car.body.y, alt: car.body.alt};
   w.time += 1 / 30; w.rebuildHashes(); updateAi(w, 1 / 30); updateTowing(w, 1 / 30);
+  if (car.body.alt < before.alt) {
+    lowering = true;
+    assert(Math.hypot(car.body.x-before.x, car.body.y-before.y) < 0.4, 'unload continuously into the bay');
+  }
   updateVehicles(w, 1 / 30); w.rebuildHashes(); resolveContacts(w);
   const marker = activeTow(w);
   if (marker) {
@@ -98,7 +104,7 @@ for (let i = 0; i < 30 * 295; i++) {
   if (record.impoundBay !== undefined && record.slot) break;
 }
 assert(tracked && !activeTow(w), 'marker tracks dispatch and clears after delivery');
-assert(hitched && lifting, 'truck reached the disabled car and loaded it');
+assert(hitched && lifting && lowering, 'truck winched the car on and lowered it at the yard');
 assert(record.slot && record.impoundBay !== undefined, 'truck deposited the car at the impound');
 for (let i = 0; i < 1800; i++) {
   w.time += 1 / 30; w.rebuildHashes(); updateTowing(w, 1 / 30); updateVehicles(w, 1 / 30);
@@ -856,4 +862,45 @@ for (const [angle, atCurb] of [[1.3,false], [2.88,false], [2.88,true]] as const)
   assert(changes <= (atCurb ? 5 : 2) && revisits === 0, 'avoid repeated forward/reverse cycles');
   assert(staged && record.slot === 'parking:'+record.impoundBay,'deliver the crosswise street pickup');
   assert(traffic.every(actor => actor.crossed),'both queues clear the pickup site');
+}
+// A normal queue at a signal is not a recovery job. Hold for longer than the
+// road-escape timer, then follow both cars across when they move on green.
+for (const control of ['queue', 'red', 'stop']) {
+  const scene = new World(1337);
+  const node = scene.city.nodes.find(n => n.segs.length === 4 &&
+    (control === 'stop' ? hasStopSign(n, 'h') : n.lights))!;
+  const incoming = scene.city.segs[node.segs.find(id => scene.city.segs[id].axis === 'h' && scene.city.segs[id].b === node.id)!];
+  const lane = laneOf(scene, incoming, 1, 0);
+  const start = control === 'queue' ? 22 : 14;
+  const truck = spawnVehicle(scene, vehicleIndex('towtruck'), lane.ex-start, lane.ey, 0);
+  const driver = spawnPed(scene, pedIndex('civilian'), truck.body.x, truck.body.y);
+  seatPed(scene,driver,truck,0);
+  truck.recoveryDriver = driver.id;
+  const load = spawnVehicle(scene, vehicleIndex('sedan'),truck.body.x,truck.body.y,0);
+  load.towedBy = truck.id;
+  const queue = (control === 'queue' ? [4,12] : []).map(gap => {
+    const car = spawnVehicle(scene,vehicleIndex('sedan'),lane.ex-gap,lane.ey,0);
+    seatPed(scene,spawnPed(scene,pedIndex('civilian'),car.body.x,car.body.y),car,0);
+    return car;
+  });
+  scene.time = 22 - (node.id*3.7)%22 + 10;
+  let stoppedTime = 0, crossed = false;
+  for (let tick = 0; tick < 30*24 && !crossed; tick++) {
+    const red = lightState(node,'h',scene.time) === 0;
+    for (const car of queue) {
+      if (!red) car.body.vx = 6;
+      car.body.x += car.body.vx/30;
+    }
+    scene.rebuildHashes();
+    driveTo(scene,truck,driver,node.x+45,lane.ey,1/30,{stopAt:1,ram:false,speed:10,load});
+    stepVehicle(truck.body,truck.spec,truck.ctl,1/30,scene.statics,true);
+    scene.time += 1/30;
+    const bumper = truck.body.x + truck.spec.length/2;
+    if (red) assert(bumper < lane.ex+0.2, 'front bumper remains behind red stop line');
+    if (Math.abs(truck.body.vx)<0.2 && bumper > lane.ex-1.2) stoppedTime += 1/30;
+    assert(Math.abs(truck.body.y-lane.ey)<0.7 && truck.body.vx > -0.1,'wait and proceed in the approach lane');
+    if (control === 'stop' && bumper > lane.ex) assert(stoppedTime >= 0.78, 'stop before entering');
+    crossed = truck.body.x > node.x + node.wv/2 + 3;
+  }
+  assert(crossed, 'tow truck clears the '+control+' approach');
 }
