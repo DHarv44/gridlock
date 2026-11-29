@@ -745,7 +745,7 @@ console.log('Driveway priority, opposed drivers and blocked-rear recovery passed
 
 // A clear curb departure is a forward merge, with the car straight in the
 // receiving lane before cruise takes over.
-{
+for (const throughTraffic of [false, true]) {
   const scene = new World(1337);
   const index = scene.city.parking.findIndex(spot => {
     if (spot.lot !== undefined || spot.angle !== 0) return false;
@@ -757,10 +757,17 @@ console.log('Driveway priority, opposed drivers and blocked-rear recovery passed
   const driver = spawnPed(scene, pedIndex('civilian'), spot.x, spot.y);
   car.spot = index;
   seatPed(scene, driver, car, 0);
+  const street = scene.map.nearestSegment(spot.x, spot.y).seg;
+  const lane = laneOf(scene, street, 1, street.lanes - 1);
+  const passing = throughTraffic ? spawnVehicle(scene, vehicleIndex('van'), spot.x-10, lane.sy, 0) : undefined;
+  if (passing) passing.body.vx = 7;
   for (let i = 0; i < 30*15 && car.departureBay !== undefined; i++) {
+    if (passing) passing.body.x += passing.body.vx/30;
     scene.time += 1/30; scene.rebuildHashes();
     cruise(scene, car, driver, 1/30);
     stepVehicle(car.body, car.spec, car.ctl, 1/30, scene.statics, true);
+    if (passing && passing.body.x < spot.x)
+      assert(Math.abs(car.body.x-spot.x) < 0.1, 'yield at the curb until the approaching van passes');
     assert(forwardSpeed(car.body) >= -0.1, 'no reverse correction when the curb ahead is free');
   }
   assert(car.departureBay === undefined && car.body.x > spot.x + 5 && Math.cos(car.body.angle) > 0.98,

@@ -14,11 +14,12 @@ import type { World } from '../world';
 import { exitClear, occupiesRoad } from './junctions';
 import { findRoute, laneOf } from './route';
 
-interface Move { speed: number; steer: number }
+interface Move { speed: number; steer: number; duration?: number }
 interface LaneSection { x: number; y: number; hx: number; hy: number; length: number }
 interface Maneuver extends LaneSection {
   completeTurn?: boolean;
   docking?: boolean;
+  standby?: boolean;
   curbMerge?: boolean;
   onStreet?: boolean;
   reenterStreet?: boolean;
@@ -60,16 +61,17 @@ function exitFor(w: World, index: number, car?: Vehicle): Maneuver {
           across < (car.spec.width+other.spec.width)/2) frontBlocked = true;
     });
   }
-  if (bay.lot === undefined && car && !frontBlocked) {
+  if (car && !frontBlocked && (bay.lot === undefined || !car.recoveryDriver)) {
     // Pull forward into the receiving lane; the nearest point on the lane
     // would reward a sharp sideways shunt next to the parked car.
-    const distance = (bay.x-lane.sx)*lane.hx + (bay.y-lane.sy)*lane.hy;
+    const distance = (x-lane.sx)*lane.hx + (y-lane.sy)*lane.hy;
     const length = Math.hypot(lane.ex-lane.sx, lane.ey-lane.sy);
     const lead = Math.min(distance + 2*car.spec.length, length - 2);
     const merge = waypoint(lane.sx + lead*lane.hx, lane.sy + lead*lane.hy, lane.hx, lane.hy);
     merge.curbMerge = true;
     merge.bay = index;
     merge.onStreet = true;
+    if (bay.lot !== undefined) merge.driveway = driveways(w.map).get(bay.lot);
     return merge;
   }
   return { bay: index, x: lane.sx, y: lane.sy, hx: lane.hx, hy: lane.hy,
@@ -179,6 +181,7 @@ function rollout(w: World, v: Vehicle, from: Body, move: Move, steps: number, e:
 function nextMove(w: World, v: Vehicle, e: Maneuver, nearby: ReturnType<typeof surroundings>): Move[] {
   const start = error(v.body, e);
   const precise = e.completeTurn || e.docking;
+  const ticks = e.standby && start < 3 ? 4 : 8;
   const speeds = e.docking ? [1.6, -1.4] : [3, -2.5];
   const resolution = e.docking ? 4 : 1;
   const steering = e.docking || e.curbAllowance !== undefined ? [0, -0.35, 0.35, -0.8, 0.8] : [0, -0.8, 0.8];
@@ -190,8 +193,8 @@ function nextMove(w: World, v: Vehicle, e: Maneuver, nearby: ReturnType<typeof s
     open.sort((a, b) => b.rank - a.rank);
     const node = open.pop()!;
     for (const speed of speeds) for (const steer of steering) {
-      const move = { speed, steer };
-      const b = rollout(w, v, node.b, move, 8, e, nearby, e.completeTurn ? node.time : 0);
+      const move = { speed, steer, duration: ticks * 0.1 };
+      const b = rollout(w, v, node.b, move, ticks, e, nearby, e.completeTurn ? node.time : 0);
       if (!b) continue;
       const key = [Math.round(b.x * resolution), Math.round(b.y * resolution), Math.round(Math.atan2(Math.sin(b.angle), Math.cos(b.angle)) * 5 * resolution), Math.sign(forwardSpeed(b))].join(',');
       if (seen.has(key)) continue;
@@ -200,7 +203,7 @@ function nextMove(w: World, v: Vehicle, e: Maneuver, nearby: ReturnType<typeof s
       const shunt = (e.docking || e.curbAllowance !== undefined) && node.move && Math.sign(node.move.speed) !== Math.sign(speed);
       const steeringChange = e.load && node.move ? Math.abs(steer-node.move.steer) : 0;
       const cost = node.cost + (speed < 0 ? 1.2 : 1) + (shunt ? (e.load ? 4 : 1.5) : 0) + steeringChange;
-      const next = { b, parent: node, move, cost, time: node.time + 0.8, rank: cost + 2 * remaining };
+      const next = { b, parent: node, move, cost, time: node.time + ticks * 0.1, rank: cost + 2 * remaining };
       if (precise && reached(w, v, b, e)) {
         choice = next;
         break search;
@@ -263,6 +266,7 @@ export function finishParking(w: World, v: Vehicle, pose: ParkingPose, dt: numbe
     const hx = Math.cos(angle), hy = Math.sin(angle);
     const step = waypoint(pose.x, pose.y, hx, hy);
     step.docking = true;
+    step.standby = !!v.recoveryDriver;
     state = {pose, step};
     docking.set(v, state);
   }
@@ -774,6 +778,15 @@ export function leaveParking(w: World, v: Vehicle, dt: number): boolean {
     }
     delete path.backing;
   }
+  // At the mouth, continue the outward roll into the near lane. Requiring
+  // an exact outward heading here can undo a turn the driver already began.
+  if (!v.recoveryDriver && layout && path.steps.length === 1) {
+    const b = v.body;
+    const depth = (b.x-layout.x)*layout.fx + (b.y-layout.y)*layout.fy;
+    const side = (b.y-layout.y)*layout.fx - (b.x-layout.x)*layout.fy;
+    if (depth >= -0.8 && Math.abs(side) < DRIVE_WIDTH/2 &&
+        Math.cos(b.angle)*layout.fx + Math.sin(b.angle)*layout.fy > 0.25) path.steps.shift();
+  }
   if (path.steps.length) {
     const step = path.steps[0];
     if (path.retreat) {
@@ -827,10 +840,22 @@ export function leaveParking(w: World, v: Vehicle, dt: number): boolean {
   if (e.curbMerge && !reached(w, v, v.body, e)) {
     const b = v.body;
     const lateral = (e.y-b.y)*e.hx - (e.x-b.x)*e.hy;
+    // Yield while outside the lane to a driver who will reach the merge
+    // before we clear it. A car waiting behind us does not have priority.
+    const nearby = surroundings(w, v);
+    const closing = Math.abs(lateral) > v.spec.width/2 && nearby.cars.some(other => {
+      const dx = b.x-other.body.x, dy = b.y-other.body.y;
+      const behind = dx*e.hx + dy*e.hy;
+      const across = (other.body.y-e.y)*e.hx - (other.body.x-e.x)*e.hy;
+      const speed = other.body.vx*e.hx + other.body.vy*e.hy;
+      return speed > 1 && Math.abs(across) < (v.spec.width+other.spec.width)/2 &&
+        behind > 0 && behind < speed*2 + (v.spec.length+other.spec.length)/2;
+    });
+    if (closing) { waitForPass(v); return true; }
     const aim = Math.atan2(e.hy, e.hx) + Math.atan2(lateral, 5);
     const steer = clamp(1.9*angleDiff(b.angle, aim) - 0.25*b.av, -0.72, 0.72);
     const move = {speed: 3, steer};
-    if (rollout(w, v, b, move, 10, e, surroundings(w, v))) {
+    if (rollout(w, v, b, move, 10, e, nearby)) {
       v.ctl.handbrake = false;
       v.ctl.throttle = throttle(b, move.speed);
       v.ctl.steer = steer;
@@ -839,7 +864,16 @@ export function leaveParking(w: World, v: Vehicle, dt: number): boolean {
     }
     waitForPass(v);
     path.blocked += dt;
-    if (path.blocked > 3) exits.set(v, exitFor(w, index));
+    if (path.blocked > 3) {
+      // Re-evaluate the front gap. Passing traffic alone must never
+      // switch an otherwise clear curb departure into a reversing search.
+      if (spot.lot !== undefined) {
+        const lane = exitFor(w, index);
+        lane.driveway = e.driveway;
+        exits.set(v, lane);
+      } else exits.set(v, exitFor(w, index, v));
+      path.blocked = 0;
+    }
     return true;
   }
   if (!e.curbMerge && run(w, v, e, dt)) return true;
@@ -963,14 +997,12 @@ export function returnToBay(w: World, job: Pickup, gate: Apron, target: ParkingP
   if (!entry) {
     const {x, y, fx, fy} = gate;
     const gateStep = waypoint(x, y, -fx, -fy);
-    const depth = (target.x-x)*fx + (target.y-y)*fy;
-    const aisle = waypoint(x+depth*fx, y+depth*fy, -fx, -fy);
     // Face away from the stall so the load can roll straight off the rear.
     const hx = -Math.cos(target.angle), hy = -Math.sin(target.angle);
     const gap = (job.truck.spec.length + job.car.spec.length)/2 + 0.6;
     const dock = waypoint(target.x+gap*hx, target.y+gap*hy, hx, hy);
     dock.docking = true;
-    const steps = [gateStep, aisle, dock];
+    const steps = [gateStep, dock];
     for (const step of steps) { step.driveway = gate; step.load = job.car; }
     entry = {steps, best: Infinity, since: w.time, retry: 0, gateStep};
     yardEntries.set(job, entry);
@@ -1305,7 +1337,7 @@ function run(w: World, v: Vehicle, e: Maneuver, dt: number): boolean {
       e.plan = nextMove(w, v, e, nearby);
     }
     e.move = e.plan.shift() ?? hold;
-    e.left = e.move === hold ? 0.9 : 0.8;
+    e.left = e.move === hold ? 0.9 : e.move.duration ?? 0.8;
   }
   e.left -= dt;
   if (e.move !== hold && !rollout(w, v, v.body, e.move, 4, e, nearby)) { e.move = hold; e.plan = []; e.left = 0.35; }

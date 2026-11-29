@@ -741,7 +741,10 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
     const otherDrive = blocker && w.peds.get(blocker.seats[0])?.ai?.drive;
     const crossed = blocker && otherDrive && v.id < blocker.id && otherDrive.why === 'car' &&
       Math.hypot(blocker.body.vx, blocker.body.vy) < 0.5 && Math.abs(Math.sin(b.angle - blocker.body.angle)) > 0.25;
-    if (d.blockT > 4 && blocker && (((!blocker.seats[0] || playerBlocksLane(w, blocker)) && clear.still) || crossed) && !clear.ped && pt.axis &&
+    const stalledMerge = blocker && blocker.departureBay !== undefined && d.blockT > 6 &&
+      Math.hypot(blocker.body.vx, blocker.body.vy) < 0.5 && !blocker.recoveryDriver &&
+      Math.abs(Math.sin(b.angle - blocker.body.angle)) > 0.15;
+    if (d.blockT > 4 && blocker && (stalledMerge || ((!blocker.seats[0] || playerBlocksLane(w, blocker)) && clear.still) || crossed) && !clear.ped && pt.axis &&
         !v.parkingTarget && v.spec.movement === 'wheels' && !v.spec.trailer) {
       const dir = Math.sign(pt.axis === 'h' ? pt.x - P.x : pt.y - P.y);
       const ax = pt.axis === 'h' ? dir : 0, ay = pt.axis === 'v' ? dir : 0;
