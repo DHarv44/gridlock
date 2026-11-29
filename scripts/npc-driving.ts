@@ -614,3 +614,38 @@ console.log('Driveway priority, opposed drivers and blocked-rear recovery passed
   }
   assert((lead.body.x-gate.x)*dir >= 5, 'long vehicle drives past the driveway');
 }
+
+// An abandoned car across the entrance used to keep the first commuter
+// (and every through driver behind them) waiting indefinitely.
+{
+  const scene = new World(1337);
+  const [id, gate] = [...driveways(scene.map)].find(([, g]) => {
+    const road = scene.map.nearestSegment(g.x, g.y).seg;
+    return g.fy === 1 && g.x > road.x0 + 35 && g.x < road.x1 - 35;
+  })!;
+  const street = scene.map.nearestSegment(gate.x, gate.y).seg;
+  const lane = laneOf(scene, street, -1, street.lanes - 1);
+  const bays = scene.city.parking.map((spot, index) => ({ spot, index })).filter(b => b.spot.lot === id);
+  const lot = { ...lotLayout(scene.city.lots[id])!, street, bays };
+  const goal = { lot: id, street, publicLot: lot, curb: gate, entrance: gate, pullOver: gate,
+    fallback: { pullOver: {x: gate.x - 60, y: lane.sy}, parkingStreet: street }, indoors: false };
+  const obstruction = spawnVehicle(scene, vehicleIndex('suv'), gate.x, gate.y + gate.span / 2, 1.2);
+  const cars = [10, 18].map(dx => {
+    const car = spawnVehicle(scene, vehicleIndex('sedan'), gate.x + dx, lane.sy, Math.PI);
+    const ped = spawnPed(scene, pedIndex('civilian'), car.body.x, car.body.y);
+    seatPed(scene, ped, car, 0);
+    return { car, ped };
+  });
+  const box = (v: typeof obstruction) => ({...v.body, hl: v.spec.length/2, hw: v.spec.width/2});
+  for (let tick = 0; tick < 30 * 30 && cars[1].car.body.x > gate.x - 3; tick++) {
+    scene.time += 1/30;
+    scene.rebuildHashes();
+    for (const [i, { car, ped }] of cars.entries()) {
+      cruise(scene, car, ped, 1/30, false, i === 0 ? goal : undefined);
+      stepVehicle(car.body, car.spec, car.ctl, 1/30, scene.statics, true);
+      assert(!obbVsObb(box(car), box(obstruction)), 'pass the blocked mouth without contact');
+    }
+    assert(!obbVsObb(box(cars[0].car), box(cars[1].car)), 'follower keeps its distance');
+  }
+  assert(cars.every(({car}) => car.body.x < gate.x - 3), 'commuter and through traffic clear the obstructed entrance');
+}

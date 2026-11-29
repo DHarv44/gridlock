@@ -342,6 +342,17 @@ function waitOutsideLot(w: World, car: Vehicle, id: number, lot: NonNullable<Des
 }
 
 const failures = new WeakMap<Vehicle, { goal: Destination; until: number; curb: Destination }>();
+const entranceWait = new WeakMap<Vehicle, { goal: Destination; elapsed: number }>();
+
+function useCurbInstead(w: World, v: Vehicle, goal: Destination) {
+  arrivals.delete(v);
+  entranceWait.delete(v);
+  apronRetreats.delete(v);
+  apronWait.delete(v);
+  delete v.parkingTarget;
+  failures.set(v, { goal, until: w.time + 180, curb: { ...goal, ...goal.fallback, publicLot: undefined } });
+}
+
 export function parkingGoal(w: World, v: Vehicle, goal?: Destination) {
   const failed = failures.get(v);
   return failed && failed.goal === goal && failed.until > w.time ? failed.curb : goal;
@@ -364,7 +375,22 @@ export function enterLot(w: World, v: Vehicle, goal: Destination, dt: number): b
       if (!facingDrive && (dx * -Math.sin(v.body.angle) + dy * Math.cos(v.body.angle) < 0 ||
         w.map.nearestSegment(v.body.x, v.body.y).seg !== lot.street)) return false;
     }
-    if (!aisleTurn(w, v, id, lot, true)) { waitOutsideLot(w, v, id, lot, dt); return true; }
+    if (!aisleTurn(w, v, id, lot, true)) {
+      // Drivers still on the street can look for curb parking. Drivers already
+      // in the mouth must finish yielding or backing out before rejoining traffic.
+      if (goal.fallback && w.map.onRoad(v.body.x, v.body.y) && !facingDrive && !apronRetreats.has(v)) {
+        const previous = entranceWait.get(v);
+        const elapsed = (previous?.goal === goal ? previous.elapsed : 0) + dt;
+        if (elapsed >= 10) {
+          useCurbInstead(w, v, goal);
+          return false;
+        }
+        entranceWait.set(v, { goal, elapsed });
+      } else entranceWait.delete(v);
+      waitOutsideLot(w, v, id, lot, dt);
+      return true;
+    }
+    entranceWait.delete(v);
     apronRetreats.delete(v);
     const bay = lot.bays.find(({ spot, index }) => v.spec.length <= BAY_DEPTH && v.spec.width <= BAY_WIDTH &&
       !w.registry.atSlot('parking:' + index) && parkingFits(w, v.spec, spot, v));
@@ -398,9 +424,7 @@ export function enterLot(w: World, v: Vehicle, goal: Destination, dt: number): b
     waitForPass(v);
     return true;
   }
-  arrivals.delete(v);
-  delete v.parkingTarget;
-  failures.set(v, { goal, until: w.time + 180, curb: { ...goal, ...goal.fallback, publicLot: undefined } });
+  useCurbInstead(w, v, goal);
   return false;
 }
 
@@ -600,7 +624,10 @@ export function yieldToFlatbed(w: World, v: Vehicle, points: DriveState['pts']) 
   if (!sweep || w.time > sweep.until || v === sweep.truck || Math.hypot(v.body.x-sweep.truck.body.x,v.body.y-sweep.truck.body.y)>45) return Infinity;
   const probe = {...v.body, hl:v.spec.length/2, hw:v.spec.width/2};
   const overlaps = () => sweep.boxes.some(box => obbVsObb(probe, box));
-  const initial = overlaps();
+  // A driver already beside the truck can finish clearing its swing.
+  // Follow the whole path out of the reservation before granting clearance.
+  let leaving = overlaps();
+  const buffer = Math.max(3, sweep.truck.spec.length / 2);
   let travelled = 0;
   for (const p of points) {
     const dx = p.x-probe.x, dy = p.y-probe.y, length = Math.hypot(dx,dy);
@@ -610,10 +637,10 @@ export function yieldToFlatbed(w: World, v: Vehicle, points: DriveState['pts']) 
     for (let i = 0; i < steps && travelled < 36; i++) {
       probe.x += dx/steps; probe.y += dy/steps; travelled += length/steps;
       if (overlaps()) {
-        if (initial && (probe.x-sweep.truck.body.x)*dx+(probe.y-sweep.truck.body.y)*dy > 0) return Infinity;
-        const room = Math.max(0, travelled-3);
+        if (leaving && (probe.x-sweep.truck.body.x)*dx+(probe.y-sweep.truck.body.y)*dy > 0) continue;
+        const room = Math.max(0, travelled-buffer);
         return Math.min(room, Math.sqrt(8*room));
-      }
+      } else leaving = false;
     }
     if (travelled >= 36) break;
   }
