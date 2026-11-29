@@ -78,7 +78,9 @@ export function planJunctionPass(w: World, v: Vehicle, d: DriveState, signalHold
     const s = Math.abs(Math.sin(o.body.angle) * ax - Math.cos(o.body.angle) * ay);
     // An occupied car waiting in its lane is ordinary traffic. A driver
     // wedged diagonally across the exit for several seconds is an obstruction.
-    if (o.seats[0] && !o.wrecked && !playerBlocksLane(w, o) && !(s > 0.25 && (w.peds.get(o.seats[0])?.ai?.drive?.blockT ?? 0) > 4)) return;
+    const stoppedSince = w.peds.get(o.seats[0])?.ai?.drive?.stoppedSince;
+    if (o.seats[0] && !o.wrecked && !playerBlocksLane(w, o) &&
+        !(s > 0.25 && c > 0.25 && stoppedSince !== undefined && w.time - stoppedSince > 4)) return;
     const reach = (c * o.spec.length + s * o.spec.width) / 2;
     const along = x * ax + y * ay;
     if (along + reach < -2 || along - reach > 9 ||

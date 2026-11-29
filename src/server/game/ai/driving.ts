@@ -9,7 +9,7 @@ import type { Destination } from './commute';
 import { angleDiff, clamp } from '../../../shared/math';
 import { obbVsObb } from '../../../shared/sim/dynamic';
 import { flies } from '../../../shared/sim/kinds';
-import { forwardSpeed } from '../../../shared/sim/physics';
+import { forwardSpeed, stepVehicle } from '../../../shared/sim/physics';
 import { LANE_W, type RoadNode, type Segment } from '../../../shared/world/cityTypes';
 import { groundOf } from '../../../shared/world/levels';
 import { rayAabb } from '../../../shared/world/shapes';
@@ -577,7 +577,7 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
         curbPass.body.y + ax * (clearanceWidth + v.spec.width / 2));
     const needed = clearanceWidth - (passRight ? -right : right);
     const borrowing = !passRight && needed > ownLane && pt.lanes === 1;
-    const offset = passRight ? -needed : borrowing ? Math.min(LANE_W, Math.max(LANE_W * 0.65, needed)) : ownLane;
+    const offset = passRight ? -needed : borrowing ? Math.max(LANE_W * 0.65, needed) : Math.min(needed, pt.lanes === 1 ? ownLane : LANE_W);
     const curbObstruction = !curbPass.seats[0] || playerBlocksLane(w, curbPass) || (right > LANE_W * 0.35 && Math.abs(Math.sin(angle)) > 0.15);
     const room = Math.hypot(pt.x - P.x, pt.y - P.y) - ahead - reach;
     const gap = !borrowing || opposingLaneClear(w, v, curbPass, ax, ay, pt, ahead, reach);
@@ -586,7 +586,7 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
       const shifted = { x: aim.x + ay * offset, y: aim.y - ax * offset };
       const beyond = { x: shifted.x + ax * (look + reach), y: shifted.y + ay * (look + reach) };
       const alternate = clearance(w, v, panic, true, [shifted, beyond]);
-      if (alternate.cap > clear.cap || (d.curbBlocker === curbPass.id && alternate.cap > 0.3)) {
+      if (alternate.cap > clear.cap || d.curbBlocker === curbPass.id) {
         d.curbBlocker = curbPass.id;
         if (borrowing) d.borrowedLane = true;
         aim.x = shifted.x; aim.y = shifted.y;
@@ -681,7 +681,7 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   // Apply the passing or pull-over offset to the lane target.
 
   let { x: tx, y: ty } = aim;
-  if (d.bypassT > 0) {
+  if (d.bypassT > 0 && !d.curbBlocker) {
     // Offset into the adjacent passing lane.
     tx += Math.sin(b.angle) * 3.8; ty -= Math.cos(b.angle) * 3.8;
   } else if (pulling) {
@@ -737,28 +737,38 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
 // Check the truck's immediate turning path for crossing and oncoming traffic.
 function driveTow(w: World, v: Vehicle, d: DriveState, x: number, y: number, target: number, dt: number) {
   const b = v.body, dx = x - b.x, dy = y - b.y;
-  const distance = Math.hypot(dx, dy);
   const horizon = 2;
   const speed = Math.max(2, Math.hypot(b.vx, b.vy), target);
-  let blocked = false;
-  w.vehiclesNear(b.x, b.y, speed * horizon + 65, o => {
-    if (blocked || o === v || !occupiesRoad(o)) return;
-    for (let t = 0.25; t <= horizon; t += 0.25) {
-      const fraction = Math.min(1, speed * t / Math.max(distance, 0.01));
-      const truck = { x: b.x + dx * fraction, y: b.y + dy * fraction,
-        angle: b.angle + angleDiff(b.angle, Math.atan2(dy, dx)) * fraction,
-        hl: v.spec.length / 2 + 0.35, hw: v.spec.width / 2 + 0.15 };
-      if (obbVsObb(truck, { x: o.body.x + o.body.vx * t, y: o.body.y + o.body.vy * t,
-        angle: o.body.angle, hl: o.spec.length / 2, hw: o.spec.width / 2 })) {
-        // Slow as conflict approaches. At short range hold both brakes.
-        const crossing = Math.hypot(o.body.vx, o.body.vy) > 0.6 &&
-          (o.body.vx * dx + o.body.vy * dy) / Math.max(distance, 0.01) < 0.5;
-        target = crossing ? 0 : Math.min(target, Math.max(0, speed * t - 1.5) / horizon);
-        blocked = target < 0.25;
-        break;
-      }
-    }
+  d.why = target < 0.25 ? 'tow waiting for clearance' : 'tow route';
+  const nearby: Vehicle[] = [];
+  w.vehiclesNear(b.x, b.y, speed * horizon + 65, other => {
+    if (other !== v && occupiesRoad(other)) nearby.push(other);
   });
+  if (target >= 0.25 && nearby.length) {
+    const probe = { ...v, body: { ...b }, ctl: { ...v.ctl } };
+    let travelled = 0;
+    let conflict = false;
+    for (let i = 1; i <= 16; i++) {
+      const px = probe.body.x, py = probe.body.y;
+      steerTo(probe, x, y, target);
+      stepVehicle(probe.body, v.spec, probe.ctl, 0.125, w.statics, true);
+      travelled += Math.hypot(probe.body.x - px, probe.body.y - py);
+      const hull = { ...probe.body, hl: v.spec.length / 2 + 0.35, hw: v.spec.width / 2 + 0.15 };
+      const t = i * 0.125;
+      for (const other of nearby) {
+        const o = other.body;
+        if (!obbVsObb(hull, { x: o.x + o.vx * t, y: o.y + o.vy * t,
+          angle: o.angle, hl: other.spec.length / 2, hw: other.spec.width / 2 })) continue;
+        const crossing = Math.hypot(o.vx, o.vy) > 0.6 &&
+          (o.vx * dx + o.vy * dy) / Math.max(Math.hypot(dx, dy), 0.01) < 0.5;
+        target = crossing ? 0 : Math.min(target, Math.max(0, travelled - 1.5) / horizon);
+        conflict = true;
+        d.why = 'tow path obstructed';
+        d.blocker = other.id;
+      }
+      if (conflict || Math.hypot(probe.body.x - x, probe.body.y - y) < 0.8) break;
+    }
+  }
   if (target < 0.25) {
     d.reverseT = d.stuckT = 0;
     v.ctl.throttle = v.ctl.steer = 0;
@@ -786,6 +796,7 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
   if (flies(v.spec)) return flyTo(w, v, T.x, T.y, opts.stopAt, dt);
   const towCar = opts.pickup ?? opts.load;
   if (v.recoveryDriver && dist > opts.stopAt + 3 && clearTowJunction(w, v, towCar, tx, ty, dt)) {
+    d.why = v.ctl.handbrake ? 'tow junction waiting for space' : 'tow junction recovery';
     d.route.length = 0;
     d.routeT = 0;
     return dist;
@@ -794,6 +805,7 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
   const fast = opts.speed ?? Math.min(v.spec.maxSpeed * 0.92, 30);
   const tow = !!v.recoveryDriver;
   const clear = clearance(w, v, !tow);
+  if (tow) d.blocker = clear.blocker || undefined;
   const approachTow = (gx: number, gy: number, speed: number) => {
     const pass = towCar && dist > opts.stopAt &&
       towPass(w, v, towCar, {x: gx, y: gy}, w.vehicles.get(clear.blocker));

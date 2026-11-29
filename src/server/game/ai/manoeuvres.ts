@@ -425,7 +425,8 @@ export function leaveParking(w: World, v: Vehicle, dt: number): boolean {
 const towSweep = new WeakMap<World, {until: number; boxes: Obb[]; truck: Vehicle}>();
 function reserveSwing(w: World, truck: Vehicle, step: Maneuver) {
   const old = towSweep.get(w);
-  if (old && old.until > w.time+0.45) return;
+  if (old?.truck === truck && old.until > w.time &&
+      (step.move === hold || old.until > w.time + 0.45)) return;
   const boxes: Obb[] = [];
   const b = {...truck.body}, ctl = emptyControls();
   const moves = [step.move, ...step.plan.slice(0,3)];
@@ -520,7 +521,7 @@ export function returnToBay(w: World, job: Pickup, gate: NonNullable<Maneuver['d
 // for a turn it cannot make from this heading. Clear one junction exit
 // using forward/reverse moves before asking for another route to its destination.
 interface JunctionEscape {
-  jobCar?: Vehicle; loaded: boolean; x: number; y: number; since: number; retry: number; step?: Maneuver;
+  jobCar?: Vehicle; loaded: boolean; x: number; y: number; since: number; retry: number; checkAt?: number; step?: Maneuver;
   best: number; progress: number;
 }
 const junctionEscapes = new WeakMap<Vehicle, JunctionEscape>();
@@ -530,7 +531,8 @@ export function clearTowJunction(w: World, truck: Vehicle, jobCar: Vehicle | und
   const loaded = jobCar?.towedBy === truck.id;
   if (state && (state.jobCar !== jobCar || state.loaded !== loaded)) state = undefined;
   const n = w.map.nearestNode(b.x, b.y);
-  if (!state?.step && (Math.abs(b.x - n.x) > n.wv / 2 + 3 || Math.abs(b.y - n.y) > n.wh / 2 + 3)) {
+  const junction = { x: n.x, y: n.y, angle: 0, hl: n.wv / 2 + 3, hw: n.wh / 2 + 3 };
+  if (!state?.step && !obbVsObb({ ...b, hl: truck.spec.length / 2, hw: truck.spec.width / 2 }, junction)) {
     junctionEscapes.delete(truck);
     return false;
   }
@@ -543,6 +545,10 @@ export function clearTowJunction(w: World, truck: Vehicle, jobCar: Vehicle | und
       state.x = b.x; state.y = b.y; state.since = w.time;
     }
     if (w.time - state.since < 3) return false;
+    if (state.checkAt !== undefined && w.time < state.checkAt) {
+      waitForPass(truck);
+      return true;
+    }
     const exits = n.segs.map(id => {
       const seg = w.city.segs[id];
       const lane = laneOf(w, seg, seg.a === n.id ? 1 : -1, 0);
@@ -555,7 +561,22 @@ export function clearTowJunction(w: World, truck: Vehicle, jobCar: Vehicle | und
       return { step, score };
     }).sort((a, b) => a.score - b.score);
     if (!exits.length) return false;
-    state.step = exits[state.retry++ % exits.length].step;
+    const nearby = surroundings(w, truck);
+    for (let i = 0; i < exits.length; i++) {
+      const candidate = exits[(state.retry + i) % exits.length].step;
+      candidate.plan = nextMove(w, truck, candidate, nearby);
+      if (!candidate.plan.length) continue;
+      state.step = candidate;
+      state.retry = (state.retry + i + 1) % exits.length;
+      break;
+    }
+    if (!state.step) {
+      waitForPass(truck);
+      reserveSwing(w, truck, exits[0].step);
+      // Both ends may be boxed in. Recheck the preferred exit after a short hold.
+      state.checkAt = w.time + 0.5;
+      return true;
+    }
     state.best = Infinity; state.progress = w.time;
   }
   const step = state.step;
@@ -563,7 +584,8 @@ export function clearTowJunction(w: World, truck: Vehicle, jobCar: Vehicle | und
   if (remaining < state.best - 0.4) { state.best = remaining; state.progress = w.time; }
   if (w.time - state.progress > 4) {
     delete state.step;
-    return false;
+    waitForPass(truck);
+    return true;
   }
   if (!run(w, truck, step, dt)) {
     junctionEscapes.delete(truck);

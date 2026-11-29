@@ -9,7 +9,7 @@ import { obbVsObb } from '../src/shared/sim/dynamic';
 import { cruise, driveTo } from '../src/server/game/ai/driving';
 import { World } from '../src/server/game/world';
 import { impound } from '../src/shared/world/impound';
-import { pedIndex, vehicleIndex } from '../src/shared/packs';
+import { pedIndex, vehicleIndex, VEHICLES } from '../src/shared/packs';
 import { removeVehicle, spawnVehicle, seatPed, spawnPed, unseatPed } from '../src/server/game/factory';
 import { activeTow, updateTowing } from '../src/server/game/systems/towing';
 import { updateVehicles, updateNpcPeds } from '../src/server/game/systems/movement';
@@ -407,4 +407,47 @@ for (const leg of ['pickup', 'delivery', 'standby']) {
     if (dist < goal.stopAt + 2) { arrived = true; break; }
   }
   assert(arrived, `flatbed clears the diagonal junction on the ${leg} leg`);
+}
+
+// The centre is outside the old recovery radius, but the tail covers the
+// western crosswalk. Neither bumper has clearance until the lead taxi moves.
+for (const loaded of [false, true]) {
+  const scene = new World(1337);
+  const node = scene.city.nodes.find(n => n.lights && n.segs.length === 4)!;
+  const x = node.x - node.wv / 2 - 4, y = node.y - 1.8;
+  const angle = Math.PI + 0.14;
+  const truck = spawnVehicle(scene, vehicleIndex('towtruck'), x, y, angle);
+  const driver = spawnPed(scene, pedIndex('civilian'), x, y);
+  seatPed(scene, driver, truck, 0);
+  truck.recoveryDriver = driver.id;
+  const dest = { x: x - 43, y };
+  const jobCar = spawnVehicle(scene, vehicleIndex('pickup'), loaded ? x : dest.x, y, angle);
+  if (loaded) jobCar.towedBy = truck.id;
+  const gap = (truck.spec.length + VEHICLES[vehicleIndex('taxi')].length) / 2 + 0.15;
+  const taxis = [-1, 1].map(sign => spawnVehicle(scene, vehicleIndex('taxi'),
+    x + sign * gap * Math.cos(angle), y + sign * gap * Math.sin(angle), angle));
+  const parked = taxis.map(car => ({...car.body}));
+  const through = spawnVehicle(scene, vehicleIndex('sedan'), x - 16, node.y + 1.8, 0);
+  const throughDriver = spawnPed(scene, pedIndex('civilian'), through.body.x, through.body.y);
+  seatPed(scene, throughDriver, through, 0);
+  let recovered = false, cleared = false;
+  for (let tick = 0; tick < 30 * 45; tick++) {
+    if (tick === 180) removeVehicle(scene, taxis[1]);
+    cruise(scene, through, throughDriver, 1/30);
+    scene.time += 1/30;
+    scene.rebuildHashes();
+    const distance = driveTo(scene, truck, driver, dest.x, dest.y, 1/30,
+      {stopAt: 7, ram:false, speed:12, pickup:loaded ? undefined : jobCar, load:loaded ? jobCar : undefined});
+    if (tick < 180) {
+      recovered ||= driver.ai!.drive!.why.startsWith('tow junction');
+      assert(Math.hypot(truck.body.x-x, truck.body.y-y) < 0.6, 'boxed truck waits');
+    }
+    updateVehicles(scene, 1/30); scene.rebuildHashes(); resolveContacts(scene);
+    for (const [i, car] of taxis.entries()) {
+      assert(Math.hypot(car.body.x-parked[i].x, car.body.y-parked[i].y) < 0.05, 'truck never pushes a taxi');
+    }
+    if (distance < 10) { cleared = true; break; }
+  }
+  assert(through.body.x > x, 'unaffected opposing driver passes the flatbed');
+  assert(recovered && cleared, 'truck detects a crosswalk under its tail and leaves when the taxi moves');
 }
