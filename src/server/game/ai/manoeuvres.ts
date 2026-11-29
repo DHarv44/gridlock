@@ -19,6 +19,7 @@ interface LaneSection { x: number; y: number; hx: number; hy: number; length: nu
 interface Maneuver extends LaneSection {
   completeTurn?: boolean;
   onStreet?: boolean;
+  reenterStreet?: boolean;
   driveway?: Apron;
   bay?: number;
   road?: LaneSection & { width: number };
@@ -82,7 +83,21 @@ function rollout(w: World, v: Vehicle, from: Body, move: Move, steps: number, e:
         const x = b.x + c * end - s * side, y = b.y + s * end + c * side;
         if (w.map.onRoad(x, y)) continue;
         const gate = e.driveway;
-        if (!gate) return;
+        if (!gate) {
+          // A stranded flatbed may already overhang a curb. Let that corner
+          // retreat toward the street, while checking the entire swept body.
+          if (!e.reenterStreet || w.map.isWater(x, y)) return;
+          const block = w.map.blockAt(x, y);
+          if (!block) return;
+          const pc = Math.cos(previous.angle), ps = Math.sin(previous.angle);
+          const px = previous.x + pc * end - ps * side, py = previous.y + ps * end + pc * side;
+          const r = block.rect;
+          if (w.map.blockAt(px, py) !== block) return;
+          const withdrawing = (b.x >= r.x1 && x > px) || (b.x <= r.x0 && x < px) ||
+            (b.y >= r.y1 && y > py) || (b.y <= r.y0 && y < py);
+          if (!withdrawing) return;
+          continue;
+        }
         const dx = x - gate.x, dy = y - gate.y;
         if (dx * gate.fx + dy * gate.fy > 0 && !insideApron(gate, x, y)) return;
       }
@@ -556,6 +571,7 @@ export function clearTowJunction(w: World, truck: Vehicle, jobCar: Vehicle | und
       const x = lane.sx + lane.hx * out, y = lane.sy + lane.hy * out;
       const step = waypoint(x, y, lane.hx, lane.hy);
       step.onStreet = true;
+      step.reenterStreet = true;
       const alignment = Math.cos(b.angle - Math.atan2(lane.hy, lane.hx));
       const score = Math.hypot(x - destX, y - destY) + 12 * (1 - alignment);
       return { step, score };

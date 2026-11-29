@@ -128,16 +128,10 @@ export function* paintChunk(map: CityMap, cx: number, cy: number, canvas: HTMLCa
     ctx.lineTo(a.span,a.right+a.flare); ctx.lineTo(0,a.right); ctx.closePath();
     ctx.fillStyle = '#aba89e'; ctx.fill();
     ctx.strokeStyle = '#88857c'; ctx.lineWidth = 0.1; ctx.stroke();
-    ctx.clip();
-    // Concrete panels carry the walking surface across the dropped curb.
-    const panels = Math.max(2, Math.round((a.right-a.left)/2.8));
-    for (let j = 1; j < panels; j++) {
-      const t = j/panels;
-      ctx.beginPath(); ctx.moveTo(0,a.left+(a.right-a.left)*t);
-      ctx.lineTo(a.span,a.left-a.flare+(a.right-a.left+2*a.flare)*t); ctx.stroke();
-    }
-    ctx.fillStyle = '#99968c';
-    ctx.fillRect(a.span-0.25,a.left-a.flare,0.25,a.right-a.left+2*a.flare);
+    // Extend the lot asphalt through the sidewalk. The two concrete
+    // flares mark where the raised curb drops to aisle level.
+    ctx.fillStyle = '#45484d';
+    ctx.fillRect(0, a.left, a.span, a.right - a.left);
     ctx.restore();
   }
 

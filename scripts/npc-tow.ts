@@ -482,3 +482,46 @@ for (const loaded of [false, true]) {
   }
   assert(hitched && record.impoundBay !== undefined && record.slot === 'parking:' + record.impoundBay, 'driveway pickup delivered to impound');
 }
+
+// A driveway pickup one block from a flatbed whose rear corner overhangs
+// the sidewalk. The lead sedan clears after six seconds of bumper-to-bumper traffic.
+{
+  const scene = new World(1337), yard = impound(scene.city)!;
+  const [, gate] = [...driveways(scene.map)].filter(([id, g]) => {
+    const road = scene.map.nearestSegment(g.x, g.y).seg;
+    const upstream = scene.city.nodes[g.fx - g.fy > 0 ? road.a : road.b];
+    const along = (g.y - upstream.y) * g.fx - (g.x - upstream.x) * g.fy;
+    return id !== yard.lot && along > 40 && along < 50;
+  }).sort(([,a], [,b]) => Math.hypot(a.x-yard.x, a.y-yard.y) - Math.hypot(b.x-yard.x, b.y-yard.y))[0];
+  const road = scene.map.nearestSegment(gate.x, gate.y).seg;
+  const hx = -gate.fy, hy = gate.fx;
+  const node = scene.city.nodes[hx + hy > 0 ? road.a : road.b];
+  const along = (road.axis === 'h' ? node.wv : node.wh) / 2 + 4.5;
+  const side = road.width / 2 - 0.8;
+  const x = node.x + along * hx - side * hy, y = node.y + along * hy + side * hx;
+  const angle = Math.atan2(hy, hx) - 0.24;
+  const sedan = vehicleIndex('sedan');
+  const car = spawnVehicle(scene, sedan, gate.x + gate.fx * gate.span / 2,
+    gate.y + gate.fy * gate.span / 2, Math.atan2(hy, hx) + 0.15, 0, {owner:'house:2'});
+  const record = scene.registry.get(car)!;
+  let sceneTick: number | undefined, lead: typeof car | undefined, rear: typeof car | undefined;
+  let hitched = false;
+  for (let tick = 0; tick < 30 * 288 && !record.slot; tick++) {
+    scene.time += 1/30; scene.rebuildHashes(); updateTowing(scene, 1/30);
+    const truck = [...scene.vehicles.values()].find(v => v.recoveryDriver)!;
+    if (activeTow(scene) && truck.departureBay === undefined && sceneTick === undefined) {
+      Object.assign(truck.body, {x, y, angle, vx:0, vy:0, av:0});
+      const gap = (truck.spec.length + car.spec.length) / 2 + 0.2;
+      const dx = Math.cos(angle) * gap, dy = Math.sin(angle) * gap;
+      lead = spawnVehicle(scene, sedan, x + dx, y + dy, angle);
+      rear = spawnVehicle(scene, sedan, x - dx, y - dy, angle);
+      sceneTick = tick;
+    }
+    if (sceneTick !== undefined && tick - sceneTick === 180) removeVehicle(scene, lead!);
+    updateVehicles(scene, 1/30); scene.rebuildHashes(); resolveContacts(scene);
+    if (rear) assert(Math.hypot(rear.body.vx, rear.body.vy) < 0.1, 'truck leaves rear bumper clear');
+    hitched ||= !!car.towedBy;
+  }
+  assert(sceneTick !== undefined && hitched && record.slot === 'parking:' + record.impoundBay,
+    'flatbed leaves the curb after the queue clears and delivers the driveway pickup');
+}
