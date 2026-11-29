@@ -6,7 +6,7 @@ import { lotLayout, DRIVE_WIDTH, BAY_DEPTH, BAY_WIDTH } from '../../../shared/wo
 // Find short forward/reverse manoeuvres into the adjacent travel lane using the
 // same steering and acceleration as the live car. Departures and blocked-road recovery share this search.
 import { angleDiff, clamp } from '../../../shared/math';
-import { emptyControls, forwardSpeed, stepVehicle, type Body } from '../../../shared/sim/physics';
+import { emptyControls, forwardSpeed, rollingYawRate, stepVehicle, type Body } from '../../../shared/sim/physics';
 import { obbVsObb, type Obb } from '../../../shared/sim/dynamic';
 import { DIR_VEC, LANE_W } from '../../../shared/world/cityTypes';
 import type { DriveState, Vehicle } from '../entities';
@@ -217,6 +217,15 @@ function waypoint(x: number, y: number, hx: number, hy: number): Maneuver {
 type ParkingPose = { x: number; y: number; angle: number };
 const docking = new WeakMap<Vehicle, { pose: ParkingPose; step: Maneuver }>();
 
+export function readyToFinishParking(v: Vehicle, pose: ParkingPose): boolean {
+  if (finishingParking(v, pose)) return true;
+  const distance = Math.hypot(v.body.x - pose.x, v.body.y - pose.y);
+  // Let the forward arc straighten the car through the last metre.
+  const path = arrivals.get(v)?.path;
+  if (path && path.points[path.points.length-1] === pose) return distance < 0.5;
+  return distance < 1.2 && Math.hypot(v.body.vx, v.body.vy) < 1.2;
+}
+
 export function finishingParking(v: Vehicle, pose: ParkingPose): boolean {
   return docking.get(v)?.pose === pose;
 }
@@ -280,7 +289,71 @@ export function finishParking(w: World, v: Vehicle, pose: ParkingPose, dt: numbe
   return true;
 }
 
-const arrivals = new WeakMap<Vehicle, { goal: Destination; steps: Maneuver[]; phaseTime: number }>();
+type Point = {x: number; y: number};
+interface ArrivalPath { points: Point[]; cursor: number; blocked: number }
+
+// Round both corners of the street -> aisle -> stall path together, so
+// steering into the driveway leaves enough straight aisle for the next turn.
+function arrivalPath(v: Vehicle, lot: LotLayout, bay: ParkingPose, lane: Point): ArrivalPath | undefined {
+  const b = v.body, hx = -lot.fy, hy = lot.fx;
+  if (v.spec.movement !== 'wheels' && v.spec.movement !== 'bike') return;
+  if (Math.cos(b.angle)*hx + Math.sin(b.angle)*hy < 0.9) return;
+  const forward = (lane.x-b.x)*hx + (lane.y-b.y)*hy;
+  const entry = {x: b.x + hx*forward, y: b.y + hy*forward};
+  const aisle = {x: lot.fx ? bay.x : lane.x, y: lot.fy ? bay.y : lane.y};
+  const length = (entry.x-aisle.x)*lot.fx + (entry.y-aisle.y)*lot.fy;
+  const span = Math.hypot(bay.x-aisle.x, bay.y-aisle.y);
+  const radius = Math.min(5, forward, (length-0.3)/2, span-0.8);
+  if (radius < (v.spec.minTurnRadius ?? v.spec.length*0.55)) return;
+  const points: Point[] = [];
+  function bend(corner: Point, ax: number, ay: number, bx: number, by: number) {
+    for (let i = 0; i <= 10; i++) {
+      const t = i*Math.PI/20;
+      points.push({x: corner.x + radius*(ax*(Math.sin(t)-1) + bx*(1-Math.cos(t))),
+        y: corner.y + radius*(ay*(Math.sin(t)-1) + by*(1-Math.cos(t)))});
+    }
+  }
+  bend(entry, hx, hy, -lot.fx, -lot.fy);
+  bend(aisle, -lot.fx, -lot.fy, Math.cos(bay.angle), Math.sin(bay.angle));
+  points.push(bay);
+  return {points, cursor: 0, blocked: 0};
+}
+
+function followArrival(w: World, v: Vehicle, path: ArrivalPath, gate: Maneuver, dt: number) {
+  const b = v.body, points = path.points;
+  while (path.cursor < points.length-1) {
+    const a = points[path.cursor], next = points[path.cursor+1];
+    if ((b.x-a.x)*(next.x-a.x) + (b.y-a.y)*(next.y-a.y) < 0) break;
+    path.cursor++;
+  }
+  const last = points[points.length-1];
+  const remaining = Math.hypot(last.x-b.x, last.y-b.y);
+  const preview = clamp(v.spec.length*0.45, 1.5, 2.6);
+  let x = b.x, y = b.y, left = preview;
+  for (let i = path.cursor; i < points.length; i++) {
+    const dx = points[i].x-x, dy = points[i].y-y, length = Math.hypot(dx, dy);
+    const part = Math.min(1, left/Math.max(length, 0.001));
+    x += part*dx; y += part*dy; left -= length;
+    if (left <= 0) break;
+  }
+  const diff = angleDiff(b.angle, Math.atan2(y-b.y, x-b.x));
+  const speed = Math.min(2.8, Math.sqrt(2*Math.max(0, remaining-0.15)));
+  const vf = Math.max(1, forwardSpeed(b));
+  const steer = clamp(2*vf*Math.sin(diff) /
+    (Math.max(0.6, Math.hypot(x-b.x, y-b.y))*rollingYawRate(v.spec, vf)), -1, 1);
+  const move = {speed, steer};
+  if (Math.abs(diff) > 1.55 || !rollout(w, v, b, move, 7, gate, surroundings(w, v))) {
+    waitForPass(v);
+    path.blocked += dt;
+    return;
+  }
+  path.blocked = 0;
+  v.ctl.handbrake = false;
+  v.ctl.steer = steer;
+  v.ctl.throttle = throttle(b, speed);
+}
+
+const arrivals = new WeakMap<Vehicle, { goal: Destination; steps: Maneuver[]; phaseTime: number; path?: ArrivalPath }>();
 
 // Give turning and reversing vehicles priority across both lanes.
 // The short lease also covers an
@@ -448,7 +521,7 @@ export function enterLot(w: World, v: Vehicle, goal: Destination, dt: number): b
       const depth = (lot.x - aisleX)*lot.fx + (lot.y - aisleY)*lot.fy;
       const lead = Math.min(Math.max(0, depth), v.spec.minTurnRadius ?? v.spec.length * 0.7);
       arrival = {
-        goal, phaseTime: 0, steps: [
+        goal, phaseTime: 0, path: arrivalPath(v, lot, v.parkingTarget, {x: laneX, y: laneY}), steps: [
           waypoint(laneX, laneY, -lot.fx, -lot.fy),
           waypoint(aisleX + lead*lot.fx, aisleY + lead*lot.fy, -lot.fx, -lot.fy),
           waypoint(spot.x, spot.y, Math.cos(spot.angle), Math.sin(spot.angle))
@@ -461,6 +534,16 @@ export function enterLot(w: World, v: Vehicle, goal: Destination, dt: number): b
   if (arrival && arrival.phaseTime < 45) {
     if (!aisleTurn(w, v, id, lot, true)) { waitOutsideLot(w, v, id, lot, dt); return true; }
     apronRetreats.delete(v);
+    if (arrival.path) {
+      followArrival(w, v, arrival.path, arrival.steps[0], dt);
+      arrival.phaseTime += dt;
+      if (arrival.path.blocked < 1.5 && arrival.phaseTime < 25) return true;
+      // A new obstruction can invalidate the forward arc. Recover from the
+      // current aisle position instead of retracing the driveway.
+      if ((v.body.x-lot.x)*lot.fx + (v.body.y-lot.y)*lot.fy < 0) arrival.steps.splice(0, 2);
+      delete arrival.path;
+      arrival.phaseTime = 0;
+    }
     while (arrival.steps.length) {
       if (run(w, v, arrival.steps[0], dt)) {
         arrival.phaseTime += dt;

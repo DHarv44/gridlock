@@ -1,6 +1,6 @@
 import { updateAi } from '../src/server/game/ai/brain';
 import { driveways } from '../src/shared/world/driveway';
-import { BAY_WIDTH, lotLayout } from '../src/shared/world/parkingLayout';
+import { BAY_DEPTH, BAY_WIDTH, lotLayout } from '../src/shared/world/parkingLayout';
 import { Breakables } from '../src/shared/world/breakables';
 import { hasStopSign } from '../src/shared/world/traffic';
 import { STREET_PROPS } from '../src/shared/packs';
@@ -651,8 +651,7 @@ console.log('Driveway priority, opposed drivers and blocked-rear recovery passed
   assert(cars.every(({car}) => car.body.x < gate.x - 3), 'commuter and through traffic clear the obstructed entrance');
 }
 
-// A taxi using the third stall must clear the first two parked cars, then
-// finish the trip without repeatedly pulling back out to perfect its pose.
+// Two consecutive arrivals use adjacent stalls beside a parked car.
 {
   const scene = new World(1337);
   const [id, gate] = [...driveways(scene.map)].find(([id, g]) =>
@@ -661,28 +660,47 @@ console.log('Driveway priority, opposed drivers and blocked-rear recovery passed
   const layout = lotLayout(scene.city.lots[id])!;
   const street = scene.map.nearestSegment(gate.x, gate.y).seg;
   const bays = scene.city.parking.map((spot, index) => ({spot, index})).filter(b => b.spot.lot === id);
-  const parked = bays.slice(0, 2).map(({spot}) => spawnVehicle(scene, vehicleIndex('sedan'), spot.x, spot.y, spot.angle));
+  const parked = bays.slice(0, 1).map(({spot}) => spawnVehicle(scene, vehicleIndex('sedan'), spot.x, spot.y, spot.angle));
   const goal = {lot: id, street, curb: gate, entrance: gate, pullOver: gate, indoors: false,
     publicLot: {...layout, street, bays}};
   const lane = laneOf(scene, street, -1, street.lanes - 1);
-  const taxi = spawnVehicle(scene, vehicleIndex('taxi'), gate.x + 15, lane.sy, Math.PI, -1, {owner: 'house:test'});
-  const ped = spawnPed(scene, pedIndex('civilian'), taxi.body.x, taxi.body.y);
-  seatPed(scene, ped, taxi, 0);
-  ped.commute = goal;
-  const target = bays[2].spot;
-  let firstAligned: number | undefined;
-  for (let i = 0; i < 30 * 30 && ped.vehicle; i++) {
-    scene.time += 1/30;
-    scene.rebuildHashes();
-    updateAi(scene, 1/30);
-    updateVehicles(scene, 1/30);
-    const d = Math.hypot(taxi.body.x-target.x, taxi.body.y-target.y);
-    if (d < 0.6 && Math.cos(taxi.body.angle-target.angle) > 0.995) firstAligned ??= i;
-    if (firstAligned !== undefined) assert(d < 1, 'taxi stays in the stall once aligned');
-    const box = (v: typeof taxi) => ({...v.body, hl:v.spec.length/2, hw:v.spec.width/2});
-    for (const other of parked) assert(!obbVsObb(box(taxi),box(other)), 'taxi clears neighbouring stalls');
+  for (const bayIndex of [1, 2]) {
+    const taxi = spawnVehicle(scene, vehicleIndex('taxi'), gate.x + 15, lane.sy, Math.PI, -1, {owner: 'house:test'});
+    const ped = spawnPed(scene, pedIndex('civilian'), taxi.body.x, taxi.body.y);
+    seatPed(scene, ped, taxi, 0);
+    ped.commute = goal;
+    const target = bays[bayIndex].spot;
+    let reversals = 0, steerChanges = 0, gear = 1, lock = 0;
+    for (let i = 0; i < 30 * 30 && ped.vehicle; i++) {
+      scene.time += 1/30;
+      scene.rebuildHashes();
+      updateAi(scene, 1/30);
+      updateVehicles(scene, 1/30);
+      const speed = forwardSpeed(taxi.body);
+      if (Math.abs(speed) > 0.3 && Math.sign(speed) !== gear) {
+        gear = Math.sign(speed);
+        if (gear < 0) reversals++;
+      }
+      if (Math.abs(taxi.ctl.steer) > 0.16 && Math.abs(speed) > 0.3) {
+        const sign = Math.sign(taxi.ctl.steer);
+        if (lock && lock !== sign) steerChanges++;
+        lock = sign;
+      }
+      const box = (v: typeof taxi) => ({...v.body, hl:v.spec.length/2, hw:v.spec.width/2});
+      for (const other of parked) assert(!obbVsObb(box(taxi),box(other)), 'taxi clears neighbouring stalls');
+    }
+    assert.equal(reversals, 0, 'clear stall can be entered in forward gear');
+    assert(steerChanges <= 1, 'no repeated countersteering while parking');
+    const dx = taxi.body.x-target.x, dy = taxi.body.y-target.y;
+    const c = Math.cos(target.angle), s = Math.sin(target.angle);
+    const angle = taxi.body.angle-target.angle;
+    const length = taxi.spec.length*Math.abs(Math.cos(angle)) + taxi.spec.width*Math.abs(Math.sin(angle));
+    const width = taxi.spec.width*Math.abs(Math.cos(angle)) + taxi.spec.length*Math.abs(Math.sin(angle));
+    assert(2*Math.abs(dx*c + dy*s) + length <= BAY_DEPTH && 2*Math.abs(dy*c - dx*s) + width <= BAY_WIDTH,
+      'entire vehicle stops between the stripes');
+    assert(!ped.vehicle && taxi.spot === bays[bayIndex].index, 'taxi settles in assigned stall');
+    parked.push(taxi);
   }
-  assert(firstAligned !== undefined && !ped.vehicle && taxi.spot === bays[2].index, 'taxi settles in the third stall');
 }
 
 // A clear curb departure is a forward merge, with the car straight in the
