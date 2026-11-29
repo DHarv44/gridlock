@@ -191,8 +191,9 @@ The user wants the game playable on a phone, using mobile best practice for this
 a gamepad drawn on screen (a visible pad only ever as a testing aid) and without changing desktop play.
 No app install or radio re-encodes unless asked.
 - G1. (done) The lobby scrolls on phones.
-- G2. (done) Touch play (client/game/touch.ts): invisible floating twin-stick (left half moves / steers
-  with gas and brake; right half aims where you drag and fires while held, a quick tap fires once, a
+- G2. (done) Touch play (client/game/touch.ts): invisible floating twin-stick (left half points where
+  to go, on foot or driving: client/game/pointDrive.ts steers toward it, backs up when it's behind at a
+  crawl, brakes when it's behind at speed, stops when let go; a hard push is a gallop; right half aims where you drag and fires while held, a quick tap fires once, a
   still hold in a car is the handbrake), taps on the HUD (radar opens the map, weapon readout switches
   weapon), one action chip only when there's something to do (the E prompt's place, Get in, Get out),
   a small pause button (it closes the city map while that's open), a faint ring under a thumb only while
@@ -200,4 +201,5 @@ No app install or radio re-encodes unless asked.
   untouched; phones start in touch play, a key or the mouse switches it off. Smaller HUD, phone handset
   and radio line on touch screens; safe-area insets.
 - Next: menus and the city map sized for touch (pinch zoom, tap targets), touch controls in the pause
-  menu's controls list, mobile graphics defaults, pausing and reconnecting when the app is backgrounded.
+  menu's controls list, mobile graphics defaults, pausing and reconnecting when the app is backgrounded,
+  climb and descend for aircraft on touch.

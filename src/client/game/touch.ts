@@ -1,11 +1,11 @@
 // Touch play, the way phone action games do it: no gamepad drawn on screen. The left half of the
-// screen is a floating stick that starts wherever your thumb lands (move on foot; steer, gas and
-// brake in a car); the right half aims where you drag and fires while you hold (a quick tap fires
+// screen is a floating stick that starts wherever your thumb lands: it points where to go, on foot
+// or in a vehicle (game/pointDrive.ts turns that into gas, brake and steering); the right half aims where you drag and fires while you hold (a quick tap fires
 // once; in a car a still hold is the handbrake). Everything else is a tap on what's already there:
 // the radar opens the map, the weapon readout switches weapons, and a single action chip appears
 // only when there's something to do (get in, get out, a door, someone to talk to). A faint ring
 // marks a thumb only while it's down. It feeds the controller path (Input merges it into the pad's
-// sticks and triggers), so keyboard, mouse and controller play are untouched; it switches itself
+// sticks, or Input.driveStick in a vehicle), so keyboard, mouse and controller play are untouched; it switches itself
 // off the moment a key, the mouse or a controller is used, and back on at the next touch.
 
 import { EK } from '../../shared/protocol';
@@ -185,7 +185,7 @@ export class TouchControls {
     if (l) {
       let dx = (l.x - l.ox) / R, dy = (l.y - l.oy) / R;
       const m = Math.hypot(dx, dy);
-      this.sprint = !car && m > 1.15;
+      this.sprint = m > 1.15; // on foot a run; on a horse a gallop
       if (m < DEAD) dx = dy = 0;
       else if (m > 1) { dx /= m; dy /= m; }
       this.lx = dx; this.ly = dy;

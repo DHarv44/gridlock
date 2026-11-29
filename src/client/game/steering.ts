@@ -2,12 +2,14 @@
 // or, while Aim (right mouse) is held, the way the mouse turns you; in vehicles W/S are gas/brake
 // and A/D steer. A controller is fully analog and twin-stick: the left stick moves or steers, the
 // right stick points where you aim (on foot, out of a car window, or a turret), triggers for fire
-// or gas and brake. Weapons fire the way you aim, with auto-aim onto the nearest target in a cone.
+// or gas and brake. On a touch screen the thumb points where to go in a vehicle too, as on foot
+// (game/pointDrive.ts). Weapons fire the way you aim, with auto-aim onto the nearest target in a cone.
 import { VEHICLES } from '../../shared/packs';
 import { flies } from '../../shared/sim/kinds';
 import { canFireFrom, withinArc } from '../../shared/sim/firingArc';
 import { Mode, type YouState } from '../../shared/protocol';
 import type { Input } from './input';
+import { PointDrive } from './pointDrive';
 
 const DEG = Math.PI / 180;
 const TURRET_RATE = 1.5;
@@ -24,14 +26,16 @@ export class Steering {
   private turret = 0;
   private lastMode = -1;
   private lastHeading = 0;
+  private point = new PointDrive();
 
   /** One sim tick. `heading` is the current vehicle (or ped) angle, `from` the player's position. */
-  step(input: Input, you: YouState, heading: number, dt: number, from: { x: number; y: number }, assist: AimAssist): SteerOut {
+  step(input: Input, you: YouState, heading: number, dt: number, from: { x: number; y: number; vx?: number; vy?: number }, assist: AimAssist): SteerOut {
     const mode = you.mode;
     const inCar = mode === Mode.Driver || mode === Mode.Passenger;
     if (mode !== this.lastMode) {
       if (mode === Mode.Foot) this.facing = this.lastMode === Mode.Driver || this.lastMode === Mode.Passenger ? this.lastHeading : you.body[2];
       this.turret = 0;
+      this.point.reset();
       this.lastMode = mode;
     }
     const pad = input.pad;
@@ -69,6 +73,11 @@ export class Steering {
       if (!tank && spec && !flies(spec)) aim = withinArc(spec, heading, aim);
       this.facing = aim;
       if (mode !== Mode.Driver) return { mx: 0, my: 0, throttle: 0, steer: 0, aim };
+      // Touch: the thumb points where to go, as on foot (game/pointDrive.ts).
+      if (input.driveStick) {
+        const vf = (from.vx ?? 0) * Math.cos(heading) + (from.vy ?? 0) * Math.sin(heading);
+        return { mx: 0, my: 0, ...this.point.step(input.driveStick, heading, vf, air), aim };
+      }
       // Pad: left stick steers in proportion, RT/LT are progressive gas and brake.
       return { mx: 0, my: 0, throttle: clamp1(fwd + pad.rt - pad.lt), steer: clamp1(turn + pad.lx), aim };
     }

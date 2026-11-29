@@ -112,6 +112,8 @@ export class Input {
   /** Touch play (game/touch.ts), when the device has a touchscreen: its sticks are merged into the
    *  pad's each frame, its fire / handbrake / sprint read here. */
   touch: TouchControls | null = null;
+  /** Touch in a vehicle: the screen direction the left thumb points (length = push), or null. */
+  driveStick: { x: number; y: number } | null = null;
 
   /** Is the action held (or was it tapped since the last tick)? */
   held(a: Action): boolean {
@@ -146,7 +148,7 @@ export class Input {
     }
     const ly = pad.ly;
     // Sticks and triggers don't reach the game while a menu or chat has the controller.
-    if (navMode || !this.enabled) pad.lx = pad.ly = pad.rx = pad.ry = pad.lt = pad.rt = 0;
+    if (navMode || !this.enabled) { pad.lx = pad.ly = pad.rx = pad.ry = pad.lt = pad.rt = 0; this.driveStick = null; }
     if (!pad.connected || pad.capture) return;
     if (pad.pressed('menu')) { this.onUi('menu'); return; }
     if (navMode) {
@@ -179,13 +181,13 @@ export class Input {
    *  vehicle, pushed up or down); the right aims. A real controller in use wins. */
   private mergeTouch(): void {
     const t = this.touch;
+    this.driveStick = null;
     if (!t?.active || this.pad.active) return;
     const pad = this.pad;
     pad.rx = t.rx; pad.ry = t.ry;
     if (this.triggerFires) { pad.lx = t.lx; pad.ly = t.ly; return; } // on foot
-    pad.lx = t.lx;
-    pad.rt = Math.max(0, -t.ly);
-    pad.lt = Math.max(0, t.ly);
+    // In a vehicle the thumb points where to go, as on foot (game/steering.ts drives toward it).
+    this.driveStick = { x: t.lx, y: t.ly };
   }
 
   /** A tap that counts for one tick, as if the action's key was pressed and let go. */
