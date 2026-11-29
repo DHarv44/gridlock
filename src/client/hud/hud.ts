@@ -36,13 +36,17 @@ export class Hud {
   constructor() {
     this.root = document.getElementById('hud')!;
     this.root.innerHTML = '';
-    const tr = el('div', 'hud-tr', this.root);
+    // The right-hand column: clock, cash and stars at the top, the weapon at the foot on desktop;
+    // in touch play the two sit side by side along the top (style.css body.touch .hud-right), out
+    // of the right thumb's way.
+    const right = el('div', 'hud-right', this.root);
+    const tr = el('div', 'hud-tr', right);
     this.clock = el('div', 'hud-clock', tr);
     this.cash = el('div', 'hud-cash', tr);
     this.bank = el('div', 'hud-bank', tr);
     this.stars = el('div', 'hud-stars', tr);
     for (let i = 0; i < 5; i++) el('i', '', this.stars).textContent = '★';
-    const br = el('div', 'hud-br', this.root);
+    const br = el('div', 'hud-br', right);
     this.weapon = el('div', 'hud-weapon', br);
     this.ammo = el('div', 'hud-ammo', br);
     this.veh = el('div', 'hud-veh', br);

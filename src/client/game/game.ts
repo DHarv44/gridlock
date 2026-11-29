@@ -158,6 +158,7 @@ export class Game {
       actionLabel: () => this.touchLabel, overlay: () => this.bigMap.isOpen,
       action: () => this.ui('action'), map: () => this.ui('map'), menu: () => this.ui(this.bigMap.isOpen ? 'map' : 'menu'),
       nextWeapon: () => this.input.nextWeapon(), tapFire: () => this.input.tap('fire'),
+      phone: RULES.cellPhone ? () => this.ui('phone') : null,
     });
     // The pad drives whichever overlay is up: the paint shop, the map (B closes it) or the pane.
     this.input.onNav = (c) => {
@@ -508,10 +509,11 @@ export class Game {
     const chat = spot || you.mode !== Mode.Foot ? null : this.faceTalk.find(own, own.alt + 2.9);
     const prompt = this.pane.isOpen ? null : this.interact.promptText(spot, this.owners, this.myName) ?? chat;
     this.hud.setPrompt(prompt);
-    // Touch: one chip for whatever the action would do now (the E prompt's place, or getting in/out).
+    // Touch: one chip for whatever the action would do now (the E prompt's place without its
+    // district, someone to talk to, or getting in/out). Hidden while the phone has the screen.
     const riding = you.mode === Mode.Driver || you.mode === Mode.Passenger;
-    this.touchLabel = this.pane.isOpen || this.bigMap.isOpen ? null : riding ? 'Get out'
-      : you.mode !== Mode.Foot ? null : prompt ?? (vehicleNear(this.store, own.x, own.y) ? 'Get in' : null);
+    this.touchLabel = this.pane.isOpen || this.bigMap.isOpen || this.phone.capturing ? null : riding ? 'Get out'
+      : you.mode !== Mode.Foot ? null : prompt?.split(', ')[0] ?? (vehicleNear(this.store, own.x, own.y) ? 'Get in' : null);
     this.touch.update();
     this.interact.tick(own.x, own.y);
     this.interact.paintShop(own.x, own.y, Math.hypot(own.vx, own.vy), you, (place) => this.openPaint(place));

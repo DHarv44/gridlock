@@ -156,7 +156,9 @@
   weapon switch, map and pause; desktop keyboard play unchanged. Driving by touch is point-to-go, the
   same as walking, with a handbrake turn when you point behind on the move (kinds.ts `handbrakeTurns`); at speed it steers
   more gently for small corrections and filters thumb wobble; the camera keeps the car centred in
-  touch play (render/camera.ts `centered`), desktop keeps its lead (client/game/pointDrive.ts, `npx tsx scripts/pointdrive.ts` over every ground vehicle;
+  touch play (render/camera.ts `centered`), desktop keeps its lead. Touch HUD: radar top-left, weapon top-right by
+  the cash (hud.ts `.hud-right` column; desktop layout unchanged), phone button, the phone's home bar
+  goes back, the action chip drops the district from a place's name (client/game/pointDrive.ts, `npx tsx scripts/pointdrive.ts` over every ground vehicle;
   `npx tsx scripts/universe.ts redrock pointdrive` for horses and teams).
 
 ## Known gaps / next

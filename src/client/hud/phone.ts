@@ -58,6 +58,8 @@ export class Phone {
     this.screenEl = this.root.querySelector('.ph-screen')!;
     this.clockEl = this.root.querySelector('.ph-clock')!;
     this.root.addEventListener('mousedown', (e) => e.stopPropagation());
+    // The home bar goes back a screen (home: puts the phone away), for touch, where there's no Backspace.
+    this.root.querySelector('.ph-home-bar')!.addEventListener('click', () => this.back());
     parent.appendChild(this.root);
   }
 

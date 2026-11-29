@@ -47,6 +47,8 @@ export interface TouchHooks {
   nextWeapon(): void;
   /** A one-tick tap of fire (a punch or a single shot). */
   tapFire(): void;
+  /** The phone button (takes the phone out, puts it away, answers a call); null: no phone here. */
+  phone: (() => void) | null;
 }
 
 const el = (tag: string, cls: string, parent: HTMLElement): HTMLElement => {
@@ -69,6 +71,7 @@ export class TouchControls {
   private chip: HTMLElement;
   private chipText = '';
   private pause: HTMLElement;
+  private phone: HTMLElement;
   private pauseClose = false;
   private fullscreenAsked = false;
 
@@ -85,6 +88,11 @@ export class TouchControls {
     const tap = (e: HTMLElement, go: () => void) => e.addEventListener('touchstart', (ev) => { ev.preventDefault(); ev.stopPropagation(); go(); }, { passive: false });
     tap(this.chip, () => this.hooks.action());
     tap(this.pause, () => this.hooks.menu());
+    // The cell phone (P on a keyboard): a handset beside the pause button.
+    this.phone = el('div', 'touch-phone', layer);
+    this.phone.innerHTML = '<svg viewBox="0 0 24 24"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 3v13h10V5zm5 14.2a1.1 1.1 0 1 0 0 .01z"/></svg>';
+    this.phone.hidden = !hooks.phone;
+    tap(this.phone, () => this.hooks.phone?.());
     const opts = { passive: false } as const;
     canvas.addEventListener('touchstart', (e) => this.start(e), opts);
     canvas.addEventListener('touchmove', (e) => this.move(e), opts);
@@ -115,7 +123,11 @@ export class TouchControls {
   update(): void {
     if (!this.active) return;
     const close = this.hooks.overlay();
-    if (close !== this.pauseClose) { this.pauseClose = close; this.pause.textContent = close ? '✕' : '❚❚'; }
+    if (close !== this.pauseClose) {
+      this.pauseClose = close;
+      this.pause.textContent = close ? '✕' : '❚❚';
+      this.phone.hidden = close || !this.hooks.phone;
+    }
     const label = this.hooks.actionLabel() ?? '';
     if (label === this.chipText) return;
     this.chipText = label;

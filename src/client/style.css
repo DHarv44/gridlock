@@ -93,7 +93,8 @@ button:disabled { opacity: 0.4; cursor: default; }
 .ph-signal i:nth-child(1) { height: 3px; } .ph-signal i:nth-child(2) { height: 5px; } .ph-signal i:nth-child(3) { height: 7px; } .ph-signal i:nth-child(4) { height: 10px; }
 .ph-screen { flex: 1; min-height: 0; overflow: hidden auto; border-radius: 18px; padding: 10px; background: radial-gradient(120% 80% at 50% 0%, #1b2a3a, #0b1117 70%);
   display: flex; flex-direction: column; gap: 6px; scrollbar-width: none; }
-.ph-home-bar { width: 72px; height: 4px; border-radius: 2px; background: #4a515c; margin: 9px auto 0; }
+.ph-home-bar { width: 72px; height: 4px; border-radius: 2px; background: #4a515c; margin: 9px auto 0; cursor: pointer;
+  background-clip: content-box; padding: 8px 20px; margin: 1px auto -8px; box-sizing: content-box; }
 .ph-brand { text-align: center; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: #7f8b98; margin: 6px 0 12px; }
 .ph-apps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .ph-title { font-size: 17px; font-weight: 700; padding: 2px 4px 6px; border-bottom: 1px solid rgba(255,255,255,0.08); margin-bottom: 2px; }
@@ -248,7 +249,8 @@ button.danger { background: #8a2420; border-color: #8a2420; }
 /* HUD */
 #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
 #hud[hidden] { display: none; }
-.hud-tr { position: absolute; top: 18px; right: 22px; text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.hud-right { position: absolute; top: 18px; right: 22px; bottom: 20px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; }
+.hud-tr { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
 .hud-clock { font-size: 20px; color: var(--ink); text-shadow: 0 2px 2px #000; letter-spacing: 0.05em; }
 .hud-cash { font-size: 34px; font-weight: 700; color: var(--cash); text-shadow: 0 2px 0 #000, 0 0 12px rgba(0,0,0,0.6); }
 .hud-bank { font-size: 15px; font-weight: 600; color: #a9e7b8; letter-spacing: 0.03em; margin-top: -2px; text-shadow: 0 1px 0 #000, 0 0 8px rgba(0,0,0,0.7); font-variant-numeric: tabular-nums; }
@@ -258,7 +260,7 @@ button.danger { background: #8a2420; border-color: #8a2420; }
 .hud-stars.flash i.on { animation: starflash 0.6s steps(2) infinite; }
 @keyframes starflash { 50% { color: #ff5a4f; } }
 
-.hud-br { position: absolute; right: 22px; bottom: 20px; text-align: right; }
+.hud-br { text-align: right; }
 .hud-weapon { font-size: 22px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; text-shadow: 0 2px 2px #000; }
 .hud-ammo { font-size: 30px; font-weight: 700; text-shadow: 0 2px 2px #000; }
 .hud-ammo small { font-size: 18px; color: var(--dim); }
@@ -405,13 +407,23 @@ body.touch .hud-prompt, body.touch .crosshair { display: none; }
 .touch-pause { position: absolute; left: calc(max(16px, env(safe-area-inset-left)) + 140px); top: max(12px, env(safe-area-inset-top)); width: 44px; height: 44px;
   pointer-events: auto; display: grid; place-items: center; border-radius: 50%; background: rgba(0, 0, 0, 0.45);
   color: rgba(255, 255, 255, 0.85); font-size: 15px; letter-spacing: -2px; }
+.touch-phone { position: absolute; left: calc(max(16px, env(safe-area-inset-left)) + 196px); top: max(12px, env(safe-area-inset-top));
+  width: 44px; height: 44px; pointer-events: auto; display: grid; place-items: center; border-radius: 50%; background: rgba(0, 0, 0, 0.45); }
+.touch-phone svg { width: 20px; height: 20px; fill: rgba(255, 255, 255, 0.85); }
 body.touch .hud-map { width: 128px; height: 128px; }
 body.touch .hud-map canvas { width: 100%; height: 100%; }
 /* The radar and bars go top-left: the bottom-left is where the left thumb steers. */
 body.touch .hud-bl { left: max(16px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); bottom: auto; }
 body.touch .hud-bl .bars { width: 128px; }
-body.touch .hud-br { right: max(16px, env(safe-area-inset-right)); bottom: 14px; }
-body.touch .hud-tr { right: max(16px, env(safe-area-inset-right)); top: 12px; }
+/* Weapon beside the cash and stars along the top (GTA's phone ports do the same): the bottom-right
+   is where the right thumb aims. */
+body.touch .hud-right { right: max(16px, env(safe-area-inset-right)); top: max(12px, env(safe-area-inset-top)); bottom: auto;
+  flex-direction: row-reverse; align-items: flex-start; gap: 18px; }
+/* A narrow (portrait) screen has no room beside them: the weapon goes under the stars. */
+@media (max-aspect-ratio: 1/1) {
+  body.touch .hud-right { flex-direction: column; align-items: flex-end; gap: 8px; }
+  body.touch .touch-chip { max-width: 72vw; }
+}
 body.touch .hud-chat { left: 16px; bottom: 190px; width: min(380px, 60vw); }
 body.touch .phone { right: max(12px, env(safe-area-inset-right)); bottom: 12px; zoom: 0.8; }
 body.touch .radio-line .rl-wave { width: 220px; height: 26px; }
@@ -419,7 +431,6 @@ body.touch .radio-line .rl-track { font-size: 15px; }
 body.touch .radio-line .rl-station { font-size: 22px; }
 @media (max-height: 520px) {
   body.touch .phone { zoom: 0.62; }
-  body.touch .hud-tr { transform: scale(0.75); transform-origin: top right; }
-  body.touch .hud-br { transform: scale(0.8); transform-origin: bottom right; }
+  body.touch .hud-right { transform: scale(0.75); transform-origin: top right; }
   body.touch .touch-chip { bottom: 92px; }
 }

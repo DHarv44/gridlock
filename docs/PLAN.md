@@ -200,7 +200,8 @@ No app install or radio re-encodes unless asked.
   it's down. Merged into the pad's sticks and triggers by Input, so keyboard, mouse and controller are
   untouched; in touch play the camera keeps a vehicle centred (no lead along travel, render/camera.ts
   `centered`; it still zooms out with speed); phones start in touch play, a key or the mouse switches it off. The radar and bars sit top-left in touch play (the
-  bottom-left is the steering thumb's). Smaller HUD, phone handset
+  bottom-left is the steering thumb's), the weapon beside the cash along the top (under it in
+  portrait), a phone button beside pause; the phone's home bar is Back. Smaller HUD, phone handset
   and radio line on touch screens; safe-area insets.
 - Next: menus and the city map sized for touch (pinch zoom, tap targets), touch controls in the pause
   menu's controls list, mobile graphics defaults, pausing and reconnecting when the app is backgrounded,
