@@ -18,8 +18,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d10; col
 button, input { font-family: inherit; }
 
 /* Lobby */
-#lobby { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 30%, #1d232c, #090a0c 70%); z-index: 20; }
-.lobby-card { width: min(380px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 14px; }
+/* The lobby scrolls when its card is taller than the screen (phones, short windows). The card's
+   auto margins centre it while it fits and give way to the top edge when it doesn't, so nothing is
+   cut off above or below; on a desktop that fits, it sits centred as before. */
+#lobby { position: fixed; inset: 0; display: flex; flex-direction: column; overflow: hidden auto; overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch; padding: 16px 0; box-sizing: border-box; background: radial-gradient(ellipse at 50% 30%, #1d232c, #090a0c 70%); z-index: 20; }
+.lobby-card { width: min(380px, calc(100vw - 32px)); margin: auto; flex: none; display: flex; flex-direction: column; gap: 14px; }
 .lobby-card h1 { margin: 0; font-size: 56px; letter-spacing: 0.08em; font-weight: 700; color: var(--accent); text-shadow: 0 3px 0 #000; }
 .lobby-card .sub { margin: -10px 0 8px; color: var(--dim); letter-spacing: 0.1em; text-transform: uppercase; font-size: 13px; }
 .lobby-card label { display: flex; flex-direction: column; gap: 6px; color: var(--dim); font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; }
