@@ -850,6 +850,21 @@ export function leaveParking(w: World, v: Vehicle, dt: number): boolean {
 // A slow flatbed needs room for the next swing of both ends. Publish its
 // swept body briefly; traffic outside that sweep can still pass.
 const towSweep = new WeakMap<World, {until: number; boxes: Obb[]; truck: Vehicle}>();
+// Share the remaining arc with approaching drivers while the flatbed occupies the junction.
+export function reserveTowCorner(w: World, truck: Vehicle, points: DriveState['pts']) {
+  const old = towSweep.get(w);
+  if (old?.truck === truck && old.until > w.time + 0.65) return;
+  const boxes: Obb[] = [];
+  let from = truck.body as {x: number; y: number};
+  for (const to of points) {
+    const dx = to.x-from.x, dy = to.y-from.y;
+    const length = Math.hypot(dx,dy);
+    if (length > 0.1) boxes.push({x:(to.x+from.x)/2, y:(to.y+from.y)/2,
+      angle:Math.atan2(dy,dx), hl:(truck.spec.length+length)/2, hw:truck.spec.width/2+0.4});
+    from = to;
+  }
+  towSweep.set(w, {truck, boxes, until:w.time+0.8});
+}
 function reserveSwing(w: World, truck: Vehicle, step: Maneuver) {
   const old = towSweep.get(w);
   if (old?.truck === truck && old.until > w.time &&

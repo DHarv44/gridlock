@@ -3,7 +3,7 @@ import { followTowPass, towPass } from './towPass';
 import { playerBlocksLane } from './roadObstruction';
 import { planJunctionPass } from './junctionPass';
 import { feederRoute } from '../../../shared/world/busRoute';
-import { turnToPickup, clearTowRoad, resetTowRecovery, clearFlatbedSide, yieldToFlatbed, parkingGoal, enterLot, leaveParking, recovering, resolveStandoff, startDetour } from './manoeuvres';
+import { turnToPickup, clearTowRoad, resetTowRecovery, clearFlatbedSide, reserveTowCorner, yieldToFlatbed, parkingGoal, enterLot, leaveParking, recovering, resolveStandoff, startDetour } from './manoeuvres';
 import { chooseCurb } from './parking';
 import type { Destination } from './commute';
 import { angleDiff, clamp } from '../../../shared/math';
@@ -469,14 +469,14 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   d.sampledAt = w.time;
   d.stoppedSince = Math.hypot(v.body.vx, v.body.vy) < 0.6 ? d.stoppedSince ?? w.time : undefined;
   d.blocker = undefined;
-  if (!panic && !v.recoveryDriver && Math.abs(forwardSpeed(v.body)) < 3) {
+  const towCap = yieldToFlatbed(w, v, d.pts);
+  if (!panic && !v.recoveryDriver && towCap === Infinity && Math.abs(forwardSpeed(v.body)) < 3) {
     let escaping = false;
     w.vehiclesNear(v.body.x,v.body.y,10, other => {
       if (!escaping && other.recoveryDriver) escaping = clearFlatbedSide(w,v,other);
     });
     if (escaping) { d.why = 'clearing side of flatbed'; return; }
   }
-  const towCap = yieldToFlatbed(w, v, d.pts);
   if (towCap < 0.3) {
     v.ctl.handbrake = true; v.ctl.throttle = v.ctl.steer = 0;
     d.why = 'yield to tow truck'; return;
@@ -500,7 +500,17 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   const crossing = junction?.at === d.pts[0] ? d.pts.slice(0, 1 + (d.pts[0].crossingPoints ?? 3)) : undefined;
   const pathBlocked = crossing && junction && Math.abs(vf) < 1 &&
     Math.hypot(junction.at.x-P.x,junction.at.y-P.y) < 22 && obstructedTurn(w,v,junction.node,crossing, false, 0.25, d);
-  const blockedEntry = pathBlocked || junction && Math.hypot(junction.at.x - P.x, junction.at.y - P.y) < 22
+  // Stop before entering when the truck needs the crossing or the first car length of the exit.
+  let towBlocksExit = false;
+  if (crossing && junction?.exit && Number.isFinite(towCap)) {
+    const exit = junction.exit, node = junction.node;
+    const horizontal = Math.abs(exit.x-node.x) > node.wv/2;
+    const room = v.spec.length + 2;
+    const beyond = {x: exit.x + (horizontal ? Math.sign(exit.x-node.x)*room : 0),
+      y: exit.y + (horizontal ? 0 : Math.sign(exit.y-node.y)*room)};
+    towBlocksExit = Number.isFinite(yieldToFlatbed(w, v, [...crossing, beyond]));
+  }
+  const blockedEntry = towBlocksExit || pathBlocked || junction && Math.hypot(junction.at.x - P.x, junction.at.y - P.y) < 22
     && !mayEnter(w, v, junction.node, junction.axis, junction.exit, panic, crossing, d);
   if (blockedEntry && junction?.at === d.pts[0] && Math.abs(vf) < 0.6) {
     d.junctionWait = (d.junctionWait ?? 0) + dt;
@@ -850,11 +860,12 @@ function driveTow(w: World, v: Vehicle, d: DriveState, x: number, y: number, tar
     v.ctl.handbrake = true;
     return;
   }
-  if (!unstick(w, v, d, target, dt)) steerTo(v, x, y, target, straight, dt, followCurve);
+  if (followCurve || !unstick(w, v, d, target, dt)) steerTo(v, x, y, target, straight, dt, followCurve);
 }
 
 interface TowCorner {
-  pts: DriveState['pts']; exit: LanePoints; tx: number; ty: number;
+  pts: DriveState['pts']; entry: LanePoints; exit: LanePoints; tx: number; ty: number;
+  progressX: number; progressY: number; progressAt: number;
 }
 const towCorners = new WeakMap<DriveState, TowCorner>();
 
@@ -920,21 +931,34 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
   const dist = Math.hypot(T.x - P.x, T.y - P.y);
   if (flies(v.spec)) return flyTo(w, v, T.x, T.y, opts.stopAt, dt);
   const towCar = opts.pickup ?? opts.load;
-  if (v.recoveryDriver && opts.pickup && tx === opts.pickup.body.x && ty === opts.pickup.body.y &&
+  let corner = towCorners.get(d);
+  if (corner && (corner.tx !== tx || corner.ty !== ty || !d.route.length)) {
+    towCorners.delete(d);
+    corner = undefined;
+  }
+  if (corner && Math.hypot(P.x-corner.progressX, P.y-corner.progressY) >= 0.75) {
+    corner.progressAt = w.time;
+    corner.progressX = P.x;
+    corner.progressY = P.y;
+  }
+  const committed = corner && w.time - corner.progressAt < 5 &&
+    (corner.entry.ex-P.x)*corner.entry.hx + (corner.entry.ey-P.y)*corner.entry.hy < v.spec.length/2 - 1;
+  const trafficStop = !committed && v.recoveryDriver && towTrafficStop(w, v, d, dt, opts, tx, ty);
+  if (trafficStop && v.ctl.handbrake) return dist;
+  const trafficThrottle = v.ctl.throttle;
+  if (!committed && v.recoveryDriver && opts.pickup && tx === opts.pickup.body.x && ty === opts.pickup.body.y &&
       dist < 80 && turnToPickup(w, v, d, opts.pickup, dt)) {
-    const waiting = v.ctl.handbrake;
-    towTrafficStop(w, v, d, dt, opts, tx, ty);
-    if (waiting) { v.ctl.handbrake = true; v.ctl.throttle = v.ctl.steer = 0; }
+    if (trafficStop && !v.ctl.handbrake) v.ctl.throttle = Math.min(v.ctl.throttle, trafficThrottle);
     return dist;
   }
-  if (v.recoveryDriver && towTrafficStop(w, v, d, dt, opts, tx, ty)) return dist;
-  if (v.recoveryDriver && dist > opts.stopAt + 3 && clearTowRoad(w, v, towCar, tx, ty, dt)) {
+  if (trafficStop) return dist;
+  if (!committed && v.recoveryDriver && dist > opts.stopAt + 3 && clearTowRoad(w, v, towCar, tx, ty, dt)) {
     d.why = v.ctl.handbrake ? 'tow recovery waiting for space' : 'tow recovery';
     d.route.length = 0;
     d.routeT = 0;
     return dist;
   }
-  if (v.recoveryDriver && towCar) {
+  if (!committed && v.recoveryDriver && towCar) {
     const pass = followTowPass(w, v, towCar, dt);
     if (pass) {
       towCorners.delete(d);
@@ -947,14 +971,14 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
       return dist;
     }
   }
-  if (!opts.ram && (resolveStandoff(w,v,dt) || avoidHeadOn(w, v))) return dist;
+  if (!committed && !opts.ram && (resolveStandoff(w,v,dt) || avoidHeadOn(w, v))) return dist;
   const fast = opts.speed ?? Math.min(v.spec.maxSpeed * 0.92, 30);
   const tow = !!v.recoveryDriver;
   const clear = clearance(w, v, !tow);
   if (tow) d.blocker = clear.blocker || undefined;
   const approachTow = (gx: number, gy: number, speed: number, curve?: DriveState['pts']) => {
     const traffic = curve ? clearance(w, v, false, true, curve) : clear;
-    const pass = towCar && dist > opts.stopAt &&
+    const pass = !committed && towCar && dist > opts.stopAt &&
       towPass(w, v, towCar, {x: gx, y: gy}, w.vehicles.get(traffic.blocker));
     if (pass && pass.reverse) {
       v.ctl.steer = 0;
@@ -967,11 +991,6 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
       driveTow(w, v, d, pass.x, pass.y, pass.hold ? 0 : Math.min(4, hazards.cap), dt);
     } else driveTow(w, v, d, gx, gy, Math.min(speed, traffic.cap), dt, !!curve);
   };
-  let corner = towCorners.get(d);
-  if (corner && (corner.tx !== tx || corner.ty !== ty || !d.route.length)) {
-    towCorners.delete(d);
-    corner = undefined;
-  }
   if (tow && !corner && d.route.length >= 2) {
     const node = w.city.nodes[d.route[0]];
     const incoming = w.map.nearestSegment(P.x, P.y).seg;
@@ -986,7 +1005,7 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
         const exit = laneOf(w, outgoing, outgoing.a === node.id ? 1 : -1, 0);
         const pts = Array.from({length: 9}, (_, i) => cornerPoint(entry, exit, i/8));
         pts.push({x: exit.sx + exit.hx*12, y: exit.sy + exit.hy*12});
-        corner = {pts, exit, tx, ty};
+        corner = {pts, entry, exit, tx, ty, progressAt: w.time, progressX: P.x, progressY: P.y};
         towCorners.set(d, corner);
       }
     }
@@ -1000,6 +1019,7 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
         if ((P.x-a.x)*(next.x-a.x) + (P.y-a.y)*(next.y-a.y) < 0) break;
         pts.shift();
       }
+      if (committed) reserveTowCorner(w, v, pts);
       const aim = laneAim(P, corner, clamp(v.spec.width + Math.abs(forwardSpeed(b))*0.15, 2, 4));
       const cornerSpeed = Math.sqrt((v.spec.maxLateral ?? 4)*(v.spec.minTurnRadius ?? 4));
       approachTow(aim.x, aim.y, Math.min(fast, cornerSpeed), pts);

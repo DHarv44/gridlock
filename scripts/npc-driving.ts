@@ -1,4 +1,4 @@
-import { parkingGoal } from '../src/server/game/ai/manoeuvres';
+import { parkingGoal, yieldToFlatbed } from '../src/server/game/ai/manoeuvres';
 import { updateAi } from '../src/server/game/ai/brain';
 import { driveways } from '../src/shared/world/driveway';
 import { BAY_DEPTH, BAY_WIDTH, DRIVE_WIDTH, lotLayout } from '../src/shared/world/parkingLayout';
@@ -791,6 +791,12 @@ for (const layout of ['clear', 'signal', 'T']) for (const model of ['sedan', 'va
     drive.route = [node.id, exit.to.id];
     drive.routeT = 10;
   }
+  const north = layout === 'clear' && towing && dir === 1
+    ? node.segs.map(id => scene.city.segs[id]).find(s => s.axis === 'v' && s.b === node.id) : undefined;
+  const taxiLane = north && laneOf(scene, north, 1, 0);
+  let taxi: ReturnType<typeof spawnVehicle> | undefined;
+  let cabbie: ReturnType<typeof spawnPed> | undefined;
+  let waited = false, protectedTurn = false;
   let drift = 0, counterYaw = 0;
   for (let i = 0; i < 900 && dir*(car.body.x-exit.sx) < 15; i++) {
     scene.time += 1/30;
@@ -800,6 +806,24 @@ for (const layout of ['clear', 'signal', 'T']) for (const model of ['sedan', 'va
       load.body.y = car.body.y - 1.5*Math.sin(car.body.angle);
       routeTo(scene, car, drive, exit.ex, exit.ey, 1/30, {stopAt: 2, ram: false, speed: 12, load});
     } else cruise(scene, car, ped, 1/30);
+    if (north && taxiLane && !taxi && car.body.y < entry.ey && car.body.y > node.y) {
+      taxi = spawnVehicle(scene, vehicleIndex('taxi'), taxiLane.ex, taxiLane.ey-3.5, Math.PI/2);
+      cabbie = spawnPed(scene, pedIndex('civilian'), taxi.body.x, taxi.body.y);
+      seatPed(scene,cabbie,taxi,0);
+      const state = cabbie.ai!.drive = newDrive(scene,taxi);
+      state.serviceRoads = [north.id,outgoing.id];
+    }
+    if (taxi && cabbie && taxiLane) {
+      cruise(scene,taxi,cabbie,1/30);
+      protectedTurn ||= Number.isFinite(yieldToFlatbed(scene,taxi,cabbie.ai!.drive!.pts));
+      stepVehicle(taxi.body,taxi.spec,taxi.ctl,1/30,scene.statics,true);
+      if (car.body.x < exit.sx) {
+        assert(taxi.body.y + taxi.spec.length/2 <= taxiLane.ey+0.2, 'taxi waits behind the line during the flatbed turn');
+        waited = true;
+      }
+      assert(!obbVsObb({...taxi.body,hl:taxi.spec.length/2,hw:taxi.spec.width/2},
+        {...car.body,hl:car.spec.length/2,hw:car.spec.width/2}), 'cab and flatbed keep clearance');
+    }
     stepVehicle(car.body, car.spec, car.ctl, 1/30, scene.statics, true);
     if (dir*(car.body.x-exit.sx) >= 0) {
       drift = Math.max(drift, Math.abs(car.body.y - exit.sy));
@@ -810,4 +834,15 @@ for (const layout of ['clear', 'signal', 'T']) for (const model of ['sedan', 'va
   const maxDrift = towing ? 0.85 : layout === 'signal' ? 0.65 : 0.5;
   assert(drift < maxDrift, model + ' exits on its lane centre at ' + layout);
   assert(counterYaw < 0.02, model + ' unwinds steering without a second sharp correction');
+  if (north) {
+    assert(taxi && cabbie && waited);
+    assert(protectedTurn, "turning traffic can see the flatbed’s remaining swing");
+    for (let tick=0; tick<900 && taxi.body.x < exit.sx+5; tick++) {
+      scene.time += 1/30;
+      scene.rebuildHashes();
+      cruise(scene,taxi,cabbie,1/30);
+      stepVehicle(taxi.body,taxi.spec,taxi.ctl,1/30,scene.statics,true);
+    }
+    assert(taxi.body.x >= exit.sx+5, 'taxi clears the turn after the flatbed leaves');
+  }
 }
