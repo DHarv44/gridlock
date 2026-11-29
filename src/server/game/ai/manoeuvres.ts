@@ -16,6 +16,7 @@ import { laneOf } from './route';
 interface Move { speed: number; steer: number }
 interface LaneSection { x: number; y: number; hx: number; hy: number; length: number }
 interface Maneuver extends LaneSection {
+  completeTurn?: boolean;
   onStreet?: boolean;
   driveway?: { x: number; y: number; fx: number; fy: number };
   bay?: number;
@@ -63,7 +64,7 @@ function surroundings(w: World, v: Vehicle) {
   return { cars, people };
 }
 
-function rollout(w: World, v: Vehicle, from: Body, move: Move, steps: number, e: Maneuver, nearby: ReturnType<typeof surroundings>) {
+function rollout(w: World, v: Vehicle, from: Body, move: Move, steps: number, e: Maneuver, nearby: ReturnType<typeof surroundings>, elapsed = 0) {
   const b = { ...from }, ctl = emptyControls();
   ctl.steer = move.steer;
   for (let i = 1; i <= steps; i++) {
@@ -89,9 +90,10 @@ function rollout(w: World, v: Vehicle, from: Body, move: Move, steps: number, e:
       if (across + Math.abs(Math.sin(yaw)) * ours.hl + Math.abs(Math.cos(yaw)) * ours.hw > road.width / 2 ||
           along < ours.hl || along > road.length - ours.hl) return;
     }
+    const t = elapsed + i * 0.1;
     for (const car of nearby.cars) {
       const o = car.body;
-      const obstacle = { x: o.x + o.vx * i * 0.1, y: o.y + o.vy * i * 0.1, angle: o.angle,
+      const obstacle = { x: o.x + o.vx * t, y: o.y + o.vy * t, angle: o.angle,
         hl: car.spec.length / 2 + Math.min(5, Math.hypot(o.vx, o.vy) * 0.45), hw: car.spec.width / 2 };
       const hit = obbVsObb(ours, obstacle);
       if (hit) {
@@ -101,7 +103,7 @@ function rollout(w: World, v: Vehicle, from: Body, move: Move, steps: number, e:
       }
     }
     for (const p of nearby.people) {
-      if (obbVsObb(ours, { x: p.x + p.vx * i * 0.1, y: p.y + p.vy * i * 0.1, angle: 0, hl: 0.45, hw: 0.45 })) return;
+      if (obbVsObb(ours, { x: p.x + p.vx * t, y: p.y + p.vy * t, angle: 0, hl: 0.45, hw: 0.45 })) return;
     }
   }
   return b;
@@ -109,30 +111,35 @@ function rollout(w: World, v: Vehicle, from: Body, move: Move, steps: number, e:
 
 function nextMove(w: World, v: Vehicle, e: Maneuver, nearby: ReturnType<typeof surroundings>): Move[] {
   const start = error(v.body, e);
-  type Node = { b: Body; cost: number; rank: number; parent?: Node; move?: Move };
-  const open: Node[] = [{ b: v.body, cost: 0, rank: start }];
+  type Node = { b: Body; cost: number; time: number; rank: number; parent?: Node; move?: Move };
+  const open: Node[] = [{ b: v.body, cost: 0, time: 0, rank: start }];
   const seen = new Set<string>();
   let best = start, choice: Node | undefined;
-  for (let n = 0; n < 90 && open.length && best > 0.9; n++) {
+  search: for (let n = 0; n < (e.completeTurn ? 440 : 90) && open.length && (e.completeTurn || best > 0.9); n++) {
     open.sort((a, b) => b.rank - a.rank);
     const node = open.pop()!;
     for (const speed of [3, -2.5]) for (const steer of [0, -0.8, 0.8]) {
       const move = { speed, steer };
-      const b = rollout(w, v, node.b, move, 8, e, nearby);
+      const b = rollout(w, v, node.b, move, 8, e, nearby, e.completeTurn ? node.time : 0);
       if (!b) continue;
       const key = [Math.round(b.x), Math.round(b.y), Math.round(Math.atan2(Math.sin(b.angle), Math.cos(b.angle)) * 5), Math.sign(forwardSpeed(b))].join(',');
       if (seen.has(key)) continue;
       seen.add(key);
       const remaining = error(b, e);
       const cost = node.cost + (speed < 0 ? 1.2 : 1);
-      const next = { b, parent: node, move, cost, rank: cost + 2 * remaining };
-      if (remaining < best - 0.05) { best = remaining; choice = next; }
+      const next = { b, parent: node, move, cost, time: node.time + 0.8, rank: cost + 2 * remaining };
+      if (e.completeTurn && reached(b, e)) {
+        choice = next;
+        break search;
+      }
+      if (!e.completeTurn && remaining < best - 0.05) { best = remaining; choice = next; }
       open.push(next);
     }
   }
   const plan: Move[] = [];
   for (let node = choice; node?.move; node = node.parent) plan.push(node.move);
-  return plan.reverse().slice(0, 3);
+  plan.reverse();
+  return e.completeTurn ? plan : plan.slice(0, 3);
 }
 
 function waypoint(x: number, y: number, hx: number, hy: number): Maneuver {
@@ -186,7 +193,7 @@ export function enterLot(w: World, v: Vehicle, goal: Destination, dt: number): b
   return false;
 }
 
-const departures = new WeakMap<Vehicle, { bay: number; steps: Maneuver[] }>();
+const departures = new WeakMap<Vehicle, { bay: number; steps: Maneuver[]; retreat?: Maneuver; blocked: number }>();
 export function cancelDeparture(v: Vehicle) {
   departures.delete(v);
   exits.delete(v);
@@ -204,16 +211,40 @@ export function leaveParking(w: World, v: Vehicle, dt: number): boolean {
       waypoint(a.x, a.y, a.fx, a.fy)
     ] : [];
     if (a && v.recoveryDriver) {
-      // Pull the rear through the opening before turning into the near lane.
-      const distanceToRoad = w.map.nearestSegment(a.x, a.y).d;
-      steps.push(waypoint(a.x + distanceToRoad * a.fx, a.y + distanceToRoad * a.fy, a.fx, a.fy));
+      const merge = exitFor(w, index);
+      merge.completeTurn = true;
+      steps.push(merge);
       for (const step of steps) step.driveway = a;
     }
-    path = { bay: index, steps };
+    path = { bay: index, steps, blocked: 0 };
     departures.set(v, path);
   }
   if (path.steps.length) {
-    if (run(w, v, path.steps[0], dt)) return true;
+    const step = path.steps[0];
+    if (path.retreat) {
+      if (run(w, v, path.retreat, dt)) {
+        path.blocked = path.retreat.move === hold ? path.blocked + dt : 0;
+        if (path.blocked < 2) return true;
+      }
+      delete path.retreat;
+      path.blocked = 0;
+    }
+    if (run(w, v, step, dt)) {
+      if (step.completeTurn && step.driveway) {
+        path.blocked = step.move === hold ? path.blocked + dt : 0;
+        const gate = step.driveway;
+        const advance = (v.body.x - gate.x) * gate.fx + (v.body.y - gate.y) * gate.fy;
+        if (path.blocked > 2 && advance > 1) {
+          path.blocked = 0;
+          path.retreat = waypoint(gate.x, gate.y, gate.fx, gate.fy);
+          path.retreat.driveway = gate;
+          step.plan = [];
+          step.left = 0;
+        }
+      }
+      return true;
+    }
+    if (step.completeTurn) { cancelDeparture(v); return false; }
     path.steps.shift();
     return true;
   }
@@ -251,8 +282,14 @@ export function recovering(w: World, v: Vehicle, d: DriveState, dt: number): boo
   return false;
 }
 
+function reached(b: Body, e: Maneuver) {
+  const yaw = Math.abs(angleDiff(b.angle, Math.atan2(e.hy, e.hx)));
+  if (e.completeTurn) return distance(b, e) < 0.6 && yaw < 0.13 && forwardSpeed(b) > 0;
+  return distance(b, e) < LANE_W * 0.28 && yaw < 0.32;
+}
+
 function run(w: World, v: Vehicle, e: Maneuver, dt: number): boolean {
-  if (distance(v.body, e) < LANE_W * 0.28 && Math.abs(angleDiff(v.body.angle, Math.atan2(e.hy, e.hx))) < 0.32) {
+  if (reached(v.body, e)) {
     return false;
   }
   const nearby = surroundings(w, v);
