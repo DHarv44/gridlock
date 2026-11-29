@@ -186,6 +186,18 @@ shows) sets how far the view closes in and how far out you can aim; no scope, a 
 none. Needs weapon attachments: which weapons take a scope, buying or finding one, fitting it, and
 the scope showing on the weapon model and the HUD.
 
-## G. Mobile (parked, 2026-11-23)
-The user wants the website usable on a phone: not a mobile port (no touch-control scheme, app install
-or radio re-encodes unless asked). Parked for now; when it comes back, keep it to that.
+## G. Mobile (started 2026-11-29)
+The user wants the game playable on a phone, using mobile best practice for this kind of game, without
+a gamepad drawn on screen (a visible pad only ever as a testing aid) and without changing desktop play.
+No app install or radio re-encodes unless asked.
+- G1. (done) The lobby scrolls on phones.
+- G2. (done) Touch play (client/game/touch.ts): invisible floating twin-stick (left half moves / steers
+  with gas and brake; right half aims where you drag and fires while held, a quick tap fires once, a
+  still hold in a car is the handbrake), taps on the HUD (radar opens the map, weapon readout switches
+  weapon), one action chip only when there's something to do (the E prompt's place, Get in, Get out),
+  a small pause button (it closes the city map while that's open), a faint ring under a thumb only while
+  it's down. Merged into the pad's sticks and triggers by Input, so keyboard, mouse and controller are
+  untouched; phones start in touch play, a key or the mouse switches it off. Smaller HUD, phone handset
+  and radio line on touch screens; safe-area insets.
+- Next: menus and the city map sized for touch (pinch zoom, tap targets), touch controls in the pause
+  menu's controls list, mobile graphics defaults, pausing and reconnecting when the app is backgrounded.

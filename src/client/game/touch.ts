@@ -1,0 +1,221 @@
+// Touch play, the way phone action games do it: no gamepad drawn on screen. The left half of the
+// screen is a floating stick that starts wherever your thumb lands (move on foot; steer, gas and
+// brake in a car); the right half aims where you drag and fires while you hold (a quick tap fires
+// once; in a car a still hold is the handbrake). Everything else is a tap on what's already there:
+// the radar opens the map, the weapon readout switches weapons, and a single action chip appears
+// only when there's something to do (get in, get out, a door, someone to talk to). A faint ring
+// marks a thumb only while it's down. It feeds the controller path (Input merges it into the pad's
+// sticks and triggers), so keyboard, mouse and controller play are untouched; it switches itself
+// off the moment a key, the mouse or a controller is used, and back on at the next touch.
+
+import { EK } from '../../shared/protocol';
+import type { EntityStore } from '../net/entities';
+
+/** Is there a vehicle close enough on foot that the action would get you in? (The server decides
+ *  for real, by the vehicle's size; this only chooses whether to show "Get in".) */
+export function vehicleNear(store: EntityStore, x: number, y: number): boolean {
+  for (const e of store.all.values()) if (e.kind === EK.Veh && Math.hypot(e.x - x, e.y - y) < 4.5) return true;
+  return false;
+}
+
+/** When the screen was last touched. Browsers follow a tap with made-up mouse events; anything
+ *  reading the mouse ignores those (`fromTouch`) so a tap never counts as a mouse being used. */
+let touchedAt = -1e9;
+window.addEventListener('touchstart', () => { touchedAt = performance.now(); }, { capture: true, passive: true });
+window.addEventListener('touchend', () => { touchedAt = performance.now(); }, { capture: true, passive: true });
+export const fromTouch = (): boolean => performance.now() - touchedAt < 1000;
+
+/** How far (CSS px) a thumb travels for a full push. */
+const R = 56;
+const DEAD = 0.12;
+/** A drag shorter than this (px) on the right is a tap or a hold, not an aim. */
+const AIM_MIN = 14;
+const TAP_MS = 300;
+
+interface Thumb { id: number; ox: number; oy: number; x: number; y: number; t0: number; moved: boolean }
+
+export interface TouchHooks {
+  /** True while you're in a vehicle (driver or passenger). */
+  inVehicle(): boolean;
+  /** What the action chip should say right now, or null to hide it. */
+  actionLabel(): string | null;
+  /** A full-screen overlay (the city map) is up: the pause button closes it instead. */
+  overlay(): boolean;
+  action(): void;
+  map(): void;
+  menu(): void;
+  nextWeapon(): void;
+  /** A one-tick tap of fire (a punch or a single shot). */
+  tapFire(): void;
+}
+
+const el = (tag: string, cls: string, parent: HTMLElement): HTMLElement => {
+  const e = document.createElement(tag);
+  e.className = cls;
+  parent.append(e);
+  return e;
+};
+
+export class TouchControls {
+  /** Touch is what's being played with (cleared by a key, the mouse or a controller). */
+  active = false;
+  lx = 0; ly = 0; rx = 0; ry = 0;
+  fire = false;
+  handbrake = false;
+  sprint = false;
+  private left: Thumb | null = null;
+  private right: Thumb | null = null;
+  private rings: { left: HTMLElement; right: HTMLElement };
+  private chip: HTMLElement;
+  private chipText = '';
+  private pause: HTMLElement;
+  private pauseClose = false;
+  private fullscreenAsked = false;
+
+  constructor(canvas: HTMLCanvasElement, root: HTMLElement, private hooks: TouchHooks) {
+    const layer = el('div', 'touch-layer', root);
+    const ring = (side: string) => { const r = el('div', `touch-ring ${side}`, layer); el('div', 'touch-knob', r); r.hidden = true; return r; };
+    this.rings = { left: ring('left'), right: ring('right') };
+    this.chip = el('div', 'touch-chip', layer);
+    this.chip.hidden = true;
+    this.pause = el('div', 'touch-pause', layer);
+    this.pause.textContent = '❚❚';
+    // Chips answer on touchstart (and cancel it) so the browser never sends the mouse events a tap
+    // would otherwise make, which the game would read as a mouse being used.
+    const tap = (e: HTMLElement, go: () => void) => e.addEventListener('touchstart', (ev) => { ev.preventDefault(); ev.stopPropagation(); go(); }, { passive: false });
+    tap(this.chip, () => this.hooks.action());
+    tap(this.pause, () => this.hooks.menu());
+    const opts = { passive: false } as const;
+    canvas.addEventListener('touchstart', (e) => this.start(e), opts);
+    canvas.addEventListener('touchmove', (e) => this.move(e), opts);
+    canvas.addEventListener('touchend', (e) => this.end(e), opts);
+    canvas.addEventListener('touchcancel', (e) => this.end(e), opts);
+    // Any other input takes over: touch hides until the next touch.
+    window.addEventListener('keydown', () => this.setActive(false));
+    window.addEventListener('mousemove', (e) => { if ((e.movementX || e.movementY) && !fromTouch()) this.setActive(false); });
+    // A phone or tablet starts in touch play; a mouse or a key switches it off.
+    if (matchMedia('(pointer: coarse)').matches && !matchMedia('(hover: hover)').matches) this.setActive(true);
+  }
+
+  setActive(on: boolean): void {
+    if (this.active === on) return;
+    this.active = on;
+    document.body.classList.toggle('touch', on);
+    if (!on) this.release();
+  }
+
+  /** Lets go of both thumbs (a menu opened, the game lost focus). */
+  release(): void {
+    this.left = this.right = null;
+    this.rings.left.hidden = this.rings.right.hidden = true;
+    this.compute();
+  }
+
+  /** Once a frame: the action chip follows what there is to do. */
+  update(): void {
+    if (!this.active) return;
+    const close = this.hooks.overlay();
+    if (close !== this.pauseClose) { this.pauseClose = close; this.pause.textContent = close ? '✕' : '❚❚'; }
+    const label = this.hooks.actionLabel() ?? '';
+    if (label === this.chipText) return;
+    this.chipText = label;
+    this.chip.hidden = !label;
+    this.chip.textContent = label;
+  }
+
+  private start(e: TouchEvent): void {
+    e.preventDefault();
+    this.setActive(true);
+    this.askFullscreen();
+    for (const t of Array.from(e.changedTouches)) {
+      if (this.hud(t.clientX, t.clientY)) continue;
+      const th: Thumb = { id: t.identifier, ox: t.clientX, oy: t.clientY, x: t.clientX, y: t.clientY, t0: e.timeStamp, moved: false };
+      if (t.clientX < window.innerWidth / 2) { if (!this.left) this.left = th; } else if (!this.right) this.right = th;
+    }
+    this.compute();
+  }
+
+  private move(e: TouchEvent): void {
+    e.preventDefault();
+    for (const t of Array.from(e.changedTouches)) {
+      const th = this.left?.id === t.identifier ? this.left : this.right?.id === t.identifier ? this.right : null;
+      if (!th) continue;
+      th.x = t.clientX; th.y = t.clientY;
+      const d = Math.hypot(th.x - th.ox, th.y - th.oy);
+      if (d > AIM_MIN) th.moved = true;
+      // The left stick follows a thumb that slides past its edge, so it never runs out of room.
+      if (th === this.left && d > R * 1.4) {
+        const k = (d - R * 1.4) / d;
+        th.ox += (th.x - th.ox) * k; th.oy += (th.y - th.oy) * k;
+      }
+    }
+    this.compute();
+  }
+
+  private end(e: TouchEvent): void {
+    e.preventDefault();
+    for (const t of Array.from(e.changedTouches)) {
+      if (this.left?.id === t.identifier) this.left = null;
+      else if (this.right?.id === t.identifier) {
+        // A quick tap on the right fires once on foot (auto-aim picks the target).
+        const r = this.right;
+        if (!r.moved && e.timeStamp - r.t0 < TAP_MS && !this.hooks.inVehicle()) this.hooks.tapFire();
+        this.right = null;
+      }
+    }
+    this.compute();
+  }
+
+  /** Taps on the HUD: the radar opens the map, the weapon readout switches weapon. */
+  private hud(x: number, y: number): boolean {
+    const hit = (sel: string) => {
+      const n = document.querySelector(sel);
+      if (!n || (n as HTMLElement).offsetParent === null) return false;
+      const r = n.getBoundingClientRect();
+      return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    };
+    if (hit('.hud-map')) { this.hooks.map(); return true; }
+    if (hit('.hud-br')) { this.hooks.nextWeapon(); return true; }
+    return false;
+  }
+
+  private compute(): void {
+    const car = this.hooks.inVehicle();
+    const l = this.left, r = this.right;
+    if (l) {
+      let dx = (l.x - l.ox) / R, dy = (l.y - l.oy) / R;
+      const m = Math.hypot(dx, dy);
+      this.sprint = !car && m > 1.15;
+      if (m < DEAD) dx = dy = 0;
+      else if (m > 1) { dx /= m; dy /= m; }
+      this.lx = dx; this.ly = dy;
+    } else { this.lx = this.ly = 0; this.sprint = false; }
+    const aiming = !!r && r.moved;
+    if (aiming && r) {
+      const m = Math.hypot(r.x - r.ox, r.y - r.oy);
+      this.rx = (r.x - r.ox) / m; this.ry = (r.y - r.oy) / m;
+    } else this.rx = this.ry = 0;
+    this.fire = aiming;
+    this.handbrake = car && !!r && !r.moved;
+    this.draw(this.rings.left, l);
+    this.draw(this.rings.right, r);
+  }
+
+  private draw(ring: HTMLElement, th: Thumb | null): void {
+    ring.hidden = !th;
+    if (!th) return;
+    ring.style.transform = `translate(${th.ox}px, ${th.oy}px)`;
+    let dx = th.x - th.ox, dy = th.y - th.oy;
+    const m = Math.hypot(dx, dy);
+    if (m > R) { dx *= R / m; dy *= R / m; }
+    (ring.firstChild as HTMLElement).style.transform = `translate(${dx}px, ${dy}px)`;
+  }
+
+  /** On phones that allow it (not iPhone Safari), the first touch in play goes full screen. */
+  private askFullscreen(): void {
+    if (this.fullscreenAsked) return;
+    this.fullscreenAsked = true;
+    const d = document.documentElement as HTMLElement & { requestFullscreen?: (o?: FullscreenOptions) => Promise<void> };
+    if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen({ navigationUI: 'hide' }).catch(() => { /* not allowed */ });
+  }
+}

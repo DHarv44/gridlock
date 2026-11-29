@@ -58,6 +58,7 @@ import { routeFx } from './fxRouter';
 import { makeAimAssist } from './aimAssist';
 import { Steering } from './steering';
 import { Input } from './input';
+import { TouchControls, vehicleNear } from './touch';
 import { lawUnits, nearestSiren, ownEngine, signalGlows, trafficEngines } from './ambient';
 import { FaceTalk } from './faceTalk';
 import { Interact } from './interact';
@@ -77,6 +78,8 @@ export class Game {
   private view: WorldView;
   private fx: Effects;
   private input: Input;
+  private touch: TouchControls;
+  private touchLabel: string | null = null;
   private predict: Predictor;
   private hud = new Hud();
   private radar: Minimap;
@@ -149,6 +152,13 @@ export class Game {
     this.interact = new Interact(city, this.pane);
     this.hud.onChat = (text) => conn.send({ t: 'chat', text });
     this.input.onUi = (a) => this.ui(a);
+    // Touch play on phones and tablets (game/touch.ts): thumbs on the screen, no pad drawn.
+    this.input.touch = this.touch = new TouchControls(canvas, this.hud.root, {
+      inVehicle: () => this.you?.mode === Mode.Driver || this.you?.mode === Mode.Passenger,
+      actionLabel: () => this.touchLabel, overlay: () => this.bigMap.isOpen,
+      action: () => this.ui('action'), map: () => this.ui('map'), menu: () => this.ui(this.bigMap.isOpen ? 'map' : 'menu'),
+      nextWeapon: () => this.input.nextWeapon(), tapFire: () => this.input.tap('fire'),
+    });
     // The pad drives whichever overlay is up: the paint shop, the map (B closes it) or the pane.
     this.input.onNav = (c) => {
       if (this.garage.isOpen) this.garage.nav(c);
@@ -496,7 +506,13 @@ export class Game {
     if (ring) this.conn.send({ t: 'job', booth: ring.id });
     // No door or counter here: someone to talk to, if they're the nearest thing (client/game/faceTalk.ts).
     const chat = spot || you.mode !== Mode.Foot ? null : this.faceTalk.find(own, own.alt + 2.9);
-    this.hud.setPrompt(this.pane.isOpen ? null : this.interact.promptText(spot, this.owners, this.myName) ?? chat);
+    const prompt = this.pane.isOpen ? null : this.interact.promptText(spot, this.owners, this.myName) ?? chat;
+    this.hud.setPrompt(prompt);
+    // Touch: one chip for whatever the action would do now (the E prompt's place, or getting in/out).
+    const riding = you.mode === Mode.Driver || you.mode === Mode.Passenger;
+    this.touchLabel = this.pane.isOpen || this.bigMap.isOpen ? null : riding ? 'Get out'
+      : you.mode !== Mode.Foot ? null : prompt ?? (vehicleNear(this.store, own.x, own.y) ? 'Get in' : null);
+    this.touch.update();
     this.interact.tick(own.x, own.y);
     this.interact.paintShop(own.x, own.y, Math.hypot(own.vx, own.vy), you, (place) => this.openPaint(place));
     this.pane.refresh();

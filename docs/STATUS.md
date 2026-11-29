@@ -149,6 +149,12 @@
   seats (spec `saddles`, protocol 11); gun trucks (Humvee, MRAP) traverse a roof
   gun like the tank (spec `turret`). `npx tsx scripts/riders.ts`, `npx tsx scripts/turret.ts`.
 
+- Mobile (2026-11-29): the lobby scrolls on phones (style.css #lobby); touch play
+  (client/game/touch.ts, merged by Input.mergeTouch into the pad's sticks and triggers; docs/PLAN.md G).
+  Taps' made-up mouse events are ignored (touch.ts fromTouch) so a tap never reads as a mouse. Checked
+  in headless Chrome with phone emulation: walk, aim and fire, tap-fire, Get in by the chip, drive,
+  weapon switch, map and pause; desktop keyboard play unchanged.
+
 ## Known gaps / next
 - **The plan: docs/PLAN.md** (milestones A–G, agreed 2026-11-23). Work milestone by milestone.
 - Body armour on the gun shop turntable is still a box model (packs/weaponModels.ts ARMOR_MODEL).

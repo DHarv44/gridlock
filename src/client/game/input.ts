@@ -4,6 +4,7 @@
 import { BTN } from '../../shared/protocol';
 import { type Action, ACTIONS, Bindings } from './controls';
 import { PAD, Pad, PAD_ACTIONS, type PadAction } from './gamepad';
+import { fromTouch, type TouchControls } from './touch';
 
 export type UiAction = 'action' | 'chat' | 'map' | 'menu' | 'radio' | 'scoreOn' | 'scoreOff' | 'phone';
 export type NavCmd = 'up' | 'down' | 'left' | 'right' | 'ok' | 'back' | 'zoomIn' | 'zoomOut';
@@ -49,6 +50,7 @@ export class Input {
     window.addEventListener('keyup', (e) => this.key(e, e.code, false));
     window.addEventListener('blur', () => this.release());
     window.addEventListener('mousemove', (e) => {
+      if (fromTouch()) return; // a tap's made-up mouse events (game/touch.ts)
       this.mouseX = e.clientX;
       this.mouseY = e.clientY;
       this.mouseSeen = true;
@@ -58,6 +60,7 @@ export class Input {
     // No pointer over the game: aiming shows the crosshair where the mouse is.
     canvas.style.cursor = 'none';
     window.addEventListener('mousedown', (e) => {
+      if (fromTouch() && !this.capture) return;
       if (this.capture) { e.preventDefault(); this.takeCapture(`Mouse${e.button}`); return; }
       if (e.target === canvas) this.press(`Mouse${e.button}`, true);
     });
@@ -106,10 +109,16 @@ export class Input {
     }
   }
 
+  /** Touch play (game/touch.ts), when the device has a touchscreen: its sticks are merged into the
+   *  pad's each frame, its fire / handbrake / sprint read here. */
+  touch: TouchControls | null = null;
+
   /** Is the action held (or was it tapped since the last tick)? */
   held(a: Action): boolean {
     if (!this.enabled) return false;
     if (this.pressed.has(a)) return true;
+    const t = this.touch;
+    if (t?.active && !this.navMode && ((a === 'fire' && t.fire) || (a === 'handbrake' && t.handbrake) || (a === 'sprint' && t.sprint))) return true;
     if (this.bindings.keys(a).some((k) => this.down.has(k))) return true;
     if (this.navMode) return false;
     if (a === 'fire' && this.triggerFires && this.pad.rt > 0.35) return true;
@@ -125,6 +134,7 @@ export class Input {
   pollPad(dt: number, navMode: boolean, callMode = false): void {
     const pad = this.pad;
     pad.poll();
+    this.mergeTouch();
     this.navMode = navMode;
     pad.taken.clear();
     if (callMode && !navMode && pad.connected) {
@@ -165,6 +175,28 @@ export class Input {
     }
   }
 
+  /** Touch sticks become the pad's: the left moves (on foot) or steers with gas and brake (in a
+   *  vehicle, pushed up or down); the right aims. A real controller in use wins. */
+  private mergeTouch(): void {
+    const t = this.touch;
+    if (!t?.active || this.pad.active) return;
+    const pad = this.pad;
+    pad.rx = t.rx; pad.ry = t.ry;
+    if (this.triggerFires) { pad.lx = t.lx; pad.ly = t.ly; return; } // on foot
+    pad.lx = t.lx;
+    pad.rt = Math.max(0, -t.ly);
+    pad.lt = Math.max(0, t.ly);
+  }
+
+  /** A tap that counts for one tick, as if the action's key was pressed and let go. */
+  tap(a: Action): void {
+    if (this.enabled) this.pressed.add(a);
+  }
+
+  nextWeapon(): void {
+    if (this.enabled) this.edges |= BTN.next;
+  }
+
   axis(neg: Action, pos: Action): number {
     return (this.held(pos) ? 1 : 0) - (this.held(neg) ? 1 : 0);
   }
@@ -199,6 +231,7 @@ export class Input {
     this.down.clear();
     this.pressed.clear();
     this.stopAim();
+    this.touch?.release();
   }
 
   /** Aim held (with the mouse): the crosshair shows and the camera closes in. */
