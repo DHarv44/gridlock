@@ -222,6 +222,7 @@ Built on its own branch, off main at `pre-bonnie-clyde`, so it can be dropped wh
   Everything else borrowed from Bayhaven for now. Play it with `?u=dallas`.
 - L3. Traffic and pedestrians on angled roads: the driving AI's lanes and lights, sidewalks, spawns
   (all assume the grid today; Dallas runs with empty streets until then).
-- L4. Art: shacks' porches and fences, downtown cornices, signs, a period palette and look.
+- L4. Art: lots of trees and foliage (DH: needs much more; brush, hedges, tall grass, not just
+  trees), shacks' porches and fences, downtown cornices, signs, a period palette and look.
 - L5. A first story mission: 1.1, the turkey truck.
 

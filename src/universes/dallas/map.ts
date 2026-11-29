@@ -143,12 +143,13 @@ const boxes = buildings.map((b) => { const u = unit(b.along.x, b.along.y); retur
 const clearSpot = (p: Pt, pad: number) => !nearRoad(p, pad) && !inPoly(river, p.x, p.y) && !boxes.some((o) => inObb(o, p.x, p.y, -pad))
   && !inPoly(downtownGround, p.x, p.y) && !inPoly(dust, p.x, p.y);
 const trees: (Pt & { r: number })[] = [];
-for (let k = 0; k < 1400 && trees.length < 420; k++) {
+for (let k = 0; k < 9000 && trees.length < 1800; k++) {
   const p = { x: rng.range(60, 1540), y: rng.range(60, 1540) };
-  // Thickest along the river, in the bottoms and the yards; few up on the downtown side.
+  // Thick along the river and through the bottoms (cottonwoods and willows), plenty in West
+  // Dallas's yards, thinner up on the downtown side.
   const toRiver = Math.min(...course.map((c) => len(sub(p, c))));
-  if (toRiver > 260 && rng.chance(0.75)) continue;
-  if (clearSpot(p, 2.5)) trees.push({ ...p, r: rng.range(2.2, 4.2) });
+  if (toRiver > 320 && rng.chance(p.x > 1080 ? 0.7 : 0.35)) continue;
+  if (clearSpot(p, 2.2)) trees.push({ ...p, r: rng.range(toRiver < 160 ? 3 : 2, toRiver < 160 ? 5.2 : 4) });
 }
 const parking: (Pt & { dir: Pt })[] = [];
 for (const r of roads) {
