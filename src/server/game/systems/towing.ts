@@ -1,11 +1,11 @@
-import { driveways, insideApron } from '../../../shared/world/driveway';
+import { type Apron, driveways, insideApron } from '../../../shared/world/driveway';
 import { angleDiff } from '../../../shared/math';
 import { obbVsObb } from '../../../shared/sim/dynamic';
 // Bayhaven's municipal flatbed. Each room runs one recovery at a time.
 import { pedWith, vehicleIndex, VEHICLES } from '../../../shared/packs';
 import { impound } from '../../../shared/world/impound';
 import { findRoute, laneOf } from '../ai/route';
-import { cancelDeparture, finishParking, finishingParking, departureStatus, preparePickupExit, reservePickupExit, pickupTurnState, leaveParking, recoverPickup, returnToBay } from '../ai/manoeuvres';
+import { approachAislePickup, cancelDeparture, finishParking, finishingParking, departureStatus, preparePickupExit, reservePickupExit, pickupTurnState, leaveParking, recoverPickup, returnToBay } from '../ai/manoeuvres';
 import { passingToPickup } from '../ai/towPass';
 import { driveTo } from '../ai/driving';
 import { BAY_DEPTH, BAY_WIDTH } from '../../../shared/world/parkingLayout';
@@ -14,7 +14,7 @@ import type { Vehicle } from '../entities';
 import { removeVehicle, seatPed, spawnPed, spawnVehicle } from '../factory';
 import type { World } from '../world';
 
-interface Job { truck: Vehicle; car: Vehicle; bay: number; originalPersistent: boolean; started: number; hitched?: number; cornerArrival?: number; cornerClear?: number; enteringYard?: boolean; winch?: { x: number; y: number; angle: number; start: number }; via?: { x: number; y: number; avoid: number }; checkApproach: number; retryExit?: number }
+interface Job { aisle?: Apron; atDriveway?: boolean; truck: Vehicle; car: Vehicle; bay: number; originalPersistent: boolean; started: number; hitched?: number; cornerArrival?: number; cornerClear?: number; enteringYard?: boolean; winch?: { x: number; y: number; angle: number; start: number }; via?: { x: number; y: number; avoid: number }; checkApproach: number; retryExit?: number }
 interface Service { truck?: Vehicle; returning?: boolean; scan: number; since: Map<number, number>; job?: Job }
 const services = new WeakMap<World, Service>();
 export function activeTow(w: World) {
@@ -135,6 +135,17 @@ export function updateTowing(w: World, dt: number) {
       truck.departureBay = yard.reserved[1];
       r.towReservation = bay;
       service.job = { truck, car, bay, originalPersistent: car.persistent, started: w.time, checkApproach: w.time };
+      const block = w.map.blockAt(car.body.x, car.body.y);
+      for (const id of block?.lots ?? []) {
+        const gate = driveways(w.map).get(id);
+        const r = w.city.lots[id].rect;
+        if (!gate || car.body.x < r.x0 || car.body.x > r.x1 || car.body.y < r.y0 || car.body.y > r.y1) continue;
+        const across = (car.body.y-gate.y)*gate.fx - (car.body.x-gate.x)*gate.fy;
+        if (across >= gate.left && across <= gate.right) {
+          service.job.aisle = gate;
+          break;
+        }
+      }
       car.persistent = true;
       service.since.delete(car.id);
       break;
@@ -159,7 +170,16 @@ export function updateTowing(w: World, dt: number) {
   if (!car.towedBy) {
     const job = service.job;
     if (truck.departureBay !== undefined && leaveParking(w, truck, dt)) return;
-    if (!job.via && Math.hypot(truck.body.x-car.body.x, truck.body.y-car.body.y) > 25 && w.time >= job.checkApproach) {
+    if (job.aisle && !job.atDriveway) {
+      const gate = job.aisle, road = w.map.nearestSegment(gate.x, gate.y).seg;
+      const lane = laneOf(w, road, gate.fx - gate.fy > 0 ? 1 : -1, road.lanes - 1);
+      const along = (gate.x-lane.sx)*lane.hx + (gate.y-lane.sy)*lane.hy + truck.spec.length;
+      const at = Math.max(1, Math.min(along, Math.hypot(lane.ex-lane.sx,lane.ey-lane.sy)-1));
+      const x = lane.sx + at*lane.hx, y = lane.sy + at*lane.hy;
+      if (driveTo(w, truck, driver, x, y, dt, {stopAt: 1, ram: false, speed: 12}) > 4) return;
+      job.atDriveway = true;
+    }
+    if (!job.aisle && !job.via && Math.hypot(truck.body.x-car.body.x, truck.body.y-car.body.y) > 25 && w.time >= job.checkApproach) {
       job.checkApproach = w.time + 12;
       job.via = pickupApproach(w, truck, car);
       if (job.via) driver.ai!.drive = null;
@@ -191,6 +211,7 @@ export function updateTowing(w: World, dt: number) {
       });
     }
     if (!linedUp || obstructed) {
+      if (job.aisle && approachAislePickup(w, job, job.aisle, dt)) return;
       const activeTurn = pickupTurnState(driver.ai!.drive);
       if (!(dist < 20 && !passingToPickup(truck, car) && (!activeTurn || activeTurn.finished) && recoverPickup(w, job, dt))) {
         driveTo(w, truck, driver, car.body.x, car.body.y, dt, { stopAt: reach, ram: false, speed: 14, pickup: car });

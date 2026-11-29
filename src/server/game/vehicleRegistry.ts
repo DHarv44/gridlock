@@ -65,7 +65,7 @@ export class VehicleRegistry {
     if (r) this.releaseSlot(r);
   }
   private releaseSlot(r: Registration): void {
-    if (r.slot) this.slots.delete(r.slot);
+    if (r.slot && this.slots.get(r.slot) === r) this.slots.delete(r.slot);
     delete r.slot;
   }
 
@@ -208,6 +208,12 @@ export class VehicleRegistry {
           delete r.slot;
           if (!r.taken && !r.reported && !r.stored && r.owner.startsWith('house:')) displaced.push(r);
         }
+      }
+      // Two saved registrations can resolve to the same physical stall.
+      // Keep the first claim and allocate the other after all claims are known.
+      if (r.slot?.startsWith('parking:') && this.atSlot(r.slot)) {
+        delete r.slot;
+        if (!r.stored && !r.taken && !r.reported) displaced.push(r);
       }
       // Older commuters saved their final approach pose. Only correct a claimed bay
       // when the car is still there and the corrected footprint is clear.

@@ -1,3 +1,4 @@
+import { lotLayout } from '../src/shared/world/parkingLayout';
 import { legallyParked } from '../src/server/game/ai/parking';
 import type { Vehicle } from '../src/server/game/entities';
 import { leaveParking, preparePickupExit, yieldToFlatbed } from '../src/server/game/ai/manoeuvres';
@@ -726,4 +727,25 @@ for (const persistentQueue of [false, true]) {
   }
   assert(scene.registry.get(cars[0])?.towReservation !== undefined);
   assert(scene.registry.get(cars[1])?.towReservation === undefined);
+}
+
+// Recover an unoccupied sedan deep in a full public lot through its driveway.
+{
+  const scene = new World(1337), yard = impound(scene.city)!;
+  const [lot, gate] = [...driveways(scene.map)].filter(([id]) => id !== yard.lot && lotLayout(scene.city.lots[id])!.length > 18)
+    .sort(([,a], [,b]) => Math.hypot(a.x-yard.x, a.y-yard.y) - Math.hypot(b.x-yard.x, b.y-yard.y))[0];
+  const depth = lotLayout(scene.city.lots[lot])!.length * 0.65;
+  const car = spawnVehicle(scene, vehicleIndex('sedan'), gate.x - depth*gate.fx - gate.fy,
+    gate.y - depth*gate.fy + gate.fx, Math.atan2(gate.fy,gate.fx)+0.1, 0, {owner:'house:2'});
+  const record = scene.registry.get(car)!;
+  const neighbours = scene.city.parking.filter(s => s.lot === lot).map(s =>
+    spawnVehicle(scene, vehicleIndex('sedan'), s.x, s.y, s.angle, 1, {owner:'house:1'}));
+  let hitched = false;
+  for (let i = 0; i < 30*299 && !record.slot; i++) {
+    scene.time += 1/30; scene.rebuildHashes(); updateTowing(scene, 1/30);
+    updateVehicles(scene,1/30); scene.rebuildHashes(); resolveContacts(scene);
+    hitched ||= !!car.towedBy;
+  }
+  assert(hitched && record.slot === 'parking:' + record.impoundBay, 'remove the abandoned car from a full lot aisle and deliver it');
+  assert(neighbours.every(v => legallyParked(scene,v)), 'the parked row stays in its stalls');
 }

@@ -161,8 +161,10 @@ console.log('Multi-street overnight round trip, checkpoint resumption, and stree
   old.slot = shifted.slot = 'parking:999999';
   old.at.x += 2.13;
   const restored = new World(city.seed);
-  restored.registry.load([old, shifted]);
-  for (const car of [old, shifted]) {
+  const duplicate = {...structuredClone(shifted), vin: saved[2].vin};
+  restored.registry.load([old, shifted, duplicate]);
+  assert.equal(new Set([old.slot, shifted.slot, duplicate.slot]).size, 3, 'one restored vehicle per bay');
+  for (const car of [old, shifted, duplicate]) {
     const index = restored.registry.parkingIndex(car.at.x, car.at.y);
     assert(index !== undefined && restored.registry.atSlot('parking:' + index)?.vin === car.vin);
   }

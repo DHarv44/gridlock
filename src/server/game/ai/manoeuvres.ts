@@ -1192,6 +1192,32 @@ interface HitchRecovery {
 type Pickup = { truck: Vehicle; car: Vehicle };
 const hitchRecovery = new WeakMap<Pickup, HitchRecovery>();
 
+// Back through the driveway with the bed facing the target. The same
+// outward heading lets the loaded truck leave without turning inside a full lot.
+const aisleApproaches = new WeakMap<Pickup, Maneuver[]>();
+export function approachAislePickup(w: World, job: Pickup, gate: Apron, dt: number) {
+  let steps = aisleApproaches.get(job);
+  if (!steps) {
+    const {car, truck} = job;
+    const side = clamp((car.body.y-gate.y)*gate.fx - (car.body.x-gate.x)*gate.fy,
+      gate.left + truck.spec.width/2 + 0.4, gate.right - truck.spec.width/2 - 0.4);
+    const depth = (car.body.x-gate.x)*gate.fx + (car.body.y-gate.y)*gate.fy;
+    const yaw = car.body.angle - Math.atan2(gate.fy,gate.fx);
+    const gap = (truck.spec.length + Math.abs(Math.cos(yaw))*car.spec.length + Math.abs(Math.sin(yaw))*car.spec.width)/2 + 0.65;
+    const x = gate.x - gate.fy*side, y = gate.y + gate.fx*side;
+    const stop = depth + gap;
+    steps = [waypoint(x+gate.fx*stop, y+gate.fy*stop, gate.fx, gate.fy)];
+    if (stop < -2) steps.unshift(waypoint(x,y,gate.fx,gate.fy));
+    for (const step of steps) step.driveway = gate;
+    aisleApproaches.set(job, steps);
+  }
+  const step = steps[0];
+  if (!step) return false;
+  if (run(w, job.truck, step, dt)) reserveSwing(w, job.truck, step);
+  else steps.shift();
+  return true;
+}
+
 // Near a blocked pickup, make room first, then approach an accessible end
 // or side of the car. Use the parking planner's vehicle and pedestrian sweeps.
 export function recoverPickup(w: World, job: Pickup, dt: number): boolean {
