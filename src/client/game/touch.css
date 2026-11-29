@@ -32,8 +32,8 @@ body.touch .hud-prompt, body.touch .crosshair { display: none; }
 .touch-knob { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%;
   background: rgba(255, 255, 255, 0.2); }
 
-/* The action chip: above where the right thumb rests. */
-.touch-chip { position: absolute; right: var(--t-edge-r); bottom: max(84px, 24vh); max-width: min(62vw, 320px); pointer-events: auto;
+/* The action chip (get in / out, doors, shops): the bottom-right corner, where the right thumb is. */
+.touch-chip { position: absolute; right: var(--t-edge-r); bottom: max(14px, env(safe-area-inset-bottom)); max-width: min(62vw, 320px); pointer-events: auto;
   padding: 10px 18px; border-radius: 22px; background: var(--accent); color: #111; font-weight: 700; font-size: 15px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5); }
 
