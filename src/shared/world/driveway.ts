@@ -38,6 +38,18 @@ export function insideApron(a: Apron, x: number, y: number) {
 // Retain curb slot indices for saved vehicles. Allocation, paint, signs and
 // towing use the same intervals, measured along each side of the street.
 interface CurbZone { from: number; to: number; side: number }
+function drivewayMouths(map: CityMap) {
+  return [...driveways(map).values()].map(g => {
+    const {seg} = map.nearestSegment(g.x, g.y);
+    const horizontal = seg.axis === 'h';
+    const at = horizontal ? g.x : g.y;
+    const along = horizontal ? -g.fy : g.fx;
+    const left = along * g.left, right = along * g.right;
+    return {road: seg.id, side: horizontal ? -g.fy : -g.fx,
+      from: at + Math.min(left, right) - g.flare, to: at + Math.max(left, right) + g.flare};
+  });
+}
+
 const zonesByMap = new WeakMap<CityMap, Map<number, CurbZone[]>>();
 export function curbZones(map: CityMap) {
   const cached = zonesByMap.get(map);
@@ -57,15 +69,8 @@ export function curbZones(map: CityMap) {
     }
     zones.set(road.id, intervals);
   }
-  for (const g of driveways(map).values()) {
-    const {seg} = map.nearestSegment(g.x, g.y);
-    const intervals = zones.get(seg.id);
-    if (!intervals) continue;
-    const h = seg.axis === 'h', at = h ? g.x : g.y;
-    const along = h ? -g.fy : g.fx;
-    const ends = [along*g.left, along*g.right];
-    intervals.push({side: h ? -g.fy : -g.fx,
-      from: at + Math.min(...ends) - g.flare - 5, to: at + Math.max(...ends) + g.flare + 5});
+  for (const mouth of drivewayMouths(map)) {
+    zones.get(mouth.road)?.push({side: mouth.side, from: mouth.from - 5, to: mouth.to + 5});
   }
   for (const [id, intervals] of zones) {
     intervals.sort((a, b) => a.side - b.side || a.from - b.from);
@@ -79,6 +84,24 @@ export function curbZones(map: CityMap) {
   }
   return zones;
 }
+
+/** Paint follows the physical curb, including its ends on either side of a driveway. */
+export function paintedCurbs(map: CityMap) {
+  const paint = new Map(curbZones(map));
+  for (const mouth of drivewayMouths(map)) {
+    const spans = paint.get(mouth.road);
+    if (!spans) continue;
+    paint.set(mouth.road, spans.flatMap(z => {
+      if (z.side !== mouth.side || z.to <= mouth.from || z.from >= mouth.to) return [z];
+      const pieces: CurbZone[] = [];
+      if (z.from < mouth.from) pieces.push({...z, to: mouth.from});
+      if (z.to > mouth.to) pieces.push({...z, from: mouth.to});
+      return pieces;
+    }));
+  }
+  return paint;
+}
+
 export function restrictedCurb(map: CityMap, x: number, y: number, length: number) {
   const {seg} = map.nearestSegment(x, y);
   const h = seg.axis === 'h', at = h ? x : y;

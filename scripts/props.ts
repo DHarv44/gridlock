@@ -13,7 +13,7 @@ const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAI
 
 const { generateCity, CityMap } = await import('../src/shared/world/city');
 const { Breakables } = await import('../src/shared/world/breakables');
-const { driveways, insideApron, curbZones } = await import('../src/shared/world/driveway');
+const { driveways, insideApron, curbZones, paintedCurbs } = await import('../src/shared/world/driveway');
 const { feederRoute } = await import('../src/shared/world/busRoute');
 for (const seed of [RULES.citySeed, 42, 99, 7]) {
   const city = generateCity(seed), map = new CityMap(city), props = new Breakables(city);
@@ -22,6 +22,21 @@ for (const seed of [RULES.citySeed, 42, 99, 7]) {
   const zones = curbZones(map);
   check(city.segs.every(s => s.parking || !zones.has(s.id)),
     `seed ${seed}: no red curb intervals on roads without parking lanes`);
+  const paint = paintedCurbs(map);
+  let entrances = 0;
+  const clearEntrances = gates.every(g => {
+    const {seg} = map.nearestSegment(g.x, g.y);
+    if (!zones.has(seg.id)) return true;
+    entrances++;
+    // Project both flared corners of the apron onto its street.
+    const horizontal = seg.axis === 'h', side = horizontal ? -g.fy : -g.fx;
+    const ends = [g.left - g.flare, g.right + g.flare].map(lateral => horizontal
+      ? g.x + g.span*g.fx - lateral*g.fy : g.y + g.span*g.fy + lateral*g.fx);
+    const from = Math.min(...ends), to = Math.max(...ends);
+    return zones.get(seg.id)!.some(z => z.side === side && z.from <= from && z.to >= to) &&
+      !paint.get(seg.id)!.some(z => z.side === side && z.from < to && z.to > from);
+  });
+  check(entrances > 0 && clearEntrances, `seed ${seed}: ${entrances} driveway openings clear of paint and covered by parking restrictions`);
   const valid = signs.every((s, index) => {
     let clear = true;
     props.near(s.x, s.y, 2, i => {

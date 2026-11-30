@@ -1,4 +1,4 @@
-import { curbZones } from '../../shared/world/driveway';
+import { paintedCurbs } from '../../shared/world/driveway';
 import { impound } from '../../shared/world/impound';
 // Road paint in world metres. Each stripe is a lit quad, batched by map tile.
 import * as THREE from 'three';
@@ -33,7 +33,7 @@ export function buildRoadMarkings(scene: THREE.Scene, map: CityMap): void {
   // Match the two painted approaches to each quadrant of a junction.
   type Tip = { x: number; y: number };
   const corners = new Map<string, { h?: Tip; v?: Tip }>();
-  const zones = curbZones(map);
+  const zones = paintedCurbs(map);
   const city = map.city;
   for (const s of city.segs) {
     if (s.trail) continue;
