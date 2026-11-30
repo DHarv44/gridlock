@@ -169,7 +169,7 @@ export class VehicleRegistry {
   exit(p: Ped, v: Vehicle): void {
     if (p.seat !== 0) return;
     // Dealer inventory can leave its lot before receiving a registration.
-    if (!this.get(v) && !v.recoveryDriver && !v.feeder) this.registerSpawn(v);
+    if (!this.get(v) && !v.publicService && !v.recoveryDriver && !v.feeder) this.registerSpawn(v);
     const r = this.get(v);
     if (!r) return;
     const roadVehicle = v.spec.movement === 'wheels' || v.spec.movement === 'bike';

@@ -12,6 +12,7 @@ import { SpatialHash } from './spatial';
 import { VehicleRegistry } from './vehicleRegistry';
 
 export class World {
+  services?: import('./serviceRoster').ServiceRoster;
   readonly registry: VehicleRegistry;
   readonly city: City;
   readonly map: CityMap;

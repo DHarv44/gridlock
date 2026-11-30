@@ -10,6 +10,7 @@ export type TaskName = 'wander' | 'stand' | 'flee' | 'attack' | 'arrest' | 'driv
 
 export interface DriveState {
   serviceRoads?: number[];
+  patrolTarget?: {x:number;y:number};
   merging?: boolean;
   curbBlocker?: number;
   borrowedLane?: boolean;
@@ -76,6 +77,7 @@ export interface Ped {
   busTrip?: { from: number; to: number; entrance: import('./ai/commute').Destination };
   railTrip?: { from: number; to: number; entrance: import('./ai/commute').Destination };
   commute?: import('./ai/commute').Destination;
+  duty?: string;
   collectingVin?: string;
   arrivedAt?: number;
   npcName?: string;
@@ -100,6 +102,11 @@ export interface Vehicle {
   forkHeight?: number;
   wheelLoad?: number; // Entity rolling behind a heavy wrecker.
   recoveryPose?: { x: number; y: number; angle: number }; // Next low-speed manoeuvre step.
+  publicService?: boolean;
+  stationLot?: number;
+  serviceGoal?: {x: number; y: number; returning?: boolean; bay?: {x:number;y:number;angle:number}};
+  serviceParked?: boolean;
+  waitingForCrew?: boolean;
   recoveryDriver?: number;
   feeder?: { next: number; dwell: number };
   vin: string;

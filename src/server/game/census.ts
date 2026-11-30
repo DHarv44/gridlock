@@ -26,7 +26,7 @@ export interface Resident {
   walk?: { lot: number; minute: number; speed: number; points: { x: number; y: number; cross?: boolean }[] };
   archetype?: string;
   deceased?: boolean;
-  job: { lot: number; start: number; duration: number; role?: 'clerk'; travelMinutes?: number } | null;
+  job: { lot: number; start: number; duration: number; role?: 'clerk' | 'service'; post?: string; title?: string; travelMinutes?: number } | null;
 }
 
 export interface Census {

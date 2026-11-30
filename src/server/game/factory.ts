@@ -57,7 +57,7 @@ export function spawnVehicle(w: World, type: number, x: number, y: number, angle
   const spec = VEHICLES[type];
   const pal = paletteFor(spec.colors);
   const v: Vehicle = {
-    vin: registration.vin ?? newVin(), id: w.id(), kind: 'veh', type, spec, body: newBody(x, y, angle), ctl: emptyControls(),
+    publicService: registration.publicService, vin: registration.vin ?? newVin(), id: w.id(), kind: 'veh', type, spec, body: newBody(x, y, angle), ctl: emptyControls(),
     color: color >= 0 ? color : pal[Math.floor(w.rng.next() * pal.length)],
     hp: spec.hp, burning: -1, wrecked: false, wreckT: 0,
     seats: new Array(Math.max(1, spec.seats)).fill(0),

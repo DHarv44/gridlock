@@ -1,3 +1,4 @@
+import { impoundAt } from '../../shared/world/impound';
 import { towActivity } from './systems/towing';
 import { DISTRICTS, SERVICES, VEHICLES } from '../../shared/packs';
 import type { Inspection } from '../../shared/protocol';
@@ -18,6 +19,8 @@ function activity(w: World, p: Ped): string {
   const v = w.vehicles.get(p.vehicle);
   if (v && p.seat > 0) return 'Riding as a passenger';
   if (v?.recoveryDriver === p.id) return towActivity(w, v);
+  if (p.duty && p.ai?.task === 'drive' && v?.serviceGoal) return v.serviceGoal.returning ? 'Returning to station' : 'Patrolling precinct beat';
+  if (p.duty && p.ai?.task === 'stand') return p.duty === 'desk' ? 'Staffing the precinct desk' : 'On guard';
   if (p.resident?.job?.role === 'clerk' && p.ai?.task === 'stand' && p.ai.post) return 'Working the counter';
   if (p.ai && p.ai.task !== 'wander' && p.ai.task !== 'drive') return tasks[p.ai.task];
   if (v?.feeder && v.feeder.dwell > 0) return 'At a bus stop';
@@ -48,7 +51,9 @@ function address(w: World, id: number): string {
   const lot = w.city.lots[id];
   if (!lot) return 'Unknown';
   const district = DISTRICTS[w.city.blocks[lot.block].district]?.name;
-  const place = lot.name ?? (lot.service === undefined ? undefined : SERVICES[lot.service]?.name);
+  const site = w.city.services.find(s => s.lot === id);
+  const yard = impoundAt(w.city,id);
+  const place = site?.name ?? (yard ? (yard.tractorStand ? 'Heavy recovery yard' : 'Vehicle impound') : undefined) ?? lot.name ?? (lot.service === undefined ? undefined : SERVICES[lot.service]?.name);
   return [place, district, 'Lot ' + id].filter(Boolean).join(', ');
 }
 
@@ -73,8 +78,8 @@ function personRows(w: World, census: Census, p: Ped): Inspection['rows'] {
   return [
     ['Activity', activity(w, p)],
     ['Gender', gender === 'male' ? 'Male' : gender === 'female' ? 'Female' : 'Unknown'],
-    ['Job', towOperator ? 'Tow operator' : job ? (job.role === 'clerk' ? 'Clerk · ' : '') + address(w, job.lot) + ' · ' + clock(job.start) + '–' + clock(job.start + job.duration)
-      : r ? 'No assigned job' : p.spec.name],
+    ['Job', job ? (job.title ? job.title + ' · ' : job.role === 'clerk' ? 'Clerk · ' : '') + address(w, job.lot) + ' · ' + clock(job.start) + '–' + clock(job.start + job.duration)
+      : towOperator ? 'Tow operator' : r ? 'No assigned job' : p.spec.name],
     ...(house ? householdRows(w, census, house, r.id) : [['Family', 'Unknown'], ['Home', 'Unknown'], ['Household vehicles', 'Unknown']] as Inspection['rows']),
   ];
 }
@@ -86,7 +91,7 @@ export function inspectEntity(w: World, census: Census, id: number): Inspection 
   if (!v) return null;
   const reg = w.registry.get(v), driver = w.peds.get(v.seats[0]);
   const house = reg?.owner.startsWith('house:') ? census.households[Number(reg.owner.slice(6)) - 1] : undefined;
-  const owner = v.recoveryDriver ? (v.spec.id !== 'towtruck' ? 'Heavy recovery yard' : 'Vehicle impound') : house ? (house.surname ?? 'Resident') + ' household' :
+  const owner = v.stationLot !== undefined ? address(w,v.stationLot) : v.recoveryDriver ? (v.spec.id !== 'towtruck' ? 'Heavy recovery yard' : 'Vehicle impound') : house ? (house.surname ?? 'Resident') + ' household' :
     reg?.owner.startsWith('player:') ? 'Player-owned' : 'No recorded owner';
   const rows: Inspection['rows'] = [['Owner', owner], ['Driver', driver?.player?.name ?? driver?.npcName ?? (driver ? driver.spec.name : 'Unoccupied')]];
   if (driver && !driver.player) rows.push(...personRows(w, census, driver));

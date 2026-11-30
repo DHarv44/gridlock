@@ -16,6 +16,7 @@ import { gangCarColor, gangMember, pedPool, turfGang } from '../../../shared/wor
 import { laneSpawn, pedSpawn } from './spawnPoints';
 import { groundOf } from '../../../shared/world/levels';
 import { HouseholdParking } from '../householdParking';
+import { ServiceRoster, emergencyBehaviour } from '../serviceRoster';
 import { shopCounters } from '../shopStaff';
 import { ResidentPool } from '../residentPool';
 import type { Census } from '../census';
@@ -24,9 +25,9 @@ import { mooredBoats } from './moorings';
 /** Gang rides added to the traffic on turf. */
 const GANG_CARS = VEHICLES.filter((v) => v.roles.includes('gang')).map((v) => ({ id: v.id, weight: 2.5 }));
 
-interface FixedSpawn { x: number; y: number; angle: number; type: number; veh: number; readyAt: number }
+interface FixedSpawn { managed?: boolean; x: number; y: number; angle: number; type: number; veh: number; readyAt: number }
 /** `indoor`: under a roof (a clerk), so it may appear close by; others only out of sight (60 m+). */
-interface FixedGuard { x: number; y: number; angle: number; arch: number; ped: number; readyAt: number; indoor?: boolean }
+interface FixedGuard { duty?: string; lot?: number; x: number; y: number; angle: number; arch: number; ped: number; readyAt: number; indoor?: boolean }
 
 const STANDERS = new Set(['dealer', 'streetwalker', 'guard', 'gang']);
 
@@ -47,7 +48,7 @@ export class Population {
   private parking?: HouseholdParking;
   private residents?: ResidentPool;
 
-  constructor(private w: World, census?: Census) {
+  constructor(private w: World, census?: Census, staffServices = false) {
     if (census) {
       // Older saves can contain a temporary pickup waypoint (-1) as a home/work location.
       // Drop the interrupted trip before household parking and the resident indexes read it.
@@ -56,9 +57,11 @@ export class Population {
         if (r.walk && !w.map.hasLot(r.walk.lot)) delete r.walk;
       }
       const counters = shopCounters(w, census);
+      if (staffServices) w.services = new ServiceRoster(w, census);
       w.registry.setCensus(census);
       if (UNIVERSE.id === 'bayhaven') this.parking = new HouseholdParking(w, census);
       this.residents = new ResidentPool(w, census, this.parking, counters);
+      if (w.services) w.services.pool = this.residents;
     }
     w.city.parking.forEach((s, i) => {
       const k = Math.floor(s.y / BUCKET) * 64 + Math.floor(s.x / BUCKET);
@@ -74,8 +77,8 @@ export class Population {
     for (const m of mooredBoats(w)) this.fixed.push({ ...m, veh: 0, readyAt: 0 });
     // A clerk behind every walk-in counter (world/interiors.ts), kept like the services' guards.
     for (const i of w.city.interiors) {
-      if (i.clerkArch && !this.residents?.hasCounter(i.place.lot)) this.guards.push({ x: i.clerk.x, y: i.clerk.y, angle: i.clerk.angle, arch: pedIndex(i.clerkArch), ped: 0, readyAt: 0, indoor: true });
-      for (const g of i.guards) this.guards.push({ x: g.spot.x, y: g.spot.y, angle: g.spot.angle, arch: pedIndex(g.arch), ped: 0, readyAt: 0, indoor: true });
+      if (i.clerkArch && !this.residents?.hasCounter(i.place.lot)) this.guards.push({ lot:i.place.lot, duty:w.services?.posts.has(i.place.lot + '/desk') ? 'desk' : undefined, x: i.clerk.x, y: i.clerk.y, angle: i.clerk.angle, arch: pedIndex(i.clerkArch), ped: 0, readyAt: 0, indoor: true });
+      for (const [n, g] of i.guards.entries()) this.guards.push({ lot:i.place.lot, duty:'interior-guard/' + n, x: g.spot.x, y: g.spot.y, angle: g.spot.angle, arch: pedIndex(g.arch), ped: 0, readyAt: 0, indoor: true });
     }
     for (const place of w.city.services) {
       const spec = SERVICES[place.spec];
@@ -96,7 +99,7 @@ export class Population {
         for (const g of spec.guards ?? []) {
           for (let n = 0; n < g.count; n++) {
             const at = spots[n % Math.max(1, spots.length)] ?? pad;
-            this.guards.push({ x: at.x + (n % 2 ? 10 : -10), y: at.y + 6, angle: n * 1.3, arch: pedIndex(g.archetype), ped: 0, readyAt: 0 });
+            this.guards.push({ lot:place.lot, duty:w.services ? 'guard/' + g.archetype + '/' + n : undefined, x: at.x + (n % 2 ? 10 : -10), y: at.y + 6, angle: n * 1.3, arch: pedIndex(g.archetype), ped: 0, readyAt: 0 });
           }
         }
         continue;
@@ -106,12 +109,12 @@ export class Population {
       for (const s of spec.spawns ?? []) {
         for (let n = 0; n < s.count; n++, k++) {
           const off = (k - ((spec.spawns!.reduce((a, b) => a + b.count, 0) - 1) / 2)) * (flies(VEHICLES[vehicleIndex(s.vehicle)]) ? 14 : 4.5);
-          this.fixed.push({ x: pad.x + rx * off, y: pad.y + ry * off, angle: pad.angle, type: vehicleIndex(s.vehicle), veh: 0, readyAt: 0 });
+          this.fixed.push({ managed: !!w.services && ['police','hospital','fire'].includes(spec.verb), x: pad.x + rx * off, y: pad.y + ry * off, angle: pad.angle, type: vehicleIndex(s.vehicle), veh: 0, readyAt: 0 });
         }
       }
       for (const g of spec.guards ?? []) {
         for (let n = 0; n < g.count; n++) {
-          this.guards.push({ x: place.x + rx * (2 + n * 1.5), y: place.y + ry * (2 + n * 1.5), angle: pad.angle + Math.PI, arch: pedIndex(g.archetype), ped: 0, readyAt: 0 });
+          this.guards.push({ lot:place.lot, duty:'guard/' + g.archetype + '/' + n, x: place.x + rx * (2 + n * 1.5), y: place.y + ry * (2 + n * 1.5), angle: pad.angle + Math.PI, arch: pedIndex(g.archetype), ped: 0, readyAt: 0 });
         }
       }
     }
@@ -177,6 +180,7 @@ export class Population {
       if (!s) continue;
       const arch = pedIndex(w.rng.weighted(pedPool(s.block.zone, s.block.district)).id);
       const spec = PEDS[arch];
+      if (w.services && emergencyBehaviour(spec.behaviour)) continue;
       const group = spec.behaviour === 'gang' ? w.rng.int(2, 4) : 1;
       for (let g = 0; g < group; g++) {
         const resident = spec.behaviour === 'civilian' ? this.residents?.nearby(s.spot.x, s.spot.y) : undefined;
@@ -228,6 +232,8 @@ export class Population {
       const pool = gang ? [...ZONES[zone].traffic, ...GANG_CARS] : ZONES[zone].traffic;
       const type = vehicleIndex(w.rng.weighted(pool).id);
       const sp = VEHICLES[type];
+      if (w.services && (sp.roles.some(role => role === 'police' || role === 'military') ||
+          w.services.units.some(u => u.model === sp.id))) continue;
       const gangRide = gang && sp.roles.includes('gang');
       const driver = this.driverFor(type, zone, gang);
       const civil = PEDS[driver].behaviour === 'civilian';
@@ -339,6 +345,7 @@ export class Population {
   private fixedSpawns(): void {
     const w = this.w;
     for (const [index, f] of this.fixed.entries()) {
+      if (f.managed) continue; // The station fleet supplies this vehicle. Keep legacy slot numbering.
       const slot = 'fixed:' + index;
       const near = w.nearestPlayerDist2(f.x, f.y);
       const v = f.veh ? w.vehicles.get(f.veh) : undefined;
@@ -368,6 +375,10 @@ export class Population {
     for (const g of this.guards) {
       const near = w.nearestPlayerDist2(g.x, g.y);
       const p = g.ped ? w.peds.get(g.ped) : undefined;
+      const post = g.duty && w.services?.posts.get(g.lot + '/' + g.duty);
+      if (post && p && !p.dead && w.services!.current(post) !== p.resident && p.ai?.task === 'stand') {
+        w.services!.release(p); g.ped = 0; continue;
+      }
       if (p?.dead) {
         // Keep the post assigned while medics can bring its occupant back.
         g.readyAt = w.time + Math.max(0, 120 - p.deadT);
@@ -377,8 +388,9 @@ export class Population {
       }
       if (!p) g.ped = 0;
       if (p && near > 300 * 300) { removePed(w, p); g.ped = 0; continue; }
-      if (!g.ped && near < 220 * 220 && (g.indoor || near > 60 * 60) && w.time >= g.readyAt) {
-        const np = spawnPed(w, g.arch, g.x, g.y, g.angle);
+      if (!g.ped && near < 220 * 220 && (post || g.indoor || near > 60 * 60) && w.time >= g.readyAt) {
+        const np = post ? w.services!.take(post, g.x, g.y) : spawnPed(w, g.arch, g.x, g.y, g.angle);
+        if (!np) continue;
         np.persistent = true;
         np.ai!.post = { x: g.x, y: g.y, angle: g.angle };
         setTask(np, 'stand');

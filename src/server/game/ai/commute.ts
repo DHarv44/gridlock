@@ -48,7 +48,15 @@ const routes = new WeakMap<Ped, { goal: Destination; steps: Waypoint[]; crossing
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 export function buildingAccess(w: World, lotId: number) {
-  const lot = w.city.lots[lotId], rect = lot.building!.rect;
+  const lot = w.city.lots[lotId];
+  if (!lot.building) {
+    const yard = impoundAt(w.city, lotId);
+    const place = w.city.services.find(p => p.lot === lotId);
+    const entrance = yard ? { x: yard.x + yard.fy * 5, y: yard.y - yard.fx * 5 } :
+      place ?? {x:(lot.rect.x0+lot.rect.x1)/2, y:(lot.rect.y0+lot.rect.y1)/2};
+    return { entrance, approach: entrance, indoors: false };
+  }
+  const rect = lot.building.rect;
   const interior = w.city.interiors.find(i => i.place.lot === lotId);
   let entrance: Point;
   let approach: Point;

@@ -114,6 +114,9 @@ function vehicleTask(w: World, p: Ped, dt: number): void {
   }
   if (p.seat !== 0) { passenger(w, p, v); return; }
   v.ctl.up = false; v.ctl.down = false;
+  if (v.waitingForCrew && ai.task !== 'pursue' && ai.task !== 'respond') {
+    v.ctl.throttle = v.ctl.steer = 0; v.ctl.handbrake = true; return;
+  }
   switch (ai.task) {
     case 'pursue': pursue(w, p, v, dt); break;
     case 'respond': respond(w, p, v, dt); break;
@@ -121,6 +124,20 @@ function vehicleTask(w: World, p: Ped, dt: number): void {
       if (ai.task !== 'drive') setTask(p, 'drive');
       if (ai.panicT > 0) ai.panicT -= dt;
       v.siren = false;
+      if (v.serviceGoal && ai.panicT <= 0) {
+        const goal = v.serviceGoal;
+        if (goal.bay && Math.hypot(v.body.x-goal.bay.x,v.body.y-goal.bay.y)<24) {
+          if (finishParking(w,v,goal.bay,dt)) { v.serviceParked = true; v.ctl.handbrake = true; v.ctl.throttle = 0; }
+        } else if (flies(v.spec)) {
+          const distance = driveTo(w,v,p,goal.x,goal.y,dt,{stopAt:5,ram:false});
+          if (goal.returning && distance < 12) { v.ctl.up = false; v.ctl.down = true; }
+        } else if (goal.returning) {
+          const remaining = Math.hypot(v.body.x - goal.x, v.body.y - goal.y);
+          driveTo(w,v,p,goal.x,goal.y,dt,{stopAt:6,ram:false,speed:remaining < 20 ? 5 : 14,
+            frontage:w.map.nearestSegment(goal.x,goal.y).seg});
+        } else cruise(w,v,p,dt);
+        break;
+      }
       if (flies(v.spec)) { v.ctl.down = true; v.ctl.throttle = 0; v.ctl.steer = 0; break; }
       const goal = ai.panicT > 0 ? undefined : p.commute;
       const spot = v.parkingTarget;
@@ -171,7 +188,13 @@ function pursue(w: World, p: Ped, v: Vehicle, dt: number): void {
   if (v.spec.weapons?.length) { gunner(w, p, v, pos, lethal); if (d > 12) return; }
   const tSlow = tv ? Math.hypot(tv.body.vx, tv.body.vy) < 2 : true;
   const mySlow = Math.hypot(v.body.vx, v.body.vy) < (goal.indoors ? 1 : 3);
-  const reach = goal.indoors ? 8 : tv ? 14 : lethal ? 20 : 12;
+  let reach = goal.indoors ? 8 : tv ? 14 : lethal ? 20 : 12;
+  if (goal.indoors && mySlow && d > reach && d < 22) {
+    // Another arriving unit can already occupy the door. Stop behind it and finish on foot.
+    w.vehiclesNear(goal.x, goal.y, 8, parked => {
+      if (parked !== v && Math.hypot(parked.body.vx, parked.body.vy) < 1) reach = 22;
+    });
+  }
   if (d < reach && tSlow && mySlow && !v.spec.weapons?.length) {
     v.ctl.throttle = 0; v.ctl.handbrake = true;
     crewExit(w, v, (c) => setTask(c, lethal || c.spec.behaviour === 'military' ? 'attack' : 'arrest', t!.id));
@@ -218,7 +241,7 @@ function respond(w: World, p: Ped, v: Vehicle, dt: number): void {
   v.siren = !!v.spec.siren;
   const goal = p.spec.behaviour === 'medic' ? streetGoal(w, ai.tx, ai.ty) : { x: ai.tx, y: ai.ty, frontage: undefined };
   const d = driveTo(w, v, p, goal.x, goal.y, dt, { stopAt: 9, ram: false, speed: 22, frontage: goal.frontage });
-  if (ai.t > 90) { setTask(p, 'drive'); return; }
+  if (ai.t > 90 && v.stationLot === undefined) { setTask(p, 'drive'); return; }
   if (d < 16 && Math.abs(forwardSpeed(v.body)) < 1.5) {
     const job = ai.target;
     const at = { x: ai.tx, y: ai.ty };

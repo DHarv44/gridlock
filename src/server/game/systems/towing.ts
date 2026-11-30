@@ -143,19 +143,26 @@ function useHeavyGate(w: World, truck: Vehicle) {
 }
 function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUnit: boolean, tractor = false) {
   const standby = tractor ? yard.tractorStand! : yard.standby;
+  const post = w.services?.posts.get(yard.lot + '/' + (tractor ? 'tractor' : heavyUnit ? 'heavy' : 'flatbed'));
   if (!service.job) {
     let v = service.truck;
     const driver = v && w.peds.get(v.seats[0]);
-    if (v && (!w.vehicles.has(v.id) || v.wrecked || v.burning >= 0 || !driver?.ai || driver.dead)) {
-      removeVehicle(w,v);
+    if (v && (!w.vehicles.has(v.id) || v.wrecked || v.burning >= 0 || driver?.player || (v.recoveryDriver && (!driver?.ai || driver.id !== v.recoveryDriver || driver.dead)))) {
+      const operator = w.peds.get(v.recoveryDriver ?? 0);
+      if (operator?.duty) w.services?.release(operator);
+      if (!v.seats.some(id => w.peds.get(id)?.player)) removeVehicle(w,v);
+      else { delete v.recoveryDriver; v.persistent = false; }
+
       delete service.returning; delete service.truck; service.atYardGate = false;
       v = undefined;
     }
     if (!v) {
       const type = vehicleIndex(tractor ? 'yardtractor' : heavyUnit ? 'wrecker' : 'towtruck');
       if ((!tractor && yard.reserved.some(i => w.registry.atSlot('parking:' + i))) || !parkingFits(w,VEHICLES[type],standby)) return;
+      const operator = post ? w.services!.take(post,standby.x,standby.y) : spawnPed(w,pedWith('civilian'),standby.x,standby.y);
+      if (!operator) return;
       v = spawnVehicle(w,type,standby.x,standby.y,standby.angle,heavyUnit ? 11 : 7,{publicService:true});
-      const operator = spawnPed(w,pedWith('civilian'),standby.x,standby.y);
+      v.stationLot = yard.lot;
       seatPed(w,operator,v,0);
       v.recoveryDriver = operator.id; v.persistent = true; v.ctl.handbrake = true;
       service.truck = v;
@@ -192,6 +199,18 @@ function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUni
     }
     v.ctl.throttle = v.ctl.steer = 0;
     v.ctl.handbrake = true;
+    if (post) {
+      const current = w.peds.get(v.recoveryDriver ?? 0);
+      if (current && current.resident !== w.services!.current(post)) {
+        w.services!.release(current);
+        delete v.recoveryDriver;
+      }
+      if (!v.recoveryDriver) {
+        const next = w.services!.take(post,standby.x,standby.y);
+        if (!next) return;
+        seatPed(w,next,v,0); v.recoveryDriver = next.id;
+      }
+    }
     if (w.time < service.scan) return;
     service.scan = w.time + 2;
     // Restore every pending call, then keep observing new incidents even when
@@ -302,9 +321,12 @@ function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUni
   delete service.job.clearance;
   const driver = w.peds.get(truck.seats[0]), record = w.registry.get(car);
   const target = w.city.parking[bay];
+  const boxed = !heavyUnit && !car.towedBy && w.time-lastMove.at > 50 &&
+    Math.hypot(truck.body.x-car.body.x,truck.body.y-car.body.y) < 20;
   if (!driver || driver.dead || truck.wrecked || truck.burning >= 0 || car.wrecked || !record ||
-    !w.vehicles.has(truck.id) || !w.vehicles.has(car.id) || car.burning >= 0 || !empty(car) || w.time - lastMove.at > 300 ||
+    !w.vehicles.has(truck.id) || !w.vehicles.has(car.id) || car.burning >= 0 || !empty(car) || boxed || w.time - lastMove.at > 300 ||
     (!car.towedBy && (legallyParked(w, car) || !!car.spec.hitch !== (record.trailerBay !== undefined)))) {
+    if (boxed) service.since.set(car.vin,w.time+30); // Try other calls while the junction clears.
     car.persistent = originalPersistent;
     car.body.alt = 0;
     delete car.towedBy; delete car.liftedEnd; delete truck.wheelLoad; delete truck.forkReach; delete truck.forkHeight; delete truck.recoveryPose;

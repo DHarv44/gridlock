@@ -1,0 +1,132 @@
+// Exercise a legacy room, three real shift rosters, precinct beats and an ambulance call spanning handoff.
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { RULES, SERVICES, SERVICE_CALLS, UNIVERSE, WANTED, pedWith } from '../src/shared/packs';
+import { SHOP_SHIFTS } from '../src/shared/shopHours';
+import { World } from '../src/server/game/world';
+import { createCensus } from '../src/server/game/census';
+import { inspectEntity } from '../src/server/game/inspection';
+import { spawnPed } from '../src/server/game/factory';
+import { updateAi } from '../src/server/game/ai/brain';
+import { updateNpcPeds, updateVehicles } from '../src/server/game/systems/movement';
+import { updateTowing } from '../src/server/game/systems/towing';
+import { StationFleet } from '../src/server/game/systems/stationFleet';
+import { Dispatch } from '../src/server/game/systems/dispatch';
+
+const dir = mkdtempSync(join(tmpdir(), 'gridlock-duty-'));
+process.env.GRIDLOCK_DATA = dir;
+try {
+  const { Room } = await import('../src/server/room');
+  const { saveRoom, SAVE_VERSION } = await import('../src/server/persist');
+  const seed = RULES.citySeed, code = 'DUTY';
+  const legacy = createCensus(new World(seed).city, seed);
+  saveRoom(code, { version: SAVE_VERSION, universe: UNIVERSE.id, seed, gameMinutes: 839, owners: [], profiles: {}, census: legacy });
+  const room = new Room(code, seed), w = room.world, staff = w.services!;
+  const roster = (room: InstanceType<typeof Room>) => [...room.world.services!.posts.values()].map(p =>
+    [p.lot, p.key, ...p.staff.map(r => [r!.id, r!.household, r!.identity!.name, r!.job!.start])]);
+  const ids = new Set<number>();
+  for (const post of staff.posts.values()) {
+    assert.deepEqual(post.staff.map(r => r!.job!.start), SHOP_SHIFTS.continuous);
+    for (const r of post.staff) {
+      assert(r?.identity && r.job?.duration === 480 && r.job.lot === post.lot && r.job.post === post.key);
+      assert(!ids.has(r.id) && room.census.households[r.household - 1].surname);
+      ids.add(r.id);
+    }
+    for (const [minute, slot] of [[359, 2], [360, 0], [839, 0], [840, 1], [1319, 1], [1320, 2], [0, 2]]) {
+      w.gameMinutes = minute; assert.equal(staff.current(post), post.staff[slot]);
+    }
+  }
+  w.gameMinutes = 839;
+  room.persist();
+  const reopened = new Room(code, seed);
+  assert.deepEqual(roster(reopened), roster(room));
+  const secondWorld = reopened.world, restored = secondWorld.services!;
+  const reserveTest = new StationFleet(secondWorld, restored);
+  reserveTest.update();
+  const precinct = secondWorld.city.services.find(p => SERVICES[p.spec].verb === 'police')!;
+  const local = restored.units.filter(u => u.kind === 'patrol' && u.lot === precinct.lot);
+  const first = reserveTest.dispatch(WANTED[0].squads[0].squad, 'w1:0', 10, precinct, () => {});
+  const backup = reserveTest.dispatch(WANTED[0].squads[0].squad, 'w1:0', 10, precinct, () => {});
+  assert(first && local.some(u => u.squad === first.id), 'routine calls use the local precinct');
+  assert(backup && !local.some(u => u.squad === backup.id), 'reserve officers cover a second request');
+  assert(local.some(u => secondWorld.squads.get(u.squad!)?.key === 'patrol'));
+
+  const observer = room.join('Observer', { send() { }, close() { } });
+  if (typeof observer === 'string') throw Error(observer);
+  room.stop();
+  const dispatch = new Dispatch(w);
+  dispatch.update(1);
+  for (const station of w.city.services.filter(s => SERVICES[s.spec].verb === 'police')) {
+    const pair = staff.units.filter(u => u.lot === station.lot && u.kind === 'patrol');
+    assert.equal(pair.length, 2);
+    assert.notDeepEqual(pair[0].beat[0], pair[1].beat[0]);
+    for (const u of pair) {
+      const sq = w.squads.get(u.squad!)!;
+      assert.equal(sq.members.length, u.posts.length);
+      assert.equal(w.vehicles.get(sq.vehicle)!.stationLot, station.lot);
+      sq.members.forEach((id, i) => assert.equal(w.peds.get(id)!.resident, u.posts[i].staff[0]));
+    }
+  }
+  for (const kind of ['medic', 'fire'] as const) {
+    const units = staff.units.filter(u => u.kind === kind);
+    assert.equal(units.length, Math.min(SERVICE_CALLS[kind].maxActive,
+      w.city.services.filter(s => SERVICES[s.spec].verb === (kind === 'medic' ? 'hospital' : 'fire')).length));
+    assert(units.every(u => u.vehicle && !u.squad && !w.vehicles.get(u.vehicle)!.seats.some(Boolean)));
+  }
+  updateTowing(w, 1 / 30);
+  const trucks = [...w.vehicles.values()].filter(v => v.recoveryDriver);
+  if (UNIVERSE.id === 'bayhaven') assert.equal(trucks.length, 3);
+  const operators = trucks.map(v => w.peds.get(v.recoveryDriver!)!.resident!);
+  for (const v of trucks) {
+    const rows = Object.fromEntries(inspectEntity(w, room.census, v.id)!.rows);
+    assert.match(rows.Job, /operator.*06:00–14:00/);
+    assert.match(rows.Home, /Lot \d+, unit \d+/);
+    assert.notEqual(rows.Family, 'Unknown');
+  }
+
+  const hospital = w.city.services.find(s => SERVICES[s.spec].verb === 'hospital')!;
+  const near = w.map.nearestNode(hospital.x + 100, hospital.y + 75);
+  const patient = spawnPed(w, pedWith('civilian'), near.x + 9, near.y + 9);
+  patient.dead = true; patient.deadT = 4;
+  Object.assign(w.peds.get(observer.pid)!.body, { x: patient.body.x + 46, y: patient.body.y + 20 });
+  w.rebuildHashes(); dispatch.update(1);
+  const ambulance = staff.units.find(u => u.kind === 'medic' && u.squad)!;
+  const call = w.squads.get(ambulance.squad!)!;
+  const crew = call.members.map(id => w.peds.get(id)!.resident!);
+  w.gameMinutes = 840; w.time++; dispatch.update(1); updateTowing(w, 1 / 30);
+  assert.deepEqual(call.members.map(id => w.peds.get(id)!.resident), crew);
+  assert(crew.every(r => r.job!.start === 360));
+  for (const [i, v] of trucks.entries()) {
+    assert.equal(w.peds.get(v.recoveryDriver!)!.resident!.job!.start, 840);
+    const walker = staff.pool.live(operators[i])!;
+    assert.equal(walker.commute!.lot, room.census.households[operators[i].household - 1].lot);
+  }
+  // A returning patrol does not take its precinct's second car off its beat.
+  for (const u of staff.units.filter(u => u.kind === 'patrol' && u.returning)) {
+    assert(staff.units.some(other => other.lot === u.lot && other.kind === 'patrol' && other.squad && !other.returning));
+  }
+  if (UNIVERSE.id === 'bayhaven') {
+    const dt = 1 / 30;
+    const relieved = () => staff.units.filter(u => u.kind === 'patrol').every(u => {
+      const car = w.vehicles.get(u.vehicle ?? 0), driver = car && w.peds.get(car.seats[0]);
+      return driver?.resident?.job?.start === 840;
+    });
+    for (let tick = 0; tick < 30 * 480 && (ambulance.squad || !relieved()); tick++) {
+      w.time += dt; w.rebuildHashes(); updateAi(w, dt);
+      updateNpcPeds(w, dt); updateVehicles(w, dt); w.rebuildHashes(); dispatch.update(dt);
+    }
+    assert(relieved(), 'both patrol crews at every precinct rotate back onto their beats');
+    assert(patient.revived, 'the original crew reaches and treats the patient');
+    assert(!ambulance.squad, 'both medics reboard and return their ambulance to the hospital');
+    assert.equal(ambulance.vehicle, call.vehicle);
+    assert(operators.some(r => r.occupiedLot === room.census.households[r.household - 1].lot),
+      'an outgoing recovery operator reaches their home');
+    for (const r of crew) {
+      const walker = staff.pool.live(r)!;
+      assert.equal(walker.commute!.lot, room.census.households[r.household - 1].lot);
+    }
+  }
+  console.log('Emergency census, three shifts, precinct coverage, station caps, handoff and vehicle reuse passed.');
+} finally { rmSync(dir, { recursive: true, force: true }); }

@@ -1566,6 +1566,9 @@ const participating = new WeakMap<Vehicle, number>();
 const reverseMove = {speed: -2, steer: 0};
 
 interface HitchRecovery {
+  retreat?: {x: number; y: number};
+  noRoomSince?: number;
+  lastRetreat?: number;
   since: number; x: number; y: number; retryAt?: number;
   back?: { x: number; y: number }; plan?: Maneuver; side: number;
 }
@@ -1630,6 +1633,22 @@ export function recoverPickup(w: World, job: Pickup, dt: number): boolean {
     state.x = b.x; state.y = b.y; state.since = w.time;
   }
 
+  // The pickup can sit immediately in front of the cab with cross traffic on both sides.
+  // Make room behind the truck first instead of continually aiming at the blocked vehicle.
+  if (state.retreat) {
+    const hx = Math.cos(b.angle), hy = Math.sin(b.angle);
+    const step = waypoint(state.retreat.x, state.retreat.y, hx, hy);
+    step.onStreet = true;
+    if (Math.hypot(b.x-state.retreat.x,b.y-state.retreat.y) > 0.6 &&
+        rollout(w,truck,b,reverseMove,8,step,surroundings(w,truck))) {
+      truck.ctl.throttle = throttle(b,-2); truck.ctl.steer = 0; truck.ctl.handbrake = false;
+      reserveTowCorner(w,truck,[state.retreat]);
+      return true;
+    }
+    delete state.retreat;
+    state.lastRetreat = w.time;
+    state.retryAt = 0;
+  }
   if (!state.plan && w.time < (state.retryAt ?? 0)) { waitForPass(truck); return true; }
   if (!state.plan || w.time - state.since > 8) {
     const bearing = Math.atan2(car.body.y - b.y, car.body.x - b.x);
@@ -1670,7 +1689,19 @@ export function recoverPickup(w: World, job: Pickup, dt: number): boolean {
     }
     state.side++; state.since = w.time; state.retryAt = w.time + 0.75;
   }
-  if (!state.plan) return false;
+  if (!state.plan) {
+    state.noRoomSince ??= w.time;
+    if (w.time-state.noRoomSince >= 4 && w.time-(state.lastRetreat ?? -99) >= 8 && w.map.onRoad(b.x,b.y)) {
+      const hx=Math.cos(b.angle), hy=Math.sin(b.angle);
+      const step=waypoint(b.x-4*hx,b.y-4*hy,hx,hy);
+      step.onStreet=true;
+      if (rollout(w,truck,b,reverseMove,22,step,surroundings(w,truck))) {
+        state.retreat={x:b.x-4*hx,y:b.y-4*hy}; delete state.noRoomSince;
+      }
+    }
+    return false;
+  }
+  delete state.noRoomSince;
   if (state.back && Math.hypot(b.x - state.back.x, b.y - state.back.y) < 3 &&
       rollout(w, truck, b, reverseMove, 5, state.plan, surroundings(w, truck))) {
     truck.ctl.throttle = throttle(b, -2); truck.ctl.steer = 0; truck.ctl.handbrake = false;

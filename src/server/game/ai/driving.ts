@@ -107,10 +107,11 @@ function extend(w: World, d: DriveState, goal?: Destination, avoidExit?: number)
   let r = w.rng.next() * weights.reduce((a, b) => a + b, 0);
   let pick = options[0];
   for (let k = 0; k < options.length; k++) { r -= weights[k]; if (r <= 0) { pick = options[k]; break; } }
-  if (goal) {
+  if (goal || d.patrolTarget) {
     // Prefer a legal exit leading toward the destination. Only plan when extending the lane path.
-    const frontage = goal.parkingStreet ?? goal.street;
-    const positive = frontage.axis === 'h' ? goal.pullOver.y > frontage.y0 : goal.pullOver.x < frontage.x0;
+    const frontage = goal ? goal.parkingStreet ?? goal.street : w.map.nearestSegment(d.patrolTarget!.x,d.patrolTarget!.y).seg;
+    const point = goal?.pullOver ?? d.patrolTarget!;
+    const positive = frontage.axis === 'h' ? point.y > frontage.y0 : point.x < frontage.x0;
     const target = w.city.nodes[positive ? frontage.a : frontage.b];
     const route = findRoute(w, node.id, target.id);
     const desired = route.length > 1 ? segBetween(w, node.id, route[1])?.id : frontage.id;
@@ -473,6 +474,7 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   if (goal?.publicLot && !panic && enterLot(w, v, goal, dt)) return;
   if (!ai.drive) ai.drive = newDrive(w, v);
   const d = ai.drive;
+  d.patrolTarget = v.serviceGoal;
   const feeder = v.feeder && feederRoute(w.city);
   if (feeder) d.serviceRoads = feeder.roads;
   if (d.sampledAt !== undefined && w.time - d.sampledAt < 0.2 && d.stoppedSince !== undefined &&

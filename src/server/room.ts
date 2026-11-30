@@ -68,7 +68,7 @@ export class Room {
     if (save) { w.gameMinutes = save.gameMinutes; w.gameDay = save.gameDay ?? 0; }
     this.profiles = Object.assign(Object.create(null), save?.profiles);
     w.registry.load(save?.vehicles ?? []);
-    this.pop = new Population(w, this.census);
+    this.pop = new Population(w, this.census, true);
     this.dispatch = new Dispatch(w);
     this.econ = new Economy(w);
     this.missions = new Missions(w);

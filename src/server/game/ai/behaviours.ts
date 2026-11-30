@@ -80,6 +80,7 @@ function lawPerceive(w: World, p: Ped, military: boolean): void {
     }
     if (pl.wanted === 0 || d > 60) continue;
     if (military && !soldierHostile(w, p, t)) continue;
+    if (w.services && ai.squad && !w.squads.get(ai.squad)?.player && !w.services.canLeaveBeat(ai.squad)) continue;
     if (w.statics.raycast(pos.x, pos.y, tp.x, tp.y, 1.4) && d > 12) continue;
     engage(w, p, t, pl.lethal || military);
     return;

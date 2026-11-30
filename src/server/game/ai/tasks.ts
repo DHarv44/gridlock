@@ -243,8 +243,17 @@ export function extinguish(w: World, p: Ped, dt: number): boolean {
 export function returnToVehicle(w: World, p: Ped, dt: number): boolean {
   const v = w.vehicles.get(p.ai!.target);
   if (!v || v.wrecked || p.ai!.t > 30) return true;
-  const d = moveToward(w, p, v.body.x, v.body.y, p.spec.runSpeed, dt);
-  if (d > Math.max(v.spec.length, v.spec.width) / 2 + 1.4) return false;
+  // Approach the door from outside. Pedestrian navigation correctly treats the vehicle centre as blocked.
+  const b = v.body, c = Math.cos(b.angle), s = Math.sin(b.angle);
+  const dx = p.body.x - b.x, dy = p.body.y - b.y;
+  const side = (dy * c - dx * s >= 0 ? 1 : -1) * (v.spec.width / 2 + 0.9);
+  const along = Math.max(-v.spec.length * 0.3, Math.min(v.spec.length * 0.3, dx * c + dy * s));
+  const door = {x: b.x + along * c - side * s, y: b.y + along * s + side * c};
+  moveToward(w, p, door.x, door.y, p.spec.runSpeed, dt);
+  if (Math.hypot(door.x - p.body.x, door.y - p.body.y) > 1.65 ||
+      w.statics.raycast(p.body.x, p.body.y, door.x, door.y, 1.2)) return false;
+  const driver = v.authorizedDriver && w.peds.get(v.authorizedDriver);
+  if (p.duty && !v.seats[0] && driver && driver !== p && !driver.dead) return false;
   const seat = v.seats[0] ? freeSeat(v, 1) : 0;
   if (seat < 0) return true;
   seatPed(w, p, v, seat);

@@ -1,8 +1,12 @@
 // Headless check that police can't be shaken off by stepping into a shop: on foot they go in through
 // the door (and back out after you), a patrol car drives to the door and its crew goes in, and they
 // follow you up a tower's lift. `npx tsx scripts/indoors.ts`
-export {};
-process.env.GRIDLOCK_DATA = 'data-smoke/indoors';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+const dir = mkdtempSync(join(tmpdir(), 'gridlock-indoor-chase-'));
+process.env.GRIDLOCK_DATA = dir;
+process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
 const { Room } = await import('../src/server/room');
 const { RULES, SERVICES, pedIndex, vehicleIndex } = await import('../src/shared/packs');
 const { spawnPed, spawnVehicle, seatPed } = await import('../src/server/game/factory');

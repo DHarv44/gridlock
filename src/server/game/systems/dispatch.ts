@@ -10,6 +10,7 @@ import { setTask } from '../ai/tasks';
 import type { Squad } from '../entities';
 import { seatPed, spawnPed, spawnVehicle } from '../factory';
 import type { World } from '../world';
+import { StationFleet } from './stationFleet';
 import { laneSpawn } from './spawnPoints';
 
 // Bound a stalled response so a still-active incident can request a fresh crew.
@@ -21,13 +22,14 @@ export class Dispatch {
   /** Player id -> the wanted level they last rose to, and when. */
   private reached = new Map<number, { level: number; t: number }>();
 
-  constructor(private w: World) {}
+  private fleet?: StationFleet;
+  constructor(private w: World) { if (w.services) this.fleet = new StationFleet(w,w.services); }
 
   update(dt: number): void {
     this.timer -= dt;
     if (this.timer > 0) return;
     this.timer = 1;
-    this.cleanup();
+    if (this.fleet) this.fleet.update(); else this.cleanup();
     for (const pl of this.w.players.values()) {
       // When each player reached their current level: its units take a while to get going.
       const at = this.reached.get(pl.id);
@@ -42,6 +44,7 @@ export class Dispatch {
 
   private spawnSquad(spec: SquadSpec, key: string, player: number, near: { x: number; y: number }, task: (driver: number) => void): Squad | null {
     const w = this.w;
+    if (this.fleet) return this.fleet.dispatch(spec,key,player,near,task);
     const type = vehicleIndex(spec.vehicle);
     const vs = VEHICLES[type];
     let x: number, y: number, angle: number, alt = 0;
@@ -109,7 +112,7 @@ export class Dispatch {
       const goal = streetGoal(w, x, y);
       const squad = this.spawnSquad(call.squad, 'medic', 0, goal, d => setTask(w.peds.get(d)!, 'respond', 0, x, y));
       if (squad) {
-        squad.incident = { target: 0, x, y, expires: w.time + MEDICAL_TIMEOUT };
+        squad.incident = { target: 0, x, y, expires: w.time + (this.fleet ? 3 : 1) * MEDICAL_TIMEOUT };
         active.push(squad);
       }
     }
@@ -124,7 +127,7 @@ export class Dispatch {
       if (active.some(s => s.incident!.target === target || dist2(x, y, s.incident!.x, s.incident!.y) < 25 * 25)) return;
       const squad = this.spawnSquad(call.squad, 'fire', 0, { x, y }, (d) => setTask(w.peds.get(d)!, 'respond', 0, x, y));
       if (squad) {
-        squad.incident = { target, x, y, expires: w.time + SERVICE_TIMEOUT };
+        squad.incident = { target, x, y, expires: w.time + (this.fleet ? 3 : 1) * SERVICE_TIMEOUT };
         active.push(squad);
       }
     };

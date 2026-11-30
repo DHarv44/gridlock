@@ -15,7 +15,7 @@ import { World } from '../src/server/game/world';
 import { impound } from '../src/shared/world/impound';
 import { pedIndex, vehicleIndex, VEHICLES } from '../src/shared/packs';
 import { removeVehicle, spawnVehicle, seatPed, spawnPed, unseatPed } from '../src/server/game/factory';
-import { activeTow, towStatus, updateTowing } from '../src/server/game/systems/towing';
+import { activeTow, recoveryMarker, towStatus, updateTowing } from '../src/server/game/systems/towing';
 import { updateVehicles, updateNpcPeds } from '../src/server/game/systems/movement';
 import { resolveContacts } from '../src/server/game/systems/contacts';
 import { updateAi } from '../src/server/game/ai/brain';
@@ -1018,3 +1018,31 @@ for (const control of ['queue', 'red', 'stop']) {
   assert(rejoined && parked && collected && registration.slot && yard.bays.includes(registration.impoundBay!),
     'stranded flatbed rejoins the road, parks in the yard and delivers the waiting car');
 }
+
+// A flatbed boxed in beside an intersection pickup releases the VIN and remains visible on its return.
+{
+  const city = new World(1337), lot = impound(city.city)!;
+  const crossing = city.map.nearestNode(lot.x+180,lot.y);
+  const abandoned = spawnVehicle(city,vehicleIndex('sedan'),crossing.x,crossing.y,0,-1,{owner:'house:1'});
+  updateTowing(city,1/30);
+  const bed = [...city.vehicles.values()].find(v => v.spec.id === 'towtruck')!;
+  const observe = (time: number) => { city.time = time; city.rebuildHashes(); updateTowing(city,1/30); };
+  observe(21);
+  assert(activeTow(city));
+  Object.assign(bed.body,{x:crossing.x-7,y:crossing.y,angle:0});
+  delete bed.departureBay;
+  let blocker: number | undefined;
+  for (const [dx,dy] of [[-6.5,0],[0,2.7],[0,-2.7]]) {
+    const car = spawnVehicle(city,vehicleIndex('sedan'),bed.body.x+dx,bed.body.y+dy,0);
+    blocker = car.id;
+    seatPed(city,spawnPed(city,pedIndex('civilian'),car.body.x,car.body.y),car,0);
+  }
+  observe(22); observe(50); observe(71);
+  assert(activeTow(city) && city.vehicles.has(blocker!));
+  observe(73);
+  assert.equal(city.registry.get(abandoned)!.towReservation,undefined);
+  assert.equal(abandoned.towedBy,undefined);
+  assert.equal(recoveryMarker(city,'regular')?.state,'returning');
+  assert(city.vehicles.has(bed.id) && city.vehicles.has(abandoned.id));
+}
+console.log('A blocked flatbed yields the pickup and retains its map marker.');
