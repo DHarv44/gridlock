@@ -9,6 +9,7 @@ import { hasStopSign } from '../../shared/world/traffic';
 import { WORLD } from '../../shared/world/worldSpec';
 import { tileKey } from './instancing';
 
+const CURB_RED = '#c23e36', CURB_HALF_STRIPE = 0.12;
 const WHITE = '#e8e6df', YELLOW = '#e2b93b';
 const CROSSWALK = '#d1cfc9', PARKING_EDGE = '#92928e', STALL = '#a3a49d';
 
@@ -29,6 +30,9 @@ export function buildRoadMarkings(scene: THREE.Scene, map: CityMap): void {
     tile.indices.push(i, i + 1, i + 2, i, i + 2, i + 3);
   };
 
+  // Match the two painted approaches to each quadrant of a junction.
+  type Tip = { x: number; y: number };
+  const corners = new Map<string, { h?: Tip; v?: Tip }>();
   const zones = curbZones(map);
   const city = map.city;
   for (const s of city.segs) {
@@ -46,7 +50,17 @@ export function buildRoadMarkings(scene: THREE.Scene, map: CityMap): void {
       const from = Math.max(start, z.from), to = Math.min(end, z.to);
       if (to <= from) continue;
       const offset = z.side * (s.width/2 - 0.15);
-      strip(from, to, offset - 0.12, 0.24, '#c23e36');
+      strip(from, to, offset - CURB_HALF_STRIPE, 2 * CURB_HALF_STRIPE, CURB_RED);
+      for (const node of [a, b]) {
+        const first = node === a, direction = first ? 1 : -1;
+        if (first ? from !== start : to !== end) continue;
+        const key = horizontal ? [node.id, direction, z.side] : [node.id, z.side, direction];
+        const id = key.join(',');
+        const corner = corners.get(id) ?? {};
+        const at = first ? from : to;
+        corner[s.axis] = horizontal ? { x: at, y: s.y0 + offset } : { x: s.x0 + offset, y: at };
+        corners.set(id, corner);
+      }
     }
     const line = (off: number, width: number, color: string, dash = Infinity, gap = 0) => {
       for (let at = start; at < end; at += dash + gap) {
@@ -87,6 +101,18 @@ export function buildRoadMarkings(scene: THREE.Scene, map: CityMap): void {
         strip(at, at + 2.4, off, 0.6, CROSSWALK);
       }
     }
+  }
+
+  for (const { h, v } of corners.values()) {
+    if (!h || !v) continue;
+    // The horizontal leg owns the square at the bend. Butt the vertical leg
+    // against it so the quads meet without overlapping at the same depth.
+    const bendX = v.x + Math.sign(v.x - h.x) * CURB_HALF_STRIPE;
+    const bendY = h.y + Math.sign(v.y - h.y) * CURB_HALF_STRIPE;
+    rect(Math.min(h.x, bendX), h.y - CURB_HALF_STRIPE,
+      Math.abs(h.x - bendX), 2 * CURB_HALF_STRIPE, CURB_RED);
+    rect(v.x - CURB_HALF_STRIPE, Math.min(v.y, bendY),
+      2 * CURB_HALF_STRIPE, Math.abs(v.y - bendY), CURB_RED);
   }
 
   for (const lot of city.lots) {
