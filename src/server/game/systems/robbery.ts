@@ -4,6 +4,7 @@
 // alarm puts you on RULES.robWanted stars. Look away too long, shoot them, or leave, and it's over.
 // Some clerks go for a gun instead (`fightBack`). Tills refill over RULES.tillRefill; a business
 // another player owns is robbed from its safe, and the owner hears about it.
+import { counterClosed } from '../../../shared/shopHours';
 import { angleDiff, dist } from '../../../shared/math';
 import { PROPERTIES, RULES, SERVICES, WANTED, WEAPONS, weaponIndex } from '../../../shared/packs';
 import type { RobberySpec } from '../../../shared/packs/types';
@@ -39,9 +40,12 @@ export class Robberies {
 
   /** The clerk working this counter, if they're there (and alive). */
   private clerkOf(i: Interior): Ped | undefined {
+    const place = i.property ? PROPERTIES[i.place.spec] : SERVICES[i.place.spec];
+    if (counterClosed(place.counterHours, this.w.gameMinutes)) return;
     let found: Ped | undefined;
     this.w.pedsNear(i.clerk.x, i.clerk.y, 3, (p) => {
-      if (!found && !p.dead && !p.player && p.spec.id === i.clerkArch) found = p;
+      if (!found && !p.dead && !p.player && p.spec.id === i.clerkArch &&
+          p.ai?.post?.x === i.clerk.x && p.ai.post.y === i.clerk.y) found = p;
     });
     return found;
   }

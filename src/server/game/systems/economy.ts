@@ -1,4 +1,5 @@
 // Money: pickups, shops, dealers, garages, properties, respray, chop shop, business income.
+import { counterClosed } from '../../../shared/shopHours';
 import { dist } from '../../../shared/math';
 import { newBody, emptyControls } from '../../../shared/sim/physics';
 import { parkingFits } from '../ai/parking';
@@ -121,6 +122,10 @@ export class Economy {
     const reach = Math.min(dist(pos.x, pos.y, place.x, place.y), place.pad ? dist(pos.x, pos.y, place.pad.x, place.pad.y) : Infinity,
       place.counter ? dist(pos.x, pos.y, place.counter.x, place.counter.y) : Infinity);
     if (reach > 12) return 'Too far away.';
+    if (!isProperty) {
+      const closed = counterClosed(SERVICES[place.spec].counterHours, w.gameMinutes);
+      if (closed) return closed;
+    }
     // Carried cash first; the bank covers the rest.
     const pay = (price: number) => {
       if (pl.cash + pl.bank < price) return false;

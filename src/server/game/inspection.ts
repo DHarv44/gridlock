@@ -18,6 +18,7 @@ function activity(w: World, p: Ped): string {
   const v = w.vehicles.get(p.vehicle);
   if (v && p.seat > 0) return 'Riding as a passenger';
   if (v?.recoveryDriver === p.id) return towActivity(w, v);
+  if (p.resident?.job?.role === 'clerk' && p.ai?.task === 'stand' && p.ai.post) return 'Working the counter';
   if (p.ai && p.ai.task !== 'wander' && p.ai.task !== 'drive') return tasks[p.ai.task];
   if (v?.feeder && v.feeder.dwell > 0) return 'At a bus stop';
   if (v?.departureBay !== undefined) return 'Pulling out of a parking space';
@@ -32,6 +33,11 @@ function activity(w: World, p: Ped): string {
     return 'Driving';
   }
   if (p.collectingVin) return p.commute?.urgentPickup ? 'Collecting a vehicle from the heavy recovery yard' : 'Collecting a vehicle';
+  if (p.resident?.job?.role === 'clerk') {
+    if (p.arrivedAt === p.resident.job.lot) return 'Waiting for shift';
+    if (p.arrivedAt !== undefined) return 'At home';
+    if (p.commute && p.commute.lot !== p.resident.job.lot) return 'Walking home';
+  }
   if (p.arrivedAt !== undefined) return p.arrivedAt === p.resident?.job?.lot ? 'At work' : 'At destination';
   if (p.railTrip || p.busTrip) return p.railTrip ? 'Taking the train' : 'Taking the bus';
   if (p.commute) return p.commute.lot === p.resident?.job?.lot ? 'Walking to work' : 'Walking to destination';
@@ -67,7 +73,7 @@ function personRows(w: World, census: Census, p: Ped): Inspection['rows'] {
   return [
     ['Activity', activity(w, p)],
     ['Gender', gender === 'male' ? 'Male' : gender === 'female' ? 'Female' : 'Unknown'],
-    ['Job', towOperator ? 'Tow operator' : job ? address(w, job.lot) + ' · ' + clock(job.start) + '–' + clock(job.start + job.duration)
+    ['Job', towOperator ? 'Tow operator' : job ? (job.role === 'clerk' ? 'Clerk · ' : '') + address(w, job.lot) + ' · ' + clock(job.start) + '–' + clock(job.start + job.duration)
       : r ? 'No assigned job' : p.spec.name],
     ...(house ? householdRows(w, census, house, r.id) : [['Family', 'Unknown'], ['Home', 'Unknown'], ['Household vehicles', 'Unknown']] as Inspection['rows']),
   ];

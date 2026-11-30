@@ -1,4 +1,5 @@
 // Finds the shop/property the player is standing at and drives its pane.
+import { counterClosed, HOURS_LABEL } from '../../shared/shopHours';
 import { PROPERTIES, SERVICES } from '../../shared/packs';
 import { Mode, type Profile, type YouState } from '../../shared/protocol';
 import { VERBS, verbOf } from '../../shared/verbs';
@@ -19,7 +20,7 @@ export class Interact {
   /** ATMs as places to walk up to (verb 'atm'; id -1 - the ATM's id, which the server expects). */
   private atms: Place[];
 
-  constructor(private city: City, private pane: Pane) {
+  constructor(private city: City, private pane: Pane, private minutes: () => number) {
     this.atms = atmsOf(city).map((a) => ({ id: -1 - a.id, lot: -1, verb: 'atm', spec: -1, x: a.x, y: a.y, name: 'ATM' }));
     // Every elevator stop (lobby and each floor, in world coords): id the interior, lot the floor, spec
     // the floors above. Stairwells are walked, not picked from a menu (world/stairs.ts).
@@ -64,11 +65,14 @@ export class Interact {
 
   promptText(s: Spot | null, owners: Map<number, string>, profile: Profile): string | null {
     if (!s) return null;
-    if (!s.property) return s.place.name;
+    const service = SERVICES[s.place.spec], spec = PROPERTIES[s.place.spec];
+    const hours = s.property ? spec.counterHours : service?.verb === s.place.verb ? service.counterHours : undefined;
+    const status = hours ? ' · ' + (counterClosed(hours, this.minutes()) ?? HOURS_LABEL[hours]) : '';
+    const name = s.place.name + status;
+    if (!s.property) return name;
     const owner = owners.get(s.place.id);
-    const spec = PROPERTIES[s.place.spec];
-    if (!owner) return `${s.place.name} · for sale $${spec.price.toLocaleString('en-US')}`;
-    return profile.owned.includes(s.place.id) ? `${s.place.name} · yours` : `${s.place.name} · owned by ${owner}`;
+    if (!owner) return `${name} · for sale $${spec.price.toLocaleString('en-US')}`;
+    return profile.owned.includes(s.place.id) ? `${name} · yours` : `${name} · owned by ${owner}`;
   }
 
   toggle(you: () => YouState, profile: () => Profile, owners: Map<number, string>, buy: Buy): void {
@@ -79,7 +83,7 @@ export class Interact {
     this.pane.onClose = () => { this.openSpot = null; };
     this.pane.open(() => s.property
       ? propertyContent(s.place, you(), profile(), owners.get(s.place.id) ?? null, buy)
-      : serviceContent(s.place, you(), buy));
+      : serviceContent(s.place, you(), buy, this.minutes()));
   }
 
   /** Paint shop pad the menu last opened for; it opens once per visit, not again until you leave. */

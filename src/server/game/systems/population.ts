@@ -16,6 +16,7 @@ import { gangCarColor, gangMember, pedPool, turfGang } from '../../../shared/wor
 import { laneSpawn, pedSpawn } from './spawnPoints';
 import { groundOf } from '../../../shared/world/levels';
 import { HouseholdParking } from '../householdParking';
+import { shopCounters } from '../shopStaff';
 import { ResidentPool } from '../residentPool';
 import type { Census } from '../census';
 import { mooredBoats } from './moorings';
@@ -54,9 +55,10 @@ export class Population {
         if (r.occupiedLot !== undefined && !w.map.hasLot(r.occupiedLot)) delete r.occupiedLot;
         if (r.walk && !w.map.hasLot(r.walk.lot)) delete r.walk;
       }
+      const counters = shopCounters(w, census);
       w.registry.setCensus(census);
       if (UNIVERSE.id === 'bayhaven') this.parking = new HouseholdParking(w, census);
-      this.residents = new ResidentPool(w, census, this.parking);
+      this.residents = new ResidentPool(w, census, this.parking, counters);
     }
     w.city.parking.forEach((s, i) => {
       const k = Math.floor(s.y / BUCKET) * 64 + Math.floor(s.x / BUCKET);
@@ -72,7 +74,7 @@ export class Population {
     for (const m of mooredBoats(w)) this.fixed.push({ ...m, veh: 0, readyAt: 0 });
     // A clerk behind every walk-in counter (world/interiors.ts), kept like the services' guards.
     for (const i of w.city.interiors) {
-      if (i.clerkArch) this.guards.push({ x: i.clerk.x, y: i.clerk.y, angle: i.clerk.angle, arch: pedIndex(i.clerkArch), ped: 0, readyAt: 0, indoor: true });
+      if (i.clerkArch && !this.residents?.hasCounter(i.place.lot)) this.guards.push({ x: i.clerk.x, y: i.clerk.y, angle: i.clerk.angle, arch: pedIndex(i.clerkArch), ped: 0, readyAt: 0, indoor: true });
       for (const g of i.guards) this.guards.push({ x: g.spot.x, y: g.spot.y, angle: g.spot.angle, arch: pedIndex(g.arch), ped: 0, readyAt: 0, indoor: true });
     }
     for (const place of w.city.services) {

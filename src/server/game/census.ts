@@ -26,7 +26,7 @@ export interface Resident {
   walk?: { lot: number; minute: number; speed: number; points: { x: number; y: number; cross?: boolean }[] };
   archetype?: string;
   deceased?: boolean;
-  job: { lot: number; start: number; duration: number } | null;
+  job: { lot: number; start: number; duration: number; role?: 'clerk'; travelMinutes?: number } | null;
 }
 
 export interface Census {
@@ -74,6 +74,8 @@ export function createCensus(city: City, seed: number): Census {
 /** Scheduled destination, including shifts spanning midnight. No offscreen tick is required. */
 export function scheduledLot(census: Census, resident: Resident, minutes: number): number {
   const job = resident.job;
-  if (job && (minutes - job.start + 1440) % 1440 < job.duration) return job.lot;
+  // Counter staff travel before clock-in so the outgoing clerk can leave at shift end.
+  const lead = job?.travelMinutes ?? 0;
+  if (job && (minutes - job.start + lead + 1440) % 1440 < job.duration + lead) return job.lot;
   return census.households[resident.household - 1].lot;
 }

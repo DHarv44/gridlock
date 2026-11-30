@@ -1,3 +1,4 @@
+import type { ShopHours } from '../shopHours';
 // Pack schemas. Packs hold nouns (content, numbers, names). The engine holds verbs and
 // only ever refers to pack entries through these fields, never by a pack id.
 
@@ -404,6 +405,7 @@ export interface FriendSpec {
 }
 
 export interface ServiceSpec {
+  counterHours?: ShopHours;
   id: string;
   name: string;
   verb: ServiceVerb;
@@ -445,6 +447,7 @@ export interface InteriorPlan {
 }
 
 export interface PropertySpec {
+  counterHours?: ShopHours;
   id: string;
   name: string;
   kind: 'home' | 'business';

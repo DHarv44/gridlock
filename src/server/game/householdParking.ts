@@ -73,7 +73,7 @@ export class HouseholdParking {
     }
     const assigned = new Set(census.residents.filter(r => r.commuteVin).map(r => r.household));
     for (const r of census.residents) {
-      if (r.deceased || !r.job) continue;
+      if (r.deceased || !r.job || r.job.role === 'clerk') continue;
       if (r.commuteVin) { this.assignDriver(r, r.commuteVin); continue; }
       if (assigned.has(r.household)) continue;
       const rng = new Rng(w.seed ^ Math.imul(r.household, 0x85ebca6b));

@@ -3,9 +3,10 @@
 // out of the chips you buy in with (systems/cardPoker.ts). Who may sit: anyone at the house's
 // tables; a gang's back-room game once it's invited you (systems/cardInvites.ts), then any time;
 // a friend's while their game's on. Walk away and you're cashed out.
+import { counterClosed } from '../../../shared/shopHours';
 import { randomUUID } from 'node:crypto';
 import { recordCrapsWallet } from '../../persist';
-import { FRIENDS, PEDS, pedWith, RULES, TABLES } from '../../../shared/packs';
+import { FRIENDS, PEDS, pedWith, PROPERTIES, RULES, SERVICES, TABLES } from '../../../shared/packs';
 import type { TableSpec } from '../../../shared/packs/types';
 import type { S2C, TableView } from '../../../shared/protocol';
 import { bjAct, bjDeal, bjStake, bjValue, type Blackjack, type Dice, type Faro, faroTurn, newBlackjack, newDice, newFaro, pullSlots, rollDice, ROULETTE_KINDS, rouletteName, spinRoulette, type RouletteBet } from '../../../shared/games/house';
@@ -67,6 +68,12 @@ export class CardTables {
     const p = w.peds.get(pl.pid);
     if (!spot || !p || p.dead || p.vehicle) return null;
     if (Math.hypot(p.body.x - spot.at.x, p.body.y - spot.at.y) > REACH) return 'Get closer to the table.';
+    const room = spot.interior === undefined ? undefined : w.city.interiors[spot.interior];
+    if (room && spot.host === 'house') {
+      const spec = (room.property ? PROPERTIES : SERVICES)[room.place.spec];
+      const closed = counterClosed(spec.counterHours, w.gameMinutes);
+      if (closed) return closed;
+    }
     if (this.sessions.has(pl.id)) this.leave(pl);
     if ([...this.sessions.values()].some((o) => o.spot === spot)) return 'Someone\'s already playing here.';
     const spec = TABLES[spot.spec];

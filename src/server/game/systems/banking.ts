@@ -1,5 +1,6 @@
 // Banking: moving money between your pocket and your bank at an ATM or a bank's counter. Banked
 // money is safe from death and arrest; shops draw on it once cash runs out (economy.ts pay()).
+import { counterClosed } from '../../../shared/shopHours';
 import { dist } from '../../../shared/math';
 import { SERVICES } from '../../../shared/packs';
 import type { Atm } from '../../../shared/world/atms';
@@ -17,7 +18,10 @@ export function bankMove(w: World, atms: Atm[], pl: Player, kind: 'deposit' | 'w
   } else {
     const bank = w.city.services[place];
     if (!bank || SERVICES[bank.spec].verb !== 'bank') return 'Not a bank.';
-    if (dist(pos.x, pos.y, bank.x, bank.y) > 8) return 'Too far from the counter.';
+    const closed = counterClosed(SERVICES[bank.spec].counterHours, w.gameMinutes);
+    if (closed) return closed;
+    const at = bank.counter ?? bank;
+    if (Math.min(dist(pos.x, pos.y, at.x, at.y), dist(pos.x, pos.y, bank.x, bank.y)) > 8) return 'Too far from the counter.';
   }
   const have = kind === 'deposit' ? pl.cash : pl.bank;
   const n = amount === 'all' ? have : Number(amount);

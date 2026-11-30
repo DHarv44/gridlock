@@ -10,6 +10,7 @@ import { DIR_VEC, Dir, type ParkSpot, type Segment } from '../../../shared/world
 import type { Resident } from '../census';
 import type { Ped } from '../entities';
 import type { World } from '../world';
+import type { Interior } from '../../../shared/world/interiors';
 import { doorOf, roomAt } from './doors';
 import { findRoute, segBetween } from './route';
 import { safeToCross } from './pedCrossings';
@@ -118,11 +119,28 @@ function sidewalk(s: Segment, t: number, side: Point): Point {
   return { x: s.x0 + (side.x >= s.x0 ? off : -off), y: s.y0 + t };
 }
 
+// A long bar divides a club or saloon. Use its open front end to reach the staff aisle.
+function barAccess(w: World, room: Interior | undefined, point: Point): Point[] {
+  if (!room || (room.layout !== 'club' && room.layout !== 'saloon')) return [];
+  const bar = room.props.find(prop => prop.kind === 'bar')!.rect;
+  const sx = Math.sign(room.clerk.x - room.counter.x), sy = Math.sign(room.clerk.y - room.counter.y);
+  if (sx * (point.x - (bar.x0 + bar.x1) / 2) + sy * (point.y - (bar.y0 + bar.y1) / 2) <= 0) return [];
+  const [fx, fy] = DIR_VEC[w.city.lots[room.place.lot].front];
+  const x = fx > 0 ? bar.x1 + 1 : fx < 0 ? bar.x0 - 1 : room.clerk.x;
+  const y = fy > 0 ? bar.y1 + 1 : fy < 0 ? bar.y0 - 1 : room.clerk.y;
+  return [{ x, y }];
+}
+
 function itinerary(w: World, start: Point, goal: Destination): Waypoint[] {
-  const { seg: first, t } = w.map.nearestSegment(start.x, start.y);
-  if (goal.indoors && roomAt(w, start.x, start.y)?.place.lot === goal.lot) return [goal.entrance];
-  const initial = sidewalk(first, t, start);
-  const steps: Waypoint[] = [initial];
+  const origin = roomAt(w, start.x, start.y);
+  if (goal.indoors && origin?.place.lot === goal.lot) return [goal.entrance];
+  // An interior can be nearer the street behind it. Leave via its front door and
+  // use that street's sidewalk, just as on the inbound leg.
+  const door = origin && doorOf(w, origin);
+  const outside = door ? { x: door.x + 2 * door.fx, y: door.y + 2 * door.fy } : start;
+  const { seg: first, t } = w.map.nearestSegment(outside.x, outside.y);
+  const initial = sidewalk(first, t, outside);
+  const steps: Waypoint[] = door ? [...barAccess(w, origin, start), outside, initial] : [initial];
   let last = initial;
   const append = (point: Point, cross = false) => {
     if (distance(last, point) > 0.2) steps.push({ ...point, cross });
@@ -132,7 +150,7 @@ function itinerary(w: World, start: Point, goal: Destination): Waypoint[] {
     const nearEnd = (s: Segment, p: Point) => distance(w.city.nodes[s.a], p) < distance(w.city.nodes[s.b], p) ? s.a : s.b;
     const shared = first.id === goal.street.id ? undefined :
       [first.a, first.b].find(id => id === goal.street.a || id === goal.street.b);
-    const path = shared !== undefined ? [shared] : findRoute(w, nearEnd(first, start), nearEnd(goal.street, goal.curb));
+    const path = shared !== undefined ? [shared] : findRoute(w, nearEnd(first, outside), nearEnd(goal.street, goal.curb));
     if (!path.length) return [];
     for (let i = 0; i < path.length; i++) {
       const n = w.city.nodes[path[i]];
@@ -157,6 +175,7 @@ function itinerary(w: World, start: Point, goal: Destination): Waypoint[] {
     }
   }
   append(goal.curb);
+  if (goal.indoors) for (const point of barAccess(w, roomAt(w, goal.entrance.x, goal.entrance.y), goal.entrance)) append(point);
   append(goal.entrance);
   return steps;
 }
