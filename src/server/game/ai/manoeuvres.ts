@@ -792,7 +792,44 @@ export function leaveParking(w: World, v: Vehicle, dt: number): boolean {
       v.ctl.throttle = throttle(v.body, -2);
       return true;
     }
+    // Swing the rear away from the exit, so the forward leg points up the aisle.
+    if (layout) {
+      const yaw = angleDiff(v.body.angle, Math.atan2(layout.fy, layout.fx));
+      const side = (v.body.y-layout.y)*layout.fx - (v.body.x-layout.x)*layout.fy;
+      const towardLane = (side - DRIVE_WIDTH/4) * Math.sin(yaw) < 0;
+      const move = {speed: -2, steer: clamp(-yaw * 1.6, -0.85, 0.85)};
+      if (towardLane && Math.abs(yaw) > 0.25 &&
+          rollout(w, v, v.body, move, 8, path.steps[0], surroundings(w, v))) {
+        v.ctl.steer = move.steer;
+        v.ctl.handbrake = false;
+        v.ctl.throttle = throttle(v.body, move.speed);
+        return true;
+      }
+    }
     delete path.backing;
+  }
+  // Once facing the exit, track the outbound aisle ahead of the car. Trying
+  // to hit the original point beside the stall can send the driver back to it.
+  if (layout && !v.recoveryDriver && !path.retreat && path.steps.length) {
+    const b = v.body;
+    const depth = (b.x-layout.x)*layout.fx + (b.y-layout.y)*layout.fy;
+    const side = (b.y-layout.y)*layout.fx - (b.x-layout.x)*layout.fy;
+    const heading = Math.atan2(layout.fy, layout.fx);
+    if (depth < -0.8 && Math.abs(side) < DRIVE_WIDTH/2 &&
+        Math.abs(angleDiff(b.angle, heading)) < 0.9) {
+      const aim = heading + Math.atan2(DRIVE_WIDTH/4 - side, 4);
+      const move = {speed: 3, steer: clamp(1.6*angleDiff(b.angle, aim) - 0.25*b.av, -0.8, 0.8)};
+      const gate = path.steps[path.steps.length - 1];
+      if (rollout(w, v, b, move, 10, gate, surroundings(w, v))) {
+        if (path.steps.length > 1) path.steps.shift();
+        gate.plan = [];
+        gate.left = 0;
+        v.ctl.steer = move.steer;
+        v.ctl.handbrake = false;
+        v.ctl.throttle = throttle(b, move.speed);
+        return true;
+      }
+    }
   }
   // At the mouth, continue the outward roll into the near lane. Requiring
   // an exact outward heading here can undo a turn the driver already began.
@@ -886,6 +923,7 @@ export function leaveParking(w: World, v: Vehicle, dt: number): boolean {
       if (spot.lot !== undefined) {
         const lane = exitFor(w, index);
         lane.driveway = e.driveway;
+        lane.completeTurn = true;
         exits.set(v, lane);
       } else exits.set(v, exitFor(w, index, v));
       path.blocked = 0;
