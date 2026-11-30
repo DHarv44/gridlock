@@ -55,6 +55,7 @@ function spawn(w: World, route: BusRoute, index: number) {
   const bus = spawnVehicle(w, vehicleIndex('bus'), s.lane.x, s.lane.y, angle, -1, { publicService: true });
   const driver = spawnPed(w, pedWith('civilian'), bus.body.x, bus.body.y);
   seatPed(w, driver, bus, 0);
+  setTask(driver, 'drive');
   bus.persistent = true;
   bus.feeder = { next: index, dwell: 8 };
   return bus;

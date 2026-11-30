@@ -10,6 +10,7 @@ import type { Player } from '../src/server/game/entities';
 import { drawTransit } from '../src/client/hud/transitMap';
 import { Population } from '../src/server/game/systems/population';
 import { createCensus } from '../src/server/game/census';
+import { inspectEntity } from '../src/server/game/inspection';
 import { buildSnapshot } from '../src/server/game/systems/snapshot';
 import { freeSeat, seatPed, spawnPed, unseatPed } from '../src/server/game/factory';
 
@@ -28,6 +29,9 @@ assert.equal(buses.length, 2);
 assert.equal(trainPositions(w).length, 2);
 const bus = buses[0];
 assert.equal(rider.vehicle, bus.id);
+const census = createCensus(w.city, w.seed);
+const busActivity = () => inspectEntity(w, census, bus.id)?.rows.find(([label]) => label === 'Activity')?.[1];
+assert.equal(busActivity(), 'At a bus stop');
 const nextStop = line.stops[1];
 const playerPed = spawnPed(w, pedWith('civilian'), nextStop.x, nextStop.y);
 const player = { id: 1, pid: playerPed.id, send() {} } as unknown as Player;
@@ -35,12 +39,16 @@ playerPed.ai = null;
 playerPed.player = player;
 w.players.set(player.id, player);
 assert(busEnter(w, player, playerPed) && !playerPed.vehicle, 'queue at the next stop');
-let rodeBus = false;
+let rodeBus = false, inspectedMovingBus = false;
 const served = new Set<number>();
 let laps = 0, at = -1, transferred = false;
 for (let i = 0; i < 30 * 750; i++) {
   w.time += 1/30; w.rebuildHashes();
   updateAi(w, 1/30); updateVehicles(w, 1/30); updateBuses(w, 1/30);
+  if (!inspectedMovingBus && Math.hypot(bus.body.vx, bus.body.vy) > 2 && bus.feeder!.dwell <= 0) {
+    assert.equal(busActivity(), 'Driving');
+    inspectedMovingBus = true;
+  }
   if (playerPed.vehicle === bus.id && bus.feeder!.next === 2 && bus.feeder!.dwell > 0) {
     busLeave(w, player, playerPed, bus);
     assert(!playerPed.vehicle && playerPed.body.x === line.stops[2].x && playerPed.body.y === line.stops[2].y);
@@ -57,6 +65,7 @@ for (let i = 0; i < 30 * 750; i++) {
 assert(laps && served.size === line.stops.length, 'completed stops ' + [...served] + ' next ' + bus.feeder!.next + ' at ' + JSON.stringify(bus.body));
 assert(transferred, 'the rider continues to the L station after alighting');
 assert.deepEqual(busPositions(w)[0], [Math.round(bus.body.x), Math.round(bus.body.y)]);
+assert(inspectedMovingBus, 'inspected the bus while its driver was moving');
 assert(rodeBus, 'a waiting player boarded and exited at the following stop');
 const live = { buses: busPositions(w), trains: trainPositions(w) };
 const pins: { x: number; y: number; label: string }[] = [];

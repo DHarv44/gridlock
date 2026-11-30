@@ -17,6 +17,7 @@ function activity(w: World, p: Ped): string {
   const v = w.vehicles.get(p.vehicle);
   if (v && p.seat > 0) return 'Riding as a passenger';
   if (p.ai && p.ai.task !== 'wander' && p.ai.task !== 'drive') return tasks[p.ai.task];
+  if (v?.feeder && v.feeder.dwell > 0) return 'At a bus stop';
   if (v?.departureBay !== undefined) return 'Pulling out of a parking space';
   if (v?.parkingTarget) return 'Parking';
   if (v) {
