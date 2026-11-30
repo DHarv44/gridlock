@@ -15,7 +15,7 @@ import { World } from '../src/server/game/world';
 import { impound } from '../src/shared/world/impound';
 import { pedIndex, vehicleIndex, VEHICLES } from '../src/shared/packs';
 import { removeVehicle, spawnVehicle, seatPed, spawnPed, unseatPed } from '../src/server/game/factory';
-import { activeTow, updateTowing } from '../src/server/game/systems/towing';
+import { activeTow, towStatus, updateTowing } from '../src/server/game/systems/towing';
 import { updateVehicles, updateNpcPeds } from '../src/server/game/systems/movement';
 import { resolveContacts } from '../src/server/game/systems/contacts';
 import { updateAi } from '../src/server/game/ai/brain';
@@ -84,6 +84,7 @@ for (let i = 0; i < 30 * 295; i++) {
     assert.deepEqual([marker.x, marker.y], [truck.body.x, truck.body.y]);
     assert.equal(marker.loaded, !!car.towedBy);
     if (!tracked) {
+      assert(towStatus(w).includes('target #' + car.id) && towStatus(w).includes('since moving 1 m'));
       const observer = {pid: player.id, sent: new Map(), snapCount: 0, respect: {}} as import('../src/server/game/entities').Player;
       const snapshot = buildSnapshot(w, observer);
       assert(snapshot.t === 's' && snapshot.you.towTruck?.x === marker.x, 'dispatch is visible across town');

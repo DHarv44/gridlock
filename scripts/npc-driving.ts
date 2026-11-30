@@ -567,6 +567,35 @@ for (const blockedRear of [false, true]) {
   assert(reversed && passed, 'reverse, pass and resume both routes');
 }
 
+// The higher-id driver has room to swing around an angled, occupied car.
+{
+  w.vehicles.clear(); w.peds.clear();
+  const x = (seg.x0 + seg.x1) / 2, y = lane.sy;
+  const peer = driver(x + 4.3, y + 0.5, -0.42);
+  const mover = driver(x - 2, y, 0);
+  const follower = driver(x - 15, y, 0);
+  const drive = mover.ped.ai!.drive = newDrive(w, mover.car);
+  peer.ped.ai!.drive = newDrive(w, peer.car);
+  w.rebuildHashes();
+  drive.blockT = 5;
+  peer.ped.ai!.drive.why = 'car';
+  cruise(w, mover.car, mover.ped, 1/30);
+  let held = false, cleared = false;
+  for (let tick = 0; tick < 900; tick++) {
+    w.time += 1/30; w.rebuildHashes();
+    for (const a of [mover, peer, follower]) cruise(w, a.car, a.ped, 1/30);
+    if (peer.ped.ai!.drive?.why === 'yielding to detour') {
+      held = true;
+      assert(peer.car.ctl.handbrake);
+    }
+    for (const a of [mover, peer, follower]) stepVehicle(a.car.body,a.car.spec,a.car.ctl,1/30,w.statics,true);
+    const box = (v: typeof car) => ({...v.body, hl:v.spec.length/2, hw:v.spec.width/2});
+    assert(!obbVsObb(box(mover.car),box(peer.car)) && !obbVsObb(box(mover.car),box(follower.car)));
+    if (mover.car.body.x > x+10 && peer.ped.ai!.drive?.why !== 'yielding to detour') { cleared = true; break; }
+  }
+  assert(held && cleared, 'one driver yields until the detour clears');
+}
+
 // Both reverse corridors are initially occupied. Moving the pedestrian
 // opens only the westbound driver's retreat.
 {

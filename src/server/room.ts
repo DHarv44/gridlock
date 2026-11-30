@@ -215,6 +215,10 @@ export class Room {
       }
       case 'chat': {
         const text = String(msg.text ?? '').replace(/[\u0000-\u001f]/g, '').slice(0, 160).trim();
+        if (text === '/tow') {
+          pl.send({ t: 'msg', kind: 'chat', text: towStatus(this.world) } satisfies S2C);
+          break;
+        }
         const traffic = process.env.GRIDLOCK_DEV && /^\/traffic(?:\s+(\d+))?$/.exec(text);
         if (traffic) {
           const w = this.world, observer = w.peds.get(pl.pid);

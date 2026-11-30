@@ -14,7 +14,7 @@ import type { Vehicle } from '../entities';
 import { removeVehicle, seatPed, spawnPed, spawnVehicle } from '../factory';
 import type { World } from '../world';
 
-interface Job { aisle?: Apron; atDriveway?: boolean; stageBlockedAt?: number; truck: Vehicle; car: Vehicle; bay: number; originalPersistent: boolean; started: number; hitched?: number; cornerArrival?: number; cornerClear?: number; enteringYard?: boolean; unloading?: number; winch?: { x: number; y: number; angle: number; start: number }; via?: { x: number; y: number; avoid: number }; checkApproach: number; retryExit?: number }
+interface Job { progress: {x: number; y: number; at: number}; clearance?: string; aisle?: Apron; atDriveway?: boolean; stageBlockedAt?: number; truck: Vehicle; car: Vehicle; bay: number; originalPersistent: boolean; started: number; hitched?: number; cornerArrival?: number; cornerClear?: number; enteringYard?: boolean; unloading?: number; winch?: { x: number; y: number; angle: number; start: number }; via?: { x: number; y: number; avoid: number }; checkApproach: number; retryExit?: number }
 interface Service { truck?: Vehicle; returning?: boolean; atYardGate?: boolean; scan: number; since: Map<number, number>; job?: Job }
 const services = new WeakMap<World, Service>();
 export function activeTow(w: World) {
@@ -33,7 +33,11 @@ export function towStatus(w: World): string {
   const times = Object.entries({corner: job.cornerArrival, cleared: job.cornerClear, hitched: job.hitched})
     .filter((entry): entry is [string, number] => entry[1] !== undefined)
     .map(([stage, time]) => stage + ' +' + Math.floor(time - job.started) + 's');
-  return `Tow #${truck.id}: ${stage}, target #${job.car.id}, bay ${job.bay}, ${Math.floor(w.time - job.started)}s on job. ${times.join(', ')}`.trimEnd();
+  const drive = w.peds.get(truck.seats[0])?.ai?.drive;
+  const routeReason = drive?.why && drive.sampledAt !== undefined && w.time-drive.sampledAt < 0.2 ? drive.why +
+    (drive.blocker ? ' #' + drive.blocker : '') : undefined;
+  const details = [routeReason, job.clearance].filter(Boolean).join(', ');
+  return `Tow #${truck.id}: ${stage}, target #${job.car.id}, bay ${job.bay}, ${Math.floor(w.time - job.started)}s on job, ${Math.floor(w.time-job.progress.at)}s since moving 1 m. ${details} ${times.join(', ')}`.trimEnd();
 }
 const empty = (v: Vehicle) => !v.seats.some(Boolean);
 const stopped = (v: Vehicle) => Math.hypot(v.body.vx, v.body.vy) < 0.6;
@@ -149,7 +153,7 @@ export function updateTowing(w: World, dt: number) {
       w.peds.get(truck.seats[0])!.ai!.drive = null;
       truck.departureBay = yard.reserved[1];
       r.towReservation = bay;
-      service.job = { truck, car, bay, originalPersistent: car.persistent, started: w.time, checkApproach: w.time };
+      service.job = { truck, car, bay, originalPersistent: car.persistent, started: w.time, progress: {x:truck.body.x, y:truck.body.y, at:w.time}, checkApproach: w.time };
       const block = w.map.blockAt(car.body.x, car.body.y);
       for (const id of block?.lots ?? []) {
         const gate = driveways(w.map).get(id);
@@ -174,6 +178,11 @@ export function updateTowing(w: World, dt: number) {
     return;
   }
   const { truck, car, bay, originalPersistent, started } = service.job;
+  const lastMove = service.job.progress;
+  if (Math.hypot(truck.body.x-lastMove.x, truck.body.y-lastMove.y) >= 1) {
+    lastMove.x = truck.body.x; lastMove.y = truck.body.y; lastMove.at = w.time;
+  }
+  delete service.job.clearance;
   const driver = w.peds.get(truck.seats[0]), record = w.registry.get(car);
   const target = w.city.parking[bay];
   if (!driver || driver.dead || truck.wrecked || truck.burning >= 0 || car.wrecked || !record ||
@@ -190,7 +199,10 @@ export function updateTowing(w: World, dt: number) {
   }
   if (!car.towedBy) {
     const job = service.job;
-    if (truck.departureBay !== undefined && leaveParking(w, truck, dt)) return;
+    if (truck.departureBay !== undefined && leaveParking(w, truck, dt)) {
+      job.clearance = departureStatus(truck);
+      return;
+    }
     if (job.aisle && !job.atDriveway) {
       const gate = job.aisle, road = w.map.nearestSegment(gate.x, gate.y).seg;
       const lane = laneOf(w, road, gate.fx - gate.fy > 0 ? 1 : -1, road.lanes - 1);
@@ -248,11 +260,15 @@ export function updateTowing(w: World, dt: number) {
     let obstructed = false;
     if (linedUp) {
       obstructed = !!w.statics.raycast(truck.body.x, truck.body.y, car.body.x, car.body.y, 1);
+      if (obstructed) job.clearance = 'winch line blocked by scenery';
       const cable = { x: (truck.body.x + car.body.x) / 2, y: (truck.body.y + car.body.y) / 2,
         angle: sight, hl: dist / 2, hw: 0.1 };
       w.vehiclesNear(cable.x, cable.y, dist + 15, other => {
         if (other !== truck && other !== car && other.body.alt < 2 &&
-            obbVsObb(cable, {...other.body, hl: other.spec.length / 2, hw: other.spec.width / 2})) obstructed = true;
+            obbVsObb(cable, {...other.body, hl: other.spec.length / 2, hw: other.spec.width / 2})) {
+          obstructed = true;
+          job.clearance = 'winch line blocked by vehicle #' + other.id;
+        }
       });
     }
     if (alongsideGate && !obstructed) {
@@ -271,6 +287,7 @@ export function updateTowing(w: World, dt: number) {
       }
     }
     if (!linedUp || obstructed) {
+      if (!job.clearance && dist < 20) job.clearance = obstructed ? 'winch sweep obstructed' : 'aligning bed with target';
       if (job.aisle && approachAislePickup(w, job, job.aisle, dt)) return;
       const activeTurn = pickupTurnState(driver.ai!.drive);
       if (!(dist < 20 && !passingToPickup(truck, car) && (!activeTurn || activeTurn.finished) && recoverPickup(w, job, dt))) {
@@ -290,8 +307,9 @@ export function updateTowing(w: World, dt: number) {
     truck.ctl.handbrake = true;
     truck.ctl.throttle = truck.ctl.steer = 0;
     if (!stopped(truck)) return;
-    if (w.time < (job.retryExit ?? 0)) return;
+    if (w.time < (job.retryExit ?? 0)) { job.clearance = 'waiting for loaded exit clearance'; return; }
     if (!preparePickupExit(w, truck, car)) {
+      job.clearance = 'waiting for loaded exit clearance';
       job.retryExit = w.time + 0.6;
       return;
     }
@@ -337,7 +355,10 @@ export function updateTowing(w: World, dt: number) {
     x: b.x - 1.5 * Math.cos(b.angle), y: b.y - 1.5 * Math.sin(b.angle), angle: b.angle, alt: 1,
     vx: b.vx, vy: b.vy, av: b.av
   });
-  if (truck.departureBay !== undefined && leaveParking(w, truck, dt)) return;
+  if (truck.departureBay !== undefined && leaveParking(w, truck, dt)) {
+      job.clearance = departureStatus(truck);
+      return;
+    }
   const frontage = w.map.nearestSegment(yard.x, yard.y).seg;
   const nearGate = Math.hypot(truck.body.x - yard.x, truck.body.y - yard.y) < 22;
   const street = w.map.nearestSegment(truck.body.x, truck.body.y).seg;

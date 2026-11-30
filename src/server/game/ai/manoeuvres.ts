@@ -1284,7 +1284,29 @@ export function clearTowRoad(w: World, truck: Vehicle, jobCar: Vehicle | undefin
 
 const recoveries = new WeakMap<DriveState, Maneuver>();
 
-export function startDetour(w: World, v: Vehicle, d: DriveState, blocker: Vehicle): void {
+interface DetourClaim { mover: Vehicle; drive: DriveState; x: number; y: number; until: number }
+const yieldingDrivers = new WeakMap<Vehicle, DetourClaim>();
+const detourRetry = new WeakMap<Vehicle, number>();
+
+export function yieldingForDetour(w: World, v: Vehicle): boolean {
+  const claim = yieldingDrivers.get(v);
+  if (!claim) return false;
+  const car = claim.mover;
+  if (w.vehicles.get(car.id) === car && w.peds.get(car.seats[0])?.ai?.drive === claim.drive &&
+      recoveries.has(claim.drive)) {
+    if (Math.hypot(car.body.x - claim.x, car.body.y - claim.y) > 0.5) {
+      claim.x = car.body.x; claim.y = car.body.y; claim.until = w.time + 3;
+    }
+    if (w.time < claim.until) return true;
+    recoveries.delete(claim.drive);
+    detourRetry.set(car, w.time + 4);
+  }
+  yieldingDrivers.delete(v);
+  return false;
+}
+
+export function startDetour(w: World, v: Vehicle, d: DriveState, blocker: Vehicle, coordinate = false): boolean {
+  if (coordinate && (detourRetry.get(v) ?? 0) > w.time) return false;
   const { seg } = w.map.nearestSegment(v.body.x, v.body.y);
   const h = seg.axis === 'h';
   const dir = (h ? Math.cos(v.body.angle) : Math.sin(v.body.angle)) >= 0 ? 1 : -1;
@@ -1293,12 +1315,25 @@ export function startDetour(w: World, v: Vehicle, d: DriveState, blocker: Vehicl
   const ahead = (blocker.body.x - lane.sx) * lane.hx + (blocker.body.y - lane.sy) * lane.hy;
   const finish = ahead + (blocker.spec.length + v.spec.length) / 2 + 3;
   const length = Math.hypot(lane.ex - lane.sx, lane.ey - lane.sy);
-  if (finish >= length - v.spec.length || finish <= 2) return;
+  if (finish >= length - v.spec.length || finish <= 2) return false;
   const offset = (lane.sx - seg.x0) * -lane.hy + (lane.sy - seg.y0) * lane.hx;
-  recoveries.set(d, { x: lane.sx + lane.hx * (finish - 2), y: lane.sy + lane.hy * (finish - 2),
+  const plan: Maneuver = { x: lane.sx + lane.hx * (finish - 2), y: lane.sy + lane.hy * (finish - 2),
     hx: lane.hx, hy: lane.hy, length: 4, move: hold, left: 0, plan: [],
     road: { x: lane.sx + lane.hy * offset, y: lane.sy - lane.hx * offset,
-      hx: lane.hx, hy: lane.hy, width: seg.width, length } });
+      hx: lane.hx, hy: lane.hy, width: seg.width, length } };
+  if (coordinate) {
+    const peerDrive = w.peds.get(blocker.seats[0])?.ai?.drive;
+    if (!peerDrive || recoveries.has(peerDrive) || yieldingDrivers.has(blocker) || lastSearch.get(w) === w.time) return false;
+    lastSearch.set(w, w.time);
+    plan.plan = nextMove(w, v, plan, surroundings(w, v));
+    if (!plan.plan.length) {
+      detourRetry.set(v, w.time + 1);
+      return false;
+    }
+    yieldingDrivers.set(blocker, {mover:v, drive:d, x:v.body.x, y:v.body.y, until:w.time + 3});
+  }
+  recoveries.set(d, plan);
+  return true;
 }
 
 export function recovering(w: World, v: Vehicle, d: DriveState, dt: number): boolean {

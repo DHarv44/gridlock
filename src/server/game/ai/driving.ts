@@ -3,7 +3,7 @@ import { followTowPass, towPass } from './towPass';
 import { playerBlocksLane } from './roadObstruction';
 import { planJunctionPass } from './junctionPass';
 import { feederRoute } from '../../../shared/world/busRoute';
-import { turnToPickup, clearTowRoad, resetTowRecovery, clearFlatbedSide, reserveTowCorner, yieldToFlatbed, parkingGoal, enterLot, leaveParking, recovering, resolveStandoff, startDetour } from './manoeuvres';
+import { turnToPickup, clearTowRoad, resetTowRecovery, clearFlatbedSide, reserveTowCorner, yieldToFlatbed, parkingGoal, enterLot, leaveParking, recovering, resolveStandoff, yieldingForDetour, startDetour } from './manoeuvres';
 import { chooseCurb } from './parking';
 import type { Destination } from './commute';
 import { angleDiff, clamp } from '../../../shared/math';
@@ -220,7 +220,10 @@ function clearance(w: World, v: Vehicle, aggressive: boolean, keepGap = false, p
     const gap = points ? laneGap(v, o, points, look) : f - hl - halfLength;
     if (gap > look) return;
     const parallel = Math.cos(heading) > 0.7;
-    const standstillGap = parallel && (!aggressive || keepGap) ? 2 : 0.45;
+    const recoveringLeader = parallel && !v.recoveryDriver && !!o.seats[0] &&
+      (Math.abs(Math.sin(heading)) > 0.18 || w.peds.get(o.seats[0])?.ai?.drive?.why === 'detour') &&
+      Math.hypot(o.body.vx, o.body.vy) < 0.6;
+    const standstillGap = recoveringLeader ? 4.5 : parallel && (!aggressive || keepGap) ? 2 : 0.45;
     const leadSpeed = Math.max(0, o.body.vx * c + o.body.vy * s);
     // Follow the leader at a time gap and brake early when closing on a queue.
     const space = Math.max(0, gap - standstillGap);
@@ -487,6 +490,10 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
     v.ctl.handbrake = true; v.ctl.throttle = v.ctl.steer = 0;
     d.why = 'yield to tow truck'; return;
   }
+  if (yieldingForDetour(w, v)) {
+    v.ctl.throttle = v.ctl.steer = 0; v.ctl.handbrake = true;
+    d.why = 'yielding to detour'; return;
+  }
   if (resolveStandoff(w,v,dt)) { d.why = 'head-on standoff'; return; }
   const turn = d.pts[0] && !d.pts[0].axis ? d : undefined;
   if (avoidHeadOn(w, v, dt, turn)) {
@@ -739,7 +746,7 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
     // Two occupied cars wedged at different angles can also negotiate a gap.
     // Only one starts the manoeuvre, and a driver waiting for priority keeps it.
     const otherDrive = blocker && w.peds.get(blocker.seats[0])?.ai?.drive;
-    const crossed = blocker && otherDrive && v.id < blocker.id && otherDrive.why === 'car' &&
+    const crossed = blocker && otherDrive && otherDrive.why === 'car' && !blocker.recoveryDriver &&
       Math.hypot(blocker.body.vx, blocker.body.vy) < 0.5 && Math.abs(Math.sin(b.angle - blocker.body.angle)) > 0.25;
     const stalledMerge = blocker && blocker.departureBay !== undefined && d.blockT > 6 &&
       Math.hypot(blocker.body.vx, blocker.body.vy) < 0.5 && !blocker.recoveryDriver &&
@@ -750,8 +757,7 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
       const ax = pt.axis === 'h' ? dir : 0, ay = pt.axis === 'v' ? dir : 0;
       const ahead = (blocker.body.x - P.x) * ax + (blocker.body.y - P.y) * ay;
       if (pt.lanes !== 1 || opposingLaneClear(w, v, blocker, ax, ay, pt, ahead, (v.spec.length + blocker.spec.length) / 2)) {
-        startDetour(w, v, d, blocker);
-        d.blockT = 0;
+        if (startDetour(w, v, d, blocker, !!crossed)) d.blockT = 0;
       }
     }
     // A stationary obstruction can be passed in a clear adjacent travel lane.
@@ -930,6 +936,7 @@ function towTrafficStop(w: World, v: Vehicle, d: DriveState, dt: number, goal: D
   if (cap > Math.max(3, speed + 1)) return false;
   cap = Math.min(cap, goal.speed ?? 12);
   d.why = queued ? 'tow waiting for traffic' : 'tow waiting at junction';
+  d.blocker = lead.cap <= cap ? lead.blocker || undefined : undefined;
   d.reverseT = d.stuckT = 0;
   resetTowRecovery(v);
   const ahead = Math.min(distance, 8);
@@ -944,6 +951,11 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
   const P = groundOf(b.x, b.y), T = groundOf(tx, ty);
   const dist = Math.hypot(T.x - P.x, T.y - P.y);
   if (flies(v.spec)) return flyTo(w, v, T.x, T.y, opts.stopAt, dt);
+  if (v.recoveryDriver) {
+    d.sampledAt = w.time;
+    d.why = 'following tow route';
+    d.blocker = undefined;
+  }
   const towCar = opts.pickup ?? opts.load;
   let corner = towCorners.get(d);
   if (corner && (corner.tx !== tx || corner.ty !== ty || !d.route.length)) {
@@ -962,6 +974,7 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
   const trafficThrottle = v.ctl.throttle;
   if (!committed && v.recoveryDriver && opts.pickup && tx === opts.pickup.body.x && ty === opts.pickup.body.y &&
       dist < 80 && turnToPickup(w, v, d, opts.pickup, dt)) {
+    if (!trafficStop) d.why = 'turning toward pickup';
     if (trafficStop && !v.ctl.handbrake) v.ctl.throttle = Math.min(v.ctl.throttle, trafficThrottle);
     return dist;
   }
