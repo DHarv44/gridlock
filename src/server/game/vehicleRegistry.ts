@@ -8,7 +8,7 @@ import type { Census } from './census';
 import { obstructsRoad } from './ai/roadObstruction';
 import { impound } from '../../shared/world/impound';
 import type { VehicleSpec } from '../../shared/packs/types';
-import { SERVICES, VEHICLES } from '../../shared/packs';
+import { RULES, SERVICES, VEHICLES } from '../../shared/packs';
 import type { Ped, Vehicle } from './entities';
 import { spawnVehicle } from './factory';
 import type { World } from './world';
@@ -308,6 +308,8 @@ export class VehicleRegistry {
       const distance = (spot.x - x) ** 2 + (spot.y - y) ** 2;
       if (spot.lot === impound(this.w.city)?.lot && spot.lot !== undefined) continue;
       if (distance >= best || this.slots.has('parking:' + i)) continue;
+      // An offscreen trip must also end offscreen for every observer.
+      if (this.w.nearestPlayerDist2(spot.x, spot.y) < RULES.spawnRadius[0] ** 2) continue;
       const placement = this.availableParking(spec,i,r.vin);
       if (!placement || !parkingFits(this.w,spec,placement,this.live.get(r.vin))) continue;
       if (spot.lot === undefined && restrictedCurb(this.w.map, spot.x, spot.y, length)) continue;
@@ -345,7 +347,7 @@ export class VehicleRegistry {
     for (const r of this.records.values()) {
       const v = this.live.get(r.vin);
       if (v && r.owner.startsWith('player:')) v.owner = owners.get(r.owner) ?? 0;
-      if (!r.stored && !r.slot && !v && this.w.nearestPlayerDist2(r.at.x, r.at.y) < 85 ** 2) this.showIfClear(r);
+      if (!r.stored && !r.slot && !v && this.w.nearestPlayerDist2(r.at.x, r.at.y) < RULES.spawnRadius[1] ** 2) this.showIfClear(r);
     }
     for (const p of this.w.peds.values()) this.checkSpot(p);
   }

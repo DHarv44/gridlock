@@ -251,19 +251,44 @@ export class Population {
 
   private parked(): void {
     const w = this.w;
-    const seen = new Set<number>();
+    // Bucket membership is only a broad phase. Use actual ground distance to
+    // every observer to decide preload priority and when to release a vehicle.
+    const preload = RULES.spawnRadius[1], retain = RULES.despawnRadius;
+    const distances = new Map<number, number>();
     for (const pl of w.players.values()) {
       const p = w.peds.get(pl.pid);
       if (!p) continue;
-      const pos = w.pedPos(p);
-      const i0 = Math.floor((pos.x - 170) / BUCKET), i1 = Math.floor((pos.x + 170) / BUCKET);
-      const j0 = Math.floor((pos.y - 170) / BUCKET), j1 = Math.floor((pos.y + 170) / BUCKET);
+      const at = w.pedPos(p), pos = groundOf(at.x, at.y);
+      const i0 = Math.floor((pos.x - retain) / BUCKET), i1 = Math.floor((pos.x + retain) / BUCKET);
+      const j0 = Math.floor((pos.y - retain) / BUCKET), j1 = Math.floor((pos.y + retain) / BUCKET);
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-        for (const si of this.spotBuckets.get(j * 64 + i) ?? []) seen.add(si);
+        for (const si of this.spotBuckets.get(j * 64 + i) ?? []) {
+          const bay = w.city.parking[si], d = dist2(pos.x, pos.y, bay.x, bay.y);
+          if (d <= retain ** 2 && d < (distances.get(si) ?? Infinity)) distances.set(si, d);
+        }
       }
     }
-    for (const si of seen) {
-
+    const release = (si: number, vid: number) => {
+      this.spotState.delete(si);
+      const v = w.vehicles.get(vid);
+      if (v && v.spot === si && !v.seats.some(Boolean) && !v.persistent && !v.owner) removeVehicle(w, v, true);
+    };
+    const fringe: [number, number][] = [];
+    for (const [si, vid] of this.spotState) {
+      const d = distances.get(si);
+      if (d === undefined) release(si, vid);
+      else if (vid && d > preload ** 2) {
+        const v = w.vehicles.get(vid);
+        if (v?.spot === si && !v.seats.some(Boolean) && !v.persistent && !v.owner) fringe.push([si, vid]);
+      }
+    }
+    fringe.sort(([a], [b]) => distances.get(a)! - distances.get(b)!);
+    const roomForCar = () => {
+      while (w.vehicles.size >= RULES.vehicleCap && fringe.length) release(...fringe.pop()!);
+      return w.vehicles.size < RULES.vehicleCap;
+    };
+    const nearby = [...distances].filter(([,d]) => d <= preload ** 2).sort((a,b) => a[1] - b[1]);
+    for (const [si] of nearby) {
       const s = w.city.parking[si];
       const slot = 'parking:' + si;
       const saved = w.registry.atSlot(slot);
@@ -271,8 +296,7 @@ export class Population {
         if (saved.slot !== slot) continue; // Secondary space of a large vehicle.
         const spec = VEHICLES[vehicleIndex(saved.model)];
         const live = w.registry.liveVehicle(saved.vin);
-        if (!live && w.vehicles.size >= RULES.vehicleCap) continue;
-        if (!live && !parkingFits(w, spec, { ...saved.at, angle: saved.angle })) continue;
+        if (!live && (!parkingFits(w, spec, { ...saved.at, angle: saved.angle }) || !roomForCar())) continue;
         const v = live ?? w.registry.show(saved);
         v.spot = si;
         this.spotState.set(si, v.id);
@@ -289,7 +313,8 @@ export class Population {
       const chance = s.lot !== undefined ? 0.3 : z.parkedDensity * 0.16;
       // A persistent car should not accumulate in every bay as players revisit the block.
       const parkingRoll = new Rng(w.seed ^ Math.imul(si + 1, 0x85ebca6b));
-      if (!parkingRoll.chance(chance) || w.vehicles.size > RULES.vehicleCap) { this.spotState.set(si, 0); continue; }
+      if (!parkingRoll.chance(chance)) { this.spotState.set(si, 0); continue; }
+      if (!roomForCar()) continue;
       const type = vehicleIndex(w.rng.weighted(z.parked).id);
       if (s.lot === undefined && restrictedCurb(w.map, s.x, s.y, VEHICLES[type].length)) continue;
       const pose = w.registry.availableParking(VEHICLES[type],si);
@@ -300,12 +325,7 @@ export class Population {
       v.spot = si;
       this.spotState.set(si, v.id);
     }
-    for (const [si, vid] of this.spotState) {
-      if (seen.has(si)) continue;
-      this.spotState.delete(si);
-      const v = vid ? w.vehicles.get(vid) : undefined;
-      if (v && v.spot === si && !v.seats.some((s) => s) && !v.persistent && !v.owner) removeVehicle(w, v, true);
-    }
+
   }
 
   private fixedSpawns(): void {
@@ -367,9 +387,9 @@ export class Population {
       if (v.owner || v.persistent) continue;
       if (v.seats.some((s) => s && w.peds.get(s)?.player)) continue;
       const near = w.nearestPlayerDist2(v.body.x, v.body.y);
-      const unseen = near > 90 * 90;
-      // Wrecks clear once out of view after 25 s (and after 2 min regardless, unless right by you).
-      const wreckGone = v.wrecked && ((v.wreckT > 25 && unseen) || (v.wreckT > 120 && near > 35 * 35));
+      const unseen = near > RULES.spawnRadius[1] ** 2;
+      // Keep the wreck visible until all observers have left the area.
+      const wreckGone = v.wrecked && v.wreckT > 25 && unseen;
       // Abandoned or hopelessly stuck cars on the street clear once nobody's looking.
       const stalled = v.spot < 0 && v.spot !== -2 && v.idleT > 25 && unseen;
       if (wreckGone || stalled || (near > far2 && v.spot < 0 && v.spot !== -2)) removeVehicle(w, v, true);
