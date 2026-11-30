@@ -851,6 +851,7 @@ function driveTow(w: World, v: Vehicle, d: DriveState, x: number, y: number, tar
   });
   if (target >= 0.25 && nearby.length) {
     const probe = { ...v, body: { ...b }, ctl: { ...v.ctl } };
+    const startHull = { ...b, hl: v.spec.length / 2 + 0.35, hw: v.spec.width / 2 + 0.15 };
     let travelled = 0;
     let conflict = false;
     for (let i = 1; i <= 16; i++) {
@@ -862,8 +863,15 @@ function driveTow(w: World, v: Vehicle, d: DriveState, x: number, y: number, tar
       const t = i * 0.125;
       for (const other of nearby) {
         const o = other.body;
-        if (!obbVsObb(hull, { x: o.x + o.vx * t, y: o.y + o.vy * t,
-          angle: o.angle, hl: other.spec.length / 2, hw: other.spec.width / 2 })) continue;
+        const obstacle = { x: o.x + o.vx * t, y: o.y + o.vy * t,
+          angle: o.angle, hl: other.spec.length / 2, hw: other.spec.width / 2 };
+        const hit = obbVsObb(hull, obstacle);
+        if (!hit) continue;
+        // A parked neighbour can already be inside the safety margin. Allow
+        // parallel or separating motion only while the actual bodies stay clear.
+        if (Math.hypot(o.vx, o.vy) < 0.05 &&
+            hit.depth <= (obbVsObb(startHull, obstacle)?.depth ?? 0) + 0.00001 &&
+            !obbVsObb({ ...probe.body, hl: v.spec.length / 2, hw: v.spec.width / 2 }, obstacle)) continue;
         const crossing = Math.hypot(o.vx, o.vy) > 0.6 &&
           (o.vx * dx + o.vy * dy) / Math.max(Math.hypot(dx, dy), 0.01) < 0.5;
         target = crossing ? 0 : Math.min(target, Math.max(0, travelled - 1.5) / horizon);
@@ -951,6 +959,8 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
   const P = groundOf(b.x, b.y), T = groundOf(tx, ty);
   const dist = Math.hypot(T.x - P.x, T.y - P.y);
   if (flies(v.spec)) return flyTo(w, v, T.x, T.y, opts.stopAt, dt);
+  const obstruction = d.why === 'tow path obstructed' && d.blocker ? w.vehicles.get(d.blocker) : undefined;
+  const blockedOnRoad = !!obstruction && Math.hypot(obstruction.body.vx, obstruction.body.vy) < 0.5;
   if (v.recoveryDriver) {
     d.sampledAt = w.time;
     d.why = 'following tow route';
@@ -979,7 +989,7 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
     return dist;
   }
   if (trafficStop) return dist;
-  if (!committed && v.recoveryDriver && dist > opts.stopAt + 3 && clearTowRoad(w, v, towCar, tx, ty, dt)) {
+  if (!committed && v.recoveryDriver && dist > opts.stopAt + 3 && clearTowRoad(w, v, towCar, tx, ty, dt, blockedOnRoad)) {
     d.why = v.ctl.handbrake ? 'tow recovery waiting for space' : 'tow recovery';
     d.route.length = 0;
     d.routeT = 0;

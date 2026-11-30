@@ -215,6 +215,30 @@ assert(obstructedTurn(w, approach, j, [van.body]), 'driver must avoid the blocke
   assert(waited && resumed, 'tow operator waits for opposing traffic and resumes the pickup');
 }
 
+// A parked neighbour is just inside the flatbed's side safety margin at a
+// mid-block driveway. Pulling straight ahead opens the gap without contact.
+{
+  const scene = new World(1337);
+  const road = scene.city.segs.find(s => s.axis === 'h' && s.parking && s.x1-s.x0 > 100)!;
+  const x = road.x0 + 40, y = road.y0 + 1.8;
+  const truck = spawnVehicle(scene, vehicleIndex('towtruck'), x, y, 0);
+  const operator = spawnPed(scene, pedIndex('civilian'), x, y);
+  seatPed(scene, operator, truck, 0);
+  truck.recoveryDriver = operator.id;
+  const parked = spawnVehicle(scene, vehicleIndex('sedan'), x - 3, y, 0);
+  parked.body.y += (parked.spec.width + truck.spec.width)/2 + 0.06;
+  const pickup = spawnVehicle(scene, vehicleIndex('suv'), x+30, y, 0);
+  for (let i = 0; i < 240 && truck.body.x < x + 12; i++) {
+    scene.time += 1/30;
+    scene.rebuildHashes();
+    driveTo(scene, truck, operator, pickup.body.x, y, 1/30, {stopAt: 6, ram: false, pickup});
+    stepVehicle(truck.body, truck.spec, truck.ctl, 1/30, scene.statics, true);
+    assert(!obbVsObb({...truck.body, hl: truck.spec.length/2, hw: truck.spec.width/2},
+      {...parked.body, hl: parked.spec.length/2, hw: parked.spec.width/2}), 'flatbed clears parked neighbour');
+  }
+  assert(truck.body.x >= x+12, 'flatbed proceeds alongside parked neighbour');
+}
+
 // Also start bumper-close, where a forward lane change cannot clear the queue.
 for (const tight of [false, true]) {
   const scene = new World(1337);

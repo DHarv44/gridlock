@@ -1229,7 +1229,7 @@ interface TowRoadEscape {
 const roadEscapes = new WeakMap<Vehicle, TowRoadEscape>();
 export function resetTowRecovery(v: Vehicle) { roadEscapes.delete(v); }
 
-export function clearTowRoad(w: World, truck: Vehicle, jobCar: Vehicle | undefined, destX: number, destY: number, dt: number) {
+export function clearTowRoad(w: World, truck: Vehicle, jobCar: Vehicle | undefined, destX: number, destY: number, dt: number, blockedOnRoad: boolean) {
   const b = truck.body;
   let state = roadEscapes.get(truck);
   const loaded = jobCar?.towedBy === truck.id;
@@ -1238,7 +1238,7 @@ export function clearTowRoad(w: World, truck: Vehicle, jobCar: Vehicle | undefin
   const junction = { x: n.x, y: n.y, angle: 0, hl: n.wv / 2 + 3, hw: n.wh / 2 + 3 };
   const atJunction = obbVsObb({ ...b, hl: truck.spec.length / 2, hw: truck.spec.width / 2 }, junction);
   const offRoad = !w.map.onRoad(b.x, b.y);
-  const street = offRoad || (loaded && !atJunction) ? w.map.nearestSegment(b.x, b.y).seg : undefined;
+  const street = offRoad || ((loaded || blockedOnRoad || state?.step) && !atJunction) ? w.map.nearestSegment(b.x, b.y).seg : undefined;
   if (!state?.step && !atJunction && !street) {
     roadEscapes.delete(truck);
     return false;
