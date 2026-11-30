@@ -71,8 +71,9 @@ export class ResidentPool {
     if (!ped.resident) return;
     if (ped.resident.occupiedLot !== undefined) this.occupants.add(ped.resident);
     delete ped.resident.walk;
-    if (ped.collectingVin && this.w.registry.find(ped.collectingVin)?.impoundBay !== undefined) {
-      // The pickup is a yard errand; -1 is not a residential address.
+    if ((ped.commute && !this.w.map.hasLot(ped.commute.lot)) ||
+        (ped.collectingVin && this.w.registry.find(ped.collectingVin)?.impoundBay !== undefined)) {
+      // A yard errand can send someone to an ordinary parked tractor to collect their trailer.
       this.walking.delete(ped.resident);
       return;
     }
@@ -365,7 +366,7 @@ export class ResidentPool {
     const goal = this.goal(lot);
     ped.commute = goal.indoors ? { ...goal, entrance: indoorSpot(this.w, goal, resident.id) } : goal;
     ped.arrivedAt = undefined;
-    if (!ped.vehicle && !resident.walk && previous !== undefined && previous !== lot) {
+    if (!ped.vehicle && !resident.walk && this.w.map.hasLot(previous) && previous !== lot) {
       if (this.parking) {
         // An unreported theft is only discovered when the household checks the bay.
         const missing = parked && parked.taken && !parked.reported && !parked.stored &&

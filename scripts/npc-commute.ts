@@ -5,9 +5,11 @@ import { legallyParked, parkedAngle, parkingFits, chooseCurb } from '../src/serv
 import { RULES, VEHICLES, pedWith } from '../src/shared/packs';
 import { World } from '../src/server/game/world';
 import { spawnPed, removePed, spawnVehicle, seatPed } from '../src/server/game/factory';
+import { HouseholdParking } from '../src/server/game/householdParking';
+import { Population } from '../src/server/game/systems/population';
 import { ResidentPool } from '../src/server/game/residentPool';
 import { laneOf } from '../src/server/game/ai/route';
-import { destination, walkPosition } from '../src/server/game/ai/commute';
+import { destination, pickupDestination, walkPosition } from '../src/server/game/ai/commute';
 import { updateAi } from '../src/server/game/ai/brain';
 import { updateNpcPeds, updateVehicles } from '../src/server/game/systems/movement';
 import { roomAt } from '../src/server/game/ai/doors';
@@ -138,7 +140,6 @@ console.log('Multi-street overnight round trip, checkpoint resumption, and stree
 // a save/reload, and a visible departure where the worker must collect it themselves.
 {
   const { createCensus, scheduledLot } = await import('../src/server/game/census');
-  const { HouseholdParking } = await import('../src/server/game/householdParking');
   const { buildingAccess } = await import('../src/server/game/ai/commute');
   const city = new World(RULES.citySeed);
   const roster = createCensus(city.city, city.seed);
@@ -225,7 +226,6 @@ console.log('Multi-street overnight round trip, checkpoint resumption, and stree
 // Two employed residents start at the same home. The VIN's previous driver
 // walks a short route, leaving the shared car for the longer commute.
 {
-  const { HouseholdParking } = await import('../src/server/game/householdParking');
   const { walkingTrip } = await import('../src/server/game/ai/commute');
   const city = new World(RULES.citySeed);
   const origin = destination(city, home.lot);
@@ -276,4 +276,40 @@ console.log('Multi-street overnight round trip, checkpoint resumption, and stree
   assert.equal(pending.available(pendingSave.residents[0], home.lot, home.lot)?.vin, reg.vin);
   assert.equal(pending.available(pendingSave.residents[1], home.lot, home.lot), undefined);
   console.log('Short walk, shared VIN, overlapping shifts, return home and saved pickup reservation passed.');
+}
+
+
+// Checkpoint an owner on the way to a regular cab needed to reclaim an impounded trailer.
+{
+  const scene = new World(w.seed);
+  const resident: Resident = { id:1, household:1, job:null };
+  const saved = { addresses:[], households:[{id:1,lot:home.lot,unit:1}], residents:[resident], householdParkingSeeded:true };
+  const pool = new ResidentPool(scene,saved,new HouseholdParking(scene,saved));
+  const car = spawnVehicle(scene,VEHICLES.findIndex(v => v.id === 'semi_cab'),start.curb.x,start.curb.y,0,1,{owner:'house:1'});
+  const ped = spawnPed(scene,pedWith('civilian'),start.entrance.x,start.entrance.y);
+  pool.bind(resident,ped);
+  ped.collectingVin = car.vin;
+  ped.commute = pickupDestination(scene,-1,car.body,true);
+  pool.checkpoint(ped);
+  removePed(scene,ped);
+  pool.update(); // The next population tick used to pass -1 to nearLot.
+  assert.equal(resident.occupiedLot,undefined);
+  assert.equal(resident.walk,undefined);
+
+  resident.occupiedLot = -1;
+  resident.walk = {lot:scene.city.lots.length,minute:0,speed:1,points:[]};
+  const neighbour: Resident = {id:2,household:1,job:null,occupiedLot:0};
+  saved.residents.push(neighbour);
+  const reg = scene.registry.get(car)!;
+  reg.parkedLot = -1;
+  const reopened = new World(scene.seed);
+  reopened.registry.load(structuredClone(scene.registry.save()));
+  const census = structuredClone(saved);
+  const population = new Population(reopened,census);
+  assert.equal(census.residents[0].occupiedLot,undefined);
+  assert.equal(census.residents[0].walk,undefined);
+  assert.equal(census.residents[1].occupiedLot,0);
+  assert.equal(reopened.registry.find(car.vin)!.parkedLot,undefined);
+  population.update(0.5);
+  assert.equal(reopened.registry.find(car.vin)!.owner,'house:1');
 }

@@ -6,7 +6,7 @@ import type { VehicleSpec } from '../../../shared/packs/types';
 import type { World } from '../world';
 
 /** The junction and its crossings plus the travel lanes, excluding parking strips. */
-export function obstructsRoad(w: World, x: number, y: number, angle: number, spec: VehicleSpec): boolean {
+export function obstructsRoad(w: World, x: number, y: number, angle: number, spec: Pick<VehicleSpec, 'length' | 'width'>): boolean {
   const node = w.map.nearestNode(x, y);
   const touches = (x0: number, y0: number, x1: number, y1: number) =>
     !!obbVsAabb(x, y, Math.cos(angle), Math.sin(angle), spec.length / 2, spec.width / 2, { x0, y0, x1, y1, h: 0 });

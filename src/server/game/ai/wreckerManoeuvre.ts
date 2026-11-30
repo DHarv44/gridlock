@@ -3,6 +3,7 @@
 import { Heap } from '../../../shared/heap';
 import { angleDiff, rectContains } from '../../../shared/math';
 import { driveways, insideApron, type Apron } from '../../../shared/world/driveway';
+import { towAxle } from '../../../shared/sim/wheelLift';
 import { foldedRig } from './freightClearance';
 import type { Vehicle } from '../entities';
 import type { World } from '../world';
@@ -11,7 +12,7 @@ import { clearBody, following, offset, type Pose } from './wheelLift';
 interface Step extends Pose { load?: Pose; cost: number; parent: number; direction: number }
 interface Search {
   nodes: Step[]; open: Heap; costs: Map<string, number>; retry: number; goal: Pose;
-  tight?: boolean; path?: Pose[]; loadGoal?: Pose; gate?: Apron; lot?: number;
+  leavingLot?: boolean; tight?: boolean; path?: Pose[]; loadGoal?: Pose; gate?: Apron; lot?: number;
 }
 const searches = new WeakMap<Vehicle, Search>();
 const distance = (a: Pose, b: Pose) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -35,9 +36,35 @@ function allowed(w: World, s: Search, v: Vehicle, p: Pose, partner?: Vehicle, fr
     // Street driving can leave a wheel on the verge of a corner. Permit a
     // short correction toward pavement, with the usual solid and traffic checks.
     if (!from || inside(from)) return false;
-    const distance = (q: Pose) => { const {d,seg} = w.map.nearestSegment(q.x,q.y); return d-seg.width/2; };
-    const before = distance(from);
-    if (before > 3 || distance(p) >= before-0.001) return false;
+    const gap = (q: Pose) => {
+      const { d, seg } = w.map.nearestSegment(q.x,q.y);
+      const roadGap = d - seg.width/2;
+      if (s.lot === undefined || !v.towedBy) return roadGap;
+      // The front of a trailer can be in the lot while its centre is on the adjoining hardstand.
+      const r = w.city.lots[s.lot].rect;
+      const lotGap = Math.max(r.x0-q.x, q.x-r.x1, r.y0-q.y, q.y-r.y1);
+      return Math.min(roadGap, lotGap);
+    };
+    const before = gap(from);
+    if (before > (v.towedBy && s.lot !== undefined ? v.spec.length/2 : 3) || gap(p) >= before-0.00001) return false;
+  }
+  if (s.leavingLot && s.gate) {
+    const gate = s.gate;
+    const depth = (p.x-gate.x)*gate.fx + (p.y-gate.y)*gate.fy;
+    if (depth > -v.spec.length && depth < gate.span + v.spec.length) {
+      // The rear axle cuts inside a turn. Keep the rolling wheels in the curb cut too.
+      const c = Math.cos(p.angle), sn = Math.sin(p.angle);
+      for (const end of [1,-1] as const) {
+        if (end === v.liftedEnd) continue;
+        const axle = towAxle(v.spec,end);
+        for (const side of [-1,1]) {
+          const x = p.x + axle*c - side*sn*v.spec.width*0.45;
+          const y = p.y + axle*sn + side*c*v.spec.width*0.45;
+          const along = (x-gate.x)*gate.fx + (y-gate.y)*gate.fy;
+          if (along >= 0 && along <= gate.span && !insideApron(gate,x,y) && !w.map.onRoad(x,y)) return false;
+        }
+      }
+    }
   }
   return clearBody(w, v, p, partner, from);
 }
@@ -47,6 +74,12 @@ function advance(w: World, s: Search, truck: Vehicle, car: Vehicle | undefined, 
   let load: Pose | undefined;
   if (car && node.load) {
     load = following(truck, car, target, node.load);
+    if (s.leavingLot) {
+      const facing = car.liftedEnd === -1 ? Math.PI : 0;
+      const bend = Math.abs(angleDiff(target.angle, load.angle + facing));
+      // A displaced load may start folded. Allow it to straighten from that pose.
+      if (bend > Math.PI/3 && bend >= Math.abs(angleDiff(node.angle, node.load.angle + facing))) return;
+    }
     if (!allowed(w, s, car, load, truck, node.load) || foldedRig(truck,target,car,load)) return;
   }
   return { ...node, ...target, load };
@@ -135,7 +168,7 @@ export function holdWrecker(v: Vehicle) {
 }
 
 export function manoeuvre(w: World, truck: Vehicle, goal: Pose, dt: number,
-  options: { car?: Vehicle; loadGoal?: Pose; lot?: number } = {}): boolean {
+  options: { car?: Vehicle; loadGoal?: Pose; lot?: number; leavingLot?: boolean } = {}): boolean {
   const { car, loadGoal, lot } = options;
   let s = searches.get(truck);
   holdWrecker(truck);
@@ -143,7 +176,7 @@ export function manoeuvre(w: World, truck: Vehicle, goal: Pose, dt: number,
     const first: Step = { ...truck.body, load: car && { ...car.body }, cost: 0, parent: -1, direction: 0 };
     const open = new Heap(); open.push(0, 0);
     s = {
-      nodes: [first], open, costs: new Map([[key(first), 0]]), retry: 0, goal, loadGoal,
+      nodes: [first], open, costs: new Map([[key(first), 0]]), retry: 0, goal, loadGoal, leavingLot: options.leavingLot,
       tight: s?.goal === goal && s.tight, lot, gate: lot === undefined ? undefined : driveways(w.map).get(lot)
     };
     searches.set(truck, s);

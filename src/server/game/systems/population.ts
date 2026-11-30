@@ -48,6 +48,12 @@ export class Population {
 
   constructor(private w: World, census?: Census) {
     if (census) {
+      // Older saves can contain a temporary pickup waypoint (-1) as a home/work location.
+      // Drop the interrupted trip before household parking and the resident indexes read it.
+      for (const r of census.residents) {
+        if (r.occupiedLot !== undefined && !w.map.hasLot(r.occupiedLot)) delete r.occupiedLot;
+        if (r.walk && !w.map.hasLot(r.walk.lot)) delete r.walk;
+      }
       w.registry.setCensus(census);
       if (UNIVERSE.id === 'bayhaven') this.parking = new HouseholdParking(w, census);
       this.residents = new ResidentPool(w, census, this.parking);
@@ -395,7 +401,11 @@ export class Population {
       if (wreckGone || stalled || (near > far2 && v.spot < 0 && v.spot !== -2)) removeVehicle(w, v, true);
     }
     for (const p of w.peds.values()) {
-      if (p.player || p.persistent || p.vehicle || (!p.dead && p.collectingVin && w.registry.find(p.collectingVin)?.impoundBay !== undefined)) continue;
+      if (p.player || p.persistent || p.vehicle) continue;
+      if (!p.dead && p.collectingVin) {
+        const pickup = w.registry.find(p.collectingVin);
+        if (pickup && (pickup.impoundBay !== undefined || (p.commute?.urgentPickup && pickup.recoveryMate))) continue;
+      }
       const near = w.nearestPlayerDist2(p.body.x, p.body.y);
       const waitingForBus = !p.dead && p.ai?.task === 'wander' && p.busTrip && approaching.has(p.busTrip.from);
       if ((near > far2 && !waitingForBus) || (p.dead && p.deadT > 75 && near > 50 * 50) || (p.dead && p.deadT > 180)) {

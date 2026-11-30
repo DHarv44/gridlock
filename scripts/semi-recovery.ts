@@ -8,8 +8,10 @@ import { HouseholdParking } from '../src/server/game/householdParking';
 import { createCensus } from '../src/server/game/census';
 import { footDestination } from '../src/server/game/ai/commute';
 import { updateAi } from '../src/server/game/ai/brain';
-import { rectContains } from '../src/shared/math';
+import { driveways, insideApron } from '../src/shared/world/driveway';
+import { angleDiff, rectContains } from '../src/shared/math';
 import { BTN, Mode } from '../src/shared/protocol';
+import { towAxle } from '../src/shared/sim/wheelLift';
 import { hitchOffset, trailerCentre } from '../src/shared/sim/physics';
 import { heavyImpound, impound } from '../src/shared/world/impound';
 import { spawnVehicle, removeVehicle, spawnPed, seatPed } from '../src/server/game/factory';
@@ -113,6 +115,70 @@ console.log('Player Hitch control preserves both VINs through detachment, coupli
   assert.equal(reserved.towReservation,yard.bays[0]);
   assert.equal(w.registry.get(other)!.towReservation,undefined);
   assert(w.registry.get(cab)!.towReservation !== undefined && w.registry.get(free)!.towReservation !== undefined);
+}
+
+// An intact rig sits across the far row of the eastern industrial lot. The opposite
+// side of its block has a road behind two warehouses, but no driveway there.
+{
+  const w = new World(1337);
+  const lot = w.city.lots[1470], gate = driveways(w.map).get(lot.id)!;
+  const cab = spawnVehicle(w,vehicleIndex('semi'),lot.rect.x1-5.9,lot.rect.y1-16.5,Math.PI/2,1,{owner:'test:rig'});
+  cab.trailer = Math.PI-0.15;
+  for (const [x,y] of [[gate.x-7.2,gate.y+7],[gate.x-7.2,gate.y+3.2],[gate.x-21,lot.rect.y1-5]]) {
+    const parked = spawnVehicle(w,vehicleIndex('sedan'),x,y,0);
+    seatPed(w,spawnPed(w,pedIndex('civilian'),x,y),parked,0);
+  }
+  const entered = new Set<number>(), cleared = new Set<number>(), reachedApron = new Set<number>();
+  const junction = w.map.nearestNode(gate.x,gate.y), lastInBox = new Set<number>();
+  const visits = new Map<number,number>();
+  const apron = (b: typeof cab.body) => insideApron(gate,b.x,b.y) && (b.x-gate.x)*gate.fx+(b.y-gate.y)*gate.fy >= 0;
+  let trailer: typeof cab | undefined;
+  for (let tick=0; tick<30*540; tick++) {
+    w.time += dt; w.rebuildHashes(); updateTowing(w,dt); updateVehicles(w,dt);
+    updateTrailers(w,dt); w.rebuildHashes(); resolveContacts(w);
+    for (const truck of w.vehicles.values()) {
+      if (truck.spec.id !== 'wrecker' && truck.spec.id !== 'yardtractor') continue;
+      if (cleared.has(truck.id)) continue;
+      const b = truck.body;
+      if (!entered.has(truck.id)) {
+        if (apron(b)) reachedApron.add(truck.id);
+        if (rectContains(lot.rect,b.x,b.y)) {
+          assert(reachedApron.has(truck.id),'responders enter through the marked driveway');
+          entered.add(truck.id);
+        }
+        const inBox = Math.hypot(b.x-junction.x,b.y-junction.y) < 12;
+        if (inBox && !lastInBox.has(truck.id)) visits.set(truck.id,(visits.get(truck.id) ?? 0)+1);
+        if (inBox) lastInBox.add(truck.id); else lastInBox.delete(truck.id);
+      }
+      const load = truck.wheelLoad && w.vehicles.get(truck.wheelLoad);
+      if (!load) continue;
+      assert(entered.has(truck.id));
+      const facing = load.body.angle + (load.liftedEnd === -1 ? Math.PI : 0);
+      assert(Math.abs(angleDiff(b.angle,facing)) <= Math.PI/3 + 0.01,'straighten before folding the load');
+      for (const unit of [truck,load]) {
+        const body = unit.body;
+        assert(rectContains(lot.rect,body.x,body.y) || apron(body) || w.map.onRoad(body.x,body.y),
+          'the loaded rig cannot leave over the rear or side of the lot');
+        for (const end of [1,-1] as const) {
+          if (unit.liftedEnd === end) continue;
+          const axle = offset(body,towAxle(unit.spec,end));
+          for (const side of [-1,1]) {
+            const tyre = offset({...axle,angle:body.angle+Math.PI/2},side*unit.spec.width*0.45);
+            const depth = (tyre.x-gate.x)*gate.fx + (tyre.y-gate.y)*gate.fy;
+            if (depth >= 0 && depth <= gate.span) assert(insideApron(gate,tyre.x,tyre.y) || w.map.onRoad(tyre.x,tyre.y));
+          }
+        }
+      }
+      if (w.map.onRoad(b.x,b.y) && w.map.onRoad(load.body.x,load.body.y)) cleared.add(truck.id);
+    }
+    trailer ??= [...w.vehicles.values()].find(v => v.spec.hitchAs);
+    if (trailer && w.registry.get(cab)?.slot && w.registry.get(trailer)?.slot) break;
+  }
+  assert.equal(cleared.size,2);
+  assert([...visits.values()].every(n => n <= 1),'responders do not circle the incident junction');
+  assert(trailer && w.registry.get(cab)?.slot && w.registry.get(trailer)?.slot);
+  assert.notEqual(w.registry.get(cab)!.slot,w.registry.get(trailer)!.slot);
+  console.log('Wrecker and yard tractor used the industrial driveway and delivered both loads.');
 }
 
 // Two separate calls across town. A trailer lies diagonally across an Ironworks

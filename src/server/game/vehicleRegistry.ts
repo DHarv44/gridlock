@@ -2,7 +2,7 @@ import { fitsFlatbed } from '../../shared/sim/wheelLift';
 import { needsMultiple, parkingFootprint } from './ai/parkingFootprint';
 import { restrictedCurb } from '../../shared/world/driveway';
 // The room keeps the registration when a parked vehicle leaves an observer's simulation.
-import { occupiedParking, parkedAngle, parkingFits } from './ai/parking';
+import { occupiedParking, parkedAngle, parkingFits, vehicleBoxes } from './ai/parking';
 import { randomUUID } from 'node:crypto';
 import { rectContains, type Rect } from '../../shared/math';
 import type { Census } from './census';
@@ -133,6 +133,7 @@ export class VehicleRegistry {
     const { x, y } = pose;
     r.parkingSpaces = pose.spaces.length > 1 ? pose.spaces : undefined;
     Object.assign(r, { at: { x, y }, parked: { x, y }, angle: heading ?? pose.angle, slot: 'parking:' + index });
+    if (spec.trailer) r.trailerAngle = r.angle;
     this.index(r);
     return true;
   }
@@ -178,7 +179,7 @@ export class VehicleRegistry {
     if (spot && (!v.parkingTarget || Math.hypot(v.body.x - spot.x, v.body.y - spot.y) < 1.2)) {
       const i = spot.index ?? this.parkingIndex(spot.x, spot.y);
       if (i !== undefined && this.availableParking(v.spec, i, v.vin)) {
-        if (p.resident && r.holder === r.owner && destination !== undefined) r.parkedLot = destination;
+        if (p.resident && r.holder === r.owner && this.w.map.hasLot(destination)) r.parkedLot = destination;
         r.slot = 'parking:' + i;
         r.parkingSpaces = spot.spaces && spot.spaces.length > 1 ? spot.spaces : undefined;
         this.index(r);
@@ -244,6 +245,7 @@ export class VehicleRegistry {
     const converted = new Set<Registration>();
     const manualParking: Registration[] = [];
     for (const r of records) {
+      if (r.parkedLot !== undefined && !this.w.map.hasLot(r.parkedLot)) delete r.parkedLot;
       if (r.impoundBay !== undefined && !r.slot && (r.recoveryMate || VEHICLES.find(v => v.id===r.model)?.hitchAs)) {
         r.towReservation = r.impoundBay;
         delete r.impoundBay;
@@ -388,7 +390,8 @@ export class VehicleRegistry {
   private parkReturningTraffic(r: Registration, spec: VehicleSpec): void {
     if (r.towReservation !== undefined || r.stored || r.slot || r.taken || r.lastDriver !== r.owner || !r.owner.startsWith('house:') || (spec.movement !== 'wheels' && spec.movement !== 'bike')) return;
     const { x, y } = r.at;
-    if (!obstructsRoad(this.w, x, y, r.angle, spec)) return;
+    const boxes = vehicleBoxes(spec, { x, y, angle: r.angle }, r.trailerAngle);
+    if (!boxes.some(box => obstructsRoad(this.w, box.x, box.y, box.angle, { length: box.hl*2, width: box.hw*2 }))) return;
     const length = spec.length + (spec.trailer?.length ?? 0);
     let best = Infinity, index = -1;
     for (const [i, spot] of this.w.city.parking.entries()) {
@@ -417,7 +420,7 @@ export class VehicleRegistry {
     const live = this.live.get(r.vin);
     if (live) return live;
     const spec = VEHICLES.find(v => v.id === r.model);
-    if (spec && parkingFits(this.w,spec,{...r.at,angle:r.angle})) return this.show(r);
+    if (spec && parkingFits(this.w,spec,{...r.at,angle:r.angle},undefined,undefined,false,r.trailerAngle)) return this.show(r);
   }
   show(r: Registration): Vehicle {
     delete r.stored;

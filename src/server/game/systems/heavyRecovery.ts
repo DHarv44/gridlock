@@ -2,8 +2,9 @@ import { unhitch } from './hitching';
 import { obbVsObb } from '../../../shared/sim/dynamic';
 import { towAxle } from '../../../shared/sim/wheelLift';
 import { angleDiff, rectContains } from '../../../shared/math';
+import { driveways, insideApron, type Apron } from '../../../shared/world/driveway';
 import type { Yard } from '../../../shared/world/impound';
-import { laneOf } from '../ai/route';
+import { findRoute, laneOf } from '../ai/route';
 import { driveTo } from '../ai/driving';
 import { clearBody, forkDistance, offset, type Pose } from '../ai/wheelLift';
 import { holdWrecker, manoeuvre } from '../ai/wreckerManoeuvre';
@@ -11,9 +12,9 @@ import type { Ped, Vehicle } from '../entities';
 import type { World } from '../world';
 
 export interface HeavyRecovery {
-  phase: 'depart' | 'approach' | 'stage' | 'hook' | 'lift' | 'haul' | 'deliver' | 'lower';
+  phase: 'depart' | 'approach' | 'stage' | 'hook' | 'lift' | 'leaveLot' | 'haul' | 'deliver' | 'lower';
   attempt?: number; goal?: Pose; hook?: Pose; end?: 1 | -1; lot?: number; elapsed: number; triedAt?: number;
-  from?: Pose; entry?: Pose; atGate?: boolean;
+  from?: Pose; entry?: Pose; atGate?: boolean; atPickupGate?: boolean;
   exit?: { goals: Pose[]; tried: number; lastMove: Pose; movedAt: number };
   nextExitCheck?: number;
 }
@@ -26,11 +27,55 @@ function hookup(car: Vehicle, truck: Vehicle, end: 1 | -1, turn: number) {
   return offset({ ...axle, angle: facing + turn }, forkDistance(truck, car, end));
 }
 
-function street(w: World, yard: Yard) {
+function street(w: World, yard: Pick<Apron, 'x' | 'y' | 'fx' | 'fy'>, opposite = false) {
   const seg = w.map.nearestSegment(yard.x, yard.y).seg;
-  const lane = laneOf(w, seg, (seg.axis === 'h' ? -yard.fy : yard.fx) > 0 ? 1 : -1, seg.lanes - 1);
+  const positive = (seg.axis === 'h' ? -yard.fy : yard.fx) > 0;
+  const lane = laneOf(w, seg, positive !== opposite ? 1 : -1, seg.lanes - 1);
   const along = (yard.x - lane.sx) * lane.hx + (yard.y - lane.sy) * lane.hy;
   return { seg, lane, pose: { x: lane.sx + along * lane.hx, y: lane.sy + along * lane.hy, angle: Math.atan2(lane.hy, lane.hx) } };
+}
+
+function onPickupLot(w: World, lot: number, gate: Apron, p: Pose) {
+  const depth = (p.x-gate.x)*gate.fx + (p.y-gate.y)*gate.fy;
+  return rectContains(w.city.lots[lot].rect,p.x,p.y) || (depth >= 0 && insideApron(gate,p.x,p.y));
+}
+
+// A trailer can straddle a parcel boundary. Its kingpin is the part the tractor must reach.
+function pickupLot(w: World, car: Vehicle) {
+  const coupling = offset(car.body, towAxle(car.spec, 1));
+  for (const p of car.spec.hitchAs ? [coupling, car.body] : [car.body]) {
+    if (w.map.onRoad(p.x, p.y)) continue;
+    for (const id of w.map.blockAt(p.x, p.y)?.lots ?? []) {
+      const gate = driveways(w.map).get(id);
+      if (gate && onPickupLot(w,id,gate,p)) return id;
+    }
+  }
+}
+
+function aislePose(gate: Apron, depth: number, outward: boolean): Pose {
+  return { x: gate.x - depth*gate.fx, y: gate.y - depth*gate.fy,
+    angle: Math.atan2(gate.fy,gate.fx) + (outward ? 0 : Math.PI) };
+}
+
+// Choose a lawful receiving lane that has room for the rig and leads back toward storage.
+function departureLane(w: World, gate: Apron, yard: Yard, clearance: number) {
+  const home = street(w,yard);
+  const upstream = home.lane.to.id === home.seg.a ? home.seg.b : home.seg.a;
+  const choices = [false,true].map(opposite => {
+    const { lane, pose, seg } = street(w,gate,opposite);
+    const room = (lane.ex-pose.x)*lane.hx + (lane.ey-pose.y)*lane.hy;
+    const goal = offset(pose,Math.min(Math.max(0,room),clearance));
+    const behind = lane.to.id === seg.a ? seg.b : seg.a;
+    const route = findRoute(w,lane.to.id,upstream,behind);
+    let cost = route.length ? dist(pose,lane.to) : Infinity;
+    for (let i=1; i<route.length; i++) {
+      const a = w.city.nodes[route[i-1]], b = w.city.nodes[route[i]];
+      cost += Math.hypot(a.x-b.x,a.y-b.y);
+    }
+    // Prefer the near lane when crossing the road buys little distance.
+    return { goal, cost: cost + (opposite ? 15 : 0), fits: room >= clearance };
+  });
+  return choices.sort((a,b) => Number(b.fits)-Number(a.fits) || a.cost-b.cost)[0].goal;
 }
 
 // A load beside another car may have to leave the intersection in a different
@@ -87,17 +132,36 @@ export function heavyRecovery(w: World, yard: Yard, truck: Vehicle, car: Vehicle
       const approachingQueue = freight && (stationaryFor > 4 || driver.ai?.drive?.blocker) &&
         w.map.nearestSegment(b.x,b.y).seg === w.map.nearestSegment(car.body.x,car.body.y).seg;
       const range = approachingQueue ? 45 : 27;
-      if (dist(b, car.body) > range) {
+      const lot = pickupLot(w, car);
+      const gate = lot === undefined ? undefined : driveways(w.map).get(lot);
+      if (job.lot !== lot) { job.lot = lot; delete job.atPickupGate; delete job.goal; }
+      if (lot !== undefined && gate && !job.atPickupGate) {
+        const { pose, seg } = street(w, gate);
+        const atEntrance = (w.map.nearestSegment(b.x,b.y).seg === seg && dist(b,pose) < 16 && w.map.onRoad(b.x,b.y)) ||
+          onPickupLot(w,lot,gate,b);
+        if (!job.goal && !atEntrance) {
+          driveTo(w, truck, driver, pose.x, pose.y, dt, { stopAt: 2, speed: 12, ram: false, frontage: seg, pickup: car });
+          return false;
+        }
+        const depth = (gate.x-car.body.x)*gate.fx + (gate.y-car.body.y)*gate.fy;
+        if (depth > truck.spec.length + 3) {
+          job.goal ??= aislePose(gate, Math.min(depth-truck.spec.length/2,truck.spec.length), false);
+          if (clearBody(w,truck,job.goal) && !manoeuvre(w,truck,job.goal,dt,{ lot })) return false;
+        }
+        job.atPickupGate = true;
+        delete job.goal;
+      }
+      if (!gate && dist(b, car.body) > range) {
         driveTo(w, truck, driver, car.body.x, car.body.y, dt, { stopAt: 9, speed: 14, ram: false, pickup: car });
         return false;
       }
       holdWrecker(truck);
-      const lot = w.map.blockAt(car.body.x, car.body.y)?.lots.find(i =>
-        w.city.lots[i].use === 'parking' && rectContains(w.city.lots[i].rect, car.body.x, car.body.y, 4));
-      job.lot = lot;
-      const paved = (p: Pose) => lot !== undefined || (w.map.onRoad(p.x, p.y) &&
-        w.map.onRoad(p.x + 0.7 * Math.cos(p.angle), p.y + 0.7 * Math.sin(p.angle)) &&
-        w.map.onRoad(p.x - 0.7 * Math.cos(p.angle), p.y - 0.7 * Math.sin(p.angle)));
+      const paved = (p: Pose) => {
+        if (lot !== undefined && gate && onPickupLot(w,lot,gate,p)) return true;
+        return w.map.onRoad(p.x, p.y) &&
+          w.map.onRoad(p.x + 0.7 * Math.cos(p.angle), p.y + 0.7 * Math.sin(p.angle)) &&
+          w.map.onRoad(p.x - 0.7 * Math.cos(p.angle), p.y - 0.7 * Math.sin(p.angle));
+      };
       const mateVin = w.registry.get(car)?.recoveryMate;
       const mate = mateVin && w.registry.liveVehicle(mateVin);
       const freeingCab = mate && mate.spec.hitchAs && dist(car.body,mate.body) < car.spec.length/2 + mate.spec.length/2 + 2;
@@ -151,8 +215,26 @@ export function heavyRecovery(w: World, yard: Yard, truck: Vehicle, car: Vehicle
       holdWrecker(truck);
       job.elapsed = Math.min(1, job.elapsed + dt / 1.5); car.body.alt = car.spec.hitchAs ? 0 : 0.32 * job.elapsed;
       truck.forkHeight = car.body.alt * (1 + Math.abs(towAxle(car.spec, job.end!) / towAxle(car.spec, job.end === 1 ? -1 : 1)));
-      if (job.elapsed === 1) { job.phase = 'haul'; delete job.goal; driver.ai!.drive = null; }
+      if (job.elapsed === 1) { job.phase = job.lot === undefined ? 'haul' : 'leaveLot'; delete job.goal; driver.ai!.drive = null; }
       return false;
+    case 'leaveLot': {
+      const gate = driveways(w.map).get(job.lot!)!;
+      if (!job.goal) {
+        // Straighten in the aisle before committing the trailing axle to the curb cut.
+        const depth = (gate.x-b.x)*gate.fx + (gate.y-b.y)*gate.fy;
+        if (depth > truck.spec.length/2 + 2) job.entry = aislePose(gate, truck.spec.length/2, true);
+        job.goal = departureLane(w,gate,yard,truck.spec.length/2 + car.spec.length + 2);
+      }
+      const options = { car, lot: job.lot, leavingLot: true };
+      if (job.entry) {
+        if (!manoeuvre(w,truck,job.entry,dt,options)) return false;
+        delete job.entry;
+      }
+      if (manoeuvre(w,truck,job.goal,dt,options)) {
+        delete job.goal; job.phase = 'haul'; driver.ai!.drive = null;
+      }
+      return false;
+    }
     case 'haul': {
       if (!job.exit && (job.nextExitCheck === undefined || (stationaryFor > 4 && w.time >= job.nextExitCheck))) {
         job.nextExitCheck = w.time + 5;

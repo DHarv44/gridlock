@@ -36,7 +36,7 @@ export function activeTow(w: World, heavy = false) {
 const heavyActivity: Record<HeavyRecovery['phase'], string> = {
   depart: 'Leaving the tow yard', approach: 'Driving to a tow call', stage: 'Lining up for pickup',
   hook: 'Backing onto the axle', lift: 'Lifting the vehicle', haul: 'Towing to the impound',
-  deliver: 'Positioning the load in its bay', lower: 'Lowering the vehicle',
+  leaveLot: 'Leaving the pickup lot through its driveway', deliver: 'Positioning the load in its bay', lower: 'Lowering the vehicle',
 };
 export function towActivity(w: World, truck: Vehicle): string {
   const service = fleets.get(w)?.[truck.spec.id === 'yardtractor' ? 'tractor' : truck.spec.id === 'wrecker' ? 'heavy' : 'regular'];

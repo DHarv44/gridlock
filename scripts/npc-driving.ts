@@ -1,4 +1,5 @@
-import { legallyParked } from '../src/server/game/ai/parking';
+import { obstructsRoad } from '../src/server/game/ai/roadObstruction';
+import { vehicleBoxes, legallyParked } from '../src/server/game/ai/parking';
 import { parkingGoal, yieldToFlatbed } from '../src/server/game/ai/manoeuvres';
 import { updateAi } from '../src/server/game/ai/brain';
 import { driveways } from '../src/shared/world/driveway';
@@ -976,4 +977,23 @@ for (const layout of ['clear', 'signal', 'T']) for (const model of ['sedan', 'va
   spawnVehicle(scene,vehicleIndex('sedan'),spot.x,spot.y,spot.angle,0,{owner:'test:neighbour',slot:'parking:'+middle});
   assert(!scene.registry.availableParking(rig,anchor));
   assert(scene.registry.availableParking(sedan,anchor));
+}
+
+
+// The cab can clear a travel lane while its attached trailer still blocks it.
+{
+  const scene = new World(1337);
+  const road = scene.city.segs.find(r => r.axis === 'h' && r.x1-r.x0 > 80 && !r.bridge && !r.trail)!;
+  const rig = spawnVehicle(scene,vehicleIndex('semi'),(road.x0+road.x1)/2,road.y0+road.width/2+4,
+    Math.PI/2,0,{owner:'house:1'});
+  rig.trailer = 1.15;
+  const reg = scene.registry.get(rig)!;
+  reg.lastDriver = reg.owner;
+  const [cab, trailer] = vehicleBoxes(rig.spec,rig.body,rig.trailer);
+  assert(!obstructsRoad(scene,cab.x,cab.y,cab.angle,rig.spec));
+  assert(obstructsRoad(scene,trailer.x,trailer.y,trailer.angle,rig.spec.trailer!));
+  removeVehicle(scene,rig,true);
+  const parked = scene.registry.show(reg);
+  assert(reg.slot && legallyParked(scene,parked),'offscreen traffic parks the entire rig clear of the road');
+  assert.equal(parked.trailer,parked.body.angle);
 }

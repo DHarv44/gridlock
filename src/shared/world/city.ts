@@ -143,6 +143,10 @@ export class CityMap {
     this.docks = moorings(city).map(dockRect);
   }
 
+  hasLot(id: number | undefined): id is number {
+    return id !== undefined && Number.isInteger(id) && !!this.city.lots[id];
+  }
+
   cellAt(x: number, y: number): number {
     if (x >= LEVEL_BAND) return -1; // an upper floor (world/levels.ts): indoors, no street cell
     const i = lowerIndex(this.city.xs, x), j = lowerIndex(this.city.ys, y);

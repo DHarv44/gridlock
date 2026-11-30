@@ -190,7 +190,7 @@ export function walkCommute(w: World, p: Ped, goal: Destination, dt: number): vo
     route.crossing = false;
     if (!route.steps.length) {
       p.arrivedAt = goal.lot;
-      if (p.resident && !p.collectingVin && !p.railTrip && !p.busTrip) p.resident.occupiedLot = goal.lot;
+      if (p.resident && !p.collectingVin && !p.railTrip && !p.busTrip && w.map.hasLot(goal.lot)) p.resident.occupiedLot = goal.lot;
     }
   }
 }
@@ -198,7 +198,7 @@ export function walkCommute(w: World, p: Ped, goal: Destination, dt: number): vo
 // A saved walk is advanced along its remaining pavement segments only when the room clock runs.
 export function checkpointWalk(w: World, p: Ped): void {
   const route = routes.get(p);
-  if (!p.resident || p.vehicle || p.dead || !route?.steps.length || route.goal !== p.commute || p.ai?.task !== 'wander') return;
+  if (!p.resident || p.vehicle || p.dead || !route?.steps.length || route.goal !== p.commute || !w.map.hasLot(route.goal.lot) || p.ai?.task !== 'wander') return;
   p.resident.walk = { lot: route.goal.lot, minute: w.gameDay * 1440 + w.gameMinutes,
     speed: p.spec.walkSpeed / RULES.gameMinutesPerSecond, points: [{ x: p.body.x, y: p.body.y }, ...route.steps] };
 }
