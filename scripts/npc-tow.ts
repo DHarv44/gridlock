@@ -883,6 +883,40 @@ for (const [angle, atCurb] of [[1.3,false], [2.88,false], [2.88,true]] as const)
   assert(staged && record.slot === 'parking:'+record.impoundBay,'deliver the crosswise street pickup');
   assert(traffic.every(actor => actor.crossed),'both queues clear the pickup site');
 }
+// A stationary car immediately in front leaves the angled bed over the line.
+// The only clear way back into lane starts behind the truck.
+for (const leg of ['pickup', 'standby']) {
+  const scene = new World(1337);
+  const road = scene.city.segs.find(s => s.axis === 'h' && s.lanes === 1 && s.x1-s.x0 > 80 && scene.city.nodes[s.b].lights)!;
+  const lane = laneOf(scene,road,1,0);
+  const x = lane.ex-18, y = road.y0+0.8;
+  const truck = spawnVehicle(scene,vehicleIndex('towtruck'),x,y,0.22);
+  const operator = spawnPed(scene,pedIndex('civilian'),x,y);
+  seatPed(scene,operator,truck,0); truck.recoveryDriver = operator.id;
+  const lead = spawnVehicle(scene,vehicleIndex('sedan'),x+(truck.spec.length+4.8)/2+0.6,lane.ey,0);
+  seatPed(scene,spawnPed(scene,pedIndex('civilian'),lead.body.x,lead.body.y),lead,0);
+  const pickup = leg === 'pickup' ? spawnVehicle(scene,vehicleIndex('sedan'),lane.to.x+45,lane.ey,0) : undefined;
+  const rear = leg === 'standby' ? spawnVehicle(scene,vehicleIndex('sedan'),x-7.3,y,0) : undefined;
+  let reversed = false, clear = false;
+  for (let tick = 0; tick < 30*35 && !clear; tick++) {
+    if (rear && tick === 180) removeVehicle(scene,rear);
+    scene.time += 1/30; scene.rebuildHashes();
+    driveTo(scene,truck,operator,lane.to.x+45,lane.ey,1/30,{stopAt:2,ram:false,speed:10,pickup});
+    stepVehicle(truck.body,truck.spec,truck.ctl,1/30,scene.statics,true);
+    const b = truck.body;
+    const box = (v:Vehicle) => ({...v.body,hl:v.spec.length/2,hw:v.spec.width/2});
+    assert(!obbVsObb(box(truck),box(lead)), 'hold clear of the stopped driver');
+    assert(b.x+truck.spec.length/2 < lane.ex,'stay upstream of the junction');
+    if (rear && tick < 180) {
+      assert(!obbVsObb(box(truck),box(rear)), 'rear clearance is checked before reversing');
+      assert(Math.abs(b.x-x)<0.6, 'hold until the rear opens');
+    }
+    reversed ||= b.vx < -0.4;
+    clear = b.y-road.y0 > (Math.abs(Math.sin(b.angle))*truck.spec.length + Math.abs(Math.cos(b.angle))*truck.spec.width)/2 &&
+      Math.abs(b.angle)<0.12;
+  }
+  assert(reversed && clear, 'flatbed backs into its lane on '+leg);
+}
 // A normal queue at a signal is not a recovery job. Hold for longer than the
 // road-escape timer, then follow both cars across when they move on green.
 for (const control of ['queue', 'red', 'stop']) {

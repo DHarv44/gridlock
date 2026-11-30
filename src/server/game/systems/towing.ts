@@ -25,7 +25,10 @@ export function towStatus(w: World): string {
   const service = services.get(w), truck = service?.truck;
   if (!truck) return 'Tow truck has no standby vehicle.';
   const job = service.job;
-  if (!job) return `Tow #${truck.id}: ${service.returning ? 'returning to standby' : 'standing by'}, ${service.since.size} illegally parked vehicle(s) under observation.`;
+  const drive = w.peds.get(truck.seats[0])?.ai?.drive;
+  const routeReason = drive?.why && drive.sampledAt !== undefined && w.time-drive.sampledAt < 0.2 ? drive.why +
+    (drive.blocker ? ', blocking entity #' + drive.blocker : '') : undefined;
+  if (!job) return `Tow #${truck.id}: ${service.returning ? 'returning to standby' : 'standing by'}, ${service.since.size} illegally parked vehicle(s) under observation.${service.returning && routeReason ? ' ' + routeReason : ''}`;
   const stage = job.enteringYard ? 'unloading at yard' :
     job.car.towedBy && truck.departureBay !== undefined ? 'leaving pickup lot, ' + departureStatus(truck) :
     job.car.towedBy ? 'hauling to yard' :
@@ -33,9 +36,6 @@ export function towStatus(w: World): string {
   const times = Object.entries({corner: job.cornerArrival, cleared: job.cornerClear, hitched: job.hitched})
     .filter((entry): entry is [string, number] => entry[1] !== undefined)
     .map(([stage, time]) => stage + ' +' + Math.floor(time - job.started) + 's');
-  const drive = w.peds.get(truck.seats[0])?.ai?.drive;
-  const routeReason = drive?.why && drive.sampledAt !== undefined && w.time-drive.sampledAt < 0.2 ? drive.why +
-    (drive.blocker ? ' #' + drive.blocker : '') : undefined;
   const details = [routeReason, job.clearance].filter(Boolean).join(', ');
   return `Tow #${truck.id}: ${stage}, target #${job.car.id}, bay ${job.bay}, ${Math.floor(w.time - job.started)}s on job, ${Math.floor(w.time-job.progress.at)}s since moving 1 m. ${details} ${times.join(', ')}`.trimEnd();
 }

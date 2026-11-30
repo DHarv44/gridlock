@@ -3,7 +3,7 @@ import { followTowPass, towPass } from './towPass';
 import { playerBlocksLane } from './roadObstruction';
 import { planJunctionPass } from './junctionPass';
 import { feederRoute } from '../../../shared/world/busRoute';
-import { turnToPickup, clearTowRoad, resetTowRecovery, clearFlatbedSide, reserveTowCorner, yieldToFlatbed, parkingGoal, enterLot, leaveParking, recovering, resolveStandoff, yieldingForDetour, startDetour } from './manoeuvres';
+import { turnToPickup, straightenFlatbed, clearTowRoad, resetTowRecovery, clearFlatbedSide, reserveTowCorner, yieldToFlatbed, parkingGoal, enterLot, leaveParking, recovering, resolveStandoff, yieldingForDetour, startDetour } from './manoeuvres';
 import { chooseCurb } from './parking';
 import type { Destination } from './commute';
 import { angleDiff, clamp } from '../../../shared/math';
@@ -935,7 +935,7 @@ function towTrafficStop(w: World, v: Vehicle, d: DriveState, dt: number, goal: D
   cap = Math.min(cap, lead.cap);
   if (cap > Math.max(3, speed + 1)) return false;
   cap = Math.min(cap, goal.speed ?? 12);
-  d.why = queued ? 'tow waiting for traffic' : 'tow waiting at junction';
+  d.why = red ? 'waiting for signal' : signed ? 'stopping at stop sign' : yieldAtLine ? 'yielding at junction' : 'waiting for traffic';
   d.blocker = lead.cap <= cap ? lead.blocker || undefined : undefined;
   d.reverseT = d.stuckT = 0;
   resetTowRecovery(v);
@@ -970,11 +970,11 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
   const committed = corner && w.time - corner.progressAt < 5 &&
     (corner.entry.ex-P.x)*corner.entry.hx + (corner.entry.ey-P.y)*corner.entry.hy < v.spec.length/2 - 1;
   const trafficStop = !committed && v.recoveryDriver && towTrafficStop(w, v, d, dt, opts, tx, ty);
+  if (v.recoveryDriver && !opts.load && straightenFlatbed(w,v,!!trafficStop && v.ctl.handbrake,dt,d)) return dist;
   if (trafficStop && v.ctl.handbrake) return dist;
   const trafficThrottle = v.ctl.throttle;
   if (!committed && v.recoveryDriver && opts.pickup && tx === opts.pickup.body.x && ty === opts.pickup.body.y &&
       dist < 80 && turnToPickup(w, v, d, opts.pickup, dt)) {
-    if (!trafficStop) d.why = 'turning toward pickup';
     if (trafficStop && !v.ctl.handbrake) v.ctl.throttle = Math.min(v.ctl.throttle, trafficThrottle);
     return dist;
   }

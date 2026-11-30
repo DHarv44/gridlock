@@ -12,13 +12,14 @@ import { DIR_VEC, LANE_W } from '../../../shared/world/cityTypes';
 import type { DriveState, Vehicle } from '../entities';
 import type { World } from '../world';
 import { exitClear, occupiesRoad } from './junctions';
-import { findRoute, laneOf } from './route';
+import { findRoute, laneOf, type LanePoints } from './route';
 
 interface Move { speed: number; steer: number; duration?: number }
 interface LaneSection { x: number; y: number; hx: number; hy: number; length: number }
 interface Maneuver extends LaneSection {
   completeTurn?: boolean;
   docking?: boolean;
+  approachLane?: LanePoints;
   standby?: boolean;
   curbMerge?: boolean;
   onStreet?: boolean;
@@ -108,6 +109,14 @@ function rollout(w: World, v: Vehicle, from: Body, move: Move, steps: number, e:
       return;
     }
     const ours = { x: b.x, y: b.y, angle: b.angle, hl: v.spec.length / 2 + 0.12, hw: v.spec.width / 2 + 0.08 };
+    if (e.approachLane) {
+      const lane = e.approachLane;
+      const toLine = (lane.ex-b.x)*lane.hx + (lane.ey-b.y)*lane.hy;
+      const fromJunction = (b.x-lane.sx)*lane.hx + (b.y-lane.sy)*lane.hy;
+      const yaw = b.angle - Math.atan2(e.hy, e.hx);
+      const extent = ours.hl*Math.abs(Math.cos(yaw)) + ours.hw*Math.abs(Math.sin(yaw));
+      if (extent >= Math.min(toLine, fromJunction)) return;
+    }
     if (e.onStreet || e.driveway) {
       const c = Math.cos(b.angle), s = Math.sin(b.angle);
       // Tyres determine curb access. Obstacles and people still see the full body.
@@ -1158,6 +1167,58 @@ export function turnToPickup(w: World, truck: Vehicle, d: DriveState, car: Vehic
   return true;
 }
 
+// An empty bed can swing across the centreline while its cab faces a legal stop.
+const laneRecoveries = new WeakMap<Vehicle, {since:number; x:number; y:number; step?:Maneuver}>();
+export function straightenFlatbed(w: World, v: Vehicle, waiting: boolean, dt: number, d: DriveState) {
+  const b = v.body;
+  let state = laneRecoveries.get(v);
+  if (!state?.step && (!waiting || Math.hypot(b.vx,b.vy) > 0.55)) {
+    laneRecoveries.delete(v);
+    return false;
+  }
+  if (!state?.step) {
+    const {seg} = w.map.nearestSegment(b.x,b.y);
+    const heading = seg.axis === 'h' ? Math.cos(b.angle) : Math.sin(b.angle);
+    const lane = laneOf(w, seg, heading >= 0 ? 1 : -1, 0);
+    const side = (b.y-seg.y0)*lane.hx - (b.x-seg.x0)*lane.hy;
+    const yaw = b.angle - Math.atan2(lane.hy,lane.hx);
+    const sideExtent = (Math.abs(Math.sin(yaw))*v.spec.length + Math.abs(heading)*v.spec.width)/2;
+    const along = (lane.ex-b.x)*lane.hx + (lane.ey-b.y)*lane.hy;
+    if (side < 0 || sideExtent-side < 0.25 || Math.abs(heading) < 0.85 || along < v.spec.length/2 + 0.4) {
+      laneRecoveries.delete(v);
+      return false;
+    }
+    if (!state || Math.hypot(b.x-state.x,b.y-state.y) >= 0.6) {
+      laneRecoveries.set(v,{since:w.time,x:b.x,y:b.y});
+      return false;
+    }
+    if (w.time-state.since < 3 || lastSearch.get(w) === w.time) return false;
+    lastSearch.set(w,w.time);
+    state.since = w.time;
+    const nearby = surroundings(w,v);
+    for (const offset of [Math.min(v.spec.length,along-v.spec.length/2-0.8), -1.5*v.spec.length]) {
+      const step = waypoint(lane.ex+(offset-along)*lane.hx,lane.ey+(offset-along)*lane.hy,lane.hx,lane.hy);
+      step.docking = step.completeTurn = step.onStreet = true;
+      step.approachLane = lane;
+      step.plan = nextMove(w,v,step,nearby);
+      if (step.plan.length) { state.step = step; break; }
+    }
+  }
+  if (!state?.step) return false;
+  if (Math.hypot(b.x-state.x,b.y-state.y) >= 0.5) {
+    state.x = b.x; state.y = b.y; state.since = w.time;
+  }
+  if (w.time-state.since > 4 || !run(w,v,state.step,dt)) {
+    laneRecoveries.delete(v);
+    return false;
+  }
+  d.why = v.ctl.handbrake ? 'waiting for realignment clearance' :
+    state.step.move.speed < 0 ? 'backing to straighten in lane' : 'straightening in lane';
+  d.blocker = typeof state.step.rejectedBy === 'number' && v.ctl.handbrake ? state.step.rejectedBy : undefined;
+  reserveSwing(w,v,state.step);
+  return true;
+}
+
 // Recover a stranded truck at a junction or a loaded flatbed across a street.
 // Finish the local turn before resuming the route to the destination.
 interface TowRoadEscape {
@@ -1350,6 +1411,7 @@ function reached(w: World, v: Vehicle, b: Body, e: Maneuver) {
     const lateral = Math.abs((b.y-e.y)*e.hx - (b.x-e.x)*e.hy);
     return distance(b,e) < 2.5 && lateral < 0.8 && yaw < 0.19 && forwardSpeed(b) > 0;
   }
+  if (e.approachLane) return distance(b,e) < 0.5 && yaw < 0.12;
   if (e.docking) {
     const lateral = (b.y-e.y)*e.hx - (b.x-e.x)*e.hy;
     return Math.abs(lateral) <= 0.08 && yaw <= 0.035 && distance(b, e) < 1.6;
