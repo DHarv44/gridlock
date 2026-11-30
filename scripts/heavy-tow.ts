@@ -10,7 +10,8 @@ import type { RoadNode } from '../src/shared/world/cityTypes';
 import { World } from '../src/server/game/world';
 import { seatPed, spawnPed, spawnVehicle } from '../src/server/game/factory';
 import { laneOf } from '../src/server/game/ai/route';
-import { cruise } from '../src/server/game/ai/driving';
+import { commitJunction, exitClear, mayEnter } from '../src/server/game/ai/junctions';
+import { cruise, driveTo } from '../src/server/game/ai/driving';
 import { clearBody, forkDistance, offset } from '../src/server/game/ai/wheelLift';
 import { legallyParked } from '../src/server/game/ai/parking';
 import { activeTow, towStatus, updateTowing } from '../src/server/game/systems/towing';
@@ -141,6 +142,82 @@ for (const [model, queue] of [['bus'], ['limo'], ['boxtruck'], ['boxtruck', 'hol
     console.log('Occupied junction cleared in ' + (clearedAt - stagedAt).toFixed(1) + 's (' + queue + ')');
   }
   console.log(model + ' delivered and wrecker back at standby');
+}
+
+// Southbound bus tow at a four-way stop. The cab from the east has edged past
+// its stop line and holds the crossing, with occupied cars queued on both arms.
+for (const scenario of ['clear', 'moving traffic', 'blocked exit', 'inside of turn'] as const) {
+  const w = new World(1337);
+  const node = w.city.nodes.find(n => n.segs.length === 4 && n.stopAxis === 'all' && !n.lights)!;
+  const {x, y} = node;
+  const spawn = (model: string, dx: number, dy: number, angle: number) =>
+    spawnVehicle(w, vehicleIndex(model), x+dx, y+dy, angle, 3, { publicService: true });
+  const occupy = (v: Vehicle) => {
+    const p = spawnPed(w, pedIndex('civilian'), v.body.x, v.body.y);
+    seatPed(w, p, v, 0);
+    v.ctl.handbrake = true;
+    return p;
+  };
+  const truck = spawn('wrecker', -1.8, -node.wh/2-1.5-vehicle('wrecker').length/2-0.4, Math.PI/2);
+  const driver = occupy(truck);
+  const live = scenario === 'moving traffic';
+  const end = live ? -1 : 1;
+  const bus = spawn('bus', 0, 0, truck.body.angle + (live ? Math.PI : 0));
+  truck.recoveryDriver = driver.id;
+  truck.wheelLoad = bus.id; bus.towedBy = truck.id; bus.liftedEnd = end; bus.body.alt = 0.32;
+  const fork = offset(truck.body, -forkDistance(truck, bus, end));
+  Object.assign(bus.body, offset({ ...fork, angle: bus.body.angle }, -towAxle(bus.spec, end)));
+
+  const cab = spawn('taxi', node.wv/2+0.55, -1.8, Math.PI+0.13);
+  const queue = [cab, spawn('sedan', node.wv/2+7.5, -1.8, Math.PI),
+    spawn('sedan', -node.wv/2-3.9, 1.8, 0), spawn('sedan', -node.wv/2-10, 1.8, 0)];
+  const commuters = queue.map(occupy);
+  commitJunction(w, cab, node);
+  const turn = scenario === 'inside of turn';
+  const goal = turn ? {x: x-65, y: y-1.8} : {x: x-1.8, y: y+35};
+  const obstacle = turn ? spawn('compact', -8, -6, 0) :
+    scenario === 'blocked exit' ? spawn('sedan', -1.8, node.wh/2+16, Math.PI/2) : undefined;
+  if (obstacle) {
+    occupy(obstacle);
+    w.rebuildHashes();
+    // A cab on its own would fit in the receiving lane in both cases.
+    delete truck.wheelLoad;
+    assert(exitClear(w, truck, node, turn ? {x:x-node.wv/2-1, y:y-1.8} : {x:x-1.8,y:y+node.wh/2+1}));
+    truck.wheelLoad = bus.id;
+  }
+  const start = {...truck.body};
+  const junction = {x, y, angle: 0, hl: node.wv/2, hw: node.wh/2};
+  let tailProtected = false, cleared = false, cabEnteredFirst = false;
+  for (let i=0; i<30*45; i++) {
+    w.time += dt;
+    if (obstacle && i === 30*15) obstacle.body.x += 50; // queued vehicle vacates the lane
+    w.rebuildHashes();
+    if (live) queue.forEach((v,i) => cruise(w, v, commuters[i], dt));
+    driveTo(w, truck, driver, goal.x, goal.y, dt, { stopAt: 1, speed: 8, ram: false, load: bus });
+    updateVehicles(w, dt); w.rebuildHashes();
+    for (const other of obstacle ? [...queue, obstacle] : queue) {
+      assert(!obbVsObb(box(truck), box(other)) && !obbVsObb(box(bus), box(other)), 'both bodies clear waiting traffic');
+    }
+    resolveContacts(w);
+    if (live && Math.abs(cab.body.x-x) < node.wv/2 && Math.abs(cab.body.y-y) < node.wh/2 && truck.body.y < y-node.wh/2) cabEnteredFirst = true;
+    if (w.time < 0.8 || (obstacle && i < 30*15)) {
+      assert(Math.hypot(truck.body.x-start.x, truck.body.y-start.y) < 0.03, 'hold at the stop line');
+      if (obstacle && w.time > 7) assert.equal(driver.ai!.drive!.blocker, obstacle.id);
+    } else if (scenario === 'clear' && w.time > 1 && w.time < 2) assert.equal(driver.ai!.drive!.blocker, cab.id);
+    if (!turn && !live && !obbVsObb(box(truck), junction) && bus.body.y > y+node.wh/2+0.5 && obbVsObb(box(bus), junction)) {
+      assert(!mayEnter(w, cab, node, 'h', null), 'cross traffic waits for the rolling load');
+      tailProtected = true;
+    }
+    if ((turn ? bus.body.x < x-node.wv/2 : bus.body.y > y+node.wh/2) && !obbVsObb(box(bus), junction) && !obbVsObb(box(truck), junction)) {
+      if (!live) assert(mayEnter(w, cab, node, 'h', null), 'release cross traffic once the tail clears');
+      else assert(cabEnteredFirst && !obbVsObb(box(cab), junction), 'the driver with priority crossed first');
+      assert(turn || live || tailProtected);
+      cleared = true;
+      console.log('Bus cleared four-way stop in ' + w.time.toFixed(1) + 's (' + scenario + ')');
+      break;
+    }
+  }
+  assert(cleared, 'resume when the whole route through the junction is clear: ' + scenario);
 }
 
 const flatbed = vehicle('towtruck');

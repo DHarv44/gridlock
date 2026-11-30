@@ -1,3 +1,4 @@
+import { wheelLiftLength } from './wheelLift';
 import { followTowPass, towPass } from './towPass';
 // NPC driving: lane-following traffic with lights, and routed/direct pursuit driving.
 import { playerBlocksLane } from './roadObstruction';
@@ -74,6 +75,10 @@ function cornerPoint(entry: LanePoints, exit: LanePoints, t: number) {
   const a = Math.sin(t * Math.PI / 2), b = 1 - Math.cos(t * Math.PI / 2);
   return {x: entry.ex + (cx-entry.ex)*a + (exit.sx-cx)*b,
     y: entry.ey + (cy-entry.ey)*a + (exit.sy-cy)*b};
+}
+
+function cornerPoints(entry: LanePoints, exit: LanePoints) {
+  return Array.from({length: 9}, (_, i) => cornerPoint(entry, exit, i/8));
 }
 
 /** Appends the next lane (and the turn into it) to the traffic polyline. */
@@ -906,6 +911,69 @@ export function driveTo(w: World, v: Vehicle, p: Ped, tx: number, ty: number, dt
   return routeTo(w, v, ai.drive, tx, ty, dt, opts);
 }
 
+function planDriveRoute(w: World, v: Vehicle, d: DriveState, tx: number, ty: number, opts: DriveGoal) {
+  const b = v.body, P = groundOf(b.x, b.y), T = groundOf(tx, ty);
+  const tow = !!v.recoveryDriver, street = opts.frontage;
+  d.routeT = 2;
+  const from = w.map.nearestNode(b.x, b.y);
+  const destinationSide = street?.axis === 'h' ? T.y - street.y0 : street ? street.x0 - T.x : 0;
+  const yardEntry = tow && street ? (destinationSide > 0 ? street.a : street.b) : undefined;
+  const to = yardEntry === undefined ? w.map.nearestNode(tx, ty) : w.city.nodes[yardEntry];
+  let origin = from;
+  let approachRoad: Segment | undefined;
+  if (tow && w.map.onRoad(P.x, P.y)) {
+    const {seg} = w.map.nearestSegment(P.x, P.y);
+    const along = seg.axis === 'h' ? Math.cos(b.angle) : Math.sin(b.angle);
+    const ahead = w.city.nodes[along > 0 ? seg.b : seg.a];
+    // Finish the current block before changing direction. Nearest-node
+    // routing can otherwise order a U-turn halfway down a clear street.
+    if (Math.abs(along) > 0.8 && (from === ahead || Math.hypot(from.x - P.x, from.y - P.y) > Math.max(from.wv, from.wh) / 2 + 3) &&
+        ahead.id !== opts.avoidNode) { origin = ahead; approachRoad = seg; }
+  }
+  const delays = new Map<number, number>();
+  if (tow) {
+    // A stationary obstruction can justify circling the block. Drivers
+    // waiting their turn at a signal should not make a street expensive.
+    for (const other of w.vehicles.values()) {
+      if (other === v || other.towedBy === v.id || other === opts.pickup || (other.seats[0] && !playerBlocksLane(w, other)) || !occupiesRoad(other) ||
+          Math.hypot(other.body.vx, other.body.vy) > 0.6) continue;
+      const {seg} = w.map.nearestSegment(other.body.x, other.body.y);
+      const across = seg.axis === 'h' ? other.body.y - seg.y0 : other.body.x - seg.x0;
+      if (Math.abs(across) > seg.lanes * LANE_W + other.spec.width / 2) continue;
+      delays.set(seg.id, (delays.get(seg.id) ?? 0) + 90);
+    }
+  }
+  if (approachRoad && origin.segs.length > 1) delays.set(approachRoad.id, (delays.get(approachRoad.id) ?? 0) + 500);
+  d.route = findRoute(w, origin.id, to.id, opts.avoidNode, tow ? road => delays.get(road.id) ?? 0 : undefined);
+  if (yardEntry !== undefined && street && d.route.length) d.route.push(yardEntry === street.a ? street.b : street.a);
+  // Skip the first node if we're already past it.
+  if (d.route.length > 1) {
+    const n0 = w.city.nodes[d.route[0]], n1 = w.city.nodes[d.route[1]];
+    const ahead = (n0.x - P.x) * Math.cos(b.angle) + (n0.y - P.y) * Math.sin(b.angle);
+    if (ahead < 0 && Math.hypot(n1.x - P.x, n1.y - P.y) < Math.hypot(n1.x - n0.x, n1.y - n0.y) + 10) d.route.shift();
+  }
+}
+
+// Use the same outgoing lane and corner geometry as the steering controller.
+// A nearby destination can be on the next block even when its nearest graph
+// node is this intersection, leaving no second node in the route.
+function towCrossing(w: World, v: Vehicle, d: DriveState, seg: Segment, entry: LanePoints, goal: DriveGoal, tx: number, ty: number) {
+  const load = v.wheelLoad && w.vehicles.get(v.wheelLoad);
+  if (!load) return;
+  const node = entry.to;
+  if (!d.route.length) planDriveRoute(w, v, d, tx, ty, goal);
+  const next = d.route[d.route[0] === node.id ? 1 : 0];
+  const outgoing = next === undefined ? w.map.nearestSegment(tx, ty).seg : segBetween(w, node.id, next);
+  if (!outgoing || outgoing === seg || !node.segs.includes(outgoing.id)) return;
+  const exit = laneOf(w, outgoing, outgoing.a === node.id ? 1 : -1, 0);
+  const start = { x: exit.sx, y: exit.sy };
+  const path = outgoing.axis === seg.axis ? [start] : cornerPoints(entry, exit);
+  // The cab can be on the new block while the trailing axle is still turning.
+  const length = wheelLiftLength(v, load);
+  path.push({ x: exit.sx + exit.hx * length, y: exit.sy + exit.hy * length });
+  return {exit: start, path};
+}
+
 // Legal stops take precedence over passing and deadlock recovery. Measure at
 // the bumper so even the loaded flatbed stops before the crosswalk.
 function towTrafficStop(w: World, v: Vehicle, d: DriveState, dt: number, goal: DriveGoal, tx: number, ty: number): boolean {
@@ -937,14 +1005,19 @@ function towTrafficStop(w: World, v: Vehicle, d: DriveState, dt: number, goal: D
   const yielding = leaderState === 'light' || leaderState === 'stop sign' || leaderState === 'junction' || leaderState === 'car';
   const queued = other && other !== goal.pickup && other.seats[0] && !other.wrecked &&
     (!lead.still || yielding) && Math.cos(other.body.angle - b.angle) > 0.8;
-  const yieldAtLine = bumper < 12 && !mayEnter(w,v,lane.to,seg.axis,null);
-  if (!signed && !red && !yieldAtLine && !(queued && lead.cap < 3)) return false;
+  const crossing = bumper < 12 && v.wheelLoad ? towCrossing(w, v, d, seg, lane, goal, tx, ty) : undefined;
+  const yieldAtLine = bumper < 12 && !mayEnter(w, v, lane.to, seg.axis, crossing?.exit ?? null, false, crossing?.path, d);
+  if (!signed && !red && !yieldAtLine && !(queued && lead.cap < 3)) {
+    if (crossing && bumper < 0 && speed > 0.2) commitJunction(w, v, lane.to);
+    return false;
+  }
   let cap = signed || red || yieldAtLine ? Math.sqrt(5 * Math.max(0,bumper-0.4)) : Infinity;
   cap = Math.min(cap, lead.cap);
   if (cap > Math.max(3, speed + 1)) return false;
   cap = Math.min(cap, goal.speed ?? 12);
   d.why = red ? 'waiting for signal' : signed ? 'stopping at stop sign' : yieldAtLine ? 'yielding at junction' : 'waiting for traffic';
-  d.blocker = lead.cap <= cap ? lead.blocker || undefined : undefined;
+  if (red || signed) d.blocker = undefined;
+  else if (!yieldAtLine) d.blocker = lead.blocker || undefined;
   d.reverseT = d.stuckT = 0;
   resetTowRecovery(v);
   const ahead = Math.min(distance, 8);
@@ -1040,7 +1113,7 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
       if (front >= -1 && front <= 14 && aligned > 0.85 &&
           Math.abs((P.y-entry.ey)*entry.hx - (P.x-entry.ex)*entry.hy) < LANE_W) {
         const exit = laneOf(w, outgoing, outgoing.a === node.id ? 1 : -1, 0);
-        const pts = Array.from({length: 9}, (_, i) => cornerPoint(entry, exit, i/8));
+        const pts = cornerPoints(entry, exit);
         pts.push({x: exit.sx + exit.hx*12, y: exit.sy + exit.hy*12});
         corner = {pts, entry, exit, tx, ty, progressAt: w.time, progressX: P.x, progressY: P.y};
         towCorners.set(d, corner);
@@ -1121,44 +1194,7 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
   }
   d.routeT -= dt;
   if (d.routeT <= 0 || !d.route.length) {
-    d.routeT = 2;
-    const from = w.map.nearestNode(b.x, b.y);
-    const destinationSide = street?.axis === 'h' ? T.y - street.y0 : street ? street.x0 - T.x : 0;
-    const yardEntry = tow && street ? (destinationSide > 0 ? street.a : street.b) : undefined;
-    const to = yardEntry === undefined ? w.map.nearestNode(tx, ty) : w.city.nodes[yardEntry];
-    let origin = from;
-    let approachRoad: Segment | undefined;
-    if (tow && w.map.onRoad(P.x, P.y)) {
-      const {seg} = w.map.nearestSegment(P.x, P.y);
-      const along = seg.axis === 'h' ? Math.cos(b.angle) : Math.sin(b.angle);
-      const ahead = w.city.nodes[along > 0 ? seg.b : seg.a];
-      // Finish the current block before changing direction. Nearest-node
-      // routing can otherwise order a U-turn halfway down a clear street.
-      if (Math.abs(along) > 0.8 && (from === ahead || Math.hypot(from.x - P.x, from.y - P.y) > Math.max(from.wv, from.wh) / 2 + 3) &&
-          ahead.id !== opts.avoidNode) { origin = ahead; approachRoad = seg; }
-    }
-    const delays = new Map<number, number>();
-    if (tow) {
-      // A stationary obstruction can justify circling the block. Drivers
-      // waiting their turn at a signal should not make a street expensive.
-      for (const other of w.vehicles.values()) {
-        if (other === v || other === opts.pickup || (other.seats[0] && !playerBlocksLane(w, other)) || !occupiesRoad(other) ||
-            Math.hypot(other.body.vx, other.body.vy) > 0.6) continue;
-        const {seg} = w.map.nearestSegment(other.body.x, other.body.y);
-        const across = seg.axis === 'h' ? other.body.y - seg.y0 : other.body.x - seg.x0;
-        if (Math.abs(across) > seg.lanes * LANE_W + other.spec.width / 2) continue;
-        delays.set(seg.id, (delays.get(seg.id) ?? 0) + 90);
-      }
-    }
-    if (approachRoad && origin.segs.length > 1) delays.set(approachRoad.id, (delays.get(approachRoad.id) ?? 0) + 500);
-    d.route = findRoute(w, origin.id, to.id, opts.avoidNode, tow ? road => delays.get(road.id) ?? 0 : undefined);
-    if (yardEntry !== undefined && street && d.route.length) d.route.push(yardEntry === street.a ? street.b : street.a);
-    // Skip the first node if we're already past it.
-    if (d.route.length > 1) {
-      const n0 = w.city.nodes[d.route[0]], n1 = w.city.nodes[d.route[1]];
-      const ahead = (n0.x - P.x) * Math.cos(b.angle) + (n0.y - P.y) * Math.sin(b.angle);
-      if (ahead < 0 && Math.hypot(n1.x - P.x, n1.y - P.y) < Math.hypot(n1.x - n0.x, n1.y - n0.y) + 10) d.route.shift();
-    }
+    planDriveRoute(w, v, d, tx, ty, opts);
   }
   let gx = T.x, gy = T.y;
   if (d.route.length) {

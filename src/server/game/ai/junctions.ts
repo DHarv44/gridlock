@@ -1,5 +1,6 @@
 // Junction right-of-way for AI traffic: don't enter a box that crossing traffic is using, yield to
 // whoever reaches an unsignalled junction first, and don't enter unless there's room on the far side.
+import { following, wheelLiftLength, type Pose } from './wheelLift';
 import { hasStopSign } from '../../../shared/world/traffic';
 import { playerBlocksLane } from './roadObstruction';
 import { obbVsObb } from '../../../shared/sim/dynamic';
@@ -39,15 +40,31 @@ export function commitJunction(w: World, v: Vehicle, node: RoadNode): void {
   committed.set(node, { vehicle: v, until: w.time + 2 });
 }
 
-function turnTouches(v: Vehicle, points: { x: number; y: number }[], o: Vehicle, margin: number): boolean {
+function wheelLoad(w: World, v: Vehicle) {
+  return v.wheelLoad ? w.vehicles.get(v.wheelLoad) : undefined;
+}
+
+function turnTouches(w: World, v: Vehicle, points: { x: number; y: number }[], o: Vehicle, margin: number): boolean {
+  const load = wheelLoad(w, v);
+  let loadPose: Pose | undefined = load?.body;
+  const obstacle = { ...o.body, hl: o.spec.length/2, hw: o.spec.width/2 };
+  const trailer = load && o.spec.trailer && { ...trailerCentre(o.body, o.spec, o.trailer),
+    angle: o.trailer, hl: o.spec.trailer.length/2, hw: o.spec.trailer.width/2 };
+  const touches = (pose: Pose, vehicle: Vehicle) => {
+    const box = { ...pose, hl: vehicle.spec.length/2, hw: vehicle.spec.width/2 + margin };
+    return obbVsObb(box, obstacle) || (trailer && obbVsObb(box, trailer));
+  };
   let from = v.body as { x: number; y: number };
   for (const to of points) {
-    const dx = to.x-from.x, dy = to.y-from.y;
-    const length = Math.hypot(dx,dy), steps = Math.max(1,Math.ceil(length));
+    const dx = to.x-from.x, dy = to.y-from.y, length = Math.hypot(dx,dy);
+    if (length < 0.001) continue;
+    const steps = Math.ceil(length), angle = Math.atan2(dy,dx);
     for (let i = 1; i <= steps; i++) {
-      if (obbVsObb({ x: from.x+dx*i/steps, y: from.y+dy*i/steps, angle: Math.atan2(dy,dx),
-        hl: v.spec.length/2, hw: v.spec.width/2+margin }, { ...o.body, hl: o.spec.length/2, hw: o.spec.width/2 })) {
-        return true;
+      const cab = { x: from.x+dx*i/steps, y: from.y+dy*i/steps, angle };
+      if (touches(cab, v)) return true;
+      if (load && loadPose) {
+        loadPose = following(v, load, cab, loadPose);
+        if (touches(loadPose, load)) return true;
       }
     }
     from = to;
@@ -58,9 +75,12 @@ function turnTouches(v: Vehicle, points: { x: number; y: number }[], o: Vehicle,
 /** Sweep the intended lane through the junction against stationary, unattended vehicles. */
 export function obstructedTurn(w: World, v: Vehicle, node: RoadNode, points: { x: number; y: number }[], includeOccupied = false, margin = 0.25, report?: DriveState): boolean {
   let blocked = false;
-  w.vehiclesNear(node.x, node.y, Math.max(node.wv,node.wh) + 10, o => {
+  // A wheel-lift path continues into the receiving lane while the load clears the turn.
+  const load = wheelLoad(w, v);
+  const radius = Math.max(node.wv, node.wh) + 10 + (load ? wheelLiftLength(v, load) : 0);
+  w.vehiclesNear(node.x, node.y, radius, o => {
     if (blocked || o === v || o.towedBy === v.id || (!includeOccupied && o.seats[0] && !playerBlocksLane(w, o) && !stalled(w, o)) || !occupiesRoad(o) || Math.hypot(o.body.vx,o.body.vy) > 0.5) return;
-    if (turnTouches(v, points, o, margin)) {
+    if (turnTouches(w, v, points, o, margin)) {
       if (report) report.blocker = o.id;
       blocked = true;
     }
@@ -82,16 +102,28 @@ function toBox(v: Vehicle, n: RoadNode): number {
  */
 export function mayEnter(w: World, v: Vehicle, node: RoadNode, axis: 'h' | 'v', exit: { x: number; y: number } | null, urgent = false, path?: { x: number; y: number }[], report?: DriveState): boolean {
   if (inBox(node, v.body.x, v.body.y)) return true; // already committed: clear the box
-  const canSkirt = (other: Vehicle) => !!path && stalled(w, other) && !obstructedTurn(w, v, node, path, true);
+  let clear: boolean | undefined;
+  const clearPath = () => !!path && (clear ??= !obstructedTurn(w, v, node, path, true, 0.25, v.wheelLoad ? report : undefined));
+  if (v.wheelLoad && path && !clearPath()) {
+    arrivals.delete(v);
+    return false;
+  }
+  const canSkirt = (other: Vehicle) => !!path && stalled(w, other) && clearPath();
   const claim = committed.get(node);
   if (claim && claim.vehicle !== v) {
     const owner = claim.vehicle;
-    if (w.vehicles.has(owner.id) && !owner.wrecked && owner.seats[0] &&
-        (w.time < claim.until || (inBox(node, owner.body.x, owner.body.y, owner.spec.length / 2) && !canSkirt(owner)))) {
-      if (report) report.blocker = owner.id;
-      return false;
-    }
-    committed.delete(node);
+    const tail = wheelLoad(w, owner);
+    const tailInBox = tail && obbVsObb({ ...tail.body, hl: tail.spec.length / 2, hw: tail.spec.width / 2 },
+      { x: node.x, y: node.y, angle: 0, hl: node.wv / 2, hw: node.wh / 2 });
+    const active = w.vehicles.has(owner.id) && !owner.wrecked && owner.seats[0];
+    const occupies = inBox(node, owner.body.x, owner.body.y, owner.spec.length / 2) || tailInBox;
+    if (active && (occupies || w.time < claim.until)) {
+      if (w.time < claim.until || !canSkirt(owner)) {
+        if (report) report.blocker = owner.id;
+        return false;
+      }
+      // A clear path for this driver does not release conflicting approaches.
+    } else committed.delete(node);
   }
   // A driver who cannot clear its exit must not hold priority over other approaches.
   if (exit && !exitClear(w, v, node, exit, report)) {
@@ -125,7 +157,7 @@ export function mayEnter(w: World, v: Vehicle, node: RoadNode, axis: 'h' | 'v', 
     if (crossing && inBox(node, o.body.x, o.body.y, 0.5) && (moving || (o.seats[0] && !playerBlocksLane(w, o)))) { if (report) report.blocker = o.id; ok = false; return; }
     // A turning car can already point along our axis while its body still
     // crosses our turn. Check the actual crossing before granting entry.
-    if (!crossing && moving && path && inBox(node, o.body.x, o.body.y) && turnTouches(v, path, o, 0.25)) {
+    if (!crossing && moving && path && inBox(node, o.body.x, o.body.y) && turnTouches(w, v, path, o, 0.25)) {
       if (report) report.blocker = o.id;
       ok = false;
       return;
@@ -168,8 +200,9 @@ export function exitClear(w: World, v: Vehicle, node: RoadNode, exit: { x: numbe
   // our whole vehicle (including a trailer) and a small stopping gap in that lane.
   const horizontal = Math.abs(exit.x - node.x) > node.wv / 2;
   const dir = horizontal ? Math.sign(exit.x - node.x) : Math.sign(exit.y - node.y);
-  const length = v.spec.length + (v.spec.trailer?.length ?? 0) + 2;
-  const halfWidth = Math.max(v.spec.width, v.spec.trailer?.width ?? 0) / 2 + 0.25;
+  const load = wheelLoad(w, v);
+  const length = (load ? wheelLiftLength(v, load) : v.spec.length + (v.spec.trailer?.length ?? 0)) + 2;
+  const halfWidth = Math.max(v.spec.width, load?.spec.width ?? v.spec.trailer?.width ?? 0) / 2 + 0.25;
   const cx = exit.x + (horizontal ? dir * length / 2 : 0);
   const cy = exit.y + (horizontal ? 0 : dir * length / 2);
   const hw = horizontal ? length / 2 : halfWidth, hh = horizontal ? halfWidth : length / 2;

@@ -11,8 +11,10 @@ export interface Pose { x: number; y: number; angle: number }
 export function offset(p: Pose, d: number): Pose {
   return { x: p.x + d * Math.cos(p.angle), y: p.y + d * Math.sin(p.angle), angle: p.angle };
 }
+const wheelLiftGap = 0.85;
+export const wheelLiftLength = (truck: Vehicle, load: Vehicle) => truck.spec.length + wheelLiftGap + load.spec.length;
 export const forkDistance = (truck: Vehicle, car: Vehicle, end: 1 | -1) =>
-  truck.spec.length / 2 + 0.85 + car.spec.length / 2 - Math.abs(towAxle(car.spec, end));
+  truck.spec.length / 2 + wheelLiftGap + car.spec.length / 2 - Math.abs(towAxle(car.spec, end));
 
 export function following(truck: Vehicle, car: Vehicle, cab: Pose, previous: Pose): Pose {
   const fork = offset(cab, -forkDistance(truck, car, car.liftedEnd!));
