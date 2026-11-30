@@ -385,3 +385,15 @@ button.danger { background: #8a2420; border-color: #8a2420; }
 .pane .chip { aspect-ratio: 1; padding: 0; border: 2px solid rgba(0,0,0,0.5); border-radius: 6px; cursor: pointer; }
 .pane .chip:hover, .pane .chip.focus { transform: scale(1.08); outline: 2px solid var(--accent); outline-offset: 1px; }
 .pane .chip.on { box-shadow: inset 0 0 0 3px rgba(255,255,255,0.85); }
+
+.inspection-panel {
+  position: absolute; top: 1rem; left: 1rem; width: min(22rem, 70vw);
+  box-sizing: border-box; padding: .8rem 1rem; border-radius: .4rem;
+  background: rgba(18, 21, 26, .94); color: #f5f4ef; text-align: left;
+  font: 500 .9rem/1.35 system-ui, sans-serif; pointer-events: auto;
+  max-height: 62vh; overflow-y: auto; overflow-wrap: anywhere;
+}
+.inspection-panel h2 { margin: 0 0 .5rem; font-size: 1.1rem; }
+.inspection-panel dl { display: grid; grid-template-columns: auto 1fr; gap: .3rem .75rem; margin: 0; }
+.inspection-panel dt { color: #b7c1cb; }
+.inspection-panel dd { margin: 0; }

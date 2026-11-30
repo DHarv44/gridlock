@@ -20,6 +20,8 @@ export class Input {
   readonly pad = new Pad();
   /** On foot the right trigger fires (in vehicles it is the gas); set by Steering each tick. */
   triggerFires = true;
+  onInspect: (x: number, y: number) => void = () => {};
+  private mouseFireTap = false;
   onNav: (c: NavCmd) => void = () => {};
   private navRepeat = -1;
   private down = new Set<string>();
@@ -59,9 +61,16 @@ export class Input {
     canvas.style.cursor = 'none';
     window.addEventListener('mousedown', (e) => {
       if (this.capture) { e.preventDefault(); this.takeCapture(`Mouse${e.button}`); return; }
+      if (e.target === canvas && e.button === 0 && !this.down.has('Mouse2')) {
+        if (this.enabled && !this.navMode) this.onInspect(e.clientX, e.clientY);
+        return;
+      }
       if (e.target === canvas) this.press(`Mouse${e.button}`, true);
     });
-    window.addEventListener('mouseup', (e) => this.press(`Mouse${e.button}`, false));
+    window.addEventListener('mouseup', (e) => {
+      if (e.button === 2) { this.down.delete('Mouse0'); this.mouseFireTap = false; }
+      this.press(`Mouse${e.button}`, false);
+    });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     canvas.addEventListener('wheel', (e) => {
       if (this.enabled) this.edges |= e.deltaY > 0 ? BTN.next : BTN.prev;
@@ -102,6 +111,7 @@ export class Input {
       if (kind === 'ui') { this.onUi(a as UiAction); continue; }
       if (!this.enabled) continue;
       if (kind === 'edge') this.edges |= EDGE_BTN[a] ?? 0;
+      else if (a === 'fire' && code === 'Mouse0') this.mouseFireTap = true;
       else this.pressed.add(a);
     }
   }
@@ -109,6 +119,7 @@ export class Input {
   /** Is the action held (or was it tapped since the last tick)? */
   held(a: Action): boolean {
     if (!this.enabled) return false;
+    if (a === 'fire' && this.mouseFireTap) return true;
     if (this.pressed.has(a)) return true;
     if (this.bindings.keys(a).some((k) => this.down.has(k))) return true;
     if (this.navMode) return false;
@@ -180,6 +191,7 @@ export class Input {
     if (this.held('sprint') || this.held('gallop')) b |= BTN.sprint;
     if (this.held('descend')) b |= BTN.down;
     if (this.aimingNow && this.enabled) b |= BTN.aim;
+    this.mouseFireTap = false;
     this.pressed.clear();
     return this.enabled ? b : b & ~BTN.fire;
   }
@@ -196,6 +208,7 @@ export class Input {
   }
 
   release(): void {
+    this.mouseFireTap = false;
     this.down.clear();
     this.pressed.clear();
     this.stopAim();

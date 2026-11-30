@@ -54,6 +54,7 @@ import { atmsOf } from '../../shared/world/atms';
 import { Water } from '../render/water';
 import { type OwnState, type PlayerTag, WorldView } from '../render/worldView';
 import { routeFx } from './fxRouter';
+import { InspectionPanel } from '../hud/inspectionPanel';
 import { makeAimAssist } from './aimAssist';
 import { Steering } from './steering';
 import { Input } from './input';
@@ -78,6 +79,9 @@ export class Game {
   private input: Input;
   private predict: Predictor;
   private hud = new Hud();
+  private inspector = new InspectionPanel();
+  private selected = 0;
+  private inspectAfter = 0;
   private radar: Minimap;
   private pane = new Pane();
   private garage = new PaintGarage();
@@ -127,6 +131,15 @@ export class Game {
     this.water = new Water(this.stage.scene, this.map);
     this.view = new WorldView(this.stage.scene, this.fx, meshes.lamps, meshes.shells, this.railway.fade, this.water.fade);
     this.input = new Input(canvas);
+    this.input.onInspect = (x, y) => {
+      if (!this.running || !this.you) return;
+      const screenX = this.input.anchorX + (x - this.input.anchorX) / this.cam.scope;
+      const screenY = this.input.anchorY + (y - this.input.anchorY) / this.cam.scope;
+      this.selected = this.view.entityAt(this.stage.camera, screenX, screenY);
+      this.inspector.show(null);
+      this.inspectAfter = 0;
+      this.refreshInspection();
+    };
     this.predict = new Predictor(statics, this.map);
     this.furniture = meshes.furniture;
     this.fixtures = meshes.fixtures;
@@ -277,15 +290,33 @@ export class Game {
     }
   }
 
+  private refreshInspection(): void {
+    if (!this.selected) return;
+    if (!this.store.all.has(this.selected)) {
+      this.selected = 0;
+      this.inspector.show(null);
+    } else if (performance.now() >= this.inspectAfter) {
+      this.conn.send({ t: 'inspect', id: this.selected });
+      this.inspectAfter = performance.now() + 1000;
+    }
+  }
+
   private onMessage(m: S2C): void {
     if (m.t === 'talk') { this.talk.play(m); return; }
     // No cell phone in this pack: texts are just notices.
     if (m.t === 'text' && !RULES.cellPhone) { this.hud.notify(`${m.from}: ${m.body}`, 'info'); return; }
     if (this.jobs.onMessage(m) || this.phone.onMessage(m)) return;
     switch (m.t) {
+      case 'inspect':
+        if (m.id === this.selected) {
+          this.inspector.show(m.info);
+          if (!m.info) this.selected = 0;
+        }
+        break;
       case 's':
         if (!this.you) document.getElementById('loading')!.hidden = true;
         this.store.ingest(m.st, m.e, m.k, m.names);
+        this.refreshInspection();
         this.gameMinutes = m.gt;
         this.you = m.you;
         this.predict.reconcile(m.you, m.ack);
@@ -575,6 +606,7 @@ export class Game {
   }
 
   private leave(): void {
+    this.inspector.remove();
     this.running = false;
     this.soundtrack.stop();
     this.conn.close();

@@ -79,6 +79,7 @@ export interface Ped {
   collectingVin?: string;
   arrivedAt?: number;
   npcName?: string;
+  npcGender?: 'male' | 'female';
   resident?: import('./census').Resident;
   aim: number;
   cash: number;

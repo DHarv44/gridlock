@@ -88,7 +88,7 @@ Run `npm test` to typecheck and exercise the core multiplayer, persistence, comb
 
 Keyboard and mouse, or a controller. On foot W/A/S/D (or arrows) run north/west/south/east on
 screen and you face the way you run (or aim with right mouse); shots go that way and auto-aim at
-whoever is ahead of you (±16°). There is no cursor in play. Esc → Change controls has a Keyboard / Mouse tab (two keys per action;
+whoever is ahead of you (±16°). Left-click an NPC or vehicle to inspect it, or click empty ground to clear the selection. Hold the right mouse button and left-click to fire or swing. Esc → Change controls has a Keyboard / Mouse tab (two keys per action;
 Delete clears a slot) and a Controller tab (rebind buttons). Every action is its own setting,
 grouped On foot / Car / Helicopter / Tank / Weapons / General; one key can do different jobs in
 different groups (Space jumps, handbrakes and climbs), and only clashes within a group are cleared.

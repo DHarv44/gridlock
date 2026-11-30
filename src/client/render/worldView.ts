@@ -129,7 +129,12 @@ export class WorldView {
   private npcPicker = new NpcPicker();
 
   hoverName(camera: THREE.Camera, x: number, y: number): string {
-    if (!this.store) return '';
+    const id = this.entityAt(camera, x, y);
+    return this.store?.all.get(id)?.npcName ?? '';
+  }
+
+  entityAt(camera: THREE.Camera, x: number, y: number): number {
+    if (!this.store) return 0;
     return this.npcPicker.pick(camera, x / window.innerWidth * 2 - 1, 1 - y / window.innerHeight * 2,
       this.store, this.peds, this.vehs, this.shells);
   }

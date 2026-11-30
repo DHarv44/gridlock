@@ -32,6 +32,7 @@ import { buildSnapshot, playerList } from './game/systems/snapshot';
 import { Population } from './game/systems/population';
 import { updateWanted } from './game/systems/wanted';
 import { createCensus, type Census } from './game/census';
+import { inspectEntity } from './game/inspection';
 import { World } from './game/world';
 import type { CharacterSave } from '../shared/packs';
 import { progressOf } from './characters';
@@ -280,6 +281,11 @@ export class Room {
           this.sendSave(pl);
         }
         break;
+      case 'inspect': {
+        const info = pl.sent.has(msg.id) ? inspectEntity(this.world, this.census, msg.id) : null;
+        pl.send({ t: 'inspect', id: msg.id, info } satisfies S2C);
+        break;
+      }
       case 'talk': {
         const err = faceTalk(this.world, this.missions, pl, Number(msg.ped));
         if (err) pl.send({ t: 'msg', kind: 'info', text: err } satisfies S2C);
