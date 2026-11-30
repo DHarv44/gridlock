@@ -75,10 +75,10 @@ export class VehicleRegistry {
     r.trailerBay = bay;
     this.towClaims.set(bay,r);
   }
-  pendingTow(bays: number[], accepts: (r: Registration) => boolean = () => true) {
+  *pendingTows(bays: number[], accepts: (r: Registration) => boolean = () => true) {
     for (const bay of bays) {
       const r = this.towClaims.get(bay);
-      if (r?.towReservation === bay && this.records.get(r.vin) === r && accepts(r)) return r;
+      if (r?.towReservation === bay && this.records.get(r.vin) === r && accepts(r)) yield r;
     }
   }
   availableParking(spec: VehicleSpec, index: number, vin?: string) {

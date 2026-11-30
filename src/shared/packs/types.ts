@@ -100,6 +100,8 @@ export interface VehicleSpec {
    *  ground) and how far they lean forward (radians; negative leans back into a seat). Riders are
    *  drawn; occupants of other vehicles aren't. */
   saddles?: { x: number; y?: number; z: number; lean: number }[];
+  /** Authored body shared with another vehicle type, e.g. a detached tractor. */
+  bodyModelId?: string;
   model: Part[];
   /** Plan-view body shaping (seen from above): without it the body is a straight-sided box. */
   shape?: BodyShape;

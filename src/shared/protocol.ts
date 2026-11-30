@@ -4,7 +4,7 @@ import type { CharacterProgress, CharacterSave, CharLook } from './packs/charact
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 29;
+export const PROTOCOL_VERSION = 30;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
 export const FULL_SNAP_EVERY = 30;
 
@@ -83,8 +83,9 @@ export interface YouState {
   wi: number;              // index into w
   rl: number;              // reload time left
   vt: number;              // vehicle type index (-1 on foot)
-  towTruck?: { x: number; y: number; loaded: boolean; heavy?: boolean };
+  towTruck?: { x: number; y: number; loaded: boolean; heavy: boolean; state: 'standby' | 'responding' | 'hauling' | 'returning' };
   heavyTowTruck?: YouState['towTruck'];
+  yardTractor?: YouState['towTruck'];
   transit?: { buses: [number, number][]; trains: [number, number][] };
   fellowPassengers?: number; // other passengers on this transit service
   vhp: number;             // vehicle health fraction

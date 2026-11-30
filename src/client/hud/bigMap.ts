@@ -1,4 +1,4 @@
-import { drawTow, drawYard } from './impoundIcon';
+import { drawTow, drawTractor, drawYard } from './impoundIcon';
 // The city map (M): pan by dragging, zoom with the wheel, click to set a waypoint (click it again
 // or right-click to clear), hover a pin for its name; the legend (mapLegend.ts) hides or shows kinds.
 // A controller pans with the D-pad, zooms with the bumpers and drops the waypoint at the centre.
@@ -31,6 +31,7 @@ export interface MapFrame {
   owned: Set<number>; owners: Map<number, string>;
   towTruck?: YouState['towTruck'];
   heavyTowTruck?: YouState['heavyTowTruck'];
+  yardTractor?: YouState['yardTractor'];
   transit?: YouState['transit'];
   blips: Blip[];
   /** Your own waypoint (clicking it again clears it). */
@@ -160,6 +161,7 @@ export class BigMap {
     if (!this.hidden.has('impound')) drawYard(ctx,this.map.city,(x,y) => this.toScreen(x,y),false,this.pins);
     if (!this.hidden.has('heavyYard')) drawYard(ctx,this.map.city,(x,y) => this.toScreen(x,y),false,this.pins,true);
     if (!this.hidden.has('heavyTruck')) drawTow(ctx, f.heavyTowTruck, (x,y) => this.toScreen(x,y), false, this.pins);
+    if (!this.hidden.has('yardTractor')) drawTractor(ctx, f.yardTractor, (x,y) => this.toScreen(x,y), false, this.pins);
     if (!this.hidden.has('towTruck')) drawTow(ctx, f.towTruck, (x,y) => this.toScreen(x,y), false, this.pins);
     this.properties(ctx, f); // each kind hides with its own toggle
     for (const s of this.map.city.services) {

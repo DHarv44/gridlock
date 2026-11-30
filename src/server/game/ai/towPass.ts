@@ -1,5 +1,6 @@
 // Local lane changes for a dispatched flatbed, including a temporary contraflow
 // approach when every usable lane on the truck's side is occupied.
+import { laneOf } from './route';
 import { LANE_W } from '../../../shared/world/cityTypes';
 import { obbVsObb } from '../../../shared/sim/dynamic';
 import type { World } from '../world';
@@ -60,10 +61,10 @@ export function passingToPickup(v: Vehicle, car: Vehicle) {
   return passes.get(v)?.pickup === car.id;
 }
 
-export function followTowPass(w: World, v: Vehicle, pickup: Vehicle, dt: number): (Point & {hold?:boolean; maneuver?:boolean}) | undefined {
+export function followTowPass(w: World, v: Vehicle, pickup: Vehicle | undefined, dt: number): (Point & {hold?:boolean; maneuver?:boolean}) | undefined {
   const pass = passes.get(v);
   if (!pass) return;
-  if (pass.pickup !== (pickup.towedBy === v.id ? -pickup.id : pickup.id)) { passes.delete(v); return; }
+  if (pass.pickup !== (pickup?.towedBy === v.id ? -pickup.id : pickup?.id ?? 0)) { passes.delete(v); return; }
   const b = v.body;
   // If traffic closes the retreat as well, hold. A newly clear forward
   // corridor is an alternative to waiting for the rear to open again.
@@ -98,7 +99,7 @@ export function followTowPass(w: World, v: Vehicle, pickup: Vehicle, dt: number)
   return {x:b.x, y:b.y, maneuver:true};
 }
 
-export function towPass(w: World, v: Vehicle, pickup: Vehicle, goal: Point, blocker?: Vehicle): (Point & { hold?: boolean; reverse?: boolean }) | undefined {
+export function towPass(w: World, v: Vehicle, pickup: Vehicle | undefined, goal: Point, blocker?: Vehicle): (Point & { hold?: boolean; reverse?: boolean }) | undefined {
   const retreat = retreats.get(v);
   if (retreat) {
     if (Math.hypot(retreat.x - v.body.x, retreat.y - v.body.y) > 0.4) {
@@ -112,7 +113,7 @@ export function towPass(w: World, v: Vehicle, pickup: Vehicle, goal: Point, bloc
     }
     retreats.delete(v);
   }
-  const trip = pickup.towedBy === v.id ? -pickup.id : pickup.id;
+  const trip = pickup?.towedBy === v.id ? -pickup.id : pickup?.id ?? 0;
   if (!blocker || blocker === pickup || Math.hypot(blocker.body.vx, blocker.body.vy) > 0.6) {
     obstructions.delete(v);
     return;
@@ -155,10 +156,15 @@ export function towPass(w: World, v: Vehicle, pickup: Vehicle, goal: Point, bloc
   }
   const sides = Array.from({length: seg.lanes * 2}, (_,i) => (i - seg.lanes + 0.5) * LANE_W)
     .sort((a,b) => Number(a < 0) - Number(b < 0) || Math.abs(a - lateral) - Math.abs(b - lateral));
+  const past = far + v.spec.length / 2 + 2;
+  if (!pickup) {
+    // Finish an empty return pass in the original lane before its stop line.
+    const lane = laneOf(w,seg,dir > 0 ? 1 : -1,0);
+    if (past + 10 + v.spec.length/2 > ahead({x:lane.ex,y:lane.ey})) return;
+  }
   for (const side of sides) {
     if (Math.abs(side - lateral) < v.spec.width) continue;
-    const past = far + v.spec.length / 2 + 2;
-    const onRoadPickup = !pickup.towedBy && w.map.onRoad(pickup.body.x, pickup.body.y) &&
+    const onRoadPickup = pickup && !pickup.towedBy && w.map.onRoad(pickup.body.x, pickup.body.y) &&
       ahead(pickup.body) > 0 && ahead(pickup.body) < past + 12 &&
       Math.abs((pickup.body.y - b.y) * ax - (pickup.body.x - b.x) * ay) < seg.width / 2 + 2;
     const finish = onRoadPickup ? Math.max(4, ahead(pickup.body) - v.spec.length / 2 - 1) : past;

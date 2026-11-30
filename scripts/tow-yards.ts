@@ -3,7 +3,7 @@ import { World } from '../src/server/game/world';
 import { heavyImpound, impound } from '../src/shared/world/impound';
 import { pedIndex, vehicleIndex } from '../src/shared/packs';
 import { seatPed, spawnPed, spawnVehicle } from '../src/server/game/factory';
-import { activeTow, towStatus, updateTowing } from '../src/server/game/systems/towing';
+import { activeTow, recoveryMarker, towStatus, updateTowing } from '../src/server/game/systems/towing';
 import { updateVehicles, updateNpcPeds } from '../src/server/game/systems/movement';
 import { resolveContacts } from '../src/server/game/systems/contacts';
 import { ResidentPool } from '../src/server/game/residentPool';
@@ -19,7 +19,7 @@ import { rectContains } from '../src/shared/math';
 import { reserveTowCorner, yieldToFlatbed } from '../src/server/game/ai/manoeuvres';
 import { buildSnapshot } from '../src/server/game/systems/snapshot';
 import type { Player } from '../src/server/game/entities';
-import { drawTow, drawYard } from '../src/client/hud/impoundIcon';
+import { drawTow, drawTractor, drawYard } from '../src/client/hud/impoundIcon';
 
 const dt = 1/30;
 const w = new World(1337), regular = impound(w.city)!, heavy = heavyImpound(w.city)!;
@@ -57,6 +57,10 @@ for (let i=0; i<30*430; i++) {
     const observer = {pid:[...w.peds.keys()][0],sent:new Map(),snapCount:0,respect:{}} as Player;
     const snap = buildSnapshot(w,observer);
     assert(snap.t === 's' && snap.you.towTruck?.x === flatbed.x && snap.you.heavyTowTruck?.x === wrecker.x);
+    assert(snap.t === 's' && snap.you.yardTractor?.state === 'standby');
+    drawTractor(ctx,snap.you.yardTractor,(x,y)=>[x,y],false,pins);
+    assert.equal(new Set([colors[0],colors[1],colors.at(-1)]).size,3);
+    assert.deepEqual(pins.at(-1),{x:heavy.tractorStand!.x,y:heavy.tractorStand!.y,label:'Yard tractor — on standby'});
     const reload = new World(w.seed); reload.registry.load(structuredClone(w.registry.save()));
     updateTowing(reload,dt);
     assert(activeTow(reload) && activeTow(reload,true), 'both pending jobs resume after reload');
@@ -180,4 +184,38 @@ for (const v of trucks) {
   assert(delivered && home);
   assert(Math.hypot(bus.body.x-target.pose.x,bus.body.y-target.pose.y)<0.1);
   assert(Math.hypot(parked.body.x-occupied.pose.x,parked.body.y-occupied.pose.y)<0.1);
+}
+
+// Both calls are canceled across town. The wrecker faces a stopped sedan
+// at an angle and the flatbed has vehicles at its nose and beside the bed.
+{
+ const w=new World(1337), regular=impound(w.city)!, heavy=heavyImpound(w.city)!;
+ const a=w.map.nearestNode(regular.x+100,regular.y-100), b=w.map.nearestNode(heavy.x+100,heavy.y-100);
+ const suv=spawnVehicle(w,vehicleIndex('suv'),a.x,a.y,0,1,{owner:'test:suv'});
+ const bus=spawnVehicle(w,vehicleIndex('bus'),b.x,b.y,0,1,{owner:'test:bus'});
+ for(let t=0;t<=24;t++) {w.time=t;w.rebuildHashes();updateTowing(w,dt);}
+ const flat=[...w.vehicles.values()].find(v=>v.spec.id==='towtruck')!;
+ const wheel=[...w.vehicles.values()].find(v=>v.spec.id==='wrecker')!;
+ assert(recoveryMarker(w,'regular')?.state==='responding' && recoveryMarker(w,'heavy')?.state==='responding');
+ const road=w.map.nearestSegment(1574,807).seg;
+ assert.equal(road.axis,'v');
+ const x=road.x0,y=(road.y0+road.y1)/2;
+ Object.assign(wheel.body,{x:x-road.width/2+1.2,y,angle:1.10});
+ Object.assign(flat.body,{x:x+road.width/2,y:y-1,angle:-Math.PI/2});
+ spawnVehicle(w,vehicleIndex('sedan'),wheel.body.x,y+wheel.spec.length/2+2.4,-Math.PI/2);
+ spawnVehicle(w,vehicleIndex('boxtruck'),flat.body.x+(flat.spec.width+2.5)/2+0.12,y+2,-Math.PI/2);
+ spawnVehicle(w,vehicleIndex('sedan'),flat.body.x-0.6,flat.body.y-flat.spec.length/2-2.5,-Math.PI/2);
+ for (const target of [suv,bus]) seatPed(w,spawnPed(w,pedIndex('civilian'),target.body.x,target.body.y),target,0);
+ const observer={pid:bus.seats[0],sent:new Map(),snapCount:0,respect:{}} as Player;
+ let home=false;
+ for(let i=0;i<30*400;i++){
+  w.time+=dt;w.rebuildHashes();updateTowing(w,dt);
+  const f=recoveryMarker(w,'regular')!,h=recoveryMarker(w,'heavy')!;
+  if(i===0){const snap=buildSnapshot(w,observer);assert(snap.t==='s' && snap.you.towTruck?.state==='returning' && snap.you.heavyTowTruck?.state==='returning');}
+  assert.deepEqual([f.x,f.y,h.x,h.y],[flat.body.x,flat.body.y,wheel.body.x,wheel.body.y]);
+  if(f.state==='standby' && h.state==='standby'){home=true;break;}
+  updateVehicles(w,dt);w.rebuildHashes();resolveContacts(w);
+ }
+ assert(home,[towStatus(w),towStatus(w,true)].join(' | '));
+ console.log('Both canceled calls remained on the map and returned from the obstructed street.');
 }

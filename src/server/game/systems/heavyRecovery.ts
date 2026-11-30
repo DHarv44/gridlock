@@ -1,3 +1,4 @@
+import { unhitch } from './hitching';
 import { obbVsObb } from '../../../shared/sim/dynamic';
 import { towAxle } from '../../../shared/sim/wheelLift';
 import { angleDiff, rectContains } from '../../../shared/math';
@@ -12,7 +13,7 @@ import type { World } from '../world';
 export interface HeavyRecovery {
   phase: 'depart' | 'approach' | 'stage' | 'hook' | 'lift' | 'haul' | 'deliver' | 'lower';
   attempt?: number; goal?: Pose; hook?: Pose; end?: 1 | -1; lot?: number; elapsed: number; triedAt?: number;
-  from?: Pose; entry?: Pose;
+  from?: Pose; entry?: Pose; atGate?: boolean;
   exit?: { goals: Pose[]; tried: number; lastMove: Pose; movedAt: number };
   nextExitCheck?: number;
 }
@@ -55,7 +56,7 @@ function junctionExits(w: World, truck: Vehicle, car: Vehicle, yard: Yard): Pose
 export function heavyHome(w: World, yard: Yard, truck: Vehicle, driver: Ped, dt: number, standby = yard.standby) {
   if (dist(truck.body, yard) > 32 && !rectContains(w.city.lots[yard.lot].rect, truck.body.x, truck.body.y)) {
     const { pose, seg } = street(w, yard);
-    driveTo(w, truck, driver, pose.x, pose.y, dt, { stopAt: 1, ram: false, speed: 12, frontage: seg });
+    driveTo(w, truck, driver, pose.x, pose.y, dt, { stopAt: 1, ram: false, speed: 12, frontage: seg, returning: true });
     return false;
   }
   return manoeuvre(w, truck, standby, dt, { lot: yard.lot });
@@ -66,6 +67,13 @@ export function heavyRecovery(w: World, yard: Yard, truck: Vehicle, car: Vehicle
   const b = truck.body;
   switch (job.phase) {
     case 'depart': {
+      // Come down the outbound aisle before turning onto the street. Cutting
+      // diagonally across the lot can strand a wheel on the curb by the gate.
+      if (!job.atGate) {
+        job.goal ??= offset({x:yard.x,y:yard.y,angle:Math.atan2(yard.fy,yard.fx)}, -truck.spec.length/2);
+        if (!manoeuvre(w,truck,job.goal,dt,{lot:yard.lot})) return false;
+        job.atGate = true; delete job.goal;
+      }
       job.goal ??= offset(street(w, yard).pose, truck.spec.length);
       if (manoeuvre(w, truck, job.goal, dt, { lot: yard.lot })) {
         job.phase = 'approach'; delete job.goal; driver.ai!.drive = null;
@@ -76,7 +84,9 @@ export function heavyRecovery(w: World, yard: Yard, truck: Vehicle, car: Vehicle
       // A queue can extend beyond the normal staging radius. A stopped unit on
       // the incident street can plan a checked manoeuvre around the line.
       const freight = car.spec.hitch || car.spec.hitchAs || w.registry.get(car)?.recoveryMate;
-      const range = freight && stationaryFor > 4 ? 42 : 27;
+      const approachingQueue = freight && (stationaryFor > 4 || driver.ai?.drive?.blocker) &&
+        w.map.nearestSegment(b.x,b.y).seg === w.map.nearestSegment(car.body.x,car.body.y).seg;
+      const range = approachingQueue ? 45 : 27;
       if (dist(b, car.body) > range) {
         driveTo(w, truck, driver, car.body.x, car.body.y, dt, { stopAt: 9, speed: 14, ram: false, pickup: car });
         return false;
@@ -111,14 +121,27 @@ export function heavyRecovery(w: World, yard: Yard, truck: Vehicle, car: Vehicle
     }
     case 'stage':
       if (manoeuvre(w, truck, job.goal!, dt, { lot: job.lot })) {
-        job.goal = job.hook; job.phase = 'hook';
+        job.goal = job.hook; job.phase = 'hook'; job.triedAt = w.time;
       } else if (w.time - job.triedAt! > 28) { job.attempt = (job.attempt ?? 0) + 1; job.phase = 'approach'; }
       return false;
     case 'hook':
       if (dist(offset(job.goal!, -forkDistance(truck, car, job.end!)), offset(car.body, towAxle(car.spec, job.end!))) > 0.35) {
         job.phase = 'approach'; return false;
       }
-      if (!manoeuvre(w, truck, job.goal!, dt, { lot: job.lot })) return false;
+      if (!manoeuvre(w, truck, job.goal!, dt, { lot: job.lot })) {
+        if (w.time - job.triedAt! > 10) { job.attempt = (job.attempt ?? 0) + 1; job.phase = 'approach'; }
+        return false;
+      }
+      if (car.spec.hitch) {
+        // Both bays were reserved at dispatch. Keep the road rig intact until
+        // the fork is on its front axle, then transfer the trailer's claim.
+        const cab = w.registry.get(car)!;
+        const trailer = w.registry.get(unhitch(w, car))!;
+        w.registry.reserveTow(trailer, cab.trailerBay!);
+        delete cab.trailerBay;
+        cab.recoveryMate = trailer.vin;
+        trailer.recoveryMate = cab.vin;
+      }
       w.registry.leaveSlot(car); car.spot = -1;
       car.towedBy = truck.id; car.liftedEnd = job.end; truck.wheelLoad = car.id;
       truck.forkReach = forkDistance(truck, car, job.end!);

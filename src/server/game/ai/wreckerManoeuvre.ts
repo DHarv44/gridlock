@@ -11,7 +11,7 @@ import { clearBody, following, offset, type Pose } from './wheelLift';
 interface Step extends Pose { load?: Pose; cost: number; parent: number; direction: number }
 interface Search {
   nodes: Step[]; open: Heap; costs: Map<string, number>; retry: number; goal: Pose;
-  path?: Pose[]; loadGoal?: Pose; gate?: Apron; lot?: number;
+  tight?: boolean; path?: Pose[]; loadGoal?: Pose; gate?: Apron; lot?: number;
 }
 const searches = new WeakMap<Vehicle, Search>();
 const distance = (a: Pose, b: Pose) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -69,7 +69,7 @@ function directPath(w: World, s: Search, truck: Vehicle, car: Vehicle | undefine
       const a = offset(from, dir * d * scale), b = offset(end, -dir * d * scale);
       const path: Pose[] = [];
       let step: Step | undefined = from;
-      const count = Math.max(2, Math.ceil(d * 2));
+      const count = Math.max(2, Math.ceil(d * (s.tight ? 8 : 2)));
       for (let i = 1; i <= count && step; i++) {
         const t = i / count, u = 1 - t;
         const x = u * u * u * from.x + 3 * u * u * t * a.x + 3 * u * t * t * b.x + t * t * t * end.x;
@@ -103,14 +103,17 @@ function search(w: World, s: Search, truck: Vehicle, car?: Vehicle) {
       s.path = path.reverse();
       return;
     }
+    // A bumper can fit between two coarse samples. After a rejected step,
+    // sweep the nearby arcs at driving-tick resolution to find a way past it.
+    const slices = s.tight && distance(from, s.nodes[0]) < 5 ? 12 : 2;
     for (const direction of [1, -1]) for (const turn of [0, -1, 1, -0.5, 0.5]) {
       let to: Step | undefined = from;
-      const delta = direction * 0.14 * turn;
-      for (let j = 0; j < 2 && to; j++) {
+      const delta = direction * 0.28 * turn / slices;
+      for (let j = 0; j < slices && to; j++) {
         const heading: number = to.angle + delta / 2;
         to = advance(w, s, truck, car, to, {
-          x: to.x + direction * 0.76 * Math.cos(heading),
-          y: to.y + direction * 0.76 * Math.sin(heading), angle: to.angle + delta
+          x: to.x + direction * (1.52 / slices) * Math.cos(heading),
+          y: to.y + direction * (1.52 / slices) * Math.sin(heading), angle: to.angle + delta
         });
       }
       if (!to) continue;
@@ -141,7 +144,7 @@ export function manoeuvre(w: World, truck: Vehicle, goal: Pose, dt: number,
     const open = new Heap(); open.push(0, 0);
     s = {
       nodes: [first], open, costs: new Map([[key(first), 0]]), retry: 0, goal, loadGoal,
-      lot, gate: lot === undefined ? undefined : driveways(w.map).get(lot)
+      tight: s?.goal === goal && s.tight, lot, gate: lot === undefined ? undefined : driveways(w.map).get(lot)
     };
     searches.set(truck, s);
   }
@@ -163,7 +166,7 @@ export function manoeuvre(w: World, truck: Vehicle, goal: Pose, dt: number,
   const t = Math.min(1, (car ? 2.8 : 3.4) * dt / Math.max(d, 4 * Math.abs(angleDiff(truck.body.angle, target.angle)), 0.001));
   const next = blend(truck.body, target, t);
   const node: Step = { ...truck.body, load: car?.body, cost: 0, direction: 0, parent: -1 };
-  if (!advance(w, s, truck, car, node, next)) { s.retry = w.time + 0.5; return false; }
+  if (!advance(w, s, truck, car, node, next)) { s.tight = true; s.retry = w.time + 0.5; return false; }
   truck.recoveryPose = next;
   truck.ctl.handbrake = false;
   if (t < 1) return false;

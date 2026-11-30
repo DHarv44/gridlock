@@ -1,4 +1,4 @@
-import { drawTow, drawYard } from './impoundIcon';
+import { drawTow, drawTractor, drawYard } from './impoundIcon';
 // Radar: the baked city map around you, place pins, players, hostiles, job blips, and waypoint
 // routes as dashed lines in their owners' colours (markers cling to the edge when out of range).
 import { PROPERTIES, SERVICES, type ServiceVerb } from '../../shared/packs';
@@ -43,7 +43,7 @@ export class Minimap {
 
   /** Draws the radar centred on (x, y) with `range` metres to the edge. */
   drawRadar(ctx: CanvasRenderingContext2D, size: number, x: number, y: number, angle: number, range: number, players: PlayerInfo[], meId: number,
-    owned: Set<number>, hostiles: { x: number; y: number }[], blips: Blip[] = [], marks: Mark[] = [], jobRoute: Pt[] = [], cards: CardVenue[] = [], transit?: YouState['transit'], tow?: YouState['towTruck'], heavy?: YouState['heavyTowTruck']): void {
+    owned: Set<number>, hostiles: { x: number; y: number }[], blips: Blip[] = [], marks: Mark[] = [], jobRoute: Pt[] = [], cards: CardVenue[] = [], transit?: YouState['transit'], tow?: YouState['towTruck'], heavy?: YouState['heavyTowTruck'], tractor?: YouState['yardTractor']): void {
     const k = size / 2 / range;
     ctx.save();
     ctx.clearRect(0, 0, size, size);
@@ -61,6 +61,7 @@ export class Minimap {
     drawYard(ctx,this.map.city,to,true,undefined,true);
     drawTow(ctx, tow, to, true);
     drawTow(ctx, heavy, to, true);
+    drawTractor(ctx, tractor, to, true);
     const clampEdge = (px: number, py: number) => {
       const dx = px - size / 2, dy = py - size / 2, d = Math.hypot(dx, dy), m = size / 2 - 9;
       return d > m ? [size / 2 + (dx / d) * m, size / 2 + (dy / d) * m] as const : [px, py] as const;

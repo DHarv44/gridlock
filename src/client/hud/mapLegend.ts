@@ -1,4 +1,4 @@
-import { yardIcon } from './impoundIcon';
+import { tractorIcon, yardIcon } from './impoundIcon';
 import { heavyImpound, impound } from '../../shared/world/impound';
 // The city map's legend: one button per kind of marker (icon, name, how many there are) that
 // shows or hides it with a click, plus All / None. Plain DOM over the map so it reads at full size
@@ -45,8 +45,9 @@ export class MapLegend {
       ...Object.entries(PLACE_ICON).filter(([k]) => count.has(k))
         .map(([key, v]) => ({ key, label: SERVICES.find((s) => s.verb === key)?.name ?? v.label, icon: dot(v.color, v.glyph) })),
       ...[...icons.values()].map((i) => ({ key: iconKey(i.label), label: i.label, icon: glyphCanvas(i.color, i.glyph, 'Bahnschrift, "Segoe UI", sans-serif') as HTMLElement })),
-      ...(impound(map.city) ? [{ key: 'impound', label: 'Vehicle impound', icon: yardIcon() }, { key: 'towTruck', label: 'Active flatbed', icon: yardIcon(true) }] : []),
-      ...(heavyImpound(map.city) ? [{ key: 'heavyYard', label: 'Heavy recovery yard', icon: yardIcon(false,true) }, { key: 'heavyTruck', label: 'Active heavy wrecker', icon: yardIcon(true,true) }] : []),
+      ...(impound(map.city) ? [{ key: 'impound', label: 'Vehicle impound', icon: yardIcon() }, { key: 'towTruck', label: 'Municipal flatbed', icon: yardIcon(true) }] : []),
+      ...(heavyImpound(map.city) ? [{ key: 'heavyYard', label: 'Heavy recovery yard', icon: yardIcon(false,true) }, { key: 'heavyTruck', label: 'Heavy wrecker', icon: yardIcon(true,true) },
+        { key: 'yardTractor', label: 'Yard tractor', icon: tractorIcon() }] : []),
       ...(cards ? [{ key: 'cards', label: CARD_ICON.label, icon: dot(CARD_ICON.color, CARD_ICON.glyph) }] : []),
       ...(feederRoute(map.city) ? [
         { key: 'busRoute', label: 'L feeder route', icon: dot(BUS_COLOR, '━') },

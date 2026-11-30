@@ -116,7 +116,7 @@ export const VEHICLES: VehicleSpec[] = [
     hp: 650, price: 0, colors: [7], roles: [], model: M.recoveryTruck() },
   { ...heavy, id: 'wrecker', name: 'Bayhaven Heavy Wrecker', length: 7.4, width: 2.55, height: 3,
     mass: 13500, seats: 2, hp: 850, price: 0, colors: [11], roles: [], model: M.heavyWrecker() },
-  { ...heavy, id: 'semi_cab', fifthWheel: {offset:1.85,cabRear:1.85}, name: 'Hauler Tractor', length: 6.6, height: 3.2, mass: 6500, maxSpeed: 26,
+  { ...heavy, id: 'semi_cab', bodyModelId: 'semi', fifthWheel: {offset:1.85,cabRear:1.85}, name: 'Hauler Tractor', length: 6.6, height: 3.2, mass: 6500, maxSpeed: 26,
     turnRate: 1.9, rearAxle: 2.1, minTurnRadius: 6.5, maxLateral: 9, hp: 1000, price: 0,
     colors: [5, 7, 1, 0, 12], roles: [], model: M.semiTractor() },
   { ...heavy, id: 'semi_trailer', name: 'Box Semi-Trailer', hitchAs: 'semi', length: 11, width: 2.55, height: 3.6,

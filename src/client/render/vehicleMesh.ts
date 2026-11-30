@@ -135,12 +135,12 @@ function fromModel(m: Model, body: string, wrecked: boolean): Built {
 }
 
 function build(type: number, colorIdx: number, wrecked: boolean): Built {
-  const key = `${type}:${colorIdx}:${wrecked ? 1 : 0}`;
+  const spec = VEHICLES[type];
+  const model = vehicleModel(spec.bodyModelId ?? spec.id);
+  const key = `${type}:${colorIdx}:${wrecked ? 1 : 0}:${model ? 1 : 0}`;
   const hit = cache.get(key);
   if (hit) return hit;
-  const spec = VEHICLES[type];
   const body = PALETTE[colorIdx] ?? '#888888';
-  const model = vehicleModel(spec.id);
   const built = model ? fromModel(model, body, wrecked) : buildParts(spec, spec.model, body, wrecked);
   const trailerModel = spec.trailer ? vehicleModel(`${spec.id}_trailer`) : undefined;
   if (trailerModel) built.trailer = fromModel(trailerModel, body, wrecked);

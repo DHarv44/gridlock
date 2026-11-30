@@ -12,6 +12,8 @@ import type { World } from '../world';
 const STILL = 1.5;
 /** How near the team's tail must be to a wagon's pole (m), and how square to it (rad). */
 const REACH = 3.5, SQUARE = 0.9;
+const FREIGHT_ANGLE = 35 * Math.PI / 180;
+const FREIGHT_REACH = 3.2, FREIGHT_LATERAL = 1.25;
 
 export function toggleHitch(w: World, pl: Player, v: Vehicle): void {
   if (!v.spec.hitch && !VEHICLES.some((s) => s.hitch?.team === v.spec.id)) return; // nothing here hitches
@@ -27,7 +29,7 @@ export function toggleHitch(w: World, pl: Player, v: Vehicle): void {
     unhitch(w, v);
     if (freight) w.notify('info', 'Trailer unhitched.', pl);
   }
-  else if (!hitch(w, v)) w.notify('info', v.spec.movement === 'wheels' ? 'Back up squarely to the front of the trailer.' : 'Back up to a wagon’s pole to hitch on.', pl);
+  else if (!hitch(w, v)) w.notify('info', v.spec.movement === 'wheels' ? 'Back the fifth wheel closer to the front of the trailer.' : 'Back up to a wagon’s pole to hitch on.', pl);
   else if (v.spec.movement === 'wheels') w.notify('info', 'Trailer hitched.', pl);
 }
 
@@ -79,7 +81,7 @@ export function hitch(w: World, v: Vehicle, target?: Vehicle): boolean {
     if (v.spec.movement === 'wheels') {
       const lateral = Math.abs((tx-px)*Math.sin(o.body.angle)-(ty-py)*Math.cos(o.body.angle));
       const aligned = {x:px+Math.cos(v.body.angle)*off,y:py+Math.sin(v.body.angle)*off,angle:v.body.angle};
-      if (square > 0.32 || lateral > 0.75 || d > 2.6 || !parkingFits(w,v.spec,aligned,v,o)) continue;
+      if (square > FREIGHT_ANGLE || lateral > FREIGHT_LATERAL || d > FREIGHT_REACH || !parkingFits(w,v.spec,aligned,v,o)) continue;
     }
     if (d < bd && square < SQUARE) { bd = d; best = { wagon: o, as }; }
   }

@@ -1,6 +1,8 @@
+import { offset } from '../src/server/game/ai/wheelLift';
+import { unhitch } from '../src/server/game/systems/hitching';
 import assert from 'node:assert/strict';
 import { World } from '../src/server/game/world';
-import { pedIndex, vehicleIndex } from '../src/shared/packs';
+import { pedIndex, vehicle, vehicleIndex } from '../src/shared/packs';
 import { ResidentPool } from '../src/server/game/residentPool';
 import { HouseholdParking } from '../src/server/game/householdParking';
 import { createCensus } from '../src/server/game/census';
@@ -8,14 +10,14 @@ import { footDestination } from '../src/server/game/ai/commute';
 import { updateAi } from '../src/server/game/ai/brain';
 import { rectContains } from '../src/shared/math';
 import { BTN, Mode } from '../src/shared/protocol';
-import { trailerCentre } from '../src/shared/sim/physics';
+import { hitchOffset, trailerCentre } from '../src/shared/sim/physics';
 import { heavyImpound, impound } from '../src/shared/world/impound';
-import { spawnVehicle, spawnPed, seatPed } from '../src/server/game/factory';
+import { spawnVehicle, removeVehicle, spawnPed, seatPed } from '../src/server/game/factory';
 import { mayEnter, obstructedTurn } from '../src/server/game/ai/junctions';
 import { driveTo } from '../src/server/game/ai/driving';
 import { processPlayers } from '../src/server/game/systems/players';
 import type { Player } from '../src/server/game/entities';
-import { activeTow, updateTowing } from '../src/server/game/systems/towing';
+import { activeTow, towStatus, updateTowing, recoveryMarker } from '../src/server/game/systems/towing';
 import { updateVehicles, updateNpcPeds } from '../src/server/game/systems/movement';
 import { resolveContacts } from '../src/server/game/systems/contacts';
 import { updateTrailers } from '../src/server/game/systems/trailers';
@@ -41,6 +43,22 @@ const dt = 1/30;
   assert.deepEqual(detached.registry.find(trailer.vin)?.at,centre);
   const x = rig.body.x; rig.body.x += 9; press(); assert.equal(rig.spec.id,'semi_cab');
   rig.body.x=x; rig.body.angle=Math.PI; press(); assert.equal(rig.spec.id,'semi_cab');
+  const pin = offset(trailer.body,trailer.spec.length/2);
+  const lineUp = (yaw: number, gap: number, side: number) => {
+    const angle = trailer.body.angle + yaw*Math.PI/180;
+    const start = offset(pin,gap);
+    const plate = {x:start.x-side*Math.sin(pin.angle),y:start.y+side*Math.cos(pin.angle),angle};
+    Object.assign(rig.body,offset(plate,hitchOffset(vehicle('semi'))));
+  };
+  for (const [yaw,gap,side] of [[65,0,0],[0,0,1.8],[0,4,0]]) {
+    lineUp(yaw,gap,side); press(); assert.equal(rig.spec.id,'semi_cab');
+  }
+  for (const yaw of [-32,32]) {
+    lineUp(yaw,2.6,Math.sign(yaw)*1.1); press(); assert.equal(rig.spec.id,'semi');
+    assert.equal(rig.trailer,trailer.body.angle);
+    press(); assert.equal(rig.spec.id,'semi_cab');
+  }
+  Object.assign(rig.body,{x,y:n.y});
   rig.body.angle=0; press(); assert.equal(rig.spec.id,'semi');
   assert.equal(w.vehicles.size,1); assert.equal(w.registry.get(rig)?.freight?.vin,trailer.vin);
   const saved = new World(w.seed); saved.registry.load(structuredClone(w.registry.save()));
@@ -79,6 +97,57 @@ console.log('Player Hitch control preserves both VINs through detachment, coupli
   assert.equal(w.registry.get(rig)?.towReservation,undefined);
   assert.equal(w.registry.get(rig)?.trailerBay,undefined);
   assert.equal(w.registry.get(loose)?.towReservation,yard.bays.at(-1));
+}
+
+// An inaccessible reserved trailer must not monopolize the tractor. The other
+// unit clears the abandoned bobtail before attending an unrelated intact rig.
+{
+  const w = new World(1337), yard = heavyImpound(w.city)!;
+  const a = w.map.nearestNode(yard.x+90,yard.y+80), b = w.map.nearestNode(yard.x-80,yard.y+80);
+  const other = spawnVehicle(w,vehicleIndex('semi'),b.x,b.y,0,1,{owner:'test:other'});
+  const cab = spawnVehicle(w,vehicleIndex('semi'),a.x,a.y,0,1,{owner:'test:cab'});
+  const blocked = unhitch(w,cab), reserved = w.registry.get(blocked)!;
+  w.registry.reserveTow(reserved,yard.bays[0]);
+  const free = spawnVehicle(w,vehicleIndex('semi_trailer'),a.x+25,a.y,0,1,{owner:'test:loose'});
+  for (let tick=0; tick<=24; tick++) { w.time=tick; w.rebuildHashes(); updateTowing(w,dt); }
+  assert.equal(reserved.towReservation,yard.bays[0]);
+  assert.equal(w.registry.get(other)!.towReservation,undefined);
+  assert(w.registry.get(cab)!.towReservation !== undefined && w.registry.get(free)!.towReservation !== undefined);
+}
+
+// Two separate calls across town. A trailer lies diagonally across an Ironworks
+// junction, and the second rig has a stationary sedan behind it by Gas & Go.
+{
+  const w = new World(1337);
+  const junction=w.map.nearestNode(1699,454), road=w.map.nearestSegment(1906,752).seg;
+  const rig=spawnVehicle(w,vehicleIndex('semi'),1900,road.y0+road.width/2-1,0.08,3,{owner:'test:rig'});
+  rig.trailer=0.12;
+  const loose=spawnVehicle(w,vehicleIndex('semi_trailer'),junction.x-0.8,junction.y+3,-1.89,1,{owner:'test:loose'});
+  for (const [type,x,y,angle] of [
+    ['boxtruck',junction.x-1.7,junction.y-junction.wh/2-4.5,Math.PI/2],
+    ['suv',junction.x-4.8,junction.y-junction.wh/2-4.5,Math.PI/2],
+    ['sedan',rig.body.x-22,road.y0+1.8,0],
+  ] as const) {
+    const car=spawnVehicle(w,vehicleIndex(type),x,y,angle);
+    seatPed(w,spawnPed(w,pedIndex('civilian'),x,y),car,0);
+  }
+  const cab=w.registry.get(rig)!, first=w.registry.get(loose)!;
+  const states=new Set<string>();
+  for (let i=0; i<30*750; i++) {
+    if (i===180) removeVehicle(w,loose,true); // player leaves before dispatch
+    w.time+=dt; w.rebuildHashes(); updateTowing(w,dt);
+    const marker=recoveryMarker(w,'tractor')!;
+    const shunter=[...w.vehicles.values()].find(v=>v.spec.id==='yardtractor')!;
+    assert.deepEqual([marker.x,marker.y],[shunter.body.x,shunter.body.y]);
+    states.add(marker.state);
+    if (cab.recoveryMate && !cab.slot) assert(rig.towedBy,'keep the truck intact until hooked');
+    updateVehicles(w,dt); updateTrailers(w,dt); w.rebuildHashes(); resolveContacts(w);
+    if (first.slot && cab.slot && cab.recoveryMate && w.registry.find(cab.recoveryMate)?.slot && marker.state==='standby') break;
+  }
+  assert(first.slot && cab.slot && cab.recoveryMate && w.registry.find(cab.recoveryMate)?.slot,[first.slot,cab.slot,cab.recoveryMate && w.registry.find(cab.recoveryMate)?.slot,towStatus(w,true),towStatus(w,true,true)].join(' | '));
+  assert.equal(new Set([first.slot,cab.slot,w.registry.find(cab.recoveryMate)!.slot]).size,3);
+  assert.deepEqual(states,new Set(['standby','responding','hauling','returning']));
+  console.log('Recovered the offscreen trailer and the curbside rig into three bays with both units tracked.');
 }
 
 const w = new World(1337), yard=heavyImpound(w.city)!, regular=impound(w.city)!;
@@ -120,6 +189,7 @@ for(let i=0;i<30*700;i++) {
     assert.equal(reload.registry.find(cab.vin)?.trailerBay,cab.trailerBay);
     twoClaims=true;
   }
+  if (!separate && cab.recoveryMate) assert(rig.towedBy, 'rig splits only when the wheel lift has its cab');
   separate ||= cab.recoveryMate ?? '';
   const trailer = separate && w.registry.liveVehicle(separate);
   cabTowed ||= !!rig.towedBy;

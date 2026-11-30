@@ -902,7 +902,7 @@ interface TowCorner {
 }
 const towCorners = new WeakMap<DriveState, TowCorner>();
 
-interface DriveGoal { stopAt: number; ram: boolean; speed?: number; frontage?: Segment; avoidNode?: number; pickup?: Vehicle; load?: Vehicle }
+interface DriveGoal { stopAt: number; ram: boolean; speed?: number; frontage?: Segment; avoidNode?: number; pickup?: Vehicle; load?: Vehicle; returning?: boolean }
 
 /** Routed driving toward a point, switching to a straight line when close. */
 export function driveTo(w: World, v: Vehicle, p: Ped, tx: number, ty: number, dt: number, opts: DriveGoal): number {
@@ -1012,6 +1012,9 @@ function towTrafficStop(w: World, v: Vehicle, d: DriveState, dt: number, goal: D
     return false;
   }
   let cap = signed || red || yieldAtLine ? Math.sqrt(5 * Math.max(0,bumper-0.4)) : Infinity;
+  // A parked blocker well before the line is a road obstruction. Let an
+  // empty returning truck work around it while it still has braking distance.
+  if (goal.returning && !queued && cap > Math.max(3, speed + 1)) return false;
   cap = Math.min(cap, lead.cap);
   if (cap > Math.max(3, speed + 1)) return false;
   cap = Math.min(cap, goal.speed ?? 12);
@@ -1032,7 +1035,8 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
   const P = groundOf(b.x, b.y), T = groundOf(tx, ty);
   const dist = Math.hypot(T.x - P.x, T.y - P.y);
   if (flies(v.spec)) return flyTo(w, v, T.x, T.y, opts.stopAt, dt);
-  const obstruction = d.why === 'tow path obstructed' && d.blocker ? w.vehicles.get(d.blocker) : undefined;
+  const obstructed = d.why === 'tow path obstructed' || (opts.returning && d.why === 'tow waiting for clearance');
+  const obstruction = obstructed && d.blocker ? w.vehicles.get(d.blocker) : undefined;
   const blockedOnRoad = !!obstruction && Math.hypot(obstruction.body.vx, obstruction.body.vy) < 0.5;
   if (v.recoveryDriver) {
     d.sampledAt = w.time;
@@ -1068,7 +1072,7 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
     d.routeT = 0;
     return dist;
   }
-  if (!committed && v.recoveryDriver && towCar) {
+  if (!committed && v.recoveryDriver && (towCar || opts.returning)) {
     const pass = followTowPass(w, v, towCar, dt);
     if (pass) {
       towCorners.delete(d);
@@ -1088,7 +1092,7 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
   if (tow) d.blocker = clear.blocker || undefined;
   const approachTow = (gx: number, gy: number, speed: number, curve?: DriveState['pts']) => {
     const traffic = curve ? clearance(w, v, false, true, curve) : clear;
-    const pass = !committed && towCar && dist > opts.stopAt &&
+    const pass = !committed && (towCar || opts.returning) && dist > opts.stopAt &&
       towPass(w, v, towCar, {x: gx, y: gy}, w.vehicles.get(traffic.blocker));
     if (pass && pass.reverse) {
       v.ctl.steer = 0;

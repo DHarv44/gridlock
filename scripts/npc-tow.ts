@@ -109,7 +109,7 @@ for (let i = 0; i < 30 * 295; i++) {
   }
   if (record.impoundBay !== undefined && record.slot) break;
 }
-assert(tracked && !activeTow(w), 'marker tracks dispatch and clears after delivery');
+assert(tracked && !activeTow(w), 'dispatch clears after delivery');
 assert(hitched && lifting && lowering, 'truck winched the car on and lowered it at the yard');
 assert(record.slot && record.impoundBay !== undefined, 'truck deposited the car at the impound');
 for (let i = 0; i < 1800; i++) {
