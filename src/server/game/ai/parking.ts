@@ -1,3 +1,4 @@
+import { VEHICLES } from '../../../shared/packs';
 import { hitchOffset } from '../../../shared/sim/physics';
 import { pairedCurbWidth, parkingFootprint, parkedLength } from './parkingFootprint';
 import { BAY_DEPTH, BAY_WIDTH } from '../../../shared/world/parkingLayout';
@@ -39,7 +40,7 @@ export function legallyParked(w: World, car: Vehicle): boolean {
   return occupiedParking(w, car) !== undefined;
 }
 
-export function occupiedParking(w: World, car: Vehicle) {
+export function occupiedParking(w: World, car: Pick<Vehicle, 'spec' | 'vin' | 'trailer'> & { body: Pose }) {
   const { x, y } = car.body;
   let index = parkingByCity.get(w.city);
   if (!index) {
@@ -76,18 +77,28 @@ export function occupiedParking(w: World, car: Vehicle) {
   return found;
 }
 
-export function parkingFits(w: World, spec: VehicleSpec, pose: Pose, self?: Vehicle, loader?: Vehicle): boolean {
+export function parkingFits(w: World, spec: VehicleSpec, pose: Pose, self?: { vin: string }, loader?: { vin: string }, includeUnloaded = false): boolean {
   const boxes=vehicleBoxes(spec,pose);
   for (const box of boxes) {
     box.hl += 0.35; box.hw += 0.15;
     if (w.statics.resolveObb({...box},box.hl,box.hw)) return false;
   }
   for (const other of w.vehicles.values()) {
-    if (other === self || other === loader || other.body.alt > 2) continue;
+    if (other.vin === self?.vin || other.vin === loader?.vin || other.body.alt > 2) continue;
     for (const at of [other.body, other.parkingTarget]) {
       if (!at || Math.abs(at.x-pose.x)+Math.abs(at.y-pose.y) > (parkedLength(spec)+parkedLength(other.spec)+4)*1.5) continue;
       const obstacles = vehicleBoxes(other.spec, at, at === other.body ? other.trailer : at.angle);
       if (boxes.some(a => obstacles.some(b => obbVsObb(a,b)))) return false;
+    }
+  }
+  // A garage request can arrive before nearby parked vehicles stream into the room.
+  if (includeUnloaded) {
+    for (const r of w.registry.registrations()) {
+      if (r.stored || r.vin === self?.vin || r.vin === loader?.vin || w.registry.liveVehicle(r.vin)) continue;
+      const other = VEHICLES.find(v => v.id === r.model);
+      if (!other || Math.hypot(r.at.x - pose.x, r.at.y - pose.y) > parkedLength(spec) + parkedLength(other) + 2) continue;
+      const obstacles = vehicleBoxes(other, { ...r.at, angle: r.angle });
+      if (boxes.some(a => obstacles.some(b => obbVsObb(a, b)))) return false;
     }
   }
   return true;

@@ -85,6 +85,13 @@ export class VehicleRegistry {
     delete r.slot;
   }
 
+  clearParking(r: Registration): void {
+    this.releaseSlot(r);
+    delete r.impoundBay;
+    delete r.towReservation;
+    delete r.parkedLot;
+  }
+
   private index(r: Registration): void {
     if (r.slot) this.slots.set(r.slot, r);
     for (const i of r.parkingSpaces ?? []) this.slots.set('parking:'+i,r);
@@ -127,10 +134,7 @@ export class VehicleRegistry {
     const r = this.get(v);
     if (!r) return;
     if (p.player && r.owner === keeper(p)) v.owner = p.player.id;
-    this.releaseSlot(r);
-    delete r.impoundBay;
-    delete r.towReservation;
-    delete r.parkedLot;
+    this.clearParking(r);
     r.holder = v.authorizedDriver === p.id ? r.owner : keeper(p);
     r.lastDriver = r.holder;
     if (r.holder === r.owner) {
@@ -143,8 +147,9 @@ export class VehicleRegistry {
     if (!this.get(v) && !v.recoveryDriver && !v.feeder) this.registerSpawn(v);
     const r = this.get(v);
     if (!r) return;
-    const manual = !v.parkingTarget && occupiedParking(this.w,v);
-    const spot = v.parkingTarget ?? (manual && manual.spaces.length > 1 ? manual : undefined);
+    const roadVehicle = v.spec.movement === 'wheels' || v.spec.movement === 'bike';
+    const stopped = Math.hypot(v.body.vx, v.body.vy) < 0.6;
+    const spot = v.parkingTarget ?? (roadVehicle && stopped ? occupiedParking(this.w, v) : undefined);
     const destination = v.parkingTarget?.lot;
     if (spot && (!v.parkingTarget || Math.hypot(v.body.x - spot.x, v.body.y - spot.y) < 1.2)) {
       const i = spot.index ?? this.parkingIndex(spot.x, spot.y);
@@ -206,6 +211,20 @@ export class VehicleRegistry {
     const displaced: Registration[] = [];
     const pairedRecords: Registration[] = [];
     const yard = impound(this.w.city);
+    const manualParking: Registration[] = [];
+    for (const r of records) {
+      // Older garages kept the impound claim even after returning the VIN to a home pad.
+      const bay = r.impoundBay === undefined ? undefined : this.w.city.parking[r.impoundBay];
+      const recalled = bay && r.slot === 'parking:' + r.impoundBay && r.owner.startsWith('player:') &&
+        Math.hypot(r.at.x - bay.x, r.at.y - bay.y) > 5 && r.at.x === r.parked.x && r.at.y === r.parked.y &&
+        this.w.city.properties.some(place => {
+          const pad = place.pad ?? place;
+          return pad.x === r.at.x && pad.y === r.at.y;
+        });
+      if (r.stored || recalled) this.clearParking(r);
+      if (!r.stored && !r.holder && r.lastDriver?.startsWith('player:') && r.impoundBay === undefined &&
+          r.towReservation === undefined && (!r.slot || r.slot.startsWith('parking:'))) manualParking.push(r);
+    }
     // Preserve saved claims before moving older impounds out of the flatbed space.
     const claimed = new Set(records.flatMap(r => [r.impoundBay, r.towReservation,
       r.slot?.startsWith('parking:') ? Number(r.slot.slice(8)) : undefined]));
@@ -276,7 +295,21 @@ export class VehicleRegistry {
       this.index(r);
       displaced.push(r);
     }
+    // Old single-space manual parking had no slot. Recover the physical space after
+    // loading explicit claims, before relocating displaced cars or seeding households.
+    for (const r of manualParking) {
+      if (r.slot || !this.find(r.vin)) continue;
+      const spec = VEHICLES.find(v => v.id === r.model)!;
+      if (spec.movement !== 'wheels' && spec.movement !== 'bike') continue;
+      const spot = occupiedParking(this.w, { vin: r.vin, spec, body: { ...r.at, angle: r.angle }, trailer: r.angle });
+      if (spot) {
+        r.slot = 'parking:' + spot.index;
+        r.parkingSpaces = spot.spaces.length > 1 ? spot.spaces : undefined;
+        this.index(r);
+      }
+    }
     for (const r of displaced) {
+      if (r.slot) continue;
       const spec = VEHICLES.find(s => s.id === r.model)!;
       let index = -1, best = 75;
       this.w.city.parking.forEach((spot, i) => {
