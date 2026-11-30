@@ -3,7 +3,7 @@
 import { Heap } from '../../../shared/heap';
 import { angleDiff, rectContains } from '../../../shared/math';
 import { driveways, insideApron, type Apron } from '../../../shared/world/driveway';
-import { obbVsObb } from '../../../shared/sim/dynamic';
+import { foldedRig } from './freightClearance';
 import type { Vehicle } from '../entities';
 import type { World } from '../world';
 import { clearBody, following, offset, type Pose } from './wheelLift';
@@ -29,8 +29,16 @@ function allowed(w: World, s: Search, v: Vehicle, p: Pose, partner?: Vehicle, fr
     (s.lot !== undefined && rectContains(w.city.lots[s.lot].rect, x, y)) ||
     (s.gate && (x - s.gate.x) * s.gate.fx + (y - s.gate.y) * s.gate.fy >= 0 && insideApron(s.gate, x, y));
   const margin = s.path ? 0 : 0.65;
-  if (!paved(p.x, p.y) || (margin && (!paved(p.x + margin, p.y) || !paved(p.x - margin, p.y) ||
-    !paved(p.x, p.y + margin) || !paved(p.x, p.y - margin)))) return false;
+  const inside = (q: Pose) => paved(q.x,q.y) && (!margin ||
+    (paved(q.x+margin,q.y) && paved(q.x-margin,q.y) && paved(q.x,q.y+margin) && paved(q.x,q.y-margin)));
+  if (!inside(p)) {
+    // Street driving can leave a wheel on the verge of a corner. Permit a
+    // short correction toward pavement, with the usual solid and traffic checks.
+    if (!from || inside(from)) return false;
+    const distance = (q: Pose) => { const {d,seg} = w.map.nearestSegment(q.x,q.y); return d-seg.width/2; };
+    const before = distance(from);
+    if (before > 3 || distance(p) >= before-0.001) return false;
+  }
   return clearBody(w, v, p, partner, from);
 }
 
@@ -39,8 +47,7 @@ function advance(w: World, s: Search, truck: Vehicle, car: Vehicle | undefined, 
   let load: Pose | undefined;
   if (car && node.load) {
     load = following(truck, car, target, node.load);
-    if (!allowed(w, s, car, load, truck, node.load) || obbVsObb({ ...target, hl: truck.spec.length / 2, hw: truck.spec.width / 2 },
-      { ...load, hl: car.spec.length / 2, hw: car.spec.width / 2 })) return;
+    if (!allowed(w, s, car, load, truck, node.load) || foldedRig(truck,target,car,load)) return;
   }
   return { ...node, ...target, load };
 }

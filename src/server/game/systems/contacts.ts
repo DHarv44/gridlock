@@ -1,5 +1,6 @@
 // Dynamic contacts: vehicle-vehicle, vehicle-ped and ped-ped.
 import { clamp } from '../../../shared/math';
+import { contactBox } from '../ai/freightClearance';
 import { RULES } from '../../../shared/packs';
 import { contactImpulse, impactYaw } from '../../../shared/sim/impact';
 import { flies, floats } from '../../../shared/sim/kinds';
@@ -7,12 +8,11 @@ import { materialOf } from '../../../shared/materials';
 import { FX } from '../../../shared/protocol';
 import { PED_RADIUS } from '../../../shared/sim/physics';
 import { obbVsCircle } from '../../../shared/world/collision';
-import { type Hit, type Obb, obbVsObb } from '../../../shared/sim/dynamic';
+import { type Hit, obbVsObb } from '../../../shared/sim/dynamic';
 import { damagePed, damageVehicle } from '../combat/damage';
 import type { Vehicle } from '../entities';
 import type { World } from '../world';
 
-const box = (v: Vehicle): Obb => ({ x: v.body.x, y: v.body.y, angle: v.body.angle, hl: v.spec.length / 2, hw: v.spec.width / 2 });
 
 const flying = (v: Vehicle) => flies(v.spec) && v.body.alt > 2;
 /** Boats only meet boats (and swimmers): a boat passing under a bridge never touches the cars on it. */
@@ -26,7 +26,7 @@ export function resolveContacts(w: World): void {
     w.vehHash.query(A.x, A.y, reach, (b) => {
       if ((b.towedBy && !b.liftedEnd) || b.towedBy === a.id || a.towedBy === b.id || b.id <= a.id || flying(a) !== flying(b) || afloat(a) !== afloat(b)) return;
       if (flying(a) && Math.abs(a.body.alt - b.body.alt) > 4) return;
-      const h = obbVsObb(box(a), box(b));
+      const h = obbVsObb(contactBox(a,b), contactBox(b,a));
       if (h) vehicleHit(w, a, b, h);
     });
     if (flying(a)) continue;

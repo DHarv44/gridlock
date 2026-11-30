@@ -217,7 +217,7 @@ export class Room {
       case 'chat': {
         const text = String(msg.text ?? '').replace(/[\u0000-\u001f]/g, '').slice(0, 160).trim();
         if (text === '/tow') {
-          for (const heavy of [false, true]) pl.send({ t: 'msg', kind: 'chat', text: towStatus(this.world, heavy) } satisfies S2C);
+          for (const text of [towStatus(this.world),towStatus(this.world,true),towStatus(this.world,true,true)]) pl.send({ t: 'msg', kind: 'chat', text } satisfies S2C);
           break;
         }
         const traffic = process.env.GRIDLOCK_DEV && /^\/traffic(?:\s+(\d+))?$/.exec(text);
@@ -258,7 +258,7 @@ export class Room {
               driver?.ai?.task ?? (driver ? 'player driving' : 'unoccupied');
             status += ` → #${car.id} ${car.spec.name}: ${reason}`;
           }
-          for (const line of [status, towStatus(w), towStatus(w,true)]) pl.send({ t: 'msg', kind: 'chat', text: line } satisfies S2C);
+          for (const line of [status, towStatus(w), towStatus(w,true), towStatus(w,true,true)]) pl.send({ t: 'msg', kind: 'chat', text: line } satisfies S2C);
           break;
         }
         // Dev only (npm run dev sets GRIDLOCK_DEV): "/tp x y" puts you (and your vehicle) there.

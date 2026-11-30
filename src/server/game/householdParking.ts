@@ -1,7 +1,7 @@
 import { restrictedCurb } from '../../shared/world/driveway';
 import { impoundAt } from '../../shared/world/impound';
 // A parked household car has a persistent title even when neither end of its trip is streamed.
-import { VEHICLES, ZONES, paletteFor, vehicleIndex } from '../../shared/packs';
+import { VEHICLES, ZONES, paletteFor, vehicle, vehicleIndex } from '../../shared/packs';
 import { Rng } from '../../shared/rng';
 import { buildingAccess } from './ai/commute';
 import { parkingFits } from './ai/parking';
@@ -41,6 +41,7 @@ export class HouseholdParking {
       if (reserved?.deceased) this.releasePickup(reserved);
       else if (reserved && reserved !== r) continue;
       if (car.impoundBay !== undefined || car.stored || car.taken || car.reported || car.holder || car.hp <= 0 || !car.slot?.startsWith('parking:')) continue;
+      if (!vehicle(car.model).seats) continue;
       if (car.parkedLot === undefined) {
         const door = buildingAccess(this.w, origin).entrance;
         if (Math.hypot(door.x - car.parked.x, door.y - car.parked.y) > RANGE) continue;
@@ -78,7 +79,7 @@ export class HouseholdParking {
       const rng = new Rng(w.seed ^ Math.imul(r.household, 0x85ebca6b));
       const owner = 'house:' + r.household;
       const owned = w.registry.owned(owner);
-      const existing = [...owned ?? []].find(v => v.impoundBay === undefined && v.slot?.startsWith('parking:') && !v.stored && !v.taken && !v.reported);
+      const existing = [...owned ?? []].find(v => v.impoundBay === undefined && v.slot?.startsWith('parking:') && vehicle(v.model).seats > 0 && !v.stored && !v.taken && !v.reported);
       if (!existing && (owned?.size || !rng.chance(0.4))) continue;
       const lot = r.occupiedLot ?? scheduledLot(census, r, w.gameMinutes);
       const zone = w.city.blocks[w.city.lots[lot].block].zone;

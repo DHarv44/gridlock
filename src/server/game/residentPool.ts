@@ -1,3 +1,4 @@
+import { collectionTractor } from './ai/freightPickup';
 import { heavyImpound } from '../../shared/world/impound';
 import type { Registration } from './vehicleRegistry';
 import { feederRoute } from '../../shared/world/busRoute';
@@ -5,7 +6,7 @@ import { approachingBusStops, planBusTrip } from './systems/buses';
 import { planRailTrip } from './systems/trains';
 import { groundOf } from '../../shared/world/levels';
 // Home and work indexes cover the whole room; only nearby, currently scheduled residents spawn.
-import { PEDS, RULES, pedIndex, pedWith } from '../../shared/packs';
+import { PEDS, RULES, vehicle, pedIndex, pedWith } from '../../shared/packs';
 import { removePed, seatPed, spawnPed } from './factory';
 import { setTask } from './ai/tasks';
 import { footDestination, destination, pickupDestination, walkingTrip, checkpointWalk, indoorSpot, resumeRoute, walkPosition, type Destination } from './ai/commute';
@@ -159,9 +160,18 @@ export class ResidentPool {
   private retrieveImpounds(cars: Iterable<Registration>, urgent: boolean): void {
     const w = this.w;
     const heavy = heavyImpound(w.city);
-    for (const car of cars) {
+    for (const impounded of cars) {
+      let car = impounded;
       if (car.impoundBay === undefined || !car.slot || !car.owner.startsWith('house:')) continue;
       if (!urgent && heavy?.bays.includes(car.impoundBay)) continue;
+      if (vehicle(car.model).hitchAs) {
+        const tractor = collectionTractor(w,car);
+        if (!tractor || tractor.holder || tractor.towReservation !== undefined ||
+            (tractor.impoundBay !== undefined && !tractor.slot)) continue;
+        car = tractor;
+      }
+      const mate = car.recoveryMate && w.registry.find(car.recoveryMate);
+      if (mate && !mate.slot && (mate.towReservation !== undefined || mate.impoundBay !== undefined)) continue;
       const house = this.census.households[Number(car.owner.slice(6))-1];
       if (!house) continue;
       const members = this.census.residents.filter(r => r.household === house.id && !r.deceased);

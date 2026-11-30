@@ -1,4 +1,4 @@
-import { obbVsObb } from '../../../shared/sim/dynamic';
+import { foldedRig } from '../ai/freightClearance';
 // Moves NPC peds and all vehicles not stepped by a player's input; handles water,
 // burning wrecks, turrets and horns.
 import { angleDiff, approach } from '../../../shared/math';
@@ -79,8 +79,7 @@ export function updateVehicles(w: World, dt: number): void {
       } else wallCrash(w, v, stepVehicle(v.body, v.spec, v.ctl, dt, w.statics, driven, undefined, wearOf(v.hp / v.spec.hp, v.id)), vx, vy);
       if (load && previous) {
         const pose = following(v, load, v.body, load.body);
-        if (clearBody(w, load, pose, v, load.body) && !obbVsObb({...v.body, hl:v.spec.length/2, hw:v.spec.width/2},
-          {...pose, hl:load.spec.length/2, hw:load.spec.width/2})) moveBody(load, pose, dt);
+        if (clearBody(w, load, pose, v, load.body) && !foldedRig(v,v.body,load,pose)) moveBody(load, pose, dt);
         else {
           Object.assign(v.body, previous, {vx:0, vy:0, av:0});
           Object.assign(load.body, {vx:0, vy:0, av:0});

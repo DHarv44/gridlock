@@ -131,6 +131,7 @@ export interface Vehicle {
   /** Its radio's station once someone riding in it retunes it (-1 off); until then the station
    *  it came tuned to (picked on the client from its id). */
   radio?: number;
+  plannedTrailer?: number; // Heading checked with the cab during a yard shunt.
   trailer: number;         // articulated trailer heading (semis), else = body angle
   /** A mount's wind: seconds of gallop it has left (spec.stamina); `blown` once it ran out, until
    *  it has back enough (systems/mounts.ts) to gallop again. */

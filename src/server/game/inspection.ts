@@ -80,7 +80,7 @@ export function inspectEntity(w: World, census: Census, id: number): Inspection 
   if (!v) return null;
   const reg = w.registry.get(v), driver = w.peds.get(v.seats[0]);
   const house = reg?.owner.startsWith('house:') ? census.households[Number(reg.owner.slice(6)) - 1] : undefined;
-  const owner = v.recoveryDriver ? (v.spec.id === 'wrecker' ? 'Heavy recovery yard' : 'Vehicle impound') : house ? (house.surname ?? 'Resident') + ' household' :
+  const owner = v.recoveryDriver ? (v.spec.id !== 'towtruck' ? 'Heavy recovery yard' : 'Vehicle impound') : house ? (house.surname ?? 'Resident') + ' household' :
     reg?.owner.startsWith('player:') ? 'Player-owned' : 'No recorded owner';
   const rows: Inspection['rows'] = [['Owner', owner], ['Driver', driver?.player?.name ?? driver?.npcName ?? (driver ? driver.spec.name : 'Unoccupied')]];
   if (driver && !driver.player) rows.push(...personRows(w, census, driver));

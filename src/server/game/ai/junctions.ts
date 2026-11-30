@@ -48,7 +48,7 @@ function turnTouches(w: World, v: Vehicle, points: { x: number; y: number }[], o
   const load = wheelLoad(w, v);
   let loadPose: Pose | undefined = load?.body;
   const obstacle = { ...o.body, hl: o.spec.length/2, hw: o.spec.width/2 };
-  const trailer = load && o.spec.trailer && { ...trailerCentre(o.body, o.spec, o.trailer),
+  const trailer = o.spec.trailer && { ...trailerCentre(o.body, o.spec, o.trailer),
     angle: o.trailer, hl: o.spec.trailer.length/2, hw: o.spec.trailer.width/2 };
   const touches = (pose: Pose, vehicle: Vehicle) => {
     const box = { ...pose, hl: vehicle.spec.length/2, hw: vehicle.spec.width/2 + margin };

@@ -229,12 +229,11 @@ assert(!fitsFlatbed(vehicle('ambulance'), flatbed), 'a regular bay can fit a veh
 // leave both trucks available for an ordinary abandoned sedan.
 {
   const w = new World(1337), yard = heavyImpound(w.city)!;
-  const bay = yard.bays[0], p = yard.longBays[0].pose;
-  const parked = spawnVehicle(w, vehicleIndex('bus'), p.x, p.y, p.angle, 2, { owner: 'house:parked' });
-  assert(w.registry.parkHousehold(w.registry.get(parked)!, bay));
-  const secondBay = yard.longBays[1], q = secondBay.pose;
-  const second = spawnVehicle(w,vehicleIndex('bus'),q.x,q.y,q.angle,2,{owner:'house:parked2'});
-  assert(w.registry.parkHousehold(w.registry.get(second)!,secondBay.spaces[0]));
+  for (const bay of yard.longBays) {
+    const p = bay.pose;
+    const occupied = spawnVehicle(w,vehicleIndex('bus'),p.x,p.y,p.angle,2,{owner:'test:parked'});
+    assert(w.registry.parkHousehold(w.registry.get(occupied)!,bay.spaces[0]));
+  }
   const n = w.map.nearestNode(yard.x + 110, yard.y + 130);
   const spawn = (id: string, dx: number) => spawnVehicle(w, vehicleIndex(id), n.x + dx, n.y, 0, 3, { owner: 'house:' + id });
   const occupied = spawn('bus', 0);

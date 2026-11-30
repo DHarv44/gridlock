@@ -24,7 +24,7 @@ import { drawTow, drawYard } from '../src/client/hud/impoundIcon';
 const dt = 1/30;
 const w = new World(1337), regular = impound(w.city)!, heavy = heavyImpound(w.city)!;
 assert.notEqual(regular.lot,heavy.lot);
-assert.equal(new Set([...heavy.reserved,...heavy.longBays.flatMap(b => b.spaces)]).size,11);
+assert.equal(new Set([...heavy.reserved,...heavy.longBays.flatMap(b => b.spaces)]).size,13);
 
 // Start with one long bay occupied. Both units must take calls in the same
 // dispatch interval, reserve independent bays and finish both round trips.

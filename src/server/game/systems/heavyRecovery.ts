@@ -52,13 +52,13 @@ function junctionExits(w: World, truck: Vehicle, car: Vehicle, yard: Yard): Pose
   return exits.sort((a, b) => a.score - b.score).map(e => e.goal);
 }
 
-export function heavyHome(w: World, yard: Yard, truck: Vehicle, driver: Ped, dt: number) {
+export function heavyHome(w: World, yard: Yard, truck: Vehicle, driver: Ped, dt: number, standby = yard.standby) {
   if (dist(truck.body, yard) > 32 && !rectContains(w.city.lots[yard.lot].rect, truck.body.x, truck.body.y)) {
     const { pose, seg } = street(w, yard);
     driveTo(w, truck, driver, pose.x, pose.y, dt, { stopAt: 1, ram: false, speed: 12, frontage: seg });
     return false;
   }
-  return manoeuvre(w, truck, yard.standby, dt, { lot: yard.lot });
+  return manoeuvre(w, truck, standby, dt, { lot: yard.lot });
 }
 
 export function heavyRecovery(w: World, yard: Yard, truck: Vehicle, car: Vehicle, driver: Ped,
@@ -73,7 +73,11 @@ export function heavyRecovery(w: World, yard: Yard, truck: Vehicle, car: Vehicle
       return false;
     }
     case 'approach': {
-      if (dist(b, car.body) > 27) {
+      // A queue can extend beyond the normal staging radius. A stopped unit on
+      // the incident street can plan a checked manoeuvre around the line.
+      const freight = car.spec.hitch || car.spec.hitchAs || w.registry.get(car)?.recoveryMate;
+      const range = freight && stationaryFor > 4 ? 42 : 27;
+      if (dist(b, car.body) > range) {
         driveTo(w, truck, driver, car.body.x, car.body.y, dt, { stopAt: 9, speed: 14, ram: false, pickup: car });
         return false;
       }
@@ -84,7 +88,10 @@ export function heavyRecovery(w: World, yard: Yard, truck: Vehicle, car: Vehicle
       const paved = (p: Pose) => lot !== undefined || (w.map.onRoad(p.x, p.y) &&
         w.map.onRoad(p.x + 0.7 * Math.cos(p.angle), p.y + 0.7 * Math.sin(p.angle)) &&
         w.map.onRoad(p.x - 0.7 * Math.cos(p.angle), p.y - 0.7 * Math.sin(p.angle)));
-      const ends = ([1, -1] as const).flatMap(end => [0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75].map(turn => {
+      const mateVin = w.registry.get(car)?.recoveryMate;
+      const mate = mateVin && w.registry.liveVehicle(mateVin);
+      const freeingCab = mate && mate.spec.hitchAs && dist(car.body,mate.body) < car.spec.length/2 + mate.spec.length/2 + 2;
+      const ends = (car.spec.hitch || car.spec.hitchAs || freeingCab ? [1] as const : [1, -1] as const).flatMap(end => [0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75].map(turn => {
         const hook = hookup(car, truck, end, turn), goal = offset(hook, 2);
         return { end, hook, goal, score: dist(b, goal) + Math.abs(turn) * 4 };
       })).filter(p => paved(p.goal) && paved(p.hook) && clearBody(w, truck, p.goal) && clearBody(w, truck, p.hook))
@@ -119,7 +126,7 @@ export function heavyRecovery(w: World, yard: Yard, truck: Vehicle, car: Vehicle
       return false;
     case 'lift':
       holdWrecker(truck);
-      job.elapsed = Math.min(1, job.elapsed + dt / 1.5); car.body.alt = 0.32 * job.elapsed;
+      job.elapsed = Math.min(1, job.elapsed + dt / 1.5); car.body.alt = car.spec.hitchAs ? 0 : 0.32 * job.elapsed;
       truck.forkHeight = car.body.alt * (1 + Math.abs(towAxle(car.spec, job.end!) / towAxle(car.spec, job.end === 1 ? -1 : 1)));
       if (job.elapsed === 1) { job.phase = 'haul'; delete job.goal; driver.ai!.drive = null; }
       return false;
@@ -158,11 +165,20 @@ export function heavyRecovery(w: World, yard: Yard, truck: Vehicle, car: Vehicle
       const runUp = truck.spec.length + car.spec.length/2;
       const available = (pose.x-lane.sx)*lane.hx + (pose.y-lane.sy)*lane.hy - truck.spec.length/2;
       const entry = offset(pose, Math.max(-Math.max(0,available), Math.min(0,row-runUp)));
-      if ((dist(b, pose) > 23 && dist(b,entry) > 7) || w.map.nearestSegment(b.x,b.y).seg !== seg) {
+      const road = w.map.nearestSegment(b.x,b.y).seg;
+      const nextDoor = car.spec.hitchAs && dist(b,pose) < 40 &&
+        (road.a === seg.a || road.b === seg.a || road.a === seg.b || road.b === seg.b);
+      if (!nextDoor && ((dist(b, pose) > 23 && dist(b,entry) > 7) || road !== seg)) {
         driveTo(w, truck, driver, entry.x, entry.y, dt, { stopAt: 2, ram: false, speed: 8, load: car, frontage: seg });
         return false;
       }
-      if (row < 0 && (b.x-entry.x)*lane.hx + (b.y-entry.y)*lane.hy > 2 &&
+      const nearEnd = dist(b,w.city.nodes[seg.a]) < dist(b,w.city.nodes[seg.b]) ? seg.a : seg.b;
+      if (nextDoor && (road !== seg || dist(b,w.city.nodes[nearEnd]) < 17)) {
+        const node = nearEnd;
+        const outgoing = laneOf(w,seg,seg.a === node ? 1 : -1,seg.lanes-1);
+        job.entry = offset({x:outgoing.sx,y:outgoing.sy,angle:Math.atan2(outgoing.hy,outgoing.hx)},8);
+      }
+      else if (row < 0 && (b.x-entry.x)*lane.hx + (b.y-entry.y)*lane.hy > 2 &&
           Math.cos(b.angle-pose.angle) > 0.8) job.entry = entry;
       job.goal = offset(drop, forkDistance(truck, car, job.end!) + Math.abs(towAxle(car.spec, job.end!)));
       job.phase = 'deliver';
@@ -189,7 +205,7 @@ export function heavyRecovery(w: World, yard: Yard, truck: Vehicle, car: Vehicle
         angle: from.angle + angleDiff(from.angle, angle) * t
       };
       if (!clearBody(w, car, pose, truck)) return false;
-      Object.assign(car.body, pose, { alt: 0.32 * (1 - t), vx: 0, vy: 0, av: 0 }); job.elapsed = t;
+      Object.assign(car.body, pose, { alt: car.spec.hitchAs ? 0 : 0.32 * (1 - t), vx: 0, vy: 0, av: 0 }); job.elapsed = t;
       truck.forkHeight = car.body.alt * (1 + Math.abs(towAxle(car.spec, job.end!) / towAxle(car.spec, job.end === 1 ? -1 : 1)));
       return t === 1;
     }

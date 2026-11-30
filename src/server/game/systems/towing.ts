@@ -1,3 +1,4 @@
+import { unhitch } from './hitching';
 import { heavyHome, heavyRecovery, type HeavyRecovery } from './heavyRecovery';
 import { type Apron, driveways, insideApron } from '../../../shared/world/driveway';
 import { angleDiff } from '../../../shared/math';
@@ -17,7 +18,7 @@ import type { World } from '../world';
 
 interface Job { heavy?: HeavyRecovery; progress: {x: number; y: number; at: number}; clearance?: string; aisle?: Apron; atDriveway?: boolean; stageBlockedAt?: number; truck: Vehicle; car: Vehicle; bay: number; originalPersistent: boolean; started: number; hitched?: number; cornerArrival?: number; cornerClear?: number; enteringYard?: boolean; unloading?: number; winch?: { x: number; y: number; angle: number; start: number }; via?: { x: number; y: number; avoid: number }; checkApproach: number; retryExit?: number }
 interface Service { truck?: Vehicle; returning?: Vehicle; atYardGate?: boolean; scan: number; since: Map<number, number>; job?: Job }
-type Fleet = { regular: Service; heavy: Service };
+type Fleet = { regular: Service; heavy: Service; tractor: Service };
 const fleets = new WeakMap<World, Fleet>();
 export function activeTow(w: World, heavy = false) {
   const service = fleets.get(w)?.[heavy ? 'heavy' : 'regular'];
@@ -30,18 +31,19 @@ const heavyActivity: Record<HeavyRecovery['phase'], string> = {
   deliver: 'Positioning the load in its bay', lower: 'Lowering the vehicle',
 };
 export function towActivity(w: World, truck: Vehicle): string {
-  const service = fleets.get(w)?.[truck.spec.id === 'wrecker' ? 'heavy' : 'regular'];
+  const service = fleets.get(w)?.[truck.spec.id === 'yardtractor' ? 'tractor' : truck.spec.id === 'wrecker' ? 'heavy' : 'regular'];
   if (service?.returning === truck) return 'Returning to the tow yard';
   const job = service?.job;
   if (!job || job.truck !== truck) return 'On standby at the tow yard';
+  if (truck.spec.id === 'yardtractor' && job.heavy) return job.car.towedBy ? 'Hauling a semi-trailer to storage' : 'Collecting a semi-trailer';
   if (job.heavy) return job.heavy.exit ? 'Clearing the intersection with the load' : heavyActivity[job.heavy.phase];
   if (job.winch) return 'Winching the vehicle onto the flatbed';
   if (job.enteringYard) return 'Unloading at the impound';
   return job.car.towedBy ? 'Towing to the impound' : 'Driving to a tow call';
 }
-export function towStatus(w: World, heavy = false): string {
-  const name = heavy ? 'Heavy wrecker' : 'Flatbed';
-  const service = fleets.get(w)?.[heavy ? 'heavy' : 'regular'];
+export function towStatus(w: World, heavy = false, tractor = false): string {
+  const name = tractor ? 'Yard tractor' : heavy ? 'Heavy wrecker' : 'Flatbed';
+  const service = fleets.get(w)?.[tractor ? 'tractor' : heavy ? 'heavy' : 'regular'];
   const truck = service?.truck;
   if (!service || !truck) return name + ' has no standby vehicle.';
   const job = service.job;
@@ -97,15 +99,18 @@ export function updateTowing(w: World, dt: number) {
   let fleet = fleets.get(w);
   if (!fleet) {
     const unit = (): Service => ({ scan: 0, since: new Map() });
-    fleet = {regular: unit(), heavy: unit()};
+    fleet = {regular: unit(), heavy: unit(), tractor: unit()};
     fleets.set(w, fleet);
   }
   const regular = impound(w.city), heavy = heavyImpound(w.city);
   if (regular) updateUnit(w, dt, regular, fleet.regular, false);
-  if (heavy) updateUnit(w, dt, heavy, fleet.heavy, true);
+  if (heavy) {
+    updateUnit(w, dt, heavy, fleet.heavy, true);
+    updateUnit(w, dt, heavy, fleet.tractor, true, true);
+  }
 }
-function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUnit: boolean) {
-  const standby = yard.standby;
+function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUnit: boolean, tractor = false) {
+  const standby = tractor ? yard.tractorStand! : yard.standby;
   if (!service.job) {
     let v = service.truck;
     const driver = v && w.peds.get(v.seats[0]);
@@ -115,8 +120,8 @@ function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUni
       v = undefined;
     }
     if (!v) {
-      const type = vehicleIndex(heavyUnit ? 'wrecker' : 'towtruck');
-      if (yard.reserved.some(i => w.registry.atSlot('parking:' + i)) || !parkingFits(w,VEHICLES[type],standby)) return;
+      const type = vehicleIndex(tractor ? 'yardtractor' : heavyUnit ? 'wrecker' : 'towtruck');
+      if ((!tractor && yard.reserved.some(i => w.registry.atSlot('parking:' + i))) || !parkingFits(w,VEHICLES[type],standby)) return;
       v = spawnVehicle(w,type,standby.x,standby.y,standby.angle,heavyUnit ? 11 : 7,{publicService:true});
       const operator = spawnPed(w,pedWith('civilian'),standby.x,standby.y);
       seatPed(w,operator,v,0);
@@ -124,7 +129,7 @@ function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUni
       service.truck = v;
     }
     if (heavyUnit && service.returning) {
-      if (!heavyHome(w,yard,v,w.peds.get(v.seats[0])!,dt)) return;
+      if (!heavyHome(w,yard,v,w.peds.get(v.seats[0])!,dt,standby)) return;
       delete service.returning;
     }
     if (service.returning) {
@@ -155,23 +160,32 @@ function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUni
     v.ctl.handbrake = true;
     if (w.time < service.scan) return;
     service.scan = w.time + 2;
-    const reserved = w.registry.pendingTow(yard.bays);
+    const reserved = w.registry.pendingTow(yard.bays,r => !!VEHICLES[vehicleIndex(r.model)].hitchAs === tractor);
     const pending = reserved && w.registry.show(reserved);
     const seen = new Set<number>();
     const ready: Vehicle[] = [];
     for (const car of pending ? [pending] : w.vehicles.values()) {
       const r = w.registry.get(car);
-      if (!r || car.recoveryDriver || car.towedBy || !!car.wheelLoad || fitsFlatbed(car.spec,VEHICLES[vehicleIndex('towtruck')]) === heavyUnit || (car.spec.movement !== 'wheels' && car.spec.movement !== 'bike') || car.spec.trailer ||
+      if (!r || !!car.spec.hitchAs !== tractor || car.recoveryDriver || car.towedBy || !!car.wheelLoad || fitsFlatbed(car.spec,VEHICLES[vehicleIndex('towtruck')]) === heavyUnit || (car.spec.movement !== 'wheels' && car.spec.movement !== 'bike') || (car.spec.trailer && !car.spec.hitch) ||
         car.wrecked || car.burning >= 0 || !empty(car) || !stopped(car) ||
         legallyParked(w, car)) continue;
 
       seen.add(car.id);
       const since = service.since.get(car.id) ?? w.time;
       service.since.set(car.id, since);
+      // Keep the second unit clear of the pickup and driveway while the first
+      // cab still occupies the same stretch of road.
+      const mate = tractor && r.recoveryMate && w.registry.find(r.recoveryMate);
+      if (mate && (mate.towReservation !== undefined || (mate.impoundBay !== undefined && !mate.slot))) {
+        const pos = w.registry.location(mate);
+        if (Math.hypot(pos.x-car.body.x,pos.y-car.body.y) < 40) continue;
+      }
       if (!pending && w.time - since < 20) continue;
       ready.push(car);
     }
-    if (reserved && (!pending || !seen.has(pending.id))) delete reserved.towReservation;
+    if (reserved && (!pending || !seen.has(pending.id))) {
+      delete reserved.towReservation; delete reserved.trailerBay;
+    }
     for (const id of service.since.keys()) if (!seen.has(id)) service.since.delete(id);
     const waiting = service.since;
     ready.sort((a, b) => waiting.get(a.id)! - waiting.get(b.id)!);
@@ -179,13 +193,22 @@ function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUni
       const r = w.registry.get(car)!;
       const truck = v;
       const bays = yard.bays;
-      const free = (i: number) => {
-        const pose = w.registry.availableParking(car.spec,i,car.vin);
-        return !!pose && parkingFits(w,car.spec,pose,car,undefined,heavyUnit);
+      const coupling = car.spec.hitch;
+      const load = coupling ? VEHICLES[vehicleIndex(coupling.team)] : car.spec;
+      const free = (i: number, spec = load) => {
+        const pose = w.registry.availableParking(spec,i,car.vin);
+        return !!pose && parkingFits(w,spec,pose,car,undefined,heavyUnit);
       };
       const bay = r.towReservation !== undefined && bays.includes(r.towReservation) && free(r.towReservation)
-        ? r.towReservation : bays.find(free);
+        ? r.towReservation : bays.find(i => i !== r.trailerBay && free(i));
       if (bay === undefined) continue;
+      if (coupling) {
+        const trailer = VEHICLES[vehicleIndex(coupling.wagon)];
+        const second = r.trailerBay !== undefined && r.trailerBay !== bay && free(r.trailerBay,trailer)
+          ? r.trailerBay : bays.find(i => i !== bay && free(i,trailer));
+        if (second === undefined) continue;
+        w.registry.reserveTrailer(r,second);
+      }
       w.peds.get(truck.seats[0])!.ai!.drive = null;
       if (!heavyUnit) truck.departureBay = yard.reserved[1];
       w.registry.reserveTow(r,bay);
@@ -227,7 +250,7 @@ function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUni
     car.persistent = originalPersistent;
     car.body.alt = 0;
     delete car.towedBy; delete car.liftedEnd; delete truck.wheelLoad; delete truck.forkReach; delete truck.forkHeight; delete truck.recoveryPose;
-    if (record) { delete record.impoundBay; delete record.towReservation; }
+    if (record) { delete record.impoundBay; delete record.towReservation; delete record.trailerBay; }
     cancelDeparture(truck);
     service.returning = truck;
     delete service.job;
@@ -235,6 +258,13 @@ function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUni
   }
   const heavy = service.job.heavy;
   if (heavy) {
+    if (car.spec.hitch && heavy.phase !== 'depart' && Math.hypot(truck.body.x-car.body.x,truck.body.y-car.body.y) <= 27) {
+      const trailer = unhitch(w,car), other = w.registry.get(trailer)!;
+      w.registry.reserveTow(other,record.trailerBay!);
+      delete record.trailerBay;
+      record.recoveryMate = other.vin;
+      other.recoveryMate = record.vin;
+    }
     const drop = yard.longBays.find(b => b.spaces[0] === bay)!.pose;
     const delivered = heavyRecovery(w, yard, truck, car, driver, heavy, dt, w.time - lastMove.at, drop);
     if (car.towedBy && record.impoundBay === undefined) {
@@ -242,7 +272,7 @@ function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUni
       record.impoundBay = bay;
       service.job.hitched = w.time;
     }
-    if (delivered && w.registry.parkHousehold(record,bay,car.body.angle)) {
+    if (delivered && w.registry.parkHousehold(record,bay,car.body.angle,truck)) {
       delete car.towedBy; delete car.liftedEnd; delete truck.forkReach; delete truck.forkHeight; delete record.parkedLot;
       car.spot = bay; car.persistent = originalPersistent;
       service.returning = truck; delete service.job;

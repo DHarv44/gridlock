@@ -128,11 +128,13 @@ export function buildRoadMarkings(scene: THREE.Scene, map: CityMap): void {
   const painted = new Set<string>();
   for (const yard of [impound(city), heavyImpound(city)]) {
     if (!yard) continue;
-    for (const {pose, spaces} of [{pose: yard.standby, spaces: yard.reserved}, ...yard.longBays]) {
+    for (const bay of [...yard.longBays, {pose: yard.standby, spaces: yard.reserved},
+      ...(yard.tractorStand ? [{pose:yard.tractorStand, spaces:[], length:7, width:3.5}] : [])]) {
+      const {pose, spaces} = bay;
       const { x, y } = pose;
-      const length = spaces.length * BAY_WIDTH;
-      const width = yard.fx ? length : BAY_DEPTH;
-      const height = yard.fx ? BAY_DEPTH : length;
+      const length = bay.length ?? spaces.length * BAY_WIDTH, cross = bay.width ?? BAY_DEPTH;
+      const width = yard.fx ? length : cross;
+      const height = yard.fx ? cross : length;
       const left = x - width / 2, top = y - height / 2;
       for (const edge of [left, left + width - 0.15]) rect(edge, top, 0.15, height, '#d4ad53');
       for (const edge of [top, top + height - 0.15]) rect(left, edge, width, 0.15, '#d4ad53');

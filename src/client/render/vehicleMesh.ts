@@ -56,7 +56,8 @@ function wheels(spec: VehicleSpec, axleOverride?: number[]): THREE.BufferGeometr
   const out: THREE.BufferGeometry[] = [];
   const r = spec.movement === 'bike' ? 0.32 : spec.movement === 'tracks' ? 0 : Math.min(0.48, spec.height * 0.24);
   if (r === 0) return out;
-  const axles = axleOverride ?? (spec.length > 9 ? [0.36, -0.2, -0.36] : spec.movement === 'bike' ? [0.38, -0.38] : spec.trailer ? [0.33, -0.25, -0.38] : [0.33, -0.33]);
+  const tractor = !!spec.trailer || (spec.fifthWheel && VEHICLES.some(other => other.hitch?.team === spec.id));
+  const axles = axleOverride ?? (spec.hitchAs && spec.movement === 'wheels' ? [-0.28, -0.4] : spec.length > 9 ? [0.36, -0.2, -0.36] : spec.movement === 'bike' ? [0.38, -0.38] : tractor ? [0.33, -0.25, -0.38] : [0.33, -0.33]);
   const sides = spec.movement === 'bike' ? [0] : [-1, 1];
   const tyre = new THREE.Color('#1c1c1c'), rim = new THREE.Color(spec.movement === 'bike' ? '#3a3a3a' : '#9da2a8');
   const coloured = (g: THREE.BufferGeometry, c: THREE.Color) => {

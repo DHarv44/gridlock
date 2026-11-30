@@ -1,3 +1,4 @@
+import { heavyImpound, impoundAt } from '../../../shared/world/impound';
 import { VEHICLES } from '../../../shared/packs';
 import { hitchOffset } from '../../../shared/sim/physics';
 import { pairedCurbWidth, parkingFootprint, parkedLength } from './parkingFootprint';
@@ -18,7 +19,7 @@ import type { Destination } from './commute';
 const curbByStreet = new WeakMap<Segment, ParkSpot[]>();
 type Pose = { x: number; y: number; angle: number };
 
-function vehicleBoxes(spec: VehicleSpec, pose: Pose, trailerAngle = pose.angle): Obb[] {
+export function vehicleBoxes(spec: VehicleSpec, pose: Pose, trailerAngle = pose.angle): Obb[] {
   const boxes = [{...pose,hl:spec.length/2,hw:spec.width/2}];
   if (spec.trailer) {
     const hl=spec.trailer.length/2, hitch=hitchOffset(spec);
@@ -46,6 +47,7 @@ export function occupiedParking(w: World, car: Pick<Vehicle, 'spec' | 'vin' | 't
   if (!index) {
     index = new SpatialHash();
     w.city.parking.forEach((spot, id) => index!.insert({ id }, spot.x, spot.y));
+    for (const bay of heavyImpound(w.city)?.longBays ?? []) index.insert({id:bay.spaces[0]},bay.pose.x,bay.pose.y);
     parkingByCity.set(w.city, index);
   }
   let found: ReturnType<typeof parkingFootprint>;
@@ -63,8 +65,9 @@ export function occupiedParking(w: World, car: Pick<Vehicle, 'spec' | 'vin' | 't
     const offset = (parkedLength(car.spec)-car.spec.length)/2;
     const cx = placement.x-offset*Math.cos(placement.angle), cy = placement.y-offset*Math.sin(placement.angle);
     const c = Math.cos(spot.angle), s = Math.sin(spot.angle);
-    const depth = curb ? CURB_BAY_LENGTH*count : BAY_DEPTH;
-    const width = curb ? (count>1 ? pairedCurbWidth : PARK_W) : BAY_WIDTH*count;
+    const longBay = impoundAt(w.city,spot.lot)?.longBays.find(b => b.spaces[0] === id);
+    const depth = longBay?.width ?? (curb ? CURB_BAY_LENGTH*count : BAY_DEPTH);
+    const width = longBay?.length ?? (curb ? (count>1 ? pairedCurbWidth : PARK_W) : BAY_WIDTH*count);
     for (const box of vehicleBoxes(car.spec,car.body,car.trailer)) {
       const dx=box.x-cx, dy=box.y-cy, yaw=box.angle-spot.angle;
       const cos=Math.abs(Math.cos(yaw)), sin=Math.abs(Math.sin(yaw));
@@ -77,8 +80,8 @@ export function occupiedParking(w: World, car: Pick<Vehicle, 'spec' | 'vin' | 't
   return found;
 }
 
-export function parkingFits(w: World, spec: VehicleSpec, pose: Pose, self?: { vin: string }, loader?: { vin: string }, includeUnloaded = false): boolean {
-  const boxes=vehicleBoxes(spec,pose);
+export function parkingFits(w: World, spec: VehicleSpec, pose: Pose, self?: { vin: string }, loader?: { vin: string }, includeUnloaded = false, trailerAngle = pose.angle): boolean {
+  const boxes=vehicleBoxes(spec,pose,trailerAngle);
   for (const box of boxes) {
     box.hl += 0.35; box.hw += 0.15;
     if (w.statics.resolveObb({...box},box.hl,box.hw)) return false;

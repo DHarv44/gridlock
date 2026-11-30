@@ -51,7 +51,7 @@ export function parkingFootprint(w: World, spec: VehicleSpec, index: number) {
     if (yard.longBays.length) {
       const bay = yard.longBays.find(b => b.spaces[0] === index);
       if (!bay || spec.trailer || fitsFlatbed(spec, vehicle('towtruck')) ||
-          parkedLength(spec) > bay.spaces.length*BAY_WIDTH || spec.width > BAY_DEPTH) return;
+          parkedLength(spec) > (bay.length ?? bay.spaces.length*BAY_WIDTH) || spec.width > (bay.width ?? BAY_DEPTH)) return;
       return {...spot, ...bay.pose, index, spaces: bay.spaces};
     }
     if (!fitsFlatbed(spec, vehicle('towtruck'))) return;

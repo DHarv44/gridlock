@@ -4,10 +4,10 @@ import type { City } from './cityTypes';
 import { BAY_DEPTH, BAY_WIDTH, DRIVE_WIDTH, lotLayout } from './parkingLayout';
 
 type Pose = { x: number; y: number; angle: number };
-interface RecoveryBay { spaces: number[]; pose: Pose }
+interface RecoveryBay { spaces: number[]; pose: Pose; length?: number; width?: number }
 export interface Yard {
   lot: number; x: number; y: number; fx: number; fy: number;
-  bays: number[]; reserved: number[]; standby: Pose; longBays: RecoveryBay[];
+  tractorStand?: Pose; bays: number[]; reserved: number[]; standby: Pose; longBays: RecoveryBay[];
 }
 
 type Site = NonNullable<ReturnType<typeof lotLayout>> & { lot: number; stalls: number[]; width: number };
@@ -35,9 +35,29 @@ function layoutYard(city: City, site: Site, heavy: boolean): Yard {
   // Leave room beyond the load for the tractor, and keep the central aisle open.
   const first = Math.min(3, count-7);
   const longBays = heavy ? [1, 0].map(side => bay(row(first,4,side), true)) : [];
+  let tractorStand: Pose | undefined;
+  if (heavy) {
+    // Four parallel lanes on the same parcel. Keep the old outer lane anchors so
+    // occupied bays and reservations keep their identity when a room upgrades.
+    const used = new Set([...stand.spaces, ...longBays.flatMap(b => b.spaces)]);
+    for (const b of [...longBays]) {
+      b.length = 4 * BAY_WIDTH;
+      const lateral = (b.pose.y-y)*fx - (b.pose.x-x)*fy;
+      b.width = Math.min(4.3, Math.abs(lateral)/2 - 0.2);
+      const side = stalls.indexOf(b.spaces[0]) % 2;
+      const anchor = stalls.find((i,n) => n%2 === side && !used.has(i))!;
+      longBays.push({ spaces: [anchor], length: b.length, width: b.width, pose: {
+        x: b.pose.x + fy*lateral/2,
+        y: b.pose.y - fx*lateral/2, angle: b.pose.angle } });
+    }
+    // Park the shunter against the rear wall, outside the cross aisle
+    // that a returning owner uses to reverse the cab onto the kingpin.
+    const depth = site.length + 3 - 3.6;
+    tractorStand = {x:x-fx*depth, y:y-fy*depth, angle:stand.pose.angle};
+  }
   // Passenger stalls face the aisle. Keep the end clear for the flatbed to turn back.
   const bays = heavy ? longBays.map(b => b.spaces[0]) : stalls.slice(0,-2).filter(i => !stand.spaces.includes(i));
-  return {lot, x, y, fx, fy, bays, reserved: stand.spaces, standby: stand.pose, longBays};
+  return {lot, x, y, fx, fy, tractorStand, bays, reserved: stand.spaces, standby: stand.pose, longBays};
 }
 
 function municipalYards(city: City) {

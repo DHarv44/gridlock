@@ -32,7 +32,7 @@ function pedFlags(p: Ped): number {
 
 function vehFlags(w: World, v: Vehicle): number {
   let f = 0;
-  if (v.liftedEnd) f |= v.liftedEnd === 1 ? VF.liftFront : VF.liftRear;
+  if (v.liftedEnd && !v.spec.hitchAs) f |= v.liftedEnd === 1 ? VF.liftFront : VF.liftRear;
   if (v.siren) f |= VF.siren;
   if (v.wrecked) f |= VF.wreck;
   if (v.burning >= 0) f |= VF.burning;

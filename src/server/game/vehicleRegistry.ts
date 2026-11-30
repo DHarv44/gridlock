@@ -21,6 +21,10 @@ export interface Registration {
   stored?: boolean; slot?: string; parkingSpaces?: number[]; parkedLot?: number;
   towReservation?: number; // Dispatched, awaiting pickup.
   impoundBay?: number; // In transit to the yard or awaiting collection.
+  freight?: Pick<Registration,'vin'|'owner'|'color'|'hp'|'taken'|'reported'|'disguised'>;
+  trailerAngle?: number;
+  trailerBay?: number; // Second bay reserved before dispatching to an intact rig.
+  recoveryMate?: string; // Cab and trailer to reunite for a household pickup.
   holder?: string; lastDriver?: string;
 }
 export const newVin = () => randomUUID();
@@ -67,10 +71,14 @@ export class VehicleRegistry {
     r.towReservation = bay;
     this.towClaims.set(bay, r);
   }
-  pendingTow(bays: number[]) {
+  reserveTrailer(r: Registration, bay: number) {
+    r.trailerBay = bay;
+    this.towClaims.set(bay,r);
+  }
+  pendingTow(bays: number[], accepts: (r: Registration) => boolean = () => true) {
     for (const bay of bays) {
       const r = this.towClaims.get(bay);
-      if (r?.towReservation === bay && this.records.get(r.vin) === r) return r;
+      if (r?.towReservation === bay && this.records.get(r.vin) === r && accepts(r)) return r;
     }
   }
   availableParking(spec: VehicleSpec, index: number, vin?: string) {
@@ -78,7 +86,7 @@ export class VehicleRegistry {
     if (!pose) return;
     const call = this.towClaims.get(index);
     if (call && call.vin !== vin && this.records.get(call.vin) === call &&
-        (call.towReservation === index || call.impoundBay === index)) return;
+        (call.towReservation === index || call.impoundBay === index || call.trailerBay === index)) return;
     for (const i of pose.spaces) {
       const owner = this.atSlot('parking:' + i);
       if (owner && owner.vin !== vin) return;
@@ -104,6 +112,7 @@ export class VehicleRegistry {
     this.releaseSlot(r);
     delete r.impoundBay;
     delete r.towReservation;
+    delete r.trailerBay;
     delete r.parkedLot;
   }
 
@@ -116,10 +125,10 @@ export class VehicleRegistry {
     list.add(r);
   }
   dealerAt(x: number, y: number) { return this.dealerLots.some(lot => rectContains(lot, x, y)); }
-  parkHousehold(r: Registration, index: number, heading?: number): boolean {
+  parkHousehold(r: Registration, index: number, heading?: number, loader?: Vehicle): boolean {
     const spec = VEHICLES.find(v => v.id === r.model)!;
     const pose = this.availableParking(spec, index, r.vin);
-    if (!pose || (pose.spaces.length > 1 && !parkingFits(this.w,spec,pose,this.live.get(r.vin)))) return false;
+    if (!pose || ((pose.spaces.length > 1 || impoundAt(this.w.city,pose.lot)?.longBays.length) && !parkingFits(this.w,spec,pose,this.live.get(r.vin),loader))) return false;
     this.releaseSlot(r);
     const { x, y } = pose;
     r.parkingSpaces = pose.spaces.length > 1 ? pose.spaces : undefined;
@@ -201,6 +210,9 @@ export class VehicleRegistry {
   }
   private capture(v: Vehicle, r: Registration): void {
     r.at = { x: v.body.x, y: v.body.y };
+    r.model = v.spec.id;
+    if (v.spec.trailer && v.spec.hitch) r.trailerAngle = v.trailer;
+    else delete r.trailerAngle;
     r.color = v.color; r.hp = v.hp; r.angle = v.body.angle;
   }
   remove(v: Vehicle, unload: boolean): void {
@@ -232,6 +244,10 @@ export class VehicleRegistry {
     const converted = new Set<Registration>();
     const manualParking: Registration[] = [];
     for (const r of records) {
+      if (r.impoundBay !== undefined && !r.slot && (r.recoveryMate || VEHICLES.find(v => v.id===r.model)?.hitchAs)) {
+        r.towReservation = r.impoundBay;
+        delete r.impoundBay;
+      }
       // Older garages kept the impound claim even after returning the VIN to a home pad.
       const bay = r.impoundBay === undefined ? undefined : this.w.city.parking[r.impoundBay];
       const recalled = bay && r.slot === 'parking:' + r.impoundBay && r.owner.startsWith('player:') &&
@@ -261,6 +277,7 @@ export class VehicleRegistry {
       // Protect valid saved destinations before choosing replacements for older saves.
       const bays = storageBays(spec);
       if (r.impoundBay !== undefined && bays.includes(r.impoundBay)) claimed.add(r.impoundBay);
+      if (r.trailerBay !== undefined && bays.includes(r.trailerBay)) { claimed.add(r.trailerBay); this.reserveTrailer(r,r.trailerBay); }
       if (r.towReservation !== undefined && bays.includes(r.towReservation)) claimed.add(r.towReservation);
       if (r.impoundBay === undefined && r.slot?.startsWith('parking:')) claimed.add(Number(r.slot.slice(8)));
       if (r.slot && spot && r.impoundBay === undefined && needsMultiple(spec, spot.lot === undefined)) pairedRecords.push(r);
@@ -357,9 +374,10 @@ export class VehicleRegistry {
       if (r.towReservation !== undefined) {
         const bays = storageBays(spec);
         const previous = r.towReservation;
-        const free = (i: number) => !!this.availableParking(spec,i,r.vin);
+        const detached = spec.hitch && spec.movement === 'wheels' ? vehicle(spec.hitch.team) : spec;
+        const free = (i: number) => i !== r.trailerBay && !!this.availableParking(detached,i,r.vin);
         const bay = bays.includes(previous) && free(previous) ? previous : bays.find(i => !claimed.has(i) && free(i));
-        if (bay === undefined || r.impoundBay !== undefined) delete r.towReservation;
+        if (bay === undefined || r.impoundBay !== undefined) { delete r.towReservation; delete r.trailerBay; }
         else { this.reserveTow(r,bay); claimed.add(bay); }
       }
       this.parkReturningTraffic(r, spec);
@@ -408,6 +426,7 @@ export class VehicleRegistry {
     const type = VEHICLES.findIndex(s => s.id === r.model);
     const v = spawnVehicle(this.w, type, r.at.x, r.at.y, r.angle, r.color, { vin: r.vin });
     v.hp = r.hp;
+    if (v.spec.trailer && r.trailerAngle !== undefined) v.trailer = r.trailerAngle;
     this.live.set(v.vin, v);
     return v;
   }

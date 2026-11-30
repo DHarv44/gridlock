@@ -1,11 +1,11 @@
-// Hitching (the Hitch key while driving, stopped). A wagon in harness (`hitch`) unhitches: the wagon
-// is left standing where it was (its `wagon` vehicle, seatless) and you're on the bare `team`. A
-// team backed up to a standing wagon's pole (`hitchAs`) hitches on, and it's that wagon again.
-// The vehicle keeps its id, riders and wind; only its type changes (snapshots carry the type).
+// A stopped driver can split a rig or wagon, then back a compatible tractor
+// or team to the same coupling. Only the power unit changes type in place.
+import { parkingFits } from '../ai/parking';
 import { VEHICLES, vehicleIndex } from '../../../shared/packs';
 import { hitchOffset, trailerCentre } from '../../../shared/sim/physics';
 import type { Player, Vehicle } from '../entities';
 import { removeVehicle, spawnVehicle, unseatPed } from '../factory';
+import type { Registration } from '../vehicleRegistry';
 import type { World } from '../world';
 
 /** Too fast to hitch or unhitch (m/s). */
@@ -15,9 +15,20 @@ const REACH = 3.5, SQUARE = 0.9;
 
 export function toggleHitch(w: World, pl: Player, v: Vehicle): void {
   if (!v.spec.hitch && !VEHICLES.some((s) => s.hitch?.team === v.spec.id)) return; // nothing here hitches
-  if (Math.hypot(v.body.vx, v.body.vy) > STILL) { w.notify('info', 'Stop first.', pl); return; }
-  if (v.spec.hitch) unhitch(w, v);
-  else if (!hitch(w, v)) w.notify('info', 'Back up to a wagon\'s pole to hitch on.', pl);
+  if (Math.hypot(v.body.vx, v.body.vy) > (v.spec.movement === 'wheels' ? 0.6 : STILL)) { w.notify('info', 'Stop first.', pl); return; }
+  if (v.spec.movement === 'wheels' && !w.registry.get(v)) {
+    w.registry.registerSpawn(v);
+    // Inventory and older untitled vehicles also need a durable cab identity
+    // before accepting someone else's trailer.
+    if (!w.registry.get(v)) w.registry.registerSpawn(v,v.owner === pl.id ? 'player:'+pl.ownerKey : 'fleet:unassigned');
+  }
+  if (v.spec.hitch) {
+    const freight = v.spec.movement === 'wheels';
+    unhitch(w, v);
+    if (freight) w.notify('info', 'Trailer unhitched.', pl);
+  }
+  else if (!hitch(w, v)) w.notify('info', v.spec.movement === 'wheels' ? 'Back up squarely to the front of the trailer.' : 'Back up to a wagon’s pole to hitch on.', pl);
+  else if (v.spec.movement === 'wheels') w.notify('info', 'Trailer hitched.', pl);
 }
 
 /** Changes a vehicle's type in place: health as the same share, riders past its seats put out. */
@@ -31,22 +42,32 @@ function retype(w: World, v: Vehicle, type: number): void {
   v.seats = Array.from({ length: Math.max(1, spec.seats) }, (_, s) => v.seats[s] ?? 0);
   v.type = type;
   v.spec = spec;
+  const record = w.registry.get(v);
+  if (record) record.model = spec.id;
   v.stamina = Math.min(v.stamina, spec.stamina?.gallop ?? 0);
 }
 
-function unhitch(w: World, v: Vehicle): void {
+export function unhitch(w: World, v: Vehicle): Vehicle {
   const c = trailerCentre(v.body, v.spec, v.trailer);
-  const wagon = spawnVehicle(w, vehicleIndex(v.spec.hitch!.wagon), c.x, c.y, v.trailer, v.color);
+  const cab = w.registry.get(v);
+  const saved = cab?.freight;
+  const wagon = spawnVehicle(w, vehicleIndex(v.spec.hitch!.wagon), c.x, c.y, v.trailer, saved?.color ?? v.color,
+    v.spec.movement === 'wheels' ? {vin:saved?.vin, owner:saved?.owner ?? cab?.owner} : {});
   wagon.owner = v.owner;
+  const record = w.registry.get(wagon);
+  if (record && saved) { Object.assign(record,saved); wagon.hp = saved.hp; }
+  else if (record && cab) { record.taken = cab.taken; record.reported = cab.reported; record.disguised = cab.disguised; }
+  if (cab) delete cab.freight;
   retype(w, v, vehicleIndex(v.spec.hitch!.team));
   v.trailer = v.body.angle;
+  return wagon;
 }
 
 /** The standing wagon whose pole the team's tail is at, squared up to it; hitches on. */
-function hitch(w: World, v: Vehicle): boolean {
+export function hitch(w: World, v: Vehicle, target?: Vehicle): boolean {
   let best: { wagon: Vehicle; as: number } | null = null, bd = REACH;
-  for (const o of w.vehicles.values()) {
-    if (!o.spec.hitchAs || o.wrecked) continue;
+  for (const o of target ? [target] : w.vehicles.values()) {
+    if (!o.spec.hitchAs || o.wrecked || o.burning >= 0 || o.towedBy || Math.hypot(o.body.vx,o.body.vy) > STILL) continue;
     const as = vehicleIndex(o.spec.hitchAs);
     if (VEHICLES[as].hitch?.team !== v.spec.id) continue;
     // The pole: the front of the wagon. The team's tail: where its hitch would be.
@@ -55,11 +76,25 @@ function hitch(w: World, v: Vehicle): boolean {
     const tx = v.body.x - Math.cos(v.body.angle) * off, ty = v.body.y - Math.sin(v.body.angle) * off;
     const d = Math.hypot(px - tx, py - ty);
     const square = Math.abs(Math.atan2(Math.sin(v.body.angle - o.body.angle), Math.cos(v.body.angle - o.body.angle)));
+    if (v.spec.movement === 'wheels') {
+      const lateral = Math.abs((tx-px)*Math.sin(o.body.angle)-(ty-py)*Math.cos(o.body.angle));
+      const aligned = {x:px+Math.cos(v.body.angle)*off,y:py+Math.sin(v.body.angle)*off,angle:v.body.angle};
+      if (square > 0.32 || lateral > 0.75 || d > 2.6 || !parkingFits(w,v.spec,aligned,v,o)) continue;
+    }
     if (d < bd && square < SQUARE) { bd = d; best = { wagon: o, as }; }
   }
   if (!best) return false;
   const o = best.wagon;
   const px = o.body.x + Math.cos(o.body.angle) * o.spec.length / 2, py = o.body.y + Math.sin(o.body.angle) * o.spec.length / 2;
+  const cab = w.registry.get(v), trailer = w.registry.get(o);
+  if (cab && trailer && v.spec.movement === 'wheels') {
+    cab.freight = freightIdentity(trailer,o);
+    if (cab.holder && cab.holder !== trailer.owner) cab.freight.taken = true;
+    if (cab.holder === trailer.owner) cab.freight.taken = cab.freight.reported = cab.freight.disguised = false;
+    const mate = trailer.recoveryMate && w.registry.find(trailer.recoveryMate);
+    if (mate) delete mate.recoveryMate;
+    delete cab.recoveryMate; delete cab.trailerBay;
+  }
   retype(w, v, best.as);
   // The team's hitch onto the pole; the wagon trails from it at its own heading.
   const off = hitchOffset(v.spec);
@@ -69,4 +104,9 @@ function hitch(w: World, v: Vehicle): boolean {
   v.trailer = o.body.angle;
   removeVehicle(w, o);
   return true;
+}
+
+function freightIdentity(r: Registration, v: Vehicle): NonNullable<Registration['freight']> {
+  const {vin,owner,taken,reported,disguised} = r;
+  return {vin,owner,taken,reported,disguised,color:v.color,hp:v.hp};
 }

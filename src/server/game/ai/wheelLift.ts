@@ -1,5 +1,6 @@
 // The suspended axle stays at the fork. The axle on the pavement rolls in its
 // own direction, so a long load tracks inside the truck's turn.
+import { contactBox } from './freightClearance';
 import { towAxle } from '../../../shared/sim/wheelLift';
 import { angleDiff } from '../../../shared/math';
 import { obbVsObb, type Obb } from '../../../shared/sim/dynamic';
@@ -14,7 +15,8 @@ export function offset(p: Pose, d: number): Pose {
 const wheelLiftGap = 0.85;
 export const wheelLiftLength = (truck: Vehicle, load: Vehicle) => truck.spec.length + wheelLiftGap + load.spec.length;
 export const forkDistance = (truck: Vehicle, car: Vehicle, end: 1 | -1) =>
-  truck.spec.length / 2 + wheelLiftGap + car.spec.length / 2 - Math.abs(towAxle(car.spec, end));
+  car.spec.hitchAs && truck.spec.fifthWheel ? truck.spec.fifthWheel.offset :
+    truck.spec.length / 2 + wheelLiftGap + car.spec.length / 2 - Math.abs(towAxle(car.spec, end));
 
 export function following(truck: Vehicle, car: Vehicle, cab: Pose, previous: Pose): Pose {
   const fork = offset(cab, -forkDistance(truck, car, car.liftedEnd!));
@@ -39,7 +41,10 @@ export function clearBody(w: World, v: Vehicle, p: Pose, partner?: Vehicle, from
   let clear = true;
   w.vehiclesNear(p.x, p.y, box.hl + 20, other => {
     if (!clear || other === v || other === partner || other.body.alt > 2) return;
-    if (blocked({ ...other.body, hl: other.spec.length / 2, hw: other.spec.width / 2 })) clear = false;
+    if (other.spec.hitchAs && v.spec.fifthWheel) {
+      const cab = contactBox(v,other,p);
+      if (obbVsObb(cab,contactBox(other,v))) clear = false;
+    } else if (blocked(contactBox(other,v))) clear = false;
     const trailer = other.spec.trailer;
     if (trailer && blocked({
       ...trailerCentre(other.body, other.spec, other.trailer),

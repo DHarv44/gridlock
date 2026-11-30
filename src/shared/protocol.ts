@@ -4,7 +4,7 @@ import type { CharacterProgress, CharacterSave, CharLook } from './packs/charact
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 28;
+export const PROTOCOL_VERSION = 29;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
 export const FULL_SNAP_EVERY = 30;
 
@@ -14,7 +14,7 @@ export const BTN = {
   enter: 32, interact: 64, reload: 128, next: 256, prev: 512, horn: 1024, jump: 2048,
   aim: 4096, // deliberately aiming (Aim held / right stick): what a hold-up takes
   call: 8192, // whistle for your mount (systems/mounts.ts)
-  hitch: 16384, // hitch a team to a wagon, or unhitch it (systems/hitching.ts)
+  hitch: 16384, // hitch or unhitch a trailer or wagon (systems/hitching.ts)
 } as const;
 /** Edge-triggered buttons must not repeat when the server re-uses a stale input. */
 export const EDGE_BUTTONS = BTN.enter | BTN.interact | BTN.reload | BTN.next | BTN.prev | BTN.call | BTN.hitch;

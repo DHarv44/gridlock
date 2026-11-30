@@ -1,4 +1,5 @@
 // Per-tick AI update: perception, then the current task for every NPC.
+import { collectFreight } from './freightPickup';
 import { angleDiff, dist } from '../../../shared/math';
 import { WEAPONS } from '../../../shared/packs';
 import { flies } from '../../../shared/sim/kinds';
@@ -26,6 +27,8 @@ export function updateAi(w: World, dt: number): void {
     }
     const service = p.vehicle ? w.vehicles.get(p.vehicle) : undefined;
     if (service?.recoveryDriver === p.id) continue;
+    if (service && p.resident && p.seat === 0 && (service.spec.hitch || service.spec.fifthWheel) &&
+        collectFreight(w,service,p,dt)) continue;
     if (service?.feeder && !service.wrecked && service.burning < 0) {
       if (p.seat === 0) {
         if (service.feeder.dwell > 0) {

@@ -852,7 +852,7 @@ function driveTow(w: World, v: Vehicle, d: DriveState, x: number, y: number, tar
   d.why = target < 0.25 ? 'tow waiting for clearance' : 'tow route';
   const nearby: Vehicle[] = [];
   w.vehiclesNear(b.x, b.y, speed * horizon + 65, other => {
-    if (other !== v && occupiesRoad(other)) nearby.push(other);
+    if (other !== v && other.towedBy !== v.id && occupiesRoad(other)) nearby.push(other);
   });
   if (target >= 0.25 && nearby.length) {
     const probe = { ...v, body: { ...b }, ctl: { ...v.ctl } };

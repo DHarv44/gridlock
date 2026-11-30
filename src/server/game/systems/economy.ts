@@ -170,10 +170,10 @@ export class Economy {
         if (!pl.owned.includes(place.id) || PROPERTIES[place.spec].kind !== 'home') return 'Not your garage.';
         const vi = Number(id);
         if (!pl.garage.includes(vi)) return 'You do not own that vehicle.';
-        const owned = [...w.registry.owned('player:' + pl.ownerKey) ?? []].filter(r => r.model === VEHICLES[vi].id);
+        const owned = [...w.registry.owned('player:' + pl.ownerKey) ?? []].filter(r => r.model === VEHICLES[vi].id || (VEHICLES[vi].movement === 'wheels' && r.model === VEHICLES[vi].hitch?.team));
         const available = owned.find(r => this.canDeliver(r));
         if (!available && owned.length) return 'Your vehicle is occupied, missing, or being towed.';
-        return this.deliver(pl, vi, place, available);
+        return this.deliver(pl, available ? vehicleIndex(available.model) : vi, place, available);
       }
       case 'property': {
         if (this.owners.has(place.id)) return 'Already owned.';
