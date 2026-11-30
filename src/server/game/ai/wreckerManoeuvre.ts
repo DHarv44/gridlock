@@ -24,22 +24,22 @@ const blend = (a: Pose, b: Pose, t: number) => ({
 });
 const near = (p: Pose, g: Pose) => distance(p, g) < 0.72 && Math.abs(angleDiff(p.angle, g.angle)) < 0.1;
 
-function allowed(w: World, s: Search, v: Vehicle, p: Pose, partner?: Vehicle) {
+function allowed(w: World, s: Search, v: Vehicle, p: Pose, partner?: Vehicle, from?: Pose) {
   const paved = (x: number, y: number) => w.map.onRoad(x, y) ||
     (s.lot !== undefined && rectContains(w.city.lots[s.lot].rect, x, y)) ||
     (s.gate && (x - s.gate.x) * s.gate.fx + (y - s.gate.y) * s.gate.fy >= 0 && insideApron(s.gate, x, y));
   const margin = s.path ? 0 : 0.65;
   if (!paved(p.x, p.y) || (margin && (!paved(p.x + margin, p.y) || !paved(p.x - margin, p.y) ||
     !paved(p.x, p.y + margin) || !paved(p.x, p.y - margin)))) return false;
-  return clearBody(w, v, p, partner);
+  return clearBody(w, v, p, partner, from);
 }
 
 function advance(w: World, s: Search, truck: Vehicle, car: Vehicle | undefined, node: Step, target: Pose) {
-  if (!allowed(w, s, truck, target, car)) return;
+  if (!allowed(w, s, truck, target, car, node)) return;
   let load: Pose | undefined;
   if (car && node.load) {
     load = following(truck, car, target, node.load);
-    if (!allowed(w, s, car, load, truck) || obbVsObb({ ...target, hl: truck.spec.length / 2, hw: truck.spec.width / 2 },
+    if (!allowed(w, s, car, load, truck, node.load) || obbVsObb({ ...target, hl: truck.spec.length / 2, hw: truck.spec.width / 2 },
       { ...load, hl: car.spec.length / 2, hw: car.spec.width / 2 })) return;
   }
   return { ...node, ...target, load };

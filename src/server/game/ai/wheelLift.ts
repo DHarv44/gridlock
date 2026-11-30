@@ -2,7 +2,7 @@
 // own direction, so a long load tracks inside the truck's turn.
 import { towAxle } from '../../../shared/sim/wheelLift';
 import { angleDiff } from '../../../shared/math';
-import { obbVsObb } from '../../../shared/sim/dynamic';
+import { obbVsObb, type Obb } from '../../../shared/sim/dynamic';
 import type { Vehicle } from '../entities';
 import type { World } from '../world';
 import { trailerCentre } from '../../../shared/sim/physics';
@@ -22,15 +22,24 @@ export function following(truck: Vehicle, car: Vehicle, cab: Pose, previous: Pos
   return offset({ ...fork, angle }, -axle);
 }
 
-export function clearBody(w: World, v: Vehicle, p: Pose, partner?: Vehicle): boolean {
+export function clearBody(w: World, v: Vehicle, p: Pose, partner?: Vehicle, from?: Pose): boolean {
   const box = { ...p, hl: v.spec.length / 2 + 0.06, hw: v.spec.width / 2 + 0.05 };
   if (w.statics.resolveObb({ ...p }, box.hl, box.hw) || w.map.isWater(p.x, p.y)) return false;
+  // At contact, the extra planning margin can already enclose a neighbour.
+  // Let the rig open that gap while preserving the real body boundaries.
+  const blocked = (obstacle: Obb) => {
+    const hit = obbVsObb(box, obstacle);
+    if (!hit) return false;
+    if (!from || obbVsObb({ ...p, hl: v.spec.length / 2, hw: v.spec.width / 2 }, obstacle)) return true;
+    const previous = obbVsObb({ ...from, hl: box.hl, hw: box.hw }, obstacle);
+    return !previous || hit.depth > previous.depth + 1e-8;
+  };
   let clear = true;
   w.vehiclesNear(p.x, p.y, box.hl + 20, other => {
     if (!clear || other === v || other === partner || other.body.alt > 2) return;
-    if (obbVsObb(box, { ...other.body, hl: other.spec.length / 2, hw: other.spec.width / 2 })) clear = false;
+    if (blocked({ ...other.body, hl: other.spec.length / 2, hw: other.spec.width / 2 })) clear = false;
     const trailer = other.spec.trailer;
-    if (trailer && obbVsObb(box, {
+    if (trailer && blocked({
       ...trailerCentre(other.body, other.spec, other.trailer),
       angle: other.trailer, hl: trailer.length / 2, hw: trailer.width / 2
     })) clear = false;

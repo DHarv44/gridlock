@@ -22,6 +22,21 @@ export function activeTow(w: World) {
   const job = services.get(w)?.job;
   if (job) return { x: job.truck.body.x, y: job.truck.body.y, loaded: job.car.towedBy === job.truck.id, heavy: !!job.heavy };
 }
+const heavyActivity: Record<HeavyRecovery['phase'], string> = {
+  depart: 'Leaving the tow yard', approach: 'Driving to a tow call', stage: 'Lining up for pickup',
+  hook: 'Backing onto the axle', lift: 'Lifting the vehicle', haul: 'Towing to the impound',
+  deliver: 'Positioning the load in its bay', lower: 'Lowering the vehicle',
+};
+export function towActivity(w: World, truck: Vehicle): string {
+  const service = services.get(w);
+  if (service?.returning === truck) return 'Returning to the tow yard';
+  const job = service?.job;
+  if (!job || job.truck !== truck) return 'On standby at the tow yard';
+  if (job.heavy) return job.heavy.exit ? 'Clearing the intersection with the load' : heavyActivity[job.heavy.phase];
+  if (job.winch) return 'Winching the vehicle onto the flatbed';
+  if (job.enteringYard) return 'Unloading at the impound';
+  return job.car.towedBy ? 'Towing to the impound' : 'Driving to a tow call';
+}
 export function towStatus(w: World): string {
   const service = services.get(w), truck = service?.job?.truck ?? service?.returning ?? service?.truck ?? service?.wrecker;
   if (!service || !truck) return 'Tow truck has no standby vehicle.';
@@ -37,7 +52,7 @@ export function towStatus(w: World): string {
   const times = Object.entries({corner: job.cornerArrival, cleared: job.cornerClear, hitched: job.hitched})
     .filter((entry): entry is [string, number] => entry[1] !== undefined)
     .map(([stage, time]) => stage + ' +' + Math.floor(time - job.started) + 's');
-  const details = [routeReason, job.clearance].filter(Boolean).join(', ');
+  const details = [job.heavy?.exit ? 'clearing the intersection with the load' : routeReason, job.clearance].filter(Boolean).join(', ');
   return `Tow #${truck.id}: ${stage}, target #${job.car.id}, bay ${job.bay}, ${Math.floor(w.time - job.started)}s on job, ${Math.floor(w.time-job.progress.at)}s since moving 1 m. ${details} ${times.join(', ')}`.trimEnd();
 }
 const empty = (v: Vehicle) => !v.seats.some(Boolean);
@@ -219,7 +234,7 @@ export function updateTowing(w: World, dt: number) {
   }
   const heavy = service.job.heavy;
   if (heavy) {
-    const delivered = heavyRecovery(w,yard,truck,car,driver,heavy,dt);
+    const delivered = heavyRecovery(w, yard, truck, car, driver, heavy, dt, w.time - lastMove.at);
     if (car.towedBy && record.impoundBay === undefined) {
       delete record.towReservation;
       record.impoundBay = bay;

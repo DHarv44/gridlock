@@ -79,7 +79,7 @@ export function updateVehicles(w: World, dt: number): void {
       } else wallCrash(w, v, stepVehicle(v.body, v.spec, v.ctl, dt, w.statics, driven, undefined, wearOf(v.hp / v.spec.hp, v.id)), vx, vy);
       if (load && previous) {
         const pose = following(v, load, v.body, load.body);
-        if (clearBody(w, load, pose, v) && !obbVsObb({...v.body, hl:v.spec.length/2, hw:v.spec.width/2},
+        if (clearBody(w, load, pose, v, load.body) && !obbVsObb({...v.body, hl:v.spec.length/2, hw:v.spec.width/2},
           {...pose, hl:load.spec.length/2, hw:load.spec.width/2})) moveBody(load, pose, dt);
         else {
           Object.assign(v.body, previous, {vx:0, vy:0, av:0});

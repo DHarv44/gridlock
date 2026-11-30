@@ -1,3 +1,4 @@
+import { obbVsObb } from '../../../shared/sim/dynamic';
 import { towAxle } from '../../../shared/sim/wheelLift';
 import { angleDiff, rectContains } from '../../../shared/math';
 import type { Yard } from '../../../shared/world/impound';
@@ -12,6 +13,8 @@ export interface HeavyRecovery {
   phase: 'depart' | 'approach' | 'stage' | 'hook' | 'lift' | 'haul' | 'deliver' | 'lower';
   attempt?: number; goal?: Pose; hook?: Pose; end?: 1 | -1; lot?: number; elapsed: number; triedAt?: number;
   from?: Pose;
+  exit?: { goals: Pose[]; tried: number; lastMove: Pose; movedAt: number };
+  nextExitCheck?: number;
 }
 
 const dist = (a: Pose, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -29,6 +32,26 @@ function street(w: World, yard: Yard) {
   return { seg, lane, pose: { x: lane.sx + along * lane.hx, y: lane.sy + along * lane.hy, angle: Math.atan2(lane.hy, lane.hx) } };
 }
 
+// A load beside another car may have to leave the intersection in a different
+// lane from the shortest route home. Plan the cab and the rolling axle together.
+function junctionExits(w: World, truck: Vehicle, car: Vehicle, yard: Yard): Pose[] {
+  const n = w.map.nearestNode(car.body.x, car.body.y);
+  if (!obbVsObb({ ...car.body, hl: car.spec.length / 2, hw: car.spec.width / 2 },
+    { x: n.x, y: n.y, angle: 0, hl: n.wv / 2, hw: n.wh / 2 })) return [];
+  const exits = n.segs.flatMap(id => {
+    const road = w.city.segs[id];
+    const lane = laneOf(w, road, road.a === n.id ? 1 : -1, 0);
+    const angle = Math.atan2(lane.hy, lane.hx);
+    const start = { x: lane.sx, y: lane.sy, angle };
+    const room = Math.hypot(lane.ex - lane.sx, lane.ey - lane.sy);
+    const goal = offset(start, Math.min(room, truck.spec.length / 2 + car.spec.length + 3));
+    if (!clearBody(w, truck, goal, car)) return [];
+    const alignment = Math.abs(angleDiff(truck.body.angle, angle));
+    return [{ goal, score: alignment * 18 + dist(goal, yard) }];
+  });
+  return exits.sort((a, b) => a.score - b.score).map(e => e.goal);
+}
+
 export function heavyHome(w: World, yard: Yard, truck: Vehicle, driver: Ped, dt: number) {
   if (dist(truck.body, yard) > 32 && !rectContains(w.city.lots[yard.lot].rect, truck.body.x, truck.body.y)) {
     const { pose, seg } = street(w, yard);
@@ -39,7 +62,7 @@ export function heavyHome(w: World, yard: Yard, truck: Vehicle, driver: Ped, dt:
 }
 
 export function heavyRecovery(w: World, yard: Yard, truck: Vehicle, car: Vehicle, driver: Ped,
-  job: HeavyRecovery, dt: number): boolean {
+  job: HeavyRecovery, dt: number, stationaryFor: number): boolean {
   const b = truck.body;
   switch (job.phase) {
     case 'depart': {
@@ -101,6 +124,33 @@ export function heavyRecovery(w: World, yard: Yard, truck: Vehicle, car: Vehicle
       if (job.elapsed === 1) { job.phase = 'haul'; delete job.goal; driver.ai!.drive = null; }
       return false;
     case 'haul': {
+      if (!job.exit && (job.nextExitCheck === undefined || (stationaryFor > 4 && w.time >= job.nextExitCheck))) {
+        job.nextExitCheck = w.time + 5;
+        if (!clearBody(w, car, car.body, truck) || stationaryFor > 4) {
+          const goals = junctionExits(w, truck, car, yard);
+          if (goals.length) job.exit = { goals, tried: 0, lastMove: { ...b }, movedAt: w.time };
+        }
+      }
+      if (job.exit) {
+        const exit = job.exit;
+        if (dist(b, exit.lastMove) > 0.5) {
+          exit.lastMove = { ...b }; exit.movedAt = w.time;
+        } else if (w.time - exit.movedAt > 5) {
+          exit.tried++;
+          exit.movedAt = w.time;
+          if (exit.tried >= exit.goals.length) {
+            // A previously queued lane may now be free.
+            delete job.exit;
+            job.nextExitCheck = undefined;
+            holdWrecker(truck);
+            return false;
+          }
+        }
+        if (manoeuvre(w, truck, exit.goals[exit.tried], dt, { car })) {
+          delete job.exit; driver.ai!.drive = null;
+        }
+        return false;
+      }
       const { pose, seg } = street(w, yard);
       if (dist(b, pose) > 23 || w.map.nearestSegment(b.x, b.y).seg !== seg) {
         driveTo(w, truck, driver, pose.x, pose.y, dt, { stopAt: 2, ram: false, speed: 8, load: car, frontage: seg });

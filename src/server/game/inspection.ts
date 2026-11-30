@@ -1,3 +1,4 @@
+import { towActivity } from './systems/towing';
 import { DISTRICTS, SERVICES, VEHICLES } from '../../shared/packs';
 import type { Inspection } from '../../shared/protocol';
 import type { Census, Household } from './census';
@@ -16,6 +17,7 @@ function activity(w: World, p: Ped): string {
   if (p.down > 0) return 'Down';
   const v = w.vehicles.get(p.vehicle);
   if (v && p.seat > 0) return 'Riding as a passenger';
+  if (v?.recoveryDriver === p.id) return towActivity(w, v);
   if (p.ai && p.ai.task !== 'wander' && p.ai.task !== 'drive') return tasks[p.ai.task];
   if (v?.feeder && v.feeder.dwell > 0) return 'At a bus stop';
   if (v?.departureBay !== undefined) return 'Pulling out of a parking space';
@@ -60,11 +62,12 @@ function personRows(w: World, census: Census, p: Ped): Inspection['rows'] {
   const r = p.resident, house = r && census.households[r.household - 1];
   const gender = r?.identity?.gender ?? p.npcGender;
   const job = r?.job;
+  const towOperator = w.vehicles.get(p.vehicle)?.recoveryDriver === p.id;
   const clock = (minute: number) => String(Math.floor(minute / 60) % 24).padStart(2,'0') + ':' + String(minute % 60).padStart(2,'0');
   return [
     ['Activity', activity(w, p)],
     ['Gender', gender === 'male' ? 'Male' : gender === 'female' ? 'Female' : 'Unknown'],
-    ['Job', job ? address(w, job.lot) + ' · ' + clock(job.start) + '–' + clock(job.start + job.duration)
+    ['Job', towOperator ? 'Tow operator' : job ? address(w, job.lot) + ' · ' + clock(job.start) + '–' + clock(job.start + job.duration)
       : r ? 'No assigned job' : p.spec.name],
     ...(house ? householdRows(w, census, house, r.id) : [['Family', 'Unknown'], ['Home', 'Unknown'], ['Household vehicles', 'Unknown']] as Inspection['rows']),
   ];
@@ -77,7 +80,7 @@ export function inspectEntity(w: World, census: Census, id: number): Inspection 
   if (!v) return null;
   const reg = w.registry.get(v), driver = w.peds.get(v.seats[0]);
   const house = reg?.owner.startsWith('house:') ? census.households[Number(reg.owner.slice(6)) - 1] : undefined;
-  const owner = house ? (house.surname ?? 'Resident') + ' household' :
+  const owner = v.recoveryDriver ? 'Vehicle impound' : house ? (house.surname ?? 'Resident') + ' household' :
     reg?.owner.startsWith('player:') ? 'Player-owned' : 'No recorded owner';
   const rows: Inspection['rows'] = [['Owner', owner], ['Driver', driver?.player?.name ?? driver?.npcName ?? (driver ? driver.spec.name : 'Unoccupied')]];
   if (driver && !driver.player) rows.push(...personRows(w, census, driver));
