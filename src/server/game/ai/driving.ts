@@ -1056,8 +1056,23 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
   const alignedGoal = goalRoad && Math.abs(goalRoad.axis === 'h' ? T.y-P.y : T.x-P.x) < 0.8 &&
     (T.x-P.x)*Math.cos(b.angle) + (T.y-P.y)*Math.sin(b.angle) > dist*0.98 &&
     w.map.onRoad(T.x,T.y);
+  // A clear sight line across the corner of a block is not a drivable shortcut.
+  // Off-street pickups make their final approach from their own frontage.
+  let directStreet = true;
+  if (tow && w.map.onRoad(P.x, P.y) && dist < 45) {
+    if (!w.map.onRoad(T.x, T.y)) {
+      directStreet = w.map.nearestSegment(P.x,P.y).seg === w.map.nearestSegment(T.x,T.y).seg;
+    } else {
+      for (let along = 1; along < dist; along++) {
+        if (!w.map.onRoad(P.x + (T.x-P.x)*along/dist, P.y + (T.y-P.y)*along/dist)) {
+          directStreet = false;
+          break;
+        }
+      }
+    }
+  }
   const reachable = tow && street ? onFrontage && w.map.nearestSegment(P.x, P.y).seg === street : dist < 45 || onFrontage || alignedGoal;
-  if (!behindTruck && reachable && P.f === T.f && !w.statics.raycast(b.x, b.y, tx, ty, 1)) {
+  if (!behindTruck && reachable && directStreet && P.f === T.f && !w.statics.raycast(b.x, b.y, tx, ty, 1)) {
     let target = dist <= opts.stopAt ? 0 : opts.ram ? fast : Math.min(fast, Math.sqrt(2 * 8 * Math.max(0, dist - opts.stopAt)));
     if (!opts.ram) target = Math.min(target, clear.cap + (tow ? 0 : 2));
     if (tow) {

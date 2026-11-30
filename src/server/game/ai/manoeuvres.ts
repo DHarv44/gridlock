@@ -5,7 +5,7 @@ import { parkedAngle, parkingFits } from './parking';
 import { lotLayout, DRIVE_WIDTH, BAY_DEPTH, BAY_WIDTH } from '../../../shared/world/parkingLayout';
 // Find short forward/reverse manoeuvres into the adjacent travel lane using the
 // same steering and acceleration as the live car. Departures and blocked-road recovery share this search.
-import { angleDiff, clamp } from '../../../shared/math';
+import { angleDiff, clamp, type Rect } from '../../../shared/math';
 import { emptyControls, forwardSpeed, rollingYawRate, stepVehicle, type Body } from '../../../shared/sim/physics';
 import { obbVsObb, type Obb } from '../../../shared/sim/dynamic';
 import { DIR_VEC, LANE_W } from '../../../shared/world/cityTypes';
@@ -23,6 +23,7 @@ interface Maneuver extends LaneSection {
   curbMerge?: boolean;
   onStreet?: boolean;
   reenterStreet?: boolean;
+  exitBlock?: Rect;
   curbAllowance?: number; // maximum tyre intrusion during a loaded street recovery
   load?: Vehicle;
   rejectedBy?: number | 'curb' | 'terrain' | 'pedestrian';
@@ -131,6 +132,9 @@ function rollout(w: World, v: Vehicle, from: Body, move: Move, steps: number, e:
         const pc = Math.cos(previous.angle), ps = Math.sin(previous.angle);
         const px = previous.x + pc * end - ps * side, py = previous.y + ps * end + pc * side;
         const r = block.rect;
+        // A truck starting wholly on the forecourt needs turning room.
+        // Keep the manoeuvre on its original block and the receiving road.
+        if (e.exitBlock === r) continue;
         if (w.map.blockAt(px, py) !== block) return;
         const withdrawing = (b.x >= r.x1 && x > px) || (b.x <= r.x0 && x < px) ||
           (b.y >= r.y1 && y > py) || (b.y <= r.y0 && y < py);
@@ -253,7 +257,7 @@ export function finishingParking(v: Vehicle, pose: ParkingPose): boolean {
 
 // Line up along the bay first, then creep along its axis to the stopping point.
 // Both phases use the normal drivetrain, including when the car has to back up.
-export function finishParking(w: World, v: Vehicle, pose: ParkingPose, dt: number): boolean {
+export function finishParking(w: World, v: Vehicle, pose: ParkingPose, dt: number, driveway?: Apron): boolean {
   let state = docking.get(v);
   if (!parkingFits(w, v.spec, pose, v)) {
     delete v.parkingTarget;
@@ -267,6 +271,7 @@ export function finishParking(w: World, v: Vehicle, pose: ParkingPose, dt: numbe
     const step = waypoint(pose.x, pose.y, hx, hy);
     step.docking = true;
     step.standby = !!v.recoveryDriver;
+    step.driveway = driveway;
     state = {pose, step};
     docking.set(v, state);
   }
@@ -1169,7 +1174,8 @@ export function clearTowRoad(w: World, truck: Vehicle, jobCar: Vehicle | undefin
   const n = w.map.nearestNode(b.x, b.y);
   const junction = { x: n.x, y: n.y, angle: 0, hl: n.wv / 2 + 3, hw: n.wh / 2 + 3 };
   const atJunction = obbVsObb({ ...b, hl: truck.spec.length / 2, hw: truck.spec.width / 2 }, junction);
-  const street = loaded && !atJunction && w.map.onRoad(b.x, b.y) ? w.map.nearestSegment(b.x, b.y).seg : undefined;
+  const offRoad = !w.map.onRoad(b.x, b.y);
+  const street = offRoad || (loaded && !atJunction) ? w.map.nearestSegment(b.x, b.y).seg : undefined;
   if (!state?.step && !atJunction && !street) {
     roadEscapes.delete(truck);
     return false;
@@ -1187,12 +1193,21 @@ export function clearTowRoad(w: World, truck: Vehicle, jobCar: Vehicle | undefin
     }
     // Let an ongoing retreat finish while the truck is backing up. A stalled
     // or rocking truck can hand off at rest, including between gear changes.
-    if (w.time - state.since < 3 || (street && forwardSpeed(b) < -1)) return false;
+    if (!offRoad && (w.time - state.since < 3 || (street && forwardSpeed(b) < -1))) return false;
     if (state.checkAt !== undefined && w.time < state.checkAt) {
       waitForPass(truck);
       return true;
     }
-    const lanes = street ? ([1, -1] as const).map(dir => laneOf(w, street, dir, 0)) :
+    const roads = street ? [street] : [];
+    const block = offRoad && w.map.blockAt(b.x,b.y);
+    if (block && street) {
+      const r = block.rect;
+      const x = street.axis === 'v' ? b.x : (b.x-r.x0 < r.x1-b.x ? r.x0 : r.x1);
+      const y = street.axis === 'h' ? b.y : (b.y-r.y0 < r.y1-b.y ? r.y0 : r.y1);
+      const other = w.map.nearestSegment(x,y).seg;
+      if (other !== street) roads.push(other);
+    }
+    const lanes = street ? roads.flatMap(road => ([1, -1] as const).map(dir => laneOf(w, road, dir, 0))) :
       n.segs.map(id => {
         const seg = w.city.segs[id];
         return laneOf(w, seg, seg.a === n.id ? 1 : -1, 0);
@@ -1204,8 +1219,9 @@ export function clearTowRoad(w: World, truck: Vehicle, jobCar: Vehicle | undefin
       const step = waypoint(x, y, lane.hx, lane.hy);
       step.onStreet = true;
       step.reenterStreet = true;
-      step.completeTurn = !!street;
-      if (street) step.load = jobCar;
+      step.completeTurn = !!street && !offRoad;
+      if (block) step.exitBlock = block.rect;
+      if (street && loaded) step.load = jobCar;
       const alignment = Math.cos(b.angle - Math.atan2(lane.hy, lane.hx));
       const score = Math.hypot(x - destX, y - destY) + (street ? 45 : 12) * (1 - alignment);
       return { step, score };
@@ -1214,7 +1230,7 @@ export function clearTowRoad(w: World, truck: Vehicle, jobCar: Vehicle | undefin
     const nearby = surroundings(w, truck);
     // First try both receiving lanes with the tyres on asphalt. Only then
     // borrow the outer strip of sidewalk for a complete low-speed turn.
-    for (const allowance of street ? [0, 0.75] : [undefined]) {
+    for (const allowance of street && !offRoad ? [0, 0.75] : [undefined]) {
       for (let i = 0; i < exits.length; i++) {
         const candidate = exits[(state.retry + i) % exits.length].step;
         candidate.curbAllowance = allowance;

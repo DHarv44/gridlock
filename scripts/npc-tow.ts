@@ -923,3 +923,39 @@ for (const control of ['queue', 'red', 'stop']) {
   }
   assert(crossed, 'tow truck clears the '+control+' approach');
 }
+
+// A cancelled job left an empty flatbed diagonally on a forecourt. A second
+// report must survive the drive back to standby and result in a real delivery.
+{
+  const scene = new World(1337);
+  const first = spawnVehicle(scene, vehicleIndex('sedan'), node.x,node.y,0,3,{owner:'test:first'});
+  function tick() {
+    scene.time += 1/30; scene.rebuildHashes();
+    updateAi(scene,1/30); updateTowing(scene,1/30); updateVehicles(scene,1/30);
+    scene.rebuildHashes(); resolveContacts(scene);
+  }
+  for (let i=0; i<900 && !activeTow(scene); i++) tick();
+  assert(activeTow(scene));
+  const truck = [...scene.vehicles.values()].find(v=>v.recoveryDriver)!;
+  removeVehicle(scene,first);
+  const gate = driveways(scene.map).get(yard.lot)!;
+  const road = scene.map.nearestSegment(gate.x,gate.y).seg;
+  const dir = road.axis === 'h' ? -gate.fy : gate.fx;
+  const near = laneOf(scene,road,dir > 0 ? 1 : -1,0);
+  const heading = Math.atan2(near.hy+gate.fy,near.hx+gate.fx);
+  const start = {x:gate.x-44*near.hx-gate.fx, y:gate.y-44*near.hy-gate.fy};
+  Object.assign(truck.body,start,{angle:heading,vx:0,vy:0,av:0});
+  assert(!scene.map.onRoad(start.x,start.y));
+  assert(!scene.statics.resolveObb({...truck.body},truck.spec.length/2,truck.spec.width/2));
+  const next = spawnVehicle(scene,vehicleIndex('sedan'),node.x,node.y,0.3,3,{owner:'test:next'});
+  const registration = scene.registry.get(next)!;
+  let rejoined = false, parked = false, collected = false;
+  for (let i=0;i<30*500 && !registration.slot;i++) {
+    tick();
+    rejoined ||= scene.map.onRoad(truck.body.x,truck.body.y);
+    parked ||= rejoined && Math.hypot(truck.body.x-yard.standby.x,truck.body.y-yard.standby.y)<0.2;
+    collected ||= parked && next.towedBy === truck.id;
+  }
+  assert(rejoined && parked && collected && registration.slot && yard.bays.includes(registration.impoundBay!),
+    'stranded flatbed rejoins the road, parks in the yard and delivers the waiting car');
+}

@@ -15,7 +15,7 @@ import { removeVehicle, seatPed, spawnPed, spawnVehicle } from '../factory';
 import type { World } from '../world';
 
 interface Job { aisle?: Apron; atDriveway?: boolean; stageBlockedAt?: number; truck: Vehicle; car: Vehicle; bay: number; originalPersistent: boolean; started: number; hitched?: number; cornerArrival?: number; cornerClear?: number; enteringYard?: boolean; unloading?: number; winch?: { x: number; y: number; angle: number; start: number }; via?: { x: number; y: number; avoid: number }; checkApproach: number; retryExit?: number }
-interface Service { truck?: Vehicle; returning?: boolean; scan: number; since: Map<number, number>; job?: Job }
+interface Service { truck?: Vehicle; returning?: boolean; atYardGate?: boolean; scan: number; since: Map<number, number>; job?: Job }
 const services = new WeakMap<World, Service>();
 export function activeTow(w: World) {
   const job = services.get(w)?.job;
@@ -82,6 +82,7 @@ export function updateTowing(w: World, dt: number) {
       removeVehicle(w, truck);
       service.truck = truck = undefined;
       service.returning = false;
+      service.atYardGate = false;
     }
     if (!truck) {
       if (yard.reserved.some(i => w.registry.atSlot('parking:' + i)) || !parkingFits(w, VEHICLES[type], standby)) return;
@@ -96,12 +97,24 @@ export function updateTowing(w: World, dt: number) {
       // Cancelled jobs can leave the truck across town. Inside the yard
       // keep using the parking planner, which can reverse into standby.
       const r = w.city.lots[yard.lot].rect, b = truck.body;
-      if (b.x < r.x0 || b.x > r.x1 || b.y < r.y0 || b.y > r.y1) {
-        driveTo(w, truck, w.peds.get(truck.seats[0])!, standby.x, standby.y, dt, {stopAt: 1, ram: false, speed: 8});
-        return;
+      const gate = driveways(w.map).get(yard.lot)!;
+      const inYard = b.x >= r.x0 && b.x <= r.x1 && b.y >= r.y0 && b.y <= r.y1;
+      if (!service.atYardGate && !inYard) {
+        const frontage = w.map.nearestSegment(gate.x,gate.y).seg;
+        const lane = laneOf(w, frontage, (frontage.axis === 'h' ? -gate.fy : gate.fx) > 0 ? 1 : -1, frontage.lanes-1);
+        const along = (gate.x-lane.sx)*lane.hx + (gate.y-lane.sy)*lane.hy;
+        const x = lane.sx + along*lane.hx, y = lane.sy + along*lane.hy;
+        const depth = (b.x-gate.x)*gate.fx + (b.y-gate.y)*gate.fy;
+        const onApron = depth >= 0 && insideApron(gate, b.x, b.y);
+        if (!onApron && Math.hypot(b.x-x,b.y-y) > 2) {
+          driveTo(w, truck, w.peds.get(truck.seats[0])!, x, y, dt, {stopAt: 0.8, ram: false, speed: 8, frontage});
+          return;
+        }
       }
-      if (!finishParking(w, truck, standby, dt)) return;
+      service.atYardGate = true;
+      if (!finishParking(w, truck, standby, dt, gate)) return;
       service.returning = false;
+      service.atYardGate = false;
     }
     truck.ctl.throttle = truck.ctl.steer = 0;
     truck.ctl.handbrake = true;
