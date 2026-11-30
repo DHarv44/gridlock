@@ -29,7 +29,6 @@ export function buildRoadMarkings(scene: THREE.Scene, map: CityMap): void {
     tile.indices.push(i, i + 1, i + 2, i, i + 2, i + 3);
   };
 
-  const signs: { x: number; y: number; angle: number }[] = [];
   const zones = curbZones(map);
   const city = map.city;
   for (const s of city.segs) {
@@ -48,9 +47,6 @@ export function buildRoadMarkings(scene: THREE.Scene, map: CityMap): void {
       if (to <= from) continue;
       const offset = z.side * (s.width/2 - 0.15);
       strip(from, to, offset - 0.12, 0.24, '#c23e36');
-      const at = to - Math.min(1, (to-from)/2), post = z.side*(s.width/2 + 0.65);
-      signs.push({x: horizontal ? at : s.x0 + post, y: horizontal ? s.y0 + post : at,
-        angle: horizontal ? (z.side > 0 ? Math.PI : 0) : -z.side*Math.PI/2});
     }
     const line = (off: number, width: number, color: string, dash = Infinity, gap = 0) => {
       for (let at = start; at < end; at += dash + gap) {
@@ -128,7 +124,6 @@ export function buildRoadMarkings(scene: THREE.Scene, map: CityMap): void {
       rect(x - w / 2, y - h / 2, w, h, STALL);
     }
   }
-  drawTowSigns(scene, signs);
   for (const tile of tiles.values()) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(tile.positions, 3));
@@ -141,7 +136,7 @@ export function buildRoadMarkings(scene: THREE.Scene, map: CityMap): void {
   }
 }
 
-function drawTowSigns(scene: THREE.Scene, signs: {x: number; y: number; angle: number}[]) {
+export function drawTowSigns(scene: THREE.Scene, signs: {x: number; y: number; angle: number}[]) {
   if (!signs.length) return;
   const canvas = document.createElement('canvas');
   canvas.width = 192; canvas.height = 240;

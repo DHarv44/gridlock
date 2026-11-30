@@ -1,3 +1,4 @@
+import { drawTowSigns } from './roadMarkings';
 import { feederRoute } from '../../shared/world/busRoute';
 // Static city geometry: building masses + rooftop detail, signs, containers/fences, trees, lamps.
 import * as THREE from 'three';
@@ -104,6 +105,7 @@ export class CityMeshes {
     this.props = new StreetProps(scene, city, rng);
     // Lamp posts, hydrants, bins and boxes: knockable (shared/world/breakables.ts).
     this.furniture = new StreetPropsView(scene, new Breakables(city));
+    drawTowSigns(scene, this.furniture.props.towSigns);
     this.furniture.onSignal = (k, down) => this.props.setSignalDown(k, down);
     this.lamps = this.furniture.lamps;
   }

@@ -11,6 +11,34 @@ const { seatPed, spawnVehicle, unseatPed } = await import('../src/server/game/fa
 let failures = 0;
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
 
+const { generateCity, CityMap } = await import('../src/shared/world/city');
+const { Breakables } = await import('../src/shared/world/breakables');
+const { driveways, insideApron, curbZones } = await import('../src/shared/world/driveway');
+const { feederRoute } = await import('../src/shared/world/busRoute');
+for (const seed of [RULES.citySeed, 42, 99, 7]) {
+  const city = generateCity(seed), map = new CityMap(city), props = new Breakables(city);
+  const signs = props.towSigns, gates = [...driveways(map).values()];
+  const stops = feederRoute(city)?.stops ?? [];
+  const zones = curbZones(map);
+  const valid = signs.every((s, index) => {
+    let clear = true;
+    props.near(s.x, s.y, 2, i => {
+      const p = props.list[i];
+      if (Math.hypot(s.x - p.x, s.y - p.y) < 2) clear = false;
+    });
+    const { seg } = map.nearestSegment(s.x, s.y);
+    const horizontal = seg.axis === 'h';
+    const at = horizontal ? s.x : s.y;
+    const side = Math.sign(horizontal ? s.y - seg.y0 : s.x - seg.x0);
+    return clear && !map.isWater(s.x, s.y) &&
+      zones.get(seg.id)?.some(z => z.side === side && at >= z.from && at <= z.to) &&
+      signs.slice(0, index).every(p => Math.hypot(s.x - p.x, s.y - p.y) >= 2) &&
+      stops.every(p => Math.hypot(s.x - p.x - 1, s.y - p.y) >= 2) &&
+      !gates.some(g => (s.x-g.x)*g.fx + (s.y-g.y)*g.fy >= 0 && insideApron(g, s.x, s.y));
+  });
+  check(signs.length > 0 && valid, `seed ${seed}: ${signs.length} tow signs on restricted curbs, clear of other fixtures and driveway mouths`);
+}
+
 const room = new Room('PROP', RULES.citySeed);
 room.stop();
 const msgs: { t: string; down?: [number, number][] }[] = [];
