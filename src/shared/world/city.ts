@@ -115,9 +115,11 @@ export function generateCity(seed: number): City {
   return city;
 }
 
+// Index of the last grid line at or below v. The final line borders the road but starts no cell.
 function lowerIndex(lines: { pos: number }[], v: number): number {
   let lo = 0, hi = lines.length - 1;
-  if (v < lines[0].pos || v >= lines[hi].pos) return -1;
+  if (v < lines[0].pos) return -1;
+  if (v >= lines[hi].pos) return hi;
   while (hi - lo > 1) {
     const mid = (lo + hi) >> 1;
     if (lines[mid].pos <= v) lo = mid; else hi = mid;
@@ -150,7 +152,7 @@ export class CityMap {
   cellAt(x: number, y: number): number {
     if (x >= LEVEL_BAND) return -1; // an upper floor (world/levels.ts): indoors, no street cell
     const i = lowerIndex(this.city.xs, x), j = lowerIndex(this.city.ys, y);
-    return i < 0 || j < 0 ? -1 : j * this.nx + i;
+    return i < 0 || i >= this.nx || j < 0 || j >= this.ny ? -1 : j * this.nx + i;
   }
 
   zoneAt(x: number, y: number): number {

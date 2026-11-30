@@ -5,6 +5,7 @@ import { updateAi } from '../src/server/game/ai/brain';
 import { driveways } from '../src/shared/world/driveway';
 import { BAY_DEPTH, BAY_WIDTH, DRIVE_WIDTH, lotLayout } from '../src/shared/world/parkingLayout';
 import { Breakables } from '../src/shared/world/breakables';
+import { LEVEL_BAND } from '../src/shared/world/levels';
 import { hasStopSign } from '../src/shared/world/traffic';
 import { STREET_PROPS, VEHICLES } from '../src/shared/packs';
 import assert from 'node:assert/strict';
@@ -24,6 +25,28 @@ process.env.GRIDLOCK_DATA = 'data-smoke/npc-driving';
 const room = new Room('LANE', 1337);
 room.stop();
 const w = room.world;
+
+// An outer travel lane can lie beyond the last grid line while still belonging to its road.
+{
+  const { xs, ys } = w.city;
+  const east = xs.at(-1)!.pos, south = ys.at(-1)!.pos;
+  const sites = [
+    [1963.65, 1108.55], [east, 1108.55], [xs[0].pos - 3, 1108.55],
+    [1000, south + 3], [1000, south], [1000, ys[0].pos - 3], [east + 3, south + 3]
+  ];
+  for (const [x, y] of sites) {
+    assert.equal(w.map.cellAt(x, y), -1);
+    const nearest = Math.min(...w.city.nodes.map(n => Math.hypot(n.x - x, n.y - y)));
+    const roadDistance = Math.min(...w.city.segs.map(s =>
+      Math.hypot(Math.max(s.x0 - x, 0, x - s.x1), Math.max(s.y0 - y, 0, y - s.y1))));
+    for (const projectedX of [x, x + LEVEL_BAND]) {
+      const n = w.map.nearestNode(projectedX, y);
+      assert(Math.abs(Math.hypot(n.x - x, n.y - y) - nearest) < 1e-8, 'use the junction on this edge of town');
+      assert(Math.abs(w.map.nearestSegment(projectedX, y).d - roadDistance) < 1e-8, 'snap to the adjacent perimeter road');
+    }
+  }
+}
+
 const seg = w.city.segs.find(s => s.lanes > 1 && s.axis === 'h' && s.x1 - s.x0 > 90)!;
 const lane = laneOf(w, seg, 1, 1);
 function driver(x: number, y: number, angle: number, model = 'sedan') {
