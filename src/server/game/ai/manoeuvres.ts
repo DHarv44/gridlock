@@ -191,7 +191,14 @@ function rollout(w: World, v: Vehicle, from: Body, move: Move, steps: number, e:
   return b;
 }
 
-function nextMove(w: World, v: Vehicle, e: Maneuver, nearby: ReturnType<typeof surroundings>): Move[] {
+type Traffic = ReturnType<typeof surroundings>;
+interface ParkingSearch {
+  origin: Body;
+  moves: Generator<void, Move[], Traffic>;
+}
+const parkingSearches = new WeakMap<Maneuver, ParkingSearch>();
+
+function* searchMoves(w: World, v: Vehicle, e: Maneuver, nearby: Traffic): Generator<void, Move[], Traffic> {
   const start = error(v.body, e);
   const precise = e.completeTurn || e.docking;
   const ticks = e.standby && start < 3 ? 4 : 8;
@@ -199,7 +206,7 @@ function nextMove(w: World, v: Vehicle, e: Maneuver, nearby: ReturnType<typeof s
   const resolution = e.docking ? 4 : 1;
   const steering = e.docking || e.curbAllowance !== undefined ? [0, -0.35, 0.35, -0.8, 0.8] : [0, -0.8, 0.8];
   type Node = { b: Body; cost: number; time: number; rank: number; parent?: Node; move?: Move };
-  const open: Node[] = [{ b: v.body, cost: 0, time: 0, rank: start }];
+  const open: Node[] = [{ b: { ...v.body }, cost: 0, time: 0, rank: start }];
   const seen = new Set<string>();
   let best = start, choice: Node | undefined;
   search: for (let n = 0; n < (precise ? 440 : 90) && open.length && (precise || best > 0.9); n++) {
@@ -224,11 +231,41 @@ function nextMove(w: World, v: Vehicle, e: Maneuver, nearby: ReturnType<typeof s
       if (!e.completeTurn && remaining < best - 0.05) { best = remaining; choice = next; }
       open.push(next);
     }
+    nearby = yield;
   }
   const plan: Move[] = [];
   for (let node = choice; node?.move; node = node.parent) plan.push(node.move);
   plan.reverse();
   return e.completeTurn || (e.docking && choice && reached(w, v, choice.b, e)) ? plan : plan.slice(0, 3);
+}
+
+// Recovery probes need an immediate answer. Docking can retain its search frontier
+// while the car brakes, then check every selected move against live traffic in run().
+function nextMove(w: World, v: Vehicle, e: Maneuver, nearby: Traffic): Move[] {
+  const moves = searchMoves(w, v, e, nearby);
+  let result = moves.next();
+  while (!result.done) result = moves.next(nearby);
+  return result.value;
+}
+
+function planParkingSlice(w: World, v: Vehicle, e: Maneuver, nearby: Traffic): Move[] | undefined {
+  let search = parkingSearches.get(e);
+  const b = v.body;
+  if (!search || Math.hypot(search.origin.x - b.x, search.origin.y - b.y) > 0.6 ||
+      Math.abs(angleDiff(search.origin.angle, b.angle)) > 0.2) {
+    search = { origin: { ...b }, moves: searchMoves(w, v, e, nearby) };
+    parkingSearches.set(e, search);
+  }
+  // lastSearch admits one planner per room tick. Yield between expansions so a
+  // crowded bay cannot consume the room's full 33 ms simulation interval.
+  const deadline = performance.now() + 4;
+  do {
+    const result = search.moves.next(nearby);
+    if (result.done) {
+      parkingSearches.delete(e);
+      return result.value;
+    }
+  } while (performance.now() < deadline);
 }
 
 const retreatSteps = new WeakMap<{x:number; y:number; angle:number}, Maneuver>();
@@ -1487,7 +1524,9 @@ function run(w: World, v: Vehicle, e: Maneuver, dt: number): boolean {
     if (!e.plan.length) {
       lastSearch.set(w, w.time);
       e.rejectedBy = undefined;
-      e.plan = nextMove(w, v, e, nearby);
+      const plan = e.docking ? planParkingSlice(w, v, e, nearby) : nextMove(w, v, e, nearby);
+      if (!plan) { waitForPass(v); return true; }
+      e.plan = plan;
     }
     e.move = e.plan.shift() ?? hold;
     e.left = e.move === hold ? 0.9 : e.move.duration ?? 0.8;
