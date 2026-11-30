@@ -130,11 +130,8 @@ export function* paintChunk(map: CityMap, cx: number, cy: number, canvas: HTMLCa
     ctx.beginPath();
     ctx.moveTo(0,a.left); ctx.lineTo(a.span,a.left-a.flare);
     ctx.lineTo(a.span,a.right+a.flare); ctx.lineTo(0,a.right); ctx.closePath();
-    ctx.fillStyle = roadSurface(map.nearestSegment(a.x, a.y).seg);
+    ctx.fillStyle = '#45484d'; // Parking lot asphalt extends to the curb, including both flares.
     ctx.fill();
-    // Carry the parking lot surface through the middle of the flared opening.
-    ctx.fillStyle = '#45484d';
-    ctx.fillRect(0, a.left, a.span, a.right - a.left);
     ctx.restore();
   }
 
