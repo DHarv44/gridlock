@@ -129,6 +129,16 @@ export class RailwayView {
       const a = r.axis === 'h' ? c.x : c.y, z = profileZ(way, a) - 1.3;
       steel.box(Math.min(c.x, d.x) - 0.35, z - 0.7, Math.min(c.y, d.y) - 0.35, Math.max(c.x, d.x) + 0.35, z, Math.max(c.y, d.y) + 0.35);
     }
+    // Close the exposed girder and give each terminal track a visible buffer stop.
+    for (const end of [way.a0, way.a1]) {
+      concrete.quad([P(end, -VIADUCT_HALF), P(end, VIADUCT_HALF),
+        P(end, VIADUCT_HALF, -1.3), P(end, -VIADUCT_HALF, -1.3)]);
+      const at = end + (end === way.a0 ? 1 : -1);
+      for (const track of r.tracks) {
+        const left = P(at - 0.25, track - 1.15), right = P(at + 0.25, track + 1.15);
+        steel.box(left[0], left[1], left[2], right[0], right[1] + 0.85, right[2]);
+      }
+    }
     // Stations: a platform each side, a canopy over it on posts, stair towers down to the sidewalk.
     for (const s of r.stations) {
       const z0 = profileZ(way, s.a);
