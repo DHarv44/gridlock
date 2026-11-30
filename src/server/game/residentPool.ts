@@ -7,7 +7,8 @@ import { PEDS, RULES, pedIndex, pedWith } from '../../shared/packs';
 import { removePed, seatPed, spawnPed } from './factory';
 import { setTask } from './ai/tasks';
 import { footDestination, destination, pickupDestination, walkingTrip, checkpointWalk, indoorSpot, resumeRoute, walkPosition, type Destination } from './ai/commute';
-import type { Ped } from './entities';
+import type { Ped, Vehicle } from './entities';
+import { obbVsCircle } from '../../shared/world/shapes';
 import { assignFamilyNames } from './familyNames';
 import type { Census, Resident } from './census';
 import { scheduledLot } from './census';
@@ -17,6 +18,13 @@ import type { World } from './world';
 const CELL = 120;
 const WALK_TO_WORK = 160; // metres along the sidewalk route
 const key = (x: number, y: number) => x + ':' + y;
+
+// The walker can finish a step just short of the open waypoint beside a bumper or corner.
+function besideVehicle(ped: Ped, car: Vehicle): boolean {
+  const b = car.body;
+  return !!obbVsCircle(b.x, b.y, Math.cos(b.angle), Math.sin(b.angle),
+    car.spec.length / 2, car.spec.width / 2, { x: ped.body.x, y: ped.body.y, r: 1.9 });
+}
 
 export class ResidentPool {
   private cells = new Map<string, { resident: Resident; lot: number }[]>();
@@ -277,12 +285,18 @@ export class ResidentPool {
       if (ped.collectingVin && !ped.dead && !ped.vehicle && ped.ai?.task === 'wander') {
         const r = this.w.registry.find(ped.collectingVin);
         const due = scheduledLot(this.census, ped.resident, this.w.gameMinutes) !== ped.commute?.lot;
-        if (due && r && !r.stored && (!r.holder || r.taken) && Math.hypot(ped.body.x - r.parked.x, ped.body.y - r.parked.y) >= 4) continue;
         if (due && r && !r.stored) {
+          const live = this.w.registry.liveVehicle(r.vin);
+          const eligible = !r.holder && (r.impoundBay !== undefined || (!r.taken && !r.reported));
+          const beside = eligible && live && besideVehicle(ped, live);
+          if (!r.holder || r.taken) {
+            const reached = eligible && live ? beside : Math.hypot(ped.body.x - r.parked.x, ped.body.y - r.parked.y) < 4;
+            if (!reached && !(eligible && live && ped.commute && ped.arrivedAt === ped.commute.lot)) continue;
+          }
           this.w.registry.checkSpot(ped);
           const actual = this.w.registry.location(r);
-          if (!r.holder && (r.impoundBay !== undefined || (!r.taken && !r.reported)) && Math.hypot(actual.x - ped.body.x, actual.y - ped.body.y) < 6) {
-            const car = this.w.registry.showIfClear(r);
+          if (eligible && (beside || (!live && Math.hypot(actual.x - ped.body.x, actual.y - ped.body.y) < 6))) {
+            const car = live ?? this.w.registry.showIfClear(r);
             if (car && !car.wrecked && !car.seats[0]) {
               seatPed(this.w, ped, car, 0);
               this.parking?.assignDriver(ped.resident, car.vin);
