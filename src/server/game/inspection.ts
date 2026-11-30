@@ -1,4 +1,5 @@
 import { impoundAt } from '../../shared/world/impound';
+import { formatGameTimeRange } from '../../shared/gameTime';
 import { towActivity } from './systems/towing';
 import { counterClosed, HOURS_LABEL } from '../../shared/shopHours';
 import { groundOf } from '../../shared/world/levels';
@@ -76,8 +77,6 @@ function householdRows(w: World, census: Census, house: Household, person?: numb
   ];
 }
 
-const clock = (minute: number) => String(Math.floor(minute / 60) % 24).padStart(2,'0') + ':' + String(minute % 60).padStart(2,'0');
-
 function personRows(w: World, census: Census, p: Ped): Inspection['rows'] {
   const r = p.resident, house = r && census.households[r.household - 1];
   const gender = r?.identity?.gender ?? p.npcGender;
@@ -86,7 +85,7 @@ function personRows(w: World, census: Census, p: Ped): Inspection['rows'] {
   return [
     ['Activity', activity(w, p)],
     ['Gender', gender === 'male' ? 'Male' : gender === 'female' ? 'Female' : 'Unknown'],
-    ['Job', job ? (job.title ? job.title + ' · ' : job.role === 'clerk' ? 'Clerk · ' : '') + address(w, job.lot) + ' · ' + clock(job.start) + '–' + clock(job.start + job.duration)
+    ['Job', job ? (job.title ? job.title + ' · ' : job.role === 'clerk' ? 'Clerk · ' : '') + address(w, job.lot) + ' · ' + formatGameTimeRange(job.start, job.start + job.duration)
       : towOperator ? 'Tow operator' : r ? 'No assigned job' : p.spec.name],
     ...(house ? householdRows(w, census, house, r.id) : [['Family', 'Unknown'], ['Home', 'Unknown'], ['Household vehicles', 'Unknown']] as Inspection['rows']),
   ];
@@ -160,7 +159,7 @@ export function inspectBuilding(w: World, census: Census, id: number, observer: 
     household?.push(name);
     if (job?.lot !== id) continue;
     employees++;
-    const hours = clock(job.start) + '–' + clock(job.start + job.duration);
+    const hours = formatGameTimeRange(job.start, job.start + job.duration);
     let shift = shifts.get(hours);
     if (!shift) {
       shift = { start: job.start, current: (w.gameMinutes - job.start + 1440) % 1440 < job.duration, people: [] };

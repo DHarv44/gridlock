@@ -1,6 +1,7 @@
 // Client game: owns rendering, input, prediction and HUD for one connected session.
 import { type BuyKind, type InputMsg, Mode, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
 import { CityMap, generateCity } from '../../shared/world/city';
+import { formatGameTime } from '../../shared/gameTime';
 import { StaticWorld } from '../../shared/world/collision';
 import { groundOf, isWayStrip } from '../../shared/world/levels';
 import { heightAt, installWays } from '../../shared/world/ways';
@@ -419,8 +420,8 @@ export class Game {
     // The soundtrack: each new song from the region you're in (audio/soundtrack.ts).
     const at = this.ownState(1);
     this.soundtrack.update(this.sound.musicLevel, at ? ZONES[this.map.zoneAt(at.x, at.y)]?.id ?? '' : '');
-    const gm = Math.floor(this.gameMinutes);
-    this.phone.update(dt, this.you, `${String(Math.floor(gm / 60) % 24).padStart(2, '0')}:${String(gm % 60).padStart(2, '0')}`);
+    const clock = formatGameTime(this.gameMinutes);
+    this.phone.update(dt, this.you, clock);
     if (this.you && !document.hidden) this.quality.sample(dt);
     this.store.update();
     const own = this.ownState(this.acc / STEP);
@@ -472,7 +473,7 @@ export class Game {
     // Aim held: a crosshair out the way you're aiming.
     this.crosshair.update(this.stage.camera, own && up ? { x: up.x, h: upH + own.alt + 1.2, y: up.y } : null, this.input, this.cam.scope, this.hoverName);
     this.offscreen.update(this.stage.camera, this.players, this.myId, (p) => this.playerSpot(p), this.jobs.it);
-    this.updateHud(own, disp);
+    this.updateHud(own, disp, clock);
   }
 
   /** Tag: where whoever's it is now (their smooth on-screen position when known). */
@@ -518,11 +519,11 @@ export class Game {
   }
 
   /** `own` where you really are (lifts, doors); `disp` where you are over the map (radar, map, route). */
-  private updateHud(own: OwnState | null, disp: OwnState | null): void {
+  private updateHud(own: OwnState | null, disp: OwnState | null, clock: string): void {
     const you = this.you;
     if (!you || !own || !disp) return;
     const seen = you.wl > 0;
-    this.hud.update(you, this.gameMinutes, seen);
+    this.hud.update(you, clock, seen);
     // Radar, place lookup and pane refresh don't need full frame rate.
     if ((this.hudFrame = (this.hudFrame + 1) % 2) !== 0) return;
     const spot = this.interact.find(own.x, own.y, you);

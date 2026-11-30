@@ -81,7 +81,7 @@ try {
   const operators = trucks.map(v => w.peds.get(v.recoveryDriver!)!.resident!);
   for (const v of trucks) {
     const rows = Object.fromEntries(inspectEntity(w, room.census, v.id)!.rows);
-    assert.match(rows.Job, /operator.*06:00–14:00/);
+    assert.match(rows.Job, /operator.*6:00 AM–2:00 PM/);
     assert.match(rows.Home, /Lot \d+, unit \d+/);
     assert.notEqual(rows.Family, 'Unknown');
   }

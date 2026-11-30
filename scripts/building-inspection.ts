@@ -90,7 +90,7 @@ try {
   const shop = w.city.services.find(p => SERVICES[p.spec].counterHours === 'day')!;
   Object.assign(me.body, { x: shop.x, y: shop.y });
   w.gameMinutes = 16 * 60 + 59;
-  assert.match(Object.fromEntries(inspect(shop.lot)!.rows)['Counter hours'], /^Open/);
+  assert.equal(Object.fromEntries(inspect(shop.lot)!.rows)['Counter hours'], 'Open · 9:00 AM–5:00 PM');
   w.gameMinutes++;
   assert.match(Object.fromEntries(inspect(shop.lot)!.rows)['Counter hours'], /^Closed/);
   const precinct = w.city.services.find(p => SERVICES[p.spec].verb === 'police')!;
@@ -99,7 +99,7 @@ try {
   const rows = Object.fromEntries(inspect(precinct.lot)!.rows);
   assert(rows['Assigned vehicles']);
   const night = room.census.residents.find(r => r.job?.lot === precinct.lot && r.job.role === 'service' && r.job.start === 22 * 60)!;
-  assert(rows['22:00–06:00 (now)'].includes(night.identity!.name));
+  assert(rows['10:00 PM–6:00 AM (now)'].includes(night.identity!.name));
   const remote = w.city.buildings.find(b => b.rect.x0 > precinct.x + RULES.interestRadius + 5 || b.rect.x1 < precinct.x - RULES.interestRadius - 5)!;
   assert.equal(inspect(remote.lot), null);
   for (const id of [-1, 0.5, w.city.lots.length, w.city.lots.find(l => !l.building)!.id]) assert.equal(inspect(id), null);

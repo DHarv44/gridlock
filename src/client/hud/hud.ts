@@ -76,9 +76,8 @@ export class Hud {
     apply(value);
   }
 
-  update(you: YouState, gameMinutes: number, seen: boolean): void {
-    const h = Math.floor(gameMinutes / 60) % 24, m = Math.floor(gameMinutes % 60);
-    this.put('clock', `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`, (v) => { this.clock.textContent = v; });
+  update(you: YouState, clock: string, seen: boolean): void {
+    this.put('clock', clock, (v) => { this.clock.textContent = v; });
     this.shownCash += (you.cash - this.shownCash) * 0.2;
     if (Math.abs(you.cash - this.shownCash) < 1) this.shownCash = you.cash;
     this.put('cash', `$${Math.round(this.shownCash).toLocaleString('en-US')}`, (v) => { this.cash.textContent = v; });
