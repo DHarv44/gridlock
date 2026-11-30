@@ -1,6 +1,6 @@
 import type { CityMap } from './city';
 import { WORLD } from './worldSpec';
-import { impound } from './impound';
+import { impoundAt } from './impound';
 import { DRIVE_WIDTH, lotLayout } from './parkingLayout';
 
 export interface Apron {
@@ -14,16 +14,17 @@ export function driveways(map: CityMap) {
   result = new Map<number, Apron>();
   cached.set(map, result);
   if (!WORLD.modern) return result;
-  const yard = impound(map.city);
   for (const lot of map.city.lots) {
     const a = lotLayout(lot);
     if (!a) continue;
     const {seg, d} = map.nearestSegment(a.x, a.y);
-    const standby = yard?.lot === lot.id ? yard.standby : undefined;
+    const yard = impoundAt(map.city, lot.id);
+    const standby = yard?.standby;
     const span = Math.max(0.05, d - seg.width / 2);
     if (!standby && (span <= 0.05 || span >= 15)) continue;
     const sideOf = (p: {x:number; y:number}) => (p.y-a.y)*a.fx - (p.x-a.x)*a.fy;
-    const offsets = yard?.lot === lot.id ? [0, sideOf(yard.standby), sideOf(yard.heavyDrop)] : [0];
+    // Both storage rows share the service apron for unloading and departures.
+    const offsets = yard ? [0, sideOf(yard.standby), -sideOf(yard.standby)] : [0];
     result.set(lot.id, {...a, span, left: Math.min(...offsets) - DRIVE_WIDTH/2,
       right: Math.max(...offsets) + DRIVE_WIDTH/2, flare: standby ? 3 : 1.5});
   }

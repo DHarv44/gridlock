@@ -1,5 +1,5 @@
 import { restrictedCurb } from '../../shared/world/driveway';
-import { impound } from '../../shared/world/impound';
+import { impoundAt } from '../../shared/world/impound';
 // A parked household car has a persistent title even when neither end of its trip is streamed.
 import { VEHICLES, ZONES, paletteFor, vehicleIndex } from '../../shared/packs';
 import { Rng } from '../../shared/rng';
@@ -60,7 +60,7 @@ export class HouseholdParking {
     }
     w.city.parking.forEach((s, i) => {
       if (w.registry.dealerAt(s.x, s.y)) return;
-      if (s.lot !== undefined && s.lot === impound(w.city)?.lot) return;
+      if (impoundAt(w.city, s.lot)) return;
       const key = cell(Math.floor(s.x / RANGE), Math.floor(s.y / RANGE));
       const list = this.buckets.get(key) ?? [];
       list.push(i);

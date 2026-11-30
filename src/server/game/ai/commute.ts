@@ -1,5 +1,5 @@
 import { restrictedCurb } from '../../../shared/world/driveway';
-import { impound } from '../../../shared/world/impound';
+import { impoundAt } from '../../../shared/world/impound';
 import { lotLayout } from '../../../shared/world/parkingLayout';
 import { WORLD } from '../../../shared/world/worldSpec';
 // Scheduled civilians use the same street graph as traffic. Foot waypoints follow the edges
@@ -26,7 +26,7 @@ function publicLots(w: World) {
   const byLot = new Map<number, PublicLot>();
   if (WORLD.modern) w.city.parking.forEach((spot, index) => {
     if (spot.lot === undefined) return;
-      if (spot.lot === impound(w.city)?.lot) return;
+    if (impoundAt(w.city, spot.lot)) return;
     let lot = byLot.get(spot.lot);
     if (!lot) {
       const layout = lotLayout(w.city.lots[spot.lot]);
@@ -42,7 +42,7 @@ function publicLots(w: World) {
   lotsByWorld.set(w, lots);
   return lots;
 }
-export interface Destination { publicLot?: PublicLot; fallback?: { pullOver: Point; parkingStreet?: Segment }; lot: number; entrance: Point; curb: Point; pullOver: Point; parkingStreet?: Segment; street: Segment; indoors: boolean }
+export interface Destination { urgentPickup?: boolean; publicLot?: PublicLot; fallback?: { pullOver: Point; parkingStreet?: Segment }; lot: number; entrance: Point; curb: Point; pullOver: Point; parkingStreet?: Segment; street: Segment; indoors: boolean }
 const routes = new WeakMap<Ped, { goal: Destination; steps: Waypoint[]; crossing: boolean }>();
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -92,9 +92,9 @@ export function destination(w: World, lotId: number): Destination {
   return { lot: lotId, entrance, curb, pullOver, parkingStreet, street: seg, indoors };
 }
 
-export function pickupDestination(w: World, lot: number, parked: Point): Destination {
+export function pickupDestination(w: World, lot: number, parked: Point, urgentPickup = false): Destination {
   const { seg, t } = w.map.nearestSegment(parked.x, parked.y);
-  return { lot, entrance: parked, curb: sidewalk(seg, t, parked), street: seg, pullOver: parked, indoors: false };
+  return { lot, urgentPickup, entrance: parked, curb: sidewalk(seg, t, parked), street: seg, pullOver: parked, indoors: false };
 }
 
 /** Pick a repeatable standing place away from the doorway, staff and shop furniture. */
@@ -184,7 +184,7 @@ export function walkCommute(w: World, p: Ped, goal: Destination, dt: number): vo
   p.ai!.crossing = route.crossing || w.map.onRoad(next.x, next.y) ? 'walking' : 'none';
   const target = distance(p.body, next) < 12 && (route.steps.length > 1 || !goal.indoors)
     ? openFootWaypoint(w, next, p.body) : next;
-  moveToward(w, p, target.x, target.y, p.spec.walkSpeed, dt);
+  moveToward(w, p, target.x, target.y, goal.urgentPickup ? Math.min(p.spec.runSpeed, p.spec.walkSpeed * 1.45) : p.spec.walkSpeed, dt);
   if (distance(p.body, target) < 0.9) {
     route.steps.shift();
     route.crossing = false;

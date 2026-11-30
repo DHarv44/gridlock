@@ -1,5 +1,5 @@
 import { restrictedCurb } from '../../../shared/world/driveway';
-import { impound } from '../../../shared/world/impound';
+import { impoundAt } from '../../../shared/world/impound';
 // Keeps the streets alive around players: ambient peds, traffic, parked cars, and
 // the fixed vehicles/guards at services. Despawns what nobody can see.
 import { Rng } from '../../../shared/rng';
@@ -302,7 +302,7 @@ export class Population {
         this.spotState.set(si, v.id);
         continue;
       }
-      if (s.lot !== undefined && s.lot === impound(w.city)?.lot) continue;
+      if (impoundAt(w.city, s.lot)) continue;
       if (this.parking && !w.registry.dealerAt(s.x, s.y)) continue;
       if (this.spotState.has(si)) continue;
       if (w.nearestPlayerDist2(s.x, s.y) < 70 * 70) continue; // don't pop in view

@@ -1,5 +1,5 @@
 import { paintedCurbs } from '../../shared/world/driveway';
-import { impound } from '../../shared/world/impound';
+import { heavyImpound, impound, impoundAt } from '../../shared/world/impound';
 // Road paint in world metres. Each stripe is a lit quad, batched by map tile.
 import * as THREE from 'three';
 import type { CityMap } from '../../shared/world/city';
@@ -126,19 +126,21 @@ export function buildRoadMarkings(scene: THREE.Scene, map: CityMap): void {
   }
 
   const painted = new Set<string>();
-  const yard = impound(city);
-  if (yard) for (const [pose, spaces] of [[yard.standby, yard.reserved],
-    [yard.heavyStandby, yard.heavyStand], [yard.heavyDrop, yard.heavyBay]] as const) {
-    const { x, y } = pose;
-    const length = spaces.length * BAY_WIDTH;
-    const width = yard.fx ? length : BAY_DEPTH;
-    const height = yard.fx ? BAY_DEPTH : length;
-    const left = x - width / 2, top = y - height / 2;
-    for (const edge of [left, left + width - 0.15]) rect(edge, top, 0.15, height, '#d4ad53');
-    for (const edge of [top, top + height - 0.15]) rect(left, edge, width, 0.15, '#d4ad53');
+  for (const yard of [impound(city), heavyImpound(city)]) {
+    if (!yard) continue;
+    for (const {pose, spaces} of [{pose: yard.standby, spaces: yard.reserved}, ...yard.longBays]) {
+      const { x, y } = pose;
+      const length = spaces.length * BAY_WIDTH;
+      const width = yard.fx ? length : BAY_DEPTH;
+      const height = yard.fx ? BAY_DEPTH : length;
+      const left = x - width / 2, top = y - height / 2;
+      for (const edge of [left, left + width - 0.15]) rect(edge, top, 0.15, height, '#d4ad53');
+      for (const edge of [top, top + height - 0.15]) rect(left, edge, width, 0.15, '#d4ad53');
+    }
   }
   for (const [index, spot] of city.parking.entries()) {
-    if (yard && (yard.reserved.includes(index) || yard.heavyStand.includes(index) || yard.heavyBay.includes(index))) continue;
+    const yard = impoundAt(city, spot.lot);
+    if (yard && (yard.longBays.length || !yard.bays.includes(index))) continue;
     if (spot.lot === undefined || city.lots[spot.lot].use !== 'parking') continue;
     const horizontal = Math.abs(Math.cos(spot.angle)) > 0.5;
     for (const side of [-1, 1]) {

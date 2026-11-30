@@ -58,7 +58,7 @@ function score(s: Search, p: Step) {
 function directPath(w: World, s: Search, truck: Vehicle, car: Vehicle | undefined, from: Step) {
   for (const lead of (s.loadGoal ? [15, 9, 0] : [0])) {
     const end = offset(s.goal, -lead), d = distance(from, end);
-    for (const dir of (car ? [1] : [1, -1])) for (const scale of [0.55, 0.35, 0.8]) {
+    for (const dir of (car && (!s.gate || s.loadGoal) ? [1] : [1, -1])) for (const scale of [0.55, 0.35, 0.8]) {
       const a = offset(from, dir * d * scale), b = offset(end, -dir * d * scale);
       const path: Pose[] = [];
       let step: Step | undefined = from;

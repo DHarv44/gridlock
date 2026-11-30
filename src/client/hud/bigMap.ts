@@ -30,6 +30,7 @@ export interface MapFrame {
   players: PlayerInfo[]; meId: number;
   owned: Set<number>; owners: Map<number, string>;
   towTruck?: YouState['towTruck'];
+  heavyTowTruck?: YouState['heavyTowTruck'];
   transit?: YouState['transit'];
   blips: Blip[];
   /** Your own waypoint (clicking it again clears it). */
@@ -157,6 +158,8 @@ export class BigMap {
     this.pins = [];
     drawTransit(ctx, this.map.city, f.transit, (x, y) => this.toScreen(x, y), false, this.hidden, this.pins);
     if (!this.hidden.has('impound')) drawYard(ctx,this.map.city,(x,y) => this.toScreen(x,y),false,this.pins);
+    if (!this.hidden.has('heavyYard')) drawYard(ctx,this.map.city,(x,y) => this.toScreen(x,y),false,this.pins,true);
+    if (!this.hidden.has('heavyTruck')) drawTow(ctx, f.heavyTowTruck, (x,y) => this.toScreen(x,y), false, this.pins);
     if (!this.hidden.has('towTruck')) drawTow(ctx, f.towTruck, (x,y) => this.toScreen(x,y), false, this.pins);
     this.properties(ctx, f); // each kind hides with its own toggle
     for (const s of this.map.city.services) {

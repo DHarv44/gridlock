@@ -974,11 +974,17 @@ export function leaveParking(w: World, v: Vehicle, dt: number): boolean {
 
 // A slow flatbed needs room for the next swing of both ends. Publish its
 // swept body briefly; traffic outside that sweep can still pass.
-const towSweep = new WeakMap<World, {until: number; boxes: Obb[]; truck: Vehicle}>();
+interface TowSweep { until: number; boxes: Obb[]; truck: Vehicle }
+const towSweeps = new WeakMap<World, Map<number, TowSweep>>();
+function publishSweep(w: World, truck: Vehicle, boxes: Obb[]) {
+  let active = towSweeps.get(w);
+  if (!active) towSweeps.set(w, active = new Map());
+  active.set(truck.id, {truck, boxes, until: w.time+0.8});
+}
 // Share the remaining arc with approaching drivers while the flatbed occupies the junction.
 export function reserveTowCorner(w: World, truck: Vehicle, points: DriveState['pts']) {
-  const old = towSweep.get(w);
-  if (old?.truck === truck && old.until > w.time + 0.65) return;
+  const old = towSweeps.get(w)?.get(truck.id);
+  if (old && old.until > w.time + 0.65) return;
   const boxes: Obb[] = [];
   let from = truck.body as {x: number; y: number};
   for (const to of points) {
@@ -988,11 +994,11 @@ export function reserveTowCorner(w: World, truck: Vehicle, points: DriveState['p
       angle:Math.atan2(dy,dx), hl:(truck.spec.length+length)/2, hw:truck.spec.width/2+0.4});
     from = to;
   }
-  towSweep.set(w, {truck, boxes, until:w.time+0.8});
+  publishSweep(w, truck, boxes);
 }
 function reserveSwing(w: World, truck: Vehicle, step: Maneuver) {
-  const old = towSweep.get(w);
-  if (old?.truck === truck && old.until > w.time &&
+  const old = towSweeps.get(w)?.get(truck.id);
+  if (old && old.until > w.time &&
       (step.move === hold || old.until > w.time + 0.45)) return;
   const boxes: Obb[] = [];
   const b = {...truck.body}, ctl = emptyControls();
@@ -1017,7 +1023,7 @@ function reserveSwing(w: World, truck: Vehicle, step: Maneuver) {
         angle:Math.atan2(gate.fy,gate.fx), hl:LANE_W, hw:truck.spec.length});
     }
   }
-  towSweep.set(w, {truck, boxes, until:w.time+0.8});
+  publishSweep(w, truck, boxes);
 }
 
 // A driver caught alongside a stopped flatbed may need to leave its
@@ -1053,8 +1059,18 @@ export function clearFlatbedSide(w: World, v: Vehicle, truck: Vehicle) {
 }
 
 export function yieldToFlatbed(w: World, v: Vehicle, points: DriveState['pts']) {
-  const sweep = towSweep.get(w);
-  if (!sweep || w.time > sweep.until || v === sweep.truck || Math.hypot(v.body.x-sweep.truck.body.x,v.body.y-sweep.truck.body.y)>45) return Infinity;
+  const active = towSweeps.get(w);
+  if (!active) return Infinity;
+  let cap = Infinity;
+  for (const [id, sweep] of active) {
+    if (w.time > sweep.until) active.delete(id);
+    else if (v !== sweep.truck && Math.hypot(v.body.x-sweep.truck.body.x,v.body.y-sweep.truck.body.y) <= 45) {
+      cap = Math.min(cap, clearanceFromSweep(v, points, sweep));
+    }
+  }
+  return cap;
+}
+function clearanceFromSweep(v: Vehicle, points: DriveState['pts'], sweep: TowSweep) {
   const probe = {...v.body, hl:v.spec.length/2, hw:v.spec.width/2};
   const overlaps = () => sweep.boxes.some(box => obbVsObb(probe, box));
   // A driver already beside the truck can finish clearing its swing.

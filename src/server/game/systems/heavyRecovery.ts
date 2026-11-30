@@ -12,7 +12,7 @@ import type { World } from '../world';
 export interface HeavyRecovery {
   phase: 'depart' | 'approach' | 'stage' | 'hook' | 'lift' | 'haul' | 'deliver' | 'lower';
   attempt?: number; goal?: Pose; hook?: Pose; end?: 1 | -1; lot?: number; elapsed: number; triedAt?: number;
-  from?: Pose;
+  from?: Pose; entry?: Pose;
   exit?: { goals: Pose[]; tried: number; lastMove: Pose; movedAt: number };
   nextExitCheck?: number;
 }
@@ -58,11 +58,11 @@ export function heavyHome(w: World, yard: Yard, truck: Vehicle, driver: Ped, dt:
     driveTo(w, truck, driver, pose.x, pose.y, dt, { stopAt: 1, ram: false, speed: 12, frontage: seg });
     return false;
   }
-  return manoeuvre(w, truck, yard.heavyStandby, dt, { lot: yard.lot });
+  return manoeuvre(w, truck, yard.standby, dt, { lot: yard.lot });
 }
 
 export function heavyRecovery(w: World, yard: Yard, truck: Vehicle, car: Vehicle, driver: Ped,
-  job: HeavyRecovery, dt: number, stationaryFor: number): boolean {
+  job: HeavyRecovery, dt: number, stationaryFor: number, drop: Pose): boolean {
   const b = truck.body;
   switch (job.phase) {
     case 'depart': {
@@ -151,17 +151,29 @@ export function heavyRecovery(w: World, yard: Yard, truck: Vehicle, car: Vehicle
         }
         return false;
       }
-      const { pose, seg } = street(w, yard);
-      if (dist(b, pose) > 23 || w.map.nearestSegment(b.x, b.y).seg !== seg) {
-        driveTo(w, truck, driver, pose.x, pose.y, dt, { stopAt: 2, ram: false, speed: 8, load: car, frontage: seg });
+      const { pose, seg, lane } = street(w, yard);
+      // Start the turn upstream of the assigned row. A rig already alongside
+      // the near row needs to straighten before its trailing axle can follow.
+      const row = (drop.x-yard.x)*lane.hx + (drop.y-yard.y)*lane.hy;
+      const runUp = truck.spec.length + car.spec.length/2;
+      const available = (pose.x-lane.sx)*lane.hx + (pose.y-lane.sy)*lane.hy - truck.spec.length/2;
+      const entry = offset(pose, Math.max(-Math.max(0,available), Math.min(0,row-runUp)));
+      if ((dist(b, pose) > 23 && dist(b,entry) > 7) || w.map.nearestSegment(b.x,b.y).seg !== seg) {
+        driveTo(w, truck, driver, entry.x, entry.y, dt, { stopAt: 2, ram: false, speed: 8, load: car, frontage: seg });
         return false;
       }
-      job.goal = offset(yard.heavyDrop, forkDistance(truck, car, job.end!) + Math.abs(towAxle(car.spec, job.end!)));
+      if (row < 0 && (b.x-entry.x)*lane.hx + (b.y-entry.y)*lane.hy > 2 &&
+          Math.cos(b.angle-pose.angle) > 0.8) job.entry = entry;
+      job.goal = offset(drop, forkDistance(truck, car, job.end!) + Math.abs(towAxle(car.spec, job.end!)));
       job.phase = 'deliver';
       return false;
     }
     case 'deliver': {
-      const loadGoal = { ...yard.heavyDrop, angle: yard.heavyDrop.angle + (job.end === -1 ? Math.PI : 0) };
+      if (job.entry) {
+        if (!manoeuvre(w, truck, job.entry, dt, {car, lot: yard.lot})) return false;
+        delete job.entry;
+      }
+      const loadGoal = { ...drop, angle: drop.angle + (job.end === -1 ? Math.PI : 0) };
       if (!manoeuvre(w, truck, job.goal!, dt, { car, loadGoal, lot: yard.lot })) return false;
       job.phase = 'lower'; job.elapsed = 0; job.from = { ...car.body };
       return false;
@@ -170,7 +182,7 @@ export function heavyRecovery(w: World, yard: Yard, truck: Vehicle, car: Vehicle
       holdWrecker(truck);
       // Once the load is in its bay the fork lowers and slides out.
       delete truck.wheelLoad;
-      const from = job.from!, to = yard.heavyDrop, angle = to.angle + (job.end === -1 ? Math.PI : 0);
+      const from = job.from!, to = drop, angle = to.angle + (job.end === -1 ? Math.PI : 0);
       const t = Math.min(1, job.elapsed + dt / 1.5);
       const pose = {
         x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t,

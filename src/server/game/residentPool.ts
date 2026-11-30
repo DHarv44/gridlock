@@ -1,3 +1,5 @@
+import { heavyImpound } from '../../shared/world/impound';
+import type { Registration } from './vehicleRegistry';
 import { feederRoute } from '../../shared/world/busRoute';
 import { approachingBusStops, planBusTrip } from './systems/buses';
 import { planRailTrip } from './systems/trains';
@@ -154,25 +156,36 @@ export class ResidentPool {
     return walk ? undefined : car;
   }
 
-  private retrieveImpounds(): void {
+  private retrieveImpounds(cars: Iterable<Registration>, urgent: boolean): void {
     const w = this.w;
-    for (const car of w.registry.registrations()) {
+    const heavy = heavyImpound(w.city);
+    for (const car of cars) {
       if (car.impoundBay === undefined || !car.slot || !car.owner.startsWith('house:')) continue;
+      if (!urgent && heavy?.bays.includes(car.impoundBay)) continue;
       const house = this.census.households[Number(car.owner.slice(6))-1];
       if (!house) continue;
       const members = this.census.residents.filter(r => r.household === house.id && !r.deceased);
       members.sort((a,b) => Number(b.commuteVin === car.vin) - Number(a.commuteVin === car.vin));
       if (members.some(r => r.pickupVin === car.vin && w.peds.get(this.active.get(r.id) ?? 0)?.collectingVin === car.vin)) continue;
+      const from = (r: Resident) => {
+        const p = w.peds.get(this.active.get(r.id) ?? 0);
+        if (p) return groundOf(p.body.x, p.body.y);
+        const pos = r.walk && walkPosition(w, r.walk);
+        if (pos) return pos;
+        return footDestination(w,r.walk?.lot ?? r.occupiedLot ?? scheduledLot(this.census,r,w.gameMinutes)).entrance;
+      };
+      const distance = (r: Resident) => { const p = from(r); return Math.hypot(p.x-car.parked.x,p.y-car.parked.y); };
+      if (urgent) members.sort((a,b) => distance(a)-distance(b));
       const resident = members.find(r => {
         const p = w.peds.get(this.active.get(r.id) ?? 0);
-        return !r.walk && (!r.pickupVin || r.pickupVin === car.vin) && (!p || (!p.vehicle && !p.dead && !p.collectingVin && p.ai?.task === 'wander'));
+        if ((!urgent && r.walk) || (r.pickupVin && r.pickupVin !== car.vin)) return false;
+        if (!p) return w.peds.size < RULES.pedCap;
+        return !p.vehicle && !p.dead && p.down <= 0 && !p.collectingVin && p.ai?.task === 'wander';
       });
       if (!resident) continue;
       let ped = w.peds.get(this.active.get(resident.id) ?? 0);
       if (!ped) {
-        if (w.peds.size >= RULES.pedCap) continue;
-        const origin = resident.occupiedLot ?? scheduledLot(this.census,resident,w.gameMinutes);
-        const door = footDestination(w,origin).entrance;
+        const door = from(resident);
         ped = spawnPed(w,resident.archetype ? pedIndex(resident.archetype) : pedWith('civilian'),door.x,door.y);
         this.bind(resident,ped);
       }
@@ -180,15 +193,22 @@ export class ResidentPool {
       delete ped.busTrip; delete ped.railTrip; delete ped.arrivedAt;
       delete resident.occupiedLot;
       ped.collectingVin = car.vin;
-      ped.commute = pickupDestination(w,-1,car.parked);
+      ped.commute = pickupDestination(w,-1,car.parked,urgent);
       setTask(ped,'wander');
     }
   }
+  private nextHeavyPickup = 0;
   private nextParkingUpdate = 0;
   update(): void {
+    const heavy = heavyImpound(this.w.city);
+    if (this.parking && heavy && this.w.time >= this.nextHeavyPickup) {
+      this.nextHeavyPickup = this.w.time + 1;
+      const ready = heavy.bays.map(i => this.w.registry.atSlot('parking:' + i)).filter((r): r is Registration => !!r);
+      this.retrieveImpounds(ready, true);
+    }
     if (this.parking && this.w.time >= this.nextParkingUpdate) {
       this.nextParkingUpdate = this.w.time + 3;
-      this.retrieveImpounds();
+      this.retrieveImpounds(this.w.registry.registrations(), false);
       for (const r of this.census.residents) {
         if (!r.job || !this.w.registry.owned('house:' + r.household)?.size) continue;
         if (r.deceased || r.walk || this.w.peds.has(this.active.get(r.id) ?? 0)) continue;

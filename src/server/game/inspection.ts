@@ -31,7 +31,7 @@ function activity(w: World, p: Ped): string {
     }
     return 'Driving';
   }
-  if (p.collectingVin) return 'Collecting a vehicle';
+  if (p.collectingVin) return p.commute?.urgentPickup ? 'Collecting a vehicle from the heavy recovery yard' : 'Collecting a vehicle';
   if (p.arrivedAt !== undefined) return p.arrivedAt === p.resident?.job?.lot ? 'At work' : 'At destination';
   if (p.railTrip || p.busTrip) return p.railTrip ? 'Taking the train' : 'Taking the bus';
   if (p.commute) return p.commute.lot === p.resident?.job?.lot ? 'Walking to work' : 'Walking to destination';
@@ -80,7 +80,7 @@ export function inspectEntity(w: World, census: Census, id: number): Inspection 
   if (!v) return null;
   const reg = w.registry.get(v), driver = w.peds.get(v.seats[0]);
   const house = reg?.owner.startsWith('house:') ? census.households[Number(reg.owner.slice(6)) - 1] : undefined;
-  const owner = v.recoveryDriver ? 'Vehicle impound' : house ? (house.surname ?? 'Resident') + ' household' :
+  const owner = v.recoveryDriver ? (v.spec.id === 'wrecker' ? 'Heavy recovery yard' : 'Vehicle impound') : house ? (house.surname ?? 'Resident') + ' household' :
     reg?.owner.startsWith('player:') ? 'Player-owned' : 'No recorded owner';
   const rows: Inspection['rows'] = [['Owner', owner], ['Driver', driver?.player?.name ?? driver?.npcName ?? (driver ? driver.spec.name : 'Unoccupied')]];
   if (driver && !driver.player) rows.push(...personRows(w, census, driver));
