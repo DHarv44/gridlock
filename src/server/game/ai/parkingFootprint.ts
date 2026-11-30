@@ -1,3 +1,6 @@
+import { vehicle } from '../../../shared/packs';
+import { fitsFlatbed } from '../../../shared/sim/wheelLift';
+import { impound } from '../../../shared/world/impound';
 import { hitchOffset } from '../../../shared/sim/physics';
 import { CURB_BAY_LENGTH, PARK_W } from '../../../shared/world/cityTypes';
 import { BAY_DEPTH, BAY_WIDTH } from '../../../shared/world/parkingLayout';
@@ -42,6 +45,11 @@ export function parkingFootprint(w: World, spec: VehicleSpec, index: number) {
   const spot = w.city.parking[index];
   if (!spot) return;
   const curb = spot.lot === undefined;
+  const yard = spot.lot !== undefined ? impound(w.city) : null;
+  if (yard?.heavyBay[0] === index && !fitsFlatbed(spec, vehicle('towtruck'))) {
+    if (parkedLength(spec) > yard.heavyBay.length*BAY_WIDTH || spec.width > BAY_DEPTH) return;
+    return {...spot, ...yard.heavyDrop, index, spaces: yard.heavyBay};
+  }
   const spaces = [index];
   if (!needsMultiple(spec,curb)) return {...spot,index,spaces};
   const shape = layout(spec,curb);

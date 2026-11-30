@@ -1,3 +1,4 @@
+import { towAxle } from '../../shared/sim/wheelLift';
 // Syncs interpolated entities to meshes each frame, plus per-entity effects and night glows.
 import * as THREE from 'three';
 import { type CharLook, VEHICLES, WEAPONS } from '../../shared/packs';
@@ -12,7 +13,7 @@ import { groundAt } from '../../shared/world/terrain';
 import { putCarLights } from './carLights';
 import type { Effects } from './effects';
 import { animatePed, HIP_H, makePed, muzzleOf, PED_S, type PedView, ridePed, setPedWeapon, SWING_TIME } from './pedMesh';
-import { lampMaterial, makeVehicle, showDamage, sirenMats, type VehicleView } from './vehicleMesh';
+import { animateWheelLift, lampMaterial, makeVehicle, showDamage, sirenMats, type VehicleView } from './vehicleMesh';
 import { decodeDamage } from './vehicleDamage';
 import { NpcPicker } from './npcPicker';
 import { Skids } from './skids';
@@ -308,7 +309,9 @@ export class WorldView {
     v.rearing = (v.rearing ?? 0) + (rear - (v.rearing ?? 0)) * Math.min(1, dt * 10);
     v.root.position.set(x, alt + (down ? spec.width * 0.45 : 0) + Math.sin(v.rearing) * spec.length * 0.4, y);
     v.root.rotation.y = -a;
-    v.root.rotation.z = pitch;
+    const lifted = flags & VF.liftFront ? 1 : flags & VF.liftRear ? -1 : 0;
+    v.root.rotation.z = pitch + (lifted ? lifted * Math.atan2(e.alt, Math.abs(towAxle(spec, lifted === 1 ? -1 : 1))) : 0);
+    if (v.wheelLift) animateWheelLift(v.wheelLift, spec.length, e.data[13], e.data[14], dt);
     if (mat.liesDown || spec.temper) {
       v.root.rotation.x = down ? Math.PI / 2 : 0;
       v.root.rotation.z = v.rearing + pitch;

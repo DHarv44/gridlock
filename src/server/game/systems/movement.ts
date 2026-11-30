@@ -1,3 +1,4 @@
+import { obbVsObb } from '../../../shared/sim/dynamic';
 // Moves NPC peds and all vehicles not stepped by a player's input; handles water,
 // burning wrecks, turrets and horns.
 import { angleDiff, approach } from '../../../shared/math';
@@ -9,6 +10,7 @@ import { tickWeapon, tryFire } from '../combat/fire';
 import type { Ped, Vehicle } from '../entities';
 import { removeVehicle } from '../factory';
 import type { World } from '../world';
+import { clearBody, following, moveBody } from '../ai/wheelLift';
 import { grazing } from './graze';
 import { bolting } from './spook';
 
@@ -69,7 +71,21 @@ export function updateVehicles(w: World, dt: number): void {
       // A horse called by its rider (systems/mounts.ts) goes on its own.
       const driven = (!!driver && !driver.dead && !v.wrecked) || ((v.calledBy > 0 || bolting(v) || grazing(v)) && !v.wrecked);
       const vx = v.body.vx, vy = v.body.vy;
-      wallCrash(w, v, stepVehicle(v.body, v.spec, v.ctl, dt, w.statics, driven, undefined, wearOf(v.hp / v.spec.hp, v.id)), vx, vy);
+      const load = v.wheelLoad ? w.vehicles.get(v.wheelLoad) : undefined;
+      const previous = load ? { ...v.body } : undefined;
+      if (v.recoveryPose) {
+        moveBody(v, v.recoveryPose, dt);
+        delete v.recoveryPose;
+      } else wallCrash(w, v, stepVehicle(v.body, v.spec, v.ctl, dt, w.statics, driven, undefined, wearOf(v.hp / v.spec.hp, v.id)), vx, vy);
+      if (load && previous) {
+        const pose = following(v, load, v.body, load.body);
+        if (clearBody(w, load, pose, v) && !obbVsObb({...v.body, hl:v.spec.length/2, hw:v.spec.width/2},
+          {...pose, hl:load.spec.length/2, hw:load.spec.width/2})) moveBody(load, pose, dt);
+        else {
+          Object.assign(v.body, previous, {vx:0, vy:0, av:0});
+          Object.assign(load.body, {vx:0, vy:0, av:0});
+        }
+      }
       if (driver && v.spec.turret) v.turret = turnTurret(v.turret, driver.aim, dt, v.spec.turret);
     }
     if (!v.spec.turret) v.turret = v.body.angle;

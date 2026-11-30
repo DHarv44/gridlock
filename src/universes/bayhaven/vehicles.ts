@@ -41,10 +41,10 @@ export const VEHICLES: VehicleSpec[] = [
   { ...car, horn: 'horn_deep', engine: 'engine_suv', id: 'van', name: 'Courier Van', length: 5.2, width: 2.0, height: 2.2, mass: 2400, maxSpeed: 29, accel: 7, hp: 500, price: 14000, colors: [0, 21, 2, 3, 6], roles: ['traffic', 'parked'], shape: S.boxy, model: M.van() },
   { ...car, horn: 'horn_deep', engine: 'engine_suv', id: 'minivan', name: 'Nestor Minivan', length: 5.0, width: 1.95, height: 1.8, mass: 1900, maxSpeed: 31, accel: 8, price: 13000, colors: 'civil', roles: ['traffic', 'parked'], shape: S.mpv, model: M.minivan() },
   { ...car, id: 'taxi', name: 'Cab', price: 12000, colors: [11], roles: ['traffic'], model: [...M.sedan(), ...M.roofSign('white')] },
-  { ...car, id: 'limo', name: 'Stretch Limo', length: 7.6, width: 2.0, mass: 2600, maxSpeed: 33, accel: 7.5, turnRate: 2.0, hp: 500, seats: 6, price: 70000, colors: [1, 0, 22], roles: ['traffic'], model: M.limo() },
+  { ...car, id: 'limo', towAxles: [0.36, 0.35], name: 'Stretch Limo', length: 7.6, width: 2.0, mass: 2600, maxSpeed: 33, accel: 7.5, turnRate: 2.0, hp: 500, seats: 6, price: 70000, colors: [1, 0, 22], roles: ['traffic'], model: M.limo() },
   { ...car, horn: 'horn_icecream', engine: 'engine_diesel', id: 'icecream', name: 'Ice Cream Van', length: 5.4, width: 2.1, height: 2.5, mass: 2600, maxSpeed: 26, accel: 6, hp: 500, price: 15000, colors: [0], roles: ['traffic'], shape: S.boxy, model: [...M.van(), ...M.stripe('#ff8fc8', 0.6, 0.75), ...M.roofSign('#ff8fc8')] },
-  { ...heavy, horn: 'horn_bus', id: 'bus', name: 'City Bus', length: 11.5, width: 2.6, height: 3.2, mass: 11000, maxSpeed: 22, seats: 8, hp: 900, price: 60000, colors: [7, 0, 5], roles: ['traffic'], model: M.bus() },
-  { ...heavy, id: 'boxtruck', name: 'Box Truck', price: 30000, colors: [0, 5, 7, 3], roles: ['traffic', 'parked'], model: M.boxTruck() },
+  { ...heavy, horn: 'horn_bus', id: 'bus', towAxles: [0.33, 0.25], name: 'City Bus', length: 11.5, width: 2.6, height: 3.2, mass: 11000, maxSpeed: 22, seats: 8, hp: 900, price: 60000, colors: [7, 0, 5], roles: ['traffic'], model: M.bus() },
+  { ...heavy, id: 'boxtruck', towAxles: [0.36, 0.28], name: 'Box Truck', price: 30000, colors: [0, 5, 7, 3], roles: ['traffic', 'parked'], model: M.boxTruck() },
   // A tractor turns like a truck: pivots on its rear axle, a 6.5 m turning radius at a crawl and
   // a cap on cornering force, so it takes a street corner up to ~45 km/h but not at speed
   // (scripts/semi.ts); the fifth wheel sits just ahead of the rear axle so the trailer follows
@@ -52,7 +52,7 @@ export const VEHICLES: VehicleSpec[] = [
   { ...heavy, id: 'semi', name: 'Hauler Rig', length: 6.6, width: 2.5, height: 3.2, maxSpeed: 26, mass: 9000, turnRate: 1.9, hp: 1000, price: 85000, colors: [5, 7, 1, 0, 12], roles: ['traffic', 'parked'], model: M.semiTractor(),
     rearAxle: 2.1, minTurnRadius: 6.5, maxLateral: 9,
     trailer: { length: 11, width: 2.55, height: 3.6, model: M.boxTrailer(), hitch: 1.85 } },
-  { ...heavy, id: 'garbage', name: 'Garbage Truck', length: 8.5, mass: 9000, maxSpeed: 20, price: 35000, colors: [18, 9, 0], roles: ['traffic'], model: M.garbage() },
+  { ...heavy, id: 'garbage', towAxles: [0.36, 0.31], name: 'Garbage Truck', length: 8.5, mass: 9000, maxSpeed: 20, price: 35000, colors: [18, 9, 0], roles: ['traffic'], model: M.garbage() },
   { ...car, horn: 'horn_small', engine: 'engine_bike', id: 'streetbike', name: 'Streetbike', movement: 'bike', length: 2.1, width: 0.8, height: 1.2, mass: 220, maxSpeed: 46, accel: 15, brake: 22, grip: 10, turnRate: 3.2, hp: 150, seats: 2, openTop: true, price: 14000, colors: 'bright', roles: ['traffic', 'parked'], shape: undefined, model: M.bike(),
     saddles: [{ x: -0.22, z: 0.92, lean: 0.45 }, { x: -0.55, z: 0.98, lean: 0.2 }] },
   { ...car, horn: 'horn_small', engine: 'engine_bike', id: 'dirtbike', name: 'Dirt Bike', movement: 'bike', length: 2.0, width: 0.8, height: 1.2, mass: 120, maxSpeed: 36, accel: 13, brake: 18, grip: 8, turnRate: 3.4, hp: 120, seats: 1, openTop: true, price: 7000, colors: [12, 5, 18, 7], roles: ['parked'], shape: undefined, model: M.bike(),
@@ -64,12 +64,12 @@ export const VEHICLES: VehicleSpec[] = [
   { ...heavy, id: 'swat', name: 'SWAT Van', length: 6.2, width: 2.3, height: 2.6, maxSpeed: 32, accel: 7, hp: 1100, seats: 4, armored: true, price: 0, colors: [1], roles: ['police'], siren: true, model: [...M.van(), ...M.lightbar(0.2)] },
   { ...car, engine: 'engine_suv', id: 'federal', name: 'Federal SUV', turnIn: 0.35, length: 5.0, width: 2.0, height: 1.8, mass: 2400, maxSpeed: 44, accel: 12, hp: 600, price: 0, colors: [1], roles: ['police'], siren: true, model: [...M.suv(), ...M.lightbar(0.1)] },
   { ...heavy, id: 'ambulance', name: 'Ambulance', length: 6.2, width: 2.2, height: 2.7, mass: 3500, maxSpeed: 34, accel: 8, hp: 600, seats: 2, price: 0, colors: [0], roles: ['ambulance'], siren: true, model: [...M.boxTruck('white'), ...M.stripe('red', 0.45, 0.55), ...M.crossMark('red'), ...M.lightbar(0.35)] },
-  { ...heavy, id: 'firetruck', name: 'Fire Truck', length: 9, width: 2.5, height: 3, mass: 12000, maxSpeed: 30, accel: 6, hp: 1200, seats: 2, price: 0, colors: [5], roles: ['fire'], siren: true, model: [...M.boxTruck('body'), ...M.ladder(), ...M.lightbar(0.35)] },
+  { ...heavy, id: 'firetruck', towAxles: [0.36, 0.28], name: 'Fire Truck', length: 9, width: 2.5, height: 3, mass: 12000, maxSpeed: 30, accel: 6, hp: 1200, seats: 2, price: 0, colors: [5], roles: ['fire'], siren: true, model: [...M.boxTruck('body'), ...M.ladder(), ...M.lightbar(0.35)] },
 
   // Military
   { ...car, horn: 'horn_deep', engine: 'engine_suv', id: 'jeep', name: 'Army Jeep', length: 4.3, width: 2.0, height: 1.7, mass: 1900, maxSpeed: 36, accel: 10, grip: 8.5, hp: 500, openTop: true, price: 0, colors: [20, 19], roles: ['military'], model: [...M.pickup()],
     saddles: [{ x: -0.2, y: -0.42, z: 0.8, lean: -0.12 }, { x: -0.2, y: 0.42, z: 0.8, lean: -0.12 }, { x: -1.4, y: -0.42, z: 0.8, lean: -0.12 }, { x: -1.4, y: 0.42, z: 0.8, lean: -0.12 }] },
-  { ...heavy, id: 'army_truck', name: 'Army Truck', length: 7.8, mass: 8000, maxSpeed: 26, hp: 900, seats: 6, price: 0, colors: [19, 20], roles: ['military'], model: [...M.boxTruck('olive'), ...M.canopy()] },
+  { ...heavy, id: 'army_truck', towAxles: [0.35, 0.34], name: 'Army Truck', length: 7.8, mass: 8000, maxSpeed: 26, hp: 900, seats: 6, price: 0, colors: [19, 20], roles: ['military'], model: [...M.boxTruck('olive'), ...M.canopy()] },
   { ...heavy, id: 'tank', name: 'Battle Tank', movement: 'tracks', length: 7.6, width: 3.6, height: 2.6, mass: 50000, maxSpeed: 14, accel: 4, brake: 12, reverse: 6, grip: 20, turnRate: 1.1, hp: 3000, seats: 1, armored: true, crushes: true, weapons: ['tank_cannon'], turret: 1.4, price: 0, colors: [20, 19], roles: ['military'], model: M.tank() },
 
   // Aircraft
@@ -114,4 +114,6 @@ export const VEHICLES: VehicleSpec[] = [
   { ...heavy, horn: 'horn_bus', engine: 'engine_diesel', id: 'metro', name: 'L Train', movement: 'rail', length: 14.6, width: 2.9, height: 3.7, mass: 30000, maxSpeed: 18, accel: 1, brake: 1.2, reverse: 0, grip: 50, turnRate: 0, turnIn: 0, hp: 100000, seats: 9, armored: true, crushes: true, price: 0, colors: [0], roles: [], model: M.metro() },
   { ...heavy, id: 'towtruck', name: 'Bayhaven Recovery', length: 8.8, width: 2.5, height: 2.6, seats: 2,
     hp: 650, price: 0, colors: [7], roles: [], model: M.recoveryTruck() },
+  { ...heavy, id: 'wrecker', name: 'Bayhaven Heavy Wrecker', length: 7.4, width: 2.55, height: 3,
+    mass: 13500, seats: 2, hp: 850, price: 0, colors: [11], roles: [], model: M.heavyWrecker() },
 ];

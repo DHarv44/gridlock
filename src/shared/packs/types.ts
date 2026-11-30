@@ -106,6 +106,8 @@ export interface VehicleSpec {
   /** Metres behind the centre that the vehicle pivots on when it turns (its rear axle). Without it,
    *  vehicles turn about their centre (arcade cars). */
   rearAxle?: number;
+  /** Front and rear axle distances for a wheel lift, as fractions of model length. */
+  towAxles?: [number, number];
   /** Truck-style turning: tightest circle at a crawl (m) and most cornering force (m/s²). */
   minTurnRadius?: number;
   maxLateral?: number;

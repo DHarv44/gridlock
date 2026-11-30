@@ -20,11 +20,11 @@ const afloat = (v: Vehicle) => floats(v.spec);
 
 export function resolveContacts(w: World): void {
   for (const a of w.vehicles.values()) {
-    if (a.towedBy) continue;
+    if (a.towedBy && !a.liftedEnd) continue;
     const A = a.body;
     const reach = a.spec.length / 2 + 7;
     w.vehHash.query(A.x, A.y, reach, (b) => {
-      if (b.towedBy || b.id <= a.id || flying(a) !== flying(b) || afloat(a) !== afloat(b)) return;
+      if ((b.towedBy && !b.liftedEnd) || b.towedBy === a.id || a.towedBy === b.id || b.id <= a.id || flying(a) !== flying(b) || afloat(a) !== afloat(b)) return;
       if (flying(a) && Math.abs(a.body.alt - b.body.alt) > 4) return;
       const h = obbVsObb(box(a), box(b));
       if (h) vehicleHit(w, a, b, h);
@@ -76,7 +76,11 @@ function vehicleHit(w: World, a: Vehicle, b: Vehicle, h: Hit): void {
   let ma = a.spec.mass, mb = b.spec.mass;
   if (a.spec.crushes && !b.spec.crushes) mb *= 0.1;
   if (b.spec.crushes && !a.spec.crushes) ma *= 0.1;
-  const ka = mb / (ma + mb), kb = ma / (ma + mb);
+  // A wheel lift constrains two bodies together. Resolve the other vehicle
+  // against the rig without shifting an axle off the fork after movement.
+  const rigA = a.liftedEnd || a.wheelLoad, rigB = b.liftedEnd || b.wheelLoad;
+  const ka = rigA ? 0 : rigB ? 1 : mb/(ma+mb);
+  const kb = rigB ? 0 : rigA ? 1 : ma/(ma+mb);
   a.body.x += h.nx * h.depth * ka; a.body.y += h.ny * h.depth * ka;
   b.body.x -= h.nx * h.depth * kb; b.body.y -= h.ny * h.depth * kb;
   const vn = (a.body.vx - b.body.vx) * h.nx + (a.body.vy - b.body.vy) * h.ny;

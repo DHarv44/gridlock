@@ -33,5 +33,6 @@ export function drawTow(ctx: CanvasRenderingContext2D, live: import('../../share
   if (!live) return;
   const [x, y] = project(live.x, live.y);
   truck(ctx, x, y, small ? 13 : 20, '#77edff');
-  pins?.push({ x, y, label: live.loaded ? 'Tow truck — returning to impound' : 'Tow truck — responding to pickup' });
+  const name = live.heavy ? 'Heavy wrecker' : 'Tow truck';
+  pins?.push({ x, y, label: name + (live.loaded ? ' — returning to impound' : ' — responding to pickup') });
 }

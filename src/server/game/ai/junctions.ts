@@ -11,7 +11,7 @@ import type { DriveState, Vehicle } from '../entities';
 import type { World } from '../world';
 
 /** Vehicles that can occupy road space, including a grounded helicopter. */
-export const occupiesRoad = (v: Vehicle): boolean => !v.towedBy && !floats(v.spec) && !(flies(v.spec) && v.body.alt > 2);
+export const occupiesRoad = (v: Vehicle): boolean => (!v.towedBy || !!v.liftedEnd) && !floats(v.spec) && !(flies(v.spec) && v.body.alt > 2);
 
 const axisOf = (angle: number): 'h' | 'v' => (Math.abs(Math.cos(angle)) >= Math.abs(Math.sin(angle)) ? 'h' : 'v');
 const inBox = (n: RoadNode, x: number, y: number, pad = 0) => Math.abs(x - n.x) < n.wv / 2 + pad && Math.abs(y - n.y) < n.wh / 2 + pad;
@@ -59,7 +59,7 @@ function turnTouches(v: Vehicle, points: { x: number; y: number }[], o: Vehicle,
 export function obstructedTurn(w: World, v: Vehicle, node: RoadNode, points: { x: number; y: number }[], includeOccupied = false, margin = 0.25, report?: DriveState): boolean {
   let blocked = false;
   w.vehiclesNear(node.x, node.y, Math.max(node.wv,node.wh) + 10, o => {
-    if (blocked || o === v || (!includeOccupied && o.seats[0] && !playerBlocksLane(w, o) && !stalled(w, o)) || !occupiesRoad(o) || Math.hypot(o.body.vx,o.body.vy) > 0.5) return;
+    if (blocked || o === v || o.towedBy === v.id || (!includeOccupied && o.seats[0] && !playerBlocksLane(w, o) && !stalled(w, o)) || !occupiesRoad(o) || Math.hypot(o.body.vx,o.body.vy) > 0.5) return;
     if (turnTouches(v, points, o, margin)) {
       if (report) report.blocker = o.id;
       blocked = true;
@@ -117,7 +117,7 @@ export function mayEnter(w: World, v: Vehicle, node: RoadNode, axis: 'h' | 'v', 
   const r = Math.max(node.wv, node.wh) / 2 + (hasStopSign(node, axis) && node.stopAxis !== 'all' ? 75 : 22);
   let ok = true;
   w.vehiclesNear(node.x, node.y, r, (o) => {
-    if (!ok || o === v || o.wrecked || !occupiesRoad(o)) return;
+    if (!ok || o === v || o.towedBy === v.id || o.wrecked || !occupiesRoad(o)) return;
     if (inBox(node, o.body.x, o.body.y, o.spec.width / 2) && canSkirt(o)) return;
     const crossing = axisOf(o.body.angle) !== axis;
     const moving = Math.hypot(o.body.vx, o.body.vy) > 0.5;
@@ -178,7 +178,7 @@ export function exitClear(w: World, v: Vehicle, node: RoadNode, exit: { x: numbe
     obbVsAabb(x, y, Math.cos(angle), Math.sin(angle), l / 2, width / 2, space);
   // Include tractor centres beyond the reserved space whose trailers can still overlap it.
   w.vehiclesNear(cx, cy, length / 2 + 20, (o) => {
-    if (!ok || o === v || !occupiesRoad(o) || Math.hypot(o.body.vx, o.body.vy) >= 1) return;
+    if (!ok || o === v || o.towedBy === v.id || !occupiesRoad(o) || Math.hypot(o.body.vx, o.body.vy) >= 1) return;
     if (overlaps(o.body.x, o.body.y, o.body.angle, o.spec.length, o.spec.width)) { if (report) report.blocker = o.id; ok = false; return; }
     const trailer = o.spec.trailer;
     if (trailer) {

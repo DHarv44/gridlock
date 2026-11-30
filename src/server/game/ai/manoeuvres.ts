@@ -92,7 +92,7 @@ function throttle(b: Body, speed: number) { return clamp((speed - forwardSpeed(b
 
 function surroundings(w: World, v: Vehicle) {
   const cars: Vehicle[] = [];
-  w.vehiclesNear(v.body.x, v.body.y, 45, o => { if (o !== v && !o.towedBy && o.body.alt < 2) cars.push(o); });
+  w.vehiclesNear(v.body.x, v.body.y, 45, o => { if (o !== v && (!o.towedBy || (o.liftedEnd && o.towedBy !== v.id)) && o.body.alt < 2) cars.push(o); });
   const people: Body[] = [];
   w.pedsNear(v.body.x, v.body.y, 35, p => { if (!p.vehicle && !p.dead) people.push(p.body); });
   return { cars, people };

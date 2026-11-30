@@ -31,7 +31,7 @@ export function playerBlocksLane(w: World, v: Vehicle): boolean {
       lightState(node, horizontal ? 'h' : 'v', w.time) !== 2) return false;
   let queued = false;
   w.vehiclesNear(b.x, b.y, v.spec.length / 2 + 16, o => {
-    if (o === v || o.towedBy || o.body.alt > 2) return;
+    if (o === v || o.towedBy === v.id || (o.towedBy && !o.liftedEnd) || o.body.alt > 2) return;
     const x = o.body.x - b.x, y = o.body.y - b.y;
     const along = x * ax + y * ay;
     if (along > 0 && along < (o.spec.length + v.spec.length) / 2 + 5 &&

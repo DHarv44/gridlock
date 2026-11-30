@@ -32,6 +32,7 @@ function pedFlags(p: Ped): number {
 
 function vehFlags(w: World, v: Vehicle): number {
   let f = 0;
+  if (v.liftedEnd) f |= v.liftedEnd === 1 ? VF.liftFront : VF.liftRear;
   if (v.siren) f |= VF.siren;
   if (v.wrecked) f |= VF.wreck;
   if (v.burning >= 0) f |= VF.burning;
@@ -86,7 +87,7 @@ export function buildSnapshot(w: World, pl: Player): S2C {
     const driver = w.peds.get(v.seats[0]);
     const driverId = driver && !driver.player && driver.npcName ? driver.id : 0;
     if (full || !pl.sent.get(v.id)?.endsWith(',' + driverId)) names.push([v.id, driverId ? driver!.npcName! : '']);
-    e.push([v.id, EK.Veh, v.type, r2(v.body.x), r2(v.body.y), a2(v.body.angle), v.color, vehFlags(w, v), a2(v.body.alt), a2(v.turret), dmg, v.spec.trailer ? a2(v.trailer) : 0, driverId]);
+    e.push([v.id, EK.Veh, v.type, r2(v.body.x), r2(v.body.y), a2(v.body.angle), v.color, vehFlags(w, v), a2(v.body.alt), a2(v.turret), dmg, v.spec.trailer ? a2(v.trailer) : 0, driverId, ...(v.forkReach ? [a2(v.forkReach),a2(v.forkHeight ?? 0)] : [])]);
     // Riders sit in plain sight (bikes, open-top cars): sent as peds carrying the vehicle and the seat they're on.
     const saddles = v.spec.saddles;
     if (saddles) {

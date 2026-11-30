@@ -95,6 +95,11 @@ export interface Ped {
 
 export interface Vehicle {
   towedBy?: number;
+  liftedEnd?: 1 | -1; // End held by the wheel lift, positive for the front axle.
+  forkReach?: number; // Deployed axle cradle, metres behind the cab centre.
+  forkHeight?: number;
+  wheelLoad?: number; // Entity rolling behind a heavy wrecker.
+  recoveryPose?: { x: number; y: number; angle: number }; // Next low-speed manoeuvre step.
   recoveryDriver?: number;
   feeder?: { next: number; dwell: number };
   vin: string;

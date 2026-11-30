@@ -1,0 +1,135 @@
+import { towAxle } from '../../../shared/sim/wheelLift';
+import { angleDiff, rectContains } from '../../../shared/math';
+import type { Yard } from '../../../shared/world/impound';
+import { laneOf } from '../ai/route';
+import { driveTo } from '../ai/driving';
+import { clearBody, forkDistance, offset, type Pose } from '../ai/wheelLift';
+import { holdWrecker, manoeuvre } from '../ai/wreckerManoeuvre';
+import type { Ped, Vehicle } from '../entities';
+import type { World } from '../world';
+
+export interface HeavyRecovery {
+  phase: 'depart' | 'approach' | 'stage' | 'hook' | 'lift' | 'haul' | 'deliver' | 'lower';
+  attempt?: number; goal?: Pose; hook?: Pose; end?: 1 | -1; lot?: number; elapsed: number; triedAt?: number;
+  from?: Pose;
+}
+
+const dist = (a: Pose, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
+
+function hookup(car: Vehicle, truck: Vehicle, end: 1 | -1, turn: number) {
+  const facing = car.body.angle + (end < 0 ? Math.PI : 0);
+  const axle = offset(car.body, towAxle(car.spec, end));
+  return offset({ ...axle, angle: facing + turn }, forkDistance(truck, car, end));
+}
+
+function street(w: World, yard: Yard) {
+  const seg = w.map.nearestSegment(yard.x, yard.y).seg;
+  const lane = laneOf(w, seg, (seg.axis === 'h' ? -yard.fy : yard.fx) > 0 ? 1 : -1, seg.lanes - 1);
+  const along = (yard.x - lane.sx) * lane.hx + (yard.y - lane.sy) * lane.hy;
+  return { seg, lane, pose: { x: lane.sx + along * lane.hx, y: lane.sy + along * lane.hy, angle: Math.atan2(lane.hy, lane.hx) } };
+}
+
+export function heavyHome(w: World, yard: Yard, truck: Vehicle, driver: Ped, dt: number) {
+  if (dist(truck.body, yard) > 32 && !rectContains(w.city.lots[yard.lot].rect, truck.body.x, truck.body.y)) {
+    const { pose, seg } = street(w, yard);
+    driveTo(w, truck, driver, pose.x, pose.y, dt, { stopAt: 1, ram: false, speed: 12, frontage: seg });
+    return false;
+  }
+  return manoeuvre(w, truck, yard.heavyStandby, dt, { lot: yard.lot });
+}
+
+export function heavyRecovery(w: World, yard: Yard, truck: Vehicle, car: Vehicle, driver: Ped,
+  job: HeavyRecovery, dt: number): boolean {
+  const b = truck.body;
+  switch (job.phase) {
+    case 'depart': {
+      job.goal ??= offset(street(w, yard).pose, truck.spec.length);
+      if (manoeuvre(w, truck, job.goal, dt, { lot: yard.lot })) {
+        job.phase = 'approach'; delete job.goal; driver.ai!.drive = null;
+      }
+      return false;
+    }
+    case 'approach': {
+      if (dist(b, car.body) > 27) {
+        driveTo(w, truck, driver, car.body.x, car.body.y, dt, { stopAt: 9, speed: 14, ram: false, pickup: car });
+        return false;
+      }
+      holdWrecker(truck);
+      const lot = w.map.blockAt(car.body.x, car.body.y)?.lots.find(i =>
+        w.city.lots[i].use === 'parking' && rectContains(w.city.lots[i].rect, car.body.x, car.body.y, 4));
+      job.lot = lot;
+      const paved = (p: Pose) => lot !== undefined || (w.map.onRoad(p.x, p.y) &&
+        w.map.onRoad(p.x + 0.7 * Math.cos(p.angle), p.y + 0.7 * Math.sin(p.angle)) &&
+        w.map.onRoad(p.x - 0.7 * Math.cos(p.angle), p.y - 0.7 * Math.sin(p.angle)));
+      const ends = ([1, -1] as const).flatMap(end => [0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75].map(turn => {
+        const hook = hookup(car, truck, end, turn), goal = offset(hook, 2);
+        return { end, hook, goal, score: dist(b, goal) + Math.abs(turn) * 4 };
+      })).filter(p => paved(p.goal) && paved(p.hook) && clearBody(w, truck, p.goal) && clearBody(w, truck, p.hook))
+        .sort((a, b) => a.score - b.score);
+      if (!ends.length) return false;
+      const attempt = job.attempt ?? 0;
+      // Try the other end next, then the remaining clear approach angles.
+      const other = ends.findIndex(e => e.end !== ends[0].end);
+      if (other > 1) ends.splice(1, 0, ...ends.splice(other, 1));
+      const choice = ends[attempt % ends.length];
+      job.end = choice.end;
+      job.hook = choice.hook;
+      job.goal = choice.goal;
+      job.phase = 'stage';
+      job.triedAt = w.time;
+      return false;
+    }
+    case 'stage':
+      if (manoeuvre(w, truck, job.goal!, dt, { lot: job.lot })) {
+        job.goal = job.hook; job.phase = 'hook';
+      } else if (w.time - job.triedAt! > 28) { job.attempt = (job.attempt ?? 0) + 1; job.phase = 'approach'; }
+      return false;
+    case 'hook':
+      if (dist(offset(job.goal!, -forkDistance(truck, car, job.end!)), offset(car.body, towAxle(car.spec, job.end!))) > 0.35) {
+        job.phase = 'approach'; return false;
+      }
+      if (!manoeuvre(w, truck, job.goal!, dt, { lot: job.lot })) return false;
+      w.registry.leaveSlot(car); car.spot = -1;
+      car.towedBy = truck.id; car.liftedEnd = job.end; truck.wheelLoad = car.id;
+      truck.forkReach = forkDistance(truck, car, job.end!);
+      job.phase = 'lift'; job.elapsed = 0;
+      return false;
+    case 'lift':
+      holdWrecker(truck);
+      job.elapsed = Math.min(1, job.elapsed + dt / 1.5); car.body.alt = 0.32 * job.elapsed;
+      truck.forkHeight = car.body.alt * (1 + Math.abs(towAxle(car.spec, job.end!) / towAxle(car.spec, job.end === 1 ? -1 : 1)));
+      if (job.elapsed === 1) { job.phase = 'haul'; delete job.goal; driver.ai!.drive = null; }
+      return false;
+    case 'haul': {
+      const { pose, seg } = street(w, yard);
+      if (dist(b, pose) > 23 || w.map.nearestSegment(b.x, b.y).seg !== seg) {
+        driveTo(w, truck, driver, pose.x, pose.y, dt, { stopAt: 2, ram: false, speed: 8, load: car, frontage: seg });
+        return false;
+      }
+      job.goal = offset(yard.heavyDrop, forkDistance(truck, car, job.end!) + Math.abs(towAxle(car.spec, job.end!)));
+      job.phase = 'deliver';
+      return false;
+    }
+    case 'deliver': {
+      const loadGoal = { ...yard.heavyDrop, angle: yard.heavyDrop.angle + (job.end === -1 ? Math.PI : 0) };
+      if (!manoeuvre(w, truck, job.goal!, dt, { car, loadGoal, lot: yard.lot })) return false;
+      job.phase = 'lower'; job.elapsed = 0; job.from = { ...car.body };
+      return false;
+    }
+    case 'lower': {
+      holdWrecker(truck);
+      // Once the load is in its bay the fork lowers and slides out.
+      delete truck.wheelLoad;
+      const from = job.from!, to = yard.heavyDrop, angle = to.angle + (job.end === -1 ? Math.PI : 0);
+      const t = Math.min(1, job.elapsed + dt / 1.5);
+      const pose = {
+        x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t,
+        angle: from.angle + angleDiff(from.angle, angle) * t
+      };
+      if (!clearBody(w, car, pose, truck)) return false;
+      Object.assign(car.body, pose, { alt: 0.32 * (1 - t), vx: 0, vy: 0, av: 0 }); job.elapsed = t;
+      truck.forkHeight = car.body.alt * (1 + Math.abs(towAxle(car.spec, job.end!) / towAxle(car.spec, job.end === 1 ? -1 : 1)));
+      return t === 1;
+    }
+  }
+}

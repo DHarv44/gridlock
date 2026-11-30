@@ -127,9 +127,10 @@ export function buildRoadMarkings(scene: THREE.Scene, map: CityMap): void {
 
   const painted = new Set<string>();
   const yard = impound(city);
-  if (yard) {
-    const { x, y } = yard.standby;
-    const length = yard.reserved.length * BAY_WIDTH;
+  if (yard) for (const [pose, spaces] of [[yard.standby, yard.reserved],
+    [yard.heavyStandby, yard.heavyStand], [yard.heavyDrop, yard.heavyBay]] as const) {
+    const { x, y } = pose;
+    const length = spaces.length * BAY_WIDTH;
     const width = yard.fx ? length : BAY_DEPTH;
     const height = yard.fx ? BAY_DEPTH : length;
     const left = x - width / 2, top = y - height / 2;
@@ -137,7 +138,7 @@ export function buildRoadMarkings(scene: THREE.Scene, map: CityMap): void {
     for (const edge of [top, top + height - 0.15]) rect(left, edge, width, 0.15, '#d4ad53');
   }
   for (const [index, spot] of city.parking.entries()) {
-    if (yard && yard.reserved.includes(index)) continue;
+    if (yard && (yard.reserved.includes(index) || yard.heavyStand.includes(index) || yard.heavyBay.includes(index))) continue;
     if (spot.lot === undefined || city.lots[spot.lot].use !== 'parking') continue;
     const horizontal = Math.abs(Math.cos(spot.angle)) > 0.5;
     for (const side of [-1, 1]) {

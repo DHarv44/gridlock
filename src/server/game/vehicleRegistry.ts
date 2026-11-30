@@ -1,3 +1,4 @@
+import { fitsFlatbed } from '../../shared/sim/wheelLift';
 import { needsMultiple, parkingFootprint } from './ai/parkingFootprint';
 import { restrictedCurb } from '../../shared/world/driveway';
 // The room keeps the registration when a parked vehicle leaves an observer's simulation.
@@ -8,7 +9,7 @@ import type { Census } from './census';
 import { obstructsRoad } from './ai/roadObstruction';
 import { impound } from '../../shared/world/impound';
 import type { VehicleSpec } from '../../shared/packs/types';
-import { RULES, SERVICES, VEHICLES } from '../../shared/packs';
+import { RULES, SERVICES, VEHICLES, vehicle } from '../../shared/packs';
 import type { Ped, Vehicle } from './entities';
 import { spawnVehicle } from './factory';
 import type { World } from './world';
@@ -19,7 +20,7 @@ export interface Registration {
   owner: string; parked: Spot; taken: boolean; reported: boolean; disguised: boolean;
   stored?: boolean; slot?: string; parkingSpaces?: number[]; parkedLot?: number;
   towReservation?: number; // Dispatched, awaiting pickup.
-  impoundBay?: number; // Loaded onto the flatbed or awaiting collection.
+  impoundBay?: number; // In transit to the yard or awaiting collection.
   holder?: string; lastDriver?: string;
 }
 export const newVin = () => randomUUID();
@@ -37,6 +38,7 @@ export class VehicleRegistry {
   private districts = new Map<number, number[]>();
   private dealerLots: Rect[] = [];
   private parkingIndices?: Map<string, number>;
+  private heavyCall?: Registration;
   private slots = new Map<string, Registration>();
 
   constructor(private w: World) {
@@ -61,9 +63,19 @@ export class VehicleRegistry {
     return this.parkingIndices.get(x + ',' + y);
   }
   atSlot(slot: string) { return this.slots.get(slot); }
+  reserveTow(r: Registration, bay: number): void {
+    r.towReservation = bay;
+    if (bay === impound(this.w.city)?.heavyBay[0]) this.heavyCall = r;
+  }
   availableParking(spec: VehicleSpec, index: number, vin?: string) {
     const pose = parkingFootprint(this.w, spec, index);
     if (!pose) return;
+    const call = this.heavyCall;
+    if (call && call.vin !== vin && this.records.get(call.vin) === call) {
+      const yard = impound(this.w.city);
+      if (yard && (call.towReservation === yard.heavyBay[0] || call.impoundBay === yard.heavyBay[0]) &&
+        pose.spaces.some(i => yard.heavyBay.includes(i))) return;
+    }
     for (const i of pose.spaces) {
       const owner = this.atSlot('parking:' + i);
       if (owner && owner.vin !== vin) return;
@@ -241,20 +253,18 @@ export class VehicleRegistry {
     for (const r of ordinary) {
       if (!r.taken && r.holder === r.owner) r.parked = { ...r.at };
       r.holder = undefined;
-      if (r.impoundBay !== undefined && yard && !yard.bays.includes(r.impoundBay)) {
-        const free = yard.bays.find(i => !claimed.has(i));
-        // Remap old yard slots even when the new city has fewer spaces.
-        if (free !== undefined) {
-          r.impoundBay = free;
-          claimed.add(free);
-          delete r.slot;
-          this.parkHousehold(r, free);
+      if (r.impoundBay !== undefined && yard) {
+        const spec = VEHICLES.find(v => v.id === r.model)!;
+        const bays = fitsFlatbed(spec,vehicle('towtruck')) ? yard.bays : [yard.heavyBay[0]];
+        const previous = r.impoundBay;
+        const bay = bays.includes(previous) ? previous : bays.find(i => !claimed.has(i));
+        if (bay !== undefined && this.parkHousehold(r,bay,r.slot === 'parking:' + bay ? r.angle : undefined)) {
+          r.impoundBay = bay;
+          claimed.add(bay);
           continue;
         }
-      }
-      if (r.impoundBay !== undefined && yard?.bays.includes(r.impoundBay)) {
-        this.parkHousehold(r, r.impoundBay, r.slot === 'parking:' + r.impoundBay ? r.angle : undefined);
-        continue;
+        // A full or obstructed replacement yard must still retain the VIN.
+        delete r.slot;
       }
       delete r.impoundBay;
       if (r.slot?.startsWith('parking:')) {
@@ -290,7 +300,7 @@ export class VehicleRegistry {
       const i = Number(r.slot!.slice(8));
       r.holder = undefined;
       delete r.parkingSpaces;
-      if (this.parkHousehold(r,i)) continue;
+      if (this.parkHousehold(r,i, r.impoundBay === i ? r.angle : undefined)) continue;
       delete r.slot;
       this.index(r);
       displaced.push(r);
@@ -326,6 +336,7 @@ export class VehicleRegistry {
     // Reserve the original saved bays first, then repair older in-lane registrations.
     for (const r of this.records.values()) {
       const spec = VEHICLES.find(s => s.id === r.model)!;
+      if (r.towReservation !== undefined && r.towReservation === yard?.heavyBay[0]) this.heavyCall = r;
       this.parkReturningTraffic(r, spec);
     }
   }

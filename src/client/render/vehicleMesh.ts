@@ -203,6 +203,7 @@ const animMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 
 export interface VehicleView {
   root: THREE.Group;
+  wheelLift?: {arm: THREE.Mesh; cradle: THREE.Group};
   turret: THREE.Group | null;
   rotors: THREE.Mesh[];
   tailRotors: THREE.Mesh[];
@@ -239,6 +240,19 @@ export function lampMaterial(v: VehicleView, m: THREE.Mesh, on: boolean): THREE.
   return v.dents && m === v.cab.lamps ? (on ? v.dents.lampOn : v.dents.lampOff) : on ? lampMats.on : lampMats.off;
 }
 
+export function animateWheelLift(fork: NonNullable<VehicleView['wheelLift']>, length: number,
+  deployed: number | undefined, height: number | undefined, dt: number) {
+  const anchor = length * 0.39;
+  const reach = (deployed ?? length * 0.52) - anchor;
+  const t = Math.min(1, dt * 7);
+  fork.arm.scale.x += (reach - fork.arm.scale.x) * t;
+  fork.arm.position.x = -anchor - fork.arm.scale.x / 2;
+  fork.cradle.position.x = -anchor - fork.arm.scale.x;
+  fork.cradle.position.y += ((height ?? 0) + 0.09 - fork.cradle.position.y) * t;
+  fork.arm.position.y = (fork.cradle.position.y + 0.38) / 2;
+  fork.arm.rotation.z = Math.atan2(0.38 - fork.cradle.position.y, fork.arm.scale.x);
+}
+
 export function makeVehicle(type: number, colorIdx: number, wrecked: boolean): VehicleView {
   const spec = VEHICLES[type];
   const b = build(type, colorIdx, wrecked);
@@ -251,6 +265,19 @@ export function makeVehicle(type: number, colorIdx: number, wrecked: boolean): V
   if (shiny) root.add(shiny);
   const view: VehicleView = { root, turret: null, rotors: [], tailRotors: [], sirens: [], lamps: [], legs: [], gait: null, trailer: null, key: `${type}:${colorIdx}:${wrecked}`,
     cab: { body, shiny, lamps: null }, dents: null };
+  if (spec.id === 'wrecker') {
+    const material = new THREE.MeshStandardMaterial({color:0x52585a,metalness:0.6,roughness:0.4});
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(1,0.19,0.32),material);
+    const cradle = new THREE.Group();
+    cradle.add(new THREE.Mesh(new THREE.BoxGeometry(0.2,0.16,2.36),material));
+    for (const side of [-1,1]) {
+      const tine = new THREE.Mesh(new THREE.BoxGeometry(0.68,0.14,0.18),material);
+      tine.position.set(-0.25,0,side*1.02); cradle.add(tine);
+    }
+    arm.scale.x=spec.length*0.13; arm.position.set(-spec.length*0.455,0.23,0);
+    cradle.position.set(-spec.length*0.52,0.09,0);
+    root.add(arm,cradle); view.wheelLift={arm,cradle};
+  }
   if (b.lights) { const m = new THREE.Mesh(b.lights, lampMats.off); view.lamps.push(m); view.cab.lamps = m; root.add(m); }
   if (b.trailer && spec.trailer) {
     const pivot = new THREE.Group();

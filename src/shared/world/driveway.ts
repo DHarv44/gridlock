@@ -22,9 +22,10 @@ export function driveways(map: CityMap) {
     const standby = yard?.lot === lot.id ? yard.standby : undefined;
     const span = Math.max(0.05, d - seg.width / 2);
     if (!standby && (span <= 0.05 || span >= 15)) continue;
-    const offset = standby ? (standby.y-a.y)*a.fx - (standby.x-a.x)*a.fy : 0;
-    result.set(lot.id, {...a, span, left: Math.min(0, offset) - DRIVE_WIDTH / 2,
-      right: Math.max(0, offset) + DRIVE_WIDTH / 2, flare: standby ? 3 : 1.5});
+    const sideOf = (p: {x:number; y:number}) => (p.y-a.y)*a.fx - (p.x-a.x)*a.fy;
+    const offsets = yard?.lot === lot.id ? [0, sideOf(yard.standby), sideOf(yard.heavyDrop)] : [0];
+    result.set(lot.id, {...a, span, left: Math.min(...offsets) - DRIVE_WIDTH/2,
+      right: Math.max(...offsets) + DRIVE_WIDTH/2, flare: standby ? 3 : 1.5});
   }
   return result;
 }

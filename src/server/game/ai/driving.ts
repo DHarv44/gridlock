@@ -208,7 +208,7 @@ function clearance(w: World, v: Vehicle, aggressive: boolean, keepGap = false, p
   let blocker = 0, cap = Infinity, ped = false, still = false, stalled = false;
   const look = 14 + Math.abs(forwardSpeed(b)) * 1.1;
   w.vehiclesNear(b.x + c * look / 2, b.y + s * look / 2, look / 2 + 10, (o) => {
-    if (o === v || !occupiesRoad(o)) return;
+    if (o === v || o.towedBy === v.id || !occupiesRoad(o)) return;
     if (o.id === ignore && Math.hypot(o.body.vx, o.body.vy) < 0.5) return;
     const rx = o.body.x - b.x, ry = o.body.y - b.y;
     const f = rx * c + ry * s, l = -rx * s + ry * c;
@@ -261,7 +261,7 @@ function canCreep(w: World, v: Vehicle, blocker: Vehicle): boolean {
 
   let clear = true;
   w.vehiclesNear(b.x, b.y, v.spec.length / 2 + 12, o => {
-    if (!clear || o === v || !occupiesRoad(o)) return;
+    if (!clear || o === v || o.towedBy === v.id || !occupiesRoad(o)) return;
     const other = { x: o.body.x, y: o.body.y, angle: o.body.angle, hl: o.spec.length / 2, hw: o.spec.width / 2 };
     for (const distance of [0, 0.6, 1.2]) {
       const heading = b.angle;
@@ -282,7 +282,7 @@ function laneClear(w: World, v: Vehicle): boolean {
   const lx = b.x + s * 3.8 + c * 10, ly = b.y - c * 3.8 + s * 10;
   let ok = true;
   w.vehiclesNear(lx, ly, 26, (o) => {
-    if (!ok || o === v || !occupiesRoad(o)) return;
+    if (!ok || o === v || o.towedBy === v.id || !occupiesRoad(o)) return;
     const rx = o.body.x - b.x, ry = o.body.y - b.y;
     const f = rx * c + ry * s, l = -rx * s + ry * c;
     if (l < -6 || l > -1.5 || f < -6 || f > 32) return; // only the left lane, beside and ahead
@@ -409,7 +409,7 @@ function unstick(w: World, v: Vehicle, d: DriveState, wanted: number, dt: number
     const rear = v.spec.length / 2 + 2;
     let clear = true;
     w.vehiclesNear(v.body.x - rear * c, v.body.y - rear * s, rear + 7, o => {
-      if (o === v || !occupiesRoad(o)) return;
+      if (o === v || o.towedBy === v.id || !occupiesRoad(o)) return;
       const dx = o.body.x - v.body.x, dy = o.body.y - v.body.y;
       const along = -(dx * c + dy * s), across = Math.abs(-dx * s + dy * c);
       if (along > 0 && along < rear + o.spec.length / 2 && across < (v.spec.width + o.spec.width) / 2 + 0.6) clear = false;
