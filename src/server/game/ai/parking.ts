@@ -1,3 +1,5 @@
+import { hitchOffset } from '../../../shared/sim/physics';
+import { pairedCurbWidth, parkingFootprint, parkedLength } from './parkingFootprint';
 import { BAY_DEPTH, BAY_WIDTH } from '../../../shared/world/parkingLayout';
 import { CURB_BAY_LENGTH, PARK_W } from '../../../shared/world/cityTypes';
 import { SpatialHash } from '../spatial';
@@ -15,46 +17,77 @@ import type { Destination } from './commute';
 const curbByStreet = new WeakMap<Segment, ParkSpot[]>();
 type Pose = { x: number; y: number; angle: number };
 
+function vehicleBoxes(spec: VehicleSpec, pose: Pose, trailerAngle = pose.angle): Obb[] {
+  const boxes = [{...pose,hl:spec.length/2,hw:spec.width/2}];
+  if (spec.trailer) {
+    const hl=spec.trailer.length/2, hitch=hitchOffset(spec);
+    boxes.push({x:pose.x-hitch*Math.cos(pose.angle)-hl*Math.cos(trailerAngle),
+      y:pose.y-hitch*Math.sin(pose.angle)-hl*Math.sin(trailerAngle),
+      angle:trailerAngle,hl,hw:spec.trailer.width/2});
+  }
+  return boxes;
+}
+
 const parkingByCity = new WeakMap<World['city'], SpatialHash<{ id: number }>>();
 
 // A manually parked car has no assigned slot. Test its oriented footprint
 // against nearby marked spaces, including cars backed into a bay.
 export function legallyParked(w: World, car: Vehicle): boolean {
-  const { x, y, angle } = car.body;
+  const { x, y } = car.body;
   const record = w.registry.get(car);
   if (record?.slot?.startsWith('fixed:') && Math.hypot(x - record.parked.x, y - record.parked.y) < 0.5) return true;
+  return occupiedParking(w, car) !== undefined;
+}
+
+export function occupiedParking(w: World, car: Vehicle) {
+  const { x, y } = car.body;
   let index = parkingByCity.get(w.city);
   if (!index) {
     index = new SpatialHash();
     w.city.parking.forEach((spot, id) => index!.insert({ id }, spot.x, spot.y));
     parkingByCity.set(w.city, index);
   }
-  let fits = false;
-  index.query(x, y, CURB_BAY_LENGTH / 2, ({ id }) => {
-    if (fits) return;
+  let found: ReturnType<typeof parkingFootprint>;
+  index.query(x, y, parkedLength(car.spec) + CURB_BAY_LENGTH, ({ id }) => {
+    if (found) return;
+    const placement = parkingFootprint(w,car.spec,id);
+    if (!placement) return;
+    for (const i of placement.spaces) {
+      const claim = i === undefined ? undefined : w.registry.atSlot('parking:' + i);
+      if (claim && claim.vin !== car.vin) return;
+    }
+    const count = placement.spaces.length;
     const spot = w.city.parking[id];
     const curb = spot.lot === undefined;
-    const dx = x - spot.x, dy = y - spot.y;
+    const offset = (parkedLength(car.spec)-car.spec.length)/2;
+    const cx = placement.x-offset*Math.cos(placement.angle), cy = placement.y-offset*Math.sin(placement.angle);
     const c = Math.cos(spot.angle), s = Math.sin(spot.angle);
-    const along = Math.abs(dx * c + dy * s), across = Math.abs(dy * c - dx * s);
-    const cos = Math.abs(Math.cos(angle - spot.angle)), sin = Math.abs(Math.sin(angle - spot.angle));
-    const { length, width } = car.spec;
-    if (2 * along + cos * length + sin * width > (curb ? CURB_BAY_LENGTH : BAY_DEPTH) + 0.1 ||
-        2 * across + sin * length + cos * width > (curb ? PARK_W : BAY_WIDTH) + 0.1) return;
-    fits = !curb || !restrictedCurb(w.map, x, y, cos * length + sin * width);
+    const depth = curb ? CURB_BAY_LENGTH*count : BAY_DEPTH;
+    const width = curb ? (count>1 ? pairedCurbWidth : PARK_W) : BAY_WIDTH*count;
+    for (const box of vehicleBoxes(car.spec,car.body,car.trailer)) {
+      const dx=box.x-cx, dy=box.y-cy, yaw=box.angle-spot.angle;
+      const cos=Math.abs(Math.cos(yaw)), sin=Math.abs(Math.sin(yaw));
+      if (Math.abs(dx*c+dy*s)+cos*box.hl+sin*box.hw > depth/2+0.05 ||
+          Math.abs(dy*c-dx*s)+sin*box.hl+cos*box.hw > width/2+0.05) return;
+      if (curb && restrictedCurb(w.map,box.x,box.y,2*(cos*box.hl+sin*box.hw))) return;
+    }
+    found = placement;
   });
-  return fits;
+  return found;
 }
 
 export function parkingFits(w: World, spec: VehicleSpec, pose: Pose, self?: Vehicle, loader?: Vehicle): boolean {
-  const footprint: Obb = { ...pose, hl: spec.length / 2 + 0.35, hw: spec.width / 2 + 0.15 };
-  if (w.statics.resolveObb({ ...pose }, footprint.hl, footprint.hw)) return false;
-  // The live collection includes cars placed earlier in the same population tick.
+  const boxes=vehicleBoxes(spec,pose);
+  for (const box of boxes) {
+    box.hl += 0.35; box.hw += 0.15;
+    if (w.statics.resolveObb({...box},box.hl,box.hw)) return false;
+  }
   for (const other of w.vehicles.values()) {
     if (other === self || other === loader || other.body.alt > 2) continue;
     for (const at of [other.body, other.parkingTarget]) {
-      if (!at || Math.abs(at.x - pose.x) + Math.abs(at.y - pose.y) > (spec.length + other.spec.length + 4)) continue;
-      if (obbVsObb(footprint, { ...at, hl: other.spec.length / 2, hw: other.spec.width / 2 })) return false;
+      if (!at || Math.abs(at.x-pose.x)+Math.abs(at.y-pose.y) > (parkedLength(spec)+parkedLength(other.spec)+4)*1.5) continue;
+      const obstacles = vehicleBoxes(other.spec, at, at === other.body ? other.trailer : at.angle);
+      if (boxes.some(a => obstacles.some(b => obbVsObb(a,b)))) return false;
     }
   }
   return true;
@@ -99,7 +132,7 @@ export function chooseCurb(w: World, v: Vehicle, goal: Destination) {
   for (const spot of candidates.sort((a, b) => distance(a) - distance(b))) {
     const i = w.registry.parkingIndex(spot.x, spot.y);
     if (restrictedCurb(w.map, spot.x, spot.y, v.spec.length)) continue;
-      if (i === undefined || w.registry.atSlot('parking:' + i)) continue;
-    if (clearParkingApproach(w, v, spot)) return { ...spot, lot: goal.lot };
+    const pose = i === undefined ? undefined : w.registry.availableParking(v.spec,i,v.vin);
+    if (pose && clearParkingApproach(w,v,pose)) return {...pose,lot:goal.lot};
   }
 }

@@ -282,8 +282,8 @@ export class ResidentPool {
           this.w.registry.checkSpot(ped);
           const actual = this.w.registry.location(r);
           if (!r.holder && (r.impoundBay !== undefined || (!r.taken && !r.reported)) && Math.hypot(actual.x - ped.body.x, actual.y - ped.body.y) < 6) {
-            const car = this.w.registry.show(r);
-            if (!car.wrecked && !car.seats[0]) {
+            const car = this.w.registry.showIfClear(r);
+            if (car && !car.wrecked && !car.seats[0]) {
               seatPed(this.w, ped, car, 0);
               this.parking?.assignDriver(ped.resident, car.vin);
               setTask(ped, 'drive');

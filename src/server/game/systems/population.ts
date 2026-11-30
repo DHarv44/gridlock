@@ -268,6 +268,7 @@ export class Population {
       const slot = 'parking:' + si;
       const saved = w.registry.atSlot(slot);
       if (saved) {
+        if (saved.slot !== slot) continue; // Secondary space of a large vehicle.
         const spec = VEHICLES[vehicleIndex(saved.model)];
         const live = w.registry.liveVehicle(saved.vin);
         if (!live && w.vehicles.size >= RULES.vehicleCap) continue;
@@ -291,10 +292,11 @@ export class Population {
       if (!parkingRoll.chance(chance) || w.vehicles.size > RULES.vehicleCap) { this.spotState.set(si, 0); continue; }
       const type = vehicleIndex(w.rng.weighted(z.parked).id);
       if (s.lot === undefined && restrictedCurb(w.map, s.x, s.y, VEHICLES[type].length)) continue;
-      if (!parkingFits(w, VEHICLES[type], s)) continue;
+      const pose = w.registry.availableParking(VEHICLES[type],si);
+      if (!pose || !parkingFits(w,VEHICLES[type],pose)) continue;
       const gang = turfGang(w.map.districtAt(s.x, s.y));
       const tint = gang && VEHICLES[type].roles.includes('gang') ? gangCarColor(gang) ?? -1 : -1;
-      const v = spawnVehicle(w, type, s.x, s.y, s.angle, tint, { slot });
+      const v = spawnVehicle(w, type, pose.x, pose.y, pose.angle, tint, { slot });
       v.spot = si;
       this.spotState.set(si, v.id);
     }

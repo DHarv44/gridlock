@@ -1,10 +1,11 @@
+import { legallyParked } from '../src/server/game/ai/parking';
 import { parkingGoal, yieldToFlatbed } from '../src/server/game/ai/manoeuvres';
 import { updateAi } from '../src/server/game/ai/brain';
 import { driveways } from '../src/shared/world/driveway';
 import { BAY_DEPTH, BAY_WIDTH, DRIVE_WIDTH, lotLayout } from '../src/shared/world/parkingLayout';
 import { Breakables } from '../src/shared/world/breakables';
 import { hasStopSign } from '../src/shared/world/traffic';
-import { STREET_PROPS } from '../src/shared/packs';
+import { STREET_PROPS, VEHICLES } from '../src/shared/packs';
 import assert from 'node:assert/strict';
 import { updateVehicles } from '../src/server/game/systems/movement';
 import { obbVsObb } from '../src/shared/sim/dynamic';
@@ -857,4 +858,93 @@ for (const layout of ['clear', 'signal', 'T']) for (const model of ['sedan', 'va
     }
     assert(taxi.body.x >= exit.sx+5, 'taxi clears the turn after the flatbed leaves');
   }
+}
+
+// One physical vehicle owns both halves even while streamed out. An arriving
+// car also claims the pair before handing it over to its parked registration.
+{
+  const scene = new World(1337);
+  for (const model of ['limo','boxtruck','bus','semi']) {
+    const type = vehicleIndex(model);
+    const first = scene.city.parking.findIndex((p,i) => p.lot === undefined &&
+      (scene.registry.availableParking(VEHICLES[type],i)?.spaces.length ?? 0) > 1);
+    assert(first >= 0);
+    const pose = scene.registry.availableParking(VEHICLES[type],first)!;
+    const car = spawnVehicle(scene,type,pose.x,pose.y,pose.angle,0,{owner:'test:pair'});
+    car.parkingTarget = {...pose,lot:0};
+    const sedan = VEHICLES[vehicleIndex('sedan')];
+    assert.equal(pose.spaces.length, model === 'semi' ? 3 : 2);
+    for (const i of pose.spaces) assert(!scene.registry.availableParking(sedan,i));
+    assert(scene.registry.parkHousehold(scene.registry.get(car)!,first));
+    delete car.parkingTarget;
+    assert(legallyParked(scene,car));
+    const saved = new World(1337);
+    saved.registry.load(structuredClone(scene.registry.save()));
+    assert.equal(saved.registry.atSlot('parking:'+first)?.vin,car.vin);
+    for (const i of pose.spaces) assert.equal(saved.registry.atSlot('parking:'+i)?.vin,car.vin);
+    scene.registry.leaveSlot(car);
+    for (const i of pose.spaces) assert(scene.registry.availableParking(sedan,i));
+    removeVehicle(scene,car);
+  }
+}
+// A limo manoeuvres into a pair of adjacent lot stalls and releases both on departure.
+{
+  const scene = new World(1337);
+  const [id, gate] = [...driveways(scene.map)].find(([id, g]) =>
+    g.fy === 1 && lotLayout(scene.city.lots[id])!.rows === 1 &&
+    lotLayout(scene.city.lots[id])!.count >= 3 && Math.abs(scene.map.nearestNode(g.x,g.y).x-g.x) > 25)!;
+  const layout = lotLayout(scene.city.lots[id])!;
+  const street = scene.map.nearestSegment(gate.x, gate.y).seg;
+  const bays = scene.city.parking.map((spot, index) => ({spot, index})).filter(b => b.spot.lot === id);
+  const goal = {lot: id, street, curb: gate, entrance: gate, pullOver: gate, indoors: false,
+    publicLot: {...layout, street, bays}};
+  const lane = laneOf(scene, street, -1, street.lanes - 1);
+
+  const car = spawnVehicle(scene,vehicleIndex('limo'),gate.x+15,lane.sy,Math.PI,0,{owner:'test:limo'});
+  const driver = spawnPed(scene,pedIndex('civilian'),car.body.x,car.body.y);
+  seatPed(scene,driver,car,0);
+  driver.commute = goal;
+  for (let i=0; i<30*90 && driver.vehicle; i++) {
+    scene.time += 1/30;
+    scene.rebuildHashes();
+    updateAi(scene,1/30);
+    updateVehicles(scene,1/30);
+  }
+  assert(!driver.vehicle && legallyParked(scene,car), 'limo finishes inside its two lot stalls');
+  const record = scene.registry.get(car)!;
+  assert(record.slot && record.parkingSpaces?.length === 2);
+  const primary = record.slot, secondary = 'parking:'+record.parkingSpaces[1];
+  assert.equal(scene.registry.atSlot(primary),record);
+  assert.equal(scene.registry.atSlot(secondary),record);
+  seatPed(scene,driver,car,0);
+  assert(!scene.registry.atSlot(primary) && !scene.registry.atSlot(secondary));
+  driver.commute = undefined;
+  for (let i=0; i<30*90 && car.departureBay !== undefined; i++) {
+    scene.time += 1/30;
+    scene.rebuildHashes();
+    cruise(scene,car,driver,1/30);
+    updateVehicles(scene,1/30);
+  }
+  assert(car.departureBay === undefined && scene.map.onRoad(car.body.x,car.body.y),
+    'limo leaves its paired stalls and rejoins traffic');
+}
+
+// A straight tractor and trailer spans five adjacent perpendicular stalls.
+// Occupying even an interior stall breaks the run.
+{
+  const scene = new World(1337);
+  const rig = VEHICLES[vehicleIndex('semi')], sedan = VEHICLES[vehicleIndex('sedan')];
+  const anchor = scene.city.parking.findIndex((p,i) => p.lot !== undefined &&
+    scene.registry.availableParking(rig,i)?.spaces.length === 5);
+  assert(anchor >= 0);
+  const pose = scene.registry.availableParking(rig,anchor)!;
+  const truck = spawnVehicle(scene,vehicleIndex('semi'),pose.x,pose.y,pose.angle,0,{owner:'test:rig'});
+  assert(legallyParked(scene,truck));
+  truck.trailer += Math.PI/2;
+  assert(!legallyParked(scene,truck),'an articulated trailer must also stay between the stripes');
+  removeVehicle(scene,truck);
+  const middle = pose.spaces[2], spot = scene.city.parking[middle];
+  spawnVehicle(scene,vehicleIndex('sedan'),spot.x,spot.y,spot.angle,0,{owner:'test:neighbour',slot:'parking:'+middle});
+  assert(!scene.registry.availableParking(rig,anchor));
+  assert(scene.registry.availableParking(sedan,anchor));
 }

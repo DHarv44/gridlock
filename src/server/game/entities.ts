@@ -99,7 +99,7 @@ export interface Vehicle {
   vin: string;
   authorizedDriver?: number;
   departureBay?: number;
-  parkingTarget?: { x: number; y: number; angle: number; lot: number };
+  parkingTarget?: { index?: number; spaces?: number[]; x: number; y: number; angle: number; lot: number };
   id: number;
   kind: 'veh';
   type: number;

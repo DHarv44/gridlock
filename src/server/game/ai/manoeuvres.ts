@@ -266,7 +266,7 @@ export function finishParking(w: World, v: Vehicle, pose: ParkingPose, dt: numbe
     return false;
   }
   if (state?.pose !== pose) {
-    const angle = parkedAngle(v.vin, v.body.angle, pose.angle);
+    const angle = (v.parkingTarget?.spaces?.length ?? 0) > 1 ? pose.angle : parkedAngle(v.vin, v.body.angle, pose.angle);
     const hx = Math.cos(angle), hy = Math.sin(angle);
     const step = waypoint(pose.x, pose.y, hx, hy);
     step.docking = true;
@@ -565,10 +565,12 @@ export function enterLot(w: World, v: Vehicle, goal: Destination, dt: number): b
     if (!aisleTurn(w, v, id, lot, true)) return yieldAtEntrance(w, v, goal, id, lot, dt);
     entranceWait.delete(v);
     apronRetreats.delete(v);
-    const bay = lot.bays.find(({ spot, index }) => v.spec.length <= BAY_DEPTH && v.spec.width <= BAY_WIDTH &&
-      !w.registry.atSlot('parking:' + index) && parkingFits(w, v.spec, spot, v));
-    if (bay) {
-      const { spot } = bay;
+    let spot;
+    for (const bay of lot.bays) {
+      const pose = w.registry.availableParking(v.spec,bay.index,v.vin);
+      if (pose && parkingFits(w,v.spec,pose,v)) { spot = pose; break; }
+    }
+    if (spot) {
       v.parkingTarget = { ...spot, lot: goal.lot };
       const laneX = lot.x + lot.fy * DRIVE_WIDTH / 4, laneY = lot.y - lot.fx * DRIVE_WIDTH / 4;
       const aisleX = lot.fx ? spot.x : laneX, aisleY = lot.fy ? spot.y : laneY;

@@ -1,6 +1,7 @@
+import { needsMultiple, parkingFootprint } from './ai/parkingFootprint';
 import { restrictedCurb } from '../../shared/world/driveway';
 // The room keeps the registration when a parked vehicle leaves an observer's simulation.
-import { parkedAngle, parkingFits } from './ai/parking';
+import { occupiedParking, parkedAngle, parkingFits } from './ai/parking';
 import { randomUUID } from 'node:crypto';
 import { rectContains, type Rect } from '../../shared/math';
 import type { Census } from './census';
@@ -16,7 +17,7 @@ type Spot = { x: number; y: number };
 export interface Registration {
   vin: string; model: string; color: number; hp: number; angle: number; at: Spot;
   owner: string; parked: Spot; taken: boolean; reported: boolean; disguised: boolean;
-  stored?: boolean; slot?: string; parkedLot?: number;
+  stored?: boolean; slot?: string; parkingSpaces?: number[]; parkedLot?: number;
   towReservation?: number; // Dispatched, awaiting pickup.
   impoundBay?: number; // Loaded onto the flatbed or awaiting collection.
   holder?: string; lastDriver?: string;
@@ -60,28 +61,49 @@ export class VehicleRegistry {
     return this.parkingIndices.get(x + ',' + y);
   }
   atSlot(slot: string) { return this.slots.get(slot); }
+  availableParking(spec: VehicleSpec, index: number, vin?: string) {
+    const pose = parkingFootprint(this.w, spec, index);
+    if (!pose) return;
+    for (const i of pose.spaces) {
+      const owner = this.atSlot('parking:' + i);
+      if (owner && owner.vin !== vin) return;
+      for (const v of this.w.vehicles.values()) {
+        const t = v.parkingTarget;
+        if (t && v.vin !== vin && (t.index === i || t.spaces?.includes(i))) return;
+      }
+    }
+    return pose;
+  }
   leaveSlot(v: Vehicle): void {
     const r = this.get(v);
     if (r) this.releaseSlot(r);
   }
   private releaseSlot(r: Registration): void {
     if (r.slot && this.slots.get(r.slot) === r) this.slots.delete(r.slot);
+    for (const i of r.parkingSpaces ?? []) if (this.atSlot('parking:'+i) === r) this.slots.delete('parking:'+i);
+    delete r.parkingSpaces;
     delete r.slot;
   }
 
   private index(r: Registration): void {
     if (r.slot) this.slots.set(r.slot, r);
+    for (const i of r.parkingSpaces ?? []) this.slots.set('parking:'+i,r);
     this.records.set(r.vin, r);
     let list = this.byOwner.get(r.owner);
     if (!list) this.byOwner.set(r.owner, list = new Set());
     list.add(r);
   }
   dealerAt(x: number, y: number) { return this.dealerLots.some(lot => rectContains(lot, x, y)); }
-  parkHousehold(r: Registration, index: number, heading = this.w.city.parking[index].angle): void {
+  parkHousehold(r: Registration, index: number, heading?: number): boolean {
+    const spec = VEHICLES.find(v => v.id === r.model)!;
+    const pose = this.availableParking(spec, index, r.vin);
+    if (!pose || (pose.spaces.length > 1 && !parkingFits(this.w,spec,pose,this.live.get(r.vin)))) return false;
     this.releaseSlot(r);
-    const { x, y } = this.w.city.parking[index];
-    Object.assign(r, { at: { x, y }, parked: { x, y }, angle: heading, slot: 'parking:' + index });
+    const { x, y } = pose;
+    r.parkingSpaces = pose.spaces.length > 1 ? pose.spaces : undefined;
+    Object.assign(r, { at: { x, y }, parked: { x, y }, angle: heading ?? pose.angle, slot: 'parking:' + index });
     this.index(r);
+    return true;
   }
   registrations() { return this.records.values(); }
   owned(owner: string) { return this.byOwner.get(owner); }
@@ -95,7 +117,9 @@ export class VehicleRegistry {
       const pool = this.districts.get(this.w.map.districtAt(x, y)) ?? this.households;
       owner = 'house:' + pool[parseInt(v.vin.slice(0, 8), 16) % pool.length];
     }
-    this.index({ vin: v.vin, owner, slot, model: v.spec.id, at: { x, y }, parked: { x, y }, angle,
+    const placement = slot?.startsWith('parking:') ? this.availableParking(v.spec,Number(slot.slice(8)),v.vin) : undefined;
+    if (slot?.startsWith('parking:') && !placement) slot = undefined;
+    this.index({ vin: v.vin, owner, slot, parkingSpaces: placement && placement.spaces.length > 1 ? placement.spaces : undefined, model: v.spec.id, at: { x, y }, parked: { x, y }, angle,
       hp: v.hp, color: v.color, taken: false, reported: false, disguised: false });
     this.live.set(v.vin, v);
   }
@@ -119,13 +143,16 @@ export class VehicleRegistry {
     if (!this.get(v) && !v.recoveryDriver && !v.feeder) this.registerSpawn(v);
     const r = this.get(v);
     if (!r) return;
-    const spot = v.parkingTarget;
-    if (spot && Math.hypot(v.body.x - spot.x, v.body.y - spot.y) < 1.2) {
-      const i = this.parkingIndex(spot.x, spot.y);
-      if (i !== undefined && !this.atSlot('parking:' + i)) {
-        if (p.resident && r.holder === r.owner) r.parkedLot = spot.lot;
+    const manual = !v.parkingTarget && occupiedParking(this.w,v);
+    const spot = v.parkingTarget ?? (manual && manual.spaces.length > 1 ? manual : undefined);
+    const destination = v.parkingTarget?.lot;
+    if (spot && (!v.parkingTarget || Math.hypot(v.body.x - spot.x, v.body.y - spot.y) < 1.2)) {
+      const i = spot.index ?? this.parkingIndex(spot.x, spot.y);
+      if (i !== undefined && this.availableParking(v.spec, i, v.vin)) {
+        if (p.resident && r.holder === r.owner && destination !== undefined) r.parkedLot = destination;
         r.slot = 'parking:' + i;
-        this.slots.set(r.slot, r);
+        r.parkingSpaces = spot.spaces && spot.spaces.length > 1 ? spot.spaces : undefined;
+        this.index(r);
         v.spot = i;
       }
     }
@@ -177,11 +204,22 @@ export class VehicleRegistry {
   }
   load(records: Registration[]): void {
     const displaced: Registration[] = [];
+    const pairedRecords: Registration[] = [];
     const yard = impound(this.w.city);
     // Preserve saved claims before moving older impounds out of the flatbed space.
     const claimed = new Set(records.flatMap(r => [r.impoundBay, r.towReservation,
       r.slot?.startsWith('parking:') ? Number(r.slot.slice(8)) : undefined]));
-    for (const r of records) if (VEHICLES.some(v => v.id === r.model)) {
+    // Load ordinary claims first so upgrading an old single-space truck
+    // cannot displace a saved neighbour.
+    const ordinary: Registration[] = [];
+    for (const r of records) {
+      const spec = VEHICLES.find(v => v.id === r.model);
+      if (!spec) continue;
+      const spot = r.slot?.startsWith('parking:') && this.w.city.parking[Number(r.slot.slice(8))];
+      if (spot && needsMultiple(spec, spot.lot === undefined)) pairedRecords.push(r);
+      else ordinary.push(r);
+    }
+    for (const r of ordinary) {
       if (!r.taken && r.holder === r.owner) r.parked = { ...r.at };
       r.holder = undefined;
       if (r.impoundBay !== undefined && yard && !yard.bays.includes(r.impoundBay)) {
@@ -229,13 +267,24 @@ export class VehicleRegistry {
       }
       this.index(r);
     }
+    for (const r of pairedRecords) {
+      const i = Number(r.slot!.slice(8));
+      r.holder = undefined;
+      delete r.parkingSpaces;
+      if (this.parkHousehold(r,i)) continue;
+      delete r.slot;
+      this.index(r);
+      displaced.push(r);
+    }
     for (const r of displaced) {
       const spec = VEHICLES.find(s => s.id === r.model)!;
       let index = -1, best = 75;
       this.w.city.parking.forEach((spot, i) => {
         const distance = Math.hypot(spot.x - r.at.x, spot.y - r.at.y);
         if (spot.lot !== undefined && spot.lot === impound(this.w.city)?.lot) return;
-        if (distance < best && (spot.lot !== undefined || !restrictedCurb(this.w.map, spot.x, spot.y, spec.length)) && !this.dealerAt(spot.x, spot.y) && !this.atSlot('parking:' + i) && parkingFits(this.w, spec, spot)) {
+        if (distance >= best) return;
+        const pose = this.availableParking(spec,i,r.vin);
+        if (pose && (spot.lot !== undefined || !restrictedCurb(this.w.map, spot.x, spot.y, spec.length)) && !this.dealerAt(spot.x, spot.y) && !this.atSlot('parking:' + i) && parkingFits(this.w, spec, pose)) {
           best = distance; index = i;
         }
       });
@@ -259,6 +308,8 @@ export class VehicleRegistry {
       const distance = (spot.x - x) ** 2 + (spot.y - y) ** 2;
       if (spot.lot === impound(this.w.city)?.lot && spot.lot !== undefined) continue;
       if (distance >= best || this.slots.has('parking:' + i)) continue;
+      const placement = this.availableParking(spec,i,r.vin);
+      if (!placement || !parkingFits(this.w,spec,placement,this.live.get(r.vin))) continue;
       if (spot.lot === undefined && restrictedCurb(this.w.map, spot.x, spot.y, length)) continue;
       const pose = { x: spot.x, y: spot.y, angle: spot.angle };
       if (this.w.statics.resolveObb(pose, length / 2, spec.width / 2)) continue;
@@ -271,12 +322,13 @@ export class VehicleRegistry {
       if (!occupied) { best = distance; index = i; }
     }
     if (index < 0) return;
-    const spot = this.w.city.parking[index];
-    r.at = { x: spot.x, y: spot.y };
-    r.parked = { ...r.at };
-    r.angle = spot.angle;
-    r.slot = 'parking:' + index;
-    this.slots.set(r.slot, r);
+    this.parkHousehold(r,index);
+  }
+  showIfClear(r: Registration): Vehicle | undefined {
+    const live = this.live.get(r.vin);
+    if (live) return live;
+    const spec = VEHICLES.find(v => v.id === r.model);
+    if (spec && parkingFits(this.w,spec,{...r.at,angle:r.angle})) return this.show(r);
   }
   show(r: Registration): Vehicle {
     delete r.stored;
@@ -293,7 +345,7 @@ export class VehicleRegistry {
     for (const r of this.records.values()) {
       const v = this.live.get(r.vin);
       if (v && r.owner.startsWith('player:')) v.owner = owners.get(r.owner) ?? 0;
-      if (!r.stored && !r.slot && !v && this.w.nearestPlayerDist2(r.at.x, r.at.y) < 85 ** 2) this.show(r);
+      if (!r.stored && !r.slot && !v && this.w.nearestPlayerDist2(r.at.x, r.at.y) < 85 ** 2) this.showIfClear(r);
     }
     for (const p of this.w.peds.values()) this.checkSpot(p);
   }

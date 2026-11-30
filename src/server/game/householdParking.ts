@@ -1,6 +1,5 @@
 import { restrictedCurb } from '../../shared/world/driveway';
 import { impound } from '../../shared/world/impound';
-import { BAY_DEPTH, BAY_WIDTH } from '../../shared/world/parkingLayout';
 // A parked household car has a persistent title even when neither end of its trip is streamed.
 import { VEHICLES, ZONES, paletteFor, vehicleIndex } from '../../shared/packs';
 import { Rng } from '../../shared/rng';
@@ -144,13 +143,12 @@ export class HouseholdParking {
       const slot = 'parking:' + i;
       const bay = this.w.city.parking[i];
       if (bay.lot === undefined && restrictedCurb(this.w.map, bay.x, bay.y, spec.length)) continue;
-      if (bay.lot !== undefined && this.w.city.lots[bay.lot].use === 'parking' &&
-          (spec.length > BAY_DEPTH || spec.width > BAY_WIDTH)) continue;
       if (car.slot === slot) { car.parkedLot = lot; return true; }
       // Leave enough room to swing out of a parallel space even at shift change.
       if (bay.lot === undefined && this.crowdedCurb(i, car)) continue;
-      if (this.w.registry.atSlot(slot) || this.w.nearestPlayerDist2(bay.x, bay.y) < 70 ** 2 || !parkingFits(this.w, spec, bay)) continue;
-      this.w.registry.parkHousehold(car, i);
+      const pose = this.w.registry.availableParking(spec,i,car.vin);
+      if (!pose || this.w.registry.atSlot(slot) || this.w.nearestPlayerDist2(bay.x, bay.y) < 70 ** 2 || !parkingFits(this.w, spec, pose)) continue;
+      if (!this.w.registry.parkHousehold(car, i)) continue;
       car.parkedLot = lot;
       return true;
     }
