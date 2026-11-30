@@ -1,9 +1,10 @@
 // Collects many copies of one geometry (position, scale, yaw, colour) into InstancedMeshes,
 // split into map tiles so the renderer (and the shadow pass) can frustum-cull each tile.
 import * as THREE from 'three';
+import { markBuilding } from './buildingPicking';
 import { ownInstance } from './hideable';
 
-interface Inst { x: number; y: number; z: number; sx: number; sy: number; sz: number; rot: number; color: string; owner: number }
+interface Inst { x: number; y: number; z: number; sx: number; sy: number; sz: number; rot: number; color: string; owner: number; lot?: number }
 
 export const TILE = 160;
 
@@ -33,12 +34,13 @@ export class Batch {
   private items: Inst[] = [];
   /** Instances added from now on belong to this owner (a building that can be hidden; -1 none). */
   owner = -1;
+  lot?: number;
 
   constructor(private geo: THREE.BufferGeometry, private mat: THREE.Material, private shadows: { cast: boolean; receive: boolean } = { cast: true, receive: true }) {}
 
   /** (x, z) is the ground position in world metres, y the base height. */
   add(x: number, y: number, z: number, sx: number, sy: number, sz: number, color: string, rot = 0): void {
-    this.items.push({ x, y, z, sx, sy, sz, rot, color, owner: this.owner });
+    this.items.push({ x, y, z, sx, sy, sz, rot, color, owner: this.owner, lot: this.lot });
   }
 
   get size(): number {
@@ -55,6 +57,7 @@ export class Batch {
         mesh.setColorAt(i, c.set(it.color));
         if (it.owner >= 0) ownInstance(it.owner, mesh, i, m);
       });
+      if (group.some(it => it.lot !== undefined)) markBuilding(mesh, group.map(it => it.lot));
       mesh.castShadow = this.shadows.cast;
       mesh.receiveShadow = this.shadows.receive;
       mesh.computeBoundingSphere();

@@ -1,6 +1,7 @@
 // In-world storefronts: a lit doorway (or roller door for drive-in services), a coloured fascia
 // along the street side, and a sign board over the sidewalk with the shop's name. Unsold
 // properties get a FOR SALE board out front. Signs lie flat and read north-up from the camera.
+import { markBuilding } from './buildingPicking';
 import * as THREE from 'three';
 import { PROPERTIES, SERVICES } from '../../shared/packs';
 import { signWidth } from '../../shared/world/atms';
@@ -97,6 +98,7 @@ export class Storefronts {
       m.scale.set(sx, sy, sz);
       m.matrixAutoUpdate = false;
       m.updateMatrix();
+      markBuilding(m, lot.id);
       this.scene.add(m);
       return m;
     };
@@ -171,6 +173,7 @@ export class Storefronts {
     group.add(post, board);
     group.position.set(x, 0, y);
     this.scene.add(group);
+    markBuilding(group, lot.id);
     this.forSale.set(place.id, group);
   }
 

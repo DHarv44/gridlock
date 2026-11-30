@@ -1,5 +1,6 @@
 // Ground-floor cutaways. The interior perimeter shares the exterior footprint:
 // show its floor plan only while the building shell is hidden.
+import { markBuilding } from './buildingPicking';
 import * as THREE from 'three';
 import type { City } from '../../shared/world/cityTypes';
 import { FLAT_PROPS as FLAT, type Interior, type PropKind } from '../../shared/world/interiors';
@@ -93,6 +94,7 @@ export class Interiors {
       // Game tables (world/tables.ts) wear green baize.
       for (const p of i.props) if (!furnished.has(p)) add(p.rect, FLAT.has(p.kind) ? 0.06 : 0, p.h, p.kind === 'table' && felt.has(p) ? FELT : PROP[p.kind]);
       box.build(group);
+      markBuilding(group, i.place.lot);
     });
   }
 
@@ -149,6 +151,7 @@ export class Interiors {
     for (const w of fl.walls) add(w.rect, 0, w.h, WALL[i.layout]);
     for (const p of fl.props) add(p.rect, FLAT.has(p.kind) ? 0.05 : 0, Math.max(0.05, p.h), PROP[p.kind]);
     this.scene.add(group);
+    markBuilding(group, i.place.lot);
     this.floor = { key, group };
   }
 

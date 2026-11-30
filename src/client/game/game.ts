@@ -54,6 +54,7 @@ import { atmsOf } from '../../shared/world/atms';
 import { Water } from '../render/water';
 import { type OwnState, type PlayerTag, WorldView } from '../render/worldView';
 import { routeFx } from './fxRouter';
+import type { InspectionTarget } from '../../shared/protocol';
 import { InspectionPanel } from '../hud/inspectionPanel';
 import { makeAimAssist } from './aimAssist';
 import { Steering } from './steering';
@@ -80,7 +81,7 @@ export class Game {
   private predict: Predictor;
   private hud = new Hud();
   private inspector = new InspectionPanel();
-  private selected = 0;
+  private selected: InspectionTarget | null = null;
   private inspectAfter = 0;
   private radar: Minimap;
   private pane = new Pane();
@@ -135,7 +136,7 @@ export class Game {
       if (!this.running || !this.you) return;
       const screenX = this.input.anchorX + (x - this.input.anchorX) / this.cam.scope;
       const screenY = this.input.anchorY + (y - this.input.anchorY) / this.cam.scope;
-      this.selected = this.view.entityAt(this.stage.camera, screenX, screenY);
+      this.selected = this.view.inspectAt(this.stage.camera, screenX, screenY);
       this.inspector.show(null);
       this.inspectAfter = 0;
       this.refreshInspection();
@@ -292,11 +293,11 @@ export class Game {
 
   private refreshInspection(): void {
     if (!this.selected) return;
-    if (!this.store.all.has(this.selected)) {
-      this.selected = 0;
+    if (this.selected.kind === 'entity' && !this.store.all.has(this.selected.id)) {
+      this.selected = null;
       this.inspector.show(null);
     } else if (performance.now() >= this.inspectAfter) {
-      this.conn.send({ t: 'inspect', id: this.selected });
+      this.conn.send({ t: 'inspect', ...this.selected });
       this.inspectAfter = performance.now() + 1000;
     }
   }
@@ -308,9 +309,9 @@ export class Game {
     if (this.jobs.onMessage(m) || this.phone.onMessage(m)) return;
     switch (m.t) {
       case 'inspect':
-        if (m.id === this.selected) {
+        if (this.selected && m.id === this.selected.id && (m.kind ?? 'entity') === this.selected.kind) {
           this.inspector.show(m.info);
-          if (!m.info) this.selected = 0;
+          if (!m.info) this.selected = null;
         }
         break;
       case 's':

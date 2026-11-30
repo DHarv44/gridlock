@@ -60,6 +60,7 @@ export function placeFixtures(rng: Rng, lots: Lot[], blocks: Block[], keepClear:
       if (!f) continue;
       if (!rng.chance(spec.chance)) continue;
       if (spec.site === 'lot') delete lot.building; // it stands in place of the generated building
+      if (spec.buildingName) f.lot = lot.id;
       out.push(f);
       const r = fixtureRect(f);
       (taken.get(lot.id) ?? taken.set(lot.id, []).get(lot.id)!).push(r);
@@ -123,6 +124,7 @@ function atStations(spec: FixtureSpec, si: number, lots: Lot[], stations: { x: n
     }
     if (!placed) continue;
     delete placed.lot.building;
+    if (spec.buildingName) placed.f.lot = placed.lot.id;
     out.push(placed.f);
     taken.set(placed.lot.id, [fixtureRect(placed.f)]);
     keepClear(placed.lot.id, fixtureRect(placed.f));

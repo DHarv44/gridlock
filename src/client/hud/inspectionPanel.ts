@@ -5,14 +5,18 @@ export class InspectionPanel {
 
   constructor() {
     this.panel.className = 'inspection-panel';
-    this.panel.setAttribute('aria-label', 'Selected person or vehicle');
+    this.panel.setAttribute('aria-label', 'Selected person, vehicle, or building');
     this.panel.hidden = true;
     document.getElementById('hud')!.append(this.panel);
   }
 
   show(info: Inspection | null): void {
-    this.panel.hidden = !info;
-    if (!info) return;
+    if (!info) {
+      this.panel.scrollTop = 0;
+      this.panel.hidden = true;
+      return;
+    }
+    this.panel.hidden = false;
     const heading = document.createElement('h2');
     heading.textContent = info.title;
     const details = document.createElement('dl');

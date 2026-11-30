@@ -1,6 +1,9 @@
 import { impoundAt } from '../../shared/world/impound';
 import { towActivity } from './systems/towing';
-import { DISTRICTS, SERVICES, VEHICLES } from '../../shared/packs';
+import { counterClosed, HOURS_LABEL } from '../../shared/shopHours';
+import { groundOf } from '../../shared/world/levels';
+import type { Building } from '../../shared/world/cityTypes';
+import { DISTRICTS, FIXTURES, PROPERTIES, RULES, SERVICES, VEHICLES, vehicleIndex } from '../../shared/packs';
 import type { Inspection } from '../../shared/protocol';
 import type { Census, Household } from './census';
 import type { Ped, TaskName } from './entities';
@@ -57,11 +60,15 @@ function address(w: World, id: number): string {
   return [place, district, 'Lot ' + id].filter(Boolean).join(', ');
 }
 
+function householdVehicles(w: World, house: Household): string[] {
+  return Array.from(w.registry.owned('house:' + house.id) ?? [], car =>
+    VEHICLES.find(model => model.id === car.model)?.name ?? car.model);
+}
+
 function householdRows(w: World, census: Census, house: Household, person?: number): Inspection['rows'] {
   const family = census.residents.filter(r => r.household === house.id && r.id !== person)
     .map(r => (r.identity?.name ?? 'Unknown') + (r.deceased ? ' (deceased)' : ''));
-  const vehicles = Array.from(w.registry.owned('house:' + house.id) ?? [], car =>
-    VEHICLES.find(model => model.id === car.model)?.name ?? car.model);
+  const vehicles = householdVehicles(w, house);
   return [
     ['Family', family.join(', ') || 'No other household members'],
     ['Home', address(w, house.lot) + ', unit ' + house.unit],
@@ -69,12 +76,13 @@ function householdRows(w: World, census: Census, house: Household, person?: numb
   ];
 }
 
+const clock = (minute: number) => String(Math.floor(minute / 60) % 24).padStart(2,'0') + ':' + String(minute % 60).padStart(2,'0');
+
 function personRows(w: World, census: Census, p: Ped): Inspection['rows'] {
   const r = p.resident, house = r && census.households[r.household - 1];
   const gender = r?.identity?.gender ?? p.npcGender;
   const job = r?.job;
   const towOperator = w.vehicles.get(p.vehicle)?.recoveryDriver === p.id;
-  const clock = (minute: number) => String(Math.floor(minute / 60) % 24).padStart(2,'0') + ':' + String(minute % 60).padStart(2,'0');
   return [
     ['Activity', activity(w, p)],
     ['Gender', gender === 'male' ? 'Male' : gender === 'female' ? 'Female' : 'Unknown'],
@@ -101,4 +109,76 @@ export function inspectEntity(w: World, census: Census, id: number): Inspection 
     if (house) rows.push(...householdRows(w, census, house));
   }
   return { title: v.spec.name, rows };
+}
+
+const buildingNames: Record<Building['kind'], string> = {
+  house: 'House', block: 'Building', tower: 'Tower', warehouse: 'Warehouse', hangar: 'Hangar',
+};
+
+export function inspectBuilding(w: World, census: Census, id: number, observer: Ped,
+    propertyOwner: (propertyId: number) => string | undefined): Inspection | null {
+  if (!w.map.hasLot(id)) return null;
+  const lot = w.city.lots[id], building = lot.building;
+  const pos = w.pedPos(observer), at = groundOf(pos.x, pos.y), r = lot.rect;
+  const dx = Math.max(r.x0 - at.x, 0, at.x - r.x1), dy = Math.max(r.y0 - at.y, 0, at.y - r.y1);
+  if (dx * dx + dy * dy > RULES.interestRadius ** 2) return null;
+
+  const structures = w.city.fixtures.flatMap(f => f.lot === id && FIXTURES[f.spec].buildingName ? [FIXTURES[f.spec].buildingName!] : []);
+  if (!building && !structures.length) return null;
+  const service = lot.service === undefined ? undefined : SERVICES[lot.service];
+  const property = lot.property === undefined ? undefined : PROPERTIES[lot.property];
+  const homes = census.households.filter(h => h.lot === id);
+  const title = service?.name ?? property?.name ?? (!building ? (structures.length === 1 ? structures[0] : 'Outbuildings') :
+    building.kind === 'block' && homes.length ? 'Apartment building' : buildingNames[building.kind]);
+  const rows: Inspection['rows'] = [['Address', DISTRICTS[w.city.blocks[lot.block].district].name + ' · Lot ' + id]];
+  const outbuildings = structures.filter(name => name !== title);
+  if (outbuildings.length) rows.push(['On this lot', outbuildings.join(', ')]);
+  if (property && lot.propertyId !== undefined) {
+    const owner = propertyOwner(lot.propertyId);
+    if (owner) rows.push(['Owner', owner]);
+    else rows.push(['For sale', '$' + property.price.toLocaleString('en-US')]);
+    if (property.garage) rows.push(['Garage', property.garage + (property.garage === 1 ? ' space' : ' spaces')]);
+  }
+  const hours = service?.counterHours ?? property?.counterHours;
+  if (hours) rows.push(['Counter hours', (counterClosed(hours, w.gameMinutes) ? 'Closed' : 'Open') + ' · ' + HOURS_LABEL[hours]]);
+
+  const fleet = new Map<string, number>();
+  for (const unit of w.services?.units ?? []) if (unit.lot === id) {
+    const model = VEHICLES[vehicleIndex(unit.model)].name;
+    fleet.set(model, (fleet.get(model) ?? 0) + 1);
+  }
+  if (fleet.size) rows.push(['Service hours', HOURS_LABEL.continuous], ['Assigned vehicles', [...fleet].map(([name, count]) => count + ' × ' + name).join(', ')]);
+
+  const residents = new Map(homes.map(h => [h.id, [] as string[]]));
+  const shifts = new Map<string, { start: number; current: boolean; people: string[] }>();
+  let employees = 0;
+  for (const person of census.residents) {
+    if (person.deceased) continue;
+    const household = residents.get(person.household), job = person.job;
+    if (!household && job?.lot !== id) continue;
+    const name = person.identity?.name ?? 'Resident #' + person.id;
+    household?.push(name);
+    if (job?.lot !== id) continue;
+    employees++;
+    const hours = clock(job.start) + '–' + clock(job.start + job.duration);
+    let shift = shifts.get(hours);
+    if (!shift) {
+      shift = { start: job.start, current: (w.gameMinutes - job.start + 1440) % 1440 < job.duration, people: [] };
+      shifts.set(hours, shift);
+    }
+    const role = job.title ?? (job.role === 'clerk' ? 'Clerk' : undefined);
+    shift.people.push(role ? name + ' (' + role + ')' : name);
+  }
+  for (const home of homes) {
+    const label = homes.length === 1 ? 'Residents' : 'Unit ' + home.unit;
+    rows.push([label, residents.get(home.id)!.join(', ') || 'No current residents']);
+    const vehicles = householdVehicles(w, home);
+    if (vehicles.length) rows.push([homes.length === 1 ? 'Household vehicles' : 'Unit ' + home.unit + ' vehicles', vehicles.join(', ')]);
+  }
+  if (employees || census.addresses.some(a => a.lot === id && a.jobs > 0)) {
+    rows.push(['Employees', String(employees)]);
+    const ordered = [...shifts].sort(([,a], [,b]) => Number(b.current) - Number(a.current) || a.start - b.start);
+    for (const [hours, shift] of ordered) rows.push([hours + (shift.current ? ' (now)' : ''), shift.people.join(', ')]);
+  }
+  return { title, rows };
 }

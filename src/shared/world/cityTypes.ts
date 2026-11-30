@@ -95,7 +95,7 @@ export interface Tree { x: number; y: number; r: number }
 
 /** A placed fixture (world/fixtures.ts): FIXTURES index, its centre, a quarter `turn` (0: its front
  *  faces east, 1 south, 2 west, 3 north), and its colour (for 'body' parts). */
-export interface Fixture { spec: number; x: number; y: number; turn: 0 | 1 | 2 | 3; color: string }
+export interface Fixture { lot?: number; spec: number; x: number; y: number; turn: 0 | 1 | 2 | 3; color: string }
 
 /** Rock in open country (solid, round in plan): a butte or mesa's columns (`mesa`: sheer sides,
  *  flat top), or a lump or boulder; `v` picks one of the drawn shapes. */

@@ -32,7 +32,7 @@ import { buildSnapshot, playerList } from './game/systems/snapshot';
 import { Population } from './game/systems/population';
 import { updateWanted } from './game/systems/wanted';
 import { createCensus, type Census } from './game/census';
-import { inspectEntity } from './game/inspection';
+import { inspectBuilding, inspectEntity } from './game/inspection';
 import { World } from './game/world';
 import type { CharacterSave } from '../shared/packs';
 import { progressOf } from './characters';
@@ -282,8 +282,15 @@ export class Room {
         }
         break;
       case 'inspect': {
-        const info = pl.sent.has(msg.id) ? inspectEntity(this.world, this.census, msg.id) : null;
-        pl.send({ t: 'inspect', id: msg.id, info } satisfies S2C);
+        const kind = msg.kind ?? 'entity';
+        const observer = this.world.peds.get(pl.pid);
+        const info = kind === 'building' && observer
+          ? inspectBuilding(this.world, this.census, msg.id, observer, property => {
+              const key = this.econ.owners.get(property);
+              return key ? this.ownerName(key) : undefined;
+            })
+          : kind === 'entity' && pl.sent.has(msg.id) ? inspectEntity(this.world, this.census, msg.id) : null;
+        pl.send({ t: 'inspect', kind, id: msg.id, info } satisfies S2C);
         break;
       }
       case 'talk': {
@@ -331,9 +338,13 @@ export class Room {
     pl.send({ t: 'profile', p: { garage: pl.garage, owned: pl.owned, felonies: pl.felonies, ...this.business.profileOf(pl) } } satisfies S2C);
   }
 
+  private ownerName(key: string): string {
+    return [...this.world.players.values()].find(p => p.ownerKey === key)?.name ?? this.profiles[key]?.name ??
+      (key.startsWith('character:') ? 'Player-owned' : key.replace(/^guest:/, ''));
+  }
+
   private sendOwners(): void {
-    const names = new Map([...this.world.players.values()].map((p) => [p.ownerKey, p.name]));
-    this.world.broadcast({ t: 'owners', list: this.econ.ownerList((key) => names.get(key) ?? this.profiles[key]?.name ?? key) } satisfies S2C);
+    this.world.broadcast({ t: 'owners', list: this.econ.ownerList(key => this.ownerName(key)) } satisfies S2C);
   }
 
   private storeProfile(pl: Player): void {

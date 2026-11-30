@@ -27,10 +27,11 @@ export type InputMsg = [number, number, number, number, number, number, number, 
 export type BuyKind = 'weapon' | 'ammo' | 'armor' | 'heal' | 'vehicle' | 'property' | 'garage' | 'respray' | 'chop' | 'sell' | 'deposit' | 'withdraw'
   | 'collect' | 'payoff' | 'meet' | 'floor';  // floor: id is the floor to ride to, place the interior index
 
+export interface InspectionTarget { kind: 'entity' | 'building'; id: number }
 export interface Inspection { title: string; rows: [string, string][] }
 
 export type C2S =
-  | { t: 'inspect'; id: number }
+  | { t: 'inspect'; kind?: InspectionTarget['kind']; id: number }
   /** `char`: the player's character from their browser; without it `name` plays an unsaved guest. */
   /** `universe`: the one this page runs (a new room is made in it; a room in another is refused). */
   | { t: 'hello'; v: number; universe: string; name: string; room: string; create: boolean; mode?: string; char?: CharacterSave; resume?: boolean }
@@ -135,7 +136,7 @@ export interface Profile {
 }
 
 export type S2C =
-  | { t: 'inspect'; id: number; info: Inspection | null }
+  | { t: 'inspect'; kind?: InspectionTarget['kind']; id: number; info: Inspection | null }
   | { t: 'welcome'; id: number; room: string; seed: number; maxPlayers: number }
   /** `universe`: the room is in that universe (the page switches to it and asks again). */
   | { t: 'reject'; reason: string; universe?: string }

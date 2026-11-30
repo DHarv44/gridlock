@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { VEHICLES } from '../../shared/packs';
-import { EK } from '../../shared/protocol';
+import { buildingAt } from './buildingPicking';
+import { EK, type InspectionTarget } from '../../shared/protocol';
 import type { EntityStore } from '../net/entities';
 
 type Views = ReadonlyMap<number, { root: THREE.Group }>;
@@ -11,6 +12,20 @@ export class NpcPicker {
   private pointer = new THREE.Vector2();
 
   pick(camera: THREE.Camera, x: number, y: number, store: EntityStore, peds: Views, vehs: Views, shells: THREE.InstancedMesh[]): number {
+    const id = this.entityAlongRay(camera, x, y, store, peds, vehs);
+    return id && !this.aimRay.intersectObjects(shells, false).length ? id : 0;
+  }
+
+  inspect(camera: THREE.Camera, x: number, y: number, store: EntityStore, peds: Views, vehs: Views, scene: THREE.Scene): InspectionTarget | null {
+    const id = this.entityAlongRay(camera, x, y, store, peds, vehs);
+    const lot = buildingAt(this.aimRay, scene);
+    if (lot !== undefined) return { kind: 'building', id: lot };
+    return id ? { kind: 'entity', id } : null;
+  }
+
+  /** Leave the ray bounded by the nearest person or vehicle for the occlusion check. */
+  private entityAlongRay(camera: THREE.Camera, x: number, y: number, store: EntityStore, peds: Views, vehs: Views): number {
+    this.aimRay.far = Infinity;
     this.pointer.set(x, y);
     this.aimRay.setFromCamera(this.pointer, camera);
     let nearest = Infinity, id = 0;
@@ -30,12 +45,7 @@ export class NpcPicker {
         if (vehicle && VEHICLES[entity.data[2]].saddles) nearest += 0.0001;
       }
     }
-    if (id) {
-      this.aimRay.far = nearest;
-      const covered = this.aimRay.intersectObjects(shells, false).length > 0;
-      this.aimRay.far = Infinity;
-      if (covered) return 0;
-    }
+    this.aimRay.far = nearest;
     return id;
   }
 }

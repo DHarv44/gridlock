@@ -140,6 +140,12 @@ export class WorldView {
       this.store, this.peds, this.vehs, this.shells);
   }
 
+  inspectAt(camera: THREE.Camera, x: number, y: number) {
+    if (!this.store) return null;
+    return this.npcPicker.inspect(camera, x / window.innerWidth * 2 - 1, 1 - y / window.innerHeight * 2,
+      this.store, this.peds, this.vehs, this.scene);
+  }
+
   private prune(seen: Set<number>): void {
     for (const [id, v] of this.peds) if (!seen.has(id)) { v.root.removeFromParent(); this.peds.delete(id); this.dropTag(id); }
     for (const [id, v] of this.vehs) if (!seen.has(id)) { this.scene.remove(v.root); this.vehs.delete(id); this.dropCarLabel(id); }

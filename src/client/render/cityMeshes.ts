@@ -8,6 +8,7 @@ import { buildingMaterial, type BuildingUniforms } from './buildingMaterial';
 import { turfGang } from '../../shared/world/gangTurf';
 import { decorate, type DetailBatches, type Mass, massesFor } from './buildingDetail';
 import { type GraffitiSpot, graffitiSpots } from './buildingSpots';
+import { markBuilding } from './buildingPicking';
 import { ownInstance } from './hideable';
 import { Batch, byTile, lambert, UNIT } from './instancing';
 import { buildRocks } from './rocks';
@@ -44,7 +45,7 @@ function wallBases(m: Mass, group: Mass[]): number[] {
   return bases;
 }
 
-type CityMass = Mass & { owner: number; front: number; wallBases: number[] };
+type CityMass = Mass & { lot: number; owner: number; front: number; wallBases: number[] };
 
 export class CityMeshes {
   readonly shells: THREE.InstancedMesh[] = [];
@@ -73,8 +74,8 @@ export class CityMeshes {
       const owner = open.has(bi) ? bi : -1;
       const ms = massesFor(b, city.seed, bi);
       const lot = city.lots[b.lot];
-      masses.push(...ms.map((m) => ({ ...m, owner, front: lot?.front ?? -1, wallBases: wallBases(m, ms) })));
-      for (const batch of Object.values(out)) batch.owner = owner;
+      masses.push(...ms.map((m) => ({ ...m, lot: b.lot, owner, front: lot?.front ?? -1, wallBases: wallBases(m, ms) })));
+      for (const batch of Object.values(out)) { batch.owner = owner; batch.lot = b.lot; }
       const deco = decorate(b, lot, ms, rng, out);
       // Gang turf: the model's paintable spots, for the graffiti layer.
       const gang = lot ? turfGang(city.blocks[lot.block]?.district ?? -1) : null;
@@ -140,6 +141,7 @@ export class CityMeshes {
       mesh.receiveShadow = true;
       mesh.computeBoundingSphere();
       mesh.matrixAutoUpdate = false;
+      markBuilding(mesh, group.map(m => m.lot));
       this.shells.push(mesh);
       scene.add(mesh);
     }

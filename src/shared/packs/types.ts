@@ -151,6 +151,8 @@ export interface FixturePart {
  * corral); none, it can be walked through.
  */
 export interface FixtureSpec {
+  /** Named structure that can be inspected together with its lot. */
+  buildingName?: string;
   id: string;
   site: 'lot' | 'square' | 'yard' | 'wild' | 'station';
   zones: string[];
