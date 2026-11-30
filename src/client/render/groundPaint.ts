@@ -16,6 +16,10 @@ const ASPHALT = '#3b3e43';
 const ASPHALT_ART = '#36393e';
 const WATER = '#1f4250';
 
+function roadSurface(s: Segment): string {
+  return s.trail || !WORLD.modern ? TRAIL() : s.lanes > 1 ? ASPHALT_ART : ASPHALT;
+}
+
 let noise: HTMLCanvasElement | null = null;
 function noisePattern(): HTMLCanvasElement {
   if (noise) return noise;
@@ -97,7 +101,7 @@ export function* paintChunk(map: CityMap, cx: number, cy: number, canvas: HTMLCa
     const x0 = Math.min(s.x0, s.x1) - (s.axis === 'v' ? hw : 0), x1 = Math.max(s.x0, s.x1) + (s.axis === 'v' ? hw : 0);
     const y0 = Math.min(s.y0, s.y1) - (s.axis === 'h' ? hw : 0), y1 = Math.max(s.y0, s.y1) + (s.axis === 'h' ? hw : 0);
     if (!inView(x0, y0, x1, y1)) continue;
-    rect(x0, y0, x1, y1, s.trail || !WORLD.modern ? TRAIL() : s.lanes > 1 ? ASPHALT_ART : ASPHALT);
+    rect(x0, y0, x1, y1, roadSurface(s));
   }
   for (const n of city.nodes) {
     if (!inView(n.x - n.wv, n.y - n.wh, n.x + n.wv, n.y + n.wh)) continue;
@@ -126,10 +130,9 @@ export function* paintChunk(map: CityMap, cx: number, cy: number, canvas: HTMLCa
     ctx.beginPath();
     ctx.moveTo(0,a.left); ctx.lineTo(a.span,a.left-a.flare);
     ctx.lineTo(a.span,a.right+a.flare); ctx.lineTo(0,a.right); ctx.closePath();
-    ctx.fillStyle = '#aba89e'; ctx.fill();
-    ctx.strokeStyle = '#88857c'; ctx.lineWidth = 0.1; ctx.stroke();
-    // Extend the lot asphalt through the sidewalk. The two concrete
-    // flares mark where the raised curb drops to aisle level.
+    ctx.fillStyle = roadSurface(map.nearestSegment(a.x, a.y).seg);
+    ctx.fill();
+    // Carry the parking lot surface through the middle of the flared opening.
     ctx.fillStyle = '#45484d';
     ctx.fillRect(0, a.left, a.span, a.right - a.left);
     ctx.restore();
