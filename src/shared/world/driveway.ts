@@ -46,8 +46,7 @@ export function curbZones(map: CityMap) {
   zonesByMap.set(map, zones);
   if (!WORLD.modern) return zones;
   for (const road of map.city.segs) {
-    // Avenues have no parking lane, but their intersection curbs still need paint.
-    if (road.bridge || road.trail || road.lanes < 1) continue;
+    if (!road.parking || road.bridge || road.trail) continue;
     const h = road.axis === 'h', a = map.city.nodes[road.a], b = map.city.nodes[road.b];
     const from = h ? road.x0 + a.wv/2 : road.y0 + a.wh/2;
     const to = h ? road.x1 - b.wv/2 : road.y1 - b.wh/2;
@@ -61,7 +60,7 @@ export function curbZones(map: CityMap) {
   for (const g of driveways(map).values()) {
     const {seg} = map.nearestSegment(g.x, g.y);
     const intervals = zones.get(seg.id);
-    if (!seg.parking || !intervals) continue;
+    if (!intervals) continue;
     const h = seg.axis === 'h', at = h ? g.x : g.y;
     const along = h ? -g.fy : g.fx;
     const ends = [along*g.left, along*g.right];

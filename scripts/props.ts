@@ -20,14 +20,8 @@ for (const seed of [RULES.citySeed, 42, 99, 7]) {
   const signs = props.towSigns, gates = [...driveways(map).values()];
   const stops = feederRoute(city)?.stops ?? [];
   const zones = curbZones(map);
-  const avenues = city.segs.filter(s => s.lanes > 1 && !s.parking && !s.bridge && !s.trail);
-  check(avenues.length > 0 && avenues.every(s => {
-    const a = city.nodes[s.a], b = city.nodes[s.b];
-    const start = s.axis === 'h' ? s.x0 + a.wv / 2 : s.y0 + a.wh / 2;
-    const end = s.axis === 'h' ? s.x1 - b.wv / 2 : s.y1 - b.wh / 2;
-    return [-1, 1].every(side => [start, end].every(at =>
-      zones.get(s.id)?.some(z => z.side === side && z.from <= at && at <= z.to)));
-  }), `seed ${seed}: avenue corner paint reaches both sides of each junction`);
+  check(city.segs.every(s => s.parking || !zones.has(s.id)),
+    `seed ${seed}: no red curb intervals on roads without parking lanes`);
   const valid = signs.every((s, index) => {
     let clear = true;
     props.near(s.x, s.y, 2, i => {

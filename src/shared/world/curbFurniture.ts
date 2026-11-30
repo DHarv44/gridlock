@@ -45,8 +45,6 @@ export class CurbFurniture {
     const signs: {x:number; y:number; angle:number}[] = [];
     for (const [id,zones] of curbZones(this.map)) {
       const road = this.map.city.segs[id], h = road.axis === 'h';
-      // The avenue has no parking bays. Its red corner paint is sufficient.
-      if (!road.parking) continue;
       const a = this.map.city.nodes[road.a], b = this.map.city.nodes[road.b];
       // Keep even an empty corner clear of the crossing and its landing.
       const start = h ? a.x+a.wv/2+3.5 : a.y+a.wh/2+3.5;
