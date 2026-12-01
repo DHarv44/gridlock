@@ -150,6 +150,47 @@ Four further runs reopened the same busy checkpoint with three observers, using 
 
 In a separate 5,400-tick replay from the same save, both selectors evaluated the same live state on every attempted search. They agreed on all 331 choices, including 272 retained targets. The worst calls measured 0.71 ms before and 0.80 ms after. Across six warmed world constructions per build, median startup rose from 55 to 87 ms on this host with the parking indexes prepared up front.
 
+## Blocked intersections and room streaming
+
+A flatbed approaching a signalized four-way junction could wait on an occupied car anywhere in the crossing. The controller now supplies its intended turn and receiving lane to the same priority check used by civilian traffic. After a sustained physical obstruction it can take a checked side street to its original pickup. In the Bayhaven regression, a second driver queues behind the dispatched flatbed and two occupied sedans remain wedged at the junction.
+
+| Traffic fixture | Previous branch | Updated pickup | Updated delivery |
+| --- | --- | ---: | ---: |
+| Angled cars clear of the truck's lane | Call expired at 304 s | 25 s | 46 s |
+| Angled cars across the receiving lane | Call expired at 304 s | 71 s | 109 s |
+
+Times are simulated seconds from staging the assigned truck upstream. The updated flatbed delivered the same VIN to its reserved bay. The following driver cleared the junction in both cases, without the truck or its follower touching one another or either blocker. A third regression holds both side streets and the intended exit closed for 42 seconds. The truck waits behind the line and finishes the call after the intended lane opens.
+
+For ordinary traffic, a straight segment of a cab's swept path is one oriented rectangle. Articulated wheel-lift loads still track the axle around each bend. Drivers recheck an exhausted optional passing search after six to ten ticks while their normal crossing and signal checks continue. Twelve stopped approaches with every receiving lane blocked and 300 vehicles in the world took 0.161 ms per tick to check before and 0.017 ms after. The 99th percentile fell from 0.459 to 0.136 ms over 3,600 measured ticks following 300 warm-up ticks. The largest single measurement rose from 2.6 to 9.9 ms.
+
+Reopening the busy checkpoint also exposed a burst of resident streaming. A first-tick sweep across roughly 2,900 building occupants took 42 ms. Across the population update, the server bound 164 residents to live pedestrians. When a room reopens with saved occupants or walkers, those two groups now resume in batches with a 1.5 ms target per group per tick. A resident already bound elsewhere or removed since the batch began is checked against live state before spawning. One resident's route calculation can run past the slice target. A separate cold trace caught 240 vehicle registrations becoming live in the first tick. Saved parking now restores up to 16 vehicles per tick, nearest to the current observers first, and skips clearance tests when the fleet is full and nothing can be unloaded. On two timed reopens of the same checkpoint, this reduced the first parked-vehicle update from 55.4 to 2.8 ms.
+
+A curb approach now checks the union of overlapping cab and trailer positions along the straight part of a pull-in. The turning entry and the final bay orientation keep their individual checks. Both implementations agreed on 30,000 seeded placements in each city, including independent reservations, nearby vehicles and trailers. The 99th-percentile approach check fell from 0.044 to 0.036 ms in Bayhaven and from 0.083 to 0.066 ms in Redrock. These are fixed-work measurements of clearance alone.
+
+| Room run | Mean tick | 99th percentile | Worst tick | Ticks over 33.3 ms | People / vehicles at finish |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Full day, previous | 5.36 ms | 16.71 ms | 70.1 ms | 26 | 239 / 302 |
+| Full day, updated | 5.93 ms | 17.54 ms | 147.7 ms | 47 | 215 / 300 |
+| Save pair 1, previous | 7.00 ms | 17.17 ms | 85.5 ms | 6 | 260 / 316 |
+| Save pair 1, updated | 7.18 ms | 18.21 ms | 54.2 ms | 5 | 259 / 312 |
+| Save pair 2, previous | 6.90 ms | 18.13 ms | 73.1 ms | 6 | 260 / 317 |
+| Save pair 2, updated | 7.17 ms | 16.23 ms | 87.4 ms | 9 | 260 / 313 |
+
+Both builds used Node 24 on Linux, Bayhaven seed 1337, three stationary observers and seeded random values and VINs. The full day covered 43,200 ticks and recorded individual NPC decisions on both builds. The save replays timed whole ticks and phases without those probes. Each save replay ran 3,600 ticks from the same mid-day checkpoint. The updated build ran first in pair 1 and second in pair 2. Traffic and population evolve as drivers clear intersections and residents stream in, so final workloads differ.
+
+The full-day runs timed each decision with a microsecond histogram. Counts include early returns.
+
+| Decision | Build | Calls | 99th percentile | Worst | Calls over 33.3 ms |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Curb selection | Previous | 32,190 | 0.146 ms | 4.77 ms | 0 |
+| Curb selection | Updated | 23,570 | 0.175 ms | 2.38 ms | 0 |
+| Junction pass planning | Previous | 2,041,486 | 0.136 ms | 8.74 ms | 0 |
+| Junction pass planning | Updated | 2,107,285 | 0.095 ms | 5.29 ms | 0 |
+
+An intermediate build also sliced occupant and walker updates during ordinary play. One unprofiled full day on that version recorded 39 late ticks and a 172.8 ms worst tick, including 158.4 ms in NPC AI. The final build limits the resident scheduling change to the saved batch on reopen.
+
+On the final full day, NPC AI accounted for 108.5 ms of the slowest 147.7 ms tick. The timer around one pedestrian's update recorded 106.2 ms with its task set to `wander`. That timer includes perception, task execution and any runtime pause during the call. In the two saved-room pairs, deadline misses changed from 6 to 5 and from 6 to 9. The remaining room-wide stutters are visible in both sets of measurements.
+
 ## Repeating the audit
 
 Use `npm run perf -- 4 quiet`, `npm run perf -- 6 busy` or `npm run perf -- 6 ride`. The last two use three observers. Output includes per-minute p95 and p99 tick duration, post-collection heap and the subsystem leading each minute's worst tick. The phase summary also counts which subsystem led each over-budget tick. The registered-vehicle count and on-disk save size help explain growth in rooms with persistent household vehicles.

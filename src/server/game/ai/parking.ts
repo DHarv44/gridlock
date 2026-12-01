@@ -8,7 +8,7 @@ import { obbVsAabb, obbVsCircle, type Box2, type Circle2 } from '../../../shared
 import { SpatialHash } from '../spatial';
 import { restrictedCurb } from '../../../shared/world/driveway';
 // A curb manoeuvre needs space for the whole vehicle between its lane and the curb.
-import { obbVsObb, type Obb } from '../../../shared/sim/dynamic';
+import { boxesOverlap, obbVsObb, type Obb } from '../../../shared/sim/dynamic';
 import type { VehicleSpec } from '../../../shared/packs/types';
 import { angleDiff } from '../../../shared/math';
 import type { Vehicle } from '../entities';
@@ -186,12 +186,23 @@ function clearParkingApproach(w: World, v: Vehicle, pose: Pose): boolean {
   }
   if (!walls.length && !trunks.length && !obstacles.length) return true;
 
-  const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy)));
+  const distance = Math.hypot(dx, dy);
+  const steps = Math.max(1, Math.ceil(distance));
   const turn = angleDiff(b.angle, Math.atan2(dy, dx));
   const boxes = parkingBoxes(v.spec, b, b.angle);
   const hitch = hitchOffset(v.spec);
+  // Once aligned, consecutive footprints overlap lengthwise. Their union is
+  // one longer box for each body. Keep the rotating entry and final bay pose.
+  const stride = distance / steps;
+  const aligned = boxes.every(box => 2 * box.hl >= stride) ? Math.ceil(steps / 3) : steps;
   for (let i = 1; i <= steps; i++) {
-    const t = i / steps;
+    let t = i / steps, extraHalfLength = 0;
+    if (i === aligned && i < steps - 1) {
+      const last = steps - 1;
+      t = (i + last) / (2 * steps);
+      extraHalfLength = (last - i) * stride / 2;
+      i = last;
+    }
     const angle = i === steps ? pose.angle : b.angle + turn * Math.min(1, 3 * t);
     const x = b.x + dx * t, y = b.y + dy * t, c = Math.cos(angle), s = Math.sin(angle);
     const [cab, trailer] = boxes;
@@ -203,9 +214,12 @@ function clearParkingApproach(w: World, v: Vehicle, pose: Pose): boolean {
       trailer.angle = angle;
     }
     for (const box of boxes) {
+      const halfLength = box.hl;
+      box.hl = halfLength + extraHalfLength;
       for (const wall of walls) if (obbVsAabb(box.x, box.y, c, s, box.hl, box.hw, wall)) return false;
       for (const trunk of trunks) if (obbVsCircle(box.x, box.y, c, s, box.hl, box.hw, trunk)) return false;
-      for (const obstacle of obstacles) if (obbVsObb(box, obstacle)) return false;
+      for (const obstacle of obstacles) if (boxesOverlap(box, obstacle)) return false;
+      box.hl = halfLength;
     }
   }
   return true;

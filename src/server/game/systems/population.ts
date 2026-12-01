@@ -22,6 +22,9 @@ import { ResidentPool } from '../residentPool';
 import type { Census } from '../census';
 import { mooredBoats } from './moorings';
 
+// Restore saved building occupants and walkers between normal population refreshes.
+const RESIDENT_RESTORE_MS = 1.5;
+
 /** Gang rides added to the traffic on turf. */
 const GANG_CARS = VEHICLES.filter((v) => v.roles.includes('gang')).map((v) => ({ id: v.id, weight: 2.5 }));
 
@@ -44,11 +47,13 @@ export class Population {
   private spotState = new Map<number, number>();   // parking spot -> vehicle id (0 = rolled empty)
   private spotBuckets = new Map<number, number[]>();
   private timer = 0;
+  private restoringParked: boolean;
 
   private parking?: HouseholdParking;
   private residents?: ResidentPool;
 
   constructor(private w: World, census?: Census, staffServices = false) {
+    this.restoringParked = !w.registry.registrations().next().done;
     if (census) {
       // Older saves can contain a temporary pickup waypoint (-1) as a home/work location.
       // Drop the interrupted trip before household parking and the resident indexes read it.
@@ -56,11 +61,13 @@ export class Population {
         if (r.occupiedLot !== undefined && !w.map.hasLot(r.occupiedLot)) delete r.occupiedLot;
         if (r.walk && !w.map.hasLot(r.walk.lot)) delete r.walk;
       }
+      const restoring = census.residents.some(r => r.walk || r.occupiedLot !== undefined);
       const counters = shopCounters(w, census);
       if (staffServices) w.services = new ServiceRoster(w, census);
       w.registry.setCensus(census);
       if (UNIVERSE.id === 'bayhaven') this.parking = new HouseholdParking(w, census);
       this.residents = new ResidentPool(w, census, this.parking, counters);
+      if (restoring) this.residents.beginRestore();
       if (w.services) w.services.pool = this.residents;
     }
     w.city.parking.forEach((s, i) => {
@@ -127,14 +134,16 @@ export class Population {
   update(dt: number): void {
     this.timer -= dt;
     if (this.timer > 0) {
+      if (this.restoringParked) this.parked();
+      this.residents?.continueRestore(RESIDENT_RESTORE_MS);
       this.residents?.updateHouseholdParking();
       return;
     }
     this.timer = 0.5;
     this.despawn();
     this.w.registry.update();
-    this.residents?.update();
-    this.residents?.resumeWalks();
+    this.residents?.update(RESIDENT_RESTORE_MS);
+    this.residents?.resumeWalks(RESIDENT_RESTORE_MS);
     this.residents?.stationTraffic();
     for (const pl of this.w.players.values()) {
       const p = this.w.peds.get(pl.pid);
@@ -304,6 +313,7 @@ export class Population {
       while (w.vehicles.size >= RULES.vehicleCap && fringe.length) release(...fringe.pop()!);
       return w.vehicles.size < RULES.vehicleCap;
     };
+    let restored = 0;
     const nearby = [...distances].filter(([,d]) => d <= preload ** 2).sort((a,b) => a[1] - b[1]);
     for (const [si] of nearby) {
       const s = w.city.parking[si];
@@ -313,10 +323,18 @@ export class Population {
         if (saved.slot !== slot) continue; // Secondary space of a large vehicle.
         const spec = VEHICLES[vehicleIndex(saved.model)];
         const live = w.registry.liveVehicle(saved.vin);
-        if (!live && (!parkingFits(w, spec, { ...saved.at, angle: saved.angle }) || !roomForCar())) continue;
+        if (!live) {
+          // At a full fleet with nothing to unload, checking every parked
+          // registration against every live vehicle cannot open a slot.
+          if (w.vehicles.size >= RULES.vehicleCap && !fringe.length) continue;
+          if (!parkingFits(w, spec, { ...saved.at, angle: saved.angle }) || !roomForCar()) continue;
+        }
         const v = live ?? w.registry.show(saved);
         v.spot = si;
         this.spotState.set(si, v.id);
+        // A restored district can contain hundreds of parked cars. Stream the
+        // closest first and reconsider observer positions at the next tick.
+        if (!live && this.restoringParked && ++restored >= 16) return;
         continue;
       }
       if (impoundAt(w.city, s.lot)) continue;
@@ -342,7 +360,7 @@ export class Population {
       v.spot = si;
       this.spotState.set(si, v.id);
     }
-
+    this.restoringParked = false;
   }
 
   private fixedSpawns(): void {

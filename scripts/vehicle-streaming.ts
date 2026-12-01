@@ -78,3 +78,33 @@ try {
   assert(!limited.registry.liveVehicle(limited.registry.atSlot('parking:' + farIndex)!.vin));
 } finally { Object.assign(RULES, original); }
 console.log('Nearby parked vehicle wins the final streaming slot.');
+
+// Restore a cluster of saved VINs around the player in several ticks.
+{
+  const saved = new World(1337);
+  const center = saved.city.parking.find(s => saved.city.parking.filter(o =>
+    Math.hypot(o.x-s.x, o.y-s.y) < 95).length > 80)!;
+  const bays = saved.city.parking.map((spot,index) => ({spot,index}))
+    .filter(({spot}) => Math.hypot(spot.x-center.x,spot.y-center.y) < 95)
+    .sort((a,b) => Math.hypot(a.spot.x-center.x,a.spot.y-center.y)-Math.hypot(b.spot.x-center.x,b.spot.y-center.y));
+  const ids: string[] = [], used: {x:number;y:number}[] = [];
+  for (const {spot,index} of bays) {
+    if (used.some(s => Math.hypot(s.x-spot.x,s.y-spot.y)<9)) continue;
+    used.push(spot);
+    const v = spawnVehicle(saved, vehicleIndex('sedan'), spot.x, spot.y, spot.angle, 0,
+      {owner:'house:1', slot:'parking:'+index});
+    ids.push(v.vin); removeVehicle(saved,v,true);
+    if (ids.length===32) break;
+  }
+  assert.equal(ids.length,32);
+  const crowd = new Population(saved);
+  const ped = spawnPed(saved,pedIndex('civilian'),center.x,center.y);
+  const observer = {id:1,pid:ped.id,ownerKey:'returning'} as Player;
+  ped.player=observer; saved.players.set(observer.id,observer);
+  const live = () => ids.filter(id => saved.registry.liveVehicle(id));
+  saved.rebuildHashes(); crowd.update(1/30);
+  assert(live().length>0 && live().length<=16, 'limit parked vehicle work on the first tick');
+  assert(saved.registry.liveVehicle(ids[0]), 'restore the closest VIN first');
+  for (let i=0;i<14;i++) { saved.rebuildHashes(); crowd.update(1/30); }
+  assert.deepEqual(live(),ids, 'restore the remaining VINs before the next half-second population refresh');
+}

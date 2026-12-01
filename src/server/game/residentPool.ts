@@ -34,6 +34,36 @@ function besideVehicle(ped: Ped, car: Vehicle): boolean {
     car.spec.length / 2, car.spec.width / 2, { x: ped.body.x, y: ped.body.y, r: 1.9 });
 }
 
+// Reopening a room can reactivate a whole district at once. Snapshot the saved
+// batch and recheck membership before each visit: a resident may already be live.
+class ResidentSweep {
+  private saved?: Resident[];
+  private index = 0;
+
+  constructor(private members: Set<Resident>, private visit: (r: Resident) => void) {}
+
+  beginRestore(): void {
+    this.saved = Array.from(this.members);
+    this.index = 0;
+  }
+
+  refresh(budgetMs: number): void {
+    if (this.saved) this.continueRestore(budgetMs);
+    else for (const r of this.members) this.visit(r);
+  }
+
+  continueRestore(budgetMs: number): void {
+    if (!this.saved) return;
+    const until = performance.now() + budgetMs;
+    while (this.index < this.saved.length) {
+      const r = this.saved[this.index++];
+      if (this.members.has(r)) this.visit(r);
+      if (performance.now() >= until) break;
+    }
+    if (this.index === this.saved.length) this.saved = undefined;
+  }
+}
+
 export class ResidentPool {
   private cells = new Map<string, { resident: Resident; lot: number }[]>();
   private footGoals = new Map<number, Destination>();
@@ -41,6 +71,19 @@ export class ResidentPool {
   private occupants = new Set<Resident>();
   private walking = new Set<Resident>();
   private active = new Map<number, number>();
+
+  private occupantSweep = new ResidentSweep(this.occupants, r => this.updateOccupant(r));
+  private walkSweep = new ResidentSweep(this.walking, r => this.resumeWalk(r));
+
+  beginRestore(): void {
+    this.occupantSweep.beginRestore();
+    this.walkSweep.beginRestore();
+  }
+
+  continueRestore(budgetMs: number): void {
+    this.occupantSweep.continueRestore(budgetMs);
+    this.walkSweep.continueRestore(budgetMs);
+  }
 
   constructor(private w: World, private census: Census, private parking?: HouseholdParking,
       private counters = new Map<number, ShopCounter>()) {
@@ -104,45 +147,47 @@ export class ResidentPool {
     else this.walking.delete(ped.resident);
   }
 
-  resumeWalks(): void {
+  resumeWalks(budgetMs = Infinity): void {
+    this.walkSweep.refresh(budgetMs);
+  }
+
+  private resumeWalk(r: Resident): void {
     const w = this.w;
-    for (const r of this.walking) {
-      if (w.peds.has(this.active.get(r.id) ?? 0)) continue;
-      if (!r.deceased && r.walk && this.w.gameDay * 1440 + this.w.gameMinutes < r.walk.minute &&
-          scheduledLot(this.census, r, this.w.gameMinutes) === r.walk.lot) continue;
-      const target = scheduledLot(this.census, r, w.gameMinutes);
-      const continuing = r.walk?.lot === target;
-      const pos = r.walk && !r.deceased && (continuing || r.job?.role) ? walkPosition(w, r.walk) : null;
-      if (pos && !continuing) {
-        const goal = footDestination(w, target);
-        if (goal.indoors) goal.entrance = this.indoorPosition(goal, r);
-        const trip = walkingTrip(w, pos, goal);
-        if (Number.isFinite(trip.length)) {
-          r.walk = { ...r.walk!, lot: target, points: trip.points, minute: w.gameDay * 1440 + w.gameMinutes };
-          continue;
-        }
+    if (w.peds.has(this.active.get(r.id) ?? 0)) return;
+    if (!r.deceased && r.walk && this.w.gameDay * 1440 + this.w.gameMinutes < r.walk.minute &&
+        scheduledLot(this.census, r, this.w.gameMinutes) === r.walk.lot) return;
+    const target = scheduledLot(this.census, r, w.gameMinutes);
+    const continuing = r.walk?.lot === target;
+    const pos = r.walk && !r.deceased && (continuing || r.job?.role) ? walkPosition(w, r.walk) : null;
+    if (pos && !continuing) {
+      const goal = footDestination(w, target);
+      if (goal.indoors) goal.entrance = this.indoorPosition(goal, r);
+      const trip = walkingTrip(w, pos, goal);
+      if (Number.isFinite(trip.length)) {
+        r.walk = { ...r.walk!, lot: target, points: trip.points, minute: w.gameDay * 1440 + w.gameMinutes };
+        return;
       }
-      if (!pos) {
-        if (!r.deceased && r.walk && (r.job?.role || continuing)) {
-          r.occupiedLot = r.walk.lot;
-          this.occupants.add(r);
-        }
-        delete r.walk;
-        this.walking.delete(r);
-        continue;
-      }
-      if (!r.job?.role && w.peds.size >= Math.min(RULES.pedCap, w.players.size * RULES.pedCapPerPlayer)) continue;
-      if (w.nearestPlayerDist2(pos.x, pos.y) > RULES.spawnRadius[1] ** 2 || w.map.isWater(pos.x, pos.y)) continue;
-      const probe = { ...pos };
-      if (w.statics.resolveCircle(probe, 0.4)) continue;
-      const arch = r.archetype ? pedIndex(r.archetype) : pedWith('civilian');
-      const ped = spawnPed(w, arch, pos.x, pos.y);
-      const steps = r.walk!.points.slice(pos.index);
-      const crossing = !!steps[0]?.cross && w.map.onRoad(pos.x, pos.y);
-      this.bind(r, ped);
-      if (continuing) resumeRoute(ped, steps, crossing);
-      setTask(ped, 'wander');
     }
+    if (!pos) {
+      if (!r.deceased && r.walk && (r.job?.role || continuing)) {
+        r.occupiedLot = r.walk.lot;
+        this.occupants.add(r);
+      }
+      delete r.walk;
+      this.walking.delete(r);
+      return;
+    }
+    if (!r.job?.role && w.peds.size >= Math.min(RULES.pedCap, w.players.size * RULES.pedCapPerPlayer)) return;
+    if (w.nearestPlayerDist2(pos.x, pos.y) > RULES.spawnRadius[1] ** 2 || w.map.isWater(pos.x, pos.y)) return;
+    const probe = { ...pos };
+    if (w.statics.resolveCircle(probe, 0.4)) return;
+    const arch = r.archetype ? pedIndex(r.archetype) : pedWith('civilian');
+    const ped = spawnPed(w, arch, pos.x, pos.y);
+    const steps = r.walk!.points.slice(pos.index);
+    const crossing = !!steps[0]?.cross && w.map.onRoad(pos.x, pos.y);
+    this.bind(r, ped);
+    if (continuing) resumeRoute(ped, steps, crossing);
+    setTask(ped, 'wander');
   }
 
   // Occupancy and on-foot staff only need the doorway and its sidewalk.
@@ -380,7 +425,7 @@ export class ResidentPool {
 
   private nextHeavyPickup = 0;
   private nextImpoundCheck = 0;
-  update(): void {
+  update(budgetMs = Infinity): void {
     this.staffCounters();
     const heavy = heavyImpound(this.w.city);
     if (this.parking && heavy && this.w.time >= this.nextHeavyPickup) {
@@ -393,53 +438,7 @@ export class ResidentPool {
       this.retrieveImpounds(this.w.registry.registrations(), false);
     }
     this.updateHouseholdParking();
-    for (const r of this.occupants) {
-      if (this.w.peds.has(this.active.get(r.id) ?? 0)) continue;
-      const old = r.occupiedLot;
-      if (old === undefined || r.deceased) { this.occupants.delete(r); continue; }
-      const target = scheduledLot(this.census, r, this.w.gameMinutes);
-      const due = target !== old;
-      const staffJob = r.job?.role ? r.job : undefined;
-      if (staffJob && !due && target === staffJob.lot && workingShift(staffJob.start, this.w.gameMinutes)) continue;
-      const householdCars = staffJob ? undefined : this.parking && this.w.registry.owned('house:' + r.household);
-      const carNearby = due && householdCars && [...householdCars].some(car =>
-        this.w.nearestPlayerDist2(car.parked.x, car.parked.y) < RULES.spawnRadius[1] ** 2);
-      if (householdCars?.size && !carNearby && !this.nearLot(old)) continue;
-      const ride = carNearby ? this.tripCar(r, old, scheduledLot(this.census, r, this.w.gameMinutes)) : undefined;
-      const observedCar = !!ride && this.w.nearestPlayerDist2(ride.parked.x, ride.parked.y) < RULES.spawnRadius[1] ** 2;
-      const origin = this.footGoal(old);
-      const near = this.w.nearestPlayerDist2(origin.entrance.x, origin.entrance.y) < RULES.spawnRadius[1] ** 2;
-      if (staffJob && due && !near) {
-        const goal = footDestination(this.w, target);
-        if (goal.indoors) goal.entrance = this.indoorPosition(goal, r);
-        const trip = walkingTrip(this.w, footDestination(this.w, old).entrance, goal);
-        if (Number.isFinite(trip.length)) {
-          r.walk = { lot: target, points: trip.points, minute: this.w.gameDay * 1440 + this.w.gameMinutes,
-            speed: PEDS[r.archetype ? pedIndex(r.archetype) : pedWith('civilian')].walkSpeed / RULES.gameMinutesPerSecond };
-          this.walking.add(r);
-          delete r.occupiedLot;
-          this.occupants.delete(r);
-          continue;
-        }
-      }
-      if (!near && due && !r.commuteVin && !staffJob) { delete r.occupiedLot; this.occupants.delete(r); continue; }
-      if ((!near && !observedCar) || (!due && !origin.indoors)) continue;
-      // Seated traffic and permanent shop staff used to exhaust the walking
-      // budget indefinitely for a player who stayed on the same block.
-      const cap = Math.min(RULES.pedCap, this.w.players.size * RULES.pedCapPerPlayer);
-      if (!staffJob && this.w.peds.size >= cap) {
-        if (!observedCar || this.w.peds.size >= RULES.pedCap) continue;
-        let walkers = 0;
-        for (const p of this.w.peds.values()) if (!p.vehicle && !p.persistent && !p.player) walkers++;
-        if (walkers >= cap) continue;
-      }
-      const at = origin.indoors ? this.indoorPosition(origin, r) : origin.entrance;
-      const arch = r.archetype ? pedIndex(r.archetype) : pedWith('civilian');
-      const ped = spawnPed(this.w, arch, at.x, at.y);
-      this.bind(r, ped);
-      if (!due) { ped.arrivedAt = old; r.occupiedLot = old; }
-      setTask(ped, 'wander');
-    }
+    this.occupantSweep.refresh(budgetMs);
     for (const [id, pid] of this.active) {
       const ped = this.w.peds.get(pid);
       if (!ped?.resident) { this.active.delete(id); continue; }
@@ -480,6 +479,54 @@ export class ResidentPool {
         this.active.delete(id);
       }
     }
+  }
+
+  private updateOccupant(r: Resident): void {
+    if (this.w.peds.has(this.active.get(r.id) ?? 0)) return;
+    const old = r.occupiedLot;
+    if (old === undefined || r.deceased) { this.occupants.delete(r); return; }
+    const target = scheduledLot(this.census, r, this.w.gameMinutes);
+    const due = target !== old;
+    const staffJob = r.job?.role ? r.job : undefined;
+    if (staffJob && !due && target === staffJob.lot && workingShift(staffJob.start, this.w.gameMinutes)) return;
+    const householdCars = staffJob ? undefined : this.parking && this.w.registry.owned('house:' + r.household);
+    const carNearby = due && householdCars && [...householdCars].some(car =>
+      this.w.nearestPlayerDist2(car.parked.x, car.parked.y) < RULES.spawnRadius[1] ** 2);
+    if (householdCars?.size && !carNearby && !this.nearLot(old)) return;
+    const ride = carNearby ? this.tripCar(r, old, scheduledLot(this.census, r, this.w.gameMinutes)) : undefined;
+    const observedCar = !!ride && this.w.nearestPlayerDist2(ride.parked.x, ride.parked.y) < RULES.spawnRadius[1] ** 2;
+    const origin = this.footGoal(old);
+    const near = this.w.nearestPlayerDist2(origin.entrance.x, origin.entrance.y) < RULES.spawnRadius[1] ** 2;
+    if (staffJob && due && !near) {
+      const goal = footDestination(this.w, target);
+      if (goal.indoors) goal.entrance = this.indoorPosition(goal, r);
+      const trip = walkingTrip(this.w, footDestination(this.w, old).entrance, goal);
+      if (Number.isFinite(trip.length)) {
+        r.walk = { lot: target, points: trip.points, minute: this.w.gameDay * 1440 + this.w.gameMinutes,
+          speed: PEDS[r.archetype ? pedIndex(r.archetype) : pedWith('civilian')].walkSpeed / RULES.gameMinutesPerSecond };
+        this.walking.add(r);
+        delete r.occupiedLot;
+        this.occupants.delete(r);
+        return;
+      }
+    }
+    if (!near && due && !r.commuteVin && !staffJob) { delete r.occupiedLot; this.occupants.delete(r); return; }
+    if ((!near && !observedCar) || (!due && !origin.indoors)) return;
+    // Seated traffic and permanent shop staff used to exhaust the walking
+    // budget indefinitely for a player who stayed on the same block.
+    const cap = Math.min(RULES.pedCap, this.w.players.size * RULES.pedCapPerPlayer);
+    if (!staffJob && this.w.peds.size >= cap) {
+      if (!observedCar || this.w.peds.size >= RULES.pedCap) return;
+      let walkers = 0;
+      for (const p of this.w.peds.values()) if (!p.vehicle && !p.persistent && !p.player) walkers++;
+      if (walkers >= cap) return;
+    }
+    const at = origin.indoors ? this.indoorPosition(origin, r) : origin.entrance;
+    const arch = r.archetype ? pedIndex(r.archetype) : pedWith('civilian');
+    const ped = spawnPed(this.w, arch, at.x, at.y);
+    this.bind(r, ped);
+    if (!due) { ped.arrivedAt = old; r.occupiedLot = old; }
+    setTask(ped, 'wander');
   }
 
   private assign(ped: Ped, resident: Resident): void {

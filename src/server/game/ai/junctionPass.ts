@@ -9,6 +9,9 @@ import { exitClear, mayEnter, obstructedTurn, occupiesRoad } from './junctions';
 type Point = DriveState['pts'][number];
 const bows = [0, LANE_W, -LANE_W, 2 * LANE_W, -2 * LANE_W];
 const searches = new WeakMap<DriveState, { from: Point; end: Point; lane: number; bow: number }>();
+// Stagger retries after an optional passing search fails. Cruise continues
+// checking the ordinary crossing, signals and traffic every tick.
+const failed = new WeakMap<DriveState, { from: Point; end: Point; x: number; y: number; angle: number; until: number }>();
 const active = new WeakMap<DriveState, { back: Point; stop?: Point; line?: Point; original: Point[] }>();
 
 // Round each corner before checking clearance so the driver follows the same
@@ -65,6 +68,12 @@ export function planJunctionPass(w: World, v: Vehicle, d: DriveState, signalHold
   const endIndex = atLine ? 4 : d.pts.findIndex(p => p.stop !== undefined);
   if (endIndex < 1 || endIndex > 4) return false;
   const end = d.pts[endIndex], exit = d.pts[endIndex - 1];
+  const retry = failed.get(d);
+  if (retry) {
+    if (retry.from === d.pts[0] && retry.end === end && w.time < retry.until &&
+        Math.hypot(v.body.x-retry.x, v.body.y-retry.y) < 0.5 && Math.abs(v.body.angle-retry.angle) < 0.08) return false;
+    failed.delete(d);
+  }
   const dx = end.x - exit.x, dy = end.y - exit.y;
   const length = Math.hypot(dx, dy);
   if (!end.axis || length < 15 || Math.hypot(v.body.x - exit.x, v.body.y - exit.y) > 32) return false;
@@ -121,6 +130,7 @@ export function planJunctionPass(w: World, v: Vehicle, d: DriveState, signalHold
     // A wider arc can also lead back into the original exit lane.
     const point = (along: number, offset: number) => ({x: exit.x + along * ax - offset * ay, y: exit.y + along * ay + offset * ax});
     const side = point(0, shift);
+    if (!exitClear(w, v, node, side)) { reason = 'occupied exit lane'; continue; }
     const seconds = 2 + (Math.hypot(v.body.x - exit.x, v.body.y - exit.y) + rejoin) / 3;
     let safe = true;
     for (const o of w.vehicles.values()) {
@@ -134,7 +144,6 @@ export function planJunctionPass(w: World, v: Vehicle, d: DriveState, signalHold
           Math.abs(y * ax - x * ay) < (v.spec.width + o.spec.width) / 2 + 0.6) { safe = false; break; }
     }
     if (!safe) { reason = 'oncoming traffic'; continue; }
-    if (!exitClear(w, v, node, side)) { reason = 'occupied exit lane'; continue; }
     const start = atLine ? 1 : 0;
     const samples = d.pts.slice(start, endIndex).map((p, i, a) => {
       const fraction = (i + 1) / a.length;
@@ -212,5 +221,6 @@ export function planJunctionPass(w: World, v: Vehicle, d: DriveState, signalHold
     }
   }
   searches.delete(d);
+  failed.set(d, { from: d.pts[0], end, x: v.body.x, y: v.body.y, angle: v.body.angle, until: w.time + (6 + v.id % 5) / 30 });
   return rejected(reason);
 }

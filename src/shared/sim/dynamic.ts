@@ -9,6 +9,19 @@ import type { Body } from './physics';
 export interface Obb { x: number; y: number; angle: number; hl: number; hw: number; id?: number }
 export interface Hit { nx: number; ny: number; depth: number }
 
+/** Boolean separating-axis test for clearance checks that do not need a contact normal. */
+export function boxesOverlap(a: Obb, b: Obb): boolean {
+  const dx = a.x - b.x, dy = a.y - b.y;
+  const reach = a.hl + a.hw + b.hl + b.hw;
+  if (Math.abs(dx) > reach || Math.abs(dy) > reach) return false;
+  const ca = Math.cos(a.angle), sa = Math.sin(a.angle), cb = Math.cos(b.angle), sb = Math.sin(b.angle);
+  const parallel = Math.abs(ca * cb + sa * sb), across = Math.abs(ca * sb - sa * cb);
+  return Math.abs(dx * ca + dy * sa) < a.hl + b.hl * parallel + b.hw * across &&
+    Math.abs(dy * ca - dx * sa) < a.hw + b.hl * across + b.hw * parallel &&
+    Math.abs(dx * cb + dy * sb) < b.hl + a.hl * parallel + a.hw * across &&
+    Math.abs(dy * cb - dx * sb) < b.hw + a.hl * across + a.hw * parallel;
+}
+
 /** Separating-axis test of two boxes: the normal points from b toward a, depth is the overlap. */
 export function obbVsObb(a: Obb, b: Obb): Hit | null {
   const dx = a.x - b.x, dy = a.y - b.y;

@@ -2,7 +2,7 @@ import { lightState, hasStopSign } from '../src/shared/world/traffic';
 import { lotLayout } from '../src/shared/world/parkingLayout';
 import { legallyParked } from '../src/server/game/ai/parking';
 import type { Vehicle } from '../src/server/game/entities';
-import { clearFlatbedSide, leaveParking, preparePickupExit, yieldToFlatbed } from '../src/server/game/ai/manoeuvres';
+import { cancelDeparture, clearFlatbedSide, leaveParking, preparePickupExit, yieldToFlatbed } from '../src/server/game/ai/manoeuvres';
 import { driveways, insideApron, restrictedCurb } from '../src/shared/world/driveway';
 import { buildSnapshot } from '../src/server/game/systems/snapshot';
 import { drawTow } from '../src/client/hud/impoundIcon';
@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import { mock, type Mock } from 'node:test';
 import { stepVehicle } from '../src/shared/sim/physics';
 import { obbVsObb } from '../src/shared/sim/dynamic';
-import { cruise, driveTo } from '../src/server/game/ai/driving';
+import { cruise, driveTo, newDrive } from '../src/server/game/ai/driving';
 import { World } from '../src/server/game/world';
 import { impound } from '../src/shared/world/impound';
 import { pedIndex, vehicleIndex, VEHICLES } from '../src/shared/packs';
@@ -994,6 +994,77 @@ for (const control of ['queue', 'red', 'stop']) {
     crossed = truck.body.x > node.x + node.wv/2 + 3;
   }
   assert(crossed, 'tow truck clears the '+control+' approach');
+}
+
+// A dispatched flatbed and a civilian approach two occupied cars wedged
+// diagonally in a signalized box. Test both an open path and a blocked exit.
+for (const scenario of ['clear lane', 'blocked exit', 'all exits blocked']) {
+  const blockedExit = scenario !== 'clear lane';
+  const sealed = scenario === 'all exits blocked';
+  const scene = new World(1337), yard = impound(scene.city)!;
+  const distance = (p: {x: number; y: number}) => Math.hypot(p.x-yard.x, p.y-yard.y);
+  const node = scene.city.nodes.filter(n => n.lights && n.segs.length === 4 && n.wv >= 12 && n.wh >= 12)
+    .sort((a,b) => distance(a)-distance(b))[0];
+  const roads = node.segs.map(id => scene.city.segs[id]);
+  const incoming = roads.find(r => r.axis === 'h' && r.b === node.id)!;
+  const outgoing = roads.find(r => r.axis === 'h' && r.a === node.id)!;
+  const entry = laneOf(scene, incoming, 1, 0), exit = laneOf(scene, outgoing, 1, 0);
+  const target = spawnVehicle(scene, vehicleIndex('sedan'), exit.sx+35, exit.sy, 0, 3, {owner: 'test:stranded'});
+  const record = scene.registry.get(target)!;
+  const dt = 1/30;
+  while (record.towReservation === undefined && scene.time < 120) {
+    scene.time += dt; scene.rebuildHashes(); updateTowing(scene, dt);
+  }
+  const bay = record.towReservation;
+  assert(bay !== undefined, 'flatbed accepted the original call');
+  // Start the assigned unit on the approach. Everything after this uses the
+  // service controller, vehicle physics, contacts and the live impound registry.
+  const truck = [...scene.vehicles.values()].find(v => v.recoveryDriver)!;
+  cancelDeparture(truck);
+  Object.assign(truck.body, {x: entry.ex-18, y: entry.ey, angle: 0, vx: 0, vy: 0, av: 0});
+  const occupied = (x: number, y: number, angle: number) => {
+    const car = spawnVehicle(scene, vehicleIndex('sedan'), x, y, angle);
+    seatPed(scene, spawnPed(scene, pedIndex('civilian'), x, y), car, 0);
+    car.ctl.handbrake = true;
+    return car;
+  };
+  const blockers = blockedExit
+    ? [occupied(exit.sx-2, exit.sy, 1.25), occupied(exit.sx+3, exit.sy, -0.25)]
+    : [occupied(node.x-2, node.y-node.wh/2+2, 1.25), occupied(node.x+3, node.y-node.wh/2+2, -0.25)];
+  const sideQueues = sealed ? roads.filter(r => r.axis === 'v').map(road => {
+    const lane = laneOf(scene, road, road.a === node.id ? 1 : -1, 0);
+    return occupied(lane.sx + 3*lane.hx, lane.sy + 3*lane.hy, Math.atan2(lane.hy, lane.hx));
+  }) : [];
+  const follower = occupied(entry.ex-32, entry.ey, 0), driver = scene.peds.get(follower.seats[0])!;
+  driver.ai!.drive = newDrive(scene, follower);
+  driver.ai!.drive.serviceRoads = [incoming.id, outgoing.id];
+  const box = (v: Vehicle) => ({...v.body, hl: v.spec.length/2, hw: v.spec.width/2});
+  let diverted = false, pickedUp = false, civilianCleared = false;
+  for (let tick = 0; tick < 180/dt && !record.slot; tick++) {
+    if (sealed && tick === 42/dt) {
+      // The two drivers have cleared the planned lane. The side streets are still backed up.
+      Object.assign(blockers[0].body, {x: node.x-2, y: node.y-node.wh/2+2});
+      Object.assign(blockers[1].body, {x: node.x+3, y: node.y-node.wh/2+2});
+    }
+    scene.time += dt; scene.rebuildHashes();
+    cruise(scene, follower, driver, dt); updateTowing(scene, dt); updateVehicles(scene, dt);
+    scene.rebuildHashes();
+    if (sealed && tick < 42/dt) {
+      assert(truck.body.x + truck.spec.length/2 < entry.ex+0.3, 'hold behind the line while all exits are blocked');
+    }
+    for (const car of [...blockers, ...sideQueues]) {
+      assert(!obbVsObb(box(truck), box(car)) && !obbVsObb(box(follower), box(car)), 'clear the wedged cars without contact');
+    }
+    assert(!obbVsObb(box(truck), box(follower)), 'the following driver leaves room for the truck');
+    resolveContacts(scene);
+    if (!pickedUp && !target.towedBy) diverted ||= Math.abs(truck.body.y-node.y) > node.wh/2+4;
+    pickedUp ||= target.towedBy === truck.id;
+    civilianCleared ||= follower.body.x > node.x+node.wv/2+6 || Math.abs(follower.body.y-node.y) > node.wh/2+6;
+    assert(record.slot || activeTow(scene), 'keep the call until delivery');
+  }
+  assert.equal(diverted, blockedExit && !sealed, 'take a side street only when the exit is obstructed');
+  assert(pickedUp && civilianCleared, 'both the tow call and following traffic make progress');
+  assert.equal(record.slot, 'parking:' + bay, 'deliver the dispatched vehicle to the reserved bay');
 }
 
 // A cancelled job left an empty flatbed diagonally on a forecourt. A second

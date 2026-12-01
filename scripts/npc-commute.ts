@@ -63,6 +63,34 @@ const tick = () => { w.time += 1 / 30; w.rebuildHashes(); updateAi(w, 1 / 30); u
 for (let i = 0; i < 50; i++) tick();
 pool.checkpoint(p);
 assert(r.walk);
+// Reopen with a backlog of occupants and saved walkers. A zero time budget
+// permits one visit per sweep so the handoffs are independent of machine speed.
+{
+  const scene = new World(RULES.citySeed);
+  scene.gameMinutes = w.gameMinutes + 2;
+  scene.nearestPlayerDist2 = () => 1;
+  scene.players.set(1, {} as never);
+  const residents: Resident[] = Array.from({length: 7}, (_, i) => ({
+    id: i+1, household: 1, job: {...r.job!},
+    ...(i < 4 ? {occupiedLot: home.lot} : {walk: structuredClone(r.walk!)}),
+  }));
+  const restoring = new ResidentPool(scene, {...census, residents});
+  restoring.beginRestore();
+  restoring.update(0);
+  restoring.resumeWalks(0);
+  assert.equal(scene.peds.size, 2, 'one building occupant and one walker stream in');
+  residents[2].deceased = true;
+  const alreadyHere = spawnPed(scene, pedWith('civilian'), start.curb.x, start.curb.y);
+  restoring.bind(residents[5], alreadyHere);
+  restoring.update(0);
+  restoring.resumeWalks(0);
+  for (let i = 0; i < residents.length; i++) restoring.continueRestore(0);
+  const live = [...scene.peds.values()].map(ped => ped.resident!.id).sort((a,b) => a-b);
+  assert.deepEqual(live, [1,2,4,5,6,7], 'finish the batch, skip the deceased and preserve the existing walker');
+  assert.equal(restoring.live(residents[5]), alreadyHere);
+  assert([...scene.peds.values()].every(ped => ped.commute?.lot === goal.lot), 'streamed workers keep their scheduled destination');
+}
+
 const check = walkPosition(w, r.walk)!;
 assert(Math.hypot(p.body.x - check.x, p.body.y - check.y) < 0.001);
 removePed(w, p);

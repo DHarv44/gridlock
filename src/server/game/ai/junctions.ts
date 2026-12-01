@@ -3,7 +3,7 @@
 import { following, wheelLiftLength, type Pose } from './wheelLift';
 import { hasStopSign } from '../../../shared/world/traffic';
 import { playerBlocksLane } from './roadObstruction';
-import { obbVsObb } from '../../../shared/sim/dynamic';
+import { boxesOverlap, obbVsObb } from '../../../shared/sim/dynamic';
 import { flies, floats } from '../../../shared/sim/kinds';
 import { trailerCentre } from '../../../shared/sim/physics';
 import { obbVsAabb } from '../../../shared/world/shapes';
@@ -61,7 +61,7 @@ function turnTouches(w: World, v: Vehicle, points: { x: number; y: number }[], o
     left = Math.min(left, trailer.x-r); right = Math.max(right, trailer.x+r);
     top = Math.min(top, trailer.y-r); bottom = Math.max(bottom, trailer.y+r);
   }
-  const touches = (box: typeof cab) => obbVsObb(box, obstacle) || (trailer && obbVsObb(box, trailer));
+  const touches = (box: typeof cab) => boxesOverlap(box, obstacle) || (trailer && boxesOverlap(box, trailer));
   let from = v.body as { x: number; y: number };
   for (const to of points) {
     const dx = to.x-from.x, dy = to.y-from.y, length = Math.hypot(dx,dy);
@@ -72,6 +72,16 @@ function turnTouches(w: World, v: Vehicle, points: { x: number; y: number }[], o
       continue;
     }
     cab.angle = Math.atan2(dy,dx);
+    if (!load) {
+      // The cab translates along its own long axis on this segment. Its
+      // complete sweep is one longer oriented box, including both endpoints.
+      cab.x = (from.x + to.x) / 2;
+      cab.y = (from.y + to.y) / 2;
+      cab.hl = (v.spec.length + length) / 2;
+      if (touches(cab)) return true;
+      from = to;
+      continue;
+    }
     const steps = Math.ceil(length);
     for (let i = 1; i <= steps; i++) {
       cab.x = from.x+dx*i/steps; cab.y = from.y+dy*i/steps;
@@ -117,8 +127,8 @@ function toBox(v: Vehicle, n: RoadNode): number {
 export function mayEnter(w: World, v: Vehicle, node: RoadNode, axis: 'h' | 'v', exit: { x: number; y: number } | null, urgent = false, path?: { x: number; y: number }[], report?: DriveState): boolean {
   if (inBox(node, v.body.x, v.body.y)) return true; // already committed: clear the box
   let clear: boolean | undefined;
-  const clearPath = () => !!path && (clear ??= !obstructedTurn(w, v, node, path, true, 0.25, v.wheelLoad ? report : undefined));
-  if (v.wheelLoad && path && !clearPath()) {
+  const clearPath = () => !!path && (clear ??= !obstructedTurn(w, v, node, path, true, 0.25, v.wheelLoad || v.recoveryDriver ? report : undefined));
+  if ((v.wheelLoad || v.recoveryDriver) && path && !clearPath()) {
     arrivals.delete(v);
     return false;
   }
