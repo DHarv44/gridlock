@@ -373,7 +373,7 @@ export class Game {
     ];
     // Other vehicles where they're drawn: your car or ped stops at them instead of clipping in.
     const vt = this.you.mode === Mode.Driver ? this.you.vt : -1;
-    this.predict.obstacles = vehicleObstacles(this.store, own.x, own.y, this.you.vid, vt >= 0 && floats(VEHICLES[vt]), obstacleLead(this.conn.rtt));
+    this.predict.obstacles = vehicleObstacles(this.store, own.x, own.y, this.you.vid, vt >= 0 && floats(VEHICLES[vt]), obstacleLead(this.conn.rtt, this.store.delay));
     this.predict.apply(msg);
     this.conn.send({ t: 'in', i: [msg] });
   }

@@ -9,6 +9,7 @@ import { VEHICLES, vehicleIndex } from '../src/shared/packs';
 import { type InputMsg, Mode, type S2C, TICK_HZ } from '../src/shared/protocol';
 import { DT } from '../src/shared/sim/physics';
 import { Predictor } from '../src/client/game/predict';
+import { EntityStore } from '../src/client/net/entities';
 import type { StreetPropsView } from '../src/client/render/breakables';
 import { Breakables } from '../src/shared/world/breakables';
 import { seatPed, spawnVehicle } from '../src/server/game/factory';
@@ -144,5 +145,43 @@ check(!!crash.hit, 'the crash run really hits the parked car');
 check(crash.worst < 0.5, 'a crash: the client bumps the way the server does (no jump over half a metre)');
 for (const r of [steady, jittery, hitchy, bad]) r.corrections.sort((a, b) => b - a);
 check([steady, jittery, hitchy, bad].every((r) => (r.corrections[1] ?? 0) < 0.5), 'no repeated big jumps (over half a metre)');
+
+/** Other cars as drawn (client/net/entities.ts): one at a steady 15 m/s, its snapshots arriving
+ *  as late as `late()` says (in order), frames at 60 a second. A frame whose step along differs
+ *  from the car's true step by over 15 cm is a visible skip (or a stall). */
+function others(label: string, late: () => number): { skips: number; starved: number; frames: number; delay: number } {
+  seed = 11;
+  let clock = 0;
+  const realNow = performance.now.bind(performance);
+  Object.defineProperty(performance, 'now', { value: () => clock, configurable: true });
+  const store = new EntityStore();
+  const SPEED = 15, SNAP = (1000 / TICK_HZ) * 2;
+  const inbox: { at: number; st: number }[] = [];
+  let arrive = 0, prevX = NaN, prevRt = NaN, skips = 0, starved = 0, frames = 0, lastSt = -1;
+  for (let st = 0; st < 60_000; st += SNAP) { arrive = Math.max(arrive, st + 40 + late()); inbox.push({ at: arrive, st }); }
+  for (clock = 0; clock < 60_000; clock += 1000 / 60) {
+    while (inbox.length && inbox[0].at <= clock) { const s = inbox.shift()!; lastSt = s.st; store.ingest(s.st, [[1, 1, 0, (SPEED * s.st) / 1000, 0, 0, 0, 0, 0, 0, 0, 0]], []); }
+    if (lastSt < 0) continue;
+    store.update();
+    const e = store.all.get(1)!;
+    if (clock > 15_000) {
+      frames++;
+      if (store.renderTime > lastSt) starved++;
+      const want = (SPEED * (store.renderTime - prevRt)) / 1000;
+      if (Math.abs(e.x - prevX - want) > 0.15) skips++;
+    }
+    prevX = e.x; prevRt = store.renderTime;
+  }
+  Object.defineProperty(performance, 'now', { value: realNow, configurable: true });
+  console.log(`  ${label}: ${skips} skips, ${starved} frames past the newest snapshot, of ${frames}; drawn ${Math.round(store.delay)} ms behind`);
+  return { skips, starved, frames, delay: store.delay };
+}
+// As production measured it (2026-12-01, ~110 ms ping): half late by 31 ms or more, one in ten
+// by 62, one in a hundred by 131.
+const prodLate = () => { const r = rnd(); return r < 0.5 ? rnd() * 31 : r < 0.9 ? 31 + rnd() * 31 : r < 0.99 ? 62 + rnd() * 69 : 131 + rnd() * 150; };
+const lan = others('other cars, local network', () => rnd() * 8);
+check(lan.skips === 0 && lan.delay < 110, 'other cars on a local network: smooth, drawn barely behind');
+const prod = others('other cars, production jitter', prodLate);
+check(prod.skips <= prod.frames * 0.005, 'other cars over production\'s jitter: skips under 1 frame in 200');
 console.log(failures ? `${failures} FAILED` : 'all ok');
 process.exit(failures ? 1 : 0);

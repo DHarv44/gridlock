@@ -7,7 +7,7 @@
 // way round for one coming at you). Aircraft up in the air, and boats against things on land (or
 // the other way round), don't meet.
 import { VEHICLES } from '../../shared/packs';
-import { EK, INTERP_DELAY_MS } from '../../shared/protocol';
+import { EK } from '../../shared/protocol';
 import type { Obb } from '../../shared/sim/dynamic';
 import { DT } from '../../shared/sim/physics';
 import { flies, floats } from '../../shared/sim/kinds';
@@ -20,9 +20,10 @@ const NEAR = 30;
 const MAX_LEAD = 0.3;
 
 /** How far ahead (s) of where they're drawn the server has the other vehicles when your input
- *  arrives: the interpolation delay, the round trip, a tick in the server's queue. */
-export function obstacleLead(rttMs: number): number {
-  return Math.min(MAX_LEAD, (INTERP_DELAY_MS + rttMs) / 1000 + DT);
+ *  arrives: the interpolation delay (net/entities.ts `delay`), the round trip, a tick in the
+ *  server's queue. */
+export function obstacleLead(rttMs: number, delayMs: number): number {
+  return Math.min(MAX_LEAD, (delayMs + rttMs) / 1000 + DT);
 }
 
 /** `ownVid`: the vehicle you're in (0 on foot); `afloat`: you're in a boat; `lead`: obstacleLead. */
