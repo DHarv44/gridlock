@@ -17,10 +17,13 @@ import type { Census, Resident } from './census';
 import { workingShift } from '../../shared/shopHours';
 import { hireClerk, type ShopCounter } from './shopStaff';
 import { scheduledLot } from './census';
+import { TICK_HZ } from '../../shared/protocol';
 import type { HouseholdParking } from './householdParking';
 import type { World } from './world';
 
 const CELL = 120;
+const PARKING_SWEEP_SECONDS = 3;
+const PARKING_SLICE_MS = 1.5;
 const WALK_TO_WORK = 160; // metres along the sidewalk route
 const key = (x: number, y: number) => x + ':' + y;
 
@@ -286,8 +289,89 @@ export class ResidentPool {
     }
   }
 
+  private parkingCursor = 0;
+  private nextParkingSweep = 0;
+
+  /** Recheck off-screen households in census order. Read each resident and VIN live:
+   *  either may have streamed in, changed shifts or been claimed since the last slice. */
+  updateHouseholdParking(): void {
+    const residents = this.census.residents;
+    if (!this.parking || !residents.length) return;
+    if (this.parkingCursor === 0) {
+      if (this.w.time < this.nextParkingSweep) return;
+      this.nextParkingSweep = this.w.time + PARKING_SWEEP_SECONDS;
+    }
+    // Aim for one sweep in three seconds. Expensive shifts may take longer.
+    const count = Math.max(8, Math.ceil(residents.length / (PARKING_SWEEP_SECONDS * TICK_HZ)));
+    const end = Math.min(this.parkingCursor + count, residents.length);
+    const deadline = performance.now() + PARKING_SLICE_MS;
+    do {
+      this.updateHousehold(residents[this.parkingCursor++], this.parking);
+    } while (this.parkingCursor < end && performance.now() < deadline);
+    if (this.parkingCursor >= residents.length) this.parkingCursor = 0;
+  }
+
+  private updateHousehold(r: Resident, parking: HouseholdParking): void {
+    if (!r.job || r.job.role || !this.w.registry.owned('house:' + r.household)?.size) return;
+    if (r.deceased || r.walk || this.w.peds.has(this.active.get(r.id) ?? 0)) return;
+    const lot = scheduledLot(this.census, r, this.w.gameMinutes);
+    if (r.occupiedLot === lot) {
+      if (!r.pickupVin || this.w.registry.find(r.pickupVin)?.impoundBay === undefined) parking.releasePickup(r);
+      return;
+    }
+    const previousCar = r.commuteVin && this.w.registry.find(r.commuteVin);
+    if (r.occupiedLot === undefined && previousCar && previousCar.slot && previousCar.parkedLot !== undefined) {
+      r.occupiedLot = previousCar.parkedLot;
+      this.occupants.add(r);
+      if (r.occupiedLot === lot) return;
+    }
+    if (r.occupiedLot === undefined && !previousCar) {
+      r.occupiedLot = lot;
+      this.occupants.add(r);
+      return;
+    }
+    const car = r.occupiedLot === undefined ? previousCar || undefined : this.tripCar(r, r.occupiedLot, lot);
+    if (r.occupiedLot !== undefined && this.nearLot(r.occupiedLot)) return;
+    if (car && this.w.nearestPlayerDist2(car.parked.x, car.parked.y) < RULES.spawnRadius[1] ** 2) {
+      // A driver can stream out between leaving the car and reaching the door.
+      if (r.occupiedLot === undefined && car.slot?.startsWith('parking:') && !car.taken && !car.stored) {
+        const home = this.census.households[r.household - 1].lot;
+        const places = [home, ...(r.job ? [r.job.lot] : [])];
+        const distance = (id: number) => {
+          const door = this.goal(id).entrance;
+          return Math.hypot(car.parked.x - door.x, car.parked.y - door.y);
+        };
+        const origin = car.parkedLot ?? places.sort((a, b) => distance(a) - distance(b))[0];
+        if (car.parkedLot !== undefined || distance(origin) <= 100) {
+          r.occupiedLot = origin;
+          this.occupants.add(r);
+        }
+      }
+      return;
+    }
+    if (!car && r.occupiedLot !== undefined) {
+      parking.releasePickup(r);
+      const trip = walkingTrip(this.w, footDestination(this.w, r.occupiedLot).entrance, footDestination(this.w, lot));
+      if (Number.isFinite(trip.length)) {
+        r.walk = { lot, minute: this.w.gameDay * 1440 + this.w.gameMinutes,
+          speed: PEDS[r.archetype ? pedIndex(r.archetype) : pedWith('civilian')].walkSpeed / RULES.gameMinutesPerSecond,
+          points: trip.points };
+        delete r.occupiedLot;
+        this.occupants.delete(r);
+        this.walking.add(r);
+        return;
+      }
+    }
+    if (!car || car.taken || car.reported || car.stored || parking.park(car, lot)) {
+      parking.releasePickup(r);
+      if (car && car.parkedLot === lot) parking.assignDriver(r, car.vin);
+      r.occupiedLot = lot;
+      this.occupants.add(r);
+    }
+  }
+
   private nextHeavyPickup = 0;
-  private nextParkingUpdate = 0;
+  private nextImpoundCheck = 0;
   update(): void {
     this.staffCounters();
     const heavy = heavyImpound(this.w.city);
@@ -296,68 +380,11 @@ export class ResidentPool {
       const ready = heavy.bays.map(i => this.w.registry.atSlot('parking:' + i)).filter((r): r is Registration => !!r);
       this.retrieveImpounds(ready, true);
     }
-    if (this.parking && this.w.time >= this.nextParkingUpdate) {
-      this.nextParkingUpdate = this.w.time + 3;
+    if (this.parking && this.w.time >= this.nextImpoundCheck) {
+      this.nextImpoundCheck = this.w.time + 3;
       this.retrieveImpounds(this.w.registry.registrations(), false);
-      for (const r of this.census.residents) {
-        if (!r.job || r.job.role || !this.w.registry.owned('house:' + r.household)?.size) continue;
-        if (r.deceased || r.walk || this.w.peds.has(this.active.get(r.id) ?? 0)) continue;
-        const lot = scheduledLot(this.census, r, this.w.gameMinutes);
-        if (r.occupiedLot === lot) {
-          if (!r.pickupVin || this.w.registry.find(r.pickupVin)?.impoundBay === undefined) this.parking.releasePickup(r);
-          continue;
-        }
-        const previousCar = r.commuteVin && this.w.registry.find(r.commuteVin);
-        if (r.occupiedLot === undefined && previousCar && previousCar.slot && previousCar.parkedLot !== undefined) {
-          r.occupiedLot = previousCar.parkedLot;
-          this.occupants.add(r);
-          if (r.occupiedLot === lot) continue;
-        }
-        if (r.occupiedLot === undefined && !previousCar) {
-          r.occupiedLot = lot;
-          this.occupants.add(r);
-          continue;
-        }
-        const car = r.occupiedLot === undefined ? previousCar || undefined : this.tripCar(r, r.occupiedLot, lot);
-        if (r.occupiedLot !== undefined && this.nearLot(r.occupiedLot)) continue;
-        if (car && this.w.nearestPlayerDist2(car.parked.x, car.parked.y) < RULES.spawnRadius[1] ** 2) {
-          // A driver can stream out between leaving the car and reaching the door.
-          if (r.occupiedLot === undefined && car.slot?.startsWith('parking:') && !car.taken && !car.stored) {
-            const home = this.census.households[r.household - 1].lot;
-            const places = [home, ...(r.job ? [r.job.lot] : [])];
-            const distance = (id: number) => {
-              const door = this.goal(id).entrance;
-              return Math.hypot(car.parked.x - door.x, car.parked.y - door.y);
-            };
-            const origin = car.parkedLot ?? places.sort((a, b) => distance(a) - distance(b))[0];
-            if (car.parkedLot !== undefined || distance(origin) <= 100) {
-              r.occupiedLot = origin;
-              this.occupants.add(r);
-            }
-          }
-          continue;
-        }
-        if (!car && r.occupiedLot !== undefined) {
-          this.parking.releasePickup(r);
-          const trip = walkingTrip(this.w, footDestination(this.w, r.occupiedLot).entrance, footDestination(this.w, lot));
-          if (Number.isFinite(trip.length)) {
-            r.walk = { lot, minute: this.w.gameDay * 1440 + this.w.gameMinutes,
-              speed: PEDS[r.archetype ? pedIndex(r.archetype) : pedWith('civilian')].walkSpeed / RULES.gameMinutesPerSecond,
-              points: trip.points };
-            delete r.occupiedLot;
-            this.occupants.delete(r);
-            this.walking.add(r);
-            continue;
-          }
-        }
-        if (!car || car.taken || car.reported || car.stored || this.parking.park(car, lot)) {
-          this.parking.releasePickup(r);
-          if (car && car.parkedLot === lot) this.parking.assignDriver(r, car.vin);
-          r.occupiedLot = lot;
-          this.occupants.add(r);
-        }
-      }
     }
+    this.updateHouseholdParking();
     for (const r of this.occupants) {
       if (this.w.peds.has(this.active.get(r.id) ?? 0)) continue;
       const old = r.occupiedLot;

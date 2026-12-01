@@ -3,6 +3,7 @@ import { angleDiff } from '../src/shared/math';
 import { lotLayout, BAY_WIDTH, DRIVE_WIDTH, BAY_DEPTH } from '../src/shared/world/parkingLayout';
 import { legallyParked, parkedAngle, parkingFits, chooseCurb } from '../src/server/game/ai/parking';
 import { RULES, VEHICLES, pedWith } from '../src/shared/packs';
+import { TICK_HZ } from '../src/shared/protocol';
 import { World } from '../src/server/game/world';
 import { spawnPed, removePed, spawnVehicle, seatPed } from '../src/server/game/factory';
 import { HouseholdParking } from '../src/server/game/householdParking';
@@ -184,6 +185,10 @@ console.log('Multi-street overnight round trip, checkpoint resumption, and stree
   const manager = new ResidentPool(city, roster, fleet);
   city.gameMinutes = worker.job!.start;
   manager.update();
+  for (let tick = 0; tick < 10 * TICK_HZ && worker.occupiedLot !== worker.job!.lot; tick++) {
+    city.time += 1 / TICK_HZ;
+    manager.updateHouseholdParking();
+  }
   assert.equal(worker.occupiedLot, worker.job!.lot);
   assert.notEqual(city.registry.find(vin)!.slot, oldSlot);
   const reopened = new World(city.seed);
@@ -236,7 +241,9 @@ console.log('Multi-street overnight round trip, checkpoint resumption, and stree
     job: { lot, start: 480, duration: 480 } });
   const first = makeWorker(1, short.lot), second = makeWorker(2, goal.lot);
   const roster = { householdParkingSeeded: true, households: [{ id: 1, lot: home.lot, unit: 1 }],
-    addresses: [], residents: [first, second] };
+    addresses: [], residents: [...Array.from({ length: 32 }, (_, i): Resident => ({
+      id: i + 3, household: 1, job: null,
+    })), first, second] };
   const fleet = new HouseholdParking(city, roster);
   const spec = VEHICLES[vType];
   const reg = { vin: 'shared-car', model: spec.id, hp: spec.hp, owner: 'house:1', taken: false, reported: false,
@@ -246,6 +253,25 @@ console.log('Multi-street overnight round trip, checkpoint resumption, and stree
   city.gameMinutes = 480;
   const manager = new ResidentPool(city, roster, fleet);
   manager.update();
+  assert.equal(city.registry.find(reg.vin)?.parkedLot, home.lot, 'households beyond this slice wait their turn');
+  // The shift ends before this household is reached. A pending slice must use its current schedule.
+  city.gameMinutes = 970;
+  const advance = (sim: World, pool: ResidentPool) => {
+    for (let tick = 0; tick < 4 * TICK_HZ; tick++) {
+      sim.time += 1 / TICK_HZ;
+      pool.updateHouseholdParking();
+    }
+  };
+  advance(city, manager);
+  assert.equal(city.registry.find(reg.vin)?.parkedLot, home.lot);
+  assert.equal(first.walk?.lot, undefined);
+  city.gameMinutes = 480;
+  const nearest = city.nearestPlayerDist2;
+  city.nearestPlayerDist2 = () => 0;
+  advance(city, manager);
+  assert.equal(city.registry.find(reg.vin)?.parkedLot, home.lot, 'a newly observed car waits for its driver');
+  city.nearestPlayerDist2 = nearest;
+  advance(city, manager);
   assert.equal(first.walk?.lot, short.lot);
   assert.equal(second.commuteVin, reg.vin);
   assert.equal(city.registry.find(reg.vin)?.parkedLot, goal.lot);
@@ -256,15 +282,17 @@ console.log('Multi-street overnight round trip, checkpoint resumption, and stree
   const back = new ResidentPool(reload, saved, restored);
   reload.gameMinutes = 970;
   back.update();
+  advance(reload, back);
   assert.equal(reload.registry.find(reg.vin)?.parkedLot, home.lot);
 
   // Both now need a long trip. Observe the approach before either can board.
   reload.gameMinutes = 480;
-  for (const r of saved.residents) {
+  const workers = saved.residents.filter(r => r.job);
+  for (const r of workers) {
     delete r.walk; r.occupiedLot = home.lot; r.job!.lot = goal.lot;
   }
   const visible = new ResidentPool(reload, saved, restored);
-  for (const r of saved.residents) {
+  for (const r of workers) {
     const ped = spawnPed(reload, pedWith('civilian'), origin.entrance.x, origin.entrance.y);
     visible.bind(r, ped);
     visible.checkpoint(ped);
@@ -273,8 +301,8 @@ console.log('Multi-street overnight round trip, checkpoint resumption, and stree
   assert.equal(collectors.length, 1);
   const pendingSave = structuredClone(saved);
   const pending = new HouseholdParking(reload, pendingSave);
-  assert.equal(pending.available(pendingSave.residents[0], home.lot, home.lot)?.vin, reg.vin);
-  assert.equal(pending.available(pendingSave.residents[1], home.lot, home.lot), undefined);
+  assert.equal(pending.available(pendingSave.residents.find(r => r.id === first.id)!, home.lot, home.lot)?.vin, reg.vin);
+  assert.equal(pending.available(pendingSave.residents.find(r => r.id === second.id)!, home.lot, home.lot), undefined);
   console.log('Short walk, shared VIN, overlapping shifts, return home and saved pickup reservation passed.');
 }
 

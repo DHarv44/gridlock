@@ -126,7 +126,10 @@ export class Population {
 
   update(dt: number): void {
     this.timer -= dt;
-    if (this.timer > 0) return;
+    if (this.timer > 0) {
+      this.residents?.updateHouseholdParking();
+      return;
+    }
     this.timer = 0.5;
     this.despawn();
     this.w.registry.update();

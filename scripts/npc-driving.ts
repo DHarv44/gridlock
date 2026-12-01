@@ -1,6 +1,6 @@
 import { obstructsRoad } from '../src/server/game/ai/roadObstruction';
 import { vehicleBoxes, legallyParked } from '../src/server/game/ai/parking';
-import { parkingGoal, yieldToFlatbed } from '../src/server/game/ai/manoeuvres';
+import { leaveParking, parkingGoal, yieldToFlatbed } from '../src/server/game/ai/manoeuvres';
 import { updateAi } from '../src/server/game/ai/brain';
 import { driveways } from '../src/shared/world/driveway';
 import { BAY_DEPTH, BAY_WIDTH, DRIVE_WIDTH, lotLayout } from '../src/shared/world/parkingLayout';
@@ -9,6 +9,7 @@ import { LEVEL_BAND } from '../src/shared/world/levels';
 import { hasStopSign } from '../src/shared/world/traffic';
 import { STREET_PROPS, VEHICLES } from '../src/shared/packs';
 import assert from 'node:assert/strict';
+import { mock } from 'node:test';
 import { updateVehicles } from '../src/server/game/systems/movement';
 import { obbVsObb } from '../src/shared/sim/dynamic';
 import { pedIndex, vehicleIndex, weaponIndex } from '../src/shared/packs';
@@ -269,6 +270,20 @@ for (const inLot of [false, true]) {
   if (passing) passing.body.vx = direction * 11;
   car.spot = index;
   seatPed(scene, resident, car, 0);
+  if (!inLot) {
+    // Force a budget boundary after the first expansion, even on a fast machine.
+    // The same commuter must subsequently finish the maneuver around live traffic.
+    car.body.vx = 0.12 * Math.cos(bay.angle);
+    car.body.vy = 0.12 * Math.sin(bay.angle);
+    scene.rebuildHashes();
+    let elapsed = 0;
+    const clock = mock.method(performance, 'now', () => elapsed += 5);
+    try {
+      assert(leaveParking(scene, car, 1 / 30));
+      assert.equal(clock.mock.callCount(), 2, 'a rolling departure yields after its budget expires');
+      assert(car.ctl.handbrake);
+    } finally { clock.mock.restore(); }
+  }
   let backedUp = false, departed = false;
   const shape = (v: typeof car) => ({ ...v.body, hl: v.spec.length / 2, hw: v.spec.width / 2 });
   for (let i = 0; i < 1800; i++) {

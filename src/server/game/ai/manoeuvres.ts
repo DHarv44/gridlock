@@ -198,6 +198,7 @@ interface ParkingSearch {
 }
 const parkingSearches = new WeakMap<Maneuver, ParkingSearch>();
 const PICKUP_REST_SPEED = 0.08;
+const DEPARTURE_SLICE_MS = 2;
 
 function* searchMoves(w: World, v: Vehicle, e: Maneuver, nearby: Traffic): Generator<void, Move[], Traffic> {
   const start = error(v.body, e);
@@ -252,17 +253,17 @@ function movedFrom(origin: ParkingPose, now: ParkingPose) {
   return Math.hypot(origin.x - now.x, origin.y - now.y) > 0.6 || Math.abs(angleDiff(origin.angle, now.angle)) > 0.2;
 }
 
-function planMoveSlice(w: World, v: Vehicle, e: Maneuver, nearby: Traffic): Move[] | undefined {
+function planMoveSlice(w: World, v: Vehicle, e: Maneuver, nearby: Traffic, budgetMs?: number): Move[] | undefined {
   let search = parkingSearches.get(e);
   const b = v.body;
   if (!search || movedFrom(search.origin, b)) {
     search = { origin: { ...b }, moves: searchMoves(w, v, e, nearby) };
     parkingSearches.set(e, search);
   }
-  // Resume at the next expansion so a crowded bay or blocked pickup can take several ticks.
-  // A moving flatbed needs an answer at its current velocity. Braking between
-  // expansions would invalidate the search origin and change its turning arc.
-  const deadline = !e.docking && Math.hypot(b.vx, b.vy) > PICKUP_REST_SPEED ? Infinity : performance.now() + 4;
+  // Pickups retain the moving flatbed's turning arc. Ordinary departures always
+  // yield between expansions, even while the vehicle slows to wait for a plan.
+  const movingPickup = !e.docking && Math.hypot(b.vx, b.vy) > PICKUP_REST_SPEED;
+  const deadline = performance.now() + (budgetMs ?? (movingPickup ? Infinity : 4));
   do {
     const result = search.moves.next(nearby);
     if (result.done) {
@@ -775,6 +776,7 @@ export function cancelDeparture(v: Vehicle) {
 
 export function leaveParking(w: World, v: Vehicle, dt: number): boolean {
   const index = v.departureBay!;
+  const search = v.recoveryDriver ? undefined : 'departure';
   const spot = w.city.parking[index];
   const layout = WORLD.modern && spot.lot !== undefined ? lotLayout(w.city.lots[spot.lot]) : undefined;
   if (layout && spot.lot !== undefined && !aisleTurn(w, v, spot.lot, layout, false)) {
@@ -786,7 +788,7 @@ export function leaveParking(w: World, v: Vehicle, dt: number): boolean {
     const remaining = error(v.body, retreat.step);
     if (remaining < retreat.best - 0.3) { retreat.best = remaining; retreat.since = w.time; }
     if (w.time - retreat.since < 4 && retreat.arrival.seats[0]) {
-      if (run(w, v, retreat.step, dt)) return true;
+      if (run(w, v, retreat.step, dt, search)) return true;
       aisleUsers.set(w.city.lots[spot.lot], { car: retreat.arrival, until: w.time + 0.6 });
       apronRetreats.delete(retreat.arrival);
       departures.delete(v);
@@ -884,7 +886,7 @@ export function leaveParking(w: World, v: Vehicle, dt: number): boolean {
   if (path.steps.length) {
     const step = path.steps[0];
     if (path.retreat) {
-      if (run(w, v, path.retreat, dt)) {
+      if (run(w, v, path.retreat, dt, search)) {
         path.blocked = path.retreat.move === hold ? path.blocked + dt : 0;
         if (path.blocked < 2) return true;
       }
@@ -909,7 +911,7 @@ export function leaveParking(w: World, v: Vehicle, dt: number): boolean {
         return true;
       }
     }
-    if (run(w, v, step, dt)) {
+    if (run(w, v, step, dt, search)) {
       if (step.driveway && v.recoveryDriver) reserveSwing(w, v, step);
       if (step.completeTurn && step.driveway) {
         path.blocked = step.move === hold ? path.blocked + dt : 0;
@@ -971,7 +973,7 @@ export function leaveParking(w: World, v: Vehicle, dt: number): boolean {
     }
     return true;
   }
-  if (!e.curbMerge && run(w, v, e, dt)) return true;
+  if (!e.curbMerge && run(w, v, e, dt, search)) return true;
   cancelDeparture(v);
   return false;
 }
@@ -1530,7 +1532,7 @@ function reached(w: World, v: Vehicle, b: Body, e: Maneuver) {
   return distance(b, e) < LANE_W * 0.28 && yaw < 0.32;
 }
 
-function run(w: World, v: Vehicle, e: Maneuver, dt: number, sliceSearch = e.docking): boolean {
+function run(w: World, v: Vehicle, e: Maneuver, dt: number, search?: 'departure' | 'pickup'): boolean {
   if (reached(w, v, v.body, e)) {
     return false;
   }
@@ -1544,7 +1546,9 @@ function run(w: World, v: Vehicle, e: Maneuver, dt: number, sliceSearch = e.dock
     if (!e.plan.length) {
       lastSearch.set(w, w.time);
       e.rejectedBy = undefined;
-      const plan = sliceSearch ? planMoveSlice(w, v, e, nearby) : nextMove(w, v, e, nearby);
+      const plan = search || e.docking
+        ? planMoveSlice(w, v, e, nearby, search === 'departure' ? DEPARTURE_SLICE_MS : undefined)
+        : nextMove(w, v, e, nearby);
       if (!plan) { waitForPass(v); return true; }
       e.plan = plan;
     }
@@ -1733,7 +1737,7 @@ export function recoverPickup(w: World, job: Pickup, dt: number): boolean {
     return true;
   }
   state.back = undefined;
-  const moving = run(w, truck, state.plan, dt, true);
+  const moving = run(w, truck, state.plan, dt, 'pickup');
   reserveSwing(w, truck, state.plan);
   return moving;
 }
