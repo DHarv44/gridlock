@@ -447,15 +447,24 @@ export class Room {
     mark?.('NPC AI');
     updateTowing(w, DT);
     mark?.('Towing');
+    w.traceStep?.('room', 'Pedestrian movement');
     updateNpcPeds(w, DT);
+    w.traceStep?.('room', 'Mount movement');
     updateMounts(w, DT);
+    w.traceStep?.('room', 'Vehicle movement');
     updateVehicles(w, DT);
+    w.traceStep?.('room', 'Trains');
     updateTrains(w, DT);
+    w.traceStep?.('room', 'Buses');
     updateBuses(w, DT);
     mark?.('Movement and transit');
+    w.traceStep?.('room', 'Rebuild spatial index');
     w.rebuildHashes();
+    w.traceStep?.('room', 'Entity collisions');
     resolveContacts(w);
+    w.traceStep?.('room', 'Furniture');
     this.furniture.update(DT);
+    w.traceStep?.('room', 'Trailer movement');
     updateTrailers(w, DT);
     mark?.('Contacts and trailers');
     updateProjectiles(w, DT);
@@ -478,7 +487,14 @@ export class Room {
     this.rounds.tick(w, DT);
     mark?.('Activities');
     if (this.tickCount % SNAP_EVERY === 0) {
-      for (const pl of w.players.values()) pl.sendRaw(JSON.stringify(buildSnapshot(w, pl)));
+      for (const pl of w.players.values()) {
+        const snapshot = buildSnapshot(w, pl);
+        w.traceStep?.(pl.pid, 'JSON encoding');
+        const packet = JSON.stringify(snapshot);
+        w.traceStep?.(pl.pid, 'Transport');
+        pl.sendRaw(packet);
+      }
+      w.traceStep?.('room', 'Snapshot cleanup and roster');
       w.fx = [];
     }
     if (this.tickCount % TICK_HZ === 0) w.broadcast({ t: 'players', list: playerList(w) } satisfies S2C);

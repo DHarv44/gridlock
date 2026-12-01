@@ -5,6 +5,7 @@
 // thread with its universe installed, and a page from another universe sent to the right one.
 // `npx tsx scripts/rooms.ts`
 export {};
+import { breakdown } from './stallTrace';
 import { rmSync } from 'node:fs';
 import type { RoomPerformance } from '../src/shared/protocol';
 process.env.GRIDLOCK_DATA = 'data-smoke/rooms';
@@ -94,6 +95,21 @@ const lost = socket();
 lobby.attach(lost.ws as never);
 lost.say({ ...hello('Lost', 'WEST', false, undefined), universe: UNIVERSE_ID });
 check(lost.got.some((m) => m.t === 'reject' && m.universe === 'dustwater'), 'joining a room from the wrong universe says which universe it is in');
+
+// Reconstruction uses the end of each room phase and the beginning of each
+// nested operation. A collection spanning two labels must be apportioned once.
+const recorded = breakdown([
+  { at: 0, cpu: 0 }, { at: 2, cpu: 1, subject: 1, operation: 'Collect vehicles and riders' },
+  { at: 7, cpu: 5, subject: 1, operation: 'JSON encoding' }, { at: 12, cpu: 10, phase: 'Snapshots' },
+  { at: 15, cpu: 11, phase: 'Persistence' }, { at: 15.2, cpu: 11.1, phase: 'After final phase' },
+], [{ startTime: 6, duration: 4 }, { startTime: 8, duration: 5 }]);
+const snapshot = recorded.phases[0];
+check(recorded.ms === 15.2 && recorded.cpuMs === 11.1 && recorded.gcMs === 7 &&
+  snapshot.ms === 12 && snapshot.gcMs === 6 && recorded.phases[1].gcMs === 1 &&
+  snapshot.operations?.map(o => o.ms).join() === '2,5,5' &&
+  snapshot.operations.map(o => o.gcMs).join() === '0,1,5', 'stall trace accounts for every phase, operation and overlapping GC interval');
+check(breakdown([{ at: 0 }, { at: 4, phase: 'Towing' }], []).cpuMs === undefined,
+  'a missing thread CPU clock leaves its time unavailable');
 
 // The server's way: rooms in worker threads, each with its universe installed.
 const server = new Lobby({ universes: await loadAllUniverses() });

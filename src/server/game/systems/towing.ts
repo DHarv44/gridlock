@@ -142,6 +142,8 @@ function useHeavyGate(w: World, truck: Vehicle) {
   return false;
 }
 function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUnit: boolean, tractor = false) {
+  const unit = tractor ? 'yardtractor' : heavyUnit ? 'wrecker' : 'towtruck';
+  w.traceStep?.(unit, service.job ? 'Validate tow assignment' : 'Standby and staffing');
   const standby = tractor ? yard.tractorStand! : yard.standby;
   const post = w.services?.posts.get(yard.lot + '/' + (tractor ? 'tractor' : heavyUnit ? 'heavy' : 'flatbed'));
   if (!service.job) {
@@ -157,7 +159,7 @@ function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUni
       v = undefined;
     }
     if (!v) {
-      const type = vehicleIndex(tractor ? 'yardtractor' : heavyUnit ? 'wrecker' : 'towtruck');
+      const type = vehicleIndex(unit);
       if ((!tractor && yard.reserved.some(i => w.registry.atSlot('parking:' + i))) || !parkingFits(w,VEHICLES[type],standby)) return;
       const operator = post ? w.services!.take(post,standby.x,standby.y) : spawnPed(w,pedWith('civilian'),standby.x,standby.y);
       if (!operator) return;
@@ -168,6 +170,7 @@ function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUni
       service.truck = v;
     }
     if (heavyUnit && service.returning) {
+      w.traceStep?.(unit, 'Return from call');
       if (Math.hypot(v.body.x-yard.x,v.body.y-yard.y) < 40 && !useHeavyGate(w,v)) return;
       if (!heavyHome(w,yard,v,w.peds.get(v.seats[0])!,dt,standby)) return;
       if (fleets.get(w)!.gateUser === v) delete fleets.get(w)!.gateUser;
@@ -181,6 +184,7 @@ function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUni
       const gate = driveways(w.map).get(yard.lot)!;
       const inYard = b.x >= r.x0 && b.x <= r.x1 && b.y >= r.y0 && b.y <= r.y1;
       if (!service.atYardGate && !inYard) {
+        w.traceStep?.(unit, 'Return road route');
         const frontage = w.map.nearestSegment(gate.x,gate.y).seg;
         const lane = laneOf(w, frontage, (frontage.axis === 'h' ? -gate.fy : gate.fx) > 0 ? 1 : -1, frontage.lanes-1);
         const along = (gate.x-lane.sx)*lane.hx + (gate.y-lane.sy)*lane.hy;
@@ -193,10 +197,12 @@ function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUni
         }
       }
       service.atYardGate = true;
+      w.traceStep?.(unit, 'Park at standby');
       if (!finishParking(w, truck, standby, dt, gate)) return;
       delete service.returning;
       service.atYardGate = false;
     }
+    w.traceStep?.(unit, 'Standby and staffing');
     v.ctl.throttle = v.ctl.steer = 0;
     v.ctl.handbrake = true;
     if (post) {
@@ -215,6 +221,7 @@ function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUni
     service.scan = w.time + 2;
     // Restore every pending call, then keep observing new incidents even when
     // a reserved trailer is waiting for its original cab to clear the coupling.
+    w.traceStep?.(unit, 'Restore reservations');
     const reserved = [...w.registry.pendingTows(yard.bays,r => !!VEHICLES[vehicleIndex(r.model)].hitchAs === tractor)];
     for (const r of reserved) w.registry.show(r);
     const seen = new Set<string>();
@@ -224,6 +231,7 @@ function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUni
       service.since.set(vin,since);
       return w.time - since;
     };
+    w.traceStep?.(unit, 'Observe offscreen trailers');
     if (tractor) {
       // A player can leave the district while the shunter is on another call.
       // Keep the observation keyed to the VIN when population unloads the trailer.
@@ -234,6 +242,7 @@ function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUni
         if (observe(r.vin) >= 20 && yard.bays.some(i => w.registry.availableParking(spec,i,r.vin))) w.registry.showIfClear(r);
       }
     }
+    w.traceStep?.(unit, 'Scan active vehicles');
     const ready: Vehicle[] = [];
     const blockingCabs = new Set<Vehicle>();
     for (const car of w.vehicles.values()) {
@@ -259,6 +268,7 @@ function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUni
       }
       ready.push(car);
     }
+    w.traceStep?.(unit, 'Select call and bay');
     for (const r of reserved) {
       const car = w.registry.liveVehicle(r.vin);
       if (!car || !seen.has(car.vin)) { delete r.towReservation; delete r.trailerBay; }
@@ -346,7 +356,9 @@ function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUni
       return;
     }
     const drop = yard.longBays.find(b => b.spaces[0] === bay)!.pose;
+    w.traceStep?.(unit, heavy.phase);
     const delivered = heavyRecovery(w, yard, truck, car, driver, heavy, dt, w.time - lastMove.at, drop);
+    w.traceStep?.(unit, 'Update assignment');
     if (departing && heavy.phase === 'approach') delete fleets.get(w)!.gateUser;
     if (car.towedBy && record.impoundBay === undefined) {
       delete record.towReservation;
@@ -362,11 +374,12 @@ function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUni
   }
   if (!car.towedBy) {
     const job = service.job;
-    if (truck.departureBay !== undefined && leaveParking(w, truck, dt)) {
-      job.clearance = departureStatus(truck);
-      return;
+    if (truck.departureBay !== undefined) {
+      w.traceStep?.(unit, 'Leave yard');
+      if (leaveParking(w, truck, dt)) { job.clearance = departureStatus(truck); return; }
     }
     if (job.aisle && !job.atDriveway) {
+      w.traceStep?.(unit, 'Route to driveway');
       const gate = job.aisle, road = w.map.nearestSegment(gate.x, gate.y).seg;
       const lane = laneOf(w, road, gate.fx - gate.fy > 0 ? 1 : -1, road.lanes - 1);
       const depth = (car.body.x-gate.x)*gate.fx + (car.body.y-gate.y)*gate.fy;
@@ -393,10 +406,12 @@ function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUni
     }
     if (!job.aisle && !job.via && Math.hypot(truck.body.x-car.body.x, truck.body.y-car.body.y) > 25 && w.time >= job.checkApproach) {
       job.checkApproach = w.time + 12;
+      w.traceStep?.(unit, 'Select pickup approach');
       job.via = pickupApproach(w, truck, car);
       if (job.via) driver.ai!.drive = null;
     }
     if (job.via) {
+      w.traceStep?.(unit, 'Alternate road route');
       const via = job.via;
       if (driveTo(w, truck, driver, via.x, via.y, dt, { stopAt: 0, ram: false, speed: 14, pickup: car, avoidNode: via.avoid }) > 10) return;
       delete job.via;
@@ -405,6 +420,7 @@ function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUni
     }
     // Clearance stops at the near edge of the pickup. A lengthwise or diagonal
     // vehicle presents a longer footprint than a vehicle approached broadside.
+    w.traceStep?.(unit, 'Check winch clearance');
     const sight = Math.atan2(car.body.y - truck.body.y, car.body.x - truck.body.x);
     const extent = (v: Vehicle) => (Math.abs(Math.cos(v.body.angle - sight)) * v.spec.length +
       Math.abs(Math.sin(v.body.angle - sight)) * v.spec.width) / 2;
@@ -451,9 +467,14 @@ function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUni
     }
     if (!linedUp || obstructed) {
       if (!job.clearance && dist < 20) job.clearance = obstructed ? 'winch sweep obstructed' : 'aligning bed with target';
-      if (job.aisle && approachAislePickup(w, job, job.aisle, dt)) return;
+      if (job.aisle) {
+        w.traceStep?.(unit, 'Aisle pickup');
+        if (approachAislePickup(w, job, job.aisle, dt)) return;
+      }
+      w.traceStep?.(unit, 'Pickup alignment');
       const activeTurn = pickupTurnState(driver.ai!.drive);
       if (!(dist < 20 && !passingToPickup(truck, car) && (!activeTurn || activeTurn.finished) && recoverPickup(w, job, dt))) {
+        w.traceStep?.(unit, 'Route to pickup');
         driveTo(w, truck, driver, car.body.x, car.body.y, dt, { stopAt: reach, ram: false, speed: 14, pickup: car });
         const turn = pickupTurnState(driver.ai!.drive);
         if (turn) {
@@ -471,6 +492,7 @@ function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUni
     truck.ctl.throttle = truck.ctl.steer = 0;
     if (!stopped(truck)) return;
     if (w.time < (job.retryExit ?? 0)) { job.clearance = 'waiting for loaded exit clearance'; return; }
+    w.traceStep?.(unit, 'Plan loaded exit');
     if (!preparePickupExit(w, truck, car)) {
       job.clearance = 'waiting for loaded exit clearance';
       job.retryExit = w.time + 0.6;
@@ -489,6 +511,7 @@ function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUni
   const job = service.job;
   const b = truck.body;
   if (job.winch) {
+    w.traceStep?.(unit, 'Winch and secure load');
     reservePickupExit(w, truck);
     const from = job.winch;
     const t = Math.min(1, (w.time-from.start)/2.5);
@@ -518,17 +541,20 @@ function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUni
     x: b.x - 1.5 * Math.cos(b.angle), y: b.y - 1.5 * Math.sin(b.angle), angle: b.angle, alt: 1,
     vx: b.vx, vy: b.vy, av: b.av
   });
-  if (truck.departureBay !== undefined && leaveParking(w, truck, dt)) {
-      job.clearance = departureStatus(truck);
-      return;
-    }
+  if (truck.departureBay !== undefined) {
+    w.traceStep?.(unit, 'Leave pickup lot');
+    if (leaveParking(w, truck, dt)) { job.clearance = departureStatus(truck); return; }
+  }
+  w.traceStep?.(unit, 'Haul to yard');
   const frontage = w.map.nearestSegment(yard.x, yard.y).seg;
   const nearGate = Math.hypot(truck.body.x - yard.x, truck.body.y - yard.y) < 22;
   const street = w.map.nearestSegment(truck.body.x, truck.body.y).seg;
   if (nearGate && street === frontage) job.enteringYard = true;
   let atBay = false;
-  if (job.enteringYard) atBay = returnToBay(w, job, driveways(w.map).get(yard.lot)!, target, dt);
-  else {
+  if (job.enteringYard) {
+    w.traceStep?.(unit, 'Park at impound bay');
+    atBay = returnToBay(w, job, driveways(w.map).get(yard.lot)!, target, dt);
+  } else {
     const dir = frontage.axis === 'h' ? -yard.fy : yard.fx;
     const lane = laneOf(w, frontage, dir > 0 ? 1 : -1, frontage.lanes - 1);
     const along = (yard.x-lane.sx)*lane.hx + (yard.y-lane.sy)*lane.hy;
@@ -536,6 +562,7 @@ function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUni
     driveTo(w, truck, driver, lane.sx + approach*lane.hx, lane.sy + approach*lane.hy, dt,
       { stopAt: 2, ram: false, speed: 12, load: car, frontage });
   }
+  w.traceStep?.(unit, 'Check bay and unload');
   if (!atBay || Math.hypot(b.vx, b.vy) > 0.01 || Math.abs(b.av) > 0.01 || !parkingFits(w, car.spec, target, car, truck)) return;
   const progress = Math.min(1, (job.unloading ?? 0) + dt / 2.5);
   const blend = progress * progress * (3 - 2 * progress);

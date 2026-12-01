@@ -210,12 +210,41 @@ Whole-room timings used three stationary observers, Bayhaven seed 1337 and seede
 
 The fixed-work checks compared both implementations on identical input in Bayhaven and Redrock. In each city 60,000 path-clearance decisions and 30,000 crossing decisions agreed. Ground-floor room lookups also agreed across the sampled routes and on the edges of every walk-in room. The traffic regressions cover a new vehicle arriving during a commuter’s wait, a red signal, and finishing an already committed crossing after the light changes.
 
+## What happened inside the slow ticks
+
+In a 184.05 ms tick from the busy Bayhaven checkpoint, the yard tractor spent 88.18 ms in its local manoeuvre search. Movement and transit used 63.12 ms and NPC AI used 18.17 ms in the same tick. The room thread used 184.05 ms of CPU, with zero reported garbage collection overlap. The local planner checked its 2 ms target between search nodes. A single node could try several complete curves and reversing arcs before returning to that deadline.
+
+The heavy wrecker and yard tractor now retain the partial candidate and check the deadline between simulated poses. They still check the truck and its load against current traffic before each actual movement step. A controlled straight-line yard tractor test charged one millisecond per vehicle clearance probe. The previous planner made 42 probes in its first update. The revised planner made the same 42 probes over 21 updates. Both completed the path, and the regression verifies that a newly arrived blocker stops the truck. A single collision check or runtime pause can still take a slice past its target.
+
+| Workload | Planner | Ticks | Over 33.3 ms | Over 50 ms | Over 100 ms | Worst tick |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Three crowded-save replays, traced | Previous | 10,800 | 15 | 6 | 1 | 184.05 ms |
+| Three crowded-save replays, traced | Updated | 10,800 | 13 | 3 | 0 | 56.66 ms |
+| Two crowded-save replays, untraced | Previous | 7,200 | 11 | 6 | 0 | 89.5 ms |
+| Two crowded-save replays, untraced | Updated | 7,200 | 14 | 4 | 0 | 83.6 ms |
+| Fresh full day, traced | Previous | 43,200 | 25 | 9 | 3 | 134.26 ms |
+| Fresh full day, traced | Updated | 43,200 | 26 | 6 | 1 | 144.40 ms |
+
+Each checkpoint replay started from the same mid-day save and ran for 3,600 ticks. All runs used three observers, seed 1337 and seeded VINs. The full days evolved independently, finishing with 174 people and 200 vehicles before and 232 people and 300 vehicles after. The earlier experiments used coarser labels for movement, contacts and population. The top-level phase boundaries and the tractor search boundary are common to both builds.
+
+Among late ticks in the checkpoint replays, the largest single tractor search interval fell from 88.18 to 2.03 ms. On the updated full day, population took 136.69 ms of the worst 144.40 ms tick. The worst snapshot phase was 40.39 ms. Comparing entity changes for one observer used 20.74 ms of that phase, while JSON encoding across all three observers used 0.58 ms. The earlier 97 ms snapshot phase predates these operation timers.
+
+Ticks over 50 ms became less frequent in all three comparisons. The count over the 33.3 ms room budget still varied in both directions. In a separate 7,200-tick follow-up with population operations timed individually, the largest population phase among late ticks was 28.2 ms as the save loaded. Resident routines used 10.8 ms and streaming parked vehicles used 9.8 ms. The 136.69 ms population spike has yet to recur with these timers enabled.
+
 ## Repeating the audit
 
 Use `npm run perf -- 4 quiet`, `npm run perf -- 6 busy` or `npm run perf -- 6 ride`. The last two use three observers. Output includes per-minute p95 and p99 tick duration, post-collection heap and the subsystem leading each minute's worst tick. The phase summary also counts which subsystem led each over-budget tick. The registered-vehicle count and on-disk save size help explain growth in rooms with persistent household vehicles.
 
 To replay a saved room, run `npm run perf -- 2 busy "path/to/room-TFNK.json"`. The benchmark copies the checkpoint to a temporary directory, loads its universe and seed, and uses the same observer positions as a fresh benchmark. Supply a save from the current save version.
 
-For a long-session pedestrian trace, use `npm run perf -- 24 busy --trace-stalls`. The same option accepts a saved room. The final table shows the ten slowest ticks above 33.3 ms, room-thread CPU time when available, the leading phase, the slowest pedestrian beginning the update on foot in `wander`, and how much of each measured interval overlapped a reported V8 garbage collection. The walker can account for only a small part of a late tick. These additional timers run only when tracing.
+To record every tick that misses the deadline, run `npm run perf -- 24 busy --trace-stalls`. This PowerShell command traces a saved room on Windows and keeps the complete output.
+
+```powershell
+npm.cmd run perf -- 2 busy "path/to/room-TFNK.json" --trace-stalls > gridlock-stalls.log
+```
+
+Each line beginning with `STALL ` contains one JSON object, including the entity counts and every room phase in execution order. Towing operations identify the unit. Snapshot operations identify the observer and separate entity collection, change comparison, player state, JSON encoding and transport. The benchmark discards packets at transport. Movement, contacts and population also identify the operation in progress. `Other` accounts for the part of a phase before its first operation marker. `After final phase` closes the interval between the last phase marker and returning from the tick.
+
+Wall time, room-thread CPU time (when available), and garbage collection overlap are in milliseconds. Each operation is part of its enclosing phase. Garbage collection overlaps those intervals, so adding it again would double-count it. Individual CPU readings can be coarse on short operations. The final tables count all deadlines missed, ticks over 50 and 100 ms, and list the ten slowest late ticks. The slowest on-foot pedestrian starting in `wander` is also identified. Operation timers run only with tracing enabled.
 
 On the host, **Esc → Graphics → Performance monitor** identifies the phase that dominated the slowest recent tick.

@@ -1,5 +1,7 @@
 import { fitsFlatbed, towAxle } from '../src/shared/sim/wheelLift';
 import assert from 'node:assert/strict';
+import { mock } from 'node:test';
+import { manoeuvre } from '../src/server/game/ai/wreckerManoeuvre';
 import { angleDiff } from '../src/shared/math';
 import { vehicle, vehicleIndex, pedIndex } from '../src/shared/packs';
 import { heavyImpound, impound } from '../src/shared/world/impound';
@@ -21,6 +23,38 @@ import type { Vehicle } from '../src/server/game/entities';
 
 const dt = 1 / 30;
 const box = (v: Vehicle) => ({ ...v.body, hl: v.spec.length / 2, hw: v.spec.width / 2 });
+// Charge one simulated millisecond for each collision probe of a straight shunt.
+// A long candidate must pause mid-curve and resume, then recheck live traffic before moving.
+{
+  const w = new World(1337);
+  const road = w.city.segs.find(s => s.axis === 'h' && !s.bridge && s.x1 - s.x0 > 80)!;
+  const lane = laneOf(w, road, 1, 0);
+  const start = { x: lane.sx + 20 * lane.hx, y: lane.sy + 20 * lane.hy, angle: Math.atan2(lane.hy, lane.hx) };
+  const truck = spawnVehicle(w, vehicleIndex('yardtractor'), start.x, start.y, start.angle);
+  const goal = offset(start, 20);
+  w.rebuildHashes();
+  let elapsed = 0, beganMoving = false;
+  const near = w.vehiclesNear.bind(w);
+  const probe = mock.method(w, 'vehiclesNear', (...args: Parameters<typeof near>) => { elapsed++; near(...args); });
+  const clock = mock.method(performance, 'now', () => elapsed);
+  try {
+    for (let tick = 0; tick < 120; tick++) {
+      const before = elapsed;
+      w.time += dt;
+      manoeuvre(w, truck, goal, dt);
+      // A completed search can also validate one immediate movement step.
+      assert(elapsed - before <= 3, 'yield during a candidate when its collision checks exhaust the slice');
+      if (!truck.ctl.handbrake) { beganMoving = true; break; }
+    }
+    assert(beganMoving && elapsed >= 35, 'resume the candidate until the clear path is ready');
+    const block = spawnVehicle(w, vehicleIndex('sedan'), start.x, start.y, start.angle);
+    w.rebuildHashes();
+    manoeuvre(w, truck, goal, dt);
+    assert(truck.ctl.handbrake && truck.recoveryPose?.x === start.x, 'hold when a vehicle moves into the planned path');
+    w.vehicles.delete(block.id);
+  } finally { clock.mock.restore(); probe.mock.restore(); }
+}
+
 // The recording shows a truck hooked at its rear axle, with an occupied
 // Regent at the load's back corner and traffic waiting on both cross streets.
 function stageJunction(w: World, node: RoadNode, truck: Vehicle, car: Vehicle) {

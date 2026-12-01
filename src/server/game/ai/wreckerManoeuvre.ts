@@ -12,6 +12,7 @@ import { clearBody, following, offset, type Pose } from './wheelLift';
 interface Step extends Pose { load?: Pose; cost: number; parent: number; direction: number }
 interface Search {
   nodes: Step[]; open: Heap; costs: Map<string, number>; retry: number; goal: Pose;
+  work?: Generator<'pose' | 'node', void>; car?: Vehicle;
   leavingLot?: boolean; tight?: boolean; path?: Pose[]; loadGoal?: Pose; gate?: Apron; lot?: number;
 }
 const searches = new WeakMap<Vehicle, Search>();
@@ -95,7 +96,7 @@ function score(s: Search, p: Step) {
 
 // Try a smooth forward approach first. In the yard, finish with a straight
 // pull so the trailing axle settles between the bay markings.
-function directPath(w: World, s: Search, truck: Vehicle, car: Vehicle | undefined, from: Step) {
+function* directPath(w: World, s: Search, truck: Vehicle, car: Vehicle | undefined, from: Step): Generator<'pose', Pose[] | undefined> {
   for (const lead of (s.loadGoal ? [15, 9, 0] : [0])) {
     const end = offset(s.goal, -lead), d = distance(from, end);
     for (const dir of (car && (!s.gate || s.loadGoal) ? [1] : [1, -1])) for (const scale of [0.55, 0.35, 0.8]) {
@@ -111,10 +112,12 @@ function directPath(w: World, s: Search, truck: Vehicle, car: Vehicle | undefine
         const dy = u * u * (a.y - from.y) + 2 * u * t * (b.y - a.y) + t * t * (end.y - b.y);
         const p = { x, y, angle: Math.atan2(dir * dy, dir * dx) };
         if (Math.abs(angleDiff(step.angle, p.angle)) > distance(step, p) * 0.24 + 0.005) { step = undefined; break; }
+        yield 'pose';
         step = advance(w, s, truck, car, step, p);
         path.push(p);
       }
       for (let t = 0.5; t <= lead && step; t += 0.5) {
+        yield 'pose';
         const p = offset(end, t); step = advance(w, s, truck, car, step, p); path.push(p);
       }
       if (step && (!s.loadGoal || (step.load && near(step.load, s.loadGoal)))) return path;
@@ -122,14 +125,13 @@ function directPath(w: World, s: Search, truck: Vehicle, car: Vehicle | undefine
   }
 }
 
-function search(w: World, s: Search, truck: Vehicle, car?: Vehicle) {
-  // Spread difficult shunts across ticks; the room keeps simulating traffic.
-  const until = performance.now() + 2;
-  for (let n = 0; n < 48 && performance.now() < until && s.open.size && s.nodes.length < 20000; n++) {
+function* explore(w: World, s: Search, truck: Vehicle, car?: Vehicle): Generator<'node' | 'pose', void> {
+  while (s.open.size && s.nodes.length < 20000) {
+    yield 'node';
     const [id] = s.open.pop(), from = s.nodes[id];
     if (from.cost > s.costs.get(key(from))!) continue;
     const direct = (id === 0 || (id % 19 === 0 && distance(from, s.goal) < 22)) ?
-      directPath(w, s, truck, car, from) : undefined;
+      yield* directPath(w, s, truck, car, from) : undefined;
     if (direct || (near(from, s.goal) && (!s.loadGoal || (from.load && near(from.load, s.loadGoal))))) {
       const path: Pose[] = direct?.reverse() ?? [s.goal];
       for (let i = id; s.nodes[i].parent >= 0; i = s.nodes[i].parent) path.push(s.nodes[i]);
@@ -143,6 +145,7 @@ function search(w: World, s: Search, truck: Vehicle, car?: Vehicle) {
       let to: Step | undefined = from;
       const delta = direction * 0.28 * turn / slices;
       for (let j = 0; j < slices && to; j++) {
+        yield 'pose';
         const heading: number = to.angle + delta / 2;
         to = advance(w, s, truck, car, to, {
           x: to.x + direction * (1.52 / slices) * Math.cos(heading),
@@ -158,7 +161,20 @@ function search(w: World, s: Search, truck: Vehicle, car?: Vehicle) {
       s.costs.set(k, to.cost); s.open.push(s.nodes.length, score(s, to)); s.nodes.push(to);
     }
   }
-  if (!s.open.size || s.nodes.length >= 20000) s.retry = w.time + 1;
+  s.retry = w.time + 1;
+}
+
+function search(w: World, s: Search, truck: Vehicle, car?: Vehicle): void {
+  // Retain the candidate and its collision samples across ticks. A complete
+  // curve or tight reversing arc can exceed the entire slice by itself.
+  const until = performance.now() + 2;
+  const work = s.work ??= explore(w, s, truck, car);
+  let nodes = 0;
+  do {
+    const step = work.next();
+    if (step.done) { delete s.work; return; }
+    if (step.value === 'node') nodes++;
+  } while (nodes < 48 && performance.now() < until);
 }
 
 export function holdWrecker(v: Vehicle) {
@@ -172,17 +188,21 @@ export function manoeuvre(w: World, truck: Vehicle, goal: Pose, dt: number,
   const { car, loadGoal, lot } = options;
   let s = searches.get(truck);
   holdWrecker(truck);
-  if (!s || s.goal !== goal || (s.retry && w.time >= s.retry)) {
+  if (!s || s.goal !== goal || s.car !== car || s.lot !== lot || s.leavingLot !== options.leavingLot || (s.retry && w.time >= s.retry)) {
     const first: Step = { ...truck.body, load: car && { ...car.body }, cost: 0, parent: -1, direction: 0 };
     const open = new Heap(); open.push(0, 0);
     s = {
-      nodes: [first], open, costs: new Map([[key(first), 0]]), retry: 0, goal, loadGoal, leavingLot: options.leavingLot,
+      nodes: [first], open, costs: new Map([[key(first), 0]]), retry: 0, goal, car, loadGoal, leavingLot: options.leavingLot,
       tight: s?.goal === goal && s.tight, lot, gate: lot === undefined ? undefined : driveways(w.map).get(lot)
     };
     searches.set(truck, s);
   }
   if (s.retry) return false;
-  if (!s.path) search(w, s, truck, car);
+  if (!s.path) {
+    w.traceStep?.(truck.spec.id, 'Local manoeuvre search');
+    search(w, s, truck, car);
+  }
+  w.traceStep?.(truck.spec.id, 'Follow local manoeuvre');
   const target = s.path?.[0];
   if (!target) {
     if (s.path?.length === 0) {

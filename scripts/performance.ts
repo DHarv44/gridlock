@@ -6,6 +6,7 @@ import type { TraceWalk } from '../src/server/game/ai/brain';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { TICK_HZ } from '../src/shared/protocol';
+import { StallTrace, breakdown, gcOverlap } from './stallTrace';
 import { Rng } from '../src/shared/rng';
 import { MAP_SIZE } from '../src/shared/world/cityTypes';
 
@@ -69,10 +70,14 @@ try {
     }
   };
   const totals = new Map<string, { ms: number; worst: number; over: number }>();
+  const trace = traceStalls ? new StallTrace() : undefined;
+  w.traceStep = trace?.step;
+  let overBudget = 0, over50 = 0, over100 = 0;
   let last = 0, largest = '', largestMs = 0;
   const mark = (phase: string) => {
     const now = performance.now(), ms = now - last;
     last = now;
+    trace?.phase(phase, now);
     let stats = totals.get(phase);
     if (!stats) { stats = { ms: 0, worst: 0, over: 0 }; totals.set(phase, stats); }
     stats.ms += ms;
@@ -80,47 +85,39 @@ try {
     if (ms > largestMs) { largestMs = ms; largest = phase; }
   };
   // Only the stall trace times individual pedestrians. Keep the ten slowest late ticks.
-  type Stall = { tick: number; start: number; ms: number; phase: string; phaseMs: number; cpuMs?: number;
+  type Stall = { tick: number; ms: number; phase: string; phaseMs: number; cpuMs?: number;
     walker: number; walkStart: number; walkMs: number; gcMs: number; walkGcMs: number };
-  let readThreadCpu = traceStalls ? process.threadCpuUsage : undefined;
-  try { readThreadCpu?.(); } catch { readThreadCpu = undefined; } // Some Node versions/platforms lack a thread clock.
   let walker = 0, walkStart = 0, walkMs = 0;
   const traceWalk: TraceWalk | undefined = traceStalls ? (ped, start, end) => {
     if (end - start > walkMs) { walker = ped.id; walkStart = start; walkMs = end - start; }
   } : undefined;
   const worstStalls: Stall[] = [];
-  const gcOverlap = (start: number, ms: number) => {
-    let coveredTo = start, total = 0;
-    for (const gc of collections) {
-      if (gc.startTime >= start + ms) break;
-      const end = Math.min(start + ms, gc.startTime + gc.duration);
-      const overlap = end - Math.max(coveredTo, gc.startTime);
-      if (overlap > 0) { total += overlap; coveredTo = end; }
-    }
-    return total;
-  };
   observer?.observe({ entryTypes: ['gc'] });
   console.log('minute,mean_ms,p95_ms,p99_ms,worst_ms,ticks_over_budget,heap_MiB,peds,vehicles,worst_tick_phase,phase_ms,registered_vehicles,save_KiB');
   for (let minute = 1; minute <= minutes; minute++) {
     const samples: number[] = [];
-    const stalls: Stall[] = [];
+    const stalls: (Stall & { markers: ReturnType<StallTrace['finish']>; people: number; vehicles: number; observers: number })[] = [];
     let worst = 0, worstPhase = '', worstPhaseMs = 0;
     for (let i = 0; i < TICK_HZ * 60; i++) {
-      const cpuStart = readThreadCpu?.();
       const start = performance.now();
+      trace?.begin(start);
       last = start;
       largestMs = 0;
       if (traceWalk) { walker = 0; walkMs = 0; }
       room.tick(mark, traceWalk);
-      const ms = performance.now() - start;
-      const cpu = ms > budget && cpuStart ? readThreadCpu?.(cpuStart) : undefined;
-      if (scenario === 'ride') trackRide();
-      samples.push(ms);
+      const end = performance.now(), ms = end - start;
+      const markers = trace && ms > budget ? trace.finish(end) : undefined;
       if (ms > budget) {
         totals.get(largest)!.over++;
-        if (traceStalls) stalls.push({ tick: (minute - 1) * TICK_HZ * 60 + i + 1, start, ms, phase: largest, phaseMs: largestMs,
-          walker, walkStart, walkMs, cpuMs: cpu && (cpu.user + cpu.system) / 1000, gcMs: 0, walkGcMs: 0 });
+        overBudget++;
+        if (ms > 50) over50++;
+        if (ms > 100) over100++;
+        if (markers) stalls.push({ tick: (minute - 1) * TICK_HZ * 60 + i + 1, ms, phase: largest, phaseMs: largestMs,
+          walker, walkStart, walkMs, gcMs: 0, walkGcMs: 0, markers,
+          people: w.peds.size, vehicles: w.vehicles.size, observers: w.players.size });
       }
+      if (scenario === 'ride') trackRide();
+      samples.push(ms);
       if (ms > worst) { worst = ms; worstPhase = largest; worstPhaseMs = largestMs; }
     }
     if (observer) {
@@ -129,11 +126,15 @@ try {
       await nextTurn();
       collections.push(...observer.takeRecords());
       collections.sort((a, b) => a.startTime - b.startTime);
-      for (const stall of stalls) {
-        stall.gcMs = gcOverlap(stall.start, stall.ms);
-        stall.walkGcMs = gcOverlap(stall.walkStart, stall.walkMs);
+      for (const { markers, people, vehicles, observers, ...stall } of stalls) {
+        const detail = breakdown(markers, collections);
+        stall.gcMs = detail.gcMs;
+        stall.cpuMs = detail.cpuMs;
+        stall.walkGcMs = gcOverlap(stall.walkStart, stall.walkMs, collections);
+        console.log('STALL ' + JSON.stringify({ tick: stall.tick, people, vehicles, observers,
+          walker: stall.walker || undefined, walkMs: +stall.walkMs.toFixed(3), walkGcMs: +stall.walkGcMs.toFixed(3), ...detail }));
+        worstStalls.push(stall);
       }
-      worstStalls.push(...stalls);
       worstStalls.sort((a, b) => b.ms - a.ms);
       if (worstStalls.length > 10) worstStalls.length = 10;
       collections.length = 0;
@@ -155,6 +156,8 @@ try {
   for (const [phase, stats] of [...totals].sort((a, b) => b[1].ms - a[1].ms)) {
     console.log([phase, (stats.ms / (minutes * TICK_HZ * 60)).toFixed(3), stats.worst.toFixed(1), stats.over].join(','));
   }
+  console.log('ticks,ticks_over_budget,ticks_over_50_ms,ticks_over_100_ms');
+  console.log([minutes * TICK_HZ * 60, overBudget, over50, over100].join(','));
   if (traceStalls) {
     console.log('late_tick,tick_ms,thread_cpu_ms,largest_phase,phase_ms,gc_overlap_ms,slowest_walker,walker_ms,walker_gc_overlap_ms');
     for (const s of worstStalls) console.log([s.tick, s.ms.toFixed(2), s.cpuMs?.toFixed(2) ?? '', s.phase, s.phaseMs.toFixed(2),

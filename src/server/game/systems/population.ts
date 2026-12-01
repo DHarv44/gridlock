@@ -134,25 +134,39 @@ export class Population {
   update(dt: number): void {
     this.timer -= dt;
     if (this.timer > 0) {
-      if (this.restoringParked) this.parked();
+      if (this.restoringParked) {
+        this.w.traceStep?.('population', 'Restore parked vehicles');
+        this.parked();
+      }
+      this.w.traceStep?.('population', 'Restore residents');
       this.residents?.continueRestore(RESIDENT_RESTORE_MS);
+      this.w.traceStep?.('population', 'Household parking');
       this.residents?.updateHouseholdParking();
       return;
     }
     this.timer = 0.5;
+    this.w.traceStep?.('population', 'Despawn');
     this.despawn();
+    this.w.traceStep?.('population', 'Vehicle registry');
     this.w.registry.update();
+    this.w.traceStep?.('population', 'Resident routines');
     this.residents?.update(RESIDENT_RESTORE_MS);
+    this.w.traceStep?.('population', 'Resume walks');
     this.residents?.resumeWalks(RESIDENT_RESTORE_MS);
+    this.w.traceStep?.('population', 'Station traffic');
     this.residents?.stationTraffic();
     for (const pl of this.w.players.values()) {
       const p = this.w.peds.get(pl.pid);
       if (!p) continue;
       const pos = groundOf(this.w.pedPos(p).x, this.w.pedPos(p).y); // upstairs: the street below
+      this.w.traceStep?.(pl.pid, 'Ambient pedestrians');
       this.ambientPeds(pos.x, pos.y);
+      this.w.traceStep?.(pl.pid, 'Ambient traffic');
       this.traffic(pos.x, pos.y);
     }
+    this.w.traceStep?.('population', 'Stream parked vehicles');
     this.parked();
+    this.w.traceStep?.('population', 'Fixed spawns');
     this.fixedSpawns();
   }
 

@@ -13,6 +13,8 @@ import { SpatialHash } from './spatial';
 import { VehicleRegistry } from './vehicleRegistry';
 
 export class World {
+  /** Optional benchmark marker. Starts the next operation inside the current room phase. */
+  traceStep?: (subject: string | number, operation: string) => void;
   services?: import('./serviceRoster').ServiceRoster;
   readonly registry: VehicleRegistry;
   readonly city: City;

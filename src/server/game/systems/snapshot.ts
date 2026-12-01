@@ -51,6 +51,7 @@ function vehFlags(w: World, v: Vehicle): number {
 }
 
 export function buildSnapshot(w: World, pl: Player): S2C {
+  w.traceStep?.(pl.pid, 'Collect pedestrians');
   const me = w.peds.get(pl.pid);
   const center = me ? w.pedPos(me) : { x: 1000, y: 1000 };
   // Upstairs (world/levels.ts) you also see the street round your building; on the street or a
@@ -78,6 +79,7 @@ export function buildSnapshot(w: World, pl: Player): S2C {
   w.pedHash.query(center.x, center.y, R, addPed);
   if (below.f > 0) w.pedHash.query(below.x, below.y, R, addPed);
   if (open) for (const way of w.city.ways) if (way.strip !== below.f) w.pedHash.query(below.x + way.strip * LEVEL_BAND, below.y, R, addPed);
+  w.traceStep?.(pl.pid, 'Collect vehicles and riders');
   for (const v of w.vehicles.values()) {
     const air = flies(v.spec) && v.body.alt > 3;
     if (!near(v.body.x, v.body.y, air ? R2 * 1.7 : R2)) continue;
@@ -100,6 +102,7 @@ export function buildSnapshot(w: World, pl: Player): S2C {
       });
     }
   }
+  w.traceStep?.(pl.pid, 'Collect other entities and effects');
   for (const pr of w.projectiles.values()) {
     if (near(pr.x, pr.y)) e.push([pr.id, EK.Proj, pr.weapon, r2(pr.x), r2(pr.y), a2(pr.angle), a2(pr.z)]);
   }
@@ -110,7 +113,9 @@ export function buildSnapshot(w: World, pl: Player): S2C {
     if (near(f.x, f.y)) e.push([f.id, EK.Fire, r2(f.x), r2(f.y), a2(f.r)]);
   }
   const fx = w.fx.filter((ev) => ID_EVENTS.has(ev[0]) || near(ev[1], ev[2], R2 * 1.3));
+  w.traceStep?.(pl.pid, 'Compare entity changes');
   const { changed, kept } = delta(pl, e);
+  w.traceStep?.(pl.pid, 'Build player state');
   return { t: 's', st: Math.round(w.time * 1000), ack: pl.ack, gt: Math.round(w.gameMinutes * 10) / 10, you: youState(w, pl, me), e: changed, k: kept, fx, names };
 }
 
