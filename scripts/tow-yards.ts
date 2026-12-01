@@ -38,6 +38,12 @@ const call = (yard: typeof regular, model: string) => {
 };
 const suv = call(regular,'suv'), bus = call(heavy,'bus');
 const small = w.registry.get(suv)!, large = w.registry.get(bus)!;
+let loadedYardLookups = 0;
+const nearestRoad = w.map.nearestSegment.bind(w.map);
+w.map.nearestSegment = (x, y) => {
+  if (bus.towedBy && x === heavy.x && y === heavy.y) loadedYardLookups++;
+  return nearestRoad(x, y);
+};
 let dispatched = false, smallHitched = false, largeHitched = false, returned = false;
 for (let i=0; i<30*430; i++) {
   w.time += dt; w.rebuildHashes(); updateTowing(w,dt); updateVehicles(w,dt); w.rebuildHashes(); resolveContacts(w);
@@ -72,6 +78,8 @@ for (let i=0; i<30*430; i++) {
     returned = true; break;
   }
 }
+w.map.nearestSegment = nearestRoad;
+assert.equal(loadedYardLookups, 1, 'locate the assigned yard once while hauling the bus');
 assert(dispatched && smallHitched && largeHitched && returned,[towStatus(w),towStatus(w,true)].join(' / '));
 assert.equal(large.impoundBay,second.spaces[0]); assert.deepEqual(large.parkingSpaces,second.spaces);
 assert.equal(w.registry.atSlot('parking:'+first.spaces[0])?.vin,parked.vin);

@@ -644,10 +644,22 @@ for (const blockedRear of [false, true]) {
   const east = driver(x-2.6,y,0), west = driver(x+2.6,y,Math.PI);
   const rear = blockedRear ? spawnVehicle(w,vehicleIndex('sedan'), x-8,y,0) : undefined;
   const box = (v: typeof car) => ({...v.body,hl:v.spec.length/2,hw:v.spec.width/2});
+  // Charge 0.01 ms per collision probe to exercise the planning deadline on any host.
+  let probes = 0, peak = 0;
+  const resolve = w.statics.resolveObb.bind(w.statics);
+  const collisions = mock.method(w.statics, 'resolveObb', (...args: Parameters<typeof resolve>) => {
+    probes++;
+    return resolve(...args);
+  });
+  const clock = mock.method(performance, 'now', () => probes / 100);
   let reversed = false, passed = false;
   for (let i = 0; i < 1800 && !passed; i++) {
     w.time += 1/30; w.rebuildHashes();
-    for (const {car,ped} of [east,west]) cruise(w,car,ped,1/30);
+    for (const {car,ped} of [east,west]) {
+      const before = probes;
+      cruise(w,car,ped,1/30);
+      peak = Math.max(peak, probes-before);
+    }
     if (i < 89) assert(east.car.ctl.handbrake && west.car.ctl.handbrake);
     for (const {car} of [east,west]) stepVehicle(car.body,car.spec,car.ctl,1/30,w.statics,true);
     reversed ||= forwardSpeed((blockedRear ? west : east).car.body) < -0.5;
@@ -655,6 +667,9 @@ for (const blockedRear of [false, true]) {
     if (rear) assert(!obbVsObb(box(east.car),box(rear)), 'yielding driver clears the car behind');
     passed = east.car.body.x > x+8 && west.car.body.x < x-8;
   }
+  clock.mock.restore();
+  collisions.mock.restore();
+  assert(peak > 0 && peak <= 224, 'bound each decision while both drivers recover');
   assert(reversed && passed, 'reverse, pass and resume both routes');
 }
 

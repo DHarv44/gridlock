@@ -1105,17 +1105,30 @@ function towTrafficStop(w: World, v: Vehicle, d: DriveState, dt: number, goal: D
   const obstruction = (goal.pickup || (goal.load && v.spec.id === 'towtruck')) && other && other !== (goal.pickup ?? goal.load) &&
     Math.hypot(other.body.vx, other.body.vy) < 0.5;
   if ((goal.returning || obstruction) && !queued && cap > Math.max(3, speed + 1)) return false;
+  // A queue upstream can set a lower speed than the stop line ahead. Keep
+  // its blocker visible to dispatch while the truck obeys both limits.
+  const followingBlocker = lead.blocker && lead.cap < cap && !yieldAtLine;
   cap = Math.min(cap, lead.cap);
   if (cap > Math.max(3, speed + 1)) return false;
   cap = Math.min(cap, goal.speed ?? 12);
-  d.why = red ? 'waiting for signal' : signed ? 'stopping at stop sign' : yieldAtLine ? 'yielding at junction' : 'waiting for traffic';
-  if (red || signed) d.blocker = undefined;
+  d.why = followingBlocker ? 'waiting for traffic' : red ? 'waiting for signal' : signed ? 'stopping at stop sign' :
+    yieldAtLine ? 'yielding at junction' : 'waiting for traffic';
+  if (followingBlocker) d.blocker = lead.blocker;
+  else if (red || signed) d.blocker = undefined;
   else if (!yieldAtLine) d.blocker = lead.blocker || undefined;
   if (!red && !signed && yieldAtLine && crossing && !(queued && lead.cap < 3) && bumper < 4 && speed < 0.6) {
     divertFlatbed(w, v, d, lane, seg, crossing.outgoing, goal, tx, ty);
   }
   d.reverseT = d.stuckT = 0;
-  resetTowRecovery(v);
+  // A parked car can hold the whole rig upstream of a sign indefinitely.
+  // Keep the loaded escape search alive while both bodies still fit before the line.
+  if (goal.load && v.wheelLoad === goal.load.id && followingBlocker && other && !queued &&
+      !lead.ped && lead.still && bumper > wheelLiftLength(v, goal.load) + 3) {
+    if (clearTowRoad(w, v, goal.load, tx, ty, dt, true)) {
+      d.why = v.ctl.handbrake ? 'tow recovery waiting for space' : 'tow recovery';
+      return true;
+    }
+  } else resetTowRecovery(v);
   const ahead = Math.min(distance, 8);
   steerTo(v, lane.hx ? b.x+ahead*lane.hx : lane.ex, lane.hy ? b.y+ahead*lane.hy : lane.ey, cap, true, dt);
   return true;

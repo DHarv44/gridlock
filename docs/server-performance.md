@@ -313,6 +313,39 @@ Each full day used 43,200 ticks and three observers. The shorter replay used 3,6
 
 The largest individual curb decision in the traced pair went from 24.8 ms to 3.3 ms and the largest oncoming check went from 13.6 ms to 21.5 ms. The largest junction-pass search went from 144.1 ms to 22.1 ms after the pavement change. The full-day trace ended with 217 people and 300 vehicles before and 195 people and 291 vehicles after. The slowest updated tick took 195.2 ms, including 162.7 ms in Towing and 29.1 ms in Contacts and trailers. It had 0.0 ms of recorded garbage collection overlap. The heavy wrecker spent 162.2 ms in its loaded haul operation. That interval preceded the signal and junction checks. The shipping trace adds markers for loaded-junction exit checks, locating the yard approach and starting the loaded road route.
 
+## Loaded wrecker and head-on traffic
+
+The previous 162.2 ms haul interval ended when the wrecker began checking signals. It included the loaded-junction check, locating the yard and entering the road controller. In a replay with both yards working, the bus spent 1,468 updates in the haul phase on each build. The approach to the reserved bay now stays with the job. The controller checks the truck’s current street when it gets close enough to enter the yard, including the neighboring-street approach used by a trailer.
+
+| Bus haul to reserved bay 1148 | Before | Updated |
+| --- | ---: | ---: |
+| Street lookups to locate the yard approach | 2,936 | 2 |
+| Yard approach time, 99th percentile | 0.0133 ms | 0.0015 ms |
+| Delivery time from start of both calls | 165.7 s | 165.8 s |
+
+A second problem appeared in the crowded Bayhaven save. A minivan, hatchback and SUV left space for the wheel lift to reach the front of a box truck at an angle between two of the driver’s usual approaches. The driver now checks intermediate angles when all the usual approaches are blocked. If no opening is clear, the driver waits half a second before checking again. After a tight curb pickup, the local planner checks the cab and trailing load as they merge into the travel lane before the stop line. The pickup regression also puts a pedestrian in the only opening, checks that the operator waits, and checks both bodies against the neighboring vehicles on the way to the bay.
+
+In the reconstructed curb scene the previous build spent all 350 simulated seconds in the approach phase. With all eight surrounding vehicles in place, the updated wrecker hooked the box truck at 12.2 s and stored it at 114.0 s without touching a neighbor.
+
+Two intermediate replays of the actual save showed a loaded rig waiting far upstream of a stop sign. An occupied compact held the first queue. On the other run a stationary obstruction controlled the truck’s braking nearly 39 m before the line, preventing its loaded escape planner from running. Dispatch now shows the vehicle holding an upstream queue. The loaded rig can check a path around a stationary obstruction when its full length plus 3 m fits before the line. The planner checks both bodies and the driver continues to yield to occupied queues. In the signed-street regression, the old truck waited the full 70 s. The updated rig passed the parked compact in 11.6 s without contact and waited behind an occupied compact.
+
+In a seven-minute replay from the original crowded save, the heavy wrecker delivered the original box truck to reserved bay 1143 after 259.3 s. The flatbed picked up the original household van at 187.2 s and delivered it to reserved bay 1617 after 347.8 s. The slowest of 2,461 recorded loaded-haul updates took 2.2 ms. With profiling off, a second replay delivered the van to the same bay at 324.9 s. The heavy wrecker hooked the box truck but was still waiting for space behind an occupied station wagon at seven minutes. The separate staged two-wrecker junction regression also delivered its assigned van.
+
+An eight-minute diagnostic on the previous build recorded 120 head-on recovery searches longer than 1 ms. The largest took 18.0 ms. Another 49 searches over 1 ms came from parking-lot entries, with an 8.5 ms maximum. Both now use the resumable 2 ms search that checks current traffic before executing each move. In a controlled head-on test charging 0.01 ms per collision probe, one driver's peak fell from 1,166 to 208 probes with a clear retreat, and from 1,355 to 208 with a car behind the first driver. Both drivers passed without contact in all four runs.
+
+Each build ran a full day of 43,200 ticks with the same seed, initial observers and deterministic vehicle ID sequence, pinned to the same CPU core. The four runs were sequential. Time-sliced decisions can change the traffic that develops during the day.
+
+| Before → updated | Mean tick (ms) | Over 33.3 ms | Over 50 ms | Over 100 ms | Worst tick (ms) | Worst NPC AI (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Full day | 5.30 → 5.69 | 110 → 97 | 54 → 47 | 17 → 11 | 217.4 → 205.3 | 162.5 → 137.7 |
+| Full day with driver timers | 7.42 → 4.35 | 63 → 21 | 31 → 10 | 1 → 2 | 105.5 → 138.8 | 71.0 → 123.9 |
+
+The untraced run missed 13 fewer deadlines and had six fewer ticks over 100 ms. Its mean tick rose by 0.39 ms. Contacts and trailers took 106.4 ms of its worst 205.3 ms tick. NPC AI still led 41 of its 97 late ticks. In the second half of the day, misses fell from 29 to 20 while the worst tick rose from 79.5 to 99.9 ms. The runs ended with 214 people and 301 vehicles before and 166 people and 271 vehicles after.
+
+With driver timers, the largest curb decision captured on a late tick fell from 20.4 to 1.0 ms. The largest oncoming check went from 16.1 to 15.0 ms. The most expensive updated tick came four seconds into the run. NPC AI used 123.9 of its 138.8 ms, including 50.9 ms for a driver following its road route. The other tick above 100 ms spent 86.1 ms in persistence. In the second half of this pair, misses fell from 30 to five and the worst tick from 105.5 to 63.9 ms. The earlier 162.2 ms loaded haul did not recur in the controlled bus run or the instrumented save replay. The yard lookup timings alone cannot explain that historical spike.
+
+The controlled tow and traffic checks run with `node --import tsx scripts/heavy-tow.ts`, `node --import tsx scripts/tow-yards.ts` and `node --import tsx scripts/npc-driving.ts`.
+
 ## Repeating the audit
 
 Run the regular flatbed service and turn regressions with `node --import tsx scripts/npc-tow.ts`.

@@ -553,7 +553,7 @@ function waitOutsideLot(w: World, car: Vehicle, id: number, lot: NonNullable<Des
       apronRetreats.set(car, retreat);
     }
   }
-  if (retreat && run(w, car, retreat, dt)) {
+  if (retreat && run(w, car, retreat, dt, 'bounded')) {
     if (retreat.move !== hold) apronWait.delete(car);
     else {
       const since = apronWait.get(car) ?? w.time;
@@ -618,7 +618,7 @@ export function enterLot(w: World, v: Vehicle, goal: Destination, dt: number): b
   if (id === undefined) return false;
   if (withdrawing.get(v) === goal) {
     const retreat = apronRetreats.get(v);
-    if (retreat && run(w, v, retreat, dt)) return true;
+    if (retreat && run(w, v, retreat, dt, 'bounded')) return true;
     useCurbInstead(w, v, goal);
     return false;
   }
@@ -720,7 +720,7 @@ export function enterLot(w: World, v: Vehicle, goal: Destination, dt: number): b
         useCurbInstead(w, v, goal);
         return false;
       }
-      if (run(w, v, arrival.steps[0], dt)) {
+      if (run(w, v, arrival.steps[0], dt, 'bounded')) {
         arrival.phaseTime += dt;
         return true;
       }
@@ -1638,9 +1638,12 @@ function run(w: World, v: Vehicle, e: Maneuver, dt: number, search?: 'bounded' |
       const reserved = !search && !e.docking && v.recoveryDriver && v.spec.id === 'towtruck' &&
         (flatbedTurn.get(w) === Math.round(w.time * TICK_HZ) || parkingSearches.has(e));
       const bounded = search === 'bounded' || reserved;
+      const subject = v.recoveryDriver ? v.spec.id : v.seats[0];
+      w.traceStep?.(subject, 'Search manoeuvre paths');
       const plan = bounded || search || e.docking
         ? planMoveSlice(w, v, e, nearby, bounded ? MANOEUVRE_SLICE_MS : undefined)
         : nextMove(w, v, e, nearby);
+      w.traceStep?.(subject, 'Apply manoeuvre controls');
       if (!plan) { waitForPass(v); return true; }
       e.plan = plan;
     }
@@ -1940,7 +1943,7 @@ export function resolveStandoff(w: World, v: Vehicle, dt: number): boolean {
     return true;
   }
   pair.backing = false;
-  if (run(w, v, pair.plan, dt)) return true;
+  if (run(w, v, pair.plan, dt, 'bounded')) return true;
   releasePair(pair);
   return false;
 }

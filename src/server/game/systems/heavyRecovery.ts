@@ -15,7 +15,10 @@ export interface HeavyRecovery {
   phase: 'depart' | 'approach' | 'stage' | 'hook' | 'lift' | 'leaveLot' | 'haul' | 'deliver' | 'lower';
   attempt?: number; goal?: Pose; hook?: Pose; end?: 1 | -1; lot?: number; elapsed: number; triedAt?: number;
   from?: Pose; entry?: Pose; atGate?: boolean; atPickupGate?: boolean;
-  exit?: { goals: Pose[]; tried: number; lastMove: Pose; movedAt: number };
+  exit?: { curb?: boolean; goals: Pose[]; tried: number; lastMove: Pose; movedAt: number };
+  yardApproach?: ReturnType<typeof loadedYardApproach>;
+  tightCurb?: boolean;
+  nextHookCheck?: number;
   nextExitCheck?: number;
   nextYieldCheck?: number;
   junctionYield?: { goals: Pose[]; index: number; started: number; cleared?: number; waiting: Vehicle };
@@ -35,6 +38,17 @@ function street(w: World, yard: Pick<Apron, 'x' | 'y' | 'fx' | 'fy'>, opposite =
   const lane = laneOf(w, seg, positive !== opposite ? 1 : -1, seg.lanes - 1);
   const along = (yard.x - lane.sx) * lane.hx + (yard.y - lane.sy) * lane.hy;
   return { seg, lane, pose: { x: lane.sx + along * lane.hx, y: lane.sy + along * lane.hy, angle: Math.atan2(lane.hy, lane.hx) } };
+}
+
+// The truck, load and reserved bay stay together for this job. Start the
+// approach far enough upstream for the trailing axle to follow the cab in.
+function loadedYardApproach(w: World, yard: Yard, truck: Vehicle, car: Vehicle, drop: Pose) {
+  const { pose, seg, lane } = street(w, yard);
+  const row = (drop.x-yard.x)*lane.hx + (drop.y-yard.y)*lane.hy;
+  const runUp = truck.spec.length + car.spec.length/2;
+  const available = (pose.x-lane.sx)*lane.hx + (pose.y-lane.sy)*lane.hy - truck.spec.length/2;
+  const entry = offset(pose, Math.max(-Math.max(0,available), Math.min(0,row-runUp)));
+  return { pose, seg, lane, row, entry };
 }
 
 function onPickupLot(w: World, lot: number, gate: Apron, p: Pose) {
@@ -78,6 +92,20 @@ function departureLane(w: World, gate: Apron, yard: Yard, clearance: number) {
     return { goal, cost: cost + (opposite ? 15 : 0), fits: room >= clearance };
   });
   return choices.sort((a,b) => Number(b.fits)-Number(a.fits) || a.cost-b.cost)[0].goal;
+}
+
+// After an angled curb pickup, straighten the rolling load past its neighbours
+// before handing steering back to the road controller. Stay upstream of the stop line.
+function loadedCurbExit(w: World, truck: Vehicle, car: Vehicle) {
+  const seg = w.map.nearestSegment(car.body.x, car.body.y).seg;
+  const facing = seg.axis === 'h' ? Math.cos(truck.body.angle) : Math.sin(truck.body.angle);
+  if (!seg.parking || Math.abs(facing) < 0.5) return;
+  const lane = laneOf(w, seg, facing > 0 ? 1 : -1, seg.lanes-1);
+  const along = (car.body.x-lane.sx)*lane.hx + (car.body.y-lane.sy)*lane.hy;
+  const start = { x: lane.sx, y: lane.sy, angle: Math.atan2(lane.hy, lane.hx) };
+  const goal = offset(start, along + car.spec.length + truck.spec.length + 3);
+  const remaining = (lane.ex-goal.x)*lane.hx + (lane.ey-goal.y)*lane.hy;
+  if (along > car.spec.length/2 && remaining > truck.spec.length/2 && clearBody(w, truck, goal, car)) return goal;
 }
 
 // A load beside another car may have to leave the intersection in a different
@@ -197,6 +225,8 @@ export function heavyRecovery(w: World, yard: Yard, truck: Vehicle, car: Vehicle
         return false;
       }
       holdWrecker(truck);
+      if (w.time < (job.nextHookCheck ?? 0)) return false;
+      w.traceStep?.(truck.spec.id, 'Check wheel-lift access');
       const paved = (p: Pose) => {
         if (lot !== undefined && gate && onPickupLot(w,lot,gate,p)) return true;
         return w.map.onRoad(p.x, p.y) &&
@@ -206,12 +236,23 @@ export function heavyRecovery(w: World, yard: Yard, truck: Vehicle, car: Vehicle
       const mateVin = w.registry.get(car)?.recoveryMate;
       const mate = mateVin && w.registry.liveVehicle(mateVin);
       const freeingCab = mate && mate.spec.hitchAs && dist(car.body,mate.body) < car.spec.length/2 + mate.spec.length/2 + 2;
-      const ends = (car.spec.hitch || car.spec.hitchAs || freeingCab ? [1] as const : [1, -1] as const).flatMap(end => [0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75].map(turn => {
-        const hook = hookup(car, truck, end, turn), goal = offset(hook, 2);
-        return { end, hook, goal, score: dist(b, goal) + Math.abs(turn) * 4 };
-      })).filter(p => paved(p.goal) && paved(p.hook) && clearBody(w, truck, p.goal) && clearBody(w, truck, p.hook))
-        .sort((a, b) => a.score - b.score);
-      if (!ends.length) return false;
+      const axles = car.spec.hitch || car.spec.hitchAs || freeingCab ? [1] as const : [1, -1] as const;
+      const ends: { end: 1 | -1; hook: Pose; goal: Pose; score: number }[] = [];
+      const tryAngles = (turns: number[]) => {
+        for (const end of axles) for (const turn of turns) {
+          const hook = hookup(car, truck, end, turn), goal = offset(hook, 2);
+          if (paved(goal) && paved(hook) && clearBody(w, truck, goal) && clearBody(w, truck, hook)) {
+            ends.push({ end, hook, goal, score: dist(b, goal) + Math.abs(turn) * 4 });
+          }
+        }
+      };
+      tryAngles([0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75]);
+      // A curbside gap can lie between two otherwise blocked fork angles.
+      const narrowGap = !ends.length;
+      if (narrowGap) tryAngles([0.125, -0.125, 0.375, -0.375, 0.625, -0.625]);
+      if (!ends.length) { job.nextHookCheck = w.time + 0.5; return false; }
+      ends.sort((a, b) => a.score - b.score);
+      job.tightCurb = narrowGap && lot === undefined;
       const attempt = job.attempt ?? 0;
       // Try the other end next, then the remaining clear approach angles.
       const other = ends.findIndex(e => e.end !== ends[0].end);
@@ -280,10 +321,12 @@ export function heavyRecovery(w: World, yard: Yard, truck: Vehicle, car: Vehicle
       w.traceStep?.(truck.spec.id, 'Check loaded junction exits');
       if (!job.exit && (job.nextExitCheck === undefined || (stationaryFor > 4 && w.time >= job.nextExitCheck))) {
         job.nextExitCheck = w.time + 5;
-        if (!clearBody(w, car, car.body, truck) || stationaryFor > 4) {
-          const goals = junctionExits(w, truck, car, yard);
-          if (goals.length) job.exit = { goals, tried: 0, lastMove: { ...b }, movedAt: w.time };
-        }
+        const curb = job.tightCurb ? loadedCurbExit(w, truck, car) : undefined;
+        delete job.tightCurb;
+        let goals: Pose[] = [];
+        if (curb) goals.push(curb);
+        else if (stationaryFor > 4 || !clearBody(w, car, car.body, truck)) goals = junctionExits(w, truck, car, yard);
+        if (goals.length) job.exit = { curb: !!curb, goals, tried: 0, lastMove: { ...b }, movedAt: w.time };
       }
       if (job.exit) {
         const exit = job.exit;
@@ -306,17 +349,14 @@ export function heavyRecovery(w: World, yard: Yard, truck: Vehicle, car: Vehicle
         return false;
       }
       w.traceStep?.(truck.spec.id, 'Locate yard approach with load');
-      const { pose, seg, lane } = street(w, yard);
-      // Start the turn upstream of the assigned row. A rig already alongside
-      // the near row needs to straighten before its trailing axle can follow.
-      const row = (drop.x-yard.x)*lane.hx + (drop.y-yard.y)*lane.hy;
-      const runUp = truck.spec.length + car.spec.length/2;
-      const available = (pose.x-lane.sx)*lane.hx + (pose.y-lane.sy)*lane.hy - truck.spec.length/2;
-      const entry = offset(pose, Math.max(-Math.max(0,available), Math.min(0,row-runUp)));
-      const road = w.map.nearestSegment(b.x,b.y).seg;
-      const nextDoor = car.spec.hitchAs && dist(b,pose) < 40 &&
+      const { pose, seg, lane, row, entry } = job.yardApproach ??= loadedYardApproach(w, yard, truck, car, drop);
+      const gateDistance = dist(b, pose);
+      const nearEntry = gateDistance <= 23 || dist(b, entry) <= 7;
+      const trailerNearby = car.spec.hitchAs && gateDistance < 40;
+      const road = nearEntry || trailerNearby ? w.map.nearestSegment(b.x, b.y).seg : undefined;
+      const nextDoor = trailerNearby && road &&
         (road.a === seg.a || road.b === seg.a || road.a === seg.b || road.b === seg.b);
-      if (!nextDoor && ((dist(b, pose) > 23 && dist(b,entry) > 7) || road !== seg)) {
+      if (!nextDoor && (!nearEntry || road !== seg)) {
         w.traceStep?.(truck.spec.id, 'Start loaded road route');
         driveTo(w, truck, driver, entry.x, entry.y, dt, { stopAt: 2, ram: false, speed: 8, load: car, frontage: seg });
         return false;

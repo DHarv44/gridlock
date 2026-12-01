@@ -44,6 +44,7 @@ export function towActivity(w: World, truck: Vehicle): string {
   const job = service?.job;
   if (!job || job.truck !== truck) return 'On standby at the tow yard';
   if (truck.spec.id === 'yardtractor' && job.heavy) return job.car.towedBy ? 'Hauling a semi-trailer to storage' : 'Collecting a semi-trailer';
+  if (job.heavy?.exit?.curb) return 'Pulling the load into the travel lane';
   if (job.heavy) return job.heavy.exit ? 'Clearing the intersection with the load' : heavyActivity[job.heavy.phase];
   if (job.winch) return 'Winching the vehicle onto the flatbed';
   if (job.enteringYard) return 'Unloading at the impound';
@@ -66,7 +67,9 @@ export function towStatus(w: World, heavy = false, tractor = false): string {
   const times = Object.entries({corner: job.cornerArrival, cleared: job.cornerClear, hitched: job.hitched})
     .filter((entry): entry is [string, number] => entry[1] !== undefined)
     .map(([stage, time]) => stage + ' +' + Math.floor(time - job.started) + 's');
-  const details = [job.heavy?.exit ? 'clearing the intersection with the load' : routeReason, job.clearance].filter(Boolean).join(', ');
+  const exit = job.heavy?.exit;
+  const exitReason = exit?.curb ? 'pulling the load into the travel lane' : 'clearing the intersection with the load';
+  const details = [exit ? exitReason : routeReason, job.clearance].filter(Boolean).join(', ');
   return `${name} #${truck.id}: ${stage}, target #${job.car.id}, bay ${job.bay}, ${Math.floor(w.time - job.started)}s on job, ${Math.floor(w.time-job.progress.at)}s since moving 1 m. ${details} ${times.join(', ')}`.trimEnd();
 }
 const empty = (v: Vehicle) => !v.seats.some(Boolean);

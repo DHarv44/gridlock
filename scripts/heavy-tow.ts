@@ -1,6 +1,7 @@
 import { fitsFlatbed, towAxle } from '../src/shared/sim/wheelLift';
 import assert from 'node:assert/strict';
 import { mock } from 'node:test';
+import { heavyRecovery, type HeavyRecovery } from '../src/server/game/systems/heavyRecovery';
 import { manoeuvre } from '../src/server/game/ai/wreckerManoeuvre';
 import { angleDiff } from '../src/shared/math';
 import { vehicle, vehicleIndex, pedIndex } from '../src/shared/packs';
@@ -178,6 +179,50 @@ for (const [model, queue] of [['bus'], ['limo'], ['boxtruck'], ['boxtruck', 'hol
   console.log(model + ' delivered and wrecker back at standby');
 }
 
+// The Bayhaven box truck has traffic at each end and an SUV across the street.
+{
+  const w = new World(1337), yard = heavyImpound(w.city)!, bay = yard.longBays[0];
+  const x = 1049.824, y = 912.022, north = -Math.PI/2;
+  const spawn = (model: string, dx: number, dy: number, angle = north) =>
+    spawnVehicle(w, vehicleIndex(model), x+dx, y+dy, angle);
+  const truck = spawn('wrecker', -3.05, 17.79), load = spawn('boxtruck', 0, 0);
+  const driver = spawnPed(w, pedIndex('civilian'), truck.body.x, truck.body.y);
+  seatPed(w, driver, truck, 0);
+  truck.recoveryDriver = driver.id;
+  const neighbours = [spawn('minivan', -0.05, -9.9, north+0.05),
+    spawn('hatchback', -1, 7.27, -1.999), spawn('suv', -9.65, -9.9, -north)];
+  for (const v of neighbours) v.ctl.handbrake = true;
+  const axle = offset(load.body, towAxle(load.spec, 1));
+  const opening = offset({ ...axle, angle: north-0.625 }, forkDistance(truck, load, 1));
+  const pedestrian = spawnPed(w, pedIndex('civilian'), opening.x, opening.y);
+  let scans = 0;
+  w.traceStep = (_, operation) => { if (operation === 'Check wheel-lift access') scans++; };
+  const job: HeavyRecovery = { phase: 'approach', elapsed: 0 };
+  let stored = false, lastMove = 0, last = { ...truck.body };
+  for (let i = 0; i < 200/dt && !stored; i++) {
+    if (i === 30) {
+      assert.equal(job.phase, 'approach', 'wait until the pedestrian clears the only opening');
+      assert(scans > 0 && scans <= 2, 'avoid searching a closed gap on every tick');
+      w.peds.delete(pedestrian.id);
+    }
+    w.time += dt;
+    w.rebuildHashes();
+    if (Math.hypot(truck.body.x-last.x, truck.body.y-last.y) >= 1) {
+      last = { ...truck.body }; lastMove = w.time;
+    }
+    stored = heavyRecovery(w, yard, truck, load, driver, job, dt, w.time-lastMove, bay.pose);
+    updateVehicles(w, dt);
+    w.rebuildHashes();
+    for (const other of neighbours) {
+      assert(!obbVsObb(box(truck), box(other)) && !obbVsObb(box(load), box(other)),
+        'reach the clear axle without pushing a neighbour');
+    }
+    resolveContacts(w);
+  }
+  assert(stored && Math.hypot(load.body.x-bay.pose.x, load.body.y-bay.pose.y) < 0.1,
+    'deliver the box truck from the crowded curb to the assigned bay');
+}
+
 // Southbound bus tow at a four-way stop. The cab from the east has edged past
 // its stop line and holds the crossing, with occupied cars queued on both arms.
 for (const scenario of ['clear', 'moving traffic', 'blocked exit', 'inside of turn'] as const) {
@@ -252,6 +297,45 @@ for (const scenario of ['clear', 'moving traffic', 'blocked exit', 'inside of tu
     }
   }
   assert(cleared, 'resume when the whole route through the junction is clear: ' + scenario);
+}
+
+// Both rigs are upstream of a stop sign. Wait for a driver in line, or
+// manoeuvre the cab and load around a parked obstruction before the junction.
+for (const parked of [false, true]) {
+  const w = new World(1337);
+  const node = w.city.nodes.find(n => n.segs.length === 4 && n.stopAxis === 'all' && !n.lights)!;
+  const road = w.city.segs[node.segs[0]], lane = laneOf(w, road, road.b === node.id ? 1 : -1, 0);
+  const line = { x: lane.ex, y: lane.ey, angle: Math.atan2(lane.hy, lane.hx) };
+  const start = offset(line, -(parked ? 36 : 20)-vehicle('wrecker').length/2);
+  const truck = spawnVehicle(w, vehicleIndex('wrecker'), start.x, start.y, start.angle);
+  const driver = spawnPed(w, pedIndex('civilian'), start.x, start.y);
+  seatPed(w, driver, truck, 0); truck.recoveryDriver = driver.id;
+  const load = spawnVehicle(w, vehicleIndex('boxtruck'), start.x, start.y, start.angle);
+  truck.wheelLoad = load.id; load.towedBy = truck.id; load.liftedEnd = 1; load.body.alt = 0.32;
+  const fork = offset(truck.body, -forkDistance(truck, load, 1));
+  Object.assign(load.body, offset(fork, -towAxle(load.spec, 1)));
+  const front = offset(start, (truck.spec.length+vehicle('compact').length)/2+1.2);
+  const side = parked ? 1.05 : 0;
+  const leader = spawnVehicle(w, vehicleIndex('compact'), front.x-lane.hy*side, front.y+lane.hx*side, front.angle);
+  if (!parked) seatPed(w, spawnPed(w, pedIndex('civilian'), front.x, front.y), leader, 0);
+  const goal = offset(line, 30);
+  let passed = false;
+  for (let i = 0; i < (parked ? 60 : 5)/dt; i++) {
+    w.time += dt;
+    w.rebuildHashes();
+    driveTo(w, truck, driver, goal.x, goal.y, dt, { stopAt: 2, ram: false, speed: 8, load });
+    if (!parked || i === 0) {
+      assert(truck.ctl.handbrake && driver.ai!.drive?.why === 'waiting for traffic');
+      assert.equal(driver.ai!.drive.blocker, leader.id);
+    }
+    updateVehicles(w, dt);
+    w.rebuildHashes();
+    assert(!obbVsObb(box(truck), box(leader)) && !obbVsObb(box(load), box(leader)), 'clear the car with both bodies');
+    resolveContacts(w);
+    const ahead = (load.body.x-leader.body.x)*lane.hx + (load.body.y-leader.body.y)*lane.hy;
+    if (ahead > (load.spec.length+leader.spec.length)/2) { passed = true; break; }
+  }
+  assert.equal(passed, parked, 'pass only the unattended obstruction with room upstream');
 }
 
 const flatbed = vehicle('towtruck');
