@@ -1,5 +1,5 @@
 import { obstructsRoad } from '../src/server/game/ai/roadObstruction';
-import { vehicleBoxes, legallyParked } from '../src/server/game/ai/parking';
+import { chooseCurb, vehicleBoxes, legallyParked } from '../src/server/game/ai/parking';
 import { leaveParking, parkingGoal, yieldToFlatbed } from '../src/server/game/ai/manoeuvres';
 import { updateAi } from '../src/server/game/ai/brain';
 import { driveways } from '../src/shared/world/driveway';
@@ -238,6 +238,39 @@ for (const traffic of [false, true]) {
   assert(crossed && truck.body.x < cab.body.x - 9 && Math.abs(truck.body.y - end.ey) < 0.7, 'truck clears taxi and returns before junction');
 }
 console.log('Box truck waits for oncoming traffic, clears an angled taxi and merges back');
+
+// A distant car can reserve part of a pull-in. A nearby trailer can also
+// swing into it while its tractor stays clear. Recheck both on each decision.
+{
+  const scene = new World(1337);
+  const street = scene.city.segs.find(s => s.parking && s.axis === 'h' && s.x1 - s.x0 > 110)!;
+  const lane = laneOf(scene, street, 1, street.lanes - 1);
+  const x = (lane.sx + lane.ex) / 2, y = lane.sy;
+  const car = spawnVehicle(scene, vehicleIndex('sedan'), x, y, 0);
+  const target = { lot: 1, x: x + 20, y: y + 2, angle: 0 };
+  const goal = { lot: 1, street, entrance: target, pullOver: target, curb: target, indoors: false };
+  car.parkingTarget = target;
+  const rig = spawnVehicle(scene, vehicleIndex('semi'), x + 150, y, 0);
+  assert.equal(chooseCurb(scene, car, goal), target);
+  rig.parkingTarget = { lot: 2, x: x + 10, y: y + 1, angle: 0 };
+  assert.notEqual(chooseCurb(scene, car, goal), target, 'another pull-in reserves the middle of the path');
+  delete rig.parkingTarget;
+  rig.body.x = x + 12;
+  rig.body.y = y + 10;
+  assert.equal(chooseCurb(scene, car, goal), target, 'a parallel rig leaves the path clear');
+  rig.trailer = Math.PI / 2;
+  assert.notEqual(chooseCurb(scene, car, goal), target, 'the articulated trailer alone blocks the path');
+  rig.trailer = 0;
+  assert.equal(chooseCurb(scene, car, goal), target, 'the same target becomes usable as soon as the trailer clears');
+  delete car.parkingTarget;
+  rig.body.x = x + 150;
+  const marked = chooseCurb(scene, car, goal);
+  assert(marked?.index !== undefined, 'the driver finds a marked curb bay');
+  rig.parkingTarget = marked;
+  assert.notEqual(chooseCurb(scene, car, goal)?.index, marked.index, 'a new claim immediately excludes the bay');
+  delete rig.parkingTarget;
+  assert.equal(chooseCurb(scene, car, goal)?.index, marked.index, 'releasing it restores the preferred bay');
+}
 
 // A commuter leaving a perpendicular stall must get past the neighbouring row.
 // A parallel-parked commuter must make the same handoff with cars on both bumpers.

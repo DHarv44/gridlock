@@ -93,6 +93,20 @@ Two fresh, profiled days ran for 43,200 ticks each, starting with the same city 
 
 In the updated run, choosing curb parking accounted for about 30 ms of the 107 ms NPC update. Other slow ticks spent time checking head-on traffic and room in opposing lanes. Persistence led 24 overruns, up from 11. The full-day run still had longer and more frequent spikes.
 
+## Curb parking
+
+A fresh Bayhaven day on `b5683de` made 36,552 curb decisions, including 21,143 checks of the driving path into a space. A tick could contain as many as ten decisions. The longest timed path check took 22.9 ms for a pull-in that needed only two samples. The earlier CPU trace attributed about 30 ms to curb selection during one tick and about 1.4 seconds across the entire 43,200-tick day (0.033 ms per tick on average). The elapsed timings include runtime and host pauses.
+
+The approach test now finds the vehicle bodies and reserved footprints that could intersect the whole pull-in. It constructs each of those footprints once per approach. When the area contains no possible obstacle, the driver can accept it immediately. Close calls still use the original clearance margins and one-metre sampling. Marked-bay indices and painted curb restrictions are cached by vehicle length. Occupancy, articulated trailer headings and reservations are read live.
+
+We captured 443 approaches from the simulated day and a reopened busy room. Both versions accepted the same 377 and rejected the same 66. Each timed pass replayed all 443 approaches 36 times. Across six passes per version, the median time for those 15,948 checks fell from 286.4 to 224.9 ms (21%). A separate comparison of 30,000 placements per city in Bayhaven and Redrock also matched on every clearance result, including long pull-ins and moving another vehicle's reservation independently of its body.
+
+In a separate 43,200-tick run, the old and new selectors evaluated the same live state on every call. The benchmark alternated which ran first and applied the updated selector's choice. All 59,841 decisions agreed, including 16,635 retained targets, 144 new choices and 43,062 decisions with no available target. Total elapsed time in the selector fell from 3.96 to 3.86 seconds. The median call fell from 66 to 63 microseconds and p99 from 232 to 227 microseconds. The maximum rose from 5.6 to 36.7 ms, exceeding the room’s 33.3 ms tick budget in the updated run.
+
+Two pairs of ordinary three-observer runs used the same seed and fresh rooms, with 5,400 ticks per run. The first pair averaged 4.57 ms before and 4.30 ms after, with two and three ticks over budget respectively. The second pair averaged 3.88 ms on both versions, with two ticks over budget on each. Traffic diverged as the rooms ran. The curb improvement was measurable in isolation, while room-wide hitch counts showed no consistent reduction.
+
+The initial capture also found a separate late-session towing problem. Towing led 97 over-budget ticks. Its peak in each of the final five simulated minutes exceeded 200 ms and the highest was 365 ms. The matched-choice run followed different traffic and peaked at 35.9 ms in towing.
+
 ## Repeating the audit
 
 Use `npm run perf -- 4 quiet`, `npm run perf -- 6 busy` or `npm run perf -- 6 ride`. The last two use three observers. Output includes per-minute p95 and p99 tick duration, post-collection heap and the subsystem leading each minute's worst tick. The phase summary also counts which subsystem led each over-budget tick. The registered-vehicle count and on-disk save size help explain growth in rooms with persistent household vehicles.

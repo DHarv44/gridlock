@@ -16,11 +16,14 @@ import { curbSpots } from '../../../shared/world/city';
 import type { ParkSpot, Segment } from '../../../shared/world/cityTypes';
 import type { Destination } from './commute';
 
-const curbByStreet = new WeakMap<Segment, ParkSpot[]>();
+// Only the marked bay and its painted restrictions are fixed. Claims and
+// approach clearance are checked against the current room on every decision.
+type CurbSpot = ParkSpot & { indexByLength?: Map<number, number> };
+const curbByStreet = new WeakMap<Segment, CurbSpot[]>();
 type Pose = { x: number; y: number; angle: number };
 
 export function vehicleBoxes(spec: VehicleSpec, pose: Pose, trailerAngle = pose.angle): Obb[] {
-  const boxes = [{...pose,hl:spec.length/2,hw:spec.width/2}];
+  const boxes = [{ x: pose.x, y: pose.y, angle: pose.angle, hl: spec.length/2, hw: spec.width/2 }];
   if (spec.trailer) {
     const hl=spec.trailer.length/2, hitch=hitchOffset(spec);
     boxes.push({x:pose.x-hitch*Math.cos(pose.angle)-hl*Math.cos(trailerAngle),
@@ -110,27 +113,27 @@ export function occupiedParking(w: World, car: Pick<Vehicle, 'spec' | 'vin' | 't
   return found;
 }
 
-function clearParkingBoxes(w: World, spec: VehicleSpec, pose: Pose, trailerAngle: number,
-    others: Iterable<Vehicle>, self?: { vin: string }, loader?: { vin: string }): Obb[] | undefined {
-  const boxes=vehicleBoxes(spec,pose,trailerAngle);
-  for (const box of boxes) {
-    box.hl += 0.35; box.hw += 0.15;
-    if (w.statics.resolveObb({...box},box.hl,box.hw)) return;
-  }
-  for (const other of others) {
-    if (other.vin === self?.vin || other.vin === loader?.vin || other.body.alt > 2) continue;
-    for (const at of [other.body, other.parkingTarget]) {
-      if (!at || Math.abs(at.x-pose.x)+Math.abs(at.y-pose.y) > (parkedLength(spec)+parkedLength(other.spec)+4)*1.5) continue;
-      const obstacles = vehicleBoxes(other.spec, at, at === other.body ? other.trailer : at.angle);
-      if (boxes.some(a => obstacles.some(b => obbVsObb(a,b)))) return;
-    }
-  }
+const END_CLEARANCE = 0.35, SIDE_CLEARANCE = 0.15;
+
+function parkingBoxes(spec: VehicleSpec, pose: Pose, trailerAngle: number) {
+  const boxes = vehicleBoxes(spec, pose, trailerAngle);
+  for (const box of boxes) { box.hl += END_CLEARANCE; box.hw += SIDE_CLEARANCE; }
   return boxes;
 }
 
 export function parkingFits(w: World, spec: VehicleSpec, pose: Pose, self?: { vin: string }, loader?: { vin: string }, includeUnloaded = false, trailerAngle = pose.angle): boolean {
-  const boxes = clearParkingBoxes(w, spec, pose, trailerAngle, w.vehicles.values(), self, loader);
-  if (!boxes) return false;
+  const boxes = parkingBoxes(spec, pose, trailerAngle);
+  for (const box of boxes) {
+    if (w.statics.resolveObb({...box},box.hl,box.hw)) return false;
+  }
+  for (const other of w.vehicles.values()) {
+    if (other.vin === self?.vin || other.vin === loader?.vin || other.body.alt > 2) continue;
+    for (const at of [other.body, other.parkingTarget]) {
+      if (!at || Math.abs(at.x-pose.x)+Math.abs(at.y-pose.y) > (parkedLength(spec)+parkedLength(other.spec)+4)*1.5) continue;
+      const obstacles = vehicleBoxes(other.spec, at, at === other.body ? other.trailer : at.angle);
+      if (boxes.some(a => obstacles.some(b => obbVsObb(a,b)))) return false;
+    }
+  }
   // A garage request can arrive before nearby parked vehicles stream into the room.
   if (includeUnloaded) {
     for (const r of w.registry.registrations()) {
@@ -150,25 +153,50 @@ export function parkedAngle(vin: string, incoming: number, bay: number): number 
   return bay + (relaxed ? Math.max(-0.05, Math.min(0.05, angleDiff(bay, incoming))) : 0);
 }
 
+// A conservative distance from the tractor centre to any corner, even with
+// the trailer swung sideways. Used only to discard objects outside the sweep.
+function cornerReach(spec: VehicleSpec): number {
+  const cab = (spec.length + spec.width) / 2;
+  return spec.trailer ? Math.max(cab, Math.abs(hitchOffset(spec)) + spec.trailer.length + spec.trailer.width / 2) : cab;
+}
+
 function clearParkingApproach(w: World, v: Vehicle, pose: Pose): boolean {
   const b = v.body, dx = pose.x - b.x, dy = pose.y - b.y;
-  const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy)));
-  const heading = Math.atan2(dy, dx);
-  // Every sample is on this segment. Discard distant bodies and reservations once per approach.
-  const nearby: Vehicle[] = [];
-  const pathLength = Math.abs(dx) + Math.abs(dy);
-  const length = parkedLength(v.spec);
+  const pad = cornerReach(v.spec) + END_CLEARANCE + SIDE_CLEARANCE;
+  const x0 = Math.min(b.x, pose.x) - pad, x1 = Math.max(b.x, pose.x) + pad;
+  const y0 = Math.min(b.y, pose.y) - pad, y1 = Math.max(b.y, pose.y) + pad;
+  // Retained targets can be far from a displaced driver. For a long sweep,
+  // query the static grid along the path instead of visiting a large rectangle.
+  let hasStatic = Math.max(Math.abs(dx), Math.abs(dy)) > 64;
+  if (!hasStatic) w.statics.near(x0, y0, x1, y1, box => {
+    if (box.h > 0 && box.x1 >= x0 && box.x0 <= x1 && box.y1 >= y0 && box.y0 <= y1) hasStatic = true;
+  }, c => {
+    if (c.h > 0 && c.x + c.r >= x0 && c.x - c.r <= x1 && c.y + c.r >= y0 && c.y - c.r <= y1) hasStatic = true;
+  });
+
+  const obstacles: Obb[] = [];
+  const addObstacle = (other: Vehicle, at: Pose, trailerAngle: number, reach: number) => {
+    if (at.x + reach < x0 || at.x - reach > x1 || at.y + reach < y0 || at.y - reach > y1 || other.vin === v.vin) return;
+    for (const box of vehicleBoxes(other.spec, at, trailerAngle)) obstacles.push(box);
+  };
   for (const other of w.vehicles.values()) {
     if (other === v || other.body.alt > 2) continue;
-    const reach = pathLength + (length + parkedLength(other.spec) + 4) * 1.5;
-    const target = other.parkingTarget;
-    if (Math.abs(other.body.x - b.x) + Math.abs(other.body.y - b.y) <= reach ||
-        (target && Math.abs(target.x - b.x) + Math.abs(target.y - b.y) <= reach)) nearby.push(other);
+    const reach = cornerReach(other.spec);
+    addObstacle(other, other.body, other.trailer, reach);
+    if (other.parkingTarget) addObstacle(other, other.parkingTarget, other.parkingTarget.angle, reach);
   }
+  if (!hasStatic && !obstacles.length) return true;
+
+  const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy)));
+  const turn = angleDiff(b.angle, Math.atan2(dy, dx));
   for (let i = 1; i <= steps; i++) {
     const t = i / steps;
-    const angle = i === steps ? pose.angle : b.angle + angleDiff(b.angle, heading) * Math.min(1, 3 * t);
-    if (!clearParkingBoxes(w, v.spec, { x: b.x + dx * t, y: b.y + dy * t, angle }, angle, nearby, v)) return false;
+    const angle = i === steps ? pose.angle : b.angle + turn * Math.min(1, 3 * t);
+    const at = { x: b.x + dx * t, y: b.y + dy * t, angle };
+    for (const box of parkingBoxes(v.spec, at, angle)) {
+      if (hasStatic && w.statics.resolveObb({ ...box }, box.hl, box.hw)) return false;
+      for (const obstacle of obstacles) if (obbVsObb(box, obstacle)) return false;
+    }
   }
   return true;
 }
@@ -192,9 +220,14 @@ export function chooseCurb(w: World, v: Vehicle, goal: Destination) {
   });
   const distance = (p: Pose) => Math.hypot(p.x - goal.pullOver.x, p.y - goal.pullOver.y);
   for (const spot of candidates.sort((a, b) => distance(a) - distance(b))) {
-    const i = w.registry.parkingIndex(spot.x, spot.y);
-    if (restrictedCurb(w.map, spot.x, spot.y, v.spec.length)) continue;
-    const pose = i === undefined ? undefined : w.registry.availableParking(v.spec,i,v.vin);
+    const indices = spot.indexByLength ??= new Map<number, number>();
+    let index = indices.get(v.spec.length);
+    if (index === undefined) {
+      index = restrictedCurb(w.map, spot.x, spot.y, v.spec.length) ? -1 : (w.registry.parkingIndex(spot.x, spot.y) ?? -1);
+      indices.set(v.spec.length, index);
+    }
+    if (index < 0) continue;
+    const pose = w.registry.availableParking(v.spec, index, v.vin);
     if (pose && clearParkingApproach(w,v,pose)) return {...pose,lot:goal.lot};
   }
 }
