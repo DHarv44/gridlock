@@ -1,5 +1,5 @@
 import { obstructsRoad } from '../src/server/game/ai/roadObstruction';
-import { chooseCurb, vehicleBoxes, legallyParked } from '../src/server/game/ai/parking';
+import { chooseCurb, cruisingCurb, vehicleBoxes, legallyParked } from '../src/server/game/ai/parking';
 import { leaveParking, parkingGoal, yieldToFlatbed } from '../src/server/game/ai/manoeuvres';
 import { updateAi } from '../src/server/game/ai/brain';
 import { driveways } from '../src/shared/world/driveway';
@@ -270,6 +270,23 @@ console.log('Box truck waits for oncoming traffic, clears an angled taxi and mer
   assert.notEqual(chooseCurb(scene, car, goal)?.index, marked.index, 'a new claim immediately excludes the bay');
   delete rig.parkingTarget;
   assert.equal(chooseCurb(scene, car, goal)?.index, marked.index, 'releasing it restores the preferred bay');
+  car.parkingTarget = { ...target, x: x + 500 };
+  assert.equal(chooseCurb(scene, car, goal)?.index, marked.index, 'a displaced driver reacquires a nearby marked bay');
+
+  delete car.parkingTarget;
+  car.body.angle = Math.PI / 2;
+  assert.equal(cruisingCurb(scene, car, goal), undefined);
+  car.body.angle = 0;
+  assert.equal(cruisingCurb(scene, car, goal)?.index, marked.index, 'turning onto the street triggers a fresh search');
+
+  const bays = scene.city.parking.filter(p => p.lot === undefined && p.angle === 0 &&
+    p.x > x && p.x < x+25 && Math.abs(p.y-y) < 10);
+  const blockers = bays.map(p => spawnVehicle(scene, vehicleIndex('sedan'), p.x, p.y, p.angle));
+  assert.equal(cruisingCurb(scene, car, goal), undefined);
+  for (const blocker of blockers) removeVehicle(scene, blocker);
+  assert.equal(cruisingCurb(scene, car, goal), undefined, 'a stopped driver briefly holds off repeating a failed search');
+  scene.time += 0.25;
+  assert.equal(cruisingCurb(scene, car, goal)?.index, marked.index, 'a newly vacated space is noticed within a quarter second');
 }
 
 // A commuter leaving a perpendicular stall must get past the neighbouring row.

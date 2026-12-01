@@ -4,6 +4,7 @@ import { hitchOffset } from '../../../shared/sim/physics';
 import { pairedCurbWidth, parkingFootprint, parkedLength } from './parkingFootprint';
 import { BAY_DEPTH, BAY_WIDTH } from '../../../shared/world/parkingLayout';
 import { CURB_BAY_LENGTH, PARK_W } from '../../../shared/world/cityTypes';
+import { obbVsAabb, obbVsCircle, type Box2, type Circle2 } from '../../../shared/world/collision';
 import { SpatialHash } from '../spatial';
 import { restrictedCurb } from '../../../shared/world/driveway';
 // A curb manoeuvre needs space for the whole vehicle between its lane and the curb.
@@ -165,13 +166,11 @@ function clearParkingApproach(w: World, v: Vehicle, pose: Pose): boolean {
   const pad = cornerReach(v.spec) + END_CLEARANCE + SIDE_CLEARANCE;
   const x0 = Math.min(b.x, pose.x) - pad, x1 = Math.max(b.x, pose.x) + pad;
   const y0 = Math.min(b.y, pose.y) - pad, y1 = Math.max(b.y, pose.y) + pad;
-  // Retained targets can be far from a displaced driver. For a long sweep,
-  // query the static grid along the path instead of visiting a large rectangle.
-  let hasStatic = Math.max(Math.abs(dx), Math.abs(dy)) > 64;
-  if (!hasStatic) w.statics.near(x0, y0, x1, y1, box => {
-    if (box.h > 0 && box.x1 >= x0 && box.x0 <= x1 && box.y1 >= y0 && box.y0 <= y1) hasStatic = true;
+  const walls: Box2[] = [], trunks: Circle2[] = [];
+  w.statics.near(x0, y0, x1, y1, box => {
+    if (box.h > 0 && box.x1 >= x0 && box.x0 <= x1 && box.y1 >= y0 && box.y0 <= y1) walls.push(box);
   }, c => {
-    if (c.h > 0 && c.x + c.r >= x0 && c.x - c.r <= x1 && c.y + c.r >= y0 && c.y - c.r <= y1) hasStatic = true;
+    if (c.h > 0 && c.x + c.r >= x0 && c.x - c.r <= x1 && c.y + c.r >= y0 && c.y - c.r <= y1) trunks.push(c);
   });
 
   const obstacles: Obb[] = [];
@@ -185,26 +184,53 @@ function clearParkingApproach(w: World, v: Vehicle, pose: Pose): boolean {
     addObstacle(other, other.body, other.trailer, reach);
     if (other.parkingTarget) addObstacle(other, other.parkingTarget, other.parkingTarget.angle, reach);
   }
-  if (!hasStatic && !obstacles.length) return true;
+  if (!walls.length && !trunks.length && !obstacles.length) return true;
 
   const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy)));
   const turn = angleDiff(b.angle, Math.atan2(dy, dx));
+  const boxes = parkingBoxes(v.spec, b, b.angle);
+  const hitch = hitchOffset(v.spec);
   for (let i = 1; i <= steps; i++) {
     const t = i / steps;
     const angle = i === steps ? pose.angle : b.angle + turn * Math.min(1, 3 * t);
-    const at = { x: b.x + dx * t, y: b.y + dy * t, angle };
-    for (const box of parkingBoxes(v.spec, at, angle)) {
-      if (hasStatic && w.statics.resolveObb({ ...box }, box.hl, box.hw)) return false;
+    const x = b.x + dx * t, y = b.y + dy * t, c = Math.cos(angle), s = Math.sin(angle);
+    const [cab, trailer] = boxes;
+    cab.x = x; cab.y = y; cab.angle = angle;
+    if (trailer && v.spec.trailer) {
+      const halfLength = v.spec.trailer.length / 2;
+      trailer.x = x - hitch*c - halfLength*c;
+      trailer.y = y - hitch*s - halfLength*s;
+      trailer.angle = angle;
+    }
+    for (const box of boxes) {
+      for (const wall of walls) if (obbVsAabb(box.x, box.y, c, s, box.hl, box.hw, wall)) return false;
+      for (const trunk of trunks) if (obbVsCircle(box.x, box.y, c, s, box.hl, box.hw, trunk)) return false;
       for (const obstacle of obstacles) if (obbVsObb(box, obstacle)) return false;
     }
   }
   return true;
 }
 
+// Drivers begin their final approach within 55 m of the destination. A displaced
+// driver must reacquire a nearby bay before steering back toward a stale claim.
+export const CURB_APPROACH_RADIUS = 55;
+const missedCurbs = new WeakMap<Vehicle, { lot: number; goalX: number; goalY: number; x: number; y: number; angle: number; retry: number }>();
+
+export function cruisingCurb(w: World, v: Vehicle, goal: Destination) {
+  const b = v.body, miss = missedCurbs.get(v);
+  if (!v.parkingTarget && miss && miss.lot === goal.lot && miss.goalX === goal.pullOver.x && miss.goalY === goal.pullOver.y &&
+      w.time < miss.retry && Math.hypot(b.x - miss.x, b.y - miss.y) < 0.75 && Math.abs(angleDiff(b.angle, miss.angle)) < 0.08) return;
+  const spot = chooseCurb(w, v, goal);
+  if (spot) missedCurbs.delete(v);
+  else missedCurbs.set(v, { lot: goal.lot, goalX: goal.pullOver.x, goalY: goal.pullOver.y, x: b.x, y: b.y,
+    angle: b.angle, retry: w.time + (5 + v.id % 3) / 30 });
+  return spot;
+}
+
 export function chooseCurb(w: World, v: Vehicle, goal: Destination) {
   const b = v.body;
   const current = v.parkingTarget;
-  if (current?.lot === goal.lot && clearParkingApproach(w, v, current)) return current;
+  if (current?.lot === goal.lot && Math.hypot(current.x - b.x, current.y - b.y) <= CURB_APPROACH_RADIUS && clearParkingApproach(w, v, current)) return current;
   const { seg } = w.map.nearestSegment(b.x, b.y);
   if (!seg.parking) return;
   let spots = curbByStreet.get(seg);
@@ -228,6 +254,6 @@ export function chooseCurb(w: World, v: Vehicle, goal: Destination) {
     }
     if (index < 0) continue;
     const pose = w.registry.availableParking(v.spec, index, v.vin);
-    if (pose && clearParkingApproach(w,v,pose)) return {...pose,lot:goal.lot};
+    if (pose && Math.hypot(pose.x - b.x, pose.y - b.y) <= CURB_APPROACH_RADIUS && clearParkingApproach(w,v,pose)) return {...pose,lot:goal.lot};
   }
 }

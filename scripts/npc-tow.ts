@@ -8,6 +8,7 @@ import { buildSnapshot } from '../src/server/game/systems/snapshot';
 import { drawTow } from '../src/client/hud/impoundIcon';
 import { findRoute, laneOf } from '../src/server/game/ai/route';
 import assert from 'node:assert/strict';
+import { mock, type Mock } from 'node:test';
 import { stepVehicle } from '../src/shared/sim/physics';
 import { obbVsObb } from '../src/shared/sim/dynamic';
 import { cruise, driveTo } from '../src/server/game/ai/driving';
@@ -921,11 +922,22 @@ for (const leg of ['pickup', 'standby']) {
   seatPed(scene,spawnPed(scene,pedIndex('civilian'),lead.body.x,lead.body.y),lead,0);
   const pickup = leg === 'pickup' ? spawnVehicle(scene,vehicleIndex('sedan'),lane.to.x+45,lane.ey,0) : undefined;
   const rear = leg === 'standby' ? spawnVehicle(scene,vehicleIndex('sedan'),x-7.3,y,0) : undefined;
-  let reversed = false, clear = false;
+  let reversed = false, clear = false, inspectedSlice = false;
   for (let tick = 0; tick < 30*35 && !clear; tick++) {
     if (rear && tick === 180) removeVehicle(scene,rear);
     scene.time += 1/30; scene.rebuildHashes();
-    driveTo(scene,truck,operator,lane.to.x+45,lane.ey,1/30,{stopAt:2,ram:false,speed:10,pickup});
+    // On a boxed-in standby truck, force one search expansion per slice.
+    // Releasing the rear later must still let the same truck complete its turn.
+    let elapsed = 0;
+    const clock: Mock<typeof performance.now> | undefined = rear && !inspectedSlice ? mock.method(performance, 'now', () => elapsed += 5) : undefined;
+    try {
+      driveTo(scene,truck,operator,lane.to.x+45,lane.ey,1/30,{stopAt:2,ram:false,speed:10,pickup});
+      if (clock && clock.mock.callCount()) {
+        assert.equal(clock.mock.callCount(), 2, 'realignment yields after the first expansion hits the deadline');
+        assert(truck.ctl.handbrake);
+        inspectedSlice = true;
+      }
+    } finally { clock?.mock.restore(); }
     stepVehicle(truck.body,truck.spec,truck.ctl,1/30,scene.statics,true);
     const b = truck.body;
     const box = (v:Vehicle) => ({...v.body,hl:v.spec.length/2,hw:v.spec.width/2});
@@ -939,6 +951,7 @@ for (const leg of ['pickup', 'standby']) {
     clear = b.y-road.y0 > (Math.abs(Math.sin(b.angle))*truck.spec.length + Math.abs(Math.cos(b.angle))*truck.spec.width)/2 &&
       Math.abs(b.angle)<0.12;
   }
+  if (rear) assert(inspectedSlice, 'the blocked standby truck used an incremental search');
   assert(reversed && clear, 'flatbed backs into its lane on '+leg);
 }
 // A normal queue at a signal is not a recovery job. Hold for longer than the

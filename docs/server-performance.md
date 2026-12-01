@@ -107,6 +107,49 @@ Two pairs of ordinary three-observer runs used the same seed and fresh rooms, wi
 
 The initial capture also found a separate late-session towing problem. Towing led 97 over-budget ticks. Its peak in each of the final five simulated minutes exceeded 200 ms and the highest was 365 ms. The matched-choice run followed different traffic and peaked at 35.9 ms in towing.
 
+## Long-session curb and wrecker stalls
+
+The earlier 36.7 ms curb decision exceeded one 30 Hz tick. A separate 43,200-tick trace on `723c9bc` caught a taxi spending 27.4 ms choosing a curb late in the day. About 24 ms of CPU samples landed in the approach check. The garbage-collection observer recorded no overlap with that call. The same trace caught two heavy-wrecker updates of 50.5 and 53.1 ms. Replanning a road exit consumed about 47 ms in each.
+
+Drivers now check the walls and trees near an entire pull-in once, reuse the tractor and trailer footprints along the path, and reacquire a marked space when a displacement puts their target beyond the 55 m approach radius. After an unsuccessful search, a nearly stationary driver schedules its next search five to seven ticks ahead. Moving 0.75 m, turning 0.08 radians or changing destinations triggers a fresh search. Drivers recheck a reserved approach against live traffic as they steer into the space. Room construction prepares the parking-coordinate and curb-restriction indexes ahead of the first driver.
+
+A wrecker can suspend a road-exit search, hold the brakes and resume with current traffic on the next tick. The initial search shares a 4 ms allowance across possible lanes. Replanning and flatbed realignment use 2 ms slices. A slice finishes its current expansion before yielding. A loaded truck also has time to finish a moving turn that temporarily takes it farther from its exit. Drivers considering an opposing-lane pass now check whether the pass is feasible before projecting oncoming traffic. Vehicles far outside that lane can be discarded before computing their rotated footprint.
+
+Both clearance implementations gave the same answer for all 443 recorded pull-ins and all 60,000 additional placements across Bayhaven and Redrock. When selecting a bay in 443 fixed traffic states built from those recordings, both selectors retained 182 targets, chose 191 new ones and found no target in 70. Opposing-lane decisions also agreed on 1,772 fixed traffic cases, including traffic approaching from outside the immediate neighbourhood. In six alternating timed passes of 21,264 gap checks, median elapsed time fell from 329 to 131 ms.
+
+In two reproductions per build, each with a flatbed boxed in during pickup and on its way back to standby, all four baseline encounters spent more than a tick in a single driving update (35.2–54.9 ms). The revised peaks were 4.1–8.5 ms and all four trucks realigned without touching the stopped cars. The extra planning frames cost 0.6–0.9 seconds of simulated time. For a loaded flatbed angled across a street, both waiting queues cleared and the load reached the yard. In the pedestrian variant, the flatbed needed three gear changes instead of five.
+
+Blocked-junction checks also skip path segments whose entire swept cab stays outside both the obstacle and its trailer. Wheel-lift turns still advance the suspended load at every sample. In 32,000 generated junction encounters across the two cities, contact decisions agreed with the previous implementation in every case.
+
+The following two profiled runs each covered 43,200 ticks with three observers and seeded vehicle IDs. Some verification work shared the host during both runs. Traffic evolved separately.
+
+| Full-day measurement | Previous branch | Updated branch |
+| --- | ---: | ---: |
+| Curb selections | 40,559 | 22,290 |
+| 99th-percentile curb selection | 0.206 ms | 0.153 ms |
+| 99.9th-percentile curb selection | 0.598 ms | 0.906 ms |
+| Worst curb selection | 27.4 ms | 18.9 ms |
+| Worst towing update | 53.1 ms | 42.2 ms |
+| Mean room tick | 6.82 ms | 5.13 ms |
+| Worst room tick | 121.8 ms | 149.6 ms |
+| Ticks over 33.3 ms | 49 | 65 |
+| People / active vehicles at finish | 223 / 300 | 184 / 225 |
+
+The five to seven tick retry applies only to misses. The slowest updated decision here took 18.9 ms while a taxi retained its bay, with no recorded garbage collection during the call. Another run of the final code, interrupted in its eighth simulated minute, had already seen a 17.8 ms selection.
+
+Intermediate builds showed why the traffic mix matters. One profiled day ended with 147 vehicles and 40 over-budget ticks. Another ended with 300 vehicles and 81 misses, including a 220.6 ms tick with 211.9 ms in NPC AI. Sampled slow AI work included neighbourhood traffic queries and blocked-junction planning. The original 36.7 ms event had no CPU trace.
+
+Four further runs reopened the same busy checkpoint with three observers, using ordinary room ticks without CPU profiling. Each covered 3,600 ticks. They ran one at a time, with the updated version first in the second pair.
+
+| Saved-room run | Mean tick | 99th percentile | Worst tick | Over 33.3 ms | Over 50 ms | Vehicles at finish |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Pair 1, previous | 6.37 ms | 14.63 ms | 110.7 ms | 5 | 3 | 317 |
+| Pair 1, updated | 6.31 ms | 14.78 ms | 68.6 ms | 4 | 2 | 317 |
+| Pair 2, previous | 6.74 ms | 15.79 ms | 82.9 ms | 8 | 4 | 317 |
+| Pair 2, updated | 6.43 ms | 15.52 ms | 68.0 ms | 4 | 2 | 318 |
+
+In a separate 5,400-tick replay from the same save, both selectors evaluated the same live state on every attempted search. They agreed on all 331 choices, including 272 retained targets. The worst calls measured 0.71 ms before and 0.80 ms after. Across six warmed world constructions per build, median startup rose from 55 to 87 ms on this host with the parking indexes prepared up front.
+
 ## Repeating the audit
 
 Use `npm run perf -- 4 quiet`, `npm run perf -- 6 busy` or `npm run perf -- 6 ride`. The last two use three observers. Output includes per-minute p95 and p99 tick duration, post-collection heap and the subsystem leading each minute's worst tick. The phase summary also counts which subsystem led each over-budget tick. The registered-vehicle count and on-disk save size help explain growth in rooms with persistent household vehicles.

@@ -20,8 +20,6 @@ export function needsMultiple(spec: VehicleSpec, curb: boolean) {
     Math.max(spec.width,spec.trailer?.width ?? 0) > (curb ? PARK_W : BAY_WIDTH);
 }
 
-const grids = new WeakMap<World, Map<string, number>>();
-const key = (x: number, y: number) => Math.round(x*1000) + ',' + Math.round(y*1000);
 
 function layout(spec: VehicleSpec, curb: boolean) {
   const length = parkedLength(spec), width = Math.max(spec.width,spec.trailer?.width ?? 0);
@@ -60,16 +58,11 @@ export function parkingFootprint(w: World, spec: VehicleSpec, index: number) {
   if (!needsMultiple(spec,curb)) return {...spot,index,spaces};
   const shape = layout(spec,curb);
   if (!shape) return;
-  let grid = grids.get(w);
-  if (!grid) {
-    grid = new Map(w.city.parking.map((p,i) => [key(p.x,p.y), i]));
-    grids.set(w,grid);
-  }
   const c = Math.cos(spot.angle), s = Math.sin(spot.angle);
   const dx = curb ? CURB_BAY_LENGTH*c : -BAY_WIDTH*s;
   const dy = curb ? CURB_BAY_LENGTH*s : BAY_WIDTH*c;
   for (let n=1; n<shape.count; n++) {
-    const i=grid.get(key(spot.x+n*dx,spot.y+n*dy));
+    const i=w.registry.adjacentParkingIndex(spot.x+n*dx,spot.y+n*dy);
     if (i === undefined) return;
     const next=w.city.parking[i];
     if (next.lot !== spot.lot || next.angle !== spot.angle) return;

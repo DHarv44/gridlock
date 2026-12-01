@@ -33,6 +33,8 @@ export function keeper(p: Ped): string | undefined {
   if (p.resident) return 'house:' + p.resident.household;
 }
 
+const parkingMillimetres = (x: number, y: number) => Math.round(x*1000) + ',' + Math.round(y*1000);
+
 export class VehicleRegistry {
   private records = new Map<string, Registration>();
   private live = new Map<string, Vehicle>();
@@ -41,12 +43,17 @@ export class VehicleRegistry {
   private households: number[] = [];
   private districts = new Map<number, number[]>();
   private dealerLots: Rect[] = [];
-  private parkingIndices?: Map<string, number>;
+  private parkingIndices = new Map<string, number>();
+  private adjacentParking = new Map<string, number>();
   private towClaims = new Map<number, Registration>();
   private slots = new Map<string, Registration>();
 
   constructor(private w: World) {
     const city = w.city;
+    city.parking.forEach((spot, i) => {
+      this.parkingIndices.set(spot.x + ',' + spot.y, i);
+      this.adjacentParking.set(parkingMillimetres(spot.x, spot.y), i);
+    });
     this.dealerLots = city.services.filter(p => SERVICES[p.spec].verb === 'dealer').map(p => city.lots[p.lot].rect);
   }
 
@@ -63,8 +70,11 @@ export class VehicleRegistry {
   }
   liveVehicle(vin: string) { return this.live.get(vin); }
   parkingIndex(x: number, y: number): number | undefined {
-    this.parkingIndices ??= new Map(this.w.city.parking.map((spot, i) => [spot.x + ',' + spot.y, i]));
     return this.parkingIndices.get(x + ',' + y);
+  }
+  // Computed neighbours in a multi-space footprint can differ by rounding.
+  adjacentParkingIndex(x: number, y: number) {
+    return this.adjacentParking.get(parkingMillimetres(x, y));
   }
   atSlot(slot: string) { return this.slots.get(slot); }
   reserveTow(r: Registration, bay: number): void {

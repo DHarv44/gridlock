@@ -3,6 +3,7 @@ import { dist2 } from '../../shared/math';
 import { Rng } from '../../shared/rng';
 import { CityMap, generateCity } from '../../shared/world/city';
 import type { City } from '../../shared/world/cityTypes';
+import { curbZones } from '../../shared/world/driveway';
 import { StaticWorld } from '../../shared/world/collision';
 import { groundOf, isWayStrip } from '../../shared/world/levels';
 import { StairIndex } from '../../shared/world/stairs';
@@ -54,6 +55,7 @@ export class World {
     this.city = generateCity(seed);
     this.registry = new VehicleRegistry(this);
     this.map = new CityMap(this.city);
+    curbZones(this.map);
     this.statics = new StaticWorld(this.city);
     this.stairs = new StairIndex(this.city);
     this.rng = new Rng(seed ^ 0x5eed);

@@ -50,21 +50,35 @@ function turnTouches(w: World, v: Vehicle, points: { x: number; y: number }[], o
   const obstacle = { ...o.body, hl: o.spec.length/2, hw: o.spec.width/2 };
   const trailer = o.spec.trailer && { ...trailerCentre(o.body, o.spec, o.trailer),
     angle: o.trailer, hl: o.spec.trailer.length/2, hw: o.spec.trailer.width/2 };
-  const touches = (pose: Pose, vehicle: Vehicle) => {
-    const box = { ...pose, hl: vehicle.spec.length/2, hw: vehicle.spec.width/2 + margin };
-    return obbVsObb(box, obstacle) || (trailer && obbVsObb(box, trailer));
-  };
+  const cab = { x: v.body.x, y: v.body.y, angle: v.body.angle, hl: v.spec.length/2, hw: v.spec.width/2 + margin };
+  // Inflate both obstacle footprints by the turning cab's maximum extent.
+  // A lifted load still needs every sample for its axle to track around a bend.
+  const reach = cab.hl + cab.hw + obstacle.hl + obstacle.hw;
+  let left = obstacle.x - reach, right = obstacle.x + reach;
+  let top = obstacle.y - reach, bottom = obstacle.y + reach;
+  if (trailer) {
+    const r = cab.hl + cab.hw + trailer.hl + trailer.hw;
+    left = Math.min(left, trailer.x-r); right = Math.max(right, trailer.x+r);
+    top = Math.min(top, trailer.y-r); bottom = Math.max(bottom, trailer.y+r);
+  }
+  const touches = (box: typeof cab) => obbVsObb(box, obstacle) || (trailer && obbVsObb(box, trailer));
   let from = v.body as { x: number; y: number };
   for (const to of points) {
     const dx = to.x-from.x, dy = to.y-from.y, length = Math.hypot(dx,dy);
     if (length < 0.001) continue;
-    const steps = Math.ceil(length), angle = Math.atan2(dy,dx);
+    if (!load && ((from.x < left && to.x < left) || (from.x > right && to.x > right) ||
+        (from.y < top && to.y < top) || (from.y > bottom && to.y > bottom))) {
+      from = to;
+      continue;
+    }
+    cab.angle = Math.atan2(dy,dx);
+    const steps = Math.ceil(length);
     for (let i = 1; i <= steps; i++) {
-      const cab = { x: from.x+dx*i/steps, y: from.y+dy*i/steps, angle };
-      if (touches(cab, v)) return true;
+      cab.x = from.x+dx*i/steps; cab.y = from.y+dy*i/steps;
+      if (touches(cab)) return true;
       if (load && loadPose) {
         loadPose = following(v, load, cab, loadPose);
-        if (touches(loadPose, load)) return true;
+        if (touches({ ...loadPose, hl: load.spec.length/2, hw: load.spec.width/2 + margin })) return true;
       }
     }
     from = to;

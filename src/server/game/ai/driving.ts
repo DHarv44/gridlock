@@ -5,7 +5,7 @@ import { playerBlocksLane } from './roadObstruction';
 import { planJunctionPass } from './junctionPass';
 import { feederRoute } from '../../../shared/world/busRoute';
 import { turnToPickup, straightenFlatbed, clearTowRoad, resetTowRecovery, clearFlatbedSide, reserveTowCorner, yieldToFlatbed, parkingGoal, enterLot, leaveParking, recovering, resolveStandoff, yieldingForDetour, startDetour } from './manoeuvres';
-import { chooseCurb } from './parking';
+import { cruisingCurb, CURB_APPROACH_RADIUS } from './parking';
 import type { Destination } from './commute';
 import { angleDiff, clamp } from '../../../shared/math';
 import { obbVsObb } from '../../../shared/sim/dynamic';
@@ -304,10 +304,14 @@ function opposingLaneClear(w: World, v: Vehicle, obstacle: Vehicle, ax: number, 
   const end = Math.max(0, ahead + reach) + v.spec.length + 3;
   const seconds = 2 + end / 3;
   for (const other of w.vehicles.values()) {
-    if (other === v || other === obstacle || !occupiesRoad(other)) continue;
+    if (other === v || other === obstacle) continue;
     const { x, y, angle, vx, vy } = other.body;
-    const along = (x - v.body.x) * ax + (y - v.body.y) * ay;
     const across = (x - lane.x) * ay - (y - lane.y) * ax;
+    // The lane axes are cardinal. Even a broadside vehicle must be within
+    // this strip to overlap it, regardless of its speed along the road.
+    const extent = (other.spec.length + other.spec.width) / 2;
+    if (across + extent < LANE_W / 2 || across - extent > 1.5 * LANE_W || !occupiesRoad(other)) continue;
+    const along = (x - v.body.x) * ax + (y - v.body.y) * ay;
     const c = Math.cos(angle) * ax + Math.sin(angle) * ay;
     const s = Math.sin(angle) * ax - Math.cos(angle) * ay;
     const hl = (Math.abs(c) * other.spec.length + Math.abs(s) * other.spec.width) / 2;
@@ -677,9 +681,10 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
     const offset = passRight ? -needed : borrowing ? Math.max(LANE_W * 0.65, needed) : Math.min(needed, pt.lanes === 1 ? ownLane : LANE_W);
     const curbObstruction = !curbPass.seats[0] || playerBlocksLane(w, curbPass) || (right > LANE_W * 0.35 && Math.abs(Math.sin(angle)) > 0.15);
     const room = Math.hypot(pt.x - P.x, pt.y - P.y) - ahead - reach;
-    const gap = !borrowing || opposingLaneClear(w, v, curbPass, ax, ay, pt, ahead, reach);
-    if (curbObstruction && needed > 0 && needed < LANE_W && ahead > -reach && ahead < 18 &&
-        room > (borrowing ? v.spec.length / 2 + 2 : 0) && (gap || d.curbBlocker === curbPass.id)) {
+    const canPassHere = curbObstruction && needed > 0 && needed < LANE_W && ahead > -reach && ahead < 18 &&
+      room > (borrowing ? v.spec.length / 2 + 2 : 0);
+    const gap = canPassHere && (!borrowing || opposingLaneClear(w, v, curbPass, ax, ay, pt, ahead, reach));
+    if (canPassHere && (gap || d.curbBlocker === curbPass.id)) {
       const shifted = { x: aim.x + ay * offset, y: aim.y - ax * offset };
       const beyond = { x: shifted.x + ax * (look + reach), y: shifted.y + ay * (look + reach) };
       const alternate = clearance(w, v, panic, true, [shifted, beyond]);
@@ -794,8 +799,8 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
     ty = pt.y + ay * (along + 6) + ax * PULL_OVER;
   }
   if (v.parkingTarget?.lot !== goal?.lot || panic) delete v.parkingTarget;
-  if (goal && !goal.publicLot && !held && !d.borrowedLane && pt.axis && Math.hypot(P.x - goal.pullOver.x, P.y - goal.pullOver.y) < 55) {
-    const spot = v.parkingTarget = chooseCurb(w, v, goal);
+  if (goal && !goal.publicLot && !held && !d.borrowedLane && pt.axis && Math.hypot(P.x - goal.pullOver.x, P.y - goal.pullOver.y) < CURB_APPROACH_RADIUS) {
+    const spot = v.parkingTarget = cruisingCurb(w, v, goal);
     if (spot) {
       tx = spot.x; ty = spot.y;
       // Check the path into the reserved bay. A queue further along the travel

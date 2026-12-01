@@ -1283,7 +1283,11 @@ export function turnToPickup(w: World, truck: Vehicle, d: DriveState, car: Vehic
 }
 
 // An empty bed can swing across the centreline while its cab faces a legal stop.
-const laneRecoveries = new WeakMap<Vehicle, {since:number; x:number; y:number; step?:Maneuver}>();
+interface LaneRecovery {
+  since: number; x: number; y: number; step?: Maneuver;
+  options?: Maneuver[];
+}
+const laneRecoveries = new WeakMap<Vehicle, LaneRecovery>();
 export function straightenFlatbed(w: World, v: Vehicle, waiting: boolean, dt: number, d: DriveState) {
   const b = v.body;
   let state = laneRecoveries.get(v);
@@ -1309,21 +1313,29 @@ export function straightenFlatbed(w: World, v: Vehicle, waiting: boolean, dt: nu
     }
     if (w.time-state.since < 3 || lastSearch.get(w) === w.time) return false;
     lastSearch.set(w,w.time);
-    state.since = w.time;
-    const nearby = surroundings(w,v);
-    for (const offset of [Math.min(v.spec.length,along-v.spec.length/2-0.8), -1.5*v.spec.length]) {
+    state.options ??= [Math.min(v.spec.length,along-v.spec.length/2-0.8), -1.5*v.spec.length].map(offset => {
       const step = waypoint(lane.ex+(offset-along)*lane.hx,lane.ey+(offset-along)*lane.hy,lane.hx,lane.hy);
       step.docking = step.completeTurn = step.onStreet = true;
       step.approachLane = lane;
-      step.plan = nextMove(w,v,step,nearby);
-      if (step.plan.length) { state.step = step; break; }
+      return step;
+    });
+    const step = state.options[0];
+    const plan = planMoveSlice(w, v, step, surroundings(w,v), DEPARTURE_SLICE_MS);
+    if (!plan) return false; // Traffic control is already holding the truck.
+    if (plan.length) {
+      step.plan = plan;
+      state.step = step;
+    } else state.options.shift();
+    if (state.step || !state.options.length) {
+      delete state.options;
+      state.since = w.time;
     }
   }
   if (!state?.step) return false;
   if (Math.hypot(b.x-state.x,b.y-state.y) >= 0.5) {
     state.x = b.x; state.y = b.y; state.since = w.time;
   }
-  if (w.time-state.since > 4 || !run(w,v,state.step,dt)) {
+  if (w.time-state.since > 4 || !run(w,v,state.step,dt,'departure')) {
     laneRecoveries.delete(v);
     return false;
   }
@@ -1339,6 +1351,7 @@ export function straightenFlatbed(w: World, v: Vehicle, waiting: boolean, dt: nu
 interface TowRoadEscape {
   jobCar?: Vehicle; loaded: boolean; x: number; y: number; since: number; retry: number; checkAt?: number; step?: Maneuver;
   best: number; progress: number;
+  search?: { origin: ParkingPose; destX: number; destY: number; options: Maneuver[]; index: number; lanes: number };
   gear?: number; reversals?: Map<number, ParkingPose>;
 }
 const roadEscapes = new WeakMap<Vehicle, TowRoadEscape>();
@@ -1353,7 +1366,7 @@ export function clearTowRoad(w: World, truck: Vehicle, jobCar: Vehicle | undefin
   const junction = { x: n.x, y: n.y, angle: 0, hl: n.wv / 2 + 3, hw: n.wh / 2 + 3 };
   const atJunction = obbVsObb({ ...b, hl: truck.spec.length / 2, hw: truck.spec.width / 2 }, junction);
   const offRoad = !w.map.onRoad(b.x, b.y);
-  const street = offRoad || ((loaded || blockedOnRoad || state?.step) && !atJunction) ? w.map.nearestSegment(b.x, b.y).seg : undefined;
+  const street = offRoad || ((loaded || blockedOnRoad || state?.step || state?.search) && !atJunction) ? w.map.nearestSegment(b.x, b.y).seg : undefined;
   if (!state?.step && !atJunction && !street) {
     roadEscapes.delete(truck);
     return false;
@@ -1376,57 +1389,73 @@ export function clearTowRoad(w: World, truck: Vehicle, jobCar: Vehicle | undefin
       waitForPass(truck);
       return true;
     }
-    const roads = street ? [street] : [];
-    const block = offRoad && w.map.blockAt(b.x,b.y);
-    if (block && street) {
-      const r = block.rect;
-      const x = street.axis === 'v' ? b.x : (b.x-r.x0 < r.x1-b.x ? r.x0 : r.x1);
-      const y = street.axis === 'h' ? b.y : (b.y-r.y0 < r.y1-b.y ? r.y0 : r.y1);
-      const other = w.map.nearestSegment(x,y).seg;
-      if (other !== street) roads.push(other);
+    let search = state.search;
+    if (!search || movedFrom(search.origin, b) || Math.hypot(search.destX - destX, search.destY - destY) > 2) {
+      const roads = street ? [street] : [];
+      const block = offRoad && w.map.blockAt(b.x,b.y);
+      if (block && street) {
+        const r = block.rect;
+        const x = street.axis === 'v' ? b.x : (b.x-r.x0 < r.x1-b.x ? r.x0 : r.x1);
+        const y = street.axis === 'h' ? b.y : (b.y-r.y0 < r.y1-b.y ? r.y0 : r.y1);
+        const other = w.map.nearestSegment(x,y).seg;
+        if (other !== street) roads.push(other);
+      }
+      const lanes = street ? roads.flatMap(road => ([1, -1] as const).map(dir => laneOf(w, road, dir, 0))) :
+        n.segs.map(id => {
+          const seg = w.city.segs[id];
+          return laneOf(w, seg, seg.a === n.id ? 1 : -1, 0);
+        });
+      const exits = lanes.map(lane => {
+        const start = street ? (b.x - lane.sx) * lane.hx + (b.y - lane.sy) * lane.hy : Math.max(n.wv, n.wh) / 2;
+        const along = Math.min(Math.hypot(lane.ex - lane.sx, lane.ey - lane.sy), start + truck.spec.length * (street ? 0.8 : 1));
+        const x = lane.sx + lane.hx * along, y = lane.sy + lane.hy * along;
+        const step = waypoint(x, y, lane.hx, lane.hy);
+        step.onStreet = true;
+        step.reenterStreet = true;
+        step.completeTurn = !!street && !offRoad;
+        if (block) step.exitBlock = block.rect;
+        if (street && loaded) step.load = jobCar;
+        const alignment = Math.cos(b.angle - Math.atan2(lane.hy, lane.hx));
+        const score = Math.hypot(x - destX, y - destY) + (street ? 45 : 12) * (1 - alignment);
+        return { step, score };
+      }).sort((a, b) => a.score - b.score);
+      if (!exits.length) return false;
+      const options: Maneuver[] = [];
+      // Try every receiving lane on asphalt before borrowing the outer sidewalk.
+      for (const allowance of street && !offRoad ? [0, 0.75] : [undefined]) {
+        for (let i = 0; i < exits.length; i++) {
+          const exit = exits[(state.retry + i) % exits.length].step;
+          options.push({ ...exit, curbAllowance: allowance });
+        }
+      }
+      search = state.search = { origin: { ...b }, destX, destY, options, index: 0, lanes: exits.length };
     }
-    const lanes = street ? roads.flatMap(road => ([1, -1] as const).map(dir => laneOf(w, road, dir, 0))) :
-      n.segs.map(id => {
-        const seg = w.city.segs[id];
-        return laneOf(w, seg, seg.a === n.id ? 1 : -1, 0);
-      });
-    const exits = lanes.map(lane => {
-      const start = street ? (b.x - lane.sx) * lane.hx + (b.y - lane.sy) * lane.hy : Math.max(n.wv, n.wh) / 2;
-      const along = Math.min(Math.hypot(lane.ex - lane.sx, lane.ey - lane.sy), start + truck.spec.length * (street ? 0.8 : 1));
-      const x = lane.sx + lane.hx * along, y = lane.sy + lane.hy * along;
-      const step = waypoint(x, y, lane.hx, lane.hy);
-      step.onStreet = true;
-      step.reenterStreet = true;
-      step.completeTurn = !!street && !offRoad;
-      if (block) step.exitBlock = block.rect;
-      if (street && loaded) step.load = jobCar;
-      const alignment = Math.cos(b.angle - Math.atan2(lane.hy, lane.hx));
-      const score = Math.hypot(x - destX, y - destY) + (street ? 45 : 12) * (1 - alignment);
-      return { step, score };
-    }).sort((a, b) => a.score - b.score);
-    if (!exits.length) return false;
+    // Cheap rejected lanes can share this slice. Spending a whole tick between
+    // them changes the gap in traffic that the next candidate is trying to use.
     const nearby = surroundings(w, truck);
-    // First try both receiving lanes with the tyres on asphalt. Only then
-    // borrow the outer strip of sidewalk for a complete low-speed turn.
-    for (const allowance of street && !offRoad ? [0, 0.75] : [undefined]) {
-      for (let i = 0; i < exits.length; i++) {
-        const candidate = exits[(state.retry + i) % exits.length].step;
-        candidate.curbAllowance = allowance;
-        candidate.plan = nextMove(w, truck, candidate, nearby);
-        if (!candidate.plan.length) continue;
+    const deadline = performance.now() + 4;
+    do {
+      const candidate = search.options[search.index];
+      const plan = planMoveSlice(w, truck, candidate, nearby, deadline - performance.now());
+      if (!plan) break;
+      if (plan.length) {
+        candidate.plan = plan;
         state.step = candidate;
-        state.retry = (state.retry + i + 1) % exits.length;
+        state.retry = (state.retry + search.index + 1) % search.lanes;
         break;
       }
-      if (state.step) break;
-    }
+      search.index++;
+    } while (search.index < search.options.length && performance.now() < deadline);
     if (!state.step) {
       waitForPass(truck);
-      reserveSwing(w, truck, exits[0].step);
-      // Both ends may be boxed in. Recheck the preferred exit after a short hold.
-      state.checkAt = w.time + 0.5;
+      reserveSwing(w, truck, search.options[0]);
+      if (search.index === search.options.length) {
+        delete state.search;
+        state.checkAt = w.time + 0.5;
+      }
       return true;
     }
+    delete state.search;
     state.best = Infinity; state.progress = w.time;
     state.gear = undefined; state.reversals = state.step.load ? new Map() : undefined;
   }
@@ -1445,12 +1474,15 @@ export function clearTowRoad(w: World, truck: Vehicle, jobCar: Vehicle | undefin
   }
   const remaining = error(b, step);
   if (remaining < state.best - 0.4) { state.best = remaining; state.progress = w.time; }
-  if (w.time - state.progress > 4) {
+  // A loaded truck can spend several seconds turning away from its exit.
+  // Let a moving turn finish, but retry promptly when it is actually stuck.
+  const progressTimeout = step.load && Math.abs(speed) >= 0.4 ? 10 : 4;
+  if (w.time - state.progress > progressTimeout) {
     delete state.step;
     waitForPass(truck);
     return true;
   }
-  if (!run(w, truck, step, dt)) {
+  if (!run(w, truck, step, dt, 'departure')) {
     roadEscapes.delete(truck);
     return false;
   }
