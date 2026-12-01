@@ -70,8 +70,8 @@ export class EntityStore {
     return performance.now() + this.offset;
   }
 
-  update(): void {
-    const now = performance.now();
+  /** `now`: the frame's time (requestAnimationFrame's, on the display's beat). */
+  update(now = performance.now()): void {
     const dt = this.lastUpdate ? Math.min(0.1, (now - this.lastUpdate) / 1000) : 0;
     this.lastUpdate = now;
     // The delay eases toward its target a few percent of real time at most, so the world's
@@ -82,7 +82,7 @@ export class EntityStore {
       const step = dt * 1000 * (want > this.delay ? 0.08 : 0.03);
       this.delay += Math.max(-step, Math.min(step, want - this.delay));
     }
-    const rt = this.serverNow() - this.delay;
+    const rt = now + this.offset - this.delay;
     this.renderTime = rt;
     for (const e of this.all.values()) interpolate(e, rt);
   }

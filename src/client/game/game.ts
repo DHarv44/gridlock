@@ -378,11 +378,15 @@ export class Game {
     this.conn.send({ t: 'in', i: [msg] });
   }
 
-  private frame(): void {
+  /** `ts`: the frame's own time from requestAnimationFrame, on the display's beat. Timing frames
+   *  by when this code happens to start (performance.now) wobbles a few ms frame to frame, and
+   *  at speed that put your car, and the camera with it, centimetres off on some frames: the
+   *  whole world shimmered while your car looked still. */
+  private frame(ts = performance.now()): void {
     if (!this.running) return;
-    requestAnimationFrame(() => this.frame());
-    const now = performance.now();
-    const dt = Math.min(0.1, (now - this.last) / 1000);
+    requestAnimationFrame((t) => this.frame(t));
+    const now = ts;
+    const dt = Math.max(0, Math.min(0.1, (now - this.last) / 1000));
     this.last = now;
     // The phone takes the controller's sticks to browse it; by touch it's tapped, so thumbs keep going.
     this.input.pollPad(dt, this.pane.isOpen || this.bigMap.isOpen || this.garage.isOpen || this.shop.isOpen || this.tables.isOpen || (this.phone.capturing && !this.touch.active), this.phone.ringingNow);
@@ -402,7 +406,7 @@ export class Game {
     const gm = Math.floor(this.gameMinutes);
     this.phone.update(dt, this.you, `${String(Math.floor(gm / 60) % 24).padStart(2, '0')}:${String(gm % 60).padStart(2, '0')}`);
     if (this.you && !document.hidden) this.quality.sample(dt);
-    this.store.update();
+    this.store.update(now);
     const own = this.ownState(this.acc / STEP);
     // Where you are over the map (upstairs, world/levels.ts: over your building, at your floor's
     // height; on a train's viaduct, over its corridor at the track's height: world/ways.ts).
