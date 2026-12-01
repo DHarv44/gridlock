@@ -19,6 +19,8 @@ import { stepPedBody, turnTurret } from './movement';
 import { clearHeat, crime } from './wanted';
 
 export const JUMP_TIME = 0.5;
+/** How long a player's held waiting for their next input before the server carries on without it. */
+const HOLD_TICKS = 8;
 
 export function processPlayers(w: World, dt: number): void {
   for (const pl of w.players.values()) {
@@ -37,12 +39,23 @@ export function processPlayers(w: World, dt: number): void {
       if (pl.respawnT <= 0) respawn(w, pl, p);
       continue;
     }
-    const count = pl.queue.length > 4 ? pl.queue.length - 2 : Math.min(1, pl.queue.length);
+    // One input a tick, as the client made them. The client predicts its own car (or ped) one step
+    // per input, so the server must move it exactly one step per input too: an extra step taken
+    // on a guess is a jump on the player's screen when the next snapshot lands. So when the inputs
+    // run dry for a moment (a long frame in the browser, a late packet) the player just waits for
+    // them; the backlog that follows is caught up two a tick (more when it's long). Only a player
+    // gone quiet for longer (a hidden tab, a dropped line) carries on with their last input.
+    const n = pl.queue.length;
+    const count = n > 8 ? n - 2 : n > 2 ? 2 : Math.min(1, n);
     if (count === 0) {
-      const stale = [...pl.last] as InputMsg;
-      stale[6] &= ~EDGE_BUTTONS;
-      applyInput(w, pl, p, stale, dt);
+      pl.starved = (pl.starved ?? 0) + 1;
+      if (pl.starved > HOLD_TICKS) {
+        const stale = [...pl.last] as InputMsg;
+        stale[6] &= ~EDGE_BUTTONS;
+        applyInput(w, pl, p, stale, dt);
+      }
     } else {
+      pl.starved = 0;
       for (let k = 0; k < count; k++) {
         const inp = pl.queue.shift()!;
         pl.last = inp;

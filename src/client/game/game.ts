@@ -27,7 +27,7 @@ import { Crosshair, zoomFloor } from '../hud/crosshair';
 import { PaintGarage } from '../hud/paintGarage';
 import { cleanVoice, RULES, SERVICES, VEHICLES, ZONES } from '../../shared/packs';
 import { floats } from '../../shared/sim/kinds';
-import { vehicleObstacles } from './obstacles';
+import { obstacleLead, vehicleObstacles } from './obstacles';
 import { MAP_SIZE, type Place } from '../../shared/world/cityTypes';
 import { BigMap } from '../hud/bigMap';
 import { saveProgress } from '../lobby/characterStore';
@@ -373,7 +373,7 @@ export class Game {
     ];
     // Other vehicles where they're drawn: your car or ped stops at them instead of clipping in.
     const vt = this.you.mode === Mode.Driver ? this.you.vt : -1;
-    this.predict.obstacles = vehicleObstacles(this.store, own.x, own.y, this.you.vid, vt >= 0 && floats(VEHICLES[vt]));
+    this.predict.obstacles = vehicleObstacles(this.store, own.x, own.y, this.you.vid, vt >= 0 && floats(VEHICLES[vt]), obstacleLead(this.conn.rtt));
     this.predict.apply(msg);
     this.conn.send({ t: 'in', i: [msg] });
   }

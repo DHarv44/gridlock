@@ -11,6 +11,8 @@ export interface Lighting {
 
 const SKY_DAY = new THREE.Color('#9fb4c4');
 const SKY_NIGHT = new THREE.Color('#0d1220');
+const UP = new THREE.Vector3(0, 1, 0);
+const SUN_DAY = new THREE.Color('#fff2dc'), SUN_LOW = new THREE.Color('#ff9a5a'), MOON = new THREE.Color('#7f9cff');
 
 export class Stage {
   readonly renderer: THREE.WebGLRenderer;
@@ -57,6 +59,11 @@ export class Stage {
 
   quality: Quality = 'high';
   private shadowHalf = 140;
+  /** The light's view axes (across and up the shadow map), reused each frame. */
+  private lightX = new THREE.Vector3();
+  private lightY = new THREE.Vector3();
+  private sunDir = new THREE.Vector3();
+  private sky = new THREE.Color();
 
   /** Fits the sun's shadow frustum to the visible area (fewer casters, sharper shadows). */
   fitShadow(viewHalf: number): void {
@@ -114,17 +121,25 @@ export class Stage {
     this.lighting.hour = hour;
     const az = ((hour - 6) / 12) * Math.PI;
     const elev = 0.35 + day * 0.9;
-    const dir = new THREE.Vector3(Math.cos(az) * 0.8, elev, 0.45 + Math.sin(az) * 0.2).normalize();
-    this.sun.position.set(focusX + dir.x * 220, dir.y * 220, focusY + dir.z * 220);
-    this.sun.target.position.set(focusX, 0, focusY);
-    const sunColor = new THREE.Color('#fff2dc').lerp(new THREE.Color('#ff9a5a'), Math.min(1, twilight));
-    const moon = new THREE.Color('#7f9cff');
-    this.sun.color.copy(night > 0.6 ? moon : sunColor);
+    const dir = this.sunDir.set(Math.cos(az) * 0.8, elev, 0.45 + Math.sin(az) * 0.2).normalize();
+    // The shadow map follows the camera in whole shadow texels (across the light's view), so a
+    // shadow's edge lands on the same texels frame after frame. Slid smoothly instead, every edge
+    // re-rasterises a little differently each frame and crawls while you drive, worst zoomed out
+    // at speed, when each texel covers the most ground.
+    const texel = (2 * this.shadowHalf) / this.sun.shadow.mapSize.x;
+    const lx = this.lightX.crossVectors(UP, dir).normalize(), ly = this.lightY.crossVectors(dir, lx);
+    const u = focusX * lx.x + focusY * lx.z, v = focusX * ly.x + focusY * ly.z;
+    const du = Math.round(u / texel) * texel - u, dv = Math.round(v / texel) * texel - v;
+    const fx = focusX + du * lx.x + dv * ly.x, fy = du * lx.y + dv * ly.y, fz = focusY + du * lx.z + dv * ly.z;
+    this.sun.position.set(fx + dir.x * 220, fy + dir.y * 220, fz + dir.z * 220);
+    this.sun.target.position.set(fx, fy, fz);
+    if (night > 0.6) this.sun.color.copy(MOON);
+    else this.sun.color.copy(SUN_DAY).lerp(SUN_LOW, Math.min(1, twilight));
     this.sun.intensity = night > 0.6 ? 0.9 : 0.9 + day * 1.6;
     this.hemi.intensity = 0.95 + day * 0.3 - night * 0.05;
     this.hemi.color.set(night > 0.5 ? '#7d90c8' : '#cfe0ff');
     this.hemi.groundColor.set(night > 0.5 ? '#2a2c3a' : '#4a4438');
-    const sky = SKY_DAY.clone().lerp(SKY_NIGHT, night);
+    const sky = this.sky.copy(SKY_DAY).lerp(SKY_NIGHT, night);
     this.renderer.setClearColor(sky);
     (this.scene.fog as THREE.Fog).color.copy(sky);
     this.renderer.toneMappingExposure = 1.05 + night * 0.25;

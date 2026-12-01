@@ -158,6 +158,16 @@
   (the right-hand HUD is one `.hud-right` column; desktop layout unchanged); map gestures in
   hud/mapTouch.ts. Checked in headless Chrome at 360x627 and 740x340 (touch) and 1440x900 (desktop).
 
+- Driving smoothness (2026-12-01): the server moves your car (or ped) exactly one step per input
+  (server systems/players.ts): when inputs run dry for a moment (a long browser frame, a late
+  packet) it holds you up to HOLD_TICKS waiting for them, then catches up two a tick; it used to
+  step on with your last input and apply the late ones on top, so your predicted car got pulled
+  back about a tick's travel (~1 m at top speed) every hitch. Your prediction now meets other
+  vehicles where the server has them (client/game/obstacles.ts obstacleLead: carried along their
+  travel by the interpolation delay plus the round trip). The sun's shadow map follows the camera
+  in whole texels (render/scene.ts setTime), so shadow edges don't crawl while you drive.
+  `npx tsx scripts/netcode.ts` (prediction over a jittery network with browser hitches).
+
 - Bonnie & Clyde proof of concept (2026-11-29, branch bonnie-clyde-poc; docs/PLAN.md L): hand-made
   maps at any angle (world/authored.ts) and the Dallas 1930 universe (`?u=dallas`). Streets empty
   for now: traffic and pedestrians still assume the grid. Checks: `npx tsx scripts/universe.ts dallas smoke 20`.

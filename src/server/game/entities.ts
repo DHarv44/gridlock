@@ -161,6 +161,8 @@ export interface Player {
   queue: InputMsg[];
   last: InputMsg;
   ack: number;
+  /** Ticks in a row with no input from this player waiting (systems/players.ts holds them a moment). */
+  starved?: number;
   cash: number;
   /** Banked money: kept through death and arrest; purchases use it after cash. */
   bank: number;
