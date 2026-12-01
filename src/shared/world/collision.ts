@@ -235,18 +235,19 @@ export class StaticWorld {
     const ex = Math.abs(c) * hl + Math.abs(s) * hw, ey = Math.abs(s) * hl + Math.abs(c) * hw;
     for (let pass = 0; pass < 2; pass++) {
       this.near(o.x - ex - 1, o.y - ey - 1, o.x + ex + 1, o.y + ey + 1, (b) => {
-        if (b.h <= z) return;
+        if (b.h <= z || o.x + ex < b.x0 || o.x - ex > b.x1 || o.y + ey < b.y0 || o.y - ey > b.y1) return;
         const h = obbVsAabb(o.x, o.y, c, s, hl, hw, b);
         if (!h) return;
         o.x += h.nx * h.depth; o.y += h.ny * h.depth;
         if (!worst || h.depth > worst.depth) worst = h;
       }, (ci) => {
-        if (ci.h <= z) return;
+        if (ci.h <= z || Math.abs(o.x - ci.x) > ex + ci.r || Math.abs(o.y - ci.y) > ey + ci.r) return;
         const h = obbVsCircle(o.x, o.y, c, s, hl, hw, ci);
         if (!h) return;
         o.x += h.nx * h.depth; o.y += h.ny * h.depth;
         if (!worst || h.depth > worst.depth) worst = h;
       });
+      if (!worst) break; // No correction to the pose, so a second pass would test the same geometry.
     }
     return worst;
   }

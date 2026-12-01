@@ -1,4 +1,5 @@
 // Per-tick AI update: perception, then the current task for every NPC.
+import { advanceFootRoutes } from './footNavigation';
 import { collectFreight } from './freightPickup';
 import { angleDiff, dist } from '../../../shared/math';
 import { WEAPONS } from '../../../shared/packs';
@@ -18,6 +19,7 @@ import { soldierHostile } from './soldiers';
 import { armBest, arrest, attack, extinguish, flee, returnToVehicle, revive, setTask, standAt, wander } from './tasks';
 
 export function updateAi(w: World, dt: number): void {
+  advanceFootRoutes(w);
   for (const p of w.peds.values()) {
     if (!p.ai || p.dead || p.player) continue;
     const ai = p.ai;

@@ -71,8 +71,32 @@ A fresh full-day run gave a mixed result. Over 43,200 ticks the worst population
 
 Reopening one checkpoint from that busier day on both versions gave a second comparison with similar traffic. Over 1,800 ticks the worst population update fell from 118.2 to 51.2 ms, and mean tick time fell from 7.20 to 6.68 ms. Both versions missed budget four times and ended with 329 and 331 active vehicles respectively.
 
+## NPC route planning
+
+On `5decb54`, a CPU trace of the reopened busy save attributed about 65 ms of a 106.5 ms NPC update to pedestrian detours. During a fresh full-day run, the trace put about 52 ms of a 66.4 ms NPC update in the search for a clear turn at a blocked junction. Parking departures accounted for the largest share of NPC time across the four-minute saved-room trace.
+
+Blocked walkers now take turns searching within a shared 1.5 ms allowance per room tick. Each expansion finishes before the clock is checked. Walkers recheck their next step against current obstacles. At a blocked junction, each driver tests one bend per update with up to three entry positions. While waiting to enter, the driver rechecks the last successful bend against the current signal, priority and traffic. Vehicle physics skips distant static shapes and ends collision resolution after a clear first pass.
+
+In the diagonal SUV test, a sedan or courier van and a following driver crossed from each of the four compass directions. All eight encounters completed without contact. The combined driving AI work across the encounters fell from 569–572 ms to 193–198 ms in two runs of each version. The scenarios took 4,642 simulation ticks before and 4,748 after. That is about 0.44 seconds longer per encounter on average. Across 100,000 sampled vehicle poses per city in Bayhaven and Redrock, every collision result and final position matched the previous version, including 84,376 contacts.
+
+Four further runs reopened the same busy checkpoint with three observers and ran for 3,600 ticks each. They ran one at a time without CPU profiling or the test suite, alternating which version ran first in each pair. Mean room tick time fell from 7.18 to 6.34 ms in the first pair and from 6.97 to 6.72 ms in the second. Over-budget ticks fell from 7 to 4 and from 8 to 7. All four runs ended with 316–320 active vehicles. Across three additional restarts per version, the worst NPC update in the first second fell from 30.5–32.7 ms to 20.0–22.0 ms.
+
+Two fresh, profiled days ran for 43,200 ticks each, starting with the same city seed and observer locations. Tests shared the host during parts of both runs. By the end, the baseline had 215 people and 300 active vehicles, while the updated run had 235 people and 304 vehicles.
+
+| Full-day metric | Before | After |
+| --- | ---: | ---: |
+| Mean room tick | 8.53 ms | 8.37 ms |
+| Worst room tick | 115.2 ms | 147.2 ms |
+| Ticks over 33.3 ms | 89 | 118 |
+| Overruns led by NPC AI | 42 | 57 |
+| Peak NPC AI update | 76.7 ms | 107.2 ms |
+
+In the updated run, choosing curb parking accounted for about 30 ms of the 107 ms NPC update. Other slow ticks spent time checking head-on traffic and room in opposing lanes. Persistence led 24 overruns, up from 11. The full-day run still had longer and more frequent spikes.
+
 ## Repeating the audit
 
 Use `npm run perf -- 4 quiet`, `npm run perf -- 6 busy` or `npm run perf -- 6 ride`. The last two use three observers. Output includes per-minute p95 and p99 tick duration, post-collection heap and the subsystem leading each minute's worst tick. The phase summary also counts which subsystem led each over-budget tick. The registered-vehicle count and on-disk save size help explain growth in rooms with persistent household vehicles.
+
+To replay a saved room, run `npm run perf -- 2 busy "path/to/room-TFNK.json"`. The benchmark copies the checkpoint to a temporary directory, loads its universe and seed, and uses the same observer positions as a fresh benchmark. Supply a save from the current save version.
 
 On the host, **Esc → Graphics → Performance monitor** identifies the phase that dominated the slowest recent tick.

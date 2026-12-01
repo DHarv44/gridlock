@@ -1,5 +1,5 @@
 // Accelerated room soak. Snapshots are built and serialized, then discarded before transport.
-import { mkdtempSync, rmSync, statSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { TICK_HZ } from '../src/shared/protocol';
@@ -16,8 +16,22 @@ process.env.GRIDLOCK_DATA = dir;
 try {
   const rng = new Rng(1337);
   Math.random = () => rng.next();
+  let seed = 1337;
+  const checkpoint = process.argv[4];
+  if (checkpoint) {
+    copyFileSync(checkpoint, join(dir, 'room-PERF.json'));
+    const { savedUniverse, loadRoom } = await import('../src/server/persist');
+    const universe = savedUniverse('PERF');
+    if (!universe) throw new Error('The checkpoint must be a room save from the current save version.');
+    const { installUniverse } = await import('../src/shared/packs');
+    const { loadUniverse } = await import('../src/universes');
+    installUniverse(await loadUniverse(universe));
+    const save = loadRoom('PERF');
+    if (!save || !Number.isSafeInteger(save.seed)) throw new Error('Missing or invalid city seed in the checkpoint.');
+    seed = save.seed;
+  }
   const { Room } = await import('../src/server/room');
-  const room = new Room('PERF', 1337);
+  const room = new Room('PERF', seed);
   const w = room.world;
   const joinObserver = (name: string) => {
     const player = room.join(name, { send() {}, close() {} });

@@ -7,6 +7,8 @@ import { playerBlocksLane } from './roadObstruction';
 import { exitClear, mayEnter, obstructedTurn, occupiesRoad } from './junctions';
 
 type Point = DriveState['pts'][number];
+const bows = [0, LANE_W, -LANE_W, 2 * LANE_W, -2 * LANE_W];
+const searches = new WeakMap<DriveState, { from: Point; end: Point; lane: number; bow: number }>();
 const active = new WeakMap<DriveState, { back: Point; stop?: Point; line?: Point; original: Point[] }>();
 
 // Round each corner before checking clearance so the driver follows the same
@@ -89,7 +91,10 @@ export function planJunctionPass(w: World, v: Vehicle, d: DriveState, signalHold
   });
   if (!Number.isFinite(far)) {
     const turn = d.pts.slice(0, endIndex);
-    if (!obstructedTurn(w, v, node, turn)) return false;
+    if (!obstructedTurn(w, v, node, turn)) {
+      searches.delete(d);
+      return false;
+    }
     far = 0;
   }
   const past = Math.max(2, far) + v.spec.length / 2 + 2;
@@ -104,7 +109,14 @@ export function planJunctionPass(w: World, v: Vehicle, d: DriveState, signalHold
   // Prefer lanes on our side first, then the closest opposing travel lane.
   const offsets = Array.from({length: seg.lanes * 2}, (_, i) => (i - seg.lanes + 0.5) * LANE_W)
     .sort((a, b) => Number(a < 0) - Number(b < 0) || Math.abs(a - lateral) - Math.abs(b - lateral));
-  for (const lane of offsets) {
+  // Try one bend (up to three entry positions) per update. Resume from the
+  // same approach or start over if the route changed. Only indices survive
+  // between ticks: traffic, priority and the swept path are checked live.
+  const saved = searches.get(d);
+  const cursor = saved?.from === d.pts[0] && saved.end === end ? saved : undefined;
+  let triedBend = false;
+  for (let laneIndex = cursor?.lane ?? 0; laneIndex < offsets.length; laneIndex++) {
+    const lane = offsets[laneIndex];
     const shift = lane - lateral;
     // A wider arc can also lead back into the original exit lane.
     const point = (along: number, offset: number) => ({x: exit.x + along * ax - offset * ay, y: exit.y + along * ay + offset * ax});
@@ -132,7 +144,14 @@ export function planJunctionPass(w: World, v: Vehicle, d: DriveState, signalHold
     // A car diagonally across the corner can block the first half of the
     // turn even when the shifted exit is clear. Try wider entry arcs too.
     const heading = atLine ? Math.atan2(node.y - d.pts[0].y, node.x - d.pts[0].x) : v.body.angle;
-    for (const bow of [0, LANE_W, -LANE_W, 2 * LANE_W, -2 * LANE_W]) {
+    const firstBow = cursor?.lane === laneIndex ? cursor.bow : 0;
+    for (let bowIndex = firstBow; bowIndex < bows.length; bowIndex++) {
+      if (triedBend) {
+        searches.set(d, { from: d.pts[0], end, lane: laneIndex, bow: bowIndex });
+        return false;
+      }
+      triedBend = true;
+      const bow = bows[bowIndex];
       const curve = samples.map((p, i) => {
         const shift = bow * Math.sin(Math.PI * (i + 1) / samples.length);
         return {x: p.x - Math.sin(heading) * shift, y: p.y + Math.cos(heading) * shift};
@@ -182,6 +201,8 @@ export function planJunctionPass(w: World, v: Vehicle, d: DriveState, signalHold
           });
           if (traffic) { reason = 'oncoming traffic at entry'; continue; }
         }
+        // While waiting at the line, revalidate this bend first next tick.
+        searches.set(d, { from: d.pts[0], end, lane: laneIndex, bow: bowIndex });
         d.lastPass = undefined;
         if (stop) d.pts[0] = stop;
         const original = d.pts.splice(start, endIndex - start, ...path);
@@ -190,5 +211,6 @@ export function planJunctionPass(w: World, v: Vehicle, d: DriveState, signalHold
       }
     }
   }
+  searches.delete(d);
   return rejected(reason);
 }

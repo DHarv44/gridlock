@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { mock } from 'node:test';
 import { obbVsCircle } from '../src/shared/world/shapes';
 import { pedIndex, RULES, vehicleIndex } from '../src/shared/packs';
 import { PED_RADIUS } from '../src/shared/sim/physics';
@@ -25,6 +26,37 @@ for (let i = 0; i < 600 && Math.hypot(ped.body.x - dest.x, ped.body.y - y) > 0.3
   stepPedBody(w, ped, dt, ped.spec.runSpeed);
 }
 assert(Math.hypot(ped.body.x - dest.x, ped.body.y - y) < 0.3, 'runner rounds the building and reaches the far side');
+
+// Concurrent requests share one tick budget. A changed destination cancels a
+// pending route, and the other walker can resume and finish the original trip.
+w.peds.clear();
+const first = spawnPed(w, pedIndex('tourist'), block.x0 - 1, y);
+const second = spawnPed(w, pedIndex('tourist'), block.x0 - 1, y + 1.5);
+for (const walker of [first, second]) setTask(walker, 'stand');
+w.time += dt;
+w.rebuildHashes();
+let elapsed = 0;
+const clock = mock.method(performance, 'now', () => elapsed += 5);
+try {
+  for (const walker of [first, second]) {
+    moveToward(w, walker, dest.x, y, 2, dt);
+    assert.equal(Math.hypot(walker.ctl.mx, walker.ctl.my), 0, 'hold while the route is pending');
+  }
+  assert.equal(clock.mock.callCount(), 2, 'two walkers share a single expired search slice');
+} finally { clock.mock.restore(); }
+const back = first.body.x - 1;
+setTask(first, 'stand');
+w.time += dt;
+moveToward(w, first, back, y, 2, dt);
+assert(first.ctl.mx < 0, 'a walker can immediately follow a new clear route');
+w.peds.delete(first.id);
+for (let i = 0; i < 750 && Math.hypot(second.body.x - dest.x, second.body.y - y) > 0.3; i++) {
+  w.time += dt;
+  w.rebuildHashes();
+  moveToward(w, second, dest.x, y, second.spec.runSpeed, dt);
+  stepPedBody(w, second, dt, second.spec.runSpeed);
+}
+assert(Math.hypot(second.body.x - dest.x, second.body.y - y) < 0.3, 'remaining walker completes the queued detour');
 
 const road = w.city.segs.find(s => s.axis === 'h' && s.x1 - s.x0 > 80)!;
 const x = (road.x0 + road.x1) / 2;
