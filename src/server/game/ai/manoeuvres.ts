@@ -1,5 +1,6 @@
 import { driveways, insideApron, type Apron } from '../../../shared/world/driveway';
 import { WORLD } from '../../../shared/world/worldSpec';
+import { TICK_HZ } from '../../../shared/protocol';
 import type { Destination } from './commute';
 import { parkedAngle, parkingFits } from './parking';
 import { lotLayout, DRIVE_WIDTH, BAY_DEPTH, BAY_WIDTH } from '../../../shared/world/parkingLayout';
@@ -38,6 +39,21 @@ interface Maneuver extends LaneSection {
 const exits = new WeakMap<Vehicle, Maneuver>();
 // Stagger expensive searches when many shifts end on the same server tick.
 const lastSearch = new WeakMap<World, number>();
+const flatbedTurn = new WeakMap<World, number>();
+
+function takeSearchTurn(w: World, v: Vehicle): boolean {
+  const flatbed = !!v.recoveryDriver && v.spec.id === 'towtruck';
+  const tick = Math.round(w.time * TICK_HZ);
+  if (lastSearch.get(w) === w.time) {
+    // Civilian AI runs first. A denied flatbed gets the existing slot on
+    // the next tick, even if another parking search still has work to do.
+    if (flatbed) flatbedTurn.set(w, tick + 1);
+    return false;
+  }
+  if (!flatbed && flatbedTurn.get(w) === tick) return false;
+  lastSearch.set(w, w.time);
+  return true;
+}
 const hold = { speed: 0, steer: 0 };
 
 function exitFor(w: World, index: number, car?: Vehicle): Maneuver {
@@ -214,10 +230,10 @@ interface ParkingSearch {
 const parkingSearches = new WeakMap<Maneuver, ParkingSearch>();
 const PICKUP_REST_SPEED = 0.08;
 const MOVING_PICKUP_EXPANSIONS = 90;
-const DEPARTURE_SLICE_MS = 2;
+const MANOEUVRE_SLICE_MS = 2;
 
 function* searchMoves(w: World, v: Vehicle, e: Maneuver, nearby: Traffic,
-    maxExpansions = e.completeTurn || e.docking ? 440 : 90): Generator<void, Move[], Traffic> {
+    maxExpansions = e.completeTurn || e.docking ? 440 : 90, sliceCandidates = false): Generator<void, Move[], Traffic> {
   const start = error(v.body, e);
   const precise = e.completeTurn || e.docking;
   const ticks = e.standby && start < 3 ? 4 : 8;
@@ -229,10 +245,12 @@ function* searchMoves(w: World, v: Vehicle, e: Maneuver, nearby: Traffic,
   const seen = new Set<string>();
   let best = start, choice: Node | undefined;
   search: for (let n = 0; n < maxExpansions && open.length && (precise || best > 0.9); n++) {
-    nearby.projected ??= new Map();
     open.sort((a, b) => b.rank - a.rank);
     const node = open.pop()!;
     for (const speed of speeds) for (const steer of steering) {
+      // Expanding one node can run up to ten separate physics rollouts.
+      if (sliceCandidates && (speed !== speeds[0] || steer !== steering[0])) nearby = yield;
+      nearby.projected ??= new Map();
       const move = { speed, steer, duration: ticks * 0.1 };
       const b = rollout(w, v, node.b, move, ticks, e, nearby, e.completeTurn ? node.time : 0);
       if (!b) continue;
@@ -277,7 +295,7 @@ function planMoveSlice(w: World, v: Vehicle, e: Maneuver, nearby: Traffic, budge
   const movingPickup = budgetMs === undefined && !e.docking && Math.hypot(b.vx, b.vy) > PICKUP_REST_SPEED;
   if (!search || search.movingPickup !== movingPickup || movedFrom(search.origin, b)) {
     search = { origin: { ...b }, movingPickup,
-      moves: searchMoves(w, v, e, nearby, movingPickup ? MOVING_PICKUP_EXPANSIONS : undefined) };
+      moves: searchMoves(w, v, e, nearby, movingPickup ? MOVING_PICKUP_EXPANSIONS : undefined, !movingPickup) };
     parkingSearches.set(e, search);
   }
   // A moving flatbed needs a short search from its current velocity. Once stopped
@@ -794,7 +812,7 @@ export function cancelDeparture(v: Vehicle) {
 
 export function leaveParking(w: World, v: Vehicle, dt: number): boolean {
   const index = v.departureBay!;
-  const search = v.recoveryDriver ? undefined : 'departure';
+  const search = v.recoveryDriver ? undefined : 'bounded';
   const spot = w.city.parking[index];
   const layout = WORLD.modern && spot.lot !== undefined ? lotLayout(w.city.lots[spot.lot]) : undefined;
   if (layout && spot.lot !== undefined && !aisleTurn(w, v, spot.lot, layout, false)) {
@@ -1185,6 +1203,7 @@ interface PickupTurn {
   exit: {x: number; y: number};
   incoming: number;
   frontage: number;
+  alternatives?: { lane: LanePoints; step: Maneuver }[];
   step: Maneuver;
   committed: boolean;
   via?: {x: number; y: number; avoid: number};
@@ -1205,6 +1224,49 @@ function pickupExitStep(truck: Vehicle, lane: ReturnType<typeof laneOf>) {
   step.onStreet = true;
   step.completeTurn = true;
   return step;
+}
+
+// Keep the untested exits and the current search while the truck waits.
+// Occupancy is live: either the intended lane or the candidate can change.
+function alternatePickupTurn(w: World, truck: Vehicle, turn: PickupTurn): boolean {
+  const frontage = w.city.segs[turn.frontage];
+  const farEnd = frontage.a === turn.node.id ? frontage.b : frontage.a;
+  if (!turn.alternatives) {
+    turn.alternatives = [];
+    for (const id of turn.node.segs) {
+      if (id === turn.incoming || id === turn.frontage) continue;
+      const road = w.city.segs[id];
+      const lane = laneOf(w, road, road.a === turn.node.id ? 1 : -1, 0);
+      if (findRoute(w, lane.to.id, farEnd, turn.node.id).length) {
+        turn.alternatives.push({lane, step: pickupExitStep(truck, lane)});
+      }
+    }
+  }
+  const candidate = turn.alternatives[0];
+  if (candidate) {
+    const {lane, step} = candidate;
+    const exit = {x: lane.sx, y: lane.sy};
+    if (exitClear(w, truck, turn.node, exit)) {
+      const plan = planMoveSlice(w, truck, step, surroundings(w, truck), MANOEUVRE_SLICE_MS);
+      if (!plan) return false;
+      if (plan.length) {
+        const alternate = laneOf(w, frontage, frontage.a === farEnd ? 1 : -1, 0);
+        step.plan = plan;
+        turn.exit = exit;
+        turn.step = step;
+        turn.via = {x: alternate.sx, y: alternate.sy, avoid: turn.node.id};
+        delete turn.alternatives;
+        turn.progress = w.time;
+        return true;
+      }
+    }
+    turn.alternatives.shift();
+  }
+  if (!turn.alternatives.length) {
+    delete turn.alternatives;
+    turn.progress = w.time;
+  }
+  return false;
 }
 
 export function turnToPickup(w: World, truck: Vehicle, d: DriveState, car: Vehicle, dt: number) {
@@ -1234,31 +1296,11 @@ export function turnToPickup(w: World, truck: Vehicle, d: DriveState, car: Vehic
   d.sampledAt = w.time;
   d.blocker = undefined;
   let blocked = !turn.committed && !exitClear(w, truck, turn.node, turn.exit, d);
-  if (blocked && w.time - turn.progress >= 12) {
-    // An indefinitely occupied receiving lane is a reason to circle the
-    // block. Prove a complete alternative turn before releasing the brakes.
-    const nearby = surroundings(w, truck);
-    for (const id of turn.node.segs) {
-      if (id === turn.incoming || id === turn.frontage) continue;
-      const road = w.city.segs[id];
-      const lane = laneOf(w, road, road.a === turn.node.id ? 1 : -1, 0);
-      const exit = {x:lane.sx, y:lane.sy};
-      if (!exitClear(w, truck, turn.node, exit)) continue;
-      const frontage = w.city.segs[turn.frontage];
-      const farEnd = frontage.a === turn.node.id ? frontage.b : frontage.a;
-      if (!findRoute(w, lane.to.id, farEnd, turn.node.id).length) continue;
-      const step = pickupExitStep(truck, lane);
-      step.plan = nextMove(w, truck, step, nearby);
-      if (!step.plan.length) continue;
-      turn.exit = exit;
-      turn.step = step;
-      const alternate = laneOf(w, frontage, frontage.a === farEnd ? 1 : -1, 0);
-      turn.via = {x:alternate.sx, y:alternate.sy, avoid:turn.node.id};
-      blocked = false;
-      break;
-    }
+  if (!blocked && turn.alternatives) {
+    delete turn.alternatives;
     turn.progress = w.time;
   }
+  if (blocked && w.time - turn.progress >= 12) blocked = !alternatePickupTurn(w, truck, turn);
   if (blocked) {
     waitForPass(truck);
     d.why = 'tow waiting for pickup street';
@@ -1270,7 +1312,7 @@ export function turnToPickup(w: World, truck: Vehicle, d: DriveState, car: Vehic
     turn.previousError = remaining;
     turn.progress = w.time;
   }
-  if (!run(w, truck, turn.step, dt)) {
+  if (!run(w, truck, turn.step, dt, 'bounded')) {
     turn.cleared = w.time;
     turn.finished = true;
     d.routeT = 0;
@@ -1311,8 +1353,7 @@ export function straightenFlatbed(w: World, v: Vehicle, waiting: boolean, dt: nu
       laneRecoveries.set(v,{since:w.time,x:b.x,y:b.y});
       return false;
     }
-    if (w.time-state.since < 3 || lastSearch.get(w) === w.time) return false;
-    lastSearch.set(w,w.time);
+    if (w.time-state.since < 3 || !takeSearchTurn(w, v)) return false;
     state.options ??= [Math.min(v.spec.length,along-v.spec.length/2-0.8), -1.5*v.spec.length].map(offset => {
       const step = waypoint(lane.ex+(offset-along)*lane.hx,lane.ey+(offset-along)*lane.hy,lane.hx,lane.hy);
       step.docking = step.completeTurn = step.onStreet = true;
@@ -1320,7 +1361,7 @@ export function straightenFlatbed(w: World, v: Vehicle, waiting: boolean, dt: nu
       return step;
     });
     const step = state.options[0];
-    const plan = planMoveSlice(w, v, step, surroundings(w,v), DEPARTURE_SLICE_MS);
+    const plan = planMoveSlice(w, v, step, surroundings(w,v), MANOEUVRE_SLICE_MS);
     if (!plan) return false; // Traffic control is already holding the truck.
     if (plan.length) {
       step.plan = plan;
@@ -1335,7 +1376,7 @@ export function straightenFlatbed(w: World, v: Vehicle, waiting: boolean, dt: nu
   if (Math.hypot(b.x-state.x,b.y-state.y) >= 0.5) {
     state.x = b.x; state.y = b.y; state.since = w.time;
   }
-  if (w.time-state.since > 4 || !run(w,v,state.step,dt,'departure')) {
+  if (w.time-state.since > 4 || !run(w,v,state.step,dt,'bounded')) {
     laneRecoveries.delete(v);
     return false;
   }
@@ -1482,7 +1523,7 @@ export function clearTowRoad(w: World, truck: Vehicle, jobCar: Vehicle | undefin
     waitForPass(truck);
     return true;
   }
-  if (!run(w, truck, step, dt, 'departure')) {
+  if (!run(w, truck, step, dt, 'bounded')) {
     roadEscapes.delete(truck);
     return false;
   }
@@ -1531,8 +1572,7 @@ export function startDetour(w: World, v: Vehicle, d: DriveState, blocker: Vehicl
       hx: lane.hx, hy: lane.hy, width: seg.width, length } };
   if (coordinate) {
     const peerDrive = w.peds.get(blocker.seats[0])?.ai?.drive;
-    if (!peerDrive || recoveries.has(peerDrive) || yieldingDrivers.has(blocker) || lastSearch.get(w) === w.time) return false;
-    lastSearch.set(w, w.time);
+    if (!peerDrive || recoveries.has(peerDrive) || yieldingDrivers.has(blocker) || !takeSearchTurn(w, v)) return false;
     plan.plan = nextMove(w, v, plan, surroundings(w, v));
     if (!plan.plan.length) {
       detourRetry.set(v, w.time + 1);
@@ -1582,22 +1622,20 @@ function reached(w: World, v: Vehicle, b: Body, e: Maneuver) {
   return distance(b, e) < LANE_W * 0.28 && yaw < 0.32;
 }
 
-function run(w: World, v: Vehicle, e: Maneuver, dt: number, search?: 'departure' | 'pickup'): boolean {
+function run(w: World, v: Vehicle, e: Maneuver, dt: number, search?: 'bounded' | 'pickup'): boolean {
   if (reached(w, v, v.body, e)) {
     return false;
   }
   const nearby = surroundings(w, v);
   if (e.left <= 0) {
-    if (!e.plan.length && lastSearch.get(w) === w.time) {
-      v.ctl.throttle = v.ctl.steer = 0;
-      v.ctl.handbrake = true;
-      return true;
-    }
     if (!e.plan.length) {
-      lastSearch.set(w, w.time);
+      if (!takeSearchTurn(w, v)) { waitForPass(v); return true; }
       e.rejectedBy = undefined;
-      const plan = search || e.docking
-        ? planMoveSlice(w, v, e, nearby, search === 'departure' ? DEPARTURE_SLICE_MS : undefined)
+      const reserved = !search && !e.docking && v.recoveryDriver && v.spec.id === 'towtruck' &&
+        (flatbedTurn.get(w) === Math.round(w.time * TICK_HZ) || parkingSearches.has(e));
+      const bounded = search === 'bounded' || reserved;
+      const plan = bounded || search || e.docking
+        ? planMoveSlice(w, v, e, nearby, bounded ? MANOEUVRE_SLICE_MS : undefined)
         : nextMove(w, v, e, nearby);
       if (!plan) { waitForPass(v); return true; }
       e.plan = plan;

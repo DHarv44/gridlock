@@ -252,7 +252,41 @@ Each full day ran 43,200 ticks and each checkpoint replay ran 3,600 ticks from t
 
 The traced full days ended at 225 people and 301 vehicles before, and 207 people and 300 vehicles after. Without tracing, the final counts were 220 people and 300 vehicles before and 173 people and 217 vehicles after. The updated traced room's worst tick spent 118.04 ms in NPC AI and 83.13 ms routing the regular flatbed to its pickup. The largest updated snapshot phase included 30.26 ms collecting vehicles and riders for one observer. The isolated gains and lower average snapshot time have yet to produce consistently fewer room deadlines missed.
 
+## Regular flatbed routing and NPC driving stalls
+
+In a queued-driveway test, one flatbed update ran 19,042 physics collision checks when the receiving lane opened. The turn search could expand 440 steering nodes in a single update. The 83.13 ms flatbed interval from the preceding audit predates the individual routing timers, so its exact cause remains open.
+
+The regular flatbed now retains the current turn search across ticks, including when choosing an alternative exit. It holds the brakes while planning and checks current traffic before it moves. It abandons a pending detour when its intended lane opens. The planner aims for 2 ms per slice and checks the time between simulated steering choices. Individual physics rollouts and runtime pauses can exceed the target.
+
+A deterministic test charging 0.01 ms per physics check reduced the maximum checks in a single alternate-turn update from 5,991 to 234. The simulated time to complete that turn increased from 26.4 to 29.3 seconds. Another test clears the intended lane while a detour is being planned and follows the flatbed until it has driven into the reopened lane.
+
+In two paired runs using the real clock, the slowest update planning the pickup-street turn fell from 41.6 and 44.0 ms to 8.6 and 5.8 ms. The peak physics checks per update fell from 19,042 in both baseline runs to 3,131 and 3,164. The truck cleared the intersection after 25.0 simulated seconds in all four runs. In separate service tests, both runs on the final build delivered the original vehicle to its reserved bay with a clear exit, a blocked exit requiring a side street, and all exits blocked for 42 seconds before reopening. The following civilian cleared the junction, and neither vehicle touched the wedged cars.
+
+Replaying a generated Bayhaven room with active recovery calls exposed three traffic conditions.
+
+- **A clear driveway.** Civilian AI runs before municipal services. The flatbed lost 1,133 consecutive requests for the shared search in a 60-second replay. It was assigned the call 22.2 seconds into the replay. A flatbed that misses a search now reserves the existing slot for the following tick. A regression verifies that civilian searches run on the ticks immediately before and after. The truck left the driveway and was on the road within 38 simulated seconds of dispatch in the replay.
+- **A sideways sedan before a stop sign.** A stationary sedan held the truck 35.9 m behind the stop line. The sign controller kept braking for the sedan and prevented the passing controller from taking over. The truck can now work around an obstruction on approach while it still has braking room and continues to yield to a queue. In a reconstruction of the same street it cleared the sedan without contact, held at the line for 0.9 seconds and reached within 10 m of the pickup.
+- **An occupied junction.** In a seven-minute replay of that room, the flatbed left the yard for a van, then yielded to a stationary heavy wrecker in the intersection. The van was still awaiting pickup at the end of the replay. The saved-room workload and the controlled delivery tests exercise different traffic conditions.
+
+Whole-room runs use three observers, Bayhaven seed 1337 and seeded VINs. Each full day covers 43,200 ticks and each traced checkpoint replay covers 3,600. Both builds carry the same optional trace labels. The simulations can produce different traffic and calls despite starting with the same seed.
+
+| Workload, baseline → final | Ticks per build | Over 33.3 ms | Over 50 ms | Over 100 ms | Worst tick (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Full day, tracing off | 43,200 | 27 → 48 | 9 → 20 | 0 → 0 | 68.4 → 74.6 |
+| Full day, tracing on | 43,200 | 54 → 57 | 18 → 32 | 1 → 8 | 137.6 → 212.2 |
+| Crowded save, tracing on | 3,600 | 5 → 6 | 1 → 3 | 0 → 0 | 55.1 → 61.2 |
+
+The two untraced days averaged 5.36 and 5.51 ms per tick, including 0.48 and 1.30 ms in towing. Their worst towing phase fell from 45.7 to 21.6 ms. Towing led six late ticks on the baseline and two on the final build. On the final build NPC AI led 14 late ticks, persistence led 11, population led nine and movement/transit led eight. They ended with 218 and 229 people respectively, both with 300 vehicles. The two traced days ended with 244 people and 300 vehicles on the baseline, and 173 people and 217 vehicles on the final build. Shorter turn-planning stalls did not produce fewer room deadlines missed in these pairs.
+
+The slowest traced full-day tick on the final build took 212.2 ms, including 190.5 ms in NPC AI. Three drivers accounted for 52.7, 38.4 and 24.7 ms. All towing combined used 0.8 ms. The room thread used 193.8 ms of CPU and the trace recorded zero overlapping garbage collection. The updated crowded-save replay had a different slowest tick. Of its 61.2 ms, the regular flatbed spent 37.1 ms scanning active vehicles for a call.
+
+A separate diagnostic run on the final build timed individual driving operations. In one 114.8 ms tick, NPC AI used 106.2 ms and towing used 3.4 ms. A muscle car spent 26.2 ms selecting a curb space and a station wagon spent 11.3 ms checking how to avoid an oncoming vehicle in that same tick. The trace reported zero overlapping garbage collection. These were part of longer driving decisions. The original 118.0 ms of NPC AI was recorded without individual driver timers.
+
+A further 43,200-tick run with those individual driving timers had 44 late ticks and a 68.75 ms maximum. Population used 55.77 ms of that tick. Separate ticks caught a taxi spending 12.24 ms planning a junction pass, a pickup spending 20.66 ms leaving parking, and a taxi spending 19.28 ms getting around an obstruction. The regular flatbed also spent 35.04 ms aligning with a pickup after arrival. These measurements give distinct targets for investigating the remaining stalls.
+
 ## Repeating the audit
+
+Run the regular flatbed service and turn regressions with `node --import tsx scripts/npc-tow.ts`.
 
 Use `npm run perf -- 4 quiet`, `npm run perf -- 6 busy` or `npm run perf -- 6 ride`. The last two use three observers. Output includes per-minute p95 and p99 tick duration, post-collection heap and the subsystem leading each minute's worst tick. The phase summary also counts which subsystem led each over-budget tick. The registered-vehicle count and on-disk save size help explain growth in rooms with persistent household vehicles.
 
@@ -264,7 +298,7 @@ To record every tick that misses the deadline, run `npm run perf -- 24 busy --tr
 npm.cmd run perf -- 2 busy "path/to/room-TFNK.json" --trace-stalls > gridlock-stalls.log
 ```
 
-Each line beginning with `STALL ` contains one JSON object, including the entity counts and every room phase in execution order. Towing operations identify the unit. Snapshot operations identify the observer and separate entity collection, change comparison, player state, JSON encoding and transport. The benchmark discards packets at transport. Movement, contacts and population also identify the operation in progress. `Other` accounts for the part of a phase before its first operation marker. `After final phase` closes the interval between the last phase marker and returning from the tick.
+Each line beginning with `STALL ` contains one JSON object, including the entity counts and every room phase in execution order. Towing operations identify the unit and distinguish graph search, junction clearance, pickup-street turns, passing and steering. NPC AI operations identify the pedestrian and distinguish perception, the current task, bus duty and freight collection. Snapshot operations identify the observer and separate entity collection, change comparison, player state, JSON encoding and transport. The benchmark discards packets at transport. Movement, contacts and population also identify the operation in progress. `Other` accounts for the part of a phase before its first operation marker. `After final phase` closes the interval between the last phase marker and returning from the tick.
 
 Wall time, room-thread CPU time (when available), and garbage collection overlap are in milliseconds. Each operation is part of its enclosing phase. Garbage collection overlaps those intervals, so adding it again would double-count it. Individual CPU readings can be coarse on short operations. The final tables count all deadlines missed, ticks over 50 and 100 ms, and list the ten slowest late ticks. The slowest on-foot pedestrian starting in `wander` is also identified. Operation timers run only with tracing enabled.
 

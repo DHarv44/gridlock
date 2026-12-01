@@ -22,6 +22,7 @@ import { armBest, arrest, attack, extinguish, flee, returnToVehicle, revive, set
 export type TraceWalk = (p: Ped, start: number, end: number) => void;
 
 export function updateAi(w: World, dt: number, traceWalk?: TraceWalk): void {
+  w.traceStep?.('room', 'Pending walking routes');
   advanceFootRoutes(w);
   for (const p of w.peds.values()) {
     if (!p.ai || p.dead || p.player) continue;
@@ -32,9 +33,12 @@ export function updateAi(w: World, dt: number, traceWalk?: TraceWalk): void {
     }
     const service = p.vehicle ? w.vehicles.get(p.vehicle) : undefined;
     if (service?.recoveryDriver === p.id) continue;
-    if (service && p.resident && p.seat === 0 && (service.spec.hitch || service.spec.fifthWheel) &&
-        collectFreight(w,service,p,dt)) continue;
+    if (service && p.resident && p.seat === 0 && (service.spec.hitch || service.spec.fifthWheel)) {
+      w.traceStep?.(p.id, 'Freight collection');
+      if (collectFreight(w,service,p,dt)) continue;
+    }
     if (service?.feeder && !service.wrecked && service.burning < 0) {
+      w.traceStep?.(p.id, 'Feeder bus');
       if (p.seat === 0) {
         if (service.feeder.dwell > 0) {
           service.ctl.throttle = service.ctl.steer = 0;
@@ -50,12 +54,14 @@ export function updateAi(w: World, dt: number, traceWalk?: TraceWalk): void {
     ai.think -= dt;
     if (ai.think <= 0) {
       ai.think = 0.45 + w.rng.next() * 0.3;
+      w.traceStep?.(p.id, 'Perceive ' + p.spec.behaviour);
       BEHAVIOURS[p.spec.behaviour].perceive(w, p);
     }
     if (p.burning > 0 && !p.vehicle) {
       // On fire: run around blindly.
       if (ai.task !== 'flee') setTask(p, 'flee', 0, p.body.x + w.rng.range(-3, 3), p.body.y + w.rng.range(-3, 3));
     }
+    w.traceStep?.(p.id, (p.vehicle ? 'Vehicle task ' : 'Foot task ') + ai.task);
     if (p.commute && (p.vehicle || ai.task !== 'wander')) interruptCommute(p);
     if (p.vehicle) vehicleTask(w, p, dt);
     else footTask(w, p, dt);

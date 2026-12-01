@@ -2,7 +2,7 @@ import { lightState, hasStopSign } from '../src/shared/world/traffic';
 import { lotLayout } from '../src/shared/world/parkingLayout';
 import { legallyParked } from '../src/server/game/ai/parking';
 import type { Vehicle } from '../src/server/game/entities';
-import { cancelDeparture, clearFlatbedSide, leaveParking, preparePickupExit, yieldToFlatbed } from '../src/server/game/ai/manoeuvres';
+import { cancelDeparture, clearFlatbedSide, finishParking, leaveParking, preparePickupExit, pickupTurnState, turnToPickup, yieldToFlatbed } from '../src/server/game/ai/manoeuvres';
 import { driveways, insideApron, restrictedCurb } from '../src/shared/world/driveway';
 import { buildSnapshot } from '../src/server/game/systems/snapshot';
 import { drawTow } from '../src/client/hud/impoundIcon';
@@ -712,9 +712,76 @@ for (const angledExit of [false, true]) {
     'flatbed leaves the curb after the queue clears and delivers the driveway pickup');
 }
 
+// Civilian AI asks for the shared planner before municipal services each tick.
+{
+  const scene = new World(1337), yard = impound(scene.city)!;
+  const spot = scene.city.parking.find(s => s.lot !== undefined && Math.hypot(s.x-yard.x, s.y-yard.y) > 100)!;
+  const commuter = spawnVehicle(scene, vehicleIndex('sedan'), spot.x, spot.y, spot.angle + 0.3);
+  const stand = yard.standby;
+  const truck = spawnVehicle(scene, vehicleIndex('towtruck'), stand.x, stand.y, stand.angle);
+  const operator = spawnPed(scene, pedIndex('civilian'), stand.x, stand.y);
+  seatPed(scene, operator, truck, 0);
+  truck.recoveryDriver = operator.id;
+  truck.departureBay = yard.reserved[1];
+  scene.rebuildHashes();
+  let probes = 0;
+  const resolve = scene.statics.resolveObb.bind(scene.statics);
+  scene.statics.resolveObb = (...args) => { probes++; return resolve(...args); };
+  const clock = mock.method(performance, 'now', () => probes * 0.01);
+  try {
+    for (let tick = 1; tick <= 3; tick++) {
+      scene.time += 1/30;
+      const start = probes;
+      // A fresh request on each tick models continuously waiting civilian drivers.
+      finishParking(scene, commuter, { ...spot }, 1/30);
+      const afterCivilian = probes;
+      leaveParking(scene, truck, 1/30);
+      if (tick === 2) {
+        assert(afterCivilian-start < 10 && probes-afterCivilian >= 10, 'blocked flatbed receives the next shared search');
+      } else {
+        assert(afterCivilian-start >= 10 && probes-afterCivilian < 10, 'civilian drivers retain the surrounding search turns');
+      }
+    }
+  } finally { clock.mock.restore(); }
+}
+
+// In a saved Bayhaven room a sedan stopped across the flatbed's lane
+// 36 m before an all-way stop. The truck still owes a full stop after passing.
+{
+  const scene = new World(1337);
+  const node = scene.map.nearestNode(1381, 850);
+  const road = scene.city.segs[node.segs.find(i => scene.city.segs[i].axis === 'h' && scene.city.segs[i].b === node.id)!];
+  const lane = laneOf(scene, road, 1, 0);
+  assert(hasStopSign(node, 'h'));
+  const truck = spawnVehicle(scene, vehicleIndex('towtruck'), lane.ex - 40.32, lane.ey, 0);
+  const driver = spawnPed(scene, pedIndex('civilian'), truck.body.x, truck.body.y);
+  seatPed(scene, driver, truck, 0);
+  truck.recoveryDriver = driver.id;
+  const blocker = spawnVehicle(scene, vehicleIndex('sedan'), truck.body.x + 6.14, truck.body.y + 0.19, Math.PI/2);
+  seatPed(scene, spawnPed(scene, pedIndex('civilian'), blocker.body.x, blocker.body.y), blocker, 0);
+  const target = spawnVehicle(scene, vehicleIndex('van'), node.x + 90, lane.ey, 0);
+  const box = (v: Vehicle) => ({ ...v.body, hl:v.spec.length/2, hw:v.spec.width/2 });
+  let stopped = 0, completedStop = false, reachedPickup = false;
+  for (let tick = 0; tick < 30*135 && !reachedPickup; tick++) {
+    scene.time += 1/30;
+    blocker.idleT += 1/30;
+    scene.rebuildHashes();
+    driveTo(scene, truck, driver, target.body.x, target.body.y, 1/30, { stopAt: 6, ram: false, speed: 14, pickup: target });
+    stepVehicle(truck.body, truck.spec, truck.ctl, 1/30, scene.statics, true);
+    assert(!obbVsObb(box(truck), box(blocker)), 'pass the sideways sedan without contact');
+    const front = truck.body.x + truck.spec.length/2 * Math.cos(truck.body.angle);
+    stopped = Math.abs(front-lane.ex) < 2 && Math.hypot(truck.body.vx, truck.body.vy) < 0.2 ? stopped+1/30 : 0;
+    completedStop ||= stopped >= 0.8;
+    if (front > lane.ex+0.2) assert(completedStop, 'stop at the line after clearing the obstruction');
+    reachedPickup = Math.hypot(truck.body.x-target.body.x, truck.body.y-target.body.y) < 10;
+  }
+  assert(reachedPickup, 'drive past the stop sign to the pickup');
+}
+
 // The flatbed approaches a driveway on the next street. A stationary queue
-// fills the exit lane until a gap opens five seconds later.
-for (const persistentQueue of [false, true]) {
+// fills the exit lane. Depending on the scenario it clears or forces a detour.
+for (const scenario of ['queue opens', 'queue stays', 'plan alternate', 'original reopens']) {
+  const persistentQueue = scenario !== 'queue opens';
   const scene = new World(1337);
   const [gate, road, node] = [...driveways(scene.map).values()].flatMap(gate => {
     const road = scene.map.nearestSegment(gate.x, gate.y).seg;
@@ -738,8 +805,63 @@ for (const persistentQueue of [false, true]) {
     out.sx + d*out.hx, out.sy + d*out.hy, Math.atan2(out.hy,out.hx)));
   let cleared = false;
   const box = (v: typeof truck) => ({...v.body, hl:v.spec.length/2, hw:v.spec.width/2});
+  const clearedLane = (exit: typeof lane) => {
+    const dx = truck.body.x - exit.sx, dy = truck.body.y - exit.sy;
+    return dx*exit.hx + dy*exit.hy > truck.spec.length/2 && Math.abs(dx*exit.hy - dy*exit.hx) < 1 &&
+      Math.cos(truck.body.angle - Math.atan2(exit.hy, exit.hx)) > 0.98;
+  };
   const otherExits = node.segs.filter(id => id !== incoming.id && id !== road.id)
     .map(id => laneOf(scene, scene.city.segs[id], scene.city.segs[id].a === node.id ? 1 : -1, 0));
+  if (scenario === 'plan alternate' || scenario === 'original reopens') {
+    // Charge each physics clearance probe 0.01 ms. The flatbed must yield
+    // inside an expensive turn search regardless of host speed.
+    const drive = newDrive(scene, truck);
+    const resolve = scene.statics.resolveObb.bind(scene.statics);
+    let checks = 0, clockMs = 0, slices = 0;
+    scene.statics.resolveObb = (...args) => { checks++; clockMs += 0.01; return resolve(...args); };
+    const clock = mock.method(performance, 'now', () => clockMs);
+    try {
+      for (let tick = 0; tick < 30*40; tick++) {
+        scene.time += 1/30;
+        scene.rebuildHashes();
+        checks = 0;
+        const turning = turnToPickup(scene, truck, drive, target, 1/30);
+        assert(checks <= 250, 'one update yields before exhausting a pickup turn search');
+        const turn = pickupTurnState(drive);
+        if (checks >= 100 && truck.ctl.handbrake && !turn?.via) {
+          slices++;
+          if (slices === 1 && scenario === 'original reopens') {
+            assert(turn?.alternatives?.length, 'the queue clears while an alternative is still being planned');
+            for (const car of queue) removeVehicle(scene, car);
+          }
+        }
+        if (scenario === 'original reopens' && slices > 1) {
+          assert(turn && !turn.alternatives && !turn.via, 'discard the pending detour when the original exit opens');
+          break;
+        }
+        if (!turning) break;
+        updateVehicles(scene, 1/30);
+        for (const car of queue) if (scene.vehicles.has(car.id)) assert(!obbVsObb(box(truck), box(car)));
+      }
+      assert(slices > 1, 'the stopped truck resumes its search on later ticks');
+      if (scenario === 'plan alternate') {
+        const turn = pickupTurnState(drive);
+        assert(turn?.via && turn.cleared !== undefined, 'the truck finishes the alternate turn past the queue');
+      }
+    } finally { clock.mock.restore(); }
+    if (scenario === 'original reopens') {
+      operator.ai!.drive = drive;
+      for (let tick = 0; tick < 30*45 && !cleared; tick++) {
+        scene.time += 1/30;
+        scene.rebuildHashes();
+        driveTo(scene, truck, operator, target.body.x, target.body.y, 1/30, { stopAt: 6, ram: false, speed: 14, pickup: target });
+        updateVehicles(scene, 1/30);
+        cleared = clearedLane(out);
+      }
+      assert(cleared, 'the flatbed takes the reopened pickup lane with its original dispatch');
+    }
+    continue;
+  }
   for (let tick = 0; tick < 30*28; tick++) {
     if (!persistentQueue && tick === 150) for (const vehicle of queue) removeVehicle(scene, vehicle);
     scene.time += 1/30;
@@ -751,12 +873,7 @@ for (const persistentQueue of [false, true]) {
     if (persistentQueue || tick < 150) {
       for (const car of queue) assert(!obbVsObb(box(truck), box(car)), 'queue is never pushed aside');
     }
-    for (const lane of persistentQueue ? otherExits : [out]) {
-      const dx = truck.body.x - lane.sx, dy = truck.body.y - lane.sy;
-      const tail = dx*lane.hx + dy*lane.hy - truck.spec.length/2;
-      if (tail > 0 && Math.abs(dx*lane.hy - dy*lane.hx) < 1 &&
-          Math.cos(truck.body.angle - Math.atan2(lane.hy,lane.hx)) > 0.98) cleared = true;
-    }
+    cleared = persistentQueue ? otherExits.some(clearedLane) : clearedLane(out);
     if (cleared) break;
   }
   assert(cleared, persistentQueue ? 'take a clear alternate exit past a persistent queue' : 'finish the pickup turn when the gap opens');
