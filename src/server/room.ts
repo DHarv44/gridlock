@@ -56,6 +56,10 @@ export class Room {
   private acc = 0;
   private lastT = 0;
   private saveT = 0;
+  private sampleStart = 0;
+  private sampleTicks = 0;
+  private sampleMs = 0;
+  private sampleWorst = 0;
   tickMs = 0;
   emptySince = Date.now();
 
@@ -371,6 +375,8 @@ export class Room {
   start(): void {
     if (this.loop) return;
     this.lastT = performance.now();
+    this.sampleStart = this.lastT;
+    this.sampleTicks = this.sampleMs = this.sampleWorst = 0;
     this.acc = 0;
     this.loop = setInterval(() => this.frame(), 1000 / TICK_HZ / 2);
   }
@@ -391,9 +397,24 @@ export class Room {
       n++;
       const t0 = performance.now();
       this.tick();
-      this.tickMs = this.tickMs * 0.95 + (performance.now() - t0) * 0.05;
+      const elapsed = performance.now() - t0;
+      this.tickMs = this.tickMs * 0.95 + elapsed * 0.05;
+      this.sampleTicks++;
+      this.sampleMs += elapsed;
+      this.sampleWorst = Math.max(this.sampleWorst, elapsed);
     }
     if (this.acc > step * 8) this.acc = 0;
+    const end = performance.now();
+    if (end - this.sampleStart >= 1000) {
+      this.world.broadcast({ t: 'perf', room: {
+        tickHz: Math.round(this.sampleTicks * 1000 / (end - this.sampleStart)),
+        meanMs: Math.round(10 * this.sampleMs / Math.max(1, this.sampleTicks)) / 10,
+        worstMs: Math.round(this.sampleWorst), heapMiB: Math.round(process.memoryUsage().heapUsed / 1048576),
+        peds: this.world.peds.size, vehicles: this.world.vehicles.size,
+      } } satisfies S2C);
+      this.sampleStart = end;
+      this.sampleTicks = this.sampleMs = this.sampleWorst = 0;
+    }
   }
 
   tick(): void {

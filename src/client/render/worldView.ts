@@ -109,11 +109,9 @@ export class WorldView {
     this.store = store;
     this.myF = own ? floorOf(own.x) : 0;
     this.skids.begin();
-    const seen = new Set<number>();
     // Vehicles first, so riders (peds sent with a vehicle and a seat) find the bike they sit on.
-    for (const e of store.all.values()) if (e.kind === EK.Veh) { seen.add(e.id); this.vehicle(e, dt, own, night); }
+    for (const e of store.all.values()) if (e.kind === EK.Veh) this.vehicle(e, dt, own, night);
     for (const e of store.all.values()) {
-      seen.add(e.id);
       switch (e.kind) {
         case EK.Ped: this.ped(e, dt, own, tags); break;
         case EK.Proj: this.projectile(e); break;
@@ -121,7 +119,7 @@ export class WorldView {
         case EK.Fire: this.fireEnt(e, night); break;
       }
     }
-    this.prune(seen);
+    this.prune(store.all);
     if (night > 0.05) this.lampGlows(night, view);
     this.fx.glow.update(dt);
     this.fx.beams.update(dt);
@@ -146,11 +144,24 @@ export class WorldView {
       this.store, this.peds, this.vehs, this.scene);
   }
 
-  private prune(seen: Set<number>): void {
-    for (const [id, v] of this.peds) if (!seen.has(id)) { v.root.removeFromParent(); this.peds.delete(id); this.dropTag(id); }
-    for (const [id, v] of this.vehs) if (!seen.has(id)) { this.scene.remove(v.root); this.vehs.delete(id); this.dropCarLabel(id); }
+  private dropVehicle(id: number, v: VehicleView): void {
+    v.root.removeFromParent();
+    if (v.dents) {
+      const { body, shiny, lampOn, lampOff } = v.dents;
+      for (const m of [body, shiny, lampOn, lampOff]) m.dispose();
+    }
+    this.vehs.delete(id);
+    this.dropCarLabel(id);
+    this.skids.forget(id);
+  }
+
+  private prune(seen: ReadonlyMap<number, ViewEntity>): void {
+    for (const [id, v] of this.peds) if (!seen.has(id)) { v.dispose(); this.peds.delete(id); this.dropTag(id); }
+    for (const [id, v] of this.vehs) if (!seen.has(id)) this.dropVehicle(id, v);
     for (const [id, o] of this.objs) if (!seen.has(id)) { this.scene.remove(o); this.objs.delete(id); }
   }
+
+  dispose(): void { this.prune(new Map()); }
 
   /** Is something on strip f drawn? The street and the railway's viaduct always; a building's upper floor
    *  only when it's yours. */
@@ -171,7 +182,7 @@ export class WorldView {
     let v = this.peds.get(e.id);
     // A player's tag (colour, saved look) can arrive after their ped first shows: rebuild then.
     const want = tag ? `${tag.color}:${tag.look ? JSON.stringify(tag.look) : ''}` : '';
-    if (v && v.lookKey !== want) { v.root.removeFromParent(); this.peds.delete(e.id); this.dropTag(e.id); v = undefined; }
+    if (v && v.lookKey !== want) { v.dispose(); this.peds.delete(e.id); this.dropTag(e.id); v = undefined; }
     if (!v) {
       v = makePed(d[10] || e.id, d[2], tag?.color ?? null, tag?.look);
       v.lookKey = want;
@@ -287,7 +298,7 @@ export class WorldView {
     const key = `${type}:${color}:${charred}`;
     let v = this.vehs.get(e.id);
     if (!v || v.key !== key) {
-      if (v) this.scene.remove(v.root);
+      if (v) this.dropVehicle(e.id, v);
       v = makeVehicle(type, color, charred);
       if (boat) setVesselOrder(v.root, -2);
       if (cutaway) v.root.traverse((part) => {

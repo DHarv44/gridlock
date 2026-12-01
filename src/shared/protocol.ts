@@ -135,7 +135,12 @@ export interface Profile {
   trouble?: [number, string, number][];
 }
 
+export interface RoomPerformance {
+  tickHz: number; meanMs: number; worstMs: number; heapMiB: number; peds: number; vehicles: number;
+}
+
 export type S2C =
+  | { t: 'perf'; room: RoomPerformance }
   | { t: 'inspect'; kind?: InspectionTarget['kind']; id: number; info: Inspection | null }
   | { t: 'welcome'; id: number; room: string; seed: number; maxPlayers: number }
   /** `universe`: the room is in that universe (the page switches to it and asks again). */

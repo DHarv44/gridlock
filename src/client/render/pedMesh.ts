@@ -25,11 +25,31 @@ function cbox(w: number, h: number, d: number, x: number, y: number, z: number, 
   return g;
 }
 
-const geoCache = new Map<string, THREE.BufferGeometry>();
-function cached(key: string, make: () => THREE.BufferGeometry[]): THREE.BufferGeometry {
-  let g = geoCache.get(key);
-  if (!g) { g = mergeGeometries(make())!; geoCache.set(key, g); }
-  return g;
+// Active models share parts. Keep a small set of recently released parts for people re-entering view.
+interface Part { key: string; geometry: THREE.BufferGeometry; users: number }
+const geoCache = new Map<string, Part>();
+const idleParts = new Set<Part>();
+const MAX_IDLE_PARTS = 64;
+function cached(key: string, make: () => THREE.BufferGeometry[]): Part {
+  let part = geoCache.get(key);
+  if (!part) {
+    part = { key, geometry: mergeGeometries(make())!, users: 0 };
+    geoCache.set(key, part);
+  }
+  part.users++;
+  idleParts.delete(part);
+  return part;
+}
+
+function release(part: Part): void {
+  if (--part.users > 0) return;
+  idleParts.add(part);
+  if (idleParts.size > MAX_IDLE_PARTS) {
+    const oldest = idleParts.values().next().value!;
+    idleParts.delete(oldest);
+    geoCache.delete(oldest.key);
+    oldest.geometry.dispose();
+  }
 }
 
 const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -45,6 +65,7 @@ const HOLD: Record<string, { at: [number, number, number]; pitch: number }> = {
 };
 
 export interface PedView {
+  dispose(): void;
   root: THREE.Group;
   body: THREE.Group;
   legL: THREE.Mesh; legR: THREE.Mesh;
@@ -113,8 +134,8 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
-  const mesh = (g: THREE.BufferGeometry) => {
-    const m = new THREE.Mesh(g, mat);
+  const mesh = (part: Part) => {
+    const m = new THREE.Mesh(part.geometry, mat);
     m.castShadow = true;
     body.add(m);
     return m;
@@ -134,7 +155,9 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
   body.add(pack);
   const build = look.build ?? 1;
   body.scale.set(build, 1, build);
-  return { root, body, legL, legR, armL, armR, gun, pack, weapon: -1, phase: (h % 100) / 16, deadT: 0, hop: 0 };
+  const parts = [bodyGeo, legGeo, armGeo];
+  return { root, body, legL, legR, armL, armR, gun, pack, weapon: -1, phase: (h % 100) / 16, deadT: 0, hop: 0,
+    dispose() { root.removeFromParent(); for (const part of parts.splice(0)) release(part); } };
 }
 
 export function setPedWeapon(v: PedView, wi: number): void {

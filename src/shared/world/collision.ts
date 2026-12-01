@@ -23,6 +23,8 @@ const CELL = 24;
 // The grid covers the map and, east of it, the strips upper floors live in (world/levels.ts).
 const NX = Math.ceil(WORLD_X / CELL);
 const N = Math.ceil(MAP_SIZE / CELL);
+const cellX = (x: number) => Math.max(0, Math.min(NX - 1, Math.floor(x / CELL)));
+const cellY = (y: number) => Math.max(0, Math.min(N - 1, Math.floor(y / CELL)));
 const TRUNK_R = 0.45;
 /** How far past the map's edge a boat can go out to sea (the map has ~80 m of sea all round). */
 const SEA_MARGIN = 0;
@@ -150,9 +152,7 @@ export class StaticWorld {
   }
 
   private static cellRange(x0: number, y0: number, x1: number, y1: number): [number, number, number, number] {
-    const cx = (v: number) => Math.max(0, Math.min(NX - 1, Math.floor(v / CELL)));
-    const cy = (v: number) => Math.max(0, Math.min(N - 1, Math.floor(v / CELL)));
-    return [cx(x0), cy(y0), cx(x1), cy(y1)];
+    return [cellX(x0), cellY(y0), cellX(x1), cellY(y1)];
   }
 
   private addBox(b: Box2): void {

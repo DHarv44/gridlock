@@ -1,13 +1,13 @@
 // Display the same unarmed model used for the player in the world.
 import * as THREE from 'three';
 import { PLAYER_ARCHETYPE, type CharLook } from '../../shared/packs';
-import { makePed, PED_S } from '../render/pedMesh';
+import { makePed, PED_S, type PedView } from '../render/pedMesh';
 
 export class CreatorPreview {
   private renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
   private scene = new THREE.Scene();
   private camera = new THREE.OrthographicCamera(-0.53, 0.53, 1.06, -1.06, 0.1, 12);
-  private model?: THREE.Group;
+  private model?: PedView;
   private turn = 0;
 
   constructor() {
@@ -22,10 +22,10 @@ export class CreatorPreview {
   }
 
   show(look: CharLook): HTMLCanvasElement {
-    if (this.model) this.scene.remove(this.model);
-    this.model = makePed(0, PLAYER_ARCHETYPE, null, look).root;
-    this.model.scale.setScalar(1 / PED_S);
-    this.scene.add(this.model);
+    this.model?.dispose();
+    this.model = makePed(0, PLAYER_ARCHETYPE, null, look);
+    this.model.root.scale.setScalar(1 / PED_S);
+    this.scene.add(this.model.root);
     this.draw();
     return this.renderer.domElement;
   }
@@ -36,11 +36,12 @@ export class CreatorPreview {
   }
 
   private draw(): void {
-    if (this.model) this.model.rotation.y = this.turn * Math.PI / 4;
+    if (this.model) this.model.root.rotation.y = this.turn * Math.PI / 4;
     this.renderer.render(this.scene, this.camera);
   }
 
   dispose(): void {
+    this.model?.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
   }

@@ -53,6 +53,12 @@ own character's last spot, in that vehicle.
 
 Run `npm test` to typecheck and exercise the core multiplayer, persistence, combat and universe checks.
 
+### Checking performance
+
+Open **Esc → Graphics → Performance monitor**. The HUD updates once a second. At 60 FPS a frame takes about 16.7 ms. The room targets 30 ticks/s with a 33.3 ms tick budget, and sends 15 snapshots/s. The worst frame and tick over the last minute help catch intermittent freezes. If the room holds 30 ticks/s while FPS falls, check the renderer and browser heap. If snapshots fall behind, compare the room tick rate, ping and time since the last snapshot.
+
+The browser heap reading is an estimate where supported. The room heap measures JavaScript in the simulation worker. The renderer reports counts of geometries and textures. For a repeatable server check, `npm run perf -- 30` runs an isolated room for 30 simulated minutes with one idle player and prints tick timings, active population and heap after garbage collection for each minute.
+
 ## Things to do in Bayhaven
 
 - **Gang payphones**: booths in each gang's turf blink in the gang's colour when there's work.

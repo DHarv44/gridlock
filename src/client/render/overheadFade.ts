@@ -34,6 +34,12 @@ export class OverheadFade {
     };
     mat.customProgramCacheKey = () => source.customProgramCacheKey() + '-overhead-cutaway';
     this.variants.set(source, mat);
+    const dispose = () => {
+      this.variants.delete(source);
+      source.removeEventListener('dispose', dispose);
+      mat.dispose();
+    };
+    source.addEventListener('dispose', dispose);
     return mat;
   }
 }

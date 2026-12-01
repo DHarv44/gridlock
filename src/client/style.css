@@ -397,3 +397,10 @@ button.danger { background: #8a2420; border-color: #8a2420; }
 .inspection-panel dl { display: grid; grid-template-columns: auto 1fr; gap: .3rem .75rem; margin: 0; }
 .inspection-panel dt { color: #b7c1cb; }
 .inspection-panel dd { margin: 0; }
+
+.performance-panel {
+  position: absolute; top: .75rem; left: 50%; transform: translateX(-50%);
+  max-width: 95vw; box-sizing: border-box; white-space: pre-wrap; margin: 0;
+  padding: .45rem .7rem; border-radius: .3rem; background: rgba(18, 21, 26, .92);
+  color: #eef4f8; font: 12px/1.4 monospace; pointer-events: none;
+}

@@ -57,6 +57,7 @@ import { type OwnState, type PlayerTag, WorldView } from '../render/worldView';
 import { routeFx } from './fxRouter';
 import type { InspectionTarget } from '../../shared/protocol';
 import { InspectionPanel } from '../hud/inspectionPanel';
+import { PerformancePanel } from '../hud/performancePanel';
 import { makeAimAssist } from './aimAssist';
 import { Steering } from './steering';
 import { Input } from './input';
@@ -82,6 +83,7 @@ export class Game {
   private predict: Predictor;
   private hud = new Hud();
   private inspector = new InspectionPanel();
+  private performancePanel = new PerformancePanel(this.hud.root);
   private selected: InspectionTarget | null = null;
   private inspectAfter = 0;
   private radar: Minimap;
@@ -279,7 +281,7 @@ export class Game {
         if (this.phone.isOpen) { this.phone.close(); return; }
         if (this.bigMap.isOpen) { this.bigMap.close(); return; }
         if (this.pane.isOpen) this.pane.close();
-        else openMenu({ pane: this.pane, sound: this.sound, quality: this.quality, input: this.input, code: this.code, record: () => this.profile.felonies ?? {}, leave: () => this.leave() });
+        else openMenu({ pane: this.pane, sound: this.sound, quality: this.quality, performance: this.performancePanel, input: this.input, code: this.code, record: () => this.profile.felonies ?? {}, leave: () => this.leave() });
         break;
       case 'radio': {
         // The car's radio: everybody riding in it hears the change.
@@ -309,6 +311,7 @@ export class Game {
     if (m.t === 'text' && !RULES.cellPhone) { this.hud.notify(`${m.from}: ${m.body}`, 'info'); return; }
     if (this.jobs.onMessage(m) || this.phone.onMessage(m)) return;
     switch (m.t) {
+      case 'perf': this.performancePanel.server(m.room); break;
       case 'inspect':
         if (this.selected && m.id === this.selected.id && (m.kind ?? 'entity') === this.selected.kind) {
           this.inspector.show(m.info);
@@ -316,6 +319,7 @@ export class Game {
         }
         break;
       case 's':
+        this.performancePanel.snapshot();
         if (!this.you) document.getElementById('loading')!.hidden = true;
         this.store.ingest(m.st, m.e, m.k, m.names);
         this.refreshInspection();
@@ -474,6 +478,7 @@ export class Game {
     this.crosshair.update(this.stage.camera, own && up ? { x: up.x, h: upH + own.alt + 1.2, y: up.y } : null, this.input, this.cam.scope, this.hoverName);
     this.offscreen.update(this.stage.camera, this.players, this.myId, (p) => this.playerSpot(p), this.jobs.it);
     this.updateHud(own, disp, clock);
+    this.performancePanel.frame(now, this.stage.renderer.info, this.conn.rtt);
   }
 
   /** Tag: where whoever's it is now (their smooth on-screen position when known). */
@@ -608,6 +613,8 @@ export class Game {
   }
 
   private leave(): void {
+    this.performancePanel.remove();
+    this.view.dispose();
     this.inspector.remove();
     this.running = false;
     this.soundtrack.stop();

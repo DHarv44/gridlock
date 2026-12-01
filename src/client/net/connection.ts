@@ -5,6 +5,7 @@ import { saveProgress } from '../lobby/characterStore';
 
 export class Connection {
   private ws: WebSocket;
+  private pingTimer?: ReturnType<typeof setInterval>;
   private handlers = new Set<(m: S2C) => void>();
   onClose: (reason: string) => void = () => {};
   rtt = 0;
@@ -16,7 +17,7 @@ export class Connection {
     this.ws.onopen = () => {
       const id = typeof who === 'string' ? { name: who } : { name: who.name, char: who };
       this.send({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, room, create, mode, resume, ...id });
-      setInterval(() => this.send({ t: 'ping', ts: performance.now() }), 2000);
+      this.pingTimer = setInterval(() => this.send({ t: 'ping', ts: performance.now() }), 2000);
     };
     this.ws.onmessage = (ev) => {
       const m = JSON.parse(ev.data as string) as S2C;
@@ -24,7 +25,10 @@ export class Connection {
       if (m.t === 'pong') this.rtt = this.rtt ? this.rtt * 0.7 + (performance.now() - m.ts) * 0.3 : performance.now() - m.ts;
       for (const h of this.handlers) h(m);
     };
-    this.ws.onclose = () => this.onClose('Disconnected from server.');
+    this.ws.onclose = () => {
+      clearInterval(this.pingTimer);
+      this.onClose('Disconnected from server.');
+    };
     this.ws.onerror = () => this.onClose('Could not reach the server.');
   }
 
@@ -38,6 +42,7 @@ export class Connection {
   }
 
   close(): void {
+    clearInterval(this.pingTimer);
     this.ws.onclose = null;
     this.ws.close();
   }

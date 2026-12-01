@@ -8,6 +8,7 @@ import type { QualityGovernor } from '../game/quality';
 import type { Quality } from '../render/scene';
 import { openControls } from './controlsPane';
 import type { Pane } from './pane';
+import type { PerformancePanel } from './performancePanel';
 
 const LEVELS: { q: Quality; label: string; sub: string }[] = [
   { q: 'high', label: 'High', sub: 'Sharp shadows, full resolution' },
@@ -22,7 +23,7 @@ const SUMMARY: [Action[], string][] = [
   [['action'], 'Action: get in/out, carjack, shops, property'], [['prevWeapon', 'nextWeapon'], 'Switch weapon'],
 ];
 
-export interface MenuDeps { pane: Pane; sound: Sound; quality: QualityGovernor; input: Input; code: string; record: () => Record<string, number>; leave: () => void }
+export interface MenuDeps { pane: Pane; sound: Sound; quality: QualityGovernor; performance: PerformancePanel; input: Input; code: string; record: () => Record<string, number>; leave: () => void }
 
 /** The felony record, in CRIMES pack order; crimes never committed are left out. */
 function recordHtml(record: Record<string, number>): string {
@@ -70,6 +71,8 @@ export function openMenu(d: MenuDeps): void {
         name: `${l.label}${quality.current === l.q ? '  ✓' : ''}`, sub: l.sub, group: 'Graphics',
         onClick: () => quality.choose(l.q),
       })),
+      { name: 'Performance monitor ' + (d.performance.enabled ? '· On' : '· Off'), sub: 'FPS, memory, network and room ticks', group: 'Graphics',
+        onClick: () => d.performance.toggle() },
       { name: 'Copy invite link', group: 'Game', onClick: () => { void navigator.clipboard?.writeText(`${location.origin}/#${code}`); } },
       { name: 'Resume', group: 'Game', onClick: () => pane.close() },
       { name: 'Leave game', group: 'Game', onClick: d.leave },

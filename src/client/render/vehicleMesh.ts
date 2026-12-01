@@ -254,6 +254,11 @@ export function animateWheelLift(fork: NonNullable<VehicleView['wheelLift']>, le
   fork.arm.rotation.z = Math.atan2(0.38 - fork.cradle.position.y, fork.arm.scale.x);
 }
 
+const forkMaterial = new THREE.MeshStandardMaterial({ color: 0x52585a, metalness: 0.6, roughness: 0.4 });
+const forkArm = new THREE.BoxGeometry(1, 0.19, 0.32);
+const forkCrossbar = new THREE.BoxGeometry(0.2, 0.16, 2.36);
+const forkTine = new THREE.BoxGeometry(0.68, 0.14, 0.18);
+
 export function makeVehicle(type: number, colorIdx: number, wrecked: boolean): VehicleView {
   const spec = VEHICLES[type];
   const b = build(type, colorIdx, wrecked);
@@ -267,12 +272,11 @@ export function makeVehicle(type: number, colorIdx: number, wrecked: boolean): V
   const view: VehicleView = { root, turret: null, rotors: [], tailRotors: [], sirens: [], lamps: [], legs: [], gait: null, trailer: null, key: `${type}:${colorIdx}:${wrecked}`,
     cab: { body, shiny, lamps: null }, dents: null };
   if (spec.id === 'wrecker') {
-    const material = new THREE.MeshStandardMaterial({color:0x52585a,metalness:0.6,roughness:0.4});
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(1,0.19,0.32),material);
+    const arm = new THREE.Mesh(forkArm, forkMaterial);
     const cradle = new THREE.Group();
-    cradle.add(new THREE.Mesh(new THREE.BoxGeometry(0.2,0.16,2.36),material));
+    cradle.add(new THREE.Mesh(forkCrossbar, forkMaterial));
     for (const side of [-1,1]) {
-      const tine = new THREE.Mesh(new THREE.BoxGeometry(0.68,0.14,0.18),material);
+      const tine = new THREE.Mesh(forkTine, forkMaterial);
       tine.position.set(-0.25,0,side*1.02); cradle.add(tine);
     }
     arm.scale.x=spec.length*0.13; arm.position.set(-spec.length*0.455,0.23,0);
