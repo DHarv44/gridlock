@@ -2,7 +2,7 @@ import { fitsFlatbed } from '../../shared/sim/wheelLift';
 import { needsMultiple, parkingFootprint } from './ai/parkingFootprint';
 import { restrictedCurb } from '../../shared/world/driveway';
 // The room keeps the registration when a parked vehicle leaves an observer's simulation.
-import { occupiedParking, parkedAngle, parkingFits, vehicleBoxes } from './ai/parking';
+import { nearestParking, occupiedParking, parkedAngle, parkingFits, vehicleBoxes } from './ai/parking';
 import { randomUUID } from 'node:crypto';
 import { rectContains, type Rect } from '../../shared/math';
 import type { Census } from './census';
@@ -393,26 +393,21 @@ export class VehicleRegistry {
     const boxes = vehicleBoxes(spec, { x, y, angle: r.angle }, r.trailerAngle);
     if (!boxes.some(box => obstructsRoad(this.w, box.x, box.y, box.angle, { length: box.hl*2, width: box.hw*2 }))) return;
     const length = spec.length + (spec.trailer?.length ?? 0);
-    let best = Infinity, index = -1;
-    for (const [i, spot] of this.w.city.parking.entries()) {
-      const distance = (spot.x - x) ** 2 + (spot.y - y) ** 2;
-      if (impoundAt(this.w.city, spot.lot)) continue;
-      if (distance >= best || this.slots.has('parking:' + i)) continue;
+    const index = nearestParking(this.w, x, y, (spot, i) => {
+      if (impoundAt(this.w.city, spot.lot)) return false;
+      if (this.slots.has('parking:' + i)) return false;
       // An offscreen trip must also end offscreen for every observer.
-      if (this.w.nearestPlayerDist2(spot.x, spot.y) < RULES.spawnRadius[0] ** 2) continue;
+      if (this.w.nearestPlayerDist2(spot.x, spot.y) < RULES.spawnRadius[0] ** 2) return false;
       const placement = this.availableParking(spec,i,r.vin);
-      if (!placement || !parkingFits(this.w,spec,placement,this.live.get(r.vin))) continue;
-      if (spot.lot === undefined && restrictedCurb(this.w.map, spot.x, spot.y, length)) continue;
+      if (!placement || !parkingFits(this.w,spec,placement,this.live.get(r.vin))) return false;
+      if (spot.lot === undefined && restrictedCurb(this.w.map, spot.x, spot.y, length)) return false;
       const pose = { x: spot.x, y: spot.y, angle: spot.angle };
-      if (this.w.statics.resolveObb(pose, length / 2, spec.width / 2)) continue;
-      let occupied = false;
+      if (this.w.statics.resolveObb(pose, length / 2, spec.width / 2)) return false;
       for (const other of this.w.vehicles.values()) {
-        if (Math.hypot(other.body.x - spot.x, other.body.y - spot.y) < (other.spec.length + length) / 2) {
-          occupied = true; break;
-        }
+        if (Math.hypot(other.body.x - spot.x, other.body.y - spot.y) < (other.spec.length + length) / 2) return false;
       }
-      if (!occupied) { best = distance; index = i; }
-    }
+      return true;
+    });
     if (index < 0) return;
     this.parkHousehold(r,index);
   }

@@ -13,6 +13,7 @@ import type { World } from '../world';
 import type { Interior } from '../../../shared/world/interiors';
 import { doorOf, roomAt } from './doors';
 import { findRoute, segBetween } from './route';
+import { nearestParking } from './parking';
 import { safeToCross } from './pedCrossings';
 import { openFootWaypoint } from './footNavigation';
 import { moveToward } from './tasks';
@@ -66,9 +67,11 @@ export function buildingAccess(w: World, lotId: number) {
     approach = { x: d.x + d.fx * 2, y: d.y + d.fy * 2 };
   } else {
     const center = { x: (rect.x0 + rect.x1) / 2, y: (rect.y0 + rect.y1) / 2 };
-    const nearest = w.map.nearestSegment(center.x, center.y).seg;
-    const front = lot.front >= 0 ? lot.front : nearest.axis === 'h'
-      ? (center.y > nearest.y0 ? Dir.N : Dir.S) : (center.x > nearest.x0 ? Dir.W : Dir.E);
+    let front = lot.front;
+    if (front < 0) {
+      const nearest = w.map.nearestSegment(center.x, center.y).seg;
+      front = nearest.axis === 'h' ? (center.y > nearest.y0 ? Dir.N : Dir.S) : (center.x > nearest.x0 ? Dir.W : Dir.E);
+    }
     const [fx, fy] = DIR_VEC[front];
     entrance = { x: center.x + fx * ((rect.x1 - rect.x0) / 2 + 1),
       y: center.y + fy * ((rect.y1 - rect.y0) / 2 + 1) };
@@ -85,21 +88,23 @@ export function footDestination(w: World, lotId: number): Destination {
 }
 
 // Marked curb positions and driveway restrictions are fixed for the life of the city.
-const legalCurbs = new WeakMap<World, ParkSpot[]>();
+const legalCurbs = new WeakMap<World, Map<ParkSpot, boolean>>();
 
 export function destination(w: World, lotId: number): Destination {
   const { entrance, curb, street: seg, indoors } = footDestination(w, lotId);
-  let spots = legalCurbs.get(w);
-  if (!spots) {
-    spots = w.city.parking.filter(p => p.lot === undefined && !restrictedCurb(w.map, p.x, p.y, 0));
-    legalCurbs.set(w, spots);
-  }
-  let closest = Infinity, pullOver = curb;
-  for (const spot of spots) {
-    const d2 = (spot.x - curb.x) ** 2 + (spot.y - curb.y) ** 2;
-    if (d2 < closest) { closest = d2; pullOver = spot; }
-  }
-  const parkingStreet = closest < Infinity ? w.map.nearestSegment(pullOver.x, pullOver.y).seg : undefined;
+  let legal = legalCurbs.get(w);
+  if (!legal) { legal = new Map(); legalCurbs.set(w, legal); }
+  const index = nearestParking(w, curb.x, curb.y, spot => {
+    if (spot.lot !== undefined) return false;
+    let allowed = legal.get(spot);
+    if (allowed === undefined) {
+      allowed = !restrictedCurb(w.map, spot.x, spot.y, 0);
+      legal.set(spot, allowed);
+    }
+    return allowed;
+  });
+  const pullOver = index < 0 ? curb : w.city.parking[index];
+  const parkingStreet = index < 0 ? undefined : w.map.nearestSegment(pullOver.x, pullOver.y).seg;
   const publicLot = publicLots(w).filter(a => distance(a, entrance) <= 65)
     .sort((a, b) => distance(a, entrance) - distance(b, entrance))
     .find(a => a.bays.some(b => !w.registry.atSlot('parking:' + b.index)));

@@ -90,15 +90,39 @@ function error(b: Body, e: Maneuver) {
 }
 function throttle(b: Body, speed: number) { return clamp((speed - forwardSpeed(b)) * 0.65, -1, 1); }
 
-function surroundings(w: World, v: Vehicle) {
+interface Traffic {
+  cars: Vehicle[];
+  people: Body[];
+  projected?: Map<number, Obb[]>;
+}
+
+function surroundings(w: World, v: Vehicle, exclude?: Vehicle): Traffic {
   const cars: Vehicle[] = [];
-  w.vehiclesNear(v.body.x, v.body.y, 45, o => { if (o !== v && (!o.towedBy || (o.liftedEnd && o.towedBy !== v.id)) && o.body.alt < 2) cars.push(o); });
+  w.vehiclesNear(v.body.x, v.body.y, 45, o => { if (o !== v && o !== exclude && (!o.towedBy || (o.liftedEnd && o.towedBy !== v.id)) && o.body.alt < 2) cars.push(o); });
   const people: Body[] = [];
   w.pedsNear(v.body.x, v.body.y, 35, p => { if (!p.vehicle && !p.dead) people.push(p.body); });
   return { cars, people };
 }
 
-function rollout(w: World, v: Vehicle, from: Body, move: Move, steps: number, e: Maneuver, nearby: ReturnType<typeof surroundings>, elapsed = 0) {
+// All branches in a search slice see the same traffic. Project each obstacle once
+// per look-ahead time. The next tick supplies a fresh set of bodies and projections.
+function projectedTraffic(nearby: Traffic, t: number): Obb[] {
+  const cached = nearby.projected?.get(t);
+  if (cached) return cached;
+  const boxes: Obb[] = [];
+  for (const car of nearby.cars) {
+    const b = car.body;
+    boxes.push({ id: car.id, x: b.x + b.vx * t, y: b.y + b.vy * t, angle: b.angle,
+      hl: car.spec.length / 2 + Math.min(5, Math.hypot(b.vx, b.vy) * 0.45), hw: car.spec.width / 2 });
+  }
+  for (const p of nearby.people) {
+    boxes.push({ x: p.x + p.vx * t, y: p.y + p.vy * t, angle: 0, hl: 0.45, hw: 0.45 });
+  }
+  nearby.projected?.set(t, boxes);
+  return boxes;
+}
+
+function rollout(w: World, v: Vehicle, from: Body, move: Move, steps: number, e: Maneuver, nearby: Traffic, elapsed = 0) {
   const b = { ...from }, ctl = emptyControls();
   ctl.steer = move.steer;
   for (let i = 1; i <= steps; i++) {
@@ -167,23 +191,14 @@ function rollout(w: World, v: Vehicle, from: Body, move: Move, steps: number, e:
       }
     }
     const t = elapsed + i * 0.1;
-    for (const car of nearby.cars) {
-      const o = car.body;
-      const obstacle = { x: o.x + o.vx * t, y: o.y + o.vy * t, angle: o.angle,
-        hl: car.spec.length / 2 + Math.min(5, Math.hypot(o.vx, o.vy) * 0.45), hw: car.spec.width / 2 };
+    for (const obstacle of projectedTraffic(nearby, t)) {
       const hit = obbVsObb(ours, obstacle);
-      if (hit) {
-        // If bumpers already touch, allow only movement that separates them.
-        const before = obbVsObb({ ...ours, ...previous }, obstacle);
-        if (!before || hit.depth >= before.depth) {
-          e.rejectedBy = car.id;
-          return;
-        }
-      }
-    }
-    for (const p of nearby.people) {
-      if (obbVsObb(ours, { x: p.x + p.vx * t, y: p.y + p.vy * t, angle: 0, hl: 0.45, hw: 0.45 })) {
-        e.rejectedBy = 'pedestrian';
+      if (!hit) continue;
+      if (obstacle.id === undefined) { e.rejectedBy = 'pedestrian'; return; }
+      // If bumpers already touch, allow only movement that separates them.
+      const before = obbVsObb({ ...ours, ...previous }, obstacle);
+      if (!before || hit.depth >= before.depth) {
+        e.rejectedBy = obstacle.id;
         return;
       }
     }
@@ -191,16 +206,18 @@ function rollout(w: World, v: Vehicle, from: Body, move: Move, steps: number, e:
   return b;
 }
 
-type Traffic = ReturnType<typeof surroundings>;
 interface ParkingSearch {
   origin: Body;
+  movingPickup: boolean;
   moves: Generator<void, Move[], Traffic>;
 }
 const parkingSearches = new WeakMap<Maneuver, ParkingSearch>();
 const PICKUP_REST_SPEED = 0.08;
+const MOVING_PICKUP_EXPANSIONS = 90;
 const DEPARTURE_SLICE_MS = 2;
 
-function* searchMoves(w: World, v: Vehicle, e: Maneuver, nearby: Traffic): Generator<void, Move[], Traffic> {
+function* searchMoves(w: World, v: Vehicle, e: Maneuver, nearby: Traffic,
+    maxExpansions = e.completeTurn || e.docking ? 440 : 90): Generator<void, Move[], Traffic> {
   const start = error(v.body, e);
   const precise = e.completeTurn || e.docking;
   const ticks = e.standby && start < 3 ? 4 : 8;
@@ -211,7 +228,8 @@ function* searchMoves(w: World, v: Vehicle, e: Maneuver, nearby: Traffic): Gener
   const open: Node[] = [{ b: { ...v.body }, cost: 0, time: 0, rank: start }];
   const seen = new Set<string>();
   let best = start, choice: Node | undefined;
-  search: for (let n = 0; n < (precise ? 440 : 90) && open.length && (precise || best > 0.9); n++) {
+  search: for (let n = 0; n < maxExpansions && open.length && (precise || best > 0.9); n++) {
+    nearby.projected ??= new Map();
     open.sort((a, b) => b.rank - a.rank);
     const node = open.pop()!;
     for (const speed of speeds) for (const steer of steering) {
@@ -256,13 +274,14 @@ function movedFrom(origin: ParkingPose, now: ParkingPose) {
 function planMoveSlice(w: World, v: Vehicle, e: Maneuver, nearby: Traffic, budgetMs?: number): Move[] | undefined {
   let search = parkingSearches.get(e);
   const b = v.body;
-  if (!search || movedFrom(search.origin, b)) {
-    search = { origin: { ...b }, moves: searchMoves(w, v, e, nearby) };
+  const movingPickup = budgetMs === undefined && !e.docking && Math.hypot(b.vx, b.vy) > PICKUP_REST_SPEED;
+  if (!search || search.movingPickup !== movingPickup || movedFrom(search.origin, b)) {
+    search = { origin: { ...b }, movingPickup,
+      moves: searchMoves(w, v, e, nearby, movingPickup ? MOVING_PICKUP_EXPANSIONS : undefined) };
     parkingSearches.set(e, search);
   }
-  // Pickups retain the moving flatbed's turning arc. Ordinary departures always
-  // yield between expansions, even while the vehicle slows to wait for a plan.
-  const movingPickup = !e.docking && Math.hypot(b.vx, b.vy) > PICKUP_REST_SPEED;
+  // A moving flatbed needs a short search from its current velocity. Once stopped
+  // it can exhaust the larger search over multiple ticks without losing its turning arc.
   const deadline = performance.now() + (budgetMs ?? (movingPickup ? Infinity : 4));
   do {
     const result = search.moves.next(nearby);
@@ -730,8 +749,7 @@ export function preparePickupExit(w: World, truck: Vehicle, car: Vehicle): boole
     merge.completeTurn = true;
     merge.driveway = gate;
     merge.reenterStreet = true;
-    const nearby = surroundings(w, truck);
-    nearby.cars = nearby.cars.filter(other => other !== car);
+    const nearby = surroundings(w, truck, car);
     merge.plan = nextMove(w, truck, merge, nearby);
     if (!merge.plan.length && Math.abs(cross) < 0.45) {
       // A curbside obstacle may leave room to merge before the usual lead

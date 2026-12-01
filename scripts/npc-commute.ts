@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { angleDiff } from '../src/shared/math';
 import { lotLayout, BAY_WIDTH, DRIVE_WIDTH, BAY_DEPTH } from '../src/shared/world/parkingLayout';
-import { legallyParked, parkedAngle, parkingFits, chooseCurb } from '../src/server/game/ai/parking';
+import { legallyParked, nearestParking, parkedAngle, parkingFits, chooseCurb } from '../src/server/game/ai/parking';
 import { RULES, VEHICLES, pedWith } from '../src/shared/packs';
 import { TICK_HZ } from '../src/shared/protocol';
 import { World } from '../src/server/game/world';
@@ -17,6 +17,16 @@ import { roomAt } from '../src/server/game/ai/doors';
 import type { Resident } from '../src/server/game/census';
 
 const w = new World(RULES.citySeed);
+// Tied bays can be visited in a different order by the spatial index.
+{
+  const test = new World(RULES.citySeed);
+  const spots = test.city.parking, first = spots.length;
+  for (const x of [272, 240, 440]) spots.push({ x, y: 256, angle: 0, zone: 0 });
+  assert.equal(nearestParking(test, 256, 256, (_, id) => id >= first), first);
+  // All local spaces may be reserved or visible to a player.
+  assert.equal(nearestParking(test, 256, 256, (_, id) => id === first + 2), first + 2);
+  assert.equal(nearestParking(test, 256, 256, () => false), -1);
+}
 const lotCounts = new Map<number, number>();
 const rows = new Set<number>();
 for (const lot of w.city.lots.filter(l => l.use === 'parking')) {

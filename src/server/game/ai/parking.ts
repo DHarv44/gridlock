@@ -32,6 +32,43 @@ export function vehicleBoxes(spec: VehicleSpec, pose: Pose, trailerAngle = pose.
 
 const parkingByCity = new WeakMap<World['city'], SpatialHash<{ id: number }>>();
 
+function parkingIndex(w: World) {
+  let index = parkingByCity.get(w.city);
+  if (!index) {
+    index = new SpatialHash();
+    w.city.parking.forEach((spot, id) => index!.insert({ id }, spot.x, spot.y));
+    for (const bay of heavyImpound(w.city)?.longBays ?? []) index.insert({id:bay.spaces[0]},bay.pose.x,bay.pose.y);
+    parkingByCity.set(w.city, index);
+  }
+  return index;
+}
+
+/** Try nearby spaces closest first. If none qualifies, retain the citywide
+ *  fallback and resolve equal distances in the original map order. */
+export function nearestParking(w: World, x: number, y: number, accepts: (spot: ParkSpot, id: number) => boolean) {
+  const radius = 64, radius2 = radius * radius;
+  const near: { id: number; distance: number }[] = [];
+  const spots = w.city.parking;
+  parkingIndex(w).query(x, y, radius, ({ id }) => {
+    const spot = spots[id];
+    const distance = (spot.x - x) ** 2 + (spot.y - y) ** 2;
+    if (distance <= radius2) near.push({ id, distance });
+  });
+  near.sort((a, b) => a.distance - b.distance || a.id - b.id);
+  for (const { id } of near) if (accepts(spots[id], id)) return id;
+
+  let best = Infinity, found = -1;
+  for (let id = 0; id < spots.length; id++) {
+    const spot = spots[id];
+    const distance = (spot.x - x) ** 2 + (spot.y - y) ** 2;
+    if (distance > radius2 && distance < best && accepts(spot, id)) {
+      found = id;
+      best = distance;
+    }
+  }
+  return found;
+}
+
 // A manually parked car has no assigned slot. Test its oriented footprint
 // against nearby marked spaces, including cars backed into a bay.
 export function legallyParked(w: World, car: Vehicle): boolean {
@@ -43,15 +80,8 @@ export function legallyParked(w: World, car: Vehicle): boolean {
 
 export function occupiedParking(w: World, car: Pick<Vehicle, 'spec' | 'vin' | 'trailer'> & { body: Pose }) {
   const { x, y } = car.body;
-  let index = parkingByCity.get(w.city);
-  if (!index) {
-    index = new SpatialHash();
-    w.city.parking.forEach((spot, id) => index!.insert({ id }, spot.x, spot.y));
-    for (const bay of heavyImpound(w.city)?.longBays ?? []) index.insert({id:bay.spaces[0]},bay.pose.x,bay.pose.y);
-    parkingByCity.set(w.city, index);
-  }
   let found: ReturnType<typeof parkingFootprint>;
-  index.query(x, y, parkedLength(car.spec) + CURB_BAY_LENGTH, ({ id }) => {
+  parkingIndex(w).query(x, y, parkedLength(car.spec) + CURB_BAY_LENGTH, ({ id }) => {
     if (found) return;
     const placement = parkingFootprint(w,car.spec,id);
     if (!placement) return;

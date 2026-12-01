@@ -134,6 +134,8 @@ export class CityMap {
   /** The river between its banks (null: no river). */
   readonly river: Rect | null;
 
+  private readonly junctionsByCell = new Map<number, RoadNode[]>();
+  private readonly streetsByJunction = new Map<number, Set<number>>();
   readonly shore: ReturnType<typeof waterfront>;
   readonly docks: Rect[];
 
@@ -196,10 +198,7 @@ export class CityMap {
 
   /** True when (x,y) lies on a road surface (not sidewalk/lot). */
   onRoad(x: number, y: number): boolean {
-    if (this.isWater(x, y)) return false;
-    const c = this.cellAt(x, y);
-    if (c < 0) return true;
-    return this.blockAt(x, y) === null;
+    return !this.isWater(x, y) && this.blockAt(x, y) === null;
   }
 
   /** Nearest street junction to a point (on a way's strip or an upper floor, to the point over the
@@ -208,16 +207,16 @@ export class CityMap {
     x -= floorOf(x) * LEVEL_BAND;
     let best = this.city.nodes[0], bd = Infinity;
     const i = Math.max(0, lowerIndex(this.city.xs, x)), j = Math.max(0, lowerIndex(this.city.ys, y));
-    for (const n of this.city.nodes) {
-      if (Math.abs(n.i - i) > 3 || Math.abs(n.j - j) > 3) continue;
+    const key = j * (this.nx + 1) + i;
+    let candidates = this.junctionsByCell.get(key);
+    if (!candidates) {
+      candidates = this.city.nodes.filter(n => Math.abs(n.i - i) <= 3 && Math.abs(n.j - j) <= 3);
+      if (!candidates.length) candidates = this.city.nodes;
+      this.junctionsByCell.set(key, candidates);
+    }
+    for (const n of candidates) {
       const d = (n.x - x) ** 2 + (n.y - y) ** 2;
       if (d < bd) { bd = d; best = n; }
-    }
-    if (bd === Infinity) {
-      for (const n of this.city.nodes) {
-        const d = (n.x - x) ** 2 + (n.y - y) ** 2;
-        if (d < bd) { bd = d; best = n; }
-      }
     }
     return best;
   }
@@ -226,12 +225,17 @@ export class CityMap {
   nearestSegment(x: number, y: number): { seg: Segment; t: number; d: number } {
     let best = this.city.segs[0], bt = 0, bd = Infinity;
     x -= floorOf(x) * LEVEL_BAND;
-    const near = new Set<number>();
     const n = this.nearestNode(x, y);
-    for (const s of n.segs) {
-      near.add(s);
-      const s2 = this.city.segs[s];
-      for (const o of this.city.nodes[s2.a === n.id ? s2.b : s2.a].segs) near.add(o);
+    let near = this.streetsByJunction.get(n.id);
+    if (!near) {
+      near = new Set<number>();
+      for (const id of n.segs) {
+        near.add(id);
+        const street = this.city.segs[id];
+        const other = this.city.nodes[street.a === n.id ? street.b : street.a];
+        for (const next of other.segs) near.add(next);
+      }
+      this.streetsByJunction.set(n.id, near);
     }
     for (const si of near) {
       const s = this.city.segs[si];

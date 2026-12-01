@@ -36,6 +36,7 @@ function besideVehicle(ped: Ped, car: Vehicle): boolean {
 
 export class ResidentPool {
   private cells = new Map<string, { resident: Resident; lot: number }[]>();
+  private footGoals = new Map<number, Destination>();
   private destinations = new Map<number, Destination>();
   private occupants = new Set<Resident>();
   private walking = new Set<Resident>();
@@ -142,6 +143,13 @@ export class ResidentPool {
       if (continuing) resumeRoute(ped, steps, crossing);
       setTask(ped, 'wander');
     }
+  }
+
+  // Occupancy and on-foot staff only need the doorway and its sidewalk.
+  private footGoal(lot: number): Destination {
+    let goal = this.footGoals.get(lot);
+    if (!goal) { goal = footDestination(this.w, lot); this.footGoals.set(lot, goal); }
+    return goal;
   }
 
   private goal(lot: number): Destination {
@@ -338,7 +346,7 @@ export class ResidentPool {
         const home = this.census.households[r.household - 1].lot;
         const places = [home, ...(r.job ? [r.job.lot] : [])];
         const distance = (id: number) => {
-          const door = this.goal(id).entrance;
+          const door = this.footGoal(id).entrance;
           return Math.hypot(car.parked.x - door.x, car.parked.y - door.y);
         };
         const origin = car.parkedLot ?? places.sort((a, b) => distance(a) - distance(b))[0];
@@ -399,7 +407,7 @@ export class ResidentPool {
       if (householdCars?.size && !carNearby && !this.nearLot(old)) continue;
       const ride = carNearby ? this.tripCar(r, old, scheduledLot(this.census, r, this.w.gameMinutes)) : undefined;
       const observedCar = !!ride && this.w.nearestPlayerDist2(ride.parked.x, ride.parked.y) < RULES.spawnRadius[1] ** 2;
-      const origin = this.goal(old);
+      const origin = this.footGoal(old);
       const near = this.w.nearestPlayerDist2(origin.entrance.x, origin.entrance.y) < RULES.spawnRadius[1] ** 2;
       if (staffJob && due && !near) {
         const goal = footDestination(this.w, target);
@@ -487,7 +495,7 @@ export class ResidentPool {
     const previous = resident.occupiedLot ?? ped.arrivedAt ?? parked?.parkedLot;
     delete resident.occupiedLot;
     this.occupants.delete(resident);
-    const goal = this.goal(lot);
+    const goal = resident.job.role && !ped.vehicle ? this.footGoal(lot) : this.goal(lot);
     ped.commute = goal.indoors ? { ...goal, entrance: this.indoorPosition(goal, resident) } : goal;
     ped.arrivedAt = undefined;
     if (resident.job.role) return; // Staff are hired locally and walk to their shifts.
@@ -546,7 +554,7 @@ export class ResidentPool {
           if (this.parking?.available(r, origin, home) || r.pickupVin) return false;
           const rect = w.city.lots[origin].rect;
           return Math.hypot((rect.x0 + rect.x1) / 2 - entry.x, (rect.y0 + rect.y1) / 2 - entry.y) < (byBus ? 140 : 240) &&
-            Math.hypot(this.goal(target).entrance.x - dest.x, this.goal(target).entrance.y - dest.y) < (byBus ? 120 : 210);
+            Math.hypot(this.footGoal(target).entrance.x - dest.x, this.footGoal(target).entrance.y - dest.y) < (byBus ? 120 : 210);
         });
         if (!resident) continue;
         const exit = byBus ? entry : rail.stations[si].exits[resident.id % rail.stations[si].exits.length];

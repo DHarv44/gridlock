@@ -47,8 +47,32 @@ In the fresh room, the largest amount of time spent inside household parking cal
 
 A fresh full-day run completed 43,200 ticks. Compared with the original full-day audit, ticks over 33.3 ms fell from 629 to 111 and mean tick time fell from 9.96 to 5.98 ms. In the final two minutes, 15 ticks missed budget, compared with 215 previously. The room ended with 226 active vehicles versus 300 in the earlier run. Both runs shared the host with other checks for part of the day. The updated room still recorded a 147.6 ms tick, including 132.5 ms in NPC AI.
 
+In the parking and shift-change follow-up, the largest hitch took 185.0 ms, including 168.2 ms in population updates. Towing accounted for 121.6 ms of another tick. An earlier development run of the same workload missed budget on 7 ticks and peaked at 137.6 ms, with towing responsible for 130.0 ms.
+
+## Population and towing follow-up
+
+A CPU trace on `8d12eb0` identified two different pauses in the reopened Bayhaven save. On the first tick, commute destination lookup accounted for about 66 ms of a 114 ms population update. Later, a moving flatbed spent about 108 ms testing pickup approaches in a 114 ms towing update.
+
+Residents can now look up a doorway without choosing vehicle parking. Drivers try the nearest local bays first, with a citywide search when every local bay is unsuitable. The city map reuses nearby street and junction lists. Moving flatbeds try up to 90 search nodes per pickup approach. A stopped truck can search up to 440 across multiple ticks. Each search reuses predicted positions of surrounding traffic within the current tick and checks the next move against live obstacles.
+
+Each run below reopened the same late-session save with the same three observers and simulated 5,400 ticks. All four runs finished with 300 or 301 active vehicles. The pairs ran sequentially on the same Linux host. The peaks are elapsed milliseconds. A phase can include garbage collection and host scheduling.
+
+| Metric | First run before → after | Second run before → after |
+| --- | ---: | ---: |
+| Peak population update | 101.6 → 65.2 ms | 112.5 → 60.2 ms |
+| Peak towing update | 131.0 → 20.9 ms | 67.9 → 26.1 ms |
+| Slowest whole tick | 141.6 → 74.3 ms | 127.3 → 72.6 ms |
+| Average whole tick | 9.47 → 8.40 ms | 8.45 → 8.32 ms |
+| Ticks over 33.3 ms | 15 → 10 | 9 → 9 |
+
+In the blocked-junction test, the same flatbed delivered the SUV and the worst tow update fell from 72.7 to 29.0 ms. Across three seeds in Bayhaven and Redrock, all 11,393 lot destinations matched the previous implementation, including fallback curbs and street IDs. All 65,651 sampled road, junction and segment queries also matched, including queries on elevated strips and outside the map.
+
+A fresh full-day run gave a mixed result. Over 43,200 ticks the worst population update fell from 120.1 to 50.4 ms compared with the prior full-day run, but towing still produced a 108.5 ms update (previously 73.5 ms). The slowest whole tick fell from 147.6 to 130.6 ms. The average rose from 5.98 to 10.40 ms and 131 ticks missed budget, up from 111. End-of-day traffic differed, with 300 active vehicles this time and 226 previously. NPC AI led 77 of the 131 overruns. Both full-day runs shared the host with tests for part of the session.
+
+Reopening one checkpoint from that busier day on both versions gave a second comparison with similar traffic. Over 1,800 ticks the worst population update fell from 118.2 to 51.2 ms, and mean tick time fell from 7.20 to 6.68 ms. Both versions missed budget four times and ended with 329 and 331 active vehicles respectively.
+
 ## Repeating the audit
 
 Use `npm run perf -- 4 quiet`, `npm run perf -- 6 busy` or `npm run perf -- 6 ride`. The last two use three observers. Output includes per-minute p95 and p99 tick duration, post-collection heap and the subsystem leading each minute's worst tick. The phase summary also counts which subsystem led each over-budget tick. The registered-vehicle count and on-disk save size help explain growth in rooms with persistent household vehicles.
 
-On the host, **Esc → Graphics → Performance monitor** identifies the phase that dominated the slowest recent tick. In the final reopened-save run, the largest hitch took 185.0 ms, including 168.2 ms in population updates. Towing accounted for 121.6 ms of another tick. An earlier development run of the same workload missed budget on 7 ticks and peaked at 137.6 ms, with towing responsible for 130.0 ms.
+On the host, **Esc → Graphics → Performance monitor** identifies the phase that dominated the slowest recent tick.
