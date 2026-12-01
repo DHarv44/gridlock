@@ -51,6 +51,8 @@ const CUT = '#2f3136';
 const FELT = '#1f6b3e';
 /** How close (m) outside a walk-in place you must be for it to open up. */
 const NEAR = 3.2;
+/** How far (m) inside the building's outline its interior is drawn, clear of the facade. */
+const INSIDE = 0.03;
 
 export class Interiors {
   private open = -1;
@@ -83,9 +85,19 @@ export class Interiors {
     });
     const box = new Batch(UNIT.box(), lambert());
     const felt = new Set(city.tables.map((t) => t.prop).filter((p): p is NonNullable<typeof p> => !!p));
-    const add = (r: { x0: number; y0: number; x1: number; y1: number }, y: number, h: number, color: string) =>
-      box.add((r.x0 + r.x1) / 2, y, (r.y0 + r.y1) / 2, r.x1 - r.x0, h, r.y1 - r.y0, color);
+    type R = { x0: number; y0: number; x1: number; y1: number };
+    // Everything stays a little inside the building's walls: an outer wall or the dark rest laid
+    // flush with the facade fights it for the same pixels (the ground floor's windows flickered
+    // from the street). Cut away, the gap doesn't show.
+    let clip: R | null = null;
+    const add = (r: R, y: number, h: number, color: string) => {
+      const c = clip ? { x0: Math.max(r.x0, clip.x0), y0: Math.max(r.y0, clip.y0), x1: Math.min(r.x1, clip.x1), y1: Math.min(r.y1, clip.y1) } : r;
+      if (c.x1 <= c.x0 || c.y1 <= c.y0) return;
+      box.add((c.x0 + c.x1) / 2, y, (c.y0 + c.y1) / 2, c.x1 - c.x0, h, c.y1 - c.y0, color);
+    };
     for (const i of city.interiors) {
+      const b = city.buildings[i.building]?.rect;
+      clip = b ? { x0: b.x0 + INSIDE, y0: b.y0 + INSIDE, x1: b.x1 - INSIDE, y1: b.y1 - INSIDE } : null;
       add(i.room, 0, 0.06, FLOOR[i.layout]);
       for (const w of i.walls) add(w.rect, 0, i.wallH, WALL[i.layout]);
       for (const r of i.rest) add(r.rect, 0, i.wallH, CUT);
