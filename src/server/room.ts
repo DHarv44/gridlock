@@ -3,7 +3,7 @@ import { RADIO, RULES, UNIVERSE, VEHICLES } from '../shared/packs';
 import { type C2S, type InputMsg, Mode, PLAYER_COLORS, type S2C, SNAP_EVERY, TICK_HZ } from '../shared/protocol';
 import { DT } from '../shared/sim/physics';
 import { MAP_SIZE } from '../shared/world/cityTypes';
-import { updateAi } from './game/ai/brain';
+import { updateAi, type TraceWalk } from './game/ai/brain';
 import type { Player } from './game/entities';
 import { removeVehicle, unseatPed } from './game/factory';
 import { Missions } from './game/missions/engine';
@@ -435,7 +435,7 @@ export class Room {
     }
   }
 
-  tick(mark?: (phase: string) => void): void {
+  tick(mark?: (phase: string) => void, traceWalk?: TraceWalk): void {
     const w = this.world;
     w.time += DT;
     w.gameMinutes += RULES.gameMinutesPerSecond * DT;
@@ -443,7 +443,7 @@ export class Room {
     w.rebuildHashes();
     processPlayers(w, DT);
     mark?.('Inputs and spatial index');
-    updateAi(w, DT);
+    updateAi(w, DT, traceWalk);
     mark?.('NPC AI');
     updateTowing(w, DT);
     mark?.('Towing');

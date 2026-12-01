@@ -18,7 +18,10 @@ import { cruise, driveTo } from './driving';
 import { soldierHostile } from './soldiers';
 import { armBest, arrest, attack, extinguish, flee, returnToVehicle, revive, setTask, standAt, wander } from './tasks';
 
-export function updateAi(w: World, dt: number): void {
+/** Benchmark hook around perception and task execution for a walker starting in wander. */
+export type TraceWalk = (p: Ped, start: number, end: number) => void;
+
+export function updateAi(w: World, dt: number, traceWalk?: TraceWalk): void {
   advanceFootRoutes(w);
   for (const p of w.peds.values()) {
     if (!p.ai || p.dead || p.player) continue;
@@ -43,6 +46,7 @@ export function updateAi(w: World, dt: number): void {
     }
     ai.t += dt;
     if (p.down > 0 || (p.stagger ?? 0) > 0) { p.ctl.mx = 0; p.ctl.my = 0; p.trigger = false; continue; }
+    const walkStart = traceWalk && !p.vehicle && ai.task === 'wander' ? performance.now() : undefined;
     ai.think -= dt;
     if (ai.think <= 0) {
       ai.think = 0.45 + w.rng.next() * 0.3;
@@ -55,6 +59,7 @@ export function updateAi(w: World, dt: number): void {
     if (p.commute && (p.vehicle || ai.task !== 'wander')) interruptCommute(p);
     if (p.vehicle) vehicleTask(w, p, dt);
     else footTask(w, p, dt);
+    if (walkStart !== undefined) traceWalk!(p, walkStart, performance.now());
   }
 }
 

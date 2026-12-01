@@ -191,10 +191,31 @@ An intermediate build also sliced occupant and walker updates during ordinary pl
 
 On the final full day, NPC AI accounted for 108.5 ms of the slowest 147.7 ms tick. The timer around one pedestrian's update recorded 106.2 ms with its task set to `wander`. That timer includes perception, task execution and any runtime pause during the call. In the two saved-room pairs, deadline misses changed from 6 to 5 and from 6 to 9. The remaining room-wide stutters are visible in both sets of measurements.
 
+## Pedestrian stalls during a full day
+
+Bayhaven commuters now wait four to seven ticks between denied crossing checks, staggered by pedestrian ID. The decision to step into the road checks the current signal, vehicle positions, speeds and planned turns. Door routing looks up ground-floor rooms by cell. Walkers skip exact contact tests for distant vehicles, and a blocked walker yields between pairs of candidate edges while sharing the existing 1.5 ms detour budget.
+
+The earlier 106.2 ms walker update did not recur during the two detailed traces. Before this change, the slowest walker took 12.4 ms. Two commuters spent about 11 ms each checking traffic during the same tick. On the updated build the slowest walker took 51.9 ms. The maximum crossing check went from 11.20 to 0.40 ms and the number of crossing checks during traced walker updates went from 147,408 to 16,435. Actors, traffic and the timing of a shared search budget vary across runs. The original spike predates the nested timings and garbage collection observer. The updated trace’s 51.9 ms outlier was inside the check for a vehicle covering a pavement waypoint. The CPU profiler had a single 52.4 ms sampling gap at that function and V8 reported zero overlapping garbage collection. That gap leaves the cause of the elapsed time unresolved. With detailed CPU and pedestrian probes active, whole-room deadline misses rose from 15 to 62 across the two full-day runs.
+
+| Room run | Mean tick | 99th percentile | Worst tick | Ticks over 33.3 ms | People / vehicles at finish |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Full day, previous | 4.87 ms | 15.55 ms | 108.4 ms | 49 | 217 / 300 |
+| Full day, updated | 4.22 ms | 13.37 ms | 188.9 ms | 37 | 165 / 195 |
+| Checkpoint 1, previous | 7.08 ms | 16.59 ms | 58.8 ms | 5 | 261 / 318 |
+| Checkpoint 1, updated | 7.47 ms | 17.94 ms | 69.1 ms | 5 | 260 / 314 |
+| Checkpoint 2, previous | 7.47 ms | 17.51 ms | 54.8 ms | 5 | 260 / 313 |
+| Checkpoint 2, updated | 6.99 ms | 15.72 ms | 44.0 ms | 5 | 260 / 316 |
+
+Whole-room timings used three stationary observers, Bayhaven seed 1337 and seeded VIN generation. The full-day runs covered 43,200 ticks each with pedestrian and CPU profiling disabled. Each checkpoint replay covered 3,600 ticks from the same mid-day save, with the build order reversed in pair two. These accelerated simulations discard the serialized snapshots before transport. The unprofiled day had fewer deadline misses and fewer active vehicles on the updated build. Its worst tick still took 188.9 ms, including 97.0 ms in snapshots. Each crowded-save pair recorded five late ticks on each build.
+
+The fixed-work checks compared both implementations on identical input in Bayhaven and Redrock. In each city 60,000 path-clearance decisions and 30,000 crossing decisions agreed. Ground-floor room lookups also agreed across the sampled routes and on the edges of every walk-in room. The traffic regressions cover a new vehicle arriving during a commuter’s wait, a red signal, and finishing an already committed crossing after the light changes.
+
 ## Repeating the audit
 
 Use `npm run perf -- 4 quiet`, `npm run perf -- 6 busy` or `npm run perf -- 6 ride`. The last two use three observers. Output includes per-minute p95 and p99 tick duration, post-collection heap and the subsystem leading each minute's worst tick. The phase summary also counts which subsystem led each over-budget tick. The registered-vehicle count and on-disk save size help explain growth in rooms with persistent household vehicles.
 
 To replay a saved room, run `npm run perf -- 2 busy "path/to/room-TFNK.json"`. The benchmark copies the checkpoint to a temporary directory, loads its universe and seed, and uses the same observer positions as a fresh benchmark. Supply a save from the current save version.
+
+For a long-session pedestrian trace, use `npm run perf -- 24 busy --trace-stalls`. The same option accepts a saved room. The final table shows the ten slowest ticks above 33.3 ms, room-thread CPU time when available, the leading phase, the slowest pedestrian beginning the update on foot in `wander`, and how much of each measured interval overlapped a reported V8 garbage collection. The walker can account for only a small part of a late tick. These additional timers run only when tracing.
 
 On the host, **Esc → Graphics → Performance monitor** identifies the phase that dominated the slowest recent tick.

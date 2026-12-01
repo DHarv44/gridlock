@@ -5,6 +5,7 @@ import { pedIndex, RULES, vehicleIndex } from '../src/shared/packs';
 import { PED_RADIUS } from '../src/shared/sim/physics';
 import { World } from '../src/server/game/world';
 import { spawnPed, spawnVehicle } from '../src/server/game/factory';
+import { advanceFootRoutes } from '../src/server/game/ai/footNavigation';
 import { doorOf } from '../src/server/game/ai/doors';
 import { moveToward, setTask } from '../src/server/game/ai/tasks';
 import { stepPedBody } from '../src/server/game/systems/movement';
@@ -43,6 +44,16 @@ try {
     assert.equal(Math.hypot(walker.ctl.mx, walker.ctl.my), 0, 'hold while the route is pending');
   }
   assert.equal(clock.mock.callCount(), 2, 'two walkers share a single expired search slice');
+  const probes = mock.method(w, 'vehiclesNear');
+  try {
+    for (let i = 0; i < 12; i++) {
+      const before = probes.mock.callCount();
+      w.time += dt;
+      advanceFootRoutes(w);
+      assert(probes.mock.callCount() - before <= 2, 'return to the deadline between pairs of detour clearance checks');
+    }
+    assert(probes.mock.callCount() > 0, 'both pending routes can make progress');
+  } finally { probes.mock.restore(); }
 } finally { clock.mock.restore(); }
 const back = first.body.x - 1;
 setTask(first, 'stand');

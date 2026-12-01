@@ -24,8 +24,11 @@ export function resetFootRoute(p: Ped): void {
 
 function touchesCar(point: Point, v: Vehicle): boolean {
   const b = v.body;
+  const radius = PED_RADIUS + 0.08;
+  const reach = (v.spec.length + v.spec.width) / 2 + radius;
+  if (Math.abs(point.x - b.x) > reach || Math.abs(point.y - b.y) > reach) return false;
   return !!obbVsCircle(b.x, b.y, Math.cos(b.angle), Math.sin(b.angle), v.spec.length / 2, v.spec.width / 2,
-    { ...point, r: PED_RADIUS + 0.08 });
+    { x: point.x, y: point.y, r: radius });
 }
 
 // A parked car can cover a pavement waypoint itself. Move that waypoint to a
@@ -60,23 +63,28 @@ function clear(w: World, a: Point, b: Point, sidewalk: boolean, limit = Infinity
     if (v.body.alt < 2 && v.spec.movement !== 'boat') cars.push(v);
   });
   const count = Math.ceil(length / PED_RADIUS);
+  const point = { x: a.x, y: a.y };
   for (let i = 1; i <= count; i++) {
     const t = length / distance * i / count;
-    const point = { x: a.x + dx * t, y: a.y + dy * t };
-    if (cars.some(v => touchesCar(point, v)) || w.map.isWater(point.x, point.y) || (sidewalk && w.map.onRoad(point.x, point.y)) ||
+    point.x = a.x + dx * t; point.y = a.y + dy * t;
+    for (const v of cars) if (touchesCar(point, v)) return false;
+    if (w.map.isWater(point.x, point.y) || (sidewalk && !w.map.blockAt(point.x, point.y)) ||
         w.statics.resolveCircle(point, PED_RADIUS)) return false;
   }
   return true;
 }
 
+const MAX_EXPANSIONS = 400;
 const neighbours = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 function* detour(w: World, start: Point, goal: Point, sidewalk: boolean): Generator<void, Point[]> {
   const initial = Math.hypot(start.x - goal.x, start.y - goal.y);
   const open: Step[] = [{ x: start.x, y: start.y, cost: 0, rank: initial }];
-  const seen = new Set<string>(['0,0']);
+  // Each expansion moves at most one cell on either axis.
+  const stride = 2 * MAX_EXPANSIONS + 1;
+  const seen = new Set<number>([0]);
   // A bounded search around the blockage, including steps away from the goal
   // when a long wall or a partition requires walking around its end.
-  for (let expanded = 0; expanded < 400 && open.length; expanded++) {
+  for (let expanded = 0; expanded < MAX_EXPANSIONS && open.length; expanded++) {
     let best = 0;
     for (let i = 1; i < open.length; i++) if (open[i].rank < open[best].rank) best = i;
     const current = open.splice(best, 1)[0];
@@ -86,10 +94,15 @@ function* detour(w: World, start: Point, goal: Point, sidewalk: boolean): Genera
       for (let s: Step | undefined = current; s?.parent; s = s.parent) steps.push(s);
       return steps.reverse();
     }
+    // A node may need eight collision tests after its lookahead. Return to
+    // the shared deadline between pairs of tests, even on a cluttered corner.
+    let probes = 0;
     for (const [dx, dy] of neighbours) {
       const x = current.x + dx, y = current.y + dy;
-      const key = Math.round(x - start.x) + ',' + Math.round(y - start.y);
-      if (seen.has(key) || !clear(w, current, { x, y }, sidewalk)) continue;
+      const key = Math.round(y - start.y) * stride + Math.round(x - start.x);
+      if (seen.has(key)) continue;
+      if (probes++ % 2 === 0) yield;
+      if (!clear(w, current, { x, y }, sidewalk)) continue;
       seen.add(key);
       const cost = current.cost + Math.hypot(dx, dy);
       open.push({ x, y, cost, rank: cost + 1.4 * Math.hypot(x - goal.x, y - goal.y), parent: current });

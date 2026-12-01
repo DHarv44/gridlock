@@ -4,6 +4,7 @@ import { lotLayout } from '../../../shared/world/parkingLayout';
 import { WORLD } from '../../../shared/world/worldSpec';
 // Scheduled civilians use the same street graph as traffic. Foot waypoints follow the edges
 // of each street and cross one arm of a junction at a time.
+import { TICK_HZ } from '../../../shared/protocol';
 import { Rng } from '../../../shared/rng';
 import { RULES } from '../../../shared/packs';
 import { DIR_VEC, Dir, type ParkSpot, type Segment } from '../../../shared/world/cityTypes';
@@ -45,7 +46,7 @@ function publicLots(w: World) {
   return lots;
 }
 export interface Destination { urgentPickup?: boolean; publicLot?: PublicLot; fallback?: { pullOver: Point; parkingStreet?: Segment }; lot: number; entrance: Point; curb: Point; pullOver: Point; parkingStreet?: Segment; street: Segment; indoors: boolean }
-const routes = new WeakMap<Ped, { goal: Destination; steps: Waypoint[]; crossing: boolean }>();
+const routes = new WeakMap<Ped, { goal: Destination; steps: Waypoint[]; crossing: boolean; checkCrossingAt?: number }>();
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 export function buildingAccess(w: World, lotId: number) {
@@ -217,7 +218,15 @@ export function walkCommute(w: World, p: Ped, goal: Destination, dt: number): vo
   const next = route.steps[0];
   if (!next) { p.ctl.mx = p.ctl.my = 0; return; }
   if (next.cross && !route.crossing) {
-    if (!safeToCross(w, p, next.x, next.y)) { p.ctl.mx = p.ctl.my = 0; return; }
+    // Retry a denied crossing a few ticks later. Permission to enter always
+    // comes from the current signal and the vehicles present on that tick.
+    if (w.time < (route.checkCrossingAt ?? -Infinity)) { p.ctl.mx = p.ctl.my = 0; return; }
+    if (!safeToCross(w, p, next.x, next.y)) {
+      route.checkCrossingAt = w.time + (4 + p.id % 4) / TICK_HZ;
+      p.ctl.mx = p.ctl.my = 0;
+      return;
+    }
+    route.checkCrossingAt = undefined;
     route.crossing = true;
   }
   p.ai!.crossing = route.crossing || w.map.onRoad(next.x, next.y) ? 'walking' : 'none';

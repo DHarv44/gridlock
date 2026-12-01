@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { mock } from 'node:test';
+import { TICK_HZ } from '../src/shared/protocol';
+import { resumeRoute, walkCommute } from '../src/server/game/ai/commute';
 import { pedIndex, RULES, vehicleIndex } from '../src/shared/packs';
 import { CYCLE } from '../src/shared/world/traffic';
 import { newDrive } from '../src/server/game/ai/driving';
@@ -69,4 +72,48 @@ assert.notEqual(ai.corner, corner);
 ai.crossing = 'waiting';
 setTask(p, 'flee');
 assert.equal(ai.crossing, 'none', 'panic cancels the curb wait');
+// A commuter waiting on a car can skip a few polls. Another car may enter
+// during that interval, so permission must come from a fresh traffic check.
+const commuter = spawnPed(w, pedIndex('tourist'), p.body.x, y);
+const end = { x: tx, y };
+const goal = { lot: -1, entrance: end, curb: end, pullOver: end, street: w.city.segs[node.segs[0]], indoors: false };
+commuter.commute = goal;
+resumeRoute(commuter, [{ ...end, cross: true }], false);
+const blocker = spawnVehicle(w, vehicleIndex('sedan'), node.x, y, 0);
+const arriving = spawnVehicle(w, vehicleIndex('sedan'), node.x, y - 40, Math.PI / 2);
+w.rebuildHashes();
+phase(CYCLE + 1);
+const poll = mock.method(w, 'vehiclesNear');
+const step = () => { w.time += 1 / TICK_HZ; walkCommute(w, commuter, goal, 1 / TICK_HZ); };
+step();
+assert.equal(commuter.ctl.mx, 0);
+assert.equal(poll.mock.callCount(), 1);
+w.vehicles.delete(blocker.id);
+arriving.body.y = y - 12;
+arriving.body.vy = 8;
+w.rebuildHashes();
+for (let i = 0; i < 3; i++) step();
+assert.equal(poll.mock.callCount(), 1, 'the denied commuter waits between checks');
+for (let i = 0; i < 10; i++) {
+  step();
+  assert.equal(commuter.ctl.mx, 0, 'a newly approaching car still has priority');
+}
+assert(poll.mock.callCount() > 1);
+poll.mock.restore();
+w.vehicles.delete(arriving.id);
+w.rebuildHashes();
+phase(CYCLE + 12);
+for (let i = 0; i < 10; i++) { step(); assert.equal(commuter.ctl.mx, 0, 'wait on red'); }
+phase(2 * CYCLE + 1);
+w.vehicles.set(arriving.id, arriving);
+w.rebuildHashes();
+step();
+assert.equal(commuter.ctl.mx, 0);
+w.vehicles.delete(arriving.id);
+w.rebuildHashes();
+for (let i = 0; i < 8 && !commuter.ctl.mx; i++) step();
+assert(commuter.ctl.mx > 0, 'starts after a clear green');
+phase(2 * CYCLE + 12);
+step();
+assert.equal(commuter.ai!.crossing, 'walking', 'a committed commuter finishes crossing on red');
 console.log('Pedestrian crossing checks passed');
