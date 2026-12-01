@@ -9,10 +9,10 @@ npm install
 npm run play
 ```
 
-Open http://localhost:5228, pick a name, **Create game**, then send friends the invite link
-(Esc → Copy invite link, or `http://<your-address>:5228/#CODE`).
+Open http://localhost:5228, create a game, then press **Esc → Invite friends**. Each link opens the right universe and fills in the room code. Your friend picks a character and clicks **Join**.
 
-- **Same network:** friends use the LAN address the server prints on startup.
+- **Same Wi-Fi or Ethernet.** Click **Copy same Wi-Fi invite**. If your PC has several network adapters, choose the one connected to your friends' network.
+- **Internet from your PC for a play session.** Install Cloudflare's `cloudflared` once (on Windows, `winget install --id Cloudflare.cloudflared --exact`). Start the game with `npm run share` in place of `npm run play`. Click **Copy internet invite** and keep the host terminal open while you play. This publishes your game server through a temporary Cloudflare Tunnel. Each launch gets a new public address and your router can keep its existing settings. [Cloudflare Quick Tunnels](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
 - **Over the internet, always on (recommended):** run the server on a host that never sleeps, so
   nobody has to host: any player can carry on a game whenever they like, with or without the
   others. On Railway (`railway.json` sets build `npm run build`, start `npm start` and the health
@@ -21,8 +21,7 @@ Open http://localhost:5228, pick a name, **Create game**, then send friends the 
   Share `https://<your-app>.up.railway.app/#CODE`. `/api/health` reports rooms, players, tick
   time and memory (`memMB`: ~80 MB idle, ~140 MB with a room of four, at the cost of a Hobby
   plan's included usage).
-- **Over the internet from this PC:** forward TCP port 5228 on your router and share
-  `http://<your-public-ip>:5228/#CODE`; the game is only up while this PC runs the server.
+- **Existing public address.** Opening the game at its public URL makes **Copy internet invite** available there. To offer that same link from localhost or Wi-Fi, set `GRIDLOCK_PUBLIC_URL` to the externally reachable origin before starting the server. Include the external port if needed. For example, use `https://play.example.com` for a reverse proxy or `http://your-public-ip:5228` for an existing port forward.
 
 Room saves (who owns which property, business safes, the clock) live in `data/` (or
 `GRIDLOCK_DATA`). Characters live in the players' browsers. Both are tagged with their universe

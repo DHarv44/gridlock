@@ -33,6 +33,7 @@ export interface PaneContent {
   tabs?: PaneTab[];
   swatches?: PaneSwatch[];
   rows: PaneRow[];
+  leadingRows?: PaneRow[];
   footer?: string;
   html?: string;
   wide?: boolean;
@@ -131,19 +132,23 @@ export class Pane {
     this.el.appendChild(header);
     const list = document.createElement('div');
     list.className = 'list';
-    if (c.html) list.innerHTML = c.html;
-    if (c.swatches) list.appendChild(this.swatchGrid(c.swatches));
-    let group = '';
-    for (const r of c.rows) {
-      if (r.group && r.group !== group) {
-        group = r.group;
-        const g = document.createElement('div');
-        g.className = 'group';
-        g.textContent = group;
-        list.appendChild(g);
+    const appendRows = (rows: PaneRow[]) => {
+      let group = '';
+      for (const r of rows) {
+        if (r.group && r.group !== group) {
+          group = r.group;
+          const g = document.createElement('div');
+          g.className = 'group';
+          g.textContent = group;
+          list.appendChild(g);
+        }
+        list.appendChild(this.row(r));
       }
-      list.appendChild(this.row(r));
-    }
+    };
+    if (c.leadingRows) appendRows(c.leadingRows);
+    if (c.html) list.insertAdjacentHTML('beforeend', c.html);
+    if (c.swatches) list.appendChild(this.swatchGrid(c.swatches));
+    appendRows(c.rows);
     this.el.appendChild(list);
     if (c.footer) {
       const f = document.createElement('footer');

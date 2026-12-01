@@ -1,5 +1,5 @@
 // Esc pane: volume, invite link, graphics, controls (rebindable), leave.
-import { FELONIES } from '../../shared/packs';
+import { FELONIES, UNIVERSE } from '../../shared/packs';
 import type { Sound } from '../audio/sound';
 import { type Action, keyName } from '../game/controls';
 import { PAD_ACTIONS, padAxes, padButtonName, type PadAction } from '../game/gamepad';
@@ -7,6 +7,7 @@ import type { Input } from '../game/input';
 import type { QualityGovernor } from '../game/quality';
 import type { Quality } from '../render/scene';
 import { openControls } from './controlsPane';
+import { inviteRows } from './inviteLinks';
 import type { Pane } from './pane';
 import type { PerformancePanel } from './performancePanel';
 
@@ -52,17 +53,17 @@ export function openMenu(d: MenuDeps): void {
   // Values as of opening: putting the live value in the markup would re-render the pane (and
   // drop the slider out from under the pointer) on every move. The numbers update in place.
   const game = sound.gamePercent, music = sound.musicPercent;
+  const invites = inviteRows(code, UNIVERSE.id);
   pane.open(() => ({
     title: 'Paused',
     subtitle: `Room ${code} · the game keeps running`,
+    leadingRows: invites(),
     html: `
       <div class="group">Volume</div>
       ${slider('vol-game', 'Game', game)}
       ${slider('vol-music', 'Music', music)}
       <div class="group">Felony record</div>
       ${recordHtml(d.record())}
-      <div class="group">Invite friends</div>
-      <div class="field"><span>${location.origin}/#${code}</span></div>
       <div class="group">Controls</div>
       <div class="keys">${input.pad.active ? padSummary(input) : keySummary(input)}</div>`,
     rows: [
@@ -73,7 +74,6 @@ export function openMenu(d: MenuDeps): void {
       })),
       { name: 'Performance monitor ' + (d.performance.enabled ? '· On' : '· Off'), sub: 'FPS, memory, network and room ticks', group: 'Graphics',
         onClick: () => d.performance.toggle() },
-      { name: 'Copy invite link', group: 'Game', onClick: () => { void navigator.clipboard?.writeText(`${location.origin}/#${code}`); } },
       { name: 'Resume', group: 'Game', onClick: () => pane.close() },
       { name: 'Leave game', group: 'Game', onClick: d.leave },
     ],
