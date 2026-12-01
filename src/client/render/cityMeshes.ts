@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Rng } from '../../shared/rng';
 import type { City } from '../../shared/world/cityTypes';
 import { buildingMaterial, type BuildingUniforms } from './buildingMaterial';
+import { facadeTextures, styleOf } from './facades';
 import { turfGang } from '../../shared/world/gangTurf';
 import { decorate, type DetailBatches, type Mass, massesFor } from './buildingDetail';
 import { type GraffitiSpot, graffitiSpots } from './buildingSpots';
@@ -29,7 +30,8 @@ export class CityMeshes {
   /** Surfaces on gang turf that can carry graffiti, with the gang that owns them. */
   readonly graffitiSpots: (GraffitiSpot & { gang: string })[] = [];
 
-  constructor(scene: THREE.Scene, city: City) {
+  /** `maxAniso`: the GPU's anisotropic filtering (the facade textures are seen nearly edge on). */
+  constructor(scene: THREE.Scene, city: City, private maxAniso = 8) {
     const rng = new Rng(city.seed ^ 0xb11d);
     const glassMat = new THREE.MeshStandardMaterial({ roughness: 0.15, metalness: 0.6 });
     const out: DetailBatches = {
@@ -38,13 +40,14 @@ export class CityMeshes {
       gable: new Batch(UNIT.gable(), lambert()),
       glass: new Batch(UNIT.box(), glassMat),
     };
-    const masses: (Mass & { owner: number })[] = [];
+    const masses: (Mass & { owner: number; style: number })[] = [];
     // Walk-in buildings can be hidden (the cutaway): their instances are tagged with the building.
     const open = new Set(city.interiors.map((i) => i.building));
     city.buildings.forEach((b, bi) => {
       const owner = open.has(bi) ? bi : -1;
       const ms = massesFor(b, city.seed, bi);
-      masses.push(...ms.map((m) => ({ ...m, owner })));
+      const style = styleOf(b, bi);
+      masses.push(...ms.map((m) => ({ ...m, owner, style })));
       // A turned building (a hand-made map): a house gets its pitched roof (and often a stovepipe),
       // turned with it; no other rooftop detail or graffiti spots yet.
       if (b.obb) {
@@ -92,15 +95,15 @@ export class CityMeshes {
   }
 
   /** One instanced mesh per map tile so off-screen blocks are culled (also from the shadow pass). */
-  private buildMasses(scene: THREE.Scene, masses: (Mass & { owner: number })[], rng: Rng): BuildingUniforms {
-    const { mat, uniforms } = buildingMaterial();
+  private buildMasses(scene: THREE.Scene, masses: (Mass & { owner: number; style: number })[], rng: Rng): BuildingUniforms {
+    const { mat, uniforms } = buildingMaterial(facadeTextures(this.maxAniso));
     const base = UNIT.box();
     const m4 = new THREE.Matrix4(), c = new THREE.Color();
     const xa = new THREE.Vector3(), ya = new THREE.Vector3(0, 1, 0), za = new THREE.Vector3(), sv = new THREE.Vector3();
     for (const group of byTile(masses, (ms) => [(ms.r.x0 + ms.r.x1) / 2, (ms.r.y0 + ms.r.y1) / 2]).values()) {
       const n = group.length;
       const geo = base.clone();
-      const wall = new Float32Array(n * 3), roof = new Float32Array(n * 3), win = new Float32Array(n * 3);
+      const wall = new Float32Array(n * 3), roof = new Float32Array(n * 3), win = new Float32Array(n * 4);
       const mesh = new THREE.InstancedMesh(geo, mat, n);
       group.forEach((ms, i) => {
         const r = ms.r, o = ms.o;
@@ -114,11 +117,13 @@ export class CityMeshes {
         // Color.set() converts sRGB hex to the linear working space already.
         c.set(ms.wall); wall.set([c.r, c.g, c.b], i * 3);
         c.set(ms.roof); roof.set([c.r, c.g, c.b], i * 3);
-        win.set([ms.win, rng.next() * 100, ms.kind], i * 3);
+        // Window density, a seed for which cells have windows and which are lit, the roof kind,
+        // and the facade style (render/facades.ts).
+        win.set([ms.win, rng.next() * 100, ms.kind, ms.style], i * 4);
       });
       geo.setAttribute('aWall', new THREE.InstancedBufferAttribute(wall, 3));
       geo.setAttribute('aRoof', new THREE.InstancedBufferAttribute(roof, 3));
-      geo.setAttribute('aWin', new THREE.InstancedBufferAttribute(win, 3));
+      geo.setAttribute('aWin', new THREE.InstancedBufferAttribute(win, 4));
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       mesh.computeBoundingSphere();

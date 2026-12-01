@@ -18,7 +18,7 @@
 
 - Detail pass (2026-11-22): podium/setback towers and split-height blocks, parapets, rooftop gear
   (stairwells, AC units, vents, water tanks, solar, skylights, helipads, antennas), gable-roof houses with
-  chimneys, backyards with pools/patios/hedges, awnings, procedural facades (frames, floor bands,
+  chimneys, backyards with pools/patios/hedges, awnings, facades (now textured: see "Facades from textures" below;
   storefronts, lit windows at night). Cars use extruded side profiles with bevels, reflective paint/glass,
   mirrors, plates, rims. Street lamps with arms, live traffic signals (shared timing with the AI), hydrants,
   bins, mailboxes, bus shelters, benches, fountains. Animated water, bridge decks with railings and piers.
@@ -157,6 +157,17 @@
   The phone HUD, menus, shops, tables and city map have their own layout in client/game/touch.css
   (the right-hand HUD is one `.hud-right` column; desktop layout unchanged); map gestures in
   hud/mapTouch.ts. Checked in headless Chrome at 360x627 and 740x340 (touch) and 1440x900 (desktop).
+
+- Facades from textures (2026-12-01): building walls sample generated facade tiles
+  (render/facadeArt.ts paints them, render/facades.ts packs them into mipmapped, anisotropic
+  texture arrays and picks a style per building: brick, panel, glass curtain wall for most towers,
+  corrugated metal for sheds, siding for houses, shopfronts along dense blocks' ground floors; an
+  older era gets clapboard, sash windows, plank barns and timber shopfronts). Each wall gets a
+  whole number of window cells stretched to its length and whole floors with plain wall above, so
+  corners never cut a window. Which cells have windows / which variant / which are lit is an
+  integer hash of the cell and the building's seed (flat varyings: interpolated per-building
+  values made the old sin-hash flip into stripes that flickered). Walk-in interiors sit 3 cm inside
+  the facade (they used to z-fight it).
 
 - Driving smoothness (2026-12-01): the server moves your car (or ped) exactly one step per input
   (server systems/players.ts): when inputs run dry for a moment (a long browser frame, a late

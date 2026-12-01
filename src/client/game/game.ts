@@ -125,7 +125,7 @@ export class Game {
     this.cam = new ChaseCamera(this.stage.camera);
     this.ground = new Ground(this.stage.scene, this.map, this.stage.renderer.capabilities.getMaxAnisotropy());
     this.tumbleweeds = new Tumbleweeds(this.stage.scene, this.map);
-    const meshes = new CityMeshes(this.stage.scene, city);
+    const meshes = new CityMeshes(this.stage.scene, city, this.stage.renderer.capabilities.getMaxAnisotropy());
     this.fx = new Effects(this.stage.scene, this.stage.flash);
     this.view = new WorldView(this.stage.scene, this.fx, meshes.lamps);
     this.view.dryAt = (x, y) => !this.map.isWater(x, y); // a boat on "dry ground" is under a bridge

@@ -1,55 +1,89 @@
-// Lambert material for instanced building masses: per-instance wall/roof colours, procedural
-// facades (window grid, frames, floor bands, storefronts) that light up at night, and roof
-// surfaces (gravel/tar for flat roofs, corrugated metal for industrial ones).
+// Lambert material for instanced building masses: per-instance wall/roof colours, facades from the
+// facade textures (render/facades.ts: brick, panel, glass, metal, house siding, shopfronts, or their
+// older-era equivalents) laid out per wall, windows that light up at night, and roof surfaces
+// (gravel/tar for flat roofs, corrugated metal for industrial ones, boards in an older era).
+//
+// Each wall gets a whole number of window cells, stretched a little to fit its length, and whole
+// floors with plain wall above the last one: every wall ends on its frame, never through a window,
+// and the corners meet cleanly. Which cells have a window, which variant, and which are lit at night
+// come from an integer hash of the cell and the building's seed (exact, so it never flickers).
 import * as THREE from 'three';
 import { WORLD } from '../../shared/world/worldSpec';
+import { COLS, LAYERS, ROWS, WALL_GREY } from './facadeArt';
+import type { FacadeTextures } from './facades';
 
 export interface BuildingUniforms { uNight: { value: number } }
 
-export function buildingMaterial(): { mat: THREE.MeshLambertMaterial; uniforms: BuildingUniforms } {
+const STORE = LAYERS.indexOf('store'), GLASS = LAYERS.indexOf('glass'), HOUSE = LAYERS.indexOf('house'), METAL = LAYERS.indexOf('metal');
+/** The wall grey in the facade texture, linear: dividing by it leaves the building's own colour. */
+const WALL_LIN = new THREE.Color().setRGB(WALL_GREY / 255, 0, 0, THREE.SRGBColorSpace).r;
+const f = (n: number) => n.toFixed(4);
+
+export function buildingMaterial(tex: FacadeTextures): { mat: THREE.MeshLambertMaterial; uniforms: BuildingUniforms } {
   const uniforms: BuildingUniforms = { uNight: { value: 0 } };
   const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-  // Before glass and tar (WORLD.modern off): board roofs, clapboard, small sash windows, lamplight.
+  // Before glass and tar (WORLD.modern off): board roofs (the walls' older look is in the textures).
   if (!WORLD.modern) mat.defines = { OLD_ERA: '' };
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uNight = uniforms.uNight;
+    sh.uniforms.uFacade = { value: tex.col };
+    sh.uniforms.uFacadeMask = { value: tex.mask };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
-        attribute vec3 aWall; attribute vec3 aRoof; attribute vec3 aWin;
+        attribute vec3 aWall; attribute vec3 aRoof; attribute vec4 aWin;
         // Per building, so flat: interpolated, the same value comes out a hair different pixel to
-        // pixel, and the window hashes (h21 of the seed in vWin.y, scaled into the hundreds of
-        // thousands) flipped with it: lit windows sliced into stripes that crawled as you drove.
-        flat varying vec3 vWall; flat varying vec3 vRoof; flat varying vec3 vWin; varying vec3 vGW; varying vec3 vGN;`)
+        // pixel, and anything hashed from it flips.
+        flat varying vec3 vWall; flat varying vec3 vRoof; flat varying vec4 vWin;
+        varying vec3 vGW; varying vec3 vGN;
+        // This wall: how far along it (m) and up it (m), and its length and the mass's height.
+        varying float vAlong; varying float vUp; flat varying float vLen; flat varying float vTall;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vWall = aWall; vRoof = aRoof; vWin = aWin;
         vec4 gw = modelMatrix * instanceMatrix * vec4(position, 1.0);
         vGW = gw.xyz;
-        vGN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);`);
+        vGN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
+        // The unit box (x, z in -0.5..0.5, y in 0..1) scaled per building: a face along x or z.
+        vec3 sc = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+        bool sideX = abs(normal.x) > 0.5;
+        vAlong = sideX ? (position.z + 0.5) * sc.z : (position.x + 0.5) * sc.x;
+        vLen = sideX ? sc.z : sc.x;
+        vUp = position.y * sc.y;
+        vTall = sc.y;`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform float uNight;
-        flat varying vec3 vWall; flat varying vec3 vRoof; flat varying vec3 vWin; varying vec3 vGW; varying vec3 vGN;
+        uniform highp sampler2DArray uFacade;
+        uniform highp sampler2DArray uFacadeMask;
+        flat varying vec3 vWall; flat varying vec3 vRoof; flat varying vec4 vWin;
+        varying vec3 vGW; varying vec3 vGN;
+        varying float vAlong; varying float vUp; flat varying float vLen; flat varying float vTall;
         float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float vnoise(vec2 p) {
           vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y);
         }
+        // An exact hash of a cell and a salt (integers in, 0..1 out): no sin of big numbers.
+        float hcell(vec2 c, float salt) {
+          uvec3 q = uvec3(ivec3(int(c.x) + 4096, int(c.y) + 4096, int(salt * 997.0)));
+          q = q * 1664525u + 1013904223u;
+          q.x += q.y * q.z; q.y += q.z * q.x; q.z += q.x * q.y;
+          q ^= q >> 16u;
+          q.x += q.y * q.z;
+          return float(q.x & 0xffffffu) / 16777216.0;
+        }
         vec3 gWindowGlow = vec3(0.0);
-        // Edges a pixel wide (w: how much x changes across one pixel), not hard steps: hard ones
-        // crawl and flicker as the camera moves.
-        float aaStep(float e, float x, float w) { float h = max(w * 0.5, 1e-5); return smoothstep(e - h, e + h, x); }
-        float aaBox(float lo, float hi, float x, float w) { return aaStep(lo, x, w) * (1.0 - aaStep(hi, x, w)); }`)
+        float aaStep(float e, float x, float w) { float h = max(w * 0.5, 1e-5); return smoothstep(e - h, e + h, x); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         {
           float kind = vWin.z;
           bool roof = vGN.y > 0.5;
-          // Along the wall: world z or x for a wall square to the map; a turned building's wall
-          // (a hand-made map) runs along its own direction. Taken (with how fast things change
-          // across a pixel) before branching, so the derivatives are sound.
-          float u = abs(vGN.x) > 0.999 ? vGW.z : abs(vGN.z) > 0.999 ? vGW.x : dot(vGW.xz, normalize(vec2(-vGN.z, vGN.x)));
-          float v = vGW.y;
-          float du = fwidth(u), dv = fwidth(v);
           vec2 dxz = fwidth(vGW.xz);
+          // The wall's grid, before branching so the derivatives are sound.
+          float floorH = kind > 1.5 ? 2.8 : 3.3;
+          float nCells = max(1.0, floor(vLen / (kind > 1.5 ? 2.4 : 2.6) + 0.5));
+          float cellW = max(vLen / nCells, 0.05);
+          vec2 g = vec2(clamp(vAlong / cellW, 0.0, nCells - 0.0001), vUp / floorH);
+          vec2 gx = dFdx(g), gy = dFdy(g);
           vec3 col;
           if (roof) {
             col = vRoof * 1.7;
@@ -72,73 +106,37 @@ export function buildingMaterial(): { mat: THREE.MeshLambertMaterial; uniforms: 
               col *= 1.0 - 0.16 * mix(0.14, aaStep(0.86, fract(run / 0.32), rw), fine);
             #else
               // Tar seams.
-              vec2 g = abs(fract(vGW.xz / 6.0) - 0.5);
+              vec2 t = abs(fract(vGW.xz / 6.0) - 0.5);
               float sw = max(dxz.x, dxz.y) / 6.0;
-              col *= 1.0 - 0.12 * mix(0.06, aaStep(0.485, max(g.x, g.y), sw), 1.0 - smoothstep(0.02, 0.05, sw));
+              col *= 1.0 - 0.12 * mix(0.06, aaStep(0.485, max(t.x, t.y), sw), 1.0 - smoothstep(0.02, 0.05, sw));
             #endif
             }
           } else {
-            col = vWall;
-            float density = vWin.x;
-            float floorH = kind > 1.5 ? 2.8 : 3.3;
-            vec2 cell = vec2(floor(u / 2.6), floor(v / floorH));
-            vec2 f = vec2(fract(u / 2.6), fract(v / floorH));
-            float wx = du / 2.6, wy = dv / floorH;
-            // Seen from above a wall's nearly edge on: one pixel can span floors. Past about a third
-            // of a window cell per pixel the facade is drawn as its average (as a texture's mipmaps
-            // would), or which window a pixel lands on (lit, dark, frame) flickers frame to frame.
-            float detail = 1.0 - smoothstep(0.18, 0.45, max(wx, wy));
-          #ifdef OLD_ERA
-            // Clapboard siding: overlapping boards, each a little different.
-            float bw = dv / 0.26, boards = 1.0 - smoothstep(0.2, 0.45, bw);
-            float board = floor(v / 0.26);
-            col *= mix(0.96, 0.9 + 0.12 * h21(vec2(board, floor(u / 4.0))), boards);
-            col *= 1.0 - 0.14 * mix(0.18, aaStep(0.82, fract(v / 0.26), bw), boards);
-            // Small sash windows: dark panes, a timber frame darker than the wall, a muntin cross.
-            float up = aaStep(0.9, v, dv);
-            float inWin = aaBox(0.3, 0.7, f.x, wx) * aaBox(0.3, 0.78, f.y, wy) * up;
-            float frame = aaBox(0.26, 0.74, f.x, wx) * aaBox(0.26, 0.82, f.y, wy) * up * (1.0 - inWin);
-            float muntin = inWin * max(1.0 - aaStep(0.015, abs(f.x - 0.5), wx), 1.0 - aaStep(0.015, abs(f.y - 0.54), wy));
-            float wins = step(1.0 - density, h21(cell * 0.37 + vWin.y));
-            vec3 glass = mix(vec3(0.04, 0.035, 0.03), vec3(0.16, 0.15, 0.13), 0.3 * h21(cell + 3.1));
-            vec3 pat = col;
-            pat = mix(pat, pat * 0.55, frame * wins);
-            pat = mix(pat, glass, inWin * wins * 0.92);
-            pat = mix(pat, pat * 0.5, muntin * wins);
-            // The average: windows in a density's share of the cells, each about a fifth glass in its frame.
-            vec3 avg = mix(col * mix(1.0, 0.9, 0.1 * density * up), vec3(0.08, 0.075, 0.065), 0.19 * density * up * 0.92);
-            col = mix(avg, pat, detail);
-            // Lamplight: oil lamps, all warm.
-            float lit = step(0.5, h21(cell + vWin.y * 7.0)) * inWin * wins * (1.0 - muntin);
-            float litAvg = 0.5 * 0.19 * density * up;
-            vec3 warm = mix(vec3(1.0, 0.66, 0.3), vec3(1.0, 0.74, 0.4), h21(cell * 1.3));
-            vec3 warmAvg = vec3(1.0, 0.7, 0.35);
-          #else
-            // Brick/panel texture and floor bands.
-            col *= 0.93 + 0.07 * vnoise(vec2(u * 1.7, v * 3.3));
-            col *= 1.0 - 0.1 * mix(0.06, 1.0 - aaStep(0.06, f.y, wy), detail) * aaStep(3.0, v, dv);
-            float up = aaStep(2.6, v, dv);
-            float inWin = aaBox(0.2, 0.8, f.x, wx) * aaBox(0.28, 0.84, f.y, wy) * up;
-            float frame = aaBox(0.16, 0.84, f.x, wx) * aaBox(0.24, 0.88, f.y, wy) * up * (1.0 - inWin);
-            float wins = step(1.0 - density, h21(cell * 0.37 + vWin.y));
-            // Storefront glass on the ground floor of dense buildings.
-            float ground = (1.0 - aaStep(2.7, v, dv)) * step(0.6, density) * aaStep(0.6, v, dv);
-            float store = ground * mix(0.84, aaBox(0.08, 0.92, f.x, wx), detail);
-            vec3 glass = mix(vec3(0.07, 0.09, 0.12), vec3(0.32, 0.42, 0.52), 0.25 + 0.3 * density + 0.15 * h21(cell + 3.1));
-            vec3 pat = col;
-            pat = mix(pat, pat * 1.18, frame * wins);
-            pat = mix(pat, glass, max(inWin * wins, store) * 0.9);
-            // The average: windows in a density's share of the cells, each about a third glass in its frame.
-            vec3 glassAvg = mix(vec3(0.07, 0.09, 0.12), vec3(0.32, 0.42, 0.52), 0.33 + 0.3 * density);
-            vec3 avg = mix(col * mix(1.0, 1.18, 0.12 * density * up), glassAvg, max(0.34 * density * up, store) * 0.9);
-            col = mix(avg, pat, detail);
-            float lit = step(0.55, h21(cell + vWin.y * 7.0)) * inWin * wins + store * 0.8;
-            float litAvg = 0.45 * 0.34 * density * up + store * 0.8;
-            vec3 warm = mix(vec3(1.0, 0.78, 0.45), vec3(0.75, 0.85, 1.0), step(0.8, h21(cell * 1.3)));
-            vec3 warmAvg = vec3(0.95, 0.8, 0.53);
-          #endif
-            gWindowGlow = mix(warmAvg * litAvg, warm * lit, detail) * uNight * 0.85;
-            col *= mix(0.6, 1.0, smoothstep(0.0, 3.5, v));
+            float density = vWin.x, seed = vWin.y;
+            float style = floor(vWin.w + 0.5);
+            vec2 cell = floor(g);
+            vec2 fc = fract(g);
+            float floors = max(1.0, floor(vTall / floorH));
+            // Shopfronts along the ground floor of dense blocks; towers are mostly glass.
+            bool shop = cell.y < 0.5 && density >= 0.6 && style != ${f(HOUSE)} && style != ${f(METAL)} && style != ${f(GLASS)};
+            float layer = shop ? ${f(STORE)} : style;
+            float wantWin = style == ${f(GLASS)} ? max(density, 0.92) : density;
+            bool parapet = cell.y >= floors;
+            bool hasWin = !parapet && (shop || hcell(cell, seed) < wantWin);
+            float variant = hasWin ? floor(hcell(cell, seed + 0.31) * 5.999) : 6.0 + floor(hcell(cell, seed + 0.53) * 1.999);
+            float takeRow = floor(hcell(cell, seed + 0.77) * ${f(ROWS)} - 0.0001);
+            vec2 uv = (vec2(variant, takeRow) + fc) / vec2(${f(COLS)}, ${f(ROWS)});
+            // A touch softer than one texel a pixel: steadier on the move, the walls being so edge on.
+            vec2 sx = gx * 1.4 / vec2(${f(COLS)}, ${f(ROWS)}), sy = gy * 1.4 / vec2(${f(COLS)}, ${f(ROWS)});
+            vec4 tc = textureGrad(uFacade, vec3(uv, layer), sx, sy);
+            vec4 tm = textureGrad(uFacadeMask, vec3(uv, layer), sx, sy);
+            // Wall areas carry the building's colour; glass, frames and signs their own.
+            col = mix(tc.rgb, vWall * tc.rgb / ${f(WALL_LIN)}, tm.r);
+            // Lamps on in a share of the windows after dark (always in the shops).
+            float lit = hasWin && (shop || hcell(cell, seed + 0.91) < ${WORLD.modern ? '0.45' : '0.5'}) ? 1.0 : 0.0;
+            vec3 warm = ${WORLD.modern ? 'hcell(cell, seed + 0.13) < 0.2 ? vec3(0.75, 0.85, 1.0) : vec3(1.0, 0.78, 0.45)' : 'vec3(1.0, 0.68, 0.32)'};
+            gWindowGlow = warm * tm.g * lit * uNight * (shop ? 0.75 : 0.85);
+            col *= mix(0.6, 1.0, smoothstep(0.0, 3.5, vUp));
           }
           diffuseColor.rgb = col;
         }`)
