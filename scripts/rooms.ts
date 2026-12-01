@@ -6,6 +6,7 @@
 // `npx tsx scripts/rooms.ts`
 export {};
 import { rmSync } from 'node:fs';
+import type { RoomPerformance } from '../src/shared/protocol';
 process.env.GRIDLOCK_DATA = 'data-smoke/rooms';
 rmSync('data-smoke/rooms', { recursive: true, force: true });
 const { Lobby } = await import('../src/server/lobby');
@@ -105,6 +106,10 @@ for (let i = 0; i < 100 && !cy.got.some((m) => m.t === 'welcome' || m.t === 'rej
 check(cy.got.some((m) => m.t === 'welcome'), `a room runs in a worker thread (${wcode}) and seats a character`);
 for (let i = 0; i < 30 && !cy.got.some((m) => m.t === 's'); i++) await wait(100);
 check(cy.got.some((m) => m.t === 's'), 'and its snapshots come back over the thread');
+for (let i = 0; i < 30 && !cy.got.some(m => m.t === 'perf'); i++) await wait(100);
+const sample = cy.got.find(m => m.t === 'perf')?.room as RoomPerformance | undefined;
+check(!!sample?.worstPhase?.name && sample.worstPhase.ms > 0 && sample.worstPhase.ms <= sample.worstMs,
+  'the worker reports the dominant phase of the slowest tick');
 for (let i = 0; i < 20 && srooms.get(wcode)!.size !== 1; i++) await wait(100);
 check(srooms.get(wcode)!.size === 1, 'the lobby knows who is in it');
 cy.hangUp();

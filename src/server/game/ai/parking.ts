@@ -80,20 +80,27 @@ export function occupiedParking(w: World, car: Pick<Vehicle, 'spec' | 'vin' | 't
   return found;
 }
 
-export function parkingFits(w: World, spec: VehicleSpec, pose: Pose, self?: { vin: string }, loader?: { vin: string }, includeUnloaded = false, trailerAngle = pose.angle): boolean {
+function clearParkingBoxes(w: World, spec: VehicleSpec, pose: Pose, trailerAngle: number,
+    others: Iterable<Vehicle>, self?: { vin: string }, loader?: { vin: string }): Obb[] | undefined {
   const boxes=vehicleBoxes(spec,pose,trailerAngle);
   for (const box of boxes) {
     box.hl += 0.35; box.hw += 0.15;
-    if (w.statics.resolveObb({...box},box.hl,box.hw)) return false;
+    if (w.statics.resolveObb({...box},box.hl,box.hw)) return;
   }
-  for (const other of w.vehicles.values()) {
+  for (const other of others) {
     if (other.vin === self?.vin || other.vin === loader?.vin || other.body.alt > 2) continue;
     for (const at of [other.body, other.parkingTarget]) {
       if (!at || Math.abs(at.x-pose.x)+Math.abs(at.y-pose.y) > (parkedLength(spec)+parkedLength(other.spec)+4)*1.5) continue;
       const obstacles = vehicleBoxes(other.spec, at, at === other.body ? other.trailer : at.angle);
-      if (boxes.some(a => obstacles.some(b => obbVsObb(a,b)))) return false;
+      if (boxes.some(a => obstacles.some(b => obbVsObb(a,b)))) return;
     }
   }
+  return boxes;
+}
+
+export function parkingFits(w: World, spec: VehicleSpec, pose: Pose, self?: { vin: string }, loader?: { vin: string }, includeUnloaded = false, trailerAngle = pose.angle): boolean {
+  const boxes = clearParkingBoxes(w, spec, pose, trailerAngle, w.vehicles.values(), self, loader);
+  if (!boxes) return false;
   // A garage request can arrive before nearby parked vehicles stream into the room.
   if (includeUnloaded) {
     for (const r of w.registry.registrations()) {
@@ -117,10 +124,21 @@ function clearParkingApproach(w: World, v: Vehicle, pose: Pose): boolean {
   const b = v.body, dx = pose.x - b.x, dy = pose.y - b.y;
   const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy)));
   const heading = Math.atan2(dy, dx);
+  // Every sample is on this segment. Discard distant bodies and reservations once per approach.
+  const nearby: Vehicle[] = [];
+  const pathLength = Math.abs(dx) + Math.abs(dy);
+  const length = parkedLength(v.spec);
+  for (const other of w.vehicles.values()) {
+    if (other === v || other.body.alt > 2) continue;
+    const reach = pathLength + (length + parkedLength(other.spec) + 4) * 1.5;
+    const target = other.parkingTarget;
+    if (Math.abs(other.body.x - b.x) + Math.abs(other.body.y - b.y) <= reach ||
+        (target && Math.abs(target.x - b.x) + Math.abs(target.y - b.y) <= reach)) nearby.push(other);
+  }
   for (let i = 1; i <= steps; i++) {
     const t = i / steps;
     const angle = i === steps ? pose.angle : b.angle + angleDiff(b.angle, heading) * Math.min(1, 3 * t);
-    if (!parkingFits(w, v.spec, { x: b.x + dx * t, y: b.y + dy * t, angle }, v)) return false;
+    if (!clearParkingBoxes(w, v.spec, { x: b.x + dx * t, y: b.y + dy * t, angle }, angle, nearby, v)) return false;
   }
   return true;
 }

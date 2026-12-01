@@ -60,6 +60,17 @@ export class Room {
   private sampleTicks = 0;
   private sampleMs = 0;
   private sampleWorst = 0;
+  private samplePhase = '';
+  private samplePhaseMs = 0;
+  private phaseStart = 0;
+  private largestPhase = '';
+  private largestMs = 0;
+  private markPhase = (name: string): void => {
+    const now = performance.now();
+    const elapsed = now - this.phaseStart;
+    if (elapsed > this.largestMs) { this.largestMs = elapsed; this.largestPhase = name; }
+    this.phaseStart = now;
+  };
   tickMs = 0;
   emptySince = Date.now();
 
@@ -396,12 +407,18 @@ export class Room {
       this.acc -= step;
       n++;
       const t0 = performance.now();
-      this.tick();
+      this.phaseStart = t0;
+      this.largestMs = 0;
+      this.tick(this.markPhase);
       const elapsed = performance.now() - t0;
       this.tickMs = this.tickMs * 0.95 + elapsed * 0.05;
       this.sampleTicks++;
       this.sampleMs += elapsed;
-      this.sampleWorst = Math.max(this.sampleWorst, elapsed);
+      if (elapsed > this.sampleWorst) {
+        this.sampleWorst = elapsed;
+        this.samplePhase = this.largestPhase;
+        this.samplePhaseMs = this.largestMs;
+      }
     }
     if (this.acc > step * 8) this.acc = 0;
     const end = performance.now();
@@ -409,7 +426,8 @@ export class Room {
       this.world.broadcast({ t: 'perf', room: {
         tickHz: Math.round(this.sampleTicks * 1000 / (end - this.sampleStart)),
         meanMs: Math.round(10 * this.sampleMs / Math.max(1, this.sampleTicks)) / 10,
-        worstMs: Math.round(this.sampleWorst), heapMiB: Math.round(process.memoryUsage().heapUsed / 1048576),
+        worstMs: Math.round(this.sampleWorst * 10) / 10, heapMiB: Math.round(process.memoryUsage().heapUsed / 1048576),
+        worstPhase: this.sampleTicks ? { name: this.samplePhase, ms: Math.round(this.samplePhaseMs * 10) / 10 } : undefined,
         peds: this.world.peds.size, vehicles: this.world.vehicles.size,
       } } satisfies S2C);
       this.sampleStart = end;
@@ -417,29 +435,36 @@ export class Room {
     }
   }
 
-  tick(): void {
+  tick(mark?: (phase: string) => void): void {
     const w = this.world;
     w.time += DT;
     w.gameMinutes += RULES.gameMinutesPerSecond * DT;
     if (w.gameMinutes >= 1440) { w.gameMinutes -= 1440; w.gameDay++; }
     w.rebuildHashes();
     processPlayers(w, DT);
+    mark?.('Inputs and spatial index');
     updateAi(w, DT);
+    mark?.('NPC AI');
     updateTowing(w, DT);
+    mark?.('Towing');
     updateNpcPeds(w, DT);
     updateMounts(w, DT);
     updateVehicles(w, DT);
     updateTrains(w, DT);
     updateBuses(w, DT);
+    mark?.('Movement and transit');
     w.rebuildHashes();
     resolveContacts(w);
     this.furniture.update(DT);
     updateTrailers(w, DT);
+    mark?.('Contacts and trailers');
     updateProjectiles(w, DT);
     updateFires(w, DT);
     updateWanted(w, DT);
     this.dispatch.update(DT);
+    mark?.('Emergencies');
     this.pop.update(DT);
+    mark?.('Population');
     this.econ.update();
     this.missions.update();
     if (RULES.cellPhone) this.cell.update();
@@ -451,15 +476,18 @@ export class Room {
     this.tickCount++;
     if (this.tickCount % TICK_HZ === 0) this.rounds.check(w);
     this.rounds.tick(w, DT);
+    mark?.('Activities');
     if (this.tickCount % SNAP_EVERY === 0) {
       for (const pl of w.players.values()) pl.sendRaw(JSON.stringify(buildSnapshot(w, pl)));
       w.fx = [];
     }
     if (this.tickCount % TICK_HZ === 0) w.broadcast({ t: 'players', list: playerList(w) } satisfies S2C);
+    mark?.('Snapshots');
     this.saveT += DT;
     if (this.saveT > 30) { this.saveT = 0; this.persist(); }
     // Characters' browsers get their progress every few seconds (a closed tab loses at most that).
     if (this.tickCount % (TICK_HZ * 4) === 0) for (const pl of w.players.values()) this.sendSave(pl);
+    mark?.('Persistence');
   }
 }
 

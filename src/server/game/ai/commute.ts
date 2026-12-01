@@ -84,13 +84,20 @@ export function footDestination(w: World, lotId: number): Destination {
   return { lot: lotId, entrance, curb, pullOver: curb, street: seg, indoors };
 }
 
+// Marked curb positions and driveway restrictions are fixed for the life of the city.
+const legalCurbs = new WeakMap<World, ParkSpot[]>();
+
 export function destination(w: World, lotId: number): Destination {
   const { entrance, curb, street: seg, indoors } = footDestination(w, lotId);
+  let spots = legalCurbs.get(w);
+  if (!spots) {
+    spots = w.city.parking.filter(p => p.lot === undefined && !restrictedCurb(w.map, p.x, p.y, 0));
+    legalCurbs.set(w, spots);
+  }
   let closest = Infinity, pullOver = curb;
-  for (const spot of w.city.parking) {
-    if (spot.lot !== undefined) continue;
-    const d = distance(spot, curb);
-    if (d < closest && !restrictedCurb(w.map, spot.x, spot.y, 0)) { closest = d; pullOver = spot; }
+  for (const spot of spots) {
+    const d2 = (spot.x - curb.x) ** 2 + (spot.y - curb.y) ** 2;
+    if (d2 < closest) { closest = d2; pullOver = spot; }
   }
   const parkingStreet = closest < Infinity ? w.map.nearestSegment(pullOver.x, pullOver.y).seg : undefined;
   const publicLot = publicLots(w).filter(a => distance(a, entrance) <= 65)

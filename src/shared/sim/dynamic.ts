@@ -11,8 +11,11 @@ export interface Hit { nx: number; ny: number; depth: number }
 
 /** Separating-axis test of two boxes: the normal points from b toward a, depth is the overlap. */
 export function obbVsObb(a: Obb, b: Obb): Hit | null {
-  const ca = Math.cos(a.angle), sa = Math.sin(a.angle), cb = Math.cos(b.angle), sb = Math.sin(b.angle);
   const dx = a.x - b.x, dy = a.y - b.y;
+  // No projection can exceed the sum of the half extents, at any heading.
+  const reach = a.hl + a.hw + b.hl + b.hw;
+  if (Math.abs(dx) > reach || Math.abs(dy) > reach) return null;
+  const ca = Math.cos(a.angle), sa = Math.sin(a.angle), cb = Math.cos(b.angle), sb = Math.sin(b.angle);
   const axes: [number, number][] = [[ca, sa], [-sa, ca], [cb, sb], [-sb, cb]];
   let best = Infinity, nx = 0, ny = 0;
   for (const [ax, ay] of axes) {

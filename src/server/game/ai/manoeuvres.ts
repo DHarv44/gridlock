@@ -197,6 +197,7 @@ interface ParkingSearch {
   moves: Generator<void, Move[], Traffic>;
 }
 const parkingSearches = new WeakMap<Maneuver, ParkingSearch>();
+const PICKUP_REST_SPEED = 0.08;
 
 function* searchMoves(w: World, v: Vehicle, e: Maneuver, nearby: Traffic): Generator<void, Move[], Traffic> {
   const start = error(v.body, e);
@@ -239,8 +240,7 @@ function* searchMoves(w: World, v: Vehicle, e: Maneuver, nearby: Traffic): Gener
   return e.completeTurn || (e.docking && choice && reached(w, v, choice.b, e)) ? plan : plan.slice(0, 3);
 }
 
-// Recovery probes need an immediate answer. Docking can retain its search frontier
-// while the car brakes, then check every selected move against live traffic in run().
+// Synchronous probes for maneuvers that need a decision while the vehicle is moving.
 function nextMove(w: World, v: Vehicle, e: Maneuver, nearby: Traffic): Move[] {
   const moves = searchMoves(w, v, e, nearby);
   let result = moves.next();
@@ -248,17 +248,21 @@ function nextMove(w: World, v: Vehicle, e: Maneuver, nearby: Traffic): Move[] {
   return result.value;
 }
 
-function planParkingSlice(w: World, v: Vehicle, e: Maneuver, nearby: Traffic): Move[] | undefined {
+function movedFrom(origin: ParkingPose, now: ParkingPose) {
+  return Math.hypot(origin.x - now.x, origin.y - now.y) > 0.6 || Math.abs(angleDiff(origin.angle, now.angle)) > 0.2;
+}
+
+function planMoveSlice(w: World, v: Vehicle, e: Maneuver, nearby: Traffic): Move[] | undefined {
   let search = parkingSearches.get(e);
   const b = v.body;
-  if (!search || Math.hypot(search.origin.x - b.x, search.origin.y - b.y) > 0.6 ||
-      Math.abs(angleDiff(search.origin.angle, b.angle)) > 0.2) {
+  if (!search || movedFrom(search.origin, b)) {
     search = { origin: { ...b }, moves: searchMoves(w, v, e, nearby) };
     parkingSearches.set(e, search);
   }
-  // lastSearch admits one planner per room tick. Yield between expansions so a
-  // crowded bay cannot consume the room's full 33 ms simulation interval.
-  const deadline = performance.now() + 4;
+  // Resume at the next expansion so a crowded bay or blocked pickup can take several ticks.
+  // A moving flatbed needs an answer at its current velocity. Braking between
+  // expansions would invalidate the search origin and change its turning arc.
+  const deadline = !e.docking && Math.hypot(b.vx, b.vy) > PICKUP_REST_SPEED ? Infinity : performance.now() + 4;
   do {
     const result = search.moves.next(nearby);
     if (result.done) {
@@ -1526,7 +1530,7 @@ function reached(w: World, v: Vehicle, b: Body, e: Maneuver) {
   return distance(b, e) < LANE_W * 0.28 && yaw < 0.32;
 }
 
-function run(w: World, v: Vehicle, e: Maneuver, dt: number): boolean {
+function run(w: World, v: Vehicle, e: Maneuver, dt: number, sliceSearch = e.docking): boolean {
   if (reached(w, v, v.body, e)) {
     return false;
   }
@@ -1540,7 +1544,7 @@ function run(w: World, v: Vehicle, e: Maneuver, dt: number): boolean {
     if (!e.plan.length) {
       lastSearch.set(w, w.time);
       e.rejectedBy = undefined;
-      const plan = e.docking ? planParkingSlice(w, v, e, nearby) : nextMove(w, v, e, nearby);
+      const plan = sliceSearch ? planMoveSlice(w, v, e, nearby) : nextMove(w, v, e, nearby);
       if (!plan) { waitForPass(v); return true; }
       e.plan = plan;
     }
@@ -1566,6 +1570,7 @@ const participating = new WeakMap<Vehicle, number>();
 const reverseMove = {speed: -2, steer: 0};
 
 interface HitchRecovery {
+  search?: { truck: ParkingPose; car: ParkingPose; options: Maneuver[] };
   retreat?: {x: number; y: number};
   noRoomSince?: number;
   lastRetreat?: number;
@@ -1619,6 +1624,41 @@ export function approachAislePickup(w: World, job: Pickup, gate: Apron, dt: numb
   return true;
 }
 
+function pickupOptions(w: World, { truck, car }: Pickup, side: number): Maneuver[] {
+  const b = truck.body;
+  const bearing = Math.atan2(car.body.y - b.y, car.body.x - b.x);
+  const options: Maneuver[] = [];
+  const headings = [2.45, -2.45, 1.6, -1.6, 0].map(delta =>
+    bearing + Math.PI + (side % 2 ? -delta : delta));
+  // Alongside a road pickup, pull ahead in the current direction so the
+  // rear of the bed can reach the target without turning across traffic.
+  const {seg: road, d: roadDistance} = w.map.nearestSegment(car.body.x, car.body.y);
+  const roadHeading = road.axis === 'h' ? 0 : Math.PI/2;
+  const parallel = Math.cos(b.angle-roadHeading) >= 0 ? roadHeading : roadHeading + Math.PI;
+  if (roadDistance <= road.width/2 + 2 && Math.abs(Math.cos(bearing-b.angle)) < 0.85) {
+    headings.unshift(parallel);
+  }
+  for (const heading of headings) {
+    const hx = Math.cos(heading), hy = Math.sin(heading);
+    const yaw = car.body.angle - heading;
+    const projectedLength = Math.abs(Math.cos(yaw)) * car.spec.length + Math.abs(Math.sin(yaw)) * car.spec.width;
+    const gap = (truck.spec.length + projectedLength) / 2 + 1;
+    let x = car.body.x + gap * hx, y = car.body.y + gap * hy;
+    if (heading === parallel && roadDistance >= road.lanes * LANE_W) {
+      const side = road.axis === 'h' ? Math.sign(car.body.y-road.y0) : Math.sign(car.body.x-road.x0);
+      const offset = side * (road.width/2 - truck.spec.width/2 - 0.35);
+      if (road.axis === 'h') y = road.y0 + offset;
+      else x = road.x0 + offset;
+    }
+    const plan = waypoint(x, y, hx, hy);
+    plan.onStreet = w.map.onRoad(car.body.x, car.body.y);
+    plan.completeTurn = true;
+    if ((plan.onStreet && !w.map.onRoad(x, y)) || !parkingFits(w, truck.spec, { x, y, angle: heading }, truck)) continue;
+    options.push(plan);
+  }
+  return options;
+}
+
 // Near a blocked pickup, make room first, then approach an accessible end
 // or side of the car. Use the parking planner's vehicle and pedestrian sweeps.
 export function recoverPickup(w: World, job: Pickup, dt: number): boolean {
@@ -1651,42 +1691,27 @@ export function recoverPickup(w: World, job: Pickup, dt: number): boolean {
   }
   if (!state.plan && w.time < (state.retryAt ?? 0)) { waitForPass(truck); return true; }
   if (!state.plan || w.time - state.since > 8) {
-    const bearing = Math.atan2(car.body.y - b.y, car.body.x - b.x);
+    let search = state.search;
+    if (!search || movedFrom(search.truck, b) || movedFrom(search.car, car.body)) {
+      search = state.search = { truck: { ...b }, car: { ...car.body }, options: pickupOptions(w, job, state.side) };
+    }
     const nearby = surroundings(w, truck);
     state.plan = undefined;
     state.back = undefined;
-    const headings = [2.45, -2.45, 1.6, -1.6, 0].map(delta =>
-      bearing + Math.PI + (state.side % 2 ? -delta : delta));
-    // Alongside a road pickup, pull ahead in the current direction so the
-    // rear of the bed can reach the target without turning across traffic.
-    const {seg: road, d: roadDistance} = w.map.nearestSegment(car.body.x, car.body.y);
-    const roadHeading = road.axis === 'h' ? 0 : Math.PI/2;
-    const parallel = Math.cos(b.angle-roadHeading) >= 0 ? roadHeading : roadHeading + Math.PI;
-    if (roadDistance <= road.width/2 + 2 && Math.abs(Math.cos(bearing-b.angle)) < 0.85) {
-      headings.unshift(parallel);
-    }
-    for (const heading of headings) {
-      const hx = Math.cos(heading), hy = Math.sin(heading);
-      const yaw = car.body.angle - heading;
-      const projectedLength = Math.abs(Math.cos(yaw)) * car.spec.length + Math.abs(Math.sin(yaw)) * car.spec.width;
-      const gap = (truck.spec.length + projectedLength) / 2 + 1;
-      let x = car.body.x + gap * hx, y = car.body.y + gap * hy;
-      if (heading === parallel && roadDistance >= road.lanes * LANE_W) {
-        const side = road.axis === 'h' ? Math.sign(car.body.y-road.y0) : Math.sign(car.body.x-road.x0);
-        const offset = side * (road.width/2 - truck.spec.width/2 - 0.35);
-        if (road.axis === 'h') y = road.y0 + offset;
-        else x = road.x0 + offset;
+    while (search.options.length) {
+      const plan = search.options[0];
+      const moves = planMoveSlice(w, truck, plan, nearby);
+      if (moves === undefined) { waitForPass(truck); return true; }
+      if (moves.length) {
+        plan.plan = moves;
+        state.plan = plan;
+        if (state.side > 0 && rollout(w, truck, b, reverseMove, 16, plan, nearby)) state.back = { x: b.x, y: b.y };
+        break;
       }
-      const plan = waypoint(x, y, hx, hy);
-      plan.onStreet = w.map.onRoad(car.body.x, car.body.y);
-      plan.completeTurn = true;
-      if ((plan.onStreet && !w.map.onRoad(x, y)) || !parkingFits(w, truck.spec, { x, y, angle: heading }, truck)) continue;
-      plan.plan = nextMove(w, truck, plan, nearby);
-      if (!plan.plan.length) continue;
-      state.plan = plan;
-      if (state.side > 0 && rollout(w, truck, b, reverseMove, 16, plan, nearby)) state.back = { x: b.x, y: b.y };
-      break;
+      search.options.shift();
+      if (search.options.length && Math.hypot(b.vx, b.vy) <= PICKUP_REST_SPEED) { waitForPass(truck); return true; }
     }
+    delete state.search;
     state.side++; state.since = w.time; state.retryAt = w.time + 0.75;
   }
   if (!state.plan) {
@@ -1708,7 +1733,7 @@ export function recoverPickup(w: World, job: Pickup, dt: number): boolean {
     return true;
   }
   state.back = undefined;
-  const moving = run(w, truck, state.plan, dt);
+  const moving = run(w, truck, state.plan, dt, true);
   reserveSwing(w, truck, state.plan);
   return moving;
 }

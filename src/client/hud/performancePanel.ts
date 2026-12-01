@@ -14,8 +14,8 @@ export class PerformancePanel {
   private lastSnapshot = 0;
   private room?: RoomPerformance;
   private roomAt = 0;
-  private recent: { at: number; frame: number; tick: number }[] = [];
-  private worstTick = 0;
+  private recent: { at: number; frame: number; room?: RoomPerformance }[] = [];
+  private worstRoom?: RoomPerformance;
 
   constructor(parent: HTMLElement) {
     this.panel.className = 'performance-panel';
@@ -39,7 +39,8 @@ export class PerformancePanel {
   private reset = (): void => {
     this.start = this.lastFrame = this.frames = this.worst = this.snapshots = this.lastSnapshot = 0;
     this.room = undefined;
-    this.recent.length = this.worstTick = 0;
+    this.recent.length = 0;
+    this.worstRoom = undefined;
     this.panel.textContent = this.enabled ? 'Measuring performance…' : '';
   };
 
@@ -52,7 +53,7 @@ export class PerformancePanel {
   server(sample: RoomPerformance): void {
     if (!this.enabled || document.hidden) return;
     this.room = sample;
-    this.worstTick = Math.max(this.worstTick, sample.worstMs);
+    if (!this.worstRoom || sample.worstMs > this.worstRoom.worstMs) this.worstRoom = sample;
     this.roomAt = performance.now();
   }
 
@@ -69,11 +70,12 @@ export class PerformancePanel {
     this.peakHeap = Math.max(this.peakHeap, heap ?? 0);
     const room = now - this.roomAt < 3000 ? this.room : undefined;
     while (this.recent.length && this.recent[0].at <= now - 60000) this.recent.shift();
-    this.recent.push({ at: now, frame: this.worst, tick: this.worstTick });
-    let worstFrame = 0, worstTick = 0;
+    this.recent.push({ at: now, frame: this.worst, room: this.worstRoom });
+    let worstFrame = 0;
+    let slowest: RoomPerformance | undefined;
     for (const sample of this.recent) {
       worstFrame = Math.max(worstFrame, sample.frame);
-      worstTick = Math.max(worstTick, sample.tick);
+      if (sample.room && (!slowest || sample.room.worstMs > slowest.worstMs)) slowest = sample.room;
     }
     const age = this.lastSnapshot ? Math.round(Math.max(0, now - this.lastSnapshot)) + ' ms ago' : 'waiting';
     const fps = this.frames * 1000 / elapsed;
@@ -82,11 +84,14 @@ export class PerformancePanel {
       `Browser JS heap  ${heap === undefined ? 'unavailable' : heap + ' MiB · peak ' + this.peakHeap + ' MiB'}`,
       `Renderer  ${info.render.calls} draws · ${info.memory.geometries} geometries · ${info.memory.textures} textures`,
       `Network  ${Math.round(this.snapshots * 1000 / elapsed)}/${TICK_HZ / SNAP_EVERY} snapshots/s · last ${age} · ping ${ping ? Math.round(ping) + ' ms' : '…'}`,
-      room ? `Room  ${room.tickHz}/${TICK_HZ} ticks/s · ${room.meanMs.toFixed(1)} ms/tick · 1m worst ${worstTick} ms` : 'Room  waiting for sample',
+      room ? `Room  ${room.tickHz}/${TICK_HZ} ticks/s · ${room.meanMs.toFixed(1)} ms/tick · 1m worst ${slowest?.worstMs ?? 0} ms` : 'Room  waiting for sample',
+      ...(room && slowest?.worstPhase && slowest.worstMs >= 1000 / TICK_HZ
+        ? [`Slowest tick  ${slowest.worstPhase.name} took ${slowest.worstPhase.ms} ms of ${slowest.worstMs} ms`] : []),
       ...(room ? [`Room JS heap  ${room.heapMiB} MiB · ${room.peds} people · ${room.vehicles} vehicles`] : []),
     ].join('\n');
     this.start = now;
-    this.frames = this.worst = this.worstTick = this.snapshots = 0;
+    this.frames = this.worst = this.snapshots = 0;
+    this.worstRoom = undefined;
   }
 
   remove(): void {
