@@ -217,8 +217,8 @@ export interface Player {
   lastPlace: number;
   gunCrimeT: number;
   seenCheckT: number;
-  /** Last entity state sent to this player (id -> serialized), for delta snapshots. */
-  sent: Map<number, string>;
+  /** Quantized entity rows from this player's last snapshot, keyed by entity id. */
+  sent: Map<number, number[]>;
   snapCount: number;
   respect: Record<string, number>;
   /** Callers who've introduced themselves (packs/calls.ts; saved with the character). */

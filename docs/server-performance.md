@@ -231,6 +231,27 @@ Among late ticks in the checkpoint replays, the largest single tractor search in
 
 Ticks over 50 ms became less frequent in all three comparisons. The count over the 33.3 ms room budget still varied in both directions. In a separate 7,200-tick follow-up with population operations timed individually, the largest population phase among late ticks was 28.2 ms as the save loaded. Resident routines used 10.8 ms and streaming parked vehicles used 9.8 ms. The 136.69 ms population spike has yet to recur with these timers enabled.
 
+## Population and snapshot comparisons
+
+On the `7327d8f` baseline, a 50.15 ms population update included 33.38 ms resuming offscreen walkers. On a separate tick household parking took 49.87 ms. Neither interval overlapped a reported garbage collection. The earlier 136.69 ms population update was recorded before its individual operations were timed, so its cause remains open.
+
+The occupant and walker sweeps now use the same 1.5 ms target during play and on reload. Each sweep resumes at the next resident and checks that the resident still belongs to the batch. A single resident's visit can exceed the target. Household parking remembers which bays are physically close enough to obstruct a curb space. It reads current occupancy for every decision and skips occupied or visible spaces before checking vehicle clearance.
+
+Each observer keeps the numeric rows from the last snapshot and compares the fields directly. Leaving the observer's view expires the row. Returning to view and periodic full snapshots resend the complete row. Vehicle driver labels read the driver field directly, including when the wheel lift adds two fields to the end of the row.
+
+In a fixed scene with three observers, 140 added vehicles and 110 added pedestrians, one car moved 0.25 m per update. Both builds sent 37,164 changed rows and 949,536 unchanged ids over 3,900 measured snapshots per run. The first 300 measured messages matched byte for byte. In two runs per build, total comparison time fell from 420–448 ms to 56–65 ms. In the same seeded city, moving 320 household vehicles among 12 destinations produced identical results for all 960 requests, including the 121 accepted moves, chosen bays and headings. Total parking-decision time fell from 36.2–39.4 ms to 16.5–19.0 ms. These timings isolate the two operations. They exclude JSON encoding and the rest of the room tick.
+
+| Workload, previous → updated | Over 33.3 ms | Over 50 ms | Over 100 ms | Worst tick (ms) | Worst population (ms) | Mean snapshot (ms/tick) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Full day, traced | 28 → 35 | 8 → 22 | 1 → 2 | 329.7 → 209.7 | 50.2 → 28.1 | 0.505 → 0.350 |
+| Full day, untraced | 36 → 32 | 11 → 13 | 1 → 0 | 132.5 → 77.6 | 44.6 → 43.6 | 0.501 → 0.338 |
+| Crowded save, traced | 1 → 5 | 0 → 0 | 0 → 0 | 37.2 → 49.3 | 17.9 → 19.4 | 0.519 → 0.370 |
+| Two replays of the crowded save, untraced | 11 → 14 | 1 → 4 | 0 → 0 | 52.2 → 56.9 | 20.9 → 43.0 | 0.537 → 0.367 |
+
+Each full day ran 43,200 ticks and each checkpoint replay ran 3,600 ticks from the same save. Both builds used three observers, Bayhaven seed 1337, seeded VINs and Node 24 on Linux. Full days ran with the previous build first when tracing, then the updated build first without tracing. The untraced checkpoint replays alternated previous, updated, updated, previous. Wall-clock budgets affect when residents and traffic advance, so live room workloads can diverge even with the same seed.
+
+The traced full days ended at 225 people and 301 vehicles before, and 207 people and 300 vehicles after. Without tracing, the final counts were 220 people and 300 vehicles before and 173 people and 217 vehicles after. The updated traced room's worst tick spent 118.04 ms in NPC AI and 83.13 ms routing the regular flatbed to its pickup. The largest updated snapshot phase included 30.26 ms collecting vehicles and riders for one observer. The isolated gains and lower average snapshot time have yet to produce consistently fewer room deadlines missed.
+
 ## Repeating the audit
 
 Use `npm run perf -- 4 quiet`, `npm run perf -- 6 busy` or `npm run perf -- 6 ride`. The last two use three observers. Output includes per-minute p95 and p99 tick duration, post-collection heap and the subsystem leading each minute's worst tick. The phase summary also counts which subsystem led each over-budget tick. The registered-vehicle count and on-disk save size help explain growth in rooms with persistent household vehicles.

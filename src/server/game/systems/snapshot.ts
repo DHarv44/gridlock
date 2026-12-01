@@ -88,7 +88,8 @@ export function buildSnapshot(w: World, pl: Player): S2C {
     const dmg = damageLevels(v).reduce((acc, l, i) => acc | (l << (2 + i * 2)), overall);
     const driver = w.peds.get(v.seats[0]);
     const driverId = driver && !driver.player && driver.npcName ? driver.id : 0;
-    if (full || !pl.sent.get(v.id)?.endsWith(',' + driverId)) names.push([v.id, driverId ? driver!.npcName! : '']);
+    // Driver id precedes the optional wheel-lift fields in the vehicle row.
+    if (full || pl.sent.get(v.id)?.[12] !== driverId) names.push([v.id, driverId ? driver!.npcName! : '']);
     e.push([v.id, EK.Veh, v.type, r2(v.body.x), r2(v.body.y), a2(v.body.angle), v.color, vehFlags(w, v), a2(v.body.alt), a2(v.turret), dmg, v.spec.trailer ? a2(v.trailer) : 0, driverId, ...(v.forkReach ? [a2(v.forkReach),a2(v.forkHeight ?? 0)] : [])]);
     // Riders sit in plain sight (bikes, open-top cars): sent as peds carrying the vehicle and the seat they're on.
     const saddles = v.spec.saddles;
@@ -122,16 +123,22 @@ export function buildSnapshot(w: World, pl: Player): S2C {
 /** Splits entities into changed (sent in full) and unchanged (sent as ids only). */
 function delta(pl: Player, all: number[][]): { changed: number[][]; kept: number[] } {
   const full = pl.snapCount++ % FULL_SNAP_EVERY === 0;
-  const next = new Map<number, string>();
+  const next = new Map<number, number[]>();
   const changed: number[][] = [], kept: number[] = [];
   for (const d of all) {
-    const key = d.join(',');
-    next.set(d[0], key);
-    if (!full && pl.sent.get(d[0]) === key) kept.push(d[0]);
+    const previous = pl.sent.get(d[0]);
+    next.set(d[0], d);
+    if (!full && previous && sameRow(previous, d)) kept.push(d[0]);
     else changed.push(d);
   }
   pl.sent = next;
   return { changed, kept };
+}
+
+function sameRow(a: number[], b: number[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 1; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
 }
 
 /** Events keyed by entity id are sent to everyone; the client ignores ids it doesn't know. */

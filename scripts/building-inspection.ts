@@ -110,7 +110,7 @@ try {
     assert.equal(inspect(church.lot)!.title, 'Church');
   }
   const npc = spawnPed(w, pedWith('civilian'), precinct.x, precinct.y);
-  pl.sent.set(npc.id, 'seen');
+  pl.sent.set(npc.id, [npc.id]);
   room.onMessage(pl, { t: 'inspect', id: npc.id });
   const response = responses.pop();
   assert.equal(response?.kind, 'entity');

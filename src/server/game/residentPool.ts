@@ -34,33 +34,33 @@ function besideVehicle(ped: Ped, car: Vehicle): boolean {
     car.spec.length / 2, car.spec.width / 2, { x: ped.body.x, y: ped.body.y, r: 1.9 });
 }
 
-// Reopening a room can reactivate a whole district at once. Snapshot the saved
-// batch and recheck membership before each visit: a resident may already be live.
+// A shift change or a reloaded district can make many residents due at once.
+// Freeze the visit order and check membership again when resuming a slice.
 class ResidentSweep {
-  private saved?: Resident[];
+  private batch?: Resident[];
   private index = 0;
 
   constructor(private members: Set<Resident>, private visit: (r: Resident) => void) {}
 
-  beginRestore(): void {
-    this.saved = Array.from(this.members);
+  begin(): void {
+    this.batch = Array.from(this.members);
     this.index = 0;
   }
 
   refresh(budgetMs: number): void {
-    if (this.saved) this.continueRestore(budgetMs);
-    else for (const r of this.members) this.visit(r);
+    if (!this.batch && this.members.size) this.begin();
+    this.advance(budgetMs);
   }
 
-  continueRestore(budgetMs: number): void {
-    if (!this.saved) return;
+  advance(budgetMs: number): void {
+    if (!this.batch) return;
     const until = performance.now() + budgetMs;
-    while (this.index < this.saved.length) {
-      const r = this.saved[this.index++];
+    while (this.index < this.batch.length) {
+      const r = this.batch[this.index++];
       if (this.members.has(r)) this.visit(r);
       if (performance.now() >= until) break;
     }
-    if (this.index === this.saved.length) this.saved = undefined;
+    if (this.index === this.batch.length) this.batch = undefined;
   }
 }
 
@@ -76,13 +76,13 @@ export class ResidentPool {
   private walkSweep = new ResidentSweep(this.walking, r => this.resumeWalk(r));
 
   beginRestore(): void {
-    this.occupantSweep.beginRestore();
-    this.walkSweep.beginRestore();
+    this.occupantSweep.begin();
+    this.walkSweep.begin();
   }
 
-  continueRestore(budgetMs: number): void {
-    this.occupantSweep.continueRestore(budgetMs);
-    this.walkSweep.continueRestore(budgetMs);
+  continueSweeps(budgetMs: number): void {
+    this.occupantSweep.advance(budgetMs);
+    this.walkSweep.advance(budgetMs);
   }
 
   constructor(private w: World, private census: Census, private parking?: HouseholdParking,
@@ -426,7 +426,9 @@ export class ResidentPool {
   private nextHeavyPickup = 0;
   private nextImpoundCheck = 0;
   update(budgetMs = Infinity): void {
+    this.w.traceStep?.('population', 'Shop shifts');
     this.staffCounters();
+    this.w.traceStep?.('population', 'Impound pickups');
     const heavy = heavyImpound(this.w.city);
     if (this.parking && heavy && this.w.time >= this.nextHeavyPickup) {
       this.nextHeavyPickup = this.w.time + 1;
@@ -437,8 +439,11 @@ export class ResidentPool {
       this.nextImpoundCheck = this.w.time + 3;
       this.retrieveImpounds(this.w.registry.registrations(), false);
     }
+    this.w.traceStep?.('population', 'Household parking');
     this.updateHouseholdParking();
+    this.w.traceStep?.('population', 'Building occupants');
     this.occupantSweep.refresh(budgetMs);
+    this.w.traceStep?.('population', 'Active resident routines');
     for (const [id, pid] of this.active) {
       const ped = this.w.peds.get(pid);
       if (!ped?.resident) { this.active.delete(id); continue; }

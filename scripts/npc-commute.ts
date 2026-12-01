@@ -63,9 +63,9 @@ const tick = () => { w.time += 1 / 30; w.rebuildHashes(); updateAi(w, 1 / 30); u
 for (let i = 0; i < 50; i++) tick();
 pool.checkpoint(p);
 assert(r.walk);
-// Reopen with a backlog of occupants and saved walkers. A zero time budget
+// A backlog during play or on reload must drain over multiple ticks. A zero time budget
 // permits one visit per sweep so the handoffs are independent of machine speed.
-{
+for (const reloaded of [false, true]) {
   const scene = new World(RULES.citySeed);
   scene.gameMinutes = w.gameMinutes + 2;
   scene.nearestPlayerDist2 = () => 1;
@@ -75,7 +75,7 @@ assert(r.walk);
     ...(i < 4 ? {occupiedLot: home.lot} : {walk: structuredClone(r.walk!)}),
   }));
   const restoring = new ResidentPool(scene, {...census, residents});
-  restoring.beginRestore();
+  if (reloaded) restoring.beginRestore();
   restoring.update(0);
   restoring.resumeWalks(0);
   assert.equal(scene.peds.size, 2, 'one building occupant and one walker stream in');
@@ -84,7 +84,7 @@ assert(r.walk);
   restoring.bind(residents[5], alreadyHere);
   restoring.update(0);
   restoring.resumeWalks(0);
-  for (let i = 0; i < residents.length; i++) restoring.continueRestore(0);
+  for (let i = 0; i < residents.length; i++) restoring.continueSweeps(0);
   const live = [...scene.peds.values()].map(ped => ped.resident!.id).sort((a,b) => a-b);
   assert.deepEqual(live, [1,2,4,5,6,7], 'finish the batch, skip the deceased and preserve the existing walker');
   assert.equal(restoring.live(residents[5]), alreadyHere);

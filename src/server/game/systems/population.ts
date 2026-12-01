@@ -22,8 +22,8 @@ import { ResidentPool } from '../residentPool';
 import type { Census } from '../census';
 import { mooredBoats } from './moorings';
 
-// Restore saved building occupants and walkers between normal population refreshes.
-const RESIDENT_RESTORE_MS = 1.5;
+// Spread building occupants and walkers across ticks, including immediately after loading.
+const RESIDENT_SLICE_MS = 1.5;
 
 /** Gang rides added to the traffic on turf. */
 const GANG_CARS = VEHICLES.filter((v) => v.roles.includes('gang')).map((v) => ({ id: v.id, weight: 2.5 }));
@@ -138,8 +138,8 @@ export class Population {
         this.w.traceStep?.('population', 'Restore parked vehicles');
         this.parked();
       }
-      this.w.traceStep?.('population', 'Restore residents');
-      this.residents?.continueRestore(RESIDENT_RESTORE_MS);
+      this.w.traceStep?.('population', 'Continue resident sweeps');
+      this.residents?.continueSweeps(RESIDENT_SLICE_MS);
       this.w.traceStep?.('population', 'Household parking');
       this.residents?.updateHouseholdParking();
       return;
@@ -150,9 +150,9 @@ export class Population {
     this.w.traceStep?.('population', 'Vehicle registry');
     this.w.registry.update();
     this.w.traceStep?.('population', 'Resident routines');
-    this.residents?.update(RESIDENT_RESTORE_MS);
+    this.residents?.update(RESIDENT_SLICE_MS);
     this.w.traceStep?.('population', 'Resume walks');
-    this.residents?.resumeWalks(RESIDENT_RESTORE_MS);
+    this.residents?.resumeWalks(RESIDENT_SLICE_MS);
     this.w.traceStep?.('population', 'Station traffic');
     this.residents?.stationTraffic();
     for (const pl of this.w.players.values()) {

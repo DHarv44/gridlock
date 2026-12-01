@@ -53,6 +53,7 @@ export class HouseholdParking {
 
   private buckets = new Map<string, number[]>();
   private bays = new Map<number, number[]>();
+  private curbNeighbours = new Map<number, number[]>();
 
   constructor(private w: World, census: Census) {
     for (const r of census.residents) {
@@ -124,15 +125,22 @@ export class HouseholdParking {
   }
 
   private crowdedCurb(index: number, car: Registration) {
-    const bay = this.w.city.parking[index];
-    const cx = Math.floor(bay.x / RANGE), cy = Math.floor(bay.y / RANGE);
-    for (let x = cx - 1; x <= cx + 1; x++) for (let y = cy - 1; y <= cy + 1; y++) {
-      for (const other of this.buckets.get(cell(x, y)) ?? []) {
-        const s = this.w.city.parking[other];
-        if (s.angle !== bay.angle || Math.hypot(s.x - bay.x, s.y - bay.y) >= 12) continue;
-        const occupied = this.w.registry.atSlot('parking:' + other);
-        if (occupied && occupied !== car) return true;
+    let neighbours = this.curbNeighbours.get(index);
+    if (!neighbours) {
+      neighbours = [];
+      const bay = this.w.city.parking[index];
+      const cx = Math.floor(bay.x / RANGE), cy = Math.floor(bay.y / RANGE);
+      for (let x = cx - 1; x <= cx + 1; x++) for (let y = cy - 1; y <= cy + 1; y++) {
+        for (const i of this.buckets.get(cell(x, y)) ?? []) {
+          const s = this.w.city.parking[i];
+          if (s.angle === bay.angle && Math.hypot(s.x - bay.x, s.y - bay.y) < 12) neighbours.push(i);
+        }
       }
+      this.curbNeighbours.set(index, neighbours);
+    }
+    for (const i of neighbours) {
+      const occupied = this.w.registry.atSlot('parking:' + i);
+      if (occupied && occupied !== car) return true;
     }
     return false;
   }
@@ -143,12 +151,14 @@ export class HouseholdParking {
     for (const i of this.nearby(lot)) {
       const slot = 'parking:' + i;
       const bay = this.w.city.parking[i];
+      if (car.slot !== slot && this.w.registry.atSlot(slot)) continue;
       if (bay.lot === undefined && restrictedCurb(this.w.map, bay.x, bay.y, spec.length)) continue;
       if (car.slot === slot) { car.parkedLot = lot; return true; }
+      if (this.w.nearestPlayerDist2(bay.x, bay.y) < 70 ** 2) continue;
       // Leave enough room to swing out of a parallel space even at shift change.
       if (bay.lot === undefined && this.crowdedCurb(i, car)) continue;
       const pose = this.w.registry.availableParking(spec,i,car.vin);
-      if (!pose || this.w.registry.atSlot(slot) || this.w.nearestPlayerDist2(bay.x, bay.y) < 70 ** 2 || !parkingFits(this.w, spec, pose)) continue;
+      if (!pose || !parkingFits(this.w, spec, pose)) continue;
       if (!this.w.registry.parkHousehold(car, i)) continue;
       car.parkedLot = lot;
       return true;
