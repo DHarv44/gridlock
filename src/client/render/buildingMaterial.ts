@@ -18,6 +18,8 @@ const STORE = LAYERS.indexOf('store'), GLASS = LAYERS.indexOf('glass'), HOUSE = 
 /** The wall grey in the facade texture, linear: dividing by it leaves the building's own colour. */
 const WALL_LIN = new THREE.Color().setRGB(WALL_GREY / 255, 0, 0, THREE.SRGBColorSpace).r;
 const f = (n: number) => n.toFixed(4);
+/** Plain wall (m) at each corner and between the top floor and the roofline; houses, less. */
+const CORNER = 1.1, TOP = 1.4, HOUSE_CORNER = 0.55, HOUSE_TOP = 0.5;
 
 export function buildingMaterial(tex: FacadeTextures): { mat: THREE.MeshLambertMaterial; uniforms: BuildingUniforms } {
   const uniforms: BuildingUniforms = { uNight: { value: 0 } };
@@ -78,11 +80,15 @@ export function buildingMaterial(tex: FacadeTextures): { mat: THREE.MeshLambertM
           float kind = vWin.z;
           bool roof = vGN.y > 0.5;
           vec2 dxz = fwidth(vGW.xz);
-          // The wall's grid, before branching so the derivatives are sound.
-          float floorH = kind > 1.5 ? 2.8 : 3.3;
-          float nCells = max(1.0, floor(vLen / (kind > 1.5 ? 2.4 : 2.6) + 0.5));
-          float cellW = max(vLen / nCells, 0.05);
-          vec2 g = vec2(clamp(vAlong / cellW, 0.0, nCells - 0.0001), vUp / floorH);
+          // The wall's grid, before branching so the derivatives are sound: whole cells between a
+          // strip of plain wall at each corner (never more than a sixth of the wall each side).
+          bool small = kind > 1.5;
+          float floorH = small ? 2.8 : 3.3;
+          float pad = min(small ? ${f(HOUSE_CORNER)} : ${f(CORNER)}, vLen / 6.0);
+          float inner = vLen - 2.0 * pad;
+          float nCells = inner < 1.2 ? 0.0 : max(1.0, floor(inner / (small ? 2.4 : 2.6) + 0.5));
+          float cellW = max(inner / max(nCells, 1.0), 0.05);
+          vec2 g = vec2((vAlong - pad) / cellW, vUp / floorH);
           vec2 gx = dFdx(g), gy = dFdy(g);
           vec3 col;
           if (roof) {
@@ -116,13 +122,15 @@ export function buildingMaterial(tex: FacadeTextures): { mat: THREE.MeshLambertM
             float style = floor(vWin.w + 0.5);
             vec2 cell = floor(g);
             vec2 fc = fract(g);
-            float floors = max(1.0, floor(vTall / floorH));
+            // Whole floors, with a band of plain wall between the top one and the roofline.
+            float floors = max(1.0, floor((vTall - (small ? ${f(HOUSE_TOP)} : ${f(TOP)})) / floorH));
+            // The corner strips and the band up top are bare wall (the wall's pattern runs on).
+            bool margin = cell.x < 0.0 || cell.x >= nCells || cell.y >= floors;
             // Shopfronts along the ground floor of dense blocks; towers are mostly glass.
-            bool shop = cell.y < 0.5 && density >= 0.6 && style != ${f(HOUSE)} && style != ${f(METAL)} && style != ${f(GLASS)};
+            bool shop = !margin && cell.y < 0.5 && density >= 0.6 && style != ${f(HOUSE)} && style != ${f(METAL)} && style != ${f(GLASS)};
             float layer = shop ? ${f(STORE)} : style;
             float wantWin = style == ${f(GLASS)} ? max(density, 0.92) : density;
-            bool parapet = cell.y >= floors;
-            bool hasWin = !parapet && (shop || hcell(cell, seed) < wantWin);
+            bool hasWin = !margin && (shop || hcell(cell, seed) < wantWin);
             float variant = hasWin ? floor(hcell(cell, seed + 0.31) * 5.999) : 6.0 + floor(hcell(cell, seed + 0.53) * 1.999);
             float takeRow = floor(hcell(cell, seed + 0.77) * ${f(ROWS)} - 0.0001);
             vec2 uv = (vec2(variant, takeRow) + fc) / vec2(${f(COLS)}, ${f(ROWS)});
