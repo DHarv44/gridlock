@@ -284,6 +284,35 @@ A separate diagnostic run on the final build timed individual driving operations
 
 A further 43,200-tick run with those individual driving timers had 44 late ticks and a 68.75 ms maximum. Population used 55.77 ms of that tick. Separate ticks caught a taxi spending 12.24 ms planning a junction pass, a pickup spending 20.66 ms leaving parking, and a taxi spending 19.28 ms getting around an obstruction. The regular flatbed also spent 35.04 ms aligning with a pickup after arrival. These measurements give distinct targets for investigating the remaining stalls.
 
+## Wrecker junction and full-day driver follow-up
+
+The flatbed was obeying the stop line. The heavy wrecker was already diagonally across the junction, close enough to its own pickup to use its local approach controller. Once an assigned flatbed has stopped for it, the unloaded heavy wrecker can take a clear receiving lane and give the flatbed time to cross. The planner checks traffic and pedestrians as the truck moves. Both jobs retain their reservations. The regular flatbed can also take a checked side street with a vehicle on its deck. A truck planning its route upstream accounts for junctions held by a sustained head-on standoff.
+
+In the Bayhaven junction regression both trucks leave with real assignments before being placed in the reported positions. On `65c8629` the isolated regression remained blocked at its 40-second check. An early seeded reload reused saved VINs and assigned the heavy unit a spurious ambulance call. The regression gives each vehicle its own registration. In the updated regression the flatbed cleared the junction in 8.3 simulated seconds, picked up the van in 62.5 seconds and delivered it in 204.6 seconds from staging. The test checks the two truck bodies before collision resolution. A separate replay started from the crowded room without staging any vehicles and allocated new VINs outside the saved sequence. On the final build, the flatbed picked up the original household van in 165.1 simulated seconds from reload and put it in reserved bay 1617 at 324.7 seconds. A separate run also completed delivery after encountering the heavy wrecker while loaded.
+
+The spatial grid skips empty columns while preserving vehicle visitation order. A curb decision collects live obstructions and claims once across its candidate bays. The local manoeuvre search uses a priority queue and retains its previous tie order. A civilian at rest entering or leaving parking can hold the brake and resume on a later tick when AI work exceeds 5 ms. Moving drivers and service crews keep their usual update cadence. The room trace now labels curb selection and oncoming checks by driver.
+
+| Fixed workload | Baseline | Updated |
+| --- | ---: | ---: |
+| Mean time for 300 oncoming decisions | 1.167 ms | 0.375 ms |
+| 99th percentile for 300 oncoming decisions | 3.487 ms | 0.870 ms |
+| Mean time per curb decision | 0.0235 ms | 0.0198 ms |
+| 99th percentile per curb decision | 0.1040 ms | 0.0804 ms |
+
+The 81,000 oncoming decisions included 4,161 evasions. Every decision and control value agreed. The curb test compared 30,000 decisions with 300 vehicles, including remote claims and articulated traffic. All 8,855 successful choices and 21,145 misses agreed. Its single largest measurement went from 1.52 to 4.94 ms. Another 7,200 spatial queries verified ordering across boundaries and after grid rebuilds.
+
+An initial full-day trace found a van spending 144.1 ms choosing a passing curve at a junction. The optional search previously tried up to three entry positions for one bend in a tick. It now checks a 0.75 ms target between entry positions and small groups of pavement samples. It resumes checks for matching waypoints, tests the current approach from the vehicle, and rechecks traffic and right of way before committing. A van passing a stationary bus used at most 44 pavement probes in an update, down from 184 in a test charging 0.03 ms per probe. The van still rejected its approved curve when new opposing traffic arrived.
+
+Each full day used 43,200 ticks and three observers. The shorter replay used 3,600 ticks from the crowded save. The builds ran sequentially within each comparison. The untraced full-day pair used one CPU core. The separately instrumented full-day pair also timed individual driving operations and overlapped the untraced benchmark on this host. Time-limited path searches allow the traffic in repeated rooms to diverge.
+
+| Workload, before → final | Mean tick (ms) | Over 33.3 ms | Over 50 ms | Over 100 ms | Worst tick (ms) | Worst NPC AI (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Full day | 8.05 → 7.68 | 183 → 165 | 77 → 61 | 10 → 15 | 177.7 → 188.6 | 109.8 → 178.3 |
+| Full day with driver timers | 6.99 → 6.34 | 115 → 76 | 54 → 31 | 10 → 6 | 179.6 → 195.2 | 133.0 → 173.7 |
+| Crowded save with room trace | 6.62 → 6.14 | 7 → 6 | 2 → 2 | 1 → 0 | 115.2 → 67.2 | 43.9 → 56.0 |
+
+The largest individual curb decision in the traced pair went from 24.8 ms to 3.3 ms and the largest oncoming check went from 13.6 ms to 21.5 ms. The largest junction-pass search went from 144.1 ms to 22.1 ms after the pavement change. The full-day trace ended with 217 people and 300 vehicles before and 195 people and 291 vehicles after. The slowest updated tick took 195.2 ms, including 162.7 ms in Towing and 29.1 ms in Contacts and trailers. It had 0.0 ms of recorded garbage collection overlap. The heavy wrecker spent 162.2 ms in its loaded haul operation. That interval preceded the signal and junction checks. The shipping trace adds markers for loaded-junction exit checks, locating the yard approach and starting the loaded road route.
+
 ## Repeating the audit
 
 Run the regular flatbed service and turn regressions with `node --import tsx scripts/npc-tow.ts`.

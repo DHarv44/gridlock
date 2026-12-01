@@ -368,8 +368,7 @@ function avoidHeadOn(w: World, v: Vehicle, dt: number, turn?: DriveState): boole
     if (forwardSpeed(b) < 1) return false;
     let soonest = 2.5;
     w.vehiclesNear(b.x, b.y, 100, other => {
-      if (other === v || !occupiesRoad(other) || forwardSpeed(other.body) < 1 ||
-          Math.cos(other.body.angle - b.angle) > -0.85) return;
+      if (other === v || other.body.vx * other.body.vx + other.body.vy * other.body.vy < 1) return;
       const dx = other.body.x - b.x, dy = other.body.y - b.y;
       const vx = b.vx - other.body.vx, vy = b.vy - other.body.vy;
       const along = dx * ax + dy * ay, closing = vx * ax + vy * ay;
@@ -377,6 +376,7 @@ function avoidHeadOn(w: World, v: Vehicle, dt: number, turn?: DriveState): boole
       const t = along / closing;
       if (t >= soonest || Math.abs((dy - t * vy) * ax - (dx - t * vx) * ay) >
           (v.spec.width + other.spec.width) / 2 + 0.25) return;
+      if (!occupiesRoad(other) || forwardSpeed(other.body) < 1 || Math.cos(other.body.angle - b.angle) > -0.85) return;
       soonest = t;
       meeting = {other, ax, ay, lastMoving: w.time, side: b.y * ax - b.x * ay + (v.spec.width + other.spec.width) / 4 + 0.55};
     });
@@ -507,7 +507,10 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   }
   if (resolveStandoff(w,v,dt)) { d.why = 'head-on standoff'; return; }
   const turn = d.pts[0] && !d.pts[0].axis ? d : undefined;
-  if (avoidHeadOn(w, v, dt, turn)) {
+  w.traceStep?.(p.id, 'Check oncoming traffic');
+  const avoiding = avoidHeadOn(w, v, dt, turn);
+  w.traceStep?.(p.id, 'Follow drive route');
+  if (avoiding) {
     d.stuckT = d.reverseT = 0;
     d.why = 'head-on avoidance';
     return;
@@ -800,7 +803,9 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   }
   if (v.parkingTarget?.lot !== goal?.lot || panic) delete v.parkingTarget;
   if (goal && !goal.publicLot && !held && !d.borrowedLane && pt.axis && Math.hypot(P.x - goal.pullOver.x, P.y - goal.pullOver.y) < CURB_APPROACH_RADIUS) {
+    w.traceStep?.(p.id, 'Choose curb parking');
     const spot = v.parkingTarget = cruisingCurb(w, v, goal);
+    w.traceStep?.(p.id, 'Follow curb approach');
     if (spot) {
       tx = spot.x; ty = spot.y;
       // Check the path into the reserved bay. A queue further along the travel
@@ -943,9 +948,22 @@ function planDriveRoute(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
   if (tow) {
     // A stationary obstruction can justify circling the block. Drivers
     // waiting their turn at a signal should not make a street expensive.
+    const blockedNodes = new Set<number>();
     for (const other of w.vehicles.values()) {
-      if (other === v || other.towedBy === v.id || other === opts.pickup || (other.seats[0] && !playerBlocksLane(w, other)) || !occupiesRoad(other) ||
+      if (other === v || other.towedBy === v.id || other === opts.pickup || !occupiesRoad(other) ||
           Math.hypot(other.body.vx, other.body.vy) > 0.6) continue;
+      if (other.seats[0] && !playerBlocksLane(w, other)) {
+        const driver = w.peds.get(other.seats[0])?.ai?.drive;
+        if (driver?.why === 'head-on standoff' && driver.stoppedSince !== undefined && w.time-driver.stoppedSince >= 6) {
+          const node = w.map.nearestNode(other.body.x, other.body.y);
+          if (!blockedNodes.has(node.id) && Math.abs(other.body.x-node.x) <= node.wv/2 &&
+              Math.abs(other.body.y-node.y) <= node.wh/2) {
+            blockedNodes.add(node.id);
+            for (const id of node.segs) delays.set(id,(delays.get(id) ?? 0) + 120);
+          }
+        }
+        continue;
+      }
       const {seg} = w.map.nearestSegment(other.body.x, other.body.y);
       const across = seg.axis === 'h' ? other.body.y - seg.y0 : other.body.x - seg.x0;
       if (Math.abs(across) > seg.lanes * LANE_W + other.spec.width / 2) continue;
@@ -987,15 +1005,16 @@ function towCrossing(w: World, v: Vehicle, d: DriveState, seg: Segment, entry: L
   return {exit: start, path, outgoing};
 }
 
-// Keep a diversion through the next blocks until we reach the pickup street.
+// Keep a diversion until the original pickup or drop-off street is reached.
 // The service still owns the original pickup and its reserved impound bay.
-interface TowDiversion { pickup: Vehicle; tx: number; ty: number; destination: Segment }
+interface TowDiversion { car: Vehicle; tx: number; ty: number; destination: Segment }
 const towDiversions = new WeakMap<DriveState, TowDiversion>();
 const towWaits = new WeakMap<DriveState, { node: RoadNode; blocker: Vehicle; since: number; seen: number }>();
 
 function divertFlatbed(w: World, v: Vehicle, d: DriveState, entry: LanePoints, incoming: Segment,
     blocked: Segment, goal: DriveGoal, tx: number, ty: number) {
-  const pickup = goal.pickup, blocker = d.blocker && w.vehicles.get(d.blocker);
+  const pickup = goal.pickup ?? (v.spec.id === 'towtruck' ? goal.load : undefined);
+  const blocker = d.blocker && w.vehicles.get(d.blocker);
   if (!pickup || v.wheelLoad || !blocker || blocker === pickup || Math.hypot(blocker.body.vx, blocker.body.vy) > 0.5) return;
   const node = entry.to;
   // An occupied car waiting upstream of its own stop line is a normal queue.
@@ -1040,7 +1059,7 @@ function divertFlatbed(w: World, v: Vehicle, d: DriveState, entry: LanePoints, i
   d.route = route;
   towCorners.delete(d);
   towWaits.delete(d);
-  towDiversions.set(d, {pickup, tx, ty, destination});
+  towDiversions.set(d, {car: pickup, tx, ty, destination});
 }
 
 // Legal stops take precedence over passing and deadlock recovery. Measure at
@@ -1083,7 +1102,7 @@ function towTrafficStop(w: World, v: Vehicle, d: DriveState, dt: number, goal: D
   let cap = signed || red || yieldAtLine ? Math.sqrt(5 * Math.max(0,bumper-0.4)) : Infinity;
   // A stopped vehicle across the road can block the truck well before
   // the stop line. Let the road controller pass it while there is braking room.
-  const obstruction = goal.pickup && other && other !== goal.pickup &&
+  const obstruction = (goal.pickup || (goal.load && v.spec.id === 'towtruck')) && other && other !== (goal.pickup ?? goal.load) &&
     Math.hypot(other.body.vx, other.body.vy) < 0.5;
   if ((goal.returning || obstruction) && !queued && cap > Math.max(3, speed + 1)) return false;
   cap = Math.min(cap, lead.cap);
@@ -1118,7 +1137,7 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
     d.blocker = undefined;
   }
   let diversion = v.recoveryDriver ? towDiversions.get(d) : undefined;
-  if (diversion && (diversion.pickup !== opts.pickup || diversion.tx !== tx || diversion.ty !== ty ||
+  if (diversion && (diversion.car !== (opts.pickup ?? opts.load) || diversion.tx !== tx || diversion.ty !== ty ||
       d.route.length < 2 || (d.route.length === 2 && w.map.nearestSegment(P.x, P.y).seg === diversion.destination))) {
     towDiversions.delete(d);
     diversion = undefined;

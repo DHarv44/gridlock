@@ -1247,3 +1247,28 @@ for (const scenario of ['clear lane', 'blocked exit', 'all exits blocked']) {
   assert(city.vehicles.has(bed.id) && city.vehicles.has(abandoned.id));
 }
 console.log('A blocked flatbed yields the pickup and retains its map marker.');
+
+// One block upstream, price a junction held by two opposed drivers. A signal
+// wait and a newly reported standoff still take the direct route.
+{
+  const scene = new World(1337);
+  scene.time = 45;
+  const junction = scene.map.nearestNode(1123,850);
+  const truck = spawnVehicle(scene,vehicleIndex('towtruck'),junction.x-113,junction.y+1.8,0);
+  const driver = spawnPed(scene,pedIndex('civilian'),truck.body.x,truck.body.y);
+  seatPed(scene,driver,truck,0);
+  truck.recoveryDriver = driver.id;
+  const van = spawnVehicle(scene,vehicleIndex('van'),junction.x+157,junction.y+1.8,0);
+  const cab = spawnVehicle(scene,vehicleIndex('taxi'),junction.x+2,junction.y,-0.3);
+  const other = spawnPed(scene,pedIndex('civilian'),cab.body.x,cab.body.y);
+  seatPed(scene,other,cab,0);
+  const reported = other.ai!.drive = newDrive(scene,cab);
+  scene.rebuildHashes();
+  for (const [reason,seconds,direct] of [['light',20,true],['head-on standoff',1,true],['head-on standoff',20,false]] as const) {
+    reported.why = reason;
+    reported.stoppedSince = scene.time-seconds;
+    driver.ai!.drive = newDrive(scene,truck);
+    driveTo(scene,truck,driver,van.body.x,van.body.y,1/30,{stopAt:4,ram:false,pickup:van});
+    assert.equal(driver.ai!.drive.route.includes(junction.id),direct,reason+' for '+seconds+' seconds');
+  }
+}

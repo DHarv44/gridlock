@@ -8,7 +8,7 @@ import { exitClear, mayEnter, obstructedTurn, occupiesRoad } from './junctions';
 
 type Point = DriveState['pts'][number];
 const bows = [0, LANE_W, -LANE_W, 2 * LANE_W, -2 * LANE_W];
-const searches = new WeakMap<DriveState, { from: Point; end: Point; lane: number; bow: number }>();
+const searches = new WeakMap<DriveState, { from: Point; end: Point; lane: number; bow: number; entry: number }>();
 // Stagger retries after an optional passing search fails. Cruise continues
 // checking the ordinary crossing, signals and traffic every tick.
 const failed = new WeakMap<DriveState, { from: Point; end: Point; x: number; y: number; angle: number; until: number }>();
@@ -30,22 +30,47 @@ function roundBends(start: Point, points: Point[]): Point[] {
   return bend;
 }
 
-// Test the swept corners of the vehicle. A lane centre can be on asphalt
-// while a van's outside wheels cut the corner onto the sidewalk.
-function staysOnRoad(w: World, v: Vehicle, points: Point[]) {
-  let from: Point = v.body;
-  for (const to of points) {
-    const dx = to.x - from.x, dy = to.y - from.y, len = Math.hypot(dx, dy);
-    if (len < 0.05) continue;
-    const ax = dx / len, ay = dy / len, steps = Math.ceil(len);
-    for (let i = 1; i <= steps; i++) {
-      const x = from.x + dx * i / steps, y = from.y + dy * i / steps;
-      for (const end of [-0.5, 0.5]) for (const side of [-0.5, 0.5]) {
-        if (!w.map.onRoad(x + ax * end * v.spec.length - ay * side * v.spec.width,
-          y + ay * end * v.spec.length + ax * side * v.spec.width)) return false;
-      }
+// Only pavement is static. Retain the progress of a stopped driver's road
+// checks. The stop line, obstacle positions and receiving traffic are still
+// evaluated before a detour can replace the normal route.
+interface PavementCheck { vehicle: Vehicle; points: Point[]; segment: number; sample: number }
+const pavementChecks = new WeakMap<DriveState, PavementCheck>();
+const PAVEMENT_SAMPLES = 8;
+const PASS_SLICE_MS = 0.75;
+
+function roadSamples(w: World, v: Vehicle, from: Point, to: Point, first: number, limit: number) {
+  const dx = to.x - from.x, dy = to.y - from.y, len = Math.hypot(dx,dy);
+  if (len < 0.05) return { used: 0, done: true, clear: true };
+  const ax = dx / len, ay = dy / len, steps = Math.ceil(len);
+  const lx = ax * v.spec.length / 2, ly = ay * v.spec.length / 2;
+  const wx = -ay * v.spec.width / 2, wy = ax * v.spec.width / 2;
+  const last = Math.min(steps, first + limit - 1);
+  for (let i = first; i <= last; i++) {
+    const x = from.x + dx * i / steps, y = from.y + dy * i / steps;
+    if (!w.map.onRoad(x-lx-wx,y-ly-wy) || !w.map.onRoad(x-lx+wx,y-ly+wy) ||
+        !w.map.onRoad(x+lx-wx,y+ly-wy) || !w.map.onRoad(x+lx+wx,y+ly+wy)) {
+      return { used: i-first+1, done: true, clear: false };
     }
-    from = to;
+  }
+  return { used: last-first+1, done: last === steps, clear: true };
+}
+
+function staysOnRoad(w: World, v: Vehicle, d: DriveState, points: Point[], deadline: number): boolean | undefined {
+  // A creeping car changes the first leg. The rest of the checked bend can
+  // still be reused when every waypoint matches. Never cache live traffic.
+  if (!roadSamples(w,v,v.body,points[0],1,Infinity).clear) return false;
+  let check = pavementChecks.get(d);
+  if (!check || check.vehicle !== v || check.points.length !== points.length ||
+      points.some((p,i) => p.x !== check!.points[i].x || p.y !== check!.points[i].y)) {
+    check = {vehicle: v, points, segment: 1, sample: 1};
+    pavementChecks.set(d,check);
+  }
+  while (check.segment < points.length) {
+    const sample = roadSamples(w,v,points[check.segment-1],points[check.segment],check.sample,PAVEMENT_SAMPLES);
+    if (!sample.clear) { pavementChecks.delete(d); return false; }
+    if (sample.done) { check.segment++; check.sample = 1; }
+    else check.sample += sample.used;
+    if (performance.now() >= deadline && check.segment < points.length) return;
   }
   return true;
 }
@@ -118,12 +143,12 @@ export function planJunctionPass(w: World, v: Vehicle, d: DriveState, signalHold
   // Prefer lanes on our side first, then the closest opposing travel lane.
   const offsets = Array.from({length: seg.lanes * 2}, (_, i) => (i - seg.lanes + 0.5) * LANE_W)
     .sort((a, b) => Number(a < 0) - Number(b < 0) || Math.abs(a - lateral) - Math.abs(b - lateral));
-  // Try one bend (up to three entry positions) per update. Resume from the
-  // same approach or start over if the route changed. Only indices survive
-  // between ticks: traffic, priority and the swept path are checked live.
+  // Try one bend per update. Resume at the current entry or pavement sample
+  // when the slice expires, then recheck traffic and priority before committing.
   const saved = searches.get(d);
   const cursor = saved?.from === d.pts[0] && saved.end === end ? saved : undefined;
-  let triedBend = false;
+  const deadline = performance.now() + PASS_SLICE_MS;
+  let triedLane = -1, triedBow = -1;
   for (let laneIndex = cursor?.lane ?? 0; laneIndex < offsets.length; laneIndex++) {
     const lane = offsets[laneIndex];
     const shift = lane - lateral;
@@ -155,11 +180,6 @@ export function planJunctionPass(w: World, v: Vehicle, d: DriveState, signalHold
     const heading = atLine ? Math.atan2(node.y - d.pts[0].y, node.x - d.pts[0].x) : v.body.angle;
     const firstBow = cursor?.lane === laneIndex ? cursor.bow : 0;
     for (let bowIndex = firstBow; bowIndex < bows.length; bowIndex++) {
-      if (triedBend) {
-        searches.set(d, { from: d.pts[0], end, lane: laneIndex, bow: bowIndex });
-        return false;
-      }
-      triedBend = true;
       const bow = bows[bowIndex];
       const curve = samples.map((p, i) => {
         const shift = bow * Math.sin(Math.PI * (i + 1) / samples.length);
@@ -181,7 +201,13 @@ export function planJunctionPass(w: World, v: Vehicle, d: DriveState, signalHold
       const line = atLine ? d.pts[0] : undefined;
       const hx = line?.axis === 'h' ? Math.sign(node.x - line.x) : 0;
       const hy = line?.axis === 'v' ? Math.sign(node.y - line.y) : 0;
-      for (const entryShift of line ? [0, LANE_W, -LANE_W] : [0]) {
+      const entries = line ? [0, LANE_W, -LANE_W] : [0];
+      const firstEntry = cursor?.lane === laneIndex && cursor.bow === bowIndex ? cursor.entry : 0;
+      for (let entry = firstEntry; entry < entries.length; entry++) {
+        searches.set(d, { from: d.pts[0], end, lane: laneIndex, bow: bowIndex, entry });
+        if (triedLane >= 0 && (triedLane !== laneIndex || triedBow !== bowIndex || performance.now() >= deadline)) return false;
+        triedLane = laneIndex; triedBow = bowIndex;
+        const entryShift = entries[entry];
         const stop = line && {...line, x: line.x - hy * entryShift, y: line.y + hx * entryShift};
         const anchors = curve.map((p, i) => {
           const offset = entryShift * Math.max(0, 1 - i / samples.length);
@@ -195,7 +221,9 @@ export function planJunctionPass(w: World, v: Vehicle, d: DriveState, signalHold
         // Steering smooths the lane change on a straight crossing. Leave space
         // between the sampled path and the obstacle for the body to track it.
         const margin = atLine && d.pts[0].axis === end.axis ? 0.7 : 0.25;
-        if (!staysOnRoad(w, v, sweep)) { reason = 'would leave pavement'; continue; }
+        const paved = staysOnRoad(w, v, d, sweep, deadline);
+        if (paved === undefined) return false;
+        if (!paved) { reason = 'would leave pavement'; continue; }
         if (obstructedTurn(w, v, node, sweep, true, margin)) { reason = 'vehicle in swept path'; continue; }
         if (stop && !mayEnter(w, v, node, stop.axis!, side, false, sweep)) { reason = 'junction priority'; continue; }
         if (entryShift && stop) {
@@ -211,7 +239,6 @@ export function planJunctionPass(w: World, v: Vehicle, d: DriveState, signalHold
           if (traffic) { reason = 'oncoming traffic at entry'; continue; }
         }
         // While waiting at the line, revalidate this bend first next tick.
-        searches.set(d, { from: d.pts[0], end, lane: laneIndex, bow: bowIndex });
         d.lastPass = undefined;
         if (stop) d.pts[0] = stop;
         const original = d.pts.splice(start, endIndex - start, ...path);

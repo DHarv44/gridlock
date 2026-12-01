@@ -1,7 +1,7 @@
 import type { YouState } from '../../../shared/protocol';
 import { offset } from '../ai/wheelLift';
 import { holdWrecker } from '../ai/wreckerManoeuvre';
-import { heavyHome, heavyRecovery, type HeavyRecovery } from './heavyRecovery';
+import { clearTowJunction, heavyHome, heavyRecovery, type HeavyRecovery } from './heavyRecovery';
 import { type Apron, driveways, insideApron } from '../../../shared/world/driveway';
 import { angleDiff } from '../../../shared/math';
 import { obbVsObb } from '../../../shared/sim/dynamic';
@@ -348,6 +348,10 @@ function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUni
   }
   const heavy = service.job.heavy;
   if (heavy) {
+    if (!tractor && clearTowJunction(w,truck,driver,heavy,fleets.get(w)!.regular.job?.truck,w.time-lastMove.at,dt)) {
+      service.job.clearance = 'clearing the junction for the flatbed';
+      return;
+    }
     const departing = heavy.phase === 'depart';
     const arriving = heavy.phase === 'haul' && Math.hypot(truck.body.x-yard.x,truck.body.y-yard.y) < 40;
     if ((departing || arriving) && !useHeavyGate(w,truck)) {

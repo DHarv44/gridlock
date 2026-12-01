@@ -1,5 +1,6 @@
 import { driveways, insideApron, type Apron } from '../../../shared/world/driveway';
 import { WORLD } from '../../../shared/world/worldSpec';
+import { Heap } from '../../../shared/heap';
 import { TICK_HZ } from '../../../shared/protocol';
 import type { Destination } from './commute';
 import { parkedAngle, parkingFits } from './parking';
@@ -241,12 +242,14 @@ function* searchMoves(w: World, v: Vehicle, e: Maneuver, nearby: Traffic,
   const resolution = e.docking ? 4 : 1;
   const steering = e.docking || e.curbAllowance !== undefined ? [0, -0.35, 0.35, -0.8, 0.8] : [0, -0.8, 0.8];
   type Node = { b: Body; cost: number; time: number; rank: number; parent?: Node; move?: Move };
-  const open: Node[] = [{ b: { ...v.body }, cost: 0, time: 0, rank: start }];
+  const nodes: Node[] = [{ b: { ...v.body }, cost: 0, time: 0, rank: start }];
+  // The previous stable sort popped the most recently added move on a tie.
+  const open = new Heap(true);
+  open.push(0, start);
   const seen = new Set<string>();
   let best = start, choice: Node | undefined;
-  search: for (let n = 0; n < maxExpansions && open.length && (precise || best > 0.9); n++) {
-    open.sort((a, b) => b.rank - a.rank);
-    const node = open.pop()!;
+  search: for (let n = 0; n < maxExpansions && open.size && (precise || best > 0.9); n++) {
+    const node = nodes[open.pop()[0]];
     for (const speed of speeds) for (const steer of steering) {
       // Expanding one node can run up to ten separate physics rollouts.
       if (sliceCandidates && (speed !== speeds[0] || steer !== steering[0])) nearby = yield;
@@ -267,7 +270,8 @@ function* searchMoves(w: World, v: Vehicle, e: Maneuver, nearby: Traffic,
         break search;
       }
       if (!e.completeTurn && remaining < best - 0.05) { best = remaining; choice = next; }
-      open.push(next);
+      open.push(nodes.length, next.rank);
+      nodes.push(next);
     }
     nearby = yield;
   }
@@ -1587,7 +1591,7 @@ export function startDetour(w: World, v: Vehicle, d: DriveState, blocker: Vehicl
 export function recovering(w: World, v: Vehicle, d: DriveState, dt: number): boolean {
   const plan = recoveries.get(d);
   if (!plan) return false;
-  if (run(w, v, plan, dt)) return true;
+  if (run(w, v, plan, dt, 'bounded')) return true;
   recoveries.delete(d);
   return false;
 }

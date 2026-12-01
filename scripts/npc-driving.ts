@@ -13,9 +13,11 @@ import { mock } from 'node:test';
 import { updateVehicles } from '../src/server/game/systems/movement';
 import { obbVsObb } from '../src/shared/sim/dynamic';
 import { pedIndex, vehicleIndex, weaponIndex } from '../src/shared/packs';
+import { SpatialHash } from '../src/server/game/spatial';
 import { World } from '../src/server/game/world';
 import { forwardSpeed, stepVehicle } from '../src/shared/sim/physics';
 import { cruise, newDrive, routeTo } from '../src/server/game/ai/driving';
+import { planJunctionPass } from '../src/server/game/ai/junctionPass';
 import { mayEnter, commitJunction, nextJunction } from '../src/server/game/ai/junctions';
 import { laneOf } from '../src/server/game/ai/route';
 import { giveWeapon, removeVehicle, seatPed, spawnPed, spawnVehicle } from '../src/server/game/factory';
@@ -1084,4 +1086,99 @@ for (const layout of ['clear', 'signal', 'T']) for (const model of ['sedan', 'va
   const parked = scene.registry.show(reg);
   assert(reg.slot && legallyParked(scene,parked),'offscreen traffic parks the entire rig clear of the road');
   assert.equal(parked.trailer,parked.body.angle);
+}
+
+// Exhaust the AI allowance before any drivers run. Moving traffic keeps its
+// controller and stopped civilians take turns even on consecutive late ticks.
+{
+  const scene = new World(1337);
+  const seg = scene.city.segs.find(s => s.axis === 'h' && s.x1-s.x0 > 100)!;
+  const lane = laneOf(scene,seg,1,0);
+  const drivers = Array.from({length: 5}, (_, i) => {
+    const car = spawnVehicle(scene,vehicleIndex('sedan'),lane.sx + 10 + 12*i,lane.sy,0);
+    const ped = spawnPed(scene,pedIndex('civilian'),car.body.x,car.body.y);
+    seatPed(scene,ped,car,0);
+    ped.ai!.task = 'drive';
+    ped.ai!.think = 20;
+    car.parkingTarget = {x: car.body.x + 12, y: car.body.y, angle: 0, lot: 0};
+    return {car, ped};
+  });
+  drivers[4].car.body.vx = 3;
+  let elapsed = 0;
+  const order: number[] = [];
+  const clock = mock.method(performance,'now',() => elapsed);
+  scene.traceStep = (id, name) => {
+    if (name === 'Pending walking routes') elapsed += 10;
+    if (name === 'Resume stopped driver') order.push(Number(id));
+  };
+  try {
+    const tick = () => { scene.time += 1/30; scene.rebuildHashes(); updateAi(scene,1/30); };
+    tick();
+    assert(drivers[4].ped.ai!.drive, 'the moving driver updates in the original tick');
+    assert(drivers.slice(0,4).every(({car,ped}) => car.ctl.handbrake && !ped.ai!.drive));
+    removeVehicle(scene,drivers[1].car);
+    for (let i=0; i<3; i++) tick();
+    assert.deepEqual(order, [drivers[0],drivers[2],drivers[3]].map(({ped}) => ped.id));
+  } finally { clock.mock.restore(); }
+}
+
+
+// A query spanning strip boundaries keeps row, column and insertion order.
+{
+  const grid = new SpatialHash<{ id: number }>();
+  const collect = () => {
+    const ids: number[] = [];
+    grid.query(0,0,256, v => ids.push(v.id));
+    return ids;
+  };
+  for (const [id,x,y] of [[1,256,0],[2,-256,0],[3,0,-16],[4,0,0],[5,0,0],[6,-257,0]]) {
+    grid.insert({id},x,y);
+  }
+  assert.deepEqual(collect(),[3,2,4,5,1]);
+  grid.clear();
+  grid.insert({id:7},-1,0);
+  assert.deepEqual(collect(),[7]);
+}
+
+
+// A van has to borrow a lane to get around a bus. Charge for each pavement
+// probe so that the turn spans several decisions on any test machine.
+{
+  const scene = new World(1337);
+  const junction = scene.city.nodes.find(n => !n.lights && n.segs.length === 4 && n.segs.some(id => {
+    const s = scene.city.segs[id];
+    return s.a === n.id && s.axis === 'h' && s.lanes === 1 && s.x1-s.x0 > 90;
+  }))!;
+  const outgoing = scene.city.segs[junction.segs.find(id => scene.city.segs[id].a === junction.id && scene.city.segs[id].axis === 'h')!];
+  const incoming = scene.city.segs[junction.segs.find(id => scene.city.segs[id].a === junction.id && scene.city.segs[id].axis === 'v')!];
+  const entry = laneOf(scene,incoming,-1,incoming.lanes-1), exit = laneOf(scene,outgoing,1,0);
+  const van = spawnVehicle(scene,vehicleIndex('van'),entry.ex,entry.ey+3,-Math.PI/2);
+  const driver = spawnPed(scene,pedIndex('civilian'),van.body.x,van.body.y);
+  seatPed(scene,driver,van,0);
+  const route = driver.ai!.drive = newDrive(scene,van);
+  route.serviceRoads = [incoming.id,outgoing.id];
+  scene.rebuildHashes(); cruise(scene,van,driver,1/30);
+  spawnVehicle(scene,vehicleIndex('bus'),exit.sx+6,exit.sy,0);
+  scene.rebuildHashes();
+  let elapsed = 0, checks = 0, peak = 0, approvals = 0;
+  const onRoad = scene.map.onRoad.bind(scene.map);
+  const clock = mock.method(performance,'now',() => elapsed);
+  const pavement = mock.method(scene.map,'onRoad',(x: number,y: number) => {
+    checks++; elapsed += 0.03;
+    return onRoad(x,y);
+  });
+  try {
+    for (let i=0; i<180 && approvals<2; i++) {
+      scene.time += 1/30;
+      checks = 0;
+      if (planJunctionPass(scene,van,route,false)) approvals++;
+      peak = Math.max(peak,checks);
+    }
+    assert.equal(approvals,2,'finish the bend and revalidate it at the line');
+    assert(peak > 0 && peak <= 48,'bound the pavement work of each decision');
+    const car = spawnVehicle(scene,vehicleIndex('sedan'),exit.sx+20,2*junction.y-exit.sy,Math.PI);
+    car.body.vx = -8;
+    scene.time += 1/30; scene.rebuildHashes();
+    assert.equal(planJunctionPass(scene,van,route,false),false,'check new oncoming traffic before committing');
+  } finally { pavement.mock.restore(); clock.mock.restore(); }
 }

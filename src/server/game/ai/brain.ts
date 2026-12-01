@@ -21,7 +21,24 @@ import { armBest, arrest, attack, extinguish, flee, returnToVehicle, revive, set
 /** Benchmark hook around perception and task execution for a walker starting in wander. */
 export type TraceWalk = (p: Ped, start: number, end: number) => void;
 
+// Once normal AI work has used its share of a room tick, stationary cars entering
+// or leaving parking can hold the brake until their next decision. Keep their order across ticks.
+const STOPPED_DRIVER_BUDGET_MS = 5;
+const stoppedDriverQueues = new WeakMap<World, Map<Ped, Vehicle>>();
+
+function canWaitAtRest(p: Ped, v: Vehicle): boolean {
+  return (v.departureBay !== undefined || !!v.parkingTarget) && v.seats[0] === p.id &&
+    p.vehicle === v.id && p.seat === 0 && p.spec.behaviour === 'civilian' && p.ai?.task === 'drive' &&
+    p.ai.panicT <= 0 && !p.duty && !p.ai.squad && !p.ai.crew && !v.serviceGoal && !v.publicService &&
+    !v.recoveryDriver && !v.feeder && !v.spec.hitch && !v.spec.fifthWheel && !v.wrecked &&
+    v.burning < 0 && v.spec.movement === 'wheels' && v.body.vx * v.body.vx + v.body.vy * v.body.vy < 0.06 ** 2;
+}
+
 export function updateAi(w: World, dt: number, traceWalk?: TraceWalk): void {
+  const deadline = performance.now() + STOPPED_DRIVER_BUDGET_MS;
+  let queue = stoppedDriverQueues.get(w);
+  if (!queue) stoppedDriverQueues.set(w, queue = new Map());
+  let giveOldestTurn = queue.size > 0;
   w.traceStep?.('room', 'Pending walking routes');
   advanceFootRoutes(w);
   for (const p of w.peds.values()) {
@@ -63,9 +80,28 @@ export function updateAi(w: World, dt: number, traceWalk?: TraceWalk): void {
     }
     w.traceStep?.(p.id, (p.vehicle ? 'Vehicle task ' : 'Foot task ') + ai.task);
     if (p.commute && (p.vehicle || ai.task !== 'wander')) interruptCommute(p);
+    if (service && canWaitAtRest(p, service) && (queue.size > 0 || performance.now() >= deadline)) {
+      queue.set(p, service);
+      service.ctl.throttle = service.ctl.steer = 0;
+      service.ctl.handbrake = true;
+      continue;
+    }
+    queue.delete(p);
     if (p.vehicle) vehicleTask(w, p, dt);
     else footTask(w, p, dt);
     if (walkStart !== undefined) traceWalk!(p, walkStart, performance.now());
+  }
+  for (const [p, v] of queue) {
+    if (w.peds.get(p.id) !== p || p.dead || p.down > 0 || (p.stagger ?? 0) > 0 || p.player ||
+        w.vehicles.get(p.vehicle) !== v || !canWaitAtRest(p, v)) {
+      queue.delete(p);
+      continue;
+    }
+    if (!giveOldestTurn && performance.now() >= deadline) break;
+    giveOldestTurn = false;
+    queue.delete(p);
+    w.traceStep?.(p.id, 'Resume stopped driver');
+    vehicleTask(w, p, dt);
   }
 }
 

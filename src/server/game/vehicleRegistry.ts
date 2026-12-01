@@ -91,7 +91,7 @@ export class VehicleRegistry {
       if (r?.towReservation === bay && this.records.get(r.vin) === r && accepts(r)) yield r;
     }
   }
-  availableParking(spec: VehicleSpec, index: number, vin?: string) {
+  availableParking(spec: VehicleSpec, index: number, vin?: string, otherTargets?: ReadonlySet<number>) {
     const pose = parkingFootprint(this.w, spec, index);
     if (!pose) return;
     const call = this.towClaims.get(index);
@@ -100,6 +100,10 @@ export class VehicleRegistry {
     for (const i of pose.spaces) {
       const owner = this.atSlot('parking:' + i);
       if (owner && owner.vin !== vin) return;
+      if (otherTargets) {
+        if (otherTargets.has(i)) return;
+        continue;
+      }
       for (const v of this.w.vehicles.values()) {
         const t = v.parkingTarget;
         if (t && v.vin !== vin && (t.index === i || t.spaces?.includes(i))) return;

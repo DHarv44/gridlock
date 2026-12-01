@@ -17,6 +17,8 @@ export interface HeavyRecovery {
   from?: Pose; entry?: Pose; atGate?: boolean; atPickupGate?: boolean;
   exit?: { goals: Pose[]; tried: number; lastMove: Pose; movedAt: number };
   nextExitCheck?: number;
+  nextYieldCheck?: number;
+  junctionYield?: { goals: Pose[]; index: number; started: number; cleared?: number; waiting: Vehicle };
 }
 
 const dist = (a: Pose, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -96,6 +98,45 @@ function junctionExits(w: World, truck: Vehicle, car: Vehicle, yard: Yard): Pose
     return [{ goal, score: alignment * 18 + dist(goal, yard) }];
   });
   return exits.sort((a, b) => a.score - b.score).map(e => e.goal);
+}
+
+// A unit staging near its call can occupy the box while the flatbed waits at
+// the line. Give the truck in the box one checked movement at a time.
+export function clearTowJunction(w: World, truck: Vehicle, driver: Ped, job: HeavyRecovery,
+  waiting: Vehicle | undefined, stationaryFor: number, dt: number): boolean {
+  let move = job.junctionYield;
+  if (move && move.waiting !== waiting) { delete job.junctionYield; move = undefined; }
+  if (!waiting || truck.wheelLoad) return false;
+  if (!move) {
+    if (stationaryFor < 3 || w.time < (job.nextYieldCheck ?? 0) || (job.phase !== 'approach' && job.phase !== 'stage')) return false;
+    const queued = w.peds.get(waiting.seats[0])?.ai?.drive;
+    if (queued?.why !== 'yielding at junction' || queued.blocker !== truck.id ||
+        queued.sampledAt !== w.time || Math.hypot(waiting.body.vx, waiting.body.vy) > 0.6 ||
+        Math.hypot(truck.body.vx, truck.body.vy) > 0.6) return false;
+    const n = w.map.nearestNode(waiting.body.x, waiting.body.y);
+    if (!obbVsObb({ ...truck.body, hl: truck.spec.length / 2, hw: truck.spec.width / 2 },
+        { x: n.x, y: n.y, angle: 0, hl: n.wv / 2, hw: n.wh / 2 })) return false;
+    const exits = n.segs.flatMap(id => {
+      const road = w.city.segs[id], lane = laneOf(w,road,road.a === n.id ? 1 : -1,0);
+      const goal = offset({ x: lane.sx, y: lane.sy, angle: Math.atan2(lane.hy,lane.hx) }, truck.spec.length / 2 + 2);
+      if (!clearBody(w,truck,goal)) return [];
+      return [{ goal, score: dist(truck.body,goal) + 4 * Math.abs(angleDiff(truck.body.angle,goal.angle)) }];
+    });
+    job.nextYieldCheck = w.time + 1;
+    if (!exits.length) return false;
+    move = job.junctionYield = { goals: exits.sort((a,b) => a.score-b.score).map(e => e.goal), index: 0, started: w.time, waiting };
+    job.phase = 'approach'; delete job.goal; driver.ai!.drive = null;
+  }
+  if (move.cleared !== undefined) {
+    if (w.time-move.cleared >= 4) { delete job.junctionYield; return false; }
+    holdWrecker(truck);
+  } else if (manoeuvre(w,truck,move.goals[move.index],dt)) move.cleared = w.time;
+  else if (w.time-move.started > 12) {
+    move.index++;
+    if (move.index === move.goals.length) { delete job.junctionYield; return false; }
+    move.started = w.time;
+  }
+  return true;
 }
 
 export function heavyHome(w: World, yard: Yard, truck: Vehicle, driver: Ped, dt: number, standby = yard.standby) {
@@ -236,6 +277,7 @@ export function heavyRecovery(w: World, yard: Yard, truck: Vehicle, car: Vehicle
       return false;
     }
     case 'haul': {
+      w.traceStep?.(truck.spec.id, 'Check loaded junction exits');
       if (!job.exit && (job.nextExitCheck === undefined || (stationaryFor > 4 && w.time >= job.nextExitCheck))) {
         job.nextExitCheck = w.time + 5;
         if (!clearBody(w, car, car.body, truck) || stationaryFor > 4) {
@@ -263,6 +305,7 @@ export function heavyRecovery(w: World, yard: Yard, truck: Vehicle, car: Vehicle
         }
         return false;
       }
+      w.traceStep?.(truck.spec.id, 'Locate yard approach with load');
       const { pose, seg, lane } = street(w, yard);
       // Start the turn upstream of the assigned row. A rig already alongside
       // the near row needs to straighten before its trailing axle can follow.
@@ -274,6 +317,7 @@ export function heavyRecovery(w: World, yard: Yard, truck: Vehicle, car: Vehicle
       const nextDoor = car.spec.hitchAs && dist(b,pose) < 40 &&
         (road.a === seg.a || road.b === seg.a || road.a === seg.b || road.b === seg.b);
       if (!nextDoor && ((dist(b, pose) > 23 && dist(b,entry) > 7) || road !== seg)) {
+        w.traceStep?.(truck.spec.id, 'Start loaded road route');
         driveTo(w, truck, driver, entry.x, entry.y, dt, { stopAt: 2, ram: false, speed: 8, load: car, frontage: seg });
         return false;
       }

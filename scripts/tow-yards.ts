@@ -15,8 +15,9 @@ import { heavyHome, heavyRecovery, type HeavyRecovery } from '../src/server/game
 import { forkDistance, offset } from '../src/server/game/ai/wheelLift';
 import { towAxle } from '../src/shared/sim/wheelLift';
 import { laneOf } from '../src/server/game/ai/route';
+import { obbVsObb } from '../src/shared/sim/dynamic';
 import { rectContains } from '../src/shared/math';
-import { reserveTowCorner, yieldToFlatbed } from '../src/server/game/ai/manoeuvres';
+import { cancelDeparture, reserveTowCorner, yieldToFlatbed } from '../src/server/game/ai/manoeuvres';
 import { buildSnapshot } from '../src/server/game/systems/snapshot';
 import type { Player } from '../src/server/game/entities';
 import { drawTow, drawTractor, drawYard } from '../src/client/hud/impoundIcon';
@@ -218,4 +219,46 @@ for (const v of trucks) {
  }
  assert(home,[towStatus(w),towStatus(w,true)].join(' | '));
  console.log('Both canceled calls remained on the map and returned from the obstructed street.');
+}
+
+// Recreate the Bayhaven stop-line and diagonal wrecker poses after both trucks
+// have left their yards with real assignments. Run the usual controllers afterward.
+{
+  const scene = new World(1337);
+  const n = scene.map.nearestNode(1209, 850);
+  const van = spawnVehicle(scene, vehicleIndex('van'), n.x+182.24, n.y-157.02, -2.12, 3, {owner:'test:van'});
+  const ambulance = spawnVehicle(scene, vehicleIndex('ambulance'), n.x-27.55, n.y+14.2, Math.PI/2, 3, {owner:'test:ambulance'});
+  const small = scene.registry.get(van)!, large = scene.registry.get(ambulance)!;
+  const tick = () => {
+    scene.time += dt; scene.rebuildHashes(); updateTowing(scene,dt); updateVehicles(scene,dt);
+    scene.rebuildHashes();
+  };
+  for (let i=0; i<90/dt && !towStatus(scene,true).includes(': approach,'); i++) {
+    tick(); resolveContacts(scene);
+  }
+  const bay = small.towReservation, heavyBay = large.towReservation;
+  assert(bay !== undefined && heavyBay !== undefined, 'both units leave with distinct calls');
+  const flat = [...scene.vehicles.values()].find(v => v.recoveryDriver && v.spec.id === 'towtruck')!;
+  const heavy = [...scene.vehicles.values()].find(v => v.recoveryDriver && v.spec.id === 'wrecker')!;
+  for (const [v, dx, dy, angle] of [[flat,-12.42,1.8,0], [heavy,-4.34,0.40,-2.686]] as const) {
+    cancelDeparture(v); scene.peds.get(v.seats[0])!.ai!.drive = null;
+    Object.assign(v.body,{ x:n.x+dx, y:n.y+dy, angle, vx:0, vy:0, av:0 });
+  }
+  let yielded = false, cleared = false;
+  for (let i=0; i<420/dt && !small.slot; i++) {
+    tick();
+    if (!cleared) {
+      yielded ||= towStatus(scene).includes('blocking entity #'+heavy.id);
+      assert.equal(small.towReservation, bay);
+      assert.equal(large.towReservation, heavyBay);
+      assert(!obbVsObb({...flat.body,hl:flat.spec.length/2,hw:flat.spec.width/2},
+        {...heavy.body,hl:heavy.spec.length/2,hw:heavy.spec.width/2}), 'leave room between both wreckers');
+      cleared = flat.body.x > n.x + n.wv/2 + flat.spec.length/2;
+      if (i > 40/dt) assert(cleared,'clear the junction within 40 seconds');
+    }
+    resolveContacts(scene);
+  }
+  assert(yielded && cleared, 'clear the diagonal wrecker after yielding at the stop line');
+  assert.equal(small.slot,'parking:'+bay,'deliver the original van into its reserved bay');
+  console.log('Both wreckers cleared the standoff and the original van reached its reserved bay.');
 }
