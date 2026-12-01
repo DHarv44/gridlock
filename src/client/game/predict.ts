@@ -2,7 +2,7 @@
 import { PEDS, PLAYER_ARCHETYPE, VEHICLES } from '../../shared/packs';
 import { BTN, type InputMsg, Mode, VF, type YouState } from '../../shared/protocol';
 import { type Body, type Controls, copyBody, DT, emptyControls, newBody, PED_RADIUS, SPRINT, stepFoot, stepTrailer, stepVehicle, wearOf } from '../../shared/sim/physics';
-import { blockBy, type Obb } from '../../shared/sim/dynamic';
+import { blockBy, bump, type Obb, obbVsObb } from '../../shared/sim/dynamic';
 import { flies, floats } from '../../shared/sim/kinds';
 import type { StreetPropsView } from '../render/breakables';
 import type { CityMap } from '../../shared/world/city';
@@ -30,6 +30,8 @@ export class Predictor {
   /** Other vehicles where they're drawn (set by the game each tick): the predicted car or ped stops
    *  at them instead of running into them until the server pulls it back out. */
   obstacles: Obb[] = [];
+  /** A scratch body standing in for the vehicle you bump. */
+  private other: Body = newBody(0, 0);
   /** Street props (render/breakables.ts): your car knocks them over at once, or stops at them when
    *  too slow, the same way the server does. */
   furniture: StreetPropsView | null = null;
@@ -63,7 +65,16 @@ export class Predictor {
     if (this.mode === Mode.Driver && this.vtype >= 0) {
       const spec = VEHICLES[this.vtype];
       stepVehicle(b, spec, c, DT, this.world, true, this.onRoad, this.wear);
-      blockBy(b, { hl: spec.length / 2, hw: spec.width / 2 }, this.obstacles, this.vid);
+      // Other vehicles: the same bump the server gives you (shared/sim/dynamic.ts), against a
+      // stand-in for the other car (the server moves the real one; we'll see that in a snapshot).
+      for (const o of this.obstacles) {
+        if (o.id === this.vid || !o.heft) continue;
+        const h = obbVsObb({ x: b.x, y: b.y, angle: b.angle, hl: spec.length / 2, hw: spec.width / 2 }, o);
+        if (!h) continue;
+        const other = this.other;
+        other.x = o.x; other.y = o.y; other.angle = o.angle; other.vx = o.vx ?? 0; other.vy = o.vy ?? 0; other.av = 0;
+        bump(b, spec, other, o.heft, h);
+      }
       const f = this.furniture;
       if (f && !floats(spec) && !(flies(spec) && b.alt > 1)) {
         f.props.meet(b, spec.length / 2, spec.width / 2, (i) => f.standing(i), (i, a) => f.knock(i, a));

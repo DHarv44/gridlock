@@ -345,6 +345,18 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
     const cur = w.city.nodes[d.route[0]];
     const nxt = d.route[1] !== undefined ? w.city.nodes[d.route[1]] : null;
     gx = cur.x; gy = cur.y;
+    // At the junction nearest the target but still too far off to head straight for it (a long
+    // block): on along the street to the point of it nearest the target, not round in circles at
+    // the junction.
+    if (!nxt) {
+      const near = w.map.nearestSegment(T.x, T.y);
+      const s = near.seg, t = near.t;
+      const sx = s.ux !== undefined ? s.x0 + s.ux * t : s.axis === 'h' ? s.x0 + t : s.x0;
+      const sy = s.uy !== undefined ? s.y0 + s.uy * t : s.axis === 'h' ? s.y0 : s.y0 + t;
+      // At the junction, or already on the way from it (no further from that point than it is).
+      const toS = Math.hypot(sx - P.x, sy - P.y);
+      if (Math.hypot(cur.x - P.x, cur.y - P.y) < 12 || toS <= Math.hypot(sx - cur.x, sy - cur.y) + 4) { gx = sx; gy = sy; }
+    }
     // Keep to the right-hand lane of the segment ahead.
     const seg = nxt ? segBetween(w, cur.id, nxt.id) : null;
     if (seg && nxt) {

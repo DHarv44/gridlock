@@ -22,9 +22,9 @@ const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAI
 let seed = 7;
 const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 
-interface Run { corrections: number[]; snaps: number; worst: number; top: number; starved: number }
+interface Run { corrections: number[]; snaps: number; worst: number; top: number; starved: number; hit?: boolean }
 
-function drive(label: string, seconds: number, lag: number, jitter: number, serverLate: number, hitch: number): Run {
+function drive(label: string, seconds: number, lag: number, jitter: number, serverLate: number, hitch: number, crash = false): Run {
   seed = 7;
   const room = new Room('NETC', 4242);
   room.stop();
@@ -46,6 +46,10 @@ function drive(label: string, seconds: number, lag: number, jitter: number, serv
     .sort((a, b) => Math.hypot(a.x0 - cx, a.y0 - cy) - Math.hypot(b.x0 - cx, b.y0 - cy))[0];
   const startX = road.x0 + (road.axis === 'h' ? 10 : 2), startY = road.y0 + (road.axis === 'v' ? 10 : 2), startA = road.axis === 'h' ? 0 : Math.PI / 2;
   const car = spawnVehicle(w, vehicleIndex('sedan'), startX, startY, startA);
+  // `crash`: a car parked in the lane 60 m on, a little off centre (a glancing blow, so a spin).
+  const along = (m: number, side: number) => road.axis === 'h' ? { x: startX + m, y: startY + side } : { x: startX - side, y: startY + m };
+  const parkAt = along(60, -1.6);
+  const parked = crash ? spawnVehicle(w, vehicleIndex('sedan'), parkAt.x, parkAt.y, startA) : null;
   let lastReset = 0;
   seatPed(w, me, car, 0);
   // The client.
@@ -68,13 +72,14 @@ function drive(label: string, seconds: number, lag: number, jitter: number, serv
         if (!pl.queue.length && now > 3000) run.starved++;
         room.tick();
         // Nobody else in town (the population keeps parking cars and walking people in).
-        for (const id of [...w.vehicles.keys()]) if (id !== car.id) w.vehicles.delete(id);
+        for (const id of [...w.vehicles.keys()]) if (id !== car.id && id !== parked?.id) w.vehicles.delete(id);
         for (const id of [...w.peds.keys()]) if (id !== me.id) w.peds.delete(id);
         // Back to the start of the road now and then, before it runs out (not counted: a teleport).
         if (now - lastReset > 5000) {
           lastReset = now;
           car.body.x = startX; car.body.y = startY; car.body.angle = startA; car.body.vx = car.body.vy = car.body.av = 0;
-          car.hp = car.spec.hp; car.burning = -1;
+          car.hp = car.spec.hp; car.burning = -1; me.hp = 100;
+          if (parked) { Object.assign(parked.body, { x: parkAt.x, y: parkAt.y, angle: startA, vx: 0, vy: 0, av: 0 }); parked.hp = parked.spec.hp; parked.burning = -1; }
         }
       }
       nextServer = now + 15.625 * (rnd() < serverLate ? 2 + Math.floor(rnd() * 2) : 1);
@@ -92,6 +97,7 @@ function drive(label: string, seconds: number, lag: number, jitter: number, serv
         const d = Math.hypot(pred.body.x - bx, pred.body.y - by);
         run.snaps++;
         if (d > 0.05) run.corrections.push(d);
+        if (parked && Math.hypot(parked.body.vx, parked.body.vy) > 1) run.hit = true;
         if (d > 0.05 && process.env.NETDBG) console.log(`  correction ${d.toFixed(2)} m at ${now} ms (${now - lastReset} after reset), queue ${pl.queue.length}, car ${car.body.x.toFixed(1)},${car.body.y.toFixed(1)} v ${Math.hypot(car.body.vx, car.body.vy).toFixed(1)}`);
         run.worst = Math.max(run.worst, d);
         run.top = Math.max(run.top, Math.hypot(pred.body.vx, pred.body.vy));
@@ -109,6 +115,8 @@ function drive(label: string, seconds: number, lag: number, jitter: number, serv
         const t = now / 1000;
         // Full gas down the road with small steering weaves (back to its start every 5 s).
         const inp: InputMsg = [++seq, 0, 0, 1, Math.sin(t * 2.1) * 0.05, 0, 0, -1];
+        // The parked car where the server has it (the client's obstacleLead aims for that).
+        if (parked) pred.obstacles = [{ x: parked.body.x, y: parked.body.y, angle: parked.body.angle, hl: parked.spec.length / 2, hw: parked.spec.width / 2, id: parked.id, vx: parked.body.vx, vy: parked.body.vy, heft: parked.spec }];
         pred.apply(inp);
         inLag = Math.max(inLag, now + lag + rnd() * jitter) - now; // in order, as over TCP
         out.push({ at: now + inLag, inp });
@@ -131,6 +139,9 @@ const hitchy = drive('browser hitches', 30, 30, 25, 0.1, 0.01);
 check(hitchy.corrections.length <= hitchy.snaps * 0.02, 'long browser frames: corrections stay rare');
 const bad = drive('bad network', 30, 80, 60, 0.15, 0.01);
 check(bad.corrections.length <= bad.snaps * 0.03, 'a bad network: corrections stay rare');
+const crash = drive('crashing into a parked car', 30, 30, 10, 0, 0, true);
+check(!!crash.hit, 'the crash run really hits the parked car');
+check(crash.worst < 0.5, 'a crash: the client bumps the way the server does (no jump over half a metre)');
 for (const r of [steady, jittery, hitchy, bad]) r.corrections.sort((a, b) => b - a);
 check([steady, jittery, hitchy, bad].every((r) => (r.corrections[1] ?? 0) < 0.5), 'no repeated big jumps (over half a metre)');
 console.log(failures ? `${failures} FAILED` : 'all ok');

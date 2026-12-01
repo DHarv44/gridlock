@@ -6,7 +6,7 @@ import { materialOf } from '../../../shared/materials';
 import { FX } from '../../../shared/protocol';
 import { PED_RADIUS } from '../../../shared/sim/physics';
 import { obbVsCircle } from '../../../shared/world/collision';
-import { type Hit, type Obb, obbVsObb } from '../../../shared/sim/dynamic';
+import { bump, bumpMasses, type Hit, type Obb, obbVsObb } from '../../../shared/sim/dynamic';
 import { damagePed, damageVehicle } from '../combat/damage';
 import type { Vehicle } from '../entities';
 import type { World } from '../world';
@@ -66,21 +66,10 @@ export function resolveContacts(w: World): void {
 }
 
 function vehicleHit(w: World, a: Vehicle, b: Vehicle, h: Hit): void {
-  let ma = a.spec.mass, mb = b.spec.mass;
-  if (a.spec.crushes && !b.spec.crushes) mb *= 0.1;
-  if (b.spec.crushes && !a.spec.crushes) ma *= 0.1;
-  const ka = mb / (ma + mb), kb = ma / (ma + mb);
-  a.body.x += h.nx * h.depth * ka; a.body.y += h.ny * h.depth * ka;
-  b.body.x -= h.nx * h.depth * kb; b.body.y -= h.ny * h.depth * kb;
-  const vn = (a.body.vx - b.body.vx) * h.nx + (a.body.vy - b.body.vy) * h.ny;
-  if (vn >= 0) return;
-  const e = 0.25;
-  const j = (-(1 + e) * vn) / (1 / ma + 1 / mb);
-  a.body.vx += (j / ma) * h.nx; a.body.vy += (j / ma) * h.ny;
-  b.body.vx -= (j / mb) * h.nx; b.body.vy -= (j / mb) * h.ny;
-  const impact = -vn;
-  a.body.av += (w.rng.next() - 0.5) * impact * 0.04 * ka;
-  b.body.av += (w.rng.next() - 0.5) * impact * 0.04 * kb;
+  // The same bump a player's own car is predicted with (shared/sim/dynamic.ts).
+  const impact = bump(a.body, a.spec, b.body, b.spec, h);
+  if (impact <= 0) return;
+  const [ma, mb] = bumpMasses(a.spec, b.spec);
   if (impact > RULES.crashSafe) {
     const base = (impact - RULES.crashSafe) * RULES.crashDamage;
     const da = a.seats[0], db = b.seats[0];

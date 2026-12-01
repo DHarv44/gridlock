@@ -5,8 +5,9 @@
 import { obbVsCircle } from '../world/collision';
 import type { Body } from './physics';
 
-/** A vehicle's footprint: centre, heading, half length and half width (`id`: which vehicle). */
-export interface Obb { x: number; y: number; angle: number; hl: number; hw: number; id?: number }
+/** A vehicle's footprint: centre, heading, half length and half width (`id`: which vehicle);
+ *  `vx`/`vy`/`heft`: how it's moving and its weight, for a bump (the client's obstacles). */
+export interface Obb { x: number; y: number; angle: number; hl: number; hw: number; id?: number; vx?: number; vy?: number; heft?: Heft }
 export interface Hit { nx: number; ny: number; depth: number }
 
 /** Separating-axis test of two boxes: the normal points from b toward a, depth is the overlap. */
@@ -24,6 +25,44 @@ export function obbVsObb(a: Obb, b: Obb): Hit | null {
     if (o < best) { best = o; const s = d < 0 ? -1 : 1; nx = ax * s; ny = ay * s; }
   }
   return { nx, ny, depth: best };
+}
+
+/** What a vehicle brings to a bump: its mass; a tank (`crushes`) counts others as a tenth. */
+export interface Heft { mass: number; crushes?: boolean }
+
+/** The two masses a bump works with (a crusher against anything else: the other at a tenth). */
+export function bumpMasses(a: Heft, b: Heft): [number, number] {
+  let ma = a.mass, mb = b.mass;
+  if (a.crushes && !b.crushes) mb *= 0.1;
+  if (b.crushes && !a.crushes) ma *= 0.1;
+  return [ma, mb];
+}
+
+/** Restitution of a car-on-car bump; the spin a glancing blow gives, per m/s of impact. */
+const BOUNCE = 0.25, SPIN = 0.03;
+
+/** Two vehicles that overlap (`h`: from obbVsObb(a, b), pointing from b toward a): pushed apart by
+ *  weight, an impulse with a little bounce, and a spin from how glancing the blow is. The server
+ *  resolves every bump with it (systems/contacts.ts), and the client predicts its own car's bumps
+ *  with it too (game/predict.ts), so the two agree on where a crash leaves you. Returns the impact
+ *  (closing speed, m/s; 0 when they were already parting). */
+export function bump(a: Body, ha: Heft, b: Body, hb: Heft, h: Hit): number {
+  const [ma, mb] = bumpMasses(ha, hb);
+  const ka = mb / (ma + mb), kb = ma / (ma + mb);
+  a.x += h.nx * h.depth * ka; a.y += h.ny * h.depth * ka;
+  b.x -= h.nx * h.depth * kb; b.y -= h.ny * h.depth * kb;
+  const vn = (a.vx - b.vx) * h.nx + (a.vy - b.vy) * h.ny;
+  if (vn >= 0) return 0;
+  const j = (-(1 + BOUNCE) * vn) / (1 / ma + 1 / mb);
+  a.vx += (j / ma) * h.nx; a.vy += (j / ma) * h.ny;
+  b.vx -= (j / mb) * h.nx; b.vy -= (j / mb) * h.ny;
+  const impact = -vn;
+  // Head on, centre to centre, no spin; the more the blow glances off to one side, the more.
+  const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
+  const glance = (dx / d) * h.ny - (dy / d) * h.nx;
+  a.av += glance * impact * SPIN * ka;
+  b.av += glance * impact * SPIN * kb;
+  return impact;
 }
 
 /** Pushes a body out of the boxes in `others` (which don't move) and takes away its speed into
