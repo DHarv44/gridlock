@@ -18,6 +18,7 @@ import { workingShift } from '../../shared/shopHours';
 import { hireClerk, type ShopCounter } from './shopStaff';
 import { outAlone, scheduledLot } from './census';
 import { householdCar } from './professions';
+import { onTheWay, setTravelTimes, TransitIndex } from './transit';
 import type { Rng } from '../../shared/rng';
 import { TICK_HZ } from '../../shared/protocol';
 import type { HouseholdParking } from './householdParking';
@@ -73,6 +74,7 @@ export class ResidentPool {
   private occupants = new Set<Resident>();
   private walking = new Set<Resident>();
   private active = new Map<number, number>();
+  private transit: TransitIndex;
 
   private occupantSweep = new ResidentSweep(this.occupants, r => this.updateOccupant(r));
   private walkSweep = new ResidentSweep(this.walking, r => this.resumeWalk(r));
@@ -90,6 +92,8 @@ export class ResidentPool {
   constructor(private w: World, private census: Census, private parking?: HouseholdParking,
       private counters = new Map<number, ShopCounter>()) {
     assignFamilyNames(census, w.seed);
+    setTravelTimes(w.city, census);
+    this.transit = new TransitIndex(w.city, census);
     for (const resident of census.residents) {
       if (resident.occupiedLot !== undefined) this.occupants.add(resident);
       if (resident.walk) this.walking.add(resident);
@@ -107,15 +111,24 @@ export class ResidentPool {
     entries.push({ resident, lot });
   }
 
-  nearby(x: number, y: number, eligible?: (r: Resident) => boolean): Resident | undefined {
+  /** A resident who'd be about here now: at home or work near (x, y), or passing on their way.
+   *  `travelling`: those on their way count at the end they're making for (the L's riders). */
+  nearby(x: number, y: number, eligible?: (r: Resident) => boolean, travelling = false): Resident | undefined {
     const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
     const candidates: Resident[] = [];
+    const free = (r: Resident) => !r.job?.role && !r.deceased && outAlone(r) && r.occupiedLot === undefined && !this.walking.has(r) &&
+      !this.w.peds.has(this.active.get(r.id) ?? 0) && (!eligible || eligible(r));
+    const minutes = this.w.gameMinutes;
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
       for (const { resident, lot } of this.cells.get(key(cx + dx, cy + dy)) ?? []) {
-        if (resident.job?.role || resident.deceased || !outAlone(resident) || resident.occupiedLot !== undefined || this.walking.has(resident) || this.w.peds.has(this.active.get(resident.id) ?? 0)) continue;
-        if ((!eligible || eligible(resident)) && scheduledLot(this.census, resident, this.w.gameMinutes) === lot) candidates.push(resident);
+        // Someone on their way isn't at either end yet (transit.ts).
+        if (free(resident) && scheduledLot(this.census, resident, minutes) === lot && (travelling || !onTheWay(this.w.city, this.census, resident, minutes))) candidates.push(resident);
       }
     }
+    // Commuters passing through on foot, by bus or the L (those with a car drive it: householdParking).
+    const passing: Resident[] = [];
+    this.transit.passing(x, y, minutes, passing);
+    for (const r of passing) if (free(r) && !this.w.registry.owned('house:' + r.household)?.size) candidates.push(r);
     return candidates.length ? this.w.rng.pick(candidates) : undefined;
   }
 
@@ -606,10 +619,12 @@ export class ResidentPool {
           const target = scheduledLot(this.census, r, w.gameMinutes);
           const origin = target === home ? r.job.lot : home;
           if (this.parking?.available(r, origin, home) || r.pickupVin) return false;
-          const rect = w.city.lots[origin].rect;
+          const rect = w.city.lots[origin].rect, goal = this.footGoal(target).entrance;
+          const toDest = Math.hypot(goal.x - dest.x, goal.y - dest.y);
+          // The ride has to beat walking there from this stop (trains.ts planRailTrip).
           return Math.hypot((rect.x0 + rect.x1) / 2 - entry.x, (rect.y0 + rect.y1) / 2 - entry.y) < (byBus ? 140 : 240) &&
-            Math.hypot(this.footGoal(target).entrance.x - dest.x, this.footGoal(target).entrance.y - dest.y) < (byBus ? 120 : 210);
-        });
+            toDest < (byBus ? 120 : 210) && toDest + 100 < Math.hypot(goal.x - entry.x, goal.y - entry.y);
+        }, true);
         if (!resident) continue;
         const exit = byBus ? entry : rail.stations[si].exits[resident.id % rail.stations[si].exits.length];
         const along = 1 + resident.id % 4;
