@@ -4,6 +4,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 11, date: '2026-12-02', title: 'Music in the strip clubs, a proper mechanic', items: [
+    'Strip clubs play music: the local station from that part of town, the same song a car radio outside is playing.',
+    'Every dancer is a woman now, and her bikini actually shows.',
+    'Stopping at a mechanic puts your car on the stand like the dealership: a card for each part with its condition and price, or fix everything at once.',
+  ] },
   { id: 10, date: '2026-12-02', title: 'Backpacks you can see', items: [
     'The backpack and rig you wear now show on your character, and on everyone else\'s: the pack on your back, the rig on your chest.',
     'Four new bags: a Schoolbag (corner stores, and lying about), a Messenger bag (pawn shops), and at the gun shop an Assault pack with side pouches and a big Expedition pack.',
