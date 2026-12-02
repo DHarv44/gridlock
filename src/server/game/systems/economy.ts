@@ -1,5 +1,9 @@
 // Money: pickups, shops, dealers, garages, properties, respray, chop shop, business income.
+import { counterClosed } from '../../../shared/shopHours';
 import { dist } from '../../../shared/math';
+import { newBody, emptyControls } from '../../../shared/sim/physics';
+import { parkingFits } from '../ai/parking';
+import type { Registration } from '../vehicleRegistry';
 import { PALETTE, PROPERTIES, RULES, SERVICES, VEHICLES, WEAPONS, paletteFor, vehicleIndex, weaponIndex } from '../../../shared/packs';
 import { type BuyKind, Mode, PK } from '../../../shared/protocol';
 import { type Atm, atmsOf } from '../../../shared/world/atms';
@@ -16,7 +20,7 @@ import type { World } from '../world';
 import { clearHeat, lawCanSee } from './wanted';
 
 export class Economy {
-  /** property id -> owner name (lower-case key is the profile name). */
+  /** property id -> room profile key. */
   readonly owners = new Map<number, string>();
   onChange: () => void = () => {};
 
@@ -96,8 +100,11 @@ export class Economy {
     }
   }
 
-  ownerList(): [number, string | null][] {
-    return this.w.city.properties.map((p) => [p.id, this.owners.get(p.id) ?? null]);
+  ownerList(displayName: (key: string) => string): [number, string | null][] {
+    return this.w.city.properties.map((p) => {
+      const key = this.owners.get(p.id);
+      return [p.id, key ? displayName(key) : null];
+    });
   }
 
   /** Validates and performs a purchase. Returns an error message or null. */
@@ -115,6 +122,10 @@ export class Economy {
     const reach = Math.min(dist(pos.x, pos.y, place.x, place.y), place.pad ? dist(pos.x, pos.y, place.pad.x, place.pad.y) : Infinity,
       place.counter ? dist(pos.x, pos.y, place.counter.x, place.counter.y) : Infinity);
     if (reach > 12) return 'Too far away.';
+    if (!isProperty) {
+      const closed = counterClosed(SERVICES[place.spec].counterHours, w.gameMinutes);
+      if (closed) return closed;
+    }
     // Carried cash first; the bank covers the rest.
     const pay = (price: number) => {
       if (pl.cash + pl.bank < price) return false;
@@ -151,9 +162,12 @@ export class Economy {
         const spec = SERVICES[place.spec];
         if (spec.verb !== 'dealer' || !spec.stock?.includes(id)) return 'Not sold here.';
         const vi = vehicleIndex(id);
-        if (!pay(VEHICLES[vi].price)) return 'Not enough money.';
+        const price = VEHICLES[vi].price;
+        if (pl.cash + pl.bank < price) return 'Not enough money.';
+        const error = this.deliver(pl, vi, place);
+        if (error) return error;
+        pay(price);
         pl.garage.push(vi);
-        this.deliver(pl, vi, place);
         this.onChange();
         return null;
       }
@@ -161,14 +175,16 @@ export class Economy {
         if (!pl.owned.includes(place.id) || PROPERTIES[place.spec].kind !== 'home') return 'Not your garage.';
         const vi = Number(id);
         if (!pl.garage.includes(vi)) return 'You do not own that vehicle.';
-        this.deliver(pl, vi, place);
-        return null;
+        const owned = [...w.registry.owned('player:' + pl.ownerKey) ?? []].filter(r => r.model === VEHICLES[vi].id || (VEHICLES[vi].movement === 'wheels' && r.model === VEHICLES[vi].hitch?.team));
+        const available = owned.find(r => this.canDeliver(r));
+        if (!available && owned.length) return 'Your vehicle is occupied, missing, or being towed.';
+        return this.deliver(pl, available ? vehicleIndex(available.model) : vi, place, available);
       }
       case 'property': {
         if (this.owners.has(place.id)) return 'Already owned.';
         const spec = PROPERTIES[place.spec];
         if (!pay(spec.price)) return 'Not enough money.';
-        this.owners.set(place.id, pl.name.toLowerCase());
+        this.owners.set(place.id, pl.ownerKey);
         pl.owned.push(place.id);
         w.notify('info', `${pl.name} bought ${place.name}`);
         this.onChange();
@@ -186,6 +202,7 @@ export class Economy {
         if (!pay(price)) return 'Not enough money.';
         const pal = paletteFor(v.spec.colors);
         v.color = chosen >= 0 ? chosen : pal[(pal.indexOf(v.color) + 1 + Math.floor(w.rng.next() * (pal.length - 1))) % pal.length];
+        w.registry.respray(v);
         v.hp = v.spec.hp;
         v.dents = [0, 0, 0, 0]; // the bodywork's knocked out too
         const wanted = pl.wanted > 0;
@@ -210,16 +227,57 @@ export class Economy {
     }
   }
 
-  /** Spawns an owned vehicle at a place's pad, replacing the previous garage car. */
-  private deliver(pl: Player, vi: number, place: Place): void {
-    const w = this.w;
-    const old = pl.garageCar ? w.vehicles.get(pl.garageCar) : undefined;
-    if (old && !old.seats.some((s) => s)) removeVehicle(w, old);
+  private canDeliver(r: Registration): boolean {
+    const car = this.w.registry.liveVehicle(r.vin);
+    return !r.taken && !r.holder && r.towReservation === undefined && !car?.towedBy &&
+      !car?.wrecked && !(car && (car.burning >= 0 || car.seats.some(Boolean)));
+  }
+
+  /** Swap the previous delivery into storage only after the new footprint is clear. */
+  private deliver(pl: Player, vi: number, place: Place, requested?: Registration): string | null {
+    const w = this.w, registry = w.registry, spec = VEHICLES[vi];
+    const owner = 'player:' + pl.ownerKey;
     const pad = place.pad ?? { x: place.x, y: place.y, angle: 0 };
-    const v = spawnVehicle(w, vi, pad.x, pad.y, pad.angle);
-    w.statics.resolveObb(v.body, v.spec.length / 2, v.spec.width / 2);
-    v.owner = pl.id;
-    v.persistent = true;
-    pl.garageCar = v.id;
+    const pose = newBody(pad.x, pad.y, pad.angle);
+    w.statics.resolveObb(pose, spec.length / 2, spec.width / 2);
+
+    // After reconnecting the player has no garageCar entity ID. The VIN on the pad
+    // still identifies the previous delivery even before it streams back in.
+    const onPad = [...registry.owned(owner) ?? []].find(r => {
+      if (r === requested || r.stored || r.impoundBay !== undefined || !this.canDeliver(r)) return false;
+      const at = registry.location(r);
+      return Math.hypot(at.x - pose.x, at.y - pose.y) < 1;
+    });
+    const previous = w.vehicles.get(pl.garageCar);
+    const oldRecord = previous && registry.get(previous);
+    const replaceable = oldRecord && oldRecord.owner === owner && oldRecord.impoundBay === undefined && this.canDeliver(oldRecord);
+    const legacy = previous && !oldRecord && !previous.seats.some(Boolean) ? previous : undefined;
+    const swap = onPad ?? (replaceable ? oldRecord : legacy);
+
+    if (!parkingFits(w, spec, pose, requested, swap, true)) return 'The delivery space is blocked.';
+    if (swap && swap.vin !== requested?.vin) {
+      const record = registry.find(swap.vin);
+      if (record) {
+        const live = registry.liveVehicle(record.vin);
+        registry.clearParking(record);
+        record.stored = true;
+        if (live) removeVehicle(w, live, true);
+      } else if (legacy) removeVehicle(w, legacy);
+    }
+
+    const car = requested ? registry.show(requested) : spawnVehicle(w, vi, pose.x, pose.y, pose.angle, -1, { owner });
+    const record = registry.get(car)!;
+    registry.clearParking(record);
+    Object.assign(car.body, pose);
+    car.trailer = car.turret = pose.angle;
+    car.ctl = emptyControls();
+    car.spot = -1;
+    car.owner = pl.id;
+    car.persistent = true;
+    record.at = { x: pose.x, y: pose.y };
+    record.parked = { ...record.at };
+    record.angle = pose.angle;
+    pl.garageCar = car.id;
+    return null;
   }
 }

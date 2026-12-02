@@ -1,7 +1,10 @@
+import { lotLayout, DRIVE_WIDTH } from './parkingLayout';
 // City assembly plus spatial lookups used by physics, AI and rendering.
-import type { Rect } from '../math';
+import { dockRect, moorings } from './moorings';
+import { waterfront } from './waterfront';
+import { rectContains, type Rect } from '../math';
 import { Rng } from '../rng';
-import { type Block, type City, LAND0, LAND1, MAP_SIZE, type ParkSpot, type RoadNode, type Segment } from './cityTypes';
+import { type Block, type City, CURB_BAY_LENGTH, LAND0, LAND1, MAP_SIZE, type ParkSpot, type RoadNode, type Segment } from './cityTypes';
 import { buildAuthoredCity } from './authored';
 import { inPoly } from './mapTypes';
 import { WORLD } from './worldSpec';
@@ -19,7 +22,7 @@ import type { Way } from './wayTypes';
 
 const HALF_PI = Math.PI / 2;
 
-function curbSpots(segs: Segment[], nodes: RoadNode[]): ParkSpot[] {
+export function curbSpots(segs: Segment[], nodes: RoadNode[]): ParkSpot[] {
   const out: ParkSpot[] = [];
   for (const s of segs) {
     if (!s.parking) continue;
@@ -28,7 +31,7 @@ function curbSpots(segs: Segment[], nodes: RoadNode[]): ParkSpot[] {
     const endPad = (s.axis === 'h' ? b.wv : b.wh) / 2 + 6;
     const len = s.axis === 'h' ? s.x1 - s.x0 : s.y1 - s.y0;
     const off = s.width / 2 - 0.2 - 1.2;
-    for (let p = startPad; p < len - endPad; p += 6.6) {
+    for (let p = startPad; p < len - endPad; p += CURB_BAY_LENGTH) {
       if (s.axis === 'h') {
         out.push({ x: s.x0 + p, y: s.y0 + off, angle: 0, zone: -1 });
         out.push({ x: s.x0 + p, y: s.y0 - off, angle: Math.PI, zone: -1 });
@@ -67,7 +70,26 @@ export function generateCity(seed: number): City {
   const buildings = lo.lots.filter((l) => l.building).map((l) => l.building!);
   const serviceLots = new Set(places.services.map((p) => p.lot));
   // Parking stalls on lots turned into services/pads are dropped.
-  const parking = [...lo.parking.filter((p) => p.lot === undefined || !serviceLots.has(p.lot)), ...curbSpots(segs, nodes)];
+  const removedLots = new Set<number>();
+  const lotsPerBlock = new Map<number, number>();
+  const driveways = lo.lots.flatMap(lot => {
+    if (!WORLD.modern || lot.use !== 'parking' || serviceLots.has(lot.id)) return [];
+    const layout = lotLayout(lot);
+    const count = lotsPerBlock.get(lot.block) ?? 0;
+    if (layout && count < 2) {
+      lotsPerBlock.set(lot.block, count + 1);
+      return [layout];
+    }
+    removedLots.add(lot.id);
+    lot.use = 'plaza';
+    return [];
+  });
+  const curbs = curbSpots(segs, nodes).filter(p => !driveways.some(a => {
+    const dx = p.x - a.x, dy = p.y - a.y;
+    const outward = dx * a.fx + dy * a.fy;
+    return outward >= 0 && outward < 12 && Math.abs(dx * a.fy - dy * a.fx) < DRIVE_WIDTH / 2 + 4;
+  }));
+  const parking = [...lo.parking.filter((p) => p.lot === undefined || (!serviceLots.has(p.lot) && !removedLots.has(p.lot))), ...curbs];
   // A landlocked map ends in cliffs all round: solid rock over the margin.
   if (WORLD.edge === 'cliffs') {
     const M = MAP_SIZE, a = LAND0, b = LAND1, rock = '#8a6a4f', h = 26;
@@ -86,6 +108,7 @@ export function generateCity(seed: number): City {
   city.interiors = interiorsOf(city);
   for (const i of city.interiors) i.place.counter = { x: i.counter.x, y: i.counter.y };
   const map = new CityMap(city);
+  city.trees = city.trees.filter(tree => !map.shore.walks.some(w => rectContains(w, tree.x, tree.y, 0.5)));
   // The ground's height in open country (world/terrain.ts), when the universe has hills: nothing
   // left standing on a cliff face or in a river.
   const terrain = buildTerrain(city, map);
@@ -96,9 +119,11 @@ export function generateCity(seed: number): City {
   return city;
 }
 
+// Index of the last grid line at or below v. The final line borders the road but starts no cell.
 function lowerIndex(lines: { pos: number }[], v: number): number {
   let lo = 0, hi = lines.length - 1;
-  if (v < lines[0].pos || v >= lines[hi].pos) return -1;
+  if (v < lines[0].pos) return -1;
+  if (v >= lines[hi].pos) return hi;
   while (hi - lo > 1) {
     const mid = (lo + hi) >> 1;
     if (lines[mid].pos <= v) lo = mid; else hi = mid;
@@ -113,17 +138,27 @@ export class CityMap {
   /** The river between its banks (null: no river). */
   readonly river: Rect | null;
 
+  private readonly junctionsByCell = new Map<number, RoadNode[]>();
+  private readonly streetsByJunction = new Map<number, Set<number>>();
+  readonly shore: ReturnType<typeof waterfront>;
+  readonly docks: Rect[];
+
   constructor(readonly city: City) {
     this.nx = city.xs.length - 1;
     this.ny = city.ys.length - 1;
-    const r = city.riverRow;
-    this.river = r < 0 ? null : { x0: 0, x1: MAP_SIZE * 2, y0: city.ys[r].pos + city.ys[r].width / 2, y1: city.ys[r + 1].pos - city.ys[r + 1].width / 2 };
+    this.shore = waterfront(city);
+    this.river = this.shore.river;
+    this.docks = moorings(city).map(dockRect);
+  }
+
+  hasLot(id: number | undefined): id is number {
+    return id !== undefined && Number.isInteger(id) && !!this.city.lots[id];
   }
 
   cellAt(x: number, y: number): number {
     if (x >= LEVEL_BAND) return -1; // an upper floor (world/levels.ts): indoors, no street cell
     const i = lowerIndex(this.city.xs, x), j = lowerIndex(this.city.ys, y);
-    return i < 0 || j < 0 ? -1 : j * this.nx + i;
+    return i < 0 || i >= this.nx || j < 0 || j >= this.ny ? -1 : j * this.nx + i;
   }
 
   zoneAt(x: number, y: number): number {
@@ -155,26 +190,26 @@ export class CityMap {
 
   isWater(x: number, y: number): boolean {
     if (x >= LEVEL_BAND) return false; // an upper floor: dry
-    if (x < LAND0 || x > LAND1 || y < LAND0 || y > LAND1) return this.city.edge === 'sea';
+    if (x < this.shore.lo || x > this.shore.hi || y < this.shore.lo || y > this.shore.hi) return this.city.edge === 'sea' && !this.onDock(x, y);
     const a = this.city.authored;
     if (a) return a.water.some((p) => inPoly(p, x, y)) && !this.onBridge(x, y);
     const r = this.river;
     if (r && y > r.y0 && y < r.y1) {
       for (const b of this.city.bridges) if (x >= b.x0 && x <= b.x1) return false;
-      return true;
+      return !this.onDock(x, y);
     }
     for (const p of this.city.ponds) if (x > p.x0 && x < p.x1 && y > p.y0 && y < p.y1) return true;
     // A river down a gorge's floor (world/terrain.ts).
     return !!this.city.terrain && groundOf(this.city.terrain, x, y).water;
   }
 
+  onDock(x: number, y: number): boolean { return this.docks.some(d => rectContains(d, x, y)); }
+
   /** True when (x,y) lies on a road surface (not sidewalk/lot). */
   onRoad(x: number, y: number): boolean {
+    // A hand-made map: on one of its roads (world/authored.ts).
     if (this.city.authored) return this.roadUnder(x, y, false) !== null;
-    if (this.isWater(x, y)) return false;
-    const c = this.cellAt(x, y);
-    if (c < 0) return true;
-    return this.blockAt(x, y) === null;
+    return !this.isWater(x, y) && this.blockAt(x, y) === null;
   }
 
   /** Nearest street junction to a point (on a way's strip or an upper floor, to the point over the
@@ -183,16 +218,16 @@ export class CityMap {
     x -= floorOf(x) * LEVEL_BAND;
     let best = this.city.nodes[0], bd = Infinity;
     const i = Math.max(0, lowerIndex(this.city.xs, x)), j = Math.max(0, lowerIndex(this.city.ys, y));
-    for (const n of this.city.nodes) {
-      if (Math.abs(n.i - i) > 3 || Math.abs(n.j - j) > 3) continue;
+    const key = j * (this.nx + 1) + i;
+    let candidates = this.junctionsByCell.get(key);
+    if (!candidates) {
+      candidates = this.city.nodes.filter(n => Math.abs(n.i - i) <= 3 && Math.abs(n.j - j) <= 3);
+      if (!candidates.length) candidates = this.city.nodes;
+      this.junctionsByCell.set(key, candidates);
+    }
+    for (const n of candidates) {
       const d = (n.x - x) ** 2 + (n.y - y) ** 2;
       if (d < bd) { bd = d; best = n; }
-    }
-    if (bd === Infinity) {
-      for (const n of this.city.nodes) {
-        const d = (n.x - x) ** 2 + (n.y - y) ** 2;
-        if (d < bd) { bd = d; best = n; }
-      }
     }
     return best;
   }
@@ -201,12 +236,17 @@ export class CityMap {
   nearestSegment(x: number, y: number): { seg: Segment; t: number; d: number } {
     let best = this.city.segs[0], bt = 0, bd = Infinity;
     x -= floorOf(x) * LEVEL_BAND;
-    const near = new Set<number>();
     const n = this.nearestNode(x, y);
-    for (const s of n.segs) {
-      near.add(s);
-      const s2 = this.city.segs[s];
-      for (const o of this.city.nodes[s2.a === n.id ? s2.b : s2.a].segs) near.add(o);
+    let near = this.streetsByJunction.get(n.id);
+    if (!near) {
+      near = new Set<number>();
+      for (const id of n.segs) {
+        near.add(id);
+        const street = this.city.segs[id];
+        const other = this.city.nodes[street.a === n.id ? street.b : street.a];
+        for (const next of other.segs) near.add(next);
+      }
+      this.streetsByJunction.set(n.id, near);
     }
     for (const si of near) {
       const s = this.city.segs[si];

@@ -1,3 +1,4 @@
+import type { ShopHours } from '../shopHours';
 // Pack schemas. Packs hold nouns (content, numbers, names). The engine holds verbs and
 // only ever refers to pack entries through these fields, never by a pack id.
 
@@ -100,12 +101,18 @@ export interface VehicleSpec {
    *  ground) and how far they lean forward (radians; negative leans back into a seat). Riders are
    *  drawn; occupants of other vehicles aren't. */
   saddles?: { x: number; y?: number; z: number; lean: number }[];
+  /** Authored body shared with another vehicle type, e.g. a detached tractor. */
+  bodyModelId?: string;
   model: Part[];
   /** Plan-view body shaping (seen from above): without it the body is a straight-sided box. */
   shape?: BodyShape;
   /** Metres behind the centre that the vehicle pivots on when it turns (its rear axle). Without it,
    *  vehicles turn about their centre (arcade cars). */
   rearAxle?: number;
+  /** Bare tractor: fifth-wheel centre and back of the solid cab, metres behind its centre. */
+  fifthWheel?: { offset: number; cabRear: number };
+  /** Front and rear axle distances for a wheel lift, as fractions of model length. */
+  towAxles?: [number, number];
   /** Truck-style turning: tightest circle at a crawl (m) and most cornering force (m/s²). */
   minTurnRadius?: number;
   maxLateral?: number;
@@ -118,7 +125,7 @@ export type WeaponKind = 'melee' | 'hitscan' | 'projectile' | 'thrown' | 'flame'
 /** One piece of a street prop's model, standing at the prop's spot (`out`: metres out over the
  *  road, for a lamp's arm and head; `lamp`: lights up at night). */
 export interface StreetPropPart {
-  shape: 'cyl' | 'box'; w: number; h: number; d?: number; y?: number; out?: number; color: string; lamp?: boolean;
+  shape: 'cyl' | 'box' | 'stopFace'; w: number; h: number; d?: number; y?: number; out?: number; color: string; lamp?: boolean;
   /** Traffic-light arms reach across their own road: `arm` spans the reach, `end` hangs at its tip. */
   span?: 'arm' | 'end';
 }
@@ -144,6 +151,8 @@ export interface FixturePart {
  * corral); none, it can be walked through.
  */
 export interface FixtureSpec {
+  /** Named structure that can be inspected together with its lot. */
+  buildingName?: string;
   id: string;
   site: 'lot' | 'square' | 'yard' | 'wild' | 'station';
   zones: string[];
@@ -167,7 +176,7 @@ export interface StreetPropSpec {
   carDamage: number; slow: number;
   /** Where the city puts it: down the roads `every` metres, on block kerbs (`perBlock` min..max,
    *  `busyOnly`: only on busy blocks), or at each lit junction's approaches (`signal`). */
-  along: 'road' | 'kerb' | 'signal'; every?: number; perBlock?: [number, number]; busyOnly?: boolean;
+  along: 'road' | 'kerb' | 'signal' | 'stop'; every?: number; perBlock?: [number, number]; busyOnly?: boolean;
   /** What knocking it over throws up. */
   fx?: 'spark' | 'water';
   parts: StreetPropPart[];
@@ -398,6 +407,7 @@ export interface FriendSpec {
 }
 
 export interface ServiceSpec {
+  counterHours?: ShopHours;
   id: string;
   name: string;
   verb: ServiceVerb;
@@ -439,6 +449,7 @@ export interface InteriorPlan {
 }
 
 export interface PropertySpec {
+  counterHours?: ShopHours;
   id: string;
   name: string;
   kind: 'home' | 'business';
@@ -507,6 +518,8 @@ export interface WorldSpec {
    *  hydrants, bins, shelters), rooftop machinery (AC units, tanks, vents, solar, helipads,
    *  antennas). Not modern: every road is dirt, and none of that. */
   modern: boolean;
+  /** Residents keep cars at home and drive them to work and back (server/game/householdParking.ts). */
+  householdParking?: boolean;
   /** A railway (world/railgen.ts, systems/trains.ts). */
   railway?: RailSpec;
   /** How large people are drawn against life (default 1.55: larger than life, so they read from
@@ -615,6 +628,7 @@ export interface TurnFile { say?: string[]; male?: string[]; female?: string[]; 
 export interface VoiceFile { model: string; exaggeration: number; cfg: number }
 export interface CharacterFile {
   id: string; name: string; fullName: string; role: string; about: string;
+  welcomeText?: string;
   crew?: string; boss?: boolean; welcome?: boolean; mentor?: boolean; contact?: boolean;
   /** Their reference voice; without one their lines are shown, not spoken. */
   voice?: VoiceFile;
@@ -670,7 +684,7 @@ export interface Universe {
    *  and the parts random names are rolled from. */
   looks: Record<LookPart, string[]>;
   defaultLook: Record<LookPart, number>;
-  nameParts: { first: string[]; last: string[] };
+  nameParts: { male: string[]; female: string[]; first: string[]; last: string[] };
   /** Body armour's model in the gun shop. */
   armorModel: WeaponPart[];
   /** Street furniture vehicles can knock over (none: bare streets). */

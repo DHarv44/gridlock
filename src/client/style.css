@@ -143,6 +143,9 @@ button:disabled { opacity: 0.4; cursor: default; }
 /* Riding with the mouse behind you: you can't shoot there. */
 .crosshair.on.blocked { opacity: 0.4; }
 .crosshair.blocked i { background: #ff5a4a; }
+.crosshair span { position: absolute; bottom: 8px; white-space: nowrap; color: white; background: #141821e8; border-radius: 3px; padding: 3px 6px; font: 600 13px system-ui, sans-serif; }
+.crosshair span:empty { display: none; }
+.crosshair.on:has(span:not(:empty)) { opacity: 1; }
 .crosshair i { position: absolute; background: #f4f1e8; box-shadow: 0 0 0 1px rgba(0,0,0,0.65); }
 .crosshair i:nth-child(1), .crosshair i:nth-child(2) { width: 2px; height: 10px; left: -1px; }
 .crosshair i:nth-child(1) { top: -16px; }
@@ -305,7 +308,7 @@ button.danger { background: #8a2420; border-color: #8a2420; }
 .hud-score .code { margin-top: 10px; color: var(--dim); font-size: 13px; }
 
 .hud-bigmap { position: absolute; inset: 3vh 3vw; background: #0b0d10; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; pointer-events: auto; box-shadow: 0 10px 40px rgba(0,0,0,0.6); }
-.hud-bigmap canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+.hud-bigmap > canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
 .map-legend { position: absolute; top: 12px; left: 12px; width: 236px; max-height: calc(100% - 24px); overflow-y: auto; background: rgba(11, 13, 16, 0.9); border: 1px solid var(--line); border-radius: 6px; padding: 8px; display: flex; flex-direction: column; gap: 2px; }
 .map-legend button { font: inherit; color: var(--ink); background: none; border: 0; cursor: pointer; }
 .map-legend .ml-head { display: flex; align-items: center; gap: 6px; padding: 2px 4px 8px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
@@ -390,3 +393,22 @@ button.danger { background: #8a2420; border-color: #8a2420; }
 .pane .chip.on { box-shadow: inset 0 0 0 3px rgba(255,255,255,0.85); }
 
 /* Touch play (phones, tablets): game/touch.css. */
+
+.inspection-panel {
+  position: absolute; top: 1rem; left: 1rem; width: min(22rem, 70vw);
+  box-sizing: border-box; padding: .8rem 1rem; border-radius: .4rem;
+  background: rgba(18, 21, 26, .94); color: #f5f4ef; text-align: left;
+  font: 500 .9rem/1.35 system-ui, sans-serif; pointer-events: auto;
+  max-height: 62vh; overflow-y: auto; overflow-wrap: anywhere;
+}
+.inspection-panel h2 { margin: 0 0 .5rem; font-size: 1.1rem; }
+.inspection-panel dl { display: grid; grid-template-columns: auto 1fr; gap: .3rem .75rem; margin: 0; }
+.inspection-panel dt { color: #b7c1cb; }
+.inspection-panel dd { margin: 0; }
+
+.performance-panel {
+  position: absolute; top: .75rem; left: 50%; transform: translateX(-50%);
+  max-width: 95vw; box-sizing: border-box; white-space: pre-wrap; margin: 0;
+  padding: .45rem .7rem; border-radius: .3rem; background: rgba(18, 21, 26, .92);
+  color: #eef4f8; font: 12px/1.4 monospace; pointer-events: none;
+}

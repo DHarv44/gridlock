@@ -1,8 +1,12 @@
 // Headless check that police can't be shaken off by stepping into a shop: on foot they go in through
 // the door (and back out after you), a patrol car drives to the door and its crew goes in, and they
 // follow you up a tower's lift. `npx tsx scripts/indoors.ts`
-export {};
-process.env.GRIDLOCK_DATA = 'data-smoke/indoors';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+const dir = mkdtempSync(join(tmpdir(), 'gridlock-indoor-chase-'));
+process.env.GRIDLOCK_DATA = dir;
+process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
 const { Room } = await import('../src/server/room');
 const { RULES, SERVICES, pedIndex, vehicleIndex } = await import('../src/shared/packs');
 const { spawnPed, spawnVehicle, seatPed } = await import('../src/server/game/factory');
@@ -70,10 +74,10 @@ const car = spawnVehicle(w, vehicleIndex('police'), node.x, node.y, 0);
 const driver = spawnPed(w, pedIndex('cop'), node.x, node.y, 0);
 seatPed(w, driver, car, 0);
 setTask(driver, 'pursue', me.id);
-t = chase(60, () => [...w.peds.values()].some((p) => p.spec.id === 'cop' && !p.vehicle && roomAt(w, p.body.x, p.body.y) === shop));
-check(t >= 0, `a patrol car pulls up at the door and its crew goes in (${t.toFixed(1)} s)`);
+t = chase(60, () => !driver.vehicle && roomAt(w, driver.body.x, driver.body.y) === shop);
+check(t >= 0, `the assigned patrol driver enters the shop (${t.toFixed(1)} s)`);
 const parked = Math.hypot(car.body.x - outside.x, car.body.y - outside.y);
-check(parked < 15, `the car stopped outside the door (${parked.toFixed(1)} m away), not against the wall behind you`);
+check(parked < 15 && Math.hypot(car.body.vx, car.body.vy) < 1, `the car stopped outside the door (${parked.toFixed(1)} m away), not against the wall behind you`);
 
 // 4. Up a tower: the suspect is on floor 2, the cop in the street.
 clearCops();

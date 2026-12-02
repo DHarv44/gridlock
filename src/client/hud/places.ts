@@ -1,4 +1,5 @@
 // What each place's pane offers. Content comes from the packs; this only maps verbs to rows.
+import { counterClosed } from '../../shared/shopHours';
 import { FACTIONS, GANGS, PROPERTIES, RESPECT, RULES, SERVICES, VEHICLES, WEAPONS, vehicleIndex, weaponIndex } from '../../shared/packs';
 import { type BuyKind, Mode, type Profile, type YouState } from '../../shared/protocol';
 import type { Place } from '../../shared/world/cityTypes';
@@ -32,7 +33,10 @@ function liftContent(place: Place, buy: Buy): PaneContent {
   return { title: place.name, rows };
 }
 
-export function serviceContent(place: Place, you: YouState, buy: Buy): PaneContent {
+export function serviceContent(place: Place, you: YouState, buy: Buy, minute: number): PaneContent {
+  const service = SERVICES[place.spec];
+  const closed = service?.verb === place.verb && counterClosed(service.counterHours, minute);
+  if (closed) return { title: place.name, subtitle: closed, rows: [] };
   if (place.verb === 'atm' || place.verb === 'bank') return bankContent(place, you, buy);
   if (place.verb === 'lift') return liftContent(place, buy);
   const spec = SERVICES[place.spec];
@@ -103,9 +107,9 @@ function businessRows(place: Place, you: YouState, profile: Profile, buy: Buy): 
   return rows;
 }
 
-export function propertyContent(place: Place, you: YouState, profile: Profile, owner: string | null, myName: string, buy: Buy): PaneContent {
+export function propertyContent(place: Place, you: YouState, profile: Profile, owner: string | null, buy: Buy): PaneContent {
   const spec = PROPERTIES[place.spec];
-  const mine = owner === myName.toLowerCase();
+  const mine = profile.owned.includes(place.id);
   const rows: PaneRow[] = [];
   const info = spec.kind === 'home'
     ? `Home · garage for ${spec.garage} · respawn point`

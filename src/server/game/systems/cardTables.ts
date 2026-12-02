@@ -3,12 +3,15 @@
 // out of the chips you buy in with (systems/cardPoker.ts). Who may sit: anyone at the house's
 // tables; a gang's back-room game once it's invited you (systems/cardInvites.ts), then any time;
 // a friend's while their game's on. Walk away and you're cashed out.
-import { FRIENDS, PEDS, pedWith, RULES, TABLES } from '../../../shared/packs';
+import { counterClosed } from '../../../shared/shopHours';
+import { randomUUID } from 'node:crypto';
+import { recordCrapsWallet } from '../../persist';
+import { FRIENDS, PEDS, pedWith, PROPERTIES, RULES, SERVICES, TABLES } from '../../../shared/packs';
 import type { TableSpec } from '../../../shared/packs/types';
 import type { S2C, TableView } from '../../../shared/protocol';
 import { bjAct, bjDeal, bjStake, bjValue, type Blackjack, type Dice, type Faro, faroTurn, newBlackjack, newDice, newFaro, pullSlots, rollDice, ROULETTE_KINDS, rouletteName, spinRoulette, type RouletteBet } from '../../../shared/games/house';
 import { faceUp, options, pots } from '../../../shared/games/poker';
-import { type Craps, crapsWalkAway, newCraps } from '../../../shared/games/craps';
+import { type Craps, crapsRefund, crapsWalkAway, newCraps } from '../../../shared/games/craps';
 import { crapsOp, crapsView } from './cardCraps';
 import type { TableSpot } from '../../../shared/world/tables';
 import type { Player } from '../entities';
@@ -26,6 +29,9 @@ interface Session {
   bj?: Blackjack;
   dice?: Dice;
   craps?: Craps;
+  // Only the server knows the walk-away result until the shooter leaves.
+  crapsPayout?: number;
+  checkpoint?: { receipt: string; cash?: number; bank?: number };
   faro?: Faro;
   roulette?: { last: number; history: number[]; bets: [string, number, number, number][] };
   slots?: { reels: number[] | null; won: number };
@@ -40,7 +46,7 @@ const REACH = 2.6;
 export class CardTables {
   private sessions = new Map<number, Session>();
 
-  constructor(private w: World) {}
+  constructor(private w: World, private save: (pl: Player) => void) {}
 
   /** Is anyone playing at this table? */
   inUse = (table: number): boolean => [...this.sessions.values()].some((s) => s.spot.id === table);
@@ -62,6 +68,12 @@ export class CardTables {
     const p = w.peds.get(pl.pid);
     if (!spot || !p || p.dead || p.vehicle) return null;
     if (Math.hypot(p.body.x - spot.at.x, p.body.y - spot.at.y) > REACH) return 'Get closer to the table.';
+    const room = spot.interior === undefined ? undefined : w.city.interiors[spot.interior];
+    if (room && spot.host === 'house') {
+      const spec = (room.property ? PROPERTIES : SERVICES)[room.place.spec];
+      const closed = counterClosed(spec.counterHours, w.gameMinutes);
+      if (closed) return closed;
+    }
     if (this.sessions.has(pl.id)) this.leave(pl);
     if ([...this.sessions.values()].some((o) => o.spot === spot)) return 'Someone\'s already playing here.';
     const spec = TABLES[spot.spec];
@@ -89,27 +101,65 @@ export class CardTables {
       if (spec.game === 'slots') s.slots = { reels: null, won: 0 };
       s.dealer = dealerFor(w, spot);
     }
+    if (s.craps && pl.character) s.checkpoint = { receipt: randomUUID() };
     this.sessions.set(pl.id, s);
+    if (s.checkpoint && !this.checkpoint(pl)) {
+      this.sessions.delete(pl.id);
+      const dealer = s.dealer ? w.peds.get(s.dealer) : undefined;
+      if (dealer) removePed(w, dealer);
+      return 'The table could not save your balance. Please try again.';
+    }
     p.body.vx = 0; p.body.vy = 0;
     return null;
+  }
+
+  /** Save the final wallet before showing the table or accepting the next move. */
+  checkpoint(pl: Player): string | undefined {
+    const s = this.sessions.get(pl.id);
+    const cp = s?.checkpoint;
+    if (!cp || !pl.character) return;
+    const cash = pl.cash + (s.crapsPayout ?? 0);
+    if (cash !== cp.cash || pl.bank !== cp.bank) {
+      try {
+        recordCrapsWallet(pl.character.id, { receipt: cp.receipt, cash, bank: pl.bank });
+      } catch (err) {
+        console.warn('Could not save the craps wallet', err);
+        return;
+      }
+      cp.cash = cash;
+      cp.bank = pl.bank;
+    }
+    return cp.receipt;
+  }
+
+  /** Money the player takes away if the connection ends at this instant. */
+  refund(pl: Player): number {
+    const s = this.sessions.get(pl.id);
+    if (s?.craps) return pl.character ? crapsRefund(s.craps) : s.crapsPayout ?? 0;
+    if (s?.poker) return s.poker.t.seats[0].stack;
+    if (s?.faro) return [...s.faro.bets.values()].reduce((sum, bet) => sum + bet, 0);
+    return s?.dice?.bet ?? 0;
   }
 
   leave(pl: Player, why?: string): void {
     const s = this.sessions.get(pl.id);
     if (!s) return;
+    this.checkpoint(pl);
+    const chips = s.craps ? 0 : this.refund(pl);
+    pl.cash += chips;
     this.sessions.delete(pl.id);
     if (s.poker) {
-      const chips = s.poker.t.seats[0].stack;
-      if (chips > 0) { pl.cash += chips; this.w.notify('money', `You cash out $${chips.toLocaleString('en-US')}.`, pl); }
+      if (chips > 0) this.w.notify('money', `You cash out $${chips.toLocaleString('en-US')}.`, pl);
       endPoker(this.w, s.poker);
     }
-    // A hand of blackjack in play is forfeit; dice and faro stakes on the layout come back.
-    if (s.dice?.bet) pl.cash += s.dice.bet;
-    // Craps bets you can take down come back; ones on a number ride the dice out (games/craps.ts).
-    if (s.craps) { const back = crapsWalkAway(s.craps, this.w.rng); if (back) this.w.earn(pl, back); }
-    if (s.faro) for (const v of s.faro.bets.values()) pl.cash += v;
+    // Full craps settles outstanding line bets on departure. Its result includes open stakes.
+    if (s.craps) {
+      const back = s.crapsPayout ?? 0;
+      if (back) this.w.earn(pl, back);
+    }
     if (s.dealer) { const d = this.w.peds.get(s.dealer); if (d && !d.dead) removePed(this.w, d); }
     if (why) this.w.notify('info', why, pl);
+    this.save(pl);
     pl.send({ t: 'table', v: null } satisfies S2C);
   }
 
@@ -120,7 +170,7 @@ export class CardTables {
       if (!pl) { this.sessions.delete(id); if (s.poker) endPoker(this.w, s.poker); continue; }
       if (!p || p.dead || p.vehicle || Math.hypot(p.body.x - s.spot.at.x, p.body.y - s.spot.at.y) > REACH + 1.5) { this.leave(pl); continue; }
       if (s.poker && tickPoker(this.w, s.poker, dt, (t) => s.log.push(t))) s.dirty = true;
-      if (s.dirty) { s.dirty = false; pl.send({ t: 'table', v: this.view(s) } satisfies S2C); }
+      if (s.dirty) { this.save(pl); s.dirty = false; pl.send({ t: 'table', v: this.view(s) } satisfies S2C); }
     }
   }
 
@@ -258,10 +308,22 @@ export class CardTables {
       return null;
     }
     if (s.craps) {
-      return crapsOp(s.craps, m, {
+      const previous = { craps: structuredClone(s.craps), crapsPayout: s.crapsPayout };
+      const wallet = { cash: pl.cash, bank: pl.bank, earned: pl.earned };
+      const logLength = s.log.length;
+      const err = crapsOp(s.craps, m, {
         stake, rng: w.rng, log: (t) => s.log.push(t), pay: win,
         take: (n) => { if (!(n > 0) || pl.cash + pl.bank < n) return false; take(pl, n); return true; },
       });
+      if (err) return err;
+      s.crapsPayout = crapsWalkAway(structuredClone(s.craps), w.rng);
+      if (s.checkpoint && !this.checkpoint(pl)) {
+        Object.assign(s, previous);
+        Object.assign(pl, wallet);
+        s.log.length = logLength;
+        return 'Your move could not be saved. Please try again.';
+      }
+      return null;
     }
     if (s.dice) {
       const g = s.dice;

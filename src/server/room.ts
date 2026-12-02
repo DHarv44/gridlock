@@ -3,7 +3,7 @@ import { RADIO, RULES, UNIVERSE, VEHICLES } from '../shared/packs';
 import { type C2S, type InputMsg, Mode, PLAYER_COLORS, type S2C, SNAP_EVERY, TICK_HZ } from '../shared/protocol';
 import { DT } from '../shared/sim/physics';
 import { MAP_SIZE } from '../shared/world/cityTypes';
-import { updateAi } from './game/ai/brain';
+import { updateAi, type TraceWalk } from './game/ai/brain';
 import type { Player } from './game/entities';
 import { removeVehicle, unseatPed } from './game/factory';
 import { Missions } from './game/missions/engine';
@@ -19,6 +19,8 @@ import { Dispatch } from './game/systems/dispatch';
 import { Economy } from './game/systems/economy';
 import { updateNpcPeds, updateVehicles } from './game/systems/movement';
 import { devTeleport } from './game/systems/ways';
+import { towStatus, updateTowing } from './game/systems/towing';
+import { updateBuses } from './game/systems/buses';
 import { updateTrains } from './game/systems/trains';
 import { CardTables } from './game/systems/cardTables';
 import { dialFriend, meetFriend, sendFriends, updateInvites } from './game/systems/cardInvites';
@@ -29,6 +31,8 @@ import { updateMounts } from './game/systems/mounts';
 import { buildSnapshot, playerList } from './game/systems/snapshot';
 import { Population } from './game/systems/population';
 import { updateWanted } from './game/systems/wanted';
+import { createCensus, type Census } from './game/census';
+import { inspectBuilding, inspectEntity } from './game/inspection';
 import { World } from './game/world';
 import type { CharacterSave } from '../shared/packs';
 import { progressOf } from './characters';
@@ -42,6 +46,7 @@ export interface Conn {
 
 export class Room {
   readonly world: World;
+  readonly census: Census;
   private pop: Population;
   private dispatch: Dispatch;
   readonly econ: Economy;
@@ -51,6 +56,25 @@ export class Room {
   private acc = 0;
   private lastT = 0;
   private saveT = 0;
+  private sampleStart = 0;
+  private sampleTicks = 0;
+  private sampleMs = 0;
+  private sampleWorst = 0;
+  private samplePhase = '';
+  private samplePhaseMs = 0;
+  private phaseStart = 0;
+  private readonly phaseTimes: Record<string, number> = {};
+  private readonly logLateTicks = process.env.GRIDLOCK_LOG_LATE_TICKS === '1';
+  private readonly lateTicks: { tick: number; ms: number; phases: Record<string, number> }[] = [];
+  private largestPhase = '';
+  private largestMs = 0;
+  private markPhase = (name: string): void => {
+    const now = performance.now();
+    const elapsed = now - this.phaseStart;
+    if (this.logLateTicks) this.phaseTimes[name] = elapsed;
+    if (elapsed > this.largestMs) { this.largestMs = elapsed; this.largestPhase = name; }
+    this.phaseStart = now;
+  };
   tickMs = 0;
   emptySince = Date.now();
 
@@ -59,9 +83,11 @@ export class Room {
     const loaded = loadRoom(code);
     const save = loaded && loaded.seed === seed ? loaded : null;
     const w = (this.world = new World(seed));
-    if (save) w.gameMinutes = save.gameMinutes;
-    this.profiles = save?.profiles ?? {};
-    this.pop = new Population(w);
+    this.census = save?.census ?? createCensus(w.city, seed);
+    if (save) { w.gameMinutes = save.gameMinutes; w.gameDay = save.gameDay ?? 0; }
+    this.profiles = Object.assign(Object.create(null), save?.profiles);
+    w.registry.load(save?.vehicles ?? []);
+    this.pop = new Population(w, this.census, true);
     this.dispatch = new Dispatch(w);
     this.econ = new Economy(w);
     this.missions = new Missions(w);
@@ -74,7 +100,7 @@ export class Room {
     w.onExplosion = (x, y, r, by) => this.vaults.explosion(x, y, r, by);
     this.robberies = new Robberies(w, this.econ.owners, this.business);
     this.furniture = new StreetFurniture(w);
-    this.tables = new CardTables(w);
+    this.tables = new CardTables(w, (pl) => this.sendSave(pl));
     for (const [id, amount] of save?.safes ?? []) this.business.safes.set(id, amount);
     this.rounds = new Rounds(save?.mode ?? mode);
     for (const [id, name] of save?.owners ?? []) this.econ.owners.set(id, name);
@@ -114,7 +140,16 @@ export class Room {
     if (character) name = character.name;
     if (w.players.size >= RULES.maxPlayers) return 'Room is full.';
     if ([...w.players.values()].some((p) => p.name.toLowerCase() === name.toLowerCase())) return 'That name is already playing in this room.';
-    const key = name.toLowerCase();
+    const legacyName = name.toLowerCase();
+    const key = character ? `character:${character.id}` : `guest:${legacyName}`;
+    // Older rooms recorded only a display name. Bind that entry once on the first matching join.
+    if (this.profiles[legacyName]) {
+      this.profiles[key] ??= this.profiles[legacyName];
+      delete this.profiles[legacyName];
+    }
+    for (const [id, owner] of this.econ.owners) {
+      if (owner === legacyName) this.econ.owners.set(id, key);
+    }
     const roomProf = this.profiles[key];
     const c = character;
     const prof: SavedProfile = c
@@ -123,9 +158,9 @@ export class Room {
     const used = new Set([...w.players.values()].map((p) => p.color));
     const color = PLAYER_COLORS.find((c) => !used.has(c)) ?? PLAYER_COLORS[0];
     const pl: Player = {
-      id: w.id(), name, color, pid: 0, mode: Mode.Foot, queue: [], last: [0, 0, 0, 0, 0, 0, 0, -1], ack: 0,
+      id: w.id(), name, ownerKey: key, color, pid: 0, mode: Mode.Foot, queue: [], last: [0, 0, 0, 0, 0, 0, 0, -1], ack: 0,
       cash: prof.cash, bank: prof.bank ?? 0, felonies: { ...(prof.felonies ?? {}) }, felonyCd: {}, deaths: prof.deaths, heat: 0, wanted: 0, seenT: 0, lethal: false,
-      respawnT: 0, garage: [...prof.garage].filter((v) => v < VEHICLES.length), owned: [...prof.owned].filter((id) => this.econ.owners.get(id) === key),
+      respawnT: 0, garage: [...prof.garage].filter((v) => v < VEHICLES.length), owned: [...this.econ.owners].filter(([, owner]) => owner === key).map(([id]) => id),
       garageCar: 0, ping: 0, send: (m) => conn.send(JSON.stringify(m)), sendRaw: (s) => conn.send(s),
       spawnCdT: 0, bustT: 0, lastPlace: -1, gunCrimeT: -9, seenCheckT: 0, sent: new Map(), snapCount: 0,
       respect: { ...(prof.respect ?? {}) }, met: new Set(prof.met ?? []), mission: null, boothCd: new Map(), blownRun: 0, cell: newCell(w, prof.respect ?? {}), frags: 0, earned: 0, itTime: 0,
@@ -136,9 +171,10 @@ export class Room {
     const spawn = resume ?? this.spawnPoint(pl);
     const ped = makeAvatar(w, pl, spawn.x, spawn.y);
     equipStart(ped);
-    if (resume) { ped.body.angle = resume.angle; resumeVehicle(w, pl, ped, resume); }
+    if (resume) { ped.body.angle = resume.angle; resumeVehicle(w, pl, ped, resume, this.code); }
     w.players.set(pl.id, pl);
     pl.send({ t: 'welcome', id: pl.id, room: this.code, seed: w.seed, maxPlayers: RULES.maxPlayers } satisfies S2C);
+    this.sendSave(pl);
     this.sendProfile(pl);
     this.sendOwners();
     pl.send(this.rounds.modeMsg());
@@ -178,7 +214,7 @@ export class Room {
       w.peds.delete(p.id);
     }
     const car = pl.garageCar ? w.vehicles.get(pl.garageCar) : undefined;
-    if (car && !car.seats.some((s) => s)) removeVehicle(w, car);
+    if (car && !car.seats.some((s) => s)) removeVehicle(w, car, true);
     w.players.delete(pl.id);
     w.notify('info', `${pl.name} left`);
     this.persist();
@@ -199,6 +235,51 @@ export class Room {
       }
       case 'chat': {
         const text = String(msg.text ?? '').replace(/[\u0000-\u001f]/g, '').slice(0, 160).trim();
+        if (text === '/tow') {
+          for (const text of [towStatus(this.world),towStatus(this.world,true),towStatus(this.world,true,true)]) pl.send({ t: 'msg', kind: 'chat', text } satisfies S2C);
+          break;
+        }
+        const traffic = process.env.GRIDLOCK_DEV && /^\/traffic(?:\s+(\d+))?$/.exec(text);
+        if (traffic) {
+          const w = this.world, observer = w.peds.get(pl.pid);
+          let id = Number(traffic[1]);
+          if (!id && observer) {
+            const pos = w.pedPos(observer);
+            let nearest = 45;
+            w.vehiclesNear(pos.x, pos.y, nearest, v => {
+              const distance = Math.hypot(pos.x - v.body.x, pos.y - v.body.y);
+              if (distance < nearest && w.peds.get(v.seats[0])?.ai) { nearest = distance; id = v.id; }
+            });
+          }
+          const vehicle = w.vehicles.get(id);
+          const ai = vehicle && w.peds.get(vehicle.seats[0])?.ai, d = ai?.drive;
+          let status = vehicle ? `#${id} ${vehicle.spec.name}: ${ai?.task ?? 'no NPC driver'}` : 'No matching NPC vehicle.';
+          if (d?.sampledAt !== undefined && w.time - d.sampledAt < 0.2) {
+            const seconds = d.stoppedSince === undefined ? 0 : Math.floor(w.time - d.stoppedSince);
+            status += ` · ${d.why}, stopped ${seconds}s, blocker ${d.blocker ? '#' + d.blocker : 'none'}`;
+            if (d.lastPass) status += ` · last junction pass rejected ${Math.floor(w.time - d.lastPass.at)}s ago: ${d.lastPass.reason}`;
+          }
+          const last = d?.lastTrafficStop;
+          if (last && (d?.stoppedSince === undefined || w.time-(d.sampledAt ?? 0) >= 0.2)) {
+            status += ` · last stop: ${last.reason}, ${Math.floor(last.duration)}s, blocker ${last.blocker ? '#' + last.blocker : 'none'}`;
+          }
+          // Inspect the head of a stopped queue from any of its followers.
+          const seen = new Set([id]);
+          let lead = d;
+          while (lead?.sampledAt !== undefined && w.time-lead.sampledAt < 0.2 &&
+                 lead.blocker && !seen.has(lead.blocker) && seen.size < 12) {
+            const car = w.vehicles.get(lead.blocker);
+            if (!car) break;
+            seen.add(car.id);
+            const driver = w.peds.get(car.seats[0]);
+            lead = driver?.ai?.drive;
+            const reason = lead?.sampledAt !== undefined && w.time-lead.sampledAt < 0.2 ? lead.why :
+              driver?.ai?.task ?? (driver ? 'player driving' : 'unoccupied');
+            status += ` → #${car.id} ${car.spec.name}: ${reason}`;
+          }
+          for (const line of [status, towStatus(w), towStatus(w,true), towStatus(w,true,true)]) pl.send({ t: 'msg', kind: 'chat', text: line } satisfies S2C);
+          break;
+        }
         // Dev only (npm run dev sets GRIDLOCK_DEV): "/tp x y" puts you (and your vehicle) there.
         const tp = process.env.GRIDLOCK_DEV ? /^\/tp\s+(-?[\d.]+)\s+(-?[\d.]+)$/.exec(text) : null;
         if (tp) { devTeleport(this.world, pl, Number(tp[1]), Number(tp[2])); break; }
@@ -214,8 +295,23 @@ export class Room {
         break;
       }
       case 'call':
-        if (RULES.cellPhone) this.cell.answer(pl, !!msg.accept);
+        if (RULES.cellPhone && pl.cell.ringing) {
+          this.cell.answer(pl, !!msg.accept);
+          this.sendSave(pl);
+        }
         break;
+      case 'inspect': {
+        const kind = msg.kind ?? 'entity';
+        const observer = this.world.peds.get(pl.pid);
+        const info = kind === 'building' && observer
+          ? inspectBuilding(this.world, this.census, msg.id, observer, property => {
+              const key = this.econ.owners.get(property);
+              return key ? this.ownerName(key) : undefined;
+            })
+          : kind === 'entity' && pl.sent.has(msg.id) ? inspectEntity(this.world, this.census, msg.id) : null;
+        pl.send({ t: 'inspect', kind, id: msg.id, info } satisfies S2C);
+        break;
+      }
       case 'talk': {
         const err = faceTalk(this.world, this.missions, pl, Number(msg.ped));
         if (err) pl.send({ t: 'msg', kind: 'info', text: err } satisfies S2C);
@@ -261,29 +357,42 @@ export class Room {
     pl.send({ t: 'profile', p: { garage: pl.garage, owned: pl.owned, felonies: pl.felonies, ...this.business.profileOf(pl) } } satisfies S2C);
   }
 
+  private ownerName(key: string): string {
+    return [...this.world.players.values()].find(p => p.ownerKey === key)?.name ?? this.profiles[key]?.name ??
+      (key.startsWith('character:') ? 'Player-owned' : key.replace(/^guest:/, ''));
+  }
+
   private sendOwners(): void {
-    this.world.broadcast({ t: 'owners', list: this.econ.ownerList() } satisfies S2C);
+    this.world.broadcast({ t: 'owners', list: this.econ.ownerList(key => this.ownerName(key)) } satisfies S2C);
   }
 
   private storeProfile(pl: Player): void {
-    this.profiles[pl.name.toLowerCase()] = { cash: pl.cash, bank: pl.bank, garage: pl.garage, owned: pl.owned, felonies: pl.felonies, deaths: pl.deaths, respect: pl.respect, met: [...pl.met] };
+    this.profiles[pl.ownerKey] = { name: pl.name, cash: this.savedCash(pl), bank: pl.bank, garage: pl.garage, owned: pl.owned, felonies: pl.felonies, deaths: pl.deaths, respect: pl.respect, met: [...pl.met] };
     this.sendSave(pl);
   }
 
   /** Characters live in the player's browser: send their progress there to be saved. */
-  private sendSave(pl: Player): void {
-    if (pl.character) pl.send({ t: 'save', id: pl.character.id, p: { ...progressOf(pl), last: lastOf(this.world, pl, this.code) } } satisfies S2C);
+  private savedCash(pl: Player): number {
+    return pl.cash + this.tables.refund(pl);
   }
 
-  persist(): void {
+  private sendSave(pl: Player): void {
+    if (pl.character) pl.send({ t: 'save', id: pl.character.id, p: { ...progressOf(pl), crapsReceipt: this.tables.checkpoint(pl), cash: this.savedCash(pl), last: lastOf(this.world, pl, this.code) } } satisfies S2C);
+  }
+
+  persist(mark?: (phase: string) => void): void {
+    this.pop.checkpoint();
     for (const pl of this.world.players.values()) this.storeProfile(pl);
-    const save: RoomSave = { version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, gameMinutes: this.world.gameMinutes, owners: [...this.econ.owners.entries()], safes: [...this.business.safes.entries()], profiles: this.profiles };
-    saveRoom(this.code, save);
+    const save: RoomSave = { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, owners: [...this.econ.owners.entries()], safes: [...this.business.safes.entries()], profiles: this.profiles };
+    mark?.('Save capture');
+    saveRoom(this.code, save, mark);
   }
 
   start(): void {
     if (this.loop) return;
     this.lastT = performance.now();
+    this.sampleStart = this.lastT;
+    this.sampleTicks = this.sampleMs = this.sampleWorst = 0;
     this.acc = 0;
     this.loop = setInterval(() => this.frame(), 1000 / TICK_HZ / 2);
   }
@@ -303,32 +412,83 @@ export class Room {
       this.acc -= step;
       n++;
       const t0 = performance.now();
-      this.tick();
-      this.tickMs = this.tickMs * 0.95 + (performance.now() - t0) * 0.05;
+      this.phaseStart = t0;
+      this.largestMs = 0;
+      this.tick(this.markPhase);
+      const elapsed = performance.now() - t0;
+      if (this.logLateTicks && elapsed > step) {
+        this.lateTicks.push({ tick: this.tickCount, ms: elapsed, phases: { ...this.phaseTimes, Tail: t0 + elapsed - this.phaseStart } });
+      }
+      if (this.phaseTimes['Save capture'] !== undefined) {
+        delete this.phaseTimes['Save capture'];
+        delete this.phaseTimes['Save encoding'];
+        delete this.phaseTimes['Save write'];
+      }
+      this.tickMs = this.tickMs * 0.95 + elapsed * 0.05;
+      this.sampleTicks++;
+      this.sampleMs += elapsed;
+      if (elapsed > this.sampleWorst) {
+        this.sampleWorst = elapsed;
+        this.samplePhase = this.largestPhase;
+        this.samplePhaseMs = this.largestMs;
+      }
     }
     if (this.acc > step * 8) this.acc = 0;
+    const end = performance.now();
+    if (end - this.sampleStart >= 1000) {
+      for (const record of this.lateTicks) console.log('LATE ' + JSON.stringify({ room: this.code, ...record }));
+      this.lateTicks.length = 0;
+      this.world.broadcast({ t: 'perf', room: {
+        tickHz: Math.round(this.sampleTicks * 1000 / (end - this.sampleStart)),
+        meanMs: Math.round(10 * this.sampleMs / Math.max(1, this.sampleTicks)) / 10,
+        worstMs: Math.round(this.sampleWorst * 10) / 10, heapMiB: Math.round(process.memoryUsage().heapUsed / 1048576),
+        worstPhase: this.sampleTicks ? { name: this.samplePhase, ms: Math.round(this.samplePhaseMs * 10) / 10 } : undefined,
+        peds: this.world.peds.size, vehicles: this.world.vehicles.size,
+      } } satisfies S2C);
+      this.sampleStart = end;
+      this.sampleTicks = this.sampleMs = this.sampleWorst = 0;
+    }
   }
 
-  tick(): void {
+  tick(mark?: (phase: string) => void, traceWalk?: TraceWalk): void {
     const w = this.world;
     w.time += DT;
-    w.gameMinutes = (w.gameMinutes + RULES.gameMinutesPerSecond * DT) % 1440;
+    w.gameMinutes += RULES.gameMinutesPerSecond * DT;
+    if (w.gameMinutes >= 1440) { w.gameMinutes -= 1440; w.gameDay++; }
     w.rebuildHashes();
     processPlayers(w, DT);
-    updateAi(w, DT);
+    mark?.('Inputs and spatial index');
+    updateAi(w, DT, traceWalk);
+    mark?.('NPC AI');
+    updateTowing(w, DT);
+    mark?.('Towing');
+    w.traceStep?.('room', 'Pedestrian movement');
     updateNpcPeds(w, DT);
+    w.traceStep?.('room', 'Mount movement');
     updateMounts(w, DT);
+    w.traceStep?.('room', 'Vehicle movement');
     updateVehicles(w, DT);
+    w.traceStep?.('room', 'Trains');
     updateTrains(w, DT);
+    w.traceStep?.('room', 'Buses');
+    updateBuses(w, DT);
+    mark?.('Movement and transit');
+    w.traceStep?.('room', 'Rebuild spatial index');
     w.rebuildHashes();
+    w.traceStep?.('room', 'Entity collisions');
     resolveContacts(w);
+    w.traceStep?.('room', 'Furniture');
     this.furniture.update(DT);
+    w.traceStep?.('room', 'Trailer movement');
     updateTrailers(w, DT);
+    mark?.('Contacts and trailers');
     updateProjectiles(w, DT);
     updateFires(w, DT);
     updateWanted(w, DT);
     this.dispatch.update(DT);
+    mark?.('Emergencies');
     this.pop.update(DT);
+    mark?.('Population');
     this.econ.update();
     this.missions.update();
     if (RULES.cellPhone) this.cell.update();
@@ -340,15 +500,25 @@ export class Room {
     this.tickCount++;
     if (this.tickCount % TICK_HZ === 0) this.rounds.check(w);
     this.rounds.tick(w, DT);
+    mark?.('Activities');
     if (this.tickCount % SNAP_EVERY === 0) {
-      for (const pl of w.players.values()) pl.sendRaw(JSON.stringify(buildSnapshot(w, pl)));
+      for (const pl of w.players.values()) {
+        const snapshot = buildSnapshot(w, pl);
+        w.traceStep?.(pl.pid, 'JSON encoding');
+        const packet = JSON.stringify(snapshot);
+        w.traceStep?.(pl.pid, 'Transport');
+        pl.sendRaw(packet);
+      }
+      w.traceStep?.('room', 'Snapshot cleanup and roster');
       w.fx = [];
     }
     if (this.tickCount % TICK_HZ === 0) w.broadcast({ t: 'players', list: playerList(w) } satisfies S2C);
+    mark?.('Snapshots');
     this.saveT += DT;
-    if (this.saveT > 30) { this.saveT = 0; this.persist(); }
+    if (this.saveT > 30) { this.saveT = 0; this.persist(mark); }
     // Characters' browsers get their progress every few seconds (a closed tab loses at most that).
     if (this.tickCount % (TICK_HZ * 4) === 0) for (const pl of w.players.values()) this.sendSave(pl);
+    mark?.('Persistence');
   }
 }
 

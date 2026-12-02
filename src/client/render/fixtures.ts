@@ -60,6 +60,8 @@ export class FixturesView {
       const bodyB = body.length ? new Batch(mergeGeometries(body.map((p) => partGeo(spec, p, white))), mat, shadows) : null;
       const items: Spinner[] = [];
       for (const f of placed) {
+        if (fixedB) fixedB.lot = f.lot;
+        if (bodyB) bodyB.lot = f.lot;
         const rot = -f.turn * Math.PI / 2;
         // Out on a hillside, footed on the lowest ground under it (world/terrain.ts).
         const z = groundUnder(f.x, f.y, Math.min(spec.size[0], spec.size[1]) / 2);

@@ -1,8 +1,12 @@
+import { tractorIcon, yardIcon } from './impoundIcon';
+import { heavyImpound, impound } from '../../shared/world/impound';
 // The city map's legend: one button per kind of marker (icon, name, how many there are) that
 // shows or hides it with a click, plus All / None. Plain DOM over the map so it reads at full size
 // and clicks on it never land on the map underneath. The choice is remembered in this browser.
 import { PROPERTIES, RULES, SERVICES } from '../../shared/packs';
 import type { CityMap } from '../../shared/world/city';
+import { BUS_COLOR, TRAIN_COLOR } from './transitMap';
+import { feederRoute } from '../../shared/world/busRoute';
 import { CARD_ICON } from './cardMarks';
 import { glyphCanvas } from './mapGlyphs';
 import { iconKey } from './mapPlaces';
@@ -41,7 +45,16 @@ export class MapLegend {
       ...Object.entries(PLACE_ICON).filter(([k]) => count.has(k))
         .map(([key, v]) => ({ key, label: SERVICES.find((s) => s.verb === key)?.name ?? v.label, icon: dot(v.color, v.glyph) })),
       ...[...icons.values()].map((i) => ({ key: iconKey(i.label), label: i.label, icon: glyphCanvas(i.color, i.glyph, 'Bahnschrift, "Segoe UI", sans-serif') as HTMLElement })),
+      ...(impound(map.city) ? [{ key: 'impound', label: 'Vehicle impound', icon: yardIcon() }, { key: 'towTruck', label: 'Municipal flatbed', icon: yardIcon(true) }] : []),
+      ...(heavyImpound(map.city) ? [{ key: 'heavyYard', label: 'Heavy recovery yard', icon: yardIcon(false,true) }, { key: 'heavyTruck', label: 'Heavy wrecker', icon: yardIcon(true,true) },
+        { key: 'yardTractor', label: 'Yard tractor', icon: tractorIcon() }] : []),
       ...(cards ? [{ key: 'cards', label: CARD_ICON.label, icon: dot(CARD_ICON.color, CARD_ICON.glyph) }] : []),
+      ...(feederRoute(map.city) ? [
+        { key: 'busRoute', label: 'L feeder route', icon: dot(BUS_COLOR, '━') },
+        { key: 'busStops', label: 'Bus stops', icon: dot(BUS_COLOR, '•') },
+        { key: 'buses', label: 'In-service buses', icon: dot(BUS_COLOR, 'B') }
+      ] : []),
+      ...(map.city.railway?.strip ? [{ key: 'trains', label: 'L trains', icon: dot(TRAIN_COLOR, 'L') }] : []),
       { key: 'phones', label: RULES.jobPost === 'post' ? 'Job post with work' : 'Ringing payphone', icon: phone() },
       { key: 'property', label: 'Property', icon: house() },
       { key: 'players', label: 'Players', icon: dot('#ffffff', '') },

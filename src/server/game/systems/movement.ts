@@ -1,3 +1,4 @@
+import { foldedRig } from '../ai/freightClearance';
 // Moves NPC peds and all vehicles not stepped by a player's input; handles water,
 // burning wrecks, turrets and horns.
 import { angleDiff, approach } from '../../../shared/math';
@@ -9,6 +10,7 @@ import { tickWeapon, tryFire } from '../combat/fire';
 import type { Ped, Vehicle } from '../entities';
 import { removeVehicle } from '../factory';
 import type { World } from '../world';
+import { clearBody, following, moveBody } from '../ai/wheelLift';
 import { grazing } from './graze';
 import { bolting } from './spook';
 
@@ -60,6 +62,7 @@ function playerDriven(w: World, v: Vehicle): boolean {
 
 export function updateVehicles(w: World, dt: number): void {
   for (const v of w.vehicles.values()) {
+    if (v.towedBy) continue;
     v.fireCd = Math.max(0, v.fireCd - dt);
     if (v.horn) { w.emit(FX.Horn, v.id); v.horn = false; }
     const driver = v.seats[0] ? w.peds.get(v.seats[0]) : undefined;
@@ -68,14 +71,27 @@ export function updateVehicles(w: World, dt: number): void {
       // A horse called by its rider (systems/mounts.ts) goes on its own.
       const driven = (!!driver && !driver.dead && !v.wrecked) || ((v.calledBy > 0 || bolting(v) || grazing(v)) && !v.wrecked);
       const vx = v.body.vx, vy = v.body.vy;
-      wallCrash(w, v, stepVehicle(v.body, v.spec, v.ctl, dt, w.statics, driven, undefined, wearOf(v.hp / v.spec.hp, v.id)), vx, vy);
+      const load = v.wheelLoad ? w.vehicles.get(v.wheelLoad) : undefined;
+      const previous = load ? { ...v.body } : undefined;
+      if (v.recoveryPose) {
+        moveBody(v, v.recoveryPose, dt);
+        delete v.recoveryPose;
+      } else wallCrash(w, v, stepVehicle(v.body, v.spec, v.ctl, dt, w.statics, driven, undefined, wearOf(v.hp / v.spec.hp, v.id)), vx, vy);
+      if (load && previous) {
+        const pose = following(v, load, v.body, load.body);
+        if (clearBody(w, load, pose, v, load.body) && !foldedRig(v,v.body,load,pose)) moveBody(load, pose, dt);
+        else {
+          Object.assign(v.body, previous, {vx:0, vy:0, av:0});
+          Object.assign(load.body, {vx:0, vy:0, av:0});
+        }
+      }
       if (driver && v.spec.turret) v.turret = turnTurret(v.turret, driver.aim, dt, v.spec.turret);
     }
     if (!v.spec.turret) v.turret = v.body.angle;
     // How long this vehicle has been sitting still for no good reason (lights/junctions don't count).
-    const why = driver?.ai?.drive?.why;
-    const waiting = why === 'light' || why === 'junction';
-    v.idleT = Math.hypot(v.body.vx, v.body.vy) < 0.5 && !driver?.player && !waiting ? v.idleT + dt : 0;
+    const why = driver?.player ? undefined : driver?.ai?.drive?.why;
+    const waiting = why === 'light' || why === 'stop sign' || why === 'junction' || why === 'car' || why === 'ped' || why === 'siren';
+    v.idleT = Math.hypot(v.body.vx, v.body.vy) < 0.5 && !waiting ? v.idleT + dt : 0;
     for (const sid of v.seats) {
       const o = sid ? w.peds.get(sid) : undefined;
       if (o) { o.body.x = v.body.x; o.body.y = v.body.y; o.body.alt = v.body.alt; }

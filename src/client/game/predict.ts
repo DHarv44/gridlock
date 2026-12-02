@@ -73,7 +73,7 @@ export class Predictor {
         if (!h) continue;
         const other = this.other;
         other.x = o.x; other.y = o.y; other.angle = o.angle; other.vx = o.vx ?? 0; other.vy = o.vy ?? 0; other.av = 0;
-        bump(b, spec, other, o.heft, h);
+        bump(b, spec, other, o.heft, h, floats(spec));
       }
       const f = this.furniture;
       if (f && !floats(spec) && !(flies(spec) && b.alt > 1)) {

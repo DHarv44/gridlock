@@ -1,11 +1,14 @@
+import { drawTow, drawTractor, drawYard } from './impoundIcon';
 // The city map (M): pan by dragging, zoom with the wheel, click to set a waypoint (click it again
 // or right-click to clear), hover a pin for its name; the legend (mapLegend.ts) hides or shows kinds.
 // A controller pans with the D-pad, zooms with the bumpers and drops the waypoint at the centre.
 // By touch: drag, pinch to zoom, tap for the waypoint (hud/mapTouch.ts).
 import { DISTRICTS, FACTIONS, PROPERTIES, RULES, SERVICES } from '../../shared/packs';
-import type { PlayerInfo } from '../../shared/protocol';
+import { drawTransit } from './transitMap';
+import type { YouState, PlayerInfo } from '../../shared/protocol';
 import type { CityMap } from '../../shared/world/city';
 import { type Atm, atmsOf } from '../../shared/world/atms';
+import { groundOf } from '../../shared/world/levels';
 import { MAP_SIZE } from '../../shared/world/cityTypes';
 import { type CardVenue, cardVenues } from '../../shared/world/tables';
 import { CARD_ICON, venueLabel } from './cardMarks';
@@ -28,6 +31,10 @@ export interface MapFrame {
   me: { x: number; y: number; angle: number };
   players: PlayerInfo[]; meId: number;
   owned: Set<number>; owners: Map<number, string>;
+  towTruck?: YouState['towTruck'];
+  heavyTowTruck?: YouState['heavyTowTruck'];
+  yardTractor?: YouState['yardTractor'];
+  transit?: YouState['transit'];
   blips: Blip[];
   /** Your own waypoint (clicking it again clears it). */
   waypoint: Pt | null;
@@ -98,7 +105,8 @@ export class BigMap {
   get isOpen(): boolean { return !this.root.hidden; }
 
   open(x: number, y: number): void {
-    this.cx = x; this.cy = y;
+    const ground = groundOf(x, y);
+    this.cx = ground.x; this.cy = ground.y;
     this.root.hidden = false;
   }
 
@@ -157,6 +165,12 @@ export class BigMap {
     this.labels(ctx);
     this.route(ctx, f);
     this.pins = [];
+    drawTransit(ctx, this.map.city, f.transit, (x, y) => this.toScreen(x, y), false, this.hidden, this.pins);
+    if (!this.hidden.has('impound')) drawYard(ctx,this.map.city,(x,y) => this.toScreen(x,y),false,this.pins);
+    if (!this.hidden.has('heavyYard')) drawYard(ctx,this.map.city,(x,y) => this.toScreen(x,y),false,this.pins,true);
+    if (!this.hidden.has('heavyTruck')) drawTow(ctx, f.heavyTowTruck, (x,y) => this.toScreen(x,y), false, this.pins);
+    if (!this.hidden.has('yardTractor')) drawTractor(ctx, f.yardTractor, (x,y) => this.toScreen(x,y), false, this.pins);
+    if (!this.hidden.has('towTruck')) drawTow(ctx, f.towTruck, (x,y) => this.toScreen(x,y), false, this.pins);
     this.properties(ctx, f); // each kind hides with its own toggle
     for (const s of this.map.city.services) {
       const verb = SERVICES[s.spec].verb;

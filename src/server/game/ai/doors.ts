@@ -1,7 +1,7 @@
 // Getting in and out of walk-in places on foot (shared/world/interiors.ts): someone inside a shop
 // can only be reached through its door gap, so AI heading in or out goes to the doorway first,
 // straight through it, then on. Drivers chasing someone indoors drive to the door and get out there.
-import { DIR_VEC, Dir } from '../../../shared/world/cityTypes';
+import { DIR_VEC, Dir, type Segment } from '../../../shared/world/cityTypes';
 import type { Interior } from '../../../shared/world/interiors';
 import { groundOf, isWayStrip, LEVEL_BAND } from '../../../shared/world/levels';
 import type { Ped } from '../entities';
@@ -26,10 +26,33 @@ export function doorOf(w: World, i: Interior): Door {
   return d;
 }
 
+// Walkers query both ends of a step for door routing. Room rectangles are
+// fixed for the lifetime of the city, including across opening hours.
+const ROOM_CELL = 32;
+const ROOM_COLUMNS = Math.ceil(LEVEL_BAND / ROOM_CELL);
+const roomsByCell = new WeakMap<World, Map<number, Interior[]>>();
+
 /** The walk-in room (ground floor) a point is in, if any. */
 export function roomAt(w: World, x: number, y: number): Interior | undefined {
   if (x >= LEVEL_BAND) return undefined;
-  return w.city.interiors.find((i) => x > i.room.x0 && x < i.room.x1 && y > i.room.y0 && y < i.room.y1);
+  let cells = roomsByCell.get(w);
+  if (!cells) {
+    cells = new Map();
+    for (const interior of w.city.interiors) {
+      const r = interior.room;
+      for (let j = Math.floor(r.y0 / ROOM_CELL); j <= Math.floor(r.y1 / ROOM_CELL); j++) {
+        for (let i = Math.floor(r.x0 / ROOM_CELL); i <= Math.floor(r.x1 / ROOM_CELL); i++) {
+          const key = j * ROOM_COLUMNS + i;
+          const list = cells.get(key);
+          if (list) list.push(interior);
+          else cells.set(key, [interior]);
+        }
+      }
+    }
+    roomsByCell.set(w, cells);
+  }
+  const key = Math.floor(y / ROOM_CELL) * ROOM_COLUMNS + Math.floor(x / ROOM_CELL);
+  return cells.get(key)?.find(({ room }) => x > room.x0 && x < room.x1 && y > room.y0 && y < room.y1);
 }
 
 /** The building someone is in on any floor (upper floors map back over their building). */
@@ -72,11 +95,19 @@ export function reachDist(ax: number, ay: number, bx: number, by: number): { d: 
   return { d: Math.hypot(a.x - b.x, a.y - b.y) + Math.abs(lvl(a.f) - lvl(b.f)) * 6, sameFloor: a.f === b.f };
 }
 
+interface StreetGoal { x: number; y: number; indoors: boolean; frontage?: Segment }
+const approaches = new WeakMap<Interior, StreetGoal>();
+
 /** Where a driver should go to reach someone at (x, y): the street outside the door if they're
  *  indoors (on any floor), else the point itself. */
-export function streetGoal(w: World, x: number, y: number): { x: number; y: number; indoors: boolean } {
+export function streetGoal(w: World, x: number, y: number): StreetGoal {
   const i = buildingAt(w, x, y);
   if (!i) return { x, y, indoors: false };
+  const cached = approaches.get(i);
+  if (cached) return cached;
   const d = doorOf(w, i);
-  return { x: d.x + d.fx * 4, y: d.y + d.fy * 4, indoors: true };
+  const gx = d.x + d.fx * 4, gy = d.y + d.fy * 4;
+  const goal = { x: gx, y: gy, indoors: true, frontage: w.map.nearestSegment(gx, gy).seg };
+  approaches.set(i, goal);
+  return goal;
 }

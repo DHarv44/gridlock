@@ -1,3 +1,6 @@
+import { recoveryMarker } from './towing';
+import { busPositions, otherBusPassengers } from './buses';
+import { trainPositions, fellowPassengers } from './trains';
 // Per-player snapshots with interest management.
 import { r2 } from '../../../shared/math';
 import { GANGS, RULES } from '../../../shared/packs';
@@ -29,6 +32,7 @@ function pedFlags(p: Ped): number {
 
 function vehFlags(w: World, v: Vehicle): number {
   let f = 0;
+  if (v.liftedEnd && !v.spec.hitchAs) f |= v.liftedEnd === 1 ? VF.liftFront : VF.liftRear;
   if (v.siren) f |= VF.siren;
   if (v.wrecked) f |= VF.wreck;
   if (v.burning >= 0) f |= VF.burning;
@@ -47,6 +51,7 @@ function vehFlags(w: World, v: Vehicle): number {
 }
 
 export function buildSnapshot(w: World, pl: Player): S2C {
+  w.traceStep?.(pl.pid, 'Collect pedestrians');
   const me = w.peds.get(pl.pid);
   const center = me ? w.pedPos(me) : { x: 1000, y: 1000 };
   // Upstairs (world/levels.ts) you also see the street round your building; on the street or a
@@ -63,32 +68,42 @@ export function buildSnapshot(w: World, pl: Player): S2C {
     return open && isWayStrip(g.f) && (g.x - below.x) ** 2 + (g.y - below.y) ** 2 < r2;
   };
 
+  const names: [number, string][] = [];
+  const full = pl.snapCount % FULL_SNAP_EVERY === 0;
   const addPed = (p: Ped) => {
     if (p.vehicle || !near(p.body.x, p.body.y)) return;
+    if (p.npcName && !p.player && (full || !pl.sent.has(p.id))) names.push([p.id, p.npcName]);
     const h = p.weapons[p.wi];
-    e.push([p.id, EK.Ped, p.arch, r2(p.body.x), r2(p.body.y), a2(p.body.angle), pedFlags(p), h ? h.w : -1]);
+    e.push([p.id, EK.Ped, p.arch, r2(p.body.x), r2(p.body.y), a2(p.body.angle), pedFlags(p), h ? h.w : -1, 0, 0, p.resident?.id ?? 0]);
   };
   w.pedHash.query(center.x, center.y, R, addPed);
   if (below.f > 0) w.pedHash.query(below.x, below.y, R, addPed);
   if (open) for (const way of w.city.ways) if (way.strip !== below.f) w.pedHash.query(below.x + way.strip * LEVEL_BAND, below.y, R, addPed);
+  w.traceStep?.(pl.pid, 'Collect vehicles and riders');
   for (const v of w.vehicles.values()) {
     const air = flies(v.spec) && v.body.alt > 3;
     if (!near(v.body.x, v.body.y, air ? R2 * 1.7 : R2)) continue;
     // Overall state in the low 2 bits, then each side's dent level (front, rear, left, right), 2 bits each.
     const overall = v.wrecked ? 3 : v.hp < v.spec.hp * 0.35 ? 2 : v.hp < v.spec.hp * 0.7 ? 1 : 0;
     const dmg = damageLevels(v).reduce((acc, l, i) => acc | (l << (2 + i * 2)), overall);
-    e.push([v.id, EK.Veh, v.type, r2(v.body.x), r2(v.body.y), a2(v.body.angle), v.color, vehFlags(w, v), a2(v.body.alt), a2(v.turret), dmg, v.spec.trailer ? a2(v.trailer) : 0]);
+    const driver = w.peds.get(v.seats[0]);
+    const driverId = driver && !driver.player && driver.npcName ? driver.id : 0;
+    // Driver id precedes the optional wheel-lift fields in the vehicle row.
+    if (full || pl.sent.get(v.id)?.[12] !== driverId) names.push([v.id, driverId ? driver!.npcName! : '']);
+    e.push([v.id, EK.Veh, v.type, r2(v.body.x), r2(v.body.y), a2(v.body.angle), v.color, vehFlags(w, v), a2(v.body.alt), a2(v.turret), dmg, v.spec.trailer ? a2(v.trailer) : 0, driverId, ...(v.forkReach ? [a2(v.forkReach),a2(v.forkHeight ?? 0)] : [])]);
     // Riders sit in plain sight (bikes, open-top cars): sent as peds carrying the vehicle and the seat they're on.
     const saddles = v.spec.saddles;
     if (saddles) {
       v.seats.forEach((pid, seat) => {
         const p = pid && seat < saddles.length ? w.peds.get(pid) : undefined;
         if (!p) return;
+        if (p.npcName && !p.player && (full || !pl.sent.has(p.id))) names.push([p.id, p.npcName]);
         const h = p.weapons[p.wi];
-        e.push([p.id, EK.Ped, p.arch, r2(v.body.x), r2(v.body.y), a2(v.body.angle), pedFlags(p), h ? h.w : -1, v.id, seat]);
+        e.push([p.id, EK.Ped, p.arch, r2(v.body.x), r2(v.body.y), a2(v.body.angle), pedFlags(p), h ? h.w : -1, v.id, seat, p.resident?.id ?? 0]);
       });
     }
   }
+  w.traceStep?.(pl.pid, 'Collect other entities and effects');
   for (const pr of w.projectiles.values()) {
     if (near(pr.x, pr.y)) e.push([pr.id, EK.Proj, pr.weapon, r2(pr.x), r2(pr.y), a2(pr.angle), a2(pr.z)]);
   }
@@ -99,23 +114,31 @@ export function buildSnapshot(w: World, pl: Player): S2C {
     if (near(f.x, f.y)) e.push([f.id, EK.Fire, r2(f.x), r2(f.y), a2(f.r)]);
   }
   const fx = w.fx.filter((ev) => ID_EVENTS.has(ev[0]) || near(ev[1], ev[2], R2 * 1.3));
+  w.traceStep?.(pl.pid, 'Compare entity changes');
   const { changed, kept } = delta(pl, e);
-  return { t: 's', st: Math.round(w.time * 1000), ack: pl.ack, gt: Math.round(w.gameMinutes * 10) / 10, you: youState(w, pl, me), e: changed, k: kept, fx };
+  w.traceStep?.(pl.pid, 'Build player state');
+  return { t: 's', st: Math.round(w.time * 1000), ack: pl.ack, gt: Math.round(w.gameMinutes * 10) / 10, you: youState(w, pl, me), e: changed, k: kept, fx, names };
 }
 
 /** Splits entities into changed (sent in full) and unchanged (sent as ids only). */
 function delta(pl: Player, all: number[][]): { changed: number[][]; kept: number[] } {
   const full = pl.snapCount++ % FULL_SNAP_EVERY === 0;
-  const next = new Map<number, string>();
+  const next = new Map<number, number[]>();
   const changed: number[][] = [], kept: number[] = [];
   for (const d of all) {
-    const key = d.join(',');
-    next.set(d[0], key);
-    if (!full && pl.sent.get(d[0]) === key) kept.push(d[0]);
+    const previous = pl.sent.get(d[0]);
+    next.set(d[0], d);
+    if (!full && previous && sameRow(previous, d)) kept.push(d[0]);
     else changed.push(d);
   }
   pl.sent = next;
   return { changed, kept };
+}
+
+function sameRow(a: number[], b: number[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 1; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
 }
 
 /** Events keyed by entity id are sent to everyone; the client ignores ids it doesn't know. */
@@ -125,12 +148,16 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
   const v = p?.vehicle ? w.vehicles.get(p.vehicle) : undefined;
   const b = v && p!.seat === 0 ? v.body : p?.body;
   return {
+    towTruck: recoveryMarker(w,'regular'), heavyTowTruck: recoveryMarker(w,'heavy'), yardTractor: recoveryMarker(w,'tractor'),
     pid: pl.pid, vid: v?.id ?? 0,
     mode: pl.mode === Mode.Foot && v ? (p!.seat === 0 ? Mode.Driver : Mode.Passenger) : pl.mode,
     // [x, y, angle, vx, vy, av, alt, trailer angle] — the trailer for client prediction of rigs.
     body: b ? [b.x, b.y, b.angle, b.vx, b.vy, b.av, b.alt, v && p!.seat === 0 && v.spec.trailer ? v.trailer : b.angle] : [0, 0, 0, 0, 0, 0, 0, 0],
     hp: Math.ceil(p?.hp ?? 0), ar: Math.ceil(p?.armor ?? 0), cash: pl.cash, bank: pl.bank, wl: pl.wanted, heat: Math.round(pl.heat),
     w: p ? p.weapons.map((h) => [h.w, h.ammo, h.clip]) : [], wi: p?.wi ?? 0, rl: p ? a2(p.reloadT) : 0,
+    ...(w.city.railway?.strip ? { transit: { buses: busPositions(w), trains: trainPositions(w) } } : {}),
+    ...(v?.feeder ? { fellowPassengers: otherBusPassengers(v, pl.pid) } : {}),
+    ...(v?.spec.movement === 'rail' ? { fellowPassengers: fellowPassengers(w, v) } : {}),
     vt: v ? v.type : -1, vhp: v ? Math.max(0, Math.round((v.hp / v.spec.hp) * 100) / 100) : 0,
     // A blown mount reads 0 (no gallop, as the server will have it); otherwise never quite 0.
     ml: v ? (v.rearT > 0 ? VF.rearing : 0) | (isLame(v) ? VF.lame : 0) : 0,

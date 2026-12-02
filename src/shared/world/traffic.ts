@@ -16,3 +16,7 @@ export function lightState(node: RoadNode, axis: 'h' | 'v', t: number): 0 | 1 | 
 export function isGreen(node: RoadNode, axis: 'h' | 'v', t: number): boolean {
   return lightState(node, axis, t) !== 0;
 }
+
+export function hasStopSign(node: RoadNode, axis: 'h' | 'v'): boolean {
+  return !node.lights && (node.stopAxis === 'all' || node.stopAxis === axis);
+}

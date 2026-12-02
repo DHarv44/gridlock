@@ -33,7 +33,7 @@ export function segBetween(w: World, a: number, b: number): Segment | null {
   return null;
 }
 
-export function findRoute(w: World, from: number, to: number): number[] {
+export function findRoute(w: World, from: number, to: number, avoid?: number, segmentCost?: (road: Segment) => number): number[] {
   if (from === to) return [to];
   const nodes = w.city.nodes;
   const n = nodes.length;
@@ -58,8 +58,8 @@ export function findRoute(w: World, from: number, to: number): number[] {
     for (const si of nodes[cur].segs) {
       const s = w.city.segs[si];
       const nb = s.a === cur ? s.b : s.a;
-      if (closed[nb]) continue;
-      const cost = g[cur] + Math.abs(s.x1 - s.x0) + Math.abs(s.y1 - s.y0);
+      if (closed[nb] || nb === avoid) continue;
+      const cost = g[cur] + Math.abs(s.x1 - s.x0) + Math.abs(s.y1 - s.y0) + (segmentCost?.(s) ?? 0);
       if (cost < g[nb]) {
         g[nb] = cost;
         f[nb] = cost + h(nb);

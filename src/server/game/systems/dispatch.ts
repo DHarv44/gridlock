@@ -4,11 +4,17 @@ import { SERVICE_CALLS, type Squad as SquadSpec, VEHICLES, WANTED, pedIndex, veh
 import { flies } from '../../../shared/sim/kinds';
 import { Mode } from '../../../shared/protocol';
 import { BEHAVIOURS } from '../ai/behaviours';
+import { MEDICAL_RADIUS, MEDICAL_TIMEOUT, needsMedic } from '../ai/medicalScene';
+import { streetGoal } from '../ai/doors';
 import { setTask } from '../ai/tasks';
 import type { Squad } from '../entities';
 import { seatPed, spawnPed, spawnVehicle } from '../factory';
 import type { World } from '../world';
+import { StationFleet } from './stationFleet';
 import { laneSpawn } from './spawnPoints';
+
+// Bound a stalled response so a still-active incident can request a fresh crew.
+const SERVICE_TIMEOUT = 180;
 
 export class Dispatch {
   private timer = 0;
@@ -16,13 +22,14 @@ export class Dispatch {
   /** Player id -> the wanted level they last rose to, and when. */
   private reached = new Map<number, { level: number; t: number }>();
 
-  constructor(private w: World) {}
+  private fleet?: StationFleet;
+  constructor(private w: World) { if (w.services) this.fleet = new StationFleet(w,w.services); }
 
   update(dt: number): void {
     this.timer -= dt;
     if (this.timer > 0) return;
     this.timer = 1;
-    this.cleanup();
+    if (this.fleet) this.fleet.update(); else this.cleanup();
     for (const pl of this.w.players.values()) {
       // When each player reached their current level: its units take a while to get going.
       const at = this.reached.get(pl.id);
@@ -37,6 +44,7 @@ export class Dispatch {
 
   private spawnSquad(spec: SquadSpec, key: string, player: number, near: { x: number; y: number }, task: (driver: number) => void): Squad | null {
     const w = this.w;
+    if (this.fleet) return this.fleet.dispatch(spec,key,player,near,task);
     const type = vehicleIndex(spec.vehicle);
     const vs = VEHICLES[type];
     let x: number, y: number, angle: number, alt = 0;
@@ -58,6 +66,7 @@ export class Dispatch {
       if (i >= v.seats.length) return;
       const p = spawnPed(w, pedIndex(arch), x, y, angle);
       p.persistent = true;
+      if (i === 0) v.authorizedDriver = p.id;
       seatPed(w, p, v, i);
       p.ai!.squad = squad.id;
       p.ai!.crew = v.id;
@@ -91,45 +100,44 @@ export class Dispatch {
     }
   }
 
-  private countKey(key: string): number {
-    let n = 0;
-    for (const s of this.w.squads.values()) if (s.key === key) n++;
-    return n;
-  }
-
   private medics(): void {
-    const w = this.w;
-    const call = SERVICE_CALLS.medic;
+    const w = this.w, call = SERVICE_CALLS.medic;
+    const active = [...w.squads.values()].filter(s => s.key === 'medic' && s.incident);
     for (const p of w.peds.values()) {
-      if (this.countKey('medic') >= call.maxActive) return;
-      if (!p.dead || p.player || p.bodyCalled || p.deadT < 3 || p.revived) continue;
-      if (w.nearestPlayerDist2(p.body.x, p.body.y) > 150 * 150) continue;
-      p.bodyCalled = true;
-      const pos = { x: p.body.x, y: p.body.y };
-      this.spawnSquad(call.squad, 'medic', 0, pos, (d) => setTask(w.peds.get(d)!, 'respond', p.id, pos.x, pos.y));
+      if (active.length >= call.maxActive) return;
+      if (!needsMedic(p) || p.deadT < 3) continue;
+      const { x, y } = p.body;
+      if (active.some(s => dist2(x, y, s.incident!.x, s.incident!.y) <= MEDICAL_RADIUS ** 2)) continue;
+      if (w.nearestPlayerDist2(x, y) > 150 * 150) continue;
+      const goal = streetGoal(w, x, y);
+      const squad = this.spawnSquad(call.squad, 'medic', 0, goal, d => setTask(w.peds.get(d)!, 'respond', 0, x, y));
+      if (squad) {
+        squad.incident = { target: 0, x, y, expires: w.time + (this.fleet ? 3 : 1) * MEDICAL_TIMEOUT };
+        active.push(squad);
+      }
     }
   }
 
   private fireCrews(): void {
-    const w = this.w;
-    const call = SERVICE_CALLS.fire;
-    const send = (x: number, y: number) => {
-      if (this.countKey('fire') >= call.maxActive) return false;
-      if (w.nearestPlayerDist2(x, y) > 150 * 150) return false;
-      this.spawnSquad(call.squad, 'fire', 0, { x, y }, (d) => setTask(w.peds.get(d)!, 'respond', 0, x, y));
-      return true;
+    const w = this.w, call = SERVICE_CALLS.fire;
+    const active = [...w.squads.values()].filter(s => s.key === 'fire' && s.incident);
+    const send = (target: number, x: number, y: number) => {
+      if (w.nearestPlayerDist2(x, y) > 150 * 150) return;
+      // Firefighters search within 25 metres of their assigned location.
+      if (active.some(s => s.incident!.target === target || dist2(x, y, s.incident!.x, s.incident!.y) < 25 * 25)) return;
+      const squad = this.spawnSquad(call.squad, 'fire', 0, { x, y }, (d) => setTask(w.peds.get(d)!, 'respond', 0, x, y));
+      if (squad) {
+        squad.incident = { target, x, y, expires: w.time + (this.fleet ? 3 : 1) * SERVICE_TIMEOUT };
+        active.push(squad);
+      }
     };
     for (const f of w.fires.values()) {
-      if (f.called || f.life < 4) continue;
-      f.called = true;
-      // One truck covers nearby fires.
-      for (const o of w.fires.values()) if (dist2(o.x, o.y, f.x, f.y) < 30 * 30) o.called = true;
-      if (!send(f.x, f.y)) return;
+      if (active.length >= call.maxActive) return;
+      if (f.life >= 4) send(f.id, f.x, f.y);
     }
     for (const v of w.vehicles.values()) {
-      if (v.burning < 0 || v.fireCalled) continue;
-      v.fireCalled = true;
-      if (!send(v.body.x, v.body.y)) return;
+      if (active.length >= call.maxActive) return;
+      if (v.burning >= 0) send(v.id, v.body.x, v.body.y);
     }
   }
 
@@ -141,26 +149,24 @@ export class Dispatch {
       const v = w.vehicles.get(s.vehicle);
       const pl = s.player ? w.players.get(s.player) : undefined;
       const standDown = s.player !== 0 && (!pl || pl.wanted === 0 || pl.mode >= Mode.Dead);
-      const gone = !alive.length && (!v || v.wrecked);
-      const serviceDone = s.player === 0 && servicesDone(w, s);
+      const gone = !alive.length;
+      const timedOut = s.incident && w.time >= s.incident.expires;
+      const serviceDone = s.incident && (timedOut || !alive.some(id => {
+        const task = w.peds.get(id)?.ai?.task;
+        return task === 'respond' || task === 'revive' || task === 'extinguish';
+      }));
       if (!gone && !standDown && !serviceDone) continue;
       for (const id of s.members) {
         const p = w.peds.get(id);
         if (!p) continue;
         p.persistent = false;
-        if (p.ai && !p.dead) {
+        if (p.ai) {
           p.ai.squad = 0;
-          if (standDown) BEHAVIOURS[p.spec.behaviour].idle(w, p);
+          if (!p.dead && (standDown || timedOut)) BEHAVIOURS[p.spec.behaviour].idle(w, p);
         }
       }
       if (v) { v.persistent = false; v.siren = false; }
       w.squads.delete(s.id);
     }
   }
-}
-
-/** A service squad is done once its crew is back aboard and driving. */
-function servicesDone(w: World, s: Squad): boolean {
-  const driver = w.peds.get(s.members[0]);
-  return !!driver && driver.vehicle === s.vehicle && driver.ai?.task === 'drive';
 }

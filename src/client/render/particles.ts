@@ -42,7 +42,7 @@ export class ParticleLayer {
   /** `map`'s alpha shapes each quad (a soft round blob unless given). */
   constructor(scene: THREE.Scene, private cap: number, additive: boolean, order: number, map: THREE.Texture = softTexture()) {
     const geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-    this.color = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4);
+    this.color = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4).setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('aColor', this.color);
     const mat = new THREE.ShaderMaterial({
       uniforms: { map: { value: map } },
@@ -55,6 +55,7 @@ export class ParticleLayer {
       blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
     });
     this.mesh = new THREE.InstancedMesh(geo, mat, cap);
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = order;
     this.mesh.count = 0;
@@ -77,7 +78,7 @@ export class ParticleLayer {
 
   update(dt: number): void {
     let n = 0;
-    const keep: Particle[] = [];
+    let alive = 0;
     for (const p of this.list) {
       // max < 0 marks a one-frame item (night glows): drawn at full alpha, then dropped.
       const once = p.max < 0;
@@ -85,7 +86,7 @@ export class ParticleLayer {
       if (!once) {
         p.life += dt;
         if (p.life >= p.max) continue;
-        keep.push(p);
+        this.list[alive++] = p;
         const k = Math.exp(-p.drag * dt);
         p.vx *= k; p.vy *= k; p.vz *= k;
         p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
@@ -100,9 +101,14 @@ export class ParticleLayer {
       this.color.setXYZW(n, p.r, p.g, p.b, p.a * Math.max(0, fade));
       n++;
     }
-    this.list = keep;
+    this.list.length = alive;
     this.mesh.count = n;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    this.color.needsUpdate = true;
+    if (n) {
+      for (const attribute of [this.mesh.instanceMatrix, this.color]) {
+        attribute.clearUpdateRanges();
+        attribute.addUpdateRange(0, n * attribute.itemSize);
+        attribute.needsUpdate = true;
+      }
+    }
   }
 }

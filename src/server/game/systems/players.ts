@@ -2,6 +2,7 @@
 import { dist } from '../../../shared/math';
 import { PLAYER_ARCHETYPE, RULES, UNARMED, WEAPONS, weaponIndex } from '../../../shared/packs';
 import { flies, floats, onRails } from '../../../shared/sim/kinds';
+import { busEnter, busLeave } from './buses';
 import { stationEnter, trainLeave } from './trains';
 import { BTN, EDGE_BUTTONS, type InputMsg, Mode, type S2C } from '../../../shared/protocol';
 import { SPRINT, stepVehicle, wearOf } from '../../../shared/sim/physics';
@@ -125,7 +126,7 @@ function nearestVehicle(w: World, p: Ped): Vehicle | null {
   w.vehiclesNear(p.body.x, p.body.y, 9, (v) => {
     // A seatless vehicle (a wagon standing without its team) can't be got into.
     // A train is boarded at a station (systems/trains.ts), not like a car.
-    if (v.wrecked || v.burning >= 0 || v.spec.seats === 0 || onRails(v.spec) || (flies(v.spec) && v.body.alt > 1)) return;
+    if (v.towedBy || v.recoveryDriver || v.feeder || v.wrecked || v.burning >= 0 || v.spec.seats === 0 || onRails(v.spec) || (flies(v.spec) && v.body.alt > 1)) return;
     const d = dist(p.body.x, p.body.y, v.body.x, v.body.y) - Math.max(v.spec.length, v.spec.width) / 2;
     if (d < 1.8 && d < bd) { bd = d; best = v; }
   });
@@ -135,6 +136,7 @@ function nearestVehicle(w: World, p: Ped): Vehicle | null {
 function toggleVehicle(w: World, pl: Player, p: Ped): void {
   if (p.vehicle) {
     const v = w.vehicles.get(p.vehicle);
+    if (v?.feeder) { busLeave(w, pl, p, v); return; }
     if (v && onRails(v.spec)) { trainLeave(w, pl, p, v); return; }
     if (v && flies(v.spec)) {
       const floor = w.statics.floorAt(v.body.x, v.body.y);
@@ -169,6 +171,7 @@ function toggleVehicle(w: World, pl: Player, p: Ped): void {
     }
     return;
   }
+  if (busEnter(w, pl, p)) return;
   const v = nearestVehicle(w, p);
   // No car to hand: at a station, take the train.
   if (!v) { stationEnter(w, pl, p); return; }
@@ -188,7 +191,7 @@ function toggleVehicle(w: World, pl: Player, p: Ped): void {
       const o = sid ? w.peds.get(sid) : undefined;
       if (o && !o.player) { unseatPed(w, o, true); onAttacked(w, o, p); }
     }
-  } else if (v.owner !== pl.id && v.stolenBy !== pl.id) {
+  } else if (v.owner !== pl.id && w.registry.get(v)?.owner !== 'player:' + pl.ownerKey && v.stolenBy !== pl.id) {
     crime(w, p, 'vehicleTheft', v.body.x, v.body.y);
   }
   if (v.owner !== pl.id) v.stolenBy = pl.id;

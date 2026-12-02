@@ -5,7 +5,9 @@
 // thread with its universe installed, and a page from another universe sent to the right one.
 // `npx tsx scripts/rooms.ts`
 export {};
+import { breakdown } from './stallTrace';
 import { rmSync } from 'node:fs';
+import type { RoomPerformance } from '../src/shared/protocol';
 process.env.GRIDLOCK_DATA = 'data-smoke/rooms';
 rmSync('data-smoke/rooms', { recursive: true, force: true });
 const { Lobby } = await import('../src/server/lobby');
@@ -45,11 +47,11 @@ lobby.attach(bo.ws as never);
 bo.say(hello('Bo', code, false, character('bo1', 'Bo')));
 check(!bo.got.some((m) => m.t === 'reject'), 'Bo joins it by its code');
 const room = rooms.get(code)!.room;
-room.econ.owners.set(3, 'ana');
+room.econ.owners.set(3, 'character:ana1');
 room.world.gameMinutes = 777;
 ana.hangUp(); bo.hangUp();
 room.stop();
-check(loadRoom(code)?.owners.some(([id, who]) => id === 3 && who === 'ana') === true, 'leaving saves the room: who owns what');
+check(loadRoom(code)?.owners.some(([id, who]) => id === 3 && who === 'character:ana1') === true, 'leaving saves the room: who owns what');
 
 // The server lets the empty room go (as it does after ten idle minutes, or a restart).
 room.emptySince = 0;
@@ -62,7 +64,7 @@ lobby.attach(bo2.ws as never);
 bo2.say(hello('Bo', code, false, character('bo1', 'Bo'), { resume: true }));
 const again = rooms.get(code)?.room;
 check(!!again && !bo2.got.some((m) => m.t === 'reject'), 'Bo reopens it alone; nobody hosts it');
-check(again?.econ.owners.get(3) === 'ana' && Math.floor(again.world.gameMinutes) === 777, "and finds it as it was: Ana's property, the clock");
+check(again?.econ.owners.get(3) === 'character:ana1' && Math.floor(again.world.gameMinutes) === 777, "and finds it as it was: Ana's property, the clock");
 bo2.hangUp(); again?.stop();
 // Joining by its code (not Continue) opens it too.
 const bo3 = socket();
@@ -94,6 +96,21 @@ lobby.attach(lost.ws as never);
 lost.say({ ...hello('Lost', 'WEST', false, undefined), universe: UNIVERSE_ID });
 check(lost.got.some((m) => m.t === 'reject' && m.universe === 'dustwater'), 'joining a room from the wrong universe says which universe it is in');
 
+// Reconstruction uses the end of each room phase and the beginning of each
+// nested operation. A collection spanning two labels must be apportioned once.
+const recorded = breakdown([
+  { at: 0, cpu: 0 }, { at: 2, cpu: 1, subject: 1, operation: 'Collect vehicles and riders' },
+  { at: 7, cpu: 5, subject: 1, operation: 'JSON encoding' }, { at: 12, cpu: 10, phase: 'Snapshots' },
+  { at: 15, cpu: 11, phase: 'Persistence' }, { at: 15.2, cpu: 11.1, phase: 'After final phase' },
+], [{ startTime: 6, duration: 4 }, { startTime: 8, duration: 5 }]);
+const snapshot = recorded.phases[0];
+check(recorded.ms === 15.2 && recorded.cpuMs === 11.1 && recorded.gcMs === 7 &&
+  snapshot.ms === 12 && snapshot.gcMs === 6 && recorded.phases[1].gcMs === 1 &&
+  snapshot.operations?.map(o => o.ms).join() === '2,5,5' &&
+  snapshot.operations.map(o => o.gcMs).join() === '0,1,5', 'stall trace accounts for every phase, operation and overlapping GC interval');
+check(breakdown([{ at: 0 }, { at: 4, phase: 'Towing' }], []).cpuMs === undefined,
+  'a missing thread CPU clock leaves its time unavailable');
+
 // The server's way: rooms in worker threads, each with its universe installed.
 const server = new Lobby({ universes: await loadAllUniverses() });
 const srooms = (server as unknown as { rooms: Map<string, { size: number; close(): void }> }).rooms;
@@ -105,6 +122,10 @@ for (let i = 0; i < 100 && !cy.got.some((m) => m.t === 'welcome' || m.t === 'rej
 check(cy.got.some((m) => m.t === 'welcome'), `a room runs in a worker thread (${wcode}) and seats a character`);
 for (let i = 0; i < 30 && !cy.got.some((m) => m.t === 's'); i++) await wait(100);
 check(cy.got.some((m) => m.t === 's'), 'and its snapshots come back over the thread');
+for (let i = 0; i < 30 && !cy.got.some(m => m.t === 'perf'); i++) await wait(100);
+const sample = cy.got.find(m => m.t === 'perf')?.room as RoomPerformance | undefined;
+check(!!sample?.worstPhase?.name && sample.worstPhase.ms > 0 && sample.worstPhase.ms <= sample.worstMs,
+  'the worker reports the dominant phase of the slowest tick');
 for (let i = 0; i < 20 && srooms.get(wcode)!.size !== 1; i++) await wait(100);
 check(srooms.get(wcode)!.size === 1, 'the lobby knows who is in it');
 cy.hangUp();

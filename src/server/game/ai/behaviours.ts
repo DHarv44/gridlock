@@ -34,6 +34,8 @@ function fightOrFlight(w: World, p: Ped, attacker: Ped): void {
 function alertAllies(w: World, p: Ped, attacker: Ped, radius: number): void {
   w.pedsNear(p.body.x, p.body.y, radius, (o) => {
     if (o === p || o.dead || !o.ai || o.faction !== p.faction || o === attacker) return;
+    // Clerks and guards share the civilian faction. Only other guard-role NPCs answer their call.
+    if (p.spec.behaviour === 'guard' && o.spec.behaviour !== 'guard') return;
     // An attack on one of them is an attack on all of them: they hold the grudge too.
     o.ai.enemy = attacker.id;
     o.ai.enemyT = w.time;
@@ -52,7 +54,11 @@ function fleeNoise(w: World, p: Ped, x: number, y: number, lethal: boolean): voi
   if (ai.task === 'flee' || ai.task === 'attack' || ai.task === 'cower' || ai.task === 'surrender') return;
   // Drivers only spook at danger close by: a few seconds of fleeing, then back to normal.
   if (p.vehicle) {
-    if (p.seat === 0 && lethal && Math.hypot(p.body.x - x, p.body.y - y) < 25) ai.panicT = Math.max(ai.panicT, 6);
+    const gunfire = !lethal && p.spec.behaviour === 'civilian';
+    const distance = Math.hypot(p.body.x - x, p.body.y - y);
+    if (p.seat === 0 && ((lethal && distance < 25) || (gunfire && distance < 15))) {
+      ai.panicT = Math.max(ai.panicT, lethal ? 6 : 3);
+    }
     return;
   }
   if (w.rng.chance(lethal ? 0.85 : 0.6)) setTask(p, w.rng.chance(0.2) ? 'cower' : 'flee', 0, x, y);
@@ -74,6 +80,7 @@ function lawPerceive(w: World, p: Ped, military: boolean): void {
     }
     if (pl.wanted === 0 || d > 60) continue;
     if (military && !soldierHostile(w, p, t)) continue;
+    if (w.services && ai.squad && !w.squads.get(ai.squad)?.player && !w.services.canLeaveBeat(ai.squad)) continue;
     if (w.statics.raycast(pos.x, pos.y, tp.x, tp.y, 1.4) && d > 12) continue;
     engage(w, p, t, pl.lethal || military);
     return;

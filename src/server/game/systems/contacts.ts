@@ -1,17 +1,17 @@
 // Dynamic contacts: vehicle-vehicle, vehicle-ped and ped-ped.
 import { clamp } from '../../../shared/math';
+import { contactBox } from '../ai/freightClearance';
 import { RULES } from '../../../shared/packs';
 import { flies, floats } from '../../../shared/sim/kinds';
 import { materialOf } from '../../../shared/materials';
 import { FX } from '../../../shared/protocol';
 import { PED_RADIUS } from '../../../shared/sim/physics';
 import { obbVsCircle } from '../../../shared/world/collision';
-import { bump, bumpMasses, type Hit, type Obb, obbVsObb } from '../../../shared/sim/dynamic';
+import { bump, bumpMasses, type Hit, obbVsObb } from '../../../shared/sim/dynamic';
 import { damagePed, damageVehicle } from '../combat/damage';
 import type { Vehicle } from '../entities';
 import type { World } from '../world';
 
-const box = (v: Vehicle): Obb => ({ x: v.body.x, y: v.body.y, angle: v.body.angle, hl: v.spec.length / 2, hw: v.spec.width / 2 });
 
 const flying = (v: Vehicle) => flies(v.spec) && v.body.alt > 2;
 /** Boats only meet boats (and swimmers): a boat passing under a bridge never touches the cars on it. */
@@ -19,21 +19,24 @@ const afloat = (v: Vehicle) => floats(v.spec);
 
 export function resolveContacts(w: World): void {
   for (const a of w.vehicles.values()) {
+    if (a.towedBy && !a.liftedEnd) continue;
     const A = a.body;
     const reach = a.spec.length / 2 + 7;
     w.vehHash.query(A.x, A.y, reach, (b) => {
-      if (b.id <= a.id || flying(a) !== flying(b) || afloat(a) !== afloat(b)) return;
+      if ((b.towedBy && !b.liftedEnd) || b.towedBy === a.id || a.towedBy === b.id || b.id <= a.id || flying(a) !== flying(b) || afloat(a) !== afloat(b)) return;
       if (flying(a) && Math.abs(a.body.alt - b.body.alt) > 4) return;
-      const h = obbVsObb(box(a), box(b));
+      const h = obbVsObb(contactBox(a,b), contactBox(b,a));
       if (h) vehicleHit(w, a, b, h);
     });
     if (flying(a)) continue;
+    const hl = a.spec.length / 2, hw = a.spec.width / 2;
+    const pedestrianReach = hl + hw + PED_RADIUS;
+    const c = Math.cos(A.angle), s = Math.sin(A.angle);
     w.pedHash.query(A.x, A.y, reach, (p) => {
       if (p.vehicle || p.jumpT > 0) return; // hopping peds clear the car
-      if (afloat(a) !== w.map.isWater(p.body.x, p.body.y)) return; // boats hit swimmers, cars walkers
-      const c = Math.cos(A.angle), s = Math.sin(A.angle);
-      const h = obbVsCircle(A.x, A.y, c, s, a.spec.length / 2, a.spec.width / 2, { x: p.body.x, y: p.body.y, r: PED_RADIUS });
-      if (!h) return;
+      if (Math.abs(p.body.x - A.x) > pedestrianReach || Math.abs(p.body.y - A.y) > pedestrianReach) return;
+      const h = obbVsCircle(A.x, A.y, c, s, hl, hw, { x: p.body.x, y: p.body.y, r: PED_RADIUS });
+      if (!h || afloat(a) !== w.map.isWater(p.body.x, p.body.y)) return;
       // h pushes the vehicle; the ped goes the other way. Only the car's own speed toward the
       // ped counts: running into a parked car must not floor you.
       const rel = A.vx * -h.nx + A.vy * -h.ny;
@@ -57,17 +60,23 @@ export function resolveContacts(w: World): void {
       if (o.id <= p.id || o.dead || o.vehicle) return;
       const dx = o.body.x - p.body.x, dy = o.body.y - p.body.y;
       const d2 = dx * dx + dy * dy, min = PED_RADIUS * 2;
-      if (d2 >= min * min || d2 < 1e-6) return;
+      if (d2 >= min * min) return;
       const d = Math.sqrt(d2), push = (min - d) / 2;
-      p.body.x -= (dx / d) * push; p.body.y -= (dy / d) * push;
-      o.body.x += (dx / d) * push; o.body.y += (dy / d) * push;
+      // Spawning at an identical position has no separation normal.
+      const nx = d > 0 ? dx / d : Math.cos(p.body.angle + Math.PI / 2);
+      const ny = d > 0 ? dy / d : Math.sin(p.body.angle + Math.PI / 2);
+      p.body.x -= nx * push; p.body.y -= ny * push;
+      o.body.x += nx * push; o.body.y += ny * push;
+      w.statics.resolveCircle(p.body, PED_RADIUS);
+      w.statics.resolveCircle(o.body, PED_RADIUS);
     });
   }
 }
 
 function vehicleHit(w: World, a: Vehicle, b: Vehicle, h: Hit): void {
-  // The same bump a player's own car is predicted with (shared/sim/dynamic.ts).
-  const impact = bump(a.body, a.spec, b.body, b.spec, h);
+  // The same bump a player's own car is predicted with (shared/sim/dynamic.ts). A wheel lift holds
+  // its car to the rig: that end doesn't give way, the other vehicle takes it all.
+  const impact = bump(a.body, a.spec, b.body, b.spec, h, afloat(a), !!(a.liftedEnd || a.wheelLoad), !!(b.liftedEnd || b.wheelLoad));
   if (impact <= 0) return;
   const [ma, mb] = bumpMasses(a.spec, b.spec);
   if (impact > RULES.crashSafe) {

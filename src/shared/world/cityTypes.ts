@@ -9,6 +9,7 @@ import type { AuthoredMap, Obb2, Pt, Surface } from './mapTypes';
 /** Map size and the land's edges come from the installed universe (worldSpec.ts). */
 export { LAND0, LAND1, MAP_SIZE } from './worldSpec';
 export const LANE_W = 3.6;
+export const CURB_BAY_LENGTH = 6.6;
 export const PARK_W = 2.4;
 export const SIDEWALK_W = 3;
 export const RIVER_W = 76;
@@ -35,6 +36,7 @@ export interface RoadNode {
   x: number; y: number;
   segs: number[];
   lights: boolean;
+  stopAxis?: 'all' | 'h' | 'v';
   wv: number;           // width of the vertical road through this node
   wh: number;           // width of the horizontal road through this node
 }
@@ -103,7 +105,7 @@ export interface Tree { x: number; y: number; r: number }
 
 /** A placed fixture (world/fixtures.ts): FIXTURES index, its centre, a quarter `turn` (0: its front
  *  faces east, 1 south, 2 west, 3 north), and its colour (for 'body' parts). */
-export interface Fixture { spec: number; x: number; y: number; turn: 0 | 1 | 2 | 3; color: string }
+export interface Fixture { lot?: number; spec: number; x: number; y: number; turn: 0 | 1 | 2 | 3; color: string }
 
 /** Rock in open country (solid, round in plan): a butte or mesa's columns (`mesa`: sheer sides,
  *  flat top), or a lump or boulder; `v` picks one of the drawn shapes. */

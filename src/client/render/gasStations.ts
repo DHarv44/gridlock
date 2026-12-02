@@ -1,6 +1,7 @@
 // Gas stations (layout: shared/world/gas.ts): a canopy on pillars over two pump islands, the pumps,
 // and a tall price sign at the street corner. The canopy's top reads the brand from the street
 // camera, laid out like the shop signs (upright on north/south fronts, a quarter turn on east/west).
+import { markBuilding } from './buildingPicking';
 import * as THREE from 'three';
 import { SERVICES } from '../../shared/packs';
 import type { City } from '../../shared/world/cityTypes';
@@ -44,21 +45,22 @@ export class GasStations {
     const screen = new THREE.MeshBasicMaterial({ color: '#7fe08a' });
     const canopyTop = new THREE.MeshBasicMaterial({ map: brandTexture('GAS & GO', 512, 160, false) });
     const signTop = new THREE.MeshBasicMaterial({ map: brandTexture('GAS', 256, 200, true) });
-    const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, sx: number, sy: number, sz: number, ry = 0) => {
-      const m = new THREE.Mesh(geo, mat);
-      m.position.set(x, y, z);
-      m.scale.set(sx, sy, sz);
-      m.rotation.y = ry;
-      m.castShadow = geo === box;
-      m.receiveShadow = geo === box;
-      m.updateMatrix();
-      m.matrixAutoUpdate = false;
-      scene.add(m);
-    };
     for (const s of city.services) {
       if (SERVICES[s.spec].verb !== 'gas') continue;
       const lot = city.lots[s.lot];
       if (!lot?.building) continue;
+      const group = new THREE.Group();
+      const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, sx: number, sy: number, sz: number, ry = 0) => {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(x, y, z);
+        m.scale.set(sx, sy, sz);
+        m.rotation.y = ry;
+        m.castShadow = geo === box;
+        m.receiveShadow = geo === box;
+        m.updateMatrix();
+        m.matrixAutoUpdate = false;
+        group.add(m);
+      };
       const L = gasLayout(lot);
       const c = L.canopy, cx = (c.x0 + c.x1) / 2, cy = (c.y0 + c.y1) / 2, cw = c.x1 - c.x0, cd = c.y1 - c.y0;
       // Canopy: slab with a red fascia, the brand on top, on four pillars standing in the islands.
@@ -88,6 +90,8 @@ export class GasStations {
       const [pw, pd] = L.along ? [2.4, 1.9] : [1.9, 2.4];
       add(box, white, sg.x, 7.2, sg.y, pw, 0.5, pd);
       add(flat, signTop, sg.x, 7.71, sg.y, 2.3, 1, 1.8, quarter);
+      markBuilding(group, lot.id);
+      scene.add(group);
       this.glows.push({ x: cx, y: cy, size: Math.max(cw, cd) * 1.3 });
     }
   }

@@ -1,8 +1,9 @@
+import { towAxle } from '../../shared/sim/wheelLift';
 // Syncs interpolated entities to meshes each frame, plus per-entity effects and night glows.
 import * as THREE from 'three';
 import { type CharLook, VEHICLES, WEAPONS } from '../../shared/packs';
 import { EK, PF, PK, VF } from '../../shared/protocol';
-import { astride } from '../../shared/sim/kinds';
+import { astride, flies, onRails } from '../../shared/sim/kinds';
 import { animateLegs } from './legs';
 import { materialOf } from '../../shared/materials';
 import type { EntityStore, ViewEntity } from '../net/entities';
@@ -12,9 +13,12 @@ import { groundAt } from '../../shared/world/terrain';
 import { putCarLights } from './carLights';
 import type { Effects } from './effects';
 import { animatePed, HIP_H, makePed, muzzleOf, PED_S, type PedView, ridePed, setPedWeapon, SWING_TIME } from './pedMesh';
-import { lampMaterial, makeVehicle, showDamage, sirenMats, type VehicleView } from './vehicleMesh';
+import { animateWheelLift, lampMaterial, makeVehicle, showDamage, sirenMats, type VehicleView } from './vehicleMesh';
 import { decodeDamage } from './vehicleDamage';
+import { NpcPicker } from './npcPicker';
 import { Skids } from './skids';
+import type { BridgeFade } from './water';
+import type { RailFade } from './railFade';
 import { floatBoat } from './boats';
 
 export interface OwnState { pid: number; vid: number; x: number; y: number; angle: number; alt: number; driving: boolean; vx: number; vy: number; trailer?: number }
@@ -35,6 +39,11 @@ const crateDark = new THREE.MeshLambertMaterial({ color: '#1a1a1c' });
 const crateRed = new THREE.MeshBasicMaterial({ color: '#e0201c' });
 const cashMat = new THREE.MeshLambertMaterial({ color: '#3fae4a', emissive: '#0f3a12' });
 const gunMat = new THREE.MeshLambertMaterial({ color: '#4a4e54', emissive: '#202428' });
+
+// Water first, then opaque hulls and their riders, then the bridge's depth pass.
+function setVesselOrder(root: THREE.Object3D, order: number): void {
+  root.traverse(part => { if (part instanceof THREE.Mesh) part.renderOrder = order; });
+}
 
 export class WorldView {
   private peds = new Map<number, PedView>();
@@ -93,18 +102,16 @@ export class WorldView {
   /** Tyre marks and smoke; `skids.squeal` is the hardest slide this frame, for the tyre sound. */
   readonly skids = new Skids();
 
-  constructor(private scene: THREE.Scene, private fx: Effects, private lamps: { x: number; y: number; off?: boolean }[]) {}
+  constructor(private scene: THREE.Scene, private fx: Effects, private lamps: { x: number; y: number; off?: boolean }[], private shells: THREE.InstancedMesh[], private railFade?: RailFade, private bridgeFade?: BridgeFade) {}
 
   sync(store: EntityStore, dt: number, own: OwnState | null, tags: Map<number, PlayerTag>, night: number, view: { x0: number; y0: number; x1: number; y1: number }): void {
     this.time += dt;
     this.store = store;
     this.myF = own ? floorOf(own.x) : 0;
     this.skids.begin();
-    const seen = new Set<number>();
     // Vehicles first, so riders (peds sent with a vehicle and a seat) find the bike they sit on.
-    for (const e of store.all.values()) if (e.kind === EK.Veh) { seen.add(e.id); this.vehicle(e, dt, own, night); }
+    for (const e of store.all.values()) if (e.kind === EK.Veh) this.vehicle(e, dt, own, night);
     for (const e of store.all.values()) {
-      seen.add(e.id);
       switch (e.kind) {
         case EK.Ped: this.ped(e, dt, own, tags); break;
         case EK.Proj: this.projectile(e); break;
@@ -112,17 +119,49 @@ export class WorldView {
         case EK.Fire: this.fireEnt(e, night); break;
       }
     }
-    this.prune(seen);
+    this.prune(store.all);
     if (night > 0.05) this.lampGlows(night, view);
     this.fx.glow.update(dt);
     this.fx.beams.update(dt);
   }
 
-  private prune(seen: Set<number>): void {
-    for (const [id, v] of this.peds) if (!seen.has(id)) { v.root.removeFromParent(); this.peds.delete(id); this.dropTag(id); }
-    for (const [id, v] of this.vehs) if (!seen.has(id)) { this.scene.remove(v.root); this.vehs.delete(id); this.dropCarLabel(id); }
+  private npcPicker = new NpcPicker();
+
+  hoverName(camera: THREE.Camera, x: number, y: number): string {
+    const id = this.entityAt(camera, x, y);
+    return this.store?.all.get(id)?.npcName ?? '';
+  }
+
+  entityAt(camera: THREE.Camera, x: number, y: number): number {
+    if (!this.store) return 0;
+    return this.npcPicker.pick(camera, x / window.innerWidth * 2 - 1, 1 - y / window.innerHeight * 2,
+      this.store, this.peds, this.vehs, this.shells);
+  }
+
+  inspectAt(camera: THREE.Camera, x: number, y: number) {
+    if (!this.store) return null;
+    return this.npcPicker.inspect(camera, x / window.innerWidth * 2 - 1, 1 - y / window.innerHeight * 2,
+      this.store, this.peds, this.vehs, this.scene);
+  }
+
+  private dropVehicle(id: number, v: VehicleView): void {
+    v.root.removeFromParent();
+    if (v.dents) {
+      const { body, shiny, lampOn, lampOff } = v.dents;
+      for (const m of [body, shiny, lampOn, lampOff]) m.dispose();
+    }
+    this.vehs.delete(id);
+    this.dropCarLabel(id);
+    this.skids.forget(id);
+  }
+
+  private prune(seen: ReadonlyMap<number, ViewEntity>): void {
+    for (const [id, v] of this.peds) if (!seen.has(id)) { v.dispose(); this.peds.delete(id); this.dropTag(id); }
+    for (const [id, v] of this.vehs) if (!seen.has(id)) this.dropVehicle(id, v);
     for (const [id, o] of this.objs) if (!seen.has(id)) { this.scene.remove(o); this.objs.delete(id); }
   }
+
+  dispose(): void { this.prune(new Map()); }
 
   /** Is something on strip f drawn? The street and the railway's viaduct always; a building's upper floor
    *  only when it's yours. */
@@ -143,15 +182,19 @@ export class WorldView {
     let v = this.peds.get(e.id);
     // A player's tag (colour, saved look) can arrive after their ped first shows: rebuild then.
     const want = tag ? `${tag.color}:${tag.look ? JSON.stringify(tag.look) : ''}` : '';
-    if (v && v.lookKey !== want) { v.root.removeFromParent(); this.peds.delete(e.id); this.dropTag(e.id); v = undefined; }
+    if (v && v.lookKey !== want) { v.dispose(); this.peds.delete(e.id); this.dropTag(e.id); v = undefined; }
     if (!v) {
-      v = makePed(e.id, d[2], tag?.color ?? null, tag?.look);
+      v = makePed(d[10] || e.id, d[2], tag?.color ?? null, tag?.look);
       v.lookKey = want;
       this.peds.set(e.id, v);
       this.scene.add(v.root);
     }
     if (this.ride(e, v, tags)) return;
-    if (v.root.parent !== this.scene) { this.scene.add(v.root); v.root.scale.setScalar(1); }
+    if (v.root.parent !== this.scene) {
+      this.scene.add(v.root);
+      v.root.scale.setScalar(1);
+      setVesselOrder(v.root, 0);
+    }
     const isMe = own && own.pid === e.id && !own.vid;
     const x = isMe ? own!.x : e.x, y = isMe ? own!.y : e.y, a = isMe ? own!.angle : e.angle;
     // Jump: a 0.5 s arc, started when the server says this ped is hopping.
@@ -181,7 +224,12 @@ export class WorldView {
     const veh = vid ? this.store?.all.get(vid) : undefined;
     const saddle = veh ? VEHICLES[veh.data[2]].saddles?.[seat] : undefined;
     if (!bike || !saddle) return false;
-    if (v.root.parent !== bike.root) bike.root.add(v.root);
+    const newSeat = v.root.parent !== bike.root;
+    if (newSeat) bike.root.add(v.root);
+    if (newSeat || v.weapon !== d[7]) {
+      setPedWeapon(v, d[7]);
+      setVesselOrder(v.root, VEHICLES[veh!.data[2]].movement === 'boat' ? -2 : 0);
+    }
     // Sitting in a car (side by side, front and back) they need to be smaller to fit than astride a bike.
     const k = astride(VEHICLES[veh!.data[2]]) ? RIDER_SCALE : SEAT_SCALE;
     v.root.scale.setScalar(k);
@@ -189,7 +237,6 @@ export class WorldView {
     // The model's left side is local -z (Blender +y), so + y (the driver's right) is + z.
     v.root.position.set(saddle.x - k * HIP_H * Math.sin(saddle.lean), saddle.z - k * HIP_H * Math.cos(saddle.lean), saddle.y ?? 0);
     v.root.visible = bike.root.visible;
-    setPedWeapon(v, d[7]);
     ridePed(v, saddle.lean, !!(d[6] & PF.aim));
     const tag = tags.get(e.id);
     if (tag && !this.tagged.has(e.id)) this.addTag(e.id, v, tag, false);
@@ -234,9 +281,6 @@ export class WorldView {
     if (v) { v.swingT = SWING_TIME; v.swingSide = -(v.swingSide ?? 1); }
   }
 
-  /** Dry ground at a point (set by the game from the city map): a boat there is under a bridge. */
-  dryAt: (x: number, y: number) => boolean = () => false;
-
   private vehicle(e: ViewEntity, dt: number, own: OwnState | null, night: number): void {
     const d = e.data;
     const type = d[2], color = d[6], flags = d[7];
@@ -249,11 +293,17 @@ export class WorldView {
     // a horse lying in its own colours.
     const mat = materialOf(spec);
     const charred = wreck && !!mat.charred;
+    const boat = spec.movement === 'boat';
+    const cutaway = onRails(spec) ? this.railFade : boat || flies(spec) ? undefined : this.bridgeFade;
     const key = `${type}:${color}:${charred}`;
     let v = this.vehs.get(e.id);
     if (!v || v.key !== key) {
-      if (v) this.scene.remove(v.root);
+      if (v) this.dropVehicle(e.id, v);
       v = makeVehicle(type, color, charred);
+      if (boat) setVesselOrder(v.root, -2);
+      if (cutaway) v.root.traverse((part) => {
+        if (part instanceof THREE.Mesh) part.material = cutaway.material(part.material);
+      });
       // Mounts roll onto their side and rear in their own frame (heading first); others keep the default.
       if (mat.liesDown || spec.temper) v.root.rotation.order = 'YXZ';
       this.vehs.set(e.id, v);
@@ -276,16 +326,22 @@ export class WorldView {
     v.rearing = (v.rearing ?? 0) + (rear - (v.rearing ?? 0)) * Math.min(1, dt * 10);
     v.root.position.set(x, alt + (down ? spec.width * 0.45 : 0) + Math.sin(v.rearing) * spec.length * 0.4, y);
     v.root.rotation.y = -a;
-    v.root.rotation.z = pitch;
+    const lifted = flags & VF.liftFront ? 1 : flags & VF.liftRear ? -1 : 0;
+    v.root.rotation.z = pitch + (lifted ? lifted * Math.atan2(e.alt, Math.abs(towAxle(spec, lifted === 1 ? -1 : 1))) : 0);
+    if (v.wheelLift) animateWheelLift(v.wheelLift, spec.length, e.data[13], e.data[14], dt);
     if (mat.liesDown || spec.temper) {
       v.root.rotation.x = down ? Math.PI / 2 : 0;
       v.root.rotation.z = v.rearing + pitch;
     }
     if (spec.movement === 'boat') {
-      floatBoat(v.root, this.fx, spec, this.time + e.id * 1.7, dt, x, y, a, mine ? own!.vx : e.vx, mine ? own!.vy : e.vy, wreck, this.dryAt(x, y));
+      floatBoat(v.root, this.fx, spec, this.time + e.id * 1.7, dt, x, y, a, mine ? own!.vx : e.vx, mine ? own!.vy : e.vy, wreck);
     }
     v.root.visible = e.id !== this.hiddenVehicle && this.shows(g.f);
     if (mat.dents) showDamage(v, spec, e.id, dents);
+    if (cutaway && v.dents) {
+      v.cab.body.material = cutaway.material(v.dents.body);
+      if (v.cab.shiny) v.cab.shiny.material = cutaway.material(v.dents.shiny);
+    }
     this.carLabel(e.id, v.root, spec.height);
     if (v.turret) v.turret.rotation.y = -(e.turret - e.angle);
     // Trailer swing relative to the cab: your own rig's is predicted with the cab; others' come
@@ -301,6 +357,7 @@ export class WorldView {
     for (const s of v.sirens) {
       const blue = s.userData.blue as boolean;
       s.material = !sirenOn ? (blue ? sirenMats.blueDim : sirenMats.redDim) : (phase === (blue ? 1 : 0) ? (blue ? sirenMats.blue : sirenMats.red) : (blue ? sirenMats.blueDim : sirenMats.redDim));
+      if (cutaway) s.material = cutaway.material(s.material) as typeof s.material;
     }
     const c = Math.cos(a), s = Math.sin(a);
     if (sirenOn) {
@@ -308,7 +365,10 @@ export class WorldView {
       this.fx.glow.put(x, y, alt - above + 0.1, 9 + night * 6, 1, 0, col[0], col[1], col[2], 0.18 + night * 0.25);
     }
     const lit = !!(flags & VF.lights) && !wreck;
-    for (const m of v.lamps) m.material = lampMaterial(v, m, lit);
+    for (const m of v.lamps) {
+      const lamp = lampMaterial(v, m, lit);
+      m.material = cutaway?.material(lamp) ?? lamp;
+    }
     putCarLights(this.fx.beams, this.fx.glow, spec, type, x, y, a, alt, above, trailerAngle, flags, night, dents);
     // Smoke from under the bonnet: a badly hurt vehicle, or a smashed front end (the engine's there).
     const steam = dmg >= 2 || dents[0] >= 2;

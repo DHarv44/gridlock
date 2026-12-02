@@ -142,7 +142,10 @@ const bad = drive('bad network', 30, 80, 60, 0.15, 0.01);
 check(bad.corrections.length <= bad.snaps * 0.03, 'a bad network: corrections stay rare');
 const crash = drive('crashing into a parked car', 30, 30, 10, 0, 0, true);
 check(!!crash.hit, 'the crash run really hits the parked car');
-check(crash.worst < 0.5, 'a crash: the client bumps the way the server does (no jump over half a metre)');
+// Shoving a car along (the parked one, once hit) still differs a little: the client only learns
+// where the shoved car went from the next snapshot. With the scraping contact model (sim/impact.ts)
+// cars stay in contact longer, so the worst of those runs ~0.6 m.
+check(crash.worst < 0.75, 'a crash: the client bumps the way the server does (no jump over three quarters of a metre)');
 for (const r of [steady, jittery, hitchy, bad]) r.corrections.sort((a, b) => b - a);
 check([steady, jittery, hitchy, bad].every((r) => (r.corrections[1] ?? 0) < 0.5), 'no repeated big jumps (over half a metre)');
 

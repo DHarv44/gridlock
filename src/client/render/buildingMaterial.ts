@@ -32,15 +32,22 @@ export function buildingMaterial(tex: FacadeTextures): { mat: THREE.MeshLambertM
     sh.uniforms.uFacadeMask = { value: tex.mask };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
-        attribute vec3 aWall; attribute vec3 aRoof; attribute vec4 aWin;
+        attribute vec3 aWall; attribute vec3 aRoof; attribute vec4 aWin; attribute vec4 aWallBases; attribute float aStyle;
         // Per building, so flat: interpolated, the same value comes out a hair different pixel to
-        // pixel, and anything hashed from it flips.
+        // pixel, and anything hashed from it flips. vWin: density, seed (per face), roof kind, style.
         flat varying vec3 vWall; flat varying vec3 vRoof; flat varying vec4 vWin;
+        // This face: is it the street front (shopfronts), and how high (m) a lower block covers it.
+        flat varying float vFront; flat varying float vSkip;
         varying vec3 vGW; varying vec3 vGN;
         // This wall: how far along it (m) and up it (m), and its length and the mass's height.
         varying float vAlong; varying float vUp; flat varying float vLen; flat varying float vTall;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vWall = aWall; vRoof = aRoof; vWin = aWin;
+        vWall = aWall; vRoof = aRoof;
+        // Faces 0..3: north, east, south, west (cityMeshes.ts wallBases, lots' front).
+        int face = abs(normal.x) > 0.5 ? (normal.x > 0.0 ? 1 : 3) : (normal.z > 0.0 ? 2 : 0);
+        vWin = vec4(aWin.x, aWin.y + float(face) * 13.0, aWin.z, aStyle);
+        vFront = float(face) == aWin.w ? 1.0 : 0.0;
+        vSkip = max(0.0, aWallBases[face] - instanceMatrix[3].y);
         vec4 gw = modelMatrix * instanceMatrix * vec4(position, 1.0);
         vGW = gw.xyz;
         vGN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
@@ -57,6 +64,7 @@ export function buildingMaterial(tex: FacadeTextures): { mat: THREE.MeshLambertM
         uniform highp sampler2DArray uFacade;
         uniform highp sampler2DArray uFacadeMask;
         flat varying vec3 vWall; flat varying vec3 vRoof; flat varying vec4 vWin;
+        flat varying float vFront; flat varying float vSkip;
         varying vec3 vGW; varying vec3 vGN;
         varying float vAlong; varying float vUp; flat varying float vLen; flat varying float vTall;
         float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -88,7 +96,8 @@ export function buildingMaterial(tex: FacadeTextures): { mat: THREE.MeshLambertM
           float inner = vLen - 2.0 * pad;
           float nCells = inner < 1.2 ? 0.0 : max(1.0, floor(inner / (small ? 2.4 : 2.6) + 0.5));
           float cellW = max(inner / max(nCells, 1.0), 0.05);
-          vec2 g = vec2((vAlong - pad) / cellW, vUp / floorH);
+          // Floors count from where the face comes out from behind any lower block.
+          vec2 g = vec2((vAlong - pad) / cellW, (vUp - vSkip) / floorH);
           vec2 gx = dFdx(g), gy = dFdy(g);
           vec3 col;
           if (roof) {
@@ -123,11 +132,13 @@ export function buildingMaterial(tex: FacadeTextures): { mat: THREE.MeshLambertM
             vec2 cell = floor(g);
             vec2 fc = fract(g);
             // Whole floors, with a band of plain wall between the top one and the roofline.
-            float floors = max(1.0, floor((vTall - (small ? ${f(HOUSE_TOP)} : ${f(TOP)})) / floorH));
-            // The corner strips and the band up top are bare wall (the wall's pattern runs on).
-            bool margin = cell.x < 0.0 || cell.x >= nCells || cell.y >= floors;
-            // Shopfronts along the ground floor of dense blocks; towers are mostly glass.
-            bool shop = !margin && cell.y < 0.5 && density >= 0.6 && style != ${f(HOUSE)} && style != ${f(METAL)} && style != ${f(GLASS)};
+            float floors = max(1.0, floor((vTall - vSkip - (small ? ${f(HOUSE_TOP)} : ${f(TOP)})) / floorH));
+            // The corner strips, the band up top and any part behind a lower block are bare wall
+            // (the wall's pattern runs on).
+            bool margin = cell.x < 0.0 || cell.x >= nCells || cell.y < 0.0 || cell.y >= floors;
+            // Shopfronts along the street front's ground floor of dense blocks; towers mostly glass.
+            bool shop = !margin && cell.y < 0.5 && vFront > 0.5 && vSkip < 0.5 && density >= 0.6
+              && style != ${f(HOUSE)} && style != ${f(METAL)} && style != ${f(GLASS)};
             float layer = shop ? ${f(STORE)} : style;
             float wantWin = style == ${f(GLASS)} ? max(density, 0.92) : density;
             bool hasWin = !margin && (shop || hcell(cell, seed) < wantWin);

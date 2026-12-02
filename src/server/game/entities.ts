@@ -9,7 +9,18 @@ export type TaskName = 'wander' | 'stand' | 'flee' | 'attack' | 'arrest' | 'driv
   | 'revive' | 'extinguish' | 'return' | 'cower' | 'guard' | 'surrender' | 'chat' | 'none';
 
 export interface DriveState {
-  pts: { x: number; y: number; stop?: number; axis?: 'h' | 'v' }[];
+  serviceRoads?: number[];
+  patrolTarget?: {x:number;y:number};
+  merging?: boolean;
+  curbBlocker?: number;
+  borrowedLane?: boolean;
+  junctionWait?: number;
+  blocker?: number;
+  stoppedSince?: number;
+  sampledAt?: number;
+  lastTrafficStop?: { reason: string; blocker?: number; at: number; duration: number };
+  lastPass?: { reason: string; at: number };
+  pts: { x: number; y: number; stop?: number; crossingPoints?: number; lanes?: number; axis?: 'h' | 'v' }[];
   seg: number; dir: 1 | -1; lane: number;
   route: number[];          // node ids remaining (route mode)
   routeT: number;
@@ -17,6 +28,7 @@ export interface DriveState {
   reverseT: number;
   honkT: number;
   blockT: number;           // time spent blocked by something ahead
+  passing: number;          // id of the stationary obstacle being passed
   bypassT: number;          // > 0 while steering around a blockage
   yieldT: number;           // > 0 while pulled over for a siren (counts down once it's gone)
   pullT: number;            // how long we've been pulling over (ease to the kerb, then stop)
@@ -29,7 +41,7 @@ export interface Ai {
   think: number;            // countdown to next perception tick
   target: number;           // entity id
   tx: number; ty: number;   // goal point
-  block: number; corner: number; cdir: 1 | -1; crossing: boolean;
+  block: number; corner: number; cdir: 1 | -1; crossing: 'none' | 'waiting' | 'walking';
   drive: DriveState | null;
   post: { x: number; y: number; angle: number } | null;
   squad: number;            // dispatch squad id, 0 none
@@ -37,8 +49,6 @@ export interface Ai {
   panicT: number;
   enemy: number;            // ped id this ped holds a grudge against
   enemyT: number;
-  stuckT: number;
-  sideT: number; sideDir: number;
   workT: number;
 }
 
@@ -64,6 +74,15 @@ export interface Ped {
   trigger: boolean; triggerPrev: boolean;
   /** Players: aiming on purpose this tick (BTN.aim), as a hold-up needs. */
   aimHeld?: boolean;
+  busTrip?: { from: number; to: number; entrance: import('./ai/commute').Destination };
+  railTrip?: { from: number; to: number; entrance: import('./ai/commute').Destination };
+  commute?: import('./ai/commute').Destination;
+  duty?: string;
+  collectingVin?: string;
+  arrivedAt?: number;
+  npcName?: string;
+  npcGender?: 'male' | 'female';
+  resident?: import('./census').Resident;
   aim: number;
   cash: number;
   vehicle: number; seat: number;
@@ -72,12 +91,28 @@ export interface Ped {
   lastHitBy: number; lastHitT: number;
   persistent: boolean;
   revived: boolean;
-  bodyCalled: boolean;
   swimT: number;
   jumpT: number;            // seconds left in a hop (GTA2 jump)
 }
 
 export interface Vehicle {
+  towedBy?: number;
+  liftedEnd?: 1 | -1; // End held by the wheel lift, positive for the front axle.
+  forkReach?: number; // Deployed axle cradle, metres behind the cab centre.
+  forkHeight?: number;
+  wheelLoad?: number; // Entity rolling behind a heavy wrecker.
+  recoveryPose?: { x: number; y: number; angle: number }; // Next low-speed manoeuvre step.
+  publicService?: boolean;
+  stationLot?: number;
+  serviceGoal?: {x: number; y: number; returning?: boolean; bay?: {x:number;y:number;angle:number}};
+  serviceParked?: boolean;
+  waitingForCrew?: boolean;
+  recoveryDriver?: number;
+  feeder?: { next: number; dwell: number };
+  vin: string;
+  authorizedDriver?: number;
+  departureBay?: number;
+  parkingTarget?: { index?: number; spaces?: number[]; x: number; y: number; angle: number; lot: number };
   id: number;
   kind: 'veh';
   type: number;
@@ -99,11 +134,11 @@ export interface Vehicle {
   idleT: number;
   spot: number;             // parking/fixed spot key that spawned it, -1 none
   stolenBy: number;         // player id who stole it (for chop shop)
-  fireCalled: boolean;
   horn: boolean;
   /** Its radio's station once someone riding in it retunes it (-1 off); until then the station
    *  it came tuned to (picked on the client from its id). */
   radio?: number;
+  plannedTrailer?: number; // Heading checked with the cab during a yard shunt.
   trailer: number;         // articulated trailer heading (semis), else = body angle
   /** A mount's wind: seconds of gallop it has left (spec.stamina); `blown` once it ran out, until
    *  it has back enough (systems/mounts.ts) to gallop again. */
@@ -149,10 +184,10 @@ export interface Fire {
   x: number; y: number; r: number;
   life: number;
   owner: number;
-  called: boolean;
 }
 
 export interface Player {
+  ownerKey: string;
   id: number;
   name: string;
   color: string;
@@ -184,8 +219,8 @@ export interface Player {
   lastPlace: number;
   gunCrimeT: number;
   seenCheckT: number;
-  /** Last entity state sent to this player (id -> serialized), for delta snapshots. */
-  sent: Map<number, string>;
+  /** Quantized entity rows from this player's last snapshot, keyed by entity id. */
+  sent: Map<number, number[]>;
   snapCount: number;
   respect: Record<string, number>;
   /** Callers who've introduced themselves (packs/calls.ts; saved with the character). */
@@ -242,6 +277,7 @@ export interface Squad {
   key: string;              // which wanted-level squad slot it fills
   vehicle: number;
   members: number[];
+  incident?: { target: number; x: number; y: number; expires: number };
 }
 
 export type Entity = Ped | Vehicle | Projectile | Pickup | Fire;

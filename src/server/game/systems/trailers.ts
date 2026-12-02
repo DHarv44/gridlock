@@ -15,7 +15,8 @@ export function updateTrailers(w: World, dt: number): void {
     const t = v.spec.trailer;
     if (!t) continue;
     const before = v.trailer;
-    v.trailer = stepTrailer(v.body, v.spec, v.trailer, dt);
+    v.trailer = v.plannedTrailer ?? stepTrailer(v.body, v.spec, v.trailer, dt);
+    delete v.plannedTrailer;
     // Walls: the trailer swings off them about the hitch by the smallest amount that frees it and
     // scrapes along (a little drag). Only when no small swing frees it is the rig blocked.
     if (blocked(w, v, v.trailer)) {

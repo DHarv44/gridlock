@@ -4,7 +4,7 @@ import type { CharacterProgress, CharacterSave, CharLook } from './packs/charact
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 25;
+export const PROTOCOL_VERSION = 30;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
 export const FULL_SNAP_EVERY = 30;
 
@@ -14,7 +14,7 @@ export const BTN = {
   enter: 32, interact: 64, reload: 128, next: 256, prev: 512, horn: 1024, jump: 2048,
   aim: 4096, // deliberately aiming (Aim held / right stick): what a hold-up takes
   call: 8192, // whistle for your mount (systems/mounts.ts)
-  hitch: 16384, // hitch a team to a wagon, or unhitch it (systems/hitching.ts)
+  hitch: 16384, // hitch or unhitch a trailer or wagon (systems/hitching.ts)
 } as const;
 /** Edge-triggered buttons must not repeat when the server re-uses a stale input. */
 export const EDGE_BUTTONS = BTN.enter | BTN.interact | BTN.reload | BTN.next | BTN.prev | BTN.call | BTN.hitch;
@@ -27,7 +27,11 @@ export type InputMsg = [number, number, number, number, number, number, number, 
 export type BuyKind = 'weapon' | 'ammo' | 'armor' | 'heal' | 'vehicle' | 'property' | 'garage' | 'respray' | 'chop' | 'sell' | 'deposit' | 'withdraw'
   | 'collect' | 'payoff' | 'meet' | 'floor';  // floor: id is the floor to ride to, place the interior index
 
+export interface InspectionTarget { kind: 'entity' | 'building'; id: number }
+export interface Inspection { title: string; rows: [string, string][] }
+
 export type C2S =
+  | { t: 'inspect'; kind?: InspectionTarget['kind']; id: number }
   /** `char`: the player's character from their browser; without it `name` plays an unsaved guest. */
   /** `universe`: the one this page runs (a new room is made in it; a room in another is refused). */
   | { t: 'hello'; v: number; universe: string; name: string; room: string; create: boolean; mode?: string; char?: CharacterSave; resume?: boolean }
@@ -55,7 +59,7 @@ export const EK = { Ped: 0, Veh: 1, Proj: 2, Pickup: 3, Fire: 4 } as const;
 export const PF = { dead: 1, fast: 2, aim: 4, burning: 8, down: 16, player: 32, busy: 64, jump: 128, hands: 256 } as const;
 /** `rearing` / `lame`: a mount spooked up on its hind legs, or hurt to a limp (systems/mounts.ts). */
 /** `burnout`: gas and handbrake together, wheels spinning on the spot (sim/physics.ts burningOut). */
-export const VF = { siren: 1, wreck: 2, burning: 4, brake: 8, lights: 16, driven: 32, smoke: 64, reverse: 128, rearing: 256, lame: 512, burnout: 1024 } as const;
+export const VF = { siren: 1, wreck: 2, burning: 4, brake: 8, lights: 16, driven: 32, smoke: 64, reverse: 128, rearing: 256, lame: 512, burnout: 1024, liftFront: 2048, liftRear: 4096 } as const;
 export const PK = { cash: 0, weapon: 1, health: 2, armor: 3, frenzy: 4 } as const;
 
 /** Hit: [8, attacker ped, victim ped, weapon index]: a melee blow landing. */
@@ -80,6 +84,11 @@ export interface YouState {
   wi: number;              // index into w
   rl: number;              // reload time left
   vt: number;              // vehicle type index (-1 on foot)
+  towTruck?: { x: number; y: number; loaded: boolean; heavy: boolean; state: 'standby' | 'responding' | 'hauling' | 'returning' };
+  heavyTowTruck?: YouState['towTruck'];
+  yardTractor?: YouState['towTruck'];
+  transit?: { buses: [number, number][]; trains: [number, number][] };
+  fellowPassengers?: number; // other passengers on this transit service
   vhp: number;             // vehicle health fraction
   st: number;              // the mount's wind (stamina) 0..1; -1 when not riding something with gaits
   ml: number;              // your mount: VF.rearing (no control) | VF.lame (no faster than a trot)
@@ -126,12 +135,20 @@ export interface Profile {
   trouble?: [number, string, number][];
 }
 
+export interface RoomPerformance {
+  /** Longest phase within this reporting interval's slowest tick. */
+  worstPhase?: { name: string; ms: number };
+  tickHz: number; meanMs: number; worstMs: number; heapMiB: number; peds: number; vehicles: number;
+}
+
 export type S2C =
+  | { t: 'perf'; room: RoomPerformance }
+  | { t: 'inspect'; kind?: InspectionTarget['kind']; id: number; info: Inspection | null }
   | { t: 'welcome'; id: number; room: string; seed: number; maxPlayers: number }
   /** `universe`: the room is in that universe (the page switches to it and asks again). */
   | { t: 'reject'; reason: string; universe?: string }
   /** e: changed/new entities; k: ids still in view and unchanged since the last snapshot. */
-  | { t: 's'; st: number; ack: number; gt: number; you: YouState; e: number[][]; k: number[]; fx: number[][] }
+  | { t: 's'; st: number; ack: number; gt: number; you: YouState; e: number[][]; k: number[]; names?: [number, string][]; fx: number[][] }
   | { t: 'players'; list: PlayerInfo[] }
   | { t: 'owners'; list: [number, string | null][] }
   | { t: 'profile'; p: Profile }

@@ -30,7 +30,7 @@ export const INTERIOR_PLANS: Partial<Record<InteriorLayout, InteriorPlan>> = {
   casino: {
     w: 24, d: 20,
     walls: [
-      { r: [0.3, 2.2, 15.4, 15.7], h: 2.8 }, { r: [6.4, 8.4, 15.4, 15.7], h: 2.8 }, { r: [8.1, 8.4, 15.7, 19.7], h: 2.8 }, // the cage
+      { r: [0.3, 2.2, 15.4, 15.7], h: 2.8 }, { r: [7.95, 8.4, 15.4, 15.7], h: 2.8 }, { r: [8.1, 8.4, 15.7, 19.7], h: 2.8 }, // staff opening beside the cashier window
     ],
     props: [
       ...[3, 4.6, 6.2, 7.8, 9.4, 11.0, 12.6].map((d) => ({ r: [0.4, 1.3, d, d + 1.0] as [number, number, number, number], h: 1.7, kind: 'slots' as const })),

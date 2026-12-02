@@ -1,6 +1,7 @@
 // Client game: owns rendering, input, prediction and HUD for one connected session.
 import { type BuyKind, type InputMsg, Mode, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
 import { CityMap, generateCity } from '../../shared/world/city';
+import { formatGameTime } from '../../shared/gameTime';
 import { StaticWorld } from '../../shared/world/collision';
 import { groundOf, isWayStrip } from '../../shared/world/levels';
 import { heightAt, installWays } from '../../shared/world/ways';
@@ -30,7 +31,6 @@ import { floats } from '../../shared/sim/kinds';
 import { obstacleLead, vehicleObstacles } from './obstacles';
 import { MAP_SIZE, type Place } from '../../shared/world/cityTypes';
 import { BigMap } from '../hud/bigMap';
-import { saveProgress } from '../lobby/characterStore';
 import { Minimap } from '../hud/minimap';
 import { JobRoute, type Mark, Waypoint } from './waypoint';
 import { Pane } from '../hud/pane';
@@ -55,6 +55,9 @@ import { atmsOf } from '../../shared/world/atms';
 import { Water } from '../render/water';
 import { type OwnState, type PlayerTag, WorldView } from '../render/worldView';
 import { routeFx } from './fxRouter';
+import type { InspectionTarget } from '../../shared/protocol';
+import { InspectionPanel } from '../hud/inspectionPanel';
+import { PerformancePanel } from '../hud/performancePanel';
 import { makeAimAssist } from './aimAssist';
 import { Steering } from './steering';
 import { Input } from './input';
@@ -82,6 +85,10 @@ export class Game {
   private touchLabel: string | null = null;
   private predict: Predictor;
   private hud = new Hud();
+  private inspector = new InspectionPanel();
+  private performancePanel = new PerformancePanel(this.hud.root);
+  private selected: InspectionTarget | null = null;
+  private inspectAfter = 0;
   private radar: Minimap;
   private pane = new Pane();
   private garage = new PaintGarage();
@@ -114,7 +121,7 @@ export class Game {
   private jobRoute: JobRoute;
   private chatting = false;
 
-  constructor(private conn: Connection, private myId: number, private myName: string, private code: string, seed: number, private onLeave: () => void) {
+  constructor(private conn: Connection, private myId: number, private code: string, seed: number, private onLeave: () => void) {
     const city = generateCity(seed);
     installWays(city.ways);
     installTerrain(city.terrain);
@@ -123,13 +130,23 @@ export class Game {
     const canvas = document.getElementById('view') as HTMLCanvasElement;
     this.stage = new Stage(canvas);
     this.cam = new ChaseCamera(this.stage.camera);
-    this.ground = new Ground(this.stage.scene, this.map, this.stage.renderer.capabilities.getMaxAnisotropy());
+    this.ground = new Ground(this.stage.scene, this.map, this.stage.renderer);
     this.tumbleweeds = new Tumbleweeds(this.stage.scene, this.map);
     const meshes = new CityMeshes(this.stage.scene, city, this.stage.renderer.capabilities.getMaxAnisotropy());
     this.fx = new Effects(this.stage.scene, this.stage.flash);
-    this.view = new WorldView(this.stage.scene, this.fx, meshes.lamps);
-    this.view.dryAt = (x, y) => !this.map.isWater(x, y); // a boat on "dry ground" is under a bridge
+    this.railway = new RailwayView(this.stage.scene, city, (x, y) => this.map.isWater(x, y));
+    this.water = new Water(this.stage.scene, this.map);
+    this.view = new WorldView(this.stage.scene, this.fx, meshes.lamps, meshes.shells, this.railway.fade, this.water.fade);
     this.input = new Input(canvas);
+    this.input.onInspect = (x, y) => {
+      if (!this.running || !this.you) return;
+      const screenX = this.input.anchorX + (x - this.input.anchorX) / this.cam.scope;
+      const screenY = this.input.anchorY + (y - this.input.anchorY) / this.cam.scope;
+      this.selected = this.view.inspectAt(this.stage.camera, screenX, screenY);
+      this.inspector.show(null);
+      this.inspectAfter = 0;
+      this.refreshInspection();
+    };
     this.predict = new Predictor(statics, this.map);
     this.furniture = meshes.furniture;
     this.fixtures = meshes.fixtures;
@@ -149,7 +166,7 @@ export class Game {
     this.phone.textTone = () => this.sound.tune('text');
     this.phone.onText = (from) => this.hud.notify(`New message from ${from}`, 'info');
     this.phone.playVoicemail = (parts) => this.talk.play({ t: 'talk', via: 'cell', parts });
-    this.interact = new Interact(city, this.pane);
+    this.interact = new Interact(city, this.pane, () => this.gameMinutes);
     this.hud.onChat = (text) => conn.send({ t: 'chat', text });
     this.input.onUi = (a) => this.ui(a);
     // Touch play on phones and tablets (game/touch.ts): thumbs on the screen, no pad drawn.
@@ -190,8 +207,6 @@ export class Game {
     if (import.meta.env.PROD) window.onbeforeunload = (e) => { if (this.running) e.preventDefault(); };
     this.buildingUniforms = meshes.uniforms;
     this.props = meshes.props;
-    this.water = new Water(this.stage.scene, this.map);
-    new RailwayView(this.stage.scene, city, (x, y) => this.map.isWater(x, y));
     this.storefronts = new Storefronts(this.stage.scene, city);
     addAtms(this.stage.scene, atmsOf(city));
     this.gas = new GasStations(this.stage.scene, city);
@@ -202,6 +217,7 @@ export class Game {
     requestAnimationFrame(() => this.frame());
   }
 
+  private railway: RailwayView;
   private buildingUniforms: { uNight: { value: number } };
   /** The table you're sat at, as the server shows it; friends whose number you have. */
   private tableView: TableView | null = null;
@@ -254,7 +270,7 @@ export class Game {
         if (!this.interact.current) { this.input.pressEnter(); break; }
         if (!this.interact.current.property && verbOf(this.interact.current.place.verb)?.shop) { this.openShop(this.interact.current.place); break; } // shop counter (hud/showroom.ts)
         if (this.interact.current.place.verb === 'table') { this.openTable(this.interact.current.place.id); break; } // a card or casino table (hud/cardTable.ts)
-        if (this.you) this.interact.toggle(() => this.you!, () => this.profile, this.owners, this.myName, (kind, id, place) => this.conn.send({ t: 'buy', kind, id, place }));
+        if (this.you) this.interact.toggle(() => this.you!, () => this.profile, this.owners, (kind, id, place) => this.conn.send({ t: 'buy', kind, id, place }));
         break;
       case 'chat':
         if (this.chatting) return;
@@ -276,7 +292,7 @@ export class Game {
         if (this.phone.isOpen) { this.phone.close(); return; }
         if (this.bigMap.isOpen) { this.bigMap.close(); return; }
         if (this.pane.isOpen) this.pane.close();
-        else openMenu({ pane: this.pane, sound: this.sound, quality: this.quality, input: this.input, code: this.code, record: () => this.profile.felonies ?? {}, leave: () => this.leave() });
+        else openMenu({ pane: this.pane, sound: this.sound, quality: this.quality, performance: this.performancePanel, input: this.input, code: this.code, record: () => this.profile.felonies ?? {}, leave: () => this.leave() });
         break;
       case 'radio': {
         // The car's radio: everybody riding in it hears the change.
@@ -289,15 +305,35 @@ export class Game {
     }
   }
 
+  private refreshInspection(): void {
+    if (!this.selected) return;
+    if (this.selected.kind === 'entity' && !this.store.all.has(this.selected.id)) {
+      this.selected = null;
+      this.inspector.show(null);
+    } else if (performance.now() >= this.inspectAfter) {
+      this.conn.send({ t: 'inspect', ...this.selected });
+      this.inspectAfter = performance.now() + 1000;
+    }
+  }
+
   private onMessage(m: S2C): void {
     if (m.t === 'talk') { this.talk.play(m); return; }
     // No cell phone in this pack: texts are just notices.
     if (m.t === 'text' && !RULES.cellPhone) { this.hud.notify(`${m.from}: ${m.body}`, 'info'); return; }
     if (this.jobs.onMessage(m) || this.phone.onMessage(m)) return;
     switch (m.t) {
+      case 'perf': this.performancePanel.server(m.room); break;
+      case 'inspect':
+        if (this.selected && m.id === this.selected.id && (m.kind ?? 'entity') === this.selected.kind) {
+          this.inspector.show(m.info);
+          if (!m.info) this.selected = null;
+        }
+        break;
       case 's':
+        this.performancePanel.snapshot();
         if (!this.you) document.getElementById('loading')!.hidden = true;
-        this.store.ingest(m.st, m.e, m.k);
+        this.store.ingest(m.st, m.e, m.k, m.names);
+        this.refreshInspection();
         this.gameMinutes = m.gt;
         this.you = m.you;
         this.predict.reconcile(m.you, m.ack);
@@ -328,7 +364,6 @@ export class Game {
         this.refreshCardMarks(); this.phone.setFriends(m.list); this.tables.refresh();
         break;
       case 'radio': this.radio.set(m.vid, m.station); break;
-      case 'save': saveProgress(m.id, m.p); break;
       case 'msg':
         if (m.kind === 'chat') this.hud.chatLine(m.text);
         else if (m.kind === 'money') { this.hud.notify(m.text, 'money'); this.sound.play('cash'); }
@@ -354,6 +389,8 @@ export class Game {
     if (ent) return { pid: y.pid, vid: y.vid, driving: false, x: ent.x, y: ent.y, angle: ent.angle, alt: ent.alt, vx: ent.vx, vy: ent.vy };
     return { pid: y.pid, vid: y.vid, driving: false, x: y.body[0], y: y.body[1], angle: y.body[2], alt: y.body[6], vx: 0, vy: 0 };
   }
+
+  private hoverName = (x: number, y: number) => this.view.hoverName(this.stage.camera, x, y);
 
   private aimAngle = 0;
   private hudFrame = 0;
@@ -403,8 +440,8 @@ export class Game {
     // The soundtrack: each new song from the region you're in (audio/soundtrack.ts).
     const at = this.ownState(1);
     this.soundtrack.update(this.sound.musicLevel, at ? ZONES[this.map.zoneAt(at.x, at.y)]?.id ?? '' : '');
-    const gm = Math.floor(this.gameMinutes);
-    this.phone.update(dt, this.you, `${String(Math.floor(gm / 60) % 24).padStart(2, '0')}:${String(gm % 60).padStart(2, '0')}`);
+    const clock = formatGameTime(this.gameMinutes);
+    this.phone.update(dt, this.you, clock);
     if (this.you && !document.hidden) this.quality.sample(dt);
     this.store.update(now);
     const own = this.ownState(this.acc / STEP);
@@ -413,6 +450,9 @@ export class Game {
     const up = own ? groundOf(own.x, own.y) : null;
     const upH = own ? heightAt(own.x, own.y) : 0;
     const disp = own && up ? { ...own, x: up.x, y: up.y } : null;
+    const riding = own?.vid ? VEHICLES[this.you!.vt] : undefined;
+    this.water.fade.follow(up?.x ?? 0, up?.y ?? 0, riding?.movement === 'boat' ? riding.length : 0);
+    this.railway.fade?.update(up?.x ?? 0, up?.y ?? 0, upH + (own?.alt ?? 0), up?.f === 0);
     if (own && disp && up) {
       // GTA2: centred on you on foot; leads along travel in vehicles.
       this.cam.update(dt, disp.x, disp.y, own.vx, own.vy, own.alt + upH, disp.x, disp.y, !!own.vid, this.input.scoped, zoomFloor(this.input), this.touch.active);
@@ -451,9 +491,10 @@ export class Game {
     // Call bubbles hang beside your head (upstairs: over your building, at your floor's height).
     this.talk.update(this.stage.camera, own && up ? { x: up.x, h: upH + own.alt + 2.9, y: up.y } : null);
     // Aim held: a crosshair out the way you're aiming.
-    this.crosshair.update(this.stage.camera, own && up ? { x: up.x, h: upH + own.alt + 1.2, y: up.y } : null, this.input, this.cam.scope);
+    this.crosshair.update(this.stage.camera, own && up ? { x: up.x, h: upH + own.alt + 1.2, y: up.y } : null, this.input, this.cam.scope, this.hoverName);
     this.offscreen.update(this.stage.camera, this.players, this.myId, (p) => this.playerSpot(p), this.jobs.it);
-    this.updateHud(own, disp);
+    this.updateHud(own, disp, clock);
+    this.performancePanel.frame(now, this.stage.renderer.info, this.conn.rtt);
   }
 
   /** Tag: where whoever's it is now (their smooth on-screen position when known). */
@@ -499,11 +540,11 @@ export class Game {
   }
 
   /** `own` where you really are (lifts, doors); `disp` where you are over the map (radar, map, route). */
-  private updateHud(own: OwnState | null, disp: OwnState | null): void {
+  private updateHud(own: OwnState | null, disp: OwnState | null, clock: string): void {
     const you = this.you;
     if (!you || !own || !disp) return;
     const seen = you.wl > 0;
-    this.hud.update(you, this.gameMinutes, seen);
+    this.hud.update(you, clock, seen);
     // Radar, place lookup and pane refresh don't need full frame rate.
     if ((this.hudFrame = (this.hudFrame + 1) % 2) !== 0) return;
     const spot = this.interact.find(own.x, own.y, you);
@@ -512,7 +553,7 @@ export class Game {
     if (ring) this.conn.send({ t: 'job', booth: ring.id });
     // No door or counter here: someone to talk to, if they're the nearest thing (client/game/faceTalk.ts).
     const chat = spot || you.mode !== Mode.Foot ? null : this.faceTalk.find(own, own.alt + 2.9);
-    const prompt = this.pane.isOpen ? null : this.interact.promptText(spot, this.owners, this.myName) ?? chat;
+    const prompt = this.pane.isOpen ? null : this.interact.promptText(spot, this.owners, this.profile) ?? chat;
     this.hud.setPrompt(prompt);
     // Touch: one chip for whatever the action would do now (the E prompt's place without its
     // district, someone to talk to, or getting in/out). Hidden while the phone has the screen.
@@ -540,10 +581,10 @@ export class Game {
     const it = this.itSpot();
     if (it && this.jobs.it !== this.myId) blips.push({ x: it.x, y: it.y, color: '#ff2a2a', shape: 'star' });
     if (!this.allVenues) this.refreshCardMarks();
-    this.radar.drawRadar(ctx, 220, disp.x, disp.y, own.angle, range, this.players, this.myId, owned, hostiles, blips, marks, job.route, this.cardMarks);
+    this.radar.drawRadar(ctx, 220, disp.x, disp.y, own.angle, range, this.players, this.myId, owned, hostiles, blips, marks, job.route, this.cardMarks, you.transit, you.towTruck, you.heavyTowTruck, you.yardTractor);
     if (this.bigMap.isOpen) {
       this.bigMap.draw({ me: { x: disp.x, y: disp.y, angle: own.angle }, players: this.players, meId: this.myId, owned, owners: this.owners,
-        blips, waypoint: wp.point, marks, jobRoute: job.route, cards: this.cardMarks });
+        towTruck: you.towTruck, heavyTowTruck: you.heavyTowTruck, yardTractor: you.yardTractor, transit: you.transit, blips, waypoint: wp.point, marks, jobRoute: job.route, cards: this.cardMarks });
     }
   }
 
@@ -595,6 +636,9 @@ export class Game {
   }
 
   private leave(): void {
+    this.performancePanel.remove();
+    this.view.dispose();
+    this.inspector.remove();
     this.running = false;
     this.soundtrack.stop();
     this.conn.close();

@@ -12,7 +12,14 @@ export interface Lighting {
 const SKY_DAY = new THREE.Color('#9fb4c4');
 const SKY_NIGHT = new THREE.Color('#0d1220');
 const UP = new THREE.Vector3(0, 1, 0);
-const SUN_DAY = new THREE.Color('#fff2dc'), SUN_LOW = new THREE.Color('#ff9a5a'), MOON = new THREE.Color('#7f9cff');
+
+const SUN_DAY = new THREE.Color('#fff2dc');
+const SUN_TWILIGHT = new THREE.Color('#ff9a5a');
+const MOON = new THREE.Color('#7f9cff');
+const AMBIENT_DAY = new THREE.Color('#cfe0ff');
+const AMBIENT_NIGHT = new THREE.Color('#7d90c8');
+const GROUND_DAY = new THREE.Color('#4a4438');
+const GROUND_NIGHT = new THREE.Color('#2a2c3a');
 
 export class Stage {
   readonly renderer: THREE.WebGLRenderer;
@@ -63,7 +70,6 @@ export class Stage {
   private lightX = new THREE.Vector3();
   private lightY = new THREE.Vector3();
   private sunDir = new THREE.Vector3();
-  private sky = new THREE.Color();
 
   /** Fits the sun's shadow frustum to the visible area (fewer casters, sharper shadows). */
   fitShadow(viewHalf: number): void {
@@ -116,7 +122,7 @@ export class Stage {
     const day = Math.max(0, s);
     const twilight = Math.max(0, 1 - Math.abs(hour - 18.3) / 1.2) + Math.max(0, 1 - Math.abs(hour - 6) / 1.2);
     // Night falls quickly around 18:00-19:00 and lifts around 5:30-6:30.
-    const night = Math.min(1, Math.max(0, (0.12 - s) / 0.28));
+    const night = 1 - THREE.MathUtils.smoothstep(s, -0.16, 0.12);
     this.lighting.night = night;
     this.lighting.hour = hour;
     const az = ((hour - 6) / 12) * Math.PI;
@@ -133,15 +139,15 @@ export class Stage {
     const fx = focusX + du * lx.x + dv * ly.x, fy = du * lx.y + dv * ly.y, fz = focusY + du * lx.z + dv * ly.z;
     this.sun.position.set(fx + dir.x * 220, fy + dir.y * 220, fz + dir.z * 220);
     this.sun.target.position.set(fx, fy, fz);
-    if (night > 0.6) this.sun.color.copy(MOON);
-    else this.sun.color.copy(SUN_DAY).lerp(SUN_LOW, Math.min(1, twilight));
-    this.sun.intensity = night > 0.6 ? 0.9 : 0.9 + day * 1.6;
+    // Keep the warm horizon light into twilight, then blend it into moonlight.
+    const moonlight = THREE.MathUtils.smoothstep(night, 0.25, 1);
+    this.sun.color.lerpColors(SUN_DAY, SUN_TWILIGHT, twilight).lerp(MOON, moonlight);
+    this.sun.intensity = 0.9 + day * 1.6;
     this.hemi.intensity = 0.95 + day * 0.3 - night * 0.05;
-    this.hemi.color.set(night > 0.5 ? '#7d90c8' : '#cfe0ff');
-    this.hemi.groundColor.set(night > 0.5 ? '#2a2c3a' : '#4a4438');
-    const sky = this.sky.copy(SKY_DAY).lerp(SKY_NIGHT, night);
+    this.hemi.color.lerpColors(AMBIENT_DAY, AMBIENT_NIGHT, night);
+    this.hemi.groundColor.lerpColors(GROUND_DAY, GROUND_NIGHT, night);
+    const sky = (this.scene.fog as THREE.Fog).color.lerpColors(SKY_DAY, SKY_NIGHT, night);
     this.renderer.setClearColor(sky);
-    (this.scene.fog as THREE.Fog).color.copy(sky);
     this.renderer.toneMappingExposure = 1.05 + night * 0.25;
     this.scene.environmentIntensity = 0.15 + day * 0.65;
   }

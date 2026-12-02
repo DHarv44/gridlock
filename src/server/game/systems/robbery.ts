@@ -4,6 +4,7 @@
 // alarm puts you on RULES.robWanted stars. Look away too long, shoot them, or leave, and it's over.
 // Some clerks go for a gun instead (`fightBack`). Tills refill over RULES.tillRefill; a business
 // another player owns is robbed from its safe, and the owner hears about it.
+import { counterClosed } from '../../../shared/shopHours';
 import { angleDiff, dist } from '../../../shared/math';
 import { PROPERTIES, RULES, SERVICES, WANTED, WEAPONS, weaponIndex } from '../../../shared/packs';
 import type { RobberySpec } from '../../../shared/packs/types';
@@ -39,9 +40,12 @@ export class Robberies {
 
   /** The clerk working this counter, if they're there (and alive). */
   private clerkOf(i: Interior): Ped | undefined {
+    const place = i.property ? PROPERTIES[i.place.spec] : SERVICES[i.place.spec];
+    if (counterClosed(place.counterHours, this.w.gameMinutes)) return;
     let found: Ped | undefined;
     this.w.pedsNear(i.clerk.x, i.clerk.y, 3, (p) => {
-      if (!found && !p.dead && !p.player && p.spec.id === i.clerkArch) found = p;
+      if (!found && !p.dead && !p.player && p.spec.id === i.clerkArch &&
+          p.ai?.post?.x === i.clerk.x && p.ai.post.y === i.clerk.y) found = p;
     });
     return found;
   }
@@ -49,7 +53,7 @@ export class Robberies {
   /** What's left to take: the till, or the safe of a business someone else owns. */
   private available(k: number, i: Interior, robber: Player): { amount: number; owner: string | null } {
     const owner = i.property ? this.owners.get(i.place.id) ?? null : null;
-    if (owner) return { amount: owner === robber.name.toLowerCase() ? 0 : this.business.safes.get(i.place.id) ?? 0, owner };
+    if (owner) return { amount: owner === robber.ownerKey ? 0 : this.business.safes.get(i.place.id) ?? 0, owner };
     return { amount: this.tills.get(k) ?? this.spec(i)!.till, owner: null };
   }
 
@@ -98,7 +102,7 @@ export class Robberies {
       if (t < RULES.robStart) continue;
       this.covering.delete(pl.id);
       const { amount, owner } = this.available(k, i, pl);
-      if (owner && owner === pl.name.toLowerCase()) continue; // your own staff
+      if (owner && owner === pl.ownerKey) continue; // your own staff
       // Some clerks keep a gun under the counter.
       if (w.rng.next() < this.spec(i)!.fightBack) {
         const gun = RULES.counterGun;
@@ -163,7 +167,7 @@ export class Robberies {
     const owner = i.property ? this.owners.get(i.place.id) : undefined;
     if (owner && h.taken > 0) {
       for (const o of w.players.values()) {
-        if (o.name.toLowerCase() === owner) textTo(o, i.place.name, `We got held up. They took ${$(h.taken)} out of the safe.`);
+        if (o.ownerKey === owner) textTo(o, i.place.name, `We got held up. They took ${$(h.taken)} out of the safe.`);
       }
     }
   }

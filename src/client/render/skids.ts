@@ -33,11 +33,13 @@ export class Skids {
   /** Call once a frame before the cars. */
   begin(): void { this.squeal.k = 0; }
 
+  forget(id: number): void { this.cars.delete(id); }
+
   /** One car, every frame: position, heading, velocity and height above the road. */
   update(fx: Effects, id: number, spec: VehicleSpec, x: number, y: number, a: number, vx: number, vy: number, alt: number, dt: number, burnout = false): void {
     const speed = Math.hypot(vx, vy);
     let t = this.cars.get(id);
-    if (!t) { if (this.cars.size > 400) this.cars.clear(); this.cars.set(id, t = { a, speed, load: 0, wheels: null }); }
+    if (!t) this.cars.set(id, t = { a, speed, load: 0, wheels: null });
     if (dt <= 0) return;
     if (burnout) { this.burnout(fx, t, spec, x, y, a, dt); return; }
     // Cornering (turn rate x speed) or braking, smoothed so one jumpy frame doesn't mark.

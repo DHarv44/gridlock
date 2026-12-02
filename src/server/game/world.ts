@@ -3,13 +3,20 @@ import { dist2 } from '../../shared/math';
 import { Rng } from '../../shared/rng';
 import { CityMap, generateCity } from '../../shared/world/city';
 import type { City } from '../../shared/world/cityTypes';
+import { curbZones } from '../../shared/world/driveway';
 import { StaticWorld } from '../../shared/world/collision';
 import { groundOf, isWayStrip } from '../../shared/world/levels';
 import { StairIndex } from '../../shared/world/stairs';
 import type { Fire, Pickup, Ped, Player, Projectile, Squad, Vehicle } from './entities';
 import { SpatialHash } from './spatial';
 
+import { VehicleRegistry } from './vehicleRegistry';
+
 export class World {
+  /** Optional benchmark marker. Starts the next operation inside the current room phase. */
+  traceStep?: (subject: string | number, operation: string) => void;
+  services?: import('./serviceRoster').ServiceRoster;
+  readonly registry: VehicleRegistry;
   readonly city: City;
   readonly map: CityMap;
   readonly statics: StaticWorld;
@@ -17,6 +24,7 @@ export class World {
   readonly stairs: StairIndex;
   readonly rng: Rng;
   time = 0;                 // seconds since room start
+  gameDay = 0;
   gameMinutes = 9 * 60;     // in-game clock (starts 09:00)
 
   readonly peds = new Map<number, Ped>();
@@ -47,7 +55,9 @@ export class World {
 
   constructor(readonly seed: number) {
     this.city = generateCity(seed);
+    this.registry = new VehicleRegistry(this);
     this.map = new CityMap(this.city);
+    curbZones(this.map);
     this.statics = new StaticWorld(this.city);
     this.stairs = new StairIndex(this.city);
     this.rng = new Rng(seed ^ 0x5eed);

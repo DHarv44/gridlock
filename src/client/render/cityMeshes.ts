@@ -1,3 +1,5 @@
+import { drawTowSigns } from './roadMarkings';
+import { feederRoute } from '../../shared/world/busRoute';
 // Static city geometry: building masses + rooftop detail, signs, containers/fences, trees, lamps.
 import * as THREE from 'three';
 import { Rng } from '../../shared/rng';
@@ -7,6 +9,7 @@ import { facadeTextures, styleOf } from './facades';
 import { turfGang } from '../../shared/world/gangTurf';
 import { decorate, type DetailBatches, type Mass, massesFor } from './buildingDetail';
 import { type GraffitiSpot, graffitiSpots } from './buildingSpots';
+import { markBuilding } from './buildingPicking';
 import { ownInstance } from './hideable';
 import { Batch, byTile, lambert, UNIT } from './instancing';
 import { buildRocks } from './rocks';
@@ -20,7 +23,33 @@ import { Breakables } from '../../shared/world/breakables';
 /** A street lamp's head (`off` once the post is knocked down). */
 export interface LampSpot { x: number; y: number; off?: boolean }
 
+// Lowest exposed elevation on each face (north, east, south, west). The lower
+// wing or podium can hide just the bottom of an otherwise visible window.
+function wallBases(m: Mass, group: Mass[]): number[] {
+  const r = m.r;
+  const bases = [m.base, m.base, m.base, m.base];
+  for (const other of group) {
+    if (other === m) continue;
+    const o = other.r;
+    const coversX = o.x0 <= r.x0 && o.x1 >= r.x1;
+    const coversZ = o.y0 <= r.y0 && o.y1 >= r.y1;
+    const covered = [
+      coversX && o.y0 < r.y0 && o.y1 >= r.y0,
+      coversZ && o.x0 <= r.x1 && o.x1 > r.x1,
+      coversX && o.y0 <= r.y1 && o.y1 > r.y1,
+      coversZ && o.x0 < r.x0 && o.x1 >= r.x0,
+    ];
+    covered.forEach((yes, face) => {
+      if (yes) bases[face] = Math.max(bases[face], other.h);
+    });
+  }
+  return bases;
+}
+
+type CityMass = Mass & { lot: number; owner: number; front: number; wallBases: number[]; style: number };
+
 export class CityMeshes {
+  readonly shells: THREE.InstancedMesh[] = [];
   readonly uniforms: BuildingUniforms;
   readonly lamps: LampSpot[];
   readonly props: StreetProps;
@@ -40,14 +69,15 @@ export class CityMeshes {
       gable: new Batch(UNIT.gable(), lambert()),
       glass: new Batch(UNIT.box(), glassMat),
     };
-    const masses: (Mass & { owner: number; style: number })[] = [];
+    const masses: CityMass[] = [];
     // Walk-in buildings can be hidden (the cutaway): their instances are tagged with the building.
     const open = new Set(city.interiors.map((i) => i.building));
     city.buildings.forEach((b, bi) => {
       const owner = open.has(bi) ? bi : -1;
       const ms = massesFor(b, city.seed, bi);
+      const lot = city.lots[b.lot];
       const style = styleOf(b, bi);
-      masses.push(...ms.map((m) => ({ ...m, owner, style })));
+      masses.push(...ms.map((m) => ({ ...m, lot: b.lot, owner, front: lot?.front ?? -1, wallBases: wallBases(m, ms), style })));
       // A turned building (a hand-made map): a house gets its pitched roof (and often a stovepipe),
       // turned with it; no other rooftop detail or graffiti spots yet.
       if (b.obb) {
@@ -61,8 +91,7 @@ export class CityMeshes {
         }
         return;
       }
-      const lot = city.lots[b.lot];
-      for (const batch of Object.values(out)) batch.owner = owner;
+      for (const batch of Object.values(out)) { batch.owner = owner; batch.lot = b.lot; }
       const deco = decorate(b, lot, ms, rng, out);
       // Gang turf: the model's paintable spots, for the graffiti layer.
       const gang = lot ? turfGang(city.blocks[lot.block]?.district ?? -1) : null;
@@ -81,6 +110,11 @@ export class CityMeshes {
       if (o.obb) obs.add(o.obb.cx, 0, o.obb.cy, o.obb.hl * 2, o.h, o.obb.hw * 2, o.color, Math.atan2(-o.obb.uy, o.obb.ux));
       else obs.add((r.x0 + r.x1) / 2, 0, (r.y0 + r.y1) / 2, r.x1 - r.x0, o.h, r.y1 - r.y0, o.color);
     }
+    for (const stop of feederRoute(city)?.stops ?? []) {
+      obs.add(stop.x + 1, 0, stop.y, 0.14, 2.5, 0.14, '#71868a');
+      obs.add(stop.x + 1, 2.1, stop.y, 0.85, 0.63, 0.18, '#3ce6d0');
+      obs.add(stop.x + 1, 2.73, stop.y, 0.85, 0.03, 0.32, '#3ce6d0');
+    }
     obs.build(scene);
     // Open country's buttes, mesas, outcrops and boulders; churches, barns, windmills, cacti...
     buildRocks(scene, city);
@@ -90,12 +124,13 @@ export class CityMeshes {
     this.props = new StreetProps(scene, city, rng);
     // Lamp posts, hydrants, bins and boxes: knockable (shared/world/breakables.ts).
     this.furniture = new StreetPropsView(scene, new Breakables(city));
+    drawTowSigns(scene, this.furniture.props.towSigns);
     this.furniture.onSignal = (k, down) => this.props.setSignalDown(k, down);
     this.lamps = this.furniture.lamps;
   }
 
   /** One instanced mesh per map tile so off-screen blocks are culled (also from the shadow pass). */
-  private buildMasses(scene: THREE.Scene, masses: (Mass & { owner: number; style: number })[], rng: Rng): BuildingUniforms {
+  private buildMasses(scene: THREE.Scene, masses: CityMass[], rng: Rng): BuildingUniforms {
     const { mat, uniforms } = buildingMaterial(facadeTextures(this.maxAniso));
     const base = UNIT.box();
     const m4 = new THREE.Matrix4(), c = new THREE.Color();
@@ -104,6 +139,7 @@ export class CityMeshes {
       const n = group.length;
       const geo = base.clone();
       const wall = new Float32Array(n * 3), roof = new Float32Array(n * 3), win = new Float32Array(n * 4);
+      const bases = new Float32Array(n * 4), styles = new Float32Array(n);
       const mesh = new THREE.InstancedMesh(geo, mat, n);
       group.forEach((ms, i) => {
         const r = ms.r, o = ms.o;
@@ -118,16 +154,23 @@ export class CityMeshes {
         c.set(ms.wall); wall.set([c.r, c.g, c.b], i * 3);
         c.set(ms.roof); roof.set([c.r, c.g, c.b], i * 3);
         // Window density, a seed for which cells have windows and which are lit, the roof kind,
-        // and the facade style (render/facades.ts).
-        win.set([ms.win, rng.next() * 100, ms.kind, ms.style], i * 4);
+        // and the face toward the street (shopfronts go there); per face, how high a lower block
+        // covers it (windows start above); the facade style (render/facades.ts).
+        win.set([ms.win, rng.next() * 100, ms.kind, ms.front], i * 4);
+        bases.set(ms.wallBases, i * 4);
+        styles[i] = ms.style;
       });
       geo.setAttribute('aWall', new THREE.InstancedBufferAttribute(wall, 3));
       geo.setAttribute('aRoof', new THREE.InstancedBufferAttribute(roof, 3));
       geo.setAttribute('aWin', new THREE.InstancedBufferAttribute(win, 4));
+      geo.setAttribute('aWallBases', new THREE.InstancedBufferAttribute(bases, 4));
+      geo.setAttribute('aStyle', new THREE.InstancedBufferAttribute(styles, 1));
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       mesh.computeBoundingSphere();
       mesh.matrixAutoUpdate = false;
+      markBuilding(mesh, group.map(m => m.lot));
+      this.shells.push(mesh);
       scene.add(mesh);
     }
     return uniforms;

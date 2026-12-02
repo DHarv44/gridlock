@@ -1,7 +1,10 @@
 // Static collision world: axis-aligned boxes (buildings, containers, fences) and tree trunks,
 // bucketed in a uniform grid. Used by server physics and client-side prediction alike.
+import { dockRect, moorings } from './moorings';
+import { waterfront, waterfrontRails, RAIL_HEIGHT } from './waterfront';
+import { rectContains } from '../math';
 import type { City } from './cityTypes';
-import { LAND0, LAND1, MAP_SIZE } from './cityTypes';
+import { MAP_SIZE } from './cityTypes';
 import { FIXTURES } from '../packs';
 import { fixtureRect, ringSides } from './fixtures';
 import { FLAT_PROPS } from './interiors';
@@ -21,6 +24,8 @@ const CELL = 24;
 // The grid covers the map and, east of it, the strips upper floors live in (world/levels.ts).
 const NX = Math.ceil(WORLD_X / CELL);
 const N = Math.ceil(MAP_SIZE / CELL);
+const cellX = (x: number) => Math.max(0, Math.min(NX - 1, Math.floor(x / CELL)));
+const cellY = (y: number) => Math.max(0, Math.min(N - 1, Math.floor(y / CELL)));
 const TRUNK_R = 0.45;
 /** How far past the map's edge a boat can go out to sea (the map has ~80 m of sea all round). */
 const SEA_MARGIN = 0;
@@ -40,11 +45,9 @@ export class StaticWorld {
 
   constructor(city: City) {
     this.terrain = city.terrain;
-    const r = city.riverRow;
-    if (r >= 0) {
-      this.riverY0 = city.ys[r].pos + city.ys[r].width / 2;
-      this.riverY1 = city.ys[r + 1].pos - city.ys[r + 1].width / 2;
-    }
+    this.shore = waterfront(city);
+    this.docks = moorings(city).map(dockRect);
+    for (const rail of waterfrontRails(city, this.shore, this.docks)) this.addBox({ ...rail, h: RAIL_HEIGHT });
     this.sea = city.edge === 'sea';
     this.ponds = city.ponds;
     // Walk-in buildings: their room's walls (with the door gap), furniture and the solid rest,
@@ -53,7 +56,7 @@ export class StaticWorld {
     // A turned building (a hand-made map) carries its exact box.
     city.buildings.forEach((b, bi) => { if (!open.has(bi)) this.addBox({ ...b.rect, h: b.h, ...(b.obb ? { o: b.obb } : {}) }); });
     city.interiors.forEach((i, k) => {
-      for (const w of [...i.walls, ...i.rest]) this.addBox({ ...w.rect, h: w.h });
+      for (const w of i.walls) this.addBox({ ...w.rect, h: w.h });
       for (const p of i.props) if (!FLAT_PROPS.has(p.kind)) this.addBox({ ...p.rect, h: p.h });
       if (i.vault) this.addBox({ ...i.vault.door, h: 3.2, gate: k });
       // Upper floors, out in their strips east of the map (world/levels.ts).
@@ -101,10 +104,9 @@ export class StaticWorld {
     });
   }
 
-  /** The river's banks (y; none: 0, 0), whether sea lies round the land, the ponds: set in the
-   *  constructor. */
-  private riverY0 = 0;
-  private riverY1 = 0;
+  /** The same banks and timber decks used by pedestrian movement and rendering. */
+  private shore: ReturnType<typeof waterfront>;
+  private docks: ReturnType<typeof dockRect>[];
   private sea = true;
   private ponds: { x0: number; y0: number; x1: number; y1: number }[] = [];
 
@@ -112,8 +114,10 @@ export class StaticWorld {
    *  boat goes under the deck: from above, the bridge hides it), and ponds. Upper-floor strips are dry. */
   boatWater(x: number, y: number): boolean {
     if (x >= MAP_SIZE || y >= MAP_SIZE || x < -SEA_MARGIN || y < -SEA_MARGIN) return false; // the edge of the world
-    if (x < LAND0 || x > LAND1 || y < LAND0 || y > LAND1) return this.sea;
-    if (y > this.riverY0 && y < this.riverY1) return true;
+    const { lo, hi, river } = this.shore;
+    const outside = x < lo || x > hi || y < lo || y > hi;
+    if (outside || (river && y > river.y0 && y < river.y1))
+      return (!outside || this.sea) && !this.docks.some(d => rectContains(d, x, y));
     return this.ponds.some((p) => x > p.x0 && x < p.x1 && y > p.y0 && y < p.y1);
   }
 
@@ -150,9 +154,7 @@ export class StaticWorld {
   }
 
   private static cellRange(x0: number, y0: number, x1: number, y1: number): [number, number, number, number] {
-    const cx = (v: number) => Math.max(0, Math.min(NX - 1, Math.floor(v / CELL)));
-    const cy = (v: number) => Math.max(0, Math.min(N - 1, Math.floor(v / CELL)));
-    return [cx(x0), cy(y0), cx(x1), cy(y1)];
+    return [cellX(x0), cellY(y0), cellX(x1), cellY(y1)];
   }
 
   private addBox(b: Box2): void {
@@ -240,18 +242,20 @@ export class StaticWorld {
     const ex = Math.abs(c) * hl + Math.abs(s) * hw, ey = Math.abs(s) * hl + Math.abs(c) * hw;
     for (let pass = 0; pass < 2; pass++) {
       this.near(o.x - ex - 1, o.y - ey - 1, o.x + ex + 1, o.y + ey + 1, (b) => {
-        if (b.h <= z) return;
+        // Bounds first (a turned building's rect is its bounds, so the early out holds for it too).
+        if (b.h <= z || o.x + ex < b.x0 || o.x - ex > b.x1 || o.y + ey < b.y0 || o.y - ey > b.y1) return;
         const h = b.o ? obbVsObb2(o.x, o.y, c, s, hl, hw, b.o) : obbVsAabb(o.x, o.y, c, s, hl, hw, b);
         if (!h) return;
         o.x += h.nx * h.depth; o.y += h.ny * h.depth;
         if (!worst || h.depth > worst.depth) worst = h;
       }, (ci) => {
-        if (ci.h <= z) return;
+        if (ci.h <= z || Math.abs(o.x - ci.x) > ex + ci.r || Math.abs(o.y - ci.y) > ey + ci.r) return;
         const h = obbVsCircle(o.x, o.y, c, s, hl, hw, ci);
         if (!h) return;
         o.x += h.nx * h.depth; o.y += h.ny * h.depth;
         if (!worst || h.depth > worst.depth) worst = h;
       });
+      if (!worst) break; // No correction to the pose, so a second pass would test the same geometry.
     }
     return worst;
   }

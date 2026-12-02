@@ -16,7 +16,7 @@ const legs = (x0: number, x1: number, y0: number, y1: number, z1: number, t: num
 
 /** A white board church end-on to the street, its steeple over the door. */
 const church: FixtureSpec = {
-  id: 'church', site: 'lot', zones: ['town'], chance: 0.35, most: 1, size: [16, 10], height: 15, solid: 'box',
+  id: 'church', buildingName: 'Church', site: 'lot', zones: ['town'], chance: 0.35, most: 1, size: [16, 10], height: 15, solid: 'box',
   colors: ['#e8e0cc', '#dcd2bc', '#efe6d2'],
   parts: [
     p(-0.5, 0.32, -0.45, 0.45, 0, 0.3, 'body'),
@@ -33,7 +33,7 @@ const church: FixtureSpec = {
 
 /** A timber water tank on braced legs, a conical cap. */
 const waterTower: FixtureSpec = {
-  id: 'water_tower', site: 'lot', zones: ['town'], chance: 0.2, most: 1, size: [6, 6], height: 13, solid: 'box',
+  id: 'water_tower', buildingName: 'Water tower', site: 'lot', zones: ['town'], chance: 0.2, most: 1, size: [6, 6], height: 13, solid: 'box',
   colors: [WOOD],
   parts: [
     ...legs(-0.42, 0.42, -0.42, 0.42, 0.58, 0.09, DARK),
@@ -63,7 +63,7 @@ const gallows: FixtureSpec = {
 
 /** A barn: a tall plank body, a steep gable roof, big doors at the front and a hayloft door over them. */
 const barn: FixtureSpec = {
-  id: 'barn', site: 'yard', zones: ['homesteads'], chance: 0.55, size: [12, 9], height: 8.5, solid: 'box',
+  id: 'barn', buildingName: 'Barn', site: 'yard', zones: ['homesteads'], chance: 0.55, size: [12, 9], height: 8.5, solid: 'box',
   colors: ['#7a2a20', '#8a3a28', '#6a5a48', '#7a6248'],
   parts: [
     p(-0.5, 0.5, -0.5, 0.5, 0, 0.55, 'body'),
@@ -117,14 +117,14 @@ const well: FixtureSpec = {
 
 /** A shed: a plank lean-to for tools and feed. */
 const shed: FixtureSpec = {
-  id: 'shed', site: 'yard', zones: ['homesteads'], chance: 0.35, size: [5, 4], height: 3.4, solid: 'box',
+  id: 'shed', buildingName: 'Shed', site: 'yard', zones: ['homesteads'], chance: 0.35, size: [5, 4], height: 3.4, solid: 'box',
   colors: ['#7a6248', '#6a5a48', '#8a6a48'],
   parts: [p(-0.5, 0.5, -0.5, 0.5, 0, 0.75, 'body'), p(-0.53, 0.53, -0.55, 0.55, 0.75, 1.0, SHINGLE, 'gable'), p(0.495, 0.51, -0.15, 0.15, 0, 0.6, DARK)],
 };
 
 /** The outhouse, a short walk from the house, a crescent moon cut in its door. */
 const outhouse: FixtureSpec = {
-  id: 'outhouse', site: 'yard', zones: ['homesteads'], chance: 0.6, size: [1.5, 1.5], height: 2.6, solid: 'box',
+  id: 'outhouse', buildingName: 'Outhouse', site: 'yard', zones: ['homesteads'], chance: 0.6, size: [1.5, 1.5], height: 2.6, solid: 'box',
   colors: ['#7a6248', '#6a5a48'],
   parts: [p(-0.5, 0.5, -0.5, 0.5, 0, 0.85, 'body'), p(-0.55, 0.55, -0.55, 0.55, 0.85, 1.0, SHINGLE, 'gable'), p(0.495, 0.51, -0.06, 0.06, 0.62, 0.7, DARK)],
 };
@@ -167,7 +167,7 @@ const skull: FixtureSpec = {
 /** A depot beside the station, its front to the track: a long timber building under a deep roof that
  *  reaches out over the platform on posts, the telegrapher's bay window looking up the line. */
 const depot: FixtureSpec = {
-  id: 'depot', site: 'station', zones: ['town'], chance: 1, size: [9, 16], height: 6.5, solid: 'box',
+  id: 'depot', buildingName: 'Rail depot', site: 'station', zones: ['town'], chance: 1, size: [9, 16], height: 6.5, solid: 'box',
   colors: ['#c9a05a', '#b8902e', '#8a6a48'],
   parts: [
     p(-0.5, 0.15, -0.48, 0.48, 0, 0.62, 'body'),

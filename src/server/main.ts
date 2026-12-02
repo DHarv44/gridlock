@@ -1,11 +1,11 @@
 // HTTP + WebSocket entry point. Serves the built client from dist/ and the game on /ws.
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { networkInterfaces } from 'node:os';
 import { extname, join, normalize, resolve } from 'node:path';
 import { WebSocketServer } from 'ws';
 import { loadAllUniverses } from '../universes';
 import { Lobby } from './lobby';
+import { InviteHost, lanAddresses } from './invites';
 import { radioRoutes } from './radio';
 import { soundtrackRoutes } from './soundtrack';
 
@@ -21,9 +21,15 @@ const MIME: Record<string, string> = {
 /** Every universe's manifest (radio folders, names); rooms install their own. */
 const UNIVERSES = await loadAllUniverses();
 const lobby = new Lobby({ universes: UNIVERSES });
+const invites = new InviteHost();
 
 const server = createServer((req, res) => {
   const url = new URL(req.url ?? '/', 'http://localhost');
+  if (url.pathname === '/api/invites') {
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    res.end(JSON.stringify(invites.addresses(req)));
+    return;
+  }
   if (url.pathname === '/api/rooms') {
     res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
     res.end(JSON.stringify(lobby.list()));
@@ -62,7 +68,6 @@ wss.on('connection', (ws) => lobby.attach(ws));
 
 server.listen(PORT, () => {
   console.log(`GRIDLOCK server on http://localhost:${PORT}`);
-  for (const list of Object.values(networkInterfaces())) {
-    for (const a of list ?? []) if (a.family === 'IPv4' && !a.internal) console.log(`  LAN: http://${a.address}:${PORT}`);
-  }
+  for (const { host, adapter } of lanAddresses()) console.log(`  LAN: http://${host}:${PORT} (${adapter})`);
+  invites.start(PORT, process.argv.includes('--share'));
 });

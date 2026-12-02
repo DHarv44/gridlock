@@ -5,11 +5,19 @@
 export {};
 process.env.GRIDLOCK_DATA = 'data-smoke/boats';
 const { Room } = await import('../src/server/room');
-const { RULES, VEHICLES, vehicleIndex } = await import('../src/shared/packs');
+const { RULES, VEHICLES, pedIndex, vehicleIndex } = await import('../src/shared/packs');
 const { BTN, Mode } = await import('../src/shared/protocol');
-const { seatPed, spawnVehicle } = await import('../src/server/game/factory');
+const { seatPed, spawnPed, spawnVehicle, removeVehicle } = await import('../src/server/game/factory');
 const { mooredBoats } = await import('../src/server/game/systems/moorings');
+const { DOCK_DEPTH, moorings } = await import('../src/shared/world/moorings');
+const { wallCrash } = await import('../src/server/game/combat/damage');
+const { Breakables } = await import('../src/shared/world/breakables');
+const { stepVehicle, newBody, emptyControls } = await import('../src/shared/sim/physics');
 const { afloat } = await import('../src/shared/sim/boat');
+
+const { World } = await import('../src/server/game/world');
+const { cruise } = await import('../src/server/game/ai/driving');
+const { floats } = await import('../src/shared/sim/kinds');
 
 let failures = 0;
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
@@ -34,10 +42,64 @@ const kinds = new Set(moored.map((m) => VEHICLES[m.type].id));
 check(moored.length >= 8, `${moored.length} moorings along the river and the coast (${[...kinds].join(', ')})`);
 check(moored.every((m) => afloat({ x: m.x, y: m.y, angle: m.angle, vx: 0, vy: 0, av: 0, alt: 0 }, VEHICLES[m.type], w.statics)), 'every moored boat is afloat');
 
+// Drive squarely at every dock, then repeat just beyond its edge against the rail.
+const sedan = VEHICLES[vehicleIndex('sedan')];
+const controls = { ...emptyControls(), throttle: 1 };
+function crossesShore(site: ReturnType<typeof moorings>[number], along: number): boolean {
+  const { nx, ny } = site;
+  const x = site.x - ny * along, y = site.y + nx * along;
+  const car = newBody(x - nx * 8, y - ny * 8, Math.atan2(ny, nx));
+  car.vx = nx * sedan.maxSpeed;
+  car.vy = ny * sedan.maxSpeed;
+  for (let tick = 0; tick < 90; tick++) {
+    stepVehicle(car, sedan, controls, 1 / 30, w.statics, true);
+    if ((car.x - x) * nx + (car.y - y) * ny > DOCK_DEPTH) return true;
+  }
+  return false;
+}
+const sites = moorings(w.city);
+check(sites.every(site => crossesShore(site, 0)), 'a car can drive onto and off every dock');
+check(sites.every(site => !crossesShore(site, 8) && !crossesShore(site, -8)), 'rails stop a full-speed sedan on both sides of every dock');
+
+// Approach the same straight seafront from either side at a fixed speed.
+const northDock = sites.find(site => site.ny === -1 && site.y === w.map.shore.lo)!;
+function strike(type: number, degrees: number) {
+  const spec = VEHICLES[type], boat = spec.movement === 'boat', side = boat ? 1 : -1;
+  const angle = degrees * Math.PI / 180;
+  const extent = (spec.length * Math.sin(angle) + spec.width * Math.cos(angle)) / 2;
+  const edge = boat ? northDock.y : northDock.y + 0.28;
+  const body = newBody(northDock.x + 25, edge - side * (extent + 0.01), side * angle);
+  const speed = Math.min(20, spec.maxSpeed), vx = speed * Math.cos(angle), vy = side * speed * Math.sin(angle);
+  body.vx = vx; body.vy = vy;
+  const hit = stepVehicle(body, spec, emptyControls(), 1 / 30, w.statics, true);
+  const vehicle = spawnVehicle(w, type, body.x, body.y, body.angle);
+  wallCrash(w, vehicle, hit, vx, vy);
+  removeVehicle(w, vehicle);
+  return { damage: spec.hp - vehicle.hp, slide: body.vx / vx, rebounds: side * body.vy < 0 };
+}
+const carSlide = strike(vehicleIndex('sedan'), 45).slide;
+for (const id of ['sedan', 'speedboat', 'skiff', 'cruiser']) {
+  const [graze, oblique, square] = [10, 45, 90].map(angle => strike(vehicleIndex(id), angle));
+  check(graze.damage === 0 && oblique.damage > graze.damage && square.damage > oblique.damage,
+    id + ' damage increases from grazing to oblique to square impacts');
+  check(graze.rebounds && oblique.rebounds && square.rebounds && oblique.slide > 0,
+    id + ' rebounds outward and keeps moving along the waterfront');
+  if (id !== 'sedan') check(oblique.slide > carSlide, id + ' slides more freely than the sedan');
+}
+
 // Walk up to one on the river and the boat is there when you arrive.
 const river = w.map.river!; // Bayhaven has its river
 const m = moored.find((q) => q.y > river.y0 - 5 && q.y < river.y1 + 5)!;
-const bankY = m.y < (river.y0 + river.y1) / 2 ? river.y0 - 1.2 : river.y1 + 1.2;
+const sign = m.y < (river.y0 + river.y1) / 2 ? 1 : -1;
+const bankY = (sign > 0 ? river.y0 : river.y1) + sign * (DOCK_DEPTH - 0.45);
+check(new Breakables(w.city).list.every(p => !w.map.isWater(p.x, p.y)), 'all street furniture stands on dry ground');
+check(moorings(w.city).every(site => {
+  for (let d = -0.4; d < DOCK_DEPTH; d += 0.25) {
+    const x = site.x + site.nx * d, y = site.y + site.ny * d;
+    if (w.map.isWater(x, y) || w.statics.boatWater(x, y)) return false;
+  }
+  return true;
+}), 'all docks connect to dry land and exclude hulls across their decks');
 p.body.x = m.x; p.body.y = bankY + (m.y < (river.y0 + river.y1) / 2 ? -80 : 80);
 drive(40);
 p.body.x = m.x; p.body.y = bankY;
@@ -94,6 +156,37 @@ seatPed(w, p, boat, 0);
 boat.body.x = m.x; boat.body.y = m.y; boat.body.angle = m.angle; boat.body.vx = 0; boat.body.vy = 0;
 drive(1, 0, 0, BTN.enter);
 check(!p.vehicle && !w.map.isWater(p.body.x, p.body.y), 'pulled up at the bank: out onto dry ground');
+
+// Same driver and bridge lane, with each hull below it or a stopped sedan on the deck.
+const traffic = new World(RULES.citySeed);
+const bridge = traffic.city.bridges[0];
+const horizontal = bridge.x1 - bridge.x0 > bridge.y1 - bridge.y0;
+const heading = horizontal ? 0 : Math.PI / 2;
+const x = (bridge.x0 + bridge.x1) / 2 - (horizontal ? 0 : 1.8);
+const y = (bridge.y0 + bridge.y1) / 2 + (horizontal ? 1.8 : 0);
+const commuter = spawnVehicle(traffic, vehicleIndex('sedan'), x, y, heading);
+const driver = spawnPed(traffic, pedIndex('civilian'), x, y);
+seatPed(traffic, driver, commuter, 0);
+for (const spec of [...VEHICLES.filter(floats), sedan]) {
+  const obstacle = spawnVehicle(traffic, vehicleIndex(spec.id), x + 6 * Math.cos(heading), y + 6 * Math.sin(heading), heading + Math.PI / 2);
+  traffic.rebuildHashes();
+  cruise(traffic, commuter, driver, 1 / 30);
+  if (floats(spec)) check(!commuter.ctl.handbrake && commuter.ctl.throttle > 0, `traffic continues over a ${spec.name} below the bridge`);
+  else {
+    // A queue closes up a little (server ai/driving.ts), then holds short of the car ahead.
+    const start = { ...commuter.body };
+    let touched = false;
+    for (let t = 0; t < 60; t++) {
+      traffic.rebuildHashes();
+      cruise(traffic, commuter, driver, 1 / 30);
+      stepVehicle(commuter.body, commuter.spec, commuter.ctl, 1 / 30, traffic.statics, true, (a: number, b: number) => traffic.map.onRoad(a, b));
+      if (Math.hypot(commuter.body.x - obstacle.body.x, commuter.body.y - obstacle.body.y) < commuter.spec.length / 2 + obstacle.spec.width / 2 + 0.3) touched = true;
+    }
+    const crept = Math.hypot(commuter.body.x - start.x, commuter.body.y - start.y);
+    check(commuter.ctl.handbrake && commuter.ctl.throttle === 0 && !touched && crept < 1.5, `traffic stops for a stopped sedan on the bridge (closed up ${crept.toFixed(1)} m, never touched it)`);
+  }
+  removeVehicle(traffic, obstacle);
+}
 
 console.log(failures ? `${failures} check(s) failed` : 'all boat checks passed');
 process.exit(failures ? 1 : 0);

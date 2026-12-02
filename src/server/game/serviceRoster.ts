@@ -1,0 +1,267 @@
+// A position belongs to a workplace. Each daily shift has its own resident, including reserve crews.
+import { PEDS, SERVICES, SERVICE_CALLS, VEHICLES, WANTED, pedIndex, pedWith, vehicleIndex } from '../../shared/packs';
+import { SHIFT_LENGTH, SHOP_SHIFTS, workingShift } from '../../shared/shopHours';
+import { heavyImpound, impound } from '../../shared/world/impound';
+import { assignFamilyNames } from './familyNames';
+import { scheduledLot, type Census, type Resident } from './census';
+import type { Ped } from './entities';
+import { footDestination } from './ai/commute';
+import { roomAt } from './ai/doors';
+import { setTask } from './ai/tasks';
+import { spawnPed, unseatPed } from './factory';
+import type { ResidentPool } from './residentPool';
+import type { World } from './world';
+
+export interface ServicePost {
+  lot: number; key: string; title: string; arch: string;
+  staff: (Resident | undefined)[];
+}
+export interface Unit {
+  lot: number; kind: 'patrol' | 'medic' | 'fire' | 'reserve'; model: string; posts: ServicePost[];
+  beat: { x: number; y: number }[];
+  waypoint: number;
+  vehicle?: number;
+  squad?: number;
+  returning?: boolean;
+  deployed?: boolean;
+  retry?: number;
+}
+export const emergencyBehaviour = (behaviour: string) => ['police', 'military', 'medic', 'firefighter'].includes(behaviour);
+
+export class ServiceRoster {
+  readonly posts = new Map<string, ServicePost>();
+  readonly units: Unit[] = [];
+  pool!: ResidentPool;
+  private readonly available: Resident[];
+  private readonly employees = new Map<string, Resident>();
+  private nextReview = 0;
+
+  constructor(private w: World, private census: Census) {
+    this.available = census.residents.filter(r => !r.deceased && !r.job && !r.walk && !r.commuteVin && !r.pickupVin);
+    for (const r of census.residents) if (r.job?.role === 'service' && !r.deceased)
+      this.employees.set([r.job.lot, r.job.post, r.job.start].join('/'), r);
+    const stations = (verb: string) => w.city.services.filter(p => SERVICES[p.spec].verb === verb);
+    const police = stations('police'), bases = stations('military');
+    const patrol = WANTED[0].squads[0].squad;
+    for (const station of police) {
+      for (let n = 0; n < 2; n++) this.unit(station.lot, 'patrol', n, patrol.vehicle, patrol.crew);
+      const desk = w.city.interiors.find(i => i.place.lot === station.lot);
+      if (desk?.clerkArch) this.add(station.lot, 'desk', 'Desk officer', desk.clerkArch);
+    }
+    for (const place of w.city.services) {
+      const spec = SERVICES[place.spec];
+      const title = spec.verb === 'military' ? 'Base guard' : 'Security guard';
+      for (const guard of spec.guards ?? []) {
+        for (let n = 0; n < guard.count; n++) this.add(place.lot, 'guard/' + guard.archetype + '/' + n, title, guard.archetype);
+      }
+    }
+    for (const interior of w.city.interiors) for (const [i, guard] of interior.guards.entries()) {
+      this.add(interior.place.lot, 'interior-guard/' + i, 'Security guard', guard.arch);
+    }
+    for (const kind of ['medic', 'fire'] as const) {
+      const call = SERVICE_CALLS[kind];
+      for (const station of stations(kind === 'medic' ? 'hospital' : 'fire').slice(0, call.maxActive)) {
+        this.unit(station.lot, kind, 0, call.squad.vehicle, call.squad.crew);
+      }
+    }
+    // One finite citywide reserve per vehicle/crew configuration, sized to the highest wanted tier using it.
+    const reserve = new Map<string, { model: string; crew: string[]; count: number }>();
+    for (const tier of WANTED) for (const { squad, max } of tier.squads) {
+      const key = [squad.vehicle, ...squad.crew].join('/');
+      if ((reserve.get(key)?.count ?? 0) < max) reserve.set(key, { model: squad.vehicle, crew: squad.crew, count: max });
+    }
+    let cursor = 0;
+    for (const { model, crew, count } of reserve.values()) {
+      const places = PEDS[pedIndex(crew[0])].behaviour === 'military' ? bases : police;
+      if (!places.length) continue;
+      for (let n = 0; n < count; n++) {
+        const station = places[cursor % places.length];
+        this.unit(station.lot, 'reserve', ++cursor, model, crew);
+      }
+    }
+    const regular = impound(w.city), heavy = heavyImpound(w.city), civilian = PEDS[pedWith('civilian')].id;
+    if (regular) this.add(regular.lot, 'flatbed', 'Flatbed operator', civilian);
+    if (heavy) {
+      this.add(heavy.lot, 'heavy', 'Heavy wrecker operator', civilian);
+      this.add(heavy.lot, 'tractor', 'Yard tractor operator', civilian);
+    }
+    const counts = new Map<number, number>();
+    for (const r of census.residents) if (r.job && !r.deceased) counts.set(r.job.lot, (counts.get(r.job.lot) ?? 0) + 1);
+    const addresses = new Map(census.addresses.map(a => [a.lot, a]));
+    for (const [lot, employed] of counts) {
+      const address = addresses.get(lot);
+      if (address) address.jobs = Math.max(address.jobs, employed);
+      else census.addresses.push({lot, homes: 0, jobs: employed});
+    }
+    this.assignBeats();
+  }
+
+  private add(lot: number, key: string, title: string, arch: string) {
+    const post: ServicePost = { lot, key, title, arch, staff: [] };
+    for (const start of SHOP_SHIFTS.continuous) {
+      const r = this.employees.get([lot, key, start].join('/')) ?? this.hire(post, start);
+      if (r && !r.walk && r.occupiedLot === undefined) r.occupiedLot = scheduledLot(this.census, r, this.w.gameMinutes);
+      post.staff.push(r);
+    }
+    this.posts.set(lot + '/' + key, post);
+    return post;
+  }
+
+  private hire(post: ServicePost, start: number) {
+    const site = this.w.city.lots[post.lot].rect;
+    let nearest = -1, distance = Infinity;
+    for (let i = 0; i < this.available.length; i++) {
+      const r = this.available[i];
+      if (r.job || r.deceased || r.walk || r.pickupVin || r.commuteVin || this.pool?.live(r)) continue;
+      const home = this.census.households[r.household - 1].lot;
+      if (home === post.lot) continue;
+      const rect = this.w.city.lots[home].rect;
+      const d = Math.hypot(rect.x0 + rect.x1 - site.x0 - site.x1, rect.y0 + rect.y1 - site.y0 - site.y1) / 2;
+      if (d < distance) { distance = d; nearest = i; }
+    }
+    let r: Resident;
+    if (nearest >= 0) {
+      [r] = this.available.splice(nearest, 1);
+    } else {
+      // Small towns and long-running rooms can exhaust their unassigned residents.
+      // Add the new hire to a real household, keeping every existing job and vehicle assignment.
+      const homes = this.census.households.filter(h => h.lot !== post.lot);
+      if (!homes.length) return;
+      const household = homes[(this.census.residents.length + post.lot) % homes.length];
+      r = { id: this.census.residents.reduce((max, p) => Math.max(max, p.id), 0) + 1, household: household.id, job: null };
+      this.census.residents.push(r);
+      if (this.pool) assignFamilyNames(this.census, this.w.seed);
+      const rect = this.w.city.lots[household.lot].rect;
+      distance = Math.hypot(rect.x0 + rect.x1 - site.x0 - site.x1, rect.y0 + rect.y1 - site.y0 - site.y1) / 2;
+    }
+    r.job = {
+lot: post.lot, start, duration: SHIFT_LENGTH, role: 'service', post: post.key, title: post.title,
+      travelMinutes: Math.min(360, Math.ceil(distance * 1.3 + 30))
+};
+    r.occupiedLot = scheduledLot(this.census, r, this.w.gameMinutes);
+    this.pool?.indexHire(r);
+    return r;
+  }
+
+  private unit(lot: number, kind: Unit['kind'], n: number, model: string, crew: string[]) {
+    const posts = crew.slice(0, VEHICLES[vehicleIndex(model)].seats).map((arch, seat) => {
+      const title = kind === 'patrol' ? PEDS[pedIndex(arch)].name + ' · patrol' : PEDS[pedIndex(arch)].name;
+      return this.add(lot, [kind, n, seat].join('/'), title, arch);
+    });
+    this.units.push({ lot, kind, model, posts, beat: [], waypoint: 0 });
+  }
+
+  private assignBeats() {
+    const patrols = this.units.filter(u => u.kind === 'patrol');
+    if (!patrols.length) return;
+    const stations = this.w.city.services.filter(p => SERVICES[p.spec].verb === 'police');
+    // Divide the road network by nearest precinct, then split each area between its two cars.
+    const roads = this.w.city.segs.filter(s => !s.bridge).map(s => ({ x: (s.x0 + s.x1) / 2, y: (s.y0 + s.y1) / 2 }));
+    const distance = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
+    for (const station of stations) {
+      const beats = patrols.filter(u => u.lot === station.lot);
+      const area = roads.filter(p => stations.every(other => distance(p, station) <= distance(p, other)));
+      if (!area.length) continue;
+      const farthest = (from: { x: number; y: number }) => area.reduce((a, b) => distance(a, from) > distance(b, from) ? a : b);
+      const anchors = [farthest(station), farthest(farthest(station))];
+      beats.forEach((unit, index) => {
+        const anchor = anchors[index], other = anchors[1 - index];
+        const sector = area.filter(p => distance(p, anchor) <= distance(p, other)).sort((a, b) => distance(a, anchor) - distance(b, anchor));
+        unit.beat = [anchor, ...[0.25, 0.55, 0.8].map(t => sector[Math.floor(sector.length * t)] ?? station)];
+      });
+    }
+  }
+
+  canLeaveBeat(squadId: number) {
+    const unit = this.units.find(u => u.kind === 'patrol' && u.squad === squadId);
+    if (!unit) return true;
+    return !unit.returning && this.units.some(other => {
+      if (other === unit || other.kind !== 'patrol' || other.lot !== unit.lot || !other.squad || other.returning) return false;
+      const squad = this.w.squads.get(other.squad);
+      const driver = squad && this.w.peds.get(this.w.vehicles.get(squad.vehicle)?.seats[0] ?? 0);
+      return squad?.key === 'patrol' && !squad.player && driver?.ai?.task === 'drive';
+    });
+  }
+
+  current(post: ServicePost) {
+    const index = SHOP_SHIFTS.continuous.findIndex(start => workingShift(start, this.w.gameMinutes));
+    return post.staff[index];
+  }
+
+  review() {
+    if (this.w.time < this.nextReview) return;
+    this.nextReview = this.w.time + 5;
+    for (const post of this.posts.values()) post.staff.forEach((r, i) => {
+      if (r && !r.deceased) {
+        if (!r.walk && r.occupiedLot === undefined && !this.pool.live(r)) {
+          r.occupiedLot = scheduledLot(this.census, r, this.w.gameMinutes);
+          this.pool.trackOccupant(r);
+        }
+        return;
+      }
+      const live = r && this.pool.live(r);
+      if (live?.dead && live.deadT < 120) return;
+      const next = this.hire(post, SHOP_SHIFTS.continuous[i]);
+      if (next) {
+        if (r) r.job = null;
+        post.staff[i] = next;
+      }
+    });
+  }
+
+  ready(post: ServicePost) {
+    const r = this.current(post);
+    if (!r || r.deceased || r.occupiedLot !== post.lot || r.pickupVin) return;
+    const p = this.pool.live(r);
+    if (p && (p.duty || p.dead || p.down > 0 || p.vehicle || p.ai?.task !== 'wander')) return;
+    return r;
+  }
+
+  readyAt(post: ServicePost, x: number, y: number) {
+    const r = this.ready(post);
+    if (!r) return;
+    const p = this.pool.live(r);
+    if (p && Math.hypot(p.body.x - x, p.body.y - y) > 12 &&
+      Math.min(this.w.nearestPlayerDist2(p.body.x, p.body.y), this.w.nearestPlayerDist2(x, y)) < 150 ** 2) {
+      // Someone watching the station sees the incoming employee walk up to the post.
+      if (p.commute?.entrance.x !== x || p.commute.entrance.y !== y) {
+        p.commute = { ...footDestination(this.w, post.lot), entrance: { x, y }, indoors: !!roomAt(this.w, x, y) };
+        delete p.arrivedAt;
+      }
+      return;
+    }
+    return r;
+  }
+
+  take(post: ServicePost, x: number, y: number): Ped | undefined {
+    const r = this.readyAt(post, x, y);
+    if (!r) return;
+    let p = this.pool.live(r);
+    if (p) {
+      this.pool.unload(p);
+    }
+    p = spawnPed(this.w, pedIndex(post.arch), x, y);
+    p.duty = post.key;
+    this.pool.bind(r, p);
+    p.persistent = true;
+    return p;
+  }
+
+  release(p: Ped) {
+    if (p.vehicle) unseatPed(this.w, p, true);
+    delete p.duty;
+    if (p.ai) { p.ai.crew = p.ai.squad = 0; p.ai.post = null; p.ai.drive = null; }
+    p.persistent = false;
+    if (!p.resident || p.dead) return;
+    const r = p.resident;
+    if (r.job) r.occupiedLot = r.job.lot;
+    delete p.commute; delete p.arrivedAt;
+    // Workers leaving duty use civilian perception and equipment on the trip home.
+    const at = { ...p.body };
+    this.pool.unload(p);
+    const civilian = r.archetype && PEDS[pedIndex(r.archetype)]?.behaviour === 'civilian' ? pedIndex(r.archetype) : pedWith('civilian');
+    const walker = spawnPed(this.w, civilian, at.x, at.y, at.angle);
+    this.pool.bind(r, walker);
+    setTask(walker, 'wander');
+  }
+}

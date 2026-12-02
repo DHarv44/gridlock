@@ -3,6 +3,10 @@
 // the server, the client's prediction and the drawing agree. Fast enough, a vehicle knocks it flat
 // and loses a little speed; slower, it's in the way like a wall. Shared physics: pure.
 import { STREET_PROPS, ZONES } from '../packs';
+import { CityMap } from './city';
+import { CurbFurniture } from './curbFurniture';
+import { WORLD } from './worldSpec';
+import { hasStopSign } from './traffic';
 import { Rng } from '../rng';
 import type { Body } from '../sim/physics';
 import { type City, LANE_W, type RoadNode } from './cityTypes';
@@ -40,6 +44,8 @@ export class Breakables {
   readonly list: StreetProp[] = [];
   private cells = new Map<number, number[]>();
 
+  readonly towSigns: ReturnType<CurbFurniture['towSigns']>;
+
   constructor(city: City) {
     STREET_PROPS.forEach((spec, kind) => {
       if (spec.along === 'road') this.alongRoads(city, kind, spec.every ?? 34);
@@ -48,6 +54,39 @@ export class Breakables {
       }
     });
     this.onKerbs(city);
+    // Append signs so fallen furniture in existing saves keeps its index.
+    const kind = STREET_PROPS.findIndex(s => s.along === 'stop');
+    if (kind >= 0) for (const node of city.nodes) for (const id of node.segs) {
+      const road = city.segs[id];
+      if (!hasStopSign(node, road.axis)) continue;
+      const dir = road.b === node.id ? 1 : -1;
+      const hx = road.axis === 'h' ? dir : 0, hy = road.axis === 'v' ? dir : 0;
+      const back = (hx ? node.wv : node.wh) / 2 + 1.5, right = road.width / 2 + 0.65;
+      this.list.push({kind, x: node.x - hx * back - hy * right, y: node.y - hy * back + hx * right, ox: -hx, oy: -hy});
+    }
+    this.towSigns = [];
+    if (WORLD.modern) {
+      const curb = new CurbFurniture(new CityMap(city));
+      for (const p of this.list) {
+        const along = STREET_PROPS[p.kind].along;
+        if (along === 'signal' || along === 'stop') curb.reserve(p.x,p.y);
+      }
+      for (const p of this.list) {
+        const along = STREET_PROPS[p.kind].along;
+        if (along !== 'road' && along !== 'kerb') continue;
+        // Preserve prop indices for saved knockdowns. Slide along the curb
+        // when the original position conflicts with a pole or driveway.
+        for (let step = 0; step <= 32; step++) {
+          const shift = (step%2 ? -1 : 1)*Math.ceil(step/2);
+          const x = p.x + shift*p.oy, y = p.y - shift*p.ox;
+          if (!curb.available(x,y)) continue;
+          p.x = x; p.y = y;
+          break;
+        }
+        curb.reserve(p.x,p.y);
+      }
+      this.towSigns = curb.towSigns();
+    }
     this.list.forEach((p, i) => {
       const k = this.key(Math.floor(p.x / CELL), Math.floor(p.y / CELL));
       const arr = this.cells.get(k);

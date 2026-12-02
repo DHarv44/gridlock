@@ -2,7 +2,6 @@
 // joining any room (every room is the same city) they're put back there, in that vehicle.
 import { type CharacterLast, PALETTE, VEHICLES } from '../shared/packs';
 import { Mode } from '../shared/protocol';
-import { LAND0, LAND1 } from '../shared/world/cityTypes';
 import { groundOf } from '../shared/world/levels';
 import type { Ped, Player } from './game/entities';
 import { seatPed, spawnVehicle } from './game/factory';
@@ -12,16 +11,27 @@ import type { World } from './game/world';
 export function resumeSpot(w: World, last: CharacterLast | undefined): CharacterLast | null {
   if (!last) return null;
   const { x, y } = last;
-  if (!(x > LAND0 && x < LAND1 && y > LAND0 && y < LAND1) || w.map.isWater(x, y)) return null;
+  const { lo, hi } = w.map.shore;
+  if ((!(x >= lo && x <= hi && y >= lo && y <= hi) && !w.map.onDock(x, y)) || w.map.isWater(x, y)) return null;
   let inside = false;
   w.statics.near(x - 0.5, y - 0.5, x + 0.5, y + 0.5, (b) => { if (b.h > 0.5 && x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1) inside = true; });
   return inside ? null : last;
 }
 
 /** Puts a resumed character back in the vehicle they were driving (theirs until they leave). */
-export function resumeVehicle(w: World, pl: Player, ped: Ped, spot: CharacterLast): void {
+export function resumeVehicle(w: World, pl: Player, ped: Ped, spot: CharacterLast, room?: string): void {
   const veh = spot.vehicle;
   if (!veh || !VEHICLES[veh.type]) return;
+  if (veh.vin) {
+    if (spot.room !== room) return;
+    const record = w.registry.find(veh.vin);
+    if (!record || record.stored || record.lastDriver !== 'player:' + pl.ownerKey) return;
+    const at = w.registry.location(record);
+    if (Math.hypot(at.x - spot.x, at.y - spot.y) > 12) return;
+    const existing = w.registry.show(record);
+    if (!existing.seats[0] && !existing.wrecked) seatPed(w, ped, existing, 0);
+    return;
+  }
   const spec = VEHICLES[veh.type];
   const v = spawnVehicle(w, veh.type, spot.x, spot.y, spot.angle, veh.color >= 0 && veh.color < PALETTE.length ? veh.color : -1);
   v.body.alt = 0; // helicopters come back on the ground
@@ -44,6 +54,6 @@ export function lastOf(w: World, pl: Player, room: string): CharacterLast | unde
   const r = (n: number) => Math.round(n * 10) / 10;
   return {
     room, x: r(pos.x), y: r(pos.y), angle: Math.round((v ? v.body.angle : p.body.angle) * 100) / 100,
-    ...(v && p.seat === 0 && !v.wrecked ? { vehicle: { type: v.type, color: v.color } } : {}),
+    ...(v && p.seat === 0 && !v.wrecked ? { vehicle: { type: v.type, color: v.color, ...(w.registry.get(v) ? { vin: v.vin } : {}) } } : {}),
   };
 }

@@ -123,7 +123,7 @@ export function buildRailway(L: RoadLayout, g: { nodes: RoadNode[]; segs: Segmen
   r.a1 = r.stations[r.stations.length - 1].a;
   r.crossings = ln.filter((q) => along(q) > r.a0 - 30 && along(q) < r.a1 + 30).map(along);
   if (elevated) {
-    ways.push({ kind: 'rail', axis: spec.axis, line, pos, strip, a0: r.a0 - need - 8, a1: r.a1 + need + 8, profile: r.profile });
+    ways.push({ kind: 'rail', axis: spec.axis, line, pos, strip, ...viaductExtent(r), profile: r.profile });
   }
   return r;
 }
@@ -135,6 +135,12 @@ function districtName(L: RoadLayout, p: { x: number; y: number }): string {
   return DISTRICTS[d]?.name ?? 'Central';
 }
 
+/** Physical deck ends include the terminal platforms and a short run-out. */
+function viaductExtent(r: Railway) {
+  const first = r.stations[0], last = r.stations[r.stations.length - 1];
+  return { a0: first.a - first.half - 8, a1: last.a + last.half + 8 };
+}
+
 /** Where along the viaduct columns stand (at the kerbs): clear of crossings and the river. */
 export function railColumns(r: Railway, nodes: RoadNode[], isWater: (x: number, y: number) => boolean): { x: number; y: number }[] {
   const out: { x: number; y: number }[] = [];
@@ -143,14 +149,13 @@ export function railColumns(r: Railway, nodes: RoadNode[], isWater: (x: number, 
   // On its own corridor, under the viaduct's edges; over a street, on the sidewalk just behind the
   // kerb, clear of the traffic lanes.
   const half = r.own ? VIADUCT_HALF - 0.6 : r.width / 2 + 0.45;
-  for (let a = r.a0 - 40; a <= r.a1 + 40; a += 18) {
+  const { a0, a1 } = viaductExtent(r);
+  for (let a = a0 + 1; a <= a1 - 1; a += 18) {
     let at = a;
     for (let k = 0; k < 5 && cross.some(([c0, c1]) => at > c0 && at < c1); k++) at += 4;
-    if (cross.some(([c0, c1]) => at > c0 && at < c1)) continue;
-    for (const sd of [1, -1]) {
-      const p = r.axis === 'h' ? { x: at, y: r.pos + sd * half } : { x: r.pos + sd * half, y: at };
-      if (!isWater(p.x, p.y)) out.push(p);
-    }
+    if (at > a1 - 1 || cross.some(([c0, c1]) => at > c0 && at < c1)) continue;
+    const pair = [1, -1].map(sd => r.axis === 'h' ? { x: at, y: r.pos + sd * half } : { x: r.pos + sd * half, y: at });
+    if (pair.every(p => !isWater(p.x, p.y))) out.push(...pair);
   }
   return out;
 }

@@ -1,4 +1,6 @@
 // Per-tick AI update: perception, then the current task for every NPC.
+import { advanceFootRoutes } from './footNavigation';
+import { collectFreight } from './freightPickup';
 import { angleDiff, dist } from '../../../shared/math';
 import { WEAPONS } from '../../../shared/packs';
 import { flies } from '../../../shared/sim/kinds';
@@ -8,29 +10,98 @@ import type { Ped, Vehicle } from '../entities';
 import { unseatPed } from '../factory';
 import type { World } from '../world';
 import { BEHAVIOURS } from './behaviours';
+import { interruptCommute, walkCommute } from './commute';
 import { streetGoal } from './doors';
 import { waitForTrain } from './crossings';
+import { finishParking, readyToFinishParking } from './manoeuvres';
 import { cruise, driveTo } from './driving';
 import { soldierHostile } from './soldiers';
 import { armBest, arrest, attack, extinguish, flee, returnToVehicle, revive, setTask, standAt, wander } from './tasks';
 
-export function updateAi(w: World, dt: number): void {
+/** Benchmark hook around perception and task execution for a walker starting in wander. */
+export type TraceWalk = (p: Ped, start: number, end: number) => void;
+
+// Once normal AI work has used its share of a room tick, stationary cars entering
+// or leaving parking can hold the brake until their next decision. Keep their order across ticks.
+const STOPPED_DRIVER_BUDGET_MS = 5;
+const stoppedDriverQueues = new WeakMap<World, Map<Ped, Vehicle>>();
+
+function canWaitAtRest(p: Ped, v: Vehicle): boolean {
+  return (v.departureBay !== undefined || !!v.parkingTarget) && v.seats[0] === p.id &&
+    p.vehicle === v.id && p.seat === 0 && p.spec.behaviour === 'civilian' && p.ai?.task === 'drive' &&
+    p.ai.panicT <= 0 && !p.duty && !p.ai.squad && !p.ai.crew && !v.serviceGoal && !v.publicService &&
+    !v.recoveryDriver && !v.feeder && !v.spec.hitch && !v.spec.fifthWheel && !v.wrecked &&
+    v.burning < 0 && v.spec.movement === 'wheels' && v.body.vx * v.body.vx + v.body.vy * v.body.vy < 0.06 ** 2;
+}
+
+export function updateAi(w: World, dt: number, traceWalk?: TraceWalk): void {
+  const deadline = performance.now() + STOPPED_DRIVER_BUDGET_MS;
+  let queue = stoppedDriverQueues.get(w);
+  if (!queue) stoppedDriverQueues.set(w, queue = new Map());
+  let giveOldestTurn = queue.size > 0;
+  w.traceStep?.('room', 'Pending walking routes');
+  advanceFootRoutes(w);
   for (const p of w.peds.values()) {
     if (!p.ai || p.dead || p.player) continue;
     const ai = p.ai;
+    if (p.vehicle && w.vehicles.get(p.vehicle)?.spec.movement === 'rail' && p.seat > 0) {
+      p.trigger = false;
+      continue;
+    }
+    const service = p.vehicle ? w.vehicles.get(p.vehicle) : undefined;
+    if (service?.recoveryDriver === p.id) continue;
+    if (service && p.resident && p.seat === 0 && (service.spec.hitch || service.spec.fifthWheel)) {
+      w.traceStep?.(p.id, 'Freight collection');
+      if (collectFreight(w,service,p,dt)) continue;
+    }
+    if (service?.feeder && !service.wrecked && service.burning < 0) {
+      w.traceStep?.(p.id, 'Feeder bus');
+      if (p.seat === 0) {
+        if (service.feeder.dwell > 0) {
+          service.ctl.throttle = service.ctl.steer = 0;
+          service.ctl.handbrake = true;
+        } else cruise(w, service, p, dt);
+      }
+      p.trigger = false;
+      continue;
+    }
     ai.t += dt;
     if (p.down > 0 || (p.stagger ?? 0) > 0) { p.ctl.mx = 0; p.ctl.my = 0; p.trigger = false; continue; }
+    const walkStart = traceWalk && !p.vehicle && ai.task === 'wander' ? performance.now() : undefined;
     ai.think -= dt;
     if (ai.think <= 0) {
       ai.think = 0.45 + w.rng.next() * 0.3;
+      w.traceStep?.(p.id, 'Perceive ' + p.spec.behaviour);
       BEHAVIOURS[p.spec.behaviour].perceive(w, p);
     }
     if (p.burning > 0 && !p.vehicle) {
       // On fire: run around blindly.
       if (ai.task !== 'flee') setTask(p, 'flee', 0, p.body.x + w.rng.range(-3, 3), p.body.y + w.rng.range(-3, 3));
     }
+    w.traceStep?.(p.id, (p.vehicle ? 'Vehicle task ' : 'Foot task ') + ai.task);
+    if (p.commute && (p.vehicle || ai.task !== 'wander')) interruptCommute(p);
+    if (service && canWaitAtRest(p, service) && (queue.size > 0 || performance.now() >= deadline)) {
+      queue.set(p, service);
+      service.ctl.throttle = service.ctl.steer = 0;
+      service.ctl.handbrake = true;
+      continue;
+    }
+    queue.delete(p);
     if (p.vehicle) vehicleTask(w, p, dt);
     else footTask(w, p, dt);
+    if (walkStart !== undefined) traceWalk!(p, walkStart, performance.now());
+  }
+  for (const [p, v] of queue) {
+    if (w.peds.get(p.id) !== p || p.dead || p.down > 0 || (p.stagger ?? 0) > 0 || p.player ||
+        w.vehicles.get(p.vehicle) !== v || !canWaitAtRest(p, v)) {
+      queue.delete(p);
+      continue;
+    }
+    if (!giveOldestTurn && performance.now() >= deadline) break;
+    giveOldestTurn = false;
+    queue.delete(p);
+    w.traceStep?.(p.id, 'Resume stopped driver');
+    vehicleTask(w, p, dt);
   }
 }
 
@@ -39,7 +110,15 @@ function footTask(w: World, p: Ped, dt: number): void {
   let done = false;
   p.trigger = ai.task === 'attack' ? p.trigger : false;
   switch (ai.task) {
-    case 'wander': wander(w, p, dt); break;
+    case 'wander':
+      if (p.busTrip || p.railTrip) {
+        const entry = (p.busTrip ?? p.railTrip)!.entrance;
+        if (Math.hypot(entry.entrance.x - p.body.x, entry.entrance.y - p.body.y) <= 3.5) {
+          p.ctl.mx = p.ctl.my = 0;
+        } else walkCommute(w, p, entry, dt);
+      } else if (p.commute) walkCommute(w, p, p.commute, dt);
+      else wander(w, p, dt);
+      break;
     case 'stand': case 'guard': standAt(w, p, dt); break;
     case 'flee': done = flee(w, p, dt); break;
     case 'cower': p.ctl.mx = 0; p.ctl.my = 0; done = ai.t > 3; if (done) setTask(p, 'flee', 0, ai.tx, ai.ty); return;
@@ -84,6 +163,9 @@ function vehicleTask(w: World, p: Ped, dt: number): void {
   }
   if (p.seat !== 0) { passenger(w, p, v); return; }
   v.ctl.up = false; v.ctl.down = false;
+  if (v.waitingForCrew && ai.task !== 'pursue' && ai.task !== 'respond') {
+    v.ctl.throttle = v.ctl.steer = 0; v.ctl.handbrake = true; return;
+  }
   switch (ai.task) {
     case 'pursue': pursue(w, p, v, dt); break;
     case 'respond': respond(w, p, v, dt); break;
@@ -91,8 +173,30 @@ function vehicleTask(w: World, p: Ped, dt: number): void {
       if (ai.task !== 'drive') setTask(p, 'drive');
       if (ai.panicT > 0) ai.panicT -= dt;
       v.siren = false;
+      if (v.serviceGoal && ai.panicT <= 0) {
+        const goal = v.serviceGoal;
+        if (goal.bay && Math.hypot(v.body.x-goal.bay.x,v.body.y-goal.bay.y)<24) {
+          if (finishParking(w,v,goal.bay,dt)) { v.serviceParked = true; v.ctl.handbrake = true; v.ctl.throttle = 0; }
+        } else if (flies(v.spec)) {
+          const distance = driveTo(w,v,p,goal.x,goal.y,dt,{stopAt:5,ram:false});
+          if (goal.returning && distance < 12) { v.ctl.up = false; v.ctl.down = true; }
+        } else if (goal.returning) {
+          const remaining = Math.hypot(v.body.x - goal.x, v.body.y - goal.y);
+          driveTo(w,v,p,goal.x,goal.y,dt,{stopAt:6,ram:false,speed:remaining < 20 ? 5 : 14,
+            frontage:w.map.nearestSegment(goal.x,goal.y).seg});
+        } else cruise(w,v,p,dt);
+        break;
+      }
       if (flies(v.spec)) { v.ctl.down = true; v.ctl.throttle = 0; v.ctl.steer = 0; break; }
-      cruise(w, v, p, dt, ai.panicT > 0);
+      const goal = ai.panicT > 0 ? undefined : p.commute;
+      const spot = v.parkingTarget;
+      if (goal && spot && spot.lot === goal.lot && readyToFinishParking(v, spot)) {
+        if (!finishParking(w, v, spot, dt)) break;
+        unseatPed(w, p, true);
+        setTask(p, 'wander');
+        break;
+      }
+      cruise(w, v, p, dt, ai.panicT > 0, goal);
     }
   }
   // A train at the crossing ahead: wait for it (ai/crossings.ts).
@@ -129,12 +233,19 @@ function pursue(w: World, p: Ped, v: Vehicle, dt: number): void {
   }
   // Someone indoors (a shop, an upper floor): drive to the street outside the door and go in on foot.
   const goal = tv ? { x: pos.x, y: pos.y, indoors: false } : streetGoal(w, pos.x, pos.y);
-  const d = driveTo(w, v, p, goal.x, goal.y, dt, { stopAt: goal.indoors ? 2 : lethal ? 4 : 8, ram: lethal && !!tv });
+  const d = driveTo(w, v, p, goal.x, goal.y, dt, { stopAt: goal.indoors ? 2 : lethal ? 4 : 8, frontage: goal.frontage, ram: lethal && !!tv });
   if (v.spec.weapons?.length) { gunner(w, p, v, pos, lethal); if (d > 12) return; }
   const tSlow = tv ? Math.hypot(tv.body.vx, tv.body.vy) < 2 : true;
-  const mySlow = Math.abs(forwardSpeed(v.body)) < 3;
-  const reach = goal.indoors ? 8 : tv ? 14 : lethal ? 20 : 12;
+  const mySlow = Math.hypot(v.body.vx, v.body.vy) < (goal.indoors ? 1 : 3);
+  let reach = goal.indoors ? 8 : tv ? 14 : lethal ? 20 : 12;
+  if (goal.indoors && mySlow && d > reach && d < 22) {
+    // Another arriving unit can already occupy the door. Stop behind it and finish on foot.
+    w.vehiclesNear(goal.x, goal.y, 8, parked => {
+      if (parked !== v && Math.hypot(parked.body.vx, parked.body.vy) < 1) reach = 22;
+    });
+  }
   if (d < reach && tSlow && mySlow && !v.spec.weapons?.length) {
+    v.ctl.throttle = 0; v.ctl.handbrake = true;
     crewExit(w, v, (c) => setTask(c, lethal || c.spec.behaviour === 'military' ? 'attack' : 'arrest', t!.id));
   }
 }
@@ -177,8 +288,9 @@ function passenger(w: World, p: Ped, v: Vehicle): void {
 function respond(w: World, p: Ped, v: Vehicle, dt: number): void {
   const ai = p.ai!;
   v.siren = !!v.spec.siren;
-  const d = driveTo(w, v, p, ai.tx, ai.ty, dt, { stopAt: 9, ram: false, speed: 22 });
-  if (ai.t > 90) { setTask(p, 'drive'); return; }
+  const goal = p.spec.behaviour === 'medic' ? streetGoal(w, ai.tx, ai.ty) : { x: ai.tx, y: ai.ty, frontage: undefined };
+  const d = driveTo(w, v, p, goal.x, goal.y, dt, { stopAt: 9, ram: false, speed: 22, frontage: goal.frontage });
+  if (ai.t > 90 && v.stationLot === undefined) { setTask(p, 'drive'); return; }
   if (d < 16 && Math.abs(forwardSpeed(v.body)) < 1.5) {
     const job = ai.target;
     const at = { x: ai.tx, y: ai.ty };

@@ -1,7 +1,9 @@
+import { drawTow, drawTractor, drawYard } from './impoundIcon';
 // Radar: the baked city map around you, place pins, players, hostiles, job blips, and waypoint
 // routes as dashed lines in their owners' colours (markers cling to the edge when out of range).
 import { PROPERTIES, SERVICES, type ServiceVerb } from '../../shared/packs';
-import type { PlayerInfo } from '../../shared/protocol';
+import { drawTransit } from './transitMap';
+import type { YouState, PlayerInfo } from '../../shared/protocol';
 import type { CityMap } from '../../shared/world/city';
 import type { CardVenue } from '../../shared/world/tables';
 import type { Blip } from '../game/jobs';
@@ -41,7 +43,7 @@ export class Minimap {
 
   /** Draws the radar centred on (x, y) with `range` metres to the edge. */
   drawRadar(ctx: CanvasRenderingContext2D, size: number, x: number, y: number, angle: number, range: number, players: PlayerInfo[], meId: number,
-    owned: Set<number>, hostiles: { x: number; y: number }[], blips: Blip[] = [], marks: Mark[] = [], jobRoute: Pt[] = [], cards: CardVenue[] = []): void {
+    owned: Set<number>, hostiles: { x: number; y: number }[], blips: Blip[] = [], marks: Mark[] = [], jobRoute: Pt[] = [], cards: CardVenue[] = [], transit?: YouState['transit'], tow?: YouState['towTruck'], heavy?: YouState['heavyTowTruck'], tractor?: YouState['yardTractor']): void {
     const k = size / 2 / range;
     ctx.save();
     ctx.clearRect(0, 0, size, size);
@@ -54,6 +56,12 @@ export class Minimap {
     const src = range * 2 * SCALE;
     ctx.drawImage(this.baked, (x - range) * SCALE, (y - range) * SCALE, src, src, 0, 0, size, size);
     const to = (wx: number, wy: number) => [size / 2 + (wx - x) * k, size / 2 + (wy - y) * k] as const;
+    drawTransit(ctx, this.map.city, transit, to, true);
+    drawYard(ctx,this.map.city,to,true);
+    drawYard(ctx,this.map.city,to,true,undefined,true);
+    drawTow(ctx, tow, to, true);
+    drawTow(ctx, heavy, to, true);
+    drawTractor(ctx, tractor, to, true);
     const clampEdge = (px: number, py: number) => {
       const dx = px - size / 2, dy = py - size / 2, d = Math.hypot(dx, dy), m = size / 2 - 9;
       return d > m ? [size / 2 + (dx / d) * m, size / 2 + (dy / d) * m] as const : [px, py] as const;

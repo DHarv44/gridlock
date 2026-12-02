@@ -3,6 +3,7 @@
 // `blockBy` to stop at other vehicles where they're drawn, instead of driving or walking into them
 // and being pulled back out by the server a moment later.
 import { obbVsCircle } from '../world/collision';
+import { contactImpulse, impactYaw } from './impact';
 import type { Body } from './physics';
 
 /** A vehicle's footprint: centre, heading, half length and half width (`id`: which vehicle);
@@ -10,13 +11,31 @@ import type { Body } from './physics';
 export interface Obb { x: number; y: number; angle: number; hl: number; hw: number; id?: number; vx?: number; vy?: number; heft?: Heft }
 export interface Hit { nx: number; ny: number; depth: number }
 
+/** Boolean separating-axis test for clearance checks that do not need a contact normal. */
+export function boxesOverlap(a: Obb, b: Obb): boolean {
+  const dx = a.x - b.x, dy = a.y - b.y;
+  const reach = a.hl + a.hw + b.hl + b.hw;
+  if (Math.abs(dx) > reach || Math.abs(dy) > reach) return false;
+  const ca = Math.cos(a.angle), sa = Math.sin(a.angle), cb = Math.cos(b.angle), sb = Math.sin(b.angle);
+  const parallel = Math.abs(ca * cb + sa * sb), across = Math.abs(ca * sb - sa * cb);
+  return Math.abs(dx * ca + dy * sa) < a.hl + b.hl * parallel + b.hw * across &&
+    Math.abs(dy * ca - dx * sa) < a.hw + b.hl * across + b.hw * parallel &&
+    Math.abs(dx * cb + dy * sb) < b.hl + a.hl * parallel + a.hw * across &&
+    Math.abs(dy * cb - dx * sb) < b.hw + a.hl * across + a.hw * parallel;
+}
+
 /** Separating-axis test of two boxes: the normal points from b toward a, depth is the overlap. */
 export function obbVsObb(a: Obb, b: Obb): Hit | null {
-  const ca = Math.cos(a.angle), sa = Math.sin(a.angle), cb = Math.cos(b.angle), sb = Math.sin(b.angle);
   const dx = a.x - b.x, dy = a.y - b.y;
-  const axes: [number, number][] = [[ca, sa], [-sa, ca], [cb, sb], [-sb, cb]];
+  // No projection can exceed the sum of the half extents, at any heading.
+  const reach = a.hl + a.hw + b.hl + b.hw;
+  if (Math.abs(dx) > reach || Math.abs(dy) > reach) return null;
+  const ca = Math.cos(a.angle), sa = Math.sin(a.angle), cb = Math.cos(b.angle), sb = Math.sin(b.angle);
   let best = Infinity, nx = 0, ny = 0;
-  for (const [ax, ay] of axes) {
+  // Keep axis order for equal-depth contacts without allocating four vectors per pair.
+  for (let axis = 0; axis < 4; axis++) {
+    const ax = axis === 0 ? ca : axis === 1 ? -sa : axis === 2 ? cb : -sb;
+    const ay = axis === 0 ? sa : axis === 1 ? ca : axis === 2 ? sb : cb;
     const ra = a.hl * Math.abs(ca * ax + sa * ay) + a.hw * Math.abs(-sa * ax + ca * ay);
     const rb = b.hl * Math.abs(cb * ax + sb * ay) + b.hw * Math.abs(-sb * ax + cb * ay);
     const d = dx * ax + dy * ay;
@@ -27,8 +46,9 @@ export function obbVsObb(a: Obb, b: Obb): Hit | null {
   return { nx, ny, depth: best };
 }
 
-/** What a vehicle brings to a bump: its mass; a tank (`crushes`) counts others as a tenth. */
-export interface Heft { mass: number; crushes?: boolean }
+/** What a vehicle brings to a bump: its mass; a tank (`crushes`) counts others as a tenth; how it
+ *  moves and its length (wheeled cars scrape and turn by the geometry of the hit: sim/impact.ts). */
+export interface Heft { mass: number; crushes?: boolean; movement?: string; length?: number }
 
 /** The two masses a bump works with (a crusher against anything else: the other at a tenth). */
 export function bumpMasses(a: Heft, b: Heft): [number, number] {
@@ -38,25 +58,37 @@ export function bumpMasses(a: Heft, b: Heft): [number, number] {
   return [ma, mb];
 }
 
-/** Restitution of a car-on-car bump; the spin a glancing blow gives, per m/s of impact. */
+/** Restitution of a bump between anything but two wheeled cars or two boats; the spin a glancing
+ *  blow gives it, per m/s of impact. */
 const BOUNCE = 0.25, SPIN = 0.03;
 
 /** Two vehicles that overlap (`h`: from obbVsObb(a, b), pointing from b toward a): pushed apart by
- *  weight, an impulse with a little bounce, and a spin from how glancing the blow is. The server
- *  resolves every bump with it (systems/contacts.ts), and the client predicts its own car's bumps
- *  with it too (game/predict.ts), so the two agree on where a crash leaves you. Returns the impact
- *  (closing speed, m/s; 0 when they were already parting). */
-export function bump(a: Body, ha: Heft, b: Body, hb: Heft, h: Hit): number {
+ *  weight, then the impact. Two wheeled cars, or two boats, take sim/impact.ts's: the closing speed
+ *  and a scrape along the contact limited by it, and a turn from how the hit meets each one's
+ *  heading. Anything else gets a plain impulse with a little bounce and a spin from how glancing
+ *  the blow is. `rigA`/`rigB`: held in a tow truck's wheel lift (it doesn't give way; the other
+ *  takes it all). The server resolves every bump with it (systems/contacts.ts) and the client
+ *  predicts its own car's bumps with it too (game/predict.ts), so the two agree on where a crash
+ *  leaves you: nothing in it is random. Returns the impact (closing speed, m/s; 0 when parting). */
+export function bump(a: Body, ha: Heft, b: Body, hb: Heft, h: Hit, afloat = false, rigA = false, rigB = false): number {
   const [ma, mb] = bumpMasses(ha, hb);
-  const ka = mb / (ma + mb), kb = ma / (ma + mb);
+  const ka = rigA ? 0 : rigB ? 1 : mb / (ma + mb), kb = rigB ? 0 : rigA ? 1 : ma / (ma + mb);
   a.x += h.nx * h.depth * ka; a.y += h.ny * h.depth * ka;
   b.x -= h.nx * h.depth * kb; b.y -= h.ny * h.depth * kb;
   const vn = (a.vx - b.vx) * h.nx + (a.vy - b.vy) * h.ny;
   if (vn >= 0) return 0;
+  const impact = -vn;
+  if (afloat || (ha.movement === 'wheels' && hb.movement === 'wheels')) {
+    const imp = contactImpulse(a.vx - b.vx, a.vy - b.vy, h.nx, h.ny, afloat);
+    a.vx += ka * imp.x; a.vy += ka * imp.y;
+    b.vx -= kb * imp.x; b.vy -= kb * imp.y;
+    a.av += ka * impactYaw(a.angle, h.nx, h.ny, impact, ha.length ?? 4.5);
+    b.av += kb * impactYaw(b.angle, -h.nx, -h.ny, impact, hb.length ?? 4.5);
+    return impact;
+  }
   const j = (-(1 + BOUNCE) * vn) / (1 / ma + 1 / mb);
   a.vx += (j / ma) * h.nx; a.vy += (j / ma) * h.ny;
   b.vx -= (j / mb) * h.nx; b.vy -= (j / mb) * h.ny;
-  const impact = -vn;
   // Head on, centre to centre, no spin; the more the blow glances off to one side, the more.
   const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
   const glance = (dx / d) * h.ny - (dy / d) * h.nx;

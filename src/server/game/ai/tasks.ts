@@ -5,14 +5,19 @@ import { Mode } from '../../../shared/protocol';
 import type { Ped, TaskName } from '../entities';
 import { freeSeat, seatPed } from '../factory';
 import type { World } from '../world';
+import { CYCLE } from '../../../shared/world/traffic';
+import { footDirection, resetFootRoute } from './footNavigation';
+import { safeToCross } from './pedCrossings';
+import { MEDICAL_TIMEOUT, nextPatient, needsMedic } from './medicalScene';
 import { reachDist } from './doors';
 import { soldierHostile } from './soldiers';
 import { route } from '../systems/lifts';
 
 export function setTask(p: Ped, task: TaskName, target = 0, tx = 0, ty = 0): void {
   const ai = p.ai!;
+  resetFootRoute(p);
   ai.task = task; ai.t = 0; ai.target = target; ai.tx = tx; ai.ty = ty; ai.workT = 0;
-  if (task !== 'wander') ai.crossing = false;
+  if (task !== 'wander') ai.crossing = 'none';
 }
 
 function stop(p: Ped): void {
@@ -20,26 +25,17 @@ function stop(p: Ped): void {
 }
 
 /** Steers toward a point with simple unsticking. Returns remaining distance. */
-export function moveToward(w: World, p: Ped, tx: number, ty: number, speed: number, dt: number): number {
-  const ai = p.ai!;
+export function moveToward(w: World, p: Ped, tx: number, ty: number, speed: number, _dt: number): number {
   // Someone on another floor of a building (world/levels.ts): go via its door and lift.
   const via = route(w, p, tx, ty);
   if (via) { tx = via.x; ty = via.y; }
   const dx = tx - p.body.x, dy = ty - p.body.y;
   const d = Math.hypot(dx, dy);
   if (d < 0.05) { stop(p); return d; }
-  let mx = dx / d, my = dy / d;
-  if (ai.sideT > 0) {
-    ai.sideT -= dt;
-    mx += -my * ai.sideDir * 1.4; my += mx * ai.sideDir * 1.4;
-    const m = Math.hypot(mx, my); mx /= m; my /= m;
-  }
+  const { x: mx, y: my } = footDirection(w, p, { x: tx, y: ty }, speed);
   const k = speed / Math.max(speed, p.spec.runSpeed);
   p.ctl.mx = mx * k; p.ctl.my = my * k;
   p.ctl.sprint = speed > p.spec.walkSpeed * 1.5;
-  const moving = Math.hypot(p.body.vx, p.body.vy);
-  if (moving < speed * 0.25) ai.stuckT += dt; else ai.stuckT = Math.max(0, ai.stuckT - dt);
-  if (ai.stuckT > 0.8) { ai.stuckT = 0; ai.sideT = 1.2; ai.sideDir = w.rng.chance(0.5) ? 1 : -1; }
   if (!p.trigger) p.aim = Math.atan2(my, mx);
   return d;
 }
@@ -78,10 +74,25 @@ export function wander(w: World, p: Ped, dt: number): void {
   const ai = p.ai!;
   if (ai.block < 0 && !snapToBlock(w, p)) { stop(p); return; }
   const block = w.city.blocks[ai.block];
-  const [tx, ty] = ai.crossing ? [ai.tx, ai.ty] : ringCorner(block.rect, ai.corner);
+  if (ai.crossing === 'waiting') {
+    const waited = ai.workT;
+    ai.workT += dt;
+    if (waited > 0 && Math.floor(waited * 4) === Math.floor(ai.workT * 4)) { stop(p); return; }
+    if (!safeToCross(w, p, ai.tx, ai.ty)) {
+      // A wreck or parked car can block this crossing indefinitely. Try the next corner.
+      if (ai.workT > CYCLE + 3) {
+        ai.crossing = 'none';
+        ai.corner = (ai.corner + ai.cdir + 4) % 4;
+      }
+      stop(p);
+      return;
+    }
+    ai.crossing = 'walking';
+  }
+  const [tx, ty] = ai.crossing === 'walking' ? [ai.tx, ai.ty] : ringCorner(block.rect, ai.corner);
   const d = moveToward(w, p, tx, ty, p.spec.walkSpeed, dt);
   if (d > 1.2) return;
-  if (ai.crossing) { ai.crossing = false; snapToBlock(w, p); return; }
+  if (ai.crossing === 'walking') { ai.crossing = 'none'; snapToBlock(w, p); return; }
   if (w.rng.chance(0.3)) {
     const c = ai.corner;
     const outs: [number, number][] = [[[0, -1], [-1, 0]], [[0, -1], [1, 0]], [[0, 1], [1, 0]], [[0, 1], [-1, 0]]][c] as [number, number][];
@@ -90,7 +101,9 @@ export function wander(w: World, p: Ped, dt: number): void {
       const nb = w.map.blockAt(tx + ox * s, ty + oy * s);
       if (nb && nb.id !== block.id) {
         ai.tx = tx + ox * (s + 1.5); ai.ty = ty + oy * (s + 1.5);
-        ai.crossing = true;
+        ai.crossing = 'waiting';
+        ai.workT = 0;
+        stop(p);
         return;
       }
       if (w.map.isWater(tx + ox * s, ty + oy * s)) break;
@@ -165,7 +178,7 @@ export function arrest(w: World, p: Ped, dt: number): boolean {
   p.trigger = false;
   if (d > 100) return true;
   const reach = t.vehicle ? (w.vehicles.get(t.vehicle)?.spec.width ?? 2) / 2 + 1.6 : 1.5;
-  if (d > reach || !sameFloor) { moveToward(w, p, pos.x, pos.y, p.spec.runSpeed, dt); return false; }
+  if (d > reach || !sameFloor || w.statics.raycast(p.body.x, p.body.y, pos.x, pos.y, 1.2)) { moveToward(w, p, pos.x, pos.y, p.spec.runSpeed, dt); return false; }
   stop(p);
   p.aim = Math.atan2(pos.y - p.body.y, pos.x - p.body.x);
   const tv = t.vehicle ? w.vehicles.get(t.vehicle) : undefined;
@@ -177,18 +190,28 @@ export function arrest(w: World, p: Ped, dt: number): boolean {
 export function revive(w: World, p: Ped, dt: number): boolean {
   const ai = p.ai!;
   const body = w.peds.get(ai.target);
-  if (!body || !body.dead || body.player) return true;
-  const d = moveToward(w, p, body.body.x, body.body.y, p.spec.runSpeed, dt);
-  if (d > 1.3) return false;
+  if (!body || !needsMedic(body)) {
+    stop(p);
+    return !nextPatient(w, p);
+  }
+  const { x, y } = body.body;
+  const { d, sameFloor } = reachDist(p.body.x, p.body.y, x, y);
+  if (!sameFloor || d > 1.3 || w.statics.raycast(p.body.x, p.body.y, x, y, 1.2)) {
+    ai.workT = 0;
+    moveToward(w, p, x, y, p.spec.runSpeed, dt);
+    return false;
+  }
   stop(p);
   ai.workT += dt;
   if (ai.workT < 3) return false;
   body.dead = false;
+  if (body.resident) delete body.resident.deceased;
   body.hp = body.spec.hp * 0.5;
   body.revived = true;
-  body.bodyCalled = false;
-  if (body.ai) { body.ai.block = -1; setTask(body, 'wander'); }
-  return true;
+  const scene = w.squads.get(ai.squad)?.incident;
+  if (scene) scene.expires = w.time + MEDICAL_TIMEOUT;
+  if (body.ai) { body.ai.block = -1; setTask(body, body.ai.post ? 'stand' : 'wander'); }
+  return !nextPatient(w, p);
 }
 
 export function extinguish(w: World, p: Ped, dt: number): boolean {
@@ -220,8 +243,17 @@ export function extinguish(w: World, p: Ped, dt: number): boolean {
 export function returnToVehicle(w: World, p: Ped, dt: number): boolean {
   const v = w.vehicles.get(p.ai!.target);
   if (!v || v.wrecked || p.ai!.t > 30) return true;
-  const d = moveToward(w, p, v.body.x, v.body.y, p.spec.runSpeed, dt);
-  if (d > Math.max(v.spec.length, v.spec.width) / 2 + 1.4) return false;
+  // Approach the door from outside. Pedestrian navigation correctly treats the vehicle centre as blocked.
+  const b = v.body, c = Math.cos(b.angle), s = Math.sin(b.angle);
+  const dx = p.body.x - b.x, dy = p.body.y - b.y;
+  const side = (dy * c - dx * s >= 0 ? 1 : -1) * (v.spec.width / 2 + 0.9);
+  const along = Math.max(-v.spec.length * 0.3, Math.min(v.spec.length * 0.3, dx * c + dy * s));
+  const door = {x: b.x + along * c - side * s, y: b.y + along * s + side * c};
+  moveToward(w, p, door.x, door.y, p.spec.runSpeed, dt);
+  if (Math.hypot(door.x - p.body.x, door.y - p.body.y) > 1.65 ||
+      w.statics.raycast(p.body.x, p.body.y, door.x, door.y, 1.2)) return false;
+  const driver = v.authorizedDriver && w.peds.get(v.authorizedDriver);
+  if (p.duty && !v.seats[0] && driver && driver !== p && !driver.dead) return false;
   const seat = v.seats[0] ? freeSeat(v, 1) : 0;
   if (seat < 0) return true;
   seatPed(w, p, v, seat);

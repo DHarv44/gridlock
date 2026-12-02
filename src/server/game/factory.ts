@@ -1,4 +1,7 @@
 // Creating, seating and removing entities.
+import { newVin } from './vehicleRegistry';
+import { generateName } from '../../shared/packs/characters';
+import { Rng } from '../../shared/rng';
 import { PEDS, UNARMED, VEHICLES, WEAPONS, paletteFor, weaponIndex } from '../../shared/packs';
 import { emptyControls, newBody } from '../../shared/sim/physics';
 import type { Ai, HeldWeapon, Ped, Vehicle } from './entities';
@@ -7,8 +10,8 @@ import type { World } from './world';
 export function newAi(): Ai {
   return {
     task: 'none', t: 0, think: Math.random() * 0.5, target: 0, tx: 0, ty: 0,
-    block: -1, corner: 0, cdir: 1, crossing: false, drive: null, post: null, squad: 0, crew: 0, panicT: 0,
-    enemy: 0, enemyT: 0, stuckT: 0, sideT: 0, sideDir: 1, workT: 0,
+    block: -1, corner: 0, cdir: 1, crossing: 'none', drive: null, post: null, squad: 0, crew: 0, panicT: 0,
+    enemy: 0, enemyT: 0, workT: 0,
   };
 }
 
@@ -25,8 +28,13 @@ export function spawnPed(w: World, arch: number, x: number, y: number, angle = 0
     weapons, wi: weapons.length - 1, fireCd: 0, reloadT: 0, trigger: false, triggerPrev: false, aim: angle,
     cash: Math.round(w.rng.range(spec.cash[0], spec.cash[1])),
     vehicle: 0, seat: -1, player: null, ai: withAi ? newAi() : null,
-    lastHitBy: 0, lastHitT: -99, persistent: false, revived: false, bodyCalled: false, swimT: 0, jumpT: 0,
+    lastHitBy: 0, lastHitT: -99, persistent: false, revived: false, swimT: 0, jumpT: 0,
   };
+  if (withAi) {
+    const rng = new Rng(w.seed ^ Math.imul(p.id, 2654435761));
+    p.npcGender = rng.chance(0.5) ? 'female' : 'male';
+    p.npcName = generateName(() => rng.next(), p.npcGender);
+  }
   w.peds.set(p.id, p);
   return p;
 }
@@ -45,18 +53,19 @@ export function giveWeapon(p: Ped, wi: number, ammo: number): number {
   return p.weapons.findIndex((h) => h.w === wi);
 }
 
-export function spawnVehicle(w: World, type: number, x: number, y: number, angle: number, color = -1): Vehicle {
+export function spawnVehicle(w: World, type: number, x: number, y: number, angle: number, color = -1, registration: { publicService?: boolean; vin?: string; owner?: string; slot?: string } = {}): Vehicle {
   const spec = VEHICLES[type];
   const pal = paletteFor(spec.colors);
   const v: Vehicle = {
-    id: w.id(), kind: 'veh', type, spec, body: newBody(x, y, angle), ctl: emptyControls(),
+    publicService: registration.publicService, vin: registration.vin ?? newVin(), id: w.id(), kind: 'veh', type, spec, body: newBody(x, y, angle), ctl: emptyControls(),
     color: color >= 0 ? color : pal[Math.floor(w.rng.next() * pal.length)],
     hp: spec.hp, burning: -1, wrecked: false, wreckT: 0,
     seats: new Array(Math.max(1, spec.seats)).fill(0),
     siren: false, turret: angle, fireCd: 0, vw: 0, owner: 0, persistent: false, sinkT: 0, idleT: 0, spot: -1,
-    stolenBy: 0, fireCalled: false, horn: false, trailer: angle, dents: [0, 0, 0, 0],
+    stolenBy: 0, horn: false, trailer: angle, dents: [0, 0, 0, 0],
     stamina: spec.stamina?.gallop ?? 0, blown: false, calledBy: 0, rearT: 0, boltT: 0, boltX: 0, boltY: 0,
   };
+  if (!registration.publicService) w.registry.registerSpawn(v, registration.owner, registration.slot);
   w.vehicles.set(v.id, v);
   return v;
 }
@@ -64,6 +73,13 @@ export function spawnVehicle(w: World, type: number, x: number, y: number, angle
 export function seatPed(w: World, p: Ped, v: Vehicle, seat: number): void {
   if (p.vehicle) unseatPed(w, p, false);
   v.seats[seat] = p.id;
+  if (seat === 0) {
+    const slot = w.registry.get(v)?.slot;
+    const bay = v.spot >= 0 ? v.spot : slot?.startsWith('parking:') ? Number(slot.slice(8)) : undefined;
+    v.departureBay = !p.player && v.spec.movement === 'wheels' && !v.spec.trailer ? bay : undefined;
+    v.spot = -1;
+    w.registry.drive(p, v);
+  }
   p.vehicle = v.id;
   p.seat = seat;
   p.body.x = v.body.x; p.body.y = v.body.y;
@@ -74,8 +90,11 @@ export function seatPed(w: World, p: Ped, v: Vehicle, seat: number): void {
 export function unseatPed(w: World, p: Ped, place = true): void {
   const v = w.vehicles.get(p.vehicle);
   if (v) {
+    w.registry.exit(p, v);
+    const curbExit = p.seat === 0 && !!v.parkingTarget;
+    if (p.seat === 0) { delete v.parkingTarget; delete v.departureBay; }
     if (v.seats[p.seat] === p.id) v.seats[p.seat] = 0;
-    if (place) placeBeside(w, p, v, p.seat % 2 === 0 ? -1 : 1);
+    if (place) placeBeside(w, p, v, p.seat % 2 === 0 && !curbExit ? -1 : 1);
   }
   p.vehicle = 0;
   p.seat = -1;
@@ -127,7 +146,8 @@ export function removePed(w: World, p: Ped): void {
   w.peds.delete(p.id);
 }
 
-export function removeVehicle(w: World, v: Vehicle): void {
+export function removeVehicle(w: World, v: Vehicle, unload = false): void {
+  w.registry.remove(v, unload);
   for (const id of v.seats) {
     const p = id ? w.peds.get(id) : undefined;
     if (!p) continue;

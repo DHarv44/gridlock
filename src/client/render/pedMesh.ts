@@ -2,6 +2,7 @@
 // Body (torso, belt, head, hair/hat), each limb (with hand/shoe) are merged vertex-coloured meshes.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { visibleHair } from '../../shared/packs/hairstyles';
 import { hash32 } from '../../shared/math';
 import { CHARACTER_LOOKS, type CharLook, HAIR, PEDS, SHOES, WEAPONS } from '../../shared/packs';
 import { WORLD } from '../../shared/world/worldSpec';
@@ -24,11 +25,31 @@ function cbox(w: number, h: number, d: number, x: number, y: number, z: number, 
   return g;
 }
 
-const geoCache = new Map<string, THREE.BufferGeometry>();
-function cached(key: string, make: () => THREE.BufferGeometry[]): THREE.BufferGeometry {
-  let g = geoCache.get(key);
-  if (!g) { g = mergeGeometries(make())!; geoCache.set(key, g); }
-  return g;
+// Active models share parts. Keep a small set of recently released parts for people re-entering view.
+interface Part { key: string; geometry: THREE.BufferGeometry; users: number }
+const geoCache = new Map<string, Part>();
+const idleParts = new Set<Part>();
+const MAX_IDLE_PARTS = 64;
+function cached(key: string, make: () => THREE.BufferGeometry[]): Part {
+  let part = geoCache.get(key);
+  if (!part) {
+    part = { key, geometry: mergeGeometries(make())!, users: 0 };
+    geoCache.set(key, part);
+  }
+  part.users++;
+  idleParts.delete(part);
+  return part;
+}
+
+function release(part: Part): void {
+  if (--part.users > 0) return;
+  idleParts.add(part);
+  if (idleParts.size > MAX_IDLE_PARTS) {
+    const oldest = idleParts.values().next().value!;
+    idleParts.delete(oldest);
+    geoCache.delete(oldest.key);
+    oldest.geometry.dispose();
+  }
 }
 
 const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -44,6 +65,7 @@ const HOLD: Record<string, { at: [number, number, number]; pitch: number }> = {
 };
 
 export interface PedView {
+  dispose(): void;
   root: THREE.Group;
   body: THREE.Group;
   legL: THREE.Mesh; legR: THREE.Mesh;
@@ -90,7 +112,6 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
   const look = PEDS[arch].look;
   const h = hash32(id);
   const { skin, top, bottom, hat, hair, shoes, style } = colours(id, arch, playerColor, chosen);
-  const longHair = style === 1;
   const bodyGeo = cached(`b:${skin}:${top}:${bottom}:${hat}:${hair}:${style}`, () => {
     const parts = [
       cbox(0.3, 0.26, 0.54, 0, 1.38, 0, top),          // chest / shoulders
@@ -99,13 +120,13 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
       cbox(0.28, 0.12, 0.44, 0, 0.84, 0, bottom),      // hips
       cbox(0.11, 0.08, 0.13, 0, 1.55, 0, skin),        // neck
       cbox(0.25, 0.27, 0.23, 0.01, 1.72, 0, skin),     // head
-      cbox(0.05, 0.05, 0.2, 0.13, 1.74, 0, '#1a1a1a'), // brows / eyes line facing forward
+      cbox(0.011, 0.027, 0.032, 0.138, 1.745, -0.056, '#29221f'),
+      cbox(0.011, 0.027, 0.032, 0.138, 1.745, 0.056, '#29221f'),
+      cbox(0.038, 0.043, 0.033, 0.149, 1.705, 0, skin),
+      cbox(0.011, 0.012, 0.052, 0.138, 1.66, 0, new THREE.Color(skin).multiplyScalar(0.48).getStyle()),
     ];
     if (hat) parts.push(cbox(0.3, 0.09, 0.27, 0, 1.88, 0, hat), cbox(0.12, 0.03, 0.25, 0.17, 1.84, 0, hat));
-    else if (style !== 2) {
-      parts.push(cbox(0.27, 0.07, 0.25, -0.01, 1.87, 0, hair));
-      parts.push(cbox(0.08, longHair ? 0.34 : 0.18, 0.25, -0.12, longHair ? 1.66 : 1.74, 0, hair));
-    }
+    for (const piece of visibleHair(style, !!hat)) parts.push(cbox(...piece, hair));
     return parts;
   });
   const legGeo = cached(`l:${bottom}:${shoes}`, () => [cbox(0.17, 0.78, 0.17, 0, -0.39, 0, bottom), cbox(0.25, 0.09, 0.16, 0.04, -0.82, 0, shoes)]);
@@ -113,8 +134,8 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
-  const mesh = (g: THREE.BufferGeometry) => {
-    const m = new THREE.Mesh(g, mat);
+  const mesh = (part: Part) => {
+    const m = new THREE.Mesh(part.geometry, mat);
     m.castShadow = true;
     body.add(m);
     return m;
@@ -134,7 +155,9 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
   body.add(pack);
   const build = look.build ?? 1;
   body.scale.set(build, 1, build);
-  return { root, body, legL, legR, armL, armR, gun, pack, weapon: -1, phase: (h % 100) / 16, deadT: 0, hop: 0 };
+  const parts = [bodyGeo, legGeo, armGeo];
+  return { root, body, legL, legR, armL, armR, gun, pack, weapon: -1, phase: (h % 100) / 16, deadT: 0, hop: 0,
+    dispose() { root.removeFromParent(); for (const part of parts.splice(0)) release(part); } };
 }
 
 export function setPedWeapon(v: PedView, wi: number): void {

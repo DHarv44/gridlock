@@ -11,6 +11,51 @@ const { seatPed, spawnVehicle, unseatPed } = await import('../src/server/game/fa
 let failures = 0;
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
 
+const { generateCity, CityMap } = await import('../src/shared/world/city');
+const { Breakables } = await import('../src/shared/world/breakables');
+const { driveways, insideApron, curbZones, paintedCurbs } = await import('../src/shared/world/driveway');
+const { feederRoute } = await import('../src/shared/world/busRoute');
+for (const seed of [RULES.citySeed, 42, 99, 7]) {
+  const city = generateCity(seed), map = new CityMap(city), props = new Breakables(city);
+  const signs = props.towSigns, gates = [...driveways(map).values()];
+  const stops = feederRoute(city)?.stops ?? [];
+  const zones = curbZones(map);
+  check(city.segs.every(s => s.parking || !zones.has(s.id)),
+    `seed ${seed}: no red curb intervals on roads without parking lanes`);
+  const paint = paintedCurbs(map);
+  let entrances = 0;
+  const clearEntrances = gates.every(g => {
+    const {seg} = map.nearestSegment(g.x, g.y);
+    if (!zones.has(seg.id)) return true;
+    entrances++;
+    // Project both flared corners of the apron onto its street.
+    const horizontal = seg.axis === 'h', side = horizontal ? -g.fy : -g.fx;
+    const ends = [g.left - g.flare, g.right + g.flare].map(lateral => horizontal
+      ? g.x + g.span*g.fx - lateral*g.fy : g.y + g.span*g.fy + lateral*g.fx);
+    const from = Math.min(...ends), to = Math.max(...ends);
+    return zones.get(seg.id)!.some(z => z.side === side && z.from <= from && z.to >= to) &&
+      !paint.get(seg.id)!.some(z => z.side === side && z.from < to && z.to > from);
+  });
+  check(entrances > 0 && clearEntrances, `seed ${seed}: ${entrances} driveway openings clear of paint and covered by parking restrictions`);
+  const valid = signs.every((s, index) => {
+    let clear = true;
+    props.near(s.x, s.y, 2, i => {
+      const p = props.list[i];
+      if (Math.hypot(s.x - p.x, s.y - p.y) < 2) clear = false;
+    });
+    const { seg } = map.nearestSegment(s.x, s.y);
+    const horizontal = seg.axis === 'h';
+    const at = horizontal ? s.x : s.y;
+    const side = Math.sign(horizontal ? s.y - seg.y0 : s.x - seg.x0);
+    return clear && !map.isWater(s.x, s.y) &&
+      zones.get(seg.id)?.some(z => z.side === side && at >= z.from && at <= z.to) &&
+      signs.slice(0, index).every(p => Math.hypot(s.x - p.x, s.y - p.y) >= 2) &&
+      stops.every(p => Math.hypot(s.x - p.x - 1, s.y - p.y) >= 2) &&
+      !gates.some(g => (s.x-g.x)*g.fx + (s.y-g.y)*g.fy >= 0 && insideApron(g, s.x, s.y));
+  });
+  check(signs.length > 0 && valid, `seed ${seed}: ${signs.length} tow signs on restricted curbs, clear of other fixtures and driveway mouths`);
+}
+
 const room = new Room('PROP', RULES.citySeed);
 room.stop();
 const msgs: { t: string; down?: [number, number][] }[] = [];

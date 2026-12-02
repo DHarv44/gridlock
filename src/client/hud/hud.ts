@@ -80,9 +80,8 @@ export class Hud {
     apply(value);
   }
 
-  update(you: YouState, gameMinutes: number, seen: boolean): void {
-    const h = Math.floor(gameMinutes / 60) % 24, m = Math.floor(gameMinutes % 60);
-    this.put('clock', `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`, (v) => { this.clock.textContent = v; });
+  update(you: YouState, clock: string, seen: boolean): void {
+    this.put('clock', clock, (v) => { this.clock.textContent = v; });
     this.shownCash += (you.cash - this.shownCash) * 0.2;
     if (Math.abs(you.cash - this.shownCash) < 1) this.shownCash = you.cash;
     this.put('cash', `$${Math.round(this.shownCash).toLocaleString('en-US')}`, (v) => { this.cash.textContent = v; });
@@ -110,7 +109,9 @@ export class Hud {
     this.put('ammo', ammo, (v) => { this.ammo.innerHTML = v; });
     // A mount also shows its wind (gallop left), in 5% steps so the bar isn't rewritten every frame.
     const wind = vt && you.st >= 0 ? `<div class="bar veh"><div style="width:${Math.round(you.st * 20) * 5}%;background:#e8c46a"></div></div>` : '';
-    this.put('veh', vt ? `${vt.name}<div class="bar veh"><div style="width:${Math.round(you.vhp * 100)}%"></div></div>${wind}` : '', (v) => { this.veh.innerHTML = v; });
+    const count = you.fellowPassengers;
+    const riders = count === undefined ? '' : ` · ${count} other passenger${count === 1 ? '' : 's'}`;
+    this.put('veh', vt ? `${vt.name}${riders}<div class="bar veh"><div style="width:${Math.round(you.vhp * 100)}%"></div></div>${wind}` : '', (v) => { this.veh.innerHTML = v; });
     this.put('big', String(you.mode), () => {
       if (you.mode === Mode.Dead) { this.big.hidden = false; this.big.className = 'hud-big wasted'; this.big.textContent = 'WASTED'; }
       else if (you.mode === Mode.Busted) { this.big.hidden = false; this.big.className = 'hud-big busted'; this.big.textContent = 'BUSTED'; }
@@ -174,7 +175,7 @@ export class Hud {
     if (!on) return;
     const rows = [...players].sort((a, b) => b.cash - a.cash).map((p) =>
       `<tr><td><span class="sw" style="background:${p.color}"></span>${esc(p.name)}</td><td>$${p.cash.toLocaleString('en-US')}</td><td>${p.frags}</td><td>$${p.earned.toLocaleString('en-US')}</td><td>${p.felonies}</td><td>${p.deaths}</td><td>${'★'.repeat(p.wl)}</td><td>${p.ping}ms</td></tr>`).join('');
-    this.score.innerHTML = `<table><tr><th>Player</th><th>Cash</th><th>Frags</th><th>Earned</th><th>Felonies</th><th>Deaths</th><th>Wanted</th><th>Ping</th></tr>${rows}</table><div class="code">Room code <b>${code}</b> · ${location.origin}/#${code}</div>`;
+    this.score.innerHTML = `<table><tr><th>Player</th><th>Cash</th><th>Frags</th><th>Earned</th><th>Felonies</th><th>Deaths</th><th>Wanted</th><th>Ping</th></tr>${rows}</table><div class="code">Room code <b>${code}</b> · Esc for invite links</div>`;
   }
 }
 

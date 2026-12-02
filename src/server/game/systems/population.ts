@@ -1,8 +1,14 @@
+import { restrictedCurb } from '../../../shared/world/driveway';
+import { impoundAt } from '../../../shared/world/impound';
 // Keeps the streets alive around players: ambient peds, traffic, parked cars, and
 // the fixed vehicles/guards at services. Despawns what nobody can see.
+import { Rng } from '../../../shared/rng';
+import { approachingBusStops, planBusTrip } from './buses';
+import { parkingFits } from '../ai/parking';
 import { dist2 } from '../../../shared/math';
 import { flies } from '../../../shared/sim/kinds';
 import { type PedArchetype, PEDS, ROLE_CREWS, RULES, SERVICES, VEHICLES, ZONES, pedIndex, pedWith, vehicleIndex } from '../../../shared/packs';
+import { WORLD } from '../../../shared/world/worldSpec';
 import type { Ped } from '../entities';
 import { removePed, removeVehicle, seatPed, spawnPed, spawnVehicle } from '../factory';
 import { setTask } from '../ai/tasks';
@@ -10,14 +16,22 @@ import type { World } from '../world';
 import { gangCarColor, gangMember, pedPool, turfGang } from '../../../shared/world/gangTurf';
 import { laneSpawn, pedSpawn } from './spawnPoints';
 import { groundOf } from '../../../shared/world/levels';
+import { HouseholdParking } from '../householdParking';
+import { ServiceRoster, emergencyBehaviour } from '../serviceRoster';
+import { shopCounters } from '../shopStaff';
+import { ResidentPool } from '../residentPool';
+import type { Census } from '../census';
 import { mooredBoats } from './moorings';
+
+// Spread building occupants and walkers across ticks, including immediately after loading.
+const RESIDENT_SLICE_MS = 1.5;
 
 /** Gang rides added to the traffic on turf. */
 const GANG_CARS = VEHICLES.filter((v) => v.roles.includes('gang')).map((v) => ({ id: v.id, weight: 2.5 }));
 
-interface FixedSpawn { x: number; y: number; angle: number; type: number; veh: number; readyAt: number }
+interface FixedSpawn { managed?: boolean; x: number; y: number; angle: number; type: number; veh: number; readyAt: number }
 /** `indoor`: under a roof (a clerk), so it may appear close by; others only out of sight (60 m+). */
-interface FixedGuard { x: number; y: number; angle: number; arch: number; ped: number; readyAt: number; indoor?: boolean }
+interface FixedGuard { duty?: string; lot?: number; x: number; y: number; angle: number; arch: number; ped: number; readyAt: number; indoor?: boolean }
 
 const STANDERS = new Set(['dealer', 'streetwalker', 'guard', 'gang']);
 
@@ -34,8 +48,29 @@ export class Population {
   private spotState = new Map<number, number>();   // parking spot -> vehicle id (0 = rolled empty)
   private spotBuckets = new Map<number, number[]>();
   private timer = 0;
+  private restoringParked: boolean;
 
-  constructor(private w: World) {
+  private parking?: HouseholdParking;
+  private residents?: ResidentPool;
+
+  constructor(private w: World, census?: Census, staffServices = false) {
+    this.restoringParked = !w.registry.registrations().next().done;
+    if (census) {
+      // Older saves can contain a temporary pickup waypoint (-1) as a home/work location.
+      // Drop the interrupted trip before household parking and the resident indexes read it.
+      for (const r of census.residents) {
+        if (r.occupiedLot !== undefined && !w.map.hasLot(r.occupiedLot)) delete r.occupiedLot;
+        if (r.walk && !w.map.hasLot(r.walk.lot)) delete r.walk;
+      }
+      const restoring = census.residents.some(r => r.walk || r.occupiedLot !== undefined);
+      const counters = shopCounters(w, census);
+      if (staffServices) w.services = new ServiceRoster(w, census);
+      w.registry.setCensus(census);
+      if (WORLD.householdParking) this.parking = new HouseholdParking(w, census);
+      this.residents = new ResidentPool(w, census, this.parking, counters);
+      if (restoring) this.residents.beginRestore();
+      if (w.services) w.services.pool = this.residents;
+    }
     w.city.parking.forEach((s, i) => {
       const k = Math.floor(s.y / BUCKET) * 64 + Math.floor(s.x / BUCKET);
       let arr = this.spotBuckets.get(k);
@@ -50,8 +85,8 @@ export class Population {
     for (const m of mooredBoats(w)) this.fixed.push({ ...m, veh: 0, readyAt: 0 });
     // A clerk behind every walk-in counter (world/interiors.ts), kept like the services' guards.
     for (const i of w.city.interiors) {
-      if (i.clerkArch) this.guards.push({ x: i.clerk.x, y: i.clerk.y, angle: i.clerk.angle, arch: pedIndex(i.clerkArch), ped: 0, readyAt: 0, indoor: true });
-      for (const g of i.guards) this.guards.push({ x: g.spot.x, y: g.spot.y, angle: g.spot.angle, arch: pedIndex(g.arch), ped: 0, readyAt: 0, indoor: true });
+      if (i.clerkArch && !this.residents?.hasCounter(i.place.lot)) this.guards.push({ lot:i.place.lot, duty:w.services?.posts.has(i.place.lot + '/desk') ? 'desk' : undefined, x: i.clerk.x, y: i.clerk.y, angle: i.clerk.angle, arch: pedIndex(i.clerkArch), ped: 0, readyAt: 0, indoor: true });
+      for (const [n, g] of i.guards.entries()) this.guards.push({ lot:i.place.lot, duty:'interior-guard/' + n, x: g.spot.x, y: g.spot.y, angle: g.spot.angle, arch: pedIndex(g.arch), ped: 0, readyAt: 0, indoor: true });
     }
     for (const place of w.city.services) {
       const spec = SERVICES[place.spec];
@@ -72,7 +107,7 @@ export class Population {
         for (const g of spec.guards ?? []) {
           for (let n = 0; n < g.count; n++) {
             const at = spots[n % Math.max(1, spots.length)] ?? pad;
-            this.guards.push({ x: at.x + (n % 2 ? 10 : -10), y: at.y + 6, angle: n * 1.3, arch: pedIndex(g.archetype), ped: 0, readyAt: 0 });
+            this.guards.push({ lot:place.lot, duty:w.services ? 'guard/' + g.archetype + '/' + n : undefined, x: at.x + (n % 2 ? 10 : -10), y: at.y + 6, angle: n * 1.3, arch: pedIndex(g.archetype), ped: 0, readyAt: 0 });
           }
         }
         continue;
@@ -82,30 +117,57 @@ export class Population {
       for (const s of spec.spawns ?? []) {
         for (let n = 0; n < s.count; n++, k++) {
           const off = (k - ((spec.spawns!.reduce((a, b) => a + b.count, 0) - 1) / 2)) * (flies(VEHICLES[vehicleIndex(s.vehicle)]) ? 14 : 4.5);
-          this.fixed.push({ x: pad.x + rx * off, y: pad.y + ry * off, angle: pad.angle, type: vehicleIndex(s.vehicle), veh: 0, readyAt: 0 });
+          this.fixed.push({ managed: !!w.services && ['police','hospital','fire'].includes(spec.verb), x: pad.x + rx * off, y: pad.y + ry * off, angle: pad.angle, type: vehicleIndex(s.vehicle), veh: 0, readyAt: 0 });
         }
       }
       for (const g of spec.guards ?? []) {
         for (let n = 0; n < g.count; n++) {
-          this.guards.push({ x: place.x + rx * (2 + n * 1.5), y: place.y + ry * (2 + n * 1.5), angle: pad.angle + Math.PI, arch: pedIndex(g.archetype), ped: 0, readyAt: 0 });
+          this.guards.push({ lot:place.lot, duty:'guard/' + g.archetype + '/' + n, x: place.x + rx * (2 + n * 1.5), y: place.y + ry * (2 + n * 1.5), angle: pad.angle + Math.PI, arch: pedIndex(g.archetype), ped: 0, readyAt: 0 });
         }
       }
     }
   }
 
+  checkpoint(): void {
+    for (const ped of this.w.peds.values()) this.residents?.checkpoint(ped);
+  }
+
   update(dt: number): void {
     this.timer -= dt;
-    if (this.timer > 0) return;
+    if (this.timer > 0) {
+      if (this.restoringParked) {
+        this.w.traceStep?.('population', 'Restore parked vehicles');
+        this.parked();
+      }
+      this.w.traceStep?.('population', 'Continue resident sweeps');
+      this.residents?.continueSweeps(RESIDENT_SLICE_MS);
+      this.w.traceStep?.('population', 'Household parking');
+      this.residents?.updateHouseholdParking();
+      return;
+    }
     this.timer = 0.5;
+    this.w.traceStep?.('population', 'Despawn');
     this.despawn();
+    this.w.traceStep?.('population', 'Vehicle registry');
+    this.w.registry.update();
+    this.w.traceStep?.('population', 'Resident routines');
+    this.residents?.update(RESIDENT_SLICE_MS);
+    this.w.traceStep?.('population', 'Resume walks');
+    this.residents?.resumeWalks(RESIDENT_SLICE_MS);
+    this.w.traceStep?.('population', 'Station traffic');
+    this.residents?.stationTraffic();
     for (const pl of this.w.players.values()) {
       const p = this.w.peds.get(pl.pid);
       if (!p) continue;
       const pos = groundOf(this.w.pedPos(p).x, this.w.pedPos(p).y); // upstairs: the street below
+      this.w.traceStep?.(pl.pid, 'Ambient pedestrians');
       this.ambientPeds(pos.x, pos.y);
+      this.w.traceStep?.(pl.pid, 'Ambient traffic');
       this.traffic(pos.x, pos.y);
     }
+    this.w.traceStep?.('population', 'Stream parked vehicles');
     this.parked();
+    this.w.traceStep?.('population', 'Fixed spawns');
     this.fixedSpawns();
   }
 
@@ -145,10 +207,14 @@ export class Population {
       if (!s) continue;
       const arch = pedIndex(w.rng.weighted(pedPool(s.block.zone, s.block.district)).id);
       const spec = PEDS[arch];
+      if (w.services && emergencyBehaviour(spec.behaviour)) continue;
       const group = spec.behaviour === 'gang' ? w.rng.int(2, 4) : 1;
       for (let g = 0; g < group; g++) {
-        const p = spawnPed(w, arch, s.spot.x + g * 0.9, s.spot.y + g * 0.6, s.spot.angle);
-        this.initNpc(p, spec, s.spot, s.block.id);
+        const resident = spec.behaviour === 'civilian' ? this.residents?.nearby(s.spot.x, s.spot.y) : undefined;
+        if (this.residents && spec.behaviour === 'civilian' && !resident) continue;
+        const p = spawnPed(w, resident?.archetype ? pedIndex(resident.archetype) : arch, s.spot.x + g * 0.9, s.spot.y + g * 0.6, s.spot.angle);
+        if (resident) { this.residents!.bind(resident, p); planBusTrip(w, p); }
+        this.initNpc(p, p.spec, s.spot, s.block.id);
       }
     }
   }
@@ -193,10 +259,24 @@ export class Population {
       const pool = gang ? [...ZONES[zone].traffic, ...GANG_CARS] : ZONES[zone].traffic;
       const type = vehicleIndex(w.rng.weighted(pool).id);
       const sp = VEHICLES[type];
+      if (w.services && (sp.roles.some(role => role === 'police' || role === 'military') ||
+          w.services.units.some(u => u.model === sp.id))) continue;
       const gangRide = gang && sp.roles.includes('gang');
-      const v = spawnVehicle(w, type, s.x, s.y, s.angle, gangRide ? gangCarColor(gang) ?? -1 : -1);
+      const driver = this.driverFor(type, zone, gang);
+      const civil = PEDS[driver].behaviour === 'civilian';
+      const resident = civil ? this.residents?.nearby(s.x, s.y, r => !w.registry.owned('house:' + r.household)?.size) : undefined;
+      if (this.residents && civil && !resident) continue;
+      const v = spawnVehicle(w, type, s.x, s.y, s.angle, gangRide ? gangCarColor(gang) ?? -1 : -1,
+        { owner: resident && 'house:' + resident.household });
       v.body.vx = Math.cos(s.angle) * 8; v.body.vy = Math.sin(s.angle) * 8;
-      const d = spawnPed(w, this.driverFor(type, zone, gang), s.x, s.y, s.angle);
+      const d = spawnPed(w, resident?.archetype ? pedIndex(resident.archetype) : driver, s.x, s.y, s.angle);
+      if (resident) {
+        this.residents!.bind(resident, d);
+        if (this.parking && resident.job && w.registry.get(v)) {
+          this.parking.assignDriver(resident, v.vin);
+        }
+      }
+      v.authorizedDriver = d.id;
       seatPed(w, d, v, 0);
       setTask(d, 'drive');
       const rc = roleCrew(type);
@@ -212,52 +292,118 @@ export class Population {
 
   private parked(): void {
     const w = this.w;
-    const seen = new Set<number>();
+    // Bucket membership is only a broad phase. Use actual ground distance to
+    // every observer to decide preload priority and when to release a vehicle.
+    const preload = RULES.spawnRadius[1], retain = RULES.despawnRadius;
+    const distances = new Map<number, number>();
     for (const pl of w.players.values()) {
       const p = w.peds.get(pl.pid);
       if (!p) continue;
-      const pos = w.pedPos(p);
-      const i0 = Math.floor((pos.x - 170) / BUCKET), i1 = Math.floor((pos.x + 170) / BUCKET);
-      const j0 = Math.floor((pos.y - 170) / BUCKET), j1 = Math.floor((pos.y + 170) / BUCKET);
+      const at = w.pedPos(p), pos = groundOf(at.x, at.y);
+      const i0 = Math.floor((pos.x - retain) / BUCKET), i1 = Math.floor((pos.x + retain) / BUCKET);
+      const j0 = Math.floor((pos.y - retain) / BUCKET), j1 = Math.floor((pos.y + retain) / BUCKET);
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-        for (const si of this.spotBuckets.get(j * 64 + i) ?? []) seen.add(si);
+        for (const si of this.spotBuckets.get(j * 64 + i) ?? []) {
+          const bay = w.city.parking[si], d = dist2(pos.x, pos.y, bay.x, bay.y);
+          if (d <= retain ** 2 && d < (distances.get(si) ?? Infinity)) distances.set(si, d);
+        }
       }
     }
-    for (const si of seen) {
-      if (this.spotState.has(si)) continue;
+    const release = (si: number, vid: number) => {
+      this.spotState.delete(si);
+      const v = w.vehicles.get(vid);
+      if (v && v.spot === si && !v.seats.some(Boolean) && !v.persistent && !v.owner) removeVehicle(w, v, true);
+    };
+    const fringe: [number, number][] = [];
+    for (const [si, vid] of this.spotState) {
+      const d = distances.get(si);
+      if (d === undefined) release(si, vid);
+      else if (vid && d > preload ** 2) {
+        const v = w.vehicles.get(vid);
+        if (v?.spot === si && !v.seats.some(Boolean) && !v.persistent && !v.owner) fringe.push([si, vid]);
+      }
+    }
+    fringe.sort(([a], [b]) => distances.get(a)! - distances.get(b)!);
+    const roomForCar = () => {
+      while (w.vehicles.size >= RULES.vehicleCap && fringe.length) release(...fringe.pop()!);
+      return w.vehicles.size < RULES.vehicleCap;
+    };
+    let restored = 0;
+    const nearby = [...distances].filter(([,d]) => d <= preload ** 2).sort((a,b) => a[1] - b[1]);
+    for (const [si] of nearby) {
       const s = w.city.parking[si];
+      const slot = 'parking:' + si;
+      const saved = w.registry.atSlot(slot);
+      if (saved) {
+        if (saved.slot !== slot) continue; // Secondary space of a large vehicle.
+        const spec = VEHICLES[vehicleIndex(saved.model)];
+        const live = w.registry.liveVehicle(saved.vin);
+        if (!live) {
+          // At a full fleet with nothing to unload, checking every parked
+          // registration against every live vehicle cannot open a slot.
+          if (w.vehicles.size >= RULES.vehicleCap && !fringe.length) continue;
+          if (!parkingFits(w, spec, { ...saved.at, angle: saved.angle }) || !roomForCar()) continue;
+        }
+        const v = live ?? w.registry.show(saved);
+        v.spot = si;
+        this.spotState.set(si, v.id);
+        // A restored district can contain hundreds of parked cars. Stream the
+        // closest first and reconsider observer positions at the next tick.
+        if (!live && this.restoringParked && ++restored >= 16) return;
+        continue;
+      }
+      if (impoundAt(w.city, s.lot)) continue;
+      if (this.parking && !w.registry.dealerAt(s.x, s.y)) continue;
+      if (this.spotState.has(si)) continue;
       if (w.nearestPlayerDist2(s.x, s.y) < 70 * 70) continue; // don't pop in view
+      let occupied = false;
+      w.vehiclesNear(s.x, s.y, 3, () => { occupied = true; });
+      if (occupied) continue;
       const z = ZONES[s.zone < 0 ? 0 : s.zone];
       const chance = s.lot !== undefined ? 0.3 : z.parkedDensity * 0.16;
-      if (!w.rng.chance(chance) || w.vehicles.size > RULES.vehicleCap) { this.spotState.set(si, 0); continue; }
+      // A persistent car should not accumulate in every bay as players revisit the block.
+      const parkingRoll = new Rng(w.seed ^ Math.imul(si + 1, 0x85ebca6b));
+      if (!parkingRoll.chance(chance)) { this.spotState.set(si, 0); continue; }
+      if (!roomForCar()) continue;
       const type = vehicleIndex(w.rng.weighted(z.parked).id);
+      if (s.lot === undefined && restrictedCurb(w.map, s.x, s.y, VEHICLES[type].length)) continue;
+      const pose = w.registry.availableParking(VEHICLES[type],si);
+      if (!pose || !parkingFits(w,VEHICLES[type],pose)) continue;
       const gang = turfGang(w.map.districtAt(s.x, s.y));
       const tint = gang && VEHICLES[type].roles.includes('gang') ? gangCarColor(gang) ?? -1 : -1;
-      const v = spawnVehicle(w, type, s.x, s.y, s.angle, tint);
+      const v = spawnVehicle(w, type, pose.x, pose.y, pose.angle, tint, { slot });
       v.spot = si;
       this.spotState.set(si, v.id);
     }
-    for (const [si, vid] of this.spotState) {
-      if (seen.has(si)) continue;
-      this.spotState.delete(si);
-      const v = vid ? w.vehicles.get(vid) : undefined;
-      if (v && v.spot === si && !v.seats.some((s) => s) && !v.persistent && !v.owner) removeVehicle(w, v);
-    }
+    this.restoringParked = false;
   }
 
   private fixedSpawns(): void {
     const w = this.w;
-    for (const f of this.fixed) {
+    for (const [index, f] of this.fixed.entries()) {
+      if (f.managed) continue; // The station fleet supplies this vehicle. Keep legacy slot numbering.
+      const slot = 'fixed:' + index;
       const near = w.nearestPlayerDist2(f.x, f.y);
       const v = f.veh ? w.vehicles.get(f.veh) : undefined;
-      if (v && dist2(v.body.x, v.body.y, f.x, f.y) > 15 * 15) { f.veh = 0; f.readyAt = w.time + 150; v.spot = -1; continue; }
+      if (v && dist2(v.body.x, v.body.y, f.x, f.y) > 15 * 15) {
+        w.registry.leaveSlot(v);
+        f.veh = 0; f.readyAt = w.time + 150; v.spot = -1;
+        continue;
+      }
       if (!v) f.veh = 0;
-      if (v && near > 300 * 300 && !v.seats.some((s) => s)) { removeVehicle(w, v); f.veh = 0; continue; }
+      if (v && near > 300 * 300 && !v.seats.some((s) => s)) { removeVehicle(w, v, true); f.veh = 0; continue; }
+      const saved = !f.veh && w.registry.atSlot(slot);
+      if (saved && near < 240 * 240) {
+        const restored = w.registry.show(saved);
+        restored.spot = -2;
+        f.veh = restored.id;
+        continue;
+      }
       if (!f.veh && near < 240 * 240 && near > 60 * 60 && w.time >= f.readyAt) {
         let blocked = false;
         w.vehiclesNear(f.x, f.y, 5, () => { blocked = true; });
         if (blocked) continue;
-        const nv = spawnVehicle(w, f.type, f.x, f.y, f.angle);
+        const nv = spawnVehicle(w, f.type, f.x, f.y, f.angle, -1, { slot });
         nv.spot = -2;
         f.veh = nv.id;
       }
@@ -265,11 +411,22 @@ export class Population {
     for (const g of this.guards) {
       const near = w.nearestPlayerDist2(g.x, g.y);
       const p = g.ped ? w.peds.get(g.ped) : undefined;
-      if (p && p.dead) { g.ped = 0; g.readyAt = w.time + 120; continue; }
+      const post = g.duty && w.services?.posts.get(g.lot + '/' + g.duty);
+      if (post && p && !p.dead && w.services!.current(post) !== p.resident && p.ai?.task === 'stand') {
+        w.services!.release(p); g.ped = 0; continue;
+      }
+      if (p?.dead) {
+        // Keep the post assigned while medics can bring its occupant back.
+        g.readyAt = w.time + Math.max(0, 120 - p.deadT);
+        if (p.deadT < 120 && near <= 300 * 300) continue;
+        removePed(w, p);
+        g.ped = 0;
+      }
       if (!p) g.ped = 0;
       if (p && near > 300 * 300) { removePed(w, p); g.ped = 0; continue; }
-      if (!g.ped && near < 220 * 220 && (g.indoor || near > 60 * 60) && w.time >= g.readyAt) {
-        const np = spawnPed(w, g.arch, g.x, g.y, g.angle);
+      if (!g.ped && near < 220 * 220 && (post || g.indoor || near > 60 * 60) && w.time >= g.readyAt) {
+        const np = post ? w.services!.take(post, g.x, g.y) : spawnPed(w, g.arch, g.x, g.y, g.angle);
+        if (!np) continue;
         np.persistent = true;
         np.ai!.post = { x: g.x, y: g.y, angle: g.angle };
         setTask(np, 'stand');
@@ -280,22 +437,31 @@ export class Population {
 
   private despawn(): void {
     const w = this.w;
+    const approaching = approachingBusStops(w);
     const far2 = RULES.despawnRadius * RULES.despawnRadius;
     for (const v of w.vehicles.values()) {
       if (v.owner || v.persistent) continue;
       if (v.seats.some((s) => s && w.peds.get(s)?.player)) continue;
       const near = w.nearestPlayerDist2(v.body.x, v.body.y);
-      const unseen = near > 90 * 90;
-      // Wrecks clear once out of view after 25 s (and after 2 min regardless, unless right by you).
-      const wreckGone = v.wrecked && ((v.wreckT > 25 && unseen) || (v.wreckT > 120 && near > 35 * 35));
+      const unseen = near > RULES.spawnRadius[1] ** 2;
+      // Keep the wreck visible until all observers have left the area.
+      const wreckGone = v.wrecked && v.wreckT > 25 && unseen;
       // Abandoned or hopelessly stuck cars on the street clear once nobody's looking.
       const stalled = v.spot < 0 && v.spot !== -2 && v.idleT > 25 && unseen;
-      if (wreckGone || stalled || (near > far2 && v.spot < 0 && v.spot !== -2)) removeVehicle(w, v);
+      if (wreckGone || stalled || (near > far2 && v.spot < 0 && v.spot !== -2)) removeVehicle(w, v, true);
     }
     for (const p of w.peds.values()) {
       if (p.player || p.persistent || p.vehicle) continue;
+      if (!p.dead && p.collectingVin) {
+        const pickup = w.registry.find(p.collectingVin);
+        if (pickup && (pickup.impoundBay !== undefined || (p.commute?.urgentPickup && pickup.recoveryMate))) continue;
+      }
       const near = w.nearestPlayerDist2(p.body.x, p.body.y);
-      if (near > far2 || (p.dead && p.deadT > 75 && near > 50 * 50) || (p.dead && p.deadT > 180)) removePed(w, p);
+      const waitingForBus = !p.dead && p.ai?.task === 'wander' && p.busTrip && approaching.has(p.busTrip.from);
+      if ((near > far2 && !waitingForBus) || (p.dead && p.deadT > 75 && near > 50 * 50) || (p.dead && p.deadT > 180)) {
+        this.residents?.checkpoint(p);
+        removePed(w, p);
+      }
     }
   }
 }
