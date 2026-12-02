@@ -7,6 +7,7 @@ import { flatsIn } from '../../shared/world/buildingUse';
 import { ADULT, family, linkGrownChildren } from './families';
 import { createFirms, type Firm } from './firms';
 import { hauntAt } from './habits';
+import { outingAt } from './outings';
 import { assignJobs, professionOf } from './professions';
 
 export interface Address {
@@ -57,6 +58,8 @@ export interface Resident {
   deceased?: boolean;
   /** Their habit (habits.ts): the place they stop by and when (minute of the day); null: none. */
   haunt?: { lot: number; at: number } | null;
+  /** Their errand and their time out each day (outings.ts); null: none. */
+  outings?: import('./outings').Outing[] | null;
   /** How they feel about each player (room profile key): -100 hate .. 100 (feelings.ts). */
   feelings?: Record<string, number>;
   /** What's happened to them and theirs, newest last (lifeEvents.ts, feelings.ts). */
@@ -171,5 +174,5 @@ export function scheduledLot(census: Census, resident: Resident, minutes: number
   // Counter staff travel before clock-in so the outgoing clerk can leave at shift end.
   const job = activeJob(resident, minutes);
   if (job && onShift(job, minutes)) return job.lot;
-  return hauntAt(resident, minutes) ?? census.households[resident.household - 1].lot;
+  return hauntAt(resident, minutes) ?? outingAt(resident, minutes) ?? census.households[resident.household - 1].lot;
 }

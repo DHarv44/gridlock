@@ -63,6 +63,8 @@ export interface Segment {
 
 /** `wild`: open country (zone layout 'wild'): ground, rock formations, ponds. */
 export type LotUse = 'building' | 'parking' | 'plaza' | 'yard' | 'park' | 'containers' | 'pad' | 'wild';
+/** Open ground people go and spend time on (server outings.ts, ai/commute.ts). */
+export const OPEN_AIR: LotUse[] = ['park', 'plaza'];
 
 export interface Building {
   rect: Rect;

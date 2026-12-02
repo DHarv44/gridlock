@@ -4,6 +4,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 20, date: '2026-12-02', title: 'People have lives off the clock', items: [
+    'When they\'re not working, people run errands (the corner store, the bank, the gas station) and go out: the diner, a bar or club, the casino, or a park or plaza.',
+    'Anyone whose park or plaza is by the sea mostly ends up on the beach, and they stay there a while where you can see them.',
+    'Shop and club staff go out on their free hours too, and everyone keeps the same routine each day, so you can learn where to find someone.',
+  ] },
   { id: 19, date: '2026-12-02', title: 'Your cars stay yours', items: [
     'Cars you buy stay yours after a server restart, and in any room you join: press H or use the phone\'s Cars app and they\'re brought to you.',
   ] },

@@ -471,6 +471,9 @@ export interface FriendSpec {
 
 export interface ServiceSpec {
   counterHours?: ShopHours;
+  /** What people go there for in their free time (server habits.ts): a shop on an errand, or out to
+   *  enjoy themselves. Without it, nobody goes there but to work. */
+  outing?: Outing;
   /** Who works the counter inside (a ped archetype with `serves`; default RULES.clerk). Business is
    *  done by talking to them, not at a spot on the floor. */
   clerk?: string;
@@ -541,8 +544,12 @@ export interface InteriorPlan {
   vault?: { door: [number, number, number, number]; room: [number, number, number, number]; cash: [number, number][] };
 }
 
+export type Outing = 'errand' | 'leisure';
+
 export interface PropertySpec {
   counterHours?: ShopHours;
+  /** What people go there for in their free time (ServiceSpec `outing`). */
+  outing?: Outing;
   id: string;
   name: string;
   kind: 'home' | 'business';

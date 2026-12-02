@@ -6,6 +6,7 @@ import { PROPERTIES } from '../../shared/packs';
 import type { City } from '../../shared/world/cityTypes';
 import type { Census, Resident } from './census';
 import { outAlone } from './census';
+import { setOutings } from './outings';
 
 /** How long they stay (game minutes). */
 export const HABIT_MINUTES = 60;
@@ -20,7 +21,7 @@ const hash = (n: number) => { let h = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); h ^
 /** Gives everyone not yet settled a habit (or none: `haunt` null). */
 export function setHabits(city: City, census: Census): void {
   const places = city.properties.filter(p => PROPERTIES[p.spec].kind === 'business');
-  if (!places.length) return;
+  if (!places.length) { setOutings(city, census); return; }
   const nearby = new Map<number, number[]>();
   const near = (lot: number) => {
     let list = nearby.get(lot);
@@ -38,6 +39,7 @@ export function setHabits(city: City, census: Census): void {
     const hours = HOURS.filter(at => free(r, at * 60));
     r.haunt = hours.length ? { lot: options[(h >>> 10) % options.length], at: hours[(h >>> 4) % hours.length] * 60 } : null;
   }
+  setOutings(city, census);
 }
 
 /** Whether an hour from `at` misses their shift and the trips either side of it. */

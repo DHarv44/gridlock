@@ -7,7 +7,7 @@ import { WORLD } from '../../../shared/world/worldSpec';
 import { TICK_HZ } from '../../../shared/protocol';
 import { Rng } from '../../../shared/rng';
 import { RULES } from '../../../shared/packs';
-import { DIR_VEC, Dir, type ParkSpot, type Segment } from '../../../shared/world/cityTypes';
+import { DIR_VEC, Dir, OPEN_AIR, type ParkSpot, type Segment } from '../../../shared/world/cityTypes';
 import type { Resident } from '../census';
 import type { Ped } from '../entities';
 import type { World } from '../world';
@@ -54,6 +54,11 @@ export function buildingAccess(w: World, lotId: number) {
   if (!lot.building) {
     const yard = impoundAt(w.city, lotId);
     const place = w.city.services.find(p => p.lot === lotId);
+    // A park is somewhere to be: people out there stay and are seen (indoorSpot picks their spot).
+    if (OPEN_AIR.includes(lot.use) && !yard && !place) {
+      const centre = { x: (lot.rect.x0 + lot.rect.x1) / 2, y: (lot.rect.y0 + lot.rect.y1) / 2 };
+      return { entrance: centre, approach: centre, indoors: true };
+    }
     const entrance = yard ? { x: yard.x + yard.fy * 5, y: yard.y - yard.fx * 5 } :
       place ?? {x:(lot.rect.x0+lot.rect.x1)/2, y:(lot.rect.y0+lot.rect.y1)/2};
     return { entrance, approach: entrance, indoors: false };
@@ -122,6 +127,8 @@ export function pickupDestination(w: World, lot: number, parked: Point, urgentPi
 
 /** Pick a repeatable standing place away from the doorway, staff and shop furniture. */
 export function indoorSpot(w: World, goal: Destination, id: number): Point {
+  const lot = w.city.lots[goal.lot];
+  if (lot && !lot.building && OPEN_AIR.includes(lot.use)) return outdoorSpot(w, lot.rect, goal.lot, id);
   const interior = roomAt(w, goal.entrance.x, goal.entrance.y);
   if (!interior) return goal.entrance;
   const rng = new Rng(w.seed ^ Math.imul(id, 2654435761) ^ goal.lot);
@@ -133,6 +140,21 @@ export function indoorSpot(w: World, goal: Destination, id: number): Point {
     if (!w.statics.raycast(goal.entrance.x, goal.entrance.y, point.x, point.y, 0.5)) return point;
   }
   return goal.entrance;
+}
+
+/** Where someone spends time in a park: their own spot on the grass, or on the sand when the park's
+ *  by a beach (most of them, there). */
+function outdoorSpot(w: World, r: { x0: number; y0: number; x1: number; y1: number }, lot: number, id: number): Point {
+  const rng = new Rng(w.seed ^ Math.imul(id, 2654435761) ^ lot);
+  const cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;
+  const sand = (w.city.beaches ?? []).find(b => Math.hypot((b.rect.x0 + b.rect.x1) / 2 - cx, (b.rect.y0 + b.rect.y1) / 2 - cy) < 160);
+  const area = sand && rng.chance(0.8) ? sand.rect : r;
+  for (let n = 0; n < 20; n++) {
+    const point = { x: rng.range(area.x0 + 2, area.x1 - 2), y: rng.range(area.y0 + 2, area.y1 - 2) };
+    if (w.map.isWater(point.x, point.y) || w.statics.resolveCircle({ ...point }, 0.65)) continue;
+    return point;
+  }
+  return { x: cx, y: cy };
 }
 
 function sidewalk(s: Segment, t: number, side: Point): Point {

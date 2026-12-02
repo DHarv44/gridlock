@@ -104,6 +104,7 @@ export class ResidentPool {
       if (resident.job && resident.job.lot !== home) this.index(resident, resident.job.lot);
       if (resident.side && resident.side.lot !== home) this.index(resident, resident.side.lot);
       if (resident.haunt) this.index(resident, resident.haunt.lot);
+      for (const o of resident.outings ?? []) this.index(resident, o.lot);
     }
   }
 
@@ -665,9 +666,11 @@ export class ResidentPool {
     if (newcomer && r.job && r.job.lot !== home) this.index(r, r.job.lot);
     // A new neighbourhood, new haunts.
     delete r.haunt;
+    delete r.outings;
     setHabits(this.w.city, this.census);
     const haunt = r.haunt as Resident['haunt'];
     if (haunt) this.index(r, haunt.lot);
+    for (const o of (r.outings as Resident['outings']) ?? []) this.index(r, o.lot);
     this.transit.add(r);
   }
 
