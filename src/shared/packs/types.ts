@@ -60,6 +60,9 @@ export interface VehicleSpec {
   /** Sound voices (src/client/audio/sound.ts): the horn it honks and the engine heard while you
    *  drive it. Without them it has no horn / no engine sound. */
   horn?: string;
+  /** A vendor whose horn is a tune (an ice cream van): people strolling within this many metres
+   *  hear it, and some come and line up at its kerb-side hatch (server ai/treats.ts). */
+  customers?: number;
   engine?: string;
   /** A ridden animal's gaits (sim/mount.ts): speeds (m/s) at a walk, trot, canter (a full
    *  throttle) and gallop (Sprint); how fast it picks speed up and lets it go (m/s²); its turn rate

@@ -6,7 +6,7 @@ import type { Body, Controls } from '../../shared/sim/physics';
 export interface HeldWeapon { w: number; ammo: number; clip: number }
 
 export type TaskName = 'wander' | 'stand' | 'flee' | 'attack' | 'arrest' | 'drive' | 'pursue' | 'respond'
-  | 'revive' | 'extinguish' | 'return' | 'cower' | 'guard' | 'surrender' | 'chat' | 'none';
+  | 'revive' | 'extinguish' | 'return' | 'cower' | 'guard' | 'surrender' | 'chat' | 'treat' | 'none';
 
 export interface DriveState {
   serviceRoads?: number[];
@@ -135,6 +135,9 @@ export interface Vehicle {
   spot: number;             // parking/fixed spot key that spawned it, -1 none
   stolenBy: number;         // player id who stole it (for chop shop)
   horn: boolean;
+  /** A vendor (spec.customers): when its tune stops playing (w.time), and who's lined up at it (ai/treats.ts). */
+  tuneUntil?: number;
+  line?: number[];
   /** Its radio's station once someone riding in it retunes it (-1 off); until then the station
    *  it came tuned to (picked on the client from its id). */
   radio?: number;

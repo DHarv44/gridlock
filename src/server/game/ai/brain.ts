@@ -17,6 +17,7 @@ import { finishParking, readyToFinishParking } from './manoeuvres';
 import { cruise, driveTo } from './driving';
 import { soldierHostile } from './soldiers';
 import { armBest, arrest, attack, extinguish, flee, returnToVehicle, revive, setTask, standAt, wander } from './tasks';
+import { callCustomers, treat } from './treats';
 
 /** Benchmark hook around perception and task execution for a walker starting in wander. */
 export type TraceWalk = (p: Ped, start: number, end: number) => void;
@@ -41,6 +42,7 @@ export function updateAi(w: World, dt: number, traceWalk?: TraceWalk): void {
   let giveOldestTurn = queue.size > 0;
   w.traceStep?.('room', 'Pending walking routes');
   advanceFootRoutes(w);
+  callCustomers(w);
   for (const p of w.peds.values()) {
     if (!p.ai || p.dead || p.player) continue;
     const ai = p.ai;
@@ -143,6 +145,7 @@ function footTask(w: World, p: Ped, dt: number): void {
     case 'revive': done = revive(w, p, dt); break;
     case 'extinguish': done = extinguish(w, p, dt); break;
     case 'return': done = returnToVehicle(w, p, dt); break;
+    case 'treat': done = treat(w, p, dt); break;
     default: done = true;
   }
   if (done) {

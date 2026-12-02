@@ -13,6 +13,7 @@ import type { World } from '../world';
 import { clearBody, following, moveBody } from '../ai/wheelLift';
 import { grazing } from './graze';
 import { bolting } from './spook';
+import { TUNE_S } from '../ai/treats';
 
 export function stepPedBody(w: World, p: Ped, dt: number, speed: number): void {
   const b = p.body;
@@ -64,7 +65,7 @@ export function updateVehicles(w: World, dt: number): void {
   for (const v of w.vehicles.values()) {
     if (v.towedBy) continue;
     v.fireCd = Math.max(0, v.fireCd - dt);
-    if (v.horn) { w.emit(FX.Horn, v.id); v.horn = false; }
+    if (v.horn) { w.emit(FX.Horn, v.id); v.horn = false; if (v.spec.customers) v.tuneUntil = w.time + TUNE_S; }
     const driver = v.seats[0] ? w.peds.get(v.seats[0]) : undefined;
     // A train's cars are laid along the track by systems/trains.ts, not driven.
     if (!playerDriven(w, v) && !onRails(v.spec)) {
