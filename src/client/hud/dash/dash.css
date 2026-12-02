@@ -119,6 +119,33 @@
 .dz-talk p { margin: 2px 0 0; font-size: 13px; line-height: 1.3; color: #e8ecf0; max-height: 5.2em; overflow: hidden; }
 .dz-decline { background: #e2493b !important; }
 
+/* Folded down: one slim strip (the bezel's material round it, no hardware), the full screen's
+   insides hidden; a call pops up above it. */
+.dz-minislot, .dz-fold { display: none; }
+.dz-fold { margin-top: auto; background: #3a3f47; }
+.dash:not(.mini) .dz-fold { display: block; }
+.dash.mini .dz-rail, .dash.mini .dz-main, .dash.mini .dz-knob, .dash.mini .dz-keys, .dash.mini .dz-strip, .dash.mini .dz-badge { display: none !important; }
+.dash.mini .dz-bezel { padding: 5px 6px; }
+.dash.mini .dz-bezel::before, .dash.mini .dz-bezel::after { display: none; }
+.dash.mini .dz-screen { height: 46px; overflow: visible; }
+.dash.mini .dz-minislot { display: block; flex: 1; min-width: 0; }
+.dz-mini { display: flex; align-items: center; gap: 8px; height: 100%; padding: 0 8px; }
+.dz-mclock { flex: none; font-size: 12px; font-weight: 600; color: #c9ced6; }
+.dz-mnp { flex: 1; display: flex; align-items: center; gap: 7px; min-width: 0; cursor: pointer; }
+.dz-mnp .dz-art { width: 32px; height: 32px; border-radius: 6px; font-size: 14px; }
+.dz-mnp .dz-np-text b { font-size: 13px; }
+.dz-mnp .dz-np-text small { font-size: 11px; }
+.dz-mini .dz-ctl { flex: none; gap: 5px; }
+.dz-mini .dz-ctl .dz-btn { width: 32px; height: 28px; font-size: 13px; }
+.dz-mini .dz-ctl .dz-big { width: 38px; }
+.dz-micons { flex: none; display: flex; gap: 4px; }
+.dz-micon { position: relative; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 7px; background: var(--c); font-size: 13px; line-height: 1;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 3px rgba(0, 0, 0, 0.5); opacity: 0.8; }
+.dz-micon:hover { opacity: 1; }
+.dz-micon i { position: absolute; right: -5px; top: -5px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px; background: #e2493b;
+  font: 700 10px/15px Bahnschrift, sans-serif; font-style: normal; color: #fff; box-shadow: 0 0 0 2px #0b0d10; }
+.dash.mini .dz-callslot { top: auto; bottom: calc(100% + 12px); left: 0; right: 0; }
+
 /* Bezel hardware: off unless the bezel has it. */
 .dz-badge, .dz-knob, .dz-keys, .dz-strip:empty { display: none; }
 .dz-badge:not(:empty) { display: block; position: absolute; right: 18px; bottom: 2px; font-size: 9px; font-weight: 700; letter-spacing: 0.18em; color: rgba(255, 255, 255, 0.42); white-space: nowrap; }

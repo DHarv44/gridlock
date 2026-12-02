@@ -11,7 +11,7 @@ import { PHONE_ID, type Radio } from '../../audio/radio';
 import type { Snotify, Song } from '../../audio/snotify';
 import type { Phone } from '../phone';
 import { BEZELS } from './bezels';
-import { audioView, callBanner, dashboardView, esc, type Heading, mapsView, messagesView, type NowPlaying, phoneView, talkBanner } from './dashViews';
+import { audioView, callBanner, dashboardView, esc, type Heading, mapsView, messagesView, miniView, type NowPlaying, phoneView, talkBanner } from './dashViews';
 
 type App = 'home' | 'maps' | 'audio' | 'phone' | 'messages';
 const APPS: [App, string, string, string][] = [
@@ -31,7 +31,7 @@ export interface DashDeps {
 }
 
 /** What the game tells the dash each frame. */
-export interface DashFrame { vehicleType: number; riding: boolean; touch: boolean; clock: string; heading: Heading }
+export interface DashFrame { vehicleType: number; riding: boolean; touch: boolean; clock: string; heading: Heading; speed: number }
 
 export class Dash {
   private root = document.createElement('div');
@@ -39,6 +39,13 @@ export class Dash {
   private clockEl: HTMLElement;
   private main: HTMLElement;
   private callEl: HTMLElement;
+  private miniEl: HTMLElement;
+  /** Folded down to a strip (the default; it folds itself again when you drive off), and whether
+   *  you're on the move (with some hysteresis). */
+  private mini = true;
+  private moving = false;
+  private clock = '';
+  private miniHtml = '';
   private mapCanvas = document.createElement('canvas');
   private app: App = 'home';
   private tab: 'radio' | 'snotify' = 'radio';
@@ -57,12 +64,14 @@ export class Dash {
     this.root.innerHTML = `<div class="dz-bezel"><div class="dz-badge"></div><i class="dz-knob l"></i><i class="dz-knob r"></i>
       <div class="dz-keys l"><i></i><i></i><i></i><i></i></div><div class="dz-keys r"><i></i><i></i><i></i><i></i></div>
       <div class="dz-screen"><nav class="dz-rail"><span class="dz-clock"></span>${APPS.map(([id, label, glyph, color]) =>
-        `<button class="dz-app" data-act="app" data-arg="${id}" title="${label}" style="--c:${color}">${glyph}</button>`).join('')}</nav>
-        <main class="dz-main"></main><div class="dz-callslot"></div></div><div class="dz-strip"></div></div>`;
+        `<button class="dz-app" data-act="app" data-arg="${id}" title="${label}" style="--c:${color}">${glyph}</button>`).join('')}
+        <button class="dz-app dz-fold" data-act="fold" title="Fold down">▾</button></nav>
+        <main class="dz-main"></main><div class="dz-minislot"></div><div class="dz-callslot"></div></div><div class="dz-strip"></div></div>`;
     this.bezel = this.root.querySelector('.dz-bezel')!;
     this.clockEl = this.root.querySelector('.dz-clock')!;
     this.main = this.root.querySelector('.dz-main')!;
     this.callEl = this.root.querySelector('.dz-callslot')!;
+    this.miniEl = this.root.querySelector('.dz-minislot')!;
     this.mapCanvas.className = 'dz-canvas';
     // A touch screen: clicks never reach the game underneath (no shots fired, no waypoints).
     for (const ev of ['mousedown', 'mouseup', 'pointerdown', 'wheel', 'contextmenu'] as const) this.root.addEventListener(ev, (e) => e.stopPropagation());
@@ -77,7 +86,7 @@ export class Dash {
   }
 
   /** On screen (the game draws its map only then). */
-  get showing(): boolean { return !this.root.hidden && !!this.root.querySelector('[data-map]'); }
+  get showing(): boolean { return !this.root.hidden && !this.mini && !!this.main.querySelector('[data-map]'); }
 
   /** Up at all (the game puts its own radar away then). */
   get up(): boolean { return !this.root.hidden; }
@@ -96,8 +105,14 @@ export class Dash {
       this.bezel.querySelector('.dz-badge')!.textContent = bezel.badge ?? '';
       this.bezel.querySelector('.dz-strip')!.innerHTML = (bezel.strip ?? []).map(([label, lit]) => `<span class="${lit ? 'lit' : ''}">${esc(label)}</span>`).join('');
       this.app = 'home';
+      this.mini = true;
       this.render(true);
     }
+    // Opened while parked: it folds itself down again once you pull away.
+    const moving = f.speed > (this.moving ? 2 : 6);
+    if (moving && !this.moving && !this.mini) { this.mini = true; this.render(true); }
+    this.moving = moving;
+    this.clock = f.clock;
     if (this.clockEl.textContent !== f.clock) this.clockEl.textContent = f.clock;
     this.heading = f.heading;
     if ((this.refreshT -= dt) <= 0) { this.refreshT = 0.25; this.render(false); }
@@ -106,7 +121,7 @@ export class Dash {
   /** Draws the live map into its slot: `paint(ctx, size, range)` (the game's radar, square). */
   paintMap(paint: (ctx: CanvasRenderingContext2D, size: number, range: number) => void): void {
     const slot = this.main.querySelector<HTMLElement>('[data-map]');
-    if (!slot || this.root.hidden) return;
+    if (!slot || this.root.hidden || this.mini) return;
     const size = Math.max(64, Math.round(Math.max(slot.clientWidth, slot.clientHeight)));
     if (this.mapCanvas.width !== size) { this.mapCanvas.width = this.mapCanvas.height = size; this.mapCanvas.style.width = this.mapCanvas.style.height = `${size}px`; }
     paint(this.mapCanvas.getContext('2d')!, size, ZOOMS[this.app === 'maps' ? this.zoom + 1 : 0]);
@@ -147,7 +162,11 @@ export class Dash {
       default: html = dashboardView(n, this.heading, p.dashTexts[0]);
     }
     for (const b of this.root.querySelectorAll<HTMLElement>('.dz-app')) b.classList.toggle('on', b.dataset.arg === this.app);
-    if (force || html !== this.html) {
+    this.root.classList.toggle('mini', this.mini);
+    if (this.mini) {
+      const strip = miniView(n, this.clock, p.dashTexts.filter((t) => !t.read).length);
+      if (force || strip !== this.miniHtml) { this.miniHtml = strip; this.miniEl.innerHTML = strip; }
+    } else if (force || html !== this.html) {
       this.html = html;
       this.main.innerHTML = html;
       this.main.querySelector('[data-map]')?.appendChild(this.mapCanvas);
@@ -167,6 +186,8 @@ export class Dash {
     const s = this.d.snotify, n = this.now();
     switch (act) {
       case 'app': this.app = arg as App; this.open = -1; break;
+      case 'open': this.app = arg as App; this.open = -1; this.mini = false; break;
+      case 'fold': this.mini = true; break;
       case 'tab': this.tab = arg as 'radio' | 'snotify'; break;
       case 'tune': this.tune(arg === 'off' ? null : arg); break;
       case 'zoom': this.zoom = Math.max(0, Math.min(ZOOMS.length - 2, this.zoom + (arg === 'in' ? -1 : 1))); break;

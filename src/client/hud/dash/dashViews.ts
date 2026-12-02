@@ -69,6 +69,16 @@ export function messagesView(texts: readonly Text[], open: number): string {
   return `<div class="dz-list"><div class="dz-title">Messages</div>${rows || '<p class="dz-empty">No messages.</p>'}</div>`;
 }
 
+/** Folded down while you drive: the clock, what's playing and its controls, and the apps as little
+ *  icons (Messages with how many are unread); an icon opens the full screen at that app. */
+export function miniView(n: NowPlaying, clock: string, unread: number): string {
+  const icon = (app: string, glyph: string, color: string, title: string, badge = 0) =>
+    `<button class="dz-micon" data-act="open" data-arg="${app}" title="${title}" style="--c:${color}">${glyph}${badge ? `<i>${badge > 9 ? '9+' : badge}</i>` : ''}</button>`;
+  return `<div class="dz-mini"><span class="dz-mclock">${esc(clock)}</span>
+    <div class="dz-mnp" data-act="open" data-arg="audio">${art(n)}<div class="dz-np-text"><b>${esc(n.title)}</b><small${nameStyle(n)}>${esc(n.name || 'Audio')}${n.artist ? ` · ${esc(n.artist)}` : ''}</small></div></div>
+    ${controls(n)}<div class="dz-micons">${icon('home', '▦', '#4a5260', 'Dashboard')}${icon('maps', '➤', '#2f9e5b', 'Maps')}${icon('phone', '☎', '#33b14e', 'Phone')}${icon('messages', '✉', '#2f8de0', 'Messages', unread)}</div></div>`;
+}
+
 /** A call ringing: over whatever's on screen. */
 export function callBanner(who: { name: string; color: string }): string {
   return `<div class="dz-ring"><div><small>Incoming call</small><b style="color:${who.color}">${esc(who.name)}</b></div>${btn('decline', '✕', 'dz-decline')}${btn('answer', '☎', 'dz-answer')}</div>`;
