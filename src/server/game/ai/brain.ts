@@ -4,6 +4,7 @@ import { collectFreight } from './freightPickup';
 import { angleDiff, dist } from '../../../shared/math';
 import { WEAPONS } from '../../../shared/packs';
 import { flies } from '../../../shared/sim/kinds';
+import { firesFromSeat } from '../../../shared/sim/firingArc';
 import { Mode } from '../../../shared/protocol';
 import { forwardSpeed } from '../../../shared/sim/physics';
 import type { Ped, Vehicle } from '../entities';
@@ -279,7 +280,7 @@ function passenger(w: World, p: Ped, v: Vehicle): void {
   const lethal = !t.player || t.player.lethal || p.spec.behaviour === 'military';
   armBest(p);
   const spec = WEAPONS[p.weapons[p.wi].w];
-  if (!lethal || !spec.driveBy) return;
+  if (!lethal || !firesFromSeat(spec, p.seat)) return;
   const pos = w.pedPos(t);
   const d = dist(v.body.x, v.body.y, pos.x, pos.y);
   if (d > Math.min(spec.range, 45)) return;

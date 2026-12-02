@@ -3,7 +3,7 @@ import { angleDiff, r2 } from '../../../shared/math';
 import { VEHICLES, WEAPONS, type WeaponSpec, weaponIndex } from '../../../shared/packs';
 import { flies } from '../../../shared/sim/kinds';
 import { materialOf } from '../../../shared/materials';
-import { firingArc } from '../../../shared/sim/firingArc';
+import { firesFromSeat, firingArc } from '../../../shared/sim/firingArc';
 import { FX, HIT } from '../../../shared/protocol';
 import { rayAabb, rayCircle } from '../../../shared/world/collision';
 import { onNoise } from '../ai/reactions';
@@ -19,6 +19,8 @@ const STOMP_HOLD = 0.7;
 /** How an NPC's missing share (1 - accuracy) spoils a shot: it widens the weapon's spread by up to
  *  this many times over, and aims each shot up to this far off (rad). */
 const NPC_SPREAD = 2, NPC_AIM_ERR = 0.06;
+/** Aimed further round than this from the heading (rad), a shot from inside leaves by the back. */
+const REAR = 2.3;
 
 const vehicleWeaponIds = new Map<string, number>();
 const vw = (id: string) => {
@@ -64,7 +66,7 @@ export function activeWeapon(w: World, p: Ped): { spec: WeaponSpec; index: numbe
       return { spec: WEAPONS[index], index, mounted: v };
     }
     const h = p.weapons[p.wi];
-    if (!h || !WEAPONS[h.w].driveBy) return null;
+    if (!h || !firesFromSeat(WEAPONS[h.w], p.seat)) return null;
     return { spec: WEAPONS[h.w], index: h.w, mounted: null };
   }
   const h = p.weapons[p.wi];
@@ -84,7 +86,7 @@ export function tryFire(w: World, p: Ped): void {
   // heading moving on since the client aimed).
   if (!mounted && p.vehicle) {
     const v = w.vehicles.get(p.vehicle);
-    if (v && !flies(v.spec) && Math.abs(angleDiff(v.body.angle, p.aim)) > firingArc(v.spec) + 0.1) return;
+    if (v && !flies(v.spec) && Math.abs(angleDiff(v.body.angle, p.aim)) > firingArc(v.spec, p.seat > 0) + 0.1) return;
   }
   if (!mounted && spec.clip > 0) {
     // GTA2 has no reloading: fire straight through your ammo, then move to another weapon.
@@ -137,8 +139,14 @@ function muzzle(w: World, p: Ped, mounted: Vehicle | null, spec: WeaponSpec): { 
       const reach = isHeli ? mounted.spec.length * 0.45 : mounted.spec.length * 0.55;
       return { x: b.x + Math.cos(angle) * reach, y: b.y + Math.sin(angle) * reach, z: Math.max(1.2, b.alt), angle };
     }
+    // Out of a side window; a passenger turned right round, out of the back.
+    const d = angleDiff(b.angle, p.aim);
+    if (Math.abs(d) > REAR) {
+      const back = v.spec.length / 2 + 0.3;
+      return { x: b.x - Math.cos(b.angle) * back, y: b.y - Math.sin(b.angle) * back, z: Math.max(1.2, b.alt), angle: p.aim };
+    }
     const off = v.spec.width / 2 + 0.3;
-    const side = angleDiff(b.angle, p.aim) > 0 ? 1 : -1;
+    const side = d > 0 ? 1 : -1;
     return { x: b.x - Math.sin(b.angle) * off * side, y: b.y + Math.cos(b.angle) * off * side, z: Math.max(1.2, b.alt), angle: p.aim };
   }
   const reach = 0.4 + spec.size * 0.6;

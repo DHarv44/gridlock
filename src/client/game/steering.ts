@@ -65,13 +65,15 @@ export class Steering {
       else if (tank) this.turret += input.axis('turretLeft', 'turretRight') * Math.max(TURRET_RATE, rate) * dt;
       // Otherwise you shoot out of the window: where you point, or ahead when you don't; never
       // behind you (shared/sim/firingArc.ts: the trigger does nothing there, the crosshair says so).
+      // A passenger can turn round and fire out of the back.
+      const back = mode === Mode.Passenger;
       let aim = tank ? heading + this.turret : pointed ?? heading;
       if (!tank && spec && !flies(spec)) {
-        input.fireBlocked = !canFireFrom(spec, heading, aim);
-        aim = withinArc(spec, heading, aim);
+        input.fireBlocked = !canFireFrom(spec, heading, aim, back);
+        aim = withinArc(spec, heading, aim, back);
       }
       if (!tank && firing && !input.fireBlocked) aim = assist(from.x, from.y, aim) ?? aim;
-      if (!tank && spec && !flies(spec)) aim = withinArc(spec, heading, aim);
+      if (!tank && spec && !flies(spec)) aim = withinArc(spec, heading, aim, back);
       this.facing = aim;
       if (mode !== Mode.Driver) return { mx: 0, my: 0, throttle: 0, steer: 0, aim };
       // Touch: the thumb points where to go, as on foot (game/pointDrive.ts).

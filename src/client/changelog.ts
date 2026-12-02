@@ -4,6 +4,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 22, date: '2026-12-02', title: 'Shotgun riding', items: [
+    'In the passenger seat you can fire long guns too: shotguns, rifles, the sniper rifle.',
+    'Passengers can turn right round and shoot out of the back window at whoever\'s chasing you. The driver still can\'t fire behind.',
+  ] },
   { id: 21, date: '2026-12-02', title: 'Stairs to the roof', items: [
     'Every building two storeys or taller that isn\'t a house now has stairs in a back corner, up to a door on the roof.',
     'Walk in off the street and up onto the roof, or land a helicopter up there and take the stairs down.',
