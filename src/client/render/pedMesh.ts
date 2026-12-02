@@ -6,8 +6,10 @@ import { visibleHair } from '../../shared/packs/hairstyles';
 import { hash32 } from '../../shared/math';
 import { CHARACTER_LOOKS, type CharLook, HAIR, PEDS, SHOES, WEAPONS } from '../../shared/packs';
 import { WORLD } from '../../shared/world/worldSpec';
+import { FORE, handOf, POLE_L, POLE_R, reach, relax, SHOULDER_L, SHOULDER_R, UPPER } from './armIk';
 import { weaponGlb } from './models';
 import { weaponModel } from './weaponMesh';
+import { type HoldInfo, holdInfo, makePose, type Pose, weaponPose } from './weaponPose';
 
 /** How large people are drawn against life (WorldSpec.pedScale; larger than life so they read from
  *  the air). The world is installed before any render code loads. */
@@ -53,25 +55,21 @@ function release(part: Part): void {
 }
 
 const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
-/** Where the hand grips the weapon, by how it's held (in body space; x forward, z to the right),
- *  and its pitch: armed peds hold the right arm out front, so pistols sit in that hand and long guns
- *  reach back to the shoulder; melee weapons and throwables hang at the side, pointing down a little. */
-const HOLD: Record<string, { at: [number, number, number]; pitch: number }> = {
-  one: { at: [0.56, 1.47, 0.34], pitch: 0 },
-  two: { at: [0.5, 1.42, 0.3], pitch: 0 },
-  heavy: { at: [0.42, 1.3, 0.3], pitch: 0 },
-  fist: { at: [0.04, 0.92, 0.34], pitch: -0.7 },
-  throw: { at: [0.04, 0.92, 0.34], pitch: 0 },
-};
 
 export interface PedView {
   dispose(): void;
   root: THREE.Group;
   body: THREE.Group;
   legL: THREE.Mesh; legR: THREE.Mesh;
+  /** Upper arms, hung from the shoulders; each forearm (with its hand) hangs from its elbow. */
   armL: THREE.Mesh; armR: THREE.Mesh;
+  foreL: THREE.Mesh; foreR: THREE.Mesh;
   /** Holds the weapon model in the hand (empty when unarmed). */
   gun: THREE.Group;
+  /** How the held weapon is held (weaponPose.ts), and the pose it's in now (eased toward each
+   *  frame's), when one is drawn. */
+  hold?: HoldInfo | null;
+  pose?: Pose;
   /** On the back: a weapon's pack (the flamethrower's fuel tanks), when it has one. */
   pack: THREE.Group;
   weapon: number;
@@ -130,7 +128,8 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
     return parts;
   });
   const legGeo = cached(`l:${bottom}:${shoes}`, () => [cbox(0.17, 0.78, 0.17, 0, -0.39, 0, bottom), cbox(0.25, 0.09, 0.16, 0.04, -0.82, 0, shoes)]);
-  const armGeo = cached(`a:${top}:${skin}`, () => [cbox(0.13, 0.5, 0.13, 0, -0.25, 0, top), cbox(0.11, 0.13, 0.11, 0, -0.56, 0, skin)]);
+  const armGeo = cached(`u:${top}`, () => [cbox(0.13, UPPER + 0.02, 0.13, 0, -UPPER / 2, 0, top)]);
+  const foreGeo = cached(`f:${top}:${skin}`, () => [cbox(0.12, FORE - 0.06, 0.12, 0, -(FORE - 0.06) / 2, 0, top), cbox(0.11, 0.13, 0.11, 0, -FORE, 0, skin)]);
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
@@ -144,7 +143,15 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
   const legL = mesh(legGeo), legR = mesh(legGeo);
   legL.position.set(0, 0.86 * S, -0.11 * S); legR.position.set(0, 0.86 * S, 0.11 * S);
   const armL = mesh(armGeo), armR = mesh(armGeo);
-  armL.position.set(0, 1.47 * S, -0.34 * S); armR.position.set(0, 1.47 * S, 0.34 * S);
+  armL.position.copy(SHOULDER_L).multiplyScalar(S); armR.position.copy(SHOULDER_R).multiplyScalar(S);
+  const forearm = (arm: THREE.Mesh) => {
+    const m = new THREE.Mesh(foreGeo.geometry, mat);
+    m.castShadow = true;
+    m.position.set(0, -UPPER * S, 0);
+    arm.add(m);
+    return m;
+  };
+  const foreL = forearm(armL), foreR = forearm(armR);
   const gun = new THREE.Group();
   gun.visible = false;
   body.add(gun);
@@ -155,8 +162,8 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
   body.add(pack);
   const build = look.build ?? 1;
   body.scale.set(build, 1, build);
-  const parts = [bodyGeo, legGeo, armGeo];
-  return { root, body, legL, legR, armL, armR, gun, pack, weapon: -1, phase: (h % 100) / 16, deadT: 0, hop: 0,
+  const parts = [bodyGeo, legGeo, armGeo, foreGeo];
+  return { root, body, legL, legR, armL, armR, foreL, foreR, gun, pack, weapon: -1, phase: (h % 100) / 16, deadT: 0, hop: 0,
     dispose() { root.removeFromParent(); for (const part of parts.splice(0)) release(part); } };
 }
 
@@ -168,18 +175,18 @@ export function setPedWeapon(v: PedView, wi: number): void {
   v.pack.clear();
   if (spec && weaponGlb(`${spec.id}_pack`)) v.pack.add(weaponModel(`${spec.id}_pack`, []));
   v.gun.visible = !!spec?.model && spec.size > 0;
+  v.hold = null;
+  v.pose = undefined; // a new weapon starts straight in its own pose
   if (!spec?.model || !v.gun.visible) return;
   // The ped is drawn larger than life (S), so its weapon is too.
-  const hold = HOLD[spec.kind === 'melee' ? 'fist' : spec.hold] ?? HOLD.one;
   const model = weaponModel(spec.id, spec.model);
   v.gun.add(model);
-  v.gun.position.set(hold.at[0] * S, hold.at[1] * S, hold.at[2] * S);
-  v.gun.rotation.z = hold.pitch;
   v.gun.scale.setScalar(S);
   // The muzzle: the model's front tip (it points along +x), where shots leave it.
   const box = new THREE.Box3();
   model.traverse((o) => { if ((o as THREE.Mesh).geometry) { const g = (o as THREE.Mesh).geometry; g.computeBoundingBox(); box.union(g.boundingBox!); } });
   v.muzzle = box.isEmpty() ? null : new THREE.Vector3(box.max.x, (box.min.y + box.max.y) / 2, (box.min.z + box.max.z) / 2);
+  v.hold = holdInfo(spec, box);
 }
 
 /** Where a ped's held weapon's muzzle is in the world right now (the scene's x, height, y), or
@@ -199,66 +206,104 @@ export function ridePed(v: PedView, lean: number, aiming: boolean): void {
   const b = v.body;
   v.deadT = 0;
   b.position.y = 0;
-  b.rotation.z = -lean;
+  b.rotation.set(0, 0, -lean);
   v.legL.rotation.z = v.legR.rotation.z = 1.3 + lean * 0.6;
   v.legL.rotation.x = -0.12; v.legR.rotation.x = 0.12;
-  v.armL.rotation.z = 1.0 + lean * 0.8;
-  v.armL.rotation.x = 0.25;
-  v.armR.rotation.z = aiming || (v.gun.visible && v.weapon >= 0 && WEAPONS[v.weapon].kind !== 'melee') ? Math.PI / 2 + lean : 1.0 + lean * 0.8;
+  relax(v.armL, v.foreL); relax(v.armR, v.foreR);
+  v.armL.rotation.set(0.25, 0, 1.0 + lean * 0.8);
+  v.armR.rotation.set(-0.25, 0, 1.0 + lean * 0.8);
+  const gun = v.hold && v.gun.visible && v.hold.grip !== 'bat' && v.hold.grip !== 'blade' && v.hold.grip !== 'stab' && v.hold.grip !== 'throw';
+  if (aiming && gun) {
+    // One hand off the bars, pointing it ahead (the other keeps the bike going).
+    TARGET.g.set(0.55, 1.42, 0.28); TARGET.q.identity(); TARGET.left = false;
+    place(v, TARGET);
+  } else gunInHand(v, 0);
+}
+
+/** This frame's pose for the weapon, before easing. */
+const TARGET = makePose();
+const inv = new THREE.Quaternion(), at = new THREE.Vector3(), turn = new THREE.Quaternion(), other = new THREE.Vector3();
+
+/** Puts the weapon at a pose (aim frame: the root's, whatever the body is doing) and bends the
+ *  arms onto it: the gun hand on the grip, the other on its support when both hold it. */
+function place(v: PedView, p: Pose): void {
+  inv.copy(v.body.quaternion).invert();
+  at.copy(p.g).applyQuaternion(inv);
+  turn.copy(inv).multiply(p.q);
+  v.gun.position.copy(at).multiplyScalar(S);
+  v.gun.quaternion.copy(turn);
+  reach(v.armR, v.foreR, SHOULDER_R, at, POLE_R);
+  if (p.left && v.hold?.support) reach(v.armL, v.foreL, SHOULDER_L, other.copy(v.hold.support).applyQuaternion(turn).add(at), POLE_L);
+}
+
+/** Eases the held pose toward this frame's (`quick`: raising to fire or mid-blow), turns the body
+ *  into it and places the weapon and arms. */
+function holdWeapon(v: PedView, dt: number, target: Pose, quick: boolean): void {
+  const p = v.pose ??= { g: target.g.clone(), q: target.q.clone(), yaw: target.yaw, left: target.left };
+  const k = 1 - Math.exp(-dt * (quick ? 30 : 10));
+  p.g.lerp(target.g, k);
+  p.q.slerp(target.q, k);
+  p.yaw += (target.yaw - p.yaw) * k;
+  p.left = target.left;
+  v.body.rotation.y = p.yaw;
+  place(v, p);
+}
+
+/** The weapon in the gun hand wherever the arm is (down, dead, hands up, on the bars): pointing the
+ *  body's way, tipped up by `pitch`. */
+function gunInHand(v: PedView, pitch: number): void {
+  if (!v.gun.visible) return;
+  handOf(v.armR, v.foreR, v.gun.position, S);
+  v.gun.rotation.set(0, 0, pitch);
+}
+
+/** Bare fists: both up in a guard, the striking one (swingSide) punching out and back. */
+function punch(v: PedView, u: number): void {
+  const out = Math.sin(Math.PI * u), side = (v.swingSide ?? 1) < 0 ? -1 : 1;
+  for (const s of [1, -1]) {
+    const t = s === side ? out : 0;
+    other.set(0.22 + 0.42 * t, 1.3 + 0.15 * t, s * (0.22 - 0.12 * t));
+    if (s > 0) reach(v.armR, v.foreR, SHOULDER_R, other, POLE_R);
+    else reach(v.armL, v.foreL, SHOULDER_L, other, POLE_L);
+  }
+  // The punching shoulder drives forward.
+  v.body.rotation.y = side * 0.3 * out;
 }
 
 /** Poses the ped for this frame. speed in m/s. */
 export function animatePed(v: PedView, dt: number, speed: number, aiming: boolean, down: boolean, dead: boolean, busy: boolean, hands = false): void {
   const b = v.body;
+  relax(v.armL, v.foreL); relax(v.armR, v.foreR);
   if (dead || down) {
     v.deadT = Math.min(1, v.deadT + dt * 5);
-    b.rotation.z = -Math.PI / 2 * v.deadT;
+    b.rotation.set(0, 0, -Math.PI / 2 * v.deadT);
     b.position.y = 0.3 * v.deadT;
     v.legL.rotation.z = v.legR.rotation.z = 0;
     v.armL.rotation.z = 0.5; v.armR.rotation.z = -0.3;
+    gunInHand(v, 0);
     return;
   }
   v.deadT = 0;
-  b.rotation.z = 0;
-  b.rotation.y = 0; // (a blow twists the body: see blow())
+  b.rotation.set(0, 0, 0); // (holding a weapon or throwing a blow turns it)
   b.position.y = busy ? -0.55 : 0;
   v.legL.rotation.x = v.legR.rotation.x = 0;
   v.phase += dt * Math.min(speed, 8) * 2.1;
   const swing = Math.min(1, speed / 2) * 0.7;
   const s = Math.sin(v.phase) * swing;
   v.legL.rotation.z = s; v.legR.rotation.z = -s;
-  const armed = v.gun.visible && v.weapon >= 0 && WEAPONS[v.weapon].kind !== 'melee';
-  const twoHanded = armed && (WEAPONS[v.weapon].hold === 'two' || WEAPONS[v.weapon].hold === 'heavy');
+  // Arms swing with the stride, each elbow bending more as it comes forward.
+  v.armL.rotation.z = -s; v.armR.rotation.z = s;
+  v.foreL.rotation.z = 0.12 + Math.max(0, -s) * 0.6; v.foreR.rotation.z = 0.12 + Math.max(0, s) * 0.6;
   if (hands) {
     // Held up: both hands raised, a little forward and apart.
-    v.armL.rotation.z = v.armR.rotation.z = 2.75;
-    v.armL.rotation.x = -0.25; v.armR.rotation.x = 0.25;
-  } else if (aiming || armed) {
-    v.armR.rotation.z = Math.PI / 2;
-    v.armL.rotation.z = twoHanded ? Math.PI / 2.3 : -s;
-    v.armL.rotation.x = twoHanded ? 0.5 : 0;
-  } else {
-    v.armL.rotation.z = -s; v.armR.rotation.z = s;
-    v.armL.rotation.x = 0;
-  }
-  if (!hands) v.armR.rotation.x = 0;
-  if (v.swingT && v.swingT > 0) blow(v, dt);
-}
-
-/** A melee blow: a straight jab out and back (fists, alternating arms; knives and machetes from
- *  the weapon hand), or a two-handed sweep across the body (a bat). */
-function blow(v: PedView, dt: number): void {
-  v.swingT = Math.max(0, (v.swingT ?? 0) - dt);
-  const u = 1 - v.swingT / SWING_TIME, out = Math.sin(Math.PI * u);
-  const hold = v.weapon >= 0 ? WEAPONS[v.weapon].hold : 'fist';
-  if (hold === 'two') {
-    // Wind up behind, sweep through to the front.
-    v.armL.rotation.z = v.armR.rotation.z = Math.PI / 2.2;
-    v.armL.rotation.x = v.armR.rotation.x = 1.2 - 2.4 * u;
-    v.body.rotation.y = 0.5 - u;
+    v.armL.rotation.set(-0.25, 0, 2.75); v.armR.rotation.set(0.25, 0, 2.75);
+    v.foreL.rotation.z = v.foreR.rotation.z = 0;
+    gunInHand(v, Math.PI / 2);
     return;
   }
-  const arm = hold === 'fist' && (v.swingSide ?? 1) < 0 ? v.armL : v.armR;
-  arm.rotation.z = (Math.PI / 2) * (0.35 + 0.65 * out);
-  v.body.rotation.y = (arm === v.armL ? 0.25 : -0.25) * out;
+  const blowing = !!v.swingT && v.swingT > 0;
+  if (blowing) v.swingT = Math.max(0, v.swingT! - dt);
+  const u = blowing ? 1 - v.swingT! / SWING_TIME : null;
+  if (v.hold && v.gun.visible) holdWeapon(v, dt, weaponPose(v.hold, aiming, s, u, TARGET), aiming || u !== null);
+  else if (u !== null) punch(v, u);
 }

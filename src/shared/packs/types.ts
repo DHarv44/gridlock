@@ -219,6 +219,11 @@ export interface WeaponSpec {
   knockback?: number;
   stagger?: number;
   hold: 'fist' | 'one' | 'two' | 'heavy' | 'throw';
+  /** Where the other hand holds it, metres along the model from the grip (+ toward the muzzle);
+   *  left out, it's worked out from the hold and the model's length. */
+  support?: number;
+  /** Carried on the shoulder rather than at the hip (a rocket launcher). */
+  shoulder?: boolean;
   vehicleOnly?: boolean;
   driveBy?: boolean;       // usable from a car window
   /** Display length of the held mesh in metres (0 = nothing in the hand). */
