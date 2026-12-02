@@ -10,7 +10,9 @@ import { Rng } from './rng';
 /** `title` / `artist` come from the station's tracks.json; without them the file name stands in. */
 export interface RadioTrack { file: string; dur: number; title?: string; artist?: string; album?: string }
 export interface StationList { songs: RadioTrack[]; ads: RadioTrack[] }
-export interface RadioListing { now: number; stations: Record<string, StationList> }
+/** `salt`: picked afresh each time the server starts and shared by everyone on it; it decides the
+ *  station each car's radio comes tuned to, so a restart doesn't put every car back on the same one. */
+export interface RadioListing { now: number; salt: number; stations: Record<string, StationList> }
 export interface OnAir { file: string; dur: number; offset: number; endsAt: number; ad: boolean }
 
 /** The broadcast has been running since 1 Jan 2026 (Unix seconds). */

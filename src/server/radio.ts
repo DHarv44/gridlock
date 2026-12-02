@@ -13,6 +13,9 @@ import { audioDuration } from './audioDuration';
 
 const TYPES: Record<string, string> = { '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav' };
 
+/** A new one each time the server starts: which station each car comes tuned to (RadioListing). */
+const SALT = Math.floor(Math.random() * 2 ** 32) >>> 0;
+
 const rootOf = (u: Universe) => resolve(process.cwd(), u.contentDir, 'radio');
 
 function folders(u: Universe): Record<string, string> {
@@ -80,7 +83,7 @@ export function radioRoutes(req: IncomingMessage, res: ServerResponse, url: URL,
     // `now` lets clients line their clocks up with the server's, so everyone hears the same moment.
     const u = universes.get(url.searchParams.get('u') ?? '');
     if (!u) { res.writeHead(404).end(); return true; }
-    const body: RadioListing = { now: Date.now(), stations: playlists(u) };
+    const body: RadioListing = { now: Date.now(), salt: SALT, stations: playlists(u) };
     res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
     res.end(JSON.stringify(body));
     return true;

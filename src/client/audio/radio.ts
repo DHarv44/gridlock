@@ -54,6 +54,8 @@ export class Radio {
   /** Bumped whenever the decks are reset, so a load that finishes afterwards bows out. */
   private gen = 0;
   private stations: Record<string, StationList> = {};
+  /** The server's (RadioListing): which station each car comes tuned to. */
+  private salt = 0;
   private clock = new RadioClock();
   private display = new RadioDisplay();
   /** The car you're in: -1 = off, else index into RADIO. */
@@ -107,7 +109,11 @@ export class Radio {
 
   /** Fetches the playlists and lines our clock up with the server's. */
   private async load(): Promise<void> {
-    try { this.stations = ((await (await fetch(`/api/radio?u=${encodeURIComponent(UNIVERSE.id)}`)).json()) as RadioListing).stations; } catch { /* offline: no radio */ }
+    try {
+      const list = (await (await fetch(`/api/radio?u=${encodeURIComponent(UNIVERSE.id)}`)).json()) as RadioListing;
+      this.stations = list.stations;
+      this.salt = list.salt >>> 0;
+    } catch { /* offline: no radio */ }
     await this.clock.sync();
   }
 
@@ -122,7 +128,7 @@ export class Radio {
       this.vehicle = vehicle;
       this.inVehicle = true;
       this.live = -1;
-      this.station = this.retuned.get(vehicle) ?? this.onAirFrom(carStation(vehicle));
+      this.station = this.retuned.get(vehicle) ?? this.onAirFrom(carStation(vehicle, this.salt));
       this.tune();
     } else if (!vehicle && this.inVehicle) {
       // Out of the car: Snotify, if it was playing (through the car or not), carries on from the phone.

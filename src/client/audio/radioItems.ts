@@ -3,9 +3,11 @@
 import { RADIO, UNIVERSE } from '../../shared/packs';
 import type { OnAir } from '../../shared/radioSchedule';
 
-/** The station a car's radio comes tuned to: scrambled from its id, so neighbouring cars differ. */
-export function carStation(vid: number): number {
-  let h = Math.imul(vid ^ (vid >>> 16), 0x45d9f3b);
+/** The station a car's radio comes tuned to: scrambled from its id, so neighbouring cars differ, and
+ *  the server's `salt`, so it changes each time the server starts. */
+export function carStation(vid: number, salt: number): number {
+  const v = (vid ^ salt) >>> 0;
+  let h = Math.imul(v ^ (v >>> 16), 0x45d9f3b);
   h = Math.imul(h ^ (h >>> 16), 0x45d9f3b);
   return ((h ^ (h >>> 16)) >>> 0) % Math.max(1, RADIO.length);
 }
