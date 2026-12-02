@@ -25,7 +25,7 @@ import { updateBurnouts } from './game/systems/burnout';
 import { updateOverheat } from './game/systems/overheat';
 import { devTeleport } from './game/systems/ways';
 import { towStatus, updateTowing } from './game/systems/towing';
-import { callCar, updateDeliveries } from './game/systems/carDelivery';
+import { callCar, ensureOwned, updateDeliveries } from './game/systems/carDelivery';
 import { updateBuses } from './game/systems/buses';
 import { updateTrains } from './game/systems/trains';
 import { CardTables } from './game/systems/cardTables';
@@ -223,6 +223,7 @@ export class Room {
     equipStart(ped);
     if (resume) { ped.body.angle = resume.angle; resumeVehicle(w, pl, ped, resume, this.code); }
     w.players.set(pl.id, pl);
+    ensureOwned(w, pl);
     pl.send({ t: 'welcome', id: pl.id, room: this.code, seed: w.seed, maxPlayers: RULES.maxPlayers } satisfies S2C);
     this.sendSave(pl);
     this.sendProfile(pl);

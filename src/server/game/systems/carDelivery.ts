@@ -4,6 +4,7 @@
 import { VEHICLES } from '../../../shared/packs';
 import { emptyControls, newBody } from '../../../shared/sim/physics';
 import { parkingFits } from '../ai/parking';
+import { removeVehicle, spawnVehicle } from '../factory';
 import type { Player } from '../entities';
 import type { Registration } from '../vehicleRegistry';
 import type { World } from '../world';
@@ -23,6 +24,27 @@ export function canDeliver(w: World, r: Registration): boolean {
   const car = w.registry.liveVehicle(r.vin);
   return !r.taken && !r.holder && r.towReservation === undefined && !car?.towedBy &&
     !car?.wrecked && !(car && (car.burning >= 0 || car.seats.some(Boolean)));
+}
+
+/** On joining: every car your character owns (its garage) has a registration in this room, kept in
+ *  storage, so a new room or one whose save was lost still has them to bring you. */
+export function ensureOwned(w: World, pl: Player): void {
+  const owner = 'player:' + pl.ownerKey;
+  const have = new Map<string, number>();
+  for (const r of w.registry.owned(owner) ?? []) have.set(r.model, (have.get(r.model) ?? 0) + 1);
+  for (const vi of pl.garage) {
+    const spec = VEHICLES[vi];
+    if (!spec) continue;
+    const n = have.get(spec.id) ?? 0;
+    if (n > 0) { have.set(spec.id, n - 1); continue; }
+    // Registered, then put straight into storage: no car appears anywhere until it's called for.
+    const car = spawnVehicle(w, vi, 1, 1, 0, -1, { owner });
+    const record = w.registry.get(car);
+    if (!record) { removeVehicle(w, car); continue; }
+    w.registry.clearParking(record);
+    record.stored = true;
+    removeVehicle(w, car, true);
+  }
 }
 
 /** Calls a car: `model` a vehicle type you own (the phone), or your latest one (the button). */

@@ -4,6 +4,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 19, date: '2026-12-02', title: 'Your cars stay yours', items: [
+    'Cars you buy stay yours after a server restart, and in any room you join: press H or use the phone\'s Cars app and they\'re brought to you.',
+  ] },
   { id: 18, date: '2026-12-02', title: 'Faces in your contacts', items: [
     'Every contact in your phone has a face, in their gang\'s colours: Nico and Lupe in Varrio green, Declan and Danny in Local 9 red, and so on.',
     'The caller\'s face shows big when they ring and while you\'re on the call.',
