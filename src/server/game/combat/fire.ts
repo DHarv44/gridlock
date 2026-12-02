@@ -14,6 +14,8 @@ import { damagePed, damageVehicle, spawnFire } from './damage';
 
 /** Blows on the same person closer together than this (s) count toward a combo. */
 const COMBO_GAP = 1.5;
+/** Stomped on, someone down stays down at least this long (s) more. */
+const STOMP_HOLD = 0.7;
 /** How an NPC's missing share (1 - accuracy) spoils a shot: it widens the weapon's spread by up to
  *  this many times over, and aims each shot up to this far off (rad). */
 const NPC_SPREAD = 2, NPC_AIM_ERR = 0.06;
@@ -144,7 +146,6 @@ function muzzle(w: World, p: Ped, mounted: Vehicle | null, spec: WeaponSpec): { 
 }
 
 function melee(w: World, p: Ped, spec: WeaponSpec, aim: number): void {
-  w.emit(FX.Swing, p.id);
   let best: Ped | null = null, bestD = Infinity;
   w.pedsNear(p.body.x, p.body.y, spec.range + 0.5, (o) => {
     if (o === p || o.dead) return;
@@ -153,8 +154,17 @@ function melee(w: World, p: Ped, spec: WeaponSpec, aim: number): void {
     if (Math.abs(angleDiff(aim, ang)) > spec.spread || d >= bestD) return;
     best = o; bestD = d;
   });
-  if (best) {
-    const o = best as Ped;
+  const target = best as Ped | null;
+  // Someone lying in front of you (fists): a boot comes down on them instead of a punch.
+  if (target && target.down > 0 && spec.stomp) {
+    target.down = Math.max(target.down, STOMP_HOLD);
+    w.emit(FX.Stomp, p.id, target.id);
+    damagePed(w, target, spec.stomp, p.id, { melee: true });
+    return;
+  }
+  w.emit(FX.Swing, p.id);
+  if (target) {
+    const o = target;
     // The blow lands: a shove they reel from (no control while they slide), and a thud.
     const push = spec.knockback ?? 3;
     o.body.vx = Math.cos(aim) * push; o.body.vy = Math.sin(aim) * push;

@@ -28,7 +28,10 @@ me.body.x = (open.x0 + open.x1) / 2; me.body.y = open.y0;
 let mark = spawnPed(w, civ, me.body.x + 1.1, me.body.y, Math.PI);
 mark.ai = null; // stands there and takes it
 const hp0 = mark.hp;
+// Every event as it's emitted (the room clears its list each snapshot, every other tick).
 const fx: number[][] = [];
+const emit = w.emit.bind(w);
+w.emit = (...e: number[]) => { fx.push(e); emit(...e); };
 /** One punch: trigger for a tick facing the mark, then let things play out. */
 const punch = (after = 6) => {
   me.aim = Math.atan2(mark.body.y - me.body.y, mark.body.x - me.body.x);
@@ -36,10 +39,10 @@ const punch = (after = 6) => {
   const x0 = mark.body.x;
   // The trigger goes in with the player's input; tryFire runs in the player tick.
   pl.queue.push([0, 0, 0, 0, 0, me.aim, 1, -1]);
-  room.tick(); fx.push(...w.fx);
+  room.tick();
   me.trigger = false;
   const staggered = (mark.stagger ?? 0) > 0;
-  for (let i = 0; i < after; i++) { pl.queue.push([0, 0, 0, 0, 0, me.aim, 0, -1]); room.tick(); fx.push(...w.fx); }
+  for (let i = 0; i < after; i++) { pl.queue.push([0, 0, 0, 0, 0, me.aim, 0, -1]); room.tick(); }
   return { moved: Math.hypot(mark.body.x - x0, 0), staggered };
 };
 
@@ -58,6 +61,31 @@ const close = () => { mark.body.x = me.body.x + 1.1; mark.body.y = me.body.y; ma
 close(); punch(2);
 close(); punch(2); check(mark.down === 0, 'two in a row: still up');
 close(); punch(1); check(mark.down > 0, 'the third in a row floors them');
+// The snapshot the one hit is sent carries the blow (id-keyed events aren't picked by position).
+const { buildSnapshot } = await import('../src/server/game/systems/snapshot');
+/** Is the last such blow on `pid` kept in the snapshot the one hit is sent? */
+const sent = (pid: number, kind: number) => {
+  const blow = [...fx].reverse().find((e) => e[0] === kind && e[1] === me.id && e[2] === pid);
+  if (!blow) return false;
+  const was = w.fx;
+  w.fx = [blow];
+  const s = buildSnapshot(w, partner) as { fx: number[][] };
+  w.fx = was;
+  return s.fx.includes(blow);
+};
+check(sent(mark.id, FX.Hit), 'the blow reaches the one hit (and everyone round them)');
+// Down: the next blow is a boot, not a punch, and keeps them down.
+{
+  const hpDown = mark.hp, swings = fx.length;
+  close(); mark.down = 0.3;
+  punch(1);
+  const blows = fx.slice(swings);
+  check(blows.some((e) => e[0] === FX.Stomp && e[1] === me.id && e[2] === mark.id) && !blows.some((e) => e[0] === FX.Swing && e[1] === me.id),
+    'someone down gets stomped, not punched');
+  check(Math.abs(hpDown - mark.hp - (fists.stomp ?? 0)) < 0.01 || mark.dead, `the stomp does ${hpDown - mark.hp} (fists: ${fists.stomp})`);
+  check(mark.down > 0.3, `and they stay down (${mark.down.toFixed(2)} s more)`);
+  check(sent(mark.id, FX.Stomp), 'the stomp reaches them too');
+}
 room.leave(partner);
 const hits = Math.ceil(PEDS[civ].hp / fists.damage);
 check(hits <= 7, `a civilian goes down for good in ${hits} punches (was 12)`);
@@ -74,8 +102,8 @@ check(hits <= 7, `a civilian goes down for good in ${hits} punches (was 12)`);
     const pistol = me.weapons[me.wi];
     const before = pistol.ammo + pistol.clip;
     me.fireCd = 0;
-    pl.queue.push([0, 0, 0, 0, 0, aim, 1, -1]); room.tick(); fx.push(...w.fx);
-    pl.queue.push([0, 0, 0, 0, 0, aim, 0, -1]); room.tick(); fx.push(...w.fx);
+    pl.queue.push([0, 0, 0, 0, 0, aim, 1, -1]); room.tick();
+    pl.queue.push([0, 0, 0, 0, 0, aim, 0, -1]); room.tick();
     return pistol.ammo + pistol.clip < before;
   };
   check(!shoot(car.body.angle + Math.PI), 'from a car, a shot behind you is refused');

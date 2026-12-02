@@ -6,9 +6,13 @@ import type { EntityStore } from '../net/entities';
 import type { ChaseCamera } from '../render/camera';
 import type { Effects } from '../render/effects';
 
-/** `swing`: a ped swung a melee weapon (their arm animates); `myPid`: your own ped, whose blows
- *  landing (and blows landing on you) shake the camera a little. */
-export function routeFx(events: number[][], fx: Effects, sound: Sound, store: EntityStore, cam: ChaseCamera, swing: (pid: number) => void = () => {}, myPid = 0,
+/** How peds' bodies answer melee (render/worldView.ts): an arm swinging, flinching from a blow
+ *  landing from (x, y), a boot stamping. */
+export interface MeleeMoves { swing(pid: number): void; flinch(pid: number, x: number, y: number): void; stomp(pid: number): void }
+
+/** `moves`: the bodies' melee animations; `myPid`: your own ped, whose blows landing (and blows
+ *  landing on you) shake the camera. */
+export function routeFx(events: number[][], fx: Effects, sound: Sound, store: EntityStore, cam: ChaseCamera, moves: MeleeMoves | null = null, myPid = 0,
   muzzle: (pid: number) => { x: number; y: number; z: number } | null = () => null): void {
   for (const e of events) {
     switch (e[0]) {
@@ -33,20 +37,25 @@ export function routeFx(events: number[][], fx: Effects, sound: Sound, store: En
       case FX.Blood: fx.blood(e[1], e[2]); break;
       case FX.Splash: fx.splash(e[1], e[2]); sound.play('splash', e[1], e[2]); break;
       case FX.Spark: fx.spark(e[1], e[2]); sound.play('crash', e[1], e[2]); break;
-      case FX.Hit: {
-        // A blow landing: its thud, and a jolt for you if you threw it or took it.
+      case FX.Hit: case FX.Stomp: {
+        // A blow landing: its thud where it lands, the one hit rocked away from it (a stomp: the
+        // boot coming down), and a jolt for you if you threw it or took it.
         const [, by, on, wi] = e;
-        const victim = store.all.get(on);
-        const w = WEAPONS[wi];
-        if (victim && w) sound.play(w.hitSound ?? w.sound, victim.x, victim.y);
-        if (on === myPid) cam.addShake(0.3);
-        else if (by === myPid) cam.addShake(0.12);
+        const victim = store.all.get(on), from = store.all.get(by);
+        if (!victim) break;
+        const stomp = e[0] === FX.Stomp, w = WEAPONS[wi];
+        sound.play(stomp ? 'stomp' : w?.hitSound ?? w?.sound ?? 'punch', victim.x, victim.y);
+        fx.impact(victim.x, victim.y, stomp ? 0.35 : 1.35);
+        if (stomp) moves?.stomp(by);
+        else if (from) moves?.flinch(on, from.x, from.y);
+        if (on === myPid) cam.addShake(stomp ? 0.45 : 0.35);
+        else if (by === myPid) cam.addShake(stomp ? 0.28 : 0.2);
         break;
       }
       case FX.Swing: case FX.Throw: case FX.Horn: {
         const ent = store.all.get(e[1]);
         if (!ent) break;
-        if (e[0] === FX.Swing) swing(e[1]);
+        if (e[0] === FX.Swing) moves?.swing(e[1]);
         // A horn is the vehicle's own (pack field); vehicles without one stay quiet.
         const voice = e[0] === FX.Horn ? VEHICLES[ent.data[2]]?.horn : e[0] === FX.Throw ? 'throw' : 'swing';
         if (voice) sound.play(voice, ent.x, ent.y);

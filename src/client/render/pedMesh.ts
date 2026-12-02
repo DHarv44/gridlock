@@ -82,10 +82,16 @@ export interface PedView {
   /** Throwing a melee blow: seconds left of it, and which arm (fists alternate). */
   swingT?: number;
   swingSide?: number;
+  /** Taking a blow: seconds left of the flinch, and the way it knocks them (in their own frame:
+   *  forward x, sideways z). */
+  flinchT?: number;
+  flinchX?: number; flinchZ?: number;
+  /** Stamping on someone down: seconds left of the stomp. */
+  stompT?: number;
 }
 
-/** How long a melee blow's arm movement takes (s). */
-export const SWING_TIME = 0.24;
+/** How long a melee blow's arm movement takes, a flinch from one, and a stomp (s). */
+export const SWING_TIME = 0.24, FLINCH_TIME = 0.32, STOMP_TIME = 0.42;
 
 interface Colours { skin: string; top: string; bottom: string; hat: string | null; hair: string; shoes: string; style: number }
 
@@ -306,4 +312,25 @@ export function animatePed(v: PedView, dt: number, speed: number, aiming: boolea
   const u = blowing ? 1 - v.swingT! / SWING_TIME : null;
   if (v.hold && v.gun.visible) holdWeapon(v, dt, weaponPose(v.hold, aiming, s, u, TARGET), aiming || u !== null);
   else if (u !== null) punch(v, u);
+  if (v.stompT && v.stompT > 0) { v.stompT = Math.max(0, v.stompT - dt); stomping(v, 1 - v.stompT / STOMP_TIME); }
+  if (v.flinchT && v.flinchT > 0) { v.flinchT = Math.max(0, v.flinchT - dt); flinching(v, 1 - v.flinchT / FLINCH_TIME); }
+}
+
+/** A boot raised and brought down hard: the right leg comes up in front, slams down, the body
+ *  dropping onto it (`u` 0..1 through it). */
+function stomping(v: PedView, u: number): void {
+  const up = u < 0.5 ? Math.sin((u / 0.5) * Math.PI / 2) : u < 0.62 ? 1 - (u - 0.5) / 0.12 : 0;
+  v.legR.rotation.z = 1.15 * up; v.legL.rotation.z = -0.15 * up;
+  const drop = u >= 0.55 && u < 0.85 ? Math.sin(((u - 0.55) / 0.3) * Math.PI) : 0;
+  v.body.rotation.z = -0.12 * up - 0.18 * drop;
+  v.body.position.y -= 0.07 * drop;
+  // Arms out a little for balance.
+  v.armL.rotation.x = -0.35 * up; v.armR.rotation.x = 0.35 * up;
+}
+
+/** Rocked by a blow: snapped away the way it came, then back upright. */
+function flinching(v: PedView, u: number): void {
+  const k = (u < 0.18 ? u / 0.18 : 1 - (u - 0.18) / 0.82) * 0.42;
+  v.body.rotation.z -= (v.flinchX ?? 0) * k;
+  v.body.rotation.x += (v.flinchZ ?? 0) * k;
 }

@@ -12,7 +12,7 @@ import { heightAt } from '../../shared/world/ways';
 import { groundAt } from '../../shared/world/terrain';
 import { putCarLights } from './carLights';
 import type { Effects } from './effects';
-import { animatePed, HIP_H, makePed, muzzleOf, PED_S, type PedView, ridePed, setPedWeapon, SWING_TIME } from './pedMesh';
+import { animatePed, FLINCH_TIME, HIP_H, makePed, muzzleOf, PED_S, type PedView, ridePed, setPedWeapon, STOMP_TIME, SWING_TIME } from './pedMesh';
 import { animateWheelLift, lampMaterial, makeVehicle, showDamage, sirenMats, type VehicleView } from './vehicleMesh';
 import { decodeDamage } from './vehicleDamage';
 import { NpcPicker } from './npcPicker';
@@ -291,6 +291,21 @@ export class WorldView {
   swing(pid: number): void {
     const v = this.peds.get(pid);
     if (v) { v.swingT = SWING_TIME; v.swingSide = -(v.swingSide ?? 1); }
+  }
+
+  /** A blow landed on `pid` from (x, y): they flinch away from it. */
+  flinch(pid: number, x: number, y: number): void {
+    const v = this.peds.get(pid);
+    if (!v) return;
+    // The way the blow travels, in their own frame (they face +x, turned by -angle about y).
+    const r = Math.atan2(v.root.position.z - y, v.root.position.x - x) + v.root.rotation.y;
+    v.flinchT = FLINCH_TIME; v.flinchX = Math.cos(r); v.flinchZ = Math.sin(r);
+  }
+
+  /** `pid` stamps on someone down. */
+  stomp(pid: number): void {
+    const v = this.peds.get(pid);
+    if (v) v.stompT = STOMP_TIME;
   }
 
   private vehicle(e: ViewEntity, dt: number, own: OwnState | null, night: number): void {

@@ -134,6 +134,23 @@ export class Effects {
     }
   }
 
+  /** A melee blow landing at height `z`: a quick pale flash where it connects and a few short
+   *  streaks off it; low down (a stomp), a puff of dust off the pavement too. */
+  impact(x: number, y: number, z: number): void {
+    const g = groundAt(x, y);
+    this.add.spawn({ x, y, z: g + z, size: 0.75, grow: 2, max: 0.07, r: 1, g: 0.95, b: 0.85, a: 0.7 });
+    for (let k = 0; k < 4; k++) {
+      const a = rnd(0, Math.PI * 2), s = rnd(4, 7);
+      this.add.spawn({ x, y, z: g + z, vx: Math.cos(a) * s, vy: Math.sin(a) * s, rot: a, size: 0.07, stretch: 4, max: 0.09, r: 1, g: 0.92, b: 0.8, a: 0.8, drag: 6 });
+    }
+    if (z < 0.6) {
+      for (let k = 0; k < 5; k++) {
+        const a = rnd(0, Math.PI * 2), s = rnd(1, 2.2);
+        this.alpha.spawn({ x, y, z: g + 0.15, vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: 0.4, size: rnd(0.35, 0.55), grow: 1.4, max: rnd(0.4, 0.6), r: 0.55, g: 0.53, b: 0.5, a: 0.35, drag: 3 });
+      }
+    }
+  }
+
   spark(x: number, y: number): void {
     for (let k = 0; k < 8; k++) {
       this.add.spawn({ x, y, z: groundAt(x, y) + 0.8, vx: rnd(-8, 8), vy: rnd(-8, 8), size: 0.18, max: 0.3, r: 1, g: 0.8, b: 0.4, drag: 3 });

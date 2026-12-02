@@ -151,8 +151,9 @@ function sameRow(a: number[], b: number[]): boolean {
   return true;
 }
 
-/** Events keyed by entity id are sent to everyone; the client ignores ids it doesn't know. */
-const ID_EVENTS = new Set<number>([FX.Swing, FX.Horn, FX.Throw]);
+/** Events keyed by entity id are sent to everyone; the client ignores ids it doesn't know. (The
+ *  rest carry a position first, which picks who's near enough to get them.) */
+const ID_EVENTS = new Set<number>([FX.Swing, FX.Horn, FX.Throw, FX.Hit, FX.Stomp]);
 
 function youState(w: World, pl: Player, p: Ped | undefined): YouState {
   const v = p?.vehicle ? w.vehicles.get(p.vehicle) : undefined;

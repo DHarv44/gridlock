@@ -31,7 +31,7 @@ const MODELS: Record<string, WeaponPart[]> = {
 const W = (w: WeaponSpec): WeaponSpec => ({ ...w, model: MODELS[w.id] });
 
 export const WEAPONS: WeaponSpec[] = [
-  W({ id: 'fists', name: 'Fists', kind: 'melee', slot: 0, damage: 9, rate: 2.5, range: 1.3, spread: 0.9, auto: true, clip: 0, reload: 0, vehicleMul: 0.1, price: 0, ammoPrice: 0, ammoBundle: 0, tracer: '#fff', sound: 'punch', hold: 'fist', size: 0 }),
+  W({ id: 'fists', name: 'Fists', kind: 'melee', slot: 0, damage: 9, rate: 2.5, range: 1.3, spread: 0.9, auto: true, clip: 0, reload: 0, vehicleMul: 0.1, price: 0, ammoPrice: 0, ammoBundle: 0, tracer: '#fff', sound: 'punch', stomp: 12, hold: 'fist', size: 0 }),
   W({ id: 'knife', name: 'Bowie Knife', kind: 'melee', slot: 0, damage: 34, rate: 2.2, range: 1.4, spread: 0.8, auto: true, clip: 0, reload: 0, vehicleMul: 0.1, price: 3, ammoPrice: 0, ammoBundle: 0, tracer: '#fff', sound: 'slash', hold: 'one', size: 0.25 }),
   W({ id: 'hatchet', name: 'Hatchet', kind: 'melee', slot: 0, damage: 44, rate: 1.4, range: 1.6, spread: 1.0, auto: true, clip: 0, reload: 0, vehicleMul: 0.4, price: 2, ammoPrice: 0, ammoBundle: 0, tracer: '#fff', sound: 'swing', hold: 'one', size: 0.45 }),
 

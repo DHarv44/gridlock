@@ -222,6 +222,9 @@ export interface WeaponSpec {
   hitSound?: string;
   knockback?: number;
   stagger?: number;
+  /** Melee: someone already down in front of you gets stomped on instead (this much damage), and
+   *  stays down a moment longer (fists). */
+  stomp?: number;
   hold: 'fist' | 'one' | 'two' | 'heavy' | 'throw';
   /** Where the other hand holds it, metres along the model from the grip (+ toward the muzzle);
    *  left out, it's worked out from the hold and the model's length. */
