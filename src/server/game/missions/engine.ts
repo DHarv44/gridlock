@@ -70,6 +70,17 @@ export class Missions {
     return null;
   }
 
+  /** Dev only ("/job id"): starts that job from where you stand, for the first gang it suits. */
+  devJob(pl: Player, id: string): string | null {
+    const i = MISSIONS.findIndex((m) => m.id === id), p = this.w.peds.get(pl.pid);
+    if (i < 0 || !p) return `No job "${id}".`;
+    if (pl.mission) this.drop(pl);
+    const gang = GANGS.includes(MISSIONS[i].giver) ? MISSIONS[i].giver : GANGS[0];
+    const rival = faction(gang).hostile.find((f) => GANGS.includes(f)) ?? '';
+    this.begin(pl, i, gang, rival, this.w.pedPos(p));
+    return null;
+  }
+
   /** A gang gives the player a job over the phone (missions/cell.ts), from where they stand.
    *  `lead`: what's said before the brief (you picking up, or asking for work). `face`: one of
    *  theirs gives it in person instead (systems/faceTalk.ts): who they speak as, and their ped. */

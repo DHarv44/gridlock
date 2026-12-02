@@ -351,6 +351,9 @@ export class Room {
         // Dev only: "/cash n" sets your cash (testing the tables and shops).
         const cash = process.env.GRIDLOCK_DEV ? /^\/cash\s+(\d+)$/.exec(text) : null;
         if (cash) { pl.cash = Math.min(10_000_000, Number(cash[1])); break; }
+        // Dev only: "/job id" starts that job (packs' missions) from where you are.
+        const job = process.env.GRIDLOCK_DEV ? /^\/job\s+(\w+)$/.exec(text) : null;
+        if (job) { const err = this.missions.devJob(pl, job[1]); if (err) pl.send({ t: 'msg', kind: 'info', text: err } satisfies S2C); break; }
         if (text) this.world.broadcast({ t: 'msg', kind: 'chat', text: `${pl.name}: ${text}` } satisfies S2C);
         break;
       }

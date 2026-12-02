@@ -1,4 +1,4 @@
-// The five job types. Each sets up its targets, reports the current objective and decides
+// The job types (a meeting's in missions/meet.ts). Each sets up its targets, reports the current objective and decides
 // pass/fail every tick. What each job is called, pays and targets comes from the mission pack.
 import { dist } from '../../../shared/math';
 import { type MissionKind, MISSIONS, vehicleIndex } from '../../../shared/packs';
@@ -7,6 +7,9 @@ import type { MissionState, Ped, Player } from '../entities';
 import { removeVehicle, unseatPed } from '../factory';
 import type { World } from '../world';
 import { findCurb, findSpot, gangCar, placeName, spawnEscorts, spawnMark, spawnRide } from './helpers';
+import { clearNear, findIndoors, type Indoors } from './indoors';
+import { meet } from './meet';
+import { groundOf } from '../../../shared/world/levels';
 
 export type Outcome = 'run' | 'pass' | 'fail';
 
@@ -21,9 +24,28 @@ export interface KindDef {
 const spec = (st: MissionState) => MISSIONS[st.spec];
 const me = (w: World, pl: Player) => { const p = w.peds.get(pl.pid); return p ? w.pedPos(p) : null; };
 
+/** A job set inside or upstairs (target.where), if there's somewhere to set it. */
+const indoorsFor = (w: World, st: MissionState, from: { x: number; y: number }): Indoors | null => {
+  const s = spec(st), where = s.target?.where;
+  const ind = where ? findIndoors(w, from.x, from.y, s.distance[0], s.distance[1], where === 'upstairs') : null;
+  if (ind) { st.indoors = ind; st.place = ind.place; }
+  return ind;
+};
+
 const hit: KindDef = {
   start(w, _pl, st, from) {
     const s = spec(st);
+    const ind = indoorsFor(w, st, from);
+    if (ind) {
+      // Holed up inside: his muscle round him, and one watching the way in.
+      const mark = spawnMark(w, st, st.rival, ind.spot, s.target?.hpMul ?? 1);
+      for (let k = 0; k < (s.target?.escorts ?? 0); k++) {
+        const e = k === 0 ? clearNear(w, ind, ind.entry.x, ind.entry.y, 3) : clearNear(w, ind, ind.spot.x, ind.spot.y, 3.5);
+        if (e) spawnMark(w, st, st.rival, e, 1);
+      }
+      st.focus = mark.id;
+      return;
+    }
     const at = findSpot(w, from.x, from.y, s.distance[0], s.distance[1]);
     st.place = placeName(w, at.x, at.y);
     const mark = spawnMark(w, st, st.rival, at, s.target?.hpMul ?? 1);
@@ -82,16 +104,20 @@ const steal: KindDef = {
 const courier: KindDef = {
   start(w, _pl, st, from) {
     const s = spec(st);
-    const a = findSpot(w, from.x, from.y, s.distance[0], s.distance[1]);
-    st.place = placeName(w, a.x, a.y);
+    // Waiting for you inside, or up in a flat or office (target.where); else on the street.
+    const ind = indoorsFor(w, st, from);
+    const a = ind?.spot ?? findSpot(w, from.x, from.y, s.distance[0], s.distance[1]);
+    if (!ind) st.place = placeName(w, a.x, a.y);
     st.point = { x: a.x, y: a.y };
-    st.dest = findSpot(w, a.x, a.y, s.distance[0], s.distance[1]);
+    const g = groundOf(a.x, a.y);
+    st.dest = findSpot(w, g.x, g.y, s.distance[0], s.distance[1]);
   },
   tick(w, pl, st) {
     const pos = me(w, pl);
     if (!pos) return 'run';
     const goal = st.stage === 0 ? st.point! : st.dest!;
-    if (dist(pos.x, pos.y, goal.x, goal.y) > 5) return 'run';
+    // Indoors you have to be in the room with it, not through the wall.
+    if (dist(pos.x, pos.y, goal.x, goal.y) > (st.stage === 0 && st.indoors ? 2.5 : 5)) return 'run';
     if (st.stage === 1) return 'pass';
     st.stage = 1;
     return 'run';
@@ -124,10 +150,18 @@ const frenzy: KindDef = {
   progress: (st) => `${st.kills} / ${spec(st).target?.count}`,
 };
 
-export const KINDS: Record<MissionKind, KindDef> = { hit, torch, steal, courier, frenzy };
+export const KINDS: Record<MissionKind, KindDef> = { hit, torch, steal, courier, frenzy, meet };
 
 /** Where the HUD arrow and radar point right now (null = nowhere in particular). */
 export function objectivePoint(w: World, st: MissionState): { x: number; y: number } | null {
+  const p = rawPoint(w, st);
+  // Upstairs (off the map, world/levels.ts): over its building.
+  return p ? groundOf(p.x, p.y) : null;
+}
+
+function rawPoint(w: World, st: MissionState): { x: number; y: number } | null {
+  // The set-up: the way out.
+  if (spec(st).kind === 'meet' && st.stage === 2) return st.indoors ? { x: st.indoors.building.place.x, y: st.indoors.building.place.y } : null;
   if (spec(st).kind === 'steal' && st.stage === 1) return st.dest;
   if (spec(st).kind === 'courier') return st.stage === 0 ? st.point : st.dest;
   if (st.focus) {

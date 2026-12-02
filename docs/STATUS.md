@@ -33,8 +33,9 @@
   raw, ~1.1 KB deflated (≈17 KB/s per player). Server steady state ~1.6 ms/tick with 6 players.
 - Live: https://gridlock-production-8d9b4188.up.railway.app/ (Railway, deploys from GitHub `main`).
 
-- Jobs (2026-11-22): gang payphones (shared/world/gangSpots.ts), five job kinds (server/game/missions:
-  hit, torch, steal, courier, frenzy) with content in packs/missions.ts, gang respect (saved per player,
+- Jobs (2026-11-22): gang payphones (shared/world/gangSpots.ts), six job kinds (server/game/missions:
+  hit, torch, steal, courier, frenzy, meet; hits, pickups and meetings can be set indoors or up in a
+  flat or office, missions/indoors.ts) with content in packs/missions.ts, gang respect (saved per player,
   drives gang hostility), kill-frenzy crates, room modes (free / frag race / money race) in
   server/rounds.ts. `npx tsx scripts/missions.ts` runs every job kind headlessly.
 - Controls (2026-11-23): gamepad via the browser Gamepad API (client/game/gamepad.ts): analog stick

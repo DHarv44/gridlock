@@ -310,6 +310,10 @@ export interface MissionState {
   name: string;
   weapon: number;                 // weapon index handed out for the job, -1 none
   sentKey: string;                // last objective/progress sent to the client
+  /** A job indoors or upstairs: the room or floor it's in (missions/indoors.ts). */
+  indoors?: import('./missions/indoors').Indoors;
+  /** meet: when you sat down with them (world time). */
+  heldT?: number;
 }
 
 export interface Squad {

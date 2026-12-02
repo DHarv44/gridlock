@@ -314,7 +314,7 @@ export interface FactionSpec {
   tags?: string[];        // words they spray on their turf
 }
 
-export type MissionKind = 'hit' | 'torch' | 'steal' | 'courier' | 'frenzy';
+export type MissionKind = 'hit' | 'torch' | 'steal' | 'courier' | 'frenzy' | 'meet';
 
 export interface MissionSpec {
   id: string;
@@ -332,7 +332,10 @@ export interface MissionSpec {
   target?: {
     vehicle?: string;           // steal: vehicle id; torch: vehicle id (else the rival's gang car)
     hpMul?: number;             // hit: toughness multiplier for the mark
-    escorts?: number;           // hit/torch: rival members guarding the target
+    escorts?: number;           // hit/torch: rival members guarding the target; meet: the ambush after it
+    /** hit/courier/meet: the mark, the package or the contact is inside a walk-in place, or up the
+     *  stairs in a flat or office (server missions/indoors.ts). */
+    where?: 'inside' | 'upstairs';
     count?: number;             // frenzy: kills needed
     weapon?: string;            // frenzy: weapon handed out for the duration
   };
@@ -746,7 +749,7 @@ export type LookPart = 'skin' | 'hair' | 'hairStyle' | 'top' | 'bottom' | 'hat';
  *  `rumour` what they've heard (sometimes said after a greeting); `scared` when you're wanted or
  *  have a gun out. A gang's people brief their work with the job kinds, and use `busy`, `nothing`
  *  and `refuse` as on the phone. */
-export type CallSituation = 'intro' | 'hit' | 'torch' | 'steal' | 'courier' | 'frenzy' | 'pass' | 'fail' | 'busy' | 'nothing'
+export type CallSituation = 'intro' | 'hit' | 'torch' | 'steal' | 'courier' | 'frenzy' | 'meet' | 'pass' | 'fail' | 'busy' | 'nothing'
   | 'answer' | 'refuse' | 'nudge' | 'tip' | 'hello' | 'voicemail' | 'greet' | 'rumour' | 'scared';
 /** What you say on your own in a call the server puts together: `pickup` answering your cell,
  *  `payphone` picking up a ringing payphone, `ask` asking for work when you ring someone, `on_it`

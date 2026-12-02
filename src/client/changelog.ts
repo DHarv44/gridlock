@@ -4,6 +4,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 28, date: '2026-12-02', title: 'Jobs indoors and upstairs', items: [
+    'House Call: a rival is hiding out in a flat or office upstairs, with muscle on the stairs. Go up and get him.',
+    'Last Call: a rival soldier is drinking in a bar or club, with company.',
+    'Upstairs Pickup: the package is up in a flat. You have to get up there, into the room with it.',
+    'New kind of job, the meeting: go and hear someone out, indoors or upstairs. Sometimes it\'s a set-up, and you have to get out alive.',
+    'The job arrow points at the building when the job is upstairs, and the objective says which floor.',
+  ] },
   { id: 27, date: '2026-12-02', title: 'Weather', items: [
     'The weather changes every few minutes: clear, cloudy, rain, storms and fog, drifting from one into the next. Everyone in the game sees the same sky.',
     'Clouds dull the sun and soften the shadows. Rain slants down round you (not indoors). Storms bring heavy rain, wind and lightning.',
