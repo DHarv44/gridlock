@@ -125,8 +125,7 @@ export class Radio {
       this.station = this.retuned.get(vehicle) ?? this.onAirFrom(carStation(vehicle));
       this.tune();
     } else if (!vehicle && this.inVehicle) {
-      // Out of the car: the phone's music stops too.
-      this.onPhone(false);
+      // Out of the car: Snotify, if it was playing (through the car or not), carries on from the phone.
       this.vehicle = 0;
       this.inVehicle = false;
       this.target = 0;
