@@ -25,6 +25,7 @@ import { towStatus, updateTowing } from './game/systems/towing';
 import { updateBuses } from './game/systems/buses';
 import { updateTrains } from './game/systems/trains';
 import { CardTables } from './game/systems/cardTables';
+import { Crews } from './game/systems/crews';
 import { dialFriend, meetFriend, sendFriends, updateInvites } from './game/systems/cardInvites';
 import { equipStart, makeAvatar, processPlayers } from './game/systems/players';
 import { updateFires, updateProjectiles } from './game/systems/projectiles';
@@ -126,6 +127,7 @@ export class Room {
     this.robberies = new Robberies(w, this.econ.owners, this.business);
     this.furniture = new StreetFurniture(w);
     this.tables = new CardTables(w, (pl) => this.sendSave(pl));
+    this.crews = new Crews(w);
     for (const [id, amount] of save?.safes ?? []) this.business.safes.set(id, amount);
     this.rounds = new Rounds(save?.mode ?? mode);
     for (const [id, name] of save?.owners ?? []) this.econ.owners.set(id, name);
@@ -152,6 +154,8 @@ export class Room {
   readonly feelings: Feelings;
   /** Players' bags and stashes (game/items). */
   readonly items: Inventory;
+  /** Players' crews (game/systems/crews.ts). */
+  readonly crews: Crews;
   readonly missions: Missions;
   readonly cell: Cell;
   readonly business: Business;
@@ -222,6 +226,7 @@ export class Room {
     pl.send({ t: 'gates', open: this.vaults.open() } satisfies S2C);
     this.furniture.sendTo(pl);
     sendFriends(pl);
+    this.crews.joined();
     w.notify('info', `${name} joined`);
     this.start();
     return pl;
@@ -252,6 +257,7 @@ export class Room {
     this.storeProfile(pl);
     this.items.forget(pl);
     this.missions.drop(pl);
+    this.crews.gone(pl);
     const p = w.peds.get(pl.pid);
     if (p) {
       if (p.vehicle) unseatPed(w, p, false);
@@ -260,6 +266,7 @@ export class Room {
     const car = pl.garageCar ? w.vehicles.get(pl.garageCar) : undefined;
     if (car && !car.seats.some((s) => s)) removeVehicle(w, car, true);
     w.players.delete(pl.id);
+    this.crews.sendAll();
     w.notify('info', `${pl.name} left`);
     this.persist();
     if (!w.players.size) { this.emptySince = Date.now(); this.stop(); }
@@ -382,6 +389,9 @@ export class Room {
         if (err) pl.send({ t: 'msg', kind: 'warn', text: err } satisfies S2C);
         break;
       }
+      case 'crew':
+        if (['invite', 'accept', 'decline', 'leave'].includes(msg.op)) this.crews.handle(pl, msg.op, Number(msg.id));
+        break;
       case 'ping':
         pl.send({ t: 'pong', ts: msg.ts, st: Math.round(this.world.time * 1000) } satisfies S2C);
         if (msg.net) this.noteNet(pl, msg.net);

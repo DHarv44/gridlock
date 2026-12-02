@@ -4,7 +4,7 @@ import type { CharacterProgress, CharacterSave, CharLook } from './packs/charact
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 33;
+export const PROTOCOL_VERSION = 34;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
 export const FULL_SNAP_EVERY = 30;
 
@@ -82,6 +82,9 @@ export type C2S =
   /** Firms (server game/firmBook.ts): `list` asks for yours and those for sale nearby. */
   | { t: 'firm'; op: 'list' | 'buy' | 'sell'; id?: number }
   | { t: 'item'; op: ItemOp; slot?: number; n?: number; to?: number; price?: number; vid?: number }
+  /** Your crew (server systems/crews.ts): ask another player (`id`) to join it, say yes or no to
+   *  the player who asked you, or leave it. */
+  | { t: 'crew'; op: 'invite' | 'accept' | 'decline' | 'leave'; id?: number }
   /** At a card or casino table (world/tables.ts, server systems/cardTables.ts): `sit` (table id,
    *  n: your buy-in at poker), `leave`, or a play: `op` the move, `n`/`m` amounts or choices, `k`
    *  card indexes, `s` a name (a bet, a cheat); `bets`: several at once (roulette: [kind, number,
@@ -240,6 +243,11 @@ export type S2C =
   | { t: 'talk'; via: TalkVia; parts: [string, string, number][]; ped?: number }
   /** People (packs/calls.ts PEOPLE_CONTACTS) whose number you have. */
   | { t: 'people'; ids: string[] }
+  /** The other players in the room, for your phone's contacts: [player id, name, colour, 1 if in
+   *  your crew, 1 if they've asked you to join theirs]. Resent whenever any of it changes. */
+  | { t: 'crew'; list: [number, string, string, number, number][] }
+  /** A player asking you to join their crew. */
+  | { t: 'crewAsk'; from: number; name: string }
   /** A car's radio was retuned (by anyone riding in it), or you got into a car someone retuned:
    *  its station (-1 off). Everybody in the car hears the same broadcast. */
   | { t: 'radio'; vid: number; station: number }

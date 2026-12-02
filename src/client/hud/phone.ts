@@ -7,11 +7,12 @@ import { CALLERS, FACTIONS, GANG_CALLERS, GANGS, RESPECT } from '../../shared/pa
 import type { S2C, YouState } from '../../shared/protocol';
 import type { NavCmd } from '../game/input';
 import { BagApp, type ItemSend } from './phoneBag';
+import { CrewApp, type CrewSend, PLAYER } from './phoneCrew';
 import { firmsApp, homesApp } from './phoneMarket';
 import { Keypad } from './phoneKeypad';
 import type { SnotifyApp } from './snotify';
 
-type Screen = 'home' | 'contacts' | 'messages' | 'read' | 'voicemail' | 'bank' | 'bag' | 'homes' | 'firms' | 'keypad' | 'snotify' | 'ring' | 'talk';
+type Screen = 'home' | 'contacts' | 'messages' | 'read' | 'voicemail' | 'bank' | 'bag' | 'homes' | 'firms' | 'keypad' | 'snotify' | 'ring' | 'talk' | 'player';
 export interface Text { from: string; body: string; read: boolean; at: string }
 type Parts = [string, string, number][];
 interface Voicemail { from: string; parts: Parts; heard: boolean; at: string }
@@ -53,15 +54,20 @@ export class Phone {
   private keys = (e: KeyboardEvent) => this.onKey(e);
   /** Sends answer / decline / dial to the server; `ring` plays the ringtone. */
   send: (m: { t: 'call'; accept: boolean } | { t: 'dial'; gang: string } | { t: 'cheat'; number: string } | { t: 'home'; op: 'buy' | 'sell'; id: number }
-    | { t: 'firm'; op: 'list' | 'buy' | 'sell'; id?: number } | Parameters<ItemSend>[0]) => void = () => {};
+    | { t: 'firm'; op: 'list' | 'buy' | 'sell'; id?: number } | Parameters<ItemSend>[0] | Parameters<CrewSend>[0]) => void = () => {};
   private keypad = new Keypad();
   /** The housing market and firms (hud/phoneMarket.ts); their `mark` is set by the game. */
   readonly homes = homesApp((m) => this.send(m));
   readonly firms = firmsApp((m) => this.send(m));
   /** Your bag (hud/phoneBag.ts). */
   readonly bag = new BagApp((m) => this.send(m));
+  /** The other players in the room, in your contacts (hud/phoneCrew.ts). */
+  readonly crew = new CrewApp((m) => this.send(m));
   /** The app on screen that runs itself (nav and draw). */
-  private market() { return this.screen === 'homes' ? this.homes : this.screen === 'firms' ? this.firms : this.screen === 'bag' ? this.bag : null; }
+  private market() {
+    const s = this.screen;
+    return s === 'homes' ? this.homes : s === 'firms' ? this.firms : s === 'bag' ? this.bag : s === 'player' ? this.crew : null;
+  }
   /** The music app (hud/snotify.ts), set by the game. */
   snotify: SnotifyApp | null = null;
   ring: () => void = () => {};
@@ -142,6 +148,14 @@ export class Phone {
     if (m.t === 'firms') { this.firms.setList(m.list); if (this.isOpen && this.screen === 'firms') this.draw(); return true; }
     if (m.t === 'bag') { this.bag.set(m); if (this.isOpen && this.screen === 'bag') this.draw(); return false; }
     if (m.t === 'people') { this.people = m.ids; if (this.isOpen && this.screen === 'contacts') this.draw(); return true; }
+    if (m.t === 'crew') { this.crew.set(m.list); if (this.isOpen && (this.screen === 'contacts' || this.screen === 'player')) this.draw(); return true; }
+    if (m.t === 'crewAsk') {
+      // Asked to join a crew: the phone comes out on them, unless it's busy or docked in a car.
+      this.textTone();
+      if (!this.docked && !this.capturing && !this.ringing) { this.crew.open(PLAYER + m.from); this.open('player'); }
+      else this.onText(`${m.name} wants you in their crew`);
+      return true;
+    }
     if (m.t === 'voicemail') {
       this.voicemails.unshift({ from: m.from, parts: m.parts, heard: false, at: this.clock });
       if (this.voicemails.length > 20) this.voicemails.pop();
@@ -186,7 +200,7 @@ export class Phone {
   refresh(): void { if (this.isOpen && this.screen === 'snotify') this.draw(); }
 
   /** For the car's dash (hud/dash): who you can call, your texts, who's ringing; calling someone. */
-  get dashContacts(): { id: string; name: string; color: string }[] { return this.contacts().map((g) => ({ id: g, name: gangName(g), color: gangColor(g) })); }
+  get dashContacts(): { id: string; name: string; color: string }[] { return this.contacts().filter((g) => !g.startsWith(PLAYER)).map((g) => ({ id: g, name: gangName(g), color: gangColor(g) })); }
   get dashTexts(): readonly Text[] { return this.texts; }
   get dashRinging(): { name: string; color: string } | null { return this.ringing ? { name: gangName(this.ringing), color: gangColor(this.ringing) } : null; }
   /** A call on the line (calling, connecting, what they said): who and the words. */
@@ -197,7 +211,7 @@ export class Phone {
 
   private contacts(): string[] {
     const rs = this.you?.rs ?? [];
-    return [...this.people, ...GANGS.filter((_, i) => (rs[i] ?? 0) >= RESPECT.cellAt), ...this.friendList.map(([id]) => id)];
+    return [...this.crew.ids(), ...this.people, ...GANGS.filter((_, i) => (rs[i] ?? 0) >= RESPECT.cellAt), ...this.friendList.map(([id]) => id)];
   }
 
   /** Friends with a card game whose number you have ([id 'friend:…', name]); dialling one asks
@@ -237,7 +251,7 @@ export class Phone {
     if (this.screen === 'keypad' && this.keypad.nav(c)) { this.draw(); return; }
     if (this.screen === 'snotify' && this.snotify) { if (this.snotify.nav(c)) this.draw(); else this.go('home'); return; }
     const market = this.market();
-    if (market) { if (market.nav(c)) this.draw(); else this.go('home'); return; }
+    if (market) { if (market.nav(c)) this.draw(); else this.go(this.screen === 'player' ? 'contacts' : 'home'); return; }
     if (c === 'back') this.back();
     else if (c === 'ok') this.choose();
     else if (n && (c === 'down' || c === 'right')) { this.sel = (this.sel + 1) % n; this.draw(); }
@@ -247,6 +261,7 @@ export class Phone {
   private back(): void {
     if (this.screen === 'ring') { this.decline(); return; }
     if (this.screen === 'read') this.go('messages');
+    else if (this.screen === 'player') this.go('contacts');
     else if (this.screen === 'snotify' && this.snotify?.back()) this.draw();
     else if (this.market()?.nav('back')) this.draw();
     else if (this.screen === 'home' || this.screen === 'talk') this.close();
@@ -256,7 +271,11 @@ export class Phone {
   private choose(): void {
     switch (this.screen) {
       case 'home': this.go(APPS[this.sel].id); break;
-      case 'contacts': { const g = this.contacts()[this.sel]; if (g) this.call(g); break; }
+      case 'contacts': {
+        const g = this.contacts()[this.sel];
+        if (g?.startsWith(PLAYER)) { this.crew.open(g); this.go('player'); } else if (g) this.call(g);
+        break;
+      }
       case 'messages': if (this.texts.length) { this.reading = this.sel; this.go('read'); } break;
       case 'voicemail': {
         const v = this.voicemails[this.sel];
@@ -330,7 +349,11 @@ export class Phone {
       box.innerHTML = head('Contacts');
       const list = this.contacts();
       if (!list.length) box.insertAdjacentHTML('beforeend', '<p class="ph-empty">No numbers yet. Work the payphones for a gang until they trust you with theirs.</p>');
-      list.forEach((g, i) => box.appendChild(row(i, `<i class="ph-dot" style="background:${gangColor(g)}"></i><span>${esc(gangName(g))}</span><em>Call</em>`, () => this.choose())));
+      list.forEach((g, i) => {
+        const p = g.startsWith(PLAYER);
+        const name = p ? this.crew.name(g) ?? '' : gangName(g), color = p ? this.crew.color(g) ?? '#ccc' : gangColor(g);
+        box.appendChild(row(i, `<i class="ph-dot" style="background:${color}"></i><span>${esc(name)}</span><em>${p ? this.crew.tag(g) : 'Call'}</em>`, () => this.choose()));
+      });
     } else if (s === 'messages') {
       box.innerHTML = head('Messages');
       if (!this.texts.length) box.insertAdjacentHTML('beforeend', '<p class="ph-empty">No messages.</p>');
@@ -345,7 +368,7 @@ export class Phone {
     } else if (s === 'bank') {
       const y = this.you;
       box.innerHTML = `${head('Harbor Trust')}<div class="ph-balance"><small>Bank balance</small><b>${$(y?.bank ?? 0)}</b></div><div class="ph-balance"><small>Cash on you</small><b>${$(y?.cash ?? 0)}</b></div><p class="ph-empty">Deposit at any ATM or bank. Banked money is safe if you die or get busted.</p>`;
-    } else if (s === 'homes' || s === 'firms' || s === 'bag') {
+    } else if (s === 'homes' || s === 'firms' || s === 'bag' || s === 'player') {
       this.market()!.draw(box, () => this.draw());
     } else if (s === 'keypad') {
       this.keypad.draw(box, () => this.draw());
