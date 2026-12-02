@@ -28,7 +28,7 @@ export function playTo(w: World, dancer: Ped, fan: Ped): void {
   if (!home || (home.pose !== 'dance' && home.pose !== 'pole')) return;
   if (dancer.ai!.task !== 'stand' && dancer.ai!.task !== 'guard') return;
   const spot = edgeToward(w, home, fan);
-  const post: Post = { x: spot.x, y: spot.y, angle: Math.atan2(fan.body.y - spot.y, fan.body.x - spot.x), pose: 'lap' };
+  const post: Post = { x: spot.x, y: spot.y, angle: Math.atan2(fan.body.y - spot.y, fan.body.x - spot.x), pose: 'lap', doing: 'Dancing for a customer' };
   dancer.ai!.post = post;
   list.push({ dancer, fan, home, post, until: w.time + STAY });
 }

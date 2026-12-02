@@ -72,7 +72,7 @@ export function runStop(w: World, u: Unit, v: Vehicle, courier: Ped): boolean {
   if (courier.vehicle !== v.id || v.seats[0] !== courier.id) return false;
   if (Math.hypot(v.body.x - kerb.x, v.body.y - kerb.y) > 9 || Math.hypot(v.body.vx, v.body.vy) > 1) return false;
   unseatPed(w, courier, true);
-  courier.ai!.post = { x: door.x, y: door.y, angle: Math.atan2(door.y - courier.body.y, door.x - courier.body.x) };
+  courier.ai!.post = { x: door.x, y: door.y, angle: Math.atan2(door.y - courier.body.y, door.x - courier.body.x), doing: 'Making a delivery' };
   setTask(courier, 'stand');
   u.stopUntil = w.time + spec.dwell;
   return hold();

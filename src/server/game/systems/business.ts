@@ -117,7 +117,7 @@ export class Business {
       const x = p.x + Math.cos(a) * 2.4, y = p.y + Math.sin(a) * 2.4;
       const ped = spawnPed(w, archetypeOf(gang), x, y, a + Math.PI);
       ped.persistent = true;
-      ped.ai!.post = { x, y, angle: a + Math.PI };
+      ped.ai!.post = { x, y, angle: a + Math.PI, doing: 'Leaning on a business' };
       setTask(ped, 'stand');
       crew.push(ped.id);
     }

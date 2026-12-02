@@ -19,6 +19,8 @@ const LOOK_S = 6;
 const ODDS = 0.35;
 /** At most this many dancers off the stage at once in a club. */
 const MAX_PER_CLUB = 2;
+/** What a customer sat having one is doing. */
+const GETTING = 'Getting a lap dance';
 
 type Post = NonNullable<NonNullable<Ped['ai']>['post']>;
 interface Lap { dancer: Ped; home: Post; customer: Ped; until: number; room: Interior }
@@ -58,6 +60,7 @@ export class LapDances {
       const left = post && Math.hypot(c.body.x - post.x, c.body.y - post.y) > LEAVE;
       if (!gone && !scared && !left && w.time < l.until) continue;
       if (d.ai && d.ai.post === post) d.ai.post = l.home;
+      if (c.ai?.post?.doing === GETTING) delete c.ai.post.doing;
       // A player's dance seen through: she weighs up giving them her number (systems/dancerNumbers.ts).
       if (!gone && !scared && !left && c.player && spentOn(w, c.player, d, 0, true)) sendFriends(c.player);
       l.until = -1;
@@ -112,6 +115,8 @@ export class LapDances {
     const facing = customer.ai?.post?.angle ?? customer.sitAt?.angle ?? customer.body.angle;
     const x = customer.body.x + Math.cos(facing) * IN_FRONT, y = customer.body.y + Math.sin(facing) * IN_FRONT;
     dancer.ai!.post = { x, y, angle: Math.atan2(customer.body.y - y, customer.body.x - x), pose: 'lap' };
+    // A customer sat at their spot is getting it (the inspect panel says so: game/activity.ts).
+    if (customer.ai?.post && !customer.ai.post.doing) customer.ai.post.doing = GETTING;
     this.laps.push({ dancer, home, customer, until: this.w.time + seconds, room });
   }
 }
