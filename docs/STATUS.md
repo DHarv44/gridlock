@@ -155,7 +155,7 @@
   a fire). Mechanics (verb `mechanic`, placed `late` so nothing else moved: world/placegen.ts
   buildLate) sell each part or the lot, priced by damage × worth (sim/repairs.ts); stopping on the
   pad opens the menu. Duct tape patches engine and parts to 40%, a toolkit to 75% (items' `upTo`),
-  never tyres or bodywork. Parts and dents keep in the registry. Protocol 34 (`vparts`, `vheat`).
+  never tyres or bodywork. Parts and dents keep in the registry. Protocol 35 (`vparts`, `vheat`).
   `npx tsx scripts/vehicle-parts.ts`.
 - Riders on bikes and everyone in an open-top car (Army Jeep, Spyder) are drawn, seated in their
   seats (spec `saddles`, protocol 11); gun trucks (Humvee, MRAP) traverse a roof
