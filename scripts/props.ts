@@ -34,9 +34,9 @@ for (const seed of [RULES.citySeed, 42, 99, 7]) {
       ? g.x + g.span*g.fx - lateral*g.fy : g.y + g.span*g.fy + lateral*g.fx);
     const from = Math.min(...ends), to = Math.max(...ends);
     return zones.get(seg.id)!.some(z => z.side === side && z.from <= from && z.to >= to) &&
-      !paint.get(seg.id)!.some(z => z.side === side && z.from < to && z.to > from);
+      paint.get(seg.id)!.some(z => z.side === side && z.from <= from && z.to >= to);
   });
-  check(entrances > 0 && clearEntrances, `seed ${seed}: ${entrances} driveway openings clear of paint and covered by parking restrictions`);
+  check(entrances > 0 && clearEntrances, `seed ${seed}: ${entrances} driveway openings covered by parking restrictions, the red paint unbroken across them`);
   const valid = signs.every((s, index) => {
     let clear = true;
     props.near(s.x, s.y, 2, i => {

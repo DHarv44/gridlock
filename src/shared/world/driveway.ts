@@ -87,21 +87,9 @@ export function curbZones(map: CityMap) {
   return zones;
 }
 
-/** Paint follows the physical curb, including its ends on either side of a driveway. */
+/** The red paint: every no-parking zone, unbroken (straight across a driveway's mouth too). */
 export function paintedCurbs(map: CityMap) {
-  const paint = new Map(curbZones(map));
-  for (const mouth of drivewayMouths(map)) {
-    const spans = paint.get(mouth.road);
-    if (!spans) continue;
-    paint.set(mouth.road, spans.flatMap(z => {
-      if (z.side !== mouth.side || z.to <= mouth.from || z.from >= mouth.to) return [z];
-      const pieces: CurbZone[] = [];
-      if (z.from < mouth.from) pieces.push({...z, to: mouth.from});
-      if (z.to > mouth.to) pieces.push({...z, from: mouth.to});
-      return pieces;
-    }));
-  }
-  return paint;
+  return curbZones(map);
 }
 
 export function restrictedCurb(map: CityMap, x: number, y: number, length: number) {
