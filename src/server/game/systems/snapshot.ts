@@ -35,6 +35,11 @@ function pedFlags(p: Ped): number {
   if (p.ai && (p.ai.task === 'revive' || p.ai.task === 'extinguish') && p.ai.workT > 0) f |= PF.busy;
   if (p.jumpT > 0) f |= PF.jump;
   if (p.ai?.task === 'surrender') f |= PF.hands;
+  // At their spot and passing the time the way it says: dancing, sitting.
+  const post = p.ai?.post;
+  if (post?.pose && (p.ai!.task === 'stand' || p.ai!.task === 'guard') && Math.abs(p.body.x - post.x) < 0.6 && Math.abs(p.body.y - post.y) < 0.6) {
+    f |= post.pose === 'dance' ? PF.dance : PF.sit;
+  }
   return f;
 }
 

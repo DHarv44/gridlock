@@ -8,6 +8,7 @@ import { CHARACTER_LOOKS, type CharLook, HAIR, PEDS, SHOES, WEAPONS } from '../.
 import { WORLD } from '../../shared/world/worldSpec';
 import { FORE, handOf, POLE_L, POLE_R, reach, relax, SHOULDER_L, SHOULDER_R, UPPER } from './armIk';
 import { weaponGlb } from './models';
+import { dancing, sitting } from './pedPoses';
 import { weaponModel } from './weaponMesh';
 import { type HoldInfo, holdInfo, makePose, type Pose, weaponPose } from './weaponPose';
 
@@ -277,7 +278,8 @@ function punch(v: PedView, u: number): void {
 }
 
 /** Poses the ped for this frame. speed in m/s. */
-export function animatePed(v: PedView, dt: number, speed: number, aiming: boolean, down: boolean, dead: boolean, busy: boolean, hands = false): void {
+export function animatePed(v: PedView, dt: number, speed: number, aiming: boolean, down: boolean, dead: boolean, busy: boolean, hands = false,
+  pose: 'dance' | 'sit' | null = null): void {
   const b = v.body;
   relax(v.armL, v.foreL); relax(v.armR, v.foreR);
   if (dead || down) {
@@ -300,6 +302,7 @@ export function animatePed(v: PedView, dt: number, speed: number, aiming: boolea
   // Arms swing with the stride, each elbow bending more as it comes forward.
   v.armL.rotation.z = -s; v.armR.rotation.z = s;
   v.foreL.rotation.z = 0.12 + Math.max(0, -s) * 0.6; v.foreR.rotation.z = 0.12 + Math.max(0, s) * 0.6;
+  if (pose) { gunInHand(v, 0); if (pose === 'dance') dancing(v, dt); else sitting(v); return; }
   if (hands) {
     // Held up: both hands raised, a little forward and apart.
     v.armL.rotation.set(-0.25, 0, 2.75); v.armR.rotation.set(0.25, 0, 2.75);

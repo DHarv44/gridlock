@@ -466,23 +466,35 @@ export interface ServiceSpec {
 export interface RobberySpec { till: number; fightBack: number }
 
 /** How an enterable place's ground floor is laid out (shared/world/interiors.ts): generated for the
- *  first five, hand-made (packs/interiorPlans.ts) for the rest. */
+ *  first five, hand-made (packs/interiorPlans.ts) for the rest; a pack may name plans of its own. */
 export type InteriorLayout = 'shop' | 'diner' | 'club' | 'saloon' | 'warehouse' | 'kiosk' | 'showroom' | 'bank' | 'precinct' | 'tower' | 'apartments' | 'casino'
   /** Plain buildings' generated ground floors (world/genericInteriors.ts), not for packs to name. */
-  | 'home' | 'flats' | 'office' | 'workshop';
+  | 'home' | 'flats' | 'office' | 'workshop'
+  /** A pack's own hand-made plan (its key in `interiorPlans`). */
+  | (string & {});
+
+/** Furniture a hand-made plan can place. `stage` and `seat` are walked over (drawn, not solid). */
+export type PlanPropKind = 'counter' | 'shelf' | 'table' | 'booth' | 'bar' | 'rack' | 'desk' | 'stool' | 'dance' | 'bench' | 'bars' | 'slots'
+  | 'stage' | 'pole' | 'seat';
+/** How someone placed at a spot passes the time there: dancing on the spot, or sitting. */
+export type PostPose = 'dance' | 'sit';
 
 /** A hand-made ground floor, in metres: `a` across the room from its left inside corner (seen from the
  *  street), `d` in from the front wall. Rects are [a0, a1, d0, d1]. The shell (with the street door)
  *  is added around it. */
 export interface InteriorPlan {
   w: number; d: number;
+  /** The floor's and walls' colours (default: the renderer's for the layout, or a neutral one). */
+  floor?: string; wall?: string;
   walls: { r: [number, number, number, number]; h?: number }[];
-  props: { r: [number, number, number, number]; h: number; kind: 'counter' | 'shelf' | 'table' | 'booth' | 'bar' | 'rack' | 'desk' | 'stool' | 'dance' | 'bench' | 'bars' | 'slots' }[];
+  /** `color`: this piece's own (default: the renderer's for its kind). */
+  props: { r: [number, number, number, number]; h: number; kind: PlanPropKind; color?: string }[];
   counter: [number, number];
   clerk: [number, number];
   /** Who works the counter (a ped archetype); the generated layouts use the clerk. */
   clerkArch?: string;
-  guards?: { at: [number, number]; arch: string }[];
+  /** People kept at spots: `look`, the point they face (default: the street); `pose`, how they stand there. */
+  guards?: { at: [number, number]; arch: string; look?: [number, number]; pose?: PostPose }[];
   /** A strongroom: its door (a gate that explosions open), the room behind it, where the cash lies. */
   vault?: { door: [number, number, number, number]; room: [number, number, number, number]; cash: [number, number][] };
 }

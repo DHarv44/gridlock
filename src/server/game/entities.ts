@@ -46,7 +46,8 @@ export interface Ai {
   tx: number; ty: number;   // goal point
   block: number; corner: number; cdir: 1 | -1; crossing: 'none' | 'waiting' | 'walking';
   drive: DriveState | null;
-  post: { x: number; y: number; angle: number } | null;
+  /** `pose`: how they pass the time once there (dancing, sitting; packs/types PostPose). */
+  post: { x: number; y: number; angle: number; pose?: import('../../shared/packs/types').PostPose } | null;
   squad: number;            // dispatch squad id, 0 none
   crew: number;             // vehicle this ped crews (cops, medics), 0 none
   panicT: number;

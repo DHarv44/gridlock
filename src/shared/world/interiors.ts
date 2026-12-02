@@ -4,6 +4,7 @@
 // do business and the spot where the clerk stands.
 import type { Rect } from '../math';
 import { INTERIOR_PLANS, type InteriorLayout, PROPERTIES, RULES, SERVICES } from '../packs';
+import type { PostPose } from '../packs/types';
 import { type Building, DIR_VEC, Dir, type Lot, type Place } from './cityTypes';
 import { plainLayout } from './buildingUse';
 import { furnish, GENERIC, type GenericLayout } from './genericInteriors';
@@ -11,11 +12,17 @@ import { CORR, floorsFor, type UpperFloor, upperFloors } from './floors';
 import { type Stairwell, stairPlan, stairwell } from './stairs';
 
 export type PropKind = 'counter' | 'shelf' | 'table' | 'booth' | 'bar' | 'rack' | 'desk' | 'stool' | 'dance' | 'bench' | 'bars'
-  | 'lift' | 'stairs' | 'bed' | 'step' | 'stepDown' | 'rail' | 'nosing' | 'nosingDown' | 'piano' | 'slots';
+  | 'lift' | 'stairs' | 'bed' | 'step' | 'stepDown' | 'rail' | 'nosing' | 'nosingDown' | 'piano' | 'slots'
+  | 'stage' | 'pole' | 'seat';
 /** Not solid: drawn on the floor only. */
 export const FLAT_PROPS = new Set<PropKind>(['dance', 'stairs', 'step', 'stepDown', 'nosing', 'nosingDown']);
+/** Not solid, but drawn standing up from the floor: walked onto (a stage) or sat on (a seat). */
+export const STOOD_ON = new Set<PropKind>(['stage', 'seat']);
+/** Whether a prop of this kind stops you walking through it. */
+export const solidProp = (kind: PropKind): boolean => !FLAT_PROPS.has(kind) && !STOOD_ON.has(kind);
 export interface Box { rect: Rect; h: number }
-export interface Prop extends Box { kind: PropKind }
+/** `color`: a plan's own for this piece. */
+export interface Prop extends Box { kind: PropKind; color?: string }
 export interface Spot { x: number; y: number; angle: number }
 
 export interface Interior {
@@ -32,7 +39,7 @@ export interface Interior {
   clerk: Spot;          // where the clerk stands
   /** Who works the counter (ped archetype id); the clerk by default. */
   clerkArch: string;
-  guards: { spot: Spot; arch: string }[];
+  guards: { spot: Spot; arch: string; pose?: PostPose }[];
   /** A business's desk in its back room: where the owner does the books (safe, pay-off, meetings). */
   desk?: Spot;
   /** A strongroom (the bank): its steel door is a gate in the collision world that explosions open. */
@@ -114,11 +121,16 @@ function build(place: Place, property: boolean, building: number, lot: Lot, layo
       const end = r[3] >= plan.d - T ? iD : backOffset + r[3];
       wall(lo, hi, backOffset + r[2], end, h ?? WALL_H);
     }
-    for (const p of plan.props) props.push({ kind: p.kind, rect: R(p.r), h: p.h });
+    for (const p of plan.props) props.push({ kind: p.kind, rect: R(p.r), h: p.h, ...(p.color ? { color: p.color } : {}) });
+    /** Facing from one plan point toward another, as a world angle. */
+    const facing = (from: [number, number], to: [number, number]) => {
+      const a = F.point(left + from[0], backOffset + from[1]), b = F.point(left + to[0], backOffset + to[1]);
+      return Math.atan2(b.y - a.y, b.x - a.x);
+    };
     return {
       place, property, building, layout, room: F.rect(ia0, ia1, T, iD), wallH: WALL_H, walls, props,
       counter: P(plan.counter, F.inward), clerk: P(plan.clerk, front), clerkArch: plan.clerkArch ?? RULES.clerk,
-      guards: (plan.guards ?? []).map((g) => ({ spot: P(g.at, front), arch: g.arch })),
+      guards: (plan.guards ?? []).map((g) => ({ spot: P(g.at, g.look ? facing(g.at, g.look) : front), arch: g.arch, ...(g.pose ? { pose: g.pose } : {}) })),
       ...(plan.vault ? { vault: { door: R(plan.vault.door), room: F.rect(left + plan.vault.room[0], plan.vault.room[1] >= plan.w - T ? ia1 : left + plan.vault.room[1], backOffset + plan.vault.room[2], backOffset + plan.vault.room[3]), cash: plan.vault.cash.map((c) => F.point(left + c[0], backOffset + c[1])) } } : {}),
       floors: [],
     };

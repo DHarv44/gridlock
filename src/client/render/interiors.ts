@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import type { City } from '../../shared/world/cityTypes';
 import { FLAT_PROPS as FLAT, type Interior, type PropKind } from '../../shared/world/interiors';
 import { FLOOR_H, groundOf } from '../../shared/world/levels';
+import { INTERIOR_PLANS } from '../../shared/packs';
 import { WORLD } from '../../shared/world/worldSpec';
 import { setHidden } from './hideable';
 import { Batch, lambert, UNIT } from './instancing';
@@ -25,6 +26,7 @@ const MODERN_PROP: Record<PropKind, string> = {
   counter: '#6e5136', shelf: '#b9bdc2', table: '#7a5a3a', booth: '#a63a3a', bar: '#4a2a1a',
   rack: '#a9773d', desk: '#5f6368', stool: '#2a2a2a', dance: '#7a3aa0', bench: '#7a5a3a', bars: '#4a4e54',
   lift: '#8d949b', stairs: '#6d6a64', bed: '#d9d2c4', piano: '#1e1a18', slots: '#c9a227',
+  stage: '#2a2a30', pole: '#dfe3e8', seat: '#3a2a2a',
   // Stairwells (world/stairs.ts): pale treads going up, dark ones going down, a steel rail between,
   // a bright nosing on every tread so the flights read from above.
   step: '#9c968b', stepDown: '#3a3733', rail: '#5d6166', nosing: '#f1ede4', nosingDown: '#77726a',
@@ -45,12 +47,16 @@ const OLD_PROP: Record<PropKind, string> = {
   counter: '#5a3a22', shelf: '#7a5a3a', table: '#6a4a2e', booth: '#5a3e26', bar: '#4a2a16',
   rack: '#8a6a40', desk: '#5a3e26', stool: '#3e2a1a', dance: '#9a7650', bench: '#6a4a2e', bars: '#3a3836',
   lift: '#6a4a2e', stairs: '#6a4a2e', bed: '#cfc2a2', piano: '#2a1c14', slots: '#8a6a40',
+  stage: '#7a5a3a', pole: '#b8a070', seat: '#5a3e26',
   step: '#9a7a56', stepDown: '#4a3624', rail: '#4a3624', nosing: '#c9a77c', nosingDown: '#6a5038',
 };
 const FLOOR = WORLD.modern ? MODERN_FLOOR : OLD_FLOOR;
 const WALL = WORLD.modern ? MODERN_WALL : OLD_WALL;
 const PROP = WORLD.modern ? MODERN_PROP : OLD_PROP;
 const FELT = '#1f6b3e';
+/** A room's floor and walls: its hand-made plan's own colours, else the layout's, else plain. */
+const floorOf = (i: Interior) => INTERIOR_PLANS[i.layout]?.floor ?? FLOOR[i.layout] ?? '#8f8a80';
+const wallOf = (i: Interior) => INTERIOR_PLANS[i.layout]?.wall ?? WALL[i.layout] ?? '#d8d4cc';
 /** How close (m) outside a walk-in place you must be for it to open up. */
 const NEAR = 3.2;
 
@@ -69,6 +75,7 @@ export class Interiors {
   private steel = new THREE.MeshStandardMaterial({ color: '#7d848c', metalness: 0.7, roughness: 0.35 });
   private dark = new THREE.MeshLambertMaterial({ color: '#3a3e44' });
   private material = lambert();
+  private tint = new THREE.Color();
   private felt: Set<object>;
 
   /** `furnished`: props drawn as models elsewhere (render/gameTables.ts), left out here. The places'
@@ -99,10 +106,10 @@ export class Interiors {
     const box = new Batch(this.unit, this.material);
     const add = (r: Interior['room'], y: number, h: number, color: string) =>
       box.add((r.x0 + r.x1) / 2, y, (r.y0 + r.y1) / 2, r.x1 - r.x0, h, r.y1 - r.y0, color);
-    add(i.room, 0, 0.06, FLOOR[i.layout]);
-    for (const w of i.walls) add(w.rect, 0, i.wallH, WALL[i.layout]);
-    // Game tables (world/tables.ts) wear green baize.
-    for (const p of i.props) if (!this.furnished.has(p)) add(p.rect, FLAT.has(p.kind) ? 0.06 : 0, p.h, p.kind === 'table' && this.felt.has(p) ? FELT : PROP[p.kind]);
+    add(i.room, 0, 0.06, floorOf(i));
+    for (const w of i.walls) add(w.rect, 0, i.wallH, wallOf(i));
+    // Game tables (world/tables.ts) wear green baize; a plan may colour any piece its own way.
+    for (const p of i.props) if (!this.furnished.has(p)) add(p.rect, FLAT.has(p.kind) ? 0.06 : 0, p.h, p.kind === 'table' && this.felt.has(p) ? FELT : p.color ?? PROP[p.kind]);
     box.build(group);
     markBuilding(group, i.place.lot);
     return group;
@@ -162,8 +169,8 @@ export class Interiors {
       group.add(m);
     };
     // The floor slab (a little thicker than the room so it reads as a floor), then walls and furniture.
-    add(fl.rect, -0.25, 0.3, FLOOR[i.layout]);
-    for (const w of fl.walls) add(w.rect, 0, w.h, WALL[i.layout]);
+    add(fl.rect, -0.25, 0.3, floorOf(i));
+    for (const w of fl.walls) add(w.rect, 0, w.h, wallOf(i));
     for (const p of fl.props) add(p.rect, FLAT.has(p.kind) ? 0.05 : 0, Math.max(0.05, p.h), PROP[p.kind]);
     this.scene.add(group);
     markBuilding(group, i.place.lot);
@@ -177,9 +184,16 @@ export class Interiors {
 
   /** The open place's lights, so it isn't a black hole at night. */
   putGlows(layer: ParticleLayer, night: number): void {
-    if (this.open < 0 || night < 0.05) return;
+    if (this.open < 0) return;
     const i = this.city.interiors.find((x) => x.building === this.open);
     if (!i) return;
+    // Stages are lit day and night, in their own colour.
+    for (const p of i.props) {
+      if (p.kind !== 'stage') continue;
+      const c = this.tint.set(p.color ?? PROP.stage), s = p.rect;
+      layer.put((s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2, 0.3, Math.max(s.x1 - s.x0, s.y1 - s.y0) * 1.3, 1, 0, c.r, c.g, c.b, 0.35 + 0.25 * night);
+    }
+    if (night < 0.05) return;
     const r = i.room;
     layer.put((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, 0.08, Math.max(r.x1 - r.x0, r.y1 - r.y0) * 1.1, 1, 0, 1, 0.92, 0.8, 0.45 * night);
   }

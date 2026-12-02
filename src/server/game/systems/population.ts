@@ -9,6 +9,7 @@ import { dist2 } from '../../../shared/math';
 import { flies } from '../../../shared/sim/kinds';
 import { type PedArchetype, PEDS, ROLE_CREWS, RULES, SERVICES, VEHICLES, ZONES, pedIndex, pedWith, vehicleIndex } from '../../../shared/packs';
 import { WORLD } from '../../../shared/world/worldSpec';
+import type { PostPose } from '../../../shared/packs/types';
 import type { Ped } from '../entities';
 import { removePed, removeVehicle, seatPed, spawnPed, spawnVehicle } from '../factory';
 import { setTask } from '../ai/tasks';
@@ -31,7 +32,7 @@ const GANG_CARS = VEHICLES.filter((v) => v.roles.includes('gang')).map((v) => ({
 
 interface FixedSpawn { managed?: boolean; x: number; y: number; angle: number; type: number; veh: number; readyAt: number }
 /** `indoor`: under a roof (a clerk), so it may appear close by; others only out of sight (60 m+). */
-interface FixedGuard { duty?: string; lot?: number; x: number; y: number; angle: number; arch: number; ped: number; readyAt: number; indoor?: boolean }
+interface FixedGuard { duty?: string; lot?: number; x: number; y: number; angle: number; arch: number; ped: number; readyAt: number; indoor?: boolean; pose?: PostPose }
 
 const STANDERS = new Set(['dealer', 'streetwalker', 'guard', 'gang']);
 
@@ -86,7 +87,7 @@ export class Population {
     // A clerk behind every walk-in counter (world/interiors.ts), kept like the services' guards.
     for (const i of w.city.interiors) {
       if (i.clerkArch && !this.residents?.hasCounter(i.place.lot)) this.guards.push({ lot:i.place.lot, duty:w.services?.posts.has(i.place.lot + '/desk') ? 'desk' : undefined, x: i.clerk.x, y: i.clerk.y, angle: i.clerk.angle, arch: pedIndex(i.clerkArch), ped: 0, readyAt: 0, indoor: true });
-      for (const [n, g] of i.guards.entries()) this.guards.push({ lot:i.place.lot, duty:'interior-guard/' + n, x: g.spot.x, y: g.spot.y, angle: g.spot.angle, arch: pedIndex(g.arch), ped: 0, readyAt: 0, indoor: true });
+      for (const [n, g] of i.guards.entries()) this.guards.push({ lot:i.place.lot, duty:'interior-guard/' + n, x: g.spot.x, y: g.spot.y, angle: g.spot.angle, arch: pedIndex(g.arch), ped: 0, readyAt: 0, indoor: true, ...(g.pose ? { pose: g.pose } : {}) });
     }
     for (const place of w.city.services) {
       const spec = SERVICES[place.spec];
@@ -437,7 +438,7 @@ export class Population {
         const np = post ? w.services!.take(post, g.x, g.y) : spawnPed(w, g.arch, g.x, g.y, g.angle);
         if (!np) continue;
         np.persistent = true;
-        np.ai!.post = { x: g.x, y: g.y, angle: g.angle };
+        np.ai!.post = { x: g.x, y: g.y, angle: g.angle, ...(g.pose ? { pose: g.pose } : {}) };
         setTask(np, 'stand');
         g.ped = np.id;
       }

@@ -2,6 +2,7 @@
 import { dist2, rectH, rectW } from '../math';
 import { DISTRICTS, INTERIOR_PLANS, PROPERTIES, SERVICES, STUDIOS, ZONES, zoneIndex } from '../packs';
 import type { Rng } from '../rng';
+import type { InteriorLayout } from '../packs/types';
 import { type Block, DIR_VEC, Dir, type Lot, type Obstacle, type Place, SIDEWALK_W } from './cityTypes';
 import { GAS_MIN_DEPTH, GAS_MIN_FRONTAGE, gasLayout, KIOSK_DEPTH } from './gas';
 import { VERBS } from '../verbs';
@@ -63,6 +64,15 @@ function makeGasStation(lot: Lot, obstacles: Obstacle[]): void {
   obstacles.push({ rect: { x0: g.sign.x - 0.25, x1: g.sign.x + 0.25, y0: g.sign.y - 0.25, y1: g.sign.y + 0.25 }, h: 7, color: '#c9ccd0', kind: 'pole' });
 }
 
+/** A hand-made floor plan (the bank's vault, the precinct's cells, a strip club's stages) needs a
+ *  building it fits; the generated layouts fit any. */
+function planFits(interior: InteriorLayout | undefined, l: Lot): boolean {
+  const plan = interior ? INTERIOR_PLANS[interior] : undefined;
+  if (!plan || !l.building) return true;
+  const b = l.building.rect, ns = l.front === Dir.N || l.front === Dir.S;
+  return (ns ? rectW(b) : rectH(b)) >= plan.w + 0.6 && (ns ? rectH(b) : rectW(b)) >= plan.d + 0.6;
+}
+
 const frontage = (l: Lot) => (l.front === Dir.N || l.front === Dir.S ? rectW(l.rect) : rectH(l.rect));
 
 export class PlaceBuilder {
@@ -90,13 +100,7 @@ export class PlaceBuilder {
       const spec = SERVICES[si];
       const zones = new Set(spec.zones.map(zoneIndex));
       const t = VERBS[spec.verb];
-      // A hand-made floor plan (the bank's vault, the precinct's cells) needs a building it fits.
-      const plan = spec.interior ? INTERIOR_PLANS[spec.interior] : undefined;
-      const fits = (l: Lot) => {
-        if (!plan || !l.building) return true;
-        const b = l.building.rect, ns = l.front === Dir.N || l.front === Dir.S;
-        return (ns ? rectW(b) : rectH(b)) >= plan.w + 0.6 && (ns ? rectH(b) : rectW(b)) >= plan.d + 0.6;
-      };
+      const fits = (l: Lot) => planFits(spec.interior, l);
       // A campus service takes the shed laid out for it (world/campus.ts); nothing else does.
       const want = (l: Lot) => spec.campus ? l.campus === si && this.free(l) : zones.has(l.zone) && this.free(l) && l.campus === undefined && fits(l)
         && (t.site === 'compound' ? l.use === 'pad' : t.site === 'clearing' ? l.use === 'building' && l.front >= 0
@@ -133,7 +137,7 @@ export class PlaceBuilder {
       const zones = new Set(spec.zones.map(zoneIndex));
       const houses = spec.zones.every((z) => ZONES[zoneIndex(z)].layout === 'houses');
       const want = (l: Lot) => zones.has(l.zone) && this.free(l) && l.campus === undefined && !!l.building && l.front >= 0
-        && (houses ? l.use === 'yard' : l.use === 'building');
+        && (houses ? l.use === 'yard' : l.use === 'building') && planFits(spec.interior, l);
       for (const lot of this.choose(want, spec.count, 90)) {
         lot.property = pi;
         const p = frontPoints(lot);

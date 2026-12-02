@@ -44,7 +44,7 @@ const NAMES = ['Bay', 'Chestnut', 'Black', 'Grey', 'White', 'Palomino', 'Dun', '
 
 /** The bank (vault) and the lockup use Bayhaven's floor plans, staffed with Redrock's people: the
  *  sheriff's desk by a deputy, the bank by its guard. */
-const PLANS = Object.fromEntries(Object.entries(INTERIOR_PLANS).map(([k, p]) => [k, {
+const PLANS = Object.fromEntries(Object.entries(INTERIOR_PLANS).flatMap(([k, p]) => p ? [[k, p]] as const : []).map(([k, p]) => [k, {
   ...p, clerkArch: p.clerkArch === 'cop' ? 'deputy' : p.clerkArch,
   guards: p.guards?.map((g) => ({ ...g, arch: g.arch === 'cop' ? 'deputy' : g.arch })),
 }])) as typeof INTERIOR_PLANS;

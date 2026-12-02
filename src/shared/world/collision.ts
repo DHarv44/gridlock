@@ -7,7 +7,7 @@ import type { City } from './cityTypes';
 import { MAP_SIZE } from './cityTypes';
 import { FIXTURES } from '../packs';
 import { fixtureRect, ringSides } from './fixtures';
-import { FLAT_PROPS } from './interiors';
+import { solidProp } from './interiors';
 import { gangSpots } from './gangSpots';
 import { WORLD_X } from './levels';
 import { KIND, massesFor } from './massing';
@@ -57,12 +57,12 @@ export class StaticWorld {
     city.buildings.forEach((b, bi) => { if (!open.has(bi)) this.addBox({ ...b.rect, h: b.h, ...(b.obb ? { o: b.obb } : {}) }); });
     city.interiors.forEach((i, k) => {
       for (const w of i.walls) this.addBox({ ...w.rect, h: w.h });
-      for (const p of i.props) if (!FLAT_PROPS.has(p.kind)) this.addBox({ ...p.rect, h: p.h });
+      for (const p of i.props) if (solidProp(p.kind)) this.addBox({ ...p.rect, h: p.h });
       if (i.vault) this.addBox({ ...i.vault.door, h: 3.2, gate: k });
       // Upper floors, out in their strips east of the map (world/levels.ts).
       for (const fl of i.floors) {
         for (const w of fl.walls) this.addBox({ ...w.rect, h: w.h });
-        for (const p of fl.props) if (!FLAT_PROPS.has(p.kind)) this.addBox({ ...p.rect, h: p.h });
+        for (const p of fl.props) if (solidProp(p.kind)) this.addBox({ ...p.rect, h: p.h });
       }
     });
     for (const o of city.obstacles) this.addBox({ ...o.rect, h: o.h, ...(o.obb ? { o: o.obb } : {}) });

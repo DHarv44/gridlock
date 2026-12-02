@@ -54,5 +54,12 @@ export const PROPERTIES: PropertySpec[] = [
   { id: 'nightclub', counterHours: 'extended', name: 'Nightclub', kind: 'business', zones: ['midtown', 'downtown'], count: 3, price: 180000, income: 3500, garage: 0, signText: 'CLUB', signColor: '#a040ff', atm: true, perk: 'club', interior: 'club',
     robbery: { till: 2400, fightBack: 0.35 } },
   { id: 'warehouse', counterHours: 'day', name: 'Warehouse', kind: 'business', zones: ['industrial', 'docks'], count: 4, price: 120000, income: 2200, garage: 0, signText: 'STORAGE', signColor: '#d9661b', perk: 'fence', interior: 'warehouse' },
+  // Strip clubs: the nicer the part of town, the nicer the club (stripClubs.ts).
+  { id: 'peaches', counterHours: 'extended', name: 'Peaches', kind: 'business', zones: ['docks', 'industrial', 'projects', 'barrio'], count: 3, price: 55000, income: 1000, garage: 0,
+    signText: 'PEACHES', signColor: '#ff8a5c', atm: true, interior: 'stripclub_dive', robbery: { till: 800, fightBack: 0.35 } },
+  { id: 'velvet_room', counterHours: 'extended', name: 'Velvet Room', kind: 'business', zones: ['commercial', 'midtown'], count: 3, price: 140000, income: 2600, garage: 0,
+    signText: 'VELVET ROOM', signColor: '#c0306a', atm: true, interior: 'stripclub', robbery: { till: 1600, fightBack: 0.4 } },
+  { id: 'crown_club', counterHours: 'extended', name: 'The Crown Club', kind: 'business', zones: ['downtown'], count: 2, price: 420000, income: 7500, garage: 0,
+    signText: 'CROWN', signColor: '#c9a227', atm: true, interior: 'stripclub_vip', robbery: { till: 3200, fightBack: 0.5 } },
   { id: 'office_tower', counterHours: 'day', name: 'Office Tower', kind: 'business', zones: ['downtown'], count: 3, price: 600000, income: 11000, garage: 0, signText: 'OFFICES', signColor: '#9fb4c4', interior: 'tower' },
 ];
