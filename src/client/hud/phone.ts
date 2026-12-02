@@ -10,6 +10,7 @@ import { CrewApp, type CrewSend, PLAYER } from './phoneCrew';
 import { firmsApp, homesApp } from './phoneMarket';
 import { Keypad } from './phoneKeypad';
 import { gridStep } from './phoneNav';
+import { faceOf } from '../render/faceThumbs';
 import type { SnotifyApp } from './snotify';
 
 type Screen = 'home' | 'contacts' | 'messages' | 'read' | 'voicemail' | 'bank' | 'cars' | 'bag' | 'homes' | 'firms' | 'keypad' | 'snotify' | 'ring' | 'talk' | 'player';
@@ -38,6 +39,12 @@ const gangOf = (id: string) => Object.entries(GANG_CALLERS).find(([, crew]) => c
 const FRIEND_NAMES = new Map<string, string>();
 const gangName = (g: string) => FRIEND_NAMES.get(g) ?? CALLERS.find((c) => c.id === g)?.name ?? FACTIONS.find((f) => f.id === g)?.name ?? g;
 const gangColor = (g: string) => FACTIONS.find((f) => f.id === gangOf(g))?.color ?? '#ccc';
+/** The caller's face, big, on the ringing and in-call screens (not for a number dialled on the keypad). */
+const callFace = (g: string) => {
+  const known = CALLERS.some((c) => c.id === g) || FACTIONS.some((f) => f.id === g) || FRIEND_NAMES.has(g);
+  const face = known ? faceOf(g) : '';
+  return face ? `<img class="ph-face" src="${face}" alt="" style="border-color:${gangColor(g)}">` : '';
+};
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const $ = (n: number) => `$${n.toLocaleString('en-US')}`;
 
@@ -379,7 +386,9 @@ export class Phone {
       list.forEach((g, i) => {
         const p = g.startsWith(PLAYER);
         const name = p ? this.crew.name(g) ?? '' : gangName(g), color = p ? this.crew.color(g) ?? '#ccc' : gangColor(g);
-        box.appendChild(row(i, `<i class="ph-dot" style="background:${color}"></i><span>${esc(name)}</span><em>${p ? this.crew.tag(g) : 'Call'}</em>`, () => this.choose()));
+        const face = faceOf(g);
+        const pic = face ? `<img class="ph-face" src="${face}" alt="" style="border-color:${color}">` : `<i class="ph-dot" style="background:${color}"></i>`;
+        box.appendChild(row(i, `${pic}<span>${esc(name)}</span><em>${p ? this.crew.tag(g) : 'Call'}</em>`, () => this.choose()));
       });
     } else if (s === 'messages') {
       box.innerHTML = head('Messages');
@@ -414,7 +423,7 @@ export class Phone {
       this.snotify?.draw(box, () => this.draw());
     } else if (s === 'ring') {
       const g = this.ringing;
-      box.innerHTML = `<div class="ph-call"><small>Incoming call</small><b style="color:${gangColor(g)}">${esc(gangName(g))}</b></div><div class="ph-call-btns"></div>`;
+      box.innerHTML = `<div class="ph-call">${callFace(g)}<small>Incoming call</small><b style="color:${gangColor(g)}">${esc(gangName(g))}</b></div><div class="ph-call-btns"></div>`;
       const btns = box.querySelector('.ph-call-btns')!;
       btns.append(row(0, 'Answer', () => this.answer()), row(1, 'Decline', () => this.decline()));
       btns.children[0].classList.add('ph-answer');
@@ -422,7 +431,7 @@ export class Phone {
     } else if (s === 'talk') {
       // What's said shows as speech bubbles beside you (hud/talk.ts); the handset shows who.
       const g = this.talk.gang;
-      box.innerHTML = `<div class="ph-call"><small>${esc(this.talk.text)}</small><b style="color:${gangColor(g)}">${esc(gangName(g))}</b></div><div class="ph-call-btns"></div>`;
+      box.innerHTML = `<div class="ph-call">${callFace(g)}<small>${esc(this.talk.text)}</small><b style="color:${gangColor(g)}">${esc(gangName(g))}</b></div><div class="ph-call-btns"></div>`;
       const end = row(0, 'Hang up', () => this.endCall());
       end.classList.add('ph-decline');
       box.querySelector('.ph-call-btns')!.append(end);

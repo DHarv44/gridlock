@@ -743,6 +743,8 @@ export interface CharacterFile {
   id: string; name: string; fullName: string; role: string; about: string;
   welcomeText?: string;
   crew?: string; boss?: boolean; welcome?: boolean; mentor?: boolean; contact?: boolean;
+  /** A man (the default) or a woman: their face on the phone. */
+  who?: 'man' | 'woman';
   /** Their reference voice; without one their lines are shown, not spoken. */
   voice?: VoiceFile;
   calls: Partial<Record<CallSituation, TurnFile[][]>>;

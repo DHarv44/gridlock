@@ -4,6 +4,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 18, date: '2026-12-02', title: 'Faces in your contacts', items: [
+    'Every contact in your phone has a face, in their gang\'s colours: Nico and Lupe in Varrio green, Declan and Danny in Local 9 red, and so on.',
+    'The caller\'s face shows big when they ring and while you\'re on the call.',
+  ] },
   { id: 17, date: '2026-12-02', title: 'Paramedics get on with it', items: [
     'Paramedics no longer stand about at a scene. A body behind a counter or a car they now reach over and treat; one they can\'t get to at all they give up on and move to the next.',
     'Nobody calls an ambulance for someone dead inside a car.',

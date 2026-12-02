@@ -117,6 +117,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .ph-app:nth-child(2) .ph-icon { background: linear-gradient(160deg, #47a861, #1f5a33); }
 .ph-app:nth-child(3) .ph-icon { background: linear-gradient(160deg, #2f8f6a, #164632); font-weight: 800; }
 .ph-badge { position: absolute; top: -5px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #e0423a; font-size: 11px; line-height: 18px; color: #fff; }
+.ph-face { width: 34px; height: 34px; border-radius: 50%; flex: none; object-fit: cover; background: radial-gradient(circle at 50% 35%, #3a4350, #1b2028); border: 2px solid #5a6470; }
 .ph-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; box-shadow: 0 0 0 2px rgba(0,0,0,0.5); }
 .ph-row .ph-from { display: flex; justify-content: space-between; width: 100%; font-size: 13px; font-weight: 600; color: #aeb7c2; }
 .ph-row .ph-from.new { color: #fff; }
@@ -136,6 +137,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .ph-balance small { font-size: 12px; color: #8d97a2; }
 .ph-balance b { font-size: 24px; color: var(--cash); font-variant-numeric: tabular-nums; }
 .ph-call { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 34px 0 26px; text-align: center; }
+.ph-call .ph-face { width: 88px; height: 88px; border-width: 3px; margin-bottom: 4px; }
 .ph-call small { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: #8d97a2; }
 .ph-call b { font-size: 22px; text-shadow: 0 1px 0 #000; }
 .ph-call-btns { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
