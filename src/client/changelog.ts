@@ -4,6 +4,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 10, date: '2026-12-02', title: 'Backpacks you can see', items: [
+    'The backpack and rig you wear now show on your character, and on everyone else\'s: the pack on your back, the rig on your chest.',
+    'Four new bags: a Schoolbag (corner stores, and lying about), a Messenger bag (pawn shops), and at the gun shop an Assault pack with side pouches and a big Expedition pack.',
+    'Some people in the street carry a bag too: tourists with hiking packs, couriers and office workers with messenger bags.',
+    'Typing in chat while your phone rings no longer answers or hangs up the call.',
+    'The city\'s background sound now starts straight away when you play on a controller, not only after you\'ve been in a car.',
+  ] },
   { id: 9, date: '2026-12-02', title: 'Beaches', items: [
     'Bayhaven has three sandy beaches off the sea front, below the parks, suburbs and quieter streets. Look for the sand on the map.',
     'Walk down from the promenade onto the sand and into the surf. Rock groynes mark each end.',
