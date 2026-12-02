@@ -59,6 +59,8 @@ export class WorldView {
 
   /** A vehicle not drawn on the street (yours, while it's inside the paint shop). */
   hiddenVehicle = 0;
+  /** You're holding Aim right now: your weapon comes up without waiting for the server to say so. */
+  myAim = false;
 
   /** Other players riding inside vehicles (not drawn: their ped's in the car), by vehicle id: their
    *  names float over the car instead. Set by the game each frame. */
@@ -213,7 +215,7 @@ export class WorldView {
     v.root.rotation.y = -a;
     setPedWeapon(v, d[7]);
     const speed = isMe ? Math.hypot(own!.vx, own!.vy) : Math.hypot(e.vx, e.vy);
-    animatePed(v, dt, speed, !!(flags & PF.aim), !!(flags & PF.down), !!(flags & PF.dead), !!(flags & PF.busy), !!(flags & PF.hands));
+    animatePed(v, dt, speed, !!(flags & PF.aim) || (!!isMe && this.myAim), !!(flags & PF.down), !!(flags & PF.dead), !!(flags & PF.busy), !!(flags & PF.hands));
     if (flags & PF.burning && Math.random() < 0.6) this.fx.fire(x, y, 0.8);
     if (tag && !this.tagged.has(e.id)) this.addTag(e.id, v, tag, !!isMe);
     // Hurt (and not a player: they have the HUD): a health bar just above them (healthBars.ts).

@@ -25,7 +25,7 @@ function pedFlags(p: Ped): number {
   let f = 0;
   if (p.dead) f |= PF.dead;
   if (Math.hypot(p.body.vx, p.body.vy) > 3) f |= PF.fast;
-  if (p.trigger) f |= PF.aim;
+  if (p.trigger || p.aimHeld) f |= PF.aim; // firing, or a player holding Aim: the weapon comes up
   if (p.burning > 0) f |= PF.burning;
   if (p.down > 0) f |= PF.down;
   if (p.player) f |= PF.player;

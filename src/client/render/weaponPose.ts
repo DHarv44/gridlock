@@ -96,7 +96,8 @@ function sample(keys: Key[], u: number, out: Pose): Pose {
   return out;
 }
 
-/** The pose for this frame. `swing`: the right arm's stride swing (radians, + forward); `blow`: how
+/** The pose for this frame. `firing`: aiming or firing, so guns come up (handguns in both hands,
+ *  long guns to the shoulder); `swing`: the right arm's stride swing (radians, + forward); `blow`: how
  *  far through a melee blow (0..1), or null. */
 export function weaponPose(h: HoldInfo, firing: boolean, swing: number, blow: number | null, out: Pose): Pose {
   out.left = !!h.support;

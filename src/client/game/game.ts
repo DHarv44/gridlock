@@ -505,6 +505,7 @@ export class Game {
     if (own && up) this.interiors.update(up.x, up.y, !own.vid, isWayStrip(up.f) ? 0 : up.f);
     this.interiors.putGlows(this.fx.glow, night);
     this.view.carTags = this.carTags();
+    this.view.myAim = this.input.scoped;
     this.view.sync(this.store, dt, own, this.tags(), night, vr);
     const sq = this.view.skids.squeal;
     this.sound.tyres(sq.k, sq.x, sq.y);
