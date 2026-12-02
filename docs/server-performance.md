@@ -377,6 +377,29 @@ Both untraced comparisons missed more deadlines on the updated branch. Across th
 
 With detailed tracing, the worst updated tick took 56.2 ms, including 49.5 ms in persistence. The largest updated intervals on over-budget ticks included 16.5 ms tracking the lane and signals, 16.4 ms checking lane clearance and 16.4 ms planning junction passage. One wandering pedestrian used 30.9 ms. The earlier 50.9 ms route-following interval cannot be assigned retrospectively to any one operation. Full-day stutters remain despite the reduction in worst NPC AI time.
 
+## Full-day phase accounting and vehicle contacts
+
+The previous operation trace attributed 98 ms of late-tick time to entity collisions, the largest accumulated individual operation in that run. The updated vehicle overlap test checks the same four axes in the same order without allocating an array of axes for every pair. Vehicle–pedestrian checks reuse the vehicle heading, reject distant pedestrians, and query the water surface only when the footprints actually overlap.
+
+Across 25,000 seeded box pairs, the old and new implementations returned identical collision normals, depths and misses. Four alternating batches of 375,000 checks per build took a median of 54.7 ms of room-thread CPU before and 40.0 ms after. A separate parking-clearance experiment gave mixed timings across 351 positions from the saved room and was dropped.
+
+The full-day comparison used seed 1337, repeatable VINs, three observers and 43,200 ticks per run. Each pair used the same CPU core and the same phase instrumentation. The detailed driver trace was disabled. Other tests ran on separate cores on the same host. Time-limited searches can change traffic between runs.
+
+| Full day | Mean tick (ms) | Over 33.3 ms | Over 50 ms | Over 100 ms | Worst tick (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Pair 1, before | 5.02 | 83 | 36 | 3 | 151.5 |
+| Pair 1, updated | 6.66 | 122 | 38 | 9 | 157.3 |
+| Pair 2, before | 5.86 | 104 | 43 | 8 | 171.4 |
+| Pair 2, updated | 5.27 | 48 | 19 | 0 | 92.7 |
+
+The updated branch missed 170 deadlines across 86,400 ticks, compared with 187 before. The pairs moved in opposite directions. NPC AI led 70 of the 170 updated misses, including 154.1 ms of a 157.3 ms tick. In the other updated day, the worst tick took 92.7 ms, including 56.2 ms in population and 27.5 ms in movement and transit. An additional baseline day recorded 53 misses and a 128.7 ms worst tick.
+
+Fourteen updated misses occurred on autosaves. JSON encoding led all fourteen and peaked at 48.8 ms. The largest save capture and write intervals across the two updated days were 5.4 and 16.0 ms respectively. The saved Bayhaven fixture also passed a checkpoint write and reload comparison.
+
+A separate four-minute run with individual operation timers caught a 33.7 ms tick that used 4.0 ms of room-thread CPU and an 80.3 ms tick that used 72.6 ms. Neither had recorded garbage collection overlap. In the first tick the siren and obstruction check covered 28.1 ms of wall time. Eight of 18 late ticks had a wall-time to thread-CPU gap exceeding 15 ms. A phase duration alone cannot identify what kept the thread off CPU.
+
+Three seven-minute replays of the same crowded save on each build tracked the original household van to bay 1617 and box truck to bay 1143. Both arrived in all three baseline runs. The updated flatbed delivered the van in 314.0, 315.2 and 344.7 seconds. The heavy wrecker delivered in 262.2 and 260.3 seconds in the latter two runs. In the first, it stopped during pickup staging and had gone 268 seconds without moving a metre when the replay ended. The van had already reached its bay. A separate two-call semi-recovery suite assertion failed once, then passed twice in isolation and in a repeat of the full suite.
+
 ## Repeating the audit
 
 Run the regular flatbed service and turn regressions with `node --import tsx scripts/npc-tow.ts`.
@@ -385,7 +408,15 @@ Use `npm run perf -- 4 quiet`, `npm run perf -- 6 busy` or `npm run perf -- 6 ri
 
 To replay a saved room, run `npm run perf -- 2 busy "path/to/room-TFNK.json"`. The benchmark copies the checkpoint to a temporary directory, loads its universe and seed, and uses the same observer positions as a fresh benchmark. Supply a save from the current save version.
 
-To record every tick that misses the deadline, run `npm run perf -- 24 busy --trace-stalls`. This PowerShell command traces a saved room on Windows and keeps the complete output.
+The normal benchmark emits one `LATE` JSON line for each tick over 33.3 ms. It records the tick number, elapsed milliseconds, and time in each room phase. On autosave ticks, `Save capture` covers resident, vehicle and player checkpoint collection, `Save encoding` covers JSON serialization, and `Save write` covers the temporary file and rename. `Persistence` covers the remaining work, including browser progress messages. `Tail` measures the time from the last phase marker until the tick returns.
+
+To collect the same phase breakdown while hosting on Windows, run the following in the PowerShell window used to start the host, then start Gridlock as usual. Room workers include their room code in each `LATE` line and print the records after the simulation ticks. The setting lasts for that terminal session.
+
+```powershell
+$env:GRIDLOCK_LOG_LATE_TICKS = '1'
+```
+
+For timings of individual NPC decisions and other operations, add `--trace-stalls`. This PowerShell command traces a saved room on Windows and keeps the complete output.
 
 ```powershell
 npm.cmd run perf -- 2 busy "path/to/room-TFNK.json" --trace-stalls > gridlock-stalls.log

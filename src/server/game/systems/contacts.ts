@@ -30,12 +30,14 @@ export function resolveContacts(w: World): void {
       if (h) vehicleHit(w, a, b, h);
     });
     if (flying(a)) continue;
+    const hl = a.spec.length / 2, hw = a.spec.width / 2;
+    const pedestrianReach = hl + hw + PED_RADIUS;
+    const c = Math.cos(A.angle), s = Math.sin(A.angle);
     w.pedHash.query(A.x, A.y, reach, (p) => {
       if (p.vehicle || p.jumpT > 0) return; // hopping peds clear the car
-      if (afloat(a) !== w.map.isWater(p.body.x, p.body.y)) return; // boats hit swimmers, cars walkers
-      const c = Math.cos(A.angle), s = Math.sin(A.angle);
-      const h = obbVsCircle(A.x, A.y, c, s, a.spec.length / 2, a.spec.width / 2, { x: p.body.x, y: p.body.y, r: PED_RADIUS });
-      if (!h) return;
+      if (Math.abs(p.body.x - A.x) > pedestrianReach || Math.abs(p.body.y - A.y) > pedestrianReach) return;
+      const h = obbVsCircle(A.x, A.y, c, s, hl, hw, { x: p.body.x, y: p.body.y, r: PED_RADIUS });
+      if (!h || afloat(a) !== w.map.isWater(p.body.x, p.body.y)) return;
       // h pushes the vehicle; the ped goes the other way. Only the car's own speed toward the
       // ped counts: running into a parked car must not floor you.
       const rel = A.vx * -h.nx + A.vy * -h.ny;

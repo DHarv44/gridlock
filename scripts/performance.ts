@@ -74,8 +74,10 @@ try {
   w.traceStep = trace?.step;
   let overBudget = 0, over50 = 0, over100 = 0;
   let last = 0, largest = '', largestMs = 0;
+  const phases: Record<string, number> = {};
   const mark = (phase: string) => {
     const now = performance.now(), ms = now - last;
+    phases[phase] = ms;
     last = now;
     trace?.phase(phase, now);
     let stats = totals.get(phase);
@@ -96,9 +98,11 @@ try {
   console.log('minute,mean_ms,p95_ms,p99_ms,worst_ms,ticks_over_budget,heap_MiB,peds,vehicles,worst_tick_phase,phase_ms,registered_vehicles,save_KiB');
   for (let minute = 1; minute <= minutes; minute++) {
     const samples: number[] = [];
+    const late: { tick: number; ms: number; phases: Record<string, number> }[] = [];
     const stalls: (Stall & { markers: ReturnType<StallTrace['finish']>; people: number; vehicles: number; observers: number })[] = [];
     let worst = 0, worstPhase = '', worstPhaseMs = 0;
     for (let i = 0; i < TICK_HZ * 60; i++) {
+      delete phases['Save capture']; delete phases['Save encoding']; delete phases['Save write'];
       const start = performance.now();
       trace?.begin(start);
       last = start;
@@ -108,6 +112,7 @@ try {
       const end = performance.now(), ms = end - start;
       const markers = trace && ms > budget ? trace.finish(end) : undefined;
       if (ms > budget) {
+        late.push({ tick: (minute - 1) * TICK_HZ * 60 + i + 1, ms, phases: { ...phases, Tail: end - last } });
         totals.get(largest)!.over++;
         overBudget++;
         if (ms > 50) over50++;
@@ -120,6 +125,7 @@ try {
       samples.push(ms);
       if (ms > worst) { worst = ms; worstPhase = largest; worstPhaseMs = largestMs; }
     }
+    for (const record of late) console.log('LATE ' + JSON.stringify(record));
     if (observer) {
       // Node delivers GC entries asynchronously. Score only their overlap with measured work.
       await nextTurn();

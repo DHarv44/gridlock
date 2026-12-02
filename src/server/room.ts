@@ -63,11 +63,15 @@ export class Room {
   private samplePhase = '';
   private samplePhaseMs = 0;
   private phaseStart = 0;
+  private readonly phaseTimes: Record<string, number> = {};
+  private readonly logLateTicks = process.env.GRIDLOCK_LOG_LATE_TICKS === '1';
+  private readonly lateTicks: { tick: number; ms: number; phases: Record<string, number> }[] = [];
   private largestPhase = '';
   private largestMs = 0;
   private markPhase = (name: string): void => {
     const now = performance.now();
     const elapsed = now - this.phaseStart;
+    if (this.logLateTicks) this.phaseTimes[name] = elapsed;
     if (elapsed > this.largestMs) { this.largestMs = elapsed; this.largestPhase = name; }
     this.phaseStart = now;
   };
@@ -376,11 +380,12 @@ export class Room {
     if (pl.character) pl.send({ t: 'save', id: pl.character.id, p: { ...progressOf(pl), crapsReceipt: this.tables.checkpoint(pl), cash: this.savedCash(pl), last: lastOf(this.world, pl, this.code) } } satisfies S2C);
   }
 
-  persist(): void {
+  persist(mark?: (phase: string) => void): void {
     this.pop.checkpoint();
     for (const pl of this.world.players.values()) this.storeProfile(pl);
     const save: RoomSave = { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, owners: [...this.econ.owners.entries()], safes: [...this.business.safes.entries()], profiles: this.profiles };
-    saveRoom(this.code, save);
+    mark?.('Save capture');
+    saveRoom(this.code, save, mark);
   }
 
   start(): void {
@@ -411,6 +416,14 @@ export class Room {
       this.largestMs = 0;
       this.tick(this.markPhase);
       const elapsed = performance.now() - t0;
+      if (this.logLateTicks && elapsed > step) {
+        this.lateTicks.push({ tick: this.tickCount, ms: elapsed, phases: { ...this.phaseTimes, Tail: t0 + elapsed - this.phaseStart } });
+      }
+      if (this.phaseTimes['Save capture'] !== undefined) {
+        delete this.phaseTimes['Save capture'];
+        delete this.phaseTimes['Save encoding'];
+        delete this.phaseTimes['Save write'];
+      }
       this.tickMs = this.tickMs * 0.95 + elapsed * 0.05;
       this.sampleTicks++;
       this.sampleMs += elapsed;
@@ -423,6 +436,8 @@ export class Room {
     if (this.acc > step * 8) this.acc = 0;
     const end = performance.now();
     if (end - this.sampleStart >= 1000) {
+      for (const record of this.lateTicks) console.log('LATE ' + JSON.stringify({ room: this.code, ...record }));
+      this.lateTicks.length = 0;
       this.world.broadcast({ t: 'perf', room: {
         tickHz: Math.round(this.sampleTicks * 1000 / (end - this.sampleStart)),
         meanMs: Math.round(10 * this.sampleMs / Math.max(1, this.sampleTicks)) / 10,
@@ -500,7 +515,7 @@ export class Room {
     if (this.tickCount % TICK_HZ === 0) w.broadcast({ t: 'players', list: playerList(w) } satisfies S2C);
     mark?.('Snapshots');
     this.saveT += DT;
-    if (this.saveT > 30) { this.saveT = 0; this.persist(); }
+    if (this.saveT > 30) { this.saveT = 0; this.persist(mark); }
     // Characters' browsers get their progress every few seconds (a closed tab loses at most that).
     if (this.tickCount % (TICK_HZ * 4) === 0) for (const pl of w.players.values()) this.sendSave(pl);
     mark?.('Persistence');

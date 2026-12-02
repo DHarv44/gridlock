@@ -29,9 +29,11 @@ export function obbVsObb(a: Obb, b: Obb): Hit | null {
   const reach = a.hl + a.hw + b.hl + b.hw;
   if (Math.abs(dx) > reach || Math.abs(dy) > reach) return null;
   const ca = Math.cos(a.angle), sa = Math.sin(a.angle), cb = Math.cos(b.angle), sb = Math.sin(b.angle);
-  const axes: [number, number][] = [[ca, sa], [-sa, ca], [cb, sb], [-sb, cb]];
   let best = Infinity, nx = 0, ny = 0;
-  for (const [ax, ay] of axes) {
+  // Keep axis order for equal-depth contacts without allocating four vectors per pair.
+  for (let axis = 0; axis < 4; axis++) {
+    const ax = axis === 0 ? ca : axis === 1 ? -sa : axis === 2 ? cb : -sb;
+    const ay = axis === 0 ? sa : axis === 1 ? ca : axis === 2 ? sb : cb;
     const ra = a.hl * Math.abs(ca * ax + sa * ay) + a.hw * Math.abs(-sa * ax + ca * ay);
     const rb = b.hl * Math.abs(cb * ax + sb * ay) + b.hw * Math.abs(-sb * ax + cb * ay);
     const d = dx * ax + dy * ay;

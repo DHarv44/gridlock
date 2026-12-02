@@ -61,12 +61,15 @@ export function savedUniverse(code: string): string | null {
 /** Whether any save file uses this code (so a new room never takes it). */
 export const codeTaken = (code: string): boolean => existsSync(file(code));
 
-export function saveRoom(code: string, save: RoomSave): void {
+export function saveRoom(code: string, save: RoomSave, mark?: (phase: string) => void): void {
   try {
+    const json = JSON.stringify(save);
+    mark?.('Save encoding');
     mkdirSync(DIR, { recursive: true });
     const f = file(code);
-    writeFileSync(`${f}.tmp`, JSON.stringify(save));
+    writeFileSync(`${f}.tmp`, json);
     renameSync(`${f}.tmp`, f);
+    mark?.('Save write');
   } catch (err) {
     console.warn(`[persist] could not save ${code}:`, err);
   }
