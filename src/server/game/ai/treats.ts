@@ -1,12 +1,11 @@
-// A vendor's tune (an ice cream van's horn, VehicleSpec.customers): people strolling nearby hear it
-// and some come over, line up at the serving hatch on the kerb side, get served one at a time, and
-// wander off. They give up if the van drives away, is wrecked, or keeps them waiting too long.
+// A vendor's music (an ice cream van's, VehicleSpec.customers; its horn switches it on and off):
+// people strolling nearby hear it and some come over, line up at the serving hatch on the kerb side,
+// get served one at a time, and wander off. They give up if the van drives away, is wrecked, or keeps
+// them waiting too long. Anyone served doesn't come back to the same van.
 import type { Ped, Vehicle } from '../entities';
 import type { World } from '../world';
 import { moveToward, setTask } from './tasks';
 
-/** How long one press of the horn counts as the tune playing (s): about the length of the jingle. */
-export const TUNE_S = 5;
 /** Out of 100, how many of the people who hear it come over. */
 const TAKERS = 45;
 /** The longest line a van draws. */
@@ -21,17 +20,20 @@ export function callCustomers(w: World): void {
   for (const v of w.vehicles.values()) {
     if (!v.spec.customers) continue;
     if (v.line) v.line = order(w, v, v.line.filter((id) => inLine(w, id, v.id)));
-    if ((v.tuneUntil ?? 0) <= w.time || v.wrecked || v.burning >= 0) continue;
+    if (!playing(v)) continue;
     const line = v.line ??= [];
     w.pedsNear(v.body.x, v.body.y, v.spec.customers, (o) => {
-      if (line.length >= MAX_LINE || !available(o)) return;
-      // Each person makes up their mind once about each van (not again on every press).
+      if (line.length >= MAX_LINE || !available(o) || v.served?.has(o.id)) return;
+      // Each person makes up their mind once about each van.
       if ((o.id * 31 + v.id * 17) % 100 >= TAKERS) return;
       setTask(o, 'treat', v.id);
       line.push(o.id);
     });
   }
 }
+
+/** Its music is on (and it's in one piece). */
+const playing = (v: Vehicle) => !!v.tune && !v.wrecked && v.burning < 0;
 
 /** Someone strolling about with nothing better to do. */
 function available(p: Ped): boolean {
@@ -73,12 +75,12 @@ export function treat(w: World, p: Ped, dt: number): boolean {
   const speed = Math.hypot(v.body.vx, v.body.vy);
   const away = Math.hypot(v.body.x - p.body.x, v.body.y - p.body.y);
   // Driven off: not worth chasing once it's out of earshot with no tune playing.
-  if (away > v.spec.customers! && (v.tuneUntil ?? 0) <= w.time) return leave();
+  if (away > v.spec.customers! && !playing(v)) return leave();
   const spot = linePlace(v, i);
   const d = Math.hypot(spot.x - p.body.x, spot.y - p.body.y);
   if (d > 0.5) {
-    // Hurrying over while it plays (it might go), strolling once it's stopped.
-    const hurry = (v.tuneUntil ?? 0) > w.time && d > 8 ? 1.4 : 1;
+    // Hurrying over while it plays (it might go), strolling once it's quiet.
+    const hurry = playing(v) && d > 8 ? 1.4 : 1;
     moveToward(w, p, spot.x, spot.y, p.spec.walkSpeed * hurry, dt);
     return false;
   }
@@ -88,7 +90,7 @@ export function treat(w: World, p: Ped, dt: number): boolean {
   // Served at the hatch while the van stands still.
   if (i === 0 && speed < 0.5) {
     ai.workT += dt;
-    if (ai.workT >= SERVE_S) return leave();
+    if (ai.workT >= SERVE_S) { (v.served ??= new Set()).add(p.id); return leave(); }
   }
   return false;
 }

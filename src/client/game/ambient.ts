@@ -4,6 +4,8 @@ import { PEDS, VEHICLES } from '../../shared/packs';
 import { VF } from '../../shared/protocol';
 import { TRAFFIC } from '../audio/engines';
 import type { Sound, TrafficEngine } from '../audio/sound';
+import type { VendorMusic } from '../audio/vendorMusic';
+import type { VendorSong } from '../../shared/packs/types';
 import type { EntityStore } from '../net/entities';
 import type { ParticleLayer } from '../render/particles';
 import type { StreetProps } from '../render/streetProps';
@@ -42,6 +44,20 @@ export function nearestSiren(store: EntityStore, me: { x: number; y: number } | 
     }
   }
   sound.siren(best);
+}
+
+/** The nearest van with its music on (VF.tune), and the song it plays (one per van, VehicleSpec.songs). */
+export function nearestVendor(store: EntityStore, me: { x: number; y: number } | null, music: VendorMusic): void {
+  let best: { x: number; y: number; song: VendorSong } | null = null, bd = 90;
+  if (me) {
+    for (const e of store.all.values()) {
+      if (e.kind !== 1 || !(e.data[7] & VF.tune)) continue;
+      const songs = VEHICLES[e.data[2]]?.songs;
+      const d = Math.hypot(e.x - me.x, e.y - me.y);
+      if (songs?.length && d < bd) { bd = d; best = { x: e.x, y: e.y, song: songs[e.id % songs.length] }; }
+    }
+  }
+  music.update(best);
 }
 
 /** Per traffic vehicle: last position, smoothed speed (m/s) and throttle, to drive its engine. */

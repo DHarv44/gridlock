@@ -79,6 +79,9 @@ export class Sound {
     window.addEventListener('keydown', unlock);
   }
 
+  /** The audio graph for voices made elsewhere (audio/vendorMusic.ts); null until there's been a click or key. */
+  get out(): { ctx: AudioContext; master: GainNode } | null { return this.ctx && this.master ? { ctx: this.ctx, master: this.master } : null; }
+
   /** Game sounds, 0–1. */
   get level(): number { return this.volume; }
   /** Game and music volume as the sliders show them (1–100). */
@@ -119,7 +122,7 @@ export class Sound {
   }
 
   /** Distance gain for a world position (null = at the listener). */
-  private falloff(x: number | null, y: number | null): number {
+  falloff(x: number | null, y: number | null): number {
     if (x === null || y === null) return 1;
     // Upper floors and a train's viaduct sit off the map (world/levels.ts): back over the street, and
     // the height between you and the sound muffles it like a good stretch of distance (floors and

@@ -38,6 +38,11 @@ export interface BodyShape {
   hips?: number;    // extra width over the rear wheels (sports cars), fraction of width
 }
 
+/** A tune for a vendor's music box. `melody` (and an optional `bass` line under it) are notes with their
+ *  lengths in `unit`s, "E5:2 F#5:1 r:1" (r a rest); `unit` is the note value one counts (8: an eighth,
+ *  16: a sixteenth) at `bpm` quarter notes a minute. */
+export interface VendorSong { name: string; bpm: number; unit: 8 | 16; melody: string; bass?: string }
+
 export interface VehicleSpec {
   id: string;
   name: string;
@@ -63,6 +68,9 @@ export interface VehicleSpec {
   /** A vendor whose horn is a tune (an ice cream van): people strolling within this many metres
    *  hear it, and some come and line up at its kerb-side hatch (server ai/treats.ts). */
   customers?: number;
+  /** A vendor's music (its horn switches it on and off): songs played on a music box, one per van, looped
+   *  (client audio/vendorMusic.ts). */
+  songs?: VendorSong[];
   engine?: string;
   /** A ridden animal's gaits (sim/mount.ts): speeds (m/s) at a walk, trot, canter (a full
    *  throttle) and gallop (Sprint); how fast it picks speed up and lets it go (m/s²); its turn rate

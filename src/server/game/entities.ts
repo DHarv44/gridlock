@@ -135,8 +135,9 @@ export interface Vehicle {
   spot: number;             // parking/fixed spot key that spawned it, -1 none
   stolenBy: number;         // player id who stole it (for chop shop)
   horn: boolean;
-  /** A vendor (spec.customers): when its tune stops playing (w.time), and who's lined up at it (ai/treats.ts). */
-  tuneUntil?: number;
+  /** A vendor (spec.customers): its music playing (the horn switches it), and who's lined up at it (ai/treats.ts). */
+  tune?: boolean;
+  served?: Set<number>;
   line?: number[];
   /** Its radio's station once someone riding in it retunes it (-1 off); until then the station
    *  it came tuned to (picked on the client from its id). */

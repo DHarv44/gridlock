@@ -91,7 +91,7 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
       v.ctl.sprint = (btn & BTN.sprint) !== 0 && canGallop(v);
       reinIn(v); // a rearing horse won't go, a lame one won't go faster than a trot (systems/spook.ts)
       v.ctl.up = (btn & BTN.up) !== 0; v.ctl.down = (btn & BTN.down) !== 0;
-      if (btn & BTN.horn) { if (v.spec.siren) v.siren = !v.siren; else v.horn = true; }
+      if (btn & BTN.horn) { if (v.spec.siren) v.siren = !v.siren; else if (v.spec.customers) v.tune = !v.tune; else v.horn = true; }
       if (btn & BTN.hitch) toggleHitch(w, pl, v);
       const vx = v.body.vx, vy = v.body.vy;
       wallCrash(w, v, stepVehicle(v.body, v.spec, v.ctl, dt, w.statics, true, (x, y) => w.map.onRoad(x, y), wearOf(v.hp / v.spec.hp, v.id)), vx, vy);

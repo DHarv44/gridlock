@@ -1,12 +1,14 @@
-// Headless check of vendors' tunes (server/game/ai/treats.ts): an ice cream van parked at the kerb
-// plays its tune, people strolling nearby come over and line up at the hatch, they're served one
+// Headless check of vendors' music (server/game/ai/treats.ts): an ice cream van parked at the kerb
+// plays its music, people strolling nearby come over and line up at the hatch, they're served one
 // at a time and walk off, nobody comes while it's quiet, and when it drives off the rest give up.
 // `npx tsx scripts/vendors.ts`
 export {};
 process.env.GRIDLOCK_DATA = 'data-smoke/vendors';
 const { Room } = await import('../src/server/room');
 const { RULES, pedIndex, vehicleIndex } = await import('../src/shared/packs');
-const { spawnPed, spawnVehicle } = await import('../src/server/game/factory');
+const { seatPed, spawnPed, spawnVehicle } = await import('../src/server/game/factory');
+const { BTN, Mode, VF } = await import('../src/shared/protocol');
+const { buildSnapshot } = await import('../src/server/game/systems/snapshot');
 const { linePlace } = await import('../src/server/game/ai/treats');
 
 let failures = 0;
@@ -30,11 +32,13 @@ const seg = w.city.segs
   .sort((a, b) => Math.hypot(mid(a).x - cx, mid(a).y - cy) - Math.hypot(mid(b).x - cx, mid(b).y - cy))[0];
 const vx = mid(seg).x, vy = mid(seg).y + seg.width / 2 - 1.6;
 const van = spawnVehicle(w, vehicleIndex('icecream'), vx, vy, 0);
-me.body.x = vx; me.body.y = vy - 8;
+// You at the wheel: its horn switches the music, as you'd press it.
+seatPed(w, me, van, 0);
+pl.mode = Mode.Driver;
 
 // Nobody else about but a dozen people strolling the blocks round it.
 const quiet = () => {
-  for (const p of [...w.peds.values()]) if (p !== me && Math.hypot(p.body.x - vx, p.body.y - vy) < 80) w.peds.delete(p.id);
+  for (const p of [...w.peds.values()]) if (p !== me && !p.player && Math.hypot(p.body.x - vx, p.body.y - vy) < 80) w.peds.delete(p.id);
   for (const v of [...w.vehicles.values()]) if (v !== van && Math.hypot(v.body.x - vx, v.body.y - vy) < 80) w.vehicles.delete(v.id);
 };
 quiet();
@@ -49,9 +53,9 @@ const crowd = walks.filter((_, k) => k % Math.max(1, Math.floor(walks.length / 1
   .map(([x, y]) => spawnPed(w, pedIndex('civilian'), x, y, 0));
 w.rebuildHashes();
 
-let honking = false;
+let playing = false, seq = 0;
 const step = () => {
-  if (honking && Math.round(w.time * 30) % 60 === 0) van.horn = true;
+  if (!!van.tune !== playing && !pl.queue.length) pl.queue.push([++seq, 0, 0, 0, 0, 0, BTN.horn, -1]);
   van.body.vx = van.body.vy = 0;
   room.tick();
 };
@@ -65,11 +69,13 @@ tick(5);
 check(lined().length === 0, 'a van that isn\'t playing draws nobody');
 
 // 2. It plays: people come over and line up.
-honking = true;
+playing = true;
 tick(3);
+check(van.tune === true, 'pressing the horn switches its music on');
+const row = (buildSnapshot(w, pl) as { e: number[][] }).e.find((r) => r[0] === van.id);
+check(!!row && (row[7] & VF.tune) !== 0, 'and the snapshot says it\'s playing (what the client plays it by)');
 const came = lined().length;
 check(came >= 2 && came < crowd.length, `playing its tune, some of the people nearby head over (${came} of ${crowd.length})`);
-honking = false;
 const hatch = linePlace(van, 0);
 const atHatch = () => { const f = van.line?.[0] ? w.peds.get(van.line[0]) : undefined; return f ? Math.hypot(f.body.x - hatch.x, f.body.y - hatch.y) : Infinity; };
 const took = until(40, () => atHatch() < 0.8);
@@ -84,10 +90,14 @@ check(serveT > 2 && serveT < 8, `served in a few seconds (${serveT.toFixed(1)} s
 const t2 = until(30, () => atHatch() < 0.8);
 check(lined().length === 0 || t2 < 30, `the next in line steps up to the hatch (${t2.toFixed(1)} s)`);
 
-// 4. It plays again and drives off: anyone still waiting gives up.
-honking = true;
-tick(2);
-honking = false;
+// The music plays on: whoever's been served doesn't come back for more.
+tick(10);
+check(first.ai?.task !== 'treat', `the music still playing, the one served doesn't line up again (${first.ai?.task})`);
+
+// 4. It switches its music off and drives off: anyone still waiting gives up.
+playing = false;
+tick(0.5);
+check(van.tune === false, 'pressing it again switches the music off');
 const waiting = lined().length;
 van.body.x += 400;
 tick(8);

@@ -62,7 +62,8 @@ import { makeAimAssist } from './aimAssist';
 import { Steering } from './steering';
 import { Input } from './input';
 import { TouchControls, vehicleNear } from './touch';
-import { lawUnits, nearestSiren, ownEngine, signalGlows, trafficEngines } from './ambient';
+import { lawUnits, nearestSiren, nearestVendor, ownEngine, signalGlows, trafficEngines } from './ambient';
+import { VendorMusic } from '../audio/vendorMusic';
 import { FaceTalk } from './faceTalk';
 import { Interact } from './interact';
 import { Jobs } from './jobs';
@@ -105,6 +106,8 @@ export class Game {
   private interact: Interact;
   private jobs: Jobs;
   private sound = new Sound();
+  /** The nearest ice cream van's music (audio/vendorMusic.ts). */
+  private vendorMusic = new VendorMusic(this.sound);
   private radio = new Radio(new URLSearchParams(location.search).has('mute'));
   private soundtrack = new Soundtrack(new URLSearchParams(location.search).has('mute'));
   private you: YouState | null = null;
@@ -490,6 +493,7 @@ export class Game {
     this.water.update(dt);
     this.jobs.update(dt, this.you, disp, this.fx.glow, night, this.store.serverNow(), this.players.find((p) => p.id === this.myId), this.sound);
     nearestSiren(this.store, disp, this.sound);
+    nearestVendor(this.store, disp, this.vendorMusic);
     ownEngine(this.store, this.you && this.you.mode !== Mode.Dead ? own : null, this.sound, dt);
     trafficEngines(this.store, disp, this.sound, dt);
     this.stage.render();
