@@ -7,6 +7,7 @@ import type { Building } from '../../shared/world/cityTypes';
 import { DISTRICTS, FIXTURES, PROPERTIES, RULES, SERVICES, VEHICLES, vehicleIndex } from '../../shared/packs';
 import type { Inspection } from '../../shared/protocol';
 import type { Census, Household, Resident } from './census';
+import { feelingWords } from './feelings';
 import { firmOf, firmRows } from './firms';
 import { relation, relatives } from './kinship';
 import { residentTitle } from './professions';
@@ -87,7 +88,7 @@ function householdRows(w: World, census: Census, house: Household, person?: Resi
   ];
 }
 
-function personRows(w: World, census: Census, p: Ped): Inspection['rows'] {
+function personRows(w: World, census: Census, p: Ped, viewer?: string): Inspection['rows'] {
   const r = p.resident, house = r && census.households[r.household - 1];
   const gender = r?.identity?.gender ?? p.npcGender;
   const job = r?.job;
@@ -100,13 +101,16 @@ function personRows(w: World, census: Census, p: Ped): Inspection['rows'] {
     ['Job', job ? (title ? title + ' · ' : '') + (firmOf(census, r)?.name ?? address(w, job.lot)) + ' · ' + formatGameTimeRange(job.start, job.start + job.duration)
       : towOperator ? 'Tow operator' : r ? title ?? 'No assigned job' : p.spec.name],
   ];
+  const feeling = r && feelingWords(r, viewer);
+  if (feeling) rows.push(['About you', feeling]);
+  if (r?.history?.length) rows.push(['Lately', r.history.slice(-3).join('; ')]);
   if (!house) return [...rows, ['Family', 'Unknown'], ['Home', 'Unknown'], ['Household vehicles', 'Unknown']];
   return [...rows, ...householdRows(w, census, house, r)];
 }
 
-export function inspectEntity(w: World, census: Census, id: number): Inspection | null {
+export function inspectEntity(w: World, census: Census, id: number, viewer?: string): Inspection | null {
   const p = w.peds.get(id);
-  if (p) return p.player ? null : { title: p.npcName ?? p.spec.name, rows: personRows(w, census, p) };
+  if (p) return p.player ? null : { title: p.npcName ?? p.spec.name, rows: personRows(w, census, p, viewer) };
   const v = w.vehicles.get(id);
   if (!v) return null;
   const reg = w.registry.get(v), driver = w.peds.get(v.seats[0]);
@@ -114,7 +118,7 @@ export function inspectEntity(w: World, census: Census, id: number): Inspection 
   const owner = v.stationLot !== undefined ? address(w,v.stationLot) : v.recoveryDriver ? (v.spec.id !== 'towtruck' ? 'Heavy recovery yard' : 'Vehicle impound') : house ? (house.surname ?? 'Resident') + ' household' :
     reg?.owner.startsWith('player:') ? 'Player-owned' : 'No recorded owner';
   const rows: Inspection['rows'] = [['Owner', owner], ['Driver', driver?.player?.name ?? driver?.npcName ?? (driver ? driver.spec.name : 'Unoccupied')]];
-  if (driver && !driver.player) rows.push(...personRows(w, census, driver));
+  if (driver && !driver.player) rows.push(...personRows(w, census, driver, viewer));
   else {
     rows.push(['Activity', v.wrecked ? 'Wrecked' : v.towedBy ? 'Being towed' : driver ? 'Player driving' :
       reg?.impoundBay !== undefined ? 'Impounded' : v.spot >= 0 || reg?.slot ? 'Parked' : 'Unoccupied']);

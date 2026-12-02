@@ -19,6 +19,7 @@ import { hireClerk, type ShopCounter } from './shopStaff';
 import { outAlone, scheduledLot } from './census';
 import { householdCar } from './professions';
 import { onTheWay, setTravelTimes, TransitIndex } from './transit';
+import { setHabits } from './habits';
 import type { Rng } from '../../shared/rng';
 import { TICK_HZ } from '../../shared/protocol';
 import type { HouseholdParking } from './householdParking';
@@ -93,6 +94,7 @@ export class ResidentPool {
       private counters = new Map<number, ShopCounter>()) {
     assignFamilyNames(census, w.seed);
     setTravelTimes(w.city, census);
+    setHabits(w.city, census);
     this.transit = new TransitIndex(w.city, census);
     for (const resident of census.residents) {
       if (resident.occupiedLot !== undefined) this.occupants.add(resident);
@@ -100,6 +102,7 @@ export class ResidentPool {
       const home = census.households[resident.household - 1].lot;
       this.index(resident, home);
       if (resident.job && resident.job.lot !== home) this.index(resident, resident.job.lot);
+      if (resident.haunt) this.index(resident, resident.haunt.lot);
     }
   }
 
@@ -644,11 +647,22 @@ export class ResidentPool {
 
   live(r: Resident) { return this.w.peds.get(this.active.get(r.id) ?? 0); }
 
+  /** A resident with a new job (lifeEvents.ts): found at work, and on the commute. */
+  hired(r: Resident): void {
+    if (r.job && r.job.lot !== this.census.households[r.household - 1].lot) this.index(r, r.job.lot);
+    this.transit.add(r);
+  }
+
   /** A resident at a new address (housing.ts): found at home and work there, and on the new commute. */
   rehome(r: Resident, newcomer = false): void {
     const home = this.census.households[r.household - 1].lot;
     this.index(r, home);
     if (newcomer && r.job && r.job.lot !== home) this.index(r, r.job.lot);
+    // A new neighbourhood, new haunts.
+    delete r.haunt;
+    setHabits(this.w.city, this.census);
+    const haunt = r.haunt as Resident['haunt'];
+    if (haunt) this.index(r, haunt.lot);
     this.transit.add(r);
   }
 

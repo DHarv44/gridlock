@@ -5,6 +5,7 @@ import { Rng } from '../../shared/rng';
 import type { City } from '../../shared/world/cityTypes';
 import { ADULT, family, linkGrownChildren } from './families';
 import { createFirms, type Firm } from './firms';
+import { hauntAt } from './habits';
 import { assignJobs, professionOf } from './professions';
 
 export interface Address {
@@ -53,6 +54,14 @@ export interface Resident {
   walk?: { lot: number; minute: number; speed: number; points: { x: number; y: number; cross?: boolean }[] };
   archetype?: string;
   deceased?: boolean;
+  /** Their habit (habits.ts): the place they stop by and when (minute of the day); null: none. */
+  haunt?: { lot: number; at: number } | null;
+  /** How they feel about each player (room profile key): -100 hate .. 100 (feelings.ts). */
+  feelings?: Record<string, number>;
+  /** What's happened to them and theirs, newest last (lifeEvents.ts, feelings.ts). */
+  history?: string[];
+  /** Their death has been mourned: the household's moved on (lifeEvents.ts). */
+  mourned?: boolean;
   /** `firm`: the business at the workplace they're on the books of (firms.ts). */
   job: { lot: number; start: number; duration: number; role?: 'clerk' | 'service'; post?: string; title?: string; travelMinutes?: number; firm?: number } | null;
 }
@@ -64,6 +73,8 @@ export interface Census {
   residents: Resident[];
   /** The businesses in the workplaces, by id - 1 (firms.ts). */
   firms?: Firm[];
+  /** The last year the census aged into (game day / RULES.yearDays: lifeEvents.ts). */
+  year?: number;
 }
 
 export function createCensus(city: City, seed: number): Census {
@@ -105,6 +116,15 @@ export function createCensus(city: City, seed: number): Census {
   return census;
 }
 
+/** The workplaces' unfilled jobs, a lot id per opening (newcomers, school leavers). */
+export function openJobSlots(census: Census): number[] {
+  const workers = new Map<number, number>();
+  for (const r of census.residents) if (r.job && !r.deceased) workers.set(r.job.lot, (workers.get(r.job.lot) ?? 0) + 1);
+  const slots: number[] = [];
+  for (const a of census.addresses) for (let n = workers.get(a.lot) ?? 0; n < a.jobs; n++) slots.push(a.lot);
+  return slots;
+}
+
 /** Out and about on their own: everyone but children (who are in the census, never on the street). */
 export const outAlone = (r: Resident): boolean => (r.age ?? ADULT) >= ADULT;
 
@@ -117,5 +137,5 @@ export function scheduledLot(census: Census, resident: Resident, minutes: number
   // Counter staff travel before clock-in so the outgoing clerk can leave at shift end.
   const lead = job?.travelMinutes ?? 0;
   if (job && (minutes - job.start + lead + 1440) % 1440 < job.duration + lead) return job.lot;
-  return census.households[resident.household - 1].lot;
+  return hauntAt(resident, minutes) ?? census.households[resident.household - 1].lot;
 }

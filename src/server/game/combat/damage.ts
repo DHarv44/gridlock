@@ -26,6 +26,7 @@ export function damagePed(w: World, v: Ped, amount: number, attackerId: number, 
   if (attacker && attacker.id !== v.id) {
     if (fresh && attacker.player) {
       crime(w, attacker, lawfulFaction(v.faction) ? 'assaultLaw' : 'assault', v.body.x, v.body.y);
+      w.onHurt(v, attacker);
     }
     onAttacked(w, v, attacker);
   }

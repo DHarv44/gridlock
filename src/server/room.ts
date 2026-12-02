@@ -36,6 +36,8 @@ import { updateWanted } from './game/systems/wanted';
 import { createCensus, type Census } from './game/census';
 import { HousingMarket, homeDoor } from './game/housing';
 import { FirmBook } from './game/firmBook';
+import { Feelings } from './game/feelings';
+import { LifeEvents } from './game/lifeEvents';
 import { inspectBuilding, inspectEntity } from './game/inspection';
 import { World } from './game/world';
 import type { CharacterSave } from '../shared/packs';
@@ -100,7 +102,10 @@ export class Room {
     if (this.pop.residents) {
       this.housing = new HousingMarket(w, this.census, this.pop.residents);
       this.housing.onChange = () => { this.sendHomes(); this.persist(); };
+      this.life = new LifeEvents(w, this.census, this.pop.residents);
     }
+    this.feelings = new Feelings(w, this.census);
+    w.onHurt = (victim, attacker) => this.feelings.hurt(victim, attacker);
     this.firms = new FirmBook(w, this.census, key => this.ownerName(key));
     this.firms.onChange = (pl) => { pl.send({ t: 'firms', list: this.firms.list(pl) } satisfies S2C); this.sendProfile(pl); this.sendSave(pl); this.persist(); };
     this.dispatch = new Dispatch(w);
@@ -122,6 +127,7 @@ export class Room {
     this.econ.onChange = () => { this.sendOwners(); this.persist(); for (const pl of w.players.values()) this.sendProfile(pl); };
     w.onKill = (killer, victim) => {
       this.missions.onKill(killer, victim);
+      this.feelings.killed(victim, killer);
       if (killer?.player && victim.player && killer !== victim) killer.player.frags++;
       this.rounds.onKill(w, killer?.player ?? undefined, victim.player ?? undefined);
     };
@@ -135,6 +141,10 @@ export class Room {
   readonly housing?: HousingMarket;
   /** Firms in the workplaces, and players' payrolls (game/firmBook.ts). */
   readonly firms: FirmBook;
+  /** Years passing and deaths rippling through families (game/lifeEvents.ts). */
+  readonly life?: LifeEvents;
+  /** Residents' grudges and how they react to you (game/feelings.ts). */
+  readonly feelings: Feelings;
   readonly missions: Missions;
   readonly cell: Cell;
   readonly business: Business;
@@ -333,7 +343,7 @@ export class Room {
               const key = this.econ.owners.get(property);
               return key ? this.ownerName(key) : undefined;
             }, key => this.ownerName(key))
-          : kind === 'entity' && pl.sent.has(msg.id) ? inspectEntity(this.world, this.census, msg.id) : null;
+          : kind === 'entity' && pl.sent.has(msg.id) ? inspectEntity(this.world, this.census, msg.id, pl.ownerKey) : null;
         pl.send({ t: 'inspect', kind, id: msg.id, info } satisfies S2C);
         break;
       }
@@ -567,6 +577,8 @@ export class Room {
     this.econ.update();
     this.housing?.update();
     this.firms.update();
+    this.life?.update();
+    this.feelings.update();
     this.missions.update();
     if (RULES.cellPhone) this.cell.update();
     this.business.update();

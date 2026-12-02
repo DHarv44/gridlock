@@ -43,6 +43,8 @@ export class World {
   /** Event hooks wired by the room (missions, respect, frags). */
   onKill: (killer: Ped | null, victim: Ped) => void = () => {};
   onCrate: (pl: Player, pickup: Pickup) => void = () => {};
+  /** A player landed a fresh hit on someone (residents remember: feelings.ts). */
+  onHurt: (victim: Ped, attacker: Ped) => void = () => {};
   /** A felony went on a player's record. */
   onFelony: (pl: Player) => void = () => {};
   /** Something blew up (bank vault doors care). */

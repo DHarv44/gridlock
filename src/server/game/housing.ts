@@ -7,7 +7,7 @@ import { Rng } from '../../shared/rng';
 import type { City } from '../../shared/world/cityTypes';
 import type { HomeListing } from '../../shared/protocol';
 import type { Census, Household, Resident } from './census';
-import { canWork, outAlone } from './census';
+import { canWork, openJobSlots, outAlone } from './census';
 import type { Player } from './entities';
 import { family } from './families';
 import { assignFamilyNames } from './familyNames';
@@ -131,13 +131,7 @@ export class HousingMarket {
   /** New addresses: jobs (or a stage of life) for newcomers, travel times, the street's indexes. */
   private settle(moved: Resident[], newcomers: Resident[]): void {
     const jobless = newcomers.filter(r => !r.job && (canWork(r) || !r.profession));
-    if (jobless.length) {
-      const workers = new Map<number, number>();
-      for (const r of this.census.residents) if (r.job && !r.deceased) workers.set(r.job.lot, (workers.get(r.job.lot) ?? 0) + 1);
-      const slots: number[] = [];
-      for (const a of this.census.addresses) for (let n = workers.get(a.lot) ?? 0; n < a.jobs; n++) slots.push(a.lot);
-      assignJobs(new Rng(this.w.seed ^ this.census.residents.length), this.w.city, jobless, slots);
-    }
+    if (jobless.length) assignJobs(new Rng(this.w.seed ^ this.census.residents.length), this.w.city, jobless, openJobSlots(this.census));
     for (const r of moved) if (r.job && !r.job.role) delete r.job.travelMinutes;
     setTravelTimes(this.w.city, this.census);
     for (const r of moved) this.street.rehome(r, newcomers.includes(r));

@@ -70,6 +70,13 @@ export const DEFAULT_RULES = {
   // up .. 3 wealthy). A firm sells for this many days of what it clears at full staff (at least the
   // minimum); a player selling one gets this share at once. Staff not paid at midnight: this share quit.
   wages: [9, 15, 24, 40] as number[],
+  // Family life (server/game/lifeEvents.ts): a year passes every this many game days. Each year a
+  // couple young enough may have a child (this chance), and past this age each year's a little
+  // likelier to be someone's last (this much more a year).
+  yearDays: 7,
+  birthChance: 0.12,
+  oldAge: 68,
+  oldAgeRisk: 0.012,
   firmPriceDays: 20,
   firmMinPrice: 15000,
   firmSellBack: 0.8,
