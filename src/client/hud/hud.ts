@@ -1,6 +1,6 @@
 // In-game HUD (DOM overlay): money, wanted stars, health/armour, weapon, radar, feeds, chat.
 import { VEHICLES, WEAPONS } from '../../shared/packs';
-import { type BagView, Mode, type PlayerInfo, type YouState } from '../../shared/protocol';
+import { type GearView, Mode, type PlayerInfo, type YouState } from '../../shared/protocol';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', parent?: HTMLElement): HTMLElementTagNameMap[K] => {
   const e = document.createElement(tag);
@@ -87,10 +87,10 @@ export class Hud {
     apply(value);
   }
 
-  setBag(b: BagView): void {
-    const count = b.items.reduce((n, r) => n + r.n, 0);
-    this.put('bag', count ? `Bag ${count} · ${b.kg}/${b.cap} kg${b.offer ? ' · offer' : ''}` : '', (v) => { this.bagEl.textContent = v; this.bagEl.hidden = !v; });
-    this.bagEl.classList.toggle('full', b.kg >= b.cap - 0.05);
+  /** A trade offer waiting for you in the inventory (hud/inventory). */
+  setBag(b: GearView): void {
+    this.put('bag', b.offer ? `Offer from ${b.offer.name}` : '', (v) => { this.bagEl.textContent = v; this.bagEl.hidden = !v; });
+    this.bagEl.classList.toggle('full', !!b.offer);
   }
 
   update(you: YouState, clock: string, seen: boolean): void {

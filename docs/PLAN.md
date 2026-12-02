@@ -276,5 +276,7 @@ character (saved like cash; lost or partly lost on death or arrest). Needs the i
 nouns (packs hold the items, the engine the verbs), a protocol message, the HUD and phone screens.
 - Done 2026-12-02: see docs/STATUS.md "Inventory". Death markers (asked the same day): what falls off
   you when you die lies there RULES.graveLife and shows as a headstone on your radar and map.
-- Not yet: items for Redrock and Dallas (their packs have none, so their bags stay empty).
+- Done 2026-12-02 (asked the same day, "Tarkov type"): the phone Bag became a grid inventory screen
+  on I / the pad's touchpad, guns in it with equip slots, pockets + rig + backpack (docs/INVENTORY.md).
+- Not yet: items for Redrock and Dallas (their packs have none: guns only there).
 

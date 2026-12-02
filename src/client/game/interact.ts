@@ -1,7 +1,7 @@
 // Finds the shop/property the player is standing at and drives its pane.
 import { counterClosed, HOURS_LABEL } from '../../shared/shopHours';
 import { PROPERTIES, SERVICES } from '../../shared/packs';
-import { type BagView, Mode, type Profile, type YouState } from '../../shared/protocol';
+import { type GearView, Mode, type Profile, type YouState } from '../../shared/protocol';
 import { VERBS, verbOf } from '../../shared/verbs';
 import { dealsIn } from '../hud/itemRows';
 import { atmsOf } from '../../shared/world/atms';
@@ -88,7 +88,7 @@ export class Interact {
     return profile.owned.includes(s.place.id) ? `${name} · yours` : `${name} · owned by ${owner}`;
   }
 
-  toggle(you: () => YouState, profile: () => Profile, owners: Map<number, string>, buy: Buy, bag: () => BagView | null): void {
+  toggle(you: () => YouState, profile: () => Profile, owners: Map<number, string>, buy: Buy, bag: () => GearView | null): void {
     if (this.pane.isOpen && this.openSpot) { this.pane.close(); return; }
     const s = this.current;
     if (!s) return;
@@ -100,7 +100,7 @@ export class Interact {
   }
 
   /** Opens a service's pane where you are (a garage you've driven into). */
-  openService(place: Place, you: () => YouState, buy: Buy, bag: () => BagView | null): void {
+  openService(place: Place, you: () => YouState, buy: Buy, bag: () => GearView | null): void {
     this.openSpot = { place, property: false };
     this.pane.onClose = () => { this.openSpot = null; };
     this.pane.open(() => serviceContent(place, you(), buy, this.minutes(), bag()));

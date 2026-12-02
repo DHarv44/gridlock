@@ -1,0 +1,178 @@
+// The inventory screen (docs/INVENTORY.md): I (or a PlayStation pad's touchpad) opens it over the
+// game. Equipment on the left, the grids you carry in the middle, the stash you're at (or who's beside
+// you) on the right. Drag things about (R turns one), double-click to use or equip, Ctrl-click to send
+// one across to the stash, right-click for the rest; the pad has a cursor (padCursor.ts). Every move
+// shows at once and goes to the server, whose next view is the truth.
+import type { GearDest, GearItem, GearView } from '../../../shared/gearView';
+import { ITEMS, itemIndex } from '../../../shared/packs';
+import type { C2S } from '../../../shared/protocol';
+import type { NavCmd } from '../../game/input';
+import { Drag } from './drag';
+import { iconsFor } from './icons';
+import { type ItemAct, ItemMenu, tipFor } from './menu';
+import { PadCursor } from './padCursor';
+import { applyMove, type Held, type Spot } from './place';
+import { drawCarry, drawEquip, drawSide } from './render';
+import { findIn, gearItems } from './view';
+import './inventory.css';
+
+export interface InventoryHost {
+  send: (m: Extract<C2S, { t: 'item' }>) => void;
+  /** The key that opens it (closes it too). */
+  isToggleKey: (code: string) => boolean;
+  opened: () => void;
+  closed: () => void;
+}
+
+export class InventoryScreen {
+  readonly root = document.createElement('div');
+  private equip = document.createElement('section');
+  private carry = document.createElement('section');
+  private side = document.createElement('section');
+  private tip = document.createElement('div');
+  private view: GearView | null = null;
+  private icon: (t: GearItem) => string = () => '';
+  private menu: ItemMenu;
+  private drag: Drag;
+  private pad: PadCursor;
+  private padUsed = false;
+
+  constructor(private host: InventoryHost) {
+    this.root.className = 'inv';
+    this.root.hidden = true;
+    const box = document.createElement('div');
+    box.className = 'inv-box';
+    this.equip.className = 'inv-col inv-equip';
+    this.carry.className = 'inv-col inv-carry';
+    this.side.className = 'inv-col inv-side';
+    box.append(this.equip, this.carry, this.side);
+    this.tip.className = 'inv-tip';
+    this.tip.hidden = true;
+    this.root.append(box, this.tip);
+    document.body.appendChild(this.root);
+    this.menu = new ItemMenu(this.root);
+    const cell = () => parseFloat(getComputedStyle(this.root).getPropertyValue('--cell')) || 46;
+    this.drag = new Drag({ root: this.root, view: () => this.view, icon: (t) => this.icon(t), cell, drop: (h, s) => this.place(h, s) });
+    this.pad = new PadCursor({
+      root: this.root, view: () => this.view, cell, drop: (h, s) => this.place(h, s), use: (t) => this.useOrEquip(t),
+      quick: (t) => { if (this.view?.stash) this.act('quick', t.u); }, menu: (t, x, y) => this.openMenu(t, x, y), close: () => this.close(),
+    });
+    this.listen();
+    window.addEventListener('keydown', (e) => this.key(e), true);
+  }
+
+  get isOpen(): boolean { return !this.root.hidden; }
+
+  /** The server's latest view (it may arrive any time, open or not). */
+  set(v: GearView): void {
+    this.view = v;
+    if (this.isOpen && !this.drag.active) this.render();
+  }
+
+  toggle(): void { if (this.isOpen) this.close(); else this.open(); }
+
+  open(): void {
+    if (this.isOpen) return;
+    this.root.hidden = false;
+    this.padUsed = false;
+    this.render();
+    this.host.opened();
+  }
+
+  close(): void {
+    if (!this.isOpen) return;
+    this.drag.cancel();
+    this.menu.close();
+    this.pad.hide();
+    this.tip.hidden = true;
+    this.root.hidden = true;
+    this.host.closed();
+  }
+
+  private render(): void {
+    const v = this.view;
+    if (!v) return;
+    this.icon = iconsFor([...gearItems(v), ...(v.stash?.grid.at.map((p) => p[3]) ?? [])]);
+    drawEquip(this.equip, v, this.icon);
+    drawCarry(this.carry, v, this.icon);
+    drawSide(this.side, v, this.icon, {
+      accept: (yes) => this.host.send({ t: 'item', op: yes ? 'accept' : 'decline' }),
+      trunk: (vid) => this.host.send({ t: 'item', op: 'trunk', vid }),
+    });
+    if (this.padUsed) this.pad.draw();
+  }
+
+  private act: ItemAct = (op, u, extra = {}) => this.host.send({ t: 'item', op, u, ...extra });
+
+  /** Puts down what was held where the spot says (at once on screen too). */
+  private place(h: Held, spot: Spot): void {
+    if (!spot.dest || !this.view) return;
+    this.host.send({ t: 'item', op: 'move', u: h.u, dest: spot.dest as GearDest });
+    applyMove(this.view, h.u, spot.dest);
+    this.render();
+  }
+
+  /** Double-click / X: a gun or a rig or backpack goes on (or comes off); anything usable is used. */
+  private useOrEquip(t: GearItem): void {
+    const it = t.gun ? undefined : ITEMS[itemIndex(t.id)];
+    if (t.gun || it?.container) this.act('equip', t.u);
+    else if (it?.use) this.act('use', t.u);
+  }
+
+  private openMenu(t: GearItem, x: number, y: number): void {
+    if (this.view) this.menu.open(this.view, t, this.act, x, y);
+  }
+
+  private thingAt(el: Element | null): GearItem | null {
+    const it = el?.closest<HTMLElement>('.inv-it');
+    const found = it && this.view ? findIn(this.view, Number(it.dataset.u)) : null;
+    return found?.t ?? null;
+  }
+
+  private listen(): void {
+    const r = this.root;
+    r.addEventListener('pointerdown', (e) => {
+      this.menu.close();
+      this.tip.hidden = true;
+      const t = this.thingAt(e.target as Element);
+      if (!t) return;
+      if (e.button === 0 && (e.ctrlKey || e.metaKey)) { if (this.view?.stash) this.act('quick', t.u); return; }
+      this.drag.down(e, (e.target as Element).closest<HTMLElement>('.inv-it')!, t);
+    });
+    r.addEventListener('dblclick', (e) => { const t = this.thingAt(e.target as Element); if (t) this.useOrEquip(t); });
+    r.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      const t = this.thingAt(e.target as Element);
+      if (t) this.openMenu(t, e.clientX, e.clientY);
+    });
+    r.addEventListener('pointermove', (e) => {
+      if (this.drag.active || this.menu.isOpen) { this.tip.hidden = true; return; }
+      const t = this.thingAt(e.target as Element);
+      this.tip.hidden = !t;
+      if (!t) return;
+      this.tip.innerHTML = tipFor(t);
+      const w = this.tip.offsetWidth, h = this.tip.offsetHeight;
+      Object.assign(this.tip.style, { left: `${Math.min(e.clientX + 16, innerWidth - w - 8)}px`, top: `${Math.min(e.clientY + 16, innerHeight - h - 8)}px` });
+    });
+  }
+
+  /** Keys while it's open: they're the screen's, not the game's (but for typing a price). */
+  private key(e: KeyboardEvent): void {
+    if (!this.isOpen || (e.target as HTMLElement | null)?.tagName === 'INPUT') return;
+    e.stopPropagation();
+    if (e.type !== 'keydown' || e.repeat) return;
+    if (e.code === 'Escape') {
+      e.preventDefault();
+      if (this.menu.isOpen) this.menu.close(); else if (this.drag.active) this.drag.cancel(); else this.close();
+    } else if (e.code === 'KeyR') this.drag.turn();
+    else if (this.host.isToggleKey(e.code)) { e.preventDefault(); this.close(); }
+  }
+
+  /** The pad's buttons while it's open (game/input.ts onNav). */
+  nav(c: NavCmd): void {
+    if (!this.isOpen) return;
+    this.padUsed = true;
+    if (this.menu.isOpen) { this.menu.nav(c); return; }
+    this.pad.nav(c);
+  }
+}

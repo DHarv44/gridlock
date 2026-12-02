@@ -41,7 +41,7 @@ import { FirmBook } from './game/firmBook';
 import { Feelings } from './game/feelings';
 import { LifeEvents } from './game/lifeEvents';
 import { Inventory } from './game/items/inventory';
-import { loadBag, saveBag } from './game/items/bag';
+import { loadGear, saveGear } from './game/items/gearSave';
 import { inspectBuilding, inspectEntity } from './game/inspection';
 import { World } from './game/world';
 import type { CharacterSave } from '../shared/packs';
@@ -198,7 +198,7 @@ export class Room {
     const roomProf = this.profiles[key];
     const c = character;
     const prof: SavedProfile = c
-      ? { cash: c.cash, bank: c.bank, garage: c.garage, owned: roomProf?.owned ?? [], felonies: c.felonies, deaths: c.deaths, respect: c.respect, met: c.met, bag: c.bag }
+      ? { cash: c.cash, bank: c.bank, garage: c.garage, owned: roomProf?.owned ?? [], felonies: c.felonies, deaths: c.deaths, respect: c.respect, met: c.met, gear: c.gear }
       : roomProf ?? { cash: RULES.startCash, garage: [], owned: [], felonies: {}, deaths: 0 };
     const used = new Set([...w.players.values()].map((p) => p.color));
     const color = PLAYER_COLORS.find((c) => !used.has(c)) ?? PLAYER_COLORS[0];
@@ -208,7 +208,7 @@ export class Room {
       respawnT: 0, garage: [...prof.garage].filter((v) => v < VEHICLES.length), owned: [...this.econ.owners].filter(([, owner]) => owner === key).map(([id]) => id),
       garageCar: 0, ping: 0, send: (m) => conn.send(JSON.stringify(m)), sendRaw: (s) => conn.send(s),
       spawnCdT: 0, bustT: 0, lastPlace: -1, gunCrimeT: -9, seenCheckT: 0, sent: new Map(), snapCount: 0,
-      respect: { ...(prof.respect ?? {}) }, met: new Set(prof.met ?? []), bag: loadBag(prof.bag, RULES.bagCapacity), mission: null, boothCd: new Map(), blownRun: 0, cell: newCell(w, prof.respect ?? {}), frags: 0, earned: 0, itTime: 0,
+      respect: { ...(prof.respect ?? {}) }, met: new Set(prof.met ?? []), gear: loadGear(prof.gear), mission: null, boothCd: new Map(), blownRun: 0, cell: newCell(w, prof.respect ?? {}), frags: 0, earned: 0, itTime: 0,
       ...(character ? { character: { id: character.id }, look: character.look } : {}),
     };
     // Characters pick up where they left off (any room: it's the same city); others at the hospital.
@@ -456,7 +456,7 @@ export class Room {
   }
 
   private storeProfile(pl: Player): void {
-    this.profiles[pl.ownerKey] = { name: pl.name, cash: this.savedCash(pl), bank: pl.bank, garage: pl.garage, owned: pl.owned, felonies: pl.felonies, deaths: pl.deaths, respect: pl.respect, met: [...pl.met], bag: saveBag(pl.bag) };
+    this.profiles[pl.ownerKey] = { name: pl.name, cash: this.savedCash(pl), bank: pl.bank, garage: pl.garage, owned: pl.owned, felonies: pl.felonies, deaths: pl.deaths, respect: pl.respect, met: [...pl.met], gear: saveGear(pl.gear) };
     this.sendSave(pl);
   }
 

@@ -237,7 +237,15 @@ export interface WeaponSpec {
   size: number;
   /** The weapon's 3D model (packs/weaponModels.ts), in the hand and in the gun shop. */
   model?: WeaponPart[];
+  /** The space it takes in the inventory grid, [wide, tall] in cells (default 2×1). */
+  cells?: [number, number];
+  /** Which equip slot carries it (docs/INVENTORY.md): a long gun goes in Primary or Secondary.
+   *  Default by kind: melee 'melee', thrown 'throw', anything else 'long'. */
+  carry?: GunCarry;
 }
+
+/** The kinds of equip slot a gun goes in (docs/INVENTORY.md). */
+export type GunCarry = 'long' | 'holster' | 'melee' | 'throw';
 
 /** A weapon model part, in metres: x along the barrel (+ = muzzle; 0 is where the hand grips),
  *  y up, z to the right. A box spans the three ranges; a cylinder runs along `axis` (default x)
@@ -787,8 +795,14 @@ export type ItemUse = { heal: number } | { repair: number; upTo: number } | { op
 export interface ItemSpec {
   id: string;
   name: string;
-  /** Kilograms: the bag holds RULES.bagCapacity. */
+  /** Kilograms: shown, it limits nothing (space does, docs/INVENTORY.md). */
   weight: number;
+  /** The space it takes in the inventory grid, [wide, tall] in cells (default 1×1). */
+  cells?: [number, number];
+  /** Something you wear that holds things (a rig, a backpack): its grids, each [wide, tall]. */
+  container?: { wear: 'rig' | 'backpack'; grids: [number, number][] };
+  /** Its picture in the inventory: a model in WeaponPart terms, facing you (x across, y up). */
+  model?: WeaponPart[];
   use?: ItemUse;
   /** A vehicle's key: the engine makes one for a particular car (its VIN). It opens that car's
    *  trunk, and taking that car isn't theft. */

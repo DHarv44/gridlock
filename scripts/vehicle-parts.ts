@@ -20,7 +20,7 @@ const { removeVehicle, seatPed, spawnVehicle } = await import('../src/server/gam
 const { damageVehicle } = await import('../src/server/game/combat/damage');
 const { updateOverheat, STEAM_FROM } = await import('../src/server/game/systems/overheat');
 const { useItem } = await import('../src/server/game/items/itemUse');
-const { put } = await import('../src/server/game/items/bag');
+const { itemsWhere, stowItem } = await import('../src/server/game/items/gear');
 const { buildSnapshot } = await import('../src/server/game/systems/snapshot');
 
 let failures = 0;
@@ -134,20 +134,23 @@ if (ITEMS.some((it) => it.id === 'tape')) {
   const upTo = (id: number) => (ITEMS[id].use as { upTo: number }).upTo;
   fresh();
   car.hp = car.spec.hp * 0.05; car.parts.radiator = 0.05; car.parts.tyres[1] = 0; car.dents = [200, 0, 0, 0];
-  pl.bag.length = 0;
-  put(pl.bag, tape, 20, 99);
-  for (let i = 0; i < 20; i++) useItem(w, pl, me, 0);
-  const left = pl.bag[0]?.n ?? 0;
+  const empty = () => { for (const g of pl.gear.pockets) g.at.length = 0; };
+  const uOf = (i: number) => itemsWhere(pl.gear, (t) => t.i === i)[0]?.u ?? -1;
+  empty();
+  stowItem(pl.gear.pockets, tape, 20);
+  const tapeU = uOf(tape);
+  for (let i = 0; i < 20; i++) useItem(w, pl, me, tapeU);
+  const left = itemsWhere(pl.gear, (t) => t.i === tape)[0]?.n ?? 0;
   check(Math.abs(car.hp / car.spec.hp - upTo(tape)) < 0.01 && Math.abs(car.parts.radiator - upTo(tape)) < 0.01,
     `duct tape gets the engine and radiator to ${pct(upTo(tape))} and no further (${pct(car.hp / car.spec.hp)}, ${pct(car.parts.radiator)}; ${left} rolls left over)`);
-  check(left > 0 && useItem(w, pl, me, 0).includes('mechanic'), 'past that it says so, and keeps the tape');
+  check(left > 0 && useItem(w, pl, me, tapeU).includes('mechanic'), 'past that it says so, and keeps the tape');
   check(car.parts.tyres[1] === 0 && car.dents[0] === 200, 'it doesn\'t fix a flat or the bodywork');
-  put(pl.bag, kit, 5, 99);
-  const slot = pl.bag.findIndex((s) => s.i === kit);
-  for (let i = 0; i < 5; i++) useItem(w, pl, me, slot);
+  stowItem(pl.gear.pockets, kit, 5);
+  const kitU = uOf(kit);
+  for (let i = 0; i < 5; i++) useItem(w, pl, me, kitU);
   check(Math.abs(car.hp / car.spec.hp - upTo(kit)) < 0.01 && Math.abs(car.parts.radiator - upTo(kit)) < 0.01,
     `a toolkit gets them to ${pct(upTo(kit))} (${pct(car.hp / car.spec.hp)}, ${pct(car.parts.radiator)})`);
-  pl.bag.length = 0;
+  empty();
 }
 
 // The mechanic's: choose what to fix, pay for it.

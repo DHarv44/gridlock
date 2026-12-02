@@ -200,6 +200,8 @@ export interface Pickup {
   street?: boolean;
   /** Fell off a dead player (their owner key): kept longer, and marked on their map till it's gone. */
   grave?: string;
+  /** A rig or backpack dropped with things in it: its grids' contents (game/items/gearSave.ts). */
+  inside?: import('../../shared/packs').SavedPlaced[][];
 }
 
 export interface Fire {
@@ -280,8 +282,9 @@ export interface Player {
    *  whistle again (systems/mounts.ts). */
   mount?: number;
   callT?: number;
-  /** What they're carrying besides guns and cash (game/items). */
-  bag: import('./items/bag').Stack[];
+  /** What they carry, guns and all: equip slots and grids (game/items/gear.ts, docs/INVENTORY.md).
+   *  Their ped's weapons are made from its gun slots (game/items/gearGuns.ts). */
+  gear: import('./items/gear').Gear;
   /** Character being played (absent for guests); its progress is sent back to the browser. */
   character?: { id: string };
   look?: CharLook;

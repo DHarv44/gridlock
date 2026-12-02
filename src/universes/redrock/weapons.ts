@@ -28,7 +28,14 @@ const MODELS: Record<string, WeaponPart[]> = {
   lamp_oil: [C(-0.06, 0.08, 0, 0.04, 'glass'), C(0.08, 0.14, 0, 0.012, 'cloth')],
 };
 
-const W = (w: WeaponSpec): WeaponSpec => ({ ...w, model: MODELS[w.id] });
+/** The space each takes in the inventory grid (docs/INVENTORY.md); the handguns go in the holster. */
+const CARRY: Record<string, Pick<WeaponSpec, 'cells' | 'carry'>> = {
+  knife: { cells: [2, 1] }, hatchet: { cells: [3, 1] }, derringer: { cells: [1, 1], carry: 'holster' }, revolver: { cells: [2, 1], carry: 'holster' },
+  shotgun: { cells: [5, 1] }, lever_rifle: { cells: [5, 1] }, long_rifle: { cells: [6, 1] }, dynamite: { cells: [2, 1] }, lamp_oil: { cells: [1, 1] },
+  gatling: { cells: [6, 3] },
+};
+
+const W = (w: WeaponSpec): WeaponSpec => ({ ...w, model: MODELS[w.id], ...CARRY[w.id] });
 
 export const WEAPONS: WeaponSpec[] = [
   W({ id: 'fists', name: 'Fists', kind: 'melee', slot: 0, damage: 9, rate: 2.5, range: 1.3, spread: 0.9, auto: true, clip: 0, reload: 0, vehicleMul: 0.1, price: 0, ammoPrice: 0, ammoBundle: 0, tracer: '#fff', sound: 'punch', stomp: 12, hold: 'fist', size: 0 }),

@@ -205,18 +205,25 @@
   owners, staff, wages and a payroll (phone Business app). Every plain street-facing building has a
   generated ground floor (world/genericInteriors.ts). Room saves v9. Tests: `scripts/npc-life.ts`,
   `housing.ts`, `firms.ts`, `plain-interiors.ts`, `building-inspection.ts`.
-- Inventory (2026-12-02, docs/PLAN.md N): a weight-limited bag (RULES.bagCapacity) of pack items
-  (Bayhaven's in universes/bayhaven/items.ts: food, first aid, tape and toolkits, lockpicks and
-  crowbars, car keys, goods to fence). Bought over counters (an item's `sold` tags), fenced at chop
-  shops (RULES.fenceAt), found on bodies, in parked cars' trunks, tills, safes, vaults and lying in
-  the street; used, dropped, given or sold to players nearby, stashed at your property or home.
-  Saved with the character; a bust takes the contraband. What you paid for stays with you through
-  death (guns bought at a counter, items bought over one or from another player, cars; the `bought`
-  flag on HeldWeapon and bag rows, shown in the phone and gun shop); what you picked up is left on
-  the body with some of your cash (found guns with their ammo, RULES.loseWeaponsOnDeath) for
-  RULES.graveLife, marked by a headstone on your radar and city map with a road route until it's
-  picked up. A gun you picked up can be bought outright at a gun shop to keep it. Server game/items/, protocol `item` / `bag` (v31), phone Bag app (hud/phoneBag.ts), HUD
-  bag line. `npx tsx scripts/inventory.ts`.
+- Inventory (2026-12-02, docs/PLAN.md N; grid inventory the same day, docs/INVENTORY.md): a
+  Tarkov-style screen on I (or a PlayStation pad's touchpad; the phone's Bag app opens it too).
+  Equip slots Primary/Secondary (long guns), Holster, Melee, Throwable, Rig, Backpack; four 1×1
+  pockets (RULES.pockets) plus the grids of the rig and backpack you wear (items with `container`;
+  Bayhaven sells chest rig, tactical vest, daypack, duffel, hiking pack at the gun shop). Guns are
+  things in the gear: number keys 1-5 pick the gun slots, fists always; a gun with no room is left
+  lying. Things take cells (ItemSpec/WeaponSpec `cells`), turn with R, stack to 99; drag them about,
+  double-click to use or equip, Ctrl-click to the stash, right-click for the rest (drop, split, give,
+  sell); the pad gets a cursor. Weight is shown only. Pack items (Bayhaven's in
+  universes/bayhaven/items.ts: food, first aid, tape and toolkits, lockpicks and crowbars, car keys,
+  goods to fence) are bought over counters, fenced at chop shops (RULES.fenceAt), found on bodies,
+  in parked cars' trunks, tills, safes, vaults and in the street; walking over things still picks
+  them up. Stashes at your property or home are a grid (RULES.stashGrid). Saved with the character;
+  a bust takes every non-melee gun and the contraband. What you paid for stays with you through
+  death; what you picked up (an empty found rig or backpack too) is left on the body with some of
+  your cash for RULES.graveLife, marked by a headstone on your radar and city map until it's picked
+  up. A gun you picked up can be bought outright at a gun shop to keep it. Server game/items/
+  (gear*.ts, losses.ts), shared gearGrid.ts / gearView.ts, protocol `item` / `bag` (v34), client
+  hud/inventory/. Old bag and stash saves were dropped, not migrated. `npx tsx scripts/inventory.ts`.
 - Walk-in dealership and owners' desks (2026-12-02): the car dealer is a showroom with the dealership
   at the sales desk in its back office; businesses with a back room keep the safe, pay-off and club
   meetings at a desk there (server-enforced). Gun shop armour is a modelled plate carrier.
@@ -227,7 +234,8 @@
   NPCs aren't arrested, so there's no arrest ripple through a family.
 - Places whose pack spec has no `interior` (respray, chop shop, hospital, fire station, heliport...)
   are still solid buildings.
-- Redrock and Dallas have no items, so the bag does nothing there.
+- Redrock and Dallas have no items, so only their guns go in the inventory (no rigs, backpacks or
+  item pictures there).
 - Over the ~300-line ceiling: client/hud/phone.ts (~365), server/room.ts (~640), client/game/game.ts
   (~730). Split when next touched.
 - The connection (client/net/connection.ts) holds messages that arrive before the game listens and

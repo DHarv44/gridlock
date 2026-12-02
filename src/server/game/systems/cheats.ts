@@ -21,8 +21,10 @@ const COMMANDS: Record<string, Cheat> = {
     return `$${add.toLocaleString('en-US')} · you have $${pl.cash.toLocaleString('en-US')}`;
   } },
   guns: { args: '', about: 'Every weapon, loaded.', run: (_w, _pl, me) => {
-    WEAPONS.forEach((s, i) => { if (!s.vehicleOnly && s.kind !== 'melee') giveWeapon(me, i, s.clip * 6 || 10); });
-    return 'Every weapon, loaded.';
+    // A player carries what their gear has room for (docs/INVENTORY.md); the rest is left out.
+    let left = 0;
+    WEAPONS.forEach((s, i) => { if (!s.vehicleOnly && s.kind !== 'melee' && giveWeapon(me, i, s.clip * 6 || 10) < 0) left++; });
+    return left ? `Every weapon you have room for, loaded (${left} wouldn't fit).` : 'Every weapon, loaded.';
   } },
   gun: { args: '<name> [ammo]', about: 'One weapon (by id or name).', run: (_w, _pl, me, a) => {
     const ammo = Number(a[a.length - 1]);

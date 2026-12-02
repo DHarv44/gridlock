@@ -1,24 +1,32 @@
-// The gun shop's counter (hud/showroom.ts runs it): body armour and every weapon in stock, each on a
-// card with its picture; the picked one turns on the lit turntable. Owned guns sell ammo instead.
-import { ARMOR_MODEL, RULES, WEAPONS, type WeaponPart, weaponIndex } from '../../shared/packs';
-import type { BuyKind, YouState } from '../../shared/protocol';
+// The gun shop's counter (hud/showroom.ts runs it): body armour, rigs and backpacks, and every weapon
+// in stock, each on a card with its picture; the picked one turns on the lit turntable. Owned guns
+// (anywhere in your inventory) sell ammo instead.
+import { ARMOR_MODEL, ITEMS, RULES, WEAPONS, type WeaponPart, weaponIndex } from '../../shared/packs';
+import type { BuyKind, GearView, YouState } from '../../shared/protocol';
 import { WeaponStage, weaponThumbs } from '../render/weaponStage';
+import { gearItems } from './inventory/view';
+import { itemNote } from './itemRows';
 import { $, type Offer, type ShopSpec, type ShowItem, statBars } from './showroom';
 
 export interface GunShopVisit {
   shop: string;
   stock: string[];                 // weapon ids on sale
   you: () => YouState | null;      // read live: cash, weapons, armour change as you buy
+  gear: () => GearView | null;     // read live: the guns you have, wherever they are
   buy: (kind: BuyKind, id: string) => void;
   close: () => void;
 }
 
-interface GunItem extends ShowItem { parts: WeaponPart[]; wi: number }
+/** `wi`: the weapon (-1 armour, -2 an item, `item` its id). */
+interface GunItem extends ShowItem { parts: WeaponPart[]; wi: number; item?: string }
 
 const GROUPS = ['Melee', 'Pistols', 'SMGs', 'Shotguns', 'Rifles', 'Sniper', 'Heavy', 'Heavy', 'Throwables', 'Launchers'];
 
 export function gunShop(v: GunShopVisit): ShopSpec<GunItem> {
   const items: Omit<GunItem, 'thumb'>[] = [{ key: 'armor', name: 'Body Armor', group: 'Protection', parts: ARMOR_MODEL, wi: -1 }];
+  for (const it of ITEMS) {
+    if (it.price && it.model && it.sold?.includes('verb:gunshop')) items.push({ key: `item:${it.id}`, name: it.name, group: it.container?.wear === 'rig' ? 'Rigs' : 'Backpacks', parts: it.model, wi: -2, item: it.id });
+  }
   for (const id of v.stock) {
     const wi = weaponIndex(id), w = WEAPONS[wi];
     if (w.model) items.push({ key: w.id, name: w.name, group: GROUPS[w.slot] ?? 'Other', parts: w.model, wi });
@@ -30,20 +38,24 @@ export function gunShop(v: GunShopVisit): ShopSpec<GunItem> {
     const you = v.you();
     if (!you) return none;
     const money = you.cash + you.bank; // cash first, then the bank
+    if (it.item) {
+      const spec = ITEMS.find((x) => x.id === it.item)!;
+      return { label: 'Buy', price: spec.price!, can: money >= spec.price!, note: itemNote(spec), owned: false };
+    }
     if (it.wi < 0) {
       const full = you.ar >= 100;
       return { label: full ? 'Armor full' : 'Buy armor', price: RULES.armorPrice, can: !full && money >= RULES.armorPrice, note: `Armor ${Math.round(you.ar)} / 100`, owned: false };
     }
     const w = WEAPONS[it.wi];
     // One you picked up isn't yours to keep (it's left on you when you die) till you buy it.
-    const held = you.w.find((h) => h[0] === it.wi), owned = !!held?.[3];
+    const held = gearItems(v.gear()).find((t) => t.gun && t.id === w.id), owned = !!held?.bought;
     if (owned && w.clip === 0) return { label: 'Owned', price: 0, can: false, note: 'You have one', owned: true };
     if (owned) return { label: `Ammo +${w.ammoBundle}`, price: w.ammoPrice, can: money >= w.ammoPrice, note: 'Owned', owned: true };
     return { label: 'Buy', price: w.price, can: money >= w.price, note: held ? 'Picked up: buy it to keep it' : '', owned: false };
   };
   return {
     title: v.shop,
-    sub: 'Guns, ammo and body armor.',
+    sub: 'Guns, ammo, body armor and gear.',
     items: items.map((i) => ({ ...i, thumb: thumbs.get(i.key) ?? '' })),
     start: 1,
     stage: (canvas) => {
@@ -53,7 +65,11 @@ export function gunShop(v: GunShopVisit): ShopSpec<GunItem> {
     offer,
     details: (it) => (it.wi < 0 ? '' : stats(it.wi)),
     money: () => { const y = v.you(); return !y ? '' : y.bank > 0 ? `Cash ${$(y.cash)} · Bank ${$(y.bank)}` : `Cash ${$(y.cash)}`; },
-    buy: (it) => { const o = offer(it); v.buy(it.wi < 0 ? 'armor' : o.label === 'Buy' ? 'weapon' : 'ammo', it.wi < 0 ? '' : it.key); },
+    buy: (it) => {
+      if (it.item) { v.buy('item', it.item); return; }
+      const o = offer(it);
+      v.buy(it.wi < 0 ? 'armor' : o.label === 'Buy' ? 'weapon' : 'ammo', it.wi < 0 ? '' : it.key);
+    },
     close: v.close,
   };
 }

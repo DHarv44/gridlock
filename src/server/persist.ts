@@ -5,7 +5,7 @@ import type { Census } from './game/census';
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { type SavedStack, UNIVERSE } from '../shared/packs';
+import { type SavedGear, type SavedPlaced, UNIVERSE } from '../shared/packs';
 
 /** Bumped when the save format changes, or the city is laid out differently so property ids move
  *  (v2: the universe; v3: highway and railway corridors through the blocks; v4: no highways;
@@ -14,7 +14,7 @@ import { type SavedStack, UNIVERSE } from '../shared/packs';
  *  with ages, professions and means); older saves are left unread. */
 export const SAVE_VERSION = 9;
 
-export interface SavedProfile { name?: string; cash: number; bank?: number; garage: number[]; owned: number[]; felonies?: Record<string, number>; deaths: number; respect?: Record<string, number>; met?: string[]; bag?: SavedStack[] }
+export interface SavedProfile { name?: string; cash: number; bank?: number; garage: number[]; owned: number[]; felonies?: Record<string, number>; deaths: number; respect?: Record<string, number>; met?: string[]; gear?: SavedGear }
 
 export interface RoomSave {
   census?: Census;
@@ -28,8 +28,8 @@ export interface RoomSave {
   owners: [number, string][];
   /** Business safes: [property id, dollars]. */
   safes?: [number, number][];
-  /** What players keep at their properties (game/items/stashes.ts): [owner|place, rows]. */
-  stashes?: [string, SavedStack[]][];
+  /** What players keep at their properties (game/items/stashes.ts): [owner|place, the grid's things]. */
+  stashes?: [string, SavedPlaced[]][];
   /** Players' crews (game/systems/crews.ts): [member's key, crew id, name]. */
   crews?: [string, string, string][];
   profiles: Record<string, SavedProfile>;

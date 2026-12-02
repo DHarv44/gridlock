@@ -1,0 +1,73 @@
+/* The inventory screen (hud/inventory, docs/INVENTORY.md): equipment, the grids you carry, the stash
+   or who's beside you. One cell is --cell wide. */
+.inv { position: fixed; inset: 0; z-index: 12; display: flex; align-items: center; justify-content: center; background: rgba(6, 8, 10, 0.72); pointer-events: auto; user-select: none; --cell: 46px; }
+.inv[hidden] { display: none; }
+.inv-box { display: flex; gap: 0; max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); background: rgba(12, 14, 18, 0.96); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.inv-col { padding: 16px 18px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.inv-col + .inv-col { border-left: 1px solid var(--line); }
+.inv-col h3 { margin: 6px 0 2px; font-size: 12px; font-weight: 600; color: var(--dim); text-transform: uppercase; letter-spacing: 0.12em; display: flex; justify-content: space-between; gap: 12px; }
+.inv-col h3:first-child { margin-top: 0; }
+.inv-col h3 b { color: var(--ink); font-weight: 600; letter-spacing: 0.04em; text-transform: none; }
+.inv-title { font-size: 22px; letter-spacing: 0.04em; margin: 0 0 4px; }
+.inv-sub { color: var(--dim); font-size: 13px; margin: 0 0 8px; }
+.inv-equip { width: calc(var(--cell) * 6 + 40px); }
+.inv-carry { min-width: calc(var(--cell) * 6 + 40px); }
+.inv-side { width: calc(var(--cell) * 10 + 40px); }
+.inv-side:empty { display: none; }
+.inv-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; }
+.inv-pair { display: flex; gap: 8px; }
+.inv-pair > div { display: flex; flex-direction: column; gap: 2px; }
+
+/* Grids: a cell pattern under absolutely placed things. */
+.inv-grid { position: relative; background-color: rgba(255, 255, 255, 0.025); background-image: linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-size: var(--cell) var(--cell); border: 1px solid rgba(255, 255, 255, 0.16); box-sizing: content-box; }
+.inv-empty { color: var(--dim); font-size: 13px; padding: 4px 0 8px; }
+
+/* Equip slots: a box a thing fills (scaled to fit). */
+.inv-slot { position: relative; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.03); border-radius: 3px; box-sizing: border-box; }
+.inv-slot > label { position: absolute; left: 6px; top: 4px; font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.1em; pointer-events: none; z-index: 1; }
+.inv-slot:has(.inv-it) > label { display: none; } /* a filled slot shows what's in it */
+.inv-slot .inv-it { inset: 0; width: auto; height: auto; }
+.inv-slot .inv-it img { position: absolute; inset: 14px 6px 6px; width: calc(100% - 12px); height: calc(100% - 20px); object-fit: contain; transform: none; left: 6px; top: 14px; }
+
+/* A thing. */
+.inv-it { position: absolute; box-sizing: border-box; border: 1px solid rgba(255, 255, 255, 0.22); background: linear-gradient(180deg, rgba(60, 66, 76, 0.55), rgba(30, 33, 40, 0.75)); overflow: hidden; cursor: grab; }
+.inv-it:hover { border-color: rgba(255, 255, 255, 0.55); background: linear-gradient(180deg, rgba(76, 84, 96, 0.6), rgba(38, 42, 50, 0.8)); }
+.inv-it.gun { background: linear-gradient(180deg, rgba(58, 62, 52, 0.6), rgba(30, 32, 28, 0.8)); }
+.inv-it.found { border-style: dashed; }
+.inv-it img { position: absolute; left: 50%; top: 50%; pointer-events: none; transform: translate(-50%, -50%); }
+.inv-it img.r { transform: translate(-50%, -50%) rotate(90deg); }
+.inv-it .nm { position: absolute; left: 4px; top: 2px; right: 4px; font-size: 11px; line-height: 13px; color: var(--ink); text-shadow: 0 1px 2px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.inv-it .n { position: absolute; right: 4px; bottom: 2px; font-size: 12px; color: var(--ink); text-shadow: 0 1px 2px #000; font-variant-numeric: tabular-nums; pointer-events: none; }
+.inv-it .n.ammo { color: var(--accent); }
+.inv-it .full { position: absolute; left: 4px; bottom: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); pointer-events: none; }
+.inv-it.held { opacity: 0.35; }
+
+/* Dragging: the thing under the pointer, and where it would go. */
+.inv-ghost { position: fixed; pointer-events: none; z-index: 14; opacity: 0.85; }
+.inv-ghost .inv-it { position: absolute; inset: 0; }
+.inv-spot { position: absolute; pointer-events: none; z-index: 2; box-sizing: border-box; }
+.inv-spot.ok { background: rgba(111, 224, 138, 0.22); border: 1px solid var(--cash); }
+.inv-spot.bad { background: rgba(255, 107, 91, 0.22); border: 1px solid var(--warn); }
+.inv-slot.ok { border-color: var(--cash); background: rgba(111, 224, 138, 0.1); }
+.inv-slot.bad { border-color: var(--warn); }
+
+/* The pad's cursor. */
+.inv-cursor { position: fixed; pointer-events: none; z-index: 13; border: 2px solid var(--accent); box-shadow: 0 0 0 1px #000; border-radius: 2px; }
+
+/* Tooltip and the right-click menu. */
+.inv-tip { position: fixed; z-index: 15; pointer-events: none; max-width: 260px; padding: 8px 10px; background: rgba(10, 12, 15, 0.97); border: 1px solid var(--line); border-radius: 4px; font-size: 13px; color: var(--dim); }
+.inv-tip b { display: block; color: var(--ink); font-size: 15px; font-weight: 600; margin-bottom: 2px; }
+.inv-tip .tag { color: var(--accent); }
+.inv-menu { position: fixed; z-index: 16; min-width: 180px; padding: 4px; background: rgba(14, 16, 20, 0.98); border: 1px solid var(--line); border-radius: 4px; }
+.inv-menu button { display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 3px; padding: 7px 10px; font-size: 14px; color: var(--ink); }
+.inv-menu button:hover, .inv-menu button.sel { background: rgba(255, 255, 255, 0.08); }
+.inv-menu .price { display: flex; gap: 6px; padding: 4px 6px 6px; }
+.inv-menu .price input { flex: 1; min-width: 0; background: #14171c; border: 1px solid var(--line); color: var(--ink); padding: 6px 8px; font-size: 14px; border-radius: 3px; }
+
+/* The side: who's beside you, an offer to you, a trunk. */
+.inv-card { border: 1px solid var(--line); border-radius: 4px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.inv-card .btns { display: flex; gap: 8px; }
+.inv-card .btns button { flex: 1; padding: 8px 10px; font-size: 14px; }
+.inv-people { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.inv-foot { display: flex; justify-content: space-between; gap: 12px; color: var(--dim); font-size: 13px; padding-top: 8px; margin-top: auto; }

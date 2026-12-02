@@ -6,15 +6,16 @@ import { type Action, ACTIONS, Bindings } from './controls';
 import { PAD, Pad, PAD_ACTIONS, type PadAction } from './gamepad';
 import { fromTouch, type TouchControls } from './touch';
 
-export type UiAction = 'action' | 'chat' | 'map' | 'menu' | 'radio' | 'radioPrev' | 'scoreOn' | 'scoreOff' | 'phone' | 'songPrev' | 'songNext';
-export type NavCmd = 'up' | 'down' | 'left' | 'right' | 'ok' | 'back' | 'zoomIn' | 'zoomOut';
+export type UiAction = 'action' | 'chat' | 'map' | 'menu' | 'radio' | 'radioPrev' | 'scoreOn' | 'scoreOff' | 'phone' | 'songPrev' | 'songNext' | 'inventory';
+/** `use` (X / Square) and `turn` (Y / Triangle): the inventory's use and rotate. */
+export type NavCmd = 'up' | 'down' | 'left' | 'right' | 'ok' | 'back' | 'zoomIn' | 'zoomOut' | 'use' | 'turn';
 
 const EDGE_BTN: Partial<Record<Action, number>> = { prevWeapon: BTN.prev, nextWeapon: BTN.next, horn: BTN.horn, call: BTN.call, hitch: BTN.hitch };
 const KIND = new Map(ACTIONS.map((a) => [a.id, a.kind]));
 const PAD_IDS = new Set<string>(PAD_ACTIONS.map((d) => d.id));
 /** With the mouse this close (px) to your character, aiming doesn't turn you. */
 const AIM_DEAD = 6;
-const NAV: [number, NavCmd][] = [[PAD.up, 'up'], [PAD.down, 'down'], [PAD.left, 'left'], [PAD.right, 'right'], [PAD.a, 'ok'], [PAD.b, 'back'], [PAD.rb, 'zoomIn'], [PAD.lb, 'zoomOut']];
+const NAV: [number, NavCmd][] = [[PAD.up, 'up'], [PAD.down, 'down'], [PAD.left, 'left'], [PAD.right, 'right'], [PAD.a, 'ok'], [PAD.b, 'back'], [PAD.rb, 'zoomIn'], [PAD.lb, 'zoomOut'], [PAD.x, 'use'], [PAD.y, 'turn']];
 
 export class Input {
   readonly bindings = new Bindings();
@@ -29,6 +30,9 @@ export class Input {
   private edges = 0;
   private pressed = new Set<Action>(); // held actions pressed since the last tick (taps shorter than a tick)
   weaponWish = -1;
+  /** Which of your weapons number key `d` (1-9, 0) picks, -1 none: the inventory's slots
+   *  (hud/inventory). Unset: the d-th weapon. */
+  digitWish: ((d: number) => number) | null = null;
   enabled = true;
   /** Set by steering each tick: aiming on purpose (Aim held with the mouse, or the right stick). */
   aimingNow = false;
@@ -110,7 +114,10 @@ export class Input {
     const actions = this.bindings.actionsFor(code);
     // Keep the browser from acting on game keys (Ctrl+R reload, Space scroll, Tab focus...).
     if (actions.length || (e.ctrlKey && this.enabled)) e.preventDefault();
-    if (isDown && !e.repeat && code.startsWith('Digit') && this.enabled) this.weaponWish = (Number(code.slice(5)) + 9) % 10;
+    if (isDown && !e.repeat && code.startsWith('Digit') && this.enabled) {
+      const d = Number(code.slice(5));
+      this.weaponWish = this.digitWish ? this.digitWish(d) : (d + 9) % 10;
+    }
     if (e.repeat) return;
     this.press(code, isDown);
   }
@@ -175,6 +182,7 @@ export class Input {
     if (navMode || !this.enabled) { pad.lx = pad.ly = pad.rx = pad.ry = pad.lt = pad.rt = 0; this.driveStick = null; }
     if (!pad.connected || pad.capture) return;
     if (pad.pressed('menu')) { this.onUi('menu'); return; }
+    if (pad.pressed('inventory')) { this.onUi('inventory'); return; }
     if (navMode) {
       for (const [b, c] of NAV) if (pad.rawPressed(b)) this.onNav(c);
       // Holding the stick or D-pad scrolls through the list after a short delay.

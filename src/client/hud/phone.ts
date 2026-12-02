@@ -6,7 +6,6 @@
 import { CALLERS, FACTIONS, GANG_CALLERS, GANGS, RESPECT } from '../../shared/packs';
 import type { S2C, YouState } from '../../shared/protocol';
 import type { NavCmd } from '../game/input';
-import { BagApp, type ItemSend } from './phoneBag';
 import { CrewApp, type CrewSend, PLAYER } from './phoneCrew';
 import { firmsApp, homesApp } from './phoneMarket';
 import { Keypad } from './phoneKeypad';
@@ -54,19 +53,19 @@ export class Phone {
   private keys = (e: KeyboardEvent) => this.onKey(e);
   /** Sends answer / decline / dial to the server; `ring` plays the ringtone. */
   send: (m: { t: 'call'; accept: boolean } | { t: 'dial'; gang: string } | { t: 'cheat'; number: string } | { t: 'home'; op: 'buy' | 'sell'; id: number }
-    | { t: 'firm'; op: 'list' | 'buy' | 'sell'; id?: number } | Parameters<ItemSend>[0] | Parameters<CrewSend>[0]) => void = () => {};
+    | { t: 'firm'; op: 'list' | 'buy' | 'sell'; id?: number } | Parameters<CrewSend>[0]) => void = () => {};
   private keypad = new Keypad();
   /** The housing market and firms (hud/phoneMarket.ts); their `mark` is set by the game. */
   readonly homes = homesApp((m) => this.send(m));
   readonly firms = firmsApp((m) => this.send(m));
-  /** Your bag (hud/phoneBag.ts). */
-  readonly bag = new BagApp((m) => this.send(m));
   /** The other players in the room, in your contacts (hud/phoneCrew.ts). */
   readonly crew = new CrewApp((m) => this.send(m));
+  /** The Bag app puts the phone away and opens your inventory (hud/inventory), set by the game. */
+  openBag: () => void = () => {};
   /** The app on screen that runs itself (nav and draw). */
   private market() {
     const s = this.screen;
-    return s === 'homes' ? this.homes : s === 'firms' ? this.firms : s === 'bag' ? this.bag : s === 'player' ? this.crew : null;
+    return s === 'homes' ? this.homes : s === 'firms' ? this.firms : s === 'player' ? this.crew : null;
   }
   /** The music app (hud/snotify.ts), set by the game. */
   snotify: SnotifyApp | null = null;
@@ -146,7 +145,6 @@ export class Phone {
     }
     if (m.t === 'homes') { this.homes.setList(m.list); if (this.isOpen && this.screen === 'homes') this.draw(); return true; }
     if (m.t === 'firms') { this.firms.setList(m.list); if (this.isOpen && this.screen === 'firms') this.draw(); return true; }
-    if (m.t === 'bag') { this.bag.set(m); if (this.isOpen && this.screen === 'bag') this.draw(); return false; }
     if (m.t === 'people') { this.people = m.ids; if (this.isOpen && this.screen === 'contacts') this.draw(); return true; }
     if (m.t === 'crew') { this.crew.set(m.list); if (this.isOpen && (this.screen === 'contacts' || this.screen === 'player')) this.draw(); return true; }
     if (m.t === 'crewAsk') {
@@ -224,12 +222,12 @@ export class Phone {
   }
 
   private go(s: Screen): void {
+    if (s === 'bag') { this.close(); this.openBag(); return; }
     this.screen = s;
     this.sel = 0;
     if (s === 'read') this.texts[this.reading].read = true;
     if (s === 'snotify') this.snotify?.reset();
     if (s === 'homes') this.homes.reset();
-    if (s === 'bag') this.bag.reset();
     if (s === 'firms') { this.firms.reset(); this.send({ t: 'firm', op: 'list' }); }
     this.draw();
   }
@@ -368,7 +366,7 @@ export class Phone {
     } else if (s === 'bank') {
       const y = this.you;
       box.innerHTML = `${head('Harbor Trust')}<div class="ph-balance"><small>Bank balance</small><b>${$(y?.bank ?? 0)}</b></div><div class="ph-balance"><small>Cash on you</small><b>${$(y?.cash ?? 0)}</b></div><p class="ph-empty">Deposit at any ATM or bank. Banked money is safe if you die or get busted.</p>`;
-    } else if (s === 'homes' || s === 'firms' || s === 'bag' || s === 'player') {
+    } else if (s === 'homes' || s === 'firms' || s === 'player') {
       this.market()!.draw(box, () => this.draw());
     } else if (s === 'keypad') {
       this.keypad.draw(box, () => this.draw());

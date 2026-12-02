@@ -1,0 +1,94 @@
+// Gear saved and loaded (a character's, a stash's), and the view the client is sent. A save from a
+// browser is made safe: known things only, sane counts, keys with real VINs, each thing where it
+// fits (else put wherever it fits, else gone).
+import { EQUIP_SLOTS, type EquipSlot, MAX_STACK } from '../../../shared/gearGrid';
+import type { GearGrid, GearItem } from '../../../shared/gearView';
+import { ITEMS, itemIndex, type SavedGear, type SavedPlaced, type SavedThing, VEHICLES, WEAPONS, weaponIndex } from '../../../shared/packs';
+import { emptyGrids, fitsSlot, type Gear, type Grid, isGun, newGear, newGrid, newU, placeAt, placeIn, type Thing } from './gear';
+
+const VIN = /^[a-f0-9-]{36}$/;
+const MAX_THINGS = 300;
+
+export function saveThing(t: Thing): SavedThing {
+  if (isGun(t)) return { g: WEAPONS[t.h.w].id, ammo: t.h.ammo, clip: t.h.clip, ...(t.h.bought ? { b: 1 as const } : {}) };
+  return {
+    i: ITEMS[t.i].id, ...(t.n !== 1 ? { n: t.n } : {}), ...(t.vin ? { vin: t.vin } : {}), ...(t.bought ? { b: 1 as const } : {}),
+    ...(t.grids ? { in: t.grids.map(saveGrid) } : {}),
+  };
+}
+export const saveGrid = (g: Grid): SavedPlaced[] => g.at.map((p) => [p.x, p.y, p.r ? 1 : 0, saveThing(p.t)]);
+
+export function saveGear(gear: Gear): SavedGear {
+  const slots: Record<string, SavedThing> = {};
+  for (const s of EQUIP_SLOTS) if (gear.slots[s]) slots[s] = saveThing(gear.slots[s]!);
+  return { slots, pockets: gear.pockets.map(saveGrid) };
+}
+
+/** A saved thing made safe, or null. `budget` counts things loaded (a save can't be endless). */
+export function loadThing(raw: unknown, budget: { left: number }): Thing | null {
+  if (!raw || typeof raw !== 'object' || budget.left-- <= 0) return null;
+  const s = raw as Record<string, unknown>;
+  const bought = s.b === 1 ? { bought: true as const } : {};
+  if (typeof s.g === 'string') {
+    const w = weaponIndex(s.g), spec = WEAPONS[w];
+    if (w < 0 || !spec || spec.vehicleOnly) return null;
+    const num = (v: unknown, most: number) => Math.max(0, Math.min(most, Math.floor(Number(v)) || 0));
+    return { u: newU(), h: { w, ammo: num(s.ammo, 99_999), clip: num(s.clip, spec.clip), ...bought } };
+  }
+  const i = itemIndex(String(s.i ?? '')), spec = ITEMS[i];
+  if (i < 0 || !spec) return null;
+  const vin = typeof s.vin === 'string' && VIN.test(s.vin) ? s.vin : undefined;
+  if (spec.key && !vin) return null;
+  const n = spec.key || spec.container ? 1 : Math.max(1, Math.min(MAX_STACK, Math.floor(Number(s.n ?? 1)) || 1));
+  const t: Thing = { u: newU(), i, n, ...(spec.key && vin ? { vin } : {}), ...bought };
+  if (spec.container) {
+    t.grids = emptyGrids(i);
+    const saved = Array.isArray(s.in) ? s.in : [];
+    t.grids?.forEach((g, k) => loadInto(g, saved[k], budget));
+  }
+  return t;
+}
+
+/** Saved things into a grid, each where it was if that's clear, else wherever it fits. */
+export function loadInto(g: Grid, raw: unknown, budget: { left: number }, spill: Grid[] = []): void {
+  for (const row of Array.isArray(raw) ? raw : []) {
+    if (!Array.isArray(row)) continue;
+    const t = loadThing(row[3], budget);
+    if (t && !placeAt(g, t, Number(row[0]), Number(row[1]), row[2] === 1)) placeIn([g, ...spill], t);
+  }
+}
+
+export function loadGear(raw: unknown): Gear {
+  const gear = newGear(), budget = { left: MAX_THINGS };
+  const s = (raw && typeof raw === 'object' ? raw : {}) as { slots?: Record<string, unknown>; pockets?: unknown[] };
+  for (const slot of EQUIP_SLOTS) {
+    const t = loadThing(s.slots?.[slot], budget);
+    if (t && fitsSlot(slot, t)) gear.slots[slot] = t;
+  }
+  gear.pockets.forEach((g, k) => loadInto(g, s.pockets?.[k], budget, gear.pockets));
+  return gear;
+}
+
+export function loadGrid(raw: unknown, size: [number, number]): Grid {
+  const g = newGrid(size);
+  loadInto(g, raw, { left: MAX_THINGS });
+  return g;
+}
+
+/** What the client is shown of a thing (`carOf`: a key's car's model, by VIN). */
+export function viewThing(t: Thing, carOf: (vin: string) => number | undefined): GearItem {
+  if (isGun(t)) return { u: t.u, id: WEAPONS[t.h.w].id, gun: true, n: 1, ammo: t.h.ammo + t.h.clip, ...(t.h.bought ? { bought: true } : {}) };
+  const type = t.vin ? carOf(t.vin) : undefined;
+  return {
+    u: t.u, id: ITEMS[t.i].id, n: t.n, ...(type !== undefined ? { car: VEHICLES[type].name } : {}), ...(t.bought ? { bought: true } : {}),
+    ...(t.grids?.some((g) => g.at.length) ? { full: true } : {}),
+  };
+}
+export const viewGrid = (g: Grid, carOf: (vin: string) => number | undefined): GearGrid =>
+  ({ w: g.w, h: g.h, at: g.at.map((p) => [p.x, p.y, p.r ? 1 : 0, viewThing(p.t, carOf)]) });
+
+export function viewSlots(gear: Gear, carOf: (vin: string) => number | undefined): Partial<Record<EquipSlot, GearItem>> {
+  const out: Partial<Record<EquipSlot, GearItem>> = {};
+  for (const s of EQUIP_SLOTS) if (gear.slots[s]) out[s] = viewThing(gear.slots[s]!, carOf);
+  return out;
+}

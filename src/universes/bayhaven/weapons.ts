@@ -1,8 +1,18 @@
 import type { WeaponSpec } from '../../shared/packs/types';
 import { WEAPON_MODELS } from './weaponModels';
 
-/** Each weapon picks up its model (packs/weaponModels.ts) by id. */
-const W = (w: WeaponSpec): WeaponSpec => ({ ...w, model: WEAPON_MODELS[w.id] });
+/** The space each takes in the inventory grid (docs/INVENTORY.md), and the sidearms that go in the
+ *  holster (every other gun is a long one, bar blades and throwables). */
+const CARRY: Record<string, Pick<WeaponSpec, 'cells' | 'carry'>> = {
+  knife: { cells: [2, 1] }, bat: { cells: [4, 1] }, machete: { cells: [3, 1] },
+  pistol: { cells: [2, 1], carry: 'holster' }, revolver: { cells: [2, 1], carry: 'holster' },
+  smg: { cells: [3, 2] }, tac_smg: { cells: [3, 2] }, shotgun: { cells: [5, 1] }, sawnoff: { cells: [3, 1] }, auto_shotgun: { cells: [5, 2] },
+  carbine: { cells: [4, 2] }, rifle: { cells: [5, 2] }, sniper: { cells: [6, 2] }, lmg: { cells: [6, 2] }, minigun: { cells: [6, 3] },
+  flamethrower: { cells: [5, 2] }, grenade: { cells: [1, 1] }, molotov: { cells: [2, 1] }, grenade_launcher: { cells: [4, 2] }, rpg: { cells: [6, 2] },
+};
+
+/** Each weapon picks up its model (packs/weaponModels.ts) and its space by id. */
+const W = (w: WeaponSpec): WeaponSpec => ({ ...w, model: WEAPON_MODELS[w.id], ...CARRY[w.id] });
 
 export const WEAPONS: WeaponSpec[] = [
   W({ id: 'fists', name: 'Fists', kind: 'melee', slot: 0, damage: 18, rate: 2.4, range: 1.6, spread: 0.9, auto: true, clip: 0, reload: 0, vehicleMul: 0.1, price: 0, ammoPrice: 0, ammoBundle: 0, tracer: '#fff', sound: 'punch', knockback: 4.5, stagger: 0.35, stomp: 22, hold: 'fist', size: 0 }),

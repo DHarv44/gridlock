@@ -1,13 +1,14 @@
 // Stashes: what players keep at their properties (a business or home bought from the city, or a home
-// off the housing market), kept with the room's save. You get at yours standing at its door or
-// inside it.
-import { RULES, type SavedStack } from '../../../shared/packs';
+// off the housing market), a grid each (RULES.stashGrid), kept with the room's save. You get at yours
+// standing at its door or inside it.
+import { RULES, type SavedPlaced } from '../../../shared/packs';
 import { roomAt } from '../ai/doors';
 import type { Ped, Player } from '../entities';
 import type { HousingMarket } from '../housing';
 import { homeDoor } from '../housing';
 import type { World } from '../world';
-import { loadBag, saveBag, type Stack } from './bag';
+import { type Grid, newGrid } from './gear';
+import { loadGrid, saveGrid } from './gearSave';
 
 /** How close (m) to a property's door counts as being at it. */
 const AT_DOOR = 6;
@@ -15,13 +16,13 @@ const AT_DOOR = 6;
 export interface StashSpot { key: string; name: string }
 
 export class Stashes {
-  private store = new Map<string, Stack[]>();
+  private store = new Map<string, Grid>();
   housing?: HousingMarket;
 
-  constructor(private w: World, saved: [string, SavedStack[]][] = []) {
-    for (const [key, rows] of saved) {
-      const bag = loadBag(rows, RULES.stashCapacity);
-      if (bag.length) this.store.set(key, bag);
+  constructor(private w: World, saved: [string, SavedPlaced[]][] = []) {
+    for (const [key, rows] of Array.isArray(saved) ? saved : []) {
+      const grid = loadGrid(rows, RULES.stashGrid);
+      if (grid.at.length) this.store.set(String(key), grid);
     }
   }
 
@@ -44,13 +45,13 @@ export class Stashes {
     return null;
   }
 
-  get(key: string): Stack[] {
-    let bag = this.store.get(key);
-    if (!bag) { bag = []; this.store.set(key, bag); }
-    return bag;
+  get(key: string): Grid {
+    let g = this.store.get(key);
+    if (!g) { g = newGrid(RULES.stashGrid); this.store.set(key, g); }
+    return g;
   }
 
-  save(): [string, SavedStack[]][] {
-    return [...this.store].filter(([, bag]) => bag.length).map(([key, bag]) => [key, saveBag(bag)]);
+  save(): [string, SavedPlaced[]][] {
+    return [...this.store].filter(([, g]) => g.at.length).map(([key, g]) => [key, saveGrid(g)]);
   }
 }

@@ -1,10 +1,10 @@
 // Characters live in the players' browsers (local storage) and come along when they join. The
 // server only checks what it's handed is sane before playing it, and sends progress back.
-import { CALLERS, type CharacterLast, type CharacterProgress, type CharacterSave, CRIMES, cleanLook, cleanName, FRIENDS, GANGS, MENTOR_REMINDER_DISMISSED, PALETTE, RULES, UNIVERSE, VEHICLES } from '../shared/packs';
+import { CALLERS, type CharacterLast, type CharacterProgress, type CharacterSave, CRIMES, cleanLook, cleanName, FRIENDS, GANGS, MENTOR_REMINDER_DISMISSED, PALETTE, UNIVERSE, VEHICLES } from '../shared/packs';
 import { MAP_SIZE } from '../shared/world/cityTypes';
 import { recoverCrapsWallet } from './persist';
 import type { Player } from './game/entities';
-import { loadBag, saveBag } from './game/items/bag';
+import { loadGear, saveGear } from './game/items/gearSave';
 
 const MAX_CASH = 1_000_000_000;
 const MAX_CARS = 60;
@@ -41,7 +41,7 @@ export function sanitizeCharacter(raw: unknown): CharacterSave | null {
     deaths: int(c.deaths, 0, 1_000_000),
     respect: tally(c.respect, GANGS, -100, 100),
     met: (Array.isArray(c.met) ? c.met : []).map(String).filter((id) => CALLERS.some((k) => k.id === id) || id === MENTOR_REMINDER_DISMISSED || cardContact(id)),
-    bag: saveBag(loadBag(c.bag, RULES.bagCapacity)),
+    gear: saveGear(loadGear(c.gear)),
     ...(cleanLast(c.last) ? { last: cleanLast(c.last)! } : {}),
   };
 }
@@ -71,4 +71,4 @@ function cleanLast(raw: unknown): CharacterLast | null {
 
 /** What the player's browser should save now. */
 export const progressOf = (pl: Player): CharacterProgress =>
-  ({ cash: pl.cash, bank: pl.bank, garage: [...pl.garage], felonies: { ...pl.felonies }, deaths: pl.deaths, respect: { ...pl.respect }, met: [...pl.met], bag: saveBag(pl.bag) });
+  ({ cash: pl.cash, bank: pl.bank, garage: [...pl.garage], felonies: { ...pl.felonies }, deaths: pl.deaths, respect: { ...pl.respect }, met: [...pl.met], gear: saveGear(pl.gear) });

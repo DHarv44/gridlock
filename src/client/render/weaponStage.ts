@@ -97,18 +97,19 @@ export class WeaponStage {
 
 const thumbs = new Map<string, string>();
 
-/** Side-on pictures (muzzle to the right) of each model, as image URLs; made once and kept. */
-export function weaponThumbs(items: { key: string; parts: WeaponPart[] }[]): Map<string, string> {
+/** Side-on pictures (muzzle to the right) of each model, as image URLs; made once and kept. `px`:
+ *  the picture's size (an inventory cell shape, hud/inventory), kept under `key` either way. */
+export function weaponThumbs(items: { key: string; parts: WeaponPart[] }[], px: [number, number] = [240, 120]): Map<string, string> {
   const todo = items.filter((i) => !thumbs.has(i.key));
   if (!todo.length) return thumbs;
   const canvas = document.createElement('canvas');
   const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
-  r.setSize(240, 120, false);
+  r.setSize(px[0], px[1], false);
   r.toneMapping = THREE.ACESFilmicToneMapping;
   const scene = new THREE.Scene();
   lights(scene);
   studio(r, scene);
-  const cam = new THREE.PerspectiveCamera(22, 2, 0.01, 50);
+  const cam = new THREE.PerspectiveCamera(22, px[0] / px[1], 0.01, 50);
   for (const { key, parts } of todo) {
     const b = modelBounds(key, parts), c = b.getCenter(new THREE.Vector3()), size = b.getSize(new THREE.Vector3());
     const m = weaponModel(key, parts, true);

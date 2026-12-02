@@ -1,7 +1,7 @@
 // What each place's pane offers. Content comes from the packs; this only maps verbs to rows.
 import { counterClosed } from '../../shared/shopHours';
 import { FACTIONS, GANGS, PROPERTIES, RESPECT, RULES, SERVICES, VEHICLES, WEAPONS, vehicleIndex, weaponIndex } from '../../shared/packs';
-import { type BagView, type BuyKind, Mode, type Profile, type YouState } from '../../shared/protocol';
+import { type BuyKind, type GearView, Mode, type Profile, type YouState } from '../../shared/protocol';
 import type { Place } from '../../shared/world/cityTypes';
 import { fenceRows, shopRows } from './itemRows';
 import { mechanicRows } from './mechanicRows';
@@ -35,7 +35,7 @@ function liftContent(place: Place, buy: Buy): PaneContent {
   return { title: place.name, rows };
 }
 
-export function serviceContent(place: Place, you: YouState, buy: Buy, minute: number, bag: BagView | null = null): PaneContent {
+export function serviceContent(place: Place, you: YouState, buy: Buy, minute: number, bag: GearView | null = null): PaneContent {
   const service = SERVICES[place.spec];
   const closed = service?.verb === place.verb && counterClosed(service.counterHours, minute);
   if (closed) return { title: place.name, subtitle: closed, rows: [] };
@@ -117,7 +117,7 @@ function businessRows(place: Place, you: YouState, profile: Profile, buy: Buy): 
 
 /** `desk`: at the business's desk in the back room, where its owner keeps the books (where it has one,
  *  that's the only place they're kept; the counter just sells). */
-export function propertyContent(place: Place, you: YouState, profile: Profile, owner: string | null, buy: Buy, bag: BagView | null = null, minute = 0, desk = false): PaneContent {
+export function propertyContent(place: Place, you: YouState, profile: Profile, owner: string | null, buy: Buy, bag: GearView | null = null, minute = 0, desk = false): PaneContent {
   const spec = PROPERTIES[place.spec];
   const mine = profile.owned.includes(place.id);
   // Its counter's stock first, whoever owns it, while it's open.

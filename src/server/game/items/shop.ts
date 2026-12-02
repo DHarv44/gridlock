@@ -6,7 +6,7 @@ import { Mode } from '../../../shared/protocol';
 import type { Place } from '../../../shared/world/cityTypes';
 import type { Player } from '../entities';
 import type { World } from '../world';
-import { put, roomFor, take } from './bag';
+import { carried, find, isGun, stowItem, takeOff } from './gear';
 
 /** The counter `pl` is at, as a workplace tag, or an error. */
 function counterTag(w: World, pl: Player, property: boolean, placeId: number): { tag: string; place: Place } | string {
@@ -29,23 +29,23 @@ export function buyItem(w: World, pl: Player, id: string, property: boolean, pla
   const i = itemIndex(id), spec = ITEMS[i];
   if (!spec?.price || !spec.sold?.includes(at.tag)) return 'Not sold here.';
   if (pl.cash + pl.bank < spec.price) return 'Not enough money.';
-  if (!roomFor(pl.bag, i, RULES.bagCapacity)) return 'No room in your bag.';
+  if (!stowItem(carried(pl.gear), i, 1, { bought: true, gear: pl.gear })) return 'No room on you.';
   const fromCash = Math.min(pl.cash, spec.price);
   pl.cash -= fromCash;
   pl.bank -= spec.price - fromCash;
-  put(pl.bag, i, 1, RULES.bagCapacity, undefined, true);
   w.notify('money', `${spec.name} · -$${spec.price}`, pl);
   return null;
 }
 
-/** Sells bag row `slot` (all of it) to the fence you're at. Error or null. */
-export function fenceItem(w: World, pl: Player, slot: number, placeId: number): string | null {
+/** Sells the item `u` (all of it) to the fence you're at. Error or null. */
+export function fenceItem(w: World, pl: Player, u: number, placeId: number): string | null {
   const at = counterTag(w, pl, false, placeId);
   if (typeof at === 'string') return at;
   if (!RULES.fenceAt.includes(at.tag)) return 'They don\'t buy goods here.';
-  const s = pl.bag[slot], spec = s && ITEMS[s.i];
-  if (!spec?.value) return 'Nobody wants that.';
-  const sold = take(pl.bag, slot, s.n)!;
+  const f = find(pl.gear, u), s = f && !isGun(f.t) ? f.t : null, spec = s && ITEMS[s.i];
+  if (!s || !spec?.value) return 'Nobody wants that.';
+  if (s.grids?.some((g) => g.at.length)) return 'Empty it first.';
+  const sold = takeOff(pl.gear, u) as typeof s;
   const pay = spec.value * sold.n;
   w.earn(pl, pay);
   w.notify('money', `Sold ${spec.name}${sold.n > 1 ? ' ×' + sold.n : ''} · +$${pay}`, pl);

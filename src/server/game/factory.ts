@@ -6,6 +6,7 @@ import { PEDS, UNARMED, VEHICLES, WEAPONS, paletteFor, weaponIndex } from '../..
 import { emptyControls, newBody } from '../../shared/sim/physics';
 import { freshParts } from '../../shared/sim/parts';
 import type { Ai, HeldWeapon, Ped, Vehicle } from './entities';
+import { giveGun } from './items/gearGuns';
 import type { World } from './world';
 
 export function newAi(): Ai {
@@ -43,6 +44,8 @@ export function spawnPed(w: World, arch: number, x: number, y: number, angle = 0
 /** Adds a weapon (or ammo for one already held). Returns the slot index. `bought`: it's the
  *  player's own now (kept when they die; entities HeldWeapon). */
 export function giveWeapon(p: Ped, wi: number, ammo: number, bought = false): number {
+  // A player's guns are their gear's (docs/INVENTORY.md): -1, nowhere to put it.
+  if (p.player) return giveGun(p.player.gear, p, wi, ammo, bought).wi;
   const spec = WEAPONS[wi];
   const have = p.weapons.findIndex((h) => h.w === wi);
   if (have >= 0) {

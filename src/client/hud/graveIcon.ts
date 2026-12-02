@@ -1,4 +1,4 @@
-// Where your things lie after you died (BagView.grave): a headstone on the radar and the city map.
+// Where your things lie after you died (GearView.grave): a headstone on the radar and the city map.
 
 export const GRAVE_COLOR = '#d9d4c4';
 

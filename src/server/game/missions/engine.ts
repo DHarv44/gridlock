@@ -4,7 +4,8 @@ import { CALLS, faction, GANGS, MENTOR_CALLER, MISSIONS, RESPECT, RULES, weaponI
 import { type MissionInfo, Mode, PK, type S2C } from '../../../shared/protocol';
 import { type Booth, type CrateSpot, gangSpots } from '../../../shared/world/gangSpots';
 import type { MissionState, Pickup, Ped, Player } from '../entities';
-import { giveWeapon } from '../factory';
+import { giveGun, gunsIn, takeGuns } from '../items/gearGuns';
+import { dropThings } from '../items/loot';
 import type { World } from '../world';
 import { factionName, fill, markName, release } from './helpers';
 import { KINDS, objectivePoint } from './kinds';
@@ -96,8 +97,11 @@ export class Missions {
     if (spec.target?.weapon) {
       const p = w.peds.get(pl.pid)!;
       const wi = weaponIndex(spec.target.weapon);
-      const had = p.weapons.some((h) => h.w === wi);
-      p.wi = giveWeapon(p, wi, 9999);
+      const had = gunsIn(pl.gear).some((t) => t.h.w === wi);
+      // The job's gun goes in its slot even if you've no room: what was there is put down by you.
+      const got = giveGun(pl.gear, p, wi, 9999, false, true);
+      if (got.out) dropThings(w, p.body.x, p.body.y, [got.out]);
+      if (got.wi >= 0) p.wi = got.wi;
       if (!had) st.weapon = wi;
     }
     pl.mission = st;
@@ -135,7 +139,7 @@ export class Missions {
     release(w, st);
     if (st.weapon >= 0) {
       const p = w.peds.get(pl.pid);
-      if (p) { p.weapons = p.weapons.filter((h) => h.w !== st.weapon); p.wi = Math.min(p.wi, p.weapons.length - 1); }
+      takeGuns(pl.gear, p, (h) => h.w === st.weapon);
     }
     if (passed) {
       // Done with company: whoever rode with you or was close by splits the pay with you evenly

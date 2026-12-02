@@ -1,5 +1,5 @@
 // Client game: owns rendering, input, prediction and HUD for one connected session.
-import { type BagView, type BuyKind, type InputMsg, Mode, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
+import { type BuyKind, type GearView, type InputMsg, Mode, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
 import { CityMap, generateCity } from '../../shared/world/city';
 import { formatGameTime } from '../../shared/gameTime';
 import { StaticWorld } from '../../shared/world/collision';
@@ -28,6 +28,8 @@ import { GRAVE_COLOR } from '../hud/graveIcon';
 import { burstHydrants } from './hydrants';
 import { ObjectivePointer } from '../hud/objectivePointer';
 import { Phone } from '../hud/phone';
+import { InventoryScreen } from '../hud/inventory/screen';
+import { digitWeapon } from '../hud/inventory/view';
 import { Talk } from '../hud/talk';
 import { Crosshair, zoomFloor } from '../hud/crosshair';
 import { PaintGarage } from '../hud/paintGarage';
@@ -130,8 +132,9 @@ export class Game {
   private players: PlayerInfo[] = [];
   private owners = new Map<number, string>();
   private profile: Profile = { garage: [], owned: [] };
-  /** Your bag as the server last sent it (server game/items). */
-  private bag: BagView | null = null;
+  /** Your inventory as the server last sent it (server game/items), and its screen (hud/inventory). */
+  private bag: GearView | null = null;
+  private inventory!: InventoryScreen;
   private gameMinutes = 720;
   private seq = 0;
   private acc = 0;
@@ -159,6 +162,7 @@ export class Game {
     this.railway = new RailwayView(this.stage.scene, city, (x, y) => this.map.isWater(x, y));
     this.water = new Water(this.stage.scene, this.map);
     this.view = new WorldView(this.stage.scene, this.fx, meshes.lamps, meshes.shells, this.railway.fade, this.water.fade);
+    this.view.roofUnder = (x, y) => statics.floorAt(x, y);
     this.input = new Input(canvas);
     this.input.onInspect = (x, y) => {
       if (!this.running || !this.you) return;
@@ -215,6 +219,13 @@ export class Game {
     this.interact = new Interact(city, this.pane, () => this.gameMinutes);
     this.hud.onChat = (text) => conn.send({ t: 'chat', text });
     this.input.onUi = (a) => this.ui(a);
+    // The inventory (hud/inventory): the game's keys are its own while it's open; 1-5 are its gun slots.
+    this.inventory = new InventoryScreen({
+      send: (m) => conn.send(m), isToggleKey: (code) => this.input.bindings.keys('inventory').includes(code),
+      opened: () => { this.input.enabled = false; this.input.release(); }, closed: () => { this.input.enabled = true; },
+    });
+    this.phone.openBag = () => this.ui('inventory');
+    this.input.digitWish = (d) => digitWeapon(this.bag, this.you?.w ?? [], d);
     // Touch play on phones and tablets (game/touch.ts): thumbs on the screen, no pad drawn.
     this.input.touch = this.touch = new TouchControls(canvas, this.hud.root, {
       inVehicle: () => this.you?.mode === Mode.Driver || this.you?.mode === Mode.Passenger,
@@ -226,7 +237,8 @@ export class Game {
     });
     // The pad drives whichever overlay is up: the paint shop, the map (B closes it) or the pane.
     this.input.onNav = (c) => {
-      if (this.garage.isOpen) this.garage.nav(c);
+      if (this.inventory.isOpen) this.inventory.nav(c);
+      else if (this.garage.isOpen) this.garage.nav(c);
       else if (this.shop.isOpen) this.shop.nav(c);
       else if (this.tables.isOpen) this.tables.nav(c);
       else if (this.phone.capturing || this.phone.ringingNow) this.phone.nav(c);
@@ -335,8 +347,16 @@ export class Game {
         if (this.bigMap.isOpen) this.bigMap.close(); else this.bigMap.open(o?.x ?? MAP_SIZE / 2, o?.y ?? MAP_SIZE / 2);
         break;
       }
-      case 'phone': if (RULES.cellPhone && !this.garage.isOpen && !this.shop.isOpen && !this.tables.isOpen) this.phone.button(); break;
+      case 'phone': if (RULES.cellPhone && !this.garage.isOpen && !this.shop.isOpen && !this.tables.isOpen && !this.inventory.isOpen) this.phone.button(); break;
+      case 'inventory':
+        if (this.garage.isOpen || this.shop.isOpen || this.tables.isOpen || this.chatting) break;
+        if (this.phone.isOpen) this.phone.close();
+        if (this.pane.isOpen) this.pane.close();
+        if (this.bigMap.isOpen) this.bigMap.close();
+        this.inventory.toggle();
+        break;
       case 'menu':
+        if (this.inventory.isOpen) { this.inventory.close(); return; }
         if (this.garage.isOpen) { this.garage.leave(); return; }
         if (this.shop.isOpen) { this.shop.leave(); return; }
         if (this.tables.isOpen) { this.tables.back(); return; }
@@ -377,7 +397,7 @@ export class Game {
     if (this.jobs.onMessage(m) || this.phone.onMessage(m)) return;
     switch (m.t) {
       case 'perf': this.performancePanel.server(m.room); break;
-      case 'bag': this.bag = m; this.hud.setBag(m); break;
+      case 'bag': this.bag = m; this.hud.setBag(m); this.inventory.set(m); break;
       case 'inspect':
         if (this.selected && m.id === this.selected.id && (m.kind ?? 'entity') === this.selected.kind) {
           this.inspector.show(m.info);
@@ -483,7 +503,7 @@ export class Game {
     const dt = Math.max(0, Math.min(0.1, (now - this.last) / 1000));
     this.last = now;
     // The phone takes the controller's sticks to browse it; by touch it's tapped, so thumbs keep going.
-    this.input.pollPad(dt, this.pane.isOpen || this.bigMap.isOpen || this.garage.isOpen || this.shop.isOpen || this.tables.isOpen || (this.phone.capturing && !this.touch.active), this.phone.ringingNow);
+    this.input.pollPad(dt, this.inventory.isOpen || this.pane.isOpen || this.bigMap.isOpen || this.garage.isOpen || this.shop.isOpen || this.tables.isOpen || (this.phone.capturing && !this.touch.active), this.phone.ringingNow);
     this.acc += dt;
     let n = 0;
     while (this.acc >= STEP && n < 4) {
@@ -541,7 +561,8 @@ export class Game {
     const it = this.itSpot();
     if (it) this.fx.glow.put(it.x, it.y, 0.09, 3.2 + Math.sin(performance.now() / 160) * 0.7, 1, 0, 1, 0.12, 0.08, 0.7);
     this.gas.putGlows(this.fx.glow, night, vr);
-    if (own && up) this.interiors.update(up.x, up.y, !own.vid, isWayStrip(up.f) ? 0 : up.f);
+    // Up on a roof you're outside: the building stays whole under you.
+    if (own && up) this.interiors.update(up.x, up.y, !own.vid && own.alt < 0.5, isWayStrip(up.f) ? 0 : up.f);
     this.interiors.putGlows(this.fx.glow, night);
     this.view.carTags = this.carTags();
     this.view.myAim = this.input.scoped;
@@ -705,7 +726,7 @@ export class Game {
     const close = () => { this.input.enabled = true; };
     this.input.enabled = false;
     this.input.release();
-    if (place.verb === 'gunshop') this.shop.open(gunShop({ shop: place.name, stock, you: () => this.you, buy: send, close }));
+    if (place.verb === 'gunshop') this.shop.open(gunShop({ shop: place.name, stock, you: () => this.you, gear: () => this.bag, buy: send, close }));
     else this.shop.open(dealerShop({ shop: place.name, stock, you: () => this.you, buy: (id) => send('vehicle', id), close }));
   }
 

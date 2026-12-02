@@ -1,15 +1,19 @@
-// The bag (packs ITEMS): what players carry besides guns and cash. Items are bought over counters,
-// picked up off the street, taken off bodies, out of parked cars' trunks, tills, safes and vaults;
-// used, dropped, handed over or sold to other players, stashed at your property, fenced. A death
-// leaves everything on the body; a bust loses the contraband. Each player is sent their bag
+// The inventory (packs ITEMS, docs/INVENTORY.md): what players carry, guns and all, in equip slots
+// and grids. Things are bought over counters, picked up off the street (walk over them), taken off
+// bodies, out of parked cars' trunks, tills, safes and vaults; moved about, used, dropped, handed
+// over or sold to other players, stashed at your property, fenced. Each player is sent their view
 // whenever it or what's around them (a stash, a trunk, someone to trade with) changes.
 import { ITEMS, RULES, vehicleIndex } from '../../../shared/packs';
-import { type BagView, type BuyKind, type C2S, Mode, PK, type S2C } from '../../../shared/protocol';
+import { type BuyKind, type C2S, type GearView, Mode, PK, type S2C } from '../../../shared/protocol';
 import type { Ped, Pickup, Player } from '../entities';
 import type { World } from '../world';
-import { put, putStack, roomFor, rowsOf, take, weightOf } from './bag';
+import { carried, gearWeight, newGrid, stowItem, takeOff } from './gear';
+import { arm, armedFromGear } from './gearGuns';
+import { equip, moveThing, quick, split } from './gearMove';
+import { loadInto, viewGrid, viewSlots } from './gearSave';
 import { openTrunk, trunkAt, useItem } from './itemUse';
-import { drop, roll } from './loot';
+import { lostOnBust, lostOnDeath } from './losses';
+import { drop, dropThings, roll } from './loot';
 import { buyItem, fenceItem } from './shop';
 import { Stashes } from './stashes';
 import { nearPlayers, Trades } from './trade';
@@ -23,7 +27,7 @@ const LOOK_EVERY = 0.5, STREET_EVERY = 30, STREET_LIFE = 120;
 export class Inventory {
   readonly stashes: Stashes;
   readonly trades: Trades;
-  /** A bag changed: the room saves the character. */
+  /** Gear changed: the room saves the character. */
   onChange: (pl: Player) => void = () => {};
   /** The last view each player was sent (JSON), so it's resent only when it changes. */
   private sent = new Map<number, string>();
@@ -41,6 +45,8 @@ export class Inventory {
 
   private changed(pl: Player): void {
     this.sent.delete(pl.id);
+    const p = this.w.peds.get(pl.pid);
+    if (p) arm(pl.gear, p);
     this.onChange(pl);
   }
 
@@ -49,22 +55,32 @@ export class Inventory {
     return p && !p.dead && pl.mode < Mode.Dead ? p : undefined;
   }
 
+  /** The stash grid of yours you're at, if any. */
+  private stashAt(pl: Player, p: Ped) {
+    const spot = this.stashes.at(pl, p);
+    return spot ? { name: spot.name, grid: this.stashes.get(spot.key) } : null;
+  }
+
   handle(pl: Player, m: ItemMsg): void {
     const w = this.w, p = this.ped(pl);
     if (!p) return;
-    const slot = Math.floor(Number(m.slot)), n = Math.max(1, Math.floor(Number(m.n) || 1));
+    const u = Math.floor(Number(m.u)), n = Math.max(1, Math.floor(Number(m.n) || 1));
+    const stash = this.stashAt(pl, p)?.grid ?? null;
     let said: string | null = null;
     switch (m.op) {
-      case 'use': said = useItem(w, pl, p, slot); break;
+      case 'use': said = useItem(w, pl, p, u); break;
       case 'drop': {
-        const s = take(pl.bag, slot, n);
-        if (s) drop(w, p.body.x, p.body.y, [s]);
+        const t = takeOff(pl.gear, u, n);
+        if (t) dropThings(w, p.body.x, p.body.y, [t]);
         break;
       }
-      case 'give': said = this.trades.give(pl, slot, n, Number(m.to)); break;
-      case 'offer': said = this.trades.offer(pl, slot, n, Number(m.to), Math.floor(Number(m.price))); break;
+      case 'give': said = this.trades.give(pl, u, n, Number(m.to)); break;
+      case 'offer': said = this.trades.offer(pl, u, n, Number(m.to), Math.floor(Number(m.price))); break;
       case 'accept': case 'decline': said = this.trades.answer(pl, m.op === 'accept'); break;
-      case 'stash': case 'unstash': said = this.stash(pl, p, m.op === 'stash', slot, n); break;
+      case 'move': if (m.dest && typeof m.dest === 'object') said = moveThing(pl.gear, stash, u, m.dest); break;
+      case 'equip': said = equip(pl.gear, stash, u); break;
+      case 'quick': said = stash ? quick(pl.gear, stash, u) : 'Not at a place of yours.'; break;
+      case 'split': said = split(pl.gear, stash, u, Math.floor(Number(m.n))); break;
       case 'trunk': {
         const v = trunkAt(w, pl, p);
         said = v && v.id === Number(m.vid) ? openTrunk(w, pl, p, v) : 'Not at its trunk.';
@@ -73,40 +89,27 @@ export class Inventory {
     }
     if (said) w.notify('info', said, pl);
     this.changed(pl);
-  }
-
-  /** Into the stash of yours you're at, or back out. */
-  private stash(pl: Player, p: Ped, into: boolean, slot: number, n: number): string | null {
-    const spot = this.stashes.at(pl, p);
-    if (!spot) return 'Not at a place of yours.';
-    const box = this.stashes.get(spot.key);
-    const [from, to, cap] = into ? [pl.bag, box, RULES.stashCapacity] : [box, pl.bag, RULES.bagCapacity];
-    const s = from[slot];
-    if (!s) return null;
-    const k = Math.min(n, s.n, roomFor(to, s.i, cap));
-    if (k < 1) return into ? 'The stash is full.' : 'No room in your bag.';
-    const moved = take(from, slot, k)!;
-    putStack(to, moved, cap);
-    return null;
+    this.send(pl); // the screen shows the move now, not at the next look round
   }
 
   /** `item` / `goods` / `fence` over a counter (the 'buy' message). Error or null. */
   buy(pl: Player, kind: BuyKind, id: string, place: number): string | null {
     const err = kind === 'fence' ? fenceItem(this.w, pl, Math.floor(Number(id)), place) : buyItem(this.w, pl, id, kind === 'goods', place);
-    if (!err) this.changed(pl);
+    if (!err) { this.changed(pl); this.send(pl); }
     return err;
   }
 
-  /** What `pl`'s phone shows. */
-  view(pl: Player): BagView {
-    const w = this.w, p = this.ped(pl);
+  /** What `pl`'s inventory screen shows. */
+  view(pl: Player): GearView {
+    const w = this.w, p = this.ped(pl), g = pl.gear;
     const carOf = (vin: string) => { const r = w.registry.find(vin); return r ? vehicleIndex(r.model) : undefined; };
-    const spot = p ? this.stashes.at(pl, p) : null;
-    const box = spot ? this.stashes.get(spot.key) : null;
+    const worn = (s: 'rig' | 'backpack') => { const t = g.slots[s]; return t && 'grids' in t ? (t.grids ?? []).map((x) => viewGrid(x, carOf)) : []; };
+    const stash = p ? this.stashAt(pl, p) : null;
     const trunk = p ? trunkAt(w, pl, p) : null;
     return {
-      items: rowsOf(pl.bag, carOf), kg: round(weightOf(pl.bag)), cap: RULES.bagCapacity,
-      stash: spot && box ? { name: spot.name, items: rowsOf(box, carOf), kg: round(weightOf(box)), cap: RULES.stashCapacity } : null,
+      slots: viewSlots(g, carOf), pockets: g.pockets.map((x) => viewGrid(x, carOf)), rig: worn('rig'), backpack: worn('backpack'),
+      kg: Math.round(gearWeight(g) * 10) / 10,
+      stash: stash ? { name: stash.name, grid: viewGrid(stash.grid, carOf) } : null,
       trunk: trunk ? { vid: trunk.id, name: trunk.spec.name } : null,
       near: nearPlayers(w, pl).map((o) => [o.id, o.name]),
       offer: this.trades.offerTo(pl),
@@ -133,6 +136,8 @@ export class Inventory {
 
   update(): void {
     const w = this.w;
+    // A ped's weapons are its gear's gun slots: a new ped (respawned) or a list replaced elsewhere is made again.
+    for (const pl of w.players.values()) { const p = w.peds.get(pl.pid); if (p && !armedFromGear(p)) arm(pl.gear, p); }
     this.pickups();
     this.trades.update();
     if (w.time >= this.nextLook) {
@@ -142,7 +147,7 @@ export class Inventory {
     if (w.time >= this.nextStreet) { this.nextStreet = w.time + STREET_EVERY; this.street(); }
   }
 
-  /** Walking over an item puts it in your bag, as much as fits. */
+  /** Walking over an item puts it on you, as much as fits (a rig or backpack is worn if you've none). */
   private pickups(): void {
     const w = this.w;
     for (const pl of w.players.values()) {
@@ -150,9 +155,10 @@ export class Inventory {
       if (!p || p.vehicle) continue;
       for (const pk of w.pickups.values()) {
         if (pk.type !== PK.item || Math.abs(pk.x - p.body.x) > 1.4 || Math.abs(pk.y - p.body.y) > 1.4) continue;
-        const got = put(pl.bag, pk.weapon, pk.value, RULES.bagCapacity, pk.vin);
+        const inside = pk.inside && ITEMS[pk.weapon].container ? this.unpack(pk) : undefined;
+        const got = stowItem(carried(pl.gear), pk.weapon, pk.value, { vin: pk.vin, gear: pl.gear, inside });
         if (!got) {
-          if (w.time >= (this.fullT.get(pl.id) ?? 0)) { this.fullT.set(pl.id, w.time + 6); w.notify('warn', 'Your bag\'s full.', pl); }
+          if (w.time >= (this.fullT.get(pl.id) ?? 0)) { this.fullT.set(pl.id, w.time + 6); w.notify('warn', `No room for the ${ITEMS[pk.weapon].name.toLowerCase()}.`, pl); }
           continue;
         }
         w.notify('info', `Picked up ${ITEMS[pk.weapon].name}${got > 1 ? ' ×' + got : ''}`, pl);
@@ -161,6 +167,13 @@ export class Inventory {
         this.changed(pl);
       }
     }
+  }
+
+  /** A dropped rig's or backpack's grids, with what was in them. */
+  private unpack(pk: Pickup) {
+    const grids = ITEMS[pk.weapon].container!.grids.map((c) => newGrid(c));
+    grids.forEach((g, k) => loadInto(g, pk.inside?.[k], { left: 300 }));
+    return grids;
   }
 
   /** A few things lying about near each player: on the pavement somewhere down the street. */
@@ -183,17 +196,14 @@ export class Inventory {
     }
   }
 
-  /** What falls out of someone who dies: a player's whole bag; a stranger's pockets (and, if they
-   *  drive, sometimes their car's key). */
+  /** What falls out of someone who dies: a player's found things (losses.ts), marked on their map; a
+   *  stranger's pockets (and, if they drive, sometimes their car's key). */
   private body(v: Ped, x: number, y: number, dropped: number[]): void {
     const w = this.w, pl = v.player;
     if (pl) {
-      // What they'd bought stays with them; what they'd picked up is left (with the cash and found
-      // guns), lying there longer, marked on their map.
-      const left = pl.bag.filter((s) => !s.bought);
-      const ids = [...dropped, ...drop(w, x, y, left, RULES.graveLife)];
+      const ids = [...dropped, ...dropThings(w, x, y, lostOnDeath(pl.gear), RULES.graveLife)];
       for (const id of ids) { const pk = w.pickups.get(id); if (pk) Object.assign(pk, { grave: pl.ownerKey, life: RULES.graveLife }); }
-      pl.bag = pl.bag.filter((s) => s.bought);
+      arm(pl.gear, v);
       this.changed(pl);
       return;
     }
@@ -204,14 +214,11 @@ export class Inventory {
     if (finds.length) drop(w, x, y, finds);
   }
 
-  /** Busted: the police keep what you shouldn't have had. */
+  /** Busted: the police keep your guns (but a blade) and what you shouldn't have had. */
   private busted(pl: Player): void {
-    const taken = pl.bag.filter((s) => ITEMS[s.i].contraband);
+    const taken = lostOnBust(pl.gear);
     if (!taken.length) return;
-    pl.bag = pl.bag.filter((s) => !ITEMS[s.i].contraband);
-    this.w.notify('warn', `Confiscated: ${[...new Set(taken.map((s) => ITEMS[s.i].name))].join(', ')}.`, pl);
+    this.w.notify('warn', `Confiscated: ${taken.join(', ')}.`, pl);
     this.changed(pl);
   }
 }
-
-const round = (kg: number) => Math.round(kg * 10) / 10;

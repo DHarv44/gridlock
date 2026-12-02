@@ -32,8 +32,12 @@ export function shareCash(w: World, pl: Player, vid: number, value: number): voi
 }
 import type { Player } from '../entities';
 import { giveWeapon, removeVehicle, spawnVehicle, unseatPed } from '../factory';
+import { gunsIn, roomForGun } from '../items/gearGuns';
 import type { World } from '../world';
 import { clearHeat, lawCanSee } from './wanted';
+
+/** When each player was last told there's no room for a gun they walked over. */
+const noRoomT = new WeakMap<Player, number>();
 
 export class Economy {
   /** property id -> room profile key. */
@@ -105,7 +109,11 @@ export class Economy {
         } else if (pk.type === PK.weapon) {
           if (p.vehicle) continue;
           const spec = WEAPONS[pk.weapon];
-          giveWeapon(p, pk.weapon, Math.max(pk.value, spec.clip));
+          if (giveWeapon(p, pk.weapon, Math.max(pk.value, spec.clip)) < 0) {
+            // No slot for it and no room in your grids: it stays where it lies.
+            if (w.time >= (noRoomT.get(pl) ?? 0)) { noRoomT.set(pl, w.time + 6); w.notify('warn', `No room for the ${spec.name}.`, pl); }
+            continue;
+          }
           w.notify('info', `Picked up ${spec.name}`, pl);
         } else if (pk.type === PK.health) p.hp = p.spec.hp;
         else if (pk.type === PK.armor) p.armor = 100;
@@ -155,13 +163,14 @@ export class Economy {
         if (spec.verb !== 'gunshop' || !spec.stock?.includes(id)) return 'Not sold here.';
         const wi = weaponIndex(id), ws = WEAPONS[wi];
         // One you picked up can be bought outright, to keep it when you die.
-        const held = p.weapons.find((h) => h.w === wi), owned = !!held?.bought;
+        const held = gunsIn(pl.gear).find((t) => t.h.w === wi)?.h, owned = !!held?.bought;
         if (kind === 'ammo' && !held) return 'Buy the weapon first.';
         if (kind === 'weapon' && owned) return 'You have one.';
+        if (!roomForGun(pl.gear, wi)) return 'No room for it: free a slot or some space.';
         const price = kind === 'weapon' ? ws.price : ws.ammoPrice;
         if (!pay(price)) return 'Not enough money.';
         const slot = giveWeapon(p, wi, ws.clip === 0 ? 0 : ws.ammoBundle, kind === 'weapon');
-        if (kind === 'weapon') p.wi = slot;
+        if (kind === 'weapon' && slot >= 0) p.wi = slot;
         return null;
       }
       case 'armor':

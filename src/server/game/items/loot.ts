@@ -1,11 +1,15 @@
 // Where items come from and where they lie: what turns up on a body, in a trunk, a safe or the
-// street (packs ITEMS `found`, RULES.loot), and items dropped on the ground as pickups.
+// street (packs ITEMS `found`, RULES.loot), and things dropped on the ground as pickups.
 import { ITEMS, RULES } from '../../../shared/packs';
 import type { LootSource } from '../../../shared/packs/types';
 import { PK } from '../../../shared/protocol';
 import type { Rng } from '../../../shared/rng';
 import type { World } from '../world';
-import type { Stack } from './bag';
+import { isGun, type Thing } from './gear';
+import { saveGrid } from './gearSave';
+
+/** Some of one item: how many, a key's car, whether it was bought. */
+export interface Stack { i: number; n: number; vin?: string; bought?: true }
 
 /** What turns up at a source: maybe nothing, else one to RULES.loot's most items, by their weights. */
 export function roll(rng: Rng, source: LootSource): Stack[] {
@@ -26,13 +30,22 @@ export function roll(rng: Rng, source: LootSource): Stack[] {
 
 /** Items left on the ground, one pickup a row, a little apart. */
 export function drop(w: World, x: number, y: number, stacks: readonly Stack[], life = RULES.itemPickupLife): number[] {
+  return dropThings(w, x, y, stacks.map((s) => ({ u: 0, ...s })), life);
+}
+
+/** Things off someone (items, a full backpack, guns with their ammo) left on the ground, a little apart. */
+export function dropThings(w: World, x: number, y: number, things: readonly Thing[], life = RULES.itemPickupLife): number[] {
   const ids: number[] = [];
-  stacks.forEach((s, k) => {
+  things.forEach((t, k) => {
     const a = k * 2.4, r = k ? 0.5 + 0.15 * k : 0;
     const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r;
     if (w.map.isWater(px, py)) return;
     const id = w.id();
-    w.pickups.set(id, { id, kind: 'pickup', type: PK.item, x: px, y: py, value: s.n, weapon: s.i, life, ...(s.vin ? { vin: s.vin } : {}) });
+    if (isGun(t)) w.pickups.set(id, { id, kind: 'pickup', type: PK.weapon, x: px, y: py, value: Math.max(1, t.h.ammo + t.h.clip), weapon: t.h.w, life });
+    else {
+      const inside = t.grids?.some((g) => g.at.length) ? { inside: t.grids.map(saveGrid) } : {};
+      w.pickups.set(id, { id, kind: 'pickup', type: PK.item, x: px, y: py, value: t.n, weapon: t.i, life, ...(t.vin ? { vin: t.vin } : {}), ...inside });
+    }
     ids.push(id);
   });
   return ids;

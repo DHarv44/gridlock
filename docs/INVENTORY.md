@@ -1,0 +1,37 @@
+# Inventory (grid, Tarkov-style)
+
+Decided with the user (2026-12-02):
+
+- **Guns live in the grid.** Every gun is a grid item with a size (pistol 2×1, rifle 4×2). Only guns in
+  an equip slot can be used: **Primary**, **Secondary** (long guns), **Holster** (pistols), **Melee**,
+  **Throwable**. Number keys 1-5 pick those slots; Z / X cycle them; fists are always there. Ammo stays
+  loaded in each gun (no ammo boxes). One of each kind of gun: picking up or buying another adds its
+  ammo to the one you have.
+- **Capacity is space, not weight.** Pockets are a small fixed grid (RULES.pockets). A **rig** and a
+  **backpack** are wearable items (packs ItemSpec.container) with grids of their own, bought or found.
+  Weight is still shown, but it no longer limits anything.
+- **Walking over things still picks them up** (auto-placed in the first space they fit, rotated if they
+  must); a gun goes to an empty matching slot first, a rig or backpack is worn if that slot is free.
+- **I** opens it (Tab stays the scores); on a controller, the **touchpad**. The phone's Bag icon opens it
+  too, for touch.
+
+## Rules carried over
+
+- Bought (over a counter or paid for in a trade) is kept on death; found is left on the body, marked on
+  the map. A found rig or backpack that still holds bought things stays on you.
+- Busted: contraband and every gun but melee are taken (bought or not), as before.
+- Stashes are grids (RULES.stashGrid) at the properties you own.
+
+## Screen
+
+Equipment on the left, pockets / rig / backpack in the middle, the stash (or nobody) on the right.
+Drag to move (R rotates while dragging), double-click to use or equip, right-click for the rest (use,
+equip, split, drop, give or offer to a player beside you), Ctrl-click to send it across to the stash.
+Controller: D-pad moves the cursor, A picks up / puts down, X uses, Y rotates, B closes.
+
+## Code
+
+- `src/shared/gearGrid.ts`: sizes and grid geometry, shared so the client can preview a drop.
+- `src/server/game/items/gear.ts`: a player's gear (slots + grids), placing, moving, saving.
+- `src/server/game/items/gearGuns.ts`: guns in gear, and the ped's usable weapons built from the slots.
+- `src/client/hud/inventory/`: the screen.

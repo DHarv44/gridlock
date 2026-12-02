@@ -81,13 +81,14 @@ export const DEFAULT_RULES = {
   firmMinPrice: 15000,
   firmSellBack: 0.8,
   firmUnpaidQuit: 0.34,
-  // The bag (server game/items): what it holds (kg) and what a property's stash holds; how long a
-  // dropped item lies there (s); where goods are fenced (workplace tags); what turns up where (the
-  // chance there's anything at all, and the most items); how many items lie about near each player;
-  // how often a resident who drives has the car's key on them. What falls off a dead player (bag,
-  // cash, gun) lies there for `graveLife` s, marked on their map.
-  bagCapacity: 12,
-  stashCapacity: 150,
+  // The inventory (server game/items, docs/INVENTORY.md): your pockets' grids and a property's
+  // stash grid ([wide, tall] cells; rigs and backpacks add their own); how long a dropped item lies
+  // there (s); where goods are fenced (workplace tags); what turns up where (the chance there's
+  // anything at all, and the most items); how many items lie about near each player; how often a
+  // resident who drives has the car's key on them. What falls off a dead player (found things, cash,
+  // found guns) lies there for `graveLife` s, marked on their map.
+  pockets: [[1, 1], [1, 1], [1, 1], [1, 1]] as [number, number][],
+  stashGrid: [10, 12] as [number, number],
   itemPickupLife: 180,
   graveLife: 600,
   fenceAt: ['verb:chopshop', 'verb:pawnshop'] as string[],

@@ -12,7 +12,7 @@ import { callMount, canGallop } from './mounts';
 import { toggleHitch } from './hitching';
 import { reinIn } from './spook';
 import { onAttacked } from '../ai/reactions';
-import { holdsKey } from '../items/bag';
+import { holdsKey } from '../items/gear';
 import { tickWeapon, tryFire } from '../combat/fire';
 import type { Ped, Player, Vehicle } from '../entities';
 import { freeSeat, giveWeapon, seatPed, shoreBeside, spawnPed, unseatPed } from '../factory';
@@ -200,7 +200,7 @@ function toggleVehicle(w: World, pl: Player, p: Ped): void {
       const o = sid ? w.peds.get(sid) : undefined;
       if (o && !o.player) { unseatPed(w, o, true); onAttacked(w, o, p); }
     }
-  } else if (v.owner !== pl.id && w.registry.get(v)?.owner !== 'player:' + pl.ownerKey && v.stolenBy !== pl.id && !holdsKey(pl.bag, v.vin)) {
+  } else if (v.owner !== pl.id && w.registry.get(v)?.owner !== 'player:' + pl.ownerKey && v.stolenBy !== pl.id && !holdsKey(pl.gear, v.vin)) {
     crime(w, p, 'vehicleTheft', v.body.x, v.body.y);
   }
   if (v.owner !== pl.id) v.stolenBy = pl.id;

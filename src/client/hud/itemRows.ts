@@ -2,7 +2,8 @@
 // goods a fence will take off you. The server checks everything again (game/items/shop.ts).
 import { ITEMS, RULES } from '../../shared/packs';
 import type { ItemSpec } from '../../shared/packs/types';
-import type { BagView, BuyKind, YouState } from '../../shared/protocol';
+import type { BuyKind, GearView, YouState } from '../../shared/protocol';
+import { gearItems } from './inventory/view';
 import type { PaneRow } from './pane';
 
 const $ = (n: number) => `$${n.toLocaleString('en-US')}`;
@@ -12,29 +13,31 @@ export const dealsIn = (tag: string): boolean => RULES.fenceAt.includes(tag) || 
 
 /** What an item does, in a few words. */
 export function itemNote(it: ItemSpec): string {
-  const u = it.use;
-  const what = !u ? (it.value ? `Fences for ${$(it.value)}` : '') : 'heal' in u ? `+${u.heal} health` : 'repair' in u
-    ? `Patches a vehicle up to ${Math.round(u.upTo * 100)}%` : u.open === 'pick' ? 'Picks car trunks' : 'Forces car trunks';
-  return [what, `${it.weight} kg`].filter(Boolean).join(' · ');
+  const u = it.use, c = it.container;
+  const holds = c ? `${c.wear === 'rig' ? 'Rig' : 'Backpack'}: holds ${c.grids.reduce((n, [w, h]) => n + w * h, 0)} cells` : '';
+  const what = holds || (!u ? (it.value ? `Fences for ${$(it.value)}` : '') : 'heal' in u ? `+${u.heal} health` : 'repair' in u
+    ? `Patches a vehicle up to ${Math.round(u.upTo * 100)}%` : u.open === 'pick' ? 'Picks car trunks' : 'Forces car trunks');
+  const [w, h] = it.cells ?? [1, 1];
+  return [what, `${w}×${h}`, `${it.weight} kg`].filter(Boolean).join(' · ');
 }
 
 /** The counter's stock: `kind` 'item' at a service, 'goods' at a property. */
-export function shopRows(tag: string, you: YouState, bag: BagView | null, buy: (kind: BuyKind, id: string) => void, kind: 'item' | 'goods'): PaneRow[] {
-  const free = bag ? bag.cap - bag.kg : Infinity;
+export function shopRows(tag: string, you: YouState, _bag: GearView | null, buy: (kind: BuyKind, id: string) => void, kind: 'item' | 'goods'): PaneRow[] {
+  // Room is space now (docs/INVENTORY.md): the server says if it won't fit.
   return ITEMS.filter((it) => it.price && it.sold?.includes(tag)).map((it) => ({
-    name: it.name, sub: itemNote(it), price: $(it.price!), group: 'For your bag',
-    affordable: you.cash + you.bank >= it.price!, disabled: it.weight > free + 1e-9, onClick: () => buy(kind, it.id),
+    name: it.name, sub: itemNote(it), price: $(it.price!), group: 'To carry',
+    affordable: you.cash + you.bank >= it.price!, onClick: () => buy(kind, it.id),
   }));
 }
 
-/** Goods in your bag the fence here takes, a whole row at a time. */
-export function fenceRows(tag: string, bag: BagView | null, buy: (kind: BuyKind, id: string) => void): PaneRow[] {
+/** Goods you carry that the fence here takes, a whole stack at a time. */
+export function fenceRows(tag: string, bag: GearView | null, buy: (kind: BuyKind, id: string) => void): PaneRow[] {
   if (!bag || !RULES.fenceAt.includes(tag)) return [];
   const rows: PaneRow[] = [];
-  bag.items.forEach((r, slot) => {
-    const it = ITEMS.find((x) => x.id === r.id);
-    if (it?.value) rows.push({ name: `${it.name}${r.n > 1 ? ' ×' + r.n : ''}`, sub: 'Sell', price: $(it.value * r.n), group: 'Goods', onClick: () => buy('fence', String(slot)) });
-  });
-  if (!rows.length) rows.push({ name: 'Nothing in your bag they buy', group: 'Goods', disabled: true });
+  for (const r of gearItems(bag)) {
+    const it = !r.gun ? ITEMS.find((x) => x.id === r.id) : undefined;
+    if (it?.value && !r.full) rows.push({ name: `${it.name}${r.n > 1 ? ' ×' + r.n : ''}`, sub: 'Sell', price: $(it.value * r.n), group: 'Goods', onClick: () => buy('fence', String(r.u)) });
+  }
+  if (!rows.length) rows.push({ name: 'Nothing on you they buy', group: 'Goods', disabled: true });
   return rows;
 }

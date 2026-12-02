@@ -4,7 +4,7 @@
 export {};
 process.env.GRIDLOCK_DATA = 'data-smoke/cheats';
 const { Room } = await import('../src/server/room');
-const { CHEATS, RULES, WEAPONS } = await import('../src/shared/packs');
+const { CHEATS, RULES } = await import('../src/shared/packs');
 const { dial } = await import('../src/server/game/systems/cheats');
 const { damagePed } = await import('../src/server/game/combat/damage');
 const { seatPed } = await import('../src/server/game/factory');
@@ -38,9 +38,9 @@ call('money 10000');
 check(pl.cash === cash + 10000, `money: $10,000 more ($${cash} → $${pl.cash})`);
 check(heard.some((t) => t.includes('Ace used a cheat')), `the other player is told ("${heard[0]}")`);
 
-call('guns');
-const guns = WEAPONS.filter((s) => !s.vehicleOnly && s.kind !== 'melee').length;
-check(me.weapons.filter((h) => WEAPONS[h.w].kind !== 'melee').length === guns, `guns: every weapon (${guns})`);
+const gunsSaid = call('guns');
+const filled = (['primary', 'secondary', 'holster', 'throw'] as const).filter((s) => pl.gear.slots[s]);
+check(filled.length === 4, `guns: every gun slot filled (${filled.join(', ')}) · "${gunsSaid}"`);
 
 me.hp = 20; me.armor = 0;
 call('heal');

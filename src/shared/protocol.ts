@@ -33,28 +33,9 @@ export type BuyKind = 'weapon' | 'ammo' | 'armor' | 'heal' | 'vehicle' | 'proper
 /** The bag (server game/items): `slot` is a row of your bag (or of the stash, for `unstash`), `n`
  *  how many. `give` / `offer` hand it to player `to` (offer: for `price`, which they `accept` or
  *  `decline`); `stash` / `unstash` at a property of yours; `trunk` opens parked car `vid`'s trunk. */
-export type ItemOp = 'use' | 'drop' | 'give' | 'offer' | 'accept' | 'decline' | 'stash' | 'unstash' | 'trunk';
-
-/** A row of a bag or stash: the item's pack id, how many, and for a key the car it's for. */
-/** `bought`: paid for, so it stays with you when you die (what you picked up doesn't). */
-export interface BagRow { id: string; n: number; car?: string; bought?: true }
-
-/** What a player near you is offering you, and for how much. */
-export interface ItemOffer { from: number; name: string; item: BagRow; price: number }
-
-/** Your bag as the server keeps it, with what's around you to use it on. */
-export interface BagView {
-  items: BagRow[]; kg: number; cap: number;
-  /** The stash at the property of yours you're at. */
-  stash: { name: string; items: BagRow[]; kg: number; cap: number } | null;
-  /** A parked car whose trunk you're standing at and could open. */
-  trunk: { vid: number; name: string } | null;
-  /** Players close enough to hand things to: [player id, name]. */
-  near: [number, string][];
-  offer: ItemOffer | null;
-  /** Where what fell off you when you died still lies (till it's all picked up or gone): [x, y]. */
-  grave: [number, number] | null;
-}
+// The inventory's view and moves (docs/INVENTORY.md).
+import type { GearDest, GearView, ItemOp } from './gearView';
+export type { GearDest, GearGrid, GearItem, GearPlaced, GearView, ItemOffer, ItemOp } from './gearView';
 
 export interface InspectionTarget { kind: 'entity' | 'building'; id: number }
 export interface Inspection { title: string; rows: [string, string][] }
@@ -81,7 +62,7 @@ export type C2S =
   | { t: 'home'; op: 'buy' | 'sell'; id: number }
   /** Firms (server game/firmBook.ts): `list` asks for yours and those for sale nearby. */
   | { t: 'firm'; op: 'list' | 'buy' | 'sell'; id?: number }
-  | { t: 'item'; op: ItemOp; slot?: number; n?: number; to?: number; price?: number; vid?: number }
+  | { t: 'item'; op: ItemOp; u?: number; n?: number; to?: number; price?: number; vid?: number; dest?: GearDest }
   /** Your crew (server systems/crews.ts): ask another player (`id`) to join it, say yes or no to
    *  the player who asked you, or leave it. */
   | { t: 'crew'; op: 'invite' | 'accept' | 'decline' | 'leave'; id?: number }
@@ -115,7 +96,8 @@ export type TalkVia = 'payphone' | 'cell' | 'face';
 
 export const EK = { Ped: 0, Veh: 1, Proj: 2, Pickup: 3, Fire: 4 } as const;
 
-export const PF = { dead: 1, fast: 2, aim: 4, burning: 8, down: 16, player: 32, busy: 64, jump: 128, hands: 256, dance: 512, sit: 1024 } as const;
+/** `roof`: up on a roof (body.alt), drawn at the roof's height under them. */
+export const PF = { dead: 1, fast: 2, aim: 4, burning: 8, down: 16, player: 32, busy: 64, jump: 128, hands: 256, dance: 512, sit: 1024, roof: 2048 } as const;
 /** `rearing` / `lame`: a mount spooked up on its hind legs, or hurt to a limp (systems/mounts.ts). */
 /** `burnout`: gas and handbrake together, wheels spinning on the spot (sim/physics.ts burningOut). */
 export const VF = { siren: 1, wreck: 2, burning: 4, brake: 8, lights: 16, driven: 32, smoke: 64, reverse: 128, rearing: 256, lame: 512, burnout: 1024, liftFront: 2048, liftRear: 4096, tune: 8192, tyreFire: 16384, rims: 32768, steam: 65536 } as const;
@@ -271,7 +253,7 @@ export type S2C =
   /** Your firms and those for sale near you (asked for with `firm` `list`, resent when yours change). */
   | { t: 'firms'; list: FirmListing[] }
   /** Your bag, when it or what's around you changes. */
-  | ({ t: 'bag' } & BagView);
+  | ({ t: 'bag' } & GearView);
 
 /** A firm (server game/firms.ts): its building's door, what clears in a day at full staff (`net`),
  *  its price (yours: what you'd get for it), who owns it; `buy`: it can be bought. */

@@ -13,10 +13,10 @@ export const padButtonName = (i: number): string => (i < 0 ? 'unbound' : names[i
 const isPlayStation = (id: string) => /054c|dualshock|dualsense|wireless controller/i.test(id);
 
 /** Raw button indices used to drive menus (fixed, so menus always work). */
-export const PAD = { a: 0, b: 1, lb: 4, rb: 5, up: 12, down: 13, left: 14, right: 15 } as const;
+export const PAD = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, up: 12, down: 13, left: 14, right: 15 } as const;
 
 export type PadAction = 'jump' | 'sprint' | 'call' | 'handbrake' | 'horn' | 'gallop' | 'hitch' | 'climb' | 'descend'
-  | 'fire' | 'prevWeapon' | 'nextWeapon' | 'action' | 'radio' | 'radioPrev' | 'map' | 'scores' | 'menu' | 'phone';
+  | 'fire' | 'prevWeapon' | 'nextWeapon' | 'action' | 'radio' | 'radioPrev' | 'map' | 'scores' | 'menu' | 'phone' | 'inventory';
 
 /** Button actions, each its own setting, grouped by where they apply; the same button can do
  *  different jobs in different groups (A: jump / handbrake / climb). Sticks and triggers are
@@ -42,6 +42,8 @@ export const PAD_ACTIONS: { id: PadAction; label: string; context: Context; grou
   { id: 'scores', label: 'Scores (hold)', context: 'any', group: 'General', button: 13 },
   { id: 'menu', label: 'Pause menu', context: 'any', group: 'General', button: 9 },
   { id: 'phone', label: 'Phone', context: 'any', group: 'General', button: 4 },
+  // A PlayStation pad's touchpad, the big button in the middle (an Xbox-style pad has none: rebind it).
+  { id: 'inventory', label: 'Inventory', context: 'any', group: 'General', button: 17 },
 ];
 
 /** The fixed stick and trigger layout per group, named for the pad in use. */

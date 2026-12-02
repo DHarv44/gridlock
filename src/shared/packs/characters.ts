@@ -72,14 +72,18 @@ export interface CharacterProgress {
   respect: Record<string, number>;
   /** Callers (packs/calls.ts) who've introduced themselves: their first call isn't repeated. */
   met?: string[];
-  /** What's in their bag (server game/items). */
-  bag?: SavedStack[];
+  /** What they carry: equip slots and grids (server game/items/gear.ts, docs/INVENTORY.md). */
+  gear?: SavedGear;
   last?: CharacterLast;
 }
 
-/** A bag row as saved: [item id, how many], or for a key [id, 1, the car's VIN]. */
-/** [item id, how many, a key's car (VIN), 1 if it was bought (kept through death)]. */
-export type SavedStack = [string, number] | [string, number, string] | [string, number, string, 1];
+/** A thing in an inventory as saved: an item (`i`, its pack id; how many, a key's car, a worn
+ *  container's grids) or a gun (`g`; its ammo and clip). `b`: it was bought (kept through death). */
+export interface SavedThing { i?: string; g?: string; n?: number; vin?: string; b?: 1; ammo?: number; clip?: number; in?: SavedPlaced[][] }
+/** A thing where it lies in a grid: [column, row, 1 turned on its side, the thing]. */
+export type SavedPlaced = [number, number, 0 | 1, SavedThing];
+/** Equip slots by name, and the pockets' grids. */
+export interface SavedGear { slots?: Record<string, SavedThing>; pockets?: SavedPlaced[][] }
 
 /** A character as the player's browser keeps it (local storage); brought along to every game. */
 export interface CharacterSave extends CharacterProgress {

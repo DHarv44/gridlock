@@ -2,10 +2,20 @@
 // tools for cars; the goods people carry, keep in their trunks and safes or drop in the street, which
 // the pawn shops and salvage yards buy; and the things the police take off you.
 import type { ItemSpec } from '../../shared/packs/types';
+import { ITEM_MODELS } from './itemModels';
 
 const SNACKS = ['verb:gas', 'property:corner_store'];
 
-export const ITEMS: ItemSpec[] = [
+/** The space each takes in the inventory grid (docs/INVENTORY.md); anything not here is one cell. */
+const CELLS: Record<string, [number, number]> = {
+  burger: [2, 1], medkit: [2, 2], toolkit: [3, 2], crowbar: [3, 1], laptop: [3, 2], camera: [2, 1], jewellery: [2, 1], goldbar: [2, 1],
+  chest_rig: [2, 2], tac_vest: [3, 3], daypack: [3, 3], duffel: [4, 2], hiking_pack: [4, 4],
+};
+
+/** Each item picks up its picture and space by id. */
+const I = (it: ItemSpec): ItemSpec => ({ ...it, model: ITEM_MODELS[it.id], ...(CELLS[it.id] ? { cells: CELLS[it.id] } : {}) });
+
+export const ITEMS: ItemSpec[] = ([
   // Food: a little health back.
   { id: 'candy', name: 'Candy bar', weight: 0.1, use: { heal: 8 }, sold: SNACKS, price: 3, found: { body: 4, street: 2, trunk: 1 } },
   { id: 'soda', name: 'Can of soda', weight: 0.4, use: { heal: 6 }, sold: [...SNACKS, 'property:diner'], price: 2, found: { street: 2, trunk: 2 } },
@@ -36,4 +46,10 @@ export const ITEMS: ItemSpec[] = [
   { id: 'jewellery', name: 'Jewellery box', weight: 0.6, value: 650, found: { safe: 3, trunk: 1 } },
   { id: 'goldbar', name: 'Gold bar', weight: 1, value: 2500, found: { safe: 1 } },
   { id: 'weed', name: 'Bag of weed', weight: 0.1, value: 80, contraband: true, found: { body: 2, trunk: 1, street: 1 } },
-];
+  // Worn to carry more: a rig's pouches, a backpack. Pockets alone hold four small things.
+  { id: 'chest_rig', name: 'Chest rig', weight: 0.8, container: { wear: 'rig', grids: [[1, 2], [1, 2], [1, 2], [1, 2]] }, sold: ['verb:gunshop'], price: 120, value: 30, found: { trunk: 1 } },
+  { id: 'tac_vest', name: 'Tactical vest', weight: 1.6, container: { wear: 'rig', grids: [[2, 2], [2, 2], [1, 2], [1, 2], [1, 1], [1, 1]] }, sold: ['verb:gunshop'], price: 450, value: 110 },
+  { id: 'daypack', name: 'Day pack', weight: 0.6, container: { wear: 'backpack', grids: [[4, 4]] }, sold: ['property:corner_store', 'verb:gas'], price: 60, value: 15, found: { trunk: 2, street: 1 } },
+  { id: 'duffel', name: 'Duffel bag', weight: 1.1, container: { wear: 'backpack', grids: [[6, 3]] }, sold: ['verb:gunshop'], price: 180, value: 40, found: { trunk: 1 } },
+  { id: 'hiking_pack', name: 'Hiking pack', weight: 1.8, container: { wear: 'backpack', grids: [[5, 6]] }, sold: ['verb:gunshop'], price: 550, value: 120 },
+] as ItemSpec[]).map(I);
