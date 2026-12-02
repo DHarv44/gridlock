@@ -16,7 +16,9 @@ import { nearPlayers, Trades } from './trade';
 
 type ItemMsg = Extract<C2S, { t: 'item' }>;
 
-const LOOK_EVERY = 0.5, STREET_EVERY = 5, STREET_LIFE = 300;
+/** Street finds are rare: at most RULES.streetItems near a player, a new one no sooner than every
+ *  STREET_EVERY seconds, gone after STREET_LIFE (so driving about doesn't leave a trail of them). */
+const LOOK_EVERY = 0.5, STREET_EVERY = 30, STREET_LIFE = 120;
 
 export class Inventory {
   readonly stashes: Stashes;

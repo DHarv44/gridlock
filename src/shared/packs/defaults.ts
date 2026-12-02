@@ -92,7 +92,7 @@ export const DEFAULT_RULES = {
   graveLife: 600,
   fenceAt: ['verb:chopshop'] as string[],
   loot: { body: [0.45, 2], trunk: [0.85, 3], safe: [1, 2], street: [1, 1] } as Record<'body' | 'trunk' | 'safe' | 'street', [number, number]>,
-  streetItems: 4,
+  streetItems: 1,
   carKeyChance: 0.6,
   // The bank job: blow the vault door; it pays out in cash piles, the alarm brings the law.
   vaultCash: [2500, 4000] as [number, number], // per pile (six piles)
