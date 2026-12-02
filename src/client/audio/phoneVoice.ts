@@ -8,7 +8,8 @@
 export type Line = 'payphone' | 'cell' | 'local';
 
 /** Plays `buf` down a phone line into `out`; resolves when it's finished. */
-export function playOnLine(ctx: AudioContext, out: AudioNode, buf: AudioBuffer, line: Line, gain: number): Promise<void> {
+/** `cut`: handed a function that stops the line dead (hanging up). */
+export function playOnLine(ctx: AudioContext, out: AudioNode, buf: AudioBuffer, line: Line, gain: number, cut?: (stop: () => void) => void): Promise<void> {
   const t0 = ctx.currentTime + 0.05;
   const dur = buf.duration;
   const nodes: AudioNode[] = [];
@@ -45,6 +46,7 @@ export function playOnLine(ctx: AudioContext, out: AudioNode, buf: AudioBuffer, 
     noise.start(t0 - 0.05);
   }
   src.start(t0);
+  cut?.(() => { try { src.stop(); } catch { /* already stopped */ } });
   return new Promise((done) => {
     src.onended = () => { for (const n of nodes) n.disconnect(); done(); };
   });

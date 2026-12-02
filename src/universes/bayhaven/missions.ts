@@ -6,7 +6,7 @@ export const MISSIONS: MissionSpec[] = [
   // Any gang's phone.
   { id: 'hit_lieutenant', kind: 'hit', giver: 'gang', title: 'Hit',
     brief: '{rival} lieutenant {target} is holding court in {place}. Put him down. ${reward}.',
-    reward: [2500, 4000], respect: 14, rivalRespect: 10, time: 240, distance: [250, 650], target: { hpMul: 2.5, escorts: 2 } },
+    reward: [2500, 4000], respect: 14, rivalRespect: 10, time: 360, distance: [250, 650], target: { hpMul: 2.5, escorts: 2 } },
   { id: 'torch_ride', kind: 'torch', giver: 'gang', title: 'Torch',
     brief: "The {rival} parked their pride and joy in {place}. Burn it. ${reward}.",
     reward: [1800, 3000], respect: 10, rivalRespect: 8, time: 200, distance: [250, 600], target: { escorts: 2 } },
@@ -15,7 +15,7 @@ export const MISSIONS: MissionSpec[] = [
     reward: [1200, 2200], respect: 8, rivalRespect: 0, time: 150, distance: [200, 500] },
   { id: 'rampage_turf', kind: 'frenzy', giver: 'gang', title: 'Turf War',
     brief: 'Show the {rival} whose streets these are. Drop {count} of them in {time}. ${reward}.',
-    reward: [2000, 3500], respect: 12, rivalRespect: 12, time: 120, distance: [0, 0], target: { count: 8 } },
+    reward: [2000, 3500], respect: 12, rivalRespect: 12, time: 300, distance: [0, 0], target: { count: 8 } },
 
   // Gang-specific work.
   { id: 'v22_wheels', kind: 'steal', giver: 'v22', title: 'Green Machine',

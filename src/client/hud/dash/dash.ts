@@ -219,6 +219,7 @@ export class Dash {
       case 'read': { const i = Number(arg), t = this.d.phone.dashTexts[i]; if (t) { t.read = true; this.open = this.open === i ? -1 : i; } break; }
       case 'answer': this.d.phone.answer(); break;
       case 'decline': this.d.phone.decline(); break;
+      case 'hangup': this.d.phone.endCall(); break;
     }
   }
 }

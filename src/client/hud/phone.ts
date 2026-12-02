@@ -79,6 +79,16 @@ export class Phone {
   textTone: () => void = () => {};
   /** Plays a voicemail (hud/talk.ts, down a cell line). */
   playVoicemail: (parts: Parts) => void = () => {};
+  /** Cuts the call on the line short (hud/talk.ts), set by the game. */
+  hangUp: () => void = () => {};
+
+  /** On a call (it rang and you answered, or you rang them): hang up, any time. */
+  endCall(): void {
+    if (this.screen !== 'talk') return;
+    this.hangUp();
+    this.talk.until = 0;
+    if (this.isOpen) this.close();
+  }
 
   constructor(parent: HTMLElement) {
     this.root.className = 'phone';
@@ -108,6 +118,7 @@ export class Phone {
   /** The phone button: answers a ringing call, otherwise takes the phone out or puts it away. */
   button(): void {
     if (this.ringing && this.screen === 'ring' && this.isOpen) this.answer();
+    else if (this.isOpen && this.screen === 'talk') this.endCall();
     else if (!this.docked) this.toggle();
   }
 
@@ -262,7 +273,8 @@ export class Phone {
     else if (this.screen === 'player') this.go('contacts');
     else if (this.screen === 'snotify' && this.snotify?.back()) this.draw();
     else if (this.market()?.nav('back')) this.draw();
-    else if (this.screen === 'home' || this.screen === 'talk') this.close();
+    else if (this.screen === 'talk') this.endCall();
+    else if (this.screen === 'home') this.close();
     else this.go('home');
   }
 
@@ -384,7 +396,10 @@ export class Phone {
     } else if (s === 'talk') {
       // What's said shows as speech bubbles beside you (hud/talk.ts); the handset shows who.
       const g = this.talk.gang;
-      box.innerHTML = `<div class="ph-call"><small>${esc(this.talk.text)}</small><b style="color:${gangColor(g)}">${esc(gangName(g))}</b></div>`;
+      box.innerHTML = `<div class="ph-call"><small>${esc(this.talk.text)}</small><b style="color:${gangColor(g)}">${esc(gangName(g))}</b></div><div class="ph-call-btns"></div>`;
+      const end = row(0, 'Hang up', () => this.endCall());
+      end.classList.add('ph-decline');
+      box.querySelector('.ph-call-btns')!.append(end);
     }
   }
 }

@@ -54,6 +54,19 @@ export class Talk {
 
   get active(): boolean { return this.busy; }
 
+  /** The exchange playing now, and whether you've hung up on it. */
+  private current: Exchange | null = null;
+  private cut = false;
+
+  /** You hang up: the call on the line ends where it is (and any waiting behind it). Face to face
+   *  talk goes on. */
+  hangUp(): void {
+    if (!this.current || this.current.via === 'face') return;
+    this.queue = this.queue.filter((q) => q.via === 'face');
+    this.cut = true;
+    this.sound.hangUp();
+  }
+
   play(m: TalkMsg): void {
     const steps: Step[] = [];
     for (const [who, s, x] of m.parts) {
@@ -84,6 +97,8 @@ export class Talk {
     this.busy = true;
     while (this.queue.length) {
       const call = this.queue.shift()!;
+      this.current = call;
+      this.cut = false;
       this.onLine(call.steps.find((s) => s.who)?.who ?? null, call.via);
       for (const s of call.steps) {
         const face = call.via === 'face';
@@ -91,8 +106,12 @@ export class Talk {
         this.show(s, face ? this.pedColor(call.ped) : null);
         // The caller comes down the line; you're speaking where you stand, as is anyone in person.
         const spoke = await this.sound.line(s.id ? clipOf(s.id) : undefined, s.who && !face ? call.via as Line : 'local');
+        if (this.cut) break;
         await sleep(spoke > 0 ? 0.45 : readTime(s.text));
+        if (this.cut) break;
       }
+      this.current = null;
+      this.cut = false;
       this.hide();
       this.onLine(null, call.via);
       await sleep(0.25);

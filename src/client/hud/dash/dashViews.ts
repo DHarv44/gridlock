@@ -78,7 +78,7 @@ export function callBanner(who: { name: string; color: string }): string {
   return `<div class="dz-ring"><i class="dz-dot" style="background:${who.color}"></i><div><small>Incoming call</small><b style="color:${who.color}">${esc(who.name)}</b></div>${btn('decline', '✕', 'dz-decline', '', 'Decline')}${btn('answer', '☎', 'dz-answer', '', 'Answer')}</div>`;
 }
 
-/** On a call: who, and what they're saying (or "Calling…"). */
+/** On a call: who, what they're saying (or "Calling…"), and hang up. */
 export function talkBanner(who: { name: string; color: string; text: string }): string {
-  return `<div class="dz-ring dz-talk"><i class="dz-dot" style="background:${who.color}"></i><div><small>On the phone · <b style="color:${who.color}">${esc(who.name)}</b></small><p>${esc(who.text)}</p></div></div>`;
+  return `<div class="dz-ring dz-talk"><i class="dz-dot" style="background:${who.color}"></i><div><small>On the phone · <b style="color:${who.color}">${esc(who.name)}</b></small><p>${esc(who.text)}</p></div>${btn('hangup', '✕', 'dz-decline', '', 'Hang up')}</div>`;
 }

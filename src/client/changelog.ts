@@ -4,6 +4,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 14, date: '2026-12-02', title: 'Hang up, more time for hits', items: [
+    'Once you\'ve answered a call you can hang up whenever you like: the Hang up button on the phone or on CarPal, or press the phone button (P / LB).',
+    'Turf War now gives you 5 minutes to drop 8 rivals, and a Hit 6 minutes to find and kill the lieutenant.',
+  ] },
   { id: 13, date: '2026-12-02', title: 'Make it rain', items: [
     'In a strip club, walk up to the stage and press E at a dancer to make it rain: $100 a throw from the cash in your pocket.',
     'The bills fly from your hand, flutter down round her and lie on the stage for a while. Everyone in the club sees it.',

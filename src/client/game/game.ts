@@ -203,6 +203,7 @@ export class Game {
     this.phone.textTone = () => this.sound.tune('text');
     this.phone.onText = (from) => this.hud.notify(`New message from ${from}`, 'info');
     this.phone.playVoicemail = (parts) => this.talk.play({ t: 'talk', via: 'cell', parts });
+    this.phone.hangUp = () => this.talk.hangUp();
     // Snotify: on the phone, and in the car when its radio is on the phone (your liked songs, or
     // everything, shuffled, if nothing's queued).
     const music = this.phone.snotify = new SnotifyApp(this.snotify);
@@ -358,8 +359,10 @@ export class Game {
       }
       case 'phone':
         if (this.garage.isOpen || this.shop.isOpen || this.tables.isOpen || this.inventory.isOpen) break;
-        // In a car with a screen the button puts CarPal away and brings it back (a ringing call: answers it).
-        if (this.dash.available && !(RULES.cellPhone && this.phone.dashRinging)) this.dash.toggle();
+        // In a car with a screen the button puts CarPal away and brings it back (a ringing call:
+        // answers it; on a call: hangs up).
+        if (this.dash.available && this.phone.dashTalking) this.phone.endCall();
+        else if (this.dash.available && !(RULES.cellPhone && this.phone.dashRinging)) this.dash.toggle();
         else if (RULES.cellPhone) this.phone.button();
         break;
       case 'inventory':

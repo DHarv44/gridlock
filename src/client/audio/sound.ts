@@ -180,10 +180,18 @@ export class Sound {
     }
     const buf = await p;
     if (!buf) return 0;
-    if (this.muted || this.volume <= 0) { await new Promise((r) => setTimeout(r, buf.duration * 1000)); return buf.duration; }
-    await playOnLine(ctx, this.master, buf, via, 1.1);
+    if (this.muted || this.volume <= 0) {
+      await new Promise<void>((r) => { const t = setTimeout(r, buf.duration * 1000); this.cutLine = () => { clearTimeout(t); r(); }; });
+      return buf.duration;
+    }
+    await playOnLine(ctx, this.master, buf, via, 1.1, (stop) => { this.cutLine = stop; });
     return buf.duration;
   }
+
+  private cutLine: (() => void) | null = null;
+
+  /** Hanging up: the line being spoken stops dead. */
+  hangUp(): void { this.cutLine?.(); this.cutLine = null; }
 
   /** Plays one of the cell phone's synthesised tunes (audio/handset.ts): 'ringtone' or 'text'. */
   tune(name: string): void {
