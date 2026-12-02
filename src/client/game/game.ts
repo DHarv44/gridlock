@@ -162,6 +162,7 @@ export class Game {
     this.railway = new RailwayView(this.stage.scene, city, (x, y) => this.map.isWater(x, y));
     this.water = new Water(this.stage.scene, this.map);
     this.view = new WorldView(this.stage.scene, this.fx, meshes.lamps, meshes.shells, this.railway.fade, this.water.fade);
+    this.view.roofUnder = (x, y) => statics.floorAt(x, y);
     this.input = new Input(canvas);
     this.input.onInspect = (x, y) => {
       if (!this.running || !this.you) return;
@@ -560,7 +561,8 @@ export class Game {
     const it = this.itSpot();
     if (it) this.fx.glow.put(it.x, it.y, 0.09, 3.2 + Math.sin(performance.now() / 160) * 0.7, 1, 0, 1, 0.12, 0.08, 0.7);
     this.gas.putGlows(this.fx.glow, night, vr);
-    if (own && up) this.interiors.update(up.x, up.y, !own.vid, isWayStrip(up.f) ? 0 : up.f);
+    // Up on a roof you're outside: the building stays whole under you.
+    if (own && up) this.interiors.update(up.x, up.y, !own.vid && own.alt < 0.5, isWayStrip(up.f) ? 0 : up.f);
     this.interiors.putGlows(this.fx.glow, night);
     this.view.carTags = this.carTags();
     this.view.myAim = this.input.scoped;

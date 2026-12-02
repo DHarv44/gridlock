@@ -11,8 +11,9 @@ import { solidProp } from './interiors';
 import { gangSpots } from './gangSpots';
 import { WORLD_X } from './levels';
 import { KIND, massesFor } from './massing';
+import { roofDoors } from './roofDoors';
 import { wayCollision } from './ways';
-import { type Box2, circleVsObb2, type Hit, obbVsAabb, obbVsCircle, obbVsObb2, rayAabb, rayCircle, type RayHit, rayObb2 } from './shapes';
+import { type Box2, circleVsObb2, clearOf, type Hit, obbVsAabb, obbVsCircle, obbVsObb2, rayAabb, rayCircle, type RayHit, rayObb2 } from './shapes';
 import { inObb } from './mapTypes';
 import { cliff, grade, groundZ, type Terrain, terrainHit } from './terrain';
 
@@ -89,6 +90,8 @@ export class StaticWorld {
     const ways = wayCollision(city, (x, y) => this.boatWater(x, y));
     for (const b of ways.boxes) this.addBox(b);
     for (const c of ways.circles) this.addCircle(c);
+    // Roof doors' stair housings (world/roofDoors.ts): walls up on the roof, solid to anyone up there.
+    for (const d of roofDoors(city)) this.addBox({ ...d.house, h: d.h + d.tall, z0: d.h });
     this.stamp = new Uint32Array(this.boxes.length);
     this.stampC = new Uint32Array(this.circles.length);
     // Roofs, by the blocks each building is drawn as (world/massing.ts: a tower's podium and shaft
@@ -196,7 +199,7 @@ export class StaticWorld {
   resolveCircle(p: { x: number; y: number }, r: number, z = 0): Hit | null {
     let hit: Hit | null = null;
     this.near(p.x - r, p.y - r, p.x + r, p.y + r, (b) => {
-      if (b.h <= z) return;
+      if (clearOf(b, z)) return;
       if (b.o) {
         const h = circleVsObb2(p.x, p.y, r, b.o);
         if (h) { p.x += h.nx * h.depth; p.y += h.ny * h.depth; hit = h; }
@@ -243,7 +246,7 @@ export class StaticWorld {
     for (let pass = 0; pass < 2; pass++) {
       this.near(o.x - ex - 1, o.y - ey - 1, o.x + ex + 1, o.y + ey + 1, (b) => {
         // Bounds first (a turned building's rect is its bounds, so the early out holds for it too).
-        if (b.h <= z || o.x + ex < b.x0 || o.x - ex > b.x1 || o.y + ey < b.y0 || o.y - ey > b.y1) return;
+        if (clearOf(b, z) || o.x + ex < b.x0 || o.x - ex > b.x1 || o.y + ey < b.y0 || o.y - ey > b.y1) return;
         const h = b.o ? obbVsObb2(o.x, o.y, c, s, hl, hw, b.o) : obbVsAabb(o.x, o.y, c, s, hl, hw, b);
         if (!h) return;
         o.x += h.nx * h.depth; o.y += h.ny * h.depth;
@@ -279,7 +282,7 @@ export class StaticWorld {
       if (out.best && out.best.t < ta) break;
       const ax = x0 + dx * ta, ay = y0 + dy * ta, bx = x0 + dx * tb, by = y0 + dy * tb;
       this.near(Math.min(ax, bx), Math.min(ay, by), Math.max(ax, bx), Math.max(ay, by), (b) => {
-        if (b.h <= z) return;
+        if (clearOf(b, z)) return;
         const h = b.o ? rayObb2(x0, y0, dx, dy, b.o) : rayAabb(x0, y0, dx, dy, b);
         if (h && (!out.best || h.t < out.best.t)) out.best = h;
       }, (c) => {

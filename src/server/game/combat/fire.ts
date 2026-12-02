@@ -142,7 +142,8 @@ function muzzle(w: World, p: Ped, mounted: Vehicle | null, spec: WeaponSpec): { 
     return { x: b.x - Math.sin(b.angle) * off * side, y: b.y + Math.cos(b.angle) * off * side, z: Math.max(1.2, b.alt), angle: p.aim };
   }
   const reach = 0.4 + spec.size * 0.6;
-  return { x: p.body.x + Math.cos(p.aim) * reach, y: p.body.y + Math.sin(p.aim) * reach, z: 1.2, angle: p.aim };
+  // Up on a roof, from the roof (over its parapet, and walls lower than it).
+  return { x: p.body.x + Math.cos(p.aim) * reach, y: p.body.y + Math.sin(p.aim) * reach, z: p.body.alt + 1.2, angle: p.aim };
 }
 
 function melee(w: World, p: Ped, spec: WeaponSpec, aim: number): void {
@@ -198,7 +199,8 @@ export function rayVehicle(x0: number, y0: number, dx: number, dy: number, v: Ve
 
 function hitscan(w: World, p: Ped, x0: number, y0: number, z: number, angle: number, spec: WeaponSpec, wIndex: number, ownVeh: number): void {
   const dx = Math.cos(angle) * spec.range, dy = Math.sin(angle) * spec.range;
-  const wall = w.statics.raycast(x0, y0, x0 + dx, y0 + dy, z > 4 ? z - 2 : 1.2);
+  // From the air, aimed down past what's under the gun; on foot (a roof too), level.
+  const wall = w.statics.raycast(x0, y0, x0 + dx, y0 + dy, p.vehicle ? (z > 4 ? z - 2 : 1.2) : z);
   let t = wall ? wall.t : 1;
   let hitPed: Ped | null = null, hitVeh: Vehicle | null = null;
   const mx = x0 + dx / 2, my = y0 + dy / 2, rr = spec.range / 2 + 2;

@@ -103,7 +103,8 @@ type Pt = { x: number; y: number };
 const mid = (r: { x0: number; y0: number; x1: number; y1: number }): Pt => ({ x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2 });
 const add = (a: Pt, b: Pt, k = 1): Pt => ({ x: a.x + b.x * k, y: a.y + b.y * k });
 const dot = (a: Pt, b: Pt) => a.x * b.x + a.y * b.y;
-const place = (p: Pt) => { me.body.x = p.x; me.body.y = p.y; me.body.vx = 0; me.body.vy = 0; };
+const place = (p: Pt) => { me.body.x = p.x; me.body.y = p.y; me.body.vx = 0; me.body.vy = 0; me.body.alt = 0; };
+const { roofDoors } = await import('../src/shared/world/roofDoors');
 for (const pick of [withStairs.find(({ i }) => i.layout === 'tower'), withStairs.find(({ i }) => i.layout === 'apartments')]) {
   if (!pick) { check(false, 'a tower and an apartment block with stairwells'); continue; }
   const { i } = pick, n = i.floors.length, name = i.layout === 'tower' ? 'tower' : 'apartment block';
@@ -134,11 +135,14 @@ for (const pick of [withStairs.find(({ i }) => i.layout === 'tower'), withStairs
   check(walls, `${name}: the stairwell's walls hold`);
   check(climbed === n, `${name}: up the stairs floor by floor to the top (${climbed}/${n})`);
   check(settled, `${name}: arriving on a landing doesn't send you back`);
-  // The top floor's flight up comes out on the roof: shut, with no helicopter there.
+  // The top floor's flight up comes out on the roof, where there's a roof door (world/roofDoors.ts;
+  // scripts/heli.ts walks it); shut, with no helicopter there, where there isn't.
   const topS = stairwellOn(i, n)!;
   place(mid(topS.up));
   climbStairs(w, pl, me);
-  check(floorOf(me.body.x) === n && !me.vehicle, `${name}: the roof door is shut with no helicopter up there`);
+  const door = roofDoors(city).find((d) => d.k === pick.k);
+  check(door ? floorOf(me.body.x) === 0 && Math.abs(me.body.alt - door.h) < 0.05 : floorOf(me.body.x) === n && !me.vehicle,
+    `${name}: ${door ? 'out of the roof door onto the roof' : 'the roof door is shut with no helicopter up there'}`);
   // And back down, a floor at a time.
   let down = 0;
   for (let f = n; f > 0; f--) {

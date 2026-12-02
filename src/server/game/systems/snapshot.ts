@@ -6,6 +6,7 @@ import { r2 } from '../../../shared/math';
 import { GANGS, RULES } from '../../../shared/packs';
 import { flies } from '../../../shared/sim/kinds';
 import { burningOut } from '../../../shared/sim/physics';
+import { ROOF_MIN } from '../../../shared/sim/roofWalk';
 import { objectivePoint } from '../missions/kinds';
 import { damageLevels } from '../combat/damage';
 import { EK, FULL_SNAP_EVERY, FX, Mode, PF, type PlayerInfo, type S2C, VF, type YouState } from '../../../shared/protocol';
@@ -40,6 +41,7 @@ function pedFlags(p: Ped): number {
   if (post?.pose && (p.ai!.task === 'stand' || p.ai!.task === 'guard') && Math.abs(p.body.x - post.x) < 0.6 && Math.abs(p.body.y - post.y) < 0.6) {
     f |= post.pose === 'dance' ? PF.dance : PF.sit;
   }
+  if (!p.vehicle && p.body.alt > ROOF_MIN) f |= PF.roof; // drawn up on the roof under them
   return f;
 }
 

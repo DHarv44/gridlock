@@ -5,6 +5,7 @@ import { angleDiff, approach } from '../../../shared/math';
 import { flies, floats, onRails } from '../../../shared/sim/kinds';
 import { FX } from '../../../shared/protocol';
 import { stepFoot, stepVehicle, wearOf } from '../../../shared/sim/physics';
+import { holdOnRoof } from '../../../shared/sim/roofWalk';
 import { killPed, wallCrash, wreckVehicle } from '../combat/damage';
 import { tickWeapon, tryFire } from '../combat/fire';
 import type { Ped, Vehicle } from '../entities';
@@ -23,7 +24,8 @@ export function stepPedBody(w: World, p: Ped, dt: number, speed: number): void {
     if (p.stagger) p.stagger = Math.max(0, p.stagger - dt);
     b.vx *= Math.exp(-5 * dt); b.vy *= Math.exp(-5 * dt);
     b.x += b.vx * dt; b.y += b.vy * dt;
-    w.statics.resolveCircle(b, 0.35);
+    w.statics.resolveCircle(b, 0.35, b.alt);
+    holdOnRoof(b, ox, oy, w.statics);
   } else {
     stepFoot(b, p.ctl, speed, dt, w.statics);
   }

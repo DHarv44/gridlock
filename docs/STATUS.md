@@ -63,7 +63,8 @@
   door and their crew goes in. Distances to someone on another floor are measured through the
   building. server/game/ai/doors.ts; `npx tsx scripts/indoors.ts`.
 - Stairwells (2026-11-26): towers and apartment blocks have a walled stairwell on every floor; walk
-  up or down the flights a floor at a time (top floor: onto the roof if a helicopter is there).
+  up or down the flights a floor at a time (top floor: out of the roof door onto the roof, where
+  there is one; else into a helicopter up there).
   Apartment blocks lost their stairs menu (walked now); towers keep the elevator. Inside a
   stairwell everything else is greyed out. docs/INTERIORS.md; `npx tsx scripts/floors.ts`.
 - Sirens (2026-11-23): civilian traffic pulls over for any siren coming up behind or head-on in
@@ -137,9 +138,15 @@
   (thrown down and hurt over RULES.bailFall, killed from RULES.bailDie). `npx tsx scripts/coop.ts`.
 - Helicopters (2026-11-23): cruise ~24 m/s (air drag sets it: accel / HELI_DRAG). They set down on
   roofs: StaticWorld.floorAt from the drawn massing (world/massing.ts, shared so server and client
-  agree; per-building RNG). Getting out on a tower or apartment roof takes the roof stairs to its
-  top floor; the lift's Roof stop puts you back in. On a roof with no way down you stay aboard.
-  `npx tsx scripts/heli.ts`.
+  agree; per-building RNG). Walkable roofs (2026-12-02): get out onto any roof you set down on
+  (body.alt = the roof's height; walls lower than you don't block, the parapet holds you and a
+  taller block stops you: shared/sim/roofWalk.ts) and back in from there. Where the top floor's
+  stairwell climbs to the roof there's a real roof door (world/roofDoors.ts: the stair housing's
+  walls in collision, the client's rooftops.ts draws it in the same spot): walk in at it onto the
+  top floor's landing and down the stairs; the top flight up, or the lift's Roof stop, brings you
+  out of it. 15 of the default city's buildings have one. Peds on roofs carry PF.roof; you shoot
+  from roof height. Not yet: pickups on roofs, police following you up there.
+  `npx tsx scripts/heli.ts` (and scripts/floors.ts).
 - Vehicle damage per side (2026-11-23): every hit dents the side it came from (shots: the shooter;
   blasts; car-on-car; wall crashes, which now do damage above 7 m/s); levels 0-3 per side packed into
   the snapshot (protocol 13). The model crumples that side in a vertex shader (render/vehicleDamage.ts:

@@ -7,7 +7,7 @@ import { stationEnter, trainLeave } from './trains';
 import { BTN, EDGE_BUTTONS, type InputMsg, Mode, type S2C } from '../../../shared/protocol';
 import { SPRINT, stepVehicle, wearOf } from '../../../shared/sim/physics';
 import { damagePed, killPed, wallCrash } from '../combat/damage';
-import { climbStairs, leaveOnRoof } from './lifts';
+import { climbStairs } from './lifts';
 import { callMount, canGallop } from './mounts';
 import { toggleHitch } from './hitching';
 import { reinIn } from './spook';
@@ -135,7 +135,8 @@ function nearestVehicle(w: World, p: Ped): Vehicle | null {
   w.vehiclesNear(p.body.x, p.body.y, 9, (v) => {
     // A seatless vehicle (a wagon standing without its team) can't be got into.
     // A train is boarded at a station (systems/trains.ts), not like a car.
-    if (v.towedBy || v.recoveryDriver || v.feeder || v.wrecked || v.burning >= 0 || v.spec.seats === 0 || onRails(v.spec) || (flies(v.spec) && v.body.alt > 1)) return;
+    // Only at your own height: a helicopter in the air is out of reach, and from a roof, the street's are.
+    if (v.towedBy || v.recoveryDriver || v.feeder || v.wrecked || v.burning >= 0 || v.spec.seats === 0 || onRails(v.spec) || Math.abs(v.body.alt - p.body.alt) > 1) return;
     const d = dist(p.body.x, p.body.y, v.body.x, v.body.y) - Math.max(v.spec.length, v.spec.width) / 2;
     if (d < 1.8 && d < bd) { bd = d; best = v; }
   });
@@ -147,16 +148,8 @@ function toggleVehicle(w: World, pl: Player, p: Ped): void {
     const v = w.vehicles.get(p.vehicle);
     if (v?.feeder) { busLeave(w, pl, p, v); return; }
     if (v && onRails(v.spec)) { trainLeave(w, pl, p, v); return; }
-    if (v && flies(v.spec)) {
-      const floor = w.statics.floorAt(v.body.x, v.body.y);
-      if (v.body.alt > floor + 1) return; // still in the air
-      if (floor > 0) { // set down on a roof
-        const err = leaveOnRoof(w, p, v);
-        if (err) w.notify('info', err, pl);
-        else if (v.seats[0] === 0) { v.ctl.throttle = 0; v.ctl.steer = 0; }
-        return;
-      }
-    }
+    // A helicopter has to be set down (on the street or a roof: out onto it, factory.ts placeBeside).
+    if (v && flies(v.spec) && v.body.alt > w.statics.floorAt(v.body.x, v.body.y) + 1) return;
     // Out of a boat: onto the shore beside it, or not at all out on open water. Slow enough to step
     // off (no bailing out of a boat at speed).
     if (v && floats(v.spec)) {

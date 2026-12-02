@@ -9,6 +9,7 @@ import { stepMount } from './mount';
 import { handbrakeTurns } from './kinds';
 import { type Wear, wearPull, wearSpec } from './wear';
 export { type Wear, wearOf } from './wear';
+import { holdOnRoof, ROOF_MIN } from './roofWalk';
 
 export const DT = 1 / 30;
 export const PED_RADIUS = 0.35;
@@ -79,8 +80,11 @@ export function stepFoot(b: Body, c: Controls, speed: number, dt: number, world:
   // GTA2-style: full speed the instant a key is down, dead stop when released.
   b.vx = mx * speed;
   b.vy = my * speed;
-  moveOnGround(b, dt, world);
-  const hit = world.resolveCircle(b, PED_RADIUS, 0);
+  const px = b.x, py = b.y;
+  if (b.alt > ROOF_MIN) { b.x += b.vx * dt; b.y += b.vy * dt; } // up on a roof: no ground under you
+  else moveOnGround(b, dt, world);
+  const hit = world.resolveCircle(b, PED_RADIUS, b.alt);
+  holdOnRoof(b, px, py, world);
   if (hit) {
     const vn = b.vx * hit.nx + b.vy * hit.ny;
     if (vn < 0) { b.vx -= vn * hit.nx; b.vy -= vn * hit.ny; }

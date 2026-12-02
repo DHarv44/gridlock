@@ -108,6 +108,9 @@ export class WorldView {
   /** Tyre marks and smoke; `skids.squeal` is the hardest slide this frame, for the tyre sound. */
   readonly skids = new Skids();
 
+  /** The roof's height under a point on the street map (collision.ts floorAt), for people up there. */
+  roofUnder: (x: number, y: number) => number = () => 0;
+
   constructor(private scene: THREE.Scene, private fx: Effects, private lamps: { x: number; y: number; off?: boolean }[], private shells: THREE.InstancedMesh[], private railFade?: RailFade, private bridgeFade?: BridgeFade) {
     this.hpBars = new HealthBars(scene);
   }
@@ -212,7 +215,9 @@ export class WorldView {
     // Upstairs (world/levels.ts): over the building, at the floor's height; on a train's viaduct,
     // over its corridor at the track's height.
     const g = groundOf(x, y);
-    v.root.position.set(g.x, lift + heightAt(x, y), g.y);
+    // Up on a roof (out of a helicopter, or the roof door): at its height.
+    const roof = isMe ? own!.alt : flags & PF.roof ? this.roofUnder(x, y) : 0;
+    v.root.position.set(g.x, lift + (roof > 0.5 ? roof : heightAt(x, y)), g.y);
     // Only your floor is drawn: people on another upper floor would float in mid-air.
     v.root.visible = this.shows(g.f);
     v.root.rotation.y = -a;

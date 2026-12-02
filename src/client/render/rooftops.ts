@@ -7,6 +7,7 @@ import type { Rect } from '../../shared/math';
 import type { Rng } from '../../shared/rng';
 import type { Building } from '../../shared/world/cityTypes';
 import { KIND, type Mass } from '../../shared/world/massing';
+import type { RoofDoor } from '../../shared/world/roofDoors';
 import type { DetailBatches, Housing } from './buildingDetail';
 
 const W = (r: Rect) => r.x1 - r.x0;
@@ -26,6 +27,8 @@ const STEEL = '#5d6268', DARK = '#2b2e31', PAVER = '#b7b3a9', TANK = '#7a5a3f';
 class RoofPlanner {
   private used: Rect[] = [];
   constructor(private roof: Rect, private rng: Rng) {}
+  /** Keeps a spot clear of anything placed after. */
+  reserve(r: Rect): void { this.used.push(r); }
   place(w: number, d: number, edge = 1.2): Rect | null {
     const r = inset(this.roof, edge);
     if (W(r) < w || D(r) < d) return null;
@@ -40,19 +43,36 @@ class RoofPlanner {
   }
 }
 
-/** Every mass's roof: returns the stair and lift housings (graffiti spots). */
-export function rooftops(b: Building, masses: Mass[], rng: Rng, out: DetailBatches, housings: Housing[]): void {
+/** The mass a roof door's housing stands on, of a building's. */
+export const doorMass = (d: RoofDoor, masses: Mass[]): Mass | undefined =>
+  masses.find((m) => m.h === d.h && d.house.x0 >= m.r.x0 && d.house.x1 <= m.r.x1 && d.house.y0 >= m.r.y0 && d.house.y1 <= m.r.y1);
+
+/** A real roof door's stair housing (world/roofDoors.ts: the server's walls and doorway), on mass m.
+ *  Returns the spot just outside its door. */
+export function doorHousing(d: RoofDoor, m: Mass, out: DetailBatches, housings: Housing[]): { x: number; z: number } {
+  housings.push({ r: d.house, y: d.h, h: d.tall });
+  return housing(d.house, d.h, d.tall, m, out, d);
+}
+
+/** Every mass's roof: returns the stair and lift housings (graffiti spots). `exit`: the building's
+ *  roof door, whose housing stands where its stairs come up instead of a made-up one. */
+export function rooftops(b: Building, masses: Mass[], rng: Rng, out: DetailBatches, housings: Housing[], exit?: RoofDoor): void {
   for (const m of masses) parapet(m, out);
   const top = masses.reduce((a, c) => (c.h > a.h ? c : a));
+  const exitOn = exit ? doorMass(exit, masses) : undefined;
   for (const m of masses) {
     const plan = new RoofPlanner(m.r, rng);
-    if (m.kind === KIND.metal) { industrial(m, plan, rng, out); continue; }
+    const real = m === exitOn ? exit : undefined;
+    // Nothing on the roof in the housing's way or in front of its door.
+    if (real) plan.reserve({ x0: Math.min(real.house.x0, real.step.x - 0.8), y0: Math.min(real.house.y0, real.step.y - 0.8), x1: Math.max(real.house.x1, real.step.x + 0.8), y1: Math.max(real.house.y1, real.step.y + 0.8) });
+    if (m.kind === KIND.metal) { if (real) doorHousing(real, m, out, housings); industrial(m, plan, rng, out); continue; }
     const y = m.h, area = W(m.r) * D(m.r);
     patches(m, rng, out);
     // The stair (a tower: the lift's motor room too), its door looking into the roof.
     let door: { x: number; z: number } | null = null;
     const tower = m === top && b.kind === 'tower';
-    if (tower || rng.chance(0.6)) {
+    if (real) door = doorHousing(real, m, out, housings);
+    else if (tower || rng.chance(0.6)) {
       const [hw, hd, hh] = tower ? [5, 6, 3.5] : [3, 4, 2.6];
       const sw = plan.place(hw, hd);
       if (sw) { door = housing(sw, y, hh, m, out); housings.push({ r: sw, y, h: hh }); }
@@ -114,15 +134,15 @@ function patches(m: Mass, rng: Rng, out: DetailBatches): void {
 
 /** A stair housing: walls, an overhanging roof slab, a door on the side facing the roof's middle,
  *  a lamp over it, a vent on top. Returns the spot just outside the door. */
-function housing(sw: Rect, y: number, h: number, m: Mass, out: DetailBatches): { x: number; z: number } {
+function housing(sw: Rect, y: number, h: number, m: Mass, out: DetailBatches, at?: RoofDoor): { x: number; z: number } {
   out.box.add(cx(sw), y, cy(sw), W(sw), h, D(sw), shade(m.wall, 0.9));
   out.box.add(cx(sw), y + h, cy(sw), W(sw) + 0.4, 0.15, D(sw) + 0.4, shade(m.roof, 0.8));
   out.cyl.add(cx(sw) + W(sw) * 0.25, y + h + 0.15, cy(sw) - D(sw) * 0.2, 0.3, 0.6, 0.3, STEEL);
-  // Which side looks into the roof: toward its middle.
+  // Which side looks into the roof: toward its middle (a real roof door: where its stairs come up).
   const dx = cx(m.r) - cx(sw), dz = cy(m.r) - cy(sw);
-  const sideX = Math.abs(dx) * D(m.r) > Math.abs(dz) * W(m.r);
-  const sx = sideX ? Math.sign(dx) || 1 : 0, sz = sideX ? 0 : Math.sign(dz) || 1;
-  const fx = cx(sw) + sx * (W(sw) / 2), fz = cy(sw) + sz * (D(sw) / 2);
+  const sideX = at ? Math.abs(at.out.x) > 0.5 : Math.abs(dx) * D(m.r) > Math.abs(dz) * W(m.r);
+  const sx = at ? Math.round(at.out.x) : sideX ? Math.sign(dx) || 1 : 0, sz = at ? Math.round(at.out.y) : sideX ? 0 : Math.sign(dz) || 1;
+  const fx = at ? at.door.x : cx(sw) + sx * (W(sw) / 2), fz = at ? at.door.y : cy(sw) + sz * (D(sw) / 2);
   out.box.add(fx + sx * 0.03, y, fz + sz * 0.03, sideX ? 0.08 : 1.0, 2.1, sideX ? 1.0 : 0.08, '#3c4148');
   out.flat.add(fx + sx * 0.12, y + 2.3, fz + sz * 0.12, sideX ? 0.16 : 0.3, 0.12, sideX ? 0.3 : 0.16, '#ffd98a');
   return { x: fx + sx * 0.8, z: fz + sz * 0.8 };

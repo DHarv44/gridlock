@@ -4,12 +4,15 @@
 // lift (in an apartment block, the stairwell's landing) and comes up after them (`route`).
 import { dist } from '../../../shared/math';
 import { flies } from '../../../shared/sim/kinds';
+import { ROOF_MIN } from '../../../shared/sim/roofWalk';
+import type { City } from '../../../shared/world/cityTypes';
 import type { Interior } from '../../../shared/world/interiors';
 import { floorOf, groundOf, isWayStrip } from '../../../shared/world/levels';
+import { type RoofDoor, roofDoors } from '../../../shared/world/roofDoors';
 import { StairIndex, stairwellOn } from '../../../shared/world/stairs';
 import { doorway } from '../ai/doors';
 import type { Ped, Player, Vehicle } from '../entities';
-import { seatPed, unseatPed } from '../factory';
+import { seatPed } from '../factory';
 import type { World } from '../world';
 
 /** The lift spot of interior `i` on floor f (0 = the lobby). */
@@ -24,8 +27,17 @@ export function liftBuilding(w: World, x: number, y: number): Interior | undefin
   return w.city.interiors.find((i) => i.lift && inRoom(i, g.x, g.y));
 }
 
-function moveTo(p: Ped, at: { x: number; y: number }): void {
-  p.body.x = at.x; p.body.y = at.y; p.body.vx = 0; p.body.vy = 0;
+/** Puts a ped at a spot, at a height (0 indoors and on the street; a roof's, up on one). */
+function moveTo(p: Ped, at: { x: number; y: number }, alt = 0): void {
+  p.body.x = at.x; p.body.y = at.y; p.body.vx = 0; p.body.vy = 0; p.body.alt = alt;
+}
+
+const doorsOf = new WeakMap<City, RoofDoor[]>();
+/** Interior k's roof door (world/roofDoors.ts), if its stairs go up to one. */
+function roofDoor(w: World, k: number): RoofDoor | undefined {
+  let all = doorsOf.get(w.city);
+  if (!all) { all = roofDoors(w.city); doorsOf.set(w.city, all); }
+  return all.find((d) => d.k === k);
 }
 
 /** A player at a lift rides it to floor `to` (interior index `k`). */
@@ -39,30 +51,28 @@ export function ride(w: World, pl: Player, k: number, to: number): string | null
   return null;
 }
 
-/** The interior with floors whose building's roof is under a landed helicopter, if any. */
-export function roofBuilding(w: World, v: Vehicle): Interior | undefined {
-  const bi = w.statics.roofAt(v.body.x, v.body.y);
-  return bi < 0 ? undefined : w.city.interiors.find((i) => i.building === bi && i.lift && i.floors.length);
-}
-
-/** Getting out of a helicopter set down on a roof: down the roof stairs to the top floor, where the
- *  building has floors. Returns an error when there's nowhere to go. */
-export function leaveOnRoof(w: World, p: Ped, v: Vehicle): string | null {
-  const i = roofBuilding(w, v);
-  const top = i ? liftOn(i, i.floors.length) : null;
-  if (!top) return 'Nowhere to get out up here.';
-  unseatPed(w, p, true);
-  moveTo(p, top);
-  return null;
-}
-
-/** From the stairs or lift, up onto the roof: back into a helicopter waiting there. */
+/** From the lift, up to the roof: out of the roof door onto it, or (a building with no stairs up
+ *  there) straight into a helicopter waiting on it. */
 export function toRoof(w: World, pl: Player, k: number): string | null {
   const p = w.peds.get(pl.pid), i = w.city.interiors[k];
   if (!p || p.dead || p.vehicle || !i?.lift) return 'Not now.';
   const here = liftOn(i, floorOf(p.body.x));
   if (!here || dist(p.body.x, p.body.y, here.x, here.y) > 2.5) return 'Stand at the lift.';
+  const door = roofDoor(w, k);
+  if (door) { moveTo(p, door.step, door.h); return null; }
   return boardRoofHeli(w, p, i);
+}
+
+/** Someone on a roof walking into its stair housing's door goes in, onto the top floor's landing. */
+function inAtRoofDoor(w: World, p: Ped): void {
+  const bi = w.statics.roofAt(p.body.x, p.body.y);
+  if (bi < 0) return;
+  const k = w.city.interiors.findIndex((i) => i.building === bi);
+  const door = k < 0 ? undefined : roofDoor(w, k);
+  if (!door || Math.abs(p.body.alt - door.h) > 1 || dist(p.body.x, p.body.y, door.door.x, door.door.y) > 0.75) return;
+  if (p.ctl.mx * door.out.x + p.ctl.my * door.out.y > -0.3) return; // walking in, not along the wall
+  const i = w.city.interiors[k], top = stairwellOn(i, i.floors.length);
+  if (top) moveTo(p, top.landing);
 }
 
 /** Into the helicopter set down on interior i's roof, if there is one free. */
@@ -85,15 +95,19 @@ function boardRoofHeli(w: World, p: Ped, i: Interior): string | null {
 /** When a player last heard the roof door was shut (so walking into it doesn't spam them). */
 const roofNag = new WeakMap<Player, number>();
 
-/** A player on foot at the top of a flight goes up to the next floor's landing (or out onto the
- *  roof, into a helicopter waiting there); at the bottom, down to the floor below's (world/stairs.ts). */
+/** A player on foot at the top of a flight goes up to the next floor's landing (or out of the roof
+ *  door onto the roof; with no door up there, into a helicopter waiting on it); at the bottom, down
+ *  to the floor below's (world/stairs.ts). On a roof, in through its door. */
 export function climbStairs(w: World, pl: Player, p: Ped): void {
   if (p.dead || p.vehicle) return;
+  if (p.body.alt > ROOF_MIN) { inAtRoofDoor(w, p); return; }
   const hit = w.stairs.at(p.body.x, p.body.y);
   if (!hit) return;
   const way = StairIndex.way(hit.s, p.body.x, p.body.y);
   if (!way) return;
   const i = w.city.interiors[hit.k];
+  const door = way > 0 && hit.s.roof ? roofDoor(w, hit.k) : undefined;
+  if (door) { moveTo(p, door.step, door.h); return; }
   if (way > 0 && hit.s.roof) {
     const err = boardRoofHeli(w, p, i);
     if (err && w.time - (roofNag.get(pl) ?? -99) > 4) { roofNag.set(pl, w.time); w.notify('info', 'The roof door is locked.', pl); }

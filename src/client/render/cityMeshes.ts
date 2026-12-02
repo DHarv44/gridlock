@@ -4,6 +4,7 @@ import { feederRoute } from '../../shared/world/busRoute';
 import * as THREE from 'three';
 import { Rng } from '../../shared/rng';
 import type { City } from '../../shared/world/cityTypes';
+import { roofDoors } from '../../shared/world/roofDoors';
 import { buildingMaterial, type BuildingUniforms } from './buildingMaterial';
 import { turfGang } from '../../shared/world/gangTurf';
 import { decorate, type DetailBatches, type Mass, massesFor } from './buildingDetail';
@@ -71,6 +72,8 @@ export class CityMeshes {
     const masses: CityMass[] = [];
     // Walk-in buildings can be hidden (the cutaway): their instances are tagged with the building.
     const open = new Set(city.interiors.map((i) => i.building));
+    // Roof doors over real stairwells (world/roofDoors.ts): their housings go where the server's are.
+    const doors = new Map(roofDoors(city).map((d) => [d.bi, d]));
     city.buildings.forEach((b, bi) => {
       const owner = open.has(bi) ? bi : -1;
       const ms = massesFor(b, city.seed, bi);
@@ -90,7 +93,7 @@ export class CityMeshes {
         return;
       }
       for (const batch of Object.values(out)) { batch.owner = owner; batch.lot = b.lot; }
-      const deco = decorate(b, lot, ms, rng, out);
+      const deco = decorate(b, lot, ms, rng, out, doors.get(bi));
       // Gang turf: the model's paintable spots, for the graffiti layer.
       const gang = lot ? turfGang(city.blocks[lot.block]?.district ?? -1) : null;
       if (gang) for (const s of graffitiSpots(b, lot, ms, deco)) this.graffitiSpots.push({ ...s, gang });

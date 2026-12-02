@@ -5,7 +5,8 @@ import type { Rng } from '../../shared/rng';
 import { type Building, DIR_VEC, type Lot } from '../../shared/world/cityTypes';
 import type { Batch } from './instancing';
 import { awnings, porch } from './canopies';
-import { rooftops } from './rooftops';
+import { doorHousing, doorMass, rooftops } from './rooftops';
+import type { RoofDoor } from '../../shared/world/roofDoors';
 
 // Massing lives in shared/world/massing.ts (the server needs the same roofs).
 import type { Mass } from '../../shared/world/massing';
@@ -40,13 +41,18 @@ export interface Housing { r: Rect; y: number; h: number }
 export interface Decorated { housings: Housing[]; awning: number }
 
 /** Adds the building's detail; returns its rooftop housings and the awning's side (Dir, or -1). */
-export function decorate(b: Building, lot: Lot | undefined, masses: Mass[], rng: Rng, out: DetailBatches): Decorated {
+export function decorate(b: Building, lot: Lot | undefined, masses: Mass[], rng: Rng, out: DetailBatches, exit?: RoofDoor): Decorated {
   const housings: Housing[] = [];
   if (b.kind === 'house') { house(b, masses[0], rng, out); return { housings, awning: -1 }; }
-  // An older era's street front: a false front over the street and a porch on posts below it.
-  if (!WORLD.modern) return frontier(b, lot, masses, rng, out, housings);
-  // Parapets and everything on the roofs (render/rooftops.ts).
-  rooftops(b, masses, rng, out, housings);
+  // An older era's street front: a false front over the street and a porch on posts below it (and
+  // the roof door's housing, where the stairs come up: world/roofDoors.ts).
+  if (!WORLD.modern) {
+    const on = exit ? doorMass(exit, masses) : undefined;
+    if (exit && on) doorHousing(exit, on, out, housings);
+    return frontier(b, lot, masses, rng, out, housings);
+  }
+  // Parapets and everything on the roofs (render/rooftops.ts), the roof door's housing among them.
+  rooftops(b, masses, rng, out, housings, exit);
   if (lot && lot.front >= 0 && !b.sign && b.kind === 'block' && b.h < 26 && rng.chance(0.5)) {
     awning(b, lot, rng, out);
     return { housings, awning: lot.front };

@@ -5,6 +5,8 @@ import { Rng } from '../../shared/rng';
 import { PEDS, UNARMED, VEHICLES, WEAPONS, paletteFor, weaponIndex } from '../../shared/packs';
 import { emptyControls, newBody } from '../../shared/sim/physics';
 import { freshParts } from '../../shared/sim/parts';
+import { onRoof, ROOF_MIN } from '../../shared/sim/roofWalk';
+import { flies } from '../../shared/sim/kinds';
 import type { Ai, HeldWeapon, Ped, Vehicle } from './entities';
 import { giveGun } from './items/gearGuns';
 import type { World } from './world';
@@ -108,17 +110,25 @@ export function unseatPed(w: World, p: Ped, place = true): void {
 
 function placeBeside(w: World, p: Ped, v: Vehicle, side: number): void {
   const b = v.body;
-  const off = v.spec.width / 2 + 0.7;
-  for (const s of [side, -side]) {
-    const x = b.x + -Math.sin(b.angle) * off * s, y = b.y + Math.cos(b.angle) * off * s;
-    const probe = { x, y };
-    if (!w.statics.resolveCircle(probe, 0.35) && !w.map.isWater(x, y)) {
-      p.body.x = x; p.body.y = y; p.body.alt = 0;
+  // A helicopter set down on a roof: you step out onto the roof, clear of its edge.
+  // (The roof it's resting on: under it, or, by a taller block, the height it's at.)
+  const under = w.statics.floorAt(b.x, b.y);
+  const roof = flies(v.spec) && b.alt > ROOF_MIN ? (Math.abs(under - b.alt) < 1 ? under : b.alt) : 0;
+  const fits = (x: number, y: number) => !roof || onRoof(w.statics, x, y, roof);
+  const off = v.spec.width / 2 + 0.7, back = v.spec.length / 2 + 1;
+  const c = Math.cos(b.angle), s = Math.sin(b.angle);
+  const spots = [[0, side * off], [0, -side * off], [-back, 0], [back, 0]];
+  for (const [along, across] of roof ? spots : spots.slice(0, 2)) {
+    const x = b.x + c * along - s * across, y = b.y + s * along + c * across;
+    if (!w.statics.resolveCircle({ x, y }, 0.35, roof) && !w.map.isWater(x, y) && fits(x, y)) {
+      p.body.x = x; p.body.y = y; p.body.alt = roof;
       return;
     }
   }
-  p.body.x = b.x - Math.cos(b.angle) * (v.spec.length / 2 + 1);
-  p.body.y = b.y - Math.sin(b.angle) * (v.spec.length / 2 + 1);
+  p.body.alt = roof;
+  if (roof) { p.body.x = b.x; p.body.y = b.y; return; } // nowhere else on the roof: under the rotor
+  p.body.x = b.x - c * back;
+  p.body.y = b.y - s * back;
   w.statics.resolveCircle(p.body, 0.35);
 }
 
