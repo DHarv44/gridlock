@@ -66,6 +66,7 @@ export class CityMeshes {
       cyl: new Batch(UNIT.cyl(), lambert()),
       gable: new Batch(UNIT.gable(), lambert()),
       glass: new Batch(UNIT.box(), glassMat),
+      flat: new Batch(UNIT.box(), lambert(), { cast: false, receive: true }),
     };
     const masses: CityMass[] = [];
     // Walk-in buildings can be hidden (the cutaway): their instances are tagged with the building.
