@@ -11,3 +11,4 @@ import '@fontsource/pirata-one/latin-400.css';
 import '@fontsource/righteous/latin-400.css';
 import '@fontsource/permanent-marker/latin-400.css';
 import '@fontsource/rubik-glitch/latin-400.css';
+import '@fontsource/special-elite/latin-400.css';

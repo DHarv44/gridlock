@@ -6,6 +6,8 @@ export const RADIO: RadioStation[] = [
   // id is the station's folder (content/radio/spa/); name is what players see.
   // Dark country: outlaw ballads, murder and the gallows.
   { id: 'gallows', name: '92.7 The Gallows', color: '#c0463a', font: 'Pirata One' },
+  // Alternative rock: flannel, feedback and a bad attitude.
+  { id: 'flannel', name: '94.1 Flannel FM', color: '#5fb3a1', font: 'Special Elite' },
   { id: 'newcountry', name: 'New Country 96.3', color: '#4f9be8', font: 'Alfa Slab One' },
   { id: 'eagle', name: '97.1 The Eagle', color: '#d9822b', font: 'Rye' },
   // Classic rock for the truck stops.
@@ -36,4 +38,5 @@ export const STUDIOS: StudioSpec[] = [
   { name: '102.2 Funk in the Trunk', sign: 'FUNK 102.2', stations: ['trunk'], zones: ['midtown', 'commercial'] },
   // Last, so adding it moved none of the others.
   { name: '107.7 WTF', sign: '107.7 WTF', stations: ['wtf'], zones: ['docks', 'industrial'] },
+  { name: '94.1 Flannel FM', sign: 'FLANNEL FM', stations: ['flannel'], zones: ['midtown', 'commercial'] },
 ];
