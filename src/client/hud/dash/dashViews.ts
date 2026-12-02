@@ -73,3 +73,8 @@ export function messagesView(texts: readonly Text[], open: number): string {
 export function callBanner(who: { name: string; color: string }): string {
   return `<div class="dz-ring"><div><small>Incoming call</small><b style="color:${who.color}">${esc(who.name)}</b></div>${btn('decline', '✕', 'dz-decline')}${btn('answer', '☎', 'dz-answer')}</div>`;
 }
+
+/** On a call: who, and what they're saying (or "Calling…"). */
+export function talkBanner(who: { name: string; color: string; text: string }): string {
+  return `<div class="dz-ring dz-talk"><div><small>On the phone · <b style="color:${who.color}">${esc(who.name)}</b></small><p>${esc(who.text)}</p></div></div>`;
+}

@@ -90,7 +90,16 @@ export class Phone {
   /** The phone button: answers a ringing call, otherwise takes the phone out or puts it away. */
   button(): void {
     if (this.ringing && this.screen === 'ring' && this.isOpen) this.answer();
-    else this.toggle();
+    else if (!this.docked) this.toggle();
+  }
+
+  /** In a car with a dash (hud/dash): the handset's put away and calls and texts are worked on
+   *  the dash; the phone button only answers a call. */
+  get docked(): boolean { return this.root.classList.contains('docked'); }
+  set docked(on: boolean) {
+    if (on === this.docked) return;
+    if (on && this.capturing) this.close();
+    this.root.classList.toggle('docked', on);
   }
 
   toggle(): void { if (this.isOpen) this.close(); else this.open('home'); }
@@ -164,6 +173,10 @@ export class Phone {
   get dashContacts(): { id: string; name: string; color: string }[] { return this.contacts().map((g) => ({ id: g, name: gangName(g), color: gangColor(g) })); }
   get dashTexts(): readonly Text[] { return this.texts; }
   get dashRinging(): { name: string; color: string } | null { return this.ringing ? { name: gangName(this.ringing), color: gangColor(this.ringing) } : null; }
+  /** A call on the line (calling, connecting, what they said): who and the words. */
+  get dashTalking(): { name: string; color: string; text: string } | null {
+    return this.isOpen && this.screen === 'talk' ? { name: gangName(this.talk.gang), color: gangColor(this.talk.gang), text: this.talk.text } : null;
+  }
   call(g: string): void { this.send({ t: 'dial', gang: g }); this.talk = { gang: g, text: 'Calling…', until: performance.now() + 8000 }; this.open('talk'); }
 
   private contacts(): string[] {

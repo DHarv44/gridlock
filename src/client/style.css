@@ -87,6 +87,8 @@ button:disabled { opacity: 0.4; cursor: default; }
   box-shadow: 0 18px 50px rgba(0,0,0,0.65), inset 0 0 0 4px #15181c; display: flex; flex-direction: column;
   transform: translateY(calc(100% + 120px)) rotate(4deg); transition: transform 0.28s cubic-bezier(.2,.9,.3,1.1); }
 .phone.open { transform: none; }
+.phone.docked { display: none; }
+.hud-map[hidden] { display: none; }
 .ph-bar { display: flex; justify-content: space-between; align-items: center; padding: 2px 12px 6px; font-size: 12px; color: #cfd5dc; font-variant-numeric: tabular-nums; }
 .ph-signal { display: flex; gap: 2px; align-items: flex-end; height: 10px; }
 .ph-signal i { width: 3px; background: #cfd5dc; border-radius: 1px; }

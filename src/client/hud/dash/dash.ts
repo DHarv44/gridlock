@@ -11,7 +11,7 @@ import { PHONE_ID, type Radio } from '../../audio/radio';
 import type { Snotify, Song } from '../../audio/snotify';
 import type { Phone } from '../phone';
 import { BEZELS } from './bezels';
-import { audioView, callBanner, dashboardView, esc, type Heading, mapsView, messagesView, type NowPlaying, phoneView } from './dashViews';
+import { audioView, callBanner, dashboardView, esc, type Heading, mapsView, messagesView, type NowPlaying, phoneView, talkBanner } from './dashViews';
 
 type App = 'home' | 'maps' | 'audio' | 'phone' | 'messages';
 const APPS: [App, string, string, string][] = [
@@ -79,12 +79,16 @@ export class Dash {
   /** On screen (the game draws its map only then). */
   get showing(): boolean { return !this.root.hidden && !!this.root.querySelector('[data-map]'); }
 
+  /** Up at all (the game puts its own radar away then). */
+  get up(): boolean { return !this.root.hidden; }
+
   /** Every frame: shows (in its vehicle's bezel) or hides it, and keeps what it shows current. */
   update(dt: number, f: DashFrame): void {
     const spec = f.riding && !f.touch ? VEHICLES[f.vehicleType] : undefined;
     const bezel = spec?.dash ? BEZELS[spec.dash] : undefined;
     this.root.hidden = !bezel;
     this.d.radio.dashed = !!bezel;
+    this.d.phone.docked = !!bezel;
     if (!bezel || !spec?.dash) { this.type = -1; return; }
     if (f.vehicleType !== this.type) {
       this.type = f.vehicleType;
@@ -148,8 +152,8 @@ export class Dash {
       this.main.innerHTML = html;
       this.main.querySelector('[data-map]')?.appendChild(this.mapCanvas);
     }
-    const ring = p.dashRinging;
-    const call = ring ? callBanner(ring) : '';
+    const ring = p.dashRinging, line = p.dashTalking;
+    const call = ring ? callBanner(ring) : line ? talkBanner(line) : '';
     if (call !== this.callHtml) { this.callHtml = call; this.callEl.innerHTML = call; }
   }
 

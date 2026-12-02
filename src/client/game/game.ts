@@ -491,6 +491,7 @@ export class Game {
     this.phone.update(dt, this.you, clock);
     const aboard = this.you?.mode === Mode.Driver || this.you?.mode === Mode.Passenger;
     this.dash.update(dt, { vehicleType: this.you?.vt ?? -1, riding: aboard, touch: this.touch.active, clock, heading: this.dashHeading });
+    this.hud.radar.parentElement!.hidden = this.dash.up;
     if (this.you && !document.hidden) this.quality.sample(dt);
     this.store.update(now);
     // Vehicles your car has just hit take it at once, ahead of the snapshots (game/predict.ts).
