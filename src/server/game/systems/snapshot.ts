@@ -12,6 +12,7 @@ import { EK, FULL_SNAP_EVERY, FX, Mode, PF, type PlayerInfo, type S2C, VF, type 
 import type { Ped, Player, Vehicle } from '../entities';
 import type { World } from '../world';
 import { isLame } from './spook';
+import { steeringHealth } from './burnout';
 import { groundOf, isWayStrip, LEVEL_BAND } from '../../../shared/world/levels';
 
 const a2 = (v: number) => Math.round(v * 100) / 100;
@@ -167,6 +168,7 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
     ...(v?.feeder ? { fellowPassengers: otherBusPassengers(v, pl.pid) } : {}),
     ...(v?.spec.movement === 'rail' ? { fellowPassengers: fellowPassengers(w, v) } : {}),
     vt: v ? v.type : -1, vhp: v ? Math.max(0, Math.round((v.hp / v.spec.hp) * 100) / 100) : 0,
+    ...(v?.burnHp ? { vbent: Math.round(steeringHealth(v) * 100) / 100 } : {}),
     // A blown mount reads 0 (no gallop, as the server will have it); otherwise never quite 0.
     ml: v ? (v.rearT > 0 ? VF.rearing : 0) | (isLame(v) ? VF.lame : 0) : 0,
     st: v?.spec.stamina ? (v.blown ? 0 : Math.max(0.01, Math.round((v.stamina / v.spec.stamina.gallop) * 100) / 100)) : -1,

@@ -97,11 +97,10 @@ const ASSIST_CONE = (25 * Math.PI) / 180;
  */
 export function stepVehicle(b: Body, spec: VehicleSpec, c: Controls, dt: number, world: StaticWorld, driven: boolean, onRoad?: (x: number, y: number) => boolean, wear?: Wear): number {
   let pull = 0;
-  if (wear && wear.health < RULES.wearFrom) {
-    const k = clamp((RULES.wearFrom - wear.health) / RULES.wearFrom, 0, 1);
-    spec = worn(spec, k);
-    pull = wear.side * RULES.wearPull * k;
-  }
+  const hurt = (h: number) => clamp((RULES.wearFrom - h) / RULES.wearFrom, 0, 1);
+  if (wear && wear.health < RULES.wearFrom) spec = worn(spec, hurt(wear.health));
+  // Only what bent it makes it pull (burnt-out tyres don't).
+  if (wear && wear.bent < RULES.wearFrom) pull = wear.side * RULES.wearPull * hurt(wear.bent);
   // A ridden animal moves in gaits (sim/mount.ts); Sprint asks for a gallop (the caller clears it
   // when the mount is blown).
   if (spec.gaits) return stepMount(b, spec, c, dt, world, driven);
@@ -225,12 +224,14 @@ function stepBurnout(b: Body, spec: VehicleSpec, c: Controls, dt: number, world:
   return collideStatic(b, spec, world, 0);
 }
 
-/** How beaten up a vehicle is: its health (share of its spec's) and the side it pulls to (+1 / -1). */
-export interface Wear { health: number; side: number }
+/** How beaten up a vehicle is: its health (share of its spec's), the share that counts for its
+ *  steering (`bent`: its health less what didn't bend anything, a tyre fire), and the side it pulls
+ *  to (+1 / -1). */
+export interface Wear { health: number; bent: number; side: number }
 
 /** A vehicle's wear from its health and id (the id picks the side a wreck pulls to, the same on
  *  the server and in the driver's prediction). */
-export const wearOf = (health: number, id: number): Wear => ({ health, side: id % 2 ? 1 : -1 });
+export const wearOf = (health: number, id: number, bent = health): Wear => ({ health, bent, side: id % 2 ? 1 : -1 });
 
 /** Whether a mount is galloping flat out (spending its wind): Sprint held, going faster than a canter. */
 export const galloping = (b: Body, spec: VehicleSpec, sprint: boolean): boolean =>

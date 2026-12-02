@@ -142,7 +142,7 @@ export class Predictor {
     this.mode = you.mode;
     this.vtype = you.vt;
     this.vid = you.vid;
-    this.wear = wearOf(you.vhp, you.vid);
+    this.wear = wearOf(you.vhp, you.vid, you.vbent ?? you.vhp);
     this.wind = you.st;
     this.mount = you.ml;
     if (!predictable) { this.active = false; this.pending.length = 0; return; }

@@ -31,11 +31,11 @@ seatPed(w, me, car, 0);
 w.rebuildHashes();
 
 let seq = 0, booms = 0;
-/** `s` seconds of gas and handbrake (a burnout), or of nothing. */
-function hold(s: number, burn: boolean): void {
+/** `s` seconds of gas and handbrake (a burnout), of nothing, or (`drive`) of gas alone. */
+function hold(s: number, burn: boolean, drive = false): void {
   for (let t = 0; t < s * 30; t++) {
     pl.wanted = 0; pl.heat = 0;
-    pl.queue.push([++seq, 0, 0, burn ? 1 : 0, 0, me.aim, burn ? BTN.handbrake : 0, -1]);
+    pl.queue.push([++seq, 0, 0, burn || drive ? 1 : 0, 0, me.aim, burn ? BTN.handbrake : 0, -1]);
     room.tick();
     booms += w.fx.filter((e) => e[0] === FX.Boom).length;
   }
@@ -50,5 +50,15 @@ hold(TYRES_BLOW_S + 1, true);
 check(booms === 1 && (car.tyreFire ?? 0) > 0, `held past ${TYRES_BLOW_S} s the rear tyres blow and catch (${booms} bang)`);
 hold(10, false);
 check(!car.tyreFire && car.hp < hp && !car.wrecked && car.burning < 0, `they burn out, leaving the car hurt but whole (${Math.round(car.hp)}/${car.spec.hp})`);
+
+// A car already knocked about, the fire taking it below where damage makes a car pull to one side:
+// burnt tyres don't bend anything, so it still drives straight.
+car.hp = car.spec.hp * 0.85; car.burnHp = 0;
+hold(TYRES_BLOW_S + 1, true);
+hold(9, false);
+const a0 = car.body.angle;
+hold(3, false, true);
+check(car.hp / car.spec.hp < RULES.wearFrom && Math.abs(car.body.angle - a0) < 0.005,
+  `after the fire it drives straight, though hurt (${Math.round((car.hp / car.spec.hp) * 100)}%; turned ${(car.body.angle - a0).toFixed(3)} rad)`);
 
 process.exit(failures ? 1 : 0);

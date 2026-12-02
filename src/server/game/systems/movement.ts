@@ -13,6 +13,7 @@ import type { World } from '../world';
 import { clearBody, following, moveBody } from '../ai/wheelLift';
 import { grazing } from './graze';
 import { bolting } from './spook';
+import { steeringHealth } from './burnout';
 
 export function stepPedBody(w: World, p: Ped, dt: number, speed: number): void {
   const b = p.body;
@@ -76,7 +77,7 @@ export function updateVehicles(w: World, dt: number): void {
       if (v.recoveryPose) {
         moveBody(v, v.recoveryPose, dt);
         delete v.recoveryPose;
-      } else wallCrash(w, v, stepVehicle(v.body, v.spec, v.ctl, dt, w.statics, driven, undefined, wearOf(v.hp / v.spec.hp, v.id)), vx, vy);
+      } else wallCrash(w, v, stepVehicle(v.body, v.spec, v.ctl, dt, w.statics, driven, undefined, wearOf(v.hp / v.spec.hp, v.id, steeringHealth(v))), vx, vy);
       if (load && previous) {
         const pose = following(v, load, v.body, load.body);
         if (clearBody(w, load, pose, v, load.body) && !foldedRig(v,v.body,load,pose)) moveBody(load, pose, dt);

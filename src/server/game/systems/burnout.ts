@@ -4,17 +4,25 @@
 import { FX } from '../../../shared/protocol';
 import { burningOut, TYRES_BLOW_S } from '../../../shared/sim/physics';
 import { materialOf } from '../../../shared/materials';
+import type { Vehicle } from '../entities';
 import type { World } from '../world';
 
 /** How long the blown tyres burn, and the share of the car's health they take each second. */
 const TYRE_FIRE_S = 8, FIRE_HP = 0.03;
 
+/** The share of its health that counts for the car's steering (sim/physics.ts Wear.bent): what the
+ *  tyre fire took doesn't bend anything, so it doesn't make the car pull to one side. */
+export const steeringHealth = (v: Vehicle): number => Math.min(1, (v.hp + (v.burnHp ?? 0)) / v.spec.hp);
+
 export function updateBurnouts(w: World, dt: number): void {
   for (const v of w.vehicles.values()) {
-    if (v.wrecked) { v.burnT = 0; v.tyreFire = 0; continue; }
+    if (v.wrecked) { v.burnT = 0; v.tyreFire = 0; v.burnHp = 0; continue; }
+    // Fixed up (a respray): new tyres too.
+    if (v.burnHp && v.hp >= v.spec.hp) v.burnHp = 0;
     if (v.tyreFire) {
       v.tyreFire = Math.max(0, v.tyreFire - dt);
       v.hp -= v.spec.hp * FIRE_HP * dt;
+      v.burnHp = (v.burnHp ?? 0) + v.spec.hp * FIRE_HP * dt;
       if (v.hp <= 0 && v.burning < 0) { v.hp = 0; v.burning = 0; }
     }
     const b = v.body;

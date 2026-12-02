@@ -112,6 +112,7 @@ export interface YouState {
   transit?: { buses: [number, number][]; trains: [number, number][] };
   fellowPassengers?: number; // other passengers on this transit service
   vhp: number;             // vehicle health fraction
+  vbent?: number;          // the share of it that counts for steering (sim/physics.ts Wear.bent); absent: vhp
   st: number;              // the mount's wind (stamina) 0..1; -1 when not riding something with gaits
   ml: number;              // your mount: VF.rearing (no control) | VF.lame (no faster than a trot)
   respawn: number;         // seconds until respawn while dead/busted

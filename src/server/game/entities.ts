@@ -124,8 +124,9 @@ export interface Vehicle {
   hp: number;
   burning: number;          // -1 not burning, else seconds on fire
   /** Seconds of burnout the tyres have taken (cooling off between), and seconds left of the rear
-   *  tyres burning once they've blown (systems/burnout.ts). */
-  burnT?: number; tyreFire?: number;
+   *  tyres burning once they've blown, and the health that fire took (it doesn't bend the
+   *  steering: systems/burnout.ts steeringHealth). */
+  burnT?: number; tyreFire?: number; burnHp?: number;
   wrecked: boolean; wreckT: number;
   seats: number[];          // ped ids, 0 = empty; seat 0 drives
   siren: boolean;
