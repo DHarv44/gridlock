@@ -151,14 +151,16 @@ export class Hud {
     while (this.chat.querySelectorAll('.line').length > 8) this.chat.querySelector('.line')?.remove();
   }
 
-  /** Opens the chat input; resolves when closed. */
-  openChat(onDone: () => void): void {
+  /** Opens the chat input; `onDone` runs when it closes. A key opens it a moment later (so the T
+   *  isn't typed into it); a tap focuses it at once, inside the touch, or a phone won't show its keyboard. */
+  openChat(onDone: () => void, now = false): void {
     if (this.chatInput) return;
     const input = el('input', '', this.chat);
     input.maxLength = 160;
     input.placeholder = 'Say something…';
+    input.enterKeyHint = 'send';
     this.chatInput = input;
-    setTimeout(() => input.focus(), 0);
+    if (now) input.focus(); else setTimeout(() => input.focus(), 0);
     const close = (send: boolean) => {
       if (send && input.value.trim()) this.onChat(input.value.trim());
       input.remove();

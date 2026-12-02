@@ -51,7 +51,7 @@ export const ACTIONS: ActionDef[] = [
   A('nextWeapon', 'Next weapon (Snotify playing: next song)', 'edge', 'any', 'Weapons', ['KeyX']),
   A('action', 'Action: get in/out, shops, property', 'ui', 'any', 'General', ['KeyE', 'KeyF']),
   A('radio', 'Radio station', 'ui', 'any', 'General', ['KeyR']),
-  A('chat', 'Chat', 'ui', 'any', 'General', ['KeyT']),
+  A('chat', 'Chat', 'ui', 'any', 'General', ['KeyT', 'Enter']),
   A('map', 'City map', 'ui', 'any', 'General', ['KeyM']),
   A('scores', 'Scores (hold)', 'ui', 'any', 'General', ['Tab']),
   A('phone', 'Phone', 'ui', 'any', 'General', ['KeyP']),

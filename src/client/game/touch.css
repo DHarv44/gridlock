@@ -46,6 +46,8 @@ body.touch .hud-prompt, body.touch .crosshair { display: none; }
 .touch-phone { left: calc(var(--t-edge) + var(--t-radar) + var(--t-btn) + 16px); }
 .touch-phone.unread::after { content: ''; position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; border-radius: 50%;
   background: var(--warn); box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.6); }
+.touch-chat { left: calc(var(--t-edge) + var(--t-radar) + 2 * var(--t-btn) + 24px); }
+.touch-phone[hidden] + .touch-chat { left: calc(var(--t-edge) + var(--t-radar) + var(--t-btn) + 16px); }
 
 /* Left: the radar and a thin health (and armour) line under it. */
 body.touch .hud-bl { left: var(--t-edge); top: var(--t-top); bottom: auto; gap: 4px; }

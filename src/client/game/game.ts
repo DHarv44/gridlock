@@ -222,6 +222,7 @@ export class Game {
       action: () => this.ui('action'), map: () => this.ui('map'), menu: () => this.ui(this.bigMap.isOpen ? 'map' : 'menu'),
       nextWeapon: () => this.input.nextWeapon(), tapFire: () => this.input.tap('fire'),
       phone: RULES.cellPhone ? () => this.ui('phone') : null, phoneUnread: () => this.phone.unread,
+      chat: () => this.openChat(true),
     });
     // The pad drives whichever overlay is up: the paint shop, the map (B closes it) or the pane.
     this.input.onNav = (c) => {
@@ -307,6 +308,15 @@ export class Game {
 
   /** Signal lamps follow the server clock; they also cast a small coloured glow. */
 
+  /** The chat box: `now` (a tap) focuses it at once so a phone's keyboard comes up. */
+  private openChat(now: boolean): void {
+    if (this.chatting) return;
+    this.chatting = true;
+    this.input.enabled = false;
+    this.input.release();
+    this.hud.openChat(() => { this.chatting = false; this.input.enabled = true; }, now);
+  }
+
   private ui(a: string): void {
     switch (a) {
       case 'action':
@@ -319,13 +329,7 @@ export class Game {
         if (this.interact.current.place.verb === 'table') { this.openTable(this.interact.current.place.id); break; } // a card or casino table (hud/cardTable.ts)
         if (this.you) this.interact.toggle(() => this.you!, () => this.profile, this.owners, (kind, id, place) => this.conn.send({ t: 'buy', kind, id, place }), () => this.bag);
         break;
-      case 'chat':
-        if (this.chatting) return;
-        this.chatting = true;
-        this.input.enabled = false;
-        this.input.release();
-        this.hud.openChat(() => { this.chatting = false; this.input.enabled = true; });
-        break;
+      case 'chat': this.openChat(false); break;
       case 'map': {
         const o = this.ownState(1);
         if (this.bigMap.isOpen) this.bigMap.close(); else this.bigMap.open(o?.x ?? MAP_SIZE / 2, o?.y ?? MAP_SIZE / 2);

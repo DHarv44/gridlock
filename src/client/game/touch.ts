@@ -52,6 +52,8 @@ export interface TouchHooks {
   phone: (() => void) | null;
   /** Something new on the phone (a dot on its button). */
   phoneUnread(): boolean;
+  /** Opens the chat box (T or Enter on a keyboard). */
+  chat(): void;
 }
 
 // Icons are drawn, not typed: a symbol font may not have ❚❚ (Android shows a box).
@@ -59,6 +61,7 @@ const ICON = {
   pause: '<svg viewBox="0 0 16 16"><rect x="3" y="2" width="3.6" height="12" rx="1"/><rect x="9.4" y="2" width="3.6" height="12" rx="1"/></svg>',
   close: '<svg viewBox="0 0 16 16"><path d="M3.2 1.8 8 6.6l4.8-4.8 1.4 1.4L9.4 8l4.8 4.8-1.4 1.4L8 9.4l-4.8 4.8-1.4-1.4L6.6 8 1.8 3.2z"/></svg>',
   phone: '<svg viewBox="0 0 16 16"><path d="M4.5 0h7A1.5 1.5 0 0 1 13 1.5v13a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 3 14.5v-13A1.5 1.5 0 0 1 4.5 0zM5 2.5v10h6v-10zM8 13.4a.9.9 0 1 0 0 1.8.9.9 0 0 0 0-1.8z"/></svg>',
+  chat: '<svg viewBox="0 0 16 16"><path d="M2.5 1.5h11A1.5 1.5 0 0 1 15 3v7.5a1.5 1.5 0 0 1-1.5 1.5H7l-3.6 3v-3H2.5A1.5 1.5 0 0 1 1 10.5V3a1.5 1.5 0 0 1 1.5-1.5z"/></svg>',
 };
 
 const el = (tag: string, cls: string, parent: HTMLElement): HTMLElement => {
@@ -82,6 +85,7 @@ export class TouchControls {
   private chipText = '';
   private pause: HTMLElement;
   private phone: HTMLElement;
+  private chat: HTMLElement;
   private pauseClose = false;
   private fullscreenAsked = false;
   private layer: HTMLElement;
@@ -104,6 +108,10 @@ export class TouchControls {
     this.phone.innerHTML = ICON.phone;
     this.phone.hidden = !hooks.phone;
     tap(this.phone, () => this.hooks.phone?.());
+    // Chat (T on a keyboard): next along, or in the phone's place where there's no phone.
+    this.chat = el('div', 'touch-btn touch-chat', layer);
+    this.chat.innerHTML = ICON.chat;
+    tap(this.chat, () => this.hooks.chat());
     const opts = { passive: false } as const;
     canvas.addEventListener('touchstart', (e) => this.start(e), opts);
     canvas.addEventListener('touchmove', (e) => this.move(e), opts);
@@ -138,6 +146,7 @@ export class TouchControls {
       this.pauseClose = close;
       this.pause.innerHTML = close ? ICON.close : ICON.pause;
       this.phone.hidden = close || !this.hooks.phone;
+      this.chat.hidden = close;
     }
     this.phone.classList.toggle('unread', this.hooks.phoneUnread());
     const label = this.hooks.actionLabel() ?? '';
