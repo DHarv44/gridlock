@@ -20,6 +20,8 @@ const APPS: [App, string, string, string][] = [
 ];
 /** Map ranges (metres from the middle to the edge), Dashboard first. */
 const ZOOMS = [140, 220, 360, 600];
+/** The folded-down map's range across (it's wide and short, so this is side to side). */
+const GLASS_RANGE = 300;
 const OFF = { title: 'Radio off', artist: '', name: '', color: '#6b7380', font: '' };
 
 export interface DashDeps {
@@ -40,6 +42,8 @@ export class Dash {
   private main: HTMLElement;
   private callEl: HTMLElement;
   private miniEl: HTMLElement;
+  /** Folded down, the live map shows see-through above the strip. */
+  private glassEl: HTMLElement;
   /** Folded down to a strip while you drive (open when you stop: update()), and whether you're on
    *  the move (with some hysteresis). */
   private mini = true;
@@ -68,12 +72,13 @@ export class Dash {
       <div class="dz-screen"><nav class="dz-rail"><span class="dz-clock"></span>${APPS.map(([id, label, glyph, color]) =>
         `<button class="dz-app" data-act="app" data-arg="${id}" title="${label}" style="--c:${color}">${glyph}</button>`).join('')}
         <button class="dz-app dz-fold" data-act="fold" title="Fold down">▾</button></nav>
-        <main class="dz-main"></main><div class="dz-minislot"></div><div class="dz-callslot"></div></div><div class="dz-strip"></div></div>`;
+        <main class="dz-main"></main><div class="dz-glass"></div><div class="dz-minislot"></div><div class="dz-callslot"></div></div><div class="dz-strip"></div></div>`;
     this.bezel = this.root.querySelector('.dz-bezel')!;
     this.clockEl = this.root.querySelector('.dz-clock')!;
     this.main = this.root.querySelector('.dz-main')!;
     this.callEl = this.root.querySelector('.dz-callslot')!;
     this.miniEl = this.root.querySelector('.dz-minislot')!;
+    this.glassEl = this.root.querySelector('.dz-glass')!;
     this.mapCanvas.className = 'dz-canvas';
     // A touch screen: clicks never reach the game underneath (no shots fired, no waypoints).
     for (const ev of ['mousedown', 'mouseup', 'pointerdown', 'wheel', 'contextmenu'] as const) this.root.addEventListener(ev, (e) => e.stopPropagation());
@@ -88,7 +93,7 @@ export class Dash {
   }
 
   /** On screen (the game draws its map only then). */
-  get showing(): boolean { return !this.root.hidden && !this.mini && !!this.main.querySelector('[data-map]'); }
+  get showing(): boolean { return !this.root.hidden && (this.mini || !!this.main.querySelector('[data-map]')); }
 
   /** Up at all (the game puts its own radar away then). */
   get up(): boolean { return !this.root.hidden; }
@@ -124,13 +129,14 @@ export class Dash {
     if ((this.refreshT -= dt) <= 0) { this.refreshT = 0.25; this.render(false); }
   }
 
-  /** Draws the live map into its slot: `paint(ctx, size, range)` (the game's radar, square). */
+  /** Draws the live map into its slot: `paint(ctx, size, range)` (the game's radar, square; folded
+   *  down, a band across the middle of it shows above the strip). */
   paintMap(paint: (ctx: CanvasRenderingContext2D, size: number, range: number) => void): void {
-    const slot = this.main.querySelector<HTMLElement>('[data-map]');
-    if (!slot || this.root.hidden || this.mini) return;
+    const slot = this.mini ? this.glassEl : this.main.querySelector<HTMLElement>('[data-map]');
+    if (!slot || this.root.hidden) return;
     const size = Math.max(64, Math.round(Math.max(slot.clientWidth, slot.clientHeight)));
     if (this.mapCanvas.width !== size) { this.mapCanvas.width = this.mapCanvas.height = size; this.mapCanvas.style.width = this.mapCanvas.style.height = `${size}px`; }
-    paint(this.mapCanvas.getContext('2d')!, size, ZOOMS[this.app === 'maps' ? this.zoom + 1 : 0]);
+    paint(this.mapCanvas.getContext('2d')!, size, this.mini ? GLASS_RANGE : ZOOMS[this.app === 'maps' ? this.zoom + 1 : 0]);
   }
 
   /** Scales with the window: full size on a 1080p screen, smaller on small ones. */
@@ -172,6 +178,7 @@ export class Dash {
     if (this.mini) {
       const strip = miniView(n, this.clock, p.dashTexts.filter((t) => !t.read).length);
       if (force || strip !== this.miniHtml) { this.miniHtml = strip; this.miniEl.innerHTML = strip; }
+      if (this.mapCanvas.parentElement !== this.glassEl) this.glassEl.appendChild(this.mapCanvas);
     } else if (force || html !== this.html) {
       this.html = html;
       this.main.innerHTML = html;

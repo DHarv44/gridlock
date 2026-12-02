@@ -144,7 +144,14 @@
 .dz-micon:hover { opacity: 1; }
 .dz-micon i { position: absolute; right: -5px; top: -5px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px; background: #e2493b;
   font: 700 10px/15px Bahnschrift, sans-serif; font-style: normal; color: #fff; box-shadow: 0 0 0 2px #0b0d10; }
-.dash.mini .dz-callslot { top: auto; bottom: calc(100% + 12px); left: 0; right: 0; }
+.dash.mini .dz-callslot { top: auto; bottom: calc(100% + 12px + var(--glass) + 8px); left: 0; right: 0; }
+/* Folded down, the live map see-through above the strip: no border, it fades out to its edges. */
+.dash { --glass: 120px; }
+.dz-glass { display: none; }
+.dash.mini .dz-glass { display: block; position: absolute; left: 0; right: 0; bottom: calc(100% + 12px); height: var(--glass); overflow: hidden;
+  opacity: 0.6; pointer-events: none;
+  -webkit-mask-image: radial-gradient(ellipse 50% 100% at 50% 100%, #000 55%, transparent);
+  mask-image: radial-gradient(ellipse 50% 100% at 50% 100%, #000 55%, transparent); }
 
 /* Bezel hardware: off unless the bezel has it. */
 .dz-badge, .dz-knob, .dz-keys, .dz-strip:empty { display: none; }
