@@ -20,7 +20,7 @@ const { removeVehicle, seatPed, spawnVehicle } = await import('../src/server/gam
 const { damageVehicle } = await import('../src/server/game/combat/damage');
 const { updateOverheat, STEAM_FROM } = await import('../src/server/game/systems/overheat');
 const { useItem } = await import('../src/server/game/items/itemUse');
-const { itemsWhere, stowItem } = await import('../src/server/game/items/gear');
+const { carried, emptyGrids, itemsWhere, newU, stowItem } = await import('../src/server/game/items/gear');
 const { buildSnapshot } = await import('../src/server/game/systems/snapshot');
 
 let failures = 0;
@@ -145,12 +145,16 @@ if (ITEMS.some((it) => it.id === 'tape')) {
     `duct tape gets the engine and radiator to ${pct(upTo(tape))} and no further (${pct(car.hp / car.spec.hp)}, ${pct(car.parts.radiator)}; ${left} rolls left over)`);
   check(left > 0 && useItem(w, pl, me, tapeU).includes('mechanic'), 'past that it says so, and keeps the tape');
   check(car.parts.tyres[1] === 0 && car.dents[0] === 200, 'it doesn\'t fix a flat or the bodywork');
-  stowItem(pl.gear.pockets, kit, 5);
+  // A toolkit is bigger than a pocket: on with a daypack to carry it.
+  const pack = itemIndex('daypack');
+  pl.gear.slots.backpack = { u: newU(), i: pack, n: 1, grids: emptyGrids(pack) };
+  stowItem(carried(pl.gear), kit, 5);
   const kitU = uOf(kit);
   for (let i = 0; i < 5; i++) useItem(w, pl, me, kitU);
   check(Math.abs(car.hp / car.spec.hp - upTo(kit)) < 0.01 && Math.abs(car.parts.radiator - upTo(kit)) < 0.01,
     `a toolkit gets them to ${pct(upTo(kit))} (${pct(car.hp / car.spec.hp)}, ${pct(car.parts.radiator)})`);
   empty();
+  delete pl.gear.slots.backpack;
 }
 
 // The mechanic's: choose what to fix, pay for it.

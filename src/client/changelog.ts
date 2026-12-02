@@ -4,6 +4,17 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 5, date: '2026-12-02', title: 'A real inventory, rooftops, dragged out of cars', items: [
+    'Press I (or the touchpad on a PlayStation controller) to open your inventory. The phone\'s Bag app opens it too.',
+    'Your guns live in it: Primary, Secondary, Holster, Melee and Throwable slots. Number keys 1-5 pick them.',
+    'You start with four small pockets. Rigs and backpacks from the gun shop give you more room.',
+    'Drag things to move them, R turns one, double-click uses or equips, right-click to drop, split, give or sell.',
+    'At your stash, Ctrl-click sends a thing across. A gun you find with no room for it stays on the ground.',
+    'What you carried before this update is gone: everyone starts the new inventory fresh.',
+    'Set a helicopter down on a roof and you can get out and walk around up there.',
+    'Apartment blocks and towers have a door on the roof: walk in and take the stairs down to the street, or come up the stairs and out onto the roof.',
+    'Stop your car near someone you\'ve made angry and they\'ll open the door and drag you out. So will the cops.',
+  ] },
   { id: 4, date: '2026-12-02', title: 'Crews stick, clubs on the map', items: [
     'Your crew stays together when someone leaves the room, and when the server restarts. Come back and you\'re still in it.',
     'Crewmates who aren\'t playing right now stay in your phone\'s contacts, marked away.',
