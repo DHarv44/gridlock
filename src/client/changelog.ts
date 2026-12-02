@@ -4,6 +4,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 17, date: '2026-12-02', title: 'Paramedics get on with it', items: [
+    'Paramedics no longer stand about at a scene. A body behind a counter or a car they now reach over and treat; one they can\'t get to at all they give up on and move to the next.',
+    'Nobody calls an ambulance for someone dead inside a car.',
+  ] },
   { id: 16, date: '2026-12-02', title: 'Car salesmen, your car brought to you, phone banking', items: [
     'Buy cars from the salesman at the dealership: walk in to his desk in the back office and talk to him.',
     'You can get into a car you\'ve just bought: the spot outside no longer opens the dealer\'s menu again.',

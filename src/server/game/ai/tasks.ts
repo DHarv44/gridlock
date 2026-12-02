@@ -9,7 +9,7 @@ import type { World } from '../world';
 import { CYCLE } from '../../../shared/world/traffic';
 import { footDirection, resetFootRoute } from './footNavigation';
 import { safeToCross } from './pedCrossings';
-import { MEDICAL_TIMEOUT, nextPatient, needsMedic } from './medicalScene';
+import { approach, MEDICAL_TIMEOUT, nextPatient, needsMedic } from './medicalScene';
 import { reachDist } from './doors';
 import { soldierHostile } from './soldiers';
 import { route } from '../systems/lifts';
@@ -216,9 +216,14 @@ export function revive(w: World, p: Ped, dt: number): boolean {
   const { x, y } = body.body;
   const { d, sameFloor } = reachDist(p.body.x, p.body.y, x, y);
   if (!sameFloor || d > 1.3 || w.statics.raycast(p.body.x, p.body.y, x, y, 1.2)) {
-    ai.workT = 0;
-    moveToward(w, p, x, y, p.spec.runSpeed, dt);
-    return false;
+    // Getting nowhere: reach over whatever's in the way if they're close, or give them up.
+    const next = approach(w, p, body, d, sameFloor);
+    if (next === 'give-up') { stop(p); return !nextPatient(w, p); }
+    if (next === 'walk') {
+      ai.workT = 0;
+      moveToward(w, p, x, y, p.spec.runSpeed, dt);
+      return false;
+    }
   }
   stop(p);
   ai.workT += dt;

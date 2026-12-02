@@ -7,7 +7,31 @@ import type { World } from '../world';
 export const MEDICAL_RADIUS = 30;
 /** Renewed on successful treatment so a busy scene can outlast a stalled call. */
 export const MEDICAL_TIMEOUT = 180;
-export const needsMedic = (p: Ped): boolean => p.dead && !p.player && !p.revived;
+/** Seconds a medic keeps at a patient he's getting no closer to before giving them up; how close
+ *  (m) he can reach over something in the way (a counter, a car's bonnet), stuck for `REACH_S`. */
+const STALL_S = 20, REACH_OVER = 2.4, REACH_S = 3;
+
+/** Bodies no medic could get to (shut in somewhere, up where nobody can climb): left for good, so
+ *  the crew don't stand over them and no more ambulances come for them. */
+const unreachable = new WeakSet<Ped>();
+export const needsMedic = (p: Ped): boolean => p.dead && !p.player && !p.revived && !p.vehicle && !unreachable.has(p);
+
+/** Each medic's patient: how close he's got, and when he last got closer. */
+const tries = new WeakMap<Ped, { target: number; best: number; since: number }>();
+
+/** A medic `d` from his patient and not yet at them: whether to go on toward them ('walk'), reach
+ *  over what's between them ('treat'), or give them up ('give-up', and they're left for good). */
+export function approach(w: World, medic: Ped, patient: Ped, d: number, sameFloor: boolean): 'walk' | 'treat' | 'give-up' {
+  let t = tries.get(medic);
+  if (!t || t.target !== patient.id) { t = { target: patient.id, best: d, since: w.time }; tries.set(medic, t); }
+  if (d < t.best - 0.5) { t.best = d; t.since = w.time; }
+  const stuck = w.time - t.since;
+  if (sameFloor && d < REACH_OVER && stuck > REACH_S) return 'treat';
+  if (stuck < STALL_S) return 'walk';
+  unreachable.add(patient);
+  tries.delete(medic);
+  return 'give-up';
+}
 
 /** Choose the closest unclaimed patient. A spare medic waits while the crew
  * works, so the driver doesn't leave a partner at the scene. */
