@@ -1,10 +1,12 @@
-// Health bars over hurt NPCs: a slim flat bar a little over the head, green through yellow to red as
-// they lose health, level whichever way they face (the camera looks down on it). None until they're
-// hurt, none once they're dead; the server sends each ped's health as 0..100 (snapshot.ts healthPct).
+// Health bars over hurt NPCs: a slim bar just above them on screen, level with the screen (the camera
+// looks straight down, north up), green through yellow to red as they lose health. None until
+// they're hurt, none once they're dead; the server sends each ped's health as 0..100 (snapshot.ts
+// healthPct). The bars hang in the scene, not on the ped, so their turn, lean or seat can't tilt them.
 import * as THREE from 'three';
 
-/** How high over a ped's feet (in their own scale), how wide and deep the bar is (m). */
-const LIFT = 2.75, WIDTH = 1.3, DEPTH = 0.2;
+/** How high the bar floats (m over the ped's feet), how far north of them (up the screen), and its
+ *  width and depth (m). */
+const LIFT = 2.2, AHEAD = 0.9, WIDTH = 1.3, DEPTH = 0.2;
 
 const back = new THREE.PlaneGeometry(WIDTH + 0.1, DEPTH + 0.1).rotateX(-Math.PI / 2);
 // The fill grows from the left edge: its geometry starts at x = 0.
@@ -15,16 +17,22 @@ const backMat = new THREE.MeshBasicMaterial({ color: '#111316', transparent: tru
 
 interface Bar { group: THREE.Group; fill: THREE.Mesh; mat: THREE.MeshBasicMaterial }
 
+const at = new THREE.Vector3();
+
 export class HealthBars {
   private bars = new Map<number, Bar>();
 
-  /** Each frame per ped: `pct` its health (0..100), `facing` its turn (undone so the bar stays level). */
-  update(id: number, root: THREE.Object3D, pct: number, dead: boolean, facing: number): void {
+  constructor(private scene: THREE.Scene) {}
+
+  /** Each frame per ped: `root` the ped's model (wherever it is: on foot or in a saddle), `pct` its
+   *  health (0..100). */
+  update(id: number, root: THREE.Object3D, pct: number, dead: boolean): void {
     let bar = this.bars.get(id);
     if (pct >= 100 || dead) { if (bar) this.drop(id); return; }
-    if (!bar) { bar = make(); this.bars.set(id, bar); }
-    if (bar.group.parent !== root) root.add(bar.group);
-    bar.group.rotation.y = facing;
+    if (!bar) { bar = make(); this.bars.set(id, bar); this.scene.add(bar.group); }
+    root.getWorldPosition(at);
+    bar.group.position.set(at.x, at.y + LIFT, at.z - AHEAD);
+    bar.group.visible = root.visible;
     const k = Math.max(0, pct) / 100;
     bar.fill.scale.x = Math.max(0.001, k * WIDTH);
     bar.mat.color.setRGB(k > 0.5 ? 2 * (1 - k) : 1, k > 0.5 ? 1 : 2 * k, 0.15);
@@ -41,7 +49,6 @@ export class HealthBars {
 
 function make(): Bar {
   const group = new THREE.Group();
-  group.position.y = LIFT;
   const bg = new THREE.Mesh(back, backMat);
   const mat = new THREE.MeshBasicMaterial({ color: '#3fd15a', toneMapped: false });
   const fill = new THREE.Mesh(fillGeo, mat);

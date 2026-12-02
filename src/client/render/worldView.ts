@@ -103,7 +103,9 @@ export class WorldView {
   /** Tyre marks and smoke; `skids.squeal` is the hardest slide this frame, for the tyre sound. */
   readonly skids = new Skids();
 
-  constructor(private scene: THREE.Scene, private fx: Effects, private lamps: { x: number; y: number; off?: boolean }[], private shells: THREE.InstancedMesh[], private railFade?: RailFade, private bridgeFade?: BridgeFade) {}
+  constructor(private scene: THREE.Scene, private fx: Effects, private lamps: { x: number; y: number; off?: boolean }[], private shells: THREE.InstancedMesh[], private railFade?: RailFade, private bridgeFade?: BridgeFade) {
+    this.hpBars = new HealthBars(scene);
+  }
 
   sync(store: EntityStore, dt: number, own: OwnState | null, tags: Map<number, PlayerTag>, night: number, view: { x0: number; y0: number; x1: number; y1: number }): void {
     this.time += dt;
@@ -214,11 +216,11 @@ export class WorldView {
     animatePed(v, dt, speed, !!(flags & PF.aim), !!(flags & PF.down), !!(flags & PF.dead), !!(flags & PF.busy), !!(flags & PF.hands));
     if (flags & PF.burning && Math.random() < 0.6) this.fx.fire(x, y, 0.8);
     if (tag && !this.tagged.has(e.id)) this.addTag(e.id, v, tag, !!isMe);
-    // Hurt (and not a player: they have the HUD): a health bar over the head (healthBars.ts).
-    this.hpBars.update(e.id, v.root, tag ? 100 : d[11] ?? 100, !!(flags & PF.dead), a);
+    // Hurt (and not a player: they have the HUD): a health bar just above them (healthBars.ts).
+    this.hpBars.update(e.id, v.root, tag ? 100 : d[11] ?? 100, !!(flags & PF.dead));
   }
 
-  private hpBars = new HealthBars();
+  private hpBars: HealthBars;
 
   /** A rider (sent with the vehicle id and seat): sits on that bike's saddle, moving with it. People
    *  are drawn larger than life to read from the air; on a life-size bike they're scaled to fit. */
