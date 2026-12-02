@@ -346,6 +346,37 @@ With driver timers, the largest curb decision captured on a late tick fell from 
 
 The controlled tow and traffic checks run with `node --import tsx scripts/heavy-tow.ts`, `node --import tsx scripts/tow-yards.ts` and `node --import tsx scripts/npc-driving.ts`.
 
+## Driver route decisions and the Bayhaven station wagon
+
+On `8c66705`, the loaded heavy wrecker stopped behind a station wagon halfway out of curb space 10251. The driver still had the curb departure assigned. The wrecker's road escape aimed a short distance ahead of the cab, leaving the box truck alongside the obstruction. The new approach aims down the same travel lane, far enough for the entire load to clear the wagon. It requires a stationary, angled departure, room before the stop line and a gap in opposing traffic. The local planner checks the moving cab and trailing load against live obstacles. At the pickup itself, a driver who exhausts the usual approaches now tries the intermediate angles even when the original staging poses are clear but cannot be reached. If traffic blocks every two-metre run-up at the curb, the driver can try a one-metre final reverse under the same axle alignment, pavement and vehicle-clearance checks.
+
+In the reconstructed queue, the old rig waited throughout the 60-second test. The updated rig yielded to an approaching sedan, then cleared the wagon with the rear of the box truck at 26.2 s. The test checks both bodies against the parked vehicles before collision resolution. A separate reconstruction placed the stopped taxi alongside the pickup. The old truck found no staging pose in 120 s. The updated operator hooked the box truck in 2.1 s without touching its neighbors.
+
+Each replay started from a fresh copy of the original Bayhaven room, joined the same three observers and ran for 420 seconds. The check followed the original household van and box truck by VIN and verified the impound slot against each vehicle’s reservation.
+
+| Saved room | Flatbed delivered van to bay 1617 | Heavy wrecker delivered box truck to bay 1143 |
+| --- | ---: | ---: |
+| Before | 318.0 s | Still hauling at 420 s |
+| Updated, first run | 348.1 s | 348.8 s |
+| Updated, second run | 328.9 s | 264.2 s |
+| Updated, third run | 323.5 s | 260.3 s |
+
+The old “Follow drive route” timer included junction decisions, lane clearance and choosing a detour. A four-minute diagnostic on the old behavior measured up to 24.1 ms in junction priority, 17.2 ms in lane clearance and 18.4 ms in the interval covering obstruction response and steering. A driver negotiating a detour with a second driver could search an entire set of paths before yielding. That search now resumes across ticks. The second driver only grants priority once a path is available and its first movement has passed a fresh collision check. At 0.01 ms of test time per collision probe, the maximum in one planning update fell from 4,031 to 207. Both drivers cleared without contact.
+
+A driver now computes its upcoming road segments once per clearance decision. Junction exit checks use the shared overlap test for rotated vehicle bodies and trailers. A comparison across 600 seeded scenes returned the same blocker, speed cap, traffic classifications and exit decisions for all 2,400 paired checks. Across three repetitions, the median 95th-percentile time for 150 lane-clearance calls fell from 0.328 to 0.263 ms. For 150 junction exit checks it fell from 0.622 to 0.318 ms. The 99th percentiles rose from 0.614 to 2.601 ms for lane clearance and from 0.744 to 1.036 ms for junction exits. These wall-clock batches still include occasional stalls.
+
+The full-day comparisons used three observers, seed 1337, a repeatable sequence of new VINs, and 43,200 ticks per build. Each before-and-after pair used the same CPU core. The second untraced pair ran back to back after the dispatch replays and other full-day benchmarks finished. Each timing-bounded planner can change the traffic that develops over the day. The updated diagnostic trace also splits the former route-following interval into smaller operations.
+
+| Full day, before → updated | Mean tick (ms) | Over 33.3 ms | Over 50 ms | Over 100 ms | Worst tick (ms) | Worst NPC AI (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Untraced, first pair | 6.03 → 5.38 | 41 → 47 | 11 → 6 | 0 → 0 | 92.4 → 70.8 | 89.2 → 54.9 |
+| Untraced, second pair | 5.61 → 6.29 | 39 → 50 | 7 → 15 | 0 → 1 | 74.5 → 108.2 | 62.5 → 48.4 |
+| With driver tracing | 8.04 → 5.51 | 81 → 34 | 31 → 6 | 5 → 0 | 165.5 → 56.2 | 116.6 → 39.9 |
+
+Both untraced comparisons missed more deadlines on the updated branch. Across the two pairs, ticks over 33.3 ms rose from 80 to 97 across 86,400 ticks per build. Peak NPC AI time fell in both. In the second run, the worst whole tick rose to 108.2 ms, with NPC AI accounting for 41.4 ms of that tick. The first run ended with 212 people and 300 vehicles on the updated branch. Traffic populations vary between runs.
+
+With detailed tracing, the worst updated tick took 56.2 ms, including 49.5 ms in persistence. The largest updated intervals on over-budget ticks included 16.5 ms tracking the lane and signals, 16.4 ms checking lane clearance and 16.4 ms planning junction passage. One wandering pedestrian used 30.9 ms. The earlier 50.9 ms route-following interval cannot be assigned retrospectively to any one operation. Full-day stutters remain despite the reduction in worst NPC AI time.
+
 ## Repeating the audit
 
 Run the regular flatbed service and turn regressions with `node --import tsx scripts/npc-tow.ts`.

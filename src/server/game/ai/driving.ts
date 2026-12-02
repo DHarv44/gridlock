@@ -179,27 +179,35 @@ function laneAim(P: { x: number; y: number }, d: Pick<DriveState, 'pts'>, look: 
   return { x: tx, y: ty };
 }
 
-/** Follow the upcoming bend when looking for traffic. Projecting a straight line
- * from the bonnet mid-turn can mistake a parked car on the far curb for a queue. */
-function laneGap(v: Vehicle, o: Vehicle, points: readonly { x: number; y: number }[], look: number): number {
-  const c = Math.cos(o.body.angle), s = Math.sin(o.body.angle);
-  const margin = v.spec.width / 2 + 0.12;
-  const hl = o.spec.length / 2 + 0.12, hw = o.spec.width / 2 + margin;
-  const box = { x0: -hl, x1: hl, y0: -hw, y1: hw, h: 0 };
+// Prepare a driver's short preview once for all the vehicles near that path.
+function lanePreview(v: Vehicle, points: readonly { x: number; y: number }[], look: number) {
+  const segments = [];
   let { x, y } = groundOf(v.body.x, v.body.y);
-  const obstacle = groundOf(o.body.x, o.body.y);
   let walked = 0;
   for (const pt of points) {
-    const dx = pt.x - x, dy = pt.y - y, len = Math.hypot(dx, dy);
-    if (len < 0.01) continue;
-    const rx = x - obstacle.x, ry = y - obstacle.y;
-    const ax = rx * c + ry * s, ay = -rx * s + ry * c;
-    if (Math.abs(ax) <= hl && Math.abs(ay) <= hw && rx * dx + ry * dy < 0) return walked - v.spec.length / 2;
-    const hit = rayAabb(ax, ay, dx * c + dy * s, -dx * s + dy * c, box);
-    if (hit) return walked + len * hit.t - v.spec.length / 2;
-    walked += len;
+    const dx = pt.x-x, dy = pt.y-y, length = Math.hypot(dx,dy);
+    if (length < 0.01) continue;
+    segments.push({ x, y, dx, dy, length, walked });
+    walked += length;
     if (walked > look) break;
     x = pt.x; y = pt.y;
+  }
+  return segments;
+}
+
+/** Follow the upcoming bend when looking for traffic. Projecting a straight line
+ * from the bonnet mid-turn can mistake a parked car on the far curb for a queue. */
+function laneGap(v: Vehicle, o: Vehicle, preview: ReturnType<typeof lanePreview>): number {
+  const c = Math.cos(o.body.angle), s = Math.sin(o.body.angle);
+  const hl = o.spec.length / 2 + 0.12, hw = o.spec.width / 2 + (v.spec.width / 2 + 0.12);
+  const box = { x0: -hl, x1: hl, y0: -hw, y1: hw, h: 0 };
+  const obstacle = groundOf(o.body.x, o.body.y);
+  for (const { x, y, dx, dy, length, walked } of preview) {
+    const rx = x-obstacle.x, ry = y-obstacle.y;
+    const ax = rx*c + ry*s, ay = -rx*s + ry*c;
+    if (Math.abs(ax) <= hl && Math.abs(ay) <= hw && rx*dx + ry*dy < 0) return walked - v.spec.length / 2;
+    const hit = rayAabb(ax, ay, dx*c + dy*s, -dx*s + dy*c, box);
+    if (hit) return walked + length*hit.t - v.spec.length / 2;
   }
   return Infinity;
 }
@@ -213,17 +221,24 @@ function clearance(w: World, v: Vehicle, aggressive: boolean, keepGap = false, p
   const hl = v.spec.length / 2, hw = v.spec.width / 2;
   let blocker = 0, cap = Infinity, ped = false, still = false, stalled = false;
   const look = 14 + Math.abs(forwardSpeed(b)) * 1.1;
+  let preview: ReturnType<typeof lanePreview> | undefined;
   w.vehiclesNear(b.x + c * look / 2, b.y + s * look / 2, look / 2 + 10, (o) => {
     if (o === v || o.towedBy === v.id || !occupiesRoad(o)) return;
     if (o.id === ignore && Math.hypot(o.body.vx, o.body.vy) < 0.5) return;
-    const rx = o.body.x - b.x, ry = o.body.y - b.y;
-    const f = rx * c + ry * s, l = -rx * s + ry * c;
     const heading = o.body.angle - b.angle;
-    const cos = Math.abs(Math.cos(heading)), sin = Math.abs(Math.sin(heading));
-    const halfLength = (o.spec.length * cos + o.spec.width * sin) / 2;
-    const halfWidth = (o.spec.width * cos + o.spec.length * sin) / 2;
-    if (!points && (f <= 0 || f > look + halfLength || Math.abs(l) > hw + halfWidth + 0.12)) return;
-    const gap = points ? laneGap(v, o, points, look) : f - hl - halfLength;
+    let gap: number;
+    if (points) {
+      preview ??= lanePreview(v, points, look);
+      gap = laneGap(v, o, preview);
+    } else {
+      const rx = o.body.x - b.x, ry = o.body.y - b.y;
+      const f = rx*c + ry*s, l = -rx*s + ry*c;
+      const cos = Math.abs(Math.cos(heading)), sin = Math.abs(Math.sin(heading));
+      const halfLength = (o.spec.length*cos + o.spec.width*sin)/2;
+      const halfWidth = (o.spec.width*cos + o.spec.length*sin)/2;
+      if (f <= 0 || f > look + halfLength || Math.abs(l) > hw + halfWidth + 0.12) return;
+      gap = f-hl-halfLength;
+    }
     if (gap > look) return;
     const parallel = Math.cos(heading) > 0.7;
     const recoveringLeader = parallel && !v.recoveryDriver && !!o.seats[0] &&
@@ -299,12 +314,12 @@ function laneClear(w: World, v: Vehicle): boolean {
 
 /** Is there a gap long enough to borrow the opposing lane and merge back in?
  * Work in road coordinates: a truck can be angled across the line during the pass. */
-function opposingLaneClear(w: World, v: Vehicle, obstacle: Vehicle, ax: number, ay: number,
+export function opposingLaneClear(w: World, v: Vehicle, obstacle: Vehicle, ax: number, ay: number,
   lane: { x: number; y: number }, ahead: number, reach: number): boolean {
   const end = Math.max(0, ahead + reach) + v.spec.length + 3;
   const seconds = 2 + end / 3;
   for (const other of w.vehicles.values()) {
-    if (other === v || other === obstacle) continue;
+    if (other === v || other === obstacle || other.towedBy === v.id) continue;
     const { x, y, angle, vx, vy } = other.body;
     const across = (x - lane.x) * ay - (y - lane.y) * ax;
     // The lane axes are cardinal. Even a broadside vehicle must be within
@@ -527,6 +542,7 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   const atSign = !panic && stop.stop !== undefined && signHold(w, v, w.city.nodes[stop.stop], stop.axis!, lineDistance);
   const signalHold = stop.stop !== undefined && (stopDistance > 12 ||
     (!panic && mustStop(w.city.nodes[stop.stop], stop.axis!, w.time, stopDistance, vf)));
+  w.traceStep?.(p.id, 'Plan junction passage');
   const junctionPass = planJunctionPass(w, v, d, signalHold);
   const junction = nextJunction(w, d);
   const crossing = junction?.at === d.pts[0] ? d.pts.slice(0, 1 + (d.pts[0].crossingPoints ?? 3)) : undefined;
@@ -542,6 +558,7 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
       y: exit.y + (horizontal ? 0 : Math.sign(exit.y-node.y)*room)};
     towBlocksExit = Number.isFinite(yieldToFlatbed(w, v, [...crossing, beyond]));
   }
+  w.traceStep?.(p.id, 'Check junction priority');
   const blockedEntry = towBlocksExit || pathBlocked || junction && Math.hypot(junction.at.x - P.x, junction.at.y - P.y) < 22
     && !mayEnter(w, v, junction.node, junction.axis, junction.exit, panic, crossing, d);
   if (blockedEntry && junction?.at === d.pts[0] && Math.abs(vf) < 0.6) {
@@ -575,6 +592,7 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
       }
     }
   } else d.junctionWait = 0;
+  w.traceStep?.(p.id, 'Track lane and signals');
   // Drop points we've reached or passed, except a stop line whose light still says stop: a car
   // waiting a few metres short of it must not lose it and roll through the red.
   for (let k = 0; k < 3 && d.pts.length; k++) {
@@ -655,6 +673,7 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   const look = clearBend ? cornerLook : pt.axis ? straightLook : 2.8 + Math.abs(vf)*0.15;
   const aim = laneAim(P, d, look);
   const path = pt.stop !== undefined && Math.hypot(pt.x - P.x, pt.y - P.y) > look ? [aim, ...d.pts] : d.pts;
+  w.traceStep?.(p.id, 'Check lane clearance');
   let clear = clearance(w, v, panic, true, d.bypassT > 0 ? undefined : path, d.bypassT > 0 ? d.passing : 0);
   // Prefer a small within-lane adjustment. On a two-way street, a wider vehicle
   // can borrow the opposing lane if it can clear the obstruction and merge before the junction.
@@ -716,6 +735,7 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
       }
     }
   }
+  w.traceStep?.(p.id, 'Check sirens and obstructions');
   // A siren coming: ease over to the kerb at a crawl, stop there, and stay put until it's been gone
   // a few seconds. Fleeing drivers and other emergency vehicles don't.
   if (!panic && !v.spec.siren && sirenApproaching(w, v)) d.yieldT = 3;
@@ -745,6 +765,7 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
     ? Math.abs(P.y - w.city.nodes[first.stop].y)
     : Math.abs(P.x - w.city.nodes[first.stop].x)) > LANE_W
     && Math.hypot(first.x - P.x, first.y - P.y) > 22;
+  w.traceStep?.(p.id, 'Choose blocked-lane manoeuvre');
   if (blocked) {
     d.blockT += dt;
     // A car can be nudged diagonally across the parking strip after starting

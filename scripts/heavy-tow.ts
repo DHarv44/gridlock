@@ -223,6 +223,105 @@ for (const [model, queue] of [['bus'], ['limo'], ['boxtruck'], ['boxtruck', 'hol
     'deliver the box truck from the crowded curb to the assigned bay');
 }
 
+// A stopped taxi blocks a two-metre run-up but leaves the front axle accessible.
+{
+  const w = new World(1337), yard = heavyImpound(w.city)!;
+  const spawn = (model: string, x: number, y: number, a: number) => spawnVehicle(w, vehicleIndex(model), x, y, a);
+  const truck = spawn('wrecker', 1045.426, 902.536, -1.7434), load = spawn('boxtruck', 1049.824, 912.022, -Math.PI/2);
+  const driver = spawnPed(w, pedIndex('civilian'), truck.body.x, truck.body.y);
+  seatPed(w, driver, truck, 0); truck.recoveryDriver = driver.id;
+  const neighbours = [spawn('minivan', 1049.774, 902.122, -1.5208), spawn('hatchback', 1048.824, 919.291, -1.9985),
+    spawn('taxi', 1042.365, 898.081, 1.421), spawn('wagon', 1048.482, 892.101, -1.9564)];
+  for (const v of neighbours) v.ctl.handbrake = true;
+  const job: HeavyRecovery = { phase: 'approach', elapsed: 0 };
+  for (let i = 0; i < 20/dt && !truck.wheelLoad; i++) {
+    w.time += dt; w.rebuildHashes();
+    heavyRecovery(w, yard, truck, load, driver, job, dt, 0, yard.longBays[0].pose);
+    if (i === 0) assert(job.goal && job.hook && Math.abs(Math.hypot(job.goal.x-job.hook.x, job.goal.y-job.hook.y)-1) < 0.01);
+    updateVehicles(w, dt); w.rebuildHashes();
+    for (const v of neighbours) assert(!obbVsObb(box(truck), box(v)) && !obbVsObb(box(load), box(v)));
+    resolveContacts(w);
+  }
+  assert.equal(truck.wheelLoad, load.id);
+}
+
+// A clear staging pose can be unreachable from the truck. Retry the
+// approaches between standard angles even when their endpoints are open.
+{
+  const w = new World(1337), yard = heavyImpound(w.city)!;
+  const north = -Math.PI/2;
+  const load = spawnVehicle(w, vehicleIndex('boxtruck'), 1049.824, 912.022, north);
+  const truck = spawnVehicle(w, vehicleIndex('wrecker'), 1046.77, 928, north);
+  const driver = spawnPed(w, pedIndex('civilian'), truck.body.x, truck.body.y);
+  seatPed(w, driver, truck, 0); truck.recoveryDriver = driver.id;
+  w.rebuildHashes();
+  const job: HeavyRecovery = { phase: 'approach', elapsed: 0 };
+  const tried = new Set<number>();
+  for (let attempt = 0; attempt < 26; attempt++) {
+    job.phase = 'approach'; job.attempt = attempt;
+    heavyRecovery(w, yard, truck, load, driver, job, dt, 0, yard.longBays[0].pose);
+    assert.equal(job.phase, 'stage');
+    if (job.tightCurb) break;
+    assert(!tried.has(job.hook!.angle), 'try an alternative before repeating an unreachable pose');
+    tried.add(job.hook!.angle);
+  }
+  assert(tried.size > 0 && job.tightCurb);
+}
+
+// Both vehicles have stopped while a wagon is pulling out of a Bayhaven curb space.
+// The whole box truck must clear the wagon before the rig returns to road steering.
+{
+  const w = new World(1337), yard = heavyImpound(w.city)!;
+  const north = -Math.PI/2;
+  const spawn = (model: string, x: number, y: number, angle = north) =>
+    spawnVehicle(w, vehicleIndex(model), x, y, angle);
+  const truck = spawn('wrecker', 1046.035, 900.620, -1.530);
+  const load = spawn('boxtruck', 1046.963, 908.656, -2.013);
+  const wagon = spawn('wagon', 1048.482, 892.101, -1.956);
+  const occupy = (car: Vehicle) => {
+    const p = spawnPed(w, pedIndex('civilian'), car.body.x, car.body.y);
+    seatPed(w, p, car, 0);
+    return p;
+  };
+  const driver = occupy(truck);
+  occupy(wagon);
+  wagon.departureBay = 10251;
+  truck.recoveryDriver = driver.id;
+  truck.wheelLoad = load.id; load.towedBy = truck.id; load.liftedEnd = 1; load.body.alt = 0.32;
+  const parked = [wagon, spawn('minivan', 1049.774, 902.122, -1.521),
+    spawn('mrap', 1049.849, 885.622), spawn('hatchback', 1047.938, 916.935, -1.856),
+    spawn('suv', 1040.174, 902.122, -north), spawn('wagon', 1040.174, 908.722, -north)];
+  for (const v of parked) v.ctl.handbrake = true;
+  const job: HeavyRecovery = { phase: 'haul', elapsed: 0 };
+  const approaching = spawn('sedan', 1043.17, 860, -north);
+  const drop = yard.longBays[0].pose;
+  let passed = false, testedOncoming = false, passing = false;
+  let last = { ...truck.body }, lastMove = 0;
+  for (let i = 0; i < 60/dt && !passed; i++) {
+    w.time += dt;
+    w.rebuildHashes();
+    if (Math.hypot(last.x-truck.body.x, last.y-truck.body.y) >= 1) { last = { ...truck.body }; lastMove = w.time; }
+    const drive = driver.ai!.drive;
+    if (!testedOncoming && drive?.why === 'tow recovery waiting for space' && drive.blocker === wagon.id) {
+      approaching.body.vy = 10;
+      job.nextExitCheck = undefined;
+      heavyRecovery(w, yard, truck, load, driver, job, dt, w.time-lastMove, drop);
+      assert(!job.exit?.curb, 'yield while oncoming traffic needs the passing space');
+      w.vehicles.delete(approaching.id);
+      testedOncoming = true;
+      w.rebuildHashes();
+    }
+    heavyRecovery(w, yard, truck, load, driver, job, dt, w.time-lastMove, drop);
+    passing ||= !!job.exit?.curb;
+    updateVehicles(w, dt);
+    w.rebuildHashes();
+    for (const v of parked) assert(!obbVsObb(box(truck), box(v)) && !obbVsObb(box(load), box(v)));
+    resolveContacts(w);
+    passed = !job.exit && load.body.y + load.spec.length/2 < wagon.body.y-wagon.spec.length/2;
+  }
+  assert(testedOncoming && passing && passed, 'clear the stalled curb departure with the load attached');
+}
+
 // Southbound bus tow at a four-way stop. The cab from the east has edged past
 // its stop line and holds the crossing, with occupied cars queued on both arms.
 for (const scenario of ['clear', 'moving traffic', 'blocked exit', 'inside of turn'] as const) {

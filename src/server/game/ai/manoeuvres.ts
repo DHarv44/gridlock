@@ -1540,6 +1540,7 @@ const recoveries = new WeakMap<DriveState, Maneuver>();
 interface DetourClaim { mover: Vehicle; drive: DriveState; x: number; y: number; until: number }
 const yieldingDrivers = new WeakMap<Vehicle, DetourClaim>();
 const detourRetry = new WeakMap<Vehicle, number>();
+const detourSearches = new WeakMap<DriveState, { blocker: Vehicle; plan: Maneuver; seen: number }>();
 
 export function yieldingForDetour(w: World, v: Vehicle): boolean {
   const claim = yieldingDrivers.get(v);
@@ -1570,18 +1571,30 @@ export function startDetour(w: World, v: Vehicle, d: DriveState, blocker: Vehicl
   const length = Math.hypot(lane.ex - lane.sx, lane.ey - lane.sy);
   if (finish >= length - v.spec.length || finish <= 2) return false;
   const offset = (lane.sx - seg.x0) * -lane.hy + (lane.sy - seg.y0) * lane.hx;
-  const plan: Maneuver = { x: lane.sx + lane.hx * (finish - 2), y: lane.sy + lane.hy * (finish - 2),
+  let plan: Maneuver = { x: lane.sx + lane.hx * (finish - 2), y: lane.sy + lane.hy * (finish - 2),
     hx: lane.hx, hy: lane.hy, length: 4, move: hold, left: 0, plan: [],
     road: { x: lane.sx + lane.hy * offset, y: lane.sy - lane.hx * offset,
       hx: lane.hx, hy: lane.hy, width: seg.width, length } };
   if (coordinate) {
     const peerDrive = w.peds.get(blocker.seats[0])?.ai?.drive;
     if (!peerDrive || recoveries.has(peerDrive) || yieldingDrivers.has(blocker) || !takeSearchTurn(w, v)) return false;
-    plan.plan = nextMove(w, v, plan, surroundings(w, v));
-    if (!plan.plan.length) {
+    const prior = detourSearches.get(d);
+    if (prior && prior.blocker === blocker && prior.plan.x === plan.x && prior.plan.y === plan.y && w.time-prior.seen < 1) {
+      plan = prior.plan;
+    }
+    const nearby = surroundings(w, v);
+    w.traceStep?.(v.seats[0], 'Search shared detour');
+    const moves = planMoveSlice(w, v, plan, nearby, MANOEUVRE_SLICE_MS);
+    if (!moves) {
+      detourSearches.set(d, { blocker, plan, seen: w.time });
+      return false;
+    }
+    detourSearches.delete(d);
+    if (!moves.length || !rollout(w, v, v.body, moves[0], 4, plan, nearby)) {
       detourRetry.set(v, w.time + 1);
       return false;
     }
+    plan.plan = moves;
     yieldingDrivers.set(blocker, {mover:v, drive:d, x:v.body.x, y:v.body.y, until:w.time + 3});
   }
   recoveries.set(d, plan);

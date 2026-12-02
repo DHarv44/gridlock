@@ -5,7 +5,8 @@ import { angleDiff, rectContains } from '../../../shared/math';
 import { driveways, insideApron, type Apron } from '../../../shared/world/driveway';
 import type { Yard } from '../../../shared/world/impound';
 import { findRoute, laneOf } from '../ai/route';
-import { driveTo } from '../ai/driving';
+import { driveTo, opposingLaneClear } from '../ai/driving';
+import { resetTowRecovery } from '../ai/manoeuvres';
 import { clearBody, forkDistance, offset, type Pose } from '../ai/wheelLift';
 import { holdWrecker, manoeuvre } from '../ai/wreckerManoeuvre';
 import type { Ped, Vehicle } from '../entities';
@@ -24,6 +25,8 @@ export interface HeavyRecovery {
   junctionYield?: { goals: Pose[]; index: number; started: number; cleared?: number; waiting: Vehicle };
 }
 
+const HOOK_ANGLES = [0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75];
+const INTERMEDIATE_HOOK_ANGLES = [0.125, -0.125, 0.375, -0.375, 0.625, -0.625];
 const dist = (a: Pose, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 
 function hookup(car: Vehicle, truck: Vehicle, end: 1 | -1, turn: number) {
@@ -96,14 +99,24 @@ function departureLane(w: World, gate: Apron, yard: Yard, clearance: number) {
 
 // After an angled curb pickup, straighten the rolling load past its neighbours
 // before handing steering back to the road controller. Stay upstream of the stop line.
-function loadedCurbExit(w: World, truck: Vehicle, car: Vehicle) {
+function loadedCurbExit(w: World, truck: Vehicle, car: Vehicle, blocker?: Vehicle) {
   const seg = w.map.nearestSegment(car.body.x, car.body.y).seg;
   const facing = seg.axis === 'h' ? Math.cos(truck.body.angle) : Math.sin(truck.body.angle);
   if (!seg.parking || Math.abs(facing) < 0.5) return;
   const lane = laneOf(w, seg, facing > 0 ? 1 : -1, seg.lanes-1);
   const along = (car.body.x-lane.sx)*lane.hx + (car.body.y-lane.sy)*lane.hy;
   const start = { x: lane.sx, y: lane.sy, angle: Math.atan2(lane.hy, lane.hx) };
-  const goal = offset(start, along + car.spec.length + truck.spec.length + 3);
+  let finish = along + car.spec.length + truck.spec.length + 3;
+  if (blocker) {
+    const spot = blocker.departureBay === undefined ? undefined : w.city.parking[blocker.departureBay];
+    if (!spot || spot.lot !== undefined || !blocker.seats[0] || Math.hypot(blocker.body.vx, blocker.body.vy) > 0.5 ||
+        Math.abs(Math.sin(blocker.body.angle-spot.angle)) < 0.15 || Math.cos(spot.angle-start.angle) < 0.8) return;
+    const ahead = (blocker.body.x-truck.body.x)*lane.hx + (blocker.body.y-truck.body.y)*lane.hy;
+    const reach = (blocker.spec.length + truck.spec.length)/2 + car.spec.length + 1;
+    if (ahead <= 0 || ahead > 15 || !opposingLaneClear(w, truck, blocker, lane.hx, lane.hy, start, ahead, reach)) return;
+    finish = (blocker.body.x-lane.sx)*lane.hx + (blocker.body.y-lane.sy)*lane.hy + reach;
+  }
+  const goal = offset(start, finish);
   const remaining = (lane.ex-goal.x)*lane.hx + (lane.ey-goal.y)*lane.hy;
   if (along > car.spec.length/2 && remaining > truck.spec.length/2 && clearBody(w, truck, goal, car)) return goal;
 }
@@ -237,27 +250,33 @@ export function heavyRecovery(w: World, yard: Yard, truck: Vehicle, car: Vehicle
       const mate = mateVin && w.registry.liveVehicle(mateVin);
       const freeingCab = mate && mate.spec.hitchAs && dist(car.body,mate.body) < car.spec.length/2 + mate.spec.length/2 + 2;
       const axles = car.spec.hitch || car.spec.hitchAs || freeingCab ? [1] as const : [1, -1] as const;
-      const ends: { end: 1 | -1; hook: Pose; goal: Pose; score: number }[] = [];
-      const tryAngles = (turns: number[]) => {
+      const choices = (turns: number[], stagingDistance = 2) => {
+        const result: { end: 1 | -1; hook: Pose; goal: Pose; score: number }[] = [];
         for (const end of axles) for (const turn of turns) {
-          const hook = hookup(car, truck, end, turn), goal = offset(hook, 2);
+          const hook = hookup(car, truck, end, turn), goal = offset(hook, stagingDistance);
           if (paved(goal) && paved(hook) && clearBody(w, truck, goal) && clearBody(w, truck, hook)) {
-            ends.push({ end, hook, goal, score: dist(b, goal) + Math.abs(turn) * 4 });
+            result.push({ end, hook, goal, score: dist(b, goal) + Math.abs(turn) * 4 });
           }
         }
+        result.sort((a, b) => a.score - b.score);
+        const other = result.findIndex(e => e.end !== result[0].end);
+        if (other > 1) result.splice(1, 0, ...result.splice(other, 1));
+        return result;
       };
-      tryAngles([0, 0.25, -0.25, 0.5, -0.5, 0.75, -0.75]);
-      // A curbside gap can lie between two otherwise blocked fork angles.
-      const narrowGap = !ends.length;
-      if (narrowGap) tryAngles([0.125, -0.125, 0.375, -0.375, 0.625, -0.625]);
-      if (!ends.length) { job.nextHookCheck = w.time + 0.5; return false; }
-      ends.sort((a, b) => a.score - b.score);
-      job.tightCurb = narrowGap && lot === undefined;
+      const usual = choices(HOOK_ANGLES);
       const attempt = job.attempt ?? 0;
-      // Try the other end next, then the remaining clear approach angles.
-      const other = ends.findIndex(e => e.end !== ends[0].end);
-      if (other > 1) ends.splice(1, 0, ...ends.splice(other, 1));
-      const choice = ends[attempt % ends.length];
+      // A clear endpoint can still be unreachable from the street. After
+      // trying the usual approaches, include the gaps between those angles.
+      const extra = attempt >= usual.length ? choices(INTERMEDIATE_HOOK_ANGLES) : [];
+      // In a crowded curb lane the axle can be clear while the two-metre
+      // run-up overlaps traffic. Use a shorter final reverse on the same checks.
+      const short = lot === undefined && !usual.length && !extra.length
+        ? choices(HOOK_ANGLES.concat(INTERMEDIATE_HOOK_ANGLES), 1) : [];
+      const count = usual.length + extra.length + short.length;
+      if (!count) { job.nextHookCheck = w.time + 0.5; return false; }
+      const index = attempt % count;
+      const choice = usual[index] ?? extra[index-usual.length] ?? short[index-usual.length-extra.length];
+      job.tightCurb = index >= usual.length && lot === undefined;
       job.end = choice.end;
       job.hook = choice.hook;
       job.goal = choice.goal;
@@ -321,12 +340,18 @@ export function heavyRecovery(w: World, yard: Yard, truck: Vehicle, car: Vehicle
       w.traceStep?.(truck.spec.id, 'Check loaded junction exits');
       if (!job.exit && (job.nextExitCheck === undefined || (stationaryFor > 4 && w.time >= job.nextExitCheck))) {
         job.nextExitCheck = w.time + 5;
-        const curb = job.tightCurb ? loadedCurbExit(w, truck, car) : undefined;
+        const drive = driver.ai?.drive;
+        const blocker = stationaryFor > 4 && drive?.blocker && drive.why === 'tow recovery waiting for space'
+          ? w.vehicles.get(drive.blocker) : undefined;
+        const curb = job.tightCurb || blocker ? loadedCurbExit(w, truck, car, blocker) : undefined;
         delete job.tightCurb;
         let goals: Pose[] = [];
         if (curb) goals.push(curb);
         else if (stationaryFor > 4 || !clearBody(w, car, car.body, truck)) goals = junctionExits(w, truck, car, yard);
-        if (goals.length) job.exit = { curb: !!curb, goals, tried: 0, lastMove: { ...b }, movedAt: w.time };
+        if (goals.length) {
+          resetTowRecovery(truck);
+          job.exit = { curb: !!curb, goals, tried: 0, lastMove: { ...b }, movedAt: w.time };
+        }
       }
       if (job.exit) {
         const exit = job.exit;

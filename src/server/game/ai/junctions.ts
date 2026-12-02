@@ -6,7 +6,6 @@ import { playerBlocksLane } from './roadObstruction';
 import { boxesOverlap, obbVsObb } from '../../../shared/sim/dynamic';
 import { flies, floats } from '../../../shared/sim/kinds';
 import { trailerCentre } from '../../../shared/sim/physics';
-import { obbVsAabb } from '../../../shared/world/shapes';
 import type { RoadNode } from '../../../shared/world/cityTypes';
 import type { DriveState, Vehicle } from '../entities';
 import type { World } from '../world';
@@ -230,9 +229,9 @@ export function exitClear(w: World, v: Vehicle, node: RoadNode, exit: { x: numbe
   const cx = exit.x + (horizontal ? dir * length / 2 : 0);
   const cy = exit.y + (horizontal ? 0 : dir * length / 2);
   const hw = horizontal ? length / 2 : halfWidth, hh = horizontal ? halfWidth : length / 2;
-  const space = { x0: cx - hw, x1: cx + hw, y0: cy - hh, y1: cy + hh, h: 0 };
+  const space = { x: cx, y: cy, angle: 0, hl: hw, hw: hh };
   const overlaps = (x: number, y: number, angle: number, l: number, width: number) =>
-    obbVsAabb(x, y, Math.cos(angle), Math.sin(angle), l / 2, width / 2, space);
+    boxesOverlap(space, { x, y, angle, hl: l / 2, hw: width / 2 });
   // Include tractor centres beyond the reserved space whose trailers can still overlap it.
   w.vehiclesNear(cx, cy, length / 2 + 20, (o) => {
     if (!ok || o === v || o.towedBy === v.id || !occupiesRoad(o) || Math.hypot(o.body.vx, o.body.vy) >= 1) return;

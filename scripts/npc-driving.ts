@@ -1,6 +1,6 @@
 import { obstructsRoad } from '../src/server/game/ai/roadObstruction';
 import { chooseCurb, cruisingCurb, vehicleBoxes, legallyParked } from '../src/server/game/ai/parking';
-import { leaveParking, parkingGoal, yieldToFlatbed } from '../src/server/game/ai/manoeuvres';
+import { leaveParking, parkingGoal, startDetour, yieldToFlatbed } from '../src/server/game/ai/manoeuvres';
 import { updateAi } from '../src/server/game/ai/brain';
 import { driveways } from '../src/shared/world/driveway';
 import { BAY_DEPTH, BAY_WIDTH, DRIVE_WIDTH, lotLayout } from '../src/shared/world/parkingLayout';
@@ -685,7 +685,22 @@ for (const blockedRear of [false, true]) {
   w.rebuildHashes();
   drive.blockT = 5;
   peer.ped.ai!.drive.why = 'car';
-  cruise(w, mover.car, mover.ped, 1/30);
+  let probes = 0, peak = 0, ready = false;
+  const resolve = w.statics.resolveObb.bind(w.statics);
+  const collisions = mock.method(w.statics, 'resolveObb', (...args: Parameters<typeof resolve>) => {
+    probes++;
+    return resolve(...args);
+  });
+  const clock = mock.method(performance, 'now', () => probes / 100);
+  try {
+    for (let i = 0; i < 120 && !ready; i++) {
+      w.time += 1/30;
+      const before = probes;
+      ready = startDetour(w, mover.car, drive, peer.car, true);
+      peak = Math.max(peak, probes-before);
+    }
+    assert(ready && peak <= 224, 'resume a coordinated detour within the collision-probe budget');
+  } finally { clock.mock.restore(); collisions.mock.restore(); }
   let held = false, cleared = false;
   for (let tick = 0; tick < 900; tick++) {
     w.time += 1/30; w.rebuildHashes();
