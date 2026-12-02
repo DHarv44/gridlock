@@ -10,7 +10,7 @@ export type UiAction = 'action' | 'chat' | 'map' | 'menu' | 'radio' | 'radioPrev
 /** `use` (X / Square) and `turn` (Y / Triangle): the inventory's use and rotate. */
 export type NavCmd = 'up' | 'down' | 'left' | 'right' | 'ok' | 'back' | 'zoomIn' | 'zoomOut' | 'use' | 'turn';
 
-const EDGE_BTN: Partial<Record<Action, number>> = { prevWeapon: BTN.prev, nextWeapon: BTN.next, horn: BTN.horn, call: BTN.call, hitch: BTN.hitch };
+const EDGE_BTN: Partial<Record<Action, number>> = { prevWeapon: BTN.prev, nextWeapon: BTN.next, horn: BTN.horn, call: BTN.call, hitch: BTN.hitch, reload: BTN.reload };
 const KIND = new Map(ACTIONS.map((a) => [a.id, a.kind]));
 const PAD_IDS = new Set<string>(PAD_ACTIONS.map((d) => d.id));
 /** With the mouse this close (px) to your character, aiming doesn't turn you. */

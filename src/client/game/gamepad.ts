@@ -16,7 +16,7 @@ const isPlayStation = (id: string) => /054c|dualshock|dualsense|wireless control
 export const PAD = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, up: 12, down: 13, left: 14, right: 15 } as const;
 
 export type PadAction = 'jump' | 'sprint' | 'call' | 'handbrake' | 'horn' | 'gallop' | 'hitch' | 'climb' | 'descend'
-  | 'fire' | 'prevWeapon' | 'nextWeapon' | 'action' | 'radio' | 'radioPrev' | 'map' | 'scores' | 'menu' | 'phone' | 'inventory';
+  | 'fire' | 'reload' | 'prevWeapon' | 'nextWeapon' | 'action' | 'radio' | 'radioPrev' | 'map' | 'scores' | 'menu' | 'phone' | 'inventory';
 
 /** Button actions, each its own setting, grouped by where they apply; the same button can do
  *  different jobs in different groups (A: jump / handbrake / climb). Sticks and triggers are
@@ -34,6 +34,7 @@ export const PAD_ACTIONS: { id: PadAction; label: string; context: Context; grou
   { id: 'climb', label: 'Climb', context: 'air', group: 'Helicopter', button: 0 },
   { id: 'descend', label: 'Descend', context: 'air', group: 'Helicopter', button: 1 },
   { id: 'fire', label: 'Fire / swing', context: 'any', group: 'Weapons', button: 5 },
+  { id: 'reload', label: 'Reload', context: 'foot', group: 'Weapons', button: 2 },
   { id: 'prevWeapon', label: 'Previous weapon (Snotify playing: previous song)', context: 'any', group: 'Weapons', button: 14 },
   { id: 'nextWeapon', label: 'Next weapon (Snotify playing: next song)', context: 'any', group: 'Weapons', button: 15 },
   { id: 'action', label: 'Action: get in/out, shops, property', context: 'any', group: 'General', button: 3 },

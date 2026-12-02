@@ -55,6 +55,21 @@ function switchFromEmpty(p: Ped): void {
   }
 }
 
+/** The magazine's empty: reload from the rounds carried, or with none left change weapon. */
+function emptied(p: Ped, spec: WeaponSpec): void {
+  if (p.weapons[p.wi].ammo > 0) p.reloadT = spec.reload;
+  else switchFromEmpty(p);
+}
+
+/** Reload on purpose (R): a fresh magazine in a gun that isn't full, from the rounds carried. The
+ *  rounds left in the old one go back with the rest. */
+export function reload(w: World, p: Ped): void {
+  const aw = activeWeapon(w, p);
+  if (!aw || aw.mounted || p.reloadT > 0) return;
+  const h = p.weapons[p.wi];
+  if (aw.spec.clip > 0 && h.clip < aw.spec.clip && h.ammo > 0) p.reloadT = aw.spec.reload;
+}
+
 /** The weapon a ped would fire right now (vehicle-mounted when driving an armed vehicle). */
 export function activeWeapon(w: World, p: Ped): { spec: WeaponSpec; index: number; mounted: Vehicle | null } | null {
   if (p.vehicle) {
@@ -89,16 +104,13 @@ export function tryFire(w: World, p: Ped): void {
     if (v && !flies(v.spec) && Math.abs(angleDiff(v.body.angle, p.aim)) > firingArc(v.spec, p.seat > 0) + 0.1) return;
   }
   if (!mounted && spec.clip > 0) {
-    // GTA2 has no reloading: fire straight through your ammo, then move to another weapon.
+    // Fire the magazine dry, then a fresh one goes in (the gun's reload time, nothing fired till
+    // it's in); out of rounds altogether, on to another weapon.
     const h = p.weapons[p.wi];
-    if (h.clip <= 0 && h.ammo > 0) {
-      const take = Math.min(spec.clip, h.ammo);
-      h.clip += take;
-      h.ammo -= take;
-    }
-    if (h.clip <= 0) { switchFromEmpty(p); return; }
+    if (p.reloadT > 0) return;
+    if (h.clip <= 0) { emptied(p, spec); return; }
     h.clip--;
-    if (h.clip + h.ammo === 0) switchFromEmpty(p);
+    if (h.clip === 0) emptied(p, spec);
   }
   p.fireCd = 1 / spec.rate;
 

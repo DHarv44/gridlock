@@ -4,6 +4,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 23, date: '2026-12-02', title: 'Magazines and reloading', items: [
+    'Guns fire from a magazine now. When it\'s empty you reload, and nothing fires until the new one is in: quick for a pistol, slow for a machine gun.',
+    'Press R (X / Square on a controller) to reload early. Rounds left in the old magazine aren\'t lost.',
+    'The ammo count shows what\'s in the magazine, then what you\'re carrying.',
+    'Everyone else has to reload too, so count their shots.',
+    'R is still the radio in a car.',
+  ] },
   { id: 22, date: '2026-12-02', title: 'Shotgun riding', items: [
     'In the passenger seat you can fire long guns too: shotguns, rifles, the sniper rifle.',
     'Passengers can turn right round and shoot out of the back window at whoever\'s chasing you. The driver still can\'t fire behind.',

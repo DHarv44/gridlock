@@ -14,7 +14,7 @@ import { toggleHitch } from './hitching';
 import { reinIn } from './spook';
 import { onAttacked } from '../ai/reactions';
 import { holdsKey } from '../items/gear';
-import { tickWeapon, tryFire } from '../combat/fire';
+import { reload, tickWeapon, tryFire } from '../combat/fire';
 import type { Ped, Player, Vehicle } from '../entities';
 import { freeSeat, giveWeapon, seatPed, shoreBeside, spawnPed, unseatPed } from '../factory';
 import type { World } from '../world';
@@ -93,6 +93,8 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
     else cycleWeapon(p, btn & BTN.next ? 1 : -1);
   }
   if (wish >= 0 && wish < p.weapons.length && wish !== p.wi) { p.wi = wish; p.reloadT = 0; }
+  // R reloads; the driver's R is the radio.
+  if (btn & BTN.reload && !(v && p.seat === 0)) reload(w, p);
   if (v) {
     if (p.seat === 0) {
       v.ctl.throttle = throttle; v.ctl.steer = steer;
