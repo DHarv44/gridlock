@@ -7,6 +7,7 @@ import type { Building } from '../../shared/world/cityTypes';
 import { DISTRICTS, FIXTURES, PROPERTIES, RULES, SERVICES, VEHICLES, vehicleIndex } from '../../shared/packs';
 import type { Inspection } from '../../shared/protocol';
 import type { Census, Household, Resident } from './census';
+import { firmOf, firmRows } from './firms';
 import { relation, relatives } from './kinship';
 import { residentTitle } from './professions';
 import type { Ped, TaskName } from './entities';
@@ -96,7 +97,7 @@ function personRows(w: World, census: Census, p: Ped): Inspection['rows'] {
     ['Activity', activity(w, p)],
     ['Gender', gender === 'male' ? 'Male' : gender === 'female' ? 'Female' : 'Unknown'],
     ...(r?.age !== undefined ? [['Age', String(r.age)]] as Inspection['rows'] : []),
-    ['Job', job ? (title ? title + ' · ' : '') + address(w, job.lot) + ' · ' + formatGameTimeRange(job.start, job.start + job.duration)
+    ['Job', job ? (title ? title + ' · ' : '') + (firmOf(census, r)?.name ?? address(w, job.lot)) + ' · ' + formatGameTimeRange(job.start, job.start + job.duration)
       : towOperator ? 'Tow operator' : r ? title ?? 'No assigned job' : p.spec.name],
   ];
   if (!house) return [...rows, ['Family', 'Unknown'], ['Home', 'Unknown'], ['Household vehicles', 'Unknown']];
@@ -188,6 +189,7 @@ export function inspectBuilding(w: World, census: Census, id: number, observer: 
     const vehicles = householdVehicles(w, home);
     if (vehicles.length) rows.push([homes.length === 1 ? 'Household vehicles' : 'Unit ' + home.unit + ' vehicles', vehicles.join(', ')]);
   }
+  rows.push(...firmRows(census, id, key => ownerName?.(key) ?? 'a player'));
   if (employees || census.addresses.some(a => a.lot === id && a.jobs > 0)) {
     rows.push(['Employees', String(employees)]);
     const ordered = [...shifts].sort(([,a], [,b]) => Number(b.current) - Number(a.current) || a.start - b.start);

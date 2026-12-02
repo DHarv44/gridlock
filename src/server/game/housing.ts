@@ -36,7 +36,7 @@ export function homePrice(city: City, census: Census, h: Household): number {
 }
 
 /** Where you'd stand at the home: its door, or the street nearest a building without one. */
-export function homeDoor(w: World, h: Household): { x: number; y: number } {
+export function homeDoor(w: World, h: { lot: number }): { x: number; y: number } {
   const lot = w.city.lots[h.lot];
   if (lot.door) return lot.door;
   const n = w.map.nearestNode((lot.rect.x0 + lot.rect.x1) / 2, (lot.rect.y0 + lot.rect.y1) / 2);

@@ -12,7 +12,7 @@ import { UNIVERSE } from '../shared/packs';
  *  v5: the merge with TlKGames' fork: census, vehicle registry, game day, waterfronts;
  *  v6: campus sites, the Swiftbox fulfilment centre's run of blocks; v7: the census as families
  *  with ages, professions and means); older saves are left unread. */
-export const SAVE_VERSION = 7;
+export const SAVE_VERSION = 8;
 
 export interface SavedProfile { name?: string; cash: number; bank?: number; garage: number[]; owned: number[]; felonies?: Record<string, number>; deaths: number; respect?: Record<string, number>; met?: string[] }
 

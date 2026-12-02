@@ -20,6 +20,7 @@ import { BRIGHT, CIVIL, DULL, PALETTE, PALETTE_NAMES } from './palette';
 import { FACTIONS, HAIR, PEDS, SHOES, SKIN } from './peds';
 import { PROPERTIES, SERVICES } from './places';
 import { CARS_BY_MEANS, PROFESSIONS } from './professions';
+import { FIRMS } from './firms';
 import { RADIO, STUDIOS } from './radio';
 import { CHEATS } from './cheats';
 import { STREET_PROPS } from './streetProps';
@@ -50,6 +51,7 @@ export const BAYHAVEN: Universe = {
   properties: PROPERTIES,
   professions: PROFESSIONS,
   carsByMeans: CARS_BY_MEANS,
+  firms: FIRMS,
   interiorPlans: INTERIOR_PLANS,
   missions: MISSIONS,
   modes: MODES,

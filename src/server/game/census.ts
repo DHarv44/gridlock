@@ -4,6 +4,7 @@ import { PROPERTIES, SERVICES } from '../../shared/packs';
 import { Rng } from '../../shared/rng';
 import type { City } from '../../shared/world/cityTypes';
 import { ADULT, family, linkGrownChildren } from './families';
+import { createFirms, type Firm } from './firms';
 import { assignJobs, professionOf } from './professions';
 
 export interface Address {
@@ -52,7 +53,8 @@ export interface Resident {
   walk?: { lot: number; minute: number; speed: number; points: { x: number; y: number; cross?: boolean }[] };
   archetype?: string;
   deceased?: boolean;
-  job: { lot: number; start: number; duration: number; role?: 'clerk' | 'service'; post?: string; title?: string; travelMinutes?: number } | null;
+  /** `firm`: the business at the workplace they're on the books of (firms.ts). */
+  job: { lot: number; start: number; duration: number; role?: 'clerk' | 'service'; post?: string; title?: string; travelMinutes?: number; firm?: number } | null;
 }
 
 export interface Census {
@@ -60,6 +62,8 @@ export interface Census {
   addresses: Address[];
   households: Household[];
   residents: Resident[];
+  /** The businesses in the workplaces, by id - 1 (firms.ts). */
+  firms?: Firm[];
 }
 
 export function createCensus(city: City, seed: number): Census {
@@ -96,7 +100,9 @@ export function createCensus(city: City, seed: number): Census {
     const h = households[r.household - 1], m = professionOf(r)?.means;
     if (m !== undefined) h.means = Math.max(h.means ?? 0, m);
   }
-  return { addresses, households, residents };
+  const census: Census = { addresses, households, residents };
+  census.firms = createFirms(city, census, seed);
+  return census;
 }
 
 /** Out and about on their own: everyone but children (who are in the census, never on the street). */

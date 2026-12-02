@@ -9,7 +9,7 @@ import { installWorld } from '../world/worldSpec';
 import { DEFAULT_RESPECT, DEFAULT_RULES, type Respect, type Rules } from './defaults';
 import type {
   Behaviour, CrimeKind, CrimeSpec, DistrictSpec, FactionSpec, FixtureSpec, FriendSpec, GameMode, InteriorLayout, InteriorPlan, MissionSpec, PedArchetype, TableSpec, VenueSpec,
-  ProfessionSpec, PropertySpec, RadioStation, RoleCrew, WeightedId, ServiceCall, ServiceSpec, StreetPropSpec, StudioSpec, Universe, VehicleSpec, WantedLevel, WeaponPart, WeaponSpec, ZoneSpec,
+  FirmSpec, ProfessionSpec, PropertySpec, RadioStation, RoleCrew, WeightedId, ServiceCall, ServiceSpec, StreetPropSpec, StudioSpec, Universe, VehicleSpec, WantedLevel, WeaponPart, WeaponSpec, ZoneSpec,
 } from './types';
 
 export { CALLERS, CALLS, type Caller, type CallSituation, cleanVoice, MENTOR_CALLER, MENTOR_REMINDER_DISMISSED, namedClip, PEOPLE_CONTACTS, DEFAULT_VOICE, GANG_CALLERS, genderOf, PLAYER_LINES, PLAYER_SAYS, PLAYER_VOICES, type PlayerSituation, type Turn, type Voice, VOICE_SAMPLE, WELCOME_CALLER, YOU, youLineId } from './calls';
@@ -62,6 +62,7 @@ export const FRIENDS: FriendSpec[] = [];
 /** What residents do for a living, and what a household drives by its means (server census.ts). */
 export const PROFESSIONS: ProfessionSpec[] = [];
 export const CARS_BY_MEANS: WeightedId[][] = [];
+export const FIRMS: FirmSpec[] = [];
 /** Factions with respect, phones and missions. */
 export const GANGS: string[] = [];
 /** Archetype used for player avatars (the one whose behaviour is 'player'). */
@@ -116,7 +117,7 @@ export function installUniverse(u: Universe): void {
   refill(STREET_PROPS, u.streetProps);
   refill(FIXTURES, u.fixtures ?? []);
   refill(TABLES, u.tables ?? []); refill(VENUES, u.venues ?? []); refill(FRIENDS, u.friends ?? []);
-  refill(PROFESSIONS, u.professions ?? []); refill(CARS_BY_MEANS, u.carsByMeans ?? []);
+  refill(PROFESSIONS, u.professions ?? []); refill(CARS_BY_MEANS, u.carsByMeans ?? []); refill(FIRMS, u.firms ?? []);
   reindex(INDEX.weapon, WEAPONS, 'weapon'); reindex(INDEX.vehicle, VEHICLES, 'vehicle'); reindex(INDEX.ped, PEDS, 'ped');
   reindex(INDEX.zone, ZONES, 'zone'); reindex(INDEX.faction, FACTIONS, 'faction'); reindex(INDEX.service, SERVICES, 'service');
   reindex(INDEX.property, PROPERTIES, 'property');

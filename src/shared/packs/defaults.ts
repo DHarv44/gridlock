@@ -66,6 +66,14 @@ export const DEFAULT_RULES = {
   homeSellBack: 0.9,
   /** The most a household at each means (0 hard up .. 3 wealthy) pays for a home. */
   homeMeansCeiling: [45000, 110000, 260000] as number[],
+  // Firms (server/game/firms.ts). What a worker's paid an hour, by their profession's means (0 hard
+  // up .. 3 wealthy). A firm sells for this many days of what it clears at full staff (at least the
+  // minimum); a player selling one gets this share at once. Staff not paid at midnight: this share quit.
+  wages: [9, 15, 24, 40] as number[],
+  firmPriceDays: 20,
+  firmMinPrice: 15000,
+  firmSellBack: 0.8,
+  firmUnpaidQuit: 0.34,
   // The bank job: blow the vault door; it pays out in cash piles, the alarm brings the law.
   vaultCash: [2500, 4000] as [number, number], // per pile (six piles)
   vaultWanted: 4,            // the alarm puts the robber on at least this many stars

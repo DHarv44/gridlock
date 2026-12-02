@@ -35,6 +35,7 @@ import { Population } from './game/systems/population';
 import { updateWanted } from './game/systems/wanted';
 import { createCensus, type Census } from './game/census';
 import { HousingMarket, homeDoor } from './game/housing';
+import { FirmBook } from './game/firmBook';
 import { inspectBuilding, inspectEntity } from './game/inspection';
 import { World } from './game/world';
 import type { CharacterSave } from '../shared/packs';
@@ -100,6 +101,8 @@ export class Room {
       this.housing = new HousingMarket(w, this.census, this.pop.residents);
       this.housing.onChange = () => { this.sendHomes(); this.persist(); };
     }
+    this.firms = new FirmBook(w, this.census, key => this.ownerName(key));
+    this.firms.onChange = (pl) => { pl.send({ t: 'firms', list: this.firms.list(pl) } satisfies S2C); this.sendProfile(pl); this.sendSave(pl); this.persist(); };
     this.dispatch = new Dispatch(w);
     this.econ = new Economy(w);
     this.missions = new Missions(w);
@@ -130,6 +133,8 @@ export class Room {
 
   /** Homes for sale and players' homes (game/housing.ts). */
   readonly housing?: HousingMarket;
+  /** Firms in the workplaces, and players' payrolls (game/firmBook.ts). */
+  readonly firms: FirmBook;
   readonly missions: Missions;
   readonly cell: Cell;
   readonly business: Business;
@@ -379,6 +384,13 @@ export class Room {
         else { this.sendProfile(pl); this.sendSave(pl); }
         break;
       }
+      case 'firm': {
+        const id = Number(msg.id);
+        const err = msg.op === 'buy' ? this.firms.buy(pl, id) : msg.op === 'sell' ? this.firms.sell(pl, id) : null;
+        if (err) pl.send({ t: 'msg', kind: 'warn', text: err } satisfies S2C);
+        else if (msg.op === 'list') pl.send({ t: 'firms', list: this.firms.list(pl) } satisfies S2C);
+        break;
+      }
       case 'waypoint': {
         // Your map waypoint, shared with whoever rides with you (sent in the player list).
         const at = Array.isArray(msg.at) ? msg.at.map(Number) : null;
@@ -554,6 +566,7 @@ export class Room {
     mark?.('Population');
     this.econ.update();
     this.housing?.update();
+    this.firms.update();
     this.missions.update();
     if (RULES.cellPhone) this.cell.update();
     this.business.update();

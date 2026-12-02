@@ -50,6 +50,8 @@ export type C2S =
   | { t: 'waypoint'; at: [number, number] | null } // your map waypoint (shared with whoever rides with you)
   /** The housing market (server game/housing.ts): buy a listed home, or sell one of yours. */
   | { t: 'home'; op: 'buy' | 'sell'; id: number }
+  /** Firms (server game/firmBook.ts): `list` asks for yours and those for sale nearby. */
+  | { t: 'firm'; op: 'list' | 'buy' | 'sell'; id?: number }
   /** At a card or casino table (world/tables.ts, server systems/cardTables.ts): `sit` (table id,
    *  n: your buy-in at poker), `leave`, or a play: `op` the move, `n`/`m` amounts or choices, `k`
    *  card indexes, `s` a name (a bet, a cheat); `bets`: several at once (roulette: [kind, number,
@@ -224,7 +226,14 @@ export type S2C =
    *  game you've been invited to (or sat in), so the map can show it. */
   | { t: 'friends'; list: [string, string][]; games?: string[] }
   /** Homes for sale and players' homes (whole list, on joining and when it changes). */
-  | { t: 'homes'; list: HomeListing[] };
+  | { t: 'homes'; list: HomeListing[] }
+  /** Your firms and those for sale near you (asked for with `firm` `list`, resent when yours change). */
+  | { t: 'firms'; list: FirmListing[] };
+
+/** A firm (server game/firms.ts): its building's door, what clears in a day at full staff (`net`),
+ *  its price (yours: what you'd get for it), who owns it; `buy`: it can be bought. */
+export interface FirmListing { id: number; lot: number; suite: number; x: number; y: number; name: string; trade: string; zone: string;
+  staff: number; net: number; price: number; owner: string; mine?: boolean; buy?: boolean }
 
 /** A home on the market or a player's (server game/housing.ts): its door, district, floor (m²) and
  *  price (a player's: what it's worth); `owner` the player's name, `mine` yours. */

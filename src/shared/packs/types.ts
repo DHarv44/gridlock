@@ -745,6 +745,24 @@ export interface Universe {
   professions?: ProfessionSpec[];
   /** What a household drives by its means (index 0 hard up .. 3 wealthy; ProfessionSpec.means). */
   carsByMeans?: WeightedId[][];
+  /** The businesses in the city's workplaces (server firms.ts): none, and nobody owns them. */
+  firms?: FirmSpec[];
+}
+
+/** A kind of business that takes a suite in a workplace (server firms.ts): its staff are the
+ *  residents who work there; whoever owns it pays their wages and keeps the takings. */
+export interface FirmSpec {
+  id: string;
+  /** What it does, as you'd put it ("Law office"). */
+  trade: string;
+  /** Where it sets up: workplace tags as ProfessionSpec.at (building, zone, 'any'). */
+  at: string[];
+  /** How common among those that fit (default 1). */
+  weight?: number;
+  /** Its name: '{surname}' and '{surname2}' are family names, '{place}' its district's. */
+  names: string[];
+  /** Dollars each of its people brings in an hour they work, before wages. */
+  revenue: number;
 }
 
 /** A living (server census.ts). A working-age resident with a job gets a profession whose `at`
