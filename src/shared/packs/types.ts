@@ -191,8 +191,9 @@ export interface StreetPropSpec {
   /** Where the city puts it: down the roads `every` metres, on block kerbs (`perBlock` min..max,
    *  `busyOnly`: only on busy blocks), or at each lit junction's approaches (`signal`). */
   along: 'road' | 'kerb' | 'signal' | 'stop'; every?: number; perBlock?: [number, number]; busyOnly?: boolean;
-  /** What knocking it over throws up. */
-  fx?: 'spark' | 'water';
+  /** What knocking it over throws up; `jet`: a column of water out of the broken stub for as long
+   *  as it's down (a hydrant). */
+  fx?: 'spark' | 'water' | 'jet';
   parts: StreetPropPart[];
 }
 

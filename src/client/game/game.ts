@@ -25,6 +25,7 @@ import { Showroom } from '../hud/showroom';
 import { verbOf } from '../../shared/verbs';
 import { OffscreenPlayers } from '../hud/offscreenPlayers';
 import { GRAVE_COLOR } from '../hud/graveIcon';
+import { burstHydrants } from './hydrants';
 import { ObjectivePointer } from '../hud/objectivePointer';
 import { Phone } from '../hud/phone';
 import { Talk } from '../hud/talk';
@@ -545,6 +546,7 @@ export class Game {
     this.sound.tyres(sq.k, sq.x, sq.y);
     this.fx.update(dt);
     this.furniture.update(dt);
+    burstHydrants(this.furniture, this.fx, this.sound, dt, vr, disp);
     this.fixtures.update(dt);
     this.water.update(dt);
     this.jobs.update(dt, this.you, disp, this.fx.glow, night, this.store.serverNow(), this.players.find((p) => p.id === this.myId), this.sound);

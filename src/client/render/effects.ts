@@ -104,6 +104,36 @@ export class Effects {
     }
   }
 
+  /** A burst hydrant, for `dt` s: a column of water up out of the stub that falls back as spray
+   *  round it, mist off the top, and the street going dark and wet underneath. */
+  gush(x: number, y: number, dt: number): void {
+    const g = groundAt(x, y), many = (rate: number) => Math.floor(rate * dt + Math.random());
+    // The column: a tight core going up, and droplets peeling off it to fall wide.
+    for (let k = many(40); k > 0; k--) {
+      const up = rnd(9, 11), a = rnd(0, Math.PI * 2), out = rnd(0, 0.25);
+      this.alpha.spawn({ x: x + rnd(-0.05, 0.05), y: y + rnd(-0.05, 0.05), z: g + 0.5, vx: Math.cos(a) * out, vy: Math.sin(a) * out, vz: up, fall: 9.8,
+        size: rnd(0.18, 0.28), grow: 0.3, max: up / 9.8 * 1.6, r: 0.8, g: 0.9, b: 0.98, a: 0.85, drag: 0.1 });
+    }
+    for (let k = many(30); k > 0; k--) {
+      const up = rnd(5, 9), a = rnd(0, Math.PI * 2), out = rnd(0.8, 2.2);
+      this.alpha.spawn({ x: x + rnd(-0.1, 0.1), y: y + rnd(-0.1, 0.1), z: g + 0.5, vx: Math.cos(a) * out, vy: Math.sin(a) * out, vz: up, fall: 9.8,
+        size: rnd(0.07, 0.13), max: (2 * up) / 9.8 + 0.05, r: 0.88, g: 0.94, b: 1, a: 0.9, drag: 0.1 });
+    }
+    // Where it comes down: spray thrown off the pavement round it.
+    for (let k = many(16); k > 0; k--) {
+      const a = rnd(0, Math.PI * 2), r = rnd(0.8, 2.4), s = rnd(1, 2);
+      this.alpha.spawn({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, z: g + 0.1, vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: rnd(0.5, 1.2), fall: 9.8,
+        size: rnd(0.2, 0.35), grow: 1, max: rnd(0.3, 0.5), r: 0.85, g: 0.92, b: 0.96, a: 0.45, drag: 2 });
+    }
+    for (let k = many(1.5); k > 0; k--) {
+      this.alpha.spawn({ x: x + rnd(-0.3, 0.3), y: y + rnd(-0.3, 0.3), z: g + rnd(4, 5.5), vx: rnd(-0.4, 0.4), vy: rnd(-0.4, 0.4), vz: -0.3,
+        size: rnd(0.8, 1.2), grow: 1, max: rnd(0.8, 1.2), r: 0.9, g: 0.95, b: 1, a: 0.12, drag: 0.8 });
+    }
+    for (let k = many(1.4); k > 0; k--) {
+      this.decals.spawn({ x: x + rnd(-0.8, 0.8), y: y + rnd(-0.8, 0.8), z: g + 0.02, size: rnd(2, 3.6), max: 25, r: 0.06, g: 0.08, b: 0.1, a: 0.16, rot: rnd(0, 6) });
+    }
+  }
+
   spark(x: number, y: number): void {
     for (let k = 0; k < 8; k++) {
       this.add.spawn({ x, y, z: groundAt(x, y) + 0.8, vx: rnd(-8, 8), vy: rnd(-8, 8), size: 0.18, max: 0.3, r: 1, g: 0.8, b: 0.4, drag: 3 });

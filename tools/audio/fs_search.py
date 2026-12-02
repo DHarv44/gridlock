@@ -28,6 +28,7 @@ QUERIES = {  # the game's voices (src/client/audio/sound.ts)
     "boom": "explosion",
     "crash": "car crash metal",
     "splash": "water splash",
+    "hydrant": "fire hydrant water",
     "horn": "car horn",
     "siren": "police siren",
     "cash": "cash register",

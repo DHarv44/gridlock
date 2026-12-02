@@ -4,6 +4,7 @@
 import { groundOf, isWayStrip } from '../../shared/world/levels';
 import { heightAt } from '../../shared/world/ways';
 import { ENGINES, EngineVoice, TRAFFIC } from './engines';
+import { LoopVoice } from './loopVoice';
 import { playTune } from './handset';
 import { type Line, playOnLine } from './phoneVoice';
 
@@ -40,6 +41,8 @@ const VOICES: Record<string, { file: string; gain: number; vary?: number; gap?: 
   phone_ring: { file: 'phone_ring', gain: 0.4 },
 };
 const SIREN_GAIN = 0.3;
+/** A burst hydrant's rush of water: one loop at the nearest (ASSETS.md `hydrant`; silent till fetched). */
+const GUSH_GAIN = 0.3;
 /** Tyres squealing in a slide: one loop that follows the hardest slide nearby (ASSETS.md `skid`). */
 const SKID_GAIN = 0.32;
 /** Most sounds playing at once; past this, new ones are dropped. */
@@ -56,8 +59,6 @@ export class Sound {
   private buffers = new Map<string, AudioBuffer>();
   private lastPlay = new Map<string, number>();
   private playing = 0;
-  private sirenSrc: AudioBufferSourceNode | null = null;
-  private sirenGain: GainNode | null = null;
   private own: EngineVoice | null = null;
   private traffic = new Map<number, EngineVoice>();
   private volume: number;
@@ -110,7 +111,7 @@ export class Sound {
       this.master.gain.value = this.muted ? 0 : this.volume * 0.6;
       const comp = ctx.createDynamicsCompressor();
       this.master.connect(comp).connect(ctx.destination);
-      const names = new Set([...Object.values(VOICES).map((v) => v.file), 'siren', 'skid', ...Object.keys(ENGINES)]);
+      const names = new Set([...Object.values(VOICES).map((v) => v.file), 'siren', 'skid', 'hydrant', ...Object.keys(ENGINES)]);
       for (const name of names) {
         const url = urlOf(name);
         if (!url) continue;
@@ -213,57 +214,31 @@ export class Sound {
     }
   }
 
-  private skidSrc: AudioBufferSourceNode | null = null;
-  private skidGain: GainNode | null = null;
+  private skidLoop = new LoopVoice();
+  private sirenLoop = new LoopVoice();
+  private gushLoop = new LoopVoice();
 
   /** Call every frame with the hardest slide nearby (k 0..1, render/skids.ts): one looping squeal,
    *  louder and a little higher the harder it slides, fading out as the tyres grip again. */
   tyres(k: number, x: number, y: number): void {
-    const ctx = this.ctx;
     const buf = this.buffers.get('skid');
-    if (!ctx || !this.master || !buf) return;
+    if (!this.ctx || !this.master || !buf) return;
     const want = k > 0 && !this.muted ? SKID_GAIN * (0.4 + 0.6 * k) * this.falloff(x, y) : 0;
-    if (want > 0 && !this.skidSrc) {
-      this.skidSrc = ctx.createBufferSource();
-      this.skidSrc.buffer = buf;
-      this.skidSrc.loop = true;
-      this.skidGain = ctx.createGain();
-      this.skidGain.gain.value = 0;
-      this.skidSrc.connect(this.skidGain).connect(this.master);
-      this.skidSrc.start(ctx.currentTime, Math.random() * buf.duration);
-    }
-    if (!this.skidSrc || !this.skidGain) return;
-    this.skidSrc.playbackRate.setTargetAtTime(0.92 + 0.16 * k, ctx.currentTime, 0.08);
-    this.skidGain.gain.setTargetAtTime(want, ctx.currentTime, want > 0 ? 0.04 : 0.12);
-    if (want === 0 && this.skidGain.gain.value < 0.003) {
-      this.skidSrc.stop();
-      this.skidSrc.disconnect(); this.skidGain.disconnect();
-      this.skidSrc = null; this.skidGain = null;
-    }
+    this.skidLoop.set(this.ctx, this.master, buf, want, 0.92 + 0.16 * k, 0.04, 0.12);
   }
 
   /** Call every frame with the nearest siren (or null): one looping wail that follows it. */
   siren(at: { x: number; y: number } | null): void {
-    const ctx = this.ctx;
     const buf = this.buffers.get('siren');
-    if (!ctx || !this.master || !buf) return;
-    const want = at && !this.muted ? SIREN_GAIN * this.falloff(at.x, at.y) : 0;
-    if (want > 0 && !this.sirenSrc) {
-      this.sirenSrc = ctx.createBufferSource();
-      this.sirenSrc.buffer = buf;
-      this.sirenSrc.loop = true;
-      this.sirenGain = ctx.createGain();
-      this.sirenGain.gain.value = 0;
-      this.sirenSrc.connect(this.sirenGain).connect(this.master);
-      this.sirenSrc.start(ctx.currentTime, Math.random() * buf.duration);
-    }
-    if (!this.sirenSrc || !this.sirenGain) return;
-    this.sirenGain.gain.setTargetAtTime(want, ctx.currentTime, 0.15);
-    if (want === 0 && this.sirenGain.gain.value < 0.003) {
-      this.sirenSrc.stop();
-      this.sirenSrc.disconnect(); this.sirenGain.disconnect();
-      this.sirenSrc = null; this.sirenGain = null;
-    }
+    if (!this.ctx || !this.master || !buf) return;
+    this.sirenLoop.set(this.ctx, this.master, buf, at && !this.muted ? SIREN_GAIN * this.falloff(at.x, at.y) : 0);
+  }
+
+  /** Call every frame with the nearest burst hydrant (or null): the rush of water out of it. */
+  gush(at: { x: number; y: number } | null): void {
+    const buf = this.buffers.get('hydrant');
+    if (!this.ctx || !this.master || !buf) return;
+    this.gushLoop.set(this.ctx, this.master, buf, at && !this.muted ? GUSH_GAIN * this.falloff(at.x, at.y) : 0, 1, 0.25, 0.4);
   }
 }
 

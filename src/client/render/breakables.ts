@@ -90,6 +90,14 @@ export class StreetPropsView {
   /** A traffic light went down (or up): its live lamp face goes with it (render/streetProps.ts). */
   onSignal: (k: number, down: boolean) => void = () => {};
 
+  /** Down props that gush water out of the stub (packs fx 'jet': hydrants). */
+  *jets(): Iterable<{ x: number; y: number }> {
+    for (const i of new Set([...this.down.keys(), ...this.mine.keys()])) {
+      const p = this.props.list[i];
+      if (STREET_PROPS[p.kind].fx === 'jet') yield p;
+    }
+  }
+
   /** Standing (as far as this client knows)? */
   standing(i: number): boolean { return !this.down.has(i) && !this.mine.has(i); }
 

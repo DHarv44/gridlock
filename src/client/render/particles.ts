@@ -27,6 +27,8 @@ export interface Particle {
   r: number; g: number; b: number; a: number;
   rot: number; stretch: number;
   drag: number;
+  /** Gravity on it (m/s² down): water thrown up comes back down. */
+  fall?: number;
 }
 
 export class ParticleLayer {
@@ -89,6 +91,7 @@ export class ParticleLayer {
         this.list[alive++] = p;
         const k = Math.exp(-p.drag * dt);
         p.vx *= k; p.vy *= k; p.vz *= k;
+        if (p.fall) p.vz -= p.fall * dt;
         p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
         p.size += p.grow * dt;
         const t = p.life / p.max;
