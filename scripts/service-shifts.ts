@@ -113,7 +113,8 @@ try {
       const car = w.vehicles.get(u.vehicle ?? 0), driver = car && w.peds.get(car.seats[0]);
       return driver?.resident?.job?.start === 840;
     });
-    for (let tick = 0; tick < 30 * 480 && (ambulance.squad || !relieved()); tick++) {
+    const homeAgain = () => operators.some(r => r.occupiedLot === room.census.households[r.household - 1].lot);
+    for (let tick = 0; tick < 30 * 480 && (ambulance.squad || !relieved() || !homeAgain()); tick++) {
       w.time += dt; w.rebuildHashes(); updateAi(w, dt);
       updateNpcPeds(w, dt); updateVehicles(w, dt); w.rebuildHashes(); dispatch.update(dt);
     }

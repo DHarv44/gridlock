@@ -19,6 +19,7 @@ import { MARK_NAMES, MISSIONS, MODES } from './missions';
 import { BRIGHT, CIVIL, DULL, PALETTE, PALETTE_NAMES } from './palette';
 import { FACTIONS, HAIR, PEDS, SHOES, SKIN } from './peds';
 import { PROPERTIES, SERVICES } from './places';
+import { CARS_BY_MEANS, PROFESSIONS } from './professions';
 import { RADIO, STUDIOS } from './radio';
 import { CHEATS } from './cheats';
 import { STREET_PROPS } from './streetProps';
@@ -47,6 +48,8 @@ export const BAYHAVEN: Universe = {
   districts: DISTRICTS,
   services: SERVICES,
   properties: PROPERTIES,
+  professions: PROFESSIONS,
+  carsByMeans: CARS_BY_MEANS,
   interiorPlans: INTERIOR_PLANS,
   missions: MISSIONS,
   modes: MODES,

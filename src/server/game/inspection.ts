@@ -6,7 +6,9 @@ import { groundOf } from '../../shared/world/levels';
 import type { Building } from '../../shared/world/cityTypes';
 import { DISTRICTS, FIXTURES, PROPERTIES, RULES, SERVICES, VEHICLES, vehicleIndex } from '../../shared/packs';
 import type { Inspection } from '../../shared/protocol';
-import type { Census, Household } from './census';
+import type { Census, Household, Resident } from './census';
+import { relation, relatives } from './kinship';
+import { residentTitle } from './professions';
 import type { Ped, TaskName } from './entities';
 import type { World } from './world';
 
@@ -66,12 +68,19 @@ function householdVehicles(w: World, house: Household): string[] {
     VEHICLES.find(model => model.id === car.model)?.name ?? car.model);
 }
 
-function householdRows(w: World, census: Census, house: Household, person?: number): Inspection['rows'] {
-  const family = census.residents.filter(r => r.household === house.id && r.id !== person)
-    .map(r => (r.identity?.name ?? 'Unknown') + (r.deceased ? ' (deceased)' : ''));
+/** Someone as listed among a person's family: name, what they are to them, age, and if they've died. */
+const kinLabel = (r: Resident, as?: string) => (r.identity?.name ?? 'Unknown') +
+  (as || r.age !== undefined ? ' (' + [as, r.age !== undefined && !r.deceased ? String(r.age) : undefined, r.deceased ? 'deceased' : undefined].filter(Boolean).join(', ') + ')' : '');
+
+function householdRows(w: World, census: Census, house: Household, person?: Resident): Inspection['rows'] {
+  const home = census.residents.filter(r => r.household === house.id && r !== person);
+  const kin = person ? relatives(census, person) : [];
+  const family = home.map(r => kinLabel(r, person && relation(census, person, r)));
+  const away = kin.filter(k => k.r.household !== house.id).map(k => kinLabel(k.r, k.as));
   const vehicles = householdVehicles(w, house);
   return [
     ['Family', family.join(', ') || 'No other household members'],
+    ...(away.length ? [['Relatives', away.join(', ')]] as Inspection['rows'] : []),
     ['Home', address(w, house.lot) + ', unit ' + house.unit],
     ['Household vehicles', vehicles.join(', ') || 'None'],
   ];
@@ -82,13 +91,16 @@ function personRows(w: World, census: Census, p: Ped): Inspection['rows'] {
   const gender = r?.identity?.gender ?? p.npcGender;
   const job = r?.job;
   const towOperator = w.vehicles.get(p.vehicle)?.recoveryDriver === p.id;
-  return [
+  const title = residentTitle(r);
+  const rows: Inspection['rows'] = [
     ['Activity', activity(w, p)],
     ['Gender', gender === 'male' ? 'Male' : gender === 'female' ? 'Female' : 'Unknown'],
-    ['Job', job ? (job.title ? job.title + ' · ' : job.role === 'clerk' ? 'Clerk · ' : '') + address(w, job.lot) + ' · ' + formatGameTimeRange(job.start, job.start + job.duration)
-      : towOperator ? 'Tow operator' : r ? 'No assigned job' : p.spec.name],
-    ...(house ? householdRows(w, census, house, r.id) : [['Family', 'Unknown'], ['Home', 'Unknown'], ['Household vehicles', 'Unknown']] as Inspection['rows']),
+    ...(r?.age !== undefined ? [['Age', String(r.age)]] as Inspection['rows'] : []),
+    ['Job', job ? (title ? title + ' · ' : '') + address(w, job.lot) + ' · ' + formatGameTimeRange(job.start, job.start + job.duration)
+      : towOperator ? 'Tow operator' : r ? title ?? 'No assigned job' : p.spec.name],
   ];
+  if (!house) return [...rows, ['Family', 'Unknown'], ['Home', 'Unknown'], ['Household vehicles', 'Unknown']];
+  return [...rows, ...householdRows(w, census, house, r)];
 }
 
 export function inspectEntity(w: World, census: Census, id: number): Inspection | null {

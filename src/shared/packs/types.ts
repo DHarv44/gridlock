@@ -739,4 +739,35 @@ export interface Universe {
    *  player's file (`<contentDir>/player/player.json`). */
   cast: [string, CharacterFile][];
   player: PlayerFile;
+  /** What residents do for a living (server census): none, and everyone is a plain civilian. */
+  professions?: ProfessionSpec[];
+  /** What a household drives by its means (index 0 hard up .. 3 wealthy; ProfessionSpec.means). */
+  carsByMeans?: WeightedId[][];
+}
+
+/** A living (server census.ts). A working-age resident with a job gets a profession whose `at`
+ *  names their workplace; one without gets the profession for their stage of `life`. */
+export interface ProfessionSpec {
+  id: string;
+  /** What they're called at work ("Dock worker"), shown when you look at them. */
+  title: string;
+  /** Who they are in the street: a ped archetype (behaviour 'civilian'), so their clothes, the
+   *  cash they carry and their nerve. */
+  arch: string;
+  /** Means, 0 hard up .. 3 wealthy: what their household drives (Universe.carsByMeans). */
+  means: number;
+  /** Workplaces it's found at, as tags: 'verb:<service verb>', 'property:<property id>',
+   *  'service:<service id>', 'building:<kind>', 'zone:<zone id>', or 'any'. A workplace's own
+   *  place (verb, service, property) outranks its building and zone: if any profession names the
+   *  place, only those are drawn there. */
+  at?: string[];
+  /** No job: 'retired' (over working age), 'unemployed', 'child' (in the census, never out alone). */
+  life?: 'retired' | 'unemployed' | 'child';
+  /** How common among those that fit (default 1). */
+  weight?: number;
+  /** When shifts start (hours of the day; default round the clock) and how long they last (default 8). */
+  shifts?: number[];
+  hours?: number;
+  /** What they drive instead of their means' cars (a cabbie's cab, a tradesman's van). */
+  cars?: WeightedId[];
 }

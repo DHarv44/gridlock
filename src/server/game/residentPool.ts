@@ -16,7 +16,9 @@ import { assignFamilyNames } from './familyNames';
 import type { Census, Resident } from './census';
 import { workingShift } from '../../shared/shopHours';
 import { hireClerk, type ShopCounter } from './shopStaff';
-import { scheduledLot } from './census';
+import { outAlone, scheduledLot } from './census';
+import { householdCar } from './professions';
+import type { Rng } from '../../shared/rng';
 import { TICK_HZ } from '../../shared/protocol';
 import type { HouseholdParking } from './householdParking';
 import type { World } from './world';
@@ -110,7 +112,7 @@ export class ResidentPool {
     const candidates: Resident[] = [];
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
       for (const { resident, lot } of this.cells.get(key(cx + dx, cy + dy)) ?? []) {
-        if (resident.job?.role || resident.deceased || resident.occupiedLot !== undefined || this.walking.has(resident) || this.w.peds.has(this.active.get(resident.id) ?? 0)) continue;
+        if (resident.job?.role || resident.deceased || !outAlone(resident) || resident.occupiedLot !== undefined || this.walking.has(resident) || this.w.peds.has(this.active.get(resident.id) ?? 0)) continue;
         if ((!eligible || eligible(resident)) && scheduledLot(this.census, resident, this.w.gameMinutes) === lot) candidates.push(resident);
       }
     }
@@ -244,7 +246,7 @@ export class ResidentPool {
       if (mate && !mate.slot && (mate.towReservation !== undefined || mate.impoundBay !== undefined)) continue;
       const house = this.census.households[Number(car.owner.slice(6))-1];
       if (!house) continue;
-      const members = this.census.residents.filter(r => r.household === house.id && !r.deceased &&
+      const members = this.census.residents.filter(r => r.household === house.id && !r.deceased && outAlone(r) &&
         !this.live(r)?.duty && !(r.job?.role && scheduledLot(this.census, r, w.gameMinutes) === r.job.lot));
       members.sort((a,b) => Number(b.commuteVin === car.vin) - Number(a.commuteVin === car.vin));
       if (members.some(r => r.pickupVin === car.vin && w.peds.get(this.active.get(r.id) ?? 0)?.collectingVin === car.vin)) continue;
@@ -627,6 +629,11 @@ export class ResidentPool {
 
   live(r: Resident) { return this.w.peds.get(this.active.get(r.id) ?? 0); }
 
+  /** The car this resident's household keeps (professions.ts householdCar). */
+  householdCar(r: Resident, rng: Rng, fits: (id: string) => boolean) {
+    return householdCar(rng, r, this.census.households[r.household - 1].means, fits);
+  }
+
   trackOccupant(r: Resident): void { this.occupants.add(r); }
 
   indexHire(r: Resident): void {
@@ -644,7 +651,9 @@ export class ResidentPool {
     this.assign(ped, resident);
     delete resident.walk;
     this.active.set(resident.id, ped.id);
-    if (!ped.duty) resident.archetype = ped.spec.id;
+    // Who they are follows them (their profession's clothes); one seen before it was known keeps
+    // what they were first seen as.
+    if (!ped.duty && !resident.archetype) resident.archetype = ped.spec.id;
     ped.resident = resident;
     ped.npcName = resident.identity!.name;
     ped.npcGender = resident.identity!.gender;

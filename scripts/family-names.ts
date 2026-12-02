@@ -18,7 +18,8 @@ for (const r of census.residents) {
   const { name, gender } = r.identity!;
   const [given, surname] = name.split(' ');
   assert(NAME_PARTS[gender].includes(given));
-  assert.equal(census.households[r.household - 1].surname, surname);
+  // A flatmate keeps their own name; everyone else has their household's.
+  assert.equal(r.role === 'roommate' ? r.surname : census.households[r.household - 1].surname, surname);
   assert(name.length <= 16 && !names.has(name));
   names.add(name);
 }

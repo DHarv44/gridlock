@@ -3,7 +3,7 @@ import { SHOP_SHIFTS, SHIFT_LENGTH } from '../../shared/shopHours';
 import { RULES, SERVICES, PROPERTIES, PEDS, pedIndex } from '../../shared/packs';
 import type { Interior, Spot } from '../../shared/world/interiors';
 import { footDestination, walkingTrip } from './ai/commute';
-import { scheduledLot, type Census, type Resident } from './census';
+import { canWork, scheduledLot, type Census, type Resident } from './census';
 import type { World } from './world';
 
 export interface ShopCounter {
@@ -29,7 +29,7 @@ export function hireClerk(w: World, census: Census, counter: ShopCounter, start:
   const live = new Set([...w.peds.values()].map(p => p.resident));
   // Prefer local jobseekers. An employee can also move to a closer workplace from home.
   const home = (r: Resident) => census.households[r.household - 1].lot;
-  const candidates = census.residents.filter(r => !r.job?.role && !r.deceased && !r.walk && !r.pickupVin && !r.commuteVin &&
+  const candidates = census.residents.filter(r => !r.job?.role && (r.job || canWork(r)) && !r.deceased && !r.walk && !r.pickupVin && !r.commuteVin &&
     !live.has(r) && home(r) !== lot &&
     (r.occupiedLot === undefined || r.occupiedLot === home(r) || r.job?.lot === lot));
   const center = (lot: number) => {

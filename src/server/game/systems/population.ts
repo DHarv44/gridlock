@@ -16,11 +16,11 @@ import type { World } from '../world';
 import { gangCarColor, gangMember, pedPool, turfGang } from '../../../shared/world/gangTurf';
 import { laneSpawn, pedSpawn } from './spawnPoints';
 import { groundOf } from '../../../shared/world/levels';
-import { HouseholdParking } from '../householdParking';
+import { HouseholdParking, parkable } from '../householdParking';
 import { ServiceRoster, emergencyBehaviour } from '../serviceRoster';
 import { shopCounters } from '../shopStaff';
 import { ResidentPool } from '../residentPool';
-import type { Census } from '../census';
+import type { Census, Resident } from '../census';
 import { mooredBoats } from './moorings';
 
 // Spread building occupants and walkers across ticks, including immediately after loading.
@@ -257,15 +257,24 @@ export class Population {
       // On gang turf the gang's own rides cruise too, in the gang's colours.
       const gang = turfGang(w.map.districtAt(s.x, s.y));
       const pool = gang ? [...ZONES[zone].traffic, ...GANG_CARS] : ZONES[zone].traffic;
-      const type = vehicleIndex(w.rng.weighted(pool).id);
-      const sp = VEHICLES[type];
+      let type = vehicleIndex(w.rng.weighted(pool).id);
+      let sp = VEHICLES[type];
       if (w.services && (sp.roles.some(role => role === 'police' || role === 'military') ||
           w.services.units.some(u => u.model === sp.id))) continue;
       const gangRide = gang && sp.roles.includes('gang');
       const driver = this.driverFor(type, zone, gang);
       const civil = PEDS[driver].behaviour === 'civilian';
-      const resident = civil ? this.residents?.nearby(s.x, s.y, r => !w.registry.owned('house:' + r.household)?.size) : undefined;
+      // A resident in their own car: what their household runs to (or their trade's), if they have one.
+      let resident: Resident | undefined, own: string | null | undefined;
+      for (let tries = 0; civil && this.residents && tries < 3; tries++) {
+        resident = this.residents.nearby(s.x, s.y, r => !w.registry.owned('house:' + r.household)?.size);
+        if (!resident) break;
+        own = this.residents.householdCar(resident, w.rng, parkable);
+        if (own !== null) break; // undefined: no professions here, any of the zone's cars will do
+        resident = undefined;
+      }
       if (this.residents && civil && !resident) continue;
+      if (own && sp.movement === 'wheels') { type = vehicleIndex(own); sp = VEHICLES[type]; }
       const v = spawnVehicle(w, type, s.x, s.y, s.angle, gangRide ? gangCarColor(gang) ?? -1 : -1,
         { owner: resident && 'house:' + resident.household });
       v.body.vx = Math.cos(s.angle) * 8; v.body.vy = Math.sin(s.angle) * 8;

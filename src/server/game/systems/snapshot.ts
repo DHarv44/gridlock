@@ -13,6 +13,7 @@ import type { Ped, Player, Vehicle } from '../entities';
 import type { World } from '../world';
 import { isLame } from './spook';
 import { steeringHealth } from './burnout';
+import { shownName } from '../professions';
 import { groundOf, isWayStrip, LEVEL_BAND } from '../../../shared/world/levels';
 
 const a2 = (v: number) => Math.round(v * 100) / 100;
@@ -81,7 +82,7 @@ export function buildSnapshot(w: World, pl: Player): S2C {
   const full = pl.snapCount % FULL_SNAP_EVERY === 0;
   const addPed = (p: Ped) => {
     if (p.vehicle || !near(p.body.x, p.body.y)) return;
-    if (p.npcName && !p.player && (full || !pl.sent.has(p.id))) names.push([p.id, p.npcName]);
+    if (p.npcName && !p.player && (full || !pl.sent.has(p.id))) names.push([p.id, shownName(p.npcName, p.resident)]);
     const h = p.weapons[p.wi];
     e.push([p.id, EK.Ped, p.arch, r2(p.body.x), r2(p.body.y), a2(p.body.angle), pedFlags(p), h ? h.w : -1, 0, 0, p.resident?.id ?? 0, healthPct(p)]);
   };
@@ -98,7 +99,7 @@ export function buildSnapshot(w: World, pl: Player): S2C {
     const driver = w.peds.get(v.seats[0]);
     const driverId = driver && !driver.player && driver.npcName ? driver.id : 0;
     // Driver id precedes the optional wheel-lift fields in the vehicle row.
-    if (full || pl.sent.get(v.id)?.[12] !== driverId) names.push([v.id, driverId ? driver!.npcName! : '']);
+    if (full || pl.sent.get(v.id)?.[12] !== driverId) names.push([v.id, driverId ? shownName(driver!.npcName!, driver!.resident) : '']);
     e.push([v.id, EK.Veh, v.type, r2(v.body.x), r2(v.body.y), a2(v.body.angle), v.color, vehFlags(w, v), a2(v.body.alt), a2(v.turret), dmg, v.spec.trailer ? a2(v.trailer) : 0, driverId, ...(v.forkReach ? [a2(v.forkReach),a2(v.forkHeight ?? 0)] : [])]);
     // Riders sit in plain sight (bikes, open-top cars): sent as peds carrying the vehicle and the seat they're on.
     const saddles = v.spec.saddles;
@@ -106,7 +107,7 @@ export function buildSnapshot(w: World, pl: Player): S2C {
       v.seats.forEach((pid, seat) => {
         const p = pid && seat < saddles.length ? w.peds.get(pid) : undefined;
         if (!p) return;
-        if (p.npcName && !p.player && (full || !pl.sent.has(p.id))) names.push([p.id, p.npcName]);
+        if (p.npcName && !p.player && (full || !pl.sent.has(p.id))) names.push([p.id, shownName(p.npcName, p.resident)]);
         const h = p.weapons[p.wi];
         e.push([p.id, EK.Ped, p.arch, r2(v.body.x), r2(v.body.y), a2(v.body.angle), pedFlags(p), h ? h.w : -1, v.id, seat, p.resident?.id ?? 0, healthPct(p)]);
       });

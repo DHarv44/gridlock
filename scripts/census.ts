@@ -20,10 +20,22 @@ for (const resident of census.residents) {
   const job = resident.job;
   if (!job) continue;
   used.set(job.lot, (used.get(job.lot) ?? 0) + 1);
-  assert.equal(scheduledLot(census, resident, (job.start + 479) % 1440), job.lot);
-  assert.equal(scheduledLot(census, resident, (job.start + 480) % 1440), home.lot);
+  assert.equal(scheduledLot(census, resident, (job.start + job.duration - 1) % 1440), job.lot);
+  assert.equal(scheduledLot(census, resident, (job.start + job.duration) % 1440), home.lot);
 }
 for (const [lot, staff] of used) assert.ok(staff <= sites.get(lot)!.jobs);
+// Families: every household has a head; children live with a parent; nobody under 18 works.
+for (const h of census.households) {
+  const members = census.residents.filter(r => r.household === h.id);
+  assert.equal(members.filter(r => r.role === 'head').length, 1, 'one head per household');
+  if (members.some(r => r.role === 'child')) assert.ok(members.some(r => (r.role === 'head' || r.role === 'partner') && r.age! >= 18));
+}
+assert.ok(census.residents.every(r => !r.job || r.age! >= 18), 'children don\'t work');
+const professions = new Map<string, number>();
+for (const r of census.residents) professions.set(r.profession ?? '-', (professions.get(r.profession ?? '-') ?? 0) + 1);
+console.log({ children: census.residents.filter(r => r.age! < 18).length, retired: census.residents.filter(r => r.profession === 'retired').length,
+  movedOut: census.households.filter(h => h.from).length, means: [0, 1, 2, 3].map(m => census.households.filter(h => h.means === m).length),
+  professions: [...professions].sort((a, b) => b[1] - a[1]).slice(0, 14).map(([p, n]) => p + ' ' + n).join(', ') });
 console.log({ seed, addresses: sites.size, households: census.households.length, residents: census.residents.length,
   employed: census.residents.filter(r => r.job).length, serviceEmployees: census.residents.filter(r => r.job?.role === 'service').length,
   servicePositionsPerShift: world.services!.posts.size });

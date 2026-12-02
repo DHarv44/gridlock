@@ -42,14 +42,18 @@ try {
     view.ingest(snap.st, snap.e, snap.k, snap.names);
     return new Map([...view.all.values()].map(e => [e.id, e.npcName]));
   }
-  assert.equal(names(p).get(car.id), name);
-  assert.equal(names(q).get(car.id), name);
+  // The label over them: their name and what they do (professions.ts shownName).
+  const { residentTitle, shownName } = await import('../src/server/game/professions');
+  const label = shownName(name, npc);
+  assert.ok(residentTitle(npc), 'a resident is shown with their job or stage of life');
+  assert.equal(names(p).get(car.id), label);
+  assert.equal(names(q).get(car.id), label);
   unseatPed(w, driver, true);
   const outside = names(p);
   assert.equal(outside.get(car.id), '');
-  assert.equal(outside.get(driver.id), name);
+  assert.equal(outside.get(driver.id), label);
   seatPed(w, driver, car, 0);
-  assert.equal(names(p).get(car.id), name);
+  assert.equal(names(p).get(car.id), label);
   const snapshot = () => {
     const message = buildSnapshot(w, p);
     assert.ok(message.t === 's');

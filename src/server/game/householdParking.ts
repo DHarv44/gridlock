@@ -6,10 +6,17 @@ import { Rng } from '../../shared/rng';
 import { buildingAccess } from './ai/commute';
 import { parkingFits } from './ai/parking';
 import { scheduledLot, type Census, type Resident } from './census';
+import { householdCar } from './professions';
 import { newVin, type Registration } from './vehicleRegistry';
 import type { World } from './world';
 
 const RANGE = 75;
+
+/** A car a household can keep in a bay: on wheels, no trailer, not a rig. */
+export const parkable = (id: string): boolean => {
+  const spec = VEHICLES[vehicleIndex(id)];
+  return spec.movement === 'wheels' && !spec.trailer && spec.length < 7;
+};
 const cell = (x: number, y: number) => x + ':' + y;
 
 export class HouseholdParking {
@@ -81,15 +88,15 @@ export class HouseholdParking {
       const owner = 'house:' + r.household;
       const owned = w.registry.owned(owner);
       const existing = [...owned ?? []].find(v => v.impoundBay === undefined && v.slot?.startsWith('parking:') && vehicle(v.model).seats > 0 && !v.stored && !v.taken && !v.reported);
-      if (!existing && (owned?.size || !rng.chance(0.4))) continue;
+      if (!existing && owned?.size) continue;
+      // What the household can afford, or what the driver's trade needs (packs CARS_BY_MEANS).
+      const byMeans = existing ? undefined : householdCar(rng, r, census.households[r.household - 1].means, parkable);
+      if (byMeans === null || (byMeans === undefined && !existing && !rng.chance(0.4))) continue;
       const lot = r.occupiedLot ?? scheduledLot(census, r, w.gameMinutes);
       const zone = w.city.blocks[w.city.lots[lot].block].zone;
-      const models = ZONES[zone].parked.filter(e => {
-        const spec = VEHICLES[vehicleIndex(e.id)];
-        return spec.movement === 'wheels' && !spec.trailer && spec.length < 7;
-      });
-      if (!existing && !models.length) continue;
-      const model = existing?.model ?? rng.weighted(models).id;
+      const models = ZONES[zone].parked.filter(e => parkable(e.id));
+      if (!existing && !byMeans && !models.length) continue;
+      const model = existing?.model ?? byMeans ?? rng.weighted(models).id;
       const spec = VEHICLES[vehicleIndex(model)];
       const car = existing ?? { vin: newVin(), model, owner, color: rng.pick(paletteFor(spec.colors)),
         hp: spec.hp, angle: 0, at: { x: 0, y: 0 }, parked: { x: 0, y: 0 }, taken: false, reported: false, disguised: false };

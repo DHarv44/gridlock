@@ -10,8 +10,9 @@ import { UNIVERSE } from '../shared/packs';
 /** Bumped when the save format changes, or the city is laid out differently so property ids move
  *  (v2: the universe; v3: highway and railway corridors through the blocks; v4: no highways;
  *  v5: the merge with TlKGames' fork: census, vehicle registry, game day, waterfronts;
- *  v6: campus sites, the Swiftbox fulfilment centre's run of blocks); older saves are left unread. */
-export const SAVE_VERSION = 6;
+ *  v6: campus sites, the Swiftbox fulfilment centre's run of blocks; v7: the census as families
+ *  with ages, professions and means); older saves are left unread. */
+export const SAVE_VERSION = 7;
 
 export interface SavedProfile { name?: string; cash: number; bank?: number; garage: number[]; owned: number[]; felonies?: Record<string, number>; deaths: number; respect?: Record<string, number>; met?: string[] }
 

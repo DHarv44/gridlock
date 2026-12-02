@@ -1,7 +1,10 @@
 // Persistent room residents. Unit numbers are logical addresses even in buildings without interiors.
+// Households are families (families.ts) and jobs are professions (professions.ts).
 import { PROPERTIES, SERVICES } from '../../shared/packs';
 import { Rng } from '../../shared/rng';
 import type { City } from '../../shared/world/cityTypes';
+import { ADULT, family, linkGrownChildren } from './families';
+import { assignJobs, professionOf } from './professions';
 
 export interface Address {
   lot: number;
@@ -14,12 +17,26 @@ export interface Household {
   lot: number;
   unit: number;
   surname?: string;
+  /** The household its head grew up in (their parents' home): their family name comes from it. */
+  from?: number;
+  /** What it has to live on, 0 hard up .. 3 wealthy: its best earner's (ProfessionSpec.means). */
+  means?: number;
 }
+
+/** A member's place in their household. */
+export type HouseRole = 'head' | 'partner' | 'child' | 'parent' | 'roommate';
 
 export interface Resident {
   id: number;
   household: number;
   identity?: { name: string; gender: 'male' | 'female' };
+  /** Years old (absent in hires made before families: treated as working age). */
+  age?: number;
+  role?: HouseRole;
+  /** A flatmate's own family name (the household's is the head's). */
+  surname?: string;
+  /** What they do for a living, or their stage of life (packs PROFESSIONS id). */
+  profession?: string;
   commuteVin?: string;
   pickupVin?: string;
   occupiedLot?: number;
@@ -43,6 +60,7 @@ export function createCensus(city: City, seed: number): Census {
   const households: Household[] = [];
   const residents: Resident[] = [];
   const jobSlots: number[] = [];
+  const heads = new Map<number, Resident>();
   for (const building of city.buildings) {
     const lot = city.lots[building.lot];
     const property = lot.property === undefined ? undefined : PROPERTIES[lot.property];
@@ -56,21 +74,27 @@ export function createCensus(city: City, seed: number): Census {
     for (let unit = 1; unit <= homes; unit++) {
       const id = households.length + 1;
       households.push({ id, lot: lot.id, unit });
-      const size = rng.int(1, 3);
-      for (let member = 0; member < size; member++) {
-        residents.push({ id: residents.length + 1, household: id, job: null });
+      for (const m of family(rng, building.kind === 'house')) {
+        const r: Resident = { id: residents.length + 1, household: id, job: null, age: m.age, role: m.role, identity: { name: '', gender: m.gender } };
+        residents.push(r);
+        if (m.role === 'head') heads.set(id, r);
       }
     }
   }
-  rng.shuffle(jobSlots);
-  for (const person of rng.shuffle([...residents])) {
-    if (!jobSlots.length) break;
-    if (rng.chance(0.75)) {
-      person.job = { lot: jobSlots.pop()!, start: rng.pick([0, 6, 8, 14, 16, 22]) * 60, duration: 480 };
-    }
+  linkGrownChildren(rng, households, heads);
+  assignJobs(rng, city, residents, jobSlots);
+  for (const r of residents) {
+    const h = households[r.household - 1], m = professionOf(r)?.means;
+    if (m !== undefined) h.means = Math.max(h.means ?? 0, m);
   }
   return { addresses, households, residents };
 }
+
+/** Out and about on their own: everyone but children (who are in the census, never on the street). */
+export const outAlone = (r: Resident): boolean => (r.age ?? ADULT) >= ADULT;
+
+/** Can take a job (working age, alive, not already working). */
+export const canWork = (r: Resident): boolean => !r.deceased && !r.job && (r.age ?? 30) >= ADULT && (r.age ?? 30) < 65;
 
 /** Scheduled destination, including shifts spanning midnight. No offscreen tick is required. */
 export function scheduledLot(census: Census, resident: Resident, minutes: number): number {

@@ -31,6 +31,9 @@ export function assignFamilyNames(census: Census, seed: number): void {
     // Older rooms recorded separate names for each relative. The first male member by
     // census order supplies the married surname. A family with no male keeps its own.
     const anchor = family.find(r => r.identity?.gender === 'male') ?? family.find(r => r.identity);
+    // Grown up and moved out: the name they were born with (their parents' home is named first).
+    const parents = h.from ? census.households[h.from - 1]?.surname : undefined;
+    if (!h.surname && parents) { h.surname = parents; countSurname(parents); }
     if (!h.surname) {
       const inherited = anchor?.identity?.name.split(' ')[1];
       if (inherited && (surnameUse.get(inherited) ?? 0) < target) h.surname = inherited;
@@ -41,9 +44,15 @@ export function assignFamilyNames(census: Census, seed: number): void {
       }
       countSurname(h.surname);
     }
-    const surname = h.surname;
     for (const r of family) {
-      if (established && r.identity) continue;
+      if (established && r.identity?.name) continue;
+      // A flatmate isn't family: their own name.
+      if (r.role === 'roommate' && !r.surname) {
+        const least = Math.min(...NAME_PARTS.last.map(s => surnameUse.get(s) ?? 0));
+        r.surname = rng.pick(NAME_PARTS.last.filter(s => (surnameUse.get(s) ?? 0) === least));
+        countSurname(r.surname);
+      }
+      const surname = r.role === 'roommate' ? r.surname! : h.surname!;
       const gender: Gender = r.identity?.gender ??
         (new Rng(seed ^ Math.imul(r.id, 0x85ebca6b)).chance(0.5) ? 'male' : 'female');
       const choices = NAME_PARTS[gender].filter(g => g.length + surname.length < 16);

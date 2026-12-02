@@ -3,7 +3,7 @@ import { PEDS, SERVICES, SERVICE_CALLS, VEHICLES, WANTED, pedIndex, pedWith, veh
 import { SHIFT_LENGTH, SHOP_SHIFTS, workingShift } from '../../shared/shopHours';
 import { heavyImpound, impound } from '../../shared/world/impound';
 import { assignFamilyNames } from './familyNames';
-import { scheduledLot, type Census, type Resident } from './census';
+import { canWork, scheduledLot, type Census, type Resident } from './census';
 import type { Ped } from './entities';
 import { footDestination } from './ai/commute';
 import { roomAt } from './ai/doors';
@@ -41,7 +41,7 @@ export class ServiceRoster {
   private nextReview = 0;
 
   constructor(private w: World, private census: Census) {
-    this.available = census.residents.filter(r => !r.deceased && !r.job && !r.walk && !r.commuteVin && !r.pickupVin);
+    this.available = census.residents.filter(r => canWork(r) && !r.walk && !r.commuteVin && !r.pickupVin);
     for (const r of census.residents) if (r.job?.role === 'service' && !r.deceased)
       this.employees.set([r.job.lot, r.job.post, r.job.start].join('/'), r);
     const stations = (verb: string) => w.city.services.filter(p => SERVICES[p.spec].verb === verb);
@@ -137,7 +137,8 @@ export class ServiceRoster {
       const homes = this.census.households.filter(h => h.lot !== post.lot);
       if (!homes.length) return;
       const household = homes[(this.census.residents.length + post.lot) % homes.length];
-      r = { id: this.census.residents.reduce((max, p) => Math.max(max, p.id), 0) + 1, household: household.id, job: null };
+      r = { id: this.census.residents.reduce((max, p) => Math.max(max, p.id), 0) + 1, household: household.id, job: null,
+        age: 20 + (post.lot % 30), role: 'roommate', identity: { name: '', gender: post.lot % 2 ? 'male' : 'female' } };
       this.census.residents.push(r);
       if (this.pool) assignFamilyNames(this.census, this.w.seed);
       const rect = this.w.city.lots[household.lot].rect;
