@@ -107,7 +107,10 @@ export function generateCity(seed: number): City {
   };
   // Walk-in ground floors; their places do business at the counter inside.
   city.interiors = interiorsOf(city);
-  for (const i of city.interiors) i.place.counter = { x: i.counter.x, y: i.counter.y };
+  for (const i of city.interiors) {
+    i.place.counter = { x: i.counter.x, y: i.counter.y };
+    if (i.desk) i.place.desk = { x: i.desk.x, y: i.desk.y };
+  }
   const map = new CityMap(city);
   city.trees = city.trees.filter(tree => !map.shore.walks.some(w => rectContains(w, tree.x, tree.y, 0.5)));
   // The ground's height in open country (world/terrain.ts), when the universe has hills: nothing

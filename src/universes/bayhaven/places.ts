@@ -8,7 +8,7 @@ export const SERVICES: ServiceSpec[] = [
     stock: ALL_GUNS, guards: [{ archetype: 'guard', count: 1 }], interior: 'shop', robbery: { till: 1800, fightBack: 0.6 } },
   { id: 'surplus', counterHours: 'day', name: 'Army Surplus', verb: 'gunshop', zones: ['industrial'], count: 1, sign: '#5d7a3a', signText: 'SURPLUS', stock: ALL_GUNS, interior: 'shop',
     robbery: { till: 1400, fightBack: 0.6 } },
-  { id: 'dealer', name: 'Prestige Motors', verb: 'dealer', zones: ['commercial', 'midtown', 'downtown'], count: 2, sign: '#2f6fb3', signText: 'MOTORS',
+  { id: 'dealer', name: 'Prestige Motors', verb: 'dealer', zones: ['commercial', 'midtown', 'downtown'], count: 2, sign: '#2f6fb3', signText: 'MOTORS', interior: 'showroom',
     stock: ['compact', 'hatchback', 'sedan', 'wagon', 'coupe', 'muscle', 'lowrider', 'pickup', 'suv', 'van', 'minivan', 'sports', 'supercar', 'limo', 'streetbike', 'dirtbike', 'boxtruck', 'semi', 'bus', 'heli_civil'] },
   { id: 'respray', name: 'Quick Coat Respray', verb: 'respray', zones: ['industrial', 'commercial', 'barrio', 'projects'], count: 4, sign: '#e3b30c', signText: 'RESPRAY', price: 500 },
   { id: 'chop', name: 'Salvage & Export', verb: 'chopshop', zones: ['docks', 'industrial'], count: 2, sign: '#d9661b', signText: 'SALVAGE' },

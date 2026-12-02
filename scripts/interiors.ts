@@ -79,5 +79,38 @@ for (let t = 0; t < 30 * 3; t++) room.tick();
 const clerk = [...w.peds.values()].find((p) => Math.hypot(p.body.x - gs.clerk.x, p.body.y - gs.clerk.y) < 1.5 && !p.player);
 check(!!clerk, 'a clerk stands behind the counter');
 
+// The car dealer's showroom: the dealership is done at the sales desk in its office, at the back.
+const dealers = city.services.filter((s) => SERVICES[s.spec].verb === 'dealer');
+const showrooms = city.interiors.filter((i) => i.layout === 'showroom');
+/** Whether a person (r 0.3) can get from just inside the street door to `to`, round partitions (0.25 m grid). */
+function reachable(i: (typeof city.interiors)[number], to: { x: number; y: number }): boolean {
+  const [fx, fy] = DIR_VEC[city.lots[i.place.lot].front], r = i.room, S = 0.25;
+  const nx = Math.ceil((r.x1 - r.x0) / S), ny = Math.ceil((r.y1 - r.y0) / S);
+  const cell = (p: { x: number; y: number }) => [Math.floor((p.x - r.x0) / S), Math.floor((p.y - r.y0) / S)];
+  const free = (cx: number, cy: number) => cx >= 0 && cy >= 0 && cx < nx && cy < ny && !statics.resolveCircle({ x: r.x0 + (cx + 0.5) * S, y: r.y0 + (cy + 0.5) * S }, 0.3);
+  const [sx, sy] = cell({ x: i.place.x - fx * 1.2, y: i.place.y - fy * 1.2 }), [tx, ty] = cell(to);
+  const seen = new Set([sx * 10000 + sy]), queue = [[sx, sy]];
+  while (queue.length) {
+    const [cx, cy] = queue.pop()!;
+    if (Math.abs(cx - tx) <= 1 && Math.abs(cy - ty) <= 1) return true;
+    for (const [dx, dy] of DIR_VEC) {
+      const k = (cx + dx) * 10000 + cy + dy;
+      if (!seen.has(k) && free(cx + dx, cy + dy)) { seen.add(k); queue.push([cx + dx, cy + dy]); }
+    }
+  }
+  return false;
+}
+check(showrooms.length === dealers.length && showrooms.every((i) => i.props.some((p) => p.kind === 'desk') && reachable(i, i.counter)),
+  `every dealership is a walk-in showroom, its sales desk reached from the door (${showrooms.length}/${dealers.length})`);
+const desks = city.interiors.filter((i) => i.desk);
+check(desks.length > 0 && desks.every((i) => reachable(i, i.desk!)), `owners reach the desk in the back room from the door (${desks.length})`);
+const bank = city.interiors.find((i) => i.vault);
+check(!!bank && !reachable(bank, bank.vault!.cash[0]), '(but nobody walks into a shut vault: the search does stop at walls)');
+const sd = showrooms[0];
+me.body.x = sd.counter.x; me.body.y = sd.counter.y; pl.cash = 1e6;
+const model = SERVICES[sd.place.spec].stock![0];
+const sold = room.econ.buy(pl, 'vehicle', model, sd.place.id);
+check(sold === null, `buying a ${model} at the sales desk (${sold ?? 'sold'})`);
+
 console.log(failures ? `${failures} check(s) failed` : 'all interior checks passed');
 process.exit(failures ? 1 : 0);

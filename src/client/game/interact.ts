@@ -12,7 +12,8 @@ import { type Buy, propertyContent, serviceContent } from '../hud/places';
 // Respray and chop shop work like GTA2 garages: just drive in (handled by the server). Gas kiosks
 // and police front desks have nothing to sell (yet); the kiosk's ATM works. (shared/verbs.ts)
 
-export interface Spot { place: Place; property: boolean }
+/** `desk`: at a business's desk in the back room (the owner's books), not its counter. */
+export interface Spot { place: Place; property: boolean; desk?: boolean }
 
 export class Interact {
   current: Spot | null = null;
@@ -60,7 +61,11 @@ export class Interact {
       const verb = SERVICES[s.spec].verb;
       if (!VERBS[verb].automatic || (!driving && dealsIn(`verb:${verb}`))) consider(s, false);
     }
-    for (const p of this.city.properties) consider(p, true);
+    for (const p of this.city.properties) {
+      consider(p, true);
+      const d = p.desk && !driving ? Math.hypot(p.desk.x - x, p.desk.y - y) : Infinity;
+      if (d < 2.4 && d < bd) { bd = d; best = { place: p, property: true, desk: true }; }
+    }
     for (const a of this.atms) consider(a, false);
     for (const l of this.lifts) if (Math.hypot(l.x - x, l.y - y) < 2.3) consider(l, false);
     // Tables stand close together (a row of slot machines): only the one you're right at.
@@ -73,7 +78,7 @@ export class Interact {
     const service = SERVICES[s.place.spec], spec = PROPERTIES[s.place.spec];
     const hours = s.property ? spec.counterHours : service?.verb === s.place.verb ? service.counterHours : undefined;
     const status = hours ? ' · ' + (counterClosed(hours, this.minutes()) ?? HOURS_LABEL[hours]) : '';
-    const name = s.place.name + status;
+    const name = s.place.name + (s.desk ? ' · desk' : status);
     if (!s.property) return name;
     const owner = owners.get(s.place.id);
     if (!owner) return `${name} · for sale $${spec.price.toLocaleString('en-US')}`;
@@ -87,7 +92,7 @@ export class Interact {
     this.openSpot = s;
     this.pane.onClose = () => { this.openSpot = null; };
     this.pane.open(() => s.property
-      ? propertyContent(s.place, you(), profile(), owners.get(s.place.id) ?? null, buy, bag(), this.minutes())
+      ? propertyContent(s.place, you(), profile(), owners.get(s.place.id) ?? null, buy, bag(), this.minutes(), !!s.desk)
       : serviceContent(s.place, you(), buy, this.minutes(), bag()));
   }
 
@@ -111,7 +116,7 @@ export class Interact {
     if (!this.openSpot || !this.pane.isOpen) return;
     const p = this.openSpot.place;
     const d = Math.min(Math.hypot(p.x - x, p.y - y), p.pad ? Math.hypot(p.pad.x - x, p.pad.y - y) : Infinity,
-      p.counter ? Math.hypot(p.counter.x - x, p.counter.y - y) : Infinity);
+      p.counter ? Math.hypot(p.counter.x - x, p.counter.y - y) : Infinity, p.desk ? Math.hypot(p.desk.x - x, p.desk.y - y) : Infinity);
     if (d > 11) this.pane.close();
   }
 }

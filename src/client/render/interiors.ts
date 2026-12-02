@@ -12,12 +12,12 @@ import type { ParticleLayer } from './particles';
 import { StairShade } from './stairShade';
 
 const MODERN_FLOOR: Record<Interior['layout'], string> = {
-  shop: '#d9d4c7', kiosk: '#d6d2c6', diner: '#e3d7c0', club: '#2b2531', saloon: '#6a4a30', warehouse: '#8f8d86', bank: '#cfc6b4', precinct: '#a9aeb3',
+  shop: '#d9d4c7', kiosk: '#d6d2c6', showroom: '#e4e6e8', diner: '#e3d7c0', club: '#2b2531', saloon: '#6a4a30', warehouse: '#8f8d86', bank: '#cfc6b4', precinct: '#a9aeb3',
   tower: '#bfc3c6', apartments: '#b89a78', casino: '#5a1a24',
   home: '#a8835e', flats: '#b3a28c', office: '#9aa1a8', workshop: '#86847d',
 };
 const MODERN_WALL: Record<Interior['layout'], string> = {
-  shop: '#ece8df', kiosk: '#ece8df', diner: '#efe4d2', club: '#3d3346', saloon: '#7a4a2e', warehouse: '#b8b5ad', bank: '#e9e2d2', precinct: '#d8dbdd',
+  shop: '#ece8df', kiosk: '#ece8df', showroom: '#f2f3f4', diner: '#efe4d2', club: '#3d3346', saloon: '#7a4a2e', warehouse: '#b8b5ad', bank: '#e9e2d2', precinct: '#d8dbdd',
   tower: '#e6e8ea', apartments: '#ebe3d6', casino: '#d6c49a',
   home: '#e8dcc8', flats: '#e2ddd2', office: '#e4e6e8', workshop: '#aeaaa0',
 };
@@ -32,12 +32,12 @@ const MODERN_PROP: Record<PropKind, string> = {
 // An older era (WORLD.modern off): plank floors, whitewashed or board walls, wooden fittings; the
 // saloon's dance floor is boards too, the hotel's booths are wooden settles.
 const OLD_FLOOR: Record<Interior['layout'], string> = {
-  shop: '#8a6a48', kiosk: '#8a6a48', diner: '#7e5e40', club: '#6a4a30', saloon: '#6a4a30', warehouse: '#7a6448', bank: '#7a5a3e', precinct: '#7a6448',
+  shop: '#8a6a48', kiosk: '#8a6a48', showroom: '#8a6a48', diner: '#7e5e40', club: '#6a4a30', saloon: '#6a4a30', warehouse: '#7a6448', bank: '#7a5a3e', precinct: '#7a6448',
   tower: '#8a6a48', apartments: '#8a6a48', casino: '#6a3a2a',
   home: '#7e5e40', flats: '#8a6a48', office: '#8a6a48', workshop: '#7a6448',
 };
 const OLD_WALL: Record<Interior['layout'], string> = {
-  shop: '#d8ccb0', kiosk: '#d8ccb0', diner: '#d2c2a0', club: '#8a5a3a', saloon: '#8a5a3a', warehouse: '#9a7a56', bank: '#cfc2a2', precinct: '#c8b898',
+  shop: '#d8ccb0', kiosk: '#d8ccb0', showroom: '#d8ccb0', diner: '#d2c2a0', club: '#8a5a3a', saloon: '#8a5a3a', warehouse: '#9a7a56', bank: '#cfc2a2', precinct: '#c8b898',
   tower: '#d8ccb0', apartments: '#d8ccb0', casino: '#8a5a3a',
   home: '#d2c2a0', flats: '#d8ccb0', office: '#d8ccb0', workshop: '#9a7a56',
 };

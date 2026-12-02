@@ -41,7 +41,14 @@ check(biz.safes.get(shop.id) === inc * RULES.safeHours, 'the safe stops at its c
 check(texts(k).some((t) => t.body?.includes('safe\'s full')), 'a text when the safe is full');
 at(shop);
 const cash0 = pl.cash;
-check(room.econ.buy(pl, 'collect', '', shop.id) === null && pl.cash === cash0 + inc * RULES.safeHours && biz.safes.get(shop.id) === 0, 'collected at the door, as cash');
+if (shop.desk) {
+  check(room.econ.buy(pl, 'collect', '', shop.id) !== null, 'with a back room, not at the door: the books are at the desk');
+  at(shop.desk);
+}
+check(room.econ.buy(pl, 'collect', '', shop.id) === null && pl.cash === cash0 + inc * RULES.safeHours && biz.safes.get(shop.id) === 0, `collected at the ${shop.desk ? 'desk in the back' : 'door'}, as cash`);
+const withDesk = w.city.properties.filter((p) => p.desk);
+check(withDesk.length > 0 && withDesk.every((p) => PROPERTIES[p.spec].kind === 'business' && !w.statics.resolveCircle({ ...p.desk! }, 0.3)),
+  `${withDesk.length} businesses keep their books at a desk in the back room, with room to stand at it`);
 hourly(22); hourly(23);
 k = msgs.length;
 const bank0 = pl.bank;
@@ -78,7 +85,7 @@ check(!biz.trouble.has(shop.id) && texts(k).some((x) => x.body?.includes('is you
 
 // Club.
 const club = own('club');
-at(club);
+at(club.desk ?? club);
 pl.respect[GANGS[1]] = RESPECT.noWorkBelow;
 check(room.econ.buy(pl, 'meet', GANGS[1], club.id) === null && pl.mission?.giver === GANGS[1], 'your club: meet a gang, get work');
 room.missions.drop(pl);

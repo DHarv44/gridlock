@@ -110,11 +110,13 @@ function businessRows(place: Place, you: YouState, profile: Profile, buy: Buy): 
   return rows;
 }
 
-export function propertyContent(place: Place, you: YouState, profile: Profile, owner: string | null, buy: Buy, bag: BagView | null = null, minute = 0): PaneContent {
+/** `desk`: at the business's desk in the back room, where its owner keeps the books (where it has one,
+ *  that's the only place they're kept; the counter just sells). */
+export function propertyContent(place: Place, you: YouState, profile: Profile, owner: string | null, buy: Buy, bag: BagView | null = null, minute = 0, desk = false): PaneContent {
   const spec = PROPERTIES[place.spec];
   const mine = profile.owned.includes(place.id);
   // Its counter's stock first, whoever owns it, while it's open.
-  const rows: PaneRow[] = counterClosed(spec.counterHours, minute) ? [] : shopRows(`property:${spec.id}`, you, bag, (k, id) => buy(k, id, place.id), 'goods');
+  const rows: PaneRow[] = desk || counterClosed(spec.counterHours, minute) ? [] : shopRows(`property:${spec.id}`, you, bag, (k, id) => buy(k, id, place.id), 'goods');
   const info = spec.kind === 'home'
     ? `Home · garage for ${spec.garage} · respawn point`
     : `Business · earns ${$(spec.income)} every game hour`;
@@ -124,7 +126,7 @@ export function propertyContent(place: Place, you: YouState, profile: Profile, o
     rows.push({ name: `Owned by ${owner}`, sub: info, disabled: true });
   } else {
     rows.push({ name: 'You own this', sub: info, disabled: true });
-    if (spec.kind === 'business') rows.push(...businessRows(place, you, profile, buy));
+    if (spec.kind === 'business') rows.push(...(place.desk && !desk ? [{ name: 'The safe and the books', sub: 'At the desk in the back room', disabled: true }] : businessRows(place, you, profile, buy)));
     if (spec.kind === 'home') {
       const seen = new Set<number>();
       for (const vi of profile.garage) {

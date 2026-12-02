@@ -33,6 +33,8 @@ export interface Interior {
   /** Who works the counter (ped archetype id); the clerk by default. */
   clerkArch: string;
   guards: { spot: Spot; arch: string }[];
+  /** A business's desk in its back room: where the owner does the books (safe, pay-off, meetings). */
+  desk?: Spot;
   /** A strongroom (the bank): its steel door is a gate in the collision world that explosions open. */
   vault?: { door: Rect; room: Rect; cash: { x: number; y: number }[] };
   /** Towers and apartment blocks: where the way between floors starts in the lobby (the elevator,
@@ -154,12 +156,36 @@ function build(place: Place, property: boolean, building: number, lot: Lot, layo
       ...(stairs ? { stairs } : {}),
     };
   }
+  if (layout === 'showroom') {
+    // A car dealer's: the sales floor out front, the sales office walled off at the back right (its
+    // doorway on the floor side) with the sales desk and the salesman behind it; a waiting bench.
+    const o0 = Math.max(ia0 + 2.6, ia1 - 5.2), od = iD - 4.4;
+    if (od >= T + 3.2) {
+      wall(o0 - T / 2, o0 + T / 2, od, iD, WALL_H);
+      wall(o0, o0 + 0.5, od - T / 2, od + T / 2, WALL_H);
+      wall(o0 + 1.7, ia1, od - T / 2, od + T / 2, WALL_H);
+    }
+    const dm = (o0 + ia1) / 2 + 0.3, dd = Math.max(iD - 2.1, T + 1.6);
+    prop('desk', dm - 1.0, dm + 1.0, dd, dd + 0.8, 0.78);
+    for (const s of [-0.95, 0.95]) prop('stool', dm + s - 0.2, dm + s + 0.2, dd - 0.75, dd - 0.35, 0.5);
+    if (doorA - GAP / 2 > ia0 + 1.4) prop('bench', ia0 + 0.15, ia0 + 0.65, 1.6, 3.6, 0.45);
+    return {
+      place, property, building, layout, room: F.rect(ia0, ia1, T, iD), wallH: WALL_H, walls, props,
+      counter: at(dm, dd - 0.8, F.inward), clerk: at(dm, (dd + 0.8 + iD) / 2, front), clerkArch: RULES.clerk, guards: [], floors: [],
+    };
+  }
   // A back room behind a partition when the room is deep enough (door gap on the far side from the counter).
   const back = layout !== 'kiosk' && Dr >= 11 ? iD - 3.6 : iD;
   const backDoor = ia0 + 1.2;
+  let desk: Spot | undefined;
   if (back < iD) {
     wall(ia0, backDoor, back - T / 2, back + T / 2, WALL_H);
     wall(backDoor + 1.2, ia1, back - T / 2, back + T / 2, WALL_H);
+    // A business's desk against the back wall, on the far side from the back room's door.
+    if (property) {
+      prop('desk', ia1 - 2.4, ia1 - 0.6, iD - 0.75, iD - 0.05, 0.78);
+      desk = at(ia1 - 1.5, iD - 1.4, F.inward);
+    }
   }
   let counter: Spot, clerk: Spot;
   if (layout === 'shop' || layout === 'kiosk') {
@@ -220,7 +246,7 @@ function build(place: Place, property: boolean, building: number, lot: Lot, layo
     counter = at(ia0 + 1.6, 3.0, front + Math.PI);
     clerk = at(ia0 + 1.6, 0.9 + T, F.inward);
   }
-  return { place, property, building, layout, room: F.rect(ia0, ia1, T, iD), wallH: WALL_H, walls, props, counter, clerk, clerkArch: RULES.clerk, guards: [], floors: [] };
+  return { place, property, building, layout, room: F.rect(ia0, ia1, T, iD), wallH: WALL_H, walls, props, counter, clerk, clerkArch: RULES.clerk, guards: [], floors: [], ...(desk ? { desk } : {}) };
 }
 
 /** Every walk-in place in the city, then every plain building on a street (generated, after them so

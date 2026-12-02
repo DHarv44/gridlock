@@ -133,8 +133,12 @@ export class Business {
     if (!p || p.dead || !place) return 'Not now.';
     if (this.owners.get(propId) !== pl.ownerKey) return "It isn't yours.";
     const pos = w.pedPos(p);
-    const counter = place.counter ? dist(pos.x, pos.y, place.counter.x, place.counter.y) : Infinity;
-    if (Math.min(dist(pos.x, pos.y, place.x, place.y), counter) > 8) return 'Too far away.';
+    // The books are kept at the desk in the back room, where there is one.
+    if (place.desk) { if (dist(pos.x, pos.y, place.desk.x, place.desk.y) > 3) return 'The books are at the desk in the back.'; }
+    else {
+      const counter = place.counter ? dist(pos.x, pos.y, place.counter.x, place.counter.y) : Infinity;
+      if (Math.min(dist(pos.x, pos.y, place.x, place.y), counter) > 8) return 'Too far away.';
+    }
     if (kind === 'collect') {
       const amount = this.safes.get(propId) ?? 0;
       if (amount <= 0) return 'The safe is empty.';

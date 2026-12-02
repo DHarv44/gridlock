@@ -133,7 +133,9 @@ export function placeTables(city: City, districtAt: (x: number, y: number) => nu
         const choices = city.interiors.map((it, k) => ({ it, k })).filter(({ it }) =>
           ['diner', 'club', 'warehouse', 'shop', 'saloon'].includes(it.layout) && turfGang(districtAt(it.place.x, it.place.y)) === gang);
         for (const { it, k } of rng.shuffle(choices)) {
-          const rect = backTable(it.room, it.place, [...it.props, ...it.walls]);
+          // (clear of where the owner stands at the desk)
+          const d = it.desk, owner = d ? [{ rect: { x0: d.x - 0.9, x1: d.x + 0.9, y0: d.y - 0.9, y1: d.y + 0.9 } }] : [];
+          const rect = backTable(it.room, it.place, [...it.props, ...it.walls, ...owner]);
           if (!rect) continue;
           const prop: Prop = { kind: 'table', rect, h: 0.8 };
           it.props.push(prop);
