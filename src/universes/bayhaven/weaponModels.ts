@@ -212,15 +212,28 @@ export const WEAPON_MODELS: Record<string, WeaponPart[]> = {
   ],
 };
 
-/** Body armour, for the gun shop's turntable: a plate carrier (x = front). */
+/** Body armour, for the gun shop's turntable: a plate carrier around an empty torso, facing +z (the
+ *  camera) with x across the chest; thin panels with a neck scoop and open armholes, so it reads as
+ *  a vest and not a block. */
+const side = (s: number, a: number, b: number): [number, number] => (s < 0 ? [-b, -a] : [a, b]);
+/** Box from a span across (x), heights and a span front to back (z). */
+const A = (x: [number, number], y0: number, y1: number, z0: number, z1: number, mat: WeaponMat): WeaponPart => B(x[0], x[1], y0, y1, z0, z1, mat);
+const SIDES = [-1, 1];
 export const ARMOR_MODEL: WeaponPart[] = [
-  W(-0.03, 0.03, -0.22, 0.22, 0.19, 'olive'),                  // front panel
-  W(-0.24, -0.18, -0.22, 0.22, 0.19, 'olive'),                 // back panel
-  W(0.03, 0.045, -0.15, 0.14, 0.14, 'black'),                  // plate pocket
-  B(-0.21, 0.0, 0.18, 0.23, -0.17, -0.09, 'olive'),            // shoulder straps
-  B(-0.21, 0.0, 0.18, 0.23, 0.09, 0.17, 'olive'),
-  B(-0.21, 0.0, -0.2, -0.1, -0.2, -0.17, 'olive'),             // side cummerbund
-  B(-0.21, 0.0, -0.2, -0.1, 0.17, 0.2, 'olive'),
-  B(0.045, 0.07, -0.19, -0.08, -0.15, -0.03, '#3c4428'),       // mag pouches
-  B(0.045, 0.07, -0.19, -0.08, 0.03, 0.15, '#3c4428'),
+  A([-0.16, 0.16], -0.21, 0.1, 0.1, 0.122, 'olive'),           // front panel
+  ...SIDES.map((s) => A(side(s, 0.065, 0.15), 0.1, 0.2, 0.1, 0.122, 'olive')), // up to the shoulders, round the neck
+  A([-0.065, 0.065], 0.1, 0.125, 0.1, 0.122, 'olive'),         //   the neck scoop's bottom
+  A([-0.12, 0.12], -0.13, 0.13, 0.122, 0.142, '#4b5233'),      // the plate inside
+  A([-0.16, 0.16], -0.21, 0.13, -0.122, -0.1, 'olive'),        // back panel, higher at the neck
+  ...SIDES.map((s) => A(side(s, 0.08, 0.15), 0.13, 0.2, -0.122, -0.1, 'olive')),
+  A([-0.12, 0.12], -0.13, 0.15, -0.142, -0.122, '#4b5233'),
+  ...[-0.15, -0.1, -0.05, 0.0, 0.05].map((y) => A([-0.11, 0.11], y, y + 0.01, -0.15, -0.142, 'black')), // webbing
+  C(-0.045, 0.045, 0.205, 0.011, 'black', -0.13),              // drag handle
+  ...SIDES.map((s) => A(side(s, 0.08, 0.14), 0.195, 0.22, -0.11, 0.11, 'olive')), // shoulder straps
+  ...SIDES.map((s) => A(side(s, 0.16, 0.178), -0.2, -0.05, -0.11, 0.11, '#4b5233')), // cummerbund
+  ...[-0.09, 0, 0.09].flatMap((x) => [
+    A([x - 0.034, x + 0.034], -0.2, -0.08, 0.142, 0.18, '#3c4428'), // mag pouches
+    A([x - 0.037, x + 0.037], -0.085, -0.068, 0.142, 0.186, 'black'), //   and their flaps
+  ]),
+  A([-0.06, 0.06], 0.02, 0.09, 0.142, 0.15, '#5a5f45'),        // patch panel on the chest
 ];
