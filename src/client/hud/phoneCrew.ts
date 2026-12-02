@@ -3,7 +3,8 @@
 // crew you're both in. The server decides it all (server game/systems/crews.ts).
 import type { NavCmd } from '../game/input';
 
-/** A player as listed: [id, name, colour, in your crew, has asked you]. */
+/** A player as listed: [id, name, colour, in your crew, has asked you]. A negative id is a
+ *  crewmate who isn't in the room (crews are saved with the room). */
 type Row = [number, string, string, number, number];
 export type CrewSend = (m: { t: 'crew'; op: 'invite' | 'accept' | 'decline' | 'leave'; id?: number }) => void;
 
@@ -32,7 +33,7 @@ export class CrewApp {
   /** What the contacts list says beside them. */
   tag(id: string): string {
     const r = this.row(id);
-    return !r ? '' : r[4] ? 'Asked you' : r[3] ? 'Crew' : 'Player';
+    return !r ? '' : r[4] ? 'Asked you' : r[3] ? (r[0] < 0 ? 'Crew · away' : 'Crew') : 'Player';
   }
 
   /** Looks at one player (their contact id). */
@@ -61,7 +62,7 @@ export class CrewApp {
   draw(box: HTMLElement, redraw: () => void): void {
     const r = this.row(this.viewing);
     if (!r) { box.innerHTML = '<div class="ph-title">Contacts</div><p class="ph-empty">They\'ve left.</p>'; return; }
-    const status = r[4] ? `${esc(r[1])} wants you in their crew.` : r[3] ? 'In your crew.' : 'Not in your crew.';
+    const status = r[4] ? `${esc(r[1])} wants you in their crew.` : r[3] ? (r[0] < 0 ? 'In your crew. Not here right now.' : 'In your crew.') : 'Not in your crew.';
     box.innerHTML = `<div class="ph-call"><small>${status}</small><b style="color:${r[2]}">${esc(r[1])}</b></div><div class="ph-call-btns"></div>`;
     const btns = box.querySelector('.ph-call-btns')!;
     this.choices().forEach(([label, act], i) => {

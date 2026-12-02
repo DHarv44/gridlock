@@ -128,7 +128,8 @@ export class Room {
     this.robberies = new Robberies(w, this.econ.owners, this.business);
     this.furniture = new StreetFurniture(w);
     this.tables = new CardTables(w, (pl) => this.sendSave(pl));
-    this.crews = new Crews(w);
+    this.crews = new Crews(w, save?.crews);
+    this.crews.onChange = () => this.persist();
     for (const [id, amount] of save?.safes ?? []) this.business.safes.set(id, amount);
     this.rounds = new Rounds(save?.mode ?? mode);
     for (const [id, name] of save?.owners ?? []) this.econ.owners.set(id, name);
@@ -227,7 +228,7 @@ export class Room {
     pl.send({ t: 'gates', open: this.vaults.open() } satisfies S2C);
     this.furniture.sendTo(pl);
     sendFriends(pl);
-    this.crews.joined();
+    this.crews.joined(pl);
     w.notify('info', `${name} joined`);
     this.start();
     return pl;
@@ -486,7 +487,7 @@ export class Room {
   persist(mark?: (phase: string) => void): void {
     this.pop.checkpoint();
     for (const pl of this.world.players.values()) this.storeProfile(pl);
-    const save: RoomSave = { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, owners: [...this.econ.owners.entries()], safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), profiles: this.profiles };
+    const save: RoomSave = { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, owners: [...this.econ.owners.entries()], safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), crews: this.crews.save(), profiles: this.profiles };
     mark?.('Save capture');
     saveRoom(this.code, save, mark);
   }

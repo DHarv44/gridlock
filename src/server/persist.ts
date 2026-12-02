@@ -30,6 +30,8 @@ export interface RoomSave {
   safes?: [number, number][];
   /** What players keep at their properties (game/items/stashes.ts): [owner|place, rows]. */
   stashes?: [string, SavedStack[]][];
+  /** Players' crews (game/systems/crews.ts): [member's key, crew id, name]. */
+  crews?: [string, string, string][];
   profiles: Record<string, SavedProfile>;
 }
 

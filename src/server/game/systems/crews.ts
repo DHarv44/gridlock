@@ -1,7 +1,9 @@
 // Crews: players in a room banding together. Every other player in the room is in your phone's
 // contacts; from there you ask one to join your crew, and they say yes or no on their phone. A crew
-// is named for nobody: it's the players in it (its id is the first one's). Saying yes to another
-// crew leaves yours; a crew down to one player is no crew. Nothing is saved: it lasts the session.
+// is named for nobody: it's the players in it. Saying yes to another crew leaves yours; a crew down
+// to one player is no crew. Crews are kept by who the players are (their save key, a character or a
+// guest's name), not their seat in the room, and saved with the room: leaving the room or the
+// server restarting doesn't break one up, and crewmates who aren't here show on the phone as away.
 import type { S2C } from '../../../shared/protocol';
 import type { Player } from '../entities';
 import type { World } from '../world';
@@ -9,23 +11,46 @@ import type { World } from '../world';
 /** How long an ask stands, and how soon the same player can ask the same player again (ms). */
 const ASK_LASTS = 120_000, ASK_AGAIN = 15_000;
 
-export class Crews {
-  /** Player id → crew id (absent: in no crew). */
-  private crewOf = new Map<number, number>();
-  /** Asked player id → (asking player id → when it was asked). */
-  private asks = new Map<number, Map<number, number>>();
+/** Saved: [member's key, crew id, member's name]. */
+export type SavedCrew = [string, string, string];
 
-  constructor(private w: World) {}
+/** A contacts row: [player id (negative: a crewmate who's away), name, colour, in your crew, asked you]. */
+type Row = [number, string, string, number, number];
+const AWAY = '#8a8f98';
+
+export class Crews {
+  /** Member's key → crew id (absent: in no crew). */
+  private crewOf = new Map<string, string>();
+  /** Member's key → the name they last played under (for when they're away). */
+  private names = new Map<string, string>();
+  /** Asked player id → (asking player id → when it was asked). Asks aren't saved. */
+  private asks = new Map<number, Map<number, number>>();
+  private nextId = 1;
+  /** Membership changed (the room saves). */
+  onChange: () => void = () => {};
+
+  constructor(private w: World, saved: SavedCrew[] = []) {
+    for (const [key, crew, name] of saved) {
+      if (typeof key !== 'string' || typeof crew !== 'string') continue;
+      this.crewOf.set(key, crew);
+      this.names.set(key, String(name ?? ''));
+      this.nextId = Math.max(this.nextId, Number(crew.slice(1)) + 1 || 0);
+    }
+    // A crew saved with one member (shouldn't happen) is no crew.
+    for (const crew of new Set(this.crewOf.values())) this.prune(crew);
+  }
+
+  save(): SavedCrew[] { return [...this.crewOf].map(([key, crew]) => [key, crew, this.names.get(key) ?? '']); }
 
   /** Whether two players are in the same crew. */
   together(a: Player, b: Player): boolean {
-    const c = this.crewOf.get(a.id);
-    return c !== undefined && c === this.crewOf.get(b.id);
+    const c = this.crewOf.get(a.ownerKey);
+    return c !== undefined && c === this.crewOf.get(b.ownerKey);
   }
 
   handle(pl: Player, op: string, id: number): void {
     const other = this.w.players.get(id);
-    if (op === 'leave') { this.leave(pl, true); this.sendAll(); return; }
+    if (op === 'leave') { this.leave(pl); this.sendAll(); this.onChange(); return; }
     if (!other || other === pl) return;
     if (op === 'invite') this.invite(pl, other);
     else if (op === 'accept') this.accept(pl, other);
@@ -49,12 +74,15 @@ export class Crews {
     const w = this.w;
     if (!this.take(pl, from)) { w.notify('info', `${from.name}'s offer has run out.`, pl); this.send(pl); return; }
     if (this.together(pl, from)) { this.send(pl); return; }
-    const crew = this.crewOf.get(from.id) ?? from.id;
-    this.crewOf.set(from.id, crew);
-    this.leave(pl, false);
-    this.crewOf.set(pl.id, crew);
-    for (const m of this.members(crew)) w.notify('info', m === pl ? `You're in ${from.name}'s crew.` : `${pl.name} joined your crew.`, m);
+    let crew = this.crewOf.get(from.ownerKey);
+    if (crew === undefined) { crew = `c${this.nextId++}`; this.crewOf.set(from.ownerKey, crew); }
+    this.names.set(from.ownerKey, from.name);
+    this.quit(pl);
+    this.crewOf.set(pl.ownerKey, crew);
+    this.names.set(pl.ownerKey, pl.name);
+    for (const m of this.here(crew)) w.notify('info', m === pl ? `You're in ${from.name}'s crew.` : `${pl.name} joined your crew.`, m);
     this.sendAll();
+    this.onChange();
   }
 
   private decline(pl: Player, from: Player): void {
@@ -69,31 +97,45 @@ export class Crews {
     return at !== undefined && Date.now() - at < ASK_LASTS;
   }
 
-  /** Out of their crew (`say`: told so, and the rest told they've gone); one left is no crew. */
-  private leave(pl: Player, say: boolean): void {
-    const crew = this.crewOf.get(pl.id);
+  /** Leaves their crew on purpose: they're told, and so are the crewmates who are here. */
+  private leave(pl: Player): void {
+    const crew = this.crewOf.get(pl.ownerKey);
     if (crew === undefined) return;
-    this.crewOf.delete(pl.id);
-    const rest = this.members(crew);
-    if (say) {
-      this.w.notify('info', 'You left the crew.', pl);
-      for (const m of rest) this.w.notify('info', `${pl.name} left your crew.`, m);
-    }
-    if (rest.length === 1) this.crewOf.delete(rest[0].id);
+    this.w.notify('info', 'You left the crew.', pl);
+    for (const m of this.here(crew)) if (m !== pl) this.w.notify('info', `${pl.name} left your crew.`, m);
+    this.quit(pl);
   }
 
-  private members(crew: number): Player[] {
-    return [...this.w.players.values()].filter((p) => this.crewOf.get(p.id) === crew);
+  /** Out of their crew, quietly (joining another). */
+  private quit(pl: Player): void {
+    const crew = this.crewOf.get(pl.ownerKey);
+    if (crew === undefined) return;
+    this.crewOf.delete(pl.ownerKey);
+    this.names.delete(pl.ownerKey);
+    this.prune(crew);
   }
 
-  /** A player joined the room: everyone's contacts gain them. */
-  joined(): void { this.sendAll(); }
+  /** One member left is no crew. */
+  private prune(crew: string): void {
+    const keys = this.keys(crew);
+    if (keys.length === 1) { this.crewOf.delete(keys[0]); this.names.delete(keys[0]); }
+  }
 
-  /** A player left the room (call before they're taken out of it). */
+  private keys(crew: string): string[] { return [...this.crewOf].filter(([, c]) => c === crew).map(([k]) => k); }
+
+  /** The crew's members who are in the room. */
+  private here(crew: string): Player[] {
+    return [...this.w.players.values()].filter((p) => this.crewOf.get(p.ownerKey) === crew);
+  }
+
+  /** A player joined the room: everyone's contacts gain them (and a crewmate's back). */
+  joined(pl: Player): void {
+    if (this.crewOf.has(pl.ownerKey) && this.names.get(pl.ownerKey) !== pl.name) { this.names.set(pl.ownerKey, pl.name); this.onChange(); }
+    this.sendAll();
+  }
+
+  /** A player left the room (call before they're taken out of it): their asks go, their crew stays. */
   gone(pl: Player): void {
-    const crew = this.crewOf.get(pl.id);
-    if (crew !== undefined) for (const m of this.members(crew)) if (m !== pl) this.w.notify('info', `${pl.name} left your crew.`, m);
-    this.leave(pl, false);
     this.asks.delete(pl.id);
     for (const theirs of this.asks.values()) theirs.delete(pl.id);
   }
@@ -103,10 +145,15 @@ export class Crews {
 
   private send(pl: Player): void {
     const asked = this.asks.get(pl.id), now = Date.now();
-    const list = [...this.w.players.values()].filter((o) => o !== pl).map((o): [number, string, string, number, number] => {
+    const list: Row[] = [...this.w.players.values()].filter((o) => o !== pl).map((o): Row => {
       const at = asked?.get(o.id);
       return [o.id, o.name, o.color, this.together(pl, o) ? 1 : 0, at !== undefined && now - at < ASK_LASTS ? 1 : 0];
     });
+    const crew = this.crewOf.get(pl.ownerKey);
+    if (crew !== undefined) {
+      const inRoom = new Set([...this.w.players.values()].map((p) => p.ownerKey));
+      this.keys(crew).filter((k) => !inRoom.has(k)).forEach((k, i) => list.push([-1 - i, this.names.get(k) || 'Crewmate', AWAY, 1, 0]));
+    }
     pl.send({ t: 'crew', list } satisfies S2C);
   }
 }
