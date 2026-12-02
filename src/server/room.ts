@@ -353,7 +353,8 @@ export class Room {
         // Driver or passenger: it's the car's radio, so everybody riding in it hears the change.
         const w = this.world, vid = w.peds.get(pl.pid)?.vehicle ?? 0, v = w.vehicles.get(vid);
         const station = Number(msg.station);
-        if (!v || !Number.isInteger(station) || station < -1 || station >= RADIO.length) break;
+        // -1 off, a station, or RADIO.length: the phone's music (each rider's own; client/audio/radio.ts).
+        if (!v || !Number.isInteger(station) || station < -1 || station > RADIO.length) break;
         v.radio = station;
         for (const o of w.players.values()) {
           if (o !== pl && w.peds.get(o.pid)?.vehicle === vid) o.send({ t: 'radio', vid, station } satisfies S2C);

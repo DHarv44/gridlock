@@ -12,7 +12,11 @@
 //
 // Getting out fades the sound but keeps it running for a few seconds, so hopping into another car
 // on the same station carries straight on.
-import { RADIO, UNIVERSE } from '../../shared/packs';
+//
+// After the stations the dial has one more slot, the phone (PHONE): the car plays your Snotify
+// (audio/snotify.ts; each rider hears their own phone). Whenever Snotify is playing, on foot or
+// in a car, the radio keeps quiet (`quiet`); retuning to a station or Off pauses it.
+import { RADIO, RULES, UNIVERSE } from '../../shared/packs';
 import { onAir, type OnAir, type RadioListing, type StationList } from '../../shared/radioSchedule';
 import { RadioClock } from './radioClock';
 import { RadioDisplay } from './radioDisplay';
@@ -26,6 +30,9 @@ const PRELOAD_S = 12;
 /** At a changeover, further than this off the broadcast (seconds) and we rejoin it. */
 const RESYNC_S = 3;
 const REFRESH_S = 120;
+/** The dial's slot after the stations: your phone's music. */
+const PHONE = RADIO.length;
+const PHONE_LOOK = { name: 'Snotify', color: '#a6d63a', font: 'Comfortaa' };
 
 /** The station a car's radio comes tuned to: scrambled from its id, so neighbouring cars differ. */
 function carStation(vid: number): number {
@@ -68,6 +75,10 @@ export class Radio {
   private unblock: (() => void) | null = null;
   /** Scaled by the music volume setting passed to update(). */
   volume = 1;
+  /** Snotify is playing: the radio fades out (and back in when it stops). */
+  quiet = false;
+  /** The car's radio connected to the phone (true) or retuned away from it (false). */
+  onPhone: (on: boolean) => void = () => {};
   /** Each deck's level (0..1): the radio's own record, since a routed element ignores its volume. */
   private vols = [0, 0];
 
@@ -117,7 +128,7 @@ export class Radio {
     if (this.inVehicle && this.target > 0 && !this.item && (this.retryT -= dt) <= 0) { this.retryT = 1; this.join(); }
     if (this.startAt && this.now() >= this.startAt) { this.startAt = 0; this.start(); }
     this.preload();
-    const want = this.muted ? 0 : this.target * level * this.volume;
+    const want = this.muted || this.quiet ? 0 : this.target * level * this.volume;
     const v = this.vols[this.cur];
     const nv = Math.max(0, Math.min(1, v + Math.sign(want - v) * Math.min(Math.abs(want - v), dt / FADE_S)));
     this.setVol(this.cur, nv);
@@ -135,8 +146,12 @@ export class Radio {
    *  the car; null when you're not in one. */
   next(): number | null {
     if (!this.inVehicle) return null;
-    this.station = this.station + 1 >= RADIO.length ? -1 : this.station + 1;
+    // The phone's slot only where there are phones.
+    const last = RULES.cellPhone ? PHONE : PHONE - 1;
+    this.station = this.station + 1 > last ? -1 : this.station + 1;
     this.retuned.set(this.vehicle, this.station);
+    // Picking a station (or Off) over the phone's music: it stops so you hear what you picked.
+    if (this.station !== PHONE) this.onPhone(false);
     this.tune();
     return this.station;
   }
@@ -145,11 +160,24 @@ export class Radio {
   set(vehicle: number, station: number): void {
     this.retuned.set(vehicle, station);
     if (!this.inVehicle || vehicle !== this.vehicle || station === this.station) return;
+    if (this.station === PHONE) this.onPhone(false);
     this.station = station;
     this.tune();
   }
 
+  /** The phone's song changed while the car's on the phone: the display shows it. */
+  phoneSong(title: string, artist: string): void {
+    if (this.inVehicle && this.station === PHONE) this.display.nowPlaying(PHONE_LOOK, title, artist);
+  }
+
   private tune(): void {
+    if (this.station === PHONE) {
+      this.target = 0;
+      this.stop();
+      this.display.tuned(PHONE_LOOK);
+      this.onPhone(true);
+      return;
+    }
     const s = RADIO[this.station];
     if (!s) {
       this.target = 0;

@@ -13,6 +13,8 @@ import { autoAct } from '../hud/pokerTable';
 import { knownVenues } from '../hud/cardMarks';
 import { type CardVenue, cardVenues } from '../../shared/world/tables';
 import { Radio } from '../audio/radio';
+import { Snotify } from '../audio/snotify';
+import { SnotifyApp } from '../hud/snotify';
 import { Soundtrack } from '../audio/soundtrack';
 import { Sound } from '../audio/sound';
 import { Hud } from '../hud/hud';
@@ -111,6 +113,8 @@ export class Game {
   /** The nearest ice cream van's music (audio/vendorMusic.ts). */
   private vendorMusic = new VendorMusic(this.sound);
   private radio = new Radio(new URLSearchParams(location.search).has('mute'));
+  /** The phone's music app (audio/snotify.ts, hud/snotify.ts). */
+  private snotify = new Snotify(new URLSearchParams(location.search).has('mute'));
   private soundtrack = new Soundtrack(new URLSearchParams(location.search).has('mute'));
   private you: YouState | null = null;
   private players: PlayerInfo[] = [];
@@ -172,6 +176,11 @@ export class Game {
     this.phone.textTone = () => this.sound.tune('text');
     this.phone.onText = (from) => this.hud.notify(`New message from ${from}`, 'info');
     this.phone.playVoicemail = (parts) => this.talk.play({ t: 'talk', via: 'cell', parts });
+    // Snotify: on the phone, and in the car when its radio is on the phone (your liked songs, or
+    // everything, shuffled, if nothing's queued).
+    const music = this.phone.snotify = new SnotifyApp(this.snotify);
+    this.snotify.onChange = (s) => { this.phone.refresh(); if (s) this.radio.phoneSong(s.title, s.artist); };
+    this.radio.onPhone = (on) => { if (on) this.snotify.resume(music.lib.liked(this.snotify.songs)); else this.snotify.pause(); };
     this.interact = new Interact(city, this.pane, () => this.gameMinutes);
     this.hud.onChat = (text) => conn.send({ t: 'chat', text });
     this.input.onUi = (a) => this.ui(a);
@@ -444,6 +453,8 @@ export class Game {
     }
     if (this.acc > STEP * 4) this.acc = 0;
     this.predict.decay(dt);
+    this.snotify.update(dt, this.sound.musicLevel);
+    this.radio.quiet = this.snotify.playing;
     this.radio.update(dt, this.you && this.you.mode !== Mode.Dead ? this.you.vid : 0, this.sound.musicLevel);
     // The soundtrack: each new song from the region you're in (audio/soundtrack.ts).
     const at = this.ownState(1);

@@ -610,7 +610,8 @@ export interface WildSpec {
 
 /** A radio station: its folder under the universe's `<contentDir>/radio/`, the name players see,
  *  and `font`, the name's typeface (a CSS font family, bundled by client/audio/radioFonts.ts). */
-export interface RadioStation { id: string; name: string; color: string; font: string }
+/** `talk`: a talk show, not music (its episodes stay out of the phone's music app). */
+export interface RadioStation { id: string; name: string; color: string; font: string; talk?: boolean }
 
 /** Parts of a player character's look (the renderer draws each); a universe lists the choices. */
 export type LookPart = 'skin' | 'hair' | 'hairStyle' | 'top' | 'bottom' | 'hat';

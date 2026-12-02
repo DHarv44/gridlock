@@ -12,8 +12,8 @@ export const RADIO: RadioStation[] = [
   { id: 'jazzy', name: '99.9 Jazzy J', color: '#e8b04c', font: 'Yellowtail' },
   { id: 'trunk', name: '102.2 Funk in the Trunk', color: '#ff5fa2', font: 'Shrikhand' },
   // Talk: a station per show.
-  { id: 'linda-live', name: '103.3 Linda Live', color: '#b9a4ff', font: 'Bebas Neue' },
-  { id: 'tyler-brooks', name: '104.5 Tyler Brooks', color: '#7ee0a1', font: 'Bebas Neue' },
-  { id: 'martin', name: '105.3 Martin', color: '#ffc857', font: 'Bebas Neue' },
+  { id: 'linda-live', name: '103.3 Linda Live', color: '#b9a4ff', font: 'Bebas Neue', talk: true },
+  { id: 'tyler-brooks', name: '104.5 Tyler Brooks', color: '#7ee0a1', font: 'Bebas Neue', talk: true },
+  { id: 'martin', name: '105.3 Martin', color: '#ffc857', font: 'Bebas Neue', talk: true },
   { id: 'kiss', name: '106.1 KISS FM', color: '#ff3b3b', font: 'Monoton' },
 ];

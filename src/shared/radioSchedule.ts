@@ -8,7 +8,7 @@
 import { Rng } from './rng';
 
 /** `title` / `artist` come from the station's tracks.json; without them the file name stands in. */
-export interface RadioTrack { file: string; dur: number; title?: string; artist?: string }
+export interface RadioTrack { file: string; dur: number; title?: string; artist?: string; album?: string }
 export interface StationList { songs: RadioTrack[]; ads: RadioTrack[] }
 export interface RadioListing { now: number; stations: Record<string, StationList> }
 export interface OnAir { file: string; dur: number; offset: number; endsAt: number; ad: boolean }

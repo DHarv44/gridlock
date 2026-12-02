@@ -1,11 +1,11 @@
 {
-  "black_sky_mornin.m4a": { "title": "Black Sky Mornin'", "artist": "Blood & Barley" },
-  "clean_hands_dirty_roads.m4a": { "title": "Clean Hands, Dirty Roads", "artist": "Blood & Barley" },
-  "six_strings_and_a_38.m4a": { "title": "Six Strings & a .38", "artist": "Blood & Barley" },
-  "black_hat_black_heart.m4a": { "title": "Black Hat, Black Heart", "artist": "Blood & Barley" },
-  "whiskey_dont_lie.m4a": { "title": "Whiskey Don't Lie", "artist": "Blood & Barley" },
-  "county_line_blues.m4a": { "title": "County Line Blues", "artist": "Blood & Barley" },
-  "the_hanging_tree.m4a": { "title": "The Hanging Tree", "artist": "Blood & Barley" },
-  "clemency.m4a": { "title": "Clemency", "artist": "Blood & Barley" },
-  "crossroads.m4a": { "title": "Crossroads", "artist": "Blood & Barley" }
+  "black_sky_mornin.m4a": { "title": "Black Sky Mornin'", "artist": "Blood & Barley", "album": "Black Hat" },
+  "clean_hands_dirty_roads.m4a": { "title": "Clean Hands, Dirty Roads", "artist": "Blood & Barley", "album": "Black Hat" },
+  "six_strings_and_a_38.m4a": { "title": "Six Strings & a .38", "artist": "Blood & Barley", "album": "Black Hat" },
+  "black_hat_black_heart.m4a": { "title": "Black Hat, Black Heart", "artist": "Blood & Barley", "album": "Black Hat" },
+  "whiskey_dont_lie.m4a": { "title": "Whiskey Don't Lie", "artist": "Blood & Barley", "album": "Black Hat" },
+  "county_line_blues.m4a": { "title": "County Line Blues", "artist": "Blood & Barley", "album": "Black Hat" },
+  "the_hanging_tree.m4a": { "title": "The Hanging Tree", "artist": "Blood & Barley", "album": "Black Hat" },
+  "clemency.m4a": { "title": "Clemency", "artist": "Blood & Barley", "album": "Black Hat" },
+  "crossroads.m4a": { "title": "Crossroads", "artist": "Blood & Barley", "album": "Black Hat" }
 }

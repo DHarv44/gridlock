@@ -47,9 +47,9 @@ function listed(dir: string, prefix: string): RadioTrack[] {
   });
 }
 
-/** Song names: <radio>/<station>/tracks.json (file → { title, artist }). */
-function names(dir: string): Record<string, { title?: string; artist?: string }> {
-  try { return JSON.parse(readFileSync(join(dir, 'tracks.json'), 'utf8')) as Record<string, { title?: string; artist?: string }>; } catch { return {}; }
+/** Song names: <radio>/<station>/tracks.json (file → { title, artist, album }). */
+function names(dir: string): Record<string, { title?: string; artist?: string; album?: string }> {
+  try { return JSON.parse(readFileSync(join(dir, 'tracks.json'), 'utf8')) as Record<string, { title?: string; artist?: string; album?: string }>; } catch { return {}; }
 }
 
 /** Every station's songs (named) and commercials with lengths: what the broadcast is built from. */
@@ -58,7 +58,8 @@ function playlists(u: Universe): Record<string, StationList> {
     const meta = names(dir);
     const songs = listed(dir, '').map((t) => {
       const m = meta[t.file];
-      return { ...t, title: typeof m?.title === 'string' ? m.title : t.file.replace(/\.[^.]+$/, ''), ...(typeof m?.artist === 'string' ? { artist: m.artist } : {}) };
+      return { ...t, title: typeof m?.title === 'string' ? m.title : t.file.replace(/\.[^.]+$/, ''), ...(typeof m?.artist === 'string' ? { artist: m.artist } : {}),
+        ...(typeof m?.album === 'string' ? { album: m.album } : {}) };
     });
     return [id, { songs, ads: listed(join(dir, ADS), `${ADS}/`) }];
   }));

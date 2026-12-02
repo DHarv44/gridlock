@@ -7,8 +7,9 @@ import { CALLERS, FACTIONS, GANG_CALLERS, GANGS, RESPECT } from '../../shared/pa
 import type { S2C, YouState } from '../../shared/protocol';
 import type { NavCmd } from '../game/input';
 import { Keypad } from './phoneKeypad';
+import type { SnotifyApp } from './snotify';
 
-type Screen = 'home' | 'contacts' | 'messages' | 'read' | 'voicemail' | 'bank' | 'keypad' | 'ring' | 'talk';
+type Screen = 'home' | 'contacts' | 'messages' | 'read' | 'voicemail' | 'bank' | 'keypad' | 'snotify' | 'ring' | 'talk';
 interface Text { from: string; body: string; read: boolean; at: string }
 type Parts = [string, string, number][];
 interface Voicemail { from: string; parts: Parts; heard: boolean; at: string }
@@ -19,6 +20,7 @@ const APPS: { id: Screen; label: string; glyph: string }[] = [
   { id: 'voicemail', label: 'Voicemail', glyph: '◉' },
   { id: 'bank', label: 'Bank', glyph: '$' },
   { id: 'keypad', label: 'Keypad', glyph: '#' },
+  { id: 'snotify', label: 'Snotify', glyph: '♫' },
 ];
 /** A caller as the phone shows them: a gang, a person (packs/calls.ts), in their gang's colour. */
 const gangOf = (id: string) => Object.entries(GANG_CALLERS).find(([, crew]) => crew.includes(id))?.[0] ?? id;
@@ -47,6 +49,8 @@ export class Phone {
   /** Sends answer / decline / dial to the server; `ring` plays the ringtone. */
   send: (m: { t: 'call'; accept: boolean } | { t: 'dial'; gang: string } | { t: 'cheat'; number: string }) => void = () => {};
   private keypad = new Keypad();
+  /** The music app (hud/snotify.ts), set by the game. */
+  snotify: SnotifyApp | null = null;
   ring: () => void = () => {};
   /** A text arrived while the phone was away. */
   onText: (from: string) => void = () => {};
@@ -147,7 +151,11 @@ export class Phone {
     if (this.ringing && (this.ringT -= dt) <= 0) { this.ringT = 3; this.ring(); }
     if (this.screen === 'talk' && this.isOpen && performance.now() > this.talk.until) this.close();
     if (this.isOpen && this.screen === 'bank') this.draw();
+    if (this.isOpen && this.screen === 'snotify' && this.snotify?.tick()) this.draw();
   }
+
+  /** Snotify's music changed (a new song, play/pause): redraw it if it's on screen. */
+  refresh(): void { if (this.isOpen && this.screen === 'snotify') this.draw(); }
 
   private contacts(): string[] {
     const rs = this.you?.rs ?? [];
@@ -167,6 +175,7 @@ export class Phone {
     this.screen = s;
     this.sel = 0;
     if (s === 'read') this.texts[this.reading].read = true;
+    if (s === 'snotify') this.snotify?.reset();
     this.draw();
   }
 
@@ -185,6 +194,7 @@ export class Phone {
     const n = this.count();
     if (c === 'zoomOut') { this.close(); return; } // LB: the phone button puts it away
     if (this.screen === 'keypad' && this.keypad.nav(c)) { this.draw(); return; }
+    if (this.screen === 'snotify' && this.snotify) { if (this.snotify.nav(c)) this.draw(); else this.go('home'); return; }
     if (c === 'back') this.back();
     else if (c === 'ok') this.choose();
     else if (n && (c === 'down' || c === 'right')) { this.sel = (this.sel + 1) % n; this.draw(); }
@@ -194,6 +204,7 @@ export class Phone {
   private back(): void {
     if (this.screen === 'ring') { this.decline(); return; }
     if (this.screen === 'read') this.go('messages');
+    else if (this.screen === 'snotify' && this.snotify?.back()) this.draw();
     else if (this.screen === 'home' || this.screen === 'talk') this.close();
     else this.go('home');
   }
@@ -236,6 +247,8 @@ export class Phone {
       return;
     }
     if (this.screen === 'keypad' && !e.repeat && this.keypad.key(e)) { e.preventDefault(); e.stopPropagation(); this.draw(); return; }
+    // Naming a playlist: the keys type (Snotify takes them).
+    if (this.screen === 'snotify' && this.snotify?.key(e)) { if (e.code === 'Enter' || e.code === 'Escape') this.draw(); return; }
     const map: Record<string, NavCmd> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok', Backspace: 'back' };
     const c = map[e.code];
     if (!c) return;
@@ -290,6 +303,8 @@ export class Phone {
       box.innerHTML = `${head('Harbor Trust')}<div class="ph-balance"><small>Bank balance</small><b>${$(y?.bank ?? 0)}</b></div><div class="ph-balance"><small>Cash on you</small><b>${$(y?.cash ?? 0)}</b></div><p class="ph-empty">Deposit at any ATM or bank. Banked money is safe if you die or get busted.</p>`;
     } else if (s === 'keypad') {
       this.keypad.draw(box, () => this.draw());
+    } else if (s === 'snotify') {
+      this.snotify?.draw(box, () => this.draw());
     } else if (s === 'ring') {
       const g = this.ringing;
       box.innerHTML = `<div class="ph-call"><small>Incoming call</small><b style="color:${gangColor(g)}">${esc(gangName(g))}</b></div><div class="ph-call-btns"></div>`;
