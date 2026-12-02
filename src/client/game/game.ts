@@ -76,6 +76,7 @@ import { TouchControls, vehicleNear } from './touch';
 import { lawUnits, nearestSiren, nearestVendor, ownEngine, signalGlows, trafficEngines } from './ambient';
 import { Ambience } from '../audio/ambience';
 import { VendorMusic } from '../audio/vendorMusic';
+import { VenueMusic, venueAt, venueStation } from '../audio/venueMusic';
 import { FaceTalk } from './faceTalk';
 import { Interact } from './interact';
 import { Jobs } from './jobs';
@@ -129,6 +130,9 @@ export class Game {
   /** The phone's music app (audio/snotify.ts, hud/snotify.ts). */
   private snotify = new Snotify(new URLSearchParams(location.search).has('mute'));
   private soundtrack = new Soundtrack(new URLSearchParams(location.search).has('mute'));
+  /** A strip club's sound system while you're in one (audio/venueMusic.ts); the soundtrack stands down. */
+  private venueMusic = new VenueMusic(new URLSearchParams(location.search).has('mute'));
+  private venueStation: string | null = null;
   /** Background sound on foot: the zones round you, water, people, height (audio/ambience.ts). */
   private ambience: Ambience;
   private you: YouState | null = null;
@@ -523,7 +527,7 @@ export class Game {
     this.radio.update(dt,this.you && this.you.mode !== Mode.Dead ? this.you.vid : 0, this.sound.musicLevel);
     // The soundtrack: each new song from the region you're in (audio/soundtrack.ts).
     const at = this.ownState(1);
-    this.soundtrack.update(this.sound.musicLevel, at ? ZONES[this.map.zoneAt(at.x, at.y)]?.id ?? '' : '');
+    this.soundtrack.update(this.venueStation ? 0 : this.sound.musicLevel,at ? ZONES[this.map.zoneAt(at.x, at.y)]?.id ?? '' : '');
     const clock = formatGameTime(this.gameMinutes);
     this.phone.update(dt, this.you, clock);
     const aboard = this.you?.mode === Mode.Driver || this.you?.mode === Mode.Passenger;
@@ -585,6 +589,9 @@ export class Game {
     trafficEngines(this.store, disp, this.sound, dt);
     const onFoot = !!own && !own.vid && this.you?.mode !== Mode.Dead;
     this.sound.ambience(this.ambience.update(dt, own && up ? { x: up.x, y: up.y, z: upH, f: up.f, onFoot } : null, night, this.store));
+    const venue = onFoot && up ? venueAt(this.map, up) : null;
+    this.venueStation = venue ? venueStation(this.map, venue) : null;
+    this.venueMusic.update(dt, this.venueStation, this.sound.musicLevel, this.snotify.playing);
     this.stage.render();
     // Call bubbles hang beside your head (upstairs: over your building, at your floor's height).
     this.talk.update(this.stage.camera, own && up ? { x: up.x, h: upH + own.alt + 2.9, y: up.y } : null);
@@ -755,6 +762,7 @@ export class Game {
     this.inspector.remove();
     this.running = false;
     this.soundtrack.stop();
+    this.venueMusic.stop();
     this.conn.close();
     this.onLeave();
   }
