@@ -1,6 +1,6 @@
 // Cheat codes: dial them on the phone's keypad (server systems/cheats.ts runs the commands). The area
 // code spells what it does on a phone's letters: HEL(th) 435, CSH 274, GUN 486, GOD 463, COP 267,
-// FIX 349, WAY 929, SUN 786, CAR 227.
+// FIX 349, WAY 929, SUN 786, SKY 759, CAR 227.
 export const CHEATS: Record<string, string> = {
   '435-555-0100': 'heal',
   '274-555-0100': 'money 10000',
@@ -16,6 +16,11 @@ export const CHEATS: Record<string, string> = {
   '786-555-1200': 'time 12:00',
   '786-555-1900': 'time 19:00',
   '786-555-0000': 'time 0:00',
+  '759-555-0100': 'weather clear',
+  '759-555-0200': 'weather cloudy',
+  '759-555-0300': 'weather rain',
+  '759-555-0400': 'weather storm',
+  '759-555-0500': 'weather fog',
   '227-555-0101': 'car sports',
   '227-555-0102': 'car supercar',
   '227-555-0103': 'car muscle',

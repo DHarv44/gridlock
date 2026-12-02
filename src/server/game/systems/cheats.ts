@@ -10,6 +10,7 @@ import { giveWeapon, spawnVehicle, unseatPed } from '../factory';
 import type { World } from '../world';
 import { addHeat, clearHeat } from './wanted';
 import { fixPart } from './mechanic';
+import { setWeather } from './weather';
 
 interface Cheat { args: string; about: string; run: (w: World, pl: Player, me: Ped, a: string[]) => string }
 
@@ -77,6 +78,8 @@ const COMMANDS: Record<string, Cheat> = {
     w.gameMinutes = Number(m[1]) * 60 + Number(m[2] ?? 0);
     return `It's ${m[1].padStart(2, '0')}:${(m[2] ?? '00')}.`;
   } },
+  weather: { args: '<clear | cloudy | rain | storm | fog>', about: 'Change the weather.', run: (w, _pl, _me, [k]) =>
+    setWeather(w, (k ?? '').toLowerCase()) ? `The weather turns: ${k.toLowerCase()}.` : 'Usage: weather <clear | cloudy | rain | storm | fog>' },
   tp: { args: '[place | district | x y]', about: 'Teleport: to your map waypoint, or a place, district or point.', run: (w, pl, me, a) => {
     const goal = target(w, pl, a);
     if (typeof goal === 'string') return goal;

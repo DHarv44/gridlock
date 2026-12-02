@@ -182,6 +182,12 @@ export class Interiors {
     this.floor = { key, group };
   }
 
+  /** The room that's open (roof off) round you, if any: rain stays out of it (render/weather.ts). */
+  openRoom(): { x0: number; y0: number; x1: number; y1: number } | null {
+    if (this.open < 0) return null;
+    return this.city.interiors.find((x) => x.building === this.open)?.room ?? null;
+  }
+
   /** Vault doors blown open (interior indexes) are gone until the vault shuts again. */
   setVaults(open: number[]): void {
     for (const [k, g] of this.vaultDoors) g.visible = !open.includes(k);

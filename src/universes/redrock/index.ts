@@ -69,6 +69,9 @@ export const REDROCK: Universe = {
     // Real land in open country: rolling prairie, mesas and canyons in the badlands; the towns
     // stand on the flat.
     terrain: { scale: 0.9 },
+    // High desert: clear skies most days, a thunderstorm off the plains now and then, and dust
+    // blowing in (its 'fog').
+    climate: { odds: { clear: 8, cloudy: 2, storm: 0.7, fog: 0.8 }, fog: '#c2a47c' },
     // The railroad: one track down the middle of an east-west street (a Front Street), a depot in
     // each town it passes; a locomotive at each end of the train, two coaches between.
     railway: { style: 'grade', axis: 'h', at: 0.55, offset: 0, stationEvery: 3, trains: 1, cars: 4, car: 'coach', ends: 'locomotive',

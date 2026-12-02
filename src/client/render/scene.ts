@@ -1,11 +1,14 @@
 // three.js scene, lights and the day/night cycle. World (x, y) maps to three (x, height, y).
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import type { Sky } from '../../shared/world/weather';
 
 export type Quality = 'high' | 'medium' | 'low';
 
 export interface Lighting {
   night: number;          // 0 day .. 1 full night
+  /** How dark it is for lights to come on: night, or a dark sky by day (applyWeather). */
+  gloom: number;
   hour: number;
 }
 
@@ -20,6 +23,9 @@ const AMBIENT_DAY = new THREE.Color('#cfe0ff');
 const AMBIENT_NIGHT = new THREE.Color('#7d90c8');
 const GROUND_DAY = new THREE.Color('#4a4438');
 const GROUND_NIGHT = new THREE.Color('#2a2c3a');
+const OVERCAST_DAY = new THREE.Color('#8f979e');
+const OVERCAST_NIGHT = new THREE.Color('#0b0e14');
+const FLASH = new THREE.Color('#dfe6ff');
 
 /** The lens (vertical field of view, degrees) on a screen wider than tall. */
 const FOV = 50;
@@ -40,7 +46,8 @@ export class Stage {
   readonly sun = new THREE.DirectionalLight('#fff4e0', 2.2);
   readonly hemi = new THREE.HemisphereLight('#cfe0ff', '#4a4438', 1.1);
   readonly flash: THREE.PointLight[] = [];
-  readonly lighting: Lighting = { night: 0, hour: 12 };
+  readonly lighting: Lighting = { night: 0, hour: 12, gloom: 0 };
+  private overcast = new THREE.Color();
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -163,6 +170,31 @@ export class Stage {
     this.renderer.setClearColor(sky);
     this.renderer.toneMappingExposure = 1.05 + night * 0.25;
     this.scene.environmentIntensity = 0.15 + day * 0.65;
+  }
+
+  /** After setTime: the weather over it (shared/world/weather.ts). Cloud hides the sun and greys
+   *  the sky; fog closes in round the camera (`dust`: its colour, a desert's); a lightning `flash`
+   *  lights everything blue-white for a moment. Sets `lighting.gloom`. */
+  applyWeather(s: Sky, flash: number, dust: THREE.Color | null): void {
+    const n = this.lighting.night, grey = Math.max(s.cloud, s.fog);
+    this.sun.intensity *= 1 - 0.88 * s.cloud;
+    this.hemi.intensity += (0.3 * s.cloud - 0.15 * s.rain) * (1 - n);
+    this.scene.environmentIntensity *= 1 - 0.5 * s.cloud;
+    const fog = this.scene.fog as THREE.Fog;
+    this.overcast.lerpColors(OVERCAST_DAY, OVERCAST_NIGHT, n);
+    if (dust) this.overcast.lerp(dust, s.fog * (1 - n));
+    fog.color.lerp(this.overcast, grey);
+    // Fog as how thick it is: the camera's height sets how near it closes in (the ground under you
+    // shows through it, the streets round the edge of the screen fade into it).
+    const h = this.camera.position.y, d0 = 1 / 500 + (1 / (h * 0.35) - 1 / 500) * s.fog, d1 = 1 / 900 + (1 / (h * 2) - 1 / 900) * s.fog;
+    fog.near = 1 / d0; fog.far = 1 / d1;
+    if (flash > 0) {
+      this.hemi.intensity += flash * 2.6;
+      this.hemi.color.lerp(FLASH, flash);
+      fog.color.lerp(FLASH, flash * 0.5);
+    }
+    this.renderer.setClearColor(fog.color);
+    this.lighting.gloom = Math.max(n, Math.min(0.7, 0.35 * s.cloud + 0.3 * s.storm + 0.35 * s.fog));
   }
 
   render(): void {

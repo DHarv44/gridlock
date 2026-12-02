@@ -17,6 +17,7 @@ import { allFresh, onRims, packParts } from '../../../shared/sim/parts';
 import { STEAM_FROM } from './overheat';
 import { shownName } from '../professions';
 import { groundOf, isWayStrip, LEVEL_BAND } from '../../../shared/world/levels';
+import { weatherWire } from './weather';
 
 const a2 = (v: number) => Math.round(v * 100) / 100;
 
@@ -138,7 +139,7 @@ export function buildSnapshot(w: World, pl: Player): S2C {
   w.traceStep?.(pl.pid, 'Compare entity changes');
   const { changed, kept } = delta(pl, e);
   w.traceStep?.(pl.pid, 'Build player state');
-  return { t: 's', st: Math.round(w.time * 1000), ack: pl.ack, gt: Math.round(w.gameMinutes * 10) / 10, you: youState(w, pl, me), e: changed, k: kept, fx, names };
+  return { t: 's', st: Math.round(w.time * 1000), ack: pl.ack, gt: Math.round(w.gameMinutes * 10) / 10, wx: weatherWire(w), you: youState(w, pl, me), e: changed, k: kept, fx, names };
 }
 
 /** Splits entities into changed (sent in full) and unchanged (sent as ids only). */

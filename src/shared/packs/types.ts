@@ -649,6 +649,15 @@ export interface WorldSpec {
   /** A hand-made map (shared/world/mapTypes.ts): the city is built from it instead of generated
    *  (roads and buildings at any angle, real places where they belong). */
   map?: import('../world/mapTypes').AuthoredMap;
+  /** What the weather does (shared/world/weather.ts); without it, always fair. */
+  climate?: ClimateSpec;
+}
+
+/** A place's weather: how often each kind of spell comes round (relative odds), and the colour of
+ *  its fog (a desert's is dust). Fog comes mostly in the early morning. */
+export interface ClimateSpec {
+  odds: Partial<Record<import('../world/weather').WeatherKind, number>>;
+  fog?: string;
 }
 
 /** A railway along one road line. 'elevated': on a viaduct over the street (a city's L), on its own

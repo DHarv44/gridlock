@@ -28,7 +28,9 @@ export const DALLAS: Universe = {
   id: 'dallas',
   name: 'Dallas 1930',
   blurb: 'Proof of concept: West Dallas, the Trinity and downtown in 1930, on a hand-made map.',
-  world: { size: 1600, margin: 40, edge: 'cliffs', river: null, ground: '#b2a27e', modern: true, map: WEST_DALLAS },
+  world: { size: 1600, margin: 40, edge: 'cliffs', river: null, ground: '#b2a27e', modern: true, map: WEST_DALLAS,
+    // North Texas: hot and fair mostly, grey spells, rain and the odd violent spring storm.
+    climate: { odds: { clear: 6, cloudy: 3, rain: 1.5, storm: 0.8, fog: 0.4 } } },
   vehicles: VEHICLES,
   zones: ZONES,
   districts: DISTRICTS,

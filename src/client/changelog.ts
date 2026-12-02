@@ -4,6 +4,14 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 27, date: '2026-12-02', title: 'Weather', items: [
+    'The weather changes every few minutes: clear, cloudy, rain, storms and fog, drifting from one into the next. Everyone in the game sees the same sky.',
+    'Clouds dull the sun and soften the shadows. Rain slants down round you (not indoors). Storms bring heavy rain, wind and lightning.',
+    'Fog rolls in mostly in the early morning, and the streets round you fade into it.',
+    'Street lamps, signs and headlights come on under a dark sky, not just at night.',
+    'Each place has its own weather: Bayhaven gets sea fog and rain, Redrock is mostly clear with dust blowing in and the odd thunderstorm, Dallas gets spring storms.',
+    'Cheats: dial 759-555-0100 for clear, 0200 cloudy, 0300 rain, 0400 storm and 0500 fog.',
+  ] },
   { id: 26, date: '2026-12-02', title: 'Take a seat', items: [
     'Chairs, stools, couches and booths can be sat on: stand by a free one and press E. Move to get up again.',
     'Sitting at the stage you can still make it rain.',

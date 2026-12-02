@@ -27,6 +27,7 @@ import { updateBurnouts } from './game/systems/burnout';
 import { updateOverheat } from './game/systems/overheat';
 import { devTeleport } from './game/systems/ways';
 import { towStatus, updateTowing } from './game/systems/towing';
+import { tickWeather } from './game/systems/weather';
 import { callCar, ensureOwned, updateDeliveries } from './game/systems/carDelivery';
 import { updateBuses } from './game/systems/buses';
 import { updateTrains } from './game/systems/trains';
@@ -594,6 +595,7 @@ export class Room {
     updateAi(w, DT, traceWalk);
     mark?.('NPC AI');
     updateTowing(w, DT);
+    tickWeather(w, DT);
     mark?.('Towing');
     w.traceStep?.('room', 'Pedestrian movement');
     updateNpcPeds(w, DT);

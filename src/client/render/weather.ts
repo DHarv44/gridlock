@@ -1,0 +1,133 @@
+// The weather you see (shared/world/weather.ts; the server picks it): rain falling round the camera,
+// slanting in the wind, and in a storm lightning lighting up the whole city for a moment. Cloud,
+// fog and the light under them are the Stage's (render/scene.ts applyWeather).
+import * as THREE from 'three';
+import { skyOf, type Sky } from '../../shared/world/weather';
+
+/** Raindrops at the heaviest (a storm); lighter rain draws fewer of them. */
+const DROPS = 9000;
+/** How fast a drop falls (m/s), and how long a streak it draws (m). */
+const FALL = 30, STREAK = 2.8;
+/** The wind a storm blows the rain along (m/s, on x and y); plain rain gets less of it. */
+const GUST = [7, 3] as const;
+
+const vertex = /* glsl */ `
+  attribute vec3 seed;
+  attribute float tip;
+  uniform float uTime, uTop, uSpeed, uLen;
+  uniform vec2 uFocus, uHalf, uWind;
+  uniform vec4 uRoom;
+  varying float vA;
+  void main() {
+    vec2 span = uHalf * 2.0;
+    // Fixed in the world, wrapped round the camera as it moves.
+    vec2 base = uFocus + (fract(seed.xy - uFocus / span) - 0.5) * span;
+    float fallT = uTop / uSpeed;
+    float ph = fract(seed.z - uTime / fallT);
+    float since = (1.0 - ph) * fallT;
+    vec2 at = base + uWind * since;
+    // The streak leans further than the drop drifts, so straight down the camera it still reads as rain.
+    vec3 v = normalize(vec3(uWind.x * 2.5, -uSpeed, uWind.y * 2.5));
+    vec3 p = vec3(at.x, ph * uTop, at.y) - v * uLen * tip;
+    // None inside the room you're in (its roof is off to show you inside).
+    bool inRoom = at.x > uRoom.x && at.x < uRoom.z && at.y > uRoom.y && at.y < uRoom.w;
+    vA = inRoom ? 0.0 : (1.0 - tip * 0.85);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+  }`;
+const fragment = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uAlpha;
+  varying float vA;
+  void main() {
+    if (vA <= 0.0) discard;
+    gl_FragColor = vec4(uColor, uAlpha * vA);
+  }`;
+
+const NOWHERE = new THREE.Vector4(1e9, 1e9, -1e9, -1e9);
+
+export class WeatherView {
+  /** What the sky's doing now. */
+  readonly sky: Sky = { cloud: 0, rain: 0, storm: 0, fog: 0 };
+  /** A lightning flash (0..1), as it lights the city. */
+  flash = 0;
+  private wire: [number, number, number] = [0, 0, 1];
+  private shown: [number, number, number] = [0, 0, 1];
+  private mesh: THREE.LineSegments;
+  private mat: THREE.ShaderMaterial;
+  private clock = 0;
+  /** Seconds to the next lightning strike, and where in a strike's flickers we are. */
+  private nextStrike = 8;
+  private strike = -1;
+
+  constructor(scene: THREE.Scene) {
+    const seed = new Float32Array(DROPS * 6), tip = new Float32Array(DROPS * 2);
+    for (let i = 0; i < DROPS; i++) {
+      const sx = Math.random(), sy = Math.random(), sz = Math.random();
+      seed.set([sx, sy, sz, sx, sy, sz], i * 6);
+      tip[i * 2 + 1] = 1;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(DROPS * 6), 3));
+    geo.setAttribute('seed', new THREE.BufferAttribute(seed, 3));
+    geo.setAttribute('tip', new THREE.BufferAttribute(tip, 1));
+    this.mat = new THREE.ShaderMaterial({
+      vertexShader: vertex, fragmentShader: fragment, transparent: true, depthWrite: false,
+      uniforms: {
+        uTime: { value: 0 }, uTop: { value: 40 }, uSpeed: { value: FALL }, uLen: { value: STREAK },
+        uFocus: { value: new THREE.Vector2() }, uHalf: { value: new THREE.Vector2(60, 60) }, uWind: { value: new THREE.Vector2() },
+        uRoom: { value: NOWHERE.clone() }, uColor: { value: new THREE.Color('#c8d4e0') }, uAlpha: { value: 0.5 },
+      },
+    });
+    this.mesh = new THREE.LineSegments(geo, this.mat);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 5;
+    this.mesh.visible = false;
+    scene.add(this.mesh);
+  }
+
+  /** The weather from the server's snapshot (`wx`): spell from, spell to, how far between. */
+  set(wx: [number, number, number] | undefined): void { if (wx) this.wire = wx; }
+
+  /** Each frame: the rain over the ground in view (`vr`), from just under the camera (`camH` up),
+   *  kept out of the open `room`. */
+  update(dt: number, vr: { x0: number; y0: number; x1: number; y1: number }, camH: number, night: number,
+    room: { x0: number; y0: number; x1: number; y1: number } | null): void {
+    this.clock += dt;
+    // Ease toward the server's word, so a snapshot's step isn't seen.
+    const [f, t, k] = this.wire, s = this.shown;
+    if (s[0] !== f || s[1] !== t) { s[0] = f; s[1] = t; s[2] = k; }
+    s[2] += Math.max(-dt / 2, Math.min(dt / 2, k - s[2]));
+    skyOf(s[0], s[1], s[2], this.sky);
+    this.lightning(dt);
+    const rain = this.sky.rain, u = this.mat.uniforms;
+    this.mesh.visible = rain > 0.01;
+    if (!this.mesh.visible) return;
+    this.mesh.geometry.setDrawRange(0, 2 * Math.floor(DROPS * rain));
+    u.uTime.value = this.clock;
+    u.uTop.value = Math.max(8, Math.min(60, camH * 0.8));
+    u.uFocus.value.set((vr.x0 + vr.x1) / 2, (vr.y0 + vr.y1) / 2);
+    u.uHalf.value.set((vr.x1 - vr.x0) / 2 + 6, (vr.y1 - vr.y0) / 2 + 6);
+    const gust = 0.35 + 0.65 * this.sky.storm;
+    u.uWind.value.set(GUST[0] * gust, GUST[1] * gust);
+    u.uAlpha.value = (0.45 + 0.3 * rain) * (1 - 0.4 * night) + this.flash * 0.4;
+    if (room) u.uRoom.value.set(room.x0, room.y0, room.x1, room.y1); else u.uRoom.value.copy(NOWHERE);
+  }
+
+  /** A storm throws lightning every so often: two or three quick flickers, then dark again. */
+  private lightning(dt: number): void {
+    const storm = this.sky.storm;
+    if (this.strike >= 0) {
+      this.strike += dt;
+      const s = this.strike;
+      this.flash = s < 0.07 ? 1 : s < 0.14 ? 0.15 : s < 0.22 ? 0.75 : s < 0.6 ? 0.75 * (1 - (s - 0.22) / 0.38) : 0;
+      if (s >= 0.6) { this.strike = -1; this.flash = 0; }
+      return;
+    }
+    this.flash = 0;
+    if (storm < 0.5) return;
+    this.nextStrike -= dt;
+    if (this.nextStrike > 0) return;
+    this.strike = 0;
+    this.nextStrike = 5 + Math.random() * 16 / storm;
+  }
+}

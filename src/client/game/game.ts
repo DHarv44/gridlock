@@ -80,6 +80,9 @@ import { VendorMusic } from '../audio/vendorMusic';
 import { VenueMusic, venueAt, venueStation } from '../audio/venueMusic';
 import { FaceTalk } from './faceTalk';
 import { SeatPrompt } from './seats';
+import { WeatherView } from '../render/weather';
+import { Color } from 'three';
+import { WORLD } from '../../shared/world/worldSpec';
 import { Interact } from './interact';
 import { Jobs } from './jobs';
 import { Predictor } from './predict';
@@ -119,6 +122,9 @@ export class Game {
   private talk: Talk;
   private faceTalk: FaceTalk;
   private seats: SeatPrompt;
+  private weather: WeatherView;
+  /** A desert's fog is blown dust (WorldSpec.climate.fog). */
+  private dust = WORLD.climate?.fog ? new Color(WORLD.climate.fog) : null;
   private crosshair: Crosshair;
   private gas: GasStations;
   private interiors: Interiors;
@@ -197,6 +203,7 @@ export class Game {
     this.talk = new Talk(this.hud.root, this.sound);
     this.faceTalk = new FaceTalk(this.store, this.talk);
     this.seats = new SeatPrompt(city, this.store);
+    this.weather = new WeatherView(this.stage.scene);
     this.crosshair = new Crosshair(this.hud.root);
     // A call on your cell: the handset shows who's on the line while they talk.
     this.talk.onLine = (who, via) => { if (via === 'cell') this.phone.line(who); };
@@ -436,6 +443,7 @@ export class Game {
         this.store.ingest(m.st, m.e, m.k, m.names);
         this.refreshInspection();
         this.gameMinutes = m.gt;
+        this.weather.set(m.wx);
         this.you = m.you;
         this.predict.reconcile(m.you, m.ack);
         this.net.snapshot(this.predict.pulled);
@@ -579,20 +587,25 @@ export class Game {
     // Dev hook: window.__forceTime = minutes previews any time of day locally.
     const forced = (window as unknown as { __forceTime?: number }).__forceTime;
     this.stage.setTime(forced ?? this.gameMinutes, this.cam.x, this.cam.y);
+    // The weather over it (render/weather.ts): rain, lightning, cloud and fog, kept out of the room you're in.
+    this.weather.update(dt, vr, this.stage.camera.position.y, this.stage.lighting.night, this.interiors.openRoom());
+    this.stage.applyWeather(this.weather.sky, this.weather.flash, this.dust);
     const night = this.stage.lighting.night;
+    // Lamps, lit signs and headlights come on in the dark: at night, or under a black sky by day.
+    const lit = this.stage.lighting.gloom;
     this.buildingUniforms.uNight.value = night;
-    signalGlows(this.props, this.store, this.fx.glow, night, vr);
-    this.storefronts.putGlows(this.fx.glow, night, vr);
+    signalGlows(this.props, this.store, this.fx.glow, lit, vr);
+    this.storefronts.putGlows(this.fx.glow, lit, vr);
     // Tag: a red ring pulsing under whoever's it.
     const it = this.itSpot();
     if (it) this.fx.glow.put(it.x, it.y, 0.09, 3.2 + Math.sin(performance.now() / 160) * 0.7, 1, 0, 1, 0.12, 0.08, 0.7);
-    this.gas.putGlows(this.fx.glow, night, vr);
+    this.gas.putGlows(this.fx.glow, lit, vr);
     // Up on a roof you're outside: the building stays whole under you.
     if (own && up) this.interiors.update(up.x, up.y, !own.vid && own.alt < 0.5, isWayStrip(up.f) ? 0 : up.f);
-    this.interiors.putGlows(this.fx.glow, night);
+    this.interiors.putGlows(this.fx.glow, lit);
     this.view.carTags = this.carTags();
     this.view.myAim = this.input.scoped;
-    this.view.sync(this.store, dt, own, this.tags(), night, vr);
+    this.view.sync(this.store, dt, own, this.tags(), lit, vr);
     const sq = this.view.skids.squeal;
     this.sound.tyres(sq.k, sq.x, sq.y);
     this.fx.update(dt);
