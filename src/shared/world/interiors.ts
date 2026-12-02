@@ -10,6 +10,7 @@ import { plainLayout } from './buildingUse';
 import { furnish, GENERIC, type GenericLayout } from './genericInteriors';
 import { CORR, floorsFor, type UpperFloor, upperFloors } from './floors';
 import { type Stairwell, stairPlan, stairwell } from './stairs';
+import { addRoofStair } from './roofStairs';
 
 export type PropKind = 'counter' | 'shelf' | 'table' | 'booth' | 'bar' | 'rack' | 'desk' | 'stool' | 'dance' | 'bench' | 'bars'
   | 'lift' | 'stairs' | 'bed' | 'step' | 'stepDown' | 'rail' | 'nosing' | 'nosingDown' | 'piano' | 'slots'
@@ -81,7 +82,17 @@ function frame(lot: Lot) {
   return { along, W, D, rect, point, inward, b };
 }
 
+/** A walk-in ground floor, with stairs to the roof when the building's tall enough (world/roofStairs.ts). */
 function build(place: Place, property: boolean, building: number, lot: Lot, layout: InteriorLayout): Interior | null {
+  const i = buildRoom(place, property, building, lot, layout);
+  if (i && !INTERIOR_PLANS[layout]) {
+    const F = frame(lot);
+    addRoofStair(i, lot.building!, F, F.along ? place.x - F.b.x0 : place.y - F.b.y0);
+  }
+  return i;
+}
+
+function buildRoom(place: Place, property: boolean, building: number, lot: Lot, layout: InteriorLayout): Interior | null {
   const F = frame(lot);
   const plan = INTERIOR_PLANS[layout], generic = GENERIC.has(layout);
   if (F.W < (generic ? 6 : 7) || F.D < (generic ? 5 : 6) || (plan && (F.W < plan.w || F.D < plan.d))) return null;

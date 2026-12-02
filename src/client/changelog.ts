@@ -4,6 +4,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 21, date: '2026-12-02', title: 'Stairs to the roof', items: [
+    'Every building two storeys or taller that isn\'t a house now has stairs in a back corner, up to a door on the roof.',
+    'Walk in off the street and up onto the roof, or land a helicopter up there and take the stairs down.',
+  ] },
   { id: 20, date: '2026-12-02', title: 'People have lives off the clock', items: [
     'When they\'re not working, people run errands (the corner store, the bank, the gas station) and go out: the diner, a bar or club, the casino, or a park or plaza.',
     'Anyone whose park or plaza is by the sea mostly ends up on the beach, and they stay there a while where you can see them.',

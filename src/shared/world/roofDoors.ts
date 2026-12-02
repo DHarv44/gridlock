@@ -37,7 +37,8 @@ function topAt(ms: Mass[], x: number, y: number, m = 0): Mass | undefined {
 export function roofDoors(city: City): RoofDoor[] {
   const out: RoofDoor[] = [];
   city.interiors.forEach((i, k) => {
-    const n = i.floors.length, s = n ? stairwellOn(i, n) : undefined;
+    // The top floor's stairwell; a building with only stairs to the roof (world/roofStairs.ts), the ground floor's.
+    const n = i.floors.length, s = stairwellOn(i, n);
     const b = city.buildings[i.building];
     if (!s?.roof || !b || b.obb || b.kind === 'house') return;
     const ms = massesFor(b, city.seed, i.building);
