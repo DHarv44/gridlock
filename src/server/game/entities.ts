@@ -1,6 +1,6 @@
 // Runtime entity records for the server simulation.
 import type { CharLook, PedArchetype, VehicleSpec } from '../../shared/packs';
-import type { InputMsg, Mode } from '../../shared/protocol';
+import type { InputMsg, Mode, PlayerNet } from '../../shared/protocol';
 import type { Body, Controls } from '../../shared/sim/physics';
 
 export interface HeldWeapon { w: number; ammo: number; clip: number }
@@ -202,6 +202,12 @@ export interface Player {
   ack: number;
   /** Ticks in a row with no input from this player waiting (systems/players.ts holds them a moment). */
   starved?: number;
+  /** Since their last ping: ticks held waiting for a late input, and ticks run on their last input
+   *  after giving up waiting (systems/players.ts; reported in the room's performance sample). */
+  held?: number;
+  stale?: number;
+  /** Their connection as last reported (with their ping) and as the room saw it. */
+  net?: PlayerNet;
   cash: number;
   /** Banked money: kept through death and arrest; purchases use it after cash. */
   bank: number;

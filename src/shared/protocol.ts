@@ -50,7 +50,25 @@ export type C2S =
    *  card indexes, `s` a name (a bet, a cheat); `bets`: several at once (roulette: [kind, number,
    *  amount] each, all on one spin). */
   | { t: 'table'; op: string; table?: number; n?: number; m?: number; k?: number[]; s?: string; bets?: [string, number, number][] }
-  | { t: 'ping'; ts: number };
+  /** `net`: how the connection has been for this player since their last ping (client/net/netStats.ts). */
+  | { t: 'ping'; ts: number; net?: NetReport };
+
+/** A player's side of the connection over the last couple of seconds, sent with their ping. */
+export interface NetReport {
+  /** Round trip (ms, smoothed) and how far behind the others are drawn (ms, interpolation delay). */
+  rtt: number; delay: number;
+  /** Their own car or ped pulled back by the server's word: the largest pull (m) and how many over 0.5 m. */
+  snap: number; snaps: number;
+  /** The longest the browser went without sending an input (ms; a long frame or a stall). */
+  stall: number;
+  /** The longest wait between snapshots arriving (ms). */
+  gap: number;
+}
+
+/** A player's connection as the room saw it over the last report: their NetReport, plus the ticks
+ *  the server held them waiting for late inputs (`held`) and ran them on their last input once it
+ *  gave up waiting (`stale`). */
+export interface PlayerNet extends NetReport { name: string; held: number; stale: number }
 
 /** How a spoken exchange reaches you: down a payphone's line, a cell's, or face to face. */
 export type TalkVia = 'payphone' | 'cell' | 'face';
@@ -140,6 +158,8 @@ export interface RoomPerformance {
   /** Longest phase within this reporting interval's slowest tick. */
   worstPhase?: { name: string; ms: number };
   tickHz: number; meanMs: number; worstMs: number; heapMiB: number; peds: number; vehicles: number;
+  /** Each player's latest connection report. */
+  net?: PlayerNet[];
 }
 
 export type S2C =

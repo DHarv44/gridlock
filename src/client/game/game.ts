@@ -35,6 +35,7 @@ import { Minimap } from '../hud/minimap';
 import { JobRoute, type Mark, Waypoint } from './waypoint';
 import { Pane } from '../hud/pane';
 import type { Connection } from '../net/connection';
+import { NetStats } from '../net/netStats';
 import { EntityStore } from '../net/entities';
 import { ChaseCamera } from '../render/camera';
 import { CityMeshes } from '../render/cityMeshes';
@@ -88,6 +89,7 @@ export class Game {
   private hud = new Hud();
   private inspector = new InspectionPanel();
   private performancePanel = new PerformancePanel(this.hud.root);
+  private net = new NetStats();
   private selected: InspectionTarget | null = null;
   private inspectAfter = 0;
   private radar: Minimap;
@@ -125,6 +127,7 @@ export class Game {
   private chatting = false;
 
   constructor(private conn: Connection, private myId: number, private code: string, seed: number, private onLeave: () => void) {
+    conn.report = () => this.net.report(conn.rtt, this.store.delay);
     const city = generateCity(seed);
     installWays(city.ways);
     installTerrain(city.terrain);
@@ -340,6 +343,7 @@ export class Game {
         this.gameMinutes = m.gt;
         this.you = m.you;
         this.predict.reconcile(m.you, m.ack);
+        this.net.snapshot(this.predict.pulled);
         routeFx(m.fx, this.fx, this.sound, this.store, this.cam, (pid) => this.view.swing(pid), m.you.pid, (pid) => this.view.muzzle(pid));
         break;
       case 'players': this.players = m.list; this.jobs.players = m.list; break;
@@ -416,6 +420,7 @@ export class Game {
     this.predict.obstacles = vehicleObstacles(this.store, own.x, own.y, this.you.vid, vt >= 0 && floats(VEHICLES[vt]), obstacleLead(this.conn.rtt, this.store.delay));
     this.predict.apply(msg);
     this.conn.send({ t: 'in', i: [msg] });
+    this.net.input();
   }
 
   /** `ts`: the frame's own time from requestAnimationFrame, on the display's beat. Timing frames

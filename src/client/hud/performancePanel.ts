@@ -1,7 +1,16 @@
 import type { WebGLInfo } from 'three';
-import { SNAP_EVERY, TICK_HZ, type RoomPerformance } from '../../shared/protocol';
+import { type PlayerNet, SNAP_EVERY, TICK_HZ, type RoomPerformance } from '../../shared/protocol';
 
 const KEY = 'gridlock.performance';
+
+/** One player's connection: ping, how far behind they see the others, how far the server pulled
+ *  them back (and how often), the longest their browser went quiet on inputs, the longest wait for a
+ *  snapshot, and the ticks the server held them for a late input or ran them on a stale one. */
+function netLine(n: PlayerNet): string {
+  return `  ${n.name.padEnd(14).slice(0, 14)} ping ${n.rtt} · behind ${n.delay} ms · pulled ${n.snap.toFixed(1)} m`
+    + `${n.snaps ? ` (${n.snaps}×)` : ''} · input gap ${n.stall} ms · snapshot gap ${n.gap} ms`
+    + `${n.held || n.stale ? ` · held ${n.held} · stale ${n.stale} ticks` : ''}`;
+}
 
 export class PerformancePanel {
   private panel = document.createElement('pre');
@@ -88,6 +97,7 @@ export class PerformancePanel {
       ...(room && slowest?.worstPhase && slowest.worstMs >= 1000 / TICK_HZ
         ? [`Slowest tick  ${slowest.worstPhase.name} took ${slowest.worstPhase.ms} ms of ${slowest.worstMs} ms`] : []),
       ...(room ? [`Room JS heap  ${room.heapMiB} MiB · ${room.peds} people · ${room.vehicles} vehicles`] : []),
+      ...(room?.net?.length ? ['Players (last 2 s)', ...room.net.map(netLine)] : []),
     ].join('\n');
     this.start = now;
     this.frames = this.worst = this.snapshots = 0;

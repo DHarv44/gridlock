@@ -50,7 +50,9 @@ export function processPlayers(w: World, dt: number): void {
     const count = n > 8 ? n - 2 : n > 2 ? 2 : Math.min(1, n);
     if (count === 0) {
       pl.starved = (pl.starved ?? 0) + 1;
-      if (pl.starved > HOLD_TICKS) {
+      if (pl.starved <= HOLD_TICKS) pl.held = (pl.held ?? 0) + 1;
+      else {
+        pl.stale = (pl.stale ?? 0) + 1;
         const stale = [...pl.last] as InputMsg;
         stale[6] &= ~EDGE_BUTTONS;
         applyInput(w, pl, p, stale, dt);

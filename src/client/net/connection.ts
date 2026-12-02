@@ -1,6 +1,6 @@
 // WebSocket connection to the game server.
 import { type CharacterSave, UNIVERSE } from '../../shared/packs';
-import { type C2S, PROTOCOL_VERSION, type S2C } from '../../shared/protocol';
+import { type C2S, type NetReport, PROTOCOL_VERSION, type S2C } from '../../shared/protocol';
 import { saveProgress } from '../lobby/characterStore';
 
 export class Connection {
@@ -9,6 +9,8 @@ export class Connection {
   private handlers = new Set<(m: S2C) => void>();
   onClose: (reason: string) => void = () => {};
   rtt = 0;
+  /** How the connection has been since the last ping (net/netStats.ts), sent with each one. */
+  report?: () => NetReport;
 
   /** `who` is the player's character (from this browser's storage) or a guest name. */
   constructor(who: CharacterSave | string, room: string, create: boolean, mode?: string, resume = false) {
@@ -17,7 +19,7 @@ export class Connection {
     this.ws.onopen = () => {
       const id = typeof who === 'string' ? { name: who } : { name: who.name, char: who };
       this.send({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, room, create, mode, resume, ...id });
-      this.pingTimer = setInterval(() => this.send({ t: 'ping', ts: performance.now() }), 2000);
+      this.pingTimer = setInterval(() => this.send({ t: 'ping', ts: performance.now(), net: this.report?.() }), 2000);
     };
     this.ws.onmessage = (ev) => {
       const m = JSON.parse(ev.data as string) as S2C;

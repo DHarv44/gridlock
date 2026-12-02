@@ -29,6 +29,8 @@ export class Predictor {
   /** Visual error offset that decays after corrections. */
   errX = 0;
   errY = 0;
+  /** How far the last snapshot pulled you from where you were predicted (m; 0 on getting in or out). */
+  pulled = 0;
 
   /** Other vehicles where they're drawn (set by the game each tick): the predicted car or ped stops
    *  at them instead of running into them until the server pulls it back out. */
@@ -134,6 +136,7 @@ export class Predictor {
   }
 
   reconcile(you: YouState, ack: number): void {
+    this.pulled = 0;
     const predictable = you.mode === Mode.Foot || you.mode === Mode.Driver;
     const changed = you.mode !== this.mode || you.vt !== this.vtype || !this.active;
     this.mode = you.mode;
@@ -158,7 +161,8 @@ export class Predictor {
       return;
     }
     const ex = beforeX - b.x, ey = beforeY - b.y;
-    if (Math.hypot(ex, ey) > 6) { this.errX = 0; this.errY = 0; copyBody(this.prev, b); return; }
+    this.pulled = Math.hypot(ex, ey);
+    if (this.pulled > 6) { this.errX = 0; this.errY = 0; copyBody(this.prev, b); return; }
     this.errX += ex; this.errY += ey;
     this.prev.x -= ex; this.prev.y -= ey;
   }

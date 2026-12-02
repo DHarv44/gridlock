@@ -1,6 +1,6 @@
 // A room: one shared city, up to RULES.maxPlayers players, its own fixed-rate simulation.
 import { RADIO, RULES, UNIVERSE, VEHICLES } from '../shared/packs';
-import { type C2S, type InputMsg, Mode, PLAYER_COLORS, type S2C, SNAP_EVERY, TICK_HZ } from '../shared/protocol';
+import { type C2S, type InputMsg, Mode, type NetReport, PLAYER_COLORS, type S2C, SNAP_EVERY, TICK_HZ } from '../shared/protocol';
 import { DT } from '../shared/sim/physics';
 import { MAP_SIZE } from '../shared/world/cityTypes';
 import { updateAi, type TraceWalk } from './game/ai/brain';
@@ -339,6 +339,7 @@ export class Room {
       }
       case 'ping':
         pl.send({ t: 'pong', ts: msg.ts, st: Math.round(this.world.time * 1000) } satisfies S2C);
+        if (msg.net) this.noteNet(pl, msg.net);
         break;
       case 'radio': {
         // Driver or passenger: it's the car's radio, so everybody riding in it hears the change.
@@ -385,6 +386,21 @@ export class Room {
 
   private sendSave(pl: Player): void {
     if (pl.character) pl.send({ t: 'save', id: pl.character.id, p: { ...progressOf(pl), crapsReceipt: this.tables.checkpoint(pl), cash: this.savedCash(pl), last: lastOf(this.world, pl, this.code) } } satisfies S2C);
+  }
+
+  /** A player's connection report (with their ping, every couple of seconds): kept with the ticks the
+   *  room held them or ran them on a stale input since the last one, for the performance panel; a
+   *  bad one is logged too (NET lines in the server log), to look into rubber-banding afterwards. */
+  private noteNet(pl: Player, r: NetReport): void {
+    const n = (v: unknown, max: number) => Math.min(max, Math.max(0, Number(v) || 0));
+    pl.net = {
+      name: pl.name, rtt: n(r.rtt, 1e5), delay: n(r.delay, 1e5), snap: n(r.snap, 1e4), snaps: n(r.snaps, 1e4),
+      stall: n(r.stall, 1e6), gap: n(r.gap, 1e6), held: pl.held ?? 0, stale: pl.stale ?? 0,
+    };
+    pl.ping = pl.net.rtt;
+    pl.held = pl.stale = 0;
+    const net = pl.net;
+    if (net.snap > 1 || net.stale > 0 || net.rtt > 300 || net.gap > 400) console.log('NET ' + JSON.stringify({ room: this.code, ...net }));
   }
 
   persist(mark?: (phase: string) => void): void {
@@ -451,6 +467,7 @@ export class Room {
         worstMs: Math.round(this.sampleWorst * 10) / 10, heapMiB: Math.round(process.memoryUsage().heapUsed / 1048576),
         worstPhase: this.sampleTicks ? { name: this.samplePhase, ms: Math.round(this.samplePhaseMs * 10) / 10 } : undefined,
         peds: this.world.peds.size, vehicles: this.world.vehicles.size,
+        net: [...this.world.players.values()].flatMap((pl) => pl.net ? [pl.net] : []),
       } } satisfies S2C);
       this.sampleStart = end;
       this.sampleTicks = this.sampleMs = this.sampleWorst = 0;
