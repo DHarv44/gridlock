@@ -61,9 +61,30 @@ export function crime(w: World, offender: Ped, kind: CrimeKind, x: number, y: nu
     pl.gunCrimeT = w.time;
   }
   let add = 0;
-  if (lawCanSee(w, x, y)) { add = heat; pl.seenT = 0; }
+  const seen = lawCanSee(w, x, y);
+  if (seen) { add = heat; pl.seenT = 0; }
   else if (civilianWitness(w, x, y, offender)) add = heat * 0.5;
-  if (add > 0) addHeat(pl, add);
+  if (add <= 0) return;
+  addHeat(pl, add);
+  // Riding together makes you accomplices: whoever did it, every player in the vehicle gets the
+  // heat (the felony stays on the record of the one who did it). Anyone not in it, none.
+  for (const mate of carMates(w, offender)) {
+    addHeat(mate, add);
+    if (seen) mate.seenT = 0;
+  }
+}
+
+/** The other players riding in the same vehicle as `p` (none on foot). */
+export function carMates(w: World, p: Ped): Player[] {
+  const v = p.vehicle ? w.vehicles.get(p.vehicle) : undefined;
+  if (!v) return [];
+  const out: Player[] = [];
+  for (const id of v.seats) {
+    const o = id && id !== p.id ? w.peds.get(id) : undefined;
+    const pl = o?.player;
+    if (pl && !o!.dead && pl.mode !== Mode.Dead && pl.mode !== Mode.Busted) out.push(pl);
+  }
+  return out;
 }
 
 export function addHeat(pl: Player, add: number): void {
@@ -93,11 +114,20 @@ export function updateWanted(w: World, dt: number): void {
       const pos = w.pedPos(p);
       const v = p.vehicle ? w.vehicles.get(p.vehicle) : undefined;
       const hot = v && w.registry.hot(p, v);
-      if (!hot && pl.heat <= 0) continue;
+      // The most wanted player riding with you: seen together, you're wanted as much as they are
+      // (a getaway driver doesn't stay clean).
+      let mateHeat = 0;
+      for (const mate of carMates(w, p)) if (mate.wanted > 0) mateHeat = Math.max(mateHeat, mate.heat);
+      if (!hot && pl.heat <= 0 && mateHeat <= 0) continue;
       if (lawCanSee(w, pos.x, pos.y)) {
         if (hot && pl.heat < WANTED[0].heat) {
           addHeat(pl, WANTED[0].heat - pl.heat);
           w.notify('warn', 'Police recognized the reported stolen vehicle.', pl);
+        }
+        if (mateHeat > pl.heat) {
+          const was = pl.wanted;
+          addHeat(pl, mateHeat - pl.heat);
+          if (was === 0) w.notify('warn', 'Police saw you riding with a wanted player.', pl);
         }
         pl.seenT = 0;
       } else pl.seenT += 0.5;
