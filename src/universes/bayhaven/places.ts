@@ -33,6 +33,9 @@ export const SERVICES: ServiceSpec[] = [
     rounds: { vehicle: 'swiftbox_van', count: 4, crew: ['courier'], stops: 5, dwell: 18 } },
   { id: 'gas', counterHours: 'continuous', name: 'Gas & Go', verb: 'gas', zones: ['commercial', 'residential', 'suburbs', 'industrial', 'midtown', 'barrio'], count: 6, sign: '#d8402f', signText: 'GAS & GO', atm: true, interior: 'kiosk',
     robbery: { till: 500, fightBack: 0.1 } },
+  // Pawn shops: they'll buy what you find on the street (or take off people) over the counter.
+  { id: 'pawn', counterHours: 'extended', name: 'Second Chance Pawn', verb: 'pawnshop', zones: ['barrio', 'projects', 'commercial', 'midtown'], count: 4, sign: '#d4a64a', signText: 'PAWN',
+    interior: 'shop', robbery: { till: 900, fightBack: 0.4 } },
 ];
 
 export const PROPERTIES: PropertySpec[] = [

@@ -67,6 +67,7 @@ export const PROFESSIONS: ProfessionSpec[] = [
   { id: 'pilot', title: 'Pilot', arch: 'executive', means: 3, at: ['verb:helipad'], weight: 1, shifts: [6, 14] },
   { id: 'attendant', title: 'Gas station attendant', arch: 'retail', means: 0, at: ['verb:gas'], weight: 3, shifts: CLOCK },
   { id: 'gun_clerk', title: 'Gun shop assistant', arch: 'retail', means: 1, at: ['verb:gunshop'], weight: 2, shifts: SHOP },
+  { id: 'pawnbroker', title: 'Pawnbroker', arch: 'retail', means: 1, at: ['verb:pawnshop'], weight: 2, shifts: SHOP },
   { id: 'dispatcher', title: 'Dispatcher', arch: 'business', means: 1, at: ['verb:depot', 'verb:police', 'verb:fire'], weight: 1, shifts: CLOCK },
   { id: 'records_clerk', title: 'Records clerk', arch: 'business', means: 1, at: ['verb:police', 'verb:fire', 'verb:military'], weight: 1, shifts: DAY },
   { id: 'contractor', title: 'Base contractor', arch: 'worker', means: 1, at: ['verb:military', 'zone:base'], weight: 1, shifts: [6, 7] },

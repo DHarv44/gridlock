@@ -26,6 +26,7 @@ export const PLACE_ICON: Record<ServiceVerb | 'atm', { color: string; label: str
   dealer: { color: '#4fa3ff', label: 'Car dealer', glyph: 'D' },
   respray: { color: '#ffd34f', label: 'Paint shop', glyph: 'P' },
   chopshop: { color: '#ff9a3c', label: 'Chop shop', glyph: 'C' },
+  pawnshop: { color: '#d4a64a', label: 'Pawn shop', glyph: '◎' },
   hospital: { color: '#ffffff', label: 'Hospital', glyph: '+' },
   police: { color: '#5a7dff', label: 'Police', glyph: '★' },
   fire: { color: '#c0303a', label: 'Fire station', glyph: 'F' },

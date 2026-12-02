@@ -27,7 +27,7 @@ const GROUPS: [GroupId, string][] = [
 ];
 /** Each place verb's group (a new verb has to be given one). */
 const VERB_GROUP: Record<ServiceVerb | 'atm', GroupId> = {
-  gunshop: 'shops', dealer: 'shops', respray: 'shops', chopshop: 'shops', gas: 'shops',
+  gunshop: 'shops', dealer: 'shops', respray: 'shops', chopshop: 'shops', gas: 'shops', pawnshop: 'shops',
   bank: 'money', atm: 'money', casino: 'money',
   hospital: 'services', police: 'services', fire: 'services', military: 'services',
   helipad: 'transport', depot: 'work',

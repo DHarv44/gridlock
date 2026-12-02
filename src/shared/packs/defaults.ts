@@ -90,7 +90,7 @@ export const DEFAULT_RULES = {
   stashCapacity: 150,
   itemPickupLife: 180,
   graveLife: 600,
-  fenceAt: ['verb:chopshop'] as string[],
+  fenceAt: ['verb:chopshop', 'verb:pawnshop'] as string[],
   loot: { body: [0.45, 2], trunk: [0.85, 3], safe: [1, 2], street: [1, 1] } as Record<'body' | 'trunk' | 'safe' | 'street', [number, number]>,
   streetItems: 1,
   carKeyChance: 0.6,
