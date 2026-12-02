@@ -1,0 +1,122 @@
+// Car insurance, as GTA does it (RULES.insurer; the phone's Insurance app, client hud/phoneCover.ts).
+// Cover is bought once per car. When one of your cars is destroyed it's gone from your garage: if it
+// was insured you can claim it back, paying the excess (nothing if another player wrecked it: they
+// get the bill), and it's ready to call from the Cars app a minute later; if not, it's gone for good.
+// The policy carries over to the replacement. What's insured and claimed is saved with the character.
+import { RULES, VEHICLES } from '../../../shared/packs';
+import type { CarCover } from '../../../shared/packs/characters';
+import { excessOf, premiumOf } from '../../../shared/cover';
+import { textTo } from '../missions/cell';
+import type { Player, Vehicle } from '../entities';
+import type { World } from '../world';
+import { ensureOwned } from './carDelivery';
+import { wreckVehicle } from '../combat/damage';
+
+/** Most claims kept open at once. */
+const MAX_CLAIMS = 20;
+
+const count = (list: number[], vi: number) => list.filter((x) => x === vi).length;
+const takeOne = (list: number[], vi: number) => { const k = list.indexOf(vi); if (k >= 0) list.splice(k, 1); return k >= 0; };
+
+/** Pays from cash, then the bank; false (nothing taken) if there isn't enough. */
+function pay(pl: Player, amount: number): boolean {
+  if (pl.cash + pl.bank < amount) return false;
+  const fromCash = Math.min(pl.cash, amount);
+  pl.cash -= fromCash;
+  pl.bank -= amount - fromCash;
+  return true;
+}
+
+/** One of your cars has been destroyed (combat/damage.ts wreckVehicle): it's off your garage; insured,
+ *  there's a claim to make. Whoever else wrecked it pays the excess now. */
+export function carDestroyed(w: World, v: Vehicle): void {
+  const ins = RULES.insurer;
+  const owner = w.registry.get(v)?.owner;
+  if (!ins || !owner?.startsWith('player:')) return;
+  const key = owner.slice('player:'.length);
+  const pl = [...w.players.values()].find((p) => p.ownerKey === key);
+  if (!pl || !takeOne(pl.garage, v.type)) return;
+  const name = VEHICLES[v.type].name;
+  if (!takeOne(pl.cover.insured, v.type)) {
+    textTo(pl, ins.name, `Sorry to hear about your ${name}. It wasn't insured with us, so there's nothing we can do.`);
+    w.onCars(pl);
+    return;
+  }
+  // Another player did it: the excess is on them.
+  const culprit = v.stolenBy && v.stolenBy !== pl.id ? w.players.get(v.stolenBy) : undefined;
+  let fee = excessOf(v.type);
+  if (culprit) {
+    const billed = Math.min(fee, culprit.cash + culprit.bank);
+    pay(culprit, billed);
+    textTo(culprit, ins.name, `You destroyed ${pl.name}'s insured ${name}. We've billed you $${billed.toLocaleString('en-US')} for their excess.`);
+    w.onCars(culprit);
+    fee = 0;
+  }
+  if (pl.cover.claims.length < MAX_CLAIMS) pl.cover.claims.push([v.type, fee, 0]);
+  textTo(pl, ins.name, `Your ${name} has been destroyed. It's insured: claim it in the Insurance app${fee ? ` ($${fee.toLocaleString('en-US')} excess)` : `, the excess is covered`}.`);
+  w.onCars(pl);
+}
+
+/** The Insurance app: `buy` cover for a car type you own that isn't yet; `claim` open claim `k`.
+ *  Returns what to tell the player. */
+export function coverOp(w: World, pl: Player, op: 'buy' | 'claim', n: number): string {
+  const ins = RULES.insurer;
+  if (!ins) return 'No insurance here.';
+  if (op === 'buy') {
+    const vi = n;
+    if (!VEHICLES[vi] || count(pl.garage, vi) <= count(pl.cover.insured, vi)) return 'Nothing to insure.';
+    const price = premiumOf(vi);
+    if (!pay(pl, price)) return `Cover costs $${price.toLocaleString('en-US')}.`;
+    pl.cover.insured.push(vi);
+    w.onCars(pl);
+    return `Your ${VEHICLES[vi].name} is insured with ${ins.name}.`;
+  }
+  const c = pl.cover.claims[n];
+  if (!c || c[2]) return 'Nothing to claim.';
+  if (c[1] && !pay(pl, c[1])) return `The excess is $${c[1].toLocaleString('en-US')}.`;
+  c[1] = 0;
+  c[2] = Date.now() + ins.wait * 1000;
+  w.onCars(pl);
+  return `Claim made. Your ${VEHICLES[c[0]].name} will be ready in ${Math.round(ins.wait)} seconds.`;
+}
+
+/** Every second or so: claims whose replacement is ready go back in the garage, still insured. */
+export function tickInsurance(w: World): void {
+  const now = Date.now();
+  for (const pl of w.players.values()) {
+    const ready = pl.cover.claims.filter((c) => c[2] && c[2] <= now);
+    if (!ready.length) continue;
+    pl.cover.claims = pl.cover.claims.filter((c) => !ready.includes(c));
+    for (const [vi] of ready) {
+      pl.garage.push(vi);
+      pl.cover.insured.push(vi);
+      textTo(pl, RULES.insurer?.name ?? 'Insurance', `Your replacement ${VEHICLES[vi].name} is ready. Call it from the Cars app.`);
+    }
+    ensureOwned(w, pl);
+    w.onCars(pl);
+  }
+}
+
+/** Dev only ("/wreck"): destroys your own car nearest you (within 100 m), to try a claim. */
+export function devWreck(w: World, pl: Player): void {
+  const p = w.peds.get(pl.pid);
+  if (!p) return;
+  const at = w.pedPos(p), owner = 'player:' + pl.ownerKey;
+  let best: Vehicle | undefined, d = 100 * 100;
+  for (const v of w.vehicles.values()) {
+    const dd = (v.body.x - at.x) ** 2 + (v.body.y - at.y) ** 2;
+    if (!v.wrecked && dd < d && w.registry.get(v)?.owner === owner) { d = dd; best = v; }
+  }
+  if (best) { best.hp = 0; wreckVehicle(w, best); }
+}
+
+/** Cover from a save, made safe: insured cars only ones in the garage, claims well-formed. */
+export function loadCover(raw: CarCover | undefined, garage: number[]): CarCover {
+  const insured: number[] = [];
+  for (const vi of raw?.insured ?? []) if (Number.isInteger(vi) && count(insured, vi) < count(garage, vi)) insured.push(vi);
+  const claims = (raw?.claims ?? []).filter((c): c is [number, number, number] => Array.isArray(c) && VEHICLES[c[0]] !== undefined
+    && Number.isFinite(c[1]) && Number.isFinite(c[2])).slice(0, MAX_CLAIMS)
+    .map(([vi, fee, ready]) => [vi, Math.max(0, Math.min(fee, excessOf(vi))), Math.max(0, ready)] as [number, number, number]);
+  return { insured, claims };
+}
+

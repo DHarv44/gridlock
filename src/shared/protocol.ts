@@ -58,6 +58,7 @@ export type C2S =
   | { t: 'talk'; ped: number }            // talk to someone you're standing next to
   | { t: 'rain'; ped: number }            // throw a bundle of bills at a dancer (make it rain)
   | { t: 'sit' }                          // sit on the nearest free seat, or get up off yours
+  | { t: 'cover'; op: 'buy' | 'claim'; n: number } // Insurance app: cover a car type (n), or claim open claim n
   | { t: 'callcar'; model?: number }      // have one of your cars (a vehicle type you own) brought to you
   | { t: 'cheat'; number: string }        // a number dialled on the phone's keypad (cheat codes)
   | { t: 'radio'; station: number }       // retune the radio of the car you're in (-1 off)
@@ -186,6 +187,8 @@ export interface PlayerInfo {
 
 export interface Profile {
   garage: number[];        // vehicle type indexes
+  /** Car insurance (server systems/insurance.ts). */
+  cover?: import('./packs/characters').CarCover;
   owned: number[];         // property ids
   felonies?: Record<string, number>; // crime kind → times committed
   /** Your businesses' safes: [property id, dollars inside]. */

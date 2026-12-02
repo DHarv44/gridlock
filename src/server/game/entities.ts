@@ -245,6 +245,8 @@ export interface Player {
   god?: boolean;
   respawnT: number;
   garage: number[];
+  /** Car insurance (systems/insurance.ts). */
+  cover: import('../../shared/packs/characters').CarCover;
   owned: number[];
   garageCar: number;        // vehicle id spawned from garage
   ping: number;

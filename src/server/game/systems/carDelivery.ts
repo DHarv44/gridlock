@@ -31,7 +31,8 @@ export function canDeliver(w: World, r: Registration): boolean {
 export function ensureOwned(w: World, pl: Player): void {
   const owner = 'player:' + pl.ownerKey;
   const have = new Map<string, number>();
-  for (const r of w.registry.owned(owner) ?? []) have.set(r.model, (have.get(r.model) ?? 0) + 1);
+  // A wreck still lying in the street isn't yours any more (an insurer's replacement needs its own).
+  for (const r of w.registry.owned(owner) ?? []) if (!w.registry.liveVehicle(r.vin)?.wrecked) have.set(r.model, (have.get(r.model) ?? 0) + 1);
   for (const vi of pl.garage) {
     const spec = VEHICLES[vi];
     if (!spec) continue;

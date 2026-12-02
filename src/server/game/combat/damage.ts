@@ -1,4 +1,5 @@
 // Applying damage, deaths, drops and explosions.
+import { carDestroyed } from '../systems/insurance';
 import { dist } from '../../../shared/math';
 import { lawfulFaction, RULES, UNARMED, WEAPONS } from '../../../shared/packs';
 import { materialOf } from '../../../shared/materials';
@@ -148,7 +149,8 @@ export function wallCrash(w: World, v: Vehicle, impact: number, vx: number, vy: 
 /** Turns a burning vehicle into a wreck with a blast; one whose material doesn't explode (a
  *  horse, a wagon: shared/materials.ts) just goes down, throwing its riders. */
 export function wreckVehicle(w: World, v: Vehicle): void {
-  v.wrecked = true;
+  // A player's own car: off their garage, and a claim if it was insured (once, however it's wrecked).
+  if (!v.wrecked) { v.wrecked = true; carDestroyed(w, v); }
   v.burning = -1;
   v.wreckT = 0;
   v.siren = false;

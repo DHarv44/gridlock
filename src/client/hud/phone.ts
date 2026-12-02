@@ -3,7 +3,9 @@
 // left on missed calls, played as a call) and Bank. A gang calling pops it up
 // with Answer / Decline. Arrows + Enter work it, Backspace goes back, P / Esc puts it away; WASD
 // still walks you while it's out. The server decides everything (missions/cell.ts).
-import { CALLERS, FACTIONS, GANG_CALLERS, GANGS, RESPECT, VEHICLES } from '../../shared/packs';
+import { CALLERS, FACTIONS, GANG_CALLERS, GANGS, RESPECT, RULES, VEHICLES } from '../../shared/packs';
+import type { CarCover } from '../../shared/packs/characters';
+import { CoverApp, type CoverSend } from './phoneCover';
 import { PHONE_BANK, type S2C, type YouState } from '../../shared/protocol';
 import type { NavCmd } from '../game/input';
 import { CrewApp, type CrewSend, PLAYER } from './phoneCrew';
@@ -13,7 +15,7 @@ import { gridStep } from './phoneNav';
 import { faceOf } from '../render/faceThumbs';
 import type { SnotifyApp } from './snotify';
 
-type Screen = 'home' | 'contacts' | 'messages' | 'read' | 'voicemail' | 'bank' | 'cars' | 'bag' | 'homes' | 'firms' | 'keypad' | 'snotify' | 'ring' | 'talk' | 'player';
+type Screen = 'home' | 'contacts' | 'messages' | 'read' | 'voicemail' | 'bank' | 'cars' | 'bag' | 'homes' | 'firms' | 'keypad' | 'snotify' | 'ring' | 'talk' | 'player' | 'insure';
 export interface Text { from: string; body: string; read: boolean; at: string }
 type Parts = [string, string, number][];
 interface Voicemail { from: string; parts: Parts; heard: boolean; at: string }
@@ -28,6 +30,7 @@ const APPS: { id: Screen; label: string; glyph: string }[] = [
   { id: 'voicemail', label: 'Voicemail', glyph: '◉' },
   { id: 'bank', label: 'Bank', glyph: '$' },
   { id: 'cars', label: 'Cars', glyph: '⛟' },
+  { id: 'insure', label: 'Insurance', glyph: '⛨' },
   { id: 'bag', label: 'Bag', glyph: '▤' },
   { id: 'homes', label: 'Homes', glyph: '⌂' },
   { id: 'firms', label: 'Business', glyph: '▦' },
@@ -35,6 +38,8 @@ const APPS: { id: Screen; label: string; glyph: string }[] = [
   { id: 'snotify', label: 'Snotify', glyph: '♫' },
 ];
 /** A caller as the phone shows them: a gang, a person (packs/calls.ts), in their gang's colour. */
+/** The apps this universe has (no insurer, no Insurance app). */
+const apps = () => APPS.filter((a) => a.id !== 'insure' || RULES.insurer);
 const gangOf = (id: string) => Object.entries(GANG_CALLERS).find(([, crew]) => crew.includes(id))?.[0] ?? id;
 const FRIEND_NAMES = new Map<string, string>();
 const gangName = (g: string) => FRIEND_NAMES.get(g) ?? CALLERS.find((c) => c.id === g)?.name ?? FACTIONS.find((f) => f.id === g)?.name ?? g;
@@ -67,9 +72,12 @@ export class Phone {
   /** Sends answer / decline / dial to the server; `ring` plays the ringtone. */
   send: (m: { t: 'call'; accept: boolean } | { t: 'dial'; gang: string } | { t: 'cheat'; number: string } | { t: 'home'; op: 'buy' | 'sell'; id: number }
     | { t: 'firm'; op: 'list' | 'buy' | 'sell'; id?: number } | { t: 'buy'; kind: 'deposit'; id: string; place: number }
-    | { t: 'callcar'; model: number } | Parameters<CrewSend>[0]) => void = () => {};
+    | { t: 'callcar'; model: number } | CoverSend | Parameters<CrewSend>[0]) => void = () => {};
   /** The vehicle types you own (your profile's garage), for the Cars app. */
   garage: () => number[] = () => [];
+  /** Your car insurance (the profile's), for the Insurance app. */
+  coverOf: () => CarCover | undefined = () => undefined;
+  readonly cover = new CoverApp((m) => this.send(m), () => this.garage(), () => this.coverOf());
   private cars(): number[] { return [...new Set(this.garage())].filter((i) => VEHICLES[i]?.movement === 'wheels' && !VEHICLES[i].trailer); }
   private keypad = new Keypad();
   /** The housing market and firms (hud/phoneMarket.ts); their `mark` is set by the game. */
@@ -82,7 +90,7 @@ export class Phone {
   /** The app on screen that runs itself (nav and draw). */
   private market() {
     const s = this.screen;
-    return s === 'homes' ? this.homes : s === 'firms' ? this.firms : s === 'player' ? this.crew : null;
+    return s === 'homes' ? this.homes : s === 'firms' ? this.firms : s === 'player' ? this.crew : s === 'insure' ? this.cover : null;
   }
   /** The music app (hud/snotify.ts), set by the game. */
   snotify: SnotifyApp | null = null;
@@ -220,6 +228,7 @@ export class Phone {
     if (this.screen === 'talk' && this.isOpen && performance.now() > this.talk.until) this.close();
     if (this.isOpen && this.screen === 'bank') this.draw();
     if (this.isOpen && this.screen === 'snotify' && this.snotify?.tick()) this.draw();
+    if (this.isOpen && this.screen === 'insure' && this.cover.tick()) this.draw();
   }
 
   /** Snotify's music changed (a new song, play/pause): redraw it if it's on screen. */
@@ -256,13 +265,14 @@ export class Phone {
     if (s === 'read') this.texts[this.reading].read = true;
     if (s === 'snotify') this.snotify?.reset();
     if (s === 'homes') this.homes.reset();
+    if (s === 'insure') this.cover.reset();
     if (s === 'firms') { this.firms.reset(); this.send({ t: 'firm', op: 'list' }); }
     this.draw();
   }
 
   private count(): number {
     switch (this.screen) {
-      case 'home': return APPS.length;
+      case 'home': return apps().length;
       case 'contacts': return this.contacts().length;
       case 'messages': return this.texts.length;
       case 'voicemail': return this.voicemails.length;
@@ -300,7 +310,7 @@ export class Phone {
 
   private choose(): void {
     switch (this.screen) {
-      case 'home': this.go(APPS[this.sel].id); break;
+      case 'home': this.go(apps()[this.sel].id); break;
       case 'bank': this.send({ t: 'buy', kind: 'deposit', id: DEPOSITS[this.sel], place: PHONE_BANK }); break;
       case 'cars': { const m = this.cars()[this.sel]; if (m !== undefined) this.send({ t: 'callcar', model: m }); break; }
       case 'contacts': {
@@ -372,12 +382,12 @@ export class Phone {
         messages: this.texts.filter((t) => !t.read).length, voicemail: this.voicemails.filter((v) => !v.heard).length,
       };
       box.innerHTML = `<div class="ph-brand">Bayhaven Mobile</div><div class="ph-apps"></div>`;
-      const apps = box.querySelector('.ph-apps')!;
-      APPS.forEach((a, i) => {
+      const grid = box.querySelector('.ph-apps')!;
+      apps().forEach((a, i) => {
         const n = badge[a.id] ?? 0;
         const b = row(i, `<span class="ph-icon">${a.glyph}${n ? `<b class="ph-badge">${n}</b>` : ''}</span><span>${a.label}</span>`, () => this.choose());
         b.classList.add('ph-app');
-        apps.appendChild(b);
+        grid.appendChild(b);
       });
     } else if (s === 'contacts') {
       box.innerHTML = head('Contacts');
@@ -415,7 +425,7 @@ export class Phone {
       const cars = this.cars();
       if (!cars.length) box.insertAdjacentHTML('beforeend', '<p class="ph-empty">You don\'t own a car. Buy one from a car dealer\'s salesman.</p>');
       cars.forEach((m, i) => box.appendChild(row(i, `<span>${esc(VEHICLES[m].name)}</span><em>Bring it</em>`, () => this.choose())));
-    } else if (s === 'homes' || s === 'firms' || s === 'player') {
+    } else if (s === 'homes' || s === 'firms' || s === 'player' || s === 'insure') {
       this.market()!.draw(box, () => this.draw());
     } else if (s === 'keypad') {
       this.keypad.draw(box, () => this.draw());

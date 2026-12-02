@@ -46,7 +46,7 @@ export const DALLAS: Universe = {
     fire: { squad: { vehicle: 'firetruck', crew: ['firefighter', 'firefighter'] }, maxActive: 1 },
   },
   roleCrews: { police: { driver: 'cop', partner: 'cop', partnerChance: 0.5, crew: true } },
-  rules: { ...BAYHAVEN.rules, cellPhone: false, pedCapPerPlayer: 0, carCapPerPlayer: 0, citySeed: 1930 },
+  rules: { ...BAYHAVEN.rules, cellPhone: false, insurer: null, pedCapPerPlayer: 0, carCapPerPlayer: 0, citySeed: 1930 },
   radio: [],
   ambience: AMBIENCE,
   palette: { colors: PALETTE, names: PALETTE_NAMES, civil: CIVIL, bright: BRIGHT, dull: DULL },

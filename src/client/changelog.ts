@@ -4,6 +4,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 30, date: '2026-12-02', title: 'Car insurance', items: [
+    'New Insurance app on your phone: insure each car you own with Anchor Mutual for a one-off premium (a tenth of its price).',
+    'If an insured car is destroyed, claim it in the app. You pay the excess and the replacement is ready a minute later, to call from the Cars app. It stays insured.',
+    'If another player destroyed it, they get billed the excess and your claim is free.',
+    'An uninsured car that gets destroyed is gone for good.',
+    'Rain no longer slides backwards across the screen when the camera pulls back as you drive.',
+  ] },
   { id: 29, date: '2026-12-02', title: 'Rain and thunder you can hear', items: [
     'Rain sounds on the street, and a storm is a downpour. Indoors it\'s muffled, and in a car it drums on the roof.',
     'Lightning has its thunder: a close crack right after the flash, or a distant roll a few seconds later.',

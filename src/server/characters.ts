@@ -5,6 +5,8 @@ import { MAP_SIZE } from '../shared/world/cityTypes';
 import { recoverCrapsWallet } from './persist';
 import type { Player } from './game/entities';
 import { loadGear, saveGear } from './game/items/gearSave';
+import { loadCover } from './game/systems/insurance';
+import type { CarCover } from '../shared/packs/characters';
 
 const MAX_CASH = 1_000_000_000;
 const MAX_CARS = 60;
@@ -42,6 +44,7 @@ export function sanitizeCharacter(raw: unknown): CharacterSave | null {
     respect: tally(c.respect, GANGS, -100, 100),
     met: (Array.isArray(c.met) ? c.met : []).map(String).filter((id) => CALLERS.some((k) => k.id === id) || id === MENTOR_REMINDER_DISMISSED || cardContact(id)),
     gear: saveGear(loadGear(c.gear)),
+    cover: loadCover(c.cover as CarCover | undefined, garage),
     ...(cleanLast(c.last) ? { last: cleanLast(c.last)! } : {}),
   };
 }
@@ -74,4 +77,4 @@ function cleanLast(raw: unknown): CharacterLast | null {
 
 /** What the player's browser should save now. */
 export const progressOf = (pl: Player): CharacterProgress =>
-  ({ cash: pl.cash, bank: pl.bank, garage: [...pl.garage], felonies: { ...pl.felonies }, deaths: pl.deaths, respect: { ...pl.respect }, met: [...pl.met], gear: saveGear(pl.gear) });
+  ({ cash: pl.cash, bank: pl.bank, garage: [...pl.garage], felonies: { ...pl.felonies }, deaths: pl.deaths, respect: { ...pl.respect }, met: [...pl.met], gear: saveGear(pl.gear), cover: pl.cover });

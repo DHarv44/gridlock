@@ -74,6 +74,8 @@ export interface CharacterProgress {
   met?: string[];
   /** What they carry: equip slots and grids (server game/items/gear.ts, docs/INVENTORY.md). */
   gear?: SavedGear;
+  /** Car insurance (server systems/insurance.ts): the insured cars, and open claims. */
+  cover?: CarCover;
   last?: CharacterLast;
 }
 
@@ -84,6 +86,10 @@ export interface SavedThing { i?: string; g?: string; n?: number; vin?: string; 
 export type SavedPlaced = [number, number, 0 | 1, SavedThing];
 /** Equip slots by name, and the pockets' grids. */
 export interface SavedGear { slots?: Record<string, SavedThing>; pockets?: SavedPlaced[][] }
+
+/** Car insurance: vehicle type indexes insured (one per insured car), and claims for destroyed ones:
+ *  [vehicle type, excess still to pay, when the replacement is ready (epoch ms; 0: not claimed yet)]. */
+export interface CarCover { insured: number[]; claims: [number, number, number][] }
 
 /** A character as the player's browser keeps it (local storage); brought along to every game. */
 export interface CharacterSave extends CharacterProgress {

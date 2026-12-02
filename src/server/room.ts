@@ -28,6 +28,7 @@ import { updateOverheat } from './game/systems/overheat';
 import { devTeleport } from './game/systems/ways';
 import { towStatus, updateTowing } from './game/systems/towing';
 import { tickWeather } from './game/systems/weather';
+import { coverOp, devWreck, loadCover, tickInsurance } from './game/systems/insurance';
 import { callCar, ensureOwned, updateDeliveries } from './game/systems/carDelivery';
 import { updateBuses } from './game/systems/buses';
 import { updateTrains } from './game/systems/trains';
@@ -149,6 +150,7 @@ export class Room {
     };
     w.onCrate = (pl, pk) => this.missions.onCrate(pl, pk);
     w.onFelony = (pl) => this.sendProfile(pl);
+    w.onCars = (pl) => { this.sendProfile(pl); this.sendSave(pl); };
     w.earn = (pl, amount) => { pl.cash += amount; pl.earned += amount; };
     w.earnToBank = (pl, amount) => { pl.bank += amount; pl.earned += amount; };
   }
@@ -206,14 +208,14 @@ export class Room {
     const roomProf = this.profiles[key];
     const c = character;
     const prof: SavedProfile = c
-      ? { cash: c.cash, bank: c.bank, garage: c.garage, owned: roomProf?.owned ?? [], felonies: c.felonies, deaths: c.deaths, respect: c.respect, met: c.met, gear: c.gear }
+      ? { cash: c.cash, bank: c.bank, garage: c.garage, owned: roomProf?.owned ?? [], felonies: c.felonies, deaths: c.deaths, respect: c.respect, met: c.met, gear: c.gear, cover: c.cover }
       : roomProf ?? { cash: RULES.startCash, garage: [], owned: [], felonies: {}, deaths: 0 };
     const used = new Set([...w.players.values()].map((p) => p.color));
     const color = PLAYER_COLORS.find((c) => !used.has(c)) ?? PLAYER_COLORS[0];
     const pl: Player = {
       id: w.id(), name, ownerKey: key, color, pid: 0, mode: Mode.Foot, queue: [], last: [0, 0, 0, 0, 0, 0, 0, -1], ack: 0,
       cash: prof.cash, bank: prof.bank ?? 0, felonies: { ...(prof.felonies ?? {}) }, felonyCd: {}, deaths: prof.deaths, heat: 0, wanted: 0, seenT: 0, lethal: false,
-      respawnT: 0, garage: [...prof.garage].filter((v) => v < VEHICLES.length), owned: [...this.econ.owners].filter(([, owner]) => owner === key).map(([id]) => id),
+      respawnT: 0, garage: [...prof.garage].filter((v) => v < VEHICLES.length), cover: loadCover(prof.cover, prof.garage), owned: [...this.econ.owners].filter(([, owner]) => owner === key).map(([id]) => id),
       garageCar: 0, ping: 0, send: (m) => conn.send(JSON.stringify(m)), sendRaw: (s) => conn.send(s),
       spawnCdT: 0, bustT: 0, lastPlace: -1, gunCrimeT: -9, seenCheckT: 0, sent: new Map(), snapCount: 0,
       respect: { ...(prof.respect ?? {}) }, met: new Set(prof.met ?? []), gear: loadGear(prof.gear), mission: null, boothCd: new Map(), blownRun: 0, cell: newCell(w, prof.respect ?? {}), frags: 0, earned: 0, itTime: 0,
@@ -354,6 +356,8 @@ export class Room {
         // Dev only: "/job id" starts that job (packs' missions) from where you are.
         const job = process.env.GRIDLOCK_DEV ? /^\/job\s+(\w+)$/.exec(text) : null;
         if (job) { const err = this.missions.devJob(pl, job[1]); if (err) pl.send({ t: 'msg', kind: 'info', text: err } satisfies S2C); break; }
+        // Dev only: "/wreck" destroys the vehicle nearest you (trying insurance claims).
+        if (process.env.GRIDLOCK_DEV && text === '/wreck') { devWreck(this.world, pl); break; }
         if (text) this.world.broadcast({ t: 'msg', kind: 'chat', text: `${pl.name}: ${text}` } satisfies S2C);
         break;
       }
@@ -394,6 +398,12 @@ export class Room {
       case 'callcar': {
         const model = Number(msg.model);
         callCar(this.world, pl, Number.isInteger(model) && model >= 0 ? model : undefined);
+        break;
+      }
+      case 'cover': {
+        // The phone's Insurance app (systems/insurance.ts): buy cover for a car, or make a claim.
+        const op = msg.op === 'buy' || msg.op === 'claim' ? msg.op : null;
+        if (op && RULES.cellPhone) pl.send({ t: 'msg', kind: 'info', text: coverOp(this.world, pl, op, Number(msg.n) | 0) } satisfies S2C);
         break;
       }
       case 'sit': {
@@ -464,7 +474,7 @@ export class Room {
   }
 
   private sendProfile(pl: Player): void {
-    pl.send({ t: 'profile', p: { garage: pl.garage, owned: pl.owned, felonies: pl.felonies, ...this.business.profileOf(pl) } } satisfies S2C);
+    pl.send({ t: 'profile', p: { garage: pl.garage, owned: pl.owned, felonies: pl.felonies, cover: pl.cover, ...this.business.profileOf(pl) } } satisfies S2C);
   }
 
   private ownerName(key: string): string {
@@ -486,7 +496,7 @@ export class Room {
   }
 
   private storeProfile(pl: Player): void {
-    this.profiles[pl.ownerKey] = { name: pl.name, cash: this.savedCash(pl), bank: pl.bank, garage: pl.garage, owned: pl.owned, felonies: pl.felonies, deaths: pl.deaths, respect: pl.respect, met: [...pl.met], gear: saveGear(pl.gear) };
+    this.profiles[pl.ownerKey] = { name: pl.name, cash: this.savedCash(pl), bank: pl.bank, garage: pl.garage, owned: pl.owned, felonies: pl.felonies, deaths: pl.deaths, respect: pl.respect, met: [...pl.met], gear: saveGear(pl.gear), cover: pl.cover };
     this.sendSave(pl);
   }
 
@@ -599,6 +609,7 @@ export class Room {
     mark?.('NPC AI');
     updateTowing(w, DT);
     tickWeather(w, DT);
+    if (Math.floor(w.time) !== Math.floor(w.time - DT)) tickInsurance(w);
     mark?.('Towing');
     w.traceStep?.('room', 'Pedestrian movement');
     updateNpcPeds(w, DT);

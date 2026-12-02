@@ -5,7 +5,12 @@ import * as THREE from 'three';
 import { skyOf, type Sky } from '../../shared/world/weather';
 
 /** Raindrops at the heaviest (a storm); lighter rain draws fewer of them. */
-const DROPS = 9000;
+const DROPS = 24000;
+/** The square of ground the drops are spread over (m): a power of two, wrapped round the camera.
+ *  It only steps when the view outgrows it (or shrinks well inside it): a span that followed the
+ *  zoom would slide every drop across the screen as the camera pulls back with speed. The full
+ *  count fills FULL_TILE; smaller tiles draw fewer, so the rain is as thick whatever the tile. */
+const MIN_TILE = 32, FULL_TILE = 128;
 /** How fast a drop falls (m/s), and how long a streak it draws (m). */
 const FALL = 30, STREAK = 2.8;
 /** The wind a storm blows the rain along (m/s, on x and y); plain rain gets less of it. */
@@ -14,14 +19,13 @@ const GUST = [7, 3] as const;
 const vertex = /* glsl */ `
   attribute vec3 seed;
   attribute float tip;
-  uniform float uTime, uTop, uSpeed, uLen;
-  uniform vec2 uFocus, uHalf, uWind;
+  uniform float uTime, uTop, uSpeed, uLen, uSpan;
+  uniform vec2 uFocus, uWind;
   uniform vec4 uRoom;
   varying float vA;
   void main() {
-    vec2 span = uHalf * 2.0;
     // Fixed in the world, wrapped round the camera as it moves.
-    vec2 base = uFocus + (fract(seed.xy - uFocus / span) - 0.5) * span;
+    vec2 base = uFocus + (fract(seed.xy - uFocus / uSpan) - 0.5) * uSpan;
     float fallT = uTop / uSpeed;
     float ph = fract(seed.z - uTime / fallT);
     float since = (1.0 - ph) * fallT;
@@ -57,6 +61,7 @@ export class WeatherView {
   private mesh: THREE.LineSegments;
   private mat: THREE.ShaderMaterial;
   private clock = 0;
+  private tile = FULL_TILE;
   /** Seconds to the next lightning strike, and where in a strike's flickers we are. */
   private nextStrike = 8;
   private strike = -1;
@@ -76,7 +81,7 @@ export class WeatherView {
       vertexShader: vertex, fragmentShader: fragment, transparent: true, depthWrite: false,
       uniforms: {
         uTime: { value: 0 }, uTop: { value: 40 }, uSpeed: { value: FALL }, uLen: { value: STREAK },
-        uFocus: { value: new THREE.Vector2() }, uHalf: { value: new THREE.Vector2(60, 60) }, uWind: { value: new THREE.Vector2() },
+        uFocus: { value: new THREE.Vector2() }, uSpan: { value: FULL_TILE }, uWind: { value: new THREE.Vector2() },
         uRoom: { value: NOWHERE.clone() }, uColor: { value: new THREE.Color('#c8d4e0') }, uAlpha: { value: 0.5 },
       },
     });
@@ -104,11 +109,14 @@ export class WeatherView {
     const rain = this.sky.rain, u = this.mat.uniforms;
     this.mesh.visible = rain > 0.01;
     if (!this.mesh.visible) return;
-    this.mesh.geometry.setDrawRange(0, 2 * Math.floor(DROPS * rain));
+    const need = Math.max(vr.x1 - vr.x0, vr.y1 - vr.y0) + 12;
+    while (this.tile < need) this.tile *= 2;
+    while (this.tile > MIN_TILE && need < this.tile * 0.4) this.tile /= 2;
+    this.mesh.geometry.setDrawRange(0, 2 * Math.floor(DROPS * rain * Math.min(1, (this.tile / FULL_TILE) ** 2)));
     u.uTime.value = this.clock;
     u.uTop.value = Math.max(8, Math.min(60, camH * 0.8));
     u.uFocus.value.set((vr.x0 + vr.x1) / 2, (vr.y0 + vr.y1) / 2);
-    u.uHalf.value.set((vr.x1 - vr.x0) / 2 + 6, (vr.y1 - vr.y0) / 2 + 6);
+    u.uSpan.value = this.tile;
     const gust = 0.35 + 0.65 * this.sky.storm;
     u.uWind.value.set(GUST[0] * gust, GUST[1] * gust);
     u.uAlpha.value = (0.45 + 0.3 * rain) * (1 - 0.4 * night) + this.flash * 0.4;

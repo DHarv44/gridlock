@@ -55,6 +55,8 @@ export const ROLE_CREWS: Record<string, RoleCrew> = {
 /** Bayhaven plays on the engine's default tuning (packs/defaults.ts); these name its own ids. */
 export const RULES: Partial<Rules> = {
   clerk: 'clerk',
+  // Cars are insured with Anchor Mutual: 10% of the price for cover, a 5% excess on a claim, back in a minute.
+  insurer: { name: 'Anchor Mutual', premium: 0.1, excess: 0.05, minExcess: 250, wait: 60 },
   counterGun: { weapon: 'shotgun', ammo: 24 },
   startWeapons: [{ weapon: 'pistol', ammo: 60 }],
   citySeed: 1337,
