@@ -4,6 +4,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 25, date: '2026-12-02', title: 'Dancers dance better', items: [
+    'Dancers flow from one move into the next instead of stopping to stand still between them, and everyone in the club keeps the same beat.',
+    'New moves on the stage: a strut round her spot, floor work on her knees, and a hair flip.',
+    'New moves on the pole: a fireman spin, a body wave against it, and sitting high up the pole after the climb before sliding back down.',
+    'Lap dances have more to them too: hands in her hair, and bending right over.',
+  ] },
   { id: 24, date: '2026-12-02', title: 'Her number', items: [
     'Spend money on a dancer, making it rain or buying her lap dances, and she may give you her number. She texts it to you and she\'s in your contacts with her face.',
     'The more you\'ve spent on her, the better your chances, but it\'s never certain: about one in four at $1,000, never better than 70%.',

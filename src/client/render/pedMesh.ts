@@ -89,8 +89,10 @@ export interface PedView {
   flinchX?: number; flinchZ?: number;
   /** Stamping on someone down: seconds left of the stomp. */
   stompT?: number;
-  /** Seconds into a dance (pedPoses.ts). */
+  /** Seconds into a dance, the move it's blending out of and which way round it turns into the
+   *  next (pedPoses.ts). */
   danceT?: number;
+  danceBlend?: number; danceWrap?: number;
   /** What's worn on the back and chest, and the worn code it was made for (pedGear.ts). */
   gear?: THREE.Group;
   gearCode?: number;
