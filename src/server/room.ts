@@ -38,12 +38,17 @@ import { World } from './game/world';
 import type { CharacterSave } from '../shared/packs';
 import { progressOf } from './characters';
 import { lastOf, resumeSpot, resumeVehicle } from './resume';
+import { Watchers } from './watchers';
 import { loadRoom, type RoomSave, SAVE_VERSION, type SavedProfile, saveRoom } from './persist';
 
 export interface Conn {
   send(data: string): void;
   close(): void;
 }
+
+/** A headless monitor watching the room (scripts/monitor.ts): no place in the world, just the
+ *  room's performance, roster and snapshot beats. */
+export interface Watcher { watcher: true; conn: Conn }
 
 export class Room {
   readonly world: World;
@@ -126,6 +131,9 @@ export class Room {
   readonly rounds: Rounds;
   /** Card and casino tables (systems/cardTables.ts). */
   readonly tables: CardTables;
+
+  /** Headless monitors watching (watchers.ts). */
+  readonly watchers = new Watchers();
 
   get size(): number {
     return this.world.players.size;
@@ -461,14 +469,16 @@ export class Room {
     if (end - this.sampleStart >= 1000) {
       for (const record of this.lateTicks) console.log('LATE ' + JSON.stringify({ room: this.code, ...record }));
       this.lateTicks.length = 0;
-      this.world.broadcast({ t: 'perf', room: {
+      const perf = { t: 'perf', room: {
         tickHz: Math.round(this.sampleTicks * 1000 / (end - this.sampleStart)),
         meanMs: Math.round(10 * this.sampleMs / Math.max(1, this.sampleTicks)) / 10,
         worstMs: Math.round(this.sampleWorst * 10) / 10, heapMiB: Math.round(process.memoryUsage().heapUsed / 1048576),
         worstPhase: this.sampleTicks ? { name: this.samplePhase, ms: Math.round(this.samplePhaseMs * 10) / 10 } : undefined,
         peds: this.world.peds.size, vehicles: this.world.vehicles.size,
         net: [...this.world.players.values()].flatMap((pl) => pl.net ? [pl.net] : []),
-      } } satisfies S2C);
+      } } satisfies S2C;
+      this.world.broadcast(perf);
+      this.watchers.send(perf);
       this.sampleStart = end;
       this.sampleTicks = this.sampleMs = this.sampleWorst = 0;
     }
@@ -526,17 +536,24 @@ export class Room {
     this.rounds.tick(w, DT);
     mark?.('Activities');
     if (this.tickCount % SNAP_EVERY === 0) {
+      let bytes = 0;
       for (const pl of w.players.values()) {
         const snapshot = buildSnapshot(w, pl);
         w.traceStep?.(pl.pid, 'JSON encoding');
         const packet = JSON.stringify(snapshot);
+        bytes += packet.length;
         w.traceStep?.(pl.pid, 'Transport');
         pl.sendRaw(packet);
       }
+      this.watchers.send({ t: 'beat', st: Math.round(w.time * 1000), bytes, players: w.players.size });
       w.traceStep?.('room', 'Snapshot cleanup and roster');
       w.fx = [];
     }
-    if (this.tickCount % TICK_HZ === 0) w.broadcast({ t: 'players', list: playerList(w) } satisfies S2C);
+    if (this.tickCount % TICK_HZ === 0) {
+      const roster = { t: 'players', list: playerList(w) } satisfies S2C;
+      w.broadcast(roster);
+      this.watchers.send(roster);
+    }
     mark?.('Snapshots');
     this.saveT += DT;
     if (this.saveT > 30) { this.saveT = 0; this.persist(mark); }

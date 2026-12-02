@@ -1,6 +1,7 @@
 // Lobby: creates/joins rooms by short code and routes socket messages. Each room belongs to one
 // universe: the creator's, or its save's. The server hosts every room in a worker thread of its own
 // with that universe installed (workerRoom.ts); headless scripts host them in-process (roomHost.ts).
+import { createHash, timingSafeEqual } from 'node:crypto';
 import type { WebSocket } from 'ws';
 import { DEFAULT_RULES } from '../shared/packs/defaults';
 import { cleanName, RULES, UNIVERSE, type Universe } from '../shared/packs';
@@ -17,6 +18,15 @@ export interface LobbyOptions {
   /** Every universe the server offers; rooms then run in worker threads. Without it, rooms run
    *  in-process in the installed universe only (headless scripts). */
   universes?: Map<string, Universe>;
+}
+
+/** Whether `key` is the server's MONITOR_KEY (headless monitors, scripts/monitor.ts). Without one
+ *  set, nobody can watch. */
+function monitorKeyOk(key: unknown): boolean {
+  const want = process.env.MONITOR_KEY;
+  if (!want || typeof key !== 'string') return false;
+  const hash = (s: string) => createHash('sha256').update(s).digest();
+  return timingSafeEqual(hash(key), hash(want));
 }
 
 /** What the lobby needs from a character before the room checks the rest. */
@@ -107,6 +117,17 @@ export class Lobby {
       if (seat === null) {
         if (room || msg.t !== 'hello') return; // still joining, or not a hello
         if (msg.v !== PROTOCOL_VERSION) { send({ t: 'reject', reason: 'Version mismatch: refresh the page.' }); return; }
+        if (msg.watch !== undefined) {
+          // A headless monitor: into a running room only (watching doesn't open one), with the key.
+          if (!monitorKeyOk(msg.watch)) { send({ t: 'reject', reason: 'Watching needs the server\'s monitor key.' }); return; }
+          const code = String(msg.room ?? '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+          const host = this.rooms.get(code);
+          if (!host || ('failed' in host && host.failed)) { send({ t: 'reject', reason: `No game running in ${code}.` }); return; }
+          room = host;
+          seat = host.watch(conn);
+          send({ t: 'watching', room: code, universe: host.universe, players: host.names() });
+          return;
+        }
         const universe = String(msg.universe ?? '');
         let name = String(msg.name ?? '').replace(/[^\w \-.]/g, '').trim().slice(0, 16);
         if (msg.char !== undefined) {

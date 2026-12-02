@@ -3,6 +3,8 @@ dist/
 data/
 *.log
 data-smoke/
+# Headless monitor logs (scripts/monitor.ts).
+logs/
 # The old local music library paths: no longer read (the radio plays content/radio/).
 radio.local.json
 # Raw takes next to the recordings (the .m4a files are the ones lines use).

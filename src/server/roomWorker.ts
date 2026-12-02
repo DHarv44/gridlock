@@ -22,11 +22,14 @@ const seats = new Map<number, unknown>();
 const info = () => post({ t: 'info', size: host.size, names: host.names(), tickMs: host.tickMs, emptySince: host.emptySince });
 setInterval(info, 1000).unref();
 
+/** A socket on the main thread, as the room sees it. */
+const connOf = (cid: number) => ({ send: (data: string) => post({ t: 'send', cid, data }), close: () => post({ t: 'drop', cid }) });
+
 handle = (m) => {
   switch (m.t) {
+    case 'watch': seats.set(m.cid, host.watch(connOf(m.cid))); break;
     case 'join': {
-      const conn = { send: (data: string) => post({ t: 'send', cid: m.cid, data }), close: () => post({ t: 'drop', cid: m.cid }) };
-      const res = host.join(m.name, conn, m.char);
+      const res = host.join(m.name, connOf(m.cid), m.char);
       if ('error' in res) { post({ t: 'joined', cid: m.cid, error: res.error }); break; }
       seats.set(m.cid, res.seat);
       post({ t: 'joined', cid: m.cid });

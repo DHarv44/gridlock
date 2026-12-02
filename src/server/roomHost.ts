@@ -5,7 +5,9 @@ import { UNIVERSE } from '../shared/packs';
 import type { C2S } from '../shared/protocol';
 import { sanitizeCharacter } from './characters';
 import type { Player } from './game/entities';
-import { type Conn, Room } from './room';
+import { type Conn, Room, type Watcher } from './room';
+
+const isWatcher = (seat: Seat): seat is Watcher => !!seat && typeof seat === 'object' && (seat as Watcher).watcher === true;
 
 /** A seated player: opaque to the lobby. */
 export type Seat = unknown;
@@ -21,6 +23,8 @@ export interface RoomHost {
   /** Seats a guest (name only) or a character (raw, as the browser sent it; checked where the room
    *  runs). A worker answers later. */
   join(name: string, conn: Conn, character: unknown): JoinResult | Promise<JoinResult>;
+  /** Lets a headless monitor watch (watchers.ts): a seat that's no player. */
+  watch(conn: Conn): Seat;
   onMessage(seat: Seat, msg: C2S): void;
   leave(seat: Seat): void;
   /** Saves the room and shuts it down. */
@@ -54,7 +58,16 @@ export class LocalRoom implements RoomHost {
     return typeof res === 'string' ? { error: res } : { seat: res };
   }
 
-  onMessage(seat: Seat, msg: C2S): void { this.room.onMessage(seat as Player, msg); }
-  leave(seat: Seat): void { this.room.leave(seat as Player); }
+  watch(conn: Conn): Seat { return this.room.watchers.add(conn); }
+
+  onMessage(seat: Seat, msg: C2S): void {
+    if (isWatcher(seat)) this.room.watchers.message(seat, msg, Math.round(this.room.world.time * 1000));
+    else this.room.onMessage(seat as Player, msg);
+  }
+
+  leave(seat: Seat): void {
+    if (isWatcher(seat)) this.room.watchers.remove(seat);
+    else this.room.leave(seat as Player);
+  }
   close(): void { this.room.persist(); this.room.stop(); }
 }

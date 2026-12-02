@@ -34,7 +34,10 @@ export type C2S =
   | { t: 'inspect'; kind?: InspectionTarget['kind']; id: number }
   /** `char`: the player's character from their browser; without it `name` plays an unsaved guest. */
   /** `universe`: the one this page runs (a new room is made in it; a room in another is refused). */
-  | { t: 'hello'; v: number; universe: string; name: string; room: string; create: boolean; mode?: string; char?: CharacterSave; resume?: boolean }
+  | { t: 'hello'; v: number; universe: string; name: string; room: string; create: boolean; mode?: string; char?: CharacterSave; resume?: boolean;
+    /** A headless monitor (scripts/monitor.ts) watching a running room with the server's MONITOR_KEY:
+     *  it gets the room's performance samples, roster and snapshot beats, and takes no place in it. */
+    watch?: string }
   | { t: 'in'; i: InputMsg[] }
   | { t: 'job'; booth: number }
   | { t: 'buy'; kind: BuyKind; id: string; place: number }
@@ -164,6 +167,11 @@ export interface RoomPerformance {
 
 export type S2C =
   | { t: 'perf'; room: RoomPerformance }
+  /** To a monitor: watching `room`. */
+  | { t: 'watching'; room: string; universe: string; players: string[] }
+  /** To a monitor, when the room sends its snapshots: the room's clock (ms) and the bytes of
+   *  snapshot JSON it sent the players this time. */
+  | { t: 'beat'; st: number; bytes: number; players: number }
   | { t: 'inspect'; kind?: InspectionTarget['kind']; id: number; info: Inspection | null }
   | { t: 'welcome'; id: number; room: string; seed: number; maxPlayers: number }
   /** `universe`: the room is in that universe (the page switches to it and asks again). */

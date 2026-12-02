@@ -9,6 +9,7 @@ import type { JoinResult, RoomHost, Seat } from './roomHost';
 /** Main thread → worker. */
 export type ToWorker =
   | { t: 'join'; cid: number; name: string; char: unknown }
+  | { t: 'watch'; cid: number }
   | { t: 'msg'; cid: number; msg: C2S }
   | { t: 'leave'; cid: number }
   | { t: 'close' };
@@ -71,6 +72,13 @@ export class WorkerRoom implements RoomHost {
     this.conns.set(cid, conn);
     this.post({ t: 'join', cid, name, char: character });
     return new Promise((done) => this.pending.set(cid, done));
+  }
+
+  watch(conn: Conn): Seat {
+    const cid = this.nextCid++;
+    this.conns.set(cid, conn);
+    this.post({ t: 'watch', cid });
+    return cid;
   }
 
   onMessage(seat: Seat, msg: C2S): void { this.post({ t: 'msg', cid: seat as number, msg }); }
