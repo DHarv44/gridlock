@@ -3,9 +3,8 @@ import { angleDiff, dist } from '../../../shared/math';
 import { WEAPONS } from '../../../shared/packs';
 import { Mode } from '../../../shared/protocol';
 import type { Ped, TaskName } from '../entities';
-import type { VehicleSpec } from '../../../shared/packs/types';
-import { flies, floats, onRails } from '../../../shared/sim/kinds';
-import { freeSeat, seatPed, unseatPed } from '../factory';
+import { freeSeat, seatPed } from '../factory';
+import { doorReach, draggable, dragOut, stopped } from './dragOut';
 import type { World } from '../world';
 import { CYCLE } from '../../../shared/world/traffic';
 import { footDirection, resetFootRoute } from './footNavigation';
@@ -155,8 +154,20 @@ export function attack(w: World, p: Ped, dt: number): boolean {
   if (d > 110 || (d > 70 && ai.t > 20)) { p.trigger = false; return true; }
   const spec = WEAPONS[p.weapons[p.wi].w];
   const want = Math.atan2(pos.y - p.body.y, pos.x - p.body.x);
-  const range = spec.kind === 'melee' ? 1.1 : Math.min(spec.range * 0.75, 32);
+  // A player in a car they can be pulled out of: fists and blades go to the door, and so does a gun
+  // close by once it's stopped; whoever's at it then drags them out (ai/dragOut.ts) and has at them
+  // on the road.
+  const car = draggable(w, t);
+  const toDoor = car && (spec.kind === 'melee' || (stopped(car) && d < 10));
+  const range = toDoor ? doorReach(car) : spec.kind === 'melee' ? 1.1 : Math.min(spec.range * 0.75, 32);
   const los = sameFloor && !w.statics.raycast(p.body.x, p.body.y, pos.x, pos.y, 1.2);
+  if (car && los && d <= doorReach(car) && stopped(car)) {
+    stop(p);
+    p.aim = want; p.trigger = false;
+    dragOut(w, p, t, car, dt);
+    return false;
+  }
+  ai.workT = 0;
   if (d > range || !los) {
     moveToward(w, p, pos.x, pos.y, p.spec.runSpeed, dt);
     p.aim = want;
@@ -184,25 +195,15 @@ export function arrest(w: World, p: Ped, dt: number): boolean {
   stop(p);
   p.aim = Math.atan2(pos.y - p.body.y, pos.x - p.body.x);
   const tv = t.vehicle ? w.vehicles.get(t.vehicle) : undefined;
-  const slow = tv ? Math.hypot(tv.body.vx, tv.body.vy) < 1.5 : Math.hypot(t.body.vx, t.body.vy) < 2.6;
+  const slow = tv ? stopped(tv) : Math.hypot(t.body.vx, t.body.vy) < 2.6;
   if (!slow) { ai.workT = 0; return false; }
-  // At the door of a car that's stopped: get it open and drag them out onto the road, then cuff
-  // them there. A bus, a train, a boat, an aircraft or armour they can't get into: wait them out.
-  if (tv && !tv.feeder && canDragOut(tv.spec)) {
-    if ((ai.workT += dt) < DRAG_OUT_S) return false;
-    ai.workT = 0;
-    unseatPed(w, t, true);
-    if (tv.seats[0] === 0) { tv.ctl.throttle = 0; tv.ctl.steer = 0; }
-    t.down = Math.max(t.down, 1.2);
-    return false;
-  }
+  // At the door of a car that's stopped: drag them out onto the road (ai/dragOut.ts), then cuff
+  // them there. One they can't be got out of: wait them out.
+  const car = draggable(w, t);
+  if (car) { dragOut(w, p, t, car, dt); return false; }
   pl.bustT += dt * 2; // decays at 1x in the player system
   return false;
 }
-
-/** How long a cop takes to get a door open and pull someone out. */
-const DRAG_OUT_S = 0.9;
-const canDragOut = (s: VehicleSpec) => !s.armored && !flies(s) && !floats(s) && !onRails(s) && !s.trailer && s.movement === 'wheels';
 
 export function revive(w: World, p: Ped, dt: number): boolean {
   const ai = p.ai!;

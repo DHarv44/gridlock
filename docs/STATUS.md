@@ -136,6 +136,11 @@
   the same vehicle; players riding inside a car have their names over it; a passed job's pay is split
   with the players riding with you or within RULES.shareRange; you can bail out of a moving vehicle
   (thrown down and hurt over RULES.bailFall, killed from RULES.bailDie). `npx tsx scripts/coop.ts`.
+- Dragged out (2026-12-02): stop your car near someone who's after you and they get the door open
+  and pull you out onto the road (ai/dragOut.ts, 0.9 s at the door): a cop arresting you (then
+  cuffs), a cop out to shoot you if they're within 10 m, and anyone angry with you (a driver you
+  rammed, a gang that doesn't respect you), who then lays into you. Not out of armour, buses,
+  trains, boats or aircraft, nor a car that's moving. `npx tsx scripts/dragout.ts`.
 - Helicopters (2026-11-23): cruise ~24 m/s (air drag sets it: accel / HELI_DRAG). They set down on
   roofs: StaticWorld.floorAt from the drawn massing (world/massing.ts, shared so server and client
   agree; per-building RNG). Walkable roofs (2026-12-02): get out onto any roof you set down on
