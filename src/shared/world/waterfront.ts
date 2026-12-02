@@ -64,12 +64,14 @@ export function waterfrontRails(city: City, shore: ReturnType<typeof waterfront>
     }
     rail(cursor, end);
   }
+  // The sea front opens onto its beaches (world/beaches.ts) as it does onto the docks.
+  const open = [...docks, ...(city.beaches ?? []).map((b) => b.rect)];
   const banks = river ? [[lo, river.y0], [river.y1, hi]] : [[lo, hi]];
   for (const [north, south] of banks) {
-    edge(true, north, 1, lo, hi, north === lo ? docks : [...docks, ...city.bridges]);
-    edge(true, south, -1, lo, hi, south === hi ? docks : [...docks, ...city.bridges]);
-    edge(false, lo, 1, north + width, south - width, docks);
-    edge(false, hi, -1, north + width, south - width, docks);
+    edge(true, north, 1, lo, hi, north === lo ? open : [...docks, ...city.bridges]);
+    edge(true, south, -1, lo, hi, south === hi ? open : [...docks, ...city.bridges]);
+    edge(false, lo, 1, north + width, south - width, open);
+    edge(false, hi, -1, north + width, south - width, open);
   }
   return runs;
 }

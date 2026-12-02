@@ -152,6 +152,8 @@ export interface City {
   ponds: Rect[];
   /** What lies past the land: sea all round, or cliffs (solid). */
   edge: 'sea' | 'cliffs';
+  /** Sand out into the sea off the quay (world/beaches.ts). */
+  beaches?: import('./beaches').Beach[];
   cellZone: Int16Array; // zone per cell, -1 water
   cellDistrict: Int16Array;
   cellBlock: Int32Array;

@@ -90,6 +90,7 @@ export const BAYHAVEN: Universe = {
   // through town, two trains of three cars.
   world: {
     householdParking: true,
+    beaches: { count: 3, sand: '#dcc9a0', wet: '#a8916a' },
     railway: { style: 'elevated', axis: 'v', at: 0.3, stationEvery: 3, trains: 2, cars: 3, car: 'metro', speed: 16, dwell: 9, stationName: 'Station' },
   },
   cast,

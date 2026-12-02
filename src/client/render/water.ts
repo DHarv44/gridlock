@@ -8,6 +8,7 @@ import { waterfrontRails, RAIL_HEIGHT } from '../../shared/world/waterfront';
 import { LANE_W } from '../../shared/world/cityTypes';
 import { WORLD } from '../../shared/world/worldSpec';
 import { Batch, lambert, UNIT } from './instancing';
+import { Beaches } from './beaches';
 
 function normalMap(): THREE.CanvasTexture {
   const N = 256;
@@ -62,9 +63,11 @@ export class Water {
   readonly fade: BridgeFade;
   private tex: THREE.CanvasTexture;
   private t = 0;
+  private beaches: Beaches;
 
   constructor(scene: THREE.Scene, map: CityMap) {
     this.fade = new BridgeFade(map.city.bridges);
+    this.beaches = new Beaches(scene, map.city);
     this.tex = normalMap();
     this.tex.repeat.set(1 / 80, 1 / 80);
     const mat = new THREE.MeshStandardMaterial({ color: '#163a47', roughness: 0.32, metalness: 0.1, normalMap: this.tex, normalScale: new THREE.Vector2(0.22, 0.22) });
@@ -178,6 +181,7 @@ export class Water {
   update(dt: number): void {
     this.t += dt;
     this.tex.offset.set(this.t * 0.004, this.t * 0.0025);
+    this.beaches.update(dt);
   }
 }
 

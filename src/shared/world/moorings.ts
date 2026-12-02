@@ -10,7 +10,10 @@ import { type City, LAND0, LAND1 } from './cityTypes';
 export interface Mooring { x: number; y: number; nx: number; ny: number; angle: number }
 
 /** Metres between moorings along the river, and round the coast. */
-const RIVER_STEP = 170, COAST_STEP = 380;
+const RIVER_STEP = 170;
+/** Round the coast: the first mooring this far along each shore from the land's corner, then
+ *  every COAST_STEP m (world/beaches.ts lays its sand between them). */
+export const COAST_FIRST = 150, COAST_STEP = 380;
 /** Moorings keep this far from a bridge (m). */
 const BRIDGE_CLEAR = 18;
 
@@ -29,7 +32,7 @@ export function moorings(city: City): Mooring[] {
     }
   }
   // The coast: the island's four shores (a landlocked map has none).
-  if (city.edge === 'sea') for (let t = LAND0 + 150; t < LAND1 - 150; t += COAST_STEP) {
+  if (city.edge === 'sea') for (let t = LAND0 + COAST_FIRST; t < LAND1 - COAST_FIRST; t += COAST_STEP) {
     out.push({ x: t, y: lo, nx: 0, ny: -1, angle: 0 });
     out.push({ x: t, y: hi, nx: 0, ny: 1, angle: Math.PI });
     if (river && t > river.y0 - BRIDGE_CLEAR && t < river.y1 + BRIDGE_CLEAR) continue;

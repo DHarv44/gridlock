@@ -376,6 +376,8 @@ export interface ZoneSpec {
   compoundKind?: 'hangar' | 'block';
   /** What you hear here on foot outdoors (client audio/ambience.ts); none: quiet. */
   ambience?: ZoneAmbience;
+  /** Its stretch of sea coast may have a sand beach (WorldSpec.beaches). */
+  beach?: boolean;
 }
 
 /** A zone's ambience: background recordings (client sfx names) and how loud each is, 0..1, by day
@@ -599,6 +601,9 @@ export interface WorldSpec {
    *  hydrants, bins, shelters), rooftop machinery (AC units, tanks, vents, solar, helipads,
    *  antennas). Not modern: every road is dirt, and none of that. */
   modern: boolean;
+  /** Sand beaches off a sea coast (world/beaches.ts): at most `count`, off zones that allow one
+   *  (ZoneSpec.beach); `sand` the dry sand's colour, `wet` the waterline's. */
+  beaches?: { count: number; sand: string; wet: string };
   /** Residents keep cars at home and drive them to work and back (server/game/householdParking.ts). */
   householdParking?: boolean;
   /** A railway (world/railgen.ts, systems/trains.ts). */

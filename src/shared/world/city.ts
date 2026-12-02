@@ -1,6 +1,7 @@
 import { lotLayout, DRIVE_WIDTH } from './parkingLayout';
 // City assembly plus spatial lookups used by physics, AI and rendering.
 import { dockRect, moorings } from './moorings';
+import { groynes, onBeach, placeBeaches } from './beaches';
 import { waterfront } from './waterfront';
 import { rectContains, type Rect } from '../math';
 import { Rng } from '../rng';
@@ -113,6 +114,8 @@ export function generateCity(seed: number): City {
     if (i.desk) i.place.desk = { x: i.desk.x, y: i.desk.y };
   }
   const map = new CityMap(city);
+  city.beaches = placeBeaches(city, (x, y) => map.zoneAt(x, y));
+  city.obstacles.push(...groynes(city));
   city.trees = city.trees.filter(tree => !map.shore.walks.some(w => rectContains(w, tree.x, tree.y, 0.5)));
   // The ground's height in open country (world/terrain.ts), when the universe has hills: nothing
   // left standing on a cliff face or in a river.
@@ -195,7 +198,7 @@ export class CityMap {
 
   isWater(x: number, y: number): boolean {
     if (x >= LEVEL_BAND) return false; // an upper floor: dry
-    if (x < this.shore.lo || x > this.shore.hi || y < this.shore.lo || y > this.shore.hi) return this.city.edge === 'sea' && !this.onDock(x, y);
+    if (x < this.shore.lo || x > this.shore.hi || y < this.shore.lo || y > this.shore.hi) return this.city.edge === 'sea' && !this.onDock(x, y) && !onBeach(this.city, x, y);
     const a = this.city.authored;
     if (a) return a.water.some((p) => inPoly(p, x, y)) && !this.onBridge(x, y);
     const r = this.river;

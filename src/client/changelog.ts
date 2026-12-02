@@ -4,6 +4,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 9, date: '2026-12-02', title: 'Beaches', items: [
+    'Bayhaven has three sandy beaches off the sea front, below the parks, suburbs and quieter streets. Look for the sand on the map.',
+    'Walk down from the promenade onto the sand and into the surf. Rock groynes mark each end.',
+  ] },
   { id: 8, date: '2026-12-02', title: 'Pole dancing', items: [
     'Every strip club has more poles: two at Peaches, four at the Velvet Room, eight at the Crown Club (one in the VIP room).',
     'Every pole has a dancer on it: spins, climbs, slides down and back up, hooked on and leaning out. More dancers work the stage between the poles.',
