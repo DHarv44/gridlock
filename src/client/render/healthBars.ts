@@ -1,4 +1,4 @@
-// Health bars over hurt NPCs: a slim bar just above them on screen, level with the screen (the camera
+// Health bars over hurt people (NPCs and players alike): a slim bar just above them on screen, level with the screen (the camera
 // looks straight down, north up), green through yellow to red as they lose health. None until
 // they're hurt, none once they're dead; the server sends each ped's health as 0..100 (snapshot.ts
 // healthPct). The bars hang in the scene, not on the ped, so their turn, lean or seat can't tilt them.

@@ -4,6 +4,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 2, date: '2026-12-02', title: 'Health bars over players', items: [
+    'Hurt players now show a health bar over their head, like everyone else does.',
+  ] },
   { id: 1, date: '2026-12-02', title: 'Car damage and repairs', items: [
     'Cars now track their parts: engine, radiator, brakes, steering and each tyre. Hits damage the side they land on, and bullets can blow a tyre.',
     'Damage shows in how it drives: bent steering pulls, a flat front tugs its way, worn brakes stop late, both rear tyres gone and you\'re on the rims.',

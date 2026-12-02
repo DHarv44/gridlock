@@ -221,8 +221,8 @@ export class WorldView {
     animatePed(v, dt, speed, !!(flags & PF.aim) || (!!isMe && this.myAim), !!(flags & PF.down), !!(flags & PF.dead), !!(flags & PF.busy), !!(flags & PF.hands));
     if (flags & PF.burning && Math.random() < 0.6) this.fx.fire(x, y, 0.8);
     if (tag && !this.tagged.has(e.id)) this.addTag(e.id, v, tag, !!isMe);
-    // Hurt (and not a player: they have the HUD): a health bar just above them (healthBars.ts).
-    this.hpBars.update(e.id, v.root, tag ? 100 : d[11] ?? 100, !!(flags & PF.dead));
+    // Hurt, anyone (players too): a health bar just above them (healthBars.ts).
+    this.hpBars.update(e.id, v.root, d[11] ?? 100, !!(flags & PF.dead));
   }
 
   private hpBars: HealthBars;
