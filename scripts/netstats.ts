@@ -6,7 +6,6 @@ export {};
 process.env.GRIDLOCK_DATA = 'data-smoke/netstats';
 const { Room } = await import('../src/server/room');
 const { NetStats } = await import('../src/client/net/netStats');
-const { BTN } = await import('../src/shared/protocol');
 type Perf = import('../src/shared/protocol').RoomPerformance;
 
 let failures = 0;
