@@ -1,8 +1,9 @@
 // Stairwells in towers and apartment blocks: the same walled room on the lobby and on every floor
 // above (world/floors.ts), just left of the lift at the back, its door onto the corridor. Inside, a
-// landing by the door and two flights side by side running to the back wall: walk to the top of the
-// left one and you come out on the landing of the floor above (from the top floor, onto the roof),
-// to the bottom of the right one and you're on the floor below. The lobby's right-hand flight is the
+// landing by the door and two flights side by side running to the back wall, a wall between them and
+// UP / DOWN painted at the foot of each: walk to the top of the up one and you come out on the landing
+// of the floor above (from the top floor, onto the roof), to the bottom of the down one and you're on
+// the floor below. The lobby's other flight is the
 // solid space under the stairs. Worked out from the city alone (no trig), like the rest of the world.
 import type { Rect } from '../math';
 import type { City } from './cityTypes';
@@ -22,7 +23,12 @@ export interface Stairwell {
   landing: Spot;
   /** Out through the door, onto the corridor (a unit vector). */
   out: { x: number; y: number };
+  /** Painted on the landing at the foot of each flight: which way it goes, reading up the flight
+   *  (d: the way you walk onto it, a unit vector). */
+  signs: StairSign[];
 }
+
+export interface StairSign { x: number; y: number; d: { x: number; y: number }; up: boolean }
 
 /** Where the stairwell sits in the room's local frame (`a` across, `d` in from the front), and which
  *  side its door is on: +1 the a1 side (it stands left of the corridor), -1 the a0 side (right of it). */
@@ -31,6 +37,8 @@ export interface StairPlan { a0: number; a1: number; d0: number; d1: number; doo
 const T = 0.3, WALL_H = 2.8, SW = 2.4, SD = 4.4, DOOR = 1.2, LANDING = 1.6, RAIL = 0.08, TOP = 0.7, STEPS = 7;
 /** How high the top tread of a flight up stands (the flight reads as climbing from above). */
 const RISE = 1.4;
+/** How far in front of the first tread a flight's marking is painted. */
+const SIGN = 0.4;
 
 /** The stairwell for a room with inside faces ia0..ia1 across and iD deep, beside the corridor
  *  (c0..c1, the lines the units' corridor walls stand on), at the back. Left of the corridor with
@@ -69,8 +77,9 @@ export function stairwell(
   wall(blind0, blind1, d0, d1, WALL_H);
   wall(door0, door1, d0, d0 + 0.25, WALL_H);
   wall(door0, door1, d0 + 0.25 + DOOR, d1, WALL_H);
-  // The rail between the flights.
-  prop('rail', am - RAIL, am + RAIL, f0, d1, 1.0);
+  // A wall between the flights, up to the ceiling: you pick a flight on the landing, and can't step
+  // from one to the other at the top.
+  wall(am - RAIL, am + RAIL, f0, d1, WALL_H);
   // The flights swap sides floor to floor, the way a stair turns back on itself: the flight you came
   // up is the one down from here, and the next flight up is beside it. The lobby's goes up on the
   // side away from the door.
@@ -93,7 +102,12 @@ export function stairwell(
   if (f === 0) prop('rail', w0, w1, f0, d1, 1.2);
   const land = point(am, d0 + 0.8), toward = point(am + s.door, d0 + 0.8);
   const ol = Math.hypot(toward.x - land.x, toward.y - land.y) || 1;
+  // Up the flights (toward the back), and the marking at the foot of each.
+  const back = point(am, d1), dl = Math.hypot(back.x - land.x, back.y - land.y) || 1;
+  const d = { x: (back.x - land.x) / dl, y: (back.y - land.y) / dl };
+  const sign = (a: [number, number], up: boolean): StairSign => ({ ...point((a[0] + a[1]) / 2, f0 - SIGN), d, up });
   return {
+    signs: f > 0 ? [sign([u0, u1], true), sign([w0, w1], false)] : [sign([u0, u1], true)],
     out: { x: (toward.x - land.x) / ol, y: (toward.y - land.y) / ol },
     f, rect: rect(a0, a1, d0, d1),
     up: rect(u0, u1, d1 - TOP, d1),

@@ -4,6 +4,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 34, date: '2026-12-02', title: 'Stairs that say which way', items: [
+    'In stairwells, a wall now runs between the flight up and the flight down, so you choose one on the landing instead of slipping onto the wrong one at the top.',
+    'UP and DOWN are painted on the landing at the foot of each flight.',
+  ] },
   { id: 33, date: '2026-12-02', title: 'Health comes back', items: [
     'Your health slowly comes back once you\'ve gone a few seconds without getting hurt (not while you\'re on fire).',
   ] },
