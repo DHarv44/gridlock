@@ -20,6 +20,7 @@ import { Sound } from '../audio/sound';
 import { Hud } from '../hud/hud';
 import { openMenu } from '../hud/menu';
 import { dealerShop } from '../hud/dealerShop';
+import { mechanicShop } from '../hud/mechanicShop';
 import { gunShop } from '../hud/gunShop';
 import { Showroom } from '../hud/showroom';
 import { verbOf } from '../../shared/verbs';
@@ -670,6 +671,7 @@ export class Game {
     this.touch.update();
     this.interact.tick(own.x, own.y);
     this.interact.garagePads(own.x, own.y, Math.hypot(own.vx, own.vy), you, (place) => SERVICES[place.spec].verb === 'respray' ? this.openPaint(place)
+      : SERVICES[place.spec].verb === 'mechanic' ? this.openMechanic(place)
       : this.interact.openService(place, () => this.you!, (kind, id, at) => this.conn.send({ t: 'buy', kind, id, place: at }), () => this.bag));
     this.pane.refresh();
     const ctx = this.hud.radar.getContext('2d')!;
@@ -741,6 +743,19 @@ export class Game {
     this.input.release();
     if (place.verb === 'gunshop') this.shop.open(gunShop({ shop: place.name, stock, you: () => this.you, gear: () => this.bag, buy: send, close }));
     else this.shop.open(dealerShop({ shop: place.name, stock, you: () => this.you, buy: (id) => send('vehicle', id), close }));
+  }
+
+  /** Mechanic: the car goes up on the stand in the showroom (hidden on the street, controls off). */
+  private openMechanic(place: Place): void {
+    const you = this.you;
+    if (!you?.vid || you.vt < 0 || this.shop.isOpen) return;
+    const vid = you.vid;
+    this.view.hiddenVehicle = vid;
+    this.input.enabled = false;
+    this.input.release();
+    this.shop.open(mechanicShop({ shop: place.name, type: you.vt, color: this.store.all.get(vid)?.data[6] ?? 0, you: () => this.you,
+      buy: (part) => this.conn.send({ t: 'buy', kind: 'repair', id: part, place: place.id }),
+      close: () => { this.view.hiddenVehicle = 0; this.input.enabled = true; } }));
   }
 
   /** Paint shop: the car goes into the garage (hidden on the street, controls off) till it's done. */

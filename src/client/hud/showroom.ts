@@ -6,7 +6,8 @@
 import type { NavCmd } from '../game/input';
 
 export interface ShowItem { key: string; name: string; group: string; thumb: string }
-export interface Offer { label: string; price: number; can: boolean; note: string; owned: boolean }
+/** `ownedLabel`: what an owned card says instead of its price (default 'Owned'; the mechanic's 'Good'). */
+export interface Offer { label: string; price: number; can: boolean; note: string; owned: boolean; ownedLabel?: string }
 export interface Turntable { show(key: string): void; render(dt: number): void; spinBy(rad: number): void; dispose(): void }
 
 export interface ShopSpec<I extends ShowItem> {
@@ -175,7 +176,7 @@ export class Showroom {
     this.root.querySelector('.gs-cash')!.textContent = s.money();
     this.root.querySelectorAll<HTMLElement>('.gs-card').forEach((c, i) => {
       const o = s.offer(s.items[i]);
-      c.querySelector('.gs-card-price')!.textContent = o.owned ? 'Owned' : $(o.price);
+      c.querySelector('.gs-card-price')!.textContent = o.owned ? o.ownedLabel ?? 'Owned' : $(o.price);
       c.classList.toggle('owned', o.owned);
     });
     const it = s.items[this.sel], o = s.offer(it);
