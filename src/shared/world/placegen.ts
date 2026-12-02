@@ -73,7 +73,21 @@ export class PlaceBuilder {
   constructor(private rng: Rng, private lots: Lot[], private blocks: Block[], private obstacles: Obstacle[]) {}
 
   build(): void {
-    SERVICES.forEach((spec, si) => {
+    SERVICES.forEach((spec, si) => { if (!spec.late) this.place(si); });
+    this.buildProperties();
+  }
+
+  /** The services marked `late` (ServiceSpec), each where it fits among what's already placed,
+   *  with their own `rng`, so adding one moves nothing else. */
+  buildLate(rng: Rng): void {
+    const saved = this.rng;
+    this.rng = rng;
+    SERVICES.forEach((spec, si) => { if (spec.late) this.place(si); });
+    this.rng = saved;
+  }
+
+  private place(si: number): void {
+      const spec = SERVICES[si];
       const zones = new Set(spec.zones.map(zoneIndex));
       const t = VERBS[spec.verb];
       // A hand-made floor plan (the bank's vault, the precinct's cells) needs a building it fits.
@@ -112,8 +126,9 @@ export class PlaceBuilder {
         lot.pad = p.pad;
         this.services.push({ id: this.services.length, lot: lot.id, verb: spec.verb, spec: si, x: p.door.x, y: p.door.y, pad: p.pad, name });
       }
-    });
+  }
 
+  private buildProperties(): void {
     PROPERTIES.forEach((spec, pi) => {
       const zones = new Set(spec.zones.map(zoneIndex));
       const houses = spec.zones.every((z) => ZONES[zoneIndex(z)].layout === 'houses');

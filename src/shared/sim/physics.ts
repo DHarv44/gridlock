@@ -1,12 +1,14 @@
 // Deterministic movement steps shared by the server simulation and client prediction.
 import { approach, clamp, wrapAngle } from '../math';
-import { RULES, type VehicleSpec } from '../packs';
+import type { VehicleSpec } from '../packs';
 import type { StaticWorld } from '../world/collision';
 import { slopeFactor } from '../world/terrain';
 import { rebound } from './impact';
 import { stepBoat } from './boat';
 import { stepMount } from './mount';
 import { handbrakeTurns } from './kinds';
+import { type Wear, wearPull, wearSpec } from './wear';
+export { type Wear, wearOf } from './wear';
 
 export const DT = 1 / 30;
 export const PED_RADIUS = 0.35;
@@ -93,17 +95,11 @@ const ASSIST_CONE = (25 * Math.PI) / 180;
  * Vehicle movement (wheels, bikes, tracks, rotors). Returns impact speed against static geometry.
  * `onRoad`, when given, enables GTA2's steer assist: with gas on and no steering, a car on a road
  * within 25° of the road's axis is eased straight along it. `wear`, when given, is how beaten up it
- * is: below RULES.wearFrom of its health it has less pull, top speed and grip, and pulls to one side;
- * on its rims it barely drives at all.
+ * is (its engine and parts: sim/wear.ts).
  */
 export function stepVehicle(b: Body, spec: VehicleSpec, c: Controls, dt: number, world: StaticWorld, driven: boolean, onRoad?: (x: number, y: number) => boolean, wear?: Wear): number {
   let pull = 0;
-  const hurt = (h: number) => clamp((RULES.wearFrom - h) / RULES.wearFrom, 0, 1);
-  if (wear && wear.health < RULES.wearFrom) spec = worn(spec, hurt(wear.health));
-  // Only what bent it makes it pull (burnt-out tyres don't).
-  if (wear && wear.bent < RULES.wearFrom) pull = wear.side * RULES.wearPull * hurt(wear.bent);
-  // On its rims: bare wheels spin, scrape and won't hold the road, and the car shimmies.
-  if (wear?.rims && spec.movement === 'wheels') { spec = rimmed(spec); pull += rimShimmy(b); }
+  if (wear) { pull = wearPull(spec, b, wear); spec = wearSpec(spec, wear); }
   // A ridden animal moves in gaits (sim/mount.ts); Sprint asks for a gallop (the caller clears it
   // when the mount is blown).
   if (spec.gaits) return stepMount(b, spec, c, dt, world, driven);
@@ -227,53 +223,9 @@ function stepBurnout(b: Body, spec: VehicleSpec, c: Controls, dt: number, world:
   return collideStatic(b, spec, world, 0);
 }
 
-/** How beaten up a vehicle is: its health (share of its spec's), the share that counts for its
- *  steering (`bent`: its health less what didn't bend anything, a tyre fire), the side it pulls to
- *  (+1 / -1), and whether it's running on its rear rims (the tyres blown off: rimmed()). */
-export interface Wear { health: number; bent: number; side: number; rims: boolean }
-
-/** A vehicle's wear from its health and id (the id picks the side a wreck pulls to, the same on
- *  the server and in the driver's prediction). */
-export const wearOf = (health: number, id: number, bent = health, rims = false): Wear => ({ health, bent, side: id % 2 ? 1 : -1, rims });
-
-/** A car on its rear rims: the bare wheels spin up (little pull), scrape (a crawl of a top speed)
- *  and hardly grip, so the tail steps out at the least turn. */
-const RIM_ACCEL = 0.4, RIM_SPEED = 0.45, RIM_GRIP = 0.3, RIM_TURN_IN = 0.7;
-const rimCache = new Map<VehicleSpec, VehicleSpec>();
-function rimmed(spec: VehicleSpec): VehicleSpec {
-  let s = rimCache.get(spec);
-  if (!s) rimCache.set(spec, (s = { ...spec, accel: spec.accel * RIM_ACCEL, maxSpeed: spec.maxSpeed * RIM_SPEED, grip: spec.grip * RIM_GRIP, turnIn: RIM_TURN_IN }));
-  return s;
-}
-
-/** The rims grabbing and letting go of the road: an uneven lurch at the wheel (share of full lock),
- *  one way then the other every few metres, worse with speed. Worked out from where the car is, so
- *  the server and the driver's prediction lurch alike. */
-function rimShimmy(b: Body): number {
-  const speed = Math.hypot(b.vx, b.vy);
-  if (speed < 1) return 0;
-  const p = b.x * 0.61 + b.y * 0.79;
-  return (Math.sin(p * 0.9) * 0.6 + Math.sin(p * 2.3 + 1.3) * 0.4) * 0.5 * clamp(speed / 8, 0, 1);
-}
-
 /** Whether a mount is galloping flat out (spending its wind): Sprint held, going faster than a canter. */
 export const galloping = (b: Body, spec: VehicleSpec, sprint: boolean): boolean =>
   !!spec.stamina && !!spec.gaits && sprint && Math.hypot(b.vx, b.vy) > spec.gaits.canter * 1.02;
-
-/** A spec as it drives `k` of the way (0..1) from fine to wrecked; cached in steps of 5%. */
-const wornCache = new Map<VehicleSpec, Map<number, VehicleSpec>>();
-function worn(spec: VehicleSpec, k: number): VehicleSpec {
-  const step = Math.round(k * 20);
-  let m = wornCache.get(spec);
-  if (!m) wornCache.set(spec, (m = new Map()));
-  let s = m.get(step);
-  if (!s) {
-    const t = step / 20, lerp = (to: number) => 1 - (1 - to) * t;
-    s = { ...spec, accel: spec.accel * lerp(RULES.wearPower), maxSpeed: spec.maxSpeed * lerp(RULES.wearSpeed), grip: spec.grip * lerp(RULES.wearGrip) };
-    m.set(step, s);
-  }
-  return s;
-}
 
 /** Where the trailer hitch sits: this far behind the vehicle's centre. */
 export const hitchOffset = (spec: VehicleSpec): number => spec.trailer?.hitch ?? spec.length / 2 - 0.9;

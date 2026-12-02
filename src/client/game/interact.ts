@@ -12,6 +12,9 @@ import { type Buy, propertyContent, serviceContent } from '../hud/places';
 // Respray and chop shop work like GTA2 garages: just drive in (handled by the server). Gas kiosks
 // and police front desks have nothing to sell (yet); the kiosk's ATM works. (shared/verbs.ts)
 
+/** The garages whose menu opens as you stop your car on their pad (or at the door, without one). */
+const PAD_GARAGES: string[] = ['respray', 'mechanic'];
+
 /** `desk`: at a business's desk in the back room (the owner's books), not its counter. */
 export interface Spot { place: Place; property: boolean; desk?: boolean }
 
@@ -96,13 +99,21 @@ export class Interact {
       : serviceContent(s.place, you(), buy, this.minutes(), bag()));
   }
 
-  /** Paint shop pad the menu last opened for; it opens once per visit, not again until you leave. */
+  /** Opens a service's pane where you are (a garage you've driven into). */
+  openService(place: Place, you: () => YouState, buy: Buy, bag: () => BagView | null): void {
+    this.openSpot = { place, property: false };
+    this.pane.onClose = () => { this.openSpot = null; };
+    this.pane.open(() => serviceContent(place, you(), buy, this.minutes(), bag()));
+  }
+
+  /** Garage pad the menu last opened for; it opens once per visit, not again until you leave. */
   private visited = -1;
 
-  /** GTA-style paint shop: stopping your car on the pad opens the colour menu. */
-  paintShop(x: number, y: number, speed: number, you: YouState, open: (place: Place) => void): void {
+  /** GTA-style garages: stopping your car on a paint shop's or a mechanic's pad opens its menu. */
+  garagePads(x: number, y: number, speed: number, you: YouState, open: (place: Place) => void): void {
+    const near = (s: Place) => (s.pad ? Math.hypot(s.pad.x - x, s.pad.y - y) : Math.hypot(s.x - x, s.y - y));
     const place = you.mode === Mode.Driver
-      ? this.city.services.find((s) => SERVICES[s.spec].verb === 'respray' && s.pad && Math.hypot(s.pad.x - x, s.pad.y - y) < 6)
+      ? this.city.services.find((s) => PAD_GARAGES.includes(SERVICES[s.spec].verb) && near(s) < 6)
       : undefined;
     if (!place) { this.visited = -1; return; }
     if (this.pane.isOpen || speed > 3 || this.visited === place.id) return;

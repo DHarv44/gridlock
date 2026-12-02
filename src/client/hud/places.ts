@@ -4,6 +4,7 @@ import { FACTIONS, GANGS, PROPERTIES, RESPECT, RULES, SERVICES, VEHICLES, WEAPON
 import { type BagView, type BuyKind, Mode, type Profile, type YouState } from '../../shared/protocol';
 import type { Place } from '../../shared/world/cityTypes';
 import { fenceRows, shopRows } from './itemRows';
+import { mechanicRows } from './mechanicRows';
 import type { PaneContent, PaneRow } from './pane';
 
 export type Buy = (kind: BuyKind, id: string, place: number) => void;
@@ -69,9 +70,13 @@ export function serviceContent(place: Place, you: YouState, buy: Buy, minute: nu
       break;
     case 'respray':
       rows.push(driving
-        ? { name: 'Respray & repair', sub: 'New paint, repaired, wanted level cleared', price: $(spec.price ?? 500), affordable: cash >= (spec.price ?? 500), onClick: () => buy('respray', '', place.id) }
+        ? { name: 'Paint & bodywork', sub: 'New paint, dents knocked out, wanted level cleared', price: $(spec.price ?? 500), affordable: cash >= (spec.price ?? 500), onClick: () => buy('respray', '', place.id) }
         : { name: 'Drive a vehicle onto the pad', disabled: true });
       break;
+    case 'mechanic':
+      if (!driving || you.vt < 0) { rows.push({ name: 'Drive a vehicle onto the pad', disabled: true }); break; }
+      rows.push(...mechanicRows(you, cash, (part) => buy('repair', part, place.id)));
+      return { title: place.name, subtitle: VEHICLES[you.vt].name, rows };
     case 'chopshop':
       rows.push(driving && you.vt >= 0
         ? { name: `Sell this ${VEHICLES[you.vt].name}`, sub: 'Cash for stolen vehicles, paid by condition', price: `~${$(Math.round(VEHICLES[you.vt].price * RULES.chopValue * Math.max(0.2, you.vhp)))}`, onClick: () => buy('chop', '', place.id) }

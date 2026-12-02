@@ -1,4 +1,5 @@
-// Money: pickups, shops, dealers, garages, properties, respray, chop shop, business income.
+// Money: pickups, shops, dealers, garages, properties, respray (paint and bodywork), mechanics,
+// chop shop, business income.
 import { counterClosed } from '../../../shared/shopHours';
 import { dist } from '../../../shared/math';
 import { newBody, emptyControls } from '../../../shared/sim/physics';
@@ -9,7 +10,7 @@ import { type BuyKind, Mode, PK } from '../../../shared/protocol';
 import { type Atm, atmsOf } from '../../../shared/world/atms';
 import type { Place } from '../../../shared/world/cityTypes';
 import { bankMove } from './banking';
-import { newTyres } from './burnout';
+import { repairAt } from './mechanic';
 import type { Business } from './business';
 import { ride, toRoof } from './lifts';
 
@@ -218,14 +219,13 @@ export class Economy {
         const pal = paletteFor(v.spec.colors);
         v.color = chosen >= 0 ? chosen : pal[(pal.indexOf(v.color) + 1 + Math.floor(w.rng.next() * (pal.length - 1))) % pal.length];
         w.registry.respray(v);
-        v.hp = v.spec.hp;
-        v.dents = [0, 0, 0, 0]; // the bodywork's knocked out too
-        newTyres(v);
+        v.dents = [0, 0, 0, 0]; // the bodywork's knocked out too (the engine and parts: a mechanic)
         const wanted = pl.wanted > 0;
         clearHeat(pl);
         w.notify('money', `${wanted ? 'Resprayed. Heat is off' : 'Resprayed'} · -$${price}`, pl);
         return null;
       }
+      case 'repair': return repairAt(w, pl, p, place, id, pay);
       case 'chop': {
         const v = p.vehicle ? w.vehicles.get(p.vehicle) : undefined;
         if (SERVICES[place.spec].verb !== 'chopshop' || !v || p.seat !== 0) return 'Drive in first.';

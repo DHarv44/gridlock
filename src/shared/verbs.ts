@@ -23,6 +23,8 @@ export const VERBS: Record<ServiceVerb, VerbTraits> = {
   gunshop: { site: 'storefront', shop: true },
   dealer: { site: 'storefront', pad: true, garage: true, driveUp: true, shop: true },
   respray: { site: 'storefront', pad: true, garage: true, automatic: true },
+  // Drive onto the pad and choose what to fix (client hud/places.ts, server systems/mechanic.ts).
+  mechanic: { site: 'storefront', pad: true, garage: true, driveUp: true },
   chopshop: { site: 'storefront', pad: true, garage: true, automatic: true },
   hospital: { site: 'storefront', pad: true },
   police: { site: 'storefront', pad: true, garage: true, automatic: true },

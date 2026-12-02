@@ -63,6 +63,7 @@ export function generateCity(seed: number): City {
   const places = new PlaceBuilder(rng, lo.lots, lo.blocks, lo.obstacles);
   places.build();
   places.buildStudios(new Rng(seed ^ 0x5d10));
+  places.buildLate(new Rng(seed ^ 0x3ec4));
   // Churches, water towers, gallows, barns, corrals... (world/fixtures.ts) before the trees, so
   // trees keep clear of them; open country's came with its rock.
   placeFixtures(rng, lo.lots, lo.blocks, (lot, r) => lotBuilder.keepClear(lot, r), lo.fixtures,

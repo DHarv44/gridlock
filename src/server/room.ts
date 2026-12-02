@@ -20,6 +20,7 @@ import { Dispatch } from './game/systems/dispatch';
 import { Economy } from './game/systems/economy';
 import { updateNpcPeds, updateVehicles } from './game/systems/movement';
 import { updateBurnouts } from './game/systems/burnout';
+import { updateOverheat } from './game/systems/overheat';
 import { devTeleport } from './game/systems/ways';
 import { towStatus, updateTowing } from './game/systems/towing';
 import { updateBuses } from './game/systems/buses';
@@ -574,6 +575,7 @@ export class Room {
     w.traceStep?.('room', 'Vehicle movement');
     updateVehicles(w, DT);
     updateBurnouts(w, DT);
+    updateOverheat(w, DT);
     w.traceStep?.('room', 'Trains');
     updateTrains(w, DT);
     w.traceStep?.('room', 'Buses');

@@ -372,7 +372,7 @@ export interface DistrictSpec {
   gang?: string;
 }
 
-export type ServiceVerb = 'gunshop' | 'dealer' | 'respray' | 'chopshop' | 'hospital' | 'police'
+export type ServiceVerb = 'gunshop' | 'dealer' | 'respray' | 'mechanic' | 'chopshop' | 'hospital' | 'police'
   | 'fire' | 'military' | 'helipad' | 'bank' | 'gas' | 'casino' | 'depot' | 'pawnshop';
 
 /** A game a table runs (shared/games): poker (hold'em, five-card draw and stud) against other
@@ -444,7 +444,10 @@ export interface ServiceSpec {
   spawns?: { vehicle: string; count: number }[];
   guards?: { archetype: string; count: number }[];
   price?: number;               // respray cost
-  atm?: boolean;                // an ATM on the wall beside the door
+  /** Placed after everything else with its own random stream (world/placegen.ts buildLate), so a
+   *  service added to a pack moves nothing already placed. */
+  late?: boolean;
+  atm?: boolean;               // an ATM on the wall beside the door
   interior?: InteriorLayout;    // walk in: the ground floor is laid out like this (world/interiors.ts)
   robbery?: RobberySpec;        // the counter can be held up
   /** Fills a run of whole blocks (the streets between them closed): `blocks` in a row, or one
@@ -761,10 +764,12 @@ export interface Universe {
  *  in the street. */
 export type LootSource = 'body' | 'trunk' | 'safe' | 'street';
 
-/** What using an item does (the engine's verbs). `heal`: hit points back. `repair`: this share of
- *  a vehicle's health back, the one you're in or standing by. `open`: gets a parked car's trunk
- *  open, picked quietly or forced (a crime if anyone sees), used up this often (`breaks`). */
-export type ItemUse = { heal: number } | { repair: number } | { open: 'pick' | 'force'; breaks?: number };
+/** What using an item does (the engine's verbs). `heal`: hit points back. `repair`: this share
+ *  back on the engine (its health) and each mechanical part (radiator, brakes, steering: not the
+ *  tyres or the bodywork) of the vehicle you're in or standing by, but none of them past `upTo`
+ *  (a patch-up: the rest is a mechanic's). `open`: gets a parked car's trunk open, picked quietly
+ *  or forced (a crime if anyone sees), used up this often (`breaks`). */
+export type ItemUse = { heal: number } | { repair: number; upTo: number } | { open: 'pick' | 'force'; breaks?: number };
 
 /** Something you carry in your bag (server game/items): bought, found, looted, used, sold, traded. */
 export interface ItemSpec {

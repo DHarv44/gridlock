@@ -51,6 +51,7 @@ const downtownServices: [number, number, string, string, Partial<MapBuilding>][]
   [1, 2, 'ammu', 'Hardware & Guns', { wall: '#9a5a44', h: 8 }],
   [2, 2, 'dealer', 'Motor Car Company', { wall: '#c9b89a', h: 9 }],
   [1, 0, 'respray', 'Body & Paint Garage', { wall: '#7a766c', h: 7 }],
+  [2, 0, 'mechanic', 'Auto Repair Garage', { wall: '#8a8478', h: 7 }],
 ];
 for (let i = 0; i < NI; i++) for (let j = 0; j < NJ; j++) {
   const bs = block(rng, blockCentre(i, j), U, V, inner.su, inner.sv, brick, [14, 26]);

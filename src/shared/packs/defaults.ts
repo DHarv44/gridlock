@@ -116,10 +116,25 @@ export const DEFAULT_RULES = {
   vehicleHpTake: 0.5,
   crashSafe: 5, crashDamage: 9,
   wallSafe: 8, wallDamage: 8,
-  // Below `wearFrom` of its health a vehicle drives worse, worst when wrecked: down to `wearPower`
-  // of its pull and `wearSpeed` of its top speed, `wearGrip` of its grip, and pulling to one side by
-  // `wearPull` of full lock.
-  wearFrom: 0.7, wearPower: 0.5, wearSpeed: 0.6, wearGrip: 0.75, wearPull: 0.12,
+  // Below `wearFrom` of its health (its engine) a vehicle drives worse, worst when wrecked: down to
+  // `wearPower` of its pull and `wearSpeed` of its top speed. Its parts (shared/sim/parts.ts, wear.ts):
+  // bent steering pulls it to one side by up to `wearPull` of full lock; flat tyres (all four) leave
+  // it `flatGrip` of its grip and `flatSpeed` of its top speed, and a flat front pulls `flatPull` of
+  // full lock its way; worn-out brakes bite with `brakeLeft` of their force.
+  wearFrom: 0.7, wearPower: 0.5, wearSpeed: 0.6, wearPull: 0.12,
+  flatGrip: 0.55, flatSpeed: 0.8, flatPull: 0.1, brakeLeft: 0.3,
+  // A hit wears the parts on the side it lands by its damage as a share of the vehicle's health
+  // times `partWear` (and each part's share there: server combat/parts.ts); a bullet that hits has
+  // `puncture` chance of flattening a tyre on that side. A radiator below `leakFrom` leaks: driving,
+  // the engine heats up (`heatRate` a second with no radiator left) and cools at `coolRate`;
+  // overheated it loses `cookHp` of its health a second, down to `cookFloor` (it seizes, it
+  // doesn't blow).
+  partWear: 1.2, puncture: 0.12,
+  leakFrom: 0.6, heatRate: 0.03, coolRate: 0.05, cookHp: 0.02, cookFloor: 0.15,
+  // Mechanics (server systems/mechanic.ts) charge `repairRate` of the vehicle's price per whole part
+  // fixed (between `repairMin` and `repairMax` a part); body shops (respray) do paint and bodywork.
+  // Duct tape and a toolkit patch a part up only so far (items' `upTo`).
+  repairRate: 0.03, repairMin: 40, repairMax: 2500,
   // Shooting a hand weapon from a vehicle (radians either side of straight ahead): out of a car's
   // windows you can't fire behind you (`windowArc`, ~110°); riding open (a bike, an open-top, a
   // horse, a wagon bench) you can twist round further (`openArc`, ~150°), just not straight back.

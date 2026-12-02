@@ -635,7 +635,8 @@ export class Game {
       : you.mode !== Mode.Foot ? null : prompt?.split(', ')[0] ?? (vehicleNear(this.store, own.x, own.y) ? 'Get in' : null);
     this.touch.update();
     this.interact.tick(own.x, own.y);
-    this.interact.paintShop(own.x, own.y, Math.hypot(own.vx, own.vy), you, (place) => this.openPaint(place));
+    this.interact.garagePads(own.x, own.y, Math.hypot(own.vx, own.vy), you, (place) => SERVICES[place.spec].verb === 'respray' ? this.openPaint(place)
+      : this.interact.openService(place, () => this.you!, (kind, id, at) => this.conn.send({ t: 'buy', kind, id, place: at }), () => this.bag));
     this.pane.refresh();
     const ctx = this.hud.radar.getContext('2d')!;
     const range = own.vid ? 260 : 170;

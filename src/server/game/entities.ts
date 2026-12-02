@@ -2,6 +2,7 @@
 import type { CharLook, PedArchetype, VehicleSpec } from '../../shared/packs';
 import type { InputMsg, Mode, PlayerNet } from '../../shared/protocol';
 import type { Body, Controls } from '../../shared/sim/physics';
+import type { Parts } from '../../shared/sim/parts';
 
 /** `bought`: a player's own (bought at a counter, or their starting kit): kept when they die. A gun
  *  they picked up isn't, and is left on the body. */
@@ -126,10 +127,14 @@ export interface Vehicle {
   hp: number;
   burning: number;          // -1 not burning, else seconds on fire
   /** Seconds of burnout the tyres have taken (cooling off between), and seconds left of the rear
-   *  tyres burning once they've blown, and the health that fire took (it doesn't bend the
-   *  steering: systems/burnout.ts steeringHealth). `rims`: the rear tyres are gone, so it runs on
-   *  its rims (sparks, and it barely drives) until a respray. */
-  burnT?: number; tyreFire?: number; burnHp?: number; rims?: boolean;
+   *  tyres burning once they've blown (systems/burnout.ts). */
+  burnT?: number; tyreFire?: number;
+  /** Its mechanical parts besides the engine (its hp): shared/sim/parts.ts. Hits wear them
+   *  (combat/parts.ts), a mechanic fixes them (systems/mechanic.ts). */
+  parts: Parts;
+  /** How hot its engine runs (0..1) with a leaking radiator, and whether its driver's been told
+   *  (systems/overheat.ts). */
+  heat?: number; heatTold?: boolean;
   wrecked: boolean; wreckT: number;
   seats: number[];          // ped ids, 0 = empty; seat 0 drives
   siren: boolean;

@@ -2,6 +2,7 @@
 import { PEDS, PLAYER_ARCHETYPE, VEHICLES } from '../../shared/packs';
 import { BTN, type InputMsg, Mode, VF, type YouState } from '../../shared/protocol';
 import { type Body, type Controls, copyBody, DT, emptyControls, newBody, PED_RADIUS, SPRINT, stepFoot, stepTrailer, stepVehicle, wearOf } from '../../shared/sim/physics';
+import { unpackParts } from '../../shared/sim/parts';
 import { blockBy, bump, type Obb, obbVsObb } from '../../shared/sim/dynamic';
 import { flies, floats } from '../../shared/sim/kinds';
 import type { StreetPropsView } from '../render/breakables';
@@ -142,7 +143,7 @@ export class Predictor {
     this.mode = you.mode;
     this.vtype = you.vt;
     this.vid = you.vid;
-    this.wear = wearOf(you.vhp, you.vid, you.vbent ?? you.vhp, !!you.vrims);
+    this.wear = wearOf(you.vhp, you.vid, you.vparts ? unpackParts(you.vparts) : undefined);
     this.wind = you.st;
     this.mount = you.ml;
     if (!predictable) { this.active = false; this.pending.length = 0; return; }

@@ -14,7 +14,7 @@ export const dealsIn = (tag: string): boolean => RULES.fenceAt.includes(tag) || 
 export function itemNote(it: ItemSpec): string {
   const u = it.use;
   const what = !u ? (it.value ? `Fences for ${$(it.value)}` : '') : 'heal' in u ? `+${u.heal} health` : 'repair' in u
-    ? `Fixes ${Math.round(u.repair * 100)}% of a vehicle` : u.open === 'pick' ? 'Picks car trunks' : 'Forces car trunks';
+    ? `Patches a vehicle up to ${Math.round(u.upTo * 100)}%` : u.open === 'pick' ? 'Picks car trunks' : 'Forces car trunks';
   return [what, `${it.weight} kg`].filter(Boolean).join(' · ');
 }
 

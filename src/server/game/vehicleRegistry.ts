@@ -12,6 +12,7 @@ import type { VehicleSpec } from '../../shared/packs/types';
 import { RULES, SERVICES, VEHICLES, vehicle } from '../../shared/packs';
 import type { Ped, Vehicle } from './entities';
 import { spawnVehicle } from './factory';
+import { allFresh, packParts, unpackParts } from '../../shared/sim/parts';
 import type { World } from './world';
 
 type Spot = { x: number; y: number };
@@ -26,6 +27,9 @@ export interface Registration {
   trailerBay?: number; // Second bay reserved before dispatching to an intact rig.
   recoveryMate?: string; // Cab and trailer to reunite for a household pickup.
   holder?: string; lastDriver?: string;
+  /** What's wrong with it besides its health: its parts (shared/sim/parts.ts packParts) and the
+   *  dents per side; absent, nothing. */
+  parts?: number[]; dents?: number[];
 }
 export const newVin = () => randomUUID();
 export function keeper(p: Ped): string | undefined {
@@ -230,6 +234,9 @@ export class VehicleRegistry {
     if (v.spec.trailer && v.spec.hitch) r.trailerAngle = v.trailer;
     else delete r.trailerAngle;
     r.color = v.color; r.hp = v.hp; r.angle = v.body.angle;
+    // Its parts and bodywork, while there's anything wrong with them.
+    if (allFresh(v.parts)) delete r.parts; else r.parts = packParts(v.parts);
+    if (v.dents.some(Boolean)) r.dents = v.dents.map((d) => Math.round(d)); else delete r.dents;
   }
   remove(v: Vehicle, unload: boolean): void {
     const r = this.get(v);
@@ -439,6 +446,8 @@ export class VehicleRegistry {
     const type = VEHICLES.findIndex(s => s.id === r.model);
     const v = spawnVehicle(this.w, type, r.at.x, r.at.y, r.angle, r.color, { vin: r.vin });
     v.hp = r.hp;
+    if (r.parts) v.parts = unpackParts(r.parts);
+    if (r.dents?.length === 4) v.dents = r.dents.map(Number);
     if (v.spec.trailer && r.trailerAngle !== undefined) v.trailer = r.trailerAngle;
     this.live.set(v.vin, v);
     return v;

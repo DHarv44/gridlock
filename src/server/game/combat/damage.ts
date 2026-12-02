@@ -7,6 +7,7 @@ import { onAttacked, onNoise } from '../ai/reactions';
 import type { HeldWeapon, Ped, Vehicle } from '../entities';
 import { unseatPed } from '../factory';
 import { crime } from '../systems/wanted';
+import { wearParts } from './parts';
 import type { World } from '../world';
 
 export interface DamageOpts { fire?: boolean; blast?: boolean; melee?: boolean; vehicle?: boolean }
@@ -106,13 +107,18 @@ export function damageLevels(v: Vehicle): number[] {
 }
 
 /** `from`: where the hit came from (the shooter, the blast, the other car): that side of the body
- *  takes the dent. Without it (fire, flames) the damage is spread round. */
-export function damageVehicle(w: World, v: Vehicle, amount: number, attackerId: number, from?: { x: number; y: number }): void {
+ *  takes the dent, and the parts there wear (combat/parts.ts; `shot`: a bullet, which can puncture
+ *  a tyre). Without it (fire, flames) the damage is spread round the body, and only the engine
+ *  (its health) suffers. */
+export function damageVehicle(w: World, v: Vehicle, amount: number, attackerId: number, from?: { x: number; y: number }, shot = false): void {
   if (v.wrecked || amount <= 0) return;
   // The dents show the hit in full; the vehicle loses only part of it in health (RULES.vehicleHpTake).
   v.hp -= amount * RULES.vehicleHpTake;
-  if (from) v.dents[sideFacing(v, from.x, from.y)] += amount;
-  else for (let i = 0; i < 4; i++) v.dents[i] += amount / 4;
+  if (from) {
+    const side = sideFacing(v, from.x, from.y);
+    v.dents[side] += amount;
+    wearParts(w, v, amount, side, shot);
+  } else for (let i = 0; i < 4; i++) v.dents[i] += amount / 4;
   const attacker = w.peds.get(attackerId);
   if (attacker) {
     for (const sid of v.seats) {

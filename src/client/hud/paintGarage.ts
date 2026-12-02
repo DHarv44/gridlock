@@ -176,7 +176,7 @@ export class PaintGarage {
       this.root.querySelector('.out')!.addEventListener('click', () => this.leave());
     }
     this.root.querySelector('h2')!.textContent = v.shop;
-    this.root.querySelector('.garage-sub')!.textContent = v.wanted ? 'New paint, repairs, and the cops lose you.' : 'New paint and repairs.';
+    this.root.querySelector('.garage-sub')!.textContent = v.wanted ? 'New paint, bodywork, and the cops lose you.' : 'New paint and bodywork.';
     this.root.querySelectorAll<HTMLElement>('.chip').forEach((c, i) => c.classList.toggle('on', i === this.sel));
     this.root.querySelector('.garage-name')!.textContent = `${PALETTE_NAMES[this.sel] ?? ''}${this.sel === v.color ? ' · current' : ''}`;
     const spray = this.root.querySelector<HTMLButtonElement>('.spray')!;

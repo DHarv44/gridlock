@@ -1,6 +1,6 @@
 // Headless check that a burnout held too long blows the rear tyres (a bang, then a tyre fire that
 // eats some of the car), a short one doesn't, a healthy car survives the fire, and with the tyres
-// gone it runs on its rims (a crawl, all over the road) until a respray.
+// gone it runs on its rims (a crawl, all over the road) until a mechanic puts new ones on.
 // `npx tsx scripts/burnout.ts`
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -13,7 +13,8 @@ const { RULES, vehicleIndex } = await import('../src/shared/packs');
 const { BTN, FX } = await import('../src/shared/protocol');
 const { TYRES_BLOW_S } = await import('../src/shared/sim/physics');
 const { seatPed, spawnVehicle } = await import('../src/server/game/factory');
-const { newTyres } = await import('../src/server/game/systems/burnout');
+const { fixPart } = await import('../src/server/game/systems/mechanic');
+const { onRims: rimmed } = await import('../src/shared/sim/parts');
 
 let failures = 0;
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
@@ -53,7 +54,7 @@ check(booms === 1 && (car.tyreFire ?? 0) > 0, `held past ${TYRES_BLOW_S} s the r
 hold(10, false);
 check(!car.tyreFire && car.hp < hp && !car.wrecked && car.burning < 0, `they burn out, leaving the car hurt but whole (${Math.round(car.hp)}/${car.spec.hp})`);
 
-check(!!car.rims, 'with the tyres gone it runs on its rims');
+check(rimmed(car.parts), 'with the tyres gone it runs on its rims');
 hold(TYRES_BLOW_S + 1, true);
 check(booms === 1, `bare rims don't cook again (${booms} bang)`);
 
@@ -66,20 +67,19 @@ function run(s: number): { speed: number; turned: number } {
   return { speed: Math.hypot(car.body.vx, car.body.vy), turned };
 }
 const onRims = run(4);
-newTyres(car); car.hp = car.spec.hp;
+fixPart(car, 'tyres'); car.hp = car.spec.hp;
 const fresh = run(4);
 check(onRims.speed < fresh.speed * 0.6, `on its rims it crawls (${onRims.speed.toFixed(1)} m/s vs ${fresh.speed.toFixed(1)} on new tyres)`);
 check(onRims.turned > 0.1,`and it won't hold a line (wandered ${onRims.turned.toFixed(3)} rad; new tyres ${fresh.turned.toFixed(3)})`);
-check(!car.rims, 'a respray puts new tyres on');
+check(!rimmed(car.parts), 'a mechanic puts new tyres on');
 
-// A car already knocked about, the fire taking it below where damage makes a car pull to one side:
-// burnt tyres don't bend anything, so (rims aside: new tyres on) it still drives straight.
-car.hp = car.spec.hp * 0.85; car.burnHp = 0;
+// A car already knocked about, the fire taking its engine below where it drives worse: burnt tyres
+// don't bend the steering, so (new tyres on) it still drives straight.
+car.hp = car.spec.hp * 0.85;
 park();
 hold(TYRES_BLOW_S + 1, true);
 hold(9, false);
-newTyres(car);
-car.burnHp = car.spec.hp * 0.85 - car.hp;
+fixPart(car, 'tyres');
 const a0 = car.body.angle;
 hold(3, false, true);
 check(car.hp / car.spec.hp < RULES.wearFrom && Math.abs(car.body.angle - a0) < 0.005,

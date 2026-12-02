@@ -13,7 +13,8 @@
 - AI: sidewalk pedestrians, lane-following traffic with lights, gangs that fight rivals, dealers,
   police patrols, 5-star wanted escalation (cops → SWAT/heli → feds → army, tanks, gunship),
   ambulances that revive bodies, fire trucks that put out fires.
-- Economy: gun shops, armor, hospital heals, car dealers (garage), respray (clears wanted), chop shop,
+- Economy: gun shops, armor, hospital heals, car dealers (garage), Paint & Body (respray: paint, dents, clears
+  wanted), mechanics (engine and parts), chop shop,
   homes (respawn + garage) and businesses (hourly income).
 
 - Detail pass (2026-11-22): podium/setback towers and split-height blocks, parapets, rooftop gear
@@ -143,8 +144,19 @@
   blasts; car-on-car; wall crashes, which now do damage above 7 m/s); levels 0-3 per side packed into
   the snapshot (protocol 13). The model crumples that side in a vertex shader (render/vehicleDamage.ts:
   deeper and further in per level, broken-up shading, scrape streaks and grime, glass going dark),
-  lamps on a smashed end go out (one at 2, both at 3), a smashed front smokes. Respray fixes it.
-  `npx tsx scripts/damage.ts`.
+  lamps on a smashed end go out (one at 2, both at 3), a smashed front smokes. Paint & Body (the
+  respray verb) knocks the dents out. `npx tsx scripts/damage.ts`.
+- Vehicle parts (2026-12-02): besides its engine (hp) a wheeled vehicle has a radiator, brakes,
+  steering and four tyres (shared/sim/parts.ts). Hits wear the parts on the side they land
+  (server combat/parts.ts; bullets can puncture a tyre); they drive through sim/wear.ts on server
+  and prediction alike (bent steering pulls, a flat front pulls its way, flats cost grip and pace,
+  both rears flat it's on its rims, worn brakes stop late). A leaking radiator overheats the engine
+  (systems/overheat.ts: steam VF.steam, the driver told once, the engine cooked down to a seize, not
+  a fire). Mechanics (verb `mechanic`, placed `late` so nothing else moved: world/placegen.ts
+  buildLate) sell each part or the lot, priced by damage × worth (sim/repairs.ts); stopping on the
+  pad opens the menu. Duct tape patches engine and parts to 40%, a toolkit to 75% (items' `upTo`),
+  never tyres or bodywork. Parts and dents keep in the registry. Protocol 34 (`vparts`, `vheat`).
+  `npx tsx scripts/vehicle-parts.ts`.
 - Riders on bikes and everyone in an open-top car (Army Jeep, Spyder) are drawn, seated in their
   seats (spec `saddles`, protocol 11); gun trucks (Humvee, MRAP) traverse a roof
   gun like the tank (spec `turret`). `npx tsx scripts/riders.ts`, `npx tsx scripts/turret.ts`.

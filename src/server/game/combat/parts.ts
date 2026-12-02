@@ -1,0 +1,33 @@
+// Which parts a hit wears (shared/sim/parts.ts): those on the side it lands. A front-end smash
+// stoves in the radiator and bends the steering; a rear-ender gets the brake lines and the back
+// tyres; a side hit the tyres on that side and the steering. Bullets can puncture a tyre. Only
+// wheeled vehicles have them.
+import { RULES } from '../../../shared/packs';
+import type { Vehicle } from '../entities';
+import type { World } from '../world';
+
+type Wears = { radiator?: number; brakes?: number; steering?: number; tyres?: [number, number, number, number] };
+/** Each part's share of a hit by side (0 front, 1 rear, 2 left, 3 right: damage.ts sideFacing). */
+const BY_SIDE: Wears[] = [
+  { radiator: 1, steering: 0.6, tyres: [0.35, 0.35, 0, 0] },
+  { brakes: 0.5, tyres: [0, 0, 0.35, 0.35] },
+  { steering: 0.4, tyres: [0.5, 0, 0.5, 0] },
+  { steering: 0.4, tyres: [0, 0.5, 0, 0.5] },
+];
+/** The tyres a bullet from each side could find. */
+const EXPOSED = [[0, 1], [2, 3], [0, 2], [1, 3]];
+
+/** Wears `v`'s parts on `side` by a hit of `amount`; `shot`: a bullet, which may puncture a tyre. */
+export function wearParts(w: World, v: Vehicle, amount: number, side: number, shot: boolean): void {
+  if (v.spec.movement !== 'wheels') return;
+  const k = (amount / v.spec.hp) * RULES.partWear, by = BY_SIDE[side], p = v.parts;
+  const take = (n: number, share = 0) => Math.max(0, n - k * share);
+  p.radiator = take(p.radiator, by.radiator);
+  p.brakes = take(p.brakes, by.brakes);
+  p.steering = take(p.steering, by.steering);
+  if (by.tyres) for (let i = 0; i < 4; i++) p.tyres[i] = take(p.tyres[i], by.tyres[i]);
+  if (shot && w.rng.chance(RULES.puncture)) {
+    const tyres = EXPOSED[side];
+    p.tyres[tyres[w.rng.next() < 0.5 ? 0 : 1]] = 0;
+  }
+}

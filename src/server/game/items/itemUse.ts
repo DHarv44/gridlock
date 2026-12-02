@@ -2,6 +2,7 @@
 // trunk with its key, a set of picks, or a crowbar (forcing it is a crime if anyone sees).
 import { ITEMS, RULES } from '../../../shared/packs';
 import { hasTrunk } from '../../../shared/sim/kinds';
+import { allFresh } from '../../../shared/sim/parts';
 import type { Ped, Player, Vehicle } from '../entities';
 import { crime } from '../systems/wanted';
 import type { World } from '../world';
@@ -24,8 +25,7 @@ export function useItem(w: World, pl: Player, p: Ped, slot: number): string {
   if ('repair' in use) {
     const v = repairable(w, p);
     if (!v) return 'Stand by a vehicle (or sit in it) to fix it.';
-    if (v.hp >= v.spec.hp) return 'It doesn\'t need fixing.';
-    v.hp = Math.min(v.spec.hp, v.hp + v.spec.hp * use.repair);
+    if (!patchUp(v, use.repair, use.upTo)) return v.hp >= v.spec.hp && allFresh(v.parts) ? 'It doesn\'t need fixing.' : `That's as far as ${spec.name.toLowerCase()} goes: it needs a mechanic.`;
     take(pl.bag, slot);
     return `Patched up the ${v.spec.name}.`;
   }
@@ -41,6 +41,17 @@ function repairable(w: World, p: Ped): Vehicle | undefined {
     if (!v.wrecked && d < bd) { bd = d; best = v; }
   });
   return best;
+}
+
+/** Puts `share` back on the engine and each mechanical part still under `upTo` (none past it);
+ *  whether there was anything it could do. */
+function patchUp(v: Vehicle, share: number, upTo: number): boolean {
+  const lift = (n: number) => (n < upTo ? Math.min(upTo, n + share) : n);
+  const health = v.hp / v.spec.hp, p = v.parts;
+  if (health >= upTo && p.radiator >= upTo && p.brakes >= upTo && p.steering >= upTo) return false;
+  v.hp = lift(health) * v.spec.hp;
+  p.radiator = lift(p.radiator); p.brakes = lift(p.brakes); p.steering = lift(p.steering);
+  return true;
 }
 
 /** Trunks already gone through (VINs): each car's is worth opening once. */

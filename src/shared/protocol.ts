@@ -26,7 +26,7 @@ export type InputMsg = [number, number, number, number, number, number, number, 
 /** `collect` / `payoff`: your business's safe, a crew at its door; `meet`: id is a gang, at your club. */
 /** `item` / `goods`: id is an item to buy at a service / a property's counter; `fence`: id is the bag
  *  slot to sell, at a service that fences goods (server game/items). */
-export type BuyKind = 'weapon' | 'ammo' | 'armor' | 'heal' | 'vehicle' | 'property' | 'garage' | 'respray' | 'chop' | 'sell' | 'deposit' | 'withdraw'
+export type BuyKind = 'weapon' | 'ammo' | 'armor' | 'heal' | 'vehicle' | 'property' | 'garage' | 'respray' | 'repair' | 'chop' | 'sell' | 'deposit' | 'withdraw'
   | 'collect' | 'payoff' | 'meet' | 'floor'  // floor: id is the floor to ride to, place the interior index
   | 'item' | 'goods' | 'fence';
 
@@ -118,7 +118,8 @@ export const EK = { Ped: 0, Veh: 1, Proj: 2, Pickup: 3, Fire: 4 } as const;
 export const PF = { dead: 1, fast: 2, aim: 4, burning: 8, down: 16, player: 32, busy: 64, jump: 128, hands: 256 } as const;
 /** `rearing` / `lame`: a mount spooked up on its hind legs, or hurt to a limp (systems/mounts.ts). */
 /** `burnout`: gas and handbrake together, wheels spinning on the spot (sim/physics.ts burningOut). */
-export const VF = { siren: 1, wreck: 2, burning: 4, brake: 8, lights: 16, driven: 32, smoke: 64, reverse: 128, rearing: 256, lame: 512, burnout: 1024, liftFront: 2048, liftRear: 4096, tune: 8192, tyreFire: 16384, rims: 32768 } as const;
+export const VF = { siren: 1, wreck: 2, burning: 4, brake: 8, lights: 16, driven: 32, smoke: 64, reverse: 128, rearing: 256, lame: 512, burnout: 1024, liftFront: 2048, liftRear: 4096, tune: 8192, tyreFire: 16384, rims: 32768, steam: 65536 } as const;
+/** `steam`: an overheating engine (a leaking radiator: server systems/overheat.ts). */
 /** `item`: something for the bag (server game/items): the pickup's weapon field is its ITEMS index. */
 export const PK = { cash: 0, weapon: 1, health: 2, armor: 3, frenzy: 4, item: 5 } as const;
 
@@ -151,8 +152,8 @@ export interface YouState {
   transit?: { buses: [number, number][]; trains: [number, number][] };
   fellowPassengers?: number; // other passengers on this transit service
   vhp: number;             // vehicle health fraction
-  vbent?: number;          // the share of it that counts for steering (sim/physics.ts Wear.bent); absent: vhp
-  vrims?: 1;               // running on its rear rims, tyres blown off (sim/physics.ts Wear.rims)
+  vparts?: number[];       // its parts (sim/parts.ts packParts); absent: all as new
+  vheat?: number;          // how hot its engine runs, 0..1 (hundredths); absent: cool
   st: number;              // the mount's wind (stamina) 0..1; -1 when not riding something with gaits
   ml: number;              // your mount: VF.rearing (no control) | VF.lame (no faster than a trot)
   respawn: number;         // seconds until respawn while dead/busted

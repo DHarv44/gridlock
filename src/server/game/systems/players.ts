@@ -11,7 +11,6 @@ import { climbStairs, leaveOnRoof } from './lifts';
 import { callMount, canGallop } from './mounts';
 import { toggleHitch } from './hitching';
 import { reinIn } from './spook';
-import { steeringHealth } from './burnout';
 import { onAttacked } from '../ai/reactions';
 import { holdsKey } from '../items/bag';
 import { tickWeapon, tryFire } from '../combat/fire';
@@ -104,7 +103,7 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
       if (btn & BTN.horn) { if (v.spec.siren) v.siren = !v.siren; else if (v.spec.customers) v.tune = !v.tune; else v.horn = true; }
       if (btn & BTN.hitch) toggleHitch(w, pl, v);
       const vx = v.body.vx, vy = v.body.vy;
-      wallCrash(w, v, stepVehicle(v.body, v.spec, v.ctl, dt, w.statics, true, (x, y) => w.map.onRoad(x, y), wearOf(v.hp / v.spec.hp, v.id, steeringHealth(v), !!v.rims)), vx, vy);
+      wallCrash(w, v, stepVehicle(v.body, v.spec, v.ctl, dt, w.statics, true, (x, y) => w.map.onRoad(x, y), wearOf(v.hp / v.spec.hp, v.id, v.parts)), vx, vy);
       if (v.spec.turret) v.turret = turnTurret(v.turret, aim, dt, v.spec.turret);
       p.body.x = v.body.x; p.body.y = v.body.y;
     }

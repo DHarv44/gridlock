@@ -397,8 +397,9 @@ export class WorldView {
       m.material = cutaway?.material(lamp) ?? lamp;
     }
     putCarLights(this.fx.beams, this.fx.glow, spec, type, x, y, a, alt, above, trailerAngle, flags, night, dents);
-    // Smoke from under the bonnet: a badly hurt vehicle, or a smashed front end (the engine's there).
-    const steam = dmg >= 2 || dents[0] >= 2;
+    // Smoke from under the bonnet: a badly hurt vehicle, a smashed front end (the engine's there), or
+    // an engine overheating (a leaking radiator: VF.steam).
+    const steam = dmg >= 2 || dents[0] >= 2 || !!(flags & VF.steam);
     if (mat.smokes && (flags & VF.smoke || steam) && !wreck && Math.random() < dt * (dents[0] >= 3 ? 12 : 8)) {
       this.fx.smoke(x + c * spec.length * 0.35, y + s * spec.length * 0.35, above + spec.height * 0.8, dmg >= 2 || dents[0] >= 3 ? 0.6 : 0.3);
     }

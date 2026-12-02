@@ -17,8 +17,8 @@ export const ITEMS: ItemSpec[] = [
   { id: 'painkillers', name: 'Painkillers', weight: 0.1, use: { heal: 15 }, sold: ['verb:hospital', 'verb:gas'], price: 25, found: { body: 2, street: 1 } },
   { id: 'medkit', name: 'First-aid kit', weight: 1.2, use: { heal: 70 }, sold: ['verb:hospital'], price: 150, found: { trunk: 2, safe: 1 } },
   // For cars: patch one up, or get into its trunk.
-  { id: 'tape', name: 'Duct tape', weight: 0.3, use: { repair: 0.08 }, sold: SNACKS, price: 8, found: { trunk: 3 } },
-  { id: 'toolkit', name: 'Toolkit', weight: 3, use: { repair: 0.35 }, sold: ['verb:gas', 'verb:chopshop'], price: 250, found: { trunk: 3 } },
+  { id: 'tape', name: 'Duct tape', weight: 0.3, use: { repair: 0.1, upTo: 0.4 }, sold: SNACKS, price: 8, found: { trunk: 3 } },
+  { id: 'toolkit', name: 'Toolkit', weight: 3, use: { repair: 0.35, upTo: 0.75 }, sold: ['verb:gas', 'verb:chopshop'], price: 250, found: { trunk: 3 } },
   { id: 'crowbar', name: 'Crowbar', weight: 2.5, use: { open: 'force' }, sold: ['verb:chopshop'], price: 60, found: { trunk: 2, street: 1 } },
   { id: 'lockpicks', name: 'Lock picks', weight: 0.1, use: { open: 'pick', breaks: 0.25 }, sold: ['verb:chopshop'], price: 180, contraband: true, found: { body: 1, trunk: 1 } },
   { id: 'carkey', name: 'Car key', weight: 0.05, key: true },

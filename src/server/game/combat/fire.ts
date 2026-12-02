@@ -222,7 +222,7 @@ function hitscan(w: World, p: Ped, x0: number, y0: number, z: number, angle: num
     const mat = materialOf(v.spec);
     hitType = mat.hit;
     if (mat.bleeds) w.emit(FX.Blood, r2(x0 + dx * t), r2(y0 + dy * t));
-    damageVehicle(w, v, spec.damage * spec.vehicleMul, p.id, { x: x0, y: y0 });
+    damageVehicle(w, v, spec.damage * spec.vehicleMul, p.id, { x: x0, y: y0 }, true);
     // The driver feels a bullet strike even when the shooter is outside hearing range.
     const driver = w.peds.get(v.seats[0]);
     if (!v.wrecked && driver?.ai && !driver.dead && driver.spec.behaviour === 'civilian') {
