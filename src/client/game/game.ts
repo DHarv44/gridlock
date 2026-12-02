@@ -172,6 +172,7 @@ export class Game {
     // A call on your cell: the handset shows who's on the line while they talk.
     this.talk.onLine = (who, via) => { if (via === 'cell') this.phone.line(who); };
     this.phone.send = (msg) => conn.send(msg);
+    this.phone.gameKey = (code) => this.input.bindings.actionsFor(code).length > 0;
     this.phone.ring = () => this.sound.tune('ringtone');
     this.phone.textTone = () => this.sound.tune('text');
     this.phone.onText = (from) => this.hud.notify(`New message from ${from}`, 'info');

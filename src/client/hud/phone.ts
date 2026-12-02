@@ -52,6 +52,9 @@ export class Phone {
   /** The music app (hud/snotify.ts), set by the game. */
   snotify: SnotifyApp | null = null;
   ring: () => void = () => {};
+  /** Whether a key is bound to a game action: those always reach the game, so the keyboard keeps
+   *  driving and walking with the phone out (it's clicked with the mouse, or browsed on a pad). */
+  gameKey: (code: string) => boolean = () => false;
   /** A text arrived while the phone was away. */
   onText: (from: string) => void = () => {};
   /** Any text arriving: the chirp. */
@@ -251,7 +254,7 @@ export class Phone {
     if (this.screen === 'snotify' && this.snotify?.key(e)) { if (e.code === 'Enter' || e.code === 'Escape') this.draw(); return; }
     const map: Record<string, NavCmd> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok', Backspace: 'back' };
     const c = map[e.code];
-    if (!c) return;
+    if (!c || this.gameKey(e.code)) return;
     e.preventDefault();
     e.stopPropagation();
     if (!e.repeat) this.nav(c);
