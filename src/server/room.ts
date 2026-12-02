@@ -8,6 +8,7 @@ import type { Player } from './game/entities';
 import { removeVehicle, unseatPed } from './game/factory';
 import { Missions } from './game/missions/engine';
 import { faceTalk } from './game/systems/faceTalk';
+import { dial } from './game/systems/cheats';
 import { Cell, newCell } from './game/missions/cell';
 import { Business } from './game/systems/business';
 import { Robberies } from './game/systems/robbery';
@@ -310,6 +311,12 @@ export class Room {
             })
           : kind === 'entity' && pl.sent.has(msg.id) ? inspectEntity(this.world, this.census, msg.id) : null;
         pl.send({ t: 'inspect', kind, id: msg.id, info } satisfies S2C);
+        break;
+      }
+      case 'cheat': {
+        // Dialled on the keypad (systems/cheats.ts): the handset shows the number and what came of it.
+        const number = String(msg.number ?? '').replace(/[^\d-]/g, '').slice(0, 20);
+        if (number && RULES.cellPhone) pl.send({ t: 'call', gang: number, state: 'end', text: dial(this.world, pl, number) } satisfies S2C);
         break;
       }
       case 'talk': {

@@ -12,7 +12,7 @@ import type { World } from '../world';
 export interface DamageOpts { fire?: boolean; blast?: boolean; melee?: boolean; vehicle?: boolean }
 
 export function damagePed(w: World, v: Ped, amount: number, attackerId: number, opts: DamageOpts = {}): void {
-  if (v.dead || amount <= 0) return;
+  if (v.dead || amount <= 0 || v.player?.god) return;
   if (v.armor > 0 && !opts.fire) {
     const a = Math.min(v.armor, amount);
     v.armor -= a;

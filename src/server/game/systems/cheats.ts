@@ -1,0 +1,151 @@
+// Cheats, dialled on the phone like GTA IV's (client hud/phoneKeypad.ts): each universe lists its
+// numbers (Universe.cheats: number → command line) and this runs the commands: money, weapons, health,
+// god mode, the wanted level, a vehicle, repairs, the time of day, and teleporting (to your map
+// waypoint, a place or district by name, or coordinates). Everyone else in the game is told when
+// you use one, so nobody's fooled in a shared game.
+import { CHEATS, DISTRICTS, VEHICLES, WANTED, WEAPONS, vehicleIndex } from '../../../shared/packs';
+import { MAP_SIZE } from '../../../shared/world/cityTypes';
+import type { Ped, Player, Vehicle } from '../entities';
+import { giveWeapon, spawnVehicle, unseatPed } from '../factory';
+import type { World } from '../world';
+import { addHeat, clearHeat } from './wanted';
+
+interface Cheat { args: string; about: string; run: (w: World, pl: Player, me: Ped, a: string[]) => string }
+
+const COMMANDS: Record<string, Cheat> = {
+  money: { args: '[amount]', about: 'Cash in hand (10,000 if no amount).', run: (_w, pl, _me, [n]) => {
+    const add = n === undefined ? 10000 : Math.round(Number(n));
+    if (!Number.isFinite(add)) return 'Usage: money [amount]';
+    pl.cash = Math.max(0, pl.cash + add);
+    return `$${add.toLocaleString('en-US')} · you have $${pl.cash.toLocaleString('en-US')}`;
+  } },
+  guns: { args: '', about: 'Every weapon, loaded.', run: (_w, _pl, me) => {
+    WEAPONS.forEach((s, i) => { if (!s.vehicleOnly && s.kind !== 'melee') giveWeapon(me, i, s.clip * 6 || 10); });
+    return 'Every weapon, loaded.';
+  } },
+  gun: { args: '<name> [ammo]', about: 'One weapon (by id or name).', run: (_w, _pl, me, a) => {
+    const ammo = Number(a[a.length - 1]);
+    const name = (Number.isFinite(ammo) ? a.slice(0, -1) : a).join(' ');
+    const i = find(WEAPONS.filter((s) => !s.vehicleOnly), name);
+    if (i < 0) return `No weapon called "${name}". Try: ${WEAPONS.filter((s) => !s.vehicleOnly).map((s) => s.id).join(', ')}`;
+    const s = WEAPONS.filter((s) => !s.vehicleOnly)[i];
+    me.wi = giveWeapon(me, WEAPONS.indexOf(s), Number.isFinite(ammo) ? ammo : s.clip * 6 || 10);
+    return s.name;
+  } },
+  ammo: { args: '', about: 'Refill every weapon you carry.', run: (_w, _pl, me) => {
+    for (const h of me.weapons) { const s = WEAPONS[h.w]; if (s.clip > 0) { h.clip = s.clip; h.ammo = Math.max(h.ammo, s.clip * 6); } }
+    return 'Ammo refilled.';
+  } },
+  heal: { args: '', about: 'Full health and armour.', run: (_w, _pl, me) => { me.hp = me.spec.hp; me.armor = 100; me.burning = 0; return 'Healed, armour on.'; } },
+  god: { args: '', about: 'Toggle taking no damage.', run: (_w, pl) => { pl.god = !pl.god; return pl.god ? 'God mode on.' : 'God mode off.'; } },
+  wanted: { args: '<0..N | +1 | -1>', about: 'Set your wanted level (0 clears it), or raise or lower it.', run: (_w, pl, _me, [n = '0']) => {
+    const by = /^[+-]/.test(n) ? pl.wanted : 0;
+    const level = Math.max(0, Math.min(WANTED.length, by + Math.round(Number(n))));
+    if (!Number.isFinite(level)) return `Usage: wanted <0..${WANTED.length}>`;
+    clearHeat(pl);
+    if (level > 0) addHeat(pl, WANTED[level - 1].heat);
+    return level ? `Wanted level ${pl.wanted}.` : 'Wanted level cleared.';
+  } },
+  car: { args: '<name>', about: 'A vehicle beside you (by id or name).', run: (w, _pl, me, a) => {
+    const name = a.join(' ');
+    const i = name ? find(VEHICLES, name) : vehicleIndex(VEHICLES.find((v) => v.roles.includes('traffic'))!.id);
+    if (i < 0) return `No vehicle called "${name}". Try: ${VEHICLES.map((v) => v.id).join(', ')}`;
+    const at = w.pedPos(me), heading = me.vehicle ? w.vehicles.get(me.vehicle)!.body.angle : me.aim;
+    // Beside you (either side), else ahead or behind, where the whole of it fits; else the street.
+    const s = VEHICLES[i], c = Math.cos(heading), n = Math.sin(heading);
+    const hl = s.length / 2, hw = s.width / 2;
+    const fits = (x: number, y: number) => [[hl, hw], [hl, -hw], [-hl, hw], [-hl, -hw], [0, 0]]
+      .every(([f, r]) => clear(w, x + c * f - n * r, y + n * f + c * r));
+    const tries = [[0, hw + 2], [0, -hw - 2], [hl + 2.5, 0], [-hl - 2.5, 0], [0, hw + 5], [0, -hw - 5]]
+      .map(([f, r]) => ({ x: at.x + c * f - n * r, y: at.y + n * f + c * r }));
+    const spot = tries.find((p) => fits(p.x, p.y)) ?? roadNear(w, at.x, at.y);
+    spawnVehicle(w, i, spot.x, spot.y, heading);
+    return VEHICLES[i].name;
+  } },
+  fix: { args: '', about: 'Repair the vehicle you\'re in.', run: (w, _pl, me) => {
+    const v = me.vehicle ? w.vehicles.get(me.vehicle) : undefined;
+    if (!v) return 'Get in a vehicle first.';
+    v.hp = v.spec.hp; v.dents = [0, 0, 0, 0]; v.burning = -1;
+    return `${v.spec.name} repaired.`;
+  } },
+  time: { args: '<hh[:mm]>', about: 'Set the time of day.', run: (w, _pl, _me, [t]) => {
+    const m = /^(\d{1,2})(?::(\d{2}))?$/.exec(t ?? '');
+    if (!m || Number(m[1]) > 23 || Number(m[2] ?? 0) > 59) return 'Usage: time <hh[:mm]>, e.g. time 22:30';
+    w.gameMinutes = Number(m[1]) * 60 + Number(m[2] ?? 0);
+    return `It's ${m[1].padStart(2, '0')}:${(m[2] ?? '00')}.`;
+  } },
+  tp: { args: '[place | district | x y]', about: 'Teleport: to your map waypoint, or a place, district or point.', run: (w, pl, me, a) => {
+    const goal = target(w, pl, a);
+    if (typeof goal === 'string') return goal;
+    const spot = clear(w, goal.x, goal.y) ? goal : roadNear(w, goal.x, goal.y);
+    teleport(w, me, spot.x, spot.y);
+    return `Teleported${goal.name ? ` to ${goal.name}` : ''}.`;
+  } },
+};
+
+/** A number dialled on the phone: runs its cheat, if it's one; what the handset shows. */
+export function dial(w: World, pl: Player, number: string): string {
+  const line = CHEATS[number.replace(/\D/g, '')];
+  return line ? cheat(w, pl, line) : 'Number not in service';
+}
+
+/** Runs one command line (`money 10000`); what to tell the player. */
+export function cheat(w: World, pl: Player, line: string): string {
+  const [word, ...args] = line.trim().split(/\s+/);
+  const name = (word ?? '').toLowerCase();
+  const c = COMMANDS[name];
+  if (!c) return `Unknown cheat "${name}"`;
+  const me = w.peds.get(pl.pid);
+  if (!me || me.dead) return 'Not while you\'re dead';
+  const said = c.run(w, pl, me, args);
+  // Everyone else hears of it.
+  for (const o of w.players.values()) if (o !== pl) o.send({ t: 'msg', kind: 'warn', text: `${pl.name} used a cheat: ${name}` });
+  return said;
+}
+
+/** By id, then by name, then by a name containing it. */
+function find(list: { id: string; name: string }[], q: string): number {
+  const s = q.toLowerCase().replace(/[\s_-]/g, '');
+  const norm = (t: string) => t.toLowerCase().replace(/[\s_-]/g, '');
+  const exact = list.findIndex((x) => norm(x.id) === s || norm(x.name) === s);
+  return exact >= 0 || !s ? exact : list.findIndex((x) => norm(x.name).includes(s) || norm(x.id).includes(s));
+}
+
+function target(w: World, pl: Player, a: string[]): { x: number; y: number; name?: string } | string {
+  if (!a.length) return pl.waypoint ? { x: pl.waypoint[0], y: pl.waypoint[1], name: 'your waypoint' } : 'Set a waypoint on the map first (or tp <place | district | x y>).';
+  if (a.length === 2 && a.every((s) => Number.isFinite(Number(s)))) {
+    const [x, y] = a.map(Number);
+    return x >= 0 && y >= 0 && x <= MAP_SIZE && y <= MAP_SIZE ? { x, y } : 'Off the map.';
+  }
+  const q = a.join(' ');
+  const places = [...w.city.services, ...w.city.properties];
+  const p = find(places.map((pl, i) => ({ id: String(i), name: pl.name })), q);
+  if (p >= 0) return { x: places[p].x, y: places[p].y, name: places[p].name };
+  const d = find(DISTRICTS.map((d) => ({ id: d.name, name: d.name })), q);
+  if (d >= 0) return { x: DISTRICTS[d].x, y: DISTRICTS[d].y, name: DISTRICTS[d].name };
+  return `Nowhere called "${q}".`;
+}
+
+/** Open ground: not in the water, not inside a building. */
+function clear(w: World, x: number, y: number): boolean {
+  return !w.map.isWater(x, y) && !w.city.buildings.some((b) => x > b.rect.x0 && x < b.rect.x1 && y > b.rect.y0 && y < b.rect.y1);
+}
+
+/** The nearest point on a street. */
+function roadNear(w: World, x: number, y: number): { x: number; y: number } {
+  const s = w.map.nearestSegment(x, y).seg;
+  const dx = s.x1 - s.x0, dy = s.y1 - s.y0;
+  const t = Math.max(0, Math.min(1, ((x - s.x0) * dx + (y - s.y0) * dy) / (dx * dx + dy * dy || 1)));
+  return { x: s.x0 + dx * t, y: s.y0 + dy * t };
+}
+
+/** You (and the vehicle you drive, with whoever's aboard) to a point, standing still. */
+function teleport(w: World, me: Ped, x: number, y: number): void {
+  const v: Vehicle | undefined = me.vehicle ? w.vehicles.get(me.vehicle) : undefined;
+  if (v && me.seat === 0) {
+    v.body.x = x; v.body.y = y; v.body.vx = v.body.vy = v.body.av = 0;
+    return;
+  }
+  if (v) unseatPed(w, me, false);
+  me.body.x = x; me.body.y = y; me.body.vx = me.body.vy = 0;
+}

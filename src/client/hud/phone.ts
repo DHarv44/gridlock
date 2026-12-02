@@ -6,8 +6,9 @@
 import { CALLERS, FACTIONS, GANG_CALLERS, GANGS, RESPECT } from '../../shared/packs';
 import type { S2C, YouState } from '../../shared/protocol';
 import type { NavCmd } from '../game/input';
+import { Keypad } from './phoneKeypad';
 
-type Screen = 'home' | 'contacts' | 'messages' | 'read' | 'voicemail' | 'bank' | 'ring' | 'talk';
+type Screen = 'home' | 'contacts' | 'messages' | 'read' | 'voicemail' | 'bank' | 'keypad' | 'ring' | 'talk';
 interface Text { from: string; body: string; read: boolean; at: string }
 type Parts = [string, string, number][];
 interface Voicemail { from: string; parts: Parts; heard: boolean; at: string }
@@ -17,6 +18,7 @@ const APPS: { id: Screen; label: string; glyph: string }[] = [
   { id: 'messages', label: 'Messages', glyph: '✉' },
   { id: 'voicemail', label: 'Voicemail', glyph: '◉' },
   { id: 'bank', label: 'Bank', glyph: '$' },
+  { id: 'keypad', label: 'Keypad', glyph: '#' },
 ];
 /** A caller as the phone shows them: a gang, a person (packs/calls.ts), in their gang's colour. */
 const gangOf = (id: string) => Object.entries(GANG_CALLERS).find(([, crew]) => crew.includes(id))?.[0] ?? id;
@@ -43,7 +45,8 @@ export class Phone {
   private clock = '';
   private keys = (e: KeyboardEvent) => this.onKey(e);
   /** Sends answer / decline / dial to the server; `ring` plays the ringtone. */
-  send: (m: { t: 'call'; accept: boolean } | { t: 'dial'; gang: string }) => void = () => {};
+  send: (m: { t: 'call'; accept: boolean } | { t: 'dial'; gang: string } | { t: 'cheat'; number: string }) => void = () => {};
+  private keypad = new Keypad();
   ring: () => void = () => {};
   /** A text arrived while the phone was away. */
   onText: (from: string) => void = () => {};
@@ -60,6 +63,7 @@ export class Phone {
     this.root.addEventListener('mousedown', (e) => e.stopPropagation());
     // The home bar goes back a screen (home: puts the phone away), for touch, where there's no Backspace.
     this.root.querySelector('.ph-home-bar')!.addEventListener('click', () => this.back());
+    this.keypad.call = (number) => { this.send({ t: 'cheat', number }); this.talk = { gang: number, text: 'Calling…', until: performance.now() + 8000 }; this.go('talk'); };
     parent.appendChild(this.root);
   }
 
@@ -180,6 +184,7 @@ export class Phone {
   nav(c: NavCmd): void {
     const n = this.count();
     if (c === 'zoomOut') { this.close(); return; } // LB: the phone button puts it away
+    if (this.screen === 'keypad' && this.keypad.nav(c)) { this.draw(); return; }
     if (c === 'back') this.back();
     else if (c === 'ok') this.choose();
     else if (n && (c === 'down' || c === 'right')) { this.sel = (this.sel + 1) % n; this.draw(); }
@@ -230,6 +235,7 @@ export class Phone {
       if (e.code === 'Enter') this.answer(); else this.decline();
       return;
     }
+    if (this.screen === 'keypad' && !e.repeat && this.keypad.key(e)) { e.preventDefault(); e.stopPropagation(); this.draw(); return; }
     const map: Record<string, NavCmd> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok', Backspace: 'back' };
     const c = map[e.code];
     if (!c) return;
@@ -282,6 +288,8 @@ export class Phone {
     } else if (s === 'bank') {
       const y = this.you;
       box.innerHTML = `${head('Harbor Trust')}<div class="ph-balance"><small>Bank balance</small><b>${$(y?.bank ?? 0)}</b></div><div class="ph-balance"><small>Cash on you</small><b>${$(y?.cash ?? 0)}</b></div><p class="ph-empty">Deposit at any ATM or bank. Banked money is safe if you die or get busted.</p>`;
+    } else if (s === 'keypad') {
+      this.keypad.draw(box, () => this.draw());
     } else if (s === 'ring') {
       const g = this.ringing;
       box.innerHTML = `<div class="ph-call"><small>Incoming call</small><b style="color:${gangColor(g)}">${esc(gangName(g))}</b></div><div class="ph-call-btns"></div>`;

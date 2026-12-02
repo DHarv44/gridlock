@@ -42,6 +42,7 @@ export type C2S =
   | { t: 'call'; accept: boolean }        // answer / decline the call that's ringing
   | { t: 'dial'; gang: string }           // ring a contact to ask for work
   | { t: 'talk'; ped: number }            // talk to someone you're standing next to
+  | { t: 'cheat'; number: string }        // a number dialled on the phone's keypad (cheat codes)
   | { t: 'radio'; station: number }       // retune the radio of the car you're in (-1 off)
   | { t: 'waypoint'; at: [number, number] | null } // your map waypoint (shared with whoever rides with you)
   /** At a card or casino table (world/tables.ts, server systems/cardTables.ts): `sit` (table id,

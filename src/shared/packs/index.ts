@@ -41,6 +41,8 @@ export const ROLE_CREWS: Record<string, RoleCrew> = {};
 export const RULES: Rules = { ...DEFAULT_RULES };
 export const RESPECT: Respect = { ...DEFAULT_RESPECT };
 export const RADIO: RadioStation[] = [];
+/** Phone numbers that work cheats (dialled on the keypad; digits only) → the command they run (server systems/cheats.ts). */
+export const CHEATS: Record<string, string> = {};
 export const PALETTE: string[] = [];
 export const PALETTE_NAMES: string[] = [];
 const PAINT_GROUPS = { civil: [] as number[], bright: [] as number[], dull: [] as number[] };
@@ -101,6 +103,7 @@ export function installUniverse(u: Universe): void {
   refillObj(RULES, { ...DEFAULT_RULES, ...u.rules });
   refillObj(RESPECT, { ...DEFAULT_RESPECT, ...u.respect });
   refill(RADIO, u.radio);
+  refillObj(CHEATS, Object.fromEntries(Object.entries(u.cheats ?? {}).map(([n, c]) => [n.replace(/\D/g, ''), c])));
   refill(PALETTE, u.palette.colors); refill(PALETTE_NAMES, u.palette.names);
   PAINT_GROUPS.civil = u.palette.civil; PAINT_GROUPS.bright = u.palette.bright; PAINT_GROUPS.dull = u.palette.dull;
   refill(HAIR, u.pedColors.hair); refill(SHOES, u.pedColors.shoes);

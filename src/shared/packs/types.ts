@@ -679,6 +679,9 @@ export interface Universe {
   rules: Partial<import('./defaults').Rules>;
   respect: Partial<import('./defaults').Respect>;
   radio: RadioStation[];
+  /** Cheat codes, dialled on the phone (GTA IV style): a number ("486-555-0150") → the command it runs
+   *  (server systems/cheats.ts: money, guns, gun, ammo, heal, god, wanted, car, fix, time, tp). */
+  cheats?: Record<string, string>;
   /** Vehicle paint (index = colour id on the wire), its names, and the groups VehicleSpec.colors names. */
   palette: { colors: string[]; names: string[]; civil: number[]; bright: number[]; dull: number[] };
   /** Colours NPCs are dressed in beyond their archetype's look. */

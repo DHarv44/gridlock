@@ -210,6 +210,8 @@ export interface Player {
   /** Crime kind → world time before it can be recorded again. */
   felonyCd: Record<string, number>;
   heat: number; wanted: number; seenT: number; lethal: boolean;
+  /** Cheat (systems/cheats.ts): takes no damage. */
+  god?: boolean;
   respawnT: number;
   garage: number[];
   owned: number[];

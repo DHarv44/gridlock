@@ -131,6 +131,13 @@ button:disabled { opacity: 0.4; cursor: default; }
 .ph-call-btns .ph-row { justify-content: center; font-weight: 700; padding: 11px; }
 .ph-call-btns .ph-answer { background: #1f7a43; }
 .ph-call-btns .ph-decline { background: #8a2a26; }
+.ph-app:nth-child(5) .ph-icon { background: linear-gradient(160deg, #6a6f7a, #2e323a); font-weight: 800; }
+.ph-dial { font-size: 22px; font-weight: 600; text-align: center; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; padding: 10px 0 12px; min-height: 26px; color: #fff; }
+.ph-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.ph-key { font: inherit; font-size: 20px; color: var(--ink); background: rgba(255,255,255,0.06); border: 1px solid transparent; border-radius: 12px; padding: 6px 0 4px; display: flex; flex-direction: column; align-items: center; cursor: pointer; line-height: 1.1; }
+.ph-key small { font-size: 9px; letter-spacing: 0.14em; color: #8d97a2; }
+.ph-key.on { border-color: var(--accent); background: rgba(255,204,51,0.1); }
+.ph-call-key { width: 100%; margin-top: 9px; font-size: 15px; font-weight: 700; padding: 10px; background: #1f7a43; }
 /* Off-screen players (hud/offscreenPlayers.ts): name and arrow pinned to the edge on their side. */
 .offscreen-players { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 /* Phone conversations (hud/talk.ts): comic speech bubbles beside your character, whose head is at
