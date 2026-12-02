@@ -1,14 +1,21 @@
 // Local foot navigation. Door and lift routing supply the destination. Only search
 // for a detour when the next few steps would hit something.
+import type { Interior } from '../../../shared/world/interiors';
 import { obbVsCircle } from '../../../shared/world/shapes';
 import { PED_RADIUS } from '../../../shared/sim/physics';
 import type { Ped, Vehicle } from '../entities';
 import type { World } from '../world';
+import { roomAt } from './doors';
 
 type Point = { x: number; y: number };
 type Step = Point & { parent?: Step; cost: number; rank: number };
 type Detour = { goal: Point; sidewalk: boolean; steps: Point[]; retry: number };
 type Search = { start: Point; plan: Detour; moves: Generator<void, Point[]> };
+/** The rooms a walk may pass through: the one it starts in and the one it's making for. Any other
+ *  building's room is as good as solid, so someone cutting past an open front door doesn't wander in
+ *  and get stuck against the back wall. */
+type Rooms = readonly (Interior | undefined)[];
+const roomsFor = (w: World, a: Point, goal: Point): Rooms => [roomAt(w, a.x, a.y), roomAt(w, goal.x, goal.y)];
 const queues = new WeakMap<World, { tick: number; waiting: Map<Ped, Search> }>();
 const DETOUR_BUDGET_MS = 1.5;
 const detours = new WeakMap<Ped, Detour>();
@@ -54,7 +61,7 @@ export function openFootWaypoint(w: World, goal: Point, from: Point): Point {
   return result;
 }
 
-function clear(w: World, a: Point, b: Point, sidewalk: boolean, limit = Infinity): boolean {
+function clear(w: World, a: Point, b: Point, sidewalk: boolean, rooms: Rooms, limit = Infinity): boolean {
   const dx = b.x - a.x, dy = b.y - a.y, distance = Math.hypot(dx, dy);
   if (!distance) return true;
   const length = Math.min(limit, distance);
@@ -70,6 +77,8 @@ function clear(w: World, a: Point, b: Point, sidewalk: boolean, limit = Infinity
     for (const v of cars) if (touchesCar(point, v)) return false;
     if (w.map.isWater(point.x, point.y) || (sidewalk && !w.map.blockAt(point.x, point.y)) ||
         w.statics.resolveCircle(point, PED_RADIUS)) return false;
+    const room = roomAt(w, point.x, point.y);
+    if (room && !rooms.includes(room)) return false;
   }
   return true;
 }
@@ -78,6 +87,7 @@ const MAX_EXPANSIONS = 400;
 const neighbours = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
 function* detour(w: World, start: Point, goal: Point, sidewalk: boolean): Generator<void, Point[]> {
   const initial = Math.hypot(start.x - goal.x, start.y - goal.y);
+  const rooms = roomsFor(w, start, goal);
   const open: Step[] = [{ x: start.x, y: start.y, cost: 0, rank: initial }];
   // Each expansion moves at most one cell on either axis.
   const stride = 2 * MAX_EXPANSIONS + 1;
@@ -89,7 +99,7 @@ function* detour(w: World, start: Point, goal: Point, sidewalk: boolean): Genera
     for (let i = 1; i < open.length; i++) if (open[i].rank < open[best].rank) best = i;
     const current = open.splice(best, 1)[0];
     const distance = Math.hypot(current.x - goal.x, current.y - goal.y);
-    if (current.parent && distance < initial + 3 && clear(w, current, goal, sidewalk, 8)) {
+    if (current.parent && distance < initial + 3 && clear(w, current, goal, sidewalk, rooms, 8)) {
       const steps: Point[] = [];
       for (let s: Step | undefined = current; s?.parent; s = s.parent) steps.push(s);
       return steps.reverse();
@@ -102,7 +112,7 @@ function* detour(w: World, start: Point, goal: Point, sidewalk: boolean): Genera
       const key = Math.round(y - start.y) * stride + Math.round(x - start.x);
       if (seen.has(key)) continue;
       if (probes++ % 2 === 0) yield;
-      if (!clear(w, current, { x, y }, sidewalk)) continue;
+      if (!clear(w, current, { x, y }, sidewalk, rooms)) continue;
       seen.add(key);
       const cost = current.cost + Math.hypot(dx, dy);
       open.push({ x, y, cost, rank: cost + 1.4 * Math.hypot(x - goal.x, y - goal.y), parent: current });
@@ -151,11 +161,12 @@ export function advanceFootRoutes(w: World): void {
 export function footDirection(w: World, p: Ped, goal: Point, speed: number): Point {
   const b = p.body, ai = p.ai!;
   const sidewalk = ai.task === 'wander' && ai.crossing !== 'walking' && !w.map.onRoad(b.x, b.y);
+  const rooms = roomsFor(w, b, goal);
   const yieldSpot = pullAside.get(p);
   if (yieldSpot && w.time < yieldSpot.until) {
     const dx = yieldSpot.spot.x - b.x, dy = yieldSpot.spot.y - b.y, d = Math.hypot(dx, dy);
     if (d < 0.15) return { x: 0, y: 0 };
-    if (clear(w, b, yieldSpot.spot, sidewalk)) return { x: dx / d, y: dy / d };
+    if (clear(w, b, yieldSpot.spot, sidewalk, rooms)) return { x: dx / d, y: dy / d };
   }
   if (yieldSpot) pullAside.delete(p);
   let plan = detours.get(p);
@@ -169,12 +180,12 @@ export function footDirection(w: World, p: Ped, goal: Point, speed: number): Poi
   const reuse = target === goal && recent && w.time < recent.until &&
     Math.hypot(goal.x - recent.goal.x, goal.y - recent.goal.y) < 0.15 &&
     Math.hypot(b.x - recent.x, b.y - recent.y) < 0.8;
-  if (!reuse && !clear(w, b, target, sidewalk, 2)) {
+  if (!reuse && !clear(w, b, target, sidewalk, rooms, 2)) {
     if (!plan || w.time >= plan.retry) requestDetour(w, p, goal, sidewalk);
     advanceFootRoutes(w);
     const next = detours.get(p)?.steps[0];
     // A car or gate may have moved since this edge was first explored.
-    target = next && next !== target && clear(w, b, next, sidewalk, 2) ? next : b;
+    target = next && next !== target && clear(w, b, next, sidewalk, rooms, 2) ? next : b;
     checked.delete(p);
   } else if (!reuse && target === goal) {
     if (plan?.retry === Infinity) detours.delete(p);
@@ -199,7 +210,7 @@ export function footDirection(w: World, p: Ped, goal: Point, speed: number): Poi
   for (const turn of [side, -side]) {
     const x = (mx - turn * my * 1.2) / norm, y = (my + turn * mx * 1.2) / norm;
     const step = { x: b.x + x, y: b.y + y };
-    if (!clear(w, b, step, sidewalk)) continue;
+    if (!clear(w, b, step, sidewalk, rooms)) continue;
     let occupied = false;
     w.pedsNear(step.x, step.y, 2 * PED_RADIUS, other => {
       if (other !== p && !other.dead && !other.vehicle && other.id !== neighbourId) occupied = true;
@@ -211,12 +222,12 @@ export function footDirection(w: World, p: Ped, goal: Point, speed: number): Poi
   if (p.id > neighbourId) {
     for (const sign of [side, -side]) {
       const spot = { x: b.x - 0.8 * mx - sign * my, y: b.y - 0.8 * my + sign * mx };
-      if (clear(w, b, spot, sidewalk)) {
+      if (clear(w, b, spot, sidewalk, rooms)) {
         pullAside.set(p, { spot, until: w.time + 1.3 + 1.3 / speed });
         return { x: 0, y: 0 };
       }
     }
-    if (clear(w, b, { x: b.x - mx, y: b.y - my }, sidewalk)) return { x: -0.65 * mx, y: -0.65 * my };
+    if (clear(w, b, { x: b.x - mx, y: b.y - my }, sidewalk, rooms)) return { x: -0.65 * mx, y: -0.65 * my };
   }
   return { x: 0, y: 0 };
 }

@@ -3,6 +3,7 @@
 import { PROPERTIES, SERVICES } from '../../shared/packs';
 import { Rng } from '../../shared/rng';
 import type { City } from '../../shared/world/cityTypes';
+import { flatsIn } from '../../shared/world/buildingUse';
 import { ADULT, family, linkGrownChildren } from './families';
 import { createFirms, type Firm } from './firms';
 import { hauntAt } from './habits';
@@ -89,7 +90,7 @@ export function createCensus(city: City, seed: number): Census {
     const lot = city.lots[building.lot];
     const property = lot.property === undefined ? undefined : PROPERTIES[lot.property];
     const residential = property ? property.kind === 'home' : lot.service === undefined &&
-      (building.kind === 'house' || (building.kind === 'block' && rng.chance(0.45)));
+      (building.kind === 'house' || (building.kind === 'block' && flatsIn(city.seed, lot.id)));
     const homes = residential ? (building.kind === 'house' ? 1 : Math.max(1, Math.min(12, Math.floor(building.h / 3)))) : 0;
     const service = lot.service === undefined ? undefined : SERVICES[lot.service];
     const jobs = residential ? 0 : service?.jobs ?? Math.max(2, Math.min(20, Math.ceil(building.h / 2)));

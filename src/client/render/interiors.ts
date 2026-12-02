@@ -14,10 +14,12 @@ import { StairShade } from './stairShade';
 const MODERN_FLOOR: Record<Interior['layout'], string> = {
   shop: '#d9d4c7', kiosk: '#d6d2c6', diner: '#e3d7c0', club: '#2b2531', saloon: '#6a4a30', warehouse: '#8f8d86', bank: '#cfc6b4', precinct: '#a9aeb3',
   tower: '#bfc3c6', apartments: '#b89a78', casino: '#5a1a24',
+  home: '#a8835e', flats: '#b3a28c', office: '#9aa1a8', workshop: '#86847d',
 };
 const MODERN_WALL: Record<Interior['layout'], string> = {
   shop: '#ece8df', kiosk: '#ece8df', diner: '#efe4d2', club: '#3d3346', saloon: '#7a4a2e', warehouse: '#b8b5ad', bank: '#e9e2d2', precinct: '#d8dbdd',
   tower: '#e6e8ea', apartments: '#ebe3d6', casino: '#d6c49a',
+  home: '#e8dcc8', flats: '#e2ddd2', office: '#e4e6e8', workshop: '#aeaaa0',
 };
 const MODERN_PROP: Record<PropKind, string> = {
   counter: '#6e5136', shelf: '#b9bdc2', table: '#7a5a3a', booth: '#a63a3a', bar: '#4a2a1a',
@@ -32,10 +34,12 @@ const MODERN_PROP: Record<PropKind, string> = {
 const OLD_FLOOR: Record<Interior['layout'], string> = {
   shop: '#8a6a48', kiosk: '#8a6a48', diner: '#7e5e40', club: '#6a4a30', saloon: '#6a4a30', warehouse: '#7a6448', bank: '#7a5a3e', precinct: '#7a6448',
   tower: '#8a6a48', apartments: '#8a6a48', casino: '#6a3a2a',
+  home: '#7e5e40', flats: '#8a6a48', office: '#8a6a48', workshop: '#7a6448',
 };
 const OLD_WALL: Record<Interior['layout'], string> = {
   shop: '#d8ccb0', kiosk: '#d8ccb0', diner: '#d2c2a0', club: '#8a5a3a', saloon: '#8a5a3a', warehouse: '#9a7a56', bank: '#cfc2a2', precinct: '#c8b898',
   tower: '#d8ccb0', apartments: '#d8ccb0', casino: '#8a5a3a',
+  home: '#d2c2a0', flats: '#d8ccb0', office: '#d8ccb0', workshop: '#9a7a56',
 };
 const OLD_PROP: Record<PropKind, string> = {
   counter: '#5a3a22', shelf: '#7a5a3a', table: '#6a4a2e', booth: '#5a3e26', bar: '#4a2a16',
@@ -61,41 +65,55 @@ export class Interiors {
   /** Greys out everything but the stairwell you're in. */
   private shade: StairShade;
 
-  /** `furnished`: props drawn as models elsewhere (render/gameTables.ts), left out here. */
-  constructor(private scene: THREE.Scene, private city: City, furnished: ReadonlySet<object> = new Set()) {
+  // Vault doors: a thick steel slab with a wheel, standing in the gap in the vault wall.
+  private steel = new THREE.MeshStandardMaterial({ color: '#7d848c', metalness: 0.7, roughness: 0.35 });
+  private dark = new THREE.MeshLambertMaterial({ color: '#3a3e44' });
+  private material = lambert();
+  private felt: Set<object>;
+
+  /** `furnished`: props drawn as models elsewhere (render/gameTables.ts), left out here. The places'
+   *  rooms are built now; plain buildings' (world/genericInteriors.ts) the first time you go in. */
+  constructor(private scene: THREE.Scene, private city: City, private furnished: ReadonlySet<object> = new Set()) {
     this.shade = new StairShade(scene, city);
-    // Vault doors: a thick steel slab with a wheel, standing in the gap in the vault wall.
-    const steel = new THREE.MeshStandardMaterial({ color: '#7d848c', metalness: 0.7, roughness: 0.35 });
-    const dark = new THREE.MeshLambertMaterial({ color: '#3a3e44' });
-    const material = lambert();
-    const felt = new Set(city.tables.map((t) => t.prop).filter((p): p is NonNullable<typeof p> => !!p));
-    city.interiors.forEach((i, k) => {
-      const group = new THREE.Group();
-      group.visible = false;
-      this.rooms.set(i.building, group);
-      scene.add(group);
-      if (i.vault) {
-        const d = i.vault.door, g = new THREE.Group();
-        const slab = new THREE.Mesh(this.unit, steel);
-        slab.scale.set(d.x1 - d.x0, 3.0, d.y1 - d.y0);
-        slab.castShadow = true;
-        const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.07, 6, 16).rotateX(Math.PI / 2), dark);
-        wheel.position.y = 3.05;
-        g.add(slab, wheel);
-        g.position.set((d.x0 + d.x1) / 2, 0, (d.y0 + d.y1) / 2);
-        group.add(g);
-        this.vaultDoors.set(k, g);
-      }
-      const box = new Batch(this.unit, material);
-      const add = (r: Interior['room'], y: number, h: number, color: string) =>
-        box.add((r.x0 + r.x1) / 2, y, (r.y0 + r.y1) / 2, r.x1 - r.x0, h, r.y1 - r.y0, color);
-      add(i.room, 0, 0.06, FLOOR[i.layout]);
-      for (const w of i.walls) add(w.rect, 0, i.wallH, WALL[i.layout]);
-      // Game tables (world/tables.ts) wear green baize.
-      for (const p of i.props) if (!furnished.has(p)) add(p.rect, FLAT.has(p.kind) ? 0.06 : 0, p.h, p.kind === 'table' && felt.has(p) ? FELT : PROP[p.kind]);
-      box.build(group);
-      markBuilding(group, i.place.lot);
-    });
+    this.felt = new Set(city.tables.map((t) => t.prop).filter((p): p is NonNullable<typeof p> => !!p));
+    city.interiors.forEach((i, k) => { if (!i.generic) this.build(i, k); });
+  }
+
+  private build(i: Interior, k: number): THREE.Group {
+    const group = new THREE.Group();
+    group.visible = false;
+    this.rooms.set(i.building, group);
+    this.scene.add(group);
+    if (i.vault) {
+      const d = i.vault.door, g = new THREE.Group();
+      const slab = new THREE.Mesh(this.unit, this.steel);
+      slab.scale.set(d.x1 - d.x0, 3.0, d.y1 - d.y0);
+      slab.castShadow = true;
+      const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.07, 6, 16).rotateX(Math.PI / 2), this.dark);
+      wheel.position.y = 3.05;
+      g.add(slab, wheel);
+      g.position.set((d.x0 + d.x1) / 2, 0, (d.y0 + d.y1) / 2);
+      group.add(g);
+      this.vaultDoors.set(k, g);
+    }
+    const box = new Batch(this.unit, this.material);
+    const add = (r: Interior['room'], y: number, h: number, color: string) =>
+      box.add((r.x0 + r.x1) / 2, y, (r.y0 + r.y1) / 2, r.x1 - r.x0, h, r.y1 - r.y0, color);
+    add(i.room, 0, 0.06, FLOOR[i.layout]);
+    for (const w of i.walls) add(w.rect, 0, i.wallH, WALL[i.layout]);
+    // Game tables (world/tables.ts) wear green baize.
+    for (const p of i.props) if (!this.furnished.has(p)) add(p.rect, FLAT.has(p.kind) ? 0.06 : 0, p.h, p.kind === 'table' && this.felt.has(p) ? FELT : PROP[p.kind]);
+    box.build(group);
+    markBuilding(group, i.place.lot);
+    return group;
+  }
+
+  /** Whether you're at or in a walk-in room: a place opens as you come near; a plain building only
+   *  at its door or inside (walking past a row of them shouldn't open each one). */
+  private at(i: Interior, x: number, y: number): boolean {
+    const r = i.room;
+    if (!i.generic) return x > r.x0 - NEAR && x < r.x1 + NEAR && y > r.y0 - NEAR && y < r.y1 + NEAR;
+    return (x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1) || Math.hypot(x - i.place.x, y - i.place.y) < 1.2;
   }
 
   /** Opens the walk-in place you're at or in (on foot); closes it again when you leave. (x, y) is
@@ -104,10 +122,7 @@ export class Interiors {
     this.shade.update(x, y, f, onFoot);
     let want = -1, inside: Interior | undefined;
     if (onFoot || f > 0) {
-      for (const i of this.city.interiors) {
-        const r = i.room;
-        if (x > r.x0 - NEAR && x < r.x1 + NEAR && y > r.y0 - NEAR && y < r.y1 + NEAR) { want = i.building; inside = i; break; }
-      }
+      for (const i of this.city.interiors) if (this.at(i, x, y)) { want = i.building; inside = i; break; }
     }
     this.showFloor(f > 0 && inside ? inside : null, f);
     if (want === this.open) return;
@@ -117,7 +132,7 @@ export class Interiors {
     }
     if (want >= 0) {
       setHidden(want, true);
-      this.rooms.get(want)!.visible = true;
+      (this.rooms.get(want) ?? this.build(inside!, this.city.interiors.indexOf(inside!))).visible = true;
     }
     this.open = want;
   }

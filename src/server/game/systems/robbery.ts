@@ -35,6 +35,7 @@ export class Robberies {
   constructor(private w: World, private owners: Map<number, string>, private business: Business) {}
 
   private spec(i: Interior): RobberySpec | undefined {
+    if (i.generic) return undefined;
     return i.property ? PROPERTIES[i.place.spec].robbery : SERVICES[i.place.spec].robbery;
   }
 

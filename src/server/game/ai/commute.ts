@@ -59,7 +59,8 @@ export function buildingAccess(w: World, lotId: number) {
     return { entrance, approach: entrance, indoors: false };
   }
   const rect = lot.building.rect;
-  const interior = w.city.interiors.find(i => i.place.lot === lotId);
+  // Residents go in at a walk-in place's door; a plain building's (homes, offices) they reach and are gone.
+  const interior = w.city.interiors.find(i => i.place.lot === lotId && !i.generic);
   let entrance: Point;
   let approach: Point;
   if (interior) {

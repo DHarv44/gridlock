@@ -4,7 +4,9 @@
 // do business and the spot where the clerk stands.
 import type { Rect } from '../math';
 import { INTERIOR_PLANS, type InteriorLayout, PROPERTIES, RULES, SERVICES } from '../packs';
-import { DIR_VEC, Dir, type Lot, type Place } from './cityTypes';
+import { type Building, DIR_VEC, Dir, type Lot, type Place } from './cityTypes';
+import { plainLayout } from './buildingUse';
+import { furnish, GENERIC, type GenericLayout } from './genericInteriors';
 import { CORR, floorsFor, type UpperFloor, upperFloors } from './floors';
 import { type Stairwell, stairPlan, stairwell } from './stairs';
 
@@ -41,6 +43,8 @@ export interface Interior {
   elevator?: boolean;
   /** The lobby's stairwell (world/stairs.ts); each floor has its own. */
   stairs?: Stairwell;
+  /** A plain building's generated ground floor (world/genericInteriors.ts): its place is only a door. */
+  generic?: boolean;
 }
 
 const T = 0.3, GAP = 1.6, WALL_H = 2.8;
@@ -70,8 +74,8 @@ function frame(lot: Lot) {
 
 function build(place: Place, property: boolean, building: number, lot: Lot, layout: InteriorLayout): Interior | null {
   const F = frame(lot);
-  const plan = INTERIOR_PLANS[layout];
-  if (F.W < 7 || F.D < 6 || (plan && (F.W < plan.w || F.D < plan.d))) return null;
+  const plan = INTERIOR_PLANS[layout], generic = GENERIC.has(layout);
+  if (F.W < (generic ? 6 : 7) || F.D < (generic ? 5 : 6) || (plan && (F.W < plan.w || F.D < plan.d))) return null;
   const doorA = F.along ? place.x - F.b.x0 : place.y - F.b.y0;
   const a0 = 0, a1 = F.W, Dr = F.D;
   if (doorA - GAP / 2 < a0 + T || doorA + GAP / 2 > a1 - T) return null;
@@ -87,6 +91,14 @@ function build(place: Place, property: boolean, building: number, lot: Lot, layo
   wall(a0, a1, Dr - T, Dr);
   const ia0 = a0 + T, ia1 = a1 - T, iD = Dr - T; // inside faces
   const front = F.inward + Math.PI; // facing the street
+  if (generic) {
+    const spots = furnish(layout as GenericLayout, {
+      W: F.W, doorA, ia0, ia1, iD, inward: F.inward, front,
+      wall: (s0, s1, e0, e1) => wall(s0, s1, e0, e1, WALL_H), prop,
+      at: (a, d, face) => ({ ...F.point(a, d), angle: face }),
+    });
+    return { place, property, building, layout, room: F.rect(ia0, ia1, T, iD), wallH: WALL_H, walls, props, ...spots, clerkArch: '', guards: [], floors: [], generic: true };
+  }
   if (plan) {
     // Keep the casino aisles aligned with the entrance. Other plans anchor their
     // secure rooms at the back. Fixtures and door gaps keep their designed sizes.
@@ -211,8 +223,9 @@ function build(place: Place, property: boolean, building: number, lot: Lot, layo
   return { place, property, building, layout, room: F.rect(ia0, ia1, T, iD), wallH: WALL_H, walls, props, counter, clerk, clerkArch: RULES.clerk, guards: [], floors: [] };
 }
 
-/** Every walk-in place in the city. */
-export function interiorsOf(city: { lots: Lot[]; buildings: { lot: number }[]; services: Place[]; properties: Place[] }): Interior[] {
+/** Every walk-in place in the city, then every plain building on a street (generated, after them so
+ *  the places keep their indexes). */
+export function interiorsOf(city: { seed: number; lots: Lot[]; buildings: Building[]; services: Place[]; properties: Place[] }): Interior[] {
   const out: Interior[] = [];
   const bIndex = new Map(city.buildings.map((b, i) => [b.lot, i]));
   const add = (place: Place, property: boolean, layout: InteriorLayout | undefined) => {
@@ -223,5 +236,17 @@ export function interiorsOf(city: { lots: Lot[]; buildings: { lot: number }[]; s
   };
   for (const s of city.services) add(s, false, SERVICES[s.spec].interior);
   for (const p of city.properties) add(p, true, PROPERTIES[p.spec].interior);
+  const taken = new Set(out.map((i) => i.building));
+  city.buildings.forEach((b, bi) => {
+    const lot = city.lots[b.lot];
+    if (taken.has(bi) || !lot || lot.front < 0 || b.obb || lot.building !== b) return;
+    const layout = plainLayout(city.seed, lot, b);
+    if (!layout) return;
+    const [dx, dy] = DIR_VEC[lot.front], r = b.rect;
+    const x = dx > 0 ? r.x1 : dx < 0 ? r.x0 : (r.x0 + r.x1) / 2, y = dy > 0 ? r.y1 : dy < 0 ? r.y0 : (r.y0 + r.y1) / 2;
+    const door: Place = { id: -1, lot: lot.id, verb: 'building', spec: -1, x: x + dx * 0.9, y: y + dy * 0.9, name: '' };
+    const i = build(door, false, bi, lot, layout);
+    if (i) out.push(i);
+  });
   return out;
 }

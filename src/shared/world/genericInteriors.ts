@@ -1,0 +1,134 @@
+// Ground floors for plain buildings (PLAN M4), so every building on a street can be walked into: a
+// house is a home (a front room, a kitchen and a bedroom behind), a block of flats a lobby with a
+// corridor and two flats, an office block a reception and rows of desks, a warehouse or hangar a
+// workshop. Laid out in the walk-in frame (world/interiors.ts: `a` across the frontage, `d` in from
+// the front wall) and kept clear of the way in and the gaps between rooms.
+import type { PropKind, Spot } from './interiors';
+
+export type GenericLayout = 'home' | 'flats' | 'office' | 'workshop';
+export const GENERIC = new Set<string>(['home', 'flats', 'office', 'workshop']);
+
+/** What the shell hands the furnisher: the room's inside faces, the door, and how to place things. */
+export interface Kit {
+  W: number; doorA: number; ia0: number; ia1: number; iD: number;
+  /** A partition (room height). */
+  wall(a0: number, a1: number, d0: number, d1: number): void;
+  prop(kind: PropKind, a0: number, a1: number, d0: number, d1: number, h: number): void;
+  at(a: number, d: number, face: number): Spot;
+  /** Facing into the building, and toward the street. */
+  inward: number; front: number;
+}
+
+const T = 0.3, GAP = 1.3;
+
+export function furnish(layout: GenericLayout, k: Kit): { counter: Spot; clerk: Spot } {
+  const clear: [number, number, number, number][] = [[k.doorA - 1, k.doorA + 1, 0, 2.2]];
+  const free = (a0: number, a1: number, d0: number, d1: number) => clear.every(([x0, x1, y0, y1]) => a1 <= x0 || a0 >= x1 || d1 <= y0 || d0 >= y1);
+  const prop = (kind: PropKind, a0: number, a1: number, d0: number, d1: number, h: number) => {
+    if (a0 >= k.ia0 && a1 <= k.ia1 && d0 >= T && d1 <= k.iD && free(a0, a1, d0, d1)) k.prop(kind, a0, a1, d0, d1, h);
+  };
+  /** A wall across the room at depth d with doorways at `gaps` (centres across). */
+  const across = (d: number, gaps: number[]) => {
+    let a = k.ia0;
+    for (const g of [...gaps].sort((x, y) => x - y)) {
+      k.wall(a, g - GAP / 2, d - T / 2, d + T / 2);
+      clear.push([g - 1, g + 1, d - 1.2, d + 1.2]);
+      a = g + GAP / 2;
+    }
+    k.wall(a, k.ia1, d - T / 2, d + T / 2);
+  };
+  /** A wall front to back at `a`, from d0 to d1, with a doorway at `gap` (or none). */
+  const along = (a: number, d0: number, d1: number, gap?: number) => {
+    if (gap === undefined) { k.wall(a - T / 2, a + T / 2, d0, d1); return; }
+    k.wall(a - T / 2, a + T / 2, d0, gap - GAP / 2);
+    k.wall(a - T / 2, a + T / 2, gap + GAP / 2, d1);
+    clear.push([a - 1.2, a + 1.2, gap - 1, gap + 1]);
+  };
+  const mid = (k.ia0 + k.ia1) / 2, inside = k.at(Math.max(k.ia0 + 1, Math.min(k.ia1 - 1, k.doorA)), 1.4, k.inward);
+  const doorLeft = k.doorA < mid;
+  const wide = k.ia1 - k.ia0;
+
+  if (layout === 'home') {
+    const split = Math.max(3.6, Math.min(k.iD - 2.8, k.iD * 0.5));
+    const through = Math.max(k.ia0 + 1, Math.min(k.ia1 - 1, k.doorA));
+    if (k.iD - split >= 2.6) across(split, [through]);
+    // The front room: a sofa on the wall away from the door, a coffee table, the television.
+    const sofa = doorLeft ? [k.ia1 - 0.9, k.ia1 - 0.05] : [k.ia0 + 0.05, k.ia0 + 0.9];
+    prop('bench', sofa[0], sofa[1], 1.0, Math.min(3.2, split - 0.8), 0.8);
+    const tableA = doorLeft ? sofa[0] - 1.6 : sofa[1] + 0.6;
+    prop('table', tableA, tableA + 0.9, 1.4, 2.2, 0.45);
+    const tv = doorLeft ? [k.ia0 + 0.05, k.ia0 + 0.5] : [k.ia1 - 0.5, k.ia1 - 0.05];
+    prop('shelf', tv[0], tv[1], 1.2, 2.4, 1.0);
+    if (k.iD - split < 2.6) return { counter: inside, clerk: inside };
+    // Behind: the kitchen on the doorway's side, the bedroom beside it.
+    const kitchenLeft = through < mid;
+    if (wide >= 8.5) along(mid, split + T / 2, k.iD, (split + k.iD) / 2);
+    const [k0, k1] = wide >= 8.5 ? (kitchenLeft ? [k.ia0, mid - T] : [mid + T, k.ia1]) : [k.ia0, k.ia1];
+    prop('counter', k0 + 0.05, k1 - 0.05, k.iD - 0.65, k.iD, 0.95);
+    if (wide >= 8.5) {
+      const [b0, b1] = kitchenLeft ? [mid + T, k.ia1] : [k.ia0, mid - T];
+      const c = (b0 + b1) / 2;
+      prop('bed', c - 0.75, c + 0.75, k.iD - 2.1, k.iD - 0.05, 0.55);
+      prop('table', (k0 + k1) / 2 - 0.5, (k0 + k1) / 2 + 0.5, split + 1.2, split + 2.0, 0.75);
+    }
+    return { counter: inside, clerk: inside };
+  }
+
+  if (layout === 'flats') {
+    const lobby = Math.min(5, k.iD - 1);
+    // Mailboxes on the wall away from the door; the stairs up in the far corner.
+    const boxes = doorLeft ? [k.ia1 - 0.35, k.ia1] : [k.ia0, k.ia0 + 0.35];
+    prop('shelf', boxes[0], boxes[1], 1.2, 2.8, 1.5);
+    const stairs = doorLeft ? [k.ia1 - 2.4, k.ia1 - 0.2] : [k.ia0 + 0.2, k.ia0 + 2.4];
+    prop('stairs', stairs[0], stairs[1], lobby - 2.4, lobby - 0.2, 0.05);
+    const corridor = lobby + 1.8;
+    if (k.iD - corridor < 5 || wide < 8) return { counter: inside, clerk: inside };
+    across(lobby, [Math.max(k.ia0 + 1, Math.min(k.ia1 - 1, k.doorA))]);
+    const doors = [(k.ia0 + mid) / 2, (mid + k.ia1) / 2];
+    across(corridor, doors);
+    along(mid, corridor + T / 2, k.iD);
+    // Two flats behind: a bed at the back, a kitchenette, a table.
+    for (const [f0, f1] of [[k.ia0, mid - T / 2], [mid + T / 2, k.ia1]]) {
+      const c = (f0 + f1) / 2;
+      prop('bed', f0 + 0.1, f0 + 1.6, k.iD - 2.1, k.iD - 0.05, 0.55);
+      prop('counter', f1 - 0.6, f1 - 0.05, corridor + 1.4, corridor + 3.0, 0.95);
+      prop('table', c - 0.4, c + 0.4, corridor + 1.6, corridor + 2.4, 0.75);
+    }
+    return { counter: inside, clerk: inside };
+  }
+
+  if (layout === 'office') {
+    // Reception beside the door, a bench to wait on across from it.
+    const desk = doorLeft ? [k.doorA + 1.4, Math.min(k.doorA + 4.2, k.ia1 - 0.3)] : [Math.max(k.doorA - 4.2, k.ia0 + 0.3), k.doorA - 1.4];
+    if (desk[1] - desk[0] > 1.5) prop('counter', desk[0], desk[1], 2.2, 2.9, 1.05);
+    const bench = doorLeft ? [k.ia0 + 0.05, k.ia0 + 0.6] : [k.ia1 - 0.6, k.ia1 - 0.05];
+    prop('bench', bench[0], bench[1], 1.0, 3.0, 0.5);
+    // A meeting room across the back of a deep floor.
+    const meeting = k.iD >= 13 ? k.iD - 4 : k.iD;
+    if (meeting < k.iD) {
+      across(meeting, [doorLeft ? k.ia0 + 1.2 : k.ia1 - 1.2]);
+      prop('table', mid - 1.3, mid + 1.3, meeting + 1.2, meeting + 2.4, 0.75);
+    }
+    // Rows of desks, an aisle up from the door.
+    for (let d = 4.2; d + 0.7 <= meeting - 1.2; d += 2.8) {
+      for (let a = k.ia0 + 0.6; a + 1.4 <= k.ia1 - 0.4; a += 2.6) {
+        if (Math.abs(a + 0.7 - k.doorA) < 1.8) continue;
+        prop('desk', a, a + 1.4, d, d + 0.7, 0.75);
+      }
+    }
+    return { counter: inside, clerk: inside };
+  }
+
+  // A workshop: the bench along one wall, the office desk by the door, racks down the floor.
+  const benchA = doorLeft ? [k.ia1 - 0.8, k.ia1 - 0.05] : [k.ia0 + 0.05, k.ia0 + 0.8];
+  prop('bench', benchA[0], benchA[1], 2.0, Math.min(k.iD - 1, 9), 0.9);
+  const office = doorLeft ? [k.ia0 + 0.4, k.ia0 + 2.4] : [k.ia1 - 2.4, k.ia1 - 0.4];
+  prop('desk', office[0], office[1], 1.2, 2.0, 0.8);
+  if (k.iD - 5.1 > 2) {
+    for (let a = k.ia0 + 3.0; a + 1.0 <= k.ia1 - 1.8; a += 3.4) {
+      if (Math.abs(a + 0.5 - k.doorA) < 2) continue;
+      prop('rack', a, a + 1.0, 3.5, k.iD - 1.6, 2.4);
+    }
+  }
+  return { counter: inside, clerk: inside };
+}
