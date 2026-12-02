@@ -3,7 +3,9 @@ import { angleDiff, dist } from '../../../shared/math';
 import { WEAPONS } from '../../../shared/packs';
 import { Mode } from '../../../shared/protocol';
 import type { Ped, TaskName } from '../entities';
-import { freeSeat, seatPed } from '../factory';
+import type { VehicleSpec } from '../../../shared/packs/types';
+import { flies, floats, onRails } from '../../../shared/sim/kinds';
+import { freeSeat, seatPed, unseatPed } from '../factory';
 import type { World } from '../world';
 import { CYCLE } from '../../../shared/world/traffic';
 import { footDirection, resetFootRoute } from './footNavigation';
@@ -183,9 +185,24 @@ export function arrest(w: World, p: Ped, dt: number): boolean {
   p.aim = Math.atan2(pos.y - p.body.y, pos.x - p.body.x);
   const tv = t.vehicle ? w.vehicles.get(t.vehicle) : undefined;
   const slow = tv ? Math.hypot(tv.body.vx, tv.body.vy) < 1.5 : Math.hypot(t.body.vx, t.body.vy) < 2.6;
-  if (slow) pl.bustT += dt * 2; // decays at 1x in the player system
+  if (!slow) { ai.workT = 0; return false; }
+  // At the door of a car that's stopped: get it open and drag them out onto the road, then cuff
+  // them there. A bus, a train, a boat, an aircraft or armour they can't get into: wait them out.
+  if (tv && !tv.feeder && canDragOut(tv.spec)) {
+    if ((ai.workT += dt) < DRAG_OUT_S) return false;
+    ai.workT = 0;
+    unseatPed(w, t, true);
+    if (tv.seats[0] === 0) { tv.ctl.throttle = 0; tv.ctl.steer = 0; }
+    t.down = Math.max(t.down, 1.2);
+    return false;
+  }
+  pl.bustT += dt * 2; // decays at 1x in the player system
   return false;
 }
+
+/** How long a cop takes to get a door open and pull someone out. */
+const DRAG_OUT_S = 0.9;
+const canDragOut = (s: VehicleSpec) => !s.armored && !flies(s) && !floats(s) && !onRails(s) && !s.trailer && s.movement === 'wheels';
 
 export function revive(w: World, p: Ped, dt: number): boolean {
   const ai = p.ai!;

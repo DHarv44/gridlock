@@ -1,0 +1,69 @@
+// Headless check that a cop on foot pulls a wanted player out of a stopped car and cuffs them, but
+// can't get into a tank, and can't grab a car that's moving. `npx tsx scripts/dragout.ts`
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+const dir = mkdtempSync(join(tmpdir(), 'gridlock-dragout-'));
+process.env.GRIDLOCK_DATA = dir;
+process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
+const { Room } = await import('../src/server/room');
+const { RULES, pedIndex, vehicleIndex } = await import('../src/shared/packs');
+const { Mode } = await import('../src/shared/protocol');
+const { seatPed, spawnPed, spawnVehicle, unseatPed } = await import('../src/server/game/factory');
+const { setTask } = await import('../src/server/game/ai/tasks');
+
+let failures = 0;
+const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
+
+const room = new Room('DRAG', RULES.citySeed);
+room.stop();
+const joined = room.join('Suspect', { send: () => {}, close: () => {} });
+if (typeof joined === 'string') throw new Error(joined);
+const pl = joined;
+room.stop();
+const w = room.world;
+const me = w.peds.get(pl.pid)!;
+const node = w.city.nodes[Math.floor(w.city.nodes.length / 3)];
+
+/** The suspect in a fresh `type` at the junction, wanted, with a cop on foot a few metres off. */
+function scene(type: string) {
+  for (const p of [...w.peds.values()]) if (!p.player) w.peds.delete(p.id);
+  if (me.vehicle) unseatPed(w, me, false);
+  pl.mode = Mode.Foot; me.dead = false; me.hp = me.spec.hp; me.down = 0;
+  const car = spawnVehicle(w, vehicleIndex(type), node.x, node.y, 0);
+  me.body.x = node.x; me.body.y = node.y;
+  seatPed(w, me, car, 0);
+  const cop = spawnPed(w, pedIndex('cop'), node.x, node.y + 6, 0);
+  setTask(cop, 'arrest', me.id);
+  w.rebuildHashes();
+  return { car, cop };
+}
+/** Ticks up to `s` seconds, the suspect wanted and doing nothing (or `drive`ing). */
+function run(s: number, until: () => boolean, drive = false): number {
+  for (let t = 0; t < s * 30; t++) {
+    pl.wanted = Math.max(pl.wanted, 1); pl.heat = Math.max(pl.heat, 30); pl.lethal = false;
+    pl.queue.push([0, 0, 0, drive ? 1 : 0, 0, me.aim, 0, -1]);
+    room.tick();
+    if (until()) return t / 30;
+  }
+  return -1;
+}
+
+// 1. Sat in a stopped sedan: dragged out, then busted.
+let { car } = scene('sedan');
+let t = run(10, () => !me.vehicle);
+check(t >= 0 && !car.seats.includes(me.id), `a cop pulls you out of a stopped car (${t.toFixed(1)} s)`);
+t = run(6, () => pl.mode === Mode.Busted);
+check(t >= 0, `then cuffs you on the road (${t.toFixed(1)} s later)`);
+
+// 2. In a tank: no getting in.
+({ car } = scene('tank'));
+t = run(6, () => !me.vehicle || pl.mode === Mode.Busted);
+check(!!me.vehicle, 'nobody drags you out of a tank');
+
+// 3. Driving off: the cop can't grab a moving car.
+({ car } = scene('sedan'));
+t = run(4, () => !me.vehicle, true);
+check(!!me.vehicle, 'a car driving away keeps its driver');
+
+process.exit(failures ? 1 : 0);
