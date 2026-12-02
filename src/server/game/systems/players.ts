@@ -43,6 +43,9 @@ export function processPlayers(w: World, dt: number): void {
       if (pl.respawnT <= 0) respawn(w, pl, p);
       continue;
     }
+    // Health creeps back once you've not been hurt for a while (and you're not on fire).
+    const regen = RULES.healthRegen;
+    if (!p.dead && p.hp < p.spec.hp && p.burning <= 0 && w.time - p.lastHitT > regen.delay) p.hp = Math.min(p.spec.hp, p.hp + regen.perSec * dt);
     // One input a tick, as the client made them. The client predicts its own car (or ped) one step
     // per input, so the server must move it exactly one step per input too: an extra step taken
     // on a guess is a jump on the player's screen when the next snapshot lands. So when the inputs

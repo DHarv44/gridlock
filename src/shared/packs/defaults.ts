@@ -42,6 +42,9 @@ export const DEFAULT_RULES = {
   /** Weapons a new or respawned player carries (weapon ids). */
   startWeapons: [] as { weapon: string; ammo: number }[],
   deathCashLoss: 0.15,       // fraction of carried cash dropped on death
+  /** A player's health creeps back: `perSec` hit points a second, once `delay` seconds have passed
+   *  without being hurt. */
+  healthRegen: { delay: 8, perSec: 1 },
   hospitalFee: 300,
   bustedFine: 0.2,           // fraction of cash paid when arrested
   loseWeaponsOnDeath: true,  // a dead player leaves the guns they picked up (what they bought, they keep)

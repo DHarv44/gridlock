@@ -4,6 +4,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 33, date: '2026-12-02', title: 'Health comes back', items: [
+    'Your health slowly comes back once you\'ve gone a few seconds without getting hurt (not while you\'re on fire).',
+  ] },
   { id: 32, date: '2026-12-02', title: 'Roof doors you can get back in', items: [
     'A few roof doors opened right against the wall of the taller building next door, so you couldn\'t stand outside them or get back in. They\'re now on a side that opens onto the roof.',
   ] },
