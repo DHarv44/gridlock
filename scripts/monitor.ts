@@ -44,23 +44,41 @@ const log = (rec: object) => appendFileSync(logFile, JSON.stringify({ at: Date.n
 // Snapshot beats over the current second: arrival gaps, bunching (two within 15 ms), lateness
 // against the room's clock (jitter: how much later than the earliest the beats arrive), bytes.
 const NOMINAL = 1000 * SNAP_EVERY / TICK_HZ;
-let beats = 0, maxGap = 0, bunched = 0, bytes = 0, lastArrive = 0, minLate = Infinity, maxLate = -Infinity;
+let beats = 0, maxGap = 0, bunched = 0, bytes = 0, minLate = Infinity, maxLate = -Infinity;
 let offset = NaN; // arrival clock − room clock, at its smallest seen
 let rtt = 0;
+
+/** The beats' spacing at one stage of their way (the room's thread, the server's main thread, here):
+ *  the longest gap and how many came within 15 ms of the one before. Where bunching first shows is
+ *  where the packets are held up. */
+class Stage {
+  private last = 0;
+  gap = 0;
+  bunched = 0;
+  add(t: number | undefined): void {
+    if (t === undefined) return;
+    if (this.last) { const g = t - this.last; this.gap = Math.max(this.gap, g); if (g < 15) this.bunched++; }
+    this.last = t;
+  }
+  reset(): void { this.gap = 0; this.bunched = 0; }
+  toString(): string { return `${this.bunched}/${Math.round(this.gap)}`; }
+}
+const stages = { room: new Stage(), main: new Stage(), here: new Stage() };
+let maxBuf = 0, mainLag = 0, stamped = false;
 
 // The session, for the summary.
 const session = { seconds: 0, worstTick: 0, worstPhase: '', ticksOver: 0, maxGap: 0, maxJitter: 0, worstRtt: 0, players: new Map<string, { reports: number; bad: number; snap: number; stale: number; stall: number; rtt: number; last: string }>() };
 
-function onBeat(st: number, b: number): void {
+function onBeat(m: Extract<S2C, { t: 'beat' }>): void {
   const now = performance.now();
-  if (lastArrive) {
-    const gap = now - lastArrive;
-    maxGap = Math.max(maxGap, gap);
-    if (gap < 15) bunched++;
-  }
-  lastArrive = now;
+  stages.room.add(m.wt); stages.main.add(m.mt); stages.here.add(now);
+  if (m.mt !== undefined) stamped = true;
+  maxBuf = Math.max(maxBuf, m.buf ?? 0);
+  mainLag = Math.max(mainLag, m.lag ?? 0);
+  maxGap = stages.here.gap; bunched = stages.here.bunched;
   beats++;
-  bytes += b;
+  bytes += m.bytes;
+  const st = m.st;
   const o = now - st;
   if (!(o >= offset)) offset = o; // also takes the first
   const late = o - offset;
@@ -79,6 +97,7 @@ function onPerf(p: RoomPerformance): void {
   const over = p.worstMs > 1000 / TICK_HZ;
   const line = `${stamp()}  tick ${p.meanMs.toFixed(1)} ms, worst ${p.worstMs}${p.worstPhase ? ` (${p.worstPhase.name})` : ''}${over ? ' OVER' : ''}`
     + ` · ${p.tickHz}/${TICK_HZ} Hz · snaps ${beats}/s, longest gap ${Math.round(maxGap)} ms, ${bunched} bunched, jitter ${jitter} ms`
+    + (stamped ? ` [bunched/longest gap: room ${stages.room} · main ${stages.main} · here ${stages.here}; main thread stall ${mainLag} ms, queued ${maxBuf} B]` : '')
     + ` · ${Math.round(bytes / 1024)} KB/s to ${p.net?.length ?? 0} players · ping ${Math.round(rtt)} ms · ${p.peds} people ${p.vehicles} vehicles`;
   // Reports come every 2 s and each sample repeats the latest: a report is new once.
   const fresh = (p.net ?? []).filter((n) => session.players.get(n.name)?.last !== JSON.stringify(n));
@@ -94,8 +113,11 @@ function onPerf(p: RoomPerformance): void {
     s.snap = Math.max(s.snap, n.snap); s.stale += n.stale; s.stall = Math.max(s.stall, n.stall); s.rtt = Math.max(s.rtt, n.rtt);
     session.players.set(n.name, s);
   }
-  log({ perf: p, snaps: { beats, maxGap: Math.round(maxGap), bunched, jitter, bytes }, rtt: Math.round(rtt) });
+  log({ perf: p, snaps: { beats, maxGap: Math.round(maxGap), bunched, jitter, bytes,
+    stages: Object.fromEntries(Object.entries(stages).map(([k, s]) => [k, { bunched: s.bunched, gap: Math.round(s.gap) }])), mainLag, maxBuf }, rtt: Math.round(rtt) });
   beats = bunched = bytes = 0; maxGap = 0; minLate = Infinity; maxLate = -Infinity;
+  for (const s of Object.values(stages)) s.reset();
+  maxBuf = mainLag = 0;
 }
 
 function summary(): void {
@@ -121,7 +143,7 @@ ws.on('message', (raw) => {
   switch (m.t) {
     case 'watching': console.log(`Watching ${m.room} (${m.universe}) · ${m.players.length ? m.players.join(', ') : 'nobody in it'} · log ${logFile}`); break;
     case 'reject': console.log(`Refused: ${m.reason}`); process.exit(1); break;
-    case 'beat': onBeat(m.st, m.bytes); break;
+    case 'beat': onBeat(m); break;
     case 'pong': { const r = performance.now() - m.ts; rtt = rtt ? rtt * 0.7 + r * 0.3 : r; break; }
     case 'perf': onPerf(m.room); break;
     case 'players': log({ players: m.list.map((p) => ({ name: p.name, ping: p.ping, x: p.x, y: p.y, vid: p.vid })) }); break;

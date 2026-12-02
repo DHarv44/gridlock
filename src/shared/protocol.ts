@@ -171,7 +171,12 @@ export type S2C =
   | { t: 'watching'; room: string; universe: string; players: string[] }
   /** To a monitor, when the room sends its snapshots: the room's clock (ms) and the bytes of
    *  snapshot JSON it sent the players this time. */
-  | { t: 'beat'; st: number; bytes: number; players: number }
+  | { t: 'beat'; st: number; bytes: number; players: number;
+    /** Where the time goes between the room and the monitor: the server's wall clock (ms) when the
+     *  room sent the beat (`wt`, in its thread) and when the main thread handed it to the socket
+     *  (`mt`); that socket's bytes still queued then (`buf`); the main thread's longest event-loop
+     *  stall over the last second (`lag`, ms). */
+    wt?: number; mt?: number; buf?: number; lag?: number }
   | { t: 'inspect'; kind?: InspectionTarget['kind']; id: number; info: Inspection | null }
   | { t: 'welcome'; id: number; room: string; seed: number; maxPlayers: number }
   /** `universe`: the room is in that universe (the page switches to it and asks again). */

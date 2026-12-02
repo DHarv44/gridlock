@@ -546,7 +546,7 @@ export class Room {
         w.traceStep?.(pl.pid, 'Transport');
         pl.sendRaw(packet);
       }
-      this.watchers.send({ t: 'beat', st: Math.round(w.time * 1000), bytes, players: w.players.size });
+      this.watchers.send({ t: 'beat', st: Math.round(w.time * 1000), bytes, players: w.players.size, wt: Date.now() });
       w.traceStep?.('room', 'Snapshot cleanup and roster');
       w.fx = [];
     }

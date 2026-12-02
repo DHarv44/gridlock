@@ -2,6 +2,7 @@
 // universe: the creator's, or its save's. The server hosts every room in a worker thread of its own
 // with that universe installed (workerRoom.ts); headless scripts host them in-process (roomHost.ts).
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { type IntervalHistogram, monitorEventLoopDelay } from 'node:perf_hooks';
 import type { WebSocket } from 'ws';
 import { DEFAULT_RULES } from '../shared/packs/defaults';
 import { cleanName, RULES, UNIVERSE, type Universe } from '../shared/packs';
@@ -27,6 +28,19 @@ function monitorKeyOk(key: unknown): boolean {
   if (!want || typeof key !== 'string') return false;
   const hash = (s: string) => createHash('sha256').update(s).digest();
   return timingSafeEqual(hash(key), hash(want));
+}
+
+/** The main thread's longest event-loop stall over the last second or so (ms): it carries every
+ *  socket, so a busy one holds back all the rooms' packets. Measured only while a monitor watches. */
+let loop: IntervalHistogram | null = null;
+let lastLag = 0;
+function mainLag(): number {
+  if (!loop) {
+    loop = monitorEventLoopDelay({ resolution: 10 });
+    loop.enable();
+    setInterval(() => { lastLag = Math.round(loop!.max / 1e6); loop!.reset(); }, 1000).unref();
+  }
+  return lastLag;
 }
 
 /** What the lobby needs from a character before the room checks the rest. */
@@ -124,7 +138,12 @@ export class Lobby {
           const host = this.rooms.get(code);
           if (!host || ('failed' in host && host.failed)) { send({ t: 'reject', reason: `No game running in ${code}.` }); return; }
           room = host;
-          seat = host.watch(conn);
+          // Its beats are stamped as this thread sends them (where the time goes: protocol 'beat').
+          seat = host.watch({
+            send: (data: string) => conn.send(data.startsWith('{"t":"beat"')
+              ? `${data.slice(0, -1)},"mt":${Date.now()},"buf":${ws.bufferedAmount},"lag":${mainLag()}}` : data),
+            close: conn.close,
+          });
           send({ t: 'watching', room: code, universe: host.universe, players: host.names() });
           return;
         }
