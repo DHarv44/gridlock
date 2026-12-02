@@ -14,12 +14,17 @@ export interface ViewEntity {
   data: number[];            // latest raw data
   npcName?: string;
   seen: number;              // snapshot serial when last present
+  /** Last frame's interpolated place and speed, and the jump still being eased out (entities.ts place). */
+  raw?: { x: number; y: number; vx?: number; vy?: number; ex: number; ey: number };
 }
 
 export class EntityStore {
   readonly all = new Map<number, ViewEntity>();
   private serial = 0;
-  private offset = 0;        // serverTime - clientTime (ms)
+  /** serverTime - clientTime (ms), as drawn: eased toward `clockAt` (measured off each snapshot)
+   *  a few percent of real time at most, so the world's clock never steps back or skips ahead. */
+  private offset = 0;
+  private clockAt = 0;
   private offsetInit = false;
   renderTime = 0;
 
@@ -33,13 +38,13 @@ export class EntityStore {
   ingest(st: number, list: number[][], kept: number[], names: [number, string][] = []): void {
     const now = performance.now();
     const off = st - now;
-    if (!this.offsetInit) { this.offset = off; this.offsetInit = true; }
+    if (!this.offsetInit) { this.offset = this.clockAt = off; this.offsetInit = true; }
     // Track the fastest-arriving snapshot (smallest delay) with slow upward drift.
-    else this.offset = off > this.offset ? this.offset + (off - this.offset) * 0.1 : this.offset + (off - this.offset) * 0.02;
+    else this.clockAt = off > this.clockAt ? this.clockAt + (off - this.clockAt) * 0.1 : this.clockAt + (off - this.clockAt) * 0.02;
     // Jitter: how much later than the fastest this one came; the 95th percentile of the last ten
     // seconds or so sets the delay (a tab that was hidden doesn't count).
     if (now - this.lastWall < 1000) {
-      this.late.push(Math.max(0, this.offset - off));
+      this.late.push(Math.max(0, this.clockAt - off));
       if (this.late.length > LATE_WINDOW) this.late.shift();
     }
     this.lastWall = now;
@@ -87,9 +92,13 @@ export class EntityStore {
       const step = dt * 1000 * (want > this.delay ? 0.08 : 0.03);
       this.delay += Math.max(-step, Math.min(step, want - this.delay));
     }
+    // The clock eases the same way (a long way out, back from a hidden tab: it jumps).
+    const drift = this.clockAt - this.offset;
+    if (Math.abs(drift) > CLOCK_JUMP_MS) this.offset = this.clockAt;
+    else { const step = dt * 1000 * 0.05; this.offset += Math.max(-step, Math.min(step, drift)); }
     const rt = now + this.offset - this.delay;
     this.renderTime = rt;
-    for (const e of this.all.values()) interpolate(e, rt);
+    for (const e of this.all.values()) place(e, rt, dt);
   }
   private lastUpdate = 0;
 }
@@ -99,8 +108,13 @@ const SNAP_MS = (1000 / TICK_HZ) * SNAP_EVERY;
 /** The delay's floor and ceiling, its headroom over the measured lateness, and how many snapshots
  *  the lateness is measured over (~10 s). */
 const MIN_DELAY_MS = 90, MAX_DELAY_MS = 350, MARGIN_MS = 15, LATE_WINDOW = 150;
+/** The drawn clock this far off the measured one is wrong, not drifting: it's set at once. */
+const CLOCK_JUMP_MS = 400;
 /** A snapshot later still: things carry on along their way this long (ms) rather than stop dead. */
-const GLIDE_MS = 150;
+const GLIDE_MS = 250;
+/** A jump in where a thing's drawn (a late snapshot landing off the glide's line) is taken up over
+ *  a few frames (1/s), unless it's this far (m): a teleport, or a strip change, shows at once. */
+const SETTLE_RATE = 12, SETTLE_MAX = 8;
 /** Snapshots kept per entity: enough to cover the longest delay (8 at 15 a second: 530 ms). */
 const SAMPLES = 8;
 
@@ -112,6 +126,22 @@ const LAYOUT: Record<number, { x: number; y: number; a: number; alt?: number; tu
   [EK.Pickup]: { x: 3, y: 4, a: -1 },
   [EK.Fire]: { x: 2, y: 3, a: -1 },
 };
+
+/** Where `e` is drawn at render time `rt`: interpolated, then any sudden jump eased in. A ped or car
+ *  you ride in is followed by the camera, so a jump there moves the whole screen. */
+function place(e: ViewEntity, rt: number, dt: number): void {
+  const had = e.raw;
+  interpolate(e, rt);
+  if (!had) { e.raw = { x: e.x, y: e.y, ex: 0, ey: 0 }; return; }
+  // Where it'd be on from last frame at the speed it had: anything off that line is a jump.
+  const ox = e.x - (had.x + (had.vx ?? 0) * dt), oy = e.y - (had.y + (had.vy ?? 0) * dt);
+  const k = Math.exp(-dt * SETTLE_RATE);
+  let ex = had.ex * k, ey = had.ey * k;
+  if (Math.hypot(ox, oy) > SETTLE_MAX || Math.hypot(ex, ey) > SETTLE_MAX) ex = ey = 0;
+  else if (Math.hypot(ox, oy) > 0.02) { ex -= ox; ey -= oy; }
+  e.raw = { x: e.x, y: e.y, vx: e.vx, vy: e.vy, ex, ey };
+  e.x += ex; e.y += ey;
+}
 
 function interpolate(e: ViewEntity, rt: number): void {
   const L = LAYOUT[e.kind];
