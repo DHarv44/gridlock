@@ -112,12 +112,16 @@ export class Radio {
   update(dt: number, vehicle: number, level: number): void {
     if ((this.refreshT -= dt) <= 0) { this.refreshT = REFRESH_S; void this.load(); }
     if (vehicle && vehicle !== this.vehicle) {
-      // Into a car (or straight from one into another): its radio, on its station.
+      // Into a car (or straight from one into another): your phone's music stops and the car's
+      // radio comes on, on its station (its phone slot: the phone's music again, through the car).
+      this.onPhone(false);
       this.vehicle = vehicle;
       this.inVehicle = true;
       this.station = this.retuned.get(vehicle) ?? carStation(vehicle);
       this.tune();
     } else if (!vehicle && this.inVehicle) {
+      // Out of the car: the phone's music stops too.
+      this.onPhone(false);
       this.vehicle = 0;
       this.inVehicle = false;
       this.target = 0;
@@ -164,6 +168,9 @@ export class Radio {
     this.station = station;
     this.tune();
   }
+
+  /** In a car with its radio on the phone (Snotify): skip keys skip songs. */
+  get onPhoneSlot(): boolean { return this.inVehicle && this.station === PHONE; }
 
   /** The phone's song changed while the car's on the phone: the display shows it. */
   phoneSong(title: string, artist: string): void {

@@ -6,7 +6,7 @@ import { type Action, ACTIONS, Bindings } from './controls';
 import { PAD, Pad, PAD_ACTIONS, type PadAction } from './gamepad';
 import { fromTouch, type TouchControls } from './touch';
 
-export type UiAction = 'action' | 'chat' | 'map' | 'menu' | 'radio' | 'scoreOn' | 'scoreOff' | 'phone';
+export type UiAction = 'action' | 'chat' | 'map' | 'menu' | 'radio' | 'scoreOn' | 'scoreOff' | 'phone' | 'songPrev' | 'songNext';
 export type NavCmd = 'up' | 'down' | 'left' | 'right' | 'ok' | 'back' | 'zoomIn' | 'zoomOut';
 
 const EDGE_BTN: Partial<Record<Action, number>> = { prevWeapon: BTN.prev, nextWeapon: BTN.next, horn: BTN.horn, call: BTN.call, hitch: BTN.hitch };
@@ -35,6 +35,15 @@ export class Input {
   /** When set, the next key or mouse button is handed to this callback instead of the game. */
   capture: ((code: string) => void) | null = null;
   onUi: (a: UiAction) => void = () => {};
+  /** True while the car's radio is on Snotify: Previous / Next weapon skip songs instead. */
+  skipsSongs: () => boolean = () => false;
+
+  /** Previous / Next weapon, unless they're skipping songs: true if they did. */
+  private songSkip(a: Action): boolean {
+    if ((a !== 'prevWeapon' && a !== 'nextWeapon') || !this.skipsSongs()) return false;
+    this.onUi(a === 'prevWeapon' ? 'songPrev' : 'songNext');
+    return true;
+  }
 
   /** Mouse aim: while Aim is held, the crosshair is where the mouse is on screen, and you face from
    *  your character (`anchorX/Y`, kept by the HUD each frame) toward it. */
@@ -112,7 +121,7 @@ export class Input {
       if (a === 'aim') { if (isDown && this.enabled) this.startAim(); else if (!isDown) this.stopAim(); continue; }
       if (!isDown) continue;
       if (kind === 'ui') { this.onUi(a as UiAction); continue; }
-      if (!this.enabled) continue;
+      if (!this.enabled || this.songSkip(a)) continue;
       if (kind === 'edge') this.edges |= EDGE_BTN[a] ?? 0;
       else if (a === 'fire' && code === 'Mouse0') this.mouseFireTap = true;
       else this.pressed.add(a);
@@ -183,7 +192,7 @@ export class Input {
     if (pad.pressed('phone')) this.onUi('phone');
     if (!this.enabled) return;
     for (const d of PAD_ACTIONS) {
-      if (!pad.pressed(d.id)) continue;
+      if (!pad.pressed(d.id) || this.songSkip(d.id as Action)) continue;
       const kind = KIND.get(d.id as Action);
       if (kind === 'edge') this.edges |= EDGE_BTN[d.id as Action] ?? 0;
       else if (kind === 'held') this.pressed.add(d.id as Action);

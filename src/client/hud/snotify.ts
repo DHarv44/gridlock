@@ -1,16 +1,17 @@
-// Snotify on the phone (hud/phone.ts): your library (liked songs, playlists, artists, albums, every
-// song), song lists with Play and Shuffle, a menu per song (like, add to a playlist, move, remove,
+// Snotify on the phone (hud/phone.ts): your library (liked songs, playlists, the radio's music
+// stations on demand, artists, albums, every song), song lists with Play and Shuffle, a menu per song (like, add to a playlist, move, remove,
 // go to its artist or album), naming playlists, and the player (progress, play/pause, skip,
 // shuffle, repeat). Screens stack; Backspace goes back. Up/Down pick a row, Enter takes it, Right
 // (or ⋯) opens a song's menu. The music itself is audio/snotify.ts; the library hud/snotifyLibrary.ts.
 import './snotify.css';
+import { RADIO } from '../../shared/packs';
 import type { NavCmd } from '../game/input';
 import type { Snotify, Song } from '../audio/snotify';
 import { NAME_MAX, SnotifyLibrary } from './snotifyLibrary';
 
-type ListKind = 'liked' | 'all' | 'playlist' | 'artist' | 'album';
+type ListKind = 'liked' | 'all' | 'playlist' | 'artist' | 'album' | 'station';
 type View =
-  | { v: 'home' } | { v: 'artists' } | { v: 'albums' } | { v: 'player' }
+  | { v: 'home' } | { v: 'stations' } | { v: 'artists' } | { v: 'albums' } | { v: 'player' }
   | { v: 'list'; kind: ListKind; id?: number; name?: string }
   | { v: 'song'; key: string; playlist?: number }
   | { v: 'pick'; key: string }
@@ -90,6 +91,7 @@ export class SnotifyApp {
       case 'playlist': { const p = this.lib.playlist(v.id!); return p ? this.lib.songsOf(p, all) : []; }
       case 'artist': return [...all.values()].filter((s) => s.artist === v.name).sort(byTitle);
       case 'album': return [...all.values()].filter((s) => s.album === v.name);
+      case 'station': return [...all.values()].filter((s) => s.station === v.name);
       default: return [...all.values()].sort(byTitle);
     }
   }
@@ -122,10 +124,20 @@ export class SnotifyApp {
         rows.push(row(`<span class="sn-tile sn-liked">♥</span><span>Liked Songs<small>${this.lib.liked(all).length} songs</small></span>`, () => this.push({ v: 'list', kind: 'liked' })));
         for (const pl of this.lib.playlists) rows.push(row(`<span class="sn-tile">♫</span><span>${esc(pl.name)}<small>${this.lib.songsOf(pl, all).length} songs</small></span>`, () => this.push({ v: 'list', kind: 'playlist', id: pl.id })));
         rows.push(row('<span class="sn-tile sn-add">＋</span><span>New playlist</span>', () => this.push({ v: 'name', text: '' })));
+        rows.push(row('<span class="sn-tile">◉</span><span>Stations</span>', () => this.push({ v: 'stations' })));
         rows.push(row('<span class="sn-tile">☺</span><span>Artists</span>', () => this.push({ v: 'artists' })));
         rows.push(row('<span class="sn-tile">◎</span><span>Albums</span>', () => this.push({ v: 'albums' })));
         rows.push(row(`<span class="sn-tile">≡</span><span>All songs<small>${all.size} songs</small></span>`, () => this.push({ v: 'list', kind: 'all' })));
         return { title: 'Your Library', rows };
+      }
+      case 'stations': {
+        // Every music station on the dial, as its own on-demand station: its songs, no ads.
+        const rows = RADIO.filter((st) => !st.talk).map((st) => {
+          const n = [...all.values()].filter((s) => s.station === st.id).length;
+          return row(`<span class="sn-tile sn-station" style="background:${st.color}">◉</span><span style="font-family:'${esc(st.font)}', Bahnschrift, sans-serif">${esc(st.name)}<small>${n} songs</small></span>`,
+            () => this.push({ v: 'list', kind: 'station', name: st.id }));
+        });
+        return { title: 'Stations', rows };
       }
       case 'artists': {
         const names = [...new Set([...all.values()].map((s) => s.artist))].sort();
@@ -140,7 +152,8 @@ export class SnotifyApp {
       case 'list': {
         const songs = this.list(v);
         const pl = v.kind === 'playlist' ? this.lib.playlist(v.id!) : undefined;
-        const title = pl?.name ?? (v.kind === 'liked' ? 'Liked Songs' : v.kind === 'all' ? 'All songs' : v.name ?? '');
+        const title = pl?.name ?? (v.kind === 'liked' ? 'Liked Songs' : v.kind === 'all' ? 'All songs'
+          : v.kind === 'station' ? RADIO.find((st) => st.id === v.name)?.name ?? '' : v.name ?? '');
         const rows: Row[] = [];
         if (songs.length) {
           rows.push(row('<span class="sn-btn sn-play">▶ Play</span>', () => { p.play(songs, null, false); this.push({ v: 'player' }); }));
@@ -169,6 +182,8 @@ export class SnotifyApp {
           rows.push(row('✕ Remove from this playlist', () => { this.lib.take(pl, s.key); this.back(); }));
         }
         rows.push(row(`☺ Go to ${esc(s.artist)}`, () => this.push({ v: 'list', kind: 'artist', name: s.artist })));
+        const st = RADIO.find((r) => r.id === s.station);
+        if (st) rows.push(row(`◉ Go to ${esc(st.name)}`, () => this.push({ v: 'list', kind: 'station', name: st.id })));
         if (s.album) rows.push(row(`◎ Go to ${esc(s.album)}`, () => this.push({ v: 'list', kind: 'album', name: s.album })));
         return { title: s.title, sub: s.artist, rows };
       }

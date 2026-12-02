@@ -21,6 +21,7 @@
 .sn-tile.sn-liked { background: linear-gradient(140deg, #6b4bd6, #9fd0c0); color: #fff; }
 .sn-tile.sn-add { background: #2a2f26; color: #a6d63a; }
 .sn-tile.sn-round { border-radius: 50%; font-weight: 700; }
+.sn-tile.sn-station { color: rgba(0,0,0,0.55); font-size: 18px; }
 .sn-btn { font-size: 13px; font-weight: 600; }
 .sn-btn.sn-play { color: #a6d63a; }
 .sn-btn.sn-onoff { color: #a6d63a; }

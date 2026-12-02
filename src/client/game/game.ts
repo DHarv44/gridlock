@@ -181,6 +181,7 @@ export class Game {
     const music = this.phone.snotify = new SnotifyApp(this.snotify);
     this.snotify.onChange = (s) => { this.phone.refresh(); if (s) this.radio.phoneSong(s.title, s.artist); };
     this.radio.onPhone = (on) => { if (on) this.snotify.resume(music.lib.liked(this.snotify.songs)); else this.snotify.pause(); };
+    this.input.skipsSongs = () => this.radio.onPhoneSlot;
     this.interact = new Interact(city, this.pane, () => this.gameMinutes);
     this.hud.onChat = (text) => conn.send({ t: 'chat', text });
     this.input.onUi = (a) => this.ui(a);
@@ -317,6 +318,9 @@ export class Game {
       }
       case 'scoreOn': this.hud.showScore(true, this.players, this.code); break;
       case 'scoreOff': this.hud.showScore(false, this.players, this.code); break;
+      // The car's radio on Snotify: Previous / Next weapon skip songs (game/input.ts).
+      case 'songPrev': this.snotify.prev(); break;
+      case 'songNext': this.snotify.next(); break;
     }
   }
 
