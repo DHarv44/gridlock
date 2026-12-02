@@ -15,6 +15,7 @@ export class Effects {
   readonly decals: ParticleLayer;  // blood, scorch, skids (long-lived, on the ground)
   readonly glow: ParticleLayer;    // night lights pooled on the ground, rebuilt each frame
   readonly beams: ParticleLayer;   // headlight beams on the road, rebuilt each frame
+  readonly bills: ParticleLayer;   // banknotes thrown at a dancer, lying where they fall
   private flashes: { light: THREE.PointLight; t: number; max: number; i: number }[] = [];
 
   constructor(scene: THREE.Scene, private lights: THREE.PointLight[]) {
@@ -23,10 +24,12 @@ export class Effects {
     this.beams = new ParticleLayer(scene, 500, true, 2, beamTexture());
     this.alpha = new ParticleLayer(scene, 900, false, 3);
     this.add = new ParticleLayer(scene, 1400, true, 4);
+    this.bills = new ParticleLayer(scene, 700, false, 2, billTexture());
   }
 
   update(dt: number): void {
     this.add.update(dt);
+    this.bills.update(dt);
     this.alpha.update(dt);
     this.decals.update(dt);
     for (const f of this.flashes) {
@@ -209,4 +212,39 @@ export class Effects {
   muzzle(x: number, y: number): void {
     this.add.spawn({ x, y, z: groundAt(x, y) + 1.3, size: 1.2, max: 0.06, r: 1, g: 0.75, b: 0.35, a: 1 });
   }
+
+  /** Making it rain: `n` bills flung from the thrower's hand at (fx, fy) over the dancer at (x, y),
+   *  fanning out, turning and fluttering down to lie on the stage (`land` m up) for a while. */
+  rain(x: number, y: number, n: number, land: number, fx: number, fy: number): void {
+    const g = groundAt(x, y), floor = g + land + 0.02;
+    for (let k = 0; k < n; k++) {
+      // Where each one comes down: round her, a bit short or long of her.
+      const a = rnd(0, Math.PI * 2), r = Math.sqrt(Math.random()) * 1.1;
+      const tx = x + Math.cos(a) * r, ty = y + Math.sin(a) * r;
+      // Up out of the hand, then drifting down slowly (paper: the air holds it up).
+      const up = rnd(1.2, 2.4), t = rnd(1.1, 1.8);
+      const shade = rnd(0.85, 1);
+      this.bills.spawn({ x: fx + rnd(-0.15, 0.15), y: fy + rnd(-0.15, 0.15), z: g + 1.5, vx: (tx - fx) / t, vy: (ty - fy) / t, vz: up, fall: 3.2, drag: 0.25,
+        spin: rnd(-7, 7), rot: rnd(0, 6), land: floor + k * 0.0015, size: 0.13, stretch: 2.3, max: rnd(40, 55), keep: true,
+        r: 0.78 * shade, g: 0.86 * shade, b: 0.7 * shade, a: 1 });
+    }
+  }
+}
+
+/** A banknote seen from above, as a shape (the layer tints it; the shader reads only alpha): the
+ *  paper, with its portrait oval and corner panels a little see-through so the print shows. */
+let billTex: THREE.Texture | null = null;
+function billTexture(): THREE.Texture {
+  if (billTex) return billTex;
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 28;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = '#fff'; ctx.fillRect(1, 1, 62, 26);
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath(); ctx.ellipse(32, 14, 7, 8, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillRect(8, 9, 8, 10); ctx.fillRect(48, 9, 8, 10);
+  ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 2; ctx.strokeRect(4, 4, 56, 20);
+  billTex = new THREE.CanvasTexture(c);
+  return billTex;
 }

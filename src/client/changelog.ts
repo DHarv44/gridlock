@@ -4,6 +4,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 13, date: '2026-12-02', title: 'Make it rain', items: [
+    'In a strip club, walk up to the stage and press E at a dancer to make it rain: $100 a throw from the cash in your pocket.',
+    'The bills fly from your hand, flutter down round her and lie on the stage for a while. Everyone in the club sees it.',
+    'She keeps what you throw.',
+  ] },
   { id: 12, date: '2026-12-02', title: 'CarPal is back to full size', items: [
     'The car screen is full size again, bottom centre: apps down the left (Dashboard, Maps, Audio, Phone, Messages) and the app beside them.',
     'The phone button (P, or LB on a controller) puts CarPal away and brings it back, like the phone on foot. It remembers which you left it.',

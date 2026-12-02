@@ -288,6 +288,9 @@ export interface PedArchetype {
   /** Who they speak as when you walk up and talk to them (a cast id; systems/faceTalk.ts). One of a
    *  gang's people can give you its work face to face. */
   talker?: string;
+  /** Dollars a throw when you make it rain on them (a dancer): face them, press E, and a bundle of
+   *  bills flutters down round them (systems/makeItRain.ts). */
+  rain?: number;
 }
 
 export interface FactionSpec {

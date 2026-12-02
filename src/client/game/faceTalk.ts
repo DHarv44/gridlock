@@ -8,6 +8,8 @@ import type { EntityStore, ViewEntity } from '../net/entities';
 
 /** A little inside the server's reach (TALK_REACH), so a press it accepts. */
 const REACH = 2.6;
+/** A little inside how far a bundle of bills is thrown (server systems/makeItRain.ts). */
+const RAIN_REACH = 4.6;
 
 const talkerOf = (e: ViewEntity): string | undefined => {
   const t = PEDS[e.data[2]]?.talker;
@@ -32,24 +34,30 @@ export class FaceTalk {
     };
   }
 
-  /** Every HUD tick: who's near enough to talk to. Returns the prompt, or null. `h`: your head. */
+  /** Every HUD tick: who's near enough to talk to (or, a dancer, to make it rain on). Returns the
+   *  prompt, or null. `h`: your head. */
   find(own: { pid: number; vid: number; x: number; y: number }, h: number): string | null {
     this.h = h;
     this.target = null;
     if (own.vid) return null;
-    let best: ViewEntity | null = null, bd = REACH, car = Infinity;
+    let best: ViewEntity | null = null, bd = RAIN_REACH, car = Infinity;
     for (const e of this.store.all.values()) {
       const d = Math.hypot(e.x - own.x, e.y - own.y);
       if (e.kind === EK.Veh) { car = Math.min(car, d); continue; }
       if (e.kind !== EK.Ped || e.id === own.pid || d >= bd || e.data[8] || e.data[6] & (PF.dead | PF.player | PF.down)) continue;
-      if (talkerOf(e)) { best = e; bd = d; }
+      if (PEDS[e.data[2]]?.rain || (talkerOf(e) && d < REACH)) { best = e; bd = d; }
     }
     if (!best || car < bd) return null;
     this.target = best;
+    const rain = PEDS[best.data[2]]?.rain;
+    if (rain) return `Make it rain · $${rain}`;
     const who = CALLERS.find((c) => c.id === talkerOf(best));
     return who ? `Talk · ${who.name}` : 'Talk';
   }
 
   /** E pressed: the ped to talk to, if there is one. */
   get ped(): number { return this.target?.id ?? 0; }
+
+  /** E pressed at a dancer: make it rain rather than talk. */
+  get rain(): boolean { return !!this.target && !!PEDS[this.target.data[2]]?.rain; }
 }

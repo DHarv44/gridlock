@@ -8,6 +8,7 @@ import type { Player } from './game/entities';
 import { removeVehicle, unseatPed } from './game/factory';
 import { Missions } from './game/missions/engine';
 import { faceTalk } from './game/systems/faceTalk';
+import { makeItRain } from './game/systems/makeItRain';
 import { dial } from './game/systems/cheats';
 import { Cell, newCell } from './game/missions/cell';
 import { Business } from './game/systems/business';
@@ -375,6 +376,11 @@ export class Room {
       }
       case 'talk': {
         const err = faceTalk(this.world, this.missions, pl, Number(msg.ped));
+        if (err) pl.send({ t: 'msg', kind: 'info', text: err } satisfies S2C);
+        break;
+      }
+      case 'rain': {
+        const err = makeItRain(this.world, pl, Number(msg.ped));
         if (err) pl.send({ t: 'msg', kind: 'info', text: err } satisfies S2C);
         break;
       }

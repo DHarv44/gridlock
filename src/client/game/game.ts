@@ -344,7 +344,7 @@ export class Game {
         // One key for everything: a shop/property door (or the dealer lot) opens its menu,
         // otherwise get into the nearest car or out of this one.
         if (this.pane.isOpen) { this.pane.close(); break; }
-        if (!this.interact.current && this.faceTalk.ped) { this.conn.send({ t: 'talk', ped: this.faceTalk.ped }); break; }
+        if (!this.interact.current && this.faceTalk.ped) { this.conn.send({ t: this.faceTalk.rain ? 'rain' : 'talk', ped: this.faceTalk.ped }); break; }
         if (!this.interact.current) { this.input.pressEnter(); break; }
         if (!this.interact.current.property && verbOf(this.interact.current.place.verb)?.shop) { this.openShop(this.interact.current.place); break; } // shop counter (hud/showroom.ts)
         if (this.interact.current.place.verb === 'table') { this.openTable(this.interact.current.place.id); break; } // a card or casino table (hud/cardTable.ts)

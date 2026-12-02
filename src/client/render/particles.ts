@@ -29,6 +29,12 @@ export interface Particle {
   drag: number;
   /** Gravity on it (m/s² down): water thrown up comes back down. */
   fall?: number;
+  /** Turning as it flies (rad/s): a bill fluttering. */
+  spin?: number;
+  /** The height it comes to rest at (stops dead there: a bill on the stage). */
+  land?: number;
+  /** Fades only over its last second (a bill lying where it fell), not across its life. */
+  keep?: boolean;
 }
 
 export class ParticleLayer {
@@ -93,9 +99,11 @@ export class ParticleLayer {
         p.vx *= k; p.vy *= k; p.vz *= k;
         if (p.fall) p.vz -= p.fall * dt;
         p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+        if (p.spin) p.rot += p.spin * dt;
+        if (p.land !== undefined && p.z <= p.land) { p.z = p.land; p.vx = p.vy = p.vz = 0; p.fall = 0; p.spin = 0; }
         p.size += p.grow * dt;
         const t = p.life / p.max;
-        fade = t < 0.15 ? t / 0.15 : 1 - (t - 0.15) / 0.85;
+        fade = p.keep ? Math.min(1, p.max - p.life) : t < 0.15 ? t / 0.15 : 1 - (t - 0.15) / 0.85;
       }
       this.e.set(0, -p.rot, 0);
       this.q.setFromEuler(this.e);

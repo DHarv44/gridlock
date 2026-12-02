@@ -55,6 +55,7 @@ export type C2S =
   | { t: 'call'; accept: boolean }        // answer / decline the call that's ringing
   | { t: 'dial'; gang: string }           // ring a contact to ask for work
   | { t: 'talk'; ped: number }            // talk to someone you're standing next to
+  | { t: 'rain'; ped: number }            // throw a bundle of bills at a dancer (make it rain)
   | { t: 'cheat'; number: string }        // a number dialled on the phone's keypad (cheat codes)
   | { t: 'radio'; station: number }       // retune the radio of the car you're in (-1 off)
   | { t: 'waypoint'; at: [number, number] | null } // your map waypoint (shared with whoever rides with you)
@@ -111,7 +112,9 @@ export const PK = { cash: 0, weapon: 1, health: 2, armor: 3, frenzy: 4, item: 5 
 
 /** Hit: [8, attacker ped, victim ped, weapon index]: a melee blow landing. Stomp: [9, attacker ped,
  *  victim ped]: a boot coming down on someone lying on the ground. */
-export const FX = { Shot: 0, Boom: 1, Blood: 2, Swing: 3, Horn: 4, Splash: 5, Spark: 6, Throw: 7, Hit: 8, Stomp: 9 } as const;
+export const FX = { Shot: 0, Boom: 1, Blood: 2, Swing: 3, Horn: 4, Splash: 5, Spark: 6, Throw: 7, Hit: 8, Stomp: 9, Rain: 10 } as const;
+/** Rain: [10, x, y, bills, landing height (cm), from x, from y]: a bundle of bills thrown from
+ *  (from x, from y) at a dancer at (x, y), fluttering down to the stage under her. */
 export const HIT = { none: 0, flesh: 1, metal: 2, wall: 3 } as const;
 
 export const Mode = { Foot: 0, Driver: 1, Passenger: 2, Dead: 3, Busted: 4 } as const;
