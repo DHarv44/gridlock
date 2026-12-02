@@ -72,7 +72,10 @@ world, so friends see you inside and the city keeps running around you.
   walls are ordinary collision (bullets and sight stop at them). `npx tsx scripts/interiors.ts`.
   Police and gangs follow you in and out through the door gap, and patrol cars stop at the door and
   send their crew in (server/game/ai/doors.ts; 2026-11-23, `npx tsx scripts/indoors.ts`).
-  Not yet: the dealership office; owners' back-room desk.
+  2026-12-02: the car dealer is a walk-in showroom (layout `showroom`: sales floor, the sales office
+  at the back with the dealership at its desk), and walk-in businesses with a back room keep the
+  owner's books (safe, pay-off, club meetings) at a desk in it, the only place they open
+  (Interior.desk, Place.desk; `npx tsx scripts/business.ts`, `scripts/interiors.ts`).
 - F2. (done) Hand-made plans (packs/interiorPlans.ts) for the bank (lobby, tellers' counter, office,
   vault) and the police precinct (front desk with a desk sergeant, three barred cells, office). The
   bank job: the vault door is a collision gate; an explosion at it blows it open for everyone
@@ -236,41 +239,42 @@ residentPool.ts (residents brought into the world near players, walking and driv
 work), householdParking.ts, commute.ts, shopStaff.ts (clerks hired from the census), serviceRoster.ts
 (police and ambulance crews on shifts), vehicleRegistry.ts (cars registered to residents, reported
 stolen), inspection.ts (click a building or a person to see who lives and works there).
-- M1. Personal NPCs: each resident keeps a look, a voice, habits and how they react to you, the same
-  every time you meet them (identity and archetype exist; looks and behaviour don't follow them yet).
-- M2. Home and work: everyone has a home and (adults) a workplace and travels between them on their
-  shift, on foot, by car, bus or the L (exists for a share of residents near players; extend to
-  everyone, off-screen included, cheaply: the review found the resident sweeps scale with the census).
-- M3. Families: households as real families (partners, children, relatives), the census as the record
-  of who's related to whom; family events (a death, a move, an arrest) ripple through it.
-- M4. Every building enterable: each building gets an interior generated from its kind and size
-  (flats, offices, shops, workshops), not only the 30 walk-ins and 15 towers/blocks with upper floors
-  today (F1-F3). Big: floors on their own strips (levels.ts) already scale; interiors would be built
-  on demand near players.
-- M5. A property market: when something happens to a household (everyone gone, dead, jailed, moved
-  out) its home goes up for sale; NPCs and players can buy it. Prices by district and size.
-- M6. Buildings with owners and staff: an office building is owned by someone (a resident, a company,
-  a gang, a player) and people work there. Buy it and everyone keeps working there, now as your
-  employees (wages, a payroll, the business's income yours). One building can hold several
-  businesses (floors or suites), each with its own staff and trade.
-- M7. Professions show: a resident's job decides how they dress, how much cash they carry and where
-  they're found when (a banker in a suit with a wallet, a dock worker in work clothes); inspection
-  and the aim reticle say what they do.
-- M8. Cars by class and job: what a resident drives follows their means and work (a banker's sedan
-  or sports car, a tradesman's van or pickup, a student's old hatchback or a bike, a cab for a cab
-  driver, nothing and the bus for the poorest), registered to them (vehicleRegistry.ts), parked at
-  home or work; firms and services own fleets their staff drive (delivery vans, the precinct's cars).
-  (DH: "might be a little too ambitious"; build it in slices: M2, M7 and M8 first, then M5, then M6.)
-- Bug (2026-12-02): red no-parking curbs have gaps mid-block (DH's screenshot: a block corner on a
-  lot with parking bays). The fork breaks the red paint at parking-lot driveway mouths on purpose
-  (shared/world/driveway.ts paintedCurbs, drawn by render/roadMarkings.ts); DH wants it unbroken. Paint straight through, or show the driveway mouth
-  so the gap reads as an entrance.
+All of M is done (2026-12-02); docs/STATUS.md "A living city" says what each became.
+- M1. (done) Personal NPCs: habits (a place near home each resident stops by at their own hour,
+  habits.ts) and feelings about players (hurt someone and they're wary or hate you; kill one and the
+  family hates you; haters come at you or run on sight, feelings.ts). Not yet: a voice per resident
+  (needs voiced civilian lines; there are no civilian talkers yet).
+- M2. (done) Home and work: every resident commutes on their shift, positioned along the way from the
+  clock alone off-screen (transit.ts), met on the way via a transit index; station riders only where
+  the L beats walking.
+- M3. (done) Families: couples, children, elders, flatmates, extended families in the census; a year
+  passes every RULES.yearDays game days (ageing, school leavers, retirement, deaths, babies) and a
+  death ripples (new head of household, orphans taken in, a firm to the next of kin, an empty home
+  for sale; lifeEvents.ts). Not yet: an arrest ripple (NPCs aren't arrested).
+- M4. (done) Every plain street-facing building has a generated ground floor (homes, flats, offices,
+  workshops; world/genericInteriors.ts, world/buildingUse.ts), built on the client the first time you
+  step in. Places whose pack spec has no `interior` (respray, chop shop, hospital, fire station,
+  heliport...) are still solid.
+- M5. (done) Housing market: an empty home goes up for sale priced by district and floor area; a family
+  buys it after a while; players buy and sell on the phone's Homes app.
+- M6. (done) Firms (packs FIRMS) in workplaces, several to a building as suites, owned by a resident, a
+  holding company, the turf's gang or a player; buy one on the phone's Business app and the staff
+  stay on with wages and a midnight payroll; unpaid staff walk out.
+- M7. (done) Professions (packs PROFESSIONS) dress their residents, set shifts and a household's means;
+  inspection and the aim label say "Name · Title".
+- M8. (done) Household and traffic cars follow means and trade (CARS_BY_MEANS, a cabbie's cab, an
+  electrician's van); the poorest often have none.
+- Bug (2026-12-02; fixed): red no-parking curb paint now runs unbroken across parking-lot driveway
+  mouths (shared/world/driveway.ts paintedCurbs paints every no-parking zone; scripts/props.ts).
 
-## N. Inventory (asked 2026-12-02)
+## N. Inventory (asked 2026-12-02; done)
 
 Items you carry and keep, beyond weapons and cash: a bag with slots (weight or size limited), things
 picked up, bought, stolen or looted (from bodies, cars' trunks, safes), used (food, medkits, tools,
 keys, lockpicks), given to or traded with other players, stashed at a property, kept with the
 character (saved like cash; lost or partly lost on death or arrest). Needs the item list as pack
 nouns (packs hold the items, the engine the verbs), a protocol message, the HUD and phone screens.
+- Done 2026-12-02: see docs/STATUS.md "Inventory". Death markers (asked the same day): what falls off
+  you when you die lies there RULES.graveLife and shows as a headstone on your radar and map.
+- Not yet: items for Redrock and Dallas (their packs have none, so their bags stay empty).
 

@@ -183,7 +183,41 @@
   maps at any angle (world/authored.ts) and the Dallas 1930 universe (`?u=dallas`). Streets empty
   for now: traffic and pedestrians still assume the grid. Checks: `npx tsx scripts/universe.ts dallas smoke 20`.
 
+- A living city (2026-12-02, docs/PLAN.md M; started from TlKGames' npc-life fork): the census is
+  families (couples, children, elders, flatmates) with professions from packs PROFESSIONS that dress
+  them, set their shifts and their household's means, and pick their cars (CARS_BY_MEANS, a trade's
+  own van or cab). Residents commute on their shifts, placed along the way off-screen from the clock
+  (transit.ts); keep habits (habits.ts); remember what players did and react on sight (feelings.ts);
+  age a year every RULES.yearDays game days, with deaths rippling through the family (lifeEvents.ts).
+  Empty homes go on the market (phone Homes app); firms (packs FIRMS) fill workplaces as suites with
+  owners, staff, wages and a payroll (phone Business app). Every plain street-facing building has a
+  generated ground floor (world/genericInteriors.ts). Room saves v9. Tests: `scripts/npc-life.ts`,
+  `housing.ts`, `firms.ts`, `plain-interiors.ts`, `building-inspection.ts`.
+- Inventory (2026-12-02, docs/PLAN.md N): a weight-limited bag (RULES.bagCapacity) of pack items
+  (Bayhaven's in universes/bayhaven/items.ts: food, first aid, tape and toolkits, lockpicks and
+  crowbars, car keys, goods to fence). Bought over counters (an item's `sold` tags), fenced at chop
+  shops (RULES.fenceAt), found on bodies, in parked cars' trunks, tills, safes, vaults and lying in
+  the street; used, dropped, given or sold to players nearby, stashed at your property or home.
+  Saved with the character; a bust takes the contraband; dying drops it all, with your cash and gun,
+  for RULES.graveLife, marked by a headstone on your radar and city map with a road route until it's
+  picked up. Server game/items/, protocol `item` / `bag` (v31), phone Bag app (hud/phoneBag.ts), HUD
+  bag line. `npx tsx scripts/inventory.ts`.
+- Walk-in dealership and owners' desks (2026-12-02): the car dealer is a showroom with the dealership
+  at the sales desk in its back office; businesses with a back room keep the safe, pay-off and club
+  meetings at a desk there (server-enforced). Gun shop armour is a modelled plate carrier.
+
 ## Known gaps / next
 - **The plan: docs/PLAN.md** (milestones A–G, agreed 2026-11-23). Work milestone by milestone.
-- Body armour on the gun shop turntable is still a box model (packs/weaponModels.ts ARMOR_MODEL).
+- Residents have no voices of their own yet: that needs voiced civilian lines (no civilian talkers).
+  NPCs aren't arrested, so there's no arrest ripple through a family.
+- Places whose pack spec has no `interior` (respray, chop shop, hospital, fire station, heliport...)
+  are still solid buildings.
+- Redrock and Dallas have no items, so the bag does nothing there.
+- Over the ~300-line ceiling: client/hud/phone.ts (~365), server/room.ts (~640), client/game/game.ts
+  (~730). Split when next touched.
+- The connection (client/net/connection.ts) holds messages that arrive before the game listens and
+  hands them over just after it's built (the bag, homes and profile on joining used to be lost).
+- `scripts/indoors.ts` "the car stopped outside the door" is flaky (fails about 1 run in 3: the
+  patrol car sometimes parks 17 m off).
+- Pre-existing failures on main: npc-commute, npc-driving, shop-staff, stolen-vehicles.
 - Hosting for internet play: see README (port-forward, or deploy; ask the user before deploying).
