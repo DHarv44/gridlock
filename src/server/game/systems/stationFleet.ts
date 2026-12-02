@@ -8,11 +8,15 @@ import { planRound, runStop } from './deliveryRounds';
 import { parkingFits } from '../ai/parking';
 import { setTask } from '../ai/tasks';
 import type { Ped, Squad, Vehicle } from '../entities';
-import { removeVehicle, seatPed, spawnVehicle } from '../factory';
+import { BEHAVIOURS } from '../ai/behaviours';
+import { removeVehicle, seatPed, spawnVehicle, unseatPed } from '../factory';
 import type { ServiceRoster, Unit } from '../serviceRoster';
 import type { World } from '../world';
 
 type Point = { x: number; y: number };
+/** Stranded crew stay on duty while a player is this close (m) or they're busy with these. */
+const OUT_OF_SIGHT = 140;
+const BUSY = new Set(['pursue', 'attack', 'arrest', 'respond', 'revive', 'extinguish']);
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 export class StationFleet {
@@ -111,7 +115,11 @@ export class StationFleet {
     const w = this.w;
     for (const id of sq.members) {
       const p = w.peds.get(id);
-      if (p) this.staff.release(p);
+      if (!p) continue;
+      // Out in the city without their vehicle (stolen, wrecked, burning): still cops, medics,
+      // firefighters, on foot in uniform, till nobody's about to see them go off duty.
+      if (!checkedIn && !p.dead) this.strand(p);
+      else this.staff.release(p);
     }
     // Reserve vehicles and delivery vans go back into the yard; the rest stay out front.
     const keep = v && !v.wrecked && ((u.kind !== 'reserve' && u.kind !== 'rounds') || v.stolenBy || v.seats.some(Boolean));
@@ -131,9 +139,36 @@ export class StationFleet {
     u.returning = false; u.retry = w.time + (u.kind === 'rounds' ? 45 : 2);
   }
 
+  /** Crew left on foot when their unit stood down away from the station (ped ids). */
+  private stranded = new Set<number>();
+
+  private strand(p: Ped) {
+    const w = this.w;
+    if (p.vehicle) unseatPed(w, p, true);
+    if (p.ai) {
+      p.ai.crew = p.ai.squad = 0; p.ai.drive = null;
+      // Walking back to a vehicle that's gone: they get on with their job on foot instead.
+      if (p.ai.task === 'return' || p.ai.task === 'drive' || p.ai.task === 'none') BEHAVIOURS[p.spec.behaviour].idle(w, p);
+    }
+    this.stranded.add(p.id);
+  }
+
+  /** Stranded crew go off duty (back to the residents they are) once no player is close enough to
+   *  see the change, and not while they're busy with someone. */
+  private offDuty() {
+    const w = this.w;
+    for (const id of this.stranded) {
+      const p = w.peds.get(id);
+      if (p && !p.dead && (BUSY.has(p.ai?.task ?? 'none') || w.nearestPlayerDist2(p.body.x, p.body.y) < OUT_OF_SIGHT ** 2)) continue;
+      this.stranded.delete(id);
+      if (p) this.staff.release(p);
+    }
+  }
+
   update() {
     const w = this.w;
     this.staff.review();
+    this.offDuty();
     for (const u of this.staff.units) {
       const station = this.stations.get(u.lot)!;
       if (!u.squad) {
