@@ -6,6 +6,7 @@ import { isUniverse, UNIVERSE_INFO } from '../universes';
 import { UNIVERSE_KEY } from './assets';
 import { Game } from './game/game';
 import { CharacterPicker } from './lobby/characters';
+import { showWhatsNew } from './lobby/whatsNew';
 import { Connection } from './net/connection';
 import { loadModels } from './render/models';
 
@@ -33,6 +34,7 @@ function switchUniverse(id: string, note?: string, room?: string): void {
   location.reload();
 }
 const NOTE_KEY = 'gridlock.lobbyNote';
+showWhatsNew($('whats-new'));
 
 // Universe picker: only when this build has more than one.
 if (UNIVERSE_INFO.length > 1) {

@@ -37,6 +37,14 @@ button.primary { background: var(--accent); color: #111; border: none; font-weig
 button.primary:hover { background: #ffd95c; }
 button:disabled { opacity: 0.4; cursor: default; }
 #play { display: flex; flex-direction: column; gap: 14px; }
+/* What's new after an update (lobby/whatsNew.ts). */
+#whats-new { border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 4px; background: #12151a; padding: 12px 14px; max-height: 40vh; overflow-y: auto; }
+#whats-new .whats-new-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#whats-new h2 { margin: 0; font-size: 15px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
+#whats-new .whats-new-head button { padding: 5px 12px; font-size: 13px; }
+#whats-new h3 { margin: 12px 0 6px; font-size: 14px; color: var(--ink); }
+#whats-new ul { margin: 0; padding-left: 18px; color: var(--dim); font-size: 13px; line-height: 1.45; }
+#whats-new li + li { margin-top: 4px; }
 .screen-fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; z-index: 40; }
 .screen-fade.on { opacity: 1; }
 .garage { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(5, 6, 8, 0.78); }

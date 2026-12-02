@@ -15,6 +15,11 @@ Server-authoritative Node simulation + three.js browser client. Read `docs/STATU
 - Client URL params: `?play=Name#CODE` auto-joins (creates a room if no code), `?mute` silences audio.
 - Dev hooks in the browser: `window.__game` (client Game), `window.__forceTime = minutes` (local time of day).
 
+## Changelog
+- Every push that changes the game adds one entry at the top of `src/client/changelog.ts` (next
+  `id`, date, a short title, a few plain player-facing lines). The lobby shows players what they
+  haven't seen after the update reloads the game (`src/client/lobby/whatsNew.ts`).
+
 ## Architecture rules
 - **Universes.** The engine runs one "universe" per process (docs/ENGINE.md). Each is a folder
   `src/universes/<id>/` whose `index.ts` exports a `Universe` (types in `src/shared/packs/types.ts`):
