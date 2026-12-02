@@ -4,6 +4,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 24, date: '2026-12-02', title: 'Her number', items: [
+    'Spend money on a dancer, making it rain or buying her lap dances, and she may give you her number. She texts it to you and she\'s in your contacts with her face.',
+    'The more you\'ve spent on her, the better your chances, but it\'s never certain: about one in four at $1,000, never better than 70%.',
+    'She thinks about it after a dance she gives you, and every $500 you throw at her. Hurt her and you can forget it.',
+    'Call her: at work she tells you to come in; off work, she has a life.',
+  ] },
   { id: 23, date: '2026-12-02', title: 'Magazines and reloading', items: [
     'Guns fire from a magazine now. When it\'s empty you reload, and nothing fires until the new one is in: quick for a pistol, slow for a machine gun.',
     'Press R (X / Square on a controller) to reload early. Rounds left in the old magazine aren\'t lost.',

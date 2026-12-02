@@ -52,8 +52,11 @@ function cardContact(id: string): boolean {
   const [kind, who] = id.split(':');
   if (kind === 'friend' || kind === 'sore') return FRIENDS.some((f) => f.id === who);
   if (kind === 'game' || kind === 'invite') return GANGS.includes(who);
-  return false;
+  return isDancerContact(id);
 }
+
+/** A dancer's number (game/systems/dancerNumbers.ts): `dancer:<resident id>:<her first name>`. */
+export const isDancerContact = (id: string): boolean => /^dancer:\d+:[^:]{1,40}$/.test(id);
 
 /** A saved last spot: a real room code, a point in the city, a real vehicle type and paint. */
 function cleanLast(raw: unknown): CharacterLast | null {

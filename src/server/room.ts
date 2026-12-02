@@ -14,6 +14,7 @@ import { Cell, newCell } from './game/missions/cell';
 import { Business } from './game/systems/business';
 import { Robberies } from './game/systems/robbery';
 import { LapDances } from './game/systems/lapDances';
+import { dialDancer } from './game/systems/dancerNumbers';
 import { Vaults } from './game/systems/vaults';
 import { Rounds } from './rounds';
 import { resolveContacts } from './game/systems/contacts';
@@ -404,6 +405,8 @@ export class Room {
         if (!RULES.cellPhone) break;
         // A friend with a card game (systems/cardInvites.ts).
         if (String(msg.gang).startsWith('friend:')) { dialFriend(this.world, pl, String(msg.gang).slice(7)); break; }
+        // A dancer who gave you her number (systems/dancerNumbers.ts).
+        if (String(msg.gang).startsWith('dancer:')) { dialDancer(this.world, this.census, pl, String(msg.gang)); break; }
         const err = this.cell.dial(pl, String(msg.gang));
         if (err) pl.send({ t: 'msg', kind: 'warn', text: err } satisfies S2C);
         break;

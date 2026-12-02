@@ -7,6 +7,8 @@ import type { Interior } from '../../../shared/world/interiors';
 import { roomAt } from '../ai/doors';
 import type { Ped, Player } from '../entities';
 import type { World } from '../world';
+import { sendFriends } from './cardInvites';
+import { spentOn } from './dancerNumbers';
 
 /** How far in front of her customer she dances (m): close, without the two bodies overlapping. */
 const IN_FRONT = 0.7;
@@ -41,6 +43,7 @@ export class LapDances {
     const fromCash = Math.min(pl.cash, spec.price);
     pl.cash -= fromCash; pl.bank -= spec.price - fromCash;
     dancer.cash += spec.price;
+    spentOn(w, pl, dancer, spec.price);
     this.start(dancer, p, room, spec.seconds);
     return null;
   }
@@ -55,6 +58,8 @@ export class LapDances {
       const left = post && Math.hypot(c.body.x - post.x, c.body.y - post.y) > LEAVE;
       if (!gone && !scared && !left && w.time < l.until) continue;
       if (d.ai && d.ai.post === post) d.ai.post = l.home;
+      // A player's dance seen through: she weighs up giving them her number (systems/dancerNumbers.ts).
+      if (!gone && !scared && !left && c.player && spentOn(w, c.player, d, 0, true)) sendFriends(c.player);
       l.until = -1;
     }
     this.laps = this.laps.filter((l) => l.until >= 0);

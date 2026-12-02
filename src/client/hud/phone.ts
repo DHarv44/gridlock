@@ -38,7 +38,7 @@ const APPS: { id: Screen; label: string; glyph: string }[] = [
 const gangOf = (id: string) => Object.entries(GANG_CALLERS).find(([, crew]) => crew.includes(id))?.[0] ?? id;
 const FRIEND_NAMES = new Map<string, string>();
 const gangName = (g: string) => FRIEND_NAMES.get(g) ?? CALLERS.find((c) => c.id === g)?.name ?? FACTIONS.find((f) => f.id === g)?.name ?? g;
-const gangColor = (g: string) => FACTIONS.find((f) => f.id === gangOf(g))?.color ?? '#ccc';
+const gangColor = (g: string) => (g.startsWith('dancer:') ? '#e04e8c' : FACTIONS.find((f) => f.id === gangOf(g))?.color ?? '#ccc');
 /** The caller's face, big, on the ringing and in-call screens (not for a number dialled on the keypad). */
 const callFace = (g: string) => {
   const known = CALLERS.some((c) => c.id === g) || FACTIONS.some((f) => f.id === g) || FRIEND_NAMES.has(g);

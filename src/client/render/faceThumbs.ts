@@ -18,6 +18,8 @@ const seed = (s: string) => { let h = 7; for (const ch of s) h = (h * 31 + ch.ch
 
 /** The archetype a contact looks like: whoever talks for them, their gang's people, or anyone. */
 function archOf(id: string): number {
+  // A dancer who gave you her number (server systems/dancerNumbers.ts).
+  if (id.startsWith('dancer:')) return Math.max(0, PEDS.findIndex((p) => p.digits));
   const talker = PEDS.findIndex((p) => p.talker === id);
   if (talker >= 0) return talker;
   const crew = CALLERS.find((c) => c.id === id)?.crew ?? id;

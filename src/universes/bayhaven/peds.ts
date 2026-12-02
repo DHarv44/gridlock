@@ -107,7 +107,26 @@ export const PEDS: PedArchetype[] = [
   // Strip clubs (interiorPlans.ts): the dancers on the stages, the punters round them, the door
   // staff and the bar. Dancers and punters keep their spots (dancing, sat) and scatter at gunfire.
   { ...base, id: 'dancer', name: 'Dancer', behaviour: 'streetwalker', faction: 'civ', walkSpeed: 1.2, courage: 0.15, hp: 85, cash: [150, 700], gender: 'female', rain: 100,
-    look: { skin: SKIN, top: ['#e04e8c', '#c9a227', '#f2f2ee', '#16171a', '#9e1b32', '#7fd1e8', '#b0306a'], bottom: ['#16171a', '#e04e8c', '#c9a227', '#f2f2ee', '#b0306a'], build: 0.92, outfit: 'bare' } },
+    look: { skin: SKIN, top: ['#e04e8c', '#c9a227', '#f2f2ee', '#16171a', '#9e1b32', '#7fd1e8', '#b0306a'], bottom: ['#16171a', '#e04e8c', '#c9a227', '#f2f2ee', '#b0306a'], build: 0.92, outfit: 'bare' },
+    digits: {
+      give: [
+        'It\'s {name}. You\'re sweet. Don\'t make me regret this.',
+        '{name} from the club. That\'s my real number, so don\'t pass it round.',
+        'Hey, it\'s {name}. You can call me. Sometimes I even pick up.',
+        '{name}. You were the only one in there who wasn\'t a creep. Call me.',
+      ],
+      working: [
+        'I\'m working, babe. Come in and see me.',
+        'Can\'t talk, I\'m on. Come by the club.',
+        'I\'m at work. Bring cash.',
+      ],
+      free: [
+        'Hey you. I\'m off and I\'m not spending it on the phone. Come see me when I\'m on.',
+        'I\'m not working today. Ask me again some time.',
+        'Hi. Just woke up. Call me later?',
+        'I\'m out with the girls. Talk soon.',
+      ],
+    } },
   { ...base, id: 'punter', name: 'Customer', behaviour: 'streetwalker', faction: 'civ', courage: 0.3, cash: [60, 400],
     loadout: [{ weapon: 'pistol', chance: 0.05, ammo: 15 }, { weapon: 'knife', chance: 0.05, ammo: 0 }],
     look: { skin: SKIN, top: CIV_TOP, bottom: CIV_BOTTOM, hat: ['#2d2d33', '#c94b4b'], hatChance: 0.2 } },

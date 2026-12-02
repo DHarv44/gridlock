@@ -9,6 +9,7 @@ import type { Player } from '../entities';
 import { removePed, spawnPed } from '../factory';
 import { setTask } from '../ai/tasks';
 import { textTo } from '../missions/cell';
+import { dancerContacts } from './dancerNumbers';
 import type { World } from '../world';
 
 interface State { on: Map<string, number>; standing: Map<string, number>; checkT: number; nextInvite: number; sent: Map<number, string> }
@@ -51,7 +52,8 @@ export function dialFriend(w: World, pl: Player, id: string): void {
 
 /** The friends whose number you have, for the phone's contacts. */
 export function sendFriends(pl: Player): void {
-  const list = FRIENDS.filter((f) => pl.met.has(`friend:${f.id}`)).map((f): [string, string] => [`friend:${f.id}`, f.name]);
+  // And the dancers who gave you their number (systems/dancerNumbers.ts).
+  const list = [...FRIENDS.filter((f) => pl.met.has(`friend:${f.id}`)).map((f): [string, string] => [`friend:${f.id}`, f.name]), ...dancerContacts(pl)];
   const games = GANGS.filter((g) => pl.met.has(`invite:${g}`) || pl.met.has(`game:${g}`));
   pl.send({ t: 'friends', list, games } satisfies S2C);
 }

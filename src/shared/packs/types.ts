@@ -291,6 +291,9 @@ export interface PedArchetype {
   /** Dollars a throw when you make it rain on them (a dancer): face them, press E, and a bundle of
    *  bills flutters down round them (systems/makeItRain.ts). */
   rain?: number;
+  /** Spend enough on one and she may give you her number (systems/dancerNumbers.ts): the text she
+   *  sends with it, and what she says when you call, at work or not ({name}: hers). */
+  digits?: { give: string[]; working: string[]; free: string[] };
   /** Serves the place they work at: face them and press E to do its business (a car salesman opens
    *  the dealership's showroom). */
   serves?: true;

@@ -4,6 +4,8 @@
 import { FX, Mode } from '../../../shared/protocol';
 import type { Player } from '../entities';
 import type { World } from '../world';
+import { sendFriends } from './cardInvites';
+import { spentOn } from './dancerNumbers';
 
 /** How far you can throw a bundle (m): from the edge of the stage to a dancer at a pole. */
 export const RAIN_REACH = 5;
@@ -24,6 +26,8 @@ export function makeItRain(w: World, pl: Player, pedId: number): string | null {
   pl.cash -= bundle;
   o.cash += bundle;
   w.emit(FX.Rain, o.body.x, o.body.y, BILLS, Math.round(floorUnder(w, o.body.x, o.body.y) * 100), p.body.x, p.body.y);
+  // Enough of it and she may give you her number (systems/dancerNumbers.ts).
+  if (spentOn(w, pl, o, bundle)) sendFriends(pl);
   return null;
 }
 
