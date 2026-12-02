@@ -493,8 +493,7 @@ export class Game {
     const clock = formatGameTime(this.gameMinutes);
     this.phone.update(dt, this.you, clock);
     const aboard = this.you?.mode === Mode.Driver || this.you?.mode === Mode.Passenger;
-    this.dash.update(dt, { vehicleType: this.you?.vt ?? -1, riding: aboard, touch: this.touch.active, clock, heading: this.dashHeading,
-      speed: this.you ? Math.hypot(this.you.body[3], this.you.body[4]) : 0 });
+    this.dash.update(dt, { vehicleType: this.you?.vt ?? -1, riding: aboard, touch: this.touch.active, clock, heading: this.dashHeading });
     this.hud.radar.parentElement!.hidden = this.dash.up;
     if (this.you && !document.hidden) this.quality.sample(dt);
     this.store.update(now);

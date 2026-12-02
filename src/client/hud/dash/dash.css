@@ -1,172 +1,123 @@
-/* CarPal, the in-car dash screen (hud/dash/dash.ts): the screen, then each bezel (bezels.ts). */
+/* CarPal, the in-car dash unit (hud/dash/dash.ts): one slim, wide unit set in its vehicle's bezel
+   (bezels.ts, bezels.css), the live map above it, and what's projected over the map. */
 .dash { position: fixed; left: 50%; bottom: 8px; z-index: 6; pointer-events: auto; user-select: none;
   transform: translateX(-50%) scale(var(--k, 1)); transform-origin: 50% 100%;
-  font-family: Bahnschrift, 'Segoe UI', system-ui, sans-serif; color: #f2f4f7; }
+  font-family: Bahnschrift, 'Segoe UI', system-ui, sans-serif; color: #f2f4f7;
+  --w: 700px; --h: 62px; --glass: 120px; }
 .dash[hidden], body.touch .dash { display: none !important; }
 
-/* Screen sizes by shape. */
-.dash { --w: 520px; --h: 220px; }
-.dash.sh-compact { --w: 420px; --h: 208px; }
-.dash.sh-ultra { --w: 650px; --h: 208px; }
-.dash.sh-tablet { --w: 440px; --h: 286px; }
-.dash.sh-phone { --w: 356px; --h: 172px; }
-.dash.sh-mfd { --w: 356px; --h: 268px; }
+/* Widths by the screen's shape: a head unit, a dash screen, a floating sheet, a tablet, a phone
+   clamped to the bars, a cockpit display. */
+.dash.sh-compact { --w: 600px; }
+.dash.sh-ultra { --w: 820px; }
+.dash.sh-tablet { --w: 640px; }
+.dash.sh-phone { --w: 520px; }
+.dash.sh-mfd { --w: 600px; }
 
-.dz-bezel { position: relative; padding: 14px; border-radius: 18px; background: #141516;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08); }
-.dz-screen { position: relative; display: flex; width: var(--w); height: var(--h); border-radius: 10px; overflow: hidden;
-  background: radial-gradient(120% 150% at 0% 0%, #1c2431, #090b0f 62%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 0 0 2px #000; }
+.dz-bezel { position: relative; padding: 7px 9px; border-radius: 14px; background: #141516;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08); }
+.dz-screen { position: relative; width: var(--w); height: var(--h); border-radius: 9px;
+  background: radial-gradient(120% 260% at 0% 0%, #1c2431, #090b0f 62%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 0 0 2px #000; }
+.dz-barslot { height: 100%; border-radius: inherit; overflow: hidden; }
 .dash button { font: inherit; color: inherit; cursor: pointer; }
-
-/* The rail: clock and apps. */
-.dz-rail { flex: none; width: 52px; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 7px 0;
-  background: rgba(0, 0, 0, 0.38); border-right: 1px solid rgba(255, 255, 255, 0.06); }
-.dz-clock { font-size: 12px; font-weight: 600; white-space: nowrap; padding-bottom: 2px; }
-.dz-app { flex: none; width: 33px; height: 33px; border-radius: 9px; border: 0; background: var(--c); font-size: 16px; line-height: 1;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 3px rgba(0, 0, 0, 0.5); opacity: 0.78; transition: opacity 0.12s, transform 0.12s; }
-.dz-app:hover { opacity: 1; }
-.dz-app.on { opacity: 1; box-shadow: 0 0 0 2px #fff, 0 1px 3px rgba(0, 0, 0, 0.5); }
-.dz-app:active, .dz-btn:active { transform: scale(0.94); }
-.sh-phone .dz-clock { display: none; }
-.sh-phone .dz-app { width: 27px; height: 27px; border-radius: 7px; font-size: 13px; }
-.sh-phone .dz-rail { width: 42px; gap: 4px; }
-
-.dz-main { flex: 1; position: relative; min-width: 0; padding: 7px; }
-.dz-card { position: relative; overflow: hidden; border-radius: 10px; background: rgba(255, 255, 255, 0.06); cursor: pointer; }
-.dz-card:hover { background: rgba(255, 255, 255, 0.09); }
-.dz-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 0; }
 .dz-btn { border: 0; border-radius: 8px; padding: 6px 10px; background: rgba(255, 255, 255, 0.09); transition: background 0.12s, transform 0.08s; }
 .dz-btn:hover { background: rgba(255, 255, 255, 0.17); }
+.dz-btn:active, .dz-micon:active { transform: scale(0.94); }
 
-/* The live map. */
-.dz-map { overflow: hidden; background: #0e1a22; }
-.dz-canvas { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; }
-
-/* Dashboard. */
-.dz-home { display: grid; grid-template-columns: 1.2fr 1fr; gap: 7px; height: 100%; }
-.dz-home .dz-col { justify-content: space-between; }
-.dz-np { display: flex; align-items: center; gap: 10px; padding: 8px; min-width: 0; }
-.dz-art { flex: none; display: grid; place-items: center; width: 58px; height: 58px; border-radius: 8px; font-size: 24px; color: rgba(0, 0, 0, 0.5);
+/* The bar: the clock and how far, what's playing, the controls, the apps. */
+.dz-bar { display: flex; align-items: center; gap: 12px; height: 100%; padding: 0 10px 0 12px; }
+.dz-time { flex: none; display: flex; flex-direction: column; line-height: 1.2; }
+.dz-time b { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.dz-time span { font-size: 12px; font-weight: 700; color: #6fe08a; white-space: nowrap; }
+.dz-time span.job { color: #ffd23f; }
+.dz-mnp { flex: 1; display: flex; align-items: center; gap: 9px; min-width: 0; cursor: pointer; }
+.dz-art { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 8px; font-size: 19px; color: rgba(0, 0, 0, 0.5);
   background: linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c) 35%, #000)); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); }
-.dz-np-small .dz-art { width: 40px; height: 40px; font-size: 17px; }
 .dz-np-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
-.dz-np-text small { font-size: 12px; color: #c9ced6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dz-np-text b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dz-np-text span { font-size: 12px; color: #9ea6b0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dz-ctl { display: flex; justify-content: center; gap: 9px; }
-.dz-ctl .dz-btn { width: 40px; height: 32px; padding: 0; font-size: 15px; }
-.dz-ctl .dz-big { width: 50px; background: #f2f4f7; color: #111; }
+.dz-np-text small { font-size: 11px; color: #c9ced6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dz-np-text b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dz-np-text span { font-size: 11px; color: #9ea6b0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dz-ctl { flex: none; display: flex; gap: 6px; }
+.dz-ctl .dz-btn { width: 36px; height: 32px; padding: 0; font-size: 14px; }
+.dz-ctl .dz-big { width: 44px; background: #f2f4f7; color: #111; }
 .dz-ctl .dz-big:hover { background: #fff; }
-.dz-go, .dz-msg { display: flex; align-items: center; gap: 8px; padding: 7px 9px; min-height: 0; }
-.dz-go div, .dz-msg div { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
-.dz-go b, .dz-msg b { font-size: 13px; }
-.dz-go span { font-size: 17px; font-weight: 700; color: #6fe08a; }
-.dz-msg span { font-size: 12px; color: #aab1ba; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dz-pin { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #2f8de0; font-style: normal; font-size: 14px; }
-.dz-go .dz-pin { background: #2f9e5b; }
+.dz-micons { flex: none; display: flex; gap: 5px; }
+.dz-micon { position: relative; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px; background: var(--c); font-size: 14px; line-height: 1;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 3px rgba(0, 0, 0, 0.5); opacity: 0.8; }
+.dz-micon:hover, .dz-micon.on { opacity: 1; }
+.dz-micon.on { box-shadow: 0 0 0 2px #fff, 0 1px 3px rgba(0, 0, 0, 0.5); }
+.dz-micon i { position: absolute; right: -5px; top: -5px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px; background: #e2493b;
+  font: 700 10px/15px Bahnschrift, sans-serif; font-style: normal; color: #fff; box-shadow: 0 0 0 2px #0b0d10; }
+.sh-phone .dz-time { display: none; }
 
-/* Maps. */
-.dz-maps { position: relative; height: 100%; border-radius: 10px; overflow: hidden; }
-.dz-maps .dz-map { position: absolute; inset: 0; }
-.dz-zoom { position: absolute; right: 6px; top: 6px; display: flex; flex-direction: column; gap: 4px; }
-.dz-zoom .dz-btn { width: 30px; height: 30px; padding: 0; font-size: 17px; background: rgba(8, 10, 14, 0.75); }
+/* The live map above the unit, no border, fading out to its edges; the clicks go through it. */
+.dz-glass, .dz-proj { position: absolute; left: 0; right: 0; bottom: calc(100% + 12px); height: var(--glass); pointer-events: none; }
+.dz-glass { overflow: hidden; opacity: 0.9;
+  -webkit-mask-image: radial-gradient(ellipse 50% 100% at 50% 100%, #000 72%, transparent);
+  mask-image: radial-gradient(ellipse 50% 100% at 50% 100%, #000 72%, transparent); }
+.dz-canvas { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 
-/* Audio. */
-.dz-audio { display: grid; grid-template-columns: 1fr 1.15fr; gap: 8px; height: 100%; }
-.dz-audio > .dz-col:first-child { justify-content: center; }
-.dz-pick { min-height: 0; }
-.dz-tabs { display: flex; gap: 3px; padding: 3px; border-radius: 8px; background: rgba(255, 255, 255, 0.06); }
-.dz-tabs .dz-btn { flex: 1; padding: 4px; font-size: 12px; background: none; }
+/* Projected over the map: the app you tapped, and a call over that. */
+.dz-pslot, .dz-callslot { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); width: min(580px, 88%); }
+.dz-pslot > *, .dz-callslot > * { pointer-events: auto; }
+.dz-callslot { z-index: 1; }
+.dz-panel, .dz-ring { border-radius: 12px; background: rgba(8, 12, 18, 0.78); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 6px 18px rgba(0, 0, 0, 0.45); }
+.dz-panel { display: flex; flex-direction: column; gap: 6px; padding: 7px 8px; }
+.dz-phead { display: flex; align-items: center; gap: 8px; min-height: 24px; }
+.dz-phead > b { font-size: 13px; }
+.dz-phead small { margin-left: 4px; font-weight: 400; color: #9ea6b0; }
+.dz-phead .dz-x { margin-left: auto; width: 26px; height: 24px; padding: 0; font-size: 12px; }
+.dz-tabs, .dz-step { display: flex; gap: 3px; padding: 2px; border-radius: 8px; background: rgba(255, 255, 255, 0.06); }
+.dz-tabs .dz-btn, .dz-step .dz-btn { padding: 3px 12px; font-size: 12px; background: none; }
 .dz-tabs .dz-btn.on { background: rgba(255, 255, 255, 0.18); }
-.dz-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; align-content: start; scrollbar-width: thin; }
-.dz-station { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 5px; text-align: left; font-size: 12px; }
-.dz-station i { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 5px; font-style: normal; font-size: 11px; color: rgba(0, 0, 0, 0.6); }
-.dz-station span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dz-station small { display: block; font-size: 10px; color: #9ea6b0; }
-.dz-station.on { box-shadow: inset 0 0 0 2px #f2f4f7; background: rgba(255, 255, 255, 0.14); }
-.dz-wide { grid-column: 1 / -1; }
+.dz-hscroll { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 30px); grid-auto-columns: 158px; gap: 5px; overflow-x: auto; scrollbar-width: thin; }
+.dz-tile { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0 7px; text-align: left; font-size: 12px; line-height: 1.1; }
+.dz-tile > i { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; font-style: normal; font-size: 10px; color: rgba(0, 0, 0, 0.6); }
+.dz-tile span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dz-tile small { display: block; font-size: 10px; color: #9ea6b0; }
+.dz-tile.on { box-shadow: inset 0 0 0 2px #f2f4f7; background: rgba(255, 255, 255, 0.16); }
+.dz-chip span { flex: 1; }
+.dz-chip em { flex: none; font-style: normal; color: #6fe08a; }
 .dz-liked { background: linear-gradient(135deg, #5b3ce0, #9fd0c9); color: #fff !important; }
 .dz-all { background: #59606b; color: #fff !important; }
 .dz-car { background: #a6d63a; }
 .dz-offdot { background: #3a3f47; color: #d5d9de !important; }
-
-/* Phone and Messages. */
-.dz-list { height: 100%; overflow-y: auto; scrollbar-width: thin; }
-.dz-title { font-size: 16px; font-weight: 700; padding: 1px 3px 6px; }
-.dz-row { display: flex; align-items: center; gap: 8px; width: 100%; margin-bottom: 4px; padding: 6px 8px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, 0.05); text-align: left; font-size: 14px; }
-.dz-row > span { flex: 1; min-width: 0; }
 .dz-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; }
-.dz-row .dz-call { width: 36px; height: 28px; padding: 0; background: #33b14e; }
-.dz-text { flex-direction: column; align-items: stretch; gap: 1px; }
-.dz-text span { display: flex; justify-content: space-between; gap: 8px; }
-.dz-text b { font-size: 13px; }
-.dz-text small { font-size: 11px; color: #9ea6b0; }
-.dz-text p { margin: 0; font-size: 12px; color: #c3c9d0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dz-text.open p { white-space: normal; }
-.dz-text.new b::before { content: '● '; color: #2f8de0; }
-.dz-empty { margin: 0; padding: 2px 4px; font-size: 13px; color: #9ea6b0; }
+.dz-msg { padding: 0 3px 2px; }
+.dz-msg span { display: flex; justify-content: space-between; gap: 8px; }
+.dz-msg b { font-size: 13px; }
+.dz-msg small { font-size: 11px; color: #9ea6b0; }
+.dz-msg p { margin: 2px 0 0; font-size: 12px; line-height: 1.3; color: #dfe4ea; max-height: 3.9em; overflow-y: auto; scrollbar-width: thin; }
+.dz-empty { margin: 0; padding: 2px 4px; font-size: 12px; color: #9ea6b0; }
 
-/* A call ringing, over the screen. */
-.dz-callslot { position: absolute; left: 58px; right: 7px; top: 7px; z-index: 2; }
-.sh-phone .dz-callslot { left: 48px; }
-.dz-ring { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: rgba(22, 26, 32, 0.97); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65); }
-.dz-ring div { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+/* A call ringing, or the one you're on. */
+.dz-ring { display: flex; align-items: center; gap: 10px; padding: 9px 12px; }
+.dz-ring > div { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .dz-ring small { font-size: 11px; color: #9ea6b0; }
-.dz-ring b { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dz-ring .dz-btn { width: 42px; height: 32px; padding: 0; font-size: 15px; }
+.dz-ring > div > b { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dz-ring .dz-btn { width: 46px; height: 34px; padding: 0; font-size: 15px; }
+.dz-ring .dz-dot { width: 12px; height: 12px; }
 .dz-answer { background: #33b14e !important; }
-.dz-talk small b { font-size: 11px; }
-.dz-talk p { margin: 2px 0 0; font-size: 13px; line-height: 1.3; color: #e8ecf0; max-height: 5.2em; overflow: hidden; }
 .dz-decline { background: #e2493b !important; }
+.dz-talk small b { font-size: 11px; }
+.dz-talk p { margin: 2px 0 0; font-size: 13px; line-height: 1.3; color: #e8ecf0; max-height: 3.9em; overflow: hidden; }
 
-/* Folded down: one slim strip (the bezel's material round it, no hardware), the full screen's
-   insides hidden; a call pops up above it. */
-.dz-minislot, .dz-fold { display: none; }
-.dz-fold { margin-top: auto; background: #3a3f47; }
-.dash:not(.mini) .dz-fold { display: block; }
-.dash.mini .dz-rail, .dash.mini .dz-main, .dash.mini .dz-knob, .dash.mini .dz-keys, .dash.mini .dz-strip, .dash.mini .dz-badge { display: none !important; }
-.dash.mini .dz-bezel { padding: 5px 6px; }
-.dash.mini .dz-bezel::before, .dash.mini .dz-bezel::after { display: none; }
-.dash.mini .dz-screen { height: 46px; overflow: visible; }
-.dash.mini .dz-minislot { display: block; flex: 1; min-width: 0; }
-.dz-mini { display: flex; align-items: center; gap: 8px; height: 100%; padding: 0 8px; }
-.dz-mclock { flex: none; font-size: 12px; font-weight: 600; color: #c9ced6; }
-.dz-mnp { flex: 1; display: flex; align-items: center; gap: 7px; min-width: 0; cursor: pointer; }
-.dz-mnp .dz-art { width: 32px; height: 32px; border-radius: 6px; font-size: 14px; }
-.dz-mnp .dz-np-text b { font-size: 13px; }
-.dz-mnp .dz-np-text small { font-size: 11px; }
-.dz-mini .dz-ctl { flex: none; gap: 5px; }
-.dz-mini .dz-ctl .dz-btn { width: 32px; height: 28px; font-size: 13px; }
-.dz-mini .dz-ctl .dz-big { width: 38px; }
-.dz-micons { flex: none; display: flex; gap: 4px; }
-.dz-micon { position: relative; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 7px; background: var(--c); font-size: 13px; line-height: 1;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 1px 3px rgba(0, 0, 0, 0.5); opacity: 0.8; }
-.dz-micon:hover { opacity: 1; }
-.dz-micon i { position: absolute; right: -5px; top: -5px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px; background: #e2493b;
-  font: 700 10px/15px Bahnschrift, sans-serif; font-style: normal; color: #fff; box-shadow: 0 0 0 2px #0b0d10; }
-.dash.mini .dz-callslot { top: auto; bottom: calc(100% + 12px + var(--glass) + 8px); left: 0; right: 0; }
-/* Folded down, the live map see-through above the strip: no border, it fades out to its edges. */
-.dash { --glass: 120px; }
-.dz-glass { display: none; }
-.dash.mini .dz-glass { display: block; position: absolute; left: 0; right: 0; bottom: calc(100% + 12px); height: var(--glass); overflow: hidden;
-  opacity: 0.6; pointer-events: none;
-  -webkit-mask-image: radial-gradient(ellipse 50% 100% at 50% 100%, #000 55%, transparent);
-  mask-image: radial-gradient(ellipse 50% 100% at 50% 100%, #000 55%, transparent); }
-
-/* Bezel hardware: off unless the bezel has it. */
+/* Bezel hardware, in the slim unit's sizes: off unless the bezel has it. */
 .dz-badge, .dz-knob, .dz-keys, .dz-strip:empty { display: none; }
-.dz-badge:not(:empty) { display: block; position: absolute; right: 18px; bottom: 2px; font-size: 9px; font-weight: 700; letter-spacing: 0.18em; color: rgba(255, 255, 255, 0.42); white-space: nowrap; }
-.knobs .dz-bezel { padding-left: 42px; padding-right: 42px; }
-.knobs .dz-knob { display: block; position: absolute; top: 50%; width: 26px; height: 26px; margin-top: -13px; border-radius: 50%;
+.dash.badged .dz-bezel { padding-bottom: 15px; }
+.dz-badge:not(:empty) { display: block; position: absolute; right: 16px; bottom: 2px; font-size: 8px; font-weight: 700; letter-spacing: 0.18em; color: rgba(255, 255, 255, 0.42); white-space: nowrap; }
+.knobs .dz-bezel { padding-left: 40px; padding-right: 40px; }
+.knobs .dz-knob { display: block; position: absolute; top: 50%; width: 24px; height: 24px; margin-top: -12px; border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #6a6d72, #1b1c1e 68%); box-shadow: 0 2px 5px rgba(0, 0, 0, 0.7), inset 0 0 0 2px #2b2d30; }
 .knobs .dz-knob.l { left: 8px; }
 .knobs .dz-knob.r { right: 8px; }
-.softkeys .dz-bezel { padding-left: 32px; padding-right: 32px; }
-.softkeys .dz-keys { display: flex; flex-direction: column; justify-content: space-around; position: absolute; top: 20px; bottom: 20px; width: 16px; }
-.softkeys .dz-keys.l { left: 8px; }
-.softkeys .dz-keys.r { right: 8px; }
-.dz-keys i { width: 16px; height: 22px; border-radius: 3px; background: linear-gradient(#3a3e44, #22252a); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 3px rgba(0, 0, 0, 0.6); }
-.dz-strip { display: flex; justify-content: center; gap: 6px; margin-top: 8px; }
-.dz-strip span { padding: 2px 8px; border-radius: 3px; border: 1px solid #000; background: #1a1c1f; color: #4c5056;
-  font: 700 10px/1.3 Consolas, 'Courier New', monospace; letter-spacing: 0.08em; }
+.softkeys .dz-bezel { padding-left: 28px; padding-right: 28px; }
+.softkeys .dz-keys { display: flex; flex-direction: column; justify-content: center; gap: 6px; position: absolute; top: 0; bottom: 0; width: 14px; }
+.softkeys .dz-keys.l { left: 7px; }
+.softkeys .dz-keys.r { right: 7px; }
+.dz-keys i { width: 14px; height: 18px; border-radius: 3px; background: linear-gradient(#3a3e44, #22252a); box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 3px rgba(0, 0, 0, 0.6); }
+.dz-strip { display: flex; justify-content: center; gap: 5px; margin-top: 5px; }
+.dz-strip span { padding: 1px 7px; border-radius: 3px; border: 1px solid #000; background: #1a1c1f; color: #4c5056;
+  font: 700 9px/1.3 Consolas, 'Courier New', monospace; letter-spacing: 0.08em; }
 .dz-strip span.lit { color: #ffcf4a; text-shadow: 0 0 6px rgba(255, 190, 40, 0.8); }
