@@ -29,8 +29,11 @@ export function signalPosts(city: City): { x: number; y: number; rx: number; ry:
       const toward = s.a === n.id ? -1 : 1;
       const hx = s.axis === 'h' ? toward : 0, hy = s.axis === 'v' ? toward : 0;
       const rx = -hy, ry = hx;
-      const back = (s.axis === 'h' ? n.wv : n.wh) / 2 + 0.8;
-      const x = n.x - hx * back + rx * (s.width / 2 + 0.5), y = n.y - hy * back + ry * (s.width / 2 + 0.5);
+      // Across the junction, on the right: the post stands at the far corner and the head hangs over
+      // the approaching lanes, ahead of the driver as they come up to it (as American signals do),
+      // not behind their stop line. One post to a corner still.
+      const across = (s.axis === 'h' ? n.wv : n.wh) / 2 + 0.8;
+      const x = n.x + hx * across + rx * (s.width / 2 + 0.5), y = n.y + hy * across + ry * (s.width / 2 + 0.5);
       const reach = s.lanes * LANE_W;
       out.push({ x, y, rx, ry, reach, head: { x: x - rx * (reach - 0.3), y: y - ry * (reach - 0.3) }, node: n, axis: s.axis });
     }
