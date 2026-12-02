@@ -1,7 +1,8 @@
-/* CarPal, the in-car dash unit (hud/dash/dash.ts): one slim, wide unit set in its vehicle's bezel
-   (bezels.ts, bezels.css), the live map above it, and what's projected over the map. */
-.dash { position: fixed; left: 50%; bottom: 8px; z-index: 6; pointer-events: auto; user-select: none;
-  transform: translateX(-50%) scale(var(--k, 1)); transform-origin: 50% 100%;
+/* CarPal, the in-car dash unit (hud/dash/dash.ts): one wide unit at the bottom left (above the
+   health bar) set in its vehicle's bezel (bezels.ts, bezels.css): the live map on top, the bar
+   under it, and what's projected over the map. */
+.dash { position: fixed; left: 22px; bottom: 46px; z-index: 6; pointer-events: auto; user-select: none;
+  transform: scale(var(--k, 1)); transform-origin: 0 100%;
   font-family: Bahnschrift, 'Segoe UI', system-ui, sans-serif; color: #f2f4f7;
   --w: 700px; --h: 62px; --glass: 240px; }
 .dash[hidden], body.touch .dash { display: none !important; }
@@ -16,8 +17,9 @@
 
 .dz-bezel { position: relative; padding: 7px 9px; border-radius: 14px; background: #141516;
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08); }
-.dz-screen { position: relative; width: var(--w); height: var(--h); border-radius: 9px;
-  background: radial-gradient(120% 260% at 0% 0%, #1c2431, #090b0f 62%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 0 0 2px #000; }
+.dz-screen, .dz-mapscreen { position: relative; width: var(--w); border-radius: 9px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 0 0 2px #000; }
+.dz-screen { height: var(--h); background: radial-gradient(120% 260% at 0% 0%, #1c2431, #090b0f 62%); }
+.dz-mapscreen { height: var(--glass); margin-bottom: 8px; overflow: hidden; background: #0e1a22; }
 .dz-barslot { height: 100%; border-radius: inherit; overflow: hidden; }
 .dash button { font: inherit; color: inherit; cursor: pointer; }
 .dz-btn { border: 0; border-radius: 8px; padding: 6px 10px; background: rgba(255, 255, 255, 0.09); transition: background 0.12s, transform 0.08s; }
@@ -50,15 +52,13 @@
   font: 700 10px/15px Bahnschrift, sans-serif; font-style: normal; color: #fff; box-shadow: 0 0 0 2px #0b0d10; }
 .sh-phone .dz-time { display: none; }
 
-/* The live map above the unit, no border, fading out to its edges; the clicks go through it. */
-.dz-glass, .dz-proj { position: absolute; left: 0; right: 0; bottom: calc(100% + 12px); height: var(--glass); pointer-events: none; }
-.dz-glass { overflow: hidden; opacity: 0.9;
-  -webkit-mask-image: radial-gradient(ellipse 50% 100% at 50% 100%, #000 72%, transparent);
-  mask-image: radial-gradient(ellipse 50% 100% at 50% 100%, #000 72%, transparent); }
+/* The live map, its own screen in the bezel above the bar. */
+.dz-glass, .dz-proj { position: absolute; inset: 0; pointer-events: none; }
+.dz-glass { overflow: hidden; border-radius: inherit; }
 .dz-canvas { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 
 /* Projected over the map: the app you tapped, and a call over that. */
-.dz-pslot, .dz-callslot { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); width: min(580px, 88%); }
+.dz-pslot, .dz-callslot { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); width: min(580px, 88%); }
 .dz-pslot > *, .dz-callslot > * { pointer-events: auto; }
 .dz-callslot { z-index: 1; }
 .dz-panel, .dz-ring { border-radius: 12px; background: rgba(8, 12, 18, 0.78); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);

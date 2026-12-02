@@ -16,7 +16,7 @@
 /* A floating sheet of glass with an orange glow under it. */
 .bz-hyper .dz-bezel { padding: 6px; border-radius: 16px; background: linear-gradient(#0b0b0c, #000); border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow: 0 14px 30px rgba(0, 0, 0, 0.7), 0 4px 22px rgba(255, 122, 30, 0.38); }
-.bz-hyper .dz-screen { border-radius: 12px; }
+.bz-hyper .dz-screen, .bz-hyper .dz-mapscreen { border-radius: 12px; }
 
 /* Wood veneer and chrome. */
 .bz-luxury .dz-bezel { border-radius: 16px;
@@ -26,7 +26,7 @@
 
 /* An aftermarket double-DIN: chrome, blue neon. */
 .bz-classic .dz-bezel { border-radius: 6px; background: linear-gradient(#eef1f4, #8f969d 48%, #c9ced3 52%, #f0f2f4); }
-.bz-classic .dz-screen { box-shadow: 0 0 0 2px #000, 0 0 12px rgba(60, 170, 255, 0.7); }
+.bz-classic .dz-screen, .bz-classic .dz-mapscreen { box-shadow: 0 0 0 2px #000, 0 0 12px rgba(60, 170, 255, 0.7); }
 .bz-classic .dz-badge { color: #1d7fe0; text-shadow: 0 0 6px rgba(60, 170, 255, 0.9); }
 .bz-classic .dz-knob { background: radial-gradient(circle at 35% 30%, #fff, #8f969d 60%, #3f4348) !important; box-shadow: 0 0 0 2px #2a7fd8, 0 0 10px rgba(60, 170, 255, 0.8) !important; }
 
@@ -85,7 +85,7 @@
 .bz-moto .dz-bezel::before, .bz-moto .dz-bezel::after { content: ''; position: absolute; top: 34%; width: 16px; height: 32%; background: linear-gradient(90deg, #4b4e53, #2a2c2f); border-radius: 4px; }
 .bz-moto .dz-bezel::before { left: -10px; }
 .bz-moto .dz-bezel::after { right: -10px; }
-.bz-moto .dz-screen { border-radius: 16px; }
+.bz-moto .dz-screen, .bz-moto .dz-mapscreen { border-radius: 16px; }
 
 /* A boat's chart plotter: salt-white plastic, chunky. */
 .bz-marine .dz-bezel { border-radius: 14px; background: linear-gradient(#e3e6e8, #b9bec2); }

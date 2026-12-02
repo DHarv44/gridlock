@@ -1,7 +1,7 @@
 // CarPal, the in-car dash unit (GTA's take on a phone-projection car screen): while you're in a
-// vehicle with a screen (VehicleSpec.dash) a slim, wide unit sits at the bottom centre in that
-// vehicle's bezel (bezels.ts): the clock and how far you've to go, what's playing and its controls,
-// the apps as icons. The live map shows above it, and what you work is projected over the map: a
+// vehicle with a screen (VehicleSpec.dash) a wide unit sits at the bottom left in that vehicle's
+// bezel (bezels.ts): the live map on top, and under it a bar with the clock and how far you've to
+// go, what's playing and its controls, the apps as icons. What you work is projected over the map: a
 // call (who's calling, answer or decline; then what they say), or the app you tapped: the stations
 // and your Snotify, your contacts, your messages (dashViews.ts). It's always the one size, worked
 // with the mouse like a touch screen, on the same radio, Snotify and phone as everything else. Not
@@ -58,8 +58,8 @@ export class Dash {
     this.root.hidden = true;
     this.root.innerHTML = `<div class="dz-bezel"><div class="dz-badge"></div><i class="dz-knob l"></i><i class="dz-knob r"></i>
       <div class="dz-keys l"><i></i><i></i></div><div class="dz-keys r"><i></i><i></i></div>
-      <div class="dz-screen"><div class="dz-glass"></div><div class="dz-proj"><div class="dz-pslot"></div><div class="dz-callslot"></div></div>
-        <div class="dz-barslot"></div></div><div class="dz-strip"></div></div>`;
+      <div class="dz-mapscreen"><div class="dz-glass"></div><div class="dz-proj"><div class="dz-pslot"></div><div class="dz-callslot"></div></div></div>
+      <div class="dz-screen"><div class="dz-barslot"></div></div><div class="dz-strip"></div></div>`;
     this.bezel = this.root.querySelector('.dz-bezel')!;
     this.barEl = this.root.querySelector('.dz-barslot')!;
     this.glassEl = this.root.querySelector('.dz-glass')!;
