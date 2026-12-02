@@ -1,7 +1,7 @@
 {
-  "War Ready.m4a": { "title": "War Ready", "artist": "Hollowpoint Rae" },
-  "Speed Run.m4a": { "title": "Speed Run", "artist": "Hollowpoint Rae" },
-  "Rented.m4a": { "title": "Rented", "artist": "Lil Leased" },
-  "Behind the Gate.m4a": { "title": "Behind the Gate", "artist": "Lil Leased" },
-  "Doors Open.m4a": { "title": "Doors Open", "artist": "Vyce Grip" }
+  "War Ready.m4a": { "title": "War Ready", "artist": "Hollowpoint Rae", "album": "Live Rounds" },
+  "Speed Run.m4a": { "title": "Speed Run", "artist": "Hollowpoint Rae", "album": "Live Rounds" },
+  "Rented.m4a": { "title": "Rented", "artist": "Lil Leased", "album": "Month to Month" },
+  "Behind the Gate.m4a": { "title": "Behind the Gate", "artist": "Lil Leased", "album": "Month to Month" },
+  "Doors Open.m4a": { "title": "Doors Open", "artist": "Vyce Grip", "album": "Open House" }
 }
