@@ -550,8 +550,9 @@ export interface PropertySpec {
    *  that will work with you at its door. */
   perk?: 'wash' | 'fence' | 'club';
   interior?: InteriorLayout;    // walk in: the ground floor is laid out like this
-  /** Its room has music on: a local music station (client audio/venueMusic.ts). */
-  music?: boolean;
+  /** Its room has music on (client audio/venueMusic.ts): one of these stations (each venue keeps
+   *  its own), or `true` for a local music station. */
+  music?: true | string[];
   /** The counter can be held up. Owned by another player, a hold-up takes from its safe instead. */
   robbery?: RobberySpec;
   /** Its own pin on the maps instead of the plain property marker (with its own legend toggle,

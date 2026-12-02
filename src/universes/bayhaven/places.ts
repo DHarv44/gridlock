@@ -42,6 +42,7 @@ export const SERVICES: ServiceSpec[] = [
 
 /** Every strip club, whatever its tier, has the same pin on the map (one legend row). */
 const STRIP_ICON = { color: '#ff5fa8', glyph: '♥', label: 'Strip club', group: 'clubs' as const };
+const CLUB_MUSIC = ['eagle', 'bayhaven', 'newcountry'];
 
 export const PROPERTIES: PropertySpec[] = [
   { id: 'bungalow', name: 'Bungalow', kind: 'home', zones: ['suburbs'], count: 10, price: 45000, income: 0, garage: 2 },
@@ -57,12 +58,13 @@ export const PROPERTIES: PropertySpec[] = [
   { id: 'nightclub', counterHours: 'extended', name: 'Nightclub', kind: 'business', zones: ['midtown', 'downtown'], count: 3, price: 180000, income: 3500, garage: 0, signText: 'CLUB', signColor: '#a040ff', atm: true, perk: 'club', interior: 'club', icon: { color: '#a040ff', glyph: '♪', label: 'Nightclub', group: 'clubs' },
     robbery: { till: 2400, fightBack: 0.35 } },
   { id: 'warehouse', counterHours: 'day', name: 'Warehouse', kind: 'business', zones: ['industrial', 'docks'], count: 4, price: 120000, income: 2200, garage: 0, signText: 'STORAGE', signColor: '#d9661b', perk: 'fence', interior: 'warehouse' },
-  // Strip clubs: the nicer the part of town, the nicer the club (stripClubs.ts).
+  // Strip clubs: the nicer the part of town, the nicer the club (stripClubs.ts). Each plays rock,
+  // rap or country: The Eagle, Radio Bayhaven or New Country.
   { id: 'peaches', counterHours: 'extended', name: 'Peaches', kind: 'business', zones: ['docks', 'industrial', 'projects', 'barrio'], count: 3, price: 55000, income: 1000, garage: 0,
-    signText: 'PEACHES', signColor: '#ff8a5c', atm: true, interior: 'stripclub_dive', music: true, icon: STRIP_ICON, robbery: { till: 800, fightBack: 0.35 } },
+    signText: 'PEACHES', signColor: '#ff8a5c', atm: true, interior: 'stripclub_dive', music: CLUB_MUSIC, icon: STRIP_ICON, robbery: { till: 800, fightBack: 0.35 } },
   { id: 'velvet_room', counterHours: 'extended', name: 'Velvet Room', kind: 'business', zones: ['commercial', 'midtown'], count: 3, price: 140000, income: 2600, garage: 0,
-    signText: 'VELVET ROOM', signColor: '#c0306a', atm: true, interior: 'stripclub', music: true, icon: STRIP_ICON, robbery: { till: 1600, fightBack: 0.4 } },
+    signText: 'VELVET ROOM', signColor: '#c0306a', atm: true, interior: 'stripclub', music: CLUB_MUSIC, icon: STRIP_ICON, robbery: { till: 1600, fightBack: 0.4 } },
   { id: 'crown_club', counterHours: 'extended', name: 'The Crown Club', kind: 'business', zones: ['downtown'], count: 2, price: 420000, income: 7500, garage: 0,
-    signText: 'CROWN', signColor: '#c9a227', atm: true, interior: 'stripclub_vip', music: true, icon: STRIP_ICON, robbery: { till: 3200, fightBack: 0.5 } },
+    signText: 'CROWN', signColor: '#c9a227', atm: true, interior: 'stripclub_vip', music: CLUB_MUSIC, icon: STRIP_ICON, robbery: { till: 3200, fightBack: 0.5 } },
   { id: 'office_tower', counterHours: 'day', name: 'Office Tower', kind: 'business', zones: ['downtown'], count: 3, price: 600000, income: 11000, garage: 0, signText: 'OFFICES', signColor: '#9fb4c4', interior: 'tower' },
 ];

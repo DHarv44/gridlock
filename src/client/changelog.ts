@@ -4,6 +4,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 12, date: '2026-12-02', title: 'CarPal is back to full size', items: [
+    'The car screen is full size again, bottom centre: apps down the left (Dashboard, Maps, Audio, Phone, Messages) and the app beside them.',
+    'The phone button (P, or LB on a controller) puts CarPal away and brings it back, like the phone on foot. It remembers which you left it.',
+    'A call coming in brings CarPal up by itself, and it goes away again when the call ends.',
+    'Strip clubs play rock, rap or country: The Eagle, Radio Bayhaven or New Country.',
+  ] },
   { id: 11, date: '2026-12-02', title: 'Music in the strip clubs, a proper mechanic', items: [
     'Strip clubs play music: the local station from that part of town, the same song a car radio outside is playing.',
     'Every dancer is a woman now, and her bikini actually shows.',

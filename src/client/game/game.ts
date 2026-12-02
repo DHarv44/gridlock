@@ -356,7 +356,12 @@ export class Game {
         if (this.bigMap.isOpen) this.bigMap.close(); else this.bigMap.open(o?.x ?? MAP_SIZE / 2, o?.y ?? MAP_SIZE / 2);
         break;
       }
-      case 'phone': if (RULES.cellPhone && !this.garage.isOpen && !this.shop.isOpen && !this.tables.isOpen && !this.inventory.isOpen) this.phone.button(); break;
+      case 'phone':
+        if (this.garage.isOpen || this.shop.isOpen || this.tables.isOpen || this.inventory.isOpen) break;
+        // In a car with a screen the button puts CarPal away and brings it back (a ringing call: answers it).
+        if (this.dash.available && !(RULES.cellPhone && this.phone.dashRinging)) this.dash.toggle();
+        else if (RULES.cellPhone) this.phone.button();
+        break;
       case 'inventory':
         if (this.garage.isOpen || this.shop.isOpen || this.tables.isOpen || this.chatting) break;
         if (this.phone.isOpen) this.phone.close();
