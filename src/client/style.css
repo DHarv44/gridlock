@@ -322,6 +322,25 @@ button.danger { background: #8a2420; border-color: #8a2420; }
 .map-legend .ml-head span { flex: 1; font-size: 12px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.1em; }
 .map-legend .ml-bulk { font-size: 13px; padding: 4px 10px; border: 1px solid var(--line) !important; border-radius: 4px; }
 .map-legend .ml-bulk:hover { background: rgba(255, 255, 255, 0.1); }
+.map-legend [hidden] { display: none !important; }
+.map-legend .ml-search { font: inherit; font-size: 14px; color: var(--ink); background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); border-radius: 4px; padding: 6px 9px; margin: 2px 0 4px; width: 100%; box-sizing: border-box; outline: none; }
+.map-legend .ml-search:focus { border-color: rgba(255, 255, 255, 0.4); background: rgba(255, 255, 255, 0.1); }
+.map-legend .ml-search::placeholder { color: var(--dim); }
+.map-legend .ml-ghead { display: flex; align-items: center; gap: 6px; padding: 8px 4px 2px 2px; }
+.map-legend .ml-group:first-child .ml-ghead { padding-top: 4px; }
+.map-legend .ml-gfold { flex: 1; display: flex; align-items: center; gap: 6px; padding: 2px; text-align: left; font-size: 12px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.1em; }
+.map-legend .ml-gfold:hover { color: var(--ink); }
+.map-legend .ml-chev { display: inline-block; width: 10px; font-size: 10px; transition: transform 0.12s; }
+.map-legend .ml-group.folded .ml-chev { transform: rotate(-90deg); }
+.map-legend .ml-group.folded .ml-list { display: none; }
+.map-legend .ml-group.searching .ml-chev { visibility: hidden; }
+.map-legend .ml-switch { flex: none; position: relative; width: 28px; height: 16px; border-radius: 8px; background: rgba(255, 255, 255, 0.16); transition: background 0.12s; }
+.map-legend .ml-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); transition: left 0.12s; }
+.map-legend .ml-switch.on { background: #3fbf7f; }
+.map-legend .ml-switch.on::after { left: 15px; }
+.map-legend .ml-switch.mixed { background: rgba(63, 191, 127, 0.45); }
+.map-legend .ml-switch.mixed::after { left: 9px; }
+.map-legend .ml-empty { padding: 10px 8px; font-size: 14px; color: var(--dim); }
 .map-legend .ml-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 8px; border-radius: 4px; text-align: left; font-size: 16px; }
 .map-legend .ml-row:hover { background: rgba(255, 255, 255, 0.08); }
 .map-legend .ml-row.off { opacity: 0.38; }

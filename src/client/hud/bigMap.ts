@@ -110,7 +110,7 @@ export class BigMap {
     this.root.hidden = false;
   }
 
-  close(): void { this.root.hidden = true; }
+  close(): void { this.root.hidden = true; this.legend.blur(); }
 
   /** Controller: D-pad pans, bumpers zoom, A drops/clears the waypoint at the centre. */
   nav(c: string): void {

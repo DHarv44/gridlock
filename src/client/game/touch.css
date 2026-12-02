@@ -161,10 +161,9 @@ body.touch .map-legend.unfolded { width: 210px; }
 body.touch .map-legend .ml-head { padding: 4px; margin: 0; border: 0; }
 body.touch .map-legend .ml-head span { font-size: 13px; padding: 6px 0; cursor: pointer; }
 body.touch .map-legend .ml-head span::after { content: ' ▸'; }
-body.touch .map-legend .ml-bulk, body.touch .map-legend .ml-row { display: none; }
+body.touch .map-legend:not(.unfolded) :is(.ml-bulk, .ml-search, .ml-groups) { display: none; }
 body.touch .map-legend.unfolded .ml-head { border-bottom: 1px solid var(--line); margin-bottom: 4px; }
 body.touch .map-legend.unfolded .ml-head span::after { content: ' ▾'; }
-body.touch .map-legend.unfolded .ml-bulk, body.touch .map-legend.unfolded .ml-row { display: flex; }
 body.touch .map-legend .ml-row { font-size: 14px; padding: 7px 6px; }
 
 /* Narrow (portrait): the notice drops below the corner stacks. */

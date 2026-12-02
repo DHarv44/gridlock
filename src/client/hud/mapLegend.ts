@@ -1,9 +1,12 @@
+// The city map's legend: one button per kind of marker (icon, name, how many there are) that
+// shows or hides it with a click, in folding groups (Shops & garages, Money, Transport...) each
+// with a switch for the lot, plus a search box and All / None (which act on what the search
+// shows). Plain DOM over the map so it reads at full size and clicks on it never land on the map
+// underneath. What's hidden and which groups are folded are remembered in this browser.
 import { tractorIcon, yardIcon } from './impoundIcon';
 import { heavyImpound, impound } from '../../shared/world/impound';
-// The city map's legend: one button per kind of marker (icon, name, how many there are) that
-// shows or hides it with a click, plus All / None. Plain DOM over the map so it reads at full size
-// and clicks on it never land on the map underneath. The choice is remembered in this browser.
 import { PROPERTIES, RULES, SERVICES } from '../../shared/packs';
+import type { ServiceVerb } from '../../shared/packs/types';
 import type { CityMap } from '../../shared/world/city';
 import { BUS_COLOR, TRAIN_COLOR } from './transitMap';
 import { feederRoute } from '../../shared/world/busRoute';
@@ -11,21 +14,40 @@ import { CARD_ICON } from './cardMarks';
 import { glyphCanvas } from './mapGlyphs';
 import { iconKey } from './mapPlaces';
 import { PLACE_ICON } from './minimap';
-import { handset } from './phoneIcon';
+import { dot, house, phone } from './legendIcons';
 
 const STORE = 'gridlock.mapHidden';
+const FOLD_STORE = 'gridlock.mapFolded';
 
-interface Row { key: string; label: string; icon: HTMLElement }
+type GroupId = 'shops' | 'money' | 'services' | 'work' | 'transport' | 'towing' | 'property' | 'people';
+const GROUPS: [GroupId, string][] = [
+  ['shops', 'Shops & garages'], ['money', 'Money'], ['services', 'City services'], ['work', 'Work'],
+  ['transport', 'Transport'], ['towing', 'Towing & recovery'], ['property', 'Property'], ['people', 'People'],
+];
+/** Each place verb's group (a new verb has to be given one). */
+const VERB_GROUP: Record<ServiceVerb | 'atm', GroupId> = {
+  gunshop: 'shops', dealer: 'shops', respray: 'shops', chopshop: 'shops', gas: 'shops',
+  bank: 'money', atm: 'money', casino: 'money',
+  hospital: 'services', police: 'services', fire: 'services', military: 'services',
+  helipad: 'transport', depot: 'work',
+};
+
+/** `kind`: what the search also matches (a place verb's generic name: Prestige Motors is a car dealer). */
+interface Row { key: string; label: string; icon: HTMLElement; group: GroupId; kind?: string }
+interface Group { id: GroupId; name: string; rows: Row[]; box: HTMLElement; toggle: HTMLButtonElement }
 
 export class MapLegend {
   /** Marker kinds switched off: service verbs, 'property' and 'players'. */
-  readonly hidden = new Set<string>();
+  readonly hidden: Set<string>;
+  private folded: Set<string>;
   private buttons = new Map<string, HTMLButtonElement>();
-
   private counts = new Map<string, HTMLElement>();
+  private groups: Group[] = [];
+  private search: HTMLInputElement;
+  private empty: HTMLElement;
 
   constructor(root: HTMLElement, map: CityMap, atms: number, cards = false) {
-    try { for (const k of JSON.parse(localStorage.getItem(STORE) ?? '[]') as string[]) this.hidden.add(k); } catch { /* none saved */ }
+    this.hidden = load(STORE); this.folded = load(FOLD_STORE);
     const count = new Map<string, number>();
     for (const s of map.city.services) { const v = SERVICES[s.spec].verb; count.set(v, (count.get(v) ?? 0) + 1); }
     if (atms) count.set('atm', atms);
@@ -42,23 +64,30 @@ export class MapLegend {
     const rows: Row[] = [
       // A verb's label is the universe's name for its place (the first service with it: Gunsmith,
       // Livery Stable...), else the engine's generic one.
-      ...Object.entries(PLACE_ICON).filter(([k]) => count.has(k))
-        .map(([key, v]) => ({ key, label: SERVICES.find((s) => s.verb === key)?.name ?? v.label, icon: dot(v.color, v.glyph) })),
-      ...[...icons.values()].map((i) => ({ key: iconKey(i.label), label: i.label, icon: glyphCanvas(i.color, i.glyph, 'Bahnschrift, "Segoe UI", sans-serif') as HTMLElement })),
-      ...(impound(map.city) ? [{ key: 'impound', label: 'Vehicle impound', icon: yardIcon() }, { key: 'towTruck', label: 'Municipal flatbed', icon: yardIcon(true) }] : []),
-      ...(heavyImpound(map.city) ? [{ key: 'heavyYard', label: 'Heavy recovery yard', icon: yardIcon(false,true) }, { key: 'heavyTruck', label: 'Heavy wrecker', icon: yardIcon(true,true) },
-        { key: 'yardTractor', label: 'Yard tractor', icon: tractorIcon() }] : []),
-      ...(cards ? [{ key: 'cards', label: CARD_ICON.label, icon: dot(CARD_ICON.color, CARD_ICON.glyph) }] : []),
+      ...(Object.entries(PLACE_ICON) as [ServiceVerb | 'atm', typeof PLACE_ICON.atm][]).filter(([k]) => count.has(k))
+        .map(([key, v]) => ({ key, label: SERVICES.find((s) => s.verb === key)?.name ?? v.label, icon: dot(v.color, v.glyph), group: VERB_GROUP[key], kind: v.label })),
+      ...(cards ? [{ key: 'cards', label: CARD_ICON.label, icon: dot(CARD_ICON.color, CARD_ICON.glyph), group: 'money' as const }] : []),
+      { key: 'phones', label: RULES.jobPost === 'post' ? 'Job post with work' : 'Ringing payphone', icon: phone(), group: 'work' },
       ...(feederRoute(map.city) ? [
-        { key: 'busRoute', label: 'L feeder route', icon: dot(BUS_COLOR, '━') },
-        { key: 'busStops', label: 'Bus stops', icon: dot(BUS_COLOR, '•') },
-        { key: 'buses', label: 'In-service buses', icon: dot(BUS_COLOR, 'B') }
+        { key: 'busRoute', label: 'L feeder route', icon: dot(BUS_COLOR, '━'), group: 'transport' as const },
+        { key: 'busStops', label: 'Bus stops', icon: dot(BUS_COLOR, '•'), group: 'transport' as const },
+        { key: 'buses', label: 'In-service buses', icon: dot(BUS_COLOR, 'B'), group: 'transport' as const },
       ] : []),
-      ...(map.city.railway?.strip ? [{ key: 'trains', label: 'L trains', icon: dot(TRAIN_COLOR, 'L') }] : []),
-      { key: 'phones', label: RULES.jobPost === 'post' ? 'Job post with work' : 'Ringing payphone', icon: phone() },
-      { key: 'property', label: 'Property', icon: house() },
-      { key: 'players', label: 'Players', icon: dot('#ffffff', '') },
+      ...(map.city.railway?.strip ? [{ key: 'trains', label: 'L trains', icon: dot(TRAIN_COLOR, 'L'), group: 'transport' as const }] : []),
+      ...(impound(map.city) ? [
+        { key: 'impound', label: 'Vehicle impound', icon: yardIcon(), group: 'towing' as const },
+        { key: 'towTruck', label: 'Municipal flatbed', icon: yardIcon(true), group: 'towing' as const },
+      ] : []),
+      ...(heavyImpound(map.city) ? [
+        { key: 'heavyYard', label: 'Heavy recovery yard', icon: yardIcon(false, true), group: 'towing' as const },
+        { key: 'heavyTruck', label: 'Heavy wrecker', icon: yardIcon(true, true), group: 'towing' as const },
+        { key: 'yardTractor', label: 'Yard tractor', icon: tractorIcon(), group: 'towing' as const },
+      ] : []),
+      ...[...icons.values()].map((i) => ({ key: iconKey(i.label), label: i.label, icon: glyphCanvas(i.color, i.glyph, 'Bahnschrift, "Segoe UI", sans-serif') as HTMLElement, group: 'property' as const })),
+      { key: 'property', label: 'Property', icon: house(), group: 'property' },
+      { key: 'players', label: 'Players', icon: dot('#ffffff', ''), group: 'people' },
     ];
+
     const box = document.createElement('div');
     box.className = 'map-legend';
     box.addEventListener('mousedown', (e) => e.stopPropagation());
@@ -68,24 +97,34 @@ export class MapLegend {
     head.innerHTML = '<span>Show</span>';
     // On a phone the list folds away behind "Show" so the map has the screen (game/touch.css).
     head.firstElementChild!.addEventListener('click', () => box.classList.toggle('unfolded'));
-    const all = button('All', 'ml-bulk', () => this.set(rows.map((r) => r.key), false));
-    const none = button('None', 'ml-bulk', () => this.set(rows.map((r) => r.key), true));
-    head.append(all, none);
-    box.append(head);
-    for (const r of rows) {
-      const b = button('', 'ml-row', () => this.set([r.key], !this.hidden.has(r.key)));
-      const name = document.createElement('span');
-      name.className = 'ml-name';
-      name.textContent = r.label;
-      b.append(r.icon, name);
-      const n = count.get(r.key);
-      if (n !== undefined || r.key === 'cards') {
-        const c = document.createElement('span'); c.className = 'ml-count'; c.textContent = String(n ?? 0); b.append(c);
-        this.counts.set(r.key, c);
-      }
-      this.buttons.set(r.key, b);
-      box.append(b);
+    head.append(button('All', 'ml-bulk', () => this.set(this.shown(), false)), button('None', 'ml-bulk', () => this.set(this.shown(), true)));
+
+    // Typing here never reaches the game (game/input.ts skips keys aimed at an input).
+    this.search = document.createElement('input');
+    this.search.type = 'search';
+    this.search.className = 'ml-search';
+    this.search.placeholder = 'Search';
+    this.search.spellcheck = false;
+    this.search.addEventListener('input', () => this.filter());
+    this.search.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      if (this.search.value) { this.search.value = ''; this.filter(); } else this.search.blur();
+    });
+
+    const list = document.createElement('div');
+    list.className = 'ml-groups';
+    for (const [id, name] of GROUPS) {
+      const members = rows.filter((r) => r.group === id);
+      if (members.length) list.append(this.group(id, name, members, count));
     }
+    this.empty = document.createElement('div');
+    this.empty.className = 'ml-empty';
+    this.empty.textContent = 'Nothing matches';
+    this.empty.hidden = true;
+    list.append(this.empty);
+
+    box.append(head, this.search, list);
     root.append(box);
     this.refresh();
   }
@@ -96,9 +135,80 @@ export class MapLegend {
     if (c && c.textContent !== String(n)) c.textContent = String(n);
   }
 
+  /** The map closed: let go of the keyboard. */
+  blur(): void { this.search.blur(); }
+
+  private group(id: GroupId, name: string, rows: Row[], count: Map<string, number>): HTMLElement {
+    const box = document.createElement('div');
+    box.className = 'ml-group';
+    box.classList.toggle('folded', this.folded.has(id));
+    const head = document.createElement('div');
+    head.className = 'ml-ghead';
+    const fold = button('', 'ml-gfold', () => {
+      if (this.search.value.trim()) return; // a search shows every match
+      if (this.folded.has(id)) this.folded.delete(id); else this.folded.add(id);
+      box.classList.toggle('folded', this.folded.has(id));
+      save(FOLD_STORE, this.folded);
+    });
+    fold.innerHTML = '<span class="ml-chev">▾</span>';
+    const label = document.createElement('span');
+    label.className = 'ml-gname';
+    label.textContent = name;
+    fold.append(label);
+    const toggle = button('', 'ml-switch', () => {
+      const keys = rows.map((r) => r.key);
+      this.set(keys, keys.every((k) => !this.hidden.has(k)));
+    });
+    toggle.title = `Show or hide all of ${name}`;
+    head.append(fold, toggle);
+    const body = document.createElement('div');
+    body.className = 'ml-list';
+    for (const r of rows) {
+      const b = button('', 'ml-row', () => this.set([r.key], !this.hidden.has(r.key)));
+      const nm = document.createElement('span');
+      nm.className = 'ml-name';
+      nm.textContent = r.label;
+      b.append(r.icon, nm);
+      const n = count.get(r.key);
+      if (n !== undefined || r.key === 'cards') {
+        const c = document.createElement('span'); c.className = 'ml-count'; c.textContent = String(n ?? 0); b.append(c);
+        this.counts.set(r.key, c);
+      }
+      this.buttons.set(r.key, b);
+      body.append(b);
+    }
+    box.append(head, body);
+    this.groups.push({ id, name, rows, box, toggle });
+    return box;
+  }
+
+  /** The rows the search leaves showing (all of them with no search). */
+  private shown(): string[] {
+    return [...this.buttons].filter(([, b]) => !b.hidden).map(([k]) => k);
+  }
+
+  private filter(): void {
+    const q = this.search.value.trim().toLowerCase();
+    let any = false;
+    for (const g of this.groups) {
+      const whole = !q || g.name.toLowerCase().includes(q);
+      let hits = 0;
+      for (const r of g.rows) {
+        const hit = whole || `${r.label} ${r.kind ?? ''}`.toLowerCase().includes(q);
+        this.buttons.get(r.key)!.hidden = !hit;
+        if (hit) hits++;
+      }
+      g.box.hidden = !hits;
+      g.box.classList.toggle('folded', !q && this.folded.has(g.id));
+      g.box.classList.toggle('searching', !!q);
+      any ||= hits > 0;
+    }
+    this.empty.hidden = any;
+  }
+
   private set(keys: string[], off: boolean): void {
     for (const k of keys) { if (off) this.hidden.add(k); else this.hidden.delete(k); }
-    try { localStorage.setItem(STORE, JSON.stringify([...this.hidden])); } catch { /* private window */ }
+    save(STORE, this.hidden);
     this.refresh();
   }
 
@@ -108,7 +218,21 @@ export class MapLegend {
       b.classList.toggle('off', !on);
       b.setAttribute('aria-pressed', String(on));
     }
+    for (const g of this.groups) {
+      const on = g.rows.filter((r) => !this.hidden.has(r.key)).length;
+      g.toggle.classList.toggle('on', on === g.rows.length);
+      g.toggle.classList.toggle('mixed', on > 0 && on < g.rows.length);
+      g.toggle.setAttribute('aria-pressed', on === g.rows.length ? 'true' : on ? 'mixed' : 'false');
+    }
   }
+}
+
+function load(key: string): Set<string> {
+  try { return new Set(JSON.parse(localStorage.getItem(key) ?? '[]') as string[]); } catch { return new Set(); }
+}
+
+function save(key: string, set: Set<string>): void {
+  try { localStorage.setItem(key, JSON.stringify([...set])); } catch { /* private window */ }
 }
 
 function button(text: string, cls: string, onClick: () => void): HTMLButtonElement {
@@ -119,30 +243,4 @@ function button(text: string, cls: string, onClick: () => void): HTMLButtonEleme
   b.tabIndex = -1; // keys belong to the game; a focused button would eat Space/Enter
   b.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });
   return b;
-}
-
-function dot(color: string, glyph: string): HTMLElement {
-  const s = document.createElement('span');
-  s.className = 'ml-icon';
-  s.style.background = color;
-  s.textContent = glyph;
-  return s;
-}
-
-function phone(): HTMLElement {
-  const c = document.createElement('canvas');
-  c.className = 'ml-icon ml-canvas';
-  c.width = c.height = 40;
-  const g = c.getContext('2d')!;
-  g.scale(2, 2);
-  g.fillStyle = '#d8dde3'; g.strokeStyle = '#000'; g.lineWidth = 1.5;
-  g.beginPath(); g.arc(10, 10, 8.5, 0, Math.PI * 2); g.fill(); g.stroke();
-  handset(g, 10, 10.6, 5.3, '#111');
-  return c;
-}
-
-function house(): HTMLElement {
-  const s = document.createElement('span');
-  s.className = 'ml-icon ml-house';
-  return s;
 }
