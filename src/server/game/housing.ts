@@ -98,7 +98,7 @@ export class HousingMarket {
   /** Someone buys the home and moves in: true if anyone could. */
   private moveIn(h: Household, rng: Rng): boolean {
     const price = h.sale!.price, means = meansFor(price);
-    const busy = (r: Resident) => r.deceased || !outAlone(r) || r.job?.role || r.occupiedLot !== undefined || r.walk ||
+    const busy = (r: Resident) => r.deceased || !outAlone(r) || r.job?.role || r.side || r.occupiedLot !== undefined || r.walk ||
       r.commuteVin || r.pickupVin || this.street.live(r);
     // Leaving home: a flatmate, or a grown child, who can afford it.
     const leavers = this.census.residents.filter(r => (r.role === 'roommate' || r.role === 'child') && !busy(r) &&

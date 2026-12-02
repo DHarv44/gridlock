@@ -21,7 +21,15 @@ for (const resident of census.residents) {
   if (!job) continue;
   used.set(job.lot, (used.get(job.lot) ?? 0) + 1);
   assert.equal(scheduledLot(census, resident, (job.start + job.duration - 1) % 1440), job.lot);
-  assert.equal(scheduledLot(census, resident, (job.start + job.duration) % 1440), home.lot);
+  // After work: home, or off to their second job (never there before the first is done).
+  const side = resident.side;
+  const after = scheduledLot(census, resident, (job.start + job.duration) % 1440);
+  assert.ok(after === home.lot || (side && after === side.lot), 'home or the second job after work');
+  if (side) {
+    used.set(side.lot, (used.get(side.lot) ?? 0) + 1);
+    assert.equal(scheduledLot(census, resident, (side.start + side.duration - 1) % 1440), side.lot);
+    assert.equal(scheduledLot(census, resident, (job.start + 1) % 1440), job.lot, 'at the first job in its shift');
+  }
 }
 for (const [lot, staff] of used) assert.ok(staff <= sites.get(lot)!.jobs);
 // Families: every household has a head; children live with a parent; nobody under 18 works.

@@ -39,9 +39,14 @@ export function professionsAt(city: City, lotId: number): ProfessionSpec[] {
 export const professionOf = (r: Resident): ProfessionSpec | undefined =>
   r.profession === undefined ? undefined : PROFESSIONS.find(p => p.id === r.profession);
 
-/** What a resident is, in a word or two: their job's title, else their profession's (Retired). */
-export const residentTitle = (r: Resident | undefined): string | undefined =>
-  r && (r.job?.title ?? (r.job?.role === 'clerk' ? 'Clerk' : undefined) ?? professionOf(r)?.title);
+/** What a resident is, in a word or two: their job's title (and their second job's), else their
+ *  profession's (Retired). */
+export const residentTitle = (r: Resident | undefined): string | undefined => {
+  if (!r) return undefined;
+  const first = r.job?.title ?? (r.job?.role === 'clerk' ? 'Clerk' : undefined) ?? professionOf(r)?.title;
+  const second = r.side?.title;
+  return first && second ? first + ' & ' + second : first ?? second;
+};
 
 /** The name shown over someone (the aim label): who they are and what they do. */
 export function shownName(name: string, r: Resident | undefined): string {

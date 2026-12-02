@@ -64,7 +64,41 @@ export interface Resident {
   /** Their death has been mourned: the household's moved on (lifeEvents.ts). */
   mourned?: boolean;
   /** `firm`: the business at the workplace they're on the books of (firms.ts). */
-  job: { lot: number; start: number; duration: number; role?: 'clerk' | 'service'; post?: string; title?: string; travelMinutes?: number; firm?: number } | null;
+  job: Job | null;
+  /** A second job, on a shift at least an hour clear of the first (serviceRoster.ts: a club's
+   *  dancer who works days in an office). */
+  side?: Job | null;
+}
+
+export interface Job { lot: number; start: number; duration: number; role?: 'clerk' | 'service'; post?: string; title?: string; travelMinutes?: number; firm?: number }
+
+/** Whether `minutes` (time of day) falls in a job's shift, or (`trip`) the trip there just before it. */
+const onShift = (job: Job, minutes: number, trip = true) => {
+  const lead = trip ? job.travelMinutes ?? 0 : 0;
+  return (minutes - job.start + lead + 1440) % 1440 < job.duration + lead;
+};
+
+/** The job a resident's at (or on the way to) at `minutes`: the one whose shift it is (never leaving
+ *  one early for the other), else their second job if they're on the way to it, else their first. */
+export const activeJob = (r: Resident, minutes: number): Job | null => {
+  if (!r.side) return r.job;
+  if (onShift(r.side, minutes, false)) return r.side;
+  if (r.job && onShift(r.job, minutes, false)) return r.job;
+  return onShift(r.side, minutes) ? r.side : r.job;
+};
+
+/** The staff post (a counter, a service post) a resident's working or heading to at `minutes`. */
+export const staffJob = (r: Resident, minutes: number): Job | undefined => {
+  const job = activeJob(r, minutes);
+  return job?.role ? job : undefined;
+};
+
+/** Whether two jobs' shifts come within an hour of each other (time to get from one to the other). */
+export function shiftsClash(a: Job, b: Job): boolean {
+  const GAP = 60;
+  const span = (j: Job) => [j.start - GAP, j.duration + 2 * GAP];
+  const [a0, al] = span(a), [b0, bl] = span(b);
+  return ((b0 - a0) % 1440 + 1440) % 1440 < al || ((a0 - b0) % 1440 + 1440) % 1440 < bl;
 }
 
 export interface Census {
@@ -134,9 +168,8 @@ export const canWork = (r: Resident): boolean => !r.deceased && !r.job && (r.age
 
 /** Scheduled destination, including shifts spanning midnight. No offscreen tick is required. */
 export function scheduledLot(census: Census, resident: Resident, minutes: number): number {
-  const job = resident.job;
   // Counter staff travel before clock-in so the outgoing clerk can leave at shift end.
-  const lead = job?.travelMinutes ?? 0;
-  if (job && (minutes - job.start + lead + 1440) % 1440 < job.duration + lead) return job.lot;
+  const job = activeJob(resident, minutes);
+  if (job && onShift(job, minutes)) return job.lot;
   return hauntAt(resident, minutes) ?? census.households[resident.household - 1].lot;
 }

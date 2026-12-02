@@ -16,7 +16,7 @@ import { assignFamilyNames } from './familyNames';
 import type { Census, Resident } from './census';
 import { workingShift } from '../../shared/shopHours';
 import { hireClerk, type ShopCounter } from './shopStaff';
-import { outAlone, scheduledLot } from './census';
+import { activeJob, outAlone, scheduledLot, staffJob as staffAt } from './census';
 import { householdCar } from './professions';
 import { onTheWay, setTravelTimes, TransitIndex } from './transit';
 import { setHabits } from './habits';
@@ -102,6 +102,7 @@ export class ResidentPool {
       const home = census.households[resident.household - 1].lot;
       this.index(resident, home);
       if (resident.job && resident.job.lot !== home) this.index(resident, resident.job.lot);
+      if (resident.side && resident.side.lot !== home) this.index(resident, resident.side.lot);
       if (resident.haunt) this.index(resident, resident.haunt.lot);
     }
   }
@@ -119,7 +120,7 @@ export class ResidentPool {
   nearby(x: number, y: number, eligible?: (r: Resident) => boolean, travelling = false): Resident | undefined {
     const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
     const candidates: Resident[] = [];
-    const free = (r: Resident) => !r.job?.role && !r.deceased && outAlone(r) && r.occupiedLot === undefined && !this.walking.has(r) &&
+    const free = (r: Resident) => !staffAt(r, this.w.gameMinutes) && !r.deceased && outAlone(r) && r.occupiedLot === undefined && !this.walking.has(r) &&
       !this.w.peds.has(this.active.get(r.id) ?? 0) && (!eligible || eligible(r));
     const minutes = this.w.gameMinutes;
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
@@ -176,7 +177,9 @@ export class ResidentPool {
         scheduledLot(this.census, r, this.w.gameMinutes) === r.walk.lot) return;
     const target = scheduledLot(this.census, r, w.gameMinutes);
     const continuing = r.walk?.lot === target;
-    const pos = r.walk && !r.deceased && (continuing || r.job?.role) ? walkPosition(w, r.walk) : null;
+    // Staff (either job) walk between home and their post.
+    const staff = !!(r.job?.role || r.side?.role);
+    const pos = r.walk && !r.deceased && (continuing || staff) ? walkPosition(w, r.walk) : null;
     if (pos && !continuing) {
       const goal = footDestination(w, target);
       if (goal.indoors) goal.entrance = this.indoorPosition(goal, r);
@@ -187,7 +190,7 @@ export class ResidentPool {
       }
     }
     if (!pos) {
-      if (!r.deceased && r.walk && (r.job?.role || continuing)) {
+      if (!r.deceased && r.walk && (staff || continuing)) {
         r.occupiedLot = r.walk.lot;
         this.occupants.add(r);
       }
@@ -195,7 +198,7 @@ export class ResidentPool {
       this.walking.delete(r);
       return;
     }
-    if (!r.job?.role && w.peds.size >= Math.min(RULES.pedCap, w.players.size * RULES.pedCapPerPlayer)) return;
+    if (!staff && w.peds.size >= Math.min(RULES.pedCap, w.players.size * RULES.pedCapPerPlayer)) return;
     if (w.nearestPlayerDist2(pos.x, pos.y) > RULES.spawnRadius[1] ** 2 || w.map.isWater(pos.x, pos.y)) return;
     const probe = { ...pos };
     if (w.statics.resolveCircle(probe, 0.4)) return;
@@ -263,7 +266,7 @@ export class ResidentPool {
       const house = this.census.households[Number(car.owner.slice(6))-1];
       if (!house) continue;
       const members = this.census.residents.filter(r => r.household === house.id && !r.deceased && outAlone(r) &&
-        !this.live(r)?.duty && !(r.job?.role && scheduledLot(this.census, r, w.gameMinutes) === r.job.lot));
+        !this.live(r)?.duty && scheduledLot(this.census, r, w.gameMinutes) !== staffAt(r, w.gameMinutes)?.lot);
       members.sort((a,b) => Number(b.commuteVin === car.vin) - Number(a.commuteVin === car.vin));
       if (members.some(r => r.pickupVin === car.vin && w.peds.get(this.active.get(r.id) ?? 0)?.collectingVin === car.vin)) continue;
       const from = (r: Resident) => {
@@ -510,7 +513,8 @@ export class ResidentPool {
     if (old === undefined || r.deceased) { this.occupants.delete(r); return; }
     const target = scheduledLot(this.census, r, this.w.gameMinutes);
     const due = target !== old;
-    const staffJob = r.job?.role ? r.job : undefined;
+    // Staff walk to their posts: the post they're working or due at, else (heading home from it) either.
+    const staffJob = staffAt(r, this.w.gameMinutes);
     if (staffJob && !due && target === staffJob.lot && workingShift(staffJob.start, this.w.gameMinutes)) return;
     const householdCars = staffJob ? undefined : this.parking && this.w.registry.owned('house:' + r.household);
     const carNearby = due && householdCars && [...householdCars].some(car =>
@@ -553,8 +557,9 @@ export class ResidentPool {
   }
 
   private assign(ped: Ped, resident: Resident): void {
-    if (!resident.job || ped.duty) return;
-    if (resident.job.role === 'clerk' && ped.ai?.post && ped.ai.post === this.counters.get(resident.job.lot)?.interior.clerk) return;
+    const job = activeJob(resident, this.w.gameMinutes);
+    if (!job || ped.duty) return;
+    if (job.role === 'clerk' && ped.ai?.post && ped.ai.post === this.counters.get(job.lot)?.interior.clerk) return;
     const lot = scheduledLot(this.census, resident, this.w.gameMinutes);
     if (ped.commute?.lot === lot) return;
     if (ped.vehicle && (ped.busTrip || ped.railTrip)) return; // Finish the current ride before changing destinations.
@@ -565,10 +570,10 @@ export class ResidentPool {
     const previous = resident.occupiedLot ?? ped.arrivedAt ?? parked?.parkedLot;
     delete resident.occupiedLot;
     this.occupants.delete(resident);
-    const goal = resident.job.role && !ped.vehicle ? this.footGoal(lot) : this.goal(lot);
+    const goal = job.role && !ped.vehicle ? this.footGoal(lot) : this.goal(lot);
     ped.commute = goal.indoors ? { ...goal, entrance: this.indoorPosition(goal, resident) } : goal;
     ped.arrivedAt = undefined;
-    if (resident.job.role) return; // Staff are hired locally and walk to their shifts.
+    if (job.role) return; // Staff are hired locally and walk to their shifts.
     if (!ped.vehicle && !resident.walk && this.w.map.hasLot(previous) && previous !== lot) {
       if (this.parking) {
         // An unreported theft is only discovered when the household checks the bay.
@@ -673,8 +678,8 @@ export class ResidentPool {
 
   trackOccupant(r: Resident): void { this.occupants.add(r); }
 
-  indexHire(r: Resident): void {
-    this.index(r, r.job!.lot);
+  indexHire(r: Resident, lot: number): void {
+    this.index(r, lot);
     if (r.occupiedLot !== undefined) this.occupants.add(r);
   }
 

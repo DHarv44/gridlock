@@ -3,7 +3,7 @@ import { PEDS, SERVICES, SERVICE_CALLS, VEHICLES, WANTED, pedIndex, pedWith, veh
 import { SHIFT_LENGTH, SHOP_SHIFTS, workingShift } from '../../shared/shopHours';
 import { heavyImpound, impound } from '../../shared/world/impound';
 import { assignFamilyNames } from './familyNames';
-import { canWork, scheduledLot, type Census, type Resident } from './census';
+import { canWork, scheduledLot, shiftsClash, type Census, type Job, type Resident } from './census';
 import type { Ped } from './entities';
 import { footDestination } from './ai/commute';
 import { roomAt } from './ai/doors';
@@ -15,6 +15,8 @@ import type { World } from './world';
 export interface ServicePost {
   lot: number; key: string; title: string; arch: string;
   staff: (Resident | undefined)[];
+  /** Someone with a day job can take it as their second (not the emergency services, nor a seat). */
+  second: boolean;
 }
 export interface Unit {
   lot: number; kind: 'patrol' | 'medic' | 'fire' | 'reserve' | 'rounds'; model: string; posts: ServicePost[];
@@ -41,9 +43,10 @@ export class ServiceRoster {
   private nextReview = 0;
 
   constructor(private w: World, private census: Census) {
-    this.available = census.residents.filter(r => canWork(r) && !r.walk && !r.commuteVin && !r.pickupVin);
-    for (const r of census.residents) if (r.job?.role === 'service' && !r.deceased)
-      this.employees.set([r.job.lot, r.job.post, r.job.start].join('/'), r);
+    // Those free to work, and those with a day job who could take a second (hire() checks the shifts).
+    this.available = census.residents.filter(r => (canWork(r) || (r.job && !r.job.role && !r.side && !r.deceased)) && !r.walk && !r.commuteVin && !r.pickupVin);
+    for (const r of census.residents) for (const job of [r.job, r.side]) if (job?.role === 'service' && !r.deceased)
+      this.employees.set([job.lot, job.post, job.start].join('/'), r);
     const stations = (verb: string) => w.city.services.filter(p => SERVICES[p.spec].verb === verb);
     const police = stations('police'), bases = stations('military');
     const patrol = WANTED[0].squads[0].squad;
@@ -59,8 +62,10 @@ export class ServiceRoster {
         for (let n = 0; n < guard.count; n++) this.add(place.lot, 'guard/' + guard.archetype + '/' + n, title, guard.archetype);
       }
     }
+    // A room's people, called what they are: a security guard, a club's dancers and its bouncer.
     for (const interior of w.city.interiors) for (const [i, guard] of interior.guards.entries()) {
-      this.add(interior.place.lot, 'interior-guard/' + i, 'Security guard', guard.arch);
+      // The seated (a club's customers) are nobody's second job.
+      this.add(interior.place.lot, 'interior-guard/' + i, PEDS[pedIndex(guard.arch)].name, guard.arch, guard.pose !== 'sit');
     }
     for (const kind of ['medic', 'fire'] as const) {
       const call = SERVICE_CALLS[kind];
@@ -95,7 +100,7 @@ export class ServiceRoster {
       this.add(heavy.lot, 'tractor', 'Yard tractor operator', civilian);
     }
     const counts = new Map<number, number>();
-    for (const r of census.residents) if (r.job && !r.deceased) counts.set(r.job.lot, (counts.get(r.job.lot) ?? 0) + 1);
+    for (const r of census.residents) for (const job of [r.job, r.side]) if (job && !r.deceased) counts.set(job.lot, (counts.get(job.lot) ?? 0) + 1);
     const addresses = new Map(census.addresses.map(a => [a.lot, a]));
     for (const [lot, employed] of counts) {
       const address = addresses.get(lot);
@@ -105,13 +110,16 @@ export class ServiceRoster {
     this.assignBeats();
   }
 
-  private add(lot: number, key: string, title: string, arch: string) {
-    const post: ServicePost = { lot, key, title, arch, staff: [] };
+  private add(lot: number, key: string, title: string, arch: string, second = true) {
+    const post: ServicePost = { lot, key, title, arch, staff: [], second: second && !emergencyBehaviour(PEDS[pedIndex(arch)].behaviour) };
     const gender = PEDS[pedIndex(arch)].gender;
     for (const start of SHOP_SHIFTS.continuous) {
       let r = this.employees.get([lot, key, start].join('/'));
       // A post only one sex works, held by someone else (hired before it was): they're let go.
-      if (r && gender && r.identity?.gender !== gender) { r.job = null; r = undefined; }
+      if (r && gender && r.identity?.gender !== gender) { letGo(r, lot, key); r = undefined; }
+      // Hired before posts were called what they are: the post's title now.
+      const held = r && postJob(r, lot, key);
+      if (held) held.title = title;
       r ??= this.hire(post, start);
       if (r && !r.walk && r.occupiedLot === undefined) r.occupiedLot = scheduledLot(this.census, r, this.w.gameMinutes);
       post.staff.push(r);
@@ -124,16 +132,23 @@ export class ServiceRoster {
     const site = this.w.city.lots[post.lot].rect;
     // A post only one sex works (a club's dancers): only them.
     const gender = PEDS[pedIndex(post.arch)].gender;
+    // Anyone free to work, or (where the post allows) someone with a day job whose shift is well
+    // clear of this one: it's their second job.
+    const second = post.second;
+    const travel = (d: number) => Math.min(360, Math.ceil(d * 1.3 + 30));
     let nearest = -1, distance = Infinity;
     for (let i = 0; i < this.available.length; i++) {
       const r = this.available[i];
-      if (r.job || r.deceased || r.walk || r.pickupVin || r.commuteVin || this.pool?.live(r)) continue;
+      if (r.deceased || r.walk || r.pickupVin || r.commuteVin || this.pool?.live(r)) continue;
       if (gender && r.identity?.gender !== gender) continue;
       const home = this.census.households[r.household - 1].lot;
       if (home === post.lot) continue;
       const rect = this.w.city.lots[home].rect;
       const d = Math.hypot(rect.x0 + rect.x1 - site.x0 - site.x1, rect.y0 + rect.y1 - site.y0 - site.y1) / 2;
-      if (d < distance) { distance = d; nearest = i; }
+      if (d >= distance) continue;
+      if (r.job && (!second || r.side || r.job.role ||
+        shiftsClash(r.job, { lot: post.lot, start, duration: SHIFT_LENGTH, travelMinutes: travel(d) }))) continue;
+      distance = d; nearest = i;
     }
     let r: Resident;
     if (nearest >= 0) {
@@ -151,12 +166,10 @@ export class ServiceRoster {
       const rect = this.w.city.lots[household.lot].rect;
       distance = Math.hypot(rect.x0 + rect.x1 - site.x0 - site.x1, rect.y0 + rect.y1 - site.y0 - site.y1) / 2;
     }
-    r.job = {
-lot: post.lot, start, duration: SHIFT_LENGTH, role: 'service', post: post.key, title: post.title,
-      travelMinutes: Math.min(360, Math.ceil(distance * 1.3 + 30))
-};
+    const job: Job = { lot: post.lot, start, duration: SHIFT_LENGTH, role: 'service', post: post.key, title: post.title, travelMinutes: travel(distance) };
+    if (r.job) r.side = job; else r.job = job;
     r.occupiedLot = scheduledLot(this.census, r, this.w.gameMinutes);
-    this.pool?.indexHire(r);
+    this.pool?.indexHire(r, post.lot);
     return r;
   }
 
@@ -220,7 +233,7 @@ lot: post.lot, start, duration: SHIFT_LENGTH, role: 'service', post: post.key, t
       if (live?.dead && live.deadT < 120) return;
       const next = this.hire(post, SHOP_SHIFTS.continuous[i]);
       if (next) {
-        if (r) r.job = null;
+        if (r) letGo(r, post.lot, post.key);
         post.staff[i] = next;
       }
     });
@@ -266,12 +279,14 @@ lot: post.lot, start, duration: SHIFT_LENGTH, role: 'service', post: post.key, t
 
   release(p: Ped) {
     if (p.vehicle) unseatPed(this.w, p, true);
+    const key = p.duty;
     delete p.duty;
     if (p.ai) { p.ai.crew = p.ai.squad = 0; p.ai.post = null; p.ai.drive = null; }
     p.persistent = false;
     if (!p.resident || p.dead) return;
     const r = p.resident;
-    if (r.job) r.occupiedLot = r.job.lot;
+    const job = r.side?.post === key ? r.side : r.job;
+    if (job) r.occupiedLot = job.lot;
     delete p.commute; delete p.arrivedAt;
     // Workers leaving duty use civilian perception and equipment on the trip home.
     const at = { ...p.body };
@@ -281,4 +296,15 @@ lot: post.lot, start, duration: SHIFT_LENGTH, role: 'service', post: post.key, t
     this.pool.bind(r, walker);
     setTask(walker, 'wander');
   }
+}
+
+/** Which of a resident's jobs is this post (their first or their second), if either. */
+function postJob(r: Resident, lot: number, key: string): Job | undefined {
+  return [r.job, r.side].find((j): j is Job => !!j && j.role === 'service' && j.lot === lot && j.post === key);
+}
+
+/** Lets a resident go from a post: their second job goes, or their first (the second moving up). */
+function letGo(r: Resident, lot: number, key: string): void {
+  if (r.side && r.side === postJob(r, lot, key)) r.side = null;
+  else { r.job = r.side ?? null; r.side = null; }
 }

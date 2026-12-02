@@ -42,11 +42,12 @@ export function setHabits(city: City, census: Census): void {
 
 /** Whether an hour from `at` misses their shift and the trips either side of it. */
 function free(r: Resident, at: number): boolean {
-  const job = r.job;
-  if (!job) return true;
-  const lead = (job.travelMinutes ?? 0) + 30, from = job.start - lead, span = job.duration + 2 * lead;
-  const overlaps = (a: number) => ((a - from) % 1440 + 1440) % 1440 < span;
-  return !overlaps(at) && !overlaps(at + HABIT_MINUTES - 1);
+  return [r.job, r.side].every((job) => {
+    if (!job) return true;
+    const lead = (job.travelMinutes ?? 0) + 30, from = job.start - lead, span = job.duration + 2 * lead;
+    const overlaps = (a: number) => ((a - from) % 1440 + 1440) % 1440 < span;
+    return !overlaps(at) && !overlaps(at + HABIT_MINUTES - 1);
+  });
 }
 
 /** Where their habit has them at `minutes`, if anywhere. */

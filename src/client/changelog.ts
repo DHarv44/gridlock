@@ -9,6 +9,8 @@ export const CHANGELOG: ChangeEntry[] = [
     'The phone button (P, or LB on a controller) puts CarPal away and brings it back, like the phone on foot. It remembers which you left it.',
     'A call coming in brings CarPal up by itself, and it goes away again when the call ends.',
     'Strip clubs play rock, rap or country: The Eagle, Radio Bayhaven or New Country.',
+    'Strippers are Dancers now, and club door staff are Bouncers (they were all listed as security guards).',
+    'People can hold two jobs: an insurance clerk by day can dance at the club at night. Look at someone to see both.',
   ] },
   { id: 11, date: '2026-12-02', title: 'Music in the strip clubs, a proper mechanic', items: [
     'Strip clubs play music: the local station from that part of town, the same song a car radio outside is playing.',

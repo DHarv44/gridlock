@@ -170,11 +170,12 @@ export function inspectBuilding(w: World, census: Census, id: number, observer: 
   let employees = 0;
   for (const person of census.residents) {
     if (person.deceased) continue;
-    const household = residents.get(person.household), job = person.job;
-    if (!household && job?.lot !== id) continue;
+    // Their job here: their first, or their second.
+    const household = residents.get(person.household), job = person.job?.lot === id ? person.job : person.side?.lot === id ? person.side : undefined;
+    if (!household && !job) continue;
     const name = person.identity?.name ?? 'Resident #' + person.id;
     household?.push(name);
-    if (job?.lot !== id) continue;
+    if (!job) continue;
     employees++;
     const hours = formatGameTimeRange(job.start, job.start + job.duration);
     let shift = shifts.get(hours);
