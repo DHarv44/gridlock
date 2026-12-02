@@ -48,6 +48,7 @@ CHOSEN = [  # key, sound id (the page's address names the author: freesound.org/
     ("engine_crv", 369054),      # Honda CR-V idle, exterior: SUVs, pickups, vans (engine_suv)
     ("engine_maserati", 585215), # Maserati GranTurismo V8 idle: sports cars (engine_sport)
     ("engine_firebird", 157142), # 1975 Pontiac Firebird, free exhaust: muscle cars (engine_muscle)
+    ("hydrant", 637125),         # a fire hydrant flushing into the street: burst hydrants' gush
     ("phone_ring", 456433),      # Western Electric 500 bell: ringing payphones
     ("skid", 71739),             # Chrysler LHS hard cornering: tyre squeal loop
 ]

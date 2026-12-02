@@ -163,5 +163,10 @@
   "seconds": 1.492,
   "loop": true,
   "src": "skid"
+ },
+ "hydrant": {
+  "seconds": 4.309,
+  "loop": true,
+  "src": "hydrant"
  }
 }

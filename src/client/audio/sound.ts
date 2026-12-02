@@ -41,7 +41,7 @@ const VOICES: Record<string, { file: string; gain: number; vary?: number; gap?: 
   phone_ring: { file: 'phone_ring', gain: 0.4 },
 };
 const SIREN_GAIN = 0.3;
-/** A burst hydrant's rush of water: one loop at the nearest (ASSETS.md `hydrant`; silent till fetched). */
+/** A burst hydrant's rush of water: one loop at the nearest (ASSETS.md `hydrant`). */
 const GUSH_GAIN = 0.3;
 /** Tyres squealing in a slide: one loop that follows the hardest slide nearby (ASSETS.md `skid`). */
 const SKID_GAIN = 0.32;

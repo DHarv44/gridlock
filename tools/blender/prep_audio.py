@@ -56,6 +56,7 @@ JOBS = {
     "engine_diesel": {"src": "engine_diesel", "mode": "loop", "max": 3.0},
     "engine_bike": {"src": "engine_bike", "mode": "loop", "max": 3.0},
     "skid": {"src": "skid", "mode": "loop", "max": 1.4, "span": (5.3, 7.0)},  # the loudest, steadiest squeal
+    "hydrant": {"src": "hydrant", "mode": "loop", "max": 4.0},  # the steadiest stretch of the flow
 }
 
 
