@@ -4,6 +4,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 31, date: '2026-12-02', title: 'Your car drives up to you', items: [
+    'When you call your car, a valet drives it over from a few streets away and parks it near you, then walks off.',
+    'You can watch it come: a blue waypoint on the map and radar sits on the car, with the road it\'s taking.',
+    'Move on while it\'s coming and it heads for a space near where you are now.',
+  ] },
   { id: 30, date: '2026-12-02', title: 'Car insurance', items: [
     'New Insurance app on your phone: insure each car you own with Anchor Mutual for a one-off premium (a tenth of its price).',
     'If an insured car is destroyed, claim it in the app. You pay the excess and the replacement is ready a minute later, to call from the Cars app. It stays insured.',

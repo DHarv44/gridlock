@@ -1,22 +1,21 @@
 // Having your car brought to you (the call button on foot, or the phone's Cars app): one of your own
-// road vehicles, wherever it's parked or stored, is dropped off in a parking space near you a little
-// later. Not one someone's in, that's wrecked, burning or being towed, and not while you're wanted.
+// road vehicles, wherever it's parked or stored, is driven up by a valet to a parking space near you
+// (systems/valet.ts), and you can watch it come on the map. Where no road or space can be found it's
+// just dropped off a little later. Not one someone's in, that's wrecked, burning or being towed, and
+// not while you're wanted.
 import { VEHICLES } from '../../../shared/packs';
-import { emptyControls, newBody } from '../../../shared/sim/physics';
-import { parkingFits } from '../ai/parking';
 import { removeVehicle, spawnVehicle } from '../factory';
 import type { Player } from '../entities';
 import type { Registration } from '../vehicleRegistry';
 import type { World } from '../world';
+import { freeSpace, placeCar, startValet, stepValet, type Valet, valetAt } from './valet';
 
-/** Seconds from the call till it's there; seconds before you can call again. */
+/** Seconds till a car that isn't driven up is left for you; seconds before you can call again. */
 const ON_ITS_WAY = 12, AGAIN = 30;
-/** It's dropped off in a space this far from you (m), the nearest free one. */
-const NEAR = 10, FAR = 90;
 /** Already this close: it's just there, no need to bring it. */
 const HERE = 40;
 
-interface Order { pl: Player; vin: string; at: number }
+interface Order { pl: Player; vin: string; at: number; valet?: Valet }
 const orders = new WeakMap<World, Order[]>();
 
 /** Free to be moved: not taken, held, towed, wrecked, burning or with anyone in it. */
@@ -69,50 +68,43 @@ export function callCar(w: World, pl: Player, model?: number): void {
   const r = free.find((x) => x.vin === last) ?? free[0];
   if (!r) { say('Your car is in use, wrecked or being towed.'); return; }
   const at = w.registry.location(r), pos = w.pedPos(p);
-  if (!r.stored && Math.hypot(at.x - pos.x, at.y - pos.y) < HERE && w.registry.liveVehicle(r.vin)) { say(`Your ${VEHICLES.find((s) => s.id === r.model)!.name} is right here.`); return; }
+  const name = VEHICLES.find((s) => s.id === r.model)!.name;
+  if (!r.stored && Math.hypot(at.x - pos.x, at.y - pos.y) < HERE && w.registry.liveVehicle(r.vin)) { say(`Your ${name} is right here.`); return; }
   const list = orders.get(w) ?? [];
-  list.push({ pl, vin: r.vin, at: w.time + ON_ITS_WAY });
+  const valet = startValet(w, pl, r, pos) ?? undefined;
+  list.push({ pl, vin: r.vin, at: w.time + ON_ITS_WAY, valet });
   orders.set(w, list);
   pl.callT = w.time + AGAIN;
-  say(`Your ${VEHICLES.find((s) => s.id === r.model)!.name} is on its way.`);
+  say(valet ? `Your ${name} is on its way. Watch for it on the map.` : `Your ${name} is on its way.`);
 }
 
-/** Each tick: drops off the cars whose time is up, in a space near whoever called them. */
+/** Each tick: valets driving up, and cars dropped off whose time is up. */
 export function updateDeliveries(w: World): void {
   const list = orders.get(w);
   if (!list?.length) return;
   orders.set(w, list.filter((o) => {
-    if (w.time < o.at) return true;
     const r = w.registry.find(o.vin), p = w.peds.get(o.pl.pid);
+    if (o.valet) {
+      if (!r || !w.players.has(o.pl.id)) return false;
+      const step = stepValet(w, o.pl, r, o.valet);
+      if (step === 'parked') w.notify('info', `Your ${VEHICLES.find((s) => s.id === r.model)!.name} is parked nearby.`, o.pl);
+      return step === 'going';
+    }
+    if (w.time < o.at) return true;
     if (!r || !p || !w.players.has(o.pl.id) || !canDeliver(w, r)) return false;
-    if (!dropOff(w, o.pl, r, w.pedPos(p))) w.notify('info', "There's nowhere to leave your car near you.", o.pl);
+    const bay = freeSpace(w, r, w.pedPos(p));
+    if (!bay) { w.notify('info', "There's nowhere to leave your car near you.", o.pl); return false; }
+    const car = placeCar(w, o.pl, r, bay);
+    r.at = { x: car.body.x, y: car.body.y };
+    r.parked = { ...r.at };
+    r.angle = car.body.angle;
+    w.notify('info', `Your ${VEHICLES.find((s) => s.id === r.model)!.name} is parked nearby.`, o.pl);
     return false;
   }));
 }
 
-function dropOff(w: World, pl: Player, r: Registration, pos: { x: number; y: number }): boolean {
-  const spec = VEHICLES.find((s) => s.id === r.model)!;
-  const spaces = w.city.parking
-    .map((s) => ({ s, d: Math.hypot(s.x - pos.x, s.y - pos.y) }))
-    .filter((c) => c.d > NEAR && c.d < FAR)
-    .sort((a, b) => a.d - b.d);
-  for (const { s } of spaces) {
-    const pose = newBody(s.x, s.y, s.angle);
-    if (w.statics.resolveObb(pose, spec.length / 2, spec.width / 2) || !parkingFits(w, spec, pose, r, undefined, true)) continue;
-    w.registry.clearParking(r);
-    const car = w.registry.show(r);
-    Object.assign(car.body, pose);
-    car.trailer = car.turret = pose.angle;
-    car.ctl = emptyControls();
-    car.spot = -1;
-    car.owner = pl.id;
-    car.persistent = true;
-    r.at = { x: pose.x, y: pose.y };
-    r.parked = { ...r.at };
-    r.angle = pose.angle;
-    pl.garageCar = car.id;
-    w.notify('info', `Your ${spec.name} is parked nearby.`, pl);
-    return true;
-  }
-  return false;
+/** Your car on its way to you, where it is (the map shows it coming). */
+export function carComing(w: World, pl: Player): { x: number; y: number } | null {
+  const o = (orders.get(w) ?? []).find((x) => x.pl === pl && x.valet);
+  return o?.valet ? valetAt(w, o.valet) : null;
 }

@@ -90,6 +90,8 @@ import { Predictor } from './predict';
 import { QualityGovernor } from './quality';
 
 const STEP = 1 / TICK_HZ;
+/** Your called car's waypoint on the map as it drives up. */
+const CAR_COLOR = '#4fc3ff';
 
 export class Game {
   private map: CityMap;
@@ -750,6 +752,7 @@ export class Game {
   /** Routes to riders' waypoints, by player id (re-planned as you go). */
   private mateRoutes = new Map<number, JobRoute>();
   private graveRoute?: JobRoute;
+  private carRoute?: JobRoute;
 
   /** Waypoints to draw: yours, and those of the other players riding in your vehicle, each in its
    *  owner's colour with a road route from where you are. */
@@ -772,6 +775,11 @@ export class Game {
     const gr = this.graveRoute ??= new JobRoute(this.map.city);
     gr.update(g ? { x: g[0], y: g[1] } : null, from);
     if (g) marks.push({ point: { x: g[0], y: g[1] }, route: gr.route, color: GRAVE_COLOR, grave: true });
+    // Your called car driving up to you, and the road it's coming by.
+    const cc = this.you?.cc;
+    const cr = this.carRoute ??= new JobRoute(this.map.city);
+    cr.update(cc ? { x: cc[0], y: cc[1] } : null, from);
+    if (cc) marks.push({ point: { x: cc[0], y: cc[1] }, route: cr.route, color: CAR_COLOR });
     return marks;
   }
 

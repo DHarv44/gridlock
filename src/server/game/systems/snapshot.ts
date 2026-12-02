@@ -18,6 +18,7 @@ import { STEAM_FROM } from './overheat';
 import { shownName } from '../professions';
 import { groundOf, isWayStrip, LEVEL_BAND } from '../../../shared/world/levels';
 import { weatherWire } from './weather';
+import { carComing } from './carDelivery';
 
 const a2 = (v: number) => Math.round(v * 100) / 100;
 
@@ -200,7 +201,14 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
     respawn: Math.max(0, a2(pl.respawnT)),
     rs: GANGS.map((g) => Math.round(pl.respect[g] ?? 0)),
     mt: objectiveOf(w, pl),
+    ...cc(w, pl),
   };
+}
+
+/** Your car on its way, for the map. */
+function cc(w: World, pl: Player): Pick<YouState, 'cc'> {
+  const at = carComing(w, pl);
+  return at ? { cc: [Math.round(at.x), Math.round(at.y)] } : {};
 }
 
 function objectiveOf(w: World, pl: Player): number[] | null {
