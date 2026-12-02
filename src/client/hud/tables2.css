@@ -134,3 +134,17 @@
 .dh { min-width: 22px; padding: 1px 4px; border-radius: 4px; background: rgba(0,0,0,0.3); color: #f3ead2; font-size: 12px; font-weight: 700; text-align: center; }
 .dh.seven { background: #b3262c; color: #fff; }
 .ctop .dhist { flex: 0 1 auto; max-width: 40%; }
+
+/* An upright phone: the felt's name grows upward from above the middle however many lines it wraps
+   to, with its details below; the controls stack, moves full width over the bet sizing. */
+@media (max-aspect-ratio: 1/1) and (max-width: 600px) {
+  .felt-word { top: auto; bottom: 53%; padding: 0 14px; font-size: 28px; line-height: 1.1; }
+  .felt-line { top: 50%; padding: 0 14px; font-size: 14px; line-height: 1.3; }
+  /* Room for the line above to wrap once. */
+  .felt > .felt-note.at { top: calc(50% + 44px); padding: 0 14px; }
+  .tr-controls { flex-wrap: wrap; gap: 8px; padding: 8px 10px max(10px, env(safe-area-inset-bottom)); }
+  .tr-aux { flex-basis: 100%; max-height: 110px; }
+  .tr-main { flex: 1 1 100%; min-width: 0; flex-direction: column-reverse; align-items: stretch; gap: 8px; }
+  .tr-bar .tr-act { flex: 1; min-width: 0; min-height: 54px; font-size: 17px; }
+  .tr-group.size { width: auto; }
+}

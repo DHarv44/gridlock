@@ -257,6 +257,11 @@ button.danger { background: #8a2420; border-color: #8a2420; }
 .swatches .sw:hover { transform: scale(1.12); }
 .swatches .sw.on { outline: 2px solid var(--accent); outline-offset: 2px; }
 .swatches .sw.none { background: #1a1d22 linear-gradient(135deg, transparent 45%, #8a8f99 45%, #8a8f99 55%, transparent 55%); }
+/* A finger needs more than a mouse: bigger dots, further apart. */
+@media (pointer: coarse) {
+  .swatches { gap: 7px; }
+  .swatches .sw { width: 30px; height: 30px; }
+}
 .segmented { display: inline-flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
 .segmented .seg { border: none; border-radius: 0; padding: 6px 14px; font-size: 13px; background: #14171c; }
 .segmented .seg + .seg { border-left: 1px solid var(--line); }
