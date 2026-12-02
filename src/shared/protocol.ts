@@ -57,6 +57,7 @@ export type C2S =
   | { t: 'dial'; gang: string }           // ring a contact to ask for work
   | { t: 'talk'; ped: number }            // talk to someone you're standing next to
   | { t: 'rain'; ped: number }            // throw a bundle of bills at a dancer (make it rain)
+  | { t: 'sit' }                          // sit on the nearest free seat, or get up off yours
   | { t: 'callcar'; model?: number }      // have one of your cars (a vehicle type you own) brought to you
   | { t: 'cheat'; number: string }        // a number dialled on the phone's keypad (cheat codes)
   | { t: 'radio'; station: number }       // retune the radio of the car you're in (-1 off)

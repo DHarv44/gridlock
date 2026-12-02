@@ -14,7 +14,7 @@ import { addRoofStair } from './roofStairs';
 
 export type PropKind = 'counter' | 'shelf' | 'table' | 'booth' | 'bar' | 'rack' | 'desk' | 'stool' | 'dance' | 'bench' | 'bars'
   | 'lift' | 'stairs' | 'bed' | 'step' | 'stepDown' | 'rail' | 'nosing' | 'nosingDown' | 'piano' | 'slots'
-  | 'stage' | 'pole' | 'seat';
+  | 'stage' | 'pole' | 'seat' | 'couch';
 /** Not solid: drawn on the floor only. */
 export const FLAT_PROPS = new Set<PropKind>(['dance', 'stairs', 'step', 'stepDown', 'nosing', 'nosingDown']);
 /** Not solid, but drawn standing up from the floor: walked onto (a stage) or sat on (a seat). */

@@ -207,8 +207,9 @@ export class WorldView {
       v.root.scale.setScalar(1);
       setVesselOrder(v.root, 0);
     }
-    const isMe = own && own.pid === e.id && !own.vid;
-    const x = isMe ? own!.x : e.x, y = isMe ? own!.y : e.y, a = isMe ? own!.angle : e.angle;
+    // Sitting, you're where the seat has you, facing its way (server systems/seating.ts), not your aim.
+    const isMe = own && own.pid === e.id && !own.vid, mine = isMe && !(flags & PF.sit);
+    const x = mine ? own!.x : e.x, y = mine ? own!.y : e.y, a = mine ? own!.angle : e.angle;
     // Jump: a 0.5 s arc, started when the server says this ped is hopping.
     if (flags & PF.jump && v.hop <= 0) v.hop = 0.5;
     v.hop = Math.max(0, v.hop - dt);

@@ -522,7 +522,7 @@ export type InteriorLayout = 'shop' | 'diner' | 'club' | 'saloon' | 'warehouse' 
 
 /** Furniture a hand-made plan can place. `stage` and `seat` are walked over (drawn, not solid). */
 export type PlanPropKind = 'counter' | 'shelf' | 'table' | 'booth' | 'bar' | 'rack' | 'desk' | 'stool' | 'dance' | 'bench' | 'bars' | 'slots'
-  | 'stage' | 'pole' | 'seat';
+  | 'stage' | 'pole' | 'seat' | 'couch';
 /** How someone placed at a spot passes the time there: dancing on the spot, dancing on a pole half
  *  a metre behind the spot (placed facing away from it), or sitting. */
 export type PostPose = 'dance' | 'pole' | 'sit' | 'lap';

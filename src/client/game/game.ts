@@ -79,6 +79,7 @@ import { Ambience } from '../audio/ambience';
 import { VendorMusic } from '../audio/vendorMusic';
 import { VenueMusic, venueAt, venueStation } from '../audio/venueMusic';
 import { FaceTalk } from './faceTalk';
+import { SeatPrompt } from './seats';
 import { Interact } from './interact';
 import { Jobs } from './jobs';
 import { Predictor } from './predict';
@@ -117,6 +118,7 @@ export class Game {
   private phone: Phone;
   private talk: Talk;
   private faceTalk: FaceTalk;
+  private seats: SeatPrompt;
   private crosshair: Crosshair;
   private gas: GasStations;
   private interiors: Interiors;
@@ -194,6 +196,7 @@ export class Game {
     this.phone = new Phone(this.hud.root);
     this.talk = new Talk(this.hud.root, this.sound);
     this.faceTalk = new FaceTalk(this.store, this.talk);
+    this.seats = new SeatPrompt(city, this.store);
     this.crosshair = new Crosshair(this.hud.root);
     // A call on your cell: the handset shows who's on the line while they talk.
     this.talk.onLine = (who, via) => { if (via === 'cell') this.phone.line(who); };
@@ -346,6 +349,10 @@ export class Game {
         // One key for everything: a shop/property door (or the dealer lot) opens its menu,
         // otherwise get into the nearest car or out of this one.
         if (this.pane.isOpen) { this.pane.close(); break; }
+        // Seated: E makes it rain (or talks) if there's someone to, else gets you up. By a free seat it
+        // sits you down rather than throwing bills from where you stand (client/game/seats.ts).
+        if (this.seats.verb === 'stand' && !this.faceTalk.ped) { this.conn.send({ t: 'sit' }); break; }
+        if (!this.interact.current && this.seats.verb === 'sit' && (!this.faceTalk.ped || this.faceTalk.rain)) { this.conn.send({ t: 'sit' }); break; }
         if (!this.interact.current && this.faceTalk.serves) { this.serveAt(this.faceTalk.serves); break; }
         if (!this.interact.current && this.faceTalk.ped) { this.conn.send({ t: this.faceTalk.rain ? 'rain' : 'talk', ped: this.faceTalk.ped }); break; }
         if (!this.interact.current) { this.input.pressEnter(); break; }
@@ -671,7 +678,12 @@ export class Game {
     if (ring) this.conn.send({ t: 'job', booth: ring.id });
     // No door or counter here: someone to talk to, if they're the nearest thing (client/game/faceTalk.ts).
     const chat = spot || you.mode !== Mode.Foot ? null : this.faceTalk.find(own, own.alt + 2.9);
-    const prompt = this.pane.isOpen ? null : this.interact.promptText(spot, this.owners, this.profile) ?? chat;
+    // A seat to take, or get up off (client/game/seats.ts), as the action case weighs them.
+    const seat = you.mode !== Mode.Foot ? (this.seats.verb = null) : this.seats.find(own);
+    const prompt = this.pane.isOpen ? null
+      : this.seats.verb === 'stand' ? chat ?? seat
+      : this.seats.verb === 'sit' && !spot && (!chat || this.faceTalk.rain) ? seat
+      : this.interact.promptText(spot, this.owners, this.profile) ?? chat ?? seat;
     this.hud.setPrompt(prompt);
     // Touch: one chip for whatever the action would do now (the E prompt's place without its
     // district, someone to talk to, or getting in/out). Hidden while the phone has the screen.

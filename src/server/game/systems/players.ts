@@ -19,6 +19,7 @@ import type { Ped, Player, Vehicle } from '../entities';
 import { freeSeat, giveWeapon, seatPed, shoreBeside, spawnPed, unseatPed } from '../factory';
 import type { World } from '../world';
 import { stepPedBody, turnTurret } from './movement';
+import { checkSeat, holdSeat } from './seating';
 import { clearHeat, crime } from './wanted';
 
 export const JUMP_TIME = 0.5;
@@ -87,6 +88,7 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
   p.aimHeld = (btn & BTN.aim) !== 0;
   p.trigger = (btn & BTN.fire) !== 0;
   if (btn & BTN.enter) toggleVehicle(w, pl, p);
+  if (p.vehicle) p.sitAt = undefined;
   const v = p.vehicle ? w.vehicles.get(p.vehicle) : undefined;
   if (btn & (BTN.next | BTN.prev)) {
     if (v && p.seat === 0 && v.spec.weapons && v.spec.weapons.length > 1) v.vw = (v.vw + 1) % v.spec.weapons.length;
@@ -113,6 +115,9 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
   } else {
     // A whistle for your horse where there are horses; elsewhere your car is brought to you.
     if (btn & BTN.call) { if (VEHICLES.some((s) => s.comesWhenCalled)) callMount(w, pl); else callCar(w, pl); }
+    // On a seat (systems/seating.ts) you stay on it till you move off.
+    checkSeat(w, p, mx, my, (btn & BTN.jump) !== 0);
+    if (p.sitAt) { holdSeat(p); tickWeapon(p, dt); tryFire(w, p); return; }
     p.ctl.mx = mx; p.ctl.my = my;
     // GTA2 jump: a short hop at running speed; cars pass under you while airborne.
     p.jumpT = Math.max(0, p.jumpT - dt);

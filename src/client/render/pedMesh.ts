@@ -17,6 +17,8 @@ import { type HoldInfo, holdInfo, makePose, type Pose, weaponPose } from './weap
 const S = WORLD.pedScale ?? 1.55;
 /** A ped model's own scale, for anything sizing a ped relative to life (riders, seats). */
 export const PED_S = S;
+/** Hip to knee, in the model's own (life-size) metres. */
+const KNEE = 0.42;
 
 function cbox(w: number, h: number, d: number, x: number, y: number, z: number, color: string): THREE.BufferGeometry {
   const g = new THREE.BoxGeometry(w * S, h * S, d * S).translate(x * S, y * S, z * S).toNonIndexed();
@@ -61,7 +63,9 @@ export interface PedView {
   dispose(): void;
   root: THREE.Group;
   body: THREE.Group;
+  /** Thighs, hung from the hips; each shin (with its foot) hangs from its knee, bending back (z < 0). */
   legL: THREE.Mesh; legR: THREE.Mesh;
+  shinL: THREE.Mesh; shinR: THREE.Mesh;
   /** Upper arms, hung from the shoulders; each forearm (with its hand) hangs from its elbow. */
   armL: THREE.Mesh; armR: THREE.Mesh;
   foreL: THREE.Mesh; foreR: THREE.Mesh;
@@ -161,7 +165,9 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
     for (const piece of visibleHair(style, !!hat)) parts.push(cbox(...piece, hair));
     return parts;
   });
-  const legGeo = cached(`l:${legs}:${feet}`, () => [cbox(0.17, 0.78, 0.17, 0, -0.39, 0, legs), cbox(0.25, 0.09, 0.16, 0.04, -0.82, 0, feet)]);
+  // Each leg a thigh, and the shin and foot hung from its knee (KNEE down).
+  const legGeo = cached(`l:${legs}`, () => [cbox(0.17, KNEE + 0.02, 0.17, 0, -KNEE / 2, 0, legs)]);
+  const shinGeo = cached(`s:${legs}:${feet}`, () => [cbox(0.16, 0.78 - KNEE, 0.16, 0, -(0.78 - KNEE) / 2, 0, legs), cbox(0.25, 0.09, 0.16, 0.04, 0.04 - (0.86 - KNEE), 0, feet)]);
   const armGeo = cached(`u:${shirt}`, () => [cbox(0.13, UPPER + 0.02, 0.13, 0, -UPPER / 2, 0, shirt)]);
   const foreGeo = cached(`f:${shirt}:${skin}`, () => [cbox(0.12, FORE - 0.06, 0.12, 0, -(FORE - 0.06) / 2, 0, shirt), cbox(0.11, 0.13, 0.11, 0, -FORE, 0, skin)]);
   const root = new THREE.Group();
@@ -176,6 +182,14 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
   mesh(bodyGeo);
   const legL = mesh(legGeo), legR = mesh(legGeo);
   legL.position.set(0, 0.86 * S, -0.11 * S); legR.position.set(0, 0.86 * S, 0.11 * S);
+  const shin = (leg: THREE.Mesh) => {
+    const m = new THREE.Mesh(shinGeo.geometry, mat);
+    m.castShadow = true;
+    m.position.set(0, -KNEE * S, 0);
+    leg.add(m);
+    return m;
+  };
+  const shinL = shin(legL), shinR = shin(legR);
   const armL = mesh(armGeo), armR = mesh(armGeo);
   armL.position.copy(SHOULDER_L).multiplyScalar(S); armR.position.copy(SHOULDER_R).multiplyScalar(S);
   const forearm = (arm: THREE.Mesh) => {
@@ -196,8 +210,8 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
   body.add(pack);
   const build = look.build ?? 1;
   body.scale.set(build, 1, build);
-  const parts = [bodyGeo, legGeo, armGeo, foreGeo];
-  return { root, body, legL, legR, armL, armR, foreL, foreR, gun, pack, weapon: -1, phase: (h % 100) / 16, deadT: 0, hop: 0,
+  const parts = [bodyGeo, legGeo, shinGeo, armGeo, foreGeo];
+  return { root, body, legL, legR, shinL, shinR, armL, armR, foreL, foreR, gun, pack, weapon: -1, phase: (h % 100) / 16, deadT: 0, hop: 0,
     dispose() { root.removeFromParent(); for (const part of parts.splice(0)) release(part); } };
 }
 
@@ -243,6 +257,7 @@ export function ridePed(v: PedView, lean: number, aiming: boolean): void {
   b.rotation.set(0, 0, -lean);
   v.legL.rotation.z = v.legR.rotation.z = 1.3 + lean * 0.6;
   v.legL.rotation.x = -0.12; v.legR.rotation.x = 0.12;
+  v.shinL.rotation.set(0, 0, -1.25); v.shinR.rotation.set(0, 0, -1.25); // shins down to the pegs
   relax(v.armL, v.foreL); relax(v.armR, v.foreR);
   v.armL.rotation.set(0.25, 0, 1.0 + lean * 0.8);
   v.armR.rotation.set(-0.25, 0, 1.0 + lean * 0.8);
@@ -314,6 +329,7 @@ export function animatePed(v: PedView, dt: number, speed: number, aiming: boolea
     b.rotation.set(0, 0, -Math.PI / 2 * v.deadT);
     b.position.y = 0.3 * v.deadT;
     v.legL.rotation.z = v.legR.rotation.z = 0;
+    v.shinL.rotation.set(0, 0, 0); v.shinR.rotation.set(0, 0, 0);
     v.armL.rotation.z = 0.5; v.armR.rotation.z = -0.3;
     gunInHand(v, 0);
     return;
@@ -326,6 +342,12 @@ export function animatePed(v: PedView, dt: number, speed: number, aiming: boolea
   const swing = Math.min(1, speed / 2) * 0.7;
   const s = Math.sin(v.phase) * swing;
   v.legL.rotation.z = s; v.legR.rotation.z = -s;
+  // Each knee bends as its leg swings through from behind.
+  const knee = swing / 0.7;
+  v.shinL.rotation.set(0, 0, -knee * (0.1 + 0.9 * Math.max(0, -Math.sin(v.phase - 0.7))));
+  v.shinR.rotation.set(0, 0, -knee * (0.1 + 0.9 * Math.max(0, Math.sin(v.phase - 0.7))));
+  // Kneeling at work (a medic over someone): one knee down, the other foot planted.
+  if (busy) { v.legL.rotation.z = 1.2; v.shinL.rotation.z = -1.5; v.legR.rotation.z = -0.2; v.shinR.rotation.z = -1.35; }
   // Arms swing with the stride, each elbow bending more as it comes forward.
   v.armL.rotation.z = -s; v.armR.rotation.z = s;
   v.foreL.rotation.z = 0.12 + Math.max(0, -s) * 0.6; v.foreR.rotation.z = 0.12 + Math.max(0, s) * 0.6;

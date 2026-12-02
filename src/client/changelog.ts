@@ -4,6 +4,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 26, date: '2026-12-02', title: 'Take a seat', items: [
+    'Chairs, stools, couches and booths can be sat on: stand by a free one and press E. Move to get up again.',
+    'Sitting at the stage you can still make it rain.',
+    'The strip clubs have couches now, and the Velvet Room\'s seats sit a little further back from the stage.',
+    'Furniture is built properly: tables stand on a post, chairs and stools have legs, couches and booths have backs, and stages have a lip. Seated legs go under a table instead of through it.',
+    'Everyone has knees now, so sitting, kneeling and dancing look right.',
+  ] },
   { id: 25, date: '2026-12-02', title: 'Dancers dance better', items: [
     'Dancers flow from one move into the next instead of stopping to stand still between them, and everyone in the club keeps the same beat.',
     'New moves on the stage: a strut round her spot, floor work on her knees, and a hair flip.',

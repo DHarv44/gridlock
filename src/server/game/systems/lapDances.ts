@@ -109,7 +109,7 @@ export class LapDances {
   private start(dancer: Ped, customer: Ped, room: Interior, seconds: number): void {
     const home = dancer.ai!.post!;
     // In front of them: the way a seated customer faces, or a player's own facing.
-    const facing = customer.ai?.post?.angle ?? customer.body.angle;
+    const facing = customer.ai?.post?.angle ?? customer.sitAt?.angle ?? customer.body.angle;
     const x = customer.body.x + Math.cos(facing) * IN_FRONT, y = customer.body.y + Math.sin(facing) * IN_FRONT;
     dancer.ai!.post = { x, y, angle: Math.atan2(customer.body.y - y, customer.body.x - x), pose: 'lap' };
     this.laps.push({ dancer, home, customer, until: this.w.time + seconds, room });

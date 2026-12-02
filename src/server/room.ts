@@ -9,6 +9,7 @@ import { removeVehicle, unseatPed } from './game/factory';
 import { Missions } from './game/missions/engine';
 import { faceTalk } from './game/systems/faceTalk';
 import { makeItRain } from './game/systems/makeItRain';
+import { toggleSit } from './game/systems/seating';
 import { dial } from './game/systems/cheats';
 import { Cell, newCell } from './game/missions/cell';
 import { Business } from './game/systems/business';
@@ -389,6 +390,11 @@ export class Room {
       case 'callcar': {
         const model = Number(msg.model);
         callCar(this.world, pl, Number.isInteger(model) && model >= 0 ? model : undefined);
+        break;
+      }
+      case 'sit': {
+        const err = toggleSit(this.world, pl);
+        if (err) pl.send({ t: 'msg', kind: 'info', text: err } satisfies S2C);
         break;
       }
       case 'rain': {

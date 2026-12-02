@@ -6,7 +6,8 @@
 //
 // The rig (render/pedMesh.ts): the body turns on y, leans sideways on x and bends forward on z
 // (negative) or arches back (positive); a leg or arm on z swings forward (an arm up past 1.6 is
-// overhead), on x out to the side; a forearm on z bends at the elbow.
+// overhead), on x out to the side; a forearm on z bends at the elbow, a shin on z (negative) at the
+// knee.
 import * as THREE from 'three';
 import { POLE_L, POLE_R, reach, SHOULDER_L, SHOULDER_R } from './armIk';
 import type { PedView } from './pedMesh';
@@ -61,6 +62,7 @@ const drop: Move = (v, b) => {
   v.body.position.y = -0.42 * low;
   v.body.rotation.x = 0.1 * Math.sin(b * HALF);
   v.legL.rotation.set(0.45 * low, 0, 1.25 * low); v.legR.rotation.set(-0.45 * low, 0, 1.25 * low);
+  v.shinL.rotation.z = v.shinR.rotation.z = -1.7 * low;
   v.armL.rotation.set(0.15 * low, 0, 0.5 * low + 2.4 * (1 - low)); v.armR.rotation.set(-0.15 * low, 0, 0.5 * low + 2.4 * (1 - low));
   v.foreL.rotation.z = v.foreR.rotation.z = 0.6;
 };
@@ -68,10 +70,12 @@ const drop: Move = (v, b) => {
 /** Down on her knees, arching back and rolling forward, hands running up over her head and down. */
 const kneel: Move = (v, b) => {
   const r = Math.sin(b * BAR);
-  v.body.position.y = -0.46;
+  // Knees on the floor (the thighs straight down from the hips), shins flat out behind.
+  v.body.position.y = -0.62;
   v.body.rotation.z = 0.12 + 0.24 * r;
   v.body.rotation.x = 0.08 * Math.sin(b * HALF);
-  v.legL.rotation.set(0.12, 0, -1.2); v.legR.rotation.set(-0.12, 0, -1.2);
+  v.legL.rotation.set(0.12, 0, -0.12 - 0.24 * r); v.legR.rotation.set(-0.12, 0, -0.12 - 0.24 * r);
+  v.shinL.rotation.z = v.shinR.rotation.z = -1.45;
   v.armL.rotation.set(-0.3, 0, 1.9 + 0.9 * r); v.armR.rotation.set(0.3, 0, 1.9 + 0.9 * r);
   v.foreL.rotation.z = v.foreR.rotation.z = 0.9 - 0.5 * r;
 };
@@ -84,6 +88,7 @@ const shake: Move = (v, b) => {
   v.body.rotation.x = 0.12 * sh;
   v.body.position.y = -0.1 + 0.03 * Math.abs(sh);
   v.legL.rotation.z = v.legR.rotation.z = 0.3;
+  v.shinL.rotation.z = v.shinR.rotation.z = -0.45;
   v.armL.rotation.z = v.armR.rotation.z = 0.75;
   v.foreL.rotation.z = v.foreR.rotation.z = 0.3;
 };
@@ -123,6 +128,7 @@ const grind: Move = (v, b) => {
   v.body.rotation.x = 0.2 * g;
   v.body.position.y = -0.3 * (0.7 + 0.3 * Math.sin(b * HALF));
   v.legL.rotation.set(0.3, 0, 0.55); v.legR.rotation.set(-0.3, 0, 0.55);
+  v.shinL.rotation.z = v.shinR.rotation.z = -0.8;
   v.armL.rotation.z = v.armR.rotation.z = 0.8;
   v.foreL.rotation.z = v.foreR.rotation.z = 0.3;
 };
@@ -175,6 +181,7 @@ function grip(v: PedView, left: boolean, height: number, s: number): void {
 const spin: Move = (v, _b, u, s) => {
   around(v, Math.PI * 4 * smooth(u), POLE_D - 0.12, Math.PI / 2, 0.22 * Math.sin(Math.PI * u));
   v.legL.rotation.z = 1.1; v.legR.rotation.set(-0.2, 0, -0.35);
+  v.shinL.rotation.z = -1.4; v.shinR.rotation.z = -0.5;
   grip(v, true, 1.95, s);
   v.armR.rotation.set(-1.3, 0, 0.4);
 };
@@ -185,6 +192,7 @@ const slide: Move = (v, b, _u, s) => {
   around(v, 0, POLE_D - 0.22, 0, -0.45 * low);
   v.body.rotation.x = 0.08 * Math.sin(b * HALF);
   v.legL.rotation.set(0.55 * low, 0, 1.2 * low); v.legR.rotation.set(-0.55 * low, 0, 1.2 * low);
+  v.shinL.rotation.z = v.shinR.rotation.z = -1.6 * low;
   grip(v, true, 1.75 - 0.4 * low, s); grip(v, false, 1.95 - 0.4 * low, s);
 };
 
@@ -193,6 +201,7 @@ const fireman: Move = (v, _b, u, s) => {
   const e = smooth(u);
   around(v, Math.PI * 2 * e, POLE_D - 0.1, Math.PI / 2, 0.32 * Math.sin(Math.PI * u));
   v.legL.rotation.set(0.05, 0, 1.25); v.legR.rotation.set(-0.05, 0, 1.15);
+  v.shinL.rotation.z = -1.9; v.shinR.rotation.z = -1.8;
   grip(v, true, 2.05, s); grip(v, false, 1.55, s);
 };
 
@@ -201,6 +210,7 @@ const hook: Move = (v, b, u, s) => {
   around(v, Math.PI * smooth(u), POLE_D - 0.15, Math.PI / 2, 0);
   v.body.rotation.x = 0.45 + 0.05 * Math.sin(b * BAR);
   v.legL.rotation.set(-0.5, 0, 1.2);
+  v.shinL.rotation.z = -1.5; // hooked round the pole at the knee
   grip(v, true, 1.85, s);
   v.armR.rotation.set(-1.8, 0, 1.2); v.foreR.rotation.z = 0.2;
 };
@@ -220,6 +230,7 @@ const climb: Move = (v, _b, u, s) => {
   const up = smooth(u / 0.35);
   around(v, Math.PI * 2 * smooth((u - 0.3) / 0.7), POLE_D - 0.3, Math.PI, 0.9 * up);
   v.legL.rotation.set(0.5 * up, 0, 0.9 * up); v.legR.rotation.set(-0.5 * up, 0, 0.6 * up);
+  v.shinL.rotation.z = -1.3 * up; v.shinR.rotation.z = -0.9 * up;
   grip(v, true, 2.55 + 0.25 * up, s); grip(v, false, 2.2 + 0.25 * up, s);
 };
 
@@ -228,6 +239,7 @@ const perch: Move = (v, b, u, s) => {
   around(v, Math.PI * 0.75 * smooth(u), POLE_D - 0.3, Math.PI / 2, 1.15);
   v.body.rotation.z = 0.12 + 0.06 * Math.sin(b * BAR);
   v.legL.rotation.set(0.1, 0, 1.35); v.legR.rotation.set(-0.1, 0, 0.35);
+  v.shinL.rotation.z = -1.2; v.shinR.rotation.z = -0.6;
   grip(v, true, 2.9, s);
   v.armR.rotation.set(1.05, 0, 1.5 + 0.25 * Math.sin(b * SLOW)); v.foreR.rotation.z = 0.2;
 };

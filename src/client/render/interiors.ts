@@ -3,7 +3,8 @@
 import { markBuilding } from './buildingPicking';
 import * as THREE from 'three';
 import type { City } from '../../shared/world/cityTypes';
-import { FLAT_PROPS as FLAT, type Interior, type PropKind } from '../../shared/world/interiors';
+import type { Interior, PropKind } from '../../shared/world/interiors';
+import { furnitureParts, shaded } from './furniture';
 import { FLOOR_H, groundOf } from '../../shared/world/levels';
 import { INTERIOR_PLANS } from '../../shared/packs';
 import { WORLD } from '../../shared/world/worldSpec';
@@ -26,7 +27,7 @@ const MODERN_PROP: Record<PropKind, string> = {
   counter: '#6e5136', shelf: '#b9bdc2', table: '#7a5a3a', booth: '#a63a3a', bar: '#4a2a1a',
   rack: '#a9773d', desk: '#5f6368', stool: '#2a2a2a', dance: '#7a3aa0', bench: '#7a5a3a', bars: '#4a4e54',
   lift: '#8d949b', stairs: '#6d6a64', bed: '#d9d2c4', piano: '#1e1a18', slots: '#c9a227',
-  stage: '#2a2a30', pole: '#dfe3e8', seat: '#3a2a2a',
+  stage: '#2a2a30', pole: '#dfe3e8', seat: '#3a2a2a', couch: '#4a3a44',
   // Stairwells (world/stairs.ts): pale treads going up, dark ones going down, a steel rail between,
   // a bright nosing on every tread so the flights read from above.
   step: '#9c968b', stepDown: '#3a3733', rail: '#5d6166', nosing: '#f1ede4', nosingDown: '#77726a',
@@ -47,7 +48,7 @@ const OLD_PROP: Record<PropKind, string> = {
   counter: '#5a3a22', shelf: '#7a5a3a', table: '#6a4a2e', booth: '#5a3e26', bar: '#4a2a16',
   rack: '#8a6a40', desk: '#5a3e26', stool: '#3e2a1a', dance: '#9a7650', bench: '#6a4a2e', bars: '#3a3836',
   lift: '#6a4a2e', stairs: '#6a4a2e', bed: '#cfc2a2', piano: '#2a1c14', slots: '#8a6a40',
-  stage: '#7a5a3a', pole: '#b8a070', seat: '#5a3e26',
+  stage: '#7a5a3a', pole: '#b8a070', seat: '#5a3e26', couch: '#5a3e26',
   step: '#9a7a56', stepDown: '#4a3624', rail: '#4a3624', nosing: '#c9a77c', nosingDown: '#6a5038',
 };
 const FLOOR = WORLD.modern ? MODERN_FLOOR : OLD_FLOOR;
@@ -109,7 +110,11 @@ export class Interiors {
     add(i.room, 0, 0.06, floorOf(i));
     for (const w of i.walls) add(w.rect, 0, i.wallH, wallOf(i));
     // Game tables (world/tables.ts) wear green baize; a plan may colour any piece its own way.
-    for (const p of i.props) if (!this.furnished.has(p)) add(p.rect, FLAT.has(p.kind) ? 0.06 : 0, p.h, p.kind === 'table' && this.felt.has(p) ? FELT : p.color ?? PROP[p.kind]);
+    for (const p of i.props) {
+      if (this.furnished.has(p)) continue;
+      const c = p.kind === 'table' && this.felt.has(p) ? FELT : p.color ?? PROP[p.kind];
+      for (const q of furnitureParts(p, i.room)) add(q.r, q.y, q.h, shaded(c, q.shade));
+    }
     box.build(group);
     markBuilding(group, i.place.lot);
     return group;
@@ -171,7 +176,7 @@ export class Interiors {
     // The floor slab (a little thicker than the room so it reads as a floor), then walls and furniture.
     add(fl.rect, -0.25, 0.3, floorOf(i));
     for (const w of fl.walls) add(w.rect, 0, w.h, wallOf(i));
-    for (const p of fl.props) add(p.rect, FLAT.has(p.kind) ? 0.05 : 0, Math.max(0.05, p.h), PROP[p.kind]);
+    for (const p of fl.props) for (const q of furnitureParts(p, fl.rect)) add(q.r, q.y, Math.max(0.05, q.h), shaded(PROP[p.kind], q.shade));
     this.scene.add(group);
     markBuilding(group, i.place.lot);
     this.floor = { key, group };

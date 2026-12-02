@@ -1,0 +1,41 @@
+// Seats you can take (server: systems/seating.ts): on foot by a free chair, stool, couch or booth in
+// a walk-in place, E sits you down; sitting, E gets you up.
+import { EK, PF } from '../../shared/protocol';
+import type { City } from '../../shared/world/cityTypes';
+import type { Interior } from '../../shared/world/interiors';
+import { sitSpots } from '../../shared/world/seats';
+import type { EntityStore } from '../net/entities';
+
+/** A little inside the server's reach (SIT_REACH), so a press it accepts. */
+const REACH = 1.2;
+/** Someone this near a seat has it (the server's TAKEN). */
+const TAKEN = 0.45;
+
+export class SeatPrompt {
+  /** What E does now: sit, stand, or nothing. */
+  verb: 'sit' | 'stand' | null = null;
+  private room: Interior | undefined;
+
+  constructor(private city: City, private store: EntityStore) {}
+
+  /** Every HUD tick on foot: the prompt for sitting down or getting up, or null. */
+  find(own: { pid: number; x: number; y: number }): string | null {
+    this.verb = null;
+    const me = this.store.all.get(own.pid);
+    if (me && me.data[6] & PF.sit) { this.verb = 'stand'; return 'Stand up'; }
+    const r = this.room?.room;
+    if (!r || own.x <= r.x0 || own.x >= r.x1 || own.y <= r.y0 || own.y >= r.y1) {
+      this.room = this.city.interiors.find(({ room: q }) => own.x > q.x0 && own.x < q.x1 && own.y > q.y0 && own.y < q.y1);
+    }
+    if (!this.room) return null;
+    for (const s of sitSpots(this.room)) {
+      if (Math.hypot(s.x - own.x, s.y - own.y) > REACH) continue;
+      let taken = false;
+      for (const e of this.store.all.values()) {
+        if (e.kind === EK.Ped && e.id !== own.pid && !(e.data[6] & PF.dead) && Math.hypot(e.x - s.x, e.y - s.y) < TAKEN) { taken = true; break; }
+      }
+      if (!taken) { this.verb = 'sit'; return 'Sit'; }
+    }
+    return null;
+  }
+}

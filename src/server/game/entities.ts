@@ -87,6 +87,8 @@ export interface Ped {
   npcName?: string;
   npcGender?: 'male' | 'female';
   resident?: import('./census').Resident;
+  /** Players: the seat they've sat down on (systems/seating.ts). */
+  sitAt?: import('../../shared/world/interiors').Spot;
   aim: number;
   cash: number;
   vehicle: number; seat: number;

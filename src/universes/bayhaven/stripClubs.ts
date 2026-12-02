@@ -8,6 +8,7 @@ import type { InteriorPlan } from '../../shared/packs/types';
 type R = [number, number, number, number];
 const pole = (a: number, d: number, color: string) => ({ r: [a - 0.1, a + 0.1, d - 0.1, d + 0.1] as R, h: 3.0, kind: 'pole' as const, color });
 const seat = (a: number, d: number, color: string) => ({ r: [a - 0.25, a + 0.25, d - 0.25, d + 0.25] as R, h: 0.45, kind: 'seat' as const, color });
+const couch = (r: R, color: string) => ({ r, h: 0.85, kind: 'couch' as const, color });
 /** A dancer on the stage floor at `at`, facing `look`. */
 const dancer = (at: [number, number], look: [number, number]) => ({ at, look, arch: 'dancer', pose: 'dance' as const });
 /** A pole with its dancer: she starts half a metre in front of it (lower `d`), facing the room. */
@@ -16,7 +17,7 @@ const poleDancer = (a: number, d: number) => ({ at: [a, d - 0.5] as [number, num
 const sat = (arch: string, at: [number, number], look: [number, number]) => ({ at, look, arch, pose: 'sit' as const });
 
 /** Peaches: the dive by the docks. One plywood stage with two poles, a few torn stools round it, a
- *  sticky bar, two tired booths and a doorman. */
+ *  sticky bar, two tired booths, a sagging couch and a doorman. */
 const dive: InteriorPlan = {
   w: 14, d: 12, floor: '#3b322b', wall: '#5e4a3c',
   walls: [],
@@ -28,6 +29,7 @@ const dive: InteriorPlan = {
     { r: [13.0, 13.6, 3.0, 9.0], h: 1.9, kind: 'shelf', color: '#5a3a22' },
     { r: [0.4, 1.7, 2.4, 4.0], h: 1.0, kind: 'booth', color: '#6a2a2a' },
     { r: [0.4, 1.7, 4.6, 6.2], h: 1.0, kind: 'booth', color: '#6a2a2a' },
+    couch([1.0, 3.2, 0.4, 1.3], '#5a3a2a'),
   ],
   counter: [9.9, 6.0], clerk: [12.3, 6.0], clerkArch: 'bartender',
   guards: [
@@ -46,19 +48,20 @@ const mid: InteriorPlan = {
     { r: [4, 14, 10, 13.4], h: 0.35, kind: 'stage', color: '#b0306a' },
     { r: [8, 10, 5.5, 10], h: 0.35, kind: 'stage', color: '#b0306a' },
     pole(5.5, 11.7, '#e6e8ea'), pole(9, 11.7, '#e6e8ea'), pole(12.5, 11.7, '#e6e8ea'), pole(9, 6.5, '#e6e8ea'),
-    ...[[7.35, 6.25], [7.35, 7.85], [10.65, 6.25], [10.65, 7.85], [5, 9.45], [6.5, 9.45], [11.5, 9.45], [13, 9.45]]
+    ...[[7.15, 6.25], [7.15, 7.85], [10.85, 6.25], [10.85, 7.85], [5, 9.2], [6.5, 9.2], [11.5, 9.2], [13, 9.2]]
       .map(([a, d]) => seat(a, d, '#5a1e3a')),
     { r: [15.6, 16.4, 2.4, 9.0], h: 1.1, kind: 'bar', color: '#1e1014' },
     ...[2.4, 4.6, 6.8].map((d) => ({ r: [0.4, 1.7, d, d + 1.6] as R, h: 1.0, kind: 'booth' as const, color: '#5a1e3a' })),
     { r: [3.0, 3.8, 3.0, 3.8], h: 0.75, kind: 'table', color: '#2a1a22' },
     { r: [3.0, 3.8, 6.0, 6.8], h: 0.75, kind: 'table', color: '#2a1a22' },
+    couch([0.4, 1.3, 9.4, 11.6], '#6a2448'),
   ],
   counter: [15.0, 5.7], clerk: [17.0, 5.7], clerkArch: 'bartender',
   guards: [
     poleDancer(5.5, 11.7), poleDancer(9, 11.7), poleDancer(12.5, 11.7), poleDancer(9, 6.5),
     dancer([7.25, 12.4], [7.25, 8]), dancer([10.75, 12.4], [10.75, 8]),
-    sat('punter', [7.35, 6.25], [9, 6.25]), sat('punter', [10.65, 7.85], [9, 7.85]),
-    sat('punter', [5, 9.45], [5.5, 11.5]), sat('punter', [11.5, 9.45], [11.5, 11.5]), sat('punter', [13, 9.45], [12.5, 11.5]),
+    sat('punter', [7.15, 6.25], [9, 6.25]), sat('punter', [10.85, 7.85], [9, 7.85]),
+    sat('punter', [5, 9.2], [5.5, 11.5]), sat('punter', [11.5, 9.2], [11.5, 11.5]), sat('punter', [13, 9.2], [12.5, 11.5]),
     { at: [10.8, 1.6], arch: 'bouncer' },
   ],
 };
@@ -87,6 +90,7 @@ const vip: InteriorPlan = {
     { r: [18.6, 23.4, 17.0, 17.6], h: 1.9, kind: 'shelf', color: '#3a2a1a' },
     { r: [1.0, 3.6, 0.6, 1.8], h: 1.0, kind: 'booth', color: '#5a1a24' },
     { r: [20.4, 23.0, 0.6, 1.8], h: 1.0, kind: 'booth', color: '#5a1a24' },
+    couch([0.3, 1.1, 2.6, 5.0], '#4a1620'), couch([22.9, 23.7, 2.6, 5.0], '#4a1620'),
   ],
   counter: [21.0, 11.4], clerk: [21.0, 14.4], clerkArch: 'bartender',
   guards: [

@@ -11,8 +11,8 @@ import type { PedView } from './pedMesh';
 const SEG = 7, BLEND = 1.4;
 
 /** The pose as numbers: the body's position and turn, then each limb's turn. */
-const SIZE = 6 + 6 * 3;
-const limbs = (v: PedView) => [v.legL, v.legR, v.armL, v.armR, v.foreL, v.foreR];
+const SIZE = 6 + 8 * 3;
+const limbs = (v: PedView) => [v.legL, v.legR, v.shinL, v.shinR, v.armL, v.armR, v.foreL, v.foreR];
 const base = new Float32Array(SIZE), from = new Float32Array(SIZE), to = new Float32Array(SIZE);
 
 function read(v: PedView, out: Float32Array): void {
@@ -64,10 +64,16 @@ export function lapDancing(v: PedView, dt: number): void { perform(v, dt, LAP, 1
 /** Dancing on her pole (0.5 m behind her spot). */
 export function poleDancing(v: PedView, dt: number, s: number): void { perform(v, dt, POLE, s); }
 
-/** Sat down (on a seat or stool): lowered, thighs out in front, hands on the knees. */
+/** How far the body comes down to sit (m): the hips onto a seat's cushion (world/seats.ts SEAT_H),
+ *  for a figure drawn larger than life. */
+export const SIT_DROP = 0.7;
+
+/** Sat down (on a chair, a couch, a stool): the hips on the seat, thighs level out in front, the
+ *  shins down to the floor, hands on the knees. */
 export function sitting(v: PedView): void {
-  v.body.position.y = -0.42;
-  v.legL.rotation.z = v.legR.rotation.z = 1.45;
-  v.armL.rotation.z = v.armR.rotation.z = 0.55;
-  v.foreL.rotation.z = v.foreR.rotation.z = 0.5;
+  v.body.position.y = -SIT_DROP;
+  v.legL.rotation.set(0.06, 0, 1.5); v.legR.rotation.set(-0.06, 0, 1.5);
+  v.shinL.rotation.set(0, 0, -1.38); v.shinR.rotation.set(0, 0, -1.38);
+  v.armL.rotation.z = v.armR.rotation.z = 0.75;
+  v.foreL.rotation.z = v.foreR.rotation.z = 0.6;
 }
