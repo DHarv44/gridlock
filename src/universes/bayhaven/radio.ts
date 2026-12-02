@@ -4,6 +4,7 @@ import type { RadioStation } from '../../shared/packs/types';
 
 export const RADIO: RadioStation[] = [
   // id is the station's folder (content/radio/spa/); name is what players see.
+  { id: 'newcountry', name: 'New Country 96.3', color: '#4f9be8', font: 'Alfa Slab One' },
   { id: 'eagle', name: '97.1 The Eagle', color: '#d9822b', font: 'Rye' },
   { id: 'spa', name: '98.2 The Spa', color: '#7fd1e8', font: 'Comfortaa' },
   { id: 'jazzy', name: '99.9 Jazzy J', color: '#e8b04c', font: 'Yellowtail' },
