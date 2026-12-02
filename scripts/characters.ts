@@ -57,15 +57,23 @@ const before = msgs.filter((m) => m.t === 'save').length;
 room.leave(pl);
 check(msgs.filter((m) => m.t === 'save').length > before, 'a final save goes out on leaving');
 
-// Join a different room with that save: back at that spot, in that car.
+// Back into the same room with that save: at that spot, in that car (it's registered to the room's
+// city, server resume.ts, so it waited there).
+const back = room.join('ignored', { send: () => {}, close: () => {} }, sanitizeCharacter({ ...sent, last })!);
+if (typeof back === 'string') throw new Error(back);
+room.stop();
+const ped2 = room.world.peds.get(back.pid)!;
+const car2 = ped2.vehicle ? room.world.vehicles.get(ped2.vehicle) : undefined;
+check(!!car2 && car2.id === car.id && car2.color === 7 && Math.hypot(car2.body.x - last!.x, car2.body.y - last!.y) < 4, 'joining puts you back there, in that car');
+room.leave(back);
+// Another room: the same spot, on foot (that car is in the other game).
 const room2 = new Room('CHRB', 101);
 room2.stop();
-const back = room2.join('ignored', { send: () => {}, close: () => {} }, sanitizeCharacter({ ...sent, last })!);
-if (typeof back === 'string') throw new Error(back);
+const other = room2.join('ignored', { send: () => {}, close: () => {} }, sanitizeCharacter({ ...sent, last })!);
+if (typeof other === 'string') throw new Error(other);
 room2.stop();
-const ped2 = room2.world.peds.get(back.pid)!;
-const car2 = ped2.vehicle ? room2.world.vehicles.get(ped2.vehicle) : undefined;
-check(!!car2 && car2.type === 2 && car2.color === 7 && Math.hypot(car2.body.x - last!.x, car2.body.y - last!.y) < 4, 'joining puts you back there, in that car');
+const ped3 = room2.world.peds.get(other.pid)!;
+check(!ped3.vehicle && Math.hypot(ped3.body.x - last!.x, ped3.body.y - last!.y) < 4, 'in another room: back at that spot, on foot');
 check(sanitizeCharacter({ ...sent, last: { room: 'nope', x: 1, y: 1, angle: 0 } })!.last === undefined, 'a bad saved spot is ignored');
 
 console.log(failures ? `${failures} check(s) failed` : 'all character checks passed');

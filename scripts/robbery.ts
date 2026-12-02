@@ -32,14 +32,16 @@ let aimAt: Ped | null = null;
 let aimAway = false;
 let noAimButton = false;
 
-/** Ticks with the robber kept alive and (optionally) aiming at `aimAt`. */
+/** Ticks with the robber kept alive and (optionally) aiming at `aimAt`. One input a tick, queued as
+ *  the client sends them (the server moves a player only on inputs it's been sent). */
 function run(seconds: number, until?: () => boolean): void {
   for (let t = 0; t < seconds * 30; t++) {
     me.hp = me.spec.hp; pl.bustT = 0; // kept alive and free: the police are part of other tests
-    const last = [...pl.last] as typeof pl.last;
-    if (aimAt) last[5] = Math.atan2(aimAt.body.y - me.body.y, aimAt.body.x - me.body.x) + (aimAway ? 2.5 : 0);
-    last[1] = 0; last[2] = 0; last[6] = aimAt && !noAimButton ? BTN.aim : 0;
-    pl.last = last;
+    const input = [...pl.last] as typeof pl.last;
+    input[0] = pl.last[0] + 1;
+    if (aimAt) input[5] = Math.atan2(aimAt.body.y - me.body.y, aimAt.body.x - me.body.x) + (aimAway ? 2.5 : 0);
+    input[1] = 0; input[2] = 0; input[3] = 0; input[4] = 0; input[6] = aimAt && !noAimButton ? BTN.aim : 0; input[7] = -1;
+    pl.queue.push(input);
     room.tick();
     if (until?.()) return;
   }
