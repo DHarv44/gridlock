@@ -34,4 +34,6 @@ export const STUDIOS: StudioSpec[] = [
   { name: '97.9 The Lot Lizzard', sign: 'LOT LIZZARD', stations: ['lotlizzard'], zones: ['industrial'] },
   { name: '101.5 Radio Bayhaven', sign: 'RADIO BAYHAVEN', stations: ['bayhaven'], zones: ['projects', 'barrio'] },
   { name: '102.2 Funk in the Trunk', sign: 'FUNK 102.2', stations: ['trunk'], zones: ['midtown', 'commercial'] },
+  // Last, so adding it moved none of the others.
+  { name: '107.7 WTF', sign: '107.7 WTF', stations: ['wtf'], zones: ['docks', 'industrial'] },
 ];
