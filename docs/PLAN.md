@@ -226,3 +226,51 @@ Built on its own branch, off main at `pre-bonnie-clyde`, so it can be dropped wh
   trees), shacks' porches and fences, downtown cornices, signs, a period palette and look.
 - L5. A first story mission: 1.1, the turkey truck.
 
+## M. A living city: people with lives, buildings with owners (asked 2026-12-02)
+
+Every NPC a resident with a home, a family and a job they travel to; every building a place you can
+walk into, that someone owns, that can change hands. Started in TlKGames' fork (npc-life, merged
+2026-12-02): server/game/census.ts (households with surnames in lots and units, residents with names,
+gender, archetype, a job with a lot, shift start and length, role and title), familyNames.ts,
+residentPool.ts (residents brought into the world near players, walking and driving between home and
+work), householdParking.ts, commute.ts, shopStaff.ts (clerks hired from the census), serviceRoster.ts
+(police and ambulance crews on shifts), vehicleRegistry.ts (cars registered to residents, reported
+stolen), inspection.ts (click a building or a person to see who lives and works there).
+- M1. Personal NPCs: each resident keeps a look, a voice, habits and how they react to you, the same
+  every time you meet them (identity and archetype exist; looks and behaviour don't follow them yet).
+- M2. Home and work: everyone has a home and (adults) a workplace and travels between them on their
+  shift, on foot, by car, bus or the L (exists for a share of residents near players; extend to
+  everyone, off-screen included, cheaply: the review found the resident sweeps scale with the census).
+- M3. Families: households as real families (partners, children, relatives), the census as the record
+  of who's related to whom; family events (a death, a move, an arrest) ripple through it.
+- M4. Every building enterable: each building gets an interior generated from its kind and size
+  (flats, offices, shops, workshops), not only the 30 walk-ins and 15 towers/blocks with upper floors
+  today (F1-F3). Big: floors on their own strips (levels.ts) already scale; interiors would be built
+  on demand near players.
+- M5. A property market: when something happens to a household (everyone gone, dead, jailed, moved
+  out) its home goes up for sale; NPCs and players can buy it. Prices by district and size.
+- M6. Buildings with owners and staff: an office building is owned by someone (a resident, a company,
+  a gang, a player) and people work there. Buy it and everyone keeps working there, now as your
+  employees (wages, a payroll, the business's income yours). One building can hold several
+  businesses (floors or suites), each with its own staff and trade.
+- M7. Professions show: a resident's job decides how they dress, how much cash they carry and where
+  they're found when (a banker in a suit with a wallet, a dock worker in work clothes); inspection
+  and the aim reticle say what they do.
+- M8. Cars by class and job: what a resident drives follows their means and work (a banker's sedan
+  or sports car, a tradesman's van or pickup, a student's old hatchback or a bike, a cab for a cab
+  driver, nothing and the bus for the poorest), registered to them (vehicleRegistry.ts), parked at
+  home or work; firms and services own fleets their staff drive (delivery vans, the precinct's cars).
+  (DH: "might be a little too ambitious"; build it in slices: M2, M7 and M8 first, then M5, then M6.)
+- Bug (2026-12-02): red no-parking curbs have gaps mid-block (DH's screenshot: a block corner on a
+  lot with parking bays). The fork breaks the red paint at parking-lot driveway mouths on purpose
+  (shared/world/driveway.ts paintedCurbs, drawn by render/roadMarkings.ts); DH wants it unbroken. Paint straight through, or show the driveway mouth
+  so the gap reads as an entrance.
+
+## N. Inventory (asked 2026-12-02)
+
+Items you carry and keep, beyond weapons and cash: a bag with slots (weight or size limited), things
+picked up, bought, stolen or looted (from bodies, cars' trunks, safes), used (food, medkits, tools,
+keys, lockpicks), given to or traded with other players, stashed at a property, kept with the
+character (saved like cash; lost or partly lost on death or arrest). Needs the item list as pack
+nouns (packs hold the items, the engine the verbs), a protocol message, the HUD and phone screens.
+
