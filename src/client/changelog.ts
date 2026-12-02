@@ -4,6 +4,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 29, date: '2026-12-02', title: 'Rain and thunder you can hear', items: [
+    'Rain sounds on the street, and a storm is a downpour. Indoors it\'s muffled, and in a car it drums on the roof.',
+    'Lightning has its thunder: a close crack right after the flash, or a distant roll a few seconds later.',
+  ] },
   { id: 28, date: '2026-12-02', title: 'Jobs indoors and upstairs', items: [
     'House Call: a rival is hiding out in a flat or office upstairs, with muscle on the stairs. Go up and get him.',
     'Last Call: a rival soldier is drinking in a bar or club, with company.',

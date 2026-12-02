@@ -59,6 +59,11 @@ CHOSEN = [  # key, sound id (the page's address names the author: freesound.org/
     ("amb_harbour", 208074),     # harbour with seagulls
     ("amb_crowd", 432331),       # a medium crowd murmuring: people round you
     ("amb_wind", 825860),        # desert sand, dune wind: open country
+    # Weather (client audio/weatherSound.ts):
+    ("rain_light", 380651),      # light rain on a street
+    ("rain_heavy", 56311),       # heavy rain: storms
+    ("thunder_close", 840628),   # a close lightning strike's crack
+    ("thunder_far", 128497),     # distant thunder rolling
 ]
 CC0 = "creativecommons.org/publicdomain/zero"
 

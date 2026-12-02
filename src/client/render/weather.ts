@@ -48,6 +48,8 @@ const NOWHERE = new THREE.Vector4(1e9, 1e9, -1e9, -1e9);
 export class WeatherView {
   /** What the sky's doing now. */
   readonly sky: Sky = { cloud: 0, rain: 0, storm: 0, fog: 0 };
+  /** Lightning strikes so far (audio/weatherSound.ts plays each one's thunder). */
+  strikes = 0;
   /** A lightning flash (0..1), as it lights the city. */
   flash = 0;
   private wire: [number, number, number] = [0, 0, 1];
@@ -128,6 +130,7 @@ export class WeatherView {
     this.nextStrike -= dt;
     if (this.nextStrike > 0) return;
     this.strike = 0;
+    this.strikes++;
     this.nextStrike = 5 + Math.random() * 16 / storm;
   }
 }

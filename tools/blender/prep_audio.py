@@ -65,6 +65,11 @@ JOBS = {
     "amb_harbour": {"src": "amb_harbour", "mode": "bed", "max": 24},
     "amb_crowd": {"src": "amb_crowd", "mode": "bed", "max": 20},
     "amb_wind": {"src": "amb_wind", "mode": "bed", "max": 20},
+    # Weather: rain beds, and thunder whole (the crack and its roll).
+    "rain_light": {"src": "rain_light", "mode": "bed", "max": 20},
+    "rain_heavy": {"src": "rain_heavy", "mode": "bed", "max": 20},
+    "thunder_close": {"src": "thunder_close", "mode": "whole", "max": 9},
+    "thunder_far": {"src": "thunder_far", "mode": "whole", "max": 12},
 }
 BED_FADE = 3.0
 BED_KBPS = 64000

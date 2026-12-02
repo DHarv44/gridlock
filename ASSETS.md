@@ -59,6 +59,10 @@ Test with the game muted (`?mute`); never play sounds out loud while testing.
 | `amb_harbour` | [208074 "harbour, seagulls-48k.wav"](https://freesound.org/s/208074/) | Further_Roman | CC0 | 2026-12-02 | Ambience: the docks, gulls (24 s bed) |
 | `amb_crowd` | [432331 "Medium Crowd Murmering"](https://freesound.org/s/432331/) | jentlemen | CC0 | 2026-12-02 | Ambience: people close round you (20 s bed) |
 | `amb_wind` | [825860 "Desert sand - Dune atmosphere"](https://freesound.org/s/825860/) | Vrymaa | CC0 | 2026-12-02 | Ambience: wind over open ground and up high (20 s bed) |
+| `rain_light` | [380651 "Light rain on street.wav"](https://freesound.org/s/380651/) | BonnyOrbit | CC0 | 2026-12-02 | Weather: rain (20 s bed) |
+| `rain_heavy` | [56311 "Rain_06.wav"](https://freesound.org/s/56311/) | Q.K. | CC0 | 2026-12-02 | Weather: a storm's downpour (20 s bed) |
+| `thunder_close` | [840628 "Closeup Thunder Strike 01"](https://freesound.org/s/840628/) | loganzsound | CC0 | 2026-12-02 | Weather: thunder from a close strike (the crack, 4.5 s) |
+| `thunder_far` | [128497 "Distant Thunder.wav"](https://freesound.org/s/128497/) | ecfike | CC0 | 2026-12-02 | Weather: distant thunder rolling (12 s) |
 
 ## Music
 

@@ -41,6 +41,9 @@ const VOICES: Record<string, { file: string; gain: number; vary?: number; gap?: 
   /** Payphones ringing for you (silent until the CC0 recording is fetched and prepared). Your cell
    *  phone's ringtone and text chirp are synthesised (audio/handset.ts, `tune`). */
   phone_ring: { file: 'phone_ring', gain: 0.4 },
+  /** Thunder after a lightning flash (audio/weatherSound.ts), always at you: it's all round. */
+  thunder_close: { file: 'thunder_close', gain: 0.45, vary: 0.08 },
+  thunder_far: { file: 'thunder_far', gain: 0.35, vary: 0.1 },
 };
 const SIREN_GAIN = 0.3;
 /** A burst hydrant's rush of water: one loop at the nearest (ASSETS.md `hydrant`). */

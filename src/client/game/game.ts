@@ -81,6 +81,7 @@ import { VenueMusic, venueAt, venueStation } from '../audio/venueMusic';
 import { FaceTalk } from './faceTalk';
 import { SeatPrompt } from './seats';
 import { WeatherView } from '../render/weather';
+import { WeatherSound } from '../audio/weatherSound';
 import { Color } from 'three';
 import { WORLD } from '../../shared/world/worldSpec';
 import { Interact } from './interact';
@@ -123,6 +124,7 @@ export class Game {
   private faceTalk: FaceTalk;
   private seats: SeatPrompt;
   private weather: WeatherView;
+  private weatherSound = new WeatherSound();
   /** A desert's fog is blown dust (WorldSpec.climate.fog). */
   private dust = WORLD.climate?.fog ? new Color(WORLD.climate.fog) : null;
   private crosshair: Crosshair;
@@ -619,7 +621,11 @@ export class Game {
     ownEngine(this.store, this.you && this.you.mode !== Mode.Dead ? own : null, this.sound, dt);
     trafficEngines(this.store, disp, this.sound, dt);
     const onFoot = !!own && !own.vid && this.you?.mode !== Mode.Dead;
-    this.sound.ambience(this.ambience.update(dt, own && up ? { x: up.x, y: up.y, z: upH, f: up.f, onFoot } : null, night, this.store));
+    const beds = this.ambience.update(dt, own && up ? { x: up.x, y: up.y, z: upH, f: up.f, onFoot } : null, night, this.store);
+    // The rain and thunder (audio/weatherSound.ts): muffled indoors (upstairs, or in the open room), on the roof in a car.
+    const room = this.interiors.openRoom();
+    const indoors = !!up && ((up.f > 0 && !isWayStrip(up.f)) || (!!room && up.x > room.x0 && up.x < room.x1 && up.y > room.y0 && up.y < room.y1));
+    this.sound.ambience(this.weatherSound.update(dt, this.weather.sky, this.weather.strikes, own?.vid ? 'car' : indoors ? 'in' : 'out', beds, this.sound));
     const venue = onFoot && up ? venueAt(this.map, up) : null;
     this.venueStation = venue ? venueStation(this.map, venue) : null;
     this.venueMusic.update(dt, this.venueStation, this.sound.musicLevel, this.snotify.playing);
