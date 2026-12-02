@@ -103,7 +103,7 @@ export const PEDS: PedArchetype[] = [
   // Strip clubs (interiorPlans.ts): the dancers on the stages, the punters round them, the door
   // staff and the bar. Dancers and punters keep their spots (dancing, sat) and scatter at gunfire.
   { ...base, id: 'dancer', name: 'Dancer', behaviour: 'streetwalker', faction: 'civ', walkSpeed: 1.2, courage: 0.15, hp: 85, cash: [150, 700],
-    look: { skin: SKIN, top: ['#e04e8c', '#c9a227', '#f2f2ee', '#16171a', '#9e1b32', '#7fd1e8', '#b0306a'], bottom: ['#16171a', '#e04e8c', '#c9a227', '#f2f2ee', '#b0306a'], build: 0.92 } },
+    look: { skin: SKIN, top: ['#e04e8c', '#c9a227', '#f2f2ee', '#16171a', '#9e1b32', '#7fd1e8', '#b0306a'], bottom: ['#16171a', '#e04e8c', '#c9a227', '#f2f2ee', '#b0306a'], build: 0.92, outfit: 'bare' } },
   { ...base, id: 'punter', name: 'Customer', behaviour: 'streetwalker', faction: 'civ', courage: 0.3, cash: [60, 400],
     loadout: [{ weapon: 'pistol', chance: 0.05, ammo: 15 }, { weapon: 'knife', chance: 0.05, ammo: 0 }],
     look: { skin: SKIN, top: CIV_TOP, bottom: CIV_BOTTOM, hat: ['#2d2d33', '#c94b4b'], hatChance: 0.2 } },

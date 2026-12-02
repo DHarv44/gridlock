@@ -7,7 +7,7 @@ import { tractorIcon, yardIcon } from './impoundIcon';
 import { heavyImpound, impound } from '../../shared/world/impound';
 import { PROPERTIES, RULES, SERVICES, STUDIOS } from '../../shared/packs';
 import { studioColor, studioStations } from '../../shared/world/studios';
-import type { ServiceVerb } from '../../shared/packs/types';
+import type { MapGroup, ServiceVerb } from '../../shared/packs/types';
 import type { CityMap } from '../../shared/world/city';
 import { BUS_COLOR, TRAIN_COLOR } from './transitMap';
 import { feederRoute } from '../../shared/world/busRoute';
@@ -20,9 +20,9 @@ import { dot, house, phone } from './legendIcons';
 const STORE = 'gridlock.mapHidden';
 const FOLD_STORE = 'gridlock.mapFolded';
 
-type GroupId = 'shops' | 'money' | 'services' | 'work' | 'transport' | 'towing' | 'property' | 'radio' | 'people';
+type GroupId = MapGroup;
 const GROUPS: [GroupId, string][] = [
-  ['shops', 'Shops & garages'], ['money', 'Money'], ['services', 'City services'], ['work', 'Work'],
+  ['shops', 'Shops & garages'], ['money', 'Money'], ['clubs', 'Clubs'], ['services', 'City services'], ['work', 'Work'],
   ['transport', 'Transport'], ['towing', 'Towing & recovery'], ['property', 'Property'], ['radio', 'Radio stations'], ['people', 'People'],
 ];
 /** Each place verb's group (a new verb has to be given one). */
@@ -53,7 +53,7 @@ export class MapLegend {
     for (const s of map.city.services) { const v = SERVICES[s.spec].verb; count.set(v, (count.get(v) ?? 0) + 1); }
     if (atms) count.set('atm', atms);
     // Properties with their own icon (a saloon) get their own row; the rest are plain 'Property'.
-    const icons = new Map<string, { color: string; glyph: string; label: string }>();
+    const icons = new Map<string, { color: string; glyph: string; label: string; group?: MapGroup }>();
     let plain = 0;
     for (const p of map.city.properties) {
       const icon = PROPERTIES[p.spec].icon;
@@ -84,7 +84,7 @@ export class MapLegend {
         { key: 'heavyTruck', label: 'Heavy wrecker', icon: yardIcon(true, true), group: 'towing' as const },
         { key: 'yardTractor', label: 'Yard tractor', icon: tractorIcon(), group: 'towing' as const },
       ] : []),
-      ...[...icons.values()].map((i) => ({ key: iconKey(i.label), label: i.label, icon: glyphCanvas(i.color, i.glyph, 'Bahnschrift, "Segoe UI", sans-serif') as HTMLElement, group: 'property' as const })),
+      ...[...icons.values()].map((i) => ({ key: iconKey(i.label), label: i.label, icon: glyphCanvas(i.color, i.glyph, 'Bahnschrift, "Segoe UI", sans-serif') as HTMLElement, group: i.group ?? 'property' })),
       { key: 'property', label: 'Property', icon: house(), group: 'property' },
       // Each studio its own row; a search finds it by any station broadcast there.
       ...(map.city.studios ?? []).map((s) => {

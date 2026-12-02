@@ -39,7 +39,7 @@ function pedFlags(p: Ped): number {
   // At their spot and passing the time the way it says: dancing, sitting.
   const post = p.ai?.post;
   if (post?.pose && (p.ai!.task === 'stand' || p.ai!.task === 'guard') && Math.abs(p.body.x - post.x) < 0.6 && Math.abs(p.body.y - post.y) < 0.6) {
-    f |= post.pose === 'dance' ? PF.dance : PF.sit;
+    f |= post.pose === 'dance' ? PF.dance : post.pose === 'pole' ? PF.pole : PF.sit;
   }
   if (!p.vehicle && p.body.alt > ROOF_MIN) f |= PF.roof; // drawn up on the roof under them
   return f;

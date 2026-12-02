@@ -277,7 +277,9 @@ export interface PedArchetype {
   accuracy: number;       // 0..1
   loadout: LoadoutEntry[];
   cash: [number, number];
-  look: { skin: string[]; top: string[]; bottom: string[]; hat?: string[]; hatChance?: number; build?: number };
+  /** `outfit`: how much the clothes cover. Default: sleeves and trousers; 'bare': a bikini top and
+   *  briefs (`top` and `bottom`), bare arms, midriff and legs, heels in the top's colour. */
+  look: { skin: string[]; top: string[]; bottom: string[]; hat?: string[]; hatChance?: number; build?: number; outfit?: 'bare' };
   /** Who they speak as when you walk up and talk to them (a cast id; systems/faceTalk.ts). One of a
    *  gang's people can give you its work face to face. */
   talker?: string;
@@ -499,8 +501,9 @@ export type InteriorLayout = 'shop' | 'diner' | 'club' | 'saloon' | 'warehouse' 
 /** Furniture a hand-made plan can place. `stage` and `seat` are walked over (drawn, not solid). */
 export type PlanPropKind = 'counter' | 'shelf' | 'table' | 'booth' | 'bar' | 'rack' | 'desk' | 'stool' | 'dance' | 'bench' | 'bars' | 'slots'
   | 'stage' | 'pole' | 'seat';
-/** How someone placed at a spot passes the time there: dancing on the spot, or sitting. */
-export type PostPose = 'dance' | 'sit';
+/** How someone placed at a spot passes the time there: dancing on the spot, dancing on a pole half
+ *  a metre behind the spot (placed facing away from it), or sitting. */
+export type PostPose = 'dance' | 'pole' | 'sit';
 
 /** A hand-made ground floor, in metres: `a` across the room from its left inside corner (seen from the
  *  street), `d` in from the front wall. Rects are [a0, a1, d0, d1]. The shell (with the street door)
@@ -544,9 +547,13 @@ export interface PropertySpec {
   robbery?: RobberySpec;
   /** Its own pin on the maps instead of the plain property marker (with its own legend toggle,
    *  `label`): a colour and a glyph, a character or one of the drawn ones (hud/mapGlyphs.ts:
-   *  'mug'). Hovering it on the big map also lists the games its tables deal. */
-  icon?: { color: string; glyph: string; label: string };
+   *  'mug'). Hovering it on the big map also lists the games its tables deal. `group`: the map
+   *  legend's group it's listed under (default 'property'). */
+  icon?: { color: string; glyph: string; label: string; group?: MapGroup };
 }
+
+/** The city map legend's groups (hud/mapLegend.ts lists them in order, with their names). */
+export type MapGroup = 'shops' | 'money' | 'clubs' | 'services' | 'work' | 'transport' | 'towing' | 'property' | 'radio' | 'people';
 
 export interface Squad { vehicle: string; crew: string[] }
 

@@ -4,6 +4,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 8, date: '2026-12-02', title: 'Pole dancing', items: [
+    'Every strip club has more poles: two at Peaches, four at the Velvet Room, eight at the Crown Club (one in the VIP room).',
+    'Every pole has a dancer on it: spins, climbs, slides down and back up, hooked on and leaning out. More dancers work the stage between the poles.',
+    'Dancers wear a lot less, and run through several moves each, never all in step.',
+    'Strip clubs and nightclubs now have their own Clubs group in the map legend.',
+  ] },
   { id: 7, date: '2026-12-02', title: 'The city sounds alive on foot', items: [
     'Out of a car you now hear where you are: traffic downtown, birds in the suburbs, crickets at night, gulls at the docks.',
     'Waves come up as you walk near the water, a murmur when there\'s a crowd round you, wind when you\'re up high.',

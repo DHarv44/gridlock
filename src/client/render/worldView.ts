@@ -224,7 +224,7 @@ export class WorldView {
     setPedWeapon(v, d[7]);
     const speed = isMe ? Math.hypot(own!.vx, own!.vy) : Math.hypot(e.vx, e.vy);
     animatePed(v, dt, speed, !!(flags & PF.aim) || (!!isMe && this.myAim), !!(flags & PF.down), !!(flags & PF.dead), !!(flags & PF.busy), !!(flags & PF.hands),
-      flags & PF.dance ? 'dance' : flags & PF.sit ? 'sit' : null);
+      flags & PF.dance ? 'dance' : flags & PF.pole ? 'pole' : flags & PF.sit ? 'sit' : null);
     if (flags & PF.burning && Math.random() < 0.6) this.fx.fire(x, y, 0.8);
     if (tag && !this.tagged.has(e.id)) this.addTag(e.id, v, tag, !!isMe);
     // Hurt, anyone (players too): a health bar just above them (healthBars.ts).

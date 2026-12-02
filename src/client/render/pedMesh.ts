@@ -8,7 +8,7 @@ import { CHARACTER_LOOKS, type CharLook, HAIR, PEDS, SHOES, WEAPONS } from '../.
 import { WORLD } from '../../shared/world/worldSpec';
 import { FORE, handOf, POLE_L, POLE_R, reach, relax, SHOULDER_L, SHOULDER_R, UPPER } from './armIk';
 import { weaponGlb } from './models';
-import { dancing, sitting } from './pedPoses';
+import { dancing, poleDancing, sitting } from './pedPoses';
 import { weaponModel } from './weaponMesh';
 import { type HoldInfo, holdInfo, makePose, type Pose, weaponPose } from './weaponPose';
 
@@ -89,6 +89,8 @@ export interface PedView {
   flinchX?: number; flinchZ?: number;
   /** Stamping on someone down: seconds left of the stomp. */
   stompT?: number;
+  /** Seconds into a dance (pedPoses.ts). */
+  danceT?: number;
 }
 
 /** How long a melee blow's arm movement takes, a flinch from one, and a stomp (s). */
@@ -117,11 +119,15 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
   const look = PEDS[arch].look;
   const h = hash32(id);
   const { skin, top, bottom, hat, hair, shoes, style } = colours(id, arch, playerColor, chosen);
-  const bodyGeo = cached(`b:${skin}:${top}:${bottom}:${hat}:${hair}:${style}`, () => {
+  // A bare outfit (PedSpec.look.outfit): skin where the sleeves, shirt and trousers would be.
+  const bare = !chosen && look.outfit === 'bare';
+  const shirt = bare ? skin : top, legs = bare ? skin : bottom, feet = bare ? top : shoes;
+  const bodyGeo = cached(`b:${skin}:${top}:${bottom}:${hat}:${hair}:${style}:${bare}`, () => {
     const parts = [
-      cbox(0.3, 0.26, 0.54, 0, 1.38, 0, top),          // chest / shoulders
-      cbox(0.27, 0.38, 0.44, 0, 1.06, 0, top),         // waist
-      cbox(0.29, 0.07, 0.46, 0, 0.86, 0, '#2a2622'),   // belt
+      cbox(0.3, 0.26, 0.54, 0, 1.38, 0, shirt),        // chest / shoulders
+      cbox(0.27, 0.38, 0.44, 0, 1.06, 0, shirt),       // waist
+      ...(bare ? [cbox(0.32, 0.12, 0.5, 0, 1.36, 0, top)] // bikini top
+        : [cbox(0.29, 0.07, 0.46, 0, 0.86, 0, '#2a2622')]), // belt
       cbox(0.28, 0.12, 0.44, 0, 0.84, 0, bottom),      // hips
       cbox(0.11, 0.08, 0.13, 0, 1.55, 0, skin),        // neck
       cbox(0.25, 0.27, 0.23, 0.01, 1.72, 0, skin),     // head
@@ -134,9 +140,9 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
     for (const piece of visibleHair(style, !!hat)) parts.push(cbox(...piece, hair));
     return parts;
   });
-  const legGeo = cached(`l:${bottom}:${shoes}`, () => [cbox(0.17, 0.78, 0.17, 0, -0.39, 0, bottom), cbox(0.25, 0.09, 0.16, 0.04, -0.82, 0, shoes)]);
-  const armGeo = cached(`u:${top}`, () => [cbox(0.13, UPPER + 0.02, 0.13, 0, -UPPER / 2, 0, top)]);
-  const foreGeo = cached(`f:${top}:${skin}`, () => [cbox(0.12, FORE - 0.06, 0.12, 0, -(FORE - 0.06) / 2, 0, top), cbox(0.11, 0.13, 0.11, 0, -FORE, 0, skin)]);
+  const legGeo = cached(`l:${legs}:${feet}`, () => [cbox(0.17, 0.78, 0.17, 0, -0.39, 0, legs), cbox(0.25, 0.09, 0.16, 0.04, -0.82, 0, feet)]);
+  const armGeo = cached(`u:${shirt}`, () => [cbox(0.13, UPPER + 0.02, 0.13, 0, -UPPER / 2, 0, shirt)]);
+  const foreGeo = cached(`f:${shirt}:${skin}`, () => [cbox(0.12, FORE - 0.06, 0.12, 0, -(FORE - 0.06) / 2, 0, shirt), cbox(0.11, 0.13, 0.11, 0, -FORE, 0, skin)]);
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
@@ -279,7 +285,7 @@ function punch(v: PedView, u: number): void {
 
 /** Poses the ped for this frame. speed in m/s. */
 export function animatePed(v: PedView, dt: number, speed: number, aiming: boolean, down: boolean, dead: boolean, busy: boolean, hands = false,
-  pose: 'dance' | 'sit' | null = null): void {
+  pose: 'dance' | 'pole' | 'sit' | null = null): void {
   const b = v.body;
   relax(v.armL, v.foreL); relax(v.armR, v.foreR);
   if (dead || down) {
@@ -293,7 +299,7 @@ export function animatePed(v: PedView, dt: number, speed: number, aiming: boolea
   }
   v.deadT = 0;
   b.rotation.set(0, 0, 0); // (holding a weapon or throwing a blow turns it)
-  b.position.y = busy ? -0.55 : 0;
+  b.position.set(0, busy ? -0.55 : 0, 0); // (a pole dance moves it round the pole)
   v.legL.rotation.x = v.legR.rotation.x = 0;
   v.phase += dt * Math.min(speed, 8) * 2.1;
   const swing = Math.min(1, speed / 2) * 0.7;
@@ -302,7 +308,11 @@ export function animatePed(v: PedView, dt: number, speed: number, aiming: boolea
   // Arms swing with the stride, each elbow bending more as it comes forward.
   v.armL.rotation.z = -s; v.armR.rotation.z = s;
   v.foreL.rotation.z = 0.12 + Math.max(0, -s) * 0.6; v.foreR.rotation.z = 0.12 + Math.max(0, s) * 0.6;
-  if (pose) { gunInHand(v, 0); if (pose === 'dance') dancing(v, dt); else sitting(v); return; }
+  if (pose) {
+    gunInHand(v, 0);
+    if (pose === 'dance') dancing(v, dt); else if (pose === 'pole') poleDancing(v, dt, S); else sitting(v);
+    return;
+  }
   if (hands) {
     // Held up: both hands raised, a little forward and apart.
     v.armL.rotation.set(-0.25, 0, 2.75); v.armR.rotation.set(0.25, 0, 2.75);

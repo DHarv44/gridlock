@@ -41,7 +41,7 @@ export const SERVICES: ServiceSpec[] = [
 ];
 
 /** Every strip club, whatever its tier, has the same pin on the map (one legend row). */
-const STRIP_ICON = { color: '#ff5fa8', glyph: '♥', label: 'Strip club' };
+const STRIP_ICON = { color: '#ff5fa8', glyph: '♥', label: 'Strip club', group: 'clubs' as const };
 
 export const PROPERTIES: PropertySpec[] = [
   { id: 'bungalow', name: 'Bungalow', kind: 'home', zones: ['suburbs'], count: 10, price: 45000, income: 0, garage: 2 },
@@ -54,7 +54,7 @@ export const PROPERTIES: PropertySpec[] = [
   { id: 'diner', counterHours: 'extended', name: 'Diner', kind: 'business', zones: ['commercial', 'midtown'], count: 4, price: 50000, income: 900, garage: 0, signText: 'DINER', signColor: '#e04e8c', atm: true, interior: 'diner',
     robbery: { till: 900, fightBack: 0.1 } },
   { id: 'car_wash', name: 'Car Wash', kind: 'business', zones: ['commercial', 'industrial'], count: 3, price: 70000, income: 1300, garage: 0, signText: 'CAR WASH', signColor: '#3ab0e0', atm: true, perk: 'wash' },
-  { id: 'nightclub', counterHours: 'extended', name: 'Nightclub', kind: 'business', zones: ['midtown', 'downtown'], count: 3, price: 180000, income: 3500, garage: 0, signText: 'CLUB', signColor: '#a040ff', atm: true, perk: 'club', interior: 'club', icon: { color: '#a040ff', glyph: '♪', label: 'Nightclub' },
+  { id: 'nightclub', counterHours: 'extended', name: 'Nightclub', kind: 'business', zones: ['midtown', 'downtown'], count: 3, price: 180000, income: 3500, garage: 0, signText: 'CLUB', signColor: '#a040ff', atm: true, perk: 'club', interior: 'club', icon: { color: '#a040ff', glyph: '♪', label: 'Nightclub', group: 'clubs' },
     robbery: { till: 2400, fightBack: 0.35 } },
   { id: 'warehouse', counterHours: 'day', name: 'Warehouse', kind: 'business', zones: ['industrial', 'docks'], count: 4, price: 120000, income: 2200, garage: 0, signText: 'STORAGE', signColor: '#d9661b', perk: 'fence', interior: 'warehouse' },
   // Strip clubs: the nicer the part of town, the nicer the club (stripClubs.ts).
