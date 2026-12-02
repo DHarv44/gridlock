@@ -15,11 +15,16 @@
 //
 // After the stations the dial has one more slot, the phone (PHONE): the car plays your Snotify
 // (audio/snotify.ts; each rider hears their own phone). Whenever Snotify is playing, on foot or
-// in a car, the radio keeps quiet (`quiet`); retuning to a station or Off pauses it.
+// in a car, the radio keeps quiet (`quiet`) and the line at the bottom shows Snotify's song;
+// retuning to a station or Off pauses it.
+//
+// Snotify's Stations tune in live (`listen`), to the same broadcast: in a car its radio retunes;
+// on foot the phone streams it (`live`) until you stop it, play a song, or get in a car.
 import { RADIO, RULES, UNIVERSE } from '../../shared/packs';
-import { onAir, type OnAir, type RadioListing, type StationList } from '../../shared/radioSchedule';
+import { onAir, type RadioListing, type StationList } from '../../shared/radioSchedule';
 import { RadioClock } from './radioClock';
 import { RadioDisplay } from './radioDisplay';
+import { carStation, type Item, itemOf, srcOf } from './radioItems';
 
 const NONE: StationList = { songs: [], ads: [] };
 const FADE_S = 0.35;
@@ -33,19 +38,6 @@ const REFRESH_S = 120;
 /** The dial's slot after the stations: your phone's music. */
 const PHONE = RADIO.length;
 const PHONE_LOOK = { name: 'Snotify', color: '#a6d63a', font: 'Comfortaa' };
-
-/** The station a car's radio comes tuned to: scrambled from its id, so neighbouring cars differ. */
-function carStation(vid: number): number {
-  let h = Math.imul(vid ^ (vid >>> 16), 0x45d9f3b);
-  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b);
-  return ((h ^ (h >>> 16)) >>> 0) % Math.max(1, RADIO.length);
-}
-
-/** A scheduled item: what a deck holds, and when the broadcast starts and ends it. */
-interface Item { station: string; file: string; ad: boolean; start: number; endsAt: number }
-const itemOf = (station: string, a: OnAir): Item => ({ station, file: a.file, ad: a.ad, start: a.endsAt - a.dur, endsAt: a.endsAt });
-// Songs are `file`, commercials `commercials/file`: encode each path segment.
-const srcOf = (it: Item) => `/radio/${encodeURIComponent(UNIVERSE.id)}/${encodeURIComponent(it.station)}/${it.file.split('/').map(encodeURIComponent).join('/')}`;
 
 export class Radio {
   private decks = [new Audio(), new Audio()];
@@ -79,6 +71,11 @@ export class Radio {
   quiet = false;
   /** The car's radio connected to the phone (true) or retuned away from it (false). */
   onPhone: (on: boolean) => void = () => {};
+  /** Snotify's song (title, artist), and whether the line is showing it. */
+  private phoneNow: [string, string] | null = null;
+  private phoneShown = false;
+  /** On foot: the station the phone streams live (Snotify's Stations), -1 none. */
+  private live = -1;
   /** Each deck's level (0..1): the radio's own record, since a routed element ignores its volume. */
   private vols = [0, 0];
 
@@ -101,6 +98,8 @@ export class Radio {
   private get other(): HTMLAudioElement { return this.decks[1 - this.cur]; }
   private now(): number { return this.clock.now(); }
   private list(station: string): StationList { return this.stations[station] ?? NONE; }
+  /** Listening to the radio: the car's, or a station live on the phone. */
+  private get hearing(): boolean { return this.inVehicle || this.live >= 0; }
 
   /** Fetches the playlists and lines our clock up with the server's. */
   private async load(): Promise<void> {
@@ -114,9 +113,11 @@ export class Radio {
     if (vehicle && vehicle !== this.vehicle) {
       // Into a car (or straight from one into another): your phone's music stops and the car's
       // radio comes on, on its station (its phone slot: the phone's music again, through the car).
+      // A station streaming on the phone gives way to it (carrying on if the car's on the same one).
       this.onPhone(false);
       this.vehicle = vehicle;
       this.inVehicle = true;
+      this.live = -1;
       this.station = this.retuned.get(vehicle) ?? this.onAirFrom(carStation(vehicle));
       this.tune();
     } else if (!vehicle && this.inVehicle) {
@@ -127,16 +128,34 @@ export class Radio {
       this.target = 0;
       this.grace = GRACE_S;
     }
-    if (!this.inVehicle && this.item && (this.grace -= dt) <= 0) this.stop();
+    // A song played on the phone ends the station it was streaming.
+    if (this.quiet && this.live >= 0) { this.live = -1; this.target = 0; this.grace = GRACE_S; }
+    if (!this.hearing && this.item && (this.grace -= dt) <= 0) this.stop();
     // Tuned in but nothing on yet (the station list may still have been loading): keep trying.
-    if (this.inVehicle && this.target > 0 && !this.item && (this.retryT -= dt) <= 0) { this.retryT = 1; this.join(); }
+    if (this.hearing && this.target > 0 && !this.item && (this.retryT -= dt) <= 0) { this.retryT = 1; this.join(); }
     if (this.startAt && this.now() >= this.startAt) { this.startAt = 0; this.start(); }
     this.preload();
     const want = this.muted || this.quiet ? 0 : this.target * level * this.volume;
     const v = this.vols[this.cur];
     const nv = Math.max(0, Math.min(1, v + Math.sign(want - v) * Math.min(Math.abs(want - v), dt / FADE_S)));
     this.setVol(this.cur, nv);
-    this.display.update(dt, this.inVehicle, nv);
+    // Snotify started or stopped: the line shows its song, or goes back to what the car's on.
+    if (this.quiet !== this.phoneShown) {
+      this.phoneShown = this.quiet;
+      if (this.quiet && this.phoneNow) this.display.nowPlaying(PHONE_LOOK, ...this.phoneNow);
+      else if (!this.quiet) this.retitle();
+    }
+    this.display.update(dt, this.hearing || this.quiet, nv);
+  }
+
+  /** The line shows what the radio is on again (Snotify stopped). */
+  private retitle(): void {
+    if (!this.hearing) return;
+    const s = RADIO[this.station];
+    if (this.station === PHONE) this.display.tuned(PHONE_LOOK);
+    else if (!s) this.display.hide();
+    else if (this.item?.station === s.id) this.nowPlaying(this.item);
+    else this.display.tuned(s);
   }
 
   /** A deck's level: on its gain once the equaliser has routed the decks, else on the element. */
@@ -146,20 +165,54 @@ export class Radio {
     if (g) g[i].gain.value = v; else this.decks[i].volume = v;
   }
 
-  /** The radio key: this car's next station (or off), returned to pass on to everybody riding in
-   *  the car; null when you're not in one. */
-  next(): number | null {
+  /** The radio key: this car's next station (`dir` -1: the previous one; or off), returned to pass
+   *  on to everybody riding in the car; null when you're not in one. */
+  next(dir: 1 | -1 = 1): number | null {
     if (!this.inVehicle) return null;
     // The phone's slot only where there are phones; stations with nothing to play yet are passed by.
     const last = RULES.cellPhone ? PHONE : PHONE - 1;
     let s = this.station;
-    do s = s + 1 > last ? -1 : s + 1; while (s >= 0 && s < PHONE && !this.hasSongs(s));
+    do s = dir > 0 ? (s + 1 > last ? -1 : s + 1) : (s - 1 < -1 ? last : s - 1);
+    while (s >= 0 && s < PHONE && !this.hasSongs(s));
     this.station = s;
     this.retuned.set(this.vehicle, this.station);
     // Picking a station (or Off) over the phone's music: it stops so you hear what you picked.
     if (this.station !== PHONE) this.onPhone(false);
     this.tune();
     return this.station;
+  }
+
+  /** Snotify's Stations: tune in to a station live (null: stop). In a car its radio retunes
+   *  (returned, to pass on to everybody riding in it); on foot the phone streams it (null). */
+  listen(id: string | null): number | null {
+    const i = id === null ? -1 : RADIO.findIndex((s) => s.id === id);
+    if (this.inVehicle) {
+      if (this.station === PHONE) this.onPhone(false);
+      this.station = i;
+      this.retuned.set(this.vehicle, i);
+      this.tune();
+      return i;
+    }
+    this.live = i;
+    if (i < 0) { this.target = 0; this.grace = GRACE_S; this.display.hide(); return null; }
+    this.station = i;
+    this.tune();
+    return null;
+  }
+
+  /** The station you're listening to live (in a car or on the phone), if any. */
+  get onAirStation(): string | null { return this.hearing && this.target > 0 ? RADIO[this.station]?.id ?? null : null; }
+
+  /** What's on air there: the song and artist (a show and its host), or a commercial. */
+  get onAirNow(): { title: string; artist: string } | null {
+    const id = this.onAirStation, a = id ? onAir(id, this.list(id), this.now()) : null;
+    return id && a ? this.titleOf(itemOf(id, a)) : null;
+  }
+
+  private titleOf(it: Item): { title: string; artist: string } {
+    if (it.ad) return { title: 'Commercial', artist: '' };
+    const t = this.list(it.station).songs.find((x) => x.file === it.file);
+    return { title: t?.title ?? it.file.replace(/\.[^.]+$/, ''), artist: t?.artist ?? '' };
   }
 
   /** Somebody in the car retuned its radio (or you got into a car someone retuned). */
@@ -186,9 +239,10 @@ export class Radio {
   /** In a car with its radio on the phone (Snotify): skip keys skip songs. */
   get onPhoneSlot(): boolean { return this.inVehicle && this.station === PHONE; }
 
-  /** The phone's song changed while the car's on the phone: the display shows it. */
+  /** The phone's song changed: the display shows it while Snotify plays (on foot or in a car). */
   phoneSong(title: string, artist: string): void {
-    if (this.inVehicle && this.station === PHONE) this.display.nowPlaying(PHONE_LOOK, title, artist);
+    this.phoneNow = [title, artist];
+    if (this.quiet || this.onPhoneSlot) this.display.nowPlaying(PHONE_LOOK, title, artist);
   }
 
   private tune(): void {
@@ -310,9 +364,8 @@ export class Radio {
   /** Shows what's on air: the song (or show) and its artist (or host), or that it's a commercial. */
   private nowPlaying(it: Item): void {
     const s = RADIO.find((r) => r.id === it.station);
-    if (!s || !this.inVehicle) return;
-    if (it.ad) { this.display.nowPlaying(s, 'Commercial', ''); return; }
-    const t = this.list(it.station).songs.find((x) => x.file === it.file);
-    if (t) this.display.nowPlaying(s, t.title ?? it.file.replace(/\.[^.]+$/, ''), t.artist ?? '');
+    if (!s || !this.hearing || this.quiet) return; // Snotify's song has the line
+    const t = this.titleOf(it);
+    this.display.nowPlaying(s, t.title, t.artist);
   }
 }

@@ -16,7 +16,7 @@ const isPlayStation = (id: string) => /054c|dualshock|dualsense|wireless control
 export const PAD = { a: 0, b: 1, lb: 4, rb: 5, up: 12, down: 13, left: 14, right: 15 } as const;
 
 export type PadAction = 'jump' | 'sprint' | 'call' | 'handbrake' | 'horn' | 'gallop' | 'hitch' | 'climb' | 'descend'
-  | 'fire' | 'prevWeapon' | 'nextWeapon' | 'action' | 'radio' | 'map' | 'scores' | 'menu' | 'phone';
+  | 'fire' | 'prevWeapon' | 'nextWeapon' | 'action' | 'radio' | 'radioPrev' | 'map' | 'scores' | 'menu' | 'phone';
 
 /** Button actions, each its own setting, grouped by where they apply; the same button can do
  *  different jobs in different groups (A: jump / handbrake / climb). Sticks and triggers are
@@ -29,13 +29,15 @@ export const PAD_ACTIONS: { id: PadAction; label: string; context: Context; grou
   { id: 'horn', label: 'Horn / siren / music', context: 'car', group: 'Car', button: 10 },
   { id: 'gallop', label: 'Gallop (on horseback)', context: 'car', group: 'Car', button: 1 },
   { id: 'hitch', label: 'Hitch / unhitch trailer or wagon (stopped)', context: 'car', group: 'Car', button: 2 },
+  // In a vehicle it has D-pad down from Scores (game/input.ts).
+  { id: 'radioPrev', label: 'Previous radio station', context: 'car', group: 'Car', button: 13 },
   { id: 'climb', label: 'Climb', context: 'air', group: 'Helicopter', button: 0 },
   { id: 'descend', label: 'Descend', context: 'air', group: 'Helicopter', button: 1 },
   { id: 'fire', label: 'Fire / swing', context: 'any', group: 'Weapons', button: 5 },
-  { id: 'prevWeapon', label: 'Previous weapon (car radio on Snotify: previous song)', context: 'any', group: 'Weapons', button: 14 },
-  { id: 'nextWeapon', label: 'Next weapon (car radio on Snotify: next song)', context: 'any', group: 'Weapons', button: 15 },
+  { id: 'prevWeapon', label: 'Previous weapon (Snotify playing: previous song)', context: 'any', group: 'Weapons', button: 14 },
+  { id: 'nextWeapon', label: 'Next weapon (Snotify playing: next song)', context: 'any', group: 'Weapons', button: 15 },
   { id: 'action', label: 'Action: get in/out, shops, property', context: 'any', group: 'General', button: 3 },
-  { id: 'radio', label: 'Radio station', context: 'any', group: 'General', button: 12 },
+  { id: 'radio', label: 'Next radio station', context: 'any', group: 'General', button: 12 },
   { id: 'map', label: 'City map', context: 'any', group: 'General', button: 8 },
   { id: 'scores', label: 'Scores (hold)', context: 'any', group: 'General', button: 13 },
   { id: 'menu', label: 'Pause menu', context: 'any', group: 'General', button: 9 },

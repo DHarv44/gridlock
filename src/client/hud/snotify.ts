@@ -1,7 +1,8 @@
-// Snotify on the phone (hud/phone.ts): your library (liked songs, playlists, the radio's music
-// stations on demand, artists, albums, every song), song lists with Play and Shuffle, a menu per song (like, add to a playlist, move, remove,
+// Snotify on the phone (hud/phone.ts): your library (liked songs, playlists, the radio's stations
+// live, artists, albums, every song), song lists with Play and Shuffle, a menu per song (like, add to a playlist, move, remove,
 // go to its artist or album), naming playlists, and the player (progress, play/pause, skip,
-// shuffle, repeat). Screens stack; Backspace goes back. Up/Down pick a row, Enter takes it, Right
+// shuffle, repeat). A station plays its live broadcast, as the car radio does (audio/radio.ts:
+// in a car the radio retunes, on foot the phone streams it); its songs are on demand from there. Screens stack; Backspace goes back. Up/Down pick a row, Enter takes it, Right
 // (or ⋯) opens a song's menu. The music itself is audio/snotify.ts; the library hud/snotifyLibrary.ts.
 import './snotify.css';
 import { RADIO } from '../../shared/packs';
@@ -11,7 +12,7 @@ import { NAME_MAX, SnotifyLibrary } from './snotifyLibrary';
 
 type ListKind = 'liked' | 'all' | 'playlist' | 'artist' | 'album' | 'station';
 type View =
-  | { v: 'home' } | { v: 'stations' } | { v: 'artists' } | { v: 'albums' } | { v: 'player' }
+  | { v: 'home' } | { v: 'stations' } | { v: 'artists' } | { v: 'albums' } | { v: 'player' } | { v: 'live' }
   | { v: 'list'; kind: ListKind; id?: number; name?: string }
   | { v: 'song'; key: string; playlist?: number }
   | { v: 'pick'; key: string }
@@ -19,6 +20,8 @@ type View =
   | { v: 'delete'; id: number };
 /** A screen's row: what it shows, what Enter does, and what Right / ⋯ does (a song's menu). */
 interface Row { html: string; act: () => void; more?: () => void; cls?: string }
+/** The radio, as Snotify's Stations play it: the station on live, tuning in (null: stop), what's on. */
+export interface LiveRadio { station(): string | null; listen(id: string | null): void; now(): { title: string; artist: string } | null }
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const time = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -34,6 +37,8 @@ export class SnotifyApp {
   private shownSecond = -1;
   /** A short notice under the title ("Added to Road Trip"). */
   private note = '';
+
+  live: LiveRadio = { station: () => null, listen: () => {}, now: () => null };
 
   constructor(private player: Snotify) {}
 
@@ -79,8 +84,8 @@ export class SnotifyApp {
 
   /** Every frame while it's on screen: true when the player's clock has moved a second (redraw). */
   tick(): boolean {
-    if (this.view.v !== 'player' && this.view.v !== 'home') return false;
-    const s = Math.floor(this.player.progress[0]);
+    if (this.view.v !== 'player' && this.view.v !== 'home' && this.view.v !== 'live') return false;
+    const s = Math.floor(performance.now() / 1000);
     if (s === this.shownSecond) return false;
     this.shownSecond = s;
     return true;
@@ -122,8 +127,9 @@ export class SnotifyApp {
     switch (v.v) {
       case 'home': {
         const rows: Row[] = [];
-        const cur = p.current;
-        if (cur) rows.push(row(`<span class="sn-mini">${p.playing ? '❚❚' : '▶'}</span><span class="sn-song"><b>${esc(cur.title)}</b><small>${esc(cur.artist)}</small></span>`, () => this.push({ v: 'player' }), 'sn-nowbar'));
+        const cur = p.current, onAir = RADIO.find((st) => st.id === this.live.station());
+        if (onAir && !p.playing) rows.push(row(`<span class="sn-mini">◉</span><span class="sn-song"><b>${esc(onAir.name)}</b><small>Live${this.live.now()?.title ? ` · ${esc(this.live.now()!.title)}` : ''}</small></span>`, () => this.push({ v: 'live' }), 'sn-nowbar'));
+        else if (cur) rows.push(row(`<span class="sn-mini">${p.playing ? '❚❚' : '▶'}</span><span class="sn-song"><b>${esc(cur.title)}</b><small>${esc(cur.artist)}</small></span>`, () => this.push({ v: 'player' }), 'sn-nowbar'));
         rows.push(row(`<span class="sn-tile sn-liked">♥</span><span>Liked Songs<small>${count(this.lib.liked(all).length)}</small></span>`, () => this.push({ v: 'list', kind: 'liked' })));
         for (const pl of this.lib.playlists) rows.push(row(`<span class="sn-tile">♫</span><span>${esc(pl.name)}<small>${count(this.lib.songsOf(pl, all).length)}</small></span>`, () => this.push({ v: 'list', kind: 'playlist', id: pl.id })));
         rows.push(row('<span class="sn-tile sn-add">＋</span><span>New playlist</span>', () => this.push({ v: 'name', text: '' })));
@@ -134,14 +140,25 @@ export class SnotifyApp {
         return { title: 'Your Library', rows };
       }
       case 'stations': {
-        // Every station on the dial, as its own on-demand station: its songs (a talk show: its
-        // episodes), no ads. One with nothing on it yet isn't listed.
+        // Every station on the dial, live: the broadcast the car radio plays. One with nothing on
+        // it yet isn't listed.
+        const on = this.live.station();
         const rows = RADIO.flatMap((st) => {
           const n = [...all.values()].filter((s) => s.station === st.id).length;
-          return !n ? [] : [row(`<span class="sn-tile sn-station" style="background:${st.color}">${st.talk ? '🎙' : '◉'}</span><span style="font-family:'${esc(st.font)}', Bahnschrift, sans-serif">${esc(st.name)}<small>${count(n, st.talk)}</small></span>`,
-            () => this.push({ v: 'list', kind: 'station', name: st.id }))];
+          return !n ? [] : [row(`<span class="sn-tile sn-station" style="background:${st.color}">${st.talk ? '🎙' : '◉'}</span><span style="font-family:'${esc(st.font)}', Bahnschrift, sans-serif">${esc(st.name)}<small>${on === st.id ? '● Listening live' : st.talk ? 'Talk radio' : 'Live'}</small></span>`,
+            () => { this.live.listen(st.id); this.push({ v: 'live' }); })];
         });
         return { title: 'Stations', rows };
+      }
+      case 'live': {
+        const st = RADIO.find((r) => r.id === this.live.station()), now = this.live.now();
+        if (!st) return { title: 'Stations', rows: [], body: '<p class="ph-empty">Not tuned in to a station.</p>' };
+        const n = [...all.values()].filter((s) => s.station === st.id).length;
+        const body = `<div class="sn-art" style="background:${st.color}">${st.talk ? '🎙' : '◉'}</div><div class="sn-np"><b>${esc(now?.title || 'Tuning in…')}</b><small>${esc(now?.artist ?? '')}</small></div>`;
+        return { title: st.name, sub: 'Live', body, rows: [
+          row('<span class="sn-btn sn-play">■ Stop</span>', () => { this.live.listen(null); this.back(); }),
+          row(`<span class="sn-btn">≡ ${count(n, st.talk)} on demand</span>`, () => this.push({ v: 'list', kind: 'station', name: st.id })),
+        ] };
       }
       case 'artists': {
         const names = [...new Set(p.music.map((s) => s.artist))].sort();

@@ -182,7 +182,18 @@ export class Game {
     const music = this.phone.snotify = new SnotifyApp(this.snotify);
     this.snotify.onChange = (s) => { this.phone.refresh(); if (s) this.radio.phoneSong(s.title, s.artist); };
     this.radio.onPhone = (on) => { if (on) this.snotify.resume(music.lib.liked(this.snotify.songs)); else this.snotify.pause(); };
-    this.input.skipsSongs = () => this.radio.onPhoneSlot;
+    // Snotify's Stations play live, like the car radio: in a car it retunes (for everybody in it).
+    music.live = {
+      station: () => this.radio.onAirStation,
+      now: () => this.radio.onAirNow,
+      listen: (id) => {
+        if (id !== null) this.snotify.pause();
+        const station = this.radio.listen(id);
+        if (station !== null) conn.send({ t: 'radio', station });
+      },
+    };
+    // Previous / Next weapon skip songs whenever Snotify is what's playing (not over a station).
+    this.input.skipsSongs = () => this.radio.onPhoneSlot || this.snotify.playing;
     this.interact = new Interact(city, this.pane, () => this.gameMinutes);
     this.hud.onChat = (text) => conn.send({ t: 'chat', text });
     this.input.onUi = (a) => this.ui(a);
@@ -311,9 +322,9 @@ export class Game {
         if (this.pane.isOpen) this.pane.close();
         else openMenu({ pane: this.pane, sound: this.sound, quality: this.quality, performance: this.performancePanel, input: this.input, code: this.code, record: () => this.profile.felonies ?? {}, leave: () => this.leave() });
         break;
-      case 'radio': {
+      case 'radio': case 'radioPrev': {
         // The car's radio: everybody riding in it hears the change.
-        const station = this.radio.next();
+        const station = this.radio.next(a === 'radioPrev' ? -1 : 1);
         if (station !== null) this.conn.send({ t: 'radio', station });
         break;
       }
@@ -460,7 +471,8 @@ export class Game {
     this.predict.decay(dt);
     this.snotify.update(dt, this.sound.musicLevel);
     this.radio.quiet = this.snotify.playing;
-    this.radio.update(dt, this.you && this.you.mode !== Mode.Dead ? this.you.vid : 0, this.sound.musicLevel);
+    this.input.inVehicle = !!this.you?.vid && this.you.mode !== Mode.Dead;
+    this.radio.update(dt,this.you && this.you.mode !== Mode.Dead ? this.you.vid : 0, this.sound.musicLevel);
     // The soundtrack: each new song from the region you're in (audio/soundtrack.ts).
     const at = this.ownState(1);
     this.soundtrack.update(this.sound.musicLevel, at ? ZONES[this.map.zoneAt(at.x, at.y)]?.id ?? '' : '');

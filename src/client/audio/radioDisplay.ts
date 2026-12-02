@@ -1,4 +1,4 @@
-// What the radio shows while it's on in your vehicle, stacked at the bottom centre the old GTA way:
+// What the radio shows while it's on in your vehicle (or Snotify's playing), stacked at the bottom centre the old GTA way:
 // the music's waveform on top, then "Song — Artist" (talk shows: the show and its host; commercials:
 // "Commercial"), then the station's name in its own typeface and colour with a heavy black outline.
 // It brightens when a song starts or you retune, then settles dim.
@@ -51,6 +51,9 @@ export class RadioDisplay {
     this.offT = OFF_S;
   }
 
+  /** Nothing to show (the car's radio is off): go at once. */
+  hide(): void { this.on = false; }
+
   private set(s: StationLook, title: string, artist: string): void {
     this.color = s.color;
     this.station.textContent = s.name;
@@ -66,10 +69,10 @@ export class RadioDisplay {
   }
 
   /** `level` is the music volume the decks play at (0..1), for the waveform. */
-  update(dt: number, inVehicle: boolean, level: number): void {
+  update(dt: number, playing: boolean, level: number): void {
     if (this.offT > 0 && (this.offT -= dt) <= 0) this.on = false;
     this.brightT = Math.max(0, this.brightT - dt);
-    const show = this.on && inVehicle;
+    const show = this.on && playing;
     this.root.classList.toggle('on', show);
     this.root.classList.toggle('bright', show && this.brightT > 0);
     if (show) this.eq.draw(dt, this.color, 1 / Math.max(0.15, level));

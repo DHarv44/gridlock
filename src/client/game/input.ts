@@ -6,7 +6,7 @@ import { type Action, ACTIONS, Bindings } from './controls';
 import { PAD, Pad, PAD_ACTIONS, type PadAction } from './gamepad';
 import { fromTouch, type TouchControls } from './touch';
 
-export type UiAction = 'action' | 'chat' | 'map' | 'menu' | 'radio' | 'scoreOn' | 'scoreOff' | 'phone' | 'songPrev' | 'songNext';
+export type UiAction = 'action' | 'chat' | 'map' | 'menu' | 'radio' | 'radioPrev' | 'scoreOn' | 'scoreOff' | 'phone' | 'songPrev' | 'songNext';
 export type NavCmd = 'up' | 'down' | 'left' | 'right' | 'ok' | 'back' | 'zoomIn' | 'zoomOut';
 
 const EDGE_BTN: Partial<Record<Action, number>> = { prevWeapon: BTN.prev, nextWeapon: BTN.next, horn: BTN.horn, call: BTN.call, hitch: BTN.hitch };
@@ -35,8 +35,10 @@ export class Input {
   /** When set, the next key or mouse button is handed to this callback instead of the game. */
   capture: ((code: string) => void) | null = null;
   onUi: (a: UiAction) => void = () => {};
-  /** True while the car's radio is on Snotify: Previous / Next weapon skip songs instead. */
+  /** True while Snotify is what's playing: Previous / Next weapon skip songs instead. */
   skipsSongs: () => boolean = () => false;
+  /** You're in a vehicle (the pad's car buttons apply). */
+  inVehicle = false;
 
   /** Previous / Next weapon, unless they're skipping songs: true if they did. */
   private songSkip(a: Action): boolean {
@@ -184,7 +186,10 @@ export class Input {
       } else if ((this.navRepeat -= dt) <= 0) { this.onNav(dir); this.navRepeat = 0.12; }
       return;
     }
-    if (pad.pressed('scores')) this.onUi('scoreOn');
+    // In a vehicle the previous-station button wins a button it shares with Scores (D-pad down).
+    const carDown = this.inVehicle && pad.buttonFor('radioPrev') === pad.buttonFor('scores');
+    if (this.inVehicle && pad.pressed('radioPrev')) this.onUi('radioPrev');
+    if (!carDown && pad.pressed('scores')) this.onUi('scoreOn');
     if (pad.released('scores')) this.onUi('scoreOff');
     if (pad.pressed('action')) this.onUi('action');
     if (pad.pressed('map')) this.onUi('map');
