@@ -14,6 +14,20 @@ import { ride, toRoof } from './lifts';
 
 /** Pad ids for owned properties, kept apart from service ids. */
 const PROP_PAD = 100000;
+
+/** Cash `pl` picked up. In a vehicle it's everybody's: split evenly between the players riding in
+ *  it (any odd dollars to whoever picked it up), each told their share. */
+export function shareCash(w: World, pl: Player, vid: number, value: number): void {
+  const v = vid ? w.vehicles.get(vid) : undefined;
+  const crew = v ? v.seats.flatMap((id) => { const o = id ? w.peds.get(id)?.player : null; return o && o.mode < Mode.Dead ? [o] : []; }) : [];
+  if (!crew.includes(pl)) crew.unshift(pl);
+  const share = Math.floor(value / crew.length);
+  for (const o of crew) {
+    const got = share + (o === pl ? value - share * crew.length : 0);
+    w.earn(o, got);
+    w.notify('money', crew.length > 1 ? `+$${got} (your share of $${value})` : `+$${got}`, o);
+  }
+}
 import type { Player } from '../entities';
 import { giveWeapon, removeVehicle, spawnVehicle, unseatPed } from '../factory';
 import type { World } from '../world';
@@ -82,10 +96,8 @@ export class Economy {
       const reach = p.vehicle ? 3 : 1.4;
       for (const pk of w.pickups.values()) {
         if (Math.abs(pk.x - pos.x) > reach || Math.abs(pk.y - pos.y) > reach) continue;
-        if (pk.type === PK.cash) {
-          w.earn(pl, pk.value);
-          w.notify('money', `+$${pk.value}`, pl);
-        } else if (pk.type === PK.frenzy) {
+        if (pk.type === PK.cash) shareCash(w, pl, p.vehicle, pk.value);
+        else if (pk.type === PK.frenzy) {
           if (p.vehicle || pl.mission) continue;
           w.onCrate(pl, pk);
         } else if (pk.type === PK.weapon) {
