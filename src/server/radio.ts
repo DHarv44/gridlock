@@ -2,8 +2,8 @@
 // shared/radioSchedule.ts is built from them) and serves the files with range requests. A station's
 // folder is <universe contentDir>/radio/<station id>/ in the project (Bayhaven: content/radio/).
 // Folders are read on each request, so dropping a new song in is enough. One server hosts every
-// universe, so the universe comes with each request (?u= / the path). A station short of
-// commercials of its own runs the other stations' too (SHARE_BELOW).
+// universe, so the universe comes with each request (?u= / the path). Each station plays only the
+// commercials in its own folder.
 import { createReadStream, readdirSync, readFileSync, statSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { basename, extname, join, resolve } from 'node:path';
@@ -53,24 +53,18 @@ function names(dir: string): Record<string, { title?: string; artist?: string; a
   try { return JSON.parse(readFileSync(join(dir, 'tracks.json'), 'utf8')) as Record<string, { title?: string; artist?: string; album?: string }>; } catch { return {}; }
 }
 
-/** A station with fewer commercials of its own than this also runs every other station's (its own
- *  among them), so each break is a random spot, never the same one twice running. */
-const SHARE_BELOW = 2;
-
-/** Every station's songs (named) and commercials with lengths: what the broadcast is built from. */
+/** Every station's songs (named) and its own commercials with lengths: what the broadcast is built
+ *  from. A station only ever plays its own commercials; one with none has no breaks. */
 function playlists(u: Universe): Record<string, StationList> {
-  const own = Object.entries(folders(u)).map(([id, dir]) => {
+  return Object.fromEntries(Object.entries(folders(u)).map(([id, dir]) => {
     const meta = names(dir);
     const songs = listed(dir, '').map((t) => {
       const m = meta[t.file];
       return { ...t, title: typeof m?.title === 'string' ? m.title : t.file.replace(/\.[^.]+$/, ''), ...(typeof m?.artist === 'string' ? { artist: m.artist } : {}),
         ...(typeof m?.album === 'string' ? { album: m.album } : {}) };
     });
-    return { id, songs, ads: listed(join(dir, ADS), `${ADS}/`) };
-  });
-  // Another station's spot is asked for as commercials/<its station>/<file> (radioRoutes).
-  const shared = (id: string) => own.flatMap((o) => (o.id === id ? [] : o.ads.map((a) => ({ ...a, file: `${ADS}/${o.id}/${a.file.slice(ADS.length + 1)}` }))));
-  return Object.fromEntries(own.map((o) => [o.id, { songs: o.songs, ads: o.ads.length < SHARE_BELOW ? [...o.ads, ...shared(o.id)] : o.ads }]));
+    return [id, { songs, ads: listed(join(dir, ADS), `${ADS}/`) }];
+  }));
 }
 
 /** Handles /api/radio?u=<universe> and /radio/<universe>/<station>/<file>; false if not ours. */
@@ -92,14 +86,12 @@ export function radioRoutes(req: IncomingMessage, res: ServerResponse, url: URL,
     return true;
   }
   if (!path.startsWith('/radio/')) return false;
-  // /radio/<universe>/<station>/<file>, /radio/<universe>/<station>/commercials/<file>, or a spot
-  // borrowed from another station: /radio/<universe>/<station>/commercials/<other station>/<file>
+  // /radio/<universe>/<station>/<file> or /radio/<universe>/<station>/commercials/<file>
   const parts = path.split('/');
   const u = universes.get(parts[2] ?? '');
   const station = u && folders(u)[parts[3] ?? ''];
-  const borrowed = u && parts.length === 7 && parts[4] === ADS ? folders(u)[decodeURIComponent(parts[5] ?? '')] : undefined;
   const ad = parts.length === 6 && parts[4] === ADS;
-  const dir = station && (borrowed ? join(borrowed, ADS) : ad ? join(station, ADS) : parts.length === 5 ? station : '');
+  const dir = station && (ad ? join(station, ADS) : parts.length === 5 ? station : '');
   const file = basename(decodeURIComponent(parts[parts.length - 1] ?? ''));
   // Only files the listing would show: no paths outside the station's folders.
   if (!dir || !tracks(dir).includes(file)) { res.writeHead(404).end(); return true; }
