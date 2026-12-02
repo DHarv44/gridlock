@@ -28,6 +28,7 @@ export type InputMsg = [number, number, number, number, number, number, number, 
  *  slot to sell, at a service that fences goods (server game/items). */
 export type BuyKind = 'weapon' | 'ammo' | 'armor' | 'heal' | 'vehicle' | 'property' | 'garage' | 'respray' | 'repair' | 'chop' | 'sell' | 'deposit' | 'withdraw'
   | 'collect' | 'payoff' | 'meet' | 'floor'  // floor: id is the floor to ride to, place the interior index
+  | 'lapdance'                                 // a private dance at a club's bar (place: the property)
   | 'item' | 'goods' | 'fence';
 
 /** The bag (server game/items): `slot` is a row of your bag (or of the stash, for `unstash`), `n`
@@ -102,7 +103,8 @@ export const WORN_PACK = 1024;
 
 /** `roof`: up on a roof (body.alt), drawn at the roof's height under them. `pole`: dancing on a
  *  pole (packs PostPose). */
-export const PF = { dead: 1, fast: 2, aim: 4, burning: 8, down: 16, player: 32, busy: 64, jump: 128, hands: 256, dance: 512, sit: 1024, roof: 2048, pole: 4096 } as const;
+/** `lap`: a dancer giving someone a lap dance (server systems/lapDances.ts). */
+export const PF = { dead: 1, fast: 2, aim: 4, burning: 8, down: 16, player: 32, busy: 64, jump: 128, hands: 256, dance: 512, sit: 1024, roof: 2048, pole: 4096, lap: 8192 } as const;
 /** `rearing` / `lame`: a mount spooked up on its hind legs, or hurt to a limp (systems/mounts.ts). */
 /** `burnout`: gas and handbrake together, wheels spinning on the spot (sim/physics.ts burningOut). */
 export const VF = { siren: 1, wreck: 2, burning: 4, brake: 8, lights: 16, driven: 32, smoke: 64, reverse: 128, rearing: 256, lame: 512, burnout: 1024, liftFront: 2048, liftRear: 4096, tune: 8192, tyreFire: 16384, rims: 32768, steam: 65536 } as const;

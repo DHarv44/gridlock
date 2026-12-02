@@ -13,6 +13,7 @@ import { dial } from './game/systems/cheats';
 import { Cell, newCell } from './game/missions/cell';
 import { Business } from './game/systems/business';
 import { Robberies } from './game/systems/robbery';
+import { LapDances } from './game/systems/lapDances';
 import { Vaults } from './game/systems/vaults';
 import { Rounds } from './rounds';
 import { resolveContacts } from './game/systems/contacts';
@@ -127,6 +128,7 @@ export class Room {
     this.vaults.onChange = () => w.broadcast({ t: 'gates', open: this.vaults.open() } satisfies S2C);
     w.onExplosion = (x, y, r, by) => this.vaults.explosion(x, y, r, by);
     this.robberies = new Robberies(w, this.econ.owners, this.business);
+    this.lapDances = new LapDances(w);
     this.furniture = new StreetFurniture(w);
     this.tables = new CardTables(w, (pl) => this.sendSave(pl));
     this.crews = new Crews(w, save?.crews);
@@ -164,6 +166,7 @@ export class Room {
   readonly business: Business;
   readonly vaults: Vaults;
   readonly robberies: Robberies;
+  readonly lapDances: LapDances;
   readonly furniture: StreetFurniture;
   readonly rounds: Rounds;
   /** Card and casino tables (systems/cardTables.ts). */
@@ -284,7 +287,8 @@ export class Room {
       case 'item': this.items.handle(pl, msg); break;
       case 'buy': {
         const items = msg.kind === 'item' || msg.kind === 'goods' || msg.kind === 'fence';
-        const err = (items ? this.items : this.econ).buy(pl, msg.kind, String(msg.id), Number(msg.place));
+        const err = msg.kind === 'lapdance' ? this.lapDances.buy(pl, Number(msg.place))
+          : (items ? this.items : this.econ).buy(pl, msg.kind, String(msg.id), Number(msg.place));
         if (err) pl.send({ t: 'msg', kind: 'warn', text: err } satisfies S2C);
         else this.sendProfile(pl);
         break;
@@ -615,6 +619,7 @@ export class Room {
     this.business.update();
     this.vaults.update();
     this.robberies.update();
+    this.lapDances.update(DT);
     this.tables.update(DT);
     updateInvites(w, DT, (t) => this.tables.inUse(t));
     this.tickCount++;

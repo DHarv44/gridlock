@@ -4,6 +4,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 15, date: '2026-12-02', title: 'Lap dances', items: [
+    'Buy a lap dance at a strip club\'s bar: one of the dancers comes off the stage and dances right in front of you. $40 at Peaches, $100 at the Velvet Room, $250 at the Crown Club.',
+    'Walk away and she goes back to the stage.',
+    'Dancers give the customers round the stage lap dances too, now and then, always leaving someone on the stage.',
+  ] },
   { id: 14, date: '2026-12-02', title: 'Hang up, more time for hits', items: [
     'Once you\'ve answered a call you can hang up whenever you like: the Hang up button on the phone or on CarPal, or press the phone button (P / LB).',
     'Turf War now gives you 5 minutes to drop 8 rivals, and a Hit 6 minutes to find and kill the lieutenant.',

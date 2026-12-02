@@ -119,7 +119,12 @@ export function propertyContent(place: Place, you: YouState, profile: Profile, o
   const spec = PROPERTIES[place.spec];
   const mine = profile.owned.includes(place.id);
   // Its counter's stock first, whoever owns it, while it's open.
-  const rows: PaneRow[] = desk || counterClosed(spec.counterHours, minute) ? [] : shopRows(`property:${spec.id}`, you, bag, (k, id) => buy(k, id, place.id), 'goods');
+  const open = !desk && !counterClosed(spec.counterHours, minute);
+  const rows: PaneRow[] = open ? shopRows(`property:${spec.id}`, you, bag, (k, id) => buy(k, id, place.id), 'goods') : [];
+  // A club's private dance: a dancer comes over and dances for you.
+  const lap = spec.lapDance;
+  if (open && lap) rows.unshift({ name: 'Lap dance', sub: `One of the girls dances for you · ${lap.seconds}s`, price: $(lap.price),
+    affordable: you.cash + you.bank >= lap.price, onClick: () => buy('lapdance', '', place.id) });
   const info = spec.kind === 'home'
     ? `Home · garage for ${spec.garage} · respawn point`
     : `Business · earns ${$(spec.income)} every game hour`;

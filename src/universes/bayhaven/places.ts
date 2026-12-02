@@ -61,10 +61,10 @@ export const PROPERTIES: PropertySpec[] = [
   // Strip clubs: the nicer the part of town, the nicer the club (stripClubs.ts). Each plays rock,
   // rap or country: The Eagle, Radio Bayhaven or New Country.
   { id: 'peaches', counterHours: 'extended', name: 'Peaches', kind: 'business', zones: ['docks', 'industrial', 'projects', 'barrio'], count: 3, price: 55000, income: 1000, garage: 0,
-    signText: 'PEACHES', signColor: '#ff8a5c', atm: true, interior: 'stripclub_dive', music: CLUB_MUSIC, icon: STRIP_ICON, robbery: { till: 800, fightBack: 0.35 } },
+    signText: 'PEACHES', signColor: '#ff8a5c', atm: true, interior: 'stripclub_dive', music: CLUB_MUSIC, lapDance: { price: 40, seconds: 30 }, icon: STRIP_ICON, robbery: { till: 800, fightBack: 0.35 } },
   { id: 'velvet_room', counterHours: 'extended', name: 'Velvet Room', kind: 'business', zones: ['commercial', 'midtown'], count: 3, price: 140000, income: 2600, garage: 0,
-    signText: 'VELVET ROOM', signColor: '#c0306a', atm: true, interior: 'stripclub', music: CLUB_MUSIC, icon: STRIP_ICON, robbery: { till: 1600, fightBack: 0.4 } },
+    signText: 'VELVET ROOM', signColor: '#c0306a', atm: true, interior: 'stripclub', music: CLUB_MUSIC, lapDance: { price: 100, seconds: 40 }, icon: STRIP_ICON, robbery: { till: 1600, fightBack: 0.4 } },
   { id: 'crown_club', counterHours: 'extended', name: 'The Crown Club', kind: 'business', zones: ['downtown'], count: 2, price: 420000, income: 7500, garage: 0,
-    signText: 'CROWN', signColor: '#c9a227', atm: true, interior: 'stripclub_vip', music: CLUB_MUSIC, icon: STRIP_ICON, robbery: { till: 3200, fightBack: 0.5 } },
+    signText: 'CROWN', signColor: '#c9a227', atm: true, interior: 'stripclub_vip', music: CLUB_MUSIC, lapDance: { price: 250, seconds: 50 }, icon: STRIP_ICON, robbery: { till: 3200, fightBack: 0.5 } },
   { id: 'office_tower', counterHours: 'day', name: 'Office Tower', kind: 'business', zones: ['downtown'], count: 3, price: 600000, income: 11000, garage: 0, signText: 'OFFICES', signColor: '#9fb4c4', interior: 'tower' },
 ];

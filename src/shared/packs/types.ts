@@ -513,7 +513,7 @@ export type PlanPropKind = 'counter' | 'shelf' | 'table' | 'booth' | 'bar' | 'ra
   | 'stage' | 'pole' | 'seat';
 /** How someone placed at a spot passes the time there: dancing on the spot, dancing on a pole half
  *  a metre behind the spot (placed facing away from it), or sitting. */
-export type PostPose = 'dance' | 'pole' | 'sit';
+export type PostPose = 'dance' | 'pole' | 'sit' | 'lap';
 
 /** A hand-made ground floor, in metres: `a` across the room from its left inside corner (seen from the
  *  street), `d` in from the front wall. Rects are [a0, a1, d0, d1]. The shell (with the street door)
@@ -556,6 +556,9 @@ export interface PropertySpec {
   /** Its room has music on (client audio/venueMusic.ts): one of these stations (each venue keeps
    *  its own), or `true` for a local music station. */
   music?: true | string[];
+  /** A private dance, bought at the bar: one of its dancers comes over and dances for you
+   *  (server systems/lapDances.ts). She does it for the customers too, now and then. */
+  lapDance?: { price: number; seconds: number };
   /** The counter can be held up. Owned by another player, a hold-up takes from its safe instead. */
   robbery?: RobberySpec;
   /** Its own pin on the maps instead of the plain property marker (with its own legend toggle,

@@ -75,6 +75,39 @@ export function dancing(v: PedView, dt: number): void {
   FLOOR[c.m](v, c.t, c.u, c.k, 1);
 }
 
+// ── A lap dance (PF.lap): right up close to whoever's paying ───────────────────────────────────────
+
+/** Leaning in over them, hands on their shoulders, hips rolling slow. */
+const lean: Move = (v, t, _u, k) => {
+  const roll = Math.sin(t * 2.4);
+  v.body.rotation.z = -0.32 * k;
+  v.body.rotation.x = 0.15 * k * roll;
+  v.body.position.y = -0.16 * k + 0.05 * k * Math.sin(t * 4.8);
+  v.legL.rotation.z = 0.2 * k * Math.max(0, roll); v.legR.rotation.z = -0.2 * k * Math.max(0, -roll);
+  v.armL.rotation.set(-0.3 * k, 0, 1.45 * k); v.armR.rotation.set(0.3 * k, 0, 1.45 * k);
+  v.foreL.rotation.z = v.foreR.rotation.z = 0.35 * k;
+};
+
+/** Turned round, low over their lap, hands on her knees, grinding slow. */
+const grind: Move = (v, t, _u, k) => {
+  const g = Math.sin(t * 2.2);
+  v.body.rotation.y = Math.PI * k;
+  v.body.rotation.z = -0.26 * k;
+  v.body.rotation.x = 0.2 * k * g;
+  v.body.position.y = -0.3 * k * (0.7 + 0.3 * Math.sin(t * 4.4));
+  v.legL.rotation.set(0.3 * k, 0, 0.55 * k); v.legR.rotation.set(-0.3 * k, 0, 0.55 * k);
+  v.armL.rotation.z = v.armR.rotation.z = 0.8 * k;
+  v.foreL.rotation.z = v.foreR.rotation.z = 0.3 * k;
+};
+
+const LAP: Move[] = [lean, grind, roll, drop];
+
+/** Giving a lap dance, facing her customer. */
+export function lapDancing(v: PedView, dt: number): void {
+  const c = clock(v, dt, LAP.length);
+  LAP[c.m](v, c.t, c.u, c.k, 1);
+}
+
 // ── On the pole ─────────────────────────────────────────────────────────────────────────────────
 
 const local = new THREE.Vector3();
