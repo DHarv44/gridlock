@@ -111,13 +111,27 @@ function colours(id: number, arch: number, playerColor: string | null, chosen?: 
     const L = CHARACTER_LOOKS;
     return { skin: L.skin[chosen.skin], top: L.top[chosen.top], bottom: L.bottom[chosen.bottom], hat: L.hat[chosen.hat] || null, hair: L.hair[chosen.hair], shoes, style: chosen.hairStyle };
   }
+  const skin = pick(look.skin, 1);
+  // A bare outfit's bikini stands out against the skin (gold on tan, white on pale reads as nothing on).
+  const cloth = (arr: string[], salt: number) => look.outfit === 'bare' ? apart(arr, hash32(h + salt) >>> 0, skin) : pick(arr, salt);
   return {
-    skin: pick(look.skin, 1), top: playerColor ?? pick(look.top, 2), bottom: pick(look.bottom, 3),
+    skin, top: playerColor ?? cloth(look.top, 2), bottom: cloth(look.bottom, 3),
     hat: look.hat && (hash32(h + 4) % 100) / 100 < (look.hatChance ?? 0) ? pick(look.hat, 5) : null,
     // Only ever a woman (a stripper, ped pack `gender`): one of the women's styles.
     hair: pick(HAIR, 6), shoes,
     style: PEDS[arch].gender === 'female' ? WOMENS_HAIR[(hash32(h + 8) >>> 0) % WOMENS_HAIR.length] : hash32(h + 8) % 3 === 0 ? 1 : 0,
   };
+}
+
+/** The first colour of `arr` from `start` far enough from `skin` to tell apart (RGB distance). */
+function apart(arr: string[], start: number, skin: string): string {
+  const s = new THREE.Color(skin), c = new THREE.Color();
+  for (let i = 0; i < arr.length; i++) {
+    const hex = arr[(start + i) % arr.length];
+    c.set(hex);
+    if (Math.hypot(c.r - s.r, c.g - s.g, c.b - s.b) > 0.35) return hex;
+  }
+  return arr[start % arr.length];
 }
 
 export function makePed(id: number, arch: number, playerColor: string | null, chosen?: CharLook): PedView {
@@ -131,9 +145,9 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
     const parts = [
       cbox(0.3, 0.26, 0.54, 0, 1.38, 0, shirt),        // chest / shoulders
       cbox(0.27, 0.38, 0.44, 0, 1.06, 0, shirt),       // waist
-      ...(bare ? [cbox(0.32, 0.12, 0.5, 0, 1.36, 0, top)] // bikini top
-        : [cbox(0.29, 0.07, 0.46, 0, 0.86, 0, '#2a2622')]), // belt
-      cbox(0.28, 0.12, 0.44, 0, 0.84, 0, bottom),      // hips
+      // A bikini stands proud of the chest and waist all round, so it shows from above.
+      ...(bare ? [cbox(0.34, 0.13, 0.58, 0, 1.36, 0, top), cbox(0.31, 0.15, 0.5, 0, 0.85, 0, bottom)] // top, briefs
+        : [cbox(0.29, 0.07, 0.46, 0, 0.86, 0, '#2a2622'), cbox(0.28, 0.12, 0.44, 0, 0.84, 0, bottom)]), // belt, hips
       cbox(0.11, 0.08, 0.13, 0, 1.55, 0, skin),        // neck
       cbox(0.25, 0.27, 0.23, 0.01, 1.72, 0, skin),     // head
       cbox(0.011, 0.027, 0.032, 0.138, 1.745, -0.056, '#29221f'),
