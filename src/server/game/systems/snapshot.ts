@@ -44,6 +44,7 @@ function vehFlags(w: World, v: Vehicle): number {
   if (v.wrecked) f |= VF.wreck;
   if (v.burning >= 0) f |= VF.burning;
   if (v.tyreFire) f |= VF.tyreFire;
+  if (v.rims) f |= VF.rims;
   if (v.ctl.throttle < 0 || v.ctl.handbrake) f |= VF.brake;
   if (v.seats[0]) f |= VF.driven;
   if (!v.wrecked && v.hp < v.spec.hp * 0.35) f |= VF.smoke;
@@ -169,6 +170,7 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
     ...(v?.spec.movement === 'rail' ? { fellowPassengers: fellowPassengers(w, v) } : {}),
     vt: v ? v.type : -1, vhp: v ? Math.max(0, Math.round((v.hp / v.spec.hp) * 100) / 100) : 0,
     ...(v?.burnHp ? { vbent: Math.round(steeringHealth(v) * 100) / 100 } : {}),
+    ...(v?.rims ? { vrims: 1 as const } : {}),
     // A blown mount reads 0 (no gallop, as the server will have it); otherwise never quite 0.
     ml: v ? (v.rearT > 0 ? VF.rearing : 0) | (isLame(v) ? VF.lame : 0) : 0,
     st: v?.spec.stamina ? (v.blown ? 0 : Math.max(0.01, Math.round((v.stamina / v.spec.stamina.gallop) * 100) / 100)) : -1,

@@ -392,6 +392,16 @@ export class WorldView {
       this.fx.fire(bx + ox, by + oy, 0.7); this.fx.fire(bx - ox, by - oy, 0.7);
       if (night > 0.1) this.fx.glow.put(bx, by, alt - above + 0.1, 6, 1, 0, 1, 0.5, 0.15, 0.25 * night);
     }
+    // On its rims (the rear tyres blown off): sparks off both rear wheels whenever it rolls.
+    if (flags & VF.rims && !wreck && above < 0.3) {
+      const vx = mine ? own!.vx : e.vx, vy = mine ? own!.vy : e.vy, speed = Math.hypot(vx, vy);
+      if (speed > 1.5) {
+        const bx = x - c * spec.length * 0.33, by = y - s * spec.length * 0.33, ox = -s * (spec.width / 2 - 0.2), oy = c * (spec.width / 2 - 0.2);
+        const k = Math.min(1, speed / 15);
+        if (Math.random() < 0.4 + k * 0.6) { this.fx.rimSparks(bx + ox, by + oy, vx, vy, k); this.fx.rimSparks(bx - ox, by - oy, vx, vy, k); }
+        if (night > 0.1) this.fx.glow.put(bx, by, alt - above + 0.1, 3, 1, 0, 1, 0.7, 0.35, 0.15 * k * night);
+      }
+    }
     // Tyre marks and smoke when sliding.
     this.skids.update(this.fx, e.id, spec, x, y, a, mine ? own!.vx : e.vx, mine ? own!.vy : e.vy, above, dt, !!(flags & VF.burnout));
   }

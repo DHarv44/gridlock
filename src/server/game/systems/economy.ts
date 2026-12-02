@@ -9,6 +9,7 @@ import { type BuyKind, Mode, PK } from '../../../shared/protocol';
 import { type Atm, atmsOf } from '../../../shared/world/atms';
 import type { Place } from '../../../shared/world/cityTypes';
 import { bankMove } from './banking';
+import { newTyres } from './burnout';
 import type { Business } from './business';
 import { ride, toRoof } from './lifts';
 
@@ -217,6 +218,7 @@ export class Economy {
         w.registry.respray(v);
         v.hp = v.spec.hp;
         v.dents = [0, 0, 0, 0]; // the bodywork's knocked out too
+        newTyres(v);
         const wanted = pl.wanted > 0;
         clearHeat(pl);
         w.notify('money', `${wanted ? 'Resprayed. Heat is off' : 'Resprayed'} · -$${price}`, pl);

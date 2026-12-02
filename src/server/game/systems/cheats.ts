@@ -9,6 +9,7 @@ import type { Ped, Player, Vehicle } from '../entities';
 import { giveWeapon, spawnVehicle, unseatPed } from '../factory';
 import type { World } from '../world';
 import { addHeat, clearHeat } from './wanted';
+import { newTyres } from './burnout';
 
 interface Cheat { args: string; about: string; run: (w: World, pl: Player, me: Ped, a: string[]) => string }
 
@@ -65,7 +66,7 @@ const COMMANDS: Record<string, Cheat> = {
   fix: { args: '', about: 'Repair the vehicle you\'re in.', run: (w, _pl, me) => {
     const v = me.vehicle ? w.vehicles.get(me.vehicle) : undefined;
     if (!v) return 'Get in a vehicle first.';
-    v.hp = v.spec.hp; v.dents = [0, 0, 0, 0]; v.burning = -1;
+    v.hp = v.spec.hp; v.dents = [0, 0, 0, 0]; v.burning = -1; newTyres(v);
     return `${v.spec.name} repaired.`;
   } },
   time: { args: '<hh[:mm]>', about: 'Set the time of day.', run: (w, _pl, _me, [t]) => {

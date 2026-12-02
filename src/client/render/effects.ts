@@ -110,6 +110,18 @@ export class Effects {
     }
   }
 
+  /** A bare rim grinding on the road: a spray of short white-hot sparks thrown back off the wheel,
+   *  low over the tarmac. `vx, vy` the car's velocity, `k` (0..1) how fast it's going. */
+  rimSparks(x: number, y: number, vx: number, vy: number, k: number): void {
+    const z = groundAt(x, y) + 0.12;
+    for (let n = 0; n < 3; n++) {
+      // Each a short streak along the way it flies.
+      const t = rnd(0.3, 0.7), sx = -vx * t + rnd(-3, 3), sy = -vy * t + rnd(-3, 3);
+      this.add.spawn({ x: x + rnd(-0.1, 0.1), y: y + rnd(-0.1, 0.1), z, vx: sx, vy: sy, vz: rnd(0.5, 2.5), rot: Math.atan2(sy, sx),
+        size: rnd(0.14, 0.22), stretch: rnd(2.5, 4.5) * (0.6 + k * 0.6), max: rnd(0.15, 0.35), r: 1, g: rnd(0.75, 0.95), b: rnd(0.4, 0.7), drag: 3 });
+    }
+  }
+
   smoke(x: number, y: number, z: number, dark: number): void {
     const c = 0.55 - dark * 0.45;
     this.alpha.spawn({ x: x + rnd(-0.5, 0.5), y: y + rnd(-0.5, 0.5), z: groundAt(x, y) + z, vx: rnd(-0.6, 0.6), vy: rnd(-0.6, 0.6), vz: 2, size: rnd(0.7, 1.3), grow: 2.2, max: rnd(1.2, 2), r: c, g: c, b: c, a: 0.55, drag: 0.6 });

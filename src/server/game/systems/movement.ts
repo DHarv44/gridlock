@@ -77,7 +77,7 @@ export function updateVehicles(w: World, dt: number): void {
       if (v.recoveryPose) {
         moveBody(v, v.recoveryPose, dt);
         delete v.recoveryPose;
-      } else wallCrash(w, v, stepVehicle(v.body, v.spec, v.ctl, dt, w.statics, driven, undefined, wearOf(v.hp / v.spec.hp, v.id, steeringHealth(v))), vx, vy);
+      } else wallCrash(w, v, stepVehicle(v.body, v.spec, v.ctl, dt, w.statics, driven, undefined, wearOf(v.hp / v.spec.hp, v.id, steeringHealth(v), !!v.rims)), vx, vy);
       if (load && previous) {
         const pose = following(v, load, v.body, load.body);
         if (clearBody(w, load, pose, v, load.body) && !foldedRig(v,v.body,load,pose)) moveBody(load, pose, dt);
