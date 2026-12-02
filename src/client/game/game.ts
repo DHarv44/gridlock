@@ -24,6 +24,7 @@ import { gunShop } from '../hud/gunShop';
 import { Showroom } from '../hud/showroom';
 import { verbOf } from '../../shared/verbs';
 import { OffscreenPlayers } from '../hud/offscreenPlayers';
+import { ObjectivePointer } from '../hud/objectivePointer';
 import { Phone } from '../hud/phone';
 import { Talk } from '../hud/talk';
 import { Crosshair, zoomFloor } from '../hud/crosshair';
@@ -105,6 +106,7 @@ export class Game {
   private garage = new PaintGarage();
   private shop = new Showroom();
   private offscreen: OffscreenPlayers;
+  private objectivePointer: ObjectivePointer;
   private phone: Phone;
   private talk: Talk;
   private faceTalk: FaceTalk;
@@ -171,6 +173,7 @@ export class Game {
     this.jobs = new Jobs(this.stage.scene, this.hud.root, city);
     this.jobs.myId = myId;
     this.offscreen = new OffscreenPlayers(this.hud.root);
+    this.objectivePointer = new ObjectivePointer(this.hud.root);
     this.phone = new Phone(this.hud.root);
     this.talk = new Talk(this.hud.root, this.sound);
     this.faceTalk = new FaceTalk(this.store, this.talk);
@@ -551,6 +554,8 @@ export class Game {
     // Aim held: a crosshair out the way you're aiming.
     this.crosshair.update(this.stage.camera, own && up ? { x: up.x, h: upH + own.alt + 1.2, y: up.y } : null, this.input, this.cam.scope, this.hoverName);
     this.offscreen.update(this.stage.camera, this.players, this.myId, (p) => this.playerSpot(p), this.jobs.it);
+    const mt = this.you?.mt;
+    this.objectivePointer.update(this.stage.camera, mt ? { x: mt[0], y: mt[1] } : null, this.dashHeading.job);
     this.updateHud(own, disp, clock);
     this.performancePanel.frame(now, this.stage.renderer.info, this.conn.rtt);
   }

@@ -40,10 +40,12 @@ export class Dash {
   private main: HTMLElement;
   private callEl: HTMLElement;
   private miniEl: HTMLElement;
-  /** Folded down to a strip (the default; it folds itself again when you drive off), and whether
-   *  you're on the move (with some hysteresis). */
+  /** Folded down to a strip while you drive (open when you stop: update()), and whether you're on
+   *  the move (with some hysteresis). */
   private mini = true;
   private moving = false;
+  private stillT = 0;
+  private stopOpened = false;
   private clock = '';
   private miniHtml = '';
   private mapCanvas = document.createElement('canvas');
@@ -108,7 +110,11 @@ export class Dash {
       this.mini = true;
       this.render(true);
     }
-    // Opened while parked: it folds itself down again once you pull away.
+    // Stopped for a moment it opens out (once a stop: fold it and it stays folded till you move);
+    // pull away and it folds itself down again.
+    this.stillT = f.speed < 0.5 ? this.stillT + dt : 0;
+    if (f.speed > 2) this.stopOpened = false;
+    if (this.stillT > 0.8 && !this.stopOpened) { this.stopOpened = true; if (this.mini) { this.mini = false; this.render(true); } }
     const moving = f.speed > (this.moving ? 2 : 6);
     if (moving && !this.moving && !this.mini) { this.mini = true; this.render(true); }
     this.moving = moving;
