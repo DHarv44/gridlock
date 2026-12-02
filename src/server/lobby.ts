@@ -54,8 +54,9 @@ function peekCharacter(raw: unknown): { id: string; name: string; universe: stri
 
 export class Lobby {
   private rooms = new Map<string, RoomHost>();
-  /** Character ids currently in (or joining) a game: one game at a time each. */
-  private active = new Set<string>();
+  /** Character ids currently in (or joining) a game, one game at a time each, and how to drop that
+   *  connection: joining again takes the character over (the old line went dead, or another tab). */
+  private active = new Map<string, () => void>();
   private universes: Map<string, Universe> | null;
 
   constructor(opts: LobbyOptions = {}) {
@@ -119,12 +120,35 @@ export class Lobby {
       send: (data: string) => { if (ws.readyState === ws.OPEN && ws.bufferedAmount < 2_000_000) ws.send(data); },
       close: () => ws.close(),
     };
+    /** Lets the character go (only if it's still this connection's: a takeover moved it on). */
+    const release = () => {
+      if (charId && this.active.get(charId) === drop) this.active.delete(charId);
+      charId = null;
+    };
     const reject = (reason: string, universe?: string) => {
       send({ t: 'reject', reason, ...(universe ? { universe } : {}) });
-      if (charId) this.active.delete(charId);
-      charId = null;
+      release();
       room = null;
     };
+    /** Out of the game now and the socket cut: the same character joining from a new connection. */
+    const drop = () => {
+      send({ t: 'reject', reason: 'This character joined from another connection.' });
+      closed = true;
+      release();
+      if (room && seat !== null) room.leave(seat);
+      room = null;
+      seat = null;
+      ws.terminate();
+    };
+    // A connection that vanished (a VPN switched off, a laptop shut) sends nothing, not even a close:
+    // the browser answers pings by itself, so one that misses a ping is gone.
+    let alive = true;
+    ws.on('pong', () => { alive = true; });
+    const heartbeat = setInterval(() => {
+      if (!alive) { ws.terminate(); return; }
+      alive = false;
+      ws.ping();
+    }, 15_000);
     ws.on('message', (raw) => {
       let msg: C2S;
       try { msg = JSON.parse(String(raw)) as C2S; } catch { return; }
@@ -153,10 +177,10 @@ export class Lobby {
           const peek = peekCharacter(msg.char);
           if (!peek) { send({ t: 'reject', reason: 'That character could not be read.' }); return; }
           if (peek.universe !== universe) { send({ t: 'reject', reason: 'That character lives in another universe.' }); return; }
-          if (this.active.has(peek.id)) { send({ t: 'reject', reason: 'That character is already in a game.' }); return; }
+          this.active.get(peek.id)?.();
           name = peek.name;
           charId = peek.id;
-          this.active.add(peek.id);
+          this.active.set(peek.id, drop);
         }
         if (!name) { send({ t: 'reject', reason: 'Pick a name.' }); return; }
         const wanted = String(msg.room ?? '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
@@ -179,8 +203,9 @@ export class Lobby {
       room!.onMessage(seat, msg);
     });
     ws.on('close', () => {
+      clearInterval(heartbeat);
       closed = true;
-      if (charId) this.active.delete(charId);
+      release();
       if (room && seat !== null) room.leave(seat);
       room = null;
       seat = null;
