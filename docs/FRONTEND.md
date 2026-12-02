@@ -1,0 +1,122 @@
+# Front end: title, menus, characters, games, multiplayer
+
+The redesign of everything before you're in the city. Today it's a single centred web card (a
+universe picker, a character list, a mode dropdown, Create, a code box) and an inline creator of
+colour swatches. The target is the front end of a AAA open-world game: the city alive behind the
+menus, one clean menu column, a character screen you're proud of, and multiplayer you can find
+games in.
+
+## Principles
+
+- **The city is the backdrop.** Every front-end screen sits over the real Bayhaven, rendered live
+  by the game's own renderer: a slow attract-mode camera drifting down streets and over rooftops,
+  at the time of day and in the weather it is, under a dark gradient on the left. No splash art, no
+  flat background.
+- **One menu column, left.** Industry-standard vertical list, big condensed type, the focused row
+  marked by a bar and brightness. Sub-screens slide in from the left, like the in-game Esc pane.
+  Nothing centred, no dimmed modal boxes; confirmations happen in place (delete is a hold).
+- **Every input.** Mouse, keyboard and pad (DualShock) all drive every screen: arrows / D-pad to
+  move, Enter / ✕ to choose, Esc / ○ to go back. Focus is always visible. No key-hint footers.
+- **Type and motion.** One condensed display face for titles and menu rows, one clean sans for
+  everything else (both bundled, not fetched). 150–250 ms eased slides and fades, lists staggering
+  in; nothing bounces.
+- **Sound.** Recorded UI sounds only (focus tick, select, back, a cash-register for buying
+  nothing synthesized), mixed quiet. Sourced through the asset pipeline (ASSETS.md), with sign-off.
+- **No clutter.** No taglines, no tips, no reminder text. Words only where they inform.
+
+## Screens
+
+**Title.** GRIDLOCK over the drifting city. Any key or button opens the main menu.
+
+**Main menu.**
+1. **Continue**: a large card for the last character played: their portrait, cash, and their
+   last game (its code, mode, who's in it right now). One press puts you back in.
+2. **Games**: start and resume your own games.
+3. **Multiplayer**: find public games, join by code or invite link.
+4. **Characters**: your roster, and the character builder.
+5. **Settings**: audio, controls, graphics (the same registry as in game).
+6. **What's new**: the changelog, as a screen with a badge when there's something unseen
+   (replaces today's pop-up).
+
+**Games.**
+- *New game*: mode (Free roam, Frag race, Tag, Money race, each with its one-line description),
+  **Public / Private**, player slots (2–6). Start.
+- *Recent games*: the games this character has played in (code, mode, last played, how many are
+  in it now). Choose one to go back in.
+
+**Multiplayer.**
+- *Public games*: a browser of every public game: host, mode, players (n / max), how long it's
+  been running. Filters: mode, hide full. Choose one to join.
+- *Join with a code*: four letters, or a pasted invite link.
+- Private games never appear in the list; their code or link is the only way in.
+
+**Characters.**
+- The roster: up to 5 characters standing on a street corner in the city, the chosen one lit and
+  turned to camera; empty slots are silhouettes ("New character").
+- The chosen character's record beside them: cash, bank, cars, properties, standing with each
+  crew, felonies, deaths, time played, last played.
+- Play, Edit look, Delete (hold to confirm).
+
+**Character builder (full screen).**
+- The character large, centre-right; drag or the right stick turns them. The camera moves in for
+  the category being edited (full body, upper body, face), lit like a studio shoot on a rooftop at
+  dusk.
+- Categories down the left: **Identity** (name with a dice roll, voice with a sample, body
+  type), **Face** (skin, facial hair), **Hair** (style, colour), **Clothing** (top, bottoms,
+  shoes, hat: each a style, then its colour), **Accessories** (glasses, chain, watch).
+- Each category's options as a named list with rendered thumbnails; colours as a swatch row under
+  the chosen item. Randomise (this category, or everything), undo / redo, Done.
+
+## Public and private games
+
+- A game is Public or Private, chosen when it's made; the host can switch it from the in-game Esc
+  pane. If the host leaves, the longest-standing player becomes host.
+- Public: listed in Multiplayer, and anyone can join while there's a free slot.
+- Private: unlisted; join only with its code or invite link.
+- The server keeps the flag on the room (and in its save); `/api/rooms` lists only public games,
+  and gains mode, host and running time.
+
+## Universe
+
+The universe picker goes: the front end always loads Bayhaven. The other universes' packs stay in
+the code for later; nothing in the front end names them.
+
+## What the character builder needs that the game doesn't have
+
+Today a look is six indices (skin, hair colour, hairstyle, top colour, bottom colour, hat colour)
+on one box-built body (render/pedMesh.ts). A real builder needs new pieces in the ped model and the
+look schema, each drawn in game exactly as in the builder:
+
+- Body type (build and height).
+- Facial hair (stubble, moustache, beard styles).
+- Clothing styles: tops (T-shirt, hoodie, jacket, vest, shirt and tie), bottoms (jeans, shorts,
+  skirt, suit trousers), shoes (trainers, boots, dress shoes), each with a colour.
+- Hat styles (cap, beanie, fedora) instead of one shape in colours.
+- Accessories: glasses, sunglasses, chain, watch.
+
+The look schema changes, so the save version is bumped and old characters are wiped (pre-release:
+no migrations).
+
+## Build order
+
+1. Shell: title, live city backdrop, the main menu column, navigation for every input, universe
+   picker gone.
+2. Public / private games, the public games browser, join by code or link.
+3. Games: new game options, recent games, the Continue card.
+4. Characters: the roster screen and record.
+5. Character builder screen on today's look options.
+6. Builder content: body types, facial hair, clothing and hat styles, accessories (model + schema).
+7. Settings and What's new screens; UI sounds.
+
+## Decided (2026-12-02)
+
+- New games are **Public** by default.
+- The backdrop is the **live city**.
+- The builder gets **all** the new pieces above (clothing and hat styles, body types, facial hair,
+  accessories), to a AAA bar: the current builder is the weakest part of the game.
+- Build order as above: menus and multiplayer first, then characters and the builder.
+
+## Still open
+
+- Characters live in the browser today (local storage): a player on another device or browser
+  starts over. Accounts are out of scope here.
