@@ -16,6 +16,11 @@ import { groundOf, isWayStrip, LEVEL_BAND } from '../../../shared/world/levels';
 
 const a2 = (v: number) => Math.round(v * 100) / 100;
 
+/** How much health a ped has left, 0..100 of their kind's full (the client's health bars). */
+function healthPct(p: Ped): number {
+  return p.dead ? 0 : Math.max(0, Math.min(100, Math.round((100 * p.hp) / Math.max(1, p.spec.hp))));
+}
+
 function pedFlags(p: Ped): number {
   let f = 0;
   if (p.dead) f |= PF.dead;
@@ -74,7 +79,7 @@ export function buildSnapshot(w: World, pl: Player): S2C {
     if (p.vehicle || !near(p.body.x, p.body.y)) return;
     if (p.npcName && !p.player && (full || !pl.sent.has(p.id))) names.push([p.id, p.npcName]);
     const h = p.weapons[p.wi];
-    e.push([p.id, EK.Ped, p.arch, r2(p.body.x), r2(p.body.y), a2(p.body.angle), pedFlags(p), h ? h.w : -1, 0, 0, p.resident?.id ?? 0]);
+    e.push([p.id, EK.Ped, p.arch, r2(p.body.x), r2(p.body.y), a2(p.body.angle), pedFlags(p), h ? h.w : -1, 0, 0, p.resident?.id ?? 0, healthPct(p)]);
   };
   w.pedHash.query(center.x, center.y, R, addPed);
   if (below.f > 0) w.pedHash.query(below.x, below.y, R, addPed);
@@ -99,7 +104,7 @@ export function buildSnapshot(w: World, pl: Player): S2C {
         if (!p) return;
         if (p.npcName && !p.player && (full || !pl.sent.has(p.id))) names.push([p.id, p.npcName]);
         const h = p.weapons[p.wi];
-        e.push([p.id, EK.Ped, p.arch, r2(v.body.x), r2(v.body.y), a2(v.body.angle), pedFlags(p), h ? h.w : -1, v.id, seat, p.resident?.id ?? 0]);
+        e.push([p.id, EK.Ped, p.arch, r2(v.body.x), r2(v.body.y), a2(v.body.angle), pedFlags(p), h ? h.w : -1, v.id, seat, p.resident?.id ?? 0, healthPct(p)]);
       });
     }
   }
@@ -151,8 +156,9 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
     towTruck: recoveryMarker(w,'regular'), heavyTowTruck: recoveryMarker(w,'heavy'), yardTractor: recoveryMarker(w,'tractor'),
     pid: pl.pid, vid: v?.id ?? 0,
     mode: pl.mode === Mode.Foot && v ? (p!.seat === 0 ? Mode.Driver : Mode.Passenger) : pl.mode,
-    // [x, y, angle, vx, vy, av, alt, trailer angle] — the trailer for client prediction of rigs.
-    body: b ? [b.x, b.y, b.angle, b.vx, b.vy, b.av, b.alt, v && p!.seat === 0 && v.spec.trailer ? v.trailer : b.angle] : [0, 0, 0, 0, 0, 0, 0, 0],
+    // [x, y, angle, vx, vy, av, alt, trailer angle, skid] — the trailer and a hit's skid for client
+    // prediction (rigs; sim/physics.ts Body.skid).
+    body: b ? [b.x, b.y, b.angle, b.vx, b.vy, b.av, b.alt, v && p!.seat === 0 && v.spec.trailer ? v.trailer : b.angle, b.skid ?? 0] : [0, 0, 0, 0, 0, 0, 0, 0, 0],
     hp: Math.ceil(p?.hp ?? 0), ar: Math.ceil(p?.armor ?? 0), cash: pl.cash, bank: pl.bank, wl: pl.wanted, heat: Math.round(pl.heat),
     w: p ? p.weapons.map((h) => [h.w, h.ammo, h.clip]) : [], wi: p?.wi ?? 0, rl: p ? a2(p.reloadT) : 0,
     ...(w.city.railway?.strip ? { transit: { buses: busPositions(w), trains: trainPositions(w) } } : {}),

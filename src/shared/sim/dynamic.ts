@@ -61,6 +61,8 @@ export function bumpMasses(a: Heft, b: Heft): [number, number] {
 /** Restitution of a bump between anything but two wheeled cars or two boats; the spin a glancing
  *  blow gives it, per m/s of impact. */
 const BOUNCE = 0.25, SPIN = 0.03;
+/** The longest a hit leaves a car skidding (s), and the share of the impact (m/s) that does it. */
+const SKID_TIME = 0.8, SKID_HARD = 6;
 
 /** Two vehicles that overlap (`h`: from obbVsObb(a, b), pointing from b toward a): pushed apart by
  *  weight, then the impact. Two wheeled cars, or two boats, take sim/impact.ts's: the closing speed
@@ -78,6 +80,12 @@ export function bump(a: Body, ha: Heft, b: Body, hb: Heft, h: Hit, afloat = fals
   const vn = (a.vx - b.vx) * h.nx + (a.vy - b.vy) * h.ny;
   if (vn >= 0) return 0;
   const impact = -vn;
+  // A solid hit from the side knocks the tyres loose (physics.ts Body.skid): the car slides the way
+  // it was hit for a moment, the more so the harder and squarer on its side it took it. A blow along
+  // its length (nose first, rear-ended) doesn't: tyres don't lose their grip rolling.
+  const side = (body: Body) => Math.abs(Math.cos(body.angle) * h.ny - Math.sin(body.angle) * h.nx);
+  a.skid = Math.max(a.skid ?? 0, SKID_TIME * Math.min(1, (impact * ka * side(a)) / SKID_HARD));
+  b.skid = Math.max(b.skid ?? 0, SKID_TIME * Math.min(1, (impact * kb * side(b)) / SKID_HARD));
   if (afloat || (ha.movement === 'wheels' && hb.movement === 'wheels')) {
     const imp = contactImpulse(a.vx - b.vx, a.vy - b.vy, h.nx, h.ny, afloat);
     a.vx += ka * imp.x; a.vy += ka * imp.y;

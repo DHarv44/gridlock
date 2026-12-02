@@ -10,6 +10,9 @@ import type { StaticWorld } from '../../shared/world/collision';
 
 interface Pending { seq: number; inp: InputMsg }
 
+/** How quickly a hit car loses the speed your hit gave it (s), for drawing it ahead of the snapshots. */
+const KICK_FADE = 0.6;
+
 export class Predictor {
   readonly body: Body = newBody(0, 0);
   readonly prev: Body = newBody(0, 0);
@@ -32,6 +35,11 @@ export class Predictor {
   obstacles: Obb[] = [];
   /** A scratch body standing in for the vehicle you bump. */
   private other: Body = newBody(0, 0);
+  /** Hits your car has just given other vehicles (kickOffsets); only live ticks add them. */
+  private kicks: { id: number; t0: number; px: number; py: number; dvx: number; dvy: number }[] = [];
+  private live = false;
+  /** The clock kicks are timed by (ms; a headless check runs its own). */
+  clock = (): number => performance.now();
   /** Street props (render/breakables.ts): your car knocks them over at once, or stops at them when
    *  too slow, the same way the server does. */
   furniture: StreetPropsView | null = null;
@@ -74,6 +82,9 @@ export class Predictor {
         const other = this.other;
         other.x = o.x; other.y = o.y; other.angle = o.angle; other.vx = o.vx ?? 0; other.vy = o.vy ?? 0; other.av = 0;
         bump(b, spec, other, o.heft, h, floats(spec));
+        // What that did to them, so they're seen to take the hit at once (kickOffsets), not a
+        // round trip later when the server's word of it comes back.
+        if (this.live && o.id) this.kicks.push({ id: o.id, t0: this.clock(), px: other.x - o.x, py: other.y - o.y, dvx: other.vx - (o.vx ?? 0), dvy: other.vy - (o.vy ?? 0) });
       }
       const f = this.furniture;
       if (f && !floats(spec) && !(flies(spec) && b.alt > 1)) {
@@ -96,7 +107,30 @@ export class Predictor {
     this.prevTrailer = this.trailer;
     this.pending.push({ seq: inp[0], inp });
     if (this.pending.length > 90) this.pending.shift();
+    this.live = true;
     this.step(inp);
+    this.live = false;
+  }
+
+  /** How far each vehicle you've just hit should be drawn from where the snapshots have it: the
+   *  push and the speed your hit gave it, over the time (`lag`, s: the interpolation delay and the
+   *  round trip) before the snapshots show it themselves; then it hands back to them. */
+  kickOffsets(now: number, lag: number): Map<number, { dx: number; dy: number }> {
+    const out = new Map<number, { dx: number; dy: number }>();
+    const run = (a: number) => KICK_FADE * (1 - Math.exp(-Math.max(0, a) / KICK_FADE));
+    this.kicks = this.kicks.filter((k) => (now - k.t0) / 1000 < lag + KICK_FADE * 4);
+    for (const k of this.kicks) {
+      const age = (now - k.t0) / 1000;
+      // The way it's gone since the hit, less what the snapshots already show (from `lag` ago).
+      const moved = run(age) - run(age - lag);
+      // The push out of the overlap, until the snapshots carry it (a quick hand-over after).
+      const pushed = age < lag ? 1 : Math.max(0, 1 - (age - lag) / 0.15);
+      const o = out.get(k.id) ?? { dx: 0, dy: 0 };
+      o.dx += k.dvx * moved + k.px * pushed;
+      o.dy += k.dvy * moved + k.py * pushed;
+      out.set(k.id, o);
+    }
+    return out;
   }
 
   reconcile(you: YouState, ack: number): void {
@@ -109,10 +143,10 @@ export class Predictor {
     this.wind = you.st;
     this.mount = you.ml;
     if (!predictable) { this.active = false; this.pending.length = 0; return; }
-    const [x, y, angle, vx, vy, av, alt, trailer] = you.body;
+    const [x, y, angle, vx, vy, av, alt, trailer, skid] = you.body;
     const beforeX = this.body.x, beforeY = this.body.y;
     const b = this.body;
-    b.x = x; b.y = y; b.angle = angle; b.vx = vx; b.vy = vy; b.av = av; b.alt = alt;
+    b.x = x; b.y = y; b.angle = angle; b.vx = vx; b.vy = vy; b.av = av; b.alt = alt; b.skid = skid ?? 0;
     this.trailer = trailer ?? angle;
     this.pending = this.pending.filter((p) => p.seq > ack);
     for (const p of this.pending) this.step(p.inp);

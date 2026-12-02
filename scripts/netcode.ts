@@ -55,6 +55,7 @@ function drive(label: string, seconds: number, lag: number, jitter: number, serv
   seatPed(w, me, car, 0);
   // The client.
   const pred = new Predictor(w.statics, w.map);
+  pred.clock = () => now;
   // Street props, as the client's drawn ones (render/breakables.ts) without the drawing.
   const knocked = new Set<number>();
   pred.furniture = { props: new Breakables(w.map.city), standing: (i: number) => !knocked.has(i), knock: (i: number) => { knocked.add(i); } } as unknown as StreetPropsView;
@@ -116,8 +117,13 @@ function drive(label: string, seconds: number, lag: number, jitter: number, serv
         const t = now / 1000;
         // Full gas down the road with small steering weaves (back to its start every 5 s).
         const inp: InputMsg = [++seq, 0, 0, 1, Math.sin(t * 2.1) * 0.05, 0, 0, -1];
-        // The parked car where the server has it (the client's obstacleLead aims for that).
-        if (parked) pred.obstacles = [{ x: parked.body.x, y: parked.body.y, angle: parked.body.angle, hl: parked.spec.length / 2, hw: parked.spec.width / 2, id: parked.id, vx: parked.body.vx, vy: parked.body.vy, heft: parked.spec }];
+        // The parked car where the server has it now (the client's obstacleLead aims for that), plus
+        // what our own predicted hits have done to it that the server hasn't had our input for yet
+        // (the game adds the same, game.ts kickOffsets).
+        if (parked) {
+          const k = pred.kickOffsets(now, inLag / 1000 + DT).get(parked.id) ?? { dx: 0, dy: 0 };
+          pred.obstacles = [{ x: parked.body.x + k.dx, y: parked.body.y + k.dy, angle: parked.body.angle, hl: parked.spec.length / 2, hw: parked.spec.width / 2, id: parked.id, vx: parked.body.vx, vy: parked.body.vy, heft: parked.spec }];
+        }
         pred.apply(inp);
         inLag = Math.max(inLag, now + lag + rnd() * jitter) - now; // in order, as over TCP
         out.push({ at: now + inLag, inp });
@@ -142,10 +148,9 @@ const bad = drive('bad network', 30, 80, 60, 0.15, 0.01);
 check(bad.corrections.length <= bad.snaps * 0.03, 'a bad network: corrections stay rare');
 const crash = drive('crashing into a parked car', 30, 30, 10, 0, 0, true);
 check(!!crash.hit, 'the crash run really hits the parked car');
-// Shoving a car along (the parked one, once hit) still differs a little: the client only learns
-// where the shoved car went from the next snapshot. With the scraping contact model (sim/impact.ts)
-// cars stay in contact longer, so the worst of those runs ~0.6 m.
-check(crash.worst < 0.75, 'a crash: the client bumps the way the server does (no jump over three quarters of a metre)');
+// The client moves the car it hits at once by the same bump (predict.ts kickOffsets), so shoving a
+// car along stays close too (worst ~0.45 m).
+check(crash.worst < 0.6, 'a crash: the client bumps the way the server does (no jump over 0.6 m)');
 for (const r of [steady, jittery, hitchy, bad]) r.corrections.sort((a, b) => b - a);
 check([steady, jittery, hitchy, bad].every((r) => (r.corrections[1] ?? 0) < 0.5), 'no repeated big jumps (over half a metre)');
 

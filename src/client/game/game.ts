@@ -444,6 +444,11 @@ export class Game {
     this.phone.update(dt, this.you, clock);
     if (this.you && !document.hidden) this.quality.sample(dt);
     this.store.update(now);
+    // Vehicles your car has just hit take it at once, ahead of the snapshots (game/predict.ts).
+    for (const [id, k] of this.predict.kickOffsets(now, (this.store.delay + this.conn.rtt) / 1000 + STEP)) {
+      const e = this.store.all.get(id);
+      if (e) { e.x += k.dx; e.y += k.dy; }
+    }
     const own = this.ownState(this.acc / STEP);
     // Where you are over the map (upstairs, world/levels.ts: over your building, at your floor's
     // height; on a train's viaduct, over its corridor at the track's height: world/ways.ts).

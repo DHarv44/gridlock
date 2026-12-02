@@ -19,6 +19,8 @@ const HELI_DRAG = 0.45;
  *  wheels (share of the brakes), how fast steering spins the car (share of its turn rate), and how
  *  much of the engine's pull a power slide gets. */
 const HANDBRAKE_GRIP = 0.12, HANDBRAKE_FRICTION = 0.9, HANDBRAKE_SPIN = 2.0, HANDBRAKE_POWER = 0.5;
+/** A car knocked into a skid by a hit keeps this share of its grip (Body.skid). */
+const SKID_GRIP = 0.15;
 /** How much less the locked wheels scrub off while you steer (share of the brakes at full lock). */
 const HANDBRAKE_SLEW = 0.5;
 /** How near the middle of a roof a helicopter's centre must be to set down on it (metres in from
@@ -31,6 +33,9 @@ export interface Body {
   x: number; y: number; angle: number;
   vx: number; vy: number; av: number;
   alt: number;
+  /** Seconds left of a skid after a hit (sim/dynamic.ts bump): the tyres have lost their grip, so
+   *  the car slides and spins the way it was knocked, then catches again. */
+  skid?: number;
 }
 
 export interface Controls {
@@ -48,6 +53,7 @@ export const newBody = (x: number, y: number, angle = 0): Body => ({ x, y, angle
 
 export function copyBody(dst: Body, src: Body): Body {
   dst.x = src.x; dst.y = src.y; dst.angle = src.angle; dst.vx = src.vx; dst.vy = src.vy; dst.av = src.av; dst.alt = src.alt;
+  dst.skid = src.skid;
   return dst;
 }
 
@@ -134,6 +140,9 @@ export function stepVehicle(b: Body, spec: VehicleSpec, c: Controls, dt: number,
   const turnIn = spec.turnIn ?? 0.15;
   let grip = spec.grip * (1 - turnIn * Math.abs(steer) * speedK * 1.6);
   if (hand) grip = spec.grip * 0.12;
+  // Knocked into a skid by a hit: the tyres hardly hold, so it slides the way it was hit.
+  const skid = b.skid ?? 0;
+  if (skid > 0) { grip *= SKID_GRIP; b.skid = Math.max(0, skid - dt); }
   vl *= Math.exp(-Math.max(0.3, grip) * dt);
 
   let targetAv: number;
@@ -143,7 +152,8 @@ export function stepVehicle(b: Body, spec: VehicleSpec, c: Controls, dt: number,
     const skid = hand ? (spec.minTurnRadius ? 1.3 : 1.5) : 1;
     targetAv = steer * rollingYawRate(spec, Math.abs(vf)) * Math.sign(vf) * skid;
   }
-  b.av += (targetAv - b.av) * Math.min(1, 12 * dt);
+  // Skidding, the spin a hit gave it carries on (the steering barely bites).
+  b.av += (targetAv - b.av) * Math.min(1, (skid > 0 ? 2 : 12) * dt);
   b.angle += b.av * dt;
   if (onRoad && steer === 0 && throttle > 0 && vf > 3 && !hand && onRoad(b.x, b.y)) {
     const axis = Math.round(b.angle / QUARTER) * QUARTER;

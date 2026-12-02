@@ -20,6 +20,7 @@ import { Skids } from './skids';
 import type { BridgeFade } from './water';
 import type { RailFade } from './railFade';
 import { floatBoat } from './boats';
+import { HealthBars } from './healthBars';
 
 export interface OwnState { pid: number; vid: number; x: number; y: number; angle: number; alt: number; driving: boolean; vx: number; vy: number; trailer?: number }
 /** `me`: your own character (drawn in your colours and look, never with a name over it). */
@@ -156,7 +157,7 @@ export class WorldView {
   }
 
   private prune(seen: ReadonlyMap<number, ViewEntity>): void {
-    for (const [id, v] of this.peds) if (!seen.has(id)) { v.dispose(); this.peds.delete(id); this.dropTag(id); }
+    for (const [id, v] of this.peds) if (!seen.has(id)) { v.dispose(); this.peds.delete(id); this.dropTag(id); this.hpBars.drop(id); }
     for (const [id, v] of this.vehs) if (!seen.has(id)) this.dropVehicle(id, v);
     for (const [id, o] of this.objs) if (!seen.has(id)) { this.scene.remove(o); this.objs.delete(id); }
   }
@@ -213,7 +214,11 @@ export class WorldView {
     animatePed(v, dt, speed, !!(flags & PF.aim), !!(flags & PF.down), !!(flags & PF.dead), !!(flags & PF.busy), !!(flags & PF.hands));
     if (flags & PF.burning && Math.random() < 0.6) this.fx.fire(x, y, 0.8);
     if (tag && !this.tagged.has(e.id)) this.addTag(e.id, v, tag, !!isMe);
+    // Hurt (and not a player: they have the HUD): a health bar over the head (healthBars.ts).
+    this.hpBars.update(e.id, v.root, tag ? 100 : d[11] ?? 100, !!(flags & PF.dead), a);
   }
+
+  private hpBars = new HealthBars();
 
   /** A rider (sent with the vehicle id and seat): sits on that bike's saddle, moving with it. People
    *  are drawn larger than life to read from the air; on a life-size bike they're scaled to fit. */
