@@ -125,7 +125,10 @@ export class Pane {
     this.el.innerHTML = '';
     this.el.classList.toggle('wide', !!c.wide);
     const header = document.createElement('header');
-    header.innerHTML = `<h2></h2>${c.subtitle ? '<p></p>' : ''}`;
+    // A close button (touch play only: touch.css shows it; Esc and B do it otherwise). It goes back
+    // where the pane has somewhere to go back to.
+    header.innerHTML = `<button class="pane-x" type="button" aria-label="Close">✕</button><h2></h2>${c.subtitle ? '<p></p>' : ''}`;
+    header.querySelector('.pane-x')!.addEventListener('click', () => this.nav('back'));
     header.querySelector('h2')!.textContent = c.title;
     if (c.subtitle) header.querySelector('p')!.textContent = c.subtitle;
     if (c.tabs) header.appendChild(this.tabs(c.tabs));

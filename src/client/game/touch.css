@@ -106,7 +106,10 @@ body.touch .phone { right: var(--t-edge-r); bottom: 10px; zoom: 0.8; }
 
 /* Slide-in panes (pause menu, shops, properties): a phone's type sizes, room for the notch. */
 body.touch .pane { width: min(360px, 88vw); padding-left: env(safe-area-inset-left); }
-body.touch .pane header { padding: 16px 16px 6px; }
+body.touch .pane header { padding: 16px 56px 6px 16px; }
+/* The pane covers the pause button, so it has its own way out. */
+body.touch .pane-x { display: grid; place-items: center; position: absolute; top: 10px; right: 10px; width: 40px; height: 40px; padding: 0;
+  border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.08); color: var(--ink); font-family: inherit; font-size: 16px; line-height: 1; cursor: pointer; }
 body.touch .pane header h2 { font-size: 21px; }
 body.touch .pane header p { font-size: 12px; }
 body.touch .pane .list { padding: 4px 8px 14px; }

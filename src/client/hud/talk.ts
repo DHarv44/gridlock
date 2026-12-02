@@ -123,7 +123,13 @@ export class Talk {
     if (!this.busy || !at) return;
     this.v.set(at.x, at.h, at.y).project(camera);
     const w = window.innerWidth, h = window.innerHeight;
-    const sx = Math.min(w - 40, Math.max(40, (this.v.x * 0.5 + 0.5) * w));
+    // The bubble sits to one side of the head (yours to the left, theirs to the right): slid along
+    // so all of it stays on screen, however narrow (a phone held upright).
+    const tb = this.root.firstElementChild as HTMLElement | null;
+    const room = (tb?.offsetWidth ?? 0) + 18 + 8;
+    let sx = (this.v.x * 0.5 + 0.5) * w;
+    sx = tb?.classList.contains('tb-you') ? Math.max(sx, room) : Math.min(sx, w - room);
+    sx = Math.min(w - 40, Math.max(40, sx));
     const sy = Math.min(h - 40, Math.max(160, (-this.v.y * 0.5 + 0.5) * h));
     this.root.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;
   }

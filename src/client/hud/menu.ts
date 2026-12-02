@@ -76,7 +76,7 @@ export function openMenu(d: MenuDeps): void {
       <div class="group">Felony record</div>
       ${recordHtml(d.record())}
       <div class="group">Controls</div>
-      <div class="keys">${input.pad.active ? padSummary(input) : touchPlay() ? touchSummary() : keySummary(input)}</div>`,
+      <div class="keys">${touchPlay() ? touchSummary() : input.pad.active ? padSummary(input) : keySummary(input)}</div>`,
     rows: [
       ...(touchPlay() ? [] : [{ name: 'Change controls…', sub: 'Keyboard, mouse and controller', group: 'Controls', onClick: () => openControls(pane, input, () => openMenu(d)) }]),
       ...LEVELS.map((l) => ({
