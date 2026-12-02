@@ -4,6 +4,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 4, date: '2026-12-02', title: 'Crews stick, clubs on the map', items: [
+    'Your crew stays together when someone leaves the room, and when the server restarts. Come back and you\'re still in it.',
+    'Crewmates who aren\'t playing right now stay in your phone\'s contacts, marked away.',
+    'Strip clubs (pink heart) and nightclubs (purple note) have their own pins on the map and rows in its legend.',
+  ] },
   { id: 3, date: '2026-12-02', title: 'Strip clubs', items: [
     'Peaches: cheap dives by the docks, the industrial estate, the projects and the barrio. One plywood stage, one pole, a bouncer on the door.',
     'Velvet Room in commercial and midtown: a main stage with a runway, three poles, booths and tables.',

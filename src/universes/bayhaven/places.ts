@@ -40,6 +40,9 @@ export const SERVICES: ServiceSpec[] = [
   { id: 'mechanic', name: 'Hank\'s Auto Repair', verb: 'mechanic', zones: ['industrial', 'commercial', 'residential', 'barrio', 'suburbs', 'midtown'], count: 6, sign: '#3d7fb8', signText: 'AUTO REPAIR', late: true },
 ];
 
+/** Every strip club, whatever its tier, has the same pin on the map (one legend row). */
+const STRIP_ICON = { color: '#ff5fa8', glyph: '♥', label: 'Strip club' };
+
 export const PROPERTIES: PropertySpec[] = [
   { id: 'bungalow', name: 'Bungalow', kind: 'home', zones: ['suburbs'], count: 10, price: 45000, income: 0, garage: 2 },
   { id: 'family_home', name: 'Family Home', kind: 'home', zones: ['suburbs'], count: 6, price: 90000, income: 0, garage: 4 },
@@ -51,15 +54,15 @@ export const PROPERTIES: PropertySpec[] = [
   { id: 'diner', counterHours: 'extended', name: 'Diner', kind: 'business', zones: ['commercial', 'midtown'], count: 4, price: 50000, income: 900, garage: 0, signText: 'DINER', signColor: '#e04e8c', atm: true, interior: 'diner',
     robbery: { till: 900, fightBack: 0.1 } },
   { id: 'car_wash', name: 'Car Wash', kind: 'business', zones: ['commercial', 'industrial'], count: 3, price: 70000, income: 1300, garage: 0, signText: 'CAR WASH', signColor: '#3ab0e0', atm: true, perk: 'wash' },
-  { id: 'nightclub', counterHours: 'extended', name: 'Nightclub', kind: 'business', zones: ['midtown', 'downtown'], count: 3, price: 180000, income: 3500, garage: 0, signText: 'CLUB', signColor: '#a040ff', atm: true, perk: 'club', interior: 'club',
+  { id: 'nightclub', counterHours: 'extended', name: 'Nightclub', kind: 'business', zones: ['midtown', 'downtown'], count: 3, price: 180000, income: 3500, garage: 0, signText: 'CLUB', signColor: '#a040ff', atm: true, perk: 'club', interior: 'club', icon: { color: '#a040ff', glyph: '♪', label: 'Nightclub' },
     robbery: { till: 2400, fightBack: 0.35 } },
   { id: 'warehouse', counterHours: 'day', name: 'Warehouse', kind: 'business', zones: ['industrial', 'docks'], count: 4, price: 120000, income: 2200, garage: 0, signText: 'STORAGE', signColor: '#d9661b', perk: 'fence', interior: 'warehouse' },
   // Strip clubs: the nicer the part of town, the nicer the club (stripClubs.ts).
   { id: 'peaches', counterHours: 'extended', name: 'Peaches', kind: 'business', zones: ['docks', 'industrial', 'projects', 'barrio'], count: 3, price: 55000, income: 1000, garage: 0,
-    signText: 'PEACHES', signColor: '#ff8a5c', atm: true, interior: 'stripclub_dive', robbery: { till: 800, fightBack: 0.35 } },
+    signText: 'PEACHES', signColor: '#ff8a5c', atm: true, interior: 'stripclub_dive', icon: STRIP_ICON, robbery: { till: 800, fightBack: 0.35 } },
   { id: 'velvet_room', counterHours: 'extended', name: 'Velvet Room', kind: 'business', zones: ['commercial', 'midtown'], count: 3, price: 140000, income: 2600, garage: 0,
-    signText: 'VELVET ROOM', signColor: '#c0306a', atm: true, interior: 'stripclub', robbery: { till: 1600, fightBack: 0.4 } },
+    signText: 'VELVET ROOM', signColor: '#c0306a', atm: true, interior: 'stripclub', icon: STRIP_ICON, robbery: { till: 1600, fightBack: 0.4 } },
   { id: 'crown_club', counterHours: 'extended', name: 'The Crown Club', kind: 'business', zones: ['downtown'], count: 2, price: 420000, income: 7500, garage: 0,
-    signText: 'CROWN', signColor: '#c9a227', atm: true, interior: 'stripclub_vip', robbery: { till: 3200, fightBack: 0.5 } },
+    signText: 'CROWN', signColor: '#c9a227', atm: true, interior: 'stripclub_vip', icon: STRIP_ICON, robbery: { till: 3200, fightBack: 0.5 } },
   { id: 'office_tower', counterHours: 'day', name: 'Office Tower', kind: 'business', zones: ['downtown'], count: 3, price: 600000, income: 11000, garage: 0, signText: 'OFFICES', signColor: '#9fb4c4', interior: 'tower' },
 ];
