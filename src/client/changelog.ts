@@ -4,6 +4,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 3, date: '2026-12-02', title: 'Strip clubs', items: [
+    'Peaches: cheap dives by the docks, the industrial estate, the projects and the barrio. One plywood stage, one pole, a bouncer on the door.',
+    'Velvet Room in commercial and midtown: a main stage with a runway, three poles, booths and tables.',
+    'The Crown Club downtown: a gold main stage, two side stages, a private VIP room and three bouncers.',
+    'Dancers dance on the stages and the punters sit and watch. Every club can be bought as a business or robbed at the bar.',
+  ] },
   { id: 2, date: '2026-12-02', title: 'Health bars and a bloody screen', items: [
     'Hurt players now show a health bar over their head, like everyone else does.',
     'Below 30% health the edges of your screen go blood red and pulse, stronger the closer you are to dying.',
