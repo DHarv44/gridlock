@@ -25,6 +25,7 @@ import { updateBurnouts } from './game/systems/burnout';
 import { updateOverheat } from './game/systems/overheat';
 import { devTeleport } from './game/systems/ways';
 import { towStatus, updateTowing } from './game/systems/towing';
+import { callCar, updateDeliveries } from './game/systems/carDelivery';
 import { updateBuses } from './game/systems/buses';
 import { updateTrains } from './game/systems/trains';
 import { CardTables } from './game/systems/cardTables';
@@ -383,6 +384,11 @@ export class Room {
         if (err) pl.send({ t: 'msg', kind: 'info', text: err } satisfies S2C);
         break;
       }
+      case 'callcar': {
+        const model = Number(msg.model);
+        callCar(this.world, pl, Number.isInteger(model) && model >= 0 ? model : undefined);
+        break;
+      }
       case 'rain': {
         const err = makeItRain(this.world, pl, Number(msg.ped));
         if (err) pl.send({ t: 'msg', kind: 'info', text: err } satisfies S2C);
@@ -620,6 +626,7 @@ export class Room {
     this.vaults.update();
     this.robberies.update();
     this.lapDances.update(DT);
+    updateDeliveries(w);
     this.tables.update(DT);
     updateInvites(w, DT, (t) => this.tables.inUse(t));
     this.tickCount++;

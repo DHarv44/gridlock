@@ -57,6 +57,7 @@ export type C2S =
   | { t: 'dial'; gang: string }           // ring a contact to ask for work
   | { t: 'talk'; ped: number }            // talk to someone you're standing next to
   | { t: 'rain'; ped: number }            // throw a bundle of bills at a dancer (make it rain)
+  | { t: 'callcar'; model?: number }      // have one of your cars (a vehicle type you own) brought to you
   | { t: 'cheat'; number: string }        // a number dialled on the phone's keypad (cheat codes)
   | { t: 'radio'; station: number }       // retune the radio of the car you're in (-1 off)
   | { t: 'waypoint'; at: [number, number] | null } // your map waypoint (shared with whoever rides with you)
@@ -96,6 +97,8 @@ export interface PlayerNet extends NetReport { name: string; held: number; stale
 /** How a spoken exchange reaches you: down a payphone's line, a cell's, or face to face. */
 export type TalkVia = 'payphone' | 'cell' | 'face';
 
+/** A buy's `place` for a deposit made in the phone's Bank app, anywhere. */
+export const PHONE_BANK = -1_000_000;
 export const EK = { Ped: 0, Veh: 1, Proj: 2, Pickup: 3, Fire: 4 } as const;
 /** A player's ped row ends with what they wear that shows, when they wear any: the rig's ITEMS
  *  index + 1, plus the backpack's index + 1 times this (server snapshot wornCode). */

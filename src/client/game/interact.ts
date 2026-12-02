@@ -62,6 +62,8 @@ export class Interact {
     // A drive-in place also has a counter on foot when it sells items or fences goods (hud/itemRows.ts).
     for (const s of this.city.services) {
       const verb = SERVICES[s.spec].verb;
+      // Served by someone inside (a dealer's salesman): you talk to them (game/faceTalk.ts).
+      if (SERVICES[s.spec].clerk) continue;
       if (!VERBS[verb].automatic || (!driving && dealsIn(`verb:${verb}`))) consider(s, false);
     }
     for (const p of this.city.properties) {

@@ -28,7 +28,7 @@ export const ACTIONS: ActionDef[] = [
   A('footRight', 'Move right', 'held', 'foot', 'On foot', ['KeyD', 'ArrowRight']),
   A('jump', 'Jump', 'held', 'foot', 'On foot', ['Space']),
   A('sprint', 'Sprint', 'held', 'foot', 'On foot', ['ShiftLeft']),
-  A('call', 'Whistle for your horse', 'edge', 'foot', 'On foot', ['KeyH']),
+  A('call', 'Call your car / horse','edge', 'foot', 'On foot', ['KeyH']),
   A('gas', 'Accelerate', 'held', 'car', 'Car', ['KeyW', 'ArrowUp']),
   A('brake', 'Brake / reverse', 'held', 'car', 'Car', ['KeyS', 'ArrowDown']),
   A('steerLeft', 'Steer left', 'held', 'car', 'Car', ['KeyA', 'ArrowLeft']),

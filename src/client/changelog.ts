@@ -4,6 +4,15 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 16, date: '2026-12-02', title: 'Car salesmen, your car brought to you, phone banking', items: [
+    'Buy cars from the salesman at the dealership: walk in to his desk in the back office and talk to him.',
+    'You can get into a car you\'ve just bought: the spot outside no longer opens the dealer\'s menu again.',
+    'Press H (or L3 on a controller) on foot and your car is brought to you, parked in a space nearby a few seconds later. Not while the cops are after you.',
+    'The phone has a Cars app: pick which of your cars you want brought.',
+    'Deposit cash from the phone\'s Bank app, anywhere. Withdrawing still takes an ATM or a bank.',
+    'The phone\'s home screen moves up, down, left and right round its grid of apps.',
+    'Strip clubs play only The Eagle and Radio Bayhaven.',
+  ] },
   { id: 15, date: '2026-12-02', title: 'Lap dances', items: [
     'Buy a lap dance at a strip club\'s bar: one of the dancers comes off the stage and dances right in front of you. $40 at Peaches, $100 at the Velvet Room, $250 at the Crown Club.',
     'Walk away and she goes back to the stage.',

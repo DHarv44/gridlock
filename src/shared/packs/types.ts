@@ -291,6 +291,9 @@ export interface PedArchetype {
   /** Dollars a throw when you make it rain on them (a dancer): face them, press E, and a bundle of
    *  bills flutters down round them (systems/makeItRain.ts). */
   rain?: number;
+  /** Serves the place they work at: face them and press E to do its business (a car salesman opens
+   *  the dealership's showroom). */
+  serves?: true;
 }
 
 export interface FactionSpec {
@@ -468,6 +471,9 @@ export interface FriendSpec {
 
 export interface ServiceSpec {
   counterHours?: ShopHours;
+  /** Who works the counter inside (a ped archetype with `serves`; default RULES.clerk). Business is
+   *  done by talking to them, not at a spot on the floor. */
+  clerk?: string;
   id: string;
   name: string;
   verb: ServiceVerb;

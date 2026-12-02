@@ -8,7 +8,7 @@ export const SERVICES: ServiceSpec[] = [
     stock: ALL_GUNS, guards: [{ archetype: 'guard', count: 1 }], interior: 'shop', robbery: { till: 1800, fightBack: 0.6 } },
   { id: 'surplus', counterHours: 'day', name: 'Army Surplus', verb: 'gunshop', zones: ['industrial'], count: 1, sign: '#5d7a3a', signText: 'SURPLUS', stock: ALL_GUNS, interior: 'shop',
     robbery: { till: 1400, fightBack: 0.6 } },
-  { id: 'dealer', name: 'Prestige Motors', verb: 'dealer', zones: ['commercial', 'midtown', 'downtown'], count: 2, sign: '#2f6fb3', signText: 'MOTORS', interior: 'showroom',
+  { id: 'dealer', name: 'Prestige Motors', verb: 'dealer', zones: ['commercial', 'midtown', 'downtown'], count: 2, sign: '#2f6fb3', signText: 'MOTORS', interior: 'showroom', clerk: 'salesman',
     stock: ['compact', 'hatchback', 'sedan', 'wagon', 'coupe', 'muscle', 'lowrider', 'pickup', 'suv', 'van', 'minivan', 'sports', 'supercar', 'limo', 'streetbike', 'dirtbike', 'boxtruck', 'semi', 'bus', 'heli_civil'] },
   { id: 'respray', name: 'Quick Coat Paint & Body', verb: 'respray', zones: ['industrial', 'commercial', 'barrio', 'projects'], count: 4, sign: '#e3b30c', signText: 'PAINT & BODY', price: 500 },
   { id: 'chop', name: 'Salvage & Export', verb: 'chopshop', zones: ['docks', 'industrial'], count: 2, sign: '#d9661b', signText: 'SALVAGE' },
@@ -42,7 +42,7 @@ export const SERVICES: ServiceSpec[] = [
 
 /** Every strip club, whatever its tier, has the same pin on the map (one legend row). */
 const STRIP_ICON = { color: '#ff5fa8', glyph: '♥', label: 'Strip club', group: 'clubs' as const };
-const CLUB_MUSIC = ['eagle', 'bayhaven', 'newcountry'];
+const CLUB_MUSIC = ['eagle', 'bayhaven'];
 
 export const PROPERTIES: PropertySpec[] = [
   { id: 'bungalow', name: 'Bungalow', kind: 'home', zones: ['suburbs'], count: 10, price: 45000, income: 0, garage: 2 },

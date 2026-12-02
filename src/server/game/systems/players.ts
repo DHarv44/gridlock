@@ -1,6 +1,6 @@
 // Applies player inputs (movement, weapons, vehicles) and handles death/busted/respawn.
 import { dist } from '../../../shared/math';
-import { PLAYER_ARCHETYPE, RULES, UNARMED, WEAPONS, weaponIndex } from '../../../shared/packs';
+import { PLAYER_ARCHETYPE, RULES, UNARMED, VEHICLES, WEAPONS, weaponIndex } from '../../../shared/packs';
 import { flies, floats, onRails } from '../../../shared/sim/kinds';
 import { busEnter, busLeave } from './buses';
 import { stationEnter, trainLeave } from './trains';
@@ -9,6 +9,7 @@ import { SPRINT, stepVehicle, wearOf } from '../../../shared/sim/physics';
 import { damagePed, killPed, wallCrash } from '../combat/damage';
 import { climbStairs } from './lifts';
 import { callMount, canGallop } from './mounts';
+import { callCar } from './carDelivery';
 import { toggleHitch } from './hitching';
 import { reinIn } from './spook';
 import { onAttacked } from '../ai/reactions';
@@ -108,7 +109,8 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
       p.body.x = v.body.x; p.body.y = v.body.y;
     }
   } else {
-    if (btn & BTN.call) callMount(w, pl);
+    // A whistle for your horse where there are horses; elsewhere your car is brought to you.
+    if (btn & BTN.call) { if (VEHICLES.some((s) => s.comesWhenCalled)) callMount(w, pl); else callCar(w, pl); }
     p.ctl.mx = mx; p.ctl.my = my;
     // GTA2 jump: a short hop at running speed; cars pass under you while airborne.
     p.jumpT = Math.max(0, p.jumpT - dt);

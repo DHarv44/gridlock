@@ -235,6 +235,7 @@ export class Game {
       opened: () => { this.input.enabled = false; this.input.release(); }, closed: () => { this.input.enabled = true; },
     });
     this.phone.openBag = () => this.ui('inventory');
+    this.phone.garage = () => this.profile.garage;
     this.input.digitWish = (d) => digitWeapon(this.bag, this.you?.w ?? [], d);
     // Touch play on phones and tablets (game/touch.ts): thumbs on the screen, no pad drawn.
     this.input.touch = this.touch = new TouchControls(canvas, this.hud.root, {
@@ -345,6 +346,7 @@ export class Game {
         // One key for everything: a shop/property door (or the dealer lot) opens its menu,
         // otherwise get into the nearest car or out of this one.
         if (this.pane.isOpen) { this.pane.close(); break; }
+        if (!this.interact.current && this.faceTalk.serves) { this.serveAt(this.faceTalk.serves); break; }
         if (!this.interact.current && this.faceTalk.ped) { this.conn.send({ t: this.faceTalk.rain ? 'rain' : 'talk', ped: this.faceTalk.ped }); break; }
         if (!this.interact.current) { this.input.pressEnter(); break; }
         if (!this.interact.current.property && verbOf(this.interact.current.place.verb)?.shop) { this.openShop(this.interact.current.place); break; } // shop counter (hud/showroom.ts)
@@ -739,6 +741,13 @@ export class Game {
     gr.update(g ? { x: g[0], y: g[1] } : null, from);
     if (g) marks.push({ point: { x: g[0], y: g[1] }, route: gr.route, color: GRAVE_COLOR, grave: true });
     return marks;
+  }
+
+  /** Talking to someone who serves a place (a dealer's salesman): the place whose room they're in. */
+  private serveAt(at: { x: number; y: number }): void {
+    const i = this.map.city.interiors.find((r) => !r.property && SERVICES[r.place.spec]?.clerk &&
+      at.x >= r.room.x0 && at.x <= r.room.x1 && at.y >= r.room.y0 && at.y <= r.room.y1);
+    if (i) this.openShop(i.place);
   }
 
   /** Shops with a counter (gun shop, dealership): you step up to it (controls off) till you walk out. */

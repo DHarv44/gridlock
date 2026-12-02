@@ -183,7 +183,8 @@ function build(place: Place, property: boolean, building: number, lot: Lot, layo
     if (doorA - GAP / 2 > ia0 + 1.4) prop('bench', ia0 + 0.15, ia0 + 0.65, 1.6, 3.6, 0.45);
     return {
       place, property, building, layout, room: F.rect(ia0, ia1, T, iD), wallH: WALL_H, walls, props,
-      counter: at(dm, dd - 0.8, F.inward), clerk: at(dm, (dd + 0.8 + iD) / 2, front), clerkArch: RULES.clerk, guards: [], floors: [],
+      counter: at(dm, dd - 0.8, F.inward), clerk: at(dm, (dd + 0.8 + iD) / 2, front),
+      clerkArch: (!property && SERVICES[place.spec]?.clerk) || RULES.clerk, guards: [], floors: [],
     };
   }
   // A back room behind a partition when the room is deep enough (door gap on the far side from the counter).

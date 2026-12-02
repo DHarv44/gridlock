@@ -3,6 +3,7 @@
 import { counterClosed } from '../../../shared/shopHours';
 import { dist } from '../../../shared/math';
 import { SERVICES } from '../../../shared/packs';
+import { PHONE_BANK } from '../../../shared/protocol';
 import type { Atm } from '../../../shared/world/atms';
 import type { Player } from '../entities';
 import type { World } from '../world';
@@ -10,9 +11,13 @@ import type { World } from '../world';
 /** `place` < 0 is an ATM (-1 - its id); otherwise a bank's service id. `amount` is dollars or 'all'. */
 export function bankMove(w: World, atms: Atm[], pl: Player, kind: 'deposit' | 'withdraw', amount: string, place: number): string | null {
   const p = w.peds.get(pl.pid);
-  if (!p || p.dead || p.vehicle) return 'Not now.';
+  if (!p || p.dead) return 'Not now.';
   const pos = w.pedPos(p);
-  if (place < 0) {
+  if (place === PHONE_BANK) {
+    // The phone's Bank app: deposits from anywhere, but cash only comes out of an ATM or a bank.
+    if (kind !== 'deposit') return 'Withdraw at an ATM or a bank.';
+  } else if (p.vehicle) return 'Not now.';
+  else if (place < 0) {
     const atm = atms[-1 - place];
     if (!atm || dist(pos.x, pos.y, atm.x, atm.y) > 4) return 'Too far from the ATM.';
   } else {

@@ -24,7 +24,7 @@ export type PadAction = 'jump' | 'sprint' | 'call' | 'handbrake' | 'horn' | 'gal
 export const PAD_ACTIONS: { id: PadAction; label: string; context: Context; group: string; button: number }[] = [
   { id: 'jump', label: 'Jump', context: 'foot', group: 'On foot', button: 0 },
   { id: 'sprint', label: 'Sprint', context: 'foot', group: 'On foot', button: 1 },
-  { id: 'call', label: 'Whistle for your horse', context: 'foot', group: 'On foot', button: 10 },
+  { id: 'call', label: 'Call your car / horse',context: 'foot', group: 'On foot', button: 10 },
   { id: 'handbrake', label: 'Handbrake', context: 'car', group: 'Car', button: 0 },
   { id: 'horn', label: 'Horn / siren / music', context: 'car', group: 'Car', button: 10 },
   { id: 'gallop', label: 'Gallop (on horseback)', context: 'car', group: 'Car', button: 1 },

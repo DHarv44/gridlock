@@ -3,24 +3,30 @@
 // left on missed calls, played as a call) and Bank. A gang calling pops it up
 // with Answer / Decline. Arrows + Enter work it, Backspace goes back, P / Esc puts it away; WASD
 // still walks you while it's out. The server decides everything (missions/cell.ts).
-import { CALLERS, FACTIONS, GANG_CALLERS, GANGS, RESPECT } from '../../shared/packs';
-import type { S2C, YouState } from '../../shared/protocol';
+import { CALLERS, FACTIONS, GANG_CALLERS, GANGS, RESPECT, VEHICLES } from '../../shared/packs';
+import { PHONE_BANK, type S2C, type YouState } from '../../shared/protocol';
 import type { NavCmd } from '../game/input';
 import { CrewApp, type CrewSend, PLAYER } from './phoneCrew';
 import { firmsApp, homesApp } from './phoneMarket';
 import { Keypad } from './phoneKeypad';
+import { gridStep } from './phoneNav';
 import type { SnotifyApp } from './snotify';
 
-type Screen = 'home' | 'contacts' | 'messages' | 'read' | 'voicemail' | 'bank' | 'bag' | 'homes' | 'firms' | 'keypad' | 'snotify' | 'ring' | 'talk' | 'player';
+type Screen = 'home' | 'contacts' | 'messages' | 'read' | 'voicemail' | 'bank' | 'cars' | 'bag' | 'homes' | 'firms' | 'keypad' | 'snotify' | 'ring' | 'talk' | 'player';
 export interface Text { from: string; body: string; read: boolean; at: string }
 type Parts = [string, string, number][];
 interface Voicemail { from: string; parts: Parts; heard: boolean; at: string }
+/** The Bank app's deposits: everything on you, or a set amount. */
+const DEPOSITS = ['all', '100', '500', '1000'];
+/** Columns in the home screen's grid of apps (style.css .ph-apps). */
+const COLS = 3;
 
 const APPS: { id: Screen; label: string; glyph: string }[] = [
   { id: 'contacts', label: 'Contacts', glyph: '☎' },
   { id: 'messages', label: 'Messages', glyph: '✉' },
   { id: 'voicemail', label: 'Voicemail', glyph: '◉' },
   { id: 'bank', label: 'Bank', glyph: '$' },
+  { id: 'cars', label: 'Cars', glyph: '⛟' },
   { id: 'bag', label: 'Bag', glyph: '▤' },
   { id: 'homes', label: 'Homes', glyph: '⌂' },
   { id: 'firms', label: 'Business', glyph: '▦' },
@@ -53,7 +59,11 @@ export class Phone {
   private keys = (e: KeyboardEvent) => this.onKey(e);
   /** Sends answer / decline / dial to the server; `ring` plays the ringtone. */
   send: (m: { t: 'call'; accept: boolean } | { t: 'dial'; gang: string } | { t: 'cheat'; number: string } | { t: 'home'; op: 'buy' | 'sell'; id: number }
-    | { t: 'firm'; op: 'list' | 'buy' | 'sell'; id?: number } | Parameters<CrewSend>[0]) => void = () => {};
+    | { t: 'firm'; op: 'list' | 'buy' | 'sell'; id?: number } | { t: 'buy'; kind: 'deposit'; id: string; place: number }
+    | { t: 'callcar'; model: number } | Parameters<CrewSend>[0]) => void = () => {};
+  /** The vehicle types you own (your profile's garage), for the Cars app. */
+  garage: () => number[] = () => [];
+  private cars(): number[] { return [...new Set(this.garage())].filter((i) => VEHICLES[i]?.movement === 'wheels' && !VEHICLES[i].trailer); }
   private keypad = new Keypad();
   /** The housing market and firms (hud/phoneMarket.ts); their `mark` is set by the game. */
   readonly homes = homesApp((m) => this.send(m));
@@ -250,6 +260,8 @@ export class Phone {
       case 'messages': return this.texts.length;
       case 'voicemail': return this.voicemails.length;
       case 'ring': return 2;
+      case 'bank': return DEPOSITS.length;
+      case 'cars': return this.cars().length;
       default: return 0;
     }
   }
@@ -263,6 +275,7 @@ export class Phone {
     if (market) { if (market.nav(c)) this.draw(); else this.go(this.screen === 'player' ? 'contacts' : 'home'); return; }
     if (c === 'back') this.back();
     else if (c === 'ok') this.choose();
+    else if (n && this.screen === 'home') { this.sel = gridStep(this.sel, c, n, COLS); this.draw(); }
     else if (n && (c === 'down' || c === 'right')) { this.sel = (this.sel + 1) % n; this.draw(); }
     else if (n && (c === 'up' || c === 'left')) { this.sel = (this.sel - 1 + n) % n; this.draw(); }
   }
@@ -281,6 +294,8 @@ export class Phone {
   private choose(): void {
     switch (this.screen) {
       case 'home': this.go(APPS[this.sel].id); break;
+      case 'bank': this.send({ t: 'buy', kind: 'deposit', id: DEPOSITS[this.sel], place: PHONE_BANK }); break;
+      case 'cars': { const m = this.cars()[this.sel]; if (m !== undefined) this.send({ t: 'callcar', model: m }); break; }
       case 'contacts': {
         const g = this.contacts()[this.sel];
         if (g?.startsWith(PLAYER)) { this.crew.open(g); this.go('player'); } else if (g) this.call(g);
@@ -379,7 +394,18 @@ export class Phone {
       box.innerHTML = `${head(t.from)}<div class="ph-bubble">${esc(t.body)}</div><div class="ph-hint-time">${esc(t.at)}</div>`;
     } else if (s === 'bank') {
       const y = this.you;
-      box.innerHTML = `${head('Harbor Trust')}<div class="ph-balance"><small>Bank balance</small><b>${$(y?.bank ?? 0)}</b></div><div class="ph-balance"><small>Cash on you</small><b>${$(y?.cash ?? 0)}</b></div><p class="ph-empty">Deposit at any ATM or bank. Banked money is safe if you die or get busted.</p>`;
+      box.innerHTML = `${head('Harbor Trust')}<div class="ph-balance"><small>Bank balance</small><b>${$(y?.bank ?? 0)}</b></div><div class="ph-balance"><small>Cash on you</small><b>${$(y?.cash ?? 0)}</b></div>`;
+      const cash = y?.cash ?? 0;
+      DEPOSITS.forEach((d, i) => {
+        const b = row(i, d === 'all' ? `<span>Deposit all cash</span><em>${$(cash)}</em>` : `<span>Deposit ${$(Number(d))}</span>`, () => this.choose());
+        if (d === 'all' ? cash <= 0 : cash < Number(d)) b.classList.add('off');
+        box.appendChild(b);
+      });
+    } else if (s === 'cars') {
+      box.innerHTML = head('Cars');
+      const cars = this.cars();
+      if (!cars.length) box.insertAdjacentHTML('beforeend', '<p class="ph-empty">You don\'t own a car. Buy one from a car dealer\'s salesman.</p>');
+      cars.forEach((m, i) => box.appendChild(row(i, `<span>${esc(VEHICLES[m].name)}</span><em>Bring it</em>`, () => this.choose())));
     } else if (s === 'homes' || s === 'firms' || s === 'player') {
       this.market()!.draw(box, () => this.draw());
     } else if (s === 'keypad') {

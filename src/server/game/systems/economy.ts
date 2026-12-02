@@ -10,6 +10,7 @@ import { type BuyKind, Mode, PK } from '../../../shared/protocol';
 import { type Atm, atmsOf } from '../../../shared/world/atms';
 import type { Place } from '../../../shared/world/cityTypes';
 import { bankMove } from './banking';
+import { canDeliver } from './carDelivery';
 import { repairAt } from './mechanic';
 import type { Business } from './business';
 import { ride, toRoof } from './lifts';
@@ -252,11 +253,7 @@ export class Economy {
     }
   }
 
-  private canDeliver(r: Registration): boolean {
-    const car = this.w.registry.liveVehicle(r.vin);
-    return !r.taken && !r.holder && r.towReservation === undefined && !car?.towedBy &&
-      !car?.wrecked && !(car && (car.burning >= 0 || car.seats.some(Boolean)));
-  }
+  private canDeliver(r: Registration): boolean { return canDeliver(this.w, r); }
 
   /** Swap the previous delivery into storage only after the new footprint is clear. */
   private deliver(pl: Player, vi: number, place: Place, requested?: Registration): string | null {

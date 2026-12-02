@@ -98,6 +98,9 @@ export const PEDS: PedArchetype[] = [
   { ...base, id: 'clerk', name: 'Clerk', behaviour: 'guard', faction: 'civ', courage: 0.55, accuracy: 0.1, hp: 90, cash: [40, 160],
     loadout: [{ weapon: 'pistol', chance: 0.5, ammo: 30 }],
     look: { skin: SKIN, top: ['#c62a22', '#2f6fb3', '#2bb34a', '#e3b30c', '#f2f2ee'], bottom: ['#16171a', '#3a3d44'], hat: ['#16171a'], hatChance: 0.2 } },
+  // A car dealer's: at the sales desk in the office; talk to him to buy a car (places.ts dealer `clerk`).
+  { ...base, id: 'salesman', name: 'Salesman', behaviour: 'guard', faction: 'civ', courage: 0.4, accuracy: 0.1, hp: 90, cash: [80, 400], serves: true,
+    look: { skin: SKIN, top: ['#22283a', '#3a3d44', '#16171a', '#5a1e14'], bottom: ['#16171a', '#22283a', '#3a3d44'] } },
   { ...base, id: 'guard', name: 'Security Guard', behaviour: 'guard', faction: 'civ', courage: 0.9, accuracy: 0.25, hp: 110, armor: 30, cash: [30, 90],
     loadout: [{ weapon: 'pistol', chance: 1, ammo: 45 }],
     look: { skin: SKIN, top: ['#4a4f55'], bottom: ['#16171a'], hat: ['#16171a'], hatChance: 0.8 } },

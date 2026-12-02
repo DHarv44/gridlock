@@ -45,18 +45,26 @@ export class FaceTalk {
       const d = Math.hypot(e.x - own.x, e.y - own.y);
       if (e.kind === EK.Veh) { car = Math.min(car, d); continue; }
       if (e.kind !== EK.Ped || e.id === own.pid || d >= bd || e.data[8] || e.data[6] & (PF.dead | PF.player | PF.down)) continue;
-      if (PEDS[e.data[2]]?.rain || (talkerOf(e) && d < REACH)) { best = e; bd = d; }
+      const arch = PEDS[e.data[2]];
+      if (arch?.rain || ((talkerOf(e) || arch?.serves) && d < REACH)) { best = e; bd = d; }
     }
     if (!best || car < bd) return null;
     this.target = best;
     const rain = PEDS[best.data[2]]?.rain;
     if (rain) return `Make it rain · $${rain}`;
+    if (PEDS[best.data[2]]?.serves) return `Talk · ${PEDS[best.data[2]].name}`;
     const who = CALLERS.find((c) => c.id === talkerOf(best));
     return who ? `Talk · ${who.name}` : 'Talk';
   }
 
   /** E pressed: the ped to talk to, if there is one. */
   get ped(): number { return this.target?.id ?? 0; }
+
+  /** E pressed at someone who serves their place (a salesman): where they're stood, to find it. */
+  get serves(): { x: number; y: number } | null {
+    const t = this.target;
+    return t && PEDS[t.data[2]]?.serves ? { x: t.x, y: t.y } : null;
+  }
 
   /** E pressed at a dancer: make it rain rather than talk. */
   get rain(): boolean { return !!this.target && !!PEDS[this.target.data[2]]?.rain; }

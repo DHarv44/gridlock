@@ -64,7 +64,9 @@ export function hireClerk(w: World, census: Census, counter: ShopCounter, start:
   }
   if (!worker) return;
   const walkMinutes = shortest / PEDS[pedIndex(counter.interior.clerkArch)].walkSpeed * RULES.gameMinutesPerSecond;
-  worker.job = { lot, start, duration: SHIFT_LENGTH, role: 'clerk', travelMinutes: Math.min(12 * 60, Math.ceil(walkMinutes * 1.25 + 30)) };
+  const arch = counter.interior.clerkArch;
+  worker.job = { lot, start, duration: SHIFT_LENGTH, role: 'clerk', travelMinutes: Math.min(12 * 60, Math.ceil(walkMinutes * 1.25 + 30)),
+    ...(arch !== RULES.clerk ? { title: PEDS[pedIndex(arch)].name } : {}) };
   worker.archetype = counter.interior.clerkArch;
   worker.occupiedLot = scheduledLot(census, worker, w.gameMinutes);
   return worker;
@@ -73,10 +75,12 @@ export function hireClerk(w: World, census: Census, counter: ShopCounter, start:
 export function shopCounters(w: World, census: Census): Map<number, ShopCounter> {
   const counters = new Map<number, ShopCounter>();
   for (const interior of w.city.interiors) {
-    if (!interior.clerkArch || interior.clerkArch !== RULES.clerk) continue;
+    const spec = interior.property ? PROPERTIES[interior.place.spec] : SERVICES[interior.place.spec];
+    // The shop's own counter staff (a clerk, or a dealer's salesman), not a precinct's desk officer.
+    const own = (!interior.property && SERVICES[interior.place.spec]?.clerk) || RULES.clerk;
+    if (!interior.clerkArch || interior.clerkArch !== own) continue;
     const lot = interior.place.lot, address = census.addresses.find(a => a.lot === lot);
     if (!address) continue;
-    const spec = interior.property ? PROPERTIES[interior.place.spec] : SERVICES[interior.place.spec];
     const starts = SHOP_SHIFTS[spec.counterHours ?? 'continuous'];
     const counter: ShopCounter = { interior, relief: reliefSpot(w, interior.clerk), starts, staff: [], nextHiring: 0 };
     const employees = census.residents.filter(r => r.job?.lot === lot && !r.deceased);
