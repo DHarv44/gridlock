@@ -22,7 +22,7 @@ export const FACTIONS: FactionSpec[] = [
   { id: 'cardsharps', name: 'Card Sharps', color: '#5a3a6a', hostile: [] },
 ];
 
-const base = { hp: 100, armor: 0, walkSpeed: 1.4, runSpeed: 5.0, courage: 0.15, accuracy: 0.4, loadout: [], cash: [1, 6] as [number, number] };
+const base = { hp: 100, armor: 0, walkSpeed: 1.4, runSpeed: 5.0, courage: 0.15, accuracy: 0.1, loadout: [], cash: [1, 6] as [number, number] };
 const folkLook = { skin: SKIN, top: SHIRT, bottom: TROUSERS, hat: HATS, hatChance: 0.75 };
 
 export const PEDS: PedArchetype[] = [
@@ -39,33 +39,33 @@ export const PEDS: PedArchetype[] = [
   { ...base, id: 'homesteader', name: 'Homesteader', behaviour: 'civilian', faction: 'folk', talker: 'settler', cash: [1, 8],
     loadout: [{ weapon: 'shotgun', chance: 0.1, ammo: 6 }], look: { ...folkLook, top: ['#d8cfc0', '#9a8a6a', '#7a5a52'] } },
 
-  { ...base, id: 'dry_creek_rider', name: 'Dry Creek outlaw', behaviour: 'gang', faction: 'dry_creek', talker: 'dry_creek_hand', courage: 0.85, accuracy: 0.45, hp: 110, cash: [3, 25],
+  { ...base, id: 'dry_creek_rider', name: 'Dry Creek outlaw', behaviour: 'gang', faction: 'dry_creek', talker: 'dry_creek_hand', courage: 0.85, accuracy: 0.4, hp: 110, cash: [3, 25],
     loadout: [{ weapon: 'revolver', chance: 0.9, ammo: 24 }, { weapon: 'shotgun', chance: 0.25, ammo: 10 }, { weapon: 'dynamite', chance: 0.05, ammo: 1 }],
     look: { skin: SKIN, top: ['#b8442a'], bottom: ['#3a3024'], hat: ['#4a3a2a'], hatChance: 1 } },
-  { ...base, id: 'vulture', name: 'Vulture Ridge outlaw', behaviour: 'gang', faction: 'vultures', talker: 'vulture_hand', courage: 0.9, accuracy: 0.5, hp: 115, cash: [3, 25],
+  { ...base, id: 'vulture', name: 'Vulture Ridge outlaw', behaviour: 'gang', faction: 'vultures', talker: 'vulture_hand', courage: 0.9, accuracy: 0.45, hp: 115, cash: [3, 25],
     loadout: [{ weapon: 'revolver', chance: 0.8, ammo: 24 }, { weapon: 'lever_rifle', chance: 0.35, ammo: 24 }],
     look: { skin: SKIN, top: ['#2a2018'], bottom: ['#2a2a30'], hat: ['#1a1612'], hatChance: 1 } },
-  { ...base, id: 'lantern_man', name: 'Lantern Man', behaviour: 'gang', faction: 'lantern', talker: 'lantern_hand', courage: 0.8, accuracy: 0.45, hp: 105, cash: [5, 35],
+  { ...base, id: 'lantern_man', name: 'Lantern Man', behaviour: 'gang', faction: 'lantern', talker: 'lantern_hand', courage: 0.8, accuracy: 0.4, hp: 105, cash: [5, 35],
     loadout: [{ weapon: 'revolver', chance: 0.8, ammo: 24 }, { weapon: 'lamp_oil', chance: 0.15, ammo: 2 }, { weapon: 'hatchet', chance: 0.3, ammo: 0 }],
     look: { skin: SKIN, top: ['#d9a62b'], bottom: ['#4a3a2a'], hat: ['#8a6a4a'], hatChance: 0.9 } },
-  { ...base, id: 'gambler', name: 'Gambler', behaviour: 'dealer', faction: 'cardsharps', talker: 'gambler', courage: 0.6, accuracy: 0.5, cash: [20, 80],
+  { ...base, id: 'gambler', name: 'Gambler', behaviour: 'dealer', faction: 'cardsharps', talker: 'gambler', courage: 0.6, accuracy: 0.35, cash: [20, 80],
     loadout: [{ weapon: 'derringer', chance: 0.8, ammo: 6 }, { weapon: 'revolver', chance: 0.3, ammo: 12 }],
     look: { skin: SKIN, top: ['#5a3a6a', '#1a1612', '#7a2a20'], bottom: ['#1a1612'], hat: ['#1a1612'], hatChance: 0.9 } },
 
   { ...base, id: 'deputy', name: 'Deputy', behaviour: 'police', faction: 'law', talker: 'lawman', courage: 1, accuracy: 0.55, hp: 110, cash: [2, 10],
     loadout: [{ weapon: 'revolver', chance: 1, ammo: 36 }, { weapon: 'lever_rifle', chance: 0.4, ammo: 24 }],
     look: { skin: SKIN, top: ['#8a6a4a', '#5a6a7a'], bottom: ['#3a3024'], hat: ['#2a2018'], hatChance: 1 } },
-  { ...base, id: 'marshal', name: 'Federal Marshal', behaviour: 'police', faction: 'law', talker: 'lawman', courage: 1, accuracy: 0.7, hp: 130, armor: 20, cash: [5, 20],
+  { ...base, id: 'marshal', name: 'Federal Marshal', behaviour: 'police', faction: 'law', talker: 'lawman', courage: 1, accuracy: 0.65, hp: 130, armor: 20, cash: [5, 20],
     loadout: [{ weapon: 'revolver', chance: 1, ammo: 36 }, { weapon: 'shotgun', chance: 0.6, ammo: 12 }, { weapon: 'long_rifle', chance: 0.2, ammo: 6 }],
     look: { skin: SKIN, top: ['#1a1612'], bottom: ['#2a2a30'], hat: ['#1a1612'], hatChance: 1 } },
-  { ...base, id: 'trooper', name: 'Cavalry Trooper', behaviour: 'military', faction: 'cavalry', talker: 'trooper', courage: 1, accuracy: 0.65, hp: 130, cash: [1, 6], runSpeed: 5.2,
+  { ...base, id: 'trooper', name: 'Cavalry Trooper', behaviour: 'military', faction: 'cavalry', talker: 'trooper', courage: 1, accuracy: 0.85, hp: 130, cash: [1, 6], runSpeed: 5.2,
     loadout: [{ weapon: 'lever_rifle', chance: 1, ammo: 48 }, { weapon: 'revolver', chance: 1, ammo: 18 }, { weapon: 'dynamite', chance: 0.1, ammo: 1 }],
     look: { skin: SKIN, top: ['#28324a'], bottom: ['#3a4a6a'], hat: ['#28324a'], hatChance: 1, build: 1.05 } },
 
   // Behind shop counters and the bank's: hold the post, defend the till.
-  { ...base, id: 'clerk', name: 'Storekeeper', behaviour: 'guard', faction: 'folk', talker: 'storekeeper', courage: 0.55, accuracy: 0.35, hp: 90, cash: [2, 10],
+  { ...base, id: 'clerk', name: 'Storekeeper', behaviour: 'guard', faction: 'folk', talker: 'storekeeper', courage: 0.55, accuracy: 0.1, hp: 90, cash: [2, 10],
     loadout: [{ weapon: 'derringer', chance: 0.4, ammo: 4 }], look: { skin: SKIN, top: ['#e6dcc0', '#d8cfc0'], bottom: TROUSERS, hat: HATS, hatChance: 0.2 } },
-  { ...base, id: 'guard', name: 'Bank Guard', behaviour: 'guard', faction: 'folk', talker: 'bank_guard', courage: 0.9, accuracy: 0.5, hp: 110, cash: [2, 8],
+  { ...base, id: 'guard', name: 'Bank Guard', behaviour: 'guard', faction: 'folk', talker: 'bank_guard', courage: 0.9, accuracy: 0.25, hp: 110, cash: [2, 8],
     loadout: [{ weapon: 'shotgun', chance: 1, ammo: 12 }], look: { skin: SKIN, top: ['#4a4f55'], bottom: ['#2a2a30'], hat: ['#2a2018'], hatChance: 0.8 } },
   { ...base, id: 'doctor', name: 'Doctor', behaviour: 'medic', faction: 'services', courage: 0.3, cash: [3, 15],
     look: { skin: SKIN, top: ['#1a1612'], bottom: ['#2a2a30'], hat: ['#1a1612'], hatChance: 1 } },

@@ -14,6 +14,9 @@ import { damagePed, damageVehicle, spawnFire } from './damage';
 
 /** Blows on the same person closer together than this (s) count toward a combo. */
 const COMBO_GAP = 1.5;
+/** How an NPC's missing share (1 - accuracy) spoils a shot: it widens the weapon's spread by up to
+ *  this many times over, and aims each shot up to this far off (rad). */
+const NPC_SPREAD = 2, NPC_AIM_ERR = 0.06;
 
 const vehicleWeaponIds = new Map<string, number>();
 const vw = (id: string) => {
@@ -99,8 +102,12 @@ export function tryFire(w: World, p: Ped): void {
   if (spec.kind !== 'melee' && p.player) crime(w, p, 'gunfire', origin.x, origin.y);
   if (spec.kind !== 'melee') onNoise(w, origin.x, origin.y, spec.kind === 'flame' ? 20 : 45, p.id, false);
 
-  const aim = origin.angle;
-  const npcSpread = p.player ? 1 : 1.8 - p.spec.accuracy;
+  // NPCs miss as their archetype's `accuracy` says: less steady hands widen the weapon's spread, and
+  // each pull of the trigger is aimed a little off as well (all of a shotgun's pellets with it).
+  // A perfect shot (accuracy 1) is as good as a player.
+  const miss = p.player ? 0 : 1 - p.spec.accuracy;
+  const aim = origin.angle + (spec.kind === 'melee' ? 0 : (w.rng.next() - 0.5) * 2 * NPC_AIM_ERR * miss);
+  const npcSpread = 1 + NPC_SPREAD * miss;
   switch (spec.kind) {
     case 'melee': melee(w, p, spec, aim); break;
     case 'hitscan': {

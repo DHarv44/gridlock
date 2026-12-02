@@ -24,7 +24,7 @@ export const FACTIONS: FactionSpec[] = [
   { id: 'street', name: 'Street Trade', color: '#e04e8c', hostile: [] },
 ];
 
-const base = { hp: 100, armor: 0, walkSpeed: 1.5, runSpeed: 5.2, courage: 0.1, accuracy: 0.4, loadout: [], cash: [5, 60] as [number, number] };
+const base = { hp: 100, armor: 0, walkSpeed: 1.5, runSpeed: 5.2, courage: 0.1, accuracy: 0.1, loadout: [], cash: [5, 60] as [number, number] };
 
 export const PEDS: PedArchetype[] = [
   { ...base, id: 'player', name: 'Player', behaviour: 'player', faction: 'player', runSpeed: 6.5, courage: 1, accuracy: 1, cash: [0, 0],
@@ -44,16 +44,16 @@ export const PEDS: PedArchetype[] = [
   { ...base, id: 'tourist', name: 'Tourist', behaviour: 'civilian', faction: 'civ', cash: [80, 300],
     look: { skin: SKIN, top: ['#f28fb0', '#7fd1e8', '#ffffff'], bottom: ['#e8e2d0', '#5c7fa3'], hat: ['#ffffff', '#7fd1e8'], hatChance: 0.6 } },
 
-  { ...base, id: 'v22_soldier', name: 'Varrio 22 soldier', behaviour: 'gang', faction: 'v22', courage: 0.85, accuracy: 0.45, hp: 110, cash: [20, 160],
+  { ...base, id: 'v22_soldier', name: 'Varrio 22 soldier', behaviour: 'gang', faction: 'v22', courage: 0.85, accuracy: 0.4, hp: 110, cash: [20, 160],
     loadout: [{ weapon: 'pistol', chance: 0.6, ammo: 45 }, { weapon: 'smg', chance: 0.3, ammo: 96 }, { weapon: 'bat', chance: 0.3, ammo: 0 }, { weapon: 'machete', chance: 0.15, ammo: 0 }, { weapon: 'molotov', chance: 0.06, ammo: 2 }],
     look: { skin: SKIN, top: ['#2bb34a'], bottom: ['#16171a'], hat: ['#2bb34a'], hatChance: 0.9 } },
-  { ...base, id: 'd9_soldier', name: 'Local 9 soldier', behaviour: 'gang', faction: 'd9', courage: 0.9, accuracy: 0.4, hp: 120, cash: [20, 140],
+  { ...base, id: 'd9_soldier', name: 'Local 9 soldier', behaviour: 'gang', faction: 'd9', courage: 0.9, accuracy: 0.35, hp: 120, cash: [20, 140],
     loadout: [{ weapon: 'pistol', chance: 0.5, ammo: 45 }, { weapon: 'shotgun', chance: 0.25, ammo: 24 }, { weapon: 'sawnoff', chance: 0.2, ammo: 20 }, { weapon: 'bat', chance: 0.4, ammo: 0 }],
     look: { skin: SKIN, top: ['#c62a22'], bottom: ['#16171a'], hat: ['#16171a'], hatChance: 0.85 } },
-  { ...base, id: 'oro7_soldier', name: 'Argo 7 soldier', behaviour: 'gang', faction: 'oro7', courage: 0.8, accuracy: 0.5, hp: 110, cash: [40, 220],
+  { ...base, id: 'oro7_soldier', name: 'Argo 7 soldier', behaviour: 'gang', faction: 'oro7', courage: 0.8, accuracy: 0.45, hp: 110, cash: [40, 220],
     loadout: [{ weapon: 'pistol', chance: 0.6, ammo: 45 }, { weapon: 'smg', chance: 0.4, ammo: 96 }, { weapon: 'rifle', chance: 0.12, ammo: 90 }, { weapon: 'grenade', chance: 0.05, ammo: 2 }],
     look: { skin: SKIN, top: ['#e3b30c'], bottom: ['#e8e2d0'], hat: ['#e3b30c'], hatChance: 0.8 } },
-  { ...base, id: 'dealer', name: 'Dealer', behaviour: 'dealer', faction: 'street', courage: 0.75, accuracy: 0.45, cash: [200, 900],
+  { ...base, id: 'dealer', name: 'Dealer', behaviour: 'dealer', faction: 'street', courage: 0.75, accuracy: 0.35, cash: [200, 900],
     loadout: [{ weapon: 'pistol', chance: 0.7, ammo: 45 }, { weapon: 'revolver', chance: 0.25, ammo: 18 }, { weapon: 'sawnoff', chance: 0.15, ammo: 10 }],
     look: { skin: SKIN, top: ['#16171a', '#5a2a6e', '#3a3a3a'], bottom: ['#16171a', '#25324a'], hat: ['#16171a'], hatChance: 0.7 } },
   { ...base, id: 'streetwalker', name: 'Streetwalker', behaviour: 'streetwalker', faction: 'street', walkSpeed: 1.1, courage: 0.2, cash: [50, 320],
@@ -66,17 +66,17 @@ export const PEDS: PedArchetype[] = [
   { ...base, id: 'swat', name: 'SWAT', behaviour: 'police', faction: 'police', courage: 1, accuracy: 0.65, hp: 120, armor: 100, runSpeed: 5, cash: [40, 150],
     loadout: [{ weapon: 'carbine', chance: 1, ammo: 180 }, { weapon: 'auto_shotgun', chance: 0.3, ammo: 36 }, { weapon: 'pistol', chance: 1, ammo: 45 }],
     look: { skin: SKIN, top: ['#22252a'], bottom: ['#22252a'], hat: ['#16171a'], hatChance: 1, build: 1.1 } },
-  { ...base, id: 'agent', name: 'Federal Agent', behaviour: 'police', faction: 'police', courage: 1, accuracy: 0.7, hp: 120, armor: 60, cash: [60, 200],
+  { ...base, id: 'agent', name: 'Federal Agent', behaviour: 'police', faction: 'police', courage: 1, accuracy: 0.65, hp: 120, armor: 60, cash: [60, 200],
     loadout: [{ weapon: 'tac_smg', chance: 1, ammo: 180 }, { weapon: 'pistol', chance: 1, ammo: 45 }],
     look: { skin: SKIN, top: ['#16171a'], bottom: ['#16171a'] } },
-  { ...base, id: 'soldier', name: 'Soldier', behaviour: 'military', faction: 'military', courage: 1, accuracy: 0.7, hp: 130, armor: 100, runSpeed: 5.4, cash: [20, 100],
+  { ...base, id: 'soldier', name: 'Soldier', behaviour: 'military', faction: 'military', courage: 1, accuracy: 0.85, hp: 130, armor: 100, runSpeed: 5.4, cash: [20, 100],
     loadout: [{ weapon: 'rifle', chance: 1, ammo: 240 }, { weapon: 'grenade', chance: 0.3, ammo: 3 }, { weapon: 'rpg', chance: 0.1, ammo: 3 }, { weapon: 'lmg', chance: 0.12, ammo: 200 }],
     look: { skin: SKIN, top: ['#575b3c'], bottom: ['#3c3f2e'], hat: ['#3c3f2e'], hatChance: 1, build: 1.05 } },
   // Behind shop counters (world/interiors.ts clerk spots): holds the post, defends the till.
-  { ...base, id: 'clerk', name: 'Clerk', behaviour: 'guard', faction: 'civ', courage: 0.55, accuracy: 0.35, hp: 90, cash: [40, 160],
+  { ...base, id: 'clerk', name: 'Clerk', behaviour: 'guard', faction: 'civ', courage: 0.55, accuracy: 0.1, hp: 90, cash: [40, 160],
     loadout: [{ weapon: 'pistol', chance: 0.5, ammo: 30 }],
     look: { skin: SKIN, top: ['#c62a22', '#2f6fb3', '#2bb34a', '#e3b30c', '#f2f2ee'], bottom: ['#16171a', '#3a3d44'], hat: ['#16171a'], hatChance: 0.2 } },
-  { ...base, id: 'guard', name: 'Security Guard', behaviour: 'guard', faction: 'civ', courage: 0.9, accuracy: 0.5, hp: 110, armor: 30, cash: [30, 90],
+  { ...base, id: 'guard', name: 'Security Guard', behaviour: 'guard', faction: 'civ', courage: 0.9, accuracy: 0.25, hp: 110, armor: 30, cash: [30, 90],
     loadout: [{ weapon: 'pistol', chance: 1, ammo: 45 }],
     look: { skin: SKIN, top: ['#4a4f55'], bottom: ['#16171a'], hat: ['#16171a'], hatChance: 0.8 } },
   { ...base, id: 'paramedic', name: 'Paramedic', behaviour: 'medic', faction: 'services', courage: 0.3, cash: [10, 60],
