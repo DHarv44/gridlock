@@ -23,6 +23,7 @@ export class Hud {
   private bagEl: HTMLElement;
   private hp: HTMLElement;
   private ar: HTMLElement;
+  private hurt!: HTMLElement;
   private feed: HTMLElement;
   private note: HTMLElement;
   private chat: HTMLElement;
@@ -38,6 +39,8 @@ export class Hud {
   constructor() {
     this.root = document.getElementById('hud')!;
     this.root.innerHTML = '';
+    // Badly hurt: blood-red edges round the screen, under everything else on the HUD.
+    this.hurt = el('div', 'hud-hurt', this.root);
     // The right-hand column: clock, cash and stars at the top, the weapon at the foot on desktop;
     // in touch play the two sit side by side along the top (style.css body.touch .hud-right), out
     // of the right thumb's way.
@@ -101,6 +104,9 @@ export class Hud {
       this.stars.classList.toggle('flash', you.wl > 0 && seen);
     });
     this.put('hp', `${Math.max(0, Math.min(100, you.hp))}%`, (v) => { this.hp.style.width = v; });
+    // Under HURT_FROM health the edges go red, deeper the closer to dying (not once you're down).
+    const hurt = you.mode === Mode.Dead || you.hp <= 0 ? 0 : Math.max(0, Math.min(1, (HURT_FROM - you.hp) / HURT_FROM));
+    this.put('hurt', hurt > 0 ? (0.45 + 0.55 * hurt).toFixed(2) : '0', (v) => { this.hurt.style.setProperty('--hurt', v); this.hurt.classList.toggle('on', v !== '0'); });
     this.put('ar', `${Math.max(0, Math.min(100, you.ar))}%`, (v) => {
       this.ar.style.width = v;
       (this.ar.parentElement as HTMLElement).style.visibility = you.ar > 0 ? 'visible' : 'hidden';
@@ -190,5 +196,8 @@ export class Hud {
     this.score.innerHTML = `<table><tr><th>Player</th><th>Cash</th><th>Frags</th><th>Earned</th><th>Felonies</th><th>Deaths</th><th>Wanted</th><th>Ping</th></tr>${rows}</table><div class="code">Room code <b>${code}</b> · Esc for invite links</div>`;
   }
 }
+
+/** Health (of 100) below which the screen's edges start to go red. */
+const HURT_FROM = 30;
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
