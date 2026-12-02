@@ -280,3 +280,15 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   on I / the pad's touchpad, guns in it with equip slots, pockets + rig + backpack (docs/INVENTORY.md).
 - Not yet: items for Redrock and Dallas (their packs have none: guns only there).
 
+## O. Roadmap (asked 2026-12-02; to pick up next, in this order)
+
+- **Dancers' numbers.** Making it rain on a dancer and buying her lap dances gives a chance of
+  getting her number, added to your phone contacts. Never certain: the more you've spent on her, the
+  better the odds, capped at 70%, and not too easy to reach.
+- **Stripper animations, another pass.** The floor, pole and lap-dance moves (client render/pedPoses.ts).
+- **Chairs and couches.** Seats you can sit on (strip clubs get both). Tables, stages and other
+  furniture get real depth, so a seated player's legs don't show through or above them.
+- **Weather.** Weather and weather events (rain, storms, fog...), with lighting to match.
+- **Indoor and upstairs missions.** Jobs that send you into buildings and up the stairs: a hit on
+  someone on an upper floor, a meeting, a pickup.
+
