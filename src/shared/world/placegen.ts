@@ -1,6 +1,6 @@
-// Assigns services (shops, hospitals, precincts...) and purchasable properties to lots.
+// Assigns services (shops, hospitals, precincts...), purchasable properties and the radio studios to lots.
 import { dist2, rectH, rectW } from '../math';
-import { DISTRICTS, INTERIOR_PLANS, PROPERTIES, SERVICES, ZONES, zoneIndex } from '../packs';
+import { DISTRICTS, INTERIOR_PLANS, PROPERTIES, SERVICES, STUDIOS, ZONES, zoneIndex } from '../packs';
 import type { Rng } from '../rng';
 import { type Block, DIR_VEC, Dir, type Lot, type Obstacle, type Place, SIDEWALK_W } from './cityTypes';
 import { GAS_MIN_DEPTH, GAS_MIN_FRONTAGE, gasLayout, KIOSK_DEPTH } from './gas';
@@ -68,6 +68,7 @@ const frontage = (l: Lot) => (l.front === Dir.N || l.front === Dir.S ? rectW(l.r
 export class PlaceBuilder {
   readonly services: Place[] = [];
   readonly properties: Place[] = [];
+  readonly studios: Place[] = [];
 
   constructor(private rng: Rng, private lots: Lot[], private blocks: Block[], private obstacles: Obstacle[]) {}
 
@@ -131,8 +132,29 @@ export class PlaceBuilder {
     });
   }
 
+  /** The radio studios (STUDIOS), each in a building in one of its zones (anywhere in town if
+   *  there's none free there). Picked after everything else, with their own `rng`, so adding them
+   *  moves nothing already placed. */
+  buildStudios(rng: Rng): void {
+    const saved = this.rng;
+    this.rng = rng;
+    STUDIOS.forEach((spec, si) => {
+      const zones = new Set(spec.zones.map(zoneIndex));
+      const building = (l: Lot) => this.free(l) && l.campus === undefined && l.use === 'building' && !!l.building && l.front >= 0;
+      const lot = this.choose((l) => building(l) && zones.has(l.zone), 1, 0)[0] ?? this.choose(building, 1, 0)[0];
+      if (!lot) return;
+      lot.studio = si;
+      lot.name = spec.name;
+      const p = frontPoints(lot);
+      lot.door = p.door;
+      lot.pad = p.pad;
+      this.studios.push({ id: this.studios.length, lot: lot.id, verb: 'studio', spec: si, x: p.door.x, y: p.door.y, pad: p.pad, name: spec.name });
+    });
+    this.rng = saved;
+  }
+
   private free(l: Lot): boolean {
-    return l.service === undefined && l.property === undefined;
+    return l.service === undefined && l.property === undefined && l.studio === undefined;
   }
 
   private districtOf(lot: Lot): string {

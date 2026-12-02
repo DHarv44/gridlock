@@ -90,6 +90,8 @@ export interface Lot {
   service?: number;     // SERVICES index
   property?: number;    // PROPERTIES index
   propertyId?: number;  // index into City.properties
+  /** The radio studio here (STUDIOS index; world/placegen.ts). */
+  studio?: number;
   name?: string;
   /** The campus service (SERVICES index) this lot's shed was laid out for (world/campus.ts). */
   campus?: number;
@@ -165,6 +167,8 @@ export interface City {
   parking: ParkSpot[];
   services: Place[];
   properties: Place[];
+  /** Buildings the radio stations broadcast from (verb 'studio', spec: STUDIOS index). */
+  studios: Place[];
   bridges: Rect[];
   /** Walk-in ground floors (world/interiors.ts). */
   interiors: Interior[];

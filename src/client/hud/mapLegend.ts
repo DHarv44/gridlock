@@ -5,24 +5,25 @@
 // underneath. What's hidden and which groups are folded are remembered in this browser.
 import { tractorIcon, yardIcon } from './impoundIcon';
 import { heavyImpound, impound } from '../../shared/world/impound';
-import { PROPERTIES, RULES, SERVICES } from '../../shared/packs';
+import { PROPERTIES, RULES, SERVICES, STUDIOS } from '../../shared/packs';
+import { studioColor, studioStations } from '../../shared/world/studios';
 import type { ServiceVerb } from '../../shared/packs/types';
 import type { CityMap } from '../../shared/world/city';
 import { BUS_COLOR, TRAIN_COLOR } from './transitMap';
 import { feederRoute } from '../../shared/world/busRoute';
 import { CARD_ICON } from './cardMarks';
 import { glyphCanvas } from './mapGlyphs';
-import { iconKey } from './mapPlaces';
+import { iconKey, STUDIO_GLYPH, studioKey } from './mapPlaces';
 import { PLACE_ICON } from './minimap';
 import { dot, house, phone } from './legendIcons';
 
 const STORE = 'gridlock.mapHidden';
 const FOLD_STORE = 'gridlock.mapFolded';
 
-type GroupId = 'shops' | 'money' | 'services' | 'work' | 'transport' | 'towing' | 'property' | 'people';
+type GroupId = 'shops' | 'money' | 'services' | 'work' | 'transport' | 'towing' | 'property' | 'radio' | 'people';
 const GROUPS: [GroupId, string][] = [
   ['shops', 'Shops & garages'], ['money', 'Money'], ['services', 'City services'], ['work', 'Work'],
-  ['transport', 'Transport'], ['towing', 'Towing & recovery'], ['property', 'Property'], ['people', 'People'],
+  ['transport', 'Transport'], ['towing', 'Towing & recovery'], ['property', 'Property'], ['radio', 'Radio stations'], ['people', 'People'],
 ];
 /** Each place verb's group (a new verb has to be given one). */
 const VERB_GROUP: Record<ServiceVerb | 'atm', GroupId> = {
@@ -85,6 +86,11 @@ export class MapLegend {
       ] : []),
       ...[...icons.values()].map((i) => ({ key: iconKey(i.label), label: i.label, icon: glyphCanvas(i.color, i.glyph, 'Bahnschrift, "Segoe UI", sans-serif') as HTMLElement, group: 'property' as const })),
       { key: 'property', label: 'Property', icon: house(), group: 'property' },
+      // Each studio its own row; a search finds it by any station broadcast there.
+      ...(map.city.studios ?? []).map((s) => {
+        const spec = STUDIOS[s.spec];
+        return { key: studioKey(s.spec), label: spec.name, icon: dot(studioColor(spec), STUDIO_GLYPH), group: 'radio' as const, kind: `radio studio ${studioStations(spec).join(' ')}` };
+      }),
       { key: 'players', label: 'Players', icon: dot('#ffffff', ''), group: 'people' },
     ];
 

@@ -630,6 +630,12 @@ export interface WildSpec {
 /** `talk`: a talk show, not music (its episodes stay out of the phone's music app). */
 export interface RadioStation { id: string; name: string; color: string; font: string; talk?: boolean }
 
+/** A building radio stations broadcast from (world/placegen.ts gives each one, in one of `zones`):
+ *  one station's own studio, or an office building several share. `name` is the building's (one
+ *  station's: the station's), `sign` the short text over its door, in the first station's colour
+ *  or `color`. */
+export interface StudioSpec { name: string; sign: string; stations: string[]; zones: string[]; color?: string }
+
 /** Parts of a player character's look (the renderer draws each); a universe lists the choices. */
 export type LookPart = 'skin' | 'hair' | 'hairStyle' | 'top' | 'bottom' | 'hat';
 
@@ -705,6 +711,8 @@ export interface Universe {
   rules: Partial<import('./defaults').Rules>;
   respect: Partial<import('./defaults').Respect>;
   radio: RadioStation[];
+  /** Where the stations broadcast from: buildings on the map (StudioSpec). */
+  studios?: StudioSpec[];
   /** Cheat codes, dialled on the phone (GTA IV style): a number ("486-555-0150") → the command it runs
    *  (server systems/cheats.ts: money, guns, gun, ammo, heal, god, wanted, car, fix, time, tp). */
   cheats?: Record<string, string>;

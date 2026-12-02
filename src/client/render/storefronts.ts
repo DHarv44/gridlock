@@ -3,7 +3,8 @@
 // properties get a FOR SALE board out front. Signs lie flat and read north-up from the camera.
 import { markBuilding } from './buildingPicking';
 import * as THREE from 'three';
-import { PROPERTIES, SERVICES } from '../../shared/packs';
+import { PROPERTIES, SERVICES, STUDIOS } from '../../shared/packs';
+import { studioColor } from '../../shared/world/studios';
 import { signWidth } from '../../shared/world/atms';
 import { type City, DIR_VEC, type Lot, type Place } from '../../shared/world/cityTypes';
 import { VERBS } from '../../shared/verbs';
@@ -80,6 +81,7 @@ export class Storefronts {
       if (spec.signText) this.front(p, lot, spec.signText, spec.signColor ?? '#444444', false);
       this.forSaleBoard(p, lot);
     }
+    for (const s of city.studios ?? []) this.front(s, city.lots[s.lot], STUDIOS[s.spec].sign, studioColor(STUDIOS[s.spec]), false);
   }
 
   /** Door, fascia and sign on the street side of a building. */

@@ -19,7 +19,7 @@ import { MARK_NAMES, MISSIONS, MODES } from './missions';
 import { BRIGHT, CIVIL, DULL, PALETTE, PALETTE_NAMES } from './palette';
 import { FACTIONS, HAIR, PEDS, SHOES, SKIN } from './peds';
 import { PROPERTIES, SERVICES } from './places';
-import { RADIO } from './radio';
+import { RADIO, STUDIOS } from './radio';
 import { CHEATS } from './cheats';
 import { STREET_PROPS } from './streetProps';
 import { CRIMES, RESPECT, ROLE_CREWS, RULES, SERVICE_CALLS, WANTED } from './rules';
@@ -58,6 +58,7 @@ export const BAYHAVEN: Universe = {
   rules: RULES,
   respect: RESPECT,
   radio: RADIO,
+  studios: STUDIOS,
   cheats: CHEATS,
   palette: { colors: PALETTE, names: PALETTE_NAMES, civil: CIVIL, bright: BRIGHT, dull: DULL },
   pedColors: { hair: HAIR, shoes: SHOES },

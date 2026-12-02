@@ -9,7 +9,7 @@ import { installWorld } from '../world/worldSpec';
 import { DEFAULT_RESPECT, DEFAULT_RULES, type Respect, type Rules } from './defaults';
 import type {
   Behaviour, CrimeKind, CrimeSpec, DistrictSpec, FactionSpec, FixtureSpec, FriendSpec, GameMode, InteriorLayout, InteriorPlan, MissionSpec, PedArchetype, TableSpec, VenueSpec,
-  PropertySpec, RadioStation, RoleCrew, ServiceCall, ServiceSpec, StreetPropSpec, Universe, VehicleSpec, WantedLevel, WeaponPart, WeaponSpec, ZoneSpec,
+  PropertySpec, RadioStation, RoleCrew, ServiceCall, ServiceSpec, StreetPropSpec, StudioSpec, Universe, VehicleSpec, WantedLevel, WeaponPart, WeaponSpec, ZoneSpec,
 } from './types';
 
 export { CALLERS, CALLS, type Caller, type CallSituation, cleanVoice, MENTOR_CALLER, MENTOR_REMINDER_DISMISSED, namedClip, PEOPLE_CONTACTS, DEFAULT_VOICE, GANG_CALLERS, genderOf, PLAYER_LINES, PLAYER_SAYS, PLAYER_VOICES, type PlayerSituation, type Turn, type Voice, VOICE_SAMPLE, WELCOME_CALLER, YOU, youLineId } from './calls';
@@ -41,6 +41,8 @@ export const ROLE_CREWS: Record<string, RoleCrew> = {};
 export const RULES: Rules = { ...DEFAULT_RULES };
 export const RESPECT: Respect = { ...DEFAULT_RESPECT };
 export const RADIO: RadioStation[] = [];
+/** The buildings the stations broadcast from (StudioSpec). */
+export const STUDIOS: StudioSpec[] = [];
 /** Phone numbers that work cheats (dialled on the keypad; digits only) → the command they run (server systems/cheats.ts). */
 export const CHEATS: Record<string, string> = {};
 export const PALETTE: string[] = [];
@@ -102,7 +104,7 @@ export function installUniverse(u: Universe): void {
   refillObj(ROLE_CREWS, u.roleCrews);
   refillObj(RULES, { ...DEFAULT_RULES, ...u.rules });
   refillObj(RESPECT, { ...DEFAULT_RESPECT, ...u.respect });
-  refill(RADIO, u.radio);
+  refill(RADIO, u.radio); refill(STUDIOS, u.studios ?? []);
   refillObj(CHEATS, Object.fromEntries(Object.entries(u.cheats ?? {}).map(([n, c]) => [n.replace(/\D/g, ''), c])));
   refill(PALETTE, u.palette.colors); refill(PALETTE_NAMES, u.palette.names);
   PAINT_GROUPS.civil = u.palette.civil; PAINT_GROUPS.bright = u.palette.bright; PAINT_GROUPS.dull = u.palette.dull;

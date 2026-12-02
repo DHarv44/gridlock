@@ -3,7 +3,8 @@ import { drawTow, drawTractor, drawYard } from './impoundIcon';
 // or right-click to clear), hover a pin for its name; the legend (mapLegend.ts) hides or shows kinds.
 // A controller pans with the D-pad, zooms with the bumpers and drops the waypoint at the centre.
 // By touch: drag, pinch to zoom, tap for the waypoint (hud/mapTouch.ts).
-import { DISTRICTS, FACTIONS, PROPERTIES, RULES, SERVICES } from '../../shared/packs';
+import { DISTRICTS, FACTIONS, PROPERTIES, RULES, SERVICES, STUDIOS } from '../../shared/packs';
+import { studioColor, studioStations } from '../../shared/world/studios';
 import { drawTransit } from './transitMap';
 import type { YouState, PlayerInfo } from '../../shared/protocol';
 import type { CityMap } from '../../shared/world/city';
@@ -17,7 +18,7 @@ import type { Pt } from '../game/route';
 import type { Mark } from '../game/waypoint';
 import { bakeCityMap } from './mapArt';
 import { drawGlyph } from './mapGlyphs';
-import { gamesAt, iconKey } from './mapPlaces';
+import { gamesAt, iconKey, STUDIO_GLYPH, studioKey } from './mapPlaces';
 import { MapLegend } from './mapLegend';
 import { phoneBlip } from './phoneIcon';
 import { PLACE_ICON } from './minimap';
@@ -172,6 +173,16 @@ export class BigMap {
     if (!this.hidden.has('yardTractor')) drawTractor(ctx, f.yardTractor, (x,y) => this.toScreen(x,y), false, this.pins);
     if (!this.hidden.has('towTruck')) drawTow(ctx, f.towTruck, (x,y) => this.toScreen(x,y), false, this.pins);
     this.properties(ctx, f); // each kind hides with its own toggle
+    // Radio studios: a pin in the station's colour (or the shared building's), each its own toggle;
+    // the hover label lists what's broadcast there.
+    for (const s of this.map.city.studios ?? []) {
+      if (this.hidden.has(studioKey(s.spec))) continue;
+      const spec = STUDIOS[s.spec];
+      const [px, py] = this.toScreen(s.x, s.y);
+      pin(ctx, px, py, studioColor(spec), STUDIO_GLYPH);
+      const stations = studioStations(spec);
+      this.pins.push({ x: px, y: py, label: stations.length > 1 || stations[0] !== spec.name ? [spec.name, ...stations].join('\n') : spec.name });
+    }
     for (const s of this.map.city.services) {
       const verb = SERVICES[s.spec].verb;
       if (this.hidden.has(verb)) continue;

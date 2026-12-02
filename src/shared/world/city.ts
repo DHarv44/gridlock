@@ -62,6 +62,7 @@ export function generateCity(seed: number): City {
   });
   const places = new PlaceBuilder(rng, lo.lots, lo.blocks, lo.obstacles);
   places.build();
+  places.buildStudios(new Rng(seed ^ 0x5d10));
   // Churches, water towers, gallows, barns, corrals... (world/fixtures.ts) before the trees, so
   // trees keep clear of them; open country's came with its rock.
   placeFixtures(rng, lo.lots, lo.blocks, (lot, r) => lotBuilder.keepClear(lot, r), lo.fixtures,
@@ -101,7 +102,7 @@ export function generateCity(seed: number): City {
     seed, xs: layout.xs, ys: layout.ys, riverRow: layout.riverRow, ponds: lo.ponds, edge: WORLD.edge,
     cellZone: layout.cellZone, cellDistrict: layout.cellDistrict, cellBlock,
     nodes, segs, blocks: lo.blocks, lots: lo.lots, buildings, obstacles: lo.obstacles, rocks: lo.rocks, fixtures: lo.fixtures, trees: lo.trees,
-    parking, services: places.services, properties: places.properties, bridges, interiors: [], ways, tables: [],
+    parking, services: places.services, properties: places.properties, studios: places.studios, bridges, interiors: [], ways, tables: [],
     ...(railway ? { railway } : {}),
   };
   // Walk-in ground floors; their places do business at the counter inside.

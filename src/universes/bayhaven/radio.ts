@@ -1,6 +1,6 @@
 // Radio stations you can tune to in vehicles. Tracks are the audio files in each station's folder
 // (see server/radio.ts); the order here is the order the radio key cycles through, after Off.
-import type { RadioStation } from '../../shared/packs/types';
+import type { RadioStation, StudioSpec } from '../../shared/packs/types';
 
 export const RADIO: RadioStation[] = [
   // id is the station's folder (content/radio/spa/); name is what players see.
@@ -22,4 +22,16 @@ export const RADIO: RadioStation[] = [
   { id: 'kiss', name: '106.1 KISS FM', color: '#ff3b3b', font: 'Monoton' },
   // Anything that doesn't fit anywhere else.
   { id: 'wtf', name: '107.7 WTF', color: '#c86bff', font: 'Rubik Glitch' },
+];
+
+/** Where they broadcast from. The talk shows share one tower downtown; the two country stations
+ *  are one company's; the smooth stations share a midtown block; the rest have their own place. */
+export const STUDIOS: StudioSpec[] = [
+  { name: 'Bayhaven Talk Tower', sign: 'TALK RADIO', stations: ['linda-live', 'tyler-brooks', 'martin'], zones: ['downtown'], color: '#a9b6c8' },
+  { name: 'Heartland Broadcasting', sign: 'HEARTLAND', stations: ['newcountry', 'eagle'], zones: ['commercial', 'suburbs'], color: '#d9a05b' },
+  { name: 'Skyline Media Building', sign: 'SKYLINE MEDIA', stations: ['spa', 'jazzy', 'kiss'], zones: ['midtown', 'downtown'], color: '#5fb8e8' },
+  { name: '92.7 The Gallows', sign: 'THE GALLOWS', stations: ['gallows'], zones: ['industrial', 'docks'] },
+  { name: '97.9 The Lot Lizzard', sign: 'LOT LIZZARD', stations: ['lotlizzard'], zones: ['industrial'] },
+  { name: '101.5 Radio Bayhaven', sign: 'RADIO BAYHAVEN', stations: ['bayhaven'], zones: ['projects', 'barrio'] },
+  { name: '102.2 Funk in the Trunk', sign: 'FUNK 102.2', stations: ['trunk'], zones: ['midtown', 'commercial'] },
 ];

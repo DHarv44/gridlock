@@ -6,6 +6,10 @@ import type { City } from '../../shared/world/cityTypes';
 /** The legend toggle for a property icon (its label). */
 export const iconKey = (label: string): string => `icon:${label}`;
 
+/** A radio studio's legend toggle (STUDIOS index) and its pin's glyph. */
+export const studioKey = (i: number): string => `studio:${i}`;
+export const STUDIO_GLYPH = '◉';
+
 /** The games dealt at a place's tables, one to a line ("Five-card draw, $1/$2"), or '' if none. */
 export function gamesAt(city: City, placeId: number): string {
   const names = new Set<string>();

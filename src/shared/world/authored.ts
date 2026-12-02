@@ -102,7 +102,7 @@ export function buildAuthoredCity(map: AuthoredMap, seed: number): City {
     seed, xs: [line(0), line(MAP_SIZE)], ys: [line(0), line(MAP_SIZE)], riverRow: -1, ponds: [], edge: WORLD.edge,
     cellZone: Int16Array.of(defaultZone), cellDistrict: Int16Array.of(defaultDistrict), cellBlock: Int32Array.of(-1),
     nodes, segs, blocks, lots, buildings, obstacles, rocks: [], fixtures: [], trees: (map.trees ?? []).map((t) => ({ ...t })),
-    parking, services, properties: [], bridges, interiors: [], ways: [], tables: [],
+    parking, services, properties: [], studios: [], bridges, interiors: [], ways: [], tables: [],
     authored: { map, water: map.water, areas, defaultZone, defaultDistrict },
   };
 }
