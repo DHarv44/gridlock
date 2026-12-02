@@ -106,7 +106,12 @@ export class Hud {
     this.put('hp', `${Math.max(0, Math.min(100, you.hp))}%`, (v) => { this.hp.style.width = v; });
     // Under HURT_FROM health the edges go red, deeper the closer to dying (not once you're down).
     const hurt = you.mode === Mode.Dead || you.hp <= 0 ? 0 : Math.max(0, Math.min(1, (HURT_FROM - you.hp) / HURT_FROM));
-    this.put('hurt', hurt > 0 ? (0.45 + 0.55 * hurt).toFixed(2) : '0', (v) => { this.hurt.style.setProperty('--hurt', v); this.hurt.classList.toggle('on', v !== '0'); });
+    // It throbs with a heartbeat, quicker the nearer to death (BEAT_SLOW s a beat at HURT_FROM, BEAT_FAST at 0).
+    this.put('hurt', hurt > 0 ? (0.45 + 0.55 * hurt).toFixed(2) : '0', (v) => {
+      this.hurt.style.setProperty('--hurt', v);
+      this.hurt.style.setProperty('--beat', `${(BEAT_SLOW - (BEAT_SLOW - BEAT_FAST) * hurt).toFixed(2)}s`);
+      this.hurt.classList.toggle('on', v !== '0');
+    });
     this.put('ar', `${Math.max(0, Math.min(100, you.ar))}%`, (v) => {
       this.ar.style.width = v;
       (this.ar.parentElement as HTMLElement).style.visibility = you.ar > 0 ? 'visible' : 'hidden';
@@ -199,5 +204,7 @@ export class Hud {
 
 /** Health (of 100) below which the screen's edges start to go red. */
 const HURT_FROM = 30;
+/** Seconds a heartbeat of the red edges lasts: just under HURT_FROM, and at death's door. */
+const BEAT_SLOW = 1.3, BEAT_FAST = 0.42;
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);

@@ -4,6 +4,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 6, date: '2026-12-02', title: 'A heartbeat when you\'re hurt', items: [
+    'The red edges at low health now throb like a heartbeat, beating faster the closer you are to dying.',
+  ] },
   { id: 5, date: '2026-12-02', title: 'A real inventory, rooftops, dragged out of cars', items: [
     'Press I (or the touchpad on a PlayStation controller) to open your inventory. The phone\'s Bag app opens it too.',
     'Your guns live in it: Primary, Secondary, Holster, Melee and Throwable slots. Number keys 1-5 pick them.',
