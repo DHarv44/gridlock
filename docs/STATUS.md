@@ -166,9 +166,16 @@
   (systems/overheat.ts: steam VF.steam, the driver told once, the engine cooked down to a seize, not
   a fire). Mechanics (verb `mechanic`, placed `late` so nothing else moved: world/placegen.ts
   buildLate) sell each part or the lot, priced by damage × worth (sim/repairs.ts); stopping on the
-  pad opens the menu. Duct tape patches engine and parts to 40%, a toolkit to 75% (items' `upTo`),
+  pad opens the dealership's showroom (hud/mechanicShop.ts on hud/showroom.ts): the car on the
+  stand, a card per part and "Fix everything", condition bars, live prices. Duct tape patches engine and parts to 40%, a toolkit to 75% (items' `upTo`),
   never tyres or bodywork. Parts and dents keep in the registry. Protocol 35 (`vparts`, `vheat`).
   `npx tsx scripts/vehicle-parts.ts`.
+- Strip clubs (2026-12-02): dancers are all women (ped pack `gender`: spawnPed's npcGender, the
+  roster hires only women for the post and lets a man holding one go, pedMesh gives them the
+  women's hairstyles, WOMENS_HAIR). Their bikinis stand proud of the body and are picked to stand
+  out against the skin. Properties with `music` play a local music station in their room
+  (client audio/venueMusic.ts): one broadcasting from the club's zone (packs STUDIOS), never talk,
+  on the broadcast clock; the soundtrack stands down inside.
 - Riders on bikes and everyone in an open-top car (Army Jeep, Spyder) are drawn, seated in their
   seats (spec `saddles`, protocol 11); gun trucks (Humvee, MRAP) traverse a roof
   gun like the tank (spec `turret`). `npx tsx scripts/riders.ts`, `npx tsx scripts/turret.ts`.
