@@ -353,6 +353,8 @@ export interface ZoneSpec {
   warehouses?: boolean;
   /** Busy streets: bins, mailboxes, newspaper boxes and bus shelters along the curb. */
   busy?: boolean;
+  /** What a home here sells for, dollars per square metre of floor (server/game/housing.ts). */
+  homePrice?: number;
   /** A compound's perimeter (layout 'compound'): its colour and height (m). Default a 3 m grey
    *  security fence; a fort's log palisade is brown and taller. */
   perimeter?: { color: string; h: number };

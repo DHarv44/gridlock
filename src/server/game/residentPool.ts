@@ -644,6 +644,14 @@ export class ResidentPool {
 
   live(r: Resident) { return this.w.peds.get(this.active.get(r.id) ?? 0); }
 
+  /** A resident at a new address (housing.ts): found at home and work there, and on the new commute. */
+  rehome(r: Resident, newcomer = false): void {
+    const home = this.census.households[r.household - 1].lot;
+    this.index(r, home);
+    if (newcomer && r.job && r.job.lot !== home) this.index(r, r.job.lot);
+    this.transit.add(r);
+  }
+
   /** The car this resident's household keeps (professions.ts householdCar). */
   householdCar(r: Resident, rng: Rng, fits: (id: string) => boolean) {
     return householdCar(rng, r, this.census.households[r.household - 1].means, fits);

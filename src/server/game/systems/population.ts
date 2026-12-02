@@ -51,7 +51,7 @@ export class Population {
   private restoringParked: boolean;
 
   private parking?: HouseholdParking;
-  private residents?: ResidentPool;
+  readonly residents?: ResidentPool;
 
   constructor(private w: World, census?: Census, staffServices = false) {
     this.restoringParked = !w.registry.registrations().next().done;

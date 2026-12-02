@@ -21,6 +21,15 @@ export interface Household {
   from?: number;
   /** What it has to live on, 0 hard up .. 3 wealthy: its best earner's (ProfessionSpec.means). */
   means?: number;
+  /** The housing market (housing.ts): this family no longer lives here (a newer household has the
+   *  home); the record stays for who was related to whom. */
+  gone?: boolean;
+  /** Nobody left living here since this absolute game minute (day × 1440 + minutes). */
+  emptySince?: number;
+  /** On the market: the asking price and since when (absolute game minute). */
+  sale?: { price: number; since: number };
+  /** A player's home (their room profile key): nobody else lives here. */
+  owner?: string;
 }
 
 /** A member's place in their household. */

@@ -6,10 +6,11 @@
 import { CALLERS, FACTIONS, GANG_CALLERS, GANGS, RESPECT } from '../../shared/packs';
 import type { S2C, YouState } from '../../shared/protocol';
 import type { NavCmd } from '../game/input';
+import { HomesApp } from './phoneHomes';
 import { Keypad } from './phoneKeypad';
 import type { SnotifyApp } from './snotify';
 
-type Screen = 'home' | 'contacts' | 'messages' | 'read' | 'voicemail' | 'bank' | 'keypad' | 'snotify' | 'ring' | 'talk';
+type Screen = 'home' | 'contacts' | 'messages' | 'read' | 'voicemail' | 'bank' | 'homes' | 'keypad' | 'snotify' | 'ring' | 'talk';
 export interface Text { from: string; body: string; read: boolean; at: string }
 type Parts = [string, string, number][];
 interface Voicemail { from: string; parts: Parts; heard: boolean; at: string }
@@ -19,6 +20,7 @@ const APPS: { id: Screen; label: string; glyph: string }[] = [
   { id: 'messages', label: 'Messages', glyph: '✉' },
   { id: 'voicemail', label: 'Voicemail', glyph: '◉' },
   { id: 'bank', label: 'Bank', glyph: '$' },
+  { id: 'homes', label: 'Homes', glyph: '⌂' },
   { id: 'keypad', label: 'Keypad', glyph: '#' },
   { id: 'snotify', label: 'Snotify', glyph: '♫' },
 ];
@@ -47,8 +49,10 @@ export class Phone {
   private clock = '';
   private keys = (e: KeyboardEvent) => this.onKey(e);
   /** Sends answer / decline / dial to the server; `ring` plays the ringtone. */
-  send: (m: { t: 'call'; accept: boolean } | { t: 'dial'; gang: string } | { t: 'cheat'; number: string }) => void = () => {};
+  send: (m: { t: 'call'; accept: boolean } | { t: 'dial'; gang: string } | { t: 'cheat'; number: string } | { t: 'home'; op: 'buy' | 'sell'; id: number }) => void = () => {};
   private keypad = new Keypad();
+  /** The housing market (hud/phoneHomes.ts); `homes.mark` is set by the game. */
+  readonly homes = new HomesApp();
   /** The music app (hud/snotify.ts), set by the game. */
   snotify: SnotifyApp | null = null;
   ring: () => void = () => {};
@@ -70,6 +74,7 @@ export class Phone {
     this.root.addEventListener('mousedown', (e) => e.stopPropagation());
     // The home bar goes back a screen (home: puts the phone away), for touch, where there's no Backspace.
     this.root.querySelector('.ph-home-bar')!.addEventListener('click', () => this.back());
+    this.homes.send = (m) => this.send(m);
     this.keypad.call = (number) => { this.send({ t: 'cheat', number }); this.talk = { gang: number, text: 'Calling…', until: performance.now() + 8000 }; this.go('talk'); };
     parent.appendChild(this.root);
   }
@@ -125,6 +130,7 @@ export class Phone {
       if (this.isOpen && this.screen === 'messages') this.draw(); else this.onText(m.from);
       return true;
     }
+    if (m.t === 'homes') { this.homes.setList(m.list); if (this.isOpen && this.screen === 'homes') this.draw(); return true; }
     if (m.t === 'people') { this.people = m.ids; if (this.isOpen && this.screen === 'contacts') this.draw(); return true; }
     if (m.t === 'voicemail') {
       this.voicemails.unshift({ from: m.from, parts: m.parts, heard: false, at: this.clock });
@@ -198,6 +204,7 @@ export class Phone {
     this.sel = 0;
     if (s === 'read') this.texts[this.reading].read = true;
     if (s === 'snotify') this.snotify?.reset();
+    if (s === 'homes') this.homes.reset();
     this.draw();
   }
 
@@ -217,6 +224,7 @@ export class Phone {
     if (c === 'zoomOut') { this.close(); return; } // LB: the phone button puts it away
     if (this.screen === 'keypad' && this.keypad.nav(c)) { this.draw(); return; }
     if (this.screen === 'snotify' && this.snotify) { if (this.snotify.nav(c)) this.draw(); else this.go('home'); return; }
+    if (this.screen === 'homes') { if (this.homes.nav(c)) this.draw(); else this.go('home'); return; }
     if (c === 'back') this.back();
     else if (c === 'ok') this.choose();
     else if (n && (c === 'down' || c === 'right')) { this.sel = (this.sel + 1) % n; this.draw(); }
@@ -227,6 +235,7 @@ export class Phone {
     if (this.screen === 'ring') { this.decline(); return; }
     if (this.screen === 'read') this.go('messages');
     else if (this.screen === 'snotify' && this.snotify?.back()) this.draw();
+    else if (this.screen === 'homes' && this.homes.nav('back')) this.draw();
     else if (this.screen === 'home' || this.screen === 'talk') this.close();
     else this.go('home');
   }
@@ -323,6 +332,8 @@ export class Phone {
     } else if (s === 'bank') {
       const y = this.you;
       box.innerHTML = `${head('Harbor Trust')}<div class="ph-balance"><small>Bank balance</small><b>${$(y?.bank ?? 0)}</b></div><div class="ph-balance"><small>Cash on you</small><b>${$(y?.cash ?? 0)}</b></div><p class="ph-empty">Deposit at any ATM or bank. Banked money is safe if you die or get busted.</p>`;
+    } else if (s === 'homes') {
+      this.homes.draw(box, () => this.draw());
     } else if (s === 'keypad') {
       this.keypad.draw(box, () => this.draw());
     } else if (s === 'snotify') {

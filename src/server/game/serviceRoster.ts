@@ -134,7 +134,7 @@ export class ServiceRoster {
     } else {
       // Small towns and long-running rooms can exhaust their unassigned residents.
       // Add the new hire to a real household, keeping every existing job and vehicle assignment.
-      const homes = this.census.households.filter(h => h.lot !== post.lot);
+      const homes = this.census.households.filter(h => h.lot !== post.lot && !h.gone && !h.owner && !h.sale);
       if (!homes.length) return;
       const household = homes[(this.census.residents.length + post.lot) % homes.length];
       r = { id: this.census.residents.reduce((max, p) => Math.max(max, p.id), 0) + 1, household: household.id, job: null,

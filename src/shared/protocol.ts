@@ -48,6 +48,8 @@ export type C2S =
   | { t: 'cheat'; number: string }        // a number dialled on the phone's keypad (cheat codes)
   | { t: 'radio'; station: number }       // retune the radio of the car you're in (-1 off)
   | { t: 'waypoint'; at: [number, number] | null } // your map waypoint (shared with whoever rides with you)
+  /** The housing market (server game/housing.ts): buy a listed home, or sell one of yours. */
+  | { t: 'home'; op: 'buy' | 'sell'; id: number }
   /** At a card or casino table (world/tables.ts, server systems/cardTables.ts): `sit` (table id,
    *  n: your buy-in at poker), `leave`, or a play: `op` the move, `n`/`m` amounts or choices, `k`
    *  card indexes, `s` a name (a bet, a cheat); `bets`: several at once (roulette: [kind, number,
@@ -220,7 +222,13 @@ export type S2C =
   | { t: 'table'; v: TableView | null }
   /** Friends with a card game whose number you have: [id, name]; and the gangs whose back-room
    *  game you've been invited to (or sat in), so the map can show it. */
-  | { t: 'friends'; list: [string, string][]; games?: string[] };
+  | { t: 'friends'; list: [string, string][]; games?: string[] }
+  /** Homes for sale and players' homes (whole list, on joining and when it changes). */
+  | { t: 'homes'; list: HomeListing[] };
+
+/** A home on the market or a player's (server game/housing.ts): its door, district, floor (m²) and
+ *  price (a player's: what it's worth); `owner` the player's name, `mine` yours. */
+export interface HomeListing { id: number; lot: number; unit: number; x: number; y: number; zone: string; area: number; price: number; owner?: string; mine?: boolean }
 
 /** A card or casino table as one player sees it (server systems/cardTables.ts builds it; the pane,
  *  client hud/cardTable.ts, draws it). Cards are 0..51 (games/cards.ts), -1 face down. */

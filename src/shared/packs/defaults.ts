@@ -57,6 +57,15 @@ export const DEFAULT_RULES = {
   payoffHours: 4,            // paying them off costs this many hours of the place's income...
   payoffRespect: 6,          // ...and they think better of you for it
   fenceMul: 1.6,             // your warehouse pays this much over the chop shop for a stolen car
+  // The housing market (server/game/housing.ts). A home with nobody left living in it goes up for
+  // sale after this many game hours; after it's been listed this long, each game hour a family may
+  // buy it (this chance). A player selling a home gets this share of its price, at once.
+  homeVacantHours: 6,
+  homeListedHours: 12,
+  homeSalePerHour: 0.06,
+  homeSellBack: 0.9,
+  /** The most a household at each means (0 hard up .. 3 wealthy) pays for a home. */
+  homeMeansCeiling: [45000, 110000, 260000] as number[],
   // The bank job: blow the vault door; it pays out in cash piles, the alarm brings the law.
   vaultCash: [2500, 4000] as [number, number], // per pile (six piles)
   vaultWanted: 4,            // the alarm puts the robber on at least this many stars

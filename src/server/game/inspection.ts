@@ -127,7 +127,7 @@ const buildingNames: Record<Building['kind'], string> = {
 };
 
 export function inspectBuilding(w: World, census: Census, id: number, observer: Ped,
-    propertyOwner: (propertyId: number) => string | undefined): Inspection | null {
+    propertyOwner: (propertyId: number) => string | undefined, ownerName?: (key: string) => string): Inspection | null {
   if (!w.map.hasLot(id)) return null;
   const lot = w.city.lots[id], building = lot.building;
   const pos = w.pedPos(observer), at = groundOf(pos.x, pos.y), r = lot.rect;
@@ -138,7 +138,7 @@ export function inspectBuilding(w: World, census: Census, id: number, observer: 
   if (!building && !structures.length) return null;
   const service = lot.service === undefined ? undefined : SERVICES[lot.service];
   const property = lot.property === undefined ? undefined : PROPERTIES[lot.property];
-  const homes = census.households.filter(h => h.lot === id);
+  const homes = census.households.filter(h => h.lot === id && !h.gone);
   const title = service?.name ?? property?.name ?? (!building ? (structures.length === 1 ? structures[0] : 'Outbuildings') :
     building.kind === 'block' && homes.length ? 'Apartment building' : buildingNames[building.kind]);
   const rows: Inspection['rows'] = [['Address', DISTRICTS[w.city.blocks[lot.block].district].name + ' · Lot ' + id]];
@@ -182,7 +182,9 @@ export function inspectBuilding(w: World, census: Census, id: number, observer: 
   }
   for (const home of homes) {
     const label = homes.length === 1 ? 'Residents' : 'Unit ' + home.unit;
-    rows.push([label, residents.get(home.id)!.join(', ') || 'No current residents']);
+    const people = residents.get(home.id)!.join(', ');
+    rows.push([label, home.owner ? 'Home of ' + (ownerName?.(home.owner) ?? 'a player') :
+      home.sale ? 'For sale · $' + home.sale.price.toLocaleString('en-US') : people || 'No current residents']);
     const vehicles = householdVehicles(w, home);
     if (vehicles.length) rows.push([homes.length === 1 ? 'Household vehicles' : 'Unit ' + home.unit + ' vehicles', vehicles.join(', ')]);
   }

@@ -34,6 +34,7 @@ import { buildSnapshot, playerList } from './game/systems/snapshot';
 import { Population } from './game/systems/population';
 import { updateWanted } from './game/systems/wanted';
 import { createCensus, type Census } from './game/census';
+import { HousingMarket, homeDoor } from './game/housing';
 import { inspectBuilding, inspectEntity } from './game/inspection';
 import { World } from './game/world';
 import type { CharacterSave } from '../shared/packs';
@@ -95,6 +96,10 @@ export class Room {
     this.profiles = Object.assign(Object.create(null), save?.profiles);
     w.registry.load(save?.vehicles ?? []);
     this.pop = new Population(w, this.census, true);
+    if (this.pop.residents) {
+      this.housing = new HousingMarket(w, this.census, this.pop.residents);
+      this.housing.onChange = () => { this.sendHomes(); this.persist(); };
+    }
     this.dispatch = new Dispatch(w);
     this.econ = new Economy(w);
     this.missions = new Missions(w);
@@ -123,6 +128,8 @@ export class Room {
     w.earnToBank = (pl, amount) => { pl.bank += amount; pl.earned += amount; };
   }
 
+  /** Homes for sale and players' homes (game/housing.ts). */
+  readonly housing?: HousingMarket;
   readonly missions: Missions;
   readonly cell: Cell;
   readonly business: Business;
@@ -187,6 +194,7 @@ export class Room {
     this.sendSave(pl);
     this.sendProfile(pl);
     this.sendOwners();
+    this.sendHomes(pl);
     pl.send(this.rounds.modeMsg());
     pl.send({ t: 'gates', open: this.vaults.open() } satisfies S2C);
     this.furniture.sendTo(pl);
@@ -201,6 +209,8 @@ export class Room {
     const w = this.world;
     const home = pl.owned.map((id) => w.city.properties[id]).find((p) => p.verb === 'home');
     if (home) return home;
+    const bought = this.housing?.owned(pl.ownerKey)[0];
+    if (bought) return homeDoor(w, bought);
     const hospitals = w.city.services.filter((s) => s.verb === 'hospital');
     const c = MAP_SIZE / 2;
     hospitals.sort((a, b) => Math.hypot(a.x - c, a.y - c) - Math.hypot(b.x - c, b.y - c));
@@ -317,7 +327,7 @@ export class Room {
           ? inspectBuilding(this.world, this.census, msg.id, observer, property => {
               const key = this.econ.owners.get(property);
               return key ? this.ownerName(key) : undefined;
-            })
+            }, key => this.ownerName(key))
           : kind === 'entity' && pl.sent.has(msg.id) ? inspectEntity(this.world, this.census, msg.id) : null;
         pl.send({ t: 'inspect', kind, id: msg.id, info } satisfies S2C);
         break;
@@ -362,6 +372,13 @@ export class Room {
         }
         break;
       }
+      case 'home': {
+        const id = Number(msg.id);
+        const err = !this.housing ? 'No homes here.' : msg.op === 'sell' ? this.housing.sell(pl, id) : this.housing.buy(pl, id);
+        if (err) pl.send({ t: 'msg', kind: 'warn', text: err } satisfies S2C);
+        else { this.sendProfile(pl); this.sendSave(pl); }
+        break;
+      }
       case 'waypoint': {
         // Your map waypoint, shared with whoever rides with you (sent in the player list).
         const at = Array.isArray(msg.at) ? msg.at.map(Number) : null;
@@ -378,6 +395,15 @@ export class Room {
   private ownerName(key: string): string {
     return [...this.world.players.values()].find(p => p.ownerKey === key)?.name ?? this.profiles[key]?.name ??
       (key.startsWith('character:') ? 'Player-owned' : key.replace(/^guest:/, ''));
+  }
+
+  /** The housing market's list, to one player or all: each sees which are theirs. */
+  private sendHomes(to?: Player): void {
+    if (!this.housing) return;
+    const homes = this.housing.homes();
+    for (const pl of to ? [to] : this.world.players.values()) {
+      pl.send({ t: 'homes', list: homes.map(({ key, ...h }) => ({ ...h, ...(key ? { owner: this.ownerName(key), mine: key === pl.ownerKey } : {}) })) } satisfies S2C);
+    }
   }
 
   private sendOwners(): void {
@@ -527,6 +553,7 @@ export class Room {
     this.pop.update(DT);
     mark?.('Population');
     this.econ.update();
+    this.housing?.update();
     this.missions.update();
     if (RULES.cellPhone) this.cell.update();
     this.business.update();

@@ -59,9 +59,10 @@ export class VehicleRegistry {
 
   setCensus(census: Census): void {
     const { city } = this.w;
-    this.households = census.households.map(h => h.id);
+    const lived = census.households.filter(h => !h.gone && !h.owner && !h.sale);
+    this.households = lived.map(h => h.id);
     this.districts.clear();
-    for (const h of census.households) {
+    for (const h of lived) {
       const district = city.blocks[city.lots[h.lot].block].district;
       let ids = this.districts.get(district);
       if (!ids) this.districts.set(district, ids = []);

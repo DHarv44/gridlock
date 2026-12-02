@@ -25,7 +25,7 @@ export const ZONES: ZoneSpec[] = [
     trees: 0.05, parkingChance: 0.05, plazaChance: 0.12, pedDensity: 9,
     peds: [{ id: 'business', weight: 8 }, { id: 'civilian', weight: 6 }, { id: 'tourist', weight: 2 }, { id: 'guard', weight: 0.4 }, { id: 'cop', weight: 1.2 }],
     trafficDensity: 1.4, traffic: [...civTraffic, { id: 'limo', weight: 1.5 }, { id: 'bus', weight: 1.2 }, { id: 'taxi', weight: 6 }],
-    parked: civParked, parkedDensity: 0.4, roadDrop: 0.02, windows: 1, busy: true,
+    parked: civParked, parkedDensity: 0.4, roadDrop: 0.02, windows: 1, busy: true, homePrice: 1500,
   },
   {
     id: 'midtown', name: 'Midtown', mapColor: '#5b5560', ground: '#8f8c88', sidewalk: '#a8a6a2',
@@ -34,7 +34,7 @@ export const ZONES: ZoneSpec[] = [
     trees: 0.1, parkingChance: 0.08, plazaChance: 0.08, pedDensity: 7,
     peds: [...civPeds, { id: 'streetwalker', weight: 0.4 }, { id: 'cop', weight: 0.9 }],
     trafficDensity: 1.2, traffic: [...civTraffic, { id: 'bus', weight: 1 }, { id: 'boxtruck', weight: 1 }],
-    parked: civParked, parkedDensity: 0.6, roadDrop: 0.04, windows: 0.8, busy: true,
+    parked: civParked, parkedDensity: 0.6, roadDrop: 0.04, windows: 0.8, busy: true, homePrice: 900,
   },
   {
     id: 'commercial', name: 'Commercial', mapColor: '#6a5d4a', ground: '#8e8a82', sidewalk: '#aaa69c',
@@ -43,7 +43,7 @@ export const ZONES: ZoneSpec[] = [
     trees: 0.15, parkingChance: 0.22, plazaChance: 0.04, pedDensity: 5,
     peds: [...civPeds, { id: 'worker', weight: 1 }, { id: 'streetwalker', weight: 0.5 }, { id: 'dealer', weight: 0.15 }, { id: 'cop', weight: 0.7 }],
     trafficDensity: 1.0, traffic: [...civTraffic, { id: 'icecream', weight: 0.4 }, { id: 'boxtruck', weight: 1.5 }, { id: 'garbage', weight: 0.5 }],
-    parked: civParked, parkedDensity: 0.8, roadDrop: 0.06, windows: 0.5, busy: true,
+    parked: civParked, parkedDensity: 0.8, roadDrop: 0.06, windows: 0.5, busy: true, homePrice: 500,
   },
   {
     id: 'residential', name: 'Residential', mapColor: '#6e5048', ground: '#7d8b6a', sidewalk: '#a8a69e',
@@ -52,7 +52,7 @@ export const ZONES: ZoneSpec[] = [
     trees: 0.6, parkingChance: 0.1, plazaChance: 0.03, pedDensity: 4,
     peds: [...civPeds, { id: 'dealer', weight: 0.1 }, { id: 'cop', weight: 0.35 }],
     trafficDensity: 0.7, traffic: [...civTraffic, { id: 'garbage', weight: 0.4 }, { id: 'icecream', weight: 0.3 }],
-    parked: civParked, parkedDensity: 1.0, roadDrop: 0.08, windows: 0.4,
+    parked: civParked, parkedDensity: 1.0, roadDrop: 0.08, windows: 0.4, homePrice: 450,
   },
   {
     id: 'suburbs', name: 'Suburbs', mapColor: '#4e6a45', ground: '#6f8f4e', sidewalk: '#b4b2a8',
@@ -60,7 +60,7 @@ export const ZONES: ZoneSpec[] = [
     wall: ['#e8e2d0', '#d6c8a8', '#b8c4c8', '#c8a888', '#e0d4b8', '#a8b898', '#d0b0a0'], roof: ['#5a3a30', '#3f4a55', '#4a4a4a', '#6b4a3a', '#2f3a40'],
     trees: 3.2, parkingChance: 0, plazaChance: 0, pedDensity: 1.6,
     peds: [{ id: 'civilian', weight: 8 }, { id: 'elder', weight: 3 }],
-    trafficDensity: 0.4, traffic: civTraffic, parked: civParked, parkedDensity: 0.7, roadDrop: 0.22, windows: 0.3,
+    trafficDensity: 0.4, traffic: civTraffic, parked: civParked, parkedDensity: 0.7, roadDrop: 0.22, windows: 0.3, homePrice: 420,
   },
   {
     id: 'projects', name: 'Projects', mapColor: '#5a4a4a', ground: '#7d7a68', sidewalk: '#9e9b92',
@@ -69,7 +69,7 @@ export const ZONES: ZoneSpec[] = [
     trees: 0.3, parkingChance: 0.12, plazaChance: 0.1, pedDensity: 4.5,
     peds: [{ id: 'civilian', weight: 5 }, { id: 'dealer', weight: 1.2 }, { id: 'streetwalker', weight: 1 }, { id: 'cop', weight: 0.4 }],
     trafficDensity: 0.6, traffic: [...civTraffic, { id: 'lowrider', weight: 3 }, { id: 'muscle', weight: 2 }],
-    parked: [...civParked, { id: 'lowrider', weight: 3 }], parkedDensity: 1.0, roadDrop: 0.08, windows: 0.3,
+    parked: [...civParked, { id: 'lowrider', weight: 3 }], parkedDensity: 1.0, roadDrop: 0.08, windows: 0.3, homePrice: 130,
   },
   {
     id: 'barrio', name: 'Barrio', mapColor: '#6a5a3a', ground: '#9a8a62', sidewalk: '#b0a68a',
@@ -78,7 +78,7 @@ export const ZONES: ZoneSpec[] = [
     trees: 0.4, parkingChance: 0.08, plazaChance: 0.05, pedDensity: 4,
     peds: [{ id: 'civilian', weight: 5 }, { id: 'dealer', weight: 0.8 }, { id: 'elder', weight: 1 }, { id: 'cop', weight: 0.35 }],
     trafficDensity: 0.6, traffic: [...civTraffic, { id: 'lowrider', weight: 4 }],
-    parked: [...civParked, { id: 'lowrider', weight: 4 }], parkedDensity: 1.0, roadDrop: 0.1, windows: 0.3,
+    parked: [...civParked, { id: 'lowrider', weight: 4 }], parkedDensity: 1.0, roadDrop: 0.1, windows: 0.3, homePrice: 200,
   },
   {
     id: 'industrial', name: 'Industrial', mapColor: '#5a5a4a', ground: '#7d7a72', sidewalk: '#96938a',
@@ -88,7 +88,7 @@ export const ZONES: ZoneSpec[] = [
     peds: [{ id: 'worker', weight: 8 }, { id: 'civilian', weight: 2 }, { id: 'dealer', weight: 0.3 }],
     trafficDensity: 0.6, traffic: [{ id: 'boxtruck', weight: 5 }, { id: 'semi', weight: 4 }, { id: 'pickup', weight: 4 }, { id: 'van', weight: 4 }, { id: 'sedan', weight: 3 }, { id: 'garbage', weight: 1 }],
     parked: [{ id: 'boxtruck', weight: 3 }, { id: 'semi', weight: 2 }, { id: 'pickup', weight: 4 }, { id: 'van', weight: 4 }, { id: 'sedan', weight: 2 }, { id: 'dirtbike', weight: 0.5 }, { id: 'monster', weight: 0.15 }],
-    parkedDensity: 0.8, roadDrop: 0.15, windows: 0.1, warehouses: true,
+    parkedDensity: 0.8, roadDrop: 0.15, windows: 0.1, warehouses: true, homePrice: 300,
   },
   {
     id: 'docks', name: 'Docks', mapColor: '#4a5560', ground: '#77746e', sidewalk: '#8f8c86',
@@ -97,7 +97,7 @@ export const ZONES: ZoneSpec[] = [
     trees: 0, parkingChance: 0.1, plazaChance: 0, pedDensity: 0.8,
     peds: [{ id: 'worker', weight: 8 }, { id: 'dealer', weight: 0.5 }],
     trafficDensity: 0.5, traffic: [{ id: 'semi', weight: 6 }, { id: 'boxtruck', weight: 3 }, { id: 'pickup', weight: 3 }, { id: 'van', weight: 2 }],
-    parked: [{ id: 'semi', weight: 3 }, { id: 'pickup', weight: 3 }, { id: 'boxtruck', weight: 2 }], parkedDensity: 0.5, roadDrop: 0.2, windows: 0,
+    parked: [{ id: 'semi', weight: 3 }, { id: 'pickup', weight: 3 }, { id: 'boxtruck', weight: 2 }], parkedDensity: 0.5, roadDrop: 0.2, windows: 0, homePrice: 250,
   },
   {
     id: 'park', name: 'Park', mapColor: '#3f6a3a', ground: '#5f8a45', sidewalk: '#b4b2a8',

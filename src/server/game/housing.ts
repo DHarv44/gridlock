@@ -1,0 +1,186 @@
+// The housing market (PLAN M5). When nobody's left living in a home (they died, or moved out) it goes
+// up for sale, priced by its district and size. A family buys it after a while: someone leaving a
+// shared flat or their parents' home, or newcomers to the city with their own jobs. Players buy
+// homes on the phone and sell them back to the market. Everything is kept on the census (saved).
+import { RULES, ZONES } from '../../shared/packs';
+import { Rng } from '../../shared/rng';
+import type { City } from '../../shared/world/cityTypes';
+import type { HomeListing } from '../../shared/protocol';
+import type { Census, Household, Resident } from './census';
+import { canWork, outAlone } from './census';
+import type { Player } from './entities';
+import { family } from './families';
+import { assignFamilyNames } from './familyNames';
+import { assignJobs, professionOf } from './professions';
+import { setTravelTimes } from './transit';
+import type { World } from './world';
+
+/** A home as the phone lists it, with its owner's key (the room names them). */
+export type HomeInfo = Omit<HomeListing, 'owner' | 'mine'> & { key?: string };
+
+/** Floor area of a home (m²): a house is its footprint; a flat its share of the block's floors. */
+export function homeArea(city: City, census: Census, h: Household): number {
+  const b = city.lots[h.lot].building;
+  if (!b) return 60;
+  const foot = (b.rect.x1 - b.rect.x0) * (b.rect.y1 - b.rect.y0);
+  if (b.kind === 'house') return Math.round(foot);
+  const floors = Math.max(1, Math.floor(b.h / 3));
+  const homes = census.addresses.find(a => a.lot === h.lot)?.homes ?? 1;
+  return Math.round(Math.max(35, Math.min(220, foot * floors / homes)));
+}
+
+/** What the home's worth: its district's price per m² times its floor, to the nearest $500. */
+export function homePrice(city: City, census: Census, h: Household): number {
+  const rate = ZONES[city.lots[h.lot].zone]?.homePrice ?? 300;
+  return Math.max(5000, Math.round(rate * homeArea(city, census, h) / 500) * 500);
+}
+
+/** Where you'd stand at the home: its door, or the street nearest a building without one. */
+export function homeDoor(w: World, h: Household): { x: number; y: number } {
+  const lot = w.city.lots[h.lot];
+  if (lot.door) return lot.door;
+  const n = w.map.nearestNode((lot.rect.x0 + lot.rect.x1) / 2, (lot.rect.y0 + lot.rect.y1) / 2);
+  return { x: n.x, y: n.y };
+}
+
+const meansFor = (price: number) => {
+  const tier = RULES.homeMeansCeiling.findIndex(top => price <= top);
+  return tier < 0 ? RULES.homeMeansCeiling.length : tier;
+};
+
+/** Hooks into the people on the street (ResidentPool): who's out right now, and a resident's new address. */
+export interface Street { live(r: Resident): unknown; rehome(r: Resident, newcomer: boolean): void }
+
+export class HousingMarket {
+  /** Listings or player homes changed: tell the players, save. */
+  onChange: () => void = () => {};
+  private hour = -1;
+
+  constructor(private w: World, private census: Census, private street: Street) {}
+
+  private now(): number { return this.w.gameDay * 1440 + Math.floor(this.w.gameMinutes); }
+
+  /** Once a game hour: empty homes go on the market, families buy listed ones. */
+  update(): void {
+    const now = this.now(), hour = Math.floor(now / 60);
+    if (hour === this.hour) return;
+    const first = this.hour < 0;
+    this.hour = hour;
+    if (first) return;
+    const living = new Set<number>();
+    for (const r of this.census.residents) if (!r.deceased) living.add(r.household);
+    const rng = new Rng(this.w.seed ^ Math.imul(hour, 0x9e3779b1));
+    let changed = false;
+    for (const h of [...this.census.households]) {
+      if (h.gone || h.owner || this.w.city.lots[h.lot].property !== undefined) continue;
+      if (h.sale) {
+        if (now - h.sale.since >= RULES.homeListedHours * 60 && rng.chance(RULES.homeSalePerHour)) changed = this.moveIn(h, rng) || changed;
+      } else if (living.has(h.id)) delete h.emptySince;
+      else if (h.emptySince === undefined) h.emptySince = now;
+      else if (now - h.emptySince >= RULES.homeVacantHours * 60) {
+        h.sale = { price: homePrice(this.w.city, this.census, h), since: now };
+        delete h.emptySince;
+        changed = true;
+      }
+    }
+    if (changed) this.onChange();
+  }
+
+  /** A new household takes the home over; the old one's record stays (gone). */
+  private takeOver(h: Household): Household {
+    const fresh: Household = { id: this.census.households.length + 1, lot: h.lot, unit: h.unit };
+    h.gone = true;
+    delete h.sale; delete h.emptySince;
+    this.census.households.push(fresh);
+    return fresh;
+  }
+
+  /** Someone buys the home and moves in: true if anyone could. */
+  private moveIn(h: Household, rng: Rng): boolean {
+    const price = h.sale!.price, means = meansFor(price);
+    const busy = (r: Resident) => r.deceased || !outAlone(r) || r.job?.role || r.occupiedLot !== undefined || r.walk ||
+      r.commuteVin || r.pickupVin || this.street.live(r);
+    // Leaving home: a flatmate, or a grown child, who can afford it.
+    const leavers = this.census.residents.filter(r => (r.role === 'roommate' || r.role === 'child') && !busy(r) &&
+      !this.census.households[r.household - 1].gone && (professionOf(r)?.means ?? 0) >= means);
+    if (leavers.length && rng.chance(0.5)) {
+      const r = rng.pick(leavers), old = this.census.households[r.household - 1];
+      const fresh = this.takeOver(h);
+      if (r.role === 'child') { fresh.from = old.id; fresh.surname = old.surname; }
+      else fresh.surname = r.surname ?? old.surname;
+      fresh.means = professionOf(r)?.means ?? 0;
+      r.household = fresh.id;
+      r.role = 'head';
+      delete r.surname;
+      this.settle([r], []);
+      return true;
+    }
+    // Newcomers to the city, with jobs where there are openings.
+    const fresh = this.takeOver(h);
+    const house = this.w.city.lots[h.lot].building?.kind === 'house';
+    let id = this.census.residents.reduce((max, r) => Math.max(max, r.id), 0);
+    const members: Resident[] = family(rng, house).map(m => ({ id: ++id, household: fresh.id, job: null, age: m.age, role: m.role,
+      identity: { name: '', gender: m.gender } }));
+    this.census.residents.push(...members);
+    this.settle(members, members);
+    fresh.means = Math.max(means, ...members.map(r => professionOf(r)?.means ?? 0));
+    assignFamilyNames(this.census, this.w.seed);
+    return true;
+  }
+
+  /** New addresses: jobs (or a stage of life) for newcomers, travel times, the street's indexes. */
+  private settle(moved: Resident[], newcomers: Resident[]): void {
+    const jobless = newcomers.filter(r => !r.job && (canWork(r) || !r.profession));
+    if (jobless.length) {
+      const workers = new Map<number, number>();
+      for (const r of this.census.residents) if (r.job && !r.deceased) workers.set(r.job.lot, (workers.get(r.job.lot) ?? 0) + 1);
+      const slots: number[] = [];
+      for (const a of this.census.addresses) for (let n = workers.get(a.lot) ?? 0; n < a.jobs; n++) slots.push(a.lot);
+      assignJobs(new Rng(this.w.seed ^ this.census.residents.length), this.w.city, jobless, slots);
+    }
+    for (const r of moved) if (r.job && !r.job.role) delete r.job.travelMinutes;
+    setTravelTimes(this.w.city, this.census);
+    for (const r of moved) this.street.rehome(r, newcomers.includes(r));
+  }
+
+  /** Listings and players' homes, for the phone. */
+  homes(): HomeInfo[] {
+    const city = this.w.city;
+    return this.census.households.filter(h => !h.gone && (h.sale || h.owner)).map(h => {
+      const door = homeDoor(this.w, h);
+      return { id: h.id, lot: h.lot, unit: h.unit, x: door.x, y: door.y,
+        zone: ZONES[city.lots[h.lot].zone]?.name ?? '', area: homeArea(city, this.census, h),
+        price: h.sale?.price ?? homePrice(city, this.census, h), key: h.owner };
+    });
+  }
+
+  /** The homes a player owns. */
+  owned(key: string): Household[] { return this.census.households.filter(h => !h.gone && h.owner === key); }
+
+  /** A player buys a listed home: from the bank first, then cash on hand. Error or null. */
+  buy(pl: Player, id: number): string | null {
+    const h = this.census.households[id - 1];
+    if (!h || h.gone || !h.sale) return 'That home isn\'t for sale.';
+    const price = h.sale.price;
+    if (pl.bank + pl.cash < price) return `You need $${price.toLocaleString('en-US')}.`;
+    const fromBank = Math.min(pl.bank, price);
+    pl.bank -= fromBank; pl.cash -= price - fromBank;
+    this.takeOver(h).owner = pl.ownerKey;
+    this.w.notify('money', `Bought a home in ${ZONES[this.w.city.lots[h.lot].zone]?.name ?? 'the city'}: -$${price.toLocaleString('en-US')}`, pl);
+    this.onChange();
+    return null;
+  }
+
+  /** A player sells their home to the market: paid into the bank now, and it's listed for a family. */
+  sell(pl: Player, id: number): string | null {
+    const h = this.census.households[id - 1];
+    if (!h || h.gone || h.owner !== pl.ownerKey) return 'That isn\'t your home.';
+    const price = homePrice(this.w.city, this.census, h), paid = Math.round(price * RULES.homeSellBack);
+    delete h.owner;
+    h.sale = { price, since: this.now() };
+    pl.bank += paid;
+    this.w.notify('money', `Sold your home: +$${paid.toLocaleString('en-US')} to the bank`, pl);
+    this.onChange();
+    return null;
+  }
+}
