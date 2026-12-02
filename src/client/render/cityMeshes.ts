@@ -5,7 +5,6 @@ import * as THREE from 'three';
 import { Rng } from '../../shared/rng';
 import type { City } from '../../shared/world/cityTypes';
 import { buildingMaterial, type BuildingUniforms } from './buildingMaterial';
-import { facadeTextures, styleOf } from './facades';
 import { turfGang } from '../../shared/world/gangTurf';
 import { decorate, type DetailBatches, type Mass, massesFor } from './buildingDetail';
 import { type GraffitiSpot, graffitiSpots } from './buildingSpots';
@@ -46,7 +45,7 @@ function wallBases(m: Mass, group: Mass[]): number[] {
   return bases;
 }
 
-type CityMass = Mass & { lot: number; owner: number; front: number; wallBases: number[]; style: number };
+type CityMass = Mass & { lot: number; owner: number; front: number; wallBases: number[] };
 
 export class CityMeshes {
   readonly shells: THREE.InstancedMesh[] = [];
@@ -59,8 +58,7 @@ export class CityMeshes {
   /** Surfaces on gang turf that can carry graffiti, with the gang that owns them. */
   readonly graffitiSpots: (GraffitiSpot & { gang: string })[] = [];
 
-  /** `maxAniso`: the GPU's anisotropic filtering (the facade textures are seen nearly edge on). */
-  constructor(scene: THREE.Scene, city: City, private maxAniso = 8) {
+  constructor(scene: THREE.Scene, city: City) {
     const rng = new Rng(city.seed ^ 0xb11d);
     const glassMat = new THREE.MeshStandardMaterial({ roughness: 0.15, metalness: 0.6 });
     const out: DetailBatches = {
@@ -76,8 +74,7 @@ export class CityMeshes {
       const owner = open.has(bi) ? bi : -1;
       const ms = massesFor(b, city.seed, bi);
       const lot = city.lots[b.lot];
-      const style = styleOf(b, bi);
-      masses.push(...ms.map((m) => ({ ...m, lot: b.lot, owner, front: lot?.front ?? -1, wallBases: wallBases(m, ms), style })));
+      masses.push(...ms.map((m) => ({ ...m, lot: b.lot, owner, front: lot?.front ?? -1, wallBases: wallBases(m, ms) })));
       // A turned building (a hand-made map): a house gets its pitched roof (and often a stovepipe),
       // turned with it; no other rooftop detail or graffiti spots yet.
       if (b.obb) {
@@ -131,7 +128,7 @@ export class CityMeshes {
 
   /** One instanced mesh per map tile so off-screen blocks are culled (also from the shadow pass). */
   private buildMasses(scene: THREE.Scene, masses: CityMass[], rng: Rng): BuildingUniforms {
-    const { mat, uniforms } = buildingMaterial(facadeTextures(this.maxAniso));
+    const { mat, uniforms } = buildingMaterial();
     const base = UNIT.box();
     const m4 = new THREE.Matrix4(), c = new THREE.Color();
     const xa = new THREE.Vector3(), ya = new THREE.Vector3(0, 1, 0), za = new THREE.Vector3(), sv = new THREE.Vector3();
@@ -139,7 +136,7 @@ export class CityMeshes {
       const n = group.length;
       const geo = base.clone();
       const wall = new Float32Array(n * 3), roof = new Float32Array(n * 3), win = new Float32Array(n * 4);
-      const bases = new Float32Array(n * 4), styles = new Float32Array(n);
+      const bases = new Float32Array(n * 4);
       const mesh = new THREE.InstancedMesh(geo, mat, n);
       group.forEach((ms, i) => {
         const r = ms.r, o = ms.o;
@@ -153,18 +150,13 @@ export class CityMeshes {
         // Color.set() converts sRGB hex to the linear working space already.
         c.set(ms.wall); wall.set([c.r, c.g, c.b], i * 3);
         c.set(ms.roof); roof.set([c.r, c.g, c.b], i * 3);
-        // Window density, a seed for which cells have windows and which are lit, the roof kind,
-        // and the face toward the street (shopfronts go there); per face, how high a lower block
-        // covers it (windows start above); the facade style (render/facades.ts).
         win.set([ms.win, rng.next() * 100, ms.kind, ms.front], i * 4);
         bases.set(ms.wallBases, i * 4);
-        styles[i] = ms.style;
       });
       geo.setAttribute('aWall', new THREE.InstancedBufferAttribute(wall, 3));
       geo.setAttribute('aRoof', new THREE.InstancedBufferAttribute(roof, 3));
       geo.setAttribute('aWin', new THREE.InstancedBufferAttribute(win, 4));
       geo.setAttribute('aWallBases', new THREE.InstancedBufferAttribute(bases, 4));
-      geo.setAttribute('aStyle', new THREE.InstancedBufferAttribute(styles, 1));
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       mesh.computeBoundingSphere();

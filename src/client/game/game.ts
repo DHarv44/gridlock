@@ -132,7 +132,7 @@ export class Game {
     this.cam = new ChaseCamera(this.stage.camera);
     this.ground = new Ground(this.stage.scene, this.map, this.stage.renderer);
     this.tumbleweeds = new Tumbleweeds(this.stage.scene, this.map);
-    const meshes = new CityMeshes(this.stage.scene, city, this.stage.renderer.capabilities.getMaxAnisotropy());
+    const meshes = new CityMeshes(this.stage.scene, city);
     this.fx = new Effects(this.stage.scene, this.stage.flash);
     this.railway = new RailwayView(this.stage.scene, city, (x, y) => this.map.isWater(x, y));
     this.water = new Water(this.stage.scene, this.map);

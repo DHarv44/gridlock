@@ -4,6 +4,7 @@ import type { Rect } from '../../shared/math';
 import type { Rng } from '../../shared/rng';
 import { type Building, DIR_VEC, type Lot } from '../../shared/world/cityTypes';
 import type { Batch } from './instancing';
+import { awnings, porch } from './canopies';
 
 // Massing lives in shared/world/massing.ts (the server needs the same roofs).
 import { KIND, type Mass } from '../../shared/world/massing';
@@ -188,34 +189,11 @@ function frontier(b: Building, lot: Lot | undefined, masses: Mass[], rng: Rng, o
   face(span, rise, wall);
   face(span + 0.3, 0.25, trim, rise);
   if (rng.chance(0.5)) { face(span * 0.4, 0.9, wall, rise); face(span * 0.44, 0.2, trim, rise + 0.9); }
-  // The porch: a plank roof out over the walk, posts at its outer edge.
-  const depth = 2.6, ph = 3.0;
-  const px = dx > 0 ? r.x1 + depth / 2 : dx < 0 ? r.x0 - depth / 2 : cx(r);
-  const pz = dz > 0 ? r.y1 + depth / 2 : dz < 0 ? r.y0 - depth / 2 : cy(r);
-  const roofC = shade('#7a5a3a', rng.range(0.8, 1.05));
-  out.box.add(px, ph, pz, along ? span : depth, 0.14, along ? depth : span, roofC);
-  const n = Math.max(2, Math.round(span / 3));
-  for (let k = 0; k < n; k++) {
-    const s = -span / 2 + 0.3 + (k * (span - 0.6)) / (n - 1);
-    const ox = dx !== 0 ? px + dx * (depth / 2 - 0.15) : cx(r) + s;
-    const oz = dz !== 0 ? pz + dz * (depth / 2 - 0.15) : cy(r) + s;
-    out.box.add(ox, 0, oz, 0.16, ph, 0.16, '#5a4026');
-  }
+  // The porch: a roof of boards out over the walk, on posts (render/canopies.ts).
+  porch(r, front, rng, out);
   return { housings, awning: front };
 }
 
-const AWNINGS = ['#b0302a', '#2f6a3a', '#24508f', '#d9a32a', '#7a2a5a', '#2a7a7a'];
-
 function awning(b: Building, lot: Lot, rng: Rng, out: DetailBatches): void {
-  const r = b.rect;
-  const [dx, dz] = DIR_VEC[lot.front as 0 | 1 | 2 | 3];
-  const color = rng.pick(AWNINGS);
-  const depth = 1.5;
-  if (dx !== 0) {
-    const x = dx > 0 ? r.x1 + depth / 2 : r.x0 - depth / 2;
-    out.box.add(x, 3.1, cy(r), depth, 0.25, D(r) * 0.8, color);
-  } else {
-    const z = dz > 0 ? r.y1 + depth / 2 : r.y0 - depth / 2;
-    out.box.add(cx(r), 3.1, z, W(r) * 0.8, 0.25, depth, color);
-  }
+  awnings(b.rect, lot.front, rng, out);
 }
