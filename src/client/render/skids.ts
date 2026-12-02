@@ -8,6 +8,7 @@
 import { angleDiff } from '../../shared/math';
 import type { VehicleSpec } from '../../shared/packs';
 import { skids } from '../../shared/sim/kinds';
+import { TYRES_BLOW_S } from '../../shared/sim/physics';
 import type { Effects } from './effects';
 
 /** Tyre load (m/s²) where tyres start to mark, where they smoke, and as hard as it gets. Game cars
@@ -23,7 +24,7 @@ const MIN_SPEED = 3;
 /** How far a wheel travels between marks (m). */
 const STEP = 0.35;
 
-interface Track { a: number; speed: number; load: number; wheels: number[] | null }
+interface Track { a: number; speed: number; load: number; wheels: number[] | null; burnT: number }
 
 export class Skids {
   private cars = new Map<number, Track>();
@@ -39,9 +40,10 @@ export class Skids {
   update(fx: Effects, id: number, spec: VehicleSpec, x: number, y: number, a: number, vx: number, vy: number, alt: number, dt: number, burnout = false): void {
     const speed = Math.hypot(vx, vy);
     let t = this.cars.get(id);
-    if (!t) this.cars.set(id, t = { a, speed, load: 0, wheels: null });
+    if (!t) this.cars.set(id, t = { a, speed, load: 0, wheels: null, burnT: 0 });
     if (dt <= 0) return;
     if (burnout) { this.burnout(fx, t, spec, x, y, a, dt); return; }
+    t.burnT = Math.max(0, t.burnT - dt * 2);
     // Cornering (turn rate x speed) or braking, smoothed so one jumpy frame doesn't mark.
     const slip = Math.abs(-vx * Math.sin(a) + vy * Math.cos(a));
     const raw = skids(spec) && alt < 0.2 && speed > MIN_SPEED
@@ -69,10 +71,13 @@ export class Skids {
     }
   }
 
-  /** A burnout: the rear tyres spinning on the spot, full squeal, thick smoke, rubber laid down
-   *  where they sit (and in arcs as the tail swings round). */
+  /** A burnout: the rear tyres spinning on the spot, full squeal, smoke, rubber laid down where they
+   *  sit (and in arcs as the tail swings round). The longer it goes on the hotter the tyres get and
+   *  the more smoke pours off them, thicker and darker, until they blow (TYRES_BLOW_S). */
   private burnout(fx: Effects, t: Track, spec: VehicleSpec, x: number, y: number, a: number, dt: number): void {
     t.load = FULL_LOAD; t.a = a; t.speed = 0;
+    t.burnT += dt;
+    const heat = Math.min(1, t.burnT / TYRES_BLOW_S);
     this.squeal = { k: 1, x, y };
     const c = Math.cos(a), s = Math.sin(a);
     const bx = x - c * spec.length * 0.33, by = y - s * spec.length * 0.33;
@@ -85,6 +90,10 @@ export class Skids {
       if (moved || Math.random() < dt * 8) fx.skid(moved ? was[w] : now[w] - c * 0.25, moved ? was[w + 1] : now[w + 1] - s * 0.25, now[w], now[w + 1], 1);
     }
     t.wheels = now;
-    if (Math.random() < dt * 40) { fx.tyreSmoke(now[0], now[1], 1); fx.tyreSmoke(now[2], now[3], 1); }
+    // Up to twice as many puffs, each bigger and longer-lived (the particle pool is shared).
+    for (let n = dt * (30 + 30 * heat); n > 0; n--) {
+      if (n < 1 && Math.random() > n) break;
+      fx.tyreSmoke(now[0], now[1], 1, heat); fx.tyreSmoke(now[2], now[3], 1, heat);
+    }
   }
 }

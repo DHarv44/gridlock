@@ -42,6 +42,7 @@ function vehFlags(w: World, v: Vehicle): number {
   if (v.tune && !v.wrecked) f |= VF.tune;
   if (v.wrecked) f |= VF.wreck;
   if (v.burning >= 0) f |= VF.burning;
+  if (v.tyreFire) f |= VF.tyreFire;
   if (v.ctl.throttle < 0 || v.ctl.handbrake) f |= VF.brake;
   if (v.seats[0]) f |= VF.driven;
   if (!v.wrecked && v.hp < v.spec.hp * 0.35) f |= VF.smoke;

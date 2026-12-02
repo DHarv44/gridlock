@@ -139,11 +139,12 @@ export class Effects {
     }
   }
 
-  /** Pale tyre smoke billowing off a sliding wheel; `k` (0..1) is how hard it slid. */
-  tyreSmoke(x: number, y: number, k: number): void {
-    const c = rnd(0.78, 0.88);
-    this.alpha.spawn({ x: x + rnd(-0.3, 0.3), y: y + rnd(-0.3, 0.3), z: groundAt(x, y) + 0.35, vx: rnd(-0.8, 0.8), vy: rnd(-0.8, 0.8), vz: rnd(0.4, 1.1),
-      size: rnd(0.6, 1.0), grow: 2.6, max: rnd(0.9, 1.6), r: c, g: c, b: c, a: 0.18 + 0.22 * k, drag: 1.4 });
+  /** Pale tyre smoke billowing off a sliding wheel; `k` (0..1) is how hard it slid, `heat` (0..1)
+   *  how cooked the tyres are in a long burnout: bigger, longer-lived, denser, greyer clouds. */
+  tyreSmoke(x: number, y: number, k: number, heat = 0): void {
+    const c = rnd(0.78, 0.88) - heat * 0.22;
+    this.alpha.spawn({ x: x + rnd(-0.3, 0.3), y: y + rnd(-0.3, 0.3), z: groundAt(x, y) + 0.35, vx: rnd(-0.8, 0.8) * (1 + heat), vy: rnd(-0.8, 0.8) * (1 + heat), vz: rnd(0.4, 1.1),
+      size: rnd(0.6, 1.0) * (1 + heat * 1.4), grow: 2.6 + heat * 2.4, max: rnd(0.9, 1.6) * (1 + heat * 1.8), r: c, g: c, b: c, a: 0.18 + 0.22 * k + 0.15 * heat, drag: 1.4 });
   }
 
   muzzle(x: number, y: number): void {

@@ -205,6 +205,9 @@ function stepHandbrake(b: Body, spec: VehicleSpec, c: Controls, dt: number, worl
 export const burningOut = (spec: VehicleSpec, c: Controls, speed: number): boolean =>
   spec.movement === 'wheels' && !spec.minTurnRadius && c.handbrake && c.throttle > 0.5 && speed < BURNOUT_MAX;
 const BURNOUT_MAX = 5;
+/** Seconds of burnout before the rear tyres blow and catch (server systems/burnout.ts); the
+ *  renderer's tyre smoke thickens up to it. */
+export const TYRES_BLOW_S = 10;
 
 /** A burnout: the driven wheels spin against the brakes, so the car barely creeps forward; steering
  *  swings the tail round the front wheels (a donut). Let go of the handbrake and it launches. */
