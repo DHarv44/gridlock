@@ -1,12 +1,13 @@
 // Snotify, the phone's music player (GTA-style parody of the streaming app): every song on the
-// music stations, on demand. A queue played in order or shuffled, repeat off / all / one, skip and
+// stations, and the talk shows' episodes, on demand. A queue played in order or shuffled, repeat off / all / one, skip and
 // back, liked songs and your own playlists (hud/snotifyLibrary.ts). It plays through your phone on
 // foot, and through the car when its radio is on the phone (audio/radio.ts); while it plays, the
 // radio stays quiet.
 import { RADIO, UNIVERSE } from '../../shared/packs';
 import type { RadioListing } from '../../shared/radioSchedule';
 
-export interface Song { key: string; station: string; file: string; title: string; artist: string; album: string; dur: number }
+/** `talk`: an episode of a talk show (its station's), kept out of the music lists and shuffle. */
+export interface Song { key: string; station: string; file: string; title: string; artist: string; album: string; dur: number; talk: boolean }
 export type Repeat = 'off' | 'all' | 'one';
 
 /** Seconds to fade in and out; back past this far into a song restarts it instead. */
@@ -41,10 +42,9 @@ export class Snotify {
     let list: RadioListing;
     try { list = (await (await fetch(`/api/radio?u=${encodeURIComponent(UNIVERSE.id)}`)).json()) as RadioListing; } catch { return; }
     for (const st of RADIO) {
-      if (st.talk) continue;
       for (const t of list.stations[st.id]?.songs ?? []) {
         const key = songKey(st.id, t.file);
-        this.songs.set(key, { key, station: st.id, file: t.file, title: t.title ?? t.file.replace(/\.[^.]+$/, ''), artist: t.artist ?? 'Unknown artist', album: t.album ?? '', dur: t.dur });
+        this.songs.set(key, { key, station: st.id, file: t.file, title: t.title ?? t.file.replace(/\.[^.]+$/, ''), artist: t.artist ?? 'Unknown artist', album: t.album ?? '', dur: t.dur, talk: !!st.talk });
       }
     }
     this.onChange(this.current);
@@ -75,9 +75,12 @@ export class Snotify {
 
   pause(): void { this.want = false; this.onChange(this.current); }
 
-  /** Carries on with the queue; with nothing queued, all your liked songs (else everything) shuffled. */
+  /** The music (talk show episodes left out). */
+  get music(): Song[] { return [...this.songs.values()].filter((s) => !s.talk); }
+
+  /** Carries on with the queue; with nothing queued, all your liked songs (else all the music) shuffled. */
   resume(fallback: Song[] = []): void {
-    if (!this.current) { this.play(fallback.length ? fallback : [...this.songs.values()], null, true); return; }
+    if (!this.current) { this.play(fallback.length ? fallback : this.music, null, true); return; }
     this.want = true;
     void this.el.play().catch(() => {});
     this.onChange(this.current);

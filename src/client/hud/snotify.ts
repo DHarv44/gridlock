@@ -23,6 +23,8 @@ interface Row { html: string; act: () => void; more?: () => void; cls?: string }
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const time = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const byTitle = (a: Song, b: Song) => a.title.localeCompare(b.title);
+/** "1 song", "4 episodes". */
+const count = (n: number, talk = false) => `${n} ${talk ? 'episode' : 'song'}${n === 1 ? '' : 's'}`;
 
 export class SnotifyApp {
   readonly lib = new SnotifyLibrary();
@@ -85,14 +87,15 @@ export class SnotifyApp {
   }
 
   private list(v: Extract<View, { v: 'list' }>): Song[] {
-    const all = this.player.songs;
+    const all = this.player.songs, music = this.player.music;
+    // Talk shows' episodes are only under their station (and wherever you put them yourself).
     switch (v.kind) {
       case 'liked': return this.lib.liked(all);
       case 'playlist': { const p = this.lib.playlist(v.id!); return p ? this.lib.songsOf(p, all) : []; }
-      case 'artist': return [...all.values()].filter((s) => s.artist === v.name).sort(byTitle);
-      case 'album': return [...all.values()].filter((s) => s.album === v.name);
+      case 'artist': return music.filter((s) => s.artist === v.name).sort(byTitle);
+      case 'album': return music.filter((s) => s.album === v.name);
       case 'station': return [...all.values()].filter((s) => s.station === v.name);
-      default: return [...all.values()].sort(byTitle);
+      default: return music.sort(byTitle);
     }
   }
 
@@ -121,31 +124,32 @@ export class SnotifyApp {
         const rows: Row[] = [];
         const cur = p.current;
         if (cur) rows.push(row(`<span class="sn-mini">${p.playing ? '❚❚' : '▶'}</span><span class="sn-song"><b>${esc(cur.title)}</b><small>${esc(cur.artist)}</small></span>`, () => this.push({ v: 'player' }), 'sn-nowbar'));
-        rows.push(row(`<span class="sn-tile sn-liked">♥</span><span>Liked Songs<small>${this.lib.liked(all).length} songs</small></span>`, () => this.push({ v: 'list', kind: 'liked' })));
-        for (const pl of this.lib.playlists) rows.push(row(`<span class="sn-tile">♫</span><span>${esc(pl.name)}<small>${this.lib.songsOf(pl, all).length} songs</small></span>`, () => this.push({ v: 'list', kind: 'playlist', id: pl.id })));
+        rows.push(row(`<span class="sn-tile sn-liked">♥</span><span>Liked Songs<small>${count(this.lib.liked(all).length)}</small></span>`, () => this.push({ v: 'list', kind: 'liked' })));
+        for (const pl of this.lib.playlists) rows.push(row(`<span class="sn-tile">♫</span><span>${esc(pl.name)}<small>${count(this.lib.songsOf(pl, all).length)}</small></span>`, () => this.push({ v: 'list', kind: 'playlist', id: pl.id })));
         rows.push(row('<span class="sn-tile sn-add">＋</span><span>New playlist</span>', () => this.push({ v: 'name', text: '' })));
         rows.push(row('<span class="sn-tile">◉</span><span>Stations</span>', () => this.push({ v: 'stations' })));
         rows.push(row('<span class="sn-tile">☺</span><span>Artists</span>', () => this.push({ v: 'artists' })));
         rows.push(row('<span class="sn-tile">◎</span><span>Albums</span>', () => this.push({ v: 'albums' })));
-        rows.push(row(`<span class="sn-tile">≡</span><span>All songs<small>${all.size} songs</small></span>`, () => this.push({ v: 'list', kind: 'all' })));
+        rows.push(row(`<span class="sn-tile">≡</span><span>All songs<small>${count(p.music.length)}</small></span>`, () => this.push({ v: 'list', kind: 'all' })));
         return { title: 'Your Library', rows };
       }
       case 'stations': {
-        // Every music station on the dial, as its own on-demand station: its songs, no ads.
-        const rows = RADIO.filter((st) => !st.talk).map((st) => {
+        // Every station on the dial, as its own on-demand station: its songs (a talk show: its
+        // episodes), no ads.
+        const rows = RADIO.map((st) => {
           const n = [...all.values()].filter((s) => s.station === st.id).length;
-          return row(`<span class="sn-tile sn-station" style="background:${st.color}">◉</span><span style="font-family:'${esc(st.font)}', Bahnschrift, sans-serif">${esc(st.name)}<small>${n} songs</small></span>`,
+          return row(`<span class="sn-tile sn-station" style="background:${st.color}">${st.talk ? '🎙' : '◉'}</span><span style="font-family:'${esc(st.font)}', Bahnschrift, sans-serif">${esc(st.name)}<small>${count(n, st.talk)}</small></span>`,
             () => this.push({ v: 'list', kind: 'station', name: st.id }));
         });
         return { title: 'Stations', rows };
       }
       case 'artists': {
-        const names = [...new Set([...all.values()].map((s) => s.artist))].sort();
+        const names = [...new Set(p.music.map((s) => s.artist))].sort();
         return { title: 'Artists', rows: names.map((a) => row(`<span class="sn-tile sn-round">${esc(a[0] ?? '?')}</span><span>${esc(a)}</span>`, () => this.push({ v: 'list', kind: 'artist', name: a }))) };
       }
       case 'albums': {
         const albums = new Map<string, string>();
-        for (const s of all.values()) if (s.album && !albums.has(s.album)) albums.set(s.album, s.artist);
+        for (const s of p.music) if (s.album && !albums.has(s.album)) albums.set(s.album, s.artist);
         const rows = [...albums].map(([al, ar]) => row(`<span class="sn-tile">◎</span><span>${esc(al)}<small>${esc(ar)}</small></span>`, () => this.push({ v: 'list', kind: 'album', name: al })));
         return { title: 'Albums', rows, ...(rows.length ? {} : { body: '<p class="ph-empty">No albums yet.</p>' }) };
       }
@@ -165,7 +169,8 @@ export class SnotifyApp {
         }
         songs.forEach((s, i) => rows.push(this.songRow(s, () => { p.play(songs, i); this.push({ v: 'player' }); }, pl?.id)));
         const empty = songs.length ? '' : `<p class="ph-empty">${pl ? 'Nothing here yet. Add songs from any song\'s menu (⋯).' : v.kind === 'liked' ? 'Songs you like show up here (♥ in a song\'s menu).' : 'No songs.'}</p>`;
-        return { title, sub: `${songs.length} songs`, rows, body: empty };
+        const talk = v.kind === 'station' && RADIO.find((st) => st.id === v.name)?.talk;
+        return { title, sub: count(songs.length, !!talk), rows, body: empty };
       }
       case 'song': {
         const s = all.get(v.key);
@@ -191,7 +196,7 @@ export class SnotifyApp {
         const rows = [row('<span class="sn-tile sn-add">＋</span><span>New playlist</span>', () => this.push({ v: 'name', add: v.key, text: '' }))];
         for (const pl of this.lib.playlists) {
           const has = pl.songs.includes(v.key);
-          rows.push(row(`<span class="sn-tile">♫</span><span>${esc(pl.name)}<small>${has ? 'Already in it' : `${pl.songs.length} songs`}</small></span>`, () => {
+          rows.push(row(`<span class="sn-tile">♫</span><span>${esc(pl.name)}<small>${has ? 'Already in it' : count(pl.songs.length)}</small></span>`, () => {
             if (!has) this.lib.add(pl, v.key);
             this.closeMenus();
             this.note = has ? `Already in ${pl.name}` : `Added to ${pl.name}`;
