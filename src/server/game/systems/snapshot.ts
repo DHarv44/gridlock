@@ -9,7 +9,7 @@ import { burningOut } from '../../../shared/sim/physics';
 import { ROOF_MIN } from '../../../shared/sim/roofWalk';
 import { objectivePoint } from '../missions/kinds';
 import { damageLevels } from '../combat/damage';
-import { EK, FULL_SNAP_EVERY, FX, Mode, PF, type PlayerInfo, type S2C, VF, type YouState } from '../../../shared/protocol';
+import { EK, FULL_SNAP_EVERY, FX, Mode, PF, type PlayerInfo, type S2C, VF, WORN_PACK, type YouState } from '../../../shared/protocol';
 import type { Ped, Player, Vehicle } from '../entities';
 import type { World } from '../world';
 import { isLame } from './spook';
@@ -93,7 +93,8 @@ export function buildSnapshot(w: World, pl: Player): S2C {
     if (p.vehicle || !near(p.body.x, p.body.y)) return;
     if (p.npcName && !p.player && (full || !pl.sent.has(p.id))) names.push([p.id, shownName(p.npcName, p.resident)]);
     const h = p.weapons[p.wi];
-    e.push([p.id, EK.Ped, p.arch, r2(p.body.x), r2(p.body.y), a2(p.body.angle), pedFlags(p), h ? h.w : -1, 0, 0, p.resident?.id ?? 0, healthPct(p)]);
+    const worn = p.player ? wornCode(p.player) : 0;
+    e.push([p.id, EK.Ped, p.arch, r2(p.body.x), r2(p.body.y), a2(p.body.angle), pedFlags(p), h ? h.w : -1, 0, 0, p.resident?.id ?? 0, healthPct(p), ...(worn ? [worn] : [])]);
   };
   w.pedHash.query(center.x, center.y, R, addPed);
   if (below.f > 0) w.pedHash.query(below.x, below.y, R, addPed);
@@ -152,6 +153,14 @@ function delta(pl: Player, all: number[][]): { changed: number[][]; kept: number
   }
   pl.sent = next;
   return { changed, kept };
+}
+
+/** What a player wears that shows (ped rows' last field, sent only when there's something): the
+ *  rig's ITEMS index + 1, plus the backpack's index + 1 times WORN_PACK. */
+function wornCode(pl: Player): number {
+  const rig = pl.gear.slots.rig, pack = pl.gear.slots.backpack;
+  const at = (t: typeof rig) => (t && 'i' in t ? t.i + 1 : 0);
+  return at(rig) + at(pack) * WORN_PACK;
 }
 
 function sameRow(a: number[], b: number[]): boolean {

@@ -91,6 +91,9 @@ export interface PedView {
   stompT?: number;
   /** Seconds into a dance (pedPoses.ts). */
   danceT?: number;
+  /** What's worn on the back and chest, and the worn code it was made for (pedGear.ts). */
+  gear?: THREE.Group;
+  gearCode?: number;
 }
 
 /** How long a melee blow's arm movement takes, a flinch from one, and a stomp (s). */

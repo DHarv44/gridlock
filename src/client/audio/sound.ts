@@ -251,15 +251,20 @@ export class Sound {
 
   private beds = new Map<string, LoopVoice>();
   /** Call every frame with the background beds' gains (audio/ambience.ts): each fades slowly to
-   *  its gain; one not loaded yet is fetched the first time it's wanted. */
+   *  its gain; one not loaded yet is fetched the first time it's wanted. It starts the audio itself,
+   *  as play() does: on a controller there's no click or key press to start it (the lobby's click
+   *  already lets the page make sound). */
   ambience(mix: Map<string, number>): void {
-    if (!this.ctx || !this.master) return;
+    if (![...mix.values()].some((g) => g > 0) && !this.ctx) return;
+    const ctx = this.ensure();
+    if (!ctx || !this.master) return;
+    if (ctx.state === 'suspended') void ctx.resume();
     for (const [name, want] of mix) {
       const buf = this.buffers.get(name);
       if (!buf) { if (want > 0) this.load(name); continue; }
       let v = this.beds.get(name);
       if (!v) this.beds.set(name, v = new LoopVoice());
-      v.set(this.ctx, this.master, buf, this.muted ? 0 : want, 1, 1.5, 2);
+      v.set(ctx, this.master, buf, this.muted ? 0 : want, 1, 1.5, 2);
     }
   }
 }

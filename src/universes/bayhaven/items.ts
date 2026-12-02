@@ -10,6 +10,7 @@ const SNACKS = ['verb:gas', 'property:corner_store'];
 const CELLS: Record<string, [number, number]> = {
   burger: [2, 1], medkit: [2, 2], toolkit: [3, 2], crowbar: [3, 1], laptop: [3, 2], camera: [2, 1], jewellery: [2, 1], goldbar: [2, 1],
   chest_rig: [2, 2], tac_vest: [3, 3], daypack: [3, 3], duffel: [4, 2], hiking_pack: [4, 4],
+  schoolbag: [2, 3], messenger: [3, 2], assault_pack: [3, 4], frame_pack: [4, 5],
 };
 
 /** Each item picks up its picture and space by id. */
@@ -52,4 +53,10 @@ export const ITEMS: ItemSpec[] = ([
   { id: 'daypack', name: 'Day pack', weight: 0.6, container: { wear: 'backpack', grids: [[4, 4]] }, sold: ['property:corner_store', 'verb:gas'], price: 60, value: 15, found: { trunk: 2, street: 1 } },
   { id: 'duffel', name: 'Duffel bag', weight: 1.1, container: { wear: 'backpack', grids: [[6, 3]] }, sold: ['verb:gunshop'], price: 180, value: 40, found: { trunk: 1 } },
   { id: 'hiking_pack', name: 'Hiking pack', weight: 1.8, container: { wear: 'backpack', grids: [[5, 6]] }, sold: ['verb:gunshop'], price: 550, value: 120 },
+  // Smaller and bigger: a kid's schoolbag off the street, a courier's bag from the pawn shop, the gun
+  // shop's assault pack (side pouches) and the big framed expedition pack.
+  { id: 'schoolbag', name: 'Schoolbag', weight: 0.4, container: { wear: 'backpack', grids: [[3, 3]] }, sold: ['property:corner_store'], price: 25, value: 6, found: { street: 2, trunk: 1, body: 1 } },
+  { id: 'messenger', name: 'Messenger bag', weight: 0.7, container: { wear: 'backpack', grids: [[5, 3]] }, sold: ['verb:pawnshop'], price: 90, value: 25, found: { trunk: 1, body: 1 } },
+  { id: 'assault_pack', name: 'Assault pack', weight: 1.4, container: { wear: 'backpack', grids: [[4, 5], [1, 3], [1, 3]] }, sold: ['verb:gunshop'], price: 380, value: 90, found: { trunk: 1 } },
+  { id: 'frame_pack', name: 'Expedition pack', weight: 2.6, container: { wear: 'backpack', grids: [[6, 7]] }, sold: ['verb:gunshop'], price: 900, value: 200 },
 ] as ItemSpec[]).map(I);

@@ -32,10 +32,10 @@ export const PEDS: PedArchetype[] = [
 
   { ...base, id: 'civilian', name: 'Civilian', behaviour: 'civilian', faction: 'civ',
     loadout: [{ weapon: 'pistol', chance: 0.03, ammo: 15 }, { weapon: 'knife', chance: 0.04, ammo: 0 }],
-    look: { skin: SKIN, top: CIV_TOP, bottom: CIV_BOTTOM, hat: ['#2d2d33', '#c94b4b', '#e8e2d0'], hatChance: 0.15 } },
+    look: { skin: SKIN, top: CIV_TOP, bottom: CIV_BOTTOM, hat: ['#2d2d33', '#c94b4b', '#e8e2d0'], hatChance: 0.15, pack: ['daypack', 'daypack', 'schoolbag', 'messenger'], packChance: 0.15 } },
   { ...base, id: 'business', name: 'Office Worker', behaviour: 'civilian', faction: 'civ', cash: [40, 250],
     loadout: [{ weapon: 'pistol', chance: 0.04, ammo: 15 }],
-    look: { skin: SKIN, top: ['#2d2d33', '#25324a', '#4a4a50', '#e8e2d0'], bottom: ['#1f1f22', '#25324a'] } },
+    look: { skin: SKIN, top: ['#2d2d33', '#25324a', '#4a4a50', '#e8e2d0'], bottom: ['#1f1f22', '#25324a'], pack: ['messenger'], packChance: 0.2 } },
   { ...base, id: 'elder', name: 'Retiree', behaviour: 'civilian', faction: 'civ', walkSpeed: 1.0, runSpeed: 3.2, hp: 70,
     look: { skin: SKIN, top: ['#b8a88a', '#9aa5ad', '#8a6db0', '#d4d0c4'], bottom: ['#6b5a45', '#7a7466'], hat: ['#6b5a45', '#d4d0c4'], hatChance: 0.5 } },
   { ...base, id: 'worker', name: 'Laborer', behaviour: 'civilian', faction: 'civ', courage: 0.35, hp: 120,
@@ -43,9 +43,10 @@ export const PEDS: PedArchetype[] = [
     look: { skin: SKIN, top: ['#d9661b', '#e3b30c', '#5c7fa3'], bottom: ['#25324a', '#3a3a3a'], hat: ['#e3b30c', '#f2f2ee'], hatChance: 0.8 } },
   // Swiftbox's delivery drivers: navy polo and cap, the van's orange (only the depot hires them).
   { ...base, id: 'courier', name: 'Swiftbox courier', behaviour: 'civilian', faction: 'civ', courage: 0.2, cash: [10, 80],
-    look: { skin: SKIN, top: ['#1f2f4f'], bottom: ['#3a3a3a', '#25324a'], hat: ['#f08a24'], hatChance: 0.7 } },
+    look: { skin: SKIN, top: ['#1f2f4f'], bottom: ['#3a3a3a', '#25324a'], hat: ['#f08a24'], hatChance: 0.7, pack: ['messenger'], packChance: 0.6 } },
   { ...base, id: 'tourist', name: 'Tourist', behaviour: 'civilian', faction: 'civ', cash: [80, 300],
-    look: { skin: SKIN, top: ['#f28fb0', '#7fd1e8', '#ffffff'], bottom: ['#e8e2d0', '#5c7fa3'], hat: ['#ffffff', '#7fd1e8'], hatChance: 0.6 } },
+    look: { skin: SKIN, top: ['#f28fb0', '#7fd1e8', '#ffffff'], bottom: ['#e8e2d0', '#5c7fa3'], hat: ['#ffffff', '#7fd1e8'], hatChance: 0.6,
+      pack: ['daypack', 'hiking_pack', 'frame_pack'], packChance: 0.5 } },
   // Dressed for work (professions.ts): who a resident is in the street follows their job.
   { ...base, id: 'executive', name: 'Executive', behaviour: 'civilian', faction: 'civ', cash: [200, 900], courage: 0.05,
     loadout: [{ weapon: 'pistol', chance: 0.05, ammo: 15 }],

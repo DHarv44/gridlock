@@ -279,7 +279,9 @@ export interface PedArchetype {
   cash: [number, number];
   /** `outfit`: how much the clothes cover. Default: sleeves and trousers; 'bare': a bikini top and
    *  briefs (`top` and `bottom`), bare arms, midriff and legs, heels in the top's colour. */
-  look: { skin: string[]; top: string[]; bottom: string[]; hat?: string[]; hatChance?: number; build?: number; outfit?: 'bare' };
+  look: { skin: string[]; top: string[]; bottom: string[]; hat?: string[]; hatChance?: number; build?: number; outfit?: 'bare';
+    /** Some carry a bag on their back: worn items' ids (ItemSpec.container), and how many of them do. */
+    pack?: string[]; packChance?: number };
   /** Who they speak as when you walk up and talk to them (a cast id; systems/faceTalk.ts). One of a
    *  gang's people can give you its work face to face. */
   talker?: string;

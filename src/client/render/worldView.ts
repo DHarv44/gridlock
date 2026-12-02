@@ -13,6 +13,7 @@ import { groundAt } from '../../shared/world/terrain';
 import { putCarLights } from './carLights';
 import type { Effects } from './effects';
 import { animatePed, FLINCH_TIME, HIP_H, makePed, muzzleOf, PED_S, type PedView, ridePed, setPedWeapon, STOMP_TIME, SWING_TIME } from './pedMesh';
+import { npcWorn, setPedGear } from './pedGear';
 import { animateWheelLift, lampMaterial, makeVehicle, showDamage, sirenMats, type VehicleView } from './vehicleMesh';
 import { decodeDamage } from './vehicleDamage';
 import { NpcPicker } from './npcPicker';
@@ -222,6 +223,7 @@ export class WorldView {
     v.root.visible = this.shows(g.f);
     v.root.rotation.y = -a;
     setPedWeapon(v, d[7]);
+    setPedGear(v, d[12] ?? (flags & PF.player ? 0 : npcWorn(d[10] || e.id, d[2])), PED_S);
     const speed = isMe ? Math.hypot(own!.vx, own!.vy) : Math.hypot(e.vx, e.vy);
     animatePed(v, dt, speed, !!(flags & PF.aim) || (!!isMe && this.myAim), !!(flags & PF.down), !!(flags & PF.dead), !!(flags & PF.busy), !!(flags & PF.hands),
       flags & PF.dance ? 'dance' : flags & PF.pole ? 'pole' : flags & PF.sit ? 'sit' : null);

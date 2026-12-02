@@ -300,8 +300,10 @@ export class Phone {
 
   private onKey(e: KeyboardEvent): void {
     // A call ringing or on the line leaves the keys to the game (the arrows steer), except Enter to
-    // answer and Backspace to decline.
+    // answer and Backspace to decline; typing in a box (chat) keeps them all: it rings on.
     if (!this.capturing) {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
       if (e.repeat || this.screen !== 'ring' || (e.code !== 'Enter' && e.code !== 'Backspace')) return;
       e.preventDefault(); e.stopPropagation();
       if (e.code === 'Enter') this.answer(); else this.decline();
