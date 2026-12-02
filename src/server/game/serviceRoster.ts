@@ -17,9 +17,13 @@ export interface ServicePost {
   staff: (Resident | undefined)[];
 }
 export interface Unit {
-  lot: number; kind: 'patrol' | 'medic' | 'fire' | 'reserve'; model: string; posts: ServicePost[];
+  lot: number; kind: 'patrol' | 'medic' | 'fire' | 'reserve' | 'rounds'; model: string; posts: ServicePost[];
   beat: { x: number; y: number }[];
   waypoint: number;
+  /** Rounds (a delivery van): each stop's doorstep, beside `beat`'s kerbside points, and when the
+   *  current delivery's done (while the courier's at the door). */
+  doors?: { x: number; y: number }[];
+  stopUntil?: number;
   vehicle?: number;
   squad?: number;
   returning?: boolean;
@@ -78,6 +82,11 @@ export class ServiceRoster {
         const station = places[cursor % places.length];
         this.unit(station.lot, 'reserve', ++cursor, model, crew);
       }
+    }
+    // Depots' vans on their rounds (delivery drivers hired like any crew).
+    for (const place of w.city.services) {
+      const rounds = SERVICES[place.spec].rounds;
+      for (let n = 0; rounds && n < rounds.count; n++) this.unit(place.lot, 'rounds', n, rounds.vehicle, rounds.crew);
     }
     const regular = impound(w.city), heavy = heavyImpound(w.city), civilian = PEDS[pedWith('civilian')].id;
     if (regular) this.add(regular.lot, 'flatbed', 'Flatbed operator', civilian);

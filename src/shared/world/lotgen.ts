@@ -7,6 +7,7 @@ import { wildFixtures } from './fixtures';
 import { WORLD } from './worldSpec';
 import { lotStalls } from './parkingLayout';
 import { landforms } from './landforms';
+import { layoutCampus } from './campus';
 import type { RoadLayout } from './roadgen';
 
 export interface LotOutput {
@@ -74,11 +75,16 @@ export class LotBuilder {
         x0: xs[c.i0].pos + xs[c.i0].width / 2, x1: xs[c.i1 + 1].pos - xs[c.i1 + 1].width / 2,
         y0: ys[c.j0].pos + ys[c.j0].width / 2, y1: ys[c.j1 + 1].pos - ys[c.j1 + 1].width / 2,
       };
-      const block: Block = { id: this.out.blocks.length, rect, zone: zi, district: L.cellDistrict[c.j0 * nx + c.i0], lots: [] };
+      const block: Block = { id: this.out.blocks.length, rect, zone: zi, district: L.cellDistrict[c.j0 * nx + c.i0], lots: [],
+        ...(c.campus !== undefined ? { campus: c.campus } : {}) };
       // Sides backing onto a corridor (world/corridors.ts): no street there, so no sidewalk and no fronts.
       this.backs = new Set<Dir>([
         ...(corridor(ys[c.j0]) ? [Dir.N] : []), ...(corridor(xs[c.i1 + 1]) ? [Dir.E] : []),
         ...(corridor(ys[c.j1 + 1]) ? [Dir.S] : []), ...(corridor(xs[c.i0]) ? [Dir.W] : []),
+      ] as Dir[]);
+      this.arterials = new Set<Dir>([
+        ...(ys[c.j0].arterial ? [Dir.N] : []), ...(xs[c.i1 + 1].arterial ? [Dir.E] : []),
+        ...(ys[c.j1 + 1].arterial ? [Dir.S] : []), ...(xs[c.i0].arterial ? [Dir.W] : []),
       ] as Dir[]);
       this.out.blocks.push(block);
       this.fillBlock(block, ZONES[zi]);
@@ -136,6 +142,7 @@ export class LotBuilder {
     const b = this.backs, r = block.rect, s = SIDEWALK_W;
     const area: Rect = { x0: r.x0 + (b.has(Dir.W) ? 0 : s), x1: r.x1 - (b.has(Dir.E) ? 0 : s), y0: r.y0 + (b.has(Dir.N) ? 0 : s), y1: r.y1 - (b.has(Dir.S) ? 0 : s) };
     if (rectW(area) < 8 || rectH(area) < 8) return;
+    if (block.campus !== undefined) { this.campus(block, area, z); return; }
     switch (z.layout) {
       case 'park': this.addLot(block, area, 'park', -1); break;
       case 'houses': this.houses(block, area, z); break;
@@ -147,6 +154,22 @@ export class LotBuilder {
       }
     }
   }
+
+  /** A campus (world/campus.ts): one long shed facing its yard, the yard on a long side (an
+   *  arterial's if one runs past), a staff car park across the end. */
+  private campus(block: Block, area: Rect, z: ZoneSpec): void {
+    const r = block.rect, along = rectW(r) >= rectH(r);
+    const sides = (along ? [Dir.N, Dir.S] : [Dir.W, Dir.E]).filter((d) => !this.backs.has(d));
+    const front = (sides.find((d) => this.arterials.has(d)) ?? sides[0] ?? (along ? Dir.S : Dir.E)) as Dir;
+    const { shed, shedLot, parking } = layoutCampus(area, front);
+    const lot = this.addLot(block, shedLot, 'building', front);
+    lot.campus = block.campus;
+    this.addBuilding(lot, shed, this.rng.range(z.lot.height[0], z.lot.height[1]), z, 'warehouse');
+    this.addLot(block, parking, 'parking', front);
+  }
+
+  /** The block being filled: its sides that run along an arterial. */
+  private arterials = new Set<Dir>();
 
   private addLot(block: Block, rect: Rect, use: Lot['use'], front: Dir | -1): Lot {
     const lot: Lot = { id: this.out.lots.length, rect, block: block.id, zone: block.zone, use, front };

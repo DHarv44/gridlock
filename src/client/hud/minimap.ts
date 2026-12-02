@@ -20,6 +20,7 @@ const JOB_COLOR = '#ffd21f';
 /** Every service verb's map icon (typed by the verbs, so a new verb can't go without one). */
 export const PLACE_ICON: Record<ServiceVerb | 'atm', { color: string; label: string; glyph: string }> = {
   casino: { color: '#d9b53a', label: 'Casino', glyph: '♠' },
+  depot: { color: '#f08a24', label: 'Warehouse', glyph: 'W' },
   gunshop: { color: '#ff4a3d', label: 'Guns', glyph: 'G' },
   dealer: { color: '#4fa3ff', label: 'Car dealer', glyph: 'D' },
   respray: { color: '#ffd34f', label: 'Paint shop', glyph: 'P' },

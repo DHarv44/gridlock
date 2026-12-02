@@ -1,5 +1,5 @@
 // Persistent room residents. Unit numbers are logical addresses even in buildings without interiors.
-import { PROPERTIES } from '../../shared/packs';
+import { PROPERTIES, SERVICES } from '../../shared/packs';
 import { Rng } from '../../shared/rng';
 import type { City } from '../../shared/world/cityTypes';
 
@@ -49,7 +49,8 @@ export function createCensus(city: City, seed: number): Census {
     const residential = property ? property.kind === 'home' : lot.service === undefined &&
       (building.kind === 'house' || (building.kind === 'block' && rng.chance(0.45)));
     const homes = residential ? (building.kind === 'house' ? 1 : Math.max(1, Math.min(12, Math.floor(building.h / 3)))) : 0;
-    const jobs = residential ? 0 : Math.max(2, Math.min(20, Math.ceil(building.h / 2)));
+    const service = lot.service === undefined ? undefined : SERVICES[lot.service];
+    const jobs = residential ? 0 : service?.jobs ?? Math.max(2, Math.min(20, Math.ceil(building.h / 2)));
     addresses.push({ lot: lot.id, homes, jobs });
     for (let j = 0; j < jobs; j++) jobSlots.push(lot.id);
     for (let unit = 1; unit <= homes; unit++) {

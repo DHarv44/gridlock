@@ -364,7 +364,7 @@ export interface DistrictSpec {
 }
 
 export type ServiceVerb = 'gunshop' | 'dealer' | 'respray' | 'chopshop' | 'hospital' | 'police'
-  | 'fire' | 'military' | 'helipad' | 'bank' | 'gas' | 'casino';
+  | 'fire' | 'military' | 'helipad' | 'bank' | 'gas' | 'casino' | 'depot';
 
 /** A game a table runs (shared/games): poker (hold'em, five-card draw and stud) against other
  *  players, or a house game against the bank. */
@@ -438,6 +438,15 @@ export interface ServiceSpec {
   atm?: boolean;                // an ATM on the wall beside the door
   interior?: InteriorLayout;    // walk in: the ground floor is laid out like this (world/interiors.ts)
   robbery?: RobberySpec;        // the counter can be held up
+  /** Fills a run of whole blocks (the streets between them closed): `blocks` in a row, or one
+   *  fewer where that many don't fit (world/campus.ts). */
+  campus?: { blocks: number };
+  /** How many residents work there (default: by the building's size). */
+  jobs?: number;
+  /** Vehicles that go out on rounds from it (delivery vans): `count` of `vehicle`, crewed by
+   *  `crew` (ped archetypes, one a seat), calling at `stops` homes a round and stopping `dwell`
+   *  seconds at each while the first of the crew walks to the door. */
+  rounds?: { vehicle: string; count: number; crew: string[]; stops: number; dwell: number };
 }
 
 /** A walk-in place's counter can be held up at gunpoint: what its till holds when full, and the

@@ -91,6 +91,8 @@ export interface Lot {
   property?: number;    // PROPERTIES index
   propertyId?: number;  // index into City.properties
   name?: string;
+  /** The campus service (SERVICES index) this lot's shed was laid out for (world/campus.ts). */
+  campus?: number;
 }
 
 export interface Block {
@@ -99,6 +101,8 @@ export interface Block {
   zone: number;
   district: number;
   lots: number[];
+  /** A run of blocks one campus service fills (SERVICES index; world/campus.ts). */
+  campus?: number;
 }
 
 export interface Tree { x: number; y: number; r: number }

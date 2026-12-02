@@ -26,6 +26,11 @@ export const SERVICES: ServiceSpec[] = [
     guards: [{ archetype: 'soldier', count: 6 }] },
   { id: 'bank', counterHours: 'day', name: 'Harbor Trust Bank', verb: 'bank', zones: ['downtown', 'midtown', 'commercial'], count: 3, sign: '#1e5a46', signText: 'BANK', atm: true, interior: 'bank' },
   { id: 'casino', counterHours: 'continuous', name: 'Golden Anchor Casino', verb: 'casino', zones: ['downtown', 'midtown', 'commercial'], count: 1, sign: '#c9a227', signText: 'CASINO', atm: true, interior: 'casino' },
+  // Swiftbox: the city's everything-store. One fulfilment centre out by an arterial in the
+  // industrial district, two or three blocks long; its vans go round the houses delivering.
+  { id: 'swiftbox', name: 'Swiftbox Fulfillment', verb: 'depot', zones: ['industrial'], count: 1, sign: '#f08a24', signText: 'SWIFTBOX',
+    campus: { blocks: 3 }, jobs: 60,
+    rounds: { vehicle: 'swiftbox_van', count: 4, crew: ['courier'], stops: 5, dwell: 18 } },
   { id: 'gas', counterHours: 'continuous', name: 'Gas & Go', verb: 'gas', zones: ['commercial', 'residential', 'suburbs', 'industrial', 'midtown', 'barrio'], count: 6, sign: '#d8402f', signText: 'GAS & GO', atm: true, interior: 'kiosk',
     robbery: { till: 500, fightBack: 0.1 } },
 ];

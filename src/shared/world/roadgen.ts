@@ -8,6 +8,7 @@ import { LAND0, LAND1, LANE_W, MAP_SIZE, PARK_W, type RoadLine, type RoadNode, t
 import { WORLD } from './worldSpec';
 import { riverChannel } from './waterfront';
 import { insertCorridors } from './corridors';
+import { pickCampuses } from './campus';
 
 const MIN_GAP = 46;
 /** A trail: one lane each way of packed dirt. */
@@ -49,7 +50,8 @@ export function genLines(rng: Rng, riverAt: number | null): { lines: RoadLine[];
   return { lines, riverRow };
 }
 
-export interface Cluster { i0: number; j0: number; i1: number; j1: number }
+/** A block's cells; `campus`: the run of blocks a campus service fills (world/campus.ts). */
+export interface Cluster { i0: number; j0: number; i1: number; j1: number; campus?: number }
 
 export interface RoadLayout {
   xs: RoadLine[];
@@ -100,6 +102,8 @@ export function genLayout(rng: Rng): RoadLayout {
   // Merging may not cut an arterial or the river banks.
   const canCutV = (i: number) => !xs[i].arterial;
   const canCutH = (j: number) => !ys[j].arterial && j !== riverRow && j !== riverRow + 1;
+  // A campus's blocks come first (a fulfilment centre needs its whole run).
+  pickCampuses(xs, ys, cellZone, riverRow, free, (run, service) => claim({ ...run, campus: service }));
 
   // Open country: as big a rectangle of one wild zone as fits between arterials (trails).
   for (let j = 0; j < ny; j++) {

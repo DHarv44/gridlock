@@ -33,6 +33,8 @@ export const VERBS: Record<ServiceVerb, VerbTraits> = {
   gas: { site: 'forecourt', automatic: true },
   // A walk-in gaming floor: you play at its tables (world/tables.ts), not a counter.
   casino: { site: 'storefront', automatic: true },
+  // A distribution warehouse: loading bays onto its yard, its vans out on rounds (systems/stationFleet.ts).
+  depot: { site: 'storefront', pad: true, garage: true, automatic: true },
 };
 
 /** Traits of a place's verb; places that aren't services (ATMs, lifts, properties) have none. */

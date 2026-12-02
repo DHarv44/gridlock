@@ -183,7 +183,7 @@ function vehicleTask(w: World, p: Ped, dt: number): void {
         } else if (flies(v.spec)) {
           const distance = driveTo(w,v,p,goal.x,goal.y,dt,{stopAt:5,ram:false});
           if (goal.returning && distance < 12) { v.ctl.up = false; v.ctl.down = true; }
-        } else if (goal.returning) {
+        } else if (goal.returning || goal.stop) {
           const remaining = Math.hypot(v.body.x - goal.x, v.body.y - goal.y);
           driveTo(w,v,p,goal.x,goal.y,dt,{stopAt:6,ram:false,speed:remaining < 20 ? 5 : 14,
             frontage:w.map.nearestSegment(goal.x,goal.y).seg});

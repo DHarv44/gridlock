@@ -4,6 +4,7 @@ import { flies } from '../../../shared/sim/kinds';
 import type { Place } from '../../../shared/world/cityTypes';
 import { laneOf } from '../ai/route';
 import { MEDICAL_RADIUS, needsMedic } from '../ai/medicalScene';
+import { planRound, runStop } from './deliveryRounds';
 import { parkingFits } from '../ai/parking';
 import { setTask } from '../ai/tasks';
 import type { Ped, Squad, Vehicle } from '../entities';
@@ -112,7 +113,8 @@ export class StationFleet {
       const p = w.peds.get(id);
       if (p) this.staff.release(p);
     }
-    const keep = v && !v.wrecked && (u.kind !== 'reserve' || v.stolenBy || v.seats.some(Boolean));
+    // Reserve vehicles and delivery vans go back into the yard; the rest stay out front.
+    const keep = v && !v.wrecked && ((u.kind !== 'reserve' && u.kind !== 'rounds') || v.stolenBy || v.seats.some(Boolean));
     if (v) {
       v.siren = false; delete v.serviceGoal; delete v.waitingForCrew;
       v.persistent = !!keep;
@@ -123,8 +125,10 @@ export class StationFleet {
     }
     w.squads.delete(sq.id);
     delete u.squad;
+    if (u.kind === 'rounds') { u.beat = []; delete u.doors; delete u.stopUntil; u.waypoint = 0; }
     if (!keep) delete u.vehicle;
-    u.returning = false; u.retry = w.time + 2;
+    // A van's loaded for its next round a while before it goes out again.
+    u.returning = false; u.retry = w.time + (u.kind === 'rounds' ? 45 : 2);
   }
 
   update() {
@@ -149,6 +153,11 @@ export class StationFleet {
             const v = spawnVehicle(w, vehicleIndex(u.model), x, y, angle, -1, { publicService: true });
             v.stationLot = u.lot; v.persistent = true; v.ctl.handbrake = true; u.vehicle = v.id;
           }
+        }
+        if (u.kind === 'rounds' && w.time >= (u.retry ?? 0)) {
+          // A van out on a fresh round once its driver's on shift (systems/deliveryRounds.ts).
+          if (!u.beat.length) planRound(w, u, (door) => this.pose(door, u, false));
+          if (u.beat.length) this.deploy(u, station, 'rounds');
         }
         if (u.kind === 'patrol') {
           // Populate remote beats on room load. Subsequent patrols leave their precinct.
@@ -184,12 +193,14 @@ export class StationFleet {
       // Return one car per precinct at a time so its other beat stays staffed during handoff.
       const partnerReturning = u.kind === 'patrol' && this.staff.units.some(other =>
         other !== u && other.kind === 'patrol' && other.lot === u.lot && (other.returning || !!w.squads.get(other.squad ?? 0)?.player));
-      if (u.kind !== 'patrol' || (relieved && !partnerReturning)) u.returning = true;
+      // A van on its rounds heads back when its round's done (or its driver's shift is).
+      if (u.kind === 'rounds' ? relieved || u.waypoint >= u.beat.length : u.kind !== 'patrol' || (relieved && !partnerReturning)) u.returning = true;
       if (u.returning) {
         delete sq.incident; sq.player = 0; sq.key = 'returning';
         if (driver && ['respond', 'pursue'].includes(driver.ai!.task)) setTask(driver, 'drive');
         v.siren = false;
       }
+      if (u.kind === 'rounds' && !u.returning && runStop(w, u, v, alive[0])) continue;
       for (const p of alive) if (!p.vehicle && (p.ai!.task !== 'return' || p.ai!.target !== v.id))
         setTask(p, 'return', v.id);
       if (!driver || alive.some(p => p.vehicle !== v.id)) {
@@ -204,6 +215,9 @@ export class StationFleet {
           this.standDown(u, sq, v, true); continue;
         }
         v.serviceGoal = { ...goal, returning: true, bay };
+      } else if (u.kind === 'rounds') {
+        const kerb = u.beat[u.waypoint];
+        if (kerb) v.serviceGoal = { ...kerb, stop: true };
       } else if (u.beat.length) {
         if (distance(v.body, u.beat[u.waypoint]) < 28) u.waypoint = (u.waypoint + 1) % u.beat.length;
         v.serviceGoal = u.beat[u.waypoint];

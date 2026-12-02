@@ -41,6 +41,9 @@ export const PEDS: PedArchetype[] = [
   { ...base, id: 'worker', name: 'Laborer', behaviour: 'civilian', faction: 'civ', courage: 0.35, hp: 120,
     loadout: [{ weapon: 'bat', chance: 0.25, ammo: 0 }],
     look: { skin: SKIN, top: ['#d9661b', '#e3b30c', '#5c7fa3'], bottom: ['#25324a', '#3a3a3a'], hat: ['#e3b30c', '#f2f2ee'], hatChance: 0.8 } },
+  // Swiftbox's delivery drivers: navy polo and cap, the van's orange (only the depot hires them).
+  { ...base, id: 'courier', name: 'Swiftbox courier', behaviour: 'civilian', faction: 'civ', courage: 0.2, cash: [10, 80],
+    look: { skin: SKIN, top: ['#1f2f4f'], bottom: ['#3a3a3a', '#25324a'], hat: ['#f08a24'], hatChance: 0.7 } },
   { ...base, id: 'tourist', name: 'Tourist', behaviour: 'civilian', faction: 'civ', cash: [80, 300],
     look: { skin: SKIN, top: ['#f28fb0', '#7fd1e8', '#ffffff'], bottom: ['#e8e2d0', '#5c7fa3'], hat: ['#ffffff', '#7fd1e8'], hatChance: 0.6 } },
 

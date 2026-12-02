@@ -104,7 +104,8 @@ export interface Vehicle {
   recoveryPose?: { x: number; y: number; angle: number }; // Next low-speed manoeuvre step.
   publicService?: boolean;
   stationLot?: number;
-  serviceGoal?: {x: number; y: number; returning?: boolean; bay?: {x:number;y:number;angle:number}};
+  /** Where a service vehicle's headed; `stop`: pulling up there at the kerb (a delivery). */
+  serviceGoal?: {x: number; y: number; returning?: boolean; stop?: boolean; bay?: {x:number;y:number;angle:number}};
   serviceParked?: boolean;
   waitingForCrew?: boolean;
   recoveryDriver?: number;

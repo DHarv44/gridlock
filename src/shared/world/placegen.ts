@@ -82,7 +82,8 @@ export class PlaceBuilder {
         const b = l.building.rect, ns = l.front === Dir.N || l.front === Dir.S;
         return (ns ? rectW(b) : rectH(b)) >= plan.w + 0.6 && (ns ? rectH(b) : rectW(b)) >= plan.d + 0.6;
       };
-      const want = (l: Lot) => zones.has(l.zone) && this.free(l) && fits(l)
+      // A campus service takes the shed laid out for it (world/campus.ts); nothing else does.
+      const want = (l: Lot) => spec.campus ? l.campus === si && this.free(l) : zones.has(l.zone) && this.free(l) && l.campus === undefined && fits(l)
         && (t.site === 'compound' ? l.use === 'pad' : t.site === 'clearing' ? l.use === 'building' && l.front >= 0
           : t.site === 'forecourt' ? l.use === 'building' && l.front >= 0 && frontDepth(l) >= GAS_MIN_DEPTH && frontage(l) >= GAS_MIN_FRONTAGE
           : l.use === 'building' && l.front >= 0 && (!t.pad || frontDepth(l) >= PAD_DEPTH + 12));
@@ -115,7 +116,7 @@ export class PlaceBuilder {
     PROPERTIES.forEach((spec, pi) => {
       const zones = new Set(spec.zones.map(zoneIndex));
       const houses = spec.zones.every((z) => ZONES[zoneIndex(z)].layout === 'houses');
-      const want = (l: Lot) => zones.has(l.zone) && this.free(l) && !!l.building && l.front >= 0
+      const want = (l: Lot) => zones.has(l.zone) && this.free(l) && l.campus === undefined && !!l.building && l.front >= 0
         && (houses ? l.use === 'yard' : l.use === 'building');
       for (const lot of this.choose(want, spec.count, 90)) {
         lot.property = pi;
