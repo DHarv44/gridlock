@@ -21,6 +21,7 @@ import { FACTIONS, HAIR, PEDS, SHOES, SKIN } from './peds';
 import { PROPERTIES, SERVICES } from './places';
 import { CARS_BY_MEANS, PROFESSIONS } from './professions';
 import { FIRMS } from './firms';
+import { ITEMS } from './items';
 import { RADIO, STUDIOS } from './radio';
 import { CHEATS } from './cheats';
 import { STREET_PROPS } from './streetProps';
@@ -52,6 +53,7 @@ export const BAYHAVEN: Universe = {
   professions: PROFESSIONS,
   carsByMeans: CARS_BY_MEANS,
   firms: FIRMS,
+  items: ITEMS,
   interiorPlans: INTERIOR_PLANS,
   missions: MISSIONS,
   modes: MODES,

@@ -160,6 +160,8 @@ export class Robberies {
     const c = w.peds.get(h.clerk);
     if (c && !c.dead && c.ai?.task === 'surrender') setTask(c, 'cower', 0, c.body.x, c.body.y);
     const pl = w.players.get(h.player);
+    // Cleaned out: whatever else was kept with the money comes over the counter too.
+    if (why === 'empty' && h.taken > 0) w.onLoot('safe', i.counter.x, i.counter.y);
     if (pl && h.taken > 0) {
       const note = why === 'empty' ? "That's all of it" : why === 'lost' ? 'You let them go' : "It's over";
       w.notify('money', `${note}: +${$(h.taken)}`, pl);

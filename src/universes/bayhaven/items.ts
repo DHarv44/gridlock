@@ -1,0 +1,35 @@
+// What you can carry in Bayhaven: food and first aid from the kiosks, diners, stores and hospitals;
+// tools for cars; the goods people carry and keep in their trunks and safes, which the salvage yards
+// fence; and the things the police take off you.
+import type { ItemSpec } from '../../shared/packs/types';
+
+const SNACKS = ['verb:gas', 'property:corner_store'];
+
+export const ITEMS: ItemSpec[] = [
+  // Food: a little health back.
+  { id: 'candy', name: 'Candy bar', weight: 0.1, use: { heal: 8 }, sold: SNACKS, price: 3, found: { body: 4, street: 3, trunk: 1 } },
+  { id: 'soda', name: 'Can of soda', weight: 0.4, use: { heal: 6 }, sold: [...SNACKS, 'property:diner'], price: 2, found: { street: 3, trunk: 2 } },
+  { id: 'coffee', name: 'Coffee to go', weight: 0.4, use: { heal: 10 }, sold: ['verb:gas', 'property:diner'], price: 3, found: { street: 1 } },
+  { id: 'sandwich', name: 'Sandwich', weight: 0.3, use: { heal: 20 }, sold: ['property:corner_store', 'property:diner'], price: 7, found: { body: 1, street: 2 } },
+  { id: 'burger', name: 'Burger meal', weight: 0.6, use: { heal: 32 }, sold: ['property:diner'], price: 12 },
+  // First aid.
+  { id: 'bandages', name: 'Bandages', weight: 0.2, use: { heal: 25 }, sold: ['verb:hospital', 'property:corner_store'], price: 40, found: { body: 1, trunk: 2 } },
+  { id: 'painkillers', name: 'Painkillers', weight: 0.1, use: { heal: 15 }, sold: ['verb:hospital', 'verb:gas'], price: 25, found: { body: 2, street: 1 } },
+  { id: 'medkit', name: 'First-aid kit', weight: 1.2, use: { heal: 70 }, sold: ['verb:hospital'], price: 150, found: { trunk: 2, safe: 1 } },
+  // For cars: patch one up, or get into its trunk.
+  { id: 'tape', name: 'Duct tape', weight: 0.3, use: { repair: 0.08 }, sold: SNACKS, price: 8, found: { trunk: 3 } },
+  { id: 'toolkit', name: 'Toolkit', weight: 3, use: { repair: 0.35 }, sold: ['verb:gas', 'verb:chopshop'], price: 250, found: { trunk: 3 } },
+  { id: 'crowbar', name: 'Crowbar', weight: 2.5, use: { open: 'force' }, sold: ['verb:chopshop'], price: 60, found: { trunk: 2, street: 1 } },
+  { id: 'lockpicks', name: 'Lock picks', weight: 0.1, use: { open: 'pick', breaks: 0.25 }, sold: ['verb:chopshop'], price: 180, contraband: true, found: { body: 1, trunk: 1 } },
+  { id: 'carkey', name: 'Car key', weight: 0.05, key: true },
+  // What people carry and keep: worth something to a fence.
+  { id: 'phone', name: 'Smartphone', weight: 0.2, value: 90, found: { body: 5, trunk: 1, street: 1 } },
+  { id: 'watch', name: 'Wristwatch', weight: 0.1, value: 120, found: { body: 3, safe: 1 } },
+  { id: 'chain', name: 'Gold chain', weight: 0.1, value: 250, found: { body: 1, safe: 2 } },
+  { id: 'wallet', name: 'Credit cards', weight: 0.05, value: 150, contraband: true, found: { body: 3 } },
+  { id: 'laptop', name: 'Laptop', weight: 2.4, value: 300, found: { trunk: 3, safe: 1 } },
+  { id: 'camera', name: 'Camera', weight: 0.9, value: 200, found: { trunk: 2 } },
+  { id: 'jewellery', name: 'Jewellery box', weight: 0.6, value: 650, found: { safe: 3, trunk: 1 } },
+  { id: 'goldbar', name: 'Gold bar', weight: 1, value: 2500, found: { safe: 1 } },
+  { id: 'weed', name: 'Bag of weed', weight: 0.1, value: 80, contraband: true, found: { body: 2, trunk: 1, street: 1 } },
+];

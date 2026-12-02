@@ -48,9 +48,11 @@ export function killPed(w: World, v: Ped, killer: Ped | null, byVehicle = false)
   const cash = v.player ? Math.floor(v.player.cash * RULES.deathCashLoss) : v.cash;
   if (v.player) v.player.cash -= cash;
   else v.cash = 0;
-  if (cash > 0) dropPickup(w, PK.cash, pos.x + rand(w), pos.y + rand(w), cash, -1);
+  const dropped: number[] = [];
+  if (cash > 0) dropped.push(dropPickup(w, PK.cash, pos.x + rand(w), pos.y + rand(w), cash, -1));
   const best = [...v.weapons].reverse().find((h) => h.w !== UNARMED && (h.ammo + h.clip > 0 || WEAPONS[h.w].clip === 0));
-  if (best) dropPickup(w, PK.weapon, pos.x + rand(w), pos.y + rand(w), Math.max(best.ammo + best.clip, 0), best.w);
+  if (best) dropped.push(dropPickup(w, PK.weapon, pos.x + rand(w), pos.y + rand(w), Math.max(best.ammo + best.clip, 0), best.w));
+  w.onBody(v, pos.x, pos.y, dropped.filter((id) => id > 0));
 
   const kp = killer?.player;
   if (kp && killer!.id !== v.id) {
@@ -73,10 +75,12 @@ export function killPed(w: World, v: Ped, killer: Ped | null, byVehicle = false)
 
 const rand = (w: World) => w.rng.range(-0.8, 0.8);
 
-export function dropPickup(w: World, type: number, x: number, y: number, value: number, weapon: number): void {
-  if (w.map.isWater(x, y)) return;
+/** The pickup's id, or 0 when it fell in the water. */
+export function dropPickup(w: World, type: number, x: number, y: number, value: number, weapon: number): number {
+  if (w.map.isWater(x, y)) return 0;
   const id = w.id();
   w.pickups.set(id, { id, kind: 'pickup', type, x, y, value, weapon, life: 90 });
+  return id;
 }
 
 /** Which side of the vehicle faces a point: 0 front, 1 rear, 2 left, 3 right. */

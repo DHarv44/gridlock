@@ -1,8 +1,9 @@
 // What each place's pane offers. Content comes from the packs; this only maps verbs to rows.
 import { counterClosed } from '../../shared/shopHours';
 import { FACTIONS, GANGS, PROPERTIES, RESPECT, RULES, SERVICES, VEHICLES, WEAPONS, vehicleIndex, weaponIndex } from '../../shared/packs';
-import { type BuyKind, Mode, type Profile, type YouState } from '../../shared/protocol';
+import { type BagView, type BuyKind, Mode, type Profile, type YouState } from '../../shared/protocol';
 import type { Place } from '../../shared/world/cityTypes';
+import { fenceRows, shopRows } from './itemRows';
 import type { PaneContent, PaneRow } from './pane';
 
 export type Buy = (kind: BuyKind, id: string, place: number) => void;
@@ -33,7 +34,7 @@ function liftContent(place: Place, buy: Buy): PaneContent {
   return { title: place.name, rows };
 }
 
-export function serviceContent(place: Place, you: YouState, buy: Buy, minute: number): PaneContent {
+export function serviceContent(place: Place, you: YouState, buy: Buy, minute: number, bag: BagView | null = null): PaneContent {
   const service = SERVICES[place.spec];
   const closed = service?.verb === place.verb && counterClosed(service.counterHours, minute);
   if (closed) return { title: place.name, subtitle: closed, rows: [] };
@@ -76,9 +77,11 @@ export function serviceContent(place: Place, you: YouState, buy: Buy, minute: nu
         ? { name: `Sell this ${VEHICLES[you.vt].name}`, sub: 'Cash for stolen vehicles, paid by condition', price: `~${$(Math.round(VEHICLES[you.vt].price * RULES.chopValue * Math.max(0.2, you.vhp)))}`, onClick: () => buy('chop', '', place.id) }
         : { name: 'Bring us a vehicle', disabled: true });
       break;
-    default:
-      rows.push({ name: 'Nothing for sale here', disabled: true });
   }
+  // Items for your bag, and a fence for your goods (packs ITEMS, RULES.fenceAt).
+  const tag = `verb:${spec.verb}`;
+  rows.push(...shopRows(tag, you, bag, (k, id) => buy(k, id, place.id), 'item'), ...fenceRows(tag, bag, (k, id) => buy(k, id, place.id)));
+  if (!rows.length) rows.push({ name: 'Nothing for sale here', disabled: true });
   return { title: place.name, rows };
 }
 
@@ -107,10 +110,11 @@ function businessRows(place: Place, you: YouState, profile: Profile, buy: Buy): 
   return rows;
 }
 
-export function propertyContent(place: Place, you: YouState, profile: Profile, owner: string | null, buy: Buy): PaneContent {
+export function propertyContent(place: Place, you: YouState, profile: Profile, owner: string | null, buy: Buy, bag: BagView | null = null, minute = 0): PaneContent {
   const spec = PROPERTIES[place.spec];
   const mine = profile.owned.includes(place.id);
-  const rows: PaneRow[] = [];
+  // Its counter's stock first, whoever owns it, while it's open.
+  const rows: PaneRow[] = counterClosed(spec.counterHours, minute) ? [] : shopRows(`property:${spec.id}`, you, bag, (k, id) => buy(k, id, place.id), 'goods');
   const info = spec.kind === 'home'
     ? `Home · garage for ${spec.garage} · respawn point`
     : `Business · earns ${$(spec.income)} every game hour`;

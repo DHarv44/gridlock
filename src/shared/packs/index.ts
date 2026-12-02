@@ -9,11 +9,11 @@ import { installWorld } from '../world/worldSpec';
 import { DEFAULT_RESPECT, DEFAULT_RULES, type Respect, type Rules } from './defaults';
 import type {
   Behaviour, CrimeKind, CrimeSpec, DistrictSpec, FactionSpec, FixtureSpec, FriendSpec, GameMode, InteriorLayout, InteriorPlan, MissionSpec, PedArchetype, TableSpec, VenueSpec,
-  FirmSpec, ProfessionSpec, PropertySpec, RadioStation, RoleCrew, WeightedId, ServiceCall, ServiceSpec, StreetPropSpec, StudioSpec, Universe, VehicleSpec, WantedLevel, WeaponPart, WeaponSpec, ZoneSpec,
+  FirmSpec, ItemSpec, ProfessionSpec, PropertySpec, RadioStation, RoleCrew, WeightedId, ServiceCall, ServiceSpec, StreetPropSpec, StudioSpec, Universe, VehicleSpec, WantedLevel, WeaponPart, WeaponSpec, ZoneSpec,
 } from './types';
 
 export { CALLERS, CALLS, type Caller, type CallSituation, cleanVoice, MENTOR_CALLER, MENTOR_REMINDER_DISMISSED, namedClip, PEOPLE_CONTACTS, DEFAULT_VOICE, GANG_CALLERS, genderOf, PLAYER_LINES, PLAYER_SAYS, PLAYER_VOICES, type PlayerSituation, type Turn, type Voice, VOICE_SAMPLE, WELCOME_CALLER, YOU, youLineId } from './calls';
-export { CHARACTER_LOOKS, type CharacterLast, type CharacterProgress, type CharacterSave, type CharLook, cleanLook, cleanName, DEFAULT_LOOK, LOOK_PARTS, type LookPart, MAX_CHARACTERS, NAME_PARTS } from './characters';
+export { CHARACTER_LOOKS, type CharacterLast, type CharacterProgress, type CharacterSave, type CharLook, cleanLook, cleanName, DEFAULT_LOOK, LOOK_PARTS, type LookPart, MAX_CHARACTERS, NAME_PARTS, type SavedStack } from './characters';
 export type { Respect, Rules } from './defaults';
 export type * from './types';
 
@@ -63,6 +63,8 @@ export const FRIENDS: FriendSpec[] = [];
 export const PROFESSIONS: ProfessionSpec[] = [];
 export const CARS_BY_MEANS: WeightedId[][] = [];
 export const FIRMS: FirmSpec[] = [];
+/** Things you can carry (server game/items); index order is the wire format of pickups. */
+export const ITEMS: ItemSpec[] = [];
 /** Factions with respect, phones and missions. */
 export const GANGS: string[] = [];
 /** Archetype used for player avatars (the one whose behaviour is 'player'). */
@@ -73,6 +75,7 @@ export let UNARMED = -1;
 const INDEX = {
   weapon: new Map<string, number>(), vehicle: new Map<string, number>(), ped: new Map<string, number>(), zone: new Map<string, number>(),
   faction: new Map<string, number>(), service: new Map<string, number>(), property: new Map<string, number>(),
+  item: new Map<string, number>(),
 };
 const LAWFUL_FACTIONS = new Set<string>();
 const WITNESS_FACTIONS = new Set<string>();
@@ -118,6 +121,8 @@ export function installUniverse(u: Universe): void {
   refill(FIXTURES, u.fixtures ?? []);
   refill(TABLES, u.tables ?? []); refill(VENUES, u.venues ?? []); refill(FRIENDS, u.friends ?? []);
   refill(PROFESSIONS, u.professions ?? []); refill(CARS_BY_MEANS, u.carsByMeans ?? []); refill(FIRMS, u.firms ?? []);
+  refill(ITEMS, u.items ?? []);
+  reindex(INDEX.item, ITEMS, 'item');
   reindex(INDEX.weapon, WEAPONS, 'weapon'); reindex(INDEX.vehicle, VEHICLES, 'vehicle'); reindex(INDEX.ped, PEDS, 'ped');
   reindex(INDEX.zone, ZONES, 'zone'); reindex(INDEX.faction, FACTIONS, 'faction'); reindex(INDEX.service, SERVICES, 'service');
   reindex(INDEX.property, PROPERTIES, 'property');
@@ -145,6 +150,8 @@ export const zoneIndex = lookup(INDEX.zone, 'zone');
 export const factionIndex = lookup(INDEX.faction, 'faction');
 export const serviceIndex = lookup(INDEX.service, 'service');
 export const propertyIndex = lookup(INDEX.property, 'property');
+/** An item's index, or -1 for one this universe doesn't have (a saved bag from an older pack). */
+export const itemIndex = (id: string): number => INDEX.item.get(id) ?? -1;
 
 export const weapon = (id: string): WeaponSpec => WEAPONS[weaponIndex(id)];
 export const vehicle = (id: string): VehicleSpec => VEHICLES[vehicleIndex(id)];

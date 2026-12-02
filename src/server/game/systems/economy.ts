@@ -96,7 +96,7 @@ export class Economy {
       const pos = w.pedPos(p);
       const reach = p.vehicle ? 3 : 1.4;
       for (const pk of w.pickups.values()) {
-        if (Math.abs(pk.x - pos.x) > reach || Math.abs(pk.y - pos.y) > reach) continue;
+        if (pk.type === PK.item || Math.abs(pk.x - pos.x) > reach || Math.abs(pk.y - pos.y) > reach) continue; // items: game/items
         if (pk.type === PK.cash) shareCash(w, pl, p.vehicle, pk.value);
         else if (pk.type === PK.frenzy) {
           if (p.vehicle || pl.mission) continue;

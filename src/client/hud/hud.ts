@@ -1,6 +1,6 @@
 // In-game HUD (DOM overlay): money, wanted stars, health/armour, weapon, radar, feeds, chat.
 import { VEHICLES, WEAPONS } from '../../shared/packs';
-import { Mode, type PlayerInfo, type YouState } from '../../shared/protocol';
+import { type BagView, Mode, type PlayerInfo, type YouState } from '../../shared/protocol';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', parent?: HTMLElement): HTMLElementTagNameMap[K] => {
   const e = document.createElement(tag);
@@ -19,6 +19,8 @@ export class Hud {
   private weapon: HTMLElement;
   private ammo: HTMLElement;
   private veh: HTMLElement;
+  /** What's in your bag: how many things, how full (server game/items). */
+  private bagEl: HTMLElement;
   private hp: HTMLElement;
   private ar: HTMLElement;
   private feed: HTMLElement;
@@ -50,6 +52,8 @@ export class Hud {
     this.weapon = el('div', 'hud-weapon', br);
     this.ammo = el('div', 'hud-ammo', br);
     this.veh = el('div', 'hud-veh', br);
+    this.bagEl = el('div', 'hud-bag', br);
+    this.bagEl.hidden = true;
     const bl = el('div', 'hud-bl', this.root);
     const mapWrap = el('div', 'hud-map', bl);
     this.radar = el('canvas', '', mapWrap);
@@ -78,6 +82,12 @@ export class Hud {
     if (this.last.get(key) === value) return;
     this.last.set(key, value);
     apply(value);
+  }
+
+  setBag(b: BagView): void {
+    const count = b.items.reduce((n, r) => n + r.n, 0);
+    this.put('bag', count ? `Bag ${count} · ${b.kg}/${b.cap} kg${b.offer ? ' · offer' : ''}` : '', (v) => { this.bagEl.textContent = v; this.bagEl.hidden = !v; });
+    this.bagEl.classList.toggle('full', b.kg >= b.cap - 0.05);
   }
 
   update(you: YouState, clock: string, seen: boolean): void {

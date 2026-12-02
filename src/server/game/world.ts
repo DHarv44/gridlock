@@ -47,6 +47,12 @@ export class World {
   onHurt: (victim: Ped, attacker: Ped) => void = () => {};
   /** A felony went on a player's record. */
   onFelony: (pl: Player) => void = () => {};
+  /** Someone died here: what they carried falls out (game/items). */
+  onBody: (victim: Ped, x: number, y: number, dropped: number[]) => void = () => {};
+  /** A player was busted (the police take what they shouldn't have: game/items). */
+  onBusted: (pl: Player) => void = () => {};
+  /** A till, safe or vault emptied at (x, y): what else was in it (game/items). */
+  onLoot: (source: import('../../shared/packs/types').LootSource, x: number, y: number) => void = () => {};
   /** Something blew up (bank vault doors care). */
   onExplosion: (x: number, y: number, radius: number, attackerId: number) => void = () => {};
   /** Adds money to a player (counts toward money-race rounds). */

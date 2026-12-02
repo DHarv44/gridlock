@@ -6,11 +6,12 @@
 import { CALLERS, FACTIONS, GANG_CALLERS, GANGS, RESPECT } from '../../shared/packs';
 import type { S2C, YouState } from '../../shared/protocol';
 import type { NavCmd } from '../game/input';
+import { BagApp, type ItemSend } from './phoneBag';
 import { firmsApp, homesApp } from './phoneMarket';
 import { Keypad } from './phoneKeypad';
 import type { SnotifyApp } from './snotify';
 
-type Screen = 'home' | 'contacts' | 'messages' | 'read' | 'voicemail' | 'bank' | 'homes' | 'firms' | 'keypad' | 'snotify' | 'ring' | 'talk';
+type Screen = 'home' | 'contacts' | 'messages' | 'read' | 'voicemail' | 'bank' | 'bag' | 'homes' | 'firms' | 'keypad' | 'snotify' | 'ring' | 'talk';
 export interface Text { from: string; body: string; read: boolean; at: string }
 type Parts = [string, string, number][];
 interface Voicemail { from: string; parts: Parts; heard: boolean; at: string }
@@ -20,6 +21,7 @@ const APPS: { id: Screen; label: string; glyph: string }[] = [
   { id: 'messages', label: 'Messages', glyph: '✉' },
   { id: 'voicemail', label: 'Voicemail', glyph: '◉' },
   { id: 'bank', label: 'Bank', glyph: '$' },
+  { id: 'bag', label: 'Bag', glyph: '▤' },
   { id: 'homes', label: 'Homes', glyph: '⌂' },
   { id: 'firms', label: 'Business', glyph: '▦' },
   { id: 'keypad', label: 'Keypad', glyph: '#' },
@@ -51,12 +53,15 @@ export class Phone {
   private keys = (e: KeyboardEvent) => this.onKey(e);
   /** Sends answer / decline / dial to the server; `ring` plays the ringtone. */
   send: (m: { t: 'call'; accept: boolean } | { t: 'dial'; gang: string } | { t: 'cheat'; number: string } | { t: 'home'; op: 'buy' | 'sell'; id: number }
-    | { t: 'firm'; op: 'list' | 'buy' | 'sell'; id?: number }) => void = () => {};
+    | { t: 'firm'; op: 'list' | 'buy' | 'sell'; id?: number } | Parameters<ItemSend>[0]) => void = () => {};
   private keypad = new Keypad();
   /** The housing market and firms (hud/phoneMarket.ts); their `mark` is set by the game. */
   readonly homes = homesApp((m) => this.send(m));
   readonly firms = firmsApp((m) => this.send(m));
-  private market() { return this.screen === 'homes' ? this.homes : this.screen === 'firms' ? this.firms : null; }
+  /** Your bag (hud/phoneBag.ts). */
+  readonly bag = new BagApp((m) => this.send(m));
+  /** The app on screen that runs itself (nav and draw). */
+  private market() { return this.screen === 'homes' ? this.homes : this.screen === 'firms' ? this.firms : this.screen === 'bag' ? this.bag : null; }
   /** The music app (hud/snotify.ts), set by the game. */
   snotify: SnotifyApp | null = null;
   ring: () => void = () => {};
@@ -135,6 +140,7 @@ export class Phone {
     }
     if (m.t === 'homes') { this.homes.setList(m.list); if (this.isOpen && this.screen === 'homes') this.draw(); return true; }
     if (m.t === 'firms') { this.firms.setList(m.list); if (this.isOpen && this.screen === 'firms') this.draw(); return true; }
+    if (m.t === 'bag') { this.bag.set(m); if (this.isOpen && this.screen === 'bag') this.draw(); return false; }
     if (m.t === 'people') { this.people = m.ids; if (this.isOpen && this.screen === 'contacts') this.draw(); return true; }
     if (m.t === 'voicemail') {
       this.voicemails.unshift({ from: m.from, parts: m.parts, heard: false, at: this.clock });
@@ -209,6 +215,7 @@ export class Phone {
     if (s === 'read') this.texts[this.reading].read = true;
     if (s === 'snotify') this.snotify?.reset();
     if (s === 'homes') this.homes.reset();
+    if (s === 'bag') this.bag.reset();
     if (s === 'firms') { this.firms.reset(); this.send({ t: 'firm', op: 'list' }); }
     this.draw();
   }
@@ -338,7 +345,7 @@ export class Phone {
     } else if (s === 'bank') {
       const y = this.you;
       box.innerHTML = `${head('Harbor Trust')}<div class="ph-balance"><small>Bank balance</small><b>${$(y?.bank ?? 0)}</b></div><div class="ph-balance"><small>Cash on you</small><b>${$(y?.cash ?? 0)}</b></div><p class="ph-empty">Deposit at any ATM or bank. Banked money is safe if you die or get busted.</p>`;
-    } else if (s === 'homes' || s === 'firms') {
+    } else if (s === 'homes' || s === 'firms' || s === 'bag') {
       this.market()!.draw(box, () => this.draw());
     } else if (s === 'keypad') {
       this.keypad.draw(box, () => this.draw());

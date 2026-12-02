@@ -41,6 +41,8 @@ export class Vaults {
     }
     // The cash waits for whoever gets there (pickups normally fade in 90 s).
     for (const pk of w.pickups.values()) if (pk.type === PK.cash && v.cash.some((c) => Math.abs(c.x - pk.x) < 0.01 && Math.abs(c.y - pk.y) < 0.01)) pk.life = RULES.vaultReset;
+    // The deposit boxes: what else the bank kept (game/items).
+    for (const c of v.cash.slice(0, 2)) w.onLoot('safe', c.x + 0.6, c.y + 0.6);
     const robber = w.peds.get(attackerId);
     if (robber?.player) {
       crime(w, robber, 'bankRobbery', v.door.x0, v.door.y0);

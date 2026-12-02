@@ -81,6 +81,19 @@ export const DEFAULT_RULES = {
   firmMinPrice: 15000,
   firmSellBack: 0.8,
   firmUnpaidQuit: 0.34,
+  // The bag (server game/items): what it holds (kg) and what a property's stash holds; how long a
+  // dropped item lies there (s); where goods are fenced (workplace tags); what turns up where (the
+  // chance there's anything at all, and the most items); how many items lie about near each player;
+  // how often a resident who drives has the car's key on them. What falls off a dead player (bag,
+  // cash, gun) lies there for `graveLife` s, marked on their map.
+  bagCapacity: 12,
+  stashCapacity: 150,
+  itemPickupLife: 180,
+  graveLife: 600,
+  fenceAt: ['verb:chopshop'] as string[],
+  loot: { body: [0.45, 2], trunk: [0.85, 3], safe: [1, 2], street: [1, 1] } as Record<'body' | 'trunk' | 'safe' | 'street', [number, number]>,
+  streetItems: 4,
+  carKeyChance: 0.6,
   // The bank job: blow the vault door; it pays out in cash piles, the alarm brings the law.
   vaultCash: [2500, 4000] as [number, number], // per pile (six piles)
   vaultWanted: 4,            // the alarm puts the robber on at least this many stars

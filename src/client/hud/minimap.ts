@@ -10,6 +10,7 @@ import type { Blip } from '../game/jobs';
 import { CARD_ICON } from './cardMarks';
 import type { Pt } from '../game/route';
 import type { Mark } from '../game/waypoint';
+import { graveMark } from './graveIcon';
 import { MAP_COLORS, bakeCityMap } from './mapArt';
 import { drawGlyph } from './mapGlyphs';
 import { phoneBlip } from './phoneIcon';
@@ -124,6 +125,7 @@ export class Minimap {
     }
     for (const m of marks) {
       const [px, py] = clampEdge(...to(m.point.x, m.point.y));
+      if (m.grave) { graveMark(ctx, px, py); continue; }
       ctx.fillStyle = m.color; ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(px, py, 2.2, 0, Math.PI * 2); ctx.fill();

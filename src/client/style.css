@@ -293,6 +293,8 @@ button.danger { background: #8a2420; border-color: #8a2420; }
 .hud-ammo small { font-size: 18px; color: var(--dim); }
 .hud-veh { margin-top: 8px; font-size: 15px; color: var(--dim); text-shadow: 0 1px 2px #000; }
 .hud-veh .bar { margin-top: 4px; margin-left: auto; width: 160px; }
+.hud-bag { margin-top: 6px; font-size: 13px; color: var(--dim); text-shadow: 0 1px 2px #000; letter-spacing: .04em; }
+.hud-bag.full { color: var(--accent); }
 
 .hud-bl { position: absolute; left: 22px; bottom: 20px; display: flex; flex-direction: column; gap: 6px; }
 .hud-map { width: 220px; height: 220px; border-radius: 50%; overflow: hidden; border: 2px solid rgba(255,255,255,0.15); box-shadow: 0 4px 18px rgba(0,0,0,0.6); background: #10151a; }

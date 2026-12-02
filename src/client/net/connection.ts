@@ -25,6 +25,9 @@ export class Connection {
       const m = JSON.parse(ev.data as string) as S2C;
       if (m.t === 'save') saveProgress(m.id, m.p);
       if (m.t === 'pong') this.rtt = this.rtt ? this.rtt * 0.7 + (performance.now() - m.ts) * 0.3 : performance.now() - m.ts;
+      // Between the lobby letting go (on 'welcome') and the game listening, the joining messages wait
+      // (and anything after them, so they're handled in order).
+      if (!this.handlers.size || this.held.length) { this.held.push(m); return; }
       for (const h of this.handlers) h(m);
     };
     this.ws.onclose = () => {
@@ -36,8 +39,20 @@ export class Connection {
 
   on(fn: (m: S2C) => void): () => void {
     this.handlers.add(fn);
+    // Once the listener's done setting up (it may subscribe from its constructor).
+    if (this.held.length) queueMicrotask(() => this.flush());
     return () => this.handlers.delete(fn);
   }
+
+  private flush(): void {
+    while (this.held.length && this.handlers.size) {
+      const m = this.held.shift()!;
+      for (const h of this.handlers) h(m);
+    }
+  }
+
+  /** Messages that came while nothing was listening, for the next listener. */
+  private held: S2C[] = [];
 
   send(m: C2S): void {
     if (this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(m));

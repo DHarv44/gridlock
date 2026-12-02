@@ -20,10 +20,12 @@ export interface MovementTraits {
   handbrakeTurns?: boolean;
   /** Runs on a railway (systems/trains.ts moves it): no physics step, boarded only at a station. */
   rails?: boolean;
+  /** Has a trunk you can get into when it's parked (server game/items). */
+  trunk?: boolean;
 }
 
 export const MOVEMENTS: Record<Movement, MovementTraits> = {
-  wheels: { skids: true, handbrakeTurns: true },
+  wheels: { skids: true, handbrakeTurns: true, trunk: true },
   bike: { astride: true, handbrakeTurns: true },
   tracks: {},
   rotor: { flies: true },
@@ -33,6 +35,7 @@ export const MOVEMENTS: Record<Movement, MovementTraits> = {
 };
 
 export const onRails = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].rails === true;
+export const hasTrunk = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].trunk === true;
 
 export const onLegs = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].legs === true;
 export const astride = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].astride === true;

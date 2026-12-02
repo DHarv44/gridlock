@@ -749,6 +749,38 @@ export interface Universe {
   carsByMeans?: WeightedId[][];
   /** The businesses in the city's workplaces (server firms.ts): none, and nobody owns them. */
   firms?: FirmSpec[];
+  /** Things you can carry in your bag (server game/items): none, and the bag stays empty. */
+  items?: ItemSpec[];
+}
+
+/** Where things turn up: on a body, in a parked car's trunk, in a till or safe you empty, or lying
+ *  in the street. */
+export type LootSource = 'body' | 'trunk' | 'safe' | 'street';
+
+/** What using an item does (the engine's verbs). `heal`: hit points back. `repair`: this share of
+ *  a vehicle's health back, the one you're in or standing by. `open`: gets a parked car's trunk
+ *  open, picked quietly or forced (a crime if anyone sees), used up this often (`breaks`). */
+export type ItemUse = { heal: number } | { repair: number } | { open: 'pick' | 'force'; breaks?: number };
+
+/** Something you carry in your bag (server game/items): bought, found, looted, used, sold, traded. */
+export interface ItemSpec {
+  id: string;
+  name: string;
+  /** Kilograms: the bag holds RULES.bagCapacity. */
+  weight: number;
+  use?: ItemUse;
+  /** A vehicle's key: the engine makes one for a particular car (its VIN). It opens that car's
+   *  trunk, and taking that car isn't theft. */
+  key?: boolean;
+  /** Where it's sold, as workplace tags ('verb:<service verb>', 'property:<property id>'), and the price. */
+  sold?: string[];
+  price?: number;
+  /** What a fence (RULES.fenceAt) pays for one; nothing: nobody buys it. */
+  value?: number;
+  /** Taken off you when you're busted. */
+  contraband?: boolean;
+  /** How likely it is to turn up, by where things are found (relative weights). */
+  found?: Partial<Record<LootSource, number>>;
 }
 
 /** A kind of business that takes a suite in a workplace (server firms.ts): its staff are the

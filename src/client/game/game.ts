@@ -1,5 +1,5 @@
 // Client game: owns rendering, input, prediction and HUD for one connected session.
-import { type BuyKind, type InputMsg, Mode, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
+import { type BagView, type BuyKind, type InputMsg, Mode, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
 import { CityMap, generateCity } from '../../shared/world/city';
 import { formatGameTime } from '../../shared/gameTime';
 import { StaticWorld } from '../../shared/world/collision';
@@ -24,6 +24,7 @@ import { gunShop } from '../hud/gunShop';
 import { Showroom } from '../hud/showroom';
 import { verbOf } from '../../shared/verbs';
 import { OffscreenPlayers } from '../hud/offscreenPlayers';
+import { GRAVE_COLOR } from '../hud/graveIcon';
 import { ObjectivePointer } from '../hud/objectivePointer';
 import { Phone } from '../hud/phone';
 import { Talk } from '../hud/talk';
@@ -128,6 +129,8 @@ export class Game {
   private players: PlayerInfo[] = [];
   private owners = new Map<number, string>();
   private profile: Profile = { garage: [], owned: [] };
+  /** Your bag as the server last sent it (server game/items). */
+  private bag: BagView | null = null;
   private gameMinutes = 720;
   private seq = 0;
   private acc = 0;
@@ -313,7 +316,7 @@ export class Game {
         if (!this.interact.current) { this.input.pressEnter(); break; }
         if (!this.interact.current.property && verbOf(this.interact.current.place.verb)?.shop) { this.openShop(this.interact.current.place); break; } // shop counter (hud/showroom.ts)
         if (this.interact.current.place.verb === 'table') { this.openTable(this.interact.current.place.id); break; } // a card or casino table (hud/cardTable.ts)
-        if (this.you) this.interact.toggle(() => this.you!, () => this.profile, this.owners, (kind, id, place) => this.conn.send({ t: 'buy', kind, id, place }));
+        if (this.you) this.interact.toggle(() => this.you!, () => this.profile, this.owners, (kind, id, place) => this.conn.send({ t: 'buy', kind, id, place }), () => this.bag);
         break;
       case 'chat':
         if (this.chatting) return;
@@ -369,6 +372,7 @@ export class Game {
     if (this.jobs.onMessage(m) || this.phone.onMessage(m)) return;
     switch (m.t) {
       case 'perf': this.performancePanel.server(m.room); break;
+      case 'bag': this.bag = m; this.hud.setBag(m); break;
       case 'inspect':
         if (this.selected && m.id === this.selected.id && (m.kind ?? 'entity') === this.selected.kind) {
           this.inspector.show(m.info);
@@ -660,6 +664,7 @@ export class Game {
 
   /** Routes to riders' waypoints, by player id (re-planned as you go). */
   private mateRoutes = new Map<number, JobRoute>();
+  private graveRoute?: JobRoute;
 
   /** Waypoints to draw: yours, and those of the other players riding in your vehicle, each in its
    *  owner's colour with a road route from where you are. */
@@ -677,6 +682,11 @@ export class Game {
       seen.add(p.id);
     }
     for (const id of this.mateRoutes.keys()) if (!seen.has(id)) this.mateRoutes.delete(id);
+    // Where your things lie since you died.
+    const g = this.bag?.grave;
+    const gr = this.graveRoute ??= new JobRoute(this.map.city);
+    gr.update(g ? { x: g[0], y: g[1] } : null, from);
+    if (g) marks.push({ point: { x: g[0], y: g[1] }, route: gr.route, color: GRAVE_COLOR, grave: true });
     return marks;
   }
 

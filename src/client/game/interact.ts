@@ -1,8 +1,9 @@
 // Finds the shop/property the player is standing at and drives its pane.
 import { counterClosed, HOURS_LABEL } from '../../shared/shopHours';
 import { PROPERTIES, SERVICES } from '../../shared/packs';
-import { Mode, type Profile, type YouState } from '../../shared/protocol';
+import { type BagView, Mode, type Profile, type YouState } from '../../shared/protocol';
 import { VERBS, verbOf } from '../../shared/verbs';
+import { dealsIn } from '../hud/itemRows';
 import { atmsOf } from '../../shared/world/atms';
 import type { City, Place } from '../../shared/world/cityTypes';
 import type { Pane } from '../hud/pane';
@@ -54,7 +55,11 @@ export class Interact {
       if (!driving && driveUp && dPad < 5) d = dPad;
       if (d < bd) { bd = d; best = { place, property }; }
     };
-    for (const s of this.city.services) if (!VERBS[SERVICES[s.spec].verb].automatic) consider(s, false);
+    // A drive-in place also has a counter on foot when it sells items or fences goods (hud/itemRows.ts).
+    for (const s of this.city.services) {
+      const verb = SERVICES[s.spec].verb;
+      if (!VERBS[verb].automatic || (!driving && dealsIn(`verb:${verb}`))) consider(s, false);
+    }
     for (const p of this.city.properties) consider(p, true);
     for (const a of this.atms) consider(a, false);
     for (const l of this.lifts) if (Math.hypot(l.x - x, l.y - y) < 2.3) consider(l, false);
@@ -75,15 +80,15 @@ export class Interact {
     return profile.owned.includes(s.place.id) ? `${name} · yours` : `${name} · owned by ${owner}`;
   }
 
-  toggle(you: () => YouState, profile: () => Profile, owners: Map<number, string>, buy: Buy): void {
+  toggle(you: () => YouState, profile: () => Profile, owners: Map<number, string>, buy: Buy, bag: () => BagView | null): void {
     if (this.pane.isOpen && this.openSpot) { this.pane.close(); return; }
     const s = this.current;
     if (!s) return;
     this.openSpot = s;
     this.pane.onClose = () => { this.openSpot = null; };
     this.pane.open(() => s.property
-      ? propertyContent(s.place, you(), profile(), owners.get(s.place.id) ?? null, buy)
-      : serviceContent(s.place, you(), buy, this.minutes()));
+      ? propertyContent(s.place, you(), profile(), owners.get(s.place.id) ?? null, buy, bag(), this.minutes())
+      : serviceContent(s.place, you(), buy, this.minutes(), bag()));
   }
 
   /** Paint shop pad the menu last opened for; it opens once per visit, not again until you leave. */

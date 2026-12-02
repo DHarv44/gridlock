@@ -41,7 +41,7 @@ export class Waypoint {
 }
 
 /** A waypoint as the radar and map draw it: the point, the road route to it, whose colour. */
-export interface Mark { point: Pt; route: Pt[]; color: string }
+export interface Mark { point: Pt; route: Pt[]; color: string; /** Where your things lie since you died. */ grave?: boolean }
 
 /** The road route to a point that may move (the job objective: a mark driving off; a friend's
  *  waypoint), re-planned as you both move. It goes when the point does, not on arrival. */

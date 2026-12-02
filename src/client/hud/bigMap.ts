@@ -16,6 +16,7 @@ import { CARD_ICON, venueLabel } from './cardMarks';
 import type { Blip } from '../game/jobs';
 import type { Pt } from '../game/route';
 import type { Mark } from '../game/waypoint';
+import { graveMark } from './graveIcon';
 import { bakeCityMap } from './mapArt';
 import { drawGlyph } from './mapGlyphs';
 import { gamesAt, iconKey, STUDIO_GLYPH, studioKey } from './mapPlaces';
@@ -248,7 +249,10 @@ export class BigMap {
       ctx.setLineDash([12, 8]); ctx.lineWidth = 3.5; ctx.strokeStyle = color; ctx.stroke();
       ctx.setLineDash([]);
     }
-    for (const m of f.marks) { const [x, y] = this.toScreen(m.point.x, m.point.y); waypointPin(ctx, x, y, 1.3, m.color); }
+    for (const m of f.marks) {
+      const [x, y] = this.toScreen(m.point.x, m.point.y);
+      if (m.grave) graveMark(ctx, x, y, 1.5); else waypointPin(ctx, x, y, 1.3, m.color);
+    }
   }
 
   private properties(ctx: CanvasRenderingContext2D, f: MapFrame): void {

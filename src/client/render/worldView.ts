@@ -40,6 +40,9 @@ const crateDark = new THREE.MeshLambertMaterial({ color: '#1a1a1c' });
 const crateRed = new THREE.MeshBasicMaterial({ color: '#e0201c' });
 const cashMat = new THREE.MeshLambertMaterial({ color: '#3fae4a', emissive: '#0f3a12' });
 const gunMat = new THREE.MeshLambertMaterial({ color: '#4a4e54', emissive: '#202428' });
+/** Something for the bag (server game/items): a small canvas holdall. */
+const itemGeo = new THREE.BoxGeometry(0.42, 0.28, 0.3);
+const itemMat = new THREE.MeshLambertMaterial({ color: '#c9b48a', emissive: '#2e2618' });
 
 // Water first, then opaque hulls and their riders, then the bridge's depth pass.
 function setVesselOrder(root: THREE.Object3D, order: number): void {
@@ -429,7 +432,7 @@ export class WorldView {
     const type = e.data[2];
     if (type === PK.frenzy) { this.crate(e, o); return; }
     if (!o) {
-      o = new THREE.Mesh(pickupGeo, type === PK.cash ? cashMat : gunMat);
+      o = type === PK.item ? new THREE.Mesh(itemGeo, itemMat) : new THREE.Mesh(pickupGeo, type === PK.cash ? cashMat : gunMat);
       this.objs.set(e.id, o);
       this.scene.add(o);
     }
@@ -437,7 +440,7 @@ export class WorldView {
     o.position.set(g.x, 0.6 + Math.sin(this.time * 3 + e.id) * 0.15 + heightAt(e.x, e.y), g.y);
     o.visible = this.shows(g.f);
     o.rotation.y = this.time * 2 + e.id;
-    const col = type === PK.cash ? [0.3, 1, 0.4] : [1, 0.85, 0.4];
+    const col = type === PK.cash ? [0.3, 1, 0.4] : type === PK.item ? [0.95, 0.9, 0.75] : [1, 0.85, 0.4];
     this.fx.glow.put(e.x, e.y, 0.07, 2.4, 1, 0, col[0], col[1], col[2], 0.35);
   }
 

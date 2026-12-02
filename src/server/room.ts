@@ -38,6 +38,8 @@ import { HousingMarket, homeDoor } from './game/housing';
 import { FirmBook } from './game/firmBook';
 import { Feelings } from './game/feelings';
 import { LifeEvents } from './game/lifeEvents';
+import { Inventory } from './game/items/inventory';
+import { loadBag, saveBag } from './game/items/bag';
 import { inspectBuilding, inspectEntity } from './game/inspection';
 import { World } from './game/world';
 import type { CharacterSave } from '../shared/packs';
@@ -104,6 +106,9 @@ export class Room {
       this.housing.onChange = () => { this.sendHomes(); this.persist(); };
       this.life = new LifeEvents(w, this.census, this.pop.residents);
     }
+    this.items = new Inventory(w, save?.stashes);
+    this.items.stashes.housing = this.housing;
+    this.items.onChange = (pl) => this.sendSave(pl);
     this.feelings = new Feelings(w, this.census);
     w.onHurt = (victim, attacker) => this.feelings.hurt(victim, attacker);
     this.firms = new FirmBook(w, this.census, key => this.ownerName(key));
@@ -145,6 +150,8 @@ export class Room {
   readonly life?: LifeEvents;
   /** Residents' grudges and how they react to you (game/feelings.ts). */
   readonly feelings: Feelings;
+  /** Players' bags and stashes (game/items). */
+  readonly items: Inventory;
   readonly missions: Missions;
   readonly cell: Cell;
   readonly business: Business;
@@ -185,7 +192,7 @@ export class Room {
     const roomProf = this.profiles[key];
     const c = character;
     const prof: SavedProfile = c
-      ? { cash: c.cash, bank: c.bank, garage: c.garage, owned: roomProf?.owned ?? [], felonies: c.felonies, deaths: c.deaths, respect: c.respect, met: c.met }
+      ? { cash: c.cash, bank: c.bank, garage: c.garage, owned: roomProf?.owned ?? [], felonies: c.felonies, deaths: c.deaths, respect: c.respect, met: c.met, bag: c.bag }
       : roomProf ?? { cash: RULES.startCash, garage: [], owned: [], felonies: {}, deaths: 0 };
     const used = new Set([...w.players.values()].map((p) => p.color));
     const color = PLAYER_COLORS.find((c) => !used.has(c)) ?? PLAYER_COLORS[0];
@@ -195,7 +202,7 @@ export class Room {
       respawnT: 0, garage: [...prof.garage].filter((v) => v < VEHICLES.length), owned: [...this.econ.owners].filter(([, owner]) => owner === key).map(([id]) => id),
       garageCar: 0, ping: 0, send: (m) => conn.send(JSON.stringify(m)), sendRaw: (s) => conn.send(s),
       spawnCdT: 0, bustT: 0, lastPlace: -1, gunCrimeT: -9, seenCheckT: 0, sent: new Map(), snapCount: 0,
-      respect: { ...(prof.respect ?? {}) }, met: new Set(prof.met ?? []), mission: null, boothCd: new Map(), blownRun: 0, cell: newCell(w, prof.respect ?? {}), frags: 0, earned: 0, itTime: 0,
+      respect: { ...(prof.respect ?? {}) }, met: new Set(prof.met ?? []), bag: loadBag(prof.bag, RULES.bagCapacity), mission: null, boothCd: new Map(), blownRun: 0, cell: newCell(w, prof.respect ?? {}), frags: 0, earned: 0, itTime: 0,
       ...(character ? { character: { id: character.id }, look: character.look } : {}),
     };
     // Characters pick up where they left off (any room: it's the same city); others at the hospital.
@@ -210,6 +217,7 @@ export class Room {
     this.sendProfile(pl);
     this.sendOwners();
     this.sendHomes(pl);
+    this.items.send(pl, true);
     pl.send(this.rounds.modeMsg());
     pl.send({ t: 'gates', open: this.vaults.open() } satisfies S2C);
     this.furniture.sendTo(pl);
@@ -242,6 +250,7 @@ export class Room {
     const w = this.world;
     this.tables.leave(pl); // cashed out first, so it's saved
     this.storeProfile(pl);
+    this.items.forget(pl);
     this.missions.drop(pl);
     const p = w.peds.get(pl.pid);
     if (p) {
@@ -262,8 +271,10 @@ export class Room {
         for (const i of msg.i) if (Array.isArray(i) && i.length === 8 && i.every((n) => typeof n === 'number' && Number.isFinite(n))) pl.queue.push(sanitize(i));
         if (pl.queue.length > 30) pl.queue.splice(0, pl.queue.length - 30);
         break;
+      case 'item': this.items.handle(pl, msg); break;
       case 'buy': {
-        const err = this.econ.buy(pl, msg.kind, String(msg.id), Number(msg.place));
+        const items = msg.kind === 'item' || msg.kind === 'goods' || msg.kind === 'fence';
+        const err = (items ? this.items : this.econ).buy(pl, msg.kind, String(msg.id), Number(msg.place));
         if (err) pl.send({ t: 'msg', kind: 'warn', text: err } satisfies S2C);
         else this.sendProfile(pl);
         break;
@@ -433,7 +444,7 @@ export class Room {
   }
 
   private storeProfile(pl: Player): void {
-    this.profiles[pl.ownerKey] = { name: pl.name, cash: this.savedCash(pl), bank: pl.bank, garage: pl.garage, owned: pl.owned, felonies: pl.felonies, deaths: pl.deaths, respect: pl.respect, met: [...pl.met] };
+    this.profiles[pl.ownerKey] = { name: pl.name, cash: this.savedCash(pl), bank: pl.bank, garage: pl.garage, owned: pl.owned, felonies: pl.felonies, deaths: pl.deaths, respect: pl.respect, met: [...pl.met], bag: saveBag(pl.bag) };
     this.sendSave(pl);
   }
 
@@ -464,7 +475,7 @@ export class Room {
   persist(mark?: (phase: string) => void): void {
     this.pop.checkpoint();
     for (const pl of this.world.players.values()) this.storeProfile(pl);
-    const save: RoomSave = { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, owners: [...this.econ.owners.entries()], safes: [...this.business.safes.entries()], profiles: this.profiles };
+    const save: RoomSave = { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, owners: [...this.econ.owners.entries()], safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), profiles: this.profiles };
     mark?.('Save capture');
     saveRoom(this.code, save, mark);
   }
@@ -575,6 +586,7 @@ export class Room {
     this.pop.update(DT);
     mark?.('Population');
     this.econ.update();
+    this.items.update();
     this.housing?.update();
     this.firms.update();
     this.life?.update();

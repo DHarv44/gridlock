@@ -13,6 +13,7 @@ import { toggleHitch } from './hitching';
 import { reinIn } from './spook';
 import { steeringHealth } from './burnout';
 import { onAttacked } from '../ai/reactions';
+import { holdsKey } from '../items/bag';
 import { tickWeapon, tryFire } from '../combat/fire';
 import type { Ped, Player, Vehicle } from '../entities';
 import { freeSeat, giveWeapon, seatPed, shoreBeside, spawnPed, unseatPed } from '../factory';
@@ -200,7 +201,7 @@ function toggleVehicle(w: World, pl: Player, p: Ped): void {
       const o = sid ? w.peds.get(sid) : undefined;
       if (o && !o.player) { unseatPed(w, o, true); onAttacked(w, o, p); }
     }
-  } else if (v.owner !== pl.id && w.registry.get(v)?.owner !== 'player:' + pl.ownerKey && v.stolenBy !== pl.id) {
+  } else if (v.owner !== pl.id && w.registry.get(v)?.owner !== 'player:' + pl.ownerKey && v.stolenBy !== pl.id && !holdsKey(pl.bag, v.vin)) {
     crime(w, p, 'vehicleTheft', v.body.x, v.body.y);
   }
   if (v.owner !== pl.id) v.stolenBy = pl.id;
@@ -221,6 +222,7 @@ function bust(w: World, pl: Player, p: Ped): void {
   p.wi = 0;
   w.notify('kill', `${pl.name} got busted`);
   w.notify('warn', `Busted. Fine $${fine}, weapons confiscated.`, pl);
+  w.onBusted(pl);
 }
 
 /** Respawn at a hospital / owned home (death) or a precinct (busted). */

@@ -183,9 +183,15 @@ export interface Pickup {
   kind: 'pickup';
   type: number;             // PK.*
   x: number; y: number;
-  value: number;            // cash amount or ammo
-  weapon: number;
+  value: number;            // cash amount, ammo, or how many items
+  weapon: number;           // weapon index, or ITEMS index (PK.item)
   life: number;
+  /** An item pickup that's a car's key: the car (game/items). */
+  vin?: string;
+  /** Lying about in the street (game/items): counts toward the items kept near each player. */
+  street?: boolean;
+  /** Fell off a dead player (their owner key): kept longer, and marked on their map till it's gone. */
+  grave?: string;
 }
 
 export interface Fire {
@@ -266,6 +272,8 @@ export interface Player {
    *  whistle again (systems/mounts.ts). */
   mount?: number;
   callT?: number;
+  /** What they're carrying besides guns and cash (game/items). */
+  bag: import('./items/bag').Stack[];
   /** Character being played (absent for guests); its progress is sent back to the browser. */
   character?: { id: string };
   look?: CharLook;

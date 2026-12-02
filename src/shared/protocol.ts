@@ -4,7 +4,7 @@ import type { CharacterProgress, CharacterSave, CharLook } from './packs/charact
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 30;
+export const PROTOCOL_VERSION = 31;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
 export const FULL_SNAP_EVERY = 30;
 
@@ -24,8 +24,36 @@ export type InputMsg = [number, number, number, number, number, number, number, 
 
 /** `deposit` / `withdraw`: id is dollars or 'all'; place is a bank's service id, or -1 - an ATM's id. */
 /** `collect` / `payoff`: your business's safe, a crew at its door; `meet`: id is a gang, at your club. */
+/** `item` / `goods`: id is an item to buy at a service / a property's counter; `fence`: id is the bag
+ *  slot to sell, at a service that fences goods (server game/items). */
 export type BuyKind = 'weapon' | 'ammo' | 'armor' | 'heal' | 'vehicle' | 'property' | 'garage' | 'respray' | 'chop' | 'sell' | 'deposit' | 'withdraw'
-  | 'collect' | 'payoff' | 'meet' | 'floor';  // floor: id is the floor to ride to, place the interior index
+  | 'collect' | 'payoff' | 'meet' | 'floor'  // floor: id is the floor to ride to, place the interior index
+  | 'item' | 'goods' | 'fence';
+
+/** The bag (server game/items): `slot` is a row of your bag (or of the stash, for `unstash`), `n`
+ *  how many. `give` / `offer` hand it to player `to` (offer: for `price`, which they `accept` or
+ *  `decline`); `stash` / `unstash` at a property of yours; `trunk` opens parked car `vid`'s trunk. */
+export type ItemOp = 'use' | 'drop' | 'give' | 'offer' | 'accept' | 'decline' | 'stash' | 'unstash' | 'trunk';
+
+/** A row of a bag or stash: the item's pack id, how many, and for a key the car it's for. */
+export interface BagRow { id: string; n: number; car?: string }
+
+/** What a player near you is offering you, and for how much. */
+export interface ItemOffer { from: number; name: string; item: BagRow; price: number }
+
+/** Your bag as the server keeps it, with what's around you to use it on. */
+export interface BagView {
+  items: BagRow[]; kg: number; cap: number;
+  /** The stash at the property of yours you're at. */
+  stash: { name: string; items: BagRow[]; kg: number; cap: number } | null;
+  /** A parked car whose trunk you're standing at and could open. */
+  trunk: { vid: number; name: string } | null;
+  /** Players close enough to hand things to: [player id, name]. */
+  near: [number, string][];
+  offer: ItemOffer | null;
+  /** Where what fell off you when you died still lies (till it's all picked up or gone): [x, y]. */
+  grave: [number, number] | null;
+}
 
 export interface InspectionTarget { kind: 'entity' | 'building'; id: number }
 export interface Inspection { title: string; rows: [string, string][] }
@@ -52,6 +80,7 @@ export type C2S =
   | { t: 'home'; op: 'buy' | 'sell'; id: number }
   /** Firms (server game/firmBook.ts): `list` asks for yours and those for sale nearby. */
   | { t: 'firm'; op: 'list' | 'buy' | 'sell'; id?: number }
+  | { t: 'item'; op: ItemOp; slot?: number; n?: number; to?: number; price?: number; vid?: number }
   /** At a card or casino table (world/tables.ts, server systems/cardTables.ts): `sit` (table id,
    *  n: your buy-in at poker), `leave`, or a play: `op` the move, `n`/`m` amounts or choices, `k`
    *  card indexes, `s` a name (a bet, a cheat); `bets`: several at once (roulette: [kind, number,
@@ -86,7 +115,8 @@ export const PF = { dead: 1, fast: 2, aim: 4, burning: 8, down: 16, player: 32, 
 /** `rearing` / `lame`: a mount spooked up on its hind legs, or hurt to a limp (systems/mounts.ts). */
 /** `burnout`: gas and handbrake together, wheels spinning on the spot (sim/physics.ts burningOut). */
 export const VF = { siren: 1, wreck: 2, burning: 4, brake: 8, lights: 16, driven: 32, smoke: 64, reverse: 128, rearing: 256, lame: 512, burnout: 1024, liftFront: 2048, liftRear: 4096, tune: 8192, tyreFire: 16384, rims: 32768 } as const;
-export const PK = { cash: 0, weapon: 1, health: 2, armor: 3, frenzy: 4 } as const;
+/** `item`: something for the bag (server game/items): the pickup's weapon field is its ITEMS index. */
+export const PK = { cash: 0, weapon: 1, health: 2, armor: 3, frenzy: 4, item: 5 } as const;
 
 /** Hit: [8, attacker ped, victim ped, weapon index]: a melee blow landing. */
 export const FX = { Shot: 0, Boom: 1, Blood: 2, Swing: 3, Horn: 4, Splash: 5, Spark: 6, Throw: 7, Hit: 8 } as const;
@@ -228,7 +258,9 @@ export type S2C =
   /** Homes for sale and players' homes (whole list, on joining and when it changes). */
   | { t: 'homes'; list: HomeListing[] }
   /** Your firms and those for sale near you (asked for with `firm` `list`, resent when yours change). */
-  | { t: 'firms'; list: FirmListing[] };
+  | { t: 'firms'; list: FirmListing[] }
+  /** Your bag, when it or what's around you changes. */
+  | ({ t: 'bag' } & BagView);
 
 /** A firm (server game/firms.ts): its building's door, what clears in a day at full staff (`net`),
  *  its price (yours: what you'd get for it), who owns it; `buy`: it can be bought. */

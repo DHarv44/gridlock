@@ -72,8 +72,13 @@ export interface CharacterProgress {
   respect: Record<string, number>;
   /** Callers (packs/calls.ts) who've introduced themselves: their first call isn't repeated. */
   met?: string[];
+  /** What's in their bag (server game/items). */
+  bag?: SavedStack[];
   last?: CharacterLast;
 }
+
+/** A bag row as saved: [item id, how many], or for a key [id, 1, the car's VIN]. */
+export type SavedStack = [string, number] | [string, number, string];
 
 /** A character as the player's browser keeps it (local storage); brought along to every game. */
 export interface CharacterSave extends CharacterProgress {
