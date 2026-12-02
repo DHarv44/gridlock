@@ -8,7 +8,7 @@ import { installLooks } from './characters';
 import { installWorld } from '../world/worldSpec';
 import { DEFAULT_RESPECT, DEFAULT_RULES, type Respect, type Rules } from './defaults';
 import type {
-  Behaviour, CrimeKind, CrimeSpec, DistrictSpec, FactionSpec, FixtureSpec, FriendSpec, GameMode, InteriorLayout, InteriorPlan, MissionSpec, PedArchetype, TableSpec, VenueSpec,
+  AmbienceSpec, Behaviour, CrimeKind, CrimeSpec, DistrictSpec, FactionSpec, FixtureSpec, FriendSpec, GameMode, InteriorLayout, InteriorPlan, MissionSpec, PedArchetype, TableSpec, VenueSpec,
   FirmSpec, ItemSpec, ProfessionSpec, PropertySpec, RadioStation, RoleCrew, WeightedId, ServiceCall, ServiceSpec, StreetPropSpec, StudioSpec, Universe, VehicleSpec, WantedLevel, WeaponPart, WeaponSpec, ZoneSpec,
 } from './types';
 
@@ -17,8 +17,9 @@ export { CHARACTER_LOOKS, type CharacterLast, type CharacterProgress, type Chara
 export type { Respect, Rules } from './defaults';
 export type * from './types';
 
-/** The installed universe's id, name and blurb (saves and characters are tagged with the id). */
-export const UNIVERSE = { id: '', name: '', blurb: '', contentDir: '' };
+/** The installed universe's id, name and blurb (saves and characters are tagged with the id), and
+ *  the ambience that follows what's round you (client audio/ambience.ts). */
+export const UNIVERSE: { id: string; name: string; blurb: string; contentDir: string; ambience?: AmbienceSpec } = { id: '', name: '', blurb: '', contentDir: '' };
 
 export const VEHICLES: VehicleSpec[] = [];
 export const WEAPONS: WeaponSpec[] = [];
@@ -100,7 +101,7 @@ const lookup = (map: Map<string, number>, kind: string) => (id: string): number 
 /** Makes `u` the universe this process runs. Call it before importing game code (anything that
  *  reads packs at load time); a process never switches universes after that. */
 export function installUniverse(u: Universe): void {
-  Object.assign(UNIVERSE, { id: u.id, name: u.name, blurb: u.blurb, contentDir: u.contentDir });
+  Object.assign(UNIVERSE, { id: u.id, name: u.name, blurb: u.blurb, contentDir: u.contentDir, ambience: u.ambience });
   refill(VEHICLES, u.vehicles); refill(WEAPONS, u.weapons); refill(PEDS, u.peds); refill(FACTIONS, u.factions);
   refill(ZONES, u.zones); refill(DISTRICTS, u.districts); refill(SERVICES, u.services); refill(PROPERTIES, u.properties);
   refillObj(INTERIOR_PLANS, u.interiorPlans);

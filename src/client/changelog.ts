@@ -4,6 +4,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 7, date: '2026-12-02', title: 'The city sounds alive on foot', items: [
+    'Out of a car you now hear where you are: traffic downtown, birds in the suburbs, crickets at night, gulls at the docks.',
+    'Waves come up as you walk near the water, a murmur when there\'s a crowd round you, wind when you\'re up high.',
+    'It\'s all kept low and fades out when you get in a vehicle.',
+  ] },
   { id: 6, date: '2026-12-02', title: 'A heartbeat when you\'re hurt', items: [
     'The red edges at low health now throb like a heartbeat, beating faster the closer you are to dying.',
   ] },

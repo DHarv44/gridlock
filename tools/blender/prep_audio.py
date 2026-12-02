@@ -57,7 +57,17 @@ JOBS = {
     "engine_bike": {"src": "engine_bike", "mode": "loop", "max": 3.0},
     "skid": {"src": "skid", "mode": "loop", "max": 1.4, "span": (5.3, 7.0)},  # the loudest, steadiest squeal
     "hydrant": {"src": "hydrant", "mode": "loop", "max": 4.0},  # the steadiest stretch of the flow
+    # Ambience beds: long, even stretches with a 3 s crossfade, at a lower bitrate (they play quietly).
+    "amb_city": {"src": "amb_city", "mode": "bed", "max": 24},
+    "amb_suburb": {"src": "amb_suburb", "mode": "bed", "max": 24},
+    "amb_night": {"src": "amb_night", "mode": "bed", "max": 20},
+    "amb_shore": {"src": "amb_shore", "mode": "bed", "max": 24},
+    "amb_harbour": {"src": "amb_harbour", "mode": "bed", "max": 24},
+    "amb_crowd": {"src": "amb_crowd", "mode": "bed", "max": 20},
+    "amb_wind": {"src": "amb_wind", "mode": "bed", "max": 20},
 }
+BED_FADE = 3.0
+BED_KBPS = 64000
 
 
 def load(key):
@@ -102,6 +112,16 @@ def make_loop(d, seconds, fade_s=0.03):
     head, body, tail = d[:f], d[f:n], d[n:n + f]
     w = np.linspace(0.0, 1.0, f)[:, None]
     return np.concatenate([tail * (1 - w) + head * w, body])  # end flows into start
+
+
+def make_bed(d, seconds, fade_s=BED_FADE):
+    """A noise bed `seconds` long: its last `fade_s` seconds crossfaded (equal power) into its start,
+    so the loop has no seam to hear."""
+    f = int(fade_s * RATE)
+    d = d[:int(seconds * RATE) + f]
+    head, body, tail = d[:f], d[f:-f], d[-f:]
+    t = np.linspace(0.0, np.pi / 2, f)[:, None]
+    return np.concatenate([tail * np.cos(t) + head * np.sin(t), body])
 
 
 def first_event(d):
@@ -153,7 +173,9 @@ def main():
         if "span" in job:
             a, b = job["span"]
             d = d[int(a * RATE):int(b * RATE)]
-        if job["mode"] == "loop":
+        if job["mode"] == "bed":
+            d = make_bed(steadiest(d, job["max"] + BED_FADE), job["max"])
+        elif job["mode"] == "loop":
             d = make_loop(steadiest(d, job["max"] + 0.5), job["max"])
         else:
             d = cut(whole(d) if job["mode"] == "whole" else first_event(d), job["max"])
@@ -162,8 +184,8 @@ def main():
         d = level(d).astype(np.float32)
         snd = aud.Sound.buffer(np.ascontiguousarray(d), RATE)
         snd.write(os.path.join(OUT, key + ".ogg"), RATE, aud.CHANNELS_MONO, aud.FORMAT_S16,
-                  aud.CONTAINER_OGG, aud.CODEC_VORBIS, 128000)
-        report[key] = {"seconds": round(len(d) / RATE, 3), "loop": job["mode"] == "loop", "src": job["src"]}
+                  aud.CONTAINER_OGG, aud.CODEC_VORBIS, BED_KBPS if job["mode"] == "bed" else 128000)
+        report[key] = {"seconds": round(len(d) / RATE, 3), "loop": job["mode"] in ("loop", "bed"), "src": job["src"]}
         print("wrote %-9s %5.2f s %s" % (key, len(d) / RATE, job["mode"]))
     with open(rpath, "w") as f:
         json.dump(report, f, indent=1)

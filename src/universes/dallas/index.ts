@@ -9,6 +9,7 @@ import { BAYHAVEN } from '../bayhaven';
 import { WEST_DALLAS } from './map';
 import { BRIGHT, CIVIL, DULL, PALETTE, PALETTE_NAMES, VEHICLES } from './vehicles';
 import { DISTRICTS, ZONES } from './zones';
+import { AMBIENCE } from './ambience';
 
 const patrol: Squad = { vehicle: 'police', crew: ['cop', 'cop'] };
 const motor: Squad = { vehicle: 'police_bike', crew: ['cop'] };
@@ -45,6 +46,7 @@ export const DALLAS: Universe = {
   roleCrews: { police: { driver: 'cop', partner: 'cop', partnerChance: 0.5, crew: true } },
   rules: { ...BAYHAVEN.rules, cellPhone: false, pedCapPerPlayer: 0, carCapPerPlayer: 0, citySeed: 1930 },
   radio: [],
+  ambience: AMBIENCE,
   palette: { colors: PALETTE, names: PALETTE_NAMES, civil: CIVIL, bright: BRIGHT, dull: DULL },
   streetProps: [],
 };

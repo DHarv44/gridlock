@@ -35,6 +35,7 @@ import { TABLES, VENUES } from './tables';
 import { VEHICLES } from './vehicles';
 import { WEAPONS } from './weapons';
 import { DISTRICTS, ZONES } from './zones';
+import { AMBIENCE } from './ambience';
 
 /** Paint (index = colour id): horse coats first, then wagon paint. */
 const COLORS = ['#6b3e22', '#8a4a24', '#1c1a18', '#8f8f8a', '#e8e4d8', '#c9a05a', '#a88a5e', '#7a5a52',
@@ -92,6 +93,7 @@ export const REDROCK: Universe = {
   rules: RULES,
   respect: RESPECT,
   radio: [],
+  ambience: AMBIENCE,
   palette: { colors: COLORS, names: NAMES, civil: [0, 1, 2, 3, 6, 7], bright: [4, 5, 8, 9, 12], dull: [2, 3, 6, 10] },
   pedColors: { hair: HAIR, shoes: SHOES },
   looks: {

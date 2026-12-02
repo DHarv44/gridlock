@@ -168,5 +168,40 @@
   "seconds": 4.309,
   "loop": true,
   "src": "hydrant"
+ },
+ "amb_city": {
+  "seconds": 24.0,
+  "loop": true,
+  "src": "amb_city"
+ },
+ "amb_suburb": {
+  "seconds": 24.0,
+  "loop": true,
+  "src": "amb_suburb"
+ },
+ "amb_night": {
+  "seconds": 20.0,
+  "loop": true,
+  "src": "amb_night"
+ },
+ "amb_shore": {
+  "seconds": 24.0,
+  "loop": true,
+  "src": "amb_shore"
+ },
+ "amb_harbour": {
+  "seconds": 24.0,
+  "loop": true,
+  "src": "amb_harbour"
+ },
+ "amb_crowd": {
+  "seconds": 20.0,
+  "loop": true,
+  "src": "amb_crowd"
+ },
+ "amb_wind": {
+  "seconds": 20.0,
+  "loop": true,
+  "src": "amb_wind"
  }
 }

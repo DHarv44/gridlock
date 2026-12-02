@@ -51,6 +51,14 @@ CHOSEN = [  # key, sound id (the page's address names the author: freesound.org/
     ("hydrant", 637125),         # a fire hydrant flushing into the street: burst hydrants' gush
     ("phone_ring", 456433),      # Western Electric 500 bell: ringing payphones
     ("skid", 71739),             # Chrysler LHS hard cornering: tyre squeal loop
+    # Ambience beds (client audio/ambience.ts), quiet loops round you outdoors:
+    ("amb_city", 330427),        # downtown LA, semi-distant traffic: the city's hum
+    ("amb_suburb", 518929),      # backyard of a suburban street: birds, far-off life
+    ("amb_night", 333221),       # crickets off a back porch
+    ("amb_shore", 352356),       # gentle small waves lapping on a shore
+    ("amb_harbour", 208074),     # harbour with seagulls
+    ("amb_crowd", 432331),       # a medium crowd murmuring: people round you
+    ("amb_wind", 825860),        # desert sand, dune wind: open country
 ]
 CC0 = "creativecommons.org/publicdomain/zero"
 

@@ -31,6 +31,7 @@ import { FRIENDS, TABLES, VENUES } from './tables';
 import { ARMOR_MODEL } from './weaponModels';
 import { WEAPONS } from './weapons';
 import { DISTRICTS, ZONES } from './zones';
+import { AMBIENCE } from './ambience';
 
 const cast = ([
   ['benny_lutz', benny], ['nico_reyes', nico], ['lupe_reyes', lupe], ['declan_rourke', declan], ['danny_keogh', danny],
@@ -65,6 +66,7 @@ export const BAYHAVEN: Universe = {
   rules: RULES,
   respect: RESPECT,
   radio: RADIO,
+  ambience: AMBIENCE,
   studios: STUDIOS,
   cheats: CHEATS,
   palette: { colors: PALETTE, names: PALETTE_NAMES, civil: CIVIL, bright: BRIGHT, dull: DULL },

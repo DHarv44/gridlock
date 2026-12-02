@@ -74,6 +74,7 @@ import { Steering } from './steering';
 import { Input } from './input';
 import { TouchControls, vehicleNear } from './touch';
 import { lawUnits, nearestSiren, nearestVendor, ownEngine, signalGlows, trafficEngines } from './ambient';
+import { Ambience } from '../audio/ambience';
 import { VendorMusic } from '../audio/vendorMusic';
 import { FaceTalk } from './faceTalk';
 import { Interact } from './interact';
@@ -128,6 +129,8 @@ export class Game {
   /** The phone's music app (audio/snotify.ts, hud/snotify.ts). */
   private snotify = new Snotify(new URLSearchParams(location.search).has('mute'));
   private soundtrack = new Soundtrack(new URLSearchParams(location.search).has('mute'));
+  /** Background sound on foot: the zones round you, water, people, height (audio/ambience.ts). */
+  private ambience: Ambience;
   private you: YouState | null = null;
   private players: PlayerInfo[] = [];
   private owners = new Map<number, string>();
@@ -151,6 +154,7 @@ export class Game {
     installWays(city.ways);
     installTerrain(city.terrain);
     this.map = new CityMap(city);
+    this.ambience = new Ambience(this.map);
     const statics = this.statics = new StaticWorld(city);
     const canvas = document.getElementById('view') as HTMLCanvasElement;
     this.stage = new Stage(canvas);
@@ -579,6 +583,8 @@ export class Game {
     nearestVendor(this.store, disp, this.vendorMusic);
     ownEngine(this.store, this.you && this.you.mode !== Mode.Dead ? own : null, this.sound, dt);
     trafficEngines(this.store, disp, this.sound, dt);
+    const onFoot = !!own && !own.vid && this.you?.mode !== Mode.Dead;
+    this.sound.ambience(this.ambience.update(dt, own && up ? { x: up.x, y: up.y, z: upH, f: up.f, onFoot } : null, night, this.store));
     this.stage.render();
     // Call bubbles hang beside your head (upstairs: over your building, at your floor's height).
     this.talk.update(this.stage.camera, own && up ? { x: up.x, h: upH + own.alt + 2.9, y: up.y } : null);

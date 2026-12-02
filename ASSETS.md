@@ -52,6 +52,13 @@ Test with the game muted (`?mute`); never play sounds out loud while testing.
 | `engine_bike` | [119455 "Motorbike Idling.wav"](https://freesound.org/s/119455/) | lmbubec | CC0 | 2026-11-23 | Motorbikes' engine loop |
 | `skid` | [71739 "Chrysler LHS tire squeal 04 (04-25-2009).wav"](https://freesound.org/s/71739/) | audible-edge | CC0 | 2026-11-26 | Tyre squeal in slides (a 1.5 s loop from 5.3–7.0 s, the steadiest squeal) |
 | `hydrant` | [637125 "WATRFlow_ Fire Hydrant Flushing to street MS RAW 01.wav"](https://freesound.org/s/637125/) | jdr3productions | CC0 | 2026-12-02 | Burst hydrants' gush (a 4.3 s loop, the steadiest stretch of the flow) |
+| `amb_city` | [330427 "Downtown LA, Little Tokyo, late night semi distant traffic.wav"](https://freesound.org/s/330427/) | janbezouska | CC0 | 2026-12-02 | Ambience: the city's traffic hum (a 24 s bed, 3 s crossfade, 64 kbps) |
+| `amb_suburb` | [518929 "Ambience - Backyard of a suburban street"](https://freesound.org/s/518929/) | khenshom | CC0 | 2026-12-02 | Ambience: gardens and quiet streets by day (24 s bed) |
+| `amb_night` | [333221 "Night Crickets Back Porch.aiff"](https://freesound.org/s/333221/) | hdfreema | CC0 | 2026-12-02 | Ambience: crickets after dark (20 s bed) |
+| `amb_shore` | [352356 "Gentle small waves lapping on shore.wav"](https://freesound.org/s/352356/) | Alex_hears_things | CC0 | 2026-12-02 | Ambience: near open water (24 s bed) |
+| `amb_harbour` | [208074 "harbour, seagulls-48k.wav"](https://freesound.org/s/208074/) | Further_Roman | CC0 | 2026-12-02 | Ambience: the docks, gulls (24 s bed) |
+| `amb_crowd` | [432331 "Medium Crowd Murmering"](https://freesound.org/s/432331/) | jentlemen | CC0 | 2026-12-02 | Ambience: people close round you (20 s bed) |
+| `amb_wind` | [825860 "Desert sand - Dune atmosphere"](https://freesound.org/s/825860/) | Vrymaa | CC0 | 2026-12-02 | Ambience: wind over open ground and up high (20 s bed) |
 
 ## Music
 

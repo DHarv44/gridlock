@@ -372,6 +372,21 @@ export interface ZoneSpec {
   perimeter?: { color: string; h: number };
   /** A compound's buildings: 'hangar' (metal sheds, the default) or 'block' (plain timber or brick). */
   compoundKind?: 'hangar' | 'block';
+  /** What you hear here on foot outdoors (client audio/ambience.ts); none: quiet. */
+  ambience?: ZoneAmbience;
+}
+
+/** A zone's ambience: background recordings (client sfx names) and how loud each is, 0..1, by day
+ *  and by night (`night` absent: the day's all night too). Keep them few and low. */
+export interface ZoneAmbience { day: Record<string, number>; night?: Record<string, number> }
+
+/** Ambience that follows what's round you rather than the zone (client audio/ambience.ts): `water`
+ *  near open water (sea, river, lake), `crowd` with people on foot close by, `high` up on a roof or
+ *  a viaduct. Each a recording and its loudness at full. */
+export interface AmbienceSpec {
+  water?: { sound: string; gain: number };
+  crowd?: { sound: string; gain: number };
+  high?: { sound: string; gain: number };
 }
 
 export interface DistrictSpec {
@@ -742,6 +757,8 @@ export interface Universe {
   rules: Partial<import('./defaults').Rules>;
   respect: Partial<import('./defaults').Respect>;
   radio: RadioStation[];
+  /** Background sound that follows what's round you (zones carry their own: ZoneSpec.ambience). */
+  ambience?: AmbienceSpec;
   /** Where the stations broadcast from: buildings on the map (StudioSpec). */
   studios?: StudioSpec[];
   /** Cheat codes, dialled on the phone (GTA IV style): a number ("486-555-0150") → the command it runs

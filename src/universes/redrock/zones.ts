@@ -3,6 +3,7 @@
 // cavalry's fort. Prairie and badlands are open country (layout 'wild'): trails cross them on the
 // arterial lines.
 import type { DistrictSpec, WeightedId, ZoneSpec } from '../../shared/packs/types';
+import { AMB } from './ambience';
 
 const riders: WeightedId[] = [{ id: 'quarter_horse', weight: 5 }, { id: 'mustang', weight: 3 }, { id: 'morgan', weight: 2 },
   { id: 'indian_pony', weight: 1 }, { id: 'mule', weight: 1 }, { id: 'buckboard', weight: 2 }];
@@ -22,7 +23,7 @@ export const ZONES: ZoneSpec[] = [
     wall: ['#8a6a4a', '#a07a52', '#6e5238', '#b89a72', '#9a5a3a', '#cfc2a2', '#7a6a5a'], roof: ['#5a4632', '#4a3a2a', '#6a5642'],
     trees: 0.05, parkingChance: 0.04, plazaChance: 0.05, pedDensity: 6,
     peds: [...folk, { id: 'gambler', weight: 0.6 }, { id: 'deputy', weight: 0.8 }],
-    trafficDensity: 0.5, traffic: [...riders, lawRide], parked: tied, parkedDensity: 1.0, roadDrop: 0.05, windows: 0.3, busy: true,
+    trafficDensity: 0.5, traffic: [...riders, lawRide], parked: tied, parkedDensity: 1.0, roadDrop: 0.05, windows: 0.3, busy: true, ambience: AMB.town,
   },
   {
     id: 'homesteads', name: 'Homesteads', mapColor: '#6a6a3a', ground: '#a89a62', sidewalk: '#a89a62',
@@ -31,7 +32,7 @@ export const ZONES: ZoneSpec[] = [
     wall: ['#8a6a4a', '#a07a52', '#cfc2a2', '#7a3a2a', '#6e5238'], roof: ['#5a4632', '#4a3a2a', '#6a5642'],
     trees: 0.25, parkingChance: 0, plazaChance: 0, pedDensity: 0.8,
     peds: [{ id: 'homesteader', weight: 6 }, { id: 'rancher', weight: 3 }],
-    trafficDensity: 0.25, traffic: riders, parked: [...tied, { id: 'buckboard_standing', weight: 2 }, { id: 'cattle', weight: 3 }], parkedDensity: 0.5, roadDrop: 0.3, windows: 0.2,
+    trafficDensity: 0.25, traffic: riders, parked: [...tied, { id: 'buckboard_standing', weight: 2 }, { id: 'cattle', weight: 3 }], parkedDensity: 0.5, roadDrop: 0.3, windows: 0.2, ambience: AMB.homesteads,
   },
   {
     id: 'prairie', name: 'Prairie', mapColor: '#8a7a4a', ground: '#c4a274', sidewalk: '#c4a274', lot: noLot, layout: 'wild',
@@ -46,7 +47,7 @@ export const ZONES: ZoneSpec[] = [
     peds: [{ id: 'prospector', weight: 3 }, { id: 'rancher', weight: 3 }, { id: 'dry_creek_rider', weight: 0.6 }],
     trafficDensity: 0.25, traffic: [...riders, { id: 'covered_wagon', weight: 1.5 }, { id: 'stagecoach', weight: 1 }, lawRide],
     // Cattle on the open range, found by the trails, grazing off from them.
-    parked: [{ id: 'cattle', weight: 1 }], parkedDensity: 0.35, roadDrop: 0, windows: 0,
+    parked: [{ id: 'cattle', weight: 1 }], parkedDensity: 0.35, roadDrop: 0, windows: 0, ambience: AMB.prairie,
   },
   {
     id: 'badlands', name: 'Badlands', mapColor: '#8a4a32', ground: '#b8785a', sidewalk: '#b8785a', lot: noLot, layout: 'wild',
@@ -61,7 +62,7 @@ export const ZONES: ZoneSpec[] = [
     wall: ['#888'], roof: ['#666'], trees: 0.01, parkingChance: 0, plazaChance: 0, pedDensity: 0.1,
     peds: [{ id: 'vulture', weight: 3 }, { id: 'prospector', weight: 2 }],
     trafficDensity: 0.12, traffic: [{ id: 'mustang', weight: 3 }, { id: 'covered_wagon', weight: 1 }],
-    parked: tied, parkedDensity: 0, roadDrop: 0, windows: 0,
+    parked: tied, parkedDensity: 0, roadDrop: 0, windows: 0, ambience: AMB.badlands,
   },
   {
     id: 'fort', name: 'Fort Garnet', mapColor: '#4a5238', ground: '#a89a72', sidewalk: '#8a7a5a',
@@ -70,7 +71,7 @@ export const ZONES: ZoneSpec[] = [
     trees: 0.05, parkingChance: 0.3, plazaChance: 0, pedDensity: 2,
     peds: [{ id: 'trooper', weight: 10 }],
     trafficDensity: 0.2, traffic: [{ id: 'cavalry_horse', weight: 4 }], parked: [{ id: 'cavalry_horse', weight: 3 }],
-    parkedDensity: 0.6, roadDrop: 0, fenced: true, windows: 0.1,
+    parkedDensity: 0.6, roadDrop: 0, fenced: true, windows: 0.1, ambience: AMB.fort,
     // A log palisade round timber barracks and stables.
     perimeter: { color: '#6a4a2e', h: 4.2 }, compoundKind: 'block',
   },

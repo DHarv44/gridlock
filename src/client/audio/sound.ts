@@ -114,14 +114,20 @@ export class Sound {
       const comp = ctx.createDynamicsCompressor();
       this.master.connect(comp).connect(ctx.destination);
       const names = new Set([...Object.values(VOICES).map((v) => v.file), 'siren', 'skid', 'hydrant', ...Object.keys(ENGINES)]);
-      for (const name of names) {
-        const url = urlOf(name);
-        if (!url) continue;
-        fetch(url).then((r) => r.arrayBuffer()).then((a) => ctx.decodeAudioData(a))
-          .then((b) => this.buffers.set(name, b)).catch(() => { /* that sound stays silent */ });
-      }
+      for (const name of names) this.load(name);
     } catch { this.ctx = null; }
     return this.ctx;
+  }
+
+  private loading = new Set<string>();
+  /** Fetches and decodes a recording once (a missing or broken one stays silent). */
+  private load(name: string): void {
+    const url = urlOf(name);
+    if (!this.ctx || !url || this.loading.has(name)) return;
+    this.loading.add(name);
+    const ctx = this.ctx;
+    fetch(url).then((r) => r.arrayBuffer()).then((a) => ctx.decodeAudioData(a))
+      .then((b) => this.buffers.set(name, b)).catch(() => { /* that sound stays silent */ });
   }
 
   /** Distance gain for a world position (null = at the listener). */
@@ -241,6 +247,20 @@ export class Sound {
     const buf = this.buffers.get('hydrant');
     if (!this.ctx || !this.master || !buf) return;
     this.gushLoop.set(this.ctx, this.master, buf, at && !this.muted ? GUSH_GAIN * this.falloff(at.x, at.y) : 0, 1, 0.25, 0.4);
+  }
+
+  private beds = new Map<string, LoopVoice>();
+  /** Call every frame with the background beds' gains (audio/ambience.ts): each fades slowly to
+   *  its gain; one not loaded yet is fetched the first time it's wanted. */
+  ambience(mix: Map<string, number>): void {
+    if (!this.ctx || !this.master) return;
+    for (const [name, want] of mix) {
+      const buf = this.buffers.get(name);
+      if (!buf) { if (want > 0) this.load(name); continue; }
+      let v = this.beds.get(name);
+      if (!v) this.beds.set(name, v = new LoopVoice());
+      v.set(this.ctx, this.master, buf, this.muted ? 0 : want, 1, 1.5, 2);
+    }
   }
 }
 
