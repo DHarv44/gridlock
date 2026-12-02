@@ -38,7 +38,7 @@ export const DEFAULT_RULES = {
   deathCashLoss: 0.15,       // fraction of carried cash dropped on death
   hospitalFee: 300,
   bustedFine: 0.2,           // fraction of cash paid when arrested
-  loseWeaponsOnDeath: true,
+  loseWeaponsOnDeath: true,  // a dead player leaves the guns they picked up (what they bought, they keep)
   heatDecayPerSec: 2.2,      // when no lawful unit can see you
   heatSightRange: 70,
   witnessRange: 40,

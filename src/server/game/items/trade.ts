@@ -4,7 +4,7 @@ import { ITEMS, RULES } from '../../../shared/packs';
 import { type ItemOffer, Mode } from '../../../shared/protocol';
 import type { Ped, Player } from '../entities';
 import type { World } from '../world';
-import { put, roomFor, type Stack, take } from './bag';
+import { putStack, roomFor, type Stack, take } from './bag';
 
 /** How close (m) you must be to hand something over. */
 const REACH = 4;
@@ -53,7 +53,7 @@ export class Trades {
     const k = Math.min(n, s.n, roomFor(o.bag, s.i, RULES.bagCapacity));
     if (k < 1) return `${o.name} can't carry that.`;
     const moved = take(pl.bag, slot, k)!;
-    put(o.bag, moved.i, moved.n, RULES.bagCapacity, moved.vin);
+    putStack(o.bag, moved, RULES.bagCapacity); // a present's as kept as it was
     this.w.notify('info', `${pl.name} gave you ${ITEMS[moved.i].name}${k > 1 ? ' ×' + k : ''}`, o);
     this.changed(pl); this.changed(o);
     return null;
@@ -87,7 +87,7 @@ export class Trades {
     pl.bank -= o.price - fromCash;
     this.w.earn(seller, o.price);
     const moved = take(seller.bag, slot, o.n)!;
-    put(pl.bag, moved.i, moved.n, RULES.bagCapacity, moved.vin);
+    putStack(pl.bag, moved, RULES.bagCapacity, o.price > 0 || !!moved.bought); // paid for: yours to keep
     this.w.notify('money', `${pl.name} bought ${ITEMS[o.i].name}: +$${o.price.toLocaleString('en-US')}`, seller);
     this.changed(seller);
     return null;

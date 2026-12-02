@@ -153,11 +153,13 @@ export class Economy {
         const spec = SERVICES[place.spec];
         if (spec.verb !== 'gunshop' || !spec.stock?.includes(id)) return 'Not sold here.';
         const wi = weaponIndex(id), ws = WEAPONS[wi];
-        const owned = p.weapons.some((h) => h.w === wi);
-        if (kind === 'ammo' && !owned) return 'Buy the weapon first.';
-        const price = kind === 'weapon' && !owned ? ws.price : ws.ammoPrice;
+        // One you picked up can be bought outright, to keep it when you die.
+        const held = p.weapons.find((h) => h.w === wi), owned = !!held?.bought;
+        if (kind === 'ammo' && !held) return 'Buy the weapon first.';
+        if (kind === 'weapon' && owned) return 'You have one.';
+        const price = kind === 'weapon' ? ws.price : ws.ammoPrice;
         if (!pay(price)) return 'Not enough money.';
-        const slot = giveWeapon(p, wi, ws.clip === 0 ? 0 : ws.ammoBundle);
+        const slot = giveWeapon(p, wi, ws.clip === 0 ? 0 : ws.ammoBundle, kind === 'weapon');
         if (kind === 'weapon') p.wi = slot;
         return null;
       }

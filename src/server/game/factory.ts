@@ -39,16 +39,18 @@ export function spawnPed(w: World, arch: number, x: number, y: number, angle = 0
   return p;
 }
 
-/** Adds a weapon (or ammo for one already held). Returns the slot index. */
-export function giveWeapon(p: Ped, wi: number, ammo: number): number {
+/** Adds a weapon (or ammo for one already held). Returns the slot index. `bought`: it's the
+ *  player's own now (kept when they die; entities HeldWeapon). */
+export function giveWeapon(p: Ped, wi: number, ammo: number, bought = false): number {
   const spec = WEAPONS[wi];
   const have = p.weapons.findIndex((h) => h.w === wi);
   if (have >= 0) {
     p.weapons[have].ammo += ammo;
+    if (bought) p.weapons[have].bought = true;
     return have;
   }
   const clip = Math.min(spec.clip, ammo);
-  p.weapons.push({ w: wi, ammo: ammo - clip, clip });
+  p.weapons.push({ w: wi, ammo: ammo - clip, clip, ...(bought ? { bought: true as const } : {}) });
   p.weapons.sort((a, b) => WEAPONS[a.w].slot - WEAPONS[b.w].slot || a.w - b.w);
   return p.weapons.findIndex((h) => h.w === wi);
 }

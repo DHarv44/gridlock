@@ -4,7 +4,7 @@ import type { CharacterProgress, CharacterSave, CharLook } from './packs/charact
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 31;
+export const PROTOCOL_VERSION = 32;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
 export const FULL_SNAP_EVERY = 30;
 
@@ -36,7 +36,8 @@ export type BuyKind = 'weapon' | 'ammo' | 'armor' | 'heal' | 'vehicle' | 'proper
 export type ItemOp = 'use' | 'drop' | 'give' | 'offer' | 'accept' | 'decline' | 'stash' | 'unstash' | 'trunk';
 
 /** A row of a bag or stash: the item's pack id, how many, and for a key the car it's for. */
-export interface BagRow { id: string; n: number; car?: string }
+/** `bought`: paid for, so it stays with you when you die (what you picked up doesn't). */
+export interface BagRow { id: string; n: number; car?: string; bought?: true }
 
 /** What a player near you is offering you, and for how much. */
 export interface ItemOffer { from: number; name: string; item: BagRow; price: number }
@@ -136,7 +137,7 @@ export interface YouState {
   bank: number;            // banked money
   wl: number;              // wanted level 0..5
   heat: number;
-  w: number[][];           // [weaponIndex, ammo, clip]
+  w: number[][];           // [weaponIndex, ammo, clip, 1 if bought (kept when you die)]
   wi: number;              // index into w
   rl: number;              // reload time left
   vt: number;              // vehicle type index (-1 on foot)

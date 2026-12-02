@@ -7,7 +7,7 @@ import { ITEMS, RULES, vehicleIndex } from '../../../shared/packs';
 import { type BagView, type BuyKind, type C2S, Mode, PK, type S2C } from '../../../shared/protocol';
 import type { Ped, Pickup, Player } from '../entities';
 import type { World } from '../world';
-import { put, roomFor, rowsOf, take, weightOf } from './bag';
+import { put, putStack, roomFor, rowsOf, take, weightOf } from './bag';
 import { openTrunk, trunkAt, useItem } from './itemUse';
 import { drop, roll } from './loot';
 import { buyItem, fenceItem } from './shop';
@@ -84,7 +84,7 @@ export class Inventory {
     const k = Math.min(n, s.n, roomFor(to, s.i, cap));
     if (k < 1) return into ? 'The stash is full.' : 'No room in your bag.';
     const moved = take(from, slot, k)!;
-    put(to, moved.i, moved.n, cap, moved.vin);
+    putStack(to, moved, cap);
     return null;
   }
 
@@ -186,10 +186,12 @@ export class Inventory {
   private body(v: Ped, x: number, y: number, dropped: number[]): void {
     const w = this.w, pl = v.player;
     if (pl) {
-      // All of it (cash and gun too) lies there longer, marked on their map.
-      const ids = [...dropped, ...drop(w, x, y, pl.bag, RULES.graveLife)];
+      // What they'd bought stays with them; what they'd picked up is left (with the cash and found
+      // guns), lying there longer, marked on their map.
+      const left = pl.bag.filter((s) => !s.bought);
+      const ids = [...dropped, ...drop(w, x, y, left, RULES.graveLife)];
       for (const id of ids) { const pk = w.pickups.get(id); if (pk) Object.assign(pk, { grave: pl.ownerKey, life: RULES.graveLife }); }
-      pl.bag = [];
+      pl.bag = pl.bag.filter((s) => s.bought);
       this.changed(pl);
       return;
     }

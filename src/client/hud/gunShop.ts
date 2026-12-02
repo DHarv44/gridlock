@@ -35,10 +35,11 @@ export function gunShop(v: GunShopVisit): ShopSpec<GunItem> {
       return { label: full ? 'Armor full' : 'Buy armor', price: RULES.armorPrice, can: !full && money >= RULES.armorPrice, note: `Armor ${Math.round(you.ar)} / 100`, owned: false };
     }
     const w = WEAPONS[it.wi];
-    const owned = you.w.some((h) => h[0] === it.wi);
+    // One you picked up isn't yours to keep (it's left on you when you die) till you buy it.
+    const held = you.w.find((h) => h[0] === it.wi), owned = !!held?.[3];
     if (owned && w.clip === 0) return { label: 'Owned', price: 0, can: false, note: 'You have one', owned: true };
     if (owned) return { label: `Ammo +${w.ammoBundle}`, price: w.ammoPrice, can: money >= w.ammoPrice, note: 'Owned', owned: true };
-    return { label: 'Buy', price: w.price, can: money >= w.price, note: '', owned: false };
+    return { label: 'Buy', price: w.price, can: money >= w.price, note: held ? 'Picked up: buy it to keep it' : '', owned: false };
   };
   return {
     title: v.shop,

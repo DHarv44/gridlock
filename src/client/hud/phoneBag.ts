@@ -10,6 +10,8 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const $ = (n: number) => `$${n.toLocaleString('en-US')}`;
 const specOf = (r: BagRow) => ITEMS.find((it) => it.id === r.id);
 const nameOf = (r: BagRow) => `${specOf(r)?.name ?? r.id}${r.car ? ` (${r.car})` : ''}`;
+/** What it does, and whether it's yours to keep (bought: it stays with you when you die). */
+const noteOf = (r: BagRow) => { const s = specOf(r); return [s ? itemNote(s) : '', r.bought ? 'bought' : ''].filter(Boolean).join(' · '); };
 
 export type ItemSend = (m: { t: 'item'; op: ItemOp; slot?: number; n?: number; to?: number; price?: number; vid?: number }) => void;
 interface Entry { html: string; act?: () => void }
@@ -69,8 +71,7 @@ export class BagApp {
   }
 
   private line(r: BagRow): string {
-    const spec = specOf(r);
-    return `<span class="ph-from">${esc(nameOf(r))}<small>${esc(spec ? itemNote(spec) : '')}</small></span><em>${r.n > 1 ? '×' + r.n : ''}</em>`;
+    return `<span class="ph-from">${esc(nameOf(r))}<small>${esc(noteOf(r))}</small></span><em>${r.n > 1 ? '×' + r.n : ''}</em>`;
   }
 
   /** The D-pad and A; false when 'back' leaves the app (the phone goes home). */
@@ -86,7 +87,7 @@ export class BagApp {
   draw(box: HTMLElement, redraw: () => void): void {
     const v = this.view, r = this.row();
     box.innerHTML = r
-      ? `<div class="ph-title">${esc(nameOf(r))}</div><div class="ph-balance"><small>${esc(specOf(r) ? itemNote(specOf(r)!) : '')}</small><b>${r.n > 1 ? '×' + r.n : ''}</b></div>`
+      ? `<div class="ph-title">${esc(nameOf(r))}</div><div class="ph-balance"><small>${esc(noteOf(r))}</small><b>${r.n > 1 ? '×' + r.n : ''}</b></div>`
       : `<div class="ph-title">Bag</div><div class="ph-balance"><small>Carrying</small><b>${v?.kg ?? 0} / ${v?.cap ?? 0} kg</b></div>`;
     const list = this.entries();
     if (!r && !v?.items.length && !v?.stash) box.insertAdjacentHTML('beforeend', '<p class="ph-empty">Nothing in your bag.</p>');

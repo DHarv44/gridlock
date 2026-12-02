@@ -3,7 +3,9 @@ import type { CharLook, PedArchetype, VehicleSpec } from '../../shared/packs';
 import type { InputMsg, Mode, PlayerNet } from '../../shared/protocol';
 import type { Body, Controls } from '../../shared/sim/physics';
 
-export interface HeldWeapon { w: number; ammo: number; clip: number }
+/** `bought`: a player's own (bought at a counter, or their starting kit): kept when they die. A gun
+ *  they picked up isn't, and is left on the body. */
+export interface HeldWeapon { w: number; ammo: number; clip: number; bought?: true }
 
 export type TaskName = 'wander' | 'stand' | 'flee' | 'attack' | 'arrest' | 'drive' | 'pursue' | 'respond'
   | 'revive' | 'extinguish' | 'return' | 'cower' | 'guard' | 'surrender' | 'chat' | 'treat' | 'none';

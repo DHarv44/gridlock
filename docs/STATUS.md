@@ -198,9 +198,12 @@
   crowbars, car keys, goods to fence). Bought over counters (an item's `sold` tags), fenced at chop
   shops (RULES.fenceAt), found on bodies, in parked cars' trunks, tills, safes, vaults and lying in
   the street; used, dropped, given or sold to players nearby, stashed at your property or home.
-  Saved with the character; a bust takes the contraband; dying drops it all, with your cash and gun,
-  for RULES.graveLife, marked by a headstone on your radar and city map with a road route until it's
-  picked up. Server game/items/, protocol `item` / `bag` (v31), phone Bag app (hud/phoneBag.ts), HUD
+  Saved with the character; a bust takes the contraband. What you paid for stays with you through
+  death (guns bought at a counter, items bought over one or from another player, cars; the `bought`
+  flag on HeldWeapon and bag rows, shown in the phone and gun shop); what you picked up is left on
+  the body with some of your cash (found guns with their ammo, RULES.loseWeaponsOnDeath) for
+  RULES.graveLife, marked by a headstone on your radar and city map with a road route until it's
+  picked up. A gun you picked up can be bought outright at a gun shop to keep it. Server game/items/, protocol `item` / `bag` (v31), phone Bag app (hud/phoneBag.ts), HUD
   bag line. `npx tsx scripts/inventory.ts`.
 - Walk-in dealership and owners' desks (2026-12-02): the car dealer is a showroom with the dealership
   at the sales desk in its back office; businesses with a back room keep the safe, pay-off and club

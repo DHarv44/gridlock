@@ -33,7 +33,7 @@ export function buyItem(w: World, pl: Player, id: string, property: boolean, pla
   const fromCash = Math.min(pl.cash, spec.price);
   pl.cash -= fromCash;
   pl.bank -= spec.price - fromCash;
-  put(pl.bag, i, 1, RULES.bagCapacity);
+  put(pl.bag, i, 1, RULES.bagCapacity, undefined, true);
   w.notify('money', `${spec.name} · -$${spec.price}`, pl);
   return null;
 }

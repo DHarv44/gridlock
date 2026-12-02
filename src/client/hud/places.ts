@@ -49,7 +49,7 @@ export function serviceContent(place: Place, you: YouState, buy: Buy, minute: nu
       rows.push({ name: 'Body Armor', sub: 'Full armor plate', price: $(RULES.armorPrice), affordable: cash >= RULES.armorPrice, group: 'Protection', onClick: () => buy('armor', '', place.id) });
       for (const id of spec.stock ?? []) {
         const wi = weaponIndex(id), w = WEAPONS[wi];
-        const owned = you.w.some((h) => h[0] === wi);
+        const owned = you.w.some((h) => h[0] === wi && h[3]); // bought (one picked up can be bought outright)
         const group = ['Melee', 'Pistols', 'SMGs', 'Shotguns', 'Rifles', 'Sniper', 'Heavy', 'Heavy', 'Throwables', 'Launchers'][w.slot];
         if (owned && w.clip === 0) { rows.push({ name: w.name, sub: 'Owned', group, disabled: true }); continue; }
         const price = owned ? w.ammoPrice : w.price;

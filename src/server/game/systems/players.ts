@@ -257,6 +257,6 @@ export function makeAvatar(w: World, pl: Player, x: number, y: number): Ped {
 }
 
 export function equipStart(p: Ped): void {
-  for (const s of RULES.startWeapons) giveWeapon(p, weaponIndex(s.weapon), s.ammo);
+  for (const s of RULES.startWeapons) giveWeapon(p, weaponIndex(s.weapon), s.ammo, true); // your own kit
   p.wi = p.weapons.length - 1;
 }

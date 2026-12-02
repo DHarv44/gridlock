@@ -26,7 +26,7 @@ const me = w.peds.get(pl.pid)!;
 const city = w.city;
 const rob = room.robberies;
 
-const kiosks = city.interiors.filter((i) => !i.property && SERVICES[i.place.spec].id === 'gas');
+const kiosks = city.interiors.filter((i) => !i.property && SERVICES[i.place.spec]?.id === 'gas');
 const gasSpec = SERVICES.find((s) => s.id === 'gas')!.robbery!;
 let aimAt: Ped | null = null;
 let aimAway = false;

@@ -78,7 +78,8 @@ export interface CharacterProgress {
 }
 
 /** A bag row as saved: [item id, how many], or for a key [id, 1, the car's VIN]. */
-export type SavedStack = [string, number] | [string, number, string];
+/** [item id, how many, a key's car (VIN), 1 if it was bought (kept through death)]. */
+export type SavedStack = [string, number] | [string, number, string] | [string, number, string, 1];
 
 /** A character as the player's browser keeps it (local storage); brought along to every game. */
 export interface CharacterSave extends CharacterProgress {

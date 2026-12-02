@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ITEMS, PROPERTIES, RULES, SERVICES, UNIVERSE, VEHICLES, itemIndex, pedWith } from '../src/shared/packs';
+import { ITEMS, PROPERTIES, RULES, SERVICES, UNIVERSE, VEHICLES, itemIndex, pedWith, weaponIndex } from '../src/shared/packs';
 import { PK } from '../src/shared/protocol';
 import type { Player } from '../src/server/game/entities';
 
@@ -17,7 +17,8 @@ try {
   const { sanitizeCharacter, progressOf } = await import('../src/server/characters');
   const { spawnPed, spawnVehicle } = await import('../src/server/game/factory');
   const { killPed } = await import('../src/server/game/combat/damage');
-  const { put, holdsKey } = await import('../src/server/game/items/bag');
+  const { put, holdsKey, saveBag, loadBag } = await import('../src/server/game/items/bag');
+  const { giveWeapon } = await import('../src/server/game/factory');
   const { trunkAt } = await import('../src/server/game/items/itemUse');
   if (!ITEMS.length) { console.log(`${UNIVERSE.id} has no items: skipped.`); process.exit(0); }
 
@@ -69,6 +70,8 @@ try {
   assert.equal(items.view(b).offer?.price, 50);
   items.handle(b, { t: 'item', op: 'accept' });
   assert.equal(count(b, 'phone'), 1); assert.equal(a.cash, ca + 50); assert.equal(b.cash, cb - 50);
+  const row = (pl: Player, id: string) => pl.bag.find((s) => s.i === itemIndex(id));
+  assert(row(b, 'phone')?.bought && row(b, 'candy')?.bought, 'paid for (from a player, or a counter and then given): bought');
 
   // The stash at a place of yours.
   room.econ.owners.set(store.id, a.ownerKey); a.owned.push(store.id);
@@ -95,12 +98,20 @@ try {
   put(a.bag, itemIndex('weed'), 1, RULES.bagCapacity);
   w.onBusted(a);
   assert.equal(count(a, 'weed'), 0);
-  const carrying = a.bag.length;
+  // What they bought (an item, a gun) stays with them through death; what they picked up doesn't.
+  put(a.bag, itemIndex('sandwich'), 1, RULES.bagCapacity, undefined, true);
+  const pistol = weaponIndex('pistol'), smg = weaponIndex('smg');
+  giveWeapon(ped(a), pistol, 30, true); giveWeapon(ped(a), smg, 60);  assert(loadBag(saveBag(a.bag), RULES.bagCapacity).some((s) => s.bought), 'bought is saved with the bag');
+  const carrying = a.bag.filter((s) => !s.bought).length;
   assert(carrying > 0);
   const { x, y } = ped(a).body;
   a.cash = 1000;
-  killPed(w, ped(a), null);
-  assert.equal(a.bag.length, 0);
+  const body = ped(a);
+  killPed(w, body, null);
+  assert.deepEqual(a.bag.map((s) => [ITEMS[s.i].id, !!s.bought]), [['sandwich', true]], 'the bought sandwich is kept, the rest left');
+  assert(body.weapons.some((h) => h.w === pistol) && !body.weapons.some((h) => h.w === smg), 'the bought pistol is kept, the found SMG not');
+  const guns = [...w.pickups.values()].filter((p) => p.type === PK.weapon && Math.hypot(p.x - x, p.y - y) < 4).map((p) => p.weapon);
+  assert(guns.includes(smg) && !guns.includes(pistol), 'the found SMG lies on the body');
   assert.equal([...w.pickups.values()].filter((p) => p.type === PK.item && Math.hypot(p.x - x, p.y - y) < 4).length, carrying);
   // Marked on the dead player's map: the bag, the cash and the gun all lie there longer.
   const grave = [...w.pickups.values()].filter((p) => p.grave === a.ownerKey);
@@ -114,6 +125,14 @@ try {
   assert(b.bag.length > 2, 'the other player picked it up');
   for (const p of [...w.pickups.values()].filter((p) => p.grave === a.ownerKey)) at(b, p.x, p.y), room.econ.update(), items.update();
   assert.equal(items.view(a).grave, null, 'collected: the marker goes');
+  // The SMG Bo picked up is Bo's to lose, till Bo buys it outright at a gun shop.
+  assert(ped(b).weapons.some((h) => h.w === smg && !h.bought), 'picked up: not bought');
+  const guns2 = w.city.services.find((s) => SERVICES[s.spec].verb === 'gunshop' && s.counter)!;
+  at(b, guns2.counter!.x, guns2.counter!.y);
+  b.cash = 1e6;
+  assert.equal(room.econ.buy(b, 'weapon', 'smg', guns2.id), null);
+  assert(ped(b).weapons.some((h) => h.w === smg && h.bought), 'bought outright at the counter: kept from now on');
+  assert.equal(room.econ.buy(b, 'weapon', 'smg', guns2.id), 'You have one.');
 
   // Strangers carry things; the street has some lying about.
   let dropped = 0;

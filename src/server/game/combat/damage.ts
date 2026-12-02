@@ -4,7 +4,7 @@ import { lawfulFaction, RULES, UNARMED, WEAPONS } from '../../../shared/packs';
 import { materialOf } from '../../../shared/materials';
 import { FX, Mode, PK } from '../../../shared/protocol';
 import { onAttacked, onNoise } from '../ai/reactions';
-import type { Ped, Vehicle } from '../entities';
+import type { HeldWeapon, Ped, Vehicle } from '../entities';
 import { unseatPed } from '../factory';
 import { crime } from '../systems/wanted';
 import type { World } from '../world';
@@ -44,14 +44,21 @@ export function killPed(w: World, v: Ped, killer: Ped | null, byVehicle = false)
   v.trigger = false;
   if (v.vehicle) unseatPed(w, v, true);
   const pos = v.body;
-  // Drops: cash and the best gun.
+  // Drops: cash, and the best gun (a player: every gun they didn't buy).
   const cash = v.player ? Math.floor(v.player.cash * RULES.deathCashLoss) : v.cash;
   if (v.player) v.player.cash -= cash;
   else v.cash = 0;
   const dropped: number[] = [];
   if (cash > 0) dropped.push(dropPickup(w, PK.cash, pos.x + rand(w), pos.y + rand(w), cash, -1));
-  const best = [...v.weapons].reverse().find((h) => h.w !== UNARMED && (h.ammo + h.clip > 0 || WEAPONS[h.w].clip === 0));
-  if (best) dropped.push(dropPickup(w, PK.weapon, pos.x + rand(w), pos.y + rand(w), Math.max(best.ammo + best.clip, 0), best.w));
+  const usable = (h: HeldWeapon) => h.w !== UNARMED && (h.ammo + h.clip > 0 || WEAPONS[h.w].clip === 0);
+  if (v.player) {
+    // A player keeps what they bought; every gun they picked up is left with them, ammo and all.
+    if (RULES.loseWeaponsOnDeath) for (const h of v.weapons) if (!h.bought && usable(h)) dropped.push(dropPickup(w, PK.weapon, pos.x + rand(w), pos.y + rand(w), Math.max(h.ammo + h.clip, 0), h.w));
+    if (RULES.loseWeaponsOnDeath) { v.weapons = v.weapons.filter((h) => h.bought || h.w === UNARMED); v.wi = 0; }
+  } else {
+    const best = [...v.weapons].reverse().find(usable);
+    if (best) dropped.push(dropPickup(w, PK.weapon, pos.x + rand(w), pos.y + rand(w), Math.max(best.ammo + best.clip, 0), best.w));
+  }
   w.onBody(v, pos.x, pos.y, dropped.filter((id) => id > 0));
 
   const kp = killer?.player;
@@ -65,7 +72,6 @@ export function killPed(w: World, v: Ped, killer: Ped | null, byVehicle = false)
     pl.respawnT = 5;
     const by = kp && kp !== pl ? `${kp.name} killed ${pl.name}` : `${pl.name} got wasted`;
     w.notify('kill', by);
-    if (RULES.loseWeaponsOnDeath) v.weapons = v.weapons.filter((h) => WEAPONS[h.w].clip === 0);
   } else if (kp) {
     w.notify('kill', `${kp.name} took out a ${v.spec.name.toLowerCase()}`, kp);
   }
