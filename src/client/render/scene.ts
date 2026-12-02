@@ -21,6 +21,18 @@ const AMBIENT_NIGHT = new THREE.Color('#7d90c8');
 const GROUND_DAY = new THREE.Color('#4a4438');
 const GROUND_NIGHT = new THREE.Color('#2a2c3a');
 
+/** The lens (vertical field of view, degrees) on a screen wider than tall. */
+const FOV = 50;
+/** On an upright screen (a phone held in portrait), how much of a landscape screen's height its
+ *  width shows: the full 50° fitted to the long side would leave barely one street across. */
+const UPRIGHT_ACROSS = 0.8;
+/** The vertical field of view for a screen of this shape. */
+function fovFor(aspect: number): number {
+  if (aspect >= 1) return FOV;
+  const half = Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * Math.max(UPRIGHT_ACROSS, aspect) / aspect;
+  return THREE.MathUtils.radToDeg(Math.atan(half)) * 2;
+}
+
 export class Stage {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
@@ -39,7 +51,7 @@ export class Stage {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
     // Wide lens close to the ground: buildings lean out from the centre like GTA2's.
-    this.camera = new THREE.PerspectiveCamera(50, 1, 1.5, 900);
+    this.camera = new THREE.PerspectiveCamera(FOV, 1, 1.5, 900);
     this.camera.up.set(0, 0, -1);
     this.scene.add(this.hemi);
     this.sun.castShadow = true;
@@ -112,6 +124,7 @@ export class Stage {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, cap));
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
+    this.camera.fov = fovFor(w / h);
     this.camera.updateProjectionMatrix();
   }
 

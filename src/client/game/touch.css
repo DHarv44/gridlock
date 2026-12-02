@@ -100,9 +100,19 @@ body.touch .radio-line .rl-wave { width: 160px; height: 20px; }
 body.touch .radio-line .rl-track { font-size: 12px; }
 body.touch .radio-line .rl-station { font-size: 17px; }
 
-/* The phone handset: bottom right, scaled to the screen. */
+/* The phone handset: bottom right, scaled to the screen. On a short (landscape) screen it sits left
+   of the right-hand stack, which it would otherwise cover (cash, the weapon pill). */
+body.touch { --t-phone-w: 200px; }
 body.touch .phone { right: var(--t-edge-r); bottom: 10px; zoom: 0.8; }
-@media (max-height: 480px) { body.touch .phone { zoom: 0.6; } }
+@media (max-height: 480px) {
+  body.touch { --t-phone-w: 150px; --t-phone-r: calc(var(--t-edge-r) + 104px); }
+  body.touch .phone { zoom: 0.6; right: calc(var(--t-phone-r) / 0.6); }
+}
+/* With the phone out, the action chip moves beside it rather than under it. */
+body.touch:has(.phone.open) .touch-chip { right: calc(var(--t-phone-r, var(--t-edge-r)) + var(--t-phone-w) + 10px); max-width: min(40vw, 240px); }
+/* The bar at the phone's foot goes back a screen: a thumb-sized target round the thin line. */
+body.touch .ph-home-bar { position: relative; }
+body.touch .ph-home-bar::before { content: ''; position: absolute; inset: -16px -40px -12px; }
 
 /* Slide-in panes (pause menu, shops, properties): a phone's type sizes, room for the notch. */
 body.touch .pane { width: min(360px, 88vw); padding-left: env(safe-area-inset-left); }
