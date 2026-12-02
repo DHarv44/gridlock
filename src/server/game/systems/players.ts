@@ -44,8 +44,11 @@ export function processPlayers(w: World, dt: number): void {
     // per input, so the server must move it exactly one step per input too: an extra step taken
     // on a guess is a jump on the player's screen when the next snapshot lands. So when the inputs
     // run dry for a moment (a long frame in the browser, a late packet) the player just waits for
-    // them; the backlog that follows is caught up two a tick (more when it's long). Only a player
-    // gone quiet for longer (a hidden tab, a dropped line) carries on with their last input.
+    // them; the backlog that follows is caught up two a tick (more when it's long). A player gone
+    // quiet for longer (a hidden tab, a frozen browser) lets go of the controls: their car coasts to
+    // a stop (or they stand), so when they're back the snap to where the server has them is the
+    // short roll, not a drive they never made. Only in the air do they carry on with their last
+    // input (letting go there would stall a plane), still without the trigger.
     const n = pl.queue.length;
     const count = n > 8 ? n - 2 : n > 2 ? 2 : Math.min(1, n);
     if (count === 0) {
@@ -53,8 +56,11 @@ export function processPlayers(w: World, dt: number): void {
       if (pl.starved <= HOLD_TICKS) pl.held = (pl.held ?? 0) + 1;
       else {
         pl.stale = (pl.stale ?? 0) + 1;
-        const stale = [...pl.last] as InputMsg;
-        stale[6] &= ~EDGE_BUTTONS;
+        const v = p.vehicle ? w.vehicles.get(p.vehicle) : undefined;
+        const [seq, mx, my, throttle, steer, aim, btn] = pl.last;
+        const stale: InputMsg = v && flies(v.spec)
+          ? [seq, mx, my, throttle, steer, aim, btn & ~EDGE_BUTTONS & ~BTN.fire, -1]
+          : [seq, 0, 0, 0, 0, aim, 0, -1];
         applyInput(w, pl, p, stale, dt);
       }
     } else {

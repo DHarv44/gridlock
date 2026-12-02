@@ -48,6 +48,31 @@ check(pl.net?.rtt === 0 && pl.net.delay === 0 && pl.net.snap === 1e4 && pl.net.s
 room.onMessage(pl, { t: 'ping', ts: 3 });
 check(pl.net?.gap === 3, 'a ping without a report (an older client) leaves the last one');
 
+// Driving flat out when the inputs stop: held a moment, then the car's let go and slows to a
+// stop, rather than driving on with the throttle down.
+{
+  const { seatPed, spawnVehicle } = await import('../src/server/game/factory');
+  const { vehicleIndex } = await import('../src/shared/packs');
+  const { Mode } = await import('../src/shared/protocol');
+  const w = room.world, me = w.peds.get(pl.pid)!;
+  for (const v of [...w.vehicles.values()]) if (Math.hypot(v.body.x - me.body.x, v.body.y - me.body.y) < 150) w.vehicles.delete(v.id);
+  // Along a long straight road (nothing to hit: only the controls on trial).
+  const road = [...w.map.city.segs].filter((s) => !s.bridge && !s.trail && Math.hypot(s.x1 - s.x0, s.y1 - s.y0) > 120)[0];
+  for (const v of [...w.vehicles.values()]) if (Math.hypot(v.body.x - road.x0, v.body.y - road.y0) < 200) w.vehicles.delete(v.id);
+  const car = spawnVehicle(w, vehicleIndex('sedan'), road.x0 + (road.axis === 'h' ? 10 : 2), road.y0 + (road.axis === 'v' ? 10 : 2), road.axis === 'h' ? 0 : Math.PI / 2);
+  seatPed(w, me, car, 0); pl.mode = Mode.Driver;
+  w.rebuildHashes();
+  pl.queue.length = 0;
+  for (let k = 0; k < 45; k++) { pl.queue.push([++seq, 0, 0, 1, 0, 0, 0, -1]); room.tick(); }
+  const speed = () => Math.hypot(car.body.vx, car.body.vy);
+  const flat = speed();
+  for (let k = 0; k < 8; k++) room.tick(); // held: the car waits where it is
+  const held = speed();
+  for (let k = 0; k < 90; k++) room.tick(); // three seconds silent
+  check(flat > 8 && Math.abs(held - flat) < 0.5, `held a moment for late inputs, the car doesn't move on its own (${flat.toFixed(1)} → ${held.toFixed(1)} m/s)`);
+  check(speed() < flat * 0.6, `gone quiet, the car coasts down instead of driving on at full throttle (${flat.toFixed(1)} → ${speed().toFixed(1)} m/s)`);
+}
+
 // The next performance sample (a second of the room's own clock) carries it.
 out.length = 0;
 room.start();
