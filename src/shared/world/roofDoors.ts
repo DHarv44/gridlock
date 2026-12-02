@@ -33,6 +33,20 @@ function topAt(ms: Mass[], x: number, y: number, m = 0): Mass | undefined {
   return top;
 }
 
+/** Anything taller than the roof (a block of this building, or a building next door) within CLEAR of
+ *  a point: no room to come out there. */
+const walled = (all: Mass[], roof: Mass, x: number, y: number) => all.some((s) => s !== roof && s.h > roof.h + 0.3 && inside(s.r, x, y, -CLEAR));
+
+/** The masses of the buildings round a roof (theirs can stand right against its edge). */
+function neighbours(city: City, bi: number, r: Rect): Mass[] {
+  const out: Mass[] = [];
+  city.buildings.forEach((o, oi) => {
+    if (oi === bi || o.rect.x1 < r.x0 - 3 || o.rect.x0 > r.x1 + 3 || o.rect.y1 < r.y0 - 3 || o.rect.y0 > r.y1 + 3) return;
+    out.push(...massesFor(o, city.seed, oi));
+  });
+  return out;
+}
+
 /** Every roof door in the city (one at most a building). */
 export function roofDoors(city: City): RoofDoor[] {
   const out: RoofDoor[] = [];
@@ -55,11 +69,12 @@ export function roofDoors(city: City): RoofDoor[] {
     // The door: on the side the stairwell's own door is, if that opens onto this roof; else the
     // first side that does.
     const sides = [s.out, { x: -s.out.y, y: s.out.x }, { x: s.out.y, y: -s.out.x }, { x: -s.out.x, y: -s.out.y }];
+    const all = [...ms, ...neighbours(city, i.building, b.rect)];
     for (const o of sides) {
       const half = Math.abs(o.x) > 0.5 ? (house.x1 - house.x0) / 2 : (house.y1 - house.y0) / 2;
       const door = { x: cx + o.x * half, y: cy + o.y * half };
       const step = { x: door.x + o.x * STEP_OUT, y: door.y + o.y * STEP_OUT };
-      if (topAt(ms, step.x, step.y, CLEAR) !== roof || topAt(ms, step.x, step.y) !== roof) continue;
+      if (topAt(ms, step.x, step.y, CLEAR) !== roof || walled(all, roof, step.x, step.y)) continue;
       out.push({ k, bi: i.building, house, tall: TALL, door, out: { x: o.x, y: o.y }, step, h: roof.h });
       return;
     }
