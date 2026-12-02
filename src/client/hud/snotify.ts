@@ -135,11 +135,11 @@ export class SnotifyApp {
       }
       case 'stations': {
         // Every station on the dial, as its own on-demand station: its songs (a talk show: its
-        // episodes), no ads.
-        const rows = RADIO.map((st) => {
+        // episodes), no ads. One with nothing on it yet isn't listed.
+        const rows = RADIO.flatMap((st) => {
           const n = [...all.values()].filter((s) => s.station === st.id).length;
-          return row(`<span class="sn-tile sn-station" style="background:${st.color}">${st.talk ? '🎙' : '◉'}</span><span style="font-family:'${esc(st.font)}', Bahnschrift, sans-serif">${esc(st.name)}<small>${count(n, st.talk)}</small></span>`,
-            () => this.push({ v: 'list', kind: 'station', name: st.id }));
+          return !n ? [] : [row(`<span class="sn-tile sn-station" style="background:${st.color}">${st.talk ? '🎙' : '◉'}</span><span style="font-family:'${esc(st.font)}', Bahnschrift, sans-serif">${esc(st.name)}<small>${count(n, st.talk)}</small></span>`,
+            () => this.push({ v: 'list', kind: 'station', name: st.id }))];
         });
         return { title: 'Stations', rows };
       }

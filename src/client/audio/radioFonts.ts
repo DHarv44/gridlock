@@ -8,3 +8,4 @@ import '@fontsource/bebas-neue/latin-400.css';
 import '@fontsource/monoton/latin-400.css';
 import '@fontsource/alfa-slab-one/latin-400.css';
 import '@fontsource/pirata-one/latin-400.css';
+import '@fontsource/righteous/latin-400.css';

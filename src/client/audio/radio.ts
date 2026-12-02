@@ -117,7 +117,7 @@ export class Radio {
       this.onPhone(false);
       this.vehicle = vehicle;
       this.inVehicle = true;
-      this.station = this.retuned.get(vehicle) ?? carStation(vehicle);
+      this.station = this.retuned.get(vehicle) ?? this.onAirFrom(carStation(vehicle));
       this.tune();
     } else if (!vehicle && this.inVehicle) {
       // Out of the car: the phone's music stops too.
@@ -150,9 +150,11 @@ export class Radio {
    *  the car; null when you're not in one. */
   next(): number | null {
     if (!this.inVehicle) return null;
-    // The phone's slot only where there are phones.
+    // The phone's slot only where there are phones; stations with nothing to play yet are passed by.
     const last = RULES.cellPhone ? PHONE : PHONE - 1;
-    this.station = this.station + 1 > last ? -1 : this.station + 1;
+    let s = this.station;
+    do s = s + 1 > last ? -1 : s + 1; while (s >= 0 && s < PHONE && !this.hasSongs(s));
+    this.station = s;
     this.retuned.set(this.vehicle, this.station);
     // Picking a station (or Off) over the phone's music: it stops so you hear what you picked.
     if (this.station !== PHONE) this.onPhone(false);
@@ -167,6 +169,18 @@ export class Radio {
     if (this.station === PHONE) this.onPhone(false);
     this.station = station;
     this.tune();
+  }
+
+  /** A station has something to play (assumed so until the song lists have loaded). */
+  private hasSongs(i: number): boolean {
+    const s = RADIO[i];
+    return !!s && (!Object.keys(this.stations).length || this.list(s.id).songs.length > 0);
+  }
+
+  /** This station, or the next one round the dial that has something to play. */
+  private onAirFrom(i: number): number {
+    for (let k = 0; k < RADIO.length; k++) { const j = (i + k) % RADIO.length; if (this.hasSongs(j)) return j; }
+    return i;
   }
 
   /** In a car with its radio on the phone (Snotify): skip keys skip songs. */
