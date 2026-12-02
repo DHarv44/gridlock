@@ -282,6 +282,9 @@ export interface PedArchetype {
   look: { skin: string[]; top: string[]; bottom: string[]; hat?: string[]; hatChance?: number; build?: number; outfit?: 'bare';
     /** Some carry a bag on their back: worn items' ids (ItemSpec.container), and how many of them do. */
     pack?: string[]; packChance?: number };
+  /** Always this (a stripper: female): their name, the resident who works the post, their hair.
+   *  Unset: either. */
+  gender?: 'male' | 'female';
   /** Who they speak as when you walk up and talk to them (a cast id; systems/faceTalk.ts). One of a
    *  gang's people can give you its work face to face. */
   talker?: string;

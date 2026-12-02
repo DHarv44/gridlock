@@ -107,8 +107,12 @@ export class ServiceRoster {
 
   private add(lot: number, key: string, title: string, arch: string) {
     const post: ServicePost = { lot, key, title, arch, staff: [] };
+    const gender = PEDS[pedIndex(arch)].gender;
     for (const start of SHOP_SHIFTS.continuous) {
-      const r = this.employees.get([lot, key, start].join('/')) ?? this.hire(post, start);
+      let r = this.employees.get([lot, key, start].join('/'));
+      // A post only one sex works, held by someone else (hired before it was): they're let go.
+      if (r && gender && r.identity?.gender !== gender) { r.job = null; r = undefined; }
+      r ??= this.hire(post, start);
       if (r && !r.walk && r.occupiedLot === undefined) r.occupiedLot = scheduledLot(this.census, r, this.w.gameMinutes);
       post.staff.push(r);
     }
@@ -118,10 +122,13 @@ export class ServiceRoster {
 
   private hire(post: ServicePost, start: number) {
     const site = this.w.city.lots[post.lot].rect;
+    // A post only one sex works (a club's dancers): only them.
+    const gender = PEDS[pedIndex(post.arch)].gender;
     let nearest = -1, distance = Infinity;
     for (let i = 0; i < this.available.length; i++) {
       const r = this.available[i];
       if (r.job || r.deceased || r.walk || r.pickupVin || r.commuteVin || this.pool?.live(r)) continue;
+      if (gender && r.identity?.gender !== gender) continue;
       const home = this.census.households[r.household - 1].lot;
       if (home === post.lot) continue;
       const rect = this.w.city.lots[home].rect;
@@ -138,7 +145,7 @@ export class ServiceRoster {
       if (!homes.length) return;
       const household = homes[(this.census.residents.length + post.lot) % homes.length];
       r = { id: this.census.residents.reduce((max, p) => Math.max(max, p.id), 0) + 1, household: household.id, job: null,
-        age: 20 + (post.lot % 30), role: 'roommate', identity: { name: '', gender: post.lot % 2 ? 'male' : 'female' } };
+        age: 20 + (post.lot % 30), role: 'roommate', identity: { name: '', gender: gender ?? (post.lot % 2 ? 'male' : 'female') } };
       this.census.residents.push(r);
       if (this.pool) assignFamilyNames(this.census, this.w.seed);
       const rect = this.w.city.lots[household.lot].rect;

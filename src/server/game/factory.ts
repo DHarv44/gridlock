@@ -36,7 +36,8 @@ export function spawnPed(w: World, arch: number, x: number, y: number, angle = 0
   };
   if (withAi) {
     const rng = new Rng(w.seed ^ Math.imul(p.id, 2654435761));
-    p.npcGender = rng.chance(0.5) ? 'female' : 'male';
+    const coin = rng.chance(0.5) ? 'female' : 'male';
+    p.npcGender = spec.gender ?? coin;
     p.npcName = generateName(() => rng.next(), p.npcGender);
   }
   w.peds.set(p.id, p);

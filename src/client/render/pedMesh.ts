@@ -2,7 +2,7 @@
 // Body (torso, belt, head, hair/hat), each limb (with hand/shoe) are merged vertex-coloured meshes.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { visibleHair } from '../../shared/packs/hairstyles';
+import { visibleHair, WOMENS_HAIR } from '../../shared/packs/hairstyles';
 import { hash32 } from '../../shared/math';
 import { CHARACTER_LOOKS, type CharLook, HAIR, PEDS, SHOES, WEAPONS } from '../../shared/packs';
 import { WORLD } from '../../shared/world/worldSpec';
@@ -114,7 +114,9 @@ function colours(id: number, arch: number, playerColor: string | null, chosen?: 
   return {
     skin: pick(look.skin, 1), top: playerColor ?? pick(look.top, 2), bottom: pick(look.bottom, 3),
     hat: look.hat && (hash32(h + 4) % 100) / 100 < (look.hatChance ?? 0) ? pick(look.hat, 5) : null,
-    hair: pick(HAIR, 6), shoes, style: hash32(h + 8) % 3 === 0 ? 1 : 0,
+    // Only ever a woman (a stripper, ped pack `gender`): one of the women's styles.
+    hair: pick(HAIR, 6), shoes,
+    style: PEDS[arch].gender === 'female' ? WOMENS_HAIR[(hash32(h + 8) >>> 0) % WOMENS_HAIR.length] : hash32(h + 8) % 3 === 0 ? 1 : 0,
   };
 }
 

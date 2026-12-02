@@ -34,6 +34,10 @@ export const HAIRSTYLES: { name: string; pieces: HairBox[] }[] = [
   ] as HairBox[])] },
 ];
 
+/** The styles a woman-only archetype (ped `gender: 'female'`) wears: long, bobbed, bun, ponytail, braids. */
+export const WOMENS_HAIR = ['Long Straight', 'Blunt Bob', 'High Bun', 'High Ponytail', 'Twin Braids']
+  .map((n) => HAIRSTYLES.findIndex((s) => s.name === n));
+
 // Let the hat cover the crown while leaving hair below its band visible.
 export function visibleHair(style: number, hat: boolean): HairBox[] {
   const pieces = HAIRSTYLES[style].pieces;
