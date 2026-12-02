@@ -10,7 +10,7 @@ import { Keypad } from './phoneKeypad';
 import type { SnotifyApp } from './snotify';
 
 type Screen = 'home' | 'contacts' | 'messages' | 'read' | 'voicemail' | 'bank' | 'keypad' | 'snotify' | 'ring' | 'talk';
-interface Text { from: string; body: string; read: boolean; at: string }
+export interface Text { from: string; body: string; read: boolean; at: string }
 type Parts = [string, string, number][];
 interface Voicemail { from: string; parts: Parts; heard: boolean; at: string }
 
@@ -160,6 +160,12 @@ export class Phone {
   /** Snotify's music changed (a new song, play/pause): redraw it if it's on screen. */
   refresh(): void { if (this.isOpen && this.screen === 'snotify') this.draw(); }
 
+  /** For the car's dash (hud/dash): who you can call, your texts, who's ringing; calling someone. */
+  get dashContacts(): { id: string; name: string; color: string }[] { return this.contacts().map((g) => ({ id: g, name: gangName(g), color: gangColor(g) })); }
+  get dashTexts(): readonly Text[] { return this.texts; }
+  get dashRinging(): { name: string; color: string } | null { return this.ringing ? { name: gangName(this.ringing), color: gangColor(this.ringing) } : null; }
+  call(g: string): void { this.send({ t: 'dial', gang: g }); this.talk = { gang: g, text: 'Calling…', until: performance.now() + 8000 }; this.open('talk'); }
+
   private contacts(): string[] {
     const rs = this.you?.rs ?? [];
     return [...this.people, ...GANGS.filter((_, i) => (rs[i] ?? 0) >= RESPECT.cellAt), ...this.friendList.map(([id]) => id)];
@@ -215,7 +221,7 @@ export class Phone {
   private choose(): void {
     switch (this.screen) {
       case 'home': this.go(APPS[this.sel].id); break;
-      case 'contacts': { const g = this.contacts()[this.sel]; if (g) { this.send({ t: 'dial', gang: g }); this.talk = { gang: g, text: 'Calling…', until: performance.now() + 8000 }; this.go('talk'); } break; }
+      case 'contacts': { const g = this.contacts()[this.sel]; if (g) this.call(g); break; }
       case 'messages': if (this.texts.length) { this.reading = this.sel; this.go('read'); } break;
       case 'voicemail': {
         const v = this.voicemails[this.sel];
@@ -227,14 +233,14 @@ export class Phone {
     }
   }
 
-  private answer(): void {
+  answer(): void {
     this.send({ t: 'call', accept: true });
     this.talk = { gang: this.ringing, text: 'Connecting…', until: performance.now() + 8000 };
     this.ringing = '';
     this.go('talk');
   }
 
-  private decline(): void {
+  decline(): void {
     this.send({ t: 'call', accept: false });
     this.ringing = '';
     this.close();

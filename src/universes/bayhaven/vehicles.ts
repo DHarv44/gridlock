@@ -1,6 +1,7 @@
 import type { VehicleSpec } from '../../shared/packs/types';
 import * as M from './vehicleModels';
 import { ICE_CREAM_SONGS } from './vendorSongs';
+import { DASHES } from './dashes';
 
 type Base = Omit<VehicleSpec, 'id' | 'name' | 'model' | 'colors' | 'roles' | 'price'>;
 
@@ -27,7 +28,7 @@ const chopper: Base = { movement: 'rotor', length: 11, width: 2.6, height: 3.2, 
 const boat: Base & Pick<VehicleSpec, 'roles' | 'price'> = { movement: 'boat', length: 6, width: 2.2, height: 1.4, mass: 1500, maxSpeed: 25, accel: 6, brake: 5, reverse: 4, grip: 2, turnRate: 1.6, hp: 300, seats: 4, roles: ['moored'], price: 0,
   shape: { nose: 0.85, tail: 0.08, tumble: 0.1, round: 0.38 } };
 
-export const VEHICLES: VehicleSpec[] = [
+const LIST: VehicleSpec[] = [
   { ...car, horn: 'horn_small', id: 'compact', name: 'Bolt Compact', length: 3.7, width: 1.7, height: 1.45, mass: 1000, maxSpeed: 30, accel: 8, price: 6000, colors: 'bright', roles: ['traffic', 'parked'], shape: S.bubble, model: M.compact() },
   { ...car, id: 'sedan', name: 'Regent Sedan', price: 11000, colors: 'civil', roles: ['traffic', 'parked'], model: M.sedan() },
   { ...car, horn: 'horn_small', id: 'hatchback', name: 'Kestrel Hatch', length: 4.1, maxSpeed: 33, accel: 9.5, price: 9000, colors: 'civil', roles: ['traffic', 'parked'], model: M.hatch() },
@@ -130,3 +131,6 @@ export const VEHICLES: VehicleSpec[] = [
   { ...heavy, id: 'yardtractor', fifthWheel: {offset:2,cabRear:0.5}, name: 'Foundry Yard Tractor', length: 5, width: 2.4, height: 2.8,
     mass: 6400, seats: 1, hp: 700, price: 0, colors: [11], roles: [], model: M.yardTractor() },
 ];
+
+/** Each with its dash screen's bezel (dashes.ts). */
+export const VEHICLES: VehicleSpec[] = LIST.map((v) => (DASHES[v.id] ? { ...v, dash: DASHES[v.id] } : v));

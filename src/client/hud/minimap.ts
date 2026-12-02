@@ -37,9 +37,12 @@ export const PLACE_ICON: Record<ServiceVerb | 'atm', { color: string; label: str
 
 export class Minimap {
   readonly baked: HTMLCanvasElement;
+  /** A round radar (the HUD's); false: square to the edges (the car's dash screen). */
+  round = true;
 
-  constructor(private map: CityMap) {
-    this.baked = bakeCityMap(map, SCALE);
+  /** `baked`: another radar's city image to share. */
+  constructor(private map: CityMap, baked?: HTMLCanvasElement) {
+    this.baked = baked ?? bakeCityMap(map, SCALE);
   }
 
   /** Draws the radar centred on (x, y) with `range` metres to the edge. */
@@ -48,9 +51,11 @@ export class Minimap {
     const k = size / 2 / range;
     ctx.save();
     ctx.clearRect(0, 0, size, size);
-    ctx.beginPath();
-    ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
-    ctx.clip();
+    if (this.round) {
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+      ctx.clip();
+    }
     ctx.fillStyle = MAP_COLORS.water;
     ctx.fillRect(0, 0, size, size);
     ctx.imageSmoothingEnabled = true;
@@ -64,7 +69,8 @@ export class Minimap {
     drawTow(ctx, heavy, to, true);
     drawTractor(ctx, tractor, to, true);
     const clampEdge = (px: number, py: number) => {
-      const dx = px - size / 2, dy = py - size / 2, d = Math.hypot(dx, dy), m = size / 2 - 9;
+      const dx = px - size / 2, dy = py - size / 2, m = size / 2 - 9;
+      const d = this.round ? Math.hypot(dx, dy) : Math.max(Math.abs(dx), Math.abs(dy));
       return d > m ? [size / 2 + (dx / d) * m, size / 2 + (dy / d) * m] as const : [px, py] as const;
     };
     // Road routes: the job's in the objective's yellow, each waypoint's (yours, and those of whoever

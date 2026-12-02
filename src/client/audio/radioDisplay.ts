@@ -23,6 +23,8 @@ export class RadioDisplay {
   private brightT = 0;
   private offT = 0;
   private on = false;
+  /** Stood down (the car's dash screen shows what's playing instead). */
+  hidden = false;
 
   constructor() {
     this.root.className = 'radio-line';
@@ -72,7 +74,7 @@ export class RadioDisplay {
   update(dt: number, playing: boolean, level: number): void {
     if (this.offT > 0 && (this.offT -= dt) <= 0) this.on = false;
     this.brightT = Math.max(0, this.brightT - dt);
-    const show = this.on && playing;
+    const show = this.on && playing && !this.hidden;
     this.root.classList.toggle('on', show);
     this.root.classList.toggle('bright', show && this.brightT > 0);
     if (show) this.eq.draw(dt, this.color, 1 / Math.max(0.15, level));

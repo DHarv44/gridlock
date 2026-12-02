@@ -38,6 +38,8 @@ const REFRESH_S = 120;
 /** The dial's slot after the stations: your phone's music. */
 const PHONE = RADIO.length;
 const PHONE_LOOK = { name: 'Snotify', color: '#a6d63a', font: 'Comfortaa' };
+/** `listen(PHONE_ID)`: the dial's phone slot (Snotify through the car). */
+export const PHONE_ID = 'phone';
 
 export class Radio {
   private decks = [new Audio(), new Audio()];
@@ -65,6 +67,8 @@ export class Radio {
   private retryT = 0;
   private refreshT = REFRESH_S;
   private unblock: (() => void) | null = null;
+  /** The car's dash screen is showing what's on: the line at the bottom stands down. */
+  set dashed(on: boolean) { this.display.hidden = on; }
   /** Scaled by the music volume setting passed to update(). */
   volume = 1;
   /** Snotify is playing: the radio fades out (and back in when it stops). */
@@ -185,7 +189,9 @@ export class Radio {
   /** Snotify's Stations: tune in to a station live (null: stop). In a car its radio retunes
    *  (returned, to pass on to everybody riding in it); on foot the phone streams it (null). */
   listen(id: string | null): number | null {
-    const i = id === null ? -1 : RADIO.findIndex((s) => s.id === id);
+    // PHONE_ID: the dial's phone slot, your Snotify (the car's dash picks it).
+    const i = id === null ? -1 : id === PHONE_ID ? (RULES.cellPhone ? PHONE : -1) : RADIO.findIndex((s) => s.id === id);
+    if (i === PHONE && !this.inVehicle) { this.live = -1; this.target = 0; this.onPhone(true); return null; }
     if (this.inVehicle) {
       if (this.station === PHONE) this.onPhone(false);
       this.station = i;

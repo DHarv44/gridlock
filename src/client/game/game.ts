@@ -34,6 +34,9 @@ import { obstacleLead, vehicleObstacles } from './obstacles';
 import { MAP_SIZE, type Place } from '../../shared/world/cityTypes';
 import { BigMap } from '../hud/bigMap';
 import { Minimap } from '../hud/minimap';
+import { Dash } from '../hud/dash/dash';
+import type { Heading } from '../hud/dash/dashViews';
+import type { Pt } from './route';
 import { JobRoute, type Mark, Waypoint } from './waypoint';
 import { Pane } from '../hud/pane';
 import type { Connection } from '../net/connection';
@@ -95,6 +98,9 @@ export class Game {
   private selected: InspectionTarget | null = null;
   private inspectAfter = 0;
   private radar: Minimap;
+  private dashRadar: Minimap;
+  private dash: Dash;
+  private dashHeading: Heading = { waypoint: null, job: null };
   private pane = new Pane();
   private garage = new PaintGarage();
   private shop = new Showroom();
@@ -192,6 +198,11 @@ export class Game {
         if (station !== null) conn.send({ t: 'radio', station });
       },
     };
+    // CarPal, the car's dash screen (hud/dash): the same radio, Snotify and phone, and a square map.
+    this.dashRadar = new Minimap(this.map, this.radar.baked);
+    this.dashRadar.round = false;
+    this.dash = new Dash({ radio: this.radio, snotify: this.snotify, phone: this.phone,
+      liked: () => music.lib.liked(this.snotify.songs), tuned: (station) => conn.send({ t: 'radio', station }) });
     // Previous / Next weapon skip songs whenever Snotify is what's playing (not over a station).
     this.input.skipsSongs = () => this.radio.onPhoneSlot || this.snotify.playing;
     this.interact = new Interact(city, this.pane, () => this.gameMinutes);
@@ -478,6 +489,8 @@ export class Game {
     this.soundtrack.update(this.sound.musicLevel, at ? ZONES[this.map.zoneAt(at.x, at.y)]?.id ?? '' : '');
     const clock = formatGameTime(this.gameMinutes);
     this.phone.update(dt, this.you, clock);
+    const aboard = this.you?.mode === Mode.Driver || this.you?.mode === Mode.Passenger;
+    this.dash.update(dt, { vehicleType: this.you?.vt ?? -1, riding: aboard, touch: this.touch.active, clock, heading: this.dashHeading });
     if (this.you && !document.hidden) this.quality.sample(dt);
     this.store.update(now);
     // Vehicles your car has just hit take it at once, ahead of the snapshots (game/predict.ts).
@@ -625,6 +638,13 @@ export class Game {
     if (it && this.jobs.it !== this.myId) blips.push({ x: it.x, y: it.y, color: '#ff2a2a', shape: 'star' });
     if (!this.allVenues) this.refreshCardMarks();
     this.radar.drawRadar(ctx, 220, disp.x, disp.y, own.angle, range, this.players, this.myId, owned, hostiles, blips, marks, job.route, this.cardMarks, you.transit, you.towTruck, you.heavyTowTruck, you.yardTractor);
+    // The dash screen's map and how far you've to go (by road, where there's a route).
+    const far = (to: Pt | null, route: Pt[]) => !to ? null : route.length > 1
+      ? route.reduce((s, p, i) => (i ? s + Math.hypot(p.x - route[i - 1].x, p.y - route[i - 1].y) : 0), 0) : Math.hypot(to.x - disp.x, to.y - disp.y);
+    this.dashHeading = { waypoint: far(wp.point, wp.route), job: far(you.mt ? { x: you.mt[0], y: you.mt[1] } : null, job.route) };
+    if (this.dash.showing) {
+      this.dash.paintMap((c, size, r) => this.dashRadar.drawRadar(c, size, disp.x, disp.y, own.angle, r, this.players, this.myId, owned, hostiles, blips, marks, job.route, this.cardMarks, you.transit, you.towTruck, you.heavyTowTruck, you.yardTractor));
+    }
     if (this.bigMap.isOpen) {
       this.bigMap.draw({ me: { x: disp.x, y: disp.y, angle: own.angle }, players: this.players, meId: this.myId, owned, owners: this.owners,
         towTruck: you.towTruck, heavyTowTruck: you.heavyTowTruck, yardTractor: you.yardTractor, transit: you.transit, blips, waypoint: wp.point, marks, jobRoute: job.route, cards: this.cardMarks });

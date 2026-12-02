@@ -114,6 +114,9 @@ export interface VehicleSpec {
   saddles?: { x: number; y?: number; z: number; lean: number }[];
   /** Authored body shared with another vehicle type, e.g. a detached tractor. */
   bodyModelId?: string;
+  /** Its dash screen's bezel (client hud/dash/bezels.ts: 'sport', 'mdt', 'fleet'...): the in-car
+   *  CarPal screen shows in it. Without one (a horse, a 1930s car) there's no screen. */
+  dash?: string;
   model: Part[];
   /** Plan-view body shaping (seen from above): without it the body is a straight-sided box. */
   shape?: BodyShape;
