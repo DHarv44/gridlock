@@ -9,7 +9,8 @@ export interface PaneSlot {
   /** Waiting for input / currently selected. */
   active?: boolean;
   empty?: boolean;
-  onClick: () => void;
+  /** None: shown, not changeable (focus passes over it). */
+  onClick?: () => void;
 }
 
 export interface PaneRow {
@@ -235,10 +236,11 @@ export class Pane {
       const focusables: HTMLElement[] = [];
       for (const s of r.slots) {
         const b = document.createElement('button');
-        b.className = `slot${s.active ? ' on' : ''}${s.empty ? ' empty' : ''}`;
+        b.className = `slot${s.active ? ' on' : ''}${s.empty ? ' empty' : ''}${s.onClick ? '' : ' fixed'}`;
         b.textContent = s.text;
-        b.addEventListener('click', s.onClick);
         row.appendChild(b);
+        if (!s.onClick) { b.disabled = true; continue; }
+        b.addEventListener('click', s.onClick);
         focusables.push(b);
       }
       if (!r.disabled && focusables.length) this.grid.push(focusables);

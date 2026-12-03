@@ -1,0 +1,137 @@
+# Controls
+
+Keyboard/mouse and controller each have two layouts (`src/client/game/layouts.ts`):
+
+- **Default**: laid out the way big open-world action games lay out their controls. It is fixed
+  and can't be rebound.
+- **Custom**: the player's own. It starts as the classic GRIDLOCK set (the `keys`/`button` fields in
+  `controls.ts` and `gamepad.ts`), and only the player changes it.
+
+Choosing Default never touches Custom. Switching back finds Custom exactly as it was. Custom can
+also copy Default in (to tweak from there) or reset to the classic set. Both of those need a hold.
+
+The keyboard and the controller each pick their own layout. The choice is stored in
+`gridlock.layout.v1`. Custom keys stay in `gridlock.controls.v11` and Custom buttons in
+`gridlock.pad.v2`, where they always were.
+
+**First run:** a browser with anything of ours in it (characters, rebinds, settings, the changelog
+read) is a returning player and starts on **Custom**, so nobody's controls change under them. A new
+player starts on **Default**.
+
+When an action is added later, a saved Custom map gets its classic keys, minus any key the player
+has already given to something that could clash.
+
+The layout is switched in Settings › Controls and in the in-game Esc › Controls pane.
+
+## Keyboard and mouse
+
+Default only differs from the classic set where the classic set was off-convention. Movement,
+Space/Shift, F/E, R, Tab, M, T and the mouse are already where players expect them.
+
+| Group | Action | Default | Classic (Custom's start) |
+|---|---|---|---|
+| On foot | Move | W A S D / arrows | same |
+| | Jump | Space | same |
+| | Sprint | Left Shift | same |
+| | Call your car / horse | H | same |
+| Car | Accelerate / brake-reverse / steer | W S A D / arrows | same |
+| | Handbrake | Space | same |
+| | Horn / siren / music | H | same |
+| | Gallop | Left Shift | same |
+| | Hitch / unhitch | G | same |
+| | Next radio station | **Q**, **.** | R |
+| | Previous radio station | **,** | Q (new action) |
+| Helicopter | Forward / back / turn | W S A D / arrows | same |
+| | Climb / descend | Space / Left Shift | same |
+| Tank | Turret left / right (the mouse also points it) | **[** / **]** | , / . |
+| Weapons | Fire / swing | Left click, Left Ctrl | same |
+| | Aim (hold) | Right click | same |
+| | Reload | R | same |
+| | Previous / next weapon | Z / X | same |
+| General | Action: get in/out, shops, property | **F**, E | E, F |
+| | Chat | T, Enter | same |
+| | City map | M | same |
+| | Scores (hold) | Tab | same |
+| | Phone | P | same |
+| | Inventory | I | same |
+
+**Fixed in every layout:**
+
+- 1–9, 0 pick a weapon.
+- The mouse wheel switches weapon.
+- The mouse points (always in a vehicle, and with Aim held on foot).
+- Left click inspects when not aiming.
+- Esc pauses and closes whatever's open.
+
+Why these choices:
+
+- **Radio on Q.** Radio cycling sits on the left hand, away from WASD fingers. Q is otherwise unused
+  in a vehicle. R stays reload only, so Reload never changes station.
+- **Brackets for the tank turret.** Comma and period were the classic turret keys, which left no
+  pair for the radio. The mouse is the main turret control, and the brackets are a nudge.
+- **F first for Action.** F is the "enter vehicle / interact" key the genre has trained people on.
+  E stays as the second slot.
+
+## Controller (standard mapping, Xbox names / PlayStation names)
+
+The sticks and triggers are the same in every layout:
+
+- On foot: left stick moves, right stick aims, RT fires.
+- In a car: RT accelerates, LT brakes or reverses, the left stick steers and the right stick aims a
+  drive-by.
+- In a helicopter: RT flies forward, LT flies back, the left stick turns and the right stick aims the
+  guns.
+- In a tank: the right stick points the turret.
+
+| Group | Action | Default | Classic (Custom's start) |
+|---|---|---|---|
+| On foot | Jump | **X / Square** | A |
+| | Sprint | **A / Cross** | B |
+| | Call your car / horse | L3 | same |
+| Car | Handbrake | **A / Cross** | A |
+| | Horn | L3 | same |
+| | Gallop | **X / Square** | B |
+| | Hitch / unhitch | **R3** | X |
+| | Next radio station | **B / Circle** | D-pad up |
+| | Previous radio station | D-pad down | same |
+| Helicopter | Climb / descend | A / B | same |
+| Weapons | Fire / swing (as well as RT) | RB | same |
+| | Reload | **B / Circle** | X |
+| | Previous / next weapon | D-pad left / right | same |
+| General | Action: get in/out, shops, property | Y / Triangle | same |
+| | City map | View / Share | same |
+| | Scores (hold) | D-pad down | same |
+| | Pause menu | Menu / Options | same |
+| | Phone | **D-pad up** | LB |
+| | Inventory | **LB / L1** | Touchpad (PlayStation only) |
+
+Why these choices:
+
+- **Sprint on A and jump on X.** This is the standard open-world on-foot layout. In a car, A stays
+  the handbrake.
+- **Reload on B.** B is free on foot because sprint moved to A, and it's the reload button the genre
+  uses. In a car, B changes the radio station, the way the big driving games put it on a face or
+  D-pad button.
+- **Phone on D-pad up.** This is the genre's phone button. D-pad left and right switch weapons, and
+  D-pad down is scores on foot and the previous station in a vehicle.
+- **Inventory on LB.** The classic layout used the touchpad, which an Xbox-style pad doesn't have, so
+  inventory was unreachable there. LB works on every pad.
+- **Hitch on R3.** Hitching is rare, done stopped, and safe to put on a stick click.
+
+The only button shared between overlapping contexts is D-pad down. A vehicle takes it from Scores
+on purpose (`game/input.ts`).
+
+## Every action has a button
+
+Every rebindable keyboard action (`ACTIONS`) and controller action (`PAD_ACTIONS`) has a binding in
+both Default layouts. Nothing that could apply at the same time shares one, apart from the D-pad
+down share above.
+
+Not on the controller, on purpose:
+
+- **Chat** needs typing.
+- **Aim** is the right stick, and the camera follows it.
+- **Turret left / right** is the right stick.
+- **Weapon number keys and mouse wheel** are covered by D-pad left / right.
+
+Inspect (left click) is mouse-only.

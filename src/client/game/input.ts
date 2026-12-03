@@ -201,7 +201,7 @@ export class Input {
     if (pad.released('scores')) this.onUi('scoreOff');
     if (pad.pressed('action')) this.onUi('action');
     if (pad.pressed('map')) this.onUi('map');
-    if (pad.pressed('radio')) this.onUi('radio');
+    if (this.inVehicle && pad.pressed('radio')) this.onUi('radio');
     if (pad.pressed('phone')) this.onUi('phone');
     if (!this.enabled) return;
     for (const d of PAD_ACTIONS) {

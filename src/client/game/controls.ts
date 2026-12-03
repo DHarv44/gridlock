@@ -2,11 +2,15 @@
 // its own setting, grouped by where it applies (on foot, car, helicopter, tank, weapons, general);
 // the same key can do different jobs in different groups (Space: jump / handbrake / climb). There
 // is no cursor: holding Aim turns mouse motion into a 360° facing; mouse buttons bind like keys.
+// Two layouts (game/layouts.ts): Default (fixed, AAA) and Custom (yours: starts from the classic
+// keys below and is only ever changed by you).
+
+import { DEFAULT_KEYS, type Layout, layoutOf, setLayout } from './layouts';
 
 export type Action =
   | 'footUp' | 'footDown' | 'footLeft' | 'footRight' | 'jump' | 'sprint'
   | 'call'
-  | 'gas' | 'brake' | 'steerLeft' | 'steerRight' | 'handbrake' | 'horn' | 'gallop' | 'hitch'
+  | 'gas' | 'brake' | 'steerLeft' | 'steerRight' | 'handbrake' | 'horn' | 'gallop' | 'hitch' | 'radioPrev'
   | 'heliForward' | 'heliBack' | 'heliLeft' | 'heliRight' | 'climb' | 'descend'
   | 'turretLeft' | 'turretRight'
   | 'fire' | 'aim' | 'reload' | 'prevWeapon' | 'nextWeapon'
@@ -17,6 +21,7 @@ export type ActionKind = 'held' | 'edge' | 'ui';
 /** Where an action applies; keys only clash between actions whose contexts overlap. */
 export type Context = 'foot' | 'car' | 'air' | 'tank' | 'any';
 
+/** `keys`: the classic keys, Custom's starting point (Default's are game/layouts.ts DEFAULT_KEYS). */
 export interface ActionDef { id: Action; label: string; kind: ActionKind; context: Context; group: string; keys: string[] }
 
 const A = (id: Action, label: string, kind: ActionKind, context: Context, group: string, keys: string[]): ActionDef => ({ id, label, kind, context, group, keys });
@@ -51,7 +56,8 @@ export const ACTIONS: ActionDef[] = [
   A('prevWeapon', 'Previous weapon (Snotify playing: previous song)', 'edge', 'any', 'Weapons', ['KeyZ']),
   A('nextWeapon', 'Next weapon (Snotify playing: next song)', 'edge', 'any', 'Weapons', ['KeyX']),
   A('action', 'Action: get in/out, shops, property', 'ui', 'any', 'General', ['KeyE', 'KeyF']),
-  A('radio', 'Radio station', 'ui', 'car', 'Car', ['KeyR']),
+  A('radio', 'Next radio station', 'ui', 'car', 'Car', ['KeyR']),
+  A('radioPrev', 'Previous radio station', 'ui', 'car', 'Car', ['KeyQ']),
   A('chat', 'Chat', 'ui', 'any', 'General', ['KeyT', 'Enter']),
   A('map', 'City map', 'ui', 'any', 'General', ['KeyM']),
   A('scores', 'Scores (hold)', 'ui', 'any', 'General', ['Tab']),
@@ -88,16 +94,43 @@ export function keyName(code: string): string {
   return named[code] ?? code;
 }
 
+/** Inputs every layout has, not rebindable: what they do, by group. */
+export const FIXED_KEYS: { group: string; input: string; use: string }[] = [
+  { group: 'Weapons', input: '1–9, 0', use: 'Pick a weapon (your inventory\'s slots)' },
+  { group: 'Weapons', input: 'Mouse wheel', use: 'Switch weapon' },
+  { group: 'Weapons', input: 'Mouse', use: 'Point (in a vehicle, always; on foot, with Aim held)' },
+  { group: 'General', input: 'Left click', use: 'Inspect what you click (when not aiming)' },
+  { group: 'General', input: 'Esc', use: 'Pause menu; closes whatever\'s open' },
+];
+
 export class Bindings {
+  /** Custom: the player's own keys (saved). Default is fixed (game/layouts.ts). */
   private map = new Map<Action, string[]>();
   private byKey = new Map<string, Action[]>();
+  private layoutNow: Layout;
 
   constructor() {
     this.defaults();
+    this.layoutNow = layoutOf('keys');
     try {
       const saved = JSON.parse(localStorage.getItem(STORE) ?? 'null') as Record<string, string[]> | null;
-      if (saved) for (const a of ACTIONS) if (Array.isArray(saved[a.id])) this.map.set(a.id, saved[a.id].slice(0, MAX_KEYS));
+      if (saved) {
+        for (const a of ACTIONS) if (Array.isArray(saved[a.id])) this.map.set(a.id, saved[a.id].slice(0, MAX_KEYS));
+        // An action added since they saved gets its classic keys, minus any they've given to
+        // something that could clash.
+        for (const a of ACTIONS) if (!Array.isArray(saved[a.id])) this.map.set(a.id, this.slotsIn('custom', a.id).map((k) => (this.clashes(a.id, k) ? '' : k)));
+      }
     } catch { /* corrupt or unavailable storage: defaults */ }
+    this.index();
+  }
+
+  /** The layout in use: Default (fixed) or Custom (yours). */
+  get layout(): Layout { return this.layoutNow; }
+
+  /** Switches layout; Custom's keys are kept whatever's chosen. */
+  setLayout(l: Layout): void {
+    this.layoutNow = l;
+    setLayout('keys', l);
     this.index();
   }
 
@@ -106,34 +139,54 @@ export class Bindings {
     return this.slots(a).filter(Boolean);
   }
 
-  /** Both slots in order; '' is an empty slot. */
+  /** Both slots in order, in the layout in use; '' is an empty slot. */
   slots(a: Action): string[] {
-    const s = this.map.get(a) ?? [];
+    return this.slotsIn(this.layoutNow, a);
+  }
+
+  /** Both slots in a layout. */
+  slotsIn(l: Layout, a: Action): string[] {
+    const s = l === 'default' ? DEFAULT_KEYS[a] : this.map.get(a) ?? [];
     return Array.from({ length: MAX_KEYS }, (_, i) => s[i] ?? '');
+  }
+
+  /** Does Custom already have `code` on an action that could clash with `a`? */
+  private clashes(a: Action, code: string): boolean {
+    const ctx = ACTIONS.find((d) => d.id === a)!.context;
+    return ACTIONS.some((d) => d.id !== a && overlaps(d.context, ctx) && (this.map.get(d.id) ?? []).includes(code));
   }
 
   actionsFor(code: string): Action[] {
     return this.byKey.get(code) ?? [];
   }
 
-  /** Puts `code` in one slot of `a` ('' clears it). Actions in other contexts may share the key
-   *  (Space can jump on foot and handbrake in a car); ones that could clash lose it. */
+  /** Puts `code` in one slot of `a` in Custom ('' clears it); Default can't be changed. Actions in
+   *  other contexts may share the key (Space can jump on foot and handbrake in a car); ones that
+   *  could clash lose it. */
   setSlot(a: Action, slot: number, code: string): void {
+    if (this.layoutNow !== 'custom') return;
     if (code) {
       const ctx = ACTIONS.find((d) => d.id === a)!.context;
       for (const def of ACTIONS) {
         if (def.id === a || !overlaps(def.context, ctx)) continue;
-        this.map.set(def.id, this.slots(def.id).map((k) => (k === code ? '' : k)));
+        this.map.set(def.id, this.slotsIn('custom', def.id).map((k) => (k === code ? '' : k)));
       }
     }
-    const cur = this.slots(a).map((k) => (k === code ? '' : k));
+    const cur = this.slotsIn('custom', a).map((k) => (k === code ? '' : k));
     cur[slot] = code;
     this.map.set(a, cur);
     this.save();
   }
 
+  /** Custom back to the classic keys. */
   reset(): void {
     this.defaults();
+    this.save();
+  }
+
+  /** Custom made a copy of Default (to change from there). */
+  copyDefault(): void {
+    for (const a of ACTIONS) this.map.set(a.id, [...DEFAULT_KEYS[a.id]]);
     this.save();
   }
 
@@ -146,13 +199,14 @@ export class Bindings {
     try { localStorage.setItem(STORE, JSON.stringify(Object.fromEntries(this.map))); } catch { /* ignore */ }
   }
 
+  /** Key → actions, for the layout in use. */
   private index(): void {
     this.byKey.clear();
-    for (const [a, keys] of this.map) {
-      for (const k of keys) {
+    for (const a of ACTIONS) {
+      for (const k of this.slots(a.id)) {
         if (!k) continue;
         const list = this.byKey.get(k) ?? [];
-        list.push(a);
+        list.push(a.id);
         this.byKey.set(k, list);
       }
     }

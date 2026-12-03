@@ -1,6 +1,7 @@
 // Gamepad (browser standard mapping): analog sticks and triggers, rebindable buttons, edge detection.
 // No package: the Gamepad API is polled once per frame.
 import { type Context, overlaps } from './controls';
+import { DEFAULT_PAD, type Layout, layoutOf, setLayout } from './layouts';
 
 const DPAD = ['D-pad up', 'D-pad down', 'D-pad left', 'D-pad right'];
 const XBOX = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'Left stick click', 'Right stick click', ...DPAD, 'Guide'];
@@ -22,7 +23,8 @@ export type PadAction = 'jump' | 'sprint' | 'call' | 'handbrake' | 'horn' | 'gal
 
 /** Button actions, each its own setting, grouped by where they apply; the same button can do
  *  different jobs in different groups (A: jump / handbrake / climb). Sticks and triggers are
- *  fixed (see padAxes). */
+ *  fixed (see padAxes). `button`: the classic layout, Custom's starting point (Default's is
+ *  game/layouts.ts DEFAULT_PAD). */
 export const PAD_ACTIONS: { id: PadAction; label: string; context: Context; group: string; button: number }[] = [
   { id: 'jump', label: 'Jump', context: 'foot', group: 'On foot', button: 0 },
   { id: 'sprint', label: 'Sprint', context: 'foot', group: 'On foot', button: 1 },
@@ -40,7 +42,7 @@ export const PAD_ACTIONS: { id: PadAction; label: string; context: Context; grou
   { id: 'prevWeapon', label: 'Previous weapon (Snotify playing: previous song)', context: 'any', group: 'Weapons', button: 14 },
   { id: 'nextWeapon', label: 'Next weapon (Snotify playing: next song)', context: 'any', group: 'Weapons', button: 15 },
   { id: 'action', label: 'Action: get in/out, shops, property', context: 'any', group: 'General', button: 3 },
-  { id: 'radio', label: 'Next radio station', context: 'any', group: 'General', button: 12 },
+  { id: 'radio', label: 'Next radio station', context: 'car', group: 'Car', button: 12 },
   { id: 'map', label: 'City map', context: 'any', group: 'General', button: 8 },
   { id: 'scores', label: 'Scores (hold)', context: 'any', group: 'General', button: 13 },
   { id: 'menu', label: 'Pause menu', context: 'any', group: 'General', button: 9 },
@@ -86,7 +88,9 @@ export class Pad {
   lx = 0; ly = 0; rx = 0; ry = 0; lt = 0; rt = 0;
   private buttons: boolean[] = [];
   private prev: boolean[] = [];
+  /** Custom: the player's own buttons (saved). Default is fixed (game/layouts.ts). */
   private map = new Map<PadAction, number>();
+  private layoutNow: Layout = layoutOf('pad');
   /** When set, the next button press is handed to this callback instead of the game. */
   capture: ((button: number) => void) | null = null;
 
@@ -98,20 +102,42 @@ export class Pad {
     } catch { /* defaults */ }
   }
 
-  buttonFor(a: PadAction): number {
-    return this.map.get(a) ?? -1;
+  /** The layout in use: Default (fixed) or Custom (yours). */
+  get layout(): Layout { return this.layoutNow; }
+
+  /** Switches layout; Custom's buttons are kept whatever's chosen. */
+  setLayout(l: Layout): void {
+    this.layoutNow = l;
+    setLayout('pad', l);
   }
 
-  /** Binds a button; actions that could clash with this one (same or overlapping group) lose it. */
+  buttonFor(a: PadAction): number {
+    return this.buttonIn(this.layoutNow, a);
+  }
+
+  buttonIn(l: Layout, a: PadAction): number {
+    return l === 'default' ? DEFAULT_PAD[a] : this.map.get(a) ?? -1;
+  }
+
+  /** Binds a button in Custom (Default can't be changed); actions that could clash with this one
+   *  (same or overlapping group) lose it. */
   bind(a: PadAction, button: number): void {
+    if (this.layoutNow !== 'custom') return;
     const ctx = PAD_ACTIONS.find((d) => d.id === a)!.context;
     for (const d of PAD_ACTIONS) if (d.id !== a && this.map.get(d.id) === button && overlaps(d.context, ctx)) this.map.set(d.id, -1);
     this.map.set(a, button);
     this.save();
   }
 
+  /** Custom back to the classic buttons. */
   reset(): void {
     this.defaults();
+    this.save();
+  }
+
+  /** Custom made a copy of Default (to change from there). */
+  copyDefault(): void {
+    for (const a of PAD_ACTIONS) this.map.set(a.id, DEFAULT_PAD[a.id]);
     this.save();
   }
 
