@@ -2,6 +2,7 @@ import type { CityMap } from './city';
 import { WORLD } from './worldSpec';
 import { impoundAt } from './impound';
 import { DRIVE_WIDTH, lotLayout } from './parkingLayout';
+import { CURB_BAY_LENGTH } from './cityTypes';
 
 export interface Apron {
   x: number; y: number; fx: number; fy: number;
@@ -79,7 +80,9 @@ export function curbZones(map: CityMap) {
     const merged: CurbZone[] = [];
     for (const z of intervals) {
       const last = merged[merged.length-1];
-      if (last && last.side === z.side && last.to >= z.from) last.to = Math.max(last.to, z.to);
+      // A stub of kerb between two zones too short to park a car in is no-parking too, as a city
+      // paints it: one red run, not two with a useless gap.
+      if (last && last.side === z.side && z.from - last.to < CURB_BAY_LENGTH) last.to = Math.max(last.to, z.to);
       else merged.push(z);
     }
     zones.set(id, merged);

@@ -4,6 +4,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 64, date: '2026-12-02', title: 'Unbroken red kerbs', items: [
+    'A bit of kerb between two red stretches that\'s too short to park a car in is red too, so the kerb reads as one run, the way a city paints it.',
+  ] },
   { id: 63, date: '2026-12-02', title: 'No parking, plain to see', items: [
     'Where you can\'t park, the kerb is painted red, scuffed where tyres have rubbed it.',
     'Longer no-parking stretches in front of driveways have NO PARKING stencilled in the lane.',
