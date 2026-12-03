@@ -1,0 +1,45 @@
+{
+  "id": "shift",
+  "title": "Swiftbox Shift",
+  "giver": "Swifty",
+  "color": "#f08a24",
+  "needs": ["1.1"],
+  "repeat": true,
+  "until": "1.6",
+  "start": { "at": "place:swiftbox" },
+  "cast": {
+    "swifty": { "arch": "courier", "name": "Swifty", "color": "#f08a24" }
+  },
+  "steps": [
+    { "do": "vehicle", "id": "van", "model": "swiftbox_van", "at": "place:swiftbox" },
+    { "do": "say", "any": [
+      [["swifty", "Welcome back, valued family member! Your route is ready."]],
+      [["swifty", "Shift started! Remember: every parcel is a promise."]],
+      [["swifty", "Your route is ready! Today's Swifty Standard has been raised. Exciting!"]],
+      [["swifty", "Clocked in! Your break is scheduled for after your shift."]]
+    ] },
+    { "do": "board", "vehicle": "van", "objective": "Get in the Swiftbox van" },
+    { "do": "deliver", "vehicle": "van", "from": "place:swiftbox", "drops": [2, 7], "upstairs": [0, 2], "shuffle": true,
+      "say": [
+        [["swifty", "Delivered! Photo uploaded."]],
+        [["swifty", "Delivered! The customer has not rated you yet. They will."]],
+        [["swifty", "Delivered! You are 40 seconds behind your Swifty Standard."]],
+        [["swifty", "Delivered! Please smile in your doorstep photos."]],
+        [["you", "Nobody's home."], ["swifty", "Delivered! Left in a safe place."]],
+        [["swifty", "Delivered! A new drop has been added to your route. Just kidding! For now."]],
+        [["swifty", "Delivered! Hydration is a privilege."]],
+        [["swifty", "Delivered! Fun fact: Swifty never sleeps."]],
+        [["you", "Did that dog just eat the parcel?"], ["swifty", "Delivered!"]]
+      ] },
+    { "do": "go", "to": "place:swiftbox", "driving": true, "radius": 30, "objective": "Take the van back to the depot" },
+    { "do": "say", "any": [
+      [["swifty", "Shift complete! Your rating today is 4.1 stars."]],
+      [["swifty", "Shift complete! Your rating today is 4.6 stars. Don't let it go to your head."]],
+      [["swifty", "Shift complete! Your pay has been adjusted for fuel, van wear and app fees."]],
+      [["swifty", "Shift complete! You have been written up for an unscheduled stop. Thank you for being family!"]],
+      [["swifty", "Shift complete! Your rating today is 3.9 stars. Your manager has been notified."]]
+    ] }
+  ],
+  "pay": 60,
+  "xp": 40
+}

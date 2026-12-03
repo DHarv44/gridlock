@@ -46,8 +46,12 @@ mission needs something no verb does, and then every later mission gets it too.
   panel, until you start it). `start.urgent`: and no crew calls or payphones ring with other work
   meanwhile (1.1 has it: Swifty wants you now).
 - `pay`: paid to everyone on it when it's passed. `xp`: XP to everyone on it (else RULES.xp.story).
+- `repeat`: a job, not a chapter (`shift.json`, the Swiftbox shift): open again as soon as it's
+  done, no story credit, any number of players running it at once; `until`: the mission whose
+  passing ends it (`"1.6"`, being fired). A marker never starts under someone who just finished a
+  mission there: they step away first.
 - Played with your crew: they're asked along by phone and brought to its start (docs/ACT1.md,
-  Multiplayer); one run of a mission at a time in a room.
+  Multiplayer); one run of a (non-repeat) mission at a time in a room.
 - `cast`: everyone who speaks or appears. `arch` is their ped archetype, `name` is what their bubbles
   say (an alias badge counts: Benny is "Kenny Butz" in 1.1).
 - Passed missions are kept with the character (as `story:<id>` in their saved contacts).
@@ -72,14 +76,14 @@ mission needs something no verb does, and then every later mission gets it too.
 | --- | --- | --- |
 | `panels` | full-screen comic panels (art, caption, text) | everyone to read them (click / Space / E, or time) |
 | `scene` | letterbox, camera on `focus` pushed in by `zoom`, the lines as bubbles | everyone to see it through |
-| `say` | bubbles while you play | nothing |
+| `say` | bubbles while you play; `any`: one of several exchanges, at random | nothing |
 | `text` | a text to your phone | nothing |
 | `wait` | a pause, `s` seconds | the time |
 | `spawn` | puts a cast member on the pavement at a spot | nothing |
 | `vehicle` | parks a mission vehicle at the kerb near a spot | nothing |
 | `board` | get in the vehicle (yours to drive); `riders` get in beside you | you in it |
 | `go` | get to a spot, on foot or `driving` and stopped | you there |
-| `deliver` | a route of `drops` homes (`upstairs` of them in a flat): park, take the box from the back, carry it to the door; `arrive` / `say` lines per drop | the last box at its door |
+| `deliver` | a route of `drops` homes (`upstairs` of them in a flat; either a number or `[least, most]`), picked at random from all the city's homes so no two routes match: park, take the box from the back, carry it to the door; `arrive` / `say` lines per drop, in order (flats last), or `shuffle`: lines drawn at random and flats anywhere | the last box at its door |
 | `dismiss` | cast members go about their business | nothing |
 
 `objective` (on `board`, `go`) is the line in the job panel. Steps with no objective clear it.

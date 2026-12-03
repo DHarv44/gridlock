@@ -4,6 +4,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 84, date: '2026-12-03', title: 'Swiftbox shifts', items: [
+    'After your first Swiftbox shift, the depot always has another: walk into its marker for a shift whenever you like.',
+    'Every shift is a new route: two to seven parcels to homes anywhere in the city, some of them up in a flat.',
+    'It pays $60 a shift, however many parcels. Shifts run until Swiftbox fires you.',
+    'Finishing a mission on a marker no longer starts the next one under you: step away first.',
+  ] },
   { id: 83, date: '2026-12-03', title: 'Music in the bars', items: [
     'Bars play the radio now: The Eagle, The Gallows, New Country, Radio Bayhaven or The Lot Lizzard, whichever broadcasts from that part of town.',
     'Strip clubs pick their station by neighbourhood too.',

@@ -32,7 +32,7 @@ for (const m of STORY) {
     if (!(s.do in VERBS)) { bad.push(`no verb "${s.do}"`); continue; }
     if (s.do === 'panels') for (const p of s.panels) if (p.art && !PANEL_ART.includes(p.art)) bad.push(`no panel art "${p.art}"`);
     if (s.do === 'scene') { said(s.lines); if (s.focus) spot(s.focus); }
-    if (s.do === 'say') said(s.lines);
+    if (s.do === 'say') { said(s.lines); for (const l of s.any ?? []) said(l); if (!s.lines?.length && !s.any?.length) bad.push('a say with nothing to say'); }
     if (s.do === 'spawn') { if (!m.cast[s.actor]) bad.push(`spawns unknown "${s.actor}"`); spot(s.at); }
     if (s.do === 'vehicle') { if (!VEHICLES.some((v) => v.id === s.model)) bad.push(`no vehicle "${s.model}"`); spot(s.at); }
     if (s.do === 'board') for (const r of s.riders ?? []) if (!m.cast[r]) bad.push(`rider unknown "${r}"`);
@@ -133,6 +133,47 @@ check(last('mission')?.result === 'passed', 'MISSION PASSED');
 check(pl.met.has('story:1.1') && pl.cash === cash + 120, `kept with the character, and paid $${pl.cash - cash}`);
 tick(20);
 check(!(last('story')?.markers ?? []).some((m) => m[0] === '1.1'), "1.1's marker is gone");
+
+// ── Swiftbox shifts: open after 1.1, again and again, a different route each time, until fired. ──
+const routes: string[] = [], counts: number[] = [];
+for (let n = 0; n < 3; n++) {
+  tick(20);
+  const sm = (last('story')?.markers ?? []).find((m) => m[0] === 'shift');
+  check(!!sm, `shift ${n + 1}: its marker is at the depot`);
+  if (!sm) break;
+  if (me.vehicle) unseatPed(w, me, true);
+  check(!run(), `shift ${n + 1}: finishing at the depot doesn't start it under you`);
+  put(sm[4] + 40, sm[5]);
+  tick(2);
+  put(sm[4], sm[5]);
+  tick(2);
+  check(run()?.mission.id === 'shift', `shift ${n + 1}: walking in starts it`);
+  const sv = w.vehicles.get(run()!.vehicles.get('van')!)!;
+  seatPed(w, me, sv, 0);
+  tick(2);
+  const s = run()!.s as { drops: { door: { x: number; y: number }; street: { x: number; y: number } }[] };
+  routes.push(s.drops.map((d) => `${Math.round(d.street.x)},${Math.round(d.street.y)}`).join(' '));
+  counts.push(s.drops.length);
+  for (let k = 0; k < 10 && run()?.mission.steps[run()!.step].do === 'deliver'; k++) {
+    const st = run()!.s as typeof s & { i: number };
+    const drop = st.drops[st.i];
+    if (me.vehicle !== sv.id) seatPed(w, me, sv, 0);
+    sv.body.x = drop.street.x; sv.body.y = drop.street.y; sv.body.vx = sv.body.vy = 0;
+    tick(2); unseatPed(w, me, true); tick(2);
+    put(run()!.point!.x, run()!.point!.y); tick(2);
+    put(drop.door.x, drop.door.y); tick(2);
+  }
+  seatPed(w, me, sv, 0);
+  sv.body.x = depot!.x; sv.body.y = depot!.y; sv.body.vx = sv.body.vy = 0;
+  const before = pl.cash;
+  tick(4);
+  check(!run() && last('mission')?.result === 'passed' && pl.cash === before + 60, `shift ${n + 1}: ${counts[n]} drops, passed, paid $${pl.cash - before}`);
+}
+check(new Set(routes).size === routes.length, `every shift's route is different (${counts.join(', ')} drops)`);
+check(!pl.met.has('story:shift'), 'a shift is a job, not story credit');
+pl.met.add('story:1.6');
+tick(20);
+check(!(last('story')?.markers ?? []).some((m) => m[0] === 'shift'), 'fired (1.6 passed): no more shifts');
 
 console.log(failures ? `${failures} failed` : 'all ok');
 process.exit(failures ? 1 : 0);

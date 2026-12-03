@@ -53,7 +53,9 @@ export const scene: Verb<Step<'scene'>> = {
 
 export const say: Verb<Step<'say'>> = {
   start(w, run, step) {
-    const lines = bubbles(w, run, step.lines);
+    const pick = step.any?.length ? step.any[Math.floor(w.rng.next() * step.any.length)] : step.lines;
+    if (!pick?.length) return;
+    const lines = bubbles(w, run, pick);
     for (const m of run.members) m.send({ t: 'storyLines', lines } satisfies S2C);
   },
   tick: () => 'done',

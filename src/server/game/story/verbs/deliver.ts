@@ -1,7 +1,7 @@
-// Story verb: a delivery route (a Swiftbox shift). Homes near one another from a start, one or more
-// of them up in a flat. At each: park near the door, take a box out of the back of the van, carry it
+// Story verb: a delivery route (a Swiftbox shift). Random homes from all over the city, a street or
+// few apart, some of them up in a flat; how many can vary each time. At each: park near the door, take a box out of the back of the van, carry it
 // to the door. Anyone in the mission can carry; getting in a vehicle with a box puts it back.
-import type { StoryLine, StoryStep } from '../../../../shared/story/types';
+import type { Count, StoryLine, StoryStep } from '../../../../shared/story/types';
 import type { City } from '../../../../shared/world/cityTypes';
 import type { S2C } from '../../../../shared/protocol';
 import { findIndoors } from '../../missions/indoors';
@@ -28,31 +28,51 @@ const doors = (city: City): Point[] => {
   return d;
 };
 
-/** The route: the nearest home at least a block or so out (a depot can be well away from any), each
- *  next the nearest a street or so on, not next door to one already on it. */
-function plan(w: World, from: Point, n: number, upstairs: number): Drop[] {
-  const all = doors(w.city), used: Point[] = [], out: Drop[] = [];
+/** The first drop: at least a block or so out, and up to this much further than the nearest home
+ *  (a depot can be well away from any). Each next: a street or few on from the last (m), never next
+ *  door to one already on it. */
+const FIRST_MIN = 120, FIRST_SPREAD = 600, NEXT: [number, number] = [90, 450], APART = 40;
+
+/** A count picked: exactly n, or between [least, most]. */
+export const countOf = (w: World, c: Count | undefined): number => (Array.isArray(c) ? w.rng.int(c[0], c[1]) : c ?? 0);
+
+/** The route: `n` drops, `upstairs` of them in flats (anywhere on it when `mixed`, else the last,
+ *  where scripted lines expect them), each at a random home (out of all the city's) the right
+ *  distance on from the one before, so no two routes are alike. */
+function plan(w: World, from: Point, n: number, upstairs: number, mixed: boolean): Drop[] {
+  const all = doors(w.city), out: Drop[] = [];
   const far = (p: Point, q: Point) => Math.hypot(p.x - q.x, p.y - q.y);
+  const flats = new Set<number>();
+  while (flats.size < Math.min(upstairs, n)) flats.add(mixed ? w.rng.int(0, n - 1) : n - 1 - flats.size);
+  let nearest = Infinity;
+  for (const d of all) { const r = far(from, d); if (r >= FIRST_MIN && r < nearest) nearest = r; }
+  const first: [number, number] = [FIRST_MIN, nearest + FIRST_SPREAD];
   let at = from;
-  for (let k = 0; k < n - upstairs; k++) {
-    const lo = k === 0 ? 120 : 90;
-    let best: Point | null = null, bd = Infinity;
-    for (const d of all) {
-      const r = far(at, d);
-      if (r < lo || used.some((u) => far(u, d) < 40)) continue;
-      if (r < bd) { bd = r; best = d; }
+  for (let k = 0; k < n; k++) {
+    const [lo, hi] = k === 0 ? first : NEXT;
+    const fresh = (p: Point) => !out.some((d) => far(d.street, p) < APART);
+    if (flats.has(k)) {
+      // (findIndoors falls back to anywhere in the city: too far is a house instead.)
+      const ind = findIndoors(w, at.x, at.y, lo, hi, true);
+      const street = ind && { x: ind.building.place.x, y: ind.building.place.y };
+      if (ind && street && fresh(street) && far(at, street) <= hi * 1.5) { out.push({ door: { x: ind.spot.x, y: ind.spot.y }, street, upstairs: true }); at = street; continue; }
     }
-    if (!best) break;
-    used.push(best);
-    out.push({ door: best, street: best, upstairs: false });
-    at = best;
+    // Any home in the ring; a sparse part of town widens it.
+    let pool: Point[] = [];
+    for (let grow = 1; grow <= 3 && !pool.length; grow++) pool = all.filter((d) => { const r = far(at, d); return r >= lo && r <= hi * grow && fresh(d); });
+    if (!pool.length) break;
+    const pick = pool[Math.floor(w.rng.next() * pool.length)];
+    out.push({ door: pick, street: pick, upstairs: false });
+    at = pick;
   }
-  for (let k = 0; k < upstairs; k++) {
-    const ind = findIndoors(w, at.x, at.y, 60, 400, true);
-    if (!ind) break;
-    out.push({ door: { x: ind.spot.x, y: ind.spot.y }, street: { x: ind.building.place.x, y: ind.building.place.y }, upstairs: true });
-    at = out[out.length - 1].street;
-  }
+  return out;
+}
+
+/** The exchanges for each drop: in order, or (shuffled) drawn at random, each once. */
+function order<T>(w: World, list: T[] | undefined, shuffle: boolean | undefined): T[] | undefined {
+  if (!list || !shuffle) return list;
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) { const j = w.rng.int(0, i); [out[i], out[j]] = [out[j], out[i]]; }
   return out;
 }
 
@@ -71,12 +91,13 @@ const rearOf =(v: { body: { x: number; y: number; angle: number }; spec: { lengt
 export const deliver: Verb<Step> = {
   start(w, run, step) {
     const from = spotOf(w, run.host, step.from, run);
-    const drops = from ? plan(w, from, step.drops, step.upstairs ?? 0) : [];
+    const drops = from ? plan(w, from, Math.max(1, countOf(w, step.drops)), countOf(w, step.upstairs), !!step.shuffle) : [];
     if (!drops.length) { run.failed = 'Nowhere to deliver to.'; return; }
-    Object.assign(run.s, { drops, i: 0, phase: 'drive', carrier: 0, arrived: [] });
+    const arrive = order(w, step.arrive, step.shuffle), say = order(w, step.say, step.shuffle);
+    Object.assign(run.s, { drops, i: 0, phase: 'drive', carrier: 0, arrived: [], arrive, say });
   },
   tick(w, run, step) {
-    const s = run.s as { drops: Drop[]; i: number; phase: 'drive' | 'take' | 'carry'; carrier: number; arrived: number[] };
+    const s = run.s as { drops: Drop[]; i: number; phase: 'drive' | 'take' | 'carry'; carrier: number; arrived: number[]; arrive?: StoryLine[][]; say?: StoryLine[][] };
     const v = runVehicle(w, run, step.vehicle);
     if (!v || v.wrecked) { run.failed = 'The van was wrecked.'; return 'run'; }
     const drop = s.drops[s.i];
@@ -90,7 +111,7 @@ export const deliver: Verb<Step> = {
       const parked = Math.hypot(v.body.x - drop.street.x, v.body.y - drop.street.y) < PARKED && Math.hypot(v.body.vx, v.body.vy) < 1;
       if (parked && crew.some((p) => !p.vehicle && near(p, drop.street, PARKED + 8))) {
         s.phase = 'take';
-        if (!s.arrived.includes(s.i)) { s.arrived.push(s.i); lines(w, run, step.arrive?.[s.i]); }
+        if (!s.arrived.includes(s.i)) { s.arrived.push(s.i); lines(w, run, s.arrive?.[s.i]); }
       }
       return 'run';
     }
@@ -113,7 +134,7 @@ export const deliver: Verb<Step> = {
     run.point = drop.door;
     if (!near(who, drop.door, HAND)) return 'run';
     who.carrying = false;
-    lines(w, run, step.say?.[s.i]);
+    lines(w, run, s.say?.[s.i]);
     s.i++; s.phase = 'drive'; s.carrier = 0;
     return s.i >= s.drops.length ? 'done' : 'run';
   },

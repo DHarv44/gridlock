@@ -19,10 +19,13 @@ import { startStep, tickStep } from './verbs';
 /** Markers are refreshed every this many ticks; you start one this close on foot (m), or stopped in
  *  a vehicle. */
 const MARK_EVERY = 15, START_FOOT = 2.5, START_CAR = 6;
+/** Moved this far (m) from where you finished a mission before a marker can start another. */
+const LEAVE = 15;
 
 const passed = (pl: Player, id: string) => pl.met.has(`story:${id}`);
-/** Next in their story: not done, and the missions before it are. */
-const due = (pl: Player, m: StoryMission) => !passed(pl, m.id) && m.needs.every((n) => passed(pl, n));
+/** Next in their story: not done (a repeat job: not ended), and the missions before it are. */
+const due = (pl: Player, m: StoryMission) =>
+  (m.repeat ? !(m.until && passed(pl, m.until)) : !passed(pl, m.id)) && m.needs.every((n) => passed(pl, n));
 
 export class Story {
   /** A player's crewmates in the room, and a call to one (room.ts wires these to the crews and the
@@ -38,12 +41,16 @@ export class Story {
   private texted = new Set<string>();
   /** The mission whose start each player's job panel shows ('' none). */
   private guided = new Map<number, string>();
+  /** Where each player finished a mission: no marker starts until they've moved off (finishing a
+   *  shift at the depot mustn't start the next one under them). */
+  private away = new Map<number, { x: number; y: number }>();
 
   constructor(private w: World) {}
 
-  /** The missions this player can start now (next in their story, and nobody's playing it). */
+  /** The missions this player can start now (next in their story, and nobody's playing it; a
+   *  repeat job is anyone's at once). */
   open(pl: Player): StoryMission[] {
-    return STORY.filter((m) => due(pl, m) && !this.live.has(m.id));
+    return STORY.filter((m) => due(pl, m) && (m.repeat || !this.live.has(m.id)));
   }
 
   update(): void {
@@ -97,6 +104,8 @@ export class Story {
     const w = this.w, me = w.peds.get(pl.pid), marks = this.marks.get(pl.id);
     if (!me || me.dead || !marks?.at.length || pl.mission || pl.mode === Mode.Busted) return;
     const p = w.pedPos(me), v = w.vehicles.get(me.vehicle);
+    const ended = this.away.get(pl.id);
+    if (ended) { if (Math.hypot(p.x - ended.x, p.y - ended.y) < LEAVE) return; this.away.delete(pl.id); }
     if (v && Math.hypot(v.body.vx, v.body.vy) > 1) return;
     const r = v ? START_CAR : START_FOOT;
     const hit = marks.at.find(({ x, y }) => Math.hypot(p.x - x, p.y - y) <= r);
@@ -105,8 +114,8 @@ export class Story {
 
   private begin(pl: Player, mission: StoryMission, from = 0): void {
     const w = this.w, me = w.peds.get(pl.pid);
-    if (!me || this.live.has(mission.id)) return;
-    this.live.add(mission.id);
+    if (!me || (!mission.repeat && this.live.has(mission.id))) return;
+    if (!mission.repeat) this.live.add(mission.id);
     const run: Run = {
       mission, host: pl, members: [], step: from, s: {}, actors: new Map(), vehicles: new Map(), spawned: [],
       objective: '', point: null, ack: null, sent: '',
@@ -207,10 +216,11 @@ export class Story {
     for (const pl of run.members) {
       pl.storyRun = undefined;
       const p = w.peds.get(pl.pid);
-      if (p) p.carrying = false;
+      if (p) { p.carrying = false; this.away.set(pl.id, w.pedPos(p)); }
       if (ok) {
         // Credit for those it was next for; anyone ahead or behind gets the pay and XP all the same.
-        if (due(pl, m)) pl.met.add(`story:${m.id}`);
+        if (m.repeat) { /* a job: nothing to keep */ }
+        else if (due(pl, m)) pl.met.add(`story:${m.id}`);
         else if (!passed(pl, m.id)) w.notify('info', 'Paid, but no story credit: do the missions before it first.', pl);
         if (m.pay) { w.earn(pl, m.pay); w.notify('money', `+$${m.pay.toLocaleString('en-US')} · ${m.title}`, pl); }
         gainXp(w, pl, m.xp ?? RULES.xp.story);
@@ -240,6 +250,7 @@ export class Story {
     if (run) { if (run.host === pl) this.end(run, false); else this.leaveRun(run, pl); }
     this.marks.delete(pl.id);
     this.guided.delete(pl.id);
+    this.away.delete(pl.id);
   }
 
   /** Dev only ("/story id [step]"): puts you at a mission's marker and starts it (at that step). */

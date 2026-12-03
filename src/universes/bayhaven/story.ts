@@ -2,7 +2,10 @@
 // content/story/, in the order they're played. How to write one: docs/MISSIONS.md.
 import type { StoryMission } from '../../shared/story/types';
 import fourMinutes from '../../../content/story/act1/1.1.json';
+import shift from '../../../content/story/act1/shift.json';
 
 export const STORY: StoryMission[] = [
   fourMinutes,
+  // Swiftbox shifts: open after the first, again and again, until you're fired (1.6).
+  shift,
 ] as StoryMission[];
