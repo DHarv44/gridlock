@@ -73,7 +73,7 @@ import { TouchControls, vehicleNear } from './touch';
 import { lawUnits, nearestSiren, nearestVendor, ownEngine, signalGlows, trafficEngines } from './ambient';
 import { Ambience } from '../audio/ambience';
 import { VendorMusic } from '../audio/vendorMusic';
-import { VenueMusic, venueAt, venueStation } from '../audio/venueMusic';
+import { VenueMusic, type VenueTune, venueAt, venueStation } from '../audio/venueMusic';
 import { FaceTalk } from './faceTalk';
 import { SeatPrompt } from './seats';
 import { WeatherView } from '../render/weather';
@@ -149,7 +149,7 @@ export class Game {
   private soundtrack = new Soundtrack(new URLSearchParams(location.search).has('mute'));
   /** A strip club's or bar's sound system while you're in one (audio/venueMusic.ts); the soundtrack stands down. */
   private venueMusic = new VenueMusic(new URLSearchParams(location.search).has('mute'));
-  private venueStation: string | null = null;
+  private venueStation: VenueTune | null = null;
   /** Background sound on foot: the zones round you, water, people, height (audio/ambience.ts). */
   private ambience: Ambience;
   private you: YouState | null = null;

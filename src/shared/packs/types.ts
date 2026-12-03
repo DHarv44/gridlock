@@ -599,6 +599,9 @@ export interface PropertySpec {
   /** Its room has music on (client audio/venueMusic.ts): one of these stations, preferring those
    *  broadcasting from its zone (each venue keeps its own), or `true` for any local music station. */
   music?: true | string[];
+  /** Its sound system shuffles between all of its `music` stations (every one, wherever it
+   *  broadcasts from), a song off one then another, instead of staying tuned to one. */
+  shuffle?: boolean;
   /** A private dance, bought at the bar: one of its dancers comes over and dances for you
    *  (server systems/lapDances.ts). She does it for the customers too, now and then. */
   lapDance?: { price: number; seconds: number };

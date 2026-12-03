@@ -56,8 +56,8 @@ export const SERVICES: ServiceSpec[] = [
 /** Every strip club, whatever its tier, has the same pin on the map (one legend row). */
 const STRIP_ICON = { color: '#ff5fa8', glyph: '♥', label: 'Strip club', group: 'clubs' as const };
 const CLUB_MUSIC = ['eagle', 'bayhaven'];
-/** A bar's jukebox: country, rap and truck-stop rock, whichever of these broadcasts nearby. */
-const BAR_MUSIC = ['eagle', 'gallows', 'newcountry', 'bayhaven', 'lotlizzard'];
+/** A bar's radio shuffles between country, truck-stop rock and alternative rock. */
+const BAR_MUSIC = ['eagle', 'lotlizzard', 'flannel'];
 
 export const PROPERTIES: PropertySpec[] = [
   { id: 'bungalow', name: 'Bungalow', kind: 'home', zones: ['suburbs'], count: 10, price: 45000, income: 0, garage: 2 },
@@ -71,7 +71,7 @@ export const PROPERTIES: PropertySpec[] = [
     robbery: { till: 900, fightBack: 0.1 } },
   // Neighbourhood bars: pool tables and a dartboard (tables.ts), the regulars to play for money.
   { id: 'dive_bar', outing: 'leisure', counterHours: 'extended', name: 'Bar', kind: 'business', zones: ['barrio', 'commercial', 'industrial', 'docks', 'midtown', 'projects'], count: 6, price: 60000, income: 1100, garage: 0,
-    signText: 'BAR', signColor: '#e8a030', atm: true, interior: 'barroom', music: BAR_MUSIC, icon: { color: '#e8a030', glyph: 'mug', label: 'Bar', group: 'clubs' }, robbery: { till: 1000, fightBack: 0.3 } },
+    signText: 'BAR', signColor: '#e8a030', atm: true, interior: 'barroom', music: BAR_MUSIC, shuffle: true, icon: { color: '#e8a030', glyph: 'mug', label: 'Bar', group: 'clubs' }, robbery: { till: 1000, fightBack: 0.3 } },
   { id: 'car_wash', name: 'Car Wash', kind: 'business', zones: ['commercial', 'industrial'], count: 3, price: 70000, income: 1300, garage: 0, signText: 'CAR WASH', signColor: '#3ab0e0', atm: true, perk: 'wash' },
   { id: 'nightclub', outing: 'leisure', counterHours: 'extended', name: 'Nightclub', kind: 'business', zones: ['midtown', 'downtown'], count: 3, price: 180000, income: 3500, garage: 0, signText: 'CLUB', signColor: '#a040ff', atm: true, perk: 'club', interior: 'club', icon: { color: '#a040ff', glyph: '♪', label: 'Nightclub', group: 'clubs' },
     robbery: { till: 2400, fightBack: 0.35 } },

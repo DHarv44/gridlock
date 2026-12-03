@@ -1,9 +1,11 @@
 // A venue's sound system (a strip club or bar: packs PropertySpec `music`): it plays a local music
 // station, one broadcasting from the venue's part of town (packs STUDIOS' zones; talk stations never),
 // out of the stations its spec names if it names any, on the broadcast clock like the car radio
-// (audio/radio.ts), so it's the same song a car outside is playing. Heard inside its room, fading in
-// at the door and out as you leave.
+// (audio/radio.ts), so it's the same song a car outside is playing. A venue that shuffles (a bar)
+// plays a mix of all its stations' songs instead, on the same clock, the same mix for everyone in
+// the room. Heard inside its room, fading in at the door and out as you leave.
 import { PROPERTIES, RADIO, STUDIOS, UNIVERSE, ZONES } from '../../shared/packs';
+import { mixAir } from '../../shared/radioMix';
 import { onAir, type RadioListing, type StationList } from '../../shared/radioSchedule';
 import type { CityMap } from '../../shared/world/city';
 import type { Interior } from '../../shared/world/interiors';
@@ -14,17 +16,35 @@ import { type Item, itemOf, srcOf } from './radioItems';
 const LEVEL = 0.75;
 const FADE_S = 0.6;
 
+/** What a venue's sound system plays: `key` names the broadcast (a station, or a venue's own mix),
+ *  `stations` the stations it's made of (one, unless it shuffles). */
+export interface VenueTune { key: string; stations: string[] }
+
 /** The station a venue plays: of the stations its spec names (else every music station), one
- *  broadcasting from its zone, else any of them; picked by the place's id so each venue keeps its own. */
-export function venueStation(map: CityMap, room: Interior): string | null {
-  const named = PROPERTIES[room.place.spec]?.music;
+ *  broadcasting from its zone, else any of them; picked by the place's id so each venue keeps its own.
+ *  A shuffling venue plays its own mix of every one of them. */
+export function venueStation(map: CityMap, room: Interior): VenueTune | null {
+  const spec = PROPERTIES[room.place.spec];
+  const named = spec?.music;
   const zone = ZONES[map.zoneAt(room.place.x, room.place.y)]?.id;
   const music = RADIO.filter((s) => !s.talk);
   const chosen = Array.isArray(named) ? music.filter((s) => named.includes(s.id)) : [];
   const allowed = chosen.length ? chosen : music;
+  if (spec?.shuffle && allowed.length > 1) return { key: `mix:${room.place.id}`, stations: allowed.map((s) => s.id) };
   const local = allowed.filter((s) => STUDIOS.some((t) => t.stations.includes(s.id) && !!zone && t.zones.includes(zone)));
   const pool = local.length ? local : allowed;
-  return pool.length ? pool[room.place.id % pool.length].id : null;
+  const id = pool.length ? pool[room.place.id % pool.length].id : null;
+  return id ? { key: id, stations: [id] } : null;
+}
+
+/** What a tune is playing at `t`. */
+export function tuneAir(tune: VenueTune, lists: Record<string, StationList>, t: number): Item | null {
+  if (tune.stations.length === 1) {
+    const list = lists[tune.key], air = list ? onAir(tune.key, list, t) : null;
+    return air ? itemOf(tune.key, air) : null;
+  }
+  const mix = mixAir(tune.key, tune.stations, lists, t);
+  return mix ? itemOf(mix.station, mix.air) : null;
 }
 
 /** The music venue you're standing in (on the ground floor, on foot), if any. */
@@ -39,7 +59,7 @@ export class VenueMusic {
   private stations: Record<string, StationList> | null = null;
   private loading = false;
   private clock = new RadioClock();
-  private station: string | null = null;
+  private tune: VenueTune | null = null;
   private item: Item | null = null;
   private vol = 0;
   private gen = 0;
@@ -52,27 +72,26 @@ export class VenueMusic {
     this.el.addEventListener('error', () => { if (this.el.getAttribute('src')) this.item = null; });
   }
 
-  /** Every frame: the station of the venue you're in (null: none), the music volume (0..1), and
+  /** Every frame: what the venue you're in plays (null: none), the music volume (0..1), and
    *  `quiet` while your phone's music plays over it. */
-  update(dt: number, station: string | null, level: number, quiet: boolean): void {
+  update(dt: number, tune: VenueTune | null, level: number, quiet: boolean): void {
     if (this.muted) return;
-    if (station && station !== this.station) { this.station = station; this.item = null; this.join(); }
+    if (tune && tune.key !== this.tune?.key) { this.tune = tune; this.item = null; this.join(); }
     // Still loading the listing, a track that wouldn't load, sound not allowed yet: try again.
-    if (station && !this.item && (this.retryT -= dt) <= 0) { this.retryT = 1; this.join(); }
-    const want = station && !quiet ? LEVEL * level : 0;
+    if (tune && !this.item && (this.retryT -= dt) <= 0) { this.retryT = 1; this.join(); }
+    const want = tune && !quiet ? LEVEL * level : 0;
     this.vol += Math.sign(want - this.vol) * Math.min(Math.abs(want - this.vol), dt / FADE_S);
     this.el.volume = Math.max(0, Math.min(1, this.vol));
     // Faded right out after leaving: the system stops (and tunes in afresh next time).
-    if (!station && this.vol <= 0 && this.station) { this.station = null; this.stop(); }
+    if (!tune && this.vol <= 0 && this.tune) { this.tune = null; this.stop(); }
   }
 
   /** Tunes in to the broadcast as it is now: the right track at the right second. */
   private join(): void {
     if (!this.stations) { void this.load(); return; }
-    const id = this.station, list = id ? this.stations[id] : undefined;
-    const air = id && list ? onAir(id, list, this.clock.now()) : null;
-    if (!id || !air) return;
-    const it = itemOf(id, air), gen = ++this.gen;
+    const it = this.tune ? tuneAir(this.tune, this.stations, this.clock.now()) : null;
+    if (!it) return;
+    const gen = ++this.gen;
     this.item = it;
     this.el.src = srcOf(it);
     this.el.addEventListener('loadedmetadata', () => {
