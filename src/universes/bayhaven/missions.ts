@@ -20,9 +20,7 @@ export const MISSIONS: MissionSpec[] = [
   { id: 'hit_inside', kind: 'hit', giver: 'gang', title: 'Last Call',
     brief: "{rival} soldier {target} is drinking in {place} like he owns it. He doesn't. ${reward}.",
     reward: [2500, 3800], respect: 12, rivalRespect: 10, time: 360, distance: [250, 650], target: { hpMul: 2, escorts: 2, where: 'inside' } },
-  { id: 'courier_upstairs', kind: 'courier', giver: 'gang', title: 'Upstairs Pickup',
-    brief: 'A package is waiting in {place}. Get up there, grab it and bring it to the drop before {time}. ${reward}.',
-    reward: [1500, 2600], respect: 8, rivalRespect: 0, time: 240, distance: [200, 500], target: { where: 'upstairs' } },
+  // (No courier jobs indoors for now: packages are picked up and dropped on the street.)
   { id: 'meet_contact', kind: 'meet', giver: 'gang', title: 'The Meet',
     brief: 'One of ours, {target}, has word on the {rival}. He\'s waiting for you in {place}. Go hear him out. ${reward}.',
     reward: [1500, 2500], respect: 8, rivalRespect: 0, time: 300, distance: [200, 600], target: { where: 'upstairs' } },
