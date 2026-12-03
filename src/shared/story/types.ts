@@ -57,12 +57,14 @@ type StepKind =
   | { do: 'board'; vehicle: string; riders?: string[]; objective: string }
   /** Go to a spot (`radius` m; on foot or `driving` there). */
   | { do: 'go'; to: SpotRef; radius?: number; driving?: boolean; objective: string }
-  /** A delivery route in `vehicle`: `drops` homes from `from`, `upstairs` of them up in a flat (a
-   *  number, or [least, most] picked each time), picked at random from all the city's homes and
-   *  flats, so no two routes are alike; each: park near the door, take a box out of the back, carry
-   *  it to the door. `arrive` lines play on pulling up at each drop, `say` lines when each is done
-   *  (one exchange per drop, in order; `shuffle`: drawn at random instead, each once). */
-  | { do: 'deliver'; vehicle: string; from: SpotRef; drops: Count; upstairs?: Count; arrive?: StoryLine[][]; say?: StoryLine[][]; shuffle?: boolean; sign?: StorySign; clock?: RouteClock }
+  /** A delivery route in `vehicle`: `drops` from `from`, `inside` of them to a business (a shop's,
+   *  bar's or office lobby's counter, on the ground floor) and the rest to a house's front door (a
+   *  number, or [least, most] picked each time), picked at random from all the city's, so no two
+   *  routes are alike; each: pull up at the kerb, take a box from the van, carry it to the door (or
+   *  in to the counter). `arrive` lines play on pulling up at each drop, `say` lines when each is
+   *  done (one exchange per drop, in order; `shuffle`: drawn at random instead, each once). A
+   *  signature is only ever at a house. */
+  | { do: 'deliver'; vehicle: string; from: SpotRef; drops: Count; inside?: Count; arrive?: StoryLine[][]; say?: StoryLine[][]; shuffle?: boolean; sign?: StorySign; clock?: RouteClock }
   /** A clock on what's left of the run: the job panel counts `s` seconds down, then how far over;
    *  `dock`: $ off the pay a minute over. `stop`: stops it and keeps how late it ran as the var
    *  `late` (seconds). */

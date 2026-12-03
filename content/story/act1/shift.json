@@ -19,7 +19,7 @@
       [["swifty", "Clocked in! Your break is scheduled for after your shift."]]
     ] },
     { "do": "board", "vehicle": "van", "objective": "Get in the Swiftbox van" },
-    { "do": "deliver", "vehicle": "van", "from": "place:swiftbox", "drops": [2, 7], "shuffle": true,
+    { "do": "deliver", "vehicle": "van", "from": "place:swiftbox", "drops": [2, 7], "inside": [0, 2], "shuffle": true,
       "say": [
         [["swifty", "Delivered! Photo uploaded."]],
         [["swifty", "Delivered! The customer has not rated you yet. They will."]],

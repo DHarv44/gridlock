@@ -4,6 +4,14 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 109, date: '2026-12-03', title: 'Swiftbox deliveries rebuilt', items: [
+    'Swiftbox: the arrow sends you to the kerb outside each drop, not onto the front lawn. Park anywhere close and get out.',
+    'Swiftbox: grab a box from the back of the van, from either side near the back or from the back doors. A van backed up against a wall still gives one up.',
+    'Houses have a front path, a step and a doormat at the front door. That\'s where the box goes, and you can hand it over from anywhere on the step.',
+    'Some drops are at businesses: shops, bars, diners, gas stations, showrooms and office lobbies. The arrow takes you to the door, in, and up to the counter. Deliveries never go upstairs, into homes or apartment blocks, or into the clubs.',
+    'The job panel names each drop: "Drive to the next drop: Gas & Go, Riverside".',
+    'Every house and business on the delivery list has been checked: you can walk from the kerb to each one and hand the box over.',
+  ] },
   { id: 108, date: '2026-12-03', title: 'New song on The Lot Lizzard', items: [
     '97.9 The Lot Lizzard has a new song: "I\'m Not the Founder\'s Kid" by Muddy Water Reunion.',
   ] },

@@ -3,7 +3,9 @@
 // there a moment and walks back, and the van goes on; after the last it heads back to the depot.
 // StationFleet deploys and recalls the vans; this plans a round and runs a stop.
 import { SERVICES } from '../../../shared/packs';
-import { DIR_VEC, type City, type Lot } from '../../../shared/world/cityTypes';
+import { DIR_VEC, SIDEWALK_W, type City, type Lot } from '../../../shared/world/cityTypes';
+import { frontStep } from '../../../shared/world/frontDoor';
+import { laneOf } from '../ai/route';
 import { setTask } from '../ai/tasks';
 import type { Ped, Vehicle } from '../entities';
 import { unseatPed } from '../factory';
@@ -23,13 +25,30 @@ export function homes(city: City): Lot[] {
   return list;
 }
 
-/** The middle of the house's street side, just outside the wall. */
-export function doorstep(lot: Lot): Point {
-  const b = lot.building!.rect, [dx, dy] = DIR_VEC[lot.front as number];
-  return {
-    x: (dx > 0 ? b.x1 : dx < 0 ? b.x0 : (b.x0 + b.x1) / 2) + dx * 0.9,
-    y: (dy > 0 ? b.y1 : dy < 0 ? b.y0 : (b.y0 + b.y1) / 2) + dy * 0.9,
-  };
+/** The step outside the house's front door (shared world/frontDoor.ts: the one painted there). */
+export const doorstep = (lot: Lot): Point => frontStep(lot);
+
+/** A kerbside spot in the outer lane of the street nearest `at` (`offset` m along it from the point
+ *  level with `at`), facing the way that lane runs. */
+export function kerbPose(w: World, at: Point, offset = 0): Point & { angle: number } {
+  const { seg, t } = w.map.nearestSegment(at.x, at.y);
+  const dir = (seg.axis === 'h' ? at.y - seg.y0 : seg.x0 - at.x) >= 0 ? 1 : -1;
+  const lane = laneOf(w, seg, dir, seg.lanes - 1);
+  const length = Math.hypot(lane.ex - lane.sx, lane.ey - lane.sy);
+  const center = seg.axis === 'h' ? seg.x0 + t : seg.y0 + t;
+  const along = (center - (seg.axis === 'h' ? lane.sx : lane.sy)) * dir;
+  const s = Math.max(8, Math.min(length - 8, along + offset));
+  return { x: lane.sx + s * lane.hx, y: lane.sy + s * lane.hy, angle: Math.atan2(lane.hy, lane.hx) };
+}
+
+/** Where to pull up for a lot's front door at `door`: the kerb of the street it faces (out past its
+ *  front edge and the sidewalk, so a corner lot's side street isn't taken for it). */
+export function kerbFor(w: World, lot: Lot, door: Point): Point & { angle: number } {
+  if (lot.front < 0) return kerbPose(w, door);
+  const r = lot.rect, [dx, dy] = DIR_VEC[lot.front];
+  const edge = dx > 0 ? r.x1 - door.x : dx < 0 ? door.x - r.x0 : dy > 0 ? r.y1 - door.y : door.y - r.y0;
+  const out = Math.max(0, edge) + SIDEWALK_W + 1;
+  return kerbPose(w, { x: door.x + dx * out, y: door.y + dy * out });
 }
 
 /** A fresh round for a van: `stops` homes near one another, from a random one onward, each next

@@ -38,7 +38,7 @@
       ["swifty", "Four drops today! Customers are counting on you!"],
       ["benny", "Customers are asleep. Drive."]
     ] },
-    { "do": "deliver", "vehicle": "van", "from": "place:swiftbox", "drops": 4,
+    { "do": "deliver", "vehicle": "van", "from": "place:swiftbox", "drops": 4, "inside": 1,
       "arrive": [
         [["benny", "Box is in the back. Out you get. I'm supervising."]],
         [],

@@ -2,9 +2,8 @@
 import { SERVICE_CALLS, VEHICLES, vehicleIndex, type Squad as SquadSpec } from '../../../shared/packs';
 import { flies } from '../../../shared/sim/kinds';
 import type { Place } from '../../../shared/world/cityTypes';
-import { laneOf } from '../ai/route';
 import { MEDICAL_RADIUS, needsMedic } from '../ai/medicalScene';
-import { planRound, runStop } from './deliveryRounds';
+import { kerbPose, planRound, runStop } from './deliveryRounds';
 import { parkingFits } from '../ai/parking';
 import { setTask } from '../ai/tasks';
 import type { Ped, Squad, Vehicle } from '../entities';
@@ -27,15 +26,8 @@ export class StationFleet {
 
   private pose(at: Point, u: Unit, launching: boolean) {
     const w = this.w, spec = VEHICLES[vehicleIndex(u.model)];
-    const { seg, t } = w.map.nearestSegment(at.x, at.y);
-    const dir = (seg.axis === 'h' ? at.y - seg.y0 : seg.x0 - at.x) >= 0 ? 1 : -1;
-    const lane = laneOf(w, seg, dir, seg.lanes - 1);
-    const length = Math.hypot(lane.ex - lane.sx, lane.ey - lane.sy);
-    const center = seg.axis === 'h' ? seg.x0 + t : seg.y0 + t;
-    const along = (center - (seg.axis === 'h' ? lane.sx : lane.sy)) * dir;
     for (const offset of [0, 12, -12, 24, -24]) {
-      const s = Math.max(8, Math.min(length - 8, along + offset));
-      const p = { x: lane.sx + s * lane.hx, y: lane.sy + s * lane.hy, angle: Math.atan2(lane.hy, lane.hx) };
+      const p = kerbPose(w, at, offset);
       if (!launching || parkingFits(w, spec, p)) return p;
     }
   }

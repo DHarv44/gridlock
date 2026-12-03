@@ -5,6 +5,7 @@
 import { SERVICES } from '../../shared/packs';
 import { Rng } from '../../shared/rng';
 import { type Lot, SIDEWALK_W } from '../../shared/world/cityTypes';
+import { frontPath } from '../../shared/world/frontDoor';
 import { WORLD } from '../../shared/world/worldSpec';
 
 type R = { x0: number; y0: number; x1: number; y1: number };
@@ -102,6 +103,13 @@ function paintDriveway(ctx: CanvasRenderingContext2D, lot: Lot): void {
     case 1: ctx.fillRect(b.x1, b.y0 + 0.5, r.x1 - b.x1, 3.5); break;
     case 3: ctx.fillRect(r.x0, b.y0 + 0.5, b.x0 - r.x0, 3.5); break;
   }
+  if (lot.front < 0) return;
+  // The front path up to the door, its step and the doormat (where the door is: world/frontDoor.ts).
+  const { path, step, mat } = frontPath(lot);
+  const rect = (q: R, c: string) => { ctx.fillStyle = c; ctx.fillRect(q.x0, q.y0, q.x1 - q.x0, q.y1 - q.y0); };
+  rect(path, '#a7a49b');
+  rect(step, '#bdb9ae');
+  rect(mat, '#6b4a33');
 }
 
 /** The strip behind a house (away from the street), inset by `m`. */

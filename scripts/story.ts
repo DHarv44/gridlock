@@ -1,6 +1,6 @@
 // Headless check of the story (docs/MISSIONS.md): every mission's content is sound (lint), and 1.1
 // "Four Minutes" plays through on a real room: the marker at the depot, walking in starts it, the
-// panels and the scene wait for you, Benny rides along, four drops (all on the ground floor) carried by hand,
+// panels and the scene wait for you, Benny rides along, four drops (one at a business's counter) carried by hand,
 // back to the depot, passed and paid; then 1.2 (the clock, the bathroom meter, signatures, docked
 // pay) and the repeat shifts. `npx tsx scripts/story.ts`
 import { rmSync } from 'node:fs';
@@ -103,7 +103,7 @@ tick(2);
 check(van!.seats.includes(benny!), 'Benny gets in beside you');
 
 // The drops: pull up, get out, take the box from the back, carry it to the door.
-let drops = 0, upstairs = 0;
+let drops = 0, shops = 0;
 {
   const route = (run()!.s as { drops: { street: { x: number; y: number } }[] }).drops.map((d) => d.street);
   const legs = route.map((p, i) => Math.round(Math.hypot(p.x - (i ? route[i - 1] : depot!).x, p.y - (i ? route[i - 1] : depot!).y)));
@@ -111,34 +111,34 @@ let drops = 0, upstairs = 0;
   check(legs.length > 0 && legs[0] < 1500 && legs.slice(1).every((d) => d >= 80 && d < 600), `the route: out to the houses, then a street or two between drops (${legs.join(', ')} m)`);
 }
 for (let k = 0; k < 6 && run()?.mission.steps[run()!.step].do === 'deliver'; k++) {
-  const s = run()!.s as { drops: { door: { x: number; y: number }; street: { x: number; y: number }; upstairs: boolean }[]; i: number; phase: string };
+  const s = run()!.s as { drops: { door: { x: number; y: number }; street: { x: number; y: number }; entry?: { x: number; y: number }; what: string; name: string }[]; i: number; phase: string };
   const drop = s.drops[s.i];
+  check(run()!.objective.endsWith(drop.name), `drop ${s.i + 1}: "${run()!.objective}"`);
   if (me.vehicle !== van!.id) seatPed(w, me, van!, 0);
   van!.body.x = drop.street.x; van!.body.y = drop.street.y; van!.body.vx = van!.body.vy = 0;
   tick(2);
   unseatPed(w, me, true);
   tick(2);
-  check(s.phase === 'take', `drop ${s.i + 1}: parked, "${run()!.objective}"`);
+  check(s.phase === 'take', `drop ${s.i + 1}: pulled up at the kerb, "${run()!.objective}"`);
   put(run()!.point!.x, run()!.point!.y);
   tick(2);
   check(!!me.carrying && s.phase === 'carry', `drop ${s.i + 1}: carrying the box ("${run()!.objective}")`);
   const at = s.i;
-  if (drop.upstairs) {
-    const d = drop as typeof drop & { floor: number; what: string };
-    check(/floor/.test(run()!.objective), `drop ${at + 1}: on the street, "${run()!.objective}"`);
-    check(!w.statics.resolveCircle({ x: d.door.x, y: d.door.y }, 0.4), `drop ${at + 1}: the ${d.what} door is clear standing room in the corridor`);
-    put(d.door.x + 3.5, d.door.y); // nearly there, on the floor
-    tick(4);
-    const mt = last('s')?.you.mt;
-    check(mt?.[2] === d.floor, `drop ${at + 1}: the arrow knows the floor (${mt?.[2]} of ${d.floor})`);
-    check(/arrow/.test(run()!.objective), `drop ${at + 1}: on its floor, "${run()!.objective}"`);
+  if (drop.what === 'business') {
+    // Outside: the arrow's on its door; at the door, on in; inside, at the counter.
+    check(/inside/.test(run()!.objective) && run()!.point === drop.entry, `drop ${at + 1}: a business, "${run()!.objective}"`);
+    put(drop.entry!.x, drop.entry!.y); tick(2);
+    check(run()!.point !== drop.entry, `drop ${at + 1}: at its door the arrow goes on in`);
+    put(drop.door.x, drop.door.y); tick(2);
+  } else {
+    check(run()!.objective === 'Carry the box to the front door', `drop ${at + 1}: a house, "${run()!.objective}"`);
+    put(drop.door.x, drop.door.y);
+    tick(2);
   }
-  put(drop.door.x, drop.door.y);
-  tick(2);
-  check(!me.carrying && (s.i === at + 1 || run()?.s !== s), `drop ${at + 1}: delivered${drop.upstairs ? ' (upstairs)' : ''}`);
-  drops++; if (drop.upstairs) upstairs++;
+  check(!me.carrying && (s.i === at + 1 || run()?.s !== s), `drop ${at + 1}: delivered (${drop.what})`);
+  drops++; if (drop.what === 'business') shops++;
 }
-check(drops === 4 && upstairs === 0, `four drops, all on the ground floor (${drops}, ${upstairs} upstairs)`);
+check(drops === 4 && shops === 1, `four drops, one at a business's counter (${drops}, ${shops})`);
 check(got.some((m) => m.t === 'storyLines' && m.lines.some(([n, t]) => n === 'Swifty' && t.startsWith('Delivered!'))), 'Swifty marks them delivered');
 
 // Back to the depot.
@@ -206,9 +206,9 @@ check(!(last('story')?.markers ?? []).some((m) => m[0] === '1.1'), "1.1's marker
   put((diner!.room.x0 + diner!.room.x1) / 2, (diner!.room.y0 + diner!.room.y1) / 2);
   tick(30 * 4);
   check(r.meters[0].v < 0.4 && r.vars.offtask > 3 && r.docked > 0, `four seconds in a diner: meter ${r.meters[0].v.toFixed(2)}, ${r.vars.offtask.toFixed(1)} s off task, $${r.docked.toFixed(2)} docked`);
-  let n = 0, signed = 0, flats = 0;
+  let n = 0, signed = 0, shops = 0;
   for (let k = 0; k < 12 && run()?.mission.steps[run()!.step].do === 'deliver'; k++) {
-    const st = run()!.s as { drops: { door: { x: number; y: number }; street: { x: number; y: number }; upstairs: boolean; wait?: number }[]; i: number; phase: string };
+    const st = run()!.s as { drops: { door: { x: number; y: number }; street: { x: number; y: number }; what: string; wait?: number }[]; i: number; phase: string };
     const drop = st.drops[st.i];
     // The last one runs late.
     if (st.i === st.drops.length - 1) r.clock!.ends = w.time - 130;
@@ -224,9 +224,9 @@ check(!(last('story')?.markers ?? []).some((m) => m[0] === '1.1'), "1.1's marker
       check(!!run()!.actors.get(who) && got.some((m) => m.t === 'storyLines' && m.lines[0]?.[2] === run()!.actors.get(who)), `drop ${st.i + 1}: ${who} comes down and signs`);
       signed++;
     }
-    n++; if (drop.upstairs) flats++;
+    n++; if (drop.what === 'business') shops++;
   }
-  check(n === 8 && signed === 2 && flats === 0, `eight drops (${n}), two signed for (${signed}), ${flats} upstairs`);
+  check(n === 8 && signed === 2 && shops >= 1 && shops <= 2, `eight drops (${n}), two signed for (${signed}), ${shops} at a business's counter`);
   check(r.vars.late > 120, `the last drop ran ${Math.round(r.vars.late)} s over the clock`);
   seatPed(w, me, v12, 0);
   v12.body.x = depot!.x; v12.body.y = depot!.y; v12.body.vx = v12.body.vy = 0;
