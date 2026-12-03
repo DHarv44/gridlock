@@ -66,6 +66,11 @@ Test with the game muted (`?mute`); never play sounds out loud while testing.
 | `ui_move` | [348239 "MECH-KEYBOARD-01.wav"](https://freesound.org/s/348239/) | newagesoup | CC0 | 2026-12-02 | Menus: one mechanical key, moving between rows (0.12 s) |
 | `ui_choose` | [278205 "Switch Flip #1"](https://freesound.org/s/278205/) | IanStarGem | CC0 | 2026-12-02 | Menus: a toggle switch flipped, choosing (0.25 s) |
 | `ui_back` | [457463 "Small_Flashlight_Click_on_02.wav"](https://freesound.org/s/457463/) | Rudmer_Rotteveel | CC0 | 2026-12-02 | Menus: a small flashlight click, going back (0.15 s) |
+| `pool_cue` | [42365 "pool-ball-strike.wav"](https://freesound.org/s/42365/) | mccarthy@bedmas.com | CC0 | 2026-12-03 | Pool: the cue tip on the cue ball (0.35 s) |
+| `pool_clack` | [539854 "billiard ball clack"](https://freesound.org/s/539854/) | Za-Games | CC0 | 2026-12-03 | Pool: one ball on another, as loud as the hit (0.18 s) |
+| `pool_break` | [204187 "pool_break.wav"](https://freesound.org/s/204187/) | reg7783 | CC0 | 2026-12-03 | Pool: the break into a full rack (0.72 s) |
+| `pool_pocket` | [441857 "B_1 pool ball falling.wav"](https://freesound.org/s/441857/) | Yarmonics | CC0 | 2026-12-03 | Pool: a ball dropping into a pocket (0.7 s) |
+| `dart_hit` | [62455 "dart hits.wav"](https://freesound.org/s/62455/) | bsumusictech | CC0 | 2026-12-03 | Darts: a dart into the board (the first of the recording's hits, 0.3 s) |
 
 ## Music
 

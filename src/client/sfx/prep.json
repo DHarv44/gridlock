@@ -238,5 +238,30 @@
   "seconds": 0.15,
   "loop": false,
   "src": "ui_back"
+ },
+ "pool_clack": {
+  "seconds": 0.18,
+  "loop": false,
+  "src": "pool_clack"
+ },
+ "pool_cue": {
+  "seconds": 0.35,
+  "loop": false,
+  "src": "pool_cue"
+ },
+ "pool_break": {
+  "seconds": 0.72,
+  "loop": false,
+  "src": "pool_break"
+ },
+ "pool_pocket": {
+  "seconds": 0.7,
+  "loop": false,
+  "src": "pool_pocket"
+ },
+ "dart_hit": {
+  "seconds": 0.3,
+  "loop": false,
+  "src": "dart_hit"
  }
 }

@@ -53,7 +53,7 @@ export function barScreen(i: ScreenIn): TableScreen {
   const theirs = { text: b.busy ? '…' : `${b.names[b.turn]}'s ${pool ? 'shot' : 'throw'}`, off: true, act: () => {} };
   if (!pool) return { ...base, groups: [], primary: myThrow() ? { text: 'Throw', act: throwDart, key: 'Space' } : theirs };
   if (!myShot()) return { ...base, groups: [], primary: theirs };
-  const turn = (d: number) => () => { poolUi.aim += d; };
+  const turn = (d: number) => () => { poolUi.aim += d; poolUi.locked = true; };
   const groups: TGroup[] = [
     { name: 'Aim', chips: true, btns: [
       { text: '⟲', act: turn(-Math.PI / 36) }, { text: '◀', act: turn(-Math.PI / 720) },

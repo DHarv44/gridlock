@@ -154,5 +154,44 @@ check(a.pl.cash === 400 && b.pl.cash === 400 && a.view()?.bar?.pot === 200 && !a
 send(b, { op: 'leave' }); tick(1);
 check(a.pl.cash === 600 && b.pl.cash === 400 && a.view()?.bar?.waiting === true, `walking out forfeits: Shark ${a.pl.cash}, Mark ${b.pl.cash}; Shark waits on`);
 
+// Three players in one bar at 3 AM, its counter long shut: the tables still play. Shark takes on a
+// regular; Mark asks for that table and gets the free one; Ray asks for it too and takes Mark on.
+{
+  send(a, { op: 'leave' }); room.tick();
+  const c = join('Ray');
+  room.stop();
+  const room2 = bars.map((_, k) => w.city.tables.filter((t) => t.interior === w.city.interiors.indexOf(bars[k]) && TABLES[t.spec].game === 'pool')).find((ts) => ts.length >= 2)!;
+  check(!!room2, 'a bar with two pool tables');
+  const [t1, t2] = room2;
+  w.gameMinutes = 3 * 60;
+  for (const who of [a, b, c]) who.pl.cash = 500;
+  const hold = () => { for (const who of [a, b, c]) stand(who, t1.at.x, t1.at.y); };
+  hold(); send(a, { op: 'sit', table: t1.id, n: 50 }); room.tick(); hold();
+  send(a, { op: 'regular' }); room.tick(); hold();
+  check(a.view()?.id === t1.id && a.view()?.bar?.waiting === false, `3 AM: Shark plays ${a.view()?.bar?.names[1]} at the first table`);
+  send(b, { op: 'sit', table: t1.id, n: 50 }); room.tick(); hold();
+  check(b.view()?.id === t2.id && b.view()?.bar?.waiting === true, `Mark asks for the busy table and is put on the other (${b.view()?.id === t2.id ? 'yes' : `got ${b.view()?.id}`})`);
+  send(c, { op: 'sit', table: t1.id, n: 50 }); room.tick(); hold();
+  check(c.view()?.id === t2.id && b.view()?.bar?.waiting === false && c.pl.cash === 450, `Ray asks for it too and takes Mark on: ${b.view()?.bar?.names.join(' v ')}`);
+  for (let i = 0; i < 30; i++) { hold(); room.tick(); }
+  check(!!a.view() && !!b.view() && !!c.view(), 'all three still at their tables a second later');
+  const board = w.city.tables.find((t) => t.interior === t1.interior && TABLES[t.spec].game === 'darts');
+  if (board) {
+    const d = join('Dee'); room.stop();
+    stand(d, board.at.x, board.at.y);
+    send(d, { op: 'sit', table: board.id, n: 20 }); room.tick();
+    check(d.view()?.bar?.waiting === true, 'and a fourth steps up to the dartboard');
+  }
+}
+// The replay hears every knock without changing the shot.
+{
+  const rng = new Rng(7), balls = rack(() => rng.next());
+  const kinds: Record<string, number> = {};
+  simulate(balls, strike(0, 1, 0), undefined, (k) => { kinds[k] = (kinds[k] ?? 0) + 1; });
+  const rng2 = new Rng(7), b2 = rack(() => rng2.next());
+  simulate(b2, strike(0, 1, 0));
+  check((kinds.ball ?? 0) > 10 && b2.every((q, i) => q.x === balls[i].x && q.on === balls[i].on), `the break's knocks: ${JSON.stringify(kinds)}, the shot unchanged`);
+}
+
 console.log(failures ? `\n${failures} FAILED` : '\nall ok');
 process.exit(failures ? 1 : 0);

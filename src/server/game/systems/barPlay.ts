@@ -1,6 +1,6 @@
 // The play of a bar match (systems/barGames.ts runs the table): a fresh game, a player's move (a pool
 // shot or placing the cue ball, a dart), the regular's turn, and what each player's screen is sent.
-import { aimFor, type Darts301, newDarts, nextTurn, target, throwDart, turnDone } from '../../../shared/games/darts';
+import { aimFor, type Darts301, newDarts, nextTurn, REPLAY_S, shownAgain, target, throwDart, turnDone } from '../../../shared/games/darts';
 import { placeable, rack, simulate, strike } from '../../../shared/games/pool';
 import { aiPlace, aiShot } from '../../../shared/games/poolAi';
 import { afterShot, type EightBall, newEightBall } from '../../../shared/games/poolRules';
@@ -87,7 +87,9 @@ function dart(w: World, m: BarMatch, x: number, y: number): void {
   throwDart(s, x, y, names(m));
   const done = turnDone(s) || s.winner >= 0;
   if (done) m.log.push(s.said);
-  m.busyUntil = w.time + (done ? 1.8 : 0.35);
+  // A big one's replayed on every screen at the table: the next dart waits for it.
+  const last = s.darts[s.darts.length - 1], replay = last && shownAgain(last.hit.label) ? REPLAY_S + 0.3 : 0;
+  m.busyUntil = w.time + Math.max(replay + (done ? 1 : 0), done ? 1.8 : 0.35);
   m.dirty = true;
 }
 
@@ -113,7 +115,7 @@ export function stepAi(w: World, m: BarMatch): boolean {
     const t = target(m.darts.left[turn]), at = aimFor(t.n, t.mult);
     const spread = 6 + 34 * (1 - side.skill) ** 1.3;
     dart(w, m, at.x + gauss(w) * spread, at.y + gauss(w) * spread);
-    if (!turnDone(m.darts) && m.darts.winner < 0) m.busyUntil = w.time + 1.1;
+    if (!turnDone(m.darts) && m.darts.winner < 0) m.busyUntil = Math.max(m.busyUntil, w.time + 1.1);
     return true;
   }
   return false;

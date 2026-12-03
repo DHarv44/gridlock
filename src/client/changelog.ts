@@ -4,6 +4,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 79, date: '2026-12-03', title: 'Bar games for everyone', items: [
+    'Pool tables and dartboards play at any hour, even after the bar\'s counter shuts.',
+    'Walk up to a pool table someone\'s using and you get the bar\'s other one. If another player\'s waiting there, you take them on; if not, play a regular.',
+    'Pool sounds: the cue on the ball, balls clacking as hard as they hit, the crack of the break, a ball dropping into a pocket. Darts thud into the board.',
+    'Hit a bullseye, a treble or a double and you see it again in 3D: the dart leaves the hand, the camera follows it down to the board, and it shivers to a stop.',
+    'Pulling the cue back shows a power meter, and the Aim buttons hold the aim where they put it.',
+  ] },
   { id: 78, date: '2026-12-03', title: 'XP and levels', items: [
     'You earn XP and go up levels: 300 for a story mission, 150 for a job, 75 for a hold-up that gets money. Level 2 takes 500 XP, and each level after takes a little more.',
     'Your level sits under your cash with a bar to the next one. XP you earn flashes up beside it, and a new level is announced.',

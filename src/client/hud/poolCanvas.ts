@@ -4,7 +4,8 @@
 // in your hand (poolInput.ts: mouse), or A / D to turn it (Shift faster), W / S for power and Shoot
 // (keys, the pad); the guide shows the first ball you'll hit and where it goes. Ball in hand: the cue
 // ball follows the pointer, press to put it down.
-import { type Ball, HEAD_X, FOOT_X, L, placeable, POCKETS, R, rack, simulate, W } from '../../shared/games/pool';
+import { type Ball, HEAD_X, FOOT_X, L, MAX_SPEED, placeable, POCKETS, R, rack, simulate, W } from '../../shared/games/pool';
+import { barSound, barSoundsReady } from './barSound';
 import type { BarMatchView, PoolView } from '../../shared/protocol';
 import { bindPool, PULL_MAX, stroke, STROKE_MS, strokeTick } from './poolInput';
 import type { TableSend } from './tableFelt';
@@ -22,6 +23,8 @@ export const poolUi = {
   /** The aim's held where it is (the pointer doesn't move it); how far the cue's drawn back (0..1);
    *  the stroke coming through; the shot sent and not back yet (since when). */
   locked: false, pull: 0, stroke: null as { at: number; from: number } | null, pending: false, pendingAt: 0,
+  /** The replay's knocks still to be heard (sim seconds); when your own cue was heard. */
+  knocks: [] as { kind: 'ball' | 'pocket' | 'break'; speed: number; t: number }[], cueAt: 0,
 };
 const RACKED: Ball[] = rack(() => 0.5);
 
@@ -34,9 +37,19 @@ export function poolSync(v: PoolView | undefined, bar: BarMatchView, send: Table
     poolUi.pending = false;
     if (bar.busy) {
       const balls: Ball[] = shot.before.map(([n, x, y, on]) => ({ n, x, y, on: !!on }));
-      const frames: [number, number, number][][] = [];
-      simulate(balls, { vx: shot.vx, vy: shot.vy, spin: shot.spin }, () => frames.push(balls.filter((b) => b.on).map((b) => [b.n, b.x, b.y])));
+      const frames: [number, number, number][][] = [], knocks: typeof poolUi.knocks = [];
+      simulate(balls, { vx: shot.vx, vy: shot.vy, spin: shot.spin }, () => frames.push(balls.filter((b) => b.on).map((b) => [b.n, b.x, b.y])),
+        (kind, speed, t) => { if (kind !== 'rail') knocks.push({ kind, speed, t }); });
       poolUi.frames = frames; poolUi.replayAt = performance.now();
+      // The break: a full rack hit hard sounds as one crack, not a run of clacks.
+      if (shot.before.filter((b) => b[3]).length >= 16 && Math.hypot(shot.vx, shot.vy) > 3) {
+        const first = knocks.findIndex((k) => k.kind === 'ball');
+        if (first >= 0) poolUi.knocks = [{ ...knocks[first], kind: 'break' }, ...knocks.filter((k, i) => i !== first && (k.kind !== 'ball' || k.t > knocks[first].t + 0.4))];
+        else poolUi.knocks = knocks;
+      } else poolUi.knocks = knocks;
+      // The cue on the ball (yours was heard as you struck).
+      if (performance.now() - poolUi.cueAt > 2500) barSound('cue', Math.hypot(shot.vx, shot.vy) / MAX_SPEED + 0.2);
+      poolUi.cueAt = 0;
     }
   }
   if (!v?.hand || bar.turn !== bar.you) poolUi.placing = false;
@@ -57,6 +70,7 @@ let running = false;
 function start(): void {
   if (running) return;
   running = true;
+  barSoundsReady();
   window.addEventListener('keydown', keyDown, true);
   window.addEventListener('keyup', keyUp, true);
   requestAnimationFrame(frame);
@@ -69,6 +83,7 @@ function frame(): void {
   if (!c) { running = false; poolUi.held.clear(); window.removeEventListener('keydown', keyDown, true); window.removeEventListener('keyup', keyUp, true); return; }
   if (!c.dataset.bound) bindPool(c, (e) => toTable(c, e));
   strokeTick();
+  hear();
   if (poolUi.pending && !poolUi.pendingAt) poolUi.pendingAt = performance.now();
   if (!poolUi.pending) poolUi.pendingAt = 0;
   else if (performance.now() - poolUi.pendingAt > 3000) poolUi.pending = false; // never came back: try again
@@ -79,6 +94,20 @@ function frame(): void {
   if (poolUi.held.has('KeyS')) poolUi.power = Math.max(0.03, poolUi.power - 0.006);
   draw(c);
   requestAnimationFrame(frame);
+}
+
+/** The replay's knocks that are due: a clack on the heels of another is one sound. */
+let lastClack = 0;
+function hear(): void {
+  const t = (performance.now() - poolUi.replayAt) / 1000;
+  while (poolUi.knocks.length && poolUi.knocks[0].t <= t) {
+    const k = poolUi.knocks.shift()!;
+    if (k.kind === 'ball') {
+      if (k.speed < 0.04 || performance.now() - lastClack < 25) continue;
+      lastClack = performance.now();
+      barSound('clack', Math.min(1, k.speed / 2.5 + 0.08));
+    } else barSound(k.kind, k.kind === 'break' ? 1 : Math.min(1, 0.45 + k.speed / 3));
+  }
 }
 
 /** The canvas's scale and middle: metres to pixels. */
@@ -128,6 +157,15 @@ function draw(c: HTMLCanvasElement): void {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const b = poolUi.bar, w = c.width / dpr;
   if (!b) return;
+  // Drawing the cue back: how hard it'll go, under the table.
+  const drawn = poolUi.stroke ? poolUi.stroke.from : poolUi.pull;
+  if (drawn > 0) {
+    const bw = 220, bx = (w - bw) / 2, by = c.height / dpr - 18;
+    g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(bx - 2, by - 2, bw + 4, 10);
+    g.fillStyle = drawn > 0.85 ? '#ff7a4f' : '#ffd34f'; g.fillRect(bx, by, bw * drawn, 6);
+    g.font = '600 12px system-ui, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,255,255,0.9)';
+    g.fillText(`${Math.round(drawn * 100)}%`, bx - 8, by + 3);
+  }
   g.font = '600 14px system-ui, sans-serif'; g.textBaseline = 'top';
   const groups = poolUi.v?.groups ?? [null, null];
   [0, 1].forEach((i) => {

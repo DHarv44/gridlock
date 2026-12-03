@@ -5,6 +5,7 @@
 // from where it is, by as much as you move round the ball (Shift: finer). Ball in hand: press to put
 // the cue ball down where it's shown.
 import { placeable } from '../../shared/games/pool';
+import { barSound } from './barSound';
 import { cueBall, myShot, poolUi } from './poolCanvas';
 
 /** How far back (m on the table) a full-power stroke is drawn. */
@@ -30,6 +31,8 @@ export function strokeTick(): void {
   poolUi.pull = 0;
   poolUi.pending = true;
   poolUi.locked = false;
+  barSound('cue', poolUi.power + 0.2);
+  poolUi.cueAt = performance.now();
   poolUi.send?.({ op: 'shot', n: Math.round(poolUi.aim * 10000), m: Math.round(poolUi.power * 1000), k: [Math.round(poolUi.spin * 100)] });
 }
 
