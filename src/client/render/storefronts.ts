@@ -2,6 +2,7 @@
 // along the street side, and a sign board over the sidewalk with the shop's name. Unsold
 // properties get a FOR SALE board out front. Signs lie flat and read north-up from the camera.
 import { markBuilding } from './buildingPicking';
+import { playerFade } from './playerFade';
 import * as THREE from 'three';
 import { PROPERTIES, SERVICES, STUDIOS } from '../../shared/packs';
 import { studioColor } from '../../shared/world/studios';
@@ -141,13 +142,14 @@ export class Storefronts {
     const lo = (along ? b.x0 : b.y0) + w / 2, hi = (along ? b.x1 : b.y1) - w / 2;
     const mid = Math.min(Math.max(along ? wx : wy, lo), Math.max(lo, hi));
     const sx = along ? mid : wx + dx * 1.6, sy = along ? wy + dy * 1.6 : mid;
-    const sign = new THREE.MeshBasicMaterial({ map: signTexture(text, color, readableInk(color)) });
+    // It hangs over the sidewalk, so it opens up over the player (playerFade.ts).
+    const sign = playerFade.wrap(new THREE.MeshBasicMaterial({ map: signTexture(text, color, readableInk(color)) }));
     const board = add(flatGeo, sign, sx, doorH + 1.4, sy, w, 1, h);
     if (!along) {
       board.rotation.y = dx > 0 ? Math.PI / 2 : -Math.PI / 2;
       board.updateMatrix();
     }
-    add(boxGeo, new THREE.MeshLambertMaterial({ color: '#2a2c30' }), sx, doorH + 1.25, sy, along ? w + 0.2 : h + 0.2, 0.14, along ? h + 0.2 : w + 0.2);
+    add(boxGeo, playerFade.wrap(new THREE.MeshLambertMaterial({ color: '#2a2c30' })), sx, doorH + 1.25, sy, along ? w + 0.2 : h + 0.2, 0.14, along ? h + 0.2 : w + 0.2);
     const c = new THREE.Color(color);
     this.glows.push({ x: sx, y: sy, r: c.r, g: c.g, b: c.b, size: w * 1.6 });
     if (!garage) this.glows.push({ x: wx + dx * 2.4, y: wy + dy * 2.4, r: 1, g: 0.8, b: 0.5, size: 5 });

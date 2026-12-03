@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { Sky } from '../../shared/world/weather';
+import { xray } from './xray';
 
 export type Quality = 'high' | 'medium' | 'low';
 
@@ -50,7 +51,8 @@ export class Stage {
   private overcast = new THREE.Color();
 
   constructor(canvas: HTMLCanvasElement) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    // A stencil for the x-ray of you through what covers you (xray.ts).
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -199,5 +201,6 @@ export class Stage {
 
   render(): void {
     this.renderer.render(this.scene, this.camera);
+    xray.draw(this.renderer, this.scene, this.camera);
   }
 }

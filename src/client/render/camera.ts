@@ -7,6 +7,8 @@ const FOOT_HEIGHT = 44;
 const MAX_HEIGHT = 115;
 /** Holding Aim brings the camera this much closer, at this pace (1/s), the same in and out. */
 const SCOPE_ZOOM = 0.6, SCOPE_RATE = 4;
+/** Arriving, the camera starts this much higher (x the usual height) and settles over ARRIVE s. */
+const ARRIVE = 2.2, ARRIVE_LIFT = 1.6;
 
 export class ChaseCamera {
   x = 1000;
@@ -27,6 +29,11 @@ export class ChaseCamera {
 
   constructor(private cam: THREE.PerspectiveCamera) {}
 
+  /** Seconds since you arrived (joined, respawned): the camera eases down onto you over ARRIVE. */
+  private arrived = Infinity;
+
+  arrive(): void { this.arrived = 0; }
+
   addShake(trauma: number): void {
     this.trauma = Math.min(1, this.trauma + trauma);
   }
@@ -46,7 +53,9 @@ export class ChaseCamera {
     // Aiming closes in at its own steady pace, however the height is moving.
     const target = scoped ? Math.min(1, Math.max(SCOPE_ZOOM, scopeFloor)) : 1;
     this.scope += (target - this.scope) * Math.min(1, dt * SCOPE_RATE);
-    this.height = forced ?? this.base * this.scope;
+    this.arrived += dt;
+    const fall = 1 - THREE.MathUtils.smootherstep(this.arrived, 0, ARRIVE);
+    this.height = forced ?? this.base * this.scope * (1 + ARRIVE_LIFT * fall);
     // Big lead along travel in vehicles (capped to part of the view); on foot, toward the aim point.
     const half = this.height * Math.tan(THREE.MathUtils.degToRad(this.cam.fov / 2));
     const lead = driving && centered ? 0 : 1.1;

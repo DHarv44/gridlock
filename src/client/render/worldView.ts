@@ -22,6 +22,7 @@ import type { BridgeFade } from './water';
 import type { RailFade } from './railFade';
 import { floatBoat } from './boats';
 import { HealthBars } from './healthBars';
+import { xray } from './xray';
 
 export interface OwnState { pid: number; vid: number; x: number; y: number; angle: number; alt: number; driving: boolean; vx: number; vy: number; trailer?: number }
 /** `me`: your own character (drawn in your colours and look, never with a name over it). */
@@ -209,6 +210,7 @@ export class WorldView {
     }
     // Sitting, you're where the seat has you, facing its way (server systems/seating.ts), not your aim.
     const isMe = own && own.pid === e.id && !own.vid, mine = isMe && !(flags & PF.sit);
+    if (isMe) xray.mark(v.root);
     const x = mine ? own!.x : e.x, y = mine ? own!.y : e.y, a = mine ? own!.angle : e.angle;
     // Jump: a 0.5 s arc, started when the server says this ped is hopping.
     if (flags & PF.jump && v.hop <= 0) v.hop = 0.5;
@@ -346,6 +348,7 @@ export class WorldView {
       this.scene.add(v.root);
     }
     const mine = own && own.vid === e.id && own.driving;
+    if (mine) xray.mark(v.root);
     const rx = mine ? own!.x : e.x, ry = mine ? own!.y : e.y, a = mine ? own!.angle : e.angle;
     // On a train's viaduct (world/ways.ts): over its corridor at the track's height; out in the
     // hills (world/terrain.ts), on the slope and tilted with it.

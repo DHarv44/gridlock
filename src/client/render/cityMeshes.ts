@@ -12,6 +12,7 @@ import { type GraffitiSpot, graffitiSpots } from './buildingSpots';
 import { markBuilding } from './buildingPicking';
 import { ownInstance } from './hideable';
 import { Batch, byTile, lambert, UNIT } from './instancing';
+import { playerFade } from './playerFade';
 import { buildRocks } from './rocks';
 import { buildTrestles } from './trestles';
 import { groundUnder } from '../../shared/world/terrain';
@@ -62,12 +63,13 @@ export class CityMeshes {
   constructor(scene: THREE.Scene, city: City) {
     const rng = new Rng(city.seed ^ 0xb11d);
     const glassMat = new THREE.MeshStandardMaterial({ roughness: 0.15, metalness: 0.6 });
+    // Awnings, canopies and signs open up over the player (playerFade.ts); gables are roofs.
     const out: DetailBatches = {
-      box: new Batch(UNIT.box(), lambert()),
-      cyl: new Batch(UNIT.cyl(), lambert()),
+      box: new Batch(UNIT.box(), playerFade.wrap(lambert())),
+      cyl: new Batch(UNIT.cyl(), playerFade.wrap(lambert())),
       gable: new Batch(UNIT.gable(), lambert()),
-      glass: new Batch(UNIT.box(), glassMat),
-      flat: new Batch(UNIT.box(), lambert(), { cast: false, receive: true }),
+      glass: new Batch(UNIT.box(), playerFade.wrap(glassMat)),
+      flat: new Batch(UNIT.box(), playerFade.wrap(lambert()), { cast: false, receive: true }),
     };
     const masses: CityMass[] = [];
     // Walk-in buildings can be hidden (the cutaway): their instances are tagged with the building.
@@ -174,7 +176,7 @@ export class CityMeshes {
 
   private trees(scene: THREE.Scene, city: City, rng: Rng): void {
     const trunk = new Batch(new THREE.CylinderGeometry(0.22, 0.34, 1, 6).translate(0, 0.5, 0), lambert(), { cast: true, receive: false });
-    const crown = new Batch(new THREE.IcosahedronGeometry(1, 1), lambert());
+    const crown = new Batch(new THREE.IcosahedronGeometry(1, 1), playerFade.wrap(lambert()));
     const greens = ['#3f6b35', '#4b7a3a', '#365e30', '#5a8a42', '#2f5530', '#6b8f3a'];
     for (const t of city.trees) {
       const h = 3 + t.r * 0.8, z = groundUnder(t.x, t.y, 0.4); // on a hillside: world/terrain.ts

@@ -83,6 +83,7 @@ import { Interact } from './interact';
 import { Jobs } from './jobs';
 import { Predictor } from './predict';
 import { QualityGovernor } from './quality';
+import { playerFade } from '../render/playerFade';
 
 const STEP = 1 / TICK_HZ;
 /** Your called car's waypoint on the map as it drives up. */
@@ -448,6 +449,8 @@ export class Game {
         this.refreshInspection();
         this.gameMinutes = m.gt;
         this.weather.set(m.wx);
+        // In the game, or back from the hospital: the camera comes down onto you.
+        if (this.you?.pid !== m.you.pid) this.cam.arrive();
         this.you = m.you;
         this.predict.reconcile(m.you, m.ack);
         this.net.snapshot(this.predict.pulled);
@@ -580,6 +583,7 @@ export class Game {
     const riding = own?.vid ? VEHICLES[this.you!.vt] : undefined;
     this.water.fade.follow(up?.x ?? 0, up?.y ?? 0, riding?.movement === 'boat' ? riding.length : 0);
     this.railway.fade?.update(up?.x ?? 0, up?.y ?? 0, upH + (own?.alt ?? 0), up?.f === 0);
+    playerFade.update(up?.x ?? 0, up?.y ?? 0, upH + (own?.alt ?? 0), !!own, !!own?.vid, dt);
     if (own && disp && up) {
       // GTA2: centred on you on foot; leads along travel in vehicles.
       this.cam.update(dt, disp.x, disp.y, own.vx, own.vy, own.alt + upH, disp.x, disp.y, !!own.vid, this.input.scoped, zoomFloor(this.input), this.touch.active);
