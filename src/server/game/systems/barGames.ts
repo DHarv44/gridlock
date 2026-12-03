@@ -17,7 +17,7 @@ import { gainSkill, knack, XP } from './barSkill';
 import { setTask } from '../ai/tasks';
 import type { World } from '../world';
 import { type BarGame, type BarMatch, type BarSide, newGame, playerMove, poolView, dartsView, saidOf, stepAi, turnOf, winnerOf } from './barPlay';
-import { shuffleView } from './barShuffle';
+import { shuffleHand, shuffleView } from './barShuffle';
 
 const REACH = 3.2;
 export const BAR_GAMES = new Set(['pool', 'darts', 'shuffleboard']);
@@ -52,6 +52,7 @@ export class BarGames {
     if (msg.op === 'leave') { this.leave(pl); return; }
     if (msg.op === 'regular') { const err = this.playRegular(pl, mine); if (err) say(err); return; }
     if (msg.op === 'again') { const err = this.again(mine, seat); if (err) say(err); return; }
+    if (msg.op === 'hand') { shuffleHand(mine, seat, msg); return; }
     const err = playerMove(this.w, mine, seat, msg);
     if (err) say(err);
     mine.dirty = true;
@@ -198,7 +199,7 @@ export class BarGames {
     if (why) this.w.notify('info', why, pl);
     if (otherPl) {
       // The one still there waits on for the next challenger.
-      Object.assign(m, { sides: [other], waiting: true, over: false, winner: -1, pot: 0, pool: undefined, darts: undefined, shuffle: undefined, shot: null, slide: null, dirty: true });
+      Object.assign(m, { sides: [other], waiting: true, over: false, winner: -1, pot: 0, pool: undefined, darts: undefined, shuffle: undefined, shot: null, slide: null, hand: null, dirty: true });
       m.again.clear();
     } else this.matches.delete(m.spot.id);
   }

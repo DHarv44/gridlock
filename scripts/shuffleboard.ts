@@ -8,7 +8,8 @@ export {};
 process.env.GRIDLOCK_DATA = 'data-smoke/shuffleboard';
 const { simulate, slide, zoneOf, frameScore, L, R, W, FOUL, TWO, THREE, START_X, DMAX } = await import('../src/shared/games/shuffleboard');
 const { newShuffle, throwWeight, afterThrow, frameDone, nextFrame, TARGET } = await import('../src/shared/games/shuffleRules');
-const { aiSlide, powerTo } = await import('../src/shared/games/shuffleAi');
+const { aiSlide, powerTo, AI_X } = await import('../src/shared/games/shuffleAi');
+const { HAND_X } = await import('../src/shared/games/shuffleboard');
 const { Rng } = await import('../src/shared/rng');
 
 let failures = 0;
@@ -76,14 +77,14 @@ for (const p of [0.3, 0.55, 0.7]) {
     while (s.winner < 0 && throws < 100000) {
       if (frameDone(s)) { nextFrame(s); continue; }
       const p = aiSlide(s, skill[s.turn], rand);
-      afterThrow(s, throwWeight(s, slide(p.y, p.angle, p.power)), ['Good', 'Poor']);
+      afterThrow(s, throwWeight(s, slide(p.y, p.angle, p.power, p.x)), ['Good', 'Poor']);
       throws++;
     }
     frames += s.frame;
     if (s.winner === 0) goodWins++;
   }
   check(goodWins >= games * 0.7, `a skilled regular beats a poor one ${goodWins} of ${games}, ${(frames / games).toFixed(1)} frames a game to ${TARGET}`);
-  check(Math.abs(powerTo(THREE + 0.05) * DMAX + START_X - THREE - 0.05) < 1e-9, 'the regulars know the power for a distance');
+  check(Math.abs(powerTo(THREE + 0.05) * DMAX + AI_X - THREE - 0.05) < 1e-9 && AI_X < HAND_X, 'the regulars know the power for a distance, let go short of the release line');
 }
 
 // In the city: the tables, the throw spot, a game against a regular.
@@ -128,7 +129,14 @@ while (!view()?.bar?.over && guard++ < 60000) {
   const s = newShuffle(v.shuffle.first);
   Object.assign(s, { weights: v.shuffle.weights.map(([n, x, y]) => ({ n, x, y, on: true })), turn: v.bar.you, thrown: v.shuffle.thrown, score: [...v.shuffle.score] });
   const p = aiSlide(s, 0.95, () => rng.next());
-  send({ op: 'slide', n: Math.round(p.y * 1000), m: Math.round(p.angle * 10000), k: [Math.round(p.power * 1000)] });
+  if (mine === 0) {
+    // Your hand moving your weight shows on the other screens (and only on your turn).
+    send({ op: 'hand', n: 400, m: 20 }); room.tick();
+    const h = view()?.shuffle?.hand;
+    check(!!h && Math.abs(h[0] - 0.4) < 1e-9 && Math.abs(h[1] - 0.02) < 1e-9, `your hand on the weight is sent on: ${JSON.stringify(h)}`);
+  }
+  send({ op: 'slide', n: Math.round(p.y * 1000), m: Math.round(p.angle * 10000), k: [Math.round(p.power * 1000), Math.round(p.x * 1000)] });
+  if (mine === 0) { room.tick(); check(view()?.shuffle?.hand == null, 'thrown: out of your hand'); }
   mine++;
 }
 const end = view()?.bar;

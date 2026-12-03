@@ -4,7 +4,7 @@
 // it out and sends it, and every screen replays the same slide (client hud/shuffleCanvas.ts).
 import { shuffleScatter } from '../../../shared/games/barSkill';
 import { aiSlide } from '../../../shared/games/shuffleAi';
-import { slide, START_X } from '../../../shared/games/shuffleboard';
+import { HAND_X, R, slide, SPAN_Y, START_X } from '../../../shared/games/shuffleboard';
 import { afterThrow, frameDone, newShuffle, nextFrame, nextWeight, throwWeight } from '../../../shared/games/shuffleRules';
 import type { ShuffleView } from '../../../shared/protocol';
 import type { World } from '../world';
@@ -34,7 +34,18 @@ export function shuffleMove(w: World, m: BarMatch, seat: number, msg: { op: stri
   const off = pl ? shuffleScatter(knack(pl, 'shuffleboard')) : { power: 0.035, angle: 0.014 };
   const a = Math.max(-MAX_ANGLE, Math.min(MAX_ANGLE, angle)) + gauss(w) * off.angle;
   throwIt(w, m, y, a, Math.max(0.02, Math.min(1, power) * (1 + gauss(w) * off.power)), x);
+  // (The other screens see the last of the push before the slide.)
+  m.busyUntil += 0.3;
   return null;
+}
+
+/** Your weight in your hand, for the other screens at the table to watch (mm; n < 0: put down). */
+export function shuffleHand(m: BarMatch, seat: number, msg: { n?: number; m?: number }): void {
+  const s = m.shuffle;
+  if (!s || m.waiting || m.over || s.turn !== seat || frameDone(s)) return;
+  const x = Number(msg.n) / 1000, y = Number(msg.m) / 1000;
+  m.hand = Number.isFinite(x) && Number.isFinite(y) && x >= 0 ? [Math.max(R, Math.min(HAND_X, x)), Math.max(-SPAN_Y, Math.min(SPAN_Y, y))] : null;
+  m.dirty = true;
 }
 
 function throwIt(w: World, m: BarMatch, y: number, angle: number, power: number, x = START_X): void {
@@ -49,6 +60,7 @@ function throwIt(w: World, m: BarMatch, y: number, angle: number, power: number,
     if (pl && sc > was[side]) gainSkill(w, pl, 'shuffleboard', (sc - was[side]) * XP.point);
   });
   m.slide = { id: ++m.shotId, before, n, x: sl.x, y: sl.y, vx: sl.vx, vy: sl.vy };
+  m.hand = null;
   m.log.push(s.said);
   // The slide plays out on every screen; a finished frame stays up a moment to be seen.
   m.busyUntil = w.time + ev.time + 0.5 + (frameDone(s) ? 2.2 : 0);
@@ -63,12 +75,13 @@ export function shuffleStep(w: World, m: BarMatch): boolean {
   const side = m.sides[s.turn];
   if (!side || side.pl !== undefined) return false;
   const p = aiSlide(s, side.skill, () => w.rng.next());
-  throwIt(w, m, p.y, p.angle, p.power);
-  m.busyUntil += 0.6;
+  throwIt(w, m, p.y, p.angle, p.power, p.x);
+  // The screens show the regular picking it up, lining up and pushing it away before the slide.
+  m.busyUntil += 1.6;
   return true;
 }
 
 export function shuffleView(m: BarMatch): ShuffleView {
   const s = m.shuffle!;
-  return { weights: s.weights.filter((q) => q.on).map((q) => [q.n, q.x, q.y]), score: [...s.score] as [number, number], first: s.first, thrown: s.thrown, frame: s.frame, slide: m.slide ?? null };
+  return { weights: s.weights.filter((q) => q.on).map((q) => [q.n, q.x, q.y]), score: [...s.score] as [number, number], first: s.first, thrown: s.thrown, frame: s.frame, slide: m.slide ?? null, hand: m.hand ?? null };
 }

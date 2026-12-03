@@ -4,6 +4,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 96, date: '2026-12-03', title: 'Shuffleboard hands', items: [
+    'Shuffleboard: your cursor is a hand. Over your weight it opens to grab, and once you pick the weight up it grips it.',
+    'Shuffleboard: you see the other player moving their weight around their end before they throw, hand and all. Regulars pick theirs up, line up and push it off.',
+    'Shuffleboard: the release line at your end is closer to you. Carry the weight to it and it leaves your hand there.',
+  ] },
   { id: 95, date: '2026-12-03', title: 'Truer shuffleboard, clearer darts', items: [
     'Shuffleboard: no guide line or power bar. Your weight leaves your hand at exactly the speed and angle your hand was moving, then slides on the wax. You can carry it up to your foul line.',
     'Shuffleboard: the other player\'s weight waits at their end while it\'s their throw.',

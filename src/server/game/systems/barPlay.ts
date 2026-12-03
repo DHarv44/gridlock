@@ -28,6 +28,8 @@ export interface BarMatch {
   waiting: boolean; over: boolean; winner: number;
   pool?: PoolGame; darts?: Darts301; shuffle?: ShuffleGame;
   shot: PoolView['shot']; slide?: ShuffleView['slide']; shotId: number;
+  /** Shuffleboard: the weight in the thrower's hand, where it is (metres). */
+  hand?: [number, number] | null;
   /** Nothing more until then (a shot rolling, darts on show, the regular thinking). */
   busyUntil: number;
   /** The regular's put the cue ball down (ball in hand) and shoots next. */

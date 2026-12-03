@@ -415,6 +415,8 @@ export interface ShuffleView {
   thrown: number;
   frame: number;
   slide: { id: number; before: [number, number, number][]; n: number; x: number; y: number; vx: number; vy: number } | null;
+  /** The weight in the thrower's hand, where it is now (metres), for the other screens to watch. */
+  hand?: [number, number] | null;
 }
 
 /** A game as the front end lists it (server lobby.ts): public ones, or ones asked for by code. */
