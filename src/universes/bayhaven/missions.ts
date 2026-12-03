@@ -13,20 +13,7 @@ export const MISSIONS: MissionSpec[] = [
   { id: 'courier_package', kind: 'courier', giver: 'gang', title: 'Courier',
     brief: 'Package waiting in {place}. Grab it and bring it to the drop before {time}. ${reward}.',
     reward: [1200, 2200], respect: 8, rivalRespect: 0, time: 150, distance: [200, 500] },
-  // Indoors and upstairs (target.where).
-  { id: 'hit_upstairs', kind: 'hit', giver: 'gang', title: 'House Call',
-    brief: '{rival} bookkeeper {target} is hiding out in {place}, with muscle on the stairs. Go up and close his books. ${reward}.',
-    reward: [3000, 4500], respect: 14, rivalRespect: 10, time: 420, distance: [250, 650], target: { hpMul: 1.5, escorts: 2, where: 'upstairs' } },
-  { id: 'hit_inside', kind: 'hit', giver: 'gang', title: 'Last Call',
-    brief: "{rival} soldier {target} is drinking in {place} like he owns it. He doesn't. ${reward}.",
-    reward: [2500, 3800], respect: 12, rivalRespect: 10, time: 360, distance: [250, 650], target: { hpMul: 2, escorts: 2, where: 'inside' } },
-  // (No courier jobs indoors for now: packages are picked up and dropped on the street.)
-  { id: 'meet_contact', kind: 'meet', giver: 'gang', title: 'The Meet',
-    brief: 'One of ours, {target}, has word on the {rival}. He\'s waiting for you in {place}. Go hear him out. ${reward}.',
-    reward: [1500, 2500], respect: 8, rivalRespect: 0, time: 300, distance: [200, 600], target: { where: 'upstairs' } },
-  { id: 'meet_setup', kind: 'meet', giver: 'gang', title: 'Sit-Down',
-    brief: '{target} says he can put us onto a {rival} stash. Meet him in {place}, and keep your eyes open. ${reward}.',
-    reward: [2500, 4000], respect: 12, rivalRespect: 6, time: 360, distance: [200, 600], target: { escorts: 3, where: 'inside' } },
+  // (No jobs indoors or upstairs for now (target.where): every job is out on the street.)
   { id: 'rampage_turf', kind: 'frenzy', giver: 'gang', title: 'Turf War',
     brief: 'Show the {rival} whose streets these are. Drop {count} of them in {time}. ${reward}.',
     reward: [2000, 3500], respect: 12, rivalRespect: 12, time: 300, distance: [0, 0], target: { count: 8 } },

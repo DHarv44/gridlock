@@ -4,6 +4,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 107, date: '2026-12-03', title: 'Jobs stay on the street', items: [
+    'For now, gang payphones no longer offer House Call, Last Call, The Meet or Sit-Down. Every job takes place outdoors.',
+  ] },
   { id: 106, date: '2026-12-03', title: 'No packages indoors', items: [
     'Gang payphones no longer offer Upstairs Pickup. For now, every package job is picked up and dropped off out on the street.',
   ] },
