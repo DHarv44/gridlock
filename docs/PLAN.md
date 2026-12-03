@@ -366,6 +366,19 @@ don't: docs/GTA-GAPS.md. Takes over H2-H4 (scripted steps, teeth, story chains).
 - Q8. **The first mission map** and the mission that goes there (the user picks: the Air Hub for
   2.3 is the draft).
 - Q9. Acts 2 and 3, then mission maps for 3.3 and 3.4.
+- From Act 1 (decided with the user 2026-12-02; docs/STORY.md):
+  - **Swiftbox shifts**: you start as a driver; delivery runs in a Swiftbox van are the first
+    missions (the depot and vans exist: places.ts `swiftbox`, deliveryRounds.ts).
+  - **Swifty robots**: little delivery robots rolling round the city with packages and food, each
+    with a personality; later the rogue, self-aware ones (paranoid, huffing canned air and WD-40).
+  - **Swifties remember**: every Swifty a player kills is counted on the character; the self-aware
+    robots treat you by that count once they've amassed.
+  - **Shooting a delivery truck's back doors open**: the doors swing open and boxes spill out as
+    pickups to steal (Benny's grift).
+  - **New gangs**: a Latin gang, a Black gang, a mob family and the KKK (everyone's enemy) replace
+    Varrio 22, Local 9 and Argo 7.
+  - **Character builds**: every cast member gets a well-made model and a profile image (phone
+    contacts, call bubbles, the marker's face). Benny wears a bucket hat.
 
 To decide with the user before Q2:
 - Swiftbox's part: the money behind Price (the draft), or Swiftbox in place of Price.

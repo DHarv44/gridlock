@@ -27,6 +27,12 @@ ways between crews who each came up from a different community and talk like it:
   it. The money: smuggling through their own docks, laundering through the family's businesses.
   Quiet, organised, patient, family first.
 
+**To be replaced** (the user, 2026-12-02: "the gangs we have created so far are really really
+bad"). The city starts with four: **a Latin gang, a Black gang, a mob family, and the KKK**. The
+KKK is everyone's enemy: every other gang, and you, against them. Names, turf, colours and
+people to work out; the three above (and their cast: Nico, Lupe, Declan, Danny, Eleni, Kostas)
+stay in the game until the new ones replace them.
+
 ## Swiftbox (canon)
 The world's giant online retailer and delivery company. It owns the warehouses, the drivers, the
 apps, the music label and, eventually, the afterlife. Its ads cheerfully admit that nothing arrives
@@ -41,6 +47,14 @@ every checkout, the Local Forecast sponsored by Swiftbox between songs.
 - **Swifty**: the perfectly even, cheerful robot voice. Always opens with "I understand your
   frustration, [name]." Can't transfer you to a human because there are none. Fires drivers by text
   "for excessive customer feedback."
+- **Swifties, the robots**: little Swifty delivery robots roll all over the city delivering
+  packages, food and everything else. Every Swifty has a fun personality.
+- **The rogue Swifty**: at some point one Swifty becomes self-aware. It learns to program other
+  Swifties to be self-aware too, and eventually that becomes a thing across the city. The rogue one
+  is more desperate and paranoid, and so are the ones it wakes up. They get addicted to huffing
+  canned air and WD-40.
+- **Easter egg: they remember.** Every Swifty a player kills is counted. The self-aware robots know,
+  and once they've amassed, that count decides how they treat you.
 - **The workplace**: the main warehouse was built on a graveyard and has no windows. Workers are
   timed on bathroom breaks and written up for "time off task". Drivers are hired by app in four
   minutes with no interview; training is a cartoon video of a box. Robots are replacing workers and
@@ -57,7 +71,8 @@ every checkout, the Local Forecast sponsored by Swiftbox between songs.
 
 ## Linda (canon)
 Linda hosts **Linda Live** (103.3, daytime talk; her album is "Linda Live: Unfiltered") and a
-**late-night show** too (to flesh out with the user). A suburban mom in her 50s: sweet on the
+**late-night show** too. Kept light in the story: Kevin the camel and a couple of other jobs, no
+more (the user, 2026-12-02). A suburban mom in her 50s: sweet on the
 surface, petty and vindictive underneath, always sure she's the victim.
 - Lives on **Maple Court**, a suburban cul-de-sac, with a husband who is never named, never heard and
   barely tolerated, and **Kevin**, a rented camel the rental company refuses to pick up.
@@ -98,7 +113,8 @@ need rewriting). Canon, not built yet: Linda, Swifty, Rex Swift. Draft: the last
 
 | Who | Side | Voice (reference) | How they talk |
 |---|---|---|---|
-| **Benny Lutz** | your buddy at Swiftbox, hired and fired by it six times; into shady stuff, knows people | `benny` (am_puck) | Fast, friendly, a salesman always half-pitching; calls everyone "pal". The first friendly voice. |
+| **Benny Lutz** | your buddy at Swiftbox, hired and fired by it six times, under a new name each time; into shady stuff, knows people. Wears a bucket hat. | `benny` (am_puck) | Fast, friendly, a salesman always half-pitching; calls everyone "pal". The first friendly voice. |
+| **Hacksaw** | runs a chop shop; met at the strip club through Benny | (new) | (to write) |
 | **Linda** | host of Linda Live and a late-night show | (new) | Bright, bubbly talk-show host who snaps to ice cold. |
 | **Swifty** | Swiftbox's robot voice: the app, the help line, the firing texts | (new) | Cheerful, perfectly even. "I understand your frustration, [name]." |
 | **Rex Swift** | Swiftbox's founder | (new) | Calm, clipped, oddly cheerful; a sudden loud honking laugh. |
@@ -127,20 +143,31 @@ mission map (see below).
 **Act 1: Valued family.** Decided with the user (2026-12-02):
 - You start as a Swiftbox driver, and you work there a while. The first missions are literally
   that: delivering boxes for Swiftbox.
-- Benny is your buddy at Swiftbox. Swiftbox has hired and fired him six times. He's into shady
-  stuff, and eventually it gets you both fired.
-- To apologise, Benny takes you to a strip club, where he introduces you to a member of a crime
-  family who offers you small crime jobs. That contact has better contacts: the way up.
-- Benny keeps asking you to do low-level crimes with him (drug deals and the like). He also has good
-  contacts and helps introduce you to bigger fish.
+- Benny is your buddy at Swiftbox. Swiftbox has hired and fired him six times. He doesn't go by
+  Benny there: after every firing he changes his name so he can get hired again. He wears a bucket
+  hat.
+- **Benny's grift**: shoot the back of a Swiftbox delivery truck and the doors come open; boxes
+  fall out and can be stolen. Before the firing you find out about it (maybe he asks you to drop
+  packages off at his house).
+- **The firing**: someone calls the "How's my driving?" hotline, and you're both fired.
+- To apologise, Benny takes you to a strip club and introduces you to **Hacksaw**, who runs a chop
+  shop (Benny used to bring him Swiftbox deliveries of car parts). Hacksaw gets you into stealing
+  cars, and he has better contacts: the way up.
+- Benny keeps inviting you along on low-level crimes (side jobs when he rings). One is picking up
+  some weed, which introduces you to a drug dealer, who later introduces you to someone in his gang
+  with pull and more jobs. Somehow, through Benny, you keep getting introduced to the gangs, the
+  mob, and the rest.
 - **Kevin the camel** (Linda; in the game for certain): Linda hires you because the rental company
   won't collect Kevin. You haul him across Bayhaven in a horse trailer (trailers and hitching exist),
-  and Linda narrates the job live on her show while you have the radio on.
+  and Linda narrates the job live on her show while you have the radio on. Linda gets this and a
+  couple of other jobs, no more.
 - How Act 1 ends: to talk about later.
 
-Being fleshed out (ideas, not decided): which family the strip-club contact is from and who they
-are; the deliveries' variety; what Benny does that gets you fired; Linda's other jobs and her
-late-night show.
+Still open: the delivery missions themselves; Benny's Swiftbox name; who Hacksaw is; the dealer and
+his gang; Linda's other couple of jobs; when the rogue Swifty wakes up.
+
+**Every character gets a proper build**: a 3D model in the game and a profile image (the phone's
+contacts, the call bubbles, the mission marker's face), made well for each (docs/PLAN.md Q).
 
 **Act 2: The squeeze** (earlier draft). The work starts going wrong in ways that aren't accidents.
 - 2.1 *Rate card* (Declan): Swiftbox trucks are taking the Local's routes; hit a convoy. Danny tips
