@@ -4,6 +4,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 47, date: '2026-12-02', title: 'A slight turn', items: [
+    'Your character on the title screen stands turned slightly, not square on.',
+  ] },
   { id: 46, date: '2026-12-02', title: 'Title screen framing', items: [
     'Your character on the title screen stands a little further back.',
   ] },

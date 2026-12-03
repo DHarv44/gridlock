@@ -18,7 +18,7 @@ export function mainScreen(f: Front): Screen {
     const c = f.character();
     if (!c) { stage?.dispose(); stage = null; shown = ''; return; }
     const front = document.getElementById('front')!;
-    stage ??= new Stage(front, front.querySelector('.fr-top'), { view: 'bust', facing: 0 });
+    stage ??= new Stage(front, front.querySelector('.fr-top'), { view: 'bust', facing: -0.3 });
     const key = c.id + JSON.stringify(c.look);
     if (key !== shown) { shown = key; stage.show(c.look); }
     stage.pause(false);
