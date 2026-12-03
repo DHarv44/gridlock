@@ -4,6 +4,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 69, date: '2026-12-02', title: 'Story: your first Swiftbox shift', items: [
+    'The story begins. Swifty texts you to report to the Swiftbox yard; walk into the orange light there to start "Four Minutes".',
+    'A comic of how you got the job, then you meet your trainer by the vans. His badge says Kenny Butz.',
+    'Drive the route with him riding along: park up, take the box out of the back, and carry it to the door. The last one goes up the stairs.',
+    'Story missions are shared: friends standing with you when it starts play it with you, and everyone gets paid.',
+  ] },
   { id: 68, date: '2026-12-02', title: 'Bars: pool and darts', items: [
     'Bayhaven has bars now, marked on the map with a mug. Each has a pool table or two and a dartboard.',
     'Eight-ball and 301 darts for money: pick your stake, then play one of the regulars, or wait for another player to walk up and take you on. Winner takes the pot.',
