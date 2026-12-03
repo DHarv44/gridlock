@@ -375,7 +375,8 @@ don't: docs/GTA-GAPS.md. Takes over H2-H4 (scripted steps, teeth, story chains).
     robots treat you by that count once they've amassed.
   - **Shooting a delivery truck's back doors open**: the doors swing open and boxes spill out as
     pickups to steal (Benny's grift).
-  - **New gangs**: a Latin gang, a Black gang, a mob family and the KKK (everyone's enemy) replace
+  - **New gangs** (docs/STORY.md, The city): Los Reyes, the Sixty Block Kings, the Vescari family
+    and the Bayhaven Heritage Society (neo-Nazis, rebranded from the KKK; everyone's enemy) replace
     Varrio 22, Local 9 and Argo 7.
   - **Character builds**: every cast member gets a well-made model and a profile image (phone
     contacts, call bubbles, the marker's face). Benny wears a bucket hat.

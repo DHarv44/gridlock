@@ -12,26 +12,42 @@ Acts 2-3 are an earlier draft, likely to change. Nothing below is a real company
 
 ## The city
 Bayhaven is a port town on an island, about two kilometres across, that's been running down for
-twenty years. The yards closed, the shipping went to bigger ports, and what's left is split three
-ways between crews who each came up from a different community and talk like it:
+twenty years. The yards closed, the shipping went to bigger ports, and what's left is split
+between four crews (the user, 2026-12-02; they replace Varrio 22, Local 9 and Argo 7, which stay in
+the game until the new ones are built). A few people each to start; more as we go. Names are
+working names.
 
-- **Varrio 22** (green, skull): a Chicano street crew. The Pits and Ashgrove, the two projects, and
-  San Isidro, the barrio. Car people: boosting, street racing, chop work. Young, loud, loyal to each
-  other and nobody else. Their English slides into Spanish (órale, simón, la neta, la jura, ranfla,
-  jale, feria, homie).
-- **Local 9** (red, cargo hook): Irish-American union muscle, a haulage and teamsters' local gone
-  crooked. Foundry Lane and Tannery Flats, the industrial east: haulage, protection, anything heavy.
-  They hate cops more than they hate each other. Working-class Boston Irish talk (the Local, the
-  brothers, kid, fella, wicked).
-- **Argo 7** (gold, dollar): a Greek-American shipping family. Saltmarsh Docks and Delancey behind
-  it. The money: smuggling through their own docks, laundering through the family's businesses.
-  Quiet, organised, patient, family first.
+- **Los Reyes** (the Latin gang): the barrio, San Isidro, and its body shops and lowriders. Car
+  people. Run by a family, the Reyes, who the street is named after in everyone's mouth.
+  - **Nico Reyes**, the boss: young, cocky, quick, big plans, short fuse (the voiced Nico moves here).
+  - **Lupe Reyes**, his sister: the mechanic and the brains; cleans up Nico's messes (voiced).
+  - **Chato Medina**, the muscle: says little, never forgets a face.
+- **The Sixty Block Kings** (the Black gang): the projects, the Pits and Ashgrove. Their fronts are
+  a barbershop and a record label, and they'd rather be in business than in a war.
+  - **Marcus "Deacon" Hale**, the boss: calm, reads people, runs Deacon's Cuts and Sixty Block
+    Records; talks like a businessman because he is one.
+  - **Keisha "K.T." Tate**, his lieutenant: runs the corners, has the pull and the jobs.
+  - **Darnell "Smoke" Webb**, a small-time dealer: Benny's weed guy, easy-going, talks too much when
+    he's high. Your way in: he introduces you to K.T.
+- **The Vescari family** (the mob): downtown and the docks; restaurants, the casino's back rooms,
+  the unions, loans. Old money, very polite, very patient.
+  - **Salvatore "Sal" Vescari**, the don: old, courteous, never raises his voice. Dinner at Vescari's
+    on Exchange Row is how he does business.
+  - **Joey Vescari**, his son: a hothead in good suits who wants in on Swiftbox money.
+  - **Frankie "Two Coats" Bruno**, the capo who collects. Hacksaw owes him.
+- **The Bayhaven Heritage Society** (the neo-Nazis; everyone's enemy). They used to be the local
+  KKK. The KKK got a bad name, so they rebranded, with a consultant, a logo and a mission statement,
+  and are now neo-Nazis with a newsletter. Nothing else changed. Out in the suburbs in a "lodge" that
+  is a double-wide. Every crew fights them on sight, and so do you. Pathetic and contemptible, never
+  cool; their symbols are made up for the game, never real ones.
+  - **Dale Kruger**, the leader: formerly Grand Something, now "Chief Heritage Officer". A failed
+    pool-cleaning business and a lot of grievances.
+  - **Wade Pruitt**, the consultant who did the rebrand: talks in marketing ("we're reaching a
+    younger demographic"); in it for the invoice.
+  - **Travis Kruger**, Dale's nephew: the muscle, not bright.
 
-**To be replaced** (the user, 2026-12-02: "the gangs we have created so far are really really
-bad"). The city starts with four: **a Latin gang, a Black gang, a mob family, and the KKK**. The
-KKK is everyone's enemy: every other gang, and you, against them. Names, turf, colours and
-people to work out; the three above (and their cast: Nico, Lupe, Declan, Danny, Eleni, Kostas)
-stay in the game until the new ones replace them.
+Around them, in Act 1: **Hacksaw**, who runs a chop shop (a huge, quiet man who only talks about
+cars and is weirdly gentle at the strip club), and **Benny**, who somehow knows everyone.
 
 ## Swiftbox (canon)
 The world's giant online retailer and delivery company. It owns the warehouses, the drivers, the
@@ -109,12 +125,13 @@ force sweep up, and buy the empty land for nothing.
 Each person has one voice (a Chatterbox reference made with voice_ref) and a way of talking. Lines
 are written to be read aloud: plain words, the person's rhythm in the punctuation, no stage
 directions. Built: the first nine (Benny's part changes with Act 1; his recorded welcome call will
-need rewriting). Canon, not built yet: Linda, Swifty, Rex Swift. Draft: the last four.
+need rewriting; Declan, Danny, Eleni and Kostas go when their crews do; the new crews' people are
+listed under The city). Canon, not built yet: Linda, Swifty, Rex Swift. Draft: the last four.
 
 | Who | Side | Voice (reference) | How they talk |
 |---|---|---|---|
 | **Benny Lutz** | your buddy at Swiftbox, hired and fired by it six times, under a new name each time; into shady stuff, knows people. Wears a bucket hat. | `benny` (am_puck) | Fast, friendly, a salesman always half-pitching; calls everyone "pal". The first friendly voice. |
-| **Hacksaw** | runs a chop shop; met at the strip club through Benny | (new) | (to write) |
+| **Hacksaw** | runs a chop shop; met at the strip club through Benny | (new) | Huge and quiet; only talks about cars. Weirdly gentle. |
 | **Linda** | host of Linda Live and a late-night show | (new) | Bright, bubbly talk-show host who snaps to ice cold. |
 | **Swifty** | Swiftbox's robot voice: the app, the help line, the firing texts | (new) | Cheerful, perfectly even. "I understand your frustration, [name]." |
 | **Rex Swift** | Swiftbox's founder | (new) | Calm, clipped, oddly cheerful; a sudden loud honking laugh. |
@@ -163,8 +180,23 @@ mission map (see below).
   couple of other jobs, no more.
 - How Act 1 ends: to talk about later.
 
-Still open: the delivery missions themselves; Benny's Swiftbox name; who Hacksaw is; the dealer and
-his gang; Linda's other couple of jobs; when the rogue Swifty wakes up.
+Agreed with the user (2026-12-02, "this is all good"):
+- **Benny's names**: a slightly different badge each rehire (Ben Lutes, Bernie Lutz, Kenny Butz,
+  Benito Lutzini...), the same face and bucket hat in every badge photo. Swifty mixes them up.
+- **The truck doors**: a Swiftbox truck's back doors take a few hits, then swing open and boxes
+  tumble out behind it as it drives; pick them up like any item. Mostly junk, now and then a gun,
+  car parts or cash. Swifty texts: "We have noted your interest in our products."
+- **A robot has your locker**: back at the depot after a shift, a Swifty is charging where your
+  locker was and your things are in a box beside it.
+- **Unit 404**, the rogue Swifty: you first meet it in Act 1, jammed in a storm drain, begging you
+  not to report it; free it or leave it. Later it hangs round hardware stores and gas stations for
+  canned air and WD-40.
+- **What the Swifties remember**: none killed, they wave and sometimes warn you of cops; some, they
+  roll away from you; many, once they've amassed they swarm you, jam your phone, and Unit 404 puts a
+  bounty on you.
+- The way in to the Sixty Block Kings is Smoke (Benny's weed guy) introducing you to K.T.
+
+Still open: the delivery missions themselves; Linda's other couple of jobs; how Act 1 ends.
 
 **Every character gets a proper build**: a 3D model in the game and a profile image (the phone's
 contacts, the call bubbles, the mission marker's face), made well for each (docs/PLAN.md Q).
