@@ -317,3 +317,60 @@ each pushed as it lands (with a changelog entry):
 8. **Interiors kit.** Floor materials per venue, walls with thickness and caps in the cutaway,
    light pools under fixtures, a signature piece per venue, props along the walls.
 9. **Map.** Legend filters, icons grouped when zoomed out, your route drawn.
+
+## Q. Story, missions and cutscenes (asked 2026-12-02; draft, not started)
+
+The user: "we need lore, legit characters, cut scenes, we need to implement our mission engine like
+we were doing in the bonnie and clyde universe (go to different maps). This should all be
+multiplayer available but single player can do them too." Top-down and GTA2 feel stay; borrow from
+the later GTAs. Story and cast: docs/STORY.md (Swiftbox above Price; draft). What GTA has that we
+don't: docs/GTA-GAPS.md. Takes over H2-H4 (scripted steps, teeth, story chains).
+
+- Q1. **The lore** (docs/STORY.md, drafted): Swiftbox's Project Tidewater behind Price and
+  Kowalski, Halyard as its muscle; five new cast members (Ines Marlow, Grant Calloway, Cole Brandt,
+  Tam Okafor, Ruth Adair) as content/characters/ files with voices; the act.scene mission list.
+- Q2. **Mission scripts.** A mission is a pack noun: content/missions/<id>.json (giver, act.scene,
+  needs, pay, steps). The engine holds the verbs, a registry under server/game/missions/script/
+  (one file per verb): go, enter, collect, deliver, kill, steal, destroy, tail (keep close, unseen),
+  chase, escort, defend, survive, wait, lose_heat, say (a call or a bubble in the world), scene
+  (Q4), travel (Q6), checkpoint. Steps can spawn people and cars by role, set timers, and branch on
+  what happened (`on: { escaped: 'chase', dead: 'next' }`). The six job kinds become scripts too,
+  so payphone and phone work keep running through one engine.
+  Failing, three tiers: a scripted loss that still moves the story on ("caught either way"); a fail
+  that retries from the last checkpoint (offered on the death or bust screen, GTA V style); a hard
+  fail that ends it (respect lost, retry from the marker). Twists (H3) are steps too: ambush, the
+  mark bolts in a car, a tip-off with stars, a timed bomb, a double-cross.
+- Q3. **Contacts and markers.** Story missions start at a marker with the giver's face on the
+  radar and map (never forced, never on a timer); act gating by story progress saved on the
+  character (`story`: done scenes, choices); replaying a done mission from the phone.
+- Q4. **Cutscenes.** Scene steps the client plays: camera (frame a point or a person, pan, push in,
+  follow), letterbox bars, actors (spawn, walk or drive to a mark, face, pose, leave), voiced
+  bubbles (hud/talk.ts), fades; panels (two to four comic frames from the game camera with
+  captions); the Courier's front page; radio news lines. Skippable: alone, hold a key; in a party,
+  when everyone has. The world doesn't pause: actors are real entities, players in a scene can't
+  be hurt or seen by AI, and anyone outside the party just sees it happen.
+- Q5. **Party missions** (multiplayer; solo is a party of one). Whoever starts it hosts; players
+  nearby or rung on the phone can join until the first checkpoint. The party shares objectives,
+  markers, scenes and checkpoints; everyone is paid in full (GTA Online). Story credit goes to
+  members who are at that scene or past it (to decide). The host leaving hands it to the next
+  member; the last leaving fails it.
+- Q6. **Mission maps.** A World takes its map (generateCity(seed, map) instead of the universe's one
+  WORLD.map; the client's buildCityScene the same). A room keeps its main World and opens an
+  instance World per party run on a mission map (authored, world/authored.ts, as Dallas is): small,
+  no census, its own AI, statics and snapshots. `travel` moves the party over: a scene of the drive
+  out covers the client building the new map; finishing or failing brings them back to where they
+  left (with their car). A universe lists its mission maps (Bayhaven's under universes/bayhaven/maps/).
+  Not on off-map strips like floors: roads, AI, radar and the map all read one City per World, so a
+  second city on a strip would need every system taught about it.
+- Q7. **Act 1 playable** (1.1-1.6), solo and in a party of two, with scenes, panels and the Courier.
+- Q8. **The first mission map** and the mission that goes there (the user picks: the Air Hub for
+  2.3 is the draft).
+- Q9. Acts 2 and 3, then mission maps for 3.3 and 3.4.
+
+To decide with the user before Q2:
+- Swiftbox's part: the money behind Price (the draft), or Swiftbox in place of Price.
+- Story progress: per character (the draft: each player's own story, others join as crew), or one
+  story per room.
+- The first mission map: the Air Hub (draft), Larkspur Point, the Constance, or County Road 9.
+Checks: `npx tsx scripts/mission-scripts.ts` (every verb headless), `scripts/party.ts` (two players
+through a scene, a checkpoint and a travel and back).
