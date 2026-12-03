@@ -4,6 +4,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 98, date: '2026-12-03', title: 'Shuffleboard markings', items: [
+    'Shuffleboard: the board shows the seams of the maple strips it\'s made from, running its full length. Use them to aim.',
+    'Shuffleboard: your end has the same scoring lines and numbers as the far end, faintly, because a real board is played from both ends.',
+    'Shuffleboard: the maker\'s mark sits in the middle of the board, and the release line is dashed so you can\'t mistake it for a scoring line.',
+  ] },
   { id: 97, date: '2026-12-03', title: 'Darts: eight games, up to six players', items: [
     'Dartboards play 501, 301, Cricket, Killer, Baseball, Round the Clock, Shanghai and Halve-It. Whoever steps up first picks the game.',
     'Switch rules on or off when you step up: double in and double out for 501 and 301, cut-throat Cricket, doubles and trebles skipping ahead round the clock, all 20 rounds of Shanghai, five lives in Killer.',

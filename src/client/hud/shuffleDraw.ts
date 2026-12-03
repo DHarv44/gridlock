@@ -9,6 +9,8 @@ export const toScreen = (v: BoardView, x: number, y: number) => ({ X: v.ox + (x 
 export const toBoard = (v: BoardView, X: number, Y: number) => ({ x: v.x0 + (X - v.ox) / v.s, y: (Y - v.oy) / v.s });
 
 const GUT = 0.1, PIT = 0.08;
+/** The width of the maple strips the board's glued up from. */
+const STRIP = W / 9;
 export const SIDE_COLOR = ['#d8302a', '#2a62d8'];
 export const SIDE_NAME = ['red', 'blue'];
 
@@ -40,22 +42,55 @@ export function drawBoard(g: CanvasRenderingContext2D, v: BoardView, labels: boo
   grad.addColorStop(0, '#c99a5e'); grad.addColorStop(0.5, '#ddb47a'); grad.addColorStop(1, '#c99a5e');
   g.fillStyle = grad;
   g.fillRect(a.X, a.Y, b.X - a.X, b.Y - a.Y);
-  // The lines (and the release line at your end, faint).
+  // The maple strips it's glued up from: their seams run the length of the board (what you aim along).
+  g.strokeStyle = 'rgba(95,60,28,0.22)'; g.lineWidth = 1;
+  for (let k = 1; k < W / STRIP; k++) {
+    const y = toScreen(v, 0, -W / 2 + k * STRIP).Y;
+    g.beginPath(); g.moveTo(a.X, y); g.lineTo(b.X, y); g.stroke();
+  }
+  logo(g, v);
+  // The scoring lines, and the same at your end (faint: the board's played from both ends).
   g.strokeStyle = 'rgba(20,30,60,0.85)'; g.lineWidth = Math.max(1, 0.006 * v.s);
-  for (const x of [FOUL, TWO, THREE, HAND_X]) {
+  for (const x of [FOUL, TWO, THREE, L - FOUL, L - TWO, L - THREE]) {
     if (x < v.x0 || x > v.x1) continue;
     const p = toScreen(v, x, 0);
-    g.globalAlpha = x === HAND_X ? 0.35 : 1;
+    g.globalAlpha = x < L / 2 ? 0.3 : 1;
     g.beginPath(); g.moveTo(p.X, a.Y); g.lineTo(p.X, b.Y); g.stroke();
   }
+  // The release line: dashed, so it's not taken for one of them.
+  if (HAND_X >= v.x0 && HAND_X <= v.x1) {
+    const p = toScreen(v, HAND_X, 0);
+    g.globalAlpha = 0.5; g.setLineDash([5, 4]);
+    g.beginPath(); g.moveTo(p.X, a.Y); g.lineTo(p.X, b.Y); g.stroke();
+    g.setLineDash([]);
+  }
   g.globalAlpha = 1;
-  if (!labels) return;
-  g.fillStyle = 'rgba(20,30,60,0.55)'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = `700 ${Math.round(0.11 * v.s)}px system-ui, sans-serif`;
-  for (const [x, n] of [[(FOUL + TWO) / 2, '1'], [(TWO + THREE) / 2, '2'], [(THREE + L) / 2, '3']] as [number, string][]) {
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const zones: [number, string, number][] = labels
+    ? [[(FOUL + TWO) / 2, '1', 0.55], [(TWO + THREE) / 2, '2', 0.55], [(THREE + L) / 2, '3', 0.55]]
+    : [[L - (FOUL + TWO) / 2, '1', 0.2], [L - (TWO + THREE) / 2, '2', 0.2], [L - (THREE + L) / 2, '3', 0.2]];
+  g.font = `700 ${Math.round((labels ? 0.11 : 0.07) * v.s)}px system-ui, sans-serif`;
+  for (const [x, n, alpha] of zones) {
+    if (x < v.x0 || x > v.x1) continue;
     const p = toScreen(v, x, 0);
+    g.fillStyle = `rgba(20,30,60,${alpha})`;
     g.fillText(n, p.X, p.Y);
   }
+}
+
+/** The maker's mark in the middle of the board, under the wax. */
+function logo(g: CanvasRenderingContext2D, v: BoardView): void {
+  const p = toScreen(v, L / 2, 0);
+  if (L / 2 < v.x0 || L / 2 > v.x1) return;
+  const rx = 0.17 * v.s, ry = 0.075 * v.s;
+  g.strokeStyle = 'rgba(70,40,18,0.35)'; g.lineWidth = Math.max(1, 0.004 * v.s);
+  g.beginPath(); g.ellipse(p.X, p.Y, rx, ry, 0, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.ellipse(p.X, p.Y, rx * 0.9, ry * 0.8, 0, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = 'rgba(70,40,18,0.4)'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = `700 ${Math.max(6, Math.round(0.026 * v.s))}px Georgia, serif`;
+  g.fillText('BAYHAVEN', p.X, p.Y - ry * 0.25);
+  g.font = `${Math.max(5, Math.round(0.018 * v.s))}px Georgia, serif`;
+  g.fillText('TABLE CO.', p.X, p.Y + ry * 0.35);
 }
 
 /** A weight: steel, its cap the side's colour. */
