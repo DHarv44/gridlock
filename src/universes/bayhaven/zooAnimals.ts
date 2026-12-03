@@ -86,10 +86,14 @@ const penguin = (): Part[] => [
   ...legs2(0, 0.3, 0.06, 0.3, 0.12),
 ];
 
-const flamingo = (): Part[] => [
-  b(-0.35, 0.15, -0.4, 0.4, 0.55, 0.78, 'body'), b(-0.5, -0.3, -0.25, 0.25, 0.6, 0.72, 'black'),
-  b(0.1, 0.2, -0.1, 0.1, 0.7, 0.95, 'body'), b(0.12, 0.32, -0.12, 0.12, 0.92, 1.0, 'body'), b(0.3, 0.42, -0.06, 0.06, 0.86, 0.96, 'black'),
-  ...legs2(-0.06, 0, 0.08, 0.18, 0.58),
+/** A dromedary: a tan coat over paler legs (the hide colour), one hump, the neck bowed forward. */
+const TAN = '#8a6236', MUZZLE = '#5e4228';
+const camel = (): Part[] => [
+  b(-0.34, 0.18, -0.4, 0.4, 0.5, 0.78, TAN), b(-0.2, 0.04, -0.3, 0.3, 0.78, 0.95, TAN), b(-0.14, -0.02, -0.2, 0.2, 0.95, 1.0, TAN),
+  b(0.16, 0.3, -0.14, 0.14, 0.55, 0.74, TAN), b(0.28, 0.38, -0.12, 0.12, 0.66, 0.9, TAN),
+  b(0.34, 0.5, -0.13, 0.13, 0.84, 0.97, TAN), b(0.46, 0.5, -0.1, 0.1, 0.84, 0.9, MUZZLE), ...pair(0.35, 0.39, 0.1, 0.16, 0.95, 1.0, TAN),
+  b(-0.4, -0.34, -0.03, 0.03, 0.5, 0.72, MUZZLE),
+  ...legs4(0.08, 0.15, -0.3, -0.23, 0.18, 0.36, 0.52),
 ];
 
 export const ZOO_ANIMALS: VehicleSpec[] = [
@@ -100,5 +104,5 @@ export const ZOO_ANIMALS: VehicleSpec[] = [
   { ...animal, id: 'rhino', name: 'Rhinoceros', length: 3.6, width: 1.3, height: 1.75, mass: 2300, hp: 800, ...nerve(0.6), ...G(1.2, 3, 6, 12, 3.5, 1.6, 0.8), colors: [3], model: rhino() },
   { ...animal, id: 'bear', name: 'Grizzly Bear', length: 2.2, width: 0.95, height: 1.2, mass: 300, hp: 220, ...nerve(0.7), ...G(1.1, 2.5, 5, 13, 4, 2.4, 1.2), colors: [13], model: bear() },
   { ...animal, id: 'penguin', name: 'Penguin', length: 0.5, width: 0.45, height: 0.75, mass: 30, hp: 25, ...nerve(0.4), ...G(0.4, 0.8, 1.2, 1.8, 1.5, 2.5, 2.0), colors: [1], model: penguin() },
-  { ...animal, id: 'flamingo', name: 'Flamingo', length: 1.0, width: 0.4, height: 1.4, mass: 3, hp: 15, ...nerve(0.2), ...G(0.6, 1.2, 2, 3, 2, 2.5, 1.6), colors: [17], model: flamingo() },
+  { ...animal, id: 'camel', name: 'Camel', length: 3.0, width: 0.9, height: 2.1, mass: 500, hp: 260, ...nerve(0.4), ...G(1.4, 3.5, 7, 12, 3, 1.8, 1.0), colors: [14], model: camel() },
 ];

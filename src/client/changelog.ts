@@ -4,6 +4,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 77, date: '2026-12-03', title: 'Camels at the zoo', items: [
+    'The zoo\'s flamingos are gone; three camels have their pen now, on its own patch of sand.',
+  ] },
   { id: 76, date: '2026-12-03', title: 'Story missions with your crew', items: [
     'Starting a story mission no longer pulls in whoever happens to be standing near you. Players outside your crew play their own.',
     'Your crewmates get a call from you asking them along. Pick up before the mission sets off and you\'re brought straight to its start; say no and you\'re free for your own missions and side jobs.',

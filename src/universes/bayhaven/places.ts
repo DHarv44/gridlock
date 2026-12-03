@@ -49,7 +49,7 @@ export const SERVICES: ServiceSpec[] = [
       { animal: 'rhino', count: 1, ground: '#8a7356' },
       { animal: 'penguin', count: 6, ground: '#d8dcd8', pool: true },
       { animal: 'bear', count: 2, ground: '#7d7a72' },
-      { animal: 'flamingo', count: 5, ground: '#8fa86a', pool: true },
+      { animal: 'camel', count: 3, ground: '#c9bc9a' },
     ] },
 ];
 
