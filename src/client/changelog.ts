@@ -4,6 +4,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 88, date: '2026-12-03', title: 'A brighter mark upstairs', items: [
+    'On the right floor the job arrow is full size, and its yellow glow lights up the floor at the door, so it stands out from above.',
+  ] },
   { id: 87, date: '2026-12-03', title: 'What you buy stays yours', items: [
     'Your gear is now saved with your character: rejoining, or the server restarting, no longer leaves you without your backpack, rig and guns.',
     'Lost them that way before? Join the room you last played in: if it still has your gear saved, you get it back.',
