@@ -14,7 +14,7 @@ export type View = 'full' | 'head' | 'torso' | 'legs' | 'feet' | 'bust';
  *  screen's portrait, from mid-stomach up. */
 const VIEWS: Record<View, { y: number; dist: number }> = {
   full: { y: 0.96, dist: 5.4 }, head: { y: 1.68, dist: 2.3 }, torso: { y: 1.28, dist: 3.9 }, legs: { y: 0.62, dist: 4.6 }, feet: { y: 0.3, dist: 3.4 },
-  bust: { y: 1.62, dist: 2.9 },
+  bust: { y: 1.6, dist: 3.2 },
 };
 /** The builder's three-quarter turn toward you, before you turn them. */
 const FACING = -0.6;
