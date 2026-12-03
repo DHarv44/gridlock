@@ -4,6 +4,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 112, date: '2026-12-03', title: 'A new take of Kingdom', items: [
+    'The Mullet now plays a new version of "Nobody Gets in My Kingdom" by Jaxon Moon.',
+  ] },
   { id: 111, date: '2026-12-03', title: 'New song on The Mullet', items: [
     '100.3 The Mullet has a new song: "Nobody Gets in My Kingdom" by Jaxon Moon.',
   ] },
