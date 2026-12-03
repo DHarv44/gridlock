@@ -4,6 +4,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 117, date: '2026-12-03', title: 'Story: How\'s My Driving?', items: [
+    'After Gravity, Swifty texts you about a Standard Route: the sixth story mission, at the Swiftbox depot.',
+    'Someone has put a "How\'s my driving?" sticker on your van. Benny says nobody ever calls that.',
+    'Four drops, then the app keeps adding more. Meanwhile, Linda Live takes a caller who has seen a navy van with a bucket hat in the passenger seat.',
+    'Park the van back at the depot and find out what happens next. After this, there are no more Swiftbox shifts.',
+    'Benny now waits in the van while you carry each box to the door, on every Swiftbox route, instead of wandering off.',
+  ] },
   { id: 116, date: '2026-12-03', title: 'Swiftbox trucks on the road', items: [
     'Swiftbox box trucks now drive the industrial roads and the docks, with a courier at the wheel.',
     'The trick from Gravity works on any of them: put a few rounds in the back doors and the parcels fall out behind.',

@@ -7,6 +7,7 @@ import timeOffTask from '../../../content/story/act1/1.2.json';
 import leaveWithNeighbour from '../../../content/story/act1/1.3.json';
 import specialHandling from '../../../content/story/act1/1.4.json';
 import gravity from '../../../content/story/act1/1.5.json';
+import howsMyDriving from '../../../content/story/act1/1.6.json';
 
 export const STORY: StoryMission[] = [
   fourMinutes,
@@ -14,6 +15,7 @@ export const STORY: StoryMission[] = [
   leaveWithNeighbour,
   specialHandling,
   gravity,
+  howsMyDriving,
   // Swiftbox shifts: open after the first, again and again, until you're fired (1.6).
   shift,
 ] as StoryMission[];

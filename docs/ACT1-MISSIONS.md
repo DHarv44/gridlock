@@ -121,6 +121,12 @@ panels (docs/PLAN.md Q4).
     to us."
   - Benny, outside the gate: "Seven. That's a personal best."
 - **Teaches**: nothing; it's the end of the job. **Opens**: 1.7.
+- **As built** (content/story/act1/1.6.json): the sticker is a panel. The route is three
+  `deliver` steps (four drops, then Swifty adds two, then one), each picked from where the van is.
+  Nothing on the road triggers the caller: Linda Live takes the call between the second and third
+  legs whatever you did. Swifty's firing is a text once the van's back in its bay; depot security
+  is a scene by the van (the lot has no gate to walk you to), and Benny's "personal best" is said
+  there. Passing it ends the Swiftbox shifts. Paid $120, the last pay packet.
 
 ## Part two: Benny's apology
 

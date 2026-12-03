@@ -1,0 +1,88 @@
+{
+  "id": "1.6",
+  "title": "How's My Driving?",
+  "giver": "Swifty",
+  "color": "#f08a24",
+  "needs": ["1.5"],
+  "start": {
+    "at": "place:swiftbox",
+    "text": { "from": "Swifty", "body": "Good morning, family! A Standard Route is waiting for you at the depot. Standard Routes are our favourite routes." }
+  },
+  "cast": {
+    "benny": { "arch": "benny", "name": "Benny", "color": "#1f2f4f" },
+    "swifty": { "arch": "courier", "name": "Swifty", "color": "#f08a24" },
+    "radio": { "arch": "linda", "name": "103.3 Linda Live", "color": "#b9a4ff" },
+    "caller": { "arch": "civilian", "name": "Caller, on 103.3", "color": "#b9a4ff" },
+    "security": { "arch": "security", "name": "Depot security", "color": "#5a6470" }
+  },
+  "steps": [
+    { "do": "spawn", "actor": "benny", "at": "place:swiftbox", "near": 6 },
+    { "do": "vehicle", "id": "van", "model": "swiftbox_van", "at": "bay:swiftbox" },
+    { "do": "panels", "panels": [
+      { "art": "poster", "caption": "The back door of your van. New this morning.", "text": "HOW'S MY DRIVING?\nCALL 1-800-SWIFTBOX" }
+    ] },
+    { "do": "scene", "focus": "actor:benny", "zoom": 1.6, "lines": [
+      ["benny", "Somebody put a sticker on our van."],
+      ["you", "How's my driving?"],
+      ["benny", "Nobody calls that. Seven years here, on and off.\nNobody has ever called that."],
+      ["benny", "It's decorative. Like the break room."],
+      ["swifty", "Good morning, family! A Standard Route: four drops.\nStandard Routes are our favourite routes."]
+    ] },
+    { "do": "board", "vehicle": "van", "riders": ["benny"], "objective": "Get in the Swiftbox van" },
+    { "do": "say", "lines": [
+      ["radio", "We're back, Bayhaven! Linda Live, back from my break.\nIt was a wellness break. Kevin and I are both very well."]
+    ] },
+    { "do": "deliver", "vehicle": "van", "from": "place:swiftbox", "drops": 4, "inside": [0, 1], "shuffle": true,
+      "say": [
+        [["swifty", "Delivered! You are a Valued Family Member."]],
+        [["benny", "Four drops. A Standard Route. I could do this in my sleep.\nI have done this in my sleep."]],
+        [["swifty", "Delivered! The customer has been notified that you exist."]],
+        [["you", "Nobody's home."], ["swifty", "Delivered! Left in a safe place."], ["benny", "It's in a hedge."]]
+      ] },
+    { "do": "say", "lines": [
+      ["swifty", "Great news! Two drops have been added to your Standard Route!\nStandard Routes grow with you."],
+      ["benny", "That's not what standard means."]
+    ] },
+    { "do": "deliver", "vehicle": "van", "from": "vehicle:van", "drops": 2, "shuffle": true,
+      "say": [
+        [["swifty", "Delivered! Only a few more surprises left today."]],
+        [["benny", "Indicate. You're not indicating. Who taught you to drive?"], ["you", "You did."], ["benny", "Then indicate."]]
+      ] },
+    { "do": "say", "lines": [
+      ["radio", "We have a caller! Go ahead, sweetie, you're on Linda Live."],
+      ["caller", "Hi Linda, love the show. There's a navy van out here\ndriving like a MANIAC. Swiftbox. Bucket hat in the passenger seat."],
+      ["radio", "A bucket hat. In this economy. Did you get the number, sweetie?"],
+      ["caller", "Better. It's got a sticker on the back.\nHow's my driving. I'm calling it right now."],
+      ["benny", "...Nobody calls that."]
+    ] },
+    { "do": "say", "lines": [
+      ["swifty", "Great news! One more drop has been added! You've got this, family!"]
+    ] },
+    { "do": "deliver", "vehicle": "van", "from": "vehicle:van", "drops": 1,
+      "say": [
+        [["swifty", "Route complete! Please return your van to the depot.\nPlease return all of yourself to the depot."]]
+      ] },
+    { "do": "go", "to": "bay:swiftbox", "driving": true, "radius": 2, "objective": "Park the van back at the depot: bay {bay}" },
+    { "do": "text", "from": "Swifty", "body": "I understand your frustration. Your position has been eliminated, effective now, for excessive customer feedback. Your feedback matters to us." },
+    { "do": "say", "lines": [
+      ["you", "My phone just buzzed."],
+      ["benny", "Mine too. \"Your position has been eliminated.\"\nSame as last time. They didn't even change the font."]
+    ] },
+    { "do": "spawn", "actor": "benny", "at": "vehicle:van", "near": 5 },
+    { "do": "spawn", "actor": "security", "at": "vehicle:van", "near": 6 },
+    { "do": "scene", "focus": "actor:security", "zoom": 1.6, "lines": [
+      ["security", "Keys. Badges. Both of you. I'll walk you out."],
+      ["benny", "Can I keep the hat?"],
+      ["security", "It's not ours."],
+      ["benny", "Then yes."]
+    ] },
+    { "do": "dismiss", "actors": ["security"] },
+    { "do": "say", "lines": [
+      ["benny", "Seven. That's a personal best."],
+      ["benny", "Don't look like that, pal. I know a guy.\nI always know a guy. I'll call you."]
+    ] },
+    { "do": "wait", "s": 10 },
+    { "do": "dismiss", "actors": ["benny"] }
+  ],
+  "pay": 120
+}
