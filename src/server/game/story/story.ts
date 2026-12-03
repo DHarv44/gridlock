@@ -49,6 +49,14 @@ export class Story {
     const at = list.flatMap((m) => { const s = spotOf(w, pl, m.start.at); return s ? [{ m, x: s.x, y: s.y }] : []; });
     const markers: StoryMarker[] = at.map(({ m, x, y }) => [m.id, m.title, m.giver, m.color, Math.round(x * 10) / 10, Math.round(y * 10) / 10]);
     const key = JSON.stringify(markers);
+    // The nearest one that summons you (its start texts you) is where you're sent: your objective.
+    let guide: { x: number; y: number } | undefined, gd = Infinity;
+    const me = w.peds.get(pl.pid), from = me ? w.pedPos(me) : { x: 0, y: 0 };
+    for (const a of at) {
+      const d = Math.hypot(a.x - from.x, a.y - from.y);
+      if (a.m.start.text && d < gd) { gd = d; guide = { x: a.x, y: a.y }; }
+    }
+    pl.storyGuide = guide;
     for (const { m } of at) {
       const k = `${pl.ownerKey}|${m.id}`;
       if (m.start.text && !this.texted.has(k)) { this.texted.add(k); textTo(pl, m.start.text.from, m.start.text.body); }
@@ -84,7 +92,7 @@ export class Story {
       mission, host: pl, members: [pl, ...others], step: from, s: {}, actors: new Map(), vehicles: new Map(), spawned: [],
       objective: '', point: null, ack: null, sent: '',
     };
-    for (const m of run.members) { m.storyRun = run; this.marks.delete(m.id); m.send({ t: 'story', markers: [] } satisfies S2C); }
+    for (const m of run.members) { m.storyRun = run; m.storyGuide = undefined; this.marks.delete(m.id); m.send({ t: 'story', markers: [] } satisfies S2C); }
     this.send(run, true);
     if (from) this.skipTo(run, from);
     startStep(w, run, mission.steps[run.step]);

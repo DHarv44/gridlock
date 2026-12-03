@@ -273,6 +273,9 @@ export interface Player {
   met: Set<string>;
   /** The story mission being played (game/story; those passed are kept in `met` as "story:<id>"). */
   storyRun?: import('./story/run').Run;
+  /** The story mission's start they've been summoned to (one whose start texts you), until they
+   *  start it: their objective meanwhile, and calls and payphones hold off. */
+  storyGuide?: { x: number; y: number };
   /** Their map waypoint, shared with whoever rides with them. */
   waypoint?: [number, number] | null;
   /** The vehicle they were last told the radio of (radio sync, room.ts). */

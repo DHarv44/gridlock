@@ -4,6 +4,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 71, date: '2026-12-02', title: 'Story: showing you the way', items: [
+    'When a story mission texts you to report somewhere, that\'s your objective: a route on the radar and map, and an arrow at the screen edge when it\'s out of view.',
+    'Story mission starts stand out on the map, bigger with a white ring, and name the mission when you hover them.',
+    'While the story is sending you somewhere, or you\'re playing a story mission, crews don\'t call and payphones don\'t ring with other work.',
+  ] },
   { id: 70, date: '2026-12-02', title: 'Story: first shift fixes', items: [
     'Your trainer now waits right by the Swiftbox door, and your van is parked out front instead of down the road.',
     'The comic of how you got the job is in Swiftbox orange.',

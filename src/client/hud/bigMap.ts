@@ -211,8 +211,11 @@ export class BigMap {
         this.pins.push({ x: px, y: py, label: RULES.jobPost === 'post' ? 'Job post with work: walk up to it to take it' : 'Payphone ringing: walk into it to answer' });
         continue;
       }
-      ctx.fillStyle = b.color; ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Where to go (the objective, a story mission's start) shows bigger, with a white ring.
+      const big = b.shape === 'star';
+      ctx.fillStyle = b.color; ctx.strokeStyle = big ? '#fff' : '#000'; ctx.lineWidth = big ? 2.5 : 2;
+      ctx.beginPath(); ctx.arc(px, py, big ? 8 : 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      if (b.label) this.pins.push({ x: px, y: py, label: b.label });
     }
     if (!this.hidden.has('players')) this.people(ctx, f);
     if (this.padMode) crosshair(ctx, w / 2, h / 2);

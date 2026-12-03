@@ -33,10 +33,10 @@ export class Missions {
   }
 
   /** The nearest payphone ringing for this player (a gang that will work with them, off its
-   *  cooldown), or null; none while they're on a job. */
+   *  cooldown), or null; none while they're on a job or sent to a story mission's start. */
   ringingBooth(pl: Player): Booth | null {
     const p = this.w.peds.get(pl.pid);
-    if (!p || pl.mission || pl.storyRun) return null;
+    if (!p || pl.mission || pl.storyRun || pl.storyGuide) return null;
     const at = this.w.pedPos(p);
     let best: Booth | null = null, bd = Infinity;
     for (const b of this.booths) {
