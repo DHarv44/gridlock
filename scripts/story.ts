@@ -112,6 +112,16 @@ for (let k = 0; k < 6 && run()?.mission.steps[run()!.step].do === 'deliver'; k++
   tick(2);
   check(!!me.carrying && s.phase === 'carry', `drop ${s.i + 1}: carrying the box ("${run()!.objective}")`);
   const at = s.i;
+  if (drop.upstairs) {
+    const d = drop as typeof drop & { floor: number; what: string };
+    check(/floor/.test(run()!.objective), `drop ${at + 1}: on the street, "${run()!.objective}"`);
+    check(!w.statics.resolveCircle({ x: d.door.x, y: d.door.y }, 0.4), `drop ${at + 1}: the ${d.what} door is clear standing room in the corridor`);
+    put(d.door.x + 3.5, d.door.y); // nearly there, on the floor
+    tick(4);
+    const mt = last('s')?.you.mt;
+    check(mt?.[2] === d.floor, `drop ${at + 1}: the arrow knows the floor (${mt?.[2]} of ${d.floor})`);
+    check(/arrow/.test(run()!.objective), `drop ${at + 1}: on its floor, "${run()!.objective}"`);
+  }
   put(drop.door.x, drop.door.y);
   tick(2);
   check(!me.carrying && (s.i === at + 1 || run()?.s !== s), `drop ${at + 1}: delivered${drop.upstairs ? ' (upstairs)' : ''}`);
@@ -133,6 +143,13 @@ check(last('mission')?.result === 'passed', 'MISSION PASSED');
 check(pl.met.has('story:1.1') && pl.cash === cash + 120, `kept with the character, and paid $${pl.cash - cash}`);
 tick(20);
 check(!(last('story')?.markers ?? []).some((m) => m[0] === '1.1'), "1.1's marker is gone");
+
+// Every office's and flat's door in the city is somewhere to stand (a drop can be any of them).
+{
+  const all = w.city.interiors.flatMap((i) => i.floors.flatMap((f) => f.doors));
+  const blocked = all.filter((d) => w.statics.resolveCircle({ x: d.x, y: d.y }, 0.4));
+  check(all.length > 100 && !blocked.length, `all ${all.length} office and flat doors are clear (${blocked.length} blocked)`);
+}
 
 // ── Swiftbox shifts: open after 1.1, again and again, a different route each time, until fired. ──
 const routes: string[] = [], counts: number[] = [];

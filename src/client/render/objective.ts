@@ -1,6 +1,7 @@
 // The job marker in the GTA2 manner: a bobbing arrow over the objective. The way there is the road
 // route drawn on the radar and the map (game/waypoint.ts JobRoute), as for a waypoint.
 import * as THREE from 'three';
+import { FLOOR_H } from '../../shared/world/levels';
 import type { ParticleLayer } from './particles';
 
 const YELLOW = '#ffd21f';
@@ -20,13 +21,18 @@ export class ObjectiveMarker {
     scene.add(this.over);
   }
 
-  update(dt: number, target: number[] | null, glow: ParticleLayer): void {
+  /** `target` [x, y] or, upstairs, [x, y, floor]; `floor`: the one you're on. On its floor the arrow
+   *  hangs smaller over the spot at that floor's height, under the ceiling (rendered upstairs:
+   *  render/interiors.ts); anywhere else it stands over the building as usual. */
+  update(dt: number, target: number[] | null, glow: ParticleLayer, floor = 0): void {
     this.t += dt;
     if (!target) { this.over.visible = false; return; }
-    const [tx, ty] = target;
+    const [tx, ty, tf = 0] = target;
+    const here = tf > 0 && tf === floor;
     this.over.visible = true;
-    this.over.position.set(tx, 4.5 + Math.sin(this.t * 4) * 0.6, ty);
+    this.over.scale.setScalar(here ? 0.55 : 1);
+    this.over.position.set(tx, here ? tf * FLOOR_H + 1.9 + Math.sin(this.t * 4) * 0.2 : 4.5 + Math.sin(this.t * 4) * 0.6, ty);
     this.over.rotation.y = this.t * 2;
-    glow.put(tx, ty, 0.09, 4, 1, 0, 1, 0.82, 0.1, 0.4);
+    if (!here) glow.put(tx, ty, 0.09, 4, 1, 0, 1, 0.82, 0.1, 0.4);
   }
 }

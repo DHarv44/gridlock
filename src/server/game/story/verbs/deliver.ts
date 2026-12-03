@@ -1,10 +1,13 @@
 // Story verb: a delivery route (a Swiftbox shift). Random homes from all over the city, a street or
-// few apart, some of them up in a flat; how many can vary each time. At each: park near the door, take a box out of the back of the van, carry it
-// to the door. Anyone in the mission can carry; getting in a vehicle with a box puts it back.
+// few apart, some of them an office or a flat upstairs; how many can vary each time. At each: park
+// near the door, take a box out of the back of the van, carry it to the door (upstairs: the office's
+// or flat's door off the corridor, on a floor the objective names). Anyone in the mission can carry;
+// getting in a vehicle with a box puts it back.
 import type { Count, StoryLine, StoryStep } from '../../../../shared/story/types';
 import type { City } from '../../../../shared/world/cityTypes';
+import { floorOf, isWayStrip } from '../../../../shared/world/levels';
 import type { S2C } from '../../../../shared/protocol';
-import { findIndoors } from '../../missions/indoors';
+import { findIndoors, ordinal } from '../../missions/indoors';
 import { doorstep, homes } from '../../systems/deliveryRounds';
 import type { Ped } from '../../entities';
 import type { World } from '../../world';
@@ -13,13 +16,13 @@ import type { Verb } from './index';
 
 type Step = Extract<StoryStep, { do: 'deliver' }>;
 type Point = { x: number; y: number };
-/** A drop: the door the box goes to (up in a flat: on its floor's strip), and where on the street
- *  to park for it. */
-interface Drop { door: Point; street: Point; upstairs: boolean }
+/** A drop: the door the box goes to (upstairs: in the corridor outside an office or flat, on its
+ *  floor's strip), and where on the street to park for it. `floor` 0: a house. */
+interface Drop { door: Point; street: Point; upstairs: boolean; floor: number; what: string }
 
 /** Parked this close to the door (m) counts as there; this close to the van's back you take a box,
- *  this close to the door you hand it over. */
-const PARKED = 32, TAKE = 2.6, HAND = 1.8;
+ *  this close to the door you hand it over (a house's step; an office's or flat's doorway). */
+const PARKED = 32, TAKE = 2.6, HAND = 1.8, HAND_UP = 2.4;
 
 const doorsOf = new WeakMap<City, Point[]>();
 const doors = (city: City): Point[] => {
@@ -48,21 +51,28 @@ function plan(w: World, from: Point, n: number, upstairs: number, mixed: boolean
   for (const d of all) { const r = far(from, d); if (r >= FIRST_MIN && r < nearest) nearest = r; }
   const first: [number, number] = [FIRST_MIN, nearest + FIRST_SPREAD];
   let at = from;
-  for (let k = 0; k < n; k++) {
+  route: for (let k = 0; k < n; k++) {
     const [lo, hi] = k === 0 ? first : NEXT;
     const fresh = (p: Point) => !out.some((d) => far(d.street, p) < APART);
-    if (flats.has(k)) {
+    for (let tries = 0; flats.has(k) && tries < 4; tries++) {
       // (findIndoors falls back to anywhere in the city: too far is a house instead.)
       const ind = findIndoors(w, at.x, at.y, lo, hi, true);
       const street = ind && { x: ind.building.place.x, y: ind.building.place.y };
-      if (ind && street && fresh(street) && far(at, street) <= hi * 1.5) { out.push({ door: { x: ind.spot.x, y: ind.spot.y }, street, upstairs: true }); at = street; continue; }
+      // The doorway of the office or flat it picked (the one nearest its spot by the furniture).
+      const doors = ind?.building.floors.find((f) => f.f === ind.floor)?.doors ?? [];
+      const door = ind && doors.reduce<Point | null>((b, d) => (!b || far(d, ind.spot) < far(b, ind.spot) ? d : b), null);
+      if (ind && street && door && fresh(street) && far(at, street) <= hi * 1.5) {
+        out.push({ door: { x: door.x, y: door.y }, street, upstairs: true, floor: ind.floor, what: ind.building.layout === 'tower' ? 'office' : 'flat' });
+        at = street;
+        continue route;
+      }
     }
     // Any home in the ring; a sparse part of town widens it.
     let pool: Point[] = [];
     for (let grow = 1; grow <= 3 && !pool.length; grow++) pool = all.filter((d) => { const r = far(at, d); return r >= lo && r <= hi * grow && fresh(d); });
     if (!pool.length) break;
     const pick = pool[Math.floor(w.rng.next() * pool.length)];
-    out.push({ door: pick, street: pick, upstairs: false });
+    out.push({ door: pick, street: pick, upstairs: false, floor: 0, what: 'house' });
     at = pick;
   }
   return out;
@@ -83,7 +93,17 @@ function lines(w: World, run: Run, said: StoryLine[] | undefined): void {
   for (const m of run.members) m.send({ t: 'storyLines', lines: b } satisfies S2C);
 }
 
-const rearOf =(v: { body: { x: number; y: number; angle: number }; spec: { length: number } }): Point => ({
+/** Carrying the box: to the door, or up to the floor it's on (saying so when you're on the wrong one). */
+function carryLine(drop: Drop, on: number): string {
+  if (!drop.upstairs) return 'Carry the box to the door';
+  const floor = `the ${ordinal(drop.floor)} floor`;
+  if (on === drop.floor) return `Leave the box at the ${drop.what} door (the arrow)`;
+  // On the street, or on the stairs (their own strips, world/levels.ts).
+  if (on === 0 || isWayStrip(on)) return `Take the box up to ${floor}: a ${drop.what}`;
+  return `Wrong floor: this is the ${ordinal(on)}. The box goes ${on < drop.floor ? 'up' : 'down'} to ${floor}`;
+}
+
+const rearOf = (v: { body: { x: number; y: number; angle: number }; spec: { length: number } }): Point => ({
   x: v.body.x - Math.cos(v.body.angle) * (v.spec.length / 2 + 0.4),
   y: v.body.y - Math.sin(v.body.angle) * (v.spec.length / 2 + 0.4),
 });
@@ -106,7 +126,8 @@ export const deliver: Verb<Step> = {
     const crew = run.members.map((m) => w.peds.get(m.pid)).filter((p): p is Ped => !!p && !p.dead);
     const near = (p: Ped, q: Point, r: number) => Math.hypot(p.body.x - q.x, p.body.y - q.y) <= r;
     if (s.phase === 'drive') {
-      run.objective = s.i === 0 ? 'Drive to the first drop' : left === 1 ? 'Drive to the last drop' : 'Drive to the next drop';
+      run.objective = (s.i === 0 ? 'Drive to the first drop' : left === 1 ? 'Drive to the last drop' : 'Drive to the next drop')
+        + (drop.upstairs ? `: a ${drop.what} on the ${ordinal(drop.floor)} floor` : '');
       run.point = drop.street;
       const parked = Math.hypot(v.body.x - drop.street.x, v.body.y - drop.street.y) < PARKED && Math.hypot(v.body.vx, v.body.vy) < 1;
       if (parked && crew.some((p) => !p.vehicle && near(p, drop.street, PARKED + 8))) {
@@ -130,9 +151,9 @@ export const deliver: Verb<Step> = {
       s.phase = 'take';
       return 'run';
     }
-    run.objective = drop.upstairs ? 'Take the box up to the flat' : 'Carry the box to the door';
+    run.objective = carryLine(drop, floorOf(who.body.x));
     run.point = drop.door;
-    if (!near(who, drop.door, HAND)) return 'run';
+    if (!near(who, drop.door, drop.upstairs ? HAND_UP : HAND)) return 'run';
     who.carrying = false;
     lines(w, run, s.say?.[s.i]);
     s.i++; s.phase = 'drive'; s.carrier = 0;

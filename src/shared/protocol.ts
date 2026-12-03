@@ -177,7 +177,7 @@ export interface YouState {
   ml: number;              // your mount: VF.rearing (no control) | VF.lame (no faster than a trot)
   respawn: number;         // seconds until respawn while dead/busted
   rs: number[];            // respect per gang (GANGS order)
-  mt: number[] | null;     // current mission objective position [x, y]
+  mt: number[] | null;     // current mission objective position [x, y], or [x, y, floor] upstairs
 }
 
 export interface MissionInfo {

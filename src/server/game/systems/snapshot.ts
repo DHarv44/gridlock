@@ -214,13 +214,15 @@ function cc(w: World, pl: Player): Pick<YouState, 'cc'> {
   return at ? { cc: [Math.round(at.x), Math.round(at.y)] } : {};
 }
 
+/** [x, y] on the map, and the floor when it's upstairs ([x, y, f]: the arrow shows over it there). */
 function objectiveOf(w: World, pl: Player): number[] | null {
+  const at = (g: { x: number; y: number; f: number }) => (g.f > 0 && !isWayStrip(g.f) ? [r2(g.x), r2(g.y), g.f] : [r2(g.x), r2(g.y)]);
   const story = pl.storyRun?.point;
-  if (story) { const g = groundOf(story.x, story.y); return [r2(g.x), r2(g.y)]; }
+  if (story) return at(groundOf(story.x, story.y));
   // Summoned to a story mission's start (game/story/story.ts): that's where to go.
   if (!pl.mission) return pl.storyGuide ? [r2(pl.storyGuide.x), r2(pl.storyGuide.y)] : null;
   const p = objectivePoint(w, pl.mission);
-  return p ? [r2(p.x), r2(p.y)] : null;
+  return p ? at(p) : null;
 }
 
 export function playerList(w: World): PlayerInfo[] {

@@ -643,7 +643,7 @@ export class Game {
     burstHydrants(this.furniture, this.fx, this.sound, dt, vr, disp);
     this.fixtures.update(dt);
     this.water.update(dt);
-    this.jobs.update(dt, this.you, disp, this.fx.glow, night, this.store.serverNow(), this.players.find((p) => p.id === this.myId), this.sound);
+    this.jobs.update(dt, this.you, disp, this.fx.glow, night, this.store.serverNow(), this.players.find((p) => p.id === this.myId), this.sound, up?.f ?? 0);
     this.story.update(dt, this.fx.glow);
     nearestSiren(this.store, disp, this.sound);
     nearestVendor(this.store, disp, this.vendorMusic);

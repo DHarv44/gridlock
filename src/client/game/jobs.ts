@@ -83,12 +83,12 @@ export class Jobs {
   /** The phones ringing for you now. */
   ringingBooths(): Booth[] { return this.booths.filter((b) => this.ringing.has(b.id)); }
 
-  update(dt: number, you: YouState | null, me: { x: number; y: number } | null, glow: ParticleLayer, night: number, serverNow: number, mine: PlayerInfo | undefined, sound: Sound): void {
+  update(dt: number, you: YouState | null, me: { x: number; y: number } | null, glow: ParticleLayer, night: number, serverNow: number, mine: PlayerInfo | undefined, sound: Sound, floor = 0): void {
     if ((this.pickT -= dt) <= 0 || (this.onJob && this.ringing.size)) { this.pick(you, me); this.pickT = 12; }
     this.boothView.update(dt, (b) => this.ringing.has(b.id), glow, night);
     // A payphone rings out loud; a job post's bell only swings (no sound for it yet).
     if (this.boothView.newRing && RULES.jobPost === 'payphone') for (const b of this.ringingBooths()) sound.play('phone_ring', b.x, b.y);
-    this.marker.update(dt, you?.mt ?? null, glow);
+    this.marker.update(dt, you?.mt ?? null, glow, floor);
     if (you) this.hud.update(serverNow, you.rs, mine, this.players);
   }
 

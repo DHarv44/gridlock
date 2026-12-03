@@ -153,7 +153,7 @@ const frenzy: KindDef = {
 export const KINDS: Record<MissionKind, KindDef> = { hit, torch, steal, courier, frenzy, meet };
 
 /** Where the HUD arrow and radar point right now (null = nowhere in particular). */
-export function objectivePoint(w: World, st: MissionState): { x: number; y: number } | null {
+export function objectivePoint(w: World, st: MissionState): { x: number; y: number; f: number } | null {
   const p = rawPoint(w, st);
   // Upstairs (off the map, world/levels.ts): over its building.
   return p ? groundOf(p.x, p.y) : null;

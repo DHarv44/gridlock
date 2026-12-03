@@ -4,6 +4,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 85, date: '2026-12-03', title: 'Upstairs deliveries you can find', items: [
+    'A parcel for an office or a flat goes to its door in the corridor, and it\'s delivered the moment you reach it.',
+    'The objective says which floor from the moment you set off, and tells you when you\'re on the wrong one.',
+    'On the right floor the yellow arrow hangs over the door. Jobs up in a tower or a block get the arrow on their floor too.',
+  ] },
   { id: 84, date: '2026-12-03', title: 'Swiftbox shifts', items: [
     'After your first Swiftbox shift, the depot always has another: walk into its marker for a shift whenever you like.',
     'Every shift is a new route: two to seven parcels to homes anywhere in the city, some of them up in a flat.',

@@ -9,8 +9,9 @@ import type { Box, Prop, PropKind, Spot } from './interiors';
 import { FLOOR_H, MAX_FLOORS, onFloor } from './levels';
 import { type StairPlan, type Stairwell, stairwell } from './stairs';
 
-/** `lift`: the elevator, or in an apartment block with a stairwell, its landing. */
-export interface UpperFloor { f: number; rect: Rect; walls: Box[]; props: Prop[]; lift: Spot; stairs?: Stairwell }
+/** `lift`: the elevator, or in an apartment block with a stairwell, its landing. `doors`: in the
+ *  corridor in front of each office's or flat's doorway, facing it (a delivery's drop). */
+export interface UpperFloor { f: number; rect: Rect; walls: Box[]; props: Prop[]; lift: Spot; doors: Spot[]; stairs?: Stairwell }
 
 const T = 0.3, WALL_H = 2.8, DOOR = 1.1, UNIT = 4.8;
 /** The corridor's width (the stairwell stands against its left wall, world/stairs.ts). */
@@ -31,7 +32,7 @@ export function upperFloors(
   const tower = layout === 'tower';
   for (let f = 1; f <= n; f++) {
     const lift = (r: Rect): Rect => { const a = onFloor(r.x0, r.y0, f), b = onFloor(r.x1, r.y1, f); return { x0: a.x, y0: a.y, x1: b.x, y1: b.y }; };
-    const walls: Box[] = [], props: Prop[] = [];
+    const walls: Box[] = [], props: Prop[] = [], doors: Spot[] = [];
     const wall = (a0: number, a1: number, e0: number, e1: number, h = WALL_H) => { if (a1 - a0 > 0.05 && e1 - e0 > 0.05) walls.push({ rect: lift(rect(a0, a1, e0, e1)), h }); };
     const prop = (kind: PropKind, a0: number, a1: number, e0: number, e1: number, h: number) => props.push({ kind, rect: lift(rect(a0, a1, e0, e1)), h });
     const on = (a: number, d: number) => { const p = point(a, d); return onFloor(p.x, p.y, f); };
@@ -59,6 +60,9 @@ export function upperFloors(
         const ws = spine === c0 ? [c0 - T, c0] : [c1, c1 + T];
         wall(ws[0], ws[1], e0, dm - DOOR / 2);
         wall(ws[0], ws[1], dm + DOOR / 2, e1);
+        const out = on(spine === c0 ? c0 + 0.6 : c1 - 0.6, dm), inside = on(spine === c0 ? c0 - 1 : c1 + 1, dm);
+        // (Not one whose doorway is up beside the lift at the back of the corridor: no room to stand.)
+        if (!(tower || !stairs) || dm < liftD - 0.2) doors.push({ x: out.x, y: out.y, angle: Math.atan2(inside.y - out.y, inside.x - out.x) });
         if (k > 0) wall(s0, s1, e0 - T / 2, e0 + T / 2);
         // Furniture against the outer wall.
         const outer = spine === c0 ? s0 : s1, inward = spine === c0 ? 1 : -1;
@@ -72,7 +76,7 @@ export function upperFloors(
     }
     const at = on(am, liftD);
     const stop = tower || !well ? { x: at.x, y: at.y, angle: face } : well.landing;
-    out.push({ f, rect: lift(rect(ia0, ia1, d0, iD)), walls, props, lift: stop, ...(well ? { stairs: well } : {}) });
+    out.push({ f, rect: lift(rect(ia0, ia1, d0, iD)), walls, props, lift: stop, doors, ...(well ? { stairs: well } : {}) });
   }
   return out;
 }
