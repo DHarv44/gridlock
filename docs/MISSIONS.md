@@ -21,7 +21,7 @@ mission needs something no verb does, and then every later mission gets it too.
 | Mission files | `content/story/act1/1.1.json` (one per mission, `act.scene` ids) |
 | Mission list (play order) | `src/universes/bayhaven/story.ts` |
 | Step and mission types | `src/shared/story/types.ts` |
-| Verbs (server) | `src/server/game/story/verbs/` (`talk.ts`, `cast.ts`, `go.ts`, `deliver.ts`, registry in `index.ts`) |
+| Verbs (server) | `src/server/game/story/verbs/` (`talk.ts`, `cast.ts`, `go.ts`, `deliver.ts`, `truck.ts`, `heat.ts`…, registry and what ticks in the background in `index.ts`) |
 | Runner (markers, start, steps, pass/fail) | `src/server/game/story/story.ts`, `run.ts` |
 | Panels, scenes, markers (client) | `src/client/story/` (`storyView.ts`, `panels.ts`, `panelArt.ts`, `story.css`) |
 | Cast looks | `src/universes/bayhaven/peds.ts` (one archetype per character, end of the list) |
@@ -47,7 +47,8 @@ mission needs something no verb does, and then every later mission gets it too.
   also sends you there (your objective, with a route, the edge arrow and "Go to ..." on the job
   panel, until you start it). `start.urgent`: and no crew calls or payphones ring with other work
   meanwhile (1.1 has it: Swifty wants you now).
-- `pay`: paid to everyone on it when it's passed. `xp`: XP to everyone on it (else RULES.xp.story).
+- `pay`: paid to everyone on it when it's passed (less what was docked, plus what was handed in:
+  `handin`). `xp`: XP to everyone on it (else RULES.xp.story).
 - `repeat`: a job, not a chapter (`shift.json`, the Swiftbox shift): open again as soon as it's
   done, no story credit, any number of players running it at once; `until`: the mission whose
   passing ends it (`"1.6"`, being fired). A marker never starts under someone who just finished a
@@ -98,6 +99,13 @@ mission needs something no verb does, and then every later mission gets it too.
 | `pickup` | pick something up at a spot (then a `door` hands it over) | you there |
 | `dog` | an animal (`model`, default `dog`) at `at` guarding `guard`: goes for anyone on foot within `range` m, nips (`bite` hp a second), gives up past `leash` m; `barks` once; till the end, or `stop` | nothing |
 | `watch` | a cast member watching from `at`, sweeping their gaze (`sweep`, `period`); seeing anyone in the mission (`range`, `cone`, nothing in the way) inside `area`'s lot sets the var `id`, docks `dock` $, says `seen`, texts `text` (once). The client draws what they can see on the ground; `stop` | nothing |
+| `loop` | a vehicle (`id`, `model`, default `swiftbox_truck`) on the road in a `zone`, at least `min` m off, a cast member (`driver`) at the wheel going round that part of town (shot at, they drive on); its back doors shot open, `notice` s later they notice and radio it in: `stars`, `lines`, `text`, the var `noticed`; `stop` | nothing |
+| `tail` | follow a vehicle: `s` seconds within `near` m of it all told; once caught up, `lose` m behind fails it | the time |
+| `doors` | shoot a truck's back doors open (`cargoDoors` on its spec: a few bullets in them); `tyres` lines if a tyre goes instead | the doors open |
+| `collect` | pick up what falls out of it (the objective counts it) | nothing left there or in it, or `least` got and driven off; none fails it |
+| `arm` | a gun (`weapon`, `ammo`) for everyone in it | nothing |
+| `escape` | lose the police (and a `loop` driver who's yet to notice will first) | nobody wanted |
+| `handin` | every `item` anyone has, handed over at a spot: the var `id`, `each` $ a one on top of the pay | someone there on foot; none fails it |
 
 `deliver` also takes `clock` (the route against the clock: `s` + `perDrop` + `perKm` + the
 signature waits, so a long route isn't an unfair one; late is the var `late`, `dock` $ a minute) and
@@ -142,10 +150,10 @@ then the mission.
 - Write specs a few missions ahead; build one at a time.
 - Each new verb pays for itself across the act: build the general one (`deliver`, not "the Swiftbox
   route"), with options rather than a second verb.
-- Verbs Act 1 still needs, roughly in the order its missions want them: `follow` (tail someone),
-  `chase` (catch or lose someone), `steal` (a marked vehicle), `drop` (a vehicle at a spot, e.g. the
-  chop shop), `fight` (a set-piece brawl), `escape` (lose your wanted level), `timer` (a step with a
-  clock), `choose` (a two-way choice in a scene), `pickup` / `handoff` (a package between people).
+- Verbs Act 1 still needs, roughly in the order its missions want them: `chase` (catch or lose
+  someone), `steal` (a marked vehicle), `drop` (a vehicle at a spot, e.g. the chop shop), `fight` (a
+  set-piece brawl), `timer` (a step with a clock), `choose` (a two-way choice in a scene), `handoff`
+  (a package between people). (`tail`, `escape` and `pickup` are in.)
 
 ## Characters
 

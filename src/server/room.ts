@@ -29,6 +29,7 @@ import { Economy } from './game/systems/economy';
 import { updateNpcPeds, updateVehicles } from './game/systems/movement';
 import { updateBurnouts } from './game/systems/burnout';
 import { updateOverheat } from './game/systems/overheat';
+import { updateCargoDoors } from './game/systems/cargoDoors';
 import { devTeleport } from './game/systems/ways';
 import { towStatus, updateTowing } from './game/systems/towing';
 import { tickWeather } from './game/systems/weather';
@@ -655,6 +656,7 @@ export class Room {
     updateVehicles(w, DT);
     updateBurnouts(w, DT);
     updateOverheat(w, DT);
+    updateCargoDoors(w);
     w.traceStep?.('room', 'Trains');
     updateTrains(w, DT);
     w.traceStep?.('room', 'Buses');

@@ -7,10 +7,12 @@ import { board, dismiss, spawn, vehicle } from './cast';
 import { deliver } from './deliver';
 import { door, pickup } from './door';
 import { go } from './go';
-import { dog, watch } from './guard';
-import { clock, meter } from './meter';
+import { dog, releaseGuards, tickGuards, watch } from './guard';
+import { arm, escape, handin } from './heat';
+import { clock, meter, tickMeters } from './meter';
 import { street } from './street';
 import { panels, say, scene, text, wait } from './talk';
+import { collect, doors, loop, releaseTrucks, tail, tickTrucks } from './truck';
 
 export type Outcome = 'run' | 'done';
 
@@ -21,7 +23,20 @@ export interface Verb<S extends StoryStep = StoryStep> {
 
 type ByKind = { [K in StoryStep['do']]: Verb<Extract<StoryStep, { do: K }>> };
 
-export const VERBS: ByKind = { panels, scene, say, text, wait, spawn, vehicle, board, dismiss, go, deliver, clock, meter, street, door, pickup, dog, watch };
+export const VERBS: ByKind = { panels, scene, say, text, wait, spawn, vehicle, board, dismiss, go, deliver, clock, meter, street, door, pickup, dog, watch, loop, tail, doors, collect, arm, escape, handin };
+
+/** What keeps going whatever step it's on: needs filling, dogs and watchers, drivers going round. */
+export function tickBackground(w: World, run: Run): void {
+  tickMeters(w, run);
+  tickGuards(w, run);
+  tickTrucks(w, run);
+}
+
+/** The run's over: its dogs, watchers and drivers are let be. */
+export function releaseBackground(w: World, run: Run): void {
+  releaseGuards(w, run);
+  releaseTrucks(w, run);
+}
 
 /** A step's `if` holds: the var it names is set (or, "!name", isn't). No `if`: always. */
 export function holds(run: Run, step: StoryStep): boolean {

@@ -132,8 +132,9 @@ export const PF = { dead: 1, fast: 2, aim: 4, burning: 8, down: 16, player: 32, 
 export const PEE_OFF = 0.8;
 /** `rearing` / `lame`: a mount spooked up on its hind legs, or hurt to a limp (systems/mounts.ts). */
 /** `burnout`: gas and handbrake together, wheels spinning on the spot (sim/physics.ts burningOut). */
-export const VF = { siren: 1, wreck: 2, burning: 4, brake: 8, lights: 16, driven: 32, smoke: 64, reverse: 128, rearing: 256, lame: 512, burnout: 1024, liftFront: 2048, liftRear: 4096, tune: 8192, tyreFire: 16384, rims: 32768, steam: 65536 } as const;
-/** `steam`: an overheating engine (a leaking radiator: server systems/overheat.ts). */
+export const VF = { siren: 1, wreck: 2, burning: 4, brake: 8, lights: 16, driven: 32, smoke: 64, reverse: 128, rearing: 256, lame: 512, burnout: 1024, liftFront: 2048, liftRear: 4096, tune: 8192, tyreFire: 16384, rims: 32768, steam: 65536, doors: 131072 } as const;
+/** `steam`: an overheating engine (a leaking radiator: server systems/overheat.ts). `doors`: a
+ *  truck's back doors shot open (server systems/cargoDoors.ts). */
 /** `item`: something for the bag (server game/items): the pickup's weapon field is its ITEMS index. */
 export const PK = { cash: 0, weapon: 1, health: 2, armor: 3, frenzy: 4, item: 5 } as const;
 

@@ -175,6 +175,13 @@ export interface Vehicle {
   /** An animal a story mission moves itself (a guard dog, story/verbs/guard.ts): it goes under its
    *  own power, and doesn't graze. */
   scripted?: boolean;
+  /** Its back doors (spec.cargoDoors, systems/cargoDoors.ts): bullets they've taken, whether they've
+   *  swung open, how much is still in it, and the pickups that fell out of it (still lying there or
+   *  not). */
+  doorHits?: number;
+  doorsOpen?: boolean;
+  cargoLeft?: number;
+  spilled?: number[];
   /** Spooked (systems/mounts.ts): seconds left rearing, then bolting away from (boltX, boltY). */
   rearT: number;
   boltT: number;

@@ -15,9 +15,7 @@ import type { World } from '../world';
 import { askCrew, bringTo, type Busy, catchUp, type Ring } from './join';
 import { markerSpots } from './markers';
 import { actorPed, hostPed, type Run, runVehicle, spotName, spotOf } from './run';
-import { startStep, tickStep } from './verbs';
-import { releaseGuards, tickGuards } from './verbs/guard';
-import { tickMeters } from './verbs/meter';
+import { releaseBackground, startStep, tickBackground, tickStep } from './verbs';
 
 /** Markers are refreshed every this many ticks; you start one this close on foot (m), or stopped in
  *  a vehicle. */
@@ -180,7 +178,7 @@ export class Story {
   private skipTo(run: Run, k: number): void {
     const w = this.w;
     for (const step of run.mission.steps.slice(0, k)) {
-      if (step.do === 'spawn' || step.do === 'vehicle' || step.do === 'dismiss' || step.do === 'street' || (step.do === 'dog' && !step.stop)) startStep(w, run, step);
+      if (step.do === 'spawn' || step.do === 'vehicle' || step.do === 'dismiss' || step.do === 'street' || step.do === 'arm' || ((step.do === 'dog' || step.do === 'loop') && !step.stop)) startStep(w, run, step);
       else if (step.do === 'board') {
         const v = runVehicle(w, run, step.vehicle), me = hostPed(w, run);
         if (!v || !me) continue;
@@ -201,8 +199,7 @@ export class Story {
       const p = w.peds.get(m.pid);
       if (!p || p.dead || m.mode === Mode.Busted) this.leaveRun(run, m);
     }
-    tickMeters(w, run);
-    tickGuards(w, run);
+    tickBackground(w, run);
     // Several steps can be done in a tick (putting the cast out, a text): on until one runs.
     for (let n = 0; n < 16 && !run.failed; n++) {
       const step = run.mission.steps[run.step];
@@ -247,7 +244,7 @@ export class Story {
   private end(run: Run, ok: boolean, why = ''): void {
     const w = this.w, m = run.mission;
     this.live.delete(m.id);
-    releaseGuards(w, run);
+    releaseBackground(w, run);
     for (const pl of run.members) {
       pl.storyRun = undefined;
       const p = w.peds.get(pl.pid);
@@ -259,9 +256,10 @@ export class Story {
         else if (due(pl, m, Infinity)) { pl.met.add(`story:${m.id}`); pl.met.add(`storyAt:${m.id}:${this.now()}`); }
         else if (!passed(pl, m.id)) w.notify('info', 'Paid, but no story credit: do the missions before it first.', pl);
         // Docked for being late or off task (never below nothing).
-        const docked = Math.min(m.pay ?? 0, Math.round(run.docked)), pay = (m.pay ?? 0) - docked;
+        // And what was handed in on top.
+        const docked = Math.min(m.pay ?? 0, Math.round(run.docked)), pay = (m.pay ?? 0) - docked + (run.bonus ?? 0);
         if (pay) w.earn(pl, pay);
-        if (m.pay) w.notify('money', `+$${pay.toLocaleString('en-US')} · ${m.title}${docked ? ` ($${docked} docked)` : ''}`, pl);
+        if (pay || m.pay) w.notify('money', `+$${pay.toLocaleString('en-US')} · ${m.title}${docked ? ` ($${docked} docked)` : ''}`, pl);
         gainXp(w, pl, m.xp ?? RULES.xp.story);
       } else if (why) w.notify('warn', why, pl);
       pl.send({ t: 'mission', m: null, result: ok ? 'passed' : 'failed' } satisfies S2C);

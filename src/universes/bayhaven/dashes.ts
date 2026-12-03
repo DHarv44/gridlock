@@ -11,7 +11,7 @@ export const DASHES: Record<string, string> = {
   pickup: 'utility', suv: 'utility', monster: 'utility',
   // Working vehicles.
   taxi: 'cab', icecream: 'vendor', bus: 'transit', metro: 'transit',
-  van: 'fleet', boxtruck: 'fleet', swiftbox_van: 'fleet',
+  van: 'fleet', boxtruck: 'fleet', swiftbox_van: 'fleet', swiftbox_truck: 'fleet',
   semi: 'trucker', semi_cab: 'trucker', garbage: 'trucker', towtruck: 'trucker', wrecker: 'trucker', yardtractor: 'trucker',
   // Services.
   police: 'mdt', police_suv: 'mdt', federal: 'mdt', swat: 'mdt',

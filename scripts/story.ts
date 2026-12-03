@@ -10,7 +10,7 @@ process.env.GRIDLOCK_DATA = 'data-smoke/story';
 const { Room } = await import('../src/server/room');
 const { DISTRICTS, PEDS, RULES, STORY, VEHICLES } = await import('../src/shared/packs');
 const { seatPed, unseatPed, spawnVehicle, removeVehicle } = await import('../src/server/game/factory');
-const { vehicleIndex } = await import('../src/shared/packs');
+const { vehicleIndex, itemIndex, weaponIndex, ZONES } = await import('../src/shared/packs');
 const { VERBS } = await import('../src/server/game/story/verbs');
 const { placeAt } = await import('../src/server/game/story/run');
 const { fleetOf } = await import('../src/server/game/systems/depotYard');
@@ -58,6 +58,20 @@ for (const m of STORY) {
     if (s.do === 'pickup') { spot(s.at); said(s.lines); }
     if (s.do === 'dog' && !s.stop) { for (const r of [s.at, s.guard]) if (r) spot(r); said(s.barks); if (!VEHICLES.some((v) => v.id === (s.model ?? 'dog') && v.movement === 'legs')) bad.push(`no animal "${s.model}"`); }
     if (s.do === 'watch') { cast(s.actor); for (const r of [s.at, s.area]) if (r) spot(r); said(s.seen); }
+    if (s.do === 'loop' && !s.stop) {
+      cast(s.driver); said(s.notice?.lines);
+      if (!VEHICLES.some((v) => v.id === (s.model ?? 'swiftbox_truck'))) bad.push(`no vehicle "${s.model}"`);
+      if (s.zone && !ZONES.some((z) => z.id === s.zone)) bad.push(`no zone "${s.zone}"`);
+    }
+    if (s.do === 'doors') said(s.tyres);
+    if (s.do === 'arm') { said(s.lines); if (weaponIndex(s.weapon) < 0) bad.push(`no weapon "${s.weapon}"`); }
+    if (s.do === 'handin') { spot(s.at); said(s.lines); if (itemIndex(s.item) < 0) bad.push(`no item "${s.item}"`); }
+    // A vehicle a step follows, shoots or picks up after is one the mission put out.
+    if ((s.do === 'tail' || s.do === 'doors' || s.do === 'collect') && !m.steps.some((o) => (o.do === 'loop' || o.do === 'vehicle') && o.id === s.vehicle)) bad.push(`no vehicle "${s.vehicle}" put out`);
+    if (s.do === 'collect') {
+      const put = m.steps.find((o) => (o.do === 'loop' || o.do === 'vehicle') && o.id === s.vehicle) as { model?: string } | undefined;
+      if (!VEHICLES.find((v) => v.id === (put?.model ?? 'swiftbox_truck'))?.cargoDoors) bad.push(`"${s.vehicle}" has no doors to spill from`);
+    }
   }
   check(!bad.length, `${m.id} "${m.title}" lints clean${bad.length ? `: ${bad.join('; ')}` : ''}`);
 }

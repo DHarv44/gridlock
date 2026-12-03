@@ -73,6 +73,10 @@ const LIST: VehicleSpec[] = [
   // Swiftbox's delivery vans: navy, the orange band and roof box (only the depot runs them).
   { ...car, horn: 'horn_deep', engine: 'engine_suv', id: 'swiftbox_van', name: 'Swiftbox Van', length: 5.2, width: 2.0, height: 2.2, mass: 2400, maxSpeed: 29, accel: 7, hp: 500, price: 0, colors: [6], roles: ['delivery'], shape: S.boxy,
     model: [...M.van(), ...M.stripe('#f08a24', 0.3, 0.42), ...M.roofSign('#f08a24', -0.15, 0.98)] },
+  // And its box trucks between the hub and the depots, on the industrial roads: a few bullets in the
+  // back doors and they swing open, parcels tumbling out behind (server systems/cargoDoors.ts).
+  { ...heavy, id: 'swiftbox_truck', towAxles: [0.36, 0.28], name: 'Swiftbox Truck', price: 0, colors: [6], roles: ['delivery'], cargoDoors: { hits: 4, item: 'parcel', n: 8 },
+    model: [...M.boxTruck('body'), ...M.stripe('#f08a24', 0.3, 0.42)] },
 
   // Military
   { ...car, horn: 'horn_deep', engine: 'engine_suv', id: 'jeep', name: 'Army Jeep', length: 4.3, width: 2.0, height: 1.7, mass: 1900, maxSpeed: 36, accel: 10, grip: 8.5, hp: 500, openTop: true, price: 0, colors: [20, 19], roles: ['military'], model: [...M.pickup()],

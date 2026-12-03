@@ -60,6 +60,7 @@ function vehFlags(w: World, v: Vehicle): number {
   if (v.burning >= 0) f |= VF.burning;
   if (v.tyreFire) f |= VF.tyreFire;
   if (onRims(v.parts)) f |= VF.rims;
+  if (v.doorsOpen) f |= VF.doors;
   if (!v.wrecked && (v.heat ?? 0) >= STEAM_FROM) f |= VF.steam;
   if (v.ctl.throttle < 0 || v.ctl.handbrake) f |= VF.brake;
   if (v.seats[0]) f |= VF.driven;

@@ -71,6 +71,9 @@ export interface VehicleSpec {
   /** A vendor's music (its horn switches it on and off): songs played on a music box, one per van, looped
    *  (client audio/vendorMusic.ts). */
   songs?: VendorSong[];
+  /** A truck whose back doors give (server systems/cargoDoors.ts): `hits` bullets in them and they
+   *  swing open, and `n` of `item` (a pack item id) tumble out behind it as it goes. */
+  cargoDoors?: { hits: number; item: string; n: number };
   engine?: string;
   /** A ridden animal's gaits (sim/mount.ts): speeds (m/s) at a walk, trot, canter (a full
    *  throttle) and gallop (Sprint); how fast it picks speed up and lets it go (m/s²); its turn rate

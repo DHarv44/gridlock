@@ -47,6 +47,8 @@ export const ITEMS: ItemSpec[] = ([
   { id: 'camera', name: 'Camera', weight: 0.9, value: 200, found: { trunk: 2 } },
   { id: 'jewellery', name: 'Jewellery box', weight: 0.6, value: 650, found: { safe: 3, trunk: 1 } },
   { id: 'goldbar', name: 'Gold bar', weight: 1, value: 2500, found: { safe: 1 } },
+  // Off the back of a Swiftbox truck (its doors shot open: server systems/cargoDoors.ts), still taped.
+  { id: 'parcel', name: 'Swiftbox parcel', weight: 1.5, value: 45 },
   { id: 'weed', name: 'Bag of weed', weight: 0.1, value: 80, contraband: true, found: { body: 2, trunk: 1, street: 1 } },
   // Worn to carry more: a rig's pouches, a backpack. Pockets alone hold four small things.
   { id: 'chest_rig', name: 'Chest rig', weight: 0.8, container: { wear: 'rig', grids: [[1, 2], [1, 2], [1, 2], [1, 2]] }, sold: ['verb:gunshop'], price: 120, value: 30, found: { trunk: 1 } },

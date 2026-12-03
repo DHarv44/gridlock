@@ -100,6 +100,27 @@ type StepKind =
    *  radians wide, nothing in the way) inside `area`'s lot sets the var `id`, docks `dock` $, and
    *  says `seen` (once). The client draws what they can see. `stop`: they stop. */
   | { do: 'watch'; id: string; actor: string; at?: SpotRef; area?: SpotRef; range?: number; cone?: number; sweep?: number; period?: number; dock?: number; seen?: StoryLine[]; text?: { from: string; body: string }; stop?: boolean }
+  /** A vehicle (`id`, a pack `model`) on the road in a `zone`, at least `min` m from you, with a cast
+   *  member (`driver`) at the wheel going round that part of town till the end, or `stop`. If its back
+   *  doors are shot open (spec.cargoDoors), `notice` s later the driver notices and radios it in:
+   *  `stars` for everyone in it, `lines`, a `text`, and the var `noticed`. */
+  | { do: 'loop'; id: string; model?: string; driver?: string; zone?: string; min?: number; color?: number; notice?: { after: number; stars?: number; lines?: StoryLine[]; text?: { from: string; body: string } }; stop?: boolean }
+  /** Follow a vehicle: `s` seconds within `near` m of it, all told. Once you've caught it up, more
+   *  than `lose` m behind fails it. */
+  | { do: 'tail'; vehicle: string; s: number; near?: number; lose?: number; objective: string }
+  /** Shoot a truck's back doors open (spec.cargoDoors); `tyres`: said if a tyre goes instead. */
+  | { do: 'doors'; vehicle: string; lose?: number; objective: string; tyres?: StoryLine[] }
+  /** Pick up what fell out of it (the objective counts what you've got): done once there's nothing
+   *  left lying there or in it, or you've `least` and have driven off. None at all fails it. */
+  | { do: 'collect'; vehicle: string; least?: number; objective: string }
+  /** A gun (a pack weapon id, `ammo` rounds) for everyone in it. */
+  | { do: 'arm'; weapon: string; ammo?: number; lines?: StoryLine[] }
+  /** Lose the police: done once nobody in it is wanted (and a `loop`'s driver who's yet to notice
+   *  has called it in). */
+  | { do: 'escape'; objective: string }
+  /** Hand over every `item` (a pack item id) anyone in it has, at a spot: kept as the var `id`
+   *  (default `handed`), `each` $ a one on top of the pay, then `lines`. None fails it. */
+  | { do: 'handin'; item: string; at: SpotRef; id?: string; each?: number; objective: string; lines?: StoryLine[] }
   /** Wait this many seconds. */
   | { do: 'wait'; s: number }
   /** Cast members go about their business (and are let go); `all`: everyone the mission spawned. */

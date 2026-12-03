@@ -15,6 +15,7 @@ import type { Effects } from './effects';
 import { animatePed, FLINCH_TIME, HIP_H, makePed, muzzleOf, PED_S, type PedView, ridePed, setPedWeapon, STOMP_TIME, SWING_TIME } from './pedMesh';
 import { npcWorn, setPedGear } from './pedGear';
 import { animateWheelLift, lampMaterial, makeVehicle, showDamage, sirenMats, type VehicleView } from './vehicleMesh';
+import { showCargoDoors } from './cargoDoors';
 import { decodeDamage } from './vehicleDamage';
 import { NpcPicker } from './npcPicker';
 import { Skids } from './skids';
@@ -378,6 +379,7 @@ export class WorldView {
     }
     v.root.visible = e.id !== this.hiddenVehicle && this.shows(g.f);
     if (mat.dents) showDamage(v, spec, e.id, dents);
+    if (spec.cargoDoors) showCargoDoors(v, spec, !!(flags & VF.doors), dt);
     if (cutaway && v.dents) {
       v.cab.body.material = cutaway.material(v.dents.body);
       if (v.cab.shiny) v.cab.shiny.material = cutaway.material(v.dents.shiny);

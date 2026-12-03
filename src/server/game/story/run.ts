@@ -45,7 +45,15 @@ export interface Run {
   /** Dogs guarding (verbs/guard.ts), and whoever's watching. */
   dogs?: Dog[];
   watch?: Watch | null;
+  /** Vehicles the cast drive round (verbs/truck.ts). */
+  loops?: Loop[];
+  /** $ on top of the pay (what was handed in: verbs/heat.ts). */
+  bonus?: number;
 }
+
+/** A vehicle one of the cast drives round part of town: it, its driver (a ped id), the points it
+ *  picks from and the one it's heading for, and when its back doors were shot open (world s). */
+export interface Loop { id: string; vid: number; pid: number; points: { x: number; y: number }[]; goal: { x: number; y: number }; opened: number; noticed: boolean; step: Extract<StoryStep, { do: 'loop' }> }
 
 /** A dog on guard: the vehicle it is, where it guards, who it's after (a ped id), when it last bit. */
 export interface Dog { id: string; vid: number; home: { x: number; y: number }; step: Extract<StoryStep, { do: 'dog' }>; after: number; bitT: number; barked: boolean }

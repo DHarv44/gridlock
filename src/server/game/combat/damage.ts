@@ -8,6 +8,7 @@ import { onAttacked, onNoise } from '../ai/reactions';
 import type { HeldWeapon, Ped, Vehicle } from '../entities';
 import { unseatPed } from '../factory';
 import { crime } from '../systems/wanted';
+import { shotInDoors } from '../systems/cargoDoors';
 import { wearParts } from './parts';
 import type { World } from '../world';
 
@@ -116,13 +117,16 @@ export function damageVehicle(w: World, v: Vehicle, amount: number, attackerId: 
       v.seats.some((s) => s && s !== attackerId && w.peds.get(s)?.player)) return;
   // The dents show the hit in full; the vehicle loses only part of it in health (RULES.vehicleHpTake).
   v.hp -= amount * RULES.vehicleHpTake;
+  // A bullet in a truck's cargo doors isn't felt up in the cab (the driver notices later, or not).
+  let unfelt = false;
   if (from) {
     const side = sideFacing(v, from.x, from.y);
     v.dents[side] += amount;
     wearParts(w, v, amount, side, shot);
+    if (shot && side === 1) { shotInDoors(v); unfelt = !!v.spec.cargoDoors; }
   } else for (let i = 0; i < 4; i++) v.dents[i] += amount / 4;
   const attacker = w.peds.get(attackerId);
-  if (attacker) {
+  if (attacker && !unfelt) {
     for (const sid of v.seats) {
       const occ = sid ? w.peds.get(sid) : undefined;
       if (occ && occ.id !== attackerId) onAttacked(w, occ, attacker);
