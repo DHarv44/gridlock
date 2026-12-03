@@ -4,9 +4,10 @@
 // hold it); still holding it, hold the left button and the power meter beside the board runs up and
 // down; let go of the left to throw. Let go of the right and there's no aim and no throw. Too soft
 // and it drops low, too hard and it flies high. Throw (Space), aiming, starts the meter, again lets go.
-// How much your hand sways, how fast the meter runs: your darts knack (games/barSkill.ts). Millimetres,
+// How much your hand sways (and how settled and predictable its drift), how fast the meter runs: your
+// darts knack (games/barSkill.ts). Whose throw it is: tagged, bannered, your board framed. Millimetres,
 // the bull at (0, 0), +y up the board (games/darts.ts).
-import { dartsMeter, dartsSway, METER_BEST, METER_MM } from '../../shared/games/barSkill';
+import { dartsCalm, dartsMeter, dartsSway, METER_BEST, METER_MM } from '../../shared/games/barSkill';
 import { BOARD, aimFor, shownAgain, target } from '../../shared/games/darts';
 import type { BarMatchView, DartsView } from '../../shared/protocol';
 import { barSound, barSoundsReady } from './barSound';
@@ -78,17 +79,22 @@ export function dartsIdle(): void { dartsUi.v = null; dartsUi.bar = null; dartsU
 export const myThrow = () => { const b = dartsUi.bar; return !!b && !!dartsUi.v && !b.waiting && !b.over && !b.busy && b.turn === b.you && dartsUi.v.darts.length < 3 && !dartsUi.v.bust; };
 /** Seconds the right button's been held (0: not aiming). */
 const heldFor = () => (dartsUi.holding ? (performance.now() - dartsUi.holdAt) / 1000 : 0);
+/** How settled your hand is (your knack): a beginner's wanders, a good player's runs an even loop. */
+const calm = () => (dartsUi.bar?.knack ? dartsCalm(dartsUi.bar.knack) : 0);
 /** Holding the aim tires your arm: the drift widens (up to about double) and quickens (up to 1.6×)
- *  over the first several seconds, with a slight tremor creeping in. */
-const shaky = () => 1 + Math.min(0.9, heldFor() * 0.15);
-const quick = () => 1 + Math.min(0.6, heldFor() * 0.1);
-/** Where the dart would go if you let go now. */
+ *  over the first several seconds, with a slight tremor creeping in; a settled hand tires less. */
+const shaky = () => 1 + Math.min(0.9, heldFor() * 0.15) * (1 - calm() * 0.5);
+const quick = () => (1 + Math.min(0.6, heldFor() * 0.1) * (1 - calm() * 0.5)) * (1 - calm() * 0.3);
+/** Where the dart would go if you let go now: a jumble of drifts, settling with skill into one even
+ *  figure-eight you can learn the rhythm of. */
 function hand(): { x: number; y: number } {
-  const a = dartsUi.aim ?? { x: 0, y: 0 }, p = dartsUi.phase, s = sway() * shaky();
-  const tremor = sway() * 0.25 * Math.min(1, heldFor() / 8);
+  const a = dartsUi.aim ?? { x: 0, y: 0 }, p = dartsUi.phase, s = sway() * shaky(), k = calm();
+  const tremor = sway() * 0.25 * Math.min(1, heldFor() / 8) * (1 - k * 0.8);
+  const wx = Math.sin(p * 1.7) * Math.cos(p * 0.6), wy = Math.sin(p * 2.3 + 1) * 0.8;
+  const ex = Math.sin(p * 1.2), ey = Math.sin(p * 2.4) * 0.5;
   return {
-    x: a.x + s * Math.sin(p * 1.7) * Math.cos(p * 0.6) + tremor * Math.sin(p * 7.3),
-    y: a.y + s * Math.sin(p * 2.3 + 1) * 0.8 + tremor * Math.cos(p * 6.1 + 2),
+    x: a.x + s * ((1 - k) * wx + k * ex) + tremor * Math.sin(p * 7.3),
+    y: a.y + s * ((1 - k) * wy + k * ey) + tremor * Math.cos(p * 6.1 + 2),
   };
 }
 /** Throw (the button, Space, with the right button held to aim): the first press starts the meter,
@@ -176,20 +182,37 @@ function draw(c: HTMLCanvasElement): void {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const b = dartsUi.bar, w = c.width / dpr;
   if (!b) return;
-  g.textBaseline = 'top';
-  [0, 1].forEach((i) => {
-    const up = !b.waiting && !b.over && b.turn === i;
-    g.textAlign = i ? 'right' : 'left';
-    g.fillStyle = up ? '#ffd34f' : 'rgba(255,255,255,0.75)';
-    g.font = '600 14px system-ui, sans-serif';
-    g.fillText(`${up ? '● ' : ''}${b.names[i]}${b.wins[0] + b.wins[1] ? ` · ${b.wins[i]}` : ''}`, i ? w - 12 : 12, 8);
-    if (dartsUi.v) { g.font = '700 22px system-ui, sans-serif'; g.fillText(String(dartsUi.v.left[i]), i ? w - 12 : 12, 26); }
-  });
-  g.textAlign = 'center'; g.font = '13px system-ui, sans-serif'; g.fillStyle = 'rgba(255,255,255,0.9)';
+  turn(g, w, c.height / dpr, b);
+  g.textAlign = 'center'; g.textBaseline = 'top'; g.font = '13px system-ui, sans-serif'; g.fillStyle = 'rgba(255,255,255,0.9)';
   const down = landed(), darts = down.map((d) => d[2]).join('  ');
   const all = dartsUi.v?.darts.length ?? 0;
   g.fillText(b.waiting ? 'Waiting for a challenger' : down.length < all ? darts : darts && all < 3 && !dartsUi.v!.bust ? darts : b.said, w / 2, 9);
   meter(g, w, c.height / dpr, b);
+}
+
+/** Whose throw it is, plain to see: the thrower's name tagged in yellow over their score, a banner
+ *  under the top line, and the board framed in yellow while it's yours. */
+function turn(g: CanvasRenderingContext2D, w: number, h: number, b: BarMatchView): void {
+  const live = !b.waiting && !b.over, mine = live && b.turn === b.you;
+  if (mine) { g.strokeStyle = 'rgba(255,211,79,0.85)'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, w - 3, h - 3); }
+  g.textBaseline = 'top';
+  [0, 1].forEach((i) => {
+    const up = live && b.turn === i, x = i ? w - 12 : 12;
+    const name = `${b.names[i]}${b.wins[0] + b.wins[1] ? ` · ${b.wins[i]}` : ''}`;
+    g.textAlign = i ? 'right' : 'left'; g.font = '600 14px system-ui, sans-serif';
+    if (up) {
+      const tw = g.measureText(name).width;
+      g.fillStyle = '#ffd34f'; g.beginPath(); g.roundRect(i ? x - tw - 8 : x - 4, 4, tw + 12, 21, 4); g.fill();
+      g.fillStyle = '#1a1408';
+    } else g.fillStyle = 'rgba(255,255,255,0.6)';
+    g.fillText(name, i ? x - 2 : x + 2, 8);
+    if (dartsUi.v) { g.font = '700 22px system-ui, sans-serif'; g.fillStyle = up ? '#ffd34f' : 'rgba(255,255,255,0.6)'; g.fillText(String(dartsUi.v.left[i]), x, 30); }
+  });
+  if (!live) return;
+  const thrown = Math.min(3, (dartsUi.v?.darts.length ?? 0) + 1);
+  g.textAlign = 'center'; g.font = '700 17px system-ui, sans-serif';
+  g.fillStyle = mine ? '#ffd34f' : 'rgba(255,255,255,0.85)';
+  g.fillText(mine ? `Your throw · dart ${thrown} of 3` : `${b.names[b.turn]}'s throw`, w / 2, 28);
 }
 
 /** The power meter beside the board (its best band marked), and your darts level under it. */

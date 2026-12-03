@@ -4,6 +4,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 95, date: '2026-12-03', title: 'Truer shuffleboard, clearer darts', items: [
+    'Shuffleboard: no guide line or power bar. Your weight leaves your hand at exactly the speed and angle your hand was moving, then slides on the wax. You can carry it up to your foul line.',
+    'Shuffleboard: the other player\'s weight waits at their end while it\'s their throw.',
+    'Darts: as your darts level rises, your hand drifts in a tighter, slower and more regular loop you can time. Beginners\' hands wander.',
+    'Darts: whose throw it is stands out. The thrower\'s name is marked in yellow, a banner says whose throw it is and which dart, and the board is framed in yellow when it\'s yours.',
+  ] },
   { id: 94, date: '2026-12-03', title: 'A feel for darts and shuffleboard', items: [
     'Darts: the power meter runs slower.',
     'Darts: hold right-click to aim, and keep holding it. Let go and there\'s no aim and no throw. The longer you hold, the more your hand drifts and the quicker it moves.',

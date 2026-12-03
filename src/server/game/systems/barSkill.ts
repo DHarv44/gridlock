@@ -12,7 +12,7 @@ export const XP = { ball: 3, gameWon: 20, gamePlayed: 5, dartPer: 20, checkout: 
 const LEVEL_UP: Record<BarSkill, [string, string]> = {
   pool: ['Pool', 'you read the table further and put more on the ball'],
   darts: ['Darts', 'your hand steadies'],
-  shuffleboard: ['Shuffleboard', 'your touch improves and you read the board further'],
+  shuffleboard: ['Shuffleboard', 'your touch improves'],
 };
 
 /** What `pl` brings to a game now: their level, the best cue or darts on them. */

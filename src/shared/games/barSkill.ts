@@ -5,7 +5,7 @@
 // then the balls' paths after the hit, then off the cushions, one more bounce every two levels) and
 // how much english and draw you can put on; at darts, how much your hand sways, how fast the power
 // meter runs, and how true the dart flies; at shuffleboard, how true the weight slides off your
-// hand, and how far the guide reads (the line down the board, then the knock-ons).
+// hand.
 import { ITEMS } from '../packs';
 
 export type BarSkill = 'pool' | 'darts' | 'shuffleboard';
@@ -48,7 +48,9 @@ export function poolGuide(k: Knack): { after: number; bounces: number } {
 export const poolSpin = (k: Knack) => Math.min(1, 0.45 + 0.035 * (playLevel(k) - 1) + k.spin);
 
 /** Darts: how far your hand drifts as you hold the throw (mm). */
-export const dartsSway = (k: Knack) => Math.max(4, 16 - 1.1 * (playLevel(k) - 1)) * (1 - k.steady);
+export const dartsSway = (k: Knack) => Math.max(3, 16 - 1.4 * (playLevel(k) - 1)) * (1 - k.steady);
+/** Darts: how settled your hand's drift is, 0 (a wandering jumble) to 1 (a slow, even loop you can time). */
+export const dartsCalm = (k: Knack) => Math.min(1, (playLevel(k) - 1) / 9 + k.steady * 0.5);
 /** Darts: the power meter's sweeps a second (up and down is one). */
 export const dartsMeter = (k: Knack) => Math.max(0.3, 0.75 - 0.045 * (playLevel(k) - 1)) * (1 - k.steady * 0.5);
 /** Darts: the scatter on the dart's flight (mm, one standard deviation). */
@@ -60,9 +62,4 @@ export const METER_BEST = 0.7, METER_MM = 90;
 export function shuffleScatter(k: Knack): { power: number; angle: number } {
   const lv = playLevel(k) - 1, f = 1 - k.steady * 0.5;
   return { power: Math.max(0.008, 0.035 - 0.003 * lv) * f, angle: Math.max(0.003, 0.014 - 0.0012 * lv) * f };
-}
-/** Shuffleboard: how far the guide reads: the line down the board (m), and each weight's path after a knock (m). */
-export function shuffleGuide(k: Knack): { reach: number; after: number } {
-  const lv = playLevel(k);
-  return { reach: Math.min(3.6, 0.8 + 0.3 * (lv - 1)), after: lv >= 4 ? Math.min(1.2, 0.15 * (lv - 3)) : 0 };
 }

@@ -14,8 +14,8 @@ export const R = 0.0294;
 /** The lines, measured down the board. */
 export const FOUL = L - 1.2, TWO = L - 0.45, THREE = L - 0.15;
 /** Where a weight sits waiting at your end, how far across you can let it go, and the furthest down
- *  the board your hand carries it (let go by then). */
-export const START_X = 0.12, SPAN_Y = W / 2 - R - 0.02, HAND_X = 0.9;
+ *  the board your hand carries it: your own end's foul line (let go by then). */
+export const START_X = 0.12, SPAN_Y = W / 2 - R - 0.02, HAND_X = 1.2;
 /** How fast the wax slows a weight (m/s²); full power slides this far on an empty board. */
 export const DECEL = 0.8, DMAX = 4.6;
 /** How much of their closing speed two weights keep after a knock. */
