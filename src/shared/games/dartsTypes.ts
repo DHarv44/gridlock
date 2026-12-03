@@ -42,8 +42,8 @@ export interface DartsRules {
   opts: DartsOpt[]; defaults: DartsOpt[];
   /** How many rounds (none: until someone wins). After them, the highest score wins. */
   rounds?: (g: DartsGame) => number;
-  /** Which darts get the slow replay: every bull, treble and double (the default), or only one that
-   *  puts a player out (killer, where doubles are every dart). */
+  /** Which darts get the slow replay (besides the winner): a bull, treble or double that counted (the
+   *  default), or only one that puts a player out (killer, where doubles are every dart). */
   replay?: 'knockout';
   /** Sets the scores up; the opening line. */
   start(g: DartsGame, names: string[], rand: () => number): string;

@@ -4,6 +4,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 100, date: '2026-12-03', title: 'Replays that matter', items: [
+    'Darts: a bull, treble or double only gets the slow-motion replay when it counts in the game you\'re playing. A treble on a dead Cricket number, a bust, a double before you\'re on, or a number that isn\'t this round\'s just lands.',
+    'Darts: the winning dart is always replayed.',
+  ] },
   { id: 99, date: '2026-12-03', title: 'Quicker Killer, shuffleboard fix', items: [
     'Darts: in Killer, only the dart that knocks a player out gets the slow-motion replay. Other doubles land straight away, so the game keeps moving.',
     'Shuffleboard: the board shows up again when you come back to the table after leaving it.',
