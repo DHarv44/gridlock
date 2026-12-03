@@ -1,9 +1,15 @@
-// What changed, newest first: the lobby shows players the entries they haven't seen yet after an
-// update reloads the game (lobby/whatsNew.ts). Every push that changes the game adds one entry at
+// What changed, newest first: the front end lists every update; What's new badges the ones not yet seen after an
+// update reloads the game (front/screens/whatsNew.ts). Every push that changes the game adds one entry at
 // the top, with the next id: a short title and a few plain lines a player would care about.
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 37, date: '2026-12-02', title: 'A new front end', items: [
+    'The menus now sit over Bayhaven itself, filmed from the air at late afternoon. Going into a game is quicker because the city is already built.',
+    'Continue, Games, Multiplayer, Characters and What\'s new, all playable with the keyboard, the mouse or a controller.',
+    'Games are public or private. Public games are listed in Multiplayer, where anyone can join; private ones need the code or an invite link. The host can switch from the pause menu.',
+    'When you start a game you choose its mode, who can join and how many players. Your recent games show who\'s in them right now.',
+  ] },
   { id: 36, date: '2026-12-02', title: 'Says what they’re doing', items: [
     'Inspect a dancer and it says she’s dancing on stage, on the pole, or giving a lap dance, not "On guard". Her customer is getting a lap dance.',
     'Staff say their job: the bartender is tending bar, the bouncer working the door, the clerk working the counter, the salesman waiting on customers.',
