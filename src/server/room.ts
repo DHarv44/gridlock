@@ -7,6 +7,7 @@ import { updateAi, type TraceWalk } from './game/ai/brain';
 import type { Player } from './game/entities';
 import { removeVehicle, unseatPed } from './game/factory';
 import { Missions } from './game/missions/engine';
+import { Story } from './game/story/story';
 import { faceTalk } from './game/systems/faceTalk';
 import { makeItRain } from './game/systems/makeItRain';
 import { updateRainPlay } from './game/systems/rainPlay';
@@ -130,6 +131,7 @@ export class Room {
     this.dispatch = new Dispatch(w);
     this.econ = new Economy(w);
     this.missions = new Missions(w);
+    this.story = new Story(w);
     this.cell = new Cell(w, this.missions);
     this.business = new Business(w, this.econ.owners, this.missions);
     this.econ.business = this.business;
@@ -175,6 +177,8 @@ export class Room {
   /** Players' crews (game/systems/crews.ts). */
   readonly crews: Crews;
   readonly missions: Missions;
+  /** Story missions (game/story). */
+  readonly story: Story;
   readonly cell: Cell;
   readonly business: Business;
   readonly vaults: Vaults;
@@ -282,6 +286,7 @@ export class Room {
     this.storeProfile(pl);
     this.items.forget(pl);
     this.missions.drop(pl);
+    this.story.drop(pl);
     this.crews.gone(pl);
     const p = w.peds.get(pl.pid);
     if (p) {
@@ -368,11 +373,15 @@ export class Room {
         // Dev only: "/job id" starts that job (packs' missions) from where you are.
         const job = process.env.GRIDLOCK_DEV ? /^\/job\s+(\w+)$/.exec(text) : null;
         if (job) { const err = this.missions.devJob(pl, job[1]); if (err) pl.send({ t: 'msg', kind: 'info', text: err } satisfies S2C); break; }
+        // Dev only: "/story id [step]" starts that story mission from where you are (at that step).
+        const story = process.env.GRIDLOCK_DEV ? /^\/story\s+([\w.]+)(?:\s+(\d+))?$/.exec(text) : null;
+        if (story) { const err = this.story.devStart(pl, story[1], Number(story[2] ?? 0)); if (err) pl.send({ t: 'msg', kind: 'info', text: err } satisfies S2C); break; }
         // Dev only: "/wreck" destroys the vehicle nearest you (trying insurance claims).
         if (process.env.GRIDLOCK_DEV && text === '/wreck') { devWreck(this.world, pl); break; }
         if (text) this.world.broadcast({ t: 'msg', kind: 'chat', text: `${pl.name}: ${text}` } satisfies S2C);
         break;
       }
+      case 'storyAck': this.story.ack(pl, Number(msg.id)); break;
       case 'job': {
         const err = this.missions.answer(pl, Number(msg.booth));
         if (err) pl.send({ t: 'msg', kind: 'warn', text: err } satisfies S2C);
@@ -667,6 +676,7 @@ export class Room {
     this.life?.update();
     this.feelings.update();
     this.missions.update();
+    this.story.update();
     if (RULES.cellPhone) this.cell.update();
     this.business.update();
     this.vaults.update();

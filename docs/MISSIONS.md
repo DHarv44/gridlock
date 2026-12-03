@@ -1,0 +1,136 @@
+# Making story missions
+
+How scenes and missions get made, one after another, without touching engine code each time.
+The story itself is in [STORY.md](STORY.md); Act 1's missions are specced in
+[ACT1-MISSIONS.md](ACT1-MISSIONS.md). This is the pipeline that turns a spec into a playable mission.
+
+## The idea
+
+A mission is **content**: one JSON file of steps. The engine has a small set of **verbs**, one file
+each, that run those steps. Writing a mission is writing JSON. A new verb is only built when a
+mission needs something no verb does, and then every later mission gets it too.
+
+- Nouns (who, where, what's said, which van) live in the universe's content.
+- Verbs (spawn someone, play a scene, run a delivery route) live in the engine.
+- The engine never names a character, a place or a mission.
+
+## Where things live
+
+| What | Where |
+| --- | --- |
+| Mission files | `content/story/act1/1.1.json` (one per mission, `act.scene` ids) |
+| Mission list (play order) | `src/universes/bayhaven/story.ts` |
+| Step and mission types | `src/shared/story/types.ts` |
+| Verbs (server) | `src/server/game/story/verbs/` (`talk.ts`, `cast.ts`, `go.ts`, `deliver.ts`, registry in `index.ts`) |
+| Runner (markers, start, steps, pass/fail) | `src/server/game/story/story.ts`, `run.ts` |
+| Panels, scenes, markers (client) | `src/client/story/` (`storyView.ts`, `panels.ts`, `panelArt.ts`, `story.css`) |
+| Cast looks | `src/universes/bayhaven/peds.ts` (one archetype per character, end of the list) |
+| Lint + play-through test | `scripts/story.ts` |
+
+## A mission file
+
+```json
+{
+  "id": "1.1", "title": "Four Minutes", "giver": "Swifty", "color": "#f08a24",
+  "needs": [],
+  "start": { "at": "place:swiftbox", "text": { "from": "Swifty", "body": "..." } },
+  "cast": { "benny": { "arch": "benny", "name": "Kenny Butz", "color": "#1f2f4f" } },
+  "steps": [ { "do": "panels", "panels": [ ... ] }, ... ],
+  "pay": 120
+}
+```
+
+- `needs`: missions passed first. A mission's marker shows once they are.
+- `start.at`: where its marker stands. `start.text`: a phone text sent when the marker appears.
+- `cast`: everyone who speaks or appears. `arch` is their ped archetype, `name` is what their bubbles
+  say (an alias badge counts: Benny is "Kenny Butz" in 1.1).
+- Passed missions are kept with the character (as `story:<id>` in their saved contacts).
+
+### Spots
+
+| Ref | Means |
+| --- | --- |
+| `place:<id>` | the nearest place of that kind (a service or property id from `places.ts`) |
+| `you` | the player who started it |
+| `actor:<id>` | a cast member, once spawned |
+| `vehicle:<id>` | a mission vehicle, once spawned |
+
+### Lines
+
+`["benny", "Rule one, pal..."]`: who (`you` or a cast id) and what. A cast member who isn't spawned
+(Swifty, the app) speaks beside you with their name. `\n` breaks a bubble's line.
+
+## The verbs
+
+| Verb | Does | Waits for |
+| --- | --- | --- |
+| `panels` | full-screen comic panels (art, caption, text) | everyone to read them (click / Space / E, or time) |
+| `scene` | letterbox, camera on `focus` pushed in by `zoom`, the lines as bubbles | everyone to see it through |
+| `say` | bubbles while you play | nothing |
+| `text` | a text to your phone | nothing |
+| `wait` | a pause, `s` seconds | the time |
+| `spawn` | puts a cast member on the pavement at a spot | nothing |
+| `vehicle` | parks a mission vehicle at the kerb near a spot | nothing |
+| `board` | get in the vehicle (yours to drive); `riders` get in beside you | you in it |
+| `go` | get to a spot, on foot or `driving` and stopped | you there |
+| `deliver` | a route of `drops` homes (`upstairs` of them in a flat): park, take the box from the back, carry it to the door; `arrive` / `say` lines per drop | the last box at its door |
+| `dismiss` | cast members go about their business | nothing |
+
+`objective` (on `board`, `go`) is the line in the job panel. Steps with no objective clear it.
+
+Panel art names: `phone`, `clock`, `confetti`, `screen`, `badge`, `box`. Each is a generic drawing in
+the mission's colour; the caption and text say what it's about. New drawings go in `panelArt.ts`.
+
+## Making the next one: the loop
+
+1. **Spec**: the mission's entry in `ACT1-MISSIONS.md` (scene, play, goes wrong, fails, lines,
+   teaches, opens). Agreed with the user before writing it.
+2. **Gap check**: walk the spec against the verb table. Anything no verb does becomes a verb to build
+   first, as its own small change (one file in `verbs/`, its type in `types.ts`, a line in the lint).
+3. **Cast**: anyone new gets a ped archetype (one fixed look, appended at the end of `PEDS`), then
+   their proper model and profile image (see Characters below).
+4. **Write the JSON**: steps in order, lines in the cast's voices (STORY.md has who they are). Add it to
+   `story.ts`.
+5. **Lint + play-through**: `npx tsx scripts/story.ts` lints every mission (verbs, cast, vehicles,
+   spots, panel art, needs) and plays the missions it knows how to drive. Each new mission adds its
+   own play-through block there.
+6. **Play it**: `npm run dev`, then in chat `/story 1.1` (or `/story 1.1 6` to start at step 6: the
+   cast and vehicles before it are put out, the board is done for you). Watch the scenes, read the
+   bubbles out loud for rhythm, fix the JSON, `/story` again. JSON edits need a server restart.
+7. **Ship**: changelog entry, commit, push.
+
+One mission per change. A mission that needs a new verb is two changes: the verb (with its test),
+then the mission.
+
+## Cadence
+
+- Write specs a few missions ahead; build one at a time.
+- Each new verb pays for itself across the act: build the general one (`deliver`, not "the Swiftbox
+  route"), with options rather than a second verb.
+- Verbs Act 1 still needs, roughly in the order its missions want them: `follow` (tail someone),
+  `chase` (catch or lose someone), `steal` (a marked vehicle), `drop` (a vehicle at a spot, e.g. the
+  chop shop), `fight` (a set-piece brawl), `escape` (lose your wanted level), `timer` (a step with a
+  clock), `choose` (a two-way choice in a scene), `pickup` / `handoff` (a package between people).
+
+## Characters
+
+Every named character gets, in this order:
+
+1. A ped archetype with their fixed look (placeholder until the model lands).
+2. A proper model (Blender pipeline), the same proportions as everyone else.
+3. A profile image (their phone contact and bubble portrait).
+
+Benny's archetype is in; his model (the bucket hat is not a hat shape the ped builder has yet) and
+portrait are still to make.
+
+## Voice (later)
+
+Lines are bubbles only for now, timed by length. When voices come, each line gets a clip id and the
+bubble waits for the clip instead of the timer (the talk bubbles already work that way for phone
+calls). Nothing in the mission files has to change except adding the clip ids.
+
+## Multiplayer
+
+Whoever walks into the marker hosts it; other players within 30 m who haven't passed it are in it
+too. Panels and scenes wait for all of them (or time out). Everyone in it is paid and has it marked
+passed. The host leaving or dying fails it; anyone else dropping out leaves it running.

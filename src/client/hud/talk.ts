@@ -5,13 +5,14 @@
 // comes in during another waits its turn.
 import * as THREE from 'three';
 import { CALLERS, CALLS, type CallSituation, DEFAULT_VOICE, FACTIONS, GANG_CALLERS, genderOf, PLAYER_LINES, PLAYER_SAYS, type PlayerSituation, YOU, youLineId } from '../../shared/packs';
-import type { S2C, TalkVia } from '../../shared/protocol';
+import type { S2C, StoryBubble, TalkVia } from '../../shared/protocol';
 import type { Line } from '../audio/phoneVoice';
 import type { Sound } from '../audio/sound';
 import { clipOf } from '../audio/voiceClips';
 
-/** One bubble: a voiced line (`id` names its clip): the caller's, or yours (`who` empty). */
-interface Step { who: string; text: string; id?: string }
+/** One bubble: a voiced line (`id` names its clip): the caller's, or yours (`who` empty). A story
+ *  line (client/story) names who says it, hangs over their ped and has their colour. */
+interface Step { who: string; text: string; id?: string; name?: string; color?: string; ped?: number }
 type TalkMsg = Extract<S2C, { t: 'talk' }>;
 
 /** Bubble text: escaped, with a line's breaks kept (a blank line shows as one break). */
@@ -29,7 +30,7 @@ function colorOf(who: string): string {
 const BOLT = '<svg class="tb-bolt" viewBox="0 0 40 46" aria-hidden="true"><path d="M13 0 L30 0 L21 13 L29 14 L13 29 L19 30 L0 46 L7 27 L1 26 L11 12 L5 11 Z"/></svg>';
 
 /** An exchange waiting to play: how it reaches you, and face to face whose ped is speaking. */
-interface Exchange { via: TalkVia; ped: number; steps: Step[] }
+interface Exchange { via: TalkVia; ped: number; steps: Step[]; done?: () => void }
 
 export class Talk {
   private root = document.createElement('div');
@@ -93,6 +94,27 @@ export class Talk {
     if (!this.busy) void this.run();
   }
 
+  /** Story lines (client/story): in person, each over whoever says it (ped 0: beside you), unvoiced
+   *  for now. Resolves once they've all been said. */
+  say(lines: StoryBubble[]): Promise<void> {
+    if (!lines.length) return Promise.resolve();
+    return new Promise((done) => {
+      const steps = lines.map(([name, text, ped, color]): Step => ({ who: name ? 'story' : '', name, text, ped, color }));
+      this.queue.push({ via: 'face', ped: 0, steps, done });
+      if (!this.busy) void this.run();
+    });
+  }
+
+  /** Skips to the next bubble (a click or a key through a story scene). */
+  next(): void { this.skip?.(); }
+  private skip: (() => void) | null = null;
+  private pause(s: number): Promise<void> {
+    return new Promise((r) => {
+      const t = setTimeout(() => { this.skip = null; r(); }, s * 1000);
+      this.skip = () => { clearTimeout(t); this.skip = null; r(); };
+    });
+  }
+
   private async run(): Promise<void> {
     this.busy = true;
     while (this.queue.length) {
@@ -102,14 +124,15 @@ export class Talk {
       this.onLine(call.steps.find((s) => s.who)?.who ?? null, call.via);
       for (const s of call.steps) {
         const face = call.via === 'face';
-        this.speaker = face && s.who ? call.ped : 0;
-        this.show(s, face ? this.pedColor(call.ped) : null);
+        this.speaker = face && s.who ? s.ped ?? call.ped : 0;
+        this.show(s, face ? s.color ?? this.pedColor(call.ped) : null);
         // The caller comes down the line; you're speaking where you stand, as is anyone in person.
         const spoke = await this.sound.line(s.id ? clipOf(s.id) : undefined, s.who && !face ? call.via as Line : 'local');
         if (this.cut) break;
-        await sleep(spoke > 0 ? 0.45 : readTime(s.text));
+        await this.pause(spoke > 0 ? 0.45 : readTime(s.text));
         if (this.cut) break;
       }
+      call.done?.();
       this.current = null;
       this.cut = false;
       this.hide();
@@ -121,7 +144,7 @@ export class Talk {
 
   /** `face`: said in person (a plain tail, over them), in their side's colour; null on the phone. */
   private show(s: Step, face: string | null): void {
-    const name = s.who ? CALLERS.find((c) => c.id === s.who)?.name ?? s.who : '';
+    const name = s.name ?? (s.who ? CALLERS.find((c) => c.id === s.who)?.name ?? s.who : '');
     this.root.innerHTML = !s.who
       ? `<div class="tb tb-you"><span>${esc(s.text)}</span></div>`
       : face !== null

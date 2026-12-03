@@ -1,6 +1,6 @@
 // Characters live in the players' browsers (local storage) and come along when they join. The
 // server only checks what it's handed is sane before playing it, and sends progress back.
-import { CALLERS, type CharacterLast, type CharacterProgress, type CharacterSave, CRIMES, cleanLook, cleanName, FRIENDS, GANGS, MENTOR_REMINDER_DISMISSED, PALETTE, UNIVERSE, VEHICLES } from '../shared/packs';
+import { CALLERS, type CharacterLast, type CharacterProgress, type CharacterSave, CRIMES, cleanLook, cleanName, FRIENDS, GANGS, MENTOR_REMINDER_DISMISSED, PALETTE, STORY, UNIVERSE, VEHICLES } from '../shared/packs';
 import { MAP_SIZE } from '../shared/world/cityTypes';
 import { recoverCrapsWallet } from './persist';
 import type { Player } from './game/entities';
@@ -59,6 +59,7 @@ function cardContact(id: string): boolean {
   const [kind, who] = id.split(':');
   if (kind === 'friend' || kind === 'sore') return FRIENDS.some((f) => f.id === who);
   if (kind === 'game' || kind === 'invite') return GANGS.includes(who);
+  if (kind === 'story') return STORY.some((m) => m.id === who); // story missions passed (game/story)
   return isDancerContact(id);
 }
 

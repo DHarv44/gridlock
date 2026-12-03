@@ -1,0 +1,199 @@
+// The story (docs/MISSIONS.md): markers for the missions each player can start, a mission started by
+// walking (or pulling up) into its marker with whoever's close by, its steps run one after another by
+// the verbs (story/verbs), and the end: passed (kept with the character, paid) or failed.
+import { STORY } from '../../../shared/packs';
+import { type MissionInfo, Mode, type S2C } from '../../../shared/protocol';
+import type { StoryMarker, StoryMission } from '../../../shared/story/types';
+import { setTask } from '../ai/tasks';
+import { textTo } from '../missions/cell';
+import type { Player } from '../entities';
+import { seatPed } from '../factory';
+import type { World } from '../world';
+import { actorPed, hostPed, type Run, runVehicle, spotOf } from './run';
+import { startStep, tickStep } from './verbs';
+
+/** Markers are refreshed every this many ticks; you start one this close on foot (m), or stopped in
+ *  a vehicle; other players this close when it starts are in on it. */
+const MARK_EVERY = 15, START_FOOT = 2.5, START_CAR = 6, JOIN = 30;
+
+const passed = (pl: Player, id: string) => pl.met.has(`story:${id}`);
+const busy = (pl: Player) => !!pl.storyRun || !!pl.mission;
+
+export class Story {
+  private ticks = 0;
+  /** What each player was last sent (their markers, as a key), and where those markers are. */
+  private marks = new Map<number, { key: string; at: { m: StoryMission; x: number; y: number }[] }>();
+  /** Start texts sent (owner key + mission): once a session. */
+  private texted = new Set<string>();
+
+  constructor(private w: World) {}
+
+  /** The missions this player can start now. */
+  open(pl: Player): StoryMission[] {
+    return STORY.filter((m) => !passed(pl, m.id) && m.needs.every((n) => passed(pl, n)));
+  }
+
+  update(): void {
+    this.ticks++;
+    for (const pl of this.w.players.values()) {
+      const run = pl.storyRun;
+      if (run) { if (run.host === pl) this.step(run); continue; }
+      if (this.ticks % MARK_EVERY === pl.id % MARK_EVERY) this.markers(pl);
+      this.reach(pl);
+    }
+  }
+
+  private markers(pl: Player): void {
+    const w = this.w, list = pl.mission ? [] : this.open(pl);
+    const at = list.flatMap((m) => { const s = spotOf(w, pl, m.start.at); return s ? [{ m, x: s.x, y: s.y }] : []; });
+    const markers: StoryMarker[] = at.map(({ m, x, y }) => [m.id, m.title, m.giver, m.color, Math.round(x * 10) / 10, Math.round(y * 10) / 10]);
+    const key = JSON.stringify(markers);
+    for (const { m } of at) {
+      const k = `${pl.ownerKey}|${m.id}`;
+      if (m.start.text && !this.texted.has(k)) { this.texted.add(k); textTo(pl, m.start.text.from, m.start.text.body); }
+    }
+    if (this.marks.get(pl.id)?.key === key) { this.marks.get(pl.id)!.at = at; return; }
+    this.marks.set(pl.id, { key, at });
+    pl.send({ t: 'story', markers } satisfies S2C);
+  }
+
+  /** Walked into a marker (or pulled up on it): it starts. */
+  private reach(pl: Player): void {
+    const w = this.w, me = w.peds.get(pl.pid), marks = this.marks.get(pl.id);
+    if (!me || me.dead || !marks?.at.length || pl.mission || pl.mode === Mode.Busted) return;
+    const p = w.pedPos(me), v = w.vehicles.get(me.vehicle);
+    if (v && Math.hypot(v.body.vx, v.body.vy) > 1) return;
+    const r = v ? START_CAR : START_FOOT;
+    const hit = marks.at.find(({ x, y }) => Math.hypot(p.x - x, p.y - y) <= r);
+    if (hit) this.begin(pl, hit.m);
+  }
+
+  private begin(pl: Player, mission: StoryMission, from = 0): void {
+    const w = this.w, me = w.peds.get(pl.pid);
+    if (!me) return;
+    const at = w.pedPos(me);
+    const others = [...w.players.values()].filter((o) => {
+      if (o === pl || busy(o) || passed(o, mission.id)) return false;
+      const q = w.peds.get(o.pid);
+      if (!q || q.dead) return false;
+      const qp = w.pedPos(q);
+      return Math.hypot(qp.x - at.x, qp.y - at.y) <= JOIN;
+    });
+    const run: Run = {
+      mission, host: pl, members: [pl, ...others], step: from, s: {}, actors: new Map(), vehicles: new Map(), spawned: [],
+      objective: '', point: null, ack: null, sent: '',
+    };
+    for (const m of run.members) { m.storyRun = run; this.marks.delete(m.id); m.send({ t: 'story', markers: [] } satisfies S2C); }
+    this.send(run, true);
+    if (from) this.skipTo(run, from);
+    startStep(w, run, mission.steps[run.step]);
+  }
+
+  /** Dev: starting part way in, the steps before it that set the stage are done at once (cast and
+   *  vehicles put out, the vehicle boarded, the cast let go); the rest are skipped. */
+  private skipTo(run: Run, k: number): void {
+    const w = this.w;
+    for (const step of run.mission.steps.slice(0, k)) {
+      if (step.do === 'spawn' || step.do === 'vehicle' || step.do === 'dismiss') startStep(w, run, step);
+      else if (step.do === 'board') {
+        const v = runVehicle(w, run, step.vehicle), me = hostPed(w, run);
+        if (!v || !me) continue;
+        v.authorizedDriver = me.id;
+        if (me.vehicle !== v.id) seatPed(w, me, v, 0);
+        startStep(w, run, step);
+        tickStep(w, run, step);
+      }
+    }
+    run.s = {};
+  }
+
+  private step(run: Run): void {
+    const w = this.w, me = hostPed(w, run);
+    if (!me || me.dead || run.host.mode === Mode.Busted) { this.end(run, false, me?.dead ? 'You died.' : 'Busted.'); return; }
+    // Anyone else in on it who dies or is busted is out of it.
+    for (const m of run.members.slice(1)) {
+      const p = w.peds.get(m.pid);
+      if (!p || p.dead || m.mode === Mode.Busted) this.leaveRun(run, m);
+    }
+    // Several steps can be done in a tick (putting the cast out, a text): on until one runs.
+    for (let n = 0; n < 16 && !run.failed; n++) {
+      const step = run.mission.steps[run.step];
+      if (!step || tickStep(w, run, step) !== 'done') break;
+      run.step++;
+      run.s = {};
+      const next = run.mission.steps[run.step];
+      if (!next) { this.end(run, true); return; }
+      startStep(w, run, next);
+    }
+    if (run.failed) { this.end(run, false, run.failed); return; }
+    this.send(run);
+  }
+
+  private info(run: Run): MissionInfo {
+    return { title: run.mission.title, giver: '', brief: '', objective: run.objective, ends: 0, who: run.mission.giver, color: run.mission.color };
+  }
+
+  private send(run: Run, force = false): void {
+    const key = run.objective;
+    if (!force && key === run.sent) return;
+    run.sent = key;
+    const m = this.info(run);
+    for (const pl of run.members) pl.send({ t: 'mission', m } satisfies S2C);
+  }
+
+  /** Someone drops out of a run that goes on without them. */
+  private leaveRun(run: Run, pl: Player): void {
+    run.members = run.members.filter((m) => m !== pl);
+    run.ack?.waiting.delete(pl.id);
+    pl.storyRun = undefined;
+    const p = this.w.peds.get(pl.pid);
+    if (p) p.carrying = false;
+    pl.send({ t: 'mission', m: null } satisfies S2C);
+  }
+
+  private end(run: Run, ok: boolean, why = ''): void {
+    const w = this.w, m = run.mission;
+    for (const pl of run.members) {
+      pl.storyRun = undefined;
+      const p = w.peds.get(pl.pid);
+      if (p) p.carrying = false;
+      if (ok) {
+        pl.met.add(`story:${m.id}`);
+        if (m.pay) { w.earn(pl, m.pay); w.notify('money', `+$${m.pay.toLocaleString('en-US')} · ${m.title}`, pl); }
+      } else if (why) w.notify('warn', why, pl);
+      pl.send({ t: 'mission', m: null, result: ok ? 'passed' : 'failed' } satisfies S2C);
+      this.marks.delete(pl.id);
+    }
+    // Let go of everything it put out: the cast wander off, the vehicles are left where they are.
+    for (const id of run.actors.keys()) {
+      const p = actorPed(w, run, id);
+      if (!p || p.dead) continue;
+      p.persistent = false;
+      if (!p.vehicle) setTask(p, 'wander');
+    }
+    for (const id of run.vehicles.keys()) { const v = runVehicle(w, run, id); if (v) v.persistent = false; }
+  }
+
+  /** A player's seen the panels or scene they were sent. */
+  ack(pl: Player, id: number): void {
+    const run = pl.storyRun;
+    if (run?.ack?.id === id) run.ack.waiting.delete(pl.id);
+  }
+
+  /** A player leaves the room: the run they host ends; one they're in goes on without them. */
+  drop(pl: Player): void {
+    const run = pl.storyRun;
+    if (run) { if (run.host === pl) this.end(run, false); else this.leaveRun(run, pl); }
+    this.marks.delete(pl.id);
+  }
+
+  /** Dev only ("/story id [step]"): starts a mission from where you stand (at that step). */
+  devStart(pl: Player, id: string, from = 0): string | null {
+    const m = STORY.find((s) => s.id === id);
+    if (!m) return `No story mission "${id}".`;
+    if (pl.mission) return 'Finish the job you have first.';
+    if (pl.storyRun) this.drop(pl);
+    this.begin(pl, m, Math.max(0, Math.min(m.steps.length - 1, from)));
+    return null;
+  }
+}

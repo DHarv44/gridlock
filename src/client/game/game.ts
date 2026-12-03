@@ -34,6 +34,7 @@ import { Phone } from '../hud/phone';
 import { InventoryScreen } from '../hud/inventory/screen';
 import { digitWeapon } from '../hud/inventory/view';
 import { Talk } from '../hud/talk';
+import { StoryView } from '../story/storyView';
 import { Crosshair, zoomFloor } from '../hud/crosshair';
 import { PaintGarage } from '../hud/paintGarage';
 import { cleanVoice, RULES, SERVICES, VEHICLES, ZONES } from '../../shared/packs';
@@ -125,6 +126,8 @@ export class Game {
   private objectivePointer: ObjectivePointer;
   private phone: Phone;
   private talk: Talk;
+  /** Story missions: markers, panels, scenes (client/story). */
+  private story: StoryView;
   private faceTalk: FaceTalk;
   private seats: SeatPrompt;
   private weather: WeatherView;
@@ -213,6 +216,10 @@ export class Game {
     this.phone = new Phone(this.hud.root);
     this.talk = new Talk(this.hud.root, this.sound);
     this.faceTalk = new FaceTalk(this.store, this.talk);
+    this.story = new StoryView(this.stage.scene, this.hud.root, this.talk, (m) => conn.send(m), (id) => {
+      const e = this.store.all.get(id);
+      return e ? { x: e.x, y: e.y } : null;
+    });
     this.seats = new SeatPrompt(city, this.store);
     this.weather = new WeatherView(this.stage.scene);
     this.crosshair = new Crosshair(this.hud.root);
@@ -440,6 +447,7 @@ export class Game {
 
   private onMessage(m: S2C): void {
     if (m.t === 'talk') { this.talk.play(m); return; }
+    if (this.story.onMessage(m)) return;
     // No cell phone in this pack: texts are just notices.
     if (m.t === 'text' && !RULES.cellPhone) { this.hud.notify(`${m.from}: ${m.body}`, 'info'); return; }
     if (this.jobs.onMessage(m) || this.phone.onMessage(m)) return;
@@ -595,7 +603,13 @@ export class Game {
     this.water.fade.follow(up?.x ?? 0, up?.y ?? 0, riding?.movement === 'boat' ? riding.length : 0);
     this.railway.fade?.update(up?.x ?? 0, up?.y ?? 0, upH + (own?.alt ?? 0), up?.f === 0);
     playerFade.update(up?.x ?? 0, up?.y ?? 0, upH + (own?.alt ?? 0), !!own, !!own?.vid, dt);
-    if (own && disp && up) {
+    const shot = this.story.focus();
+    if (own && disp && up && shot) {
+      // A story scene: on whoever's talking, pushed in (client/story).
+      const g = groundOf(shot.x, shot.y);
+      this.cam.update(dt, g.x, g.y, 0, 0, own.alt + upH, g.x, g.y, false, true, 1 / shot.zoom, true);
+      this.sound.listenerX = disp.x; this.sound.listenerY = disp.y; this.sound.listenerZ = upH;
+    } else if (own && disp && up) {
       // GTA2: centred on you on foot; leads along travel in vehicles.
       this.cam.update(dt, disp.x, disp.y, own.vx, own.vy, own.alt + upH, disp.x, disp.y, !!own.vid, this.input.scoped, zoomFloor(this.input), this.touch.active);
       this.sound.listenerX = disp.x; this.sound.listenerY = disp.y; this.sound.listenerZ = upH;
@@ -638,6 +652,7 @@ export class Game {
     this.fixtures.update(dt);
     this.water.update(dt);
     this.jobs.update(dt, this.you, disp, this.fx.glow, night, this.store.serverNow(), this.players.find((p) => p.id === this.myId), this.sound);
+    this.story.update(dt, this.fx.glow);
     nearestSiren(this.store, disp, this.sound);
     nearestVendor(this.store, disp, this.vendorMusic);
     ownEngine(this.store, this.you && this.you.mode !== Mode.Dead ? own : null, this.sound, dt);
@@ -756,7 +771,7 @@ export class Game {
     job.update(you.mt ? { x: you.mt[0], y: you.mt[1] } : null, disp);
     const marks = this.waypointMarks(wp, disp, you.vid);
     // Job blips, a red marker on any of your businesses a gang is leaning on, and (tag) whoever's it.
-    const blips = [...this.jobs.blips(you), ...(this.profile.trouble ?? []).map(([id]) => {
+    const blips = [...this.jobs.blips(you), ...this.story.blips(), ...(this.profile.trouble ?? []).map(([id]) => {
       const p = this.map.city.properties[id];
       return { x: p.x, y: p.y, color: '#ff3b30', shape: 'star' as const };
     })];

@@ -91,6 +91,8 @@ export interface Ped {
   resident?: import('./census').Resident;
   /** Players: the seat they've sat down on (systems/seating.ts). */
   sitAt?: import('../../shared/world/interiors').Spot;
+  /** Holding a box in both arms (a story delivery: game/story/verbs/deliver.ts). */
+  carrying?: boolean;
   aim: number;
   cash: number;
   vehicle: number; seat: number;
@@ -269,6 +271,8 @@ export interface Player {
   respect: Record<string, number>;
   /** Callers who've introduced themselves (packs/calls.ts; saved with the character). */
   met: Set<string>;
+  /** The story mission being played (game/story; those passed are kept in `met` as "story:<id>"). */
+  storyRun?: import('./story/run').Run;
   /** Their map waypoint, shared with whoever rides with them. */
   waypoint?: [number, number] | null;
   /** The vehicle they were last told the radio of (radio sync, room.ts). */

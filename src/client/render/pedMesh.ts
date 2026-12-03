@@ -10,7 +10,7 @@ import { WORLD } from '../../shared/world/worldSpec';
 import { handOf, POLE_L, POLE_R, reach, relax, SHOULDER_L, SHOULDER_R, UPPER } from './armIk';
 import { weaponGlb } from './models';
 import { box, dressOf, KNEE, piecesOf } from './pedDress';
-import { dancing, lapDancing, poleDancing, sitting } from './pedPoses';
+import { carrying, dancing, holdBox, lapDancing, poleDancing, sitting } from './pedPoses';
 import { weaponModel } from './weaponMesh';
 import { type HoldInfo, holdInfo, makePose, type Pose, weaponPose } from './weaponPose';
 
@@ -69,6 +69,8 @@ export interface PedView {
   pose?: Pose;
   /** On the back: a weapon's pack (the flamethrower's fuel tanks), when it has one. */
   pack: THREE.Group;
+  /** A box held in both arms (pose 'carry', render/pedPoses.ts), once one has been. */
+  crate?: THREE.Mesh;
   weapon: number;
   phase: number;
   deadT: number;
@@ -282,9 +284,10 @@ function punch(v: PedView, u: number): void {
 
 /** Poses the ped for this frame. speed in m/s. */
 export function animatePed(v: PedView, dt: number, speed: number, aiming: boolean, down: boolean, dead: boolean, busy: boolean, hands = false,
-  pose: 'dance' | 'pole' | 'sit' | 'lap' | null = null): void {
+  pose: 'dance' | 'pole' | 'sit' | 'lap' | 'carry' | null = null): void {
   const b = v.body;
   relax(v.armL, v.foreL); relax(v.armR, v.foreR);
+  holdBox(v, pose === 'carry' && !dead && !down, S);
   if (dead || down) {
     v.deadT = Math.min(1, v.deadT + dt * 5);
     b.rotation.set(0, 0, -Math.PI / 2 * v.deadT);
@@ -312,6 +315,7 @@ export function animatePed(v: PedView, dt: number, speed: number, aiming: boolea
   // Arms swing with the stride, each elbow bending more as it comes forward.
   v.armL.rotation.z = -s; v.armR.rotation.z = s;
   v.foreL.rotation.z = 0.12 + Math.max(0, -s) * 0.6; v.foreR.rotation.z = 0.12 + Math.max(0, s) * 0.6;
+  if (pose === 'carry') { gunInHand(v, 0); carrying(v); return; }
   if (pose) {
     gunInHand(v, 0);
     if (pose === 'dance') dancing(v, dt); else if (pose === 'pole') poleDancing(v, dt, S); else if (pose === 'lap') lapDancing(v, dt); else sitting(v);

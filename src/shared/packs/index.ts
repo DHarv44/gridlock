@@ -31,6 +31,8 @@ export const SERVICES: ServiceSpec[] = [];
 export const PROPERTIES: PropertySpec[] = [];
 export const INTERIOR_PLANS: Partial<Record<InteriorLayout, InteriorPlan>> = {};
 export const MISSIONS: MissionSpec[] = [];
+/** The story's missions (shared/story/types.ts). */
+export const STORY: import('../story/types').StoryMission[] = [];
 export const MODES: GameMode[] = [];
 export const MARK_NAMES: string[] = [];
 export const WANTED: WantedLevel[] = [];
@@ -123,6 +125,7 @@ export function installUniverse(u: Universe): void {
   refill(TABLES, u.tables ?? []); refill(VENUES, u.venues ?? []); refill(FRIENDS, u.friends ?? []);
   refill(PROFESSIONS, u.professions ?? []); refill(CARS_BY_MEANS, u.carsByMeans ?? []); refill(FIRMS, u.firms ?? []);
   refill(ITEMS, u.items ?? []);
+  refill(STORY, u.story ?? []);
   reindex(INDEX.item, ITEMS, 'item');
   reindex(INDEX.weapon, WEAPONS, 'weapon'); reindex(INDEX.vehicle, VEHICLES, 'vehicle'); reindex(INDEX.ped, PEDS, 'ped');
   reindex(INDEX.zone, ZONES, 'zone'); reindex(INDEX.faction, FACTIONS, 'faction'); reindex(INDEX.service, SERVICES, 'service');

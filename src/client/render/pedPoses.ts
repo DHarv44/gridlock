@@ -4,6 +4,7 @@
 // one into the next over its last BLEND seconds (never back to standing still between them); each
 // dancer starts somewhere different in the set, so a stage never moves in step, though everyone
 // keeps the same beat.
+import * as THREE from 'three';
 import { FLOOR, LAP, type Move, POLE } from './danceMoves';
 import type { PedView } from './pedMesh';
 
@@ -67,6 +68,29 @@ export function poleDancing(v: PedView, dt: number, s: number): void { perform(v
 /** How far the body comes down to sit (m): the hips onto a seat's cushion (world/seats.ts SEAT_H),
  *  for a figure drawn larger than life. */
 export const SIT_DROP = 0.7;
+
+const crateGeo = new THREE.BoxGeometry(0.46, 0.36, 0.52);
+const crateMat = new THREE.MeshLambertMaterial({ color: '#c89a5b' });
+
+/** A cardboard box held in both arms (shown while carrying, `s` the ped's scale), made the first
+ *  time it's wanted. */
+export function holdBox(v: PedView, on: boolean, s: number): void {
+  if (!on) { if (v.crate) v.crate.visible = false; return; }
+  if (!v.crate) {
+    v.crate = new THREE.Mesh(crateGeo, crateMat);
+    v.crate.castShadow = true;
+    v.crate.scale.setScalar(s);
+    v.crate.position.set(0.4 * s, 1.02 * s, 0);
+    v.body.add(v.crate);
+  }
+  v.crate.visible = true;
+}
+
+/** Carrying a box: both arms out in front, hands under it, elbows bent up (the legs walk on). */
+export function carrying(v: PedView): void {
+  v.armL.rotation.set(-0.18, 0, 1.0); v.armR.rotation.set(0.18, 0, 1.0);
+  v.foreL.rotation.z = v.foreR.rotation.z = 0.75;
+}
 
 /** Sat down (on a chair, a couch, a stool): the hips on the seat, thighs level out in front, the
  *  shins down to the floor, hands on the knees. */

@@ -143,4 +143,8 @@ export const PEDS: PedArchetype[] = [
     look: { skin: SKIN, top: ['#f2f2ee'], bottom: ['#25324a'] } },
   { ...base, id: 'firefighter', name: 'Firefighter', behaviour: 'firefighter', faction: 'services', courage: 0.5, hp: 140, armor: 40, cash: [10, 60],
     look: { skin: SKIN, top: ['#c9a227'], bottom: ['#3a3a3a'], hat: ['#c62a22'], hatChance: 1, build: 1.1 } },
+  // The story's cast (docs/ACT1.md, content/story): one look each, always the same.
+  // Benny: the Swiftbox navy polo, khakis, and the faded bucket hat he never takes off.
+  { ...base, id: 'benny', name: 'Benny', behaviour: 'civilian', faction: 'civ', courage: 0.3, cash: [5, 40],
+    look: { skin: ['#e8b98f'], top: ['#1f2f4f'], bottom: ['#8a7a5a'], hat: ['#b8a27a'], hatChance: 1, build: 1.08 } },
 ];

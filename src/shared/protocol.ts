@@ -1,11 +1,16 @@
 // Wire protocol (JSON over WebSocket). Hot-path messages use compact arrays.
 import type { CharacterProgress, CharacterSave, CharLook } from './packs/characters';
 import type { RoomSettings } from './roomSettings';
+import type { StoryMarker, StoryPanel } from './story/types';
+
+/** A story bubble: who's named on it ('' you), what they say, the ped it hangs over (0: beside
+ *  you), and their colour. */
+export type StoryBubble = [name: string, text: string, ped: number, color: string];
 
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 39;
+export const PROTOCOL_VERSION = 40;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
 export const FULL_SNAP_EVERY = 30;
 
@@ -60,6 +65,8 @@ export type C2S =
   /** The host changes server settings (the lobby passes only the host's on to the room). */
   | { t: 'settings'; settings: Partial<RoomSettings> }
   | { t: 'job'; booth: number }
+  /** Story (server game/story): you've finished seeing panels or a scene (`id` from storyPlay). */
+  | { t: 'storyAck'; id: number }
   | { t: 'buy'; kind: BuyKind; id: string; place: number }
   | { t: 'chat'; text: string }
   | { t: 'call'; accept: boolean }        // answer / decline the call that's ringing
@@ -117,8 +124,9 @@ export const WORN_PACK = 1024;
 
 /** `roof`: up on a roof (body.alt), drawn at the roof's height under them. `pole`: dancing on a
  *  pole (packs PostPose). */
-/** `lap`: a dancer giving someone a lap dance (server systems/lapDances.ts). */
-export const PF = { dead: 1, fast: 2, aim: 4, burning: 8, down: 16, player: 32, busy: 64, jump: 128, hands: 256, dance: 512, sit: 1024, roof: 2048, pole: 4096, lap: 8192 } as const;
+/** `lap`: a dancer giving someone a lap dance (server systems/lapDances.ts). `carry`: a box held in
+ *  both arms (a story delivery: server game/story/verbs/deliver.ts). */
+export const PF = { dead: 1, fast: 2, aim: 4, burning: 8, down: 16, player: 32, busy: 64, jump: 128, hands: 256, dance: 512, sit: 1024, roof: 2048, pole: 4096, lap: 8192, carry: 16384 } as const;
 /** `rearing` / `lame`: a mount spooked up on its hind legs, or hurt to a limp (systems/mounts.ts). */
 /** `burnout`: gas and handbrake together, wheels spinning on the spot (sim/physics.ts burningOut). */
 export const VF = { siren: 1, wreck: 2, burning: 4, brake: 8, lights: 16, driven: 32, smoke: 64, reverse: 128, rearing: 256, lame: 512, burnout: 1024, liftFront: 2048, liftRear: 4096, tune: 8192, tyreFire: 16384, rims: 32768, steam: 65536 } as const;
@@ -175,6 +183,9 @@ export interface MissionInfo {
   objective: string;       // what to do right now
   ends: number;            // server time (ms) the job runs out, 0 = no limit
   progress?: string;       // e.g. "5 / 12"
+  /** A story mission's giver as the panel shows them, and their colour (giver is '' then). */
+  who?: string;
+  color?: string;
 }
 
 export interface PlayerInfo {
@@ -256,6 +267,13 @@ export type S2C =
    *  index], played in order; `via` sets how it sounds (a payphone's line, or a cell's), or
    *  `face`: in person with `ped`, whose bubbles are drawn over them (systems/faceTalk.ts). */
   | { t: 'talk'; via: TalkVia; parts: [string, string, number][]; ped?: number }
+  /** Story (server game/story, shared/story/types.ts): the missions you can start, where. */
+  | { t: 'story'; markers: StoryMarker[] }
+  /** Story: comic panels, or a scene (letterbox, the camera on a point or a ped, `zoom` pushing
+   *  in, bubbles), to play and then answer with storyAck `id`. */
+  | { t: 'storyPlay'; id: number; panels?: StoryPanel[]; scene?: { focus: [number, number] | number; zoom: number; lines: StoryBubble[] } }
+  /** Story: bubbles said while you play (in the car, on the way); nothing waits on them. */
+  | { t: 'storyLines'; lines: StoryBubble[] }
   /** People (packs/calls.ts PEOPLE_CONTACTS) whose number you have. */
   | { t: 'people'; ids: string[] }
   /** The other players in the room, for your phone's contacts: [player id, name, colour, 1 if in
