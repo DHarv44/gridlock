@@ -6,7 +6,7 @@ import { onLegs } from '../../shared/sim/kinds';
 import type { YouState } from '../../shared/protocol';
 import { GarageScene } from '../render/garageScene';
 import { vehicleThumbs } from '../render/vehicleThumbs';
-import { $, type Offer, type ShopSpec, type ShowItem, statBars } from './showroom';
+import { type Offer, type ShopSpec, type ShowItem, statBars } from './showroom';
 
 export interface DealerVisit {
   shop: string;
@@ -58,15 +58,17 @@ export function dealerShop(v: DealerVisit): ShopSpec<CarItem> {
     offer,
     details: (it) => {
       const s = VEHICLES[it.type];
+      // Marked against what you drove in on, when it's another model.
+      const you = v.you(), m = you && you.vid && you.vt >= 0 && you.vt !== it.type ? VEHICLES[you.vt] : undefined;
       return statBars([
-        ['Top speed', s.maxSpeed, max((x) => x.maxSpeed), `${Math.round(s.maxSpeed * 3.6)} km/h`],
-        ['Acceleration', s.accel, max((x) => x.accel), `${s.accel}`],
-        ['Handling', s.grip * s.turnRate, max((x) => x.grip * x.turnRate), ''],
-        ['Toughness', s.hp, max((x) => x.hp), `${s.hp}`],
-        ['Seats', s.seats, max((x) => x.seats), `${s.seats}`],
-      ]);
+        ['Top speed', s.maxSpeed, max((x) => x.maxSpeed), `${Math.round(s.maxSpeed * 3.6)} km/h`, m?.maxSpeed],
+        ['Acceleration', s.accel, max((x) => x.accel), `${s.accel}`, m?.accel],
+        ['Handling', s.grip * s.turnRate, max((x) => x.grip * x.turnRate), '', m && m.grip * m.turnRate],
+        ['Toughness', s.hp, max((x) => x.hp), `${s.hp}`, m?.hp],
+        ['Seats', s.seats, max((x) => x.seats), `${s.seats}`, m?.seats],
+      ], m ? `Your ${m.name}` : '');
     },
-    money: () => { const y = v.you(); return !y ? '' : y.bank > 0 ? `Cash ${$(y.cash)} · Bank ${$(y.bank)}` : `Cash ${$(y.cash)}`; },
+    wallet: v.you,
     buy: (it) => v.buy(it.key),
     close: v.close,
   };

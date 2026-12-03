@@ -6,7 +6,7 @@ import type { BuyKind, GearView, YouState } from '../../shared/protocol';
 import { WeaponStage, weaponThumbs } from '../render/weaponStage';
 import { gearItems } from './inventory/view';
 import { itemNote } from './itemRows';
-import { $, type Offer, type ShopSpec, type ShowItem, statBars } from './showroom';
+import { type Offer, type ShopSpec, type ShowItem, statBars } from './showroom';
 
 export interface GunShopVisit {
   shop: string;
@@ -63,8 +63,8 @@ export function gunShop(v: GunShopVisit): ShopSpec<GunItem> {
       return { show: (k) => st.show(k, parts.get(k)!), render: (dt) => st.render(dt), spinBy: (r) => st.spinBy(r), dispose: () => st.dispose() };
     },
     offer,
-    details: (it) => (it.wi < 0 ? '' : stats(it.wi)),
-    money: () => { const y = v.you(); return !y ? '' : y.bank > 0 ? `Cash ${$(y.cash)} · Bank ${$(y.bank)}` : `Cash ${$(y.cash)}`; },
+    details: (it) => (it.wi < 0 ? '' : stats(it.wi, (v.you()?.w ?? []).map((h) => h[0]))),
+    wallet: v.you,
     buy: (it) => {
       if (it.item) { v.buy('item', it.item); return; }
       const o = offer(it);
@@ -74,16 +74,18 @@ export function gunShop(v: GunShopVisit): ShopSpec<GunItem> {
   };
 }
 
-/** Damage, fire rate, range and magazine against the strongest sold weapon. */
-function stats(wi: number): string {
+/** Damage, fire rate, range and magazine against the strongest sold weapon, each marked with the
+ *  gun of the same kind you carry (the best of them), when you have one and it's another. */
+function stats(wi: number, carried: number[]): string {
   const w = WEAPONS[wi];
   const sold = WEAPONS.filter((x) => x.price > 0);
   const dmg = (x: typeof w) => x.projectile ? x.projectile.blast * 1.2 : x.damage * (x.pellets ?? 1);
-  const rows: [string, number, number, string][] = [
-    ['Damage', dmg(w), Math.max(...sold.map(dmg)), w.projectile ? 'explosive' : `${w.damage}${w.pellets ? ` ×${w.pellets}` : ''}`],
-    ['Fire rate', w.rate, Math.max(...sold.map((x) => x.rate)), `${w.rate}/s`],
-    ['Range', w.range, Math.max(...sold.map((x) => x.range)), `${w.range} m`],
+  const mine = carried.map((i) => WEAPONS[i]).filter((x) => x && x.price > 0 && x.id !== w.id && x.slot === w.slot).sort((a, b) => b.price - a.price)[0];
+  const rows: [string, number, number, string, number?][] = [
+    ['Damage', dmg(w), Math.max(...sold.map(dmg)), w.projectile ? 'explosive' : `${w.damage}${w.pellets ? ` ×${w.pellets}` : ''}`, mine && dmg(mine)],
+    ['Fire rate', w.rate, Math.max(...sold.map((x) => x.rate)), `${w.rate}/s`, mine?.rate],
+    ['Range', w.range, Math.max(...sold.map((x) => x.range)), `${w.range} m`, mine?.range],
   ];
-  if (w.clip) rows.push(['Magazine', Math.min(w.clip, 100), 100, `${w.clip}`]);
-  return statBars(rows);
+  if (w.clip) rows.push(['Magazine', Math.min(w.clip, 100), 100, `${w.clip}`, mine?.clip ? Math.min(mine.clip, 100) : undefined]);
+  return statBars(rows, mine ? `Your ${mine.name}` : '');
 }

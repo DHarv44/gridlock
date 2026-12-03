@@ -7,7 +7,7 @@ import { PART_NAMES, type PartName, unpackParts } from '../../shared/sim/parts';
 import { type Condition, partCondition, repairPrice } from '../../shared/sim/repairs';
 import { GarageScene } from '../render/garageScene';
 import { PART_ICONS } from './partIcons';
-import { $, type Offer, type ShopSpec, type ShowItem, statBars } from './showroom';
+import { type Offer, type ShopSpec, type ShowItem, statBars } from './showroom';
 
 export interface MechanicVisit {
   shop: string;
@@ -62,7 +62,7 @@ export function mechanicShop(v: MechanicVisit): ShopSpec<PartItem> {
         return [LABEL[n], pct, 100, `${pct}%${note(now.you, now.c, n)}`];
       }));
     },
-    money: () => { const y = v.you(); return !y ? '' : y.bank > 0 ? `Cash ${$(y.cash)} · Bank ${$(y.bank)}` : `Cash ${$(y.cash)}`; },
+    wallet: v.you,
     buy: (it) => v.buy(it.part),
     close: v.close,
   };

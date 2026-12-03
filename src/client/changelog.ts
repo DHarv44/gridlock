@@ -4,6 +4,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 53, date: '2026-12-02', title: 'Know what you\'re buying', items: [
+    'At the gun shop each gun\'s bars carry a mark for the one of its kind you already have, and its numbers go green or red against it.',
+    'At the dealership the bars are marked with the car you drove in on.',
+    'Paying, your cash counts down; the counters click as you browse and buy.',
+  ] },
   { id: 52, date: '2026-12-02', title: 'A new pause menu', items: [
     'The pause menu is in tabs: Game, Character, Settings, Controls and Online. LB / RB or a click changes tab.',
     'Character shows your cash, bank, cars, places and record; Controls lists what every key or button does.',

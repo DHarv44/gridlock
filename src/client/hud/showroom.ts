@@ -3,6 +3,7 @@
 // the right. Pick with arrows / WASD / D-pad / mouse, buy with Enter / E / A (or the button), turn
 // the item with Z / X / bumpers or by dragging, walk out with Esc / Backspace / B. Each shop (gun
 // shop, dealership) describes its items, its turntable and what buying means; this runs the counter.
+import { uiSound } from '../front/uiSound';
 import type { NavCmd } from '../game/input';
 
 export interface ShowItem { key: string; name: string; group: string; thumb: string }
@@ -21,8 +22,8 @@ export interface ShopSpec<I extends ShowItem> {
   offer: (item: I) => Offer;
   /** Stat bars and the like for the picked item (HTML). */
   details: (item: I) => string;
-  /** The money line under the title. */
-  money: () => string;
+  /** Your money, shown under the title (it counts down as you pay). */
+  wallet: () => { cash: number; bank: number } | null;
   buy: (item: I) => void;
   close: () => void;
 }
@@ -31,10 +32,16 @@ const COLS = 3;
 const FADE_MS = 220;
 export const $ = (n: number) => `$${n.toLocaleString('en-US')}`;
 
-/** Bars for a stat sheet: [label, value, max, shown]. */
-export function statBars(rows: [string, number, number, string][]): string {
-  return rows.map(([name, v, max, label]) =>
-    `<div class="gs-stat"><span>${name}</span><div class="gs-bar"><div style="width:${Math.max(4, Math.min(100, (v / max) * 100)).toFixed(0)}%"></div></div><b>${label}</b></div>`).join('');
+/** Bars for a stat sheet: [label, value, max, shown, what you have now (a mark on the bar)].
+ *  `against`: what the marks are (shown under the bars). */
+export function statBars(rows: [string, number, number, string, number?][], against = ''): string {
+  const pct = (v: number, max: number) => Math.max(4, Math.min(100, (v / max) * 100)).toFixed(0);
+  const bars = rows.map(([name, v, max, label, mine]) => {
+    const mark = mine === undefined ? '' : `<i class="${mine > v ? 'more' : ''}" style="left:${pct(mine, max)}%"></i>`;
+    const cls = mine === undefined ? '' : v > mine ? ' up' : v < mine ? ' down' : '';
+    return `<div class="gs-stat${cls}"><span>${name}</span><div class="gs-bar"><div style="width:${pct(v, max)}%"></div>${mark}</div><b>${label}</b></div>`;
+  }).join('');
+  return bars + (against ? `<div class="gs-against"><i></i>${against}</div>` : '');
 }
 
 export class Showroom {
@@ -73,6 +80,7 @@ export class Showroom {
         const now = performance.now(), dt = Math.min(0.1, (now - this.last) / 1000);
         this.last = now;
         this.stage?.render(dt);
+        this.count(dt);
         if ((this.refreshT -= dt) <= 0) { this.refreshT = 0.25; this.update(); }
         this.raf = requestAnimationFrame(loop);
       };
@@ -80,10 +88,27 @@ export class Showroom {
     });
   }
 
+  /** The money line as shown: it runs down to what you have left over about half a second. */
+  private shown: { cash: number; bank: number } | null = null;
+
+  private count(dt: number): void {
+    const w = this.spec?.wallet();
+    const el = this.root.querySelector<HTMLElement>('.gs-cash');
+    if (!w || !el) return;
+    const s = this.shown ??= { ...w };
+    const ease = (a: number, b: number) => (Math.abs(b - a) < 1 ? b : a + (b - a) * Math.min(1, dt * 7));
+    s.cash = ease(s.cash, w.cash);
+    s.bank = ease(s.bank, w.bank);
+    const moving = s.cash !== w.cash || s.bank !== w.bank;
+    el.classList.toggle('paying', moving && (s.cash > w.cash || s.bank > w.bank));
+    el.textContent = s.bank > 0 || w.bank > 0 ? `Cash ${$(Math.round(s.cash))} · Bank ${$(Math.round(s.bank))}` : `Cash ${$(Math.round(s.cash))}`;
+  }
+
   leave(): void {
     if (!this.spec || this.busy) return;
     const s = this.spec;
     this.busy = true;
+    uiSound('back');
     void this.blackout(() => {
       cancelAnimationFrame(this.raf);
       window.removeEventListener('keydown', this.keys, true);
@@ -92,6 +117,7 @@ export class Showroom {
       this.root.hidden = true;
       this.root.innerHTML = '';
       this.spec = null;
+      this.shown = null;
       this.busy = false;
       s.close();
     });
@@ -131,6 +157,7 @@ export class Showroom {
   private pick(i: number): void {
     const s = this.spec;
     if (!s || i < 0 || i >= s.items.length) return;
+    if (i !== this.sel) uiSound('move');
     this.sel = i;
     this.stage?.show(s.items[i].key);
     this.root.querySelectorAll<HTMLElement>('.gs-card').forEach((c, k) => c.classList.toggle('on', k === i));
@@ -141,7 +168,8 @@ export class Showroom {
   private purchase(): void {
     const s = this.spec, it = s?.items[this.sel];
     if (!s || !it || this.busy) return;
-    if (!s.offer(it).can) { this.root.querySelector('.gs-buy')?.classList.add('short'); return; }
+    if (!s.offer(it).can) { uiSound('back'); this.root.querySelector('.gs-buy')?.classList.add('short'); return; }
+    uiSound('choose');
     s.buy(it);
     this.refreshT = 0.15;
   }
@@ -173,7 +201,6 @@ export class Showroom {
   private update(): void {
     const s = this.spec;
     if (!s || !this.root.firstChild) return;
-    this.root.querySelector('.gs-cash')!.textContent = s.money();
     this.root.querySelectorAll<HTMLElement>('.gs-card').forEach((c, i) => {
       const o = s.offer(s.items[i]);
       c.querySelector('.gs-card-price')!.textContent = o.owned ? o.ownedLabel ?? 'Owned' : $(o.price);
