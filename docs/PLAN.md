@@ -315,6 +315,12 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   - A check in `scripts/citystats.ts` fails if any building outside a compound has `front -1`.
   The city is laid out differently afterwards, so property ids move: bump `SAVE_VERSION` (saved rooms
   reset, no migration). Every building then gets a door and a walk-in ground floor.
+- **Jukeboxes in bars** (asked 2026-12-03). Today a bar plays whichever station of its list
+  (places.ts `BAR_MUSIC`) broadcasts from its part of town, the same song a car outside hears
+  (changelog 83). Give each bar a jukebox you can see against a wall (render/interiorDressing.ts
+  already draws one in diners) and walk up to: drop a coin, pick a song from its list, and it plays
+  next for everyone in the bar, a queue if others have picked too; nothing queued, it falls back to
+  the station. Songs come from the radio library (content/radio), so no new audio.
 
 
 ## P. The AAA pass (asked 2026-12-02; the user approved every recommendation: "come up with a plan and execute until finished")
