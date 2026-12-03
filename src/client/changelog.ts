@@ -4,6 +4,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 74, date: '2026-12-02', title: 'Bayhaven Zoo', items: [
+    'Bayhaven has a zoo, fenced off one end of a city park. Find it on the map under Sights.',
+    'Walk in at the gate and along the promenade: elephants, giraffes, lions, zebras, a rhino, grizzly bears, penguins and flamingos, each in their own pen.',
+    'The animals wander their pens, and gunfire sends them bolting.',
+  ] },
   { id: 73, date: '2026-12-02', title: 'Pool: a cue in your hand', items: [
     'The cue follows your mouse round the cue ball. Press the left button and pull back to draw it, then let go or push forward to strike: how far back is how hard.',
     'Click without pulling to hold the aim where it is; click again to free it.',
