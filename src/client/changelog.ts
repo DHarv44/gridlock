@@ -4,6 +4,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 92, date: '2026-12-03', title: 'No ads at the bar', items: [
+    'The bar radio plays songs only now, no commercials between them.',
+  ] },
   { id: 91, date: '2026-12-03', title: 'Pool done properly, and darts by feel', items: [
     'Pool tables play 8-ball or 9-ball: pick the game when you sit down.',
     '8-ball follows the real rules: a legal break, an open table after it, ball in hand behind the line after a break scratch, and calling the pocket for the 8. Sink the 8 in another pocket and you lose.',
