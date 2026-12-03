@@ -10,7 +10,7 @@ import type { Player } from '../entities';
 import { seatPed } from '../factory';
 import { devTeleport } from '../systems/ways';
 import type { World } from '../world';
-import { actorPed, hostPed, type Run, runVehicle, spotOf } from './run';
+import { actorPed, hostPed, type Run, runVehicle, spotName, spotOf } from './run';
 import { startStep, tickStep } from './verbs';
 
 /** Markers are refreshed every this many ticks; you start one this close on foot (m), or stopped in
@@ -26,6 +26,8 @@ export class Story {
   private marks = new Map<number, { key: string; at: { m: StoryMission; x: number; y: number }[] }>();
   /** Start texts sent (owner key + mission): once a session. */
   private texted = new Set<string>();
+  /** The mission whose start each player's job panel shows ('' none). */
+  private guided = new Map<number, string>();
 
   constructor(private w: World) {}
 
@@ -50,13 +52,14 @@ export class Story {
     const markers: StoryMarker[] = at.map(({ m, x, y }) => [m.id, m.title, m.giver, m.color, Math.round(x * 10) / 10, Math.round(y * 10) / 10]);
     const key = JSON.stringify(markers);
     // The nearest one that summons you (its start texts you) is where you're sent: your objective.
-    let guide: { x: number; y: number } | undefined, gd = Infinity;
+    let guide: { m: StoryMission; x: number; y: number } | undefined, gd = Infinity;
     const me = w.peds.get(pl.pid), from = me ? w.pedPos(me) : { x: 0, y: 0 };
     for (const a of at) {
       const d = Math.hypot(a.x - from.x, a.y - from.y);
-      if (a.m.start.text && d < gd) { gd = d; guide = { x: a.x, y: a.y }; }
+      if (a.m.start.text && d < gd) { gd = d; guide = a; }
     }
-    pl.storyGuide = guide;
+    pl.storyGuide = guide && { x: guide.x, y: guide.y };
+    this.guidePanel(pl, guide?.m);
     for (const { m } of at) {
       const k = `${pl.ownerKey}|${m.id}`;
       if (m.start.text && !this.texted.has(k)) { this.texted.add(k); textTo(pl, m.start.text.from, m.start.text.body); }
@@ -64,6 +67,19 @@ export class Story {
     if (this.marks.get(pl.id)?.key === key) { this.marks.get(pl.id)!.at = at; return; }
     this.marks.set(pl.id, { key, at });
     pl.send({ t: 'story', markers } satisfies S2C);
+  }
+
+  /** Sent to a mission's start: the job panel says which and where to go ("Go to Swiftbox
+   *  Fulfillment"). A job of yours has the panel meanwhile; a run's own panel takes over (send). */
+  private guidePanel(pl: Player, m: StoryMission | undefined): void {
+    const id = pl.mission ? '' : m?.id ?? '';
+    if ((this.guided.get(pl.id) ?? '') === id) return;
+    this.guided.set(pl.id, id);
+    if (pl.mission) return;
+    if (!m) { pl.send({ t: 'mission', m: null } satisfies S2C); return; }
+    const where = spotName(this.w, pl, m.start.at);
+    const info: MissionInfo = { title: m.title, giver: '', brief: '', objective: where ? `Go to ${where}` : 'Go to the marker', ends: 0, who: m.giver, color: m.color };
+    pl.send({ t: 'mission', m: info } satisfies S2C);
   }
 
   /** Walked into a marker (or pulled up on it): it starts. */
@@ -92,7 +108,7 @@ export class Story {
       mission, host: pl, members: [pl, ...others], step: from, s: {}, actors: new Map(), vehicles: new Map(), spawned: [],
       objective: '', point: null, ack: null, sent: '',
     };
-    for (const m of run.members) { m.storyRun = run; m.storyGuide = undefined; this.marks.delete(m.id); m.send({ t: 'story', markers: [] } satisfies S2C); }
+    for (const m of run.members) { m.storyRun = run; m.storyGuide = undefined; this.guided.delete(m.id); this.marks.delete(m.id); m.send({ t: 'story', markers: [] } satisfies S2C); }
     this.send(run, true);
     if (from) this.skipTo(run, from);
     startStep(w, run, mission.steps[run.step]);
@@ -194,6 +210,7 @@ export class Story {
     const run = pl.storyRun;
     if (run) { if (run.host === pl) this.end(run, false); else this.leaveRun(run, pl); }
     this.marks.delete(pl.id);
+    this.guided.delete(pl.id);
   }
 
   /** Dev only ("/story id [step]"): puts you at a mission's marker and starts it (at that step). */

@@ -37,14 +37,22 @@ export const actorPed = (w: World, run: Run, id: string): Ped | undefined => { c
 export const runVehicle = (w: World, run: Run, id: string): Vehicle | undefined => { const n = run.vehicles.get(id); return n ? w.vehicles.get(n) : undefined; };
 
 /** The nearest place of a kind (a service's or property's pack id) to a point. */
-function nearestPlace(w: World, id: string, x: number, y: number): { x: number; y: number } | null {
+function nearestPlace(w: World, id: string, x: number, y: number): { x: number; y: number; name: string } | null {
   const all = [
     ...w.city.services.filter((p) => SERVICES[p.spec]?.id === id),
     ...w.city.properties.filter((p) => PROPERTIES[p.spec]?.id === id),
   ];
-  let best: { x: number; y: number } | null = null, bd = Infinity;
+  let best: { x: number; y: number; name: string } | null = null, bd = Infinity;
   for (const p of all) { const d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < bd) { bd = d; best = p; } }
   return best;
+}
+
+/** What a spot's called, for "Go to …": a place's name (the nearest of its kind to this player). */
+export function spotName(w: World, pl: Player, ref: SpotRef): string {
+  const [kind, id] = ref.split(':'), me = w.peds.get(pl.pid);
+  if (kind !== 'place' || !me) return '';
+  const at = w.pedPos(me);
+  return nearestPlace(w, id, at.x, at.y)?.name ?? '';
 }
 
 /** Where a spot is for this player (and run, for its cast and vehicles); null: nowhere yet. */
@@ -53,7 +61,7 @@ export function spotOf(w: World, pl: Player, ref: SpotRef, run?: Run): Spot | nu
   const at = me ? w.pedPos(me) : { x: 0, y: 0 };
   const [kind, id] = ref.split(':');
   if (kind === 'you') return me ? { x: at.x, y: at.y, angle: me.body.angle } : null;
-  if (kind === 'place') { const p = nearestPlace(w, id, at.x, at.y); return p ? { ...p, angle: 0 } : null; }
+  if (kind === 'place') { const p = nearestPlace(w, id, at.x, at.y); return p ? { x: p.x, y: p.y, angle: 0 } : null; }
   if (kind === 'actor' && run) { const p = actorPed(w, run, id); return p ? { ...w.pedPos(p), angle: p.body.angle } : null; }
   if (kind === 'vehicle' && run) { const v = runVehicle(w, run, id); return v ? { x: v.body.x, y: v.body.y, angle: v.body.angle } : null; }
   return null;
