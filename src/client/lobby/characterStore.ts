@@ -84,7 +84,7 @@ export function saveProgress(id: string, p: CharacterProgress): void {
   const list = loadAll();
   const c = list.find((x) => x.id === id);
   if (!c) return; // deleted meanwhile
-  Object.assign(c, { cash: p.cash, bank: p.bank, crapsReceipt: p.crapsReceipt, garage: p.garage, felonies: p.felonies, crimes: p.crimes ?? c.crimes, deaths: p.deaths, respect: p.respect, met: p.met ?? c.met, cover: p.cover ?? c.cover, lastPlayed: Date.now() });
+  Object.assign(c, { cash: p.cash, bank: p.bank, crapsReceipt: p.crapsReceipt, garage: p.garage, felonies: p.felonies, crimes: p.crimes ?? c.crimes, deaths: p.deaths, xp: p.xp ?? c.xp, respect: p.respect, met: p.met ?? c.met, cover: p.cover ?? c.cover, lastPlayed: Date.now() });
   // No spot while dead or busted: keep the last good one.
   if (p.last) c.last = p.last;
   store(list);

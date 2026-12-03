@@ -7,7 +7,8 @@ import { Mode, type S2C } from '../../../shared/protocol';
 import type { Player } from '../entities';
 import { unseatPed } from '../factory';
 import type { World } from '../world';
-import { type Run, standNear } from './run';
+import { bubbles, type Run, standNear } from './run';
+import { sceneFocus } from './verbs/talk';
 
 /** Rings a player on the host's behalf (missions/cell.ts ringFrom): false if their phone's busy. */
 export type Ring = (pl: Player, id: string, name: string, sub: string, answered: (yes: boolean) => void) => boolean;
@@ -40,6 +41,18 @@ export function askCrew(w: World, run: Run, mates: Player[], ring: Ring, join: (
       join(pl);
     });
   }
+}
+
+/** A crewmate joining late sees what they missed: every comic panel so far, then the scenes so far
+ *  as one (the last one's camera). Nobody waits on it (id 0 matches no ack). */
+export function catchUp(w: World, run: Run, pl: Player): void {
+  const seen = run.mission.steps.slice(0, run.step + 1);
+  const panels = seen.flatMap((s) => (s.do === 'panels' ? s.panels : []));
+  const scenes = seen.filter((s) => s.do === 'scene');
+  const last = scenes[scenes.length - 1];
+  if (!panels.length && !last) return;
+  const scene = last && { focus: sceneFocus(w, run, last), zoom: last.zoom ?? 1, lines: bubbles(w, run, scenes.flatMap((s) => s.lines)) };
+  pl.send({ t: 'storyPlay', id: 0, ...(panels.length ? { panels } : {}), ...(scene ? { scene } : {}) } satisfies S2C);
 }
 
 /** Brings a joining crewmate to the mission's start: out of any vehicle, standing near the host. */

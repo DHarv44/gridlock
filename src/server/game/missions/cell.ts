@@ -91,8 +91,8 @@ export class Cell {
         c.next = w.time + callGap(w);
         continue;
       }
-      // On a job or a story mission, or sent to one's start: nobody calls with other work.
-      const free = !pl.mission && !pl.storyRun && !pl.storyGuide && pl.mode !== Mode.Dead && pl.mode !== Mode.Busted;
+      // On a job or a story mission, or sent to an urgent one's start: nobody calls with other work.
+      const free = !pl.mission && !pl.storyRun && !pl.storyGuide?.hold && pl.mode !== Mode.Dead && pl.mode !== Mode.Busted;
       if (!free) { c.next = Math.max(c.next, w.time + 30); c.nudgeAt = Math.max(c.nudgeAt, w.time + RESPECT.mentorNudgeAfter); continue; }
       if (WELCOME_CALLER && !pl.met.has(WELCOME_CALLER) && w.time >= c.introAt) { this.ring(pl, WELCOME_CALLER); continue; }
       // No crew has your number yet: the mentor rings now and then to say there's work.

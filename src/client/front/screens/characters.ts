@@ -2,6 +2,7 @@
 // the panel shows the focused one full length with their cash, cars and record. New character
 // opens the creator; deleting is held.
 import { type CharacterSave, FELONIES, MAX_CHARACTERS } from '../../../shared/packs';
+import { levelOf } from '../../../shared/levels';
 import { figureCanvas } from '../../lobby/figure';
 import { builderScreen } from '../builder/builder';
 import { card, el, type Front, list } from '../context';
@@ -16,6 +17,7 @@ function profile(c: CharacterSave): HTMLElement {
   const fig = el('div', 'fr-figure');
   fig.appendChild(figureCanvas(c.look, 60, 120));
   return card(c.name, [
+    `Level ${levelOf(c.xp ?? 0)} · ${(c.xp ?? 0).toLocaleString('en-US')} XP`,
     `${money(c.cash)} on hand · ${money(c.bank)} in the bank`,
     `${c.garage.length} car${c.garage.length === 1 ? '' : 's'} · ${c.deaths} death${c.deaths === 1 ? '' : 's'}`,
     `Last played ${new Date(c.lastPlayed).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`,

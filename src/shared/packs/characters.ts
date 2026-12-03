@@ -86,6 +86,8 @@ export interface CharacterProgress {
   /** Stats: crime kind → times committed, caught or not (people killed, cars stolen...). */
   crimes?: Record<string, number>;
   deaths: number;
+  /** Experience: the level it makes is shared/levels.ts levelOf. */
+  xp?: number;
   respect: Record<string, number>;
   /** Callers (packs/calls.ts) who've introduced themselves: their first call isn't repeated. */
   met?: string[];

@@ -225,13 +225,13 @@ export class Room {
     const roomProf = this.profiles[key];
     const c = character;
     const prof: SavedProfile = c
-      ? { cash: c.cash, bank: c.bank, garage: c.garage, owned: roomProf?.owned ?? [], felonies: c.felonies, crimes: c.crimes, deaths: c.deaths, respect: c.respect, met: c.met, gear: c.gear, cover: c.cover }
+      ? { cash: c.cash, bank: c.bank, garage: c.garage, owned: roomProf?.owned ?? [], felonies: c.felonies, crimes: c.crimes, deaths: c.deaths, xp: c.xp, respect: c.respect, met: c.met, gear: c.gear, cover: c.cover }
       : roomProf ?? { cash: RULES.startCash, garage: [], owned: [], felonies: {}, deaths: 0 };
     const used = new Set([...w.players.values()].map((p) => p.color));
     const color = PLAYER_COLORS.find((c) => !used.has(c)) ?? PLAYER_COLORS[0];
     const pl: Player = {
       id: w.id(), name, ownerKey: key, color, pid: 0, mode: Mode.Foot, queue: [], last: [0, 0, 0, 0, 0, 0, 0, -1], ack: 0,
-      cash: prof.cash, bank: prof.bank ?? 0, felonies: { ...(prof.felonies ?? {}) }, crimes: { ...(prof.crimes ?? {}) }, pending: {}, felonyCd: {}, deaths: prof.deaths, heat: 0, wanted: 0, seenT: 0, lethal: false,
+      cash: prof.cash, bank: prof.bank ?? 0, felonies: { ...(prof.felonies ?? {}) }, crimes: { ...(prof.crimes ?? {}) }, pending: {}, felonyCd: {}, deaths: prof.deaths, xp: prof.xp ?? 0, heat: 0, wanted: 0, seenT: 0, lethal: false,
       respawnT: 0, garage: [...prof.garage].filter((v) => v < VEHICLES.length), cover: loadCover(prof.cover, prof.garage), owned: [...this.econ.owners].filter(([, owner]) => owner === key).map(([id]) => id),
       garageCar: 0, ping: 0, send: (m) => conn.send(JSON.stringify(m)), sendRaw: (s) => conn.send(s),
       spawnCdT: 0, bustT: 0, lastPlace: -1, gunCrimeT: -9, seenCheckT: 0, sent: new Map(), snapCount: 0,
@@ -528,7 +528,7 @@ export class Room {
   }
 
   private storeProfile(pl: Player): void {
-    this.profiles[pl.ownerKey] = { name: pl.name, cash: this.savedCash(pl), bank: pl.bank, garage: pl.garage, owned: pl.owned, felonies: pl.felonies, crimes: pl.crimes, deaths: pl.deaths, respect: pl.respect, met: [...pl.met], gear: saveGear(pl.gear), cover: pl.cover };
+    this.profiles[pl.ownerKey] = { name: pl.name, cash: this.savedCash(pl), bank: pl.bank, garage: pl.garage, owned: pl.owned, felonies: pl.felonies, crimes: pl.crimes, deaths: pl.deaths, xp: pl.xp, respect: pl.respect, met: [...pl.met], gear: saveGear(pl.gear), cover: pl.cover };
     this.sendSave(pl);
   }
 

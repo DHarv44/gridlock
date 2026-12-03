@@ -6,7 +6,8 @@
   "needs": [],
   "start": {
     "at": "place:swiftbox",
-    "text": { "from": "Swifty", "body": "Welcome to the Swiftbox family! Your first shift starts now. Report to the Swiftbox Fulfillment yard. Valued family members are never late." }
+    "text": { "from": "Swifty", "body": "Welcome to the Swiftbox family! Your first shift starts now. Report to the Swiftbox Fulfillment yard. Valued family members are never late." },
+    "urgent": true
   },
   "cast": {
     "benny": { "arch": "benny", "name": "Kenny Butz", "color": "#1f2f4f" },

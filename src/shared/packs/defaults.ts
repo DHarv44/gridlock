@@ -163,6 +163,16 @@ export const DEFAULT_RULES = {
   chopValue: 0.25,           // chop shop pays this fraction of a vehicle's price
   revivePayout: 0,
   killBounty: 0,
+  /** Experience (shared/levels.ts, server game/xp.ts): level 2 takes `xpCurve[0]`, and each level
+   *  after that `xpCurve[1]` more than the one before; levels stop at `maxLevel`. */
+  xpCurve: [500, 250] as [number, number],
+  maxLevel: 100,
+  /** XP for: a story mission passed (unless it gives its own `xp`), a job passed, a hold-up that
+   *  got money. Everyone on a mission gets the lot, not a share. */
+  xp: { story: 300, job: 150, robbery: 75 },
+  /** What levels open up: at `level`, the thing `id` (whatever names it: a vehicle, a weapon, a
+   *  shop's stock), `label` as the level-up notice says it. None yet. */
+  levelUnlocks: [] as { level: number; id: string; label: string }[],
 };
 export type Rules = typeof DEFAULT_RULES;
 

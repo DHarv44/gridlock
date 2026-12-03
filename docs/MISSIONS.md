@@ -41,7 +41,13 @@ mission needs something no verb does, and then every later mission gets it too.
 ```
 
 - `needs`: missions passed first. A mission's marker shows once they are.
-- `start.at`: where its marker stands. `start.text`: a phone text sent when the marker appears.
+- `start.at`: where its marker stands. `start.text`: a phone text sent when the marker appears; it
+  also sends you there (your objective, with a route, the edge arrow and "Go to ..." on the job
+  panel, until you start it). `start.urgent`: and no crew calls or payphones ring with other work
+  meanwhile (1.1 has it: Swifty wants you now).
+- `pay`: paid to everyone on it when it's passed. `xp`: XP to everyone on it (else RULES.xp.story).
+- Played with your crew: they're asked along by phone and brought to its start (docs/ACT1.md,
+  Multiplayer); one run of a mission at a time in a room.
 - `cast`: everyone who speaks or appears. `arch` is their ped archetype, `name` is what their bubbles
   say (an alias badge counts: Benny is "Kenny Butz" in 1.1).
 - Passed missions are kept with the character (as `story:<id>` in their saved contacts).

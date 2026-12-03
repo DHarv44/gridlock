@@ -156,6 +156,7 @@ export interface YouState {
   ar: number;
   cash: number;
   bank: number;            // banked money
+  xp: number;              // experience (the level: shared/levels.ts)
   wl: number;              // wanted level 0..5
   heat: number;
   w: number[][];           // [weaponIndex, ammo, clip, 1 if bought (kept when you die)]
@@ -189,6 +190,9 @@ export interface MissionInfo {
   /** A story mission's giver as the panel shows them, and their colour (giver is '' then). */
   who?: string;
   color?: string;
+  /** Not a mission yet: where a story mission sends you, to start it (server game/story). `hold`:
+   *  it's urgent, so no other work rings meanwhile; `free`: payphones ring as usual. */
+  guide?: 'hold' | 'free';
 }
 
 export interface PlayerInfo {
@@ -198,6 +202,7 @@ export interface PlayerInfo {
   pid: number;
   x: number; y: number;
   cash: number;
+  lv?: number;             // their level (shared/levels.ts)
   felonies: number;        // total felonies on record
   deaths: number;
   wl: number;

@@ -16,6 +16,7 @@ import type { Ped, Player } from '../entities';
 import { giveWeapon } from '../factory';
 import { textTo } from '../missions/cell';
 import type { World } from '../world';
+import { gainXp } from '../xp';
 import type { Business } from './business';
 import { addHeat, crime } from './wanted';
 
@@ -165,6 +166,7 @@ export class Robberies {
     if (pl && h.taken > 0) {
       const note = why === 'empty' ? "That's all of it" : why === 'lost' ? 'You let them go' : "It's over";
       w.notify('money', `${note}: +${$(h.taken)}`, pl);
+      gainXp(w, pl, RULES.xp.robbery);
     } else if (pl && why === 'lost') w.notify('info', 'You let them go.', pl);
     // Someone else's business: its owner hears about it.
     const owner = i.property ? this.owners.get(i.place.id) : undefined;

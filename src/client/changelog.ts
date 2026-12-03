@@ -4,6 +4,14 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 78, date: '2026-12-03', title: 'XP and levels', items: [
+    'You earn XP and go up levels: 300 for a story mission, 150 for a job, 75 for a hold-up that gets money. Level 2 takes 500 XP, and each level after takes a little more.',
+    'Your level sits under your cash with a bar to the next one. XP you earn flashes up beside it, and a new level is announced.',
+    'On a mission together, everyone gets the full XP, not a share. Crewmates without the story credit still get the XP.',
+    'Your level shows in the player list and on your character in the front end. Levels will unlock things later.',
+    'A crewmate who joins your story mission late sees the comic and the opening scene they missed.',
+    'Only story missions that need you right away keep crews and payphones from ringing while you head there. Swiftbox\'s first shift is one of them.',
+  ] },
   { id: 77, date: '2026-12-03', title: 'Camels at the zoo', items: [
     'The zoo\'s flamingos are gone; three camels have their pen now, on its own patch of sand.',
   ] },

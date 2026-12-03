@@ -29,7 +29,8 @@ export class Jobs {
   /** Handles job/mode messages; returns true if consumed. */
   onMessage(m: S2C): boolean {
     switch (m.t) {
-      case 'mission': this.onJob = !!m.m; this.pickT = 0; this.hud.setMission(m.m, m.result); return true;
+      // On a job or story mission, or sent to an urgent one's start: no payphone rings for you.
+      case 'mission': this.onJob = !!m.m && m.m.guide !== 'free'; this.pickT = 0; this.hud.setMission(m.m, m.result); return true;
       case 'mode': this.hud.setMode(m.mode, m.round, m.ends, m.it, this.myId); return true;
       case 'round': this.hud.showRound(m.winner, m.standings); return true;
       default: return false;
@@ -65,8 +66,7 @@ export class Jobs {
 
   private pick(you: YouState | null, me: { x: number; y: number } | null): void {
     this.ringing.clear();
-    // An objective with no job is a story mission's start you've been sent to: no other work rings.
-    if (!you || !me || this.onJob || you.mt || you.mode === Mode.Dead) return;
+    if (!you || !me || this.onJob || you.mode === Mode.Dead) return;
     const now = performance.now();
     for (const [gi, gang] of GANGS.entries()) {
       if ((you.rs[gi] ?? 0) < RESPECT.noWorkBelow) continue;
@@ -84,7 +84,7 @@ export class Jobs {
   ringingBooths(): Booth[] { return this.booths.filter((b) => this.ringing.has(b.id)); }
 
   update(dt: number, you: YouState | null, me: { x: number; y: number } | null, glow: ParticleLayer, night: number, serverNow: number, mine: PlayerInfo | undefined, sound: Sound): void {
-    if ((this.pickT -= dt) <= 0 || ((this.onJob || you?.mt) && this.ringing.size)) { this.pick(you, me); this.pickT = 12; }
+    if ((this.pickT -= dt) <= 0 || (this.onJob && this.ringing.size)) { this.pick(you, me); this.pickT = 12; }
     this.boothView.update(dt, (b) => this.ringing.has(b.id), glow, night);
     // A payphone rings out loud; a job post's bell only swings (no sound for it yet).
     if (this.boothView.newRing && RULES.jobPost === 'payphone') for (const b of this.ringingBooths()) sound.play('phone_ring', b.x, b.y);

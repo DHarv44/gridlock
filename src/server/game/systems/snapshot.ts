@@ -4,6 +4,7 @@ import { trainPositions, fellowPassengers } from './trains';
 // Per-player snapshots with interest management.
 import { r2 } from '../../../shared/math';
 import { GANGS, RULES } from '../../../shared/packs';
+import { levelOf } from '../../../shared/levels';
 import { flies } from '../../../shared/sim/kinds';
 import { burningOut } from '../../../shared/sim/physics';
 import { ROOF_MIN } from '../../../shared/sim/roofWalk';
@@ -188,7 +189,7 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
     // [x, y, angle, vx, vy, av, alt, trailer angle, skid] — the trailer and a hit's skid for client
     // prediction (rigs; sim/physics.ts Body.skid).
     body: b ? [b.x, b.y, b.angle, b.vx, b.vy, b.av, b.alt, v && p!.seat === 0 && v.spec.trailer ? v.trailer : b.angle, b.skid ?? 0] : [0, 0, 0, 0, 0, 0, 0, 0, 0],
-    hp: Math.ceil(p?.hp ?? 0), ar: Math.ceil(p?.armor ?? 0), cash: pl.cash, bank: pl.bank, wl: pl.wanted, heat: Math.round(pl.heat),
+    hp: Math.ceil(p?.hp ?? 0), ar: Math.ceil(p?.armor ?? 0), cash: pl.cash, bank: pl.bank, xp: pl.xp, wl: pl.wanted, heat: Math.round(pl.heat),
     w: p ? p.weapons.map((h) => [h.w, h.ammo, h.clip, h.bought ? 1 : 0]) : [], wi: p?.wi ?? 0, rl: p ? a2(p.reloadT) : 0,
     ...(w.city.railway?.strip ? { transit: { buses: busPositions(w), trains: trainPositions(w) } } : {}),
     ...(v?.feeder ? { fellowPassengers: otherBusPassengers(v, pl.pid) } : {}),
@@ -227,7 +228,7 @@ export function playerList(w: World): PlayerInfo[] {
     const p = w.peds.get(pl.pid);
     // Where on the map (players upstairs show at their building).
     const pos = p ? groundOf(w.pedPos(p).x, w.pedPos(p).y) : { x: 0, y: 0 };
-    return { id: pl.id, name: pl.name, color: pl.color, pid: pl.pid, x: r2(pos.x), y: r2(pos.y), cash: pl.cash, felonies: Object.values(pl.felonies).reduce((a, n) => a + n, 0), deaths: pl.deaths, wl: pl.wanted, ping: pl.ping, frags: pl.frags, earned: pl.earned, itS: Math.round(pl.itTime), ...(pl.look ? { look: pl.look } : {}),
+    return { id: pl.id, name: pl.name, color: pl.color, pid: pl.pid, x: r2(pos.x), y: r2(pos.y), cash: pl.cash, lv: levelOf(pl.xp), felonies: Object.values(pl.felonies).reduce((a, n) => a + n, 0), deaths: pl.deaths, wl: pl.wanted, ping: pl.ping, frags: pl.frags, earned: pl.earned, itS: Math.round(pl.itTime), ...(pl.look ? { look: pl.look } : {}),
       vid: p?.vehicle ?? 0, ...(pl.waypoint ? { wp: pl.waypoint } : {}) };
   });
 }

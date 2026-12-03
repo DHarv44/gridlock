@@ -58,12 +58,16 @@ export interface StoryMission {
   color: string;
   /** Missions done first. */
   needs: string[];
-  /** Where its marker stands, and (optionally) a text sent once it's there for you. */
-  start: { at: SpotRef; text?: { from: string; body: string } };
+  /** Where its marker stands, and (optionally) a text sent once it's there for you: that sends
+   *  you there (your objective until you start it). `urgent`: and nobody rings with other work
+   *  (crews, payphones) until you've started it. */
+  start: { at: SpotRef; text?: { from: string; body: string }; urgent?: boolean };
   cast: Record<string, StoryActor>;
   steps: StoryStep[];
   /** Paid when it's passed. */
   pay?: number;
+  /** XP for everyone on it when it's passed (else RULES.xp.story). */
+  xp?: number;
 }
 
 /** A marker for a mission you can start: [mission id, title, giver, colour, x, y]. */

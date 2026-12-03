@@ -34,15 +34,19 @@ export const panels: Verb<Step<'panels'>> = {
   tick: seen,
 };
 
+/** What a scene's camera is on: a cast member (their ped, followed), or a point. */
+export function sceneFocus(w: World, run: Run, step: Step<'scene'>): [number, number] | number {
+  const ref = step.focus ?? 'you';
+  const [kind, id] = ref.split(':');
+  const ped = kind === 'actor' ? actorPed(w, run, id) : undefined;
+  const at = spotOf(w, run.host, ref, run);
+  return ped ? ped.id : at ? [at.x, at.y] : 0;
+}
+
 export const scene: Verb<Step<'scene'>> = {
   start(w, run, step) {
     run.objective = ''; run.point = null;
-    const ref = step.focus ?? 'you';
-    const [kind, id] = ref.split(':');
-    const ped = kind === 'actor' ? actorPed(w, run, id) : undefined;
-    const at = spotOf(w, run.host, ref, run);
-    const focus: [number, number] | number = ped ? ped.id : at ? [at.x, at.y] : 0;
-    play(w, run, readSeconds(step.lines.map(([, t]) => t)), { scene: { focus, zoom: step.zoom ?? 1, lines: bubbles(w, run, step.lines) } });
+    play(w, run, readSeconds(step.lines.map(([, t]) => t)), { scene: { focus: sceneFocus(w, run, step), zoom: step.zoom ?? 1, lines: bubbles(w, run, step.lines) } });
   },
   tick: seen,
 };

@@ -7,6 +7,7 @@ import type { MissionState, Pickup, Ped, Player } from '../entities';
 import { giveGun, gunsIn, takeGuns } from '../items/gearGuns';
 import { dropThings } from '../items/loot';
 import type { World } from '../world';
+import { gainXp } from '../xp';
 import { factionName, fill, markName, release } from './helpers';
 import { KINDS, objectivePoint } from './kinds';
 import { briefCall, gangCaller, type Part, talk } from './talk';
@@ -33,10 +34,10 @@ export class Missions {
   }
 
   /** The nearest payphone ringing for this player (a gang that will work with them, off its
-   *  cooldown), or null; none while they're on a job or sent to a story mission's start. */
+   *  cooldown), or null; none while they're on a job or sent to an urgent story mission's start. */
   ringingBooth(pl: Player): Booth | null {
     const p = this.w.peds.get(pl.pid);
-    if (!p || pl.mission || pl.storyRun || pl.storyGuide) return null;
+    if (!p || pl.mission || pl.storyRun || pl.storyGuide?.hold) return null;
     const at = this.w.pedPos(p);
     let best: Booth | null = null, bd = Infinity;
     for (const b of this.booths) {
@@ -158,8 +159,11 @@ export class Missions {
       const crew = this.crewOf(pl);
       const share = Math.floor(st.reward / (crew.length + 1));
       w.earn(pl, share);
+      // The pay's split; the XP isn't: everyone on it gets it all.
+      gainXp(w, pl, RULES.xp.job);
       for (const c of crew) {
         w.earn(c, share);
+        gainXp(w, c, RULES.xp.job);
         w.notify('money', `+$${share.toLocaleString('en-US')} · your share of ${pl.name}'s ${spec.title}`, c);
       }
       if (st.giver) this.adjust(pl, st.giver, spec.respect);

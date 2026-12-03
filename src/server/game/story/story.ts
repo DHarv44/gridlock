@@ -2,7 +2,7 @@
 // walking (or pulling up) into its marker, crewmates asked along (story/join.ts), its steps run one
 // after another by the verbs (story/verbs), and the end: passed (paid; kept with the character of
 // each who'd done the missions before it) or failed. One run of a mission at a time in a room.
-import { STORY } from '../../../shared/packs';
+import { RULES, STORY } from '../../../shared/packs';
 import { type MissionInfo, Mode, type S2C } from '../../../shared/protocol';
 import type { StoryMarker, StoryMission } from '../../../shared/story/types';
 import { setTask } from '../ai/tasks';
@@ -10,8 +10,9 @@ import { textTo } from '../missions/cell';
 import type { Player } from '../entities';
 import { seatPed } from '../factory';
 import { devTeleport } from '../systems/ways';
+import { gainXp } from '../xp';
 import type { World } from '../world';
-import { askCrew, bringTo, type Ring } from './join';
+import { askCrew, bringTo, catchUp, type Ring } from './join';
 import { actorPed, hostPed, type Run, runVehicle, spotName, spotOf } from './run';
 import { startStep, tickStep } from './verbs';
 
@@ -67,7 +68,7 @@ export class Story {
       const d = Math.hypot(a.x - from.x, a.y - from.y);
       if (a.m.start.text && d < gd) { gd = d; guide = a; }
     }
-    pl.storyGuide = guide && { x: guide.x, y: guide.y };
+    pl.storyGuide = guide && { x: guide.x, y: guide.y, hold: !!guide.m.start.urgent };
     this.guidePanel(pl, guide?.m);
     for (const { m } of at) {
       const k = `${pl.ownerKey}|${m.id}`;
@@ -87,7 +88,7 @@ export class Story {
     if (pl.mission) return;
     if (!m) { pl.send({ t: 'mission', m: null } satisfies S2C); return; }
     const where = spotName(this.w, pl, m.start.at);
-    const info: MissionInfo = { title: m.title, giver: '', brief: '', objective: where ? `Go to ${where}` : 'Go to the marker', ends: 0, who: m.giver, color: m.color };
+    const info: MissionInfo = { title: m.title, giver: '', brief: '', objective: where ? `Go to ${where}` : 'Go to the marker', ends: 0, who: m.giver, color: m.color, guide: m.start.urgent ? 'hold' : 'free' };
     pl.send({ t: 'mission', m: info } satisfies S2C);
   }
 
@@ -134,6 +135,7 @@ export class Story {
     bringTo(this.w, pl, this.w.pedPos(host));
     this.enlist(run, pl);
     pl.send({ t: 'mission', m: this.info(run) } satisfies S2C);
+    catchUp(this.w, run, pl);
     this.w.notify('info', `${pl.name} is on it with you.`, run.host);
   }
 
@@ -207,10 +209,11 @@ export class Story {
       const p = w.peds.get(pl.pid);
       if (p) p.carrying = false;
       if (ok) {
-        // Credit for those it was next for; anyone ahead or behind is paid all the same.
+        // Credit for those it was next for; anyone ahead or behind gets the pay and XP all the same.
         if (due(pl, m)) pl.met.add(`story:${m.id}`);
         else if (!passed(pl, m.id)) w.notify('info', 'Paid, but no story credit: do the missions before it first.', pl);
         if (m.pay) { w.earn(pl, m.pay); w.notify('money', `+$${m.pay.toLocaleString('en-US')} · ${m.title}`, pl); }
+        gainXp(w, pl, m.xp ?? RULES.xp.story);
       } else if (why) w.notify('warn', why, pl);
       pl.send({ t: 'mission', m: null, result: ok ? 'passed' : 'failed' } satisfies S2C);
       this.marks.delete(pl.id);

@@ -242,6 +242,8 @@ export interface Player {
   /** Banked money: kept through death and arrest; purchases use it after cash. */
   bank: number;
   deaths: number;
+  /** Experience (game/xp.ts; saved with the character): the level is shared/levels.ts levelOf. */
+  xp: number;
   /** Felony record: crime kind → times charged, only when busted (saved with the character). */
   felonies: Record<string, number>;
   /** Stats: crime kind → times committed, caught or not (saved with the character). */
@@ -276,8 +278,8 @@ export interface Player {
   /** The story mission being played (game/story; those passed are kept in `met` as "story:<id>"). */
   storyRun?: import('./story/run').Run;
   /** The story mission's start they've been summoned to (one whose start texts you), until they
-   *  start it: their objective meanwhile, and calls and payphones hold off. */
-  storyGuide?: { x: number; y: number };
+   *  start it: their objective meanwhile. `hold`: it's urgent, so calls and payphones hold off. */
+  storyGuide?: { x: number; y: number; hold: boolean };
   /** Their map waypoint, shared with whoever rides with them. */
   waypoint?: [number, number] | null;
   /** The vehicle they were last told the radio of (radio sync, room.ts). */

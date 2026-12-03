@@ -1,6 +1,7 @@
 // In-game HUD (DOM overlay): money, wanted stars, health/armour, weapon, radar, feeds, chat.
 import { VEHICLES, WEAPONS } from '../../shared/packs';
 import { type GearView, Mode, type PlayerInfo, type YouState } from '../../shared/protocol';
+import { LevelBadge } from './levelBadge';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', parent?: HTMLElement): HTMLElementTagNameMap[K] => {
   const e = document.createElement(tag);
@@ -14,6 +15,8 @@ export class Hud {
   readonly radar: HTMLCanvasElement;
   private clock: HTMLElement;
   private cash: HTMLElement;
+  /** Your level and XP (hud/levelBadge.ts). */
+  private level: LevelBadge;
   private bank: HTMLElement;
   private stars: HTMLElement;
   private weapon: HTMLElement;
@@ -49,6 +52,7 @@ export class Hud {
     this.clock = el('div', 'hud-clock', tr);
     this.cash = el('div', 'hud-cash', tr);
     this.bank = el('div', 'hud-bank', tr);
+    this.level = new LevelBadge(tr);
     this.stars = el('div', 'hud-stars', tr);
     for (let i = 0; i < 5; i++) el('i', '', this.stars).textContent = '★';
     const br = el('div', 'hud-br', right);
@@ -98,7 +102,8 @@ export class Hud {
     this.shownCash += (you.cash - this.shownCash) * 0.2;
     if (Math.abs(you.cash - this.shownCash) < 1) this.shownCash = you.cash;
     this.put('cash', `$${Math.round(this.shownCash).toLocaleString('en-US')}`, (v) => { this.cash.textContent = v; });
-    this.put('bank', you.bank > 0 ? `Bank $${you.bank.toLocaleString('en-US')}` : '', (v) => { this.bank.textContent = v; this.bank.hidden = !v; });
+    this.level.update(you.xp ?? 0, (lv) => this.notify(`Level ${lv}`, 'level'));
+    this.put('bank', you.bank > 0 ?`Bank $${you.bank.toLocaleString('en-US')}` : '', (v) => { this.bank.textContent = v; this.bank.hidden = !v; });
     this.put('stars', `${you.wl}:${you.wl > 0 && seen}`, () => {
       [...this.stars.children].forEach((s, i) => s.classList.toggle('on', i < you.wl));
       this.stars.classList.toggle('flash', you.wl > 0 && seen);
@@ -198,8 +203,8 @@ export class Hud {
     this.score.hidden = !on;
     if (!on) return;
     const rows = [...players].sort((a, b) => b.cash - a.cash).map((p) =>
-      `<tr><td><span class="sw" style="background:${p.color}"></span>${esc(p.name)}</td><td>$${p.cash.toLocaleString('en-US')}</td><td>${p.frags}</td><td>$${p.earned.toLocaleString('en-US')}</td><td>${p.felonies}</td><td>${p.deaths}</td><td>${'★'.repeat(p.wl)}</td><td>${p.ping}ms</td></tr>`).join('');
-    this.score.innerHTML = `<table><tr><th>Player</th><th>Cash</th><th>Frags</th><th>Earned</th><th>Felonies</th><th>Deaths</th><th>Wanted</th><th>Ping</th></tr>${rows}</table><div class="code">Room code <b>${code}</b> · Esc for invite links</div>`;
+      `<tr><td><span class="sw" style="background:${p.color}"></span>${esc(p.name)}</td><td>${p.lv ?? 1}</td><td>$${p.cash.toLocaleString('en-US')}</td><td>${p.frags}</td><td>$${p.earned.toLocaleString('en-US')}</td><td>${p.felonies}</td><td>${p.deaths}</td><td>${'★'.repeat(p.wl)}</td><td>${p.ping}ms</td></tr>`).join('');
+    this.score.innerHTML = `<table><tr><th>Player</th><th>Level</th><th>Cash</th><th>Frags</th><th>Earned</th><th>Felonies</th><th>Deaths</th><th>Wanted</th><th>Ping</th></tr>${rows}</table><div class="code">Room code <b>${code}</b> · Esc for invite links</div>`;
   }
 }
 

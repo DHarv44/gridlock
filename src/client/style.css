@@ -315,6 +315,14 @@ button.danger { background: #8a2420; border-color: #8a2420; }
 .hud-clock { font-size: 20px; color: var(--ink); text-shadow: 0 2px 2px #000; letter-spacing: 0.05em; }
 .hud-cash { font-size: 34px; font-weight: 700; color: var(--cash); text-shadow: 0 2px 0 #000, 0 0 12px rgba(0,0,0,0.6); }
 .hud-bank { font-size: 15px; font-weight: 600; color: #a9e7b8; letter-spacing: 0.03em; margin-top: -2px; text-shadow: 0 1px 0 #000, 0 0 8px rgba(0,0,0,0.7); font-variant-numeric: tabular-nums; }
+/* Your level (hud/levelBadge.ts): the number, a thin bar to the next, XP just gained fading beside it. */
+.hud-level { display: flex; align-items: center; gap: 7px; position: relative; }
+.hud-level b { font-size: 14px; font-weight: 700; color: #9fd0ff; letter-spacing: 0.06em; text-shadow: 0 1px 0 #000, 0 0 8px rgba(0,0,0,0.7); font-variant-numeric: tabular-nums; }
+.hud-level-bar { width: 96px; height: 5px; border-radius: 3px; background: rgba(0,0,0,0.55); box-shadow: 0 0 0 1px rgba(255,255,255,0.12); overflow: hidden; }
+.hud-level-bar i { display: block; height: 100%; background: #9fd0ff; transition: width 0.8s ease-out; }
+.hud-level em { position: absolute; right: 100%; margin-right: 8px; font-style: normal; font-size: 15px; font-weight: 700; color: #9fd0ff; white-space: nowrap; text-shadow: 0 1px 0 #000, 0 0 8px rgba(0,0,0,0.8); opacity: 0; }
+.hud-level em.on { animation: fadeout 2.6s forwards; }
+.hud-note .level { color: #9fd0ff; font-weight: 800; font-size: 30px; letter-spacing: 0.08em; text-transform: uppercase; }
 .hud-stars { display: flex; gap: 3px; font-size: 26px; line-height: 1; }
 .hud-stars i { font-style: normal; color: rgba(255, 255, 255, 0.18); text-shadow: 0 2px 2px #000; }
 .hud-stars i.on { color: #fff; }
