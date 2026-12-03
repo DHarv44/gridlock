@@ -4,6 +4,7 @@
   "giver": "Swifty",
   "color": "#f08a24",
   "needs": ["1.1"],
+  "gap": 1,
   "start": {
     "at": "place:swiftbox",
     "text": { "from": "Swifty", "body": "Good news! You've been selected for a Priority Route. Please report to the depot. Breaks are not included in Priority Routes." }

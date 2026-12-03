@@ -40,7 +40,9 @@ mission needs something no verb does, and then every later mission gets it too.
 }
 ```
 
-- `needs`: missions passed first. A mission's marker shows once they are.
+- `needs`: missions passed first. A mission's marker shows once they are. `gap`: game days that go
+  by after they're passed before it opens (1.2 has 1: a day to drive around after 1.1). When each
+  mission was passed is kept with the character (`storyAt:<id>:<game minute>`).
 - `start.at`: where its marker stands. `start.text`: a phone text sent when the marker appears; it
   also sends you there (your objective, with a route, the edge arrow and "Go to ..." on the job
   panel, until you start it). `start.urgent`: and no crew calls or payphones ring with other work
@@ -51,7 +53,9 @@ mission needs something no verb does, and then every later mission gets it too.
   passing ends it (`"1.6"`, being fired). A marker never starts under someone who just finished a
   mission there: they step away first.
 - Played with your crew: they're asked along by phone and brought to its start (docs/ACT1.md,
-  Multiplayer); one run of a (non-repeat) mission at a time in a room.
+  Multiplayer); one run of a (non-repeat) mission at a time in a room. A crewmate busy with their
+  own story mission or a job is still rung, told answering drops it: picking up is choosing to
+  (`scripts/crew-story.ts`).
 - `cast`: everyone who speaks or appears. `arch` is their ped archetype, `name` is what their bubbles
   say (an alias badge counts: Benny is "Kenny Butz" in 1.1).
 - Passed missions are kept with the character (as `story:<id>` in their saved contacts).

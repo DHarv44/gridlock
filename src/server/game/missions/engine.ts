@@ -256,6 +256,19 @@ export class Missions {
     return p ? [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10] : null;
   }
 
+  /** The job a player's on, as a call names it ("job, Torch the Ride"); null: none. */
+  title(pl: Player): string | null {
+    return pl.mission ? `job, "${MISSIONS[pl.mission.spec].title}"` : null;
+  }
+
+  /** Walks off a job by choice (to join a crewmate's story mission): no pay, no respect lost. */
+  abandon(pl: Player, why: string): void {
+    if (!pl.mission) return;
+    this.drop(pl);
+    pl.send({ t: 'mission', m: null } satisfies S2C);
+    this.w.notify('info', why, pl);
+  }
+
   /** Cancels a job (player left the room). */
   drop(pl: Player): void {
     if (pl.mission) release(this.w, pl.mission);

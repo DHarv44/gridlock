@@ -4,6 +4,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 89, date: '2026-12-03', title: 'Your call: their mission or yours', items: [
+    'When a crewmate starts a story mission, you get their call even if you\'re busy. It says answering drops your own story mission or job. Pick up to drop yours and join them, or decline to keep it.',
+    'If you got busy after the call came in, they ring again to check before anything\'s dropped.',
+    'After your first Swiftbox shift, Swiftbox leaves you a game day to find your feet before the next story mission (shifts are open meanwhile).',
+  ] },
   { id: 88, date: '2026-12-03', title: 'A brighter mark upstairs', items: [
     'On the right floor the job arrow is full size, and its yellow glow lights up the floor at the door, so it stands out from above.',
   ] },

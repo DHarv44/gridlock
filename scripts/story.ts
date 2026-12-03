@@ -163,6 +163,19 @@ check(!(last('story')?.markers ?? []).some((m) => m[0] === '1.1'), "1.1's marker
   check(all.length > 100 && !blocked.length, `all ${all.length} office and flat doors are clear (${blocked.length} blocked)`);
 }
 
+// ── A game day to drive around first: 1.2 waits (`gap`), the depot has shifts meanwhile. ──
+{
+  const marks = () => last('story')?.markers ?? [];
+  tick(20);
+  check(!marks().some((m) => m[0] === '1.2') && marks().some((m) => m[0] === 'shift'), '1.2 waits; the depot offers shifts meanwhile');
+  w.gameMinutes += 23 * 60; if (w.gameMinutes >= 1440) { w.gameMinutes -= 1440; w.gameDay++; }
+  tick(20);
+  check(!marks().some((m) => m[0] === '1.2'), '23 game hours on: still waiting');
+  w.gameMinutes += 61; if (w.gameMinutes >= 1440) { w.gameMinutes -= 1440; w.gameDay++; }
+  tick(20);
+  check(marks().some((m) => m[0] === '1.2'), 'a game day on: 1.2 opens');
+}
+
 // ── 1.2 "Time Off Task": eight drops against the clock, a bathroom meter, two signatures. ──
 {
   const m12 = (last('story')?.markers ?? []).find((m) => m[0] === '1.2');

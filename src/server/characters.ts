@@ -63,6 +63,8 @@ function cardContact(id: string): boolean {
   if (kind === 'friend' || kind === 'sore') return FRIENDS.some((f) => f.id === who);
   if (kind === 'game' || kind === 'invite') return GANGS.includes(who);
   if (kind === 'story') return STORY.some((m) => m.id === who); // story missions passed (game/story)
+  // When one was passed, in game minutes (a later one's `gap` counts from it).
+  if (kind === 'storyAt') return STORY.some((m) => m.id === who) && /^\d{1,9}$/.test(id.split(':')[2] ?? '');
   return isDancerContact(id);
 }
 

@@ -87,6 +87,8 @@ export interface StoryMission {
   color: string;
   /** Missions done first. */
   needs: string[];
+  /** Game days that go by after those are done before this one opens (time to drive around). */
+  gap?: number;
   /** A job, not a chapter: open again as soon as it's done (no story credit, and several players can
    *  run it at once), until `until` is passed (a later mission that ends it: being fired). */
   repeat?: boolean;

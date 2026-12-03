@@ -19,28 +19,39 @@ export function opening(run: Run): boolean {
   return off < 0 || run.step < off;
 }
 
-/** Free to be asked along: here, alive, not busted, on no job or story mission of their own. */
-export function free(w: World, pl: Player): boolean {
+/** Able to be asked along: here, alive, not busted. */
+export function able(w: World, pl: Player): boolean {
   const p = w.peds.get(pl.pid);
-  return !!p && !p.dead && pl.mode !== Mode.Busted && pl.mode !== Mode.Dead && !pl.mission && !pl.storyRun;
+  return !!p && !p.dead && pl.mode !== Mode.Busted && pl.mode !== Mode.Dead;
 }
+
+/** What a crewmate is busy with that joining would end (a job, or a story mission of their own),
+ *  as the call names it; null: nothing. `drop` ends it. */
+export interface Busy { what: (pl: Player) => string | null; drop: (pl: Player, why: string) => void }
 
 /** The call's id on the phone: unique to the run. */
 export const callId = (run: Run) => `crew:${run.host.id}:${run.mission.id}`;
 
-/** Each free crewmate gets a call from the host; `join` takes those who say yes in time. */
-export function askCrew(w: World, run: Run, mates: Player[], ring: Ring, join: (pl: Player) => void): void {
-  const host = run.host, id = callId(run);
-  for (const pl of mates) {
-    if (!free(w, pl)) continue;
-    ring(pl, id, host.name, `Wants you on "${run.mission.title}"`, (yes) => {
+/** Each crewmate gets a call from the host; `join` takes those who say yes in time. One busy with
+ *  something of their own is told answering drops it, and picking up is choosing to; one who got
+ *  busy after the call went out is asked again before anything's dropped. */
+export function askCrew(w: World, run: Run, mates: Player[], ring: Ring, busy: Busy, join: (pl: Player) => void): void {
+  const host = run.host, id = callId(run), title = run.mission.title;
+  const over = () => run.failed || !run.members.includes(host) || host.storyRun !== run;
+  const call = (pl: Player, warned: string | null) => {
+    const sub = warned ? `Wants you on "${title}". Answering drops your ${warned}.` : `Wants you on "${title}"`;
+    return ring(pl, id, host.name, sub, (yes) => {
       if (!yes) return;
-      if (run.failed || !run.members.includes(host) || host.storyRun !== run) { w.notify('info', `${host.name}'s mission is over.`, pl); return; }
+      if (over()) { w.notify('info', `${host.name}'s mission is over.`, pl); return; }
       if (!opening(run)) { w.notify('info', `${host.name} has already set off.`, pl); return; }
-      if (!free(w, pl)) { w.notify('info', 'Finish what you\'re doing first.', pl); return; }
+      if (!able(w, pl) || pl.storyRun === run) return;
+      const now = busy.what(pl);
+      if (now && now !== warned) { call(pl, now); return; }
+      if (now) busy.drop(pl, `You left your ${now} for ${host.name}'s.`);
       join(pl);
     });
-  }
+  };
+  for (const pl of mates) if (able(w, pl) && pl.storyRun !== run) call(pl, busy.what(pl));
 }
 
 /** A crewmate joining late sees what they missed: every comic panel so far, then the scenes so far

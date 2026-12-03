@@ -12,7 +12,7 @@ import { seatPed } from '../factory';
 import { devTeleport } from '../systems/ways';
 import { gainXp } from '../xp';
 import type { World } from '../world';
-import { askCrew, bringTo, catchUp, type Ring } from './join';
+import { askCrew, bringTo, type Busy, catchUp, type Ring } from './join';
 import { actorPed, hostPed, type Run, runVehicle, spotName, spotOf } from './run';
 import { startStep, tickStep } from './verbs';
 import { tickMeters } from './verbs/meter';
@@ -26,15 +26,33 @@ const LEAVE = 15;
 const SHARED = 10;
 
 const passed = (pl: Player, id: string) => pl.met.has(`story:${id}`);
-/** Next in their story: not done (a repeat job: not ended), and the missions before it are. */
-const due = (pl: Player, m: StoryMission) =>
-  (m.repeat ? !(m.until && passed(pl, m.until)) : !passed(pl, m.id)) && m.needs.every((n) => passed(pl, n));
+/** When a mission was passed (game minutes, kept with the character); undefined: not known (passed
+ *  before this was kept). */
+const passedAt = (pl: Player, id: string): number | undefined => {
+  for (const k of pl.met) if (k.startsWith(`storyAt:${id}:`)) return Number(k.split(':')[2]);
+  return undefined;
+};
+/** A mission's `gap` (game days) since the missions it needs were passed has gone by. A time from
+ *  another room's clock that's ahead of this one counts as gone by. */
+const waited = (pl: Player, m: StoryMission, now: number) =>
+  !m.gap || m.needs.every((n) => { const at = passedAt(pl, n); return at === undefined || now < at || now - at >= m.gap! * 1440; });
+/** Next in their story: not done (a repeat job: not ended), the missions before it are, and the
+ *  time it waits for has passed. */
+const due = (pl: Player, m: StoryMission, now: number) =>
+  (m.repeat ? !(m.until && passed(pl, m.until)) : !passed(pl, m.id)) && m.needs.every((n) => passed(pl, n)) && waited(pl, m, now);
 
 export class Story {
   /** A player's crewmates in the room, and a call to one (room.ts wires these to the crews and the
    *  phone); unwired, nobody's asked along. */
   mates: (pl: Player) => Player[] = () => [];
   ring: Ring | null = null;
+  /** A player's job (room.ts wires the job engine): what it's called, and ending it. */
+  job: { what: (pl: Player) => string | null; drop: (pl: Player, why: string) => void } = { what: () => null, drop: () => {} };
+  /** What joining a crewmate's mission would end for a player: their own run, or their job. */
+  private busy: Busy = {
+    what: (pl) => (pl.storyRun ? `"${pl.storyRun.mission.title}"` : this.job.what(pl)),
+    drop: (pl, why) => { if (pl.storyRun) this.quit(pl, why); else this.job.drop(pl, why); },
+  };
   /** Missions being played now (one run of each at a time). */
   private live = new Set<string>();
   private ticks = 0;
@@ -50,10 +68,13 @@ export class Story {
 
   constructor(private w: World) {}
 
+  /** The room's clock in game minutes since its first day (a mission's `gap` counts on it). */
+  private now(): number { return this.w.gameDay * 1440 + Math.floor(this.w.gameMinutes); }
+
   /** The missions this player can start now (next in their story, and nobody's playing it; a
    *  repeat job is anyone's at once). */
   open(pl: Player): StoryMission[] {
-    return STORY.filter((m) => due(pl, m) && (m.repeat || !this.live.has(m.id)));
+    return STORY.filter((m) => due(pl, m, this.now()) && (m.repeat || !this.live.has(m.id)));
   }
 
   update(): void {
@@ -129,7 +150,7 @@ export class Story {
     this.send(run, true);
     if (from) this.skipTo(run, from);
     startStep(w, run, mission.steps[run.step]);
-    if (this.ring) askCrew(w, run, this.mates(pl), this.ring, (q) => this.join(run, q));
+    if (this.ring) askCrew(w, run, this.mates(pl), this.ring, this.busy, (q) => this.join(run, q));
   }
 
   /** Into a run: its markers and guide go (it has the job panel now). */
@@ -231,7 +252,8 @@ export class Story {
       if (ok) {
         // Credit for those it was next for; anyone ahead or behind gets the pay and XP all the same.
         if (m.repeat) { /* a job: nothing to keep */ }
-        else if (due(pl, m)) pl.met.add(`story:${m.id}`);
+        // (Played with a crewmate, it counts whether or not its gap had gone by for them.)
+        else if (due(pl, m, Infinity)) { pl.met.add(`story:${m.id}`); pl.met.add(`storyAt:${m.id}:${this.now()}`); }
         else if (!passed(pl, m.id)) w.notify('info', 'Paid, but no story credit: do the missions before it first.', pl);
         // Docked for being late or off task (never below nothing).
         const docked = Math.min(m.pay ?? 0, Math.round(run.docked)), pay = (m.pay ?? 0) - docked;
@@ -256,6 +278,19 @@ export class Story {
   ack(pl: Player, id: number): void {
     const run = pl.storyRun;
     if (run?.ack?.id === id) run.ack.waiting.delete(pl.id);
+  }
+
+  /** A player walks off their run (to join a crewmate's): one they host fails for everyone on it,
+   *  saying why; one they're in goes on without them. */
+  quit(pl: Player, why: string): void {
+    const run = pl.storyRun;
+    if (!run) return;
+    if (run.host === pl) {
+      const others = run.members.filter((m) => m !== pl);
+      this.end(run, false);
+      for (const m of others) this.w.notify('warn', `${pl.name} left it for another mission.`, m);
+    } else this.leaveRun(run, pl);
+    this.w.notify('info', why, pl);
   }
 
   /** A player leaves the room: the run they host ends; one they're in goes on without them. */
