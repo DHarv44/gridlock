@@ -47,8 +47,9 @@ export interface Ai {
   block: number; corner: number; cdir: 1 | -1; crossing: 'none' | 'waiting' | 'walking';
   drive: DriveState | null;
   /** `pose`: how they pass the time once there (dancing, sitting; packs/types PostPose). `doing`: what
-   *  the system that put them there has them doing, in words (game/activity.ts): "Dealing cards". */
-  post: { x: number; y: number; angle: number; pose?: import('../../shared/packs/types').PostPose; doing?: string } | null;
+   *  the system that put them there has them doing, in words (game/activity.ts): "Dealing cards".
+   *  `exact`: walked right onto, as a posed spot is (someone standing beside you to talk). */
+  post: { x: number; y: number; angle: number; pose?: import('../../shared/packs/types').PostPose; doing?: string; exact?: boolean } | null;
   squad: number;            // dispatch squad id, 0 none
   crew: number;             // vehicle this ped crews (cops, medics), 0 none
   panicT: number;

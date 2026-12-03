@@ -76,7 +76,7 @@ export class LapDances {
       if (!room || !spec || !w.rng.chance(ODDS)) continue;
       // One customer's dance at a time, and never the last girl off the stage.
       if (this.laps.some((l) => l.room === room && !l.customer.player)) continue;
-      const seated = this.inRoom(room, (q) => q.ai?.post?.pose === 'sit' && !this.laps.some((l) => l.customer === q));
+      const seated = this.inRoom(room, (q) => q.ai?.post?.pose === 'sit' && !q.ai.post.doing && !this.laps.some((l) => l.customer === q));
       const dancer = seated.length ? this.free(room, 2) : undefined;
       if (dancer) this.start(dancer, w.rng.pick(seated), room, spec.seconds * w.rng.range(0.6, 1));
     }

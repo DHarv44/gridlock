@@ -6,6 +6,7 @@ import { HAIRSTYLES } from '../../shared/packs/hairstyles';
 import type { CharacterFile, PlayerFile, Universe } from '../../shared/packs/types';
 import benny from '../../../content/characters/benny_lutz/benny_lutz.json';
 import danny from '../../../content/characters/danny_keogh/danny_keogh.json';
+import dancer from '../../../content/characters/dancer/dancer.json';
 import declan from '../../../content/characters/declan_rourke/declan_rourke.json';
 import eleni from '../../../content/characters/eleni_kouris/eleni_kouris.json';
 import price from '../../../content/characters/harlan_price/harlan_price.json';
@@ -36,6 +37,7 @@ import { AMBIENCE } from './ambience';
 const cast = ([
   ['benny_lutz', benny], ['nico_reyes', nico], ['lupe_reyes', lupe], ['declan_rourke', declan], ['danny_keogh', danny],
   ['eleni_kouris', eleni], ['kostas_andreou', andreou], ['ray_kowalski', kowalski], ['harlan_price', price],
+  ['dancer', dancer],
 ] as [string, unknown][]).map(([folder, json]): [string, CharacterFile] => [folder, json as CharacterFile]);
 
 export const BAYHAVEN: Universe = {
