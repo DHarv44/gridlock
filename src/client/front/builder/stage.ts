@@ -88,7 +88,7 @@ export class Stage {
 
   show(look: CharLook): void {
     this.ped?.dispose();
-    const v = this.ped = makePed(0, PLAYER_ARCHETYPE, null, look);
+    const v = this.ped = makePed(0, PLAYER_ARCHETYPE, null, look, { head: !!this.idler });
     v.root.scale.setScalar(1 / PED_S);
     v.root.traverse((o) => { o.castShadow = true; });
     this.scene.add(v.root);

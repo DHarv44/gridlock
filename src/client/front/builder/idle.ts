@@ -9,8 +9,9 @@ import { FORE, POLE_L, POLE_R, reach, SHOULDER_L, SHOULDER_R } from '../../rende
 import { PED_S, type PedView } from '../../render/pedMesh';
 
 type V = [number, number, number];
-/** A keyframe: when (s), each hand's spot (null: hanging), the body's turn and its lean forward. */
-interface Key { t: number; r?: V | null; l?: V | null; yaw?: number; lean?: number }
+/** A keyframe: when (s), each hand's spot (null: hanging), the body's turn and its lean forward,
+ *  and where the head points (turn left +, nod up +, tilt; none: wherever they were glancing). */
+interface Key { t: number; r?: V | null; l?: V | null; yaw?: number; lean?: number; head?: V }
 interface Act { name: string; weight: number; keys: Key[]; cig?: boolean; drags?: [number, number][]; exhale?: number[]; elbowsOut?: boolean }
 
 const REST_R: V = [0.03, 0.83, 0.36], REST_L: V = [0.03, 0.83, -0.36];
@@ -20,14 +21,18 @@ const HIP_R: V = [-0.02, 1.02, 0.33], HIP_L: V = [-0.02, 1.02, -0.33];
 
 const ACTS: Act[] = [
   { name: 'smoke', weight: 3, cig: true, keys: [
-    { t: 0 }, { t: 0.9, r: HOLD }, { t: 1.6, r: MOUTH }, { t: 2.7, r: MOUTH }, { t: 3.4, r: HOLD }, { t: 6.2, r: HOLD, yaw: 0.12 },
-    { t: 6.9, r: MOUTH }, { t: 7.9, r: MOUTH }, { t: 8.6, r: HOLD }, { t: 11.2, r: HOLD, yaw: -0.08 }, { t: 12 }],
+    { t: 0 }, { t: 0.9, r: HOLD }, { t: 1.6, r: MOUTH, head: [0, 0.04, 0] }, { t: 2.7, r: MOUTH, head: [0, 0.04, 0] }, { t: 3.4, r: HOLD, head: [-0.1, 0.16, 0] },
+    { t: 4.6, r: HOLD }, { t: 6.2, r: HOLD, yaw: 0.08 }, { t: 6.9, r: MOUTH, head: [0, 0.04, 0] }, { t: 7.9, r: MOUTH, head: [0, 0.04, 0] },
+    { t: 8.6, r: HOLD, head: [0.12, 0.14, 0] }, { t: 9.8, r: HOLD }, { t: 11.2, r: HOLD, yaw: -0.06 }, { t: 12 }],
     drags: [[1.6, 2.7], [6.9, 7.9]], exhale: [3.3, 8.5] },
-  { name: 'scratch', weight: 1, keys: [{ t: 0 }, { t: 0.7, r: HEAD, yaw: -0.1 }, { t: 2.1, r: HEAD, yaw: -0.1 }, { t: 2.8 }] },
-  { name: 'watch', weight: 1, keys: [{ t: 0 }, { t: 0.8, l: WATCH, lean: 0.07 }, { t: 2.4, l: WATCH, lean: 0.07 }, { t: 3.2 }] },
-  { name: 'hips', weight: 1, elbowsOut: true, keys: [{ t: 0 }, { t: 0.9, r: HIP_R, l: HIP_L }, { t: 4.6, r: HIP_R, l: HIP_L, yaw: 0.15 }, { t: 5.5 }] },
-  { name: 'look', weight: 1, keys: [{ t: 0 }, { t: 1, yaw: 0.42 }, { t: 2.2, yaw: 0.42 }, { t: 3.1, yaw: -0.3 }, { t: 4.1, yaw: -0.3 }, { t: 4.9 }] },
+  { name: 'scratch', weight: 1, keys: [{ t: 0 }, { t: 0.7, r: HEAD, head: [-0.12, -0.08, 0.12] }, { t: 2.1, r: HEAD, head: [-0.12, -0.08, 0.12] }, { t: 2.8 }] },
+  { name: 'watch', weight: 1, keys: [{ t: 0 }, { t: 0.8, l: WATCH, lean: 0.05, head: [0.32, -0.4, 0] }, { t: 2.4, l: WATCH, lean: 0.05, head: [0.32, -0.4, 0] }, { t: 3.2 }] },
+  { name: 'hips', weight: 1, elbowsOut: true, keys: [{ t: 0 }, { t: 0.9, r: HIP_R, l: HIP_L }, { t: 4.6, r: HIP_R, l: HIP_L, yaw: 0.12 }, { t: 5.5 }] },
+  { name: 'look', weight: 1, keys: [{ t: 0 }, { t: 1, yaw: 0.14, head: [0.55, 0, 0] }, { t: 2.2, yaw: 0.14, head: [0.55, 0.05, 0] },
+    { t: 3.1, yaw: -0.1, head: [-0.5, 0, 0] }, { t: 4.1, yaw: -0.1, head: [-0.5, -0.03, 0] }, { t: 4.9 }] },
 ];
+/** Seconds standing easy between the bigger things they do: rare. */
+const GAP = [9, 20];
 
 const ease = (u: number) => u * u * (3 - 2 * u);
 const a = new THREE.Vector3(), b = new THREE.Vector3(), out = new THREE.Vector3(), tip = new THREE.Vector3();
@@ -59,12 +64,18 @@ export class Idler {
   private puffs: Puff[] = [];
   private wisp = 0;
   private trail = 0;
+  /** Where they're glancing (turn, nod, tilt) and where they'll glance next, and when. */
+  private gaze: V = [0, 0, 0];
+  private gazeTo: V = [0, 0, 0];
+  private glance = 1;
+  private clock = 0;
 
   /** A new figure (the character changed): starts over, standing easy. */
   attach(v: PedView): void {
     this.clear();
     this.v = v;
-    this.act = null; this.wait = 1.4;
+    this.act = null; this.wait = 5 + Math.random() * 4;
+    if (v.head) v.head.rotation.order = 'YZX';
     // The cigarette between the fingers of the right hand, along the forearm's forward.
     const cig = new THREE.Group();
     const paper = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.013, 0.013), new THREE.MeshStandardMaterial({ color: '#f2efe8', roughness: 0.8 }));
@@ -91,8 +102,9 @@ export class Idler {
     const v = this.v;
     if (!v) return;
     this.smoke(dt);
+    this.glancing(dt);
     if (!this.act) {
-      if ((this.wait -= dt) > 0) return;
+      if ((this.wait -= dt) > 0) { this.pose(this.gaze); return; }
       const pick = ACTS.filter((x) => x.name !== this.last);
       let r = Math.random() * pick.reduce((s, x) => s + x.weight, 0);
       this.act = pick.find((x) => (r -= x.weight) < 0) ?? pick[0];
@@ -102,7 +114,7 @@ export class Idler {
     const act = this.act;
     this.t += dt;
     const keys = act.keys, end = keys[keys.length - 1].t;
-    if (this.t >= end) { this.act = null; this.wait = 1.5 + Math.random() * 3; if (this.cig) this.cig.visible = false; return; }
+    if (this.t >= end) { this.act = null; this.wait = GAP[0] + Math.random() * (GAP[1] - GAP[0]); if (this.cig) this.cig.visible = false; this.pose(this.gaze); return; }
     let i = 0;
     while (i < keys.length - 2 && this.t > keys[i + 1].t) i++;
     const k0 = keys[i], k1 = keys[i + 1], u = ease(Math.min(1, (this.t - k0.t) / (k1.t - k0.t)));
@@ -118,6 +130,32 @@ export class Idler {
     v.body.rotation.y += (k0.yaw ?? 0) + ((k1.yaw ?? 0) - (k0.yaw ?? 0)) * u;
     v.body.rotation.z -= (k0.lean ?? 0) + ((k1.lean ?? 0) - (k0.lean ?? 0)) * u;
     if (this.cig) this.cig.visible = !!act.cig && this.t > 0.35 && this.t < end - 0.5;
+    // The head goes where the act puts it, from and back to wherever they were glancing.
+    const h0 = k0.head ?? this.gaze, h1 = k1.head ?? this.gaze;
+    this.pose([h0[0] + (h1[0] - h0[0]) * u, h0[1] + (h1[1] - h0[1]) * u, h0[2] + (h1[2] - h0[2]) * u]);
+  }
+
+  /** Standing easy: small glances about (a look off to one side, a nod down, a slight tilt) that
+   *  drift to a new spot every few seconds, and a slow shift of weight. */
+  private glancing(dt: number): void {
+    this.clock += dt;
+    if ((this.glance -= dt) <= 0) {
+      this.glance = 1.6 + Math.random() * 3.4;
+      const far = Math.random() < 0.25;
+      this.gazeTo = [(Math.random() - 0.5) * (far ? 0.9 : 0.4), (Math.random() - 0.6) * 0.22, (Math.random() - 0.5) * 0.1];
+      if (Math.random() < 0.3) this.gazeTo = [0, 0, 0]; // back to looking ahead
+    }
+    const k = 1 - Math.exp(-dt * 3.2);
+    for (let i = 0; i < 3; i++) this.gaze[i] += (this.gazeTo[i] - this.gaze[i]) * k;
+  }
+
+  private pose(head: V): void {
+    const v = this.v!, t = this.clock;
+    v.body.rotation.x += Math.sin(t * 0.37) * 0.018;
+    v.body.rotation.y += Math.sin(t * 0.23 + 1) * 0.03;
+    if (!v.head) return;
+    // A little life on top: breath in the neck, the faintest sway.
+    v.head.rotation.set(head[2] + Math.sin(t * 0.9) * 0.012, head[0] + Math.sin(t * 0.61) * 0.02, head[1] + Math.sin(t * 1.7) * 0.012);
   }
 
   /** The ember brightening on a drag, smoke breathed out after it and curling off the tip. */

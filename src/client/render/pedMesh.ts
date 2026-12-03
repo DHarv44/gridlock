@@ -53,6 +53,8 @@ export interface PedView {
   dispose(): void;
   root: THREE.Group;
   body: THREE.Group;
+  /** The head as its own part, turning at the top of the neck (only when made with `head`). */
+  head?: THREE.Group;
   /** Thighs, hung from the hips; each shin (with its foot) hangs from its knee, bending back (z < 0). */
   legL: THREE.Mesh; legR: THREE.Mesh;
   shinL: THREE.Mesh; shinR: THREE.Mesh;
@@ -95,16 +97,23 @@ export interface PedView {
 /** How long a melee blow's arm movement takes, a flinch from one, and a stomp (s). */
 export const SWING_TIME = 0.24, FLINCH_TIME = 0.32, STOMP_TIME = 0.42;
 
-export function makePed(id: number, arch: number, playerColor: string | null, chosen?: CharLook): PedView {
+/** Where a separate head turns (the top of the neck, life size), and what's above it counts as head. */
+const NECK_Y = 1.6;
+
+/** `head`: the head (with its hair, hat and glasses) as its own part that can turn and nod, `PedView.head`
+ *  (the title screen's figure); everyone else's is one with the body. */
+export function makePed(id: number, arch: number, playerColor: string | null, chosen?: CharLook, opts: { head?: boolean } = {}): PedView {
   const h = hash32(id);
   const dress = dressOf(id, arch, playerColor, chosen);
   let pieces: ReturnType<typeof piecesOf> | null = null;
   // Each slot's boxes merged once per dress (and shared by everyone dressed the same).
-  const part = (slot: Slot, extra?: Slot) => cached(`${slot}${extra ?? ''}:${dress.key}`, () => {
+  const part = (slot: Slot, extra?: Slot, only?: 'low' | 'head') => cached(`${slot}${extra ?? ''}${only ?? ''}:${dress.key}`, () => {
     pieces ??= piecesOf(dress);
-    return [...pieces[slot], ...(extra ? pieces[extra] : [])].map(([p, colour]) => box(p, S, colour));
+    return [...pieces[slot], ...(extra ? pieces[extra] : [])]
+      .filter(([p]) => !only || (p[5] >= NECK_Y) === (only === 'head'))
+      .map(([p, colour]) => box(p, S, colour));
   });
-  const bodyGeo = part('body');
+  const bodyGeo = part('body', undefined, opts.head ? 'low' : undefined);
   // Each leg a thigh, and the shin and foot hung from its knee (KNEE down).
   const legGeo = part('thigh'), shinGeo = part('shin'), armGeo = part('upper');
   // The left forearm carries a watch, when there's one.
@@ -151,7 +160,19 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
   const build = (PEDS[arch].look.build ?? 1) * dress.body.build;
   body.scale.set(build, dress.height, build);
   const parts = [bodyGeo, legGeo, shinGeo, armGeo, foreGeo, foreLGeo];
-  return { root, body, legL, legR, shinL, shinR, armL, armR, foreL, foreR, gun, pack, weapon: -1, phase: (h % 100) / 16, deadT: 0, hop: 0,
+  let head: THREE.Group | undefined;
+  if (opts.head) {
+    const headGeo = part('body', undefined, 'head');
+    parts.push(headGeo);
+    head = new THREE.Group();
+    head.position.y = NECK_Y * S;
+    const m = new THREE.Mesh(headGeo.geometry, mat);
+    m.castShadow = true;
+    m.position.y = -NECK_Y * S;
+    head.add(m);
+    body.add(head);
+  }
+  return { root, body, head, legL, legR, shinL, shinR, armL, armR, foreL, foreR, gun, pack, weapon: -1, phase: (h % 100) / 16, deadT: 0, hop: 0,
     dispose() { root.removeFromParent(); for (const part of parts.splice(0)) release(part); } };
 }
 

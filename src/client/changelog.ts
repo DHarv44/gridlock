@@ -4,6 +4,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 50, date: '2026-12-02', title: 'Calmer, more alive', items: [
+    'Your character on the title screen keeps the cigarette and the rest for now and then; in between they glance about, nod and shift their weight.',
+  ] },
   { id: 49, date: '2026-12-02', title: 'Your character passes the time', items: [
     'On the title screen your character doesn\'t just stand there: they smoke a cigarette, scratch their head, check their watch, put their hands on their hips or look around.',
   ] },
