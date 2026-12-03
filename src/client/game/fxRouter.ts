@@ -22,6 +22,9 @@ export function routeFx(events: number[][], fx: Effects, sound: Sound, store: En
         const m = by ? muzzle(by) : null;
         fx.shot(m?.x ?? x0, m?.y ?? y0, x1, y1, wi, hit, m?.z);
         if (WEAPONS[wi]) sound.play(WEAPONS[wi].sound, x0, y0);
+        // Your own shot kicks the view back against it, harder the heavier the gun (a rocket most).
+        const w = WEAPONS[wi];
+        if (by && by === myPid && w) cam.kick(x1 - x0, y1 - y0, Math.min(0.9, 0.12 + (w.projectile ? 40 : w.damage * (w.pellets ?? 1)) / 110));
         break;
       }
       case FX.Boom: {
@@ -31,6 +34,8 @@ export function routeFx(events: number[][], fx: Effects, sound: Sound, store: En
         // a car going up across the block is a rumble, molotovs barely register.
         const d = Math.hypot(x - cam.x, y - cam.y);
         cam.addShake(Math.min(1, r / 8) * Math.max(0, 1 - d / 140) * 0.9);
+        // A big one close by: its fireball hangs a moment.
+        if (r > 3 && d < 45) fx.slowBeat(0.6);
         sound.play(r > 3 ? 'boom' : 'splash', x, y);
         break;
       }

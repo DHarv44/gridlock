@@ -20,6 +20,7 @@ import { Sound } from '../audio/sound';
 import { Hud } from '../hud/hud';
 import { openMenu } from '../hud/menu';
 import { uiSound } from '../front/uiSound';
+import { CashPops, pickupAmount } from '../hud/cashPop';
 import { dealerShop } from '../hud/dealerShop';
 import { mechanicShop } from '../hud/mechanicShop';
 import { gunShop } from '../hud/gunShop';
@@ -488,7 +489,7 @@ export class Game {
       case 'privacy': this.privacy = { public: m.public, host: m.host }; this.pane.refresh(); break;
       case 'msg':
         if (m.kind === 'chat') this.hud.chatLine(m.text);
-        else if (m.kind === 'money') { this.hud.notify(m.text, 'money'); this.sound.play('cash'); }
+        else if (m.kind === 'money') { this.hud.notify(m.text, 'money'); this.sound.play('cash'); this.popCash(m.text); }
         else if (m.kind === 'warn') this.hud.notify(m.text, 'warn');
         else this.hud.feedLine(m.text, m.kind);
         break;
@@ -650,6 +651,15 @@ export class Game {
     this.objectivePointer.update(this.stage.camera, mt ? { x: mt[0], y: mt[1] } : null, this.dashHeading.job);
     this.updateHud(own, disp, clock);
     this.performancePanel.frame(now, this.stage.renderer.info, this.conn.rtt);
+  }
+
+  /** Money coming in shows its amount over you (hud/cashPop.ts). */
+  private cashPops: CashPops | null = null;
+  private popCash(text: string): void {
+    const amount = pickupAmount(text), own = this.ownState(1);
+    if (!amount || !own) return;
+    const up = groundOf(own.x, own.y);
+    (this.cashPops ??= new CashPops(this.hud.root, this.stage.camera)).pop(amount, up.x, up.y, heightAt(own.x, own.y) + own.alt + 3);
   }
 
   /** Tag: where whoever's it is now (their smooth on-screen position when known). */

@@ -407,6 +407,11 @@ button.danger { background: #8a2420; border-color: #8a2420; }
 .map-legend .ml-house { border: 0; border-radius: 0; background: #6fe08a; clip-path: polygon(50% 0, 100% 45%, 100% 100%, 0 100%, 0 45%); }
 
 /* Jobs, respect, modes */
+/* A pickup's worth over you (hud/cashPop.ts). */
+.cash-pop { position: absolute; transform: translate(-50%, -100%); pointer-events: none; font-size: 22px; font-weight: 700; color: var(--cash);
+  letter-spacing: 0.02em; text-shadow: 0 2px 0 rgba(0,0,0,0.7), 0 0 10px rgba(0,0,0,0.5); font-variant-numeric: tabular-nums;
+  animation: cash-pop 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+@keyframes cash-pop { 0% { opacity: 0; margin-top: 8px; scale: 0.7; } 12% { opacity: 1; scale: 1.08; } 22% { scale: 1; } 70% { opacity: 1; } 100% { opacity: 0; margin-top: -46px; } }
 .hud-mission { position: absolute; top: 18px; left: 22px; max-width: 420px; background: var(--panel); border-left: 4px solid var(--accent); padding: 9px 14px; border-radius: 3px; }
 .hud-mission .hm-title { font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
 .hud-mission .hm-obj { font-size: 19px; margin-top: 3px; }

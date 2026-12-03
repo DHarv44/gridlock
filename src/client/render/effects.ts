@@ -27,7 +27,13 @@ export class Effects {
     this.bills = new ParticleLayer(scene, 700, false, 2, billTexture());
   }
 
+  /** Seconds left of a big blast's slow beat: its fire and smoke (only the effects: the game, shared
+   *  with everyone, keeps time) run slow, then catch up to speed. */
+  private slowT = 0;
+  slowBeat(s: number): void { this.slowT = Math.max(this.slowT, s); }
+
   update(dt: number): void {
+    if (this.slowT > 0) { this.slowT -= dt; dt *= 0.3 + 0.7 * Math.max(0, 1 - this.slowT / 0.6) ** 2; }
     this.add.update(dt);
     this.bills.update(dt);
     this.alpha.update(dt);

@@ -34,6 +34,16 @@ export class ChaseCamera {
 
   arrive(): void { this.arrived = 0; }
 
+  /** Recoil: the view jolts back against a shot you fired, `m` metres, and settles at once. */
+  private kickX = 0;
+  private kickY = 0;
+
+  kick(dx: number, dy: number, m: number): void {
+    const l = Math.hypot(dx, dy) || 1;
+    this.kickX -= (dx / l) * m;
+    this.kickY -= (dy / l) * m;
+  }
+
   addShake(trauma: number): void {
     this.trauma = Math.min(1, this.trauma + trauma);
   }
@@ -66,8 +76,11 @@ export class ChaseCamera {
     const k = Math.min(1, dt * (driving ? 2 : 4));
     this.leadX += (lx - this.leadX) * k;
     this.leadY += (ly - this.leadY) * k;
-    this.x = tx + this.leadX;
-    this.y = ty + this.leadY;
+    const settle = Math.exp(-dt * 14);
+    this.kickX *= settle;
+    this.kickY *= settle;
+    this.x = tx + this.leadX + this.kickX;
+    this.y = ty + this.leadY + this.kickY;
     // Smooth shake: layered sines (not per-frame random jitter), scaled with height so it reads the
     // same at any zoom, plus a little roll and a downward punch.
     this.trauma = Math.max(0, this.trauma - dt * 1.1);
