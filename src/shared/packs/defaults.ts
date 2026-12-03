@@ -8,11 +8,11 @@ export const DEFAULT_RULES = {
    *  only. (Radio is on when the universe lists stations; ATMs where specs say `atm`; payphones
    *  per respect.phonesPerGang.) */
   cellPhone: true,
-  /** Car insurance, GTA style (server systems/insurance.ts, the phone's Insurance app): cover is
-   *  bought once per car (`premium`, a share of its price). An insured car that's destroyed is
-   *  claimed back for an excess (`excess` of its price, at least `minExcess`; nothing when another
-   *  player wrecked it, who's billed it instead) and is ready to call `wait` seconds later; an
-   *  uninsured one is gone for good. Null: no insurance, and a wrecked car is back next time. */
+  /** Car insurance, GTA Online style (server systems/insurance.ts, the phone's Insurance app): every
+   *  car a player owns is insured. One that's destroyed is claimed back for an excess (`excess` of
+   *  its price, at least `minExcess`; nothing when another player wrecked it, who's billed it
+   *  instead) and is ready to call `wait` seconds later. (`premium` is no longer charged.) Null: no
+   *  insurance, and a wrecked car is back next time. */
   insurer: null as { name: string; premium: number; excess: number; minExcess: number; wait: number } | null,
   /** Cheating at poker (systems/cardCheats.ts): slip in an ace, stack the deck on your deal, peek at
    *  your neighbours' cards; card sharps at the tables sometimes cheat too, and you can call them

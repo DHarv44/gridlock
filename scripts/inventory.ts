@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ITEMS, PROPERTIES, RULES, SERVICES, UNARMED, UNIVERSE, VEHICLES, itemIndex, pedWith, weaponIndex } from '../src/shared/packs';
+import { ITEMS, PROPERTIES, RULES, SERVICES, UNARMED, UNIVERSE, VEHICLES, WEAPONS, itemIndex, pedWith, weaponIndex } from '../src/shared/packs';
 import { PK } from '../src/shared/protocol';
 import type { Player } from '../src/server/game/entities';
 
@@ -146,12 +146,19 @@ try {
   at(a, road.x - v2.spec.length / 2 - 0.6, road.y + 12);
   assert(G.holdsKey(a.gear, v2.vin) && trunkAt(w, a, ped(a))?.id === v2.id, 'its key opens it');
 
-  // Busted: the contraband and every gun but a blade go, bought or not.
+  // Busted: the contraband and the guns picked up go (not a blade); guns bought stay, as in GTA.
   stow(a, 'weed');
   giveWeapon(ped(a), weaponIndex('knife'), 0);
+  giveWeapon(ped(a), pistol, 30, true); giveWeapon(ped(a), smg, 60);
+  const smgThing = gunsIn(a.gear).find((t) => t.h.w === smg);
+  if (smgThing) delete smgThing.h.bought;
   w.onBusted(a);
   assert.equal(count(a, 'weed'), 0);
-  assert.deepEqual(gunsIn(a.gear).map((t) => t.h.w), [weaponIndex('knife')], 'only the knife is left');
+  const afterBust = gunsIn(a.gear);
+  assert(afterBust.some((t) => t.h.w === pistol) && afterBust.some((t) => t.h.w === weaponIndex('knife')), 'the bought pistol and the knife stay');
+  assert(!afterBust.some((t) => t.h.w === smg), 'the picked-up SMG is taken');
+  assert(afterBust.every((t) => t.h.bought || WEAPONS[t.h.w].clip === 0), 'only bought guns and blades are left');
+  G.removeWhere(a.gear, (t) => G.isGun(t) && t.h.w !== weaponIndex('knife'));
 
   // What they bought (an item, a gun, the backpack) stays with them through death; what they picked up doesn't.
   stow(a, 'sandwich', 1, true);

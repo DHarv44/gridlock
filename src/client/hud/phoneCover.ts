@@ -1,9 +1,8 @@
 // The phone's Insurance app (hud/phone.ts): claims on your destroyed cars first (pay the excess and
-// the replacement is ready to call from the Cars app a little later), then the cars you own, insured
-// or with the price of cover. The server decides (systems/insurance.ts); prices from shared/cover.ts.
+// the replacement is ready to call from the Cars app a little later), then the cars you own, every
+// one insured. The server decides (systems/insurance.ts); the excess from shared/cover.ts.
 import { RULES, VEHICLES } from '../../shared/packs';
 import type { CarCover } from '../../shared/packs/characters';
-import { premiumOf } from '../../shared/cover';
 import type { NavCmd } from '../game/input';
 
 export type CoverSend = { t: 'cover'; op: 'buy' | 'claim'; n: number };
@@ -29,11 +28,10 @@ export class CoverApp {
       tag: ready ? `Ready in ${clock(ready - now)}` : `Claim · ${fee ? $(fee) : 'covered'}`,
       act: ready ? undefined : () => this.send({ t: 'cover', op: 'claim', n: k }),
     }));
+    // Every car you own is insured (server systems/insurance.ts).
     for (const vi of [...new Set(garage)]) {
-      const n = count(garage, vi), covered = Math.min(n, count(c.insured, vi));
-      const name = `${VEHICLES[vi]?.name ?? 'Car'}${n > 1 ? ` ×${n}` : ''}`;
-      if (covered < n) rows.push({ name, tag: `Insure · ${$(premiumOf(vi))}`, act: () => this.send({ t: 'cover', op: 'buy', n: vi }) });
-      else rows.push({ name, tag: 'Insured' });
+      const n = count(garage, vi);
+      rows.push({ name: `${VEHICLES[vi]?.name ?? 'Car'}${n > 1 ? ` ×${n}` : ''}`, tag: 'Insured' });
     }
     return rows;
   }

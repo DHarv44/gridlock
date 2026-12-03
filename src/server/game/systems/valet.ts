@@ -11,6 +11,7 @@ import type { Ped, Player, Vehicle } from '../entities';
 import type { Registration } from '../vehicleRegistry';
 import type { World } from '../world';
 import { laneSpawn } from './spawnPoints';
+import { fixPart } from './mechanic';
 import { LANE_W } from '../../../shared/world/cityTypes';
 
 export interface Pose { x: number; y: number; angle: number }
@@ -40,10 +41,13 @@ export function freeSpace(w: World, r: Registration, pos: { x: number; y: number
   return null;
 }
 
-/** Puts the car (shown if it's in storage) at `pose`, stopped, as `pl`'s. */
+/** Puts the car (shown if it's in storage) at `pose`, stopped, as `pl`'s. It comes out of your
+ *  garage repaired, as GTA's do: engine, parts and bodywork. */
 export function placeCar(w: World, pl: Player, r: Registration, pose: Pose): Vehicle {
   w.registry.clearParking(r);
   const car = w.registry.show(r);
+  fixPart(car, 'all');
+  car.dents = [0, 0, 0, 0];
   Object.assign(car.body, newBody(pose.x, pose.y, pose.angle));
   car.trailer = car.turret = pose.angle;
   car.ctl = emptyControls();

@@ -11,7 +11,6 @@ import { type Atm, atmsOf } from '../../../shared/world/atms';
 import type { Place } from '../../../shared/world/cityTypes';
 import { bankMove } from './banking';
 import { canDeliver } from './carDelivery';
-import { premiumOf } from '../../../shared/cover';
 import { textTo } from '../missions/cell';
 import { repairAt } from './mechanic';
 import type { Business } from './business';
@@ -197,7 +196,7 @@ export class Economy {
         pay(price);
         pl.garage.push(vi);
         // GTA: a new car isn't insured till you buy cover (systems/insurance.ts).
-        if (RULES.insurer && RULES.cellPhone) textTo(pl, RULES.insurer.name, `Congratulations on your ${VEHICLES[vi].name}. Protect it: insure it in the Insurance app for $${premiumOf(vi).toLocaleString('en-US')}.`);
+        if (RULES.insurer && RULES.cellPhone) textTo(pl, RULES.insurer.name, `Congratulations on your ${VEHICLES[vi].name}. It's insured with us: if it's ever destroyed, claim it back in the Insurance app.`);
         this.onChange();
         return null;
       }

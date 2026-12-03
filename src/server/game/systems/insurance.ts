@@ -1,11 +1,11 @@
-// Car insurance, as GTA does it (RULES.insurer; the phone's Insurance app, client hud/phoneCover.ts).
-// Cover is bought once per car. When one of your cars is destroyed it's gone from your garage: if it
-// was insured you can claim it back, paying the excess (nothing if another player wrecked it: they
-// get the bill), and it's ready to call from the Cars app a minute later; if not, it's gone for good.
-// The policy carries over to the replacement. What's insured and claimed is saved with the character.
+// Car insurance, as GTA Online does it (RULES.insurer; the phone's Insurance app, client
+// hud/phoneCover.ts): every car you own is insured, so nothing you bought is ever gone for good. When
+// one is destroyed it's out of your garage until you claim it back, paying the excess (nothing if
+// another player wrecked it: they get the bill), and the new one is ready to call from the Cars app a
+// minute later. Claims are saved with the character.
 import { RULES, VEHICLES } from '../../../shared/packs';
 import type { CarCover } from '../../../shared/packs/characters';
-import { excessOf, premiumOf } from '../../../shared/cover';
+import { excessOf } from '../../../shared/cover';
 import { textTo } from '../missions/cell';
 import type { Player, Vehicle } from '../entities';
 import type { World } from '../world';
@@ -37,11 +37,7 @@ export function carDestroyed(w: World, v: Vehicle): void {
   const pl = [...w.players.values()].find((p) => p.ownerKey === key);
   if (!pl || !takeOne(pl.garage, v.type)) return;
   const name = VEHICLES[v.type].name;
-  if (!takeOne(pl.cover.insured, v.type)) {
-    textTo(pl, ins.name, `Sorry to hear about your ${name}. It wasn't insured with us, so there's nothing we can do.`);
-    w.onCars(pl);
-    return;
-  }
+  takeOne(pl.cover.insured, v.type);
   // Another player did it: the excess is on them.
   const culprit = v.stolenBy && v.stolenBy !== pl.id ? w.players.get(v.stolenBy) : undefined;
   let fee = excessOf(v.type);
@@ -53,7 +49,7 @@ export function carDestroyed(w: World, v: Vehicle): void {
     fee = 0;
   }
   if (pl.cover.claims.length < MAX_CLAIMS) pl.cover.claims.push([v.type, fee, 0]);
-  textTo(pl, ins.name, `Your ${name} has been destroyed. It's insured: claim it in the Insurance app${fee ? ` ($${fee.toLocaleString('en-US')} excess)` : `, the excess is covered`}.`);
+  textTo(pl, ins.name, `Your ${name} has been destroyed. Claim it in the Insurance app${fee ? ` ($${fee.toLocaleString('en-US')} excess)` : `, the excess is covered`}.`);
   w.onCars(pl);
 }
 
@@ -62,15 +58,7 @@ export function carDestroyed(w: World, v: Vehicle): void {
 export function coverOp(w: World, pl: Player, op: 'buy' | 'claim', n: number): string {
   const ins = RULES.insurer;
   if (!ins) return 'No insurance here.';
-  if (op === 'buy') {
-    const vi = n;
-    if (!VEHICLES[vi] || count(pl.garage, vi) <= count(pl.cover.insured, vi)) return 'Nothing to insure.';
-    const price = premiumOf(vi);
-    if (!pay(pl, price)) return `Cover costs $${price.toLocaleString('en-US')}.`;
-    pl.cover.insured.push(vi);
-    w.onCars(pl);
-    return `Your ${VEHICLES[vi].name} is insured with ${ins.name}.`;
-  }
+  if (op === 'buy') return `Every car you own is insured with ${ins.name}.`;
   const c = pl.cover.claims[n];
   if (!c || c[2]) return 'Nothing to claim.';
   if (c[1] && !pay(pl, c[1])) return `The excess is $${c[1].toLocaleString('en-US')}.`;

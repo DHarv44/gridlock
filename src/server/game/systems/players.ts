@@ -222,12 +222,12 @@ function bust(w: World, pl: Player, p: Ped): void {
   pl.cash -= fine;
   if (p.vehicle) unseatPed(w, p, true);
   p.trigger = false;
-  p.weapons = p.weapons.filter((h) => WEAPONS[h.w].clip === 0);
   p.wi = 0;
   w.notify('kill', `${pl.name} got busted`);
   const charged = Object.values(pl.pending).reduce((a, n) => a + n, 0);
   chargePending(pl);
-  w.notify('warn', `Busted. Fine $${fine}, weapons confiscated${charged ? `, ${charged} ${charged === 1 ? 'felony' : 'felonies'} on your record` : ''}.`, pl);
+  // What the police keep (guns you picked up, contraband) is said by the inventory (items/losses.ts).
+  w.notify('warn', `Busted. Fine $${fine}${charged ? `, ${charged} ${charged === 1 ? 'felony' : 'felonies'} on your record` : ''}.`, pl);
   w.onFelony(pl);
   w.onBusted(pl);
 }

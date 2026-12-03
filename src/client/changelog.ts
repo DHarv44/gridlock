@@ -4,6 +4,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 62, date: '2026-12-02', title: 'What you buy is yours', items: [
+    'Busted, the police only take guns you found or took off someone, and anything illegal. Guns you bought from a shop stay with you, as they already did when you die.',
+    'Every car you own is insured. If one is destroyed, claim it in the phone\'s Insurance app: pay the excess and it\'s back in your garage a minute later. If another player wrecked it, they pay and your claim is free.',
+    'A car you call comes out of your garage repaired: engine, tyres, parts and bodywork.',
+  ] },
   { id: 61, date: '2026-12-02', title: 'Server settings', items: [
     'Whoever starts a game picks its server settings on the New game screen, and as host can change them any time from the pause menu, under Online.',
     'First setting: Friendly fire. Off, nothing a player does can hurt another player, not shots, blows, blasts or fire, and not shooting up a car with a player in it. On (the default) plays as before.',
