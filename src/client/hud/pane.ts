@@ -1,6 +1,7 @@
 // A left-side slide-in pane with a list of actionable rows, optional tabs, and rows with several
 // clickable slots. A controller drives it with nav(): up/down between rows, left/right between
 // tabs or slots, A to activate, B to go back.
+import { uiSound } from '../front/uiSound';
 import type { NavCmd } from '../game/input';
 
 export interface PaneSlot {
@@ -84,11 +85,23 @@ export class Pane {
 
   /** Controller navigation. */
   nav(c: NavCmd): void {
-    if (c === 'back') { const b = this.content?.back; if (b) b(); else this.close(); return; }
-    if (c === 'zoomIn' || c === 'zoomOut') return;
+    if (c === 'back') { uiSound('back'); const b = this.content?.back; if (b) b(); else this.close(); return; }
+    // LB / RB: the tab before or after.
+    if (c === 'zoomIn' || c === 'zoomOut') {
+      const tabs = this.content?.tabs;
+      if (!tabs?.length) return;
+      const i = (tabs.findIndex((t) => t.active) + (c === 'zoomIn' ? 1 : -1) + tabs.length) % tabs.length;
+      tabs[i].onClick();
+      this.fr = 0;
+      this.fc = i;
+      this.showFocus();
+      return;
+    }
     if (!this.grid.length) return;
     if (!this.padFocus) { this.padFocus = true; this.showFocus(); return; }
     if (c === 'ok') { this.grid[this.fr]?.[this.fc]?.click(); return; }
+    if (c === 'use' || c === 'turn') return;
+    uiSound('move');
     if (c === 'up' || c === 'down') {
       this.fr = (this.fr + (c === 'up' ? -1 : 1) + this.grid.length) % this.grid.length;
       this.fc = Math.min(this.fc, this.grid[this.fr].length - 1);
@@ -169,7 +182,7 @@ export class Pane {
       const b = document.createElement('button');
       b.className = `tab${t.active ? ' on' : ''}`;
       b.textContent = t.label;
-      b.addEventListener('click', t.onClick);
+      b.addEventListener('click', () => { if (!t.active) uiSound('move'); t.onClick(); });
       bar.appendChild(b);
       focusables.push(b);
     }
@@ -230,7 +243,8 @@ export class Pane {
       }
       if (!r.disabled && focusables.length) this.grid.push(focusables);
     } else if (r.onClick && !r.disabled) {
-      row.addEventListener('click', r.onClick);
+      const act = r.onClick;
+      row.addEventListener('click', () => { uiSound('choose'); act(); });
       this.grid.push([row]);
     }
     return row;

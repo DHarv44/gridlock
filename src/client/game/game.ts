@@ -19,6 +19,7 @@ import { Soundtrack } from '../audio/soundtrack';
 import { Sound } from '../audio/sound';
 import { Hud } from '../hud/hud';
 import { openMenu } from '../hud/menu';
+import { uiSound } from '../front/uiSound';
 import { dealerShop } from '../hud/dealerShop';
 import { mechanicShop } from '../hud/mechanicShop';
 import { gunShop } from '../hud/gunShop';
@@ -399,8 +400,11 @@ export class Game {
         if (this.tables.isOpen) { this.tables.back(); return; }
         if (this.phone.isOpen) { this.phone.close(); return; }
         if (this.bigMap.isOpen) { this.bigMap.close(); return; }
-        if (this.pane.isOpen) this.pane.close();
-        else openMenu({ pane: this.pane, sound: this.sound, quality: this.quality, performance: this.performancePanel, input: this.input, code: this.code, record: () => this.profile.felonies ?? {}, leave: () => this.leave(),
+        if (this.pane.isOpen) { uiSound('back'); this.pane.close(); break; }
+        uiSound('choose');
+        openMenu({ pane: this.pane, sound: this.sound, quality: this.quality, performance: this.performancePanel, input: this.input, code: this.code, record: () => this.profile.felonies ?? {}, leave: () => this.leave(),
+          map: () => this.ui('map'),
+          character: () => ({ name: this.players.find((p) => p.id === this.myId)?.name ?? '', cash: this.you?.cash ?? 0, bank: this.you?.bank ?? 0, cars: this.profile.garage.length, places: this.profile.owned.length }),
           privacy: () => this.privacy, setPublic: (pub) => this.conn.send({ t: 'privacy', public: pub }) });
         break;
       case 'radio': case 'radioPrev': {

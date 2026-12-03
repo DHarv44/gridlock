@@ -4,6 +4,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 52, date: '2026-12-02', title: 'A new pause menu', items: [
+    'The pause menu is in tabs: Game, Character, Settings, Controls and Online. LB / RB or a click changes tab.',
+    'Character shows your cash, bank, cars, places and record; Controls lists what every key or button does.',
+    'Shop counters and every other side menu take the title screen\'s look, with its sounds.',
+  ] },
   { id: 51, date: '2026-12-02', title: 'Never lose yourself', items: [
     'Awnings, canopies, shop signs and tree tops open up over you as you walk or drive under them.',
     'Anything else that covers you (a tall building leaning over the edge of the view) shows your shape through it.',
