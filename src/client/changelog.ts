@@ -4,6 +4,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 111, date: '2026-12-03', title: 'New song on The Mullet', items: [
+    '100.3 The Mullet has a new song: "Nobody Gets in My Kingdom" by Jaxon Moon.',
+  ] },
   { id: 110, date: '2026-12-03', title: 'Swiftbox van lot', items: [
     'Swiftbox Fulfillment has a van lot beside the warehouse: four lettered rows of numbered bays, one-way aisles, an IN gate and an OUT gate on the street.',
     'The depot\'s parked vans now wait in the lot, backed into their bays.',
