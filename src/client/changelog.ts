@@ -4,6 +4,14 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 80, date: '2026-12-03', title: 'Default controls', items: [
+    'Controls now have two layouts, for keyboard and controller each: Default, laid out the way the big open-world games do it, and Custom, your own.',
+    'If you\'ve played before you\'re on Custom, so nothing has moved. Try Default whenever you like: switching back finds your Custom keys and buttons as you left them.',
+    'Custom can copy the Default layout in to change from there, or go back to the classic keys.',
+    'New: a previous radio station key (Q in Custom, comma in Default).',
+    'Default puts the inventory on LB, so Xbox-style pads can open it too.',
+    'The keys every layout shares (1–9, the mouse wheel, Esc) are listed in Controls.',
+  ] },
   { id: 79, date: '2026-12-03', title: 'Bar games for everyone', items: [
     'Pool tables and dartboards play at any hour, even after the bar\'s counter shuts.',
     'Walk up to a pool table someone\'s using and you get the bar\'s other one. If another player\'s waiting there, you take them on; if not, play a regular.',
