@@ -403,7 +403,7 @@ export class Game {
         if (this.bigMap.isOpen) { this.bigMap.close(); return; }
         if (this.pane.isOpen) { uiSound('back'); this.pane.close(); break; }
         uiSound('choose');
-        openMenu({ pane: this.pane, sound: this.sound, quality: this.quality, performance: this.performancePanel, input: this.input, code: this.code, record: () => this.profile.felonies ?? {}, leave: () => this.leave(),
+        openMenu({ pane: this.pane, sound: this.sound, quality: this.quality, performance: this.performancePanel, input: this.input, code: this.code, record: () => this.profile.felonies ?? {}, stats: () => this.profile.crimes ?? {}, leave: () => this.leave(),
           map: () => this.ui('map'),
           character: () => ({ name: this.players.find((p) => p.id === this.myId)?.name ?? '', cash: this.you?.cash ?? 0, bank: this.you?.bank ?? 0, cars: this.profile.garage.length, places: this.profile.owned.length }),
           privacy: () => this.privacy, setPublic: (pub) => this.conn.send({ t: 'privacy', public: pub }) });

@@ -23,7 +23,9 @@ type Tab = 'game' | 'character' | 'settings' | 'controls' | 'online';
 const TABS: [Tab, string][] = [['game', 'Game'], ['character', 'Character'], ['settings', 'Settings'], ['controls', 'Controls'], ['online', 'Online']];
 
 export interface MenuDeps {
-  pane: Pane; sound: Sound; quality: QualityGovernor; performance: PerformancePanel; input: Input; code: string; record: () => Record<string, number>; leave: () => void;
+  pane: Pane; sound: Sound; quality: QualityGovernor; performance: PerformancePanel; input: Input; code: string; leave: () => void;
+  /** What you've been busted for (the record), and everything you've done (stats). */
+  record: () => Record<string, number>; stats: () => Record<string, number>;
   /** Opens the city map (the pane closes first). */
   map: () => void;
   /** What the Character tab shows. */
@@ -43,10 +45,10 @@ function privacyRow(d: MenuDeps): PaneRow[] {
   }];
 }
 
-/** The felony record, in CRIMES pack order; crimes never committed are left out. */
-function recordHtml(record: Record<string, number>): string {
-  const rows = FELONIES.filter((f) => record[f.kind]).map((f) => `<kbd>${record[f.kind]}</kbd><span>${f.label}</span>`);
-  return rows.length ? `<div class="keys">${rows.join('')}</div>` : '<div class="field">Clean record</div>';
+/** Counts by crime, in CRIMES pack order, leaving out the ones at none (`none`: what an empty list says). */
+function tallyHtml(counts: Record<string, number>, none: string): string {
+  const rows = FELONIES.filter((f) => counts[f.kind]).map((f) => `<kbd>${counts[f.kind]}</kbd><span>${f.label}</span>`);
+  return rows.length ? `<div class="keys">${rows.join('')}</div>` : `<div class="field">${none}</div>`;
 }
 
 const escape = (s: string) => s.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
@@ -56,7 +58,8 @@ function characterHtml(d: MenuDeps): string {
   const c = d.character();
   const stat = (k: string, v: string, cls = '') => `<div><small>${k}</small><b class="${cls}">${v}</b></div>`;
   return `<div class="pane-who"><h3>${escape(c.name)}</h3><div class="pane-stats">${stat('Cash', money(c.cash), 'cash')}${stat('Bank', money(c.bank))}${stat('Cars', String(c.cars))}${stat('Places', String(c.places))}</div></div>
-    <div class="group">Felony record</div>${recordHtml(d.record())}`;
+    <div class="group">Record</div>${tallyHtml(d.record(), 'Clean: never busted for anything')}
+    <div class="group">Stats</div>${tallyHtml(d.stats(), 'Nothing yet')}`;
 }
 
 /** A 1–100 volume slider with its number. */

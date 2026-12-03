@@ -19,7 +19,10 @@ const sent = {
 const c = sanitizeCharacter(sent)!;
 check(!!c, 'a character from the browser is accepted');
 check(c.cash === 4201 && c.garage.length === 1 && c.garage[0] === 3, 'cash rounded, unknown cars dropped');
-check(c.felonies.murder === 2 && !('notACrime' in c.felonies), 'only real crimes kept');
+// A save from before stats: its "felonies" were every crime done, so they become stats; the record starts clean.
+check(c.crimes?.murder === 2 && !('notACrime' in (c.crimes ?? {})) && !Object.keys(c.felonies).length, 'old saves: crimes become stats (only real ones), record clean');
+const kept = sanitizeCharacter({ ...sent, felonies: { murder: 1 }, crimes: { murder: 3, notACrime: 2 } })!;
+check(kept.felonies.murder === 1 && kept.crimes?.murder === 3 && !('notACrime' in (kept.crimes ?? {})), 'record and stats kept apart');
 check(c.respect.v22 === 100 && !('nope' in c.respect), 'respect clamped, unknown gangs dropped');
 check(c.look.hat === 0 && c.look.top === 2, 'look indices kept in range');
 check(sanitizeCharacter({ id: 'x', name: '' }) === null && sanitizeCharacter('junk') === null, 'nonsense is refused');
@@ -27,7 +30,7 @@ check(sanitizeCharacter({ ...sent, universe: 'dustwater' }) === null && sanitize
 void VEHICLES;
 
 // Play it: progress comes back to the browser.
-const msgs: { t: string; id?: string; p?: { cash: number; garage: number[]; felonies: Record<string, number> } }[] = [];
+const msgs: { t: string; id?: string; p?: { cash: number; garage: number[]; felonies: Record<string, number>; crimes?: Record<string, number> } }[] = [];
 const room = new Room('CHRA', 101);
 room.stop();
 const pl = room.join('ignored', { send: (d) => msgs.push(JSON.parse(d)), close: () => {} }, c);
@@ -44,7 +47,12 @@ for (let i = 0; i < 30 * 5; i++) room.tick();
 const save = [...msgs].reverse().find((m) => m.t === 'save');
 check(!!save && save.id === 'abc123', 'the server sends saves for the character');
 check(!!save && save.p!.cash === 7777 && save.p!.garage.includes(5), 'saves carry the latest cash and cars');
-check(!!save && save.p!.felonies.vehicleTheft === 1 && save.p!.felonies.trespass === 1 && !save.p!.felonies.gunfire, 'felonies by type (cooldowns hold, gunfire is not one)');
+check(!!save && save.p!.crimes?.vehicleTheft === 1 && save.p!.crimes?.trespass === 1 && !save.p!.crimes?.gunfire, 'crimes counted by type in stats (cooldowns hold, gunfire is not one)');
+check(!!save && !Object.keys(save.p!.felonies).length, 'not busted: nothing on the record');
+// Busted: what was done since goes on the record.
+const { chargePending } = await import('../src/server/game/systems/wanted');
+chargePending(pl);
+check(pl.felonies.vehicleTheft === 1 && pl.felonies.trespass === 1 && !Object.keys(pl.pending).length, 'busted: the crimes go on the record');
 // Get in a car and drive a little: the save says where, and in what.
 const { spawnVehicle, seatPed } = await import('../src/server/game/factory');
 const car = spawnVehicle(room.world, 2, me.body.x + 3, me.body.y, 0.5, 7);

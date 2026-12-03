@@ -40,7 +40,7 @@ check(!statics.raycast(door.x - (mid.x - door.x), door.y - (mid.y - door.y), mid
 check(msgs.some((m) => m.t === 'gates' && m.open?.includes(k)), 'everyone is told the vault is open');
 check(msgs.some((m) => m.t === 'msg' && m.text?.includes('Alarm')), 'the alarm goes off');
 check(pl.wanted >= RULES.vaultWanted, `the robber is wanted (${pl.wanted} stars)`);
-check((pl.felonies.bankRobbery ?? 0) === 1, 'a bank robbery on the record');
+check((pl.crimes.bankRobbery ?? 0) === 1 && (pl.pending.bankRobbery ?? 0) === 1, 'a bank robbery counted, charged if busted');
 const piles = [...w.pickups.values()].filter((p) => p.type === PK.cash && p.x > v.room.x0 && p.x < v.room.x1 && p.y > v.room.y0 && p.y < v.room.y1);
 check(piles.length === v.cash.length, `${piles.length} cash piles on the vault floor ($${piles.reduce((a, p) => a + p.value, 0).toLocaleString('en-US')})`);
 check(piles.every((p) => p.life >= RULES.vaultReset - 1), 'the cash waits there');

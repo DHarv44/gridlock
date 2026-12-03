@@ -4,6 +4,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 55, date: '2026-12-02', title: 'Only busts go on your record', items: [
+    'Your record now lists only what you\'ve been busted for: when you\'re busted, everything you did since your last bust or death goes on it.',
+    'Get wasted instead and it stays off the record.',
+    'Everything you do still counts in your Stats: people killed, cars stolen and the rest (pause menu › Character, and Characters).',
+    'Characters from before start with a clean record; what was on it moves to their Stats.',
+  ] },
   { id: 54, date: '2026-12-02', title: 'Weight', items: [
     'Your shots kick the view back, harder the heavier the gun.',
     'Money you pick up or earn shows its amount over you.',

@@ -87,7 +87,7 @@ run(RULES.robSeconds + 2);
 const got = pl.cash - cash0;
 check(Math.abs(got - gasSpec.till) <= 10, `the till comes out while you keep them covered (+$${got} of $${gasSpec.till})`);
 check(pl.wanted >= RULES.robWanted, `the silent alarm: wanted ${pl.wanted} (at least ${RULES.robWanted})`);
-check((pl.felonies.robbery ?? 0) >= 1, 'armed robbery on the record');
+check((pl.crimes.robbery ?? 0) >= 1 && (pl.pending.robbery ?? 0) >= 1, 'armed robbery counted, charged if busted');
 check(c.ai?.task !== 'surrender', 'the clerk lowers their hands once it is over');
 
 // 2. Straight back to the same counter: the till's empty.

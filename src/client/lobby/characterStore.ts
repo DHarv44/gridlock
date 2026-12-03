@@ -24,11 +24,15 @@ function carryOver(): void {
 }
 
 /** Every character in storage, from any universe (kept when saving). */
+/** Saves from before stats were kept counted every crime on the record: those were stats; the
+ *  record starts clean (only busts go on it). The server does the same (server/characters.ts). */
+const statsApart = (c: CharacterSave): CharacterSave => (c.crimes ? c : { ...c, crimes: c.felonies ?? {}, felonies: {} });
+
 function loadAll(): CharacterSave[] {
   try {
     try { carryOver(); } catch { /* unreadable: start over */ }
     const raw = JSON.parse(localStorage.getItem(KEY) ?? '[]') as unknown;
-    return Array.isArray(raw) ? (raw as CharacterSave[]).filter((c) => c && typeof c.id === 'string' && typeof c.name === 'string') : [];
+    return Array.isArray(raw) ? (raw as CharacterSave[]).filter((c) => c && typeof c.id === 'string' && typeof c.name === 'string').map(statsApart) : [];
   } catch {
     return [];
   }
@@ -56,7 +60,7 @@ export function createCharacter(rawName: string, look: unknown, voice?: string):
   if (list.some((c) => c.name.toLowerCase() === name.toLowerCase())) return 'You already have a character with that name.';
   const now = Date.now();
   const id = [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, '0')).join('');
-  const c: CharacterSave = { id, universe: UNIVERSE.id, name, look: cleanLook(look), voice: cleanVoice(voice), created: now, lastPlayed: now, cash: RULES.startCash, bank: 0, garage: [], felonies: {}, deaths: 0, respect: {} };
+  const c: CharacterSave = { id, universe: UNIVERSE.id, name, look: cleanLook(look), voice: cleanVoice(voice), created: now, lastPlayed: now, cash: RULES.startCash, bank: 0, garage: [], felonies: {}, crimes: {}, deaths: 0, respect: {} };
   store([c, ...loadAll()]);
   return c;
 }
@@ -80,7 +84,7 @@ export function saveProgress(id: string, p: CharacterProgress): void {
   const list = loadAll();
   const c = list.find((x) => x.id === id);
   if (!c) return; // deleted meanwhile
-  Object.assign(c, { cash: p.cash, bank: p.bank, crapsReceipt: p.crapsReceipt, garage: p.garage, felonies: p.felonies, deaths: p.deaths, respect: p.respect, met: p.met ?? c.met, cover: p.cover ?? c.cover, lastPlayed: Date.now() });
+  Object.assign(c, { cash: p.cash, bank: p.bank, crapsReceipt: p.crapsReceipt, garage: p.garage, felonies: p.felonies, crimes: p.crimes ?? c.crimes, deaths: p.deaths, respect: p.respect, met: p.met ?? c.met, cover: p.cover ?? c.cover, lastPlayed: Date.now() });
   // No spot while dead or busted: keep the last good one.
   if (p.last) c.last = p.last;
   store(list);

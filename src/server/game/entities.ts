@@ -238,8 +238,12 @@ export interface Player {
   /** Banked money: kept through death and arrest; purchases use it after cash. */
   bank: number;
   deaths: number;
-  /** Felony record: crime kind → times committed (saved with the character). */
+  /** Felony record: crime kind → times charged, only when busted (saved with the character). */
   felonies: Record<string, number>;
+  /** Stats: crime kind → times committed, caught or not (saved with the character). */
+  crimes: Record<string, number>;
+  /** Committed since the last bust or death: charged (onto `felonies`) if you're busted. */
+  pending: Record<string, number>;
   /** Crime kind → world time before it can be recorded again. */
   felonyCd: Record<string, number>;
   heat: number; wanted: number; seenT: number; lethal: boolean;

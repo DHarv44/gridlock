@@ -41,15 +41,16 @@ function civilianWitness(w: World, x: number, y: number, offender: Ped): boolean
   return seen;
 }
 
-/** Reports a crime by a player-controlled ped: it goes on their felony record, and adds heat
- *  only if someone saw it. */
+/** Reports a crime by a player-controlled ped: it counts in their stats and waits to be charged
+ *  (onto the record if they're busted: chargePending), and adds heat only if someone saw it. */
 export function crime(w: World, offender: Ped, kind: CrimeKind, x: number, y: number): void {
   const pl = offender.player;
   if (!pl) return;
   const spec: CrimeSpec = CRIMES[kind];
-  // On the record even when it lands after you died (a rocket in flight is still yours).
+  // Counted even when it lands after you died (a rocket in flight is still yours).
   if (spec.felony && w.time >= (pl.felonyCd[kind] ?? 0)) {
-    pl.felonies[kind] = (pl.felonies[kind] ?? 0) + 1;
+    pl.crimes[kind] = (pl.crimes[kind] ?? 0) + 1;
+    pl.pending[kind] = (pl.pending[kind] ?? 0) + 1;
     pl.felonyCd[kind] = w.time + (spec.cooldown ?? 0);
     w.onFelony(pl);
   }
@@ -90,6 +91,12 @@ export function carMates(w: World, p: Ped): Player[] {
 export function addHeat(pl: Player, add: number): void {
   pl.heat = Math.min(MAX_HEAT, pl.heat + add);
   refreshLevel(pl);
+}
+
+/** Busted: everything done since the last bust or death goes on the record. */
+export function chargePending(pl: Player): void {
+  for (const [k, n] of Object.entries(pl.pending)) pl.felonies[k] = (pl.felonies[k] ?? 0) + n;
+  pl.pending = {};
 }
 
 export function clearHeat(pl: Player): void {

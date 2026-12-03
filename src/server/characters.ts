@@ -39,7 +39,11 @@ export function sanitizeCharacter(raw: unknown): CharacterSave | null {
     id, universe: UNIVERSE.id, name, look: cleanLook(c.look),
     created: int(c.created, 0, 8.64e15), lastPlayed: int(c.lastPlayed, 0, 8.64e15),
     cash: int(wallet?.cash ?? c.cash, 0, MAX_CASH), bank: int(wallet?.bank ?? c.bank, 0, MAX_CASH), garage,
-    felonies: tally(c.felonies, Object.keys(CRIMES), 0, 1_000_000),
+    // Saves from before stats were kept counted every crime as a felony: those were stats, and
+    // the record starts clean (only busts go on it now).
+    ...(c.crimes === undefined
+      ? { felonies: {}, crimes: tally(c.felonies, Object.keys(CRIMES), 0, 1_000_000) }
+      : { felonies: tally(c.felonies, Object.keys(CRIMES), 0, 1_000_000), crimes: tally(c.crimes, Object.keys(CRIMES), 0, 1_000_000) }),
     deaths: int(c.deaths, 0, 1_000_000),
     respect: tally(c.respect, GANGS, -100, 100),
     met: (Array.isArray(c.met) ? c.met : []).map(String).filter((id) => CALLERS.some((k) => k.id === id) || id === MENTOR_REMINDER_DISMISSED || cardContact(id)),
@@ -77,4 +81,4 @@ function cleanLast(raw: unknown): CharacterLast | null {
 
 /** What the player's browser should save now. */
 export const progressOf = (pl: Player): CharacterProgress =>
-  ({ cash: pl.cash, bank: pl.bank, garage: [...pl.garage], felonies: { ...pl.felonies }, deaths: pl.deaths, respect: { ...pl.respect }, met: [...pl.met], gear: saveGear(pl.gear), cover: pl.cover });
+  ({ cash: pl.cash, bank: pl.bank, garage: [...pl.garage], felonies: { ...pl.felonies }, crimes: { ...pl.crimes }, deaths: pl.deaths, respect: { ...pl.respect }, met: [...pl.met], gear: saveGear(pl.gear), cover: pl.cover });

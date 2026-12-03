@@ -81,8 +81,10 @@ export interface CharacterProgress {
   /** Money in the bank: safe from death and arrest; shops draw on it once cash runs out. */
   bank: number;
   garage: number[];          // vehicle type indexes
-  /** Crime kind → times committed. */
+  /** The record: crime kind → times charged (only crimes you were busted for). */
   felonies: Record<string, number>;
+  /** Stats: crime kind → times committed, caught or not (people killed, cars stolen...). */
+  crimes?: Record<string, number>;
   deaths: number;
   respect: Record<string, number>;
   /** Callers (packs/calls.ts) who've introduced themselves: their first call isn't repeated. */

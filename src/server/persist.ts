@@ -14,7 +14,7 @@ import { type SavedGear, type SavedPlaced, UNIVERSE } from '../shared/packs';
  *  with ages, professions and means); older saves are left unread. */
 export const SAVE_VERSION = 9;
 
-export interface SavedProfile { name?: string; cash: number; bank?: number; garage: number[]; owned: number[]; felonies?: Record<string, number>; deaths: number; respect?: Record<string, number>; met?: string[]; gear?: SavedGear; cover?: import('../shared/packs/characters').CarCover }
+export interface SavedProfile { name?: string; cash: number; bank?: number; garage: number[]; owned: number[]; felonies?: Record<string, number>; crimes?: Record<string, number>; deaths: number; respect?: Record<string, number>; met?: string[]; gear?: SavedGear; cover?: import('../shared/packs/characters').CarCover }
 
 export interface RoomSave {
   census?: Census;

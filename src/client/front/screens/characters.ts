@@ -10,14 +10,17 @@ import type { Row, Screen } from '../menu';
 const money = (n: number) => `$${n.toLocaleString('en-US')}`;
 
 function profile(c: CharacterSave): HTMLElement {
-  const felonies = FELONIES.filter((f) => c.felonies[f.kind]).map((f) => `${f.label}: ${c.felonies[f.kind]}`);
+  // The record is what they've been busted for; the stats, everything they've done.
+  const lines = (counts: Record<string, number> = {}) => FELONIES.filter((f) => counts[f.kind]).map((f) => `${f.label}: ${counts[f.kind]}`);
+  const felonies = lines(c.felonies), stats = lines(c.crimes);
   const fig = el('div', 'fr-figure');
   fig.appendChild(figureCanvas(c.look, 60, 120));
   return card(c.name, [
     `${money(c.cash)} on hand · ${money(c.bank)} in the bank`,
     `${c.garage.length} car${c.garage.length === 1 ? '' : 's'} · ${c.deaths} death${c.deaths === 1 ? '' : 's'}`,
     `Last played ${new Date(c.lastPlayed).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`,
-  ], fig, el('h4', '', 'Record'), felonies.length ? list(felonies) : el('p', '', 'Clean'));
+  ], fig, el('h4', '', 'Record'), felonies.length ? list(felonies) : el('p', '', 'Clean'),
+  ...(stats.length ? [el('h4', '', 'Stats'), list(stats)] : []));
 }
 
 export function charactersScreen(f: Front): Screen {

@@ -196,7 +196,8 @@ export interface Profile {
   /** Car insurance (server systems/insurance.ts). */
   cover?: import('./packs/characters').CarCover;
   owned: number[];         // property ids
-  felonies?: Record<string, number>; // crime kind → times committed
+  felonies?: Record<string, number>; // the record: crime kind → times charged (busted)
+  crimes?: Record<string, number>;   // stats: crime kind → times committed
   /** Your businesses' safes: [property id, dollars inside]. */
   safes?: [number, number][];
   /** Gangs leaning on your businesses: [property id, gang id, when they clean out the safe (server ms)]. */

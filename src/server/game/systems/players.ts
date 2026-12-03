@@ -20,7 +20,7 @@ import { freeSeat, giveWeapon, seatPed, shoreBeside, spawnPed, unseatPed } from 
 import type { World } from '../world';
 import { stepPedBody, turnTurret } from './movement';
 import { checkSeat, holdSeat } from './seating';
-import { clearHeat, crime } from './wanted';
+import { chargePending, clearHeat, crime } from './wanted';
 
 export const JUMP_TIME = 0.5;
 /** How long a player's held waiting for their next input before the server carries on without it. */
@@ -225,7 +225,10 @@ function bust(w: World, pl: Player, p: Ped): void {
   p.weapons = p.weapons.filter((h) => WEAPONS[h.w].clip === 0);
   p.wi = 0;
   w.notify('kill', `${pl.name} got busted`);
-  w.notify('warn', `Busted. Fine $${fine}, weapons confiscated.`, pl);
+  const charged = Object.values(pl.pending).reduce((a, n) => a + n, 0);
+  chargePending(pl);
+  w.notify('warn', `Busted. Fine $${fine}, weapons confiscated${charged ? `, ${charged} ${charged === 1 ? 'felony' : 'felonies'} on your record` : ''}.`, pl);
+  w.onFelony(pl);
   w.onBusted(pl);
 }
 
@@ -238,7 +241,8 @@ function respawn(w: World, pl: Player, old: Ped): void {
   // Nowhere to go (a universe without the place): where they fell.
   let at = candidates[0] ?? { x: pos.x, y: pos.y }, bd = Infinity;
   for (const c of candidates) { const d = dist(pos.x, pos.y, c.x, c.y); if (d < bd) { bd = d; at = c; } }
-  if (!busted) pl.cash = Math.max(0, pl.cash - RULES.hospitalFee);
+  // Wasted, not caught: what you'd done since your last bust stays off the record.
+  if (!busted) { pl.cash = Math.max(0, pl.cash - RULES.hospitalFee); pl.pending = {}; }
   const weapons = old.weapons;
   if (old.vehicle) unseatPed(w, old, false);
   w.peds.delete(old.id);
