@@ -172,6 +172,9 @@ export interface Vehicle {
   blown: boolean;
   /** A mount called by this player (their id) is coming to them (systems/mounts.ts); 0 = not. */
   calledBy: number;
+  /** An animal a story mission moves itself (a guard dog, story/verbs/guard.ts): it goes under its
+   *  own power, and doesn't graze. */
+  scripted?: boolean;
   /** Spooked (systems/mounts.ts): seconds left rearing, then bolting away from (boltX, boltY). */
   rearT: number;
   boltT: number;

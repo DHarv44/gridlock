@@ -29,7 +29,7 @@ const toMiddle = (v: Vehicle, r: Rect) => Math.atan2((r.y0 + r.y1) / 2 - v.body.
 const penHeading = (w: World, v: Vehicle, r: Rect): number | null => (nearFence(v, r) ? toMiddle(v, r) + w.rng.range(-0.6, 0.6) : null);
 
 /** Whether this animal is grazing (left to itself): it moves under its own power. */
-export const grazing = (v: Vehicle): boolean => !!v.spec.grazes && !v.wrecked && !v.seats[0] && !v.calledBy;
+export const grazing = (v: Vehicle): boolean => !!v.spec.grazes && !v.wrecked && !v.seats[0] && !v.calledBy && !v.scripted;
 
 export function graze(w: World, v: Vehicle, dt: number): void {
   let g = state.get(v);

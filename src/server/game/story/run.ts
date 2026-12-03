@@ -40,7 +40,17 @@ export interface Run {
   meters: Meter[];
   /** $ off the pay (late, time off task). */
   docked: number;
+  /** A `street`'s houses' spots ("house:linda", "yard:linda"…), with the lot each is on. */
+  spots?: Record<string, Spot & { lot?: number }>;
+  /** Dogs guarding (verbs/guard.ts), and whoever's watching. */
+  dogs?: Dog[];
+  watch?: Watch | null;
 }
+
+/** A dog on guard: the vehicle it is, where it guards, who it's after (a ped id), when it last bit. */
+export interface Dog { id: string; vid: number; home: { x: number; y: number }; step: Extract<StoryStep, { do: 'dog' }>; after: number; bitT: number; barked: boolean }
+/** Someone watching: their ped, the way they face (rad), and since when (world s: the sweep). */
+export interface Watch { pid: number; face: number; t0: number; step: Extract<StoryStep, { do: 'watch' }> }
 
 /** A need being kept (story step `meter`): how full (0–1), and whether its warning's been said. */
 export interface Meter { id: string; label: string; v: number; warned: boolean; step: Extract<StoryStep, { do: 'meter' }> }
@@ -83,7 +93,8 @@ export function spotOf(w: World, pl: Player, ref: SpotRef, run?: Run): Spot | nu
   }
   if (kind === 'actor' && run) { const p = actorPed(w, run, id); return p ? { ...w.pedPos(p), angle: p.body.angle } : null; }
   if (kind === 'vehicle' && run) { const v = runVehicle(w, run, id); return v ? { x: v.body.x, y: v.body.y, angle: v.body.angle } : null; }
-  return null;
+  // A street's houses (verbs/street.ts).
+  return run?.spots?.[ref] ?? null;
 }
 
 /** Somewhere to stand within `near` m of a point (a place's door): clear ground in sight of it (not

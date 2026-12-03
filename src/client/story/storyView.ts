@@ -9,6 +9,7 @@ import type { Blip } from '../game/jobs';
 import type { Talk } from '../hud/talk';
 import type { ParticleLayer } from '../render/particles';
 import { Panels } from './panels';
+import { SightCone } from './sightCone';
 import './story.css';
 
 type Play = Extract<S2C, { t: 'storyPlay' }>;
@@ -19,6 +20,7 @@ export class StoryView {
   private markers: StoryMarker[] = [];
   private beacons = new THREE.Group();
   private panels: Panels;
+  private sight: SightCone;
   private letterbox = document.createElement('div');
   /** A scene playing: what the camera's on (a point, or a ped) and how far it's pushed in. */
   private shot: { focus: [number, number] | number; zoom: number } | null = null;
@@ -29,6 +31,7 @@ export class StoryView {
   constructor(scene: THREE.Scene, hudRoot: HTMLElement, private talk: Talk, private send: (m: C2S) => void,
     private locate: (ped: number) => { x: number; y: number } | null) {
     this.panels = new Panels(hudRoot);
+    this.sight = new SightCone(scene, locate);
     this.letterbox.className = 'story-letterbox';
     hudRoot.appendChild(this.letterbox);
     scene.add(this.beacons);
@@ -50,6 +53,7 @@ export class StoryView {
       case 'story': this.setMarkers(m.markers); return true;
       case 'storyPlay': void this.play(m); return true;
       case 'storyLines': void this.talk.say(m.lines); return true;
+      case 'storySight': this.sight.set(m); return true;
       case 'mission': if (m.m?.color) this.color = m.m.color; return false;
       default: return false;
     }
@@ -96,6 +100,7 @@ export class StoryView {
   /** Every frame: the beacons breathe, and glow on the ground under them. */
   update(dt: number, glow: ParticleLayer): void {
     this.t += dt;
+    this.sight.update(dt);
     this.markers.forEach(([, , , color, x, y], k) => {
       const c = new THREE.Color(color), pulse = 0.5 + Math.sin(this.t * 3 + k) * 0.5;
       const m = this.beacons.children[k] as THREE.Mesh | undefined;

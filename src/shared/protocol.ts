@@ -286,6 +286,10 @@ export type S2C =
   | { t: 'storyPlay'; id: number; panels?: StoryPanel[]; scene?: { focus: [number, number] | number; zoom: number; lines: StoryBubble[] } }
   /** Story: bubbles said while you play (in the car, on the way); nothing waits on them. */
   | { t: 'storyLines'; lines: StoryBubble[] }
+  /** Story: someone watching (`ped`), what they can see drawn on the ground: `range` m, `cone` rad
+   *  wide, facing `face` and looking `sweep` rad either side every `period` s, `at` s into it.
+   *  `ped` 0: nobody's watching now. */
+  | { t: 'storySight'; ped: number; range?: number; cone?: number; face?: number; sweep?: number; period?: number; at?: number }
   /** People (packs/calls.ts PEOPLE_CONTACTS) whose number you have. */
   | { t: 'people'; ids: string[] }
   /** The other players in the room, for your phone's contacts: [player id, name, colour, 1 if in

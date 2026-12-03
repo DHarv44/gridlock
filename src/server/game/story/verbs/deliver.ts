@@ -38,13 +38,13 @@ function order<T>(w: World, list: T[] | undefined, shuffle: boolean | undefined)
 }
 
 /** Says an exchange (if there is one) to everyone in the run. */
-function lines(w: World, run: Run, said: StoryLine[] | undefined): void {
+export function lines(w: World, run: Run, said: StoryLine[] | undefined): void {
   if (!said?.length) return;
   const b = bubbles(w, run, said);
   for (const m of run.members) m.send({ t: 'storyLines', lines: b } satisfies S2C);
 }
 
-const rearOf = (v: Vehicle): Point => ({
+export const rearOf = (v: Vehicle): Point => ({
   x: v.body.x - Math.cos(v.body.angle) * (v.spec.length / 2 + 0.4),
   y: v.body.y - Math.sin(v.body.angle) * (v.spec.length / 2 + 0.4),
 });
@@ -52,7 +52,7 @@ const rearOf = (v: Vehicle): Point => ({
 /** How far (m) a point is from the van's cargo hold: its back quarters and back doors, so getting out
  *  (beside its middle) isn't taking a box, but a step or two back is, round either side or at the
  *  back. Infinity further forward. */
-function offCargo(v: Vehicle, p: Point): number {
+export function offCargo(v: Vehicle, p: Point): number {
   const dx = p.x - v.body.x, dy = p.y - v.body.y, c = Math.cos(v.body.angle), s = Math.sin(v.body.angle);
   const fore = dx * c + dy * s, half = v.spec.length / 2;
   if (fore > -half / 4) return Infinity;

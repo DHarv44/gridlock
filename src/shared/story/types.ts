@@ -5,8 +5,10 @@
 
 /** Where something is: `place:<property id>` (the nearest of that kind of place to the player),
  *  `bay:<place id>` (the free bay nearest the player in that place's van lot, world/fleetLot.ts),
- *  `you` (the player who started it), `actor:<id>` (one of the mission's cast, spawned), or
- *  `vehicle:<id>` (one of the mission's vehicles). */
+ *  `you` (the player who started it), `actor:<id>` (one of the mission's cast, spawned),
+ *  `vehicle:<id>` (one of the mission's vehicles), or one of a `street`'s houses: `house:<id>` (the
+ *  step at its front door, facing out), `lawn:<id>` (its front yard, facing the street), `yard:<id>`
+ *  (its back yard) or `kerb:<id>` (the kerb outside it). */
 export type SpotRef = string;
 
 /** A line said in a scene or on the way: who says it (`you`, or a cast id), and what. Lines are
@@ -52,7 +54,7 @@ type StepKind =
   | { do: 'text'; from: string; body: string }
   /** Puts a cast member at a spot (`near`: within that many metres, on the pavement), standing. */
   | { do: 'spawn'; actor: string; at: SpotRef; near?: number }
-  /** Puts a vehicle (a pack id) at a spot, parked at the kerb nearest it. */
+  /** Puts a vehicle (a pack id) at a spot, parked at the kerb nearest it (an animal: right there). */
   | { do: 'vehicle'; id: string; model: string; at: SpotRef; color?: number }
   /** Get in `vehicle` to drive; the `riders` (cast ids) get in beside you. */
   | { do: 'board'; vehicle: string; riders?: string[]; objective: string }
@@ -76,6 +78,26 @@ type StepKind =
    *  lines once it's nearly full; `full` lines when it fills, and it starts over. `stop`: it's
    *  taken off. Lines can say a var: "{id}" reads as a time ("4 minutes"). */
   | { do: 'meter'; id: string; label?: string; fill?: number; empty?: string[]; rest?: number; dock?: number; warn?: StoryLine[]; full?: StoryLine[]; stop?: boolean }
+  /** A row of houses side by side on one street, named for the run: `houses` are their ids, in order
+   *  along it (spots `house:`, `lawn:`, `yard:`, `kerb:` + id). The same street every time (the row
+   *  nearest `near`, at least `min` m off, in a `zone`), so a character can live there. */
+  | { do: 'street'; near: SpotRef; houses: string[]; zone?: string; min?: number }
+  /** A box from `vehicle` to a house's door (`at`): grab one from the back (unless you're carrying
+   *  one), carry it there, knock (`knock` s); `who` (a cast member) comes to the door, or nobody
+   *  does. Then `lines`, and the box is handed over, or (`keep`) you're still holding it. */
+  | { do: 'door'; at: SpotRef; vehicle: string; who?: string; knock?: number; keep?: boolean; objective?: string; lines?: StoryLine[] }
+  /** Pick something up at a spot: you're carrying it (a `door` step hands it over). */
+  | { do: 'pickup'; at: SpotRef; objective: string; lines?: StoryLine[] }
+  /** A dog (`model`, an animal pack id; `name` in its barks) put at `at` that guards `guard` (else
+   *  `at`): it goes for anyone on foot within `range` m of it, nips (`bite` hp a second), and gives up
+   *  past `leash` m, back home. `barks` once when it first goes for someone. Stays till the end, or
+   *  `stop`. */
+  | { do: 'dog'; id: string; model?: string; name?: string; at?: SpotRef; guard?: SpotRef; range?: number; leash?: number; bite?: number; barks?: StoryLine[]; stop?: boolean }
+  /** A cast member watching (`actor`, from `at`, facing the way that spot faces), looking `sweep`
+   *  radians either side every `period` s; seeing anyone in the mission (within `range` m, `cone`
+   *  radians wide, nothing in the way) inside `area`'s lot sets the var `id`, docks `dock` $, and
+   *  says `seen` (once). The client draws what they can see. `stop`: they stop. */
+  | { do: 'watch'; id: string; actor: string; at?: SpotRef; area?: SpotRef; range?: number; cone?: number; sweep?: number; period?: number; dock?: number; seen?: StoryLine[]; text?: { from: string; body: string }; stop?: boolean }
   /** Wait this many seconds. */
   | { do: 'wait'; s: number }
   /** Cast members go about their business (and are let go); `all`: everyone the mission spawned. */

@@ -16,6 +16,7 @@ import { askCrew, bringTo, type Busy, catchUp, type Ring } from './join';
 import { markerSpots } from './markers';
 import { actorPed, hostPed, type Run, runVehicle, spotName, spotOf } from './run';
 import { startStep, tickStep } from './verbs';
+import { releaseGuards, tickGuards } from './verbs/guard';
 import { tickMeters } from './verbs/meter';
 
 /** Markers are refreshed every this many ticks; you start one this close on foot (m), or stopped in
@@ -179,7 +180,7 @@ export class Story {
   private skipTo(run: Run, k: number): void {
     const w = this.w;
     for (const step of run.mission.steps.slice(0, k)) {
-      if (step.do === 'spawn' || step.do === 'vehicle' || step.do === 'dismiss') startStep(w, run, step);
+      if (step.do === 'spawn' || step.do === 'vehicle' || step.do === 'dismiss' || step.do === 'street' || (step.do === 'dog' && !step.stop)) startStep(w, run, step);
       else if (step.do === 'board') {
         const v = runVehicle(w, run, step.vehicle), me = hostPed(w, run);
         if (!v || !me) continue;
@@ -201,6 +202,7 @@ export class Story {
       if (!p || p.dead || m.mode === Mode.Busted) this.leaveRun(run, m);
     }
     tickMeters(w, run);
+    tickGuards(w, run);
     // Several steps can be done in a tick (putting the cast out, a text): on until one runs.
     for (let n = 0; n < 16 && !run.failed; n++) {
       const step = run.mission.steps[run.step];
@@ -245,6 +247,7 @@ export class Story {
   private end(run: Run, ok: boolean, why = ''): void {
     const w = this.w, m = run.mission;
     this.live.delete(m.id);
+    releaseGuards(w, run);
     for (const pl of run.members) {
       pl.storyRun = undefined;
       const p = w.peds.get(pl.pid);

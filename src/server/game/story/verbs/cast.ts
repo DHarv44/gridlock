@@ -41,8 +41,10 @@ export const vehicle: Verb<Step<'vehicle'>> = {
   start(w, run, step) {
     const at = spotOf(w, run.host, step.at, run);
     if (!at) { run.failed = 'Nowhere to park it.'; return; }
-    // A bay (in a van lot) is where it's parked; anywhere else, the nearest place to leave it.
-    const kerb = step.at.startsWith('bay:') ? at : parkNear(w, VEHICLES[modelOf(step.model)], at.x, at.y);
+    // A bay (in a van lot) is where it's parked; an animal stands right there; anything else, the
+    // nearest place to leave it.
+    const spec = VEHICLES[modelOf(step.model)];
+    const kerb = step.at.startsWith('bay:') ? at : spec.movement === 'legs' ? standNear(w, at.x, at.y, 2) : parkNear(w, spec, at.x, at.y);
     const v = spawnVehicle(w, modelOf(step.model), kerb.x, kerb.y, kerb.angle, step.color ?? -1, { publicService: true });
     v.persistent = true;
     run.vehicles.set(step.id, v.id);

@@ -25,7 +25,7 @@ mission needs something no verb does, and then every later mission gets it too.
 | Runner (markers, start, steps, pass/fail) | `src/server/game/story/story.ts`, `run.ts` |
 | Panels, scenes, markers (client) | `src/client/story/` (`storyView.ts`, `panels.ts`, `panelArt.ts`, `story.css`) |
 | Cast looks | `src/universes/bayhaven/peds.ts` (one archetype per character, end of the list) |
-| Lint + play-through test | `scripts/story.ts` |
+| Lint + play-through test | `scripts/story.ts` (1.3 on: `scripts/story-<id>.ts`) |
 
 ## A mission file
 
@@ -68,6 +68,7 @@ mission needs something no verb does, and then every later mission gets it too.
 | `you` | the player who started it |
 | `actor:<id>` | a cast member, once spawned |
 | `vehicle:<id>` | a mission vehicle, once spawned |
+| `house:<id>` `lawn:<id>` `yard:<id>` `kerb:<id>` | one of a `street`'s houses: its front step, front yard, back yard, the kerb outside |
 
 ### Lines
 
@@ -91,6 +92,11 @@ mission needs something no verb does, and then every later mission gets it too.
 | `dismiss` | cast members go about their business | nothing |
 | `clock` | a clock on the rest of the run (`s`; `dock` $ a minute over); `stop` keeps how late as the var `late` | nothing |
 | `meter` | a need on the job panel (`label`) that fills as you drive (`fill` s), empties inside `empty` places (`rest` s), each second in there kept as the var `id` and docked (`dock` $ a minute); `warn` / `full` lines; `stop` | nothing |
+| `street` | a row of `houses` side by side on one street (ids for the spots above), the same row every time (nearest `near`, at least `min` m off, in a `zone`): somewhere a character lives | nothing |
+| `door` | one box from the `vehicle` to a door (`at`): grab it (unless you're holding one), carry it, `knock` s; `who` answers (walks over if they're out nearby), or nobody does; `keep`: you're still holding it | the box at the door, the knock out |
+| `pickup` | pick something up at a spot (then a `door` hands it over) | you there |
+| `dog` | an animal (`model`, default `dog`) at `at` guarding `guard`: goes for anyone on foot within `range` m, nips (`bite` hp a second), gives up past `leash` m; `barks` once; till the end, or `stop` | nothing |
+| `watch` | a cast member watching from `at`, sweeping their gaze (`sweep`, `period`); seeing anyone in the mission (`range`, `cone`, nothing in the way) inside `area`'s lot sets the var `id`, docks `dock` $, says `seen`, texts `text` (once). The client draws what they can see on the ground; `stop` | nothing |
 
 `deliver` also takes `clock` (the route against the clock: `s` + `perDrop` + `perKm` + the
 signature waits, so a long route isn't an unfair one; late is the var `late`, `dock` $ a minute) and
@@ -120,8 +126,8 @@ the mission's colour; the caption and text say what it's about. New drawings go 
 4. **Write the JSON**: steps in order, lines in the cast's voices (STORY.md has who they are). Add it to
    `story.ts`.
 5. **Lint + play-through**: `npx tsx scripts/story.ts` lints every mission (verbs, cast, vehicles,
-   spots, panel art, needs) and plays the missions it knows how to drive. Each new mission adds its
-   own play-through block there.
+   spots, panel art, needs) and plays 1.1, 1.2 and the shifts. Later missions get a play-through
+   script of their own (`scripts/story-1.3.ts`).
 6. **Play it**: `npm run dev`, then in chat `/story 1.1` (or `/story 1.1 6` to start at step 6: the
    cast and vehicles before it are put out, the board is done for you). Watch the scenes, read the
    bubbles out loud for rhythm, fix the JSON, `/story` again. JSON edits need a server restart.

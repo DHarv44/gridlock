@@ -5,8 +5,11 @@ import type { World } from '../../world';
 import type { Run } from '../run';
 import { board, dismiss, spawn, vehicle } from './cast';
 import { deliver } from './deliver';
+import { door, pickup } from './door';
 import { go } from './go';
+import { dog, watch } from './guard';
 import { clock, meter } from './meter';
+import { street } from './street';
 import { panels, say, scene, text, wait } from './talk';
 
 export type Outcome = 'run' | 'done';
@@ -18,7 +21,7 @@ export interface Verb<S extends StoryStep = StoryStep> {
 
 type ByKind = { [K in StoryStep['do']]: Verb<Extract<StoryStep, { do: K }>> };
 
-export const VERBS: ByKind = { panels, scene, say, text, wait, spawn, vehicle, board, dismiss, go, deliver, clock, meter };
+export const VERBS: ByKind = { panels, scene, say, text, wait, spawn, vehicle, board, dismiss, go, deliver, clock, meter, street, door, pickup, dog, watch };
 
 /** A step's `if` holds: the var it names is set (or, "!name", isn't). No `if`: always. */
 export function holds(run: Run, step: StoryStep): boolean {
