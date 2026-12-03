@@ -8,9 +8,9 @@
 // darts knack (games/barSkill.ts). Whose throw it is: tagged, bannered, your board framed. Millimetres,
 // the bull at (0, 0), +y up the board (games/darts.ts).
 import { dartsCalm, dartsMeter, dartsSway, METER_BEST, METER_MM } from '../../shared/games/barSkill';
-import { BOARD, aimFor, shownAgain } from '../../shared/games/darts';
+import { BOARD, aimFor } from '../../shared/games/darts';
 import { drawScores } from './dartsScore';
-import type { BarMatchView, DartsView } from '../../shared/protocol';
+import type { BarMatchView, DartsDart, DartsView } from '../../shared/protocol';
 import { barSound, barSoundsReady } from './barSound';
 import { drawFace } from './dartsBoard';
 import { playReplay } from './dartReplay';
@@ -39,14 +39,14 @@ export const dartsUi = {
   for: '',
   /** This turn's darts as last seen (null: not seen yet), how many have landed on the board here, the
    *  ones still to land (each with its thud, a big one replayed first), a replay running. */
-  prev: null as [number, number, string][] | null, down: 0, queue: [] as [number, number, string][], playing: false,
+  prev: null as DartsDart[] | null, down: 0, queue: [] as DartsDart[], playing: false,
 };
 
 const landed = () => (dartsUi.v?.darts ?? []).slice(0, dartsUi.down);
-const same = (a: [number, number, string], b: [number, number, string]) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
+const same = (a: DartsDart, b: DartsDart) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
 
 /** New darts in the view: on from the ones before (or a fresh turn), queued to land. */
-function arrivals(darts: [number, number, string][]): void {
+function arrivals(darts: DartsDart[]): void {
   const prev = dartsUi.prev;
   dartsUi.prev = darts;
   if (!prev) { dartsUi.down = darts.length; dartsUi.queue = []; return; }
@@ -55,11 +55,11 @@ function arrivals(darts: [number, number, string][]): void {
   dartsUi.queue.push(...darts.slice(prev.length));
 }
 
-/** The next dart down: a thud, or (a bull, treble or double) its replay first. */
+/** The next dart down: a thud, or (a big one: the game says which) its replay first. */
 function land(c: HTMLCanvasElement): void {
   if (dartsUi.playing || !dartsUi.queue.length) return;
   const d = dartsUi.queue.shift()!;
-  if (shownAgain(d[2]) && c.parentElement) {
+  if (d[3] && c.parentElement) {
     dartsUi.playing = true;
     playReplay(c.parentElement, d[0], d[1], d[2], landed().map(([x, y]) => [x, y]), () => { dartsUi.playing = false; dartsUi.down++; });
   } else { dartsUi.down++; barSound('dart', 0.9); }

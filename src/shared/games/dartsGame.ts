@@ -4,7 +4,7 @@
 // round to whoever threw first. Modes with a set number of rounds end after the last: the highest
 // score wins, and if it's level at the top those players play on, a round at a time, on the bull.
 // Shared by the server (which plays it) and the tests.
-import { hitAt } from './darts';
+import { hitAt, shownAgain } from './darts';
 import { clock, x01 } from './dartsCount';
 import { cricket } from './dartsCricket';
 import { killer } from './dartsKiller';
@@ -38,9 +38,11 @@ export const turnDone = (g: DartsGame) => g.darts.length >= 3 || g.bust || g.end
 /** A dart lands at (x, y) mm. What it was worth (XP). */
 export function throwDart(g: DartsGame, x: number, y: number, names: string[]): number {
   if (turnDone(g)) return 0;
-  const hit = hitAt(x, y), R = DARTS_RULES[g.mode];
-  g.darts.push({ x, y, hit });
+  const hit = hitAt(x, y), R = DARTS_RULES[g.mode], outs = g.out.filter(Boolean).length;
+  const d = { x, y, hit, again: false };
+  g.darts.push(d);
   const worth = R.dart(g, hit, names);
+  d.again = R.replay === 'knockout' ? g.out.filter(Boolean).length > outs : shownAgain(hit.label);
   if (g.winner < 0 && turnDone(g) && !g.bust && !g.ended) R.turnEnd?.(g, names);
   return worth;
 }

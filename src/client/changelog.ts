@@ -4,6 +4,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 99, date: '2026-12-03', title: 'Quicker Killer, shuffleboard fix', items: [
+    'Darts: in Killer, only the dart that knocks a player out gets the slow-motion replay. Other doubles land straight away, so the game keeps moving.',
+    'Shuffleboard: the board shows up again when you come back to the table after leaving it.',
+  ] },
   { id: 98, date: '2026-12-03', title: 'Shuffleboard markings', items: [
     'Shuffleboard: the board shows the seams of the maple strips it\'s made from, running its full length. Use them to aim.',
     'Shuffleboard: your end has the same scoring lines and numbers as the far end, faintly, because a real board is played from both ends.',

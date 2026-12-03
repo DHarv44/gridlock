@@ -405,12 +405,13 @@ export interface PoolView {
 /** The game at the board (games/dartsGame.ts): its mode and name (with its rules), the round, what
  *  everyone's aiming at this round (if it's the same for all), each player's line on the scoreboard
  *  (cricket: their marks on 20 down to 15 and the bull), this turn's darts [x mm, y mm (up the board),
- *  label], where the thrower would aim [number, 1/2/3]; practice: one player, no money. A throw sends
- *  where you let go, in mm. */
+ *  label, 1 if it's shown again in the slow replay], where the thrower would aim [number, 1/2/3];
+ *  practice: one player, no money. A throw sends where you let go, in mm. */
+export type DartsDart = [number, number, string, number];
 export interface DartsView {
   mode: string; name: string; round: number; target: string;
   players: { score: string; note?: string; out?: boolean; marks?: number[] }[];
-  darts: [number, number, string][]; aim: [number, number]; bust?: boolean; practice?: boolean;
+  darts: DartsDart[]; aim: [number, number]; bust?: boolean; practice?: boolean;
 }
 /** Shuffleboard (games/shuffleRules.ts): the weights on the board as [n, x, y] in metres (n 0..3 the
  *  first side's), the score, who threw first this frame, weights thrown in it (8: the frame's done and

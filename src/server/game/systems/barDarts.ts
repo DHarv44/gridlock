@@ -3,7 +3,7 @@
 // dart, with the scatter their knack leaves on it; a regular's, aimed where the mode says; the turn
 // passing on; what each screen is sent. XP for every dart that counted (half, practising alone).
 import { dartsScatter } from '../../../shared/games/barSkill';
-import { aimFor, REPLAY_S, shownAgain } from '../../../shared/games/darts';
+import { aimFor, REPLAY_S } from '../../../shared/games/darts';
 import { DARTS_RULES, dartsAim, dropOut, newDartsGame, nextTurn, throwDart, turnDone } from '../../../shared/games/dartsGame';
 import { OPT_NAME } from '../../../shared/games/dartsTypes';
 import type { DartsView } from '../../../shared/protocol';
@@ -43,7 +43,7 @@ function dart(w: World, m: BarMatch, x: number, y: number): void {
   const done = turnDone(s);
   if (done) m.log.push(s.said);
   // A big one's replayed on every screen at the table: the next dart waits for it.
-  const last = s.darts[s.darts.length - 1], replay = last && shownAgain(last.hit.label) ? REPLAY_S + 0.3 : 0;
+  const last = s.darts[s.darts.length - 1], replay = last?.again ? REPLAY_S + 0.3 : 0;
   m.busyUntil = w.time + Math.max(replay + (done ? 1 : 0), done ? 1.8 : 0.35);
   m.dirty = true;
 }
@@ -76,7 +76,7 @@ export function dartsView(m: BarMatch): DartsView {
   return {
     mode: s.mode, name: dartsVariant(m), round: s.round, target: s.winner < 0 ? (s.sudden ? 'Sudden death: the bull' : R.target?.(s) ?? '') : '',
     players: m.sides.map((_, i) => ({ ...R.line(s, i), ...(s.out[i] ? { out: true } : {}), ...(s.marks.length ? { marks: [...s.marks[i]] } : {}) })),
-    darts: s.darts.map((d) => [d.x, d.y, d.hit.label]), aim: [aim.n, aim.mult],
+    darts: s.darts.map((d) => [d.x, d.y, d.hit.label, d.again ? 1 : 0]), aim: [aim.n, aim.mult],
     ...(s.bust ? { bust: true } : {}), ...(m.practice ? { practice: true } : {}),
   };
 }

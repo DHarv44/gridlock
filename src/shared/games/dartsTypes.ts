@@ -14,8 +14,8 @@ export interface DartsGame {
   mode: DartsMode; opts: DartsOpt[];
   /** Players, who threw first, whose turn it is, the round (1 on). */
   n: number; first: number; turn: number; round: number;
-  /** This turn's darts. */
-  darts: { x: number; y: number; hit: Hit }[];
+  /** This turn's darts; `again`: shown again in the slow replay. */
+  darts: { x: number; y: number; hit: Hit; again: boolean }[];
   /** The turn's over early: a bust (its score back as it was), or ended (out of the game, say). */
   bust: boolean; ended: boolean;
   /** Each player's score: what's left (x01), points (cricket, shanghai, halve-it), runs (baseball),
@@ -42,6 +42,9 @@ export interface DartsRules {
   opts: DartsOpt[]; defaults: DartsOpt[];
   /** How many rounds (none: until someone wins). After them, the highest score wins. */
   rounds?: (g: DartsGame) => number;
+  /** Which darts get the slow replay: every bull, treble and double (the default), or only one that
+   *  puts a player out (killer, where doubles are every dart). */
+  replay?: 'knockout';
   /** Sets the scores up; the opening line. */
   start(g: DartsGame, names: string[], rand: () => number): string;
   /** A dart lands: the game moves on. What it was worth (XP; 0, it did nothing). */

@@ -136,7 +136,8 @@ function frame(): void {
   }
   c.style.cursor = shuffleUi.hand ? 'none' : shuffleUi.over && myThrow() ? 'grab' : '';
   if (!c.dataset.bound) bind(c);
-  draw(c);
+  // Not laid out yet (the pane just opened): nothing to draw into, and a board scaled below zero.
+  if (c.clientWidth > 0 && c.clientHeight > 0) draw(c);
   requestAnimationFrame(frame);
 }
 

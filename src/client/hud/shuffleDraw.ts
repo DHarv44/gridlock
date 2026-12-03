@@ -81,7 +81,7 @@ export function drawBoard(g: CanvasRenderingContext2D, v: BoardView, labels: boo
 /** The maker's mark in the middle of the board, under the wax. */
 function logo(g: CanvasRenderingContext2D, v: BoardView): void {
   const p = toScreen(v, L / 2, 0);
-  if (L / 2 < v.x0 || L / 2 > v.x1) return;
+  if (L / 2 < v.x0 || L / 2 > v.x1 || v.s <= 0) return;
   const rx = 0.17 * v.s, ry = 0.075 * v.s;
   g.strokeStyle = 'rgba(70,40,18,0.35)'; g.lineWidth = Math.max(1, 0.004 * v.s);
   g.beginPath(); g.ellipse(p.X, p.Y, rx, ry, 0, 0, Math.PI * 2); g.stroke();

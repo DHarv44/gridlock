@@ -17,7 +17,7 @@ function loseLife(g: DartsGame, j: number, names: string[]): string {
 }
 
 export const killer: DartsRules = {
-  name: 'Killer', min: 2, opts: ['fiveLives'], defaults: [],
+  name: 'Killer', min: 2, opts: ['fiveLives'], defaults: [], replay: 'knockout',
   start(g, names, rand) {
     const pool = Array.from({ length: 20 }, (_, i) => i + 1);
     g.num = names.map(() => pool.splice(Math.floor(rand() * pool.length), 1)[0]);
