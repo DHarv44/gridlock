@@ -1,0 +1,74 @@
+{
+  "id": "1.4",
+  "title": "Special Handling",
+  "giver": "Benny",
+  "color": "#3d7fb8",
+  "needs": ["1.3"],
+  "start": {
+    "at": "place:swiftbox",
+    "text": { "from": "Benny", "body": "pal. depot. need a favour. dont tell the app" }
+  },
+  "cast": {
+    "benny": { "arch": "benny", "name": "Benny", "color": "#1f2f4f" },
+    "swifty": { "arch": "courier", "name": "Swifty", "color": "#f08a24" },
+    "kid": { "arch": "kid", "name": "Kid next door", "color": "#e8433a" }
+  },
+  "steps": [
+    { "do": "street", "near": "district:brickfield", "zone": "suburbs", "min": 0, "houses": ["kid", "benny"], "walkIn": ["benny"] },
+    { "do": "spawn", "actor": "benny", "at": "place:swiftbox", "near": 6 },
+    { "do": "vehicle", "id": "van", "model": "swiftbox_van", "at": "bay:swiftbox" },
+    { "do": "scene", "focus": "actor:benny", "zoom": 1.6, "lines": [
+      ["benny", "Pal. Pal. C'mere. Do me a favour."],
+      ["benny", "Three boxes. No stickers. They go to my place.\nSpecial handling."],
+      ["you", "They're not on the route."],
+      ["benny", "They're not on any route. That's what makes them special."],
+      ["benny", "Take the van. I'll meet you there. Let yourself in.\nFront door. I don't have a back door."]
+    ] },
+    { "do": "board", "vehicle": "van", "objective": "Get in the Swiftbox van" },
+    { "do": "say", "lines": [
+      ["swifty", "Unscheduled trip detected!\nEnjoy your Personal Time, family."]
+    ] },
+    { "do": "dismiss", "actors": ["benny"] },
+    { "do": "go", "to": "kerb:benny", "driving": true, "radius": 12, "objective": "Take the boxes to Benny's place, by Brickfield" },
+    { "do": "door", "at": "inside:benny", "vehicle": "van", "objective": "Carry the box into Benny's house", "lines": [
+      ["you", "His front room's full of boxes.\nFloor to ceiling."]
+    ] },
+    { "do": "spawn", "actor": "kid", "at": "lawn:kid", "near": 2 },
+    { "do": "say", "lines": [
+      ["kid", "Yo, Swiftbox! Smile, you're on my channel."]
+    ] },
+    { "do": "door", "at": "inside:benny", "vehicle": "van", "objective": "Carry the next box in", "lines": [
+      ["kid", "Two boxes. Into a house that isn't a customer.\nChat says that's a heist."]
+    ] },
+    { "do": "spawn", "actor": "benny", "at": "kerb:benny", "near": 4 },
+    { "do": "say", "lines": [
+      ["benny", "Hey hey hey! Kid! Put that away a second."],
+      ["kid", "It's live."],
+      ["benny", "Even better. Say hi, everybody. What size are you?"]
+    ] },
+    { "do": "door", "at": "inside:benny", "vehicle": "van", "objective": "Carry the last box in", "lines": [
+      ["kid", "Nine."],
+      ["benny", "Box by the door says nine. Take two pairs.\nYou never saw a van."],
+      ["kid", "What van?"]
+    ] },
+    { "do": "dismiss", "actors": ["kid"] },
+    { "do": "spawn", "actor": "benny", "at": "inside:benny", "near": 2 },
+    { "do": "panels", "panels": [
+      { "art": "stash", "caption": "Benny's place. Every room of it.", "text": "OPENED · RESEALED · SORTED" },
+      { "art": "poster", "caption": "On the kitchen wall.", "text": "TOASTERS $15\nEARBUDS $40\nVITAMINS ask" }
+    ] },
+    { "do": "say", "lines": [
+      ["benny", "Welcome to the stockroom, pal. Everything falls off a truck\neventually. I just help gravity."],
+      ["you", "These are all Swiftbox."],
+      ["benny", "You ever wonder why they never find half the packages?\nBecause I'm not stupid enough to take half. I take a quarter."],
+      ["benny", "Electronics in the bedroom. Shoes by the door.\nVitamins in the kitchen. Nobody buys the vitamins."]
+    ] },
+    { "do": "wait", "s": 14 },
+    { "do": "say", "lines": [
+      ["benny", "Here. For the gas. Next week I'll show you\nwhere the boxes come from. Bring a bag."]
+    ] },
+    { "do": "wait", "s": 5 },
+    { "do": "dismiss" }
+  ],
+  "pay": 100
+}

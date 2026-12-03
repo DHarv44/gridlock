@@ -76,6 +76,9 @@ panels (docs/PLAN.md Q4).
   - Benny: "You ever wonder why they never find half the packages? Because I'm not stupid enough to
     take half. I take a quarter."
 - **Teaches**: nothing new; it's the turn. **Opens**: 1.5.
+- **As built** (content/story/act1/1.4.json): Brickfield is all flats and offices, so Benny's place
+  is a house on the suburb row nearest it ("by Brickfield"), and with no garages yet the boxes go
+  into his front room. The stash and the price list are panels; the kid lives next door.
 
 ### 1.5 Gravity
 *Benny · the industrial loop · first crime*

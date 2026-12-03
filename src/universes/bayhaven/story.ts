@@ -5,11 +5,13 @@ import fourMinutes from '../../../content/story/act1/1.1.json';
 import shift from '../../../content/story/act1/shift.json';
 import timeOffTask from '../../../content/story/act1/1.2.json';
 import leaveWithNeighbour from '../../../content/story/act1/1.3.json';
+import specialHandling from '../../../content/story/act1/1.4.json';
 
 export const STORY: StoryMission[] = [
   fourMinutes,
   timeOffTask,
   leaveWithNeighbour,
+  specialHandling,
   // Swiftbox shifts: open after the first, again and again, until you're fired (1.6).
   shift,
 ] as StoryMission[];

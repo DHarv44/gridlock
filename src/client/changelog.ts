@@ -4,6 +4,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 114, date: '2026-12-03', title: 'Story: Special Handling', items: [
+    'After Leave With Neighbour, Benny texts you: the fourth story mission, at the Swiftbox depot.',
+    'Three boxes with no stickers go to Benny\'s place by Brickfield. Carry them into his house.',
+    'The kid next door films the whole thing, until Benny pays him off in sneakers.',
+    'Then Benny shows you round, and you find out where Swiftbox\'s missing parcels go.',
+  ] },
   { id: 113, date: '2026-12-03', title: 'Story: Leave With Neighbour', items: [
     'After Time Off Task, Swifty texts you about a Neighbourhood Route: the third story mission, at the Swiftbox depot.',
     'Five drops on Maple Court. Three customers are out, so leave their parcels with a neighbour. Mind the dog next door.',

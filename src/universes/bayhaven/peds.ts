@@ -157,4 +157,7 @@ export const PEDS: PedArchetype[] = [
   // Linda of Linda Live (docs/STORY.md): fifties, a lilac cardigan, pressed slacks.
   { ...base, id: 'linda', name: 'Linda', behaviour: 'civilian', faction: 'civ', gender: 'female', courage: 0.4, cash: [20, 120],
     look: { skin: ['#efc9a8'], top: ['#b9a4d8'], bottom: ['#d8cfc0'], build: 0.98 } },
+  // A neighbourhood kid (story cast): small, a hoodie, a phone always up.
+  { ...base, id: 'kid', name: 'Kid', behaviour: 'civilian', faction: 'civ', courage: 0.2, hp: 70, cash: [0, 15],
+    look: { skin: SKIN, top: ['#e8433a', '#3d7fb8', '#6fe08a', '#16171a'], bottom: ['#2a2e35', '#3d5a80'], hat: ['#16171a', '#e8433a'], hatChance: 0.5, build: 0.78 } },
 ];
