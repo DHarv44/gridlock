@@ -10,24 +10,30 @@ import { multiplayerScreen } from './multiplayer';
 import { settingsScreen } from './settings';
 import { unseen, whatsNewScreen } from './whatsNew';
 
+/** The figure's centre across the window: 56 px margin plus 30% of the height in from the right. */
+const FIGURE_X = (w: number, h: number) => w - 56 - 0.3 * h;
+
 export function mainScreen(f: Front): Screen {
-  // The character you're playing as, front and centre from mid-stomach up, lit like the builder.
+  // The character you're playing as, bottom right from mid-stomach up, lit like the builder, over
+  // their card (front.css .fr-who: its centre is the figure's, FIGURE_X).
   let stage: Stage | null = null;
   let shown = '';
   const portrait = () => {
     const c = f.character();
+    document.body.classList.toggle('fr-title', !!c);
     if (!c) { stage?.dispose(); stage = null; shown = ''; return; }
     const front = document.getElementById('front')!;
-    stage ??= new Stage(front, front.querySelector('.fr-top'), { view: 'bust', facing: -0.3 });
+    stage ??= new Stage(front, front.querySelector('.fr-top'), { view: 'bust', facing: -0.3, anchor: FIGURE_X });
     const key = c.id + JSON.stringify(c.look);
     if (key !== shown) { shown = key; stage.show(c.look); }
     stage.pause(false);
   };
+  const off = () => document.body.classList.remove('fr-title');
   return {
     title: '',
     enter: portrait,
-    cover: () => stage?.pause(true),
-    leave: () => { stage?.dispose(); stage = null; shown = ''; },
+    cover: () => { stage?.pause(true); off(); },
+    leave: () => { stage?.dispose(); stage = null; shown = ''; off(); },
     rows() {
       const c = f.character();
       const later = 'Make a character first';

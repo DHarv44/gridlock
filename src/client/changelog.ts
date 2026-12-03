@@ -4,6 +4,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 48, date: '2026-12-02', title: 'A new title screen layout', items: [
+    'Your character stands bottom right on the title screen, over a new card with their name, cash, bank, cars and record. Choose it to go to Characters.',
+    'The panel about whatever you\'re pointing at in the menus now sits top right, restyled.',
+  ] },
   { id: 47, date: '2026-12-02', title: 'A slight turn', items: [
     'Your character on the title screen stands turned slightly, not square on.',
   ] },

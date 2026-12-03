@@ -73,15 +73,24 @@ function go(trip: Trip): void {
   launch(deps, c, trip);
 }
 
-/** The character you'll play as, in the corner; choosing it opens Characters. */
+/** The character you'll play as, on a card bottom right (under their figure on the title screen);
+ *  choosing it opens Characters. */
 function drawWho(): void {
   const c = f.character();
   who.replaceChildren();
   who.hidden = !c;
   if (!c) return;
-  who.appendChild(figureCanvas(c.look, 18, 36));
-  const t = who.appendChild(el('span'));
-  t.append(el('b', '', c.name), el('small', '', `$${c.cash.toLocaleString('en-US')}`));
+  who.appendChild(figureCanvas(c.look, 22, 44));
+  const t = who.appendChild(el('span', 'fr-who-text'));
+  const money = (n: number) => `$${n.toLocaleString('en-US')}`;
+  const felonies = Object.values(c.felonies ?? {}).reduce((a, n) => a + n, 0);
+  const stat = (label: string, value: string, cls = '') => { const s = el('span', cls); s.append(el('em', '', label), value); return s; };
+  const stats = el('span', 'fr-who-stats');
+  stats.append(
+    stat('Cash', money(c.cash), 'cash'), stat('Bank', money(c.bank ?? 0)),
+    stat('Cars', String(c.garage?.length ?? 0)), stat('Record', felonies ? String(felonies) : 'Clean', felonies ? 'hot' : ''),
+  );
+  t.append(el('b', '', c.name), stats);
 }
 
 /** The character builder (front/builder). */
