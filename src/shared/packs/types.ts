@@ -421,7 +421,7 @@ export interface DistrictSpec {
 }
 
 export type ServiceVerb = 'gunshop' | 'dealer' | 'respray' | 'mechanic' | 'chopshop' | 'hospital' | 'police'
-  | 'fire' | 'military' | 'helipad' | 'bank' | 'gas' | 'casino' | 'depot' | 'pawnshop';
+  | 'fire' | 'military' | 'helipad' | 'bank' | 'gas' | 'casino' | 'depot' | 'pawnshop' | 'zoo';
 
 /** A game a table runs (shared/games): poker (hold'em, five-card draw and stud) against other
  *  players, or a house game against the bank. */
@@ -516,6 +516,10 @@ export interface ServiceSpec {
    *  `crew` (ped archetypes, one a seat), calling at `stops` homes a round and stopping `dwell`
    *  seconds at each while the first of the crew walks to the door. */
   rounds?: { vehicle: string; count: number; crew: string[]; stops: number; dwell: number };
+  /** Grounds laid out in the open (a zoo; world/grounds.ts): one fenced pen an exhibit, in order
+   *  round the promenade, kept stocked with `count` of its `animal` (a vehicle id that `grazes`).
+   *  `ground`: the pen's floor; `pool`: a pool across its back. */
+  exhibits?: { animal: string; count: number; ground: string; pool?: boolean }[];
 }
 
 /** A walk-in place's counter can be held up at gunpoint: what its till holds when full, and the
@@ -598,7 +602,7 @@ export interface PropertySpec {
 }
 
 /** The city map legend's groups (hud/mapLegend.ts lists them in order, with their names). */
-export type MapGroup = 'shops' | 'money' | 'clubs' | 'services' | 'work' | 'transport' | 'towing' | 'property' | 'radio' | 'people';
+export type MapGroup = 'shops' | 'money' | 'clubs' | 'sights' | 'services' | 'work' | 'transport' | 'towing' | 'property' | 'radio' | 'people';
 
 export interface Squad { vehicle: string; crew: string[] }
 

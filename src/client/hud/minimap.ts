@@ -36,6 +36,7 @@ export const PLACE_ICON: Record<ServiceVerb | 'atm', { color: string; label: str
   bank: { color: '#3fbf7f', label: 'Bank', glyph: '$' },
   gas: { color: '#ff7a45', label: 'Gas station', glyph: '⛽' },
   atm: { color: '#8fe0b0', label: 'ATM', glyph: 'A' },
+  zoo: { color: '#9ccf4a', label: 'Zoo', glyph: 'Z' },
 };
 
 export class Minimap {

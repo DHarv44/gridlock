@@ -5,8 +5,9 @@ import type { ServiceVerb } from './packs/types';
 
 export interface VerbTraits {
   /** Where it goes: a building lot facing a street (`storefront`), a gas-station `forecourt`, an
-   *  open lot cleared of its building (`clearing`: helipads), or a compound's pad lot (`compound`). */
-  site: 'storefront' | 'forecourt' | 'clearing' | 'compound';
+   *  open lot cleared of its building (`clearing`: helipads), a compound's pad lot (`compound`), or
+   *  `grounds` fenced off a park, its gate on the street (world/grounds.ts: a zoo's pens). */
+  site: 'storefront' | 'forecourt' | 'clearing' | 'compound' | 'grounds';
   /** A vehicle pad is carved out in front of the building (the lot must be deep enough). */
   pad?: boolean;
   /** The storefront is a wide garage door rather than a shop door. */
@@ -39,6 +40,8 @@ export const VERBS: Record<ServiceVerb, VerbTraits> = {
   depot: { site: 'storefront', pad: true, garage: true, automatic: true },
   // A walk-in counter that buys what you've found or taken (RULES.fenceAt) and sells what packs stock there.
   pawnshop: { site: 'storefront' },
+  // Walk in at the gate and look: its pens are kept stocked (server systems/population.ts).
+  zoo: { site: 'grounds', automatic: true },
 };
 
 /** Traits of a place's verb; places that aren't services (ATMs, lifts, properties) have none. */

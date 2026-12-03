@@ -30,7 +30,8 @@ const RESIDENT_SLICE_MS = 1.5;
 /** Gang rides added to the traffic on turf. */
 const GANG_CARS = VEHICLES.filter((v) => v.roles.includes('gang')).map((v) => ({ id: v.id, weight: 2.5 }));
 
-interface FixedSpawn { managed?: boolean; x: number; y: number; angle: number; type: number; veh: number; readyAt: number }
+/** `leash`: how far (m) it may get from its spot before it's let go and another takes its place (default 15). */
+interface FixedSpawn { managed?: boolean; x: number; y: number; angle: number; type: number; veh: number; readyAt: number; leash?: number }
 /** `indoor`: under a roof (a clerk), so it may appear close by; others only out of sight (60 m+). */
 interface FixedGuard { duty?: string; lot?: number; x: number; y: number; angle: number; arch: number; ped: number; readyAt: number; indoor?: boolean; pose?: PostPose }
 
@@ -125,6 +126,16 @@ export class Population {
         for (let n = 0; n < g.count; n++) {
           this.guards.push({ lot:place.lot, duty:'guard/' + g.archetype + '/' + n, x: place.x + rx * (2 + n * 1.5), y: place.y + ry * (2 + n * 1.5), angle: pad.angle + Math.PI, arch: pedIndex(g.archetype), ped: 0, readyAt: 0 });
         }
+      }
+    }
+    // A zoo's pens, each kept stocked with its animals (world/grounds.ts), spread down the pen;
+    // they may wander anywhere in it.
+    for (const g of w.city.grounds ?? []) for (const pen of g.pens) {
+      const r = pen.rect, wide = r.x1 - r.x0 >= r.y1 - r.y0, cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;
+      const leash = Math.hypot(r.x1 - r.x0, r.y1 - r.y0) + 1;
+      for (let n = 0; n < pen.count; n++) {
+        const off = (n - (pen.count - 1) / 2) * 6, side = n % 2 ? 3 : -3;
+        this.fixed.push({ x: cx + (wide ? off : side), y: cy + (wide ? side : off), angle: n * 1.7, type: vehicleIndex(pen.animal), veh: 0, readyAt: 0, leash });
       }
     }
   }
@@ -395,7 +406,7 @@ export class Population {
       const slot = 'fixed:' + index;
       const near = w.nearestPlayerDist2(f.x, f.y);
       const v = f.veh ? w.vehicles.get(f.veh) : undefined;
-      if (v && dist2(v.body.x, v.body.y, f.x, f.y) > 15 * 15) {
+      if (v && dist2(v.body.x, v.body.y, f.x, f.y) > (f.leash ?? 15) ** 2) {
         w.registry.leaveSlot(v);
         f.veh = 0; f.readyAt = w.time + 150; v.spot = -1;
         continue;

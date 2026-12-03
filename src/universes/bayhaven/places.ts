@@ -38,6 +38,19 @@ export const SERVICES: ServiceSpec[] = [
     interior: 'shop', robbery: { till: 900, fightBack: 0.4 } },
   // Auto repair: engine, radiator, brakes, steering, tyres (the bodywork's Paint & Body's).
   { id: 'mechanic', name: 'Hank\'s Auto Repair', verb: 'mechanic', zones: ['industrial', 'commercial', 'residential', 'barrio', 'suburbs', 'midtown'], count: 6, sign: '#3d7fb8', signText: 'AUTO REPAIR', late: true },
+  // Bayhaven Zoo: fenced off one end of a city park, a pen an exhibit along its promenade
+  // (zooAnimals.ts). Placed last, so nothing else in town moves.
+  { id: 'zoo', outing: 'leisure', name: 'Bayhaven Zoo', verb: 'zoo', zones: ['park'], count: 1, sign: '#9ccf4a', signText: 'ZOO', late: true,
+    exhibits: [
+      { animal: 'elephant', count: 2, ground: '#b49a72' },
+      { animal: 'giraffe', count: 2, ground: '#7f9a4a' },
+      { animal: 'lion', count: 2, ground: '#8f8a58' },
+      { animal: 'zebra', count: 3, ground: '#c9b07a' },
+      { animal: 'rhino', count: 1, ground: '#8a7356' },
+      { animal: 'penguin', count: 6, ground: '#d8dcd8', pool: true },
+      { animal: 'bear', count: 2, ground: '#7d7a72' },
+      { animal: 'flamingo', count: 5, ground: '#8fa86a', pool: true },
+    ] },
 ];
 
 /** Every strip club, whatever its tier, has the same pin on the map (one legend row). */

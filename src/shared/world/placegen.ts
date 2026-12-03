@@ -6,6 +6,7 @@ import type { InteriorLayout } from '../packs/types';
 import { type Block, DIR_VEC, Dir, type Lot, type Obstacle, type Place, SIDEWALK_W } from './cityTypes';
 import { GAS_MIN_DEPTH, GAS_MIN_FRONTAGE, gasLayout, KIOSK_DEPTH } from './gas';
 import { VERBS } from '../verbs';
+import { type Grounds, groundsFit, layoutGrounds } from './grounds';
 
 const INWARD = [Math.PI / 2, Math.PI, -Math.PI / 2, 0];
 const PAD_DEPTH = 10;
@@ -79,6 +80,7 @@ export class PlaceBuilder {
   readonly services: Place[] = [];
   readonly properties: Place[] = [];
   readonly studios: Place[] = [];
+  readonly grounds: Grounds[] = [];
 
   constructor(private rng: Rng, private lots: Lot[], private blocks: Block[], private obstacles: Obstacle[]) {}
 
@@ -103,7 +105,7 @@ export class PlaceBuilder {
       const fits = (l: Lot) => planFits(spec.interior, l);
       // A campus service takes the shed laid out for it (world/campus.ts); nothing else does.
       const want = (l: Lot) => spec.campus ? l.campus === si && this.free(l) : zones.has(l.zone) && this.free(l) && l.campus === undefined && fits(l)
-        && (t.site === 'compound' ? l.use === 'pad' : t.site === 'clearing' ? l.use === 'building' && l.front >= 0
+        && (t.site === 'grounds' ? groundsFit(l) : t.site === 'compound' ? l.use === 'pad' : t.site === 'clearing' ? l.use === 'building' && l.front >= 0
           : t.site === 'forecourt' ? l.use === 'building' && l.front >= 0 && frontDepth(l) >= GAS_MIN_DEPTH && frontage(l) >= GAS_MIN_FRONTAGE
           : l.use === 'building' && l.front >= 0 && (!t.pad || frontDepth(l) >= PAD_DEPTH + 12));
       for (const lot of this.choose(want, spec.count, 260)) {
@@ -112,6 +114,13 @@ export class PlaceBuilder {
         lot.service = si;
         const name = `${spec.name}, ${this.districtOf(lot)}`;
         lot.name = name;
+        if (t.site === 'grounds') {
+          // Fenced off the park (world/grounds.ts); its place is the gate.
+          const g = layoutGrounds(lot, spec, this.services.length, this.obstacles);
+          this.grounds.push(g);
+          this.services.push({ id: this.services.length, lot: lot.id, verb: spec.verb, spec: si, x: g.gate.x, y: g.gate.y, pad: { ...g.gate, angle: 0 }, name });
+          continue;
+        }
         if (t.site === 'compound' || t.site === 'clearing') {
           if (t.site === 'clearing') { lot.building = undefined; lot.use = 'pad'; }
           const cx = (lot.rect.x0 + lot.rect.x1) / 2, cy = (lot.rect.y0 + lot.rect.y1) / 2;

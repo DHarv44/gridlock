@@ -73,7 +73,7 @@ export class Storefronts {
     for (const s of city.services) {
       const spec = SERVICES[s.spec];
       const t = VERBS[spec.verb];
-      if (t.site === 'compound' || t.site === 'clearing') continue;
+      if (t.site === 'compound' || t.site === 'clearing' || t.site === 'grounds') continue;
       this.front(s, city.lots[s.lot], spec.signText, spec.sign, !!t.garage);
     }
     for (const p of city.properties) {

@@ -69,6 +69,8 @@ export function generateCity(seed: number): City {
   // trees keep clear of them; open country's came with its rock.
   placeFixtures(rng, lo.lots, lo.blocks, (lot, r) => lotBuilder.keepClear(lot, r), lo.fixtures,
     (railway?.stations ?? []).flatMap((s) => (s.exits[0] ? [s.exits[0]] : [])));
+  // No trees in a zoo's grounds, nor against its railing (world/grounds.ts).
+  for (const g of places.grounds) lotBuilder.keepClear(g.lot, g.rect);
   lotBuilder.plantTrees();
   const buildings = lo.lots.filter((l) => l.building).map((l) => l.building!);
   const serviceLots = new Set(places.services.map((p) => p.lot));
@@ -105,7 +107,7 @@ export function generateCity(seed: number): City {
     cellZone: layout.cellZone, cellDistrict: layout.cellDistrict, cellBlock,
     nodes, segs, blocks: lo.blocks, lots: lo.lots, buildings, obstacles: lo.obstacles, rocks: lo.rocks, fixtures: lo.fixtures, trees: lo.trees,
     parking, services: places.services, properties: places.properties, studios: places.studios, bridges, interiors: [], ways, tables: [],
-    ...(railway ? { railway } : {}),
+    ...(railway ? { railway } : {}), ...(places.grounds.length ? { grounds: places.grounds } : {}),
   };
   // Walk-in ground floors; their places do business at the counter inside.
   city.interiors = interiorsOf(city);

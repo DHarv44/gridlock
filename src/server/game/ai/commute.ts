@@ -6,6 +6,7 @@ import { WORLD } from '../../../shared/world/worldSpec';
 // of each street and cross one arm of a junction at a time.
 import { TICK_HZ } from '../../../shared/protocol';
 import { Rng } from '../../../shared/rng';
+import { rectContains } from '../../../shared/math';
 import { RULES } from '../../../shared/packs';
 import { DIR_VEC, Dir, OPEN_AIR, type ParkSpot, type Segment } from '../../../shared/world/cityTypes';
 import type { Resident } from '../census';
@@ -152,6 +153,8 @@ function outdoorSpot(w: World, r: { x0: number; y0: number; x1: number; y1: numb
   for (let n = 0; n < 20; n++) {
     const point = { x: rng.range(area.x0 + 2, area.x1 - 2), y: rng.range(area.y0 + 2, area.y1 - 2) };
     if (w.map.isWater(point.x, point.y) || w.statics.resolveCircle({ ...point }, 0.65)) continue;
+    // Not in with a zoo's animals (world/grounds.ts).
+    if ((w.city.grounds ?? []).some((g) => g.pens.some((p) => rectContains(p.rect, point.x, point.y, 1)))) continue;
     return point;
   }
   return { x: cx, y: cy };

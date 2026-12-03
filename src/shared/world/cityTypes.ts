@@ -184,6 +184,8 @@ export interface City {
   railway?: Railway;
   /** Card and casino tables (world/tables.ts). */
   tables: TableSpot[];
+  /** Grounds fenced off a park: a zoo and its pens (world/grounds.ts). */
+  grounds?: import('./grounds').Grounds[];
   /** The ground's height in open country (world/terrain.ts); absent: flat. */
   terrain?: Terrain;
   /** Built from a hand-made map (world/authored.ts), not generated: its water, areas and ground,

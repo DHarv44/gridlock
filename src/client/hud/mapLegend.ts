@@ -22,7 +22,7 @@ const FOLD_STORE = 'gridlock.mapFolded';
 
 type GroupId = MapGroup;
 const GROUPS: [GroupId, string][] = [
-  ['shops', 'Shops & garages'], ['money', 'Money'], ['clubs', 'Clubs'], ['services', 'City services'], ['work', 'Work'],
+  ['shops', 'Shops & garages'], ['money', 'Money'], ['clubs', 'Clubs'], ['sights', 'Sights'], ['services', 'City services'], ['work', 'Work'],
   ['transport', 'Transport'], ['towing', 'Towing & recovery'], ['property', 'Property'], ['radio', 'Radio stations'], ['people', 'People'],
 ];
 /** Each place verb's group (a new verb has to be given one). */
@@ -30,7 +30,7 @@ const VERB_GROUP: Record<ServiceVerb | 'atm', GroupId> = {
   gunshop: 'shops', dealer: 'shops', respray: 'shops', mechanic: 'shops', chopshop: 'shops', gas: 'shops', pawnshop: 'shops',
   bank: 'money', atm: 'money', casino: 'money',
   hospital: 'services', police: 'services', fire: 'services', military: 'services',
-  helipad: 'transport', depot: 'work',
+  helipad: 'transport', depot: 'work', zoo: 'sights',
 };
 
 /** `kind`: what the search also matches (a place verb's generic name: Prestige Motors is a car dealer). */

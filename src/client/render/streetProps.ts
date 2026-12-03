@@ -3,6 +3,7 @@
 // render/breakables.ts.
 import * as THREE from 'three';
 import type { Rng } from '../../shared/rng';
+import { rectContains } from '../../shared/math';
 import { signalPosts } from '../../shared/world/breakables';
 import type { City, RoadNode } from '../../shared/world/cityTypes';
 import { lightState } from '../../shared/world/traffic';
@@ -120,6 +121,8 @@ export class StreetProps {
         const t = rng.range(0.1, 0.9);
         const x = onX ? r.x0 + (r.x1 - r.x0) * t : cx + (rng.chance(0.5) ? 3 : -3);
         const y = onX ? cy + (rng.chance(0.5) ? 3 : -3) : r.y0 + (r.y1 - r.y0) * t;
+        // Not where the park's been fenced off for a zoo (world/grounds.ts).
+        if (this.city.grounds?.some((g) => rectContains(g.rect, x, y, 1.5))) continue;
         box.add(x, 0, y, onX ? 1.8 : 0.5, 0.45, onX ? 0.5 : 1.8, '#6b4a30');
       }
       if (lot.use === 'plaza' && rng.chance(0.5)) {
