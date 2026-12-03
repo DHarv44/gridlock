@@ -63,6 +63,8 @@ export class Menu {
   private raf = 0;
   /** The text box of the focused row, when it has one. */
   private box: HTMLInputElement | null = null;
+  /** Which row (depth:index) the panel was last shown for. */
+  private detailFor = '';
   active = true;
   /** Set while something else takes the input (waiting for a key to bind): the menu ignores it. */
   paused = false;
@@ -152,7 +154,9 @@ export class Menu {
       this.list.appendChild(b);
       this.els.push(b);
     });
-    if (slide) { this.col.classList.remove('in'); void this.col.offsetWidth; this.col.classList.add('in'); }
+    // Rows slide in with a new screen; a redraw in place (a setting changed) just shows the new values.
+    if (slide) { this.col.classList.remove('in'); void this.col.offsetWidth; this.col.classList.add('in'); this.detailFor = ''; }
+    else this.col.classList.remove('in');
     this.focus();
   }
 
@@ -171,7 +175,13 @@ export class Menu {
     row?.onFocus?.();
     this.detail.innerHTML = '';
     const d = row?.detail?.();
-    if (d) { this.detail.appendChild(d); this.detail.classList.remove('in'); void this.detail.offsetWidth; this.detail.classList.add('in'); }
+    // The panel rises in for a new row, not when the same row's panel is redrawn.
+    const k = `${this.stack.length}:${top.sel}`;
+    if (d) {
+      this.detail.appendChild(d);
+      if (k !== this.detailFor) { this.detail.classList.remove('in'); void this.detail.offsetWidth; this.detail.classList.add('in'); }
+    }
+    this.detailFor = k;
     const box = this.els[top.sel]?.querySelector('input') ?? null;
     this.box = box;
     if (box) box.focus(); else if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();

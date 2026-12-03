@@ -4,6 +4,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 45, date: '2026-12-02', title: 'Steadier menus', items: [
+    'Changing a setting (or anything else in the menus) no longer slides the whole menu in again: only the value changes.',
+  ] },
   { id: 44, date: '2026-12-02', title: 'Your characters are back', items: [
     'Characters made before the new character builder disappeared from the menu. They\'re back, with their cash, cars and record.',
     'Their looks keep what fits the builder and start plain where it doesn\'t: Characters › Edit look to dress them again.',
