@@ -56,8 +56,8 @@ export const SERVICES: ServiceSpec[] = [
 /** Every strip club, whatever its tier, has the same pin on the map (one legend row). */
 const STRIP_ICON = { color: '#ff5fa8', glyph: '♥', label: 'Strip club', group: 'clubs' as const };
 const CLUB_MUSIC = ['eagle', 'bayhaven'];
-/** A bar's radio shuffles between country, truck-stop rock and alternative rock. */
-const BAR_MUSIC = ['eagle', 'lotlizzard', 'flannel'];
+/** A bar's radio shuffles between country, truck-stop rock, alternative rock and the 80s. */
+const BAR_MUSIC = ['eagle', 'lotlizzard', 'flannel', 'mullet'];
 
 export const PROPERTIES: PropertySpec[] = [
   { id: 'bungalow', name: 'Bungalow', kind: 'home', zones: ['suburbs'], count: 10, price: 45000, income: 0, garage: 2 },

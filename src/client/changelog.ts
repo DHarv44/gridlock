@@ -4,6 +4,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 104, date: '2026-12-03', title: 'The Mullet in the bars', items: [
+    'Bars now mix 100.3 The Mullet in with The Eagle, The Lot Lizzard and Flannel FM.',
+    'A second Swifty song on The Mullet: "Any Day Now".',
+  ] },
   { id: 103, date: '2026-12-03', title: 'The Mullet\'s first song', items: [
     '100.3 The Mullet is on the air: "Little Computer" by Swifty.',
   ] },
