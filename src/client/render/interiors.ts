@@ -12,6 +12,7 @@ import { setHidden } from './hideable';
 import { Batch, lambert, UNIT } from './instancing';
 import type { ParticleLayer } from './particles';
 import { StairShade } from './stairShade';
+import { StairSigns } from './stairSigns';
 
 const MODERN_FLOOR: Record<Interior['layout'], string> = {
   shop: '#d9d4c7', kiosk: '#d6d2c6', showroom: '#e4e6e8', diner: '#e3d7c0', club: '#2b2531', saloon: '#6a4a30', warehouse: '#8f8d86', bank: '#cfc6b4', precinct: '#a9aeb3',
@@ -71,6 +72,8 @@ export class Interiors {
 
   /** Greys out everything but the stairwell you're in. */
   private shade: StairShade;
+  /** UP and DOWN on the landing of the stairwell you're in. */
+  private signs: StairSigns;
 
   // Vault doors: a thick steel slab with a wheel, standing in the gap in the vault wall.
   private steel = new THREE.MeshStandardMaterial({ color: '#7d848c', metalness: 0.7, roughness: 0.35 });
@@ -83,6 +86,7 @@ export class Interiors {
    *  rooms are built now; plain buildings' (world/genericInteriors.ts) the first time you go in. */
   constructor(private scene: THREE.Scene, private city: City, private furnished: ReadonlySet<object> = new Set()) {
     this.shade = new StairShade(scene, city);
+    this.signs = new StairSigns(scene, city);
     this.felt = new Set(city.tables.map((t) => t.prop).filter((p): p is NonNullable<typeof p> => !!p));
     city.interiors.forEach((i, k) => { if (!i.generic) this.build(i, k); });
   }
@@ -132,6 +136,7 @@ export class Interiors {
    *  where you are over the map and `f` your floor: upstairs, that floor is drawn at its height. */
   update(x: number, y: number, onFoot: boolean, f = 0): void {
     this.shade.update(x, y, f, onFoot);
+    this.signs.update(x, y, f, onFoot);
     let want = -1, inside: Interior | undefined;
     if (onFoot || f > 0) {
       for (const i of this.city.interiors) if (this.at(i, x, y)) { want = i.building; inside = i; break; }

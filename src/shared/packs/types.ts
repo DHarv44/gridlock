@@ -297,6 +297,10 @@ export interface PedArchetype {
   /** Serves the place they work at: face them and press E to do its business (a car salesman opens
    *  the dealership's showroom). */
   serves?: true;
+  /** What they're doing when kept at their spot (behind a counter, on a door, sat watching), as the
+   *  inspect panel says it (server game/activity.ts): "Tending bar". Unset: what their behaviour does
+   *  there. A dancer's moves (dancing, on the pole, a lap dance) say themselves. */
+  atPost?: string;
 }
 
 export interface FactionSpec {

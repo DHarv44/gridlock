@@ -32,7 +32,7 @@ export const meet: KindDef = {
     if (ind) st.indoors = ind;
     const c = spawnPed(w, archetypeOf(st.giver), at.x, at.y, at.angle);
     c.persistent = true;
-    c.ai!.post = { x: at.x, y: at.y, angle: at.angle, ...(seat ? { pose: 'sit' as const } : {}) };
+    c.ai!.post = { x: at.x, y: at.y, angle: at.angle, doing: 'Waiting to meet someone', ...(seat ? { pose: 'sit' as const } : {}) };
     setTask(c, 'stand');
     st.targets.push(c.id);
     st.focus = c.id;

@@ -9,6 +9,7 @@ import { removeVehicle, unseatPed } from './game/factory';
 import { Missions } from './game/missions/engine';
 import { faceTalk } from './game/systems/faceTalk';
 import { makeItRain } from './game/systems/makeItRain';
+import { updateRainPlay } from './game/systems/rainPlay';
 import { toggleSit } from './game/systems/seating';
 import { dial } from './game/systems/cheats';
 import { Cell, newCell } from './game/missions/cell';
@@ -652,6 +653,7 @@ export class Room {
     this.vaults.update();
     this.robberies.update();
     this.lapDances.update(DT);
+    updateRainPlay(w);
     updateDeliveries(w);
     this.tables.update(DT);
     updateInvites(w, DT, (t) => this.tables.inUse(t));

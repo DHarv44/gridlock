@@ -101,7 +101,7 @@ export function updateInvites(w: World, dt: number, playing: (table: number) => 
       const np = spawnPed(w, pedIndex(f.arch), at.x, at.y, at.angle);
       np.persistent = true;
       setTask(np, 'stand');
-      np.ai!.post = { x: at.x, y: at.y, angle: at.angle };
+      np.ai!.post = { x: at.x, y: at.y, angle: at.angle, doing: 'Waiting for a card game' };
       s.standing.set(f.id, np.id);
     } else if (!want && p) {
       if (!p.dead) removePed(w, p);

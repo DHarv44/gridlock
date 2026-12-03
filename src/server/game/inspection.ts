@@ -1,6 +1,6 @@
 import { impoundAt } from '../../shared/world/impound';
 import { formatGameTimeRange } from '../../shared/gameTime';
-import { towActivity } from './systems/towing';
+import { activity } from './activity';
 import { counterClosed, HOURS_LABEL } from '../../shared/shopHours';
 import { groundOf } from '../../shared/world/levels';
 import type { Building } from '../../shared/world/cityTypes';
@@ -11,49 +11,9 @@ import { feelingWords } from './feelings';
 import { firmOf, firmRows } from './firms';
 import { relation, relatives } from './kinship';
 import { residentTitle } from './professions';
-import type { Ped, TaskName } from './entities';
+import type { Ped } from './entities';
 import type { World } from './world';
 
-const tasks: Record<TaskName, string> = {
-  wander: 'Walking', stand: 'Standing', guard: 'On guard', flee: 'Fleeing', attack: 'Fighting',
-  arrest: 'Making an arrest', drive: 'Driving', pursue: 'In pursuit', respond: 'Responding to a call',
-  revive: 'Treating a patient', extinguish: 'Fighting a fire', return: 'Returning to a vehicle',
-  cower: 'Taking cover', surrender: 'Surrendering', chat: 'Talking', treat: 'Lining up at a vendor', none: 'Idle',
-};
-
-function activity(w: World, p: Ped): string {
-  if (p.dead) return 'Deceased';
-  if (p.down > 0) return 'Down';
-  const v = w.vehicles.get(p.vehicle);
-  if (v && p.seat > 0) return 'Riding as a passenger';
-  if (v?.recoveryDriver === p.id) return towActivity(w, v);
-  if (p.duty && p.ai?.task === 'drive' && v?.serviceGoal) return v.serviceGoal.returning ? 'Returning to station' : 'Patrolling precinct beat';
-  if (p.duty && p.ai?.task === 'stand') return p.duty === 'desk' ? 'Staffing the precinct desk' : 'On guard';
-  if (p.resident?.job?.role === 'clerk' && p.ai?.task === 'stand' && p.ai.post) return 'Working the counter';
-  if (p.ai && p.ai.task !== 'wander' && p.ai.task !== 'drive') return tasks[p.ai.task];
-  if (v?.feeder && v.feeder.dwell > 0) return 'At a bus stop';
-  if (v?.departureBay !== undefined) return 'Pulling out of a parking space';
-  if (v?.parkingTarget) return 'Parking';
-  if (v) {
-    const drive = p.ai?.drive;
-    if (drive?.stoppedSince !== undefined && Math.hypot(v.body.vx, v.body.vy) < 0.5) {
-      if (drive.why === 'light') return 'Waiting at a traffic light';
-      if (drive.why === 'ped') return 'Waiting for a pedestrian';
-      return 'Waiting in traffic';
-    }
-    return 'Driving';
-  }
-  if (p.collectingVin) return p.commute?.urgentPickup ? 'Collecting a vehicle from the heavy recovery yard' : 'Collecting a vehicle';
-  if (p.resident?.job?.role === 'clerk') {
-    if (p.arrivedAt === p.resident.job.lot) return 'Waiting for shift';
-    if (p.arrivedAt !== undefined) return 'At home';
-    if (p.commute && p.commute.lot !== p.resident.job.lot) return 'Walking home';
-  }
-  if (p.arrivedAt !== undefined) return p.arrivedAt === p.resident?.job?.lot ? 'At work' : 'At destination';
-  if (p.railTrip || p.busTrip) return p.railTrip ? 'Taking the train' : 'Taking the bus';
-  if (p.commute) return p.commute.lot === p.resident?.job?.lot ? 'Walking to work' : 'Walking to destination';
-  return p.ai ? tasks[p.ai.task] : 'Idle';
-}
 
 function address(w: World, id: number): string {
   const lot = w.city.lots[id];

@@ -4,6 +4,19 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 36, date: '2026-12-02', title: 'Says what they’re doing', items: [
+    'Inspect a dancer and it says she’s dancing on stage, on the pole, or giving a lap dance, not "On guard". Her customer is getting a lap dance.',
+    'Staff say their job: the bartender is tending bar, the bouncer working the door, the clerk working the counter, the salesman waiting on customers.',
+    'So does everyone else kept at a spot: dealers on the corner, card dealers and players, couriers making a delivery, a contact waiting to meet you, and gang members hanging out.',
+  ] },
+  { id: 35, date: '2026-12-02', title: 'Dancers play to you', items: [
+    'Make it rain on a dancer and she comes over to the edge of the stage nearest you (off her pole too) and dances for you, facing you as you move.',
+    'She goes back to her spot a few seconds after the last bills land, or if you walk off.',
+  ] },
+  { id: 34, date: '2026-12-02', title: 'Stairs that say which way', items: [
+    'In stairwells, a wall now runs between the flight up and the flight down, so you choose one on the landing instead of slipping onto the wrong one at the top.',
+    'UP and DOWN are painted on the landing at the foot of each flight.',
+  ] },
   { id: 33, date: '2026-12-02', title: 'Health comes back', items: [
     'Your health slowly comes back once you\'ve gone a few seconds without getting hurt (not while you\'re on fire).',
   ] },

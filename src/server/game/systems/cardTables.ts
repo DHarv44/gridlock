@@ -436,6 +436,6 @@ function dealerFor(w: World, spot: TableSpot): number | undefined {
   const d = spawnPed(w, a, at.x, at.y, at.angle);
   d.persistent = true;
   setTask(d, 'stand');
-  d.ai!.post = { x: at.x, y: at.y, angle: at.angle };
+  d.ai!.post = { x: at.x, y: at.y, angle: at.angle, doing: 'Dealing cards' };
   return d.id;
 }
