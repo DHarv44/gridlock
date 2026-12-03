@@ -8,6 +8,7 @@ import { setTask } from '../ai/tasks';
 import { textTo } from '../missions/cell';
 import type { Player } from '../entities';
 import { seatPed } from '../factory';
+import { devTeleport } from '../systems/ways';
 import type { World } from '../world';
 import { actorPed, hostPed, type Run, runVehicle, spotOf } from './run';
 import { startStep, tickStep } from './verbs';
@@ -187,12 +188,15 @@ export class Story {
     this.marks.delete(pl.id);
   }
 
-  /** Dev only ("/story id [step]"): starts a mission from where you stand (at that step). */
+  /** Dev only ("/story id [step]"): puts you at a mission's marker and starts it (at that step). */
   devStart(pl: Player, id: string, from = 0): string | null {
     const m = STORY.find((s) => s.id === id);
     if (!m) return `No story mission "${id}".`;
     if (pl.mission) return 'Finish the job you have first.';
     if (pl.storyRun) this.drop(pl);
+    // From its marker, as if you'd walked in (its cast and vehicles are put out there).
+    const at = spotOf(this.w, pl, m.start.at);
+    if (at) devTeleport(this.w, pl, at.x, at.y);
     this.begin(pl, m, Math.max(0, Math.min(m.steps.length - 1, from)));
     return null;
   }

@@ -25,7 +25,7 @@ export class Panels {
 
   /** Plays the panels (`color`: the mission's, for the drawings); resolves after the last. */
   async play(panels: StoryPanel[], color: string): Promise<void> {
-    this.root.style.color = color;
+    this.root.style.setProperty('--story', color);
     this.root.classList.add('on');
     for (const [k, p] of panels.entries()) {
       this.root.innerHTML = `<div class="story-panel">${p.caption ? `<div class="sp-cap">${esc(p.caption)}</div>` : ''}${panelArt(p.art)}<div class="sp-text">${esc(p.text ?? '')}</div></div>`

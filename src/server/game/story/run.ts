@@ -1,6 +1,8 @@
 // A story mission being played (game/story/story.ts runs it): who's in it, which step it's on and
 // what that step keeps, who and what it spawned, and what the player's told to do now.
-import { PEDS, PROPERTIES, SERVICES, VEHICLES } from '../../../shared/packs';
+import { PEDS, PROPERTIES, SERVICES, VEHICLES, type VehicleSpec } from '../../../shared/packs';
+import { parkingFits } from '../ai/parking';
+import { laneOf } from '../ai/route';
 import type { StoryBubble } from '../../../shared/protocol';
 import type { SpotRef, StoryLine, StoryMission } from '../../../shared/story/types';
 import type { Ped, Player, Vehicle } from '../entities';
@@ -57,8 +59,43 @@ export function spotOf(w: World, pl: Player, ref: SpotRef, run?: Run): Spot | nu
   return null;
 }
 
-/** A spot on the pavement within `near` m of a point. */
-export const pavementNear = (w: World, x: number, y: number, near: number): Spot => findSpot(w, x, y, 0.5, near);
+/** Somewhere to stand within `near` m of a point (a place's door): clear ground in sight of it (not
+ *  through a wall), facing it. */
+export function standNear(w: World, x: number, y: number, near: number): Spot {
+  for (let k = 0; k < 40; k++) {
+    const a = w.rng.next() * Math.PI * 2, d = w.rng.range(Math.min(1.5, near), near);
+    const px = x + Math.cos(a) * d, py = y + Math.sin(a) * d;
+    if (w.map.isWater(px, py) || w.statics.resolveCircle({ x: px, y: py }, 0.5) || w.statics.raycast(x, y, px, py)) continue;
+    return { x: px, y: py, angle: Math.atan2(y - py, x - px) };
+  }
+  return findSpot(w, x, y, 0.5, near);
+}
+
+/** Where to leave a vehicle for someone at a point (a place's door): a free parking space close by
+ *  (its yard, a car park, the kerb), else pulled up in the outside lane of the nearest street, across
+ *  from the door (as a depot's own vans wait: systems/stationFleet.ts). */
+export function parkNear(w: World, spec: VehicleSpec, x: number, y: number): Spot {
+  let best: Spot | null = null, bd = 25 ** 2;
+  for (const p of w.city.parking) {
+    const d = (p.x - x) ** 2 + (p.y - y) ** 2;
+    if (d >= bd) continue;
+    let taken = false;
+    w.vehiclesNear(p.x, p.y, 3.5, () => { taken = true; });
+    if (!taken) { bd = d; best = p; }
+  }
+  if (best) return best;
+  const { seg, t } = w.map.nearestSegment(x, y);
+  const dir = (seg.axis === 'h' ? y - seg.y0 : seg.x0 - x) >= 0 ? 1 : -1;
+  const lane = laneOf(w, seg, dir, seg.lanes - 1);
+  const length = Math.hypot(lane.ex - lane.sx, lane.ey - lane.sy);
+  const along = ((seg.axis === 'h' ? seg.x0 : seg.y0) + t - (seg.axis === 'h' ? lane.sx : lane.sy)) * dir;
+  for (const offset of [0, 10, -10, 20, -20, 30, -30]) {
+    const s = Math.max(8, Math.min(length - 8, along + offset));
+    const p = { x: lane.sx + s * lane.hx, y: lane.sy + s * lane.hy, angle: Math.atan2(lane.hy, lane.hx) };
+    if (parkingFits(w, spec, p)) return p;
+  }
+  return findSpot(w, x, y, 4, 60);
+}
 
 /** Lines as bubbles: who's named and where each hangs (over a cast member, or beside you). */
 export function bubbles(w: World, run: Run, lines: StoryLine[]): StoryBubble[] {

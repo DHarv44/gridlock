@@ -82,6 +82,10 @@ room.onMessage(pl, { t: 'storyAck', id: scene!.id });
 tick(2);
 const van = w.vehicles.get(run()!.vehicles.get('van')!);
 check(!!van && van.spec.id === 'swiftbox_van', 'a Swiftbox van is parked for you');
+{
+  const b = w.peds.get(benny!)!, far = (p: { x: number; y: number }) => Math.round(Math.hypot(p.x - depot!.x, p.y - depot!.y));
+  check(far(b.body) <= 8 && far(van!.body) <= 45, `Benny is by the depot door (${far(b.body)} m), the van at the kerb near it (${far(van!.body)} m)`);
+}
 check(last('mission')?.m?.objective === 'Get in the Swiftbox van', `the objective: "${last('mission')?.m?.objective}"`);
 seatPed(w, me, van!, 0);
 tick(2);

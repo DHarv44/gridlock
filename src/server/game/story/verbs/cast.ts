@@ -3,8 +3,8 @@
 import type { StoryStep } from '../../../../shared/story/types';
 import { setTask } from '../../ai/tasks';
 import { seatPed, spawnPed, spawnVehicle, unseatPed } from '../../factory';
-import { findCurb } from '../../missions/helpers';
-import { actorPed, archOf, hostPed, modelOf, pavementNear, runVehicle, spotOf } from '../run';
+import { VEHICLES } from '../../../../shared/packs';
+import { actorPed, archOf, hostPed, modelOf, parkNear, runVehicle, spotOf, standNear } from '../run';
 import type { Verb } from './index';
 
 type Step<K extends StoryStep['do']> = Extract<StoryStep, { do: K }>;
@@ -14,7 +14,7 @@ export const spawn: Verb<Step<'spawn'>> = {
     const cast = run.mission.cast[step.actor];
     const at = spotOf(w, run.host, step.at, run);
     if (!cast || !at) { run.failed = `Nobody to play ${step.actor}.`; return; }
-    const s = pavementNear(w, at.x, at.y, step.near ?? 6);
+    const s = standNear(w, at.x, at.y, step.near ?? 6);
     const p = spawnPed(w, archOf(cast.arch), s.x, s.y, s.angle);
     p.persistent = true;
     p.npcName = cast.name;
@@ -30,7 +30,7 @@ export const vehicle: Verb<Step<'vehicle'>> = {
   start(w, run, step) {
     const at = spotOf(w, run.host, step.at, run);
     if (!at) { run.failed = 'Nowhere to park it.'; return; }
-    const kerb = findCurb(w, at.x, at.y, 4, 60);
+    const kerb = parkNear(w, VEHICLES[modelOf(step.model)], at.x, at.y);
     const v = spawnVehicle(w, modelOf(step.model), kerb.x, kerb.y, kerb.angle, step.color ?? -1, { publicService: true });
     v.persistent = true;
     run.vehicles.set(step.id, v.id);

@@ -4,6 +4,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 70, date: '2026-12-02', title: 'Story: first shift fixes', items: [
+    'Your trainer now waits right by the Swiftbox door, and your van is parked out front instead of down the road.',
+    'The comic of how you got the job is in Swiftbox orange.',
+  ] },
   { id: 69, date: '2026-12-02', title: 'Story: your first Swiftbox shift', items: [
     'The story begins. Swifty texts you to report to the Swiftbox yard; walk into the orange light there to start "Four Minutes".',
     'A comic of how you got the job, then you meet your trainer by the vans. His badge says Kenny Butz.',
