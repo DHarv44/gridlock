@@ -4,6 +4,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 69, date: '2026-12-02', title: 'Pool: a cue in your hand', items: [
+    'The cue follows your mouse round the cue ball. Press the left button and pull back to draw it, then let go or push forward to strike: how far back is how hard.',
+    'Click without pulling to hold the aim where it is; click again to free it.',
+    'Hold the right button and move round the ball to turn the cue from where it is, for fine aiming. Shift turns it finer still.',
+    'Shots play out smoothly, and you see the cue come through to the ball.',
+  ] },
   { id: 68, date: '2026-12-02', title: 'Bars: pool and darts', items: [
     'Bayhaven has bars now, marked on the map with a mug. Each has a pool table or two and a dartboard.',
     'Eight-ball and 301 darts for money: pick your stake, then play one of the regulars, or wait for another player to walk up and take you on. Winner takes the pot.',
