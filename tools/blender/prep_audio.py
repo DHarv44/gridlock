@@ -70,6 +70,10 @@ JOBS = {
     "rain_heavy": {"src": "rain_heavy", "mode": "bed", "max": 20},
     "thunder_close": {"src": "thunder_close", "mode": "whole", "max": 9},
     "thunder_far": {"src": "thunder_far", "mode": "whole", "max": 12},
+    # The front end's menus: the first click of each, short.
+    "ui_move": {"src": "ui_move", "mode": "first", "max": 0.12},
+    "ui_choose": {"src": "ui_choose", "mode": "first", "max": 0.25},
+    "ui_back": {"src": "ui_back", "mode": "first", "max": 0.15},
 }
 BED_FADE = 3.0
 BED_KBPS = 64000

@@ -10,6 +10,7 @@ import { launch, type LaunchDeps, type Trip } from './front/launch';
 import { Menu } from './front/menu';
 import { charactersScreen } from './front/screens/characters';
 import { mainScreen } from './front/screens/main';
+import { uiSound } from './front/uiSound';
 import { builderScreen } from './front/builder/builder';
 import { deleteCharacter, loadCharacters } from './lobby/characterStore';
 import { figureCanvas } from './lobby/figure';
@@ -42,6 +43,7 @@ const showError = (text: string) => {
 
 const backdrop = guest ? null : new Backdrop($('view') as HTMLCanvasElement, $('fr-veil'));
 const menu = new Menu($('fr-col'), $('fr-detail'));
+menu.sound = uiSound;
 const deps: LaunchDeps = { backdrop, front, loading: $('loading'), modelsReady, error: showError, leaving: () => menu.stop() };
 
 const f: Front = {

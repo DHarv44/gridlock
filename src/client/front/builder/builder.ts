@@ -55,12 +55,15 @@ export function builderScreen(f: Front, edit?: CharacterSave): Screen {
     ],
   };
 
+  /** A name to go with the voice (a pad's A on the Name row does this too: no keyboard to type with). */
+  const roll = () => { change({ ...h.draft, name: rollName(h.draft.voice) }); rolledName = true; };
   const voiceIndex = () => Math.max(0, PLAYER_VOICES.findIndex((v) => v.id === h.draft.voice));
   const rows = (): Row[] => [
     ...(edit ? [] : [
       { label: 'Name', input: { placeholder: 'Name', max: 16, value: h.draft.name, wide: true,
-        change: (t: string) => { h.draft.name = t; rolledName = false; dirty = true; }, enter: finish } },
-      { label: 'Random name', onFocus: () => b.focus('full'), act: () => { change({ ...h.draft, name: rollName(h.draft.voice) }); rolledName = true; } },
+        change: (t: string) => { h.draft.name = t; rolledName = false; dirty = true; }, enter: finish },
+        padAct: () => roll() },
+      { label: 'Random name', onFocus: () => b.focus('full'), act: () => roll() },
     ] satisfies Row[]),
     ...CATEGORIES.map((cat, i): Row => ({
       group: i === 0 ? 'Look' : undefined, label: cat.title, sub: summary(cat.parts.map((p) => p.key)),

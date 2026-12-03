@@ -113,7 +113,9 @@ no migrations).
 
 Done: 1–6, What's new, and Settings (audio, graphics, keyboard and controller bindings, saved
 under the keys the game reads: VOLUME in audio/sound.ts, QUALITY_KEY, PERFORMANCE_KEY, and the
-Bindings / Pad stores). Still to do: the UI sounds (recorded, CC0, chosen with the user). Code: client/front (menu, backdrop, screens, launch, and
+Bindings / Pad stores), and the UI sounds (front/uiSound.ts: recorded CC0 clicks, ASSETS.md, at the
+game volume). A controller drives every screen; a text row's `padAct` stands in for typing (the
+code picker, screens/codePicker.ts; a rolled name in the builder). Code: client/front (menu, backdrop, screens, launch, and
 builder/: the stage, categories, draft with undo), render/cityScene.ts, client/lobby.ts. The
 wardrobe is shared/packs/wardrobe.ts (box pieces per body part; add to the ends of its lists);
 render/pedDress.ts turns a look into geometry for pedMesh.ts, so the builder, the portraits and

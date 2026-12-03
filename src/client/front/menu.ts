@@ -24,6 +24,8 @@ export interface Row {
   input?: { placeholder: string; max: number; value?: string; enter: (text: string) => void; change?: (text: string) => void; wide?: boolean };
   /** A small heading above this row, starting a group. */
   group?: string;
+  /** What A on a controller does on a text row, where there's no keyboard (pick a code letter by letter). */
+  padAct?: () => void;
   /** What the panel beside the menu shows while this row has focus. */
   detail?: () => HTMLElement | null;
 }
@@ -60,8 +62,10 @@ export class Menu {
   /** The text box of the focused row, when it has one. */
   private box: HTMLInputElement | null = null;
   active = true;
-  /** Set while something else has the screen (the character creator): the menu ignores input. */
+  /** Set while something else takes the input (waiting for a key to bind): the menu ignores it. */
   paused = false;
+  /** Plays the menu's sounds (front/uiSound.ts). */
+  sound: (s: 'move' | 'choose' | 'back') => void = () => {};
 
   constructor(root: HTMLElement, private detail: HTMLElement) {
     this.col = root;
@@ -77,7 +81,7 @@ export class Menu {
 
   push(s: Screen): void { this.stack.push({ s, sel: 0 }); s.enter?.(); this.draw(true); }
   /** Back a screen (unless the screen keeps you: it asks first). */
-  back(): void { if (this.stack.length > 1 && !this.screen?.back?.()) this.pop(); }
+  back(): void { if (this.stack.length > 1) { this.sound('back'); if (!this.screen?.back?.()) this.pop(); } }
   /** Off the stack whatever it says (it already asked). */
   pop(): void {
     if (this.stack.length < 2) return;
@@ -135,7 +139,7 @@ export class Menu {
         if (i === top.sel) { this.box = box; if (typing !== null) box.value = typing; }
       }
       if (r.hold) b.appendChild(el('i', 'fr-fill'));
-      b.addEventListener('mouseenter', () => { if (!this.paused && !r.off && top.sel !== i) { top.sel = i; this.focus(); } });
+      b.addEventListener('mouseenter', () => { if (!this.paused && !r.off && top.sel !== i) { top.sel = i; this.focus(); this.sound('move'); } });
       b.addEventListener('mousedown', (e) => { if (!this.paused && r.hold && !r.off && e.button === 0) { top.sel = i; this.focus(); this.grab('mouse'); } });
       b.addEventListener('click', () => { if (!this.paused && !r.hold && !r.off) { top.sel = i; this.choose(); } });
       this.list.appendChild(b);
@@ -169,22 +173,27 @@ export class Menu {
   private move(dir: 1 | -1): void {
     const top = this.top;
     if (!top || !this.rows.length) return;
+    const was = top.sel;
     top.sel = this.usable(top.sel + dir, dir);
     this.focus();
+    if (top.sel !== was) this.sound('move');
   }
 
   private step(i: number, dir: -1 | 1): void {
     const r = this.rows[i];
     if (!r?.step || r.off) return;
     r.step(dir);
+    this.sound('move');
     this.draw(false);
   }
 
-  private choose(): void {
+  private choose(pad = false): void {
     const r = this.rows[this.top?.sel ?? -1];
     if (!r || r.off) return;
+    // Out of the text box first: a redraw keeps what's typed in a focused box, which would undo the action.
+    if (pad && r.padAct) { this.box?.blur(); this.sound('choose'); r.padAct(); return; }
     if (r.input && this.box) { r.input.enter(this.box.value); return; }
-    if (r.act) r.act(); else if (r.step) this.step(this.top!.sel, 1);
+    if (r.act) { this.sound('choose'); r.act(); } else if (r.step) this.step(this.top!.sel, 1);
   }
 
   private grab(by: 'key' | 'pad' | 'mouse'): void { this.holding = 0.0001; this.holdBy = by; }
@@ -220,14 +229,14 @@ export class Menu {
         : p.rawHeld(PAD.left) || p.lx < -0.5 ? 'left' : p.rawHeld(PAD.right) || p.lx > 0.5 ? 'right' : '';
       if (dir !== this.heldDir) { this.heldDir = dir; this.repeat = 0.38; if (dir) this.dir(dir); }
       else if (dir && (this.repeat -= dt) <= 0) { this.repeat = 0.11; this.dir(dir); }
-      if (p.rawPressed(PAD.a)) { if (this.rows[this.top?.sel ?? -1]?.hold) this.grab('pad'); else this.choose(); }
+      if (p.rawPressed(PAD.a)) { if (this.rows[this.top?.sel ?? -1]?.hold) this.grab('pad'); else this.choose(true); }
       if (p.rawReleased(PAD.a) && this.holdBy === 'pad') this.letGo();
       if (p.rawPressed(PAD.b)) this.back();
     }
     if (this.holding > 0) {
       this.holding += dt;
       this.fill(Math.min(1, this.holding / HOLD_S));
-      if (this.holding >= HOLD_S) { this.letGo(); this.rows[this.top!.sel]?.act?.(); }
+      if (this.holding >= HOLD_S) { this.letGo(); this.sound('choose'); this.rows[this.top!.sel]?.act?.(); }
     }
     if (now - this.ticker > 500) { this.ticker = now; if (this.screen?.tick?.()) this.draw(false); }
     if (this.active) this.raf = requestAnimationFrame(this.frame);

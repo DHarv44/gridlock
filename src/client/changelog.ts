@@ -4,6 +4,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 41, date: '2026-12-02', title: 'Menu sounds, and the menus on a controller', items: [
+    'The menus click quietly as you move, choose and go back: real switches, at the game volume.',
+    'A controller now does everything in the menus: join a game by picking its code letter by letter, and press A on a new character\'s name for a random one.',
+    'Rebinding a controller button in Settings now waits for the button you press (it used to take A straight away).',
+    'Xbox controllers connected by Bluetooth show Xbox button names, not PlayStation ones.',
+  ] },
   { id: 40, date: '2026-12-02', title: 'Settings on the main menu', items: [
     'Settings now has game and music volume, graphics quality (or Automatic), and the performance monitor, before you join a game.',
     'Rebind every key and mouse button, and every controller button, from the menu. The pause menu in a game changes the same settings.',

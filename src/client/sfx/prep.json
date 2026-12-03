@@ -223,5 +223,20 @@
   "seconds": 12.0,
   "loop": false,
   "src": "thunder_far"
+ },
+ "ui_move": {
+  "seconds": 0.12,
+  "loop": false,
+  "src": "ui_move"
+ },
+ "ui_choose": {
+  "seconds": 0.25,
+  "loop": false,
+  "src": "ui_choose"
+ },
+ "ui_back": {
+  "seconds": 0.15,
+  "loop": false,
+  "src": "ui_back"
  }
 }

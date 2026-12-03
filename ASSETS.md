@@ -63,6 +63,9 @@ Test with the game muted (`?mute`); never play sounds out loud while testing.
 | `rain_heavy` | [56311 "Rain_06.wav"](https://freesound.org/s/56311/) | Q.K. | CC0 | 2026-12-02 | Weather: a storm's downpour (20 s bed) |
 | `thunder_close` | [840628 "Closeup Thunder Strike 01"](https://freesound.org/s/840628/) | loganzsound | CC0 | 2026-12-02 | Weather: thunder from a close strike (the crack, 4.5 s) |
 | `thunder_far` | [128497 "Distant Thunder.wav"](https://freesound.org/s/128497/) | ecfike | CC0 | 2026-12-02 | Weather: distant thunder rolling (12 s) |
+| `ui_move` | [348239 "MECH-KEYBOARD-01.wav"](https://freesound.org/s/348239/) | newagesoup | CC0 | 2026-12-02 | Menus: one mechanical key, moving between rows (0.12 s) |
+| `ui_choose` | [278205 "Switch Flip #1"](https://freesound.org/s/278205/) | IanStarGem | CC0 | 2026-12-02 | Menus: a toggle switch flipped, choosing (0.25 s) |
+| `ui_back` | [457463 "Small_Flashlight_Click_on_02.wav"](https://freesound.org/s/457463/) | Rudmer_Rotteveel | CC0 | 2026-12-02 | Menus: a small flashlight click, going back (0.15 s) |
 
 ## Music
 

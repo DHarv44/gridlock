@@ -10,7 +10,9 @@ let names = XBOX;
 export const padButtonName = (i: number): string => (i < 0 ? 'unbound' : names[i] ?? `Button ${i}`);
 
 /** Sony's USB vendor id, or the names its pads report. */
-const isPlayStation = (id: string) => /054c|dualshock|dualsense|wireless controller/i.test(id);
+// A DualShock 4 calls itself "Wireless Controller"; so does an Xbox Series pad over Bluetooth ("Xbox
+// Wireless Controller", Microsoft's vendor id 045e), so Xbox is ruled out first.
+const isPlayStation = (id: string) => !/xbox|045e/i.test(id) && /054c|dualshock|dualsense|wireless controller/i.test(id);
 
 /** Raw button indices used to drive menus (fixed, so menus always work). */
 export const PAD = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, up: 12, down: 13, left: 14, right: 15 } as const;

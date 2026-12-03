@@ -5,6 +5,7 @@ import type { RoomListing } from '../../../shared/protocol';
 import { age, card, type Front, isCode, list } from '../context';
 import type { Row, Screen } from '../menu';
 import { LiveRooms } from '../rooms';
+import { codePickerScreen } from './codePicker';
 
 const modeName = (id: string) => MODES.find((m) => m.id === id)?.name ?? id;
 
@@ -38,6 +39,7 @@ export function multiplayerScreen(f: Front): Screen {
             const code = t.trim().toUpperCase();
             if (isCode(code)) f.join(code); else f.error('Game codes are 4 letters.');
           } },
+          padAct: () => f.menu.push(codePickerScreen(f, f.invite)),
           detail: () => card('Join with a code', ['Every game has a 4-letter code: the host can find it in the pause menu, or send you an invite link.', 'Private games can only be joined this way.']),
         },
         {

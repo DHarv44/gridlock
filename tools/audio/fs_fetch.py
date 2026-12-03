@@ -64,6 +64,10 @@ CHOSEN = [  # key, sound id (the page's address names the author: freesound.org/
     ("rain_heavy", 56311),       # heavy rain: storms
     ("thunder_close", 840628),   # a close lightning strike's crack
     ("thunder_far", 128497),     # distant thunder rolling
+    # The front end's menus (client/front/uiSound.ts), real switches played quietly:
+    ("ui_move", 348239),         # one key of a mechanical keyboard: moving between rows
+    ("ui_choose", 278205),       # a toggle switch flipped: choosing
+    ("ui_back", 457463),         # a small flashlight's click: going back
 ]
 CC0 = "creativecommons.org/publicdomain/zero"
 

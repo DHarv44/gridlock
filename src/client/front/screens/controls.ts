@@ -30,9 +30,11 @@ function listen(f: Front, take: (code: string | null) => void, pad?: Pad): void 
   window.addEventListener('keydown', onKey, true);
   window.addEventListener('mousedown', onMouse, true);
   if (pad) {
+    // Read the buttons before capturing: the press that chose this row is already down, and only a
+    // new one counts.
+    pad.poll(); pad.poll();
     pad.capture = (b) => done(String(b));
     const poll = () => { pad.poll(); raf = requestAnimationFrame(poll); };
-    pad.poll(); // (the press that chose this row is already down: only a new one counts)
     raf = requestAnimationFrame(poll);
   }
   f.menu.refresh();
