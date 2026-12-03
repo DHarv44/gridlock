@@ -68,6 +68,12 @@ CHOSEN = [  # key, sound id (the page's address names the author: freesound.org/
     ("ui_move", 348239),         # one key of a mechanical keyboard: moving between rows
     ("ui_choose", 278205),       # a toggle switch flipped: choosing
     ("ui_back", 457463),         # a small flashlight's click: going back
+    # The bars' pool and darts (client hud/barSound.ts):
+    ("pool_clack", 539854),      # one ball on another
+    ("pool_cue", 42365),         # the cue tip on the cue ball
+    ("pool_break", 204187),      # the break: the cue ball into the rack
+    ("pool_pocket", 441857),     # a ball dropping into a pocket
+    ("dart_hit", 62455),         # darts into a bristle board
 ]
 CC0 = "creativecommons.org/publicdomain/zero"
 

@@ -339,9 +339,13 @@ export class Game {
     this.input.release();
     this.tableSeated = false;
     this.tables.open({
-      screen: (a) => (this.tableView && this.tableView.id === id
-        ? tableScreen(spot, this.tableView, this.you!, send, a)
-        : joinScreen(spot, this.you!, (k) => this.friends.has(k), send)),
+      // Seated at this table, or (a bar's pool table being busy) put on another in the same room.
+      screen: (a) => {
+        const at = this.tableView ? this.map.city.tables[this.tableView.id] : undefined;
+        return at && (at === spot || (at.interior !== undefined && at.interior === spot.interior))
+          ? tableScreen(at, this.tableView!, this.you!, send, a)
+          : joinScreen(spot, this.you!, (k) => this.friends.has(k), send);
+      },
       leave: () => { if (this.tableView) send({ op: 'leave' }); },
       close: () => { this.input.enabled = true; this.tableSeated = false; },
     });

@@ -4,9 +4,9 @@
 // stake in and the winner takes the pot; walk away mid-match and you've forfeited it. The rules are
 // shared (games/poolRules.ts, games/darts.ts), the pool table's physics too: the server plays each shot
 // out and sends it, and every screen replays the same shot (client hud/poolTable.ts).
-import { counterClosed } from '../../../shared/shopHours';
-import { PEDS, pedWith, PROPERTIES, SERVICES, TABLES } from '../../../shared/packs';
+import { PEDS, pedWith, TABLES } from '../../../shared/packs';
 import type { TableSpec } from '../../../shared/packs/types';
+import type { TableSpot } from '../../../shared/world/tables';
 import type { S2C, TableView } from '../../../shared/protocol';
 import type { Player } from '../entities';
 import { removePed, spawnPed } from '../factory';
@@ -50,20 +50,44 @@ export class BarGames {
     mine.dirty = true;
   }
 
-  private sit(pl: Player, id: number, stake: number): string | null {
-    const w = this.w, spot = w.city.tables[id], p = w.peds.get(pl.pid);
-    if (!spot || !p || p.dead || p.vehicle) return null;
-    if (Math.min(...[spot.at, ...spot.seats].map((s) => Math.hypot(p.body.x - s.x, p.body.y - s.y))) > REACH) return 'Get closer.';
-    const room = spot.interior === undefined ? undefined : w.city.interiors[spot.interior];
-    if (room) { const closed = counterClosed((room.property ? PROPERTIES : SERVICES)[room.place.spec]?.counterHours, w.gameMinutes); if (closed) return closed; }
+  /** Near enough to play: by the table, or anywhere in the bar it's in (the tables are open whenever
+   *  the bar is: the counter's hours are the bar staff's, not the pool table's). */
+  private near(p: { body: { x: number; y: number } }, spot: TableSpot, slack = 0): boolean {
+    const room = spot.interior === undefined ? undefined : this.w.city.interiors[spot.interior]?.room;
+    if (room && p.body.x > room.x0 - slack && p.body.x < room.x1 + slack && p.body.y > room.y0 - slack && p.body.y < room.y1 + slack) return true;
+    return Math.min(...[spot.at, ...spot.seats].map((s) => Math.hypot(p.body.x - s.x, p.body.y - s.y))) <= REACH + slack;
+  }
+
+  /** Can `pl` play at this table now: nobody there, or one player waiting for a challenger. */
+  private open(id: number, pl: Player): boolean {
+    const m = this.matches.get(id);
+    return !m || (m.waiting && m.sides.length === 1 && m.sides[0].pl !== undefined && m.sides[0].pl !== pl.id);
+  }
+
+  /** The table to play at: the one asked for, or (it's taken) another of the same game in the same
+   *  room, someone waiting for a challenger first, then a free one. */
+  private pick(id: number, pl: Player): number {
+    if (this.open(id, pl)) return id;
+    const spot = this.w.city.tables[id];
+    if (spot.interior === undefined) return id;
+    const game = TABLES[spot.spec].game;
+    const others = this.w.city.tables.filter((t) => t.id !== id && t.interior === spot.interior && TABLES[t.spec].game === game && this.open(t.id, pl));
+    return (others.find((t) => this.matches.has(t.id)) ?? others[0])?.id ?? id;
+  }
+
+  private sit(pl: Player, asked: number, stake: number): string | null {
+    const w = this.w, p = w.peds.get(pl.pid);
+    if (!w.city.tables[asked] || !p || p.dead || p.vehicle) return null;
+    if (!this.near(p, w.city.tables[asked])) return 'Get closer.';
     if (this.matchOf(pl)) this.leave(pl);
+    const id = this.pick(asked, pl), spot = w.city.tables[id];
     const spec = TABLES[spot.spec];
     const m = this.matches.get(id);
     if (m) {
       // A challenge: someone's waiting here on their own.
       const host = m.sides[0];
-      if (!m.waiting || m.sides.length > 1 || host.pl === undefined) return 'Someone\'s already playing here.';
-      const hostPl = w.players.get(host.pl);
+      if (!this.open(id, pl)) return TABLES[spot.spec].game === 'darts' ? 'Someone\'s on the oche. Wait for the game to finish.' : 'Every table here is in use. Wait for a game to finish.';
+      const hostPl = host.pl !== undefined ? w.players.get(host.pl) : undefined;
       if (!hostPl) return null;
       if (pl.cash + pl.bank < m.stake) return `It's $${m.stake.toLocaleString('en-US')} a game here.`;
       if (hostPl.cash + hostPl.bank < m.stake) return `${host.name} can't cover the stake.`;
@@ -181,8 +205,7 @@ export class BarGames {
         if (s.pl === undefined) continue;
         const pl = this.w.players.get(s.pl), p = pl ? this.w.peds.get(pl.pid) : undefined;
         if (!pl) { m.sides = m.sides.filter((x) => x !== s); if (!m.sides.some((x) => x.pl !== undefined)) { this.dropRegular(m); this.matches.delete(m.spot.id); } continue; }
-        const near = p && Math.min(...[m.spot.at, ...m.spot.seats].map((q) => Math.hypot(p.body.x - q.x, p.body.y - q.y)));
-        if (!p || p.dead || p.vehicle || near === undefined || near > REACH + 2) this.leave(pl);
+        if (!p || p.dead || p.vehicle || !this.near(p, m.spot, 2)) this.leave(pl);
       }
       if (!this.matches.has(m.spot.id)) continue;
       // Once the shot's stopped rolling (or the dart's in): the result, or the next move.

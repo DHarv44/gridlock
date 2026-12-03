@@ -46,8 +46,12 @@ export function strike(angle: number, power: number, spin: number): Strike {
   return { vx: Math.cos(angle) * v, vy: Math.sin(angle) * v, spin: Math.max(-1, Math.min(1, spin)) };
 }
 
-/** Plays a shot out from `balls` (left as they end up). `frame` (if given) sees the balls every 1/30 s. */
-export function simulate(balls: Ball[], s: Strike, frame?: (t: number) => void): ShotEvents {
+/** What a replay hears: a ball on a ball, on a cushion, into a pocket; how hard (m/s) and when (s). */
+export type Knock = (kind: 'ball' | 'rail' | 'pocket', speed: number, t: number) => void;
+
+/** Plays a shot out from `balls` (left as they end up). `frame` (if given) sees the balls every 1/30 s;
+ *  `knock` (if given) hears each contact (it only listens: the shot plays out the same). */
+export function simulate(balls: Ball[], s: Strike, frame?: (t: number) => void, knock?: Knock): ShotEvents {
   const n = balls.length;
   const vx = new Array<number>(n).fill(0), vy = new Array<number>(n).fill(0);
   const cue = balls.findIndex((b) => b.n === 0);
@@ -74,7 +78,7 @@ export function simulate(balls: Ball[], s: Strike, frame?: (t: number) => void):
       // Into a pocket?
       for (const p of POCKETS) {
         const dx = b.x - p.x, dy = b.y - p.y;
-        if (dx * dx + dy * dy < p.r * p.r) { b.on = false; vx[i] = vy[i] = 0; ev.potted.push(b.n); break; }
+        if (dx * dx + dy * dy < p.r * p.r) { knock?.('pocket', sp, t); b.on = false; vx[i] = vy[i] = 0; ev.potted.push(b.n); break; }
       }
       if (!b.on) continue;
       // Off the bed (through a mouth and past the pocket): gone too.
@@ -83,10 +87,12 @@ export function simulate(balls: Ball[], s: Strike, frame?: (t: number) => void):
       const ax = Math.abs(b.x), ay = Math.abs(b.y);
       const longMouth = ax > L / 2 - CORNER_MOUTH || ax < SIDE_MOUTH, shortMouth = ay > W / 2 - CORNER_MOUTH;
       if (ay > W / 2 - R && !longMouth && vy[i] * b.y > 0) {
+        knock?.('rail', Math.abs(vy[i]), t);
         b.y = Math.sign(b.y) * (W / 2 - R); vy[i] = -vy[i] * CUSHION; vx[i] *= CUSHION_ALONG;
         if (cueTouched) ev.railAfter = true;
       }
       if (ax > L / 2 - R && !shortMouth && vx[i] * b.x > 0) {
+        knock?.('rail', Math.abs(vx[i]), t);
         b.x = Math.sign(b.x) * (L / 2 - R); vx[i] = -vx[i] * CUSHION; vy[i] *= CUSHION_ALONG;
         if (cueTouched) ev.railAfter = true;
       }
@@ -106,6 +112,7 @@ export function simulate(balls: Ball[], s: Strike, frame?: (t: number) => void):
         const push = (2 * R - d) / 2;
         a.x -= nx * push; a.y -= ny * push; b.x += nx * push; b.y += ny * push;
         if (rel <= 0) continue;
+        knock?.('ball', rel, t);
         const k = rel * (1 + BALLS) / 2;
         vx[i] -= k * nx; vy[i] -= k * ny; vx[j] += k * nx; vy[j] += k * ny;
         const hitter = a.n === 0 ? i : b.n === 0 ? j : -1;

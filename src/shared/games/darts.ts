@@ -12,6 +12,11 @@ export const START = 301;
 
 export interface Hit { score: number; mult: number; label: string }
 
+/** A bullseye, treble or double is shown again in a slow 3D replay (client hud/dartReplay.ts), this
+ *  long (s): the match waits it out before the next dart. */
+export const shownAgain = (label: string): boolean => label === 'Bull' || /^[TD]\d/.test(label);
+export const REPLAY_S = 2.9;
+
 /** What a dart at (x, y) scores. */
 export function hitAt(x: number, y: number): Hit {
   const r = Math.hypot(x, y);

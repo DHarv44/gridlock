@@ -74,6 +74,12 @@ JOBS = {
     "ui_move": {"src": "ui_move", "mode": "first", "max": 0.12},
     "ui_choose": {"src": "ui_choose", "mode": "first", "max": 0.25},
     "ui_back": {"src": "ui_back", "mode": "first", "max": 0.15},
+    # The bars: pool and darts, each the first knock of its recording.
+    "pool_clack": {"src": "pool_clack", "mode": "whole", "max": 0.25},
+    "pool_cue": {"src": "pool_cue", "mode": "first", "max": 0.35},
+    "pool_break": {"src": "pool_break", "mode": "first", "max": 1.6},
+    "pool_pocket": {"src": "pool_pocket", "mode": "first", "max": 0.7},
+    "dart_hit": {"src": "dart_hit", "mode": "first", "max": 0.3},
 }
 BED_FADE = 3.0
 BED_KBPS = 64000

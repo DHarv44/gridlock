@@ -3,8 +3,11 @@
 // board where you want it and hold; your hand drifts round that spot (the ring shows where it'd go
 // now); let go to throw. Throw (Space) lets fly at the aim you have (to start with, the board's best
 // for your score). Millimetres, the bull at (0, 0), +y up the board (games/darts.ts).
-import { BOARD, BULL, DOUBLE, ORDER, OUTER_BULL, TREBLE, aimFor, target } from '../../shared/games/darts';
+import { BOARD, aimFor, shownAgain, target } from '../../shared/games/darts';
 import type { BarMatchView, DartsView } from '../../shared/protocol';
+import { barSound, barSoundsReady } from './barSound';
+import { drawFace } from './dartsBoard';
+import { playReplay } from './dartReplay';
 import type { TableSend } from './tableFelt';
 
 export const DARTS_FELT = '<canvas class="bar-canvas" data-bar="darts"></canvas>';
@@ -16,10 +19,37 @@ export const dartsUi = {
   v: null as DartsView | null, bar: null as BarMatchView | null, send: null as TableSend | null,
   /** The score the aim was picked for (a new turn picks again). */
   for: -1,
+  /** This turn's darts as last seen (null: not seen yet), how many have landed on the board here, the
+   *  ones still to land (each with its thud, a big one replayed first), a replay running. */
+  prev: null as [number, number, string][] | null, down: 0, queue: [] as [number, number, string][], playing: false,
 };
+
+const landed = () => (dartsUi.v?.darts ?? []).slice(0, dartsUi.down);
+const same = (a: [number, number, string], b: [number, number, string]) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
+
+/** New darts in the view: on from the ones before (or a fresh turn), queued to land. */
+function arrivals(darts: [number, number, string][]): void {
+  const prev = dartsUi.prev;
+  dartsUi.prev = darts;
+  if (!prev) { dartsUi.down = darts.length; dartsUi.queue = []; return; }
+  const more = prev.length <= darts.length && prev.every((d, i) => same(d, darts[i]));
+  if (!more) { dartsUi.down = 0; dartsUi.queue = [...darts]; return; }
+  dartsUi.queue.push(...darts.slice(prev.length));
+}
+
+/** The next dart down: a thud, or (a bull, treble or double) its replay first. */
+function land(c: HTMLCanvasElement): void {
+  if (dartsUi.playing || !dartsUi.queue.length) return;
+  const d = dartsUi.queue.shift()!;
+  if (shownAgain(d[2]) && c.parentElement) {
+    dartsUi.playing = true;
+    playReplay(c.parentElement, d[0], d[1], d[2], landed().map(([x, y]) => [x, y]), () => { dartsUi.playing = false; dartsUi.down++; });
+  } else { dartsUi.down++; barSound('dart', 0.9); }
+}
 
 export function dartsSync(v: DartsView | undefined, bar: BarMatchView, send: TableSend): void {
   dartsUi.v = v ?? null; dartsUi.bar = bar; dartsUi.send = send;
+  arrivals(v?.darts ?? []);
   const left = v ? v.left[bar.you] : -1;
   // A fresh turn of yours: aim where the board's best for what you've left.
   if (v && bar.turn === bar.you && left !== dartsUi.for && !dartsUi.holding) { const t = target(left); dartsUi.aim = aimFor(t.n, t.mult); dartsUi.for = left; }
@@ -27,7 +57,7 @@ export function dartsSync(v: DartsView | undefined, bar: BarMatchView, send: Tab
 }
 
 /** Before you step up: the board. */
-export function dartsIdle(): void { dartsUi.v = null; dartsUi.bar = null; start(); }
+export function dartsIdle(): void { dartsUi.v = null; dartsUi.bar = null; dartsUi.prev = null; dartsUi.queue = []; start(); }
 
 export const myThrow = () => { const b = dartsUi.bar; return !!b && !!dartsUi.v && !b.waiting && !b.over && !b.busy && b.turn === b.you && dartsUi.v.darts.length < 3 && !dartsUi.v.bust; };
 /** Where the dart would go if you let go now. */
@@ -42,11 +72,12 @@ export function throwDart(): void {
 }
 
 let running = false;
-function start(): void { if (!running) { running = true; requestAnimationFrame(frame); } }
+function start(): void { if (!running) { running = true; barSoundsReady(); requestAnimationFrame(frame); } }
 function frame(): void {
   const c = document.querySelector<HTMLCanvasElement>('canvas.bar-canvas[data-bar="darts"]');
-  if (!c) { running = false; dartsUi.holding = false; return; }
+  if (!c) { running = false; dartsUi.holding = false; dartsUi.prev = null; dartsUi.queue = []; return; }
   if (!c.dataset.bound) bind(c);
+  land(c);
   draw(c);
   requestAnimationFrame(frame);
 }
@@ -76,25 +107,9 @@ function draw(c: HTMLCanvasElement): void {
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, c.width, c.height);
   g.setTransform(s, 0, 0, s, ox, oy);
-  // The board: black surround, the segments (y up: angles clockwise from the top), wires, numbers.
-  g.fillStyle = '#111'; disc(g, BOARD);
-  const step = Math.PI / 10;
-  ORDER.forEach((n, k) => {
-    const a0 = (k - 0.5) * step, a1 = (k + 0.5) * step, dark = k % 2 === 0;
-    ring(g, OUTER_BULL, TREBLE[0], a0, a1, dark ? '#1a1a1a' : '#efe3c4');
-    ring(g, TREBLE[0], TREBLE[1], a0, a1, dark ? '#c8261f' : '#1d7a3a');
-    ring(g, TREBLE[1], DOUBLE[0], a0, a1, dark ? '#1a1a1a' : '#efe3c4');
-    ring(g, DOUBLE[0], DOUBLE[1], a0, a1, dark ? '#c8261f' : '#1d7a3a');
-    const r = (DOUBLE[1] + BOARD) / 2, a = k * step;
-    g.fillStyle = '#f4f1e8'; g.font = '600 26px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(String(n), r * Math.sin(a), -r * Math.cos(a));
-  });
-  g.fillStyle = '#1d7a3a'; disc(g, OUTER_BULL);
-  g.fillStyle = '#c8261f'; disc(g, BULL);
-  g.strokeStyle = 'rgba(200,200,200,0.5)'; g.lineWidth = 0.8;
-  for (const r of [OUTER_BULL, TREBLE[0], TREBLE[1], DOUBLE[0], DOUBLE[1]]) { g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.stroke(); }
-  // This turn's darts.
-  for (const [x, y] of dartsUi.v?.darts ?? []) dart(g, x, -y);
+  drawFace(g);
+  // This turn's darts (those that have landed: a big one's still in its replay).
+  for (const [x, y] of landed()) dart(g, x, -y);
   // Your aim: where you're holding, and where it'd go now.
   if (myThrow() && dartsUi.aim) {
     const a = dartsUi.aim, h = hand();
@@ -116,17 +131,11 @@ function draw(c: HTMLCanvasElement): void {
     if (dartsUi.v) { g.font = '700 22px system-ui, sans-serif'; g.fillText(String(dartsUi.v.left[i]), i ? w - 12 : 12, 26); }
   });
   g.textAlign = 'center'; g.font = '13px system-ui, sans-serif'; g.fillStyle = 'rgba(255,255,255,0.9)';
-  const darts = dartsUi.v?.darts.map((d) => d[2]).join('  ') ?? '';
-  g.fillText(b.waiting ? 'Waiting for a challenger' : darts && dartsUi.v!.darts.length < 3 && !dartsUi.v!.bust ? darts : b.said, w / 2, 9);
+  const down = landed(), darts = down.map((d) => d[2]).join('  ');
+  const all = dartsUi.v?.darts.length ?? 0;
+  g.fillText(b.waiting ? 'Waiting for a challenger' : down.length < all ? darts : darts && all < 3 && !dartsUi.v!.bust ? darts : b.said, w / 2, 9);
 }
 
-function ring(g: CanvasRenderingContext2D, r0: number, r1: number, a0: number, a1: number, fill: string): void {
-  // y down on the canvas: an angle clockwise from the top is (sin a, -cos a).
-  const s0 = a0 - Math.PI / 2, s1 = a1 - Math.PI / 2;
-  g.fillStyle = fill;
-  g.beginPath(); g.arc(0, 0, r1, s0, s1); g.arc(0, 0, r0, s1, s0, true); g.closePath(); g.fill();
-}
-function disc(g: CanvasRenderingContext2D, r: number): void { g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill(); }
 function dart(g: CanvasRenderingContext2D, x: number, y: number): void {
   g.fillStyle = 'rgba(0,0,0,0.4)'; g.beginPath(); g.arc(x + 3, y + 3, 4, 0, Math.PI * 2); g.fill();
   g.fillStyle = '#c0c4c8'; g.beginPath(); g.arc(x, y, 3.5, 0, Math.PI * 2); g.fill();
