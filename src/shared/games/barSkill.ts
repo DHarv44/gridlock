@@ -4,8 +4,8 @@
 // does: at pool, how far the guide reads the shot (level 1, the line to the first ball and no more;
 // then the balls' paths after the hit, then off the cushions, one more bounce every two levels) and
 // how much english and draw you can put on; at darts, how much your hand sways, how fast the power
-// meter runs, and how true the dart flies; at shuffleboard, how fast the meter runs, how true the
-// weight slides, and how far the guide reads (the line down the board, then the knock-ons).
+// meter runs, and how true the dart flies; at shuffleboard, how true the weight slides off your
+// hand, and how far the guide reads (the line down the board, then the knock-ons).
 import { ITEMS } from '../packs';
 
 export type BarSkill = 'pool' | 'darts' | 'shuffleboard';
@@ -50,14 +50,12 @@ export const poolSpin = (k: Knack) => Math.min(1, 0.45 + 0.035 * (playLevel(k) -
 /** Darts: how far your hand drifts as you hold the throw (mm). */
 export const dartsSway = (k: Knack) => Math.max(4, 16 - 1.1 * (playLevel(k) - 1)) * (1 - k.steady);
 /** Darts: the power meter's sweeps a second (up and down is one). */
-export const dartsMeter = (k: Knack) => Math.max(0.45, 1.25 - 0.07 * (playLevel(k) - 1)) * (1 - k.steady * 0.5);
+export const dartsMeter = (k: Knack) => Math.max(0.3, 0.75 - 0.045 * (playLevel(k) - 1)) * (1 - k.steady * 0.5);
 /** Darts: the scatter on the dart's flight (mm, one standard deviation). */
 export const dartsScatter = (k: Knack) => Math.max(1.5, 5 - 0.35 * (playLevel(k) - 1)) * (1 - k.steady * 0.5);
 /** Darts: where the meter's best (0..1), how far off the board a full miss of it goes (mm up or down). */
 export const METER_BEST = 0.7, METER_MM = 90;
 
-/** Shuffleboard: the meter's sweeps a second. */
-export const shuffleMeter = (k: Knack) => Math.max(0.35, 1.0 - 0.065 * (playLevel(k) - 1)) * (1 - k.steady * 0.5);
 /** Shuffleboard: how far off the weight slides (one standard deviation): of its distance, and of its heading (radians). */
 export function shuffleScatter(k: Knack): { power: number; angle: number } {
   const lv = playLevel(k) - 1, f = 1 - k.steady * 0.5;

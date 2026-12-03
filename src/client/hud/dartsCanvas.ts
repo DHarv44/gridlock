@@ -1,8 +1,9 @@
 // The dartboard on the table screen (hud/barTables.ts builds the rest), drawn on its own canvas every
 // frame: the board face on, this turn's darts in it, the scores along the top. Your throw: hold the
-// right button and move to aim (your hand drifts round that spot: the ring shows where it'd go now);
-// hold the left button and the power meter beside the board runs up and down; let go to throw. Too
-// soft and it drops low, too hard and it flies high. Throw (Space) starts the meter, again lets go.
+// right button and move to aim (your hand drifts round that spot, more and quicker the longer you
+// hold it); still holding it, hold the left button and the power meter beside the board runs up and
+// down; let go of the left to throw. Let go of the right and there's no aim and no throw. Too soft
+// and it drops low, too hard and it flies high. Throw (Space), aiming, starts the meter, again lets go.
 // How much your hand sways, how fast the meter runs: your darts knack (games/barSkill.ts). Millimetres,
 // the bull at (0, 0), +y up the board (games/darts.ts).
 import { dartsMeter, dartsSway, METER_BEST, METER_MM } from '../../shared/games/barSkill';
@@ -16,7 +17,7 @@ import type { TableSend } from './tableFelt';
 export const DARTS_FELT = '<canvas class="bar-canvas" data-bar="darts"></canvas>';
 /** How far your hand drifts (mm), how fast the meter runs: your knack, or a beginner's. */
 const sway = () => (dartsUi.bar?.knack ? dartsSway(dartsUi.bar.knack) : 16);
-const meterHz = () => (dartsUi.bar?.knack ? dartsMeter(dartsUi.bar.knack) : 1.25);
+const meterHz = () => (dartsUi.bar?.knack ? dartsMeter(dartsUi.bar.knack) : 0.75);
 /** The power meter now (0..1, up and down from 0), or -1 while it isn't running. */
 export function meterNow(): number {
   const m = dartsUi.meter;
@@ -27,6 +28,8 @@ export function meterNow(): number {
 
 export const dartsUi = {
   aim: null as { x: number; y: number } | null, holding: false, stake: 0, again: false,
+  /** When the right button went down; your hand's drift so far (it runs quicker the longer you hold). */
+  holdAt: 0, phase: 0, lastT: 0,
   /** The power meter running since then (the left button, or Throw, held). */
   meter: null as { at: number } | null,
   v: null as DartsView | null, bar: null as BarMatchView | null, send: null as TableSend | null,
@@ -73,14 +76,25 @@ export function dartsSync(v: DartsView | undefined, bar: BarMatchView, send: Tab
 export function dartsIdle(): void { dartsUi.v = null; dartsUi.bar = null; dartsUi.prev = null; dartsUi.queue = []; start(); }
 
 export const myThrow = () => { const b = dartsUi.bar; return !!b && !!dartsUi.v && !b.waiting && !b.over && !b.busy && b.turn === b.you && dartsUi.v.darts.length < 3 && !dartsUi.v.bust; };
+/** Seconds the right button's been held (0: not aiming). */
+const heldFor = () => (dartsUi.holding ? (performance.now() - dartsUi.holdAt) / 1000 : 0);
+/** Holding the aim tires your arm: the drift widens (up to about double) and quickens (up to 1.6×)
+ *  over the first several seconds, with a slight tremor creeping in. */
+const shaky = () => 1 + Math.min(0.9, heldFor() * 0.15);
+const quick = () => 1 + Math.min(0.6, heldFor() * 0.1);
 /** Where the dart would go if you let go now. */
 function hand(): { x: number; y: number } {
-  const a = dartsUi.aim ?? { x: 0, y: 0 }, t = performance.now() / 1000, s = sway();
-  return { x: a.x + s * Math.sin(t * 1.7) * Math.cos(t * 0.6), y: a.y + s * Math.sin(t * 2.3 + 1) * 0.8 };
+  const a = dartsUi.aim ?? { x: 0, y: 0 }, p = dartsUi.phase, s = sway() * shaky();
+  const tremor = sway() * 0.25 * Math.min(1, heldFor() / 8);
+  return {
+    x: a.x + s * Math.sin(p * 1.7) * Math.cos(p * 0.6) + tremor * Math.sin(p * 7.3),
+    y: a.y + s * Math.sin(p * 2.3 + 1) * 0.8 + tremor * Math.cos(p * 6.1 + 2),
+  };
 }
-/** Throw (the button, Space): the first press starts the meter, the next lets go. */
+/** Throw (the button, Space, with the right button held to aim): the first press starts the meter,
+ *  the next lets go. */
 export function throwDart(): void {
-  if (!myThrow()) return;
+  if (!myThrow() || !dartsUi.holding) return;
   if (!dartsUi.meter) { dartsUi.meter = { at: performance.now() }; return; }
   letGo();
 }
@@ -88,7 +102,7 @@ export function throwDart(): void {
 function letGo(): void {
   const power = meterNow();
   dartsUi.meter = null;
-  if (!myThrow() || power < 0) return;
+  if (!myThrow() || power < 0 || !dartsUi.holding) return;
   const p = hand();
   dartsUi.send?.({ op: 'throw', n: Math.round(p.x), m: Math.round(p.y + (power - METER_BEST) * METER_MM) });
 }
@@ -99,6 +113,10 @@ function frame(): void {
   const c = document.querySelector<HTMLCanvasElement>('canvas.bar-canvas[data-bar="darts"]');
   if (!c) { running = false; dartsUi.holding = false; dartsUi.meter = null; dartsUi.prev = null; dartsUi.queue = []; return; }
   if (dartsUi.meter && !myThrow()) dartsUi.meter = null;
+  // Your hand's drift moves on, quicker the longer you've held the aim.
+  const now = performance.now() / 1000, dt = Math.min(0.1, Math.max(0, now - (dartsUi.lastT || now)));
+  dartsUi.lastT = now;
+  dartsUi.phase += dt * quick();
   if (!c.dataset.bound) bind(c);
   land(c);
   draw(c);
@@ -118,19 +136,24 @@ function bind(c: HTMLCanvasElement): void {
     const { s, ox, oy, dpr } = view(c), r = c.getBoundingClientRect();
     return { x: ((e.clientX - r.left) * dpr - ox) / s, y: -((e.clientY - r.top) * dpr - oy) / s };
   };
-  // Right button held: aim. Left button held: the power meter runs; let go to throw.
+  // Right button held: aim (let it go and the aim's gone, the throw with it). Left button held
+  // while aiming: the power meter runs; let go to throw.
+  // (A second button pressed or let go while one's down comes as a pointermove: follow the buttons held.)
+  let was = 0;
+  const follow = (e: PointerEvent) => {
+    const now = e.buttons, left = !!(now & 1), right = !!(now & 2);
+    if (!left && was & 1 && dartsUi.meter) letGo();
+    if (!right && was & 2) { dartsUi.holding = false; dartsUi.meter = null; }
+    if (right && !(was & 2) && myThrow()) { dartsUi.holding = true; dartsUi.holdAt = performance.now(); }
+    if (left && !(was & 1) && dartsUi.holding && !dartsUi.meter && myThrow()) dartsUi.meter = { at: performance.now() };
+    if (dartsUi.holding) dartsUi.aim = at(e);
+    was = now;
+  };
   c.addEventListener('contextmenu', (e) => e.preventDefault());
-  c.addEventListener('pointerdown', (e) => {
-    if (!myThrow()) return;
-    if (e.button === 2) { dartsUi.holding = true; dartsUi.aim = at(e); c.setPointerCapture(e.pointerId); }
-    else if (e.button === 0 && !dartsUi.meter) { dartsUi.meter = { at: performance.now() }; c.setPointerCapture(e.pointerId); }
-  });
-  c.addEventListener('pointermove', (e) => { if (dartsUi.holding) dartsUi.aim = at(e); });
-  c.addEventListener('pointerup', (e) => {
-    if (e.button === 2) dartsUi.holding = false;
-    else if (e.button === 0 && dartsUi.meter) letGo();
-  });
-  c.addEventListener('pointercancel', () => { dartsUi.holding = false; dartsUi.meter = null; });
+  c.addEventListener('pointerdown', (e) => { c.setPointerCapture(e.pointerId); follow(e); });
+  c.addEventListener('pointermove', follow);
+  c.addEventListener('pointerup', follow);
+  c.addEventListener('pointercancel', () => { was = 0; dartsUi.holding = false; dartsUi.meter = null; });
 }
 
 function draw(c: HTMLCanvasElement): void {
@@ -143,10 +166,10 @@ function draw(c: HTMLCanvasElement): void {
   // This turn's darts (those that have landed: a big one's still in its replay).
   for (const [x, y] of landed()) dart(g, x, -y);
   // Your aim: where you're holding, and where it'd go now.
-  if (myThrow() && dartsUi.aim) {
+  if (myThrow() && dartsUi.aim && dartsUi.holding) {
     const a = dartsUi.aim, h = hand();
-    g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 1.2; g.beginPath(); g.arc(a.x, -a.y, sway(), 0, Math.PI * 2); g.stroke();
-    g.strokeStyle = dartsUi.holding ? '#ffd34f' : 'rgba(255,211,79,0.7)'; g.lineWidth = 2.2;
+    g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 1.2; g.beginPath(); g.arc(a.x, -a.y, sway() * shaky(), 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = '#ffd34f'; g.lineWidth = 2.2;
     g.beginPath(); g.arc(h.x, -h.y, 5, 0, Math.PI * 2); g.moveTo(h.x - 10, -h.y); g.lineTo(h.x + 10, -h.y); g.moveTo(h.x, -h.y - 10); g.lineTo(h.x, -h.y + 10); g.stroke();
   }
   // The scores along the top, what's happened under them.

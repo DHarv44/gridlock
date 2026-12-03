@@ -23,6 +23,11 @@ for (const p of [0.3, 0.55, 0.7]) {
 }
 {
   const ws: W8[] = [];
+  simulate(ws, 0, slide(0.05, 0, 0.4, 0.7));
+  check(Math.abs(ws[0].x - (0.7 + 0.4 * DMAX)) < 0.01 && Math.abs(ws[0].y - 0.05) < 1e-9, `let go 0.7 m down the board, it slides on from there (${ws[0].x.toFixed(3)} m)`);
+}
+{
+  const ws: W8[] = [];
   const ev = simulate(ws, 0, slide(0, 0, 1));
   check(!ws[0].on && ev.fell.includes(0), 'full power goes off the end into the pit');
   const ws2: W8[] = [];

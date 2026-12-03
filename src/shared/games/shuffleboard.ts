@@ -13,8 +13,9 @@ export const L = 3.5, W = 0.5;
 export const R = 0.0294;
 /** The lines, measured down the board. */
 export const FOUL = L - 1.2, TWO = L - 0.45, THREE = L - 0.15;
-/** Where a weight leaves your hand, and how far across you can let it go. */
-export const START_X = 0.12, SPAN_Y = W / 2 - R - 0.02;
+/** Where a weight sits waiting at your end, how far across you can let it go, and the furthest down
+ *  the board your hand carries it (let go by then). */
+export const START_X = 0.12, SPAN_Y = W / 2 - R - 0.02, HAND_X = 0.9;
 /** How fast the wax slows a weight (m/s²); full power slides this far on an empty board. */
 export const DECEL = 0.8, DMAX = 4.6;
 /** How much of their closing speed two weights keep after a knock. */
@@ -27,10 +28,11 @@ export const sideOf = (n: number) => (n < 4 ? 0 : 1);
 
 /** The speed that slides a weight `power` (0..1) of DMAX on an empty board. */
 export const speedFor = (power: number) => Math.sqrt(2 * DECEL * DMAX * Math.max(0, Math.min(1, power)));
-/** A slide: let go at (START_X, y), heading `angle` (radians off straight down the board). */
-export function slide(y: number, angle: number, power: number): { y: number; vx: number; vy: number } {
+/** A slide: let go at (x, y), heading `angle` (radians off straight down the board). */
+export interface Slide { x: number; y: number; vx: number; vy: number }
+export function slide(y: number, angle: number, power: number, x = START_X): Slide {
   const v = speedFor(power);
-  return { y: Math.max(-SPAN_Y, Math.min(SPAN_Y, y)), vx: v * Math.cos(angle), vy: v * Math.sin(angle) };
+  return { x: Math.max(R, Math.min(HAND_X, x)), y: Math.max(-SPAN_Y, Math.min(SPAN_Y, y)), vx: v * Math.cos(angle), vy: v * Math.sin(angle) };
 }
 
 /** What a slide did: the weights that went off the board (over the end or into a gutter), how long it took. */
@@ -38,12 +40,12 @@ export interface SlideEvents { fell: number[]; time: number; first: number }
 /** Hears each knock (two weights' closing speed), and the moment. */
 export type Knock = (speed: number, t: number) => void;
 
-/** Plays a slide out: weight `n` let go at (START_X, y) at (vx, vy) among `weights` (changed in
- *  place, the thrown one added). `frame` sees the board as it moves (the replay). */
-export function simulate(weights: Weight[], n: number, sl: { y: number; vx: number; vy: number }, frame?: (t: number) => void, knock?: Knock): SlideEvents {
+/** Plays a slide out: weight `n` let go at (x, y) at (vx, vy) among `weights` (changed in place,
+ *  the thrown one added). `frame` sees the board as it moves (the replay). */
+export function simulate(weights: Weight[], n: number, sl: Slide, frame?: (t: number) => void, knock?: Knock): SlideEvents {
   let w = weights.find((q) => q.n === n);
-  if (!w) { w = { n, x: START_X, y: sl.y, on: true }; weights.push(w); }
-  Object.assign(w, { x: START_X, y: sl.y, on: true });
+  if (!w) { w = { n, x: sl.x, y: sl.y, on: true }; weights.push(w); }
+  Object.assign(w, { x: sl.x, y: sl.y, on: true });
   const vx = weights.map(() => 0), vy = weights.map(() => 0);
   const i0 = weights.indexOf(w);
   vx[i0] = sl.vx; vy[i0] = sl.vy;

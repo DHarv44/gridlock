@@ -405,15 +405,16 @@ export interface DartsView { left: [number, number]; darts: [number, number, str
 /** Shuffleboard (games/shuffleRules.ts): the weights on the board as [n, x, y] in metres (n 0..3 the
  *  first side's), the score, who threw first this frame, weights thrown in it (8: the frame's done and
  *  scored, the board still showing). `slide`: the last throw, to replay from `before` ([n, x, y]:
- *  exact) with weight `n` let go at (START_X, y) at (vx, vy) (games/shuffleboard.ts simulate). A throw
- *  sends where you let go across the board (mm), the heading ×10000 and the power ×1000. */
+ *  exact) with weight `n` let go at (x, y) at (vx, vy) (games/shuffleboard.ts simulate). A throw
+ *  sends where you let go across the board (mm), the heading ×10000, then k: the power ×1000 and how
+ *  far down the board you let go (mm). */
 export interface ShuffleView {
   weights: [number, number, number][];
   score: [number, number];
   first: number;
   thrown: number;
   frame: number;
-  slide: { id: number; before: [number, number, number][]; n: number; y: number; vx: number; vy: number } | null;
+  slide: { id: number; before: [number, number, number][]; n: number; x: number; y: number; vx: number; vy: number } | null;
 }
 
 /** A game as the front end lists it (server lobby.ts): public ones, or ones asked for by code. */

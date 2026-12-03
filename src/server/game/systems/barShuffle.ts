@@ -4,7 +4,7 @@
 // it out and sends it, and every screen replays the same slide (client hud/shuffleCanvas.ts).
 import { shuffleScatter } from '../../../shared/games/barSkill';
 import { aiSlide } from '../../../shared/games/shuffleAi';
-import { slide } from '../../../shared/games/shuffleboard';
+import { slide, START_X } from '../../../shared/games/shuffleboard';
 import { afterThrow, frameDone, newShuffle, nextFrame, nextWeight, throwWeight } from '../../../shared/games/shuffleRules';
 import type { ShuffleView } from '../../../shared/protocol';
 import type { World } from '../world';
@@ -23,23 +23,24 @@ export function newShuffleGame(m: BarMatch, first: number): void {
   m.slide = null;
 }
 
-/** A player's throw: where they let go across the board (mm), the heading ×10000, the power ×1000. */
+/** A player's throw: where they let go across the board (mm), the heading ×10000; k: the power
+ *  ×1000, how far down the board they let go (mm). */
 export function shuffleMove(w: World, m: BarMatch, seat: number, msg: { op: string; n?: number; m?: number; k?: number[] }): string | null {
   const s = m.shuffle!;
   if (msg.op !== 'slide' || frameDone(s)) return null;
-  const y = Number(msg.n) / 1000, angle = Number(msg.m) / 10000, power = Number(msg.k?.[0]) / 1000;
-  if (![y, angle, power].every(Number.isFinite)) return null;
+  const y = Number(msg.n) / 1000, angle = Number(msg.m) / 10000, power = Number(msg.k?.[0]) / 1000, x = Number(msg.k?.[1] ?? START_X * 1000) / 1000;
+  if (![y, angle, power, x].every(Number.isFinite)) return null;
   const id = m.sides[seat]?.pl, pl = id === undefined ? undefined : w.players.get(id);
   const off = pl ? shuffleScatter(knack(pl, 'shuffleboard')) : { power: 0.035, angle: 0.014 };
   const a = Math.max(-MAX_ANGLE, Math.min(MAX_ANGLE, angle)) + gauss(w) * off.angle;
-  throwIt(w, m, y, a, Math.max(0.02, Math.min(1, power) * (1 + gauss(w) * off.power)));
+  throwIt(w, m, y, a, Math.max(0.02, Math.min(1, power) * (1 + gauss(w) * off.power)), x);
   return null;
 }
 
-function throwIt(w: World, m: BarMatch, y: number, angle: number, power: number): void {
+function throwIt(w: World, m: BarMatch, y: number, angle: number, power: number, x = START_X): void {
   const s = m.shuffle!, n = nextWeight(s), was = [...s.score];
   const before = s.weights.map((q): [number, number, number] => [q.n, q.x, q.y]);
-  const sl = slide(y, angle, power);
+  const sl = slide(y, angle, power, x);
   const ev = throwWeight(s, sl);
   afterThrow(s, ev, names(m));
   // A frame taken: XP at shuffleboard for its points.
@@ -47,7 +48,7 @@ function throwIt(w: World, m: BarMatch, y: number, angle: number, power: number)
     const id = m.sides[side]?.pl, pl = id === undefined ? undefined : w.players.get(id);
     if (pl && sc > was[side]) gainSkill(w, pl, 'shuffleboard', (sc - was[side]) * XP.point);
   });
-  m.slide = { id: ++m.shotId, before, n, y: sl.y, vx: sl.vx, vy: sl.vy };
+  m.slide = { id: ++m.shotId, before, n, x: sl.x, y: sl.y, vx: sl.vx, vy: sl.vy };
   m.log.push(s.said);
   // The slide plays out on every screen; a finished frame stays up a moment to be seen.
   m.busyUntil = w.time + ev.time + 0.5 + (frameDone(s) ? 2.2 : 0);

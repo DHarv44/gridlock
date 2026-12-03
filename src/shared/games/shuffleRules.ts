@@ -4,7 +4,7 @@
 // (games/shuffleboard.ts). A weight short of the foul line is taken off as soon as it stops. Whoever
 // scores throws first next frame, so the other side has the hammer (the last throw); nobody scores
 // and the hammer stays where it was. First to 15 wins.
-import { frameScore, sideOf, simulate, type SlideEvents, type Weight, zoneOf } from './shuffleboard';
+import { frameScore, sideOf, simulate, type Slide, type SlideEvents, type Weight, zoneOf } from './shuffleboard';
 
 export const TARGET = 15, PER_SIDE = 4;
 
@@ -31,7 +31,7 @@ export const nextWeight = (s: ShuffleGame) => s.turn * PER_SIDE + Math.floor(s.t
 export const leftToThrow = (s: ShuffleGame, side: number) => PER_SIDE - Math.floor((s.thrown + (side === s.first ? 1 : 0)) / 2);
 
 /** Plays a throw onto the board (changed in place). */
-export function throwWeight(s: ShuffleGame, sl: { y: number; vx: number; vy: number }, frame?: (t: number) => void): SlideEvents {
+export function throwWeight(s: ShuffleGame, sl: Slide, frame?: (t: number) => void): SlideEvents {
   return simulate(s.weights, nextWeight(s), sl, frame);
 }
 

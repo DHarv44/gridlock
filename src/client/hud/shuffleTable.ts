@@ -1,12 +1,11 @@
 // Shuffleboard's table screen around its canvas (hud/shuffleCanvas.ts; barTables.ts does pool and
 // darts): before you step up, the stake; sat on your own, a regular or wait for a challenger; your
-// throw, where you let go from and the aim (the mouse does both on the board too) and Slide; won or
-// lost, again or leave.
+// throw's all mouse on the board; won or lost, again or leave.
 import type { YouState } from '../../shared/protocol';
 import type { TableSpot } from '../../shared/world/tables';
-import { cashLine, type ScreenIn, type TableScreen, type TGroup } from './cardTable';
+import { cashLine, type ScreenIn, type TableScreen } from './cardTable';
 import { poolUi } from './poolCanvas';
-import { myThrow, nudge, replaying, SHUFFLE_FELT, shuffleIdle, shuffleSync, shuffleUi, slideWeight, turnAim } from './shuffleCanvas';
+import { myThrow, replaying, SHUFFLE_FELT, shuffleIdle, shuffleSync, shuffleUi } from './shuffleCanvas';
 import { money as $, type TableSend } from './tableFelt';
 
 export function shuffleJoin(spot: TableSpot, you: YouState, send: TableSend, lo: number, top: number): TableScreen {
@@ -39,13 +38,7 @@ export function shuffleBar(i: ScreenIn): TableScreen {
     return { ...base, groups: [], primary: { text: said ? `Waiting on ${b.names[1 - b.you]}` : 'Play again', price: $(b.stake), off: said || can < b.stake, act: () => { send({ op: 'again' }); shuffleUi.again = true; }, key: 'Enter' } };
   }
   shuffleUi.again = false;
-  if (!myThrow()) return { ...base, groups: [], primary: { text: b.busy || replaying() ? '…' : `${b.names[b.turn]}'s throw`, off: true, act: () => {} } };
-  const groups: TGroup[] = [
-    { name: 'Let go from', chips: true, btns: [{ text: '▲', act: () => nudge(-0.02) }, { text: '▼', act: () => nudge(0.02) }] },
-    { name: 'Aim', chips: true, btns: [
-      { text: '⟲', act: () => turnAim(-0.02) }, { text: '◀', act: () => turnAim(-0.003) },
-      { text: '▶', act: () => turnAim(0.003) }, { text: '⟳', act: () => turnAim(0.02) },
-    ] },
-  ];
-  return { ...base, groups, primary: { text: shuffleUi.meter ? 'Let go' : 'Slide', act: slideWeight, key: 'Space' } };
+  // The throw's all mouse, on the board.
+  const text = myThrow() ? 'Your throw' : b.busy || replaying() ? '…' : `${b.names[b.turn]}'s throw`;
+  return { ...base, groups: [], primary: { text, off: true, act: () => {} } };
 }

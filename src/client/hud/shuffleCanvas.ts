@@ -1,48 +1,41 @@
-// Shuffleboard on the table screen (hud/barTables.ts builds the rest; shuffleDraw.ts draws), on its
-// own canvas every frame: the far end close up, the whole board along the foot, the score along the
-// top. Your throw: hold the right button and point where you want the weight to go; drag your weight
-// across your end (or ◀ ▶) to pick where you let it go; hold the left button and the power meter
-// runs up the board and back, showing how far it'd slide on its own; let go to throw. Slide (Space)
-// starts the meter, again lets go. How fast the meter runs and how far the guide reads: your
-// shuffleboard knack (games/barSkill.ts). Every slide is replayed from the server's (exact) start.
-import { shuffleGuide, shuffleMeter } from '../../shared/games/barSkill';
-import { DMAX, simulate, slide, SPAN_Y, START_X, THREE, type Weight } from '../../shared/games/shuffleboard';
+// Shuffleboard on the table screen (hud/shuffleTable.ts builds the rest; shuffleDraw.ts draws), on
+// its own canvas every frame: the far end close up, the whole board along the foot, the score along
+// the top. Your throw, all mouse: press the left button on your weight and it's in your hand, following
+// the mouse about your end of the board; draw it back, then push it forward and let go (or carry it to
+// the release line and it leaves your hand there). How fast and which way your hand was moving as it
+// left is the throw: its speed and its heading. How far the guide reads along your stroke, and how
+// true it slides off your hand: your shuffleboard knack (games/barSkill.ts). Every slide is replayed
+// from the server's (exact) start.
+import { shuffleGuide } from '../../shared/games/barSkill';
+import { HAND_X, R, simulate, slide, SPAN_Y, START_X, type Weight } from '../../shared/games/shuffleboard';
 import type { BarMatchView, ShuffleView } from '../../shared/protocol';
 import { barSound, barSoundsReady } from './barSound';
 import { drawBoard, drawPath, drawWeight, layout, SIDE_COLOR, SIDE_NAME, toBoard, toScreen, type BoardView } from './shuffleDraw';
 import type { TableSend } from './tableFelt';
 
 export const SHUFFLE_FELT = '<canvas class="bar-canvas" data-bar="shuffle"></canvas>';
-/** The furthest off straight you can aim (as the server allows). */
+/** The furthest off straight a throw goes (as the server allows). */
 const MAX_ANGLE = 0.2;
+/** Hand speed (screen px a second) for a full-power throw; the stroke measured over this long (ms). */
+const FULL_PX = 1300, WINDOW_MS = 90;
 const REC_HZ = 100;
 
 export const shuffleUi = {
-  y: 0, angle: 0, aiming: false, dragging: false, again: false,
-  meter: null as { at: number } | null,
+  /** Your weight: where it is in your hand (or waiting), and your stroke's heading now. */
+  x: START_X, y: 0, angle: 0, again: false,
+  /** In your hand: the pointer's recent track (ms, CSS px). */
+  hand: null as { t: number; X: number; Y: number }[] | null,
   v: null as ShuffleView | null, bar: null as BarMatchView | null, send: null as TableSend | null,
   /** The last slide seen (null: not synced yet), and the one playing back. */
   seen: null as number | null,
   replay: null as { at: number; frames: Float64Array[]; ns: number[]; knocks: number[]; heard: number } | null,
 };
 
-const meterHz = () => (shuffleUi.bar?.knack ? shuffleMeter(shuffleUi.bar.knack) : 1.0);
-/** The power meter now (0..1, up and back), or -1 while it isn't running. */
-export function meterNow(): number {
-  const m = shuffleUi.meter;
-  if (!m) return -1;
-  const phase = (((performance.now() - m.at) / 1000) * meterHz()) % 1;
-  return 1 - Math.abs(phase * 2 - 1);
-}
-
 export function shuffleSync(v: ShuffleView | undefined, bar: BarMatchView, send: TableSend): void {
-  const was = shuffleUi.v;
   shuffleUi.v = v ?? null; shuffleUi.bar = bar; shuffleUi.send = send;
   const id = v?.slide?.id ?? 0;
   if (shuffleUi.seen === null) shuffleUi.seen = id;
-  else if (v?.slide && id !== shuffleUi.seen) { shuffleUi.seen = id; record(v.slide); }
-  // A fresh frame: let go from the middle, straight down.
-  if (v && was && v.frame !== was.frame) { shuffleUi.y = 0; shuffleUi.angle = 0; }
+  else if (v?.slide && id !== shuffleUi.seen) { shuffleUi.seen = id; record(v.slide); shuffleUi.x = START_X; shuffleUi.angle = 0; }
   start();
 }
 
@@ -55,20 +48,22 @@ export const myThrow = () => {
   return !!b && !!v && !b.waiting && !b.over && !b.busy && !shuffleUi.replay && b.turn === b.you && v.thrown < 8;
 };
 
-/** Slide (the button, Space): the first press starts the meter, the next lets go. */
-export function slideWeight(): void {
-  if (!myThrow()) return;
-  if (!shuffleUi.meter) { shuffleUi.meter = { at: performance.now() }; return; }
-  letGo();
+/** Your hand's movement over the last moment: speed (px/s) and heading, down the board positive. */
+function stroke(): { speed: number; dx: number; dy: number } {
+  const h = shuffleUi.hand;
+  if (!h || h.length < 2) return { speed: 0, dx: 0, dy: 0 };
+  const a = h[0], b = h[h.length - 1], dt = Math.max(16, b.t - a.t) / 1000;
+  const dx = (b.X - a.X) / dt, dy = (b.Y - a.Y) / dt;
+  return { speed: Math.sqrt(dx * dx + dy * dy), dx, dy };
 }
-export function nudge(dy: number): void { shuffleUi.y = Math.max(-SPAN_Y, Math.min(SPAN_Y, shuffleUi.y + dy)); }
-export function turnAim(da: number): void { shuffleUi.angle = Math.max(-MAX_ANGLE, Math.min(MAX_ANGLE, shuffleUi.angle + da)); }
 
+/** It leaves your hand: moving forward, a throw at your hand's speed and heading; else you put it down. */
 function letGo(): void {
-  const power = meterNow();
-  shuffleUi.meter = null;
-  if (!myThrow() || power < 0) return;
-  shuffleUi.send?.({ op: 'slide', n: Math.round(shuffleUi.y * 1000), m: Math.round(shuffleUi.angle * 10000), k: [Math.round(power * 1000)] });
+  const s = stroke();
+  shuffleUi.hand = null;
+  if (!myThrow() || s.dx <= 0 || s.speed < FULL_PX * 0.03) { shuffleUi.x = START_X; return; }
+  const power = Math.min(1, s.speed / FULL_PX), angle = Math.max(-MAX_ANGLE, Math.min(MAX_ANGLE, Math.atan2(s.dy, s.dx)));
+  shuffleUi.send?.({ op: 'slide', n: Math.round(shuffleUi.y * 1000), m: Math.round(angle * 10000), k: [Math.round(power * 1000), Math.round(shuffleUi.x * 1000)] });
 }
 
 /** A slide played out here as on the server, every weight's place kept to play back. */
@@ -77,40 +72,40 @@ function record(sl: NonNullable<ShuffleView['slide']>): void {
   const frames: Float64Array[] = [], knocks: number[] = [];
   let next = 0;
   const snap = () => { const f = new Float64Array(ws.length * 3); ws.forEach((q, i) => { f[i * 3] = q.x; f[i * 3 + 1] = q.y; f[i * 3 + 2] = q.on ? 1 : 0; }); frames.push(f); };
-  simulate(ws, sl.n, { y: sl.y, vx: sl.vx, vy: sl.vy }, (t) => { if (t >= next) { snap(); next += 1 / REC_HZ; } }, (speed, t) => knocks.push(t, speed));
+  simulate(ws, sl.n, { x: sl.x ?? START_X, y: sl.y, vx: sl.vx, vy: sl.vy }, (t) => { if (t >= next) { snap(); next += 1 / REC_HZ; } }, (speed, t) => knocks.push(t, speed));
   snap();
   shuffleUi.replay = { at: performance.now(), frames, ns: ws.map((q) => q.n), knocks, heard: 0 };
 }
 
-/** The guide: your weight's line down the board as far as your knack reads, then (better players)
- *  where it and the one it hits go after. Traced with the real slide at full power. */
-let traceKey = '', traceOut: { mine: { x: number; y: number }[]; hit: { x: number; y: number }[]; after: { x: number; y: number }[] } = { mine: [], hit: [], after: [] };
+/** The guide along your stroke: your weight's line down the board as far as your knack reads, then
+ *  (better players) where it and the one it hits go after. Traced with the real slide. */
+type Pt = { x: number; y: number };
+let traceKey = '', traceOut: { mine: Pt[]; hit: Pt[]; after: Pt[] } = { mine: [], hit: [], after: [] };
 function guide(): typeof traceOut {
   const v = shuffleUi.v, k = shuffleUi.bar?.knack;
   if (!v || !k) return { mine: [], hit: [], after: [] };
   const { reach, after } = shuffleGuide(k);
-  const key = `${shuffleUi.y}|${shuffleUi.angle}|${reach}|${after}|${v.weights.map((q) => q.join(',')).join(';')}`;
+  const ang = Math.round(shuffleUi.angle * 200) / 200, x = Math.round(shuffleUi.x * 100) / 100, y = Math.round(shuffleUi.y * 100) / 100;
+  const key = `${x}|${y}|${ang}|${reach}|${after}|${v.weights.map((q) => q.join(',')).join(';')}`;
   if (key === traceKey) return traceOut;
   traceKey = key;
-  const ws: Weight[] = v.weights.map(([n, x, y]) => ({ n, x, y, on: true }));
-  const n = 99, pts: Record<number, { x: number; y: number }[]> = {};
-  let contact = -1, hitN = -1;
-  const ev = simulate(ws, n, slide(shuffleUi.y, shuffleUi.angle, 1), () => {
-    for (const q of ws) if (q.on) (pts[q.n] ??= []).push({ x: q.x, y: q.y });
-  }, () => { if (contact < 0) contact = pts[n]?.length ?? 0; });
-  hitN = ev.first;
-  const cut = (p: { x: number; y: number }[], len: number) => {
+  const ws: Weight[] = v.weights.map(([n, wx, wy]) => ({ n, x: wx, y: wy, on: true }));
+  const n = 99, pts: Record<number, Pt[]> = {};
+  let contact = -1;
+  const ev = simulate(ws, n, slide(y, ang, 1, x), () => { for (const q of ws) if (q.on) (pts[q.n] ??= []).push({ x: q.x, y: q.y }); },
+    () => { if (contact < 0) contact = pts[n]?.length ?? 0; });
+  const cut = (p: Pt[], len: number) => {
     const out = p.slice(0, 1);
     let d = 0;
     for (let i = 1; i < p.length && d < len; i++) { d += Math.sqrt((p[i].x - p[i - 1].x) ** 2 + (p[i].y - p[i - 1].y) ** 2); out.push(p[i]); }
     return out;
   };
   const mine = pts[n] ?? [];
-  const before = [{ x: START_X, y: shuffleUi.y }, ...(contact >= 0 ? mine.slice(0, contact) : mine)];
+  const first = [{ x, y }, ...(contact >= 0 ? mine.slice(0, contact) : mine)];
   traceOut = {
-    mine: cut(before, reach),
-    hit: after > 0 && hitN >= 0 && contact >= 0 ? cut((pts[hitN] ?? []).slice(contact > 0 ? contact - 1 : 0), after) : [],
-    after: after > 0 && contact >= 0 ? cut(mine.slice(contact - 1), after) : [],
+    mine: cut(first, reach),
+    hit: after > 0 && ev.first >= 0 && contact > 0 ? cut((pts[ev.first] ?? []).slice(contact - 1), after) : [],
+    after: after > 0 && contact > 0 ? cut(mine.slice(contact - 1), after) : [],
   };
   return traceOut;
 }
@@ -119,8 +114,8 @@ let running = false;
 function start(): void { if (!running) { running = true; barSoundsReady(); requestAnimationFrame(frame); } }
 function frame(): void {
   const c = document.querySelector<HTMLCanvasElement>('canvas.bar-canvas[data-bar="shuffle"]');
-  if (!c) { running = false; Object.assign(shuffleUi, { aiming: false, dragging: false, meter: null, replay: null, seen: null }); return; }
-  if (shuffleUi.meter && !myThrow()) shuffleUi.meter = null;
+  if (!c) { running = false; Object.assign(shuffleUi, { hand: null, replay: null, seen: null, x: START_X }); return; }
+  if (shuffleUi.hand && !myThrow()) { shuffleUi.hand = null; shuffleUi.x = START_X; }
   if (!c.dataset.bound) bind(c);
   draw(c);
   requestAnimationFrame(frame);
@@ -134,35 +129,38 @@ function views(c: HTMLCanvasElement) {
 
 function bind(c: HTMLCanvasElement): void {
   c.dataset.bound = '1';
-  /** The point on the board under the pointer, in whichever view it's over. */
+  /** The point on the whole board under the pointer (your weight's in that view), and the pointer (CSS px). */
   const at = (e: PointerEvent) => {
-    const { inset, full, dpr } = views(c), r = c.getBoundingClientRect();
-    const X = (e.clientX - r.left) * dpr, Y = (e.clientY - r.top) * dpr;
-    const v = Y > (inset.oy + full.oy) / 2 ? full : inset;
-    return { ...toBoard(v, X, Y), v, X, Y };
+    const { full, dpr } = views(c), r = c.getBoundingClientRect();
+    const X = e.clientX - r.left, Y = e.clientY - r.top;
+    return { ...toBoard(full, X * dpr, Y * dpr), full, X, Y };
   };
-  const aimAt = (p: { x: number; y: number }) => { if (p.x > START_X + 0.3) turnAim(Math.atan2(p.y - shuffleUi.y, p.x - START_X) - shuffleUi.angle); };
+  let was = 0;
+  const follow = (e: PointerEvent) => {
+    const left = !!(e.buttons & 1), p = at(e), t = performance.now();
+    if (left && !(was & 1) && myThrow()) {
+      // Pressed on your weight: it's in your hand.
+      const grab = 3 * R + 6 / p.full.s;
+      if (Math.abs(p.x - shuffleUi.x) < grab * 2 && Math.abs(p.y - shuffleUi.y) < grab * 2) shuffleUi.hand = [];
+    }
+    if (shuffleUi.hand) {
+      // It follows your hand about your end of the board; the stroke's measured as you go.
+      shuffleUi.x = Math.max(R, Math.min(HAND_X, p.x));
+      shuffleUi.y = Math.max(-SPAN_Y, Math.min(SPAN_Y, p.y));
+      shuffleUi.hand.push({ t, X: p.X, Y: p.Y });
+      while (shuffleUi.hand.length > 2 && t - shuffleUi.hand[0].t > WINDOW_MS) shuffleUi.hand.shift();
+      const s = stroke();
+      if (s.dx > 0) shuffleUi.angle = Math.max(-MAX_ANGLE, Math.min(MAX_ANGLE, Math.atan2(s.dy, s.dx)));
+      // Let go of the button, or carried to the release line: it's away.
+      if (!left || p.x >= HAND_X) letGo();
+    }
+    was = e.buttons;
+  };
   c.addEventListener('contextmenu', (e) => e.preventDefault());
-  c.addEventListener('pointerdown', (e) => {
-    if (!myThrow()) return;
-    const p = at(e);
-    if (e.button === 2) { shuffleUi.aiming = true; aimAt(p); c.setPointerCapture(e.pointerId); return; }
-    if (e.button !== 0) return;
-    // On your weight (or behind your end's line): slide it across. Anywhere else: the meter.
-    const w = toScreen(p.v, START_X, shuffleUi.y);
-    if (p.v.s * 0.12 > Math.abs(p.X - w.X) && Math.abs(p.Y - w.Y) < p.v.s * 0.4) { shuffleUi.dragging = true; c.setPointerCapture(e.pointerId); return; }
-    if (!shuffleUi.meter) { shuffleUi.meter = { at: performance.now() }; c.setPointerCapture(e.pointerId); }
-  });
-  c.addEventListener('pointermove', (e) => {
-    const p = at(e);
-    if (shuffleUi.aiming) aimAt(p);
-    if (shuffleUi.dragging) nudge(p.y - shuffleUi.y);
-  });
-  c.addEventListener('pointerup', (e) => {
-    if (e.button === 2) shuffleUi.aiming = false;
-    else if (e.button === 0) { if (shuffleUi.dragging) shuffleUi.dragging = false; else if (shuffleUi.meter) letGo(); }
-  });
-  c.addEventListener('pointercancel', () => { shuffleUi.aiming = false; shuffleUi.dragging = false; shuffleUi.meter = null; });
+  c.addEventListener('pointerdown', (e) => { c.setPointerCapture(e.pointerId); follow(e); });
+  c.addEventListener('pointermove', follow);
+  c.addEventListener('pointerup', follow);
+  c.addEventListener('pointercancel', () => { was = 0; shuffleUi.hand = null; shuffleUi.x = START_X; });
 }
 
 /** The weights now: the replay's frame, or the board as it lies. */
@@ -187,13 +185,14 @@ function draw(c: HTMLCanvasElement): void {
   const ws = weightsNow(), mine = myThrow(), b = shuffleUi.bar, v = shuffleUi.v;
   for (const view of [inset, full]) {
     drawBoard(g, view, view === inset);
+    if (view === full) releaseLine(g, view, mine);
     if (mine && b) {
       const t = guide();
       drawPath(g, view, t.mine, 'rgba(255,255,255,0.75)');
       drawPath(g, view, t.hit, 'rgba(255,211,79,0.85)', true);
       drawPath(g, view, t.after, 'rgba(255,255,255,0.45)', true);
-      drawMeter(g, view);
-      drawWeight(g, view, b.you * 4, START_X, shuffleUi.y, 0.9);
+      drawWeight(g, view, b.you * 4, shuffleUi.x, shuffleUi.y, shuffleUi.hand ? 1 : 0.85);
+      if (view === full && shuffleUi.hand) power(g, view);
     }
     for (const [n, x, y] of ws) if (x >= view.x0 - 0.05 && x <= view.x1 + 0.05) drawWeight(g, view, n, x, y);
   }
@@ -201,15 +200,19 @@ function draw(c: HTMLCanvasElement): void {
   if (b) header(g, c.width / dpr, b, v);
 }
 
-/** The meter as a mark down the board: how far the weight would slide on an empty board. */
-function drawMeter(g: CanvasRenderingContext2D, view: BoardView): void {
-  const p = meterNow();
-  if (p < 0) return;
-  const x = START_X + p * DMAX, a = toScreen(view, Math.min(x, view.x1), -0.3), z = toScreen(view, x, 0.3);
-  if (x < view.x0 || x > view.x1 + 0.3) return;
-  const good = x > THREE && x < 3.5 + 0.02;
-  g.strokeStyle = x > 3.5 ? '#ff7a4f' : good ? '#7ddc7d' : '#ffd34f'; g.lineWidth = 3;
-  g.beginPath(); g.moveTo(a.X, a.Y); g.lineTo(z.X, z.Y); g.stroke();
+/** Where your hand has to have let go by: a faint line across your end. */
+function releaseLine(g: CanvasRenderingContext2D, view: BoardView, mine: boolean): void {
+  const a = toScreen(view, HAND_X, -0.25), z = toScreen(view, HAND_X, 0.25);
+  g.strokeStyle = mine ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.12)'; g.lineWidth = 1; g.setLineDash([4, 4]);
+  g.beginPath(); g.moveTo(a.X, a.Y); g.lineTo(z.X, z.Y); g.stroke(); g.setLineDash([]);
+}
+
+/** Your stroke's speed, a bar under the board while the weight's in your hand. */
+function power(g: CanvasRenderingContext2D, view: BoardView): void {
+  const s = stroke(), p = s.dx > 0 ? Math.min(1, s.speed / FULL_PX) : 0;
+  const a = toScreen(view, 0, 0.42), w = toScreen(view, 1.6, 0).X - a.X;
+  g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(a.X, a.Y, w, 6);
+  g.fillStyle = p > 0.85 ? '#ff7a4f' : '#ffd34f'; g.fillRect(a.X, a.Y, w * p, 6);
 }
 
 /** The names and scores along the top, weights left, the hammer, what's happened. */
