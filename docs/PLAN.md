@@ -419,6 +419,22 @@ don't: docs/GTA-GAPS.md. Takes over H2-H4 (scripted steps, teeth, story chains).
     Varrio 22, Local 9 and Argo 7.
   - **Character builds**: every cast member gets a well-made model and a profile image (phone
     contacts, call bubbles, the marker's face). Benny wears a bucket hat.
+- **1.3 as specced** (asked 2026-12-03; 1.3 shipped without these, docs/ACT1-MISSIONS.md "As built"):
+  - **Garages.** Some suburban houses get an attached garage (`lotgen.ts` house): a door to the
+    drive, a side door, walk in, cars park inside. Linda's holds the parcels and Kevin; 1.3's
+    pickup moves in there.
+  - **Fences and back gates.** Fences between back yards and along the back of a row, with gates;
+    a hop over a low fence (jump clears it, a tall one doesn't). Sneaking to Linda's garage goes
+    round the back, over a fence, as the spec has it.
+  - **Back doors.** A house's back wall gets a door into its kitchen (interiors.ts shell), so a
+    house can be entered front or back.
+  - **Cul-de-sacs.** A suburb street that ends in a turning circle (city generation), houses round
+    its end; Maple Court is one, and `street` picks it.
+  - **A mission line on the air.** The server puts a clip on a talk station for players tuned to it
+    (a new S2C message to client audio/radio.ts; the station's schedule resumes after it): Linda Live
+    cutting to a rerun, and Linda's "Kevin was very upset" segment, voiced, instead of bubbles.
+  - **A rating.** A Swiftbox Customer Experience score kept with the character, shown in the app,
+    that a mission's `watch` (and late drops, rude customers) can lower; 1.6 can read it.
 
 To decide with the user before Q2:
 - Swiftbox's part: the money behind Price (the draft), or Swiftbox in place of Price.
