@@ -4,6 +4,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 57, date: '2026-12-02', title: 'Better light', items: [
+    'By day the sun is stronger and the sky fills less, so sunlit sides stand out from shaded ones.',
+    'Mornings and evenings get a warm, low sun.',
+    'Buildings sit in a soft shadow where their walls meet the ground.',
+    'Rain soaks the streets darker, and they dry out after it stops.',
+  ] },
   { id: 56, date: '2026-12-02', title: 'Lived-in streets', items: [
     'Roads show their age: worn wheel paths, cracks, filled-in trenches, and a gutter along each kerb with drains and litter.',
     'Newspaper boxes stand at busy corners.',

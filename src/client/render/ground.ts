@@ -146,6 +146,16 @@ export class Ground {
     this.scene.add(mesh);
     const brush = hasWild() ? buildBrush(this.scene, this.map, i * CHUNK, j * CHUNK, CHUNK) : [];
     this.chunks.set(j * N + i, { mesh, tex, used: this.frame, brush });
+    (mat as THREE.MeshLambertMaterial).color.setScalar(this.shade);
+  }
+
+  private shade = 1;
+  /** Rain on the ground (0 dry .. 1 soaked): wet tarmac and paving go darker. */
+  setWet(wet: number): void {
+    const shade = 1 - 0.38 * wet;
+    if (Math.abs(shade - this.shade) < 0.005) return;
+    this.shade = shade;
+    for (const c of this.chunks.values()) (c.mesh.material as THREE.MeshLambertMaterial).color.setScalar(shade);
   }
 
   private evict(): void {

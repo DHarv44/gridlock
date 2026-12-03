@@ -128,6 +128,7 @@ export function* paintChunk(map: CityMap, cx: number, cy: number, canvas: HTMLCa
     else if (z.busy) boardwalk(ctx, br); // a town's plank walks; elsewhere bare ground
 
     for (const li of b.lots) paintLot(ctx, city.lots[li], z.ground);
+    for (const li of b.lots) contactShadow(ctx, city.lots[li].building?.rect);
   }
 
   if (WORLD.modern) for (const a of driveways(map).values()) {
@@ -154,6 +155,14 @@ export function* paintChunk(map: CityMap, cx: number, cy: number, canvas: HTMLCa
   ctx.fillRect(0, 0, size, size);
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
+}
+
+/** Where a wall meets the ground, the sky's light can't reach: a soft dark rim round the footprint,
+ *  darkest at the wall (the building stands over the inside). */
+function contactShadow(ctx: CanvasRenderingContext2D, b: { x0: number; y0: number; x1: number; y1: number } | undefined): void {
+  if (!b) return;
+  ctx.fillStyle = 'rgba(0,0,0,0.08)';
+  for (const d of [0.2, 0.45, 0.75, 1.1]) ctx.fillRect(b.x0 - d, b.y0 - d, b.x1 - b.x0 + 2 * d, b.y1 - b.y0 + 2 * d);
 }
 
 /** Trails' dirt colour: the open country's (the first wild zone's), else a plain dirt brown. */

@@ -129,6 +129,8 @@ export class Game {
   private weatherSound = new WeatherSound();
   /** A desert's fog is blown dust (WorldSpec.climate.fog). */
   private dust = WORLD.climate?.fog ? new Color(WORLD.climate.fog) : null;
+  /** How wet the ground is, following the rain (render/ground.ts setWet). */
+  private wet = 0;
   private crosshair: Crosshair;
   private gas: GasStations;
   private interiors: Interiors;
@@ -604,6 +606,10 @@ export class Game {
     // The weather over it (render/weather.ts): rain, lightning, cloud and fog, kept out of the room you're in.
     this.weather.update(dt, vr, this.stage.camera.position.y, this.stage.lighting.night, this.interiors.openRoom());
     this.stage.applyWeather(this.weather.sky, this.weather.flash, this.dust);
+    // Wet ground soaks in over a minute or so and dries slower.
+    const rain = this.weather.sky.rain;
+    this.wet += (rain - this.wet) * Math.min(1, dt * (rain > this.wet ? 0.05 : 0.02));
+    this.ground.setWet(this.wet);
     const night = this.stage.lighting.night;
     // Lamps, lit signs and headlights come on in the dark: at night, or under a black sky by day.
     const lit = this.stage.lighting.gloom;

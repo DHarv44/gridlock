@@ -163,9 +163,12 @@ export class Stage {
     this.sun.target.position.set(fx, fy, fz);
     // Keep the warm horizon light into twilight, then blend it into moonlight.
     const moonlight = THREE.MathUtils.smoothstep(night, 0.25, 1);
-    this.sun.color.lerpColors(SUN_DAY, SUN_TWILIGHT, twilight).lerp(MOON, moonlight);
-    this.sun.intensity = 0.9 + day * 1.6;
-    this.hemi.intensity = 0.95 + day * 0.3 - night * 0.05;
+    // Golden hours: a low sun all through morning and evening runs warm, not only at dusk.
+    const golden = (1 - THREE.MathUtils.smoothstep(day, 0.15, 0.6)) * (1 - night) * 0.6;
+    this.sun.color.lerpColors(SUN_DAY, SUN_TWILIGHT, Math.min(1, Math.max(twilight, golden))).lerp(MOON, moonlight);
+    // By day the sun does the work and the sky only fills: lit faces against shaded ones.
+    this.sun.intensity = 1 + day * 2;
+    this.hemi.intensity = 0.95 - day * 0.12 - night * 0.05;
     this.hemi.color.lerpColors(AMBIENT_DAY, AMBIENT_NIGHT, night);
     this.hemi.groundColor.lerpColors(GROUND_DAY, GROUND_NIGHT, night);
     const sky = (this.scene.fog as THREE.Fog).color.lerpColors(SKY_DAY, SKY_NIGHT, night);
