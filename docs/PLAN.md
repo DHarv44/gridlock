@@ -291,6 +291,9 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 - **Weather.** Weather and weather events (rain, storms, fog...), with lighting to match.
 - **Indoor and upstairs missions.** Jobs that send you into buildings and up the stairs: a hit on
   someone on an upper floor, a meeting, a pickup.
+- **Easter egg: a bum attacked by a panther** (asked 2026-12-02; after the zoo, which brings the
+  animals). One of the city's bums gets jumped by a panther: it comes out of nowhere, pounces and
+  mauls him. Rare enough to be a surprise when a player sees it.
 
 
 ## P. The AAA pass (asked 2026-12-02; the user approved every recommendation: "come up with a plan and execute until finished")
