@@ -1,0 +1,53 @@
+// Crewmates on a story mission (docs/ACT1.md, Multiplayer). Whoever starts one hosts it, at their
+// place in the story. Their crewmates in the room get a call from them asking them along; pick up
+// while it's still getting going (before the first step that sets off: a `go` or a `deliver`) and
+// you're brought to its start and play it with them. Anyone in no crew, or another crew, is never
+// pulled in: they play their own, once this one's done (one run of a mission at a time).
+import { Mode, type S2C } from '../../../shared/protocol';
+import type { Player } from '../entities';
+import { unseatPed } from '../factory';
+import type { World } from '../world';
+import { type Run, standNear } from './run';
+
+/** Rings a player on the host's behalf (missions/cell.ts ringFrom): false if their phone's busy. */
+export type Ring = (pl: Player, id: string, name: string, sub: string, answered: (yes: boolean) => void) => boolean;
+
+/** Whether a run is still getting going: no step yet that sets off. */
+export function opening(run: Run): boolean {
+  const off = run.mission.steps.findIndex((s) => s.do === 'go' || s.do === 'deliver');
+  return off < 0 || run.step < off;
+}
+
+/** Free to be asked along: here, alive, not busted, on no job or story mission of their own. */
+export function free(w: World, pl: Player): boolean {
+  const p = w.peds.get(pl.pid);
+  return !!p && !p.dead && pl.mode !== Mode.Busted && pl.mode !== Mode.Dead && !pl.mission && !pl.storyRun;
+}
+
+/** The call's id on the phone: unique to the run. */
+export const callId = (run: Run) => `crew:${run.host.id}:${run.mission.id}`;
+
+/** Each free crewmate gets a call from the host; `join` takes those who say yes in time. */
+export function askCrew(w: World, run: Run, mates: Player[], ring: Ring, join: (pl: Player) => void): void {
+  const host = run.host, id = callId(run);
+  for (const pl of mates) {
+    if (!free(w, pl)) continue;
+    ring(pl, id, host.name, `Wants you on "${run.mission.title}"`, (yes) => {
+      if (!yes) return;
+      if (run.failed || !run.members.includes(host) || host.storyRun !== run) { w.notify('info', `${host.name}'s mission is over.`, pl); return; }
+      if (!opening(run)) { w.notify('info', `${host.name} has already set off.`, pl); return; }
+      if (!free(w, pl)) { w.notify('info', 'Finish what you\'re doing first.', pl); return; }
+      join(pl);
+    });
+  }
+}
+
+/** Brings a joining crewmate to the mission's start: out of any vehicle, standing near the host. */
+export function bringTo(w: World, pl: Player, at: { x: number; y: number }): void {
+  const p = w.peds.get(pl.pid);
+  if (!p) return;
+  if (p.vehicle) unseatPed(w, p, false);
+  const s = standNear(w, at.x, at.y, 5);
+  p.body.x = s.x; p.body.y = s.y; p.body.vx = p.body.vy = 0; p.body.angle = s.angle;
+  pl.send({ t: 'msg', kind: 'info', text: 'You\'re on the mission.' } satisfies S2C);
+}

@@ -4,6 +4,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 76, date: '2026-12-03', title: 'Story missions with your crew', items: [
+    'Starting a story mission no longer pulls in whoever happens to be standing near you. Players outside your crew play their own.',
+    'Your crewmates get a call from you asking them along. Pick up before the mission sets off and you\'re brought straight to its start; say no and you\'re free for your own missions and side jobs.',
+    'A shared mission runs at the host\'s place in the story. Everyone gets paid; the story credit goes to each player who has done the missions before it.',
+    'Only one run of a story mission at a time: while someone is playing it, it isn\'t open to anyone else.',
+    'Swiftbox vans stand parked nose-in along the depot\'s front, either side of the door.',
+  ] },
   { id: 75, date: '2026-12-02', title: 'Bums', items: [
     'Bums hang around the rougher parts of town: the projects most, and downtown, midtown, the barrio, the industrial streets, the docks and the parks.',
     'Most loiter in one spot, some shuffle round the block. They\'re broke, slow and run from any trouble.',

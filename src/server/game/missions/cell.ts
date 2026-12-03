@@ -7,7 +7,7 @@
 // blown jobs) and point you at a payphone that's ringing for you. The mentor also rings with a
 // nudge when you've been idle and no crew has your number; miss it and they leave a voicemail.
 // What callers say is voiced (missions/talk.ts, packs/calls.ts).
-import { CALLERS, CALLS, type CallSituation, GANGS, MENTOR_CALLER, MENTOR_REMINDER_DISMISSED, PEOPLE_CONTACTS, RESPECT, WELCOME_CALLER, YOU } from '../../../shared/packs';
+import { CALLERS, CALLS, type CallSituation, GANGS, MENTOR_CALLER, MENTOR_REMINDER_DISMISSED, PEOPLE_CONTACTS, RESPECT, RULES, WELCOME_CALLER, YOU } from '../../../shared/packs';
 import { Mode, type S2C } from '../../../shared/protocol';
 import type { Player } from '../entities';
 import type { World } from '../world';
@@ -35,7 +35,30 @@ const callGap = (w: World) => RESPECT.cellCallEvery[0] + w.rng.next() * (RESPECT
 const nameOf = (id: string) => CALLERS.find((c) => c.id === id)?.name ?? factionName(id);
 
 export class Cell {
+  /** Calls from players (a crewmate asking you along on a story mission): who, and what to do
+   *  with the answer (false: declined or missed). */
+  private others = new WeakMap<Player,{ id: string; name: string; answered: (yes: boolean) => void }>();
+
   constructor(private w: World, private missions: Missions) {}
+
+  /** A player rings this one (`id` unique to the call): false if their phone's busy. */
+  ringFrom(pl: Player, id: string, name: string, sub: string, answered: (yes: boolean) => void): boolean {
+    if (pl.cell.ringing || !RULES.cellPhone) return false;
+    this.others.set(pl, { id, name, answered });
+    pl.cell.ringing = id;
+    pl.cell.ringEnds = this.w.time + RESPECT.cellRing;
+    pl.send({ t: 'call', gang: id, state: 'ring', name, sub } satisfies S2C);
+    return true;
+  }
+
+  /** The answer to a player's call, if that's what was ringing (true: handled). */
+  private fromPlayer(pl: Player, g: string, yes: boolean): boolean {
+    const o = this.others.get(pl);
+    if (!o || o.id !== g) return false;
+    this.others.delete(pl);
+    o.answered(yes);
+    return true;
+  }
 
   /** Gangs whose number you have. */
   contacts(pl: Player): string[] {
@@ -88,6 +111,8 @@ export class Cell {
    *  nudge); others leave the missed call. The welcome text introduces the contact. */
   private missed(pl: Player, who: string): void {
     pl.send({ t: 'call', gang: who, state: 'missed' } satisfies S2C);
+    const o = this.others.get(pl);
+    if (o?.id === who) { this.fromPlayer(pl, who, false); textTo(pl, o.name, 'Missed call.'); return; }
     if (who === WELCOME_CALLER && !pl.met.has(who)) { this.welcomeText(pl, who); return; }
     const parts = PEOPLE_CONTACTS.includes(who) ? pickParts(this.w, pl, [[who, has(who, 'voicemail') ? 'voicemail' : 'nudge']]) : [];
     if (parts.length) pl.send({ t: 'voicemail', from: who, parts } satisfies S2C);
@@ -113,6 +138,7 @@ export class Cell {
     c.ringing = '';
     c.next = w.time + callGap(w);
     pl.send({ t: 'call', gang: g, state: 'end' } satisfies S2C);
+    if (this.fromPlayer(pl, g, accept)) return null;
     if (!accept && g === MENTOR_CALLER) pl.met.add(MENTOR_REMINDER_DISMISSED);
     if (g === WELCOME_CALLER && !pl.met.has(g)) {
       if (accept) talk(w, pl, 'cell', [[YOU, 'pickup'], [g, 'intro']]);

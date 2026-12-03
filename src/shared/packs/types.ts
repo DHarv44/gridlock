@@ -523,8 +523,9 @@ export interface ServiceSpec {
   jobs?: number;
   /** Vehicles that go out on rounds from it (delivery vans): `count` of `vehicle`, crewed by
    *  `crew` (ped archetypes, one a seat), calling at `stops` homes a round and stopping `dwell`
-   *  seconds at each while the first of the crew walks to the door. */
-  rounds?: { vehicle: string; count: number; crew: string[]; stops: number; dwell: number };
+   *  seconds at each while the first of the crew walks to the door. `parked`: more of them
+   *  standing in its yard, nose-in to the wall either side of the door (server systems/depotYard.ts). */
+  rounds?: { vehicle: string; count: number; crew: string[]; stops: number; dwell: number; parked?: number };
   /** Grounds laid out in the open (a zoo; world/grounds.ts): one fenced pen an exhibit, in order
    *  round the promenade, kept stocked with `count` of its `animal` (a vehicle id that `grazes`).
    *  `ground`: the pen's floor; `pool`: a pool across its back. */

@@ -30,7 +30,7 @@ export const SERVICES: ServiceSpec[] = [
   // industrial district, two or three blocks long; its vans go round the houses delivering.
   { id: 'swiftbox', name: 'Swiftbox Fulfillment', verb: 'depot', zones: ['industrial'], count: 1, sign: '#f08a24', signText: 'SWIFTBOX',
     campus: { blocks: 3 }, jobs: 60,
-    rounds: { vehicle: 'swiftbox_van', count: 4, crew: ['courier'], stops: 5, dwell: 18 } },
+    rounds: { vehicle: 'swiftbox_van', count: 4, crew: ['courier'], stops: 5, dwell: 18, parked: 10 } },
   { id: 'gas', outing: 'errand', counterHours: 'continuous', name: 'Gas & Go', verb: 'gas', zones: ['commercial', 'residential', 'suburbs', 'industrial', 'midtown', 'barrio'], count: 6, sign: '#d8402f', signText: 'GAS & GO', atm: true, interior: 'kiosk',
     robbery: { till: 500, fightBack: 0.1 } },
   // Pawn shops: they'll buy what you find on the street (or take off people) over the counter.

@@ -123,6 +123,12 @@ export class Crews {
 
   private keys(crew: string): string[] { return [...this.crewOf].filter(([, c]) => c === crew).map(([k]) => k); }
 
+  /** A player's crewmates who are in the room (none if they're in no crew). */
+  mates(pl: Player): Player[] {
+    const crew = this.crewOf.get(pl.ownerKey);
+    return crew === undefined ? [] : this.here(crew).filter((p) => p !== pl);
+  }
+
   /** The crew's members who are in the room. */
   private here(crew: string): Player[] {
     return [...this.w.players.values()].filter((p) => this.crewOf.get(p.ownerKey) === crew);

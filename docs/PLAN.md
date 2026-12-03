@@ -386,8 +386,8 @@ don't: docs/GTA-GAPS.md. Takes over H2-H4 (scripted steps, teeth, story chains).
 
 To decide with the user before Q2:
 - Swiftbox's part: the money behind Price (the draft), or Swiftbox in place of Price.
-- Story progress: per character (the draft: each player's own story, others join as crew), or one
-  story per room.
+- Story progress: decided 2026-12-03, per character; crewmates join by phone (docs/ACT1.md,
+  Multiplayer).
 - The first mission map: the Air Hub (draft), Larkspur Point, the Constance, or County Road 9.
 Checks: `npx tsx scripts/mission-scripts.ts` (every verb headless), `scripts/party.ts` (two players
 through a scene, a checkpoint and a travel and back).

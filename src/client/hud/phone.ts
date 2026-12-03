@@ -198,7 +198,12 @@ export class Phone {
       return true;
     }
     if (m.t !== 'call') return false;
-    if (m.state === 'ring') { this.ringing = m.gang; this.ringT = 0; this.open('ring'); }
+    if (m.state === 'ring') {
+      // A player ringing (a crewmate asking you along): their name, and what they want.
+      if (m.name) FRIEND_NAMES.set(m.gang, m.name);
+      this.ringSub = m.sub ?? '';
+      this.ringing = m.gang; this.ringT = 0; this.open('ring');
+    }
     else if (m.state === 'missed') { this.ringing = ''; if (this.screen === 'ring') this.close(); }
     else {
       this.ringing = '';
@@ -209,6 +214,8 @@ export class Phone {
   }
 
   private ringT = 0;
+  /** What a player ringing wants, under "Incoming call". */
+  private ringSub = '';
 
   /** A voiced call on the line (hud/talk.ts): the handset shows who it is while they talk, and goes
    *  away when they're done. */
@@ -433,7 +440,7 @@ export class Phone {
       this.snotify?.draw(box, () => this.draw());
     } else if (s === 'ring') {
       const g = this.ringing;
-      box.innerHTML = `<div class="ph-call">${callFace(g)}<small>Incoming call</small><b style="color:${gangColor(g)}">${esc(gangName(g))}</b></div><div class="ph-call-btns"></div>`;
+      box.innerHTML = `<div class="ph-call">${callFace(g)}<small>Incoming call</small><b style="color:${gangColor(g)}">${esc(gangName(g))}</b>${this.ringSub ? `<small>${esc(this.ringSub)}</small>` : ''}</div><div class="ph-call-btns"></div>`;
       const btns = box.querySelector('.ph-call-btns')!;
       btns.append(row(0, 'Answer', () => this.answer()), row(1, 'Decline', () => this.decline()));
       btns.children[0].classList.add('ph-answer');

@@ -1,6 +1,7 @@
 // The story (docs/MISSIONS.md): markers for the missions each player can start, a mission started by
-// walking (or pulling up) into its marker with whoever's close by, its steps run one after another by
-// the verbs (story/verbs), and the end: passed (kept with the character, paid) or failed.
+// walking (or pulling up) into its marker, crewmates asked along (story/join.ts), its steps run one
+// after another by the verbs (story/verbs), and the end: passed (paid; kept with the character of
+// each who'd done the missions before it) or failed. One run of a mission at a time in a room.
 import { STORY } from '../../../shared/packs';
 import { type MissionInfo, Mode, type S2C } from '../../../shared/protocol';
 import type { StoryMarker, StoryMission } from '../../../shared/story/types';
@@ -10,17 +11,25 @@ import type { Player } from '../entities';
 import { seatPed } from '../factory';
 import { devTeleport } from '../systems/ways';
 import type { World } from '../world';
+import { askCrew, bringTo, type Ring } from './join';
 import { actorPed, hostPed, type Run, runVehicle, spotName, spotOf } from './run';
 import { startStep, tickStep } from './verbs';
 
 /** Markers are refreshed every this many ticks; you start one this close on foot (m), or stopped in
- *  a vehicle; other players this close when it starts are in on it. */
-const MARK_EVERY = 15, START_FOOT = 2.5, START_CAR = 6, JOIN = 30;
+ *  a vehicle. */
+const MARK_EVERY = 15, START_FOOT = 2.5, START_CAR = 6;
 
 const passed = (pl: Player, id: string) => pl.met.has(`story:${id}`);
-const busy = (pl: Player) => !!pl.storyRun || !!pl.mission;
+/** Next in their story: not done, and the missions before it are. */
+const due = (pl: Player, m: StoryMission) => !passed(pl, m.id) && m.needs.every((n) => passed(pl, n));
 
 export class Story {
+  /** A player's crewmates in the room, and a call to one (room.ts wires these to the crews and the
+   *  phone); unwired, nobody's asked along. */
+  mates: (pl: Player) => Player[] = () => [];
+  ring: Ring | null = null;
+  /** Missions being played now (one run of each at a time). */
+  private live = new Set<string>();
   private ticks = 0;
   /** What each player was last sent (their markers, as a key), and where those markers are. */
   private marks = new Map<number, { key: string; at: { m: StoryMission; x: number; y: number }[] }>();
@@ -31,9 +40,9 @@ export class Story {
 
   constructor(private w: World) {}
 
-  /** The missions this player can start now. */
+  /** The missions this player can start now (next in their story, and nobody's playing it). */
   open(pl: Player): StoryMission[] {
-    return STORY.filter((m) => !passed(pl, m.id) && m.needs.every((n) => passed(pl, n)));
+    return STORY.filter((m) => due(pl, m) && !this.live.has(m.id));
   }
 
   update(): void {
@@ -95,23 +104,37 @@ export class Story {
 
   private begin(pl: Player, mission: StoryMission, from = 0): void {
     const w = this.w, me = w.peds.get(pl.pid);
-    if (!me) return;
-    const at = w.pedPos(me);
-    const others = [...w.players.values()].filter((o) => {
-      if (o === pl || busy(o) || passed(o, mission.id)) return false;
-      const q = w.peds.get(o.pid);
-      if (!q || q.dead) return false;
-      const qp = w.pedPos(q);
-      return Math.hypot(qp.x - at.x, qp.y - at.y) <= JOIN;
-    });
+    if (!me || this.live.has(mission.id)) return;
+    this.live.add(mission.id);
     const run: Run = {
-      mission, host: pl, members: [pl, ...others], step: from, s: {}, actors: new Map(), vehicles: new Map(), spawned: [],
+      mission, host: pl, members: [], step: from, s: {}, actors: new Map(), vehicles: new Map(), spawned: [],
       objective: '', point: null, ack: null, sent: '',
     };
-    for (const m of run.members) { m.storyRun = run; m.storyGuide = undefined; this.guided.delete(m.id); this.marks.delete(m.id); m.send({ t: 'story', markers: [] } satisfies S2C); }
+    this.enlist(run, pl);
     this.send(run, true);
     if (from) this.skipTo(run, from);
     startStep(w, run, mission.steps[run.step]);
+    if (this.ring) askCrew(w, run, this.mates(pl), this.ring, (q) => this.join(run, q));
+  }
+
+  /** Into a run: its markers and guide go (it has the job panel now). */
+  private enlist(run: Run, pl: Player): void {
+    run.members.push(pl);
+    pl.storyRun = run;
+    pl.storyGuide = undefined;
+    this.guided.delete(pl.id);
+    this.marks.delete(pl.id);
+    pl.send({ t: 'story', markers: [] } satisfies S2C);
+  }
+
+  /** A crewmate who picked up the host's call in time: brought to the host, in on it from here. */
+  private join(run: Run, pl: Player): void {
+    const host = hostPed(this.w, run);
+    if (!host) return;
+    bringTo(this.w, pl, this.w.pedPos(host));
+    this.enlist(run, pl);
+    pl.send({ t: 'mission', m: this.info(run) } satisfies S2C);
+    this.w.notify('info', `${pl.name} is on it with you.`, run.host);
   }
 
   /** Dev: starting part way in, the steps before it that set the stage are done at once (cast and
@@ -178,12 +201,15 @@ export class Story {
 
   private end(run: Run, ok: boolean, why = ''): void {
     const w = this.w, m = run.mission;
+    this.live.delete(m.id);
     for (const pl of run.members) {
       pl.storyRun = undefined;
       const p = w.peds.get(pl.pid);
       if (p) p.carrying = false;
       if (ok) {
-        pl.met.add(`story:${m.id}`);
+        // Credit for those it was next for; anyone ahead or behind is paid all the same.
+        if (due(pl, m)) pl.met.add(`story:${m.id}`);
+        else if (!passed(pl, m.id)) w.notify('info', 'Paid, but no story credit: do the missions before it first.', pl);
         if (m.pay) { w.earn(pl, m.pay); w.notify('money', `+$${m.pay.toLocaleString('en-US')} · ${m.title}`, pl); }
       } else if (why) w.notify('warn', why, pl);
       pl.send({ t: 'mission', m: null, result: ok ? 'passed' : 'failed' } satisfies S2C);

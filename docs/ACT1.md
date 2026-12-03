@@ -113,6 +113,15 @@ New, beyond Q's mission scripts and scenes (docs/PLAN.md):
 
 ## Multiplayer
 - Each character keeps their own story; friends join your missions as crew (docs/PLAN.md Q5).
+  Decided with the user (2026-12-03; server game/story/join.ts):
+  - Only your crew come along. Starting a mission rings your crewmates in the room ("wants you on
+    ..."); those who pick up before it sets off (its first `go` or `deliver`) are brought to its
+    start. Saying no leaves them free for their own missions and side jobs. A player in no crew, or
+    another crew, is never pulled in.
+  - It runs at the host's place in the story. Everyone is paid; story credit goes to each member
+    who has done the missions before it, and the rest are there for the money (and what drops).
+  - One run of a mission at a time in a room: while anyone plays it, it isn't open to anyone else
+    (its marker goes) until that run ends.
 - In 1.1 to 1.6 a party are all new hires on the same shift: one van each, the same route list,
   Benny riding with whoever started it. Everyone is fired in 1.6 (the hotline doesn't care who was
   driving).

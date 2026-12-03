@@ -23,6 +23,7 @@ import { shopCounters } from '../shopStaff';
 import { ResidentPool } from '../residentPool';
 import type { Census, Resident } from '../census';
 import { mooredBoats } from './moorings';
+import { yardVans } from './depotYard';
 import { keepDrifters } from './drifters';
 
 // Spread building occupants and walkers across ticks, including immediately after loading.
@@ -86,6 +87,7 @@ export class Population {
   private buildFixed(): void {
     const w = this.w;
     for (const m of mooredBoats(w)) this.fixed.push({ ...m, veh: 0, readyAt: 0 });
+    for (const m of yardVans(w)) this.fixed.push({ ...m, veh: 0, readyAt: 0 });
     // A clerk behind every walk-in counter (world/interiors.ts), kept like the services' guards.
     for (const i of w.city.interiors) {
       if (i.clerkArch && !this.residents?.hasCounter(i.place.lot)) this.guards.push({ lot:i.place.lot, duty:w.services?.posts.has(i.place.lot + '/desk') ? 'desk' : undefined, x: i.clerk.x, y: i.clerk.y, angle: i.clerk.angle, arch: pedIndex(i.clerkArch), ped: 0, readyAt: 0, indoor: true });

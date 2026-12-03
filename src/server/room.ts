@@ -147,6 +147,9 @@ export class Room {
     this.barGames = new BarGames(w, (pl) => this.sendSave(pl));
     this.crews = new Crews(w, save?.crews);
     this.crews.onChange = () => this.persist();
+    // Story missions ask crewmates along by phone (game/story/join.ts).
+    this.story.mates = (pl) => this.crews.mates(pl);
+    this.story.ring = (pl, id, name, sub, answered) => this.cell.ringFrom(pl, id, name, sub, answered);
     for (const [id, amount] of save?.safes ?? []) this.business.safes.set(id, amount);
     this.rounds = new Rounds(save?.mode ?? mode);
     for (const [id, name] of save?.owners ?? []) this.econ.owners.set(id, name);

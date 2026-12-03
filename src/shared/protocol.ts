@@ -263,7 +263,8 @@ export type S2C =
   | { t: 'round'; mode: string; winner: string; standings: [string, number][] }
   | { t: 'pong'; ts: number; st: number }
   /** Cell phone: a contact (gang id) calling, a call missed, or a call over (with what they said). */
-  | { t: 'call'; gang: string; state: 'ring' | 'missed' | 'end'; text?: string }
+  /** `name`/`sub`: a caller the phone doesn't know (a crewmate) and what they want, for the ring. */
+  | { t: 'call'; gang: string; state: 'ring' | 'missed' | 'end'; text?: string; name?: string; sub?: string }
   /** A text message to the phone. */
   | { t: 'text'; from: string; body: string }
   /** A spoken exchange on the phone (packs/calls.ts): each part is [caller, situation, exchange
