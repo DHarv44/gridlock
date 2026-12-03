@@ -11,6 +11,7 @@ import type { Ped, Player, Vehicle } from '../entities';
 import type { Registration } from '../vehicleRegistry';
 import type { World } from '../world';
 import { laneSpawn } from './spawnPoints';
+import { LANE_W } from '../../../shared/world/cityTypes';
 
 export interface Pose { x: number; y: number; angle: number }
 export interface Valet { car: number; driver: number; bay: Pose; since: number }
@@ -26,9 +27,10 @@ const GIVE_UP = 90;
 export function freeSpace(w: World, r: Registration, pos: { x: number; y: number }): Pose | null {
   const spec = VEHICLES.find((s) => s.id === r.model)!;
   const car = w.registry.liveVehicle(r.vin);
+  // A space at the kerb first (driven straight into off the street); one in a lot only if there's none.
   const spaces = w.city.parking
-    .map((s) => ({ s, d: Math.hypot(s.x - pos.x, s.y - pos.y) }))
-    .filter((c) => c.d > NEAR && c.d < FAR)
+    .map((s) => ({ s, d: Math.hypot(s.x - pos.x, s.y - pos.y) + (s.lot === undefined ? 0 : 1000) }))
+    .filter((c) => c.d % 1000 > NEAR && c.d % 1000 < FAR)
     .sort((a, b) => a.d - b.d);
   for (const { s } of spaces) {
     const pose = newBody(s.x, s.y, s.angle);
@@ -55,7 +57,7 @@ export function placeCar(w: World, pl: Player, r: Registration, pose: Pose): Veh
 /** Sets a valet off with the car from a road out of sight; null when there's no space or road. */
 export function startValet(w: World, pl: Player, r: Registration, pos: { x: number; y: number }): Valet | null {
   const bay = freeSpace(w, r, pos);
-  const from = bay && laneSpawn(w, pos.x, pos.y, START[0], START[1], bay);
+  const from = bay && laneSpawn(w, bay.x, bay.y, START[0], START[1], bay);
   const arch = PEDS.findIndex((s) => s.behaviour === 'civilian');
   if (!bay || !from || arch < 0) return null;
   const car = placeCar(w, pl, r, from);
@@ -64,11 +66,25 @@ export function startValet(w: World, pl: Player, r: Registration, pos: { x: numb
   car.authorizedDriver = driver.id; // drives it as the owner's: not stolen
   seatPed(w, driver, car, 0);
   setTask(driver, 'drive');
-  aim(car, bay);
+  aim(w, car, bay);
   return { car: car.id, driver: driver.id, bay, since: w.time };
 }
 
-const aim = (car: Vehicle, bay: Pose) => { car.serviceGoal = { x: bay.x, y: bay.y, stop: true, bay }; car.serviceParked = false; };
+/** Heads for the lane beside the space, a car length short of it on its side of the road (going
+ *  the way that side's traffic goes), and parks from there, not from wherever it first gets near. */
+function aim(w: World, car: Vehicle, bay: Pose): void {
+  const { seg, d } = w.map.nearestSegment(bay.x, bay.y);
+  let x = bay.x, y = bay.y;
+  if (d < seg.width / 2 + 4) {
+    const h = seg.axis === 'h', side = Math.sign(h ? bay.y - seg.y0 : bay.x - seg.x0) || 1;
+    // Traffic keeps to the right: the kerb on `side` has traffic going +x (h) / -y (v) when side > 0.
+    const hx = h ? side : 0, hy = h ? 0 : -side, lane = (seg.lanes - 0.5) * LANE_W;
+    x = (h ? bay.x : seg.x0 + side * lane) - hx * 9;
+    y = (h ? seg.y0 + side * lane : bay.y) - hy * 9;
+  }
+  car.serviceGoal = { x, y, stop: true, bay };
+  car.serviceParked = false;
+}
 
 /** The valet's done with it: out (if still in) and off down the street. */
 function release(w: World, car: Vehicle | undefined, driver: Ped | undefined): void {
@@ -88,7 +104,7 @@ export function stepValet(w: World, pl: Player, r: Registration, val: Valet): 'g
   const you = p && w.pedPos(p);
   if (you && Math.hypot(you.x - val.bay.x, you.y - val.bay.y) > FAR + 60) {
     const bay = freeSpace(w, r, you);
-    if (bay) { val.bay = bay; val.since = w.time; aim(car, bay); }
+    if (bay) { val.bay = bay; val.since = w.time; aim(w, car, bay); }
   }
   if (!car.serviceParked && w.time - val.since < GIVE_UP) return 'going';
   if (!car.serviceParked) {

@@ -14,7 +14,7 @@ import { BEHAVIOURS } from './behaviours';
 import { interruptCommute, walkCommute } from './commute';
 import { streetGoal } from './doors';
 import { waitForTrain } from './crossings';
-import { finishParking, readyToFinishParking } from './manoeuvres';
+import { finishParking, finishingParking, readyToFinishParking } from './manoeuvres';
 import { cruise, driveTo } from './driving';
 import { soldierHostile } from './soldiers';
 import { armBest, arrest, attack, extinguish, flee, returnToVehicle, revive, setTask, standAt, wander } from './tasks';
@@ -179,16 +179,19 @@ function vehicleTask(w: World, p: Ped, dt: number): void {
       v.siren = false;
       if (v.serviceGoal && ai.panicT <= 0) {
         const goal = v.serviceGoal;
-        if (goal.bay && Math.hypot(v.body.x-goal.bay.x,v.body.y-goal.bay.y)<24) {
+        // A goal short of its bay (a valet's, systems/valet.ts) parks once it's there, lined up.
+        const atBay = goal.bay && Math.hypot(v.body.x-goal.bay.x,v.body.y-goal.bay.y)<24 &&
+          ((goal.x === goal.bay.x && goal.y === goal.bay.y) || finishingParking(v, goal.bay) || Math.hypot(v.body.x-goal.x,v.body.y-goal.y) < 10);
+        if (goal.bay && atBay) {
           if (finishParking(w,v,goal.bay,dt)) { v.serviceParked = true; v.ctl.handbrake = true; v.ctl.throttle = 0; }
         } else if (flies(v.spec)) {
           const distance = driveTo(w,v,p,goal.x,goal.y,dt,{stopAt:5,ram:false});
           if (goal.returning && distance < 12) { v.ctl.up = false; v.ctl.down = true; }
-        } else if (goal.returning || goal.stop) {
+        } else if (goal.returning || (goal.stop && !goal.bay)) {
           const remaining = Math.hypot(v.body.x - goal.x, v.body.y - goal.y);
           driveTo(w,v,p,goal.x,goal.y,dt,{stopAt:6,ram:false,speed:remaining < 20 ? 5 : 14,
             frontage:w.map.nearestSegment(goal.x,goal.y).seg});
-        } else cruise(w,v,p,dt);
+        } else cruise(w,v,p,dt); // in traffic, turning toward the goal's side of its street (a valet's too)
         break;
       }
       if (flies(v.spec)) { v.ctl.down = true; v.ctl.throttle = 0; v.ctl.steer = 0; break; }

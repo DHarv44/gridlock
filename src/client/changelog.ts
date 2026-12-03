@@ -4,6 +4,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 60, date: '2026-12-02', title: 'Your car finds you', items: [
+    'A car you call takes the short way to you, through traffic, instead of circling the blocks round you.',
+    'It parks at the kerb near you, pulling in from the right side of the road.',
+  ] },
   { id: 59, date: '2026-12-02', title: 'A tidier map', items: [
     'Zoomed out, pins that crowd together become one with a count on it; hover it to see what\'s there.',
     'Click a group to zoom in on it.',

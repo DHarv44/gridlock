@@ -89,6 +89,7 @@ function extend(w: World, d: DriveState, goal?: Destination, avoidExit?: number)
   // Not back the way we came (unless it's a dead end).
   let options = node.segs.filter((s) => s !== seg.id);
   if (!options.length) options = [seg.id];
+  const every = options;
   // Straight on is likeliest.
   // Choose a turn that can be made from this lane. If the road ends, use
   // the available exit instead of inventing a turn across a through lane.
@@ -115,7 +116,10 @@ function extend(w: World, d: DriveState, goal?: Destination, avoidExit?: number)
     const target = w.city.nodes[positive ? frontage.a : frontage.b];
     const route = findRoute(w, node.id, target.id);
     const desired = route.length > 1 ? segBetween(w, node.id, route[1])?.id : frontage.id;
-    if (desired !== undefined && options.includes(desired)) pick = desired;
+    // Heading somewhere in particular (a valet, a service car): the turn it needs from either lane,
+    // or a U-turn at the junction when it's going the wrong way, or it carries on past its street,
+    // block after block.
+    if (desired !== undefined && (options.includes(desired) || (!goal && (every.includes(desired) || desired === seg.id)))) pick = desired;
     else {
       let best = Infinity;
       for (const id of options) {
