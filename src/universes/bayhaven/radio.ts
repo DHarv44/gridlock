@@ -14,6 +14,8 @@ export const RADIO: RadioStation[] = [
   { id: 'lotlizzard', name: '97.9 The Lot Lizzard', color: '#8fd14f', font: 'Righteous' },
   { id: 'spa', name: '98.2 The Spa', color: '#7fd1e8', font: 'Comfortaa' },
   { id: 'jazzy', name: '99.9 Jazzy J', color: '#e8b04c', font: 'Yellowtail' },
+  // The 80s: synths, gated drums, big hair.
+  { id: 'mullet', name: '100.3 The Mullet', color: '#ff4fd8', font: 'Audiowide' },
   // Rap: the city's own station, named for it.
   { id: 'bayhaven', name: '101.5 Radio Bayhaven', color: '#f5c518', font: 'Permanent Marker' },
   { id: 'trunk', name: '102.2 Funk in the Trunk', color: '#ff5fa2', font: 'Shrikhand' },
@@ -39,4 +41,5 @@ export const STUDIOS: StudioSpec[] = [
   // Last, so adding it moved none of the others.
   { name: '107.7 WTF', sign: '107.7 WTF', stations: ['wtf'], zones: ['docks', 'industrial'] },
   { name: '94.1 Flannel FM', sign: 'FLANNEL FM', stations: ['flannel'], zones: ['midtown', 'commercial'] },
+  { name: '100.3 The Mullet', sign: 'THE MULLET', stations: ['mullet'], zones: ['suburbs', 'commercial'] },
 ];

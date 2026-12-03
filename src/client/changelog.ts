@@ -4,6 +4,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 102, date: '2026-12-03', title: 'New station: 100.3 The Mullet', items: [
+    'An 80s station on the car radio, between Jazzy J and Radio Bayhaven, with its own studio in town. Its songs are on the way.',
+  ] },
   { id: 101, date: '2026-12-03', title: 'Shuffleboard numbers the right way round', items: [
     'Shuffleboard: on the whole board at the bottom, the 1, 2 and 3 scoring numbers are at the far end on the right, where you score. They used to be at your end.',
   ] },
