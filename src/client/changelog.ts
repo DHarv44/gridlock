@@ -4,9 +4,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 46, date: '2026-12-02', title: 'Title screen framing', items: [
+    'Your character on the title screen stands a little further back.',
+  ] },
   { id: 45, date: '2026-12-02', title: 'Steadier menus', items: [
     'Changing a setting (or anything else in the menus) no longer slides the whole menu in again: only the value changes.',
-    'Your character on the title screen stands a little further back.',
   ] },
   { id: 44, date: '2026-12-02', title: 'Your characters are back', items: [
     'Characters made before the new character builder disappeared from the menu. They\'re back, with their cash, cars and record.',
