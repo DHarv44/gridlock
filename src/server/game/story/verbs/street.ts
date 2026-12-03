@@ -6,7 +6,9 @@ import { ZONES } from '../../../../shared/packs';
 import type { StoryStep } from '../../../../shared/story/types';
 import { DIR_VEC, type Lot } from '../../../../shared/world/cityTypes';
 import { frontStep } from '../../../../shared/world/frontDoor';
+import { doorOf } from '../../ai/doors';
 import { homes, kerbFor } from '../../systems/deliveryRounds';
+import { walkUpTo } from './deliveryDrops';
 import type { World } from '../../world';
 import { type Run, spotOf } from '../run';
 import type { Verb } from './index';
@@ -44,6 +46,20 @@ function rows(w: World, zone: string | undefined): Lot[][] {
   return out;
 }
 
+/** Just inside a house's front door (m in from the wall). */
+const INNER = 1.8;
+
+/** A house's walk-in rooms, if it has them (interiors.ts: too small a house has none): somewhere to
+ *  stand in the middle of its front room, reached from the door. */
+function insideOf(w: World, lot: Lot): (Point & { angle: number; lot: number }) | null {
+  const i = w.city.interiors.find((r) => r.place.lot === lot.id && r.layout === 'home');
+  if (!i) return null;
+  const gap = doorOf(w, i), inner = { x: gap.x - gap.fx * INNER, y: gap.y - gap.fy * INNER };
+  const mid = { x: (i.room.x0 + i.room.x1) / 2, y: (i.room.y0 + i.room.y1) / 2 };
+  const at = walkUpTo(w, i.room, inner, mid) ?? inner;
+  return { ...at, angle: Math.atan2(gap.fy, gap.fx), lot: lot.id };
+}
+
 /** The spots of one house. */
 function spotsOf(w: World, lot: Lot): Record<string, Point & { angle: number; lot: number }> {
   const [dx, dy] = DIR_VEC[lot.front as 0 | 1 | 2 | 3], out = Math.atan2(dy, dx), b = lot.building!.rect, r = lot.rect;
@@ -53,8 +69,9 @@ function spotsOf(w: World, lot: Lot): Record<string, Point & { angle: number; lo
   const back = dx > 0 ? b.x0 - r.x0 : dx < 0 ? r.x1 - b.x1 : dy > 0 ? b.y0 - r.y0 : r.y1 - b.y1;
   const mid = { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 };
   const halfDeep = dx ? (b.x1 - b.x0) / 2 : (b.y1 - b.y0) / 2;
-  const behind = halfDeep + back / 2;
+  const behind = halfDeep + back / 2, inside = insideOf(w, lot);
   return {
+    ...(inside ? { inside } : {}),
     house: { ...door, angle: out, lot: lot.id },
     lawn: { x: door.x + dx * Math.max(1, front / 2 - 0.9), y: door.y + dy * Math.max(1, front / 2 - 0.9), angle: out, lot: lot.id },
     yard: { x: mid.x - dx * behind, y: mid.y - dy * behind, angle: out, lot: lot.id },
@@ -70,6 +87,8 @@ export const street: Verb<Step> = {
     for (const row of from ? rows(w, step.zone) : []) {
       for (let i = 0; i + n <= row.length; i++) {
         const pick = row.slice(i, i + n);
+        // Houses you have to go into need rooms to go into.
+        if (step.walkIn?.some((h) => !insideOf(w, pick[step.houses.indexOf(h)]))) continue;
         const c = pick.reduce((s, l) => ({ x: s.x + (l.rect.x0 + l.rect.x1) / 2 / n, y: s.y + (l.rect.y0 + l.rect.y1) / 2 / n }), { x: 0, y: 0 });
         const d = Math.hypot(c.x - from!.x, c.y - from!.y);
         if (d >= min && d < bd) { bd = d; best = pick; }

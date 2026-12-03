@@ -1,6 +1,6 @@
 // A story mission being played (game/story/story.ts runs it): who's in it, which step it's on and
 // what that step keeps, who and what it spawned, and what the player's told to do now.
-import { PEDS, PROPERTIES, SERVICES, VEHICLES, type VehicleSpec } from '../../../shared/packs';
+import { DISTRICTS, PEDS, PROPERTIES, SERVICES, VEHICLES, type VehicleSpec } from '../../../shared/packs';
 import { parkingFits } from '../ai/parking';
 import { buildingAt } from '../ai/doors';
 import { laneOf } from '../ai/route';
@@ -93,6 +93,14 @@ export function spotOf(w: World, pl: Player, ref: SpotRef, run?: Run): Spot | nu
   }
   if (kind === 'actor' && run) { const p = actorPed(w, run, id); return p ? { ...w.pedPos(p), angle: p.body.angle } : null; }
   if (kind === 'vehicle' && run) { const v = runVehicle(w, run, id); return v ? { x: v.body.x, y: v.body.y, angle: v.body.angle } : null; }
+  // The middle of a district (its blocks').
+  if (kind === 'district') {
+    const d = DISTRICTS.findIndex((s) => s.name.toLowerCase() === id.toLowerCase());
+    const blocks = w.city.blocks.filter((b) => b.district === d);
+    if (!blocks.length) return null;
+    const c = blocks.reduce((s, b) => ({ x: s.x + (b.rect.x0 + b.rect.x1) / 2 / blocks.length, y: s.y + (b.rect.y0 + b.rect.y1) / 2 / blocks.length }), { x: 0, y: 0 });
+    return { ...c, angle: 0 };
+  }
   // A street's houses (verbs/street.ts).
   return run?.spots?.[ref] ?? null;
 }

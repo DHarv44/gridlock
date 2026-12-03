@@ -68,7 +68,8 @@ mission needs something no verb does, and then every later mission gets it too.
 | `you` | the player who started it |
 | `actor:<id>` | a cast member, once spawned |
 | `vehicle:<id>` | a mission vehicle, once spawned |
-| `house:<id>` `lawn:<id>` `yard:<id>` `kerb:<id>` | one of a `street`'s houses: its front step, front yard, back yard, the kerb outside |
+| `district:<name>` | the middle of a district (`district:brickfield`) |
+| `house:<id>` `lawn:<id>` `yard:<id>` `kerb:<id>` `inside:<id>` | one of a `street`'s houses: its front step, front yard, back yard, the kerb outside, its front room (a `walkIn` house) |
 
 ### Lines
 
@@ -112,7 +113,7 @@ off the mission's pay when it's passed.
 A repeat job's marker gives way to a story mission's at the same spot (the shift, while 1.2–1.6
 are next at the depot).
 
-Panel art names: `phone`, `clock`, `confetti`, `screen`, `badge`, `box`, `microwave`, `poster`. Each is a generic drawing in
+Panel art names: `phone`, `clock`, `confetti`, `screen`, `badge`, `box`, `microwave`, `poster`, `stash`. Each is a generic drawing in
 the mission's colour; the caption and text say what it's about. New drawings go in `panelArt.ts`.
 
 ## Making the next one: the loop

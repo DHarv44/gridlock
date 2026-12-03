@@ -6,9 +6,10 @@
 /** Where something is: `place:<property id>` (the nearest of that kind of place to the player),
  *  `bay:<place id>` (the free bay nearest the player in that place's van lot, world/fleetLot.ts),
  *  `you` (the player who started it), `actor:<id>` (one of the mission's cast, spawned),
- *  `vehicle:<id>` (one of the mission's vehicles), or one of a `street`'s houses: `house:<id>` (the
- *  step at its front door, facing out), `lawn:<id>` (its front yard, facing the street), `yard:<id>`
- *  (its back yard) or `kerb:<id>` (the kerb outside it). */
+ *  `vehicle:<id>` (one of the mission's vehicles), `district:<name>` (the middle of a district), or
+ *  one of a `street`'s houses: `house:<id>` (the step at its front door, facing out), `lawn:<id>`
+ *  (its front yard, facing the street), `yard:<id>` (its back yard), `kerb:<id>` (the kerb outside
+ *  it) or `inside:<id>` (its front room). */
 export type SpotRef = string;
 
 /** A line said in a scene or on the way: who says it (`you`, or a cast id), and what. Lines are
@@ -79,9 +80,10 @@ type StepKind =
    *  taken off. Lines can say a var: "{id}" reads as a time ("4 minutes"). */
   | { do: 'meter'; id: string; label?: string; fill?: number; empty?: string[]; rest?: number; dock?: number; warn?: StoryLine[]; full?: StoryLine[]; stop?: boolean }
   /** A row of houses side by side on one street, named for the run: `houses` are their ids, in order
-   *  along it (spots `house:`, `lawn:`, `yard:`, `kerb:` + id). The same street every time (the row
-   *  nearest `near`, at least `min` m off, in a `zone`), so a character can live there. */
-  | { do: 'street'; near: SpotRef; houses: string[]; zone?: string; min?: number }
+   *  along it (spots `house:`, `lawn:`, `yard:`, `kerb:` + id, and `inside:` in its front room). The
+   *  same street every time (the row nearest `near`, at least `min` m off, in a `zone`), so a
+   *  character can live there. `walkIn`: houses that must have rooms to walk into. */
+  | { do: 'street'; near: SpotRef; houses: string[]; zone?: string; min?: number; walkIn?: string[] }
   /** A box from `vehicle` to a house's door (`at`): grab one from the back (unless you're carrying
    *  one), carry it there, knock (`knock` s); `who` (a cast member) comes to the door, or nobody
    *  does. Then `lines`, and the box is handed over, or (`keep`) you're still holding it. */

@@ -31,7 +31,7 @@ const pools = new WeakMap<World, { houses: Drop[]; businesses: Drop[] }>();
 /** Walking in a room from `from`: the spot nearest `to` (within REACH m of it) you can get to round
  *  the walls and furniture, on a 0.4 m grid of standing room. Null: nowhere near it. */
 const REACH = 2;
-function walkUpTo(w: World, room: Rect, from: Point, to: Point): Point | null {
+export function walkUpTo(w: World, room: Rect, from: Point, to: Point): Point | null {
   const G = 0.4, nx = Math.ceil((room.x1 - room.x0) / G), ny = Math.ceil((room.y1 - room.y0) / G);
   const at = (c: number) => ({ x: room.x0 + (c % nx + 0.5) * G, y: room.y0 + (Math.floor(c / nx) + 0.5) * G });
   const cellOf = (p: Point) => Math.max(0, Math.min(nx - 1, Math.floor((p.x - room.x0) / G))) + nx * Math.max(0, Math.min(ny - 1, Math.floor((p.y - room.y0) / G)));

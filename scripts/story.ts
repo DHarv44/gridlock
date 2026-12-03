@@ -8,7 +8,7 @@ import { rmSync } from 'node:fs';
 rmSync('data-smoke/story', { recursive: true, force: true });
 process.env.GRIDLOCK_DATA = 'data-smoke/story';
 const { Room } = await import('../src/server/room');
-const { PEDS, RULES, STORY, VEHICLES } = await import('../src/shared/packs');
+const { DISTRICTS, PEDS, RULES, STORY, VEHICLES } = await import('../src/shared/packs');
 const { seatPed, unseatPed, spawnVehicle, removeVehicle } = await import('../src/server/game/factory');
 const { vehicleIndex } = await import('../src/shared/packs');
 const { VERBS } = await import('../src/server/game/story/verbs');
@@ -29,7 +29,8 @@ for (const m of STORY) {
     const [kind, id] = ref.split(':');
     if (kind === 'you') return;
     if (kind === 'actor' && !m.cast[id]) bad.push(`no cast "${id}"`);
-    else if (['house', 'lawn', 'yard', 'kerb'].includes(kind)) { if (!houses.has(id)) bad.push(`no house "${id}" on its street`); }
+    else if (['house', 'lawn', 'yard', 'kerb', 'inside'].includes(kind)) { if (!houses.has(id)) bad.push(`no house "${id}" on its street`); }
+    else if (kind === 'district') { if (!DISTRICTS.some((d) => d.name.toLowerCase() === id)) bad.push(`no district "${id}"`); }
     else if (!['place', 'bay', 'actor', 'vehicle'].includes(kind)) bad.push(`bad spot "${ref}"`);
   };
   const cast = (id: string | undefined) => { if (id && !m.cast[id]) bad.push(`unknown cast "${id}"`); };

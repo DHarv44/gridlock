@@ -58,6 +58,13 @@ const ART: Record<string, string> = {
     <rect x="70" y="24" width="220" height="44" fill="currentColor" transform="rotate(-3 180 142)"/>
     <circle cx="180" cy="36" r="8" fill="#e8433a" ${INK}/>
     <path d="M150 208 L150 238 Q180 252 210 238 L210 208 Z" fill="#bfe3f5" ${INK}/>`,
+  /** A room stacked floor to ceiling with cardboard boxes, each with a strip of the mission's tape. */
+  stash: `<rect x="0" y="0" width="360" height="280" fill="#3a3530"/>
+    <rect x="0" y="250" width="360" height="30" fill="#5a4e42"/>
+    ${[0, 1, 2, 3, 4].flatMap((row) => [0, 1, 2, 3, 4, 5].map((col) => {
+      const x = 8 + col * 58 + (row % 2) * 12, y = 200 - row * 48, w = 52 - (col + row) % 3 * 6;
+      return `<rect x="${x}" y="${y}" width="${w}" height="46" fill="#c89a5b" ${INK}/><rect x="${x + 6}" y="${y + 18}" width="${w - 12}" height="8" fill="currentColor"/>`;
+    })).join('')}`,
 };
 
 /** A panel's drawing as SVG (an empty frame when it has none, or its name's unknown). */
