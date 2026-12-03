@@ -9,12 +9,14 @@ import { HEIGHTS } from '../../../shared/packs/wardrobe';
 import { Pad } from '../../game/gamepad';
 import { animatePed, makePed, PED_S, type PedView } from '../../render/pedMesh';
 
-export type View = 'full' | 'head' | 'torso' | 'legs' | 'feet';
-/** Where the camera looks (height, m) and how far back it stands, for each part. */
+export type View = 'full' | 'head' | 'torso' | 'legs' | 'feet' | 'bust';
+/** Where the camera looks (height, m) and how far back it stands, for each part. Bust: the title
+ *  screen's portrait, from mid-stomach up. */
 const VIEWS: Record<View, { y: number; dist: number }> = {
   full: { y: 0.96, dist: 5.4 }, head: { y: 1.68, dist: 2.3 }, torso: { y: 1.28, dist: 3.9 }, legs: { y: 0.62, dist: 4.6 }, feet: { y: 0.3, dist: 3.4 },
+  bust: { y: 1.62, dist: 2.9 },
 };
-/** The figure's three-quarter turn toward you, before you turn them. */
+/** The builder's three-quarter turn toward you, before you turn them. */
 const FACING = -0.6;
 
 export class Stage {
@@ -34,8 +36,13 @@ export class Stage {
   private last = performance.now();
   private t = 0;
   private drag: number | null = null;
+  private facing: number;
 
-  constructor(parent: HTMLElement, before: Element | null) {
+  /** `view`: where the camera starts; `facing`: the figure's turn toward you (0 faces you). */
+  constructor(parent: HTMLElement, before: Element | null, opts: { view?: View; facing?: number } = {}) {
+    this.view = opts.view ?? 'full';
+    this.at = { ...VIEWS[this.view] };
+    this.facing = opts.facing ?? FACING;
     this.r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     this.r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     this.r.toneMapping = THREE.ACESFilmicToneMapping;
@@ -82,6 +89,16 @@ export class Stage {
 
   focus(view: View): void { this.view = view; }
 
+  /** Stops drawing and hides (another screen is over it), or carries on. */
+  pause(on: boolean): void {
+    if (on === this.paused) return;
+    this.paused = on;
+    this.canvas.hidden = on;
+    cancelAnimationFrame(this.raf);
+    if (!on) { this.last = performance.now(); this.raf = requestAnimationFrame(this.frame); }
+  }
+  private paused = false;
+
   dispose(): void {
     cancelAnimationFrame(this.raf);
     window.removeEventListener('pointermove', this.onMove);
@@ -116,7 +133,7 @@ export class Stage {
       v.body.position.y += Math.sin(this.t * 1.7) * 0.006;
       v.body.rotation.x = Math.sin(this.t * 0.6) * 0.012;
       v.armL.rotation.x = -0.06 - Math.sin(this.t * 1.7) * 0.015; v.armR.rotation.x = 0.06 + Math.sin(this.t * 1.7) * 0.015;
-      v.root.rotation.y = FACING + this.yaw;
+      v.root.rotation.y = this.facing + this.yaw;
     }
     this.r.render(this.scene, this.cam);
     this.raf = requestAnimationFrame(this.frame);

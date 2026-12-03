@@ -4,6 +4,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 43, date: '2026-12-02', title: 'Your character on the title screen', items: [
+    'The character you\'re playing as now stands front and centre on the title screen, from the waist up, lit like the character builder.',
+    'Turn them with the right stick, Q and E, or by dragging.',
+  ] },
   { id: 42, date: '2026-12-02', title: 'Dancers take turns on stage', items: [
     'A stage now holds only as many dancers as its size allows: one for a small stage, three on a club\'s main stage.',
     'The rest wait at the side of the stage, and every minute or two one of them goes up and takes over from someone.',

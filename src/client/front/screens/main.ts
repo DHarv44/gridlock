@@ -2,6 +2,7 @@
 // back to), Games, Multiplayer, Characters, What's new. Until there's a character, only Characters.
 import { CHANGELOG } from '../../changelog';
 import { card, type Front } from '../context';
+import { Stage } from '../builder/stage';
 import type { Screen } from '../menu';
 import { charactersScreen } from './characters';
 import { gamesScreen } from './games';
@@ -10,8 +11,23 @@ import { settingsScreen } from './settings';
 import { unseen, whatsNewScreen } from './whatsNew';
 
 export function mainScreen(f: Front): Screen {
+  // The character you're playing as, front and centre from mid-stomach up, lit like the builder.
+  let stage: Stage | null = null;
+  let shown = '';
+  const portrait = () => {
+    const c = f.character();
+    if (!c) { stage?.dispose(); stage = null; shown = ''; return; }
+    const front = document.getElementById('front')!;
+    stage ??= new Stage(front, front.querySelector('.fr-top'), { view: 'bust', facing: 0 });
+    const key = c.id + JSON.stringify(c.look);
+    if (key !== shown) { shown = key; stage.show(c.look); }
+    stage.pause(false);
+  };
   return {
     title: '',
+    enter: portrait,
+    cover: () => stage?.pause(true),
+    leave: () => { stage?.dispose(); stage = null; shown = ''; },
     rows() {
       const c = f.character();
       const later = 'Make a character first';

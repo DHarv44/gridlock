@@ -38,6 +38,8 @@ export interface Screen {
   /** When it comes to the top (pushed, or back to it), and when it's taken off the stack. */
   enter?(): void;
   leave?(): void;
+  /** Another screen pushed on top of it (enter is called again when it's back on top). */
+  cover?(): void;
   /** Going back from it: true when the screen has dealt with it (asked first), so it stays. */
   back?(): boolean;
 }
@@ -79,7 +81,7 @@ export class Menu {
 
   get screen(): Screen | undefined { return this.stack[this.stack.length - 1]?.s; }
 
-  push(s: Screen): void { this.stack.push({ s, sel: 0 }); s.enter?.(); this.draw(true); }
+  push(s: Screen): void { this.screen?.cover?.(); this.stack.push({ s, sel: 0 }); s.enter?.(); this.draw(true); }
   /** Back a screen (unless the screen keeps you: it asks first). */
   back(): void { if (this.stack.length > 1) { this.sound('back'); if (!this.screen?.back?.()) this.pop(); } }
   /** Off the stack whatever it says (it already asked). */
@@ -97,7 +99,12 @@ export class Menu {
   }
   refresh(): void { this.draw(false); }
 
-  stop(): void { cancelAnimationFrame(this.raf); this.active = false; }
+  /** The menu's done (off into a game): every screen leaves. */
+  stop(): void {
+    cancelAnimationFrame(this.raf);
+    this.active = false;
+    while (this.stack.length) this.stack.pop()!.s.leave?.();
+  }
 
   private get top() { return this.stack[this.stack.length - 1]; }
 
