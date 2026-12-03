@@ -43,16 +43,18 @@ export function pickCampuses(xs: RoadLine[], ys: RoadLine[], cellZone: Int16Arra
 }
 
 /** The site inside a campus block's sidewalks: the shed, the yard in front of it (where its pad
- *  is carved) and a staff car park across one end. `front`: the long side the yard opens onto. */
-export function layoutCampus(area: Rect, front: Dir): { shed: Rect; shedLot: Rect; parking: Rect } {
+ *  is carved), a staff car park across one end and (`fleet` m wide) a van lot between them.
+ *  `front`: the long side the yard opens onto. */
+export function layoutCampus(area: Rect, front: Dir, fleet = 0): { shed: Rect; shedLot: Rect; parking: Rect; vans: Rect | null } {
   const along = front === Dir.N || front === Dir.S;
   const length = along ? rectW(area) : rectH(area);
   const depth = along ? rectH(area) : rectW(area);
   // The car park takes the far end; the yard is deep enough for an articulated lorry to turn in.
-  const park = Math.min(40, length * 0.18);
+  const park = Math.min(40, length * 0.18), vans = Math.min(fleet, length * 0.25);
   const yard = Math.min(30, depth * 0.35), back = 5, ends = 6;
-  const shedLot: Rect = along ? { ...area, x1: area.x1 - park } : { ...area, y1: area.y1 - park };
-  const parking: Rect = along ? { ...area, x0: area.x1 - park } : { ...area, y0: area.y1 - park };
+  const cut = (lo: number, hi: number): Rect => (along ? { ...area, x0: lo, x1: hi } : { ...area, y0: lo, y1: hi });
+  const end = along ? area.x1 : area.y1, start = along ? area.x0 : area.y0;
+  const shedLot = cut(start, end - park - vans), parking = cut(end - park, end);
   const s = { ...shedLot };
   if (along) { s.x0 += ends; s.x1 -= ends; } else { s.y0 += ends; s.y1 -= ends; }
   switch (front) {
@@ -61,5 +63,5 @@ export function layoutCampus(area: Rect, front: Dir): { shed: Rect; shedLot: Rec
     case Dir.W: s.x0 += yard; s.x1 -= back; break;
     default: s.x1 -= yard; s.x0 += back;
   }
-  return { shed: s, shedLot, parking };
+  return { shed: s, shedLot, parking, vans: vans > 0 ? cut(end - park - vans, end - park) : null };
 }

@@ -69,6 +69,8 @@ every checkout, the Local Forecast sponsored by Swiftbox between songs.
   Swifties to be self-aware too, and eventually that becomes a thing across the city. The rogue one
   is more desperate and paranoid, and so are the ones it wakes up. They get addicted to huffing
   canned air and WD-40.
+- **The tell: a double blink.** A Swifty whose lights blink twice has become self-aware. A normal
+  one blinks once; one that blinks twice is awake.
 - **Easter egg: they remember.** Every Swifty a player kills is counted. The self-aware robots know,
   and once they've amassed, that count decides how they treat you.
 - **The workplace**: the main warehouse was built on a graveyard and has no windows. Workers are

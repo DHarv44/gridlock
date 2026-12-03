@@ -3,6 +3,7 @@ import { WORLD } from './worldSpec';
 import { impoundAt } from './impound';
 import { DRIVE_WIDTH, lotLayout } from './parkingLayout';
 import { CURB_BAY_LENGTH } from './cityTypes';
+import { fleetAt, fleetLots, VAN_AISLE } from './fleetLot';
 
 export interface Apron {
   x: number; y: number; fx: number; fy: number;
@@ -31,6 +32,28 @@ export function driveways(map: CityMap) {
   }
   return result;
 }
+/** A van lot's gates (world/fleetLot.ts): one where each aisle meets the street. Kept apart from
+ *  `driveways` (the car parks' AI goes by those); the kerb, its paint and furniture go by both. */
+const gatesOf = new WeakMap<CityMap, Apron[]>();
+export function fleetGates(map: CityMap): Apron[] {
+  let out = gatesOf.get(map);
+  if (out) return out;
+  out = [];
+  gatesOf.set(map, out);
+  if (!WORLD.modern) return out;
+  for (const f of fleetLots(map.city.lots)) {
+    for (const a of f.aisles) {
+      const p = fleetAt(f, a.u, 0), { seg, d } = map.nearestSegment(p.x, p.y);
+      const span = d - seg.width / 2;
+      if (span > 0.05 && span < 15) out.push({ x: p.x, y: p.y, fx: f.fx, fy: f.fy, span, left: -VAN_AISLE / 2, right: VAN_AISLE / 2, flare: 1.5 });
+    }
+  }
+  return out;
+}
+
+/** Every opening off a street: the car parks' driveways and the van lots' gates. */
+export const openings = (map: CityMap): Apron[] => [...driveways(map).values(), ...fleetGates(map)];
+
 export function insideApron(a: Apron, x: number, y: number) {
   const dx = x-a.x, dy = y-a.y, depth = dx*a.fx + dy*a.fy;
   const side = dy*a.fx - dx*a.fy;
@@ -42,7 +65,7 @@ export function insideApron(a: Apron, x: number, y: number) {
 // towing use the same intervals, measured along each side of the street.
 interface CurbZone { from: number; to: number; side: number }
 function drivewayMouths(map: CityMap) {
-  return [...driveways(map).values()].map(g => {
+  return openings(map).map(g => {
     const {seg} = map.nearestSegment(g.x, g.y);
     const horizontal = seg.axis === 'h';
     const at = horizontal ? g.x : g.y;
@@ -92,7 +115,7 @@ export function curbZones(map: CityMap) {
 
 /** Where each driveway meets its street: the stretch of kerb its apron (flares and all) opens onto. */
 export function mouthsAtKerb(map: CityMap): (CurbZone & { road: number })[] {
-  return [...driveways(map).values()].map(g => {
+  return openings(map).map(g => {
     const {seg} = map.nearestSegment(g.x, g.y);
     const h = seg.axis === 'h';
     const ends = [g.left - g.flare, g.right + g.flare].map(l => h ? g.x + g.span*g.fx - l*g.fy : g.y + g.span*g.fy + l*g.fx);

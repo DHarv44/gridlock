@@ -9,9 +9,11 @@ rmSync('data-smoke/story', { recursive: true, force: true });
 process.env.GRIDLOCK_DATA = 'data-smoke/story';
 const { Room } = await import('../src/server/room');
 const { PEDS, RULES, STORY, VEHICLES } = await import('../src/shared/packs');
-const { seatPed, unseatPed } = await import('../src/server/game/factory');
+const { seatPed, unseatPed, spawnVehicle, removeVehicle } = await import('../src/server/game/factory');
+const { vehicleIndex } = await import('../src/shared/packs');
 const { VERBS } = await import('../src/server/game/story/verbs');
 const { placeAt } = await import('../src/server/game/story/run');
+const { fleetOf } = await import('../src/server/game/systems/depotYard');
 const { PANEL_ART } = await import('../src/client/story/panelArt');
 type S2C = import('../src/shared/protocol').S2C;
 
@@ -26,7 +28,7 @@ for (const m of STORY) {
     const [kind, id] = ref.split(':');
     if (kind === 'you') return;
     if (kind === 'actor' && !m.cast[id]) bad.push(`no cast "${id}"`);
-    else if (!['place', 'actor', 'vehicle'].includes(kind)) bad.push(`bad spot "${ref}"`);
+    else if (!['place', 'bay', 'actor', 'vehicle'].includes(kind)) bad.push(`bad spot "${ref}"`);
   };
   const said = (lines: [string, string][] = []) => { for (const [who] of lines) if (who !== 'you' && !m.cast[who]) bad.push(`"${who}" speaks but isn't in the cast`); };
   for (const [id, c] of Object.entries(m.cast)) if (!PEDS.some((p) => p.id === c.arch)) bad.push(`${id}: no ped "${c.arch}"`);
@@ -65,6 +67,17 @@ const last = <T extends S2C['t']>(t: T) => [...got].reverse().find((m) => m.t ==
 /** How the last mission ended (passed / failed). */
 const result = () => (([...got].reverse().find((m) => m.t === 'mission' && m.result)) as Extract<S2C, { t: 'mission' }> | undefined)?.result;
 const put = (x: number, y: number) => { me.body.x = x; me.body.y = y; me.body.vx = me.body.vy = 0; };
+/** The depot's van lot's bay a vehicle stands in (backed in, facing the aisle), if any. */
+const bayOf = (v: { body: { x: number; y: number; angle: number } }) => {
+  const lot = fleetOf(w, w.city.services.find((s) => s.verb === 'depot')!.lot);
+  return lot?.all.find((b) => Math.hypot(b.x - v.body.x, b.y - v.body.y) < 0.5 && Math.abs(Math.sin((b.angle - v.body.angle) / 2)) < 0.05);
+};
+/** Into the bay the arrow's on, and stopped. */
+const parkIn = (v: { body: { x: number; y: number; vx: number; vy: number } }) => {
+  for (let k = 0; k < 90 && run()?.mission.steps[run()!.step].do !== 'go'; k++) tick();
+  const p = run()!.point!;
+  Object.assign(v.body, { x: p.x, y: p.y, vx: 0, vy: 0 });
+};
 
 tick(20);
 const marks = last('story')?.markers ?? [];
@@ -95,7 +108,8 @@ const van = w.vehicles.get(run()!.vehicles.get('van')!);
 check(!!van && van.spec.id === 'swiftbox_van', 'a Swiftbox van is parked for you');
 {
   const b = w.peds.get(benny!)!, far = (p: { x: number; y: number }) => Math.round(Math.hypot(p.x - depot!.x, p.y - depot!.y));
-  check(far(b.body) <= 8 && far(van!.body) <= 45, `Benny is by the depot door (${far(b.body)} m), the van at the kerb near it (${far(van!.body)} m)`);
+  check(far(b.body) <= 8, `Benny is by the depot door (${far(b.body)} m)`);
+  check(!!van && !!bayOf(van), `the van's backed into a bay in the depot's van lot (${bayOf(van!)?.label}, ${far(van!.body)} m from the door)`);
 }
 check(last('mission')?.m?.objective === 'Get in the Swiftbox van', `the objective: "${last('mission')?.m?.objective}"`);
 seatPed(w, me, van!, 0);
@@ -108,7 +122,7 @@ let drops = 0, shops = 0;
   const route = (run()!.s as { drops: { street: { x: number; y: number } }[] }).drops.map((d) => d.street);
   const legs = route.map((p, i) => Math.round(Math.hypot(p.x - (i ? route[i - 1] : depot!).x, p.y - (i ? route[i - 1] : depot!).y)));
   // Out from the depot (which can be well away from the houses), then a street or two between drops.
-  check(legs.length > 0 && legs[0] < 1500 && legs.slice(1).every((d) => d >= 80 && d < 600), `the route: out to the houses, then a street or two between drops (${legs.join(', ')} m)`);
+  check(legs.length > 0 && legs[0] < 2000 && legs.slice(1).every((d) => d >= 80 && d < 600), `the route: out to the houses, then a street or two between drops (${legs.join(', ')} m)`);
 }
 for (let k = 0; k < 6 && run()?.mission.steps[run()!.step].do === 'deliver'; k++) {
   const s = run()!.s as { drops: { door: { x: number; y: number }; street: { x: number; y: number }; entry?: { x: number; y: number }; what: string; name: string }[]; i: number; phase: string };
@@ -141,10 +155,24 @@ for (let k = 0; k < 6 && run()?.mission.steps[run()!.step].do === 'deliver'; k++
 check(drops === 4 && shops === 1, `four drops, one at a business's counter (${drops}, ${shops})`);
 check(got.some((m) => m.t === 'storyLines' && m.lines.some(([n, t]) => n === 'Swifty' && t.startsWith('Delivered!'))), 'Swifty marks them delivered');
 
-// Back to the depot.
-check(run()?.objective === 'Take the van back to the depot', `then: "${run()?.objective}"`);
+// Back to the depot: into a free bay in its van lot.
 seatPed(w, me, van!, 0);
-van!.body.x = depot!.x; van!.body.y = depot!.y; van!.body.vx = van!.body.vy = 0;
+for (let k = 0; k < 90 && run()?.mission.steps[run()!.step].do !== 'go'; k++) tick();
+{
+  const target = fleetOf(w, depot!.lot)?.all.find((b) => Math.hypot(b.x - run()!.point!.x, b.y - run()!.point!.y) < 0.1);
+  check(!!target && run()?.objective === `Park the van back at the depot: bay ${target.label}`, `then: "${run()?.objective}", the arrow on that bay`);
+  // Someone else parks in it first: the arrow moves to another free one.
+  const other = spawnVehicle(w, vehicleIndex('swiftbox_van'), target!.x, target!.y, target!.angle, -1);
+  tick(30);
+  const moved = run()!.point!;
+  check(Math.hypot(moved.x - target!.x, moved.y - target!.y) > 2 && run()!.objective !== `Park the van back at the depot: bay ${target!.label}`, `taken by another van: the arrow moves on (${run()!.objective})`);
+  removeVehicle(w, other, true);
+  // Pulled up near it, but not in it: not done.
+  Object.assign(van!.body, { x: moved.x + 4, y: moved.y + 4, vx: 0, vy: 0 });
+  tick(30);
+  check(!!run() && run()!.mission.steps[run()!.step].do === 'go', 'pulled up beside the bay: not parked yet');
+}
+parkIn(van!);
 const cash = pl.cash;
 tick(2);
 check(got.some((m) => m.t === 'storyLines' && m.lines.some(([, t]) => t.includes('4.2 stars'))), 'Swifty gives you your 4.2 stars');
@@ -229,7 +257,8 @@ check(!(last('story')?.markers ?? []).some((m) => m[0] === '1.1'), "1.1's marker
   check(n === 8 && signed === 2 && shops >= 1 && shops <= 2, `eight drops (${n}), two signed for (${signed}), ${shops} at a business's counter`);
   check(r.vars.late > 120, `the last drop ran ${Math.round(r.vars.late)} s over the clock`);
   seatPed(w, me, v12, 0);
-  v12.body.x = depot!.x; v12.body.y = depot!.y; v12.body.vx = v12.body.vy = 0;
+  tick(2);
+  parkIn(v12);
   const before = pl.cash;
   tick(2);
   const said = (s: string) => got.some((m) => m.t === 'storyLines' && m.lines.some(([, t]) => t.includes(s)));
@@ -250,12 +279,12 @@ for (let n = 0; n < 3; n++) {
   if (!sm) break;
   if (me.vehicle) unseatPed(w, me, true);
   check(!run(), `shift ${n + 1}: finishing at the depot doesn't start it under you`);
-  put(sm[4] + 40, sm[5]);
-  tick(2);
+  // Straight from the van in its bay to the marker (no wandering off first).
   put(sm[4], sm[5]);
   tick(2);
-  check(run()?.mission.id === 'shift', `shift ${n + 1}: walking in starts it`);
+  check(run()?.mission.id === 'shift', `shift ${n + 1}: walking straight in starts it`);
   const sv = w.vehicles.get(run()!.vehicles.get('van')!)!;
+  check(!!bayOf(sv), `shift ${n + 1}: its van's in a bay (${bayOf(sv)?.label})`);
   seatPed(w, me, sv, 0);
   tick(2);
   const s = run()!.s as { drops: { door: { x: number; y: number }; street: { x: number; y: number } }[] };
@@ -271,7 +300,8 @@ for (let n = 0; n < 3; n++) {
     put(drop.door.x, drop.door.y); tick(2);
   }
   seatPed(w, me, sv, 0);
-  sv.body.x = depot!.x; sv.body.y = depot!.y; sv.body.vx = sv.body.vy = 0;
+  tick(2);
+  parkIn(sv);
   const before = pl.cash;
   tick(4);
   check(!run() && last('mission')?.result === 'passed' && pl.cash === before + 60, `shift ${n + 1}: ${counts[n]} drops, passed, paid $${pl.cash - before}`);

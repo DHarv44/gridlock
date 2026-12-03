@@ -61,8 +61,9 @@ export interface Segment {
   name?: string;
 }
 
-/** `wild`: open country (zone layout 'wild'): ground, rock formations, ponds. */
-export type LotUse = 'building' | 'parking' | 'plaza' | 'yard' | 'park' | 'containers' | 'pad' | 'wild';
+/** `wild`: open country (zone layout 'wild'): ground, rock formations, ponds. `fleet`: a delivery
+ *  fleet's van lot (world/fleetLot.ts). */
+export type LotUse = 'building' | 'parking' | 'plaza' | 'yard' | 'park' | 'containers' | 'pad' | 'wild' | 'fleet';
 /** Open ground people go and spend time on (server outings.ts, ai/commute.ts). */
 export const OPEN_AIR: LotUse[] = ['park', 'plaza'];
 

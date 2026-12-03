@@ -1,9 +1,11 @@
-// A depot's own vans parked in its yard (ServiceSpec.rounds.parked): a row nose-in to the front
-// wall, either side of the door, the door and the loading pad in front of it kept clear. Kept like
+// A depot's own vans parked in its yard (ServiceSpec.rounds.parked): in its van lot's bays if it has
+// one, else a row nose-in to the front wall, either side of the door, the door and the loading pad
+// in front of it kept clear. Kept like
 // a station's cars (systems/population.ts fixed spawns): put back while nobody's near to see, and
 // one driven off is replaced a while later.
 import { SERVICES, VEHICLES, vehicleIndex } from '../../../shared/packs';
 import { Dir } from '../../../shared/world/cityTypes';
+import { type FleetLayout, fleetLayout } from '../../../shared/world/fleetLot';
 import type { World } from '../world';
 
 /** Clear either side of the door (m), the gap between vans (m), off the wall (m). */
@@ -16,6 +18,17 @@ export function yardVans(w: World): { x: number; y: number; angle: number; type:
     const b = lot?.building?.rect;
     if (!rounds?.parked || !b || lot.front < 0) continue;
     const type = vehicleIndex(rounds.vehicle), spec = VEHICLES[type];
+    // A depot with a van lot (world/fleetLot.ts) keeps them there, backed into its bays: every
+    // other bay from the gates in, row after row (a spawn wants nothing within 5 m of it).
+    const vans = fleetOf(w, place.lot);
+    if (vans) {
+      for (let n = 0; n < rounds.parked; n++) {
+        const row = vans.rows[n % vans.rows.length], k = Math.floor(n / vans.rows.length);
+        const bay = row.bays[2 * k + (n % vans.rows.length) % 2];
+        if (bay) out.push({ x: bay.x, y: bay.y, angle: bay.angle, type, leash: 15 });
+      }
+      continue;
+    }
     // The wall the yard's in front of, and which way is out from it.
     const along = lot.front === Dir.N || lot.front === Dir.S;
     const out1 = lot.front === Dir.S || lot.front === Dir.E ? 1 : -1;
@@ -34,4 +47,12 @@ export function yardVans(w: World): { x: number; y: number; angle: number; type:
     }
   }
   return out;
+}
+
+/** The van lot (world/fleetLot.ts) on the same block as a place's lot, if it has one. */
+export function fleetOf(w: World, lotId: number): FleetLayout | null {
+  const lot = w.city.lots[lotId];
+  if (!lot) return null;
+  for (const id of w.city.blocks[lot.block].lots) { const f = fleetLayout(w.city.lots[id]); if (f) return f; }
+  return null;
 }

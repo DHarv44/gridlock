@@ -22,7 +22,7 @@
       { "art": "badge", "caption": "Benny's new badge.", "text": "BENNY LUTES" }
     ] },
     { "do": "spawn", "actor": "benny", "at": "place:swiftbox", "near": 6 },
-    { "do": "vehicle", "id": "van", "model": "swiftbox_van", "at": "place:swiftbox" },
+    { "do": "vehicle", "id": "van", "model": "swiftbox_van", "at": "bay:swiftbox" },
     { "do": "scene", "focus": "actor:benny", "zoom": 1.6, "lines": [
       ["benny", "Morning. Don't use the microwave.\nSomebody's been doing fish in it since Tuesday."],
       ["you", "Your badge says Benny Lutes now."],
@@ -75,7 +75,7 @@
         [["swifty", "Delivered! Doorstep photo uploaded. You blinked."]]
       ] },
     { "do": "meter", "id": "offtask", "stop": true },
-    { "do": "go", "to": "place:swiftbox", "driving": true, "radius": 30, "objective": "Take the van back to the depot" },
+    { "do": "go", "to": "bay:swiftbox", "driving": true, "radius": 2, "objective": "Park the van back at the depot: bay {bay}" },
     { "do": "say", "if": "late", "lines": [
       ["swifty", "Route complete! You finished {late} behind your Swifty Standard.\nThis has been reflected in your pay."]
     ] },

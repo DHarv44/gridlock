@@ -4,7 +4,7 @@ import { rectContains } from '../math';
 import { feederRoute } from './busRoute';
 import { gangSpots } from './gangSpots';
 import type { CityMap } from './city';
-import { curbZones, driveways } from './driveway';
+import { curbZones, openings } from './driveway';
 
 interface Point { x: number; y: number }
 
@@ -13,7 +13,7 @@ export class CurbFurniture {
   private gates;
 
   constructor(private map: CityMap) {
-    this.gates = [...driveways(map).values()];
+    this.gates = openings(map);
     for (const booth of gangSpots(map.city).booths) this.reserve(booth.x, booth.y);
     for (const stop of feederRoute(map.city)?.stops ?? []) this.reserve(stop.x + 1, stop.y);
   }

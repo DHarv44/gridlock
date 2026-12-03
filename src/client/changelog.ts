@@ -4,6 +4,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 110, date: '2026-12-03', title: 'Swiftbox van lot', items: [
+    'Swiftbox Fulfillment has a van lot beside the warehouse: four lettered rows of numbered bays, one-way aisles, an IN gate and an OUT gate on the street.',
+    'The depot\'s parked vans now wait in the lot, backed into their bays.',
+    'Swiftbox jobs (Four Minutes, Time Off Task and every shift) start with your van in a free bay in the lot, not on the street.',
+    'To finish, park the van in the free bay the job panel names, like "bay B12". If someone takes it first, you get another free bay.',
+    'The Swiftbox Shift marker starts as soon as you walk into it, even if you finished your last shift close by.',
+  ] },
   { id: 109, date: '2026-12-03', title: 'Swiftbox deliveries rebuilt', items: [
     'Swiftbox: the arrow sends you to the kerb outside each drop, not onto the front lawn. Park anywhere close and get out.',
     'Swiftbox: grab a box from the back of the van, from either side near the back or from the back doors. A van backed up against a wall still gives one up.',

@@ -6,6 +6,7 @@ import { SERVICES } from '../../shared/packs';
 import { Rng } from '../../shared/rng';
 import { type Lot, SIDEWALK_W } from '../../shared/world/cityTypes';
 import { frontPath } from '../../shared/world/frontDoor';
+import { paintFleet } from './fleetPaint';
 import { WORLD } from '../../shared/world/worldSpec';
 
 type R = { x0: number; y0: number; x1: number; y1: number };
@@ -44,6 +45,7 @@ export function paintLot(ctx: CanvasRenderingContext2D, lot: Lot, ground: string
     case 'plaza': if (WORLD.modern) { fill('#a29d92'); slabJoints(ctx, r, 3); } else fill('#b09a72'); break;
     case 'parking': fill(WORLD.modern ? '#45484d' : '#a8906a'); break;
     case 'containers': fill('#6f6c66'); break;
+    case 'fleet': paintFleet(ctx, lot); break;
     case 'pad': {
       // A concrete pad; before concrete, a packed-earth yard (a parade ground).
       fill(WORLD.modern ? '#5a5d55' : '#a08a62');

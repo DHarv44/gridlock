@@ -518,8 +518,9 @@ export interface ServiceSpec {
   interior?: InteriorLayout;    // walk in: the ground floor is laid out like this (world/interiors.ts)
   robbery?: RobberySpec;        // the counter can be held up
   /** Fills a run of whole blocks (the streets between them closed): `blocks` in a row, or one
-   *  fewer where that many don't fit (world/campus.ts). */
-  campus?: { blocks: number };
+   *  fewer where that many don't fit (world/campus.ts). `fleet`: a van lot this wide (m) beside
+   *  the shed for its delivery vans, laid out as a delivery station's is (world/fleetLot.ts). */
+  campus?: { blocks: number; fleet?: number };
   /** How many residents work there (default: by the building's size). */
   jobs?: number;
   /** Vehicles that go out on rounds from it (delivery vans): `count` of `vehicle`, crewed by

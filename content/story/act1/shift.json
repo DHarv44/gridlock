@@ -11,7 +11,7 @@
     "swifty": { "arch": "courier", "name": "Swifty", "color": "#f08a24" }
   },
   "steps": [
-    { "do": "vehicle", "id": "van", "model": "swiftbox_van", "at": "place:swiftbox" },
+    { "do": "vehicle", "id": "van", "model": "swiftbox_van", "at": "bay:swiftbox" },
     { "do": "say", "any": [
       [["swifty", "Welcome back, valued family member! Your route is ready."]],
       [["swifty", "Shift started! Remember: every parcel is a promise."]],
@@ -31,7 +31,7 @@
         [["swifty", "Delivered! Fun fact: Swifty never sleeps."]],
         [["you", "Did that dog just eat the parcel?"], ["swifty", "Delivered!"]]
       ] },
-    { "do": "go", "to": "place:swiftbox", "driving": true, "radius": 30, "objective": "Take the van back to the depot" },
+    { "do": "go", "to": "bay:swiftbox", "driving": true, "radius": 2, "objective": "Park the van back at the depot: bay {bay}" },
     { "do": "say", "any": [
       [["swifty", "Shift complete! Your rating today is 4.1 stars."]],
       [["swifty", "Shift complete! Your rating today is 4.6 stars. Don't let it go to your head."]],

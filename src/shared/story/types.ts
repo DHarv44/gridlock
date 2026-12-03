@@ -4,6 +4,7 @@
 // names a character or a place: the content does.
 
 /** Where something is: `place:<property id>` (the nearest of that kind of place to the player),
+ *  `bay:<place id>` (the free bay nearest the player in that place's van lot, world/fleetLot.ts),
  *  `you` (the player who started it), `actor:<id>` (one of the mission's cast, spawned), or
  *  `vehicle:<id>` (one of the mission's vehicles). */
 export type SpotRef = string;

@@ -1,6 +1,6 @@
 // Blocks -> lots -> buildings, trees, obstacles and parking spots.
 import { insetRect, type Rect, rectH, rectW } from '../math';
-import { ZONES, type ZoneSpec } from '../packs';
+import { SERVICES, ZONES, type ZoneSpec } from '../packs';
 import type { Rng } from '../rng';
 import { type Block, type Building, Dir, type Fixture, type Lot, type Obstacle, type ParkSpot, type Rock, SIDEWALK_W, type Tree } from './cityTypes';
 import { wildFixtures } from './fixtures';
@@ -161,10 +161,12 @@ export class LotBuilder {
     const r = block.rect, along = rectW(r) >= rectH(r);
     const sides = (along ? [Dir.N, Dir.S] : [Dir.W, Dir.E]).filter((d) => !this.backs.has(d));
     const front = (sides.find((d) => this.arterials.has(d)) ?? sides[0] ?? (along ? Dir.S : Dir.E)) as Dir;
-    const { shed, shedLot, parking } = layoutCampus(area, front);
+    const { shed, shedLot, parking, vans } = layoutCampus(area, front, SERVICES[block.campus!].campus?.fleet);
     const lot = this.addLot(block, shedLot, 'building', front);
     lot.campus = block.campus;
     this.addBuilding(lot, shed, this.rng.range(z.lot.height[0], z.lot.height[1]), z, 'warehouse');
+    // (Not marked campus: the service takes the shed's lot, world/placegen.ts.)
+    if (vans) this.addLot(block, vans, 'fleet', front);
     this.addLot(block, parking, 'parking', front);
   }
 

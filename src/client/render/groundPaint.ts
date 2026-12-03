@@ -1,4 +1,4 @@
-import { driveways } from '../../shared/world/driveway';
+import { openings } from '../../shared/world/driveway';
 // Paints a square chunk of the city ground (roads, markings, sidewalks, lots, water) to a canvas.
 import { Rng } from '../../shared/rng';
 import { ZONES } from '../../shared/packs';
@@ -136,7 +136,7 @@ export function* paintChunk(map: CityMap, cx: number, cy: number, canvas: HTMLCa
   // Red kerbs and NO PARKING stencils (a driveway's apron, next, goes over its kerb).
   if (WORLD.modern) paintNoParking(ctx, map, inView);
 
-  if (WORLD.modern) for (const a of driveways(map).values()) {
+  if (WORLD.modern) for (const a of openings(map)) {
     if (!inView(a.x-18,a.y-18,a.x+18,a.y+18)) continue;
     ctx.save();
     ctx.transform(a.fx, a.fy, -a.fy, a.fx, a.x, a.y);

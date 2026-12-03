@@ -22,7 +22,7 @@
       { "art": "badge", "text": "You are now a\nSwiftbox Delivery Associate." }
     ] },
     { "do": "spawn", "actor": "benny", "at": "place:swiftbox", "near": 6 },
-    { "do": "vehicle", "id": "van", "model": "swiftbox_van", "at": "place:swiftbox" },
+    { "do": "vehicle", "id": "van", "model": "swiftbox_van", "at": "bay:swiftbox" },
     { "do": "scene", "focus": "actor:benny", "zoom": 1.6, "lines": [
       ["benny", "Hey. New guy. Over here."],
       ["benny", "Kenny. Kenny Butz. Says so right here."],
@@ -62,7 +62,7 @@
           ["benny", "Leave it on the mat. That's what the mat's for."]
         ]
       ] },
-    { "do": "go", "to": "place:swiftbox", "driving": true, "radius": 30, "objective": "Take the van back to the depot" },
+    { "do": "go", "to": "bay:swiftbox", "driving": true, "radius": 2, "objective": "Park the van back at the depot: bay {bay}" },
     { "do": "say", "lines": [
       ["swifty", "Great job! Your rating today is 4.2 stars.\nValued family members average 4.8."],
       ["benny", "Four point two on day one? They'll make you a manager.\nThen they'll fire you. Same day, usually."]

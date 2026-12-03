@@ -21,8 +21,9 @@ import { tickMeters } from './verbs/meter';
 /** Markers are refreshed every this many ticks; you start one this close on foot (m), or stopped in
  *  a vehicle. */
 const MARK_EVERY = 15, START_FOOT = 2.5, START_CAR = 6;
-/** Moved this far (m) from where you finished a mission before a marker can start another. */
-const LEAVE = 15;
+/** Finished a mission standing on a marker (or this close to one, m): it starts once you've stepped
+ *  off it and back. */
+const LEAVE = START_CAR + 1;
 
 const passed = (pl: Player, id: string) => pl.met.has(`story:${id}`);
 /** When a mission was passed (game minutes, kept with the character); undefined: not known (passed
@@ -128,7 +129,8 @@ export class Story {
     if (!me || me.dead || !marks?.at.length || pl.mission || pl.mode === Mode.Busted) return;
     const p = w.pedPos(me), v = w.vehicles.get(me.vehicle);
     const ended = this.away.get(pl.id);
-    if (ended) { if (Math.hypot(p.x - ended.x, p.y - ended.y) < LEAVE) return; this.away.delete(pl.id); }
+    // (Walking from where you finished straight to a marker a few steps off starts it.)
+    if (ended) { if (marks.at.some(({ x, y }) => Math.hypot(p.x - x, p.y - y) < LEAVE)) return; this.away.delete(pl.id); }
     if (v && Math.hypot(v.body.vx, v.body.vy) > 1) return;
     const r = v ? START_CAR : START_FOOT;
     const hit = marks.at.find(({ x, y }) => Math.hypot(p.x - x, p.y - y) <= r);
