@@ -23,6 +23,8 @@ interface Voicemail { from: string; parts: Parts; heard: boolean; at: string }
 const DEPOSITS = ['all', '100', '500', '1000'];
 /** Columns in the home screen's grid of apps (style.css .ph-apps). */
 const COLS = 3;
+/** On its side (in a vehicle): six across (style.css .phone.landscape .ph-apps). */
+const COLS_WIDE = 6;
 
 const APPS: { id: Screen; label: string; glyph: string }[] = [
   { id: 'contacts', label: 'Contacts', glyph: '☎' },
@@ -144,16 +146,18 @@ export class Phone {
   button(): void {
     if (this.ringing && this.screen === 'ring' && this.isOpen) this.answer();
     else if (this.isOpen && this.screen === 'talk') this.endCall();
-    else if (!this.docked) this.toggle();
+    else this.toggle();
   }
 
-  /** In a car with a dash (hud/dash): the handset's put away and calls and texts are worked on
-   *  the dash; the phone button only answers a call. */
-  get docked(): boolean { return this.root.classList.contains('docked'); }
-  set docked(on: boolean) {
-    if (on === this.docked) return;
-    if (on && this.capturing) this.close();
-    this.root.classList.toggle('docked', on);
+  /** In a vehicle with a dash mount: the phone sits on the dash, turned on its side (wider, its apps
+   *  in two rows), and turns as you get in and out. */
+  get landscape(): boolean { return this.root.classList.contains('landscape'); }
+  set landscape(on: boolean) {
+    if (on === this.landscape) return;
+    this.root.classList.toggle('landscape', on);
+    this.root.classList.remove('turning');
+    void this.root.offsetWidth; // restart the turn
+    this.root.classList.add('turning');
   }
 
   toggle(): void { if (this.isOpen) this.close(); else this.open('home'); }
@@ -184,9 +188,9 @@ export class Phone {
     if (m.t === 'people') { this.people = m.ids; if (this.isOpen && this.screen === 'contacts') this.draw(); return true; }
     if (m.t === 'crew') { this.crew.set(m.list); if (this.isOpen && (this.screen === 'contacts' || this.screen === 'player')) this.draw(); return true; }
     if (m.t === 'crewAsk') {
-      // Asked to join a crew: the phone comes out on them, unless it's busy or docked in a car.
+      // Asked to join a crew: the phone comes out on them, unless it's busy.
       this.textTone();
-      if (!this.docked && !this.capturing && !this.ringing) { this.crew.open(PLAYER + m.from); this.open('player'); }
+      if (!this.capturing && !this.ringing) { this.crew.open(PLAYER + m.from); this.open('player'); }
       else this.onText(`${m.name} wants you in their crew`);
       return true;
     }
@@ -241,14 +245,6 @@ export class Phone {
   /** Snotify's music changed (a new song, play/pause): redraw it if it's on screen. */
   refresh(): void { if (this.isOpen && this.screen === 'snotify') this.draw(); }
 
-  /** For the car's dash (hud/dash): who you can call, your texts, who's ringing; calling someone. */
-  get dashContacts(): { id: string; name: string; color: string }[] { return this.contacts().filter((g) => !g.startsWith(PLAYER)).map((g) => ({ id: g, name: gangName(g), color: gangColor(g) })); }
-  get dashTexts(): readonly Text[] { return this.texts; }
-  get dashRinging(): { name: string; color: string } | null { return this.ringing ? { name: gangName(this.ringing), color: gangColor(this.ringing) } : null; }
-  /** A call on the line (calling, connecting, what they said): who and the words. */
-  get dashTalking(): { name: string; color: string; text: string } | null {
-    return this.isOpen && this.screen === 'talk' ? { name: gangName(this.talk.gang), color: gangColor(this.talk.gang), text: this.talk.text } : null;
-  }
   call(g: string): void { this.send({ t: 'dial', gang: g }); this.talk = { gang: g, text: 'Calling…', until: performance.now() + 8000 }; this.open('talk'); }
 
   private contacts(): string[] {
@@ -299,7 +295,7 @@ export class Phone {
     if (market) { if (market.nav(c)) this.draw(); else this.go(this.screen === 'player' ? 'contacts' : 'home'); return; }
     if (c === 'back') this.back();
     else if (c === 'ok') this.choose();
-    else if (n && this.screen === 'home') { this.sel = gridStep(this.sel, c, n, COLS); this.draw(); }
+    else if (n && this.screen === 'home') { this.sel = gridStep(this.sel, c, n, this.landscape ? COLS_WIDE : COLS); this.draw(); }
     else if (n && (c === 'down' || c === 'right')) { this.sel = (this.sel + 1) % n; this.draw(); }
     else if (n && (c === 'up' || c === 'left')) { this.sel = (this.sel - 1 + n) % n; this.draw(); }
   }

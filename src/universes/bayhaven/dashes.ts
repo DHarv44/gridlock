@@ -1,5 +1,5 @@
-// Each Bayhaven vehicle's dash screen (VehicleSpec.dash; the bezels are client hud/dash/bezels.ts):
-// what the screen would be set into in that kind of vehicle. Not listed: no screen (a trailer).
+// Each Bayhaven vehicle's dash (VehicleSpec.dash): what kind it is. Listed, your phone rides on it
+// on its side (client hud/phone.ts landscape). Not listed: no dash to put it on (a trailer).
 export const DASHES: Record<string, string> = {
   // Everyday cars: a small head unit in the cheap ones, a wide one in the rest.
   compact: 'economy', hatchback: 'economy', minivan: 'economy',
