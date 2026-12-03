@@ -177,6 +177,14 @@
   out against the skin. Properties with `music` play a local music station in their room
   (client audio/venueMusic.ts): one broadcasting from the club's zone (packs STUDIOS), never talk,
   on the broadcast clock; the soundtrack stands down inside.
+- Bums (2026-12-02): ped `bum`, behaviour `vagrant`, nobody's resident. Each zone's `drifters`
+  keeps that many near every player (server systems/drifters.ts; most loiter at a spot, some drift
+  round the block); the projects most, then downtown, midtown, the barrio, industrial, the docks
+  and the parks. Every ~`pees` s one looks round for the nearest static (a wall, a tree, a post:
+  ai/relief.ts raycasts), walks up to PEE_OFF m off it, faces it and pees for PEE_S; snapshot
+  PF.pee, protocol 41. The client poses him (pedPoses `peeing`) and draws the arc, the run down the
+  wall and a wet patch at its foot that dries off in a minute (effects `pee`). Trouble breaks it
+  off. `npx tsx scripts/bums.ts`.
 - Riders on bikes and everyone in an open-top car (Army Jeep, Spyder) are drawn, seated in their
   seats (spec `saddles`, protocol 11); gun trucks (Humvee, MRAP) traverse a roof
   gun like the tank (spec `turret`). `npx tsx scripts/riders.ts`, `npx tsx scripts/turret.ts`.

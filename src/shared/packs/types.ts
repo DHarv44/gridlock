@@ -262,7 +262,10 @@ export type WeaponMat = 'steel' | 'black' | 'polymer' | 'wood' | 'chrome' | 'oli
 export interface LoadoutEntry { weapon: string; chance: number; ammo: number }
 
 export type Behaviour = 'civilian' | 'gang' | 'police' | 'military' | 'medic' | 'firefighter'
-  | 'dealer' | 'streetwalker' | 'guard' | 'player';
+  | 'dealer' | 'streetwalker' | 'guard' | 'player'
+  /** Living on the street: loiters or drifts round the block, flees trouble, and pees on walls
+   *  (`pees`). Nobody's resident, so he turns up without one. */
+  | 'vagrant';
 
 export interface PedArchetype {
   id: string;
@@ -285,6 +288,9 @@ export interface PedArchetype {
   /** Always this (a stripper: female): their name, the resident who works the post, their hair.
    *  Unset: either. */
   gender?: 'male' | 'female';
+  /** About this many seconds apart, they find a wall nearby (or a tree, a post) and pee on it
+   *  (server ai/relief.ts; drawn: snapshot PF.pee). Unset: never. */
+  pees?: number;
   /** Who they speak as when you walk up and talk to them (a cast id; systems/faceTalk.ts). One of a
    *  gang's people can give you its work face to face. */
   talker?: string;
@@ -377,6 +383,9 @@ export interface ZoneSpec {
   plazaChance: number;
   pedDensity: number;           // peds per 10,000 m2
   peds: WeightedId[];
+  /** People of no fixed address (a bum): this many of each kept about near every player here,
+   *  outside the census (server systems/drifters.ts). */
+  drifters?: { id: string; count: number }[];
   trafficDensity: number;       // cars per 100 m of road
   traffic: WeightedId[];
   parked: WeightedId[];

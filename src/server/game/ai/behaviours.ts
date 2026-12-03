@@ -7,6 +7,7 @@ import type { Ped } from '../entities';
 import { unseatPed } from '../factory';
 import { crime, isLawful } from '../systems/wanted';
 import type { World } from '../world';
+import { maybeRelieve } from './relief';
 import { onBase, soldierHostile } from './soldiers';
 import { setTask } from './tasks';
 
@@ -109,6 +110,15 @@ const stander: BehaviourDef = {
   noise: (w, p, x, y, _s, lethal) => { if (p.spec.courage < 0.5) fleeNoise(w, p, x, y, lethal); },
 };
 
+/** Living on the street: loiters at his spot or drifts round the block, runs from any trouble, and
+ *  now and then pees on a wall (ai/relief.ts). */
+const vagrant: BehaviourDef = {
+  idle: stander.idle,
+  perceive: maybeRelieve,
+  attacked: (w, p, a) => { if (!p.vehicle) setTask(p, 'flee', a.id, a.body.x, a.body.y); },
+  noise: (w, p, x, y, _s, lethal) => fleeNoise(w, p, x, y, lethal),
+};
+
 const gang: BehaviourDef = {
   idle: stander.idle,
   perceive: (w, p) => {
@@ -177,4 +187,5 @@ export const BEHAVIOURS: Record<Behaviour, BehaviourDef> = {
   medic: service,
   firefighter: service,
   player: civilian,
+  vagrant,
 };

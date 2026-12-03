@@ -19,6 +19,7 @@ import { cruise, driveTo } from './driving';
 import { soldierHostile } from './soldiers';
 import { armBest, arrest, attack, extinguish, flee, returnToVehicle, revive, setTask, standAt, wander } from './tasks';
 import { callCustomers, treat } from './treats';
+import { pee } from './relief';
 
 /** Benchmark hook around perception and task execution for a walker starting in wander. */
 export type TraceWalk = (p: Ped, start: number, end: number) => void;
@@ -147,6 +148,7 @@ function footTask(w: World, p: Ped, dt: number): void {
     case 'extinguish': done = extinguish(w, p, dt); break;
     case 'return': done = returnToVehicle(w, p, dt); break;
     case 'treat': done = treat(w, p, dt); break;
+    case 'pee': done = pee(w, p, dt); break;
     default: done = true;
   }
   if (done) {

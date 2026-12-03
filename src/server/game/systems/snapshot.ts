@@ -45,6 +45,7 @@ function pedFlags(p: Ped): number {
   }
   if (p.sitAt) f |= PF.sit;
   if (p.carrying) f |= PF.carry;
+  if (p.ai?.task === 'pee' && p.ai.workT > 0) f |= PF.pee; // at the wall (ai/relief.ts)
   if (!p.vehicle && p.body.alt > ROOF_MIN) f |= PF.roof; // drawn up on the roof under them
   return f;
 }

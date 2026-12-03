@@ -4,6 +4,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 75, date: '2026-12-02', title: 'Bums', items: [
+    'Bums hang around the rougher parts of town: the projects most, and downtown, midtown, the barrio, the industrial streets, the docks and the parks.',
+    'Most loiter in one spot, some shuffle round the block. They\'re broke, slow and run from any trouble.',
+    'Every so often one wanders up to a wall, a tree or a post and pees on it, leaving a puddle behind.',
+  ] },
   { id: 74, date: '2026-12-02', title: 'Bayhaven Zoo', items: [
     'Bayhaven has a zoo, fenced off one end of a city park. Find it on the map under Sights.',
     'Walk in at the gate and along the promenade: elephants, giraffes, lions, zebras, a rhino, grizzly bears, penguins and flamingos, each in their own pen.',

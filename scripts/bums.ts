@@ -1,0 +1,83 @@
+// Headless check of the city's bums (ped pack `bum`, behaviour 'vagrant'): they turn up in the
+// streets of the rough parts of town without being anyone's resident, and now and then one walks up
+// to a wall, faces it and pees (ai/relief.ts; the snapshot's PF.pee while he's at it), then goes
+// back to loitering. Trouble breaks it off. `npx tsx scripts/bums.ts`
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+const dir = mkdtempSync(join(tmpdir(), 'gridlock-bums-'));
+process.env.GRIDLOCK_DATA = dir;
+process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
+const { Room } = await import('../src/server/room');
+const { PEDS, RULES, ZONES, pedIndex } = await import('../src/shared/packs');
+const { PEE_OFF, PF } = await import('../src/shared/protocol');
+const { spawnPed } = await import('../src/server/game/factory');
+const { setTask } = await import('../src/server/game/ai/tasks');
+const { pedSpawn } = await import('../src/server/game/systems/spawnPoints');
+const { buildSnapshot } = await import('../src/server/game/systems/snapshot');
+const { PEE_S } = await import('../src/server/game/ai/relief');
+
+let failures = 0;
+const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
+
+const room = new Room('BUMS', RULES.citySeed);
+room.stop();
+const joined = room.join('Watcher', { send: () => {}, close: () => {} });
+if (typeof joined === 'string') throw new Error(joined);
+const pl = joined;
+room.stop();
+const w = room.world;
+const me = w.peds.get(pl.pid)!;
+const tick = (s: number) => { for (let k = 0; k < s * 30; k++) { pl.queue.push([0, 0, 0, 0, 0, me.aim, 0, -1]); room.tick(); } };
+const BUM = pedIndex('bum');
+/** His flags in the snapshot (a row only comes when it's changed or every so often in full). */
+const flagsOf = (id: number) => {
+  for (let k = 0; k < 40; k++) {
+    const snap = buildSnapshot(w, pl) as unknown as { e?: (number | string)[][] };
+    const row = snap.e?.find((r) => r[0] === id);
+    if (row) return Number(row[6]);
+  }
+  return -1;
+};
+
+// 1. They turn up in the projects on their own (no resident), loitering or drifting.
+const projects = ZONES.findIndex((z) => z.id === 'projects');
+const block = w.city.blocks.find((b) => w.map.zoneAt((b.rect.x0 + b.rect.x1) / 2, (b.rect.y0 + b.rect.y1) / 2) === projects)!;
+me.body.x = (block.rect.x0 + block.rect.x1) / 2; me.body.y = block.rect.y0 - 4;
+tick(40);
+const bums = [...w.peds.values()].filter((p) => p.arch === BUM);
+check(bums.length > 0, `bums turn up in the projects (${bums.length} among ${w.peds.size} people)`);
+check(bums.every((b) => !b.resident && b.npcGender === 'male'), 'nobody\'s resident, all men');
+
+// 2. One with somewhere to pee goes and does it.
+for (const p of [...w.peds.values()]) if (!p.player) w.peds.delete(p.id);
+const s = pedSpawn(w, me.body.x, me.body.y, 6, 30)!;
+const bum = spawnPed(w, BUM, s.spot.x, s.spot.y, 0);
+bum.ai!.block = s.block.id;
+setTask(bum, 'wander');
+bum.spec = { ...PEDS[BUM], pees: 0.6 }; // every look round, for the test
+w.rebuildHashes?.();
+let at = -1;
+for (let k = 0; k < 30 * 20 && at < 0; k++) { tick(1 / 30); if (bum.ai!.task === 'pee' && bum.ai!.workT > 0) at = k; }
+check(at >= 0, `he walks to a wall and starts (${(at / 30).toFixed(1)} s)`);
+bum.spec = PEDS[BUM];
+const hit = w.statics.raycast(bum.body.x, bum.body.y, bum.body.x + Math.cos(bum.aim) * 2, bum.body.y + Math.sin(bum.aim) * 2, 0.8);
+check(!!hit && Math.abs(hit.t * 2 - PEE_OFF) < 0.25, `facing something solid ${hit ? (hit.t * 2).toFixed(2) : '—'} m ahead`);
+check((flagsOf(bum.id) & PF.pee) !== 0, 'the snapshot says he\'s peeing (PF.pee)');
+const there = { x: bum.body.x, y: bum.body.y };
+tick(PEE_S - 1);
+check(bum.ai!.task === 'pee' && Math.hypot(bum.body.x - there.x, bum.body.y - there.y) < 0.1, 'he stays put while he goes');
+tick(2);
+check(bum.ai!.task === 'wander' || bum.ai!.task === 'stand', `then back to ${bum.ai!.task}`);
+check((flagsOf(bum.id) & PF.pee) === 0, 'and the flag is off');
+
+// 3. A gunshot nearby breaks it off.
+bum.spec = { ...PEDS[BUM], pees: 0.6 };
+for (let k = 0; k < 30 * 20 && !(bum.ai!.task === 'pee' && bum.ai!.workT > 0); k++) tick(1 / 30);
+bum.spec = PEDS[BUM];
+const { BEHAVIOURS } = await import('../src/server/game/ai/behaviours');
+BEHAVIOURS.vagrant.noise(w, bum, bum.body.x + 5, bum.body.y, null, true);
+check(bum.ai!.task === 'flee', `a gunshot sends him running (${bum.ai!.task})`);
+
+console.log(failures ? `${failures} check(s) failed` : 'all bum checks passed');
+process.exit(failures ? 1 : 0);

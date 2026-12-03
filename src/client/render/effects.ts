@@ -2,7 +2,7 @@
 // passed in are over the ground at that point (world/terrain.ts: the hills), except a shot's z0.
 import * as THREE from 'three';
 import { WEAPONS } from '../../shared/packs';
-import { HIT } from '../../shared/protocol';
+import { HIT, PEE_OFF } from '../../shared/protocol';
 import { groundAt } from '../../shared/world/terrain';
 import { beamTexture } from './carLights';
 import { ParticleLayer } from './particles';
@@ -196,6 +196,29 @@ export class Effects {
     const w = 0.3;
     this.decals.spawn({ x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: groundAt(x1, y1) + 0.025, size: w, stretch: (len + w * 0.6) / w, rot: Math.atan2(y1 - y0, x1 - x0),
       max: 22, r: 0.04, g: 0.04, b: 0.04, a: 0.35 + 0.3 * k });
+  }
+
+  /** Someone at (x, y) facing `a` peeing on the wall PEE_OFF m ahead, for `dt` s (PF.pee; `s` the
+   *  figure's scale): a thin yellow arc from the fly to the wall, running down it, and a wet patch
+   *  spreading at its foot that dries off over a minute. */
+  pee(x: number, y: number, a: number, s: number, dt: number): void {
+    const c = Math.cos(a), sn = Math.sin(a), g = groundAt(x, y), many = (rate: number) => Math.floor(rate * dt + Math.random());
+    const fx = x + c * 0.2 * s, fy = y + sn * 0.2 * s, reach = PEE_OFF - 0.2 * s, speed = 2.2;
+    const wx = x + c * PEE_OFF * 0.96, wy = y + sn * PEE_OFF * 0.96;
+    for (let k = many(70); k > 0; k--) {
+      const u = speed * rnd(0.94, 1.06);
+      this.alpha.spawn({ x: fx, y: fy, z: g + 0.78 * s, vx: c * u, vy: sn * u, vz: rnd(0.7, 0.9), fall: 9.8,
+        size: rnd(0.05, 0.08), max: reach / u, r: 0.97, g: 0.86, b: 0.3, a: 0.9 });
+    }
+    for (let k = many(25); k > 0; k--) {
+      this.alpha.spawn({ x: wx + rnd(-0.05, 0.05), y: wy + rnd(-0.05, 0.05), z: g + 1.1, vz: -1.5, fall: 9.8, land: g + 0.03,
+        size: rnd(0.06, 0.1), max: 0.6, r: 0.9, g: 0.78, b: 0.25, a: 0.55 });
+    }
+    for (let k = many(1.5); k > 0; k--) {
+      const back = rnd(0.05, 0.4), side = rnd(-0.25, 0.25);
+      this.decals.spawn({ x: wx - c * back - sn * side, y: wy - sn * back + c * side, z: g + 0.021, size: rnd(0.35, 0.7), max: 60,
+        r: 0.3, g: 0.26, b: 0.08, a: 0.4, rot: rnd(0, 6) });
+    }
   }
 
   /** White water churned up behind a boat's stern, spreading and fading on the surface; `k` (0..1)

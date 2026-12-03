@@ -92,6 +92,16 @@ export function carrying(v: PedView): void {
   v.foreL.rotation.z = v.foreR.rotation.z = 0.75;
 }
 
+/** Peeing on a wall (PF.pee): feet apart, hips forward and shoulders back a touch, both hands down
+ *  in front at the fly. */
+export function peeing(v: PedView): void {
+  v.body.rotation.z = -0.07;
+  v.legL.rotation.set(-0.1, 0, 0.04); v.legR.rotation.set(0.1, 0, 0.04);
+  v.shinL.rotation.set(0, 0, 0); v.shinR.rotation.set(0, 0, 0);
+  v.armL.rotation.set(-0.28, 0, 0.42); v.armR.rotation.set(0.28, 0, 0.42);
+  v.foreL.rotation.z = v.foreR.rotation.z = 0.95;
+}
+
 /** Sat down (on a chair, a couch, a stool): the hips on the seat, thighs level out in front, the
  *  shins down to the floor, hands on the knees. */
 export function sitting(v: PedView): void {

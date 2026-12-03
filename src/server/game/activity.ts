@@ -11,7 +11,7 @@ const TASKS: Record<TaskName, string> = {
   wander: 'Walking', stand: 'Standing', guard: 'On guard', flee: 'Fleeing', attack: 'Fighting',
   arrest: 'Making an arrest', drive: 'Driving', pursue: 'In pursuit', respond: 'Responding to a call',
   revive: 'Treating a patient', extinguish: 'Fighting a fire', return: 'Returning to a vehicle',
-  cower: 'Taking cover', surrender: 'Surrendering', chat: 'Talking', treat: 'Lining up at a vendor', none: 'Idle',
+  cower: 'Taking cover', surrender: 'Surrendering', chat: 'Talking', treat: 'Lining up at a vendor', pee: 'Peeing on a wall', none: 'Idle',
 };
 
 /** Passing the time at a spot, posed. */
@@ -28,7 +28,7 @@ const GOING: Record<Exclude<PostPose, 'sit'>, string> = {
 const AT_POST: Record<Behaviour, string> = {
   civilian: 'Standing', gang: 'Hanging out', police: 'On duty', military: 'Standing guard', medic: 'On standby',
   firefighter: 'On standby', dealer: 'Waiting for customers', streetwalker: 'Waiting for customers', guard: 'On guard',
-  player: 'Standing',
+  player: 'Standing', vagrant: 'Loitering',
 };
 
 type Post = NonNullable<NonNullable<Ped['ai']>['post']>;

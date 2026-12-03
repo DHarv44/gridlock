@@ -38,6 +38,13 @@ export const PEDS: PedArchetype[] = [
     look: { skin: SKIN, top: ['#2d2d33', '#25324a', '#4a4a50', '#e8e2d0'], bottom: ['#1f1f22', '#25324a'], pack: ['messenger'], packChance: 0.2 } },
   { ...base, id: 'elder', name: 'Retiree', behaviour: 'civilian', faction: 'civ', walkSpeed: 1.0, runSpeed: 3.2, hp: 70,
     look: { skin: SKIN, top: ['#b8a88a', '#9aa5ad', '#8a6db0', '#d4d0c4'], bottom: ['#6b5a45', '#7a7466'], hat: ['#6b5a45', '#d4d0c4'], hatChance: 0.5 } },
+  // Bums: nobody's resident, living on the street. Worn-out layers in faded browns and greys, a
+  // beanie often, his whole life in a bag now and then; slow, broke, scared of trouble. Every so
+  // often he finds a wall (or a tree, a post) and pees on it.
+  { ...base, id: 'bum', name: 'Bum', behaviour: 'vagrant', faction: 'civ', walkSpeed: 0.9, runSpeed: 3.6, hp: 75, courage: 0.08, cash: [0, 12],
+    gender: 'male', pees: 75,
+    look: { skin: SKIN, top: ['#5a4a38', '#6b6450', '#4a4c44', '#7a5a3c', '#3e3a34', '#6e6a5e'], bottom: ['#3a3630', '#4a4236', '#2e2c28', '#55504a'],
+      hat: ['#3a3630', '#5a2a24', '#2e3a44', '#4a4c44'], hatChance: 0.55, build: 1.05, pack: ['daypack', 'frame_pack'], packChance: 0.35 } },
   { ...base, id: 'worker', name: 'Laborer', behaviour: 'civilian', faction: 'civ', courage: 0.35, hp: 120,
     loadout: [{ weapon: 'bat', chance: 0.25, ammo: 0 }],
     look: { skin: SKIN, top: ['#d9661b', '#e3b30c', '#5c7fa3'], bottom: ['#25324a', '#3a3a3a'], hat: ['#e3b30c', '#f2f2ee'], hatChance: 0.8 } },

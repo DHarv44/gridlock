@@ -23,6 +23,7 @@ import { shopCounters } from '../shopStaff';
 import { ResidentPool } from '../residentPool';
 import type { Census, Resident } from '../census';
 import { mooredBoats } from './moorings';
+import { keepDrifters } from './drifters';
 
 // Spread building occupants and walkers across ticks, including immediately after loading.
 const RESIDENT_SLICE_MS = 1.5;
@@ -174,6 +175,7 @@ export class Population {
       const pos = groundOf(this.w.pedPos(p).x, this.w.pedPos(p).y); // upstairs: the street below
       this.w.traceStep?.(pl.pid, 'Ambient pedestrians');
       this.ambientPeds(pos.x, pos.y);
+      keepDrifters(this.w, pos.x, pos.y);
       this.w.traceStep?.(pl.pid, 'Ambient traffic');
       this.traffic(pos.x, pos.y);
     }

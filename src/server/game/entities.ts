@@ -9,7 +9,7 @@ import type { Parts } from '../../shared/sim/parts';
 export interface HeldWeapon { w: number; ammo: number; clip: number; bought?: true }
 
 export type TaskName = 'wander' | 'stand' | 'flee' | 'attack' | 'arrest' | 'drive' | 'pursue' | 'respond'
-  | 'revive' | 'extinguish' | 'return' | 'cower' | 'guard' | 'surrender' | 'chat' | 'treat' | 'none';
+  | 'revive' | 'extinguish' | 'return' | 'cower' | 'guard' | 'surrender' | 'chat' | 'treat' | 'pee' | 'none';
 
 export interface DriveState {
   serviceRoads?: number[];
@@ -56,6 +56,8 @@ export interface Ai {
   enemy: number;            // ped id this ped holds a grudge against
   enemyT: number;
   workT: number;
+  /** Peeing (ai/relief.ts): the way to face, at the wall. */
+  face?: number;
 }
 
 export interface Ped {
