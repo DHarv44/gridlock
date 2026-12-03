@@ -377,17 +377,26 @@ export interface TableView {
 /** A pool or darts match (server systems/barGames.ts): the two sides (you're `you`), the stake each
  *  put in and the pot; `waiting`: you're alone at it (play a regular, or wait for a challenger);
  *  `busy`: a shot's still rolling or the regular's thinking; `over`: it's won (play again or leave). */
-export interface BarMatchView { names: [string, string]; you: number; stake: number; pot: number; waiting: boolean; busy: boolean; over: boolean; winner: number; turn: number; said: string; wins: [number, number] }
-/** The balls as [number, x, y] in metres (on the table only); `shot`: the last shot, to replay from
- *  `before` ([number, x, y, on]: exact, so the replay matches) with the cue ball struck at (vx, vy)
- *  and `spin` (games/pool.ts simulate). Moves send the cue's angle ×10000, power and spin ×1000 / ×100,
- *  where to place the cue ball in mm. */
+export interface BarMatchView { names: [string, string]; you: number; stake: number; pot: number; waiting: boolean; busy: boolean; over: boolean; winner: number; turn: number; said: string; wins: [number, number]; variant?: string;
+  /** Your knack at this game (shared/games/barSkill.ts): level, XP, the cue or darts you play with. */
+  knack?: import('./games/barSkill').Knack }
+/** The game (games/poolGames.ts), the balls as [number, x, y] in metres (on the table only); `call`:
+ *  this shot calls its pocket (the 8); `push`: nine-ball's push out ('may' this shot, 'choose' take it
+ *  or hand it back); `fouls` in a row each side. `shot`: the last shot, to replay from `before`
+ *  ([number, x, y, on]: exact, so the replay matches) with the cue ball struck at (vx, vy) with `spin`
+ *  and `side` (games/pool.ts simulate). Moves send the cue's angle ×10000, power ×1000, then k: spin
+ *  and side ×100, the pocket called (-1 none), 1 for a push out; where to place the cue ball in mm;
+ *  'take' (n 1) or hand back (n 0) after a push out. */
 export interface PoolView {
+  kind: '8ball' | '9ball';
   balls: [number, number, number][];
   groups: ['solids' | 'stripes' | null, 'solids' | 'stripes' | null];
   hand: '' | 'anywhere' | 'kitchen';
   breakShot: boolean;
-  shot: { id: number; before: [number, number, number, number][]; vx: number; vy: number; spin: number } | null;
+  call: boolean;
+  push: '' | 'may' | 'choose';
+  fouls: [number, number];
+  shot: { id: number; before: [number, number, number, number][]; vx: number; vy: number; spin: number; side: number } | null;
 }
 /** What each has left, this turn's darts [x mm, y mm (up the board), label], the score the turn
  *  started on. A throw sends where you let go, in mm. */

@@ -272,6 +272,8 @@ export interface Player {
   /** Quantized entity rows from this player's last snapshot, keyed by entity id. */
   sent: Map<number, number[]>;
   snapCount: number;
+  /** XP at the bar games, by game (shared/games/barSkill.ts; saved with the character). */
+  skills: Record<string, number>;
   respect: Record<string, number>;
   /** Callers who've introduced themselves (packs/calls.ts; saved with the character). */
   met: Set<string>;

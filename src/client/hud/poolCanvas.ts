@@ -1,67 +1,84 @@
 // The pool table on the table screen (hud/barTables.ts builds the rest): the table from above, drawn on
-// its own canvas every frame. Each shot the server sends is replayed from the balls it started with
-// (games/pool.ts simulate: the same shot, to the bit), smoothly between its frames. Your shot: the cue
-// in your hand (poolInput.ts: mouse), or A / D to turn it (Shift faster), W / S for power and Shoot
-// (keys, the pad); the guide shows the first ball you'll hit and where it goes. Ball in hand: the cue
-// ball follows the pointer, press to put it down.
-import { type Ball, HEAD_X, FOOT_X, L, MAX_SPEED, placeable, POCKETS, R, rack, simulate, W } from '../../shared/games/pool';
+// its own canvas every frame (poolHud.ts the things round it, poolGuide.ts the guide). Each shot the
+// server sends is replayed from the balls it started with (games/pool.ts simulate: the same shot, to the
+// bit), smoothly between its frames. Your shot: the cue in your hand (poolInput.ts: mouse), or A / D to
+// turn it (Shift faster), W / S for power and Shoot (keys, the pad); the cue ball's face on the right
+// for english, follow and draw. Ball in hand: drag the cue ball where you want it. Shooting the 8: the
+// pocket it's headed for is called (click another pocket to call that).
+import { HEAD_X, FOOT_X, L, MAX_SPEED, type Ball, placeable, POCKETS, R, rack, simulate, W } from '../../shared/games/pool';
 import { barSound, barSoundsReady } from './barSound';
 import type { BarMatchView, PoolView } from '../../shared/protocol';
+import { aimedPocket, drawTrace, trace } from './poolGuide';
+import { colourOf, COLOURS, drawCall, drawPull, drawSpin, drawTop, layout, type Layout } from './poolHud';
 import { bindPool, PULL_MAX, stroke, STROKE_MS, strokeTick } from './poolInput';
 import type { TableSend } from './tableFelt';
 
 export const POOL_FELT = '<canvas class="bar-canvas" data-bar="pool"></canvas>';
-const COLOURS = ['#f4f1e8', '#e8b812', '#1f4fb5', '#c8261f', '#5b2a86', '#e46a12', '#1d7a3a', '#7a1f1f', '#151515'];
-const colourOf = (n: number) => COLOURS[n > 8 ? n - 8 : n];
 
 /** What you've set up but not shot yet, and the replay in progress. */
 export const poolUi = {
-  aim: 0, power: 0.55, spin: 0, placing: false, again: false, stake: 0,
+  aim: 0, power: 0.55, spin: 0, side: 0, again: false, stake: 0, game: '8ball' as PoolView['kind'],
   v: null as PoolView | null, bar: null as BarMatchView | null, send: null as TableSend | null,
   seen: -1, frames: [] as [number, number, number][][], replayAt: 0,
   pointer: null as { x: number; y: number } | null, held: new Set<string>(),
   /** The aim's held where it is (the pointer doesn't move it); how far the cue's drawn back (0..1);
    *  the stroke coming through; the shot sent and not back yet (since when). */
   locked: false, pull: 0, stroke: null as { at: number; from: number } | null, pending: false, pendingAt: 0,
+  /** Ball in hand: the cue ball being dragged (table metres). The pocket called for the 8 (-1 none),
+   *  and whether you picked it (else it follows the aim); this shot's a push out. */
+  drag: null as { x: number; y: number } | null, call: -1, callSet: false, push: false,
   /** The replay's knocks still to be heard (sim seconds); when your own cue was heard. */
   knocks: [] as { kind: 'ball' | 'pocket' | 'break'; speed: number; t: number }[], cueAt: 0,
+  lay: null as Layout | null,
 };
 const RACKED: Ball[] = rack(() => 0.5);
 
 /** The latest view (each time the screen's built): a new shot starts its replay. */
 export function poolSync(v: PoolView | undefined, bar: BarMatchView, send: TableSend): void {
+  const was = poolUi.v;
   poolUi.v = v ?? null; poolUi.bar = bar; poolUi.send = send;
   const shot = v?.shot;
   if (shot && shot.id !== poolUi.seen) {
     poolUi.seen = shot.id;
     poolUi.pending = false;
-    if (bar.busy) {
-      const balls: Ball[] = shot.before.map(([n, x, y, on]) => ({ n, x, y, on: !!on }));
-      const frames: [number, number, number][][] = [], knocks: typeof poolUi.knocks = [];
-      simulate(balls, { vx: shot.vx, vy: shot.vy, spin: shot.spin }, () => frames.push(balls.filter((b) => b.on).map((b) => [b.n, b.x, b.y])),
-        (kind, speed, t) => { if (kind !== 'rail') knocks.push({ kind, speed, t }); });
-      poolUi.frames = frames; poolUi.replayAt = performance.now();
-      // The break: a full rack hit hard sounds as one crack, not a run of clacks.
-      if (shot.before.filter((b) => b[3]).length >= 16 && Math.hypot(shot.vx, shot.vy) > 3) {
-        const first = knocks.findIndex((k) => k.kind === 'ball');
-        if (first >= 0) poolUi.knocks = [{ ...knocks[first], kind: 'break' }, ...knocks.filter((k, i) => i !== first && (k.kind !== 'ball' || k.t > knocks[first].t + 0.4))];
-        else poolUi.knocks = knocks;
-      } else poolUi.knocks = knocks;
-      // The cue on the ball (yours was heard as you struck).
-      if (performance.now() - poolUi.cueAt > 2500) barSound('cue', Math.hypot(shot.vx, shot.vy) / MAX_SPEED + 0.2);
-      poolUi.cueAt = 0;
-    }
+    poolUi.callSet = false; poolUi.push = false;
+    if (bar.busy) replay(shot);
   }
-  if (!v?.hand || bar.turn !== bar.you) poolUi.placing = false;
+  if (!v?.hand || bar.turn !== bar.you) poolUi.drag = null;
+  if (!v?.call || (was && was.call !== v.call)) poolUi.callSet = false;
+  if (v?.push !== 'may') poolUi.push = false;
   start();
+}
+
+function replay(shot: NonNullable<PoolView['shot']>): void {
+  const balls: Ball[] = shot.before.map(([n, x, y, on]) => ({ n, x, y, on: !!on }));
+  const frames: [number, number, number][][] = [], knocks: typeof poolUi.knocks = [];
+  simulate(balls, { vx: shot.vx, vy: shot.vy, spin: shot.spin, side: shot.side ?? 0 }, () => frames.push(balls.filter((b) => b.on).map((b) => [b.n, b.x, b.y])),
+    (kind, speed, t) => { if (kind !== 'rail') knocks.push({ kind, speed, t }); });
+  poolUi.frames = frames; poolUi.replayAt = performance.now();
+  // The break: a full rack hit hard sounds as one crack, not a run of clacks.
+  if (shot.before.filter((b) => b[3]).length >= 10 && Math.hypot(shot.vx, shot.vy) > 3) {
+    const first = knocks.findIndex((k) => k.kind === 'ball');
+    if (first >= 0) poolUi.knocks = [{ ...knocks[first], kind: 'break' }, ...knocks.filter((k, i) => i !== first && (k.kind !== 'ball' || k.t > knocks[first].t + 0.4))];
+    else poolUi.knocks = knocks;
+  } else poolUi.knocks = knocks;
+  // The cue on the ball (yours was heard as you struck).
+  if (performance.now() - poolUi.cueAt > 2500) barSound('cue', Math.hypot(shot.vx, shot.vy) / MAX_SPEED + 0.2);
+  poolUi.cueAt = 0;
 }
 
 /** Before you sit down: the table racked. */
 export function poolIdle(): void { poolUi.v = null; poolUi.bar = null; poolUi.frames = []; start(); }
 
-export const myShot = () => { const b = poolUi.bar; return !!b && !!poolUi.v && !b.waiting && !b.over && !b.busy && b.turn === b.you && !replaying(); };
+export const myTurn = () => { const b = poolUi.bar; return !!b && !!poolUi.v && !b.waiting && !b.over && !b.busy && b.turn === b.you && !replaying(); };
+export const myShot = () => myTurn() && poolUi.v!.push !== 'choose';
 export const replaying = () => (performance.now() - poolUi.replayAt) / (1000 / 30) < poolUi.frames.length;
 export const cueBall = () => poolUi.v?.balls.find((b) => b[0] === 0);
+/** The balls as they lie (the cue ball where you're dragging it). */
+export const ballsNow = (): [number, number, number][] => {
+  const v = poolUi.v, d = poolUi.drag;
+  return v ? v.balls.map((b) => (b[0] === 0 && d ? [0, d.x, d.y] : b)) : RACKED.map((b) => [b.n, b.x, b.y]);
+};
 
 /** Shoot (the button, Space): the cue comes through at the power set. */
 export function shoot(): void { stroke(poolUi.power); }
@@ -81,6 +98,7 @@ const keyUp = (e: KeyboardEvent) => { poolUi.held.delete(e.code); if (e.key === 
 function frame(): void {
   const c = document.querySelector<HTMLCanvasElement>('canvas.bar-canvas[data-bar="pool"]');
   if (!c) { running = false; poolUi.held.clear(); window.removeEventListener('keydown', keyDown, true); window.removeEventListener('keyup', keyUp, true); return; }
+  poolUi.lay = layout(c);
   if (!c.dataset.bound) bindPool(c, (e) => toTable(c, e));
   strokeTick();
   hear();
@@ -92,7 +110,7 @@ function frame(): void {
   if (poolUi.held.has('KeyD')) { poolUi.aim += 0.002 * fast; poolUi.locked = true; }
   if (poolUi.held.has('KeyW')) poolUi.power = Math.min(1, poolUi.power + 0.006);
   if (poolUi.held.has('KeyS')) poolUi.power = Math.max(0.03, poolUi.power - 0.006);
-  draw(c);
+  draw(c, poolUi.lay);
   requestAnimationFrame(frame);
 }
 
@@ -110,72 +128,57 @@ function hear(): void {
   }
 }
 
-/** The canvas's scale and middle: metres to pixels. */
-function view(c: HTMLCanvasElement) {
-  const dpr = window.devicePixelRatio || 1, cw = c.clientWidth * dpr, ch = c.clientHeight * dpr;
-  if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
-  const s = Math.min(cw / (L + 0.5), (ch - 40 * dpr) / (W + 0.5));
-  return { s, ox: cw / 2, oy: ch / 2 + 16 * dpr, dpr };
-}
 function toTable(c: HTMLCanvasElement, e: PointerEvent) {
-  const { s, ox, oy, dpr } = view(c), r = c.getBoundingClientRect();
-  return { x: ((e.clientX - r.left) * dpr - ox) / s, y: ((e.clientY - r.top) * dpr - oy) / s };
+  const { s, ox, oy, dpr } = poolUi.lay ?? layout(c), r = c.getBoundingClientRect();
+  return { x: ((e.clientX - r.left) * dpr - ox) / s, y: ((e.clientY - r.top) * dpr - oy) / s, px: (e.clientX - r.left) * dpr, py: (e.clientY - r.top) * dpr };
 }
 
-function draw(c: HTMLCanvasElement): void {
+function draw(c: HTMLCanvasElement, l: Layout): void {
   const g = c.getContext('2d')!;
-  const { s, ox, oy, dpr } = view(c);
+  const { s, ox, oy, dpr } = l;
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, c.width, c.height);
   g.setTransform(s, 0, 0, s, ox, oy);
   // Rails, cushions, cloth, pockets, the head string and the foot spot.
   const rail = 0.16;
   g.fillStyle = '#4a2c18'; round(g, -L / 2 - rail, -W / 2 - rail, L + 2 * rail, W + 2 * rail, 0.06); g.fill();
-  g.fillStyle = '#17496d'; g.fillRect(-L / 2 - 0.04, -W / 2 - 0.04, L + 0.08, W + 0.08);
-  g.fillStyle = '#1f5d8a'; g.fillRect(-L / 2, -W / 2, L, W);
+  g.fillStyle = '#145a2c'; g.fillRect(-L / 2 - 0.04, -W / 2 - 0.04, L + 0.08, W + 0.08);
+  g.fillStyle = '#1c7038'; g.fillRect(-L / 2, -W / 2, L, W);
   g.fillStyle = '#e8dcc0';
   for (let k = 1; k < 8; k++) if (k !== 4) for (const y of [-W / 2 - rail * 0.55, W / 2 + rail * 0.55]) dot(g, -L / 2 + (L * k) / 8, y, 0.008);
   for (let k = 1; k < 4; k++) for (const x of [-L / 2 - rail * 0.55, L / 2 + rail * 0.55]) dot(g, x, -W / 2 + (W * k) / 4, 0.008);
   g.fillStyle = '#060606';
   for (const p of POCKETS) dot(g, p.x, p.y, p.r * 0.95);
+  const v = poolUi.v, mine = myShot();
+  // Behind the line: shaded while that's where the cue ball has to go.
+  if (mine && v?.hand === 'kitchen') { g.fillStyle = 'rgba(255,255,255,0.06)'; g.fillRect(-L / 2, -W / 2, HEAD_X + L / 2, W); }
   g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = 0.004;
   g.beginPath(); g.moveTo(HEAD_X, -W / 2); g.lineTo(HEAD_X, W / 2); g.stroke();
   g.fillStyle = 'rgba(255,255,255,0.25)'; dot(g, FOOT_X, 0, 0.006);
-  // The balls: the replay, or where they lie.
-  const balls: [number, number, number][] = replaying() ? replayed() : poolUi.v ? poolUi.v.balls : RACKED.map((b) => [b.n, b.x, b.y]);
-  if (myShot() && !poolUi.placing && !poolUi.pending) guide(g, balls);
-  for (const [n, x, y] of balls) {
-    if (n === 0 && myShot() && poolUi.placing) continue;
-    ball(g, n, x, y, s);
+  // The balls: the replay, or where they lie (the cue ball where you're dragging it).
+  const balls = replaying() ? replayed() : ballsNow();
+  const k = poolUi.bar?.knack;
+  if (mine && !poolUi.drag && !poolUi.pending) {
+    const t = trace(balls, poolUi.aim, poolUi.power, poolUi.spin, poolUi.side, k);
+    if (t) {
+      drawTrace(g, t, poolUi.locked);
+      const eight = balls.find((b) => b[0] === 8);
+      if (v?.call && !poolUi.callSet && t.hit === 8 && t.ghost && eight) poolUi.call = aimedPocket(t.ghost, [eight[1], eight[2]]);
+      cue(g, balls);
+    }
   }
-  if (myShot() && poolUi.placing && poolUi.pointer) {
-    const p = poolUi.pointer, ok = placeable(balls.map(([n, x, y]) => ({ n, x, y, on: true })), p.x, p.y, poolUi.v!.hand === 'kitchen');
-    g.globalAlpha = ok ? 0.85 : 0.4; ball(g, 0, p.x, p.y, s); g.globalAlpha = 1;
-    if (!ok) { g.strokeStyle = '#ff5a4f'; g.lineWidth = 0.004; g.beginPath(); g.arc(p.x, p.y, R + 0.006, 0, Math.PI * 2); g.stroke(); }
+  if (mine && v?.call && poolUi.call >= 0) drawCall(g, poolUi.call);
+  for (const [n, x, y] of balls) ball(g, n, x, y, s);
+  if (mine && poolUi.drag) {
+    const d = poolUi.drag, ok = placeable(balls.map(([n, x, y]) => ({ n, x, y, on: true })), d.x, d.y, v!.hand === 'kitchen');
+    if (!ok) { g.strokeStyle = '#ff5a4f'; g.lineWidth = 0.004; g.beginPath(); g.arc(d.x, d.y, R + 0.006, 0, Math.PI * 2); g.stroke(); }
   }
-  // Who's who along the top: names, their kind of ball, whose shot; what just happened.
-  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // Round the table: the spin ball, the names and balls to pot, the cue drawn back.
   const b = poolUi.bar, w = c.width / dpr;
   if (!b) return;
-  // Drawing the cue back: how hard it'll go, under the table.
-  const drawn = poolUi.stroke ? poolUi.stroke.from : poolUi.pull;
-  if (drawn > 0) {
-    const bw = 220, bx = (w - bw) / 2, by = c.height / dpr - 18;
-    g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(bx - 2, by - 2, bw + 4, 10);
-    g.fillStyle = drawn > 0.85 ? '#ff7a4f' : '#ffd34f'; g.fillRect(bx, by, bw * drawn, 6);
-    g.font = '600 12px system-ui, sans-serif'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillStyle = 'rgba(255,255,255,0.9)';
-    g.fillText(`${Math.round(drawn * 100)}%`, bx - 8, by + 3);
-  }
-  g.font = '600 14px system-ui, sans-serif'; g.textBaseline = 'top';
-  const groups = poolUi.v?.groups ?? [null, null];
-  [0, 1].forEach((i) => {
-    const label = `${b.names[i]}${groups[i] ? ` · ${groups[i]}` : ''}${b.wins[0] + b.wins[1] ? ` · ${b.wins[i]}` : ''}`;
-    g.fillStyle = !b.waiting && !b.over && b.turn === i ? '#ffd34f' : 'rgba(255,255,255,0.75)';
-    g.textAlign = i ? 'right' : 'left';
-    g.fillText(`${!b.waiting && !b.over && b.turn === i ? '● ' : ''}${label}`, i ? w - 12 : 12, 8);
-  });
-  g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,0.9)'; g.font = '13px system-ui, sans-serif';
-  g.fillText(b.waiting ? 'Waiting for a challenger' : replaying() ? '' : b.said, w / 2, 9);
+  drawSpin(g, l, poolUi.spin, poolUi.side, k);
+  drawTop(g, w, b, v, b.waiting ? 'Waiting for a challenger' : replaying() ? '' : b.said, (x, y, n, r) => ballPx(g, x, y, n, r));
+  drawPull(g, w, c.height / dpr, poolUi.stroke ? poolUi.stroke.from : poolUi.pull);
 }
 
 /** The replay now: between the two frames either side of this moment (a ball gone into a pocket
@@ -187,43 +190,20 @@ function replayed(): [number, number, number][] {
   return a.map(([n, x, y]) => { const q = b.find((o) => o[0] === n); return q ? [n, x + (q[1] - x) * f, y + (q[2] - y) * f] : [n, x, y]; });
 }
 
-/** The cue along the aim, drawn back as far as you've pulled it (coming through on the stroke); the line to the first ball it'll meet, the ghost
- *  ball where they touch, and the way that ball goes. */
-function guide(g: CanvasRenderingContext2D, balls: [number, number, number][]): void {
-  const cue = balls.find((b) => b[0] === 0);
-  if (!cue) return;
+/** The cue stick along the aim, drawn back as far as you've pulled it (coming through on the stroke). */
+function cue(g: CanvasRenderingContext2D, balls: [number, number, number][]): void {
+  const c = balls.find((b) => b[0] === 0);
+  if (!c) return;
   const dx = Math.cos(poolUi.aim), dy = Math.sin(poolUi.aim);
-  let t = 4, hit: [number, number, number] | null = null;
-  for (const b of balls) {
-    if (b[0] === 0) continue;
-    const fx = b[1] - cue[1], fy = b[2] - cue[2], along = fx * dx + fy * dy;
-    if (along <= 0) continue;
-    const off2 = fx * fx + fy * fy - along * along, rr = 4 * R * R;
-    if (off2 > rr) continue;
-    const d = along - Math.sqrt(rr - off2);
-    if (d < t) { t = d; hit = b; }
-  }
-  // Or the cushion it reaches first.
-  const wall = Math.min(dx ? ((dx > 0 ? L / 2 - R : -L / 2 + R) - cue[1]) / dx : 9, dy ? ((dy > 0 ? W / 2 - R : -W / 2 + R) - cue[2]) / dy : 9);
-  if (!hit) t = Math.min(t, wall);
-  const gx = cue[1] + dx * t, gy = cue[2] + dy * t;
-  // Held where it is: a solid line; following the pointer: dashed.
-  g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 0.003; g.setLineDash(poolUi.locked ? [] : [0.015, 0.012]);
-  g.beginPath(); g.moveTo(cue[1], cue[2]); g.lineTo(gx, gy); g.stroke(); g.setLineDash([]);
-  g.beginPath(); g.arc(gx, gy, R, 0, Math.PI * 2); g.stroke();
-  if (hit) {
-    const nx = hit[1] - gx, ny = hit[2] - gy, n = Math.hypot(nx, ny) || 1;
-    g.strokeStyle = 'rgba(255,211,79,0.7)';
-    g.beginPath(); g.moveTo(hit[1], hit[2]); g.lineTo(hit[1] + (nx / n) * 0.25, hit[2] + (ny / n) * 0.25); g.stroke();
-  }
-  // The cue stick.
+  // Struck off centre: the tip sits a little to that side.
+  const ox = -dy * poolUi.side * R * 0.6, oy = dx * poolUi.side * R * 0.6;
   const s = poolUi.stroke;
   const drawn = s ? s.from * (1 - Math.min(1, (performance.now() - s.at) / STROKE_MS)) : poolUi.pull;
-  const back = R + (s ? 0.003 : 0.025) + drawn * PULL_MAX;
+  const back = R + (s ? 0.003 : 0.025) + drawn * PULL_MAX, x = c[1] + ox, y = c[2] + oy;
   g.strokeStyle = '#d8b27a'; g.lineWidth = 0.014; g.lineCap = 'round';
-  g.beginPath(); g.moveTo(cue[1] - dx * back, cue[2] - dy * back); g.lineTo(cue[1] - dx * (back + 1.1), cue[2] - dy * (back + 1.1)); g.stroke();
+  g.beginPath(); g.moveTo(x - dx * back, y - dy * back); g.lineTo(x - dx * (back + 1.1), y - dy * (back + 1.1)); g.stroke();
   g.strokeStyle = '#2a6fb5'; g.lineWidth = 0.012;
-  g.beginPath(); g.moveTo(cue[1] - dx * back, cue[2] - dy * back); g.lineTo(cue[1] - dx * (back + 0.012), cue[2] - dy * (back + 0.012)); g.stroke();
+  g.beginPath(); g.moveTo(x - dx * back, y - dy * back); g.lineTo(x - dx * (back + 0.012), y - dy * (back + 0.012)); g.stroke();
   g.lineCap = 'butt';
 }
 
@@ -243,6 +223,10 @@ function ball(g: CanvasRenderingContext2D, n: number, x: number, y: number, s: n
   // A highlight, and a dark edge.
   g.fillStyle = 'rgba(255,255,255,0.35)'; dot(g, x - R * 0.35, y - R * 0.35, R * 0.22);
   g.strokeStyle = 'rgba(0,0,0,0.45)'; g.lineWidth = R * 0.08; g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.stroke();
+}
+/** A ball in screen pixels (r px), for the rows along the top. */
+function ballPx(g: CanvasRenderingContext2D, x: number, y: number, n: number, r: number): void {
+  g.save(); g.translate(x, y); g.scale(r / R, r / R); ball(g, n, 0, 0, 1000); g.restore();
 }
 
 function dot(g: CanvasRenderingContext2D, x: number, y: number, r: number): void { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }

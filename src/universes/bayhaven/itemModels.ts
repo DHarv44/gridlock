@@ -50,4 +50,18 @@ export const ITEM_MODELS: Record<string, WeaponPart[]> = {
     B(-0.21, -0.16, -0.18, 0.08, 0.1, '#4b5236'), B(0.16, 0.21, -0.18, 0.08, 0.1, '#4b5236'), ...[-0.12, -0.04, 0.04, 0.12].map((y) => B(-0.13, 0.13, y, y + 0.012, 0.162, 'black'))],
   frame_pack: [B(-0.18, 0.18, -0.36, 0.3, 0.18, '#2f5a46'), L(-0.21, 0.21, 0.36, 0.08, '#a3462b'), L(-0.2, 0.2, -0.42, 0.07, '#d9c9a0'), B(-0.13, 0.13, -0.3, -0.04, 0.19, '#284c3b', 0.0),
     B(-0.2, -0.18, -0.46, 0.44, 0.04, 'steel', -0.09), B(0.18, 0.2, -0.46, 0.44, 0.04, 'steel', -0.09), B(-0.18, 0.18, 0.05, 0.065, 0.182, 'black')],
+  // Cues (butt, wrap, shaft, ferrule, tip) and darts (three: point, barrel, shaft, flight).
+  cue_maple: cue('wood', 'black', '#e8d8b0'),
+  cue_inlaid: [...cue('#4a2216', '#1c1c1c', '#ecdcb4'), ...[-0.66, -0.25, -0.12].map((x) => L(x, x + 0.012, 0, 0.0158, 'brass'))],
+  cue_carbon: cue('#15171a', '#2e3238', '#202326'),
+  darts_brass: darts('brass', '#c0262a'),
+  darts_tungsten: darts('steel', '#1f4fb5'),
+  darts_pro: darts('chrome', '#141414'),
 };
+
+function cue(butt: WeaponMat, wrap: WeaponMat, shaft: WeaponMat): WeaponPart[] {
+  return [L(-0.72, -0.04, 0, 0.015, butt), L(-0.56, -0.3, 0, 0.0156, wrap), L(-0.04, 0.7, 0, 0.0068, shaft), L(0.7, 0.722, 0, 0.0068, '#f4f2ea'), L(0.722, 0.73, 0, 0.0062, '#2a6fb5')];
+}
+function darts(barrel: WeaponMat, flight: WeaponMat): WeaponPart[] {
+  return [-0.03, 0, 0.03].flatMap((x) => [U(x, -0.1, -0.07, 0.0015, 'steel'), U(x, -0.07, -0.02, 0.0045, barrel), U(x, -0.02, 0.04, 0.0025, 'black'), B(x - 0.012, x + 0.012, 0.03, 0.08, 0.002, flight)]);
+}

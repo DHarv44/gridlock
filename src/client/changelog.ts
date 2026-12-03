@@ -4,6 +4,16 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 91, date: '2026-12-03', title: 'Pool done properly, and darts by feel', items: [
+    'Pool tables play 8-ball or 9-ball: pick the game when you sit down.',
+    '8-ball follows the real rules: a legal break, an open table after it, ball in hand behind the line after a break scratch, and calling the pocket for the 8. Sink the 8 in another pocket and you lose.',
+    '9-ball: hit the lowest ball first; the 9 on any legal shot wins, the break included. Push out after the break, and three fouls in a row lose the game.',
+    'English: click or drag on the cue ball to the right of the table to strike it high, low, left or right. Side spin changes how the ball comes off the cushions.',
+    'Ball in hand: grab the cue ball and drag it where you want it.',
+    'The guide traces your actual shot: power, spin and english included. As your pool level rises it reads further, showing both balls\' paths after the hit and off the cushions, and you can put more spin on.',
+    'Darts: hold right-click to aim. Hold left-click and a power meter runs up and down; let go to throw. Too soft drops low, too hard flies high. Higher darts levels steady your hand and slow the meter.',
+    'Pool and darts each have their own level, earned by playing. Pawn shops sell cues and darts that count as extra levels: better cues also allow more spin, better darts sway less.',
+  ] },
   { id: 90, date: '2026-12-03', title: 'One Benny', items: [
     'Benny from Swiftbox is the only Benny now. The old Benny Lutz no longer rings newcomers or nudges you towards payphone work.',
     'The Swiftbox shift marker stays at the depot when the next story mission is waiting there too: it stands a few steps beside it.',

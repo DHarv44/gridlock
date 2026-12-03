@@ -2,12 +2,16 @@
 // barPlay.ts; world/barLayout.ts): the table's physics keep the balls on it and apart; a straight
 // pot drops; eight-ball's fouls and win; two regulars play a game out, the better one winning most;
 // darts score and bust; Bayhaven's bars have pool tables and dartboards; you play a regular for
-// money; two players play each other, and walking out forfeits the pot. `npx tsx scripts/bar-games.ts`
+// money; two players play each other, and walking out forfeits the pot. The rules of eight-ball and
+// nine-ball in detail, and english: scripts/pool-rules.ts. `npx tsx scripts/bar-games.ts`
 export {};
 process.env.GRIDLOCK_DATA = 'data-smoke/bar-games';
 const { simulate, strike, rack, L, W, R, POCKETS, HEAD_X } = await import('../src/shared/games/pool');
-const { newEightBall, afterShot } = await import('../src/shared/games/poolRules');
+const { newPoolGame } = await import('../src/shared/games/poolRules');
+const { POOL_RULES } = await import('../src/shared/games/poolGames');
 const { aiShot, aiPlace } = await import('../src/shared/games/poolAi');
+const EIGHT = POOL_RULES['8ball'];
+const shotEv = (first: number, potted: number[]) => ({ first, potted, pockets: potted.map(() => 5), railAfter: true, railed: [], cueReach: 0, time: 1 });
 const { hitAt, aimFor, newDarts, throwDart, nextTurn, target, turnDone } = await import('../src/shared/games/darts');
 const { Rng } = await import('../src/shared/rng');
 
@@ -40,13 +44,13 @@ const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAI
 }
 // Rules: a scratch is ball in hand for the other; the 8 early loses.
 {
-  const s = newEightBall([{ n: 0, x: HEAD_X, y: 0, on: true }, { n: 1, x: 0, y: 0, on: true }, { n: 8, x: 0.3, y: 0, on: true }], 0);
+  const s = newPoolGame('8ball', [{ n: 0, x: HEAD_X, y: 0, on: true }, { n: 1, x: 0, y: 0, on: true }, { n: 8, x: 0.3, y: 0, on: true }], 0);
   s.breakShot = false; s.hand = ''; s.groups = ['solids', 'stripes'];
   s.balls[0].on = false;
-  afterShot(s, { first: 1, potted: [0], railAfter: true, time: 1 }, ['A', 'B']);
+  EIGHT.afterShot(s, shotEv(1, [0]), ['A', 'B']);
   check(s.turn === 1 && (s.hand as string) === 'anywhere' && s.balls[0].on, `a scratch: ${s.said}`);
   s.balls[2].on = false;
-  afterShot(s, { first: 1, potted: [8], railAfter: true, time: 1 }, ['A', 'B']);
+  EIGHT.afterShot(s, shotEv(1, [8]), ['A', 'B']);
   check(s.winner === 0, `the 8 down early loses: ${s.said}`);
 }
 // Two regulars play games out; the hustler beats the beginner most of the time.
@@ -55,13 +59,14 @@ const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAI
   const games = 12;
   for (let g = 0; g < games; g++) {
     const rng = new Rng(100 + g), rand = () => rng.next();
-    const s = newEightBall(rack(rand), g % 2);
+    const s = newPoolGame('8ball', rack(rand), g % 2);
     const skill = [0.95, 0.15];
     let k = 0;
     for (; k < 300 && s.winner < 0; k++) {
-      if (s.hand) { const at = aiPlace(s, rand), cue = s.balls.find((b) => b.n === 0)!; cue.x = at.x; cue.y = at.y; cue.on = true; s.hand = ''; }
+      if (s.hand) { const at = aiPlace(s, rand), cue = s.balls.find((b) => b.n === 0)!; cue.x = at.x; cue.y = at.y; cue.on = true; }
       const p = aiShot(s, skill[s.turn], rand);
-      afterShot(s, simulate(s.balls, strike(p.angle, p.power, p.spin)), ['H', 'B']);
+      EIGHT.afterShot(s, simulate(s.balls, strike(p.angle, p.power, p.spin, p.side)), ['H', 'B'], { pocket: p.pocket });
+      if (s.rerack) { s.balls = rack(rand); s.rerack = false; }
     }
     shots += k;
     if (s.winner < 0) unfinished++;
@@ -123,24 +128,26 @@ const tick = (n: number) => { for (let i = 0; i < n; i++) { stand(a, spot.x, spo
 // Against a regular: the human side shoots with the regulars' own aim until someone wins.
 a.pl.cash = 1000; a.pl.bank = 0;
 stand(a, spot.x, spot.y); stand(b, 0, 0);
-send(a, { op: 'sit', table: table.id, n: 50 });
+send(a, { op: 'sit', table: table.id, n: 50, s: '9ball' });
 room.tick();
-check(a.view()?.bar?.waiting === true, 'sitting down at a pool table: waiting for a game');
+check(a.view()?.bar?.waiting === true && a.view()?.bar?.variant === '9-Ball', `sitting down at a pool table for ${a.view()?.bar?.variant}: waiting for a game`);
 send(a, { op: 'regular' });
 const rand = () => Math.random();
-let guard = 0;
+let guard = 0, took = 0;
 while (!a.view()?.bar?.over && guard++ < 40000) {
   const v = a.view();
   room.tick(); stand(a, spot.x, spot.y);
   if (!v?.bar || v.bar.busy || v.bar.turn !== v.bar.you || !v.pool) continue;
-  const s = newEightBall(v.pool.balls.map(([n, x, y]) => ({ n, x, y, on: true })), v.bar.you);
-  s.groups = [...v.pool.groups]; s.hand = v.pool.hand; s.breakShot = v.pool.breakShot;
+  if (v.pool.push === 'choose') { send(a, { op: 'take', n: 1 }); took++; continue; }
+  const s = newPoolGame(v.pool.kind, v.pool.balls.map(([n, x, y]) => ({ n, x, y, on: true })), v.bar.you);
+  Object.assign(s, { groups: [...v.pool.groups], hand: v.pool.hand, breakShot: v.pool.breakShot, push: v.pool.push, fouls: [...v.pool.fouls] });
   if (s.hand) { const at = aiPlace(s, rand); send(a, { op: 'place', n: Math.round(at.x * 1000), m: Math.round(at.y * 1000) }); room.tick(); s.balls.find((q) => q.n === 0)!.x = at.x; s.balls.find((q) => q.n === 0)!.y = at.y; }
   const p = aiShot(s, 0.9, rand);
-  send(a, { op: 'shot', n: Math.round(p.angle * 10000), m: Math.round(p.power * 1000), k: [Math.round(p.spin * 100)] });
+  send(a, { op: 'shot', n: Math.round(p.angle * 10000), m: Math.round(p.power * 1000), k: [Math.round(p.spin * 100), Math.round(p.side * 100), v.pool.call ? p.pocket ?? -1 : -1] });
 }
 const end = a.view()?.bar;
-check(!!end?.over && (end.winner === 0 ? a.pl.cash === 1050 : a.pl.cash === 950), `a game with ${end?.names[1]}: ${end?.winner === end?.you ? 'won' : 'lost'}, cash 1000 → ${a.pl.cash}`);
+check(!!end?.over && (end.winner === 0 ? a.pl.cash === 1050 : a.pl.cash === 950), `a game of 9-ball with ${end?.names[1]}: ${end?.winner === end?.you ? 'won' : 'lost'}, cash 1000 → ${a.pl.cash}${took ? `, took ${took} push out(s)` : ''}`);
+check((a.pl.skills.pool ?? 0) >= 5 && a.view()?.bar?.knack?.xp === a.pl.skills.pool, `pool XP from the game: ${a.pl.skills.pool} (the screen shows level ${a.view()?.bar?.knack?.level})`);
 send(a, { op: 'leave' }); room.tick();
 check(a.view() === null,'leaving the table closes it');
 

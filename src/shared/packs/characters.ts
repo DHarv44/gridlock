@@ -88,6 +88,8 @@ export interface CharacterProgress {
   deaths: number;
   /** Experience: the level it makes is shared/levels.ts levelOf. */
   xp?: number;
+  /** XP at pool and darts (shared/games/barSkill.ts). */
+  skills?: Record<string, number>;
   respect: Record<string, number>;
   /** Callers (packs/calls.ts) who've introduced themselves: their first call isn't repeated. */
   met?: string[];

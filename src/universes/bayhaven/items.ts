@@ -11,6 +11,7 @@ const CELLS: Record<string, [number, number]> = {
   burger: [2, 1], medkit: [2, 2], toolkit: [3, 2], crowbar: [3, 1], laptop: [3, 2], camera: [2, 1], jewellery: [2, 1], goldbar: [2, 1],
   chest_rig: [2, 2], tac_vest: [3, 3], daypack: [3, 3], duffel: [4, 2], hiking_pack: [4, 4],
   schoolbag: [2, 3], messenger: [3, 2], assault_pack: [3, 4], frame_pack: [4, 5],
+  cue_maple: [4, 1], cue_inlaid: [4, 1], cue_carbon: [4, 1],
 };
 
 /** Each item picks up its picture and space by id. */
@@ -59,4 +60,12 @@ export const ITEMS: ItemSpec[] = ([
   { id: 'messenger', name: 'Messenger bag', weight: 0.7, container: { wear: 'backpack', grids: [[5, 3]] }, sold: ['verb:pawnshop'], price: 90, value: 25, found: { trunk: 1, body: 1 } },
   { id: 'assault_pack', name: 'Assault pack', weight: 1.4, container: { wear: 'backpack', grids: [[4, 5], [1, 3], [1, 3]] }, sold: ['verb:gunshop'], price: 380, value: 90, found: { trunk: 1 } },
   { id: 'frame_pack', name: 'Expedition pack', weight: 2.6, container: { wear: 'backpack', grids: [[6, 7]] }, sold: ['verb:gunshop'], price: 900, value: 200 },
+  // Your own cue (two-piece, in its case: it wants a bag) or darts, from the pawn shop: carried, the
+  // best of them plays at the bar tables. A better cue reads the shot further and takes more english.
+  { id: 'cue_maple', name: 'Maple two-piece cue', weight: 0.6, play: { game: 'pool', levels: 1, spin: 0.05 }, sold: ['verb:pawnshop'], price: 180, value: 60, found: { trunk: 0.3 } },
+  { id: 'cue_inlaid', name: 'Inlaid custom cue', weight: 0.6, play: { game: 'pool', levels: 2, spin: 0.1 }, sold: ['verb:pawnshop'], price: 650, value: 220 },
+  { id: 'cue_carbon', name: 'Carbon-fibre cue', weight: 0.55, play: { game: 'pool', levels: 3, spin: 0.25 }, sold: ['verb:pawnshop'], price: 1400, value: 450 },
+  { id: 'darts_brass', name: 'Brass darts', weight: 0.08, play: { game: 'darts', levels: 0, steady: 0.1 }, sold: ['verb:pawnshop'], price: 35, value: 10, found: { trunk: 0.3, body: 0.2 } },
+  { id: 'darts_tungsten', name: 'Tungsten darts', weight: 0.07, play: { game: 'darts', levels: 1, steady: 0.2 }, sold: ['verb:pawnshop'], price: 160, value: 50 },
+  { id: 'darts_pro', name: '95% tungsten darts', weight: 0.07, play: { game: 'darts', levels: 3, steady: 0.3 }, sold: ['verb:pawnshop'], price: 480, value: 150 },
 ] as ItemSpec[]).map(I);

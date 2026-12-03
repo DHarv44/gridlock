@@ -2,6 +2,7 @@
 // server only checks what it's handed is sane before playing it, and sends progress back.
 import { CALLERS, type CharacterLast, type CharacterProgress, type CharacterSave, CRIMES, cleanLook, cleanName, FRIENDS, GANGS, MENTOR_REMINDER_DISMISSED, PALETTE, RULES, STORY, UNIVERSE, VEHICLES } from '../shared/packs';
 import { xpFor } from '../shared/levels';
+import { BAR_SKILLS, SKILL_MAX, skillXpFor } from '../shared/games/barSkill';
 import { MAP_SIZE } from '../shared/world/cityTypes';
 import { recoverCrapsWallet } from './persist';
 import type { Player } from './game/entities';
@@ -47,6 +48,7 @@ export function sanitizeCharacter(raw: unknown): CharacterSave | null {
       : { felonies: tally(c.felonies, Object.keys(CRIMES), 0, 1_000_000), crimes: tally(c.crimes, Object.keys(CRIMES), 0, 1_000_000) }),
     deaths: int(c.deaths, 0, 1_000_000),
     xp: int(c.xp, 0, xpFor(RULES.maxLevel)),
+    skills: tally(c.skills, BAR_SKILLS, 0, skillXpFor(SKILL_MAX)),
     respect: tally(c.respect, GANGS, -100, 100),
     met: (Array.isArray(c.met) ? c.met : []).map(String).filter((id) => CALLERS.some((k) => k.id === id) || id === MENTOR_REMINDER_DISMISSED || cardContact(id)),
     // None saved (browsers didn't keep gear before 2026-12-03): the room's copy is used (room.ts join).
@@ -87,4 +89,4 @@ function cleanLast(raw: unknown): CharacterLast | null {
 
 /** What the player's browser should save now. */
 export const progressOf = (pl: Player): CharacterProgress =>
-  ({ cash: pl.cash, bank: pl.bank, garage: [...pl.garage], felonies: { ...pl.felonies }, crimes: { ...pl.crimes }, deaths: pl.deaths, xp: pl.xp, respect: { ...pl.respect }, met: [...pl.met], gear: saveGear(pl.gear), cover: pl.cover });
+  ({ cash: pl.cash, bank: pl.bank, garage: [...pl.garage], felonies: { ...pl.felonies }, crimes: { ...pl.crimes }, deaths: pl.deaths, xp: pl.xp, skills: { ...pl.skills }, respect: { ...pl.respect }, met: [...pl.met], gear: saveGear(pl.gear), cover: pl.cover });

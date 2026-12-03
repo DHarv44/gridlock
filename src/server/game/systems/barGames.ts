@@ -2,14 +2,18 @@
 // match to a table, two sides. Sit down and you're waiting: take on one of the regulars (a ped who
 // comes over to play), or wait for another player to walk up and challenge you. Each side puts the
 // stake in and the winner takes the pot; walk away mid-match and you've forfeited it. The rules are
-// shared (games/poolRules.ts, games/darts.ts), the pool table's physics too: the server plays each shot
-// out and sends it, and every screen replays the same shot (client hud/poolTable.ts).
+// shared (games/poolGames.ts: eight-ball or nine-ball, the first to sit chooses; games/darts.ts), the
+// pool table's physics too: the server plays each shot out and sends it, and every screen replays the
+// same shot (client hud/poolCanvas.ts).
 import { PEDS, pedWith, TABLES } from '../../../shared/packs';
 import type { TableSpec } from '../../../shared/packs/types';
 import type { TableSpot } from '../../../shared/world/tables';
 import type { S2C, TableView } from '../../../shared/protocol';
 import type { Player } from '../entities';
 import { removePed, spawnPed } from '../factory';
+import { isPoolKind, POOL_RULES } from '../../../shared/games/poolGames';
+import type { PoolKind } from '../../../shared/games/poolRules';
+import { gainSkill, knack, XP } from './barSkill';
 import { setTask } from '../ai/tasks';
 import type { World } from '../world';
 import { type BarMatch, type BarSide, newGame, playerMove, poolView, dartsView, stepAi } from './barPlay';
@@ -36,10 +40,10 @@ export class BarGames {
     return undefined;
   }
 
-  handle(pl: Player, msg: { op: string; table?: number; n?: number; m?: number; k?: number[] }): void {
+  handle(pl: Player, msg: { op: string; table?: number; n?: number; m?: number; k?: number[]; s?: string }): void {
     const say = (t: string) => this.w.notify('warn', t, pl);
     const mine = this.matchOf(pl);
-    if (msg.op === 'sit') { const err = this.sit(pl, Number(msg.table), Number(msg.n ?? 0)); if (err) say(err); return; }
+    if (msg.op === 'sit') { const err = this.sit(pl, Number(msg.table), Number(msg.n ?? 0), isPoolKind(msg.s) ? msg.s : '8ball'); if (err) say(err); return; }
     if (!mine) return;
     const seat = mine.sides.findIndex((s) => s.pl === pl.id);
     if (msg.op === 'leave') { this.leave(pl); return; }
@@ -75,7 +79,8 @@ export class BarGames {
     return (others.find((t) => this.matches.has(t.id)) ?? others[0])?.id ?? id;
   }
 
-  private sit(pl: Player, asked: number, stake: number): string | null {
+  /** Sit down (`variant`: the pool game, if you're first at the table; a challenger plays the one chosen). */
+  private sit(pl: Player, asked: number, stake: number, variant: PoolKind): string | null {
     const w = this.w, p = w.peds.get(pl.pid);
     if (!w.city.tables[asked] || !p || p.dead || p.vehicle) return null;
     if (!this.near(p, w.city.tables[asked])) return 'Get closer.';
@@ -98,7 +103,7 @@ export class BarGames {
     }
     const [lo, hi] = spec.stakes;
     this.matches.set(id, {
-      spot, spec, game: spec.game as 'pool' | 'darts', sides: [{ pl: pl.id, name: pl.name, skill: 0 }],
+      spot, spec, game: spec.game as 'pool' | 'darts', variant, sides: [{ pl: pl.id, name: pl.name, skill: 0 }],
       stake: Math.max(lo, Math.min(hi, Math.round(stake || lo))), pot: 0, wins: [0, 0], waiting: true, over: false, winner: -1,
       shot: null, shotId: 0, busyUntil: 0, dirty: true, log: [], again: new Set(),
     });
@@ -163,6 +168,11 @@ export class BarGames {
     const winner = m.game === 'pool' ? m.pool?.winner ?? -1 : m.darts?.winner ?? -1;
     if (winner < 0 || m.over) return;
     m.over = true; m.winner = winner; m.wins[winner]++;
+    // A game played out: XP at it for both sides, more for the winner.
+    m.sides.forEach((side, i) => {
+      const who = side.pl !== undefined ? this.w.players.get(side.pl) : undefined;
+      if (who) { gainSkill(this.w, who, m.game, i === winner ? XP.gameWon : XP.gamePlayed); this.save(who); }
+    });
     const s = m.sides[winner], pl = s.pl !== undefined ? this.w.players.get(s.pl) : undefined;
     if (pl && m.pot) { this.w.earn(pl, m.pot); this.w.notify('money', `You win $${m.pot.toLocaleString('en-US')}.`, pl); this.save(pl); }
     m.log.push(`${s.name} wins $${m.pot.toLocaleString('en-US')}.`);
@@ -227,11 +237,14 @@ export class BarGames {
   private view(m: BarMatch, you: number): TableView {
     const spec: TableSpec = m.spec;
     const names: [string, string] = [m.sides[0]?.name ?? '', m.sides[1]?.name ?? 'Waiting…'];
+    const id = m.sides[you]?.pl, viewer = id === undefined ? undefined : this.w.players.get(id);
     return {
       id: m.spot.id, name: m.spot.name, game: spec.game, stakes: spec.stakes, chips: 0, log: m.log.slice(-30),
       bar: {
         names, you, stake: m.stake, pot: m.pot, waiting: m.waiting, busy: this.w.time < m.busyUntil, over: m.over, winner: m.winner,
         turn: m.pool?.turn ?? m.darts?.turn ?? 0, said: m.pool?.said ?? m.darts?.said ?? '', wins: m.wins,
+        ...(m.game === 'pool' ? { variant: POOL_RULES[m.variant].name } : {}),
+        ...(viewer ? { knack: knack(viewer, m.game) } : {}),
       },
       ...(m.pool ? { pool: poolView(m) } : {}),
       ...(m.darts ? { darts: dartsView(m) } : {}),

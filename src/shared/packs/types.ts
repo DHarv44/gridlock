@@ -913,9 +913,15 @@ export interface ItemSpec {
   value?: number;
   /** Taken off you when you're busted. */
   contraband?: boolean;
+  /** A cue or darts of your own: the best you carry plays at the bar tables (shared/games/barSkill.ts). */
+  play?: TablePlay;
   /** How likely it is to turn up, by where things are found (relative weights). */
   found?: Partial<Record<LootSource, number>>;
 }
+
+/** What a cue or darts of your own add at the table: `levels` counts as that many skill levels more;
+ *  pool: `spin`, more english and draw (of the ball's face); darts: `steady`, less sway (a fraction). */
+export interface TablePlay { game: 'pool' | 'darts'; levels: number; spin?: number; steady?: number }
 
 /** A kind of business that takes a suite in a workplace (server firms.ts): its staff are the
  *  residents who work there; whoever owns it pays their wages and keeps the takings. */
