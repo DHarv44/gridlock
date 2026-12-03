@@ -6,8 +6,9 @@ content (content/characters/ holds the cast, their conversations, recordings and
 content/README.md has the format and content/SCRIPTS.md every line, readable).
 
 Status (2026-12-02): the city, the crews and the first nine cast members are as built. Swiftbox's
-part, the new cast and the mission list are a **draft waiting on the user** (docs/PLAN.md Q, "To
-decide"). Nothing below is a real company or person.
+brand, Swifty, Rex Swift and Linda are the user's (canon). Act 1's opening (below) is decided with
+the user and is being fleshed out one act at a time; Project Tidewater, the cast marked draft and
+Acts 2-3 are an earlier draft, likely to change. Nothing below is a real company or person.
 
 ## The city
 Bayhaven is a port town on an island, about two kilometres across, that's been running down for
@@ -26,14 +27,47 @@ ways between crews who each came up from a different community and talk like it:
   it. The money: smuggling through their own docks, laundering through the family's businesses.
   Quiet, organised, patient, family first.
 
-## Swiftbox
-"Everything. Tonight." Swiftbox is the everything-store: you order it on your phone and a navy van
-with an orange band brings it before dark. Nobody in Bayhaven remembers deciding to let it in. It's
-just there: the fulfilment centre filling three blocks of the industrial district, four vans always
-on their rounds, the couriers in navy polos who never look up, Swiftbox Pay Later on every
-checkout, the Local Forecast sponsored by Swiftbox on every station between songs. Half the town
-works there at some point. Nobody stays.
+## Swiftbox (canon)
+The world's giant online retailer and delivery company. It owns the warehouses, the drivers, the
+apps, the music label and, eventually, the afterlife. Its ads cheerfully admit that nothing arrives
+where it should. In Bayhaven: the fulfilment centre filling three blocks of the industrial district,
+the navy vans with the orange band on their rounds, couriers in navy polos, Swiftbox Pay Later on
+every checkout, the Local Forecast sponsored by Swiftbox between songs.
 
+- **Brand voice**: cheerful, smug, corporate. Workers are "valued family", customers "valued
+  customers". Every ad admits a failure out loud, then moves on with a smile.
+- **Taglines**: "We were there. Probably." · "Delivered... somewhere." · "Your package is out
+  there." · "Flex now. Pay forever."
+- **Swifty**: the perfectly even, cheerful robot voice. Always opens with "I understand your
+  frustration, [name]." Can't transfer you to a human because there are none. Fires drivers by text
+  "for excessive customer feedback."
+- **The workplace**: the main warehouse was built on a graveyard and has no windows. Workers are
+  timed on bathroom breaks and written up for "time off task". Drivers are hired by app in four
+  minutes with no interview; training is a cartoon video of a box. Robots are replacing workers and
+  getting their lockers. Employee appreciation was a pizza party: one pizza for three thousand
+  workers.
+- **Rex Swift**, the founder and the richest man alive (a parody of the tech-billionaire founder,
+  never a real person by name). Talks about the customer constantly and has never met one. Shaved
+  head that gleams under stage lights; a cowboy hat since his trip to space. Calm, clipped, oddly
+  cheerful voice with a sudden loud honking laugh. Started Swiftbox selling used cassette tapes out
+  of his mom's garage. Side company: Swift Orbital, whose rocket is shaped like a shipping box.
+  Eleven minutes in space; still introduces himself as an astronaut. His yacht, The Prime Directive,
+  has a support yacht that has its own support yacht. Vanity project: a clock built inside a
+  mountain that counts down to next-day delivery.
+
+## Linda (canon)
+Linda hosts **Linda Live** (103.3, daytime talk; her album is "Linda Live: Unfiltered") and a
+**late-night show** too (to flesh out with the user). A suburban mom in her 50s: sweet on the
+surface, petty and vindictive underneath, always sure she's the victim.
+- Lives on **Maple Court**, a suburban cul-de-sac, with a husband who is never named, never heard and
+  barely tolerated, and **Kevin**, a rented camel the rental company refuses to pick up.
+- Voice: a bright, bubbly talk-show host who snaps to ice cold in an instant.
+- Escalates every small grievance into a disaster, calmly. Believes she is wise, centred and always
+  in the right.
+- Never learns, never apologises, turns every disaster into a personal win. Admits damning facts
+  quietly and quickly, then moves on loud and bright ("It was. But that's not the point!").
+
+## Project Tidewater (earlier draft)
 What the town sees is a delivery company. What it is, in Bayhaven, is a landlord in waiting.
 
 **Project Tidewater.** Swiftbox wants the waterfront: a deep-water freight terminal and a "last-mile
@@ -59,11 +93,15 @@ force sweep up, and buy the empty land for nothing.
 ## The cast
 Each person has one voice (a Chatterbox reference made with voice_ref) and a way of talking. Lines
 are written to be read aloud: plain words, the person's rhythm in the punctuation, no stage
-directions. Built: the first nine. New (draft): the last five.
+directions. Built: the first nine (Benny's part changes with Act 1; his recorded welcome call will
+need rewriting). Canon, not built yet: Linda, Swifty, Rex Swift. Draft: the last four.
 
 | Who | Side | Voice (reference) | How they talk |
 |---|---|---|---|
-| **Benny Lutz** | fence at the Ironworks chop shop | `benny` (am_puck) | Fast, friendly, a salesman; calls everyone "pal". The first friendly voice. |
+| **Benny Lutz** | your buddy at Swiftbox, hired and fired by it six times; into shady stuff, knows people | `benny` (am_puck) | Fast, friendly, a salesman always half-pitching; calls everyone "pal". The first friendly voice. |
+| **Linda** | host of Linda Live and a late-night show | (new) | Bright, bubbly talk-show host who snaps to ice cold. |
+| **Swifty** | Swiftbox's robot voice: the app, the help line, the firing texts | (new) | Cheerful, perfectly even. "I understand your frustration, [name]." |
+| **Rex Swift** | Swiftbox's founder | (new) | Calm, clipped, oddly cheerful; a sudden loud honking laugh. |
 | **Nico Reyes** | Varrio 22, runs the crew | `nico` (am_liam) | Young, cocky, quick, Chicano street talk that slides into Spanish when he's excited. Big plans, short fuse, funny when he's winning. |
 | **Lupe Reyes** | Varrio 22, Nico's sister, the mechanic | `lupe` (ef_dora) | Dry, careful, the brains; a little Spanish slips out. Cleans up Nico's messes. |
 | **Declan Rourke** | Local 9, the boss | `declan` (am_onyx, -2 st) | Old-school Irish-American union boss. Deep, slow, few words. Threatens by understating. |
@@ -73,36 +111,38 @@ directions. Built: the first nine. New (draft): the last five.
 | **Det. Ray Kowalski** | Bayhaven PD, on Price's payroll | `kowalski` (am_michael, -1 st) | Tired, sarcastic, matter-of-fact about the things he does. |
 | **Harlan Price** | the developer, Tidewater's local face | `price` (bm_fable) | Smooth, warm, British, never says what he means. |
 | **Ines Marlow** | Swiftbox VP, runs Project Tidewater | (new) | Calm, upbeat corporate; talks in metrics and "we". Never threatens: she tells you what the numbers say will happen to you. |
-| **Grant Calloway** | Swiftbox's founder | (new) | Heard before he's seen: the radio, the ads, a keynote. Boyish, sincere, says "obsessed with the customer". Arrives in person once, for the groundbreaking. |
 | **Cole Brandt** | Halyard, Swiftbox's security contractor | (new) | Ex-military, polite, short sentences, calls you by your full name. The one who comes for you. |
 | **Tam Okafor** | picker at the Swiftbox depot, organising it | (new) | Tired, funny, angry underneath; talks fast on breaks because breaks are short. The inside line. |
 | **Ruth Adair** | reporter, the Bayhaven Courier | (new) | Old-school newsroom: blunt, curious, a smoker's laugh. Pays for what she can print. |
 
-The player is your own character (any name, either voice) who just stepped off the bus, broke. The
-story is told to and around you; you answer in your own lines (content/player/player.json), never
-a fixed protagonist's.
+The player is your own character (any name, either voice). The story is told to and around you;
+you answer in your own lines (content/player/player.json), never a fixed protagonist's.
 
-## The story, in three acts
+## The story, one act at a time
 Missions are numbered act.scene (as in the Bonnie & Clyde design). Each comes from a contact,
-starts at a marker with their face on the map, and opens with a short scene. Gang odd jobs from the
+starts at a marker with their face on the map, and opens with a short scene. Odd jobs from the
 payphones and phones carry on between them. Where a mission leaves the island it goes to its own
-mission map (see below). Draft, waiting on the user:
+mission map (see below).
 
-**Act 1: Off the bus.** Broke and new in town; the crews try you out; Swiftbox is just scenery.
-- 1.1 *Last stop* (Benny): off the bus at Market Street; Benny's call; lift a car, respray it, sell
-  it at the Ironworks. The basics, played, not taught.
-- 1.2 *Signed for* (Benny): rob a Swiftbox van on its round for a fence's order. Halyard turns up
-  faster than the police ever do. First sight of the navy.
-- 1.3 *Green light* (Nico): a street race through San Isidro for Nico's pink slip; Lupe fixes what
-  you broke.
-- 1.4 *Dead freight* (Declan): ride shotgun on a Local 9 haul; it's hijacked halfway, by people who
-  knew the route.
-- 1.5 *Light cargo* (Eleni): collect a container from Saltmarsh; it's a third empty. Eleni starts
-  counting.
-- 1.6 *Groundbreaking* (scene): the Courier's front page: "Swiftbox Comes to Bayhaven", Calloway on
-  the radio, Price shaking hands under the hoardings.
+**Act 1: Valued family.** Decided with the user (2026-12-02):
+- You start as a Swiftbox driver, and you work there a while. The first missions are literally
+  that: delivering boxes for Swiftbox.
+- Benny is your buddy at Swiftbox. Swiftbox has hired and fired him six times. He's into shady
+  stuff, and eventually it gets you both fired.
+- To apologise, Benny takes you to a strip club, where he introduces you to a member of a crime
+  family who offers you small crime jobs. That contact has better contacts: the way up.
+- Benny keeps asking you to do low-level crimes with him (drug deals and the like). He also has good
+  contacts and helps introduce you to bigger fish.
+- **Kevin the camel** (Linda; in the game for certain): Linda hires you because the rental company
+  won't collect Kevin. You haul him across Bayhaven in a horse trailer (trailers and hitching exist),
+  and Linda narrates the job live on her show while you have the radio on.
+- How Act 1 ends: to talk about later.
 
-**Act 2: The squeeze.** The work starts going wrong in ways that aren't accidents.
+Being fleshed out (ideas, not decided): which family the strip-club contact is from and who they
+are; the deliveries' variety; what Benny does that gets you fired; Linda's other jobs and her
+late-night show.
+
+**Act 2: The squeeze** (earlier draft). The work starts going wrong in ways that aren't accidents.
 - 2.1 *Rate card* (Declan): Swiftbox trucks are taking the Local's routes; hit a convoy. Danny tips
   Halyard: ambush.
 - 2.2 *Eviction notice* (Nico): a demolition crew with a Halyard escort comes to the Pits. Hold the
@@ -123,7 +163,7 @@ mission map (see below). Draft, waiting on the user:
   people out of the precinct.
 - 3.3 *Larkspur Point* (Ruth / your crew): Price's house across the bay (mission map). The deeds,
   the ledger, or Price.
-- 3.4 *Last mile* (your crew): Calloway's groundbreaking on the freighter *Constance* moored off
+- 3.4 *Last mile* (your crew): Rex Swift's groundbreaking on the freighter *Constance* moored off
   Pier Nine (mission map). Take Tidewater apart in front of the cameras.
 
 Ending: the crew you stood with longest holds the waterfront and its turf turns friendly to you; the
