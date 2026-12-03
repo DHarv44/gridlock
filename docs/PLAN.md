@@ -326,9 +326,9 @@ multiplayer available but single player can do them too." Top-down and GTA2 feel
 the later GTAs. Story and cast: docs/STORY.md (Swiftbox above Price; draft). What GTA has that we
 don't: docs/GTA-GAPS.md. Takes over H2-H4 (scripted steps, teeth, story chains).
 
-- Q1. **The lore** (docs/STORY.md, drafted): Swiftbox's Project Tidewater behind Price and
-  Kowalski, Halyard as its muscle; five new cast members (Ines Marlow, Grant Calloway, Cole Brandt,
-  Tam Okafor, Ruth Adair) as content/characters/ files with voices; the act.scene mission list.
+- Q1. **The lore** (docs/STORY.md), built one act at a time with the user: the user's Swiftbox,
+  Swifty, Rex Swift and Linda; Act 1 (you start as a Swiftbox driver with Benny); new cast members
+  as content/characters/ files with voices; the act.scene mission list.
 - Q2. **Mission scripts.** A mission is a pack noun: content/missions/<id>.json (giver, act.scene,
   needs, pay, steps). The engine holds the verbs, a registry under server/game/missions/script/
   (one file per verb): go, enter, collect, deliver, kill, steal, destroy, tail (keep close, unseen),
