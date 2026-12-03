@@ -1,0 +1,73 @@
+{
+  "id": "1.1",
+  "title": "Four Minutes",
+  "giver": "Swifty",
+  "color": "#f08a24",
+  "needs": [],
+  "start": {
+    "at": "place:swiftbox",
+    "text": { "from": "Swifty", "body": "Welcome to the Swiftbox family! Your first shift starts now. Report to the Swiftbox Fulfillment yard. Valued family members are never late." }
+  },
+  "cast": {
+    "benny": { "arch": "benny", "name": "Kenny Butz", "color": "#1f2f4f" },
+    "swifty": { "arch": "courier", "name": "Swifty", "color": "#f08a24" }
+  },
+  "steps": [
+    { "do": "panels", "panels": [
+      { "art": "phone", "caption": "Two days ago. 3:12 a.m.", "text": "SWIFTBOX IS HIRING!\nApply now!" },
+      { "art": "clock", "caption": "Four minutes later." },
+      { "art": "confetti", "text": "Congratulations,\nvalued family member!" },
+      { "art": "screen", "caption": "Mandatory training video (1 of 1)", "text": "\"Hi! I'm Boxy!\nI go where I'm told!\"" },
+      { "art": "badge", "text": "You are now a\nSwiftbox Delivery Associate." }
+    ] },
+    { "do": "spawn", "actor": "benny", "at": "place:swiftbox", "near": 6 },
+    { "do": "vehicle", "id": "van", "model": "swiftbox_van", "at": "place:swiftbox" },
+    { "do": "scene", "focus": "actor:benny", "zoom": 1.6, "lines": [
+      ["benny", "Hey. New guy. Over here."],
+      ["benny", "Kenny. Kenny Butz. Says so right here."],
+      ["you", "Your badge is upside down."],
+      ["benny", "It's a security feature."],
+      ["benny", "They told me to show you the ropes. There's two ropes."],
+      ["benny", "Rule one, pal. The app's always watching.\nRule two, the app's an idiot."],
+      ["swifty", "Hi! I'm Swifty! Your route is ready. Let's make some smiles!"],
+      ["benny", "See? Idiot. Grab the van, I'll ride."]
+    ] },
+    { "do": "board", "vehicle": "van", "riders": ["benny"], "objective": "Get in the Swiftbox van" },
+    { "do": "say", "lines": [
+      ["swifty", "Four drops today! Customers are counting on you!"],
+      ["benny", "Customers are asleep. Drive."]
+    ] },
+    { "do": "deliver", "vehicle": "van", "from": "place:swiftbox", "drops": 4, "upstairs": 1,
+      "arrive": [
+        [["benny", "Box is in the back. Out you get. I'm supervising."]],
+        [],
+        [],
+        [
+          ["swifty", "Delivered! Thanks for choosing Swiftbox!"],
+          ["you", "It's still in the van."],
+          ["benny", "Told you. Idiot. Take it up anyway, they check the photos."]
+        ]
+      ],
+      "say": [
+        [["swifty", "Delivered! Photo uploaded. Your doorstep angle could be better."]],
+        [["benny", "Pro tip. Never ring the bell. Bells lead to conversations."]],
+        [
+          ["swifty", "Delivered! You are 40 seconds behind your Swifty Standard."],
+          ["benny", "Your what?"],
+          ["swifty", "Your Swifty Standard!"]
+        ],
+        [
+          ["you", "Nobody's answering."],
+          ["benny", "Leave it on the mat. That's what the mat's for."]
+        ]
+      ] },
+    { "do": "go", "to": "place:swiftbox", "driving": true, "radius": 30, "objective": "Take the van back to the depot" },
+    { "do": "say", "lines": [
+      ["swifty", "Great job! Your rating today is 4.2 stars.\nValued family members average 4.8."],
+      ["benny", "Four point two on day one? They'll make you a manager.\nThen they'll fire you. Same day, usually."]
+    ] },
+    { "do": "wait", "s": 6 },
+    { "do": "dismiss", "actors": ["benny"] }
+  ],
+  "pay": 120
+}

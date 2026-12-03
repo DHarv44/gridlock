@@ -33,10 +33,10 @@ export class Missions {
   }
 
   /** The nearest payphone ringing for this player (a gang that will work with them, off its
-   *  cooldown), or null; none while they're on a job. */
+   *  cooldown), or null; none while they're on a job or sent to a story mission's start. */
   ringingBooth(pl: Player): Booth | null {
     const p = this.w.peds.get(pl.pid);
-    if (!p || pl.mission) return null;
+    if (!p || pl.mission || pl.storyRun || pl.storyGuide) return null;
     const at = this.w.pedPos(p);
     let best: Booth | null = null, bd = Infinity;
     for (const b of this.booths) {
@@ -59,7 +59,7 @@ export class Missions {
     const p = w.peds.get(pl.pid);
     if (!booth || !p || p.dead || p.vehicle || pl.mode !== Mode.Foot) return 'Not now.';
     if (dist(p.body.x, p.body.y, booth.x, booth.y) > 4) return 'Too far from the phone.';
-    if (pl.mission) return 'Finish the job you have first.';
+    if (pl.mission || pl.storyRun) return 'Finish the job you have first.';
     if (this.respectOf(pl, booth.gang) < RESPECT.noWorkBelow) return `The ${factionName(booth.gang)} won't work with you.`;
     if ((pl.boothCd.get(boothId) ?? 0) > w.time) return 'Nobody on the line. Try again later.';
     const pool = MISSIONS.map((m, i) => ({ m, i })).filter(({ m }) => m.giver === booth.gang || m.giver === 'gang');
@@ -87,7 +87,7 @@ export class Missions {
   offer(pl: Player, gang: string, payMul: number, lead: Part[] = [], face?: Face): void {
     const w = this.w;
     const p = w.peds.get(pl.pid);
-    if (!p || pl.mission) return;
+    if (!p || pl.mission || pl.storyRun) return;
     const pool = MISSIONS.map((m, i) => ({ m, i })).filter(({ m }) => m.giver === gang || m.giver === 'gang');
     const { i } = pool[Math.floor(w.rng.next() * pool.length)];
     const rivals = faction(gang).hostile.filter((f) => GANGS.includes(f));

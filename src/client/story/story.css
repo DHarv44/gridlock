@@ -1,0 +1,23 @@
+/* Story (client/story): comic panels, the letterbox of a scene. Inked like the talk bubbles. */
+.story-panels { position: absolute; inset: 0; z-index: 9; display: flex; align-items: center; justify-content: center;
+  background: rgba(10, 12, 15, 0.82); opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
+.story-panels.on { opacity: 1; pointer-events: auto; cursor: pointer; }
+.story-panel { position: relative; width: min(520px, 86vw); background: #fbf8ef; border: 5px solid #121417; border-radius: 4px;
+  box-shadow: 8px 8px 0 #121417; padding: 16px 16px 18px; color: #121417; transform: rotate(-0.6deg) scale(0.96); opacity: 0;
+  transition: transform 0.25s ease, opacity 0.25s ease; }
+.story-panel.in { transform: rotate(-0.6deg) scale(1); opacity: 1; }
+.story-panel:nth-child(even) { transform: rotate(0.7deg) scale(0.96); }
+.story-panel svg { display: block; width: 100%; height: auto; color: var(--story, #ffd21f); }
+.story-panel .sp-cap { position: absolute; top: -18px; left: 18px; max-width: 80%; background: #ffd21f; border: 4px solid #121417;
+  padding: 5px 10px; font-weight: 800; font-size: 15px; letter-spacing: 0.04em; text-transform: uppercase; white-space: pre-line; }
+.story-panel .sp-text { margin-top: 10px; font-size: 21px; font-weight: 700; line-height: 1.25; text-align: center; white-space: pre-line; }
+.story-panel .sp-text:empty { display: none; }
+.story-panels .sp-count { position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); color: #fbf8ef; opacity: 0.6;
+  font-size: 13px; letter-spacing: 0.3em; }
+
+.story-letterbox { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.story-letterbox::before, .story-letterbox::after { content: ''; position: absolute; left: 0; right: 0; height: 11vh; background: #000;
+  transition: transform 0.45s ease; }
+.story-letterbox::before { top: 0; transform: translateY(-100%); }
+.story-letterbox::after { bottom: 0; transform: translateY(100%); }
+.story-letterbox.on::before, .story-letterbox.on::after { transform: translateY(0); }

@@ -4,11 +4,29 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 69, date: '2026-12-02', title: 'Pool: a cue in your hand', items: [
+  { id: 73, date: '2026-12-02', title: 'Pool: a cue in your hand', items: [
     'The cue follows your mouse round the cue ball. Press the left button and pull back to draw it, then let go or push forward to strike: how far back is how hard.',
     'Click without pulling to hold the aim where it is; click again to free it.',
     'Hold the right button and move round the ball to turn the cue from where it is, for fine aiming. Shift turns it finer still.',
     'Shots play out smoothly, and you see the cue come through to the ball.',
+  ] },
+  { id: 72, date: '2026-12-02', title: 'Story: where to go, in words', items: [
+    'While a story mission is sending you somewhere, the job panel names the mission and says where to go, like "Go to Swiftbox Fulfillment".',
+  ] },
+  { id: 71, date: '2026-12-02', title: 'Story: showing you the way', items: [
+    'When a story mission texts you to report somewhere, that\'s your objective: a route on the radar and map, and an arrow at the screen edge when it\'s out of view.',
+    'Story mission starts stand out on the map, bigger with a white ring, and name the mission when you hover them.',
+    'While the story is sending you somewhere, or you\'re playing a story mission, crews don\'t call and payphones don\'t ring with other work.',
+  ] },
+  { id: 70, date: '2026-12-02', title: 'Story: first shift fixes', items: [
+    'Your trainer now waits right by the Swiftbox door, and your van is parked out front instead of down the road.',
+    'The comic of how you got the job is in Swiftbox orange.',
+  ] },
+  { id: 69, date: '2026-12-02', title: 'Story: your first Swiftbox shift', items: [
+    'The story begins. Swifty texts you to report to the Swiftbox yard; walk into the orange light there to start "Four Minutes".',
+    'A comic of how you got the job, then you meet your trainer by the vans. His badge says Kenny Butz.',
+    'Drive the route with him riding along: park up, take the box out of the back, and carry it to the door. The last one goes up the stairs.',
+    'Story missions are shared: friends standing with you when it starts play it with you, and everyone gets paid.',
   ] },
   { id: 68, date: '2026-12-02', title: 'Bars: pool and darts', items: [
     'Bayhaven has bars now, marked on the map with a mug. Each has a pool table or two and a dartboard.',

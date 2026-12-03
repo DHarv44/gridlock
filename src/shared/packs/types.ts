@@ -861,6 +861,8 @@ export interface Universe {
   firms?: FirmSpec[];
   /** Things you can carry in your bag (server game/items): none, and the bag stays empty. */
   items?: ItemSpec[];
+  /** The story's missions (shared/story/types.ts, docs/MISSIONS.md): none, and there's no story. */
+  story?: import('../story/types').StoryMission[];
 }
 
 /** Where things turn up: on a body, in a parked car's trunk, in a till or safe you empty, or lying

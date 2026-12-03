@@ -14,7 +14,7 @@ type Point = { x: number; y: number };
 const homesOf = new WeakMap<City, Lot[]>();
 
 /** Front doors: houses (and their yards) facing a street. */
-function homes(city: City): Lot[] {
+export function homes(city: City): Lot[] {
   let list = homesOf.get(city);
   if (!list) {
     list = city.lots.filter((l) => l.building && l.front >= 0 && l.service === undefined && (l.use === 'yard' || l.building.kind === 'house'));
@@ -24,7 +24,7 @@ function homes(city: City): Lot[] {
 }
 
 /** The middle of the house's street side, just outside the wall. */
-function doorstep(lot: Lot): Point {
+export function doorstep(lot: Lot): Point {
   const b = lot.building!.rect, [dx, dy] = DIR_VEC[lot.front as number];
   return {
     x: (dx > 0 ? b.x1 : dx < 0 ? b.x0 : (b.x0 + b.x1) / 2) + dx * 0.9,

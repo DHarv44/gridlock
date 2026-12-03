@@ -17,6 +17,7 @@ import kowalski from '../../../content/characters/ray_kowalski/ray_kowalski.json
 import player from '../../../content/player/player.json';
 import { INTERIOR_PLANS } from './interiorPlans';
 import { MARK_NAMES, MISSIONS, MODES } from './missions';
+import { STORY } from './story';
 import { BRIGHT, CIVIL, DULL, PALETTE, PALETTE_NAMES } from './palette';
 import { FACTIONS, HAIR, PEDS, SHOES, SKIN } from './peds';
 import { PROPERTIES, SERVICES } from './places';
@@ -59,6 +60,7 @@ export const BAYHAVEN: Universe = {
   items: ITEMS,
   interiorPlans: INTERIOR_PLANS,
   missions: MISSIONS,
+  story: STORY,
   modes: MODES,
   markNames: MARK_NAMES,
   wanted: WANTED,

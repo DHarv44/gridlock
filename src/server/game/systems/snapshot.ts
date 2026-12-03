@@ -44,6 +44,7 @@ function pedFlags(p: Ped): number {
     f |= post.pose === 'dance' ? PF.dance : post.pose === 'pole' ? PF.pole : post.pose === 'lap' ? PF.lap : PF.sit;
   }
   if (p.sitAt) f |= PF.sit;
+  if (p.carrying) f |= PF.carry;
   if (!p.vehicle && p.body.alt > ROOF_MIN) f |= PF.roof; // drawn up on the roof under them
   return f;
 }
@@ -212,7 +213,10 @@ function cc(w: World, pl: Player): Pick<YouState, 'cc'> {
 }
 
 function objectiveOf(w: World, pl: Player): number[] | null {
-  if (!pl.mission) return null;
+  const story = pl.storyRun?.point;
+  if (story) { const g = groundOf(story.x, story.y); return [r2(g.x), r2(g.y)]; }
+  // Summoned to a story mission's start (game/story/story.ts): that's where to go.
+  if (!pl.mission) return pl.storyGuide ? [r2(pl.storyGuide.x), r2(pl.storyGuide.y)] : null;
   const p = objectivePoint(w, pl.mission);
   return p ? [r2(p.x), r2(p.y)] : null;
 }

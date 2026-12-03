@@ -1,0 +1,138 @@
+// Headless check of the story (docs/MISSIONS.md): every mission's content is sound (lint), and 1.1
+// "Four Minutes" plays through on a real room: the marker at the depot, walking in starts it, the
+// panels and the scene wait for you, Benny rides along, four drops (one upstairs) carried by hand,
+// back to the depot, passed and paid. `npx tsx scripts/story.ts`
+export {};
+process.env.GRIDLOCK_DATA = 'data-smoke/story';
+const { Room } = await import('../src/server/room');
+const { PEDS, RULES, STORY, VEHICLES } = await import('../src/shared/packs');
+const { seatPed, unseatPed } = await import('../src/server/game/factory');
+const { VERBS } = await import('../src/server/game/story/verbs');
+const { PANEL_ART } = await import('../src/client/story/panelArt');
+type S2C = import('../src/shared/protocol').S2C;
+
+let failures = 0;
+const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
+
+// ── Lint: every mission's verbs, cast, vehicles, spots, panels and needs are real. ──
+const ids = new Set(STORY.map((m) => m.id));
+for (const m of STORY) {
+  const bad: string[] = [];
+  const spot = (ref: string) => {
+    const [kind, id] = ref.split(':');
+    if (kind === 'you') return;
+    if (kind === 'actor' && !m.cast[id]) bad.push(`no cast "${id}"`);
+    else if (!['place', 'actor', 'vehicle'].includes(kind)) bad.push(`bad spot "${ref}"`);
+  };
+  const said = (lines: [string, string][] = []) => { for (const [who] of lines) if (who !== 'you' && !m.cast[who]) bad.push(`"${who}" speaks but isn't in the cast`); };
+  for (const [id, c] of Object.entries(m.cast)) if (!PEDS.some((p) => p.id === c.arch)) bad.push(`${id}: no ped "${c.arch}"`);
+  for (const n of m.needs) if (!ids.has(n)) bad.push(`needs unknown "${n}"`);
+  spot(m.start.at);
+  for (const s of m.steps) {
+    if (!(s.do in VERBS)) { bad.push(`no verb "${s.do}"`); continue; }
+    if (s.do === 'panels') for (const p of s.panels) if (p.art && !PANEL_ART.includes(p.art)) bad.push(`no panel art "${p.art}"`);
+    if (s.do === 'scene') { said(s.lines); if (s.focus) spot(s.focus); }
+    if (s.do === 'say') said(s.lines);
+    if (s.do === 'spawn') { if (!m.cast[s.actor]) bad.push(`spawns unknown "${s.actor}"`); spot(s.at); }
+    if (s.do === 'vehicle') { if (!VEHICLES.some((v) => v.id === s.model)) bad.push(`no vehicle "${s.model}"`); spot(s.at); }
+    if (s.do === 'board') for (const r of s.riders ?? []) if (!m.cast[r]) bad.push(`rider unknown "${r}"`);
+    if (s.do === 'go') spot(s.to);
+    if (s.do === 'deliver') { spot(s.from); for (const l of [...(s.say ?? []), ...(s.arrive ?? [])]) said(l); }
+  }
+  check(!bad.length, `${m.id} "${m.title}" lints clean${bad.length ? `: ${bad.join('; ')}` : ''}`);
+}
+
+// ── 1.1 played through. ──
+const got: S2C[] = [];
+const room = new Room('STRY', RULES.citySeed);
+room.stop();
+const pl = room.join('Driver', { send: (s: string) => got.push(JSON.parse(s)), close: () => {} });
+if (typeof pl === 'string') throw new Error(pl);
+room.stop();
+const w = room.world;
+const me = w.peds.get(pl.pid)!;
+const tick = (n = 1) => { for (let i = 0; i < n; i++) room.tick(); };
+const last = <T extends S2C['t']>(t: T) => [...got].reverse().find((m) => m.t === t) as Extract<S2C, { t: T }> | undefined;
+const put = (x: number, y: number) => { me.body.x = x; me.body.y = y; me.body.vx = me.body.vy = 0; };
+
+tick(20);
+const marks = last('story')?.markers ?? [];
+const m11 = marks.find((m) => m[0] === '1.1');
+check(!!m11, `1.1's marker is sent (${marks.length} marker${marks.length === 1 ? '' : 's'})`);
+const depot = w.city.services.find((s) => s.verb === 'depot');
+check(!!m11 && !!depot && Math.hypot(m11[4] - depot.x, m11[5] - depot.y) < 1, 'it stands at the Swiftbox depot');
+check(got.some((m) => m.t === 'text' && m.from === 'Swifty'), 'Swifty texts you to report in');
+
+put(m11![4], m11![5]);
+tick(2);
+const run = () => pl.storyRun;
+check(!!run(), 'walking into the marker starts it');
+const panels = last('storyPlay');
+check(!!panels?.panels?.length, `the panels play (${panels?.panels?.length ?? 0})`);
+tick(30);
+check(run()?.step === 0, 'they wait for you to have read them');
+room.onMessage(pl, { t: 'storyAck', id: panels!.id });
+tick(2);
+const scene = last('storyPlay');
+check(!!scene?.scene && scene.id !== panels!.id, `then the scene (${scene?.scene?.lines.length ?? 0} lines)`);
+const benny = run()?.actors.get('benny');
+check(!!benny && w.peds.get(benny)?.npcName === 'Kenny Butz', 'Benny is there, as Kenny Butz');
+check(typeof scene?.scene?.focus === 'number' && scene.scene.focus === benny, 'the camera is on him');
+room.onMessage(pl, { t: 'storyAck', id: scene!.id });
+tick(2);
+const van = w.vehicles.get(run()!.vehicles.get('van')!);
+check(!!van && van.spec.id === 'swiftbox_van', 'a Swiftbox van is parked for you');
+{
+  const b = w.peds.get(benny!)!, far = (p: { x: number; y: number }) => Math.round(Math.hypot(p.x - depot!.x, p.y - depot!.y));
+  check(far(b.body) <= 8 && far(van!.body) <= 45, `Benny is by the depot door (${far(b.body)} m), the van at the kerb near it (${far(van!.body)} m)`);
+}
+check(last('mission')?.m?.objective === 'Get in the Swiftbox van', `the objective: "${last('mission')?.m?.objective}"`);
+seatPed(w, me, van!, 0);
+tick(2);
+check(van!.seats.includes(benny!), 'Benny gets in beside you');
+
+// The drops: pull up, get out, take the box from the back, carry it to the door.
+let drops = 0, upstairs = 0;
+{
+  const route = (run()!.s as { drops: { street: { x: number; y: number } }[] }).drops.map((d) => d.street);
+  const legs = route.map((p, i) => Math.round(Math.hypot(p.x - (i ? route[i - 1] : depot!).x, p.y - (i ? route[i - 1] : depot!).y)));
+  // Out from the depot (which can be well away from the houses), then a street or two between drops.
+  check(legs.length > 0 && legs[0] < 1500 && legs.slice(1).every((d) => d >= 80 && d < 600), `the route: out to the houses, then a street or two between drops (${legs.join(', ')} m)`);
+}
+for (let k = 0; k < 6 && run()?.mission.steps[run()!.step].do === 'deliver'; k++) {
+  const s = run()!.s as { drops: { door: { x: number; y: number }; street: { x: number; y: number }; upstairs: boolean }[]; i: number; phase: string };
+  const drop = s.drops[s.i];
+  if (me.vehicle !== van!.id) seatPed(w, me, van!, 0);
+  van!.body.x = drop.street.x; van!.body.y = drop.street.y; van!.body.vx = van!.body.vy = 0;
+  tick(2);
+  unseatPed(w, me, true);
+  tick(2);
+  check(s.phase === 'take', `drop ${s.i + 1}: parked, "${run()!.objective}"`);
+  put(run()!.point!.x, run()!.point!.y);
+  tick(2);
+  check(!!me.carrying && s.phase === 'carry', `drop ${s.i + 1}: carrying the box ("${run()!.objective}")`);
+  const at = s.i;
+  put(drop.door.x, drop.door.y);
+  tick(2);
+  check(!me.carrying && (s.i === at + 1 || run()?.s !== s), `drop ${at + 1}: delivered${drop.upstairs ? ' (upstairs)' : ''}`);
+  drops++; if (drop.upstairs) upstairs++;
+}
+check(drops === 4 && upstairs === 1, `four drops, one upstairs (${drops}, ${upstairs})`);
+check(got.some((m) => m.t === 'storyLines' && m.lines.some(([n, t]) => n === 'Swifty' && t.startsWith('Delivered!'))), 'Swifty marks them delivered');
+
+// Back to the depot.
+check(run()?.objective === 'Take the van back to the depot', `then: "${run()?.objective}"`);
+seatPed(w, me, van!, 0);
+van!.body.x = depot!.x; van!.body.y = depot!.y; van!.body.vx = van!.body.vy = 0;
+const cash = pl.cash;
+tick(2);
+check(got.some((m) => m.t === 'storyLines' && m.lines.some(([, t]) => t.includes('4.2 stars'))), 'Swifty gives you your 4.2 stars');
+tick(30 * 7);
+check(!run(), 'the mission is over');
+check(last('mission')?.result === 'passed', 'MISSION PASSED');
+check(pl.met.has('story:1.1') && pl.cash === cash + 120, `kept with the character, and paid $${pl.cash - cash}`);
+tick(20);
+check(!(last('story')?.markers ?? []).some((m) => m[0] === '1.1'), "1.1's marker is gone");
+
+console.log(failures ? `${failures} failed` : 'all ok');
+process.exit(failures ? 1 : 0);
