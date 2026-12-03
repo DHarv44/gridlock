@@ -4,6 +4,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 101, date: '2026-12-03', title: 'Shuffleboard numbers the right way round', items: [
+    'Shuffleboard: on the whole board at the bottom, the 1, 2 and 3 scoring numbers are at the far end on the right, where you score. They used to be at your end.',
+  ] },
   { id: 100, date: '2026-12-03', title: 'Replays that matter', items: [
     'Darts: a bull, treble or double only gets the slow-motion replay when it counts in the game you\'re playing. A treble on a dead Cricket number, a bust, a double before you\'re on, or a number that isn\'t this round\'s just lands.',
     'Darts: the winning dart is always replayed.',

@@ -66,14 +66,13 @@ export function drawBoard(g: CanvasRenderingContext2D, v: BoardView, labels: boo
   }
   g.globalAlpha = 1;
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  const zones: [number, string, number][] = labels
-    ? [[(FOUL + TWO) / 2, '1', 0.55], [(TWO + THREE) / 2, '2', 0.55], [(THREE + L) / 2, '3', 0.55]]
-    : [[L - (FOUL + TWO) / 2, '1', 0.2], [L - (TWO + THREE) / 2, '2', 0.2], [L - (THREE + L) / 2, '3', 0.2]];
-  g.font = `700 ${Math.round((labels ? 0.11 : 0.07) * v.s)}px system-ui, sans-serif`;
-  for (const [x, n, alpha] of zones) {
+  // The zone numbers at the far end, the one you're scoring at (on the right).
+  const zones: [number, string][] = [[(FOUL + TWO) / 2, '1'], [(TWO + THREE) / 2, '2'], [(THREE + L) / 2, '3']];
+  g.font = `700 ${Math.round((labels ? 0.11 : 0.08) * v.s)}px system-ui, sans-serif`;
+  g.fillStyle = `rgba(20,30,60,${labels ? 0.55 : 0.45})`;
+  for (const [x, n] of zones) {
     if (x < v.x0 || x > v.x1) continue;
     const p = toScreen(v, x, 0);
-    g.fillStyle = `rgba(20,30,60,${alpha})`;
     g.fillText(n, p.X, p.Y);
   }
 }
