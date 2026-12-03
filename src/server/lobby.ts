@@ -213,6 +213,8 @@ export class Lobby {
           member = { name, send };
           joined = code;
           this.games.join(code, member);
+          // A new game starts with its creator's settings (a reopened one keeps its saved ones).
+          if (msg.create && !resume && msg.settings && this.games.isHost(code, member)) host.onMessage(seat, { t: 'settings', settings: msg.settings });
         };
         const res = host.join(name, conn, msg.char);
         if (res instanceof Promise) void res.then(settle); else settle(res);
@@ -220,6 +222,8 @@ export class Lobby {
       }
       // The host making the game public or private: the lobby's business, not the room's.
       if (msg.t === 'privacy') { if (member) this.games.setPublic(joined, member, !!msg.public); return; }
+      // Server settings: the host's only; anyone else's never reaches the room.
+      if (msg.t === 'settings' && !(member && this.games.isHost(joined, member))) return;
       room!.onMessage(seat, msg);
     });
     ws.on('close', () => {

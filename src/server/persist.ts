@@ -23,6 +23,8 @@ export interface RoomSave {
   universe: string;
   seed: number;
   mode?: string;
+  /** The host's server settings (shared/roomSettings.ts). */
+  settings?: Partial<import('../shared/roomSettings').RoomSettings>;
   gameDay?: number;
   gameMinutes: number;
   owners: [number, string][];

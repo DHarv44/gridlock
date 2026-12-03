@@ -15,13 +15,15 @@ export interface DamageOpts { fire?: boolean; blast?: boolean; melee?: boolean; 
 
 export function damagePed(w: World, v: Ped, amount: number, attackerId: number, opts: DamageOpts = {}): void {
   if (v.dead || amount <= 0 || v.player?.god) return;
+  const attacker = attackerId ? w.peds.get(attackerId) : undefined;
+  // Friendly fire off (the host's setting): nothing one player does harms another.
+  if (!w.settings.friendlyFire && v.player && attacker?.player && attacker !== v) return;
   if (v.armor > 0 && !opts.fire) {
     const a = Math.min(v.armor, amount);
     v.armor -= a;
     amount -= a;
   }
   v.hp -= amount;
-  const attacker = attackerId ? w.peds.get(attackerId) : undefined;
   const fresh = v.lastHitBy !== attackerId || w.time - v.lastHitT > 4;
   v.lastHitBy = attackerId;
   v.lastHitT = w.time;
@@ -109,6 +111,9 @@ export function damageLevels(v: Vehicle): number[] {
  *  (its health) suffers. */
 export function damageVehicle(w: World, v: Vehicle, amount: number, attackerId: number, from?: { x: number; y: number }, shot = false): void {
   if (v.wrecked || amount <= 0) return;
+  // Friendly fire off: a car with another player in it can't be shot or blown up under them by a player.
+  if (!w.settings.friendlyFire && attackerId && w.peds.get(attackerId)?.player &&
+      v.seats.some((s) => s && s !== attackerId && w.peds.get(s)?.player)) return;
   // The dents show the hit in full; the vehicle loses only part of it in health (RULES.vehicleHpTake).
   v.hp -= amount * RULES.vehicleHpTake;
   if (from) {

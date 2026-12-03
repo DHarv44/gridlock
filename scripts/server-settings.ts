@@ -1,0 +1,74 @@
+// Headless check of the host's server settings (shared/roomSettings.ts): friendly fire on lets
+// players hurt each other, off stops it (shots, and a car with a player in it) while they can still
+// hurt anyone else; the room takes a settings change, tells everyone, keeps it with its save; the
+// lobby lets only the host's through. `npx tsx scripts/server-settings.ts`
+export {};
+process.env.GRIDLOCK_DATA = 'data-smoke/server-settings';
+const { rmSync } = await import('node:fs');
+rmSync('data-smoke/server-settings', { recursive: true, force: true });
+const { Room } = await import('../src/server/room');
+const { PEDS, RULES, VEHICLES } = await import('../src/shared/packs');
+const { damagePed, damageVehicle } = await import('../src/server/game/combat/damage');
+const { spawnPed, spawnVehicle, seatPed } = await import('../src/server/game/factory');
+const { GameDirectory } = await import('../src/server/gameDirectory');
+const { cleanSettings, defaultSettings } = await import('../src/shared/roomSettings');
+
+let failures = 0;
+const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
+
+const told: { t: string; settings?: { friendlyFire: boolean } }[] = [];
+const room = new Room('SETS', RULES.citySeed);
+room.stop();
+const a = room.join('Alice', { send: () => {}, close: () => {} });
+const b = room.join('Bob', { send: (d) => told.push(JSON.parse(d)), close: () => {} });
+if (typeof a === 'string' || typeof b === 'string') throw new Error('join failed');
+room.stop();
+const w = room.world, pa = w.peds.get(a.pid)!, pb = w.peds.get(b.pid)!;
+const npc = spawnPed(w, PEDS.findIndex((s) => s.behaviour === 'civilian'), pa.body.x + 2, pa.body.y, 0);
+const fresh = () => { for (const p of [pa, pb, npc]) { p.hp = p.spec.hp; p.armor = 0; p.dead = false; } };
+
+check(w.settings.friendlyFire === true, 'friendly fire is on by default (as the game has always played)');
+check(told.some((m) => m.t === 'settings' && m.settings?.friendlyFire === true), 'a player joining is told the settings');
+fresh(); damagePed(w, pb, 20, pa.id);
+check(pb.hp < pb.spec.hp, 'on: a player can hurt another player');
+
+told.length = 0;
+room.onMessage(a, { t: 'settings', settings: { friendlyFire: false } });
+check(w.settings.friendlyFire === false, 'the room takes a settings change');
+check(told.some((m) => m.t === 'settings' && m.settings?.friendlyFire === false), 'and everyone is told');
+fresh(); damagePed(w, pb, 20, pa.id);
+check(pb.hp === pb.spec.hp, 'off: a player\'s shot leaves another player unhurt');
+damagePed(w, npc, 20, pa.id);
+check(npc.hp < npc.spec.hp, 'off: players can still hurt everyone else');
+fresh(); damagePed(w, pb, 20, npc.id);
+check(pb.hp < pb.spec.hp, 'off: others can still hurt players');
+fresh(); damagePed(w, pa, 20, pa.id);
+check(pa.hp < pa.spec.hp, 'off: you can still hurt yourself');
+
+const car = spawnVehicle(w, VEHICLES.findIndex((s) => s.movement === 'wheels' && !s.trailer), pb.body.x + 3, pb.body.y, 0, -1);
+seatPed(w, pb, car, 0);
+const hp0 = car.hp;
+damageVehicle(w, car, 200, pa.id);
+check(car.hp === hp0, 'off: a car with a player in it can\'t be shot up under them by a player');
+damageVehicle(w, car, 200, npc.id);
+check(car.hp < hp0, 'off: others can still damage it');
+
+check(cleanSettings({ friendlyFire: 'yes', bogus: 1 }, defaultSettings()).friendlyFire === true && !('bogus' in cleanSettings({ bogus: 1 })), 'junk values and unknown settings are ignored');
+
+// Kept with the save: the room reopened under its code has them.
+room.persist();
+const again = new Room('SETS', RULES.citySeed);
+again.stop();
+check(again.world.settings.friendlyFire === false, 'the setting is kept with the room\'s save');
+
+// The lobby's gate: only the game's host may change settings.
+const games = new GameDirectory();
+const host = { name: 'Alice', send: () => {} }, guest = { name: 'Bob', send: () => {} };
+games.open('SETS', { public: false, mode: 'free', slots: 4 });
+games.join('SETS', host); games.join('SETS', guest);
+check(games.isHost('SETS', host) && !games.isHost('SETS', guest), 'the lobby knows the host (the first in)');
+games.leave('SETS', host);
+check(games.isHost('SETS', guest), 'when the host leaves, the next in takes over');
+
+console.log(failures ? `${failures} check(s) failed` : 'all server settings checks passed');
+process.exit(failures ? 1 : 0);

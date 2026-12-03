@@ -46,6 +46,9 @@ export class GameDirectory {
     this.tell(g);
   }
 
+  /** Whether `m` hosts their game (the one there longest). */
+  isHost(code: string, m: Member): boolean { return this.games.get(code)?.members[0] === m; }
+
   forget(code: string): void { this.games.delete(code); }
 
   /** Public games with someone in them; or, given `codes`, those games whatever they are (you

@@ -3,6 +3,7 @@
 // does, and changing them) and Online (the room's code, invites, public or private). LB / RB or a
 // click changes tab.
 import { FELONIES, UNIVERSE } from '../../shared/packs';
+import { type RoomSettings, SETTINGS } from '../../shared/roomSettings';
 import type { Sound } from '../audio/sound';
 import type { Input } from '../game/input';
 import type { QualityGovernor } from '../game/quality';
@@ -32,6 +33,19 @@ export interface MenuDeps {
   character: () => { name: string; cash: number; bank: number; cars: number; places: number };
   /** Public or private, and whether you're the host (who can switch it). */
   privacy: () => { public: boolean; host: boolean } | null; setPublic: (pub: boolean) => void;
+  /** The game's server settings (shared/roomSettings.ts): the host switches them. */
+  settings: () => RoomSettings | null; setSetting: (patch: Partial<RoomSettings>) => void;
+}
+
+/** One row per server setting: the host switches it; anyone else just sees it. */
+function settingRows(d: MenuDeps): PaneRow[] {
+  const s = d.settings(), host = !!d.privacy()?.host;
+  if (!s) return [];
+  return SETTINGS.map((spec, i) => ({
+    name: `${spec.label} · ${s[spec.key] ? spec.on : spec.off}`, group: i ? undefined : 'Server settings', disabled: !host,
+    sub: host ? spec.about : `${spec.about} Only the host can change it.`,
+    onClick: host ? () => d.setSetting({ [spec.key]: !s[spec.key] }) : undefined,
+  }));
 }
 
 /** The game's Public / Private row: the host switches it; anyone else just sees which. */
@@ -92,7 +106,7 @@ export function openMenu(d: MenuDeps, start: Tab = 'game'): void {
         html: `<div class="keys">${controlsSummary(input, touch)}</div>`,
         rows: touch ? [] : [{ name: 'Change controls…', sub: 'Keyboard, mouse and controller', group: 'Rebind', onClick: () => openControls(pane, input, () => openMenu(d, 'controls')) }],
       };
-      case 'online': return { leadingRows: invites(), rows: privacyRow(d) };
+      case 'online': return { leadingRows: invites(), rows: [...privacyRow(d), ...settingRows(d)] };
     }
   };
   pane.open(() => ({

@@ -116,6 +116,8 @@ export class Game {
   private dashHeading: Heading = { waypoint: null, job: null };
   /** Whether this game is public, and whether you're its host (server gameDirectory.ts). */
   private privacy: { public: boolean; host: boolean } | null = null;
+  /** The game's server settings (shared/roomSettings.ts), as the room last said. */
+  private settings: import('../../shared/roomSettings').RoomSettings | null = null;
   private pane = new Pane();
   private garage = new PaintGarage();
   private shop = new Showroom();
@@ -408,7 +410,8 @@ export class Game {
         openMenu({ pane: this.pane, sound: this.sound, quality: this.quality, performance: this.performancePanel, input: this.input, code: this.code, record: () => this.profile.felonies ?? {}, stats: () => this.profile.crimes ?? {}, leave: () => this.leave(),
           map: () => this.ui('map'),
           character: () => ({ name: this.players.find((p) => p.id === this.myId)?.name ?? '', cash: this.you?.cash ?? 0, bank: this.you?.bank ?? 0, cars: this.profile.garage.length, places: this.profile.owned.length }),
-          privacy: () => this.privacy, setPublic: (pub) => this.conn.send({ t: 'privacy', public: pub }) });
+          privacy: () => this.privacy, setPublic: (pub) => this.conn.send({ t: 'privacy', public: pub }),
+          settings: () => this.settings, setSetting: (patch) => this.conn.send({ t: 'settings', settings: patch }) });
         break;
       case 'radio': case 'radioPrev': {
         // The car's radio: everybody riding in it hears the change.
@@ -489,6 +492,7 @@ export class Game {
         break;
       case 'radio': this.radio.set(m.vid, m.station); break;
       case 'privacy': this.privacy = { public: m.public, host: m.host }; this.pane.refresh(); break;
+      case 'settings': this.settings = m.settings; this.pane.refresh(); break;
       case 'msg':
         if (m.kind === 'chat') this.hud.chatLine(m.text);
         else if (m.kind === 'money') { this.hud.notify(m.text, 'money'); this.sound.play('cash'); this.popCash(m.text); }

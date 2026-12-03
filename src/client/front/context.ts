@@ -3,7 +3,7 @@
 import type { CharacterSave } from '../../shared/packs';
 import type { Menu } from './menu';
 
-export interface NewGame { mode: string; public: boolean; slots: number }
+export interface NewGame { mode: string; public: boolean; slots: number; settings?: import('../../shared/roomSettings').RoomSettings }
 
 export interface Front {
   menu: Menu;

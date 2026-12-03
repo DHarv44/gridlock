@@ -4,6 +4,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 61, date: '2026-12-02', title: 'Server settings', items: [
+    'Whoever starts a game picks its server settings on the New game screen, and as host can change them any time from the pause menu, under Online.',
+    'First setting: Friendly fire. Off, nothing a player does can hurt another player, not shots, blows, blasts or fire, and not shooting up a car with a player in it. On (the default) plays as before.',
+    'Everyone else in the game sees the settings in the same place; only the host can change them. A game keeps its settings when it\'s reopened.',
+  ] },
   { id: 60, date: '2026-12-02', title: 'Your car finds you', items: [
     'A car you call takes the short way to you, through traffic, instead of circling the blocks round you.',
     'It parks at the kerb near you, pulling in from the right side of the road.',

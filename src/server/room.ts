@@ -59,6 +59,7 @@ import { progressOf } from './characters';
 import { lastOf, resumeSpot, resumeVehicle } from './resume';
 import { Watchers } from './watchers';
 import { loadRoom, type RoomSave, SAVE_VERSION, type SavedProfile, saveRoom } from './persist';
+import { cleanSettings } from '../shared/roomSettings';
 
 export interface Conn {
   send(data: string): void;
@@ -109,7 +110,7 @@ export class Room {
     const save = loaded && loaded.seed === seed ? loaded : null;
     const w = (this.world = new World(seed));
     this.census = save?.census ?? createCensus(w.city, seed);
-    if (save) { w.gameMinutes = save.gameMinutes; w.gameDay = save.gameDay ?? 0; }
+    if (save) { w.gameMinutes = save.gameMinutes; w.gameDay = save.gameDay ?? 0; w.settings = cleanSettings(save.settings); }
     this.profiles = Object.assign(Object.create(null), save?.profiles);
     w.registry.load(save?.vehicles ?? []);
     this.pop = new Population(w, this.census, true);
@@ -236,6 +237,7 @@ export class Room {
     w.players.set(pl.id, pl);
     ensureOwned(w, pl);
     pl.send({ t: 'welcome', id: pl.id, room: this.code, seed: w.seed, maxPlayers: RULES.maxPlayers } satisfies S2C);
+    pl.send({ t: 'settings', settings: w.settings } satisfies S2C);
     this.sendSave(pl);
     this.sendProfile(pl);
     this.sendOwners();
@@ -476,6 +478,13 @@ export class Room {
         pl.waypoint = at && at.length === 2 && at.every((v) => Number.isFinite(v) && v >= 0 && v <= MAP_SIZE) ? [Math.round(at[0]), Math.round(at[1])] : null;
         break;
       }
+      case 'settings': {
+        // Only the host's reach here (server lobby.ts); everyone is told, and it's kept with the save.
+        this.world.settings = cleanSettings(msg.settings, this.world.settings);
+        this.world.broadcast({ t: 'settings', settings: this.world.settings } satisfies S2C);
+        this.persist();
+        break;
+      }
     }
   }
 
@@ -533,7 +542,7 @@ export class Room {
   persist(mark?: (phase: string) => void): void {
     this.pop.checkpoint();
     for (const pl of this.world.players.values()) this.storeProfile(pl);
-    const save: RoomSave = { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, owners: [...this.econ.owners.entries()], safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), crews: this.crews.save(), profiles: this.profiles };
+    const save: RoomSave = { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, owners: [...this.econ.owners.entries()], safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), crews: this.crews.save(), profiles: this.profiles };
     mark?.('Save capture');
     saveRoom(this.code, save, mark);
   }

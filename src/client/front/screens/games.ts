@@ -5,17 +5,19 @@ import type { RoomListing } from '../../../shared/protocol';
 import { age, card, type Front, list, type NewGame } from '../context';
 import type { Row, Screen } from '../menu';
 import { LiveRooms, recentGames } from '../rooms';
+import { cleanSettings, defaultSettings, type RoomSettings, SETTINGS } from '../../../shared/roomSettings';
 
 const PREFS = 'gridlock.newGame';
 
-function loadPrefs(): NewGame {
-  const d: NewGame = { mode: MODES[0]?.id ?? 'free', public: true, slots: RULES.maxPlayers };
+function loadPrefs(): NewGame & { settings: RoomSettings } {
+  const d = { mode: MODES[0]?.id ?? 'free', public: true, slots: RULES.maxPlayers, settings: defaultSettings() };
   try {
     const p = JSON.parse(localStorage.getItem(PREFS) ?? '{}') as Partial<NewGame>;
     return {
       mode: MODES.some((m) => m.id === p.mode) ? p.mode! : d.mode,
       public: typeof p.public === 'boolean' ? p.public : d.public,
       slots: Math.max(2, Math.min(RULES.maxPlayers, Math.floor(Number(p.slots) || d.slots))),
+      settings: cleanSettings(p.settings),
     };
   } catch { return d; }
 }
@@ -49,6 +51,12 @@ export function gamesScreen(f: Front): Screen {
       step: (d) => set({ slots: Math.max(2, Math.min(RULES.maxPlayers, g.slots + d)) }),
       detail: () => card('Players', [`Up to ${g.slots} in the game, you included.`]),
     },
+    // Server settings (shared/roomSettings.ts): yours to change later from the pause menu, Online.
+    ...SETTINGS.map((s): Row => ({
+      label: s.label, value: () => (g.settings[s.key] ? s.on : s.off),
+      step: () => set({ settings: { ...g.settings, [s.key]: !g.settings[s.key] } }),
+      detail: () => card(s.label, [s.about, 'As host you can change it from the pause menu, Online.']),
+    })),
     {
       label: 'Start game', sub: `${modeOf(g.mode)?.name ?? ''} · ${g.public ? 'public' : 'private'} · ${g.slots} players`,
       act: () => f.create({ ...g }),

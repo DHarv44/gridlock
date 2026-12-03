@@ -1,5 +1,6 @@
 // Wire protocol (JSON over WebSocket). Hot-path messages use compact arrays.
 import type { CharacterProgress, CharacterSave, CharLook } from './packs/characters';
+import type { RoomSettings } from './roomSettings';
 
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
@@ -48,12 +49,16 @@ export type C2S =
   | { t: 'hello'; v: number; universe: string; name: string; room: string; create: boolean; mode?: string; char?: CharacterSave; resume?: boolean;
     /** A new game: listed for anyone to join (the default) or only by its code; how many can play. */
     public?: boolean; slots?: number;
+    /** A new game's server settings (shared/roomSettings.ts). */
+    settings?: Partial<RoomSettings>;
     /** A headless monitor (scripts/monitor.ts) watching a running room with the server's MONITOR_KEY:
      *  it gets the room's performance samples, roster and snapshot beats, and takes no place in it. */
     watch?: string }
   | { t: 'in'; i: InputMsg[] }
   /** The host makes their game public or private (server lobby.ts). */
   | { t: 'privacy'; public: boolean }
+  /** The host changes server settings (the lobby passes only the host's on to the room). */
+  | { t: 'settings'; settings: Partial<RoomSettings> }
   | { t: 'job'; booth: number }
   | { t: 'buy'; kind: BuyKind; id: string; place: number }
   | { t: 'chat'; text: string }
@@ -230,6 +235,8 @@ export type S2C =
   | { t: 'reject'; reason: string; universe?: string }
   /** Whether the game is public (listed, anyone may join) and whether you're its host (who can change it). */
   | { t: 'privacy'; public: boolean; host: boolean }
+  /** The game's server settings: on joining, and whenever the host changes them. */
+  | { t: 'settings'; settings: RoomSettings }
   /** e: changed/new entities; k: ids still in view and unchanged since the last snapshot. */
   | { t: 's'; st: number; ack: number; gt: number; wx?: [number, number, number]; you: YouState; e: number[][]; k: number[]; names?: [number, string][]; fx: number[][] }
   | { t: 'players'; list: PlayerInfo[] }

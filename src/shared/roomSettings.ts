@@ -1,0 +1,30 @@
+// A game's server settings: chosen by whoever starts it (front/screens/games.ts) and changed by its
+// host from the pause menu (hud/menu.ts, Online); the lobby lets only the host's through (server
+// lobby.ts) and the room keeps them with its save. One entry per setting: add one here and the
+// menus list it; the rule it governs reads `world.settings`.
+
+export interface RoomSettings {
+  /** Players can hurt each other (shots, blows, blasts, fire, running them down). */
+  friendlyFire: boolean;
+}
+
+export interface SettingSpec { key: keyof RoomSettings; label: string; on: string; off: string; about: string; default: boolean }
+
+export const SETTINGS: SettingSpec[] = [
+  { key: 'friendlyFire', label: 'Friendly fire', on: 'On', off: 'Off', default: true,
+    about: 'On: players can hurt and kill each other. Off: nothing a player does harms another player.' },
+];
+
+export const defaultSettings = (): RoomSettings =>
+  Object.fromEntries(SETTINGS.map((s) => [s.key, s.default])) as unknown as RoomSettings;
+
+/** `raw`'s valid values over `base` (anything else, from a save or a client, is ignored). */
+export function cleanSettings(raw: unknown, base: RoomSettings = defaultSettings()): RoomSettings {
+  const out = { ...base };
+  if (!raw || typeof raw !== 'object') return out;
+  for (const s of SETTINGS) {
+    const v = (raw as Record<string, unknown>)[s.key];
+    if (typeof v === 'boolean') out[s.key] = v;
+  }
+  return out;
+}

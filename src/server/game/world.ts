@@ -11,6 +11,7 @@ import type { Fire, Pickup, Ped, Player, Projectile, Squad, Vehicle } from './en
 import { SpatialHash } from './spatial';
 
 import { VehicleRegistry } from './vehicleRegistry';
+import { defaultSettings, type RoomSettings } from '../../shared/roomSettings';
 
 export class World {
   /** Optional benchmark marker. Starts the next operation inside the current room phase. */
@@ -25,6 +26,8 @@ export class World {
   readonly rng: Rng;
   time = 0;                 // seconds since room start
   gameDay = 0;
+  /** The game's server settings, the host's to change (shared/roomSettings.ts). */
+  settings: RoomSettings = defaultSettings();
   gameMinutes = 9 * 60;     // in-game clock (starts 09:00)
   /** The sky (systems/weather.ts): fair to begin with. */
   weather: import('./systems/weather').WeatherState = { from: 0, to: 0, t: 1, until: 300 };

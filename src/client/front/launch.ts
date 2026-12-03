@@ -27,7 +27,7 @@ export function launch(d: LaunchDeps, who: CharacterSave | string, trip: Trip): 
   if (busy) return;
   busy = true;
   const g = trip.create;
-  const conn = new Connection(who, trip.room ?? '', !!g, g?.mode, !!trip.resume, g ? { public: g.public, slots: g.slots } : {});
+  const conn = new Connection(who, trip.room ?? '', !!g, g?.mode, !!trip.resume, g ? { public: g.public, slots: g.slots, settings: g.settings } : {});
   let started = false;
   conn.onClose = (reason) => {
     busy = false;
