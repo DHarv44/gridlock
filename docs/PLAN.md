@@ -292,3 +292,28 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 - **Indoor and upstairs missions.** Jobs that send you into buildings and up the stairs: a hit on
   someone on an upper floor, a meeting, a pickup.
 
+
+## P. The AAA pass (asked 2026-12-02; the user approved every recommendation: "come up with a plan and execute until finished")
+
+Keeping the GTA2 top-down play exactly as it is; this is readability, finish and feedback. In order,
+each pushed as it lands (with a changelog entry):
+
+1. **Title screen idles.** The character on the title screen passes the time: a cigarette (lit,
+   a few drags, smoke), scratching their head, checking their watch, hands on hips, a look round.
+2. **Seeing yourself.** Roofs, awnings and signs over you fade; where something still covers you,
+   your silhouette shows through it. No ground rings (rejected). Spawn out on the pavement, the
+   camera easing down onto you.
+3. **Pause menu in the front end's style.** Tabs (Map, Jobs, Character, Settings, Online; LB / RB)
+   still sliding in from the left; the key list moves into Settings › Controls. Fix: Esc not
+   closing a shop counter (the map opened over it).
+4. **Shops as counters.** The mechanic's showroom pattern everywhere: the gun on a rack turning,
+   stat bars against what you carry; buying sounds and the cash counts down.
+5. **Feedback.** Hit-stop, camera kick on shots, slow motion on big blasts, cash pickups showing
+   their amount, a "what next" objective line under the radar.
+6. **Streets.** Road decals (patches, cracks, manholes, oil, arrows, worn crossings, gutters), tree
+   pits, newspaper boxes, litter; more people near shops and stops.
+7. **Lighting.** A grade per time of day, contact shadow where buildings meet the ground, wet roads
+   in the rain.
+8. **Interiors kit.** Floor materials per venue, walls with thickness and caps in the cutaway,
+   light pools under fixtures, a signature piece per venue, props along the walls.
+9. **Map.** Legend filters, icons grouped when zoomed out, your route drawn.

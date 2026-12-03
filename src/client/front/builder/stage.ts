@@ -8,6 +8,7 @@ import { type CharLook, PLAYER_ARCHETYPE } from '../../../shared/packs';
 import { HEIGHTS } from '../../../shared/packs/wardrobe';
 import { Pad } from '../../game/gamepad';
 import { animatePed, makePed, PED_S, type PedView } from '../../render/pedMesh';
+import { Idler } from './idle';
 
 export type View = 'full' | 'head' | 'torso' | 'legs' | 'feet' | 'bust';
 /** Where the camera looks (height, m) and how far back it stands, for each part. Bust: the title
@@ -39,14 +40,17 @@ export class Stage {
   private facing: number;
 
   private anchor?: (w: number, h: number) => number;
+  private idler: Idler | null;
 
   /** `view`: where the camera starts; `facing`: the figure's turn toward you (0 faces you);
-   *  `anchor`: where across the window (px) the figure stands, instead of between the menu and panel. */
-  constructor(parent: HTMLElement, before: Element | null, opts: { view?: View; facing?: number; anchor?: (w: number, h: number) => number } = {}) {
+   *  `anchor`: where across the window (px) the figure stands, instead of between the menu and panel;
+   *  `idle`: they pass the time (a cigarette, a scratch, their watch: idle.ts). */
+  constructor(parent: HTMLElement, before: Element | null, opts: { view?: View; facing?: number; anchor?: (w: number, h: number) => number; idle?: boolean } = {}) {
     this.view = opts.view ?? 'full';
     this.at = { ...VIEWS[this.view] };
     this.facing = opts.facing ?? FACING;
     this.anchor = opts.anchor;
+    this.idler = opts.idle ? new Idler() : null;
     this.r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     this.r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     this.r.toneMapping = THREE.ACESFilmicToneMapping;
@@ -89,6 +93,7 @@ export class Stage {
     v.root.traverse((o) => { o.castShadow = true; });
     this.scene.add(v.root);
     this.height = HEIGHTS[look.height]?.scale ?? 1;
+    this.idler?.attach(v);
   }
 
   focus(view: View): void { this.view = view; }
@@ -109,6 +114,7 @@ export class Stage {
     window.removeEventListener('pointerup', this.onUp);
     window.removeEventListener('keydown', this.onKey);
     window.removeEventListener('keyup', this.onKey);
+    this.idler?.clear();
     this.ped?.dispose();
     this.r.dispose();
     this.r.forceContextLoss();
@@ -138,6 +144,7 @@ export class Stage {
       v.body.rotation.x = Math.sin(this.t * 0.6) * 0.012;
       v.armL.rotation.x = -0.06 - Math.sin(this.t * 1.7) * 0.015; v.armR.rotation.x = 0.06 + Math.sin(this.t * 1.7) * 0.015;
       v.root.rotation.y = this.facing + this.yaw;
+      this.idler?.update(dt);
     }
     this.r.render(this.scene, this.cam);
     this.raf = requestAnimationFrame(this.frame);

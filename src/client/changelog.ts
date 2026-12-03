@@ -4,6 +4,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 49, date: '2026-12-02', title: 'Your character passes the time', items: [
+    'On the title screen your character doesn\'t just stand there: they smoke a cigarette, scratch their head, check their watch, put their hands on their hips or look around.',
+  ] },
   { id: 48, date: '2026-12-02', title: 'A new title screen layout', items: [
     'Your character stands bottom right on the title screen, over a new card with their name, cash, bank, cars and record. Choose it to go to Characters.',
     'The panel about whatever you\'re pointing at in the menus now sits top right, restyled.',
