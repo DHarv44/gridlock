@@ -12,7 +12,10 @@ import { Batch, lambert, UNIT } from './instancing';
 
 interface Signal { node: RoadNode; axis: 'h' | 'v'; x: number; y: number; down?: boolean }
 
-const SIG_COLORS = [new THREE.Color('#ff2a1f'), new THREE.Color('#ffb21f'), new THREE.Color('#2bff6a')];
+/** Newspaper and free-paper boxes: their makers' colours. */
+const PAPER_BOXES = ['#b8261d', '#1f4f8f', '#d9a32a', '#2f6a3a', '#e8e4da', '#3a3a3e'];
+
+const SIG_COLORS =[new THREE.Color('#ff2a1f'), new THREE.Color('#ffb21f'), new THREE.Color('#2bff6a')];
 
 export class StreetProps {
   readonly signals: Signal[] = [];
@@ -78,6 +81,17 @@ export class StreetProps {
       };
       // Bus shelter on busy blocks.
       if (rng.chance(0.25)) this.shelter(box, edge(1.1), r);
+      // Newspaper boxes in a row at a corner or two, by the kerb.
+      for (const [cx, cy, sx, sy] of [[r.x0, r.y0, 1, 1], [r.x1, r.y0, -1, 1], [r.x1, r.y1, -1, -1], [r.x0, r.y1, 1, -1]] as const) {
+        if (!rng.chance(0.3)) continue;
+        const alongX = rng.chance(0.5), n = rng.int(2, 3);
+        for (let k = 0; k < n; k++) {
+          const off = 3.2 + k * 0.62;
+          const x = cx + sx * (alongX ? off : 0.75), y = cy + sy * (alongX ? 0.75 : off);
+          box.add(x, 0, y, 0.5, 1.05, 0.5, rng.pick(PAPER_BOXES));
+          box.add(x, 1.05, y, 0.54, 0.04, 0.54, '#2b2d30');
+        }
+      }
     }
   }
 

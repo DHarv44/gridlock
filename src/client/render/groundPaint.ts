@@ -3,11 +3,12 @@ import { driveways } from '../../shared/world/driveway';
 import { Rng } from '../../shared/rng';
 import { ZONES } from '../../shared/packs';
 import type { CityMap } from '../../shared/world/city';
-import { LAND0, LAND1, LANE_W, MAP_SIZE, type Segment } from '../../shared/world/cityTypes';
+import { LAND0, LAND1, MAP_SIZE, type Segment } from '../../shared/world/cityTypes';
 import { WORLD } from '../../shared/world/worldSpec';
 import { hasWild, paintRelief } from './groundRelief';
 import { boardwalk, paintLot, sidewalk } from './lotPaint';
 import { paintAuthored } from './authoredPaint';
+import { roadWear } from './roadWear';
 
 // Keep full-detail texture uploads at 512 × 512 as the camera crosses the city.
 export const CHUNK = 64;
@@ -153,40 +154,6 @@ export function* paintChunk(map: CityMap, cx: number, cy: number, canvas: HTMLCa
   ctx.fillRect(0, 0, size, size);
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
-}
-
-/** Deterministic per-segment asphalt wear: patches, oil drips down the lanes, manholes. */
-function roadWear(ctx: CanvasRenderingContext2D, s: Segment, inView: (a: number, b: number, c: number, d: number) => boolean): void {
-  const hw = s.width / 2;
-  if (!inView(Math.min(s.x0, s.x1) - hw, Math.min(s.y0, s.y1) - hw, Math.max(s.x0, s.x1) + hw, Math.max(s.y0, s.y1) + hw)) return;
-  const rng = new Rng(s.id * 7919 + 13);
-  const len = s.axis === 'h' ? s.x1 - s.x0 : s.y1 - s.y0;
-  const at = (along: number, across: number): [number, number] => (s.axis === 'h' ? [s.x0 + along, s.y0 + across] : [s.x0 + across, s.y0 + along]);
-  for (let k = 0; k < Math.floor(len / 30); k++) {
-    const [x, y] = at(rng.range(8, len - 8), rng.range(-hw + 1, hw - 1));
-    ctx.fillStyle = rng.chance(0.5) ? 'rgba(20,20,22,0.25)' : 'rgba(120,120,118,0.12)';
-    const a = rng.range(2, 6), b = rng.range(1.5, 3.5);
-    ctx.fillRect(x - a / 2, y - b / 2, s.axis === 'h' ? a : b, s.axis === 'h' ? b : a);
-  }
-  // Faint oil drip line down the middle of each lane.
-  ctx.fillStyle = 'rgba(10,10,10,0.07)';
-  for (let lane = -s.lanes; lane < s.lanes; lane++) {
-    const across = (lane + 0.5) * LANE_W;
-    for (let p = 6; p < len - 6; p += rng.range(6, 16)) {
-      const [x, y] = at(p, across + rng.range(-0.3, 0.3));
-      const l = rng.range(1, 3);
-      ctx.beginPath();
-      ctx.ellipse(x, y, s.axis === 'h' ? l : 0.35, s.axis === 'h' ? 0.35 : l, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-  for (let k = 0; k < Math.max(1, Math.floor(len / 70)); k++) {
-    const [x, y] = at(rng.range(10, len - 10), rng.range(-LANE_W, LANE_W));
-    ctx.fillStyle = '#2a2b2e';
-    ctx.beginPath(); ctx.arc(x, y, 0.45, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(160,160,160,0.35)'; ctx.lineWidth = 0.06;
-    ctx.beginPath(); ctx.arc(x, y, 0.32, 0, Math.PI * 2); ctx.stroke();
-  }
 }
 
 /** Trails' dirt colour: the open country's (the first wild zone's), else a plain dirt brown. */
