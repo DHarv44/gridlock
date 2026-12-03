@@ -24,12 +24,15 @@ const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAI
 const ids = new Set(STORY.map((m) => m.id));
 for (const m of STORY) {
   const bad: string[] = [];
+  const houses = new Set(m.steps.flatMap((s) => (s.do === 'street' ? s.houses : [])));
   const spot = (ref: string) => {
     const [kind, id] = ref.split(':');
     if (kind === 'you') return;
     if (kind === 'actor' && !m.cast[id]) bad.push(`no cast "${id}"`);
+    else if (['house', 'lawn', 'yard', 'kerb'].includes(kind)) { if (!houses.has(id)) bad.push(`no house "${id}" on its street`); }
     else if (!['place', 'bay', 'actor', 'vehicle'].includes(kind)) bad.push(`bad spot "${ref}"`);
   };
+  const cast = (id: string | undefined) => { if (id && !m.cast[id]) bad.push(`unknown cast "${id}"`); };
   const said = (lines: [string, string][] = []) => { for (const [who] of lines) if (who !== 'you' && !m.cast[who]) bad.push(`"${who}" speaks but isn't in the cast`); };
   for (const [id, c] of Object.entries(m.cast)) if (!PEDS.some((p) => p.id === c.arch)) bad.push(`${id}: no ped "${c.arch}"`);
   for (const n of m.needs) if (!ids.has(n)) bad.push(`needs unknown "${n}"`);
@@ -49,6 +52,11 @@ for (const m of STORY) {
       for (const c of s.sign?.who ?? []) if (!m.cast[c]) bad.push(`signs as unknown "${c}"`);
     }
     if (s.do === 'meter') { said(s.warn); said(s.full); }
+    if (s.do === 'street') spot(s.near);
+    if (s.do === 'door') { spot(s.at); cast(s.who); said(s.lines); }
+    if (s.do === 'pickup') { spot(s.at); said(s.lines); }
+    if (s.do === 'dog' && !s.stop) { for (const r of [s.at, s.guard]) if (r) spot(r); said(s.barks); if (!VEHICLES.some((v) => v.id === (s.model ?? 'dog') && v.movement === 'legs')) bad.push(`no animal "${s.model}"`); }
+    if (s.do === 'watch') { cast(s.actor); for (const r of [s.at, s.area]) if (r) spot(r); said(s.seen); }
   }
   check(!bad.length, `${m.id} "${m.title}" lints clean${bad.length ? `: ${bad.join('; ')}` : ''}`);
 }
@@ -304,7 +312,7 @@ for (let n = 0; n < 3; n++) {
   parkIn(sv);
   const before = pl.cash;
   tick(4);
-  check(!run() && last('mission')?.result === 'passed' && pl.cash === before + 60, `shift ${n + 1}: ${counts[n]} drops, passed, paid $${pl.cash - before}`);
+  check(!run() && result() === 'passed' && pl.cash === before + 60, `shift ${n + 1}: ${counts[n]} drops, passed, paid $${pl.cash - before}`);
 }
 check(new Set(routes).size === routes.length, `every shift's route is different (${counts.join(', ')} drops)`);
 check(!pl.met.has('story:shift'), 'a shift is a job, not story credit');

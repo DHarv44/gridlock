@@ -154,4 +154,7 @@ export const PEDS: PedArchetype[] = [
   // Benny: the Swiftbox navy polo, khakis, and the faded bucket hat he never takes off.
   { ...base, id: 'benny', name: 'Benny', behaviour: 'civilian', faction: 'civ', courage: 0.3, cash: [5, 40],
     look: { skin: ['#e8b98f'], top: ['#1f2f4f'], bottom: ['#8a7a5a'], hat: ['#b8a27a'], hatChance: 1, build: 1.08 } },
+  // Linda of Linda Live (docs/STORY.md): fifties, a lilac cardigan, pressed slacks.
+  { ...base, id: 'linda', name: 'Linda', behaviour: 'civilian', faction: 'civ', gender: 'female', courage: 0.4, cash: [20, 120],
+    look: { skin: ['#efc9a8'], top: ['#b9a4d8'], bottom: ['#d8cfc0'], build: 0.98 } },
 ];

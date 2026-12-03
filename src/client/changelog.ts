@@ -4,6 +4,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 113, date: '2026-12-03', title: 'Story: Leave With Neighbour', items: [
+    'After Time Off Task, Swifty texts you about a Neighbourhood Route: the third story mission, at the Swiftbox depot.',
+    'Five drops on Maple Court. Three customers are out, so leave their parcels with a neighbour. Mind the dog next door.',
+    'Meet Linda of Linda Live. She takes the parcels "for safety", then swears she never had them.',
+    'Get one back from her back yard without her seeing you. A faint cone on the ground shows where she\'s looking. If she sees you, she reports you and your pay is docked.',
+  ] },
   { id: 112, date: '2026-12-03', title: 'A new take of Kingdom', items: [
     'The Mullet now plays a new version of "Nobody Gets in My Kingdom" by Jaxon Moon.',
   ] },

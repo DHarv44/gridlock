@@ -56,6 +56,11 @@ panels (docs/PLAN.md Q4).
   - Linda, later, on air: "A delivery person was in my garage today. Kevin was very upset. So was I."
 - **Teaches**: on foot round houses, sneaking past someone looking. **Opens**: 1.4, and Linda's side
   jobs (Kevin first).
+- **As built** (content/story/act1/1.3.json): Maple Court is a straight row of eight houses (the
+  city has no cul-de-sacs). Houses have no garages, fences or back doors yet, so the parcels are in
+  her back yard with Kevin: round the side of a house, out of her sight (a cone on the ground shows
+  where she's looking). Caught: $40 docked and Swifty texts that she reported you. The radio lines
+  are bubbles from "103.3 Linda Live" (a mission can't put a clip on a station yet).
 
 ### 1.4 Special Handling
 *Benny · his place in Brickfield · you find the grift*
