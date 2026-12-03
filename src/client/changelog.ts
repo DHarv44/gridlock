@@ -4,6 +4,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 63, date: '2026-12-02', title: 'No parking, plain to see', items: [
+    'Where you can\'t park, the kerb is painted red, scuffed where tyres have rubbed it.',
+    'Longer no-parking stretches in front of driveways have NO PARKING stencilled in the lane.',
+    'Leave a car there and the tow truck will come for it, as before.',
+  ] },
   { id: 62, date: '2026-12-02', title: 'What you buy is yours', items: [
     'Busted, the police only take guns you found or took off someone, and anything illegal. Guns you bought from a shop stay with you, as they already did when you die.',
     'Every car you own is insured. If one is destroyed, claim it in the phone\'s Insurance app: pay the excess and it\'s back in your garage a minute later. If another player wrecked it, they pay and your claim is free.',
