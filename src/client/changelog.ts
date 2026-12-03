@@ -4,6 +4,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 90, date: '2026-12-03', title: 'One Benny', items: [
+    'Benny from Swiftbox is the only Benny now. The old Benny Lutz no longer rings newcomers or nudges you towards payphone work.',
+    'The Swiftbox shift marker stays at the depot when the next story mission is waiting there too: it stands a few steps beside it.',
+    'A shift is your own: starting one doesn\'t ring your crew, and each of you can take a shift of your own.',
+  ] },
   { id: 89, date: '2026-12-03', title: 'Your call: their mission or yours', items: [
     'When a crewmate starts a story mission, you get their call even if you\'re busy. It says answering drops your own story mission or job. Pick up to drop yours and join them, or decline to keep it.',
     'If you got busy after the call came in, they ring again to check before anything\'s dropped.',

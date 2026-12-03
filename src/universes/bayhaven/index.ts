@@ -4,7 +4,6 @@
 import { NAME_POOL } from './names';
 import { HAIRSTYLES } from '../../shared/packs/hairstyles';
 import type { CharacterFile, PlayerFile, Universe } from '../../shared/packs/types';
-import benny from '../../../content/characters/benny_lutz/benny_lutz.json';
 import danny from '../../../content/characters/danny_keogh/danny_keogh.json';
 import dancer from '../../../content/characters/dancer/dancer.json';
 import declan from '../../../content/characters/declan_rourke/declan_rourke.json';
@@ -35,8 +34,10 @@ import { WEAPONS } from './weapons';
 import { DISTRICTS, ZONES } from './zones';
 import { AMBIENCE } from './ambience';
 
+// (No welcome caller or mentor: the story brings newcomers in. The old Benny Lutz, fence and
+// mentor, was retired for the story's Benny: git tag `old-benny` has him.)
 const cast = ([
-  ['benny_lutz', benny], ['nico_reyes', nico], ['lupe_reyes', lupe], ['declan_rourke', declan], ['danny_keogh', danny],
+  ['nico_reyes', nico], ['lupe_reyes', lupe], ['declan_rourke', declan], ['danny_keogh', danny],
   ['eleni_kouris', eleni], ['kostas_andreou', andreou], ['ray_kowalski', kowalski], ['harlan_price', price],
   ['dancer', dancer],
 ] as [string, unknown][]).map(([folder, json]): [string, CharacterFile] => [folder, json as CharacterFile]);

@@ -90,9 +90,11 @@
   content/README.md): one JSON per character in content/characters/<folder>/ with voice/
   (recordings) and model/ (Chatterbox reference clips), the player's lines in content/player/,
   the radio in content/radio/. packs/calls.ts only loads it; the welcome call comes from the
-  character marked "welcome". `npm run voices` masters recordings into src/client/voice/,
-  `npm run scripts` writes content/SCRIPTS.md. The user records the lines (Benny's are in); the
-  rest are silent bubbles until recorded (or filled by scripts/voice-calls.ts).
+  character marked "welcome" (none since 2026-12-03: the old Benny Lutz, welcome caller and
+  mentor, was retired for the story's Benny; git tag `old-benny` has him and his recordings).
+  `npm run voices` masters recordings into src/client/voice/, `npm run scripts` writes
+  content/SCRIPTS.md. The user records the lines; the rest are silent bubbles until recorded (or
+  filled by scripts/voice-calls.ts).
 - Feel pass (2026-11-26):
   - Clipping: your predicted car or ped stops at other vehicles where they're drawn
     (shared/sim/dynamic.ts, client/game/obstacles.ts), never the car you're in.

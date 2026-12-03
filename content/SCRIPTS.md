@@ -10,216 +10,6 @@ for your lines; `npm run voices` puts them in the game.
 
 ---
 
-## Benny Lutz: Fence at the Ironworks chop shop
-Folder `content/characters/benny_lutz` · reference `model/benny_lutz_2.wav` · Exaggeration **0.6** · CFG/Pace **0.45**
-
-Fast, friendly, a salesman who's always half-pitching. Plain American.
-
-### First call
-**Benny** `benny_intro_0_0` ✓ recorded — *big warm hello, grinning; rattling off what he knows*
-```
-Hey, there you are!
-Benny Lutz here.
-
-You don't know me, but word travels fast around here you know
-And the word is you're new, you're broke, and you can drive.
-
-Sound about right?
-```
-**You** `how_number` — *sizing him up, then wary, a little thrown*
-```
-Benny, huh?
-Yeah, that sounds about right.
-How'd you get this number???
-```
-**Benny** `benny_intro_0_1_male` ✓ recorded (male character) — *breezy brush-off, then leaning in with a tip*
-```
-Buddy,
-I got everybody's number.
-Listen, ain't nobody in this town gonna call your cell until they trust you.
-Till then, you hear a payphone ringing out on the street, don't walk past it.
-Might be for you.
-```
-**Benny** `benny_intro_0_1_female` ✓ recorded (female character) — *breezy brush-off, then leaning in with a tip*
-```
-Lady,
-I got everybody's number.
-Listen, ain't nobody in this town gonna call your cell until they trust you.
-Till then, you hear a payphone ringing out on the street, don't walk past it.
-Might be for you.
-```
-**You** `whats_in_it_for_you` — *dry, half-smiling*
-```
-And what's in it for you?
-```
-**Benny** `benny_intro_0_2` ✓ recorded — *mock-innocent, then cheerfully honest; signs off warm*
-```
-For me???
-
-I'm a people person.
-
-And hey,
-anything nice you happen to drive off with,
-you bring it to me...
-
-Stop by my shop, and we both do alright.
-
-See you around
-```
-
-### Job blown (1)
-**Benny** `benny_do_better` ✓ recorded — *rueful chuckle; shrugging it off, then a friendly nudge*
-```
-Well, that didn't go as planned, did it?
-
-No biggie.
-
-Boss man won't be too happy, ehhh...
-
-But what ya gonna do?
-
-Just make sure you do better on the next one.
-```
-
-### Job blown (2)
-**Benny** `benny_shit_together` ✓ recorded — *blunt, then easy-going; a real warning at the end*
-```
-Look, you really fucked that one up.
-
-But hey, no problem...
-Shit happens.
-
-But if you want more work, you better get your shit together.
-```
-
-### Job blown (3)
-**Benny** `benny_shit_show` ✓ recorded — *exasperated, then grudging; leaning hard on the last word*
-```
-After that little shit show you just put on, I don't know why the boss keeps you around.
-
-Must be something about you that I ain't seein'...
-
-But I guess that's why he's the boss, huh?
-
-Look, no more fuck-ups.
-
-Alright????
-```
-
-### Opening a call to you (1)
-**Benny** `benny_crack_a_lackin` ✓ recorded — *friendly*
-```
-Yo, what's crack-a-lackin', homie?
-```
-
-### Opening a call to you (2)
-**Benny** `benny_playa` ✓ recorded — *friendly*
-```
-What's up, playa?
-```
-
-### Picking up when you ring (1)
-**Benny** `benny_crack_a_lackin` ✓ recorded — *friendly*
-```
-Yo, what's crack-a-lackin', homie?
-```
-
-### Picking up when you ring (2)
-**Benny** `benny_listenin` ✓ recorded — *friendly*
-```
-I'm listenin'.
-```
-
-### Picking up when you ring (3)
-**Benny** `benny_playa` ✓ recorded — *friendly*
-```
-What's up, playa?
-```
-
-### Picking up when you ring (4)
-**Benny** `benny_whats_up` ✓ recorded — *friendly*
-```
-Benny here.
-What's up?
-```
-
-### Picking up, won't deal with you
-**Benny** `benny_fuck_off` ✓ recorded — *disbelief, then done with you*
-```
-Shit, you sure got some balls, don't you?
-
-Calling me after all the shit that went down...
-
-Fuck off!
-```
-
-### Sending you to a payphone (1)
-**Benny** `benny_all_you_need_to_know` ✓ recorded — *cagey, matter-of-fact*
-```
-Ain't gonna discuss the details with you here.
-Hit the payphones and you'll know all you need to know.
-```
-
-### Sending you to a payphone (2)
-**Benny** `benny_ears` ✓ recorded — *low, a little paranoid*
-```
-You know the feds got ears on us, right?
-Ring you on the payphone.
-```
-
-### Sending you to a payphone (3)
-**Benny** `benny_fill_ya_in` ✓ recorded — *easy, careful*
-```
-Can't discuss the details here.
-Find you a nice payphone somewhere and we'll fill you in.
-```
-
-### There's another job (1)
-**Benny** `benny_another_job1` ✓ recorded — *easy, offhand*
-```
-Call me back if you want another job.
-```
-
-### There's another job (2)
-**Benny** `benny_another_job2` ✓ recorded — *selling it*
-```
-You want another job?
-Call me back.
-We got a real nice one for you.
-```
-
-### Voicemail (1)
-**Benny** `benny_another_job1` ✓ recorded — *easy, offhand*
-```
-Call me back if you want another job.
-```
-
-### Voicemail (2)
-**Benny** `benny_another_job2` ✓ recorded — *selling it*
-```
-You want another job?
-Call me back.
-We got a real nice one for you.
-```
-
-### Voicemail (3)
-**Benny** `benny_where_you_at` ✓ recorded — *casual, a little impatient*
-```
-Hey, where you at?
-Call me back.
-Got something you might like.
-```
-
-### Voicemail (4)
-**Benny** `benny_ghostin_me` ✓ recorded — *needling, then business*
-```
-You ghostin' me?
-Boss needs something taken care of.
-Call me back.
-```
-
----
-
 ## Nico Reyes: Runs Varrio 22
 Folder `content/characters/nico_reyes` · reference `model/nico.wav` · Exaggeration **0.65** · CFG/Pace **0.45**
 
@@ -1100,6 +890,13 @@ Smooth, warm, British, charming; never says what he means. No lines yet (story j
 
 ---
 
+## Club Dancer: Dancers at the strip clubs, on the stages and off them
+Folder `content/characters/dancer` · not voiced yet
+
+Warm, quick and working. Friendly with anyone spending, dry with anyone who isn't, and nobody's fool.
+
+---
+
 ## You: the player
 
 Every line here is said in the voice picked for your character. The clip is `you_<voice>_<key>`.
@@ -1186,13 +983,7 @@ On my way.
 Yeah, I can do that.
 What's it pay?
 ```
-**`how_number`** — *sizing him up, then wary, a little thrown*
-```
-Benny, huh?
-Yeah, that sounds about right.
-How'd you get this number???
-```
-**`whats_in_it_for_you`** ✓ recorded: Male — *dry, half-smiling*
+**`whats_in_it_for_you`** — *dry, half-smiling*
 ```
 And what's in it for you?
 ```

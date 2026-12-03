@@ -37,6 +37,14 @@ check(room.crews.together(host, mate), 'Host and Mate are a crew');
 for (const p of [host, mate]) p.met.add('story:1.1');
 tick(5);
 
+// A shift is each player's own: Host starting one rings nobody, and Mate can start one too.
+clearCalls();
+check(room.story.devStart(host, 'shift') === null && host.storyRun?.mission.id === 'shift', 'Host is on a shift');
+tick(2);
+check(!ringing(), "nobody in Host's crew is rung for it");
+room.story.drop(host);
+tick(2);
+
 // Mate on a shift of their own, Host starts another story mission: Mate's call says it drops the shift.
 const firstOf = (id: string) => room.story.devStart(id === 'shift' ? mate : host, id) ?? '';
 check(firstOf('shift') === '' && mate.storyRun?.mission.id === 'shift', 'Mate is on a Swiftbox shift');

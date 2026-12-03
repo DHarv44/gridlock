@@ -124,8 +124,9 @@ force sweep up, and buy the empty land for nothing.
 ## The cast
 Each person has one voice (a Chatterbox reference made with voice_ref) and a way of talking. Lines
 are written to be read aloud: plain words, the person's rhythm in the punctuation, no stage
-directions. Built: the first nine (Benny's part changes with Act 1; his recorded welcome call will
-need rewriting; Declan, Danny, Eleni and Kostas go when their crews do; the new crews' people are
+directions. Built: the first nine (the old Benny Lutz, fence and phone mentor with a recorded
+welcome call, was retired on 2026-12-03 for the story's Benny: git tag `old-benny` has his file
+and recordings; Declan, Danny, Eleni and Kostas go when their crews do; the new crews' people are
 listed under The city). Canon, not built yet: Linda, Swifty, Rex Swift. Draft: the last four.
 
 | Who | Side | Voice (reference) | How they talk |
@@ -272,6 +273,6 @@ place, the payout): those are on the job panel and the map route. The caller sou
 (narrow, analogue, a little hiss) or a cell (wider, a digital edge) by how the call came in, done
 live in the browser from one clean recording.
 
-First pass (voiced now): Benny's welcome; each boss's first call; a brief for each kind of job
+First pass (voiced now): Benny's welcome (retired with the old Benny, tag `old-benny`); each boss's first call; a brief for each kind of job
 (hit, torch, steal, courier, turf war) in each boss's voice, two takes on the words each; their
 "done" and "you blew it" lines; the cell's "missed call", "busy" and "nothing right now".

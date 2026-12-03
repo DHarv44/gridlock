@@ -179,7 +179,9 @@ check(!(last('story')?.markers ?? []).some((m) => m[0] === '1.1'), "1.1's marker
 // ── 1.2 "Time Off Task": eight drops against the clock, a bathroom meter, two signatures. ──
 {
   const m12 = (last('story')?.markers ?? []).find((m) => m[0] === '1.2');
-  check(!!m12 && !(last('story')?.markers ?? []).some((m) => m[0] === 'shift'), "1.2's marker is at the depot (the shift's gives way to it)");
+  const ms = (last('story')?.markers ?? []).find((m) => m[0] === 'shift');
+  const apart = m12 && ms ? Math.hypot(m12[4] - ms[4], m12[5] - ms[5]) : 0;
+  check(!!m12 && !!ms && apart > 5 && apart < 9, `1.2's marker is at the depot, the shift's still there beside it (${apart.toFixed(1)} m)`);
   check(got.some((m) => m.t === 'text' && m.body.includes('Priority Route')), 'Swifty texts you about a Priority Route');
   if (me.vehicle) unseatPed(w, me, true);
   put(m12![4] + 40, m12![5]); tick(2); put(m12![4], m12![5]); tick(2);

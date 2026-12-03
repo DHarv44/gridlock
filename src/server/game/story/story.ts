@@ -13,6 +13,7 @@ import { devTeleport } from '../systems/ways';
 import { gainXp } from '../xp';
 import type { World } from '../world';
 import { askCrew, bringTo, type Busy, catchUp, type Ring } from './join';
+import { markerSpots } from './markers';
 import { actorPed, hostPed, type Run, runVehicle, spotName, spotOf } from './run';
 import { startStep, tickStep } from './verbs';
 import { tickMeters } from './verbs/meter';
@@ -22,8 +23,6 @@ import { tickMeters } from './verbs/meter';
 const MARK_EVERY = 15, START_FOOT = 2.5, START_CAR = 6;
 /** Moved this far (m) from where you finished a mission before a marker can start another. */
 const LEAVE = 15;
-/** Markers this close (m) are at the same spot. */
-const SHARED = 10;
 
 const passed = (pl: Player, id: string) => pl.met.has(`story:${id}`);
 /** When a mission was passed (game minutes, kept with the character); undefined: not known (passed
@@ -89,9 +88,7 @@ export class Story {
 
   private markers(pl: Player): void {
     const w = this.w, list = pl.mission ? [] : this.open(pl);
-    const all = list.flatMap((m) => { const s = spotOf(w, pl, m.start.at); return s ? [{ m, x: s.x, y: s.y }] : []; });
-    // A repeat job gives way where the next of the story stands (the depot's shift, until 1.2 is done).
-    const at = all.filter((a) => !a.m.repeat || !all.some((b) => !b.m.repeat && Math.hypot(a.x - b.x, a.y - b.y) < SHARED));
+    const at = markerSpots(w, pl, list);
     const markers: StoryMarker[] = at.map(({ m, x, y }) => [m.id, m.title, m.giver, m.color, Math.round(x * 10) / 10, Math.round(y * 10) / 10]);
     const key = JSON.stringify(markers);
     // The nearest one that summons you (its start texts you) is where you're sent: your objective.
@@ -150,7 +147,8 @@ export class Story {
     this.send(run, true);
     if (from) this.skipTo(run, from);
     startStep(w, run, mission.steps[run.step]);
-    if (this.ring) askCrew(w, run, this.mates(pl), this.ring, this.busy, (q) => this.join(run, q));
+    // A repeat job (a shift) is each player's own: crewmates take their own, nobody's rung.
+    if (this.ring && !mission.repeat) askCrew(w, run, this.mates(pl), this.ring, this.busy, (q) => this.join(run, q));
   }
 
   /** Into a run: its markers and guide go (it has the job panel now). */

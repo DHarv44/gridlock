@@ -9,7 +9,6 @@ const { RULES, MISSIONS, vehicleIndex } = await import('../src/shared/packs');
 const { BTN, Mode } = await import('../src/shared/protocol');
 const { spawnVehicle, seatPed } = await import('../src/server/game/factory');
 const { playerList } = await import('../src/server/game/systems/snapshot');
-const { progressOf } = await import('../src/server/characters');
 type Msg = { t: string; [k: string]: unknown };
 
 let failures = 0;
@@ -35,13 +34,10 @@ const talks = (name: string) => (inbox.get(name)!.filter((m) => m.t === 'talk') 
 let seq = 1;
 const tick = (n = 1, btnA = 0) => { for (let i = 0; i < n; i++) { a.queue.push([seq++, 0, 0, 0, 0, 0, btnA, -1]); pa.hp = Math.max(pa.hp, 1); room.tick(); } };
 
-// 1. Benny rings a newcomer, and answering plays his welcome.
+// 1. No welcome call for a newcomer (the story brings them in; the old Benny's welcome was retired,
+//    git tag `old-benny`).
 tick(30 * 17);
-check(inbox.get('Ana')!.some((m) => m.t === 'call' && m.gang === 'benny' && m.state === 'ring'), "Benny rings a newcomer's cell");
-room.cell.answer(a, true);
-const welcome = talks('Ana').at(-1);
-check(!!welcome && welcome.via === 'cell' && welcome.parts[0][0] === 'benny' && welcome.parts[0][1] === 'intro', 'answering plays his welcome down a cell line');
-check(a.met.has('benny') && (progressOf(a).met ?? []).includes('benny'), "and he's remembered as met (saved with the character)");
+check(!inbox.get('Ana')!.some((m) => m.t === 'call' && m.state === 'ring'), "nobody rings a newcomer's cell with a welcome");
 
 // 2. A gang's first job: the boss introduces themselves, then briefs; the second job skips the intro.
 const booth = room.missions.booths.find((x) => x.gang === 'v22')!;

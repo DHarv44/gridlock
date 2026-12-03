@@ -5,7 +5,7 @@
 export {};
 process.env.GRIDLOCK_DATA = 'data-smoke/cell';
 const { Room } = await import('../src/server/room');
-const { GANGS, MENTOR_CALLER, MISSIONS, PROPERTIES, RESPECT } = await import('../src/shared/packs');
+const { GANGS, MENTOR_CALLER, MISSIONS, PROPERTIES, RESPECT, WELCOME_CALLER } = await import('../src/shared/packs');
 
 let failures = 0;
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
@@ -16,7 +16,7 @@ const room = new Room('CELL', 303);
 room.stop();
 const pl = room.join('Caller', { send: (d) => msgs.push(JSON.parse(d)), close: () => {} }, {
   id: 'cell01', universe: 'bayhaven', name: 'Caller', look: {} as never, created: 1, lastPlayed: 1, cash: 100, bank: 0, garage: [], felonies: {}, deaths: 0,
-  respect: { [g1]: RESPECT.cellAt + 5, [g2]: 10 }, met: ['benny'], // Benny's welcome is tested in coop.ts
+  respect: { [g1]: RESPECT.cellAt + 5, [g2]: 10 }, met: [],
 });
 if (typeof pl === 'string') throw new Error(pl);
 room.stop();
@@ -81,67 +81,21 @@ room.missions.offer(pl, g2, 10);
 check((pl.mission?.reward ?? 0) >= 10_000, 'phone work pays the cell multiplier');
 room.missions.drop(pl);
 
-// The mentor (Benny): his number came with his welcome; ring him and he picks up and tips you off
-// about a ringing payphone; blow too many jobs and he won't deal with you.
-const mentor = MENTOR_CALLER!;
-check(since(0).some((m) => m.t === 'people' && (m as unknown as { ids: string[] }).ids.includes(mentor)), "the mentor's number is in your contacts after his welcome");
-k = msgs.length;
-check(room.cell.dial(pl, mentor) === null, 'you can ring the mentor');
-check(said(k).some(([, s]) => s === 'answer') && texts(k).some((t) => t.body.startsWith('Payphone in')), 'he picks up and points you at a ringing payphone');
-pl.blownRun = RESPECT.mentorFedUpAfter;
-k = msgs.length;
-room.cell.dial(pl, mentor);
-check(said(k).some(([, s]) => s === 'refuse') && !said(k).some(([, s]) => s === 'answer'), 'after too many blown jobs he tells you where to go');
-pl.blownRun = 0;
-// A crewless player gets his nudge when idle; miss it and it's a voicemail.
-const loner = room.join('Loner', { send: (d) => msgs.push(JSON.parse(d)), close: () => {} }, {
-  id: 'cell02', universe: 'bayhaven', name: 'Loner', look: {} as never, created: 1, lastPlayed: 1, cash: 0, bank: 0, garage: [], felonies: {}, deaths: 0, respect: {}, met: [mentor],
-});
-if (typeof loner === 'string') throw new Error(loner);
-loner.cell.nudgeAt = 0;
-k = msgs.length;
-ticks(2);
-check(loner.cell.ringing === mentor, 'with no crew numbers, the mentor rings when you are idle');
-ticks(30 * (RESPECT.cellRing + 1));
-check(since(k).some((m) => m.t === 'voicemail' && (m as unknown as { parts: [string, string][] }).parts[0][1] === 'voicemail'), 'missed, he leaves a voicemail');
-// Answered, he opens with a greeting and then says there's work.
-loner.cell.nudgeAt = 0;
-ticks(2);
-k = msgs.length;
-room.cell.answer(loner, true);
-check(said(k).map(([, s]) => s).join() === 'pickup,hello,tip,on_it', 'answered: you pick up, his greeting, he sends you to a payphone, you\'re on it');
-
-// Declining a mentor reminder leaves the actual lead and consumes the repeating idle trigger.
-loner.cell.nudgeAt = 0;
-ticks(2);
-k = msgs.length;
-room.onMessage(loner, { t: 'call', accept: false });
-room.onMessage(loner, { t: 'call', accept: false });
-check(texts(k).filter(t => t.body.startsWith('Payphone in')).length === 1, 'declined reminder texts the location once');
-loner.cell.nudgeAt = 0;
-ticks(2);
-check(!loner.cell.ringing && !loner.mission, 'declining clears the idle reminder without accepting work');
-
-// A newcomer who declines gets the welcome as a text and keeps the contact across a rejoin.
-const { sanitizeCharacter } = await import('../src/server/characters');
-const fresh = sanitizeCharacter({ id: 'cell03', universe: 'bayhaven', name: 'Newcomer' })!;
-const peer = { send: (d: string) => msgs.push(JSON.parse(d)), close: () => {} };
-const newcomer = room.join(fresh.name, peer, fresh);
-if (typeof newcomer === 'string') throw new Error(newcomer);
-newcomer.cell.introAt = 0;
-ticks(2);
-k = msgs.length;
-room.onMessage(newcomer, { t: 'call', accept: false });
-check(texts(k).some(t => t.from === 'Benny' && t.body.includes('payphones') && t.body.includes('chop shop')), 'declined welcome summarizes the work and chop shop');
-const saved = since(k).find(m => m.t === 'save')!;
-const restored = sanitizeCharacter({ ...fresh, ...(saved.p as object) })!;
-room.leave(newcomer);
-const back = room.join(fresh.name, peer, restored);
-if (typeof back === 'string') throw new Error(back);
-back.cell.introAt = back.cell.nudgeAt = 0;
-ticks(2);
-check(!back.cell.ringing && room.cell.people(back).includes(mentor), 'rejoining preserves both dismissed triggers and Benny’s number');
-check(room.cell.dial(back, mentor) === null, 'Benny still answers when called');
+// No welcome caller or mentor in Bayhaven (the story brings newcomers in; the old Benny Lutz was
+// retired: git tag `old-benny` has him and the checks of his welcome and nudges). A newcomer who
+// sits idle gets no call from either.
+check(!WELCOME_CALLER && !MENTOR_CALLER, 'no welcome caller or mentor in the cast');
+{
+  const { sanitizeCharacter } = await import('../src/server/characters');
+  const fresh = sanitizeCharacter({ id: 'cell03', universe: 'bayhaven', name: 'Newcomer', met: ['benny'] })!;
+  check(!(fresh.met ?? []).includes('benny'), "an old save's met Benny is dropped");
+  const newcomer = room.join(fresh.name, { send: (d: string) => msgs.push(JSON.parse(d)), close: () => {} }, fresh);
+  if (typeof newcomer === 'string') throw new Error(newcomer);
+  newcomer.cell.introAt = newcomer.cell.nudgeAt = 0;
+  ticks(2);
+  check(!newcomer.cell.ringing, 'a newcomer gets no welcome or mentor call');
+  room.leave(newcomer);
+}
 
 // Business income reaching the bank at midnight comes with a text from the bank.
 const biz = w.city.properties.find((p) => PROPERTIES[p.spec].kind === 'business' && PROPERTIES[p.spec].income > 0)!;

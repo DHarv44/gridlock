@@ -31,7 +31,6 @@
     "on_it_find_one": { "say": ["Alright.", "I'll find one."], "tone": "told to find a payphone, easy" },
     "on_it_way": { "say": ["Got it.", "On my way."], "tone": "told to find a payphone, brisk" },
 
-    "how_number": { "say": ["Benny, huh?", "Yeah, that sounds about right.", "How'd you get this number???"], "tone": "sizing him up, then wary, a little thrown" },
     "whats_in_it_for_you": { "say": ["And what's in it for you?"], "tone": "dry, half-smiling" },
 
     "good_for_you": { "say": ["Good for you.", "Benny said you had work."], "tone": "unimpressed, flat" },
