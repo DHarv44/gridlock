@@ -1,0 +1,150 @@
+// The builder's stage: the character full size beside the menu, lit like a studio (warm key, cool
+// rim, a shadow at their feet) over the blurred city. The camera eases between the whole figure
+// and the part being chosen (head, chest, legs, feet). Turn them by dragging, with the right
+// stick, or Q / E; the wheel or the left / right triggers move in and out.
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { type CharLook, PLAYER_ARCHETYPE } from '../../../shared/packs';
+import { HEIGHTS } from '../../../shared/packs/wardrobe';
+import { Pad } from '../../game/gamepad';
+import { animatePed, makePed, PED_S, type PedView } from '../../render/pedMesh';
+
+export type View = 'full' | 'head' | 'torso' | 'legs' | 'feet';
+/** Where the camera looks (height, m) and how far back it stands, for each part. */
+const VIEWS: Record<View, { y: number; dist: number }> = {
+  full: { y: 0.96, dist: 5.4 }, head: { y: 1.68, dist: 2.3 }, torso: { y: 1.28, dist: 3.9 }, legs: { y: 0.62, dist: 4.6 }, feet: { y: 0.3, dist: 3.4 },
+};
+/** The figure's three-quarter turn toward you, before you turn them. */
+const FACING = -0.6;
+
+export class Stage {
+  readonly canvas: HTMLCanvasElement;
+  private r: THREE.WebGLRenderer;
+  private scene = new THREE.Scene();
+  private cam = new THREE.PerspectiveCamera(26, 1, 0.1, 60);
+  private ped: PedView | null = null;
+  private height = 1;
+  private view: View = 'full';
+  private at = { ...VIEWS.full };
+  private yaw = 0;
+  private zoom = 1;
+  private pad = new Pad();
+  private keys = new Set<string>();
+  private raf = 0;
+  private last = performance.now();
+  private t = 0;
+  private drag: number | null = null;
+
+  constructor(parent: HTMLElement, before: Element | null) {
+    this.r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    this.r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    this.r.toneMapping = THREE.ACESFilmicToneMapping;
+    this.r.shadowMap.enabled = true;
+    this.r.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.canvas = this.r.domElement;
+    this.canvas.className = 'fr-stage';
+    parent.insertBefore(this.canvas, before);
+    const pm = new THREE.PMREMGenerator(this.r);
+    this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environmentIntensity = 0.35;
+    pm.dispose();
+    const key = new THREE.DirectionalLight('#fff0dc', 2.6);
+    key.position.set(3.2, 4.2, 2.4);
+    key.castShadow = true;
+    key.shadow.mapSize.set(1024, 1024);
+    Object.assign(key.shadow.camera, { left: -1.5, right: 1.5, top: 2.5, bottom: -0.5, near: 0.5, far: 12 });
+    key.shadow.bias = -0.0008;
+    key.shadow.normalBias = 0.025;
+    const rim = new THREE.DirectionalLight('#9cbcff', 2.2);
+    rim.position.set(-3, 2.6, -2.2);
+    this.scene.add(key, rim, new THREE.HemisphereLight('#dfe6f0', '#30281f', 0.7));
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(1.6, 48), new THREE.ShadowMaterial({ opacity: 0.45 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    this.scene.add(floor);
+    this.canvas.addEventListener('pointerdown', this.onDown);
+    window.addEventListener('pointermove', this.onMove);
+    window.addEventListener('pointerup', this.onUp);
+    this.canvas.addEventListener('wheel', this.onWheel, { passive: true });
+    window.addEventListener('keydown', this.onKey);
+    window.addEventListener('keyup', this.onKey);
+    this.raf = requestAnimationFrame(this.frame);
+  }
+
+  show(look: CharLook): void {
+    this.ped?.dispose();
+    const v = this.ped = makePed(0, PLAYER_ARCHETYPE, null, look);
+    v.root.scale.setScalar(1 / PED_S);
+    v.root.traverse((o) => { o.castShadow = true; });
+    this.scene.add(v.root);
+    this.height = HEIGHTS[look.height]?.scale ?? 1;
+  }
+
+  focus(view: View): void { this.view = view; }
+
+  dispose(): void {
+    cancelAnimationFrame(this.raf);
+    window.removeEventListener('pointermove', this.onMove);
+    window.removeEventListener('pointerup', this.onUp);
+    window.removeEventListener('keydown', this.onKey);
+    window.removeEventListener('keyup', this.onKey);
+    this.ped?.dispose();
+    this.r.dispose();
+    this.r.forceContextLoss();
+    this.canvas.remove();
+  }
+
+  private frame = (now: number): void => {
+    const dt = Math.min(0.1, (now - this.last) / 1000);
+    this.last = now;
+    this.t += dt;
+    this.pad.poll();
+    const turn = (this.keys.has('e') ? 1 : 0) - (this.keys.has('q') ? 1 : 0) + (this.pad.connected ? this.pad.rx : 0);
+    this.yaw += turn * dt * 2.6;
+    if (this.pad.connected) this.zoom = clamp(this.zoom + (this.pad.lt - this.pad.rt) * dt * 0.9, 0.6, 1.5);
+    // Ease the camera onto the part in view.
+    const want = VIEWS[this.view], k = 1 - Math.exp(-dt * 5);
+    this.at.y += (want.y * this.height - this.at.y) * k;
+    this.at.dist += (want.dist * this.zoom - this.at.dist) * k;
+    this.layout();
+    this.cam.position.set(this.at.dist, this.at.y + this.at.dist * 0.07, 0);
+    this.cam.lookAt(0, this.at.y, 0);
+    const v = this.ped;
+    if (v) {
+      animatePed(v, dt, 0, false, false, false, false);
+      // Standing easy: a breath, a slow shift of weight.
+      v.body.position.y += Math.sin(this.t * 1.7) * 0.006;
+      v.body.rotation.x = Math.sin(this.t * 0.6) * 0.012;
+      v.armL.rotation.x = -0.06 - Math.sin(this.t * 1.7) * 0.015; v.armR.rotation.x = 0.06 + Math.sin(this.t * 1.7) * 0.015;
+      v.root.rotation.y = FACING + this.yaw;
+    }
+    this.r.render(this.scene, this.cam);
+    this.raf = requestAnimationFrame(this.frame);
+  };
+
+  /** Fills the window, the figure standing right of centre (clear of the menu) on a wide screen. */
+  private layout(): void {
+    const w = window.innerWidth, h = window.innerHeight;
+    const c = this.r.domElement;
+    if (c.width !== Math.round(w * this.r.getPixelRatio()) || c.height !== Math.round(h * this.r.getPixelRatio())) this.r.setSize(w, h);
+    this.cam.aspect = w / h;
+    // Centred between the menu column and the panel on the right (front.css sizes both).
+    const colRight = 84 + Math.min(470, 0.42 * w), panelLeft = w - 56 - Math.min(320, 0.24 * w);
+    const shift = w > 760 ? (colRight + panelLeft) / 2 - w / 2 : 0;
+    this.cam.setViewOffset(w, h, -shift, 0, w, h);
+    this.cam.updateProjectionMatrix();
+  }
+
+  private onDown = (e: PointerEvent) => { if (e.button === 0) { this.drag = e.clientX; this.canvas.classList.add('turning'); } };
+  private onMove = (e: PointerEvent) => { if (this.drag !== null) { this.yaw += (e.clientX - this.drag) * 0.011; this.drag = e.clientX; } };
+  private onUp = () => { this.drag = null; this.canvas.classList.remove('turning'); };
+  private onWheel = (e: WheelEvent) => { this.zoom = clamp(this.zoom * (e.deltaY > 0 ? 1.08 : 1 / 1.08), 0.6, 1.5); };
+  private onKey = (e: KeyboardEvent) => {
+    if (e.target instanceof HTMLInputElement) return;
+    const k = e.key.toLowerCase();
+    if (k !== 'q' && k !== 'e') return;
+    if (e.type === 'keydown') this.keys.add(k); else this.keys.delete(k);
+  };
+}
+
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));

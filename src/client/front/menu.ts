@@ -10,14 +10,18 @@ export interface Row {
   sub?: string;
   /** An option's choice, on the right; ◂ ▸ change it. */
   value?: () => string;
+  /** A colour shown beside the choice (a colour option's). */
+  swatch?: () => string;
   step?: (dir: -1 | 1) => void;
+  /** Called when the row takes focus (the builder turns its camera to the part). */
+  onFocus?: () => void;
   act?: () => void;
   /** Hold to choose (deleting). */
   hold?: boolean;
   /** Greyed and passed over: nothing to do here right now. */
   off?: boolean;
   /** A text box in the row (a game's code); Enter hands it over. */
-  input?: { placeholder: string; max: number; value?: string; enter: (text: string) => void };
+  input?: { placeholder: string; max: number; value?: string; enter: (text: string) => void; change?: (text: string) => void; wide?: boolean };
   /** A small heading above this row, starting a group. */
   group?: string;
   /** What the panel beside the menu shows while this row has focus. */
@@ -29,6 +33,11 @@ export interface Screen {
   rows(): Row[];
   /** Called a few times a second: true redraws (lists that change on their own). */
   tick?(): boolean;
+  /** When it comes to the top (pushed, or back to it), and when it's taken off the stack. */
+  enter?(): void;
+  leave?(): void;
+  /** Going back from it: true when the screen has dealt with it (asked first), so it stays. */
+  back?(): boolean;
 }
 
 const HOLD_S = 0.9;
@@ -66,10 +75,22 @@ export class Menu {
 
   get screen(): Screen | undefined { return this.stack[this.stack.length - 1]?.s; }
 
-  push(s: Screen): void { this.stack.push({ s, sel: 0 }); this.draw(true); }
-  back(): void { if (this.stack.length > 1) { this.stack.pop(); this.draw(true); } }
+  push(s: Screen): void { this.stack.push({ s, sel: 0 }); s.enter?.(); this.draw(true); }
+  /** Back a screen (unless the screen keeps you: it asks first). */
+  back(): void { if (this.stack.length > 1 && !this.screen?.back?.()) this.pop(); }
+  /** Off the stack whatever it says (it already asked). */
+  pop(): void {
+    if (this.stack.length < 2) return;
+    this.stack.pop()!.s.leave?.();
+    this.screen?.enter?.();
+    this.draw(true);
+  }
   /** Back to the first screen. */
-  home(): void { this.stack.length = Math.min(this.stack.length, 1); this.draw(true); }
+  home(): void {
+    while (this.stack.length > 1) this.stack.pop()!.s.leave?.();
+    this.screen?.enter?.();
+    this.draw(true);
+  }
   refresh(): void { this.draw(false); }
 
   stop(): void { cancelAnimationFrame(this.raf); this.active = false; }
@@ -96,16 +117,18 @@ export class Menu {
       if (r.value) {
         const v = b.appendChild(el('div', 'fr-value'));
         const left = v.appendChild(el('button', 'fr-step', '‹')), right = el('button', 'fr-step', '›');
-        v.appendChild(el('span', '', r.value()));
+        const val = v.appendChild(el('span', '', r.value()));
+        if (r.swatch) { const chip = el('i', 'fr-chip'); chip.style.background = r.swatch(); val.prepend(chip); }
         v.appendChild(right);
         left.addEventListener('click', (e) => { e.stopPropagation(); this.step(i, -1); });
         right.addEventListener('click', (e) => { e.stopPropagation(); this.step(i, 1); });
       }
       if (r.input) {
         const box = b.appendChild(document.createElement('input'));
-        box.className = 'fr-box'; box.maxLength = r.input.max; box.placeholder = r.input.placeholder;
+        box.className = `fr-box${r.input.wide ? ' wide' : ''}`; box.maxLength = r.input.max; box.placeholder = r.input.placeholder;
+        box.addEventListener('input', () => r.input!.change?.(box.value));
         box.autocomplete = 'off'; box.spellcheck = false;
-        box.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); r.input!.enter(box.value); } });
+        box.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); r.input!.enter(box.value); } });
         box.value = r.input.value ?? '';
         if (i === top.sel) { this.box = box; if (typing !== null) box.value = typing; }
       }
@@ -132,6 +155,7 @@ export class Menu {
     this.els.forEach((c, i) => c.classList.toggle('on', i === top.sel));
     this.els[top.sel]?.scrollIntoView({ block: 'nearest' });
     const row = this.rows[top.sel];
+    row?.onFocus?.();
     this.detail.innerHTML = '';
     const d = row?.detail?.();
     if (d) { this.detail.appendChild(d); this.detail.classList.remove('in'); void this.detail.offsetWidth; this.detail.classList.add('in'); }

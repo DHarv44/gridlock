@@ -3,8 +3,9 @@
 // tagged with its universe (UNIVERSE.id); only this universe's characters are listed.
 import { type CharacterProgress, type CharacterSave, cleanLook, cleanName, cleanVoice, MAX_CHARACTERS, RULES, UNIVERSE } from '../../shared/packs';
 
-// v2: characters carry their universe (v1's, from before, are left in storage, unread).
-const KEY = 'gridlock.characters.v2';
+// v3: the builder's looks (body, clothes, facial hair, accessories). Earlier versions are left in
+// storage, unread: pre-release, characters start over when the save changes.
+const KEY = 'gridlock.characters.v3';
 
 /** Every character in storage, from any universe (kept when saving). */
 function loadAll(): CharacterSave[] {
@@ -41,6 +42,16 @@ export function createCharacter(rawName: string, look: unknown, voice?: string):
   const c: CharacterSave = { id, universe: UNIVERSE.id, name, look: cleanLook(look), voice: cleanVoice(voice), created: now, lastPlayed: now, cash: RULES.startCash, bank: 0, garage: [], felonies: {}, deaths: 0, respect: {} };
   store([c, ...loadAll()]);
   return c;
+}
+
+/** A character's new look and voice, from the builder. */
+export function updateLook(id: string, look: unknown, voice?: string): void {
+  const list = loadAll();
+  const c = list.find((x) => x.id === id);
+  if (!c) return;
+  c.look = cleanLook(look);
+  c.voice = cleanVoice(voice);
+  store(list);
 }
 
 export function deleteCharacter(id: string): void {

@@ -1,20 +1,27 @@
-// Player characters: how many a player may keep and what their look can be made of (the choices
-// come from the installed universe). A look stores indices into those lists, so changing a colour
-// there restyles everyone using it.
+// Player characters: how many a player may keep and what their look can be made of. Colours come
+// from the installed universe; body types, cuts and clothes from the wardrobe (wardrobe.ts). A
+// look stores indices into those lists, so changing a colour there restyles everyone using it.
 import type { LookPart, Universe } from './types';
+import { BODY_TYPES, BOTTOMS, CHAINS, EYEWEAR, FACIAL_HAIR, HATS, HEIGHTS, SHOE_STYLES, TOPS, WATCHES } from './wardrobe';
 
 export type { LookPart };
 
 export const MAX_CHARACTERS = 5;
 
-/** Choices per look part (filled by installUniverse). */
-export const CHARACTER_LOOKS = {} as Record<LookPart, string[]>;
-export const LOOK_PARTS: LookPart[] = ['skin', 'hair', 'hairStyle', 'top', 'bottom', 'hat'];
+/** Everything a look is made of, in the order the builder offers them. */
+export const LOOK_KEYS = ['body', 'height', 'skin', 'hairStyle', 'hair', 'beard', 'top', 'topColor', 'bottom', 'bottomColor',
+  'shoes', 'shoesColor', 'hat', 'hatColor', 'eyewear', 'chain', 'watch'] as const;
+export type LookKey = typeof LOOK_KEYS[number];
+/** The parts that are a colour (their choices are hex), not a style (a name). */
+export const COLOUR_KEYS = new Set<LookKey>(['skin', 'hair', 'topColor', 'bottomColor', 'shoesColor', 'hatColor']);
+
+/** Choices per look part (filled by installUniverse): colours as hex, styles by name. */
+export const CHARACTER_LOOKS = {} as Record<LookKey, string[]>;
 
 /** Indices into CHARACTER_LOOKS, one per part. */
-export type CharLook = Record<LookPart, number>;
+export type CharLook = Record<LookKey, number>;
 
-export const DEFAULT_LOOK: CharLook = { skin: 0, hair: 0, hairStyle: 0, top: 0, bottom: 0, hat: 0 };
+export const DEFAULT_LOOK = Object.fromEntries(LOOK_KEYS.map((k) => [k, 0])) as CharLook;
 
 /** Parts the creator's random names are rolled from (kept short: names cap at 16 characters). */
 export const NAME_PARTS: Universe['nameParts'] = { first: [], last: [], male: [], female: [] };
@@ -29,8 +36,16 @@ export function generateName(random: () => number, gender?: Gender): string {
 }
 
 export function installLooks(u: Universe): void {
-  for (const k of LOOK_PARTS) CHARACTER_LOOKS[k] = u.looks[k];
-  Object.assign(DEFAULT_LOOK, u.defaultLook);
+  const names = (list: { name: string }[]) => list.map((x) => x.name);
+  Object.assign(CHARACTER_LOOKS, {
+    body: names(BODY_TYPES), height: names(HEIGHTS), skin: u.looks.skin, hairStyle: u.looks.hairStyle, hair: u.looks.hair,
+    beard: names(FACIAL_HAIR), top: names(TOPS), topColor: u.looks.top, bottom: names(BOTTOMS), bottomColor: u.looks.bottom,
+    shoes: names(SHOE_STYLES), shoesColor: u.pedColors.shoes, hat: names(HATS), hatColor: u.looks.hat.filter(Boolean),
+    eyewear: names(EYEWEAR), chain: names(CHAINS), watch: names(WATCHES),
+  } satisfies Record<LookKey, string[]>);
+  const d = u.defaultLook;
+  Object.assign(DEFAULT_LOOK, { body: 1, height: 1, skin: d.skin, hair: d.hair, hairStyle: d.hairStyle, topColor: d.top, bottomColor: d.bottom,
+    hat: 0, hatColor: Math.max(0, d.hat - 1), top: 0, bottom: 0, shoes: 0 });
   Object.assign(NAME_PARTS, u.nameParts);
 }
 
@@ -38,7 +53,7 @@ export function installLooks(u: Universe): void {
 export function cleanLook(raw: unknown): CharLook {
   const src = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const out = { ...DEFAULT_LOOK };
-  for (const k of LOOK_PARTS) {
+  for (const k of LOOK_KEYS) {
     const v = Number(src[k]);
     if (Number.isInteger(v) && v >= 0 && v < CHARACTER_LOOKS[k].length) out[k] = v;
   }

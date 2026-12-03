@@ -111,9 +111,11 @@ no migrations).
 6. Builder content: body types, facial hair, clothing and hat styles, accessories (model + schema).
 7. Settings and What's new screens; UI sounds.
 
-Done: 1, 2, 3, the What's new screen, and an interim Characters roster (the old creator opens
-over the menu until 5 replaces it). Code: client/front (menu, backdrop, screens, launch),
-render/cityScene.ts, client/lobby.ts.
+Done: 1–6 and the What's new screen. Code: client/front (menu, backdrop, screens, launch, and
+builder/: the stage, categories, draft with undo), render/cityScene.ts, client/lobby.ts. The
+wardrobe is shared/packs/wardrobe.ts (box pieces per body part; add to the ends of its lists);
+render/pedDress.ts turns a look into geometry for pedMesh.ts, so the builder, the portraits and
+the game draw a character the same way. Saves are v3 (characters from before were wiped).
 
 ## Decided (2026-12-02)
 

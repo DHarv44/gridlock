@@ -3,6 +3,7 @@
 // opens the creator; deleting is held.
 import { type CharacterSave, FELONIES, MAX_CHARACTERS } from '../../../shared/packs';
 import { figureCanvas } from '../../lobby/figure';
+import { builderScreen } from '../builder/builder';
 import { card, el, type Front, list } from '../context';
 import type { Row, Screen } from '../menu';
 
@@ -36,7 +37,11 @@ export function charactersScreen(f: Front): Screen {
         detail: () => card('New character', ['Pick a name, a look and a voice. They start with a little cash and a clean record.']),
       });
       if (sel) rows.push({
-        group: sel.name, label: `Delete ${sel.name}`, sub: 'Hold to delete: their cash, cars and record go too', hold: true,
+        group: sel.name, label: 'Edit look', sub: 'Body, face, clothes, accessories and voice',
+        act: () => f.menu.push(builderScreen(f, sel)),
+        detail: () => card('Edit look', [`Change how ${sel.name} looks and sounds. Their cash, cars and record stay as they are.`]),
+      }, {
+        label: `Delete ${sel.name}`, sub: 'Hold to delete: their cash, cars and record go too', hold: true,
         act: () => f.remove(sel.id),
         detail: () => card(`Delete ${sel.name}`, ['This can\'t be undone.', 'Hold to delete.']),
       });

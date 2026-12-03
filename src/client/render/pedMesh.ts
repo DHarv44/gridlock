@@ -1,13 +1,15 @@
-// Box-built pedestrians with walk / aim / down / dead poses, coloured from the archetype look.
-// Body (torso, belt, head, hair/hat), each limb (with hand/shoe) are merged vertex-coloured meshes.
+// Box-built pedestrians with walk / aim / down / dead poses, dressed by pedDress.ts (a player's
+// chosen look, or their archetype's). Body (torso, head, hair, hat), each limb (with hand / shoe)
+// are merged vertex-coloured meshes.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { visibleHair, WOMENS_HAIR } from '../../shared/packs/hairstyles';
 import { hash32 } from '../../shared/math';
-import { CHARACTER_LOOKS, type CharLook, HAIR, PEDS, SHOES, WEAPONS } from '../../shared/packs';
+import { type CharLook, PEDS, WEAPONS } from '../../shared/packs';
+import type { Slot } from '../../shared/packs/wardrobe';
 import { WORLD } from '../../shared/world/worldSpec';
-import { FORE, handOf, POLE_L, POLE_R, reach, relax, SHOULDER_L, SHOULDER_R, UPPER } from './armIk';
+import { handOf, POLE_L, POLE_R, reach, relax, SHOULDER_L, SHOULDER_R, UPPER } from './armIk';
 import { weaponGlb } from './models';
+import { box, dressOf, KNEE, piecesOf } from './pedDress';
 import { dancing, lapDancing, poleDancing, sitting } from './pedPoses';
 import { weaponModel } from './weaponMesh';
 import { type HoldInfo, holdInfo, makePose, type Pose, weaponPose } from './weaponPose';
@@ -17,18 +19,6 @@ import { type HoldInfo, holdInfo, makePose, type Pose, weaponPose } from './weap
 const S = WORLD.pedScale ?? 1.55;
 /** A ped model's own scale, for anything sizing a ped relative to life (riders, seats). */
 export const PED_S = S;
-/** Hip to knee, in the model's own (life-size) metres. */
-const KNEE = 0.42;
-
-function cbox(w: number, h: number, d: number, x: number, y: number, z: number, color: string): THREE.BufferGeometry {
-  const g = new THREE.BoxGeometry(w * S, h * S, d * S).translate(x * S, y * S, z * S).toNonIndexed();
-  const c = new THREE.Color(color);
-  const n = g.attributes.position.count;
-  const arr = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) arr.set([c.r, c.g, c.b], i * 3);
-  g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
-  return g;
-}
 
 // Active models share parts. Keep a small set of recently released parts for people re-entering view.
 interface Part { key: string; geometry: THREE.BufferGeometry; users: number }
@@ -105,71 +95,20 @@ export interface PedView {
 /** How long a melee blow's arm movement takes, a flinch from one, and a stomp (s). */
 export const SWING_TIME = 0.24, FLINCH_TIME = 0.32, STOMP_TIME = 0.42;
 
-interface Colours { skin: string; top: string; bottom: string; hat: string | null; hair: string; shoes: string; style: number }
-
-/** Archetype peds pick from their look by id; saved characters use their chosen look. */
-function colours(id: number, arch: number, playerColor: string | null, chosen?: CharLook): Colours {
-  const look = PEDS[arch].look;
-  const h = hash32(id);
-  const pick = (arr: string[], salt: number) => arr[(hash32(h + salt) >>> 0) % arr.length];
-  const shoes = pick(SHOES, 7);
-  if (chosen) {
-    const L = CHARACTER_LOOKS;
-    return { skin: L.skin[chosen.skin], top: L.top[chosen.top], bottom: L.bottom[chosen.bottom], hat: L.hat[chosen.hat] || null, hair: L.hair[chosen.hair], shoes, style: chosen.hairStyle };
-  }
-  const skin = pick(look.skin, 1);
-  // A bare outfit's bikini stands out against the skin (gold on tan, white on pale reads as nothing on).
-  const cloth = (arr: string[], salt: number) => look.outfit === 'bare' ? apart(arr, hash32(h + salt) >>> 0, skin) : pick(arr, salt);
-  return {
-    skin, top: playerColor ?? cloth(look.top, 2), bottom: cloth(look.bottom, 3),
-    hat: look.hat && (hash32(h + 4) % 100) / 100 < (look.hatChance ?? 0) ? pick(look.hat, 5) : null,
-    // Only ever a woman (a stripper, ped pack `gender`): one of the women's styles.
-    hair: pick(HAIR, 6), shoes,
-    style: PEDS[arch].gender === 'female' ? WOMENS_HAIR[(hash32(h + 8) >>> 0) % WOMENS_HAIR.length] : hash32(h + 8) % 3 === 0 ? 1 : 0,
-  };
-}
-
-/** The first colour of `arr` from `start` far enough from `skin` to tell apart (RGB distance). */
-function apart(arr: string[], start: number, skin: string): string {
-  const s = new THREE.Color(skin), c = new THREE.Color();
-  for (let i = 0; i < arr.length; i++) {
-    const hex = arr[(start + i) % arr.length];
-    c.set(hex);
-    if (Math.hypot(c.r - s.r, c.g - s.g, c.b - s.b) > 0.35) return hex;
-  }
-  return arr[start % arr.length];
-}
-
 export function makePed(id: number, arch: number, playerColor: string | null, chosen?: CharLook): PedView {
-  const look = PEDS[arch].look;
   const h = hash32(id);
-  const { skin, top, bottom, hat, hair, shoes, style } = colours(id, arch, playerColor, chosen);
-  // A bare outfit (PedSpec.look.outfit): skin where the sleeves, shirt and trousers would be.
-  const bare = !chosen && look.outfit === 'bare';
-  const shirt = bare ? skin : top, legs = bare ? skin : bottom, feet = bare ? top : shoes;
-  const bodyGeo = cached(`b:${skin}:${top}:${bottom}:${hat}:${hair}:${style}:${bare}`, () => {
-    const parts = [
-      cbox(0.3, 0.26, 0.54, 0, 1.38, 0, shirt),        // chest / shoulders
-      cbox(0.27, 0.38, 0.44, 0, 1.06, 0, shirt),       // waist
-      // A bikini stands proud of the chest and waist all round, so it shows from above.
-      ...(bare ? [cbox(0.34, 0.13, 0.58, 0, 1.36, 0, top), cbox(0.31, 0.15, 0.5, 0, 0.85, 0, bottom)] // top, briefs
-        : [cbox(0.29, 0.07, 0.46, 0, 0.86, 0, '#2a2622'), cbox(0.28, 0.12, 0.44, 0, 0.84, 0, bottom)]), // belt, hips
-      cbox(0.11, 0.08, 0.13, 0, 1.55, 0, skin),        // neck
-      cbox(0.25, 0.27, 0.23, 0.01, 1.72, 0, skin),     // head
-      cbox(0.011, 0.027, 0.032, 0.138, 1.745, -0.056, '#29221f'),
-      cbox(0.011, 0.027, 0.032, 0.138, 1.745, 0.056, '#29221f'),
-      cbox(0.038, 0.043, 0.033, 0.149, 1.705, 0, skin),
-      cbox(0.011, 0.012, 0.052, 0.138, 1.66, 0, new THREE.Color(skin).multiplyScalar(0.48).getStyle()),
-    ];
-    if (hat) parts.push(cbox(0.3, 0.09, 0.27, 0, 1.88, 0, hat), cbox(0.12, 0.03, 0.25, 0.17, 1.84, 0, hat));
-    for (const piece of visibleHair(style, !!hat)) parts.push(cbox(...piece, hair));
-    return parts;
+  const dress = dressOf(id, arch, playerColor, chosen);
+  let pieces: ReturnType<typeof piecesOf> | null = null;
+  // Each slot's boxes merged once per dress (and shared by everyone dressed the same).
+  const part = (slot: Slot, extra?: Slot) => cached(`${slot}${extra ?? ''}:${dress.key}`, () => {
+    pieces ??= piecesOf(dress);
+    return [...pieces[slot], ...(extra ? pieces[extra] : [])].map(([p, colour]) => box(p, S, colour));
   });
+  const bodyGeo = part('body');
   // Each leg a thigh, and the shin and foot hung from its knee (KNEE down).
-  const legGeo = cached(`l:${legs}`, () => [cbox(0.17, KNEE + 0.02, 0.17, 0, -KNEE / 2, 0, legs)]);
-  const shinGeo = cached(`s:${legs}:${feet}`, () => [cbox(0.16, 0.78 - KNEE, 0.16, 0, -(0.78 - KNEE) / 2, 0, legs), cbox(0.25, 0.09, 0.16, 0.04, 0.04 - (0.86 - KNEE), 0, feet)]);
-  const armGeo = cached(`u:${shirt}`, () => [cbox(0.13, UPPER + 0.02, 0.13, 0, -UPPER / 2, 0, shirt)]);
-  const foreGeo = cached(`f:${shirt}:${skin}`, () => [cbox(0.12, FORE - 0.06, 0.12, 0, -(FORE - 0.06) / 2, 0, shirt), cbox(0.11, 0.13, 0.11, 0, -FORE, 0, skin)]);
+  const legGeo = part('thigh'), shinGeo = part('shin'), armGeo = part('upper');
+  // The left forearm carries a watch, when there's one.
+  const foreGeo = part('fore'), foreLGeo = dress.extras.some((p) => p[0] === 'foreL') ? part('fore', 'foreL') : part('fore');
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
@@ -192,14 +131,14 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
   const shinL = shin(legL), shinR = shin(legR);
   const armL = mesh(armGeo), armR = mesh(armGeo);
   armL.position.copy(SHOULDER_L).multiplyScalar(S); armR.position.copy(SHOULDER_R).multiplyScalar(S);
-  const forearm = (arm: THREE.Mesh) => {
-    const m = new THREE.Mesh(foreGeo.geometry, mat);
+  const forearm = (arm: THREE.Mesh, geo: Part) => {
+    const m = new THREE.Mesh(geo.geometry, mat);
     m.castShadow = true;
     m.position.set(0, -UPPER * S, 0);
     arm.add(m);
     return m;
   };
-  const foreL = forearm(armL), foreR = forearm(armR);
+  const foreL = forearm(armL, foreLGeo), foreR = forearm(armR, foreGeo);
   const gun = new THREE.Group();
   gun.visible = false;
   body.add(gun);
@@ -208,9 +147,10 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
   pack.position.set(-0.28 * S, 0.86 * S, 0);
   pack.scale.setScalar(S);
   body.add(pack);
-  const build = look.build ?? 1;
-  body.scale.set(build, 1, build);
-  const parts = [bodyGeo, legGeo, shinGeo, armGeo, foreGeo];
+  // Built (and, for a player, as tall) as the archetype and the chosen body make them.
+  const build = (PEDS[arch].look.build ?? 1) * dress.body.build;
+  body.scale.set(build, dress.height, build);
+  const parts = [bodyGeo, legGeo, shinGeo, armGeo, foreGeo, foreLGeo];
   return { root, body, legL, legR, shinL, shinR, armL, armR, foreL, foreR, gun, pack, weapon: -1, phase: (h % 100) / 16, deadT: 0, hop: 0,
     dispose() { root.removeFromParent(); for (const part of parts.splice(0)) release(part); } };
 }

@@ -10,8 +10,8 @@ import { launch, type LaunchDeps, type Trip } from './front/launch';
 import { Menu } from './front/menu';
 import { charactersScreen } from './front/screens/characters';
 import { mainScreen } from './front/screens/main';
-import { createCharacter, deleteCharacter, loadCharacters } from './lobby/characterStore';
-import { Creator } from './lobby/creator';
+import { builderScreen } from './front/builder/builder';
+import { deleteCharacter, loadCharacters } from './lobby/characterStore';
 import { figureCanvas } from './lobby/figure';
 import { loadModels } from './render/models';
 
@@ -82,18 +82,9 @@ function drawWho(): void {
   t.append(el('b', '', c.name), el('small', '', `$${c.cash.toLocaleString('en-US')}`));
 }
 
-/** The character creator, over the menu (the full builder is still to come: docs/FRONTEND.md). */
+/** The character builder (front/builder). */
 function newCharacter(): void {
-  const sheet = front.appendChild(el('div', 'fr-sheet'));
-  const box = sheet.appendChild(el('div', 'lobby-card wide'));
-  menu.paused = true;
-  const close = () => { creator.dispose(); sheet.remove(); menu.paused = false; drawWho(); menu.refresh(); };
-  const creator = new Creator(box, characters().length > 0, (d) => {
-    const c = createCharacter(d.name, d.look, d.voice);
-    if (typeof c === 'string') { creator.error = c; creator.render(); return; }
-    pref.set(SEL_KEY, c.id);
-    close();
-  }, close);
+  menu.push(builderScreen(f));
 }
 
 if (guest) {
@@ -101,7 +92,7 @@ if (guest) {
   launch(deps, guest, isCode(hash) ? { room: hash } : { create: { mode: MODES[0]?.id ?? 'free', public: false, slots: RULES.maxPlayers } });
 } else {
   drawWho();
-  who.addEventListener('click', () => { if (!menu.paused && menu.screen?.title !== 'Characters') menu.push(charactersScreen(f)); });
+  who.addEventListener('click', () => { if (menu.screen?.title !== 'Characters') menu.push(charactersScreen(f)); });
   menu.push(mainScreen(f));
   (window as unknown as { __front: unknown }).__front = { menu, backdrop, f }; // dev/debug hook
   void backdrop!.start(RULES.citySeed);

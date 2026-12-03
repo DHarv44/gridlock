@@ -4,8 +4,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { hash32 } from '../../shared/math';
-import { CALLERS, CHARACTER_LOOKS, type CharLook, FACTIONS, PEDS, PLAYER_ARCHETYPE } from '../../shared/packs';
-import type { LookPart } from '../../shared/packs/characters';
+import { CALLERS, CHARACTER_LOOKS, type CharLook, DEFAULT_LOOK, FACTIONS, type LookKey, PEDS, PLAYER_ARCHETYPE } from '../../shared/packs';
 import { WOMENS_HAIR } from '../../shared/packs/hairstyles';
 import { makePed, PED_S } from './pedMesh';
 
@@ -32,13 +31,17 @@ function archOf(id: string): number {
 function lookOf(id: string, n: number, arch: number): CharLook | undefined {
   const c = CALLERS.find((x) => x.id === id);
   if (!c) return undefined;
-  const L = CHARACTER_LOOKS, pick = (k: LookPart, salt: number) => (hash32(n + salt) >>> 0) % Math.max(1, L[k].length);
+  const L = CHARACTER_LOOKS, pick = (k: LookKey, salt: number) => (hash32(n + salt) >>> 0) % Math.max(1, L[k].length);
   const styles = c.who === 'woman' ? WOMENS_HAIR : [0, 1];
   // The shirt nearest their gang's.
   const want = new THREE.Color(PEDS[arch].look.top[0] ?? '#808080'), col = new THREE.Color();
-  let top = pick('top', 2), best = Infinity;
-  if (c.crew) L.top.forEach((hex, i) => { col.set(hex); const d = Math.hypot(col.r - want.r, col.g - want.g, col.b - want.b); if (d < best) { best = d; top = i; } });
-  return { skin: pick('skin', 1), hair: pick('hair', 6), hairStyle: styles[(hash32(n + 8) >>> 0) % styles.length], top, bottom: pick('bottom', 3), hat: 0 };
+  let topColor = pick('topColor', 2), best = Infinity;
+  if (c.crew) L.topColor.forEach((hex, i) => { col.set(hex); const d = Math.hypot(col.r - want.r, col.g - want.g, col.b - want.b); if (d < best) { best = d; topColor = i; } });
+  // Men sometimes with a beard; anyone sometimes in glasses.
+  const beard = c.who === 'woman' || hash32(n + 11) % 3 ? 0 : 1 + (hash32(n + 12) >>> 0) % (L.beard.length - 1);
+  const eyewear = hash32(n + 13) % 4 ? 0 : 1 + (hash32(n + 14) >>> 0) % (L.eyewear.length - 1);
+  return { ...DEFAULT_LOOK, skin: pick('skin', 1), hair: pick('hair', 6), hairStyle: styles[(hash32(n + 8) >>> 0) % styles.length],
+    top: pick('top', 9), topColor, bottomColor: pick('bottomColor', 3), beard, eyewear, chain: pick('chain', 15) };
 }
 
 function setup(): NonNullable<typeof kit> {
