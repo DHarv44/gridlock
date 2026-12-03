@@ -4,6 +4,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 108, date: '2026-12-03', title: 'New song on The Lot Lizzard', items: [
+    '97.9 The Lot Lizzard has a new song: "I\'m Not the Founder\'s Kid" by Muddy Water Reunion.',
+  ] },
   { id: 107, date: '2026-12-03', title: 'Jobs stay on the street', items: [
     'For now, gang payphones no longer offer House Call, Last Call, The Meet or Sit-Down. Every job takes place outdoors.',
   ] },
