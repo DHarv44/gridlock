@@ -4,6 +4,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 105, date: '2026-12-03', title: 'Swiftbox drops on the ground floor', items: [
+    'Swiftbox: every delivery goes to a front door at street level, on Four Minutes, Priority and the regular shifts. No more carrying boxes up to flats and offices.',
+  ] },
   { id: 104, date: '2026-12-03', title: 'The Mullet in the bars', items: [
     'Bars now mix 100.3 The Mullet in with The Eagle, The Lot Lizzard and Flannel FM.',
     'A second Swifty song on The Mullet: "Any Day Now".',

@@ -1,6 +1,6 @@
 // Headless check of the story (docs/MISSIONS.md): every mission's content is sound (lint), and 1.1
 // "Four Minutes" plays through on a real room: the marker at the depot, walking in starts it, the
-// panels and the scene wait for you, Benny rides along, four drops (one upstairs) carried by hand,
+// panels and the scene wait for you, Benny rides along, four drops (all on the ground floor) carried by hand,
 // back to the depot, passed and paid; then 1.2 (the clock, the bathroom meter, signatures, docked
 // pay) and the repeat shifts. `npx tsx scripts/story.ts`
 import { rmSync } from 'node:fs';
@@ -138,7 +138,7 @@ for (let k = 0; k < 6 && run()?.mission.steps[run()!.step].do === 'deliver'; k++
   check(!me.carrying && (s.i === at + 1 || run()?.s !== s), `drop ${at + 1}: delivered${drop.upstairs ? ' (upstairs)' : ''}`);
   drops++; if (drop.upstairs) upstairs++;
 }
-check(drops === 4 && upstairs === 1, `four drops, one upstairs (${drops}, ${upstairs})`);
+check(drops === 4 && upstairs === 0, `four drops, all on the ground floor (${drops}, ${upstairs} upstairs)`);
 check(got.some((m) => m.t === 'storyLines' && m.lines.some(([n, t]) => n === 'Swifty' && t.startsWith('Delivered!'))), 'Swifty marks them delivered');
 
 // Back to the depot.
@@ -226,7 +226,7 @@ check(!(last('story')?.markers ?? []).some((m) => m[0] === '1.1'), "1.1's marker
     }
     n++; if (drop.upstairs) flats++;
   }
-  check(n === 8 && signed === 2 && flats >= 1, `eight drops (${n}), two signed for (${signed}), ${flats} upstairs`);
+  check(n === 8 && signed === 2 && flats === 0, `eight drops (${n}), two signed for (${signed}), ${flats} upstairs`);
   check(r.vars.late > 120, `the last drop ran ${Math.round(r.vars.late)} s over the clock`);
   seatPed(w, me, v12, 0);
   v12.body.x = depot!.x; v12.body.y = depot!.y; v12.body.vx = v12.body.vy = 0;

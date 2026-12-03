@@ -47,7 +47,7 @@
       ["swifty", "Your Swifty Standard starts now! You've got this, family!"],
       ["benny", "That clock. Every second over, they dock you. Every second in a bathroom, they dock you.\nWelcome to Priority."]
     ] },
-    { "do": "deliver", "vehicle": "van", "from": "place:swiftbox", "drops": 8, "upstairs": [1, 2], "shuffle": true,
+    { "do": "deliver", "vehicle": "van", "from": "place:swiftbox", "drops": 8, "shuffle": true,
       "clock": { "s": 60, "perDrop": 28, "perKm": 85, "dock": 10 },
       "sign": { "drops": 2, "wait": [14, 22], "who": ["halvorsen", "abernathy"], "lines": [
         [
