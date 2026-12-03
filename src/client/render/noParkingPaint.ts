@@ -1,13 +1,14 @@
 // No parking, marked the way a real city marks it and drawn so the camera overhead can read it.
-// The spans are shared/world/driveway.ts curbZones, the same ones the parking AI, the tow trucks and
-// the red gutter stripe (roadMarkings.ts) go by. The kerb stone along each span is painted red, worn
+// The spans are shared/world/driveway.ts paintedCurbs, the same as the red gutter stripe
+// (roadMarkings.ts): the no-parking zones the parking AI and tow trucks go by, broken where a
+// driveway opens (still no parking there). The kerb stone along each span is painted red, worn
 // where tyres have scraped it, and a mid-block span long enough to hold it has NO PARKING stencilled in
 // its parking lane. Corners keep only the red kerb: the junction already says why.
 // Painted into the ground chunks (groundPaint.ts), so a span's paint is the same in every chunk it crosses.
 import { Rng } from '../../shared/rng';
 import type { CityMap } from '../../shared/world/city';
 import { LANE_W } from '../../shared/world/cityTypes';
-import { curbZones } from '../../shared/world/driveway';
+import { paintedCurbs } from '../../shared/world/driveway';
 
 const KERB_RED = '#b8382f';
 /** How deep the painted kerb stone is (m), from the road's edge in over the pavement. */
@@ -22,7 +23,7 @@ type InView = (x0: number, y0: number, x1: number, y1: number) => boolean;
 
 export function paintNoParking(ctx: CanvasRenderingContext2D, map: CityMap, inView: InView): void {
   const city = map.city;
-  for (const [id, zones] of curbZones(map)) {
+  for (const [id, zones] of paintedCurbs(map)) {
     const s = city.segs[id], h = s.axis === 'h', hw = s.width / 2, mid = h ? s.y0 : s.x0;
     const a = city.nodes[s.a], b = city.nodes[s.b];
     const start = h ? s.x0 + a.wv / 2 : s.y0 + a.wh / 2, end = h ? s.x1 - b.wv / 2 : s.y1 - b.wh / 2;

@@ -90,9 +90,35 @@ export function curbZones(map: CityMap) {
   return zones;
 }
 
-/** The red paint: every no-parking zone, unbroken (straight across a driveway's mouth too). */
+/** Where each driveway meets its street: the stretch of kerb its apron (flares and all) opens onto. */
+export function mouthsAtKerb(map: CityMap): (CurbZone & { road: number })[] {
+  return [...driveways(map).values()].map(g => {
+    const {seg} = map.nearestSegment(g.x, g.y);
+    const h = seg.axis === 'h';
+    const ends = [g.left - g.flare, g.right + g.flare].map(l => h ? g.x + g.span*g.fx - l*g.fy : g.y + g.span*g.fy + l*g.fx);
+    return {road: seg.id, side: h ? -g.fy : -g.fx, from: Math.min(...ends), to: Math.max(...ends)};
+  });
+}
+
+/** The red paint: every no-parking zone, broken where a driveway opens onto it (the dropped kerb
+ *  isn't painted, as in a real city; it's still no parking, curbZones). */
+const paintByMap = new WeakMap<CityMap, Map<number, CurbZone[]>>();
 export function paintedCurbs(map: CityMap) {
-  return curbZones(map);
+  let paint = paintByMap.get(map);
+  if (paint) return paint;
+  paint = new Map();
+  paintByMap.set(map, paint);
+  const mouths = mouthsAtKerb(map);
+  for (const [id, zones] of curbZones(map)) {
+    let pieces = zones.map(z => ({...z}));
+    for (const m of mouths) {
+      if (m.road !== id) continue;
+      pieces = pieces.flatMap(z => z.side !== m.side || m.to <= z.from || m.from >= z.to ? [z]
+        : [{...z, to: m.from}, {...z, from: m.to}].filter(p => p.to - p.from > 0.3));
+    }
+    paint.set(id, pieces);
+  }
+  return paint;
 }
 
 export function restrictedCurb(map: CityMap, x: number, y: number, length: number) {
