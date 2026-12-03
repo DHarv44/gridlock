@@ -5,10 +5,11 @@
 // ball pocketed legally makes that kind (solids 1-7, stripes 9-15) the shooter's, and on an open table
 // anything but the 8 may be hit first. Pocket your own and shoot again; clear them, then the 8 in the
 // pocket you call wins it. Fouls (a scratch, hitting nothing or the wrong ball first, nothing reaching
-// a cushion after the hit, a ball off the table) give ball in hand anywhere. The 8 down early, on a
-// foul, off the table or in another pocket than called, loses it.
+// a cushion after the hit) give ball in hand anywhere. The 8 down early (before your own are all
+// down), on a foul, or in another pocket than the one called, loses it. No ball leaves the table: one
+// through a pocket's mouth drops in that pocket (games/pool.ts).
 import { FOOT_X, HEAD_X, isSolid, isStripe, rack, type ShotEvents } from './pool';
-import { before, type Called, count, type Group, legalBreak, offTable, type PoolGame, type PoolRules, respot, stayedHome } from './poolRules';
+import { before, type Called, count, type Group, legalBreak, type PoolGame, type PoolRules, respot, stayedHome } from './poolRules';
 
 const ofGroup = (g: Group, n: number) => (g === 'solids' ? isSolid(n) : g === 'stripes' ? isStripe(n) : false);
 /** Whose kind of ball is still on the table. */
@@ -32,7 +33,6 @@ function afterShot(s: PoolGame, ev: ShotEvents, names: [string, string], called:
     if (!legal(ev.first)) foul = ev.first === 8 ? 'hit the 8 first' : 'hit the wrong ball first';
     else if (stayedHome(from, ev)) foul = 'shot at a ball behind the line';
     else if (!ev.potted.length && !ev.railAfter) foul = 'no ball reached a cushion';
-    else if (offTable(ev)) foul = 'put a ball off the table';
   }
   s.breakShot = false;
   s.hand = '';
@@ -53,7 +53,6 @@ function afterShot(s: PoolGame, ev: ShotEvents, names: [string, string], called:
     const pocket = ev.pockets[ev.potted.indexOf(8)];
     s.winner = them;
     if (!wasCleared) s.said = `${who} sinks the 8 early. ${other} wins.`;
-    else if (pocket < 0) s.said = `${who} knocks the 8 off the table. ${other} wins.`;
     else if (foul) s.said = `${who} sinks the 8 but ${foul}. ${other} wins.`;
     else if (called.pocket !== undefined && called.pocket !== pocket) s.said = `${who} sinks the 8 in the wrong pocket. ${other} wins.`;
     else { s.winner = me; s.said = `${who} sinks the 8 and wins.`; }

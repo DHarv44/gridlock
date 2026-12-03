@@ -152,6 +152,49 @@ void W; void rack;
   const close = !!end && (real.potted.includes(5) ? t!.drops.length > 0 : Math.hypot(end[0] - five.x, end[1] - five.y) < 0.02);
   check(t?.hit === 5 && close, `the level-10 guide ends the 5 where the shot does (${real.potted.includes(5) ? 'in a pocket' : `${five.x.toFixed(2)}, ${five.y.toFixed(2)}`})`);
 }
+// Nothing leaves the table: a ball through a corner's mouth near the jaw (past the line of the short
+// cushion, wide of the pocket's middle) drops in that corner, and the 8 in it, called, wins.
+{
+  const b: Ball[] = [cueAt(0.9, 0.42)];
+  const e = simulate(b, strike(0, 0.3, 0, 0));
+  check(e.potted.includes(0) && e.pockets[0] === 5, `a ball through the corner's mouth by the jaw drops in that corner (pocket ${e.pockets[0]})`);
+  let off = 0, n = 0, seed = 7;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+  for (let k = 0; k < 4000; k++) {
+    const r = [cueAt((rnd() - 0.5) * 1.88, (rnd() - 0.5) * 0.89)];
+    const ev2 = simulate(r, strike(rnd() * Math.PI * 2, 0.1 + rnd() * 0.8, 0, 0));
+    n += ev2.potted.length; off += ev2.pockets.filter((p) => p < 0 || p > 5).length;
+  }
+  check(off === 0 && n > 500, `4000 random rolls: ${n} dropped, every one in a pocket (${off} elsewhere)`);
+  const s = newPoolGame('8ball', [cueAt(0.5, 0.3), { n: 8, x: 0.94, y: 0.43, on: true }, { n: 12, x: -0.5, y: 0, on: true }], 0);
+  s.breakShot = false; s.hand = ''; s.groups = ['solids', 'stripes'];
+  const ballsNow = s.balls.map((q) => ({ ...q }));
+  const ang = Math.atan2(0.43 - 0.3, 0.94 - 0.5);
+  const shot = simulate(ballsNow, strike(ang, 0.35, 0, 0));
+  s.balls = ballsNow;
+  EIGHT.afterShot(s, shot, AB, { pocket: shot.pockets[shot.potted.indexOf(8)] });
+  check(shot.potted.includes(8) && s.winner === 0, `the 8 into a corner on the last shot wins it: "${s.said}"`);
+}
+// The aim's line is smooth: a thin cut swept a hair at a time moves the ghost ball and the object
+// ball's line a little each time, never in jumps (the hit is where they touched, not where a step left them).
+{
+  const base = Math.atan2(0.05 + 2 * R * 0.95, 0.5);
+  let prevG: [number, number] | null = null, prevD = 0, worstG = 0, worstD = 0;
+  for (let k = 0; k < 200; k++) {
+    const balls: Ball[] = [cueAt(-0.5, 0), { n: 3, x: 0, y: 0.05, on: true }];
+    let g: [number, number] | null = null, dir = 0;
+    simulate(balls, strike(base - k * 0.00002, 0.4, 0, 0), undefined, (kind, _s, _t, at) => {
+      if (kind !== 'ball' || g) return;
+      const c = at.find((q) => q[0] === 0)!, o = at.find((q) => q[0] === 3)!;
+      g = [c[1], c[2]]; dir = Math.atan2(o[2] - c[2], o[1] - c[1]);
+    }, 2);
+    if (!g) continue;
+    const gg = g as [number, number];
+    if (prevG) { worstG = Math.max(worstG, Math.hypot(gg[0] - prevG[0], gg[1] - prevG[1])); worstD = Math.max(worstD, Math.abs(dir - prevD)); }
+    prevG = gg; prevD = dir;
+  }
+  check(worstG < 0.0002 && worstD < 0.002, `thin cut swept by 0.001°: the ghost moves at most ${(worstG * 1000).toFixed(3)} mm, the object ball's line ${(worstD * 180 / Math.PI).toFixed(3)}° a step`);
+}
 
 console.log(failures ? `\n${failures} FAILED` : '\nall ok');
 process.exit(failures ? 1 : 0);

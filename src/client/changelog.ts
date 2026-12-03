@@ -4,6 +4,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 119, date: '2026-12-03', title: 'Pool: no more balls off the table, smoother aiming', items: [
+    'A ball that goes into a pocket counts as in that pocket. Balls dropping near a corner\'s edge were being called off the table, which could lose you the game on the 8. Nothing leaves the table now.',
+    'The aiming lines follow your aim smoothly, even on the thinnest cuts. Balls bounce off each other at the exact point they touch, so the guide and the shot agree to the hair.',
+    'While you draw the cue back, the guide plays the shot at the power you\'re pulling.',
+  ] },
   { id: 118, date: '2026-12-03', title: 'New mission markers', items: [
     'The spinning yellow arrow is gone. The objective is now marked on the ground, and the marking shows what to do there.',
     'Deliveries put a parcel pad on the doorstep. Parking jobs outline the bay. A car to take or a mark to kill gets brackets that follow it.',

@@ -159,7 +159,9 @@ function draw(c: HTMLCanvasElement, l: Layout): void {
   const balls = replaying() ? replayed() : ballsNow();
   const k = poolUi.bar?.knack;
   if (mine && !poolUi.drag && !poolUi.pending) {
-    const t = trace(balls, poolUi.aim, poolUi.power, poolUi.spin, poolUi.side, k);
+    // While the cue's drawn back, the guide plays the shot at the power you'd strike it with now.
+    const power = poolUi.pull > 0.03 ? Math.max(0.03, Math.min(1, poolUi.pull)) : poolUi.power;
+    const t = trace(balls, poolUi.aim, power, poolUi.spin, poolUi.side, k);
     if (t) {
       drawTrace(g, t, poolUi.locked);
       const eight = balls.find((b) => b[0] === 8);

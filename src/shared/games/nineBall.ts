@@ -4,10 +4,10 @@
 // break, from behind the head string, hits the 1 first and drops a ball or drives four to a cushion.
 // The shot after the break may be a push out: the cue ball anywhere, no ball or cushion needed, and the
 // other side takes the table as it lies or hands it back. Fouls (a scratch, hitting nothing or the wrong
-// ball first, nothing reaching a cushion after the hit, a ball off the table) give ball in hand
-// anywhere; a 9 down on a foul or a push is spotted; three fouls in a row lose the game.
+// ball first, nothing reaching a cushion after the hit) give ball in hand anywhere (no ball leaves the
+// table: games/pool.ts); a 9 down on a foul or a push is spotted; three fouls in a row lose the game.
 import { type Ball, FOOT_X, HEAD_X, R, rackSpot, type ShotEvents } from './pool';
-import { before, type Called, count, legalBreak, offTable, type PoolGame, type PoolRules, respot } from './poolRules';
+import { before, type Called, count, legalBreak, type PoolGame, type PoolRules, respot } from './poolRules';
 
 /** The diamond: rows of 1, 2, 3, 2, 1 from the foot spot, the 1 in front, the 9 in the middle. */
 function rack(rand: () => number): Ball[] {
@@ -31,7 +31,7 @@ function afterShot(s: PoolGame, ev: ShotEvents, names: [string, string], called:
   const wasBreak = s.breakShot, pushing = s.push === 'may' && !!called.push;
   const low = lowest(before(s, ev));
   const scratch = ev.potted.includes(0), nine = ev.potted.includes(9);
-  let foul = scratch ? 'scratched' : offTable(ev) ? 'put a ball off the table' : '';
+  let foul = scratch ? 'scratched' : '';
   if (!foul && !pushing) {
     if (ev.first < 0) foul = 'missed everything';
     else if (ev.first !== low) foul = `hit the ${ev.first} before the ${low}`;

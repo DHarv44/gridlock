@@ -21,6 +21,9 @@ let lastKey = '', last: Trace | null = null;
 
 /** The shot traced, cut to what your knack reads (kept until something changes). */
 export function trace(balls: [number, number, number][], aim: number, power: number, spin: number, side: number, k: Knack | undefined): Trace | null {
+  // The shot exactly as it will be sent (poolInput.ts strokeTick), so the guide is the server's shot.
+  aim = Math.round(aim * 10000) / 10000; power = Math.round(power * 1000) / 1000;
+  spin = Math.round(spin * 100) / 100; side = Math.round(side * 100) / 100;
   const key = `${balls.map((b) => b.join(',')).join(';')}|${aim}|${power}|${spin}|${side}|${k ? k.level + k.levels : 0}`;
   if (key === lastKey) return last;
   lastKey = key;

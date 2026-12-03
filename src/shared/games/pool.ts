@@ -23,7 +23,7 @@ export interface ShotEvents {
   /** The first ball the cue ball touched (-1: none). */
   first: number;
   /** The balls that dropped, in the order they went (the cue ball as 0); the pocket each went into
-   *  (POCKETS index; -1: off the table). */
+   *  (POCKETS index). A ball never leaves the table any other way. */
   potted: number[];
   pockets: number[];
   /** Any ball reached a cushion after the cue ball first touched one. */
@@ -103,30 +103,34 @@ export function simulate(balls: Ball[], s: Strike, frame?: (t: number) => void, 
         top += (NATURAL - top) * Math.min(1, (sp * dt * 1.1) / (0.4 + sp));
         if (b.x > ev.cueReach) ev.cueReach = b.x;
       }
-      // Into a pocket?
+      // Into a pocket: near enough its middle, or through its mouth past the line of the cushions (the
+      // only way past it: the gap in the cushion is the pocket). Nothing leaves the table any other way.
+      let into = -1;
       for (let k = 0; k < POCKETS.length; k++) {
         const p = POCKETS[k], dx = b.x - p.x, dy = b.y - p.y;
-        if (dx * dx + dy * dy < p.r * p.r) { knock?.('pocket', sp, t, [[b.n, p.x, p.y]]); gone(i, k); break; }
+        if (dx * dx + dy * dy < p.r * p.r) { into = k; break; }
       }
-      if (!b.on) continue;
-      // Off the bed (through a mouth and past the pocket): gone too.
-      if (Math.abs(b.x) > L / 2 + 0.05 || Math.abs(b.y) > W / 2 + 0.05) { gone(i, -1); continue; }
+      if (into < 0 && (Math.abs(b.x) > L / 2 || Math.abs(b.y) > W / 2)) into = nearestPocket(b.x, b.y);
+      if (into >= 0) { const p = POCKETS[into]; knock?.('pocket', sp, t, [[b.n, p.x, p.y]]); gone(i, into); continue; }
       // Cushions, but not across a pocket's mouth. English on the cue ball grips the cushion and comes
       // off as speed along it (right english: to the shooter's right), never more than the hit allows.
+      // The bounce is from where it met the cushion, not wherever this step left it.
       const ax = Math.abs(b.x), ay = Math.abs(b.y);
       const longMouth = ax > L / 2 - CORNER_MOUTH || ax < SIDE_MOUTH, shortMouth = ay > W / 2 - CORNER_MOUTH;
       if (ay > W / 2 - R && !longMouth && vy[i] * b.y > 0) {
-        const hit = Math.abs(vy[i]);
-        b.y = Math.sign(b.y) * (W / 2 - R);
+        const hit = Math.abs(vy[i]), sg = Math.sign(b.y), back = since(ay - (W / 2 - R), hit, dt);
+        b.x -= vx[i] * back; b.y = sg * (W / 2 - R);
         knock?.('rail', hit, t, [[b.n, b.x, b.y]]); vy[i] = -vy[i] * CUSHION; vx[i] *= CUSHION_ALONG;
-        if (i === cue) { vx[i] -= Math.sign(b.y) * grip(sw, hit); sw *= 0.5; }
+        if (i === cue) { vx[i] -= sg * grip(sw, hit); sw *= 0.5; }
+        b.x += vx[i] * back; b.y += vy[i] * back;
         railed(i);
       }
       if (ax > L / 2 - R && !shortMouth && vx[i] * b.x > 0) {
-        const hit = Math.abs(vx[i]);
-        b.x = Math.sign(b.x) * (L / 2 - R);
+        const hit = Math.abs(vx[i]), sg = Math.sign(b.x), back = since(ax - (L / 2 - R), hit, dt);
+        b.y -= vy[i] * back; b.x = sg * (L / 2 - R);
         knock?.('rail', hit, t, [[b.n, b.x, b.y]]); vx[i] = -vx[i] * CUSHION; vy[i] *= CUSHION_ALONG;
-        if (i === cue) { vy[i] += Math.sign(b.x) * grip(sw, hit); sw *= 0.5; }
+        if (i === cue) { vy[i] += sg * grip(sw, hit); sw *= 0.5; }
+        b.x += vx[i] * back; b.y += vy[i] * back;
         railed(i);
       }
     }
@@ -139,11 +143,21 @@ export function simulate(balls: Ball[], s: Strike, frame?: (t: number) => void, 
         if (!b.on) continue;
         const dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy;
         if (d2 >= 4 * R * R || d2 === 0) continue;
-        const d = Math.sqrt(d2), nx = dx / d, ny = dy / d;
-        const rel = (vx[i] - vx[j]) * nx + (vy[i] - vy[j]) * ny;
-        // Push apart, then trade the speed along the line between them (if they're closing).
-        const push = (2 * R - d) / 2;
-        a.x -= nx * push; a.y -= ny * push; b.x += nx * push; b.y += ny * push;
+        let d = Math.sqrt(d2), nx = dx / d, ny = dy / d;
+        let rel = (vx[i] - vx[j]) * nx + (vy[i] - vy[j]) * ny;
+        // Closing, and they met during this step: back to the moment they touched, so the line of the
+        // hit (where the object ball goes) is the true one, not wherever the step left them.
+        const back = rel > 0 ? touched(dx, dy, vx[j] - vx[i], vy[j] - vy[i], dt) : 0;
+        if (back > 0) {
+          a.x -= vx[i] * back; a.y -= vy[i] * back; b.x -= vx[j] * back; b.y -= vy[j] * back;
+          const ex = b.x - a.x, ey = b.y - a.y;
+          d = Math.sqrt(ex * ex + ey * ey); nx = ex / d; ny = ey / d;
+          rel = (vx[i] - vx[j]) * nx + (vy[i] - vy[j]) * ny;
+        } else {
+          // Already overlapping (settled against each other): push apart.
+          const push = (2 * R - d) / 2;
+          a.x -= nx * push; a.y -= ny * push; b.x += nx * push; b.y += ny * push;
+        }
         if (rel <= 0) continue;
         knock?.('ball', rel, t, [[a.n, a.x, a.y], [b.n, b.x, b.y]]);
         const k = rel * (1 + BALLS) / 2;
@@ -157,6 +171,8 @@ export function simulate(balls: Ball[], s: Strike, frame?: (t: number) => void, 
           vx[hitter] += sgn * nx * rel * keep; vy[hitter] += sgn * ny * rel * keep;
           sw *= 0.85;
         }
+        // The rest of the step, on their new courses.
+        if (back > 0) { a.x += vx[i] * back; a.y += vy[i] * back; b.x += vx[j] * back; b.y += vy[j] * back; }
       }
     }
     t += dt;
@@ -165,6 +181,29 @@ export function simulate(balls: Ball[], s: Strike, frame?: (t: number) => void, 
   ev.time = t;
   frame?.(t);
   return ev;
+}
+
+/** How long ago (s) two balls `dx, dy` apart (b from a), closing at `wx, wy` (b's velocity less a's),
+ *  were just touching: 0 if that wasn't during the last step `dt` (they were overlapping already). */
+function touched(dx: number, dy: number, wx: number, wy: number, dt: number): number {
+  const ww = wx * wx + wy * wy, dw = dx * wx + dy * wy, disc = dw * dw - ww * (dx * dx + dy * dy - 4 * R * R);
+  if (ww <= 0 || disc < 0) return 0;
+  const s = (dw + Math.sqrt(disc)) / ww;
+  return s > 0 && s <= dt * 1.001 ? s : 0;
+}
+
+/** How long ago (s) a ball `over` past a cushion's line, going into it at `speed`, met it (no more
+ *  than the step). */
+const since = (over: number, speed: number, dt: number): number => (speed > 0 ? Math.min(dt, over / speed) : 0);
+
+/** The pocket nearest a point (a ball through a mouth drops into it). */
+function nearestPocket(x: number, y: number): number {
+  let best = 0, bd = Infinity;
+  for (let k = 0; k < POCKETS.length; k++) {
+    const dx = x - POCKETS[k].x, dy = y - POCKETS[k].y, d = dx * dx + dy * dy;
+    if (d < bd) { bd = d; best = k; }
+  }
+  return best;
 }
 
 /** The speed along a cushion the english gives (signed), no more than the hit into it allows. */

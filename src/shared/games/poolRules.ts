@@ -54,8 +54,6 @@ export const before = (s: PoolGame, ev: ShotEvents): PoolGame => ({ ...s, balls:
 export const legalBreak = (ev: ShotEvents) => ev.potted.some((n) => n !== 0) || ev.railed.length >= 4;
 /** Shot from the kitchen at a ball still behind the head string, without crossing it first. */
 export const stayedHome = (hand: PoolGame['hand'], ev: ShotEvents) => hand === 'kitchen' && ev.first >= 0 && ev.cueReach < HEAD_X - 2 * R;
-/** An object ball off the table. */
-export const offTable = (ev: ShotEvents) => ev.potted.some((n, i) => n !== 0 && ev.pockets[i] < 0);
 /** "the 3", "2 balls". */
 export const count = (ns: number[]) => (ns.length > 1 ? `${ns.length} balls` : `the ${ns[0]}`);
 
