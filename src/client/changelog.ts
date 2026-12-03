@@ -4,6 +4,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 81, date: '2026-12-03', title: 'New song on The Lot Lizzard', items: [
+    '97.9 The Lot Lizzard plays "Window Four" by The Waiting Room, off Now Serving: nearly five minutes of swirling organ about the longest queue in Bayhaven.',
+  ] },
   { id: 80, date: '2026-12-03', title: 'Default controls', items: [
     'Controls now have two layouts, for keyboard and controller each: Default, laid out the way the big open-world games do it, and Custom, your own.',
     'If you\'ve played before you\'re on Custom, so nothing has moved. Try Default whenever you like: switching back finds your Custom keys and buttons as you left them.',
