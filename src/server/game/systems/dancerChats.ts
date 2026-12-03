@@ -1,9 +1,9 @@
-// Dancers off the stage between dances: now and then one steps down and goes over to talk, to a
-// customer sat round the stage or to a player in the club. She stands with them a while, facing
-// them, then goes back up. To a player she says hello as she gets there (her archetype's `talker`
-// lines, as face to face: systems/faceTalk.ts). Like the customers' lap dances (systems/lapDances.ts),
-// the other reason she leaves the stage, it happens in clubs someone's in to see it, and one
-// dancer always stays up there.
+// Dancers between dances: now and then one waiting her turn in the wings (systems/stageRota.ts), or
+// else one who steps down off the stage, goes over to talk, to a customer sat round the stage or to
+// a player in the club. She stands with them a while, facing them, then goes back. To a player she
+// says hello as she gets there (her archetype's `talker` lines, as face to face: systems/faceTalk.ts).
+// Like the customers' lap dances (systems/lapDances.ts), it happens in clubs someone's in to see it,
+// and one dancer always stays up on the stage.
 import { CALLS } from '../../../shared/packs';
 import type { Interior } from '../../../shared/world/interiors';
 import { roomAt } from '../ai/doors';
@@ -11,6 +11,7 @@ import type { Ped, Player } from '../entities';
 import { talk } from '../missions/talk';
 import type { World } from '../world';
 import type { LapDances } from './lapDances';
+import { waiting } from './stageRota';
 
 type Post = NonNullable<NonNullable<Ped['ai']>['post']>;
 interface Chat { dancer: Ped; home: Post; post: Post; with: Ped; pl?: Player; room: Interior; until: number; there: boolean; said?: boolean }
@@ -47,9 +48,11 @@ export class DancerChats {
       const p = w.peds.get(pl.pid);
       const room = p && !p.vehicle && !p.dead ? roomAt(w, p.body.x, p.body.y) : undefined;
       if (!room || this.chats.some((c) => c.room === room) || !w.rng.chance(ODDS)) continue;
-      const ready = this.ready(room);
-      if (ready.length < 2) continue;
-      const dancer = w.rng.pick(ready);
+      // One waiting for her turn on stage, or else one up there, if she isn't the last.
+      const off = waiting(w, room).filter((q) => !this.laps.busy(q)), ready = this.ready(room);
+      const pool = off.length ? off : ready.length >= 2 ? ready : [];
+      if (!pool.length) continue;
+      const dancer = w.rng.pick(pool);
       const you = !this.laps.busy(p!) && w.time >= (this.lastVisit.get(pl) ?? -Infinity) + GAP;
       if (you && w.rng.chance(YOU)) { this.start(dancer, p!, room, pl); continue; }
       const seated = this.inRoom(room, (q) => q.ai?.post?.pose === 'sit' && !q.ai.post.doing && !this.laps.busy(q));

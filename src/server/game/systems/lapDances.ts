@@ -9,6 +9,7 @@ import type { Ped, Player } from '../entities';
 import type { World } from '../world';
 import { sendFriends } from './cardInvites';
 import { spentOn } from './dancerNumbers';
+import { waiting } from './stageRota';
 
 /** How far in front of her customer she dances (m): close, without the two bodies overlapping. */
 const IN_FRONT = 0.7;
@@ -85,10 +86,12 @@ export class LapDances {
   /** Whether a ped is giving or getting a dance now. */
   busy(p: Ped): boolean { return this.laps.some((l) => l.dancer === p || l.customer === p); }
 
-  /** A dancer free to come off the stage: dancing at her spot, not already off it; `least` of them
-   *  there to choose from (so one stays up there). */
+  /** A dancer free to come over: one waiting for her turn on stage (systems/stageRota.ts), or else
+   *  one dancing at her spot, with `least` of them there to choose from (so one stays up there). */
   private free(room: Interior, least = 1): Ped | undefined {
     if (this.laps.filter((l) => l.room === room).length >= MAX_PER_CLUB) return undefined;
+    const off = waiting(this.w, room).find((q) => !this.laps.some((l) => l.dancer === q));
+    if (off) return off;
     const ready = this.inRoom(room, (q) => {
       const post = q.ai?.post;
       return !!post && (post.pose === 'dance' || post.pose === 'pole') && (q.ai!.task === 'stand' || q.ai!.task === 'guard') &&

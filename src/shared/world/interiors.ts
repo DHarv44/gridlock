@@ -41,6 +41,8 @@ export interface Interior {
   /** Who works the counter (ped archetype id); the clerk by default. */
   clerkArch: string;
   guards: { spot: Spot; arch: string; pose?: PostPose }[];
+  /** Where those kept on a stage wait for their turn on it (a club's dancers; InteriorPlan.wings). */
+  wings?: Spot[];
   /** A business's desk in its back room: where the owner does the books (safe, pay-off, meetings). */
   desk?: Spot;
   /** A strongroom (the bank): its steel door is a gate in the collision world that explosions open. */
@@ -142,6 +144,7 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
       place, property, building, layout, room: F.rect(ia0, ia1, T, iD), wallH: WALL_H, walls, props,
       counter: P(plan.counter, F.inward), clerk: P(plan.clerk, front), clerkArch: plan.clerkArch ?? RULES.clerk,
       guards: (plan.guards ?? []).map((g) => ({ spot: P(g.at, g.look ? facing(g.at, g.look) : front), arch: g.arch, ...(g.pose ? { pose: g.pose } : {}) })),
+      ...(plan.wings ? { wings: plan.wings.map((g) => P(g.at, facing(g.at, g.look))) } : {}),
       ...(plan.vault ? { vault: { door: R(plan.vault.door), room: F.rect(left + plan.vault.room[0], plan.vault.room[1] >= plan.w - T ? ia1 : left + plan.vault.room[1], backOffset + plan.vault.room[2], backOffset + plan.vault.room[3]), cash: plan.vault.cash.map((c) => F.point(left + c[0], backOffset + c[1])) } } : {}),
       floors: [],
     };

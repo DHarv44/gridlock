@@ -550,6 +550,9 @@ export interface InteriorPlan {
   clerkArch?: string;
   /** People kept at spots: `look`, the point they face (default: the street); `pose`, how they stand there. */
   guards?: { at: [number, number]; arch: string; look?: [number, number]; pose?: PostPose }[];
+  /** Where those kept on a stage wait their turn when it's full (a club's dancers, off the stage):
+   *  each spot and the point it faces. A stage holds as many as its size allows (game/systems/stageRota.ts). */
+  wings?: { at: [number, number]; look: [number, number] }[];
   /** A strongroom: its door (a gate that explosions open), the room behind it, where the cash lies. */
   vault?: { door: [number, number, number, number]; room: [number, number, number, number]; cash: [number, number][] };
 }

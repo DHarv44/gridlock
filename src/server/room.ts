@@ -10,6 +10,7 @@ import { Missions } from './game/missions/engine';
 import { faceTalk } from './game/systems/faceTalk';
 import { makeItRain } from './game/systems/makeItRain';
 import { updateRainPlay } from './game/systems/rainPlay';
+import { updateStageRota } from './game/systems/stageRota';
 import { toggleSit } from './game/systems/seating';
 import { dial } from './game/systems/cheats';
 import { Cell, newCell } from './game/missions/cell';
@@ -656,6 +657,7 @@ export class Room {
     this.business.update();
     this.vaults.update();
     this.robberies.update();
+    updateStageRota(w, DT);
     this.lapDances.update(DT);
     this.dancerChats.update(DT);
     updateRainPlay(w);

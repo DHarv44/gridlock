@@ -13,6 +13,7 @@ import type { Ped, Player } from '../entities';
 import { feel } from '../feelings';
 import { textTo } from '../missions/cell';
 import type { World } from '../world';
+import { inRota } from './stageRota';
 
 /** The best odds, however much you spend; the spend that gets you most of the way there ($). */
 const CAP = 0.7, EASE = 2500;
@@ -59,6 +60,6 @@ export function dialDancer(w: World, census: Census, pl: Player, id: string): vo
   // Not her in this city (another room's), or gone: no answer.
   if (!r || r.deceased || firstName(r) !== name) { pl.send({ t: 'msg', kind: 'info', text: `${name} isn't picking up.` } satisfies S2C); return; }
   let working = false;
-  for (const p of w.peds.values()) if (p.resident === r && !p.dead) { const pose = p.ai?.post?.pose; working = pose === 'dance' || pose === 'pole' || pose === 'lap'; break; }
+  for (const p of w.peds.values()) if (p.resident === r && !p.dead) { const pose = p.ai?.post?.pose; working = pose === 'dance' || pose === 'pole' || pose === 'lap' || inRota(w, p); break; }
   textTo(pl, name, say(w.rng.pick(working ? spec.working : spec.free), r));
 }

@@ -2,8 +2,9 @@ import type { InteriorPlan } from '../../shared/packs/types';
 
 // Bayhaven's strip clubs, one floor plan a tier (places.ts puts each in its part of town). Metres, as
 // in interiorPlans.ts: `a` across from the left, `d` in from the front; rects [a0, a1, d0, d1].
-// Stages and seats are walked over; poles are solid. Every pole has a dancer working it, more dance
-// on the stage floor between them, customers sit facing the stage, the door staff stand by the door, the bartender works the bar.
+// Stages and seats are walked over; poles are solid. Dancers work the poles and the stage floor between
+// them, taking turns when there are more of them than a stage holds (the rest wait in the `wings`),
+// customers sit facing the stage, the door staff stand by the door, the bartender works the bar.
 
 type R = [number, number, number, number];
 const pole = (a: number, d: number, color: string) => ({ r: [a - 0.1, a + 0.1, d - 0.1, d + 0.1] as R, h: 3.0, kind: 'pole' as const, color });
@@ -37,6 +38,7 @@ const dive: InteriorPlan = {
     sat('punter', [2, 6.85], [3, 9.5]), sat('punter', [3.5, 6.85], [3.5, 9.5]), sat('punter', [6.5, 6.85], [6.5, 9.5]),
     { at: [8.9, 1.6], arch: 'bouncer' },
   ],
+  wings: [{ at: [9.8, 10.9], look: [5, 9.5] }, { at: [11.0, 11.0], look: [5, 9.5] }],
 };
 
 /** The Velvet Room: midtown. A pink-lit main stage with three poles and a runway out into the room
@@ -64,6 +66,8 @@ const mid: InteriorPlan = {
     sat('punter', [5, 9.2], [5.5, 11.5]), sat('punter', [11.5, 9.2], [11.5, 11.5]), sat('punter', [13, 9.2], [12.5, 11.5]),
     { at: [10.8, 1.6], arch: 'bouncer' },
   ],
+  // Either end of the main stage: by the couch, and past the end of the bar.
+  wings: [{ at: [2.6, 12.8], look: [9, 11.7] }, { at: [15.2, 12.0], look: [9, 11.7] }, { at: [16.4, 12.8], look: [9, 11.7] }],
 };
 
 /** The Crown Club: downtown. A gold main stage with five poles, two side stages with one each, burgundy leather
@@ -103,6 +107,8 @@ const vip: InteriorPlan = {
     sat('high_roller', [2.25, 13.3], [3.5, 13.3]),
     { at: [10.4, 1.6], arch: 'bouncer' }, { at: [13.6, 1.6], arch: 'bouncer' }, { at: [4.9, 10.9], arch: 'bouncer' },
   ],
+  // Between the main stage and the back bar.
+  wings: [13.6, 14.6, 15.6, 16.6].map((d) => ({ at: [17.8, d] as [number, number], look: [12, 14.5] as [number, number] })),
 };
 
 /** By plan name (places.ts names them for each club). */
