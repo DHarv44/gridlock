@@ -4,6 +4,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 58, date: '2026-12-02', title: 'Rooms with character', items: [
+    'Floors are made of something: shop tiles, a diner\'s checks, wooden boards at home, sealed concrete in warehouses and workshops, carpet in offices and the casino, terrazzo in banks and towers.',
+    'Cut walls get a dark top edge, so a room\'s plan reads clearly from above.',
+    'Each kind of place keeps its own things against the walls: coolers at gas kiosks, a jukebox in diners, speaker stacks in clubs, filing cabinets at precincts, pallets in warehouses, tool chests in workshops, bookshelves and TVs at home.',
+    'Ceiling lights throw pools on the floor, brighter at night, in each place\'s own colour.',
+  ] },
   { id: 57, date: '2026-12-02', title: 'Better light', items: [
     'By day the sun is stronger and the sky fills less, so sunlit sides stand out from shaded ones.',
     'Mornings and evenings get a warm, low sun.',

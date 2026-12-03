@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import type { City } from '../../shared/world/cityTypes';
 import type { Interior, PropKind } from '../../shared/world/interiors';
 import { furnitureParts, shaded } from './furniture';
+import { dressRoom } from './interiorDressing';
+import { CAP_SHADE, floorSlab, lightPools } from './interiorKit';
 import { FLOOR_H, groundOf } from '../../shared/world/levels';
 import { INTERIOR_PLANS } from '../../shared/packs';
 import { WORLD } from '../../shared/world/worldSpec';
@@ -111,8 +113,10 @@ export class Interiors {
     const box = new Batch(this.unit, this.material);
     const add = (r: Interior['room'], y: number, h: number, color: string) =>
       box.add((r.x0 + r.x1) / 2, y, (r.y0 + r.y1) / 2, r.x1 - r.x0, h, r.y1 - r.y0, color);
-    add(i.room, 0, 0.06, floorOf(i));
-    for (const w of i.walls) add(w.rect, 0, i.wallH, wallOf(i));
+    group.add(floorSlab(i.layout, i.room, 0, 0.06, floorOf(i)));
+    const cap = shaded(wallOf(i), CAP_SHADE);
+    for (const w of i.walls) { add(w.rect, 0, i.wallH, wallOf(i)); add(w.rect, i.wallH, 0.04, cap); }
+    dressRoom(i, add);
     // Game tables (world/tables.ts) wear green baize; a plan may colour any piece its own way.
     for (const p of i.props) {
       if (this.furnished.has(p)) continue;
@@ -179,8 +183,10 @@ export class Interiors {
       group.add(m);
     };
     // The floor slab (a little thicker than the room so it reads as a floor), then walls and furniture.
-    add(fl.rect, -0.25, 0.3, floorOf(i));
-    for (const w of fl.walls) add(w.rect, 0, w.h, wallOf(i));
+    const g0 = groundOf(fl.rect.x0, fl.rect.y0), g1 = groundOf(fl.rect.x1, fl.rect.y1);
+    group.add(floorSlab(i.layout, { x0: g0.x, y0: g0.y, x1: g1.x, y1: g1.y }, base - 0.25, 0.3, floorOf(i)));
+    const cap = shaded(wallOf(i), CAP_SHADE);
+    for (const w of fl.walls) { add(w.rect, 0, w.h, wallOf(i)); add(w.rect, w.h, 0.04, cap); }
     for (const p of fl.props) for (const q of furnitureParts(p, fl.rect)) add(q.r, q.y, Math.max(0.05, q.h), shaded(PROP[p.kind], q.shade));
     this.scene.add(group);
     markBuilding(group, i.place.lot);
@@ -209,8 +215,6 @@ export class Interiors {
       const c = this.tint.set(p.color ?? PROP.stage), s = p.rect;
       layer.put((s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2, 0.3, Math.max(s.x1 - s.x0, s.y1 - s.y0) * 1.3, 1, 0, c.r, c.g, c.b, 0.35 + 0.25 * night);
     }
-    if (night < 0.05) return;
-    const r = i.room;
-    layer.put((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, 0.08, Math.max(r.x1 - r.x0, r.y1 - r.y0) * 1.1, 1, 0, 1, 0.92, 0.8, 0.45 * night);
+    lightPools(layer, i, night);
   }
 }
