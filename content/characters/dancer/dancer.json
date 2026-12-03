@@ -1,0 +1,28 @@
+{
+  "id": "dancer",
+  "name": "Dancer",
+  "fullName": "Club Dancer",
+  "role": "Dancers at the strip clubs, on the stages and off them",
+  "about": "Warm, quick and working. Friendly with anyone spending, dry with anyone who isn't, and nobody's fool.",
+  "who": "woman",
+  "calls": {
+    "greet": [
+      [{ "say": ["Hey you. Having a good night?"], "tone": "warm" }],
+      [{ "say": ["You looked lonely over here.", "I can fix that, if you're buying."], "tone": "teasing" }],
+      [{ "say": ["Taking a breather.", "Those heels aren't made for standing in."], "tone": "tired, friendly" }],
+      [{ "say": ["I've seen you watching.", "Don't worry, that's the idea."], "tone": "amused" }],
+      [{ "say": ["First time in here?", "Relax. Nobody bites. Well, nobody you can't afford."], "tone": "playful" }],
+      [{ "say": ["Hi, sweetie. You want some company", "or are you just here for the music?"], "tone": "smiling" }]
+    ],
+    "rumour": [
+      [{ "say": ["Ask at the bar if you want a dance.", "Private, just you and me."], "tone": "selling it" }],
+      [{ "say": ["Throw a little money my way", "and see what happens."], "tone": "sly" }],
+      [{ "say": ["Big spenders get remembered.", "Some of us even give out our numbers."], "tone": "knowing" }],
+      [{ "say": ["Don't start anything in here.", "The door guys don't ask twice."], "tone": "friendly warning" }]
+    ],
+    "scared": [
+      [{ "say": ["Whoa, whoa. Put that away. Please."], "tone": "frightened" }],
+      [{ "say": ["Not in here! Somebody get the door guys!"], "tone": "panicked" }]
+    ]
+  }
+}

@@ -16,6 +16,7 @@ import { Cell, newCell } from './game/missions/cell';
 import { Business } from './game/systems/business';
 import { Robberies } from './game/systems/robbery';
 import { LapDances } from './game/systems/lapDances';
+import { DancerChats } from './game/systems/dancerChats';
 import { dialDancer } from './game/systems/dancerNumbers';
 import { Vaults } from './game/systems/vaults';
 import { Rounds } from './rounds';
@@ -135,6 +136,7 @@ export class Room {
     w.onExplosion = (x, y, r, by) => this.vaults.explosion(x, y, r, by);
     this.robberies = new Robberies(w, this.econ.owners, this.business);
     this.lapDances = new LapDances(w);
+    this.dancerChats = new DancerChats(w, this.lapDances);
     this.furniture = new StreetFurniture(w);
     this.tables = new CardTables(w, (pl) => this.sendSave(pl));
     this.crews = new Crews(w, save?.crews);
@@ -174,6 +176,8 @@ export class Room {
   readonly vaults: Vaults;
   readonly robberies: Robberies;
   readonly lapDances: LapDances;
+  /** Dancers stepping off the stage to talk (game/systems/dancerChats.ts). */
+  readonly dancerChats: DancerChats;
   readonly furniture: StreetFurniture;
   readonly rounds: Rounds;
   /** Card and casino tables (systems/cardTables.ts). */
@@ -653,6 +657,7 @@ export class Room {
     this.vaults.update();
     this.robberies.update();
     this.lapDances.update(DT);
+    this.dancerChats.update(DT);
     updateRainPlay(w);
     updateDeliveries(w);
     this.tables.update(DT);

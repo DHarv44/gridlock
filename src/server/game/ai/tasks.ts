@@ -116,8 +116,8 @@ export function wander(w: World, p: Ped, dt: number): void {
 
 export function standAt(w: World, p: Ped, dt: number): void {
   const post = p.ai!.post;
-  // A spot with a pose (a dancer's) is walked right onto; any other, near enough.
-  if (post && dist(p.body.x, p.body.y, post.x, post.y) > (post.pose ? 0.3 : 1)) { moveToward(w, p, post.x, post.y, p.spec.walkSpeed, dt); return; }
+  // A spot with a pose (a dancer's), or marked exact, is walked right onto; any other, near enough.
+  if (post && dist(p.body.x, p.body.y, post.x, post.y) > (post.pose || post.exact ? 0.3 : 1)) { moveToward(w, p, post.x, post.y, p.spec.walkSpeed, dt); return; }
   stop(p);
   if (post) p.aim = post.angle;
 }

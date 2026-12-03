@@ -4,6 +4,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 38, date: '2026-12-02', title: 'Dancers off the stage', items: [
+    'Between dances, a dancer now and then steps down to chat with a customer sat round the stage, or comes over to you and says hello, then goes back up.',
+    'You can walk up to a dancer and talk to her yourself.',
+    'Inspect them and it says so: she\'s going over to a customer, chatting with one, or heading back to the stage, and her customer is chatting with a dancer. Lap dances read the same way.',
+  ] },
   { id: 37, date: '2026-12-02', title: 'A new front end', items: [
     'The menus now sit over Bayhaven itself, filmed from the air at late afternoon. Going into a game is quicker because the city is already built.',
     'Continue, Games, Multiplayer, Characters and What\'s new, all playable with the keyboard, the mouse or a controller.',

@@ -106,7 +106,7 @@ export const PEDS: PedArchetype[] = [
     look: { skin: SKIN, top: ['#4a4f55'], bottom: ['#16171a'], hat: ['#16171a'], hatChance: 0.8 } },
   // Strip clubs (interiorPlans.ts): the dancers on the stages, the punters round them, the door
   // staff and the bar. Dancers and punters keep their spots (dancing, sat) and scatter at gunfire.
-  { ...base, id: 'dancer', name: 'Dancer', behaviour: 'streetwalker', faction: 'civ', walkSpeed: 1.2, courage: 0.15, hp: 85, cash: [150, 700], gender: 'female', rain: 100,
+  { ...base, id: 'dancer', name: 'Dancer', behaviour: 'streetwalker', faction: 'civ', talker: 'dancer', walkSpeed: 1.2, courage: 0.15, hp: 85, cash: [150, 700], gender: 'female', rain: 100,
     look: { skin: SKIN, top: ['#e04e8c', '#c9a227', '#f2f2ee', '#16171a', '#9e1b32', '#7fd1e8', '#b0306a'], bottom: ['#16171a', '#e04e8c', '#c9a227', '#f2f2ee', '#b0306a'], build: 0.92, outfit: 'bare' },
     digits: {
       give: [
