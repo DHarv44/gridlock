@@ -1,7 +1,8 @@
-// A venue's sound system (a strip club: packs PropertySpec `music`): it plays one of the stations
-// its spec names, or else a local music station, the one broadcasting from the club's part of town
-// (packs STUDIOS' zones; talk stations never), on the broadcast clock like the car radio (audio/radio.ts), so it's the same song a car outside is
-// playing. Heard inside its room, fading in at the door and out as you leave.
+// A venue's sound system (a strip club or bar: packs PropertySpec `music`): it plays a local music
+// station, one broadcasting from the venue's part of town (packs STUDIOS' zones; talk stations never),
+// out of the stations its spec names if it names any, on the broadcast clock like the car radio
+// (audio/radio.ts), so it's the same song a car outside is playing. Heard inside its room, fading in
+// at the door and out as you leave.
 import { PROPERTIES, RADIO, STUDIOS, UNIVERSE, ZONES } from '../../shared/packs';
 import { onAir, type RadioListing, type StationList } from '../../shared/radioSchedule';
 import type { CityMap } from '../../shared/world/city';
@@ -13,15 +14,16 @@ import { type Item, itemOf, srcOf } from './radioItems';
 const LEVEL = 0.75;
 const FADE_S = 0.6;
 
-/** The station a venue plays: one its spec names, else a music station broadcasting from its zone
- *  (else any music station), picked by the place's id so each venue keeps its own. */
+/** The station a venue plays: of the stations its spec names (else every music station), one
+ *  broadcasting from its zone, else any of them; picked by the place's id so each venue keeps its own. */
 export function venueStation(map: CityMap, room: Interior): string | null {
   const named = PROPERTIES[room.place.spec]?.music;
   const zone = ZONES[map.zoneAt(room.place.x, room.place.y)]?.id;
   const music = RADIO.filter((s) => !s.talk);
   const chosen = Array.isArray(named) ? music.filter((s) => named.includes(s.id)) : [];
-  const local = music.filter((s) => STUDIOS.some((t) => t.stations.includes(s.id) && !!zone && t.zones.includes(zone)));
-  const pool = chosen.length ? chosen : local.length ? local : music;
+  const allowed = chosen.length ? chosen : music;
+  const local = allowed.filter((s) => STUDIOS.some((t) => t.stations.includes(s.id) && !!zone && t.zones.includes(zone)));
+  const pool = local.length ? local : allowed;
   return pool.length ? pool[room.place.id % pool.length].id : null;
 }
 

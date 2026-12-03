@@ -4,6 +4,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 83, date: '2026-12-03', title: 'Music in the bars', items: [
+    'Bars play the radio now: The Eagle, The Gallows, New Country, Radio Bayhaven or The Lot Lizzard, whichever broadcasts from that part of town.',
+    'Strip clubs pick their station by neighbourhood too.',
+    'It\'s the same song a car outside is playing, and it fades in at the door.',
+  ] },
   { id: 82, date: '2026-12-03', title: 'Your phone rides on the dash', items: [
     'CarPal is gone. In a car your own phone sits on the dash, turned on its side: the same apps, laid out wide.',
     'It turns as you get in and out, and the phone button works it just as it does on foot.',

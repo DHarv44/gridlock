@@ -596,8 +596,8 @@ export interface PropertySpec {
    *  that will work with you at its door. */
   perk?: 'wash' | 'fence' | 'club';
   interior?: InteriorLayout;    // walk in: the ground floor is laid out like this
-  /** Its room has music on (client audio/venueMusic.ts): one of these stations (each venue keeps
-   *  its own), or `true` for a local music station. */
+  /** Its room has music on (client audio/venueMusic.ts): one of these stations, preferring those
+   *  broadcasting from its zone (each venue keeps its own), or `true` for any local music station. */
   music?: true | string[];
   /** A private dance, bought at the bar: one of its dancers comes over and dances for you
    *  (server systems/lapDances.ts). She does it for the customers too, now and then. */

@@ -147,7 +147,7 @@ export class Game {
   /** The phone's music app (audio/snotify.ts, hud/snotify.ts). */
   private snotify = new Snotify(new URLSearchParams(location.search).has('mute'));
   private soundtrack = new Soundtrack(new URLSearchParams(location.search).has('mute'));
-  /** A strip club's sound system while you're in one (audio/venueMusic.ts); the soundtrack stands down. */
+  /** A strip club's or bar's sound system while you're in one (audio/venueMusic.ts); the soundtrack stands down. */
   private venueMusic = new VenueMusic(new URLSearchParams(location.search).has('mute'));
   private venueStation: string | null = null;
   /** Background sound on foot: the zones round you, water, people, height (audio/ambience.ts). */
