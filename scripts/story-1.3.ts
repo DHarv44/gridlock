@@ -66,7 +66,7 @@ unseatPed(w, me, true); tick(2);
 /** A door step: a box from the van if you've none, carried to the door, the knock waited out. */
 function door(h: string, knock: number): void {
   check(step()?.do === 'door', `on to ${h}'s door (${step()?.do})`);
-  if (!me.carrying) { put(run()!.point!); tick(2); }
+  if (!me.carrying) { put(run()!.point!.hint ?? run()!.point!); tick(2); }
   check(!!me.carrying, `${h}: carrying a box ("${run()!.objective}")`);
   put(spot(`house:${h}`)); tick(2);
   secs(knock + 0.5);
@@ -120,7 +120,7 @@ check(last('storySight')?.ped === 0, 'Linda stops watching');
 seatPed(w, me, van, 0); tick(3);
 check(said('103.3 Linda Live', 'Kevin knows'), 'back on the air, Linda knows something\'s gone');
 for (let k = 0; k < 90 && step()?.do !== 'go'; k++) tick();
-Object.assign(van.body, { ...run()!.point!, vx: 0, vy: 0 });
+Object.assign(van.body, { x: run()!.point!.x, y: run()!.point!.y, vx: 0, vy: 0 });
 const cash = pl.cash;
 secs(1);
 check(!run() && pl.met.has('story:1.3') && pl.cash === cash + 200, `1.3 passed, paid $${pl.cash - cash}`);

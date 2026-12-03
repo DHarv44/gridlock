@@ -63,7 +63,7 @@ unseatPed(w, me, true); tick(2);
 
 function carryIn(n: number): void {
   check(step()?.do === 'door', `box ${n}: ${step()?.do}`);
-  put(run()!.point!); tick(2);
+  put(run()!.point!.hint ?? run()!.point!); tick(2);
   check(!!me.carrying, `box ${n}: out of the van ("${run()!.objective}")`);
   put(spot('inside:benny')); tick(3);
   check(!me.carrying, `box ${n}: carried into his front room`);

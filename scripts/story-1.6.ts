@@ -55,7 +55,7 @@ function route(): number {
     if (me.vehicle !== van.id) seatPed(w, me, van, 0);
     Object.assign(van.body, { x: drop.street.x, y: drop.street.y, vx: 0, vy: 0 }); tick(2);
     unseatPed(w, me, true); tick(2);
-    put(run()!.point!); tick(2);
+    put(run()!.point!.hint ?? run()!.point!); tick(2);
     if (drop.entry) { put(drop.entry); tick(2); }
     put(drop.door); tick(3);
     n++;
@@ -72,7 +72,7 @@ check(step()?.do === 'go' && run()!.objective.startsWith('Park the van back at t
 
 // Back in the bay: fired.
 seatPed(w, me, van, 0);
-Object.assign(van.body, { ...run()!.point!, vx: 0, vy: 0 }); tick(3);
+Object.assign(van.body, { x: run()!.point!.x, y: run()!.point!.y, vx: 0, vy: 0 }); tick(3);
 check(got.some((m) => m.t === 'text' && m.from === 'Swifty' && m.body.includes('excessive customer feedback')), 'Swifty fires you by text: excessive customer feedback');
 check(said('Benny', 'didn\'t even change the font'), 'Benny\'s phone too');
 const benny = w.peds.get(bennyId)!;

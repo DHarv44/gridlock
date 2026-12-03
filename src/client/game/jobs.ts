@@ -7,7 +7,7 @@ import { type Booth, gangColor, gangSpots } from '../../shared/world/gangSpots';
 import type { Sound } from '../audio/sound';
 import { MissionHud } from '../hud/missionHud';
 import { Booths } from '../render/booths';
-import { ObjectiveMarker } from '../render/objective';
+import { ObjectiveMarker, type Snap } from '../render/objective';
 import type { ParticleLayer } from '../render/particles';
 
 export interface Blip { x: number; y: number; color: string; shape: 'dot' | 'square' | 'star' | 'phone'; /** Shown hovering it on the map. */ label?: string }
@@ -83,13 +83,18 @@ export class Jobs {
   /** The phones ringing for you now. */
   ringingBooths(): Booth[] { return this.booths.filter((b) => this.ringing.has(b.id)); }
 
-  update(dt: number, you: YouState | null, me: { x: number; y: number } | null, glow: ParticleLayer, night: number, serverNow: number, mine: PlayerInfo | undefined, sound: Sound, floor = 0): void {
+  update(dt: number, you: YouState | null, me: { x: number; y: number } | null, glow: ParticleLayer, night: number, serverNow: number, mine: PlayerInfo | undefined, sound: Sound, floor = 0, snap?: Snap): void {
     if ((this.pickT -= dt) <= 0 || (this.onJob && this.ringing.size)) { this.pick(you, me); this.pickT = 12; }
     this.boothView.update(dt, (b) => this.ringing.has(b.id), glow, night);
     // A payphone rings out loud; a job post's bell only swings (no sound for it yet).
     if (this.boothView.newRing && RULES.jobPost === 'payphone') for (const b of this.ringingBooths()) sound.play('phone_ring', b.x, b.y);
-    this.marker.update(dt, you?.mt ?? null, glow, floor);
+    this.marker.update(dt, you, glow, floor, night, snap);
     if (you) this.hud.update(serverNow, you.rs, mine, this.players);
+  }
+
+  /** Where the objective is drawn: its marking on the ground, else its point. */
+  objectiveAt(you: YouState | null): { x: number; y: number } | null {
+    return you?.mt ? this.marker.at ?? { x: you.mt[0], y: you.mt[1] } : null;
   }
 
   /** Radar blips: ringing phones and the current objective. */

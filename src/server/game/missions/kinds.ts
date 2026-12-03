@@ -10,6 +10,7 @@ import { findCurb, findSpot, gangCar, placeName, spawnEscorts, spawnMark, spawnR
 import { clearNear, findIndoors, type Indoors } from './indoors';
 import { meet } from './meet';
 import { groundOf } from '../../../shared/world/levels';
+import { MarkKind } from '../../../shared/marks';
 
 export type Outcome = 'run' | 'pass' | 'fail';
 
@@ -157,6 +158,18 @@ export function objectivePoint(w: World, st: MissionState): { x: number; y: numb
   const p = rawPoint(w, st);
   // Upstairs (off the map, world/levels.ts): over its building.
   return p ? groundOf(p.x, p.y) : null;
+}
+
+/** What the objective is, for its marker: a mark to kill, a car to take or drop off, a package. */
+export function objectiveKind(_w: World, st: MissionState): MarkKind {
+  switch (spec(st).kind) {
+    case 'hit': case 'torch': return MarkKind.Target;
+    case 'steal': return st.stage === 0 ? MarkKind.Vehicle : MarkKind.Park;
+    case 'courier': return st.stage === 0 ? MarkKind.Pickup : MarkKind.Drop;
+    case 'frenzy': return MarkKind.Area;
+    case 'meet': return st.stage === 2 ? MarkKind.Go : MarkKind.Person;
+    default: return MarkKind.Go;
+  }
 }
 
 function rawPoint(w: World, st: MissionState): { x: number; y: number } | null {

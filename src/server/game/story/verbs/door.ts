@@ -1,6 +1,7 @@
 // Story verbs for one box at a time: take it from the van to a house's door and knock (someone
 // answers, or nobody does and you're still holding it), or pick something up off the ground.
 import type { StoryStep } from '../../../../shared/story/types';
+import { MarkKind } from '../../../../shared/marks';
 import type { Ped } from '../../entities';
 import type { World } from '../../world';
 import { actorPed, type Run, runVehicle, spotOf, standNear } from '../run';
@@ -34,14 +35,15 @@ export const door: Verb<Step<'door'>> = {
       // Nobody has one: one from the back of the van.
       const v = runVehicle(w, run, step.vehicle);
       if (!v || v.wrecked) { run.failed = 'The van was wrecked.'; return 'run'; }
+      // The doorstep stays the objective; the van's doors are only where to get the box first.
       run.objective = 'Grab a box from the back of the van';
-      run.point = rearOf(v);
+      run.point = { x: s.at.x, y: s.at.y, kind: MarkKind.Drop, hint: rearOf(v) };
       const taker = crewOf(w, run).find((p) => !p.vehicle && offCargo(v, p.body) <= TAKE);
       if (taker) taker.carrying = true;
       s.until = 0;
       return 'run';
     }
-    run.point = s.at;
+    run.point = { x: s.at.x, y: s.at.y, kind: MarkKind.Drop };
     if (!s.until) {
       run.objective = step.objective ?? 'Carry the box to the front door';
       if (far(who.body, s.at) > AT) return 'run';
@@ -67,7 +69,7 @@ export const pickup: Verb<Step<'pickup'>> = {
     if (!at) { run.failed = 'It isn\'t there.'; return; }
     run.s.at = at;
     run.objective = step.objective;
-    run.point = { x: at.x, y: at.y };
+    run.point = { x: at.x, y: at.y, kind: MarkKind.Pickup };
   },
   tick(w, run, step) {
     const at = run.s.at as Point;

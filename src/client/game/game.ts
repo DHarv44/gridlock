@@ -1,5 +1,5 @@
 // Client game: owns rendering, input, prediction and HUD for one connected session.
-import { type BuyKind, type GearView, type InputMsg, Mode, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
+import { type BuyKind, EK, type GearView, type InputMsg, Mode, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
 import type { CityMap } from '../../shared/world/city';
 import { formatGameTime } from '../../shared/gameTime';
 import type { StaticWorld } from '../../shared/world/collision';
@@ -29,7 +29,7 @@ import { verbOf } from '../../shared/verbs';
 import { OffscreenPlayers } from '../hud/offscreenPlayers';
 import { GRAVE_COLOR } from '../hud/graveIcon';
 import { burstHydrants } from './hydrants';
-import { ObjectivePointer } from '../hud/objectivePointer';
+import { ObjectiveBadge } from '../hud/objectiveBadge';
 import { Phone } from '../hud/phone';
 import { InventoryScreen } from '../hud/inventory/screen';
 import { digitWeapon } from '../hud/inventory/view';
@@ -89,6 +89,8 @@ import { playerFade } from '../render/playerFade';
 const STEP = 1 / TICK_HZ;
 /** Your called car's waypoint on the map as it drives up. */
 const CAR_COLOR = '#4fc3ff';
+/** Closer than this (m), how far to go is as the crow flies, not by road. */
+const CROW_M = 150;
 
 export class Game {
   private map: CityMap;
@@ -120,7 +122,7 @@ export class Game {
   private garage = new PaintGarage();
   private shop = new Showroom();
   private offscreen: OffscreenPlayers;
-  private objectivePointer: ObjectivePointer;
+  private objectiveBadge: ObjectiveBadge;
   private phone: Phone;
   private talk: Talk;
   /** Story missions: markers, panels, scenes (client/story). */
@@ -209,7 +211,7 @@ export class Game {
     this.jobs = new Jobs(this.stage.scene, this.hud.root, city);
     this.jobs.myId = myId;
     this.offscreen = new OffscreenPlayers(this.hud.root);
-    this.objectivePointer = new ObjectivePointer(this.hud.root);
+    this.objectiveBadge = new ObjectiveBadge(this.hud.root);
     this.phone = new Phone(this.hud.root);
     this.talk = new Talk(this.hud.root, this.sound);
     this.faceTalk = new FaceTalk(this.store, this.talk);
@@ -643,7 +645,7 @@ export class Game {
     burstHydrants(this.furniture, this.fx, this.sound, dt, vr, disp);
     this.fixtures.update(dt);
     this.water.update(dt);
-    this.jobs.update(dt, this.you, disp, this.fx.glow, night, this.store.serverNow(), this.players.find((p) => p.id === this.myId), this.sound, up?.f ?? 0);
+    this.jobs.update(dt, this.you, disp, this.fx.glow, night, this.store.serverNow(), this.players.find((p) => p.id === this.myId), this.sound, up?.f ?? 0, this.snapMark);
     this.story.update(dt, this.fx.glow);
     nearestSiren(this.store, disp, this.sound);
     nearestVendor(this.store, disp, this.vendorMusic);
@@ -664,8 +666,7 @@ export class Game {
     // Aim held: a crosshair out the way you're aiming.
     this.crosshair.update(this.stage.camera, own && up ? { x: up.x, h: upH + own.alt + 1.2, y: up.y } : null, this.input, this.cam.scope, this.hoverName);
     this.offscreen.update(this.stage.camera, this.players, this.myId, (p) => this.playerSpot(p), this.jobs.it);
-    const mt = this.you?.mt;
-    this.objectivePointer.update(this.stage.camera, mt ? { x: mt[0], y: mt[1] } : null, this.heading.job);
+    this.objectiveBadge.update(this.stage.camera, dt, this.you, this.jobs.objectiveAt(this.you), this.heading.job, up?.f ?? 0);
     this.updateHud(own, disp, clock);
     this.performancePanel.frame(now, this.stage.renderer.info, this.conn.rtt);
   }
@@ -716,6 +717,19 @@ export class Game {
 
   /** Where a player is on the map: their ped if it's drawn, else the vehicle they're in (smooth),
    *  else the player list's once-a-second position. */
+  /** A moving objective's marker sits on the car or person as drawn (the objective point is the
+   *  server's now; what's drawn is a moment behind): the nearest one to it, and its size. */
+  private snapMark = (x: number, y: number): { x: number; y: number; size: number } | null => {
+    let best: { x: number; y: number; size: number } | null = null, bd = 49;
+    const me = this.players.find((p) => p.id === this.myId);
+    for (const e of this.store.all.values()) {
+      if ((e.kind !== EK.Veh && e.kind !== EK.Ped) || e.id === me?.pid || e.id === me?.vid) continue;
+      const d = (e.x - x) ** 2 + (e.y - y) ** 2;
+      if (d < bd) { bd = d; best = { x: e.x, y: e.y, size: e.kind === EK.Veh ? 6.5 : 2.6 }; }
+    }
+    return best;
+  };
+
   private playerSpot(p: PlayerInfo): { x: number; y: number } {
     const e = this.store.all.get(p.pid) ?? (p.vid ? this.store.all.get(p.vid) : undefined);
     return e ? groundOf(e.x, e.y) : p;
@@ -771,9 +785,13 @@ export class Game {
     if (it && this.jobs.it !== this.myId) blips.push({ x: it.x, y: it.y, color: '#ff2a2a', shape: 'star' });
     if (!this.allVenues) this.refreshCardMarks();
     this.radar.drawRadar(ctx, 220, disp.x, disp.y, own.angle, range, this.players, this.myId, owned, hostiles, blips, marks, job.route, this.cardMarks, you.transit, you.towTruck, you.heavyTowTruck, you.yardTractor);
-    // How far you've to go (by road, where there's a route): the objective pointer shows it.
-    const far = (to: Pt | null, route: Pt[]) => !to ? null : route.length > 1
-      ? route.reduce((s, p, i) => (i ? s + Math.hypot(p.x - route[i - 1].x, p.y - route[i - 1].y) : 0), 0) : Math.hypot(to.x - disp.x, to.y - disp.y);
+    // How far you've to go (by road where there's a route; close by, as the crow flies, since the
+    // route runs out to the middle of the street and back): the objective badge shows it.
+    const far = (to: Pt | null, route: Pt[]) => {
+      if (!to) return null;
+      const straight = Math.hypot(to.x - disp.x, to.y - disp.y);
+      return route.length > 1 && straight > CROW_M ? route.reduce((s, p, i) => (i ? s + Math.hypot(p.x - route[i - 1].x, p.y - route[i - 1].y) : 0), 0) : straight;
+    };
     this.heading = { waypoint: far(wp.point, wp.route), job: far(you.mt ? { x: you.mt[0], y: you.mt[1] } : null, job.route) };
     if (this.bigMap.isOpen) {
       this.bigMap.draw({ me: { x: disp.x, y: disp.y, angle: own.angle }, players: this.players, meId: this.myId, owned, owners: this.owners,

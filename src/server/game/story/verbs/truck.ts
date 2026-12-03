@@ -4,6 +4,7 @@
 // out of it (`collect`).
 import { itemIndex, WANTED, zoneIndex } from '../../../../shared/packs';
 import type { StoryStep } from '../../../../shared/story/types';
+import { MarkKind } from '../../../../shared/marks';
 import { laneOf } from '../../ai/route';
 import { setTask } from '../../ai/tasks';
 import type { Vehicle } from '../../entities';
@@ -111,7 +112,7 @@ function behind(w: World, run: Run, id: string): { v: Vehicle; d: number } | nul
   const v = runVehicle(w, run, id), me = hostPed(w, run);
   if (!v || v.wrecked) { run.failed = 'The truck\'s wrecked, and everything in it.'; return null; }
   if (!me) return null;
-  run.point = { x: v.body.x, y: v.body.y };
+  run.point = { x: v.body.x, y: v.body.y, kind: MarkKind.Follow };
   return { v, d: far(w.pedPos(me), v.body) };
 }
 
@@ -153,7 +154,7 @@ export const collect: Verb<Step<'collect'>> = {
     const lying = (v.spilled ?? []).map((id) => w.pickups.get(id)).filter((pk): pk is NonNullable<typeof pk> => !!pk);
     const inIt = !v.wrecked && (v.cargoLeft ?? 0) > 0;
     const next = [...lying, ...(inIt ? [v.body] : [])].sort((a, b) => far(a, at) - far(b, at))[0];
-    run.point = next ? { x: next.x, y: next.y } : null;
+    run.point = next ? { x: next.x, y: next.y, kind: MarkKind.Pickup } : null;
     const gone = !lying.length && !inIt;
     const left = have >= (step.least ?? 1) && !!me.vehicle && (!next || far(next, at) > LEAVE);
     if (!gone && !left) return 'run';

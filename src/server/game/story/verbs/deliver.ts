@@ -5,6 +5,7 @@
 // mission can carry; getting in a vehicle with a box puts it back.
 import type { Count, StoryLine, StoryStep } from '../../../../shared/story/types';
 import type { S2C } from '../../../../shared/protocol';
+import { MarkKind, type MarkPoint } from '../../../../shared/marks';
 import { roomAt } from '../../ai/doors';
 import type { Ped, Vehicle } from '../../entities';
 import type { World } from '../../world';
@@ -21,8 +22,6 @@ type Point = { x: number; y: number };
  *  This close to its cargo doors, side or back, you grab a box (a van backed into a wall still gives
  *  one up). This close to a house's step you hand it over; to a business's counter (from inside). */
 const PARKED = 30, TAKE = 1.6, HAND = 2.2, COUNTER = 2.6;
-/** At a business's door step (m): the arrow goes on in through the doorway. */
-const AT_DOOR = 2.5;
 /** Waiting for a signature: this close to the door (m) counts as still there. */
 const WAIT = 5;
 
@@ -62,13 +61,19 @@ export function offCargo(v: Vehicle, p: Point): number {
 
 const far = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
-/** Carrying the box: where the arrow points, what the job panel says, and whether it's handed over. */
-function carry(w: World, drop: Drop, who: Ped): { point: Point; objective: string; there: boolean } {
-  if (drop.what === 'house') return { point: drop.door, objective: 'Carry the box to the front door', there: far(who.body, drop.door) <= HAND };
-  // A business: to its door step, in through the doorway, then on to the counter.
-  if (roomAt(w, who.body.x, who.body.y) === drop.room) return { point: drop.door, objective: 'Leave the box at the counter', there: far(who.body, drop.door) <= COUNTER };
-  const atDoor = far(who.body, drop.entry!) <= AT_DOOR;
-  return { point: atDoor ? drop.inner! : drop.entry!, objective: `Take the box inside ${drop.name}`, there: false };
+/** Where the drop's marker sits: its front door, or a business's door until you're inside it (then
+ *  its counter). One place per drop, never the kerb on the way. */
+const dropMark = (drop: Drop, inside = false, hint?: Point): MarkPoint => {
+  const at = drop.what === 'house' || inside ? drop.door : drop.entry ?? drop.door;
+  return { x: at.x, y: at.y, kind: MarkKind.Drop, ...(hint ? { hint } : {}) };
+};
+
+/** Carrying the box: where the marker is, what the job panel says, and whether it's handed over. */
+function carry(w: World, drop: Drop, who: Ped): { point: MarkPoint; objective: string; there: boolean } {
+  if (drop.what === 'house') return { point: dropMark(drop), objective: 'Carry the box to the front door', there: far(who.body, drop.door) <= HAND };
+  // A business: in through its door, then on to the counter.
+  if (roomAt(w, who.body.x, who.body.y) === drop.room) return { point: dropMark(drop, true), objective: 'Leave the box at the counter', there: far(who.body, drop.door) <= COUNTER };
+  return { point: dropMark(drop), objective: `Take the box inside ${drop.name}`, there: false };
 }
 
 export const deliver: Verb<Step> = {
@@ -101,7 +106,7 @@ export const deliver: Verb<Step> = {
     const vanAt = Math.min(far(v.body, drop.street), far(v.body, drop.door));
     if (s.phase === 'drive') {
       run.objective = `${s.i === 0 ? 'Drive to the first drop' : left === 1 ? 'Drive to the last drop' : 'Drive to the next drop'}: ${drop.name}`;
-      run.point = drop.street;
+      run.point = dropMark(drop);
       const parked = vanAt < PARKED && Math.hypot(v.body.vx, v.body.vy) < 1;
       if (parked && crew.some((p) => !p.vehicle && far(p.body, v.body) < PARKED)) {
         s.phase = 'take';
@@ -111,7 +116,7 @@ export const deliver: Verb<Step> = {
     }
     if (s.phase === 'take') {
       run.objective = 'Grab a box from the back of the van';
-      run.point = rearOf(v);
+      run.point = dropMark(drop, false, rearOf(v));
       const who = crew.find((p) => !p.vehicle && offCargo(v, p.body) <= TAKE);
       if (who) { who.carrying = true; s.carrier = who.id; s.phase = 'carry'; }
       // Driven off without it: back to pulling up.
@@ -127,7 +132,7 @@ export const deliver: Verb<Step> = {
     let said = s.say?.[s.i];
     if (s.phase === 'sign') {
       // Waiting at the door with the box for the customer to come down; wandered off: carry it back.
-      run.point = drop.door;
+      run.point = dropMark(drop);
       run.objective = 'Wait for the customer to sign for it';
       if (far(who.body, drop.door) > WAIT) { s.phase = 'carry'; return 'run'; }
       if (w.time < s.until) return 'run';

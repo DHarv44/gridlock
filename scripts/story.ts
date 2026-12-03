@@ -14,6 +14,8 @@ const { vehicleIndex, itemIndex, weaponIndex, ZONES } = await import('../src/sha
 const { VERBS } = await import('../src/server/game/story/verbs');
 const { placeAt } = await import('../src/server/game/story/run');
 const { fleetOf } = await import('../src/server/game/systems/depotYard');
+const { MarkKind } = await import('../src/shared/marks');
+const near = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y) < 0.1;
 const { PANEL_ART } = await import('../src/client/story/panelArt');
 type S2C = import('../src/shared/protocol').S2C;
 
@@ -95,6 +97,8 @@ const bayOf = (v: { body: { x: number; y: number; angle: number } }) => {
   const lot = fleetOf(w, w.city.services.find((s) => s.verb === 'depot')!.lot);
   return lot?.all.find((b) => Math.hypot(b.x - v.body.x, b.y - v.body.y) < 0.5 && Math.abs(Math.sin((b.angle - v.body.angle) / 2)) < 0.05);
 };
+/** To the van's cargo doors, where the marker hints a box is to be had. */
+const toVan = () => { const h = run()?.point?.hint ?? run()?.point; if (h) put(h.x, h.y); };
 /** Into the bay the arrow's on, and stopped. */
 const parkIn = (v: { body: { x: number; y: number; vx: number; vy: number } }) => {
   for (let k = 0; k < 90 && run()?.mission.steps[run()!.step].do !== 'go'; k++) tick();
@@ -151,21 +155,25 @@ for (let k = 0; k < 6 && run()?.mission.steps[run()!.step].do === 'deliver'; k++
   const s = run()!.s as { drops: { door: { x: number; y: number }; street: { x: number; y: number }; entry?: { x: number; y: number }; what: string; name: string }[]; i: number; phase: string };
   const drop = s.drops[s.i];
   check(run()!.objective.endsWith(drop.name), `drop ${s.i + 1}: "${run()!.objective}"`);
+  const doorstep = drop.what === 'house' ? drop.door : drop.entry!, mk = run()!.point!;
+  check(mk.kind === MarkKind.Drop && near(mk, doorstep), `drop ${s.i + 1}: the marker's a drop on its door, not the kerb`);
   if (me.vehicle !== van!.id) seatPed(w, me, van!, 0);
   van!.body.x = drop.street.x; van!.body.y = drop.street.y; van!.body.vx = van!.body.vy = 0;
   tick(2);
   unseatPed(w, me, true);
   tick(2);
   check(s.phase === 'take', `drop ${s.i + 1}: pulled up at the kerb, "${run()!.objective}"`);
-  put(run()!.point!.x, run()!.point!.y);
+  const hint = run()!.point!.hint;
+  check(!!hint && near(run()!.point!, doorstep), `drop ${s.i + 1}: the marker stays on the door, the van's doors only hinted`);
+  put(hint?.x ?? 0, hint?.y ?? 0);
   tick(2);
   check(!!me.carrying && s.phase === 'carry', `drop ${s.i + 1}: carrying the box ("${run()!.objective}")`);
   const at = s.i;
   if (drop.what === 'business') {
-    // Outside: the arrow's on its door; at the door, on in; inside, at the counter.
-    check(/inside/.test(run()!.objective) && run()!.point === drop.entry, `drop ${at + 1}: a business, "${run()!.objective}"`);
+    // Outside: the marker's on its door, still there in the doorway; inside, on the counter.
+    check(/inside/.test(run()!.objective) && near(run()!.point!, drop.entry!), `drop ${at + 1}: a business, "${run()!.objective}"`);
     put(drop.entry!.x, drop.entry!.y); tick(2);
-    check(run()!.point !== drop.entry, `drop ${at + 1}: at its door the arrow goes on in`);
+    check(near(run()!.point!, drop.entry!), `drop ${at + 1}: in its doorway the marker doesn't hop on`);
     put(drop.door.x, drop.door.y); tick(2);
   } else {
     check(run()!.objective === 'Carry the box to the front door', `drop ${at + 1}: a house, "${run()!.objective}"`);
@@ -266,7 +274,7 @@ check(!(last('story')?.markers ?? []).some((m) => m[0] === '1.1'), "1.1's marker
     if (me.vehicle !== v12.id) seatPed(w, me, v12, 0);
     v12.body.x = drop.street.x; v12.body.y = drop.street.y; v12.body.vx = v12.body.vy = 0;
     tick(2); unseatPed(w, me, true); tick(2);
-    put(run()!.point!.x, run()!.point!.y); tick(2);
+    toVan(); tick(2);
     put(drop.door.x, drop.door.y); tick(2);
     if (drop.wait) {
       check(st.phase === 'sign' && run()!.objective.startsWith('Wait for the customer'), `drop ${st.i + 1}: signature required, waiting ${drop.wait} s`);
@@ -319,7 +327,7 @@ for (let n = 0; n < 3; n++) {
     if (me.vehicle !== sv.id) seatPed(w, me, sv, 0);
     sv.body.x = drop.street.x; sv.body.y = drop.street.y; sv.body.vx = sv.body.vy = 0;
     tick(2); unseatPed(w, me, true); tick(2);
-    put(run()!.point!.x, run()!.point!.y); tick(2);
+    toVan(); tick(2);
     put(drop.door.x, drop.door.y); tick(2);
   }
   seatPed(w, me, sv, 0);

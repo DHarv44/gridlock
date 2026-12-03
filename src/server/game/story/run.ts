@@ -5,6 +5,7 @@ import { parkingFits } from '../ai/parking';
 import { buildingAt } from '../ai/doors';
 import { laneOf } from '../ai/route';
 import type { StoryBubble } from '../../../shared/protocol';
+import type { MarkPoint } from '../../../shared/marks';
 import type { SpotRef, StoryLine, StoryMission, StoryStep } from '../../../shared/story/types';
 import type { Ped, Player, Vehicle } from '../entities';
 import { findSpot, type Spot } from '../missions/helpers';
@@ -25,7 +26,8 @@ export interface Run {
   vehicles: Map<string, number>;
   spawned: number[];
   objective: string;
-  point: { x: number; y: number } | null;
+  /** The objective and what it is (shared/marks.ts): one place, the one you're headed for. */
+  point: MarkPoint | null;
   /** Waiting for everyone to have seen panels or a scene (storyAck id), until a time at most. */
   ack: { id: number; waiting: Set<number>; until: number } | null;
   /** Why it failed, when a verb fails it. */

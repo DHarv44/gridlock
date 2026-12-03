@@ -179,6 +179,9 @@ export interface YouState {
   respawn: number;         // seconds until respawn while dead/busted
   rs: number[];            // respect per gang (GANGS order)
   mt: number[] | null;     // current mission objective position [x, y], or [x, y, floor] upstairs
+  mk?: number;             // what it is (shared/marks.ts MarkKind); absent: Go
+  mb?: number[];           // its footprint [width, depth, angle] (a parking bay)
+  mh?: number[];           // where to do what comes first [x, y] (the van's cargo doors)
 }
 
 export interface MissionInfo {

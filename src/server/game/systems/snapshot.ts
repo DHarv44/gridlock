@@ -8,7 +8,8 @@ import { levelOf } from '../../../shared/levels';
 import { flies } from '../../../shared/sim/kinds';
 import { burningOut } from '../../../shared/sim/physics';
 import { ROOF_MIN } from '../../../shared/sim/roofWalk';
-import { objectivePoint } from '../missions/kinds';
+import { objectiveKind, objectivePoint } from '../missions/kinds';
+import { MarkKind, type MarkPoint } from '../../../shared/marks';
 import { damageLevels } from '../combat/damage';
 import { EK, FULL_SNAP_EVERY, FX, Mode, PF, type PlayerInfo, type S2C, VF, WORN_PACK, type YouState } from '../../../shared/protocol';
 import type { Ped, Player, Vehicle } from '../entities';
@@ -205,6 +206,7 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
     respawn: Math.max(0, a2(pl.respawnT)),
     rs: GANGS.map((g) => Math.round(pl.respect[g] ?? 0)),
     mt: objectiveOf(w, pl),
+    ...markOf(w, pl),
     ...cc(w, pl),
   };
 }
@@ -224,6 +226,17 @@ function objectiveOf(w: World, pl: Player): number[] | null {
   if (!pl.mission) return pl.storyGuide ? [r2(pl.storyGuide.x), r2(pl.storyGuide.y)] : null;
   const p = objectivePoint(w, pl.mission);
   return p ? at(p) : null;
+}
+
+/** What the objective is (the marker's shape and icon), its bay's footprint and where to go first. */
+function markOf(w: World, pl: Player): Pick<YouState, 'mk' | 'mb' | 'mh'> {
+  const m: MarkPoint | null = pl.storyRun?.point ?? (pl.mission ? { x: 0, y: 0, kind: objectiveKind(w, pl.mission) } : pl.storyGuide ? { x: 0, y: 0, kind: MarkKind.Start } : null);
+  if (!m) return {};
+  return {
+    ...(m.kind ? { mk: m.kind } : {}),
+    ...(m.bay ? { mb: [a2(m.bay[0]), a2(m.bay[1]), a2(m.bay[2])] } : {}),
+    ...(m.hint ? { mh: [r2(m.hint.x), r2(m.hint.y)] } : {}),
+  };
 }
 
 export function playerList(w: World): PlayerInfo[] {

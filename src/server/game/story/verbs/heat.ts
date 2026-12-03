@@ -2,6 +2,7 @@
 // and handing over what you took (`handin`: everyone's, at a spot, paid for on top).
 import { itemIndex, weaponIndex } from '../../../../shared/packs';
 import type { StoryStep } from '../../../../shared/story/types';
+import { MarkKind } from '../../../../shared/marks';
 import { dropThings } from '../../items/loot';
 import { isGun, removeWhere } from '../../items/gear';
 import { giveGun } from '../../items/gearGuns';
@@ -43,7 +44,7 @@ export const handin: Verb<Step<'handin'>> = {
     if (!at) { run.failed = 'Nowhere to take it.'; return; }
     run.s.at = { x: at.x, y: at.y };
     run.objective = step.objective;
-    run.point = run.s.at;
+    run.point = { ...run.s.at, kind: MarkKind.Drop };
   },
   tick(w, run, step) {
     const at = run.s.at as Point;

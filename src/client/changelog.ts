@@ -4,6 +4,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 118, date: '2026-12-03', title: 'New mission markers', items: [
+    'The spinning yellow arrow is gone. The objective is now marked on the ground, and the marking shows what to do there.',
+    'Deliveries put a parcel pad on the doorstep. Parking jobs outline the bay. A car to take or a mark to kill gets brackets that follow it.',
+    'One marker per job: a delivery points at the door the whole time, not at the kerb, then the van, then the door. While you need a box, a small ring at the van\'s back doors shows where to get one.',
+    'Off screen, a round badge with the same icon rides the screen edge and points the way, with the distance. On screen it hangs over the spot and fades as you arrive.',
+    'Close by, the distance is measured straight rather than along the roads.',
+  ] },
   { id: 117, date: '2026-12-03', title: 'Story: How\'s My Driving?', items: [
     'After Gravity, Swifty texts you about a Standard Route: the sixth story mission, at the Swiftbox depot.',
     'Someone has put a "How\'s my driving?" sticker on your van. Benny says nobody ever calls that.',
