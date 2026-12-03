@@ -4,6 +4,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 66, date: '2026-12-02', title: 'Long cars park on the street', items: [
+    'Limos, semis and other long vehicles park at the kerb, taking a couple of spaces end to end, instead of sitting crossways over a row of a parking lot\'s spaces.',
+    'NO PARKING stencils look less worn.',
+  ] },
   { id: 65, date: '2026-12-02', title: 'Driveways left unpainted', items: [
     'The red kerb paint stops either side of a driveway or a parking lot\'s entrance, as in a real city. It\'s still no parking across it: block it and you\'ll be towed.',
   ] },

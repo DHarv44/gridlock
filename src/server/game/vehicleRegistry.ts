@@ -99,6 +99,9 @@ export class VehicleRegistry {
   availableParking(spec: VehicleSpec, index: number, vin?: string, otherTargets?: ReadonlySet<number>) {
     const pose = parkingFootprint(this.w, spec, index);
     if (!pose) return;
+    // A limo or a rig is parked at the kerb, never turned across a row of a lot's stalls (impound
+    // yards have bays for them). A player who leaves one in a lot isn't towed for it (legallyParked).
+    if (pose.spaces.length > 1 && this.w.city.parking[index].lot !== undefined && !impoundAt(this.w.city, this.w.city.parking[index].lot)) return;
     const call = this.towClaims.get(index);
     if (call && call.vin !== vin && this.records.get(call.vin) === call &&
         (call.towReservation === index || call.impoundBay === index || call.trailerBay === index)) return;

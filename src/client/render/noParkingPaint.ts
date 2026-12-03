@@ -13,7 +13,7 @@ import { paintedCurbs } from '../../shared/world/driveway';
 const KERB_RED = '#b8382f';
 /** How deep the painted kerb stone is (m), from the road's edge in over the pavement. */
 const KERB = 0.32;
-const STENCIL = 'rgba(232,229,220,0.8)';
+const STENCIL = 'rgba(232,229,220,0.88)';
 /** The stencil's length and letter height (m), and how far a span must run past a junction to get one. */
 const TEXT_LEN = 5.4, TEXT_H = 1.05, CORNER = 10.5;
 /** Canvas text is set at this many units a metre, then scaled back (tiny font sizes render badly). */
@@ -86,10 +86,10 @@ function wornStencil(seed: number): HTMLCanvasElement {
   g.fillText('NO PARKING', wide / 2, tall / 2 / STRETCH, wide * 0.96);
   g.restore();
   g.globalCompositeOperation = 'destination-out';
-  g.fillStyle = 'rgba(0,0,0,0.8)';
-  for (let k = 0; k < 90; k++) {
+  g.fillStyle = 'rgba(0,0,0,0.55)';
+  for (let k = 0; k < 30; k++) {
     g.beginPath();
-    g.arc(rng.range(0, wide), rng.range(0, tall), rng.range(0.02, 0.09) * FONT_UNIT, 0, Math.PI * 2);
+    g.arc(rng.range(0, wide), rng.range(0, tall), rng.range(0.02, 0.06) * FONT_UNIT, 0, Math.PI * 2);
     g.fill();
   }
   return c;
