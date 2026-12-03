@@ -4,6 +4,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 44, date: '2026-12-02', title: 'Your characters are back', items: [
+    'Characters made before the new character builder disappeared from the menu. They\'re back, with their cash, cars and record.',
+    'Their looks keep what fits the builder and start plain where it doesn\'t: Characters › Edit look to dress them again.',
+  ] },
   { id: 43, date: '2026-12-02', title: 'Your character on the title screen', items: [
     'The character you\'re playing as now stands front and centre on the title screen, from the waist up, lit like the character builder.',
     'Turn them with the right stick, Q and E, or by dragging.',

@@ -3,13 +3,30 @@
 // tagged with its universe (UNIVERSE.id); only this universe's characters are listed.
 import { type CharacterProgress, type CharacterSave, cleanLook, cleanName, cleanVoice, MAX_CHARACTERS, RULES, UNIVERSE } from '../../shared/packs';
 
-// v3: the builder's looks (body, clothes, facial hair, accessories). Earlier versions are left in
-// storage, unread: pre-release, characters start over when the save changes.
+// v3: the builder's looks (body, clothes, facial hair, accessories). Characters are kept when the
+// save changes: v2's come across once, with whatever of their look still fits (the user's call,
+// 2026-12-02: losing them locked them out of their games).
 const KEY = 'gridlock.characters.v3';
+const OLD = 'gridlock.characters.v2';
+const CARRIED = 'gridlock.characters.v2.carried';
+
+/** v2's characters, their looks cleaned to v3, added to v3's (once; any made since are kept). */
+function carryOver(): void {
+  if (localStorage.getItem(CARRIED) !== null) return;
+  localStorage.setItem(CARRIED, '1');
+  const raw = JSON.parse(localStorage.getItem(OLD) ?? 'null') as unknown;
+  if (!Array.isArray(raw)) return;
+  const now = JSON.parse(localStorage.getItem(KEY) ?? '[]') as CharacterSave[];
+  const have = new Set(now.map((c) => c?.id));
+  const old = (raw as CharacterSave[]).filter((c) => c && typeof c.id === 'string' && typeof c.name === 'string' && !have.has(c.id))
+    .map((c) => ({ ...c, look: cleanLook(c.look), voice: cleanVoice(c.voice) }));
+  if (old.length) localStorage.setItem(KEY, JSON.stringify([...now, ...old]));
+}
 
 /** Every character in storage, from any universe (kept when saving). */
 function loadAll(): CharacterSave[] {
   try {
+    try { carryOver(); } catch { /* unreadable: start over */ }
     const raw = JSON.parse(localStorage.getItem(KEY) ?? '[]') as unknown;
     return Array.isArray(raw) ? (raw as CharacterSave[]).filter((c) => c && typeof c.id === 'string' && typeof c.name === 'string') : [];
   } catch {
