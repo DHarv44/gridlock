@@ -1,5 +1,5 @@
-"""Bar games furniture: a coin-op pool table and a dartboard in its cabinet (world/tables.ts pool and
-darts spots; the client places them, render/gameTables.ts).
+"""Bar games furniture: a coin-op pool table, a dartboard in its cabinet and a shuffleboard table
+(world/tables.ts pool, darts and shuffleboard spots; the client places them, render/gameTables.ts).
 
 The pool table is a seven-foot bar table built at its real size, long side along X: a 1.98 x 0.99 m
 bed of blue baize, cushions broken at the six pockets, wooden rails with sights, a solid cabinet
@@ -119,4 +119,42 @@ def dartboard(col):
     return [rig]
 
 
-MODELS = {"pool_table": pool_table, "dartboard": dartboard}
+def shuffleboard(col):
+    """A twelve-foot table, long side along X, thrown from the -X end toward +X (games/shuffleboard.ts:
+    a 3.5 x 0.5 m playfield, the foul, 2 and 3 lines 1.2, 0.45 and 0.15 m from each end): waxed maple,
+    gutters down both sides, a pit at each end, padded bumpers, a dark cabinet on legs."""
+    out = []
+    hl, hw = 1.75, 0.25           # the playfield's half length and width
+    top, low = 0.80, 0.72         # the playfield's surface, the gutters' floor
+    gut, pit, rail = 0.10, 0.08, 0.04
+    ox, oy = hl + pit + rail, hw + gut + rail
+    out.append(kit.box("playfield", -hl, hl, -hw, hw, top - 0.06, top, col, M.get("maple")))
+    for s in (-1, 1):
+        # A gutter down each side, a pit at each end.
+        y0, y1 = (hw, hw + gut) if s > 0 else (-hw - gut, -hw)
+        out.append(kit.box("gutter", -hl - pit, hl + pit, y0, y1, low - 0.03, low, col, M.get("leather_black")))
+        x0, x1 = (hl, hl + pit) if s > 0 else (-hl - pit, -hl)
+        out.append(kit.box("pit", x0, x1, -hw, hw, low - 0.03, low, col, M.get("leather_black")))
+        # The rails along the sides, the padded bumpers across the ends.
+        y0, y1 = (hw + gut, oy) if s > 0 else (-oy, -hw - gut)
+        out.append(kit.box("rail", -ox, ox, y0, y1, low - 0.1, top + 0.04, col, M.get("wood_dark"), bev=0.008))
+        x0, x1 = (hl + pit, ox) if s > 0 else (-ox, -hl - pit)
+        out.append(kit.box("bumper", x0, x1, -hw - gut, hw + gut, low - 0.1, top + 0.04, col, M.get("leather_black"), bev=0.01))
+        # The lines at each end: foul, 2, 3 (the table's played from both ends).
+        for d in (1.2, 0.45, 0.15):
+            x = s * (hl - d)
+            out.append(kit.box("line", x - 0.004, x + 0.004, -hw, hw, top, top + 0.001, col, M.get("navy")))
+    # The cabinet under it, on six legs.
+    out.append(kit.box("cabinet", -ox + 0.05, ox - 0.05, -oy + 0.04, oy - 0.04, 0.18, low - 0.1, col, M.get("wood_dark"), bev=0.01))
+    for x in (-ox + 0.15, 0.0, ox - 0.15):
+        for y in (-oy + 0.1, oy - 0.1):
+            out.append(kit.box("leg", x - 0.05, x + 0.05, y - 0.05, y + 0.05, 0, 0.2, col, M.get("wood_dark")))
+    # The weights waiting in the near end's pit: four red, four blue.
+    for k in range(8):
+        x, y = -hl - pit / 2, -0.21 + k * 0.06
+        out.append(kit.lathe("weight", [(0, 0.029), (0.022, 0.029)], col, M.get("stainless"), n=14, axis='Z', at=(x, y, low)))
+        out.append(kit.lathe("weight_cap", [(0, 0.024), (0.003, 0.024)], col, M.get("red" if k < 4 else "navy"), n=14, axis='Z', at=(x, y, low + 0.022)))
+    return out
+
+
+MODELS = {"pool_table": pool_table, "dartboard": dartboard, "shuffleboard": shuffleboard}

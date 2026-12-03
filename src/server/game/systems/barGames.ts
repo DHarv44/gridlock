@@ -1,4 +1,4 @@
-// Pool and darts in the bars (world/tables.ts spots whose TableSpec game is 'pool' or 'darts'): one
+// Pool, darts and shuffleboard in the bars (world/tables.ts spots whose TableSpec game is one of them): one
 // match to a table, two sides. Sit down and you're waiting: take on one of the regulars (a ped who
 // comes over to play), or wait for another player to walk up and challenge you. Each side puts the
 // stake in and the winner takes the pot; walk away mid-match and you've forfeited it. The rules are
@@ -16,10 +16,13 @@ import type { PoolKind } from '../../../shared/games/poolRules';
 import { gainSkill, knack, XP } from './barSkill';
 import { setTask } from '../ai/tasks';
 import type { World } from '../world';
-import { type BarMatch, type BarSide, newGame, playerMove, poolView, dartsView, stepAi } from './barPlay';
+import { type BarGame, type BarMatch, type BarSide, newGame, playerMove, poolView, dartsView, saidOf, stepAi, turnOf, winnerOf } from './barPlay';
+import { shuffleView } from './barShuffle';
 
 const REACH = 3.2;
-export const BAR_GAMES = new Set(['pool', 'darts']);
+export const BAR_GAMES = new Set(['pool', 'darts', 'shuffleboard']);
+/** What a regular's doing at the table, for anyone who looks. */
+const DOING: Record<BarGame, string> = { pool: 'Shooting pool', darts: 'Throwing darts', shuffleboard: 'Playing shuffleboard' };
 
 export class BarGames {
   private matches = new Map<number, BarMatch>();
@@ -91,7 +94,7 @@ export class BarGames {
     if (m) {
       // A challenge: someone's waiting here on their own.
       const host = m.sides[0];
-      if (!this.open(id, pl)) return TABLES[spot.spec].game === 'darts' ? 'Someone\'s on the oche. Wait for the game to finish.' : 'Every table here is in use. Wait for a game to finish.';
+      if (!this.open(id, pl)) return TABLES[spot.spec].game === 'darts' ? 'Someone\'s on the oche. Wait for the game to finish.' : TABLES[spot.spec].game === 'shuffleboard' ? 'The shuffleboard\'s in use. Wait for the game to finish.' : 'Every table here is in use. Wait for a game to finish.';
       const hostPl = host.pl !== undefined ? w.players.get(host.pl) : undefined;
       if (!hostPl) return null;
       if (pl.cash + pl.bank < m.stake) return `It's $${m.stake.toLocaleString('en-US')} a game here.`;
@@ -103,7 +106,7 @@ export class BarGames {
     }
     const [lo, hi] = spec.stakes;
     this.matches.set(id, {
-      spot, spec, game: spec.game as 'pool' | 'darts', variant, sides: [{ pl: pl.id, name: pl.name, skill: 0 }],
+      spot, spec, game: spec.game as BarGame, variant, sides: [{ pl: pl.id, name: pl.name, skill: 0 }],
       stake: Math.max(lo, Math.min(hi, Math.round(stake || lo))), pot: 0, wins: [0, 0], waiting: true, over: false, winner: -1,
       shot: null, shotId: 0, busyUntil: 0, dirty: true, log: [], again: new Set(),
     });
@@ -124,7 +127,7 @@ export class BarGames {
       const d = spawnPed(this.w, a, at.x, at.y, at.angle);
       d.persistent = true;
       setTask(d, 'stand');
-      d.ai!.post = { x: at.x, y: at.y, angle: at.angle, doing: m.game === 'pool' ? 'Shooting pool' : 'Throwing darts' };
+      d.ai!.post = { x: at.x, y: at.y, angle: at.angle, doing: DOING[m.game] };
       ped = d.id;
     }
     // A shade either side of the table's skill, so the regulars aren't all alike.
@@ -148,7 +151,8 @@ export class BarGames {
     m.dirty = true;
   }
 
-  /** Play again: both sides say so (a regular always does); the loser goes first at darts, the winner breaks. */
+  /** Play again: both sides say so (a regular always does); the loser goes first at darts and
+   *  shuffleboard (the winner has the hammer), the winner breaks at pool. */
   private again(m: BarMatch, seat: number): string | null {
     if (!m.over || m.sides.length < 2) return null;
     for (const s of m.sides) {
@@ -165,7 +169,7 @@ export class BarGames {
 
   /** A match won: the pot to the winner. */
   private settle(m: BarMatch): void {
-    const winner = m.game === 'pool' ? m.pool?.winner ?? -1 : m.darts?.winner ?? -1;
+    const winner = winnerOf(m);
     if (winner < 0 || m.over) return;
     m.over = true; m.winner = winner; m.wins[winner]++;
     // A game played out: XP at it for both sides, more for the winner.
@@ -194,7 +198,7 @@ export class BarGames {
     if (why) this.w.notify('info', why, pl);
     if (otherPl) {
       // The one still there waits on for the next challenger.
-      Object.assign(m, { sides: [other], waiting: true, over: false, winner: -1, pot: 0, pool: undefined, darts: undefined, shot: null, dirty: true });
+      Object.assign(m, { sides: [other], waiting: true, over: false, winner: -1, pot: 0, pool: undefined, darts: undefined, shuffle: undefined, shot: null, slide: null, dirty: true });
       m.again.clear();
     } else this.matches.delete(m.spot.id);
   }
@@ -220,7 +224,7 @@ export class BarGames {
       if (!this.matches.has(m.spot.id)) continue;
       // Once the shot's stopped rolling (or the dart's in): the result, or the next move.
       if (!m.waiting && !m.over && this.w.time >= m.busyUntil) {
-        if ((m.pool?.winner ?? m.darts?.winner ?? -1) >= 0) { this.settle(m); m.dirty = true; }
+        if (winnerOf(m) >= 0) { this.settle(m); m.dirty = true; }
         else if (stepAi(this.w, m)) m.dirty = true;
       }
       // The screens show "busy" until it's done.
@@ -242,12 +246,13 @@ export class BarGames {
       id: m.spot.id, name: m.spot.name, game: spec.game, stakes: spec.stakes, chips: 0, log: m.log.slice(-30),
       bar: {
         names, you, stake: m.stake, pot: m.pot, waiting: m.waiting, busy: this.w.time < m.busyUntil, over: m.over, winner: m.winner,
-        turn: m.pool?.turn ?? m.darts?.turn ?? 0, said: m.pool?.said ?? m.darts?.said ?? '', wins: m.wins,
+        turn: Math.max(0, turnOf(m)), said: saidOf(m), wins: m.wins,
         ...(m.game === 'pool' ? { variant: POOL_RULES[m.variant].name } : {}),
         ...(viewer ? { knack: knack(viewer, m.game) } : {}),
       },
       ...(m.pool ? { pool: poolView(m) } : {}),
       ...(m.darts ? { darts: dartsView(m) } : {}),
+      ...(m.shuffle ? { shuffle: shuffleView(m) } : {}),
     };
   }
 }

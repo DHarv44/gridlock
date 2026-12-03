@@ -1,6 +1,6 @@
 // The play of a bar match (systems/barGames.ts runs the table): a fresh game, a player's move (a pool
-// shot, placing the cue ball, taking or handing back a push out; a dart), the regular's turn, and what
-// each player's screen is sent.
+// shot, placing the cue ball, taking or handing back a push out; a dart; shuffleboard's in
+// barShuffle.ts), the regular's turn, and what each player's screen is sent.
 import { aimFor, type Darts301, newDarts, nextTurn, REPLAY_S, shownAgain, target, throwDart, turnDone } from '../../../shared/games/darts';
 import { placeable, POCKETS, simulate, strike } from '../../../shared/games/pool';
 import { aiPlace, aiShot, aiTakes } from '../../../shared/games/poolAi';
@@ -8,23 +8,26 @@ import { newPool, POOL_RULES } from '../../../shared/games/poolGames';
 import type { Called, PoolGame, PoolKind } from '../../../shared/games/poolRules';
 import { choosePush } from '../../../shared/games/nineBall';
 import type { TableSpec } from '../../../shared/packs/types';
-import type { DartsView, PoolView } from '../../../shared/protocol';
+import type { DartsView, PoolView, ShuffleView } from '../../../shared/protocol';
 import type { TableSpot } from '../../../shared/world/tables';
 import type { World } from '../world';
+import type { ShuffleGame } from '../../../shared/games/shuffleRules';
 import { dartsScatter, poolSpin } from '../../../shared/games/barSkill';
 import { gainSkill, knack, XP } from './barSkill';
+import { newShuffleGame, shuffleMove, shuffleStep } from './barShuffle';
 
+export type BarGame = 'pool' | 'darts' | 'shuffleboard';
 /** A side of the table: a player, or a regular (their ped across the table, how good they are). */
 export interface BarSide { pl?: number; ped?: number; name: string; skill: number }
 export interface BarMatch {
-  spot: TableSpot; spec: TableSpec; game: 'pool' | 'darts';
+  spot: TableSpot; spec: TableSpec; game: BarGame;
   /** Pool: which game the one who sat down first chose. */
   variant: PoolKind;
   sides: BarSide[];
   stake: number; pot: number; wins: [number, number];
   waiting: boolean; over: boolean; winner: number;
-  pool?: PoolGame; darts?: Darts301;
-  shot: PoolView['shot']; shotId: number;
+  pool?: PoolGame; darts?: Darts301; shuffle?: ShuffleGame;
+  shot: PoolView['shot']; slide?: ShuffleView['slide']; shotId: number;
   /** Nothing more until then (a shot rolling, darts on show, the regular thinking). */
   busyUntil: number;
   /** The regular's put the cue ball down (ball in hand) and shoots next. */
@@ -44,18 +47,24 @@ export function newGame(w: World, m: BarMatch, first: number): void {
   m.shot = null;
   m.aiPlaced = false;
   if (m.game === 'pool') { m.pool = newPool(m.variant, () => w.rng.next(), first); m.pool.said = `${POOL_RULES[m.variant].name}. ${m.sides[first].name} to break.`; }
+  else if (m.game === 'shuffleboard') newShuffleGame(m, first);
   else { m.darts = newDarts(first); m.darts.said = `${m.sides[first].name} to throw first.`; }
 }
+
+/** Whose turn it is, what was last said, who's won (-1: nobody yet), whichever the game. */
+export const turnOf = (m: BarMatch) => m.pool?.turn ?? m.darts?.turn ?? m.shuffle?.turn ?? -1;
+export const saidOf = (m: BarMatch) => m.pool?.said ?? m.darts?.said ?? m.shuffle?.said ?? '';
+export const winnerOf = (m: BarMatch) => m.pool?.winner ?? m.darts?.winner ?? m.shuffle?.winner ?? -1;
 
 type Move = { op: string; n?: number; m?: number; k?: number[] };
 
 /** A player's move; an error to show, or null. */
 export function playerMove(w: World, m: BarMatch, seat: number, msg: Move): string | null {
   if (m.waiting || m.over) return null;
-  const turn = m.pool?.turn ?? m.darts?.turn ?? -1;
-  if (turn !== seat) return 'Not your turn.';
+  if (turnOf(m) !== seat) return 'Not your turn.';
   if (w.time < m.busyUntil) return null;
   if (m.pool) return poolMove(w, m, seat, msg);
+  if (m.shuffle) return shuffleMove(w, m, seat, msg);
   if (m.darts && msg.op === 'throw') {
     // Where you let go, and the scatter on the flight (less, the better you are).
     const x = Number(msg.n), y = Number(msg.m), pl = playerAt(w, m, seat);
@@ -129,6 +138,7 @@ function dart(w: World, m: BarMatch, x: number, y: number): void {
 
 /** Once nothing's going on: the next darts turn, or the regular's move. True when something changed. */
 export function stepAi(w: World, m: BarMatch): boolean {
+  if (m.shuffle) return shuffleStep(w, m);
   if (m.darts && turnDone(m.darts) && m.darts.winner < 0) { nextTurn(m.darts); m.darts.said = `${m.sides[m.darts.turn].name} to throw.`; return true; }
   const turn = m.pool?.turn ?? m.darts?.turn ?? 0, side = m.sides[turn];
   if (!side || side.pl !== undefined) return false;

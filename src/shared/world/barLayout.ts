@@ -1,8 +1,9 @@
 // A bar's ground floor (layout 'barroom', world/interiors.ts): the bar down the right wall with the
 // bottles behind it and stools along its front, booths down the left wall, the pool tables in the
 // middle of the floor with room round them for a cue, the dartboard on the back wall in the left
-// corner with its lane clear in front of it. A back room behind the bar when the room's deep enough,
-// its door off the staff aisle. The pool tables and the board become table spots (world/tables.ts).
+// corner with its lane clear in front of it, a shuffleboard table along the left wall behind the
+// booths. A back room behind the bar when the room's deep enough, its door off the staff aisle. The
+// pool tables, the board and the shuffleboard become table spots (world/tables.ts).
 import type { PropKind, Spot } from './interiors';
 import { ROOF_STAIR } from './roofStairs';
 
@@ -23,6 +24,8 @@ export interface BarRoomCtx {
 const POOL_L = 2.34, POOL_W = 1.35, CUE = 1.0;
 /** The darts lane: the throw line is 2.37 m from the board's face. */
 const LANE = 3.3, LANE_W = 1.8;
+/** A twelve-foot shuffleboard table's cabinet, and the room at the end you throw from. */
+const SHUFFLE_L = 3.66, SHUFFLE_W = 0.76, SHUFFLE_END = 1.2;
 
 export function barRoom(c: BarRoomCtx): { counter: Spot; clerk: Spot; desk?: Spot } {
   const { ia0, ia1, iD, T, Dr, prop } = c;
@@ -54,13 +57,26 @@ export function barRoom(c: BarRoomCtx): { counter: Spot; clerk: Spot; desk?: Spo
   let lane: 'back' | 'front' | '' = '';
   if (wide && !corner && face - LANE >= 2.4) { prop('dartboard', ia0 + 0.6, ia0 + 1.2, face - 0.2, face, 2.0); lane = 'back'; }
   else if (wide && c.doorA - c.gap / 2 - ia0 >= LANE_W + 0.2 && face - T >= LANE + 2) { prop('dartboard', ia0 + 0.6, ia0 + 1.2, T, T + 0.2, 2.0); lane = 'front'; }
-  // Booths down the left wall, clear of the lane and the stairs.
+  // Down the left wall, clear of the lane and the stairs: the shuffleboard at the back, thrown from
+  // its front end toward the back wall (where there's the length for it), booths in front of it.
+  const bFrom = lane === 'front' ? T + LANE + 0.2 : 1.8;
   const bTo = lane === 'back' ? face - LANE - 0.2 : corner ? face - ROOF_STAIR.d - 0.2 : face - 0.6;
-  for (let d = lane === 'front' ? T + LANE + 0.2 : 1.8; d + 1.6 <= bTo; d += 2.4) prop('booth', ia0 + 0.15, ia0 + 1.45, d, d + 1.6, 1.0);
-  // The pool tables: between the booths and the stools, as many as fit end to end.
+  let boothsTo = bTo, shuffle = false;
+  if (bTo - bFrom >= SHUFFLE_L + SHUFFLE_END) {
+    prop('shuffleboard', ia0 + 0.2, ia0 + 0.2 + SHUFFLE_W, bTo - SHUFFLE_L, bTo, 0.8);
+    boothsTo = bTo - SHUFFLE_L - SHUFFLE_END;
+    shuffle = true;
+  }
+  for (let d = bFrom; d + 1.6 <= boothsTo; d += 2.4) prop('booth', ia0 + 0.15, ia0 + 1.45, d, d + 1.6, 1.0);
+  // The pool tables: between the booths and the stools, as many as fit end to end. No room for the
+  // shuffleboard by the wall: it takes the back of the middle instead, one pool table in front of it.
   const aL = ia0 + 1.8, aR = ia1 - 3.3, pc = (aL + aR) / 2, dL = 2.4;
   const dR = corner && pc - POOL_W / 2 - CUE < ia0 + ROOF_STAIR.w ? face - ROOF_STAIR.d - 0.3 : face - 0.9;
-  const room = dR - dL;
+  let room = dR - dL;
+  if (!shuffle && aR - aL >= POOL_W + 2 * CUE && room >= POOL_L + CUE + SHUFFLE_END + SHUFFLE_L) {
+    prop('shuffleboard', pc - SHUFFLE_W / 2, pc + SHUFFLE_W / 2, dR - SHUFFLE_L, dR, 0.8);
+    room = dR - SHUFFLE_L - SHUFFLE_END - dL;
+  }
   if (aR - aL >= POOL_W + 2 * CUE) {
     const n = Math.min(2, Math.floor((room + CUE) / (POOL_L + CUE)));
     for (let k = 0; k < n; k++) {

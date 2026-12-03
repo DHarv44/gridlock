@@ -114,14 +114,29 @@ function oche(r: Rect, from: { x: number; y: number }): { at: Spot; seats: Spot[
   return { at: { x, y, angle: face }, seats: [{ x: wx, y: wy, angle: Math.atan2(cy - wy, cx - wx) }] };
 }
 
+/** A shuffleboard table: you at the end of it nearer `from` (the door), facing down its length; your
+ *  opponent waiting beside you on the side toward the room's middle. */
+function shuffleEnd(r: Rect, from: { x: number; y: number }, mid: { x: number; y: number }): { at: Spot; seats: Spot[] } {
+  const cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;
+  const along = r.x1 - r.x0 >= r.y1 - r.y0;
+  // Out from the near end.
+  const n: [number, number] = along ? [Math.sign(from.x - cx) || 1, 0] : [0, Math.sign(from.y - cy) || 1];
+  const out = (along ? (r.x1 - r.x0) : (r.y1 - r.y0)) / 2 + 0.45;
+  const x = cx + n[0] * out, y = cy + n[1] * out;
+  const t: [number, number] = [-n[1], n[0]];
+  const s = Math.sign(t[0] * (mid.x - x) + t[1] * (mid.y - y)) || 1;
+  const wx = x + t[0] * s * 0.8 + n[0] * 0.3, wy = y + t[1] * s * 0.8 + n[1] * 0.3;
+  return { at: { x, y, angle: Math.atan2(-n[1], -n[0]) }, seats: [{ x: wx, y: wy, angle: Math.atan2(cy - wy, cx - wx) }] };
+}
+
 export function placeTables(city: City, districtAt: (x: number, y: number) => number): void {
   city.tables = [];
   if (!TABLES.length || !VENUES.length) return;
   const rng = new Rng(city.seed ^ 0x7ab1e5);
-  const add = (spec: number, name: string, rect: Rect, from: { x: number; y: number }, host: TableSpot['host'], extra: Partial<TableSpot>) => {
+  const add = (spec: number, name: string, rect: Rect, from: { x: number; y: number }, host: TableSpot['host'], extra: Partial<TableSpot>, mid = from) => {
     const s = TABLES[spec];
     const others = s.prop === 'slots' ? 0 : isPoker(spec) ? (s.players ?? 4) : 1;
-    const { at, seats } = s.prop === 'dartboard' ? oche(rect, from) : seatsAround(rect, from, others);
+    const { at, seats } = s.prop === 'dartboard' ? oche(rect, from) : s.prop === 'shuffleboard' ? shuffleEnd(rect, from, mid) : seatsAround(rect, from, others);
     city.tables.push({ id: city.tables.length, spec, name, at, seats: s.prop === 'slots' ? [] : seats, rect, host, ...extra });
   };
   for (const v of VENUES) {
@@ -144,8 +159,9 @@ export function placeTables(city: City, districtAt: (x: number, y: number) => nu
           next.set(p.kind, n + 1);
           const spec = list[n % list.length];
           // You play a machine or a dartboard from the floor (facing into the room), a table from the side toward the door.
-          const from = p.kind === 'slots' || p.kind === 'dartboard' ? { x: (it.room.x0 + it.room.x1) / 2, y: (it.room.y0 + it.room.y1) / 2 } : it.place;
-          add(spec, `${TABLES[spec].name} at ${it.place.name.split(',')[0]}`, p.rect, from, 'house', { interior: k, prop: p });
+          const mid = { x: (it.room.x0 + it.room.x1) / 2, y: (it.room.y0 + it.room.y1) / 2 };
+          const from = p.kind === 'slots' || p.kind === 'dartboard' ? mid : it.place;
+          add(spec, `${TABLES[spec].name} at ${it.place.name.split(',')[0]}`, p.rect, from, 'house', { interior: k, prop: p }, mid);
         }
       });
     } else if ('backroom' in v.at) {

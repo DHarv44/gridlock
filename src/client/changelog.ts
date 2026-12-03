@@ -4,6 +4,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 93, date: '2026-12-03', title: 'Shuffleboard', items: [
+    'Most bars now have a twelve-foot shuffleboard table. Play a regular or another player for money: four weights a side, first to 15.',
+    'Only the side with the weight furthest down the board scores: 1, 2 or 3 by zone, 4 for one hanging over the end, for each of theirs past the other side\'s best. A weight short of the foul line is taken off.',
+    'Hold right-click and point where you want it to go; drag your weight across your end to choose where you let go. Hold left-click and the power mark runs down the board and back, showing how far it would slide on its own; let go to throw.',
+    'Shuffleboard has its own level: a slower meter, a truer slide and a guide that reads further. Pawn shops sell shuffleboard weights.',
+    'Bar game levels come more slowly: level 3 takes about ten games, not two. Each level adds a little less, and cues, darts and weights from the pawn shop count for one level less.',
+  ] },
   { id: 92, date: '2026-12-03', title: 'No ads at the bar', items: [
     'The bar radio plays songs only now, no commercials between them.',
   ] },

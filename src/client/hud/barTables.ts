@@ -12,8 +12,9 @@ import { cashLine, type ScreenIn, type TableScreen, type TGroup } from './cardTa
 import { DARTS_FELT, dartsIdle, dartsSync, dartsUi, myThrow, throwDart } from './dartsCanvas';
 import { myShot, myTurn, POOL_FELT, poolIdle, poolSync, poolUi, replaying, shoot } from './poolCanvas';
 import { money as $, type TableSend } from './tableFelt';
+import { shuffleBar, shuffleJoin } from './shuffleTable';
 
-export const isBarGame = (game: string) => game === 'pool' || game === 'darts';
+export const isBarGame = (game: string) => game === 'pool' || game === 'darts' || game === 'shuffleboard';
 export const barStakes = (spot: TableSpot) => { const [lo, hi] = TABLES[spot.spec].stakes; return `${$(lo)} to ${$(hi)} a game`; };
 
 /** Before you sit down: how much a game, and which. Someone waiting there already sets their own. */
@@ -21,6 +22,7 @@ export function barJoin(spot: TableSpot, you: YouState, send: TableSend): TableS
   const spec = TABLES[spot.spec], [lo, hi] = spec.stakes, can = you.cash + you.bank;
   const top = Math.max(lo, Math.min(hi, can));
   if (poolUi.stake < lo || poolUi.stake > top) poolUi.stake = Math.min(top, Math.max(lo, lo * 5));
+  if (spec.game === 'shuffleboard') return shuffleJoin(spot, you, send, lo, top);
   const pool = spec.game === 'pool';
   if (pool) poolIdle(); else dartsIdle();
   const groups: TGroup[] = [{ name: 'Stake a side', btns: [], size: true, slider: { min: lo, max: top, step: lo, value: poolUi.stake, label: (v) => $(v), set: (v) => { poolUi.stake = v; } } }];
@@ -35,6 +37,7 @@ export function barJoin(spot: TableSpot, you: YouState, send: TableSend): TableS
 
 export function barScreen(i: ScreenIn): TableScreen {
   const { v, you, send } = i, b = v.bar!;
+  if (v.game === 'shuffleboard') return shuffleBar(i);
   const pool = v.game === 'pool';
   if (pool) poolSync(v.pool, b, send); else dartsSync(v.darts, b, send);
   const base = {

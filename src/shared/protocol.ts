@@ -364,10 +364,11 @@ export interface TableView {
   slots?: { reels: number[] | null; won: number };
   /** Faro: `dealt` per rank (deuce .. ace), what the casekeeper's counted out of the box. */
   faro?: { turn: [number, number] | null; bets: [number, number][]; left: number; said: string; dealt: number[] };
-  /** Pool and darts (server systems/barGames.ts): the match. */
+  /** Pool, darts and shuffleboard (server systems/barGames.ts): the match. */
   bar?: BarMatchView;
   pool?: PoolView;
   darts?: DartsView;
+  shuffle?: ShuffleView;
   /** Cheating (RULES.cardCheats), when you could right now: which moves, and the cards you've
    *  peeked at (seat index → cards). */
   cheats?: string[];
@@ -401,6 +402,19 @@ export interface PoolView {
 /** What each has left, this turn's darts [x mm, y mm (up the board), label], the score the turn
  *  started on. A throw sends where you let go, in mm. */
 export interface DartsView { left: [number, number]; darts: [number, number, string][]; from: number; bust?: boolean }
+/** Shuffleboard (games/shuffleRules.ts): the weights on the board as [n, x, y] in metres (n 0..3 the
+ *  first side's), the score, who threw first this frame, weights thrown in it (8: the frame's done and
+ *  scored, the board still showing). `slide`: the last throw, to replay from `before` ([n, x, y]:
+ *  exact) with weight `n` let go at (START_X, y) at (vx, vy) (games/shuffleboard.ts simulate). A throw
+ *  sends where you let go across the board (mm), the heading ×10000 and the power ×1000. */
+export interface ShuffleView {
+  weights: [number, number, number][];
+  score: [number, number];
+  first: number;
+  thrown: number;
+  frame: number;
+  slide: { id: number; before: [number, number, number][]; n: number; y: number; vx: number; vy: number } | null;
+}
 
 /** A game as the front end lists it (server lobby.ts): public ones, or ones asked for by code. */
 export interface RoomListing {

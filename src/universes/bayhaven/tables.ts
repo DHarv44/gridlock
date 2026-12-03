@@ -15,17 +15,19 @@ export const TABLES: TableSpec[] = [
   // Friends' games: penny ante.
   { id: 'garage_holdem', name: 'Garage hold\'em 1/2', game: 'holdem', stakes: [1, 2], buyIn: [40, 200], players: 4, skill: 0.15, caught: 'throwOut', model: 'folding' },
   { id: 'garage_draw', name: 'Garage five-card draw', game: 'draw', stakes: [1, 2], buyIn: [40, 200], players: 3, skill: 0.18, caught: 'throwOut', model: 'folding' },
-  // The bars: pool (eight-ball or nine-ball) and 301 for money, against the regulars or another player.
+  // The bars: pool (eight-ball or nine-ball), 301 and shuffleboard for money, against the regulars or another player.
   { id: 'pool', name: 'Pool', game: 'pool', stakes: [20, 1000], prop: 'pool', skill: 0.55,
     rivals: ['Rack Jack', 'Slim', 'Big Lou', 'Toni', 'Eddie', 'Marisol', 'Chalky', 'Dutch'] },
   { id: 'darts', name: '301 darts', game: 'darts', stakes: [10, 500], prop: 'dartboard', skill: 0.55,
     rivals: ['Nan', 'Gordie', 'Tex', 'Bullseye Bev', 'Murph', 'Sully', 'Wanda'] },
+  { id: 'shuffleboard', name: 'Shuffleboard', game: 'shuffleboard', stakes: [10, 500], prop: 'shuffleboard', skill: 0.55,
+    rivals: ['Hank', 'Dottie', 'Big Ed', 'Lorraine', 'Skip', 'Gus', 'Peg'] },
 ];
 
 export const VENUES: VenueSpec[] = [
   // In the order of the Golden Anchor's tables (interiorPlans.ts): two blackjack tables.
   { at: { layout: 'casino' }, tables: ['slots', 'roulette', 'craps', 'blackjack', 'blackjack', 'holdem_25', 'holdem_100'] },
-  { at: { layout: 'barroom' }, tables: ['pool', 'darts'] },
+  { at: { layout: 'barroom' }, tables: ['pool', 'darts', 'shuffleboard'] },
   { at: { backroom: true }, tables: ['backroom'] },
   { at: { home: true }, tables: ['garage_holdem', 'garage_draw'] },
 ];

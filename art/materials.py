@@ -65,9 +65,10 @@ PALETTE = {
     "green":        ((0.07, 0.45, 0.20), 0.10, 0.40, "fixed"),
     "screen":       ((0.92, 0.92, 0.88), 0.10, 0.20, "screen"),
     "sign":         ((0.98, 0.78, 0.25), 0.10, 0.30, "sign"),
-    # bar games (bar.py): pool baize, the dartboard's cream segments
+    # bar games (bar.py): pool baize, the dartboard's cream segments, shuffleboard's waxed maple
     "baize":        ((0.10, 0.30, 0.46), 0.00, 0.95, "fixed"),
     "dart_cream":   ((0.90, 0.84, 0.66), 0.00, 0.85, "fixed"),
+    "maple":        ((0.80, 0.60, 0.36), 0.00, 0.25, "fixed"),
     # weapons (names match the client's looks in render/weaponMesh.ts)
     "w_steel":    ((0.44, 0.46, 0.48), 0.80, 0.38, "steel"),
     "w_black":    ((0.12, 0.125, 0.135), 0.50, 0.50, "black"),

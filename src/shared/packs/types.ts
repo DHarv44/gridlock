@@ -434,7 +434,7 @@ export type ServiceVerb = 'gunshop' | 'dealer' | 'respray' | 'mechanic' | 'chops
 
 /** A game a table runs (shared/games): poker (hold'em, five-card draw and stud) against other
  *  players, or a house game against the bank. */
-export type GameKind = 'holdem' | 'draw' | 'stud' | 'blackjack' | 'twentyone' | 'roulette' | 'craps' | 'hazard' | 'slots' | 'faro' | 'pool' | 'darts';
+export type GameKind = 'holdem' | 'draw' | 'stud' | 'blackjack' | 'twentyone' | 'roulette' | 'craps' | 'hazard' | 'slots' | 'faro' | 'pool' | 'darts' | 'shuffleboard';
 
 /** A kind of table (Universe.tables): its game, its stakes and its company. */
 export interface TableSpec {
@@ -455,9 +455,10 @@ export interface TableSpec {
   sharps?: number;
   /** Caught cheating here: shot dead where you sit, or thrown out (the house keeps your stack). */
   caught?: 'shoot' | 'throwOut';
-  /** What the table is drawn as: a card or dice table, a slot machine, a pool table or a dartboard. */
-  prop?: 'table' | 'slots' | 'pool' | 'dartboard';
-  /** Pool and darts: the regulars you can play when nobody else is there (their names; how good
+  /** What the table is drawn as: a card or dice table, a slot machine, a pool table, a dartboard or
+   *  a shuffleboard table. */
+  prop?: 'table' | 'slots' | 'pool' | 'dartboard' | 'shuffleboard';
+  /** Pool, darts and shuffleboard: the regulars you can play when nobody else is there (their names; how good
    *  they are is `skill`). */
   rivals?: string[];
   /** Its furniture model (art/furniture.py: poker_oval, blackjack, blackjack_wood, roulette, craps,
@@ -922,9 +923,10 @@ export interface ItemSpec {
   found?: Partial<Record<LootSource, number>>;
 }
 
-/** What a cue or darts of your own add at the table: `levels` counts as that many skill levels more;
- *  pool: `spin`, more english and draw (of the ball's face); darts: `steady`, less sway (a fraction). */
-export interface TablePlay { game: 'pool' | 'darts'; levels: number; spin?: number; steady?: number }
+/** What a cue, darts or shuffleboard weights of your own add at the table: `levels` counts as that
+ *  many skill levels more; pool: `spin`, more english and draw (of the ball's face); darts and
+ *  shuffleboard: `steady`, a steadier hand (a fraction). */
+export interface TablePlay { game: 'pool' | 'darts' | 'shuffleboard'; levels: number; spin?: number; steady?: number }
 
 /** A kind of business that takes a suite in a workplace (server firms.ts): its staff are the
  *  residents who work there; whoever owns it pays their wages and keeps the takings. */

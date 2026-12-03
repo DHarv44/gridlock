@@ -57,7 +57,14 @@ export const ITEM_MODELS: Record<string, WeaponPart[]> = {
   darts_brass: darts('brass', '#c0262a'),
   darts_tungsten: darts('steel', '#1f4fb5'),
   darts_pro: darts('chrome', '#141414'),
+  // Shuffleboard weights: four, steel with coloured caps.
+  weights_club: weights('steel', 'red'),
+  weights_pro: weights('chrome', '#1f4fb5'),
 };
+
+function weights(body: WeaponMat, cap: WeaponMat): WeaponPart[] {
+  return [-0.0975, -0.0325, 0.0325, 0.0975].flatMap((x) => [U(x, -0.0125, 0.0105, 0.029, body), U(x, 0.0105, 0.0125, 0.024, cap)]);
+}
 
 function cue(butt: WeaponMat, wrap: WeaponMat, shaft: WeaponMat): WeaponPart[] {
   return [L(-0.72, -0.04, 0, 0.015, butt), L(-0.56, -0.3, 0, 0.0156, wrap), L(-0.04, 0.7, 0, 0.0068, shaft), L(0.7, 0.722, 0, 0.0068, '#f4f2ea'), L(0.722, 0.73, 0, 0.0062, '#2a6fb5')];

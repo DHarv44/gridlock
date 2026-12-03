@@ -15,7 +15,7 @@ import { furnitureModel, type Model, type ModelPart } from './models';
 const DEFAULT: Record<GameKind, string> = {
   holdem: 'card_table', draw: 'card_table', stud: 'card_table', blackjack: 'blackjack', twentyone: 'blackjack_wood',
   roulette: 'roulette', craps: 'craps', hazard: 'dice_table', faro: 'faro', slots: 'slots',
-  pool: 'pool_table', darts: 'dartboard',
+  pool: 'pool_table', darts: 'dartboard', shuffleboard: 'shuffleboard',
 };
 /** Models kept at their own size, their front toward you (a slot machine, a dartboard on its wall). */
 const UPRIGHT = new Set(['slots', 'dartboard']);
@@ -48,7 +48,9 @@ export class GameTables {
     const dir = { x: (spot.at.x - cx) * (slot ? 1 : -1), y: (spot.at.y - cy) * (slot ? 1 : -1) };
     const along = r.x1 - r.x0 >= r.y1 - r.y0;
     const turns = slot ? [0, Math.PI / 2, Math.PI, -Math.PI / 2] : along ? [0, Math.PI] : [Math.PI / 2, -Math.PI / 2];
-    const rot = turns.reduce((best, a) => (Math.sin(a) * dir.x + Math.cos(a) * dir.y > Math.sin(best) * dir.x + Math.cos(best) * dir.y ? a : best));
+    // A shuffleboard table end on: its +X (the far end) away from where you throw.
+    const rot = id === 'shuffleboard' ? (along ? (dir.x >= 0 ? 0 : Math.PI) : dir.y >= 0 ? -Math.PI / 2 : Math.PI / 2)
+      : turns.reduce((best, a) => (Math.sin(a) * dir.x + Math.cos(a) * dir.y > Math.sin(best) * dir.x + Math.cos(best) * dir.y ? a : best));
     const box = bounds(model);
     const sizeX = box.max.x - box.min.x, sizeZ = box.max.z - box.min.z;
     // Stretched to the footprint (a slot machine keeps its own size, in the middle of its spot).
