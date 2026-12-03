@@ -294,6 +294,27 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 - **Easter egg: a bum attacked by a panther** (asked 2026-12-02; after the zoo, which brings the
   animals). One of the city's bums gets jumped by a panther: it comes out of nowhere, pounces and
   mauls him. Rare enough to be a surprise when a player sees it.
+- **Bug: buildings with no street** (asked 2026-12-03). About a fifth of the city's buildings
+  (400-530 of ~2,500 across seeds 1, 7, 99, 12345) stand on lots that touch no street (`front -1`):
+  no door, no interior, no shop or property, unreachable. Mostly in residential, commercial, projects and barrio
+  blocks. Cause: `lotgen.ts` `splitRect` cuts a block in half along its longer side again and again
+  until the pieces fit `lot.max`, so a block more than two lots deep gets middle cells walled in by
+  their neighbours. A lot whose only open side backs onto the railway corridor is landlocked the same way.
+  Fix, in `lotgen.ts` (shared, so arithmetic and `Rng` only):
+  - Replace `splitRect` for the building layouts with a frontage layout. Every lot runs from a
+    street back to the block's middle line: two back-to-back rows along the block's long axis,
+    meeting at a line picked between 40% and 60% of the depth. Each row is cut along its street
+    into widths in `lot.min..lot.max`. The end lots also take the short-side street (corner lots).
+  - A block with a corridor behind one long side gets one row the full depth, facing the street.
+    A block whose long sides are both corridors turns its rows to face the short ends.
+  - Deep lots keep their building at the front: depth capped at about `lot.max` behind the
+    setback, the rest a back yard, loading court or rear car park (painted, no building).
+  - Parking and plaza rolls, docks' container lots and the `houses` rows stay as they are.
+  - Fort Calder is the one exception: its hangars stand inside the walled compound and face its
+    yard through the gates (`compound()`), as a base's should.
+  - A check in `scripts/citystats.ts` fails if any building outside a compound has `front -1`.
+  The city is laid out differently afterwards, so property ids move: bump `SAVE_VERSION` (saved rooms
+  reset, no migration). Every building then gets a door and a walk-in ground floor.
 
 
 ## P. The AAA pass (asked 2026-12-02; the user approved every recommendation: "come up with a plan and execute until finished")
