@@ -4,6 +4,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 68, date: '2026-12-02', title: 'Bars: pool and darts', items: [
+    'Bayhaven has bars now, marked on the map with a mug. Each has a pool table or two and a dartboard.',
+    'Eight-ball and 301 darts for money: pick your stake, then play one of the regulars, or wait for another player to walk up and take you on. Winner takes the pot.',
+    'Pool: press on the table and drag to aim, set power and spin, and shoot. Darts: press on the board and hold, let go to throw.',
+    'Walk away mid-game and you forfeit the pot.',
+  ] },
   { id: 67, date: '2026-12-02', title: 'Cops see you steal', items: [
     'Steal or jack a car where a cop can see you and you\'re wanted on the spot.',
     'A passer-by who sees it only reports it: that alone isn\'t a star, but a second one is.',

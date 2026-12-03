@@ -334,11 +334,34 @@ export interface TableView {
   slots?: { reels: number[] | null; won: number };
   /** Faro: `dealt` per rank (deuce .. ace), what the casekeeper's counted out of the box. */
   faro?: { turn: [number, number] | null; bets: [number, number][]; left: number; said: string; dealt: number[] };
+  /** Pool and darts (server systems/barGames.ts): the match. */
+  bar?: BarMatchView;
+  pool?: PoolView;
+  darts?: DartsView;
   /** Cheating (RULES.cardCheats), when you could right now: which moves, and the cards you've
    *  peeked at (seat index → cards). */
   cheats?: string[];
   peeked?: [number, number[]][];
 }
+
+/** A pool or darts match (server systems/barGames.ts): the two sides (you're `you`), the stake each
+ *  put in and the pot; `waiting`: you're alone at it (play a regular, or wait for a challenger);
+ *  `busy`: a shot's still rolling or the regular's thinking; `over`: it's won (play again or leave). */
+export interface BarMatchView { names: [string, string]; you: number; stake: number; pot: number; waiting: boolean; busy: boolean; over: boolean; winner: number; turn: number; said: string; wins: [number, number] }
+/** The balls as [number, x, y] in metres (on the table only); `shot`: the last shot, to replay from
+ *  `before` ([number, x, y, on]: exact, so the replay matches) with the cue ball struck at (vx, vy)
+ *  and `spin` (games/pool.ts simulate). Moves send the cue's angle ×10000, power and spin ×1000 / ×100,
+ *  where to place the cue ball in mm. */
+export interface PoolView {
+  balls: [number, number, number][];
+  groups: ['solids' | 'stripes' | null, 'solids' | 'stripes' | null];
+  hand: '' | 'anywhere' | 'kitchen';
+  breakShot: boolean;
+  shot: { id: number; before: [number, number, number, number][]; vx: number; vy: number; spin: number } | null;
+}
+/** What each has left, this turn's darts [x mm, y mm (up the board), label], the score the turn
+ *  started on. A throw sends where you let go, in mm. */
+export interface DartsView { left: [number, number]; darts: [number, number, string][]; from: number; bust?: boolean }
 
 /** A game as the front end lists it (server lobby.ts): public ones, or ones asked for by code. */
 export interface RoomListing {

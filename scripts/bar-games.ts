@@ -1,0 +1,158 @@
+// Headless checks of the bar games (shared/games/pool*.ts, darts.ts; server systems/barGames.ts,
+// barPlay.ts; world/barLayout.ts): the table's physics keep the balls on it and apart; a straight
+// pot drops; eight-ball's fouls and win; two regulars play a game out, the better one winning most;
+// darts score and bust; Bayhaven's bars have pool tables and dartboards; you play a regular for
+// money; two players play each other, and walking out forfeits the pot. `npx tsx scripts/bar-games.ts`
+export {};
+process.env.GRIDLOCK_DATA = 'data-smoke/bar-games';
+const { simulate, strike, rack, L, W, R, POCKETS, HEAD_X } = await import('../src/shared/games/pool');
+const { newEightBall, afterShot } = await import('../src/shared/games/poolRules');
+const { aiShot, aiPlace } = await import('../src/shared/games/poolAi');
+const { hitAt, aimFor, newDarts, throwDart, nextTurn, target, turnDone } = await import('../src/shared/games/darts');
+const { Rng } = await import('../src/shared/rng');
+
+let failures = 0;
+const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
+
+// Physics: a full-power break keeps every ball on the bed or in a pocket, none overlapping, all stopped.
+{
+  const rng = new Rng(7);
+  const balls = rack(() => rng.next());
+  const ev = simulate(balls, strike(0, 1, 0));
+  const on = balls.filter((b) => b.on);
+  const inside = on.every((b) => Math.abs(b.x) <= L / 2 && Math.abs(b.y) <= W / 2 && Number.isFinite(b.x));
+  const apart = on.every((a, i) => on.every((b, j) => j <= i || Math.hypot(a.x - b.x, a.y - b.y) >= 2 * R - 0.002));
+  const spread = Math.max(...on.map((b) => b.x)) - Math.min(...on.map((b) => b.x));
+  check(inside && apart && ev.time > 1 && ev.time < 20 && spread > 0.6, `the break: ${ev.potted.length} down, ${ev.time.toFixed(1)} s, first hit ${ev.first}, balls spread ${spread.toFixed(2)} m`);
+  // The replay is the same shot, to the bit.
+  const rng2 = new Rng(7), b2 = rack(() => rng2.next());
+  simulate(b2, strike(0, 1, 0));
+  check(b2.every((b, i) => b.x === balls[i].x && b.y === balls[i].y && b.on === balls[i].on), 'replaying a shot lands every ball in the same place');
+}
+// A straight pot into the corner.
+{
+  const p = POCKETS[5];
+  const balls = [{ n: 0, x: 0.1, y: 0.1, on: true }, { n: 3, x: 0.6, y: 0.3, on: true }];
+  const ang = Math.atan2(p.y - 0.3, p.x - 0.6);
+  const gx = 0.6 - Math.cos(ang) * 2 * R, gy = 0.3 - Math.sin(ang) * 2 * R;
+  const ev = simulate(balls, strike(Math.atan2(gy - 0.1, gx - 0.1), 0.35, 0));
+  check(ev.first === 3 && ev.potted.includes(3) && !ev.potted.includes(0), `a straight pot drops the 3 (potted ${ev.potted.join(',') || 'nothing'})`);
+}
+// Rules: a scratch is ball in hand for the other; the 8 early loses.
+{
+  const s = newEightBall([{ n: 0, x: HEAD_X, y: 0, on: true }, { n: 1, x: 0, y: 0, on: true }, { n: 8, x: 0.3, y: 0, on: true }], 0);
+  s.breakShot = false; s.hand = ''; s.groups = ['solids', 'stripes'];
+  s.balls[0].on = false;
+  afterShot(s, { first: 1, potted: [0], railAfter: true, time: 1 }, ['A', 'B']);
+  check(s.turn === 1 && (s.hand as string) === 'anywhere' && s.balls[0].on, `a scratch: ${s.said}`);
+  s.balls[2].on = false;
+  afterShot(s, { first: 1, potted: [8], railAfter: true, time: 1 }, ['A', 'B']);
+  check(s.winner === 0, `the 8 down early loses: ${s.said}`);
+}
+// Two regulars play games out; the hustler beats the beginner most of the time.
+{
+  let hustler = 0, shots = 0, unfinished = 0;
+  const games = 12;
+  for (let g = 0; g < games; g++) {
+    const rng = new Rng(100 + g), rand = () => rng.next();
+    const s = newEightBall(rack(rand), g % 2);
+    const skill = [0.95, 0.15];
+    let k = 0;
+    for (; k < 300 && s.winner < 0; k++) {
+      if (s.hand) { const at = aiPlace(s, rand), cue = s.balls.find((b) => b.n === 0)!; cue.x = at.x; cue.y = at.y; cue.on = true; s.hand = ''; }
+      const p = aiShot(s, skill[s.turn], rand);
+      afterShot(s, simulate(s.balls, strike(p.angle, p.power, p.spin)), ['H', 'B']);
+    }
+    shots += k;
+    if (s.winner < 0) unfinished++;
+    if (s.winner === 0) hustler++;
+  }
+  check(!unfinished && hustler >= games * 0.7, `regulars: the hustler wins ${hustler} of ${games}, ${(shots / games).toFixed(0)} shots a game${unfinished ? `, ${unfinished} unfinished` : ''}`);
+}
+// Darts: the board scores; a bust puts the score back; a game finishes on a double.
+{
+  const a = aimFor(20, 3), d = aimFor(16, 2);
+  check(hitAt(0, 0).label === 'Bull' && hitAt(0, 10).label === '25' && hitAt(a.x, a.y).label === 'T20' && hitAt(d.x, d.y).label === 'D16' && hitAt(0, 200).label === 'Miss',
+    `the board: bull, 25, ${hitAt(a.x, a.y).label}, ${hitAt(d.x, d.y).label}, miss`);
+  const s = newDarts(0);
+  s.left[0] = 32; s.from = 32;
+  const t = aimFor(20, 2);
+  throwDart(s, t.x, t.y, ['A', 'B']);
+  check(s.left[0] === 32 && turnDone(s) && s.darts.length === 1,`a bust (D20 on 32): ${s.said}`);
+  const rng = new Rng(3);
+  const g = () => (rng.next() + rng.next() + rng.next() - 1.5) * 18;
+  const game = newDarts(0);
+  let turns = 0;
+  while (game.winner < 0 && turns < 200) {
+    while (!turnDone(game) && game.winner < 0) { const tg = target(game.left[game.turn]), at = aimFor(tg.n, tg.mult); throwDart(game, at.x + g(), at.y + g(), ['A', 'B']); }
+    if (game.winner < 0) nextTurn(game);
+    turns++;
+  }
+  check(game.winner >= 0, `a game of 301 finishes in ${turns} turns: ${game.said}`);
+}
+
+// In the city: the bars, a game against a regular, a money match between two players.
+const { rmSync } = await import('node:fs');
+rmSync('data-smoke/bar-games', { recursive: true, force: true });
+const { Room } = await import('../src/server/room');
+const { RULES, TABLES } = await import('../src/shared/packs');
+const room = new Room('BARS', RULES.citySeed);
+room.stop();
+const w = room.world;
+const bars = w.city.interiors.filter((i) => i.layout === 'barroom');
+const pools = w.city.tables.filter((t) => TABLES[t.spec].game === 'pool'), boards = w.city.tables.filter((t) => TABLES[t.spec].game === 'darts');
+check(bars.length >= 3 && pools.length >= bars.length && boards.length >= bars.length - 1, `${bars.length} bars: ${pools.length} pool tables, ${boards.length} dartboards`);
+const sizes = bars.map((b) => `${(b.room.x1 - b.room.x0).toFixed(0)}x${(b.room.y1 - b.room.y0).toFixed(0)}`);
+console.log(`     bar rooms: ${sizes.join(' ')}`);
+
+type Msg = { t: string; v?: import('../src/shared/protocol').TableView | null; kind?: string; text?: string };
+const join = (name: string) => {
+  const msgs: Msg[] = [];
+  const pl = room.join(name, { send: (d) => msgs.push(JSON.parse(d)), close: () => {} });
+  if (typeof pl === 'string') throw new Error(pl);
+  return { pl, msgs, view: () => [...msgs].reverse().find((m) => m.t === 'table')?.v ?? null };
+};
+const a = join('Shark'), b = join('Mark');
+room.stop();
+const send = (who: typeof a, m: object) => room.onMessage(who.pl, { t: 'table', ...m } as never);
+const stand = (who: typeof a, x: number, y: number) => { const p = w.peds.get(who.pl.pid)!; p.body.x = x; p.body.y = y; p.body.vx = p.body.vy = 0; };
+const table = pools[0], spot = table.at, other = table.seats[0];
+w.gameMinutes = 20 * 60; // the bar's open
+const tick = (n: number) => { for (let i = 0; i < n; i++) { stand(a, spot.x, spot.y); stand(b, other.x, other.y); room.tick(); } };
+
+// Against a regular: the human side shoots with the regulars' own aim until someone wins.
+a.pl.cash = 1000; a.pl.bank = 0;
+stand(a, spot.x, spot.y); stand(b, 0, 0);
+send(a, { op: 'sit', table: table.id, n: 50 });
+room.tick();
+check(a.view()?.bar?.waiting === true, 'sitting down at a pool table: waiting for a game');
+send(a, { op: 'regular' });
+const rand = () => Math.random();
+let guard = 0;
+while (!a.view()?.bar?.over && guard++ < 40000) {
+  const v = a.view();
+  room.tick(); stand(a, spot.x, spot.y);
+  if (!v?.bar || v.bar.busy || v.bar.turn !== v.bar.you || !v.pool) continue;
+  const s = newEightBall(v.pool.balls.map(([n, x, y]) => ({ n, x, y, on: true })), v.bar.you);
+  s.groups = [...v.pool.groups]; s.hand = v.pool.hand; s.breakShot = v.pool.breakShot;
+  if (s.hand) { const at = aiPlace(s, rand); send(a, { op: 'place', n: Math.round(at.x * 1000), m: Math.round(at.y * 1000) }); room.tick(); s.balls.find((q) => q.n === 0)!.x = at.x; s.balls.find((q) => q.n === 0)!.y = at.y; }
+  const p = aiShot(s, 0.9, rand);
+  send(a, { op: 'shot', n: Math.round(p.angle * 10000), m: Math.round(p.power * 1000), k: [Math.round(p.spin * 100)] });
+}
+const end = a.view()?.bar;
+check(!!end?.over && (end.winner === 0 ? a.pl.cash === 1050 : a.pl.cash === 950), `a game with ${end?.names[1]}: ${end?.winner === end?.you ? 'won' : 'lost'}, cash 1000 → ${a.pl.cash}`);
+send(a, { op: 'leave' }); room.tick();
+check(a.view() === null,'leaving the table closes it');
+
+// Player against player: Shark waits, Mark challenges, the stakes go in; Mark walks, Shark takes the pot.
+a.pl.cash = 500; b.pl.cash = 500;
+stand(a, spot.x, spot.y);
+send(a, { op: 'sit', table: table.id, n: 100 }); room.tick();
+stand(b, other.x, other.y);
+send(b, { op: 'sit', table: table.id }); tick(2);
+check(a.pl.cash === 400 && b.pl.cash === 400 && a.view()?.bar?.pot === 200 && !a.view()?.bar?.waiting, `a challenge: $100 a side, pot ${a.view()?.bar?.pot}`);
+send(b, { op: 'leave' }); tick(1);
+check(a.pl.cash === 600 && b.pl.cash === 400 && a.view()?.bar?.waiting === true, `walking out forfeits: Shark ${a.pl.cash}, Mark ${b.pl.cash}; Shark waits on`);
+
+console.log(failures ? `\n${failures} FAILED` : '\nall ok');
+process.exit(failures ? 1 : 0);

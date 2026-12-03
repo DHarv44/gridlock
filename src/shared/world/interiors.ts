@@ -10,11 +10,12 @@ import { plainLayout } from './buildingUse';
 import { furnish, GENERIC, type GenericLayout } from './genericInteriors';
 import { CORR, floorsFor, type UpperFloor, upperFloors } from './floors';
 import { type Stairwell, stairPlan, stairwell } from './stairs';
-import { addRoofStair } from './roofStairs';
+import { addRoofStair, hasRoofStair } from './roofStairs';
+import { barRoom } from './barLayout';
 
 export type PropKind = 'counter' | 'shelf' | 'table' | 'booth' | 'bar' | 'rack' | 'desk' | 'stool' | 'dance' | 'bench' | 'bars'
   | 'lift' | 'stairs' | 'bed' | 'step' | 'stepDown' | 'rail' | 'nosing' | 'nosingDown' | 'piano' | 'slots'
-  | 'stage' | 'pole' | 'seat' | 'couch';
+  | 'stage' | 'pole' | 'seat' | 'couch' | 'pool' | 'dartboard';
 /** Not solid: drawn on the floor only. */
 export const FLAT_PROPS = new Set<PropKind>(['dance', 'stairs', 'step', 'stepDown', 'nosing', 'nosingDown']);
 /** Not solid, but drawn standing up from the floor: walked onto (a stage) or sat on (a seat). */
@@ -200,6 +201,10 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
       counter: at(dm, dd - 0.8, F.inward), clerk: at(dm, (dd + 0.8 + iD) / 2, front),
       clerkArch: (!property && SERVICES[place.spec]?.clerk) || RULES.clerk, guards: [], floors: [],
     };
+  }
+  if (layout === 'barroom') {
+    const spots = barRoom({ ia0, ia1, iD, T, Dr, property, inward: F.inward, doorA, gap: GAP, stairs: hasRoofStair(lot.building!), wall: (s0, s1, e0, e1) => wall(s0, s1, e0, e1, WALL_H), prop, at });
+    return { place, property, building, layout, room: F.rect(ia0, ia1, T, iD), wallH: WALL_H, walls, props, ...spots, clerkArch: RULES.clerk, guards: [], floors: [] };
   }
   // A back room behind a partition when the room is deep enough (door gap on the far side from the counter).
   const back = layout !== 'kiosk' && Dr >= 11 ? iD - 3.6 : iD;

@@ -1,0 +1,79 @@
+// A bar's ground floor (layout 'barroom', world/interiors.ts): the bar down the right wall with the
+// bottles behind it and stools along its front, booths down the left wall, the pool tables in the
+// middle of the floor with room round them for a cue, the dartboard on the back wall in the left
+// corner with its lane clear in front of it. A back room behind the bar when the room's deep enough,
+// its door off the staff aisle. The pool tables and the board become table spots (world/tables.ts).
+import type { PropKind, Spot } from './interiors';
+import { ROOF_STAIR } from './roofStairs';
+
+export interface BarRoomCtx {
+  /** Inside faces: across the frontage (a) and from the front wall in (d). */
+  ia0: number; ia1: number; iD: number;
+  T: number; Dr: number;
+  property: boolean;
+  inward: number;
+  /** The street door's middle (a) and its width; whether the building has stairs to its roof. */
+  doorA: number; gap: number; stairs: boolean;
+  wall: (a0: number, a1: number, d0: number, d1: number) => void;
+  prop: (kind: PropKind, a0: number, a1: number, d0: number, d1: number, h: number) => void;
+  at: (a: number, d: number, face: number) => Spot;
+}
+
+/** A seven-foot bar table's footprint, and the room you need round it to play. */
+const POOL_L = 2.34, POOL_W = 1.35, CUE = 1.0;
+/** The darts lane: the throw line is 2.37 m from the board's face. */
+const LANE = 3.3, LANE_W = 1.8;
+
+export function barRoom(c: BarRoomCtx): { counter: Spot; clerk: Spot; desk?: Spot } {
+  const { ia0, ia1, iD, T, Dr, prop } = c;
+  // The back room, its door at the end of the staff aisle behind the bar.
+  const back = Dr >= 13 ? iD - 3.4 : iD;
+  let desk: Spot | undefined;
+  if (back < iD) {
+    c.wall(ia0, ia1 - 1.7, back - T / 2, back + T / 2);
+    c.wall(ia1 - 0.5, ia1, back - T / 2, back + T / 2);
+    if (c.property) {
+      prop('desk', ia0 + 0.6, ia0 + 2.4, iD - 0.75, iD - 0.05, 0.78);
+      desk = c.at(ia0 + 1.5, iD - 1.4, c.inward);
+    }
+  }
+  const face = back < iD ? back - T / 2 : iD;
+  // The bar, the bottles, the stools.
+  const b0 = 2.0, b1 = Math.max(b0 + 3, face - 1.2), cd = (b0 + b1) / 2;
+  prop('bar', ia1 - 2.6, ia1 - 1.8, b0, b1, 1.1);
+  prop('shelf', ia1 - 0.55, ia1 - 0.1, b0, b1, 1.9);
+  for (let d = b0 + 0.45; d + 0.2 <= b1; d += 0.9) {
+    if (Math.abs(d - cd) < 0.7) continue; // where you order
+    prop('stool', ia1 - 3.05, ia1 - 2.65, d - 0.2, d + 0.2, 0.75);
+  }
+  // The roof stairs (world/roofStairs.ts) take the back left corner when there's no back room.
+  const corner = c.stairs && back === iD;
+  // The dartboard: on the back wall in the left corner, its lane clear; where the stairs have that
+  // corner, on the front wall left of the door.
+  const wide = ia1 - 3.3 - ia0 >= LANE_W + 1;
+  let lane: 'back' | 'front' | '' = '';
+  if (wide && !corner && face - LANE >= 2.4) { prop('dartboard', ia0 + 0.6, ia0 + 1.2, face - 0.2, face, 2.0); lane = 'back'; }
+  else if (wide && c.doorA - c.gap / 2 - ia0 >= LANE_W + 0.2 && face - T >= LANE + 2) { prop('dartboard', ia0 + 0.6, ia0 + 1.2, T, T + 0.2, 2.0); lane = 'front'; }
+  // Booths down the left wall, clear of the lane and the stairs.
+  const bTo = lane === 'back' ? face - LANE - 0.2 : corner ? face - ROOF_STAIR.d - 0.2 : face - 0.6;
+  for (let d = lane === 'front' ? T + LANE + 0.2 : 1.8; d + 1.6 <= bTo; d += 2.4) prop('booth', ia0 + 0.15, ia0 + 1.45, d, d + 1.6, 1.0);
+  // The pool tables: between the booths and the stools, as many as fit end to end.
+  const aL = ia0 + 1.8, aR = ia1 - 3.3, pc = (aL + aR) / 2, dL = 2.4;
+  const dR = corner && pc - POOL_W / 2 - CUE < ia0 + ROOF_STAIR.w ? face - ROOF_STAIR.d - 0.3 : face - 0.9;
+  const room = dR - dL;
+  if (aR - aL >= POOL_W + 2 * CUE) {
+    const n = Math.min(2, Math.floor((room + CUE) / (POOL_L + CUE)));
+    for (let k = 0; k < n; k++) {
+      const d = dL + (room * (k + 0.5)) / n;
+      prop('pool', pc - POOL_W / 2, pc + POOL_W / 2, d - POOL_L / 2, d + POOL_L / 2, 0.84);
+    }
+    if (!n && aR - aL >= POOL_L + 2 * CUE && room >= POOL_W + CUE) {
+      const d = (dL + dR) / 2;
+      prop('pool', pc - POOL_L / 2, pc + POOL_L / 2, d - POOL_W / 2, d + POOL_W / 2, 0.84);
+    }
+  }
+  return {
+    counter: c.at(ia1 - 3.5, cd, c.inward + Math.PI / 2), clerk: c.at(ia1 - 1.2, cd, c.inward - Math.PI / 2),
+    ...(desk ? { desk } : {}),
+  };
+}

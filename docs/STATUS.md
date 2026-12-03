@@ -247,6 +247,12 @@
 - Walk-in dealership and owners' desks (2026-12-02): the car dealer is a showroom with the dealership
   at the sales desk in its back office; businesses with a back room keep the safe, pay-off and club
   meetings at a desk there (server-enforced). Gun shop armour is a modelled plate carrier.
+- Bars, pool and darts (2026-12-02): six bars (property `dive_bar`, layout `barroom`, world/barLayout.ts)
+  with one or two pool tables and a dartboard each (art/bar.py models). Eight-ball (games/pool.ts physics,
+  poolRules.ts, poolAi.ts) and 301 darts (games/darts.ts) for a stake: play a regular, or another player
+  walks up and challenges you; walking out forfeits the pot. Server systems/barGames.ts + barPlay.ts runs
+  and plays each shot; clients replay it from the same start (hud/poolCanvas.ts, dartsCanvas.ts,
+  barTables.ts). `npx tsx scripts/bar-games.ts`.
 
 ## Known gaps / next
 - **The plan: docs/PLAN.md** (milestones A–G, agreed 2026-11-23). Work milestone by milestone.

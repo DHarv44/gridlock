@@ -36,6 +36,7 @@ import { callCar, ensureOwned, updateDeliveries } from './game/systems/carDelive
 import { updateBuses } from './game/systems/buses';
 import { updateTrains } from './game/systems/trains';
 import { CardTables } from './game/systems/cardTables';
+import { BarGames } from './game/systems/barGames';
 import { Crews } from './game/systems/crews';
 import { dialFriend, meetFriend, sendFriends, updateInvites } from './game/systems/cardInvites';
 import { equipStart, makeAvatar, processPlayers } from './game/systems/players';
@@ -141,6 +142,7 @@ export class Room {
     this.dancerChats = new DancerChats(w, this.lapDances);
     this.furniture = new StreetFurniture(w);
     this.tables = new CardTables(w, (pl) => this.sendSave(pl));
+    this.barGames = new BarGames(w, (pl) => this.sendSave(pl));
     this.crews = new Crews(w, save?.crews);
     this.crews.onChange = () => this.persist();
     for (const [id, amount] of save?.safes ?? []) this.business.safes.set(id, amount);
@@ -182,8 +184,9 @@ export class Room {
   readonly dancerChats: DancerChats;
   readonly furniture: StreetFurniture;
   readonly rounds: Rounds;
-  /** Card and casino tables (systems/cardTables.ts). */
+  /** Card and casino tables (systems/cardTables.ts); pool and darts (systems/barGames.ts). */
   readonly tables: CardTables;
+  readonly barGames: BarGames;
 
   /** Headless monitors watching (watchers.ts). */
   readonly watchers = new Watchers();
@@ -275,6 +278,7 @@ export class Room {
   leave(pl: Player): void {
     const w = this.world;
     this.tables.leave(pl); // cashed out first, so it's saved
+    this.barGames.leave(pl);
     this.storeProfile(pl);
     this.items.forget(pl);
     this.missions.drop(pl);
@@ -426,6 +430,7 @@ export class Room {
       }
       case 'table': {
         if (msg.op === 'meet') meetFriend(this.world, pl, Number(msg.table));
+        else if (this.barGames.wants(pl, msg)) this.barGames.handle(pl, msg);
         else this.tables.handle(pl, msg);
         break;
       }
@@ -672,6 +677,7 @@ export class Room {
     updateRainPlay(w);
     updateDeliveries(w);
     this.tables.update(DT);
+    this.barGames.update();
     updateInvites(w, DT, (t) => this.tables.inUse(t));
     this.tickCount++;
     if (this.tickCount % TICK_HZ === 0) this.rounds.check(w);

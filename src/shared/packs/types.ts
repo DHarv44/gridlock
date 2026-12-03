@@ -425,7 +425,7 @@ export type ServiceVerb = 'gunshop' | 'dealer' | 'respray' | 'mechanic' | 'chops
 
 /** A game a table runs (shared/games): poker (hold'em, five-card draw and stud) against other
  *  players, or a house game against the bank. */
-export type GameKind = 'holdem' | 'draw' | 'stud' | 'blackjack' | 'twentyone' | 'roulette' | 'craps' | 'hazard' | 'slots' | 'faro';
+export type GameKind = 'holdem' | 'draw' | 'stud' | 'blackjack' | 'twentyone' | 'roulette' | 'craps' | 'hazard' | 'slots' | 'faro' | 'pool' | 'darts';
 
 /** A kind of table (Universe.tables): its game, its stakes and its company. */
 export interface TableSpec {
@@ -446,8 +446,11 @@ export interface TableSpec {
   sharps?: number;
   /** Caught cheating here: shot dead where you sit, or thrown out (the house keeps your stack). */
   caught?: 'shoot' | 'throwOut';
-  /** What the table is drawn as: a card or dice table, or a slot machine. */
-  prop?: 'table' | 'slots';
+  /** What the table is drawn as: a card or dice table, a slot machine, a pool table or a dartboard. */
+  prop?: 'table' | 'slots' | 'pool' | 'dartboard';
+  /** Pool and darts: the regulars you can play when nobody else is there (their names; how good
+   *  they are is `skill`). */
+  rivals?: string[];
   /** Its furniture model (art/furniture.py: poker_oval, blackjack, blackjack_wood, roulette, craps,
    *  slots, card_table, faro, dice_table, folding); by default the plain one for its game. */
   model?: string;
@@ -521,7 +524,7 @@ export interface RobberySpec { till: number; fightBack: number }
 
 /** How an enterable place's ground floor is laid out (shared/world/interiors.ts): generated for the
  *  first five, hand-made (packs/interiorPlans.ts) for the rest; a pack may name plans of its own. */
-export type InteriorLayout = 'shop' | 'diner' | 'club' | 'saloon' | 'warehouse' | 'kiosk' | 'showroom' | 'bank' | 'precinct' | 'tower' | 'apartments' | 'casino'
+export type InteriorLayout = 'shop' | 'diner' | 'club' | 'saloon' | 'barroom' | 'warehouse' | 'kiosk' | 'showroom' | 'bank' | 'precinct' | 'tower' | 'apartments' | 'casino'
   /** Plain buildings' generated ground floors (world/genericInteriors.ts), not for packs to name. */
   | 'home' | 'flats' | 'office' | 'workshop'
   /** A pack's own hand-made plan (its key in `interiorPlans`). */

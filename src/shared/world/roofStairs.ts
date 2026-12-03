@@ -35,12 +35,17 @@ function cut(r: Rect, q: Rect): Rect[] {
   return parts.filter((p) => p.x1 - p.x0 > 0.05 && p.y1 - p.y0 > 0.05);
 }
 
+/** Whether a building gets stairs to its roof (in a back corner: a bar's, the corner off the bar side). */
+export const hasRoofStair = (b: Building): boolean => b.kind !== 'house' && !b.obb && b.h >= 2 * FLOOR_H;
+/** How much of the corner they take, with the room to stand at their door. */
+export const ROOF_STAIR = { w: SW + T + CLEAR, d: SD + T };
+
 /** Gives interior i (on building b, door `doorA` across its frontage) stairs to the roof. */
 export function addRoofStair(i: Interior, b: Building, F: Frame, doorA: number): void {
-  if (i.stairs || i.floors.length || b.kind === 'house' || b.obb || b.h < 2 * FLOOR_H) return;
+  if (i.stairs || i.floors.length || !hasRoofStair(b)) return;
   const ia0 = T, ia1 = F.W - T, iD = F.D - T, d0 = iD - SD;
   if (ia1 - ia0 < SW + CLEAR + 1 || d0 - T < CLEAR_D + 0.6) return;
-  const bar = i.layout === 'club' || i.layout === 'saloon';
+  const bar = i.layout === 'club' || i.layout === 'saloon' || i.layout === 'barroom';
   const first = bar || doorA > (ia0 + ia1) / 2;
   // The corner away from the door (a bar's: off the bar side); else the other one, if that's clear.
   const fit = (left: boolean) => {

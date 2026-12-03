@@ -15,7 +15,10 @@ import { furnitureModel, type Model, type ModelPart } from './models';
 const DEFAULT: Record<GameKind, string> = {
   holdem: 'card_table', draw: 'card_table', stud: 'card_table', blackjack: 'blackjack', twentyone: 'blackjack_wood',
   roulette: 'roulette', craps: 'craps', hazard: 'dice_table', faro: 'faro', slots: 'slots',
+  pool: 'pool_table', darts: 'dartboard',
 };
+/** Models kept at their own size, their front toward you (a slot machine, a dartboard on its wall). */
+const UPRIGHT = new Set(['slots', 'dartboard']);
 /** Games played sitting down (chairs for you and the others; at blackjack, for you). */
 const SEATED = new Set<GameKind>(['holdem', 'draw', 'stud', 'blackjack', 'twentyone', 'faro']);
 const METAL: Record<string, [number, number]> = { chrome: [1, 0.12], brass: [0.9, 0.3], stainless: [0.85, 0.3], steel: [0.8, 0.4], glass: [0.1, 0.05] };
@@ -40,7 +43,7 @@ export class GameTables {
     if (spot.prop) this.drawn.add(spot.prop);
     const r = spot.rect;
     const cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;
-    const slot = id === 'slots';
+    const slot = UPRIGHT.has(id);
     // The dealer's side (the model's +Z) points away from you; a slot machine's front toward you.
     const dir = { x: (spot.at.x - cx) * (slot ? 1 : -1), y: (spot.at.y - cy) * (slot ? 1 : -1) };
     const along = r.x1 - r.x0 >= r.y1 - r.y0;
@@ -65,7 +68,7 @@ export class GameTables {
     group.rotation.y = rot;
     this.scene.add(group);
     // Seats: a stool at a slot machine; chairs for whoever plays sitting down.
-    if (slot) this.seat('stool', spot.at.x, spot.at.y, cx, cy);
+    if (id === 'slots') this.seat('stool', spot.at.x, spot.at.y, cx, cy);
     else if (SEATED.has(spec.game)) {
       const wood = id !== 'poker_oval' && id !== 'blackjack';
       const chair = wood ? 'chair_wood' : 'chair';

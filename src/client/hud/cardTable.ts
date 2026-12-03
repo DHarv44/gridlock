@@ -6,6 +6,7 @@
 import { FRIENDS, TABLES } from '../../shared/packs';
 import type { TableView, YouState } from '../../shared/protocol';
 import type { TableSpot } from '../../shared/world/tables';
+import { barJoin, barScreen, barStakes, isBarGame } from './barTables';
 import { crapsScreen } from './crapsTable';
 import { bjScreen, diceScreen, faroScreen, slotsScreen } from './houseTables';
 import { pokerScreen } from './pokerTable';
@@ -63,6 +64,7 @@ export const cashLine = (you: YouState, chips?: number) => [`Cash ${$(you.cash)}
 
 export function stakesOf(spot: TableSpot): string {
   const spec = TABLES[spot.spec];
+  if (isBarGame(spec.game)) return barStakes(spot);
   if (!isPoker(spec.game)) return spec.prop === 'slots' ? `${$(spec.stakes[0])} to ${$(spec.stakes[1])} a pull` : `Bets ${$(spec.stakes[0])} to ${$(spec.stakes[1])}`;
   return spec.game === 'holdem' ? `No-limit hold'em · blinds ${$(spec.stakes[0])}/${$(spec.stakes[1])}` : `Ante ${$(spec.stakes[0])}, bets from ${$(spec.stakes[1])}`;
 }
@@ -70,6 +72,7 @@ export function stakesOf(spot: TableSpot): string {
 /** Before you sit down: the game, its stakes, your buy-in. */
 export function joinScreen(spot: TableSpot, you: YouState, met: (key: string) => boolean, send: TableSend): TableScreen {
   const spec = TABLES[spot.spec];
+  if (isBarGame(spec.game)) return barJoin(spot, you, send);
   const stakes = stakesOf(spot);
   const friend = spot.friend ? FRIENDS.find((f) => f.id === spot.friend) : undefined;
   const note = spot.host === 'gang' ? 'A private game. Invite only.' : friend ? `${friend.name}'s game, when it's on.` : spec.prop === 'slots' ? 'One-armed bandit' : spec.players ? `${spec.players} players at the table` : 'The dealer\'s waiting';
@@ -95,6 +98,7 @@ export function joinScreen(spot: TableSpot, you: YouState, met: (key: string) =>
 /** At the table. */
 export function tableScreen(spot: TableSpot, v: TableView, you: YouState, send: TableSend, a: Act): TableScreen {
   const base = { title: spot.name, sub: stakesOf(spot), you, send, a, spot, v };
+  if (v.bar) return barScreen(base);
   if (v.poker) return pokerScreen(base);
   if (v.roulette) return rouletteScreen(base);
   if (v.craps) return crapsScreen(base);

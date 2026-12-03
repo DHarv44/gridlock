@@ -44,8 +44,8 @@ The biggest gap. GTA is a story game with a sandbox round it; we're a sandbox wi
   crew and an approach, then the job. We have the bank vault as a one-off.
 - **Turf wars** (SA): take a gang's district block by block and hold it; your gang's colour spreads.
   We have turf on the map but no way to change it.
-- **Hobbies and minigames**: we have cards and craps; GTA adds darts, pool, bowling, arcades,
-  dates (SA, IV). Low priority.
+- **Hobbies and minigames**: we have cards and craps, and (2026-12-02) pool and darts in the bars;
+  GTA also has bowling, arcades, dates (SA, IV). Low priority.
 
 ## 3. The law and getting away
 - **Bribes and police-badge pickups** that drop a star (GTA2, III, VC).
