@@ -316,7 +316,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   The city is laid out differently afterwards, so property ids move: bump `SAVE_VERSION` (saved rooms
   reset, no migration). Every building then gets a door and a walk-in ground floor.
 - **Jukeboxes in bars** (asked 2026-12-03). Today a bar's radio shuffles between The Eagle, The
-  Lot Lizzard and Flannel FM (places.ts `BAR_MUSIC`, shared/radioMix.ts). Give each bar a jukebox
+  Lot Lizzard, Flannel FM and The Mullet (places.ts `BAR_MUSIC`, shared/radioMix.ts). Give each bar a jukebox
   you can see against a wall (render/interiorDressing.ts already draws one in diners) and walk up
   to: drop a coin, pick a song from its list, and it plays next for everyone in the bar, a queue if
   others have picked too; nothing queued, it falls back to the radio. Songs come from the radio
