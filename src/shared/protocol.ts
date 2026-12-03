@@ -46,10 +46,14 @@ export type C2S =
   /** `char`: the player's character from their browser; without it `name` plays an unsaved guest. */
   /** `universe`: the one this page runs (a new room is made in it; a room in another is refused). */
   | { t: 'hello'; v: number; universe: string; name: string; room: string; create: boolean; mode?: string; char?: CharacterSave; resume?: boolean;
+    /** A new game: listed for anyone to join (the default) or only by its code; how many can play. */
+    public?: boolean; slots?: number;
     /** A headless monitor (scripts/monitor.ts) watching a running room with the server's MONITOR_KEY:
      *  it gets the room's performance samples, roster and snapshot beats, and takes no place in it. */
     watch?: string }
   | { t: 'in'; i: InputMsg[] }
+  /** The host makes their game public or private (server lobby.ts). */
+  | { t: 'privacy'; public: boolean }
   | { t: 'job'; booth: number }
   | { t: 'buy'; kind: BuyKind; id: string; place: number }
   | { t: 'chat'; text: string }
@@ -223,6 +227,8 @@ export type S2C =
   | { t: 'welcome'; id: number; room: string; seed: number; maxPlayers: number }
   /** `universe`: the room is in that universe (the page switches to it and asks again). */
   | { t: 'reject'; reason: string; universe?: string }
+  /** Whether the game is public (listed, anyone may join) and whether you're its host (who can change it). */
+  | { t: 'privacy'; public: boolean; host: boolean }
   /** e: changed/new entities; k: ids still in view and unchanged since the last snapshot. */
   | { t: 's'; st: number; ack: number; gt: number; wx?: [number, number, number]; you: YouState; e: number[][]; k: number[]; names?: [number, string][]; fx: number[][] }
   | { t: 'players'; list: PlayerInfo[] }
@@ -326,6 +332,11 @@ export interface TableView {
   peeked?: [number, number[]][];
 }
 
-export interface RoomListing { code: string; universe: string; players: number; max: number; names: string[] }
+/** A game as the front end lists it (server lobby.ts): public ones, or ones asked for by code. */
+export interface RoomListing {
+  code: string; universe: string; players: number; max: number; names: string[];
+  /** Its mode (packs MODES id), host's name, when it started (epoch ms) and whether it's listed. */
+  mode: string; host: string; since: number; public: boolean;
+}
 
 export const PLAYER_COLORS = ['#ff5a4f', '#4fa3ff', '#ffd34f', '#5fe07a', '#c77dff', '#ff9a3c', '#3ce0e0', '#ff6ec7'];

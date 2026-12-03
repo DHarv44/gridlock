@@ -1,12 +1,12 @@
 // Client game: owns rendering, input, prediction and HUD for one connected session.
 import { type BuyKind, type GearView, type InputMsg, Mode, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
-import { CityMap, generateCity } from '../../shared/world/city';
+import type { CityMap } from '../../shared/world/city';
 import { formatGameTime } from '../../shared/gameTime';
-import { StaticWorld } from '../../shared/world/collision';
+import type { StaticWorld } from '../../shared/world/collision';
 import { groundOf, isWayStrip } from '../../shared/world/levels';
-import { heightAt, installWays } from '../../shared/world/ways';
-import { installTerrain } from '../../shared/world/terrain';
-import { RailwayView } from '../render/railway';
+import { heightAt } from '../../shared/world/ways';
+import type { RailwayView } from '../render/railway';
+import { buildCityScene, type CityScene } from '../render/cityScene';
 import { joinScreen, tableScreen, type TableSend } from '../hud/cardTable';
 import { TableRoom } from '../hud/tableRoom';
 import { autoAct } from '../hud/pokerTable';
@@ -49,22 +49,17 @@ import type { Connection } from '../net/connection';
 import { NetStats } from '../net/netStats';
 import { EntityStore } from '../net/entities';
 import { ChaseCamera } from '../render/camera';
-import { CityMeshes } from '../render/cityMeshes';
 import { Effects } from '../render/effects';
-import { Graffiti } from '../render/graffiti';
-import { Ground } from '../render/ground';
-import { Tumbleweeds } from '../render/tumbleweeds';
-import { Stage } from '../render/scene';
+import type { Ground } from '../render/ground';
+import type { Tumbleweeds } from '../render/tumbleweeds';
+import type { Stage } from '../render/scene';
 import type { StreetProps } from '../render/streetProps';
 import type { StreetPropsView } from '../render/breakables';
 import type { FixturesView } from '../render/fixtures';
-import { Storefronts } from '../render/storefronts';
-import { addAtms } from '../render/atms';
-import { GasStations } from '../render/gasStations';
-import { Interiors } from '../render/interiors';
-import { GameTables } from '../render/gameTables';
-import { atmsOf } from '../../shared/world/atms';
-import { Water } from '../render/water';
+import type { Storefronts } from '../render/storefronts';
+import type { GasStations } from '../render/gasStations';
+import type { Interiors } from '../render/interiors';
+import type { Water } from '../render/water';
 import { type OwnState, type PlayerTag, WorldView } from '../render/worldView';
 import { routeFx } from './fxRouter';
 import type { InspectionTarget } from '../../shared/protocol';
@@ -116,6 +111,8 @@ export class Game {
   private dashRadar: Minimap;
   private dash: Dash;
   private dashHeading: Heading = { waypoint: null, job: null };
+  /** Whether this game is public, and whether you're its host (server gameDirectory.ts). */
+  private privacy: { public: boolean; host: boolean } | null = null;
   private pane = new Pane();
   private garage = new PaintGarage();
   private shop = new Showroom();
@@ -165,23 +162,26 @@ export class Game {
   private jobRoute: JobRoute;
   private chatting = false;
 
-  constructor(private conn: Connection, private myId: number, private code: string, seed: number, private onLeave: () => void) {
+  /** `built`: the city the front end already built behind its menus (render/cityScene.ts), taken
+   *  over if it's this game's. */
+  constructor(private conn: Connection, private myId: number, private code: string, seed: number, private onLeave: () => void, built?: CityScene) {
     conn.report = () => this.net.report(conn.rtt, this.store.delay);
-    const city = generateCity(seed);
-    installWays(city.ways);
-    installTerrain(city.terrain);
-    this.map = new CityMap(city);
-    this.ambience = new Ambience(this.map);
-    const statics = this.statics = new StaticWorld(city);
     const canvas = document.getElementById('view') as HTMLCanvasElement;
-    this.stage = new Stage(canvas);
+    if (built && built.seed !== seed) { built.stage.renderer.dispose(); built = undefined; }
+    const cs = built ?? buildCityScene(seed, canvas);
+    if (built) cs.stage.resize(); // back to the game's lens
+    const city = cs.city;
+    this.map = cs.map;
+    this.ambience = new Ambience(this.map);
+    const statics = this.statics = cs.statics;
+    this.stage = cs.stage;
     this.cam = new ChaseCamera(this.stage.camera);
-    this.ground = new Ground(this.stage.scene, this.map, this.stage.renderer);
-    this.tumbleweeds = new Tumbleweeds(this.stage.scene, this.map);
-    const meshes = new CityMeshes(this.stage.scene, city);
+    this.ground = cs.ground;
+    this.tumbleweeds = cs.tumbleweeds;
+    const meshes = cs.meshes;
     this.fx = new Effects(this.stage.scene, this.stage.flash);
-    this.railway = new RailwayView(this.stage.scene, city, (x, y) => this.map.isWater(x, y));
-    this.water = new Water(this.stage.scene, this.map);
+    this.railway = cs.railway;
+    this.water = cs.water;
     this.view = new WorldView(this.stage.scene, this.fx, meshes.lamps, meshes.shells, this.railway.fade, this.water.fade);
     this.view.roofUnder = (x, y) => statics.floorAt(x, y);
     this.input = new Input(canvas);
@@ -293,11 +293,9 @@ export class Game {
     if (import.meta.env.PROD) window.onbeforeunload = (e) => { if (this.running) e.preventDefault(); };
     this.buildingUniforms = meshes.uniforms;
     this.props = meshes.props;
-    this.storefronts = new Storefronts(this.stage.scene, city);
-    addAtms(this.stage.scene, atmsOf(city));
-    this.gas = new GasStations(this.stage.scene, city);
-    this.interiors = new Interiors(this.stage.scene, city, new GameTables(this.stage.scene, city).drawn);
-    if (RULES.graffiti) new Graffiti(this.stage.scene, city, meshes.graffitiSpots);
+    this.storefronts = cs.storefronts;
+    this.gas = cs.gas;
+    this.interiors = cs.interiors;
     this.quality = new QualityGovernor(this.stage);
     this.quality.onAuto = (q) => this.hud.notify(`Graphics set to ${q} for a smoother frame rate (${this.touch?.active ? 'change it in the pause menu' : 'Esc to change'})`, 'info');
     requestAnimationFrame(() => this.frame());
@@ -401,7 +399,8 @@ export class Game {
         if (this.phone.isOpen) { this.phone.close(); return; }
         if (this.bigMap.isOpen) { this.bigMap.close(); return; }
         if (this.pane.isOpen) this.pane.close();
-        else openMenu({ pane: this.pane, sound: this.sound, quality: this.quality, performance: this.performancePanel, input: this.input, code: this.code, record: () => this.profile.felonies ?? {}, leave: () => this.leave() });
+        else openMenu({ pane: this.pane, sound: this.sound, quality: this.quality, performance: this.performancePanel, input: this.input, code: this.code, record: () => this.profile.felonies ?? {}, leave: () => this.leave(),
+          privacy: () => this.privacy, setPublic: (pub) => this.conn.send({ t: 'privacy', public: pub }) });
         break;
       case 'radio': case 'radioPrev': {
         // The car's radio: everybody riding in it hears the change.
@@ -479,6 +478,7 @@ export class Game {
         this.refreshCardMarks(); this.phone.setFriends(m.list); this.tables.refresh();
         break;
       case 'radio': this.radio.set(m.vid, m.station); break;
+      case 'privacy': this.privacy = { public: m.public, host: m.host }; this.pane.refresh(); break;
       case 'msg':
         if (m.kind === 'chat') this.hud.chatLine(m.text);
         else if (m.kind === 'money') { this.hud.notify(m.text, 'money'); this.sound.play('cash'); }

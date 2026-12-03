@@ -1,0 +1,214 @@
+// The front end's menu (docs/FRONTEND.md): one column of rows on the left, screens stacked as you go
+// in (each slides in from the left; back slides it away), and beside the column a panel on whatever
+// row has focus. Mouse, keyboard and a pad all drive it: up / down between rows, left / right to
+// change an option, Enter / A to choose, Esc / B to go back. A row that destroys something is held.
+import { Pad, PAD } from '../game/gamepad';
+
+export interface Row {
+  label: string;
+  /** A second line under the label (a game's mode and players, say). */
+  sub?: string;
+  /** An option's choice, on the right; ◂ ▸ change it. */
+  value?: () => string;
+  step?: (dir: -1 | 1) => void;
+  act?: () => void;
+  /** Hold to choose (deleting). */
+  hold?: boolean;
+  /** Greyed and passed over: nothing to do here right now. */
+  off?: boolean;
+  /** A text box in the row (a game's code); Enter hands it over. */
+  input?: { placeholder: string; max: number; value?: string; enter: (text: string) => void };
+  /** A small heading above this row, starting a group. */
+  group?: string;
+  /** What the panel beside the menu shows while this row has focus. */
+  detail?: () => HTMLElement | null;
+}
+
+export interface Screen {
+  title: string;
+  rows(): Row[];
+  /** Called a few times a second: true redraws (lists that change on their own). */
+  tick?(): boolean;
+}
+
+const HOLD_S = 0.9;
+const el = (tag: string, cls: string, text = '') => { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; return e; };
+
+export class Menu {
+  private stack: { s: Screen; sel: number }[] = [];
+  private rows: Row[] = [];
+  private els: HTMLElement[] = [];
+  private head: HTMLElement;
+  private list: HTMLElement;
+  private col: HTMLElement;
+  private pad = new Pad();
+  private repeat = 0;
+  private heldDir = '';
+  private holding = 0;
+  private holdBy: 'key' | 'pad' | 'mouse' | '' = '';
+  private ticker = 0;
+  private raf = 0;
+  /** The text box of the focused row, when it has one. */
+  private box: HTMLInputElement | null = null;
+  active = true;
+  /** Set while something else has the screen (the character creator): the menu ignores input. */
+  paused = false;
+
+  constructor(root: HTMLElement, private detail: HTMLElement) {
+    this.col = root;
+    this.head = root.appendChild(el('h2', 'fr-head'));
+    this.list = root.appendChild(el('div', 'fr-rows'));
+    window.addEventListener('keydown', (e) => this.key(e));
+    window.addEventListener('keyup', (e) => { if (e.key === 'Enter' && this.holdBy === 'key') this.letGo(); });
+    window.addEventListener('mouseup', () => { if (this.holdBy === 'mouse') this.letGo(); });
+    this.raf = requestAnimationFrame(this.frame);
+  }
+
+  get screen(): Screen | undefined { return this.stack[this.stack.length - 1]?.s; }
+
+  push(s: Screen): void { this.stack.push({ s, sel: 0 }); this.draw(true); }
+  back(): void { if (this.stack.length > 1) { this.stack.pop(); this.draw(true); } }
+  /** Back to the first screen. */
+  home(): void { this.stack.length = Math.min(this.stack.length, 1); this.draw(true); }
+  refresh(): void { this.draw(false); }
+
+  stop(): void { cancelAnimationFrame(this.raf); this.active = false; }
+
+  private get top() { return this.stack[this.stack.length - 1]; }
+
+  private draw(slide: boolean): void {
+    const top = this.top;
+    if (!top) return;
+    const typing = this.box && document.activeElement === this.box ? this.box.value : null;
+    this.rows = top.s.rows();
+    top.sel = this.usable(Math.min(top.sel, this.rows.length - 1), 1);
+    this.head.textContent = top.s.title;
+    this.list.innerHTML = '';
+    this.els = [];
+    this.box = null;
+    this.rows.forEach((r, i) => {
+      if (r.group) this.list.appendChild(el('div', 'fr-group', r.group));
+      const b = el('div', `fr-row${r.off ? ' off' : ''}${r.input ? ' entry' : ''}`);
+      b.style.setProperty('--i', String(i));
+      const text = b.appendChild(el('div', 'fr-label'));
+      text.appendChild(el('span', '', r.label));
+      if (r.sub) text.appendChild(el('small', '', r.sub));
+      if (r.value) {
+        const v = b.appendChild(el('div', 'fr-value'));
+        const left = v.appendChild(el('button', 'fr-step', '‹')), right = el('button', 'fr-step', '›');
+        v.appendChild(el('span', '', r.value()));
+        v.appendChild(right);
+        left.addEventListener('click', (e) => { e.stopPropagation(); this.step(i, -1); });
+        right.addEventListener('click', (e) => { e.stopPropagation(); this.step(i, 1); });
+      }
+      if (r.input) {
+        const box = b.appendChild(document.createElement('input'));
+        box.className = 'fr-box'; box.maxLength = r.input.max; box.placeholder = r.input.placeholder;
+        box.autocomplete = 'off'; box.spellcheck = false;
+        box.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); r.input!.enter(box.value); } });
+        box.value = r.input.value ?? '';
+        if (i === top.sel) { this.box = box; if (typing !== null) box.value = typing; }
+      }
+      if (r.hold) b.appendChild(el('i', 'fr-fill'));
+      b.addEventListener('mouseenter', () => { if (!r.off && top.sel !== i) { top.sel = i; this.focus(); } });
+      b.addEventListener('mousedown', (e) => { if (r.hold && !r.off && e.button === 0) { top.sel = i; this.focus(); this.grab('mouse'); } });
+      b.addEventListener('click', () => { if (!r.hold && !r.off) { top.sel = i; this.choose(); } });
+      this.list.appendChild(b);
+      this.els.push(b);
+    });
+    if (slide) { this.col.classList.remove('in'); void this.col.offsetWidth; this.col.classList.add('in'); }
+    this.focus();
+  }
+
+  /** The nearest row from `i` (going `dir`) that can be chosen. */
+  private usable(i: number, dir: 1 | -1): number {
+    const n = this.rows.length;
+    for (let k = 0; k < n; k++) { const j = (((i + dir * k) % n) + n) % n; if (!this.rows[j].off) return j; }
+    return Math.max(0, i);
+  }
+
+  private focus(): void {
+    const top = this.top!;
+    this.els.forEach((c, i) => c.classList.toggle('on', i === top.sel));
+    this.els[top.sel]?.scrollIntoView({ block: 'nearest' });
+    const row = this.rows[top.sel];
+    this.detail.innerHTML = '';
+    const d = row?.detail?.();
+    if (d) { this.detail.appendChild(d); this.detail.classList.remove('in'); void this.detail.offsetWidth; this.detail.classList.add('in'); }
+    const box = this.els[top.sel]?.querySelector('input') ?? null;
+    this.box = box;
+    if (box) box.focus(); else if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
+  }
+
+  private move(dir: 1 | -1): void {
+    const top = this.top;
+    if (!top || !this.rows.length) return;
+    top.sel = this.usable(top.sel + dir, dir);
+    this.focus();
+  }
+
+  private step(i: number, dir: -1 | 1): void {
+    const r = this.rows[i];
+    if (!r?.step || r.off) return;
+    r.step(dir);
+    this.draw(false);
+  }
+
+  private choose(): void {
+    const r = this.rows[this.top?.sel ?? -1];
+    if (!r || r.off) return;
+    if (r.input && this.box) { r.input.enter(this.box.value); return; }
+    if (r.act) r.act(); else if (r.step) this.step(this.top!.sel, 1);
+  }
+
+  private grab(by: 'key' | 'pad' | 'mouse'): void { this.holding = 0.0001; this.holdBy = by; }
+  private letGo(): void { this.holding = 0; this.holdBy = ''; this.fill(0); }
+  private fill(k: number): void {
+    const f = this.els[this.top?.sel ?? -1]?.querySelector<HTMLElement>('.fr-fill');
+    if (f) f.style.transform = `scaleX(${k})`;
+  }
+
+  private key(e: KeyboardEvent): void {
+    if (!this.active || this.paused || e.repeat && e.key === 'Enter') return;
+    const typing = e.target instanceof HTMLInputElement;
+    const r = this.rows[this.top?.sel ?? -1];
+    switch (e.key) {
+      case 'ArrowUp': this.move(-1); break;
+      case 'ArrowDown': this.move(1); break;
+      case 'ArrowLeft': if (typing) return; this.step(this.top!.sel, -1); break;
+      case 'ArrowRight': if (typing) return; this.step(this.top!.sel, 1); break;
+      case 'Enter': if (r?.hold) this.grab('key'); else this.choose(); break;
+      case 'Escape': this.back(); break;
+      case 'Backspace': if (typing) return; this.back(); break;
+      default: return;
+    }
+    e.preventDefault();
+  }
+
+  private frame = (now: number): void => {
+    const dt = 1 / 60;
+    this.pad.poll();
+    const p = this.pad;
+    if (p.connected && !this.paused) {
+      const dir = p.rawHeld(PAD.up) || p.ly < -0.5 ? 'up' : p.rawHeld(PAD.down) || p.ly > 0.5 ? 'down'
+        : p.rawHeld(PAD.left) || p.lx < -0.5 ? 'left' : p.rawHeld(PAD.right) || p.lx > 0.5 ? 'right' : '';
+      if (dir !== this.heldDir) { this.heldDir = dir; this.repeat = 0.38; if (dir) this.dir(dir); }
+      else if (dir && (this.repeat -= dt) <= 0) { this.repeat = 0.11; this.dir(dir); }
+      if (p.rawPressed(PAD.a)) { if (this.rows[this.top?.sel ?? -1]?.hold) this.grab('pad'); else this.choose(); }
+      if (p.rawReleased(PAD.a) && this.holdBy === 'pad') this.letGo();
+      if (p.rawPressed(PAD.b)) this.back();
+    }
+    if (this.holding > 0) {
+      this.holding += dt;
+      this.fill(Math.min(1, this.holding / HOLD_S));
+      if (this.holding >= HOLD_S) { this.letGo(); this.rows[this.top!.sel]?.act?.(); }
+    }
+    if (now - this.ticker > 500) { this.ticker = now; if (this.screen?.tick?.()) this.draw(false); }
+    if (this.active) this.raf = requestAnimationFrame(this.frame);
+  };
+
+  private dir(d: string): void {
+    if (d === 'up') this.move(-1); else if (d === 'down') this.move(1);
+    else this.step(this.top!.sel, d === 'left' ? -1 : 1);
+  }
+}

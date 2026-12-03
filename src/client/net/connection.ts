@@ -13,12 +13,12 @@ export class Connection {
   report?: () => NetReport;
 
   /** `who` is the player's character (from this browser's storage) or a guest name. */
-  constructor(who: CharacterSave | string, room: string, create: boolean, mode?: string, resume = false) {
+  constructor(who: CharacterSave | string, room: string, create: boolean, mode?: string, resume = false, game: { public?: boolean; slots?: number } = {}) {
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     this.ws = new WebSocket(`${proto}//${location.host}/ws`);
     this.ws.onopen = () => {
       const id = typeof who === 'string' ? { name: who } : { name: who.name, char: who };
-      this.send({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, room, create, mode, resume, ...id });
+      this.send({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, room, create, mode, resume, ...game, ...id });
       this.pingTimer = setInterval(() => this.send({ t: 'ping', ts: performance.now(), net: this.report?.() }), 2000);
     };
     this.ws.onmessage = (ev) => {

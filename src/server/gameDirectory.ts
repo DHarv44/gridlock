@@ -1,0 +1,66 @@
+// Public and private games (docs/FRONTEND.md), kept by the lobby: each running game's mode, how
+// many may play, and who's in it in the order they came (the first is its host, who can make it
+// public or private; when they leave, the next longest there takes over). Public games are listed
+// in the front end's Multiplayer screen for anyone to join; private ones only by their code.
+import type { RoomListing, S2C } from '../shared/protocol';
+import type { RoomHost } from './roomHost';
+
+export interface Member { name: string; send: (m: S2C) => void }
+interface Game { public: boolean; mode: string; slots: number; since: number; members: Member[] }
+
+export class GameDirectory {
+  private games = new Map<string, Game>();
+
+  /** A game starting. One reopened from its save (Continue) comes back private: nobody chose to
+   *  list it this time. */
+  open(code: string, opts: { public: boolean; mode: string; slots: number }): void {
+    if (!this.games.has(code)) this.games.set(code, { ...opts, since: Date.now(), members: [] });
+  }
+
+  /** No room for another player (its slots taken). */
+  full(code: string, players: number): boolean {
+    const g = this.games.get(code);
+    return !!g && players >= g.slots;
+  }
+
+  join(code: string, m: Member): void {
+    const g = this.games.get(code);
+    if (!g) return;
+    g.members.push(m);
+    this.tell(g);
+  }
+
+  leave(code: string, m: Member): void {
+    const g = this.games.get(code);
+    if (!g) return;
+    const was = g.members[0];
+    g.members = g.members.filter((x) => x !== m);
+    if (was === m) this.tell(g); // someone else is host now
+  }
+
+  /** The host's choice; anyone else's is ignored. */
+  setPublic(code: string, m: Member, pub: boolean): void {
+    const g = this.games.get(code);
+    if (!g || g.members[0] !== m || g.public === pub) return;
+    g.public = pub;
+    this.tell(g);
+  }
+
+  forget(code: string): void { this.games.delete(code); }
+
+  /** Public games with someone in them; or, given `codes`, those games whatever they are (you
+   *  know their codes: your recent games). */
+  listing(rooms: Iterable<RoomHost>, codes?: Set<string>): RoomListing[] {
+    const out: RoomListing[] = [];
+    for (const r of rooms) {
+      const g = this.games.get(r.code);
+      if (!g || r.size === 0 || (codes ? !codes.has(r.code) : !g.public)) continue;
+      out.push({ code: r.code, universe: r.universe, players: r.size, max: g.slots, names: r.names(), mode: g.mode, host: g.members[0]?.name ?? '', since: g.since, public: g.public });
+    }
+    return out.sort((a, b) => b.players - a.players || a.since - b.since);
+  }
+
+  private tell(g: Game): void {
+    g.members.forEach((m, i) => m.send({ t: 'privacy', public: g.public, host: i === 0 }));
+  }
+}

@@ -1,0 +1,46 @@
+// Characters: the roster (up to MAX_CHARACTERS, kept in this browser), the one you play as marked;
+// the panel shows the focused one full length with their cash, cars and record. New character
+// opens the creator; deleting is held.
+import { type CharacterSave, FELONIES, MAX_CHARACTERS } from '../../../shared/packs';
+import { figureCanvas } from '../../lobby/figure';
+import { card, el, type Front, list } from '../context';
+import type { Row, Screen } from '../menu';
+
+const money = (n: number) => `$${n.toLocaleString('en-US')}`;
+
+function profile(c: CharacterSave): HTMLElement {
+  const felonies = FELONIES.filter((f) => c.felonies[f.kind]).map((f) => `${f.label}: ${c.felonies[f.kind]}`);
+  const fig = el('div', 'fr-figure');
+  fig.appendChild(figureCanvas(c.look, 60, 120));
+  return card(c.name, [
+    `${money(c.cash)} on hand · ${money(c.bank)} in the bank`,
+    `${c.garage.length} car${c.garage.length === 1 ? '' : 's'} · ${c.deaths} death${c.deaths === 1 ? '' : 's'}`,
+    `Last played ${new Date(c.lastPlayed).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`,
+  ], fig, el('h4', '', 'Record'), felonies.length ? list(felonies) : el('p', '', 'Clean'));
+}
+
+export function charactersScreen(f: Front): Screen {
+  return {
+    title: 'Characters',
+    rows() {
+      const all = f.characters(), sel = f.character();
+      const felonies = (c: CharacterSave) => Object.values(c.felonies).reduce((a, n) => a + n, 0);
+      const rows: Row[] = all.map((c) => ({
+        label: c.name,
+        sub: `${c.id === sel?.id ? 'Playing as · ' : ''}${money(c.cash)} · ${felonies(c)} ${felonies(c) === 1 ? 'felony' : 'felonies'}`,
+        act: () => { f.select(c.id); f.menu.back(); },
+        detail: () => profile(c),
+      }));
+      if (all.length < MAX_CHARACTERS) rows.push({
+        label: 'New character', sub: `${all.length} of ${MAX_CHARACTERS}`, act: () => f.newCharacter(),
+        detail: () => card('New character', ['Pick a name, a look and a voice. They start with a little cash and a clean record.']),
+      });
+      if (sel) rows.push({
+        group: sel.name, label: `Delete ${sel.name}`, sub: 'Hold to delete: their cash, cars and record go too', hold: true,
+        act: () => f.remove(sel.id),
+        detail: () => card(`Delete ${sel.name}`, ['This can\'t be undone.', 'Hold to delete.']),
+      });
+      return rows;
+    },
+  };
+}

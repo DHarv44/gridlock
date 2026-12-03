@@ -1,0 +1,52 @@
+// The front end's first screen (docs/FRONTEND.md): Continue (when the character has a game to go
+// back to), Games, Multiplayer, Characters, What's new. Until there's a character, only Characters.
+import { CHANGELOG } from '../../changelog';
+import { card, type Front } from '../context';
+import type { Screen } from '../menu';
+import { charactersScreen } from './characters';
+import { gamesScreen } from './games';
+import { multiplayerScreen } from './multiplayer';
+import { unseen, whatsNewScreen } from './whatsNew';
+
+export function mainScreen(f: Front): Screen {
+  return {
+    title: '',
+    rows() {
+      const c = f.character();
+      const later = 'Make a character first';
+      const fresh = unseen();
+      return [
+        ...(f.invite && c ? [{
+          label: `Join ${f.invite}`, sub: 'The game your invite link is for',
+          act: () => f.join(f.invite),
+          detail: () => card(`Game ${f.invite}`, ['You followed an invite to this game.', `You'll go in as ${c.name}.`]),
+        }] : []),
+        ...(c?.last?.room ? [{
+          label: 'Continue', sub: `${c.name} in game ${c.last.room}`,
+          act: () => f.join(c.last!.room, true),
+          detail: () => card('Continue', [`Back into game ${c.last!.room}, where ${c.name} left off.`, 'If everyone has left, the game opens again (private) with you in it.']),
+        }] : []),
+        {
+          label: 'Games', sub: c ? 'Start a game, or go back to a recent one' : later, off: !c,
+          act: () => f.menu.push(gamesScreen(f)),
+          detail: () => card('Games', ['Start a game of your own: pick the mode, who can join, and how many.', 'Your recent games are here too.']),
+        },
+        {
+          label: 'Multiplayer', sub: c ? 'Public games, or join with a code' : later, off: !c,
+          act: () => f.menu.push(multiplayerScreen(f)),
+          detail: () => card('Multiplayer', ['Every public game going right now, and who is in it.', 'Got a code from a friend? Join with it here.']),
+        },
+        {
+          label: 'Characters', sub: c ? `Playing as ${c.name}` : 'Make your first character',
+          act: () => (c ? f.menu.push(charactersScreen(f)) : f.newCharacter()),
+          detail: () => card('Characters', ['Up to five characters, each with their own cash, cars, record and respect.']),
+        },
+        {
+          label: 'What\'s new', sub: fresh ? `${fresh} new update${fresh === 1 ? '' : 's'}` : CHANGELOG[0]?.title ?? '',
+          act: () => f.menu.push(whatsNewScreen()),
+          detail: () => card('What\'s new', CHANGELOG.slice(0, 3).map((e) => `${e.title} · ${e.date}`)),
+        },
+      ];
+    },
+  };
+}

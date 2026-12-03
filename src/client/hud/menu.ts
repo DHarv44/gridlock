@@ -24,7 +24,22 @@ const SUMMARY: [Action[], string][] = [
   [['action'], 'Action: get in/out, carjack, shops, property'], [['prevWeapon', 'nextWeapon'], 'Switch weapon'],
 ];
 
-export interface MenuDeps { pane: Pane; sound: Sound; quality: QualityGovernor; performance: PerformancePanel; input: Input; code: string; record: () => Record<string, number>; leave: () => void }
+export interface MenuDeps {
+  pane: Pane; sound: Sound; quality: QualityGovernor; performance: PerformancePanel; input: Input; code: string; record: () => Record<string, number>; leave: () => void;
+  /** Public or private, and whether you're the host (who can switch it). */
+  privacy: () => { public: boolean; host: boolean } | null; setPublic: (pub: boolean) => void;
+}
+
+/** The game's Public / Private row: the host switches it; anyone else just sees which. */
+function privacyRow(d: MenuDeps) {
+  const p = d.privacy();
+  if (!p) return [];
+  return [{
+    name: p.public ? 'Public game' : 'Private game', group: 'Game', disabled: !p.host,
+    sub: p.public ? 'Listed in Multiplayer: anyone can join' : 'Only with the code or an invite link',
+    onClick: p.host ? () => d.setPublic(!p.public) : undefined,
+  }];
+}
 
 /** The felony record, in CRIMES pack order; crimes never committed are left out. */
 function recordHtml(record: Record<string, number>): string {
@@ -85,6 +100,7 @@ export function openMenu(d: MenuDeps): void {
       })),
       { name: 'Performance monitor ' + (d.performance.enabled ? '· On' : '· Off'), sub: 'FPS, memory, network and room ticks', group: 'Graphics',
         onClick: () => d.performance.toggle() },
+      ...privacyRow(d),
       { name: 'Resume', group: 'Game', onClick: () => pane.close() },
       { name: 'Leave game', group: 'Game', onClick: d.leave },
     ],

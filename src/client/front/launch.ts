@@ -1,0 +1,56 @@
+// Out of the front end and into a game: connects (creating, joining or reopening a game), and on
+// the server's welcome hands the backdrop's built city to the game (front/backdrop.ts), so going in
+// doesn't build Bayhaven again.
+import type { CharacterSave } from '../../shared/packs';
+import { Game } from '../game/game';
+import { Connection } from '../net/connection';
+import type { Backdrop } from './backdrop';
+import type { NewGame } from './context';
+import { rememberGame } from './rooms';
+
+export interface LaunchDeps {
+  backdrop: Backdrop | null;
+  front: HTMLElement;
+  loading: HTMLElement;
+  modelsReady: Promise<unknown>;
+  error: (text: string) => void;
+  /** The menu stops taking input once a game is starting. */
+  leaving: () => void;
+}
+
+export interface Trip { create?: NewGame; room?: string; resume?: boolean }
+
+let busy = false;
+
+/** `who`: the character, or a guest's name (?play=Name). */
+export function launch(d: LaunchDeps, who: CharacterSave | string, trip: Trip): void {
+  if (busy) return;
+  busy = true;
+  const g = trip.create;
+  const conn = new Connection(who, trip.room ?? '', !!g, g?.mode, !!trip.resume, g ? { public: g.public, slots: g.slots } : {});
+  let started = false;
+  conn.onClose = (reason) => {
+    busy = false;
+    if (started) { alert(reason); location.reload(); return; }
+    d.error(reason);
+  };
+  const off = conn.on((m) => {
+    if (m.t === 'reject') { busy = false; conn.close(); off(); d.error(m.reason); }
+    if (m.t !== 'welcome') return;
+    started = true;
+    off();
+    d.leaving();
+    history.replaceState(null, '', `#${m.room}`);
+    if (typeof who !== 'string') rememberGame(m.room, who.id);
+    d.loading.textContent = `Joining ${m.room}…`;
+    d.loading.hidden = false;
+    d.front.hidden = true;
+    // Let the loading screen paint (and the models arrive) before the game sets up.
+    void d.modelsReady.then(() => setTimeout(() => {
+      const game = new Game(conn, m.id, m.room, m.seed, () => { location.hash = ''; location.reload(); }, d.backdrop?.handOver());
+      game.setVoice(typeof who === 'string' ? undefined : who.voice);
+      (window as unknown as { __game: Game }).__game = game; // dev/debug hook
+      // The loading screen stays up until the first snapshot arrives (Game hides it).
+    }, 30));
+  });
+}

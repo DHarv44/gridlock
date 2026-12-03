@@ -32,7 +32,9 @@ const server = createServer((req, res) => {
   }
   if (url.pathname === '/api/rooms') {
     res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
-    res.end(JSON.stringify(lobby.list()));
+    // ?codes=ABCD,EFGH: those games (your recent ones), public or private.
+    const codes = url.searchParams.get('codes');
+    res.end(JSON.stringify(lobby.list(codes ? codes.split(',').slice(0, 20) : undefined)));
     return;
   }
   if (radioRoutes(req, res, url, UNIVERSES)) return;

@@ -9,29 +9,16 @@
 <body>
   <canvas id="view"></canvas>
   <div id="hud" hidden></div>
-  <div id="lobby">
-    <div class="lobby-card">
-      <h1>GRIDLOCK</h1>
-      <p class="sub" id="sub"></p>
-      <label id="universe-row" hidden>Universe <select id="universe"></select></label>
-      <p class="mode-blurb" id="universe-blurb" hidden></p>
-      <div id="chars"></div>
-      <div id="play">
-        <button id="continue" class="primary" hidden></button>
-        <label>Mode <select id="mode"></select></label>
-        <p class="mode-blurb" id="mode-blurb"></p>
-        <div class="row">
-          <button id="create" class="primary">Create game</button>
-        </div>
-        <div class="row">
-          <input id="code" maxlength="4" placeholder="CODE" autocomplete="off" spellcheck="false" />
-          <button id="join">Join</button>
-        </div>
-        <div id="rooms"></div>
-      </div>
-      <p id="lobby-error" class="error"></p>
-      <section id="whats-new" hidden></section>
-    </div>
+  <div id="front">
+    <div id="fr-veil"></div>
+    <div class="fr-shade"></div>
+    <header class="fr-top">
+      <div class="fr-brand">GRIDLOCK<small>Bayhaven</small></div>
+      <button id="fr-who" class="fr-who" hidden></button>
+    </header>
+    <nav id="fr-col" class="fr-col"></nav>
+    <aside id="fr-detail" class="fr-detail"></aside>
+    <p id="fr-error" class="fr-error"></p>
   </div>
   <div id="loading" hidden>Loading…</div>
   <script type="module" src="./main.ts"></script>

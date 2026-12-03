@@ -73,8 +73,11 @@ games in.
   pane. If the host leaves, the longest-standing player becomes host.
 - Public: listed in Multiplayer, and anyone can join while there's a free slot.
 - Private: unlisted; join only with its code or invite link.
-- The server keeps the flag on the room (and in its save); `/api/rooms` lists only public games,
-  and gains mode, host and running time.
+- The server keeps the flag in its game directory (server/gameDirectory.ts), not in the room's
+  save: a game reopened after everyone left (Continue, Recent) comes back private. `/api/rooms`
+  lists public games with mode, host and running time; `/api/rooms?codes=A,B` lists those games
+  whatever their privacy (Games › Recent).
+- The backdrop's light is a fixed late afternoon drifting toward dusk, not the clock of any game.
 
 ## Universe
 
@@ -107,6 +110,10 @@ no migrations).
 5. Character builder screen on today's look options.
 6. Builder content: body types, facial hair, clothing and hat styles, accessories (model + schema).
 7. Settings and What's new screens; UI sounds.
+
+Done: 1, 2, 3, the What's new screen, and an interim Characters roster (the old creator opens
+over the menu until 5 replaces it). Code: client/front (menu, backdrop, screens, launch),
+render/cityScene.ts, client/lobby.ts.
 
 ## Decided (2026-12-02)
 

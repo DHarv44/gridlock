@@ -11,6 +11,7 @@ import { codeTaken, savedUniverse } from './persist';
 import type { Conn } from './room';
 import { type JoinResult, LocalRoom, type RoomHost, type Seat } from './roomHost';
 import { WorkerRoom } from './workerRoom';
+import { GameDirectory, type Member } from './gameDirectory';
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const ROOM_IDLE_MS = 10 * 60 * 1000;
@@ -54,6 +55,8 @@ function peekCharacter(raw: unknown): { id: string; name: string; universe: stri
 
 export class Lobby {
   private rooms = new Map<string, RoomHost>();
+  /** Which games are public, their modes and slots, and their hosts. */
+  private games = new GameDirectory();
   /** Character ids currently in (or joining) a game, one game at a time each, and how to drop that
    *  connection: joining again takes the character over (the old line went dead, or another tab). */
   private active = new Map<string, () => void>();
@@ -71,9 +74,9 @@ export class Lobby {
 
   private nameOf = (universe: string): string => this.universes?.get(universe)?.name ?? (universe === UNIVERSE.id ? UNIVERSE.name : universe);
 
-  list(): RoomListing[] {
-    return [...this.rooms.values()].filter((r) => r.size > 0)
-      .map((r) => ({ code: r.code, universe: r.universe, players: r.size, max: this.maxPlayers(r.universe), names: r.names() }));
+  /** Public games (the Multiplayer screen); with `codes`, those games, public or not. */
+  list(codes?: string[]): RoomListing[] {
+    return this.games.listing(this.rooms.values(), codes ? new Set(codes.map((c) => c.toUpperCase())) : undefined);
   }
 
   stats(): { rooms: number; players: number; tickMs: number[] } {
@@ -115,6 +118,10 @@ export class Lobby {
     let seat: Seat | null = null;
     let charId: string | null = null;
     let closed = false;
+    /** This player in their game's list (games.ts: who's host), and that game's code. */
+    let member: Member | null = null;
+    let joined = '';
+    const unlist = () => { if (member) this.games.leave(joined, member); member = null; };
     const send = (m: S2C) => { if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(m)); };
     const conn: Conn = {
       send: (data: string) => { if (ws.readyState === ws.OPEN && ws.bufferedAmount < 2_000_000) ws.send(data); },
@@ -135,6 +142,7 @@ export class Lobby {
       send({ t: 'reject', reason: 'This character joined from another connection.' });
       closed = true;
       release();
+      unlist();
       if (room && seat !== null) room.leave(seat);
       room = null;
       seat = null;
@@ -190,22 +198,35 @@ export class Lobby {
         const got = this.getRoom(code, !!msg.create || resume, universe, typeof msg.mode === 'string' ? msg.mode : undefined);
         if ('error' in got) { reject(got.error, got.universe); return; }
         const host = got;
+        const max = this.maxPlayers(universe);
+        this.games.open(code, {
+          public: !!msg.create && !resume && msg.public !== false,
+          mode: typeof msg.mode === 'string' ? msg.mode : 'free',
+          slots: Math.max(2, Math.min(max, Math.floor(Number(msg.slots) || max))),
+        });
+        if (this.games.full(code, host.size)) { reject('That game is full.'); return; }
         room = host;
         const settle = (res: JoinResult) => {
           if ('error' in res) { reject(res.error); return; }
           if (closed) { host.leave(res.seat); return; }
           seat = res.seat;
+          member = { name, send };
+          joined = code;
+          this.games.join(code, member);
         };
         const res = host.join(name, conn, msg.char);
         if (res instanceof Promise) void res.then(settle); else settle(res);
         return;
       }
+      // The host making the game public or private: the lobby's business, not the room's.
+      if (msg.t === 'privacy') { if (member) this.games.setPublic(joined, member, !!msg.public); return; }
       room!.onMessage(seat, msg);
     });
     ws.on('close', () => {
       clearInterval(heartbeat);
       closed = true;
       release();
+      unlist();
       if (room && seat !== null) room.leave(seat);
       room = null;
       seat = null;
@@ -218,6 +239,7 @@ export class Lobby {
       if (r.size === 0 && now - r.emptySince > ROOM_IDLE_MS) {
         r.close();
         this.rooms.delete(code);
+        this.games.forget(code);
       }
     }
   }
