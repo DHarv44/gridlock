@@ -1,7 +1,9 @@
 import type { WebGLInfo } from 'three';
 import { type PlayerNet, SNAP_EVERY, TICK_HZ, type RoomPerformance } from '../../shared/protocol';
 
-const KEY = 'gridlock.performance';
+/** 'on' or 'off'; front/screens/settings.ts sets it too. */
+export const PERFORMANCE_KEY = 'gridlock.performance';
+const KEY = PERFORMANCE_KEY;
 
 /** One player's connection: ping, how far behind they see the others, how far the server pulled
  *  them back (and how often), the longest their browser went quiet on inputs, the longest wait for a

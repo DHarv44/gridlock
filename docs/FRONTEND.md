@@ -111,7 +111,9 @@ no migrations).
 6. Builder content: body types, facial hair, clothing and hat styles, accessories (model + schema).
 7. Settings and What's new screens; UI sounds.
 
-Done: 1–6 and the What's new screen. Code: client/front (menu, backdrop, screens, launch, and
+Done: 1–6, What's new, and Settings (audio, graphics, keyboard and controller bindings, saved
+under the keys the game reads: VOLUME in audio/sound.ts, QUALITY_KEY, PERFORMANCE_KEY, and the
+Bindings / Pad stores). Still to do: the UI sounds (recorded, CC0, chosen with the user). Code: client/front (menu, backdrop, screens, launch, and
 builder/: the stage, categories, draft with undo), render/cityScene.ts, client/lobby.ts. The
 wardrobe is shared/packs/wardrobe.ts (box pieces per body part; add to the ends of its lists);
 render/pedDress.ts turns a look into geometry for pedMesh.ts, so the builder, the portraits and

@@ -45,6 +45,10 @@ const VOICES: Record<string, { file: string; gain: number; vary?: number; gap?: 
   thunder_close: { file: 'thunder_close', gain: 0.45, vary: 0.08 },
   thunder_far: { file: 'thunder_far', gain: 0.35, vary: 0.1 },
 };
+/** Where the game and music volumes are saved (1–100) and their defaults; the front end's
+ *  Settings (front/screens/settings.ts) sets them too. */
+export const VOLUME = { game: { key: 'gridlock.volume.game', def: 50 }, music: { key: 'gridlock.volume.music', def: 70 } };
+
 const SIREN_GAIN = 0.3;
 /** A burst hydrant's rush of water: one loop at the nearest (ASSETS.md `hydrant`). */
 const GUSH_GAIN = 0.3;
@@ -77,8 +81,8 @@ export class Sound {
   private music: number;
 
   constructor() {
-    this.volume = percent(safeGet('gridlock.volume.game'), 50) / 100;
-    this.music = percent(safeGet('gridlock.volume.music'), 70);
+    this.volume = percent(safeGet(VOLUME.game.key), VOLUME.game.def) / 100;
+    this.music = percent(safeGet(VOLUME.music.key), VOLUME.music.def);
     this.muted = new URLSearchParams(location.search).has('mute');
     const unlock = () => { this.ensure(); window.removeEventListener('pointerdown', unlock); window.removeEventListener('keydown', unlock); };
     window.addEventListener('pointerdown', unlock);
@@ -98,13 +102,13 @@ export class Sound {
 
   setGame(p: number): void {
     this.volume = percent(p, 50) / 100;
-    safeSet('gridlock.volume.game', String(this.gamePercent));
+    safeSet(VOLUME.game.key, String(this.gamePercent));
     if (this.master) this.master.gain.value = this.muted ? 0 : this.volume * 0.6;
   }
 
   setMusic(p: number): void {
     this.music = percent(p, 70);
-    safeSet('gridlock.volume.music', String(this.music));
+    safeSet(VOLUME.music.key, String(this.music));
   }
 
   private ensure(): AudioContext | null {

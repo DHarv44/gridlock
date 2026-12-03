@@ -6,6 +6,7 @@ import type { Screen } from '../menu';
 import { charactersScreen } from './characters';
 import { gamesScreen } from './games';
 import { multiplayerScreen } from './multiplayer';
+import { settingsScreen } from './settings';
 import { unseen, whatsNewScreen } from './whatsNew';
 
 export function mainScreen(f: Front): Screen {
@@ -40,6 +41,11 @@ export function mainScreen(f: Front): Screen {
           label: 'Characters', sub: c ? `Playing as ${c.name}` : 'Make your first character',
           act: () => (c ? f.menu.push(charactersScreen(f)) : f.newCharacter()),
           detail: () => card('Characters', ['Up to five characters, each with their own cash, cars, record and respect.']),
+        },
+        {
+          label: 'Settings', sub: 'Audio, graphics and controls',
+          act: () => f.menu.push(settingsScreen(f)),
+          detail: () => card('Settings', ['Volume, graphics quality, and your keys and controller buttons.', 'The pause menu in a game changes the same settings.']),
         },
         {
           label: 'What\'s new', sub: fresh ? `${fresh} new update${fresh === 1 ? '' : 's'}` : CHANGELOG[0]?.title ?? '',

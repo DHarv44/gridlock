@@ -4,6 +4,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 40, date: '2026-12-02', title: 'Settings on the main menu', items: [
+    'Settings now has game and music volume, graphics quality (or Automatic), and the performance monitor, before you join a game.',
+    'Rebind every key and mouse button, and every controller button, from the menu. The pause menu in a game changes the same settings.',
+  ] },
   { id: 39, date: '2026-12-02', title: 'A new character builder', items: [
     'Build your character full size on a lit stage. The camera moves to whatever you\'re changing, and you can turn them by dragging, with the right stick, or with Q and E.',
     'New: body types and height, facial hair, and styles for tops, bottoms, shoes and hats (hoodies, jackets, shirt and tie, skirts, boots, fedoras and more), each in its own colour.',

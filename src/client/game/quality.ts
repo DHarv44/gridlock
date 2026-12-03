@@ -1,7 +1,9 @@
 // Graphics quality: the player's saved choice, or an automatic step-down when frames run slow.
 import type { Quality, Stage } from '../render/scene';
 
-const KEY = 'gridlock.quality';
+/** The saved choice (none: automatic); front/screens/settings.ts sets it too. */
+export const QUALITY_KEY = 'gridlock.quality';
+const KEY = QUALITY_KEY;
 const SAMPLE_S = 5;
 
 const load = (): Quality | null => {

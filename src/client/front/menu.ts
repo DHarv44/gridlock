@@ -116,10 +116,12 @@ export class Menu {
       if (r.sub) text.appendChild(el('small', '', r.sub));
       if (r.value) {
         const v = b.appendChild(el('div', 'fr-value'));
-        const left = v.appendChild(el('button', 'fr-step', '‹')), right = el('button', 'fr-step', '›');
+        // ‹ › only where there's a choice to step through.
+        const left = el('button', 'fr-step', '‹'), right = el('button', 'fr-step', '›');
+        if (r.step) v.appendChild(left);
         const val = v.appendChild(el('span', '', r.value()));
         if (r.swatch) { const chip = el('i', 'fr-chip'); chip.style.background = r.swatch(); val.prepend(chip); }
-        v.appendChild(right);
+        if (r.step) v.appendChild(right);
         left.addEventListener('click', (e) => { e.stopPropagation(); this.step(i, -1); });
         right.addEventListener('click', (e) => { e.stopPropagation(); this.step(i, 1); });
       }
@@ -133,9 +135,9 @@ export class Menu {
         if (i === top.sel) { this.box = box; if (typing !== null) box.value = typing; }
       }
       if (r.hold) b.appendChild(el('i', 'fr-fill'));
-      b.addEventListener('mouseenter', () => { if (!r.off && top.sel !== i) { top.sel = i; this.focus(); } });
-      b.addEventListener('mousedown', (e) => { if (r.hold && !r.off && e.button === 0) { top.sel = i; this.focus(); this.grab('mouse'); } });
-      b.addEventListener('click', () => { if (!r.hold && !r.off) { top.sel = i; this.choose(); } });
+      b.addEventListener('mouseenter', () => { if (!this.paused && !r.off && top.sel !== i) { top.sel = i; this.focus(); } });
+      b.addEventListener('mousedown', (e) => { if (!this.paused && r.hold && !r.off && e.button === 0) { top.sel = i; this.focus(); this.grab('mouse'); } });
+      b.addEventListener('click', () => { if (!this.paused && !r.hold && !r.off) { top.sel = i; this.choose(); } });
       this.list.appendChild(b);
       this.els.push(b);
     });
