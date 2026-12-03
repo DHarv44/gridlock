@@ -4,6 +4,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 103, date: '2026-12-03', title: 'The Mullet\'s first song', items: [
+    '100.3 The Mullet is on the air: "Little Computer" by Swifty.',
+  ] },
   { id: 102, date: '2026-12-03', title: 'New station: 100.3 The Mullet', items: [
     'An 80s station on the car radio, between Jazzy J and Radio Bayhaven, with its own studio in town. Its songs are on the way.',
   ] },
