@@ -12,7 +12,8 @@ const { POOL_RULES } = await import('../src/shared/games/poolGames');
 const { aiShot, aiPlace } = await import('../src/shared/games/poolAi');
 const EIGHT = POOL_RULES['8ball'];
 const shotEv = (first: number, potted: number[]) => ({ first, potted, pockets: potted.map(() => 5), railAfter: true, railed: [], cueReach: 0, time: 1 });
-const { hitAt, aimFor, newDarts, throwDart, nextTurn, target, turnDone } = await import('../src/shared/games/darts');
+const { hitAt, aimFor } = await import('../src/shared/games/darts');
+const { newDartsGame, throwDart, nextTurn, turnDone, dartsAim } = await import('../src/shared/games/dartsGame');
 const { Rng } = await import('../src/shared/rng');
 
 let failures = 0;
@@ -79,18 +80,18 @@ const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAI
   const a = aimFor(20, 3), d = aimFor(16, 2);
   check(hitAt(0, 0).label === 'Bull' && hitAt(0, 10).label === '25' && hitAt(a.x, a.y).label === 'T20' && hitAt(d.x, d.y).label === 'D16' && hitAt(0, 200).label === 'Miss',
     `the board: bull, 25, ${hitAt(a.x, a.y).label}, ${hitAt(d.x, d.y).label}, miss`);
-  const s = newDarts(0);
-  s.left[0] = 32; s.from = 32;
+  const s = newDartsGame('301', ['doubleOut'], ['A', 'B'], 0, Math.random);
+  s.score[0] = 32; s.from = 32;
   const t = aimFor(20, 2);
   throwDart(s, t.x, t.y, ['A', 'B']);
-  check(s.left[0] === 32 && turnDone(s) && s.darts.length === 1,`a bust (D20 on 32): ${s.said}`);
+  check(s.score[0] === 32 && turnDone(s) && s.darts.length === 1,`a bust (D20 on 32): ${s.said}`);
   const rng = new Rng(3);
   const g = () => (rng.next() + rng.next() + rng.next() - 1.5) * 18;
-  const game = newDarts(0);
+  const game = newDartsGame('301', ['doubleOut'], ['A', 'B'], 0, () => rng.next());
   let turns = 0;
   while (game.winner < 0 && turns < 200) {
-    while (!turnDone(game) && game.winner < 0) { const tg = target(game.left[game.turn]), at = aimFor(tg.n, tg.mult); throwDart(game, at.x + g(), at.y + g(), ['A', 'B']); }
-    if (game.winner < 0) nextTurn(game);
+    while (!turnDone(game)) { const tg = dartsAim(game, game.turn, 0.8), at = aimFor(tg.n, tg.mult); throwDart(game, at.x + g(), at.y + g(), ['A', 'B']); }
+    if (game.winner < 0) nextTurn(game, ['A', 'B']);
     turns++;
   }
   check(game.winner >= 0, `a game of 301 finishes in ${turns} turns: ${game.said}`);

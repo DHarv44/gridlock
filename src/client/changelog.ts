@@ -4,6 +4,14 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 97, date: '2026-12-03', title: 'Darts: eight games, up to six players', items: [
+    'Dartboards play 501, 301, Cricket, Killer, Baseball, Round the Clock, Shanghai and Halve-It. Whoever steps up first picks the game.',
+    'Switch rules on or off when you step up: double in and double out for 501 and 301, cut-throat Cricket, doubles and trebles skipping ahead round the clock, all 20 rounds of Shanghai, five lives in Killer.',
+    'One to six at a board. Other players can step up and you can call regulars over until the first player starts the game. Everyone stakes the same and the winner takes the pot.',
+    'On your own it\'s free practice: no stake, and half the usual darts XP.',
+    'Walk away mid-game and you lose your stake. Everyone else plays on.',
+    'A scoreboard beside the board follows the game: scores and the round\'s target, the Cricket marks grid, and Killer lives.',
+  ] },
   { id: 96, date: '2026-12-03', title: 'Shuffleboard hands', items: [
     'Shuffleboard: your cursor is a hand. Over your weight it opens to grab, and once you pick the weight up it grips it.',
     'Shuffleboard: you see the other player moving their weight around their end before they throw, hand and all. Regulars pick theirs up, line up and push it off.',

@@ -15,10 +15,10 @@ export const TABLES: TableSpec[] = [
   // Friends' games: penny ante.
   { id: 'garage_holdem', name: 'Garage hold\'em 1/2', game: 'holdem', stakes: [1, 2], buyIn: [40, 200], players: 4, skill: 0.15, caught: 'throwOut', model: 'folding' },
   { id: 'garage_draw', name: 'Garage five-card draw', game: 'draw', stakes: [1, 2], buyIn: [40, 200], players: 3, skill: 0.18, caught: 'throwOut', model: 'folding' },
-  // The bars: pool (eight-ball or nine-ball), 301 and shuffleboard for money, against the regulars or another player.
+  // The bars: pool (eight-ball or nine-ball), darts (501, cricket, killer and the rest) and shuffleboard for money, against the regulars or other players.
   { id: 'pool', name: 'Pool', game: 'pool', stakes: [20, 1000], prop: 'pool', skill: 0.55,
     rivals: ['Rack Jack', 'Slim', 'Big Lou', 'Toni', 'Eddie', 'Marisol', 'Chalky', 'Dutch'] },
-  { id: 'darts', name: '301 darts', game: 'darts', stakes: [10, 500], prop: 'dartboard', skill: 0.55,
+  { id: 'darts', name: 'Darts', game: 'darts', stakes: [10, 500], prop: 'dartboard', skill: 0.55,
     rivals: ['Nan', 'Gordie', 'Tex', 'Bullseye Bev', 'Murph', 'Sully', 'Wanda'] },
   { id: 'shuffleboard', name: 'Shuffleboard', game: 'shuffleboard', stakes: [10, 500], prop: 'shuffleboard', skill: 0.55,
     rivals: ['Hank', 'Dottie', 'Big Ed', 'Lorraine', 'Skip', 'Gus', 'Peg'] },

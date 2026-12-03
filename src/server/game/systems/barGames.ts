@@ -1,28 +1,33 @@
 // Pool, darts and shuffleboard in the bars (world/tables.ts spots whose TableSpec game is one of them): one
-// match to a table, two sides. Sit down and you're waiting: take on one of the regulars (a ped who
-// comes over to play), or wait for another player to walk up and challenge you. Each side puts the
-// stake in and the winner takes the pot; walk away mid-match and you've forfeited it. The rules are
-// shared (games/poolGames.ts: eight-ball or nine-ball, the first to sit chooses; games/darts.ts), the
-// pool table's physics too: the server plays each shot out and sends it, and every screen replays the
-// same shot (client hud/poolCanvas.ts).
-import { PEDS, pedWith, TABLES } from '../../../shared/packs';
-import type { TableSpec } from '../../../shared/packs/types';
+// match to a table. Pool and shuffleboard are two sides: sit down and you're waiting; take on one of
+// the regulars (a ped who comes over to play), or wait for another player to walk up and challenge
+// you. Darts is one to six: the first to step up picks the game and its rules; other players step up
+// and regulars are called over until the host starts it (on your own, it's practice, for nothing).
+// Each side puts the stake in and the winner takes the pot; walk away mid-match and you've forfeited
+// it (at darts the rest play on without you). The rules are shared (games/poolGames.ts,
+// games/dartsGame.ts, games/shuffleRules.ts), the pool table's physics too: the server plays each shot
+// out and sends it, and every screen replays the same shot (client hud/poolCanvas.ts).
+import { TABLES } from '../../../shared/packs';
 import type { TableSpot } from '../../../shared/world/tables';
-import type { S2C, TableView } from '../../../shared/protocol';
+import type { S2C } from '../../../shared/protocol';
 import type { Player } from '../entities';
-import { removePed, spawnPed } from '../factory';
-import { isPoolKind, POOL_RULES } from '../../../shared/games/poolGames';
+import { removePed } from '../factory';
+import { isPoolKind } from '../../../shared/games/poolGames';
 import type { PoolKind } from '../../../shared/games/poolRules';
-import { gainSkill, knack, XP } from './barSkill';
-import { setTask } from '../ai/tasks';
+import { DARTS_RULES, isDartsMode, MAX_DARTS_PLAYERS } from '../../../shared/games/dartsGame';
+import { DARTS_OPTS, type DartsMode, type DartsOpt } from '../../../shared/games/dartsTypes';
+import { gainSkill, XP } from './barSkill';
 import type { World } from '../world';
-import { type BarGame, type BarMatch, type BarSide, newGame, playerMove, poolView, dartsView, saidOf, stepAi, turnOf, winnerOf } from './barPlay';
-import { shuffleHand, shuffleView } from './barShuffle';
+import { type BarGame, type BarMatch, type BarSide, newGame, playerMove, stepAi, winnerOf } from './barPlay';
+import { dartsDrop, dartsVariant } from './barDarts';
+import { barView, callRegular, isPlayer, pruneSides, take } from './barSeats';
+import { shuffleHand } from './barShuffle';
 
 const REACH = 3.2;
 export const BAR_GAMES = new Set(['pool', 'darts', 'shuffleboard']);
-/** What a regular's doing at the table, for anyone who looks. */
-const DOING: Record<BarGame, string> = { pool: 'Shooting pool', darts: 'Throwing darts', shuffleboard: 'Playing shuffleboard' };
+const $ = (n: number) => `$${n.toLocaleString('en-US')}`;
+/** What the first to sit down chose: the pool game; the darts game and its rules (none sent: its usual ones). */
+interface Choice { variant: PoolKind; mode: DartsMode; opts?: DartsOpt[] }
 
 export class BarGames {
   private matches = new Map<number, BarMatch>();
@@ -46,11 +51,17 @@ export class BarGames {
   handle(pl: Player, msg: { op: string; table?: number; n?: number; m?: number; k?: number[]; s?: string }): void {
     const say = (t: string) => this.w.notify('warn', t, pl);
     const mine = this.matchOf(pl);
-    if (msg.op === 'sit') { const err = this.sit(pl, Number(msg.table), Number(msg.n ?? 0), isPoolKind(msg.s) ? msg.s : '8ball'); if (err) say(err); return; }
+    if (msg.op === 'sit') {
+      const opts = msg.k?.map((i) => DARTS_OPTS[i]).filter((o): o is DartsOpt => !!o);
+      const err = this.sit(pl, Number(msg.table), Number(msg.n ?? 0), { variant: isPoolKind(msg.s) ? msg.s : '8ball', mode: isDartsMode(msg.s) ? msg.s : '501', opts });
+      if (err) say(err);
+      return;
+    }
     if (!mine) return;
     const seat = mine.sides.findIndex((s) => s.pl === pl.id);
     if (msg.op === 'leave') { this.leave(pl); return; }
     if (msg.op === 'regular') { const err = this.playRegular(pl, mine); if (err) say(err); return; }
+    if (msg.op === 'start') { const err = this.startDarts(pl, mine); if (err) say(err); return; }
     if (msg.op === 'again') { const err = this.again(mine, seat); if (err) say(err); return; }
     if (msg.op === 'hand') { shuffleHand(mine, seat, msg); return; }
     const err = playerMove(this.w, mine, seat, msg);
@@ -66,10 +77,13 @@ export class BarGames {
     return Math.min(...[spot.at, ...spot.seats].map((s) => Math.hypot(p.body.x - s.x, p.body.y - s.y))) <= REACH + slack;
   }
 
-  /** Can `pl` play at this table now: nobody there, or one player waiting for a challenger. */
+  /** Can `pl` play at this table now: nobody there, one player waiting for a challenger, or (darts) a
+   *  game still gathering players with room for one more. */
   private open(id: number, pl: Player): boolean {
     const m = this.matches.get(id);
-    return !m || (m.waiting && m.sides.length === 1 && m.sides[0].pl !== undefined && m.sides[0].pl !== pl.id);
+    if (!m) return true;
+    if (m.sides.some((s) => s.pl === pl.id) || !m.waiting || !m.sides.some(isPlayer)) return false;
+    return m.game === 'darts' ? m.sides.length < MAX_DARTS_PLAYERS : m.sides.length === 1;
   }
 
   /** The table to play at: the one asked for, or (it's taken) another of the same game in the same
@@ -83,88 +97,106 @@ export class BarGames {
     return (others.find((t) => this.matches.has(t.id)) ?? others[0])?.id ?? id;
   }
 
-  /** Sit down (`variant`: the pool game, if you're first at the table; a challenger plays the one chosen). */
-  private sit(pl: Player, asked: number, stake: number, variant: PoolKind): string | null {
+  /** Sit down (or step up): the game and its rules are the first one's to choose; the rest play them. */
+  private sit(pl: Player, asked: number, stake: number, choice: Choice): string | null {
     const w = this.w, p = w.peds.get(pl.pid);
     if (!w.city.tables[asked] || !p || p.dead || p.vehicle) return null;
     if (!this.near(p, w.city.tables[asked])) return 'Get closer.';
     if (this.matchOf(pl)) this.leave(pl);
     const id = this.pick(asked, pl), spot = w.city.tables[id];
-    const spec = TABLES[spot.spec];
+    const spec = TABLES[spot.spec], game = spec.game as BarGame;
     const m = this.matches.get(id);
     if (m) {
+      if (!this.open(id, pl)) return game === 'darts' ? 'Someone\'s on the oche. Wait for the game to finish.' : game === 'shuffleboard' ? 'The shuffleboard\'s in use. Wait for the game to finish.' : 'Every table here is in use. Wait for a game to finish.';
+      if (pl.cash + pl.bank < m.stake) return `It's ${$(m.stake)} a game here.`;
+      if (game === 'darts') {
+        // Another at the board: in when the host starts it.
+        m.sides.push({ pl: pl.id, name: pl.name, skill: 0 });
+        for (const s of m.sides) { const o = s.pl !== undefined && s.pl !== pl.id ? w.players.get(s.pl) : undefined; if (o) w.notify('info', `${pl.name} steps up to the oche.`, o); }
+        m.dirty = true;
+        return null;
+      }
       // A challenge: someone's waiting here on their own.
-      const host = m.sides[0];
-      if (!this.open(id, pl)) return TABLES[spot.spec].game === 'darts' ? 'Someone\'s on the oche. Wait for the game to finish.' : TABLES[spot.spec].game === 'shuffleboard' ? 'The shuffleboard\'s in use. Wait for the game to finish.' : 'Every table here is in use. Wait for a game to finish.';
-      const hostPl = host.pl !== undefined ? w.players.get(host.pl) : undefined;
+      const host = m.sides[0], hostPl = host.pl !== undefined ? w.players.get(host.pl) : undefined;
       if (!hostPl) return null;
-      if (pl.cash + pl.bank < m.stake) return `It's $${m.stake.toLocaleString('en-US')} a game here.`;
       if (hostPl.cash + hostPl.bank < m.stake) return `${host.name} can't cover the stake.`;
       m.sides.push({ pl: pl.id, name: pl.name, skill: 0 });
-      this.w.notify('info', `${pl.name} takes you on for $${m.stake.toLocaleString('en-US')}.`, hostPl);
+      w.notify('info', `${pl.name} takes you on for ${$(m.stake)}.`, hostPl);
       this.start(m, 0);
       return null;
     }
     const [lo, hi] = spec.stakes;
     this.matches.set(id, {
-      spot, spec, game: spec.game as BarGame, variant, sides: [{ pl: pl.id, name: pl.name, skill: 0 }],
-      stake: Math.max(lo, Math.min(hi, Math.round(stake || lo))), pot: 0, wins: [0, 0], waiting: true, over: false, winner: -1,
+      spot, spec, game, variant: choice.variant, dartsMode: choice.mode, dartsOpts: choice.opts ?? DARTS_RULES[choice.mode].defaults,
+      sides: [{ pl: pl.id, name: pl.name, skill: 0 }],
+      stake: Math.max(lo, Math.min(hi, Math.round(stake || lo))), pot: 0, wins: [], waiting: true, over: false, winner: -1,
       shot: null, shotId: 0, busyUntil: 0, dirty: true, log: [], again: new Set(),
     });
     p.body.vx = 0; p.body.vy = 0;
     return null;
   }
 
-  /** Take on a regular: one of the table's comes over and matches your stake. */
+  /** Take on a regular: one of the table's comes over and matches your stake (at darts, joins the
+   *  players gathering at the board). */
   private playRegular(pl: Player, m: BarMatch): string | null {
-    if (!m.waiting || m.sides.length > 1) return null;
-    if (pl.cash + pl.bank < m.stake) return `You need $${m.stake.toLocaleString('en-US')} to play.`;
-    const names = m.spec.rivals?.length ? m.spec.rivals : ['Sal'];
-    const name = names[Math.floor(this.w.rng.next() * names.length)];
-    const at = m.spot.seats[0] ?? m.spot.at;
-    const a = pedWith('civilian');
-    let ped: number | undefined;
-    if (a >= 0 && PEDS[a]) {
-      const d = spawnPed(this.w, a, at.x, at.y, at.angle);
-      d.persistent = true;
-      setTask(d, 'stand');
-      d.ai!.post = { x: at.x, y: at.y, angle: at.angle, doing: DOING[m.game] };
-      ped = d.id;
-    }
-    // A shade either side of the table's skill, so the regulars aren't all alike.
-    const skill = Math.max(0, Math.min(1, (m.spec.skill ?? 0.5) + (this.w.rng.next() - 0.5) * 0.2));
-    m.sides.push({ ped, name, skill });
-    this.start(m, this.w.rng.next() < 0.5 ? 0 : 1);
+    const darts = m.game === 'darts';
+    if (!m.waiting || m.sides.length >= (darts ? MAX_DARTS_PLAYERS : 2)) return null;
+    if (pl.cash + pl.bank < m.stake) return `You need ${$(m.stake)} to play.`;
+    callRegular(this.w, m);
+    if (darts) m.dirty = true;
+    else this.start(m, this.w.rng.next() < 0.5 ? 0 : 1);
     return null;
   }
 
-  /** Stakes in, a fresh rack or board, `first` to break or throw. */
+  /** Darts: the host starts the game with whoever's stepped up (on your own: practice, for nothing). */
+  private startDarts(pl: Player, m: BarMatch): string | null {
+    if (m.game !== 'darts' || !m.waiting) return null;
+    const host = m.sides.find(isPlayer);
+    if (host?.pl !== pl.id) return `${host?.name ?? 'The host'} starts the game.`;
+    const R = DARTS_RULES[m.dartsMode];
+    if (m.sides.length < R.min) return `${R.name} needs at least ${R.min} players. Call a regular over.`;
+    m.practice = m.sides.length === 1;
+    if (!m.practice) {
+      for (const s of m.sides) {
+        const who = s.pl !== undefined ? this.w.players.get(s.pl) : undefined;
+        if (who && who.cash + who.bank < m.stake) return `${who.id === pl.id ? 'You' : who.name} can't cover the stake.`;
+      }
+    }
+    this.start(m, Math.floor(this.w.rng.next() * m.sides.length));
+    return null;
+  }
+
+  /** Stakes in (not practising), a fresh rack or board, `first` to break or throw. */
   private start(m: BarMatch, first: number): void {
+    const free = !!m.practice;
     for (const s of m.sides) {
       const pl = s.pl !== undefined ? this.w.players.get(s.pl) : undefined;
-      if (pl) { take(pl, m.stake); this.save(pl); }
+      if (pl && !free) { take(pl, m.stake); this.save(pl); }
     }
-    m.pot = m.stake * 2;
+    m.pot = free ? 0 : m.stake * m.sides.length;
     m.waiting = false; m.over = false; m.winner = -1; m.again.clear();
     newGame(this.w, m, first);
-    m.log.push(`${m.sides[0].name} v ${m.sides[1].name}, $${m.stake.toLocaleString('en-US')} a side.`);
+    const nm = m.sides.map((s) => s.name);
+    m.log.push(free ? `${nm[0]} practises: ${dartsVariant(m)}.` : m.game === 'darts' ? `${dartsVariant(m)}: ${nm.join(', ')}. ${$(m.stake)} each.` : `${nm[0]} v ${nm[1]}, ${$(m.stake)} a side.`);
     m.busyUntil = this.w.time + 1;
     m.dirty = true;
   }
 
-  /** Play again: both sides say so (a regular always does); the loser goes first at darts and
-   *  shuffleboard (the winner has the hammer), the winner breaks at pool. */
+  /** Play again: everyone says so (a regular always does); the loser goes first at darts and
+   *  shuffleboard (the winner has the hammer; at darts with more, the next along), the winner breaks at pool. */
   private again(m: BarMatch, seat: number): string | null {
-    if (!m.over || m.sides.length < 2) return null;
+    if (!m.over || (m.game !== 'darts' && m.sides.length < 2)) return null;
+    const free = m.game === 'darts' && m.sides.length === 1;
     for (const s of m.sides) {
       const pl = s.pl !== undefined ? this.w.players.get(s.pl) : undefined;
-      if (pl && pl.cash + pl.bank < m.stake) return `${pl.id === m.sides[seat].pl ? 'You' : pl.name} can't cover another game.`;
+      if (pl && !free && pl.cash + pl.bank < m.stake) return `${pl.id === m.sides[seat].pl ? 'You' : pl.name} can't cover another game.`;
     }
     m.again.add(seat);
     m.sides.forEach((s, i) => { if (s.pl === undefined) m.again.add(i); });
-    if (m.again.size < 2) { m.dirty = true; return null; }
-    const lastWinner = m.winner;
-    this.start(m, m.game === 'pool' ? lastWinner : 1 - lastWinner);
+    if (m.again.size < m.sides.length) { m.dirty = true; return null; }
+    const won = m.winner, n = m.sides.length;
+    m.practice = free;
+    this.start(m, m.game === 'pool' ? won : m.game === 'shuffleboard' || n === 2 ? 1 - won : n === 1 ? 0 : ((m.darts?.first ?? 0) + 1) % n);
     return null;
   }
 
@@ -172,36 +204,57 @@ export class BarGames {
   private settle(m: BarMatch): void {
     const winner = winnerOf(m);
     if (winner < 0 || m.over) return;
-    m.over = true; m.winner = winner; m.wins[winner]++;
-    // A game played out: XP at it for both sides, more for the winner.
+    m.over = true; m.winner = winner; m.wins[winner] = (m.wins[winner] ?? 0) + 1;
+    // A game played out: XP at it for every player, more for the winner (practice: just for playing).
     m.sides.forEach((side, i) => {
       const who = side.pl !== undefined ? this.w.players.get(side.pl) : undefined;
-      if (who) { gainSkill(this.w, who, m.game, i === winner ? XP.gameWon : XP.gamePlayed); this.save(who); }
+      if (who) { gainSkill(this.w, who, m.game, i === winner && !m.practice ? XP.gameWon : XP.gamePlayed); this.save(who); }
     });
     const s = m.sides[winner], pl = s.pl !== undefined ? this.w.players.get(s.pl) : undefined;
-    if (pl && m.pot) { this.w.earn(pl, m.pot); this.w.notify('money', `You win $${m.pot.toLocaleString('en-US')}.`, pl); this.save(pl); }
-    m.log.push(`${s.name} wins $${m.pot.toLocaleString('en-US')}.`);
+    if (pl && m.pot) { this.w.earn(pl, m.pot); this.w.notify('money', `You win ${$(m.pot)}.`, pl); this.save(pl); }
+    m.log.push(m.practice ? 'Practice over.' : `${s.name} wins ${$(m.pot)}.`);
     m.pot = 0;
+    // Anyone who walked away is gone for good.
+    if (m.sides.some((x) => x.gone)) pruneSides(m, (x) => !x.gone);
   }
 
-  /** Walk away: mid-match that's a forfeit (another player at the table takes the pot and waits on). */
+  /** Walk away: mid-match that's a forfeit (another player at the table takes the pot and waits on;
+   *  at darts the rest play on). */
   leave(pl: Player, why?: string): void {
     const m = this.matchOf(pl);
     if (!m) return;
-    const seat = m.sides.findIndex((s) => s.pl === pl.id), other = m.sides[1 - seat];
-    const otherPl = other?.pl !== undefined ? this.w.players.get(other.pl) : undefined;
-    if (!m.waiting && !m.over && other) {
-      m.log.push(`${pl.name} walks away.`);
-      if (otherPl && m.pot) { this.w.earn(otherPl, m.pot); this.w.notify('money', `${pl.name} walks out. The $${m.pot.toLocaleString('en-US')} pot is yours.`, otherPl); this.save(otherPl); }
-    }
-    this.dropRegular(m);
     pl.send({ t: 'table', v: null } satisfies S2C);
     if (why) this.w.notify('info', why, pl);
+    this.drop(m, m.sides.findIndex((s) => s.pl === pl.id), pl.name);
+  }
+
+  /** A player gone from the table (walked off, or left the game). */
+  private drop(m: BarMatch, seat: number, name: string): void {
+    if (m.game === 'darts') { this.dropDarts(m, seat, name); return; }
+    const other = m.sides[1 - seat], otherPl = other?.pl !== undefined ? this.w.players.get(other.pl) : undefined;
+    if (!m.waiting && !m.over && other) {
+      m.log.push(`${name} walks away.`);
+      if (otherPl && m.pot) { this.w.earn(otherPl, m.pot); this.w.notify('money', `${name} walks out. The ${$(m.pot)} pot is yours.`, otherPl); this.save(otherPl); }
+    }
+    this.dropRegular(m);
     if (otherPl) {
       // The one still there waits on for the next challenger.
-      Object.assign(m, { sides: [other], waiting: true, over: false, winner: -1, pot: 0, pool: undefined, darts: undefined, shuffle: undefined, shot: null, slide: null, hand: null, dirty: true });
+      Object.assign(m, { sides: [other], wins: [], waiting: true, over: false, winner: -1, pot: 0, pool: undefined, darts: undefined, shuffle: undefined, shot: null, slide: null, hand: null, dirty: true });
       m.again.clear();
     } else this.matches.delete(m.spot.id);
+  }
+
+  /** Darts: mid-game, out of it (their stake stays in the pot); otherwise off the board's list. */
+  private dropDarts(m: BarMatch, seat: number, name: string): void {
+    const side = m.sides[seat];
+    if (!side) return;
+    if (!m.waiting && !m.over && !m.practice && m.darts && m.darts.winner < 0) {
+      m.log.push(`${name} walks away.`);
+      side.gone = true; side.pl = undefined;
+      dartsDrop(m, seat);
+    } else pruneSides(m, (s) => s !== side);
+    if (!m.sides.some(isPlayer)) { this.dropRegular(m); this.matches.delete(m.spot.id); return; }
+    m.dirty = true;
   }
 
   private dropRegular(m: BarMatch): void {
@@ -219,7 +272,7 @@ export class BarGames {
       for (const s of [...m.sides]) {
         if (s.pl === undefined) continue;
         const pl = this.w.players.get(s.pl), p = pl ? this.w.peds.get(pl.pid) : undefined;
-        if (!pl) { m.sides = m.sides.filter((x) => x !== s); if (!m.sides.some((x) => x.pl !== undefined)) { this.dropRegular(m); this.matches.delete(m.spot.id); } continue; }
+        if (!pl) { this.drop(m, m.sides.indexOf(s), s.name); if (!this.matches.has(m.spot.id)) break; continue; }
         if (!p || p.dead || p.vehicle || !this.near(p, m.spot, 2)) this.leave(pl);
       }
       if (!this.matches.has(m.spot.id)) continue;
@@ -234,35 +287,10 @@ export class BarGames {
       m.dirty = false;
       m.sides.forEach((s, i) => {
         const pl = s.pl !== undefined ? this.w.players.get(s.pl) : undefined;
-        if (pl) pl.send({ t: 'table', v: this.view(m, i) } satisfies S2C);
+        if (pl) pl.send({ t: 'table', v: barView(this.w, m, i) } satisfies S2C);
       });
     }
   }
-
-  private view(m: BarMatch, you: number): TableView {
-    const spec: TableSpec = m.spec;
-    const names: [string, string] = [m.sides[0]?.name ?? '', m.sides[1]?.name ?? 'Waiting…'];
-    const id = m.sides[you]?.pl, viewer = id === undefined ? undefined : this.w.players.get(id);
-    return {
-      id: m.spot.id, name: m.spot.name, game: spec.game, stakes: spec.stakes, chips: 0, log: m.log.slice(-30),
-      bar: {
-        names, you, stake: m.stake, pot: m.pot, waiting: m.waiting, busy: this.w.time < m.busyUntil, over: m.over, winner: m.winner,
-        turn: Math.max(0, turnOf(m)), said: saidOf(m), wins: m.wins,
-        ...(m.game === 'pool' ? { variant: POOL_RULES[m.variant].name } : {}),
-        ...(viewer ? { knack: knack(viewer, m.game) } : {}),
-      },
-      ...(m.pool ? { pool: poolView(m) } : {}),
-      ...(m.darts ? { darts: dartsView(m) } : {}),
-      ...(m.shuffle ? { shuffle: shuffleView(m) } : {}),
-    };
-  }
-}
-
-/** Money out of your pocket, then the bank. */
-function take(pl: Player, amount: number): void {
-  const fromCash = Math.min(pl.cash, amount);
-  pl.cash -= fromCash;
-  pl.bank -= amount - fromCash;
 }
 
 export type { BarSide };

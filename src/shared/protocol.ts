@@ -378,7 +378,10 @@ export interface TableView {
 /** A pool or darts match (server systems/barGames.ts): the two sides (you're `you`), the stake each
  *  put in and the pot; `waiting`: you're alone at it (play a regular, or wait for a challenger);
  *  `busy`: a shot's still rolling or the regular's thinking; `over`: it's won (play again or leave). */
-export interface BarMatchView { names: [string, string]; you: number; stake: number; pot: number; waiting: boolean; busy: boolean; over: boolean; winner: number; turn: number; said: string; wins: [number, number]; variant?: string;
+/** A bar game at a table: the sides (two, or at darts one to six), who's up, the stake and the pot.
+ *  `host`: you sat down first and start the game (darts); `practice`: on your own, for nothing. */
+export interface BarMatchView { names: string[]; you: number; stake: number; pot: number; waiting: boolean; busy: boolean; over: boolean; winner: number; turn: number; said: string; wins: number[]; variant?: string;
+  host?: boolean; practice?: boolean;
   /** Your knack at this game (shared/games/barSkill.ts): level, XP, the cue or darts you play with. */
   knack?: import('./games/barSkill').Knack }
 /** The game (games/poolGames.ts), the balls as [number, x, y] in metres (on the table only); `call`:
@@ -399,9 +402,16 @@ export interface PoolView {
   fouls: [number, number];
   shot: { id: number; before: [number, number, number, number][]; vx: number; vy: number; spin: number; side: number } | null;
 }
-/** What each has left, this turn's darts [x mm, y mm (up the board), label], the score the turn
- *  started on. A throw sends where you let go, in mm. */
-export interface DartsView { left: [number, number]; darts: [number, number, string][]; from: number; bust?: boolean }
+/** The game at the board (games/dartsGame.ts): its mode and name (with its rules), the round, what
+ *  everyone's aiming at this round (if it's the same for all), each player's line on the scoreboard
+ *  (cricket: their marks on 20 down to 15 and the bull), this turn's darts [x mm, y mm (up the board),
+ *  label], where the thrower would aim [number, 1/2/3]; practice: one player, no money. A throw sends
+ *  where you let go, in mm. */
+export interface DartsView {
+  mode: string; name: string; round: number; target: string;
+  players: { score: string; note?: string; out?: boolean; marks?: number[] }[];
+  darts: [number, number, string][]; aim: [number, number]; bust?: boolean; practice?: boolean;
+}
 /** Shuffleboard (games/shuffleRules.ts): the weights on the board as [n, x, y] in metres (n 0..3 the
  *  first side's), the score, who threw first this frame, weights thrown in it (8: the frame's done and
  *  scored, the board still showing). `slide`: the last throw, to replay from `before` ([n, x, y]:

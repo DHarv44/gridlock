@@ -8,7 +8,8 @@
 // darts knack (games/barSkill.ts). Whose throw it is: tagged, bannered, your board framed. Millimetres,
 // the bull at (0, 0), +y up the board (games/darts.ts).
 import { dartsCalm, dartsMeter, dartsSway, METER_BEST, METER_MM } from '../../shared/games/barSkill';
-import { BOARD, aimFor, shownAgain, target } from '../../shared/games/darts';
+import { BOARD, aimFor, shownAgain } from '../../shared/games/darts';
+import { drawScores } from './dartsScore';
 import type { BarMatchView, DartsView } from '../../shared/protocol';
 import { barSound, barSoundsReady } from './barSound';
 import { drawFace } from './dartsBoard';
@@ -34,8 +35,8 @@ export const dartsUi = {
   /** The power meter running since then (the left button, or Throw, held). */
   meter: null as { at: number } | null,
   v: null as DartsView | null, bar: null as BarMatchView | null, send: null as TableSend | null,
-  /** The score the aim was picked for (a new turn picks again). */
-  for: -1,
+  /** The turn the aim was picked for (a new turn picks again). */
+  for: '',
   /** This turn's darts as last seen (null: not seen yet), how many have landed on the board here, the
    *  ones still to land (each with its thud, a big one replayed first), a replay running. */
   prev: null as [number, number, string][] | null, down: 0, queue: [] as [number, number, string][], playing: false,
@@ -67,9 +68,9 @@ function land(c: HTMLCanvasElement): void {
 export function dartsSync(v: DartsView | undefined, bar: BarMatchView, send: TableSend): void {
   dartsUi.v = v ?? null; dartsUi.bar = bar; dartsUi.send = send;
   arrivals(v?.darts ?? []);
-  const left = v ? v.left[bar.you] : -1;
-  // A fresh turn of yours: aim where the board's best for what you've left.
-  if (v && bar.turn === bar.you && left !== dartsUi.for && !dartsUi.holding) { const t = target(left); dartsUi.aim = aimFor(t.n, t.mult); dartsUi.for = left; }
+  // A fresh turn of yours: aim where the game says is best now.
+  const key = v ? `${v.round}:${bar.turn}:${v.players.map((p) => p.score).join(',')}` : '';
+  if (v && bar.turn === bar.you && !v.darts.length && key !== dartsUi.for && !dartsUi.holding) { dartsUi.aim = aimFor(v.aim[0], v.aim[1]); dartsUi.for = key; }
   start();
 }
 
@@ -183,31 +184,22 @@ function draw(c: HTMLCanvasElement): void {
   const b = dartsUi.bar, w = c.width / dpr;
   if (!b) return;
   turn(g, w, c.height / dpr, b);
+  // The scoreboard in the space left of the board.
+  const room = (ox - (BOARD + 15) * s) / dpr - 30;
+  drawScores(g, 16, 18, Math.max(120, Math.min(240, room)), b, dartsUi.v);
   g.textAlign = 'center'; g.textBaseline = 'top'; g.font = '13px system-ui, sans-serif'; g.fillStyle = 'rgba(255,255,255,0.9)';
   const down = landed(), darts = down.map((d) => d[2]).join('  ');
   const all = dartsUi.v?.darts.length ?? 0;
-  g.fillText(b.waiting ? 'Waiting for a challenger' : down.length < all ? darts : darts && all < 3 && !dartsUi.v!.bust ? darts : b.said, w / 2, 9);
+  g.fillText(b.waiting ? '' : down.length < all ? darts : darts && all < 3 && !dartsUi.v!.bust ? darts : b.said, w / 2, 9);
   meter(g, w, c.height / dpr, b);
 }
 
-/** Whose throw it is, plain to see: the thrower's name tagged in yellow over their score, a banner
- *  under the top line, and the board framed in yellow while it's yours. */
+/** Whose throw it is, plain to see: a banner under the top line (the thrower's row on the scoreboard
+ *  tagged too), and the board framed in yellow while it's yours. */
 function turn(g: CanvasRenderingContext2D, w: number, h: number, b: BarMatchView): void {
   const live = !b.waiting && !b.over, mine = live && b.turn === b.you;
   if (mine) { g.strokeStyle = 'rgba(255,211,79,0.85)'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, w - 3, h - 3); }
   g.textBaseline = 'top';
-  [0, 1].forEach((i) => {
-    const up = live && b.turn === i, x = i ? w - 12 : 12;
-    const name = `${b.names[i]}${b.wins[0] + b.wins[1] ? ` · ${b.wins[i]}` : ''}`;
-    g.textAlign = i ? 'right' : 'left'; g.font = '600 14px system-ui, sans-serif';
-    if (up) {
-      const tw = g.measureText(name).width;
-      g.fillStyle = '#ffd34f'; g.beginPath(); g.roundRect(i ? x - tw - 8 : x - 4, 4, tw + 12, 21, 4); g.fill();
-      g.fillStyle = '#1a1408';
-    } else g.fillStyle = 'rgba(255,255,255,0.6)';
-    g.fillText(name, i ? x - 2 : x + 2, 8);
-    if (dartsUi.v) { g.font = '700 22px system-ui, sans-serif'; g.fillStyle = up ? '#ffd34f' : 'rgba(255,255,255,0.6)'; g.fillText(String(dartsUi.v.left[i]), x, 30); }
-  });
   if (!live) return;
   const thrown = Math.min(3, (dartsUi.v?.darts.length ?? 0) + 1);
   g.textAlign = 'center'; g.font = '700 17px system-ui, sans-serif';
