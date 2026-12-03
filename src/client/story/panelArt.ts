@@ -42,6 +42,22 @@ const ART: Record<string, string> = {
   box: `<path d="M70 110 L180 70 L290 110 L290 230 L180 270 L70 230 Z" fill="#c89a5b" ${INK}/>
     <path d="M70 110 L180 150 L290 110 M180 150 L180 270" fill="none" ${INK}/>
     <path d="M125 90 L235 130" stroke="currentColor" stroke-width="16"/>`,
+  /** A microwave on a counter, a queue of mugs waiting beside it. */
+  microwave: `<rect x="20" y="214" width="320" height="20" fill="#8a7a5a" ${INK}/>
+    <rect x="70" y="96" width="190" height="118" rx="8" fill="#e6e2d8" ${INK}/>
+    <rect x="86" y="112" width="122" height="86" rx="4" fill="#2a2e35" ${INK}/>
+    <rect x="100" y="150" width="70" height="30" rx="4" fill="currentColor" opacity="0.55"/>
+    <rect x="222" y="114" width="26" height="14" fill="#6fe08a"/>
+    ${[0, 1, 2].map((k) => `<circle cx="235" cy="${150 + k * 18}" r="5" fill="#545a63"/>`).join('')}
+    <rect x="276" y="182" width="24" height="32" rx="3" fill="#fbf8ef" ${INK}/>
+    <rect x="306" y="182" width="24" height="32" rx="3" fill="currentColor" ${INK}/>
+    <rect x="28" y="182" width="24" height="32" rx="3" fill="#3d7fb8" ${INK}/>`,
+  /** A notice pinned on a wall (the panel's text is what it says). */
+  poster: `<rect x="0" y="0" width="360" height="280" fill="#c8ccd2" opacity="0.25"/>
+    <rect x="70" y="24" width="220" height="236" fill="#fbf8ef" ${INK} transform="rotate(-3 180 142)"/>
+    <rect x="70" y="24" width="220" height="44" fill="currentColor" transform="rotate(-3 180 142)"/>
+    <circle cx="180" cy="36" r="8" fill="#e8433a" ${INK}/>
+    <path d="M150 208 L150 238 Q180 252 210 238 L210 208 Z" fill="#bfe3f5" ${INK}/>`,
 };
 
 /** A panel's drawing as SVG (an empty frame when it has none, or its name's unknown). */

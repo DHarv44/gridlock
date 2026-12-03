@@ -12,17 +12,22 @@ import { doorstep, homes } from '../../systems/deliveryRounds';
 import type { Ped } from '../../entities';
 import type { World } from '../../world';
 import { bubbles, type Run, runVehicle, spotOf } from '../run';
+import { putCast } from './cast';
+import { startClock, stopClock } from './meter';
 import type { Verb } from './index';
 
 type Step = Extract<StoryStep, { do: 'deliver' }>;
 type Point = { x: number; y: number };
 /** A drop: the door the box goes to (upstairs: in the corridor outside an office or flat, on its
- *  floor's strip), and where on the street to park for it. `floor` 0: a house. */
-interface Drop { door: Point; street: Point; upstairs: boolean; floor: number; what: string }
+ *  floor's strip), and where on the street to park for it. `floor` 0: a house. A signature drop:
+ *  how long (s) the customer takes to come to the door. */
+interface Drop { door: Point; street: Point; upstairs: boolean; floor: number; what: string; wait?: number }
 
 /** Parked this close to the door (m) counts as there; this close to the van's back you take a box,
  *  this close to the door you hand it over (a house's step; an office's or flat's doorway). */
 const PARKED = 32, TAKE = 2.6, HAND = 1.8, HAND_UP = 2.4;
+/** Waiting for a signature: this close to the door (m) counts as still there. */
+const WAIT = 5;
 
 const doorsOf = new WeakMap<City, Point[]>();
 const doors = (city: City): Point[] => {
@@ -54,14 +59,16 @@ function plan(w: World, from: Point, n: number, upstairs: number, mixed: boolean
   route: for (let k = 0; k < n; k++) {
     const [lo, hi] = k === 0 ? first : NEXT;
     const fresh = (p: Point) => !out.some((d) => far(d.street, p) < APART);
-    for (let tries = 0; flats.has(k) && tries < 4; tries++) {
-      // (findIndoors falls back to anywhere in the city: too far is a house instead.)
-      const ind = findIndoors(w, at.x, at.y, lo, hi, true);
+    for (let tries = 0; flats.has(k) && tries < 6; tries++) {
+      // (findIndoors falls back to anywhere in the city: too far, a wider ring, twice each; then a
+      // house instead.)
+      const reach = hi * (1 + Math.floor(tries / 2));
+      const ind = findIndoors(w, at.x, at.y, lo, reach, true);
       const street = ind && { x: ind.building.place.x, y: ind.building.place.y };
       // The doorway of the office or flat it picked (the one nearest its spot by the furniture).
       const doors = ind?.building.floors.find((f) => f.f === ind.floor)?.doors ?? [];
       const door = ind && doors.reduce<Point | null>((b, d) => (!b || far(d, ind.spot) < far(b, ind.spot) ? d : b), null);
-      if (ind && street && door && fresh(street) && far(at, street) <= hi * 1.5) {
+      if (ind && street && door && fresh(street) && far(at, street) <= reach * 1.5) {
         out.push({ door: { x: door.x, y: door.y }, street, upstairs: true, floor: ind.floor, what: ind.building.layout === 'tower' ? 'office' : 'flat' });
         at = street;
         continue route;
@@ -114,10 +121,20 @@ export const deliver: Verb<Step> = {
     const drops = from ? plan(w, from, Math.max(1, countOf(w, step.drops)), countOf(w, step.upstairs), !!step.shuffle) : [];
     if (!drops.length) { run.failed = 'Nowhere to deliver to.'; return; }
     const arrive = order(w, step.arrive, step.shuffle), say = order(w, step.say, step.shuffle);
-    Object.assign(run.s, { drops, i: 0, phase: 'drive', carrier: 0, arrived: [], arrive, say });
+    // Signature drops: any of them, each customer's wait picked now (the clock allows for it).
+    const signs = Math.min(drops.length, countOf(w, step.sign?.drops));
+    for (let k = 0; k < 64 && drops.filter((d) => d.wait).length < signs; k++) {
+      const d = drops[w.rng.int(0, drops.length - 1)];
+      d.wait ||= Math.max(1, countOf(w, step.sign!.wait));
+    }
+    if (step.clock) {
+      const c = step.clock, km = drops.reduce((t, d, i) => t + Math.hypot(d.street.x - (i ? drops[i - 1].street : from!).x, d.street.y - (i ? drops[i - 1].street : from!).y), 0) / 1000;
+      startClock(w, run, Math.round(c.s + (c.perDrop ?? 0) * drops.length + (c.perKm ?? 0) * km + drops.reduce((t, d) => t + (d.wait ?? 0), 0)), c.dock);
+    }
+    Object.assign(run.s, { drops, i: 0, phase: 'drive', carrier: 0, arrived: [], arrive, say, signed: 0, until: 0 });
   },
   tick(w, run, step) {
-    const s = run.s as { drops: Drop[]; i: number; phase: 'drive' | 'take' | 'carry'; carrier: number; arrived: number[]; arrive?: StoryLine[][]; say?: StoryLine[][] };
+    const s = run.s as { drops: Drop[]; i: number; phase: 'drive' | 'take' | 'carry' | 'sign'; carrier: number; arrived: number[]; arrive?: StoryLine[][]; say?: StoryLine[][]; signed: number; until: number };
     const v = runVehicle(w, run, step.vehicle);
     if (!v || v.wrecked) { run.failed = 'The van was wrecked.'; return 'run'; }
     const drop = s.drops[s.i];
@@ -151,12 +168,30 @@ export const deliver: Verb<Step> = {
       s.phase = 'take';
       return 'run';
     }
-    run.objective = carryLine(drop, floorOf(who.body.x));
     run.point = drop.door;
-    if (!near(who, drop.door, drop.upstairs ? HAND_UP : HAND)) return 'run';
+    let said = s.say?.[s.i];
+    if (s.phase === 'sign') {
+      // Waiting at the door with the box for the customer to come down; wandered off: carry it back.
+      run.objective = 'Wait for the customer to sign for it';
+      if (!near(who, drop.door, WAIT)) { s.phase = 'carry'; return 'run'; }
+      if (w.time < s.until) return 'run';
+      const sign = step.sign!, k = s.signed++;
+      if (sign.who.length) putCast(w, run, sign.who[k % sign.who.length], drop.door.x, drop.door.y, 1.2);
+      said = sign.lines?.[k % sign.lines.length] ?? said;
+    } else {
+      run.objective = carryLine(drop, floorOf(who.body.x));
+      if (!near(who, drop.door, drop.upstairs ? HAND_UP : HAND)) return 'run';
+      if (drop.wait && step.sign) {
+        s.phase = 'sign';
+        if (!s.until) s.until = w.time + drop.wait;
+        return 'run';
+      }
+    }
     who.carrying = false;
-    lines(w, run, s.say?.[s.i]);
-    s.i++; s.phase = 'drive'; s.carrier = 0;
-    return s.i >= s.drops.length ? 'done' : 'run';
+    lines(w, run, said);
+    s.i++; s.phase = 'drive'; s.carrier = 0; s.until = 0;
+    if (s.i < s.drops.length) return 'run';
+    if (step.clock) stopClock(w, run);
+    return 'done';
   },
 };

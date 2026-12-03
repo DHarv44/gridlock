@@ -6,6 +6,7 @@ import type { Run } from '../run';
 import { board, dismiss, spawn, vehicle } from './cast';
 import { deliver } from './deliver';
 import { go } from './go';
+import { clock, meter } from './meter';
 import { panels, say, scene, text, wait } from './talk';
 
 export type Outcome = 'run' | 'done';
@@ -17,8 +18,15 @@ export interface Verb<S extends StoryStep = StoryStep> {
 
 type ByKind = { [K in StoryStep['do']]: Verb<Extract<StoryStep, { do: K }>> };
 
-export const VERBS: ByKind = { panels, scene, say, text, wait, spawn, vehicle, board, dismiss, go, deliver };
+export const VERBS: ByKind = { panels, scene, say, text, wait, spawn, vehicle, board, dismiss, go, deliver, clock, meter };
 
-/** Starts / ticks a step with its verb. */
-export const startStep = (w: World, run: Run, step: StoryStep): void => (VERBS[step.do] as Verb).start(w, run, step);
-export const tickStep = (w: World, run: Run, step: StoryStep): Outcome => (VERBS[step.do] as Verb).tick(w, run, step);
+/** A step's `if` holds: the var it names is set (or, "!name", isn't). No `if`: always. */
+export function holds(run: Run, step: StoryStep): boolean {
+  if (!step.if) return true;
+  const not = step.if.startsWith('!'), v = run.vars[not ? step.if.slice(1) : step.if] ?? 0;
+  return not ? !v : !!v;
+}
+
+/** Starts / ticks a step with its verb (a step whose `if` doesn't hold is passed over). */
+export const startStep = (w: World, run: Run, step: StoryStep): void => { if (holds(run, step)) (VERBS[step.do] as Verb).start(w, run, step); };
+export const tickStep = (w: World, run: Run, step: StoryStep): Outcome => (holds(run, step) ? (VERBS[step.do] as Verb).tick(w, run, step) : 'done');

@@ -4,24 +4,35 @@ import type { StoryStep } from '../../../../shared/story/types';
 import { setTask } from '../../ai/tasks';
 import { seatPed, spawnPed, spawnVehicle, unseatPed } from '../../factory';
 import { VEHICLES } from '../../../../shared/packs';
-import { actorPed, archOf, hostPed, modelOf, parkNear, runVehicle, spotOf, standNear } from '../run';
+import type { Ped } from '../../entities';
+import type { World } from '../../world';
+import { actorPed, archOf, hostPed, modelOf, parkNear, type Run, runVehicle, spotOf, standNear } from '../run';
 import type { Verb } from './index';
 
 type Step<K extends StoryStep['do']> = Extract<StoryStep, { do: K }>;
 
+/** Puts cast member `id` standing within `near` m of a point, facing it (one already out is let go
+ *  first: the same part played again somewhere else). */
+export function putCast(w: World, run: Run, id: string, x: number, y: number, near: number): Ped | null {
+  const cast = run.mission.cast[id];
+  if (!cast) return null;
+  const was = actorPed(w, run, id);
+  if (was && !was.dead) { was.persistent = false; if (!was.vehicle) setTask(was, 'wander'); }
+  const s = standNear(w, x, y, near);
+  const p = spawnPed(w, archOf(cast.arch), s.x, s.y, s.angle);
+  p.persistent = true;
+  p.npcName = cast.name;
+  p.ai!.post = { x: s.x, y: s.y, angle: s.angle };
+  setTask(p, 'stand');
+  run.actors.set(id, p.id);
+  run.spawned.push(p.id);
+  return p;
+}
+
 export const spawn: Verb<Step<'spawn'>> = {
   start(w, run, step) {
-    const cast = run.mission.cast[step.actor];
     const at = spotOf(w, run.host, step.at, run);
-    if (!cast || !at) { run.failed = `Nobody to play ${step.actor}.`; return; }
-    const s = standNear(w, at.x, at.y, step.near ?? 6);
-    const p = spawnPed(w, archOf(cast.arch), s.x, s.y, s.angle);
-    p.persistent = true;
-    p.npcName = cast.name;
-    p.ai!.post = { x: s.x, y: s.y, angle: s.angle };
-    setTask(p, 'stand');
-    run.actors.set(step.actor, p.id);
-    run.spawned.push(p.id);
+    if (!at || !putCast(w, run, step.actor, at.x, at.y, step.near ?? 6)) run.failed = `Nobody to play ${step.actor}.`;
   },
   tick: () => 'done',
 };

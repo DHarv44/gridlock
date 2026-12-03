@@ -2,9 +2,10 @@
 // what that step keeps, who and what it spawned, and what the player's told to do now.
 import { PEDS, PROPERTIES, SERVICES, VEHICLES, type VehicleSpec } from '../../../shared/packs';
 import { parkingFits } from '../ai/parking';
+import { buildingAt } from '../ai/doors';
 import { laneOf } from '../ai/route';
 import type { StoryBubble } from '../../../shared/protocol';
-import type { SpotRef, StoryLine, StoryMission } from '../../../shared/story/types';
+import type { SpotRef, StoryLine, StoryMission, StoryStep } from '../../../shared/story/types';
 import type { Ped, Player, Vehicle } from '../entities';
 import { findSpot, type Spot } from '../missions/helpers';
 import type { World } from '../world';
@@ -30,7 +31,18 @@ export interface Run {
   failed?: string;
   /** What was last sent for the job panel. */
   sent: string;
+  /** What the run's kept (seconds late, seconds off task): steps' `if`, and "{name}" in lines. */
+  vars: Record<string, number>;
+  /** A clock on it (verbs/meter.ts): when it runs out (world s), and $ docked a minute over. */
+  clock: { ends: number; dock: number } | null;
+  /** Needs on the HUD that fill as you drive (verbs/meter.ts). */
+  meters: Meter[];
+  /** $ off the pay (late, time off task). */
+  docked: number;
 }
+
+/** A need being kept (story step `meter`): how full (0–1), and whether its warning's been said. */
+export interface Meter { id: string; label: string; v: number; warned: boolean; step: Extract<StoryStep, { do: 'meter' }> }
 
 export const hostPed = (w: World, run: Run): Ped | undefined => w.peds.get(run.host.pid);
 export const actorPed = (w: World, run: Run, id: string): Ped | undefined => { const n = run.actors.get(id); return n ? w.peds.get(n) : undefined; };
@@ -107,11 +119,26 @@ export function parkNear(w: World, spec: VehicleSpec, x: number, y: number): Spo
 
 /** Lines as bubbles: who's named and where each hangs (over a cast member, or beside you). */
 export function bubbles(w: World, run: Run, lines: StoryLine[]): StoryBubble[] {
-  return lines.map(([who, text]) => {
+  return lines.map(([who, said]) => {
+    const text = said.replace(/\{(\w+)\}/g, (_, k: string) => span(run.vars[k] ?? 0));
     if (who === 'you') return ['', text, 0, ''];
     const cast = run.mission.cast[who];
     return [cast?.name ?? who, text, run.actors.get(who) ?? 0, cast?.color ?? '#5a6470'];
   });
+}
+
+/** A var said as a time: "40 seconds", "1 minute", "4 minutes". */
+function span(s: number): string {
+  if (s < 60) { const n = Math.max(1, Math.round(s)); return `${n} second${n === 1 ? '' : 's'}`; }
+  const n = Math.round(s / 60);
+  return `${n} minute${n === 1 ? '' : 's'}`;
+}
+
+/** The pack id of the walk-in place a point is inside (a diner, a gas station's kiosk), if any. */
+export function placeAt(w: World, x: number, y: number): string {
+  const i = buildingAt(w, x, y);
+  if (!i) return '';
+  return (i.property ? PROPERTIES[i.place.spec] : SERVICES[i.place.spec])?.id ?? '';
 }
 
 /** A ped archetype or vehicle by pack id (throws on a typo: the lint catches these first). */

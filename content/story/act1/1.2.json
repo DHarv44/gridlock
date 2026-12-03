@@ -1,0 +1,100 @@
+{
+  "id": "1.2",
+  "title": "Time Off Task",
+  "giver": "Swifty",
+  "color": "#f08a24",
+  "needs": ["1.1"],
+  "start": {
+    "at": "place:swiftbox",
+    "text": { "from": "Swifty", "body": "Good news! You've been selected for a Priority Route. Please report to the depot. Breaks are not included in Priority Routes." }
+  },
+  "cast": {
+    "benny": { "arch": "benny", "name": "Benny Lutes", "color": "#1f2f4f" },
+    "swifty": { "arch": "courier", "name": "Swifty", "color": "#f08a24" },
+    "halvorsen": { "arch": "elder", "name": "Mr. Halvorsen", "color": "#6a7a8a" },
+    "abernathy": { "arch": "elder", "name": "Mrs. Abernathy", "color": "#8a5a7a" }
+  },
+  "steps": [
+    { "do": "panels", "panels": [
+      { "art": "microwave", "caption": "The Swiftbox break room. 5:58 a.m.", "text": "One microwave.\nForty valued family members." },
+      { "art": "poster", "text": "HYDRATE ON\nYOUR OWN TIME" },
+      { "art": "badge", "caption": "Benny's new badge.", "text": "BENNY LUTES" }
+    ] },
+    { "do": "spawn", "actor": "benny", "at": "place:swiftbox", "near": 6 },
+    { "do": "vehicle", "id": "van", "model": "swiftbox_van", "at": "place:swiftbox" },
+    { "do": "scene", "focus": "actor:benny", "zoom": 1.6, "lines": [
+      ["benny", "Morning. Don't use the microwave.\nSomebody's been doing fish in it since Tuesday."],
+      ["you", "Your badge says Benny Lutes now."],
+      ["benny", "Typo. They spelled it right this time. That's the typo."],
+      ["swifty", "Good morning, family! You've got a Priority Route!\nEight drops. Two need a signature."],
+      ["benny", "Eight. In midtown. Before lunch."],
+      ["swifty", "Bathroom breaks are tracked for your wellness!\nEvery second inside a business is time off task."],
+      ["benny", "Go now. Before we leave. That's my advice.\nThat's all my advice, actually."]
+    ] },
+    { "do": "board", "vehicle": "van", "riders": ["benny"], "objective": "Get in the Swiftbox van" },
+    { "do": "meter", "id": "offtask", "label": "Bathroom", "fill": 170, "empty": ["gas", "diner", "corner_store"], "rest": 8, "dock": 30,
+      "warn": [
+        ["benny", "You're doing the leg thing."],
+        ["benny", "Bottle's under the seat. Don't ask whose.\nOr stop somewhere. Gas station, diner. Clock's running either way."]
+      ],
+      "full": [
+        ["you", "I'm using the bottle."],
+        ["benny", "I'm looking out the window.\nI'm going to look out this window forever."],
+        ["swifty", "Unusual cab activity detected! Thank you for staying on task!"]
+      ] },
+    { "do": "say", "lines": [
+      ["swifty", "Your Swifty Standard starts now! You've got this, family!"],
+      ["benny", "That clock. Every second over, they dock you. Every second in a bathroom, they dock you.\nWelcome to Priority."]
+    ] },
+    { "do": "deliver", "vehicle": "van", "from": "place:swiftbox", "drops": 8, "upstairs": [1, 2], "shuffle": true,
+      "clock": { "s": 60, "perDrop": 28, "perKm": 85, "dock": 10 },
+      "sign": { "drops": 2, "wait": [14, 22], "who": ["halvorsen", "abernathy"], "lines": [
+        [
+          ["halvorsen", "Sorry. The stairs. I've got a hip."],
+          ["halvorsen", "Now. Where do I sign? Here? Is this the line?\nIs this the line? There are two lines."],
+          ["you", "Either line."],
+          ["swifty", "Signature received! You spent a long time at this door. Noted."]
+        ],
+        [
+          ["abernathy", "Who is it?"],
+          ["you", "Swiftbox. Signature required."],
+          ["abernathy", "I didn't order anything."],
+          ["abernathy", "...Oh. That. Yes. Don't look at it."],
+          ["swifty", "Signature received! Customer satisfaction: unclear."]
+        ]
+      ] },
+      "say": [
+        [["swifty", "Delivered! You are ahead of your Swifty Standard. We've raised it."]],
+        [["benny", "Faster. I can feel the app getting disappointed."]],
+        [["swifty", "Delivered! Remember: every parcel is a promise."], ["benny", "It's a toaster."]],
+        [["swifty", "Delivered! The customer has rated the box. Two stars."]],
+        [["you", "Nobody's home."], ["swifty", "Delivered! Left in a safe place."], ["benny", "It's on a bin."]],
+        [["benny", "Halfway, maybe. I stopped counting. Counting's how they get you."]],
+        [["swifty", "Delivered! Hydration is a privilege, not a right."]],
+        [["swifty", "Delivered! Doorstep photo uploaded. You blinked."]]
+      ] },
+    { "do": "meter", "id": "offtask", "stop": true },
+    { "do": "go", "to": "place:swiftbox", "driving": true, "radius": 30, "objective": "Take the van back to the depot" },
+    { "do": "say", "if": "late", "lines": [
+      ["swifty", "Route complete! You finished {late} behind your Swifty Standard.\nThis has been reflected in your pay."]
+    ] },
+    { "do": "say", "if": "!late", "lines": [
+      ["swifty", "Route complete! You beat your Swifty Standard!\nYour Swifty Standard has been raised."]
+    ] },
+    { "do": "say", "if": "offtask", "lines": [
+      ["swifty", "We noticed {offtask} of time off task.\nWe're not angry. We're just noting it."],
+      ["benny", "They're angry."]
+    ] },
+    { "do": "say", "if": "!offtask", "lines": [
+      ["swifty", "Zero time off task! Your bladder has been named\nValued Family Member of the Week."],
+      ["benny", "Don't tell me how. I don't want to know how."]
+    ] },
+    { "do": "wait", "s": 9 },
+    { "do": "say", "lines": [
+      ["benny", "Same time tomorrow. Bring your own bottle."]
+    ] },
+    { "do": "wait", "s": 4 },
+    { "do": "dismiss", "actors": ["benny"] }
+  ],
+  "pay": 180
+}

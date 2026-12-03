@@ -85,10 +85,24 @@ mission needs something no verb does, and then every later mission gets it too.
 | `go` | get to a spot, on foot or `driving` and stopped | you there |
 | `deliver` | a route of `drops` homes (`upstairs` of them in a flat; either a number or `[least, most]`), picked at random from all the city's homes so no two routes match: park, take the box from the back, carry it to the door; `arrive` / `say` lines per drop, in order (flats last), or `shuffle`: lines drawn at random and flats anywhere | the last box at its door |
 | `dismiss` | cast members go about their business | nothing |
+| `clock` | a clock on the rest of the run (`s`; `dock` $ a minute over); `stop` keeps how late as the var `late` | nothing |
+| `meter` | a need on the job panel (`label`) that fills as you drive (`fill` s), empties inside `empty` places (`rest` s), each second in there kept as the var `id` and docked (`dock` $ a minute); `warn` / `full` lines; `stop` | nothing |
+
+`deliver` also takes `clock` (the route against the clock: `s` + `perDrop` + `perKm` + the
+signature waits, so a long route isn't an unfair one; late is the var `late`, `dock` $ a minute) and
+`sign` (`drops` where the customer takes `wait` s to come down; `who`: the cast member who does,
+in turn; `lines`: what's said then).
 
 `objective` (on `board`, `go`) is the line in the job panel. Steps with no objective clear it.
 
-Panel art names: `phone`, `clock`, `confetti`, `screen`, `badge`, `box`. Each is a generic drawing in
+Any step takes `if`: only when the run's var is set (`"late"`), or isn't (`"!offtask"`). Lines can
+say a var as a time: `"We noticed {offtask} of time off task."` reads "4 minutes". Docked $ comes
+off the mission's pay when it's passed.
+
+A repeat job's marker gives way to a story mission's at the same spot (the shift, while 1.2–1.6
+are next at the depot).
+
+Panel art names: `phone`, `clock`, `confetti`, `screen`, `badge`, `box`, `microwave`, `poster`. Each is a generic drawing in
 the mission's colour; the caption and text say what it's about. New drawings go in `panelArt.ts`.
 
 ## Making the next one: the loop

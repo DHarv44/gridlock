@@ -23,9 +23,22 @@ export interface StoryPanel { art?: string; caption?: string; text?: string }
  *  and their colour. */
 export interface StoryActor { arch: string; name: string; color?: string }
 
+/** Signature drops on a route: `drops` of them (anywhere on it), where the customer takes `wait`
+ *  seconds to come down; you stand at the door with the box until they do. `who`: the cast member
+ *  who comes to each door (in turn, round again), `lines`: what's said when each does. */
+export interface StorySign { drops: Count; wait: Count; who: string[]; lines?: StoryLine[][] }
+
+/** A route against the clock: `s` seconds, plus `perDrop` a drop, `perKm` a km of the route (from
+ *  the start, through every drop) and each signature's wait, so a long route isn't an unfair one.
+ *  Over it: the var `late` (seconds), and `dock` $ off the pay a minute late. */
+export interface RouteClock { s: number; perDrop?: number; perKm?: number; dock?: number }
+
 /** A step: `do` names the verb, the rest is its own. `objective` (where a verb takes one) is the line
- *  under the radar while it runs. */
-export type StoryStep =
+ *  under the radar while it runs. `if`: only when the run's var of that name (see `clock`, `meter`)
+ *  is set (not zero); `"!late"`: only when it isn't. */
+export type StoryStep = StepKind & { if?: string };
+
+type StepKind =
   /** Comic panels, full screen; moves on when everyone has read them. */
   | { do: 'panels'; panels: StoryPanel[] }
   /** A cutscene: letterbox bars, the camera on `focus` (pushed in by `zoom`), the lines as bubbles
@@ -49,7 +62,17 @@ export type StoryStep =
    *  flats, so no two routes are alike; each: park near the door, take a box out of the back, carry
    *  it to the door. `arrive` lines play on pulling up at each drop, `say` lines when each is done
    *  (one exchange per drop, in order; `shuffle`: drawn at random instead, each once). */
-  | { do: 'deliver'; vehicle: string; from: SpotRef; drops: Count; upstairs?: Count; arrive?: StoryLine[][]; say?: StoryLine[][]; shuffle?: boolean }
+  | { do: 'deliver'; vehicle: string; from: SpotRef; drops: Count; upstairs?: Count; arrive?: StoryLine[][]; say?: StoryLine[][]; shuffle?: boolean; sign?: StorySign; clock?: RouteClock }
+  /** A clock on what's left of the run: the job panel counts `s` seconds down, then how far over;
+   *  `dock`: $ off the pay a minute over. `stop`: stops it and keeps how late it ran as the var
+   *  `late` (seconds). */
+  | { do: 'clock'; s?: number; dock?: number; stop?: boolean }
+  /** A need, a bar named `label` on the job panel, that fills as you drive (full after `fill` s at
+   *  the wheel). Standing inside one of the `empty` places (pack ids) empties it in `rest` s, but
+   *  each second in there is kept as the var `id` (seconds) and docks `dock` $ a minute. `warn`
+   *  lines once it's nearly full; `full` lines when it fills, and it starts over. `stop`: it's
+   *  taken off. Lines can say a var: "{id}" reads as a time ("4 minutes"). */
+  | { do: 'meter'; id: string; label?: string; fill?: number; empty?: string[]; rest?: number; dock?: number; warn?: StoryLine[]; full?: StoryLine[]; stop?: boolean }
   /** Wait this many seconds. */
   | { do: 'wait'; s: number }
   /** Cast members go about their business (and are let go); `all`: everyone the mission spawned. */

@@ -17,6 +17,10 @@ export class MissionHud {
   private title: HTMLElement;
   private objective: HTMLElement;
   private meta: HTMLElement;
+  /** A story mission's need (MissionInfo.meter): its name and a bar. */
+  private need: HTMLElement;
+  private needName: HTMLElement;
+  private needFill: HTMLElement;
   private banner: HTMLElement;
   private respect: HTMLElement;
   private bars: HTMLElement[] = [];
@@ -31,6 +35,10 @@ export class MissionHud {
     this.title = el('div', 'hm-title', this.panel);
     this.objective = el('div', 'hm-obj', this.panel);
     this.meta = el('div', 'hm-meta', this.panel);
+    this.need = el('div', 'hm-need', this.panel);
+    this.needName = el('span', '', this.need);
+    this.needFill = el('i', '', el('b', '', this.need));
+    this.need.hidden = true;
     this.panel.hidden = true;
     this.banner = el('div', 'hud-banner', root);
     this.banner.hidden = true;
@@ -61,6 +69,12 @@ export class MissionHud {
       this.title.textContent = `${m.who ?? (g ? g.name : 'Kill Frenzy')} · ${m.title}`;
       this.title.style.color = m.color ?? g?.color ?? '#ff5a4f';
       this.objective.textContent = m.objective;
+      this.need.hidden = !m.meter;
+      if (m.meter) {
+        this.needName.textContent = m.meter[0];
+        this.needFill.style.width = `${Math.round(m.meter[1] * 100)}%`;
+        this.need.classList.toggle('urgent', m.meter[1] >= 0.8);
+      }
       // Gang work is briefed by its caller on the phone (hud/talk.ts); a kill-frenzy crate has no
       // one to say it, so its brief shows here.
       if (started && !g && m.brief) this.flash(m.brief, 'brief', 6000);
@@ -79,11 +93,14 @@ export class MissionHud {
   /** Per-frame: timer, progress, respect, mode score. */
   update(serverNow: number, respect: number[], me: PlayerInfo | undefined, players: PlayerInfo[] = []): void {
     if (this.mission) {
-      const left = this.mission.ends ? Math.max(0, Math.ceil((this.mission.ends - serverNow) / 1000)) : -1;
-      const time = left >= 0 ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : '';
-      const text = [time, this.mission.progress ?? ''].filter(Boolean).join(' · ');
+      const m = this.mission, rest = m.ends ? (m.ends - serverNow) / 1000 : NaN;
+      // A story clock runs on past 0: how late you are.
+      const late = !!m.who && rest < 0;
+      const left = late ? Math.floor(-rest) : Number.isNaN(rest) ? -1 : Math.max(0, Math.ceil(rest));
+      const time = late ? `LATE +${clock(left)}` : left >= 0 ? clock(left) : '';
+      const text = [time, m.progress ?? ''].filter(Boolean).join(' · ');
       if (this.meta.textContent !== text) this.meta.textContent = text;
-      this.meta.classList.toggle('urgent', left >= 0 && left <= 10);
+      this.meta.classList.toggle('urgent', late || (left >= 0 && left <= 10));
     }
     respect.forEach((r, i) => {
       const bar = this.bars[i];

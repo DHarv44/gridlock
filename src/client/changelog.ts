@@ -4,6 +4,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 86, date: '2026-12-03', title: 'Story: Time Off Task', items: [
+    'After your first shift, Swifty texts you about a Priority Route: the second story mission, at the Swiftbox depot.',
+    'Eight drops against the app\'s clock. Go over and it counts how late you are, and your pay is docked.',
+    'A bathroom meter fills as you drive. Stop inside a gas station, diner or corner store to empty it, but every second in there is time off task.',
+    'Two drops need a signature: wait at the door with the box until the customer finally comes down.',
+  ] },
   { id: 85, date: '2026-12-03', title: 'Upstairs deliveries you can find', items: [
     'A parcel for an office or a flat goes to its door in the corridor, and it\'s delivered the moment you reach it.',
     'The objective says which floor from the moment you set off, and tells you when you\'re on the wrong one.',

@@ -15,12 +15,15 @@ import type { World } from '../world';
 import { askCrew, bringTo, catchUp, type Ring } from './join';
 import { actorPed, hostPed, type Run, runVehicle, spotName, spotOf } from './run';
 import { startStep, tickStep } from './verbs';
+import { tickMeters } from './verbs/meter';
 
 /** Markers are refreshed every this many ticks; you start one this close on foot (m), or stopped in
  *  a vehicle. */
 const MARK_EVERY = 15, START_FOOT = 2.5, START_CAR = 6;
 /** Moved this far (m) from where you finished a mission before a marker can start another. */
 const LEAVE = 15;
+/** Markers this close (m) are at the same spot. */
+const SHARED = 10;
 
 const passed = (pl: Player, id: string) => pl.met.has(`story:${id}`);
 /** Next in their story: not done (a repeat job: not ended), and the missions before it are. */
@@ -65,7 +68,9 @@ export class Story {
 
   private markers(pl: Player): void {
     const w = this.w, list = pl.mission ? [] : this.open(pl);
-    const at = list.flatMap((m) => { const s = spotOf(w, pl, m.start.at); return s ? [{ m, x: s.x, y: s.y }] : []; });
+    const all = list.flatMap((m) => { const s = spotOf(w, pl, m.start.at); return s ? [{ m, x: s.x, y: s.y }] : []; });
+    // A repeat job gives way where the next of the story stands (the depot's shift, until 1.2 is done).
+    const at = all.filter((a) => !a.m.repeat || !all.some((b) => !b.m.repeat && Math.hypot(a.x - b.x, a.y - b.y) < SHARED));
     const markers: StoryMarker[] = at.map(({ m, x, y }) => [m.id, m.title, m.giver, m.color, Math.round(x * 10) / 10, Math.round(y * 10) / 10]);
     const key = JSON.stringify(markers);
     // The nearest one that summons you (its start texts you) is where you're sent: your objective.
@@ -118,7 +123,7 @@ export class Story {
     if (!mission.repeat) this.live.add(mission.id);
     const run: Run = {
       mission, host: pl, members: [], step: from, s: {}, actors: new Map(), vehicles: new Map(), spawned: [],
-      objective: '', point: null, ack: null, sent: '',
+      objective: '', point: null, ack: null, sent: '', vars: {}, clock: null, meters: [], docked: 0,
     };
     this.enlist(run, pl);
     this.send(run, true);
@@ -174,6 +179,7 @@ export class Story {
       const p = w.peds.get(m.pid);
       if (!p || p.dead || m.mode === Mode.Busted) this.leaveRun(run, m);
     }
+    tickMeters(w, run);
     // Several steps can be done in a tick (putting the cast out, a text): on until one runs.
     for (let n = 0; n < 16 && !run.failed; n++) {
       const step = run.mission.steps[run.step];
@@ -189,11 +195,16 @@ export class Story {
   }
 
   private info(run: Run): MissionInfo {
-    return { title: run.mission.title, giver: '', brief: '', objective: run.objective, ends: 0, who: run.mission.giver, color: run.mission.color };
+    const need = run.meters[0];
+    return {
+      title: run.mission.title, giver: '', brief: '', objective: run.objective, ends: run.clock ? Math.round(run.clock.ends * 1000) : 0,
+      who: run.mission.giver, color: run.mission.color, ...(need ? { meter: [need.label, Math.round(need.v * 50) / 50] as [string, number] } : {}),
+    };
   }
 
   private send(run: Run, force = false): void {
-    const key = run.objective;
+    // Sent again as the objective, the clock or the need (in 2% steps) changes.
+    const key = `${run.objective}|${run.clock?.ends ?? 0}|${Math.round((run.meters[0]?.v ?? -1) * 50)}`;
     if (!force && key === run.sent) return;
     run.sent = key;
     const m = this.info(run);
@@ -222,7 +233,10 @@ export class Story {
         if (m.repeat) { /* a job: nothing to keep */ }
         else if (due(pl, m)) pl.met.add(`story:${m.id}`);
         else if (!passed(pl, m.id)) w.notify('info', 'Paid, but no story credit: do the missions before it first.', pl);
-        if (m.pay) { w.earn(pl, m.pay); w.notify('money', `+$${m.pay.toLocaleString('en-US')} · ${m.title}`, pl); }
+        // Docked for being late or off task (never below nothing).
+        const docked = Math.min(m.pay ?? 0, Math.round(run.docked)), pay = (m.pay ?? 0) - docked;
+        if (pay) w.earn(pl, pay);
+        if (m.pay) w.notify('money', `+$${pay.toLocaleString('en-US')} · ${m.title}${docked ? ` ($${docked} docked)` : ''}`, pl);
         gainXp(w, pl, m.xp ?? RULES.xp.story);
       } else if (why) w.notify('warn', why, pl);
       pl.send({ t: 'mission', m: null, result: ok ? 'passed' : 'failed' } satisfies S2C);

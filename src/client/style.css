@@ -445,6 +445,11 @@ button.danger { background: #8a2420; border-color: #8a2420; }
 .hud-mission .hm-obj { font-size: 19px; margin-top: 3px; }
 .hud-mission .hm-meta { font-size: 16px; color: var(--dim); margin-top: 3px; font-variant-numeric: tabular-nums; }
 .hud-mission .hm-meta.urgent { color: var(--warn); }
+.hud-mission .hm-need { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dim); }
+.hud-mission .hm-need b { flex: 0 0 140px; height: 7px; background: rgba(255,255,255,0.12); border-radius: 2px; overflow: hidden; }
+.hud-mission .hm-need i { display: block; height: 100%; background: #e8c547; transition: width 0.4s linear; }
+.hud-mission .hm-need.urgent { color: var(--warn); }
+.hud-mission .hm-need.urgent i { background: var(--warn); }
 .hud-banner { position: absolute; top: 30%; left: 50%; transform: translateX(-50%); text-align: center; text-shadow: 0 3px 0 #000, 0 0 20px rgba(0,0,0,0.7); max-width: min(720px, 90vw); }
 .hud-banner.brief { font-size: 22px; background: var(--panel); padding: 12px 18px; border-radius: 4px; text-shadow: none; }
 .hud-banner.passed { font-size: 64px; font-weight: 700; color: #6fe08a; letter-spacing: 0.06em; }

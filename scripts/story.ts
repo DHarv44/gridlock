@@ -1,13 +1,17 @@
 // Headless check of the story (docs/MISSIONS.md): every mission's content is sound (lint), and 1.1
 // "Four Minutes" plays through on a real room: the marker at the depot, walking in starts it, the
 // panels and the scene wait for you, Benny rides along, four drops (one upstairs) carried by hand,
-// back to the depot, passed and paid. `npx tsx scripts/story.ts`
-export {};
+// back to the depot, passed and paid; then 1.2 (the clock, the bathroom meter, signatures, docked
+// pay) and the repeat shifts. `npx tsx scripts/story.ts`
+import { rmSync } from 'node:fs';
+// A fresh start every run: a room saved by the last one would have the missions done already.
+rmSync('data-smoke/story', { recursive: true, force: true });
 process.env.GRIDLOCK_DATA = 'data-smoke/story';
 const { Room } = await import('../src/server/room');
 const { PEDS, RULES, STORY, VEHICLES } = await import('../src/shared/packs');
 const { seatPed, unseatPed } = await import('../src/server/game/factory');
 const { VERBS } = await import('../src/server/game/story/verbs');
+const { placeAt } = await import('../src/server/game/story/run');
 const { PANEL_ART } = await import('../src/client/story/panelArt');
 type S2C = import('../src/shared/protocol').S2C;
 
@@ -37,7 +41,12 @@ for (const m of STORY) {
     if (s.do === 'vehicle') { if (!VEHICLES.some((v) => v.id === s.model)) bad.push(`no vehicle "${s.model}"`); spot(s.at); }
     if (s.do === 'board') for (const r of s.riders ?? []) if (!m.cast[r]) bad.push(`rider unknown "${r}"`);
     if (s.do === 'go') spot(s.to);
-    if (s.do === 'deliver') { spot(s.from); for (const l of [...(s.say ?? []), ...(s.arrive ?? [])]) said(l); }
+    if (s.do === 'deliver') {
+      spot(s.from);
+      for (const l of [...(s.say ?? []), ...(s.arrive ?? []), ...(s.sign?.lines ?? [])]) said(l);
+      for (const c of s.sign?.who ?? []) if (!m.cast[c]) bad.push(`signs as unknown "${c}"`);
+    }
+    if (s.do === 'meter') { said(s.warn); said(s.full); }
   }
   check(!bad.length, `${m.id} "${m.title}" lints clean${bad.length ? `: ${bad.join('; ')}` : ''}`);
 }
@@ -53,6 +62,8 @@ const w = room.world;
 const me = w.peds.get(pl.pid)!;
 const tick = (n = 1) => { for (let i = 0; i < n; i++) room.tick(); };
 const last = <T extends S2C['t']>(t: T) => [...got].reverse().find((m) => m.t === t) as Extract<S2C, { t: T }> | undefined;
+/** How the last mission ended (passed / failed). */
+const result = () => (([...got].reverse().find((m) => m.t === 'mission' && m.result)) as Extract<S2C, { t: 'mission' }> | undefined)?.result;
 const put = (x: number, y: number) => { me.body.x = x; me.body.y = y; me.body.vx = me.body.vy = 0; };
 
 tick(20);
@@ -139,7 +150,8 @@ tick(2);
 check(got.some((m) => m.t === 'storyLines' && m.lines.some(([, t]) => t.includes('4.2 stars'))), 'Swifty gives you your 4.2 stars');
 tick(30 * 7);
 check(!run(), 'the mission is over');
-check(last('mission')?.result === 'passed', 'MISSION PASSED');
+// (The next mission's "Go to ..." can follow it straight away.)
+check(result() === 'passed', 'MISSION PASSED');
 check(pl.met.has('story:1.1') && pl.cash === cash + 120, `kept with the character, and paid $${pl.cash - cash}`);
 tick(20);
 check(!(last('story')?.markers ?? []).some((m) => m[0] === '1.1'), "1.1's marker is gone");
@@ -149,6 +161,69 @@ check(!(last('story')?.markers ?? []).some((m) => m[0] === '1.1'), "1.1's marker
   const all = w.city.interiors.flatMap((i) => i.floors.flatMap((f) => f.doors));
   const blocked = all.filter((d) => w.statics.resolveCircle({ x: d.x, y: d.y }, 0.4));
   check(all.length > 100 && !blocked.length, `all ${all.length} office and flat doors are clear (${blocked.length} blocked)`);
+}
+
+// ── 1.2 "Time Off Task": eight drops against the clock, a bathroom meter, two signatures. ──
+{
+  const m12 = (last('story')?.markers ?? []).find((m) => m[0] === '1.2');
+  check(!!m12 && !(last('story')?.markers ?? []).some((m) => m[0] === 'shift'), "1.2's marker is at the depot (the shift's gives way to it)");
+  check(got.some((m) => m.t === 'text' && m.body.includes('Priority Route')), 'Swifty texts you about a Priority Route');
+  if (me.vehicle) unseatPed(w, me, true);
+  put(m12![4] + 40, m12![5]); tick(2); put(m12![4], m12![5]); tick(2);
+  check(run()?.mission.id === '1.2', '1.2 starts');
+  const p12 = last('storyPlay')!;
+  room.onMessage(pl, { t: 'storyAck', id: p12.id }); tick(2);
+  const s12 = last('storyPlay')!;
+  check(!!s12.scene && w.peds.get(run()!.actors.get('benny')!)?.npcName === 'Benny Lutes', `the break room panels (${p12.panels?.length}), then Benny, as Benny Lutes`);
+  room.onMessage(pl, { t: 'storyAck', id: s12.id }); tick(2);
+  const v12 = w.vehicles.get(run()!.vehicles.get('van')!)!;
+  seatPed(w, me, v12, 0); tick(3);
+  const info = last('mission')?.m;
+  check(!!info?.ends && info.meter?.[0] === 'Bathroom', `the job panel has the route clock (${Math.round((info!.ends - w.time * 1000) / 1000)} s) and the bathroom meter`);
+  // Driving fills it; nearly full, Benny mentions the bottle.
+  const r = run()!;
+  r.meters[0].v = 0.799;
+  for (let k = 0; k < 10; k++) { v12.body.vx = 6; v12.body.vy = 0; tick(); }
+  check(r.meters[0].v > 0.8 && got.some((m) => m.t === 'storyLines' && m.lines.some(([, t]) => t.includes('Bottle'))), `driving fills it (${r.meters[0].v.toFixed(3)}); Benny mentions the bottle`);
+  // A diner empties it, and the time in there is noted.
+  const diner = w.city.interiors.find((i) => i.property && i.place.verb !== 'home' && placeAt(w, (i.room.x0 + i.room.x1) / 2, (i.room.y0 + i.room.y1) / 2) === 'diner');
+  unseatPed(w, me, true);
+  put((diner!.room.x0 + diner!.room.x1) / 2, (diner!.room.y0 + diner!.room.y1) / 2);
+  tick(30 * 4);
+  check(r.meters[0].v < 0.4 && r.vars.offtask > 3 && r.docked > 0, `four seconds in a diner: meter ${r.meters[0].v.toFixed(2)}, ${r.vars.offtask.toFixed(1)} s off task, $${r.docked.toFixed(2)} docked`);
+  let n = 0, signed = 0, flats = 0;
+  for (let k = 0; k < 12 && run()?.mission.steps[run()!.step].do === 'deliver'; k++) {
+    const st = run()!.s as { drops: { door: { x: number; y: number }; street: { x: number; y: number }; upstairs: boolean; wait?: number }[]; i: number; phase: string };
+    const drop = st.drops[st.i];
+    // The last one runs late.
+    if (st.i === st.drops.length - 1) r.clock!.ends = w.time - 130;
+    if (me.vehicle !== v12.id) seatPed(w, me, v12, 0);
+    v12.body.x = drop.street.x; v12.body.y = drop.street.y; v12.body.vx = v12.body.vy = 0;
+    tick(2); unseatPed(w, me, true); tick(2);
+    put(run()!.point!.x, run()!.point!.y); tick(2);
+    put(drop.door.x, drop.door.y); tick(2);
+    if (drop.wait) {
+      check(st.phase === 'sign' && run()!.objective.startsWith('Wait for the customer'), `drop ${st.i + 1}: signature required, waiting ${drop.wait} s`);
+      tick(30 * (drop.wait + 1));
+      const who = ['halvorsen', 'abernathy'][signed];
+      check(!!run()!.actors.get(who) && got.some((m) => m.t === 'storyLines' && m.lines[0]?.[2] === run()!.actors.get(who)), `drop ${st.i + 1}: ${who} comes down and signs`);
+      signed++;
+    }
+    n++; if (drop.upstairs) flats++;
+  }
+  check(n === 8 && signed === 2 && flats >= 1, `eight drops (${n}), two signed for (${signed}), ${flats} upstairs`);
+  check(r.vars.late > 120, `the last drop ran ${Math.round(r.vars.late)} s over the clock`);
+  seatPed(w, me, v12, 0);
+  v12.body.x = depot!.x; v12.body.y = depot!.y; v12.body.vx = v12.body.vy = 0;
+  const before = pl.cash;
+  tick(2);
+  const said = (s: string) => got.some((m) => m.t === 'storyLines' && m.lines.some(([, t]) => t.includes(s)));
+  check(said('behind your Swifty Standard') && said('of time off task'), 'Swifty notes the late route, and the time off task');
+  check(!said('Your bladder has been named') && !said('You beat your Swifty Standard'), "and doesn't say the lines for an on-time, no-break route");
+  tick(30 * 15);
+  const docked = Math.round(r.docked);
+  check(!run() && result() === 'passed' && pl.met.has('story:1.2'), '1.2 passed');
+  check(docked > 30 && pl.cash === before + 180 - docked, `paid $${pl.cash - before} ($${docked} docked off $180)`);
 }
 
 // ── Swiftbox shifts: open after 1.1, again and again, a different route each time, until fired. ──

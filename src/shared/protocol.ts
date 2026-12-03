@@ -193,6 +193,9 @@ export interface MissionInfo {
   /** Not a mission yet: where a story mission sends you, to start it (server game/story). `hold`:
    *  it's urgent, so no other work rings meanwhile; `free`: payphones ring as usual. */
   guide?: 'hold' | 'free';
+  /** A story mission's need on the job panel: its name and how full (0–1). A story clock (`ends`)
+   *  runs on past 0, counting how late. */
+  meter?: [label: string, v: number];
 }
 
 export interface PlayerInfo {
