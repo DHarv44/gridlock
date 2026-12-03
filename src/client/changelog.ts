@@ -4,6 +4,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 115, date: '2026-12-03', title: 'Story: Gravity', items: [
+    'After Special Handling, Benny texts you: the fifth story mission, at the Swiftbox depot. He has a car, and a pistol in a Swiftbox bag.',
+    'Find a Swiftbox truck on the industrial roads and follow it until it\'s quiet.',
+    'Put a few rounds into its back doors and they swing open. Parcels tumble out onto the road behind it. Grab them.',
+    'The driver notices and radios it in, so lose the police. Then carry the parcels into Benny\'s front room. He pays for each one.',
+    'Swiftbox parcels are a new item. Pawn shops and salvage yards will buy them too.',
+  ] },
   { id: 114, date: '2026-12-03', title: 'Story: Special Handling', items: [
     'After Leave With Neighbour, Benny texts you: the fourth story mission, at the Swiftbox depot.',
     'Three boxes with no stickers go to Benny\'s place by Brickfield. Carry them into his house.',

@@ -1,0 +1,74 @@
+{
+  "id": "1.5",
+  "title": "Gravity",
+  "giver": "Benny",
+  "color": "#3d7fb8",
+  "needs": ["1.4"],
+  "start": {
+    "at": "place:swiftbox",
+    "text": { "from": "Benny", "body": "pal. depot lot after. bring nothing. i got a car" }
+  },
+  "cast": {
+    "benny": { "arch": "benny", "name": "Benny", "color": "#1f2f4f" },
+    "swifty": { "arch": "courier", "name": "Swifty", "color": "#f08a24" },
+    "dwayne": { "arch": "courier", "name": "Dwayne", "color": "#8a94a6" }
+  },
+  "steps": [
+    { "do": "street", "near": "district:brickfield", "zone": "suburbs", "min": 0, "houses": ["kid", "benny"], "walkIn": ["benny"] },
+    { "do": "spawn", "actor": "benny", "at": "place:swiftbox", "near": 6 },
+    { "do": "vehicle", "id": "car", "model": "hatchback", "at": "place:swiftbox", "color": 18 },
+    { "do": "board", "vehicle": "car", "riders": ["benny"], "objective": "Get in Benny's car" },
+    { "do": "scene", "focus": "vehicle:car", "zoom": 1.8, "lines": [
+      ["you", "What's in the bag?"],
+      ["benny", "Swiftbox tote. Reusable. Very green."],
+      ["benny", "Also a pistol."],
+      ["benny", "Big trucks don't stop for anything, pal.\nDoesn't mean their doors have to stay shut."]
+    ] },
+    { "do": "arm", "weapon": "pistol", "ammo": 45, "lines": [
+      ["you", "He's put a pistol in my lap."]
+    ] },
+    { "do": "loop", "id": "truck", "model": "swiftbox_truck", "driver": "dwayne", "zone": "industrial", "min": 200, "notice": {
+      "after": 14, "stars": 1,
+      "lines": [
+        ["dwayne", "Depot, it's Dwayne. My doors are open.\nNo, I didn't open them. Somebody shot them open."],
+        ["benny", "That's a star. One star's nothing.\nOne star's a Tuesday. Lose 'em."]
+      ],
+      "text": { "from": "Swiftbox", "body": "Fleet Incident reported on an Industrial route! Police have been notified. Your safety matters to us." }
+    } },
+    { "do": "say", "lines": [
+      ["benny", "Hub to the depots, round the industrial roads, all day.\nFind the truck. Swiftbox colours. You can't miss it."]
+    ] },
+    { "do": "tail", "vehicle": "truck", "s": 25, "near": 45, "lose": 220, "objective": "Find the Swiftbox truck and follow it" },
+    { "do": "say", "lines": [
+      ["benny", "Stay back. Not too far. Like you're going the same way.\nWhich you are."]
+    ] },
+    { "do": "wait", "s": 6 },
+    { "do": "say", "lines": [
+      ["benny", "Quiet here. Nobody about. Now, pal.\nThe back doors. Few in the doors."]
+    ] },
+    { "do": "doors", "vehicle": "truck", "lose": 220, "objective": "Shoot the truck's back doors open", "tyres": [
+      ["benny", "Not the tyres! The doors!\nThe tyres just make it stop, and then there's a guy."]
+    ] },
+    { "do": "say", "lines": [
+      ["benny", "There they go! Gravity, pal!\nGrab what you can before Dwayne looks in his mirror."]
+    ] },
+    { "do": "collect", "vehicle": "truck", "least": 1, "objective": "Grab the parcels" },
+    { "do": "escape", "objective": "Lose the police" },
+    { "do": "say", "lines": [
+      ["benny", "Lost 'em. See? We're fine.\nDrive normal now. Normal! Indicate!"]
+    ] },
+    { "do": "go", "to": "kerb:benny", "driving": true, "radius": 12, "objective": "Take the parcels to Benny's place, by Brickfield" },
+    { "do": "say", "lines": [
+      ["benny", "I'll get the door. Bring them in. All of them."]
+    ] },
+    { "do": "dismiss", "actors": ["benny"] },
+    { "do": "spawn", "actor": "benny", "at": "inside:benny", "near": 1.5 },
+    { "do": "handin", "item": "parcel", "at": "inside:benny", "each": 40, "objective": "Carry the parcels into Benny's front room", "lines": [
+      ["benny", "Look at that. Nobody got hurt.\nExcept the doors. Doors are insured."],
+      ["benny", "Any Swiftbox truck, pal. Any of them.\nFew in the back and they open like a birthday."]
+    ] },
+    { "do": "wait", "s": 8 },
+    { "do": "dismiss", "actors": ["benny"] }
+  ],
+  "pay": 150
+}

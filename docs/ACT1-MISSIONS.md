@@ -93,6 +93,16 @@ panels (docs/PLAN.md Q4).
   - Benny: "Not the tyres! The doors! The tyres just make it stop, and then there's a guy."
 - **Teaches**: shooting, pickups, wanted stars and losing them. **Opens**: 1.6; the truck-door trick
   works on any Swiftbox truck from now on.
+- **As built** (content/story/act1/1.5.json): Benny's car is a hatchback from the depot lot. The
+  truck (`swiftbox_truck`, navy with the orange band) is put out on the industrial roads with Dwayne
+  driving it round; four bullets in its back doors and they swing open, and its eight parcels
+  (a new item, "Swiftbox parcel", that a fence buys) tumble out one by one while it moves (stopped,
+  you can reach in at the back). Shots in the cargo doors aren't felt in the cab, so Dwayne drives
+  on; 14 s after the doors open he notices and radios it in (one star, and a Swiftbox "fleet
+  incident" text). However fast you are, he calls it in, so there's always a star to lose. Benny
+  pays $40 a parcel on top of the $150, in his front room (no garages yet). The doors trick is
+  general (any vehicle with `cargoDoors`), but no Swiftbox trucks run in traffic yet: only the
+  mission's.
 
 ### 1.6 How's My Driving?
 *Swifty · an ordinary shift · you're both fired*
