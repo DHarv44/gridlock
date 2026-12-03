@@ -101,8 +101,9 @@ panels (docs/PLAN.md Q4).
   on; 14 s after the doors open he notices and radios it in (one star, and a Swiftbox "fleet
   incident" text). However fast you are, he calls it in, so there's always a star to lose. Benny
   pays $40 a parcel on top of the $150, in his front room (no garages yet). The doors trick is
-  general (any vehicle with `cargoDoors`), but no Swiftbox trucks run in traffic yet: only the
-  mission's.
+  general (any vehicle with `cargoDoors`), and Swiftbox trucks run in the industrial and docks
+  traffic, a courier at the wheel (the firm's, not a household's: `firm` on the role crew), so it
+  works on any of them (`scripts/swiftbox-trucks.ts`).
 
 ### 1.6 How's My Driving?
 *Swifty · an ordinary shift · you're both fired*

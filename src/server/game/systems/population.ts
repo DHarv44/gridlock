@@ -279,7 +279,8 @@ export class Population {
           w.services.units.some(u => u.model === sp.id))) continue;
       const gangRide = gang && sp.roles.includes('gang');
       const driver = this.driverFor(type, zone, gang);
-      const civil = PEDS[driver].behaviour === 'civilian';
+      // (A crew's vehicle, a courier's truck, is the firm's: no resident takes it home.)
+      const civil = !roleCrew(type) && PEDS[driver].behaviour === 'civilian';
       // A resident in their own car: what their household runs to (or their trade's), if they have one.
       let resident: Resident | undefined, own: string | null | undefined;
       for (let tries = 0; civil && this.residents && tries < 3; tries++) {
@@ -292,7 +293,7 @@ export class Population {
       if (this.residents && civil && !resident) continue;
       if (own && sp.movement === 'wheels') { type = vehicleIndex(own); sp = VEHICLES[type]; }
       const v = spawnVehicle(w, type, s.x, s.y, s.angle, gangRide ? gangCarColor(gang) ?? -1 : -1,
-        { owner: resident && 'house:' + resident.household });
+        { owner: resident && 'house:' + resident.household, publicService: roleCrew(type)?.firm });
       v.body.vx = Math.cos(s.angle) * 8; v.body.vy = Math.sin(s.angle) * 8;
       const d = spawnPed(w, resident?.archetype ? pedIndex(resident.archetype) : driver, s.x, s.y, s.angle);
       if (resident) {

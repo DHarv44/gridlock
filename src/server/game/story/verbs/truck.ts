@@ -50,7 +50,7 @@ export const loop: Verb<Step<'loop'>> = {
     const at = w.pedPos(me), min = step.min ?? MIN;
     const start = roads.filter((r) => far(r, at) >= min).sort((a, b) => far(a, at) - far(b, at))[0] ?? roads[0];
     const lane = laneOf(w, start.seg, 1, 0), half = Math.hypot(lane.ex - lane.sx, lane.ey - lane.sy) / 2;
-    const v = spawnVehicle(w, modelOf(step.model ?? 'swiftbox_truck'), lane.sx + lane.hx * half, lane.sy + lane.hy * half, Math.atan2(lane.hy, lane.hx), step.color ?? -1);
+    const v = spawnVehicle(w, modelOf(step.model ?? 'swiftbox_truck'), lane.sx + lane.hx * half, lane.sy + lane.hy * half, Math.atan2(lane.hy, lane.hx), step.color ?? -1, { publicService: true });
     v.persistent = true;
     run.vehicles.set(step.id, v.id);
     run.spawned.push(v.id);

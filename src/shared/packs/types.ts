@@ -626,7 +626,8 @@ export interface Squad { vehicle: string; crew: string[] }
 
 /** Who drives a vehicle that spawns in traffic with this role (a ped archetype), and an optional
  *  partner riding along. `crew`: they get out together and go back to the vehicle (patrols). */
-export interface RoleCrew { driver: string; partner?: string; partnerChance?: number; crew?: boolean }
+/** `firm`: the vehicle's the firm's (a delivery truck), not some household's car. */
+export interface RoleCrew { driver: string; partner?: string; partnerChance?: number; crew?: boolean; firm?: boolean }
 
 export interface WantedLevel {
   heat: number;                 // heat needed to reach this level

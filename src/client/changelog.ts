@@ -4,6 +4,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 116, date: '2026-12-03', title: 'Swiftbox trucks on the road', items: [
+    'Swiftbox box trucks now drive the industrial roads and the docks, with a courier at the wheel.',
+    'The trick from Gravity works on any of them: put a few rounds in the back doors and the parcels fall out behind.',
+    'If a truck stops, you can reach in at the back for the rest.',
+  ] },
   { id: 115, date: '2026-12-03', title: 'Story: Gravity', items: [
     'After Special Handling, Benny texts you: the fifth story mission, at the Swiftbox depot. He has a car, and a pistol in a Swiftbox bag.',
     'Find a Swiftbox truck on the industrial roads and follow it until it\'s quiet.',

@@ -51,6 +51,8 @@ export const SERVICE_CALLS: { medic: ServiceCall; fire: ServiceCall } = {
 export const ROLE_CREWS: Record<string, RoleCrew> = {
   police: { driver: 'cop', partner: 'cop', partnerChance: 0.5, crew: true },
   military: { driver: 'soldier' },
+  // Swiftbox's trucks out on the industrial roads: a courier from the depot at the wheel.
+  delivery: { driver: 'courier', firm: true },
 };
 
 /** Bayhaven plays on the engine's default tuning (packs/defaults.ts); these name its own ids. */
