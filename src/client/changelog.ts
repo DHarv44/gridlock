@@ -4,6 +4,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 67, date: '2026-12-02', title: 'Cops see you steal', items: [
+    'Steal or jack a car where a cop can see you and you\'re wanted on the spot.',
+    'A passer-by who sees it only reports it: that alone isn\'t a star, but a second one is.',
+  ] },
   { id: 66, date: '2026-12-02', title: 'Long cars park on the street', items: [
     'Limos, semis and other long vehicles park at the kerb, taking a couple of spaces end to end, instead of sitting crossways over a row of a parking lot\'s spaces.',
     'NO PARKING stencils look less worn.',

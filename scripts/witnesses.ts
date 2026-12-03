@@ -34,4 +34,11 @@ witness.body.y = offender.body.y + door.fx * 5;
 w.rebuildHashes();
 report();
 assert.equal(player.heat, CRIMES.vehicleTheft.heat / 2, 'visible civilian reports the theft once');
-console.log('Civilian sight and noise checks passed');
+assert.equal(player.wanted, 0, 'a passer-by alone gives no wanted level');
+
+// A cop in sight of the theft: wanted at once.
+spawnPed(w, pedIndex('cop'), offender.body.x + door.fy * 8, offender.body.y - door.fx * 8);
+w.rebuildHashes();
+report();
+assert(player.wanted >= 1, `a cop who sees the theft gives a wanted level (heat ${player.heat})`);
+console.log('Civilian sight and noise checks passed; a cop who sees a theft makes you wanted');
