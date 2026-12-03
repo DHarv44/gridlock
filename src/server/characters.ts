@@ -49,7 +49,8 @@ export function sanitizeCharacter(raw: unknown): CharacterSave | null {
     xp: int(c.xp, 0, xpFor(RULES.maxLevel)),
     respect: tally(c.respect, GANGS, -100, 100),
     met: (Array.isArray(c.met) ? c.met : []).map(String).filter((id) => CALLERS.some((k) => k.id === id) || id === MENTOR_REMINDER_DISMISSED || cardContact(id)),
-    gear: saveGear(loadGear(c.gear)),
+    // None saved (browsers didn't keep gear before 2026-12-03): the room's copy is used (room.ts join).
+    ...(c.gear !== undefined ? { gear: saveGear(loadGear(c.gear)) } : {}),
     cover: loadCover(c.cover as CarCover | undefined, garage),
     ...(cleanLast(c.last) ? { last: cleanLast(c.last)! } : {}),
   };

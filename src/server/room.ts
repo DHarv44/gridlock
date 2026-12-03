@@ -225,7 +225,7 @@ export class Room {
     const roomProf = this.profiles[key];
     const c = character;
     const prof: SavedProfile = c
-      ? { cash: c.cash, bank: c.bank, garage: c.garage, owned: roomProf?.owned ?? [], felonies: c.felonies, crimes: c.crimes, deaths: c.deaths, xp: c.xp, respect: c.respect, met: c.met, gear: c.gear, cover: c.cover }
+      ? { cash: c.cash, bank: c.bank, garage: c.garage, owned: roomProf?.owned ?? [], felonies: c.felonies, crimes: c.crimes, deaths: c.deaths, xp: c.xp, respect: c.respect, met: c.met, gear: c.gear ?? roomProf?.gear, cover: c.cover }
       : roomProf ?? { cash: RULES.startCash, garage: [], owned: [], felonies: {}, deaths: 0 };
     const used = new Set([...w.players.values()].map((p) => p.color));
     const color = PLAYER_COLORS.find((c) => !used.has(c)) ?? PLAYER_COLORS[0];

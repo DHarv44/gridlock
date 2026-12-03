@@ -4,6 +4,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 87, date: '2026-12-03', title: 'What you buy stays yours', items: [
+    'Your gear is now saved with your character: rejoining, or the server restarting, no longer leaves you without your backpack, rig and guns.',
+    'Lost them that way before? Join the room you last played in: if it still has your gear saved, you get it back.',
+    'Getting busted never takes anything you bought, lock picks included. Only guns and contraband you found are confiscated.',
+    'Dying never takes anything you bought either. What you found is left on your body, as before.',
+  ] },
   { id: 86, date: '2026-12-03', title: 'Story: Time Off Task', items: [
     'After your first shift, Swifty texts you about a Priority Route: the second story mission, at the Swiftbox depot.',
     'Eight drops against the app\'s clock. Go over and it counts how late you are, and your pay is docked.',

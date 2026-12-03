@@ -146,14 +146,17 @@ try {
   at(a, road.x - v2.spec.length / 2 - 0.6, road.y + 12);
   assert(G.holdsKey(a.gear, v2.vin) && trunkAt(w, a, ped(a))?.id === v2.id, 'its key opens it');
 
-  // Busted: the contraband and the guns picked up go (not a blade); guns bought stay, as in GTA.
+  // Busted: found contraband and the guns picked up go (not a blade); anything bought stays.
   stow(a, 'weed');
+  stow(a, 'lockpicks', 1, true);
   giveWeapon(ped(a), weaponIndex('knife'), 0);
   giveWeapon(ped(a), pistol, 30, true); giveWeapon(ped(a), smg, 60);
   const smgThing = gunsIn(a.gear).find((t) => t.h.w === smg);
   if (smgThing) delete smgThing.h.bought;
   w.onBusted(a);
   assert.equal(count(a, 'weed'), 0);
+  assert.equal(count(a, 'lockpicks'), 1, 'bought lock picks are yours: not confiscated');
+  G.removeWhere(a.gear, (t) => !G.isGun(t) && ITEMS[t.i].id === 'lockpicks');
   const afterBust = gunsIn(a.gear);
   assert(afterBust.some((t) => t.h.w === pistol) && afterBust.some((t) => t.h.w === weaponIndex('knife')), 'the bought pistol and the knife stay');
   assert(!afterBust.some((t) => t.h.w === smg), 'the picked-up SMG is taken');
@@ -232,10 +235,25 @@ try {
   const saved = progressOf(b).gear!;
   const back = loadGear(sanitizeCharacter({ ...char, gear: saved })!.gear);
   assert.equal([...G.everything(back)].length, [...G.everything(b.gear)].length, 'gear survives a save');
+  // ...and the browser keeps it (lobby/characterStore.ts): a rejoin, or a server restart, brings it back.
+  const mem = new Map<string, string>();
+  (globalThis as Record<string, unknown>).localStorage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v) };
+  const browser = await import('../src/client/lobby/characterStore');
+  mem.set('gridlock.characters.v2.carried', '1');
+  mem.set('gridlock.characters.v3', JSON.stringify([{ ...char, gear: undefined }]));
+  browser.saveProgress(char.id, progressOf(b));
+  const rejoined = loadGear(sanitizeCharacter(browser.loadCharacters()[0])!.gear);
+  assert(rejoined.slots.backpack && rejoined.slots.rig, 'the browser keeps the backpack and rig');
+  assert(gunsIn(rejoined).some((t) => t.h.w === smg && t.h.bought), 'and the bought guns');
   room.persist();
   const again = new Room('ITEM', RULES.citySeed);
   assert.deepEqual(again.items.stashes.save(), room.items.stashes.save());
+  // A browser that never saved gear (before 2026-12-03): the room's saved copy comes back with them.
+  const had = [...G.everything(a.gear)].length;
+  assert(had > 0);
+  const t2 = again.join('Tess', conn('t2'), sanitizeCharacter({ ...char, gear: undefined })!) as Player;
   again.stop();
+  assert.equal([...G.everything(t2.gear)].length, had, 'the room\'s copy of the gear is handed back');
   console.log('Grid, guns in slots, use, counters, fence, give and sell, stash, trunks and keys, bust, death drop, bodies, street and saves passed.');
 } finally {
   rmSync(dir, { recursive: true, force: true });

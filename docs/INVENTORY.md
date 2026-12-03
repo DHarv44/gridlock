@@ -19,7 +19,10 @@ Decided with the user (2026-12-02):
 
 - Bought (over a counter or paid for in a trade) is kept on death; found is left on the body, marked on
   the map. A found rig or backpack that still holds bought things stays on you.
-- Busted: contraband and every gun but melee are taken (bought or not), as before.
+- Busted: found guns (not melee) and found contraband are taken. Anything bought is never taken, by a
+  death or a bust: the player owns it (the user's rule).
+- The character's gear is saved in the browser with the rest of its progress (lobby/characterStore.ts
+  saveProgress), so a rejoin or a server restart brings it all back.
 - Stashes are grids (RULES.stashGrid) at the properties you own.
 
 ## Screen
