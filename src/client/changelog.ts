@@ -4,6 +4,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 39, date: '2026-12-02', title: 'A new character builder', items: [
+    'Build your character full size on a lit stage. The camera moves to whatever you\'re changing, and you can turn them by dragging, with the right stick, or with Q and E.',
+    'New: body types and height, facial hair, and styles for tops, bottoms, shoes and hats (hoodies, jackets, shirt and tie, skirts, boots, fedoras and more), each in its own colour.',
+    'Accessories: glasses, sunglasses and aviators, gold and silver chains, and watches.',
+    'Randomise everything or one category at a time. Ctrl+Z undoes, and you can edit an existing character\'s look from Characters.',
+    'Characters made before this update are gone: make a new one.',
+  ] },
   { id: 38, date: '2026-12-02', title: 'Dancers off the stage', items: [
     'Between dances, a dancer now and then steps down to chat with a customer sat round the stage, or comes over to you and says hello, then goes back up.',
     'You can walk up to a dancer and talk to her yourself.',
