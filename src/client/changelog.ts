@@ -13,6 +13,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'The guide traces your actual shot: power, spin and english included. As your pool level rises it reads further, showing both balls\' paths after the hit and off the cushions, and you can put more spin on.',
     'Darts: hold right-click to aim. Hold left-click and a power meter runs up and down; let go to throw. Too soft drops low, too hard flies high. Higher darts levels steady your hand and slow the meter.',
     'Pool and darts each have their own level, earned by playing. Pawn shops sell cues and darts that count as extra levels: better cues also allow more spin, better darts sway less.',
+    'Bars\' radios shuffle between The Eagle, The Lot Lizzard and Flannel FM, a song off each in turn.',
   ] },
   { id: 90, date: '2026-12-03', title: 'One Benny', items: [
     'Benny from Swiftbox is the only Benny now. The old Benny Lutz no longer rings newcomers or nudges you towards payphone work.',
