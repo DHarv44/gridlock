@@ -4,6 +4,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 59, date: '2026-12-02', title: 'A tidier map', items: [
+    'Zoomed out, pins that crowd together become one with a count on it; hover it to see what\'s there.',
+    'Click a group to zoom in on it.',
+  ] },
   { id: 58, date: '2026-12-02', title: 'Rooms with character', items: [
     'Floors are made of something: shop tiles, a diner\'s checks, wooden boards at home, sealed concrete in warehouses and workshops, carpet in offices and the casino, terrazzo in banks and towers.',
     'Cut walls get a dark top edge, so a room\'s plan reads clearly from above.',

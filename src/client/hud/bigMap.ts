@@ -24,6 +24,7 @@ import { MapLegend } from './mapLegend';
 import { phoneBlip } from './phoneIcon';
 import { PLACE_ICON } from './minimap';
 import { attachMapTouch } from './mapTouch';
+import { drawPins, GROUP_BELOW, type Pin, type PinMark } from './mapClusters';
 
 export const WAYPOINT_COLOR = '#ff4fd8';
 const FONT = 'Bahnschrift, "Segoe UI", sans-serif';
@@ -50,7 +51,6 @@ export interface MapFrame {
 
 const JOB_COLOR = '#ffd21f';
 
-interface Pin { x: number; y: number; label: string }
 
 export class BigMap {
   private baked: HTMLCanvasElement;
@@ -143,6 +143,9 @@ export class BigMap {
   }
 
   private click(sx: number, sy: number): void {
+    // A group of pins (zoomed out): zoom in on it instead.
+    const g = this.pins.find((p) => p.group && Math.hypot(p.x - sx, p.y - sy) < 13);
+    if (g) { this.zoomAt(Math.max(2, GROUP_BELOW / this.zoom * 1.05), g.x, g.y); return; }
     this.toggleWaypoint(this.toWorld(sx, sy));
   }
 
@@ -173,43 +176,33 @@ export class BigMap {
     if (!this.hidden.has('heavyTruck')) drawTow(ctx, f.heavyTowTruck, (x,y) => this.toScreen(x,y), false, this.pins);
     if (!this.hidden.has('yardTractor')) drawTractor(ctx, f.yardTractor, (x,y) => this.toScreen(x,y), false, this.pins);
     if (!this.hidden.has('towTruck')) drawTow(ctx, f.towTruck, (x,y) => this.toScreen(x,y), false, this.pins);
-    this.properties(ctx, f); // each kind hides with its own toggle
+    // Place pins are gathered, then drawn grouped when zoomed out (mapClusters.ts).
+    const marks: PinMark[] = [];
+    const mark = (x: number, y: number, color: string, glyph: string, label: string, r = 9, ring?: string) => {
+      const [px, py] = this.toScreen(x, y);
+      if (px > -20 && py > -20 && px < w + 20 && py < h + 20) marks.push({ x: px, y: py, color, glyph, r, label, ring });
+    };
+    this.properties(ctx, f, mark); // each kind hides with its own toggle
     // Radio studios: a pin in the station's colour (or the shared building's), each its own toggle;
     // the hover label lists what's broadcast there.
     for (const s of this.map.city.studios ?? []) {
       if (this.hidden.has(studioKey(s.spec))) continue;
       const spec = STUDIOS[s.spec];
-      const [px, py] = this.toScreen(s.x, s.y);
-      pin(ctx, px, py, studioColor(spec), STUDIO_GLYPH);
       const stations = studioStations(spec);
-      this.pins.push({ x: px, y: py, label: stations.length > 1 || stations[0] !== spec.name ? [spec.name, ...stations].join('\n') : spec.name });
+      mark(s.x, s.y, studioColor(spec), STUDIO_GLYPH, stations.length > 1 || stations[0] !== spec.name ? [spec.name, ...stations].join('\n') : spec.name);
     }
     for (const s of this.map.city.services) {
       const verb = SERVICES[s.spec].verb;
       if (this.hidden.has(verb)) continue;
       const icon = PLACE_ICON[verb];
-      const [px, py] = this.toScreen(s.x, s.y);
-      pin(ctx, px, py, icon.color, icon.glyph);
       // A casino's pin lists the games on its floor, one to a line.
       const floor = this.gameRooms.find((v) => Math.hypot(v.x - s.x, v.y - s.y) < 1);
-      this.pins.push({ x: px, y: py, label: floor ? [s.name, ...floor.games].join('\n') : s.name });
+      mark(s.x, s.y, icon.color, icon.glyph, floor ? [s.name, ...floor.games].join('\n') : s.name);
     }
     this.legend.count('cards', f.cards.length);
-    if (!this.hidden.has('cards')) {
-      for (const v of f.cards) {
-        const [px, py] = this.toScreen(v.x, v.y);
-        pin(ctx, px, py, CARD_ICON.color, CARD_ICON.glyph);
-        this.pins.push({ x: px, y: py, label: venueLabel(v) });
-      }
-    }
-    if (!this.hidden.has('atm')) {
-      const icon = PLACE_ICON.atm;
-      for (const a of this.atms) {
-        const [px, py] = this.toScreen(a.x, a.y);
-        pin(ctx, px, py, icon.color, icon.glyph, 6.5);
-        this.pins.push({ x: px, y: py, label: 'ATM' });
-      }
-    }
+    if (!this.hidden.has('cards')) for (const v of f.cards) mark(v.x, v.y, CARD_ICON.color, CARD_ICON.glyph, venueLabel(v));
+    if (!this.hidden.has('atm')) for (const a of this.atms) mark(a.x, a.y, PLACE_ICON.atm.color, PLACE_ICON.atm.glyph, 'ATM', 6.5);
+    drawPins(ctx, marks, this.zoom, this.pins, pin);
     for (const b of f.blips) {
       const [px, py] = this.toScreen(b.x, b.y);
       if (b.shape === 'phone') {
@@ -255,17 +248,20 @@ export class BigMap {
     }
   }
 
-  private properties(ctx: CanvasRenderingContext2D, f: MapFrame): void {
+  private properties(ctx: CanvasRenderingContext2D, f: MapFrame,
+    mark: (x: number, y: number, color: string, glyph: string, label: string, r?: number, ring?: string) => void): void {
     for (const p of this.map.city.properties) {
       const mine = f.owned.has(p.id), owner = f.owners.get(p.id);
       const [px, py] = this.toScreen(p.x, p.y);
       const spec = PROPERTIES[p.spec];
       const icon = spec.icon;
+      const own = mine ? 'yours' : owner ?? `$${spec.price.toLocaleString('en-US')}`;
+      const games = gamesAt(this.map.city, p.id);
+      const label = games ? `${p.name} · ${own}\n${games}` : `${p.name} · ${own}`;
       if (icon) {
         // Its own pin (a saloon's mug), hidden with its own legend toggle; yours ringed green.
-        if (this.hidden.has(iconKey(icon.label))) continue;
-        pin(ctx, px, py, icon.color, icon.glyph, 8.5);
-        if (mine || owner) { ctx.strokeStyle = mine ? '#6fe08a' : '#7d8288'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(px, py, 11, 0, Math.PI * 2); ctx.stroke(); }
+        if (!this.hidden.has(iconKey(icon.label))) mark(p.x, p.y, icon.color, icon.glyph, label, 8.5, mine ? '#6fe08a' : owner ? '#7d8288' : undefined);
+        continue;
       } else {
         if (this.hidden.has('property')) continue;
         ctx.fillStyle = mine ? '#6fe08a' : owner ? '#7d8288' : 'rgba(111,224,138,0.6)';
@@ -273,9 +269,7 @@ export class BigMap {
         ctx.beginPath(); ctx.moveTo(px, py - 7); ctx.lineTo(px + 6, py - 1); ctx.lineTo(px + 6, py + 6); ctx.lineTo(px - 6, py + 6); ctx.lineTo(px - 6, py - 1); ctx.closePath();
         ctx.fill(); ctx.stroke();
       }
-      const own = mine ? 'yours' : owner ?? `$${spec.price.toLocaleString('en-US')}`;
-      const games = gamesAt(this.map.city, p.id);
-      this.pins.push({ x: px, y: py, label: games ? `${p.name} · ${own}\n${games}` : `${p.name} · ${own}` });
+      this.pins.push({ x: px, y: py, label });
     }
   }
 
