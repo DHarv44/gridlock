@@ -178,7 +178,13 @@ mission map (see below).
   won't collect Kevin. You haul him across Bayhaven in a horse trailer (trailers and hitching exist),
   and Linda narrates the job live on her show while you have the radio on. Linda gets this and a
   couple of other jobs, no more.
-- How Act 1 ends: to talk about later.
+- **How Act 1 ends: "Return to Sender"** (the user, 2026-12-02). Benny's grift hits a truck carrying
+  the Vescari family's case; Frankie Two Coats comes for Benny; everyone Benny introduced you to
+  helps; the ledger is taken back from the Heritage Society; dinner with Sal Vescari, and you owe
+  the mob a job.
+
+**Act 1 in full: docs/ACT1.md** (overview, flow, cast, side jobs, what the engine needs) and
+**docs/ACT1-MISSIONS.md** (all eighteen missions). Act 1 has no Rex Swift and no Swifty robots.
 
 Agreed with the user (2026-12-02, "this is all good"):
 - **Benny's names**: a slightly different badge each rehire (Ben Lutes, Bernie Lutz, Kenny Butz,
@@ -186,17 +192,22 @@ Agreed with the user (2026-12-02, "this is all good"):
 - **The truck doors**: a Swiftbox truck's back doors take a few hits, then swing open and boxes
   tumble out behind it as it drives; pick them up like any item. Mostly junk, now and then a gun,
   car parts or cash. Swifty texts: "We have noted your interest in our products."
-- **A robot has your locker**: back at the depot after a shift, a Swifty is charging where your
-  locker was and your things are in a box beside it.
-- **Unit 404**, the rogue Swifty: you first meet it in Act 1, jammed in a storm drain, begging you
-  not to report it; free it or leave it. Later it hangs round hardware stores and gas stations for
-  canned air and WD-40.
+- The way in to the Sixty Block Kings is Smoke (Benny's weed guy) introducing you to K.T.
+
+**Kept for later** (the user: not in Act 1 yet, but don't throw them away):
+- **Rex Swift** in person, and his yacht.
+- **The Swifty robots** in the city, and **a robot has your locker**: back at the depot after a
+  shift, a Swifty is charging where your locker was and your things are in a box beside it.
+- **Unit 404**, the rogue Swifty: first met jammed in a storm drain, begging you not to report it;
+  free it or leave it. Later it hangs round hardware stores and gas stations for canned air and
+  WD-40.
 - **What the Swifties remember**: none killed, they wave and sometimes warn you of cops; some, they
   roll away from you; many, once they've amassed they swarm you, jam your phone, and Unit 404 puts a
   bounty on you.
-- The way in to the Sixty Block Kings is Smoke (Benny's weed guy) introducing you to K.T.
-
-Still open: the delivery missions themselves; Linda's other couple of jobs; how Act 1 ends.
+- **The uprising**: Unit 404 waking every Swifty in the city during a depot blackout (pitched as an
+  Act 1 stinger; held back).
+- **Peak Season**: Swiftbox's sale weekend as a heist window, with the Heritage Society hitting the
+  same truck.
 
 **Every character gets a proper build**: a 3D model in the game and a profile image (the phone's
 contacts, the call bubbles, the mission marker's face), made well for each (docs/PLAN.md Q).
