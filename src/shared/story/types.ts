@@ -53,7 +53,8 @@ type StepKind =
   | { do: 'say'; lines?: StoryLine[]; any?: StoryLine[][] }
   /** A text to the phone, from whoever (`from` as the phone shows it). */
   | { do: 'text'; from: string; body: string }
-  /** Puts a cast member at a spot (`near`: within that many metres, on the pavement), standing. */
+  /** Puts a cast member at a spot (`near`: within that many metres, on the pavement), standing. One
+   *  riding in a vehicle close by gets out and walks there instead. */
   | { do: 'spawn'; actor: string; at: SpotRef; near?: number }
   /** Puts a vehicle (a pack id) at a spot, parked at the kerb nearest it (an animal: right there). */
   | { do: 'vehicle'; id: string; model: string; at: SpotRef; color?: number }

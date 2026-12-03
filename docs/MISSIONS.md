@@ -86,9 +86,9 @@ mission needs something no verb does, and then every later mission gets it too.
 | `say` | bubbles while you play; `any`: one of several exchanges, at random | nothing |
 | `text` | a text to your phone | nothing |
 | `wait` | a pause, `s` seconds | the time |
-| `spawn` | puts a cast member on the pavement at a spot | nothing |
+| `spawn` | puts a cast member on the pavement at a spot (one riding with you close by gets out and walks there) | nothing |
 | `vehicle` | parks a mission vehicle at the kerb near a spot | nothing |
-| `board` | get in the vehicle (yours to drive); `riders` get in beside you | you in it |
+| `board` | get in the vehicle (yours to drive); `riders` get in beside you (and wait in it while you're out at a drop) | you in it |
 | `go` | get to a spot, on foot or `driving` and stopped | you there |
 | `deliver` | a route of `drops` homes (`upstairs` of them in a flat; either a number or `[least, most]`), picked at random from all the city's homes so no two routes match: park, take the box from the back, carry it to the door; `arrive` / `say` lines per drop, in order (flats last), or `shuffle`: lines drawn at random and flats anywhere | the last box at its door |
 | `dismiss` | cast members go about their business | nothing |

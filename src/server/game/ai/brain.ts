@@ -273,6 +273,9 @@ function passenger(w: World, p: Ped, v: Vehicle): void {
   const driver = v.seats[0] ? w.peds.get(v.seats[0]) : undefined;
   p.trigger = false;
   if (!driver) {
+    // Riding along with a player who's stepped out (a story's cast: a drop, a shop): they wait in it.
+    const host = v.authorizedDriver ? w.peds.get(v.authorizedDriver) : undefined;
+    if (p.persistent && host?.player && !host.dead && dist(v.body.x, v.body.y, host.body.x, host.body.y) < 60) return;
     // Driver gone (shot, jacked): bail out.
     unseatPed(w, p, true);
     BEHAVIOURS[p.spec.behaviour].idle(w, p);

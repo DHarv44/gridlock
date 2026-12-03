@@ -29,10 +29,23 @@ export function putCast(w: World, run: Run, id: string, x: number, y: number, ne
   return p;
 }
 
+/** This close (m) to where they're wanted, someone riding in a vehicle gets out and walks there. */
+const STEP_OUT = 30;
+
 export const spawn: Verb<Step<'spawn'>> = {
   start(w, run, step) {
     const at = spotOf(w, run.host, step.at, run);
-    if (!at || !putCast(w, run, step.actor, at.x, at.y, step.near ?? 6)) run.failed = `Nobody to play ${step.actor}.`;
+    if (!at) { run.failed = `Nobody to play ${step.actor}.`; return; }
+    // Riding with you, close by: out of the car and over (not a second one of them on the pavement).
+    const was = actorPed(w, run, step.actor);
+    if (was && !was.dead && was.vehicle && Math.hypot(was.body.x - at.x, was.body.y - at.y) < STEP_OUT) {
+      unseatPed(w, was, true);
+      const s = standNear(w, at.x, at.y, step.near ?? 6);
+      was.ai!.post = { x: s.x, y: s.y, angle: s.angle };
+      setTask(was, 'stand');
+      return;
+    }
+    if (!putCast(w, run, step.actor, at.x, at.y, step.near ?? 6)) run.failed = `Nobody to play ${step.actor}.`;
   },
   tick: () => 'done',
 };
