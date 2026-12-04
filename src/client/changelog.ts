@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 184, date: '2026-12-04', title: 'WTF in the bars and clubs', items: [
+    'Bars now work 107.7 WTF into their mix, alongside The Eagle, The Lot Lizzard, Flannel FM and The Mullet.',
+    'Strip clubs can be tuned to WTF, as well as The Eagle or Radio Bayhaven.',
+    'Nightclubs have music: a mix of KISS FM, Radio Bayhaven, Funk in the Trunk, The Mullet and WTF.',
+  ] },
   { id: 183, date: '2026-12-04', title: 'No more black screens up close', items: [
     'In first person, a van parked tight against you or a container you\'re pressed up to no longer swallows the view: your eyes stay just outside it.',
   ] },

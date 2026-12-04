@@ -55,9 +55,11 @@ export const SERVICES: ServiceSpec[] = [
 
 /** Every strip club, whatever its tier, has the same pin on the map (one legend row). */
 const STRIP_ICON = { color: '#ff5fa8', glyph: '♥', label: 'Strip club', group: 'clubs' as const };
-const CLUB_MUSIC = ['eagle', 'bayhaven'];
-/** A bar's radio shuffles between country, truck-stop rock, alternative rock and the 80s. */
-const BAR_MUSIC = ['eagle', 'lotlizzard', 'flannel', 'mullet'];
+const CLUB_MUSIC = ['eagle', 'bayhaven', 'wtf'];
+/** A bar's radio shuffles between country, truck-stop rock, alternative rock, the 80s and WTF. */
+const BAR_MUSIC = ['eagle', 'lotlizzard', 'flannel', 'mullet', 'wtf'];
+/** A nightclub's dance floor shuffles between pop, rap, funk, the 80s and WTF. */
+const NIGHTCLUB_MUSIC = ['kiss', 'bayhaven', 'trunk', 'mullet', 'wtf'];
 
 export const PROPERTIES: PropertySpec[] = [
   { id: 'bungalow', name: 'Bungalow', kind: 'home', zones: ['suburbs'], count: 10, price: 45000, income: 0, garage: 2 },
@@ -73,11 +75,11 @@ export const PROPERTIES: PropertySpec[] = [
   { id: 'dive_bar', outing: 'leisure', counterHours: 'extended', name: 'Bar', kind: 'business', zones: ['barrio', 'commercial', 'industrial', 'docks', 'midtown', 'projects'], count: 6, price: 60000, income: 1100, garage: 0,
     signText: 'BAR', signColor: '#e8a030', atm: true, interior: 'barroom', music: BAR_MUSIC, shuffle: true, icon: { color: '#e8a030', glyph: 'mug', label: 'Bar', group: 'clubs' }, robbery: { till: 1000, fightBack: 0.3 } },
   { id: 'car_wash', name: 'Car Wash', kind: 'business', zones: ['commercial', 'industrial'], count: 3, price: 70000, income: 1300, garage: 0, signText: 'CAR WASH', signColor: '#3ab0e0', atm: true, perk: 'wash' },
-  { id: 'nightclub', outing: 'leisure', counterHours: 'extended', name: 'Nightclub', kind: 'business', zones: ['midtown', 'downtown'], count: 3, price: 180000, income: 3500, garage: 0, signText: 'CLUB', signColor: '#a040ff', atm: true, perk: 'club', interior: 'club', icon: { color: '#a040ff', glyph: '♪', label: 'Nightclub', group: 'clubs' },
+  { id: 'nightclub', outing: 'leisure', counterHours: 'extended', name: 'Nightclub', kind: 'business', zones: ['midtown', 'downtown'], count: 3, price: 180000, income: 3500, garage: 0, signText: 'CLUB', signColor: '#a040ff', atm: true, perk: 'club', interior: 'club', music: NIGHTCLUB_MUSIC, shuffle: true, icon: { color: '#a040ff', glyph: '♪', label: 'Nightclub', group: 'clubs' },
     robbery: { till: 2400, fightBack: 0.35 } },
   { id: 'warehouse', counterHours: 'day', name: 'Warehouse', kind: 'business', zones: ['industrial', 'docks'], count: 4, price: 120000, income: 2200, garage: 0, signText: 'STORAGE', signColor: '#d9661b', perk: 'fence', interior: 'warehouse' },
   // Strip clubs: the nicer the part of town, the nicer the club (stripClubs.ts). Each plays rock,
-  // rap or country: The Eagle, Radio Bayhaven or New Country.
+  // rap or anything goes: The Eagle, Radio Bayhaven or WTF.
   { id: 'peaches', outing: 'leisure', counterHours: 'extended', name: 'Peaches', kind: 'business', zones: ['docks', 'industrial', 'projects', 'barrio'], count: 3, price: 55000, income: 1000, garage: 0,
     signText: 'PEACHES', signColor: '#ff8a5c', atm: true, interior: 'stripclub_dive', music: CLUB_MUSIC, lapDance: { price: 40, seconds: 30 }, icon: STRIP_ICON, robbery: { till: 800, fightBack: 0.35 } },
   { id: 'velvet_room', outing: 'leisure', counterHours: 'extended', name: 'Velvet Room', kind: 'business', zones: ['commercial', 'midtown'], count: 3, price: 140000, income: 2600, garage: 0,
