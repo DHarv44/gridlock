@@ -5,10 +5,14 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 257, date: '2026-12-04', title: 'Trouble at the zoo', items: [
+  { id: 258, date: '2026-12-04', title: 'Trouble at the zoo', items: [
     'Unhappy animals in an owned zoo can get out. One that escapes turns up outside the gate and wanders off into town, and the zoo has lost it. The office warns you when a pen is restless, and guards make escapes rarer.',
     'A keeper now works the zoo office window. Point a gun at them and they\'ll empty the till for as long as you keep them covered, unless they go for a gun first.',
     'A few seconds in, the alarm goes off: the police are called and the zoo\'s guards come out of the keepers\' yard for you. The owner gets a text saying what was taken.',
+  ] },
+  { id: 257, date: '2026-12-04', title: 'Fuller blocks of flats', items: [
+    'A block of flats now has as many homes as its floors have room for, so a wide block houses more families than a narrow one.',
+    'About 6,600 people live in Bayhaven again, as many as before every building moved onto a street.',
   ] },
   { id: 256, date: '2026-12-04', title: 'Horse country', items: [
     'Two horse ranches out on the edge of town: a farmhouse, a big red barn with a tack room and hay loft, a hay shed, two round pens, a riding arena with jumps, and paddocks fenced in post-and-rail with horses grazing in them. Ranch hands work the yard.',
