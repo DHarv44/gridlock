@@ -44,7 +44,7 @@ export function drawNews(news: HTMLElement): void {
   const e = CHANGELOG[0];
   news.hidden = !e;
   if (!e) return;
-  const tag = el('small', 'fr-news-tag', `Latest update · ${new Date(e.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`);
+  const tag = el('small', 'fr-news-tag', `Latest update · ${new Date(`${e.date}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`);
   if (unseen()) tag.append(el('i', '', 'New'));
   const items = el('ul');
   for (const line of e.items.slice(0, 3)) items.append(el('li', '', line));

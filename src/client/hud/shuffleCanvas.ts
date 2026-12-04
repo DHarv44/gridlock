@@ -1,6 +1,6 @@
 // Shuffleboard on the table screen (hud/shuffleTable.ts builds the rest; shuffleDraw.ts draws), on
-// its own canvas every frame: the far end close up, the whole board along the foot, the score along
-// the top. Whoever's up, their weight sits waiting at the near end. Your throw, all mouse: press the
+// its own canvas every frame: the scoreboard, the whole board, the weights left in their tray
+// (shuffleDraw.ts lays them out). Whoever's up, their weight sits waiting at the near end. Your throw, all mouse: press the
 // left button on your weight and your hand grips it, following the mouse about your end of the board
 // up to the release line; draw it back, push it forward and let go (or carry it to the line). It
 // leaves your hand moving exactly as your hand was, and slides on: no guide, no meter, just the wax.
@@ -11,7 +11,8 @@
 import { DECEL, DMAX, HAND_X, R, simulate, SPAN_Y, speedFor, START_X, type Weight } from '../../shared/games/shuffleboard';
 import type { BarMatchView, ShuffleView } from '../../shared/protocol';
 import { barSound, barSoundsReady } from './barSound';
-import { drawHand, layout, SIDE_COLOR, SIDE_NAME, toBoard } from './shuffleDraw';
+import { drawHand, layout, toBoard } from './shuffleDraw';
+import { drawScoreboard, drawTray } from './shuffleScore';
 import { drawShuffle3d } from './shuffleScene';
 import type { TableSend } from './tableFelt';
 
@@ -212,7 +213,7 @@ function waiting(): { n: number; x: number; y: number; held: boolean } | null {
 
 function draw(c: HTMLCanvasElement): void {
   const g = c.getContext('2d')!;
-  const { full, dpr } = views(c);
+  const { full, score, tray, dpr } = views(c);
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, c.width, c.height);
   const { ws, held } = weightsNow(), up = waiting(), b = shuffleUi.bar, v = shuffleUi.v;
@@ -222,29 +223,19 @@ function draw(c: HTMLCanvasElement): void {
   if (up?.held) drawHand(g, full, up.x, up.y, true);
   if (held) drawHand(g, full, held.x, held.y, true);
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  if (b) header(g, c.width / dpr, b, v);
+  if (!b) return;
+  const w = c.width / dpr;
+  // The scoreboard over the board, the weights left in the tray under it (shuffleScore.ts).
+  drawScoreboard(g, w, score.y / dpr, score.h / dpr, b, v);
+  drawTray(g, w, tray / dpr, v);
+  header(g, w, b);
 }
 
-/** The names and scores along the top, weights left, the hammer, what's happened. */
-function header(g: CanvasRenderingContext2D, w: number, b: BarMatchView, v: ShuffleView | null): void {
+/** What's happened, along the top; your knack in the corner. */
+function header(g: CanvasRenderingContext2D, w: number, b: BarMatchView): void {
   g.textBaseline = 'top';
-  [0, 1].forEach((i) => {
-    const up = !b.waiting && !b.over && b.turn === i;
-    g.textAlign = i ? 'right' : 'left';
-    const x = i ? w - 12 : 12;
-    g.fillStyle = up ? '#ffd34f' : 'rgba(255,255,255,0.8)'; g.font = '600 14px system-ui, sans-serif';
-    const hammer = v && v.thrown < 8 && v.first !== i ? ' · hammer' : '';
-    g.fillText(`${up ? '● ' : ''}${b.names[i]}${i === b.you ? ` (${SIDE_NAME[i]})` : ''}${b.wins[0] + b.wins[1] ? ` · ${b.wins[i]}` : ''}${hammer}`, x, 8);
-    if (!v) return;
-    g.font = '700 22px system-ui, sans-serif'; g.fillStyle = SIDE_COLOR[i];
-    g.fillText(String(v.score[i]), x, 26);
-    // Weights still to throw this frame.
-    const left = 4 - Math.floor((v.thrown + (i === v.first ? 1 : 0)) / 2);
-    for (let k = 0; k < left; k++) { g.beginPath(); g.arc(i ? x - 44 - k * 13 : x + 44 + k * 13, 39, 5, 0, Math.PI * 2); g.fill(); }
-  });
   g.textAlign = 'center'; g.font = '13px system-ui, sans-serif'; g.fillStyle = 'rgba(255,255,255,0.9)';
   g.fillText(b.waiting ? 'Waiting for a challenger' : shuffleUi.replay ? '' : b.said, w / 2, 9);
-  if (v) { g.font = '11px system-ui, sans-serif'; g.fillStyle = 'rgba(255,255,255,0.55)'; g.fillText(`Frame ${v.frame} · first to 15`, w / 2, 28); }
   const k = b.knack;
   if (k) {
     g.textAlign = 'right'; g.textBaseline = 'bottom'; g.font = '600 12px system-ui, sans-serif'; g.fillStyle = 'rgba(255,255,255,0.75)';

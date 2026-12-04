@@ -4,6 +4,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 131, date: '2026-12-03', title: 'Shuffleboard scoreboard', items: [
+    'A proper bar scoreboard hangs over the shuffleboard: fifteen lamps a side lit up to each score, the scores big, who\'s up and who has the hammer.',
+    'Under it, every frame so far and what it scored.',
+    'The weights each side still has to throw sit in a tray under the board.',
+  ] },
   { id: 130, date: '2026-12-03', title: 'Big darts up close, a cleaner shuffleboard, your time played', items: [
     'A bullseye, treble or double no longer cuts to a replay: the camera drives in on the dart as it lands, holds on it with the call, and pulls back to the oche.',
     'Shuffleboard shows one view of the whole board, as big as the screen allows (the small close-up above it is gone).',

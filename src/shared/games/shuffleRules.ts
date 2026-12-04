@@ -17,12 +17,14 @@ export interface ShuffleGame {
   /** Weights thrown this frame (0..8). */
   thrown: number;
   frame: number;
+  /** What each side scored in each frame played (the scoreboard's tally). */
+  frames: [number, number][];
   winner: number;
   said: string;
 }
 
 export function newShuffle(first: number): ShuffleGame {
-  return { weights: [], score: [0, 0], first, turn: first, thrown: 0, frame: 1, winner: -1, said: '' };
+  return { weights: [], score: [0, 0], first, turn: first, thrown: 0, frame: 1, frames: [], winner: -1, said: '' };
 }
 
 /** The weight a side throws next (each side's four in order). */
@@ -52,6 +54,7 @@ export function afterThrow(s: ShuffleGame, ev: SlideEvents, names: [string, stri
   if (s.thrown < 2 * PER_SIDE) { s.turn = 1 - s.turn; return; }
   // The frame's done: the points to whoever's furthest down.
   const f = frameScore(s.weights);
+  s.frames.push(f.side === 0 ? [f.points, 0] : f.side === 1 ? [0, f.points] : [0, 0]);
   if (f.side >= 0 && f.points > 0) {
     s.score[f.side] += f.points;
     s.said = `${names[f.side]} takes the frame for ${f.points}. ${s.score[0]}–${s.score[1]}.`;

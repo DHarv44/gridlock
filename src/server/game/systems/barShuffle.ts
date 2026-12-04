@@ -83,5 +83,5 @@ export function shuffleStep(w: World, m: BarMatch): boolean {
 
 export function shuffleView(m: BarMatch): ShuffleView {
   const s = m.shuffle!;
-  return { weights: s.weights.filter((q) => q.on).map((q) => [q.n, q.x, q.y]), score: [...s.score] as [number, number], first: s.first, thrown: s.thrown, frame: s.frame, slide: m.slide ?? null, hand: m.hand ?? null };
+  return { weights: s.weights.filter((q) => q.on).map((q) => [q.n, q.x, q.y]), score: [...s.score] as [number, number], first: s.first, thrown: s.thrown, frame: s.frame, frames: s.frames, slide: m.slide ?? null, hand: m.hand ?? null };
 }

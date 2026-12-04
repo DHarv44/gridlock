@@ -444,6 +444,8 @@ export interface ShuffleView {
   first: number;
   thrown: number;
   frame: number;
+  /** Each frame played: what each side scored in it. */
+  frames: [number, number][];
   slide: { id: number; before: [number, number, number][]; n: number; x: number; y: number; vx: number; vy: number } | null;
   /** The weight in the thrower's hand, where it is now (metres), for the other screens to watch. */
   hand?: [number, number] | null;
