@@ -22,6 +22,27 @@ export const MISSIONS: MissionSpec[] = [
       radio: ["Heads up upstairs, we've got company!", "Somebody's coming up! Move him!"],
       run: ["I'm out of here!", 'Not today!', 'Keep him off me!'],
     } } },
+  // A rival's stash up in a flat (target.sitter): their man sits on it, a lookout's on the door,
+  // the neighbours are about. Seen coming, he runs with it.
+  { id: 'courier_stash', kind: 'courier', giver: 'gang', title: 'The Stash',
+    brief: "The {rival} keep a package in {place}. {target} sits on it and there's a man on the door downstairs. Take it and bring it to the drop before {time}. ${reward}.",
+    reward: [2200, 3400], respect: 10, rivalRespect: 8, time: 420, distance: [250, 650],
+    target: { where: 'upstairs', sitter: true, lookout: true, neighbours: 2, lines: {
+      spot: ["Hey! That ain't yours!", 'Who let you in?', 'Back off!'],
+      radio: ["Somebody's coming up for the package!", 'Company! Get it out of there!'],
+      run: ['You want it? Come get it!', "I'm gone!", 'Not this one!'],
+    } } },
+  // A sit-down with the rival (target.guards): a doorman downstairs, his crew on the floor, a truce
+  // that holds as long as you come in the front with your gun away.
+  { id: 'meet_sitdown', kind: 'meet', giver: 'gang', title: 'Sit-Down',
+    brief: "The {rival} want to talk. {target} will see you in {place}. Come in the front, keep your piece away, and hear him out. ${reward}.",
+    reward: [1500, 2500], respect: 10, rivalRespect: 0, time: 420, distance: [250, 650],
+    target: { where: 'upstairs', guards: 2, lookout: true, lines: {
+      greet: ["He's expecting you. Go on up.", "Top of the stairs. Don't keep him waiting.", 'You the one he\'s seeing? Up you go.'],
+      gun: ['Easy! Put that away.', 'Whoa, whoa. Lose the piece.', 'Gun down, or this is over.'],
+      spot: ['How\'d you get up here?', 'Nobody came through the front. Who the hell are you?', "It's a hit!"],
+      run: ["It's a set-up!", 'Get me out of here!'],
+    } } },
   { id: 'rampage_turf', kind: 'frenzy', giver: 'gang', title: 'Turf War',
     brief: 'Show the {rival} whose streets these are. Drop {count} of them in {time}. ${reward}.',
     reward: [2000, 3500], respect: 12, rivalRespect: 12, time: 300, distance: [0, 0], target: { count: 8 } },

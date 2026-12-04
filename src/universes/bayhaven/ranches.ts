@@ -9,7 +9,7 @@ import { HORSES } from './horses';
 
 export const RANCHES: ServiceSpec[] = [
   { id: 'ranch', name: 'Silver Spur Ranch', names: ['Silver Spur Ranch', 'Cottonwood Creek Ranch'], verb: 'ranch', zones: ['park'], count: 2, sign: '#8a5a2a', signText: 'RANCH', late: true, outskirts: true,
-    stock: HORSES.map((h) => h.id), staff: [{ profession: 'ranch_hand', count: 2 }, { profession: 'stable_hand', count: 1 }],
+    stock: HORSES.map((h) => h.id), staff: [{ profession: 'ranch_hand', count: 2 }, { profession: 'stable_hand', count: 1 }, { profession: 'vet', count: 1 }],
     owned: { price: 150000, income: 600, cut: 0.35 },
     exhibits: [
       { animal: 'quarter_horse', count: 3, ground: '#6f9548' },

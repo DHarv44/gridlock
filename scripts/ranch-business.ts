@@ -29,12 +29,14 @@ const g = (w.city.grounds ?? []).find((x) => x.kind === 'ranch');
 if (!g) { check(false, 'the city has a ranch'); process.exit(1); }
 const place = w.city.services[g.place];
 const posts = [...w.services!.posts.values()].filter((p) => p.lot === place.lot && p.profession);
-check(posts.length === 3, `${place.name} has 3 staff posts (${posts.length})`);
-check(posts.filter((p) => p.title === 'Ranch hand').length === 2 && posts.some((p) => p.title === 'Stable hand'), 'two ranch hands and a stable hand');
+check(posts.length === 4, `${place.name} has 4 staff posts (${posts.length})`);
+check(posts.filter((p) => p.title === 'Ranch hand').length === 2 && posts.some((p) => p.title === 'Stable hand') && posts.some((p) => p.title === 'Vet'),
+  'two ranch hands, a stable hand and a vet');
 const people = posts.flatMap((p) => p.staff).filter((r) => !!r);
 check(people.length === posts.reduce((n, p) => n + p.starts.length, 0), `every shift filled from the census (${people.length})`);
-check(people.every((r) => residentTitle(r) === 'Ranch hand' || residentTitle(r) === 'Stable hand' || !!r!.side), 'they go by their trade');
-check(people.filter((r) => !r!.side || r!.job?.post?.startsWith('staff/')).every((r) => r!.profession === 'ranch_hand' || r!.profession === 'stable_hand' || r!.side), 'their trade is their profession');
+const trades = ['Ranch hand', 'Stable hand', 'Vet'];
+check(people.every((r) => trades.includes(residentTitle(r!))), `they go by their trade (${people.map((r) => residentTitle(r!)).join(', ')})`);
+check(people.every((r) => ['ranch_hand', 'stable_hand', 'vet'].includes(r!.profession ?? '')), 'their trade is their profession');
 
 at(3);
 check(posts.every((p) => !w.services!.current(p)), 'nobody on shift at 3 am');

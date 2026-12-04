@@ -104,7 +104,8 @@ function extend(w: World, d: DriveState, goal?: Destination, avoidExit?: number)
     if (legal.length) options = legal;
   }
   if (options.length > 1 && avoidExit !== undefined) options = options.filter(id => id !== avoidExit);
-  const weights = options.map((s) => (w.city.segs[s].axis === seg.axis ? 2.2 : 1));
+  // Straight on likeliest; seldom down a back alley (world/alleys.ts).
+  const weights = options.map((s) => (w.city.segs[s].alley ? 0.06 : w.city.segs[s].axis === seg.axis ? 2.2 : 1));
   let r = w.rng.next() * weights.reduce((a, b) => a + b, 0);
   let pick = options[0];
   for (let k = 0; k < options.length; k++) { r -= weights[k]; if (r <= 0) { pick = options[k]; break; } }

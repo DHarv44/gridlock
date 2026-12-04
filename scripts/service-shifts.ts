@@ -25,17 +25,20 @@ try {
   saveRoom(code, { version: SAVE_VERSION, universe: UNIVERSE.id, seed, gameMinutes: 839, owners: [], profiles: {}, census: legacy });
   const room = new Room(code, seed), w = room.world, staff = w.services!;
   const roster = (room: InstanceType<typeof Room>) => [...room.world.services!.posts.values()].map(p =>
-    [p.lot, p.key, ...p.staff.map(r => [r!.id, r!.household, r!.identity!.name, r!.job!.start])]);
+    [p.lot, p.key, ...p.staff.map(r => r ? [r.id, r.household, r.identity!.name, r.job!.start] : null)]);
+  // The post's job: their first, or (a guard's post can be) their second.
+  const jobAt = (r: { job?: { post?: string; lot: number } | null; side?: { post?: string; lot: number } | null }, lot: number, key: string) =>
+    [r.job, r.side].find(j => j?.lot === lot && j.post === key) as { start: number; duration: number; lot: number; post?: string } | undefined;
   const ids = new Set<number>();
-  for (const post of staff.posts.values()) {
-    // A trade's post (ServiceSpec.staff: a ranch hand) keeps its profession's shifts.
-    assert.deepEqual(post.staff.map(r => r!.job!.start), [...post.starts]);
+  // Posts worked on every shift (the jail's day-only, night-off and round-the-clock posts: scripts/jail.ts).
+  for (const post of [...staff.posts.values()].filter(p => p.starts.length === SHOP_SHIFTS.continuous.length && !p.held)) {
+    assert.deepEqual(post.staff.map(r => jobAt(r!, post.lot, post.key)?.start), SHOP_SHIFTS.continuous, `${post.lot}/${post.key} ${post.title}`);
     for (const r of post.staff) {
-      assert(r?.identity && r.job?.duration === post.length && r.job.lot === post.lot && r.job.post === post.key);
+      const job = r && jobAt(r, post.lot, post.key);
+      assert(r?.identity && job?.duration === 480);
       assert(!ids.has(r.id) && room.census.households[r.household - 1].surname);
       ids.add(r.id);
     }
-    if (post.starts !== SHOP_SHIFTS.continuous) continue;
     for (const [minute, slot] of [[359, 2], [360, 0], [839, 0], [840, 1], [1319, 1], [1320, 2], [0, 2]]) {
       w.gameMinutes = minute; assert.equal(staff.current(post), post.staff[slot]);
     }

@@ -120,6 +120,8 @@ export class PlaceBuilder {
       // A campus service takes the shed laid out for it (world/campus.ts); nothing else does.
       const want = (l: Lot) => spec.campus ? l.campus === si && this.free(l) : zones.has(l.zone) && this.free(l) && l.campus === undefined && l.premises === undefined && fits(l)
         && (!spec.outskirts || this.outward(l) >= OUTSKIRTS)
+        // A back alley's lot (world/alleys.ts) has no room out front for a forecourt or a pad.
+        && (!l.alley || (!t.pad && t.site !== 'forecourt' && t.site !== 'grounds'))
         && (t.site === 'grounds' ? (GROUNDS_KINDS[spec.verb]?.fit ?? groundsFit)(l) : t.site === 'compound' ? l.use === 'pad' : t.site === 'clearing' ? l.use === 'building' && l.front >= 0
           : t.site === 'forecourt' ? l.use === 'building' && l.front >= 0 && frontDepth(l) >= GAS_MIN_DEPTH && frontage(l) >= GAS_MIN_FRONTAGE
           : l.use === 'building' && l.front >= 0 && (!t.pad || !!padded(l)));

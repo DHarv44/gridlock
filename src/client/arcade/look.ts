@@ -3,6 +3,7 @@
 // the cabinet (client/arcade/screen.ts) adds the attract mode, the coin-up and the initials.
 
 export interface ArcadeLook<S = unknown> {
-  /** `hi`: the cabinet's top score, for the game's own score line. */
-  draw(g: CanvasRenderingContext2D, s: S, hi: number): void;
+  /** `hi`: the cabinet's top score, for the game's own score line; `seat`: whose screen it is in a
+   *  game for several (0 the first player, and the attract mode). */
+  draw(g: CanvasRenderingContext2D, s: S, hi: number, seat?: number): void;
 }

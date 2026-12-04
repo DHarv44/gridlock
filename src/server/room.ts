@@ -60,6 +60,7 @@ import { updateWanted } from './game/systems/wanted';
 import { createCensus, type Census } from './game/census';
 import { HousingMarket, homeDoor } from './game/housing';
 import { FirmBook } from './game/firmBook';
+import { counterWages } from './game/shopStaff';
 import { Feelings } from './game/feelings';
 import { LifeEvents } from './game/lifeEvents';
 import { Inventory } from './game/items/inventory';
@@ -154,6 +155,7 @@ export class Room {
     this.business = new Business(w, this.econ.owners, this.missions);
     this.econ.business = this.business;
     this.business.onChange = (pl) => this.sendProfile(pl);
+    this.business.wagesAt = (lot, minute) => counterWages(this.census, lot, minute);
     // Services players can own (a ranch): bought at the counter, a till, staff paid at midnight.
     this.owned = new OwnedServices(w, save?.owned, (key) => this.ownerName(key));
     this.owned.onChange = (pl) => { if (pl) this.sendSave(pl); this.owned.sendAll(); this.persist(); };

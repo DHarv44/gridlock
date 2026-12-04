@@ -381,9 +381,19 @@ export interface MissionSpec {
     /** Upstairs: one of theirs keeps watch in the lobby, by the stairs and the lift, and radios up
      *  when he sees you come in (server missions/watch.ts). */
     lookout?: boolean;
+    /** meet: a sit-down with the rival. Their man waits up in an office with this many of his crew
+     *  on the floor, under a truce: come in the front door past their doorman (lookout) with your
+     *  gun away and you're heard out; any other way in, or a gun out, and it's off (server
+     *  missions/sitDown.ts). */
+    guards?: number;
+    /** courier, upstairs: a rival's stash, one of theirs sitting on it. Seen coming, he grabs it and
+     *  runs (server missions/stash.ts). `neighbours`: residents out at their doors on that floor. */
+    sitter?: boolean;
+    neighbours?: number;
     /** What those keeping watch shout (one of each, picked at random): on seeing you, the lookout
-     *  radioing up, and the mark as he makes a run for it. */
-    lines?: { spot?: string[]; radio?: string[]; run?: string[] };
+     *  radioing up, and the mark as he makes a run for it; at a sit-down, the doorman sending you
+     *  up (greet) and the floor at the sight of a gun (gun). */
+    lines?: { spot?: string[]; radio?: string[]; run?: string[]; greet?: string[]; gun?: string[] };
     count?: number;             // frenzy: kills needed
     weapon?: string;            // frenzy: weapon handed out for the duration
   };
@@ -436,6 +446,9 @@ export interface ZoneSpec {
   windows: number;              // 0 no windows .. 1 glass towers
   /** Its buildings are warehouses (big sheds) rather than blocks and towers. */
   warehouses?: boolean;
+  /** A back alley runs through its blocks deep enough for two rows of lots either side of one, the
+   *  lots on both sides facing it (world/alleys.ts). */
+  alleys?: boolean;
   /** Busy streets: bins, mailboxes, newspaper boxes and bus shelters along the curb. */
   busy?: boolean;
   /** What a home here sells for, dollars per square metre of floor (server/game/housing.ts). */
@@ -459,9 +472,15 @@ export interface ZoneSpec {
 export interface PremisesSpec {
   id: string;
   name: string;
-  /** The board over its front (none: unsigned). */
+  /** The board over its front (none: unsigned), and its colour. */
   sign?: string;
+  signColor?: string;
   form: 'hall' | 'shed' | 'shop' | 'office' | 'loft' | 'shack';
+  /** What's fitted to it (render/harbourPremises.ts): `canopy` a steel canopy along its front,
+   *  `vents` extractor vents on its roof, `stack` a tall steel flue, `condensers` refrigeration plant
+   *  against its side, `flagpole` a mast by its door, `tables` picnic tables out front, `nets` nets
+   *  hung to dry on racks beside it. */
+  dress?: ('canopy' | 'vents' | 'stack' | 'condensers' | 'flagpole' | 'tables' | 'nets')[];
   row: 'quay' | 'back';
   /** Its frontage and height ranges (m); how many in the town. */
   frontage: [number, number];
@@ -655,6 +674,13 @@ export type PlanPropKind = 'counter' | 'shelf' | 'table' | 'booth' | 'bar' | 'ra
  *  a metre behind the spot (placed facing away from it), or sitting. */
 export type PostPose = 'dance' | 'pole' | 'sit' | 'lap';
 
+/** Who holds a post in a plan, as a census resident (server/game/serviceRoster.ts): `profession`, a
+ *  PROFESSIONS id (their title, street clothes and which of the day's shifts the post is worked:
+ *  those its shift starts fall in); `night: false`, nobody on it overnight (a thinner night shift);
+ *  `held`, one resident there round the clock who never goes home (a jail's prisoners: "Inmate, 3
+ *  years", their sentence drawn from who they are). */
+export interface PlanJob { profession?: string; night?: false; held?: true }
+
 /** A hand-made ground floor, in metres: `a` across the room from its left inside corner (seen from the
  *  street), `d` in from the front wall. Rects are [a0, a1, d0, d1]. The shell (with the street door)
  *  is added around it. */
@@ -669,8 +695,12 @@ export interface InteriorPlan {
   clerk: [number, number];
   /** Who works the counter (a ped archetype); the generated layouts use the clerk. */
   clerkArch?: string;
-  /** People kept at spots: `look`, the point they face (default: the street); `pose`, how they stand there. */
-  guards?: { at: [number, number]; arch: string; look?: [number, number]; pose?: PostPose }[];
+  /** The counter's job, where it isn't a shop's (a jail's desk sergeant): a PROFESSIONS id, its
+   *  title and shifts (server/game/serviceRoster.ts hires it from the census). */
+  clerkJob?: PlanJob;
+  /** People kept at spots: `look`, the point they face (default: the street); `pose`, how they stand
+   *  there; `job`, who they are at work (below). */
+  guards?: { at: [number, number]; arch: string; look?: [number, number]; pose?: PostPose; job?: PlanJob }[];
   /** Where those kept on a stage wait their turn when it's full (a club's dancers, off the stage):
    *  each spot and the point it faces. A stage holds as many as its size allows (game/systems/stageRota.ts). */
   wings?: { at: [number, number]; look: [number, number] }[];
@@ -1100,4 +1130,7 @@ export interface ProfessionSpec {
   hours?: number;
   /** What they drive instead of their means' cars (a cabbie's cab, a tradesman's van). */
   cars?: WeightedId[];
+  /** The trade that staffs its workplace's counter (shared/counterTrade.ts): the clerk hired for
+   *  each of the counter's shifts is one of these, in its clothes, and an owner pays their wages. */
+  counter?: boolean;
 }

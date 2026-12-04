@@ -5,6 +5,65 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 272, date: '2026-12-04', title: 'Back alleys', items: [
+    'The deep city blocks now have a narrow alley running through the middle, lined with shops, flats and workshops that face onto it.',
+    'Alleys are real ways through: you can drive, run or chase down them, and police and ambulances follow you in. Traffic mostly sticks to the streets.',
+    'Each alley meets the street at a dropped kerb. About 2,300 buildings stand in Bayhaven, and around 6,600 people live there.',
+    'The city has changed shape, so saved games start fresh.',
+  ] },
+  { id: 271, date: '2026-12-04', title: 'The people at the jail', items: [
+    'Everyone at the county jail is someone from town. The desk sergeant, the corrections officers and the warden have names and homes, work their shifts and go home after.',
+    'Nights are quieter: the yard is shut and the warden works days.',
+    'The two prisoners always in the cells have names too. Look at one to see how long they\'re in for.',
+  ] },
+  { id: 270, date: '2026-12-04', title: 'Six at a cabinet', items: [
+    'MUDLINE and HOLESHOT now take up to six players at one cabinet. Anyone can join in while there\'s a free seat, and the first player in can start the race without waiting.',
+    'Computer drivers still fill the grid to four when fewer of you are playing.',
+    'HOLESHOT has six lanes now, one for each player, and your screen follows your own bike. Between races everyone\'s time and place are listed.',
+    'Walk away from a shared game and your truck or bike carries on by itself until the flag.',
+  ] },
+  { id: 269, date: '2026-12-04', title: 'The Stash', items: [
+    'A new payphone job: a rival gang keeps a package in a flat upstairs. One of theirs sits on it, there\'s a lookout in the lobby, and the neighbours are out at their doors.',
+    'Walk in the front door and the lookout radios up. Their man grabs the package and runs for the street with it. Drop him and pick it up where he fell, or lose him and the job\'s gone.',
+    'Come in unseen, up the fire escape and over the roof, and you can take it from under his nose.',
+    'The neighbours run from trouble, and anything they see they report to the police.',
+  ] },
+  { id: 268, date: '2026-12-04', title: 'The zoo\'s own people', items: [
+    'The zoo\'s keepers, vet, guards and new ticket seller are people from the town, each in their own uniform. Look at one and you\'ll see their name and job.',
+    'They walk in for their shift and go home after it, so the zoo is quieter at night. Nobody at the window after hours means no till to rob.',
+    'Own the zoo and hiring takes on someone out of work; letting one go puts them out of work again.',
+  ] },
+  { id: 267, date: '2026-12-04', title: 'Herring Quay: the premises (in progress)', items: [
+    'The fish market, the cannery, the cold store and the boatyard have their names painted big across their roofs, so you can find them from above, and on boards over their doors.',
+    'The crab shack, the chowder hut and the harbourmaster\'s office have awnings with their names on.',
+    'The fish market has a steel canopy along its front. The cannery has a tall flue, and the cold store has refrigeration plant down its side.',
+    'Nets hang drying outside the net lofts. The shacks and the Rusty Hook have picnic tables out front, and a flag flies over the harbourmaster\'s.',
+    'Two fishing boats are hauled out on stands in the boatyard, with the winch at the top of the slipway.',
+  ] },
+  { id: 266, date: '2026-12-04', title: 'Neon FM', items: [
+    'The club station on 106.1 has a new name: Neon FM. Same songs.',
+    'The game\'s music now has its own licence, CC BY-NC 4.0: free to share and remix with credit, not for commercial use. The code stays MIT.',
+  ] },
+  { id: 265, date: '2026-12-04', title: 'Sit-Down', items: [
+    'A new payphone job: a rival gang wants to talk. Their man waits in an office upstairs, with two of his crew on the floor and a doorman in the lobby, and they\'ve agreed not to shoot first.',
+    'Come in the front door: the doorman sends you up. Keep your gun away and you\'re heard out.',
+    'Draw a gun and they tell you once to put it away. Turn up on the floor any other way, or hurt one of them, and the meeting\'s off and they come for you.',
+    'House Call: the man you\'re after is never boxed in somewhere you can\'t reach, he no longer gets stuck making his run, and the lobby lookout doesn\'t spot you up on the roof.',
+  ] },
+  { id: 264, date: '2026-12-04', title: 'Arcade attendants', items: [
+    'Every arcade\'s change counter is staffed by an arcade attendant in the staff shirt. They\'re people from town who work the day or the evening shift and walk to work and home again.',
+    'Look at one and you\'ll see their name and "Arcade attendant".',
+    'If you own an arcade, you pay its attendants. Their wages come out of the night pickup.',
+  ] },
+  { id: 263, date: '2026-12-04', title: 'Behind bars', items: [
+    'A character doing time stands behind their cell\'s bars on the title screen, in the orange uniform, arms hanging out through the bars.',
+    'They pass the time in there: shifting their weight, looking round, leaning on the bars, tapping a bar, sighing.',
+    'The character card shows them in uniform and when they\'re out.',
+  ] },
+  { id: 262, date: '2026-12-04', title: 'Sights that matter', items: [
+    'The optic on your gun now sets how far Aim closes in: a red dot a little further than iron sights, a 4× scope much further, an 8× scope furthest of all.',
+    'In first person, aiming down a scope magnifies the view to match.',
+  ] },
   { id: 261, date: '2026-12-04', title: 'Holeshot at the arcade', items: [
     'A new cabinet in every arcade: Holeshot, a side-on motocross race over kickers, tabletops, doubles and whoops, four lanes wide, against three other riders.',
     'A is the throttle and B the turbo. The turbo heats the engine, and if it gets too hot the engine cuts out until it cools. Riding through a puddle cools it.',
@@ -382,7 +441,7 @@ export const CHANGELOG: ChangeEntry[] = [
   { id: 184, date: '2026-12-04', title: 'WTF in the bars and clubs', items: [
     'Bars now work 107.7 WTF into their mix, alongside The Eagle, The Lot Lizzard, Flannel FM and The Mullet.',
     'Strip clubs can be tuned to WTF, as well as The Eagle or Radio Bayhaven.',
-    'Nightclubs have music: a mix of KISS FM, Radio Bayhaven, Funk in the Trunk, The Mullet and WTF.',
+    'Nightclubs have music: a mix of Neon FM, Radio Bayhaven, Funk in the Trunk, The Mullet and WTF.',
   ] },
   { id: 183, date: '2026-12-04', title: 'No more black screens up close', items: [
     'In first person, a van parked tight against you or a container you\'re pressed up to no longer swallows the view: your eyes stay just outside it.',

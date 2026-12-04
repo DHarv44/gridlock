@@ -107,9 +107,10 @@ The following are installed from npm (see package.json) and not stored in this r
   the Blender scripts in `art/` and come under the MIT licence with the code.
 - **Screenshots**: `docs/audit/*.jpg` are screenshots of this game.
 
-## Not covered by the MIT licence
+## Music and voices: CC BY-NC 4.0
 
-The files below are not MIT-licensed. Reuse is not permitted unless the owner grants a licence for them.
+The music and the voices are under the Creative Commons Attribution-NonCommercial 4.0 licence, not
+MIT. See [LICENSE-MEDIA.md](LICENSE-MEDIA.md).
 
 | Path | What it is |
 |---|---|

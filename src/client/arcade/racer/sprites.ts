@@ -1,4 +1,4 @@
-// MUDLINE's stadium truck as arcade sprites (T:/Dev/mudline src/render/sprites.ts, retro style): the
+// MUDLINE's stadium truck as arcade sprites (the mudline repo, src/render/sprites.ts, retro style): the
 // truck is a stack of slices, each a few coloured rectangles, rotated and drawn one pixel higher than
 // the last, baked from 32 angles into a sheet per paint, with an outline and a soft shadow.
 
@@ -11,6 +11,7 @@ type Rect = [number, number, number, number, Token, number?];
 export const PAINTS: { rgb: RGB; css: string }[] = [
   { rgb: [222, 48, 44], css: '#de302c' }, { rgb: [52, 104, 232], css: '#3468e8' },
   { rgb: [244, 204, 48], css: '#f4cc30' }, { rgb: [66, 196, 84], css: '#42c454' },
+  { rgb: [240, 128, 36], css: '#f08024' }, { rgb: [160, 76, 220], css: '#a04cdc' },
 ];
 
 const FIXED: Record<Exclude<Token, 'body'>, RGB> = { tyre: [26, 26, 30], tread: [66, 66, 74], chassis: [44, 40, 44], glass: [36, 52, 92], bed: [58, 50, 50] };

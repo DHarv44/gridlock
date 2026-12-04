@@ -9,7 +9,8 @@ import { WORLD } from './worldSpec';
 import { hasStopSign } from './traffic';
 import { Rng } from '../rng';
 import type { Body } from '../sim/physics';
-import { type City, LANE_W, PARK_W, type RoadNode } from './cityTypes';
+import { type City, type Dir, LANE_W, PARK_W, type RoadNode } from './cityTypes';
+import { alleySides } from './alleys';
 import { obbVsCircle } from './collision';
 
 /** One piece of street furniture: its kind (STREET_PROPS index), spot, and the way over the road
@@ -66,7 +67,8 @@ export class Breakables {
     const kind = STREET_PROPS.findIndex(s => s.along === 'stop');
     if (kind >= 0) for (const node of city.nodes) for (const id of node.segs) {
       const road = city.segs[id];
-      if (!hasStopSign(node, road.axis)) continue;
+      // A back alley gives way at its mouth (world/alleys.ts) with no sign, as alleys do.
+      if (road.alley || !hasStopSign(node, road.axis)) continue;
       const dir = road.b === node.id ? 1 : -1;
       const hx = road.axis === 'h' ? dir : 0, hy = road.axis === 'v' ? dir : 0;
       const back = (hx ? node.wv : node.wh) / 2 + 1.5, right = road.width / 2 + 0.65;
@@ -107,8 +109,9 @@ export class Breakables {
   /** Lamp-post style: down every road (not bridges), alternating sides, arms out over the road. */
   private alongRoads(city: City, kind: number, every: number): void {
     for (const s of city.segs) {
-      // Nothing down a trail through open country or on a bridge.
-      if (s.bridge || s.trail) continue;
+      // Nothing down a trail through open country, on a bridge, or down a back alley (its own lights:
+      // world/alleys.ts).
+      if (s.bridge || s.trail || s.alley) continue;
       const len = s.axis === 'h' ? s.x1 - s.x0 : s.y1 - s.y0;
       const side = s.width / 2 + 0.6;
       for (let p = 16; p < len - 10; p += every) {
@@ -127,12 +130,14 @@ export class Breakables {
     for (const b of city.blocks) {
       const z = ZONES[b.zone];
       if (z.layout === 'park' || z.layout === 'compound' || z.layout === 'wild') continue;
-      const r = b.rect;
+      const r = b.rect, alleys = alleySides(city, b);
       for (const { s, kind } of kerb) {
         if (s.busyOnly && !z.busy) continue;
         const [lo, hi] = s.perBlock ?? [0, 1];
         for (let n = rng.int(lo, hi); n > 0; n--) {
           const side = Math.floor(rng.next() * 4), t = rng.range(0.15, 0.85), inset = s.radius + 0.4;
+          // On the pavement: not along a back alley, which has none.
+          if (alleys.has(side as Dir)) continue;
           const x = side === 1 ? r.x1 - inset : side === 3 ? r.x0 + inset : r.x0 + (r.x1 - r.x0) * t;
           const y = side === 0 ? r.y0 + inset : side === 2 ? r.y1 - inset : r.y0 + (r.y1 - r.y0) * t;
           this.list.push({ kind, x, y, ox: side === 1 ? 1 : side === 3 ? -1 : 0, oy: side === 0 ? -1 : side === 2 ? 1 : 0 });

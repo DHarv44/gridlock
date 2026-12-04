@@ -236,6 +236,21 @@ PALETTE = {
     "hb_red":      ((0.68, 0.12, 0.10), 0.00, 0.50, "fixed"),
     "hb_door":     ((0.16, 0.26, 0.30), 0.10, 0.60, "fixed"),
     "hb_rock":     ((1.00, 1.00, 1.00), 0.00, 0.95, "fixed"),
+    # the fishing harbour's dressing (fishing.py): canopy sheeting and steelwork, the cannery's flue,
+    # pipework, the flag, picnic tables, nets and their floats, a fishing boat's paint
+    "fs_sheet":    ((0.50, 0.55, 0.56), 0.40, 0.55, "fixed"),
+    "fs_steel":    ((0.24, 0.33, 0.38), 0.30, 0.55, "fixed"),
+    "fs_flue":     ((0.36, 0.33, 0.30), 0.40, 0.70, "fixed"),
+    "fs_copper":   ((0.60, 0.38, 0.22), 0.80, 0.40, "fixed"),
+    "fs_brass":    ((0.72, 0.58, 0.26), 0.90, 0.30, "fixed"),
+    "fs_flag":     ((0.14, 0.27, 0.52), 0.00, 0.80, "fixed"),
+    "fs_table":    ((0.55, 0.45, 0.33), 0.00, 0.85, "fixed"),
+    "fs_net":      ((0.28, 0.50, 0.38), 0.00, 0.95, "chain"),
+    "fs_net_pile": ((0.27, 0.37, 0.30), 0.00, 0.95, "fixed"),
+    "fs_float":    ((0.92, 0.62, 0.10), 0.00, 0.60, "fixed"),
+    "fs_topside":  ((0.17, 0.38, 0.58), 0.00, 0.50, "fixed"),
+    "fs_antifoul": ((0.64, 0.22, 0.15), 0.00, 0.85, "fixed"),
+    "fs_deck":     ((0.44, 0.44, 0.42), 0.00, 0.90, "fixed"),
     # people's body forms (people.py): coloured per piece by the client
     "pp_form":     ((1.00, 1.00, 1.00), 0.00, 0.80, "fixed"),
     # weapons (names match the client's looks in render/weaponMesh.ts)
