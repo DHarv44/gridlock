@@ -1,6 +1,6 @@
 // An airport terminal's one big floor (layout 'terminal', world/interiors.ts), from the landside doors
 // to the glass onto the apron. The check-in hall: desks in islands either side of the doors, the bag
-// belt behind the agents, queue lines in front, departure boards facing whoever comes in, benches
+// belt behind the agents, waiting lines in front, departure boards facing whoever comes in, benches
 // along the front wall. The security line across the hall, open only through its screening lanes (an
 // X-ray belt and a walk-through arch in each, glass barriers between). Airside, the departures lounge:
 // duty-free shelves past the lanes, a gate at each stand (a door in the glass, the gate desk, rows of
@@ -24,7 +24,7 @@ const DOOR = 2.4, SIDE_DOORS = 40, GATE = 2.0;
 const ISLAND = 16, ISLANDS = [22, 56];
 /** Gate seating: a backed row's depth and height. */
 const ROW = 0.6, ROW_H = 0.85, SEATS = '#2f3b4c';
-/** Carry-ons come in a few colours. */
+/** Carry-ons come in a few colors. */
 const BAGS = ['#2a3240', '#7a1f2a', '#1f4d6b', '#3a3a3e', '#6b5a2a', '#4a2a4a'];
 const bag = (k: number) => ({ color: BAGS[k % BAGS.length] });
 /** The bar's depth back from the glass, and its counter's length. */
@@ -92,7 +92,7 @@ function checkIn(c: LayoutCtx): void {
     prop('counter', a0, a1, 8, 8.8, 1.05);
     prop('belt', a0, a1, 9.8, 10.5, 0.45);
     c.wall(a0, a1, 10.5, 10.8, 3.2);
-    // The queue: two lines of belt barrier, open at alternate ends.
+    // The waiting line: two rows of belt barrier, open at alternate ends.
     prop('barrier', a0 + 1, a1, 5.8, 5.86, 0.95);
     prop('barrier', a0, a1 - 1, 4.2, 4.26, 0.95);
   }

@@ -22,7 +22,7 @@
   chimneys, backyards with pools/patios/hedges, awnings, facades (now textured: see "Facades from textures" below;
   storefronts, lit windows at night). Cars use extruded side profiles with bevels, reflective paint/glass,
   mirrors, plates, rims. Street lamps with arms, live traffic signals (shared timing with the AI), hydrants,
-  bins, mailboxes, bus shelters, benches, fountains. Animated water, bridge decks with railings and piers.
+  trash cans, mailboxes, bus shelters, benches, fountains. Animated water, bridge decks with railings and piers.
   Peds with hair, hands, shoes, belts. ~125 fps / ~100 draw calls at max zoom on the dev machine.
 
 - Performance pass (2026-11-22): instanced city split into 160 m tiles so camera + shadow pass cull
@@ -35,7 +35,7 @@
 
 - Jobs (2026-11-22): gang payphones (shared/world/gangSpots.ts), six job kinds (server/game/missions:
   hit, torch, steal, courier, frenzy, meet; hits, pickups and meetings can be set indoors or up in a
-  flat or office, missions/indoors.ts) with content in packs/missions.ts, gang respect (saved per player,
+  apartment or office, missions/indoors.ts) with content in packs/missions.ts, gang respect (saved per player,
   drives gang hostility), kill-frenzy crates, room modes (free / frag race / money race) in
   server/rounds.ts. `npx tsx scripts/missions.ts` runs every job kind headlessly.
 - Controls (2026-11-23): gamepad via the browser Gamepad API (client/game/gamepad.ts): analog stick
@@ -60,16 +60,16 @@
 - Hold-ups (2026-11-23): see docs/PLAN.md "Shop robberies". Aim is now sent to the server
   (BTN.aim) and clerks raise their hands (PF.hands); protocol 12. `npx tsx scripts/robbery.ts`.
 - Indoor chases (2026-11-23): AI on foot reaches people inside walk-in places through the door gap
-  (and follows them out), and up to tower/apartment floors by the lift; pursuing drivers park at the
+  (and follows them out), and up to tower/apartment floors by the elevator; pursuing drivers park at the
   door and their crew goes in. Distances to someone on another floor are measured through the
   building. server/game/ai/doors.ts; `npx tsx scripts/indoors.ts`.
 - Stairwells (2026-11-26): towers and apartment blocks have a walled stairwell on every floor; walk
   up or down the flights a floor at a time (top floor: out of the roof door onto the roof, where
   there is one; else into a helicopter up there).
   Apartment blocks lost their stairs menu (walked now); towers keep the elevator. Inside a
-  stairwell everything else is greyed out. docs/INTERIORS.md; `npx tsx scripts/floors.ts`.
+  stairwell everything else is grayed out. docs/INTERIORS.md; `npx tsx scripts/floors.ts`.
 - Sirens (2026-11-23): civilian traffic pulls over for any siren coming up behind or head-on in
-  its road (player or AI driving it): eases to the kerb, stops, and moves off a few seconds after
+  its road (player or AI driving it): eases to the curb, stops, and moves off a few seconds after
   it's gone (ai/driving.ts sirenApproaching, cruise). AI emergency drivers pass yielding traffic on
   the left when it's clear. `npx tsx scripts/sirens.ts`.
 - Voiced calls (2026-11-23): docs/STORY.md (Bayhaven, the three crews, Harlan Price) and its cast in
@@ -98,7 +98,7 @@
 - Feel pass (2026-11-26):
   - Clipping: your predicted car or ped stops at other vehicles where they're drawn
     (shared/sim/dynamic.ts, client/game/obstacles.ts), never the car you're in.
-  - Street furniture: lamp posts, hydrants, bins and boxes (packs/streetProps.ts,
+  - Street furniture: lamp posts, hydrants, trash cans and boxes (packs/streetProps.ts,
     shared/world/breakables.ts, server systems/breakables.ts, render/breakables.ts) stop a slow
     car and topple to a fast one (a dent, sparks or water); they stand again after 150 s with
     nobody near. Protocol 17, then 18.
@@ -119,30 +119,30 @@
   moves it to the universe manifest) and only load where it matches; older saves and characters
   were left unread (no migrations). /api/health reports memMB. `npx tsx scripts/rooms.ts`.
 - Boats (2026-11-26): a `boat` movement kind (shared/sim/boat.ts: momentum carries through turns,
-  low sideways grip, the rudder needs flow, land is a wall) on the sea round the island and the whole
+  low sideways grip, the rudder needs flow, land is a wall) on the sea around the island and the whole
   river, under bridges too (StaticWorld.boatWater; render/boats.ts drops a boat out of sight under
   the deck; boats only collide with boats and swimmers). Speedboat, skiff and cabin cruiser (packs,
   role 'moored', not for sale) lie moored along the riverbanks and coast where the bank is walkable
   (world/moorings.ts, server systems/moorings.ts, kept like helipad helicopters). Step down from the
   bank with the action key; you can only get out at the shore, going slowly; they float (a burnt-out
   one sinks). Rocking hull and a foam wake. `npx tsx scripts/boats.ts`.
-- Handbrake and tyres (2026-11-26): the handbrake (Space; controls store v11) locks the
+- Handbrake and tires (2026-11-26): the handbrake (Space; controls store v11) locks the
   rear wheels (shared/sim/physics.ts stepHandbrake, cars and bikes): the car keeps sliding the way
   it was going while steering spins it round, so a handbrake 180 works (~0.7 s, then drive off the
-  way you came). Tyre marks and smoke (render/skids.ts) come from sideways slip, slamming the
-  brakes or a very fast sharp turn, never an ordinary corner; a looping tyre squeal follows the
+  way you came). Tire marks and smoke (render/skids.ts) come from sideways slip, slamming the
+  brakes or a very fast sharp turn, never an ordinary corner; a looping tire squeal follows the
   hardest slide (audio/sound.ts `tyres`; ASSETS.md `skid`, a CC0 Chrysler cornering squeal).
   `npx tsx scripts/drive.ts`. (A "point to drive" second mode was tried and removed: classic only.)
   Also: twin-stick aiming in vehicles (right stick: drive-by, heli
   guns, turret) and a shared car radio (protocol 16).
-- Company (2026-11-23): waypoints go to the server and show, in each player's colour, to everyone in
+- Company (2026-11-23): waypoints go to the server and show, in each player's color, to everyone in
   the same vehicle; players riding inside a car have their names over it; a passed job's pay is split
   with the players riding with you or within RULES.shareRange; you can bail out of a moving vehicle
   (thrown down and hurt over RULES.bailFall, killed from RULES.bailDie). `npx tsx scripts/coop.ts`.
 - Dragged out (2026-12-02): stop your car near someone who's after you and they get the door open
   and pull you out onto the road (ai/dragOut.ts, 0.9 s at the door): a cop arresting you (then
   cuffs), a cop out to shoot you if they're within 10 m, and anyone angry with you (a driver you
-  rammed, a gang that doesn't respect you), who then lays into you. Not out of armour, buses,
+  rammed, a gang that doesn't respect you), who then lays into you. Not out of armor, buses,
   trains, boats or aircraft, nor a car that's moving. `npx tsx scripts/dragout.ts`.
 - Helicopters (2026-11-23): cruise ~24 m/s (air drag sets it: accel / HELI_DRAG). They set down on
   roofs: StaticWorld.floorAt from the drawn massing (world/massing.ts, shared so server and client
@@ -151,7 +151,7 @@
   taller block stops you: shared/sim/roofWalk.ts) and back in from there. Where the top floor's
   stairwell climbs to the roof there's a real roof door (world/roofDoors.ts: the stair housing's
   walls in collision, the client's rooftops.ts draws it in the same spot): walk in at it onto the
-  top floor's landing and down the stairs; the top flight up, or the lift's Roof stop, brings you
+  top floor's landing and down the stairs; the top flight up, or the elevator's Roof stop, brings you
   out of it. 15 of the default city's buildings have one. Peds on roofs carry PF.roof; you shoot
   from roof height. Not yet: pickups on roofs, police following you up there.
   `npx tsx scripts/heli.ts` (and scripts/floors.ts).
@@ -162,8 +162,8 @@
   lamps on a smashed end go out (one at 2, both at 3), a smashed front smokes. Paint & Body (the
   respray verb) knocks the dents out. `npx tsx scripts/damage.ts`.
 - Vehicle parts (2026-12-02): besides its engine (hp) a wheeled vehicle has a radiator, brakes,
-  steering and four tyres (shared/sim/parts.ts). Hits wear the parts on the side they land
-  (server combat/parts.ts; bullets can puncture a tyre); they drive through sim/wear.ts on server
+  steering and four tires (shared/sim/parts.ts). Hits wear the parts on the side they land
+  (server combat/parts.ts; bullets can puncture a tire); they drive through sim/wear.ts on server
   and prediction alike (bent steering pulls, a flat front pulls its way, flats cost grip and pace,
   both rears flat it's on its rims, worn brakes stop late). A leaking radiator overheats the engine
   (systems/overheat.ts: steam VF.steam, the driver told once, the engine cooked down to a seize, not
@@ -171,7 +171,7 @@
   buildLate) sell each part or the lot, priced by damage × worth (sim/repairs.ts); stopping on the
   pad opens the dealership's showroom (hud/mechanicShop.ts on hud/showroom.ts): the car on the
   stand, a card per part and "Fix everything", condition bars, live prices. Duct tape patches engine and parts to 40%, a toolkit to 75% (items' `upTo`),
-  never tyres or bodywork. Parts and dents keep in the registry. Protocol 35 (`vparts`, `vheat`).
+  never tires or bodywork. Parts and dents keep in the registry. Protocol 35 (`vparts`, `vheat`).
   `npx tsx scripts/vehicle-parts.ts`.
 - Strip clubs (2026-12-02): dancers are all women (ped pack `gender`: spawnPed's npcGender, the
   roster hires only women for the post and lets a man holding one go, pedMesh gives them the
@@ -181,7 +181,7 @@
   on the broadcast clock; the soundtrack stands down inside.
 - Bums (2026-12-02): ped `bum`, behaviour `vagrant`, nobody's resident. Each zone's `drifters`
   keeps that many near every player (server systems/drifters.ts; most loiter at a spot, some drift
-  round the block); the projects most, then downtown, midtown, the barrio, industrial, the docks
+  around the block); the projects most, then downtown, midtown, the barrio, industrial, the docks
   and the parks. Every ~`pees` s one looks round for the nearest static (a wall, a tree, a post:
   ai/relief.ts raycasts), walks up to PEE_OFF m off it, faces it and pees for PEE_S; snapshot
   PF.pee, protocol 41. The client poses him (pedPoses `peeing`) and draws the arc, the run down the
@@ -195,7 +195,7 @@
   (client/game/touch.ts, merged by Input.mergeTouch into the pad's sticks; taps' made-up mouse events
   are ignored, touch.ts fromTouch). Driving by touch is point-to-go (client/game/pointDrive.ts; checks:
   `npx tsx scripts/pointdrive.ts`, `npx tsx scripts/universe.ts redrock pointdrive`), with handbrake
-  turns (kinds.ts `handbrakeTurns`); the camera keeps the car centred (render/camera.ts `centered`).
+  turns (kinds.ts `handbrakeTurns`); the camera keeps the car centered (render/camera.ts `centered`).
   The phone HUD, menus, shops, tables and city map have their own layout in client/game/touch.css
   (the right-hand HUD is one `.hud-right` column; desktop layout unchanged); map gestures in
   hud/mapTouch.ts. Checked in headless Chrome at 360x627 and 740x340 (touch) and 1440x900 (desktop).
@@ -203,8 +203,8 @@
 - Facades from textures (2026-12-01): building walls sample generated facade tiles
   (render/facadeArt.ts paints them, render/facades.ts packs them into mipmapped, anisotropic
   texture arrays and picks a style per building: brick, panel, glass curtain wall for most towers,
-  corrugated metal for sheds, siding for houses, shopfronts along dense blocks' ground floors; an
-  older era gets clapboard, sash windows, plank barns and timber shopfronts). Each wall gets a
+  corrugated metal for sheds, siding for houses, storefronts along dense blocks' ground floors; an
+  older era gets clapboard, sash windows, plank barns and timber storefronts). Each wall gets a
   whole number of window cells stretched to its length and whole floors with plain wall above, so
   corners never cut a window. Which cells have windows / which variant / which are lit is an
   integer hash of the cell and the building's seed (flat varyings: interpolated per-building
@@ -329,7 +329,7 @@
   `npx tsx scripts/placing.ts`.
 - Walk-in dealership and owners' desks (2026-12-02): the car dealer is a showroom with the dealership
   at the sales desk in its back office; businesses with a back room keep the safe, pay-off and club
-  meetings at a desk there (server-enforced). Gun shop armour is a modelled plate carrier.
+  meetings at a desk there (server-enforced). Gun shop armor is a modeled plate carrier.
 - Bars, pool and darts (2026-12-02): six bars (property `dive_bar`, layout `barroom`, world/barLayout.ts)
   with one or two pool tables and a dartboard each (art/bar.py models). Eight-ball (games/pool.ts physics,
   poolRules.ts, poolAi.ts) and 301 darts (games/darts.ts) for a stake: play a regular, or another player

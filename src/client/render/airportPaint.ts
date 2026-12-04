@@ -1,6 +1,6 @@
 // An airport's paving on the ground canvas (groundPaint.ts calls this; the layout: world/airportLots.ts):
-// the apron in concrete slabs, the taxiways in asphalt with their yellow centrelines, and the runway:
-// its edge lines and centreline dashes, the threshold bars, the end's number to be read on the way in,
+// the apron in concrete slabs, the taxiways in asphalt with their yellow centerlines, and the runway:
+// its edge lines and centerline dashes, the threshold bars, the end's number to be read on the way in,
 // the aiming-point blocks, and the blast pad between its sea end and the water. On the apron, each
 // stand's lead-in line, its stop bar and its number.
 import type { Rect } from '../../shared/math';
@@ -22,7 +22,7 @@ function paintAirport(ctx: CanvasRenderingContext2D, a: Airport, inView: (x0: nu
   for (let x = r.x0 + 7.5; x < r.x1; x += 7.5) ctx.fillRect(x, r.y0, 0.1, r.y1 - r.y0);
   for (let y = r.y0 + 7.5; y < r.y1; y += 7.5) ctx.fillRect(r.x0, y, r.x1 - r.x0, 0.1);
   for (const t of a.taxiways) fill(t, TAXI);
-  // Their centrelines, down the long way of each.
+  // Their centerlines, down the long way of each.
   ctx.fillStyle = YELLOW;
   for (const t of a.taxiways) {
     const cx = (t.x0 + t.x1) / 2, cy = (t.y0 + t.y1) / 2;
@@ -36,7 +36,7 @@ function paintAirport(ctx: CanvasRenderingContext2D, a: Airport, inView: (x0: nu
 }
 
 /** Half the runway's markings, in a frame from one end (x inland along it, y across): its half of the
- *  edge lines and centreline, and that end's threshold, number and aiming point. `sea`: the blast pad. */
+ *  edge lines and centerline, and that end's threshold, number and aiming point. `sea`: the blast pad. */
 function runway(ctx: CanvasRenderingContext2D, e: Airport['ends'][0], len: number, w: number, sea: boolean): void {
   ctx.save();
   ctx.translate(e.x, e.y);
@@ -52,7 +52,7 @@ function runway(ctx: CanvasRenderingContext2D, e: Airport['ends'][0], len: numbe
   ctx.fillStyle = WHITE;
   ctx.fillRect(0, -hw + 0.6, half, 0.9); ctx.fillRect(0, hw - 1.5, half, 0.9);
   for (let x = 70; x < half; x += 50) ctx.fillRect(x, -0.45, Math.min(30, half - x), 0.9);
-  // The threshold: bars either side of the centre, then the end's number, then the aiming point.
+  // The threshold: bars either side of the center, then the end's number, then the aiming point.
   for (let k = 0; k < 6; k++) { const y = 2 + k * 2.8; ctx.fillRect(4, y, 28, 1.6); ctx.fillRect(4, -y - 1.6, 28, 1.6); }
   ctx.fillRect(1.5, -hw + 0.6, 1.2, w - 1.2);
   ctx.save();

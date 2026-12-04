@@ -32,8 +32,8 @@
 .fr-who-stats .cash { color: #8fdc8f; }
 .fr-who-stats .hot { color: #ff8a70; }
 .fr-credit { display: none; }
-/* The title screen's credit fills the open city between the menu column and the figure, centred
-   in it. The figure stands bottom right, its centre 56px + 30vh in from the right (main.ts
+/* The title screen's credit fills the open city between the menu column and the figure, centered
+   in it. The figure stands bottom right, its center 56px + 30vh in from the right (main.ts
    FIGURE_X), an arm held out reaching some 25vh to its side (--fig: its silhouette, in from the
    right); the credit stands a gap clear of that (--cr: its right edge) and of the menu column (--cl:
    its left edge), --cw wide, in the middle of the window. Its record keeps a size of its own (--sw,

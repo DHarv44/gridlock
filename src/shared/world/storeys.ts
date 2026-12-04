@@ -1,8 +1,8 @@
-// Every storey of a building, walkable: what its floors are for, its core (stairs, and an elevator
+// Every story of a building, walkable: what its floors are for, its core (stairs, and an elevator
 // in a tall one) up through all of them, and the floors themselves (world/floors.ts) on the plates
-// its facade shows (world/plates.ts). An office block's and a tower's floors are offices, a block of
-// flats' flats, a house's bedrooms, a hospital's wards; over a shop, a bar or a workshop the first
-// floor is its stores and office and the floors above are flats (offices in a tower).
+// its facade shows (world/plates.ts). An office block's and a tower's floors are offices, an apartment
+// building's apartments, a house's bedrooms, a hospital's wards; over a shop, a bar or a workshop the
+// first floor is its stores and office and the floors above are apartments (offices in a tower).
 import type { Building } from './cityTypes';
 import { type FloorsPlan, type StoreyUse, upperFloors } from './floors';
 import type { Interior } from './interiors';
@@ -11,7 +11,7 @@ import { corePlate, localOf, type Plate, platesOf } from './plates';
 import { addRoofStair, type Frame } from './roofStairs';
 import type { StairPlan } from './stairs';
 
-/** An elevator from this many storeys up. */
+/** An elevator from this many stories up. */
 const LIFT_STOREYS = 5;
 
 /** What each floor above the ground is for (index f - 1). */
@@ -52,9 +52,9 @@ function turned(F: Frame, right: boolean): Frame {
 }
 
 /** Gives a walk-in ground floor (not a tower's or apartment block's lobby, which lays out its own
- *  core) its storeys: the stairs in a back corner of the part every floor shares (or, in a block
+ *  core) its stories: the stairs in a back corner of the part every floor shares (or, in a block
  *  too shallow for them, against a side wall running along the front), the floors above; a
- *  building of one storey, or with no room for stairs, just its stairs to the roof (if any). */
+ *  building of one story, or with no room for stairs, just its stairs to the roof (if any). */
 export function addStoreys(i: Interior, b: Building, bi: number, seed: number, F: Frame, doorA: number): void {
   const frames = b.obb ? [] : [{ G: F, at: doorA }, { G: turned(F, true), at: 0 }, { G: turned(F, false), at: 0 }];
   for (const { G, at } of frames) {

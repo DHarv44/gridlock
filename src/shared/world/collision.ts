@@ -61,7 +61,7 @@ export class StaticWorld {
   constructor(city: City) {
     this.terrain = city.terrain;
     this.shore = waterfront(city);
-    // The landings, and a harbour's decks (world/harbour.ts): dry, no water for a boat.
+    // The landings, and a harbor's decks (world/harbour.ts): dry, no water for a boat.
     this.docks = [...moorings(city).filter((m) => !m.berth).map(dockRect), ...harbourDecks(city)];
     for (const rail of waterfrontRails(city, this.shore, this.docks)) this.addBox({ ...rail, h: RAIL_HEIGHT });
     // The road bridges' parapets, either side of the deck (drawn in render/water.ts); a hand-made
@@ -90,7 +90,7 @@ export class StaticWorld {
     for (const o of city.obstacles) this.addBox({ ...o.rect, h: o.h, ...(o.obb ? { o: o.obb } : {}) });
     // A friend's card table out in the yard (world/tables.ts; tables indoors are their room's props).
     for (const t of city.tables) if (t.yard) this.addBox({ ...t.rect, h: 0.8 });
-    // Payphone booths are solid (they don't get knocked over): the booth's body, square to the kerb,
+    // Payphone booths are solid (they don't get knocked over): the booth's body, square to the curb,
     // from its back panel to just in front of the phone (render/booths.ts draws it).
     for (const b of gangSpots(city).booths) {
       const c = Math.round(Math.cos(b.angle)), s = Math.round(Math.sin(b.angle));
@@ -123,7 +123,7 @@ export class StaticWorld {
     // have no roof of their own. What a helicopter can set down on.
     city.buildings.forEach((b, bi) => {
       for (const m of massesFor(b, city.seed, bi)) {
-        // A house's pitched roof: it sits on the ridge, half a metre or so above the eaves.
+        // A house's pitched roof: it sits on the ridge, half a meter or so above the eaves.
         const id = this.roofs.push({ ...m.r, h: m.h + (m.kind === KIND.house ? 0.8 : 0), bi, ...(m.o ? { o: m.o } : {}) }) - 1;
         const [i0, j0, i1, j1] = StaticWorld.cellRange(m.r.x0, m.r.y0, m.r.x1, m.r.y1);
         for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) this.roofCells[j * N + i].push(id);
@@ -148,7 +148,7 @@ export class StaticWorld {
     return this.ponds.some((p) => x > p.x0 && x < p.x1 && y > p.y0 && y < p.y1);
   }
 
-  /** The ground's height at a point, and its rise per metre heading along (dx, dy). */
+  /** The ground's height at a point, and its rise per meter heading along (dx, dy). */
   groundAt(x: number, y: number): number { return groundZ(this.terrain, x, y); }
   gradeAt(x: number, y: number, dx: number, dy: number): number { return grade(this.terrain, x, y, dx, dy); }
   /** Holds a body that moved from (px, py) back from a cliff (world/terrain.ts); the push-back normal. */
@@ -158,7 +158,7 @@ export class StaticWorld {
   private roofCells: number[][] = Array.from({ length: N * N }, () => []);
 
   /** Height of what's under a point on the street map: the highest roof whose footprint holds it at
-   *  least `inset` metres in from the edge, else 0 (the street). Upper-floor strips have no roofs. */
+   *  least `inset` meters in from the edge, else 0 (the street). Upper-floor strips have no roofs. */
   floorAt(x: number, y: number, inset = 0): number {
     if (x < 0 || y < 0 || x >= MAP_SIZE || y >= MAP_SIZE) return 0;
     let top = 0;
@@ -243,7 +243,7 @@ export class StaticWorld {
         p.x += dx * (r - d); p.y += dy * (r - d);
         hit = { nx: dx, ny: dy, depth: r - d };
       } else {
-        // Centre inside the box: exit through the nearest face.
+        // Center inside the box: exit through the nearest face.
         const l = p.x - b.x0, rr = b.x1 - p.x, t = p.y - b.y0, bt = b.y1 - p.y;
         const m = Math.min(l, rr, t, bt);
         if (m === l) { p.x = b.x0 - r; hit = { nx: -1, ny: 0, depth: m + r }; }
@@ -265,7 +265,7 @@ export class StaticWorld {
   }
 
   /**
-   * Separates an oriented box (centre, angle, half extents) from static geometry.
+   * Separates an oriented box (center, angle, half extents) from static geometry.
    * Mutates o; returns the deepest contact normal (pointing away from the obstacle).
    */
   resolveObb(o: { x: number; y: number; angle: number }, hl: number, hw: number, z = 0): Hit | null {

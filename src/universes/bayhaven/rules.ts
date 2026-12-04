@@ -58,11 +58,11 @@ export const ROLE_CREWS: Record<string, RoleCrew> = {
 /** Bayhaven plays on the engine's default tuning (packs/defaults.ts); these name its own ids. */
 export const RULES: Partial<Rules> = {
   clerk: 'clerk',
-  // Cars are insured with Anchor Mutual: 10% of the price for cover, a 5% excess on a claim, back in a minute.
+  // Cars are insured with Anchor Mutual: 10% of the price for coverage, a 5% deductible on a claim, back in a minute.
   insurer: { name: 'Anchor Mutual', premium: 0.1, excess: 0.05, minExcess: 250, wait: 60 },
   counterGun: { weapon: 'shotgun', ammo: 24 },
   // Property's on Sellow, the town's own listings app.
-  listings: { name: 'Sellow', estimateName: 'Sellestimate', kinds: { house: 'Houses', flat: 'Flats', business: 'Businesses', grounds: 'Ranches & zoos' },
+  listings: { name: 'Sellow', estimateName: 'Sellestimate', kinds: { house: 'Houses', flat: 'Apartments', business: 'Businesses', grounds: 'Ranches & zoos' },
     roomArea: 22, nearby: 40, bands: [50000, 150000, 500000],
     estimate: { drift: 0.012, revert: 0.08, crimeKeep: 0.85, crimePer: 0.0005, crimeFloor: 0.75, item: 1500, items: 30000, takingsDays: 10, days: 30 } },
   startWeapons: [{ weapon: 'pistol', ammo: 60 }],

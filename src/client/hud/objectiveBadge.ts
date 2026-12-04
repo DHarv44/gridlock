@@ -66,7 +66,7 @@ export class ObjectiveBadge {
     if (onScreen) {
       tx = sx; ty = sy - LIFT; ta = Math.PI / 2; side = 'above';
     } else {
-      // Pinned where the line from the screen's centre to it crosses the inset edge.
+      // Pinned where the line from the screen's center to it crosses the inset edge.
       const dx = sx - cx, dy = sy - cy;
       const kx = (cx - inset) / Math.max(1e-6, Math.abs(dx)), ky = (dy < 0 ? cy - top : cy - inset) / Math.max(1e-6, Math.abs(dy)), k = Math.min(kx, ky);
       tx = cx + dx * k; ty = cy + dy * k; ta = Math.atan2(dy, dx);

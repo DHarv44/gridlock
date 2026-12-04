@@ -1,4 +1,4 @@
-// What each service verb is, in one place. Verbs are engine behaviour (packs pick a verb for each
+// What each service verb is, in one place. Verbs are engine behavior (packs pick a verb for each
 // service); these traits say how a verb's place is laid out and used, so world generation, the
 // renderer and the client's interaction all agree. A new verb is one entry here.
 import type { ServiceVerb } from './packs/types';

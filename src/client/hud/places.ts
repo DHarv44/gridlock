@@ -25,7 +25,7 @@ function bankContent(place: Place, you: YouState, buy: Buy): MenuContent {
 }
 
 /** A tower's elevator or an apartment block's stairs (game/interact.ts: id is the interior index,
- *  `spec` how many floors are above the lobby, `lot` the floor this lift stop is on). */
+ *  `spec` how many floors are above the lobby, `lot` the floor this stop is on). */
 function liftContent(place: Place, buy: Buy): MenuContent {
   // Up to the roof: back into a helicopter you set down there.
   const rows: MenuRow[] = [{ name: 'Roof', sub: 'Helicopter', onClick: () => buy('floor', 'roof', place.id) }];

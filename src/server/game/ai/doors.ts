@@ -11,7 +11,7 @@ interface Door { x: number; y: number; fx: number; fy: number }
 
 const doors = new WeakMap<Interior, Door>();
 
-/** The door gap's centre on the front wall, and the outward direction. */
+/** The door gap's center on the front wall, and the outward direction. */
 export function doorOf(w: World, i: Interior): Door {
   let d = doors.get(i);
   if (!d) {

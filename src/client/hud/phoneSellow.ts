@@ -1,5 +1,5 @@
 // The phone's property app (RULES.listings: Sellow in Bayhaven; server game/sellow.ts): every house,
-// flat, business and ranch or zoo in town in one list, yours first, then what's for sale, cheapest
+// apartment, business and ranch or zoo in town in one list, yours first, then what's for sale, cheapest
 // first. Three filters head it (what, where, what price), stepped with left / right. Pick a listing
 // for its details: buy it (or sell yours) here when it sells on the app, save it, or have it put on
 // your map; the rest are bought at the property. Saved listings are kept on this device.

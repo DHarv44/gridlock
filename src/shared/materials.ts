@@ -11,13 +11,13 @@ export interface MaterialTraits {
   hit: number;
   /** Bleeds where it's hit. */
   bleeds?: boolean;
-  /** Takes dents (the crumple shader) and smokes from under the bonnet when badly hurt. */
+  /** Takes dents (the crumple shader) and smokes from under the hood when badly hurt. */
   dents?: boolean;
   smokes?: boolean;
   /** At 0 hp it burns a few seconds and then blows up; otherwise it goes down where it is (riders
    *  thrown, nothing burns). */
   explodes?: boolean;
-  /** A wreck is drawn burnt out (charred, smouldering); otherwise in its own colours. */
+  /** A wreck is drawn burnt out (charred, smoldering); otherwise in its own colors. */
   charred?: boolean;
   /** Done for, it lies on its side (a horse); otherwise it stays upright. */
   liesDown?: boolean;

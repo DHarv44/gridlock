@@ -35,7 +35,7 @@ for (const seed of seeds) {
     const solid = c.obstacles.filter((o) => o.kind === 'fountain' && inside((o.rect.x0 + o.rect.x1) / 2, (o.rect.y0 + o.rect.y1) / 2));
     assert.equal(solid.length, plan.solids!.length, `${tag}: monument, features and clock are solid`);
     for (const o of solid) assert(inside(o.rect.x0, o.rect.y0) && inside(o.rect.x1, o.rect.y1), `${tag}: nothing solid out in the street`);
-    // The walks clear: past the plazas, nothing solid, no tree trunk, no bench, lamp or bin on them.
+    // The walks clear: past the plazas, nothing solid, no tree trunk, no bench, lamp or trash can on them.
     const trees = c.trees.filter((t) => inside(t.x, t.y));
     assert(trees.length >= 8, `${tag}: old trees on the lawns (${trees.length})`);
     for (const t of trees) assert(inside(t.x, t.y, -1), `${tag}: trees in from the street`);

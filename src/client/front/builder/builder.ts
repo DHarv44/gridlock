@@ -1,5 +1,5 @@
 // The character builder (docs/FRONTEND.md): the character full size on a lit stage over the
-// blurred city, and beside them the menu: name, the four categories (parts.ts), voice, randomise,
+// blurred city, and beside them the menu: name, the four categories (parts.ts), voice, randomize,
 // a new character's hardcore rules, and create (or save, editing a look). Ctrl+Z / Ctrl+Y undo and redo. Leaving with changes asks.
 import { CHARACTER_LOOKS, type CharacterSave, cleanLook, cleanVoice, COLOUR_KEYS, type LookKey, PLAYER_VOICES } from '../../../shared/packs';
 import { HARD_RULES, type HardRules } from '../../../shared/hardcore';
@@ -83,7 +83,7 @@ export function builderScreen(f: Front, edit?: CharacterSave): Screen {
       detail: () => { const v = PLAYER_VOICES[voiceIndex()]; return v ? card(v.name, [v.about, 'How they sound on the phone.']) : null; },
     },
     {
-      label: 'Randomise', sub: 'A whole new look', onFocus: () => b.focus('full'),
+      label: 'Randomize', sub: 'A whole new look', onFocus: () => b.focus('full'),
       act: () => change({ ...h.draft, name: rolledName ? rollName(h.draft.voice) : h.draft.name, look: rollLook(h.draft.look, h.draft.voice) }),
     },
     ...(edit ? [] : HARD_RULES.map((r, i): Row => ({

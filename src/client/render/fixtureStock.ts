@@ -97,7 +97,7 @@ function rack(p: Prop, f: Frame, what: 'pallets' | 'parts', rng: Rng, add: Add):
   }
 }
 
-/** Cartons stacked on a pallet: a grid of boxes, uneven heights, one colour of card per pallet. */
+/** Cartons stacked on a pallet: a grid of boxes, uneven heights, one color of card per pallet. */
 function boxes(f: Frame, a0: number, a1: number, y: number, rng: Rng, add: Add): void {
   const card = rng.pick(CARD), cols = rng.int(2, 3), rows = 2, w = (a1 - a0) / cols, d = (f.D - 0.2) / rows;
   const h = rng.range(0.45, 0.9);
@@ -107,7 +107,7 @@ function boxes(f: Frame, a0: number, a1: number, y: number, rng: Rng, add: Add):
   }
 }
 
-/** A workshop's parts bins: a row of coloured tubs. */
+/** A workshop's parts bins: a row of colored tubs. */
 function bins(f: Frame, a0: number, a1: number, y: number, rng: Rng, add: Add): void {
   const n = Math.max(1, Math.floor((a1 - a0) / 0.42));
   const w = (a1 - a0) / n;

@@ -1,6 +1,6 @@
-// Player characters: how many a player may keep and what their look can be made of. Colours come
+// Player characters: how many a player may keep and what their look can be made of. Colors come
 // from the installed universe; body types, cuts and clothes from the wardrobe (wardrobe.ts). A
-// look stores indices into those lists, so changing a colour there restyles everyone using it.
+// look stores indices into those lists, so changing a color there restyles everyone using it.
 import type { LookPart, Universe } from './types';
 import { BODY_TYPES, BOTTOMS, CHAINS, EYEWEAR, FACIAL_HAIR, HATS, HEIGHTS, SHOE_STYLES, TOPS, WATCHES } from './wardrobe';
 
@@ -12,10 +12,10 @@ export const MAX_CHARACTERS = 5;
 export const LOOK_KEYS = ['body', 'height', 'skin', 'hairStyle', 'hair', 'beard', 'top', 'topColor', 'bottom', 'bottomColor',
   'shoes', 'shoesColor', 'hat', 'hatColor', 'eyewear', 'chain', 'watch'] as const;
 export type LookKey = typeof LOOK_KEYS[number];
-/** The parts that are a colour (their choices are hex), not a style (a name). */
+/** The parts that are a color (their choices are hex), not a style (a name). */
 export const COLOUR_KEYS = new Set<LookKey>(['skin', 'hair', 'topColor', 'bottomColor', 'shoesColor', 'hatColor']);
 
-/** Choices per look part (filled by installUniverse): colours as hex, styles by name. */
+/** Choices per look part (filled by installUniverse): colors as hex, styles by name. */
 export const CHARACTER_LOOKS = {} as Record<LookKey, string[]>;
 
 /** Indices into CHARACTER_LOOKS, one per part. */
@@ -97,7 +97,7 @@ export interface CharacterProgress {
   gear?: SavedGear;
   /** Car insurance (server systems/insurance.ts): the insured cars, and open claims. */
   cover?: CarCover;
-  /** Spare horse tack, owned for good (shared/tack.ts Fitted: TACK id and colour), and whether
+  /** Spare horse tack, owned for good (shared/tack.ts Fitted: TACK id and color), and whether
    *  they've a grooming kit (server systems/tack.ts). */
   tack?: { id: string; colour: number }[];
   groom?: boolean;

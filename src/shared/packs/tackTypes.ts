@@ -12,9 +12,9 @@ export interface TackSpec {
   name: string;
   slot: TackSlot;
   price: number;
-  /** The horse model's part that shows it (art/ranch_horse.py `tack_<part>`), tinted its colour. */
+  /** The horse model's part that shows it (art/ranch_horse.py `tack_<part>`), tinted its color. */
   part?: string;
-  /** The colours it comes in (the first the default); none: it comes as it is. */
+  /** The colors it comes in (the first the default); none: it comes as it is. */
   colours?: TackColour[];
   /** A saddle: its gallop's top speed and the wind it spends (× the horse's), and how readily its
    *  rider's thrown when the horse rears (× the breed's buck). Bareback: shared/tack.ts BAREBACK. */

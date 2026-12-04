@@ -5,7 +5,7 @@
 // down; let go of the left to throw. Let go of the right and there's no aim and no throw. Too soft
 // and it drops low, too hard and it flies high. Throw (Space), aiming, starts the meter, again lets go.
 // How much your hand sways (and how settled and predictable its drift), how fast the meter runs: your
-// darts knack (games/barSkill.ts). Whose throw it is: tagged, bannered, your board framed. Millimetres,
+// darts knack (games/barSkill.ts). Whose throw it is: tagged, bannered, your board framed. Millimeters,
 // the bull at (0, 0), +y up the board (games/darts.ts).
 import { dartsCalm, dartsMeter, dartsSway, METER_BEST, METER_MM } from '../../shared/games/barSkill';
 import { BOARD, aimFor } from '../../shared/games/darts';

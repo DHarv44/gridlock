@@ -48,7 +48,7 @@ check(!d.broke, 'five-card draw: 400 hands, every chip accounted for');
 const st = play('stud', [0.2, 0.2, 0.9, 0.9], 400, 13);
 check(!st.broke, 'five-card stud: 400 hands, every chip accounted for');
 
-// House games: a long run of each comes out in the house's favour, by a believable edge.
+// House games: a long run of each comes out in the house's favor, by a believable edge.
 const { newBlackjack, bjDeal, bjAct, bjValue, spinRoulette, newDice, rollDice, pullSlots, newFaro, faroTurn } = await import('../src/shared/games/house');
 {
   const rng = new Rng(21);

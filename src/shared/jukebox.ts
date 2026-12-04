@@ -1,4 +1,4 @@
-// A jukebox's catalogue: every song on the music stations (packs RADIO, talk stations never), the
+// A jukebox's catalog: every song on the music stations (packs RADIO, talk stations never), the
 // radio's own files, so there's no audio of its own. Server and client build it from the same radio
 // listing (server radio.ts playlists, client /api/radio), and a song is picked by its code: the
 // station's place in RADIO and the song's in that station's list.
@@ -10,7 +10,7 @@ export interface JukeboxSong { code: number; st: string; file: string; title: st
 const PER = 100000;
 export const songCode = (station: number, song: number) => station * PER + song;
 
-/** The catalogue, station by station (the sections the jukebox's browser shows). */
+/** The catalog, station by station (the sections the jukebox's browser shows). */
 export function jukeboxCatalogue(lists: Record<string, StationList>): { station: string; name: string; songs: JukeboxSong[] }[] {
   return RADIO.flatMap((s, si) => {
     if (s.talk) return [];

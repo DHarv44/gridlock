@@ -12,7 +12,7 @@ const ART = [['#2f5d8a', '#e3b04b', '#c8553d'], ['#3a6b4a', '#d9c9a3', '#8a3b2e'
 const POSTER = ['#c0392b', '#2471a3', '#f1c40f', '#1e8449', '#7d3c98', '#e67e22'];
 const NEON = ['#ff4fa3', '#3fd2ff', '#5dff7a', '#ffb43f', '#ff5a3c'];
 
-/** A frame with a mat and a picture in it: blocks of colour (a print), or sky over land. */
+/** A frame with a mat and a picture in it: blocks of color (a print), or sky over land. */
 function framed(b: WallBuilder, f: Face, s: number, w: number, y0: number, y1: number, frame: string, rng: Rng, land: boolean): void {
   const s0 = s - w / 2, s1 = s + w / 2, F = 0.04, M = land ? 0 : 0.05;
   b.slab(f, s0, s1, y0, y1, 0, 0.03, frame);
@@ -36,7 +36,7 @@ export const ITEMS: Record<ItemKind, Item> = {
   print: { w: 0.7, y0: 1.25, y1: 1.95, draw: (b, f, s, rng) => framed(b, f, s, 0.7, 1.25, 1.95, rng.pick(['#1c1c1c', '#e8e4dc', '#6a4a2e']), rng, rng.chance(0.4)) },
   photo: { w: 0.45, y0: 1.45, y1: 1.85, draw: (b, f, s, rng) => {
     framed(b, f, s, 0.45, 1.45, 1.85, '#c8ccd2', rng, false);
-    // Old black-and-white photos: the colours greyed out under a pale wash.
+    // Old black-and-white photos: the colors grayed out under a pale wash.
     b.slab(f, s - 0.17, s + 0.17, 1.51, 1.79, 0.041, 0.043, rng.pick(['#6d6d6d', '#8a8a86', '#4e4e4c']));
     b.slab(f, s - 0.08, s + 0.06, 1.51, 1.7, 0.043, 0.045, '#2e2e2e');
   } },
@@ -66,7 +66,7 @@ export const ITEMS: Record<ItemKind, Item> = {
   } },
   neon: { w: 1.0, y0: 1.6, y1: 2.2, draw: (b, f, s, rng) => {
     const c = rng.pick(NEON), c2 = rng.pick(NEON), s0 = s - 0.48, s1 = s + 0.48, T = 0.025;
-    // A tube round the edge, then the word in another colour.
+    // A tube round the edge, then the word in another color.
     b.slab(f, s0, s1, 1.6, 1.6 + T, 0.04, 0.065, c, true);
     b.slab(f, s0, s1, 2.2 - T, 2.2, 0.04, 0.065, c, true);
     b.slab(f, s0, s0 + T, 1.6, 2.2, 0.04, 0.065, c, true);

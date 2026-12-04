@@ -49,7 +49,7 @@ export class Ground {
     const t = map.city.terrain;
     let low = 0;
     if (t) for (let k = 0; k < t.base.length; k++) low = Math.min(low, t.base[k] - t.gorgeD[k]);
-    // And below the road, a kerb under the land in a town with kerbs (world/pavement.ts).
+    // And below the road, a curb under the land in a town with curbs (world/pavement.ts).
     if (raisedPavements(map)) low = Math.min(low, -KERB_H);
     this.sea.position.set(0, -0.05 + (low < 0 ? low - 0.5 : 0), 0);
     this.sea.receiveShadow = true;
@@ -138,11 +138,11 @@ export class Ground {
     // alphaTest: a trench's cut-out (groundPaint.ts) shows through.
     // Out in the hills a bent surface (terrainMesh.ts) that shades and casts shadow; else flat.
     const hills = yield* terrainGeo(i * CHUNK, j * CHUNK, CHUNK);
-    // Upload last so a cancelled terrain job has no GPU resources to release.
+    // Upload last so a canceled terrain job has no GPU resources to release.
     const tex = yield* this.texture(i, j, px);
     const mat = hills ? terrainMaterial(tex, strataOf(this.map, (i + 0.5) * CHUNK, (j + 0.5) * CHUNK))
       : withGroundDetail(new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5 }));
-    // A town with kerbs: the road a step down from the land (streetGround.ts), in the chunk's paint.
+    // A town with curbs: the road a step down from the land (streetGround.ts), in the chunk's paint.
     const street = hills ? null : streetGround(this.map, i * CHUNK, j * CHUNK, CHUNK);
     const mesh = new THREE.Mesh(hills ?? street ?? this.geo, mat);
     mesh.castShadow = !!hills;
@@ -157,8 +157,8 @@ export class Ground {
   }
 
   private shade = 1;
-  /** Rain on the ground (0 dry .. 1 soaked): wet tarmac and paving go darker, and shine with the sky
-   *  (the fog's colour, the horizon's) at a low angle (groundDetail.ts). */
+  /** Rain on the ground (0 dry .. 1 soaked): wet asphalt and paving go darker, and shine with the sky
+   *  (the fog's color, the horizon's) at a low angle (groundDetail.ts). */
   setWet(wet: number): void {
     groundWet.value = wet;
     const fog = this.scene.fog as THREE.Fog | null;

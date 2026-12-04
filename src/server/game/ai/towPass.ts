@@ -123,7 +123,7 @@ export function towPass(w: World, v: Vehicle, pickup: Vehicle | undefined, goal:
     obstructions.set(v, {id: blocker.id, since: w.time});
     return;
   }
-  // Give an occupied queue time to move. Spend that time approaching on
+  // Give an occupied line of traffic time to move. Spend that time approaching on
   // our side of the road rather than crossing the line on first sight.
   if (w.time - obstruction.since < (blocker.seats[0] ? 4 : 1.2)) return;
   const b = v.body, {seg} = w.map.nearestSegment(b.x, b.y);

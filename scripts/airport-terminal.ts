@@ -62,7 +62,7 @@ function reach(from: { x: number; y: number }, noArch: boolean): Uint8Array {
   }
   return seen;
 }
-// In from the street door: half a metre inside it, toward the room.
+// In from the street door: half a meter inside it, toward the room.
 const mid = { x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2 }, pl = room.place;
 const inDoor = Math.abs(pl.x - r.x0) < 2 || Math.abs(pl.x - r.x1) < 2
   ? { x: pl.x + Math.sign(mid.x - pl.x) * 1.6, y: pl.y } : { x: pl.x, y: pl.y + Math.sign(mid.y - pl.y) * 1.6 };

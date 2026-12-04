@@ -1,7 +1,7 @@
 // An airport's block (ZoneSpec.layout 'airport'; where it goes: airportSite.ts). Across the runway,
 // from the sea wall inland: grass, the runway, the parallel taxiway, the apron with its stands, a row
 // of buildings (cargo sheds, the terminal, the control tower, the hangars) and the landside: the
-// terminal's forecourt and car park, and staff car parks. The runway's sea end is at the water. A
+// terminal's forecourt and parking lot, and staff parking lots. The runway's sea end is at the water. A
 // fence keeps the landside off the airside; in front of the terminal, the terminal is the wall.
 import type { Rect } from '../math';
 import type { AirportSpec, ZoneSpec } from '../packs/types';
@@ -119,7 +119,7 @@ export function airportBlock(host: LotHost, block: Block, area: Rect, z: ZoneSpe
 }
 
 /** The row of buildings along the apron, from the sea end: cargo sheds, the terminal (a stand's
- *  width for each stand), the tower, the hangars; centred on `mid`. */
+ *  width for each stand), the tower, the hangars; centered on `mid`. */
 function rowPlan(a: AirportSpec, mid: number): { kind: 'cargo' | 'terminal' | 'tower' | 'hangar'; t0: number; t1: number }[] {
   const GAP = 14;
   const parts: { kind: 'cargo' | 'terminal' | 'tower' | 'hangar'; w: number }[] = [
@@ -133,9 +133,9 @@ function rowPlan(a: AirportSpec, mid: number): { kind: 'cargo' | 'terminal' | 't
   return parts.map((p) => { const s = { kind: p.kind, t0: t, t1: t + p.w }; t += p.w + GAP; return s; });
 }
 
-/** The landside, from the back of the row to the street: the terminal's forecourt and its car park in
- *  front of it, the cargo sheds' truck yard towards the sea end and the staff car park the other side.
- *  (A block keeps two car parks at most: world/city.ts.) */
+/** The landside, from the back of the row to the street: the terminal's forecourt and its parking lot in
+ *  front of it, the cargo sheds' truck yard toward the sea end and the staff parking lot the other side.
+ *  (A block keeps two parking lots at most: world/city.ts.) */
 function landside(host: LotHost, block: Block, a: AirportSpec, f: ReturnType<typeof frame>, ub1: number, term: [number, number]): void {
   const lot = (r: Rect, use: Lot['use']) => { host.addLot(block, r, use, f.inland).airport = 'landside'; };
   const fc = ub1 + a.landside.forecourt;

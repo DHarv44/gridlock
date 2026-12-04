@@ -1,6 +1,6 @@
 // What's drawn round the pool table (hud/poolCanvas.ts draws the table and balls): the layout, the cue
 // ball's face on the right where you set where the tip meets it (english left and right, follow and
-// draw up and down, as far off centre as your knack lets you), your level under it, the names along
+// draw up and down, as far off center as your knack lets you), your level under it, the names along
 // the top with each side's balls still to pot (nine-ball: the balls left, the next one first), the
 // pocket called for the 8, and how far the cue's drawn back.
 import { type Knack, poolSpin, SKILL_MAX, skillXpFor } from '../../shared/games/barSkill';
@@ -12,7 +12,7 @@ import { drawSeatCards } from './seatCards';
 export const COLOURS = ['#f4f1e8', '#e8b812', '#1f4fb5', '#c8261f', '#5b2a86', '#e46a12', '#1d7a3a', '#7a1f1f', '#151515'];
 export const colourOf = (n: number) => COLOURS[n > 8 ? n - 8 : n];
 
-/** The canvas: metres to device pixels for the table (scale, middle), and the spin ball's place. */
+/** The canvas: meters to device pixels for the table (scale, middle), and the spin ball's place. */
 export interface Layout { s: number; ox: number; oy: number; dpr: number; ball: { x: number; y: number; r: number } }
 export function layout(c: HTMLCanvasElement): Layout {
   const dpr = window.devicePixelRatio || 1, cw = c.clientWidth * dpr, ch = c.clientHeight * dpr;
@@ -32,7 +32,7 @@ export function spinAt(l: Layout, px: number, py: number, k: Knack | undefined):
   return { spin: Math.round(spin * 100) / 100, side: Math.round(side * 100) / 100 };
 }
 
-/** The cue ball's face: how far off centre you can go, and where the tip's set. */
+/** The cue ball's face: how far off center you can go, and where the tip's set. */
 export function drawSpin(g: CanvasRenderingContext2D, l: Layout, spin: number, side: number, k: Knack | undefined): void {
   const { x, y, r } = l.ball, d = l.dpr;
   g.setTransform(1, 0, 0, 1, 0, 0);
@@ -54,7 +54,7 @@ export function drawSpin(g: CanvasRenderingContext2D, l: Layout, spin: number, s
   if (k.gear) { g.font = `${10 * d}px system-ui, sans-serif`; g.fillStyle = 'rgba(255,255,255,0.55)'; g.fillText(k.gear, x, by + 8 * d); }
 }
 
-/** The pocket called for the 8 (table metres: drawn with the table's transform). */
+/** The pocket called for the 8 (table meters: drawn with the table's transform). */
 export function drawCall(g: CanvasRenderingContext2D, pocket: number): void {
   // Round the drop as it's drawn (poolTable3d.ts).
   const p = HOLES[pocket];

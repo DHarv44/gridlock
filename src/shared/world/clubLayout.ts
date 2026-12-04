@@ -32,7 +32,7 @@ export function clubRoom(c: LayoutCtx): LayoutSpots {
   // The dance floor between the lounge's aisle and the bar's, as big as suits the room.
   const fa0 = lounge ? ia0 + 3.2 : ia0 + 1.4, fa1 = bA0 - 0.65 - 1.6;
   const fw = Math.min(12, fa1 - fa0), fcx = (fa0 + fa1) / 2;
-  // In depth: from a few metres in from the door to the DJ's booth with the DJ behind it.
+  // In depth: from a few meters in from the door to the DJ's booth with the DJ behind it.
   const dd0 = 3.4, dd1 = back - 2.4, fd = Math.min(10, dd1 - dd0);
   if (fw >= 4 && fd >= 3.5) {
     const x0 = fcx - fw / 2, x1 = fcx + fw / 2, y1 = dd1, y0 = y1 - fd;

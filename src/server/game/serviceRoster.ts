@@ -35,7 +35,7 @@ export interface Unit {
   lot: number; kind: 'patrol' | 'medic' | 'fire' | 'reserve' | 'rounds'; model: string; posts: ServicePost[];
   beat: { x: number; y: number }[];
   waypoint: number;
-  /** Rounds (a delivery van): each stop's doorstep, beside `beat`'s kerbside points, and when the
+  /** Rounds (a delivery van): each stop's doorstep, beside `beat`'s curbside points, and when the
    *  current delivery's done (while the courier's at the door). */
   doors?: { x: number; y: number }[];
   stopUntil?: number;
@@ -87,7 +87,7 @@ export class ServiceRoster {
       // Its trades' posts: dressed, titled and on shift as the profession says.
       for (const s of spec.staff ?? []) for (let n = 0; n < s.count; n++) this.trade(place.lot, s.profession, n);
     }
-    // A harbour's premises' people out in the open: the market's traders and buyers, the boats'
+    // A harbor's premises' people out in the open: the market's traders and buyers, the boats'
     // crews, the boatyard's hands, the shacks' cooks (world/harbourCrew.ts).
     for (const c of harbourCrew(w.city)) this.trade(c.lot, c.profession, c.n);
     // A room's people, called what they are: a security guard, a club's dancers and its bouncer, a

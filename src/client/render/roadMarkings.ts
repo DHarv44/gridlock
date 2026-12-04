@@ -1,6 +1,6 @@
 import { paintedCurbs } from '../../shared/world/driveway';
 import { heavyImpound, impound, impoundAt } from '../../shared/world/impound';
-// Road paint in world metres. Each stripe is a lit quad, batched by map tile.
+// Road paint in world meters. Each stripe is a lit quad, batched by map tile.
 import * as THREE from 'three';
 import type { CityMap } from '../../shared/world/city';
 import { BAY_WIDTH, BAY_DEPTH, lotLayout } from '../../shared/world/parkingLayout';
@@ -36,7 +36,7 @@ export function buildRoadMarkings(scene: THREE.Scene, map: CityMap): void {
     const key = tileKey(x + w / 2, y + h / 2);
     let tile = tiles.get(key);
     if (!tile) { tile = { positions: [], colors: [], indices: [] }; tiles.set(key, tile); }
-    // On the ground under each corner: the road a kerb down from a car park's (world/pavement.ts).
+    // On the ground under each corner: the road a curb down from a parking lot's (world/pavement.ts).
     const i = tile.positions.length / 3, z = (px: number, py: number) => groundAt(px, py) + 0.005;
     tile.positions.push(x, z(x, y), y, x, z(x, y + h), y + h, x + w, z(x + w, y + h), y + h, x + w, z(x + w, y), y);
     tint.set(color);
@@ -101,7 +101,7 @@ export function buildRoadMarkings(scene: THREE.Scene, map: CityMap): void {
       }
     }
     const lanes = s.lanes * LANE_W;
-    // At a bridge the stop bar fits between the last zebra stripe and the deck joint.
+    // At a bridge the stop bar fits between the last crosswalk stripe and the deck joint.
     const barWidth = s.bridge ? 0.25 : 0.4;
     const near = s.bridge && map.river ? map.river.y0 - barWidth : start + (a.lights ? 2.6 : 0);
     const far = s.bridge && map.river ? map.river.y1 + barWidth : end - (b.lights ? 2.6 : 0);

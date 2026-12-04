@@ -1,4 +1,4 @@
-// STREET HEAT's look (its rules: shared/arcade/chase.ts): the neighbourhood from above at night,
+// STREET HEAT's look (its rules: shared/arcade/chase.ts): the neighborhood from above at night,
 // rooftops with lit windows, dark streets with lane marks and dollar bills lying in them, the
 // paint shop in the middle, the yellow getaway car and the patrol cars with their lights going.
 import { CHASE_GEOM as K, type Car, type ChaseState, U } from '../../shared/arcade/chase';
@@ -12,7 +12,7 @@ const RESPRAY_COLORS = ['#ff4d6d', '#7ae582', '#3ec9f0', '#c77dff'];
 const px = (v: number) => Math.round((v / U) * T + T / 2);
 const py = (v: number) => Math.round((v / U) * T + T / 2) + TOP;
 
-/** A car from above, 10 x 12 (or 12 x 10 crossways): body, windscreen, wheels. */
+/** A car from above, 10 x 12 (or 12 x 10 crossways): body, windshield, wheels. */
 function car(g: CanvasRenderingContext2D, e: Car, body: string, glass: string): void {
   const side = e.dx !== 0;
   const w = side ? 12 : 10, h = side ? 10 : 12, x = px(e.x) - w / 2, y = py(e.y) - h / 2;
@@ -20,7 +20,7 @@ function car(g: CanvasRenderingContext2D, e: Car, body: string, glass: string): 
   if (side) { g.fillRect(x + 1, y, 3, 10); g.fillRect(x + 8, y, 3, 10); } else { g.fillRect(x, y + 1, 10, 3); g.fillRect(x, y + 8, 10, 3); }
   g.fillStyle = body;
   if (side) g.fillRect(x, y + 1, w, h - 2); else g.fillRect(x + 1, y, w - 2, h);
-  // The windscreen faces the way it's going.
+  // The windshield faces the way it's going.
   g.fillStyle = glass;
   if (e.dx > 0) g.fillRect(x + 7, y + 2, 2, 6);
   else if (e.dx < 0) g.fillRect(x + 3, y + 2, 2, 6);

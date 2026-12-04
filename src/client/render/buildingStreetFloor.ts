@@ -1,9 +1,9 @@
 // The street floor of a building as you see it from the sidewalk (the building shader,
 // render/buildingMaterial.ts): a darker stone plinth all round with a cap; on the street front the
 // door (the lot's own, render/cityMeshes.ts `aDoor`): glazed double doors with a push bar and a
-// transom over them on shops and offices, lit from the lobby at night; a panelled timber door with a
+// transom over them on shops and offices, lit from the lobby at night; a paneled timber door with a
 // brass knob on a house; and on a warehouse, roller shutters along the front. From above none of
-// it shows: it's all on the walls' lowest few metres.
+// it shows: it's all on the walls' lowest few meters.
 import { FLOOR_H } from '../../shared/world/levels';
 
 /** GLSL, inside the modern facade branch: reads and changes `col` and `lit`. */

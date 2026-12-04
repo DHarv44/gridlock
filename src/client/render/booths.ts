@@ -1,6 +1,6 @@
 // Gang payphones: a hooded phone on a pole at the curb, the phone facing the sidewalk. From above you
-// see the hood's blue PHONE sign (a white handset); the gang's colour is a stripe along its curb edge.
-// A phone that rings for you blinks its lamp, shakes its handset and lights the pavement.
+// see the hood's blue PHONE sign (a white handset); the gang's color is a stripe along its curb edge.
+// A phone that rings for you blinks its lamp, shakes its handset and lights the sidewalk.
 import * as THREE from 'three';
 import { RULES } from '../../shared/packs';
 import { type Booth, gangColor } from '../../shared/world/gangSpots';
@@ -119,7 +119,7 @@ export class Booths {
       const hs = part(box, dark, 0.04, 1.28, 0.22, 0.08, 0.34, 0.08);     // handset on its hook
       const on = new THREE.MeshBasicMaterial({ color });
       const lamp = part(box, off, -0.1, 2.5, -0.6, 0.3, 0.1, 0.12);
-      // On the raised pavement (world/pavement.ts).
+      // On the raised sidewalk (world/pavement.ts).
       g.position.set(b.x, groundAt(b.x, b.y), b.y);
       g.rotation.y = -b.angle;
       scene.add(g);

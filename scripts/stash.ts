@@ -1,5 +1,5 @@
-// Headless check of the stash job (server missions/stash.ts): a package up in a rival's flat with
-// one of theirs sitting on it, a lookout in the lobby and neighbours at their doors. In the front
+// Headless check of the stash job (server missions/stash.ts): a package up in a rival's apartment with
+// one of theirs sitting on it, a lookout in the lobby and neighbors at their doors. In the front
 // door, the sitter runs with it: drop him and pick it up where he fell, then deliver it. Unseen,
 // drop him where he sits and it's still where it was. `npx tsx scripts/stash.ts`
 import { floorOf } from '../src/shared/world/levels';
@@ -55,10 +55,10 @@ const livesHere = (r: { household: number } | undefined) => !!r && census.househ
 for (const p of w.peds.values()) if (p.ai?.post?.doing === 'At their door' && floorOf(p.body.x) === ind.floor) {
   neighbours++;
   if (livesHere(p.resident)) tenants++;
-  console.log(`   neighbour: ${shownName(p.npcName ?? '?', p.resident)}`);
+  console.log(`   neighbor: ${shownName(p.npcName ?? '?', p.resident)}`);
 }
-check(neighbours > 0, `neighbours out at their doors (${neighbours})`);
-check(tenants === neighbours, 'the neighbours live in the building');
+check(neighbours > 0, `neighbors out at their doors (${neighbours})`);
+check(tenants === neighbours, 'the neighbors live in the building');
 console.log(`   sitter: ${shownName(sitter.npcName ?? '?', sitter.resident)}`);
 check(st.name === sitter.resident?.identity?.name, 'the sitter is one of the city, the job called after him');
 const lookoutPed = w.peds.get(st.watch!.list.find((s) => s.role === 'lookout')?.id ?? 0);

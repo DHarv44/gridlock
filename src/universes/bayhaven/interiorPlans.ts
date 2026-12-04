@@ -2,7 +2,7 @@ import type { InteriorLayout, InteriorPlan } from '../../shared/packs/types';
 import { JAIL_PLAN } from './jailPlan';
 import { STRIP_CLUBS } from './stripClubs';
 
-// Hand-made ground floors (shared/world/interiors.ts places them behind the street door). Metres:
+// Hand-made ground floors (shared/world/interiors.ts places them behind the street door). Meters:
 // `a` across from the left, `d` in from the front wall (its outside face); rects are [a0, a1, d0, d1].
 
 export const INTERIOR_PLANS: Partial<Record<InteriorLayout, InteriorPlan>> = {

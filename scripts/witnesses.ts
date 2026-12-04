@@ -1,4 +1,4 @@
-// Report the same theft outside a shop with one civilian behind its wall, then on the pavement.
+// Report the same theft outside a shop with one civilian behind its wall, then on the sidewalk.
 import assert from 'node:assert/strict';
 import { CRIMES, RULES, SERVICES, pedIndex } from '../src/shared/packs';
 import { doorOf } from '../src/server/game/ai/doors';

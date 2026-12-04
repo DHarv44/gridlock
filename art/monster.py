@@ -1,6 +1,6 @@
 """Monster truck: a pickup shell (a car style, car.py, without its own wheels) bolted high on a tube
-frame over four huge tyres, with solid axles, a pair of chrome shocks at each corner and a roll cage
-showing through the bed. Sizes: dims are the whole truck; `shell` sizes are metres; wheel x are
+frame over four huge tires, with solid axles, a pair of chrome shocks at each corner and a roll cage
+showing through the bed. Sizes: dims are the whole truck; `shell` sizes are meters; wheel x are
 fractions of the whole length (+ = front)."""
 import math
 
@@ -16,7 +16,7 @@ class Shell(car.Car):
 
 
 def lugs(x, y, r, w, col, side, n=18):
-    """Chunky tread blocks round a tyre, alternating left and right of centre (a paddle pattern)."""
+    """Chunky tread blocks around a tire, alternating left and right of center (a paddle pattern)."""
     out = []
     for k in range(n):
         a = 2 * math.pi * k / n
@@ -24,7 +24,7 @@ def lugs(x, y, r, w, col, side, n=18):
         y0 = y - w / 2 + 0.04 if k % 2 else y - 0.03
         y1 = y + 0.03 if k % 2 else y + w / 2 - 0.04
         lug = kit.box("lug", -0.07, 0.07, y0, y1, r - 0.05, r + 0.06, col, M.get("tyre"))
-        # Built on top of the tyre relative to the hub, then turned by a round the hub (x, r).
+        # Built on top of the tire relative to the hub, then turned by a round the hub (x, r).
         lug.location = (x, 0, r)
         lug.rotation_euler = (0, -a, 0)
         out.append(lug)
@@ -36,7 +36,7 @@ def build(vid, st, dims, col):
     sh = st["shell"]
     wh = st["wheel"]
     r, tw = wh["r"], wh["w"]
-    # The shell's floor sits just clear of the tyre tops; a pickup's sills are a fifth of its height up.
+    # The shell's floor sits just clear of the tire tops; a pickup's sills are a fifth of its height up.
     floor = 2 * r + 0.1
     lift = floor - sh["h"] * 0.2
     shell = Shell(vid + "_shell", sh, {"length": sh["len"], "width": sh["w"], "height": sh["h"]}, col).build()
@@ -81,7 +81,7 @@ def build(vid, st, dims, col):
         hoop.append(kit.tube("brace", [(bed_x, y, top - 0.05), (-sh["len"] * 0.44, y, bed_z)], 0.04, col, M.get("chrome"), n=6))
     hoop.append(kit.tube("cage_top", [(bed_x, -sh["w"] * 0.4, top), (bed_x, sh["w"] * 0.4, top)], 0.05, col, M.get("chrome"), n=6))
     out += hoop
-    # Nerf bars: tube steps along the sides between the tyres, under the doors.
+    # Nerf bars: tube steps along the sides between the tires, under the doors.
     for sd in (1, -1):
         y = sd * (sh["w"] / 2 + 0.1)
         out.append(kit.tube("step", [(wh["x"][0] * L - r - 0.05, y, floor - 0.05), (wh["x"][-1] * L + r + 0.05, y, floor - 0.05)], 0.05, col, M.get("chrome"), n=6))

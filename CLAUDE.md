@@ -6,7 +6,7 @@ Server-authoritative Node simulation + three.js browser client. Read `docs/STATU
 ## Run
 - `npm run dev` — game server (tsx watch, port 5228) + Vite client (port 5229, proxies `/ws` and `/api`).
 - `npm run play` — local production: builds the client into `dist/` and serves everything on one port (5228).
-- `npm start` — serve only (expects `dist/`); Railway runs `npm run build` then this (`railway.json`, honours `PORT`).
+- `npm start` — serve only (expects `dist/`); Railway runs `npm run build` then this (`railway.json`, honors `PORT`).
 - `npm run smoke [seconds]` — headless 6-bot soak test (tick time, NaN checks, message sizes).
 - `npx tsx scripts/universe.ts <universe> <script> [args]` — any check in another universe
   (e.g. `redrock smoke 60`); `npx tsx scripts/redrock.ts` checks the western, `scripts/terrain.ts` its hills.
@@ -43,10 +43,13 @@ Server-authoritative Node simulation + three.js browser client. Read `docs/STATU
 - Files stay under ~300 lines; split by responsibility (systems/, ai/, render/, hud/).
 - Wire format: `src/shared/protocol.ts`. Entity arrays are positional; change both ends together and bump
   `PROTOCOL_VERSION`.
+- **American English.** All text (UI, signs, dialogue, content, changelog, docs, comments) uses American
+  spelling and words: curb, tire, color, center, meter, gray, -ize, triple, sidewalk, apartment, parking lot.
+  Older British-spelled identifiers and ids (`behaviour`, `kerb:<id>`, `tyres`, harbour*) stay as they are.
 
 ## Layout
 - `src/shared/world` city generation (roads → blocks → lots → places), lookups (`CityMap`), static collision.
 - `src/server/game/systems` per-tick systems: players, movement, contacts, projectiles, wanted, dispatch,
-  population, economy, snapshot. `ai/` brains: behaviours (personalities) → tasks (verbs), driving, routing.
+  population, economy, snapshot. `ai/` brains: behaviors (personalities) → tasks (verbs), driving, routing.
 - `src/client/render` scene, chunked ground canvas, instanced city, vehicle/ped meshes, particles/effects.
 - `src/client/hud` DOM HUD, radar/map, slide-in panes (shops, properties, menu).

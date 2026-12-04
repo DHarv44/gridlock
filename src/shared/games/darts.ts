@@ -1,16 +1,16 @@
 // The dartboard: what a dart scores where it lands, where to aim for a number, and the checkout a
-// thrower goes for counting down (the games played on it: dartsGame.ts). Millimetres on the board, its
+// thrower goes for counting down (the games played on it: dartsGame.ts). Millimeters on the board, its
 // middle at (0, 0), +y up the board (20 at the top).
 
 /** The numbers round the board, clockwise from the top. */
 export const ORDER = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
-/** Ring radii (mm): bullseye, outer bull, the treble ring, the double ring (outer edge: off the board past it). */
+/** Ring radii (mm): bullseye, outer bull, the triple ring, the double ring (outer edge: off the board past it). */
 export const BULL = 6.35, OUTER_BULL = 15.9, TREBLE: [number, number] = [99, 107], DOUBLE: [number, number] = [162, 170];
 export const BOARD = 225;
 
 export interface Hit { score: number; mult: number; label: string }
 
-/** A bullseye, treble or double is shown again in a slow 3D replay (client hud/dartReplay.ts), this
+/** A bullseye, triple or double is shown again in a slow 3D replay (client hud/dartReplay.ts), this
  *  long (s): the match waits it out before the next dart. */
 export const shownAgain = (label: string): boolean => label === 'Bull' || /^[TD]\d/.test(label);
 export const REPLAY_S = 2.9;
@@ -27,7 +27,7 @@ export function hitAt(x: number, y: number): Hit {
   return { score: n * mult, mult, label: mult === 3 ? `T${n}` : mult === 2 ? `D${n}` : `${n}` };
 }
 
-/** Where to aim for a target: a number's single (outer, fat part), treble or double, or the bull. */
+/** Where to aim for a target: a number's single (outer, fat part), triple or double, or the bull. */
 export function aimFor(n: number, mult: number): { x: number; y: number } {
   if (n === 25 || n === 50) return { x: 0, y: 0 };
   const a = (ORDER.indexOf(n) * 18 * Math.PI) / 180;
@@ -36,7 +36,7 @@ export function aimFor(n: number, mult: number): { x: number; y: number } {
 }
 
 /** What a thrower aims at with `left` to go: the double that finishes, a single that leaves one,
- *  the treble 20 while there's a way to go. */
+ *  the triple 20 while there's a way to go. */
 export function target(left: number): { n: number; mult: number } {
   if (left === 50) return { n: 50, mult: 2 };
   if (left <= 40 && left % 2 === 0) return { n: left / 2, mult: 2 };

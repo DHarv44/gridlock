@@ -1,6 +1,6 @@
 // Headless check of upper floors (F3): office towers and apartment blocks have floors above the
-// lobby, the lift takes you up and back down, each floor's walls hold, and someone chasing you
-// upstairs walks to the lift and comes up after you. `npx tsx scripts/floors.ts`
+// lobby, the elevator takes you up and back down, each floor's walls hold, and someone chasing you
+// upstairs walks to the elevator and comes up after you. `npx tsx scripts/floors.ts`
 export {};
 process.env.GRIDLOCK_DATA = 'data-smoke/floors';
 const { Room } = await import('../src/server/room');
@@ -53,11 +53,11 @@ function walk(from: { x: number; y: number }, to: { x: number; y: number }, seco
   return { x: b.x, y: b.y };
 }
 
-// The tallest tower: from its lobby lift up to the top floor and back.
+// The tallest tower: from its lobby elevator up to the top floor and back.
 const { i: tw, k } = towers.reduce((a, b) => (b.i.floors.length > a.i.floors.length ? b : a));
 const top = tw.floors.length;
 me.body.x = tw.place.x; me.body.y = tw.place.y;
-check(room.econ.buy(pl, 'floor', String(top), k) !== null, 'the lift needs you standing at it');
+check(room.econ.buy(pl, 'floor', String(top), k) !== null, 'the elevator needs you standing at it');
 me.body.x = tw.lift!.x; me.body.y = tw.lift!.y;
 check(room.econ.buy(pl, 'floor', String(top), k) === null && floorOf(me.body.x) === top, `ride the elevator to floor ${top}`);
 // Walking down the corridor upstairs stays on the floor (the shell holds).
@@ -77,7 +77,7 @@ const g = groundOf(me.body.x, me.body.y);
 const nearby = [...w.peds.values()].filter((p) => !p.player && Math.hypot(w.pedPos(p).x - g.x, w.pedPos(p).y - g.y) < 120).length;
 check(nearby > 0, `street life around the building while upstairs (${nearby} peds)`);
 
-// Someone chasing you upstairs: to the door, then the lift, then up.
+// Someone chasing you upstairs: to the door, then the elevator, then up.
 // Out on the sidewalk in front of the door (away from the building's middle).
 const bc = w.city.buildings[tw.building].rect, bx = (bc.x0 + bc.x1) / 2, by = (bc.y0 + bc.y1) / 2;
 const od = Math.hypot(tw.place.x - bx, tw.place.y - by) || 1;
@@ -87,7 +87,7 @@ const v1 = route(w, chaser, target.x, target.y);
 check(!!v1 && Math.hypot(v1.x - tw.place.x, v1.y - tw.place.y) < 3, 'a chaser outside heads for the door');
 chaser.body.x = tw.lift!.x + 0.5; chaser.body.y = tw.lift!.y;
 route(w, chaser, target.x, target.y);
-check(floorOf(chaser.body.x) === top, 'a chaser at the lift comes up after you');
+check(floorOf(chaser.body.x) === top, 'a chaser at the elevator comes up after you');
 
 // Stairwells: walk in from the corridor, up the stairs a floor at a time to the top, find the roof
 // door shut with no helicopter up there, and back down to the lobby. The walls hold, and arriving
@@ -108,7 +108,7 @@ const { roofDoors } = await import('../src/shared/world/roofDoors');
 const { FLOOR_H, LEVEL_BAND } = await import('../src/shared/world/levels');
 type Well = NonNullable<ReturnType<typeof stairwellOn>>;
 /** The way up from stairwell s's floor to the next (or, `up` false, down from the next to it), as
- *  points over the map: the foot of the flight, its half-landing, round to the other flight's, its
+ *  points over the map: the foot of the flight, its half-landing, around to the other flight's, its
  *  top, the landing. */
 function flightPath(s: Well, up: boolean): Pt[] {
   const fl = s.flight, lane = (r: typeof fl.u) => dot({ x: mid(r).x - fl.mid.x, y: mid(r).y - fl.mid.y }, fl.across);
@@ -149,7 +149,7 @@ for (const pick of [withStairs.find(({ i }) => i.layout === 'tower'), withStairs
     const far = walk(s.landing, add(s.landing, ax, -6), 3);
     if (w.stairs.at(far.x, far.y)?.s !== s) walls = false;
     if (f === n) continue;
-    // Up the flight, round the half-landing and up the other flight to the next floor's landing,
+    // Up the flight, around the half-landing and up the other flight to the next floor's landing,
     // the height under you never jumping more than a step.
     const up = flightPath(s, true);
     const top2 = stroll(s.landing, up);

@@ -1,7 +1,7 @@
 // The pool table in 3D under the table screen's overlays (hud/poolScene.ts renders it from straight
 // overhead): the cloth with the pockets cut out of it, the cushions with their jaws at the pockets,
 // the lacquered rails with their diamonds, the dark down the pockets, the boards round the table, and
-// three lamps over it. Metres: the table's middle at the origin, the cloth's top at y = 0, the
+// three lamps over it. Meters: the table's middle at the origin, the cloth's top at y = 0, the
 // table's x along world x and its y along world z (games/pool.ts).
 import * as THREE from 'three';
 import { CORNER_MOUTH, L, POCKETS, SIDE_MOUTH, W } from '../../shared/games/pool';

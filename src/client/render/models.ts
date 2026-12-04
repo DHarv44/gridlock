@@ -21,12 +21,12 @@ import parkGlb from '../models/park.glb?url';
 import animalsGlb from '../models/animals.glb?url';
 import swiftyGlb from '../models/swifty.glb?url';
 
-/** One material's worth of a model: geometry in the model's own space (metres, x forward, y up). */
+/** One material's worth of a model: geometry in the model's own space (meters, x forward, y up). */
 export interface ModelPart { role: string; material: string; color: THREE.Color; geometry: THREE.BufferGeometry }
 /** A moving part: its geometry is relative to `pivot` (the model-space point it turns about).
- *  `hubs`: a `wheels` part's wheel centres, x y z after one another (render/wheelSpin.ts). */
+ *  `hubs`: a `wheels` part's wheel centers, x y z after one another (render/wheelSpin.ts). */
 export interface ModelAnim { tag: string; pivot: THREE.Vector3; parts: ModelPart[]; hubs?: number[] }
-/** `eye`: a vehicle's driver's eyes, from its cabin as built (art/car.py): metres from its middle,
+/** `eye`: a vehicle's driver's eyes, from its cabin as built (art/car.py): meters from its middle,
  *  x forward, y to the driver's right, z off the ground. */
 export interface Model {
   parts: ModelPart[]; anim: ModelAnim[]; eye?: { x: number; y: number; z: number };
@@ -55,10 +55,10 @@ const industrial = new Map<string, Model>();
 /** The industrial kit (art/industrial.py): roller-shutter hoods, guard posts, services, chain-link. */
 export const industrialModel = (id: string): Model | undefined => industrial.get(id);
 const harbour = new Map<string, Model>();
-/** A fishing harbour's wharf, piers, breakwater, hardstand, slipway and light (art/harbour.py). */
+/** A fishing harbor's wharf, piers, breakwater, hardstand, slipway and light (art/harbour.py). */
 export const harbourModel = (id: string): Model | undefined => harbour.get(id);
 const fishing = new Map<string, Model>();
-/** The fishing harbour's dressing (art/fishing.py): canopies, flues, plant, nets, hulls on stands. */
+/** The fishing harbor's dressing (art/fishing.py): canopies, flues, plant, nets, hulls on stands. */
 export const fishingModel = (id: string): Model | undefined => fishing.get(id);
 const people = new Map<string, Model>();
 /** People's body forms (art/people.py): the shapes ped pieces take in place of boxes (pedDress.ts). */

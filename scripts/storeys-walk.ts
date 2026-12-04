@@ -1,4 +1,4 @@
-// Headless check that every storey can be walked (world/storeys.ts, world/floors.ts): in every
+// Headless check that every story can be walked (world/storeys.ts, world/floors.ts): in every
 // building with floors, from the street door to the stairs (and the elevator); on every floor, from
 // the stairs to the elevator, every room's doorway and into every room; and in one building of each
 // kind, up the stairs floor by floor to the top and back down. `npx tsx scripts/storeys-walk.ts`
@@ -56,24 +56,24 @@ const miss = (i: Interior, what: string) => {
 let rooms = 0, floors = 0;
 const t0 = performance.now();
 for (const i of tall) {
-  // Ground: in from the street door to the stairs' landing and the lift.
+  // Ground: in from the street door to the stairs' landing and the elevator.
   const [fx, fy] = DIR_VEC[city.lots[i.place.lot].front];
   const door = { x: i.place.x - fx * 1.2, y: i.place.y - fy * 1.2 };
   const [toStairs, toLift] = reaches(i.room, door, [i.stairs!.landing, i.lift!]);
   if (!toStairs) miss(i, 'street door to stairs');
-  if (!toLift) miss(i, 'street door to lift');
+  if (!toLift) miss(i, 'street door to elevator');
   for (const fl of i.floors) {
     floors++;
     const into = fl.doors.map((d) => ({ x: d.x + Math.cos(d.angle) * 1.4, y: d.y + Math.sin(d.angle) * 1.4 }));
     const got = reaches(fl.rect, fl.stairs!.landing, [fl.lift, ...fl.doors, ...into]);
     rooms += fl.doors.length;
-    if (!got[0]) miss(i, 'stairs to lift');
+    if (!got[0]) miss(i, 'stairs to elevator');
     got.slice(1, 1 + fl.doors.length).forEach((ok) => { if (!ok) miss(i, 'stairs to a room door'); });
     got.slice(1 + fl.doors.length).forEach((ok) => { if (!ok) miss(i, `into a ${fl.use} room`); });
   }
 }
 console.log(`  searched ${tall.length} buildings, ${floors} floors, ${rooms} rooms in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
-check(bad.size === 0, `every floor's stairs, lift and rooms reached${bad.size ? ': not ' + [...bad].map(([k, n]) => `${k} (${n}, e.g. interior ${first.get(k)})`).join('; ') : ''}`);
+check(bad.size === 0, `every floor's stairs, elevator and rooms reached${bad.size ? ': not ' + [...bad].map(([k, n]) => `${k} (${n}, e.g. interior ${first.get(k)})`).join('; ') : ''}`);
 const uses = new Map<string, number>();
 for (const i of tall) for (const fl of i.floors) uses.set(fl.use, (uses.get(fl.use) ?? 0) + 1);
 check(['offices', 'flats', 'storeroom', 'wards', 'house'].every((u) => uses.has(u)), `floors by use: ${[...uses].map(([u, n]) => `${u} ${n}`).join(', ')}`);
@@ -130,5 +130,5 @@ for (const [k, i] of sample) {
   void worst; void last;
   check(top === n && floorOf(me.body.x) === 0, `${k}: up the stairs to floor ${top} of ${n} and back down to floor ${floorOf(me.body.x)}`);
 }
-console.log(failures ? `${failures} check(s) failed` : 'all storey walking checks passed');
+console.log(failures ? `${failures} check(s) failed` : 'all story walking checks passed');
 process.exit(failures ? 1 : 0);

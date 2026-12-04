@@ -75,7 +75,7 @@ const FLOOR = WORLD.modern ? MODERN_FLOOR : OLD_FLOOR;
 const WALL = WORLD.modern ? MODERN_WALL : OLD_WALL;
 const PROP = WORLD.modern ? MODERN_PROP : OLD_PROP;
 const FELT = '#1f6b3e';
-/** A room's floor and walls: its hand-made plan's own colours, else the layout's, else plain. */
+/** A room's floor and walls: its hand-made plan's own colors, else the layout's, else plain. */
 const floorOf = (i: Interior) => INTERIOR_PLANS[i.layout]?.floor ?? FLOOR[i.layout] ?? '#8f8a80';
 const wallOf = (i: Interior) => INTERIOR_PLANS[i.layout]?.wall ?? WALL[i.layout] ?? '#d8d4cc';
 /** How close (m) outside a walk-in place you must be for it to open up. At eye level the building
@@ -115,11 +115,11 @@ export class Interiors {
   /** Dance floors' light shows. */
   private club = new ClubLights();
 
-  /** Greys out everything but the stairwell you're in. */
+  /** Grays out everything but the stairwell you're in. */
   private shade: StairShade;
   /** UP and DOWN on the landing of the stairwell you're in. */
   private signs: StairSigns;
-  /** The stairs themselves, every storey of them (render/stairFlights.ts). */
+  /** The stairs themselves, every floor of them (render/stairFlights.ts). */
   private flights: StairFlights;
 
   // Vault doors: a thick steel slab with a wheel, standing in the gap in the vault wall.
@@ -194,7 +194,7 @@ export class Interiors {
     const head = (r: Interior['room'], y: number, h: number) => inFp(r, y, h, tintOf(upper, wallOf(i)), into(heads));
     for (const o of [roomCeiling(i), wallDecor(i, k, stood, wallOf(i), head), over]) if (o) { o.visible = this.eyes; group.add(o); this.ceilings.push(o); }
     heads.build(over);
-    // Game tables (world/tables.ts) wear green baize; a plan may colour any piece its own way.
+    // Game tables (world/tables.ts) wear green baize; a plan may color any piece its own way.
     // A dance floor is dark glass under its light show (render/clubLights.ts).
     const dances = WORLD.modern ? i.props.filter((p) => p.kind === 'dance') : [];
     // Stocked shelving and fridges draw their own bodies; the rest stand on the plain furniture.
@@ -326,7 +326,7 @@ export class Interiors {
     // At eye level, only once you're in: from the street the building stands round the room.
     this.fill.set(i, this.eyes && this.within, night);
     if (!i || (this.eyes && !this.within)) return;
-    // Stages are lit day and night, in their own colour.
+    // Stages are lit day and night, in their own color.
     for (const p of i.props) {
       if (p.kind !== 'stage') continue;
       const c = this.tint.set(p.color ?? PROP.stage), s = p.rect;

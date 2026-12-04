@@ -124,7 +124,7 @@ const cueAt = (x: number, y: number): Ball => ({ n: 0, x, y, on: true });
 void W; void rack;
 
 // Skill: levels from XP, a cue from the pawn shop counts as levels more; the guide reads further and
-// the english goes further off centre with them; darts sway less and the meter slows.
+// the english goes further off center with them; darts sway less and the meter slows.
 {
   const { knackOf, poolGuide, poolSpin, dartsSway, dartsMeter, skillXpFor, skillLevel } = await import('../src/shared/games/barSkill');
   const { ITEMS } = await import('../src/shared/packs');
@@ -134,7 +134,7 @@ void W; void rack;
   check(sold.length === 6, `the pawn shops sell ${sold.length} cues and darts`);
   const raw = knackOf('pool', 0, []), cued = knackOf('pool', 0, [idx('cue_maple'), idx('cue_carbon'), idx('darts_pro')]), pro = knackOf('pool', skillXpFor(10), []);
   const [g1, g2, g10] = [poolGuide(raw), poolGuide(cued), poolGuide(pro)];
-  check(cued.gear === 'Carbon-fibre cue' && g1.bounces === 0 && g1.after < 0.2 && g2.after > g1.after && g2.bounces === 0 && g2.after < 0.5 && g10.bounces === 3 && g10.after > 2,
+  check(cued.gear === 'Carbon-fiber cue' && g1.bounces === 0 && g1.after < 0.2 && g2.after > g1.after && g2.bounces === 0 && g2.after < 0.5 && g10.bounces === 3 && g10.after > 2,
     `the guide: level 1 reads ${g1.after} m and ${g1.bounces} cushions; with a carbon cue ${g2.after.toFixed(2)} m, ${g2.bounces}; level 10 ${g10.after.toFixed(1)} m, ${g10.bounces}`);
   check(poolSpin(raw) < poolSpin(cued) && poolSpin(pro) <= 1, `english: ${poolSpin(raw)} of the face at level 1, ${poolSpin(cued).toFixed(2)} with the cue, ${poolSpin(pro).toFixed(2)} at 10`);
   const d1 = knackOf('darts', 0, []), d2 = knackOf('darts', skillXpFor(6), [idx('darts_tungsten')]);

@@ -44,7 +44,7 @@ for (const seed of [RULES.citySeed, 42, 99, 7]) {
       if (Math.hypot(s.x - p.x, s.y - p.y) < 2) clear = false;
     });
     // Its street: the nearest one that isn't a back alley (no parking there, so no tow signs), which
-    // can be as near a sign on the kerb beside its mouth.
+    // can be as near a sign on the curb beside its mouth.
     const off = (g: typeof city.segs[number]) => g.axis === 'h'
       ? Math.max(0, g.x0 - s.x, s.x - g.x1) + Math.abs(s.y - g.y0) : Math.max(0, g.y0 - s.y, s.y - g.y1) + Math.abs(s.x - g.x0);
     const seg = city.segs.filter(g => !g.alley).reduce((a, g) => (off(g) < off(a) ? g : a));
@@ -73,7 +73,7 @@ for (const p of f.props.list) kinds.set(STREET_PROPS[p.kind].id, (kinds.get(STRE
 check((kinds.get('lamp') ?? 0) > 200 && (kinds.get('hydrant') ?? 0) > 50, `the city has its street furniture (${[...kinds].map(([k, n]) => `${n} ${k}`).join(', ')})`);
 check(msgs.some((m) => m.t === 'props'), 'joining, you are told what is down');
 
-// A lamp post on a horizontal road, and a car driving along the kerb at it.
+// A lamp post on a horizontal road, and a car driving along the curb at it.
 const lampKind = STREET_PROPS.findIndex((s) => s.id === 'lamp');
 // (in the middle of town: vehicles are only simulated near a player, so the player stands by)
 const mid = (p: { x: number; y: number }) => p.x > 600 && p.x < 1400 && p.y > 600 && p.y < 1100;

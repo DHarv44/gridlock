@@ -50,7 +50,7 @@ export const RADIO: RadioStation[] = [];
 export const STUDIOS: StudioSpec[] = [];
 /** The town squares (SquareSpec; world/squares.ts). */
 export const SQUARES: SquareSpec[] = [];
-/** Phone numbers that work cheats (dialled on the keypad; digits only) → the command they run (server systems/cheats.ts). */
+/** Phone numbers that work cheats (dialed on the keypad; digits only) → the command they run (server systems/cheats.ts). */
 export const CHEATS: Record<string, string> = {};
 export const PALETTE: string[] = [];
 export const PALETTE_NAMES: string[] = [];
@@ -177,12 +177,12 @@ export const faction = (id: string): FactionSpec => FACTIONS[factionIndex(id)];
 export const service = (id: string): ServiceSpec => SERVICES[serviceIndex(id)];
 export const property = (id: string): PropertySpec => PROPERTIES[propertyIndex(id)];
 
-/** Colours a vehicle may spawn in: its own list, or one of the universe's paint groups. */
+/** Colors a vehicle may spawn in: its own list, or one of the universe's paint groups. */
 export function paletteFor(colors: number[] | 'civil' | 'bright' | 'dull'): number[] {
   return typeof colors === 'string' ? PAINT_GROUPS[colors] : colors;
 }
 
-/** The first ped archetype with this behaviour (-1 if the pack has none). */
+/** The first ped archetype with this behavior (-1 if the pack has none). */
 export const pedWith = (b: Behaviour): number => PEDS.findIndex((p) => p.behaviour === b);
 
 /** Factions whose members enforce the law (`lawful`). */

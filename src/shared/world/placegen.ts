@@ -57,7 +57,7 @@ function carvePad(lot: Lot): boolean {
   return !!b;
 }
 
-/** Gas station: the building shrinks to a single-storey kiosk at the back of the lot; the front is
+/** Gas station: the building shrinks to a single-story kiosk at the back of the lot; the front is
  *  the forecourt, whose pump islands and price-sign pole become solid obstacles (world/gas.ts). */
 function makeGasStation(lot: Lot, obstacles: Obstacle[]): void {
   const b = lot.building!, r = b.rect;
@@ -78,9 +78,9 @@ function makeGasStation(lot: Lot, obstacles: Obstacle[]): void {
 }
 
 /** A hand-made floor plan (the bank's vault, the precinct's cells, a strip club's stages) needs a
- *  building it fits; the generated layouts fit any but a lobby, which needs storeys over it. */
+ *  building it fits; the generated layouts fit any but a lobby, which needs stories over it. */
 function planFits(interior: InteriorLayout | undefined, l: Lot): boolean {
-  // A block of flats or a tower's lobby has floors above it: two storeys at least.
+  // An apartment building or a tower's lobby has floors above it: two stories at least.
   if ((interior === 'apartments' || interior === 'tower') && (!l.building || l.building.h < 2 * FLOOR_H + 0.2)) return false;
   const plan = interior ? INTERIOR_PLANS[interior] : undefined;
   if (!plan || !l.building) return true;
@@ -169,7 +169,7 @@ export class PlaceBuilder {
     PROPERTIES.forEach((spec, pi) => {
       const zones = new Set(spec.zones.map(zoneIndex));
       const houses = spec.zones.every((z) => ZONES[zoneIndex(z)].layout === 'houses');
-      // A harbour's premises go only to the property laid out for them (ZoneSpec.premises).
+      // A harbor's premises go only to the property laid out for them (ZoneSpec.premises).
       const premises = (l: Lot) => spec.premises ? l.premises !== undefined && ZONES[l.zone].premises?.[l.premises]?.id === spec.premises : l.premises === undefined;
       // An airport's own (the bar in its terminal) takes only the building laid out for it.
       const airside = (l: Lot) => l.airport === spec.airport && l.service === undefined && l.property === undefined && l.studio === undefined;

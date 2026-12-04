@@ -4,7 +4,7 @@
 import { TACK } from './packs';
 import type { TackRide, TackSlot, TackSpec } from './packs/tackTypes';
 
-/** One piece on a horse or in a tack room: a TACK id and the index of its colour. */
+/** One piece on a horse or in a tack room: a TACK id and the index of its color. */
 export interface Fitted { id: string; colour: number }
 export type HorseTack = Partial<Record<TackSlot, Fitted>>;
 
@@ -13,7 +13,7 @@ export const BAREBACK: TackRide = { speed: 0.9, wind: 2, buck: 2 };
 
 export const tackSpec = (id: string): TackSpec | undefined => TACK.find((t) => t.id === id);
 
-/** What an owned horse wore before tack was gear (the pack's `wornBefore` pieces, first colour), so
+/** What an owned horse wore before tack was gear (the pack's `wornBefore` pieces, first color), so
  *  it rides as it did; undefined where the pack has none. */
 export function wornBefore(): HorseTack | undefined {
   const out: HorseTack = {};
@@ -33,7 +33,7 @@ export function howItRides(tack: HorseTack | undefined): HowItRides {
 
 const SLOTS = ['saddle', 'head', 'pad'] as const;
 
-/** The code a snapshot sends: 9 bits a slot (TACK index + 1, colour), then a bit for shoes. */
+/** The code a snapshot sends: 9 bits a slot (TACK index + 1, color), then a bit for shoes. */
 export function tackCode(tack: HorseTack | undefined): number {
   if (!tack) return 0;
   let code = 0;
@@ -46,7 +46,7 @@ export function tackCode(tack: HorseTack | undefined): number {
   return code;
 }
 
-/** What a code shows: per slot the TACK entry, its colour's index and hex. */
+/** What a code shows: per slot the TACK entry, its color's index and hex. */
 export function tackShown(code: number): { slot: TackSlot; spec: TackSpec; colour: number; hex: string }[] {
   const out: { slot: TackSlot; spec: TackSpec; colour: number; hex: string }[] = [];
   SLOTS.forEach((slot, k) => {
@@ -63,7 +63,7 @@ export function tackShown(code: number): { slot: TackSlot; spec: TackSpec; colou
 /** The code's shoes bit. */
 export const SHOD = 1 << 27;
 
-/** A piece's name with its colour ("Western saddle, oxblood"). */
+/** A piece's name with its color ("Western saddle, oxblood"). */
 export function tackName(f: Fitted): string {
   const spec = tackSpec(f.id);
   if (!spec) return f.id;

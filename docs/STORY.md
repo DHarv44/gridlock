@@ -11,7 +11,7 @@ the user and is being fleshed out one act at a time; Project Tidewater, the cast
 Acts 2-3 are an earlier draft, likely to change. Nothing below is a real company or person.
 
 ## The city
-Bayhaven is a port town on an island, about two kilometres across, that's been running down for
+Bayhaven is a port town on an island, about two kilometers across, that's been running down for
 twenty years. The yards closed, the shipping went to bigger ports, and what's left is split
 between four crews (the user, 2026-12-02; they replace Varrio 22, Local 9 and Argo 7, which stay in
 the game until the new ones are built). A few people each to start; more as we go. Names are
@@ -52,7 +52,7 @@ cars and is weirdly gentle at the strip club), and **Benny**, who somehow knows 
 ## Swiftbox (canon)
 The world's giant online retailer and delivery company. It owns the warehouses, the drivers, the
 apps, the music label and, eventually, the afterlife. Its ads cheerfully admit that nothing arrives
-where it should. In Bayhaven: the fulfilment centre filling three blocks of the industrial district,
+where it should. In Bayhaven: the fulfillment center filling three blocks of the industrial district,
 the navy vans with the orange band on their rounds, couriers in navy polos, Swiftbox Pay Later on
 every checkout, the Local Forecast sponsored by Swiftbox between songs.
 
@@ -68,7 +68,7 @@ every checkout, the Local Forecast sponsored by Swiftbox between songs.
   mood and its own lines.
   - **The look**: a sidewalk rover. A knee-high, six-wheeled cooler box with a hinged lid, a flag on
     a whip and light-up eyes.
-  - **Getting about**: it rolls on the pavements, waits at crossings and uses the dropped kerbs. Now
+  - **Getting around**: it rolls on the sidewalks, waits at crossings and uses the curb cuts. Now
     and then it gets stuck or tipped over.
   - **Its rounds**: from the Swiftbox depot, and from shops and restaurants, to people's doors.
     Things players order (phone apps, shops) arrive at their door by Swifty.
@@ -114,9 +114,9 @@ surface, petty and vindictive underneath, always sure she's the victim.
 - Lives on **Maple Court**, a suburban cul-de-sac, with a husband who is never named, never heard and
   barely tolerated, and **Kevin**, a rented camel the rental company refuses to pick up.
 - Voice: a bright, bubbly talk-show host who snaps to ice cold in an instant.
-- Escalates every small grievance into a disaster, calmly. Believes she is wise, centred and always
+- Escalates every small grievance into a disaster, calmly. Believes she is wise, centered and always
   in the right.
-- Never learns, never apologises, turns every disaster into a personal win. Admits damning facts
+- Never learns, never apologizes, turns every disaster into a personal win. Admits damning facts
   quietly and quickly, then moves on loud and bright ("It was. But that's not the point!").
 
 ## Project Tidewater (earlier draft)
@@ -136,7 +136,7 @@ How Tidewater squeezes each crew, which is how each crew's story starts:
   drive at the depot. Declan's number two, Danny, has already been bought.
 - **Varrio 22** gets eviction notices: the Pits are "condemned" for the truck road. Rents in San
   Isidro double in a year.
-- **Argo 7** finds its shipments coming in light and its harbour pilots refusing the family's ships:
+- **Argo 7** finds its shipments coming in light and its harbor pilots refusing the family's ships:
   someone is making the docks too expensive to keep.
 
 The plan is to let the crews tear each other apart over the shrinking pie, let Kowalski's task
@@ -167,7 +167,7 @@ listed under The city). Canon, not built yet: Linda, Swifty, Rex Swift. Draft: t
 | **Harlan Price** | the developer, Tidewater's local face | `price` (bm_fable) | Smooth, warm, British, never says what he means. |
 | **Ines Marlow** | Swiftbox VP, runs Project Tidewater | (new) | Calm, upbeat corporate; talks in metrics and "we". Never threatens: she tells you what the numbers say will happen to you. |
 | **Cole Brandt** | Halyard, Swiftbox's security contractor | (new) | Ex-military, polite, short sentences, calls you by your full name. The one who comes for you. |
-| **Tam Okafor** | picker at the Swiftbox depot, organising it | (new) | Tired, funny, angry underneath; talks fast on breaks because breaks are short. The inside line. |
+| **Tam Okafor** | picker at the Swiftbox depot, organizing it | (new) | Tired, funny, angry underneath; talks fast on breaks because breaks are short. The inside line. |
 | **Ruth Adair** | reporter, the Bayhaven Courier | (new) | Old-school newsroom: blunt, curious, a smoker's laugh. Pays for what she can print. |
 
 The player is your own character (any name, either voice). The story is told to and around you;
@@ -189,7 +189,7 @@ mission map (see below).
   fall out and can be stolen. Before the firing you find out about it (maybe he asks you to drop
   packages off at his house).
 - **The firing**: someone calls the "How's my driving?" hotline, and you're both fired.
-- To apologise, Benny takes you to a strip club and introduces you to **Hacksaw**, who runs a chop
+- To apologize, Benny takes you to a strip club and introduces you to **Hacksaw**, who runs a chop
   shop (Benny used to bring him Swiftbox deliveries of car parts). Hacksaw gets you into stealing
   cars, and he has better contacts: the way up.
 - Benny keeps inviting you along on low-level crimes (side jobs when he rings). One is picking up
@@ -242,7 +242,7 @@ contacts, the call bubbles, the mission marker's face), made well for each (docs
   block.
 - 2.3 *Manifest* (Eleni): tail a Swiftbox freight truck off the docks, across the bridge to the
   mainland. Mission map: **the Swiftbox Air Hub**. Find Tidewater's name on a crate.
-- 2.4 *Favours* (Kowalski): your heat goes away if you plant a gun in a crew's car. Do it, or don't
+- 2.4 *Favors* (Kowalski): your heat goes away if you plant a gun in a crew's car. Do it, or don't
   and have Kowalski for an enemy.
 - 2.5 *On the clock* (Tam): get hired at the depot for a shift. Deliver real parcels (the cover),
   photograph the dispatch office's books on your break, walk out with everyone else.

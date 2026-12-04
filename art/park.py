@@ -8,7 +8,7 @@ statue, bandstand and clock: one set, `park`.
 Each stands on the origin, Z up, its front toward +X. A bench's origin is the middle of its seat
 (world/seats.ts sits two people either side of it, facing +X): seat 0.45 m up and 0.45 m deep,
 the back raked behind it. The fountain basin is built 4 m in radius and scaled to the plan's; the
-centrepiece stands in it at its own size. A lamp's lantern glass is material `st_lens` (role `lamp`)."""
+centerpiece stands in it at its own size. A lamp's lantern glass is material `st_lens` (role `lamp`)."""
 import math
 
 import glue_works
@@ -75,7 +75,7 @@ def park_lamp(col):
 
 
 def park_bin(col):
-    """A timber-slatted litter bin on an iron frame, a domed iron lid with its throat open."""
+    """A timber-slatted trash can on an iron frame, a domed iron lid with its throat open."""
     iron, wood = M.get("pk_iron"), M.get("pk_wood")
     out = [kit.lathe("liner", [(0.02, 0.0), (0.02, 0.23), (0.85, 0.23), (0.85, 0.0)], col, M.get("st_liner"), n=12, axis='Z')]
     n = 14
@@ -101,7 +101,7 @@ def fountain_basin(col):
 
 
 def fountain_tier(col):
-    """The centrepiece: a fluted column, a wide lower bowl with water falling from its lip in a sheet,
+    """The centerpiece: a fluted column, a wide lower bowl with water falling from its lip in a sheet,
     a smaller upper bowl, a finial with its jet."""
     stone, water = M.get("pk_coping"), M.get("pk_water")
     out = [kit.lathe("plinth", [(0.3, 0.75), (0.55, 0.75), (0.6, 0.55), (0.6, 0.0)], col, stone, n=16, axis='Z')]

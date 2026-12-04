@@ -1,5 +1,5 @@
 // PAPER ROUTE's look (its rules: shared/arcade/route): the street from above at dawn scrolling down
-// past the bike, houses both sides (subscribers' in colour, the rest grey), mailboxes at the kerb,
+// past the bike, houses both sides (subscribers' in color, the rest gray), mailboxes at the curb,
 // the crossroads halfway, the training course past the finish; papers in flight and where they fell.
 import { DAYS, mirror, OBSTACLES, STREET } from '../../shared/arcade/route/data';
 import { present } from '../../shared/arcade/route/hazards';
@@ -29,7 +29,7 @@ function house(g: CanvasRenderingContext2D, h: House, y: (s: number) => number):
   g.fillRect(Math.min(sx(porch), sx(walk)), dy - 3, Math.abs(sx(walk) - sx(porch)), 6);
   g.fillStyle = pick(look.walls, h.look);
   g.fillRect(Math.min(sx(front), sx(porch)), dy - 7, Math.abs(sx(porch) - sx(front)), 14);
-  // Walls showing round the eaves; a subscriber's roof in their colour, the rest slate.
+  // Walls showing round the eaves; a subscriber's roof in their color, the rest slate.
   g.fillStyle = 'rgba(0,0,0,0.3)';
   g.fillRect(xa + 3, top + 3, xb - xa, bot - top);
   g.fillStyle = pick(look.walls, h.look);
@@ -44,7 +44,7 @@ function house(g: CanvasRenderingContext2D, h: House, y: (s: number) => number):
   g.fillRect(sx(front) - (h.side ? 0 : 2), dy - 4, 2, 8);
   if (h.broken) { g.fillStyle = '#101418'; g.fillRect(sx(front) - (h.side ? 0 : 3), top + 6, 3, 4); }
   if (h.got === 1) { g.fillStyle = '#f4f1e8'; g.fillRect(sx(porch) - 2, dy - 1, 4, 3); }
-  // The mailbox: a subscriber's in their colour, its flag up until it's had its paper.
+  // The mailbox: a subscriber's in their color, its flag up until it's had its paper.
   const mx = sx(h.side ? mirror(STREET.mailbox) : STREET.mailbox), my = y(h.box);
   g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(mx - 1, my - 2, 6, 6);
   g.fillStyle = h.sub ? '#e8e4d8' : '#5c5f63';
@@ -182,7 +182,7 @@ export const ROUTE_LOOK: ArcadeLook<RouteState> = {
       g.fillStyle = 'rgba(10,12,16,0.85)'; g.fillRect(28, 96, W - 56, 96);
       text(g, `${day} DONE`, W / 2, 104, '#e9b44c', 1, 'center');
       text(g, `DELIVERED ${s.tally.kept}`, W / 2, 124, '#f4f1e8', 1, 'center');
-      text(g, `CANCELLED ${s.tally.lost}`, W / 2, 138, s.tally.lost ? '#ff6b5a' : '#7d7f84', 1, 'center');
+      text(g, `CANCELED ${s.tally.lost}`, W / 2, 138, s.tally.lost ? '#ff6b5a' : '#7d7f84', 1, 'center');
       if (s.tally.perfect) { text(g, 'PERFECT DAY 1000', W / 2, 158, '#ffe66b', 1, 'center'); text(g, 'A NEW SUBSCRIBER', W / 2, 172, '#29d3c4', 1, 'center'); }
     }
   },

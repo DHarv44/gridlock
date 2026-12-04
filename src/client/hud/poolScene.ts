@@ -1,7 +1,7 @@
 // The pool table's 3D picture (poolTable3d.ts, poolBalls3d.ts), drawn on its own canvas just under
 // the table screen's (hud/poolCanvas.ts draws the guide, the spin ball and the names over it). The
 // camera hangs straight over the table on a long lens, framed so that the plane through the balls'
-// middles lands exactly where the 2D canvas's metres do (poolHud.ts layout): what you click on is
+// middles lands exactly where the 2D canvas's meters do (poolHud.ts layout): what you click on is
 // what you see. One renderer and scene, built the first time and kept.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -13,7 +13,7 @@ import { buildTable } from './poolTable3d';
 /** How high over the balls the camera hangs (m): far, so the lens is long and the picture flat. */
 const HANG = 4.2;
 
-/** The cue as you hold it: its tip (table metres), the way it points, and whether it's in your hand. */
+/** The cue as you hold it: its tip (table meters), the way it points, and whether it's in your hand. */
 export interface CueAt { x: number; y: number; aim: number }
 
 let kit: { renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera; balls: PoolBalls; cue: THREE.Group } | null = null;
@@ -53,7 +53,7 @@ export function drawPool3d(over: HTMLCanvasElement, l: Layout, balls: [number, n
   const k = kit ?? build();
   const { renderer, camera } = k, el = renderer.domElement;
   if (el.nextElementSibling !== over) over.before(el);
-  // The same pixels as the 2D canvas, and the camera framed to its metres.
+  // The same pixels as the 2D canvas, and the camera framed to its meters.
   const cw = over.width, ch = over.height;
   if (el.width !== cw || el.height !== ch) {
     renderer.setPixelRatio(1);

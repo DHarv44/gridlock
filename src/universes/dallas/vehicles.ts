@@ -1,6 +1,6 @@
 // Dallas, 1926–34: the cars of the day. Upright cabs on separate fenders and running boards, long
 // hoods, a spare on the back, black more often than not. Slower and looser than Bayhaven's: narrow
-// tyres (less grip), and only the V8 can outrun the law. Names are the era's kinds, not makes.
+// tires (less grip), and only the V8 can outrun the law. Names are the era's kinds, not makes.
 // Box models (no Blender file yet): coordinates as packs/types Part, x along the length (+front),
 // y across (+right), z up, all fractions.
 import type { Paint, Part, VehicleSpec } from '../../shared/packs/types';
@@ -8,7 +8,7 @@ import { b, p, pair } from '../bayhaven/modelParts';
 
 type Base = Omit<VehicleSpec, 'id' | 'name' | 'model' | 'colors' | 'roles' | 'price'>;
 
-/** A 1930 car: 4.2 m, 65 mph flat out, light, skinny tyres. */
+/** A 1930 car: 4.2 m, 65 mph flat out, light, skinny tires. */
 const car: Base = { movement: 'wheels', horn: 'horn_small', engine: 'engine_car', length: 4.2, width: 1.75, height: 1.75, mass: 1100,
   maxSpeed: 28, accel: 6.5, brake: 16, reverse: 6, grip: 6, turnRate: 2.2, turnIn: 0.18, hp: 300, seats: 4,
   shape: { nose: 0.06, tail: 0.1, tumble: 0.05 } };
@@ -46,7 +46,7 @@ export const coupe = (): Part[] => [...chassis(), ...cabin(-0.18, 0.12), b(-0.47
 export const roadster = (): Part[] => [
   ...chassis(), b(-0.46, 0.12, -0.36, 0.36, 0.2, 0.56, 'body'),
   b(-0.3, 0.06, -0.3, 0.3, 0.3, 0.5, 'dark'),               // open seats
-  b(0.08, 0.12, -0.3, 0.3, 0.56, 0.78, 'glass'),            // windscreen
+  b(0.08, 0.12, -0.3, 0.3, 0.56, 0.78, 'glass'),            // windshield
   b(-0.46, -0.32, -0.34, 0.34, 0.56, 0.66, 'black'),        // folded top
   ...spare(),
 ];
@@ -78,10 +78,10 @@ export const VEHICLES: VehicleSpec[] = [
   { ...truck, id: 'firetruck', name: 'Fire Engine', horn: 'horn_deep', siren: true, length: 6.4, price: 0, colors: [5], roles: ['fire'], model: firetruck() },
 ];
 
-/** Paint by colour id: the era's dark lacquers first, then the few bright ones, then work colours. */
+/** Paint by color id: the era's dark lacquers first, then the few bright ones, then work colors. */
 export const PALETTE = ['#1a1a1a', '#2a3d2c', '#141414', '#3a2422', '#e4e0d4', '#8e1c18', '#24324a', '#5a4a36', '#6a6a62', '#7a2e2a',
   '#c9b27a', '#2f5a6a', '#4e5a3a', '#8a7a5a'];
-export const PALETTE_NAMES = ['Black', 'Brewster green', 'Police black', 'Maroon', 'White', 'Fire red', 'Niagara blue', 'Brown', 'Grey',
+export const PALETTE_NAMES = ['Black', 'Brewster green', 'Police black', 'Maroon', 'White', 'Fire red', 'Niagara blue', 'Brown', 'Gray',
   'Coach red', 'Straw', 'Teal', 'Olive drab', 'Khaki'];
 export const CIVIL = [0, 0, 0, 1, 3, 6, 7, 8];
 export const BRIGHT = [9, 10, 11, 6, 1];

@@ -33,7 +33,7 @@ export function driveways(map: CityMap) {
   return result;
 }
 /** A van lot's gates (world/fleetLot.ts): one where each aisle meets the street. Kept apart from
- *  `driveways` (the car parks' AI goes by those); the kerb, its paint and furniture go by both. */
+ *  `driveways` (the parking lots' AI goes by those); the curb, its paint and furniture go by both. */
 const gatesOf = new WeakMap<CityMap, Apron[]>();
 export function fleetGates(map: CityMap): Apron[] {
   let out = gatesOf.get(map);
@@ -51,7 +51,7 @@ export function fleetGates(map: CityMap): Apron[] {
   return out;
 }
 
-/** Every opening off a street: the car parks' driveways and the van lots' gates. */
+/** Every opening off a street: the parking lots' driveways and the van lots' gates. */
 export const openings = (map: CityMap): Apron[] => [...driveways(map).values(), ...fleetGates(map)];
 
 export function insideApron(a: Apron, x: number, y: number) {
@@ -103,7 +103,7 @@ export function curbZones(map: CityMap) {
     const merged: CurbZone[] = [];
     for (const z of intervals) {
       const last = merged[merged.length-1];
-      // A stub of kerb between two zones too short to park a car in is no-parking too, as a city
+      // A stub of curb between two zones too short to park a car in is no-parking too, as a city
       // paints it: one red run, not two with a useless gap.
       if (last && last.side === z.side && z.from - last.to < CURB_BAY_LENGTH) last.to = Math.max(last.to, z.to);
       else merged.push(z);
@@ -113,7 +113,7 @@ export function curbZones(map: CityMap) {
   return zones;
 }
 
-/** Where each driveway meets its street: the stretch of kerb its apron (flares and all) opens onto. */
+/** Where each driveway meets its street: the stretch of curb its apron (flares and all) opens onto. */
 export function mouthsAtKerb(map: CityMap): (CurbZone & { road: number })[] {
   return openings(map).map(g => {
     const {seg} = map.nearestSegment(g.x, g.y);
@@ -123,7 +123,7 @@ export function mouthsAtKerb(map: CityMap): (CurbZone & { road: number })[] {
   });
 }
 
-/** The red paint: every no-parking zone, broken where a driveway opens onto it (the dropped kerb
+/** The red paint: every no-parking zone, broken where a driveway opens onto it (the curb cut
  *  isn't painted, as in a real city; it's still no parking, curbZones). */
 const paintByMap = new WeakMap<CityMap, Map<number, CurbZone[]>>();
 export function paintedCurbs(map: CityMap) {

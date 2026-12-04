@@ -159,13 +159,13 @@ export class Stage {
     this.raf = requestAnimationFrame(this.frame);
   };
 
-  /** Fills the window, the figure standing right of centre (clear of the menu) on a wide screen. */
+  /** Fills the window, the figure standing right of center (clear of the menu) on a wide screen. */
   private layout(): void {
     const w = window.innerWidth, h = window.innerHeight;
     const c = this.r.domElement;
     if (c.width !== Math.round(w * this.r.getPixelRatio()) || c.height !== Math.round(h * this.r.getPixelRatio())) this.r.setSize(w, h);
     this.cam.aspect = w / h;
-    // Centred between the menu column and the panel on the right (front.css sizes both).
+    // Centered between the menu column and the panel on the right (front.css sizes both).
     const colRight = 84 + Math.min(470, 0.42 * w), panelLeft = w - 56 - Math.min(320, 0.24 * w);
     const shift = w <= 760 ? 0 : (this.anchor ? this.anchor(w, h) : (colRight + panelLeft) / 2) - w / 2;
     this.cam.setViewOffset(w, h, -shift, 0, w, h);
@@ -188,7 +188,7 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 /** A cell front just in front of the figure (their forward is +x): painted steel rods 15 cm apart,
  *  set so the face and both forearms fall between them, held by flat bands low, at elbow height
- *  (the forearms hang over it: idle.ts BARS_R) and high. Metres. */
+ *  (the forearms hang over it: idle.ts BARS_R) and high. Meters. */
 function grille(): THREE.Group {
   // The door's width (half): framing the figure, clear of the menu; a square post at each side.
   const g = new THREE.Group(), X = 0.27, W = 0.72, H = 2.7;

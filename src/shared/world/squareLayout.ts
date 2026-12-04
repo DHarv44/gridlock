@@ -3,7 +3,7 @@
 // the monument it stands. A walk round the edge under the trees, walks across and corner to corner
 // meeting in a round plaza with the monument at its heart; out on the diagonals, a round each for a
 // fountain or a bandstand. Benches face the walks and the plazas, lamps light the walks and the
-// edge, bins by the benches, a clock on its post at one street corner, and old trees in rows on the
+// edge, trash cans by the benches, a clock on its post at one street corner, and old trees in rows on the
 // lawns between the walks.
 import { SQUARES } from '../packs';
 import type { Lot, Tree } from './cityTypes';
@@ -23,7 +23,7 @@ const SPACING = 8.5, TREE_CLEAR = 2.6;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const toward = (x: number, y: number, tx: number, ty: number) => Math.atan2(ty - y, tx - x);
 
-/** Distance from a point to a walk's centre line. */
+/** Distance from a point to a walk's center line. */
 function offWalk(w: Walk, x: number, y: number): number {
   const dx = w.x1 - w.x0, dy = w.y1 - w.y0, l2 = dx * dx + dy * dy || 1;
   const t = clamp(((x - w.x0) * dx + (y - w.y0) * dy) / l2, 0, 1);
@@ -99,7 +99,7 @@ export function squarePlan(lot: Lot): ParkPlan {
     walks.some((wk) => wk !== own && offWalk(wk, x, y) < wk.half + gap);
 
   // Down the walks across, and round the edge: benches every EVERY m (sides alternating on the walks
-  // across; on the lawn side round the edge), their backs to the grass, a lamp or a bin by each.
+  // across; on the lawn side round the edge), their backs to the grass, a lamp or a trash can by each.
   const along = (wk: Walk, sides: number[], from: number) => {
     const dx = wk.x1 - wk.x0, dy = wk.y1 - wk.y0, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len, px = -uy, py = ux;
     for (let t = from, k = 0; t <= len - from; t += EVERY, k++) {

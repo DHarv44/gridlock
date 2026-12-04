@@ -1,8 +1,8 @@
 # Front end: title, menus, characters, games, multiplayer
 
-The redesign of everything before you're in the city. Today it's a single centred web card (a
+The redesign of everything before you're in the city. Today it's a single centered web card (a
 universe picker, a character list, a mode dropdown, Create, a code box) and an inline creator of
-colour swatches. The target is the front end of a AAA open-world game: the city alive behind the
+color swatches. The target is the front end of a AAA open-world game: the city alive behind the
 menus, one clean menu column, a character screen you're proud of, and multiplayer you can find
 games in.
 
@@ -14,7 +14,7 @@ games in.
   flat background.
 - **One menu column, left.** Industry-standard vertical list, big condensed type, the focused row
   marked by a bar and brightness. Sub-screens slide in from the left, like the in-game Esc pane.
-  Nothing centred, no dimmed modal boxes; confirmations happen in place (delete is a hold).
+  Nothing centered, no dimmed modal boxes; confirmations happen in place (delete is a hold).
 - **Every input.** Mouse, keyboard and pad (DualShock) all drive every screen: arrows / D-pad to
   move, Enter / ✕ to choose, Esc / ○ to go back. Focus is always visible. No key-hint footers.
 - **Type and motion.** One condensed display face for titles and menu rows, one clean sans for
@@ -58,14 +58,14 @@ games in.
 - Play, Edit look, Delete (hold to confirm).
 
 **Character builder (full screen).**
-- The character large, centre-right; drag or the right stick turns them. The camera moves in for
+- The character large, center-right; drag or the right stick turns them. The camera moves in for
   the category being edited (full body, upper body, face), lit like a studio shoot on a rooftop at
   dusk.
 - Categories down the left: **Identity** (name with a dice roll, voice with a sample, body
-  type), **Face** (skin, facial hair), **Hair** (style, colour), **Clothing** (top, bottoms,
-  shoes, hat: each a style, then its colour), **Accessories** (glasses, chain, watch).
-- Each category's options as a named list with rendered thumbnails; colours as a swatch row under
-  the chosen item. Randomise (this category, or everything), undo / redo, Done.
+  type), **Face** (skin, facial hair), **Hair** (style, color), **Clothing** (top, bottoms,
+  shoes, hat: each a style, then its color), **Accessories** (glasses, chain, watch).
+- Each category's options as a named list with rendered thumbnails; colors as a swatch row under
+  the chosen item. Randomize (this category, or everything), undo / redo, Done.
 
 ## Public and private games
 
@@ -86,15 +86,15 @@ the code for later; nothing in the front end names them.
 
 ## What the character builder needs that the game doesn't have
 
-Today a look is six indices (skin, hair colour, hairstyle, top colour, bottom colour, hat colour)
+Today a look is six indices (skin, hair color, hairstyle, top color, bottom color, hat color)
 on one box-built body (render/pedMesh.ts). A real builder needs new pieces in the ped model and the
 look schema, each drawn in game exactly as in the builder:
 
 - Body type (build and height).
 - Facial hair (stubble, moustache, beard styles).
 - Clothing styles: tops (T-shirt, hoodie, jacket, vest, shirt and tie), bottoms (jeans, shorts,
-  skirt, suit trousers), shoes (trainers, boots, dress shoes), each with a colour.
-- Hat styles (cap, beanie, fedora) instead of one shape in colours.
+  skirt, suit pants), shoes (sneakers, boots, dress shoes), each with a color.
+- Hat styles (cap, beanie, fedora) instead of one shape in colors.
 - Accessories: glasses, sunglasses, chain, watch.
 
 The look schema changes, so the save version is bumped and old characters are wiped (pre-release:

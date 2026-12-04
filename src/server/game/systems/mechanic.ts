@@ -1,5 +1,5 @@
 // Mechanics: drive in and choose what to fix (the client's menu, hud/places.ts): the engine (the
-// vehicle's health), the radiator, brakes, steering and tyres (shared/sim/parts.ts), each priced by
+// vehicle's health), the radiator, brakes, steering and tires (shared/sim/parts.ts), each priced by
 // how far gone it is and what the vehicle's worth (shared/sim/repairs.ts), or the lot at once. The
 // bodywork's the body shop's (respray). The fix cheat does it all for nothing.
 import { SERVICES } from '../../../shared/packs';

@@ -1,4 +1,4 @@
-// Headless play-through of 1.3 "Leave With Neighbour" (content/story/act1/1.3.json) on a real room:
+// Headless play-through of 1.3 "Leave With Neighbor" (content/story/act1/1.3.json) on a real room:
 // the marker once 1.2's passed, Maple Court (eight houses side by side, the same row every time),
 // Linda on her lawn and Kevin in her back yard, a box door to door (nobody in, a dog that goes for
 // you, a door that stays shut, Linda who takes them all), Dana home wanting hers, round the back
@@ -37,7 +37,7 @@ pl.met.add('story:1.1'); pl.met.add('story:1.2');
 tick(20);
 const m13 = (last('story')?.markers ?? []).find((m) => m[0] === '1.3');
 check(!!m13, '1.3\'s marker shows once 1.2 is passed');
-check(got.some((m) => m.t === 'text' && m.body.includes('Neighbourhood Route')), 'Swifty texts you about a Neighbourhood Route');
+check(got.some((m) => m.t === 'text' && m.body.includes('Neighborhood Route')), 'Swifty texts you about a Neighborhood Route');
 put({ x: m13![4] + 40, y: m13![5] }); tick(2); put({ x: m13![4], y: m13![5] }); tick(3);
 check(run()?.mission.id === '1.3', '1.3 starts');
 
@@ -75,7 +75,7 @@ function door(h: string, knock: number): void {
 door('hollis', 3);
 check(!me.carrying && said('Mrs. Hollis', 'vitamins'), 'Mrs. Hollis takes hers');
 door('ortega', 6);
-check(!!me.carrying && said('Swifty', 'Leave With Neighbour'), 'nobody in at the Ortegas\': still holding it');
+check(!!me.carrying && said('Swifty', 'Leave With Neighbor'), 'nobody in at the Ortegas\': still holding it');
 const dog = run()!.dogs?.[0], dv = dog && w.vehicles.get(dog.vid);
 check(dv?.spec.id === 'dog' && far(dv.body, spot('lawn:pruitt')) < 4, 'a dog in Mr. Pruitt\'s front yard');
 const hp = me.hp, from = dv ? far(dv.body, spot('house:pruitt')) : 0;
@@ -142,7 +142,7 @@ check(!!front, 'somewhere on her lawn in plain sight');
 put(front!);
 // Her sweep: wait until she's looking your way (at most one period).
 for (let k = 0; k < 300 && !run()?.vars.caught; k++) tick();
-check(!!run()?.vars.caught && said('Linda', 'my GARDEN') && run()!.docked === 40, 'seen on her property: caught, $40 docked');
+check(!!run()?.vars.caught && said('Linda', 'my YARD') && run()!.docked === 40, 'seen on her property: caught, $40 docked');
 check(got.some((m) => m.t === 'text' && m.body.includes('reported you')), 'she reports you to Swiftbox');
 
 console.log(failures ? `${failures} failed` : 'all ok');

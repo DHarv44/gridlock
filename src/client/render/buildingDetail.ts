@@ -36,7 +36,7 @@ const D = (r: Rect) => r.y1 - r.y0;
 const cx = (r: Rect) => (r.x0 + r.x1) / 2;
 const cy = (r: Rect) => (r.y0 + r.y1) / 2;
 
-/** A rooftop box with walls (stair or lift housing): a graffiti spot too. */
+/** A rooftop box with walls (stair or elevator housing): a graffiti spot too. */
 export interface Housing { r: Rect; y: number; h: number }
 
 /** What decoration added that changes where graffiti can go. */
@@ -81,7 +81,7 @@ function house(b: Building, m: Mass, rng: Rng, out: DetailBatches): void {
 }
 
 /** Rainwater downpipes: a pair on the walls near opposite corners of each low and mid-rise mass that
- *  stands on the ground, from a hopper head under the parapet's coping down to a shoe at the kerb.
+ *  stands on the ground, from a hopper head under the parapet's coping down to a shoe at the curb.
  *  Towers drain inside. Their own seed, so the rest of the decoration isn't reshuffled. */
 function downpipes(b: Building, masses: Mass[], out: DetailBatches): void {
   const rng = new Rng(Math.round(b.rect.x0 * 31 + b.rect.y0 * 17) + 7);

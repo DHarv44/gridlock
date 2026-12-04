@@ -1,7 +1,7 @@
 // Blender props drawn many times over (art/park.py: park furniture, the zoo's railings and dressing):
 // each model part one instanced batch, drawn by its material's role. `water` glossy and a little
 // see-through, `glass` see-through, `lamp` a lamp head that glows at night (render/lampLight.ts),
-// `leaf` tinted a green like the trees and faded round you; anything else in its own colour.
+// `leaf` tinted a green like the trees and faded round you; anything else in its own color.
 import * as THREE from 'three';
 import { Batch } from './instancing';
 import { lampHeadMaterial } from './lampLight';
@@ -36,7 +36,7 @@ export class PropBatches {
   /** Whether the model's loaded (else the caller draws its stand-in). */
   has(id: string): boolean { return !!this.of(id); }
 
-  /** One of model `id` at ground point (x, y) (world metres), `z` up, facing `angle` (rad, world
+  /** One of model `id` at ground point (x, y) (world meters), `z` up, facing `angle` (rad, world
    *  x/y: the model's +X turned that way), scaled (sx along, sy up, sz across). `tint`: its leaves. */
   add(id: string, x: number, y: number, angle: number, sx = 1, sy = 1, sz = 1, z = 0, tint = '#4b7a3a'): boolean {
     const k = this.of(id);

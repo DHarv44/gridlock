@@ -1,13 +1,13 @@
 // Pool: a bar-box table's physics (a 7 ft table), shared so the server decides a shot and every
 // client replays the very same one from the balls it started with (games/poolRules.ts says what the
-// shot meant; server systems/barGames.ts runs the match). Metres, the table's middle at (0, 0), x along
+// shot meant; server systems/barGames.ts runs the match). Meters, the table's middle at (0, 0), x along
 // its length (the head string at -L/4, the foot spot at +L/4), y across (down the screen). Arithmetic
 // and Math.sqrt only in the simulation, so the replay matches the server to the bit.
 
 /** The playing surface (between the cushions' noses), a ball's radius. */
 export const L = 1.98, W = 0.99, R = 0.028575;
 export const HEAD_X = -L / 4, FOOT_X = L / 4;
-/** The six pockets: where a ball's centre is gone once it's this near. */
+/** The six pockets: where a ball's center is gone once it's this near. */
 export const POCKETS: { x: number; y: number; r: number }[] = [
   { x: -L / 2, y: -W / 2, r: 0.07 }, { x: 0, y: -W / 2 - 0.012, r: 0.058 }, { x: L / 2, y: -W / 2, r: 0.07 },
   { x: -L / 2, y: W / 2, r: 0.07 }, { x: 0, y: W / 2 + 0.012, r: 0.058 }, { x: L / 2, y: W / 2, r: 0.07 },
@@ -46,7 +46,7 @@ export const MAX_SPEED = 6.5, MIN_SPEED = 0.25;
 /** Cloth: rolling balls slow by this much (m/s²), plus a little with speed. */
 const ROLL = 0.32, DRAG = 0.08;
 const CUSHION = 0.78, CUSHION_ALONG = 0.94, BALLS = 0.94;
-/** Top and bottom: sliding on the cloth wears draw and stun into a natural roll (per metre, slower when
+/** Top and bottom: sliding on the cloth wears draw and stun into a natural roll (per meter, slower when
  *  it's hit hard); at the hit the cue ball keeps this much of its speed along the line per unit of it. */
 const NATURAL = 0.45, KEEP = 0.6;
 /** English: how much spin a full side hit puts on (as m/s at the rim, per m/s of the shot), how fast the
@@ -86,7 +86,7 @@ export function simulate(balls: Ball[], s: Strike, frame?: (t: number) => void, 
     let fastest = 0;
     for (let i = 0; i < n; i++) if (balls[i].on) fastest = Math.max(fastest, Math.abs(vx[i]) + Math.abs(vy[i]));
     if (fastest < 1e-4 || t > maxT) break;
-    // Small enough steps that no ball moves more than a few millimetres.
+    // Small enough steps that no ball moves more than a few millimeters.
     const dt = Math.min(0.004, Math.max(0.0002, 0.003 / fastest));
     sw *= 1 - SIDE_FADE * dt;
     for (let i = 0; i < n; i++) {

@@ -16,11 +16,11 @@ const PATTERN: Record<Interior['layout'], Pattern> = {
   bank: 'terrazzo', precinct: 'lino', tower: 'terrazzo', apartments: 'plank', casino: 'carpet', barroom: 'plank', arcade: 'carpet',
   home: 'plank', flats: 'plank', office: 'carpet', workshop: 'concrete', hospital: 'lino', terminal: 'terrazzo',
 };
-/** How many metres one repeat of each pattern covers. */
+/** How many meters one repeat of each pattern covers. */
 const PERIOD: Record<Pattern, number> = { tile: 1.2, check: 1, plank: 2.4, concrete: 4, carpet: 2, terrazzo: 1.6, lino: 1.2 };
 const PX = 128;
 
-/** Each pattern in light greys: the room's floor colour tints it (the material's colour). */
+/** Each pattern in light grays: the room's floor color tints it (the material's color). */
 const painters: Record<Pattern, (c: CanvasRenderingContext2D, rng: Rng) => void> = {
   tile: (c) => grid(c, 2, '#c4c4c4'),
   lino: (c) => { c.fillStyle = '#ececec'; c.fillRect(0, 0, PX / 2, PX / 2); c.fillRect(PX / 2, PX / 2, PX / 2, PX / 2); grid(c, 2, '#d0d0d0'); },
@@ -88,10 +88,10 @@ export function floorSlab(layout: Interior['layout'], r: Rect, y: number, h: num
   return m;
 }
 
-/** The colour of the cap along a cut wall's top: the wall's own, much darker. */
+/** The color of the cap along a cut wall's top: the wall's own, much darker. */
 export const CAP_SHADE = 0.42;
 
-/** The fixtures' light by venue: a club's coloured wash, cold strip lights where people work. */
+/** The fixtures' light by venue: a club's colored wash, cold strip lights where people work. */
 const COOL: [number, number, number] = [0.82, 0.9, 1], WARM: [number, number, number] = [1, 0.9, 0.74];
 const LIGHT: Partial<Record<Interior['layout'], [number, number, number]>> = {
   warehouse: COOL, workshop: COOL, precinct: COOL, office: COOL, showroom: COOL, shop: [0.92, 0.96, 1], kiosk: [0.92, 0.96, 1],
@@ -109,7 +109,7 @@ export function fixtureGrid(r: Rect): { pts: { x: number; y: number }[]; step: n
   return { pts, step };
 }
 
-/** The colour a venue's fixtures light it (0..1 each). */
+/** The color a venue's fixtures light it (0..1 each). */
 export const lightOf = (layout: Interior['layout']): [number, number, number] => (WORLD.modern ? LIGHT[layout] ?? WARM : [1, 0.78, 0.5]);
 
 /** Soft pools on the floor under the ceiling fixtures: faint by day, bright at night. */

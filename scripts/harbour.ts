@@ -1,4 +1,4 @@
-// Headless checks of the fishing harbour (world/harbour.ts, harbourLots.ts): Bayhaven's harbour zone
+// Headless checks of the fishing harbor (world/harbour.ts, harbourLots.ts): Bayhaven's harbor zone
 // gets its wharf, piers, breakwater and boatyard off the quay, inside the sea margin; the decks are dry
 // and the basin between them is water a boat can use; the quay's rail opens onto the wharf; every
 // premises the pack lists is laid out, the properties that trade from them take their own lots and
@@ -23,7 +23,7 @@ const city = generateCity(seed);
 const map = new CityMap(city);
 const statics = new StaticWorld(city);
 const hs = city.harbours ?? [];
-check(hs.length === 1, `one harbour (${hs.map((h) => `${h.shore} ${Math.round(h.a)}..${Math.round(h.b)}, ${h.piers.length} piers`).join('; ')})`);
+check(hs.length === 1, `one harbor (${hs.map((h) => `${h.shore} ${Math.round(h.a)}..${Math.round(h.b)}, ${h.piers.length} piers`).join('; ')})`);
 for (const h of hs) {
   const decks = [h.wharf, h.hard, h.slip, ...h.piers, ...h.mole];
   check(decks.every((r) => r.x0 >= 0 && r.y0 >= 0 && r.x1 <= MAP_SIZE && r.y1 <= MAP_SIZE), 'inside the map');
@@ -41,7 +41,7 @@ for (const h of hs) {
   for (let s = 0; s <= 1; s += 0.05) if (statics.resolveCircle({ x: back.x + (on.x - back.x) * s, y: back.y + (on.y - back.y) * s }, 0.35)) blocked = true;
   check(!blocked, 'you walk from the promenade onto the wharf');
   check(city.obstacles.some((o) => o.kind === 'harbour' && !o.obb), 'the light stands on the breakwater');
-  check(city.obstacles.filter((o) => o.kind === 'harbour' && o.obb).length > 40, 'armour stones along the breakwater');
+  check(city.obstacles.filter((o) => o.kind === 'harbour' && o.obb).length > 40, 'armor stones along the breakwater');
 }
 
 // The premises: every one the zone lists, as many as it asks for.
@@ -66,7 +66,7 @@ check(city.lots.every((l) => l.premises === undefined || l.service === undefined
 // Berths alongside the piers, a boat afloat at each.
 const berths = moorings(city).filter((m) => m.berth);
 check(berths.length >= hs.reduce((n, h) => n + h.piers.length * 2, 0), `${berths.length} berths`);
-// The harbour's working boats lie there (systems/moorings.ts); the biggest of them must float at each.
+// The harbor's working boats lie there (systems/moorings.ts); the biggest of them must float at each.
 const fleet = VEHICLES.filter((v) => v.roles.includes('fishing'));
 check(fleet.length > 0, `the pack has working boats (${fleet.map((v) => v.id).join(', ')})`);
 const boat = [...fleet, ...VEHICLES.filter((v) => v.roles.includes('moored'))].sort((a, b) => b.length * b.width - a.length * a.width)[0];
@@ -96,7 +96,7 @@ const staffed = harbourZones.flatMap((z) => (z.premises ?? []).flatMap((p) => p.
 check(staffed.every((s) => { const p = PROFESSIONS.find((q) => q.id === s.profession); return !!p?.shifts && PEDS.some((a) => a.id === p.arch); }), `${new Set(staffed.map((s) => s.profession)).size} outdoor trades, each dressed and on shifts`);
 const crew = harbourCrew(city);
 const wanted = city.lots.reduce((n, l) => n + (l.premises === undefined || !l.building ? 0 : (ZONES[l.zone].premises?.[l.premises]?.staff ?? []).reduce((a, s) => a + s.count, 0)), 0);
-check(crew.length === wanted, `${crew.length} of ${wanted} harbour posts placed`);
+check(crew.length === wanted, `${crew.length} of ${wanted} harbor posts placed`);
 const cramped = crew.filter((c) => map.isWater(c.x, c.y) || !!statics.resolveCircle({ x: c.x, y: c.y }, 0.3));
 check(!cramped.length, `every post has room to stand${cramped.length ? ': not ' + cramped.map((c) => c.profession + '/' + c.n).join(', ') : ''}`);
 for (const id of new Set(harbourZones.flatMap((z) => (z.premises ?? []).map((p) => p.id)))) {

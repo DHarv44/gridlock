@@ -128,7 +128,7 @@ export function standNear(w: World, x: number, y: number, near: number): Spot {
 }
 
 /** Where to leave a vehicle for someone at a point (a place's door): a free parking space close by
- *  (its yard, a car park, the kerb), else pulled up in the outside lane of the nearest street, across
+ *  (its yard, a parking lot, the curb), else pulled up in the outside lane of the nearest street, across
  *  from the door (as a depot's own vans wait: systems/stationFleet.ts). */
 export function parkNear(w: World, spec: VehicleSpec, x: number, y: number): Spot {
   let best: Spot | null = null, bd = 25 ** 2;

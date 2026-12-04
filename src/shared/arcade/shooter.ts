@@ -1,4 +1,4 @@
-// RIPTIDE, the arcade's shooter (its look: client/arcade/shooter.ts). You're the harbour patrol's
+// RIPTIDE, the arcade's shooter (its look: client/arcade/shooter.ts). You're the harbor patrol's
 // gunboat at the foot of the bay, the smugglers coming down at you in waves: skiffs weaving in
 // strings, gunboats that stop and shoot back, helicopters crossing low, and every fourth wave their
 // barge. Our own twists: a shot-down helicopter drops a crate (cash, or a second gun that stays

@@ -70,7 +70,7 @@ mission needs something no verb does, and then every later mission gets it too.
 | `actor:<id>` | a cast member, once spawned |
 | `vehicle:<id>` | a mission vehicle, once spawned |
 | `district:<name>` | the middle of a district (`district:brickfield`) |
-| `house:<id>` `lawn:<id>` `yard:<id>` `kerb:<id>` `inside:<id>` | one of a `street`'s houses: its front step, front yard, back yard, the kerb outside, its front room (a `walkIn` house) |
+| `house:<id>` `lawn:<id>` `yard:<id>` `kerb:<id>` `inside:<id>` | one of a `street`'s houses: its front step, front yard, back yard, the curb outside, its front room (a `walkIn` house) |
 
 ### Lines
 
@@ -86,11 +86,11 @@ mission needs something no verb does, and then every later mission gets it too.
 | `say` | bubbles while you play; `any`: one of several exchanges, at random | nothing |
 | `text` | a text to your phone | nothing |
 | `wait` | a pause, `s` seconds | the time |
-| `spawn` | puts a cast member on the pavement at a spot (one riding with you close by gets out and walks there) | nothing |
-| `vehicle` | parks a mission vehicle at the kerb near a spot | nothing |
+| `spawn` | puts a cast member on the sidewalk at a spot (one riding with you close by gets out and walks there) | nothing |
+| `vehicle` | parks a mission vehicle at the curb near a spot | nothing |
 | `board` | get in the vehicle (yours to drive); `riders` get in beside you (and wait in it while you're out at a drop) | you in it |
 | `go` | get to a spot, on foot or `driving` and stopped | you there |
-| `deliver` | a route of `drops` homes (`upstairs` of them in a flat; either a number or `[least, most]`), picked at random from all the city's homes so no two routes match: park, take the box from the back, carry it to the door; `arrive` / `say` lines per drop, in order (flats last), or `shuffle`: lines drawn at random and flats anywhere | the last box at its door |
+| `deliver` | a route of `drops` homes (`upstairs` of them in an apartment; either a number or `[least, most]`), picked at random from all the city's homes so no two routes match: park, take the box from the back, carry it to the door; `arrive` / `say` lines per drop, in order (apartments last), or `shuffle`: lines drawn at random and apartments anywhere | the last box at its door |
 | `dismiss` | cast members go about their business | nothing |
 | `clock` | a clock on the rest of the run (`s`; `dock` $ a minute over); `stop` keeps how late as the var `late` | nothing |
 | `meter` | a need on the job panel (`label`) that fills as you drive (`fill` s), empties inside `empty` places (`rest` s), each second in there kept as the var `id` and docked (`dock` $ a minute); `warn` / `full` lines; `stop` | nothing |
@@ -101,7 +101,7 @@ mission needs something no verb does, and then every later mission gets it too.
 | `watch` | a cast member watching from `at`, sweeping their gaze (`sweep`, `period`); seeing anyone in the mission (`range`, `cone`, nothing in the way) inside `area`'s lot sets the var `id`, docks `dock` $, says `seen`, texts `text` (once). The client draws what they can see on the ground; `stop` | nothing |
 | `loop` | a vehicle (`id`, `model`, default `swiftbox_truck`) on the road in a `zone`, at least `min` m off, a cast member (`driver`) at the wheel going round that part of town (shot at, they drive on); its back doors shot open, `notice` s later they notice and radio it in: `stars`, `lines`, `text`, the var `noticed`; `stop` | nothing |
 | `tail` | follow a vehicle: `s` seconds within `near` m of it all told; once caught up, `lose` m behind fails it | the time |
-| `doors` | shoot a truck's back doors open (`cargoDoors` on its spec: a few bullets in them); `tyres` lines if a tyre goes instead | the doors open |
+| `doors` | shoot a truck's back doors open (`cargoDoors` on its spec: a few bullets in them); `tyres` lines if a tire goes instead | the doors open |
 | `collect` | pick up what falls out of it (the objective counts it) | nothing left there or in it, or `least` got and driven off; none fails it |
 | `arm` | a gun (`weapon`, `ammo`) for everyone in it | nothing |
 | `escape` | lose the police (and a `loop` driver who's yet to notice will first) | nobody wanted |
@@ -122,7 +122,7 @@ A repeat job's marker gives way to a story mission's at the same spot (the shift
 are next at the depot).
 
 Panel art names: `phone`, `clock`, `confetti`, `screen`, `badge`, `box`, `microwave`, `poster`, `stash`. Each is a generic drawing in
-the mission's colour; the caption and text say what it's about. New drawings go in `panelArt.ts`.
+the mission's color; the caption and text say what it's about. New drawings go in `panelArt.ts`.
 
 ## Making the next one: the loop
 

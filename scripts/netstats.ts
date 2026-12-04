@@ -20,7 +20,7 @@ t = 0;
 for (const [gap, pulled] of [[66, 0], [66, 0.2], [250, 1.6], [66, 0.7], [66, 0]] as const) ns.snapshot(pulled, t += gap);
 const r = ns.report(118.4, 131.6);
 check(r.rtt === 118 && r.delay === 132, `ping and delay rounded (${r.rtt}, ${r.delay})`);
-check(r.snap === 1.6 && r.snaps === 2, `largest pull and pulls over half a metre (${r.snap} m, ${r.snaps}×)`);
+check(r.snap === 1.6 && r.snaps === 2, `largest pull and pulls over half a meter (${r.snap} m, ${r.snaps}×)`);
 check(r.stall === 400 && r.gap === 250, `longest input gap and snapshot gap (${r.stall}, ${r.gap} ms)`);
 const r2 = ns.report(118, 130);
 check(r2.snap === 0 && r2.snaps === 0 && r2.stall === 0 && r2.gap === 0, 'each report starts afresh');

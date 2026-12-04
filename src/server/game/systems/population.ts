@@ -159,8 +159,8 @@ export class Population {
         this.fixed.push({ x: cx + (wide ? off : side), y: cy + (wide ? side : off), angle: n * 1.7, type: vehicleIndex(pen.animal), veh: 0, readyAt: 0, leash });
       }
     }
-    // A harbour market's buyers' vans, at their hours (last: the slots above keep their numbers), and
-    // the harbour's people at their posts out in the open, on shift (world/harbourCrew.ts).
+    // A harbor market's buyers' vans, at their hours (last: the slots above keep their numbers), and
+    // the harbor's people at their posts out in the open, on shift (world/harbourCrew.ts).
     for (const v of marketVans(w)) this.fixed.push({ ...v, veh: 0, readyAt: 0 });
     for (const c of harbourCrew(w.city)) {
       const arch = PROFESSIONS.find((p) => p.id === c.profession)?.arch;
@@ -299,7 +299,7 @@ export class Population {
       if (!s) continue;
       const sz = w.map.zoneAt(s.x, s.y);
       const zone = sz < 0 ? zi : sz;
-      // On gang turf the gang's own rides cruise too, in the gang's colours.
+      // On gang turf the gang's own rides cruise too, in the gang's colors.
       const gang = turfGang(w.map.districtAt(s.x, s.y));
       const pool = gang ? [...ZONES[zone].traffic, ...GANG_CARS] : ZONES[zone].traffic;
       let type = vehicleIndex(w.rng.weighted(pool).id);

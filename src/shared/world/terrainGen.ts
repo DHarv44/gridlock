@@ -1,7 +1,7 @@
 // Builds the ground's height (world/terrain.ts) for a generated city: open country's swells from
 // the relief map, its zones' plateaus and gorges (WildSpec.mesas, .gorges: nouns), trestles where
 // trails cross the gorges. Towns, water and a railway's bed are held level, the land easing down to
-// them over FALL metres; plateaus keep back from the trails. Rng-free arithmetic, no trig.
+// them over FALL meters; plateaus keep back from the trails. Rng-free arithmetic, no trig.
 import { ZONES } from '../packs';
 import { MAP_SIZE } from './cityTypes';
 import type { City } from './cityTypes';
@@ -82,7 +82,7 @@ export function buildTerrain(city: City, map: CityMap): Terrain | undefined {
       const mask = smooth(0, FALL, level[k] + wob * Math.min(1, level[k] / FALL));
       t.base[k] = (swell(seed, x, y) - LEVEL) * amp[k] * mask;
       const [px, py] = slope(P, n, i, j), [gx, gy] = slope(G, n, i, j);
-      // Plateaus: where P stands above the level its cover asks for; d is metres in from the rim.
+      // Plateaus: where P stands above the level its cover asks for; d is meters in from the rim.
       if (mesaH[k] > 0.5 && mesaC[k] > 0.01) {
         const T = 0.72 - 0.42 * mesaC[k];
         // The rim stands back from a trail (a wavering line, not ruled along it).
@@ -92,7 +92,7 @@ export function buildTerrain(city: City, map: CityMap): Terrain | undefined {
         // Here and there the rim breaks down into a slope you can climb.
         t.ramp[k] = smooth(0.68, 0.8, vnoise(x / 60, y / 60, seed + 2531));
       }
-      // Gorges: along the line where G crosses a half, where a slow gate opens; s is metres across.
+      // Gorges: along the line where G crosses a half, where a slow gate opens; s is meters across.
       if (gorgeD[k] > 0.5 && gorgeC[k] > 0.01) {
         const gate = smooth(0.62 - 0.4 * gorgeC[k], 0.72 - 0.4 * gorgeC[k], vnoise(x / 520, y / 520, seed + 2609));
         t.gorgeS[k] = clamp((G[k] - 0.5) / Math.max(1e-4, Math.hypot(gx, gy)), 60);
@@ -127,7 +127,7 @@ export function clearLand(city: City, t: Terrain): void {
   city.trees = city.trees.filter((tr) => ok(tr.x, tr.y, 1));
 }
 
-/** A field's slope (per metre) at a grid point, by central differences. */
+/** A field's slope (per meter) at a grid point, by central differences. */
 function slope(a: Float32Array, n: number, i: number, j: number): [number, number] {
   const i0 = Math.max(0, i - 1), i1 = Math.min(n - 1, i + 1), j0 = Math.max(0, j - 1), j1 = Math.min(n - 1, j + 1);
   return [(a[j * n + i1] - a[j * n + i0]) / ((i1 - i0) * STEP), (a[j1 * n + i] - a[j0 * n + i]) / ((j1 - j0) * STEP)];
@@ -180,7 +180,7 @@ function blur(a: Float32Array, n: number, r: number): void {
   }
 }
 
-/** Metres from each set point to the nearest unset one (two-pass chamfer, 3-4 weights). */
+/** Meters from each set point to the nearest unset one (two-pass chamfer, 3-4 weights). */
 function distance(open: Uint8Array, n: number): Float32Array {
   const BIG = 1e9, d = new Float32Array(n * n);
   for (let k = 0; k < n * n; k++) d[k] = open[k] ? BIG : 0;

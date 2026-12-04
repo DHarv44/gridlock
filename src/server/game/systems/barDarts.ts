@@ -1,7 +1,7 @@
 // Darts in a bar match (systems/barGames.ts runs the table, barPlay.ts pool, barShuffle.ts
 // shuffleboard): one to six at the board, any of the modes (shared games/dartsGame.ts). A player's
 // dart, with the scatter their knack leaves on it; a regular's, aimed where the mode says; the turn
-// passing on; what each screen is sent. XP for every dart that counted (half, practising alone).
+// passing on; what each screen is sent. XP for every dart that counted (half, practicing alone).
 import { dartsScatter } from '../../../shared/games/barSkill';
 import { aimFor, REPLAY_S } from '../../../shared/games/darts';
 import { DARTS_RULES, dartsAim, dropOut, newDartsGame, nextTurn, throwDart, turnDone } from '../../../shared/games/dartsGame';

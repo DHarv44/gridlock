@@ -1,8 +1,8 @@
 """Railroad cars (Redrock): a 4-4-0 locomotive with its tender, and a wooden passenger coach.
 
 Spec (specs/redrock/vehicles.json): {"kind": "rail", "body": "locomotive" | "coach"}. Built to the
-game's size (dims: length, width, height), front +x, centre of the length at the origin, rails at
-z = 0. The coach's body is `paint` (tinted per car); the locomotive is fixed colours: black boiler
+game's size (dims: length, width, height), front +x, center of the length at the origin, rails at
+z = 0. The coach's body is `paint` (tinted per car); the locomotive is fixed colors: black boiler
 and tender, a red cab and wheels, brass trim.
 """
 import kit

@@ -129,7 +129,7 @@ export class Effects {
       this.alpha.spawn({ x: x + rnd(-0.1, 0.1), y: y + rnd(-0.1, 0.1), z: g + 0.5, vx: Math.cos(a) * out, vy: Math.sin(a) * out, vz: up, fall: 9.8,
         size: rnd(0.07, 0.13), max: (2 * up) / 9.8 + 0.05, r: 0.88, g: 0.94, b: 1, a: 0.9, drag: 0.1 });
     }
-    // Where it comes down: spray thrown off the pavement round it.
+    // Where it comes down: spray thrown off the sidewalk round it.
     for (let k = many(16); k > 0; k--) {
       const a = rnd(0, Math.PI * 2), r = rnd(0.8, 2.4), s = rnd(1, 2);
       this.alpha.spawn({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, z: g + 0.1, vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: rnd(0.5, 1.2), fall: 9.8,
@@ -145,7 +145,7 @@ export class Effects {
   }
 
   /** A melee blow landing at height `z`: a quick pale flash where it connects and a few short
-   *  streaks off it; low down (a stomp), a puff of dust off the pavement too. */
+   *  streaks off it; low down (a stomp), a puff of dust off the sidewalk too. */
   impact(x: number, y: number, z: number): void {
     const g = groundAt(x, y);
     this.add.spawn({ x, y, z: g + z, size: 0.75, grow: 2, max: 0.07, r: 1, g: 0.95, b: 0.85, a: 0.7 });
@@ -168,7 +168,7 @@ export class Effects {
   }
 
   /** A bare rim grinding on the road: a spray of short white-hot sparks thrown back off the wheel,
-   *  low over the tarmac. `vx, vy` the car's velocity, `k` (0..1) how fast it's going. */
+   *  low over the asphalt. `vx, vy` the car's velocity, `k` (0..1) how fast it's going. */
   rimSparks(x: number, y: number, vx: number, vy: number, k: number): void {
     const z = groundAt(x, y) + 0.12;
     for (let n = 0; n < 3; n++) {
@@ -194,9 +194,9 @@ export class Effects {
     if (Math.random() < 0.2) this.smoke(x, y, 2.5, 1);
   }
 
-  /** A stretch of tyre mark from one wheel position to the next: laid end to end they make an
+  /** A stretch of tire mark from one wheel position to the next: laid end to end they make an
    *  unbroken black streak that fades after a while. `k` (0..1) is how hard it slid. On whatever the
-   *  tyre ran over, road or raised pavement: cut where it crosses the kerb (groundSpans.ts). */
+   *  tire ran over, road or raised sidewalk: cut where it crosses the curb (groundSpans.ts). */
   skid(x0: number, y0: number, x1: number, y1: number, k: number): void {
     if (Math.hypot(x1 - x0, y1 - y0) < 0.02) return;
     const w = 0.3, rot = Math.atan2(y1 - y0, x1 - x0);
@@ -239,8 +239,8 @@ export class Effects {
     }
   }
 
-  /** Pale tyre smoke billowing off a sliding wheel; `k` (0..1) is how hard it slid, `heat` (0..1)
-   *  how cooked the tyres are in a long burnout: bigger, longer-lived, denser, greyer clouds. */
+  /** Pale tire smoke billowing off a sliding wheel; `k` (0..1) is how hard it slid, `heat` (0..1)
+   *  how cooked the tires are in a long burnout: bigger, longer-lived, denser, grayer clouds. */
   tyreSmoke(x: number, y: number, k: number, heat = 0): void {
     const c = rnd(0.78, 0.88) - heat * 0.22;
     this.alpha.spawn({ x: x + rnd(-0.3, 0.3), y: y + rnd(-0.3, 0.3), z: groundAt(x, y) + 0.35, vx: rnd(-0.8, 0.8) * (1 + heat), vy: rnd(-0.8, 0.8) * (1 + heat), vz: rnd(0.4, 1.1),

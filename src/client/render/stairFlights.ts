@@ -1,4 +1,4 @@
-// The stairs of a stairwell (world/stairs.ts) as built: every storey's two flights, each tread a
+// The stairs of a stairwell (world/stairs.ts) as built: every floor's two flights, each tread a
 // solid step with a pale nosing, the half-landings between them, a handrail up each side, and the
 // shaft's walls above and below your floor, so looking up or down the well in first person you see
 // the flights carry on rather than the sky or the street under the building. From above only what's

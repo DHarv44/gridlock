@@ -68,8 +68,8 @@ export interface VehicleSpec {
   /** Sound voices (src/client/audio/sound.ts): the horn it honks and the engine heard while you
    *  drive it. Without them it has no horn / no engine sound. */
   horn?: string;
-  /** A vendor whose horn is a tune (an ice cream van): people strolling within this many metres
-   *  hear it, and some come and line up at its kerb-side hatch (server ai/treats.ts). */
+  /** A vendor whose horn is a tune (an ice cream truck): people strolling within this many meters
+   *  hear it, and some come and line up at its curbside hatch (server ai/treats.ts). */
   customers?: number;
   /** A vendor's music (its horn switches it on and off): songs played on a music box, one per van, looped
    *  (client audio/vendorMusic.ts). */
@@ -120,12 +120,12 @@ export interface VehicleSpec {
   /** A driver-aimed turret and how fast it traverses (rad/s): tanks, gun trucks. Without one,
    *  mounted weapons fire straight ahead. */
   turret?: number;
-  /** Seats you sit on in plain sight (motorbikes, open-top cars), in seat order (0 drives): where
-   *  the hips go (metres from the centre, x + = forward, y + = to the driver's right; height off the
+  /** Seats you sit on in plain sight (motorcycles, open-top cars), in seat order (0 drives): where
+   *  the hips go (meters from the center, x + = forward, y + = to the driver's right; height off the
    *  ground) and how far they lean forward (radians; negative leans back into a seat). Riders are
    *  drawn; occupants of other vehicles aren't. */
   saddles?: { x: number; y?: number; z: number; lean: number }[];
-  /** The driver's eyes, looking out in first person (metres, as `saddles`: x forward, y to the
+  /** The driver's eyes, looking out in first person (meters, as `saddles`: x forward, y to the
    *  right, z off the ground). Without it the client works it out from the size (game/carEye.ts). */
   eye?: { x: number; y: number; z: number };
   /** Authored body shared with another vehicle type, e.g. a detached tractor. */
@@ -136,23 +136,23 @@ export interface VehicleSpec {
   model: Part[];
   /** Plan-view body shaping (seen from above): without it the body is a straight-sided box. */
   shape?: BodyShape;
-  /** Metres behind the centre that the vehicle pivots on when it turns (its rear axle). Without it,
-   *  vehicles turn about their centre (arcade cars). */
+  /** Meters behind the center that the vehicle pivots on when it turns (its rear axle). Without it,
+   *  vehicles turn about their center (arcade cars). */
   rearAxle?: number;
-  /** Bare tractor: fifth-wheel centre and back of the solid cab, metres behind its centre. */
+  /** Bare tractor: fifth-wheel center and back of the solid cab, meters behind its center. */
   fifthWheel?: { offset: number; cabRear: number };
   /** Front and rear axle distances for a wheel lift, as fractions of model length. */
   towAxles?: [number, number];
   /** Truck-style turning: tightest circle at a crawl (m) and most cornering force (m/s²). */
   minTurnRadius?: number;
   maxLateral?: number;
-  /** Articulated trailer; `hitch` is metres behind the vehicle's centre (the fifth wheel). */
+  /** Articulated trailer; `hitch` is meters behind the vehicle's center (the fifth wheel). */
   trailer?: { length: number; width: number; height: number; model: Part[]; hitch?: number };
 }
 
 export type WeaponKind = 'melee' | 'hitscan' | 'projectile' | 'thrown' | 'flame';
 
-/** One piece of a street prop's model, standing at the prop's spot (`out`: metres out over the
+/** One piece of a street prop's model, standing at the prop's spot (`out`: meters out over the
  *  road, for a lamp's arm and head; `lamp`: lights up at night). */
 export interface StreetPropPart {
   shape: 'cyl' | 'box' | 'stopFace'; w: number; h: number; d?: number; y?: number; out?: number; color: string; lamp?: boolean;
@@ -164,7 +164,7 @@ export interface StreetPropPart {
  *  few shapes; `spin` turns about its own x axis (a windmill's wheel). */
 export interface FixturePart {
   x: [number, number]; y: [number, number]; z: [number, number];
-  /** A colour, or 'body': the fixture's own colour (one of its `colors`, per fixture). */
+  /** A color, or 'body': the fixture's own color (one of its `colors`, per fixture). */
   paint: `#${string}` | 'body';
   shape?: 'box' | 'cyl' | 'cone' | 'gable';
   spin?: boolean;
@@ -204,7 +204,7 @@ export interface StreetPropSpec {
   knockSpeed: number;
   /** Damage the vehicle takes knocking it over, and the share of its speed it keeps. */
   carDamage: number; slow: number;
-  /** Where the city puts it: down the roads `every` metres, on block kerbs (`perBlock` min..max,
+  /** Where the city puts it: down the roads `every` meters, on block curbs (`perBlock` min..max,
    *  `busyOnly`: only on busy blocks), at each lit junction's approaches (`signal`), or in front of
    *  the buildings facing a back alley (`alley`: `perLot` min..max a building, standing against its
    *  wall clear of the door, or fixed up on it, `onWall`; world/alleyProps.ts). */
@@ -225,7 +225,7 @@ export interface StreetPropSpec {
   head?: SignalHeadSpec;
 }
 
-/** What a traffic light's heads look like: housing, backplate and its reflective border colours,
+/** What a traffic light's heads look like: housing, backplate and its reflective border colors,
  *  the lens size (m), each lens lit and dark (red, amber, green), the side head's height (m). */
 export interface SignalHeadSpec {
   housing: string; backplate: string; border: string; lens: number;
@@ -261,14 +261,14 @@ export interface WeaponSpec {
    *  stays down a moment longer (fists). */
   stomp?: number;
   hold: 'fist' | 'one' | 'two' | 'heavy' | 'throw';
-  /** Where the other hand holds it, metres along the model from the grip (+ toward the muzzle);
+  /** Where the other hand holds it, meters along the model from the grip (+ toward the muzzle);
    *  left out, it's worked out from the hold and the model's length. */
   support?: number;
   /** Carried on the shoulder rather than at the hip (a rocket launcher). */
   shoulder?: boolean;
   vehicleOnly?: boolean;
   driveBy?: boolean;       // usable from a car window
-  /** Display length of the held mesh in metres (0 = nothing in the hand). */
+  /** Display length of the held mesh in meters (0 = nothing in the hand). */
   size: number;
   /** The weapon's 3D model (packs/weaponModels.ts), in the hand and in the gun shop. */
   model?: WeaponPart[];
@@ -286,9 +286,9 @@ export type { GunSlot, PartMods, PartSlot, PartSpec } from './partTypes';
 /** The kinds of equip slot a gun goes in (docs/INVENTORY.md). */
 export type GunCarry = 'long' | 'holster' | 'melee' | 'throw';
 
-/** A weapon model part, in metres: x along the barrel (+ = muzzle; 0 is where the hand grips),
+/** A weapon model part, in meters: x along the barrel (+ = muzzle; 0 is where the hand grips),
  *  y up, z to the right. A box spans the three ranges; a cylinder runs along `axis` (default x)
- *  and fills the other two. `tilt` pitches the part about its centre (radians, + = nose up). */
+ *  and fills the other two. `tilt` pitches the part about its center (radians, + = nose up). */
 export interface WeaponPart {
   shape: 'box' | 'cyl';
   x: [number, number]; y: [number, number]; z: [number, number];
@@ -335,8 +335,8 @@ export interface PedArchetype {
   accuracy: number;       // 0..1
   loadout: LoadoutEntry[];
   cash: [number, number];
-  /** `outfit`: how much the clothes cover. Default: sleeves and trousers; 'bare': a bikini top and
-   *  briefs (`top` and `bottom`), bare arms, midriff and legs, heels in the top's colour. */
+  /** `outfit`: how much the clothes cover. Default: sleeves and pants; 'bare': a bikini top and
+   *  briefs (`top` and `bottom`), bare arms, midriff and legs, heels in the top's color. */
   look: { skin: string[]; top: string[]; bottom: string[]; hat?: string[]; hatChance?: number; build?: number; outfit?: 'bare';
     /** Some carry a bag on their back: worn items' ids (ItemSpec.container), and how many of them do. */
     pack?: string[]; packChance?: number };
@@ -364,7 +364,7 @@ export interface PedArchetype {
    *  reports you to the police for `report` heat. */
   rover?: { model: string; blink: string; persona: RoverPersona; lidHits: number; report: number };
   /** What they're doing when kept at their spot (behind a counter, on a door, sat watching), as the
-   *  inspect panel says it (server game/activity.ts): "Tending bar". Unset: what their behaviour does
+   *  inspect panel says it (server game/activity.ts): "Tending bar". Unset: what their behavior does
    *  there. A dancer's moves (dancing, on the pole, a lap dance) say themselves. */
   atPost?: string;
 }
@@ -379,7 +379,7 @@ export interface FactionSpec {
   witness?: boolean;
   gang?: boolean;         // has respect, payphones and missions
   carColor?: number;      // palette index gang cars are painted on their turf
-  /** Gang brand: the symbol they spray (a kind the renderer knows how to draw) and a second colour. */
+  /** Gang brand: the symbol they spray (a kind the renderer knows how to draw) and a second color. */
   brand?: { symbol: string; accent: string };
   tags?: string[];        // words they spray on their turf
 }
@@ -387,7 +387,7 @@ export interface FactionSpec {
 export type MissionKind = 'hit' | 'torch' | 'steal' | 'courier' | 'frenzy' | 'meet';
 
 /** Someone hired for a job (MissionSpec.target.crew): their profession (PROFESSIONS id), and
- *  whether they're on duty in the rival's colours (else their profession's clothes). */
+ *  whether they're on duty in the rival's colors (else their profession's clothes). */
 export interface CrewJob { profession: string; colours?: boolean }
 
 export interface MissionSpec {
@@ -402,17 +402,17 @@ export interface MissionSpec {
   respect: number;              // gained with the giver on success
   rivalRespect: number;         // lost with the target gang on success
   time: number;                 // seconds, 0 = no limit
-  distance: [number, number];   // metres from the phone to the job
+  distance: [number, number];   // meters from the phone to the job
   target?: {
     vehicle?: string;           // steal: vehicle id; torch: vehicle id (else the rival's gang car)
     hpMul?: number;             // hit: toughness multiplier for the mark
     escorts?: number;           // hit/torch: rival members guarding the target; meet: the ambush after it
     /** hit/courier/meet: the mark, the package or the contact is inside a walk-in place, or up the
-     *  stairs in a flat or office (server missions/indoors.ts). */
+     *  stairs in an apartment or office (server missions/indoors.ts). */
     where?: 'inside' | 'upstairs';
-    /** Upstairs: the kinds of floor it's set on, where there are any (a stash in a flat); any if not said. */
+    /** Upstairs: the kinds of floor it's set on, where there are any (a stash in an apartment); any if not said. */
     floors?: StoreyUse[];
-    /** Upstairs: one of theirs keeps watch in the lobby, by the stairs and the lift, and radios up
+    /** Upstairs: one of theirs keeps watch in the lobby, by the stairs and the elevator, and radios up
      *  when he sees you come in (server missions/watch.ts). */
     lookout?: boolean;
     /** meet: a sit-down with the rival. Their man waits up in an office with this many of his crew
@@ -426,8 +426,8 @@ export interface MissionSpec {
     neighbours?: number;
     /** Upstairs: who's who, from the city's own people (server missions/crew.ts). The {target}
      *  lives in the building (`target` 'home') or works there ('work'), failing that the other, and
-     *  is the brief's `gender`; on the day in the rival's colours if `colours`, else their own
-     *  clothes. The lookout and the guards are hired for the job, each as a profession. Neighbours
+     *  is the brief's `gender`; on the day in the rival's colors if `colours`, else their own
+     *  clothes. The lookout and the guards are hired for the job, each as a profession. Neighbors
      *  are the floor's tenants. */
     crew?: { target: 'home' | 'work'; colours?: boolean; gender?: 'male' | 'female'; lookout?: CrewJob; guards?: CrewJob };
     /** What those keeping watch shout (one of each, picked at random): on seeing you, the lookout
@@ -455,7 +455,7 @@ export interface ZoneSpec {
   id: string;
   name: string;
   mapColor: string;
-  ground: string;               // lot ground colour
+  ground: string;               // lot ground color
   sidewalk: string;
   /** Lot widths (m), the building's setback and height, coverage; `width`: a house's own frontage
    *  (m), when it stands on a plot wider than itself (layout 'houses'; default: the plot's width). */
@@ -466,10 +466,10 @@ export interface ZoneSpec {
   wild?: WildSpec;
   /** An airport's site (layout 'airport', world/airportSite.ts and airportLots.ts). */
   airport?: AirportSpec;
-  /** A harbour's premises (layout 'harbour', world/harbourLots.ts), laid out in this order along its
+  /** A harbor's premises (layout 'harbour', world/harbourLots.ts), laid out in this order along its
    *  quay row and the row behind. */
   premises?: PremisesSpec[];
-  wall: string[];               // building wall colours
+  wall: string[];               // building wall colors
   roof: string[];
   trees: number;                // trees per 1000 m2 of open ground
   parkingChance: number;
@@ -491,11 +491,11 @@ export interface ZoneSpec {
   /** A back alley runs through its blocks deep enough for two rows of lots either side of one, the
    *  lots on both sides facing it (world/alleys.ts). */
   alleys?: boolean;
-  /** Busy streets: bins, mailboxes, newspaper boxes and bus shelters along the curb. */
+  /** Busy streets: trash cans, mailboxes, newspaper boxes and bus shelters along the curb. */
   busy?: boolean;
-  /** What a home here sells for, dollars per square metre of floor (server/game/housing.ts). */
+  /** What a home here sells for, dollars per square meter of floor (server/game/housing.ts). */
   homePrice?: number;
-  /** A compound's perimeter (layout 'compound'): its colour and height (m). Default a 3 m grey
+  /** A compound's perimeter (layout 'compound'): its color and height (m). Default a 3 m gray
    *  security fence; a fort's log palisade is brown and taller. */
   perimeter?: { color: string; h: number };
   /** A compound's buildings: 'hangar' (metal sheds, the default) or 'block' (plain timber or brick). */
@@ -506,15 +506,15 @@ export interface ZoneSpec {
   beach?: boolean;
 }
 
-/** One of a harbour's premises (a fish market, a cannery, a net loft...): the lot laid out for it
+/** One of a harbor's premises (a fish market, a cannery, a net loft...): the lot laid out for it
  *  and the building on it. `form` is how it's built and dressed: `hall` a market hall open to the
- *  quay, `shed` a big working shed, `shop` a shopfront, `office` a small two-storey office, `loft` a
+ *  quay, `shed` a big working shed, `shop` a shopfront, `office` a small two-story office, `loft` a
  *  tall narrow timber loft, `shack` a hut with a serving hatch and tables out front. A property
  *  (PropertySpec.premises) may take the lot and do business in it. */
 export interface PremisesSpec {
   id: string;
   name: string;
-  /** The board over its front (none: unsigned), and its colour. */
+  /** The board over its front (none: unsigned), and its color. */
   sign?: string;
   signColor?: string;
   form: 'hall' | 'shed' | 'shop' | 'office' | 'loft' | 'shack';
@@ -528,7 +528,7 @@ export interface PremisesSpec {
   frontage: [number, number];
   h: [number, number];
   count: number;
-  /** Its own wall and roof colours (default: the zone's). */
+  /** Its own wall and roof colors (default: the zone's). */
   wall?: string[];
   roof?: string[];
   /** Its pin on the maps (none: unmarked). A property that takes the lot shows its own instead. */
@@ -563,14 +563,14 @@ export interface MarketSpec {
 
 /** An airport (ZoneSpec.layout 'airport'): one block in the corner of the map nearest its district,
  *  the runway along the coast and out to the sea wall, then inland the taxiway, the apron and its
- *  stands, the terminal and the landside forecourt and car park. Sizes in metres. */
+ *  stands, the terminal and the landside forecourt and parking lot. Sizes in meters. */
 export interface AirportSpec {
   /** On the terminal's front and the map. */
   name: string;
   /** Which way the runway runs: north-south (along the west or east coast) or east-west. */
   axis: 'ns' | 'ew';
   runway: { length: number; width: number };
-  /** The parallel taxiway: its width and its centreline's distance from the runway's. */
+  /** The parallel taxiway: its width and its centerline's distance from the runway's. */
   taxiway: { width: number; offset: number };
   /** The apron's depth from the taxiway's edge, and its stands (one an airliner). */
   apron: { depth: number; stands: number; stand: number };
@@ -580,9 +580,9 @@ export interface AirportSpec {
   /** Hangars and cargo sheds along the apron past the terminal: how many, frontage, depth, height. */
   hangars: { count: number; w: number; d: number; h: number };
   cargo: { count: number; w: number; d: number; h: number };
-  /** Landside: the forecourt's and the car park's depth. */
+  /** Landside: the forecourt's and the parking lot's depth. */
   landside: { forecourt: number; parking: number };
-  /** The airside fence: its colour and height. */
+  /** The airside fence: its color and height. */
   fence: { color: string; h: number };
 }
 
@@ -739,7 +739,7 @@ export interface ServiceSpec {
    *  standing in its yard, nose-in to the wall either side of the door (server systems/depotYard.ts). */
   rounds?: { vehicle: string; count: number; crew: string[]; stops: number; dwell: number; parked?: number };
   /** Its sidewalk delivery robots (a ped archetype with a `rover` look; server systems/rovers.ts):
-   *  about `near` of them out on the pavements round each player, rolling door to door and waiting
+   *  about `near` of them out on the sidewalks round each player, rolling door to door and waiting
    *  `dwell` seconds at each. `from`: the places one picks an order up at, as tags
    *  ('service:<id>', 'verb:<verb>', 'property:<id>', 'firm:<firm id>'), and what it's then
    *  carrying (an item id); the first is what it's loaded with off the van when none is near. It
@@ -756,7 +756,7 @@ export interface ServiceSpec {
   /** Grounds a player can buy and run (docs/ZOO.md): what it's made of (packs/zooTypes.ts). */
   zoo?: import('./zooTypes').ZooSpec;
   /** It keeps prisoners: Jail Time sentences are served in its interior's `cells` (shared/hardcore.ts),
-   *  in this uniform (look parts by name, colours as hex: the nearest of the palette's is worn). */
+   *  in this uniform (look parts by name, colors as hex: the nearest of the palette's is worn). */
   jail?: { uniform: Partial<Record<import('./characters').LookKey, string>> };
 }
 
@@ -782,7 +782,7 @@ export type InteriorLayout = 'shop' | 'diner' | 'club' | 'saloon' | 'barroom' | 
 export type PlanPropKind = 'counter' | 'shelf' | 'table' | 'booth' | 'bar' | 'rack' | 'desk' | 'stool' | 'dance' | 'bench' | 'bars' | 'slots'
   | 'stage' | 'pole' | 'seat' | 'couch' | 'bed';
 /** How someone placed at a spot passes the time there: dancing on the spot, dancing on a pole half
- *  a metre behind the spot (placed facing away from it), or sitting. */
+ *  a meter behind the spot (placed facing away from it), or sitting. */
 export type PostPose = 'dance' | 'pole' | 'sit' | 'lap';
 
 /** Who holds a post in a plan, as a census resident (server/game/serviceRoster.ts): `profession`, a
@@ -792,12 +792,12 @@ export type PostPose = 'dance' | 'pole' | 'sit' | 'lap';
  *  years", their sentence drawn from who they are). */
 export interface PlanJob { profession?: string; night?: false; held?: true }
 
-/** A hand-made ground floor, in metres: `a` across the room from its left inside corner (seen from the
+/** A hand-made ground floor, in meters: `a` across the room from its left inside corner (seen from the
  *  street), `d` in from the front wall. Rects are [a0, a1, d0, d1]. The shell (with the street door)
  *  is added around it. */
 export interface InteriorPlan {
   w: number; d: number;
-  /** The floor's and walls' colours (default: the renderer's for the layout, or a neutral one). */
+  /** The floor's and walls' colors (default: the renderer's for the layout, or a neutral one). */
   floor?: string; wall?: string;
   walls: { r: [number, number, number, number]; h?: number }[];
   /** `color`: this piece's own (default: the renderer's for its kind). */
@@ -832,7 +832,7 @@ export interface PropertySpec {
   name: string;
   kind: 'home' | 'business';
   zones: string[];
-  /** It only takes a harbour lot laid out as these premises (ZoneSpec.premises id), and no lot
+  /** It only takes a harbor lot laid out as these premises (ZoneSpec.premises id), and no lot
    *  laid out as any is taken by anything else. */
   premises?: string;
   /** It only takes an airport's building laid out as this (world/airportLots.ts), keeping the
@@ -867,7 +867,7 @@ export interface PropertySpec {
   icon?: MapIcon;
 }
 
-/** A place's own pin on the maps (with its own legend toggle, `label`): a colour and a glyph, a
+/** A place's own pin on the maps (with its own legend toggle, `label`): a color and a glyph, a
  *  character or one of the drawn ones (hud/mapGlyphs.ts: 'mug', 'cup', 'bowl', 'fish', 'anchor',
  *  'can', 'boat', 'bed', 'shoe', 'train'). `group`: the map legend's group it's listed under (default
  *  'property'). */
@@ -904,25 +904,25 @@ export type CrimeKind = 'gunfire' | 'assault' | 'assaultLaw' | 'murder' | 'murde
  * blocks) shaped by these settings. Defaults (shared/world/worldSpec.ts) are Bayhaven's island.
  */
 export interface WorldSpec {
-  /** Side of the square map, metres. */
+  /** Side of the square map, meters. */
   size: number;
   /** Width of the border outside the land: sea (boats, swimming) or cliffs (solid). */
   margin: number;
   edge: 'sea' | 'cliffs';
   /** A river across the map at this fraction of its height (one row of the grid), or none. */
   river: { at: number; width: number } | null;
-  /** Gap between road lines, metres: near the centre and toward the edges (scaled ±15%). */
+  /** Gap between road lines, meters: near the center and toward the edges (scaled ±15%). */
   spacing: { near: number; far: number };
   /** Every n-th road line is an arterial (two lanes each way; the trails in open country). */
   arterialEvery: number;
-  /** Colour of bare land where nothing else is drawn (between open-country blocks). */
+  /** Color of bare land where nothing else is drawn (between open-country blocks). */
   ground: string;
   /** A modern place: paved streets with markings and traffic lights, street furniture (lamps,
-   *  hydrants, bins, shelters), rooftop machinery (AC units, tanks, vents, solar, helipads,
+   *  hydrants, trash cans, shelters), rooftop machinery (AC units, tanks, vents, solar, helipads,
    *  antennas). Not modern: every road is dirt, and none of that. */
   modern: boolean;
   /** Sand beaches off a sea coast (world/beaches.ts): at most `count`, off zones that allow one
-   *  (ZoneSpec.beach); `sand` the dry sand's colour, `wet` the waterline's. */
+   *  (ZoneSpec.beach); `sand` the dry sand's color, `wet` the waterline's. */
   beaches?: { count: number; sand: string; wet: string };
   /** Residents keep cars at home and drive them to work and back (server/game/householdParking.ts). */
   householdParking?: boolean;
@@ -943,7 +943,7 @@ export interface WorldSpec {
   climate?: ClimateSpec;
 }
 
-/** A place's weather: how often each kind of spell comes round (relative odds), and the colour of
+/** A place's weather: how often each kind of spell comes round (relative odds), and the color of
  *  its fog (a desert's is dust). Fog comes mostly in the early morning. */
 export interface ClimateSpec {
   odds: Partial<Record<import('../world/weather').WeatherKind, number>>;
@@ -952,7 +952,7 @@ export interface ClimateSpec {
 
 /** A railway along one road line. 'elevated': on a viaduct over the street (a city's L), on its own
  *  strip, reached by the stations' stairs. 'grade': on the ground (a frontier railroad), `offset`
- *  metres beside the road's centre line, crossing the streets it meets; anything on the track when
+ *  meters beside the road's center line, crossing the streets it meets; anything on the track when
  *  a train comes gets hit. */
 export interface RailSpec {
   style: 'elevated' | 'grade';
@@ -989,12 +989,12 @@ export interface WildSpec {
   rockColor: string[];
   ponds: number;
   pondSize: [number, number];
-  /** Ground colours, blended in broad drifts. */
+  /** Ground colors, blended in broad drifts. */
   ground: string[];
-  /** The colour of trails (dirt roads) through it. */
+  /** The color of trails (dirt roads) through it. */
   trail: string;
   /** How hilly it is (m from wash bottom to ridge top, as painted; world/relief.ts; the ground's
-   *  real rise is this times WorldSpec.terrain.scale), the colour down in the washes and up on the
+   *  real rise is this times WorldSpec.terrain.scale), the color down in the washes and up on the
    *  ridges, and the rock layers that show in bands on its steeper slopes. Rock formations stand on
    *  the high ground. */
   relief?: number;
@@ -1002,7 +1002,7 @@ export interface WildSpec {
   high?: string;
   strata?: string[];
   /** Loose boulders (solid) per 10,000 m², and brush (low bushes, not solid) per 100 m², in these
-   *  colours, this size (m across); it grows thickest down in the washes. */
+   *  colors, this size (m across); it grows thickest down in the washes. */
   boulders?: number;
   brush?: { density: number; colors: string[]; size: [number, number] };
   /** Real landforms (with WorldSpec.terrain; world/terrainGen.ts). Plateaus: flat-topped high
@@ -1022,7 +1022,7 @@ export interface RadioStation { id: string; name: string; color: string; font: s
 
 /** A building radio stations broadcast from (world/placegen.ts gives each one, in one of `zones`):
  *  one station's own studio, or an office building several share. `name` is the building's (one
- *  station's: the station's), `sign` the short text over its door, in the first station's colour
+ *  station's: the station's), `sign` the short text over its door, in the first station's color
  *  or `color`. */
 export interface StudioSpec { name: string; sign: string; stations: string[]; zones: string[]; color?: string }
 
@@ -1114,20 +1114,20 @@ export interface Universe {
   studios?: StudioSpec[];
   /** Its town squares (SquareSpec), whole blocks of green. */
   squares?: SquareSpec[];
-  /** Cheat codes, dialled on the phone (GTA IV style): a number ("486-555-0150") → the command it runs
+  /** Cheat codes, dialed on the phone (GTA IV style): a number ("486-555-0150") → the command it runs
    *  (server systems/cheats.ts: money, guns, gun, ammo, heal, god, wanted, car, fix, time, tp). */
   cheats?: Record<string, string>;
-  /** Vehicle paint (index = colour id on the wire), its names, and the groups VehicleSpec.colors names. */
+  /** Vehicle paint (index = color id on the wire), its names, and the groups VehicleSpec.colors names. */
   /** `shop`: the indices the paint shop offers (default all; the rest are, say, horses' coats). */
   palette: { colors: string[]; names: string[]; civil: number[]; bright: number[]; dull: number[]; shop?: number[] };
-  /** Colours NPCs are dressed in beyond their archetype's look. */
+  /** Colors NPCs are dressed in beyond their archetype's look. */
   pedColors: { hair: string[]; shoes: string[] };
   /** Player characters: choices per look part (hat 0 = none, hairStyle names), the default look,
    *  and the parts random names are rolled from. */
   looks: Record<LookPart, string[]>;
   defaultLook: Record<LookPart, number>;
   nameParts: { male: string[]; female: string[]; first: string[]; last: string[] };
-  /** Body armour's model in the gun shop. */
+  /** Body armor's model in the gun shop. */
   armorModel: WeaponPart[];
   /** Street furniture vehicles can knock over (none: bare streets). */
   streetProps: StreetPropSpec[];
@@ -1163,7 +1163,7 @@ export type LootSource = 'body' | 'trunk' | 'safe' | 'street';
 
 /** What using an item does (the engine's verbs). `heal`: hit points back. `repair`: this share
  *  back on the engine (its health) and each mechanical part (radiator, brakes, steering: not the
- *  tyres or the bodywork) of the vehicle you're in or standing by, but none of them past `upTo`
+ *  tires or the bodywork) of the vehicle you're in or standing by, but none of them past `upTo`
  *  (a patch-up: the rest is a mechanic's). `open`: gets a parked car's trunk open, picked quietly
  *  or forced (a crime if anyone sees), used up this often (`breaks`). */
 export type ItemUse = { heal: number } | { repair: number; upTo: number } | { open: 'pick' | 'force'; breaks?: number };

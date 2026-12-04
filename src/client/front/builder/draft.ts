@@ -5,7 +5,7 @@ import { generateName } from '../../../shared/packs/characters';
 export interface Draft { name: string; look: CharLook; voice: string }
 
 const rnd = (n: number) => Math.floor(Math.random() * n);
-/** Often nothing, sometimes one of the rest (hats, glasses, jewellery). */
+/** Often nothing, sometimes one of the rest (hats, glasses, jewelry). */
 const maybe = (key: LookKey, odds: number) => (Math.random() < odds ? 1 + rnd(CHARACTER_LOOKS[key].length - 1) : 0);
 
 /** A new roll of `keys` (all of them by default) for someone with `voice`'s voice. */

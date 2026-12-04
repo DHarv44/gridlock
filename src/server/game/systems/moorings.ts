@@ -1,5 +1,5 @@
 // Boats moored along the river and the coast (world/moorings.ts), where a pedestrian on the bank can
-// step down into them: the pack's 'moored' boats, taking turns (a fishing harbour's berths take its
+// step down into them: the pack's 'moored' boats, taking turns (a fishing harbor's berths take its
 // 'fishing' boats, the trawlers and lobster boats). Population keeps them like the
 // helipads' helicopters (respawned when gone, cleared away with nobody near).
 import { VEHICLES } from '../../../shared/packs';
@@ -9,7 +9,7 @@ import type { World } from '../world';
 
 export function mooredBoats(w: World): { x: number; y: number; angle: number; type: number }[] {
   const role = (r: string) => VEHICLES.flatMap((v, i) => (v.roles.includes(r) ? [i] : []));
-  // A harbour's berths take its working boats (the pack's 'fishing' boats), if it has any.
+  // A harbor's berths take its working boats (the pack's 'fishing' boats), if it has any.
   const boats = role('moored'), fishing = role('fishing');
   const out: { x: number; y: number; angle: number; type: number }[] = [];
   if (!boats.length) return out;

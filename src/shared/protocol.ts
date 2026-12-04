@@ -4,7 +4,7 @@ import type { RoomSettings } from './roomSettings';
 import type { StoryMarker, StoryPanel } from './story/types';
 
 /** A story bubble: who's named on it ('' you), what they say, the ped it hangs over (0: beside
- *  you), and their colour. */
+ *  you), and their color. */
 export type StoryBubble = [name: string, text: string, ped: number, color: string];
 
 export const TICK_HZ = 30;
@@ -35,7 +35,7 @@ export type InputMsg = [number, number, number, number, number, number, number, 
  *  slot to sell, at a service that fences goods (server game/items). */
 export type BuyKind = 'weapon' | 'ammo' | 'armor' | 'heal' | 'vehicle' | 'property' | 'garage' | 'respray' | 'repair' | 'chop' | 'sell' | 'deposit' | 'withdraw'
   | 'collect' | 'payoff' | 'meet' | 'floor'  // floor: id is the floor to ride to, place the interior index
-  | 'tack' | 'fit' | 'unfit' | 'goods'        // horse tack (server systems/tackStore.ts): "id:colour", a tack room index, a slot, a goods id
+  | 'tack' | 'fit' | 'unfit' | 'goods'        // horse tack (server systems/tackStore.ts): "id:color", a tack room index, a slot, a goods id
   | 'lapdance'                                 // a private dance at a club's bar (place: the property)
   | 'item' | 'goods' | 'fence'
   | 'own' | 'till'                             // buy a service (ServiceSpec.owned), empty its till
@@ -84,7 +84,7 @@ export type C2S =
   | { t: 'sit' }                          // sit on the nearest free seat, or get up off yours
   | { t: 'cover'; op: 'buy' | 'claim'; n: number } // Insurance app: cover a car type (n), or claim open claim n
   | { t: 'callcar'; model?: number }      // have one of your cars (a vehicle type you own) brought to you
-  | { t: 'cheat'; number: string }        // a number dialled on the phone's keypad (cheat codes)
+  | { t: 'cheat'; number: string }        // a number dialed on the phone's keypad (cheat codes)
   | { t: 'console'; line: string; host?: boolean; words?: boolean } // a line typed at the ` console (host: set by the lobby, never the client's; words: send what Tab completes)
   | { t: 'radio'; station: number }       // retune the radio of the car you're in (-1 off)
   | { t: 'waypoint'; at: [number, number] | null } // your map waypoint (shared with whoever rides with you)
@@ -214,7 +214,7 @@ export interface MissionInfo {
   objective: string;       // what to do right now
   ends: number;            // server time (ms) the job runs out, 0 = no limit
   progress?: string;       // e.g. "5 / 12"
-  /** A story mission's giver as the panel shows them, and their colour (giver is '' then). */
+  /** A story mission's giver as the panel shows them, and their color (giver is '' then). */
   who?: string;
   color?: string;
   /** Not a mission yet: where a story mission sends you, to start it (server game/story). `hold`:
@@ -274,7 +274,7 @@ export interface RoomPerformance {
 }
 
 /** A song picked on a jukebox: what it is and who put it on (`next`: paid to jump the queue). */
-/** A song on a jukebox's queue: `k` its catalogue code (shared/jukebox.ts), so its cover shows. */
+/** A song on a jukebox's queue: `k` its catalog code (shared/jukebox.ts), so its cover shows. */
 export interface JukeboxPick { k: number; title: string; artist?: string; by: string; next?: boolean }
 /** The song a jukebox is playing: its station folder and file (the radio's), and when it started
  *  (Unix ms, on the radio clock) and how long it runs (s). */
@@ -340,7 +340,7 @@ export type S2C =
   | { t: 'storySight'; ped: number; range?: number; cone?: number; face?: number; sweep?: number; period?: number; at?: number }
   /** People (packs/calls.ts PEOPLE_CONTACTS) whose number you have. */
   | { t: 'people'; ids: string[] }
-  /** The other players in the room, for your phone's contacts: [player id, name, colour, 1 if in
+  /** The other players in the room, for your phone's contacts: [player id, name, color, 1 if in
    *  your crew, 1 if they've asked you to join theirs]. Resent whenever any of it changes. */
   | { t: 'crew'; list: [number, string, string, number, number][] }
   /** A player asking you to join their crew. */
@@ -484,7 +484,7 @@ export interface BarMatchView { names: string[]; you: number; stake: number; pot
   /** Each side's card: their look (players with a character) and their level at this game. */
   seats?: BarSeat[] }
 export interface BarSeat { look?: CharLook; rating: number }
-/** The game (games/poolGames.ts), the balls as [number, x, y] in metres (on the table only); `call`:
+/** The game (games/poolGames.ts), the balls as [number, x, y] in meters (on the table only); `call`:
  *  this shot calls its pocket (the 8); `push`: nine-ball's push out ('may' this shot, 'choose' take it
  *  or hand it back); `fouls` in a row each side. `shot`: the last shot, to replay from `before`
  *  ([number, x, y, on]: exact, so the replay matches) with the cue ball struck at (vx, vy) with `spin`
@@ -515,7 +515,7 @@ export interface DartsView {
   darts: DartsDart[]; aim: [number, number]; bust?: boolean; practice?: boolean;
   match?: { leg: string; legs: number[]; sets?: number[] };
 }
-/** Shuffleboard (games/shuffleRules.ts): the weights on the board as [n, x, y] in metres (n 0..3 the
+/** Shuffleboard (games/shuffleRules.ts): the weights on the board as [n, x, y] in meters (n 0..3 the
  *  first side's), the score, who threw first this frame, weights thrown in it (8: the frame's done and
  *  scored, the board still showing). `slide`: the last throw, to replay from `before` ([n, x, y]:
  *  exact) with weight `n` let go at (x, y) at (vx, vy) (games/shuffleboard.ts simulate). A throw
@@ -530,7 +530,7 @@ export interface ShuffleView {
   /** Each frame played: what each side scored in it. */
   frames: [number, number][];
   slide: { id: number; before: [number, number, number][]; n: number; x: number; y: number; vx: number; vy: number } | null;
-  /** The weight in the thrower's hand, where it is now (metres), for the other screens to watch. */
+  /** The weight in the thrower's hand, where it is now (meters), for the other screens to watch. */
   hand?: [number, number] | null;
 }
 

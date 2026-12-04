@@ -1,6 +1,6 @@
 // Headless check of the sidewalk robots (packs ServiceSpec `rovers`, ped `swifty`, behaviour 'rover';
-// server systems/rovers.ts, roverTalk.ts): they turn up round a player without being anyone's
-// resident, each with a name or unit number; run orders on the pavements (on the road only crossing
+// server systems/rovers.ts, roverTalk.ts): they turn up around a player without being anyone's
+// resident, each with a name or unit number; run orders on the sidewalks (on the road only crossing
 // it), collecting at a shop or loaded off the van and dropping at a door, carrying the order between;
 // stop and talk when you press E, then carry on; give up their order when the lid's broken
 // (reporting you, with a text from the firm), complain once righted after a knock, and go on your
@@ -39,7 +39,7 @@ const SWIFTY = pedIndex('swifty');
 const fleet = SERVICES.find((s) => s.rovers)!.rovers!;
 const robots = () => [...w.peds.values()].filter((p) => p.arch === SWIFTY && !p.dead);
 
-// Stand on a pavement in a busy part of town.
+// Stand on a sidewalk in a busy part of town.
 const busy = ZONES.findIndex((z) => z.id === 'commercial');
 const block = w.city.blocks.find((b) => b.zone === busy)!;
 me.body.x = (block.rect.x0 + block.rect.x1) / 2; me.body.y = block.rect.y0 + 1;
@@ -65,7 +65,7 @@ const tick = (s: number) => {
       // Just loaded, it has something in its lid.
       if (picking && !roverCargo(r)) unladen++;
       samples++;
-      // On the road only crossing it (or down a back alley, which has no pavement of its own).
+      // On the road only crossing it (or down a back alley, which has no sidewalk of its own).
       const road = w.map.onRoad(r.body.x, r.body.y), seg = road ? w.map.nearestSegment(r.body.x, r.body.y).seg : null;
       if (road && r.ai?.crossing !== 'walking' && !seg?.alley && r.ai?.task !== 'flee') offPavement++;
     }
@@ -81,7 +81,7 @@ if (process.argv.includes('--why')) for (const r of out) {
   const g = r.commute?.entrance;
   console.log(r.npcName, r.ai?.task, g ? `to door ${Math.hypot(g.x - r.body.x, g.y - r.body.y).toFixed(0)} m` : 'no door', `speed ${Math.hypot(r.body.vx, r.body.vy).toFixed(2)}`, `went ${seen.get(r.id)?.far.toFixed(0)} m`);
 }
-check(out.length > 0 && out.length <= fleet.near + 2, `robots out round the player (${out.length}, the fleet keeps ${fleet.near})`);
+check(out.length > 0 && out.length <= fleet.near + 2, `robots out around the player (${out.length}, the fleet keeps ${fleet.near})`);
 const persona = PEDS[SWIFTY].rover!.persona;
 check(out.every((r) => !r.resident && (/^Swifty \d{4}$/.test(r.npcName ?? '') || persona.names.includes(r.npcName ?? ''))),
   `nobody's resident, each a name or unit number (${out.map((r) => r.npcName).join(', ')})`);
@@ -108,7 +108,7 @@ if (talker) {
 } else check(false, 'a robot on the move to talk to');
 const moved = [...seen.values()].filter((s) => s.far > 15).length;
 check(moved >= Math.ceil(seen.size / 2), `they get about (${moved} of ${seen.size} went 15 m or more)`);
-check(offPavement / Math.max(1, samples) < 0.03, `on the pavements (on the road outside a crossing ${offPavement} of ${samples} samples)`);
+check(offPavement / Math.max(1, samples) < 0.03, `on the sidewalks (on the road outside a crossing ${offPavement} of ${samples} samples)`);
 
 // The depot's people are census residents: a dispatcher, robot technicians and loaders among them.
 const depot = SERVICES.findIndex((s) => s.rovers);

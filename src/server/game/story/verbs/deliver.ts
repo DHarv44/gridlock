@@ -1,6 +1,6 @@
 // Story verb: a delivery route (a Swiftbox shift). Drops at random houses from all over the city, a
 // street or few apart, and some at a business's counter on the ground floor (verbs/deliveryDrops.ts).
-// At each: pull up at the kerb outside, grab a box from the van, and carry it up the path to the
+// At each: pull up at the curb outside, grab a box from the van, and carry it up the path to the
 // front door (its step and doormat), or in through the business's door to its counter. Anyone in the
 // mission can carry; getting in a vehicle with a box puts it back.
 import type { Count, StoryLine, StoryStep } from '../../../../shared/story/types';
@@ -18,7 +18,7 @@ import type { Verb } from './index';
 type Step = Extract<StoryStep, { do: 'deliver' }>;
 type Point = { x: number; y: number };
 
-/** The van stopped this close (m) to the kerb (or the door: pulled up on the drive) counts as there.
+/** The van stopped this close (m) to the curb (or the door: pulled up on the driveway) counts as there.
  *  This close to its cargo doors, side or back, you grab a box (a van backed into a wall still gives
  *  one up). This close to a house's step you hand it over; to a business's counter (from inside). */
 const PARKED = 30, TAKE = 1.6, HAND = 2.2, COUNTER = 2.6;
@@ -62,7 +62,7 @@ export function offCargo(v: Vehicle, p: Point): number {
 const far = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** Where the drop's marker sits: its front door, or a business's door until you're inside it (then
- *  its counter). One place per drop, never the kerb on the way. */
+ *  its counter). One place per drop, never the curb on the way. */
 const dropMark = (drop: Drop, inside = false, hint?: Point): MarkPoint => {
   const at = drop.what === 'house' || inside ? drop.door : drop.entry ?? drop.door;
   return { x: at.x, y: at.y, kind: MarkKind.Drop, ...(hint ? { hint } : {}) };

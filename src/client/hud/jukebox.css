@@ -1,5 +1,5 @@
 /* A bar jukebox's touchscreen (hud/jukeboxScreen.ts, hud/jukebox/views.ts): a bezel round a glass
-   screen washed in the colours of the record that's on, a neon wordmark, sleeves everywhere.
+   screen washed in the colors of the record that's on, a neon wordmark, sleeves everywhere.
    Everything sits under .jb so it outranks the game's own button look (style.css). */
 .tr-box:has(.jb) .tr-side, .tr-view:has(.jb) .tr-log, .tr-view:has(.jb) .tr-histbtn { display: none; }
 .tableroom .garage-box.tr-box:has(.jb) { width: min(1360px, calc(100vw - 32px)); height: min(860px, calc(100vh - 32px)); }
@@ -114,7 +114,7 @@
   .jb-card span { margin-top: 2px; font-size: 12.5px; color: rgba(255,255,255,0.55); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .jb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 24px 20px; }
 
-  /* Genres: a tile each in its station's colour, a few of its sleeves fanned on it. */
+  /* Genres: a tile each in its station's color, a few of its sleeves fanned on it. */
   .jb-genres { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
   .jb-genre { position: relative; height: 150px; border-radius: 16px; overflow: hidden; text-align: left; transition: transform 0.15s, filter 0.15s;
     background: linear-gradient(135deg, color-mix(in srgb, var(--c) 88%, #000), color-mix(in srgb, var(--c) 30%, #000));

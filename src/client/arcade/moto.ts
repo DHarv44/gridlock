@@ -17,7 +17,7 @@ const SKIES = [
   ['#e07a3a', '#f6d28a', '#8f5a32', '#c8874e', '#4a3040'],
   ['#0c1430', '#2a3768', '#5a4636', '#8a7050', '#1a1e30'],
 ];
-/** The players' colours by seat, then the computer riders' after them. */
+/** The players' colors by seat, then the computer riders' after them. */
 const TINTS = ['#ff8a1f', '#1f6fff', '#2fbf5a', '#e03a4a', '#f4d03a', '#b05ad8', '#e8e8e8', '#8a8f96', '#7a5432'];
 const SEAT_ROWS = 6;
 
@@ -27,7 +27,7 @@ function bike(g: CanvasRenderingContext2D, r: Rider, x: number, y: number, t: nu
   const c = TINTS[r.tint % TINTS.length];
   g.save();
   g.translate(x, y);
-  // Down: the bike on its side; up: leaning to its pitch (nose up is a turn anticlockwise on screen).
+  // Down: the bike on its side; up: leaning to its pitch (nose up is a turn counterclockwise on screen).
   g.rotate(r.stage === 'ride' ? -r.pitch : -0.15);
   if (r.stage !== 'ride') g.scale(1, 0.5);
   g.fillStyle = '#16181c';

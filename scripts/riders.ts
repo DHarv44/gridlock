@@ -1,4 +1,4 @@
-// Headless check that people on motorbikes and in open-top cars are sent to clients as riders (with
+// Headless check that people on motorcycles and in open-top cars are sent to clients as riders (with
 // the vehicle and seat), while people inside closed vehicles still aren't. `npx tsx scripts/riders.ts`
 export {};
 process.env.GRIDLOCK_DATA = 'data-smoke/riders';

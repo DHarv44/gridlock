@@ -16,9 +16,9 @@ export interface PartMods {
 
 /** An item that's a weapon part: the slot it goes in, what it does, and how it looks on the gun
  *  (`model`, in the gun's own space with the slot's spot as its origin: x toward the muzzle, y up).
- *  `tint`: a skin's colour over the whole gun. */
+ *  `tint`: a skin's color over the whole gun. */
 export interface PartSpec { slot: PartSlot; mods: PartMods; model?: WeaponPart[]; tint?: string }
 
-/** A gun's slot: the part ids that fit it, and where on the model it is ([x, y], metres; left out,
+/** A gun's slot: the part ids that fit it, and where on the model it is ([x, y], meters; left out,
  *  it's worked out from the model's shape: the muzzle at its tip, an optic on top and so on). */
 export interface GunSlot { fits: string[]; at?: [number, number] }

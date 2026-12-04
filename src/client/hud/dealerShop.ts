@@ -18,7 +18,7 @@ export interface DealerVisit {
 
 interface CarItem extends ShowItem { type: number; color: number }
 
-/** Each model's showroom colour: one of its own paints, picked by name so it never changes. */
+/** Each model's showroom color: one of its own paints, picked by name so it never changes. */
 const showColor = (id: string, colors: Parameters<typeof paletteFor>[0]) => {
   const pal = paletteFor(colors);
   let h = 0;
@@ -28,7 +28,7 @@ const showColor = (id: string, colors: Parameters<typeof paletteFor>[0]) => {
 
 const KIND = (t: number) => {
   const v = VEHICLES[t];
-  if (v.movement === 'bike') return 'Motorbikes';
+  if (v.movement === 'bike') return 'Motorcycles';
   if (onLegs(v)) return v.trailer ? 'Wagons' : 'Horses';
   if (v.length > 6) return 'Trucks & buses';
   if (v.maxSpeed >= 42) return 'Sports';

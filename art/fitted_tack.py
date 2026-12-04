@@ -3,7 +3,7 @@ horse (ranch_horse.py) one piece at a time, each its own moving part so the game
 horse is wearing (client render/tackView.ts):
 
   tack_<part>       its leather, rope or cloth in white `tack_tint`, tinted per horse in the game
-  tack_<part>_fix   what keeps its own colour: stirrups and irons, bits, rings, cinch, the bands
+  tack_<part>_fix   what keeps its own color: stirrups and irons, bits, rings, cinch, the bands
 
 Parts: saddle_western, saddle_english, saddle_racing, bridle, halter, pad, blanket. The saddles sit
 3 cm off the barrel so a pad or blanket fits under them; worn bare they still read as a saddle.

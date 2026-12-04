@@ -1,4 +1,4 @@
-// Travellers killing time airside (world/terminalLayout.ts). While someone's near a terminal its gate
+// Travelers killing time airside (world/terminalLayout.ts). While someone's near a terminal its gate
 // seats and its bar are part taken by people waiting for flights, sat down: its zone's own mix of
 // people, the lawful left out. Each stays a while, then gets up, walks to a gate's door and is gone
 // (boarding); now and then someone new comes through security and takes a free seat. With nobody

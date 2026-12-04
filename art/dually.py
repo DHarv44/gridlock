@@ -1,5 +1,5 @@
 """A dually's back end (car.py, a style's `wheel.dual_rear`): a second wheel outboard of each rear
-wheel, a wide fender (flare) arching over the pair in the body colour, and the towing gear: a
+wheel, a wide fender (flare) arching over the pair in the body color, and the towing gear: a
 receiver hitch under the back bumper and a gooseneck ball in the bed over the rear axle.
 
 The body itself is narrower than the vehicle (the style's `body_w`): the flares and outer wheels
@@ -12,7 +12,7 @@ import parts
 
 
 def _flare(car, x, sd, y0, y1, R, n=14, lip=0.09):
-    """An arch over the rear pair from the body side out past the outer tyre: a top skin and a lip
+    """An arch over the rear pair from the body side out past the outer tire: a top skin and a lip
     down its outer edge, swept front to back over the wheel."""
     zc = car.s["wheel"]["r"]
     rings = []

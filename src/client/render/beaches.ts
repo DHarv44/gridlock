@@ -30,7 +30,7 @@ function frame(b: Beach) {
   return { len, depth, at };
 }
 
-/** A strip of quads `cols` × `rows`: corners from `pos(u, v)` (u, v 0..1), colours from `col`. */
+/** A strip of quads `cols` × `rows`: corners from `pos(u, v)` (u, v 0..1), colors from `col`. */
 function strip(cols: number, rows: number, pos: (u: number, v: number) => [number, number, number], col: (u: number, v: number) => [number, number, number, number]): THREE.BufferGeometry {
   const p: number[] = [], c: number[] = [], idx: number[] = [];
   for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) { p.push(...pos(i / cols, j / rows)); c.push(...col(i / cols, j / rows)); }

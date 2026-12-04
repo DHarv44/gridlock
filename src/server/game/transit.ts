@@ -1,7 +1,7 @@
 // Commuters on their way (census.ts): everyone leaves for work in time to get there and goes home
-// when the shift ends, and while they're travelling they're somewhere along the way, worked out from
-// the clock with no tick spent on them. Someone travelling past a player can be met mid-trip
-// (ResidentPool.nearby): they step out onto the pavement there and carry on to where they're going.
+// when the shift ends, and while they're traveling they're somewhere along the way, worked out from
+// the clock with no tick spent on them. Someone traveling past a player can be met mid-trip
+// (ResidentPool.nearby): they step out onto the sidewalk there and carry on to where they're going.
 import { RULES } from '../../shared/packs';
 import type { City } from '../../shared/world/cityTypes';
 import type { Census, Resident } from './census';
@@ -28,7 +28,7 @@ export function setTravelTimes(city: City, census: Census): void {
   }
 }
 
-/** Where a resident is on their way at `minutes` (time of day), or undefined if they're not travelling. */
+/** Where a resident is on their way at `minutes` (time of day), or undefined if they're not traveling. */
 export function onTheWay(city: City, census: Census, r: Resident, minutes: number): { x: number; y: number; to: number } | undefined {
   const job = r.job, lead = job?.travelMinutes;
   if (!job || job.role || !lead) return;
@@ -70,7 +70,7 @@ export class TransitIndex {
     }
   }
 
-  /** Residents travelling through the 3×3 cells around (x, y) right now. */
+  /** Residents traveling through the 3×3 cells around (x, y) right now. */
   passing(x: number, y: number, minutes: number, out: Resident[]): void {
     const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {

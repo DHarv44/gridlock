@@ -1,4 +1,4 @@
-"""Weapons from part lists (art/specs/weapons.json), at real size in metres: x along the barrel
+"""Weapons from part lists (art/specs/weapons.json), at real size in meters: x along the barrel
 (+ = muzzle) with the firing hand's grip at 0, z up, y across. Guns are mostly side silhouettes, so
 most parts are side-view polygons given a thickness; barrels, scopes and drums are lathed.
 

@@ -1,6 +1,6 @@
 // MUDCROSS's tracks (the racer cabinet; ported from MUDLINE's track builder, the mudline repo,
 // src/track/build.ts, single-screen and without bridges). A track is a closed loop of control points
-// smoothed into a centreline sampled every 2 px, its hazards laid along it, and a signed-distance map
+// smoothed into a centerline sampled every 2 px, its hazards laid along it, and a signed-distance map
 // of the screen (negative is the track) that the trucks bounce off. Built once per track and shared.
 
 export const DIRT = 0, MUD = 1, WATER = 2, JUMP = 3, WHOOPS = 4;
@@ -24,7 +24,7 @@ export interface TrackDef {
 export interface Track {
   def: TrackDef;
   w: number; h: number;
-  /** Centreline samples, ~2 px apart: position, unit tangent, surface, 0..1 through its feature, jump shadow, jump power. */
+  /** Centerline samples, ~2 px apart: position, unit tangent, surface, 0..1 through its feature, jump shadow, jump power. */
   n: number; half: number;
   sx: Float32Array; sy: Float32Array; tx: Float32Array; ty: Float32Array;
   sampleSurf: Uint8Array; sampleRel: Float32Array; sampleShade: Uint8Array; samplePow: Float32Array;
@@ -111,7 +111,7 @@ export function sdAt(t: Track, x: number, y: number): number {
 
 const cell = (t: Track, x: number, y: number) => Math.min(t.h - 1, Math.max(0, y | 0)) * t.w + Math.min(t.w - 1, Math.max(0, x | 0));
 export const surfAt = (t: Track, x: number, y: number): number => t.surf[cell(t, x, y)];
-/** The centreline sample closest to a point. */
+/** The centerline sample closest to a point. */
 export const nearAt = (t: Track, x: number, y: number): number => t.near[cell(t, x, y)];
 
 /** Signed sample-index difference, wrapped to (-n/2, n/2]. */

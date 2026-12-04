@@ -122,7 +122,7 @@ for (let i=0; i<30*360; i++) {
 assert(collected && exited,'owner walks to the bus and drives it out of the heavy yard');
 assert.equal(scene.registry.get(oversize)?.impoundBay,undefined);
 assert.equal(scene.registry.get(reg)?.impoundBay,regular.bays[0]);
-console.log('Owner prioritised the heavy bay, collected the original bus and drove onto the street.');
+console.log('Owner prioritized the heavy bay, collected the original bus and drove onto the street.');
 
 // Before the split the shared yard used one four-stall run in the second row.
 // Old impounds, a pending heavy call and a resident parked at the new depot

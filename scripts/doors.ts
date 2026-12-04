@@ -32,7 +32,7 @@ check(list.every((d) => d.half > 0.3 && d.half < 1.35), 'every doorway is door-w
 
 type Pt = { x: number; y: number };
 const n = (d: (typeof list)[number]) => ({ x: -d.uy, y: d.ux });
-/** A point `out` metres off door d's wall (along its normal), `along` along it. */
+/** A point `out` meters off door d's wall (along its normal), `along` along it. */
 const off = (d: (typeof list)[number], out: number, along = 0): Pt => ({ x: d.x + n(d).x * out + d.ux * along, y: d.y + n(d).y * out + d.uy * along });
 /** Walks a body from a to b; `key` as a non-player. */
 function walk(from: Pt, to: Pt, key: boolean, seconds = 4): Pt {

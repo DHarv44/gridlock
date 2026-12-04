@@ -1,5 +1,5 @@
 // Headless check of delivery drops (story/verbs/deliveryDrops.ts, deliver.ts), played the way a player
-// does: on a real room, the van pulled up at the kerb the drop names, out of it, then walking (the
+// does: on a real room, the van pulled up at the curb the drop names, out of it, then walking (the
 // same input the client sends) wherever the job's arrow points: to the van for a box, up the path to
 // a house's door, or in through a business's door to its counter. Every business in the city and a
 // spread of houses; each must be delivered, by walking, in good time.
@@ -28,7 +28,7 @@ const { houses, businesses } = allDrops(w);
 check(houses.length > 200, `${houses.length} houses take parcels`);
 check(businesses.length > 20, `${businesses.length} businesses take parcels at the counter`);
 const far = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
-check(houses.every((d) => far(d.street, d.door) < 30), `every house's kerb is out front (furthest ${Math.max(...houses.map((d) => far(d.street, d.door))).toFixed(1)} m from the door)`);
+check(houses.every((d) => far(d.street, d.door) < 30), `every house's curb is out front (furthest ${Math.max(...houses.map((d) => far(d.street, d.door))).toFixed(1)} m from the door)`);
 
 // A shift, to have a run with a van: its route swapped for the drop being tried.
 room.story.devStart(pl, 'shift', 0);
@@ -83,7 +83,7 @@ function way(from: { x: number; y: number }, to: { x: number; y: number }) {
   return at(path[Math.min(1, path.length - 1)]);
 }
 
-/** Pulls up at the drop's kerb, gets out and walks to the arrow until it's handed over. */
+/** Pulls up at the drop's curb, gets out and walks to the arrow until it's handed over. */
 function tryDrop(drop: Drop): string | null {
   const s = run().s as { drops: Drop[]; i: number; phase: string };
   s.drops = [{ ...drop }, { ...drop }]; s.i = 0; s.phase = 'drive';
@@ -92,8 +92,8 @@ function tryDrop(drop: Drop): string | null {
   Object.assign(van.body, { x: kerb.x, y: kerb.y, angle: kerb.angle ?? van.body.angle, vx: 0, vy: 0, av: 0 });
   step(); step();
   unseatPed(w, me, true);
-  // Round whatever's in the way to the arrow (a fresh look every half second). People get stepped
-  // round by sidestepping when they block the way.
+  // Around whatever's in the way to the arrow (a fresh look every half second). People get stepped
+  // around by sidestepping when they block the way.
   let anchor = { x: me.body.x, y: me.body.y }, since = 0, head: { x: number; y: number } | null = null, aside = 0, side = 0, last = { x: me.body.x, y: me.body.y }, slow = 0;
   const at = () => `"${run().objective}" at (${me.body.x.toFixed(1)}, ${me.body.y.toFixed(1)})`;
   for (let t = 0; t < 30 * 40; t++) {
@@ -102,13 +102,13 @@ function tryDrop(drop: Drop): string | null {
     const p = run().point;
     if (!p) return `no arrow (${s.phase})`;
     const d = far(me.body, p);
-    // Stuck: hardly moved in four seconds (a way round can lead away from the arrow first).
+    // Stuck: hardly moved in four seconds (a way around can lead away from the arrow first).
     if (far(me.body, anchor) > 0.6) { anchor = { x: me.body.x, y: me.body.y }; since = t; }
     if (t - since > 30 * 4) {
       const people = [...w.peds.values()].filter((q) => q !== me && !q.vehicle && far(q.body, me.body) < 1.6).map((q) => q.ai?.task ?? 'player');
       return `stuck ${d.toFixed(1)} m from the arrow${people.length ? `, people in the way (${people.join(', ')})` : ''}, ${at()}`;
     }
-    // (No way round to it: straight at it; stuck there fails below.)
+    // (No way around to it: straight at it; stuck there fails below.)
     if (t % 15 === 0 || !head) head = way(me.body, p) ?? p;
     const hd = Math.max(far(me.body, head), 0.01), ux = (head.x - me.body.x) / hd, uy = (head.y - me.body.y) / hd;
     slow = far(me.body, last) < 0.01 ? slow + 1 : 0;
@@ -124,7 +124,7 @@ const pick = <T,>(list: T[], n: number) => { const out: T[] = []; for (let k = 0
 for (const [kind, list] of [['business', businesses], ['house', pick(houses, want)]] as const) {
   const bad: string[] = [];
   for (const d of list) { const why = tryDrop(d); if (why) bad.push(`${d.name}: ${why}`); }
-  check(!bad.length, `${list.length - bad.length} of ${list.length} ${kind} drops delivered by walking from the kerb${bad.length ? `\n    ${bad.slice(0, 12).join('\n    ')}` : ''}`);
+  check(!bad.length, `${list.length - bad.length} of ${list.length} ${kind} drops delivered by walking from the curb${bad.length ? `\n    ${bad.slice(0, 12).join('\n    ')}` : ''}`);
 }
 
 console.log(failures ? `\n${failures} check(s) failed` : '\nall ok');

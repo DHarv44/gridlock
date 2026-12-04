@@ -1,5 +1,5 @@
 // Gang turf: which district belongs to which gang, who hangs out on each block, and the gang's
-// colours. Shared so the server's population and the client's map and graffiti agree.
+// colors. Shared so the server's population and the client's map and graffiti agree.
 import { DISTRICTS, FACTIONS, PEDS, ZONES } from '../packs';
 
 /** Weight of the gang's own members among a turf block's street population. */

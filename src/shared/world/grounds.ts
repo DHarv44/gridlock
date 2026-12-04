@@ -38,9 +38,9 @@ export interface Grounds { place: number; lot: number; rect: Rect; gate: { x: nu
   /** Where its staff work (ServiceSpec.staff, in order, round again if there are more): a ranch
    *  hand at a round pen, the stable hand by the barn door. */
   work?: { x: number; y: number; angle: number }[];
-  /** Its benches, lamps and bins (world/parkLayout.ts draws and seats them with the parks'). */
+  /** Its benches, lamps and trash cans (world/parkLayout.ts draws and seats them with the parks'). */
   pieces: ParkPiece[];
-  /** A zoo's stand slots along the promenade's verges (world/groundsStalls.ts), each facing the walk. */
+  /** A zoo's stand slots along the promenade's planted strips (world/groundsStalls.ts), each facing the walk. */
   stalls?: { x: number; y: number; angle: number }[] }
 
 /** The most of a park it takes (m, along the street and in from it), and the least it needs. */
@@ -51,7 +51,7 @@ export const SPEC: Record<Exclude<BarrierKind, 'pier'>, { t: number; h: number }
   board: { t: 0.25, h: 1.4 }, post: { t: 0.3, h: 1.3 }, pipe: { t: 0.15, h: 1.8 },
 };
 /** Inside the railing, the walk between pens, a pen's usual width, the promenade's band (paving
- *  6 m, a planted verge either side), the entrance's half width, the keepers' yard's length. */
+ *  6 m, a planted strip either side), the entrance's half width, the keepers' yard's length. */
 const MARGIN = 2.5, WALK = 2, PEN_W = 26, PROM = 14, ENTRY = 11, KEEP = 18;
 /** Half the gateway (between the gate's pillars) and a pillar's size (art/zoo_buildings.py). */
 const GATE_HALF = 5.45, PILLAR = 1.1;

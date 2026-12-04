@@ -1,6 +1,6 @@
 // What sits on top of a room's working surfaces (render/fixtureStock.ts calls in): a counter's worktop
-// with the till at the clerk's end (impulse sweets in a shop, sauces and a pie case in a diner, a
-// sink and hob at home, glass screens at a bank), a bar's brass rail and beer taps, a desk's screen,
+// with the till at the clerk's end (impulse candy in a shop, sauces and a pie case in a diner, a
+// sink and stovetop at home, glass screens at a bank), a bar's brass rail and beer taps, a desk's screen,
 // keyboard and papers with a chair pulled up, plates on a dining table, a magazine on a coffee table,
 // a duvet and pillows on a bed. Looks only.
 import type { Rect } from '../../shared/math';
@@ -62,7 +62,7 @@ function counter(layout: Interior['layout'], room: Rect, p: Prop, rng: Rng, add:
   add(f.at(-0.03, f.L + 0.03, -0.04, f.D + 0.01), top, 0.03, kitchen ? '#cfc8bb' : layout === 'bank' ? '#e9e2d2' : '#d8d2c4');
   const y = top + 0.03;
   if (kitchen) {
-    // The sink a third along, the hob two thirds along, a kettle and a board between.
+    // The sink a third along, the stovetop two thirds along, a kettle and a board between.
     const s = f.L * 0.3, h = f.L * 0.7, d0 = 0.08, d1 = Math.min(f.D - 0.06, 0.56);
     add(f.at(s - 0.32, s + 0.32, d0, d1), y, 0.005, STEEL);
     add(f.at(s - 0.26, s + 0.26, d0 + 0.05, d1 - 0.05), y, 0.008, '#6f757b');
@@ -93,7 +93,7 @@ function counter(layout: Interior['layout'], room: Rect, p: Prop, rng: Rng, add:
     add(f.at(end + 0.08, end + 0.62, 0.12, f.D - 0.18), y, 0.06, '#d9a050');
     return;
   }
-  // A shop: sweets and gum in a little rack beside the till, a stack of papers at the other end.
+  // A shop: candy and gum in a little rack beside the till, a stack of papers at the other end.
   const side = tu < f.L / 2 ? 1 : -1, s0 = tu + side * 0.55;
   for (let a = 0; a < 4; a++) for (let b = 0; b < 2; b++) {
     const u = s0 + side * a * 0.12;

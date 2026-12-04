@@ -69,7 +69,7 @@ export class Stage {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
-    // Wide lens close to the ground: buildings lean out from the centre like GTA2's.
+    // Wide lens close to the ground: buildings lean out from the center like GTA2's.
     this.camera = new THREE.PerspectiveCamera(FOV, 1, 1.5, 900);
     this.camera.up.set(0, 0, -1);
     this.scene.add(this.hemi);
@@ -149,7 +149,7 @@ export class Stage {
     this.camera.updateProjectionMatrix();
   }
 
-  /** Sun arc, colours and ambient from the in-game clock (minutes since midnight). */
+  /** Sun arc, colors and ambient from the in-game clock (minutes since midnight). */
   setTime(gameMinutes: number, focusX: number, focusY: number): void {
     const hour = gameMinutes / 60;
     const s = Math.sin(((hour - 6) / 12) * Math.PI);                       // -1 midnight .. 1 noon
@@ -164,7 +164,7 @@ export class Stage {
     const dir = this.sunDir.set(Math.cos(az) * 0.8, elev, 0.45 + Math.sin(az) * 0.2).normalize();
     // The shadow map follows the camera in whole shadow texels (across the light's view), so a
     // shadow's edge lands on the same texels frame after frame. Slid smoothly instead, every edge
-    // re-rasterises a little differently each frame and crawls while you drive, worst zoomed out
+    // re-rasterizes a little differently each frame and crawls while you drive, worst zoomed out
     // at speed, when each texel covers the most ground.
     const texel = (2 * this.shadowHalf) / this.sun.shadow.mapSize.x;
     const lx = this.lightX.crossVectors(UP, dir).normalize(), ly = this.lightY.crossVectors(dir, lx);
@@ -189,8 +189,8 @@ export class Stage {
     this.scene.environmentIntensity = 0.15 + day * 0.65;
   }
 
-  /** After setTime: the weather over it (shared/world/weather.ts). Cloud hides the sun and greys
-   *  the sky; fog closes in round the camera (`dust`: its colour, a desert's); a lightning `flash`
+  /** After setTime: the weather over it (shared/world/weather.ts). Cloud hides the sun and grays
+   *  the sky; fog closes in round the camera (`dust`: its color, a desert's); a lightning `flash`
    *  lights everything blue-white for a moment. Sets `lighting.gloom`. */
   applyWeather(s: Sky, flash: number, dust: THREE.Color | null): void {
     const n = this.lighting.night, grey = Math.max(s.cloud, s.fog);

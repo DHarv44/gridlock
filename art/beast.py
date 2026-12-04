@@ -1,9 +1,9 @@
 """Zoo quadrupeds (animals.py): the lofted horse body (horse.py) in an authored coat instead of the
 tinted `paint`, with the feet, ears and tails other animals need, extra masses fused into the skin
 (a hump, a dome of skull, a trunk) and surface helpers that lay markings on the skin (zebra
-stripes, giraffe patches) a few millimetres proud of it.
+stripes, giraffe patches) a few millimeters proud of it.
 
-The style (specs/animals.json) is the horse's: `ref` = [length, width, height] in metres, the
+The style (specs/animals.json) is the horse's: `ref` = [length, width, height] in meters, the
 barrel rows [x, top, bottom, half-width], paths [x, z, hu, hs] for neck, head, legs and tail, plus
 `coat` (material), `voxel` / `body_tris` (the fused skin), `lofts` (more paths fused into the skin,
 `y` off the middle, `mirror` for a pair), `blobs` ([x, y, z, rx, ry, rz] ellipsoids, mirrored when

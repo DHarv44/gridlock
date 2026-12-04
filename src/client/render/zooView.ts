@@ -1,4 +1,4 @@
-// A zoo drawn (world/grounds.ts lays it out; its benches, lamps and bins are drawn with the parks',
+// A zoo drawn (world/grounds.ts lays it out; its benches, lamps and trash cans are drawn with the parks',
 // render/parkView.ts): the railing, pen fences and viewing barriers as Blender panels repeated down
 // each run (stretched a little to fit it exactly), brick piers at the corners and every so often
 // down the railing, the gate, booths, keepers' hut and each pen's dressing (art/park.py), and every

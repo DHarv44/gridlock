@@ -47,7 +47,7 @@ export function buildCityScene(seed: number, canvas: HTMLCanvasElement): CitySce
   installWays(city.ways);
   installTerrain(city.terrain);
   const map = new CityMap(city);
-  // The road a kerb's height below the land (world/pavement.ts): everything on it stands on it, the
+  // The road a curb's height below the land (world/pavement.ts): everything on it stands on it, the
   // street props and trees built just below included.
   installGroundLift(raisedPavements(map) ? (x, y) => streetLift(map, x, y) : null);
   const stage = new Stage(canvas);

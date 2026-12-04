@@ -8,7 +8,7 @@
  *  `you` (the player who started it), `actor:<id>` (one of the mission's cast, spawned),
  *  `vehicle:<id>` (one of the mission's vehicles), `district:<name>` (the middle of a district), or
  *  one of a `street`'s houses: `house:<id>` (the step at its front door, facing out), `lawn:<id>`
- *  (its front yard, facing the street), `yard:<id>` (its back yard), `kerb:<id>` (the kerb outside
+ *  (its front yard, facing the street), `yard:<id>` (its back yard), `kerb:<id>` (the curb outside
  *  it) or `inside:<id>` (its front room). */
 export type SpotRef = string;
 
@@ -24,7 +24,7 @@ export type Count = number | [number, number];
 export interface StoryPanel { art?: string; caption?: string; text?: string }
 
 /** Someone in the mission: the ped archetype they're drawn and act as, the name their bubbles show,
- *  and their colour. */
+ *  and their color. */
 export interface StoryActor { arch: string; name: string; color?: string }
 
 /** Signature drops on a route: `drops` of them (anywhere on it), where the customer takes `wait`
@@ -53,10 +53,10 @@ type StepKind =
   | { do: 'say'; lines?: StoryLine[]; any?: StoryLine[][] }
   /** A text to the phone, from whoever (`from` as the phone shows it). */
   | { do: 'text'; from: string; body: string }
-  /** Puts a cast member at a spot (`near`: within that many metres, on the pavement), standing. One
+  /** Puts a cast member at a spot (`near`: within that many meters, on the sidewalk), standing. One
    *  riding in a vehicle close by gets out and walks there instead. */
   | { do: 'spawn'; actor: string; at: SpotRef; near?: number }
-  /** Puts a vehicle (a pack id) at a spot, parked at the kerb nearest it (an animal: right there). */
+  /** Puts a vehicle (a pack id) at a spot, parked at the curb nearest it (an animal: right there). */
   | { do: 'vehicle'; id: string; model: string; at: SpotRef; color?: number }
   /** Get in `vehicle` to drive; the `riders` (cast ids) get in beside you. */
   | { do: 'board'; vehicle: string; riders?: string[]; objective: string }
@@ -65,7 +65,7 @@ type StepKind =
   /** A delivery route in `vehicle`: `drops` from `from`, `inside` of them to a business (a shop's,
    *  bar's or office lobby's counter, on the ground floor) and the rest to a house's front door (a
    *  number, or [least, most] picked each time), picked at random from all the city's, so no two
-   *  routes are alike; each: pull up at the kerb, take a box from the van, carry it to the door (or
+   *  routes are alike; each: pull up at the curb, take a box from the van, carry it to the door (or
    *  in to the counter). `arrive` lines play on pulling up at each drop, `say` lines when each is
    *  done (one exchange per drop, in order; `shuffle`: drawn at random instead, each once). A
    *  signature is only ever at a house. */
@@ -109,7 +109,7 @@ type StepKind =
   /** Follow a vehicle: `s` seconds within `near` m of it, all told. Once you've caught it up, more
    *  than `lose` m behind fails it. */
   | { do: 'tail'; vehicle: string; s: number; near?: number; lose?: number; objective: string }
-  /** Shoot a truck's back doors open (spec.cargoDoors); `tyres`: said if a tyre goes instead.
+  /** Shoot a truck's back doors open (spec.cargoDoors); `tyres`: said if a tire goes instead.
    *  `shooters`: cast riding with you who shoot at the doors too, each with this gun (a pack weapon id). */
   | { do: 'doors'; vehicle: string; lose?: number; objective: string; tyres?: StoryLine[]; shooters?: { actor: string; weapon: string }[] }
   /** Pick up what fell out of it (the objective counts what you've got): done once there's nothing
@@ -132,7 +132,7 @@ export interface StoryMission {
   /** act.scene: "1.1". */
   id: string;
   title: string;
-  /** Who it comes from, as the marker and the job panel show it, and their colour. */
+  /** Who it comes from, as the marker and the job panel show it, and their color. */
   giver: string;
   color: string;
   /** Missions done first. */
@@ -155,5 +155,5 @@ export interface StoryMission {
   xp?: number;
 }
 
-/** A marker for a mission you can start: [mission id, title, giver, colour, x, y]. */
+/** A marker for a mission you can start: [mission id, title, giver, color, x, y]. */
 export type StoryMarker = [string, string, string, string, number, number];

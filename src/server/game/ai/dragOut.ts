@@ -1,7 +1,7 @@
 // Pulling a player out of their car (GTA2): a cop at the door of a stopped car, arresting them or out
 // to kill, and anyone else who's after them (a driver they rammed, a crew they crossed) gets the door
 // open and drags them out onto the road, then cuffs or beats them there. A bus, a train, a boat, an
-// aircraft or armour can't be got into: those they wait out (or shoot at).
+// aircraft or armor can't be got into: those they wait out (or shoot at).
 import type { VehicleSpec } from '../../../shared/packs/types';
 import { flies, floats, onRails } from '../../../shared/sim/kinds';
 import type { Ped, Vehicle } from '../entities';

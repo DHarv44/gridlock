@@ -1,7 +1,7 @@
 // The shuffleboard in 3D (hud/shuffleScene.ts renders it, from straight overhead): the lacquered maple
 // glued up in strips with the lines, numbers and maker's mark painted under the finish; the gutters
 // and the padded pit; the walnut rails; three lamps hung along it and the weights' shadows. Board
-// metres (games/shuffleboard.ts): the board's top at y = 0, its x along world x, its y along world z.
+// meters (games/shuffleboard.ts): the board's top at y = 0, its x along world x, its y along world z.
 import * as THREE from 'three';
 import { FOUL, HAND_X, L, THREE as THREE_LINE, TWO, W } from '../../shared/games/shuffleboard';
 import { speckle, woodGrain } from './tex3d';
@@ -9,10 +9,10 @@ import { speckle, woodGrain } from './tex3d';
 /** The gutters' and the pit's width, the rails' width and height over the board. */
 export const GUT = 0.1, PIT = 0.08;
 const RAIL = 0.035, RAIL_H = 0.03, DEEP = 0.045;
-/** The board's face texture: pixels a metre along and across. */
+/** The board's face texture: pixels a meter along and across. */
 const PX = 1170, PY = 1024;
 
-/** The maple, in board metres (canvas y down = board y): its strips, their grain, the lines. */
+/** The maple, in board meters (canvas y down = board y): its strips, their grain, the lines. */
 function faceTexture(): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = Math.round(L * PX); c.height = Math.round(W * PY);
@@ -42,7 +42,7 @@ function faceTexture(): THREE.CanvasTexture {
   // The release line at your end: dashed, so it's not taken for one of them.
   g.fillStyle = 'rgba(20,30,60,0.45)';
   for (let y = -W / 2; y < W / 2; y += 0.03) g.fillRect(HAND_X - 0.0025, y, 0.005, 0.017);
-  // Lettering `size` metres tall (drawn at a sane font size, scaled down to metres).
+  // Lettering `size` meters tall (drawn at a sane font size, scaled down to meters).
   const text = (s: string, x: number, y: number, size: number, weight: number, family: string) => {
     g.save(); g.translate(x, y); g.scale(size / 100, size / 100);
     g.font = `${weight} 100px ${family}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, 0, 0); g.restore();

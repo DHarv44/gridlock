@@ -38,7 +38,7 @@ export function signalPosts(city: City): { x: number; y: number; rx: number; ry:
       const across = (s.axis === 'h' ? n.wv : n.wh) / 2 + 0.8;
       const x = n.x + hx * across + rx * (s.width / 2 + 0.5), y = n.y + hy * across + ry * (s.width / 2 + 0.5);
       // The lanes hug the road's middle (a median between them on an arterial), a parking lane
-      // between them and the kerb: the arm reaches just past the innermost lane's head.
+      // between them and the curb: the arm reaches just past the innermost lane's head.
       const mid = Math.max(0, s.width / 2 - s.lanes * LANE_W - (s.parking ? PARK_W : 0));
       const lanes = Array.from({ length: s.lanes }, (_, j) => s.width / 2 + 0.5 - mid - (j + 0.5) * LANE_W);
       const far = lanes[0] ?? 0, reach = far + 0.45;
@@ -68,14 +68,14 @@ export class Breakables {
     const kind = STREET_PROPS.findIndex(s => s.along === 'stop');
     if (kind >= 0) for (const node of city.nodes) for (const id of node.segs) {
       const road = city.segs[id];
-      // A back alley gives way at its mouth (world/alleys.ts) with no sign, as alleys do.
+      // A back alley yields at its mouth (world/alleys.ts) with no sign, as alleys do.
       if (road.alley || !hasStopSign(node, road.axis)) continue;
       const dir = road.b === node.id ? 1 : -1;
       const hx = road.axis === 'h' ? dir : 0, hy = road.axis === 'v' ? dir : 0;
       const back = (hx ? node.wv : node.wh) / 2 + 1.5, right = road.width / 2 + 0.65;
       this.list.push({kind, x: node.x - hx * back - hy * right, y: node.y - hy * back + hx * right, ox: -hx, oy: -hy});
     }
-    // Bins, dumpsters and the bulb over the door, down the back alleys.
+    // Trash cans, dumpsters and the bulb over the door, down the back alleys.
     this.list.push(...alleyProps(city));
     this.towSigns = [];
     if (WORLD.modern) {
@@ -126,7 +126,7 @@ export class Breakables {
     }
   }
 
-  /** Hydrants, bins and boxes on the kerbs of each block (not parks or compounds). */
+  /** Hydrants, trash cans and boxes on the curbs of each block (not parks or compounds). */
   private onKerbs(city: City): void {
     const rng = new Rng(city.seed ^ 0xb11d);
     const kerb = STREET_PROPS.map((s, kind) => ({ s, kind })).filter(({ s }) => s.along === 'kerb');
@@ -139,7 +139,7 @@ export class Breakables {
         const [lo, hi] = s.perBlock ?? [0, 1];
         for (let n = rng.int(lo, hi); n > 0; n--) {
           const side = Math.floor(rng.next() * 4), t = rng.range(0.15, 0.85), inset = s.radius + 0.4;
-          // On the pavement: not along a back alley, which has none.
+          // On the sidewalk: not along a back alley, which has none.
           if (alleys.has(side as Dir)) continue;
           const x = side === 1 ? r.x1 - inset : side === 3 ? r.x0 + inset : r.x0 + (r.x1 - r.x0) * t;
           const y = side === 0 ? r.y0 + inset : side === 2 ? r.y1 - inset : r.y0 + (r.y1 - r.y0) * t;

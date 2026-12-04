@@ -40,7 +40,7 @@ import { showCabin } from './cabinView';
 const POOLS = 160;
 
 export interface OwnState { pid: number; vid: number; x: number; y: number; angle: number; alt: number; driving: boolean; vx: number; vy: number; trailer?: number }
-/** `me`: your own character (drawn in your colours and look, never with a name over it). */
+/** `me`: your own character (drawn in your colors and look, never with a name over it). */
 export interface PlayerTag { name: string; color: string; look?: CharLook; me?: boolean }
 
 /** Riders are drawn about 1.1x life, to sit a real-size bike or saddle, and people seated in a car
@@ -93,7 +93,7 @@ export class WorldView {
   myAim = false;
   /** The station your car radio has on air, by name, for the dash (render/dashFace.ts); set by the game. */
   onAir: () => string | null = () => null;
-  /** How hard it's raining (0..1), for your windscreen (render/windscreen.ts); set by the game. */
+  /** How hard it's raining (0..1), for your windshield (render/windscreen.ts); set by the game. */
   rain = 0;
   /** Sat down and seeing out of your own eyes (render/seatView.ts): your own body's not drawn, nor
    *  shown through what's in front of you (xray.ts). */
@@ -104,7 +104,7 @@ export class WorldView {
   carTags = new Map<number, PlayerTag[]>();
   private carLabels = new Map<number, { key: string; sprite: THREE.Sprite }>();
 
-  /** Names of the players inside a vehicle, stacked over it in their colours. */
+  /** Names of the players inside a vehicle, stacked over it in their colors. */
   private carLabel(id: number, root: THREE.Object3D, height: number): void {
     const list = this.carTags.get(id);
     const have = this.carLabels.get(id);
@@ -139,7 +139,7 @@ export class WorldView {
     this.carLabels.delete(id);
   }
 
-  /** Tyre marks and smoke; `skids.squeal` is the hardest slide this frame, for the tyre sound. */
+  /** Tire marks and smoke; `skids.squeal` is the hardest slide this frame, for the tire sound. */
   readonly skids = new Skids();
 
   /** The roof's height under a point on the street map (collision.ts floorAt), for people up there. */
@@ -252,7 +252,7 @@ export class WorldView {
     const flags = d[6];
     const tag = tags.get(e.id);
     let v = this.peds.get(e.id);
-    // A player's tag (colour, saved look) can arrive after their ped first shows: rebuild then.
+    // A player's tag (color, saved look) can arrive after their ped first shows: rebuild then.
     const want = tag ? `${tag.color}:${tag.look ? JSON.stringify(tag.look) : ''}` : '';
     if (v && v.lookKey !== want) { v.dispose(); this.peds.delete(e.id); this.dropTag(e.id); v = undefined; }
     if (!v) {
@@ -344,7 +344,7 @@ export class WorldView {
     return true;
   }
 
-  /** Other players get a floating name in their colour (no ground markers). */
+  /** Other players get a floating name in their color (no ground markers). */
   private addTag(id: number, v: PedView, tag: PlayerTag, isMe: boolean): void {
     this.tagged.add(id);
     // Your own name never shows (alone in a game, no name tags at all), on foot or riding.
@@ -406,7 +406,7 @@ export class WorldView {
     // A wreck has been through a fire and a blast: battered all round, whatever it was before.
     const dents = wreck ? sides.map((l) => Math.max(l, 2)) : sides;
     // What it's made of says how it looks hurt and done for (shared/materials.ts): a burnt-out car,
-    // a horse lying in its own colours.
+    // a horse lying in its own colors.
     const mat = materialOf(spec);
     const charred = wreck && !!mat.charred;
     const boat = spec.movement === 'boat';
@@ -421,7 +421,7 @@ export class WorldView {
         if (part instanceof THREE.Mesh) part.material = cutaway.material(part.material);
       });
       // Turned in its own frame (heading first): a mount rolls onto its side and rears, a car pitches
-      // and rolls over a kerb (vehicleRide.ts).
+      // and rolls over a curb (vehicleRide.ts).
       v.root.rotation.order = 'YXZ';
       this.vehs.set(e.id, v);
       this.scene.add(v.root);
@@ -432,7 +432,7 @@ export class WorldView {
     // On a train's viaduct (world/ways.ts): over its corridor at the track's height; out in the
     // hills (world/terrain.ts), on the slope and tilted with it.
     const g = groundOf(rx, ry);
-    // Anything on wheels or legs rides them over the kerbs and the hills, on its springs
+    // Anything on wheels or legs rides them over the curbs and the hills, on its springs
     // (render/vehicleRide.ts); a train keeps to its rails and a boat floats.
     const ride = !onRails(spec) && !boat
       ? rideOver(this.rides.get(e.id) ?? this.rides.set(e.id, newRide()).get(e.id)!, spec, rx, ry, a,
@@ -518,7 +518,7 @@ export class WorldView {
       this.headlights.offer(x, y, alt, a, spec.length / 2, 0.25 + 0.75 * night);
       this.streaks.car(x, y, a, spec.length, 0.25 + 0.75 * night, !!(flags & VF.brake));
     }
-    // Smoke from under the bonnet: a badly hurt vehicle, a smashed front end (the engine's there), or
+    // Smoke from under the hood: a badly hurt vehicle, a smashed front end (the engine's there), or
     // an engine overheating (a leaking radiator: VF.steam).
     const steam = dmg >= 2 || dents[0] >= 2 || !!(flags & VF.steam);
     if (mat.smokes && (flags & VF.smoke || steam) && !wreck && Math.random() < dt * (dents[0] >= 3 ? 12 : 8)) {
@@ -526,13 +526,13 @@ export class WorldView {
     }
     if (flags & VF.burning) { this.fx.fire(x, y, spec.width); if (night > 0.1) this.fx.glow.put(x, y, alt - above + 0.1, 10, 1, 0, 1, 0.5, 0.15, 0.35 * night); }
     if (charred && Math.random() < dt * 3) this.fx.smoke(x, y, 1.5, 1);
-    // Blown rear tyres on fire (a burnout held too long): flames at both rear wheels.
+    // Blown rear tires on fire (a burnout held too long): flames at both rear wheels.
     if (flags & VF.tyreFire && !wreck) {
       const bx = x - c * spec.length * 0.33, by = y - s * spec.length * 0.33, ox = -s * (spec.width / 2 - 0.25), oy = c * (spec.width / 2 - 0.25);
       this.fx.fire(bx + ox, by + oy, 0.7); this.fx.fire(bx - ox, by - oy, 0.7);
       if (night > 0.1) this.fx.glow.put(bx, by, alt - above + 0.1, 6, 1, 0, 1, 0.5, 0.15, 0.25 * night);
     }
-    // On its rims (the rear tyres blown off): sparks off both rear wheels whenever it rolls.
+    // On its rims (the rear tires blown off): sparks off both rear wheels whenever it rolls.
     if (flags & VF.rims && !wreck && above < 0.3) {
       const vx = mine ? own!.vx : e.vx, vy = mine ? own!.vy : e.vy, speed = Math.hypot(vx, vy);
       if (speed > 1.5) {
@@ -542,7 +542,7 @@ export class WorldView {
         if (night > 0.1) this.fx.glow.put(bx, by, alt - above + 0.1, 3, 1, 0, 1, 0.7, 0.35, 0.15 * k * night);
       }
     }
-    // Tyre marks and smoke when sliding.
+    // Tire marks and smoke when sliding.
     this.skids.update(this.fx, e.id, spec, x, y, a, mine ? own!.vx : e.vx, mine ? own!.vy : e.vy, above, dt, !!(flags & VF.burnout));
   }
 

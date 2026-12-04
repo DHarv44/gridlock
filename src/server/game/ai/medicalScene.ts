@@ -1,5 +1,5 @@
 // Dispatch and the crew use the same fixed scene boundary. New casualties inside
-// it join this call without moving its centre or dispatching another ambulance.
+// it join this call without moving its center or dispatching another ambulance.
 import { dist2 } from '../../../shared/math';
 import type { Ped } from '../entities';
 import type { World } from '../world';
@@ -8,7 +8,7 @@ export const MEDICAL_RADIUS = 30;
 /** Renewed on successful treatment so a busy scene can outlast a stalled call. */
 export const MEDICAL_TIMEOUT = 180;
 /** Seconds a medic keeps at a patient he's getting no closer to before giving them up; how close
- *  (m) he can reach over something in the way (a counter, a car's bonnet), stuck for `REACH_S`. */
+ *  (m) he can reach over something in the way (a counter, a car's hood), stuck for `REACH_S`. */
 const STALL_S = 20, REACH_OVER = 2.4, REACH_S = 3;
 
 /** Bodies no medic could get to (shut in somewhere, up where nobody can climb): left for good, so

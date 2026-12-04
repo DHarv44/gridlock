@@ -1,4 +1,4 @@
-// A named shop's awning: canvas in the shop's own colour slanting out over the sidewalk from above
+// A named shop's awning: canvas in the shop's own color slanting out over the sidewalk from above
 // its door and windows, a deep valance hanging at the front, closed cheeks at the ends, on steel
 // arms. The shop's name is printed big on the slope, reading from the road (its baseline along the
 // front edge, its top to the wall), where the camera overhead sees it, and along the valance and both
@@ -78,11 +78,11 @@ export class ShopAwnings {
     const trim = light ? shade(main, 0.45) : CREAM;
     const striped = (at.seed * 2654435761 >>> 0) % 100 < 55;
     const c = this.canvas;
-    // The slope, in stripes running out from the wall (main colour at both edges) or plain.
+    // The slope, in stripes running out from the wall (main color at both edges) or plain.
     const slope: V3 = add(scale(n, -D), Y, yT - yF);
     const k = striped ? Math.max(3, Math.round(W / 0.5) | 1) : 1, sw = W / k;
     for (let j = 0; j < k; j++) c.quad(P(-W / 2 + j * sw, D, yF), scale(r, sw), slope, j % 2 ? trim : main);
-    // The valance and both cheeks: a band of the main colour, piped in the trim along its foot.
+    // The valance and both cheeks: a band of the main color, piped in the trim along its foot.
     c.quad(P(-W / 2, D, yF - V), scale(r, W), scale(Y, V), main);
     c.quad(P(-W / 2, D + 0.004, yF - V), scale(r, W), scale(Y, 0.04), trim);
     c.quad(P(-W / 2, D + 0.004, yF - 0.04), scale(r, W), scale(Y, 0.04), trim);

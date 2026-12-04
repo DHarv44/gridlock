@@ -1,6 +1,6 @@
 """Wagon bodies (Redrock) on wagon.py's running gear: the buckboard, the covered wagon and the
 doctor's buggy, plus the pieces every body uses (plank beds, the driver's bench, cargo). The
-stagecoach, water wagon and gatling wagon are in wagon_special.py. Metres from the wagon's centre;
+stagecoach, water wagon and gatling wagon are in wagon_special.py. Meters from the wagon's center;
 looks from the style (specs/redrock/vehicles.json): `bed` = [x back, x front, half-width, side
 height], `bench` = [x, seat height, half-width], `cargo` = [[kind, x, y], ...]."""
 import math

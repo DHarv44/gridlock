@@ -5,14 +5,14 @@ loop is building an empire (money, property, standing with the gangs). Work goes
 each ends playable, tested and pushed. Ask the user before starting the next milestone.
 
 ## A. Find the work (small)
-Jobs existed but nobody could find them: the "booths" were gang-coloured boxes with a blinking lamp.
+Jobs existed but nobody could find them: the "booths" were gang-colored boxes with a blinking lamp.
 - A1. (done) Payphones look like payphones: a hooded phone on a pole with a PHONE sign readable from above;
-  the gang's colour is a sticker on it, not the whole booth.
+  the gang's color is a sticker on it, not the whole booth.
 - A2. (done) A phone rings only when there's work for you: one phone per gang at a time (the nearest), heard
   from the phone's spot, a pulsing phone icon on the radar and the city map (also from a car).
   Ring sound: CC0 Freesound, fetched after the user's OK.
-- A3. (done) Radio: one quiet line at the bottom centre while the radio's on in your vehicle: station,
-  title, artist and a small equaliser that moves with the music; brightens on a new song or station,
+- A3. (done) Radio: one quiet line at the bottom center while the radio's on in your vehicle: station,
+  title, artist and a small equalizer that moves with the music; brightens on a new song or station,
   then settles dim. Replaces the top-left card.
 Done when: a new player finds a ringing phone without being told; the radio line reads well and
 doesn't distract.
@@ -44,7 +44,7 @@ Not built (ask first): exploding pumps, a kiosk counter, a fuel gauge.
 
 ## D. Businesses that matter (medium)
 - D1. (done) Income fills each business's safe (up to RULES.safeHours of it, a text when full); empty
-  it at the door as cash, or the midnight armoured car takes it to the bank less RULES.safeSweepFee.
+  it at the door as cash, or the midnight armored car takes it to the bank less RULES.safeSweepFee.
 - D2. (done) Each game hour a gang that respects you under RULES.troubleBelow may send a crew to the
   door of a business on its turf (text + red marker): kill them, pay them off at the door (respect
   up), or after RULES.troubleSeconds they empty the safe.
@@ -83,10 +83,10 @@ world, so friends see you inside and the city keeps running around you.
   bank robbery on the record; it shuts and clears after RULES.vaultReset once nobody's inside
   (server/game/systems/vaults.ts). `npx tsx scripts/vault.ts`.
 - F3. (done) Upper floors in the 3 office towers (elevator, offices off a corridor) and 12 apartment
-  blocks (stairs, flats with a bed and a booth): up to 5 floors by building height. Each floor lives
+  blocks (stairs, apartments with a bed and a booth): up to 5 floors by building height. Each floor lives
   on its own strip off the map (shared/world/levels.ts, x + f·2560), so collision, the spatial hash,
-  bullets and sight need no floor field: different floors simply never meet. Stand at the lift and
-  press E for a floor list (server/game/systems/lifts.ts); AI chasing you walks to the door, the lift,
+  bullets and sight need no floor field: different floors simply never meet. Stand at the elevator and
+  press E for a floor list (server/game/systems/lifts.ts); AI chasing you walks to the door, the elevator,
   and comes up after you. The client maps strip positions back over the building at the floor's
   height: the building hides, only your floor is drawn (render/interiors.ts), people on other upper
   floors aren't drawn, and sounds muffle per floor between you. Upstairs, snapshots still carry the
@@ -125,7 +125,7 @@ Today a job is one of five fixed kinds with a one-line brief in a banner.
   stay in between.
 
 ## I. Getting airborne (asked 2026-11-26)
-Vehicles can leave the ground when they hit the right thing at speed: a ramp, a kerb or a car taken
+Vehicles can leave the ground when they hit the right thing at speed: a ramp, a curb or a car taken
 at an angle, a raised road's edge, a bridge hump. Today car physics is flat (alt is helicopters only).
 - I1. A vertical axis for wheeled vehicles in shared physics (height, vertical speed, gravity) with
   launch from sloped surfaces and hard hits, flight that keeps its heading and spin, and landings
@@ -136,7 +136,7 @@ at an angle, a raised road's edge, a bridge hump. Today car physics is flat (alt
   with height, a landing thump; other players see it (alt in the snapshot, as helicopters do).
 
 ## Monster truck (asked 2026-11-26; done)
-The Earthshaker (packs `monster`, art/monster.py): a pickup shell on 1.7 m paddle tyres, coil-overs,
+The Earthshaker (packs `monster`, art/monster.py): a pickup shell on 1.7 m paddle tires, coil-overs,
 roll bar; `crushes` like the tank (a sedan it rams is wrecked, it takes ~2%). Sold at the dealer,
 now and then parked in industrial lots. `npx tsx scripts/monster.ts`. Still to come with I: big
 launches and surviving landings, the body bouncing on its suspension.
@@ -201,7 +201,7 @@ No app install or radio re-encodes unless asked.
   crawl backs up; letting go stops; a hard push runs or gallops). The right half aims where you drag
   and fires while held; a quick tap fires once; a still hold in a car is the handbrake. Merged into the
   pad's sticks by Input, so keyboard, mouse and controller are untouched; phones start in touch play,
-  a key or the mouse switches it off. In touch play the camera keeps a vehicle centred.
+  a key or the mouse switches it off. In touch play the camera keeps a vehicle centered.
 - G3. (done) The phone HUD (client/game/touch.css, all under body.touch; desktop never sees it):
   sized for a 360 px screen, everything in a band along the top. Left: radar, a thin health line,
   pause and phone buttons (drawn SVG icons; the phone shows a dot for unread texts). Right: clock,
@@ -249,10 +249,10 @@ All of M is done (2026-12-02); docs/STATUS.md "A living city" says what each bec
   clock alone off-screen (transit.ts), met on the way via a transit index; station riders only where
   the L beats walking.
 - M3. (done) Families: couples, children, elders, flatmates, extended families in the census; a year
-  passes every RULES.yearDays game days (ageing, school leavers, retirement, deaths, babies) and a
+  passes every RULES.yearDays game days (aging, graduates, retirement, deaths, babies) and a
   death ripples (new head of household, orphans taken in, a firm to the next of kin, an empty home
   for sale; lifeEvents.ts). Not yet: an arrest ripple (NPCs aren't arrested).
-- M4. (done) Every plain street-facing building has a generated ground floor (homes, flats, offices,
+- M4. (done) Every plain street-facing building has a generated ground floor (homes, apartments, offices,
   workshops; world/genericInteriors.ts, world/buildingUse.ts), built on the client the first time you
   step in. Places whose pack spec has no `interior` (respray, chop shop, hospital, fire station,
   heliport...) are still solid.
@@ -301,7 +301,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     cars) keep priority when you're facing those.
   - **Talking.** Short exchanges built from their real census life: a greeting that follows
     their feelings, small talk about their job, family and what happened to them lately, and
-    questions (what's around here, who lives here, any work going, rumours). The pack supplies
+    questions (what's around here, who lives here, any work going, rumors). The pack supplies
     the lines; the engine picks by context.
   - **The log.** Everyone you've talked to goes into a log you can read (on the phone, or the
     pause menu): who, where and when, what you learned, and how they feel about you now. Logged
@@ -316,13 +316,13 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   game/compassSettings.ts; room setting `compassPlayers`). The user asked for a AAA-style tick-bar
   compass along the top of the screen in first and third person (not top-down), to show which
   way you're heading.
-  - **The bar.** A horizontal strip centred on your heading: degree ticks, the N/NE/E/... letters,
-    and the heading in degrees under a centre notch. It scrolls smoothly as you turn, fades at the
+  - **The bar.** A horizontal strip centered on your heading: degree ticks, the N/NE/E/... letters,
+    and the heading in degrees under a center notch. It scrolls smoothly as you turn, fades at the
     ends, and is readable over sky and street. It follows the camera's facing on foot and the
     vehicle's in a car.
   - **Markers.** Icons sit at their bearing on the bar, with distance shown when one is near the
-    centre: your own map waypoint, mission objectives and story starts, other players (their
-    colour or name), and optionally nearby POIs using the map's own icons (mapLegend /
+    center: your own map waypoint, mission objectives and story starts, other players (their
+    color or name), and optionally nearby POIs using the map's own icons (mapLegend /
     PLACE_ICON), so the two stay in step. Markers behind you clamp to the bar's ends as arrows.
   - **Settings.** On/off, and which marker kinds show (waypoint, mission, players, each POI
     group), in the client settings like the other HUD options and remembered per device. The host
@@ -334,7 +334,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   (server/game/systems/mounts.ts, graze.ts):
   - **Horse farms and ranches.** On the edge of town (and later the countryside), each one has:
     - a farmhouse, a big barn with stalls, a tack room and a hay loft;
-    - a riding arena, round pens, and post-and-rail or white board fencing round paddocks;
+    - a riding arena, round pens, and post-and-rail or white board fencing around paddocks;
     - horses grazing and moving about in them.
     Ranch hands work there. Horses can be bought and are owned for good: you ride one, and it comes
     to your whistle as Redrock's do. A ranch can be bought as a property, like the bars.
@@ -343,7 +343,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     ones waiting their turn. You can sell a horse at the gate, a dark-humoured payout, and a stolen
     horse is worth more there than it should be.
   - **Dually trucks.** Heavy-duty crew-cab pickups with dual rear wheels: a new vehicle with a model
-    through the Blender pipeline, in traffic round the ranches and for sale. It has a gooseneck or
+    through the Blender pipeline, in traffic around the ranches and for sale. It has a gooseneck or
     hitch for towing.
   - **Horse trailers.** A towed trailer (two-horse bumper-pull and a big gooseneck). This brings
     trailer towing into the engine: hitch to a truck, it follows and swings on turns, can jack-knife
@@ -369,7 +369,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   lobby lookout who radios up, guards, a mark who runs for the street, missions/watch.ts); the back
   way in (fire escapes up to the roof door, world/fireEscapes.ts); the meeting (Sit-Down: the
   rival's man in an upstairs office under a truce, missions/sitDown.ts); the pickup (The Stash: a
-  sitter who runs with the package, neighbours at their doors, missions/stash.ts). Checked by
+  sitter who runs with the package, neighbors at their doors, missions/stash.ts). Checked by
   scripts/indoor-jobs.ts, sit-down.ts and stash.ts.
 - (done) **Easter egg: a bum attacked by a panther** (asked 2026-12-02; after the zoo, which brings the
   animals). One of the city's bums gets jumped by a panther: it comes out of nowhere, pounces and
@@ -381,7 +381,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   no door, no interior, no shop or property, unreachable. Mostly in residential, commercial, projects and barrio
   blocks. Cause: `lotgen.ts` `splitRect` cuts a block in half along its longer side again and again
   until the pieces fit `lot.max`, so a block more than two lots deep gets middle cells walled in by
-  their neighbours. A lot whose only open side backs onto the railway corridor is landlocked the same way.
+  their neighbors. A lot whose only open side backs onto the railway corridor is landlocked the same way.
   Fix, in `lotgen.ts` (shared, so arithmetic and `Rng` only):
   - Replace `splitRect` for the building layouts with a frontage layout. Every lot runs from a
     street back to the block's middle line: two back-to-back rows along the block's long axis,
@@ -390,7 +390,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   - A block with a corridor behind one long side gets one row the full depth, facing the street.
     A block whose long sides are both corridors turns its rows to face the short ends.
   - Deep lots keep their building at the front: depth capped at about `lot.max` behind the
-    setback, the rest a back yard, loading court or rear car park (painted, no building).
+    setback, the rest a back yard, loading court or rear parking lot (painted, no building).
   - Parking and plaza rolls, docks' container lots and the `houses` rows stay as they are.
   - Fort Calder is the one exception: its hangars stand inside the walled compound and face its
     yard through the gates (`compound()`), as a base's should.
@@ -414,7 +414,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   registry pattern (shared rules, a client canvas), so adding one is a new file.
   Worked out with the user after the jukebox (2026-12-03), in order:
   - **AR1. The venue and the cabinet frame.** A few arcades placed on the map (shared/world, like
-    the bars; buyable). Cabinets modelled in Blender (art/), lit screens running each game's attract
+    the bars; buyable). Cabinets modeled in Blender (art/), lit screens running each game's attract
     mode on a canvas texture. The cabinet's screen opens in the bar games' box (hud/tableRoom.ts),
     a coin a play, the server's high-score table (initials, saved with the room, a board by the
     door, news on the phone for a new top score). A cabinet registry: `shared/arcade/<game>.ts`
@@ -433,7 +433,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   - **AR3. Delivery-run cabinet, rebuilt from Paper Route** (the user's Godot
     game; GDScript and 3D, so no code carries over). Its data does: games/route `street.json`,
     `days.json` (Monday to Sunday spawn tables, bundle pickups), `scoring.json`, the hazards'
-    behaviours (hazard.gd). A 2D canvas run in our own look and with our own twist on the rules,
+    behaviors (hazard.gd). A 2D canvas run in our own look and with our own twist on the rules,
     not a copy of the original arcade game. About 500–800 new lines. Done 2026-12-04 (changelog
     #255): shared/arcade/route (data, street, hazards, demo, index) and client/arcade/route.ts, seen
     from above, houses both sides with A throwing left and B right, a perfect day winning a
@@ -505,8 +505,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   genre of the conveyor-and-machines builders (Satisfactory and the like) but our own design and
   look, played in the real Swiftbox depot warehouse:
   - **The floor.** Inbound trucks back up to the dock doors and unload pallets. You lay belts,
-    splitters and merges on the warehouse floor's grid, and place machines: depalletisers, scanners,
-    sorters by route, packing and labelling stations, and van-loading chutes at the outbound doors.
+    splitters and merges on the warehouse floor's grid, and place machines: depalletizers, scanners,
+    sorters by route, packing and labeling stations, and van-loading chutes at the outbound doors.
   - **The flow.** Parcels are real things moving along the belts, visible from the floor and the
     mezzanine. Bottlenecks back up; a jam stops the line until someone clears it. Power and upkeep
     cost money; faster belts and better machines are unlocked as the depot's throughput grows.
@@ -526,12 +526,12 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   buildings, vehicles) in the pack.
 - **A light farm sim** (asked 2026-12-04; after the countryside). Buy or rent a farm and work it, in
   the genre of the farming simulators but our own design and look:
-  - **Machines.** Tractors in a few sizes, and attachments that hitch to them: plough, cultivator,
-    seeder, sprayer, fertiliser spreader, mower, baler, trailer, and a combine with swappable headers.
+  - **Machines.** Tractors in a few sizes, and attachments that hitch to them: plow, cultivator,
+    seeder, sprayer, fertilizer spreader, mower, baler, trailer, and a combine with swappable headers.
     Each attachment does one job to the ground it passes over; a bigger tractor pulls a wider one.
     Bought at the dealer (or stolen: they're vehicles like any other, with keys and trunks), owned for
     good, kept in your shed.
-  - **Fields.** Each field remembers its state cell by cell: ploughed, sown with what, fertilised,
+  - **Fields.** Each field remembers its state cell by cell: plowed, sown with what, fertilized,
     growing, ready, harvested, and you see it on the ground. Crops grow over game days through the
     seasons; weeds and a missed spray cost yield.
   - **Selling.** The harvest goes in a trailer to the grain elevator or the feed store, at prices that
@@ -539,7 +539,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   - **Later.** Livestock (cows, sheep, chickens; feed and muck out), and the grow operation (section R)
     hidden among the crops.
   Nouns (crops, machines, attachments, prices) in the pack; the verbs (hitching, field cells, growth,
-  selling) in the engine, so Redrock could farm with horses and a plough.
+  selling) in the engine, so Redrock could farm with horses and a plow.
 - **Game modes: One Life and Jail Time** (asked 2026-12-04) (done: shared/hardcore.ts, server/fate.ts,
   `npx tsx scripts/hardcore.ts`, `scripts/jail.ts`; sentence = 1 day + 1 a star + 1 per 3
   felonies, 14 at most). Hardcore rules picked when you create a character (shown on its card), on
@@ -576,7 +576,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   - **Downed, not dead.** Shot or crashed, you go down and bleed out over a few minutes unless a
     paramedic (or a friend with a medkit) gets to you; dead, you wake at the hospital without what you
     were carrying and without memory of how it happened (a role-play rule).
-  - **Laws and paperwork.** Licences (driving, gun, hunting, business), fines and tickets, a criminal
+  - **Laws and paperwork.** Licenses (driving, gun, hunting, business), fines and tickets, a criminal
     record, bail, and a court where a player judge can sentence (ties in with Jail Time).
   - **A player economy.** Wages from jobs, shop prices players set, things players make or grow and
     sell to each other, rent, taxes and insurance. Owned things stay owned.
@@ -584,7 +584,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     texts between players; a police and EMS radio for their channel.
   - **Running it.** The host's tools: grant roles, warn, jail, kick and ban, see a log of who did what;
     the server's own rules shown on joining.
-  Nouns (jobs, ranks, licences, fines, laws) in the pack; the verbs (roles, downed state, arrests,
+  Nouns (jobs, ranks, licenses, fines, laws) in the pack; the verbs (roles, downed state, arrests,
   courts, economy) in the engine, so a Redrock Life server has a marshal, a judge and a doctor.
 - **The fishing district** (asked 2026-12-04; before the fishing game below) (done: Herring Quay;
   world/harbour.ts, harbourLots.ts, fishMarket.ts; art/harbour.py, fishing.py, workboat.py, gull.py;
@@ -592,7 +592,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   `npx tsx scripts/harbour.ts`, `scripts/boats.ts`). A working waterfront
   district on the coast: fishing piers and wooden wharves on piles, a breakwater with a light at its
   end, slipways and a boatyard with hulls up on stands, a fish market hall (stalls, ice, scales,
-  buyers at dawn), a cannery and cold store, chandlers and bait-and-tackle shops, a harbourmaster's
+  buyers at dawn), a cannery and cold store, chandlers and bait-and-tackle shops, a harbormaster's
   office, net lofts, seafood shacks and a bar for the crews. Trawlers and lobster boats moored along
   the wharves, crates and pots stacked on them, gulls, and early-morning trade. Its own zone in the
   world generator; the nouns (buildings, boats, stalls) in the pack.
@@ -604,20 +604,20 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     time of day and the weather. Playing the fish: line tension, drag, reeling against its runs, the
     line snapping if you overdo it, landing it with a net. Each catch has a species, a weight and a
     length, kept in your log with records and trophies.
-  - **Where the fish are.** Species live in their own waters (river, ponds, harbour, the reef, deep
+  - **Where the fish are.** Species live in their own waters (river, ponds, harbor, the reef, deep
     sea), move with the time of day and season; a fish finder on a boat shows depth and shoals.
   - **Fishing boats.** From a dinghy and a bass boat to a sport-fishing boat and a trawler, bought at
     the boatyard (owned for good) and moored at your berth. Commercial fishing: nets, longlines and
     lobster pots worked from the bigger boats, the hold filling, back to sell at the fish market at
     the day's prices. Crews of players can work one boat together.
-  - **Selling.** Fish to the market, the cannery or a restaurant; licences and size limits (a
+  - **Selling.** Fish to the market, the cannery or a restaurant; licenses and size limits (a
     warden checks), with illegal catches sold on the side.
   Nouns (species, gear, boats, waters, prices) in the pack; the verbs (bites, the fight, the hold,
   selling) in the engine, so Redrock fishes a river with a cane pole.
   **Slices (planned 2026-12-04):**
   1. **Fish and their waters.** Pack FISH: species, the waters each lives in, its depth band, hours,
      seasons, weight range and length-for-weight, fight, price a kilo and legal minimum. Engine
-     shared/world/waters.ts: what water a point is (river, pond, the harbour basin, inshore, deep sea
+     shared/world/waters.ts: what water a point is (river, pond, the harbor basin, inshore, deep sea
      by distance off the coast, a reef where the pack places one) and its depth. A catch is an item
      with its species, weight and length; the profile keeps a log with records. A headless script
      checks which fish bite where and when.
@@ -628,10 +628,10 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
      you reel against it under the drag, and too much tension snaps the line. Land it with a net.
      Catches go in your bag and the log.
   3. **Selling and the rules.** The fish market, the cannery and the seafood shacks buy at the day's
-     price, which drifts day to day. A fishing licence from the harbourmaster's office, with size
+     price, which drifts day to day. A fishing license from the harbormaster's office, with size
      and bag limits. A fisheries warden (a census profession on shifts) checks catches, and
      undersized or unlicensed fish are a crime. They sell on the side at a back door for less.
-  4. **Boats of your own.** A dinghy, a bass boat and a sport-fishing boat, modelled through the Blender
+  4. **Boats of your own.** A dinghy, a bass boat and a sport-fishing boat, modeled through the Blender
      pipeline, alongside the trawler and lobster boat. They're bought at the boatyard, owned for good,
      and moored at a berth of yours. A fish finder in the wheelhouse shows depth and shoals.
   5. **Commercial fishing.** Lobster pots set with a buoy, left to soak and hauled; longlines; the
@@ -655,11 +655,11 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 - **A real night sky** (asked 2026-12-04). Today's stars are hashed noise in the sky dome's shader
   (render/skyDome.ts). Replace them with the real sky, the way FIRST LIGHT (the user's
   telescope sim) does it:
-  - **Stars from a catalogue.** FIRST LIGHT's baked naked-eye Hipparcos catalogue (ESA, via CDS
+  - **Stars from a catalog.** FIRST LIGHT's baked naked-eye Hipparcos catalog (ESA, via CDS
     VizieR: `tools/bake/stars_bright.py` → `data/stars_bright.bin`, positions, V magnitude and B−V
-    colour) cut to what the eye sees from a city (about magnitude 6, fewer under light pollution). Each
+    color) cut to what the eye sees from a city (about magnitude 6, fewer under light pollution). Each
     star at its true place for the city's latitude and the game clock (sidereal time), so the sky turns
-    through the night and the constellations rise and set; brightness from magnitude, colour from
+    through the night and the constellations rise and set; brightness from magnitude, color from
     B−V (blue-white Rigel, orange Betelgeuse), a faint twinkle near the horizon.
   - **The Milky Way** as a faint band where the city's glow allows (NASA SVS Deep Star Maps, the
     layer FIRST LIGHT uses: `tools/bake/milkyway.py`), shown out on the edge of town, the parks, the
@@ -674,27 +674,27 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 - **Telescopes you can buy** (asked 2026-12-04; after the real night sky). A telescope is an item
   you buy and own for good:
   - **Where to buy.** A camera and optics shop, plus pawn shops and stolen ones on the side. The
-    range runs from a small refractor and binoculars to a big Dobsonian and a computerised one on a
+    range runs from a small refractor and binoculars to a big Dobsonian and a computerized one on a
     tripod. Invented maker names, as in FIRST LIGHT.
   - **Using one.** Set it up anywhere: your yard, a roof, a park, out in the countryside. Look
     through it in a first-person eyepiece view of the real sky: the Moon's craters and phase,
     Jupiter's moons, Saturn's rings, double stars, the brighter nebulae and galaxies. What you see
-    depends on aperture, eyepiece magnification, light pollution and the weather. The computerised
+    depends on aperture, eyepiece magnification, light pollution and the weather. The computerized
     one finds a named target for you.
   - **Into the city.** Pointed down a street instead, it's a spyglass: zoom in on windows,
-    rooftops and people far off. That's handy for a heist, and nosy neighbours call the police if
+    rooftops and people far off. That's handy for a heist, and nosy neighbors call the police if
     they catch you at it.
   - **Owned.** It's kept in your place, or placed there like other furniture (grow slice 1's
     placing). It sells second-hand.
   Nouns (telescopes, eyepieces, targets, prices) in the pack; the verbs (the eyepiece view,
-  magnification, seeing) in the engine, sharing the night sky's catalogue.
+  magnification, seeing) in the engine, sharing the night sky's catalog.
 - **Sellow, a property app on the phone** (asked 2026-12-04). A phone app for browsing and buying
   property, in the style of the big real-estate listing sites. It's our own parody app, with no copied names, logos or look.
-  - **Browse.** Every property for sale or to rent in the city: houses, flats, shops, bars, the zoo,
+  - **Browse.** Every property for sale or to rent in the city: houses, apartments, shops, bars, the zoo,
     arcades, ranches and other businesses.
   - **Listings.** Each has a picture, price, size and rooms, district, a map pin and a price
     history. A business's listing shows its takings.
-  - **Finding.** Filters, saved favourites, and "take me there", which sets the GPS route.
+  - **Finding.** Filters, saved favorites, and "take me there", which sets the GPS route.
   - **Sellestimate.** A value for every property, including ones not for sale. It moves with the
     district, its crime and what's been done to the place.
   - **Owners.** Players can list their own property for sale or rent to other players at their
@@ -705,11 +705,11 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     - Sellow is the phone's one property app, replacing the Homes and Business apps and taking over
       all they did.
     - Only homes can be rented; businesses are for sale only.
-    - Each listing's picture is the real building, made to look like an estate agent's photo:
+    - Each listing's picture is the real building, made to look like a real estate agent's photo:
       - bright daytime or golden-hour light whatever the clock says;
       - a three-quarter view from the street, slightly wide;
       - no people or traffic in the shot;
-      - warm colour, a light vignette and a little sharpening;
+      - warm color, a light vignette and a little sharpening;
       - premium listings get a dusk shot with lit windows.
       Pictures are made once per property and kept, so the phone never renders live.
   - **Slices.**
@@ -739,7 +739,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     lit at night, mattresses, bags and bottles. Made with the Blender pipeline, our own design.
   - **Who lives there.** Today's bums (systems/drifters.ts) are nobody's resident and spawn near
     players. Make the camp's people named people of no fixed address, each with a spot in a camp:
-    they sleep there at night, drift out by day (panhandling, bins, the pee behaviour) and come
+    they sleep there at night, drift out by day (panhandling, trash cans, the pee behavior) and come
     back. Inspection shows "Name · No fixed address". A resident who loses their job and can't
     pay (lifeEvents, housing) can end up there, and one who finds work can move out. (The user
     confirmed 2026-12-04: homeless people become real census people.)
@@ -749,7 +749,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   with them, and a bar styled as a proper airport bar.
   - **The airport.** A district at the map's edge: runway(s) with lights and markings, taxiways,
     an apron with gates and jet bridges, a terminal you can walk through (check-in, security,
-    departure lounge, gates), a control tower, hangars, a fuel farm, cargo sheds and a car park.
+    departure lounge, gates), a control tower, hangars, a fuel farm, cargo sheds and a parking lot.
     The runway runs off the map so airliners can come and go.
   - **Airplanes.** Small planes players can buy, keep in a hangar and fly (take-off, landing,
     crashes), building on helicopter flight (alt in the snapshot) and section I.
@@ -757,10 +757,10 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     parked at gates with ground vehicles round them. Arrivals can bring out-of-town visitors.
   - **Jobs.** Census residents with PROFESSIONS on shifts: pilots, cabin crew, air traffic
     controllers, gate agents, security screeners, baggage handlers, ramp crew and marshallers,
-    fuellers, aircraft mechanics, terminal shop and bar staff. Player jobs too: baggage and fuel
+    fuelers, aircraft mechanics, terminal shop and bar staff. Player jobs too: baggage and fuel
     runs on the apron, charter and cargo flights in a small plane.
   - **The airport bar.** Airside past security and styled as an airport bar: departure boards,
-    a window onto the apron, wheeled carry-ons by the stools, steep prices and travellers killing
+    a window onto the apron, wheeled carry-ons by the stools, steep prices and travelers killing
     time before their flight.
   Nouns (planes, airlines, routes, the timetable, terminal shops) in the pack; the verbs (flight,
   the schedule, ground handling) in the engine.
@@ -769,7 +769,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
        buildings). roadgen gives it one block in a map corner, cutting the arterials and the coast
        road on its sea sides, so the runway reaches the sea wall and the approach is over the water.
        In the block: the runway with its markings, a parallel taxiway and links, the apron with
-       numbered stands, and the terminal facing a landside forecourt and car park. Also the control
+       numbered stands, and the terminal facing a landside forecourt and parking lot. Also the control
        tower, hangars and cargo sheds, and an airside fence. The minimap draws the runway. No shops
        or homes are placed on airport lots.
     2. (done 2026-12-04: world/terminalLayout.ts, the Departures Bar property, systems/airportTravellers.ts, scripts/airport-terminal.ts) *The terminal inside.* Walk through it: check-in, security, the departure lounge and the
@@ -779,7 +779,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
        and take off, with jet bridges and ground vehicles round them. Arrivals bring visitors.
        Add the fuel farm the fuel trucks come from.
     4. *Airport people.* PROFESSIONS on shifts with their dress: controllers in the tower, gate
-       agents, screeners, baggage and ramp crew, marshallers, fuellers, mechanics, and pilots and
+       agents, screeners, baggage and ramp crew, marshalers, fuelers, mechanics, and pilots and
        cabin crew who come and go with the flights.
     5. *Small planes.* Buy one, keep it in a hangar, and fly it: take-off, landing and crashes.
     6. *Player work.* Baggage and fuel runs on the apron, and charter and cargo flights.
@@ -795,7 +795,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   Nouns (corners, look, prices) in the pack; the verbs (pick-up, the off-screen stop, stings) in
   the engine.
 - (done 2026-12-04: layout and navigation #272, dressing #279: world/alleyProps.ts, `along: 'alley'`
-  bins, dumpsters and wall lamps; fire escapes down into alleys; alley walls tagged most. A
+  trash cans, dumpsters and wall lamps; fire escapes down into alleys; alley walls tagged most. A
   dumpster's still box parts, no Blender model yet) **Back alleys** (asked 2026-12-04). The user chose back alleys to
   win back the density lost when every building moved onto a street (#246).
   - **Layout.** Blocks deep enough for three rows of lots get an alley near the back-to-back line.
@@ -804,9 +804,9 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     otherwise).
   - **A real way through.** A narrow one-lane, two-way paved lane. Cars, peds, police and
     ambulances can all use it: road graph and junctions, AI driving, foot navigation, the minimap
-    and the map. It meets the street at a gap in the frontage row, with a mouth and a dropped kerb
-    through the raised pavement. AI uses alleys sparingly (deliveries, parking). Police chase you in.
-  - **Dressing.** Dumpsters, bins, back doors, fire escapes on taller buildings, loading bays, a dim
+    and the map. It meets the street at a gap in the frontage row, with a mouth and a curb cut
+    through the raised sidewalk. AI uses alleys sparingly (deliveries, parking). Police chase you in.
+  - **Dressing.** Dumpsters, trash cans, back doors, fire escapes on taller buildings, loading bays, a dim
     light, graffiti in rough districts. Existing props; same breakable and collision rules.
   - **People.** Alley-facing buildings get census homes by floor area (RULES.flatArea), so the
     population stays at or above ~6,600, and staffing still fills.
@@ -833,7 +833,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
      `pickCampuses`): one or two per city in its central zones, on a grid crossing, never a
      campus's run. A deterministic layout like world/parkLayout.ts: a green with cross and diagonal
      paths, a memorial or statue at the middle, a fountain or bandstand, a clock post, benches,
-     lamps, bins and old trees, all solid where they should be. The lots across its four streets
+     lamps, trash cans and old trees, all solid where they should be. The lots across its four streets
      are marked as facing it. Pack: `Universe.squares` (names, which monuments, how many). Models
      built in Blender (art/), not code-built boxes. SAVE_VERSION bump (persist.ts now keeps
      players' things across one). `scripts/square.ts`: one per city where it fits, paths clear,
@@ -871,14 +871,14 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   assigned to a session. The design is being worked out with the user in the coordinator
   session. Don't start it until this entry has a full design and the user says go.
   Decided so far (user, 2026-12-04):
-  - **Where.** A shared region map split into plots. Neighbouring players' cities sit side by
+  - **Where.** A shared region map split into plots. Neighboring players' cities sit side by
     side, joined by highways, so trade, commuters and crime spill over.
   - **How.** A top-down planner view (zoning, roads, utilities, budget), then drop into the street
     as your character to live in your city.
   - **Live.** A built city is a full GRIDLOCK city: census people move in, with traffic, police,
     gangs, shops and jobs. You can drive and do crime in it like any other city.
   - **The mayor's game.** Everything is on the table: zoning and land value, budget and taxes,
-    utilities and services (power, water, sewage, rubbish, police, fire, hospitals, schools with
+    utilities and services (power, water, sewage, garbage, police, fire, hospitals, schools with
     coverage), and disasters and crime waves.
   - **Buildings.** Zones grow ordinary buildings by demand and land value (the lot generator).
     Certain buildings must be placed by hand: civic and service buildings, utilities and
@@ -886,10 +886,10 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   - **Time.** The city keeps running while you're offline, caught up from the clock when you
     return, but you're never punished for being away or taking a break.
     While you're offline it can only hold or grow: no disasters, no bankruptcy, no decline.
-  - **Neighbours.** Everything: trade and deals (selling power, water and rubbish disposal,
+  - **Neighbors.** Everything: trade and deals (selling power, water and garbage disposal,
     shared highways and transit), competing for residents and businesses, crime across borders
     (drive into a rival's city to wreck it, run gangs there, steal), and merging or annexing (join
-    up, or buy out a bankrupt neighbour). The user asked for more on top. Proposed: a regional
+    up, or buy out a bankrupt neighbor). The user asked for more on top. Proposed: a regional
     rail line, sister-city deals, border tolls, poaching businesses with tax breaks, joint projects
     both pay for (an airport, a stadium), sports rivalries, embargoes, disaster aid, smuggling
     routes, and police hot pursuit across borders.
@@ -944,7 +944,7 @@ each pushed as it lands (with a changelog entry):
 1. **Title screen idles.** The character on the title screen passes the time: a cigarette (lit,
    a few drags, smoke), scratching their head, checking their watch, hands on hips, a look round.
 2. **Seeing yourself.** Roofs, awnings and signs over you fade; where something still covers you,
-   your silhouette shows through it. No ground rings (rejected). Spawn out on the pavement, the
+   your silhouette shows through it. No ground rings (rejected). Spawn out on the sidewalk, the
    camera easing down onto you.
 3. **Pause menu in the front end's style.** Tabs (Map, Jobs, Character, Settings, Online; LB / RB)
    still sliding in from the left; the key list moves into Settings › Controls. Fix: Esc not
@@ -1015,8 +1015,8 @@ don't: docs/GTA-GAPS.md. Takes over H2-H4 (scripted steps, teeth, story chains).
   - (in progress, 2026-12-04) **Swifty robots** (the user's definition; canon in docs/STORY.md, The
     brand). Built in slices:
     1. (done 2026-12-04) The rover. A knee-high six-wheeled cooler box with a hinged lid, a flag on
-       a whip and eye lights, made in Blender. It rolls the pavements, waits at crossings and uses
-       the dropped kerbs. A normal one's light blinks once, orange. Built: art/swifty.py
+       a whip and eye lights, made in Blender. It rolls the sidewalks, waits at crossings and uses
+       the curb cuts. A normal one's light blinks once, orange. Built: art/swifty.py
        (`swifty_rover`), ped `swifty` with a `rover` look and behaviour 'rover', the depot's
        ServiceSpec `rovers`, server systems/rovers.ts (door to door round each player), client
        render/roverView.ts, scripts/rovers.ts.
@@ -1042,7 +1042,7 @@ don't: docs/GTA-GAPS.md. Takes over H2-H4 (scripted steps, teeth, story chains).
     5. Orders. Things players order (phone apps, shops) arrive at their door by Swifty. Sounds
        (only identifiable ones, mixed quiet): motor whirr, lid latch, wheel bumps. Text bubbles carry
        the voice.
-    Nouns (personalities, lines, cargo, the look) in Bayhaven's pack; verbs (pavement driving,
+    Nouns (personalities, lines, cargo, the look) in Bayhaven's pack; verbs (sidewalk driving,
     delivery jobs, self-awareness spreading, the kill count's attitude, the respawn) in the engine.
   - **Shooting a delivery truck's back doors open**: the doors swing open and boxes spill out as
     pickups to steal (Benny's grift).
@@ -1057,7 +1057,7 @@ don't: docs/GTA-GAPS.md. Takes over H2-H4 (scripted steps, teeth, story chains).
     pickup moves in there.
   - **Fences and back gates.** Fences between back yards and along the back of a row, with gates;
     a hop over a low fence (jump clears it, a tall one doesn't). Sneaking to Linda's garage goes
-    round the back, over a fence, as the spec has it.
+    around the back, over a fence, as the spec has it.
   - **Back doors.** A house's back wall gets a door into its kitchen (interiors.ts shell), so a
     house can be entered front or back.
   - **Cul-de-sacs.** A suburb street that ends in a turning circle (city generation), houses round

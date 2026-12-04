@@ -1,4 +1,4 @@
-// The in-game menus (the pause menu, controls, every shop, property, ATM and lift menu) in the
+// The in-game menus (the pause menu, controls, every shop, property, ATM and elevator menu) in the
 // box the bar games and shop counters use (hud/tableRoom.ts): the title, what it's about and the
 // way out along the top, tabs under it, then a list of rows. A row does something on a click, or
 // holds several slots that each do (controls). A controller drives it with nav(): up/down between

@@ -80,7 +80,7 @@ export class VehicleRegistry {
   parkingIndex(x: number, y: number): number | undefined {
     return this.parkingIndices.get(x + ',' + y);
   }
-  // Computed neighbours in a multi-space footprint can differ by rounding.
+  // Computed neighbors in a multi-space footprint can differ by rounding.
   adjacentParkingIndex(x: number, y: number) {
     return this.adjacentParking.get(parkingMillimetres(x, y));
   }
@@ -102,7 +102,7 @@ export class VehicleRegistry {
   availableParking(spec: VehicleSpec, index: number, vin?: string, otherTargets?: ReadonlySet<number>) {
     const pose = parkingFootprint(this.w, spec, index);
     if (!pose) return;
-    // A limo or a rig is parked at the kerb, never turned across a row of a lot's stalls (impound
+    // A limo or a rig is parked at the curb, never turned across a row of a lot's stalls (impound
     // yards have bays for them). A player who leaves one in a lot isn't towed for it (legallyParked).
     if (pose.spaces.length > 1 && this.w.city.parking[index].lot !== undefined && !impoundAt(this.w.city, this.w.city.parking[index].lot)) return;
     const call = this.towClaims.get(index);
@@ -299,7 +299,7 @@ export class VehicleRegistry {
     }
     const claimed = new Set<number>();
     // Load ordinary claims first so upgrading an old single-space truck
-    // cannot displace a saved neighbour.
+    // cannot displace a saved neighbor.
     const ordinary: Registration[] = [];
     for (const r of records) {
       const spec = VEHICLES.find(v => v.id === r.model);

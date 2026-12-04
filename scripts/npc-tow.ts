@@ -37,7 +37,7 @@ const home = census.households.reduce((a, b) => {
 });
 const node = w.map.nearestNode(yard.x + 420, yard.y - 250);
 const car = spawnVehicle(w, vehicleIndex('suv'), node.x, node.y, 0.3, 3, { owner: 'house:' + home.id });
-// Abandon a Bastion at a junction with a stationary queue on the shortest approach.
+// Abandon a Bastion at a junction with a stationary line of cars on the shortest approach.
 const player = spawnPed(w, pedIndex('civilian'), node.x, node.y);
 player.player = { id: 1, pid: player.id, ownerKey: 'driver' } as import('../src/server/game/entities').Player;
 seatPed(w, player, car, 0);
@@ -52,7 +52,7 @@ for (const gap of [2, 9, 16]) {
   const vehicle = spawnVehicle(w, vehicleIndex('van'), lane.ex - gap * lane.hx, lane.ey - gap * lane.hy, Math.atan2(lane.hy, lane.hx));
   const occupant = spawnPed(w, pedIndex('civilian'), vehicle.body.x, vehicle.body.y);
   seatPed(w, occupant, vehicle, 0);
-  occupant.player = player.player; // Keep the test queue stationary.
+  occupant.player = player.player; // Keep the test line stationary.
 }
 const record = w.registry.get(car)!;
 record.taken = record.reported = true;
@@ -62,7 +62,7 @@ updateTowing(w, 1 / 30);
 const standbyTruck = [...w.vehicles.values()].find(v => v.recoveryDriver)!;
 const standby = {x: standbyTruck.body.x, y: standbyTruck.body.y};
 const sideOffset = Math.abs((standby.x - yard.x) * yard.fy - (standby.y - yard.y) * yard.fx);
-assert(sideOffset - standbyTruck.spec.width / 2 > 2.5, 'entire flatbed clears the five-metre drive aisle');
+assert(sideOffset - standbyTruck.spec.width / 2 > 2.5, 'entire flatbed clears the five-meter drive aisle');
 assert(yard.reserved.every(i => !yard.bays.includes(i)), 'dispatch never allocates the oversized bay');
 assert((yard.x - standby.x) * yard.fx + (yard.y - standby.y) * yard.fy > standbyTruck.spec.length / 2);
 for (let i = 0; i < 30 * 295; i++) {
@@ -166,7 +166,7 @@ assert(mayEnter(w, approach, j, 'h', exit));
 assert(!obstructedTurn(w, approach, j, [exit]), 'crosswalk obstruction leaves straight movement open');
 assert(obstructedTurn(w, approach, j, [van.body]), 'driver must avoid the blocked turn');
 
-// An occupied queue lies between the truck and its pickup. Check real contact
+// An occupied line of cars lies between the truck and its pickup. Check real contact
 // resolution too: even a low throttle floor can shove a whole row of cars.
 {
   const scene = new World(1337);
@@ -187,11 +187,11 @@ assert(obstructedTurn(w, approach, j, [van.body]), 'driver must avoid the blocke
     updateVehicles(scene, 1 / 30); scene.rebuildHashes(); resolveContacts(scene);
   }
   assert(truck.body.x > x + 1 && (truck.ctl.handbrake || Math.abs(truck.body.y - y) > truck.spec.width),
-    'flatbed holds or takes a path clear of the queue');
-  for (const [i, car] of queue.entries()) assert(Math.abs(car.body.x - (x + 14 + i * 5.5)) < 0.02, 'tow truck never pushes the queue');
+    'flatbed holds or takes a path clear of the line');
+  for (const [i, car] of queue.entries()) assert(Math.abs(car.body.x - (x + 14 + i * 5.5)) < 0.02, 'tow truck never pushes the line');
 }
 
-// A pickup across the centreline must yield to the sedan approaching that lane.
+// A pickup across the centerline must yield to the sedan approaching that lane.
 {
   const scene = new World(1337);
   const s = scene.city.segs.find(s => s.axis === 'h' && s.lanes === 1 && s.x1 - s.x0 > 100)!;
@@ -216,7 +216,7 @@ assert(obstructedTurn(w, approach, j, [van.body]), 'driver must avoid the blocke
   assert(waited && resumed, 'tow operator waits for opposing traffic and resumes the pickup');
 }
 
-// A parked neighbour is just inside the flatbed's side safety margin at a
+// A parked neighbor is just inside the flatbed's side safety margin at a
 // mid-block driveway. Pulling straight ahead opens the gap without contact.
 {
   const scene = new World(1337);
@@ -235,12 +235,12 @@ assert(obstructedTurn(w, approach, j, [van.body]), 'driver must avoid the blocke
     driveTo(scene, truck, operator, pickup.body.x, y, 1/30, {stopAt: 6, ram: false, pickup});
     stepVehicle(truck.body, truck.spec, truck.ctl, 1/30, scene.statics, true);
     assert(!obbVsObb({...truck.body, hl: truck.spec.length/2, hw: truck.spec.width/2},
-      {...parked.body, hl: parked.spec.length/2, hw: parked.spec.width/2}), 'flatbed clears parked neighbour');
+      {...parked.body, hl: parked.spec.length/2, hw: parked.spec.width/2}), 'flatbed clears parked neighbor');
   }
-  assert(truck.body.x >= x+12, 'flatbed proceeds alongside parked neighbour');
+  assert(truck.body.x >= x+12, 'flatbed proceeds alongside parked neighbor');
 }
 
-// Also start bumper-close, where a forward lane change cannot clear the queue.
+// Also start bumper-close, where a forward lane change cannot clear the line.
 for (const tight of [false, true]) {
   const scene = new World(1337);
   const road = scene.city.segs.find(s => s.axis === 'h' && s.lanes === 1 && s.x1 - s.x0 > 100)!;
@@ -266,10 +266,10 @@ for (const tight of [false, true]) {
     reached = dist < 8.5 && Math.hypot(truck.body.vx, truck.body.vy) < 3;
   }
   if (tight) assert(reversed, 'backs away before trying to pass from bumper range');
-  assert(borrowed && reached, 'flatbed can cross centreline and reach SUV beside a queue');
+  assert(borrowed && reached, 'flatbed can cross centerline and reach SUV beside a line of cars');
 }
 
-// An oncoming van enters only after the truck is alongside the queue.
+// An oncoming van enters only after the truck is alongside the line.
 {
   const scene = new World(1337);
   const road = scene.city.segs.find(s => s.axis === 'h' && s.lanes === 1 && s.x1-s.x0 > 110)!;
@@ -301,7 +301,7 @@ for (const tight of [false, true]) {
     if (reversed && truck.body.x < x+9 && truck.body.y - across > road.y0) reclaimed = true;
     if (reclaimed && truck.body.x > x+30) { resumed = true; break; }
   }
-  assert(van && reversed && reclaimed, 'late oncoming van makes the flatbed back behind the queue');
+  assert(van && reversed && reclaimed, 'late oncoming van makes the flatbed back behind the line');
   assert(resumed, 'flatbed resumes the approach after the van passes');
 }
 
@@ -480,13 +480,13 @@ for (const leg of ['pickup', 'delivery', 'standby']) {
       goal);
     updateVehicles(scene, 1/30); scene.rebuildHashes(); resolveContacts(scene);
     assert(Math.hypot(van.body.x-(x-4.8), van.body.y-(y+2.4)) < 0.05, 'flatbed clears the leading van');
-    assert(Math.hypot(follower.body.x-(x-10.8), follower.body.y-(y+2.4)) < 0.05, 'queue stays in place');
+    assert(Math.hypot(follower.body.x-(x-10.8), follower.body.y-(y+2.4)) < 0.05, 'the line stays in place');
     if (dist < goal.stopAt + 2) { arrived = true; break; }
   }
   assert(arrived, `flatbed clears the diagonal junction on the ${leg} leg`);
 }
 
-// The centre is outside the old recovery radius, but the tail covers the
+// The center is outside the old recovery radius, but the tail covers the
 // western crosswalk. Neither bumper has clearance until the lead taxi moves.
 for (const loaded of [false, true]) {
   const scene = new World(1337);
@@ -530,7 +530,7 @@ for (const loaded of [false, true]) {
 }
 
 // A car left diagonally in a lot entrance is outside the travel lanes.
-// A manually parked neighbour has no slot claim but fits within its stripes.
+// A manually parked neighbor has no slot claim but fits within its stripes.
 for (const angledExit of [false, true]) {
   const scene = new World(1337), yard = impound(scene.city)!;
   const [lot, gate] = [...driveways(scene.map)].filter(([id]) => id !== yard.lot)
@@ -552,7 +552,7 @@ for (const angledExit of [false, true]) {
   updateTowing(scene, 1/30);
   scene.time += 23;
   updateTowing(scene, 1/30);
-  assert(!activeTow(scene), 'passenger and legally parked neighbour are left alone');
+  assert(!activeTow(scene), 'passenger and legally parked neighbor are left alone');
   unseatPed(scene, occupant, false);
   occupant.body.x = bay.x; occupant.body.y = bay.y;
   const record = scene.registry.get(car)!;
@@ -599,7 +599,7 @@ for (const angledExit of [false, true]) {
   if (angledExit) assert(reversed && merged, 'loaded truck backs up, realigns and merges');
 }
 
-// Stage the reported pickup with the truck's centre already in the street
+// Stage the reported pickup with the truck's center already in the street
 // and the target at its tail. Drive both approaches during the winch and merge.
 {
   const scene = new World(1337), yard = impound(scene.city)!;
@@ -709,7 +709,7 @@ for (const angledExit of [false, true]) {
     hitched ||= !!car.towedBy;
   }
   assert(sceneTick !== undefined && hitched && record.slot === 'parking:' + record.impoundBay,
-    'flatbed leaves the curb after the queue clears and delivers the driveway pickup');
+    'flatbed leaves the curb after the line clears and delivers the driveway pickup');
 }
 
 // Civilian AI asks for the shared planner before municipal services each tick.
@@ -778,7 +778,7 @@ for (const angledExit of [false, true]) {
   assert(reachedPickup, 'drive past the stop sign to the pickup');
 }
 
-// The flatbed approaches a driveway on the next street. A stationary queue
+// The flatbed approaches a driveway on the next street. A stationary line of cars
 // fills the exit lane. Depending on the scenario it clears or forces a detour.
 for (const scenario of ['queue opens', 'queue stays', 'plan alternate', 'original reopens']) {
   const persistentQueue = scenario !== 'queue opens';
@@ -831,7 +831,7 @@ for (const scenario of ['queue opens', 'queue stays', 'plan alternate', 'origina
         if (checks >= 100 && truck.ctl.handbrake && !turn?.via) {
           slices++;
           if (slices === 1 && scenario === 'original reopens') {
-            assert(turn?.alternatives?.length, 'the queue clears while an alternative is still being planned');
+            assert(turn?.alternatives?.length, 'the line clears while an alternative is still being planned');
             for (const car of queue) removeVehicle(scene, car);
           }
         }
@@ -846,7 +846,7 @@ for (const scenario of ['queue opens', 'queue stays', 'plan alternate', 'origina
       assert(slices > 1, 'the stopped truck resumes its search on later ticks');
       if (scenario === 'plan alternate') {
         const turn = pickupTurnState(drive);
-        assert(turn?.via && turn.cleared !== undefined, 'the truck finishes the alternate turn past the queue');
+        assert(turn?.via && turn.cleared !== undefined, 'the truck finishes the alternate turn past the line');
       }
     } finally { clock.mock.restore(); }
     if (scenario === 'original reopens') {
@@ -869,18 +869,18 @@ for (const scenario of ['queue opens', 'queue stays', 'plan alternate', 'origina
     driveTo(scene, truck, operator, target.body.x, target.body.y, 1/30,
       {stopAt: 6, ram:false, speed:14, pickup:target});
     updateVehicles(scene, 1/30);
-    if (tick < 150) assert(Math.hypot(truck.body.x-x,truck.body.y-y) < 0.5, 'wait outside the queued pickup turn');
+    if (tick < 150) assert(Math.hypot(truck.body.x-x,truck.body.y-y) < 0.5, 'wait outside the blocked pickup turn');
     if (persistentQueue || tick < 150) {
-      for (const car of queue) assert(!obbVsObb(box(truck), box(car)), 'queue is never pushed aside');
+      for (const car of queue) assert(!obbVsObb(box(truck), box(car)), 'the line is never pushed aside');
     }
     cleared = persistentQueue ? otherExits.some(clearedLane) : clearedLane(out);
     if (cleared) break;
   }
-  assert(cleared, persistentQueue ? 'take a clear alternate exit past a persistent queue' : 'finish the pickup turn when the gap opens');
+  assert(cleared, persistentQueue ? 'take a clear alternate exit past a persistent line of cars' : 'finish the pickup turn when the gap opens');
 }
 
 // A previously valid curb slot at a corner stays addressable in old saves,
-// but an empty car there is dispatched for towing. A legal neighbour stays.
+// but an empty car there is dispatched for towing. A legal neighbor stays.
 {
   const scene = new World(1337);
   const curb = scene.city.parking.filter(p => p.lot === undefined);
@@ -971,7 +971,7 @@ for (const scenario of ['queue opens', 'queue stays', 'plan alternate', 'origina
   assert(Math.abs(taxi.body.x-(x-4)) < 0.2,'flatbed leaves the curbside taxi in place');
 }
 
-// Loaded flatbed across a two-way street, parked car by its cab and queues
+// Loaded flatbed across a two-way street, parked car by its cab and lines of cars
 // approaching from both sides. Let each driver run its own normal controller.
 for (const [angle, atCurb] of [[1.3,false], [2.88,false], [2.88,true]] as const) {
   const scene = new World(1337), yard = impound(scene.city)!;
@@ -1023,7 +1023,7 @@ for (const [angle, atCurb] of [[1.3,false], [2.88,false], [2.88,true]] as const)
   assert(clearTime < 25, 'clear the lane within 25 seconds of staging');
   assert(changes <= (atCurb ? 5 : 2) && revisits === 0, 'avoid repeated forward/reverse cycles');
   assert(staged && record.slot === 'parking:'+record.impoundBay,'deliver the crosswise street pickup');
-  assert(traffic.every(actor => actor.crossed),'both queues clear the pickup site');
+  assert(traffic.every(actor => actor.crossed),'both lines clear the pickup site');
 }
 // A stationary car immediately in front leaves the angled bed over the line.
 // The only clear way back into lane starts behind the truck.
@@ -1071,7 +1071,7 @@ for (const leg of ['pickup', 'standby']) {
   if (rear) assert(inspectedSlice, 'the blocked standby truck used an incremental search');
   assert(reversed && clear, 'flatbed backs into its lane on '+leg);
 }
-// A normal queue at a signal is not a recovery job. Hold for longer than the
+// A normal line at a signal is not a recovery job. Hold for longer than the
 // road-escape timer, then follow both cars across when they move on green.
 for (const control of ['queue', 'red', 'stop']) {
   const scene = new World(1337);
@@ -1184,7 +1184,7 @@ for (const scenario of ['clear lane', 'blocked exit', 'all exits blocked']) {
   assert.equal(record.slot, 'parking:' + bay, 'deliver the dispatched vehicle to the reserved bay');
 }
 
-// A cancelled job left an empty flatbed diagonally on a forecourt. A second
+// A canceled job left an empty flatbed diagonally on a forecourt. A second
 // report must survive the drive back to standby and result in a real delivery.
 {
   const scene = new World(1337);

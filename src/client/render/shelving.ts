@@ -10,7 +10,7 @@ import type { Add, Frame } from './fixtureFrame';
 
 export type Goods = Exclude<ShelfGoods, 'guns'>;
 
-/** Packaging colours: what the eye reads down an aisle. */
+/** Packaging colors: what the eye reads down an aisle. */
 const PALETTE: Record<Goods, string[]> = {
   groceries: ['#d8402f', '#f2c14e', '#2d6fb5', '#3f9a4a', '#ece4cc', '#e07a2f', '#7a3a8a', '#c9302c', '#f6f1e2', '#1f7a8c', '#e98fa6', '#6a4030', '#9ccf5a'],
   snacks: ['#e8352b', '#f7c62f', '#1d5fc4', '#f07c1f', '#3cae4a', '#8b2fb0', '#e6e6e6', '#1a1a1a', '#e2496f'],

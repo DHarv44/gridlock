@@ -1,5 +1,5 @@
-// Builds vehicle meshes from pack part lists. Static parts are merged per (type, colour, wrecked)
-// into one geometry with vertex colours; animated parts (rotors, turrets, sirens) stay separate.
+// Builds vehicle meshes from pack part lists. Static parts are merged per (type, color, wrecked)
+// into one geometry with vertex colors; animated parts (rotors, turrets, sirens) stay separate.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PALETTE, type Paint, type Part, VEHICLES, type VehicleSpec } from '../../shared/packs';
@@ -109,7 +109,7 @@ interface Built {
 }
 const cache = new Map<string, Built>();
 
-/** A model part's geometry with its colour baked in as vertex colours. */
+/** A model part's geometry with its color baked in as vertex colors. */
 function tinted(p: ModelPart, body: string, wrecked: boolean): THREE.BufferGeometry {
   const c = wrecked
     ? new THREE.Color(p.role === 'paint' ? '#26221f' : p.material === 'glass' ? '#0c0c0c' : '#1c1b1a')
@@ -225,7 +225,7 @@ function buildParts(spec: VehicleSpec, model: Part[], body: string, wrecked: boo
 // Paint reflects the scene environment (set up in Stage); glass and chrome are mirror-like.
 const bodyMat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.35, roughness: 0.38 });
 /** Animals (`material: 'flesh'`): coat and hide are matte and lit like the world's other props
- *  (Lambert, no environment reflection, which washed a grey elephant out white), so their colours
+ *  (Lambert, no environment reflection, which washed a gray elephant out white), so their colors
  *  show as authored. */
 const hideMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 export const shinyMat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.9, roughness: 0.08 });
@@ -256,7 +256,7 @@ export interface VehicleView {
   rearing?: number;
   /** A horse's saddle and bridle (the model's `tack` part): drawn only on an owned horse (VF.tack). */
   tack?: THREE.Mesh;
-  /** Each piece of tack it can wear (`tack_<part>`, tinted its colour, and `tack_<part>_fix`, its
+  /** Each piece of tack it can wear (`tack_<part>`, tinted its color, and `tack_<part>_fix`, its
    *  buckles and irons as they are), shown by the tack code it's sent (render/tackView.ts). */
   tackParts?: Map<string, THREE.Mesh>;
   tackCode?: number;
@@ -379,7 +379,7 @@ export function makeVehicle(type: number, colorIdx: number, wrecked: boolean): V
     // A jointed leg's lower half (art/limbs.py): hung from its upper leg at the knee or hock, below.
     if (limb) { shins.push({ tag: a.tag as string, m, at: a.offset }); continue; }
     if (a.glb) {
-      // Blender parts: the turret / rotors sit on their pivot; siren halves carry their colour; a
+      // Blender parts: the turret / rotors sit on their pivot; siren halves carry their color; a
       // horse's tack is shown only while it's someone's (worldView, VF.tack).
       if ((a.tag as string) === 'tack') {
         m.position.copy(a.offset);
@@ -414,7 +414,7 @@ export function makeVehicle(type: number, colorIdx: number, wrecked: boolean): V
     if (a.tag === 'turret' || a.tag === 'barrel') {
       if (!view.turret) {
         view.turret = new THREE.Group();
-        // Pivot the turret around its own centre (front-back midpoint of the turret part).
+        // Pivot the turret around its own center (front-back midpoint of the turret part).
         const tpart = spec.model.find((p) => p.tag === 'turret');
         const pivot = tpart ? ((tpart.x[0] + tpart.x[1]) / 2) * spec.length : 0;
         view.turret.position.x = pivot;

@@ -1,6 +1,6 @@
-// What the radio shows while it's on in your vehicle (or Snotify's playing), stacked at the bottom centre the old GTA way:
+// What the radio shows while it's on in your vehicle (or Snotify's playing), stacked at the bottom center the old GTA way:
 // the music's waveform on top, then "Song — Artist" (talk shows: the show and its host; commercials:
-// "Commercial"), then the station's name in its own typeface and colour with a heavy black outline.
+// "Commercial"), then the station's name in its own typeface and color with a heavy black outline.
 // It brightens when a song starts or you retune, then settles dim.
 import './radioFonts';
 import { RadioEq } from './radioEq';

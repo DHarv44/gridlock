@@ -26,7 +26,7 @@ export function gasLayout(lot: Lot): GasLayout {
   const r = lot.rect, k = lot.building!.rect;
   const [dx, dy] = DIR_VEC[lot.front];
   const along = dy !== 0;
-  // Forecourt: from the lot's street edge back to a few metres short of the kiosk.
+  // Forecourt: from the lot's street edge back to a few meters short of the kiosk.
   const fc: Rect = dy < 0 ? { x0: r.x0, x1: r.x1, y0: r.y0, y1: k.y0 - 3 }
     : dy > 0 ? { x0: r.x0, x1: r.x1, y0: k.y1 + 3, y1: r.y1 }
     : dx < 0 ? { x0: r.x0, x1: k.x0 - 3, y0: r.y0, y1: r.y1 }

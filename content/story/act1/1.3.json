@@ -1,12 +1,12 @@
 {
   "id": "1.3",
-  "title": "Leave With Neighbour",
+  "title": "Leave With Neighbor",
   "giver": "Swifty",
   "color": "#f08a24",
   "needs": ["1.2"],
   "start": {
     "at": "place:swiftbox",
-    "text": { "from": "Swifty", "body": "Great news! You've been chosen for a Neighbourhood Route. Five drops, one lovely street. Report to the depot!" }
+    "text": { "from": "Swifty", "body": "Great news! You've been chosen for a Neighborhood Route. Five drops, one lovely street. Report to the depot!" }
   },
   "cast": {
     "swifty": { "arch": "courier", "name": "Swifty", "color": "#f08a24" },
@@ -25,8 +25,8 @@
     { "do": "spawn", "actor": "linda", "at": "lawn:linda", "near": 1 },
     { "do": "vehicle", "id": "kevin", "model": "camel", "at": "yard:linda" },
     { "do": "say", "lines": [
-      ["swifty", "Good morning, family! Today's a Neighbourhood Route:\nfive drops on Maple Court."],
-      ["swifty", "Customer not home? Leave With Neighbour!\nA neighbour is just a doorstep with a heart."]
+      ["swifty", "Good morning, family! Today's a Neighborhood Route:\nfive drops on Maple Court."],
+      ["swifty", "Customer not home? Leave With Neighbor!\nA neighbor is just a doorstep with a heart."]
     ] },
     { "do": "board", "vehicle": "van", "objective": "Get in the Swiftbox van" },
     { "do": "say", "lines": [
@@ -42,37 +42,37 @@
       ["swifty", "Delivered! One down, family!"]
     ] },
     { "do": "door", "at": "house:ortega", "vehicle": "van", "knock": 6, "keep": true, "lines": [
-      ["swifty", "Customer unavailable! Please Leave With Neighbour."]
+      ["swifty", "Customer unavailable! Please Leave With Neighbor."]
     ] },
     { "do": "dog", "id": "biscuit", "at": "lawn:pruitt", "guard": "house:pruitt", "range": 14, "leash": 30, "bite": 3, "barks": [
       ["biscuit", "RAWF RAWF RAWF RAWF"]
     ] },
-    { "do": "door", "at": "house:pruitt", "vehicle": "van", "knock": 4, "keep": true, "objective": "Leave it with a neighbour: next door", "lines": [
+    { "do": "door", "at": "house:pruitt", "vehicle": "van", "knock": 4, "keep": true, "objective": "Leave it with a neighbor: next door", "lines": [
       ["pruitt", "He's friendly! Don't run! He loves a runner!"],
       ["pruitt", "I'm not opening the door while he's like this.\nTry Gary!"],
-      ["swifty", "Neighbour unavailable! Try another neighbour."]
+      ["swifty", "Neighbor unavailable! Try another neighbor."]
     ] },
-    { "do": "door", "at": "house:gary", "vehicle": "van", "knock": 6, "keep": true, "objective": "Try the next neighbour", "lines": [
+    { "do": "door", "at": "house:gary", "vehicle": "van", "knock": 6, "keep": true, "objective": "Try the next neighbor", "lines": [
       ["gary", "I'm not opening the door."],
-      ["you", "It's a parcel for your neighbour."],
+      ["you", "It's a parcel for your neighbor."],
       ["gary", "That's what the last one said.\nThen I was on a podcast."],
-      ["swifty", "Neighbour unavailable! Try another neighbour."]
+      ["swifty", "Neighbor unavailable! Try another neighbor."]
     ] },
-    { "do": "door", "at": "house:linda", "vehicle": "van", "who": "linda", "objective": "Try the next neighbour: the lady on the lawn", "lines": [
+    { "do": "door", "at": "house:linda", "vehicle": "van", "who": "linda", "objective": "Try the next neighbor: the lady on the lawn", "lines": [
       ["linda", "Oh! For Rosa? Give it here, sweetie."],
       ["you", "You'll make sure she gets it?"],
       ["linda", "I'm not taking it. I'm protecting it.\nThere's a difference, sweetie."],
-      ["swifty", "Delivered! Left with neighbour: LINDA."]
+      ["swifty", "Delivered! Left with neighbor: LINDA."]
     ] },
     { "do": "door", "at": "house:dana", "vehicle": "van", "knock": 6, "keep": true, "lines": [
-      ["swifty", "Customer unavailable! Please Leave With Neighbour."]
+      ["swifty", "Customer unavailable! Please Leave With Neighbor."]
     ] },
-    { "do": "door", "at": "house:linda", "vehicle": "van", "who": "linda", "objective": "Leave it with a neighbour", "lines": [
+    { "do": "door", "at": "house:linda", "vehicle": "van", "who": "linda", "objective": "Leave it with a neighbor", "lines": [
       ["linda", "Another one? I'll put it with the other.\nSafe as houses."],
-      ["swifty", "Delivered! Left with neighbour: LINDA."]
+      ["swifty", "Delivered! Left with neighbor: LINDA."]
     ] },
     { "do": "door", "at": "house:kim", "vehicle": "van", "knock": 6, "keep": true, "lines": [
-      ["swifty", "Customer unavailable! Please Leave With Neighbour."],
+      ["swifty", "Customer unavailable! Please Leave With Neighbor."],
       ["linda", "Bring it here, sweetie! Don't make me come to you."]
     ] },
     { "do": "door", "at": "house:linda", "vehicle": "van", "who": "linda", "objective": "Leave it with Linda", "lines": [
@@ -86,7 +86,7 @@
     ] },
     { "do": "spawn", "actor": "dana", "at": "lawn:dana", "near": 2 },
     { "do": "say", "lines": [
-      ["dana", "Hey! Swiftbox! The app says my parcel\nwas left with a neighbour?"]
+      ["dana", "Hey! Swiftbox! The app says my parcel\nwas left with a neighbor?"]
     ] },
     { "do": "go", "to": "actor:dana", "radius": 3, "objective": "Talk to the customer outside next door" },
     { "do": "say", "lines": [
@@ -102,7 +102,7 @@
     ] },
     { "do": "watch", "id": "caught", "actor": "linda", "at": "lawn:linda", "area": "house:linda", "range": 18, "cone": 1.6, "sweep": 1.0, "period": 8, "dock": 40,
       "seen": [
-        ["linda", "EXCUSE me! That is my GARDEN!"],
+        ["linda", "EXCUSE me! That is my YARD!"],
         ["linda", "I'm calling Swiftbox. I'm calling the news.\nI AM the news!"]
       ],
       "text": { "from": "Swifty", "body": "A customer has reported you on her property. Your Customer Experience score has been adjusted." } },
@@ -117,10 +117,10 @@
     { "do": "watch", "id": "caught", "actor": "linda", "stop": true },
     { "do": "board", "vehicle": "van", "objective": "Get back in the van" },
     { "do": "say", "if": "caught", "lines": [
-      ["radio", "We're back! A delivery person was in my garden today.\nKevin was very upset. So was I."]
+      ["radio", "We're back! A delivery person was in my yard today.\nKevin was very upset. So was I."]
     ] },
     { "do": "say", "if": "!caught", "lines": [
-      ["radio", "We're back! Something's missing from my garden.\nI'm not saying what. Kevin knows."]
+      ["radio", "We're back! Something's missing from my yard.\nI'm not saying what. Kevin knows."]
     ] },
     { "do": "go", "to": "bay:swiftbox", "driving": true, "radius": 2, "objective": "Park the van back at the depot: bay {bay}" },
     { "do": "say", "if": "caught", "lines": [

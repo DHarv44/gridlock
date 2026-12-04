@@ -1,7 +1,7 @@
 """A herring gull, in the parts the client moves (render/gulls.ts): about 0.6 m long, 1.4 m across
 the wings. Blender X is forward, Z up, the body's middle at the origin.
   gull_body  the white body and head, the yellow bill, the tail fanned behind
-  gull_wing  the left wing from its root at the origin out along +Y: grey, its tip black (the client
+  gull_wing  the left wing from its root at the origin out along +Y: gray, its tip black (the client
              mirrors it for the right, flaps it about X, and folds it back along the body perched)
   gull_legs  pink legs and feet under the body, for a gull standing"""
 import kit
@@ -14,7 +14,7 @@ def body(col):
     out.append(kit.lathe("head", [(0.13, 0.0), (0.15, 0.04), (0.21, 0.042), (0.26, 0.0)], col, white, n=8, axis='X', at=(0.0, 0.0, 0.05)))
     out.append(kit.lathe("bill", [(0.25, 0.014), (0.31, 0.009), (0.33, 0.0)], col, M.get("fs_beak"), n=5, axis='X', at=(0.0, 0.0, 0.045)))
     out.append(kit.plan_prism("tail", [(-0.24, -0.035), (-0.36, -0.06), (-0.37, 0.0), (-0.36, 0.06), (-0.24, 0.035)], -0.008, 0.008, col, white))
-    # The grey mantle over the back, where the wings meet it.
+    # The gray mantle over the back, where the wings meet it.
     out.append(kit.plan_prism("mantle", [(0.08, -0.05), (0.08, 0.05), (-0.2, 0.035), (-0.2, -0.035)], 0.06, 0.07, col, M.get("fs_gull_back")))
     return out
 

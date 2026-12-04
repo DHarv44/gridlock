@@ -17,7 +17,7 @@ Test with the game muted (`?mute`); never play sounds out loud while testing.
 
 ### Ledger
 
-| File | Source | Author | Licence | Date | Used for |
+| File | Source | Author | License | Date | Used for |
 |---|---|---|---|---|---|
 | `pistol` | [427592 "9mm pistol shot"](https://freesound.org/s/427592/) | michorvath | CC0 | 2026-11-23 | Pistol |
 | `revolver` | [683186 "357 Magnum Revolver Gunshot"](https://freesound.org/s/683186/) | Shark_Anthony | CC0 | 2026-11-23 | Revolver |
@@ -38,26 +38,26 @@ Test with the game muted (`?mute`); never play sounds out loud while testing.
 | `horn` | [434878 "Car Honking"](https://freesound.org/s/434878/) | MicktheMicGuy | CC0 | 2026-11-23 | Car horns |
 | `siren` | [52906 "police siren.wav"](https://freesound.org/s/52906/) | vlammenos | CC0 | 2026-11-23 | Emergency sirens (a 3.2 s loop of whole wail cycles) |
 | `cash` | [209578 "Cash Register Purchase"](https://freesound.org/s/209578/) | Zott820 | CC0 | 2026-11-23 | Money earned |
-| `horn_small` | [94868 "small horn.wav"](https://freesound.org/s/94868/) | tm1000 | CC0 | 2026-11-23 | Small cars' and motorbikes' horn |
+| `horn_small` | [94868 "small horn.wav"](https://freesound.org/s/94868/) | tm1000 | CC0 | 2026-11-23 | Small cars' and motorcycles' horn |
 | `horn_deep` | [450821 "truck pickup horn honk aggressive annoyed various1.wav"](https://freesound.org/s/450821/) | kyles | CC0 | 2026-11-23 | Pickups', SUVs', vans' and muscle cars' horn (first honk) |
 | `horn_air` | [131930 "Industrial Air Horn"](https://freesound.org/s/131930/) | mcpable | CC0 | 2026-11-23 | Trucks' air horn |
 | `horn_bus` | [451697 "school bus truck int horn honk.flac"](https://freesound.org/s/451697/) | kyles | CC0 | 2026-11-23 | City bus horn |
 | `horn_icecream` | [128573 "Ice Cream Truck - \"The Entertainer\""](https://freesound.org/s/128573/) | sndadv | CC0 | 2026-11-23 | Ice cream van's jingle (first 4.5 s) |
-| `engine_car` | [269771 "car idle"](https://freesound.org/s/269771/) (2002 Mini Cooper 1.6 petrol) | seth-m | CC0 | 2026-11-23 | Ordinary cars' engine loop (replaced 522225, a Peugeot 308 idle that sounded like a diesel truck) |
+| `engine_car` | [269771 "car idle"](https://freesound.org/s/269771/) (2002 Mini Cooper 1.6 gas) | seth-m | CC0 | 2026-11-23 | Ordinary cars' engine loop (replaced 522225, a Peugeot 308 idle that sounded like a diesel truck) |
 | `engine_suv` | [369054 "car_idle_ext_loop.wav"](https://freesound.org/s/369054/) (Honda CR-V) | AndrewAlexander | CC0 | 2026-11-23 | SUVs', pickups' and vans' engine loop |
 | `engine_sport` | [585215 "Car Engine: Maserati GranTurismo Switch to Sport Mode and Launch"](https://freesound.org/s/585215/) (V8, the idle before the launch) | myeclecticself | CC0 | 2026-11-23 | Sports cars' engine loop |
 | `engine_muscle` | [157142 "idle.wav"](https://freesound.org/s/157142/) (1975 Pontiac Firebird) | cr4sht3st | CC0 | 2026-11-23 | Muscle cars', lowriders' and police cruisers' engine loop |
 | `phone_ring` | [456433 "Old Rotary Phone Ringing - Western Electric Bell 500 phone"](https://freesound.org/s/456433/) | mycompasstv | CC0 | 2026-11-23 | Ringing payphones (one ring) |
 | `engine_diesel` | [128160 "Diesel Truck Idling Front.wav"](https://freesound.org/s/128160/) | ibirdfilm | CC0 | 2026-11-23 | Trucks', buses', the tank's and the ice cream van's engine loop |
-| `engine_bike` | [119455 "Motorbike Idling.wav"](https://freesound.org/s/119455/) | lmbubec | CC0 | 2026-11-23 | Motorbikes' engine loop |
-| `skid` | [71739 "Chrysler LHS tire squeal 04 (04-25-2009).wav"](https://freesound.org/s/71739/) | audible-edge | CC0 | 2026-11-26 | Tyre squeal in slides (a 1.5 s loop from 5.3–7.0 s, the steadiest squeal) |
+| `engine_bike` | [119455 "Motorbike Idling.wav"](https://freesound.org/s/119455/) | lmbubec | CC0 | 2026-11-23 | Motorcycles' engine loop |
+| `skid` | [71739 "Chrysler LHS tire squeal 04 (04-25-2009).wav"](https://freesound.org/s/71739/) | audible-edge | CC0 | 2026-11-26 | Tire squeal in slides (a 1.5 s loop from 5.3–7.0 s, the steadiest squeal) |
 | `hydrant` | [637125 "WATRFlow_ Fire Hydrant Flushing to street MS RAW 01.wav"](https://freesound.org/s/637125/) | jdr3productions | CC0 | 2026-12-02 | Burst hydrants' gush (a 4.3 s loop, the steadiest stretch of the flow) |
 | `amb_city` | [330427 "Downtown LA, Little Tokyo, late night semi distant traffic.wav"](https://freesound.org/s/330427/) | janbezouska | CC0 | 2026-12-02 | Ambience: the city's traffic hum (a 24 s bed, 3 s crossfade, 64 kbps) |
-| `amb_suburb` | [518929 "Ambience - Backyard of a suburban street"](https://freesound.org/s/518929/) | khenshom | CC0 | 2026-12-02 | Ambience: gardens and quiet streets by day (24 s bed) |
+| `amb_suburb` | [518929 "Ambience - Backyard of a suburban street"](https://freesound.org/s/518929/) | khenshom | CC0 | 2026-12-02 | Ambience: yards and quiet streets by day (24 s bed) |
 | `amb_night` | [333221 "Night Crickets Back Porch.aiff"](https://freesound.org/s/333221/) | hdfreema | CC0 | 2026-12-02 | Ambience: crickets after dark (20 s bed) |
 | `amb_shore` | [352356 "Gentle small waves lapping on shore.wav"](https://freesound.org/s/352356/) | Alex_hears_things | CC0 | 2026-12-02 | Ambience: near open water (24 s bed) |
 | `amb_harbour` | [208074 "harbour, seagulls-48k.wav"](https://freesound.org/s/208074/) | Further_Roman | CC0 | 2026-12-02 | Ambience: the docks, gulls (24 s bed) |
-| `amb_crowd` | [432331 "Medium Crowd Murmering"](https://freesound.org/s/432331/) | jentlemen | CC0 | 2026-12-02 | Ambience: people close round you (20 s bed) |
+| `amb_crowd` | [432331 "Medium Crowd Murmering"](https://freesound.org/s/432331/) | jentlemen | CC0 | 2026-12-02 | Ambience: people close around you (20 s bed) |
 | `amb_wind` | [825860 "Desert sand - Dune atmosphere"](https://freesound.org/s/825860/) | Vrymaa | CC0 | 2026-12-02 | Ambience: wind over open ground and up high (20 s bed) |
 | `rain_light` | [380651 "Light rain on street.wav"](https://freesound.org/s/380651/) | BonnyOrbit | CC0 | 2026-12-02 | Weather: rain (20 s bed) |
 | `rain_heavy` | [56311 "Rain_06.wav"](https://freesound.org/s/56311/) | Q.K. | CC0 | 2026-12-02 | Weather: a storm's downpour (20 s bed) |

@@ -5,7 +5,7 @@ world/ranch.ts, whose footprints match these):
   farmhouse    a two-storey clapboard farmhouse, 13 m wide (Y) and 9 m deep with its porch, a
                gable roof along Y, the full-width porch on the +X front, a brick chimney
   horse_barn   the barn, 26 m long (Y) and 13 m wide: red walls, a gambrel tin roof with a cupola,
-               the big doors at both ends slid open on the centre aisle, the stalls either side
+               the big doors at both ends slid open on the center aisle, the stalls either side
                (board fronts, bars above, a top door open on the outside of each), the tack room's
                door in the middle of the +X side, the hay loft door and hood up in each gable
   hay_shed     a pole barn for hay, 10 m wide and 7 deep, open to +X, stacked with square bales

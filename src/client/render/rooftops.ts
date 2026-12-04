@@ -54,7 +54,7 @@ export function doorHousing(d: RoofDoor, m: Mass, out: DetailBatches, housings: 
   return housing(d.house, d.h, d.tall, m, out, d);
 }
 
-/** Every mass's roof: returns the stair and lift housings (graffiti spots). `exit`: the building's
+/** Every mass's roof: returns the stair and elevator housings (graffiti spots). `exit`: the building's
  *  roof door, whose housing stands where its stairs come up instead of a made-up one. */
 export function rooftops(b: Building, masses: Mass[], rng: Rng, out: DetailBatches, housings: Housing[], exit?: RoofDoor): void {
   for (const m of masses) parapet(m, out);
@@ -68,7 +68,7 @@ export function rooftops(b: Building, masses: Mass[], rng: Rng, out: DetailBatch
     if (m.kind === KIND.metal) { if (real) doorHousing(real, m, out, housings); industrial(m, plan, rng, out); continue; }
     const y = m.h, area = W(m.r) * D(m.r);
     patches(m, rng, out);
-    // The stair (a tower: the lift's motor room too), its door looking into the roof.
+    // The stair (a tower: the elevator's motor room too), its door looking into the roof.
     let door: { x: number; z: number } | null = null;
     const tower = m === top && b.kind === 'tower';
     if (real) door = doorHousing(real, m, out, housings);

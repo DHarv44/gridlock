@@ -1,5 +1,5 @@
 """Shared vehicle parts: wheels, surface decals (lights, grilles, seams, livery projected onto a body),
-mirrors, light bars. Fractions follow the specs: x of length (+ = front), y of half-width, z metres
+mirrors, light bars. Fractions follow the specs: x of length (+ = front), y of half-width, z meters
 unless a name says otherwise."""
 import math
 
@@ -13,8 +13,8 @@ import materials as M
 
 def spins(obs, hub):
     """Marks a wheel's pieces to turn with the road: build.py keeps all of a model's wheels apart
-    from its body, as one `wheels` part listing each wheel's hub, and the game turns each round its
-    own hub (render/wheelSpin.ts). `hub`: the wheel's centre (x, y, z) in the model."""
+    from its body, as one `wheels` part listing each wheel's hub, and the game turns each around its
+    own hub (render/wheelSpin.ts). `hub`: the wheel's center (x, y, z) in the model."""
     for o in obs:
         o["anim"] = "wheels"
         o["part"] = "wheels"
@@ -23,7 +23,7 @@ def spins(obs, hub):
 
 
 def wheel(name, x, y, r, w, col, rim="rim", spokes=5, n=12, side=1):
-    """Tyre with a dished rim facing outward (side +1 = left/+y, -1 = right). Kept lean: wheels are
+    """Tire with a dished rim facing outward (side +1 = left/+y, -1 = right). Kept lean: wheels are
     a third of a car's triangles and barely seen from the street camera."""
     out = []
     s = side
@@ -40,7 +40,7 @@ def wheel(name, x, y, r, w, col, rim="rim", spokes=5, n=12, side=1):
         p1 = Vector((x + math.cos(a) * r * 0.6, face - s * 0.01, r + math.sin(a) * r * 0.6))
         sp = kit.tube(name + "_sp%d" % k, [p0, p1], r * 0.055, col, M.get(rim), n=3, caps=False)
         out.append(sp)
-    # The inside of the tyre: a dark disc so you can't see through the wheel.
+    # The inside of the tire: a dark disc so you can't see through the wheel.
     inner = kit.lathe(name + "_in", [(y - s * (w / 2 - 0.01), r * 0.71), (y - s * (w / 2 - 0.01), 0.0)], col, M.get("underbody"), n=n, axis='Y', at=(x, 0, r), caps=False)
     out.append(inner)
     return spins(out, (x, y, r))

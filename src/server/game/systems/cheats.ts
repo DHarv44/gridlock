@@ -1,4 +1,4 @@
-// Cheats, dialled on the phone like GTA IV's (client hud/phoneKeypad.ts): each universe lists its
+// Cheats, dialed on the phone like GTA IV's (client hud/phoneKeypad.ts): each universe lists its
 // numbers (Universe.cheats: number → command line) and this runs the commands: money, weapons, health,
 // god mode, the wanted level, a vehicle, repairs, the time of day, and teleporting (to your map
 // waypoint, a place or district by name, or coordinates). Everyone else in the game is told when
@@ -48,7 +48,7 @@ const COMMANDS: Record<string, Cheat> = {
     const got = stowItem(carried(pl.gear), i, Math.max(1, Math.floor(Number(n) || 1)), { bought: true, gear: pl.gear });
     return got ? `${got} × ${ITEMS[i].name}` : 'No room in your bag.';
   } },
-  heal: { args: '', about: 'Full health and armour.', run: (_w, _pl, me) => { me.hp = me.spec.hp; me.armor = 100; me.burning = 0; return 'Healed, armour on.'; } },
+  heal: { args: '', about: 'Full health and armor.', run: (_w, _pl, me) => { me.hp = me.spec.hp; me.armor = 100; me.burning = 0; return 'Healed, armor on.'; } },
   god: { args: '', about: 'Toggle taking no damage.', run: (_w, pl) => { pl.god = !pl.god; return pl.god ? 'God mode on.' : 'God mode off.'; } },
   wanted: { args: '<0..N | +1 | -1>', about: 'Set your wanted level (0 clears it), or raise or lower it.', run: (_w, pl, _me, [n = '0']) => {
     const by = /^[+-]/.test(n) ? pl.wanted : 0;
@@ -99,7 +99,7 @@ const COMMANDS: Record<string, Cheat> = {
   } },
 };
 
-/** A number dialled on the phone: runs its cheat, if it's one; what the handset shows. */
+/** A number dialed on the phone: runs its cheat, if it's one; what the handset shows. */
 export function dial(w: World, pl: Player, number: string): string {
   const line = CHEATS[number.replace(/\D/g, '')];
   return line ? cheat(w, pl, line) : 'Number not in service';

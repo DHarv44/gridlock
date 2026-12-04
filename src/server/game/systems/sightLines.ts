@@ -39,7 +39,7 @@ function solidAt(g: Grid, x: number, y: number): boolean {
   return i >= 0 && j >= 0 && i < g.cols && j < g.rows && g.solid[j * g.cols + i] === 1;
 }
 
-/** A clear line between two points on the ground (the ends' own few metres not counted: someone
+/** A clear line between two points on the ground (the ends' own few meters not counted: someone
  *  in a doorway, a spot on the sidewalk against a wall). */
 function clear(g: Grid, ax: number, ay: number, bx: number, by: number): boolean {
   const d = Math.hypot(bx - ax, by - ay);

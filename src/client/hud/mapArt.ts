@@ -1,5 +1,5 @@
 // The city map image shared by the radar and the big map: dark land, streets drawn as streets,
-// blocks in muted zone colours, buildings, and gang turf hatched in the gang's colour.
+// blocks in muted zone colors, buildings, and gang turf hatched in the gang's color.
 import { FACTIONS, FIXTURES, ZONES } from '../../shared/packs';
 import { fixtureRect } from '../../shared/world/fixtures';
 import type { CityMap } from '../../shared/world/city';
@@ -9,14 +9,14 @@ import { drawAuthoredMap } from './mapArtAuthored';
 
 export const MAP_COLORS = { water: '#0e2431', land: '#15181d', road: '#3a404a', arterial: '#4b525e', rock: '#3a2a22', sand: '#8a7a58',rail: '#8f96a3', station: '#d8dde6' };
 
-/** Blends a hex colour toward another (t = share of `b`). */
+/** Blends a hex color toward another (t = share of `b`). */
 function mix(a: string, b: string, t: number): string {
   const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
   const ch = (s: number) => Math.round(((pa >> s) & 255) * (1 - t) + ((pb >> s) & 255) * t);
   return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
 }
 
-/** Diagonal stripes in a colour, for hatching turf. */
+/** Diagonal stripes in a color, for hatching turf. */
 function hatch(ctx: CanvasRenderingContext2D, color: string, scale: number): CanvasPattern {
   const c = document.createElement('canvas');
   const n = Math.max(6, Math.round(14 * scale));
@@ -28,7 +28,7 @@ function hatch(ctx: CanvasRenderingContext2D, color: string, scale: number): Can
   return ctx.createPattern(c, 'repeat')!;
 }
 
-/** Bakes the map at `scale` pixels per metre. */
+/** Bakes the map at `scale` pixels per meter. */
 export function bakeCityMap(map: CityMap, scale: number): HTMLCanvasElement {
   const city = map.city;
   const c = document.createElement('canvas');
@@ -48,7 +48,7 @@ export function bakeCityMap(map: CityMap, scale: number): HTMLCanvasElement {
   if (map.river) ctx.fillRect(0, map.river.y0, MAP_SIZE, map.river.y1 - map.river.y0);
   ctx.fillStyle = '#79634c';
   for (const d of map.docks) ctx.fillRect(d.x0, d.y0, d.x1 - d.x0, d.y1 - d.y0);
-  // A harbour's wharf and piers in timber, its hardstand, slipway and breakwater in concrete.
+  // A harbor's wharf and piers in timber, its hardstand, slipway and breakwater in concrete.
   for (const h of city.harbours ?? []) {
     for (const d of [h.wharf, ...h.piers]) ctx.fillRect(d.x0, d.y0, d.x1 - d.x0, d.y1 - d.y0);
     ctx.fillStyle = '#8d8b85';
@@ -61,7 +61,7 @@ export function bakeCityMap(map: CityMap, scale: number): HTMLCanvasElement {
     ctx.fillStyle = mix(ZONES[b.zone].mapColor, MAP_COLORS.land, 0.4);
     ctx.fillRect(b.rect.x0, b.rect.y0, b.rect.x1 - b.rect.x0, b.rect.y1 - b.rect.y0);
   }
-  // An airport's apron and taxiways in grey, its runway darker with a white centreline.
+  // An airport's apron and taxiways in gray, its runway darker with a white centerline.
   for (const a of city.airports ?? []) {
     const fill = (r: { x0: number; y0: number; x1: number; y1: number }) => ctx.fillRect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
     ctx.fillStyle = '#8a8c8e'; fill(a.apron); a.taxiways.forEach(fill);
@@ -112,7 +112,7 @@ export function bakeCityMap(map: CityMap, scale: number): HTMLCanvasElement {
     }
   }
   ctx.restore();
-  // Gang turf: hatched in the gang's colour with a solid edge.
+  // Gang turf: hatched in the gang's color with a solid edge.
   const patterns = new Map(FACTIONS.filter((f) => f.gang).map((f) => [f.id, hatch(ctx, `${f.color}66`, scale)]));
   for (const b of city.blocks) {
     const gang = turfGang(b.district);

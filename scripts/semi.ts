@@ -24,8 +24,8 @@ const DT = 1 / 30;
 const nodes = city.nodes.filter((n) => n.segs.length === 4 && n.wv < 14 && n.wh < 14).slice(0, 6);
 if (!nodes.length) throw new Error('no local junctions');
 
-/** One attempt: eastbound in the right lane at `speed`, full right lock from `turnAt` metres before
- *  the junction centre. Passes if it ends up heading south down the cross street, still moving. */
+/** One attempt: eastbound in the right lane at `speed`, full right lock from `turnAt` meters before
+ *  the junction center. Passes if it ends up heading south down the cross street, still moving. */
 function attempt(n: typeof nodes[number], speed: number, turnAt: number): { ok: boolean; minSpeed: number } {
   for (const v of [...w.vehicles.values()]) w.vehicles.delete(v.id);
   const v = spawnVehicle(w, vehicleIndex('semi'), n.x - 45, n.y + LANE_W / 2, 0);
@@ -33,7 +33,7 @@ function attempt(n: typeof nodes[number], speed: number, turnAt: number): { ok: 
   v.body.vx = speed;
   let minSpeed = speed, turned = false;
   for (let t = 0; t < 14 * 30; t++) {
-    // A real turn stays on the tarmac: the tractor's centre never crosses onto the pavement.
+    // A real turn stays on the asphalt: the tractor's center never crosses onto the sidewalk.
     if (Math.abs(v.body.y - n.y) > n.wh / 2 && Math.abs(v.body.x - n.x) > n.wv / 2) return { ok: false, minSpeed };
     const vf = v.body.vx * Math.cos(v.body.angle) + v.body.vy * Math.sin(v.body.angle);
     const steering = !turned && v.body.x >= n.x - turnAt;

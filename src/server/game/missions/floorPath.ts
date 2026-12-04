@@ -1,4 +1,4 @@
-// A walk across one floor of a building (a flat, an office floor, a lobby), round its walls and
+// A walk across one floor of a building (an apartment, an office floor, a lobby), round its walls and
 // furniture: a breadth-first search over a fine grid of the floor, each cell open if a person fits
 // there in the collision world, cut down to the fewest straight legs that clear everything. For
 // someone indoors on a job (missions/watch.ts: a mark making a run for it), where the street's
@@ -33,7 +33,7 @@ export function straight(w: World, a: Pt, b: Pt): boolean {
 
 /** The legs (not counting `from`) from `from` to `to` within `area`, or null: no way through. */
 export function floorPath(w: World, from: Pt, to: Pt, area: Rect): Pt[] | null {
-  // The ends always inside it (the front door's spot is out on the pavement).
+  // The ends always inside it (the front door's spot is out on the sidewalk).
   area = {
     x0: Math.min(area.x0, from.x - 1, to.x - 1), y0: Math.min(area.y0, from.y - 1, to.y - 1),
     x1: Math.max(area.x1, from.x + 1, to.x + 1), y1: Math.max(area.y1, from.y + 1, to.y + 1),

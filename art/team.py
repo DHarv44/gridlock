@@ -4,8 +4,8 @@
           doubletree with its singletrees at the hitch; `pole: false` leaves them unhitched (the
           bare team: no pole or doubletree, traces looped up on the back pads).
   shafts  one horse between a buggy's shafts, its traces to the singletree on their crossbar.
-`horse` is a horse style (horse.py) and `horse_size` its [length, width, height] in metres; `x` puts
-the horses forward of the model's centre, `spread` is each horse's distance off the centre line.
+`horse` is a horse style (horse.py) and `horse_size` its [length, width, height] in meters; `x` puts
+the horses forward of the model's center, `spread` is each horse's distance off the center line.
 The hitch (where the wagon's front edge is) comes from the game's trailer spec. Each horse's legs are
 moving parts (leg_fl...) kept apart per horse."""
 import horse

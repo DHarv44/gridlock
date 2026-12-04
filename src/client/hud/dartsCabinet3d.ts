@@ -1,6 +1,6 @@
 // Round the dartboard (dartsScene.ts): the bar's wall, the wooden wall cabinet the board hangs in, its
 // doors swung open flat either side with a chalkboard on the inside of each (where the game's kept:
-// dartsChalk.ts), and the lamp over it. Metres, the board's face at z = 0 round the origin, +y up.
+// dartsChalk.ts), and the lamp over it. Meters, the board's face at z = 0 round the origin, +y up.
 import * as THREE from 'three';
 import { chalkboard } from './dartsChalk';
 import { speckle, woodGrain } from './tex3d';

@@ -3,9 +3,9 @@
 Every vehicle and weapon model is built by script, never by hand, so it can always be rebuilt.
 
 - **Sizes** come from the game's packs: `npx tsx scripts/model-specs.ts` writes `specs/game.json`
-  (vehicle length/width/height, fixed paint colours, weapon sizes). Rerun it after changing the packs.
+  (vehicle length/width/height, fixed paint colors, weapon sizes). Rerun it after changing the packs.
 - **Looks** are data: `specs/vehicles.json` (car styles: side silhouette, plan shape, cabin, wheels,
-  details; trucks, bikes, helicopters, armoured, tank) and `specs/weapons.json` (part lists).
+  details; trucks, bikes, helicopters, armored, tank) and `specs/weapons.json` (part lists).
 - **Builders** (verbs): `car.py`, `truck.py`, `armored.py`, `bike.py`, `heli.py`, `tank.py`,
   `weapon.py`, sharing `kit.py` (lofts, lathes, prisms, joins), `parts.py` (wheels, decals, light
   bars, gun turret, lettering) and `materials.py` (named materials; the game reads their role/name).

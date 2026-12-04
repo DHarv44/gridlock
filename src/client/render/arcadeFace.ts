@@ -49,7 +49,7 @@ export function arcadeSeen(table: number): void {
   if (f) f.seen = performance.now();
 }
 
-/** A game's marquee: its name lit in its colours. */
+/** A game's marquee: its name lit in its colors. */
 export function marqueeTexture(id: string): THREE.CanvasTexture | null {
   const game = arcadeGame(id);
   if (!game) return null;
@@ -68,7 +68,7 @@ export function marqueeTexture(id: string): THREE.CanvasTexture | null {
   return tex;
 }
 
-/** A screen's light on the floor in front of its cabinet: a soft pool in its game's colour, added to
+/** A screen's light on the floor in front of its cabinet: a soft pool in its game's color, added to
  *  what's under it (the room's dark, the cabinets are the light). */
 const glows = new Map<string, THREE.Material>();
 let pool: THREE.CanvasTexture | null = null;
@@ -78,7 +78,7 @@ export function glowMaterial(color: string): THREE.Material {
   if (!pool) {
     const cv = canvas(64, 64), g = cv.getContext('2d')!;
     const r = g.createRadialGradient(32, 32, 2, 32, 32, 32);
-    // (An alpha map reads its grey, so the pool's drawn grey on black.)
+    // (An alpha map reads its gray, so the pool's drawn gray on black.)
     r.addColorStop(0, '#e6e6e6'); r.addColorStop(0.5, '#5a5a5a'); r.addColorStop(1, '#000000');
     g.fillStyle = '#000000'; g.fillRect(0, 0, 64, 64);
     g.fillStyle = r; g.fillRect(0, 0, 64, 64);
@@ -131,7 +131,7 @@ function draw(table: number, f: Face, dt = 0): void {
   f.tex.needsUpdate = true;
 }
 
-/** Each game in the room, its best three, in its colours. */
+/** Each game in the room, its best three, in its colors. */
 function drawBoard(city: City, b: { cv: HTMLCanvasElement; tex: THREE.CanvasTexture; interior: number }): void {
   const g = b.cv.getContext('2d')!, W = b.cv.width, H = b.cv.height;
   g.fillStyle = '#04050a'; g.fillRect(0, 0, W, H);

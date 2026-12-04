@@ -26,12 +26,12 @@ export const SERVICES: ServiceSpec[] = [
     guards: [{ archetype: 'soldier', count: 6 }] },
   { id: 'bank', outing: 'errand', counterHours: 'day', name: 'Harbor Trust Bank', verb: 'bank', zones: ['downtown', 'midtown', 'commercial'], count: 3, sign: '#1e5a46', signText: 'BANK', atm: true, interior: 'bank' },
   { id: 'casino', outing: 'leisure', counterHours: 'continuous', name: 'Golden Anchor Casino', verb: 'casino', zones: ['downtown', 'midtown', 'commercial'], count: 1, sign: '#c9a227', signText: 'CASINO', atm: true, interior: 'casino' },
-  // Swiftbox: the city's everything-store. One fulfilment centre out by an arterial in the
+  // Swiftbox: the city's everything-store. One fulfillment center out by an arterial in the
   // industrial district, two or three blocks long; its vans go round the houses delivering.
-  { id: 'swiftbox', name: 'Swiftbox Fulfillment', verb: 'depot', mapLabel: 'Fulfilment depot', zones: ['industrial'], count: 1, sign: '#f08a24', signText: 'SWIFTBOX',
+  { id: 'swiftbox', name: 'Swiftbox Fulfillment', verb: 'depot', mapLabel: 'Fulfillment depot', zones: ['industrial'], count: 1, sign: '#f08a24', signText: 'SWIFTBOX',
     campus: { blocks: 3, fleet: 46 }, jobs: 60,
     rounds: { vehicle: 'swiftbox_van', count: 4, crew: ['courier'], stops: 5, dwell: 18, parked: 10 },
-    // Swifties: the little robots rolling the pavements with everything else (peds.ts `swifty`).
+    // Swifties: the little robots rolling the sidewalks with everything else (peds.ts `swifty`).
     // Orders off the van are parcels; from the diners, restaurants, corner shops and gas stations, food.
     rovers: { ped: 'swifty', near: 5, dwell: 8, from: [{ at: 'service:swiftbox', cargo: 'parcel' }, { at: 'property:diner', cargo: 'burger' },
       { at: 'firm:restaurant', cargo: 'burger' }, { at: 'property:corner_store', cargo: 'sandwich' }, { at: 'verb:gas', cargo: 'soda' }] } },
@@ -40,7 +40,7 @@ export const SERVICES: ServiceSpec[] = [
   // Pawn shops: they'll buy what you find on the street (or take off people) over the counter.
   { id: 'pawn', outing: 'errand', counterHours: 'extended', name: 'Second Chance Pawn', verb: 'pawnshop', zones: ['barrio', 'projects', 'commercial', 'midtown'], count: 4, sign: '#d4a64a', signText: 'PAWN',
     interior: 'shop', shelves: 'secondhand', robbery: { till: 900, fightBack: 0.4 } },
-  // Auto repair: engine, radiator, brakes, steering, tyres (the bodywork's Paint & Body's).
+  // Auto repair: engine, radiator, brakes, steering, tires (the bodywork's Paint & Body's).
   { id: 'mechanic', name: 'Hank\'s Auto Repair', verb: 'mechanic', zones: ['industrial', 'commercial', 'residential', 'barrio', 'suburbs', 'midtown'], count: 6, sign: '#3d7fb8', signText: 'AUTO REPAIR', late: true },
   // Bayhaven Zoo: fenced off one end of a city park, a pen an exhibit along its promenade
   // (zooAnimals.ts). Placed last, so nothing else in town moves.
@@ -89,7 +89,7 @@ export const SERVICES: ServiceSpec[] = [
           sell: { spend: 4, share: 0.6, serves: 60, profession: 'stand_vendor', wage: 120 } },
         { id: 'gifts', name: 'Gift shop', model: 'gift_stand', size: [3.6, 2.3, 3.1], price: 30000, draw: 10, stay: 0.25,
           sell: { spend: 14, share: 0.2, serves: 25, profession: 'stand_vendor', wage: 140 } },
-        { id: 'toilets', name: 'Toilets', model: 'toilet_block', size: [3.6, 2.3, 2.9], price: 22000, draw: 20, stay: 0.75 },
+        { id: 'toilets', name: 'Restrooms', model: 'toilet_block', size: [3.6, 2.3, 2.9], price: 22000, draw: 20, stay: 0.75 },
       ],
       visitors: { tourist: 'tourist', most: 24 },
       office: { fightBack: 0.15 },
@@ -98,7 +98,7 @@ export const SERVICES: ServiceSpec[] = [
   // (shared/hardcore.ts). Placed last, so nothing else in town moves.
   { id: 'jail', name: 'Bayhaven County Jail', verb: 'jail', zones: ['industrial', 'midtown', 'commercial', 'barrio', 'projects'], count: 1, sign: '#5a6170', signText: 'COUNTY JAIL',
     late: true, interior: 'jail', jobs: 8,
-    jail: { uniform: { top: 'Long sleeve', topColor: '#d9661b', bottom: 'Track pants', bottomColor: '#d9661b', shoes: 'Trainers', shoesColor: '#f2f2ee', hat: 'No hat', eyewear: 'None', chain: 'None', watch: 'None' } } },
+    jail: { uniform: { top: 'Long sleeve', topColor: '#d9661b', bottom: 'Track pants', bottomColor: '#d9661b', shoes: 'Sneakers', shoesColor: '#f2f2ee', hat: 'No hat', eyewear: 'None', chain: 'None', watch: 'None' } } },
 ];
 
 /** Every strip club, whatever its tier, has the same pin on the map (one legend row). */
@@ -121,10 +121,10 @@ export const PROPERTIES: PropertySpec[] = [
     robbery: { till: 700, fightBack: 0.15 }, icon: { color: '#6fd37f', glyph: '24', label: 'Corner store', group: 'shops' } },
   { id: 'diner', outing: 'leisure', counterHours: 'extended', name: 'Diner', kind: 'business', zones: ['commercial', 'midtown'], count: 4, price: 50000, income: 900, garage: 0, signText: 'DINER', signColor: '#e04e8c', atm: true, interior: 'diner',
     robbery: { till: 900, fightBack: 0.1 }, icon: { color: '#f07aa8', glyph: 'cup', label: 'Diner', group: 'shops' } },
-  // Neighbourhood bars: pool tables and a dartboard (tables.ts), the regulars to play for money.
+  // Neighborhood bars: pool tables and a dartboard (tables.ts), the regulars to play for money.
   { id: 'dive_bar', outing: 'leisure', counterHours: 'extended', name: 'Bar', kind: 'business', zones: ['barrio', 'commercial', 'industrial', 'docks', 'midtown', 'projects'], count: 6, price: 60000, income: 1100, garage: 0,
     signText: 'BAR', signColor: '#e8a030', atm: true, interior: 'barroom', music: BAR_MUSIC, shuffle: true, icon: { color: '#e8a030', glyph: 'mug', label: 'Bar', group: 'clubs' }, robbery: { till: 1000, fightBack: 0.3 } },
-  // The harbour's trades (zones.ts harbour premises): the crews' bar on the quay, and the shops that
+  // The harbor's trades (zones.ts harbour premises): the crews' bar on the quay, and the shops that
   // fit out the boats and the anglers.
   { id: 'crew_bar', outing: 'leisure', counterHours: 'extended', name: 'The Rusty Hook', kind: 'business', zones: ['harbour'], premises: 'crew_bar', count: 1, price: 55000, income: 1000, garage: 0,
     signText: 'THE RUSTY HOOK', signColor: '#c8a04a', atm: true, interior: 'barroom', music: BAR_MUSIC, shuffle: true, icon: { color: '#e8a030', glyph: 'mug', label: 'Bar', group: 'clubs' }, robbery: { till: 900, fightBack: 0.45 } },

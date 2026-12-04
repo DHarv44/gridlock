@@ -1,13 +1,13 @@
 """Named materials. The game reads each material's name (weapons: the gun shop's looks) or its role
 (vehicles: how the part is drawn), so names and roles are the contract with the client.
 
-Vehicle roles: paint (tinted by the car's colour), fixed (keeps its colour, baked to vertex colours),
+Vehicle roles: paint (tinted by the car's color), fixed (keeps its color, baked to vertex colors),
 shiny (glass and chrome: the mirror-like material), head / tail (lamp lenses that light up at
 night), siren_red / siren_blue (light bar halves that flash).
 """
 import bpy
 
-# name: (sRGB colour, metallic, roughness, role)
+# name: (sRGB color, metallic, roughness, role)
 PALETTE = {
     # vehicles
     # Paint is tinted per car in the game; red here so models read as cars in review.
@@ -159,8 +159,8 @@ PALETTE = {
     "pk_water":    ((0.16, 0.36, 0.44), 0.10, 0.08, "water"),
     "pk_spray":    ((0.80, 0.88, 0.92), 0.00, 0.10, "water"),
     "pk_soil":     ((0.22, 0.15, 0.10), 0.00, 1.00, "fixed"),
-    # grow gear (grow.py, docs/GROW.md): black moulded plastic, potting compost, a clamp lamp's
-    # spun-aluminium reflector, its spring clamp, and the bulb (lamp: lit by the client)
+    # grow gear (grow.py, docs/GROW.md): black molded plastic, potting compost, a clamp lamp's
+    # spun-aluminum reflector, its spring clamp, and the bulb (lamp: lit by the client)
     "grow_pot":    ((0.055, 0.055, 0.06), 0.00, 0.55, "fixed"),
     "grow_soil":   ((0.17, 0.12, 0.08), 0.00, 1.00, "fixed"),
     "grow_shade":  ((0.78, 0.79, 0.80), 0.80, 0.32, "fixed"),
@@ -171,7 +171,7 @@ PALETTE = {
     "pk_flower_y": ((0.93, 0.76, 0.20), 0.00, 0.80, "fixed"),
     "pk_flower_w": ((0.92, 0.90, 0.86), 0.00, 0.80, "fixed"),
     "pk_flower_p": ((0.56, 0.30, 0.66), 0.00, 0.80, "fixed"),
-    # town squares (square_pieces.py): weathered bronze, grey granite, a clock's enamel face and
+    # town squares (square_pieces.py): weathered bronze, gray granite, a clock's enamel face and
     # black hands, a bandstand's verdigris roof, cream-painted cast iron and its boards
     "sq_bronze":   ((0.24, 0.30, 0.24), 0.75, 0.45, "fixed"),
     "sq_granite":  ((0.56, 0.55, 0.53), 0.00, 0.75, "fixed"),
@@ -193,7 +193,7 @@ PALETTE = {
     "zoo_hay":     ((0.78, 0.65, 0.34), 0.00, 1.00, "fixed"),
     "zoo_rock":    ((0.52, 0.48, 0.43), 0.00, 0.95, "fixed"),
     "zoo_rock_dk": ((0.38, 0.35, 0.32), 0.00, 0.95, "fixed"),
-    # the zoo's stands (zoo_stands.py): each kind's awning colour, lemonade, a tiled toilet block
+    # the zoo's stands (zoo_stands.py): each kind's awning color, lemonade, a tiled restroom block
     "zs_red":      ((0.72, 0.16, 0.14), 0.00, 0.70, "fixed"),
     "zs_blue":     ((0.16, 0.40, 0.64), 0.00, 0.70, "fixed"),
     "zs_lemon":    ((0.96, 0.84, 0.30), 0.10, 0.20, "fixed"),
@@ -231,7 +231,7 @@ PALETTE = {
     "qy_rail":     ((0.16, 0.24, 0.22), 0.40, 0.50, "fixed"),
     "qy_bollard":  ((0.10, 0.10, 0.11), 0.30, 0.60, "fixed"),
     "qy_pile":     ((0.33, 0.25, 0.18), 0.00, 0.90, "fixed"),
-    # industrial kit (industrial.py): safety yellow, cabinet grey, buttons; the chain-link panel
+    # industrial kit (industrial.py): safety yellow, cabinet gray, buttons; the chain-link panel
     # (`chain`: the client cuts its diamonds out)
     "in_yellow":   ((0.88, 0.68, 0.08), 0.20, 0.50, "fixed"),
     "in_grey":     ((0.62, 0.63, 0.60), 0.30, 0.55, "fixed"),
@@ -239,8 +239,8 @@ PALETTE = {
     "in_red":      ((0.72, 0.12, 0.10), 0.00, 0.40, "fixed"),
     "in_wire":     ((0.42, 0.43, 0.43), 0.60, 0.50, "fixed"),
     "in_chain":    ((0.60, 0.62, 0.62), 0.60, 0.50, "chain"),
-    # the fishing harbour (harbour.py): weathered deck planks, tarred piles, weed at the waterline,
-    # rough concrete and rubble, the light's white and red; armour stone (coloured per stone)
+    # the fishing harbor (harbour.py): weathered deck planks, tarred piles, weed at the waterline,
+    # rough concrete and rubble, the light's white and red; armor stone (colored per stone)
     "hb_deck":     ((0.47, 0.41, 0.34), 0.00, 0.85, "fixed"),
     "hb_deck_dk":  ((0.42, 0.36, 0.30), 0.00, 0.88, "fixed"),
     "hb_deck_lt":  ((0.51, 0.46, 0.39), 0.00, 0.85, "fixed"),
@@ -253,7 +253,7 @@ PALETTE = {
     "hb_red":      ((0.68, 0.12, 0.10), 0.00, 0.50, "fixed"),
     "hb_door":     ((0.16, 0.26, 0.30), 0.10, 0.60, "fixed"),
     "hb_rock":     ((1.00, 1.00, 1.00), 0.00, 0.95, "fixed"),
-    # the fishing harbour's dressing (fishing.py): canopy sheeting and steelwork, the cannery's flue,
+    # the fishing harbor's dressing (fishing.py): canopy sheeting and steelwork, the cannery's flue,
     # pipework, the flag, picnic tables, nets and their floats, a fishing boat's paint
     "fs_sheet":    ((0.50, 0.55, 0.56), 0.40, 0.55, "fixed"),
     "fs_steel":    ((0.24, 0.33, 0.38), 0.30, 0.55, "fixed"),
@@ -285,7 +285,7 @@ PALETTE = {
     "fs_gull_tip": ((0.06, 0.06, 0.07), 0.00, 0.80, "fixed"),
     "fs_beak":     ((0.90, 0.72, 0.12), 0.00, 0.60, "fixed"),
     "fs_gull_leg": ((0.82, 0.58, 0.52), 0.00, 0.70, "fixed"),
-    # people's body forms (people.py): coloured per piece by the client
+    # people's body forms (people.py): colored per piece by the client
     "pp_form":     ((1.00, 1.00, 1.00), 0.00, 0.80, "fixed"),
     # weapons (names match the client's looks in render/weaponMesh.ts)
     "w_steel":    ((0.44, 0.46, 0.48), 0.80, 0.38, "steel"),

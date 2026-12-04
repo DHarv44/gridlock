@@ -49,7 +49,7 @@ export interface Resident {
   /** Years old (absent in hires made before families: treated as working age). */
   age?: number;
   role?: HouseRole;
-  /** A flatmate's own family name (the household's is the head's). */
+  /** A roommate's own family name (the household's is the head's). */
   surname?: string;
   /** What they do for a living, or their stage of life (packs PROFESSIONS id). */
   profession?: string;
@@ -123,7 +123,7 @@ export interface Census {
   year?: number;
 }
 
-/** Homes in a block of flats: one per RULES.flatArea of floor space, so a wide block holds more
+/** Homes in an apartment building: one per RULES.flatArea of floor space, so a wide block holds more
  *  than a narrow one of the same height. */
 function flatsOf(b: Building): number {
   const area = b.obb ? 4 * b.obb.hl * b.obb.hw : (b.rect.x1 - b.rect.x0) * (b.rect.y1 - b.rect.y0);
@@ -144,7 +144,7 @@ export function createCensus(city: City, seed: number): Census {
   for (const building of city.buildings) {
     const lot = city.lots[building.lot];
     const property = lot.property === undefined ? undefined : PROPERTIES[lot.property];
-    // (No one lives at the airport, world/airportLots.ts, nor in a harbour's premises: they're workplaces.)
+    // (No one lives at the airport, world/airportLots.ts, nor in a harbor's premises: they're workplaces.)
     const residential = property ? property.kind === 'home' : lot.service === undefined && lot.airport === undefined && lot.premises === undefined &&
       (building.kind === 'house' || (building.kind === 'block' && flatsIn(city.seed, lot.id)));
     const homes = residential ? (building.kind === 'house' ? 1 : flatsOf(building)) : 0;
