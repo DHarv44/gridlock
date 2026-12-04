@@ -417,7 +417,12 @@ export class WorldView {
     if (spec.movement === 'boat') {
       floatBoat(v.root, this.fx, spec, this.time + e.id * 1.7, dt, x, y, a, mine ? own!.vx : e.vx, mine ? own!.vy : e.vy, wreck);
     }
-    v.root.visible = e.id !== this.hiddenVehicle && this.shows(g.f);
+    // From above, a vehicle off the screen's edge (and its margin) isn't drawn or walked for its
+    // matrices at all, as with people (perf review); yours always is.
+    const sr = this.seenRect, edge = spec.length;
+    const seen = own?.vid === e.id || atEyeLevel() || (x > sr.x0 - edge && x < sr.x1 + edge && y > sr.y0 - edge && y < sr.y1 + edge);
+    v.root.visible = seen && e.id !== this.hiddenVehicle && this.shows(g.f);
+    v.root.matrixWorldAutoUpdate = seen;
     if (mat.dents) showDamage(v, spec, e.id, dents);
     if (spec.cargoDoors) showCargoDoors(v, spec, !!(flags & VF.doors), dt);
     if (cutaway && v.dents) {

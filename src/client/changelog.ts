@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 206, date: '2026-12-04', title: 'Faster frames, part three', items: [
+    'Buildings, street furniture, shop signs and gas stations no longer cost the game anything to keep in place each frame: they never move, so their positions are worked out once.',
+    'From above, vehicles off the edge of the screen are skipped, as people already were.',
+  ] },
   { id: 205, date: '2026-12-04', title: 'Your name, centre stage', items: [
     'On the title screen your character\'s name now stands in the middle of the city, between the menu and your figure, with the first name as big as the screen allows.',
     'Your record sits centred under it.',

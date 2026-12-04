@@ -11,6 +11,7 @@ import { installWays } from '../../shared/world/ways';
 import { RULES } from '../../shared/packs';
 import { addAtms } from './atms';
 import { CityMeshes } from './cityMeshes';
+import { frozen } from './freeze';
 import { GameTables } from './gameTables';
 import { GasStations } from './gasStations';
 import { Graffiti } from './graffiti';
@@ -45,18 +46,22 @@ export function buildCityScene(seed: number, canvas: HTMLCanvasElement): CitySce
   const map = new CityMap(city);
   const stage = new Stage(canvas);
   const scene = stage.scene;
-  const meshes = new CityMeshes(scene, city);
+  // What never moves is frozen out of the per-frame matrix walk (render/freeze.ts); trains,
+  // tumbleweeds, water and the rooms keep theirs.
+  const meshes = frozen(scene, () => new CityMeshes(scene, city));
   const built: CityScene = {
     seed, city, map, statics: new StaticWorld(city), stage, meshes,
     ground: new Ground(scene, map, stage.renderer),
     tumbleweeds: new Tumbleweeds(scene, map),
     railway: new RailwayView(scene, city, (x, y) => map.isWater(x, y)),
     water: new Water(scene, map),
-    storefronts: new Storefronts(scene, city),
-    gas: new GasStations(scene, city),
+    storefronts: frozen(scene, () => new Storefronts(scene, city)),
+    gas: frozen(scene, () => new GasStations(scene, city)),
     interiors: new Interiors(scene, city, new GameTables(scene, city)),
   };
-  addAtms(scene, atmsOf(city));
-  if (RULES.graffiti) new Graffiti(scene, city, meshes.graffitiSpots);
+  frozen(scene, () => {
+    addAtms(scene, atmsOf(city));
+    if (RULES.graffiti) new Graffiti(scene, city, meshes.graffitiSpots);
+  });
   return built;
 }
