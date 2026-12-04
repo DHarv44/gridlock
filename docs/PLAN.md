@@ -373,6 +373,41 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     animals and stands appear in the world for every player.
   Nouns (species, habitats, stands, prices) in the pack; the verbs (happiness, visitors, escapes) in
   the engine, so another universe could own a wildlife park or a circus menagerie.
+- **Weapon components and a gunsmith screen** (asked 2026-12-04). Guns are built from parts you can
+  swap, worked on in a full-screen weapon-modification view in the genre of the big military
+  shooters' gunsmith screens, but our own design and look:
+  - **Components.** A new item kind: parts that fit a weapon's slots (optic, muzzle, barrel,
+    underbarrel, magazine, stock, grip, laser/light, skin). Each weapon in the pack lists the slots it
+    has and which parts fit each. A part changes the gun's numbers (damage falloff, range, spread,
+    recoil, aim zoom, handling, magazine size, noise: a suppressor makes shots quieter to the police
+    and NPCs) with a trade-off, never a straight upgrade. Parts are items in the inventory grid
+    (section N), bought at the gun shop counter, looted, stolen from trunks, or sold on the black
+    market. Fitted parts stay on the gun; bought guns and parts are owned for good.
+  - **The screen.** Opened at a gun shop's workbench or your own place's (not anywhere in the street):
+    the gun turned side-on, large, in the middle on a dark backdrop; each slot a marker on the model,
+    picking one lists what you have that fits with the stat bars showing the change before you fit
+    it. Fitting or removing a part takes a moment. Pad and mouse both drive it; touch too.
+  - **Seen everywhere.** Fitted parts show on the weapon model in your hands, on your back and in the
+    hotbar picture; an optic sets the aim zoom (this replaces "Scopes decide the aim zoom" above).
+  Nouns (parts, slots, stat changes, prices) in each universe's pack (Redrock's are period: a longer
+  barrel, a scope on a rifle, no suppressors); the verbs (fitting, stats, the screen) in the engine.
+- **Automating the Swiftbox warehouse** (asked 2026-12-04; how you get to run it still to decide: a
+  job track at Swiftbox, or the warehouse as a property). A light factory-automation game, in the
+  genre of the conveyor-and-machines builders (Satisfactory and the like) but our own design and
+  look, played in the real Swiftbox depot warehouse:
+  - **The floor.** Inbound trucks back up to the dock doors and unload pallets. You lay belts,
+    splitters and merges on the warehouse floor's grid, and place machines: depalletisers, scanners,
+    sorters by route, packing and labelling stations, and van-loading chutes at the outbound doors.
+  - **The flow.** Parcels are real things moving along the belts, visible from the floor and the
+    mezzanine. Bottlenecks back up; a jam stops the line until someone clears it. Power and upkeep
+    cost money; faster belts and better machines are unlocked as the depot's throughput grows.
+  - **Goals.** Each shift has a parcel target and a deadline (the morning vans leave on time or the
+    routes run late). Hitting targets raises pay and unlocks kit; the depot's numbers feed the Swiftbox
+    story (the delivery routes, Act 1).
+  - **Seen in the city.** What you build is the warehouse every player walks into, and the parcels it
+    sorts are the ones in the vans and trucks outside (the trucks Benny teaches you to rob, too).
+  Nouns (machines, belts, parcel kinds, targets) in the pack; the verbs (belts, routing, jams,
+  throughput) in the engine.
 
 
 ## P. The AAA pass (asked 2026-12-02; the user approved every recommendation: "come up with a plan and execute until finished")

@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 219, date: '2026-12-04', title: 'Bridge parapets are solid', items: [
+    'The low concrete walls along the sides of the road bridges now stop you. Cars, bikes and people can no longer go straight through them into the river; boats still pass underneath.',
+  ] },
   { id: 218, date: '2026-12-04', title: 'Benny shoots too', items: [
     'In Gravity, Benny leans out of your passenger window with his pistol and puts rounds into the Swiftbox truck\'s back doors alongside you while you keep close behind it. He misses plenty, but his hits count.',
   ] },
