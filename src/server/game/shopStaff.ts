@@ -4,18 +4,26 @@ import { RULES, SERVICES, PROPERTIES, PEDS, pedIndex } from '../../shared/packs'
 import type { Interior, Spot } from '../../shared/world/interiors';
 import { footDestination, walkingTrip } from './ai/commute';
 import { canWork, scheduledLot, type Census, type Resident } from './census';
+import { PED_RADIUS } from '../../shared/sim/physics';
 import type { World } from './world';
 
 export interface ShopCounter {
   interior: Interior;
-  relief: Spot;
+  /** Where the next shift waits behind the counter; none where there's no room (reliefSpot). */
+  relief?: Spot;
   starts: readonly number[];
   staff: (Resident | undefined)[];
   nextHiring: number;
 }
 
-// A relief clerk waits on the staff side, clear of the person serving customers.
-function reliefSpot(w: World, spot: Spot): Spot {
+// A relief clerk waits on the staff side, clear of the person serving customers. Not where the aisle
+// behind the counter is one person wide (a diner's long counter): nobody gets past whoever's at the
+// till there, so he'd stand stuck behind them, and at the change of shift neither could get by the
+// other. There he waits in the shop like anyone else (residentPool.ts indoorPosition), and steps in
+// once the clerk he's relieving has come out.
+function reliefSpot(w: World, spot: Spot): Spot | undefined {
+  const back = spot.angle + Math.PI, pass = 2 * PED_RADIUS + 0.05;
+  if (w.statics.resolveCircle({ x: spot.x + pass * Math.cos(back), y: spot.y + pass * Math.sin(back) }, PED_RADIUS)) return;
   for (const turn of [Math.PI / 2, -Math.PI / 2, Math.PI, 0]) {
     const angle = spot.angle + turn;
     const at = { x: spot.x + 1.45 * Math.cos(angle), y: spot.y + 1.45 * Math.sin(angle), angle: spot.angle };
