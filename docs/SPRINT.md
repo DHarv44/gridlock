@@ -66,6 +66,8 @@ is planned, except to finish a step already in progress.
 - **Perf fixes 3 and 7** (hidden groups and door leaves; shaders compiled while joining) and
   **load-time fix L1** (compressed files).
 - **Talk to anyone, slice 2.**
+- **Reset a character's progress** (the user's ask; the user chose sprint 2): start over and keep
+  the name and look. Needs a short design first: what goes, and owned places in others' games.
 
 ## Impediments
 
