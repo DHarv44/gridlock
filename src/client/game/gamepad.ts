@@ -218,6 +218,9 @@ export class Pad {
   /** Buttons something on screen has taken for now (a ringing phone's D-pad, A and B): the game's
    *  actions don't see them, the sticks and triggers still drive. */
   readonly taken = new Set<number>();
+  /** Buttons kept until they're given back (build mode's X and B, game/build.ts): taken again on
+   *  every poll, which clears `taken`. */
+  readonly kept = new Set<number>();
 
   held(a: PadAction): boolean { const b = this.buttonFor(a); return !this.taken.has(b) && this.rawHeld(b); }
   pressed(a: PadAction): boolean { const b = this.buttonFor(a); return !this.taken.has(b) && this.rawPressed(b); }

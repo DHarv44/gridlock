@@ -222,6 +222,7 @@ export class Input {
     this.mergeTouch();
     this.navMode = navMode;
     pad.taken.clear();
+    for (const b of pad.kept) pad.taken.add(b);
     if (callMode && !navMode && pad.connected) {
       for (const [b, c] of NAV) {
         if (b === PAD.lb || b === PAD.rb) continue;
