@@ -43,7 +43,7 @@ The tester, QA/QC and the performance agent check that build, and it goes to mai
 | Splash follow-ups: no hang if the game chunk is gone after a deploy (feature/splash-followups) | Bug the splash work exposes on every deploy | Worker A | To do |
 | Swiftbox and compass must-fixes (feature/fixes-compass-orders) | QA must-fixes in today's features | Worker A | To do |
 | Offline seller keeps a sold property in their save? (feature/offline-sale-owned) | Possible progress bug | Worker B | Done: not a bug (rebuilt from econ.owners on join) |
-| Perf fix 1: saves off the game tick (perf/saves-off-tick) | The hourly stutter every player feels | Worker B | In progress |
+| Perf fix 1: saves off the game tick (perf/saves-off-tick) | The hourly stutter every player feels | Worker B | Built (a1210dea); tester (save, quit, restart), QA review and perf numbers in parallel |
 | Perf fix 4: street props tiled, lighter models (perf/street-props) | Frame rate | Artist | Signal heads culled with their poles (416b374). Over the draw limit alone (+70–100 draws), so it merges after draw-distance; objects limit to 14.5 K only if frame times hold. The night signal glow is a backlog idea |
 | Perf fix 2: eye-level draw distance (perf/draw-distance) | Frame rate, the biggest single gain; takes back #325's cost | Artist | QA PASS; artist fixing the raised-camera ring (3 small items); perf agent verifying with street props |
 | Perf guard checks (perf/tools) | Needed for the release-candidate pass | Performance | Done; front-load.ts port and temp-folder fix in progress |
