@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 170, date: '2026-12-04', title: 'Only the people you can see', items: [
+    'From above, people well off the edge of the screen are no longer drawn or posed each frame. Most of the town is off-screen at any moment, so busy streets run smoother.',
+  ] },
   { id: 169, date: '2026-12-04', title: 'Shut rooms cost nothing', items: [
     'The rooms of every building you are not in, and their tables, are now skipped entirely each frame instead of just being hidden.',
   ] },

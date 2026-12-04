@@ -135,10 +135,13 @@ export class WorldView {
 
   /** Lamp heads lit and their halos at eye level (lampLight.ts). */
   private lampLight: LampLight;
+  /** What the top-down camera sees, with a margin (camera.ts viewRect), this frame. */
+  private seenRect = { x0: -Infinity, y0: -Infinity, x1: Infinity, y1: Infinity };
 
   sync(store: EntityStore, dt: number, own: OwnState | null, tags: Map<number, PlayerTag>, night: number, view: { x0: number; y0: number; x1: number; y1: number }): void {
     this.time += dt;
     this.store = store;
+    this.seenRect = view;
     this.myF = own ? floorOf(own.x) : 0;
     this.skids.begin();
     // Vehicles first, so riders (peds sent with a vehicle and a seat) find the bike they sit on.
@@ -225,7 +228,7 @@ export class WorldView {
       this.peds.set(e.id, v);
       this.scene.add(v.root);
     }
-    if (this.ride(e, v, tags)) { pedShadowLod(v, false); return; }
+    if (this.ride(e, v, tags)) { pedShadowLod(v, false); v.root.matrixWorldAutoUpdate = true; return; }
     if (v.root.parent !== this.scene) {
       this.scene.add(v.root);
       v.root.scale.setScalar(1);
@@ -245,8 +248,12 @@ export class WorldView {
     // Up on a roof (out of a helicopter, or the roof door): at its height.
     const roof = isMe ? own!.alt : flags & PF.roof ? this.roofUnder(x, y) : 0;
     v.root.position.set(g.x, lift + (roof > 0.5 ? roof : heightAt(x, y)), g.y);
-    // Only your floor is drawn: people on another upper floor would float in mid-air.
-    v.root.visible = this.shows(g.f) && !(isMe && this.firstPerson);
+    // Only your floor is drawn: people on another upper floor would float in mid-air. From above,
+    // nobody off the screen's edge (and its margin, for shadows cast onto it) is drawn or posed into
+    // the world at all: most of the people in town are.
+    const seen = isMe || atEyeLevel() || (g.x > this.seenRect.x0 && g.x < this.seenRect.x1 && g.y > this.seenRect.y0 && g.y < this.seenRect.y1);
+    v.root.visible = seen && this.shows(g.f) && !(isMe && this.firstPerson);
+    v.root.matrixWorldAutoUpdate = seen;
     v.root.rotation.y = -a;
     setPedWeapon(v, d[7]);
     setPedGear(v, d[12] ?? (flags & PF.player ? 0 : npcWorn(d[10] || e.id, d[2])), PED_S);
