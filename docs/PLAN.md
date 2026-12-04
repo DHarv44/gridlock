@@ -281,6 +281,14 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   on I / the pad's touchpad, guns in it with equip slots, pockets + rig + backpack (docs/INVENTORY.md).
 - Not yet: items for Redrock and Dallas (their packs have none: guns only there).
 
+## Performance pass (asked 2026-12-04; last, once the roadmap is finished; all sessions together)
+- **Splash screen load time.** The user wants the splash (front) screen to come up quickly. Measure
+  cold and warm load to first interactive frame: bundle size and split, what the front loads
+  before it can draw (models, the character's 3D figure, fonts, audio, room lists, /api calls),
+  and lazy-load anything the menus don't need. Set a target and add a check that guards it.
+- Then the game itself: frame time in the busiest districts in each view, server tick cost with
+  6 players, memory, glb sizes and draw calls, snapshot size and bandwidth.
+
 ## O. Roadmap (asked 2026-12-02; to pick up next, in this order)
 
 - **NEXT FREE SESSION: a compass bar** (asked 2026-12-04). The user asked for a AAA-style tick-bar
