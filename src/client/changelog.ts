@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 225, date: '2026-12-04', title: 'Knocked-down posts lie flat', items: [
+    'A traffic light or street lamp knocked over now twists as it falls, so its arm lands flat on the road beside the pole. Before, an arm could end up buried in the road or sticking straight up out of it.',
+  ] },
   { id: 224, date: '2026-12-04', title: 'Tyre marks on the pavement', items: [
     'Skid marks now show wherever the tyres were, on the road or up on the raised pavement.',
     'A slide across the kerb leaves an unbroken streak, up the kerb and along the pavement.',
