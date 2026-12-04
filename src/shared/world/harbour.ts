@@ -114,6 +114,23 @@ export function boatyard(h: Harbour): { hulls: { t: number; d: number }[]; winch
 /** A hauled-out boat's footprint (m): its length, its beam with the props either side. */
 const HULL_L = 11, HULL_B = 4;
 
+/** What's stacked on a harbour's wharf, every few metres along it (`t`) a little back from its face
+ *  (`d`): fish boxes on pallets, or lobster pots (`pots`), turned a touch off square (`turn`, rad);
+ *  clear of the piers' roots, where the crews come and go, and of the bollards along the face. */
+export function wharfStacks(h: Harbour): { t: number; d: number; pots: boolean; turn: number }[] {
+  const across = h.shore === 'n' || h.shore === 's';
+  const piers = h.piers.map((p) => across ? (p.x0 + p.x1) / 2 : (p.y0 + p.y1) / 2);
+  const out: { t: number; d: number; pots: boolean; turn: number }[] = [];
+  let k = 0;
+  for (let t = h.a + MOLE_W + 6; t < h.b - HARD_L - 4; t += 7, k++) {
+    if (k % 3 === 2 || piers.some((p) => Math.abs(p - t) < 5)) continue;
+    out.push({ t, d: 6.2 + (k % 2) * 1.1, pots: k % 4 < 2, turn: ((k * 7) % 5 - 2) * 0.06 });
+  }
+  return out;
+}
+/** A stack's footprint (m), along the wharf and across it, and its height. */
+export const STACK = { l: 2.6, w: 1.1, h: 1.4 };
+
 /** Every deck a harbour lays over the water: dry ground to walk and drive on. */
 export function harbourDecks(city: City): Rect[] {
   return (city.harbours ?? []).flatMap((h) => [h.wharf, h.hard, h.slip, ...h.piers, ...h.mole]);
@@ -132,7 +149,7 @@ export function inHarbour(city: City, shore: Shore, t: number, pad = 0): boolean
 const ROCK = ['#7d7b76', '#8c8982', '#6e6c68', '#97938a', '#85827b'];
 
 /** The breakwater's rock armour along its seaward faces (turned boxes), the light at its end, the
- *  boatyard's hauled-out boats and winch (plain boxes): solid, kind 'harbour' (drawn by
+ *  boatyard's hauled-out boats and winch, the stacks on the wharf (plain boxes): solid, kind 'harbour' (drawn by
  *  render/harbourView.ts and render/harbourPremises.ts). */
 export function harbourObstacles(city: City, seed: number): Obstacle[] {
   const out: Obstacle[] = [];
@@ -161,6 +178,7 @@ export function harbourObstacles(city: City, seed: number): Obstacle[] {
     const y = boatyard(h);
     for (const b of y.hulls) box(b.t, b.d, HULL_B / 2, HULL_L / 2, 5);
     box(y.winch.t, y.winch.d, 0.9, 0.7, 1.4);
+    for (const s of wharfStacks(h)) box(s.t, s.d, STACK.l / 2, STACK.w / 2, STACK.h);
   }
   return out;
 }
