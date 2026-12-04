@@ -21,7 +21,8 @@ must-fix bugs QA/QC found in today's features.
 | Homeless camps, slices 1 and 3 (feature/homeless-camps-3) | Worker B | In test (queued) |
 | Talk to anyone, slice 1: meet anyone (feature/talk-to-anyone) | Worker A | In test (queued) |
 | Splash screen load time (feature/perf-splash) | Worker A | In progress |
-| Rent must-fixes: tenant's things kept; no rent while away (feature/rent-fixes) | Worker B | In QA + queued for test |
+| Rent must-fixes: tenant's things kept; no rent while away (feature/rent-fixes) | Worker B | Back to Worker B: QA must-fix (lease ends after 7 game days away) |
+| Keno nav wrap and lost mid-draw click (qa/keno-nav) | QA/QC | In progress (quick win) |
 | Performance deep dive (perf/baseline → docs/PERF-BASELINE.md) | Performance | In progress |
 | Smoke test of today's features on staging | Tester | In progress |
 | Game guide and lore expertise (docs/GAME-GUIDE.md) | Integrator | To do (after merges) |
