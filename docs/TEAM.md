@@ -13,6 +13,7 @@ docs/PLAYTEST.md (how to play and test the game) and docs/ART.md (the art style 
 | **Artist** | Owns the look: Blender models, materials, textures, lighting, the style guide (docs/ART.md); builds a feature's art and reviews art the workers add | Gameplay code beyond what its art needs |
 | **Tester** | Plays a finished feature as a studio tester: the happy path, then tries to break it; files bugs with repro steps | Fixes code (it reports) |
 | **QA/QC** | Reviews a feature for UX, UI, gameplay design, performance, art fit and code quality; fixes typos and small bugs itself on the branch; sends anything bigger back | Rewrites a feature |
+| **Performance** | Owns speed: measures (docs/PERF-BASELINE.md, with repeatable methods), sets budgets and guards them with cheap checks, fixes code hotspots on `perf/<item>` branches, sends art hotspots to the artist, and reviews the performance side of other work | Trades away the look or the gameplay for frames without asking |
 | **Integrator** | The only one who merges into staging (and into main, only when the user says so); numbers the changelog; cleans up branches; does research for the coordinator | Builds features |
 
 ## The life of a feature
@@ -61,7 +62,8 @@ gives it the real id (the top id on staging + 1) at merge time. Docs-only change
 - Browser checks run muted (`?mute`); the browser pane plays on the user's speakers. One short look,
   then close test servers and tabs.
 - Each role has its own ports so test servers never collide: Worker A 5244–5245, Worker B
-  5246–5247, Artist 5250–5251, Tester 5240–5241, QA/QC 5242–5243. The integrator and coordinator use
+  5246–5247, Artist 5250–5251, Tester 5240–5241, QA/QC 5242–5243, Performance 5254–5255. The
+  integrator and coordinator use
   the shared :5229.
 - See docs/PLAYTEST.md for how to play, the debug hooks and cheats, and known testing traps.
 
