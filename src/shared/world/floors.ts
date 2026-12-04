@@ -1,82 +1,105 @@
-// Upper floors of towers and apartment blocks (world/levels.ts puts floor f at x + f * LEVEL_BAND).
-// Each floor fills the walk-in room's footprint: a closed shell, the lift (elevator or stairs) at the
-// back in the middle, a corridor from it toward the front, and offices or flats either side of it,
-// each with a doorway onto the corridor. Built in the room's local frame (`a` across, `d` in from the
-// front) and handed back as rects through `rect`, already lifted onto the floor.
+// Upper floors (world/levels.ts puts floor f at x + f * LEVEL_BAND). Every floor of a building is
+// laid out round the same core: the stairwell (world/stairs.ts), an elevator in front of it in a
+// tall building, and a corridor alongside them from the front wall to the back. Rooms open off the
+// corridor on both sides, each with a doorway onto it: offices, flats, a business's stores, wards
+// or a house's bedrooms (world/storeyRooms.ts furnishes them by use). Each floor fills its own plate
+// (world/plates.ts), so a tower's floors step in where its shaft does. Built in the room's local
+// frame (`a` across, `d` in from the front) and handed back as rects through `rect`, lifted onto the
+// floor.
 import type { Rect } from '../math';
-import type { InteriorLayout } from '../packs';
 import type { Box, Prop, PropKind, Spot } from './interiors';
-import { FLOOR_H, MAX_FLOORS, onFloor } from './levels';
+import { onFloor } from './levels';
+import type { Plate } from './plates';
+import { LIFT_D, LIFT_W, LIFT_WAIT } from './roofStairs';
 import { type StairPlan, type Stairwell, stairwell } from './stairs';
+import { furnishUnit, type StoreyUse, unitLength } from './storeyRooms';
 
-/** `lift`: the elevator, or in an apartment block with a stairwell, its landing. `doors`: in the
- *  corridor in front of each office's or flat's doorway, facing it (a delivery's drop). */
-export interface UpperFloor { f: number; rect: Rect; walls: Box[]; props: Prop[]; lift: Spot; doors: Spot[]; stairs?: Stairwell }
+export type { StoreyUse } from './storeyRooms';
 
-const T = 0.3, WALL_H = 2.8, DOOR = 1.1, UNIT = 4.8;
-/** The corridor's width (the stairwell stands against its left wall, world/stairs.ts). */
+/** `lift`: where you come out by the elevator, or (no elevator) the stairwell's landing. `doors`: in
+ *  the corridor in front of each room's doorway, facing it (a delivery's drop). `use`: what its
+ *  rooms are. */
+export interface UpperFloor { f: number; use: StoreyUse; rect: Rect; walls: Box[]; props: Prop[]; lift: Spot; doors: Spot[]; stairs?: Stairwell }
+
+const T = 0.3, WALL_H = 2.8, DOOR = 1.0;
+/** The corridor's width. */
 export const CORR = 2.2;
+/** Narrower than this, the strip beside the corridor stays open floor. */
+const MIN_ROOM = 2.2;
 
-/** How many floors above the lobby a building of height h gets. */
-export const floorsFor = (h: number): number => Math.max(1, Math.min(MAX_FLOORS, Math.floor(h / FLOOR_H) - 1));
+/** What a building's floors are: its plates (index f - 1), each floor's use, its stairwell's plan,
+ *  whether it has an elevator, and whether its top floor is a house's (no stairs on up). */
+export interface FloorsPlan { plates: Plate[]; uses: StoreyUse[]; stairs: StairPlan; lift: boolean; cap: boolean }
+
+/** The corridor beside a stairwell, on its door's side (across, from c0 to c1). */
+export function corridorOf(s: StairPlan): [number, number] {
+  return s.door > 0 ? [s.a1 + T, s.a1 + T + CORR] : [s.a0 - T - CORR, s.a0 - T];
+}
 
 export function upperFloors(
-  layout: InteriorLayout, n: number, ia0: number, ia1: number, d0: number, iD: number,
+  plan: FloorsPlan,
   rect: (a0: number, a1: number, d0: number, d1: number) => Rect,
-  point: (a: number, d: number) => { x: number; y: number }, face: number,
-  stairs: StairPlan | null = null, inward = face,
+  point: (a: number, d: number) => { x: number; y: number }, face: number, inward: number,
 ): UpperFloor[] {
-  const out: UpperFloor[] = [];
-  const am = (ia0 + ia1) / 2, c0 = am - CORR / 2, c1 = am + CORR / 2;
-  const liftD = iD - 1.8;
-  const tower = layout === 'tower';
-  for (let f = 1; f <= n; f++) {
+  const out: UpperFloor[] = [], n = plan.plates.length, s = plan.stairs;
+  const am = (s.a0 + s.a1) / 2, liftE = s.d0 - T, waitD = liftE - LIFT_D - 0.9;
+  plan.plates.forEach((P, idx) => {
+    const f = idx + 1, use = plan.uses[idx];
     const lift = (r: Rect): Rect => { const a = onFloor(r.x0, r.y0, f), b = onFloor(r.x1, r.y1, f); return { x0: a.x, y0: a.y, x1: b.x, y1: b.y }; };
     const walls: Box[] = [], props: Prop[] = [], doors: Spot[] = [];
-    const wall = (a0: number, a1: number, e0: number, e1: number, h = WALL_H) => { if (a1 - a0 > 0.05 && e1 - e0 > 0.05) walls.push({ rect: lift(rect(a0, a1, e0, e1)), h }); };
-    const prop = (kind: PropKind, a0: number, a1: number, e0: number, e1: number, h: number) => props.push({ kind, rect: lift(rect(a0, a1, e0, e1)), h });
+    const wall = (a0: number, a1: number, e0: number, e1: number, h = WALL_H) => { if (a1 - a0 > 0.05 && e1 - e0 > 0.05) walls.push({ rect: lift(rect(Math.min(a0, a1), Math.max(a0, a1), Math.min(e0, e1), Math.max(e0, e1))), h }); };
+    const prop = (kind: PropKind, a0: number, a1: number, e0: number, e1: number, h: number) => props.push({ kind, rect: lift(rect(Math.min(a0, a1), Math.max(a0, a1), Math.min(e0, e1), Math.max(e0, e1))), h });
     const on = (a: number, d: number) => { const p = point(a, d); return onFloor(p.x, p.y, f); };
-    // Closed shell round the floor.
-    wall(ia0 - T, ia1 + T, d0 - T, d0);
-    wall(ia0 - T, ia1 + T, iD, iD + T);
-    wall(ia0 - T, ia0, d0, iD);
-    wall(ia1, ia1 + T, d0, iD);
-    // The lift at the back of the corridor (an elevator, or a block's stairs when it has no stairwell).
-    if (tower || !stairs) prop(tower ? 'lift' : 'stairs', am - 1.0, am + 1.0, iD - 1.0, iD, tower ? 2.6 : 0.05);
-    // The stairwell beside it, the units on that side stopping short of it.
-    const well = stairs ? stairwell(stairs, f, n, (a0, a1, e0, e1) => lift(rect(a0, a1, e0, e1)), on, inward, wall, prop) : undefined;
-    // Closing off the strip between the stairwell and the outer wall, behind that side's units.
-    if (stairs) { if (stairs.door > 0) wall(ia0, stairs.a0 - T, stairs.d0 - T, stairs.d0); else wall(stairs.a1 + T, ia1, stairs.d0 - T, stairs.d0); }
-    const stairSpine = stairs ? (stairs.door > 0 ? c0 : c1) : null;
-    // Offices / flats either side of the corridor, when there's room for them.
-    for (const [s0, s1, spine] of [[ia0, c0, c0], [c1, ia1, c1]] as const) {
-      if (s1 - s0 < 3) continue;
-      const units: [number, number][] = [];
-      const back = stairs && spine === stairSpine ? stairs.d0 - T : iD;
-      for (let e = d0; e < back - 0.5; e += UNIT) units.push([e, Math.min(back, e + UNIT)]);
-      units.forEach(([e0, e1], k) => {
-        // The corridor-side wall with a doorway in the middle of the unit.
-        const dm = (e0 + e1) / 2;
-        const ws = spine === c0 ? [c0 - T, c0] : [c1, c1 + T];
-        wall(ws[0], ws[1], e0, dm - DOOR / 2);
-        wall(ws[0], ws[1], dm + DOOR / 2, e1);
-        const out = on(spine === c0 ? c0 + 0.6 : c1 - 0.6, dm), inside = on(spine === c0 ? c0 - 1 : c1 + 1, dm);
-        // (Not one whose doorway is up beside the lift at the back of the corridor: no room to stand.)
-        if (!(tower || !stairs) || dm < liftD - 0.2) doors.push({ x: out.x, y: out.y, angle: Math.atan2(inside.y - out.y, inside.x - out.x) });
-        if (k > 0) wall(s0, s1, e0 - T / 2, e0 + T / 2);
-        // Furniture against the outer wall.
-        const outer = spine === c0 ? s0 : s1, inward = spine === c0 ? 1 : -1;
-        const x0 = outer + inward * 0.3, x1 = outer + inward * 2.2;
-        if (layout === 'tower') prop('desk', Math.min(x0, x1), Math.max(x0, x1), dm - 0.8, dm + 0.8, 0.8);
-        else {
-          prop('bed', Math.min(x0, x1), Math.max(x0, x1), e0 + 0.4, e0 + 2.0, 0.55);
-          if (e1 - e0 > 3.6) prop('booth', Math.min(x0, x1), Math.max(x0, x1), e1 - 1.4, e1 - 0.4, 0.8);
-        }
-      });
+    // The shell round the plate.
+    wall(P.a0 - T, P.a1 + T, P.d0 - T, P.d0);
+    wall(P.a0 - T, P.a1 + T, P.d1, P.d1 + T);
+    wall(P.a0 - T, P.a0, P.d0, P.d1);
+    wall(P.a1, P.a1 + T, P.d0, P.d1);
+    // The core: the stairwell (its own back wall where the plate runs on behind it), the elevator.
+    if (s.d1 < P.d1 - 0.01) wall(s.a0 - T, s.a1 + T, s.d1, s.d1 + T);
+    const well = stairwell(s, f, n, (a0, a1, e0, e1) => lift(rect(a0, a1, e0, e1)), on, inward, wall, prop, plan.cap);
+    if (plan.lift) prop('lift', am - LIFT_W / 2, am + LIFT_W / 2, liftE - LIFT_D, liftE, WALL_H);
+    // The corridor beside the core, front to back; the rooms either side of it.
+    const [c0, c1] = corridorOf(s).map((c) => Math.max(P.a0, Math.min(P.a1, c))) as [number, number];
+    const left = s.door > 0;
+    const coreFront = plan.lift ? liftE - LIFT_D - LIFT_WAIT : s.d0 - T;
+    // Stairwell side: in front of the core, and behind it where the plate's deeper.
+    const sideA: [number, number] = left ? [P.a0, c0 - T] : [c1 + T, P.a1];
+    const sideB: [number, number] = left ? [c1 + T, P.a1] : [P.a0, c0 - T];
+    const zones: { s: [number, number]; e: [number, number] }[] = [
+      { s: sideA, e: [P.d0, coreFront] },
+      { s: sideA, e: [s.d1 + T, P.d1] },
+      { s: sideB, e: [P.d0, P.d1] },
+    ];
+    // The strip between the stairwell and the outer wall (when there is one) is closed off.
+    const outerA = left ? P.a0 : P.a1, wellOuter = left ? s.a0 - T : s.a1 + T;
+    if (Math.abs(wellOuter - outerA) > 0.05) wall(outerA, wellOuter, s.d0 - T, s.d0);
+    let k = 0;
+    for (const z of zones) {
+      const [s0, s1] = z.s, [e0, e1] = z.e;
+      if (s1 - s0 < MIN_ROOM || e1 - e0 < 2.4) continue;
+      // Which side the corridor's on, and the wall along it.
+      const corr = (left ? z.s === sideB : z.s === sideA) ? s0 : s1, outer = corr === s0 ? s1 : s0;
+      const ws: [number, number] = corr === s0 ? [s0 - T, s0] : [s1, s1 + T];
+      // Closing the zone off at its ends where they're not the shell.
+      if (e0 > P.d0 + 0.01) wall(s0, s1, e0 - T, e0);
+      if (e1 < P.d1 - 0.01) wall(s0, s1, e1, e1 + T);
+      const len = unitLength(use, Math.abs(outer - corr));
+      const count = Math.max(1, Math.round((e1 - e0) / len)), step = (e1 - e0) / count;
+      for (let u = 0; u < count; u++) {
+        const u0 = e0 + u * step, u1 = u0 + step, dm = (u0 + u1) / 2;
+        wall(ws[0], ws[1], u0, dm - DOOR / 2);
+        wall(ws[0], ws[1], dm + DOOR / 2, u1);
+        if (u > 0) wall(s0, s1, u0 - T / 2, u0 + T / 2);
+        const dir = Math.sign(outer - corr);
+        const outside = on(corr - dir * 0.6, dm), inside = on(corr + dir * 0.6, dm);
+        doors.push({ x: outside.x, y: outside.y, angle: Math.atan2(inside.y - outside.y, inside.x - outside.x) });
+        furnishUnit(use, { corr, outer, u0, u1, door: dm, k: k++, f, n, wall, prop });
+      }
     }
-    const at = on(am, liftD);
-    const stop = tower || !well ? { x: at.x, y: at.y, angle: face } : well.landing;
-    out.push({ f, rect: lift(rect(ia0, ia1, d0, iD)), walls, props, lift: stop, doors, ...(well ? { stairs: well } : {}) });
-  }
+    const at = on(am, waitD);
+    const stop = plan.lift ? { x: at.x, y: at.y, angle: face } : well.landing;
+    out.push({ f, use, rect: lift(rect(P.a0, P.a1, P.d0, P.d1)), walls, props, lift: stop, doors, stairs: well });
+  });
   return out;
 }

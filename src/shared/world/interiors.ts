@@ -8,9 +8,11 @@ import type { PostPose } from '../packs/types';
 import { type Building, DIR_VEC, Dir, type Lot, type Place } from './cityTypes';
 import { plainLayout } from './buildingUse';
 import { furnish, GENERIC, type GenericLayout } from './genericInteriors';
-import { CORR, floorsFor, type UpperFloor, upperFloors } from './floors';
+import { CORR, type UpperFloor } from './floors';
 import { type Stairwell, stairPlan, stairwell } from './stairs';
-import { addRoofStair, hasRoofStair, ROOF_STAIR, roofStairLeft } from './roofStairs';
+import { hasRoofStair, LIFT_D, LIFT_WAIT, ROOF_STAIR, roofStairLeft } from './roofStairs';
+import { corePlate } from './plates';
+import { addStoreys, buildFloors, liftFor, storeyPlates } from './storeys';
 import { barRoom } from './barLayout';
 import { clubRoom } from './clubLayout';
 import { dinerRoom } from './dinerLayout';
@@ -104,17 +106,18 @@ function frame(lot: Lot) {
   return { along, W, D, rect, point, inward, b };
 }
 
-/** A walk-in ground floor, with stairs to the roof when the building's tall enough (world/roofStairs.ts). */
-function build(place: Place, property: boolean, building: number, lot: Lot, layout: InteriorLayout): Interior | null {
-  const i = buildRoom(place, property, building, lot, layout);
-  if (i && !INTERIOR_PLANS[layout]) {
+/** A walk-in ground floor, with its storeys above it when the building has them, or stairs to the
+ *  roof (world/storeys.ts). */
+function build(place: Place, property: boolean, building: number, lot: Lot, layout: InteriorLayout, seed: number): Interior | null {
+  const i = buildRoom(place, property, building, lot, layout, seed);
+  if (i && !INTERIOR_PLANS[layout] && !i.stairs && !i.floors.length) {
     const F = frame(lot);
-    addRoofStair(i, lot.building!, F, F.along ? place.x - F.b.x0 : place.y - F.b.y0);
+    addStoreys(i, lot.building!, building, seed, F, F.along ? place.x - F.b.x0 : place.y - F.b.y0);
   }
   return i;
 }
 
-function buildRoom(place: Place, property: boolean, building: number, lot: Lot, layout: InteriorLayout): Interior | null {
+function buildRoom(place: Place, property: boolean, building: number, lot: Lot, layout: InteriorLayout, seed: number): Interior | null {
   const F = frame(lot);
   const plan = INTERIOR_PLANS[layout], generic = GENERIC.has(layout);
   if (F.W < (generic ? 6 : 7) || F.D < (generic ? 5 : 6) || (plan && (F.W < plan.w || F.D < plan.d))) return null;
@@ -171,15 +174,22 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
   }
   const at = (a: number, d: number, face: number): Spot => ({ ...F.point(a, d), angle: face });
   if (layout === 'tower' || layout === 'apartments') {
-    // A lobby: the reception desk (towers) or mailboxes (apartments), the elevator bank at the back
-    // in the middle (towers), a stairwell beside it (world/stairs.ts), and the floors above
+    // A lobby: the reception desk (towers) or mailboxes (apartments), the stairwell at the back of the
+    // part every floor shares (world/plates.ts), left of the corridor up the middle, the elevator
+    // in front of it (towers, and any block of five storeys or more), and the floors above
     // (world/floors.ts). A block too small for a stairwell keeps its stairs as a floor menu.
     const am = (ia0 + ia1) / 2;
     const tower = layout === 'tower';
-    const n = floorsFor(h);
-    const plan = stairPlan(ia0, ia1, iD, am - CORR / 2, am + CORR / 2);
+    const plates = storeyPlates(lot.building!, building, seed, F.point), core = corePlate(plates);
+    const cm = core ? (core.a0 + core.a1) / 2 : am;
+    const plan = stairPlan(core?.a0 ?? ia0, core?.a1 ?? ia1, core?.d1 ?? iD, cm - CORR / 2, cm + CORR / 2);
+    const n = plan ? plates.length : 0;
     const stairs = plan ? stairwell(plan, 0, n, F.rect, F.point, F.inward, (s0, s1, e0, e1, wh) => wall(s0, s1, e0, e1, wh), prop) : undefined;
-    if (tower || !stairs) prop(tower ? 'lift' : 'stairs', am - 1.0, am + 1.0, iD - 1.0, iD, tower ? WALL_H : 0.05);
+    if (plan && plan.d1 < iD - 0.01) wall(plan.a0 - T, plan.a1 + T, plan.d1, plan.d1 + T, WALL_H);
+    const sm = plan ? (plan.a0 + plan.a1) / 2 : am, liftE = plan ? plan.d0 - T : iD;
+    const lift = !!plan && n > 0 && (tower || liftFor(lot.building!, plates)) && liftE - LIFT_D - LIFT_WAIT >= 4.8;
+    if (lift) prop('lift', sm - 1.0, sm + 1.0, liftE - LIFT_D, liftE, WALL_H);
+    if (!stairs) prop(tower ? 'lift' : 'stairs', am - 1.0, am + 1.0, iD - 1.0, iD, tower ? WALL_H : 0.05);
     // The mailboxes go on the wall the stairwell isn't against.
     const boxesRight = !!plan && plan.door > 0 && plan.d0 - T < 4.4;
     let counter: Spot, clerk: Spot;
@@ -193,14 +203,16 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
       else { prop('shelf', ia0, ia0 + 0.4, 2, 4, 1.6); counter = at(ia0 + 1.2, 3, F.inward - Math.PI / 2); }
       clerk = counter;
     }
-    return {
+    const i: Interior = {
       place, property, building, layout, room: F.rect(ia0, ia1, T, iD), wallH: WALL_H, walls, props, counter, clerk,
       clerkArch: tower ? RULES.clerk : '', guards: [],
-      lift: tower || !stairs ? at(am, iD - 1.8, front) : stairs.landing,
-      floors: upperFloors(layout, n, ia0, ia1, T, iD, F.rect, F.point, front, plan, F.inward),
-      ...(tower || !stairs ? { elevator: true } : {}),
+      lift: lift ? at(sm, liftE - LIFT_D - 0.9, front) : stairs ? stairs.landing : at(am, iD - 1.8, front),
+      floors: [],
+      ...(lift || !stairs ? { elevator: true } : {}),
       ...(stairs ? { stairs } : {}),
     };
+    if (plan && n) buildFloors(i, lot.building!, plates, plan, lift, F);
+    return i;
   }
   if (layout === 'showroom') {
     // A car dealer's: the sales floor out front, the sales office walled off at the back right (its
@@ -279,7 +291,7 @@ export function interiorsOf(city: { seed: number; lots: Lot[]; buildings: Buildi
   const add = (place: Place, property: boolean, layout: InteriorLayout | undefined) => {
     const lot = city.lots[place.lot];
     if (!layout || !lot?.building || lot.front < 0) return;
-    const i = build(place, property, bIndex.get(lot.id) ?? -1, lot, layout);
+    const i = build(place, property, bIndex.get(lot.id) ?? -1, lot, layout, city.seed);
     if (i && i.building >= 0) out.push(i);
   };
   for (const s of city.services) add(s, false, SERVICES[s.spec].interior);
@@ -293,7 +305,7 @@ export function interiorsOf(city: { seed: number; lots: Lot[]; buildings: Buildi
     const [dx, dy] = DIR_VEC[lot.front], r = b.rect;
     const x = dx > 0 ? r.x1 : dx < 0 ? r.x0 : (r.x0 + r.x1) / 2, y = dy > 0 ? r.y1 : dy < 0 ? r.y0 : (r.y0 + r.y1) / 2;
     const door: Place = { id: -1, lot: lot.id, verb: 'building', spec: -1, x: x + dx * 0.9, y: y + dy * 0.9, name: '' };
-    const i = build(door, false, bi, lot, layout);
+    const i = build(door, false, bi, lot, layout, city.seed);
     if (i) out.push(i);
   });
   return out;

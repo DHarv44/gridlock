@@ -6,8 +6,9 @@ import { MAP_SIZE } from './cityTypes';
 
 export const LEVEL_BAND = 2560;
 export const FLOOR_H = 3.2;
-/** Most floors above the lobby a building gets (the collision grid is sized for them). */
-export const MAX_FLOORS = 5;
+/** Most floors above the lobby a building gets (the collision grid is sized for them): the tallest
+ *  towers are nine storeys. */
+export const MAX_FLOORS = 8;
 /** After the floors come the strips raised ways live on (an elevated railway: world/wayTypes.ts),
  *  one per way. */
 export const WAY0 = MAX_FLOORS + 1;

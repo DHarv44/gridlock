@@ -23,6 +23,8 @@ export interface Stairwell {
   down: Rect | null;
   /** The top floor: the flight up comes out on the roof. */
   roof: boolean;
+  /** A house's top floor: no flight up, the stair's opening railed off (no roof door). */
+  capped?: boolean;
   /** Where you come out arriving from another floor by the lift spot (AI, world/floors.ts). */
   landing: Spot;
   /** Out through the door, onto the corridor (a unit vector). */
@@ -83,11 +85,13 @@ const unit = (a: { x: number; y: number }, b: { x: number; y: number }) => { con
 
 /** Builds floor f's stairwell (n = the floors above the lobby): its walls and fittings through
  *  `wall` / `prop` (local frame), and the stairwell itself through `rect` / `point` (already on
- *  that floor's strip). The treads are drawn from `flight` (render/stairFlights.ts). */
+ *  that floor's strip). The treads are drawn from `flight` (render/stairFlights.ts). `cap`: the
+ *  top floor has no way on up (a house), its stair opening railed off. */
 export function stairwell(
   s: StairPlan, f: number, n: number, rect: Local, point: At, face: number,
   wall: (a0: number, a1: number, d0: number, d1: number, h: number) => void,
   prop: (kind: PropKind, a0: number, a1: number, d0: number, d1: number, h: number) => void,
+  cap = false,
 ): Stairwell {
   const { a0, a1, d0, d1 } = s, am = (a0 + a1) / 2, f0 = d0 + LANDING, dm = d1 - HALF;
   // Stairs to the roof from a ground floor alone have no turn: the flight up ends at the roof door.
@@ -107,6 +111,10 @@ export function stairwell(
   const [w0, w1]: [number, number] = s.door > 0 ? [am + RAIL, a1] : [a0, am - RAIL];
   // The lobby has nothing below: the space under the flight to the first floor is closed off.
   if (f === 0) prop('rail', w0, w1, f0, turn ? dm : d1, 1.2);
+  // A house's top floor: a balustrade along the opening where a flight up would be (the half-landing
+  // behind it is where the flight down turns, so it's left open).
+  const capped = cap && f === n && f > 0;
+  if (capped) prop('rail', u0, u1, f0, dm, 1.0);
   const land = point(am, d0 + 0.8), toward = point(am + s.door, d0 + 0.8);
   const back = point(am, d1), foot = point(am, f0);
   const d = unit(land, back);
@@ -118,6 +126,7 @@ export function stairwell(
     up: rect(u0, u1, dm, d1),
     down: f > 0 ? rect(w0, w1, dm, d1) : null,
     roof: f === n,
+    ...(capped ? { capped } : {}),
     landing: { x: land.x, y: land.y, angle: face },
     flight: {
       foot, dir: unit(foot, back), across: unit(point((u0 + u1) / 2, f0), point((w0 + w1) / 2, f0)), mid: point(am, dm),

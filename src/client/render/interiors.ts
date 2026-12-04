@@ -25,6 +25,7 @@ import type { ParticleLayer } from './particles';
 import { StairShade } from './stairShade';
 import { StairSigns } from './stairSigns';
 import { holed, StairFlights } from './stairFlights';
+import { floorCeiling, windowedShell } from './floorShell';
 
 const MODERN_FLOOR: Record<Interior['layout'], string> = {
   shop: '#d9d4c7', kiosk: '#d6d2c6', showroom: '#e4e6e8', diner: '#e3d7c0', club: '#2b2531', saloon: '#6a4a30', warehouse: '#8f8d86', bank: '#cfc6b4', precinct: '#a9aeb3',
@@ -249,6 +250,8 @@ export class Interiors {
     const key = i ? `${i.building}:${f}` : '';
     if ((this.floor?.key ?? '') === key) return;
     if (this.floor) {
+      const gone = this.floor.group;
+      this.ceilings = this.ceilings.filter((c) => c.parent !== gone);
       this.scene.remove(this.floor.group);
       this.floor.group.traverse((o) => { if (o instanceof THREE.Mesh) (o.material as THREE.Material).dispose(); });
       this.floor = null;
@@ -266,8 +269,14 @@ export class Interiors {
     const g0 = groundOf(fl.rect.x0, fl.rect.y0), g1 = groundOf(fl.rect.x1, fl.rect.y1);
     for (const r of holed({ x0: g0.x, y0: g0.y, x1: g1.x, y1: g1.y }, fl.stairs)) group.add(floorSlab(i.layout, r, base - 0.25, 0.3, floorOf(i)));
     const cap = shaded(wallOf(i), CAP_SHADE);
-    for (const w of fl.walls) { add(w.rect, 0, w.h, wallOf(i)); add(w.rect, w.h, 0.04, cap); }
-    const whole = stockRoom(i.layout === 'apartments' ? 'flats' : 'office', fl.rect, fl.props, add);
+    // The outer walls with the facade's windows through them, and a ceiling at eye level (render/floorShell.ts).
+    const outer = windowedShell(this.city, i, fl, add, group, wallOf(i), cap);
+    for (const w of fl.walls) if (!outer.has(w)) { add(w.rect, 0, w.h, wallOf(i)); add(w.rect, w.h, 0.04, cap); }
+    const ceiling = floorCeiling(fl, shaded(wallOf(i), 0.97));
+    ceiling.visible = this.eyes;
+    group.add(ceiling);
+    this.ceilings.push(ceiling);
+    const whole = stockRoom(fl.use === 'flats' || fl.use === 'house' ? 'flats' : fl.use === 'storeroom' ? 'warehouse' : 'office', fl.rect, fl.props, add);
     for (const p of fl.props) if (!whole.has(p)) for (const q of furnitureParts(p, fl.rect)) add(q.r, q.y, Math.max(0.05, q.h), shaded(PROP[p.kind], q.shade));
     box.build(group);
     this.scene.add(group);

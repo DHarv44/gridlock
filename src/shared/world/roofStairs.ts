@@ -1,17 +1,21 @@
-// Stairs to the roof in every building two storeys or more that isn't a house: a stairwell in a
-// back corner of the ground floor (away from the door, and off the bar side of a bar), its flight up
-// coming out at a door on the roof (world/roofDoors.ts). Towers and apartment blocks have their own,
-// floor by floor (world/stairs.ts); hand-laid rooms (INTERIOR_PLANS) keep their plans. Whatever stood
-// where the stairs go is cleared; partitions through it are cut back to it.
+// The stairs up in every building two storeys or more: a stairwell in a back corner of the ground
+// floor (away from the door, and off the bar side of a bar), up through every floor the building
+// has (world/storeys.ts) and out at a door on the roof (world/roofDoors.ts); a house's stop at its
+// top floor. A tall one has an elevator in front of its stairs. Standing in the part of the ground
+// floor every floor above shares (a tower's shaft, the taller half of a block), so it climbs
+// straight up through them all. Towers and apartment blocks keep their own core in the middle
+// (world/interiors.ts). Whatever stood where the stairs go is cleared; partitions through it are cut
+// back to it.
 import type { Rect } from '../math';
 import type { Building } from './cityTypes';
 import type { Interior, PropKind, Spot } from './interiors';
 import { FLOOR_H } from './levels';
+import type { Plate } from './plates';
 import { type StairPlan, stairwell } from './stairs';
 
-const T = 0.3, SW = 2.4, SD = 4.4;
-/** Room to stand at the stairwell's door (m, out from it and along it). */
-const CLEAR = 1.6, CLEAR_D = 1.8;
+const T = 0.3, SW = 2.4, SD = 4.4, WALL_H = 2.8;
+/** Room to stand at the stairwell's door (m, out from it and along it), and in front of it. */
+const CLEAR = 1.6, CLEAR_D = 1.8, APPROACH = 0.9;
 /** The shell's walls come first in an interior's list: the front (two, either side of the door),
  *  the sides and the back. */
 const SHELL = 5;
@@ -46,23 +50,35 @@ export const ROOF_STAIR = { w: SW + T + CLEAR, d: SD + T };
 export const roofStairLeft = (layout: Interior['layout'], doorA: number, ia0: number, ia1: number): boolean =>
   layout === 'club' || layout === 'saloon' || layout === 'barroom' || doorA > (ia0 + ia1) / 2;
 
-/** Gives interior i (on building b, door `doorA` across its frontage) stairs to the roof. */
-export function addRoofStair(i: Interior, b: Building, F: Frame, doorA: number): void {
-  if (i.stairs || i.floors.length || !hasRoofStair(b)) return;
-  const ia0 = T, ia1 = F.W - T, iD = F.D - T, d0 = iD - SD;
-  if (ia1 - ia0 < SW + CLEAR + 1 || d0 - T < CLEAR_D + 0.6) return;
+/** The core going up: `n` floors above (0: stairs to the roof alone), inside `core` (the plate every
+ *  floor shares, world/plates.ts; the whole room when absent), an elevator in front of the stairs
+ *  when `lift`, and no roof door over a house (`cap`). */
+export interface CoreWish { n: number; core?: Plate | null; lift?: boolean; cap?: boolean }
+/** The elevator's car (m, across and deep) and room to wait in front of it. */
+export const LIFT_W = 2.0, LIFT_D = 1.5, LIFT_WAIT = 1.8;
+
+/** Gives interior i (on building b, door `doorA` across its frontage) stairs to the roof, or a core
+ *  up through its floors: the stairwell's plan, or null when there's no room for one. */
+export function addRoofStair(i: Interior, b: Building, F: Frame, doorA: number, wish: CoreWish = { n: 0 }): StairPlan | null {
+  if (i.stairs || i.floors.length || (!wish.n && !hasRoofStair(b))) return null;
+  const c = wish.core;
+  const ia0 = Math.max(T, c?.a0 ?? T), ia1 = Math.min(F.W - T, c?.a1 ?? F.W - T), iD = Math.min(F.D - T, c?.d1 ?? F.D - T), d0 = iD - SD;
+  const front = wish.lift ? LIFT_D + LIFT_WAIT : 0;
+  if (ia1 - ia0 < SW + CLEAR + 1 || d0 - T - front < CLEAR_D + 0.6 || d0 - T - front < (c?.d0 ?? 0)) return null;
   const bar = i.layout === 'club' || i.layout === 'saloon' || i.layout === 'barroom';
   const first = roofStairLeft(i.layout, doorA, ia0, ia1);
   // The corner away from the door (a bar's: off the bar side); else the other one, if that's clear.
   const fit = (left: boolean) => {
     const plan: StairPlan = left ? { a0: ia0, a1: ia0 + SW, d0, d1: iD, door: 1 } : { a0: ia1 - SW, a1: ia1, d0, d1: iD, door: -1 };
-    const box = F.rect(plan.a0 - T, plan.a1 + T, d0 - T, iD);
-    const landing = left ? F.rect(plan.a1 + T, plan.a1 + T + CLEAR, d0, d0 + CLEAR_D) : F.rect(plan.a0 - T - CLEAR, plan.a0 - T, d0, d0 + CLEAR_D);
+    // With a strip kept clear in front of it, so no partition or doorway's left hard against it.
+    const box = F.rect(plan.a0 - T, plan.a1 + T, d0 - T - front - APPROACH, iD + (iD < F.D - T - 0.01 ? T : 0));
+    const e0 = d0 - T - front - APPROACH;
+    const landing = left ? F.rect(plan.a1 + T, plan.a1 + T + CLEAR, e0, d0 + CLEAR_D) : F.rect(plan.a0 - T - CLEAR, plan.a0 - T, e0, d0 + CLEAR_D);
     const at = (s?: Spot) => !!s && [box, landing].some((q) => s.x >= q.x0 && s.x <= q.x1 && s.y >= q.y0 && s.y <= q.y1);
     return at(i.counter) || at(i.clerk) || at(i.desk) || i.guards.some((g) => at(g.spot)) ? null : { plan, box, landing };
   };
   const got = fit(first) ?? (bar ? null : fit(!first));
-  if (!got) return;
+  if (!got) return null;
   const { plan, box, landing } = got;
   // Runs of shelving and racking stop short of the stairwell; anything else in the way goes.
   i.props = i.props.flatMap((p) => {
@@ -74,5 +90,14 @@ export function addRoofStair(i: Interior, b: Building, F: Frame, doorA: number):
   i.walls = i.walls.flatMap((w, k) => k < SHELL ? [w] : cut(w.rect, box).flatMap((r) => cut(r, landing)).map((rect) => ({ ...w, rect })));
   const wall = (a0: number, a1: number, e0: number, e1: number, h: number) => { if (a1 - a0 > 0.05 && e1 - e0 > 0.05) i.walls.push({ rect: F.rect(a0, a1, e0, e1), h }); };
   const prop = (kind: PropKind, a0: number, a1: number, e0: number, e1: number, h: number) => { i.props.push({ kind, rect: F.rect(a0, a1, e0, e1), h }); };
-  i.stairs = stairwell(plan, 0, 0, F.rect, F.point, F.inward, wall, prop);
+  // Standing inside a deeper ground floor (a tower's podium), the stairwell has a back wall of its own.
+  if (iD < F.D - T - 0.01) wall(plan.a0 - T, plan.a1 + T, iD, iD + T, WALL_H);
+  i.stairs = stairwell(plan, 0, wish.n, F.rect, F.point, F.inward, wall, prop, wish.cap);
+  if (wish.n) {
+    const am = (plan.a0 + plan.a1) / 2, e1 = d0 - T;
+    if (wish.lift) prop('lift', am - LIFT_W / 2, am + LIFT_W / 2, e1 - LIFT_D, e1, WALL_H);
+    i.lift = wish.lift ? { ...F.point(am, e1 - LIFT_D - 0.9), angle: F.inward } : i.stairs.landing;
+    if (wish.lift) i.elevator = true;
+  }
+  return plan;
 }

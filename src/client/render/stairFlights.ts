@@ -92,7 +92,7 @@ export class StairFlights {
           this.rail(Math.min(y0, y1) > f * FLOOR_H + WALL_H ? above : group, s, c, y0, fl.run, y1);
         }
       };
-      flight(L.u, 1);
+      if (!s.capped) flight(L.u, 1);
       if (s.down) flight(L.w, -1);
       // Between the halves of the half-landing above, behind the end of the wall between the flights.
       if (fl.turn && g < n) put(span(s, fl.run, fl.depth, -RAIL, RAIL), B + FLOOR_H / 2 - SOFFIT, B + FLOOR_H / 2, LOOK.land);
@@ -103,9 +103,9 @@ export class StairFlights {
       for (const w of ring(groundRect(s.rect))) put(w, lo, hi, wall);
     }
     // A lid over the top of the shaft (the roof's flight carries on up to the roof door).
-    const top = stairwellOn(i, n);
-    if (top) put(groundRect(top.rect, T), n * FLOOR_H + FLOOR_H * (top.roof ? 2 : 1), n * FLOOR_H + FLOOR_H * (top.roof ? 2 : 1) + 0.2, wall);
-    if (top?.roof) for (const w of ring(groundRect(top.rect))) put(w, n * FLOOR_H + FLOOR_H, n * FLOOR_H + 2 * FLOOR_H, wall);
+    const top = stairwellOn(i, n), out = !!top?.roof && !top.capped;
+    if (top) put(groundRect(top.rect, T), n * FLOOR_H + FLOOR_H * (out ? 2 : 1), n * FLOOR_H + FLOOR_H * (out ? 2 : 1) + 0.2, wall);
+    if (out) for (const w of ring(groundRect(top.rect))) put(w, n * FLOOR_H + FLOOR_H, n * FLOOR_H + 2 * FLOOR_H, wall);
     low.build(group);
     high.build(above);
     this.scene.add(group);

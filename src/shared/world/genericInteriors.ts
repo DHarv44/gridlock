@@ -59,7 +59,10 @@ export function furnish(layout: GenericLayout, k: Kit): { counter: Spot; clerk: 
 
   if (layout === 'home') {
     const split = Math.max(3.6, Math.min(k.iD - 2.8, k.iD * 0.5));
-    const through = Math.max(k.ia0 + 1, Math.min(k.ia1 - 1, k.doorA));
+    // The way through to the back, in line with the front door, but never where the wall between
+    // the kitchen and the bedroom meets it.
+    const inLine = Math.max(k.ia0 + 1, Math.min(k.ia1 - 1, k.doorA)), off = GAP / 2 + T / 2 + 0.4;
+    const through = wide >= 8.5 && Math.abs(inLine - mid) < off ? mid + (inLine < mid ? -off : off) : inLine;
     if (k.iD - split >= 2.6) across(split, [through]);
     // The front room: a sofa on the wall away from the door, a coffee table, the television.
     const sofa = doorLeft ? [k.ia1 - 0.9, k.ia1 - 0.05] : [k.ia0 + 0.05, k.ia0 + 0.9];

@@ -59,7 +59,7 @@ export function findIndoors(w: World, x: number, y: number, min: number, max: nu
     const p = by[Math.floor(w.rng.next() * by.length)];
     const spot = p ? clearNear(w, room, (p.rect.x0 + p.rect.x1) / 2, (p.rect.y0 + p.rect.y1) / 2, 1.6) : null;
     if (!spot) continue;
-    const what = i.layout === 'tower' ? 'office' : 'flat';
+    const what = ({ offices: 'office', flats: 'flat', storeroom: 'storeroom', wards: 'ward', house: 'bedroom' } as const)[fl.use];
     return { spot, place: `a ${ordinal(fl.f)}-floor ${what} in ${district}`, floor: fl.f, ...room, building: i, entry: { x: fl.lift.x, y: fl.lift.y } };
   }
   return null;

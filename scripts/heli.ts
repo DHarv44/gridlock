@@ -139,9 +139,11 @@ if (tower.lift) {
   const err = room.econ.buy(pl, 'floor', 'roof', d.k);
   check(err === null && onRoofAt(d.h), `the lift's Roof stop: out of the roof door (${err ?? 'ok'})`);
 }
-// Back to the helicopter and in.
+// Back to the helicopter and in: out from the housing's door first, then across the roof to it.
+walkTo({ x: d.step.x + d.out.x * 3, y: d.step.y + d.out.y * 3 }, 4);
 walkTo({ x: h.body.x + 3.5, y: h.body.y }, 20);
 press(BTN.enter);
+if (me.vehicle !== h.id) console.log('  me', me.body.x.toFixed(1), me.body.y.toFixed(1), me.body.alt.toFixed(1), 'heli', h.body.x.toFixed(1), h.body.y.toFixed(1), h.body.alt.toFixed(1), 'house', d.house);
 check(me.vehicle === h.id, 'back into the helicopter from the roof');
 fly(3, BTN.up);
 check(h.body.alt > d.h + 10, `and it takes off again (alt ${h.body.alt.toFixed(1)})`);
