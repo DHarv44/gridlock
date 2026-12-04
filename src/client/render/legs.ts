@@ -1,6 +1,7 @@
 // A mount's legs, swung by its gait. The gait comes from how fast it's actually going against its
 // breed's gait speeds (VehicleSpec.gaits), so every horse, AI or player, near or far, matches its
 // motion: a four-beat walk, a two-beat trot (diagonal pairs), a three-beat canter, a gallop.
+import type * as THREE from 'three';
 import type { VehicleSpec } from '../../shared/packs';
 import type { VehicleView } from './vehicleMesh';
 
@@ -41,6 +42,14 @@ export function animateLegs(v: VehicleView, spec: VehicleSpec, x: number, y: num
     const off = p ? p.offset[m.userData.leg as Leg] ?? 0 : 0;
     // Lame: it favours the near foreleg, barely swinging it.
     const favour = lame && m.userData.leg === 'leg_fl' ? 0.25 : 1;
-    m.rotation.z = Math.sin((s.phase + off) * Math.PI * 2) * s.swing * favour;
+    const a = (s.phase + off) * Math.PI * 2;
+    m.rotation.z = Math.sin(a) * s.swing * favour;
+    // A jointed leg (art/limbs.py) folds below the knee or hock while the foot comes through
+    // (the upper leg swinging forward), the foreleg more than the hind, and straightens to land.
+    const shin = m.userData.shin as THREE.Object3D | undefined;
+    if (shin) shin.rotation.z = -(Math.max(0, Math.cos(a)) ** 1.5) * Math.min(1.3, s.swing * (m.userData.leg[4] === 'f' ? FOLD_FORE : FOLD_HIND)) * favour;
   }
 }
+
+/** How far a lower leg folds for each radian its upper leg swings. */
+const FOLD_FORE = 2.2, FOLD_HIND = 1.5;
