@@ -44,8 +44,10 @@ export class FaceTalk {
     for (const e of this.store.all.values()) {
       const d = Math.hypot(e.x - own.x, e.y - own.y);
       if (e.kind === EK.Veh) { car = Math.min(car, d); continue; }
-      if (e.kind !== EK.Ped || e.id === own.pid || d >= bd || e.data[8] || e.data[6] & (PF.dead | PF.player | PF.down)) continue;
+      if (e.kind !== EK.Ped || e.id === own.pid || d >= bd || e.data[8]) continue;
       const arch = PEDS[e.data[2]];
+      // A robot on its side you can help up; anyone else down, not.
+      if (e.data[6] & (PF.dead | PF.player | (arch?.rover ? 0 : PF.down))) continue;
       if (arch?.rain || ((talkerOf(e) || arch?.serves || arch?.rover) && d < REACH)) { best = e; bd = d; }
     }
     if (!best || car < bd) return null;
@@ -53,7 +55,7 @@ export class FaceTalk {
     const rain = PEDS[best.data[2]]?.rain;
     if (rain) return `Make it rain · $${rain}`;
     if (PEDS[best.data[2]]?.serves) return `Talk · ${PEDS[best.data[2]].name}`;
-    if (PEDS[best.data[2]]?.rover) return `Talk · ${best.npcName ?? PEDS[best.data[2]].name}`;
+    if (PEDS[best.data[2]]?.rover) return `${best.data[6] & PF.down ? 'Help' : 'Talk'} · ${best.npcName ?? PEDS[best.data[2]].name}`;
     const who = CALLERS.find((c) => c.id === talkerOf(best));
     return who ? `Talk · ${who.name}` : 'Talk';
   }

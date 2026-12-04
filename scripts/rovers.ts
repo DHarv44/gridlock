@@ -2,8 +2,10 @@
 // server systems/rovers.ts, roverTalk.ts): they turn up round a player without being anyone's
 // resident, each with a name or unit number; run orders on the pavements (on the road only crossing
 // it), collecting at a shop or loaded off the van and dropping at a door, carrying the order between;
-// stop and talk when you press E, then carry on; don't count against the street's people; and a
-// wrecked one is no medic's business.
+// stop and talk when you press E, then carry on; give up their order when the lid's broken
+// (reporting you, with a text from the firm), complain once righted after a knock, and go on your
+// kill count when wrecked (no murder); don't count against the street's people; and a wrecked one
+// is no medic's business.
 // `npx tsx scripts/rovers.ts`
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -15,8 +17,10 @@ const { Room } = await import('../src/server/room');
 const { RULES, ZONES, SERVICES, pedIndex } = await import('../src/shared/packs');
 const { needsMedic } = await import('../src/server/game/ai/medicalScene');
 const { faceTalk } = await import('../src/server/game/systems/faceTalk');
-const { roverCargo } = await import('../src/server/game/systems/rovers');
-const { PEDS } = await import('../src/shared/packs');
+const { roverCargo, roverOpen } = await import('../src/server/game/systems/rovers');
+const { damagePed } = await import('../src/server/game/combat/damage');
+const { PEDS, ITEMS } = await import('../src/shared/packs');
+const { PK } = await import('../src/shared/protocol');
 
 let failures = 0;
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
@@ -79,7 +83,8 @@ if (process.argv.includes('--why')) for (const r of out) {
 }
 check(out.length > 0 && out.length <= fleet.near + 2, `robots out round the player (${out.length}, the fleet keeps ${fleet.near})`);
 const persona = PEDS[SWIFTY].rover!.persona;
-check(out.every((r) => !r.resident && (/^Swifty \d{4}$/.test(r.npcName ?? '') || persona.names.includes(r.npcName ?? ''))),
+const unitName = PEDS[SWIFTY].rover!.awake?.unit.name;
+check(out.every((r) => !r.resident && (/^Swifty \d{4}$/.test(r.npcName ?? '') || persona.names.includes(r.npcName ?? '') || r.npcName === unitName)),
   `nobody's resident, each a name or unit number (${out.map((r) => r.npcName).join(', ')})`);
 const doors = [...seen.values()].reduce((n, s) => n + s.doors, 0);
 check(doors > 0, `they wait at doors (${doors} deliveries by ${seen.size} robots)`);
@@ -116,6 +121,45 @@ check(has('bot_tech') > 0 && has('bot_loader') > 0 && has('dispatcher') > 0,
 // They aren't counted as the street's people.
 const people = [...w.peds.values()].filter((p) => !p.player && !p.dead && !p.vehicle && p.arch !== SWIFTY).length;
 check(people > 0, `people still about with them (${people})`);
+
+// Trouble. Two blows break a laden one's lid: its order falls out, it shouts, you're reported and
+// texted, and it's on your record.
+for (let i = 0; i < 18 && !robots().some((r) => roverCargo(r)); i++) tick(10);
+const laden = robots().find((r) => roverCargo(r));
+if (laden) {
+  const cargo = roverCargo(laden)!;
+  me.body.x = laden.body.x + 1; me.body.y = laden.body.y;
+  sent.length = 0;
+  const heat = pl.heat;
+  damagePed(w, laden, 5, me.id, { melee: true });
+  check(roverCargo(laden) === cargo && !roverOpen(laden), 'one blow and the lid holds');
+  damagePed(w, laden, 5, me.id, { melee: true });
+  const fell = [...w.pickups.values()].find((k) => k.type === PK.item && ITEMS[k.weapon]?.id === cargo && Math.hypot(k.x - laden.body.x, k.y - laden.body.y) < 2);
+  check(!!fell && roverOpen(laden) && !roverCargo(laden), `the second breaks it open and the ${cargo} falls out`);
+  check(pl.heat >= heat + PEDS[SWIFTY].rover!.report, `it reports you (heat ${heat} to ${pl.heat})`);
+  check(sent.some((m) => m.includes('"t":"text"') && m.includes(persona.sender)), `${persona.sender} texts you`);
+  check(sent.some((m) => m.includes('storyLines')), 'it shouts');
+  check(pl.robots?.robbed === 1, `on your record (robbed ${pl.robots?.robbed})`);
+} else check(false, 'a robot carrying an order to rob');
+
+// Knocked over, it rights itself and complains.
+const tip = robots().find((r) => r !== laden && r.down <= 0);
+if (tip) {
+  sent.length = 0;
+  me.body.x = tip.body.x + 2; me.body.y = tip.body.y;
+  tip.down = 1.2; tip.lastHitBy = me.id; tip.lastHitT = w.time;
+  tick(3);
+  check(tip.down <= 0 && sent.some((m) => m.includes('storyLines') && m.includes(tip.npcName ?? '?')), 'knocked over, it gets up and complains');
+  check(pl.robots?.tipped === 1, `on your record (tipped ${pl.robots?.tipped})`);
+}
+
+// Wrecked: on your kill count, and no murder.
+const wreck = robots().find((r) => r !== laden && r !== tip);
+if (wreck) {
+  const murders = pl.crimes.murder ?? 0;
+  damagePed(w, wreck, 999, me.id);
+  check(wreck.dead && pl.robots?.wrecked === 1 && (pl.crimes.murder ?? 0) === murders, `wrecked, it's on your kill count, not a murder (wrecked ${pl.robots?.wrecked})`);
+}
 
 // Wrecked, no ambulance comes for it.
 const r = out[0];

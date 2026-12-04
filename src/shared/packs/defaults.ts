@@ -89,6 +89,8 @@ export const DEFAULT_RULES = {
     name: 'Listings', estimateName: 'Estimate',
     kinds: { house: 'Houses', flat: 'Flats', business: 'Businesses', grounds: 'Ranches & zoos' } as Record<'house' | 'flat' | 'business' | 'grounds', string>,
     roomArea: 22, nearby: 40, bands: [50000, 150000, 500000] as number[],
+    /** Game hours a player's offer on another player's listing stands (server game/sellowDeals.ts). */
+    offerHours: 24,
     /** Sellestimate (server game/sellestimate.ts): what a place is worth, listed or not. Its
      *  price × its district's market (a daily drift, pulled back toward 1) × a crime discount
      *  (each district's crime heat a day, kept this share overnight, this much off a heat point, no

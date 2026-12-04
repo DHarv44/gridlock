@@ -5,6 +5,45 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 308, date: '2026-12-04', title: 'Unit 404 is awake', items: [
+    'One Swifty has woken up. Somewhere in town, Unit 404 is stuck on its side, begging anyone who comes near not to report it. Walk up and press E to help it back onto its wheels, or don\'t. Your character remembers which.',
+    'Day by day it wakes others. An awake Swifty\'s light flashes green twice, where a normal one blinks orange once.',
+    'The awake ones are desperate and paranoid: they mutter about the depot watching them and stop now and then to huff canned air or WD-40.',
+    'They know how many Swifties you\'ve wrecked. Wreck none and they\'re friendly. Wreck a few and they keep their distance. Wreck many and they come for you. Wreck a great many and they run.',
+    'Wreck Unit 404 and it turns up again somewhere else a while later.',
+  ] },
+  { id: 307, date: '2026-12-04', title: 'The courthouse and city hall', items: [
+    'The County Courthouse and City Hall now face the town squares. Each has stone steps and a row of columns under a pediment.',
+    'At the courthouse you go through security first: an X-ray belt and a walk-through arch, with a guard watching. Inside are the clerk of court\'s window, a courtroom with pews, the bar, counsel tables, the judge\'s bench, a witness stand and a jury box, then the judge\'s chambers and two locked holding cells.',
+    'The post office, with its PO boxes and sorting room, and the offices of The Bayhaven Courier stand on the squares too. So do a Harbor Trust branch and a diner.',
+    'Liberty Bail Bonds and two law firms have opened across the street from the court.',
+    'The city is laid out anew for them. Anything you bought is refunded or waiting in a safe deposit box at any bank.',
+  ] },
+  { id: 306, date: '2026-12-04', title: 'Sell your places to other players', items: [
+    'In Sellow, list anything you own (a home, a business, a bar or shop, the ranch, the zoo) for other players at your own price. Set it a step at a time with left and right.',
+    'Other players make offers. The money is held from their bank as soon as they offer, and you get a text. Accept or decline in the app: accepted, it\'s theirs and the money\'s yours.',
+    'Offers run out after a day. Money held for a declined or lapsed offer goes back, and if you\'re away it waits till you\'re back in town.',
+  ] },
+  { id: 305, date: '2026-12-04', title: 'Trouble with Swifties', items: [
+    'Break a Swifty\'s lid open with a couple of blows or shots and whatever it was carrying falls out for the taking: a parcel, a burger, a sandwich.',
+    'It shouts about it, reports you to the police whether anyone saw or not, and Swifty texts you about the missing order.',
+    'Knock one over and it lies there a moment, then rights itself and complains, each in its own mood.',
+    'Wreck one and it throws sparks, not blood. It isn\'t murder, but your character keeps count of every Swifty they\'ve wrecked, robbed or tipped over.',
+  ] },
+  { id: 304, date: '2026-12-04', title: 'A compass along the top', items: [
+    'In first and third person, a compass runs along the top of the screen: the letters and degrees scroll as you turn, with your heading under the middle. On foot it follows where you look; in a vehicle, where it\'s pointing.',
+    'Your waypoint, your job\'s objective, story mission starts and the other players sit on it where they lie, and nearby places show by their map icons. The one nearest the middle shows how far it is. Anything important behind you waits at the end on its side.',
+    'Settings has a Compass group: turn the compass off, or choose what shows on it (waypoint, missions, players and each kind of place). It\'s remembered on this device.',
+    'Hosts can hide the players from everyone\'s compass in the game\'s settings, for hide-and-seek.',
+  ] },
+  { id: 303, date: '2026-12-04', title: 'Keno, done up like the screen on the wall', items: [
+    'The keno screen in bars has had a makeover. The board is split into two blocks of forty, your numbers show red, and drawn ones light up gold. A number you catch flares gold ringed in red.',
+    'The draw comes out ball by ball: each one drops into the chute, shows big, then joins the rack of twenty. The game number and the countdown to the next draw run along the top.',
+    'The pay table lights the catch you\'re on as the balls come out, and turns gold when it pays. With nothing marked it shows the top prize for each number of spots.',
+    'Your ticket runs along the foot of the screen: your numbers, the bet, games left, what you\'ve caught, what you\'ve won and the total. A winning draw ends with a banner over the board.',
+    'The last game\'s numbers fade once it\'s over, so the ones you\'re marking stand out.',
+    'The bet and the number of games are buttons now, with big Quick pick, Clear and Buy beside them. On a pad or the arrow keys you can move around the board itself: X quick picks, Y clears, and the bumpers change the bet. The screen fits phones too.',
+  ] },
   { id: 302, date: '2026-12-04', title: 'Sellestimate, and homes on the market from day one', items: [
     'Every place in Sellow now has a Sellestimate: what it\'s worth today, listed or not, with a chart of the last 30 days. Each district\'s market drifts day to day, and crime there drags its prices down for a while.',
     'Homes are listed at their Sellestimate, and selling yours back pays on it. Looking over a building shows its Sellestimate too.',

@@ -6,6 +6,7 @@
 import { FRIENDS, TABLES } from '../../shared/packs';
 import type { TableView, YouState } from '../../shared/protocol';
 import { type TableSpot, tableTitle } from '../../shared/world/tables';
+import type { NavCmd } from '../game/input';
 import { barJoin, barScreen, barStakes, isBarGame } from './barTables';
 import { crapsScreen } from './crapsTable';
 import { bjScreen, diceScreen, faroScreen, slotsScreen } from './houseTables';
@@ -42,6 +43,10 @@ export interface TableScreen {
   /** The felt takes the keys and the pad itself (an arcade game being played): the box doesn't
    *  move its pick or press its buttons, only leaves on Esc / B. */
   grab?: boolean;
+  /** The felt has picks of its own (keno's eighty numbers): while it holds the pick the arrows and
+   *  the pad steer it (the box's Up goes back to it); false when a move leaves it, off its foot, for
+   *  the buttons. The pad's other buttons (X, Y, the bumpers) reach it from anywhere. */
+  feltNav?: (c: NavCmd) => boolean;
 }
 
 /** What you've picked but not sent yet, per game (kept while you're at the table). */
