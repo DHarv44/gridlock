@@ -304,7 +304,9 @@ export type Behaviour = 'civilian' | 'gang' | 'police' | 'military' | 'medic' | 
   | 'dealer' | 'streetwalker' | 'guard' | 'player'
   /** Living on the street: loiters or drifts round the block, flees trouble, and pees on walls
    *  (`pees`). Nobody's resident, so he turns up without one. */
-  | 'vagrant';
+  | 'vagrant'
+  /** A sidewalk robot (a `rover` look) on its rounds, door to door (server systems/rovers.ts). */
+  | 'rover';
 
 export interface PedArchetype {
   id: string;
@@ -342,6 +344,9 @@ export interface PedArchetype {
   /** Serves the place they work at: face them and press E to do its business (a car salesman opens
    *  the dealership's showroom). */
   serves?: true;
+  /** Not a person: a sidewalk robot, drawn as this model (art/swifty.py) in place of a body. Its
+   *  status light blinks `blink` once now and then. */
+  rover?: { model: string; blink: string };
   /** What they're doing when kept at their spot (behind a counter, on a door, sat watching), as the
    *  inspect panel says it (server game/activity.ts): "Tending bar". Unset: what their behaviour does
    *  there. A dancer's moves (dancing, on the pole, a lap dance) say themselves. */
@@ -510,6 +515,8 @@ export interface PremisesSpec {
   /** Its own wall and roof colours (default: the zone's). */
   wall?: string[];
   roof?: string[];
+  /** Its pin on the maps (none: unmarked). A property that takes the lot shows its own instead. */
+  icon?: MapIcon;
 }
 
 /** An airport (ZoneSpec.layout 'airport'): one block in the corner of the map nearest its district,
@@ -640,6 +647,9 @@ export interface ServiceSpec {
   /** Its places' own names, one each in turn (default `name` for all), before the district's. */
   names?: string[];
   verb: ServiceVerb;
+  /** What the map legend calls every place with this verb (the first service that says; default
+   *  the engine's generic name for the verb: "Guns", "Car dealer"). */
+  mapLabel?: string;
   zones: string[];
   count: number;
   sign: string;
@@ -682,6 +692,10 @@ export interface ServiceSpec {
    *  seconds at each while the first of the crew walks to the door. `parked`: more of them
    *  standing in its yard, nose-in to the wall either side of the door (server systems/depotYard.ts). */
   rounds?: { vehicle: string; count: number; crew: string[]; stops: number; dwell: number; parked?: number };
+  /** Its sidewalk delivery robots (a ped archetype with a `rover` look; server systems/rovers.ts):
+   *  about `near` of them out on the pavements round each player, rolling door to door and waiting
+   *  `dwell` seconds at each. */
+  rovers?: { ped: string; near: number; dwell: number };
   /** Grounds laid out in the open (a zoo; world/grounds.ts): one fenced pen an exhibit, in order
    *  round the promenade, kept stocked with `count` of its `animal` (a vehicle id that `grazes`).
    *  A ranch's are its paddocks (world/ranch.ts), in order from the yard out.
@@ -794,12 +808,16 @@ export interface PropertySpec {
   lapDance?: { price: number; seconds: number };
   /** The counter can be held up. Owned by another player, a hold-up takes from its safe instead. */
   robbery?: RobberySpec;
-  /** Its own pin on the maps instead of the plain property marker (with its own legend toggle,
-   *  `label`): a colour and a glyph, a character or one of the drawn ones (hud/mapGlyphs.ts:
-   *  'mug'). Hovering it on the big map also lists the games its tables deal. `group`: the map
-   *  legend's group it's listed under (default 'property'). */
-  icon?: { color: string; glyph: string; label: string; group?: MapGroup };
+  /** Its own pin on the maps instead of the plain property marker (MapIcon). Hovering it on the big
+   *  map also lists the games its tables deal. */
+  icon?: MapIcon;
 }
+
+/** A place's own pin on the maps (with its own legend toggle, `label`): a colour and a glyph, a
+ *  character or one of the drawn ones (hud/mapGlyphs.ts: 'mug', 'cup', 'bowl', 'fish', 'anchor',
+ *  'can', 'boat', 'bed', 'shoe', 'train'). `group`: the map legend's group it's listed under (default
+ *  'property'). */
+export interface MapIcon { color: string; glyph: string; label: string; group?: MapGroup }
 
 /** The city map legend's groups (hud/mapLegend.ts lists them in order, with their names). */
 export type MapGroup = 'shops' | 'money' | 'clubs' | 'sights' | 'services' | 'work' | 'transport' | 'towing' | 'property' | 'radio' | 'people';
@@ -899,6 +917,9 @@ export interface RailSpec {
   dwell: number;
   /** What a station is called on the map ("Station", "Depot"). */
   stationName: string;
+  /** The line's name on the map and in messages ("L": "L trains", "the L feeder bus"); its first
+   *  letter marks a train on the maps. */
+  line: string;
   /** A vehicle at each end of every train (locomotives), facing outward, so one always leads;
    *  `car` makes up the rest. Without it every car is `car`. */
   ends?: string;

@@ -47,7 +47,7 @@ Look only unless marked: nothing here changes collision, AI or what you can do.
 8. **Signature models from Blender** (art/, like the card tables): fridges, DJ booth, till,
    forklift, gun racks, once the code-built looks have settled what each needs to be.
 
-## Re-planned rooms (user's OK 2026-12-04: "recreate it and move it wherever you want")
+## Re-planned rooms (approved 2026-12-04: rooms may be rebuilt and moved freely)
 Generated layouts now live one per file on a shared LayoutCtx (world/layoutCtx.ts): the room's local
 frame, walls, props (with `back` for a long seat's back and its own `color`), spots, floor `zone`s,
 and `roofStair` (the back corner the roof stairs will take, so a layout keeps out of it).

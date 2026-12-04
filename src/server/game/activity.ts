@@ -28,7 +28,7 @@ const GOING: Record<Exclude<PostPose, 'sit'>, string> = {
 const AT_POST: Record<Behaviour, string> = {
   civilian: 'Standing', gang: 'Hanging out', police: 'On duty', military: 'Standing guard', medic: 'On standby',
   firefighter: 'On standby', dealer: 'Waiting for customers', streetwalker: 'Waiting for customers', guard: 'On guard',
-  player: 'Standing', vagrant: 'Loitering',
+  player: 'Standing', vagrant: 'Loitering', rover: 'Waiting',
 };
 
 type Post = NonNullable<NonNullable<Ped['ai']>['post']>;

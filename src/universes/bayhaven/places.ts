@@ -28,9 +28,11 @@ export const SERVICES: ServiceSpec[] = [
   { id: 'casino', outing: 'leisure', counterHours: 'continuous', name: 'Golden Anchor Casino', verb: 'casino', zones: ['downtown', 'midtown', 'commercial'], count: 1, sign: '#c9a227', signText: 'CASINO', atm: true, interior: 'casino' },
   // Swiftbox: the city's everything-store. One fulfilment centre out by an arterial in the
   // industrial district, two or three blocks long; its vans go round the houses delivering.
-  { id: 'swiftbox', name: 'Swiftbox Fulfillment', verb: 'depot', zones: ['industrial'], count: 1, sign: '#f08a24', signText: 'SWIFTBOX',
+  { id: 'swiftbox', name: 'Swiftbox Fulfillment', verb: 'depot', mapLabel: 'Fulfilment depot', zones: ['industrial'], count: 1, sign: '#f08a24', signText: 'SWIFTBOX',
     campus: { blocks: 3, fleet: 46 }, jobs: 60,
-    rounds: { vehicle: 'swiftbox_van', count: 4, crew: ['courier'], stops: 5, dwell: 18, parked: 10 } },
+    rounds: { vehicle: 'swiftbox_van', count: 4, crew: ['courier'], stops: 5, dwell: 18, parked: 10 },
+    // Swifties: the little robots rolling the pavements with everything else (peds.ts `swifty`).
+    rovers: { ped: 'swifty', near: 5, dwell: 8 } },
   { id: 'gas', outing: 'errand', counterHours: 'continuous', name: 'Gas & Go', verb: 'gas', zones: ['commercial', 'residential', 'suburbs', 'industrial', 'midtown', 'barrio'], count: 6, sign: '#d8402f', signText: 'GAS & GO', atm: true, interior: 'kiosk',
     robbery: { till: 500, fightBack: 0.1 } },
   // Pawn shops: they'll buy what you find on the street (or take off people) over the counter.
@@ -113,9 +115,9 @@ export const PROPERTIES: PropertySpec[] = [
   { id: 'loft', name: 'Warehouse Loft', kind: 'home', zones: ['industrial'], count: 3, price: 65000, income: 0, garage: 6 },
   { id: 'penthouse', name: 'Penthouse', kind: 'home', zones: ['downtown'], count: 4, price: 350000, income: 0, garage: 8, interior: 'apartments' },
   { id: 'corner_store', outing: 'errand', counterHours: 'continuous', name: 'Corner Store', kind: 'business', zones: ['commercial', 'residential', 'barrio', 'projects'], count: 8, price: 25000, income: 450, garage: 0, signText: '24/7', signColor: '#2bb34a', atm: true, interior: 'shop',
-    robbery: { till: 700, fightBack: 0.15 } },
+    robbery: { till: 700, fightBack: 0.15 }, icon: { color: '#6fd37f', glyph: '24', label: 'Corner store', group: 'shops' } },
   { id: 'diner', outing: 'leisure', counterHours: 'extended', name: 'Diner', kind: 'business', zones: ['commercial', 'midtown'], count: 4, price: 50000, income: 900, garage: 0, signText: 'DINER', signColor: '#e04e8c', atm: true, interior: 'diner',
-    robbery: { till: 900, fightBack: 0.1 } },
+    robbery: { till: 900, fightBack: 0.1 }, icon: { color: '#f07aa8', glyph: 'cup', label: 'Diner', group: 'shops' } },
   // Neighbourhood bars: pool tables and a dartboard (tables.ts), the regulars to play for money.
   { id: 'dive_bar', outing: 'leisure', counterHours: 'extended', name: 'Bar', kind: 'business', zones: ['barrio', 'commercial', 'industrial', 'docks', 'midtown', 'projects'], count: 6, price: 60000, income: 1100, garage: 0,
     signText: 'BAR', signColor: '#e8a030', atm: true, interior: 'barroom', music: BAR_MUSIC, shuffle: true, icon: { color: '#e8a030', glyph: 'mug', label: 'Bar', group: 'clubs' }, robbery: { till: 1000, fightBack: 0.3 } },
@@ -127,10 +129,12 @@ export const PROPERTIES: PropertySpec[] = [
     signText: 'SHIP CHANDLER', signColor: '#2f6f9a', interior: 'shop', shelves: 'parts', robbery: { till: 600, fightBack: 0.2 } },
   { id: 'bait_tackle', outing: 'errand', counterHours: 'day', name: 'Bait & Tackle', kind: 'business', zones: ['harbour'], premises: 'bait_tackle', count: 1, price: 22000, income: 380, garage: 0,
     signText: 'BAIT & TACKLE', signColor: '#5e8a3a', interior: 'shop', robbery: { till: 400, fightBack: 0.1 } },
-  { id: 'car_wash', name: 'Car Wash', kind: 'business', zones: ['commercial', 'industrial'], count: 3, price: 70000, income: 1300, garage: 0, signText: 'CAR WASH', signColor: '#3ab0e0', atm: true, perk: 'wash' },
+  { id: 'car_wash', name: 'Car Wash', kind: 'business', zones: ['commercial', 'industrial'], count: 3, price: 70000, income: 1300, garage: 0, signText: 'CAR WASH', signColor: '#3ab0e0', atm: true, perk: 'wash',
+    icon: { color: '#7fd0f0', glyph: '≈', label: 'Car wash', group: 'shops' } },
   { id: 'nightclub', outing: 'leisure', counterHours: 'extended', name: 'Nightclub', kind: 'business', zones: ['midtown', 'downtown'], count: 3, price: 180000, income: 3500, garage: 0, signText: 'CLUB', signColor: '#a040ff', atm: true, perk: 'club', interior: 'club', music: NIGHTCLUB_MUSIC, shuffle: true, icon: { color: '#a040ff', glyph: '♪', label: 'Nightclub', group: 'clubs' },
     robbery: { till: 2400, fightBack: 0.35 } },
-  { id: 'warehouse', counterHours: 'day', name: 'Warehouse', kind: 'business', zones: ['industrial', 'docks'], count: 4, price: 120000, income: 2200, garage: 0, signText: 'STORAGE', signColor: '#d9661b', perk: 'fence', interior: 'warehouse' },
+  { id: 'warehouse', counterHours: 'day', name: 'Warehouse', kind: 'business', zones: ['industrial', 'docks'], count: 4, price: 120000, income: 2200, garage: 0, signText: 'STORAGE', signColor: '#d9661b', perk: 'fence', interior: 'warehouse',
+    icon: { color: '#e8955a', glyph: '▣', label: 'Warehouse', group: 'shops' } },
   // Strip clubs: the nicer the part of town, the nicer the club (stripClubs.ts). Each plays rock,
   // rap or anything goes: The Eagle, Radio Bayhaven or WTF.
   { id: 'peaches', outing: 'leisure', counterHours: 'extended', name: 'Peaches', kind: 'business', zones: ['docks', 'industrial', 'projects', 'barrio'], count: 3, price: 55000, income: 1000, garage: 0,
@@ -143,9 +147,10 @@ export const PROPERTIES: PropertySpec[] = [
   // Amusement arcades: cabinets round the walls (tables.ts), a dollar a play, half the coins the
   // owner's. (Last in the list, so placing them moves none of the others.)
   { id: 'arcade', outing: 'leisure', counterHours: 'extended', name: 'Arcade', kind: 'business', zones: ['commercial', 'midtown', 'downtown', 'residential'], count: 3, price: 80000, income: 1200, garage: 0,
-    signText: 'ARCADE', signColor: '#3cf0ff', atm: false, interior: 'arcade', music: ARCADE_MUSIC, shuffle: true, icon: { color: '#3cf0ff', glyph: '★', label: 'Arcade', group: 'clubs' }, robbery: { till: 600, fightBack: 0.1 } },
+    signText: 'ARCADE', signColor: '#3cf0ff', atm: false, interior: 'arcade', music: ARCADE_MUSIC, shuffle: true, icon: { color: '#3cf0ff', glyph: '▶', label: 'Arcade', group: 'clubs' }, robbery: { till: 600, fightBack: 0.1 } },
   // Vet's offices (interiorPlans.ts `vet`): a vet, a vet nurse and a receptionist, census hires on
   // their shifts, paid by whoever owns it. (After the arcades, so placing them moves nothing else.)
   { id: 'vet_office', outing: 'errand', counterHours: 'day', name: 'Vet\'s Office', kind: 'business', zones: ['residential', 'suburbs', 'commercial', 'midtown'], count: 3, price: 95000, income: 1100, garage: 0,
-    signText: 'VET', signColor: '#2f9e8a', atm: false, interior: 'vet', robbery: { till: 500, fightBack: 0.05 } },
+    signText: 'VET', signColor: '#2f9e8a', atm: false, interior: 'vet', robbery: { till: 500, fightBack: 0.05 },
+    icon: { color: '#2f9e8a', glyph: 'V', label: 'Vet\'s office', group: 'services' } },
 ];

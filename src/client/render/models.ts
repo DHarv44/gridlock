@@ -19,6 +19,7 @@ import fishingGlb from '../models/fishing.glb?url';
 import peopleGlb from '../models/people.glb?url';
 import parkGlb from '../models/park.glb?url';
 import animalsGlb from '../models/animals.glb?url';
+import swiftyGlb from '../models/swifty.glb?url';
 
 /** One material's worth of a model: geometry in the model's own space (metres, x forward, y up). */
 export interface ModelPart { role: string; material: string; color: THREE.Color; geometry: THREE.BufferGeometry }
@@ -65,6 +66,10 @@ export const peopleForm = (id: string): Model | undefined => people.get(id);
 const park = new Map<string, Model>();
 /** Park furniture and the zoo's railings, buildings and dressing (art/park.py). */
 export const parkModel = (id: string): Model | undefined => park.get(id);
+const robots = new Map<string, Model>();
+/** Sidewalk robots (art/swifty.py), named by the packs' ped `rover` looks: lid, eyes, status light
+ *  and wheels as moving parts (render/roverView.ts). */
+export const robotModel = (id: string): Model | undefined => robots.get(id);
 
 /** Draco's decoder ships with three; Vite gives its two files hashed URLs, so look them up by name. */
 function draco(): DRACOLoader {
@@ -134,5 +139,6 @@ export async function loadModels(): Promise<void> {
     one(parkGlb, park),
     // The zoo's animals (art/animals.py) are vehicles too (packs: zooAnimals.ts): same map, own file.
     one(animalsGlb, vehicles),
+    one(swiftyGlb, robots),
   ]);
 }

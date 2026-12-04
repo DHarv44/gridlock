@@ -5,6 +5,7 @@ import { type Behaviour, RESPECT, WEAPONS, hostile } from '../../../shared/packs
 import { Mode } from '../../../shared/protocol';
 import type { Ped } from '../entities';
 import { unseatPed } from '../factory';
+import { roverBehaviour } from '../systems/rovers';
 import { crime, isLawful } from '../systems/wanted';
 import type { World } from '../world';
 import { maybeRelieve } from './relief';
@@ -189,4 +190,5 @@ export const BEHAVIOURS: Record<Behaviour, BehaviourDef> = {
   firefighter: service,
   player: civilian,
   vagrant,
+  rover: roverBehaviour,
 };
