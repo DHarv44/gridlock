@@ -11,6 +11,7 @@ import { laneSpawn } from './spawnPoints';
 import { graze, grazing, keepPenned } from './graze';
 import { bolting, isLame, updateSpook } from './spook';
 import { followLeader, rides } from './tack';
+import { unboxHorse } from './horseboxes';
 
 /** Tasks an AI rider gallops for. */
 const HURRY = new Set<TaskName>(['pursue', 'respond', 'flee', 'attack']);
@@ -59,8 +60,10 @@ function adopt(w: World, pl: Player, v: Vehicle): void {
 export function callMount(w: World, pl: Player): void {
   if (!VEHICLES.some((s) => s.comesWhenCalled) || w.time < (pl.callT ?? 0)) return;
   pl.callT = w.time + 1.5;
-  const v = pl.mount ? w.vehicles.get(pl.mount) : undefined;
-  if (!v || v.wrecked) { w.notify('info', 'No horse answers your whistle.', pl); return; }
+  let v = pl.mount ? w.vehicles.get(pl.mount) : undefined;
+  // None about: one riding in a trailer nearby comes down the ramp (systems/horseboxes.ts).
+  if (!v || v.wrecked) v = unboxHorse(w, pl);
+  if (!v) { w.notify('info', 'No horse answers your whistle.', pl); return; }
   if (v.seats.some((s) => s)) { w.notify('info', 'Someone is riding your horse.', pl); return; }
   if (v.ledBy) { w.notify('info', v.ledBy === pl.id ? 'You\'re leading it already.' : 'Someone is leading your horse.', pl); return; }
   v.calledBy = pl.id;

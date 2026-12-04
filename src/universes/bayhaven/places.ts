@@ -9,7 +9,7 @@ export const SERVICES: ServiceSpec[] = [
   { id: 'surplus', counterHours: 'day', name: 'Army Surplus', verb: 'gunshop', zones: ['industrial'], count: 1, sign: '#5d7a3a', signText: 'SURPLUS', stock: ALL_GUNS, interior: 'shop', shelves: 'guns',
     robbery: { till: 1400, fightBack: 0.6 } },
   { id: 'dealer', name: 'Prestige Motors', verb: 'dealer', zones: ['commercial', 'midtown', 'downtown'], count: 2, sign: '#2f6fb3', signText: 'MOTORS', interior: 'showroom', clerk: 'salesman',
-    stock: ['compact', 'hatchback', 'sedan', 'wagon', 'coupe', 'muscle', 'lowrider', 'pickup', 'dually', 'suv', 'van', 'minivan', 'sports', 'supercar', 'limo', 'streetbike', 'dirtbike', 'boxtruck', 'semi', 'bus', 'heli_civil'] },
+    stock: ['compact', 'hatchback', 'sedan', 'wagon', 'coupe', 'muscle', 'lowrider', 'pickup', 'dually', 'horse_rig', 'goose_rig', 'suv', 'van', 'minivan', 'sports', 'supercar', 'limo', 'streetbike', 'dirtbike', 'boxtruck', 'semi', 'bus', 'heli_civil'] },
   { id: 'respray', name: 'Quick Coat Paint & Body', verb: 'respray', zones: ['industrial', 'commercial', 'barrio', 'projects'], count: 4, sign: '#e3b30c', signText: 'PAINT & BODY', price: 500 },
   { id: 'chop', name: 'Salvage & Export', verb: 'chopshop', zones: ['docks', 'industrial'], count: 2, sign: '#d9661b', signText: 'SALVAGE' },
   { id: 'hospital', name: 'General Hospital', verb: 'hospital', zones: ['residential', 'midtown', 'downtown', 'suburbs'], count: 3, sign: '#f2f2ee', signText: 'HOSPITAL',

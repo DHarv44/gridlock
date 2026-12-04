@@ -12,4 +12,26 @@ export const HORSE_TRUCKS: VehicleSpec[] = [
   { movement: 'wheels', horn: 'horn_deep', engine: 'engine_diesel', id: 'dually', name: 'Haymaker 3500 Dually', length: 6.1, width: 2.35, height: 1.95, mass: 3400,
     maxSpeed: 31, accel: 7.5, brake: 20, reverse: 9, grip: 8.5, turnRate: 2.1, turnIn: 0.2, hp: 650, seats: 4, price: 46000, colors: 'dull', roles: ['traffic', 'parked'],
     shape: boxy, model: M.pickup() },
+  // The dually towing a horse trailer (engine systems/hitching.ts, like the semi): a two-horse
+  // bumper-pull on the receiver ball 0.15 m behind the bumper, or a gooseneck on the ball over the
+  // rear axle, its nose over the bed. Heavier and slower; the trailer swings and can jack-knife
+  // backing up. The Hitch key, stopped, leaves the trailer standing (the `_trailer` ids below).
+  { ...rig(), id: 'horse_rig', name: 'Dually & Two-Horse Trailer', price: 55000, roles: ['traffic'],
+    hitch: { team: 'dually', wagon: 'horse_rig_trailer' }, trailer: { length: 5.4, width: 2.4, height: 2.3, model: M.boxTrailer(), hitch: 3.2, fold: 1.25, straighten: 0.5, stalls: 2 } },
+  { ...rig(), id: 'goose_rig', name: 'Dually & Gooseneck Trailer', price: 62000, roles: [], mass: 5600, maxSpeed: 27,
+    hitch: { team: 'dually', wagon: 'goose_rig_trailer' }, trailer: { length: 7.2, width: 2.45, height: 2.75, model: M.boxTrailer(), hitch: 1.89, fold: 1.4, straighten: 0.6, stalls: 3 } },
+  { ...standing(), id: 'horse_rig_trailer', name: 'Two-Horse Trailer', hitchAs: 'horse_rig', length: 5.4, width: 2.4, height: 2.3, mass: 1300, hp: 400 },
+  { ...standing(), id: 'goose_rig_trailer', name: 'Gooseneck Horse Trailer', hitchAs: 'goose_rig', length: 7.2, width: 2.45, height: 2.75, mass: 2200, hp: 500 },
 ];
+
+/** A rig: the dually's cab with a trailer behind (drawn from the dually's model, `bodyModelId`). */
+function rig(): Omit<VehicleSpec, 'id' | 'name' | 'price' | 'roles'> {
+  return { movement: 'wheels', horn: 'horn_deep', engine: 'engine_diesel', bodyModelId: 'dually', length: 6.1, width: 2.35, height: 1.95, mass: 4700,
+    maxSpeed: 28, accel: 6, brake: 16, reverse: 6, grip: 8.5, turnRate: 1.9, turnIn: 0.2, hp: 650, seats: 4, colors: 'dull', shape: boxy, model: M.pickup() };
+}
+
+/** A trailer standing on its own: nobody drives it; a dually backed up to its coupler hitches on. */
+function standing(): Omit<VehicleSpec, 'id' | 'name' | 'length' | 'width' | 'height' | 'mass' | 'hp'> {
+  return { movement: 'wheels', horn: 'horn', engine: 'engine_car', maxSpeed: 0, accel: 0, brake: 30, reverse: 0, grip: 9, turnRate: 0, turnIn: 0, seats: 0, price: 0,
+    colors: 'dull', roles: [], model: M.standingTrailer() };
+}

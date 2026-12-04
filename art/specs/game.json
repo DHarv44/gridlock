@@ -808,6 +808,62 @@
    "siren": false,
    "openTop": false,
    "armored": false
+  },
+  "horse_rig": {
+   "name": "Dually & Two-Horse Trailer",
+   "length": 6.1,
+   "width": 2.35,
+   "height": 1.95,
+   "movement": "wheels",
+   "paint": null,
+   "siren": false,
+   "openTop": false,
+   "armored": false,
+   "trailer": {
+    "length": 5.4,
+    "width": 2.4,
+    "height": 2.3,
+    "hitch": 3.2
+   }
+  },
+  "goose_rig": {
+   "name": "Dually & Gooseneck Trailer",
+   "length": 6.1,
+   "width": 2.35,
+   "height": 1.95,
+   "movement": "wheels",
+   "paint": null,
+   "siren": false,
+   "openTop": false,
+   "armored": false,
+   "trailer": {
+    "length": 7.2,
+    "width": 2.45,
+    "height": 2.75,
+    "hitch": 1.89
+   }
+  },
+  "horse_rig_trailer": {
+   "name": "Two-Horse Trailer",
+   "length": 5.4,
+   "width": 2.4,
+   "height": 2.3,
+   "movement": "wheels",
+   "paint": null,
+   "siren": false,
+   "openTop": false,
+   "armored": false
+  },
+  "goose_rig_trailer": {
+   "name": "Gooseneck Horse Trailer",
+   "length": 7.2,
+   "width": 2.45,
+   "height": 2.75,
+   "movement": "wheels",
+   "paint": null,
+   "siren": false,
+   "openTop": false,
+   "armored": false
   }
  },
  "weapons": {
