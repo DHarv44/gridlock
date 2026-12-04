@@ -17,6 +17,7 @@ import { GameTables } from './gameTables';
 import { GasStations } from './gasStations';
 import { Graffiti } from './graffiti';
 import { Ground } from './ground';
+import { Gulls } from './gulls';
 import { Interiors } from './interiors';
 import { RailwayView } from './railway';
 import { Stage } from './scene';
@@ -32,6 +33,7 @@ export interface CityScene {
   stage: Stage;
   ground: Ground;
   tumbleweeds: Tumbleweeds;
+  gulls: Gulls;
   meshes: CityMeshes;
   railway: RailwayView;
   water: Water;
@@ -57,6 +59,7 @@ export function buildCityScene(seed: number, canvas: HTMLCanvasElement): CitySce
     seed, city, map, statics: new StaticWorld(city), stage, meshes,
     ground: new Ground(scene, map, stage.renderer),
     tumbleweeds: new Tumbleweeds(scene, map),
+    gulls: new Gulls(scene, city),
     railway: new RailwayView(scene, city, (x, y) => map.isWater(x, y)),
     water: new Water(scene, map),
     storefronts: frozen(scene, () => new Storefronts(scene, city)),

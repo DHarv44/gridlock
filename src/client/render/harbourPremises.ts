@@ -5,45 +5,19 @@
 // Their kit (art/fishing.py, PremisesSpec.dress): the market's canopy along its front, roof extractors,
 // the cannery's flue, the cold store's condensers down its side, the harbourmaster's flagpole, picnic
 // tables out front, nets drying by the lofts. And each harbour's boatyard: boats hauled out on the
-// hardstand either side of the slipway, the winch at its head (world/harbour.ts boatyard).
+// hardstand either side of the slipway, the winch at its head (world/harbour.ts boatyard); fish boxes
+// and lobster pots stacked along the wharf; the market's stalls out front (world/fishMarket.ts).
 import * as THREE from 'three';
-import type { Rect } from '../../shared/math';
-import { ZONES } from '../../shared/packs';
 import type { PremisesSpec } from '../../shared/packs/types';
-import { type City, DIR_VEC, type Lot } from '../../shared/world/cityTypes';
+import type { City } from '../../shared/world/cityTypes';
+import { markets } from '../../shared/world/fishMarket';
 import { boatyard, harbourPoint, wharfStacks } from '../../shared/world/harbour';
+import { type Front, premisesFronts as fronts } from '../../shared/world/premisesFront';
 import { ownInstance } from './hideable';
 import { Kit } from './industrialKit';
 import { fishingModel } from './models';
 import { playerFade } from './playerFade';
 import { type ShopAwnings, shopSign } from './shopAwnings';
-
-/** A premises' front: `P(a, o)` is the map point `a` along the frontage and `o` out from its wall. */
-interface Front {
-  /** `bi`: the building's index (what the walk-in cutaway hides by). */
-  lot: Lot; spec: PremisesSpec; b: Rect; bi: number; h: number; dx: number; dy: number;
-  lo: number; hi: number; deep: number; room: number; out: number; side: number;
-  P(a: number, o: number): [number, number];
-}
-
-function fronts(city: City): Front[] {
-  const out: Front[] = [];
-  for (const lot of city.lots) {
-    if (lot.premises === undefined || !lot.building || lot.front < 0) continue;
-    const spec = ZONES[lot.zone]?.premises?.[lot.premises];
-    if (!spec) continue;
-    const b = lot.building.rect, [dx, dy] = DIR_VEC[lot.front], along = dy !== 0;
-    const wall = dx > 0 ? b.x1 : dx < 0 ? b.x0 : dy > 0 ? b.y1 : b.y0;
-    const edge = dx > 0 ? lot.rect.x1 : dx < 0 ? lot.rect.x0 : dy > 0 ? lot.rect.y1 : lot.rect.y0;
-    out.push({
-      lot, spec, b, bi: city.buildings.indexOf(lot.building), h: lot.building.h, dx, dy,
-      lo: along ? b.x0 : b.y0, hi: along ? b.x1 : b.y1, deep: along ? b.y1 - b.y0 : b.x1 - b.x0,
-      room: Math.abs(edge - wall), out: Math.atan2(dy, dx), side: along ? 0 : Math.PI / 2,
-      P: (a, o) => along ? [a, wall + dy * o] : [wall + dx * o, a],
-    });
-  }
-  return out;
-}
 
 const paintCache = new Map<string, THREE.CanvasTexture>();
 /** The name in white capitals on a band of the premises' colour, bordered. */
@@ -162,6 +136,8 @@ export function buildPremises(scene: THREE.Scene, city: City): void {
     }
   }
   kit.owner = -1;
+  // The markets' stalls under their canopies (world/fishMarket.ts), the customer's side out.
+  for (const m of markets(city)) for (const s of m.stalls) kit.add('fish_stall', s.x, s.y, s.angle);
   for (const h of city.harbours ?? []) {
     const sea = h.shore === 'n' || h.shore === 'w' ? -1 : 1, across = h.shore === 'n' || h.shore === 's';
     const out = Math.atan2(across ? sea : 0, across ? 0 : sea);

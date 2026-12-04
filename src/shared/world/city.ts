@@ -2,6 +2,7 @@ import { lotLayout, DRIVE_WIDTH } from './parkingLayout';
 // City assembly plus spatial lookups used by physics, AI and rendering.
 import { dockRect, moorings } from './moorings';
 import { groynes, onBeach, placeBeaches } from './beaches';
+import { stallObstacles } from './fishMarket';
 import { harbourDecks, harbourObstacles, placeHarbours } from './harbour';
 import { waterfront } from './waterfront';
 import { rectContains, type Rect } from '../math';
@@ -126,7 +127,7 @@ export function generateCity(seed: number): City {
   const harbours = placeHarbours(city, (x, y) => map.zoneAt(x, y));
   if (harbours.length) city.harbours = harbours;
   city.beaches = placeBeaches(city, (x, y) => map.zoneAt(x, y));
-  city.obstacles.push(...groynes(city), ...harbourObstacles(city, seed));
+  city.obstacles.push(...groynes(city), ...harbourObstacles(city, seed), ...stallObstacles(city));
   city.trees = city.trees.filter(tree => !map.shore.walks.some(w => rectContains(w, tree.x, tree.y, 0.5)));
   // The ground's height in open country (world/terrain.ts), when the universe has hills: nothing
   // left standing on a cliff face or in a river.
