@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-04', title: 'Small fixes: compass, Sellow and Swiftbox', items: [
+    'On a phone, the compass along the top shrinks to fit without squashing its letters and icons.',
+    'Sellow says you rent your home out, not let it, and a listing with one offer says "1 offer".',
+    'Swiftbox texts no longer start with "Swiftbox:" under the Swiftbox name.',
+  ] },
   { id: 319, date: '2026-12-04', title: 'Tow trucks finish the job', items: [
     'The yard tractor can drop a trailer in the heavy impound again. The heavy wrecker used to park right where the tractor\'s nose has to go.',
     'A flatbed lining up for a pickup sticks to its plan, instead of giving up and circling when its first move backs it off.',
