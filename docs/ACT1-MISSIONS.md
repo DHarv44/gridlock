@@ -40,15 +40,15 @@ panels (docs/PLAN.md Q4).
   - Swifty: "We noticed four minutes of time off task. We're not angry. We're just noting it."
 - **Teaches**: timed routes, stopping at places, the phone's texts. **Opens**: 1.3.
 
-### 1.3 Leave With Neighbour
+### 1.3 Leave With Neighbor
 *Swifty · Maple Court · meets Linda*
 - **Scene**: a cul-de-sac in the suburbs. Linda's on her porch with a mug, watching your van come in.
   Linda Live is on your radio, then cuts to a rerun while she's "away from the studio".
 - **Play**: five drops on Maple Court. Three customers aren't in; the app says leave with a
-  neighbour. Every neighbour is trouble: one with a dog that chases you, one who won't open the
+  neighbor. Every neighbor is trouble: one with a dog that chases you, one who won't open the
   door, and Linda, who takes every package and says she'll hold them "for safety".
 - **Goes wrong**: the last customer comes home and wants their parcels. Linda says she never had
-  them. Get them back without her seeing: round the back, over the fence, through her garage (where
+  them. Get them back without her seeing: around the back, over the fence, through her garage (where
   there's a camel).
 - **Fails**: Linda catches you in her garage: she calls it in, and your rating drops (no fail).
 - **Lines**:
@@ -58,25 +58,25 @@ panels (docs/PLAN.md Q4).
   jobs (Kevin first).
 - **As built** (content/story/act1/1.3.json): Maple Court is a straight row of eight houses (the
   city has no cul-de-sacs). Houses have no garages, fences or back doors yet, so the parcels are in
-  her back yard with Kevin: round the side of a house, out of her sight (a cone on the ground shows
+  her back yard with Kevin: around the side of a house, out of her sight (a cone on the ground shows
   where she's looking). Caught: $40 docked and Swifty texts that she reported you. The radio lines
   are bubbles from "103.3 Linda Live" (a mission can't put a clip on a station yet).
 
 ### 1.4 Special Handling
 *Benny · his place in Brickfield · you find the grift*
-- **Scene**: Benny hands you three boxes with no route stickers. "Do me a favour, these go to my
+- **Scene**: Benny hands you three boxes with no route stickers. "Do me a favor, these go to my
   place. Special handling."
 - **Play**: drive the boxes to Benny's (a rundown house with a garage). Carry them in. The garage is
   floor to ceiling Swiftbox boxes, opened and resealed, sorted by what's in them, a price list on the
   wall. Benny turns up and gives you the tour.
-- **Goes wrong**: a neighbour's kid films you carrying boxes in. Benny pays the kid off in sneakers.
+- **Goes wrong**: a neighbor's kid films you carrying boxes in. Benny pays the kid off in sneakers.
 - **Fails**: none.
 - **Lines**:
   - Benny: "Everything falls off a truck eventually, pal. I just help gravity."
   - Benny: "You ever wonder why they never find half the packages? Because I'm not stupid enough to
     take half. I take a quarter."
 - **Teaches**: nothing new; it's the turn. **Opens**: 1.5.
-- **As built** (content/story/act1/1.4.json): Brickfield is all flats and offices, so Benny's place
+- **As built** (content/story/act1/1.4.json): Brickfield is all apartments and offices, so Benny's place
   is a house on the suburb row nearest it ("by Brickfield"), and with no garages yet the boxes go
   into his front room. The stash and the price list are panels; the kid lives next door.
 
@@ -90,7 +90,7 @@ panels (docs/PLAN.md Q4).
 - **Goes wrong**: the truck's driver is someone from the depot, who radios it in. One star. Lose it.
 - **Fails**: you die, or are busted with the boxes (retry from the start).
 - **Lines**:
-  - Benny: "Not the tyres! The doors! The tyres just make it stop, and then there's a guy."
+  - Benny: "Not the tires! The doors! The tires just make it stop, and then there's a guy."
 - **Teaches**: shooting, pickups, wanted stars and losing them. **Opens**: 1.6; the truck-door trick
   works on any Swiftbox truck from now on.
 - **As built** (content/story/act1/1.5.json): Benny's car is a hatchback from the depot lot. The
@@ -202,7 +202,7 @@ panels (docs/PLAN.md Q4).
 - **Play**: deliver the parts to Lupe's body shop (one last Swiftbox delivery, for nobody). Lupe
   opens them: one is wrong. Find the right one: it's on a Swiftbox truck on its round right now. Get
   it the way Benny taught you.
-- **Goes wrong**: nothing much; Lupe is short on words and long on judgement.
+- **Goes wrong**: nothing much; Lupe is short on words and long on judgment.
 - **Lines**:
   - Lupe: "Benny. Six names and not one of them can read a part number."
 - **Teaches**: nothing new. **Opens**: 1.13.
@@ -249,14 +249,14 @@ panels (docs/PLAN.md Q4).
 ### 1.16 Lie Low
 *K.T. and Hacksaw · the projects · defending the hideout*
 - **Scene**: Hacksaw takes your car into the shop and gives you another. K.T. puts Benny in an empty
-  flat in Ashgrove ("one night"). Deacon Hale, seen for the first time, nods from the barbershop.
+  apartment in Ashgrove ("one night"). Deacon Hale, seen for the first time, nods from the barbershop.
 - **Play**: Smoke brags about the hideout at the barbershop and it gets back to the Vescaris. That
   night their soldiers come to Ashgrove. Hold the stairs and the courtyard with K.T.'s people.
 - **Goes wrong**: during the fight, Benny admits he pawned the case.
 - **Fails**: Benny or K.T. dies (checkpoint).
 - **Lines**:
   - K.T.: "This is my building. They came to my building."
-  - Benny: "In my defence, the guy at the pawn shop seemed really trustworthy."
+  - Benny: "In my defense, the guy at the pawn shop seemed really trustworthy."
 - **Opens**: 1.17. The Kings' respect jumps (it was their turf they hit).
 
 ### 1.17 Leverage
@@ -270,7 +270,7 @@ panels (docs/PLAN.md Q4).
 - **Goes wrong**: Dale is reading the ledger out loud on a livestream when you come in.
 - **Fails**: you die (checkpoint at the lodge).
 - **Lines**:
-  - Wade: "Okay, so, we're actually a heritage organisation now. It's on the website."
+  - Wade: "Okay, so, we're actually a heritage organization now. It's on the website."
   - Dale: "This is private property! I have a newsletter!"
 - **Opens**: 1.18. Every crew's respect goes up a little (you hit the Society).
 
@@ -282,7 +282,7 @@ panels (docs/PLAN.md Q4).
   lines: a couple of choices, none of them win you anything; it's how you sound). Joey wants you
   dead. Sal says no.
 - **The end**: Sal: you brought back what was taken, and you didn't read it (or you did; either way,
-  he says you didn't). Now you owe the family a favour, and the family remembers favours. Frankie
+  he says you didn't). Now you owe the family a favor, and the family remembers favors. Frankie
   hands you a phone number on a matchbook. Outside, Benny is asleep in the car. His new badge, for a
   job he's applied for, is on the dashboard: BENITO LUTZINI.
 - **Lines**:

@@ -11,13 +11,13 @@ import math
 import kit
 import materials as M
 
-BED = 0.79              # the playing surface, metres up
+BED = 0.79              # the playing surface, meters up
 PL, PW = 1.98, 0.99     # the bed
 CUSH = 0.05             # cushion depth
 RAIL = 0.12             # wooden rail width
 CORNER, SIDE = 0.06, 0.05   # pocket mouth half widths, measured along each rail
 
-# The darts board: radii in metres (games/darts.ts in millimetres).
+# The darts board: radii in meters (games/darts.ts in millimeters).
 BULL, OUTER_BULL, TREBLE, DOUBLE, BOARD = 0.00635, 0.0159, (0.099, 0.107), (0.162, 0.170), 0.2255
 ORDER = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5]
 BULL_UP = 1.73
@@ -158,7 +158,7 @@ def shuffleboard(col):
 
 
 def arch(r, zc, z0, y, n=14):
-    """Points up one side, over a half circle of radius r centred zc, and down the other to z0."""
+    """Points up one side, over a half circle of radius r centered zc, and down the other to z0."""
     pts = [(-r, y, z0)]
     for k in range(n + 1):
         a = math.pi - k * math.pi / n
@@ -169,13 +169,13 @@ def arch(r, zc, z0, y, n=14):
 
 def jukebox(col):
     """A bar jukebox, its front toward -Y like the slot machine: a walnut cabinet with an arched
-    crown, neon tubes in three colours following the arch and running down the front corners, a
+    crown, neon tubes in three colors following the arch and running down the front corners, a
     smoked-glass crown with light bars standing in it, a touchscreen tilted back at eye level with a
     bill slot and a select strip beside it, and a speaker grille of chrome bars below. 0.9 m wide,
     0.58 deep, 1.74 tall."""
     W, D = 0.90, 0.58
     hw, y0, y1 = W / 2, -D / 2, D / 2
-    zc = 1.29                      # the arch's centre: the crown tops out at zc + hw
+    zc = 1.29                      # the arch's center: the crown tops out at zc + hw
     out = []
     # The cabinet: a front-view outline (square below, arched above) extruded front to back.
     body = [(-hw, 0.06)] + [(hw * math.cos(math.pi - k * math.pi / 20), zc + hw * math.sin(math.pi - k * math.pi / 20)) for k in range(21)] + [(hw, 0.06)]

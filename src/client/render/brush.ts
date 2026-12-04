@@ -1,4 +1,4 @@
-// Brush in open country: low round bushes (sage, greasewood), not solid, in the zone's colours
+// Brush in open country: low round bushes (sage, greasewood), not solid, in the zone's colors
 // (WildSpec.brush), thickest down in the washes and thin on the tops. Scattered per ground chunk
 // from the world seed, so every client sees the same bushes; built and dropped with the chunk.
 import * as THREE from 'three';

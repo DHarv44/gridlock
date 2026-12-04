@@ -19,7 +19,7 @@ export function obstructsRoad(w: World, x: number, y: number, angle: number, spe
   return false;
 }
 
-/** Give a stopped player time to move, and respect a signal or a queue ahead of them. */
+/** Give a stopped player time to move, and respect a signal or a line of traffic ahead of them. */
 export function playerBlocksLane(w: World, v: Vehicle): boolean {
   if (v.idleT < 8 || !w.peds.get(v.seats[0])?.player) return false;
   const b = v.body, ax = Math.cos(b.angle), ay = Math.sin(b.angle);

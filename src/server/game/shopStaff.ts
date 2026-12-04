@@ -65,7 +65,7 @@ export function hireClerk(w: World, census: Census, counter: ShopCounter, start:
     if (length === undefined) {
       if (worker && lengths.size >= 12) break;
       const house = footDestination(w, from);
-      // Some back parcels have a shop between their logical door and the pavement.
+      // Some back parcels have a shop between their logical door and the sidewalk.
       const blocked = !house.indoors && w.statics.raycast(house.curb.x, house.curb.y, house.entrance.x, house.entrance.y, 0.5, false);
       length = blocked ? Infinity : walkingTrip(w, house.entrance, shop).length;
       lengths.set(from, length);

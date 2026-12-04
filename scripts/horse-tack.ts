@@ -76,7 +76,7 @@ check(room.econ.buy(pl, 'tack', 'western_saddle:2', store.id) === null, 'bought 
 check(horse.tack?.saddle?.id === 'western_saddle' && horse.tack.saddle.colour === 2, 'it went straight on the horse');
 reinByTack(horse);
 check(horse.ctl.pace === 1 && rides(horse).wind < BAREBACK.wind && rides(horse).buck < BAREBACK.buck, 'a western saddle: full pace, easier wind, harder to be thrown');
-check(tackShown(tackCode(horse.tack)).some((t) => t.spec.id === 'western_saddle' && t.hex === TACK[0].colours![2].hex), 'the snapshot code shows it in its colour');
+check(tackShown(tackCode(horse.tack)).some((t) => t.spec.id === 'western_saddle' && t.hex === TACK[0].colours![2].hex), 'the snapshot code shows it in its color');
 
 check(room.econ.buy(pl, 'tack', 'halter:1', store.id) === null && horse.tack?.head?.id === 'halter', 'swapped the bridle for a halter');
 check(pl.tackRoom?.some((f) => f.id === 'bridle') ?? false, 'the bridle went in the tack room');

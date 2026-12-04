@@ -1,5 +1,5 @@
 // The ice cream van's music box (VehicleSpec.songs; played by client audio/vendorMusic.ts). Two old
-// favourites in the public domain, Joplin's The Entertainer (1902) and Greensleeves (traditional),
+// favorites in the public domain, Joplin's The Entertainer (1902) and Greensleeves (traditional),
 // and two of Bayhaven's own. Notes as "E5:2" (pitch: length in units), r a rest.
 import type { VendorSong } from '../../shared/packs/types';
 

@@ -4,7 +4,7 @@ Renders in its own scene (GridlockReview, Workbench engine) so the user's viewpo
 settings are never touched.
   blender_run art/review.py -- --models sedan,gt [--views front34,rear34,side,top] [--clay] [--name cars]
   [--universe redrock]  (models built with build.py --universe redrock; paints from its specs)
-Views are multiples of each model's bounding size around its centre.
+Views are multiples of each model's bounding size around its center.
 """
 import os
 import sys
@@ -100,7 +100,7 @@ def render(models, views, clay, name, w=520, h=330, dist=1.3, grid=0):
     sc.display.shading.single_color = (0.75, 0.75, 0.75)
     os.makedirs(OUT, exist_ok=True)
     rows = []
-    # Vehicles with a fixed colour (police, army...) show in it; the rest keep the review red.
+    # Vehicles with a fixed color (police, army...) show in it; the rest keep the review red.
     import json
     specs = os.path.join(ART, "specs") if UNIVERSE == "bayhaven" else os.path.join(ART, "specs", UNIVERSE)
     with open(os.path.join(specs, "game.json")) as f:

@@ -1,7 +1,7 @@
-// Burnouts cook the tyres. Hold one long enough and the rear tyres blow with a bang and burn for a
-// while, which eats into the car (a car already badly hurt goes up). The tyre smoke thickening the
+// Burnouts cook the tires. Hold one long enough and the rear tires blow with a bang and burn for a
+// while, which eats into the car (a car already badly hurt goes up). The tire smoke thickening the
 // longer it lasts is the client's (render/skids.ts), counted from the same VF.burnout flag. With the
-// tyres gone the car runs on its rims (VF.rims: sim/wear.ts, sparks in render/worldView.ts) until a
+// tires gone the car runs on its rims (VF.rims: sim/wear.ts, sparks in render/worldView.ts) until a
 // mechanic puts new ones on.
 import { FX } from '../../../shared/protocol';
 import { burningOut, TYRES_BLOW_S } from '../../../shared/sim/physics';
@@ -9,7 +9,7 @@ import { onRims } from '../../../shared/sim/parts';
 import { materialOf } from '../../../shared/materials';
 import type { World } from '../world';
 
-/** How long the blown tyres burn, and the share of the car's health they take each second. */
+/** How long the blown tires burn, and the share of the car's health they take each second. */
 const TYRE_FIRE_S = 8, FIRE_HP = 0.03;
 
 export function updateBurnouts(w: World, dt: number): void {
@@ -25,7 +25,7 @@ export function updateBurnouts(w: World, dt: number): void {
     const cooking = !!v.seats[0] && !onRims(v.parts) && burningOut(v.spec, v.ctl, fwd);
     v.burnT = cooking ? (v.burnT ?? 0) + dt : Math.max(0, (v.burnT ?? 0) - dt * 2);
     if (v.burnT < TYRES_BLOW_S || !materialOf(v.spec).explodes) continue;
-    // Bang: both rear tyres go, and catch; it's on its rims from here.
+    // Bang: both rear tires go, and catch; it's on its rims from here.
     v.burnT = 0;
     v.tyreFire = TYRE_FIRE_S;
     v.parts.tyres[2] = 0; v.parts.tyres[3] = 0;

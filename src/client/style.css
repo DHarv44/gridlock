@@ -19,8 +19,8 @@ button, input { font-family: inherit; }
 
 /* Lobby */
 /* The lobby scrolls when its card is taller than the screen (phones, short windows). The card's
-   auto margins centre it while it fits and give way to the top edge when it doesn't, so nothing is
-   cut off above or below; on a desktop that fits, it sits centred as before. */
+   auto margins center it while it fits and give way to the top edge when it doesn't, so nothing is
+   cut off above or below; on a desktop that fits, it sits centered as before. */
 #lobby { position: fixed; inset: 0; display: flex; flex-direction: column; overflow: hidden auto; overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch; padding: 16px 0; box-sizing: border-box; background: radial-gradient(ellipse at 50% 30%, #1d232c, #090a0c 70%); z-index: 20; }
 .lobby-card { width: min(380px, calc(100vw - 32px)); margin: auto; flex: none; display: flex; flex-direction: column; gap: 14px; }
@@ -185,7 +185,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .ph-call-key { width: 100%; margin-top: 9px; font-size: 15px; font-weight: 700; padding: 10px; background: #1f7a43; }
 /* Off-screen players (hud/offscreenPlayers.ts): name and arrow pinned to the edge on their side. */
 .offscreen-players { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-/* The compass bar (hud/compass.ts): centred along the top in first and third person. */
+/* The compass bar (hud/compass.ts): centered along the top in first and third person. */
 .compass-bar { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); pointer-events: none; max-width: 92vw; }
 /* Phone conversations (hud/talk.ts): comic speech bubbles beside your character, whose head is at
    the root's origin. The caller's bubble sits up and to the right with a lightning tail (a voice
@@ -231,7 +231,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .talk .tb-face::before { left: 18px; bottom: -22px; border-width: 22px 18px 0 0; border-color: #121417 transparent transparent transparent; }
 .talk .tb-face::after { left: 21px; bottom: -15px; border-width: 15px 12px 0 0; border-color: #fbf8ef transparent transparent transparent; }
 .op-mark { position: absolute; left: 0; top: 0; width: 0; height: 0; }
-/* The objective badge (hud/objectiveBadge.ts): a dark disc ringed in the objective's colour with its
+/* The objective badge (hud/objectiveBadge.ts): a dark disc ringed in the objective's color with its
    icon, a point toward the spot, and the distance on the screen side of it. */
 .ob { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 3; pointer-events: none; --mc: #ffd21f; will-change: transform, opacity; }
 .ob-pin { position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
@@ -261,7 +261,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .op-mark[data-edge='l'] .op-name { left: 16px; top: -10px; }
 .op-mark[data-edge='t'] .op-name { left: 0; top: 14px; transform: translateX(-50%); }
 .op-mark[data-edge='b'] .op-name { left: 0; bottom: 14px; transform: translateX(-50%); }
-/* Radio (radioDisplay.ts), stacked at the bottom centre the old GTA way: waveform, Song — Artist,
+/* Radio (radioDisplay.ts), stacked at the bottom center the old GTA way: waveform, Song — Artist,
    then the station in its own typeface with a heavy black outline. Bright on a change, then dim. */
 .radio-line { position: fixed; left: 50%; bottom: 16px; transform: translate(-50%, 8px); z-index: 6; pointer-events: none;
   display: flex; flex-direction: column; align-items: center; gap: 2px; max-width: min(720px, 56vw); text-align: center; white-space: nowrap;

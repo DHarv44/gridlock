@@ -1,5 +1,5 @@
-// What each door (world/doors.ts) looks like: a glazed shopfront door in an aluminium frame with a
-// push bar, a panelled door painted or in timber for rooms and homes, a steel door to the stairs and
+// What each door (world/doors.ts) looks like: a glazed shopfront door in an aluminum frame with a
+// push bar, a paneled door painted or in timber for rooms and homes, a steel door to the stairs and
 // out onto a roof, and a saloon's batwing doors swinging at chest height. Each leaf is built hinged
 // at its local origin, running along +x, its faces toward ±z.
 import * as THREE from 'three';
@@ -36,7 +36,7 @@ export function lookOf(d: Door, i: Interior): DoorLook {
   return HOMES.has(i.layout) ? 'timber' : 'panel';
 }
 
-/** One leaf, `w` wide and `h` tall, hinged at the origin. `paint`: a panel door's colour. */
+/** One leaf, `w` wide and `h` tall, hinged at the origin. `paint`: a panel door's color. */
 export function leaf(look: DoorLook, w: number, h: number, paint: string): THREE.Group {
   const g = new THREE.Group();
   const part = (x0: number, x1: number, y0: number, y1: number, t: number, m: THREE.Material, z = 0) => {
@@ -50,7 +50,7 @@ export function leaf(look: DoorLook, w: number, h: number, paint: string): THREE
   const T = 0.045, gap = 0.012;
   w -= gap;
   if (look === 'glass') {
-    // Aluminium stiles and rails round a single pane, a push bar across it.
+    // Aluminum stiles and rails round a single pane, a push bar across it.
     const f = mat(ALU), st = 0.07;
     part(0, st, 0, h, T, f); part(w - st, w, 0, h, T, f);
     part(st, w - st, 0, 0.22, T, f); part(st, w - st, h - st, h, T, f);

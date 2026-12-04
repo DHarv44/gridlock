@@ -1,11 +1,11 @@
 // Bayhaven's items as small models (their pictures in the inventory, docs/INVENTORY.md), facing
-// you: x across, y up, z toward you, in metres. Plain boxes and cylinders, like the guns.
+// you: x across, y up, z toward you, in meters. Plain boxes and cylinders, like the guns.
 import type { WeaponMat, WeaponPart } from '../../shared/packs/types';
 
-/** A box: x and y ranges, `d` deep (centred, or from z0). */
+/** A box: x and y ranges, `d` deep (centered, or from z0). */
 const B = (x0: number, x1: number, y0: number, y1: number, d: number, mat: WeaponMat, z0 = -d / 2, tilt?: number): WeaponPart =>
   ({ shape: 'box', x: [x0, x1], y: [y0, y1], z: [z0, z0 + d], mat, ...(tilt ? { tilt } : {}) });
-/** A cylinder standing up (axis y), radius r, centred on (cx, cz). */
+/** A cylinder standing up (axis y), radius r, centered on (cx, cz). */
 const U = (cx: number, y0: number, y1: number, r: number, mat: WeaponMat, cz = 0): WeaponPart =>
   ({ shape: 'cyl', axis: 'y', x: [cx - r, cx + r], y: [y0, y1], z: [cz - r, cz + r], mat });
 /** A cylinder facing you (axis z): a disc, a roll, a lens. */
@@ -58,7 +58,7 @@ export const ITEM_MODELS: Record<string, WeaponPart[]> = {
   darts_brass: darts('brass', '#c0262a'),
   darts_tungsten: darts('steel', '#1f4fb5'),
   darts_pro: darts('chrome', '#141414'),
-  // Shuffleboard weights: four, steel with coloured caps.
+  // Shuffleboard weights: four, steel with colored caps.
   weights_club: weights('steel', 'red'),
   weights_pro: weights('chrome', '#1f4fb5'),
   // Grow gear: a black plastic pot, rim and all; a clamp lamp, its reflector dome over a bulb on a neck.

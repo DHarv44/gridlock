@@ -78,7 +78,7 @@ export const garbage = (): Part[] => [
   ...lights(0.5, -0.5, 0.2, 0.32),
 ];
 
-/** Monster truck: a pickup shell high on a frame over four huge tyres (art/monster.py builds the real one). */
+/** Monster truck: a pickup shell high on a frame over four huge tires (art/monster.py builds the real one). */
 export const monster = (): Part[] => [
   b(-0.34, -0.22, -0.5, -0.36, 0, 0.5, 'dark'),
   b(-0.34, -0.22, 0.36, 0.5, 0, 0.5, 'dark'),
@@ -168,7 +168,7 @@ export const crossMark = (paint: Paint): Part[] => [
 
 export const canopy = (): Part[] => [b(-0.5, 0.0, -0.48, 0.48, 0.92, 1, 'olive')];
 
-/** A roof gun ring: shield and machine gun on a traversing turret (x = ring centre). */
+/** A roof gun ring: shield and machine gun on a traversing turret (x = ring center). */
 export const gunRing = (x = -0.05, z = 1.0): Part[] => [
   b(x - 0.08, x + 0.08, -0.2, 0.2, z, z + 0.1, 'dark', 'turret'),
   b(x + 0.06, x + 0.09, -0.18, 0.18, z + 0.05, z + 0.3, 'olive', 'turret'),

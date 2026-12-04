@@ -36,7 +36,7 @@
       "text": { "from": "Swiftbox", "body": "Fleet Incident reported on an Industrial route! Police have been notified. Your safety matters to us." }
     } },
     { "do": "say", "lines": [
-      ["benny", "Hub to the depots, round the industrial roads, all day.\nFind the truck. Swiftbox colours. You can't miss it."]
+      ["benny", "Hub to the depots, round the industrial roads, all day.\nFind the truck. Swiftbox colors. You can't miss it."]
     ] },
     { "do": "tail", "vehicle": "truck", "s": 25, "near": 45, "lose": 220, "objective": "Find the Swiftbox truck and follow it" },
     { "do": "say", "lines": [
@@ -47,7 +47,7 @@
       ["benny", "Quiet here. Nobody about. Now, pal.\nThe back doors. Few in the doors."]
     ] },
     { "do": "doors", "vehicle": "truck", "lose": 220, "objective": "Shoot the truck's back doors open", "shooters": [{ "actor": "benny", "weapon": "pistol" }], "tyres": [
-      ["benny", "Not the tyres! The doors!\nThe tyres just make it stop, and then there's a guy."]
+      ["benny", "Not the tires! The doors!\nThe tires just make it stop, and then there's a guy."]
     ] },
     { "do": "say", "lines": [
       ["benny", "There they go! Gravity, pal!\nGrab what you can before Dwayne looks in his mirror."]

@@ -1,6 +1,6 @@
 // A gun with its fitted parts (docs/PLAN.md section O): the gun's model, each part's model hung at
 // its slot (render/gunAnchors.ts), a muzzle part pushed out past a longer barrel, and a finish's
-// colour over the gun's metal and polymer. `shop` for the lit look (the gunsmith screen, the gun
+// color over the gun's metal and polymer. `shop` for the lit look (the gunsmith screen, the gun
 // shop), else the street's cheap one.
 import * as THREE from 'three';
 import { ITEMS, type WeaponSpec } from '../../shared/packs';
@@ -11,7 +11,7 @@ import { weaponModel } from './weaponMesh';
 const KEEP = new Set(['glass', 'red', 'wood', 'cloth', 'brass']);
 const tinted = new Map<string, THREE.Material>();
 
-/** `m` in finish colour `tint` (made once per material and colour). */
+/** `m` in finish color `tint` (made once per material and color). */
 function tintOf(m: THREE.Material, tint: string): THREE.Material {
   const key = `${m.uuid}:${tint}`;
   let out = tinted.get(key);

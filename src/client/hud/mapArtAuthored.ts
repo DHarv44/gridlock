@@ -1,5 +1,5 @@
 // The city map image for a hand-made map (world/authored.ts): its water, ground patches muted,
-// turned buildings, and roads at any angle, dirt ones in a dust colour. bakeCityMap calls it in
+// turned buildings, and roads at any angle, dirt ones in a dust color. bakeCityMap calls it in
 // place of the grid city's drawing.
 import type { CityMap } from '../../shared/world/city';
 import { obbCorners, type Pt } from '../../shared/world/mapTypes';
@@ -13,7 +13,7 @@ function poly(ctx: CanvasRenderingContext2D, pts: Pt[]): void {
   ctx.fill();
 }
 
-/** Draws in map metres (the caller has scaled the context). */
+/** Draws in map meters (the caller has scaled the context). */
 export function drawAuthoredMap(ctx: CanvasRenderingContext2D, map: CityMap): void {
   const city = map.city, a = city.authored!;
   ctx.globalAlpha = 0.35;

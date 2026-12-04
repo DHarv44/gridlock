@@ -30,7 +30,7 @@ export function paintLot(ctx: CanvasRenderingContext2D, lot: Lot, ground: string
       const plan = parkPlan(lot);
       if (plan?.walks) { squareWalks(ctx, plan.walks, plan.rounds ?? []); break; }
       // The cross paths and the round plaza (world/parkLayout.ts; render/parkView.ts stands the
-      // fountain, benches and lamps on them): a raked-gravel path, a kerb of setts round the plaza.
+      // fountain, benches and lamps on them): a raked-gravel path, a curb of setts round the plaza.
       const cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;
       const plaza = parkPlan(lot)?.plaza, pr = plaza?.r ?? Math.min(w, h) * 0.12;
       const disc = (rad: number, c: string) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.fill(); };
@@ -74,7 +74,7 @@ export function paintLot(ctx: CanvasRenderingContext2D, lot: Lot, ground: string
   }
 }
 
-/** A town square's walks and round plazas (world/squareLayout.ts): York stone flags inside a kerb of
+/** A town square's walks and round plazas (world/squareLayout.ts): York stone flags inside a curb of
  *  setts, the plazas paved in rings. */
 function squareWalks(ctx: CanvasRenderingContext2D, walks: Walk[], rounds: { x: number; y: number; r: number }[]): void {
   const pave = (kerb: number, c: string) => {
@@ -122,12 +122,12 @@ export function sidewalk(ctx: CanvasRenderingContext2D, r: R): void {
 }
 
 function paintDriveway(ctx: CanvasRenderingContext2D, lot: Lot): void {
-  // Across the front yard and on over the pavement to the road, where the kerb drops (world/pavement.ts).
+  // Across the front yard and on over the sidewalk to the road, where the curb drops (world/pavement.ts).
   const d = yardDrive(lot);
   if (!d) return;
   ctx.fillStyle = '#8f8d86';
   ctx.fillRect(d.x0, d.y0, d.x1 - d.x0, d.y1 - d.y0);
-  ctx.fillStyle = 'rgba(0,0,0,0.12)'; // the joint where the yard's slab meets the pavement's
+  ctx.fillStyle = 'rgba(0,0,0,0.12)'; // the joint where the yard's slab meets the sidewalk's
   const r = lot.rect, j = 0.08;
   if (lot.front === 0) ctx.fillRect(d.x0, r.y0 - j / 2, d.x1 - d.x0, j);
   else if (lot.front === 2) ctx.fillRect(d.x0, r.y1 - j / 2, d.x1 - d.x0, j);

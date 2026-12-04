@@ -7,7 +7,7 @@ export type DartsMode = '501' | '301' | 'cricket' | 'baseball' | 'killer' | 'clo
 export type DartsOpt = 'doubleIn' | 'doubleOut' | 'cutThroat' | 'skip' | 'long' | 'fiveLives';
 export const DARTS_OPTS: DartsOpt[] = ['doubleIn', 'doubleOut', 'cutThroat', 'skip', 'long', 'fiveLives'];
 export const OPT_NAME: Record<DartsOpt, string> = {
-  doubleIn: 'Double in', doubleOut: 'Double out', cutThroat: 'Cut-throat', skip: 'Doubles and trebles skip ahead', long: 'All 20 rounds', fiveLives: 'Five lives',
+  doubleIn: 'Double in', doubleOut: 'Double out', cutThroat: 'Cut-throat', skip: 'Doubles and triples skip ahead', long: 'All 20 rounds', fiveLives: 'Five lives',
 };
 
 export interface DartsGame {
@@ -44,7 +44,7 @@ export interface DartsRules {
   legs?: true;
   /** How many rounds (none: until someone wins). After them, the highest score wins. */
   rounds?: (g: DartsGame) => number;
-  /** Which darts get the slow replay (besides the winner): a bull, treble or double that counted (the
+  /** Which darts get the slow replay (besides the winner): a bull, triple or double that counted (the
    *  default), or only one that puts a player out (killer, where doubles are every dart). */
   replay?: 'knockout';
   /** Sets the scores up; the opening line. */

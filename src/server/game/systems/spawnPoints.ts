@@ -17,7 +17,7 @@ function farFromPlayers(w: World, x: number, y: number, min: number): boolean {
 const HIDE_PAST = 30;
 
 /** A point on the sidewalk ring of a block, plus the outward-facing angle at that point (never along
- *  a back alley, which has no pavement: world/alleys.ts). */
+ *  a back alley, which has no sidewalk: world/alleys.ts). */
 export function sidewalkPoint(w: World, b: Block): Spot {
   const r = b.rect, i = 1.5;
   const alleys = alleySides(w.city, b);

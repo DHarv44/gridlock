@@ -1,4 +1,4 @@
-// Local foot navigation. Door and lift routing supply the destination. Only search
+// Local foot navigation. Door and elevator routing supply the destination. Only search
 // for a detour when the next few steps would hit something.
 import type { Interior } from '../../../shared/world/interiors';
 import { obbVsCircle } from '../../../shared/world/shapes';
@@ -38,7 +38,7 @@ function touchesCar(point: Point, v: Vehicle): boolean {
     { x: point.x, y: point.y, r: radius });
 }
 
-// A parked car can cover a pavement waypoint itself. Move that waypoint to a
+// A parked car can cover a sidewalk waypoint itself. Move that waypoint to a
 // reachable edge so the walker can finish this leg and advance to the next.
 export function openFootWaypoint(w: World, goal: Point, from: Point): Point {
   let obstacle: Vehicle | undefined;
@@ -84,7 +84,7 @@ function clear(w: World, a: Point, b: Point, sidewalk: boolean, rooms: Rooms, li
 }
 
 const MAX_EXPANSIONS = 400;
-/** The search's step (m), and its step when that finds no way: a gap under a metre or so wide (the
+/** The search's step (m), and its step when that finds no way: a gap under a meter or so wide (the
  *  end of a diner's counter, against the wall) can fall between every point on the coarse one. */
 const CELL = 1, FINE = 0.5;
 const neighbours = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];

@@ -1,5 +1,5 @@
 // A feed & tack store's menu (verb `saddlery`) and a ranch's tack room: what's on the horse you've
-// brought (take it off), your spare tack (put it on), the store's tack in each colour (bought onto
+// brought (take it off), your spare tack (put it on), the store's tack in each color (bought onto
 // the horse you've brought, or into your tack room) and its goods (server systems/tackStore.ts).
 import { HORSE_GOODS, SERVICES, TACK } from '../../shared/packs';
 import type { YouState } from '../../shared/protocol';

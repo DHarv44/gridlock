@@ -45,9 +45,9 @@ car.body.x = respray.pad!.x; car.body.y = respray.pad!.y; car.body.vx = 0; car.b
 const color0 = car.color;
 input(0, 3);
 const untouched = car.color === color0 && pl.cash === 5000;
-// The paint shop menu buys a chosen colour (palette index 17, pink).
+// The paint shop menu buys a chosen color (palette index 17, pink).
 const err = room.econ.buy(pl, 'respray', '17', respray.id);
-out.push(`respray: pad alone sells nothing = ${untouched}; chosen colour ${err ?? `pink = ${car.color === 17}`}, wanted ${pl.wanted} (0 unless cops watching), cash 5000 -> ${pl.cash}`);
+out.push(`respray: pad alone sells nothing = ${untouched}; chosen color ${err ?? `pink = ${car.color === 17}`}, wanted ${pl.wanted} (0 unless cops watching), cash 5000 -> ${pl.cash}`);
 
 // Drive-in chop shop.
 const chop = w.city.services.find((s) => SERVICES[s.spec].verb === 'chopshop')!;

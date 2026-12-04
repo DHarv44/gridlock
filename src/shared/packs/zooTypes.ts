@@ -12,7 +12,7 @@ export interface ZooWants { grounds: string[]; pool?: boolean; shelter?: boolean
  *  most; more of them add less). */
 export interface ZooSpecies { animal: string; price: number; feed: number; draw: number; wants: ZooWants }
 
-/** A pen floor it can lay: its name and colour. */
+/** A pen floor it can lay: its name and color. */
 export interface ZooGround { id: string; name: string; color: string }
 
 /** A job at the zoo. `does` is the engine's verb for it:
@@ -46,7 +46,7 @@ export interface ZooSpec {
   /** How many come in a day with nothing to see (the grounds, the walk). */
   base: number;
   species: ZooSpecies[];
-  /** The floors a pen can have (an exhibit's `ground` colour is the one it starts with). */
+  /** The floors a pen can have (an exhibit's `ground` color is the one it starts with). */
   grounds: ZooGround[];
   /** What the works cost: a new floor, a pool dug, a shelter put up, the front glazed. */
   build: { ground: number; pool: number; shelter: number; glass: number };

@@ -1,4 +1,4 @@
-// MUDLINE's look on the cabinet (its rules: shared/arcade/racer/): the painted track with the tyre
+// MUDLINE's look on the cabinet (its rules: shared/arcade/racer/): the painted track with the tire
 // marks building up on it, the pickups bobbing, dust and spray, the trucks (lifted off their shadows
 // in the air), MUDLINE's driver boxes along the top, the start lights, and the pit board between races.
 import { prizeOf, type RacerState, you } from '../../../shared/arcade/racer';
@@ -11,7 +11,7 @@ import { drawTruck, PAINTS } from './sprites';
 
 const PLACE = ['1ST', '2ND', '3RD', '4TH', '5TH', '6TH'];
 
-/** Each race's own copy of its track, so the tyre marks stay where they were laid. */
+/** Each race's own copy of its track, so the tire marks stay where they were laid. */
 const ground = new WeakMap<Race, HTMLCanvasElement>();
 function groundOf(race: Race): HTMLCanvasElement {
   let cv = ground.get(race);

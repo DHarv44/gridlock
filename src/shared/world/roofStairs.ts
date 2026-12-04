@@ -1,4 +1,4 @@
-// The stairs up in every building two storeys or more: a stairwell in a back corner of the ground
+// The stairs up in every building two stories or more: a stairwell in a back corner of the ground
 // floor (away from the door, and off the bar side of a bar), up through every floor the building
 // has (world/storeys.ts) and out at a door on the roof (world/roofDoors.ts); a house's stop at its
 // top floor. A tall one has an elevator in front of its stairs. Standing in the part of the ground

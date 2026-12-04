@@ -1,7 +1,7 @@
 // Sand beaches off the island's quay: a strip of sand out into the sea, in the gaps between the
 // coast's moorings, off land whose zone allows one (ZoneSpec.beach), clear of the river's mouths and
 // the railway. The quay's rail opens onto each; the sand is dry land (CityMap.isWater) running out
-// to the waterline. How many and what colour: WorldSpec.beaches. Worked out from the city alone,
+// to the waterline. How many and what color: WorldSpec.beaches. Worked out from the city alone,
 // so the server and every client agree.
 import type { Rect } from '../math';
 import { ZONES } from '../packs';
@@ -10,7 +10,7 @@ import { type City, LAND0, LAND1, type Obstacle, SIDEWALK_W } from './cityTypes'
 import { COAST_FIRST, COAST_STEP } from './moorings';
 import { WORLD } from './worldSpec';
 
-/** Which shore a beach is on: the sea lies that way (n: towards y = 0, w: towards x = 0). */
+/** Which shore a beach is on: the sea lies that way (n: toward y = 0, w: toward x = 0). */
 export type Shore = 'n' | 's' | 'w' | 'e';
 export interface Beach { rect: Rect; shore: Shore }
 
@@ -39,7 +39,7 @@ export function placeBeaches(city: City, zoneAt: (x: number, y: number) => numbe
       const across = shore === 'n' || shore === 's';
       if ((across ? railX : railY).some((p) => p > a - CLEAR && p < b + CLEAR)) continue;
       if (!across && r && b > r.y0 - CLEAR && a < r.y1 + CLEAR) continue;
-      // Not across a harbour's front (world/harbour.ts).
+      // Not across a harbor's front (world/harbour.ts).
       if ((city.harbours ?? []).some((h) => h.shore === shore && h.a < b + CLEAR && h.b > a - CLEAR)) continue;
       // Most of the land behind it must be beach country.
       let ok = 0;

@@ -80,7 +80,7 @@ export function trafficEngines(store: EntityStore, own: { x: number; y: number; 
       m.x = e.x; m.y = e.y; m.seen = frame;
       motion.set(e.id, m);
       const spec = VEHICLES[e.data[2]];
-      if (!spec?.engine || d > TRAFFIC.range || m.speed < 0.8) continue; // queued and parked cars stay quiet
+      if (!spec?.engine || d > TRAFFIC.range || m.speed < 0.8) continue; // cars waiting in line and parked ones stay quiet
       near.push({ id: e.id, name: spec.engine, x: e.x, y: e.y, speed: m.speed / spec.maxSpeed, throttle: m.throttle });
     }
   }

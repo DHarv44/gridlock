@@ -1,4 +1,4 @@
-// A fishing harbour's premises (ZoneSpec.premises, world/harbourLots.ts) by their fronts: where the
+// A fishing harbor's premises (ZoneSpec.premises, world/harbourLots.ts) by their fronts: where the
 // wall with the door is and which way is out from it, for what's laid out about them (the client's
 // dressing, render/harbourPremises.ts; the market's stalls, world/fishMarket.ts).
 import type { Rect } from '../math';

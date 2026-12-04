@@ -99,7 +99,7 @@
             "They laughed.",
             "So now their people are standing on our ground as if they own it, and I'd like you to make their numbers smaller."
           ],
-          "tone": "a sigh, reasonable; offence growing"
+          "tone": "a sigh, reasonable; offense growing"
         },
         { "you": "want_to_talk" },
         { "say": ["Then they should have said so earlier.", "Please, remove them."], "tone": "very polite, very cold" }

@@ -1,7 +1,7 @@
 // What a walk-in room's walls are made of, as a surface you see at eye level: smooth plaster with a
 // faint trowel mottle, exposed brick, painted block, a diner's subway tile, striped or damask wallpaper,
 // tongue-and-groove boards, raised wood panels, dressed stone. Each is a small pattern in near-white
-// greys the wall's own colour tints (raw brick carries its own colour), laid on in world metres so it
+// grays the wall's own color tints (raw brick carries its own color), laid on in world meters so it
 // runs on unbroken from wall to wall and round the corners. render/interiors.ts batches the room's
 // walls with one, and its lower finish (wallFinish.ts) with another.
 import * as THREE from 'three';
@@ -32,14 +32,14 @@ export function surfaceOf(i: Interior, k: number): Surface {
 /** The room's lower finish surface. */
 export const lowerOf = (i: Interior): Surface => (WORLD.modern ? LOWER[i.layout] ?? 'plaster' : 'boards');
 
-/** The colour to batch a wall in: its own, but raw brick mostly shows the brick's. */
+/** The color to batch a wall in: its own, but raw brick mostly shows the brick's. */
 export function tintOf(s: Surface, wall: string): string {
   if (s !== 'brick') return wall;
   return '#' + new THREE.Color('#ffffff').lerp(new THREE.Color(wall), 0.25).getHexString();
 }
 
 const PX = 256;
-/** How many metres one repeat covers, across and up. */
+/** How many meters one repeat covers, across and up. */
 const PERIOD: Record<Surface, [number, number]> = {
   plaster: [2, 2], brick: [1.2, 1.2], paintedBrick: [1.2, 1.2], block: [1.6, 1.6], tile: [0.6, 0.6],
   stripe: [0.5, 0.5], damask: [0.6, 0.6], boards: [1, 1], panel: [0.6, 1], stone: [1.2, 0.6],

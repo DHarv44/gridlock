@@ -1,5 +1,5 @@
 // The bars' jukeboxes (world/tables.ts spots whose game is 'jukebox'). Walk up, pick one song or a
-// handful from the catalogue (shared/jukebox.ts: the radio stations' songs) and pay for each: a
+// handful from the catalog (shared/jukebox.ts: the radio stations' songs) and pay for each: a
 // dollar a song, more to have it played next; a song already waiting can be paid up to next too.
 // Each box plays its queue (jukeboxQueue.ts: paid songs first, then everyone taking turns) through
 // the bar's speakers, everyone in the room hearing the same second (client audio/venueMusic.ts);

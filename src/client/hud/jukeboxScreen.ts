@@ -1,7 +1,7 @@
 // A bar jukebox's touchscreen, in the bar games' box (hud/tableRoom.ts), the way a modern bar
 // jukebox works: browse by genre or artist, open a record, tap its songs to pick them (one, or up
 // to ten), then pay along the foot of the screen: so much a song in the queue, more each to have
-// them played next. Home shows what's on (its sleeve big, the screen washed in its colours), what's
+// them played next. Home shows what's on (its sleeve big, the screen washed in its colors), what's
 // up next and tonight's featured records. The pages are hud/jukebox/views.ts, the sleeves
 // jukebox/covers.ts; the songs are the radio's (shared/jukebox.ts) and the server queues them for
 // the whole bar (systems/jukebox.ts).
@@ -74,7 +74,7 @@ export function jukeboxScreen(spot: TableSpot, you: YouState, me: string, owner:
         ui.picks = []; ui.next = false; ui.from = ui.view; ui.view = 'home';
       })}><span>${short ? 'Not enough cash' : 'Play'}</span><b>${$(price)}</b></button></footer>` : '';
 
-  // The screen washed in the colours of what's playing.
+  // The screen washed in the colors of what's playing.
   const now = box.now ? c.albumOf.get(box.now.k) : undefined;
   const wash = now ? coverUrl(now.artist, now.title, now.st) : '';
   const felt = `<div class="jb"><div class="jb-screen"${wash ? ` style="--wash:url(${wash})"` : ''}>

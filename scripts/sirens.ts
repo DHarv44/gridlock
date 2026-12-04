@@ -1,5 +1,5 @@
 // Headless check that civilian traffic pulls over for sirens: a police car with its siren on comes
-// up behind moving traffic cars (and one drives toward them head-on); they ease to the kerb (right
+// up behind moving traffic cars (and one drives toward them head-on); they ease to the curb (right
 // of travel) and stop, then carry on a few seconds after the siren is switched off. Cars on other
 // streets don't react, and nobody pulls over for a siren that's off. `npx tsx scripts/sirens.ts`
 export {};
@@ -76,8 +76,8 @@ function trial(label: string, place: (car: Vehicle) => { x: number; y: number; a
   }
   const n = Math.max(1, tested);
   check(tested >= 3, `${label}: ${tested} cars tested`);
-  // Cars boxed in behind another (itself pulling over) stop where they are, as queued traffic does.
-  check(pulled >= Math.ceil(n * 0.4), `${label}: cars moved over toward the kerb (${pulled}/${tested})`);
+  // Cars boxed in behind another (itself pulling over) stop where they are, as traffic waiting in line does.
+  check(pulled >= Math.ceil(n * 0.4), `${label}: cars moved over toward the curb (${pulled}/${tested})`);
   check(stopped >= Math.ceil(n * 0.7), `${label}: and stopped (${stopped}/${tested})`);
   check(resumed >= Math.ceil(n * 0.8), `${label}: drove on after the siren went (${resumed}/${tested})`);
 }

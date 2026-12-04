@@ -40,7 +40,7 @@ export function animateLegs(v: VehicleView, spec: VehicleSpec, x: number, y: num
   if (p) s.phase = (s.phase + (s.speed / (p.stride * (spec.stride ?? 1))) * dt) % 1;
   for (const m of v.legs) {
     const off = p ? p.offset[m.userData.leg as Leg] ?? 0 : 0;
-    // Lame: it favours the near foreleg, barely swinging it.
+    // Lame: it favors the near foreleg, barely swinging it.
     const favour = lame && m.userData.leg === 'leg_fl' ? 0.25 : 1;
     const a = (s.phase + off) * Math.PI * 2;
     m.rotation.z = Math.sin(a) * s.swing * favour;

@@ -1,7 +1,7 @@
 // How a beaten-up vehicle drives (sim/physics.ts stepVehicle). Its engine (its health) gives it less
-// pull and top speed; its parts (sim/parts.ts) do the rest: flat tyres lose grip and pace and a flat
+// pull and top speed; its parts (sim/parts.ts) do the rest: flat tires lose grip and pace and a flat
 // front pulls its way, worn brakes stop it late, bent steering pulls it to one side, and with both
-// rear tyres gone it runs on its rims. Worked out the same on the server and in the driver's
+// rear tires gone it runs on its rims. Worked out the same on the server and in the driver's
 // prediction.
 import { clamp } from '../math';
 import { RULES } from '../packs';
@@ -21,7 +21,7 @@ export const wearOf = (health: number, id: number, parts: Parts = FRESH): Wear =
 const hurt = (h: number) => clamp((RULES.wearFrom - h) / RULES.wearFrom, 0, 1);
 const wheeled = (spec: VehicleSpec) => spec.movement === 'wheels';
 
-/** The spec it drives with: its engine below RULES.wearFrom, its tyres and brakes, its rims. */
+/** The spec it drives with: its engine below RULES.wearFrom, its tires and brakes, its rims. */
 export function wearSpec(spec: VehicleSpec, wear: Wear): VehicleSpec {
   const e = wear.health < RULES.wearFrom ? Math.round(hurt(wear.health) * 20) : 0;
   const p = wear.parts, parts = wheeled(spec);
@@ -43,7 +43,7 @@ export function wearPull(spec: VehicleSpec, b: Body, wear: Wear): number {
   return pull;
 }
 
-/** A spec worn `e`, `t` and `br` twentieths of the way from fine to gone in its engine, tyres and
+/** A spec worn `e`, `t` and `br` twentieths of the way from fine to gone in its engine, tires and
  *  brakes, maybe on its rims; cached. */
 const cache = new Map<VehicleSpec, Map<number, VehicleSpec>>();
 function worn(spec: VehicleSpec, e: number, t: number, br: number, rims: boolean): VehicleSpec {
@@ -69,7 +69,7 @@ function worn(spec: VehicleSpec, e: number, t: number, br: number, rims: boolean
 const RIM_ACCEL = 0.4, RIM_SPEED = 0.45, RIM_GRIP = 0.3, RIM_TURN_IN = 0.7;
 
 /** The rims grabbing and letting go of the road: an uneven lurch at the wheel (share of full lock),
- *  one way then the other every few metres, worse with speed. Worked out from where the car is, so
+ *  one way then the other every few meters, worse with speed. Worked out from where the car is, so
  *  the server and the driver's prediction lurch alike. */
 function rimShimmy(b: Body): number {
   const speed = Math.hypot(b.vx, b.vy);

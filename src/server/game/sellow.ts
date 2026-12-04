@@ -2,7 +2,7 @@
 // One feed of every property in town, whatever owns it underneath:
 // - the housing market's homes (housing.ts), for sale, for rent (rentals.ts) or a player's;
 // - the workplaces' firms (firmBook.ts): yours, and the nearest for sale;
-// - the properties bought at their doors (systems/economy.ts `owners`): houses and flats with a
+// - the properties bought at their doors (systems/economy.ts `owners`): houses and apartments with a
 //   garage, the bars, clubs and shops;
 // - the grounds: a ranch (ownedServices.ts), a zoo (zoo/zooBook.ts).
 // Homes and firms are bought, and yours sold, in the app; the rest close in person at the property,
@@ -61,10 +61,10 @@ export function transfer(m: Market, key: string, to: string, paid: number): void
 
 const homeKind = (w: World, lot: number): SellowKind => (w.city.lots[lot].building?.kind === 'house' ? 'house' : 'flat');
 const roomsIn = (area: number) => Math.max(1, Math.round(area / RULES.listings.roomArea));
-const homeName = (kind: SellowKind, area: number) => `${roomsIn(area)}-room ${kind === 'house' ? 'house' : 'flat'}`;
+const homeName = (kind: SellowKind, area: number) => `${roomsIn(area)}-room ${kind === 'house' ? 'house' : 'apartment'}`;
 
-/** A property's floor (m²): a house's footprint; a flat in a block, one floor of it, as big as a
- *  flat gets (housing.ts homeArea). */
+/** A property's floor (m²): a house's footprint; an apartment in a building, one floor of it, as big as an
+ *  apartment gets (housing.ts homeArea). */
 function floorOf(w: World, lot: number): number | undefined {
   const b = w.city.lots[lot].building;
   if (!b) return undefined;

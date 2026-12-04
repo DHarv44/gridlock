@@ -68,7 +68,7 @@ ticks(2);
 room.cell.answer(pl, false);
 check(!pl.mission && !pl.cell.ringing, 'declining starts nothing');
 
-// Dialling.
+// Dialing.
 const before = (pl.mission as unknown) === null;
 check(before && room.cell.dial(pl, g1) === null && pl.mission?.giver === g1, 'ringing a contact gets you work');
 room.missions.drop(pl);

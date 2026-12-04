@@ -48,7 +48,7 @@ export const ITEMS: ItemSpec[] = ([
   { id: 'wallet', name: 'Credit cards', weight: 0.05, value: 150, contraband: true, found: { body: 3 } },
   { id: 'laptop', name: 'Laptop', weight: 2.4, value: 300, found: { trunk: 3, safe: 1 } },
   { id: 'camera', name: 'Camera', weight: 0.9, value: 200, found: { trunk: 2 } },
-  { id: 'jewellery', name: 'Jewellery box', weight: 0.6, value: 650, found: { safe: 3, trunk: 1 } },
+  { id: 'jewellery', name: 'Jewelry box', weight: 0.6, value: 650, found: { safe: 3, trunk: 1 } },
   { id: 'goldbar', name: 'Gold bar', weight: 1, value: 2500, found: { safe: 1 } },
   // Off the back of a Swiftbox truck (its doors shot open: server systems/cargoDoors.ts), still taped.
   { id: 'parcel', name: 'Swiftbox parcel', weight: 1.5, value: 45 },
@@ -69,7 +69,7 @@ export const ITEMS: ItemSpec[] = ([
   // best of them plays at the bar tables. A better cue reads the shot further and takes more english.
   { id: 'cue_maple', name: 'Maple two-piece cue', weight: 0.6, play: { game: 'pool', levels: 0, spin: 0.05 }, sold: ['verb:pawnshop'], price: 180, value: 60, found: { trunk: 0.3 } },
   { id: 'cue_inlaid', name: 'Inlaid custom cue', weight: 0.6, play: { game: 'pool', levels: 1, spin: 0.08 }, sold: ['verb:pawnshop'], price: 650, value: 220 },
-  { id: 'cue_carbon', name: 'Carbon-fibre cue', weight: 0.55, play: { game: 'pool', levels: 2, spin: 0.15 }, sold: ['verb:pawnshop'], price: 1400, value: 450 },
+  { id: 'cue_carbon', name: 'Carbon-fiber cue', weight: 0.55, play: { game: 'pool', levels: 2, spin: 0.15 }, sold: ['verb:pawnshop'], price: 1400, value: 450 },
   { id: 'darts_brass', name: 'Brass darts', weight: 0.08, play: { game: 'darts', levels: 0, steady: 0.1 }, sold: ['verb:pawnshop'], price: 35, value: 10, found: { trunk: 0.3, body: 0.2 } },
   { id: 'darts_tungsten', name: 'Tungsten darts', weight: 0.07, play: { game: 'darts', levels: 1, steady: 0.2 }, sold: ['verb:pawnshop'], price: 160, value: 50 },
   { id: 'darts_pro', name: '95% tungsten darts', weight: 0.07, play: { game: 'darts', levels: 2, steady: 0.3 }, sold: ['verb:pawnshop'], price: 480, value: 150 },

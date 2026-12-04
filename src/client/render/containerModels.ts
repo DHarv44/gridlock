@@ -1,6 +1,6 @@
 // The container yards' boxes drawn as shipping containers (art/docks.py; street audit T2): corrugated
 // walls, doors with their locking bars, corner castings. A stack is one obstacle (2.6 m a box): each
-// box in it gets its own container, the upper ones a colour of their own, all a little weathered and
+// box in it gets its own container, the upper ones a color of their own, all a little weathered and
 // turned door-end either way. cityMeshes.ts draws plain boxes when the model isn't there.
 import * as THREE from 'three';
 import type { Obstacle } from '../../shared/world/cityTypes';

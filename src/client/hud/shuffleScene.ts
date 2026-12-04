@@ -1,8 +1,8 @@
 // The shuffleboard's 3D picture (shuffleTable3d.ts) on its own canvas just under the table screen's
 // (hud/shuffleCanvas.ts draws the hand and the scores over it): the board seen from straight
 // overhead on a long lens, each view drawn into its own part of the canvas, framed so the board
-// lands exactly where that view's metres do
-// (shuffleDraw.ts layout). The weights: chromed steel, the side's colour on the cap. One renderer
+// lands exactly where that view's meters do
+// (shuffleDraw.ts layout). The weights: chromed steel, the side's color on the cap. One renderer
 // and scene, built the first time and kept.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -15,7 +15,7 @@ const HANG = 3, TALL = 0.022;
 
 let kit: { renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera; weights: THREE.Group[] } | null = null;
 
-/** A weight: a chromed body rounded at the edges, a coloured cap set in its top. */
+/** A weight: a chromed body rounded at the edges, a colored cap set in its top. */
 function buildWeight(colour: string): THREE.Group {
   const g = new THREE.Group();
   const pts = [[0, 0], [R * 0.9, 0], [R, 0.003], [R, TALL - 0.005], [R * 0.96, TALL - 0.001], [R * 0.84, TALL], [0, TALL]].map(([x, y]) => new THREE.Vector2(x, y));
@@ -69,8 +69,8 @@ export function drawShuffle3d(over: HTMLCanvasElement, views: BoardView[], ws: [
   renderer.shadowMap.needsUpdate = true;
   const half = W / 2 + GUT + 0.035;
   for (const v of views) {
-    // The camera over whatever's at the canvas's middle in this view's metres (the plane through the
-    // weights' tops), its lens such that a metre there is `s` pixels; drawn only inside the view.
+    // The camera over whatever's at the canvas's middle in this view's meters (the plane through the
+    // weights' tops), its lens such that a meter there is `s` pixels; drawn only inside the view.
     const top = TALL, mx = v.x0 + (cw / 2 - v.ox) / v.s, my = (ch / 2 - v.oy) / v.s;
     camera.position.set(mx, top + HANG, my);
     camera.lookAt(mx, top, my);

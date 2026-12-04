@@ -1,9 +1,9 @@
 // Sidewalk robots (packs PedArchetype `rover`; server systems/rovers.ts), drawn as their Blender model
 // (art/swifty.py, render/models.ts robotModel) in place of a body: its six wheels turn as it rolls
-// (wheelSpin.ts), its eyes are lit, and the status light on its brow blinks the look's colour once
-// every few seconds (an awake one's flashes its own colour twice). Knocked down it tips onto its side; wrecked, it lies there dark; robbed, its
+// (wheelSpin.ts), its eyes are lit, and the status light on its brow blinks the look's color once
+// every few seconds (an awake one's flashes its own color twice). Knocked down it tips onto its side; wrecked, it lies there dark; robbed, its
 // broken lid hangs open. Until the model
-// has loaded a plain box in its colours stands in.
+// has loaded a plain box in its colors stands in.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { type Model, robotModel } from './models';

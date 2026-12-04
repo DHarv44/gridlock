@@ -156,13 +156,13 @@ for (let k = 0; k < 6 && run()?.mission.steps[run()!.step].do === 'deliver'; k++
   const drop = s.drops[s.i];
   check(run()!.objective.endsWith(drop.name), `drop ${s.i + 1}: "${run()!.objective}"`);
   const doorstep = drop.what === 'house' ? drop.door : drop.entry!, mk = run()!.point!;
-  check(mk.kind === MarkKind.Drop && near(mk, doorstep), `drop ${s.i + 1}: the marker's a drop on its door, not the kerb`);
+  check(mk.kind === MarkKind.Drop && near(mk, doorstep), `drop ${s.i + 1}: the marker's a drop on its door, not the curb`);
   if (me.vehicle !== van!.id) seatPed(w, me, van!, 0);
   van!.body.x = drop.street.x; van!.body.y = drop.street.y; van!.body.vx = van!.body.vy = 0;
   tick(2);
   unseatPed(w, me, true);
   tick(2);
-  check(s.phase === 'take', `drop ${s.i + 1}: pulled up at the kerb, "${run()!.objective}"`);
+  check(s.phase === 'take', `drop ${s.i + 1}: pulled up at the curb, "${run()!.objective}"`);
   const hint = run()!.point!.hint;
   check(!!hint && near(run()!.point!, doorstep), `drop ${s.i + 1}: the marker stays on the door, the van's doors only hinted`);
   put(hint?.x ?? 0, hint?.y ?? 0);
@@ -215,11 +215,11 @@ check(pl.met.has('story:1.1') && pl.cash === cash + 120, `kept with the characte
 tick(20);
 check(!(last('story')?.markers ?? []).some((m) => m[0] === '1.1'), "1.1's marker is gone");
 
-// Every office's and flat's door in the city is somewhere to stand (a drop can be any of them).
+// Every office's and apartment's door in the city is somewhere to stand (a drop can be any of them).
 {
   const all = w.city.interiors.flatMap((i) => i.floors.flatMap((f) => f.doors));
   const blocked = all.filter((d) => w.statics.resolveCircle({ x: d.x, y: d.y }, 0.4));
-  check(all.length > 100 && !blocked.length, `all ${all.length} office and flat doors are clear (${blocked.length} blocked)`);
+  check(all.length > 100 && !blocked.length, `all ${all.length} office and apartment doors are clear (${blocked.length} blocked)`);
 }
 
 // ── A game day to drive around first: 1.2 waits (`gap`), the depot has shifts meanwhile. ──

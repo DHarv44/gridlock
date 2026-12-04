@@ -10,7 +10,7 @@ export interface Row {
   sub?: string;
   /** An option's choice, on the right; ◂ ▸ change it. */
   value?: () => string;
-  /** A colour shown beside the choice (a colour option's). */
+  /** A color shown beside the choice (a color option's). */
   swatch?: () => string;
   step?: (dir: -1 | 1) => void;
   /** Called when the row takes focus (the builder turns its camera to the part). */
@@ -18,7 +18,7 @@ export interface Row {
   act?: () => void;
   /** Hold to choose (deleting). */
   hold?: boolean;
-  /** Greyed and passed over: nothing to do here right now. */
+  /** Grayed and passed over: nothing to do here right now. */
   off?: boolean;
   /** A text box in the row (a game's code); Enter hands it over. */
   input?: { placeholder: string; max: number; value?: string; enter: (text: string) => void; change?: (text: string) => void; wide?: boolean };

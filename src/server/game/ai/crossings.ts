@@ -3,10 +3,10 @@
 import type { Vehicle } from '../entities';
 import type { World } from '../world';
 
-/** Stop this far (m) short of the track's centre, and look this far along it for a train. */
+/** Stop this far (m) short of the track's center, and look this far along it for a train. */
 const STOP: [number, number] = [3, 16];
 const LOOK = 70;
-/** A street counts as this crossing within this many metres of it. */
+/** A street counts as this crossing within this many meters of it. */
 const WIDTH = 9;
 
 /** Whether this vehicle should hold short of a crossing now. */
@@ -14,7 +14,7 @@ export function waitForTrain(w: World, v: Vehicle): boolean {
   const r = w.city.railway;
   if (!r || r.strip || !r.crossings.length || v.spec.movement === 'rail') return false;
   const h = r.axis === 'h';
-  // Along: the vehicle's place along the line; across: its distance from the track's centre line.
+  // Along: the vehicle's place along the line; across: its distance from the track's center line.
   const along = h ? v.body.x : v.body.y, across = (h ? v.body.y : v.body.x) - r.pos;
   const a = r.crossings.find((c) => Math.abs(c - along) < WIDTH);
   if (a === undefined) return false;

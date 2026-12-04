@@ -1,5 +1,5 @@
 // A horse's tack as it's sent (the vehicle row's tack code, shared/tack.ts): each worn piece's
-// part shown, its leather or cloth in its colour; the rest hidden. Only redone when the code changes.
+// part shown, its leather or cloth in its color; the rest hidden. Only redone when the code changes.
 import type * as THREE from 'three';
 import { tackShown } from '../../shared/tack';
 import type { VehicleView } from './vehicleMesh';

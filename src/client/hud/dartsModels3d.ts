@@ -1,7 +1,7 @@
 // The dartboard and the darts in 3D, for the board on the table screen (dartsScene.ts). The board: its face (dartsBoard.ts's drawing, with the sisal's
 // bristle grain over it), the steel wire spider standing proud of it. A dart:
 // steel point, ringed tungsten barrel, shaft and four flights, in a group that spins about its length.
-// Metres, the board's face at z = 0 round the origin, a dart's point at its origin, the rest along +z.
+// Meters, the board's face at z = 0 round the origin, a dart's point at its origin, the rest along +z.
 import * as THREE from 'three';
 import { BOARD, BULL, DOUBLE, OUTER_BULL, TREBLE } from '../../shared/games/darts';
 import { drawFace } from './dartsBoard';
@@ -56,7 +56,7 @@ export function buildBoard(): THREE.Group {
   return g;
 }
 
-/** The flights' print: a player's colour with a bold stripe. */
+/** The flights' print: a player's color with a bold stripe. */
 function flightTexture(colour: string): THREE.CanvasTexture {
   const c = document.createElement('canvas');
   c.width = c.height = 64;

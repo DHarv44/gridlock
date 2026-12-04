@@ -1,7 +1,7 @@
 """Street furniture a car can knock over (packs streetProps: the client draws these in place of the
-box parts, render/breakables.ts): lamp post, fire hydrant, litter bin, newspaper box, mailbox.
+box parts, render/breakables.ts): lamp post, fire hydrant, trash can, newspaper box, mailbox.
 
-Each stands at the origin on the pavement, sized to its pack entry, with +X out toward the road and
+Each stands at the origin on the sidewalk, sized to its pack entry, with +X out toward the road and
 Z up. A lamp's head hangs where the pack's lamp part is (2.1 m out, 6.6 m up): the night glow and the
 light are put there (render/lampLight.ts). Its lens is material `st_lens` (role `lamp`)."""
 import math
@@ -49,7 +49,7 @@ def hydrant(col):
 
 
 def bin(col):
-    """A litter bin: upright steel slats round a frame, a band top and bottom, a dark liner showing at
+    """A trash can: upright steel slats around a frame, a band top and bottom, a dark liner showing at
     the open top, on a short plinth."""
     green = M.get("st_bin")
     out = [kit.lathe("plinth", [(0, 0.0), (0.0, 0.26), (0.06, 0.26), (0.06, 0.0)], col, M.get("st_iron"), n=16, axis='Z')]
@@ -69,7 +69,7 @@ def bin(col):
 
 
 def newsbox(col):
-    """A newspaper vending box on four legs: a sloped top, a window in the door facing the pavement
+    """A newspaper vending box on four legs: a sloped top, a window in the door facing the sidewalk
     (-X: you buy it from the walk), the day's front page behind it, a coin box over the door."""
     blue = M.get("st_news")
     out = [kit.prism("body", [(-0.24, 0.32), (0.24, 0.32), (0.24, 1.02), (0.14, 1.1), (-0.24, 1.1)], -0.25, 0.25, col, blue, bev=0.015)]
@@ -85,7 +85,7 @@ def newsbox(col):
 
 
 def mailbox(col):
-    """A street mailbox: a box body with a rounded top, the pull-down chute on the pavement side (-X),
+    """A street mailbox: a box body with a rounded top, the pull-down chute on the sidewalk side (-X),
     a plinth and four short feet."""
     red = M.get("st_mail")
     out = [kit.box("body", -0.25, 0.25, -0.23, 0.23, 0.14, 0.92, col, red, bev=0.01)]

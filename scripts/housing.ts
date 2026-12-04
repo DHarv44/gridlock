@@ -17,7 +17,7 @@ try {
   const { census } = room, w = room.world, market = room.housing!;
   const hour = () => { w.gameMinutes += 60; if (w.gameMinutes >= 1440) { w.gameMinutes -= 1440; w.gameDay++; } market.update(); };
   market.update();
-  // A new city has a few homes on the market: empty, priced, across districts, houses and flats.
+  // A new city has a few homes on the market: empty, priced, across districts, houses and apartments.
   const market0 = census.households.filter(h => w.city.lots[h.lot].property === undefined), seeded = market0.filter(h => h.sale || h.let);
   const share = seeded.length / market0.length, lets = seeded.filter(h => h.let).length / seeded.length;
   assert.ok(share > 0.025 && share < 0.06, `about ${RULES.homeVacancy * 100}% listed at the start (${(share * 100).toFixed(1)}%)`);
@@ -26,7 +26,7 @@ try {
   Object.assign(RULES.listings.rent, { share: 0 });
   assert.ok(seeded.every(h => !census.residents.some(r => r.household === h.id)), 'nobody lives in them');
   assert.ok(new Set(seeded.map(h => w.city.lots[h.lot].zone)).size >= 3, 'in several districts');
-  assert.ok(seeded.some(h => w.city.lots[h.lot].building?.kind === 'house') && seeded.some(h => w.city.lots[h.lot].building?.kind !== 'house'), 'houses and flats');
+  assert.ok(seeded.some(h => w.city.lots[h.lot].building?.kind === 'house') && seeded.some(h => w.city.lots[h.lot].building?.kind !== 'house'), 'houses and apartments');
   // With the market thin, families move out of town and their homes come up.
   for (const h of seeded) { delete h.sale; delete h.let; }
   for (let i = 0; i < 24; i++) hour();
@@ -40,7 +40,7 @@ try {
   const priced = census.households.slice(0, 400).map(h => ({ h, rate: homePrice(w.city, census, h) / homeArea(w.city, census, h) }));
   const rateOf = (zone: string) => priced.find(p => ZONES[w.city.lots[p.h.lot].zone].id === zone)?.rate;
   const [top, low] = [rateOf('downtown') ?? rateOf('midtown'), rateOf('projects') ?? rateOf('barrio')];
-  if (top && low) assert.ok(top > low * 2, 'a dear district costs more a square metre');
+  if (top && low) assert.ok(top > low * 2, 'an expensive district costs more a square meter');
   // A household dies out: its home is listed after the wait, then a family buys it.
   const members = (id: number) => census.residents.filter(r => r.household === id && !r.deceased);
   const pick = () => census.households.find(h => !h.gone && !h.sale && !h.owner && w.city.lots[h.lot].property === undefined &&

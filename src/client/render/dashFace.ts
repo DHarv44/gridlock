@@ -93,7 +93,7 @@ export class DashFace {
   }
 }
 
-/** A hex colour lightened (k > 1) or darkened. */
+/** A hex color lightened (k > 1) or darkened. */
 export function shade(hex: string, k: number): string {
   const n = parseInt(hex.slice(1), 16), ch = (s: number) => Math.min(255, Math.round(((n >> s) & 255) * k + (k > 1 ? 6 : 0)));
   return `rgb(${ch(16)},${ch(8)},${ch(0)})`;

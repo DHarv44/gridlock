@@ -25,9 +25,9 @@ export interface Rider {
   bx: number; by: number;
   /** The last puddle it went through (each cools once); the step it finished on, or -1. */
   cooled: number; done: number;
-  /** For the score: perfect landings, wheelie metres; this step's landing (for the look). */
+  /** For the score: perfect landings, wheelie meters; this step's landing (for the look). */
   perfects: number; wheelies: number; landed: '' | 'perfect' | 'wobble';
-  /** Whose bike it is (the player's seat at the cabinet; -1 for a computer rider), its colours. */
+  /** Whose bike it is (the player's seat at the cabinet; -1 for a computer rider), its colors. */
   seat: number; tint: number;
 }
 

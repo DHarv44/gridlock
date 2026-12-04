@@ -1,5 +1,5 @@
 // Small canvas-drawn textures for the bar games' 3D pictures (poolTable3d.ts, dartsCabinet3d.ts):
-// drawn once, tiled, in sRGB (they hold colours).
+// drawn once, tiled, in sRGB (they hold colors).
 import * as THREE from 'three';
 
 /** A canvas texture, drawn once and tiled `repeat` times. */

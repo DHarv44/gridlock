@@ -64,15 +64,15 @@ const fixed = () => 0.5;
   g.score[1] = 1; nextTurn(g, AB); miss(g); miss(g); miss(g); nextTurn(g, AB); hit(g, b, 2);
   check(g.winner === 0 && g.out[1], `B's last life: out, A wins (${g.said})`);
 }
-// Round the clock: in order; skips with doubles and trebles; the bull finishes.
+// Round the clock: in order; skips with doubles and triples; the bull finishes.
 {
   const g = newDartsGame('clock', ['skip'], AB, 0, fixed);
   hit(g, 2, 1); hit(g, 1, 3);
-  check(g.score[0] === 3, `the clock: a 2 out of turn doesn't count, a treble 1 skips to 4 (${g.said})`);
+  check(g.score[0] === 3, `the clock: a 2 out of turn doesn't count, a triple 1 skips to 4 (${g.said})`);
   g.score[0] = 20; hit(g, 25, 1);
   check(g.winner === 0, `on the bull, the outer bull finishes (${g.said})`);
 }
-// Shanghai: single, double and treble of the round's number in one turn wins outright.
+// Shanghai: single, double and triple of the round's number in one turn wins outright.
 {
   const g = newDartsGame('shanghai', [], AB, 0, fixed);
   hit(g, 1, 1); hit(g, 1, 2); hit(g, 1, 3);

@@ -20,7 +20,7 @@ export class SightCone {
     this.sight = m;
     this.t = m.at ?? 0;
     const cone = m.cone ?? 1.6;
-    // A fan in the ground plane (x, z), centred on +x: turned to face each frame.
+    // A fan in the ground plane (x, z), centered on +x: turned to face each frame.
     const geo = new THREE.CircleGeometry(m.range ?? 18, 24, -cone / 2, cone);
     geo.rotateX(Math.PI / 2);
     this.mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#ffd8a0', transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }));

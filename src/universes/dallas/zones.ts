@@ -1,7 +1,7 @@
 // Dallas, 1930: downtown's brick and stone east of the Trinity; West Dallas across the river, the
 // shacks and gravel lanes of the "Devil's Back Porch"; Cement City's works out west; the river
 // bottoms between. The map is hand-made (map.ts), so a zone here is what lives in it (people,
-// parked cars, colours) and not how to lay it out.
+// parked cars, colors) and not how to lay it out.
 import type { DistrictSpec, ZoneSpec } from '../../shared/packs/types';
 import { AMB } from './ambience';
 

@@ -37,7 +37,7 @@ export function obbVsCircle(x: number, y: number, c: number, s: number, hl: numb
   const d2 = ex * ex + ey * ey;
   if (d2 >= ci.r * ci.r) return null;
   if (d2 < 1e-9) {
-    // Circle centre inside the box: push along the nearest local face.
+    // Circle center inside the box: push along the nearest local face.
     const ox = hl - Math.abs(lx), oy = hw - Math.abs(ly);
     const [lnx, lny, depth] = ox < oy ? [-Math.sign(lx) || -1, 0, ox + ci.r] : [0, -Math.sign(ly) || -1, oy + ci.r];
     return { nx: lnx * c - lny * s, ny: lnx * s + lny * c, depth };
@@ -79,7 +79,7 @@ export function rayCircle(x0: number, y0: number, dx: number, dy: number, cx: nu
   return { t, nx: hx / r, ny: hy / r };
 }
 
-/** SAT between a moving OBB (centre, cos/sin of its angle, half extents) and a turned static box;
+/** SAT between a moving OBB (center, cos/sin of its angle, half extents) and a turned static box;
  *  the minimum translation for the moving one. */
 export function obbVsObb2(x: number, y: number, c: number, s: number, hl: number, hw: number, o: Obb2): Hit | null {
   const dx = x - o.cx, dy = y - o.cy;

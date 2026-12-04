@@ -1,4 +1,4 @@
-// The radio stations' typefaces (packs/radio.ts `font`), bundled from Fontsource (open-licence fonts,
+// The radio stations' typefaces (packs/radio.ts `font`), bundled from Fontsource (open-license fonts,
 // served with the game rather than fetched from Google). Latin subset only.
 import '@fontsource/rye/latin-400.css';
 import '@fontsource/comfortaa/latin-700.css';

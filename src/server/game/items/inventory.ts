@@ -194,7 +194,7 @@ export class Inventory {
     return grids;
   }
 
-  /** A few things lying about near each player: on the pavement somewhere down the street. */
+  /** A few things lying about near each player: on the sidewalk somewhere down the street. */
   private street(): void {
     const w = this.w;
     if (!ITEMS.some((it) => it.found?.street)) return;

@@ -1,7 +1,7 @@
 // The dartboard's 3D picture (dartsModels3d.ts, dartsCabinet3d.ts) on its own canvas just under the
 // table screen's (hud/dartsCanvas.ts draws the aim, the meter and the scores over it). The camera's
 // at the oche looking straight at the board, framed so the board's face lands exactly where the 2D
-// canvas's millimetres do: where you aim is where you see. This turn's darts stand in the board; a
+// canvas's millimeters do: where you aim is where you see. This turn's darts stand in the board; a
 // thrown one flies in spinning and shivers as it sticks; and while it's your throw, your next dart's
 // in your hand in the foreground: it points where it'd go now, sways with you, draws back with the
 // meter, and it's that dart that flies. One renderer and scene, built the first time and kept.
@@ -15,7 +15,7 @@ import { buildBoard, buildDart, spinOf } from './dartsModels3d';
 const EYE = 2.37, FLY_S = 0.34, RISE = 0.05;
 /** How deep a dart's point goes into the board (m). */
 const SUNK = 0.012;
-/** The flights' colours, a player each. */
+/** The flights' colors, a player each. */
 const COLOURS = ['#2a6fb5', '#c8261f', '#1d8a44', '#e0a811', '#7a3fb0', '#d9661c'];
 
 /** The board laid out on the 2D canvas: px per mm, the bull's place (device px). */
@@ -57,7 +57,7 @@ function build(): NonNullable<typeof kit> {
   const camera = new THREE.PerspectiveCamera(20, 1, 0.05, 10);
   camera.position.set(0, 0, EYE);
   const set = () => COLOURS.map((c) => { const d = buildDart(c); d.visible = false; scene.add(d); return d; });
-  // Three darts stood in the board, one in your hand, one in the air: a set of each in every colour.
+  // Three darts stood in the board, one in your hand, one in the air: a set of each in every color.
   const stuck = [set(), set(), set()], hero = set(), flying = set();
   return (kit = { renderer, scene, camera, stuck, hero, flying, flight: null, push: null, pushed: 0, lastHero: null });
 }
@@ -110,7 +110,7 @@ export function launchDart(x: number, y: number, done: () => void, big = '', thu
 
 const show = (set: THREE.Group[], i: number) => set.forEach((d, k) => { d.visible = k === i; });
 
-/** Draws the board under `over` (the 2D canvas): the darts in it (mm, the thrower's colour), your hand
+/** Draws the board under `over` (the 2D canvas): the darts in it (mm, the thrower's color), your hand
  *  (null: not your throw, or not aiming), a dart in the air. */
 export function drawDarts3d(over: HTMLCanvasElement, v: BoardView, stuck: [number, number][], colour: number, hand: Hand | null): void {
   const k = kit ?? build();
@@ -120,7 +120,7 @@ export function drawDarts3d(over: HTMLCanvasElement, v: BoardView, stuck: [numbe
   if (el.width !== cw || el.height !== ch) { renderer.setPixelRatio(1); renderer.setSize(cw, ch, false); }
   camera.fov = (2 * Math.atan(ch / (v.s * 1000) / 2 / EYE) * 180) / Math.PI;
   camera.aspect = cw / ch;
-  // At the oche, the board framed where the canvas's millimetres are; or pushing in on a big dart.
+  // At the oche, the board framed where the canvas's millimeters are; or pushing in on a big dart.
   const p = k.push, impact = p ? FLY_S * 1.25 : 0;
   k.pushed = shotCamera(camera, EYE, [cw / 2 - v.ox, ch / 2 - v.oy], [cw, ch], p, now, impact);
   if (p && shotOver(now - p.at)) { k.push = null; k.pushed = 0; shotCamera(camera, EYE, [cw / 2 - v.ox, ch / 2 - v.oy], [cw, ch], null, now, 0); p.done(); }

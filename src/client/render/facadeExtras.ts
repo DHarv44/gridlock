@@ -1,6 +1,6 @@
 // More on a modern building's outside walls, over what buildingFinish.ts makes them of (the building
 // shader, render/buildingMaterial.ts). A stone string course at each floor on brick and render. In the
-// windows: the frame painted white or bronze (bare aluminium on precast and steel), the glass catching
+// windows: the frame painted white or bronze (bare aluminum on precast and steel), the glass catching
 // the sky, a blind half down or curtains drawn in some (the same ones whose light is slatted or
 // framed at night), a mullion down a wide pane, a box air-conditioner in the odd flat's. Up top: a
 // stone coping on the parapet with dentils in the cornice's bed on brick, a house's painted eaves

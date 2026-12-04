@@ -1,7 +1,7 @@
 // Parks, plazas and the zoo's walks furnished (world/parkLayout.ts places everything, so the server
-// seats you on the bench drawn here): benches, post-top lamps that light up at night, bins,
+// seats you on the bench drawn here): benches, post-top lamps that light up at night, trash cans,
 // planters, and a fountain in the middle of a park's plaza, its basin scaled to the plan and the
-// tiered centrepiece standing in the water. Models from Blender (art/park.py); until they load, or if
+// tiered centerpiece standing in the water. Models from Blender (art/park.py); until they load, or if
 // they fail, a plain box bench stands in so a bench is still where you can sit.
 import * as THREE from 'three';
 import type { City } from '../../shared/world/cityTypes';

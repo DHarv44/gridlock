@@ -54,7 +54,7 @@ export function drawAttract(g: CanvasRenderingContext2D, game: ArcadeGame, demo:
 
 function drawTitle(g: CanvasRenderingContext2D, game: ArcadeGame, t: number, price: string): void {
   const { w, h } = game, { main, accent } = game.colors;
-  // The name big, with a drop shadow in the accent colour, a band under it.
+  // The name big, with a drop shadow in the accent color, a band under it.
   const scale = game.name.length > 9 ? 3 : 4;
   text(g, game.name, w / 2 + 2, 52, accent, scale, 'center');
   text(g, game.name, w / 2, 50, main, scale, 'center');

@@ -5,7 +5,7 @@ import { TICK_HZ } from '../../../shared/protocol';
 import type { Destination } from './commute';
 import { parkedAngle, parkingFits } from './parking';
 import { lotLayout, DRIVE_WIDTH, BAY_DEPTH, BAY_WIDTH } from '../../../shared/world/parkingLayout';
-// Find short forward/reverse manoeuvres into the adjacent travel lane using the
+// Find short forward/reverse maneuvers into the adjacent travel lane using the
 // same steering and acceleration as the live car. Departures and blocked-road recovery share this search.
 import { angleDiff, clamp, type Rect } from '../../../shared/math';
 import { emptyControls, forwardSpeed, rollingYawRate, stepVehicle, type Body } from '../../../shared/sim/physics';
@@ -27,7 +27,7 @@ interface Maneuver extends LaneSection {
   onStreet?: boolean;
   reenterStreet?: boolean;
   exitBlock?: Rect;
-  curbAllowance?: number; // maximum tyre intrusion during a loaded street recovery
+  curbAllowance?: number; // maximum tire intrusion during a loaded street recovery
   load?: Vehicle;
   rejectedBy?: number | 'curb' | 'terrain' | 'pedestrian';
   driveway?: Apron;
@@ -160,7 +160,7 @@ function rollout(w: World, v: Vehicle, from: Body, move: Move, steps: number, e:
     }
     if (e.onStreet || e.driveway) {
       const c = Math.cos(b.angle), s = Math.sin(b.angle);
-      // Tyres determine curb access. Obstacles and people still see the full body.
+      // Tires determine curb access. Obstacles and people still see the full body.
       const useTyres = e.driveway || e.curbMerge || e.curbAllowance !== undefined;
       const axle = useTyres ? v.spec.length * 0.35 : ours.hl;
       const track = useTyres ? v.spec.width * 0.46 : ours.hw;
@@ -183,7 +183,7 @@ function rollout(w: World, v: Vehicle, from: Body, move: Move, steps: number, e:
         const px = previous.x + pc * end - ps * side, py = previous.y + ps * end + pc * side;
         const r = block.rect;
         // A truck starting wholly on the forecourt needs turning room.
-        // Keep the manoeuvre on its original block and the receiving road.
+        // Keep the maneuver on its original block and the receiving road.
         if (e.exitBlock === r) continue;
         if (w.map.blockAt(px, py) !== block) return;
         const withdrawing = (b.x >= r.x1 && x > px) || (b.x <= r.x0 && x < px) ||
@@ -199,7 +199,7 @@ function rollout(w: World, v: Vehicle, from: Body, move: Move, steps: number, e:
           along < ours.hl || along > road.length - ours.hl) return;
     }
     if (e.load) {
-      // The winch carries the load centred 1.5 m behind the truck centre.
+      // The winch carries the load centered 1.5 m behind the truck center.
       ours.hl = Math.max(ours.hl, 1.5 + e.load.spec.length/2);
       ours.hw = Math.max(ours.hw, e.load.spec.width/2);
       if (w.statics.resolveObb({ ...b }, ours.hl, ours.hw)) {
@@ -337,7 +337,7 @@ const docking = new WeakMap<Vehicle, { pose: ParkingPose; step: Maneuver }>();
 export function readyToFinishParking(v: Vehicle, pose: ParkingPose): boolean {
   if (finishingParking(v, pose)) return true;
   const distance = Math.hypot(v.body.x - pose.x, v.body.y - pose.y);
-  // Let the forward arc straighten the car through the last metre.
+  // Let the forward arc straighten the car through the last meter.
   const path = arrivals.get(v)?.path;
   if (path && path.points[path.points.length-1] === pose) return distance < 0.5;
   return distance < 1.2 && Math.hypot(v.body.vx, v.body.vy) < 1.2;
@@ -369,8 +369,8 @@ export function finishParking(w: World, v: Vehicle, pose: ParkingPose, dt: numbe
   }
   const step = state.step, b = v.body;
   const dx = pose.x - b.x, dy = pose.y - b.y;
-  // End a lot manoeuvre as soon as the body is straight and fully inside
-  // its assigned stripes. Chasing the exact centre can require another shunt.
+  // End a lot maneuver as soon as the body is straight and fully inside
+  // its assigned stripes. Chasing the exact center can require another shunt.
   const index = w.registry.parkingIndex(pose.x, pose.y);
   if (index !== undefined && w.city.parking[index]?.lot !== undefined) {
     const c = Math.cos(pose.angle), s = Math.sin(pose.angle);
@@ -635,7 +635,7 @@ export function enterLot(w: World, v: Vehicle, goal: Destination, dt: number): b
         w.map.nearestSegment(v.body.x, v.body.y).seg !== lot.street)) return false;
     }
     // Check the inbound half before turning off the street. A diagonal
-    // abandoned vehicle can block this lane without touching the aisle centre.
+    // abandoned vehicle can block this lane without touching the aisle center.
     if (goal.fallback && w.map.onRoad(v.body.x, v.body.y) && !facingDrive && !apronRetreats.has(v)) {
       const gate = driveways(w.map).get(id);
       if (gate) {
@@ -990,7 +990,7 @@ export function leaveParking(w: World, v: Vehicle, dt: number): boolean {
     if (closing) { waitForPass(v); return true; }
     const aim = Math.atan2(e.hy, e.hx) + Math.atan2(lateral, 5);
     const steer = clamp(1.9*angleDiff(b.angle, aim) - 0.25*b.av, -0.72, 0.72);
-    // A long car (a limo) tight to the kerb swings its rear over it on full lock: ease out on a
+    // A long car (a limo) tight to the curb swings its rear over it on full lock: ease out on a
     // gentler arc, then turn harder once clear, rather than wait for a path that never comes. (A
     // lot's driveway mouth is wide open; its exit keeps the one arc.)
     for (const share of e.driveway ? [1] : [1, 0.6, 0.35, 0.2]) {
@@ -1332,7 +1332,7 @@ export function turnToPickup(w: World, truck: Vehicle, d: DriveState, car: Vehic
   return true;
 }
 
-// An empty bed can swing across the centreline while its cab faces a legal stop.
+// An empty bed can swing across the centerline while its cab faces a legal stop.
 interface LaneRecovery {
   since: number; x: number; y: number; step?: Maneuver;
   options?: Maneuver[];
@@ -1656,11 +1656,11 @@ function run(w: World, v: Vehicle, e: Maneuver, dt: number, search?: 'bounded' |
         (flatbedTurn.get(w) === Math.round(w.time * TICK_HZ) || parkingSearches.has(e));
       const bounded = search === 'bounded' || reserved;
       const subject = v.recoveryDriver ? v.spec.id : v.seats[0];
-      w.traceStep?.(subject, 'Search manoeuvre paths');
+      w.traceStep?.(subject, 'Search maneuver paths');
       const plan = bounded || search || e.docking
         ? planMoveSlice(w, v, e, nearby, bounded ? MANOEUVRE_SLICE_MS : undefined)
         : nextMove(w, v, e, nearby);
-      w.traceStep?.(subject, 'Apply manoeuvre controls');
+      w.traceStep?.(subject, 'Apply maneuver controls');
       if (!plan) { waitForPass(v); return true; }
       e.plan = plan;
     }

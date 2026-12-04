@@ -11,7 +11,7 @@ import type { Body, Controls } from './physics';
 
 /** Water drag (1/s): coasting, and under way. */
 const COAST_DRAG = 0.45, UNDERWAY_DRAG = 0.12;
-/** How quickly the hull answers the rudder (1/s): slower than a car's tyres. */
+/** How quickly the hull answers the rudder (1/s): slower than a car's tires. */
 const YAW_RESPONSE = 3;
 
 /** One step; returns the impact speed when it hit the shore (0 otherwise), for damage. */

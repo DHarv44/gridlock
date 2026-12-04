@@ -36,8 +36,8 @@ export function airportCells(xs: RoadLine[], ys: RoadLine[], riverRow: number, d
   return { i0, j0, i1, j1, sea: { west, north } };
 }
 
-/** Cells in from the low (or high) edge until the inner kerb of the line past them is `need` m from
- *  the land's edge (and the pavement along it). */
+/** Cells in from the low (or high) edge until the inner curb of the line past them is `need` m from
+ *  the land's edge (and the sidewalk along it). */
 function span(lines: RoadLine[], low: boolean, need: number): [number, number] | null {
   const n = lines.length - 1;
   need += SIDEWALK_W + 2;

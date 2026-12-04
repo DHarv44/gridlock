@@ -1,7 +1,7 @@
-// Lifts (elevators) and stairwells between a tower's or apartment block's floors (world/levels.ts,
+// Elevators and stairwells between a tower's or apartment building's floors (world/levels.ts,
 // world/floors.ts, world/stairs.ts). A player stands at the elevator and picks a floor, or walks the
 // stairs a floor at a time; AI chasing someone on another floor of the same building walks to the
-// lift (in an apartment block, the stairwell's landing) and comes up after them (`route`).
+// elevator (in an apartment building, the stairwell's landing) and comes up after them (`route`).
 import { dist } from '../../../shared/math';
 import { flies } from '../../../shared/sim/kinds';
 import { ROOF_MIN } from '../../../shared/sim/roofWalk';
@@ -16,13 +16,13 @@ import type { Ped, Player, Vehicle } from '../entities';
 import { seatPed } from '../factory';
 import type { World } from '../world';
 
-/** The lift spot of interior `i` on floor f (0 = the lobby). */
+/** The elevator spot of interior `i` on floor f (0 = the lobby). */
 export const liftOn = (i: Interior, f: number): { x: number; y: number } | null =>
   f === 0 ? i.lift ?? null : i.floors[f - 1]?.lift ?? null;
 
 const inRoom = (i: Interior, x: number, y: number, m = 0.4) => x > i.room.x0 - m && x < i.room.x1 + m && y > i.room.y0 - m && y < i.room.y1 + m;
 
-/** The building with lifts a point (on any floor) is in. */
+/** The building with elevators a point (on any floor) is in. */
 export function liftBuilding(w: World, x: number, y: number): Interior | undefined {
   const g = groundOf(x, y);
   return w.city.interiors.find((i) => i.lift && inRoom(i, g.x, g.y));
@@ -44,24 +44,24 @@ function roofDoor(w: World, k: number): RoofDoor | undefined {
   return all.find((d) => d.k === k);
 }
 
-/** A player at a lift rides it to floor `to` (interior index `k`). */
+/** A player at an elevator rides it to floor `to` (interior index `k`). */
 export function ride(w: World, pl: Player, k: number, to: number): string | null {
   const p = w.peds.get(pl.pid), i = w.city.interiors[k];
   if (!p || p.dead || p.vehicle || !i?.lift) return 'Not now.';
   const here = liftOn(i, floorOf(p.body.x)), there = liftOn(i, to);
   if (!here || !there) return 'No such floor.';
-  if (dist(p.body.x, p.body.y, here.x, here.y) > 2.5) return 'Stand at the lift.';
+  if (dist(p.body.x, p.body.y, here.x, here.y) > 2.5) return 'Stand at the elevator.';
   moveTo(p, there);
   return null;
 }
 
-/** From the lift, up to the roof: out of the roof door onto it, or (a building with no stairs up
+/** From the elevator, up to the roof: out of the roof door onto it, or (a building with no stairs up
  *  there) straight into a helicopter waiting on it. */
 export function toRoof(w: World, pl: Player, k: number): string | null {
   const p = w.peds.get(pl.pid), i = w.city.interiors[k];
   if (!p || p.dead || p.vehicle || !i?.lift) return 'Not now.';
   const here = liftOn(i, floorOf(p.body.x));
-  if (!here || dist(p.body.x, p.body.y, here.x, here.y) > 2.5) return 'Stand at the lift.';
+  if (!here || dist(p.body.x, p.body.y, here.x, here.y) > 2.5) return 'Stand at the elevator.';
   const door = roofDoor(w, k);
   if (door) { swingRoofDoor(w, k); moveTo(p, door.step, door.h); return null; }
   return boardRoofHeli(w, p, i);
@@ -150,8 +150,8 @@ function swingRoofDoor(w: World, k: number): void {
 }
 
 /** AI heading for a point: where to walk now when the way isn't straight. On the same floor, through
- *  a walk-in place's doorway (ai/doors.ts); on another floor, in through the door, to the lift, and
- *  arriving at the lift takes them up or down. Null when they can head straight there. */
+ *  a walk-in place's doorway (ai/doors.ts); on another floor, in through the door, to the elevator, and
+ *  arriving at the elevator takes them up or down. Null when they can head straight there. */
 export function route(w: World, p: Ped, tx: number, ty: number): { x: number; y: number } | null {
   const tf = floorOf(tx), mf = floorOf(p.body.x);
   if (tf === mf) return mf === 0 ? doorway(w, p, tx, ty) : null;
@@ -161,7 +161,7 @@ export function route(w: World, p: Ped, tx: number, ty: number): { x: number; y:
   if (!i) return null;
   const here = liftOn(i, mf), there = liftOn(i, tf);
   if (!here || !there) return null;
-  // On the ground floor (in the street, or in another shop): through the doors to the lobby lift.
+  // On the ground floor (in the street, or in another shop): through the doors to the lobby elevator.
   if (mf === 0) { const via = doorway(w, p, here.x, here.y); if (via) return via; }
   if (dist(p.body.x, p.body.y, here.x, here.y) < 1.3) { moveTo(p, there); return there; }
   return here;

@@ -1,4 +1,4 @@
-// Personalities: how each NPC behaviour picks tasks and reacts. Keyed by the archetype's
+// Personalities: how each NPC behavior picks tasks and reacts. Keyed by the archetype's
 // `behaviour` field from the ped pack.
 import { dist } from '../../../shared/math';
 import { type Behaviour, RESPECT, WEAPONS, hostile } from '../../../shared/packs';

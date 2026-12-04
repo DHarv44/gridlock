@@ -1,13 +1,13 @@
 // STREET HEAT, the arcade's maze chase (its look: client/arcade/chase.ts). You drive a getaway car
 // round a grid of city streets picking up the cash lying in the road while patrol cars hunt you.
-// Our own twists: every night is a different neighbourhood (some streets closed off at random), you
+// Our own twists: every night is a different neighborhood (some streets closed off at random), you
 // carry oil to drop behind you (a patrol car that hits it spins out), the paint shop in the middle
 // resprays the car so the cops lose you for a while, and a bag of cash turns up now and then. Pick
 // up every dollar on the streets for a bonus and the next night. Three cars a coin.
 import { type ArcadeGame, type PadIn, rand } from './types';
 
 const W = 240, H = 320, COLS = 15, ROWS = 18;
-/** A tile in position units (whole numbers, so a car always stops exactly on a tile's centre). */
+/** A tile in position units (whole numbers, so a car always stops exactly on a tile's center). */
 export const U = 1000;
 /** Speeds, tiles a second: the car; a patrol car on the first night, what each night adds, its top. */
 const V_CAR = 4.2, V_COP = 3.3, V_COP_LEVEL = 0.2, V_COP_MAX = 4.4;
@@ -17,7 +17,7 @@ const OIL_LIFE = 8 * 60, SPIN = 3 * 60, RESPRAY = 6 * 60, SHOP_SHUT = 20 * 60, B
 /** When each patrol car comes in (steps after the start or a bust), and the corner it comes in at. */
 const COP_IN = [60, 4 * 60, 9 * 60, 14 * 60];
 const COP_AT: [number, number][] = [[1, 1], [13, 1], [1, 16], [13, 16]];
-/** How often each patrol car turns towards you rather than any way at all. */
+/** How often each patrol car turns toward you rather than any way at all. */
 const SMART = [0.92, 0.75, 0.55, 0.35];
 /** The street grid: the rows and columns the streets run along. */
 const SR = [1, 4, 7, 10, 13, 16], SC = [1, 4, 7, 10, 13];
@@ -46,7 +46,7 @@ const at = (c: number, r: number) => r * COLS + c;
 export const open = (s: ChaseState, c: number, r: number) => c >= 0 && c < COLS && r >= 0 && r < ROWS && s.grid[at(c, r)] > 0;
 const tileOf = (e: Car): [number, number] => [Math.round(e.x / U), Math.round(e.y / U)];
 
-/** A neighbourhood: the full street grid with some of its inner blocks of street closed, keeping
+/** A neighborhood: the full street grid with some of its inner blocks of street closed, keeping
  *  every junction on at least two streets and every street reachable. */
 function city(s: ChaseState): number[] {
   const g = new Array<number>(COLS * ROWS).fill(0);
@@ -82,7 +82,7 @@ function city(s: ChaseState): number[] {
   return g;
 }
 
-/** Drives a car `dist` position units along its way, turning (by `choose`) on each tile's centre. */
+/** Drives a car `dist` position units along its way, turning (by `choose`) on each tile's center. */
 function drive(e: Car, dist: number, choose: (e: Car) => void): void {
   for (let guard = 0; dist > 0 && guard < 8; guard++) {
     if (!e.dx && !e.dy) { choose(e); if (!e.dx && !e.dy) return; }
@@ -206,7 +206,7 @@ export const CHASE: ArcadeGame<ChaseState> = {
     }
     for (const o of s.oils) o.life--;
     s.oils = s.oils.filter((o) => o.life > 0);
-    // Every dollar off the streets: the night's bonus, and the next neighbourhood.
+    // Every dollar off the streets: the night's bonus, and the next neighborhood.
     if (s.cash <= 0 && !s.wait) {
       s.score += 1000 * s.level;
       s.level++;

@@ -1,4 +1,4 @@
-// In-game HUD (DOM overlay): money, wanted stars, health/armour, weapon, radar, feeds, chat.
+// In-game HUD (DOM overlay): money, wanted stars, health/armor, weapon, radar, feeds, chat.
 import { VEHICLES, WEAPONS } from '../../shared/packs';
 import { type GearView, Mode, type PlayerInfo, type YouState } from '../../shared/protocol';
 import { Hotbar } from './hotbar';

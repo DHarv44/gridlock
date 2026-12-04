@@ -105,7 +105,7 @@ export const progressOf = (pl: Player): CharacterProgress =>
   ({ cash: pl.cash, bank: pl.bank, garage: [...pl.garage], felonies: { ...pl.felonies }, crimes: { ...pl.crimes }, deaths: pl.deaths, xp: pl.xp, skills: { ...pl.skills }, respect: { ...pl.respect }, met: [...pl.met], gear: saveGear(pl.jailed?.custody ?? pl.gear), cover: pl.cover, // (a prisoner's, held at the desk)
     tack: [...(pl.tackRoom ?? [])], ...(pl.groomKit ? { groom: true } : {}), ...(pl.robots ? { robots: { ...pl.robots } } : {}) });
 
-/** Saved spare tack: known pieces in colours they come in, no more than a tack room holds. */
+/** Saved spare tack: known pieces in colors they come in, no more than a tack room holds. */
 function cleanTack(raw: unknown[]): { id: string; colour: number }[] {
   return raw.map((t) => t as { id?: unknown; colour?: unknown })
     .map((t) => ({ id: String(t?.id ?? ''), colour: int(t?.colour, 0, 15) }))

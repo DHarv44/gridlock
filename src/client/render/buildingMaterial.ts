@@ -1,4 +1,4 @@
-// Lambert material for instanced building masses: per-instance wall/roof colours, procedural
+// Lambert material for instanced building masses: per-instance wall/roof colors, procedural
 // facades (window grid, frames, floor bands, storefronts) that light up at night, and roof
 // surfaces (gravel/tar for flat roofs, corrugated metal for industrial ones).
 import * as THREE from 'three';
@@ -80,7 +80,7 @@ export function buildingMaterial(): { mat: THREE.MeshLambertMaterial; uniforms: 
             float u = abs(vGN.x) > 0.5 ? vGW.z : vGW.x;
             float v = vGW.y;
             float density = vWin.x;
-            // Fit complete, centred bays to this wall. Density sets the spacing,
+            // Fit complete, centered bays to this wall. Density sets the spacing,
             // while occupancy only determines whether a finished pane is lit.
             float pitch = mix(5.8, 2.6, density);
             float bays = max(1.0, floor(vFace.x / pitch + 0.5));

@@ -1,7 +1,7 @@
 import { drawTow, drawTractor, drawYard } from './impoundIcon';
 // The city map (M): pan by dragging, zoom with the wheel, click to set a waypoint (click it again
 // or right-click to clear), hover a pin for its name; the legend (mapLegend.ts) hides or shows kinds.
-// A controller pans with the D-pad, zooms with the bumpers and drops the waypoint at the centre.
+// A controller pans with the D-pad, zooms with the bumpers and drops the waypoint at the center.
 // By touch: drag, pinch to zoom, tap for the waypoint (hud/mapTouch.ts).
 import { DISTRICTS, FACTIONS, PROPERTIES, RULES } from '../../shared/packs';
 import { drawTransit } from './transitMap';
@@ -39,7 +39,7 @@ export interface MapFrame {
   blips: Blip[];
   /** Your own waypoint (clicking it again clears it). */
   waypoint: Pt | null;
-  /** Every waypoint to draw (yours and those of whoever rides with you), in its owner's colour. */
+  /** Every waypoint to draw (yours and those of whoever rides with you), in its owner's color. */
   marks: Mark[];
   /** Road route to the job objective (drawn in the objective's yellow). */
   jobRoute: Pt[];
@@ -55,7 +55,7 @@ export class BigMap {
   private cx = MAP_SIZE / 2;
   private cy = MAP_SIZE / 2;
   private zoom = 0.9;
-  /** Marker kinds the legend has switched off (the radar honours them too). */
+  /** Marker kinds the legend has switched off (the radar honors them too). */
   readonly hidden: Set<string>;
   private legend: MapLegend;
   /** Every fixed place's pin (hud/placePins.ts). */
@@ -112,7 +112,7 @@ export class BigMap {
 
   close(): void { this.root.hidden = true; this.legend.blur(); }
 
-  /** Controller: D-pad pans, bumpers zoom, A drops/clears the waypoint at the centre. */
+  /** Controller: D-pad pans, bumpers zoom, A drops/clears the waypoint at the center. */
   nav(c: string): void {
     this.padMode = true;
     const step = 140 / this.zoom;

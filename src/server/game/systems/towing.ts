@@ -76,7 +76,7 @@ const empty = (v: Vehicle) => !v.seats.some(Boolean);
 const stopped = (v: Vehicle) => Math.hypot(v.body.vx, v.body.vy) < 0.6;
 
 // Compare the incoming lanes near a junction pickup. A grid route based only
-// on distance otherwise sends the flatbed straight into the longest queue.
+// on distance otherwise sends the flatbed straight into the longest line of traffic.
 function pickupApproach(w: World, truck: Vehicle, car: Vehicle) {
   const node = w.map.nearestNode(car.body.x, car.body.y);
   if (Math.abs(node.x - car.body.x) > node.wv / 2 + 2 || Math.abs(node.y - car.body.y) > node.wh / 2 + 2) return;
@@ -134,7 +134,7 @@ export function updateTowing(w: World, dt: number) {
   }
 }
 // The two units share one driveway. Hold an arriving vehicle upstream and
-// a departing one on its stand until the other has cleared the manoeuvre.
+// a departing one on its stand until the other has cleared the maneuver.
 function useHeavyGate(w: World, truck: Vehicle) {
   const fleet = fleets.get(w)!;
   if (!fleet.gateUser || fleet.gateUser === truck) {
@@ -181,7 +181,7 @@ function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUni
     }
     if (service.returning) {
       const truck = service.returning;
-      // Cancelled jobs can leave the truck across town. Inside the yard
+      // Canceled jobs can leave the truck across town. Inside the yard
       // keep using the parking planner, which can reverse into standby.
       const r = w.city.lots[yard.lot].rect, b = truck.body;
       const gate = driveways(w.map).get(yard.lot)!;

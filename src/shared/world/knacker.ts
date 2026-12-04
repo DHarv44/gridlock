@@ -67,7 +67,7 @@ export function layoutKnacker(lot: Lot, spec: ServiceSpec, place: number, obstac
   g.paths.push(f.at(DRIVE - 3.5, DRIVE + 3.5, 0, WORKS[3]), f.at(WORKS[0], WORKS[1], 0, WORKS[2]));
   const door = f.pt(DRIVE + 3.8, 4.2), pad = { ...f.pt(DRIVE, 6), angle: f.ang(0, 1) };
 
-  // The works along the road, its stacks behind; drums, skips and pallets about the yard.
+  // The works along the road, its stacks behind; drums, dumpsters and pallets about the yard.
   const [w0, w1, wv0, wv1] = WORKS;
   prop('glue_works', (w0 + w1) / 2, (wv0 + wv1) / 2, 0, -1); block(w0, w1, wv0, wv1, 11);
   for (const [su, sv] of STACKS) { prop('glue_stack', su, sv, 0, -1); block(su - 1.2, su + 1.2, sv - 1.2, sv + 1.2, 26); }

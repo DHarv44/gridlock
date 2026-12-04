@@ -9,7 +9,7 @@ import { WORLD } from '../../shared/world/worldSpec';
 import { shaded } from './furniture';
 
 interface Finish {
-  /** The skirting board's colour (else the wall's, darkened). */
+  /** The skirting board's color (else the wall's, darkened). */
   skirt?: string;
   /** A lower finish up to `h`, and the rail along its top. */
   dado?: { h: number; color: string; rail: string };
@@ -36,7 +36,7 @@ const proud = (r: Rect, m: number): Rect => ({ x0: r.x0 - m, y0: r.y0 - m, x1: r
 
 type Add = (r: Rect, y: number, h: number, color: string) => void;
 
-/** Puts the finish on every wall of the room: `add(rect, y, h, colour)` as for the walls; the lower
+/** Puts the finish on every wall of the room: `add(rect, y, h, color)` as for the walls; the lower
  *  finish itself through `lower` (its surface, render/wallSurface.ts). */
 export function wallFinish(i: Interior, wall: string, add: Add, lower: Add = add): void {
   const f: Finish = WORLD.modern ? FINISH[i.layout] ?? {} : { dado: { h: 1.0, color: shaded(wall, 0.62), rail: shaded(wall, 0.4) } };

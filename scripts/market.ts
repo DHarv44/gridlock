@@ -1,7 +1,7 @@
 // Headless check of market days on the town squares (squares.ts `market`, world/squareLayout.ts,
 // world/market.ts, server game/systems/market.ts):
 // - Per seed: each market square pitches stalls, on its own lot, clear of each other, of the
-//   square's benches, lamps and bins, and of its trees' trunks.
+//   square's benches, lamps and trash cans, and of its trees' trunks.
 // - In the default city: off its days the pitches are grass (nothing solid, no traders); on a market
 //   morning every stall's table is solid and each is a post held by a resident as a market trader;
 //   after closing the tables are gone and the traders are let go.
@@ -37,7 +37,7 @@ for (const seed of seeds) {
     check(whole.every((b) => b.x0 >= lot.rect.x0 && b.x1 <= lot.rect.x1 && b.y0 >= lot.rect.y0 && b.y1 <= lot.rect.y1), `${name}: every stall on the square`);
     check(whole.every((a, i) => whole.every((b, j) => i === j || !overlap(a, b))), `${name}: no stall on another`);
     const pieces = plan.pieces.filter((p) => whole.some((b) => near(b, p.x, p.y, 0.3 + (p.r ?? 0))));
-    check(!pieces.length, `${name}: benches, lamps and bins clear of the pitches${pieces.length ? ` (${pieces.map((p) => p.kind).join(', ')})` : ''}`);
+    check(!pieces.length, `${name}: benches, lamps and trash cans clear of the pitches${pieces.length ? ` (${pieces.map((p) => p.kind).join(', ')})` : ''}`);
     const trees = (plan.trees ?? []).filter((t) => whole.some((b) => near(b, t.x, t.y, 1)));
     check(!trees.length, `${name}: no tree trunk in a stall`);
     check(boxes.every((b, k) => Math.hypot(stallKeeper(s.stalls[k]).x - (b.x0 + b.x1) / 2, stallKeeper(s.stalls[k]).y - (b.y0 + b.y1) / 2) > 0.6), `${name}: the holder stands behind the table`);

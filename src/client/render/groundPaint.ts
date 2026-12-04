@@ -15,7 +15,7 @@ import { paintAirports } from './airportPaint';
 
 // Keep full-detail texture uploads at 512 × 512 as the camera crosses the city.
 export const CHUNK = 64;
-export const GROUND_PX = 8; // full-detail pixels per metre
+export const GROUND_PX = 8; // full-detail pixels per meter
 export const PREVIEW_PX = 4;
 const ASPHALT = '#3b3e43';
 const ASPHALT_ART = '#36393e';
@@ -135,7 +135,7 @@ export function* paintChunk(map: CityMap, cx: number, cy: number, canvas: HTMLCa
   }
   paintGrounds(ctx, city, inView);
   paintAirports(ctx, city, inView);
-  // Red kerbs and NO PARKING stencils (a driveway's apron, next, goes over its kerb).
+  // Red curbs and NO PARKING stencils (a driveway's apron, next, goes over its curb).
   if (WORLD.modern) paintNoParking(ctx, map, inView);
 
   if (WORLD.modern) for (const a of openings(map)) {
@@ -156,7 +156,7 @@ export function* paintChunk(map: CityMap, cx: number, cy: number, canvas: HTMLCa
   ctx.globalAlpha = 0.12;
   ctx.globalCompositeOperation = 'overlay';
   const pattern = ctx.createPattern(noisePattern(), 'repeat')!;
-  // The grain tile covers 64 world metres at either resolution.
+  // The grain tile covers 64 world meters at either resolution.
   pattern.setTransform(new DOMMatrix().scale(px / 4));
   ctx.fillStyle = pattern;
   ctx.fillRect(0, 0, size, size);
@@ -172,7 +172,7 @@ function contactShadow(ctx: CanvasRenderingContext2D, b: { x0: number; y0: numbe
   for (const d of [0.2, 0.45, 0.75, 1.1]) ctx.fillRect(b.x0 - d, b.y0 - d, b.x1 - b.x0 + 2 * d, b.y1 - b.y0 + 2 * d);
 }
 
-/** Trails' dirt colour: the open country's (the first wild zone's), else a plain dirt brown. */
+/** Trails' dirt color: the open country's (the first wild zone's), else a plain dirt brown. */
 let trailColor: string | null = null;
 const TRAIL = (): string => (trailColor ??= ZONES.find((z) => z.wild)?.wild?.trail ?? '#8a7356');
 

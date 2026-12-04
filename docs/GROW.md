@@ -148,7 +148,7 @@ Mixers are Bayhaven's own products, with satire on the label:
 | Diner coffee | diner | Paranoid |
 | Motor oil | hardware store | Couch-lock |
 | Craft glitter | hardware store | Giggles |
-| Bay water (a jar from the harbour) | the docks, free | Glowing |
+| Bay water (a jar from the harbor) | the docks, free | Glowing |
 | Heritage Society "Freedom Seasoning" | black market | Big Spender |
 | Pharmacy-grade anything | black market | rare reactions |
 
@@ -163,7 +163,7 @@ rival who poaches them has to match it.
 
 Anywhere you have a walk-in interior you own, or rent:
 
-- **A rented room** (new, open question 1): the cheapest way in, a room in a flat paid by the game
+- **A rented room** (new, open question 1): the cheapest way in, a room in an apartment paid by the game
   week, room for about four pots. Without it, the first grow needs a $30,000 apartment, which isn't
   a side hustle.
 - **Homes**: an apartment fits a handful of pots; a loft or a family home a proper grow.
@@ -221,8 +221,8 @@ A build mode inside a space you can build in (yours, or the founder's if you're 
 
 ## Heat and sabotage
 
-- **Smell**: a room of flowering plants smells. Neighbours (residents in the building) notice; an
-  extractor and filter cut it. Enough smell for long enough and a neighbour calls it in: police come
+- **Smell**: a room of flowering plants smells. Neighbors (residents in the building) notice; an
+  extractor and filter cut it. Enough smell for long enough and a neighbor calls it in: police come
   to the door (a raid).
 - **Raids**: police take the plants and product, leave the bought gear (the inventory rule), and
   whoever's there is wanted.

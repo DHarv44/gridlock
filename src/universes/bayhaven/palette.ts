@@ -1,4 +1,4 @@
-// Vehicle paint palette. Vehicles reference colours by index so snapshots stay small.
+// Vehicle paint palette. Vehicles reference colors by index so snapshots stay small.
 
 export const PALETTE: string[] = [
   '#f2f2ee', // 0 white
@@ -29,7 +29,7 @@ export const PALETTE: string[] = [
   '#5e3520', // 24 bay
   '#8a4a24', // 25 chestnut
   '#1c1a18', // 26 black
-  '#8f8f8a', // 27 grey
+  '#8f8f8a', // 27 gray
   '#e2ded2', // 28 white
   '#c9a05a', // 29 palomino
   '#a88a5e', // 30 buckskin
@@ -41,10 +41,10 @@ export const PALETTE_NAMES = [
   'White', 'Black', 'Silver', 'Graphite', 'Dark red', 'Red', 'Navy', 'Blue', 'Forest green', 'Olive', 'Mustard',
   'Taxi yellow', 'Orange', 'Brown', 'Beige', 'Purple', 'Teal', 'Pink', 'Lime', 'Army drab', 'Army olive', 'Off-white',
   'Midnight', 'Crimson',
-  'Bay', 'Chestnut', 'Black', 'Grey', 'White', 'Palomino', 'Buckskin', 'Roan',
+  'Bay', 'Chestnut', 'Black', 'Gray', 'White', 'Palomino', 'Buckskin', 'Roan',
 ];
 
-/** Horses' coat colours by name (palette indices). */
+/** Horses' coat colors by name (palette indices). */
 export const COATS = { bay: 24, chestnut: 25, black: 26, grey: 27, white: 28, palomino: 29, buckskin: 30, roan: 31 };
 /** What the paint shop offers: the paints, not the coats. */
 export const PAINT_SHOP = PALETTE.map((_, i) => i).filter((i) => i < COATS.bay);

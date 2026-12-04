@@ -50,7 +50,7 @@ function nextDay(s: RouteState): void {
   s.phase = 'intro'; s.timer = INTRO;
 }
 
-/** The day's done: who kept their paper, who cancelled; a perfect day wins a new subscriber. */
+/** The day's done: who kept their paper, who canceled; a perfect day wins a new subscriber. */
 function endDay(s: RouteState): void {
   let kept = 0, lost = 0;
   for (const h of s.houses) if (h.sub) { if (h.got && !h.broken) kept++; else { h.sub = false; lost++; } }

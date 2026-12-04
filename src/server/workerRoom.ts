@@ -1,6 +1,6 @@
 // A room running in its own worker thread (roomWorker.ts) with its universe installed there. The
 // lobby talks to it through this proxy: sockets stay on the main thread, their messages go over as
-// they arrive, and what the room sends comes back already serialised.
+// they arrive, and what the room sends comes back already serialized.
 import { Worker } from 'node:worker_threads';
 import type { C2S } from '../shared/protocol';
 import type { Conn } from './room';

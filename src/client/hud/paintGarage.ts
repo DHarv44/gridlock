@@ -1,6 +1,6 @@
 // The paint shop (GTA-style respray): stopping on the pad fades the screen, your car goes in
 // (it vanishes from the street), and the shop opens with your car to spin (drag, Z / X, LB / RB).
-// Pick a colour (arrows / WASD / D-pad / mouse; it shows on the car), Spray (Enter / E / A) or
+// Pick a color (arrows / WASD / D-pad / mouse; it shows on the car), Spray (Enter / E / A) or
 // drive out (Esc / B). Spraying fills the view with mist and the car comes out in the new paint.
 import { PAINT_SHOP, PALETTE, PALETTE_NAMES } from '../../shared/packs';
 import type { NavCmd } from '../game/input';
@@ -124,7 +124,7 @@ export class PaintGarage {
     if (!e.repeat || c === 'zoomIn' || c === 'zoomOut') this.nav(c);
   }
 
-  /** Moves the choice along the shop's colours (its chips, in order). */
+  /** Moves the choice along the shop's colors (its chips, in order). */
   private step(d: number): void {
     this.pick(PAINT_SHOP[PAINT_SHOP.indexOf(this.sel) + d] ?? -1);
   }
@@ -144,7 +144,7 @@ export class PaintGarage {
     v.buy(id);
     const before = v.paintNow();
     this.scene?.spray(() => {
-      // A chosen colour is known now; a surprise shows once the server has applied it.
+      // A chosen color is known now; a surprise shows once the server has applied it.
       if (id !== '') this.scene?.setCar(v.type, Number(id));
       else this.waitForPaint(before);
     });

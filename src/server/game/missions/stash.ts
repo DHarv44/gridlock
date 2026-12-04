@@ -1,8 +1,8 @@
-// A stash (MissionSpec.target.sitter): the package is up in a rival's flat, one of theirs sitting on
-// it and a lookout in the lobby (missions/watch.ts), the floor's neighbours out by their doors. The
+// A stash (MissionSpec.target.sitter): the package is up in a rival's apartment, one of theirs sitting on
+// it and a lookout in the lobby (missions/watch.ts), the floor's neighbors out by their doors. The
 // way in matters as it does for a hit upstairs: seen coming, the lookout radios up and the sitter
 // grabs the package and runs for the street with it. Drop him and it's where he fell; lose him and
-// it's gone. Unseen (over the roof, by the fire escape), it's there for the taking. The neighbours
+// it's gone. Unseen (over the roof, by the fire escape), it's there for the taking. The neighbors
 // are the building's tenants (missions/crew.ts): trouble and they run, and anything they see they
 // report (systems/wanted.ts).
 import type { MissionState, Player } from '../entities';

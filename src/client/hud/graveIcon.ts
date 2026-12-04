@@ -2,7 +2,7 @@
 
 export const GRAVE_COLOR = '#d9d4c4';
 
-/** A small headstone centred on (x, y), `k` times the radar size. */
+/** A small headstone centered on (x, y), `k` times the radar size. */
 export function graveMark(ctx: CanvasRenderingContext2D, x: number, y: number, k = 1): void {
   ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
   ctx.beginPath();

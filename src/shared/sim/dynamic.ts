@@ -6,7 +6,7 @@ import { obbVsCircle } from '../world/collision';
 import { contactImpulse, impactYaw } from './impact';
 import type { Body } from './physics';
 
-/** A vehicle's footprint: centre, heading, half length and half width (`id`: which vehicle);
+/** A vehicle's footprint: center, heading, half length and half width (`id`: which vehicle);
  *  `vx`/`vy`/`heft`: how it's moving and its weight, for a bump (the client's obstacles). */
 export interface Obb { x: number; y: number; angle: number; hl: number; hw: number; id?: number; vx?: number; vy?: number; heft?: Heft }
 export interface Hit { nx: number; ny: number; depth: number }
@@ -80,9 +80,9 @@ export function bump(a: Body, ha: Heft, b: Body, hb: Heft, h: Hit, afloat = fals
   const vn = (a.vx - b.vx) * h.nx + (a.vy - b.vy) * h.ny;
   if (vn >= 0) return 0;
   const impact = -vn;
-  // A solid hit from the side knocks the tyres loose (physics.ts Body.skid): the car slides the way
+  // A solid hit from the side knocks the tires loose (physics.ts Body.skid): the car slides the way
   // it was hit for a moment, the more so the harder and squarer on its side it took it. A blow along
-  // its length (nose first, rear-ended) doesn't: tyres don't lose their grip rolling.
+  // its length (nose first, rear-ended) doesn't: tires don't lose their grip rolling.
   const side = (body: Body) => Math.abs(Math.cos(body.angle) * h.ny - Math.sin(body.angle) * h.nx);
   a.skid = Math.max(a.skid ?? 0, SKID_TIME * Math.min(1, (impact * ka * side(a)) / SKID_HARD));
   b.skid = Math.max(b.skid ?? 0, SKID_TIME * Math.min(1, (impact * kb * side(b)) / SKID_HARD));
@@ -97,7 +97,7 @@ export function bump(a: Body, ha: Heft, b: Body, hb: Heft, h: Hit, afloat = fals
   const j = (-(1 + BOUNCE) * vn) / (1 / ma + 1 / mb);
   a.vx += (j / ma) * h.nx; a.vy += (j / ma) * h.ny;
   b.vx -= (j / mb) * h.nx; b.vy -= (j / mb) * h.ny;
-  // Head on, centre to centre, no spin; the more the blow glances off to one side, the more.
+  // Head on, center to center, no spin; the more the blow glances off to one side, the more.
   const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
   const glance = (dx / d) * h.ny - (dy / d) * h.nx;
   a.av += glance * impact * SPIN * ka;

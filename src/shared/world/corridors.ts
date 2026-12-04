@@ -7,7 +7,7 @@ import { LAND1, MAP_SIZE, type RoadLine } from './cityTypes';
 import { PLATFORM_HALF } from './railgen';
 import { WORLD } from './worldSpec';
 
-/** Kerb to corridor: the depth of the blocks either side of one. */
+/** Curb to corridor: the depth of the blocks either side of one. */
 const BACK = 30;
 /** An elevated railway's strip: the viaduct and its platforms, an alley under them. */
 export const RAIL_CORRIDOR_W = 2 * PLATFORM_HALF + 4;

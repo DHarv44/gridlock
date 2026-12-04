@@ -1,5 +1,5 @@
 // Card pictures for the mechanic's showroom (hud/mechanicShop.ts): a line drawing of each part, and
-// a spanner for the whole job, as SVG images.
+// a wrench for the whole job, as SVG images.
 import type { PartName } from '../../shared/sim/parts';
 
 const INK = '#d9dee4', ACCENT = '#f0a830';
@@ -18,10 +18,10 @@ const DRAW: Record<PartName | 'all', string> = {
   // A wheel: rim, hub and three spokes.
   steering: `<circle cx="48" cy="50" r="30"/><circle cx="48" cy="50" r="7"/>
     <path stroke="${ACCENT}" d="M41 50H18M55 50h23M48 57v23"/>`,
-  // A tyre with its tread blocks round a rim.
+  // A tire with its tread blocks round a rim.
   tyres: `<circle cx="48" cy="50" r="32"/><circle cx="48" cy="50" r="17"/><circle cx="48" cy="50" r="5"/>
     <path stroke="${ACCENT}" d="M48 18v6M48 76v6M16 50h6M74 50h6M25 27l4 4M67 69l4 4M25 73l4-4M67 31l4-4"/>`,
-  // A spanner across the card.
+  // A wrench across the card.
   all: `<path stroke="${ACCENT}" d="M28 76l30-30"/><path d="M58 46a14 14 0 1 0 6-22l-6 10-8-2-2-8 10-6a14 14 0 0 0-22 6"/>
     <path d="M28 76l-6 6M22 70l6 6"/>`,
 };

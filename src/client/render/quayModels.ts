@@ -10,7 +10,7 @@ import { docksModel, type Model } from './models';
 /** A railing bay's length in the model (m), and the upstand's width. */
 const BAY = 2, KERB_W = 0.28;
 
-/** One Batch per part of a model, each drawn in the part's own colour. */
+/** One Batch per part of a model, each drawn in the part's own color. */
 function kit(m: Model) {
   const parts = m.parts.map((p) => ({ color: `#${p.color.getHexString(THREE.SRGBColorSpace)}`, batch: new Batch(p.geometry, lambert()) }));
   return {

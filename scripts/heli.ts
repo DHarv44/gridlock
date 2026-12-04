@@ -1,6 +1,6 @@
 // Headless check of helicopters: cruising speed, setting down on a roof (the drawn one: a tower's
 // shaft, not its podium), getting out onto the roof (the parapet holds you), in at its roof door and
-// down the stairs, back up and out of it (and the lift's Roof stop), and back in to fly away.
+// down the stairs, back up and out of it (and the elevator's Roof stop), and back in to fly away.
 // `npx tsx scripts/heli.ts`
 export {};
 process.env.GRIDLOCK_DATA = 'data-smoke/heli';
@@ -134,12 +134,12 @@ me.body.x = mid(topS.up).x; me.body.y = mid(topS.up).y; fly(1 / 30, 0);
 check(onRoofAt(d.h) && Math.hypot(me.body.x - d.step.x, me.body.y - d.step.y) < 0.5, 'up the top flight: out of the roof door');
 walkTo({ x: d.step.x + d.out.x * 1.5, y: d.step.y + d.out.y * 1.5 }, 2);
 check(onRoofAt(d.h), "stepping out of the door doesn't send you back in");
-// The lift's Roof stop comes out of the same door.
+// The elevator's Roof stop comes out of the same door.
 if (tower.lift) {
   const fl = tower.floors[n - 1];
   me.body.x = fl.lift.x; me.body.y = fl.lift.y; me.body.alt = 0;
   const err = room.econ.buy(pl, 'floor', 'roof', d.k);
-  check(err === null && onRoofAt(d.h), `the lift's Roof stop: out of the roof door (${err ?? 'ok'})`);
+  check(err === null && onRoofAt(d.h), `the elevator's Roof stop: out of the roof door (${err ?? 'ok'})`);
 }
 // Back to the helicopter and in: out from the housing's door first, then across the roof to it.
 walkTo({ x: d.step.x + d.out.x * 3, y: d.step.y + d.out.y * 3 }, 4);

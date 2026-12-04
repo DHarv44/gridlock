@@ -12,7 +12,7 @@ export type Grip = 'pistol' | 'long' | 'hip' | 'shoulder' | 'blade' | 'stab' | '
 
 export interface HoldInfo {
   grip: Grip;
-  /** How far the model reaches behind the grip (the stock's butt), metres (≤ 0). */
+  /** How far the model reaches behind the grip (the stock's butt), meters (≤ 0). */
   butt: number;
   /** Where the other hand goes in the weapon's own space, or null when it never does. */
   support: THREE.Vector3 | null;
@@ -25,7 +25,7 @@ export interface Pose { g: THREE.Vector3; q: THREE.Quaternion; yaw: number; left
 
 export const makePose = (): Pose => ({ g: new THREE.Vector3(), q: new THREE.Quaternion(), yaw: 0, left: false });
 
-/** How a weapon is held, from its spec and its model's extent (`box`, metres). */
+/** How a weapon is held, from its spec and its model's extent (`box`, meters). */
 export function holdInfo(spec: WeaponSpec, box: THREE.Box3): HoldInfo {
   const len = box.isEmpty() ? spec.size : box.max.x, butt = box.isEmpty() ? 0 : Math.min(0, box.min.x);
   const along = (fallback: number, y = -0.03) => new THREE.Vector3(spec.support ?? fallback, y, 0);

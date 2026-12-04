@@ -1,5 +1,5 @@
 // Fixtures (city.fixtures, shared/world/fixtures.ts) drawn from their specs' parts: each spec's parts
-// merged into one shape (fixed colours baked in, plus one for its 'body' parts, coloured per fixture),
+// merged into one shape (fixed colors baked in, plus one for its 'body' parts, colored per fixture),
 // instanced per map tile. Parts marked `spin` (a windmill's wheel) turn on their own.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -68,8 +68,8 @@ export class FixturesView {
         fixedB?.add(f.x, z, f.y, 1, 1, 1, '#ffffff', rot);
         bodyB?.add(f.x, z, f.y, 1, 1, 1, f.color, rot);
         if (spin.length) {
-          // The wheel's hub in the world: its first part's centre, turned with the fixture. All its
-          // spin parts are built round that one centre (blades crossing at the hub).
+          // The wheel's hub in the world: its first part's center, turned with the fixture. All its
+          // spin parts are built round that one center (blades crossing at the hub).
           const h = spin[0];
           const lx = ((h.x[0] + h.x[1]) / 2) * spec.size[0], lz = ((h.y[0] + h.y[1]) / 2) * spec.size[1];
           const ct = Math.cos(f.turn * Math.PI / 2), st = Math.sin(f.turn * Math.PI / 2);

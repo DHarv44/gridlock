@@ -1,7 +1,7 @@
 // Lights reflected in a wet road (street audit W2): at eye level, once the rain has soaked the
 // ground (groundDetail.ts groundWet), every street lamp ahead, and the headlights coming at you or
-// the tail lights going away, lays a long streak of its colour down the road toward you, as real
-// lights do in wet tarmac: from the light's foot back along the line to you, no further than where
+// the tail lights going away, lays a long streak of its color down the road toward you, as real
+// lights do in wet asphalt: from the light's foot back along the line to you, no further than where
 // its mirror image would lie. From above there's nothing to see: a reflection needs a low angle.
 import * as THREE from 'three';
 import { groundAt } from '../../shared/world/terrain';
@@ -44,18 +44,18 @@ export class WetStreaks {
     else this.light(x + c * e, y + s * e, 0.8, 1, 0.08, 0.04, (brake ? 0.8 : 0.4) * k);
   }
 
-  /** A light at (x, y), `h` m up, its colour and how bright (0..1). */
+  /** A light at (x, y), `h` m up, its color and how bright (0..1). */
   light(x: number, y: number, h: number, r: number, g: number, b: number, a: number): void {
     if (!this.on) return;
     const dx = x - this.ex, dy = y - this.ey, d = Math.hypot(dx, dy);
     if (d < 1.5 || d > FAR || dx * this.fx + dy * this.fy < 0.2 * d) return;
     const wet = groundWet.value;
     // From the foot of the light back toward you, as far as where its mirror image would meet the
-    // ground (eye and light heights in proportion): rough tarmac smears it all down that line.
+    // ground (eye and light heights in proportion): rough asphalt smears it all down that line.
     const mirror = d * this.eh / (this.eh + h);
     const len = Math.min(LONGEST, d - mirror, 2 + d * 0.65) * (0.6 + 0.4 * wet), w = 0.3 + 0.008 * d;
     const ux = dx / d, uy = dy / d, at = d - len * 0.5, px = this.ex + ux * at, py = this.ey + uy * at;
-    // On the ground there: the road a kerb below the pavement (world/pavement.ts).
+    // On the ground there: the road a curb below the sidewalk (world/pavement.ts).
     this.glow.put(px, py, groundAt(px, py) + 0.08, w, len / w, Math.atan2(dy, dx), r, g, b, a * wet * Math.min(1, (FAR - d) / 20));
   }
 }

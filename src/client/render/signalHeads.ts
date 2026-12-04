@@ -1,7 +1,7 @@
 // Traffic-light heads, drawn live (packs streetProps `head`): a three-section head over each lane
 // coming up to the junction, hung under the mast arm, and one on a bracket on the side of the post,
 // all facing that traffic. The lenses face the driver (first person, chase view); the lit section's
-// visor carries its colour on its top, so the overhead camera reads the light too. A knocked-over
+// visor carries its color on its top, so the overhead camera reads the light too. A knocked-over
 // post's heads go with it (the post and arm fall: render/breakables.ts).
 import * as THREE from 'three';
 import { STREET_PROPS } from '../../shared/packs';
@@ -12,7 +12,7 @@ import { groundAt } from '../../shared/world/terrain';
 import { lightState } from '../../shared/world/traffic';
 
 /** One head: its middle (x, y on the map, z up), the way its lenses face (unit fx, fy), the ground
- *  its post stands on (`g`: on the raised pavement). */
+ *  its post stands on (`g`: on the raised sidewalk). */
 interface Head { x: number; y: number; z: number; fx: number; fy: number; g: number }
 export interface Signal { node: RoadNode; axis: 'h' | 'v'; heads: Head[]; down?: boolean }
 /** A lit lens, for its glow; the part of the map on screen. */
@@ -67,7 +67,7 @@ export class SignalHeads {
     };
     const r = L / 2 + 0.025, D = L * 0.85;
     // The visor: a cap over the top and down the sides, open underneath; its top strip, a hair
-    // outside it, carries the lit colour up to the overhead camera.
+    // outside it, carries the lit color up to the overhead camera.
     const shell = (rad: number, arc: number) => new THREE.CylinderGeometry(rad, rad, VISOR, 14, 1, true, Math.PI - arc / 2, arc)
       .rotateX(Math.PI / 2).translate(0, 0, D / 2 + VISOR / 2);
     this.housing = mesh(box, flat(sp.housing), n, true);

@@ -1,11 +1,11 @@
 // The shuffleboard table screen's layout (hud/shuffleCanvas.ts runs it): the scoreboard on top
 // (shuffleScore.ts), the whole board under it, you throwing from the end on the left, and the weights
 // still to throw in their tray under that; the board and weights are 3D (shuffleScene.ts), the hand on
-// a weight drawn here. Board metres (games/shuffleboard.ts): x down the board, y across it.
+// a weight drawn here. Board meters (games/shuffleboard.ts): x down the board, y across it.
 import { L, W } from '../../shared/games/shuffleboard';
 import { GUT, PIT } from './shuffleTable3d';
 
-/** A view of the board: `s` pixels a metre, board x `x0` at screen `ox`, the middle line at `oy`. */
+/** A view of the board: `s` pixels a meter, board x `x0` at screen `ox`, the middle line at `oy`. */
 export interface BoardView { s: number; x0: number; x1: number; ox: number; oy: number }
 export const toScreen = (v: BoardView, x: number, y: number) => ({ X: v.ox + (x - v.x0) * v.s, Y: v.oy + y * v.s });
 export const toBoard = (v: BoardView, X: number, Y: number) => ({ x: v.x0 + (X - v.ox) / v.s, y: (Y - v.oy) / v.s });
@@ -35,7 +35,7 @@ export function layout(cw: number, ch: number, dpr: number): ShuffleLayout {
 
 
 /** A right hand from above, reaching from your end: gripping a weight at (x, y) (fingers curled over
- *  its far edge, thumb along its side), or open over it. Board metres about the weight's middle. */
+ *  its far edge, thumb along its side), or open over it. Board meters about the weight's middle. */
 type Seg = [number, number, number, number, number];
 const SLEEVE: Seg = [-0.27, 0, -0.16, 0, 0.068];
 const WRIST: Seg = [-0.16, 0, -0.1, 0, 0.05];

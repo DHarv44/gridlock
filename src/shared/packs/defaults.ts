@@ -15,7 +15,7 @@ export const DEFAULT_RULES = {
    *  insurance, and a wrecked car is back next time. */
   insurer: null as { name: string; premium: number; excess: number; minExcess: number; wait: number } | null,
   /** Cheating at poker (systems/cardCheats.ts): slip in an ace, stack the deck on your deal, peek at
-   *  your neighbours' cards; card sharps at the tables sometimes cheat too, and you can call them
+   *  your neighbors' cards; card sharps at the tables sometimes cheat too, and you can call them
    *  out. Off: nobody cheats and there's no calling out. */
   cardCheats: true,
   /** Respect a gang needs for you before it invites you to its back-room game. */
@@ -87,7 +87,7 @@ export const DEFAULT_RULES = {
    *  filter splits ($). */
   listings: {
     name: 'Listings', estimateName: 'Estimate',
-    kinds: { house: 'Houses', flat: 'Flats', business: 'Businesses', grounds: 'Ranches & zoos' } as Record<'house' | 'flat' | 'business' | 'grounds', string>,
+    kinds: { house: 'Houses', flat: 'Apartments', business: 'Businesses', grounds: 'Ranches & zoos' } as Record<'house' | 'flat' | 'business' | 'grounds', string>,
     roomArea: 22, nearby: 40, bands: [50000, 150000, 500000] as number[],
     /** Game hours a player's offer on another player's listing stands (server game/sellowDeals.ts). */
     offerHours: 24,
@@ -102,8 +102,8 @@ export const DEFAULT_RULES = {
      *  a business's days of takings). The app charts this many days of it. */
     estimate: { drift: 0.012, revert: 0.08, crimeKeep: 0.85, crimePer: 0.0005, crimeFloor: 0.75, item: 1500, items: 30000, takingsDays: 10, days: 30 },
   },
-  /** The census (server/game/census.ts): a block of flats has a home for every this many m² of its
-   *  floor space (footprint times storeys), stairs and corridors included. */
+  /** The census (server/game/census.ts): an apartment building has a home for every this many m² of its
+   *  floor space (footprint times stories), stairs and corridors included. */
   flatArea: 240,
   // Firms (server/game/firms.ts). What a worker's paid an hour, by their profession's means (0 hard
   // up .. 3 wealthy). A firm sells for this many days of what it clears at full staff (at least the
@@ -139,7 +139,7 @@ export const DEFAULT_RULES = {
   vaultWanted: 4,            // the alarm puts the robber on at least this many stars
   vaultReset: 600,           // seconds before the vault is closed and restocked (once empty of people)
   // Hold-ups (server/game/systems/robbery.ts): point a gun at a clerk from inside the shop.
-  robRange: 7,               // metres from the clerk
+  robRange: 7,               // meters from the clerk
   robStart: 0.6,             // seconds of covering them before they put their hands up
   robSeconds: 10,            // to empty a full till while you keep them covered
   robGrace: 1.5,             // seconds you can look away before they stop handing it over
@@ -158,14 +158,14 @@ export const DEFAULT_RULES = {
   wallSafe: 8, wallDamage: 8,
   // Below `wearFrom` of its health (its engine) a vehicle drives worse, worst when wrecked: down to
   // `wearPower` of its pull and `wearSpeed` of its top speed. Its parts (shared/sim/parts.ts, wear.ts):
-  // bent steering pulls it to one side by up to `wearPull` of full lock; flat tyres (all four) leave
+  // bent steering pulls it to one side by up to `wearPull` of full lock; flat tires (all four) leave
   // it `flatGrip` of its grip and `flatSpeed` of its top speed, and a flat front pulls `flatPull` of
   // full lock its way; worn-out brakes bite with `brakeLeft` of their force.
   wearFrom: 0.7, wearPower: 0.5, wearSpeed: 0.6, wearPull: 0.12,
   flatGrip: 0.55, flatSpeed: 0.8, flatPull: 0.1, brakeLeft: 0.3,
   // A hit wears the parts on the side it lands by its damage as a share of the vehicle's health
   // times `partWear` (and each part's share there: server combat/parts.ts); a bullet that hits has
-  // `puncture` chance of flattening a tyre on that side. A radiator below `leakFrom` leaks: driving,
+  // `puncture` chance of flattening a tire on that side. A radiator below `leakFrom` leaks: driving,
   // the engine heats up (`heatRate` a second with no radiator left) and cools at `coolRate`;
   // overheated it loses `cookHp` of its health a second, down to `cookFloor` (it seizes, it
   // doesn't blow).

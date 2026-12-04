@@ -44,7 +44,7 @@ check(filled.length === 4, `guns: every gun slot filled (${filled.join(', ')}) Â
 
 me.hp = 20; me.armor = 0;
 call('heal');
-check(me.hp === me.spec.hp && me.armor === 100, 'heal: full health and armour');
+check(me.hp === me.spec.hp && me.armor === 100, 'heal: full health and armor');
 
 me.armor = 0;
 call('god');

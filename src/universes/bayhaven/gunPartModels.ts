@@ -1,4 +1,4 @@
-// How Bayhaven's weapon parts look (gunParts.ts), in metres around the slot's spot on the gun: x
+// How Bayhaven's weapon parts look (gunParts.ts), in meters around the slot's spot on the gun: x
 // toward the muzzle, y up, z to the right. A muzzle part starts at the tip and runs on; an optic
 // sits on top; what hangs under (a grip, a magazine, a bipod) runs down from it; a stock runs back.
 // The same model is the part's picture in the inventory.

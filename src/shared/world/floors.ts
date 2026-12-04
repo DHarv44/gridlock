@@ -1,7 +1,7 @@
 // Upper floors (world/levels.ts puts floor f at x + f * LEVEL_BAND). Every floor of a building is
 // laid out round the same core: the stairwell (world/stairs.ts), an elevator in front of it in a
 // tall building, and a corridor alongside them from the front wall to the back. Rooms open off the
-// corridor on both sides, each with a doorway onto it: offices, flats, a business's stores, wards
+// corridor on both sides, each with a doorway onto it: offices, apartments, a business's stores, wards
 // or a house's bedrooms (world/storeyRooms.ts furnishes them by use). Each floor fills its own plate
 // (world/plates.ts), so a tower's floors step in where its shaft does. Built in the room's local
 // frame (`a` across, `d` in from the front) and handed back as rects through `rect`, lifted onto the

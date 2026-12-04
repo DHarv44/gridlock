@@ -1,6 +1,6 @@
 // Headless checks of car handling through the shared physics on open ground: the controls map as
 // they always have (W gas, S brake / reverse, A/D steer, pad triggers and stick); the handbrake
-// slides the car so a handbrake 180 works and you drive off the way you came; tyre marks, smoke and
+// slides the car so a handbrake 180 works and you drive off the way you came; tire marks, smoke and
 // squeal (render/skids.ts) come from hard slides, slamming the brakes or very fast sharp turns,
 // never from an ordinary corner. `npx tsx scripts/drive.ts`
 import { Steering } from '../src/client/game/steering';
@@ -80,12 +80,12 @@ for (const speed of [12, 20, 28]) {
   while (t < 3 && Math.hypot(b.vx, b.vy) > 0.5) { stepVehicle(b, spec, ctl({ handbrake: true }), DT, open, true); t += DT; }
   check(Math.abs(angleDiff(b.angle, NORTH)) < 2 * DEG && t < 1.3, `handbrake straight from 20 m/s: stops hard in ${t.toFixed(2)} s, no spin`);
 }
-// Without the handbrake a car corners on its tyres as before: full lock doesn't spin it round.
+// Without the handbrake a car corners on its tires as before: full lock doesn't spin it around.
 {
   const b = at(NORTH, 15);
   for (let i = 0; i < 30; i++) stepVehicle(b, spec, ctl({ throttle: 0.5, steer: 1 }), DT, open, true);
   const slip = Math.abs(-b.vx * Math.sin(b.angle) + b.vy * Math.cos(b.angle));
-  check(slip < 1, `no handbrake: the tyres hold (sideways slip ${slip.toFixed(2)} m/s)`);
+  check(slip < 1, `no handbrake: the tires hold (sideways slip ${slip.toFixed(2)} m/s)`);
 }
 
 // Other cars in the way (client prediction, shared/sim/dynamic.ts): you stop at them, not in them.
@@ -121,7 +121,7 @@ for (const speed of [12, 20, 28]) {
   check(wreck.drift > 0.3, `badly hurt, it pulls off line with the wheel straight (${(wreck.drift / DEG).toFixed(0)}° in 12 s)`);
 }
 
-// Tyre marks: counted with a stand-in for the effects.
+// Tire marks: counted with a stand-in for the effects.
 let marks = 0, smoke = 0;
 const fx = { skid: () => { marks++; }, tyreSmoke: () => { smoke++; } } as unknown as Effects;
 function run(b: Body, c: (i: number) => Controls, frames: number): { marks: number; smoke: number; squeal: number } {

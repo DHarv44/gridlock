@@ -44,7 +44,7 @@ export function waterfront(city: City) {
 }
 
 // Along the seafront and its river quays. Cut each run at the actual dock face or
-// bridge carriageway so its visible end is also the end of the collision wall.
+// bridge roadway so its visible end is also the end of the collision wall.
 export const RAIL_HEIGHT = 1.05;
 export function waterfrontRails(city: City, shore: ReturnType<typeof waterfront>, docks: Rect[]): Rect[] {
   if (city.edge !== 'sea') return [];
@@ -66,7 +66,7 @@ export function waterfrontRails(city: City, shore: ReturnType<typeof waterfront>
     rail(cursor, end);
   }
   // The sea front opens onto its beaches (world/beaches.ts) as it does onto the docks, and onto a
-  // harbour's wharf, hardstand and breakwater (world/harbour.ts).
+  // harbor's wharf, hardstand and breakwater (world/harbour.ts).
   const open = [...docks, ...(city.beaches ?? []).map((b) => b.rect), ...harbourFronts(city)];
   const banks = river ? [[lo, river.y0], [river.y1, hi]] : [[lo, hi]];
   for (const [north, south] of banks) {

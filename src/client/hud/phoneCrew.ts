@@ -3,7 +3,7 @@
 // crew you're both in. The server decides it all (server game/systems/crews.ts).
 import type { NavCmd } from '../game/input';
 
-/** A player as listed: [id, name, colour, in your crew, has asked you]. A negative id is a
+/** A player as listed: [id, name, color, in your crew, has asked you]. A negative id is a
  *  crewmate who isn't in the room (crews are saved with the room). */
 type Row = [number, string, string, number, number];
 export type CrewSend = (m: { t: 'crew'; op: 'invite' | 'accept' | 'decline' | 'leave'; id?: number }) => void;

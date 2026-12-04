@@ -1,6 +1,6 @@
 // Where a delivery route (verbs/deliver.ts) can call: every house's front door, and the counter of
 // every business you can walk into on the ground floor (a shop, bar, diner, showroom, an office
-// tower's lobby). Never upstairs, never inside a home. Each drop has two places: the kerb outside,
+// tower's lobby). Never upstairs, never inside a home. Each drop has two places: the curb outside,
 // where you pull up, and where the box is handed over (the house's step, the one painted with its
 // path and doormat; the business's counter, in through its door). Only drops a courier can stand at
 // are listed, so a route never sends you somewhere you can't finish.
@@ -14,7 +14,7 @@ import type { World } from '../../world';
 
 type Point = { x: number; y: number };
 
-/** A drop: `street`, the kerb to pull up at; `door`, where the box is handed over (a house's front
+/** A drop: `street`, the curb to pull up at; `door`, where the box is handed over (a house's front
  *  step, or a business's counter); `entry`, a business's door step outside, and `inner`, just inside
  *  its doorway: the way in to `room`. `wait`: a signature drop (houses only), how long (s) the
  *  customer takes to come to the door. */

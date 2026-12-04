@@ -72,7 +72,7 @@ export function parkingFootprint(w: World, spec: VehicleSpec, index: number) {
   const cx=spot.x+dx*(shape.count-1)/2-s*outward, cy=spot.y+dy*(shape.count-1)/2+c*outward;
   if (curb && restrictedCurb(w.map,cx,cy,shape.count*CURB_BAY_LENGTH)) return;
   const angle=spot.angle+shape.yaw;
-  // Vehicle positions track the tractor centre. Centre the entire rig in the run.
+  // Vehicle positions track the tractor center. Center the entire rig in the run.
   const offset=(parkedLength(spec)-spec.length)/2;
   return {...spot,x:cx+offset*Math.cos(angle),y:cy+offset*Math.sin(angle),angle,index,spaces};
 }

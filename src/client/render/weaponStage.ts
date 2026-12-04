@@ -63,7 +63,7 @@ export class WeaponStage {
     const b = modelBounds(key, parts), c = b.getCenter(new THREE.Vector3()), size = b.getSize(new THREE.Vector3());
     const r = Math.max(0.12, size.length() / 2);
     const m = weaponModel(key, parts, true);
-    // Centred on the turntable, resting just above the floor.
+    // Centered on the turntable, resting just above the floor.
     m.position.set(-c.x, -b.min.y + 0.04, -c.z);
     this.item = m;
     this.turntable.add(m);

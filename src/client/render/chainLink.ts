@@ -1,6 +1,6 @@
 // Chain-link fabric (art/industrial.py chain_bay, material role `chain`): one flat panel per bay, the
 // diamonds cut out of it here. Up close each wire shows; further off, where a diamond is only a few
-// pixels across, it fades to the even see-through grey real chain-link turns to at a distance
+// pixels across, it fades to the even see-through gray real chain-link turns to at a distance
 // (otherwise it would shimmer). The panels stand on world axes, so x + z is the distance along one.
 import * as THREE from 'three';
 

@@ -1,7 +1,7 @@
 // The lie of the land in open country: one height map for the whole world, so rises, ridges and
 // washes run on across block edges. Pure arithmetic on integer hashes (no trig, no Math.random),
 // so the server's world generation (rock formations on the high ground) and every client's ground
-// painting agree bit for bit. How hilly each zone is, and its colours, are nouns (WildSpec.relief).
+// painting agree bit for bit. How hilly each zone is, and its colors, are nouns (WildSpec.relief).
 // Movement stays flat: the relief is something you see, and the rock on it is what you ride round.
 
 /** A hash of a lattice point to [0, 1). */

@@ -1,6 +1,6 @@
 // BRICKYARD, the arcade's brick-breaker (its look: client/arcade/bricks.ts). A paddle along the
 // foot, a ball, a wall of bricks to knock down. Our own twist: some bricks are safes, three hits to
-// crack, and a cracked safe drops a bag of cash: catch it on the paddle for a fat bonus. Grey bricks
+// crack, and a cracked safe drops a bag of cash: catch it on the paddle for a fat bonus. Gray bricks
 // take two hits. Clear the wall for a bonus and the next one, the ball a little quicker each time.
 // Three balls a coin.
 import { type ArcadeGame, type PadIn, rand, STEP } from './types';
@@ -12,7 +12,7 @@ const PW = 34, PH = 6, PY = 298, PSPEED = 230;
 const BR = 3, V0 = 150, V_LEVEL = 14, V_MAX = 270;
 /** The wall: columns, rows, a brick's size, where it starts. */
 const COLS = 10, ROWS = 7, BW = 22, BH = 9, BX = 5, BY = 46;
-/** Cash bag: how fast it falls, what catching it pays; a safe's, a grey brick's points. */
+/** Cash bag: how fast it falls, what catching it pays; a safe's, a gray brick's points. */
 const BAG_V = 70, BAG_PAY = 500, SAFE_PTS = 150, HARD_PTS = 30;
 
 export interface Brick { x: number; y: number; hp: number; kind: 0 | 1 | 2; row: number }
@@ -43,7 +43,7 @@ function wall(level: number): Brick[] {
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     const k = p(c, r);
     if (!k) continue;
-    // 1 a plain brick, 2 a grey one, 3 a safe; past the first round, the top rows are all grey.
+    // 1 a plain brick, 2 a gray one, 3 a safe; past the first round, the top rows are all gray.
     const kind: 0 | 1 | 2 = k === 3 ? 2 : k === 2 || (hard && r < 2) ? 1 : 0;
     out.push({ x: BX + c * (BW + 1), y: BY + r * (BH + 1), hp: kind === 2 ? 3 : kind === 1 ? 2 : 1, kind, row: r });
   }
@@ -149,7 +149,7 @@ export const BRICKS: ArcadeGame<BricksState> = {
   demo(s) {
     const b = s.ball;
     const bag = s.bags.find((g) => g.y > PY - 80);
-    // Follow the ball on its way down (a little off-centre, to send it at an angle), else a falling bag.
+    // Follow the ball on its way down (a little off-center, to send it at an angle), else a falling bag.
     const target = !b.stuck && b.vy > 0 ? b.x + ((s.t >> 6) % 3 - 1) * 8 : bag ? bag.x : b.x;
     const x = Math.max(-1, Math.min(1, (target - s.px) / 10));
     return { x, y: 0, a: b.stuck && s.held > 45, b: false } satisfies PadIn;

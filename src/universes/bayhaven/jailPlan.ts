@@ -1,7 +1,7 @@
 import type { InteriorPlan } from '../../shared/packs/types';
 
 // Bayhaven County Jail (places.ts `jail`): where Jail Time sentences are served (shared/hardcore.ts).
-// Metres, as interiorPlans.ts: `a` across from the left, `d` in from the front wall.
+// Meters, as interiorPlans.ts: `a` across from the left, `d` in from the front wall.
 //   The front: a waiting area with benches, and the guard post's counter with the desk officer.
 //   The sally port: bars right across, a gap you walk through into the corridor.
 //   The cell block: five cells along the back behind locked bars, a bunk in each; prisoners

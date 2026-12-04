@@ -1,7 +1,7 @@
 // What a ped is wearing and built like, and the boxes that draws: the body, each leg's thigh and
 // shin, each arm's upper and forearm (pedMesh.ts merges and poses them). Player characters wear
 // their chosen look from the wardrobe (shared/packs/wardrobe.ts); everyone else a plain outfit in
-// their archetype's colours.
+// their archetype's colors.
 import * as THREE from 'three';
 import { hash32 } from '../../shared/math';
 import { CHARACTER_LOOKS, type CharLook, HAIR, PEDS, SHOES } from '../../shared/packs';
@@ -11,20 +11,20 @@ import { BODY_TYPES, BOTTOMS, type BodyType, type BottomStyle, CHAINS, EYEWEAR, 
 import { FORE, UPPER } from './armIk';
 import { type Form, formGeometry } from './pedForms';
 
-/** Hip to knee, in the model's own (life-size) metres. */
+/** Hip to knee, in the model's own (life-size) meters. */
 export const KNEE = 0.42;
 
 export interface Dress {
   skin: string; hair: string; hairStyle: number;
   top: TopStyle; bottom: BottomStyle; shoes: ShoeStyle; hat: Piece[]; extras: Piece[];
-  /** Colours by tint name (top, bottom, shoes, hat). */
+  /** Colors by tint name (top, bottom, shoes, hat). */
   colours: Record<string, string>;
   body: BodyType; height: number;
   /** A string naming all of it (geometry is cached under it). */
   key: string;
 }
 
-// The plain outfit everyone in the street wears (their archetype's colours), and a dancer's.
+// The plain outfit everyone in the street wears (their archetype's colors), and a dancer's.
 const PLAIN_TOP: TopStyle = { name: '_plain', chest: 'top', waist: 'top', upper: 'top', fore: 'top', pieces: [] };
 const PLAIN_BOTTOM: BottomStyle = { name: '_plain', hips: 'bottom', thigh: 'bottom', shin: 'bottom', belt: '#2a2622', pieces: [] };
 const PLAIN_SHOES: ShoeStyle = { name: '_plain', foot: [0.25, 0.09, 0.16, 0.04, 0.04 - (0.86 - KNEE)], pieces: [] };
@@ -67,7 +67,7 @@ export function dressOf(id: number, arch: number, playerColor: string | null, ch
 
 const finish = (d: Omit<Dress, 'key'> & { key: string }): Dress => ({ ...d, key: `${d.key}:${d.hair}` });
 
-/** The first colour of `arr` from `start` far enough from `skin` to tell apart (RGB distance). */
+/** The first color of `arr` from `start` far enough from `skin` to tell apart (RGB distance). */
 function apart(arr: string[], start: number, skin: string): string {
   const s = new THREE.Color(skin), c = new THREE.Color();
   for (let i = 0; i < arr.length; i++) {
@@ -78,7 +78,7 @@ function apart(arr: string[], start: number, skin: string): string {
   return arr[start % arr.length];
 }
 
-/** A tint (wardrobe.ts) as a colour. */
+/** A tint (wardrobe.ts) as a color. */
 function tint(d: Dress, t: string): string {
   if (t.startsWith('#')) return t;
   const shade = t.endsWith('-') ? -1 : t.endsWith('+') ? 1 : 0, name = shade ? t.slice(0, -1) : t;
@@ -92,7 +92,7 @@ function tint(d: Dress, t: string): string {
 /** The pieces that take a shaped form (pedForms.ts) rather than a plain box. */
 const FORMS = new WeakMap<Piece, Form>();
 
-/** A box piece: in life-size metres, scaled by `s` (the ped's draw scale), vertex-coloured. A head,
+/** A box piece: in life-size meters, scaled by `s` (the ped's draw scale), vertex-colored. A head,
  *  torso, limb, hand, shoe or hair piece is its form (pedForms.ts) stretched to the same box. */
 export function box(p: Piece, s: number, color: string): THREE.BufferGeometry {
   const [, d, h, w, x, y, z] = p;
@@ -112,7 +112,7 @@ function shaped(p: Piece, b: BodyType): Piece {
   return f ? [p[0], p[1] * f[0], p[2], p[3] * f[1], p[4] * f[0], y, p[6] * f[1], p[7]] : p;
 }
 
-/** Every box of the dressed figure, slot by slot, with its colour. */
+/** Every box of the dressed figure, slot by slot, with its color. */
 export function piecesOf(d: Dress): Record<Slot, [Piece, string][]> {
   const { top, bottom, shoes } = d;
   const out: Record<Slot, [Piece, string][]> = { body: [], upper: [], fore: [], foreL: [], thigh: [], shin: [] };

@@ -1,4 +1,4 @@
-// A harbour market's early trade (PremisesSpec.market): its stalls out front under the canopy, spread
+// A harbor market's early trade (PremisesSpec.market): its stalls out front under the canopy, spread
 // along the frontage clear of the door; where each stall's keeper stands behind it and its buyers in
 // front; and the buyers' vans, drawn up on the wharf across the road. Worked out from the city alone:
 // the client draws the stalls (render/harbourPremises.ts), the traders and buyers are residents at
@@ -33,7 +33,7 @@ export function markets(city: City): Market[] {
         m.buyers.push(at(f, a + s * 1.1, BUYER_O + ((j + k) % 2) * 0.35, back + s * 0.25));
       }
     }
-    // The vans along the wharf opposite, if a harbour's quay lies across the road from it.
+    // The vans along the wharf opposite, if a harbor's quay lies across the road from it.
     const mid = (f.lo + f.hi) / 2;
     const h = (city.harbours ?? []).find((q) => {
       const across = q.shore === 'n' || q.shore === 's';

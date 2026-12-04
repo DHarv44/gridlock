@@ -1,5 +1,5 @@
 // Game sounds: CC0 recordings from Freesound (ASSETS.md), prepared by tools/blender/prep_audio.py
-// into src/client/sfx/ and all levelled alike, so the mix lives in VOICES below. Distance-attenuated.
+// into src/client/sfx/ and all leveled alike, so the mix lives in VOICES below. Distance-attenuated.
 // The siren is one looping voice that follows the nearest siren; engines are in engines.ts.
 import { groundOf, isWayStrip } from '../../shared/world/levels';
 import { heightAt } from '../../shared/world/ways';
@@ -43,7 +43,7 @@ const VOICES: Record<string, { file: string; gain: number; vary?: number; gap?: 
   horn_icecream: { file: 'horn_icecream', gain: 0.3, gap: 4.5 },
   cash: { file: 'cash', gain: 0.22 },
   /** Payphones ringing for you (silent until the CC0 recording is fetched and prepared). Your cell
-   *  phone's ringtone and text chirp are synthesised (audio/handset.ts, `tune`). */
+   *  phone's ringtone and text chirp are synthesized (audio/handset.ts, `tune`). */
   phone_ring: { file: 'phone_ring', gain: 0.4 },
   /** Thunder after a lightning flash (audio/weatherSound.ts), always at you: it's all round. */
   thunder_close: { file: 'thunder_close', gain: 0.45, vary: 0.08 },
@@ -61,7 +61,7 @@ export const VOLUME = { game: { key: 'gridlock.volume.game', def: 50 }, music: {
 const SIREN_GAIN = 0.3;
 /** A burst hydrant's rush of water: one loop at the nearest (ASSETS.md `hydrant`). */
 const GUSH_GAIN = 0.3;
-/** Tyres squealing in a slide: one loop that follows the hardest slide nearby (ASSETS.md `skid`). */
+/** Tires squealing in a slide: one loop that follows the hardest slide nearby (ASSETS.md `skid`). */
 const SKID_GAIN = 0.32;
 /** Most sounds playing at once; past this, new ones are dropped. */
 const MAX_VOICES = 28;
@@ -209,7 +209,7 @@ export class Sound {
   /** Hanging up: the line being spoken stops dead. */
   hangUp(): void { this.cutLine?.(); this.cutLine = null; }
 
-  /** Plays one of the cell phone's synthesised tunes (audio/handset.ts): 'ringtone' or 'text'. */
+  /** Plays one of the cell phone's synthesized tunes (audio/handset.ts): 'ringtone' or 'text'. */
   tune(name: string): void {
     const ctx = this.ensure();
     if (!ctx || !this.master || this.muted || this.volume <= 0) return;
@@ -251,7 +251,7 @@ export class Sound {
   private gushLoop = new LoopVoice();
 
   /** Call every frame with the hardest slide nearby (k 0..1, render/skids.ts): one looping squeal,
-   *  louder and a little higher the harder it slides, fading out as the tyres grip again. */
+   *  louder and a little higher the harder it slides, fading out as the tires grip again. */
   tyres(k: number, x: number, y: number): void {
     const buf = this.buffers.get('skid');
     if (!this.ctx || !this.master || !buf) return;

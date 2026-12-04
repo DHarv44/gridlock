@@ -19,7 +19,7 @@ and buildings at any angle (Dallas 1930); world/authored.ts builds the same City
 1. **Engine hygiene** (done 2026-11-26, branch `worktree-engine-phase1`). No visible change.
    - Engine code no longer names pack ids: traffic crews come from `ROLE_CREWS` (packs/rules.ts);
      lawful / witness factions are pack flags (`lawful`, `witness`); `RULES.clerk`,
-     `RULES.counterGun`; zone flags `warehouses`, `busy`; fallbacks pick by behaviour or role.
+     `RULES.counterGun`; zone flags `warehouses`, `busy`; fallbacks pick by behavior or role.
    - Service verbs' traits in one table, `src/shared/verbs.ts` (site, pad, garage, automatic,
      driveUp, shop), replacing five scattered sets.
    - Movement kinds' traits in `src/shared/sim/kinds.ts` (`flies`, `skids`, `floats` for boats);
@@ -53,7 +53,7 @@ and buildings at any angle (Dallas 1930); world/authored.ts builds the same City
    routing, GPS and signals work unchanged in every universe. What became data instead:
    `Universe.world` (packs/types.ts WorldSpec; defaults in shared/world/worldSpec.ts = Bayhaven):
    map size, margin, edge (`sea` | `cliffs`: solid rock walls, no coast), a river or none, road
-   spacing near the centre / edges, arterial frequency, bare-land colour. MAP_SIZE / LAND0 / LAND1
+   spacing near the center / edges, arterial frequency, bare-land color. MAP_SIZE / LAND0 / LAND1
    are live values from it. Open country: zones with `layout: 'wild'` merge into big blocks between
    arterials; between wild cells there's only a road on arterial lines, drawn as a dirt trail
    (`Segment.trail`, trail-sized crossings, no lights or markings); `ZoneSpec.wild` scatters rock
@@ -79,7 +79,7 @@ and buildings at any angle (Dallas 1930); world/authored.ts builds the same City
    Horses (2026-11-27): gaits and wind (`VehicleSpec.stamina`: a canter without Sprint, a gallop
    with it until blown, back to a gallop at 30% wind; AI riders gallop to chase or flee; the wind is
    sent as `YouState.st` so prediction matches; a wind bar on the HUD), the whistle (H on foot /
-   L3: `comesWhenCalled`; the last horse you rode comes, round a corner if it's far or stuck;
+   L3: `comesWhenCalled`; the last horse you rode comes, around a corner if it's far or stuck;
    server/game/systems/mounts.ts), hitching (G while stopped / X: `VehicleSpec.hitch` and
    `hitchAs`; a wagon unhitches into a team and a seatless standing wagon, and a team backed onto
    a pole hitches on; systems/hitching.ts). Protocol 20.
@@ -94,13 +94,13 @@ and buildings at any angle (Dallas 1930); world/authored.ts builds the same City
    standing wagons, and the period guns.
    What a vehicle is made of is a noun too (`VehicleSpec.material`; shared/materials.ts says what
    each does): metal sparks, dents, smokes and blows up; flesh (horses, teams) bleeds where it's
-   hit, never smokes or burns, and dead lies on its side in its own colours; wood (standing
+   hit, never smokes or burns, and dead lies on its side in its own colors; wood (standing
    wagons) kicks up dust and goes down. (Replaced the earlier `wrecks: 'fall'`.)
    Temperament is a noun (`VehicleSpec.temper`: nerve, buck, lame); systems/spook.ts is the verb.
    Gunfire, blasts and deaths nearby (ai/reactions.ts onNoise) can spook a horse: it rears (no
    control for a moment), may throw its rider (hurt, thrown clear), and loose it bolts from the
    noise before settling. A rider's own shots don't spook their own horse. Hurt below `lame`
-   (a share of hp) it limps: no gallop, no faster than a trot, the near foreleg favoured; it heals
+   (a share of hp) it limps: no gallop, no faster than a trot, the near foreleg favored; it heals
    slowly. Hot thoroughbreds spook far more than drafts or army horses. Sent as `VF.rearing`,
    `VF.lame` and `YouState.ml` so prediction holds the reins too. Protocol 21.
    Face to face (2026-11-26): on foot, E next to someone talks to them (client game/faceTalk.ts
@@ -124,9 +124,9 @@ and buildings at any angle (Dallas 1930); world/authored.ts builds the same City
    heights follow each one's size. Real walk/trot/canter speeds; gallops 10-17 m/s.
    Terrain (2026-11-26), "relief you can see": one height map for the world (shared/world/
    relief.ts: integer-hash value noise, no trig, so server and clients agree) shapes open country
-   without changing movement. Nouns per wild zone (WildSpec): `relief` (m), `low`/`high` colours,
+   without changing movement. Nouns per wild zone (WildSpec): `relief` (m), `low`/`high` colors,
    `strata` (rock layers banding steep slopes), `boulders`, `brush`. The ground (render/
-   groundRelief.ts) is coloured by height and slope and hillshaded from the north-west, zones fray
+   groundRelief.ts) is colored by height and slope and hillshaded from the north-west, zones fray
    into each other along wandering edges; fine round grain over it. Rock (world/landforms.ts,
    City.rocks) is round in plan and solid as circles: formations of mesa/butte columns on the high
    ground with talus at their feet, and loose boulders (render/rocks.ts: stepped, banded columns and

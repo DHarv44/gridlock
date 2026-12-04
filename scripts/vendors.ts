@@ -1,4 +1,4 @@
-// Headless check of vendors' music (server/game/ai/treats.ts): an ice cream van parked at the kerb
+// Headless check of vendors' music (server/game/ai/treats.ts): an ice cream van parked at the curb
 // plays its music, people strolling nearby come over and line up at the hatch, they're served one
 // at a time and walk off, nobody comes while it's quiet, and when it drives off the rest give up.
 // `npx tsx scripts/vendors.ts`
@@ -23,7 +23,7 @@ const w = room.world;
 const me = w.peds.get(pl.pid)!;
 
 // A straight east-west street with sidewalks, near the middle of town; the van parked in its
-// eastbound kerb lane (the south side: traffic keeps right), facing east.
+// eastbound curb lane (the south side: traffic keeps right), facing east.
 const mid = (s: (typeof w.city.segs)[number]) => ({ x: (s.x0 + s.x1) / 2, y: (s.y0 + s.y1) / 2 });
 const cx = w.city.segs.reduce((a, s) => a + mid(s).x, 0) / w.city.segs.length;
 const cy = w.city.segs.reduce((a, s) => a + mid(s).y, 0) / w.city.segs.length;
@@ -81,7 +81,7 @@ const atHatch = () => { const f = van.line?.[0] ? w.peds.get(van.line[0]) : unde
 const took = until(40, () => atHatch() < 0.8);
 check(took < 40, `the first of them reaches the hatch (${took.toFixed(1)} s)`);
 const first = w.peds.get(van.line![0])!;
-check(first.body.y - van.body.y > van.spec.width / 2 && !w.map.onRoad(first.body.x, first.body.y), 'at the kerb side, on the sidewalk, not out in the road');
+check(first.body.y - van.body.y > van.spec.width / 2 && !w.map.onRoad(first.body.x, first.body.y), 'at the curb side, on the sidewalk, not out in the road');
 
 // 3. Served one at a time: the first walks off after a few seconds, the next steps up.
 const served = first.id;

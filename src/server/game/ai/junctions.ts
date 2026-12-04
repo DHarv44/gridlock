@@ -1,5 +1,5 @@
 // Junction right-of-way for AI traffic: don't enter a box that crossing traffic is using, yield to
-// whoever reaches an unsignalled junction first, and don't enter unless there's room on the far side.
+// whoever reaches an unsignaled junction first, and don't enter unless there's room on the far side.
 import { following, wheelLiftLength, type Pose } from './wheelLift';
 import { hasStopSign } from '../../../shared/world/traffic';
 import { playerBlocksLane } from './roadObstruction';
@@ -20,7 +20,7 @@ const inBox = (n: RoadNode, x: number, y: number, pad = 0) => Math.abs(x - n.x) 
 // the stop line and entering the box. Stale entries from abandoned approaches expire.
 const arrivals = new WeakMap<Vehicle, { node: RoadNode; at: number; seen: number; heading: number; turn: boolean; urgent: boolean }>();
 
-// A driver commits before its centre reaches the box. Protect that interval and
+// A driver commits before its center reaches the box. Protect that interval and
 // the turn itself until the rear clears, even if the traffic light changes.
 // A driver stalled across a corner loses exclusive priority once stationary.
 // Its footprint still blocks every route that would touch it.
@@ -185,7 +185,7 @@ export function mayEnter(w: World, v: Vehicle, node: RoadNode, axis: 'h' | 'v', 
       ok = false;
       return;
     }
-    // Unsignalled junction: first to arrive goes; ties broken by id.
+    // Unsignaled junction: first to arrive goes; ties broken by id.
     if (node.stopAxis && node.stopAxis !== 'all' && crossing) {
       if (hasStopSign(node, axis)) {
         const ahead = toBox(o, node);
@@ -219,7 +219,7 @@ export function mayEnter(w: World, v: Vehicle, node: RoadNode, axis: 'h' | 'v', 
 export function exitClear(w: World, v: Vehicle, node: RoadNode, exit: { x: number; y: number }, report?: DriveState): boolean {
   let ok = true;
   // Keep the box clear: only go if the lane we're heading into isn't backed up to the junction.
-  // Lane starts lie one metre beyond the junction edge. Reserve enough space for
+  // Lane starts lie one meter beyond the junction edge. Reserve enough space for
   // our whole vehicle (including a trailer) and a small stopping gap in that lane.
   const horizontal = Math.abs(exit.x - node.x) > node.wv / 2;
   const dir = horizontal ? Math.sign(exit.x - node.x) : Math.sign(exit.y - node.y);
@@ -232,7 +232,7 @@ export function exitClear(w: World, v: Vehicle, node: RoadNode, exit: { x: numbe
   const space = { x: cx, y: cy, angle: 0, hl: hw, hw: hh };
   const overlaps = (x: number, y: number, angle: number, l: number, width: number) =>
     boxesOverlap(space, { x, y, angle, hl: l / 2, hw: width / 2 });
-  // Include tractor centres beyond the reserved space whose trailers can still overlap it.
+  // Include tractor centers beyond the reserved space whose trailers can still overlap it.
   w.vehiclesNear(cx, cy, length / 2 + 20, (o) => {
     if (!ok || o === v || o.towedBy === v.id || !occupiesRoad(o) || Math.hypot(o.body.vx, o.body.vy) >= 1) return;
     if (overlaps(o.body.x, o.body.y, o.body.angle, o.spec.length, o.spec.width)) { if (report) report.blocker = o.id; ok = false; return; }

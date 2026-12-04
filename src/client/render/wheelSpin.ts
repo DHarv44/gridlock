@@ -1,6 +1,6 @@
 // A vehicle's wheels turning with the road. The Blender models keep all of a vehicle's wheels apart
 // from its body as one `wheels` part, with every wheel's hub (art/parts.py spins, art/build.py). Each
-// vertex is tagged with its own wheel's hub (centre across the side: x along the vehicle, y up), and
+// vertex is tagged with its own wheel's hub (center across the side: x along the vehicle, y up), and
 // one shader turns every wheel round its hub by the distance rolled over its radius (the hub's
 // height off the road): one draw for all of a vehicle's wheels. Each vehicle has its own material,
 // its own `roll`; they share one compiled program.
@@ -30,14 +30,14 @@ const TURN = `float wheelA = -uRoll / max(hub.y, 0.05);
 
 export interface WheelSpin { material: THREE.MeshStandardMaterial; roll: { value: number } }
 
-/** Rubber: the tyres (the darkest colours on a wheel, in linear light) are matte and not metal, so
+/** Rubber: the tires (the darkest colors on a wheel, in linear light) are matte and not metal, so
  *  their facets don't flash in bands as they turn; rims and hubcaps keep the body's sheen. */
 const RUBBER = `#include <metalnessmap_fragment>
   float rubber = 1.0 - smoothstep(0.07, 0.11, max(vColor.r, max(vColor.g, vColor.b)));
   roughnessFactor = mix(roughnessFactor, 0.92, rubber);
   metalnessFactor = mix(metalnessFactor, 0.0, rubber);`;
 
-/** A vehicle's wheel material (painted like its body, vertex colours) and the distance it's rolled (m). */
+/** A vehicle's wheel material (painted like its body, vertex colors) and the distance it's rolled (m). */
 export function wheelSpin(): WheelSpin {
   const roll = { value: 0 };
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.35, roughness: 0.38 });

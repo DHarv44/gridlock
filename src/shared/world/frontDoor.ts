@@ -16,7 +16,7 @@ export function frontStep(lot: Lot): Point {
   };
 }
 
-/** A strip `w` wide from the wall out to `out` metres, centred on the door (world rect). */
+/** A strip `w` wide from the wall out to `out` meters, centered on the door (world rect). */
 function strip(lot: Lot, w: number, from: number, out: number): Rect {
   const b = lot.building!.rect, s = frontStep(lot), h = w / 2;
   switch (lot.front) {

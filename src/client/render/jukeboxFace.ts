@@ -2,7 +2,7 @@
 // Home page its touchscreen box shows (hud/jukeboxScreen.ts, hud/jukebox/views.ts and jukebox.css),
 // drawn onto the glass for the whole bar to see: the neon logo over the tabs; what's playing with its
 // sleeve and record, how far through, and who picked it (or the bar's radio, if nobody has); what's
-// up next; tonight's featured records. The screen is washed in the colours of what's on. Redrawn when
+// up next; tonight's featured records. The screen is washed in the colors of what's on. Redrawn when
 // the server says the box changed (game/jukeboxState.ts), and once a second while it's in view, for
 // the progress bar and the clock.
 import * as THREE from 'three';

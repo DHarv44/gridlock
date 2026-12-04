@@ -38,7 +38,7 @@ const player = { id: 1, pid: playerPed.id, send() {} } as unknown as Player;
 playerPed.ai = null;
 playerPed.player = player;
 w.players.set(player.id, player);
-assert(busEnter(w, player, playerPed) && !playerPed.vehicle, 'queue at the next stop');
+assert(busEnter(w, player, playerPed) && !playerPed.vehicle, 'line up at the next stop');
 let rodeBus = false, inspectedMovingBus = false;
 const served = new Set<number>();
 let laps = 0, at = -1, transferred = false;

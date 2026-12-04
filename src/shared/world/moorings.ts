@@ -9,10 +9,10 @@ import { type City, LAND0, LAND1 } from './cityTypes';
 import type { Shore } from './beaches';
 import { inHarbour, PIER_L, WHARF_D } from './harbour';
 
-/** `berth`: a harbour's, alongside its own deck (world/harbour.ts), no landing laid for it. */
+/** `berth`: a harbor's, alongside its own deck (world/harbour.ts), no landing laid for it. */
 export interface Mooring { x: number; y: number; nx: number; ny: number; angle: number; berth?: boolean }
 
-/** Metres between moorings along the river, and round the coast. */
+/** Meters between moorings along the river, and round the coast. */
 const RIVER_STEP = 170;
 /** Round the coast: the first mooring this far along each shore from the land's corner, then
  *  every COAST_STEP m (world/beaches.ts lays its sand between them). */
@@ -34,7 +34,7 @@ export function moorings(city: City): Mooring[] {
       out.push(k % 2 ? { x, y: south, nx: 0, ny: -1, angle: Math.PI } : { x, y: north, nx: 0, ny: 1, angle: 0 });
     }
   }
-  // The coast: the island's four shores (a landlocked map has none), but for a harbour's stretch.
+  // The coast: the island's four shores (a landlocked map has none), but for a harbor's stretch.
   const coast = (shore: Shore, m: Mooring) => { if (!inHarbour(city, shore, shore === 'n' || shore === 's' ? m.x : m.y, HARBOUR_CLEAR)) out.push(m); };
   if (city.edge === 'sea') for (let t = LAND0 + COAST_FIRST; t < LAND1 - COAST_FIRST; t += COAST_STEP) {
     coast('n', { x: t, y: lo, nx: 0, ny: -1, angle: 0 });
@@ -47,10 +47,10 @@ export function moorings(city: City): Mooring[] {
   return out;
 }
 
-/** A coast mooring keeps this far from a harbour (m). */
+/** A coast mooring keeps this far from a harbor (m). */
 const HARBOUR_CLEAR = 30;
 
-/** A harbour's berths: alongside each pier, bow out to sea, and along the wharf's face between every
+/** A harbor's berths: alongside each pier, bow out to sea, and along the wharf's face between every
  *  other pair of piers. The mooring point lies DOCK_DEPTH in from the deck's edge, so the boat ties up
  *  to the deck itself (`berth`: no landing of its own). */
 function harbourBerths(city: City): Mooring[] {

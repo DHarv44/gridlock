@@ -9,7 +9,7 @@ import materials as M
 
 
 def pod(name, stations, col, glass_rule, n=16, accent=None):
-    """stations: [(xf, half_width, z_low, z_high)] (x already in metres). glass_rule(x, angle) says
+    """stations: [(xf, half_width, z_low, z_high)] (x already in meters). glass_rule(x, angle) says
     which faces are glass; accent paints a band low on the sides."""
     rings = []
     for x, hw, z0, z1 in stations:

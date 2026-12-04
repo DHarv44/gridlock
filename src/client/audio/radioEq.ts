@@ -30,7 +30,7 @@ export class RadioEq {
     this.canvas.width = 680; this.canvas.height = 76; // drawn at 2x, shown at 340 x 38
   }
 
-  /** Routes the decks through the analyser (once; only when sound is allowed to run). */
+  /** Routes the decks through the analyzer (once; only when sound is allowed to run). */
   attach(decks: HTMLAudioElement[]): void {
     if (this.attached || this.trying) return;
     try {
@@ -78,7 +78,7 @@ export class RadioEq {
         this.wave[i] += (v - this.wave[i]) * (v > this.wave[i] ? rise : fall);
       }
     } else for (let i = 0; i < POINTS; i++) this.wave[i] *= 1 - fall;
-    // Blur across neighbouring bands so the shape rolls rather than steps.
+    // Blur across neighboring bands so the shape rolls rather than steps.
     for (let i = 0; i < POINTS; i++) {
       let s = 0, n = 0;
       for (let j = -3; j <= 3; j++) { const k = i + j; if (k < 0 || k >= POINTS) continue; const wt = 4 - Math.abs(j); s += this.wave[k] * wt; n += wt; }

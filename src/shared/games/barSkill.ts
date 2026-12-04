@@ -38,13 +38,13 @@ export function knackOf(game: BarSkill, xp: number, items: number[]): Knack {
 /** Level and gear together. */
 export const playLevel = (k: Knack) => k.level + k.levels;
 
-/** Pool: how far the guide reads the shot. `after`: metres of each ball's path shown past the hit;
+/** Pool: how far the guide reads the shot. `after`: meters of each ball's path shown past the hit;
  *  `bounces`: cushions it follows them off (the cue ball's line to the first ball is always there). */
 export function poolGuide(k: Knack): { after: number; bounces: number } {
   const lv = playLevel(k);
   return { after: lv <= 1 ? 0.12 : Math.min(4, 0.12 + 0.08 * (lv - 1) ** 1.7), bounces: Math.max(0, Math.min(3, Math.floor((lv - 1) / 3))) };
 }
-/** Pool: how far off centre you can strike the cue ball (0..1 of the ball's face). */
+/** Pool: how far off center you can strike the cue ball (0..1 of the ball's face). */
 export const poolSpin = (k: Knack) => Math.min(1, 0.45 + 0.035 * (playLevel(k) - 1) + k.spin);
 
 /** Darts: how far your hand drifts as you hold the throw (mm). */

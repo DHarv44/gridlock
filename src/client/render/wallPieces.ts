@@ -37,7 +37,7 @@ export const PIECES: Record<PieceKind, Item> = {
   } },
   pegboard: { w: 1.2, y0: 1.0, y1: 2.0, draw: (b, f, s, rng) => {
     b.slab(f, s - 0.6, s + 0.6, 1.0, 2.0, 0, 0.02, '#b08a5a');
-    // Tools hung on it: spanners and screwdrivers in a row, a hammer, a saw.
+    // Tools hung on it: wrenches and screwdrivers in a row, a hammer, a saw.
     for (let k = 0; k < 6; k++) {
       const a = s - 0.5 + k * 0.07, h = 0.12 + k * 0.025;
       b.slab(f, a, a + 0.025, 1.86 - h, 1.86, 0.02, 0.035, '#8d949b');

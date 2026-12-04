@@ -28,7 +28,7 @@ import type { World } from './world';
 const CELL = 120;
 const PARKING_SWEEP_SECONDS = 3;
 const PARKING_SLICE_MS = 1.5;
-const WALK_TO_WORK = 160; // metres along the sidewalk route
+const WALK_TO_WORK = 160; // meters along the sidewalk route
 /** How far (m) the clerk going off has to be from the till before the next shift steps up to it. */
 const HANDOVER = 2.5;
 const key = (x: number, y: number) => x + ':' + y;
@@ -671,7 +671,7 @@ export class ResidentPool {
     const home = this.census.households[r.household - 1].lot;
     this.index(r, home);
     if (newcomer && r.job && r.job.lot !== home) this.index(r, r.job.lot);
-    // A new neighbourhood, new haunts.
+    // A new neighborhood, new haunts.
     delete r.haunt;
     delete r.outings;
     setHabits(this.w.city, this.census);

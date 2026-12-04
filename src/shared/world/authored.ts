@@ -51,7 +51,7 @@ export function buildAuthoredCity(map: AuthoredMap, seed: number): City {
     const lotId = lots.length, blockId = blocks.length;
     const building: Building = { rect, h: mb.h, wall: mb.wall, roof: mb.roof, kind: mb.kind, windows: mb.windows, lot: lotId, obb, ...(mb.sign ? { sign: mb.sign } : {}) };
     const f = mb.front ? unit(mb.front.x, mb.front.y) : { x: -obb.uy, y: obb.ux };
-    // How far the wall stands from the centre toward the front: half the depth, or half the length
+    // How far the wall stands from the center toward the front: half the depth, or half the length
     // when the front is an end of the box.
     const reach = Math.abs(f.x * obb.ux + f.y * obb.uy) > 0.7 ? obb.hl : obb.hw;
     const door = { x: obb.cx + f.x * (reach + DOOR_OUT), y: obb.cy + f.y * (reach + DOOR_OUT) };

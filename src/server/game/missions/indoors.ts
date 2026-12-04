@@ -1,5 +1,5 @@
 // Jobs indoors and upstairs (MissionSpec.target.where): somewhere inside a walk-in place (a bar, a
-// club, a shop), or up the stairs of a tower or an apartment block, in an office or a flat on one of
+// club, a shop), or up the stairs of a tower or an apartment building, in an office or an apartment on one of
 // its floors (world/floors.ts; floor f lies off the map at x + f * LEVEL_BAND, world/levels.ts).
 import { dist, type Rect } from '../../../shared/math';
 import { type Box, type Interior, type Prop, solidProp } from '../../../shared/world/interiors';
@@ -32,7 +32,7 @@ function clear(at: Pick<Indoors, 'rect' | 'walls' | 'props'>, x: number, y: numb
   return !at.walls.some((b) => inside(b.rect, x, y, MARGIN)) && !at.props.some((p) => solidProp(p.kind) && inside(p.rect, x, y, MARGIN));
 }
 
-/** A clear spot within `r` metres of (x, y) in the same room or floor (null: none found). */
+/** A clear spot within `r` meters of (x, y) in the same room or floor (null: none found). */
 export function clearNear(w: World, at: Pick<Indoors, 'rect' | 'walls' | 'props'>, x: number, y: number, r: number): Spot | null {
   for (let k = 0; k < 40; k++) {
     const a = w.rng.next() * Math.PI * 2, d = w.rng.next() * r;
@@ -42,8 +42,8 @@ export function clearNear(w: World, at: Pick<Indoors, 'rect' | 'walls' | 'props'
   return null;
 }
 
-/** A building with a room (or, `upstairs`, floors) roughly [min, max] metres from (x, y), and a
- *  spot inside it: on an upper floor, by the furniture of one of its offices or flats. Null: none. */
+/** A building with a room (or, `upstairs`, floors) roughly [min, max] meters from (x, y), and a
+ *  spot inside it: on an upper floor, by the furniture of one of its offices or apartments. Null: none. */
 export function findIndoors(w: World, x: number, y: number, min: number, max: number, upstairs: boolean, uses?: readonly StoreyUse[]): Indoors | null {
   // Upstairs: a building with a back way in too (a fire escape to the roof door), where there are
   // any; on a floor of the kind the job's set on (`uses`: flats), where there are any of those.
@@ -67,7 +67,7 @@ export function findIndoors(w: World, x: number, y: number, min: number, max: nu
     }
     const floors = floorsOf(i), fl = floors[Math.floor(w.rng.next() * floors.length)];
     const room = { rect: fl.rect, walls: fl.walls, props: fl.props };
-    // By a desk or a bed: in one of the offices or flats, not out in the corridor; somewhere you can
+    // By a desk or a bed: in one of the offices or apartments, not out in the corridor; somewhere you can
     // walk to from the stairs (not boxed in behind a row of desks).
     const by = fl.props.filter((p) => p.kind === 'desk' || p.kind === 'bed');
     const area = { x0: fl.rect.x0 - 0.5, y0: fl.rect.y0 - 0.5, x1: fl.rect.x1 + 0.5, y1: fl.rect.y1 + 0.5 };
@@ -78,7 +78,7 @@ export function findIndoors(w: World, x: number, y: number, min: number, max: nu
       if (s && floorPath(w, fl.lift, s, area)) spot = s;
     }
     if (!spot) continue;
-    const what = ({ offices: 'office', flats: 'flat', storeroom: 'storeroom', wards: 'ward', house: 'bedroom' } as const)[fl.use];
+    const what = ({ offices: 'office', flats: 'apartment', storeroom: 'storeroom', wards: 'ward', house: 'bedroom' } as const)[fl.use];
     return { spot, place: `a ${ordinal(fl.f)}-floor ${what} in ${district}`, floor: fl.f, ...room, building: i, entry: { x: fl.lift.x, y: fl.lift.y } };
   }
   return null;

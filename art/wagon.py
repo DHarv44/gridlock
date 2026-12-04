@@ -1,14 +1,14 @@
-"""Wagons (Redrock): the running gear every wagon shares (spoked wheels with iron tyres, axle beds,
+"""Wagons (Redrock): the running gear every wagon shares (spoked wheels with iron tires, axle beds,
 bolsters, the reach, the front hounds that take the pole, a brake), and the body on top from
 wagon_bodies.py (buckboard, covered, coach, buggy, water, gatling).
 
 A wagon is a trailer (`<id>_trailer`, sized to the team's trailer spec: its front edge is the hitch,
 where the team's pole ends) or stands on its own (`standing: true`, the `*_standing` vehicles: the
-pole lowered to the ground in front). Positions are metres from the wagon's centre (x + = front,
-z up); materials by name. Nothing is `paint`: a trailer is tinted with its team's coat colour.
+pole lowered to the ground in front). Positions are meters from the wagon's center (x + = front,
+z up); materials by name. Nothing is `paint`: a trailer is tinted with its team's coat color.
 
-gear: front / rear = [x, wheel radius]; track = half the distance between the wheels' centre
-planes; tw = tyre width; spokes = [front, rear]; wheel / tyre / frame = materials; bed = bed height.
+gear: front / rear = [x, wheel radius]; track = half the distance between the wheels' center
+planes; tw = tire width; spokes = [front, rear]; wheel / tyre / frame = materials; bed = bed height.
 """
 import math
 
@@ -20,7 +20,7 @@ import wagon_special
 
 
 def spoked_wheel(name, x, y, r, w, n_spokes, side, col, wood, tyre):
-    """Iron tyre on a wooden felloe, a turned hub, dished spokes. side +1 = left (+y)."""
+    """Iron tire on a wooden felloe, a turned hub, dished spokes. side +1 = left (+y)."""
     n = 20
     out = [kit.lathe(name + "_tyre", [(-w / 2, r - 0.022), (-w / 2, r), (w / 2, r), (w / 2, r - 0.022), (-w / 2, r - 0.022)], col, tyre, n=n, axis='Y', at=(x, y, r), caps=False),
            kit.lathe(name + "_felloe", [(-w / 2 + 0.006, r - 0.075), (-w / 2 + 0.006, r - 0.02), (w / 2 - 0.006, r - 0.02), (w / 2 - 0.006, r - 0.075),

@@ -11,7 +11,7 @@ Benny, a driver Swiftbox has fired six times and rehired under six names. You dr
 while. Then you find out where Benny's "missing" packages go, he shows you how to get a truck's back
 doors open with a pistol, and a call to the "How's my driving?" hotline gets you both fired. Benny
 says sorry the only way he knows: a night at Peaches, where he introduces you to Hacksaw, who runs a
-chop shop. From there, one Benny favour at a time, you meet the city: Hacksaw's car orders, Smoke
+chop shop. From there, one Benny favor at a time, you meet the city: Hacksaw's car orders, Smoke
 and the Sixty Block Kings, Lupe and Los Reyes, and the Heritage Society, who everyone hates. Then
 Benny's grift hits the wrong truck. A locked case in the back belonged to the Vescari family, the
 mob, and Frankie Two Coats comes for Benny. With help from everyone Benny ever introduced you to, you
@@ -33,7 +33,7 @@ with a short scene, and is never forced or on a timer to start. Side jobs (S) op
 stay open after the act.
 
 ```
-1.1 Four Minutes ─ 1.2 Time Off Task ─ 1.3 Leave With Neighbour ─ 1.4 Special Handling
+1.1 Four Minutes ─ 1.2 Time Off Task ─ 1.3 Leave With Neighbor ─ 1.4 Special Handling
                                               │                         │
                                        S: Linda (Kevin)          1.5 Gravity
                                                                         │
@@ -83,8 +83,8 @@ marker's face).
 ## Side jobs that open in Act 1
 They repeat with variations, pay small, and keep the city busy between story missions.
 - **Linda (after 1.3)**: Kevin the camel (the one that's certain), then two short ones: towing the
-  neighbour's car off her cul-de-sac for "parking in her eyeline", and getting back the casserole
-  dish the neighbour "stole". She talks about each on Linda Live, live, as you do it.
+  neighbor's car off her cul-de-sac for "parking in her eyeline", and getting back the casserole
+  dish the neighbor "stole". She talks about each on Linda Live, live, as you do it.
 - **Benny's runs (after 1.10)**: Benny rings: "you busy, pal?" A weed pickup, a "returns" run
   (stolen parcels to a buyer), the truck-door trick on a named route, a car he wants wrecked for the
   insurance. Small money, and now and then he introduces someone new.

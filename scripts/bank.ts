@@ -56,7 +56,7 @@ pl.cash = 1000; pl.bank = 5000;
 killPed(w, me, null);
 check(pl.cash === 1000 - Math.floor(1000 * RULES.deathCashLoss) && pl.bank === 5000, 'dying drops some cash; the bank is untouched');
 
-// Business income: whatever's in the safes at midnight goes to the bank (less the armoured-car fee).
+// Business income: whatever's in the safes at midnight goes to the bank (less the armored-car fee).
 const biz = w.city.properties.find((p) => PROPERTIES[p.spec].kind === 'business' && PROPERTIES[p.spec].income > 0)!;
 econ.owners.set(biz.id, pl.ownerKey);
 const hourly = (h: number) => (room.business as unknown as { hourly: (h: number) => void }).hourly(h);

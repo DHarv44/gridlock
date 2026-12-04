@@ -70,7 +70,7 @@ for (const axis of ['h', 'v'] as const) {
   other.body.x -= L.hy * 0.6; other.body.y += L.hx * 0.6;
   other.body.angle = angle;
   other.body.x += L.hy * LANE_W; other.body.y -= L.hx * LANE_W;
-  assert(!enter(), 'a queue in the chosen lane blocks entry');
+  assert(!enter(), 'a line of cars in the chosen lane blocks entry');
   w.vehicles.clear();
 }
 

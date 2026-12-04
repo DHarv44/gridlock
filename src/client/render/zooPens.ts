@@ -16,7 +16,7 @@ import { PropBatches } from './propBatches';
 import { penFloor } from './zooPenFloor';
 import { addRun, LEAF_TINTS, penAt, signFace } from './zooView';
 
-/** What a pen shows: its sign's words, floor colour, pool, shelter and glass front. */
+/** What a pen shows: its sign's words, floor color, pool, shelter and glass front. */
 interface Look { sign: string; color: string; pool: boolean; shelter: boolean; glass: boolean }
 
 const nameOf = (animal: string) => VEHICLES.find((v) => v.id === animal)?.name ?? animal;

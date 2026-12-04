@@ -6,7 +6,7 @@ import type { Building, Lot } from '../../shared/world/cityTypes';
 import type { Decorated, Mass } from './buildingDetail';
 
 export interface GraffitiSpot {
-  /** Bottom centre of the spot, just off the surface (three: x, y up, z). */
+  /** Bottom center of the spot, just off the surface (three: x, y up, z). */
   x: number; y: number; z: number;
   /** Outward normal (x, z); (0, 0) means a roof, facing up. */
   nx: number; nz: number;
@@ -48,7 +48,7 @@ function shared(wl: Wall, self: Mass, masses: Mass[]): boolean {
   }));
 }
 
-/** Splits a wall band into spots no wider than SEGMENT metres. */
+/** Splits a wall band into spots no wider than SEGMENT meters. */
 function band(out: GraffitiSpot[], wl: Wall, y0: number, h: number, weight: number): void {
   const len = Math.hypot(wl.x1 - wl.x0, wl.z1 - wl.z0);
   const n = Math.max(1, Math.round(len / SEGMENT));

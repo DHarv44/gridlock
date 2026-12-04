@@ -40,7 +40,7 @@ const APPS: { id: Screen; label: string; glyph: string }[] = [
   { id: 'keypad', label: 'Keypad', glyph: '#' },
   { id: 'snotify', label: 'Snotify', glyph: '♫' },
 ];
-/** A caller as the phone shows them: a gang, a person (packs/calls.ts), in their gang's colour. */
+/** A caller as the phone shows them: a gang, a person (packs/calls.ts), in their gang's color. */
 /** The apps this universe has (no insurer, no Insurance app; no robot fleet, no delivery app), the
  *  property and delivery apps under their own names. */
 const apps = () => APPS.filter((a) => (a.id !== 'insure' || RULES.insurer) && (a.id !== 'orders' || orderShop()))
@@ -49,7 +49,7 @@ const gangOf = (id: string) => Object.entries(GANG_CALLERS).find(([, crew]) => c
 const FRIEND_NAMES = new Map<string, string>();
 const gangName = (g: string) => FRIEND_NAMES.get(g) ?? CALLERS.find((c) => c.id === g)?.name ?? FACTIONS.find((f) => f.id === g)?.name ?? g;
 const gangColor = (g: string) => (g.startsWith('dancer:') ? '#e04e8c' : FACTIONS.find((f) => f.id === gangOf(g))?.color ?? '#ccc');
-/** The caller's face, big, on the ringing and in-call screens (not for a number dialled on the keypad). */
+/** The caller's face, big, on the ringing and in-call screens (not for a number dialed on the keypad). */
 const callFace = (g: string) => {
   const known = CALLERS.some((c) => c.id === g) || FACTIONS.some((f) => f.id === g) || FRIEND_NAMES.has(g);
   const face = known ? faceOf(g) : '';
@@ -255,7 +255,7 @@ export class Phone {
     return [...this.crew.ids(), ...this.people, ...GANGS.filter((_, i) => (rs[i] ?? 0) >= RESPECT.cellAt), ...this.friendList.map(([id]) => id)];
   }
 
-  /** Friends with a card game whose number you have ([id 'friend:…', name]); dialling one asks
+  /** Friends with a card game whose number you have ([id 'friend:…', name]); dialing one asks
    *  whether there's a game on. */
   private friendList: [string, string][] = [];
   setFriends(list: [string, string][]): void {

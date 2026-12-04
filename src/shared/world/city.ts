@@ -123,7 +123,7 @@ export function generateCity(seed: number): City {
     if (i.bench) i.place.bench = { x: i.bench.x, y: i.bench.y };
   }
   const map = new CityMap(city);
-  // A fishing harbour off the quay of harbour land (world/harbour.ts), then sand clear of it.
+  // A fishing harbor off the quay of harbor land (world/harbour.ts), then sand clear of it.
   const harbours = placeHarbours(city, (x, y) => map.zoneAt(x, y));
   if (harbours.length) city.harbours = harbours;
   city.beaches = placeBeaches(city, (x, y) => map.zoneAt(x, y));
@@ -172,7 +172,7 @@ export class CityMap {
     this.decks = harbourDecks(city);
   }
 
-  /** A harbour's wharf, piers, breakwater and slipway (world/harbour.ts): dry ground over the water. */
+  /** A harbor's wharf, piers, breakwater and slipway (world/harbour.ts): dry ground over the water. */
   readonly decks: Rect[];
 
   hasLot(id: number | undefined): id is number {
@@ -315,7 +315,7 @@ export class CityMap {
   }
 }
 
-/** A road's length, centre to centre (any angle). */
+/** A road's length, center to center (any angle). */
 export function segLength(s: Segment): number {
   const dx = s.x1 - s.x0, dy = s.y1 - s.y0;
   return Math.sqrt(dx * dx + dy * dy);

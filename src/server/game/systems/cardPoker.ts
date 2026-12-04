@@ -1,7 +1,7 @@
 // A poker game for one player (systems/cardTables.ts runs it): the others are real people sat round
 // the table (peds you can see, and shoot), dealt and played by games/poker.ts and games/pokerAi.ts
 // at a human pace. Cheating (RULES.cardCheats): you can slip in an ace, stack the deck on your deal
-// or peek at your neighbours' cards; each risks being seen, more so the sharper the table. Card
+// or peek at your neighbors' cards; each risks being seen, more so the sharper the table. Card
 // sharps among the others now and then cheat too, and sometimes it shows; call one out.
 import { NAME_PARTS, PEDS, RULES, WEAPONS, pedWith } from '../../../shared/packs';
 import type { TableSpec } from '../../../shared/packs/types';
@@ -183,7 +183,7 @@ export function cheat(w: World, g: PokerGame, kind: string): CheatOutcome {
     const left = nextIn(t, 0), right = (() => { for (let k = t.seats.length - 1; k > 0; k--) if (!t.seats[k].out && !t.seats[k].folded) return k; return -1; })();
     for (const k of [left, right]) if (k > 0) g.peeked.add(k);
     if (spotted(w, t, 0.04, 0.12)) return { caught: true, text: 'Somebody saw your eyes wander.', by: left > 0 ? left : right };
-    return { caught: false, text: 'You get a look at your neighbours\' cards.' };
+    return { caught: false, text: 'You get a look at your neighbors\' cards.' };
   }
   if (kind === 'ace') {
     // Your lowest card goes up your sleeve; an ace from the deck comes out of it.

@@ -64,7 +64,7 @@ export class Economy {
   private onPad = new Map<number, number>();
 
   /** GTA2 garages: driving onto a chop-shop pad does the job, no menu. (Paint shops open a
-   *  colour menu on the client and buy through `buy('respray', colour)`.) */
+   *  color menu on the client and buy through `buy('respray', colour)`.) */
   private garages(): void {
     const w = this.w;
     for (const pl of w.players.values()) {
@@ -241,9 +241,9 @@ export class Economy {
         const v = p.vehicle ? w.vehicles.get(p.vehicle) : undefined;
         if (spec.verb !== 'respray' || !v || p.seat !== 0) return 'Drive in first.';
         if (lawCanSee(w, pos.x, pos.y, 50)) return 'Lose the cops first.';
-        // `id`: a palette index chosen in the paint shop, or '' for a surprise colour.
+        // `id`: a palette index chosen in the paint shop, or '' for a surprise color.
         const chosen = id === '' ? -1 : Number(id);
-        if (id !== '' && !PAINT_SHOP.includes(chosen)) return 'No such colour.';
+        if (id !== '' && !PAINT_SHOP.includes(chosen)) return 'No such color.';
         const price = spec.price ?? 500;
         if (!pay(price)) return 'Not enough money.';
         const pal = paletteFor(v.spec.colors);

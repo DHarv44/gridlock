@@ -1,4 +1,4 @@
-// In-world storefronts: a lit doorway (or roller door for drive-in services), a coloured fascia
+// In-world storefronts: a lit doorway (or roller door for drive-in services), a colored fascia
 // along the street side, and the shop's name: on its awning in a modern town (shopAwnings.ts), on a
 // sign board over the sidewalk, the fascia and a blade by the door in an older one. Unsold
 // properties get a FOR SALE board out front. Signs lie flat and read north-up from the camera.
@@ -34,7 +34,7 @@ function signTexture(text: string, bg: string, fg: string): THREE.CanvasTexture 
     ctx.strokeRect(5, 5, c.width - 10, c.height - 10);
     ctx.font = '700 62px Bahnschrift, "Segoe UI", sans-serif';
   } else {
-    // A painted board: the grain of its planks, a hand-ruled border in the lettering's colour,
+    // A painted board: the grain of its planks, a hand-ruled border in the lettering's color,
     // and slab-serif capitals.
     for (let y = 0; y < c.height; y += 24) { ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(0, y, c.width, 2); }
     ctx.strokeStyle = fg;
@@ -93,7 +93,7 @@ export class Storefronts {
       this.forSaleBoard(p, lot);
     }
     for (const s of city.studios ?? []) this.front(s, city.lots[s.lot], STUDIOS[s.spec].sign, studioColor(STUDIOS[s.spec]), false);
-    // A fishing harbour's premises that aren't properties: their names (harbourPremises.ts).
+    // A fishing harbor's premises that aren't properties: their names (harbourPremises.ts).
     premisesSigns(scene, city, this.awnings);
     this.awnings.build(scene);
     onEyeLevel((eyes) => {
@@ -109,7 +109,7 @@ export class Storefronts {
     const [dx, dy] = DIR_VEC[lot.front];
     const along = dy !== 0; // facade runs along x when facing north/south
     const facadeLen = along ? b.x1 - b.x0 : b.y1 - b.y0;
-    // Door centre on the wall (place.x/y sits just outside the door).
+    // Door center on the wall (place.x/y sits just outside the door).
     const wx = place.x - dx * 0.9, wy = place.y - dy * 0.9;
     const doorW = garage ? Math.min(6, facadeLen * 0.5) : 2.2, doorH = garage ? 3.4 : 2.6;
     const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, sx: number, sy: number, sz: number) => {
@@ -149,7 +149,7 @@ export class Storefronts {
       }
       add(boxGeo, brace, wx + dx * 0.33, 0, wy + dy * 0.33, along ? 0.1 : 0.05, doorH, along ? 0.05 : 0.1);
     }
-    // Fascia band along the frontage (the awning carries the colour where there is one).
+    // Fascia band along the frontage (the awning carries the color where there is one).
     const awned = WORLD.modern && !lot.building?.obb;
     const fx = (b.x0 + b.x1) / 2, fy = (b.y0 + b.y1) / 2;
     const fcx = dx !== 0 ? (dx > 0 ? b.x1 : b.x0) + dx * 0.15 : fx, fcy = dy !== 0 ? (dy > 0 ? b.y1 : b.y0) + dy * 0.15 : fy;
@@ -182,7 +182,7 @@ export class Storefronts {
 
   /** The signs you read standing in the street (seen out of your own eyes; from above the flat
    *  board does): the name on the face of the fascia, and a blade sign standing out from the wall
-   *  beside the door, so it reads walking along the sidewalk too. (cx, cy) is the fascia's centre
+   *  beside the door, so it reads walking along the sidewalk too. (cx, cy) is the fascia's center
    *  across the frontage, `door` the door's place along it. */
   private standing(text: string, color: string, along: boolean, dx: number, dy: number, cx: number, cy: number,
     facadeLen: number, doorH: number, door: number, doorW: number, b: { x0: number; y0: number; x1: number; y1: number }): void {

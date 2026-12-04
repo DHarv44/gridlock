@@ -1,8 +1,8 @@
-// A civic building's front (ServiceSpec.front 'portico'): stone steps up off the pavement to a
+// A civic building's front (ServiceSpec.front 'portico'): stone steps up off the sidewalk to a
 // landing along the front wall, a row of columns at the landing's edge carrying an entablature and a
 // pediment against the wall. The building is set back to make room (placegen.ts), so it all stands
 // on its own lot. The columns are solid (obstacles of kind 'portico'); the steps are walked over.
-// The middle bay between the columns is the door's, centred on it. Shared: world generation and the
+// The middle bay between the columns is the door's, centered on it. Shared: world generation and the
 // renderer (render/civicView.ts) both lay it out from here, so the solid columns are the drawn ones.
 import { type Rect, rectH, rectW } from '../math';
 import { DIR_VEC, Dir, type Lot, type Obstacle } from './cityTypes';

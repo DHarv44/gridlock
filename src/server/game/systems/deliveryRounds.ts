@@ -1,5 +1,5 @@
 // A depot's vans on their rounds (ServiceSpec.rounds): each round calls at a few homes in one part of
-// town. At each, the van pulls up at the kerb, the courier walks the parcel to the door, stands
+// town. At each, the van pulls up at the curb, the courier walks the parcel to the door, stands
 // there a moment and walks back, and the van goes on; after the last it heads back to the depot.
 // StationFleet deploys and recalls the vans; this plans a round and runs a stop.
 import { SERVICES } from '../../../shared/packs';
@@ -28,7 +28,7 @@ export function homes(city: City): Lot[] {
 /** The step outside the house's front door (shared world/frontDoor.ts: the one painted there). */
 export const doorstep = (lot: Lot): Point => frontStep(lot);
 
-/** A kerbside spot in the outer lane of the street nearest `at` (`offset` m along it from the point
+/** A curbside spot in the outer lane of the street nearest `at` (`offset` m along it from the point
  *  level with `at`), facing the way that lane runs. */
 export function kerbPose(w: World, at: Point, offset = 0): Point & { angle: number } {
   const { seg, t } = w.map.nearestSegment(at.x, at.y);
@@ -41,7 +41,7 @@ export function kerbPose(w: World, at: Point, offset = 0): Point & { angle: numb
   return { x: lane.sx + s * lane.hx, y: lane.sy + s * lane.hy, angle: Math.atan2(lane.hy, lane.hx) };
 }
 
-/** Where to pull up for a lot's front door at `door`: the kerb of the street it faces (out past its
+/** Where to pull up for a lot's front door at `door`: the curb of the street it faces (out past its
  *  front edge and the sidewalk, so a corner lot's side street isn't taken for it). */
 export function kerbFor(w: World, lot: Lot, door: Point): Point & { angle: number } {
   if (lot.front < 0) return kerbPose(w, door);

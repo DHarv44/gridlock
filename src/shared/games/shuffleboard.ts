@@ -1,6 +1,6 @@
 // Table shuffleboard, the bar game: a twelve-foot board of waxed hardwood, gutters down both sides
 // and a pit at the far end, steel weights slid from your end to the other. The playing field, in
-// metres: x down the board from the end you throw from (0) to the far end (L), y across it (0 the
+// meters: x down the board from the end you throw from (0) to the far end (L), y across it (0 the
 // middle). The scoring lines at the far end: a weight entirely past the foul line scores 1, past
 // the 2-line 2, past the 3-line 3, and hanging over the end 4; a weight that ends short of the foul
 // line is dead and taken off; over the end or into a gutter it's gone. The weights slide straight,

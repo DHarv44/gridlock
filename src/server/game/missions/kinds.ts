@@ -109,7 +109,7 @@ const steal: KindDef = {
 const courier: KindDef = {
   start(w, _pl, st, from) {
     const s = spec(st);
-    // Waiting for you inside, or up in a flat or office (target.where); else on the street.
+    // Waiting for you inside, or up in an apartment or office (target.where); else on the street.
     const ind = indoorsFor(w, st, from);
     const a = ind?.spot ?? findSpot(w, from.x, from.y, s.distance[0], s.distance[1]);
     if (!ind) st.place = placeName(w, a.x, a.y);

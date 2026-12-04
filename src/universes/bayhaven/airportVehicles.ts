@@ -1,6 +1,6 @@
 // The airport's aircraft and ground crew (PLAN.md airport slice 3). Airliners are flown by the
 // airport's timetable (movement 'jet', server systems/airliners.ts): never in traffic, never for sale,
-// nobody gets in; one per airline, its livery the colour. The tug, baggage tractor and fuel bowser
+// nobody gets in; one per airline, its livery the color. The tug, baggage tractor and fuel truck
 // work the stands. They follow every other vehicle in the list, so no saved index moves (vehicles.ts).
 import type { Part, VehicleSpec } from '../../shared/packs/types';
 import { b, p, pair } from './modelParts';
@@ -19,7 +19,7 @@ function airliner(): Part[] {
     p([[-0.5, 0.46], [-0.37, 0.5], [-0.43, 1], [-0.5, 1]], -0.06, 0.06, 'body'),
     ...pair(-0.5, -0.41, 0.06, 1.7, 0.44, 0.46, 'white'),
     // Wings, stepped back along the sweep and up with the dihedral (a baggage tractor fits under
-    // them); winglets in the airline's colour.
+    // them); winglets in the airline's color.
     ...pair(-0.02, 0.14, 0.5, 1.6, 0.2, 0.23, 'white'),
     ...pair(-0.08, 0.07, 1.6, 3, 0.22, 0.25, 'white'),
     ...pair(-0.14, -0.02, 3, 4.4, 0.24, 0.27, 'white'),
@@ -55,13 +55,13 @@ const baggage = (): Part[] => [
   b(-0.53, -0.5, -0.1, 0.1, 0.25, 0.35, 'dark'),                // hitch
 ];
 
-/** A fuel bowser: cab forward, the tank behind, the hose reel at the back. */
+/** A fuel truck: cab forward, the tank behind, the hose reel at the back. */
 const bowser = (): Part[] => [
   b(0.22, 0.5, -0.5, 0.5, 0.12, 0.78, 'body'),
   b(0.42, 0.5, -0.44, 0.44, 0.5, 0.74, 'glass'),
   b(-0.5, 0.18, -0.5, 0.5, 0.12, 0.26, 'dark'),                 // chassis
   p([[-0.48, 0.26], [0.16, 0.26], [0.18, 0.5], [0.16, 0.9], [-0.48, 0.9], [-0.5, 0.58]], -0.48, 0.48, '#e8e8e2'),
-  b(-0.3, 0.1, -0.485, 0.485, 0.5, 0.58, 'body'),               // the band round the tank
+  b(-0.3, 0.1, -0.485, 0.485, 0.5, 0.58, 'body'),               // the band around the tank
   b(-0.53, -0.48, -0.3, 0.3, 0.3, 0.6, '#3a3c40'),               // hose reel
   ...pair(0.49, 0.51, 0.3, 0.44, 0.2, 0.3, 'headlight'),
 ];
@@ -77,5 +77,5 @@ export const AIRPORT_VEHICLES: VehicleSpec[] = [
   { ...jet, roles: [], id: 'airliner_evergreen', name: 'Evergreen', colors: [8] },
   { ...crew, roles: [], id: 'pushback_tug', name: 'Pushback Tug', length: 6.2, width: 2.7, height: 1.9, mass: 18000, maxSpeed: 9, accel: 2.5, colors: [11], model: tug() },
   { ...crew, roles: [], id: 'baggage_tractor', name: 'Baggage Tractor', length: 3, width: 1.5, height: 2, mass: 1800, maxSpeed: 9, accel: 4, colors: [12], model: baggage() },
-  { ...crew, roles: [], id: 'fuel_bowser', name: 'Fuel Bowser', length: 9, width: 2.5, height: 3.2, mass: 14000, maxSpeed: 14, accel: 3, seats: 2, colors: [7], model: bowser() },
+  { ...crew, roles: [], id: 'fuel_bowser', name: 'Fuel Truck', length: 9, width: 2.5, height: 3.2, mass: 14000, maxSpeed: 14, accel: 3, seats: 2, colors: [7], model: bowser() },
 ];

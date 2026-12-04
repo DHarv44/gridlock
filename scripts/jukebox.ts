@@ -23,7 +23,7 @@ check(bars.length > 0 && boxes.length === bars.length, `${bars.length} bars, ${b
 
 const cat = jukeboxCatalogue(playlists({ contentDir: UNIVERSE.contentDir, radio: RADIO }));
 const songs = cat.flatMap((s) => s.songs);
-check(songs.length >= 3, `the catalogue: ${songs.length} songs on ${cat.length} stations`);
+check(songs.length >= 3, `the catalog: ${songs.length} songs on ${cat.length} stations`);
 
 type Msg = { t: string; table?: number; now?: { title: string; by: string; start: number; dur: number } | null; queue?: { k: number; title: string; by: string; next?: boolean }[] };
 const join = (name: string) => {

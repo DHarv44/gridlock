@@ -2,10 +2,10 @@
 // facial hair, eyewear, chains and watches, each as boxes on the box-built ped (render/pedDress.ts
 // draws them). Saved looks store indices into these lists, so add to the end of a list.
 //
-// A piece is a box on one part of the body, in that part's own life-size metres (+x forward, y up,
+// A piece is a box on one part of the body, in that part's own life-size meters (+x forward, y up,
 // z across): `body` (torso and head, from the ground), `upper` / `fore` (each arm, from its
 // shoulder / elbow, hanging down -y), `foreL` (the left forearm only: a watch), `thigh` / `shin`
-// (each leg, from its hip / knee). Its tint is a colour the look picks ('top', 'bottom', 'shoes',
+// (each leg, from its hip / knee). Its tint is a color the look picks ('top', 'bottom', 'shoes',
 // 'hat', 'hair', 'skin', 'chest' (whatever covers the chest), 'stubble'), with '-' darker or '+'
 // lighter, or a fixed '#hex'.
 
@@ -65,16 +65,16 @@ export const TOPS: TopStyle[] = [
   { name: 'Tracksuit top', chest: 'top', waist: 'top', upper: 'top', fore: 'top', pieces: [
     ...pair(['upper', 0.03, 0.34, 0.006, 0, -0.17, 0.066, WHITE]), ...pair(['fore', 0.03, 0.27, 0.006, 0, -0.135, 0.061, WHITE]),
     ['body', 0.004, 0.62, 0.014, 0.152, 1.2, 0, WHITE], ['body', 0.1, 0.06, 0.2, 0.06, 1.54, 0, 'top']] },
-  { name: 'Waistcoat', chest: 'top', waist: 'top', upper: WHITE, fore: WHITE, pieces: [
+  { name: 'Vest', chest: 'top', waist: 'top', upper: WHITE, fore: WHITE, pieces: [
     ['body', 0.02, 0.2, 0.08, 0.152, 1.43, 0, WHITE], ['body', 0.016, 0.22, 0.05, 0.162, 1.4, 0, TIE], collar(WHITE)] },
 ];
 
 export const BOTTOMS: BottomStyle[] = [
   { name: 'Jeans', hips: 'bottom', thigh: 'bottom', shin: 'bottom', belt: '#2a2622', pieces: [
     ['shin', 0.17, 0.035, 0.17, 0, -0.345, 0, 'bottom-'], ...pair(['body', 0.01, 0.08, 0.12, -0.145, 0.8, 0.1, 'bottom-'])] },
-  { name: 'Suit trousers', hips: 'bottom', thigh: 'bottom', shin: 'bottom', belt: SOLE, pieces: [
+  { name: 'Suit pants', hips: 'bottom', thigh: 'bottom', shin: 'bottom', belt: SOLE, pieces: [
     ['thigh', 0.006, 0.42, 0.01, 0.087, -0.21, 0, 'bottom+'], ['shin', 0.006, 0.34, 0.01, 0.082, -0.17, 0, 'bottom+']] },
-  { name: 'Cargo trousers', hips: 'bottom', thigh: 'bottom', shin: 'bottom', belt: '#2a2622', pieces: pair(['thigh', 0.11, 0.13, 0.02, 0, -0.25, 0.09, 'bottom-']) },
+  { name: 'Cargo pants', hips: 'bottom', thigh: 'bottom', shin: 'bottom', belt: '#2a2622', pieces: pair(['thigh', 0.11, 0.13, 0.02, 0, -0.25, 0.09, 'bottom-']) },
   { name: 'Track pants', hips: 'bottom', thigh: 'bottom', shin: 'bottom', belt: 'bottom-', pieces: [
     ...pair(['thigh', 0.03, 0.44, 0.006, 0, -0.22, 0.087, WHITE]), ...pair(['shin', 0.03, 0.36, 0.006, 0, -0.18, 0.082, WHITE])] },
   { name: 'Shorts', hips: 'bottom', thigh: 'skin', shin: 'skin', belt: '#2a2622', pieces: [['thigh', 0.185, 0.25, 0.185, 0, -0.12, 0, 'bottom']] },
@@ -82,7 +82,7 @@ export const BOTTOMS: BottomStyle[] = [
 ];
 
 export const SHOE_STYLES: ShoeStyle[] = [
-  { name: 'Trainers', foot: [0.25, 0.08, 0.16, 0.04, -0.395], pieces: [['shin', 0.26, 0.03, 0.17, 0.04, -0.43, 0, WHITE], ['shin', 0.08, 0.02, 0.08, 0.09, -0.35, 0, WHITE]] },
+  { name: 'Sneakers', foot: [0.25, 0.08, 0.16, 0.04, -0.395], pieces: [['shin', 0.26, 0.03, 0.17, 0.04, -0.43, 0, WHITE], ['shin', 0.08, 0.02, 0.08, 0.09, -0.35, 0, WHITE]] },
   { name: 'High tops', foot: [0.25, 0.08, 0.16, 0.04, -0.395], pieces: [['shin', 0.26, 0.03, 0.17, 0.04, -0.43, 0, WHITE], ['shin', 0.17, 0.1, 0.17, 0, -0.33, 0, 'shoes']] },
   { name: 'Boots', foot: [0.26, 0.1, 0.17, 0.04, -0.395], pieces: [['shin', 0.175, 0.16, 0.175, 0, -0.3, 0, 'shoes'], ['shin', 0.27, 0.03, 0.18, 0.04, -0.435, 0, SOLE]] },
   { name: 'Dress shoes', foot: [0.26, 0.07, 0.145, 0.045, -0.405], pieces: [['shin', 0.265, 0.02, 0.15, 0.045, -0.44, 0, SOLE]] },

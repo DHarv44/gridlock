@@ -3,7 +3,7 @@
   "name": "Prospector",
   "fullName": "Prospector",
   "role": "Old diggers down from the badlands",
-  "about": "Talkative, half-cracked from years alone with a mule; sly about where the colour is.",
+  "about": "Talkative, half-cracked from years alone with a mule; sly about where the color is.",
   "calls": {
     "greet": [
       [{ "say": ["You ain't following me, are ya?", "Heh. Just funnin'."], "tone": "cackling" }],

@@ -43,7 +43,7 @@ export class ChaseCamera {
 
   arrive(): void { this.arrived = 0; }
 
-  /** Recoil: the view jolts back against a shot you fired, `m` metres, and settles at once. */
+  /** Recoil: the view jolts back against a shot you fired, `m` meters, and settles at once. */
   private kickX = 0;
   private kickY = 0;
 

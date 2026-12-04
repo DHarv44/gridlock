@@ -1,4 +1,4 @@
-// The mirrors of the car you're sat in, showing the road behind: the rear-view on the windscreen
+// The mirrors of the car you're sat in, showing the road behind: the rear-view on the windshield
 // (art/cabin.py's `mirror_glass`) and, on high quality, the two door mirrors (art/parts.py's
 // `door_mirror`). Each is a small picture from the mirror's own place looking back, reversed left to
 // right like a real one (the uvs do that, render/cabinView.ts). Drawn only while you're in the seat

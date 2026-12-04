@@ -42,12 +42,12 @@ def _kiosk(col, w, stripe, word, roof="zoo_green"):
         out.append(kit.box("post", D - 0.15, D, s * w / 2 - 0.15, s * w / 2, 0.12, ROOF_Z, col, timber))
     out.append(kit.box("door", -D + 0.04, -D + 0.12, -0.5, 0.5, 0.12, 2.1, col, timber))
     out.append(kit.box("lintel", -D, -D + 0.2, -0.5, 0.5, 2.1, WALL_H, col, render))
-    # The counter: clad in the stand's colour, a timber top proud of it.
+    # The counter: clad in the stand's color, a timber top proud of it.
     out.append(kit.box("counter", D - 0.55, D, -w / 2 + 0.15, w / 2 - 0.15, 0.12, 1.02, col, M.get(stripe), bev=0.01))
     out.append(kit.box("top", D - 0.6, D + 0.12, -w / 2 + 0.1, w / 2 - 0.1, 1.02, 1.08, col, timber, bev=0.01))
     out.append(kit.box("fascia", D - 0.2, D + 0.02, -w / 2, w / 2, 2.05, ROOF_Z, col, M.get("zoo_cream")))
     out.append(kit.box("roof", -D - 0.12, D + 0.05, -w / 2 - 0.12, w / 2 + 0.12, ROOF_Z, ROOF_Z + 0.14, col, M.get(roof), bev=0.02))
-    # The name board stood along the roof's front edge, over the awning, lettered in the stand's colour.
+    # The name board stood along the roof's front edge, over the awning, lettered in the stand's color.
     bw = min(w - 0.4, 0.26 * len(word) + 0.5)
     out.append(kit.box("board", D - 0.16, D - 0.06, -bw / 2, bw / 2, ROOF_Z + 0.14, ROOF_Z + 0.62, col, M.get("zoo_cream"), bev=0.015))
     out.append(kit.box("board_edge", D - 0.18, D - 0.04, -bw / 2 - 0.03, bw / 2 + 0.03, ROOF_Z + 0.6, ROOF_Z + 0.66, col, M.get(stripe)))

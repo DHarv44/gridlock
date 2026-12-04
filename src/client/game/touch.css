@@ -49,7 +49,7 @@ body.touch .hud-prompt, body.touch .crosshair { display: none; }
 .touch-chat { left: calc(var(--t-edge) + var(--t-radar) + 2 * var(--t-btn) + 24px); }
 .touch-phone[hidden] + .touch-chat { left: calc(var(--t-edge) + var(--t-radar) + var(--t-btn) + 16px); }
 
-/* Left: the radar and a thin health (and armour) line under it. */
+/* Left: the radar and a thin health (and armor) line under it. */
 body.touch .hud-bl { left: var(--t-edge); top: var(--t-top); bottom: auto; gap: 4px; }
 body.touch .hud-map { width: var(--t-radar); height: var(--t-radar); border-width: 1px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); }
 body.touch .hud-map canvas { width: 100%; height: 100%; }

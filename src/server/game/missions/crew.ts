@@ -1,8 +1,8 @@
 // The people of a job upstairs are the city's own (census.ts), not made up for it
 // (MissionSpec.target.crew):
 // - the {target} lives in the building or works there: a receptionist keeping a gang's books on
-//   the side, a tenant sitting on a package in his flat (nobody there who fits: the nearest who does);
-// - the neighbours out at their doors are the floor's tenants;
+//   the side, a tenant sitting on a package in his apartment (nobody there who fits: the nearest who does);
+// - the neighbors out at their doors are the floor's tenants;
 // - the lookout and the guards are hired for the day, each onto a post of their own on the city's
 //   roster (serviceRoster.ts addPost) as a profession (a doorman, a security guard, gang muscle):
 //   work on the side for someone nearby whose own shift is clear of it ("Office worker & Gang
@@ -74,7 +74,7 @@ function cast(w: World, st: MissionState, r: Resident, at: Spot, dress?: number,
   return p;
 }
 
-/** The job's {target} at `at`: someone who lives or works in the building, in the rival's colours or
+/** The job's {target} at `at`: someone who lives or works in the building, in the rival's colors or
  *  their own clothes; the job's called after them. */
 export function castTarget(w: World, st: MissionState, ind: Indoors, at: Spot, hpMul: number): Ped {
   const crew = crewOf(st);
@@ -86,7 +86,7 @@ export function castTarget(w: World, st: MissionState, ind: Indoors, at: Spot, h
   return p;
 }
 
-/** A neighbour out at their door at `at`: one of the building's tenants. Null: nobody lives there. */
+/** A neighbor out at their door at `at`: one of the building's tenants. Null: nobody lives there. */
 export function castNeighbour(w: World, st: MissionState, ind: Indoors, at: Spot): Ped | null {
   const r = local(w, ind.building.place.lot, ['home']);
   return r ? cast(w, st, r, at) : null;

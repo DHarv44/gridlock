@@ -1,9 +1,9 @@
 // No parking, marked the way a real city marks it and drawn so the camera overhead can read it.
 // The spans are shared/world/driveway.ts paintedCurbs, the same as the red gutter stripe
 // (roadMarkings.ts): the no-parking zones the parking AI and tow trucks go by, broken where a
-// driveway opens (still no parking there). The kerb stone along each span is painted red, worn
-// where tyres have scraped it, and a mid-block span long enough to hold it has NO PARKING stencilled in
-// its parking lane. Corners keep only the red kerb: the junction already says why.
+// driveway opens (still no parking there). The curb stone along each span is painted red, worn
+// where tires have scraped it, and a mid-block span long enough to hold it has NO PARKING stenciled in
+// its parking lane. Corners keep only the red curb: the junction already says why.
 // Painted into the ground chunks (groundPaint.ts), so a span's paint is the same in every chunk it crosses.
 import { Rng } from '../../shared/rng';
 import type { CityMap } from '../../shared/world/city';
@@ -11,12 +11,12 @@ import { LANE_W } from '../../shared/world/cityTypes';
 import { paintedCurbs } from '../../shared/world/driveway';
 
 const KERB_RED = '#b8382f';
-/** How deep the painted kerb stone is (m), from the road's edge in over the pavement. */
+/** How deep the painted curb stone is (m), from the road's edge in over the sidewalk. */
 const KERB = 0.32;
 const STENCIL = 'rgba(232,229,220,0.88)';
 /** The stencil's length and letter height (m), and how far a span must run past a junction to get one. */
 const TEXT_LEN = 5.4, TEXT_H = 1.05, CORNER = 10.5;
-/** Canvas text is set at this many units a metre, then scaled back (tiny font sizes render badly). */
+/** Canvas text is set at this many units a meter, then scaled back (tiny font sizes render badly). */
 const FONT_UNIT = 32;
 
 type InView = (x0: number, y0: number, x1: number, y1: number) => boolean;
@@ -27,7 +27,7 @@ export function paintNoParking(ctx: CanvasRenderingContext2D, map: CityMap, inVi
     const s = city.segs[id], h = s.axis === 'h', hw = s.width / 2, mid = h ? s.y0 : s.x0;
     const a = city.nodes[s.a], b = city.nodes[s.b];
     const start = h ? s.x0 + a.wv / 2 : s.y0 + a.wh / 2, end = h ? s.x1 - b.wv / 2 : s.y1 - b.wh / 2;
-    // A box in road terms (along the road, across from its centre line) on the canvas.
+    // A box in road terms (along the road, across from its center line) on the canvas.
     const box = (along0: number, along1: number, across0: number, across1: number): [number, number, number, number] => {
       const c0 = mid + Math.min(across0, across1), c1 = mid + Math.max(across0, across1);
       return h ? [along0, c0, along1 - along0, c1 - c0] : [c0, along0, c1 - c0, along1 - along0];
@@ -55,7 +55,7 @@ export function paintNoParking(ctx: CanvasRenderingContext2D, map: CityMap, inVi
   }
 }
 
-/** NO PARKING along the kerb, reading left to right on screen (bottom to top on a north-south road). */
+/** NO PARKING along the curb, reading left to right on screen (bottom to top on a north-south road). */
 function stencil(ctx: CanvasRenderingContext2D, rng: Rng, along: number, across: number, h: boolean): void {
   const i = Math.floor(rng.next() * WORN);
   const art = worn[i] ??= wornStencil(WORN_SEED + i);

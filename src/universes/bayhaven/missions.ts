@@ -23,8 +23,8 @@ export const MISSIONS: MissionSpec[] = [
       radio: ["Heads up upstairs, we've got company!", "Somebody's coming up! Move him!"],
       run: ["I'm out of here!", 'Not today!', 'Keep him off me!'],
     } } },
-  // A rival's stash up in a flat (target.sitter): their man sits on it, a lookout's on the door,
-  // the neighbours are about. Seen coming, he runs with it.
+  // A rival's stash up in an apartment (target.sitter): their man sits on it, a lookout's on the door,
+  // the neighbors are about. Seen coming, he runs with it.
   { id: 'courier_stash', kind: 'courier', giver: 'gang', title: 'The Stash',
     brief: "The {rival} keep a package in {place}. {target} sits on it and there's a man on the door downstairs. Take it and bring it to the drop before {time}. ${reward}.",
     reward: [2200, 3400], respect: 10, rivalRespect: 8, time: 420, distance: [250, 650],

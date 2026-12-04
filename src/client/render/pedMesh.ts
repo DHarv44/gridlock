@@ -1,6 +1,6 @@
 // Box-built pedestrians with walk / aim / down / dead poses, dressed by pedDress.ts (a player's
 // chosen look, or their archetype's). Body (torso, head, hair, hat), each limb (with hand / shoe)
-// are merged vertex-coloured meshes.
+// are merged vertex-colored meshes.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hash32 } from '../../shared/math';

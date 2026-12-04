@@ -1,6 +1,6 @@
 // Ground floors for plain buildings (PLAN M4), so every building on a street can be walked into: a
-// house is a home (a front room, a kitchen and a bedroom behind), a block of flats a lobby with a
-// corridor and two flats, an office block a reception and rows of desks, a warehouse or hangar a
+// house is a home (a front room, a kitchen and a bedroom behind), an apartment building a lobby with a
+// corridor and two apartments, an office block a reception and rows of desks, a warehouse or hangar a
 // workshop. Laid out in the walk-in frame (world/interiors.ts: `a` across the frontage, `d` in from
 // the front wall) and kept clear of the way in and the gaps between rooms.
 import type { PropKind, Spot } from './interiors';
@@ -36,7 +36,7 @@ export function furnish(layout: GenericLayout, k: Kit): { counter: Spot; clerk: 
   const prop = (kind: PropKind, a0: number, a1: number, d0: number, d1: number, h: number) => {
     if (a0 >= k.ia0 && a1 <= k.ia1 && d0 >= T && d1 <= k.iD && free(a0, a1, d0, d1)) k.prop(kind, a0, a1, d0, d1, h);
   };
-  /** A wall across the room at depth d with doorways at `gaps` (centres across). */
+  /** A wall across the room at depth d with doorways at `gaps` (centers across). */
   const across = (d: number, gaps: number[]) => {
     let a = k.ia0;
     for (const g of [...gaps].sort((x, y) => x - y)) {
@@ -101,7 +101,7 @@ export function furnish(layout: GenericLayout, k: Kit): { counter: Spot; clerk: 
     const doors = [(k.ia0 + mid) / 2, (mid + k.ia1) / 2];
     across(corridor, doors);
     along(mid, corridor + T / 2, k.iD);
-    // Two flats behind: a bed at the back, a kitchenette, a table.
+    // Two apartments behind: a bed at the back, a kitchenette, a table.
     for (const [f0, f1] of [[k.ia0, mid - T / 2], [mid + T / 2, k.ia1]]) {
       const c = (f0 + f1) / 2;
       prop('bed', f0 + 0.1, f0 + 1.6, k.iD - 2.1, k.iD - 0.05, 0.55);

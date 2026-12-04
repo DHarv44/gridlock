@@ -1,6 +1,6 @@
 // Fine detail on the ground close to the eye (street audit G3). The ground chunks are painted at 8
-// pixels a metre (groundPaint.ts): from 44 m up that's crisp, but at your feet the pavement is a
-// blurred slab and the lawn a flat green. Near the camera the ground's own colour gets broken up in
+// pixels a meter (groundPaint.ts): from 44 m up that's crisp, but at your feet the sidewalk is a
+// blurred slab and the lawn a flat green. Near the camera the ground's own color gets broken up in
 // the shader, by world position: grass in tufts and blades, a lighter and darker
 // mottle, the grit in asphalt and concrete. It fades out by 40 m away, so the top-down view (the
 // camera 44 m up) is exactly as painted.

@@ -47,7 +47,7 @@ export function addAtms(scene: THREE.Scene, atms: Atm[]): void {
     part(box, dark, 0.2, 0.62, 0.12, 0.02, 0.04, 0.2);     // cash slot
     part(box, green, 0.2, 2.15, 0, 0.76, 0.16, 1.26);      // header
     const [dx, dy] = DIR_VEC[a.dir];
-    // On the raised pavement (world/pavement.ts).
+    // On the raised sidewalk (world/pavement.ts).
     const ground = groundAt(a.wx, a.wy);
     g.position.set(a.wx, ground, a.wy);
     g.rotation.y = -Math.atan2(dy, dx);

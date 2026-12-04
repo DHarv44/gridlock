@@ -75,7 +75,7 @@ export class Cell {
     for (const pl of w.players.values()) {
       const c = pl.cell;
       const contacts = this.contacts(pl);
-      // Newly trusted: they text their number. Fall out of favour and you lose it.
+      // Newly trusted: they text their number. Fall out of favor and you lose it.
       for (const g of contacts) {
         if (c.known.has(g)) continue;
         c.known.add(g);

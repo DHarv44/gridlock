@@ -1,5 +1,5 @@
-"""Motorbikes: a sports bike with a fairing, and a dirt bike. The spec gives axles, wheel size and the
-type; the rest is built around those. x forward, metres."""
+"""Motorcycles: a sports bike with a fairing, and a dirt bike. The spec gives axles, wheel size and the
+type; the rest is built around those. x forward, meters."""
 import math
 
 import kit

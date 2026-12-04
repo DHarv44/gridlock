@@ -1,6 +1,6 @@
 """Trucks: a cab (a short car body, car.py) on a chassis with dual rear wheels, and the body behind it:
 box, ambulance, fire tender, garbage compactor, army canopy, tractor unit, or a trailer on its own.
-Axles are fractions of the whole length (+ = front); cab sizes are metres."""
+Axles are fractions of the whole length (+ = front); cab sizes are meters."""
 import math
 
 import car

@@ -1,6 +1,6 @@
 import type { InteriorPlan } from '../../shared/packs/types';
 
-// Bayhaven's strip clubs, one floor plan a tier (places.ts puts each in its part of town). Metres, as
+// Bayhaven's strip clubs, one floor plan a tier (places.ts puts each in its part of town). Meters, as
 // in interiorPlans.ts: `a` across from the left, `d` in from the front; rects [a0, a1, d0, d1].
 // Stages and seats are walked over; poles are solid. Dancers work the poles and the stage floor between
 // them, taking turns when there are more of them than a stage holds (the rest wait in the `wings`),
@@ -12,9 +12,9 @@ const seat = (a: number, d: number, color: string) => ({ r: [a - 0.25, a + 0.25,
 const couch = (r: R, color: string) => ({ r, h: 0.85, kind: 'couch' as const, color });
 /** A dancer on the stage floor at `at`, facing `look`. */
 const dancer = (at: [number, number], look: [number, number]) => ({ at, look, arch: 'dancer', pose: 'dance' as const });
-/** A pole with its dancer: she starts half a metre in front of it (lower `d`), facing the room. */
+/** A pole with its dancer: she starts half a meter in front of it (lower `d`), facing the room. */
 const poleDancer = (a: number, d: number) => ({ at: [a, d - 0.5] as [number, number], look: [a, d - 4] as [number, number], arch: 'dancer', pose: 'pole' as const });
-/** A customer sat on a seat, facing `look`. */
+/** A customer seated on a seat, facing `look`. */
 const sat = (arch: string, at: [number, number], look: [number, number]) => ({ at, look, arch, pose: 'sit' as const });
 
 /** Peaches: the dive by the docks. One plywood stage with two poles, a few torn stools round it, a

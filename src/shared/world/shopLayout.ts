@@ -48,7 +48,7 @@ function store(c: LayoutCtx, chilled: boolean): LayoutSpots {
   prop('shelf', w0, w1, 1.3, runTo + fridgeD + 0.6, 1.9);
   const fr0 = hasBack ? Math.max(ia0 + 2.6, ia0 + 0.6) : ia0 + 0.6, fr1 = ia1 - (onRight ? 0.1 : 0.6);
   if (fr1 - fr0 > 2) prop(chilled ? 'fridge' : 'shelf', fr0, fr1, back - fridgeD, back, chilled ? 2.0 : 1.9);
-  // Gondolas running front to back between the far wall's aisle and the checkout's queue.
+  // Gondolas running front to back between the far wall's aisle and the checkout's line.
   const g0 = Math.min(farA + t * (0.5 + AISLE), wallA + s * (CHECKOUT + QUEUE + 0.3));
   const g1 = Math.max(farA + t * (0.5 + AISLE), wallA + s * (CHECKOUT + QUEUE + 0.3));
   const gd0 = 3.0, gd1 = runTo;
