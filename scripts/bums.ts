@@ -55,6 +55,20 @@ check(bums.every((b) => !!b.resident && homeless(b.resident) && camp(room.census
   'each a census resident of no fixed address, living in a camp');
 check(bums.every((b) => b.npcGender === 'male' && !!b.npcName), `all men, all named (${bums.map((b) => b.npcName).slice(0, 3).join(', ')})`);
 
+// 1b. Where a zone has bums but no camp is within reach, they're people of nowhere (systems/drifters.ts).
+const life = (room as unknown as { pop: { camps?: { reaches(x: number, y: number): boolean } } }).pop.camps;
+const mid = (b: { rect: { x0: number; y0: number; x1: number; y1: number } }) => ({ x: (b.rect.x0 + b.rect.x1) / 2, y: (b.rect.y0 + b.rect.y1) / 2 });
+const far = w.city.blocks.find((b) => { const m = mid(b), z = w.map.zoneAt(m.x, m.y); return z >= 0 && !!ZONES[z].drifters?.length && !life?.reaches(m.x, m.y); });
+if (far) {
+  for (const p of [...w.peds.values()]) if (!p.player) w.peds.delete(p.id);
+  me.body.x = mid(far).x; me.body.y = far.rect.y0 - 4;
+  tick(40);
+  const strays = [...w.peds.values()].filter((p) => p.arch === BUM && Math.hypot(p.body.x - me.body.x, p.body.y - me.body.y) < 200);
+  check(strays.length > 0 && strays.every((b) => !b.resident), `out of every camp's reach (${ZONES[w.map.zoneAt(mid(far).x, mid(far).y)].id}) bums still turn up, of nowhere (${strays.length})`);
+  me.body.x = mid(block).x; me.body.y = block.rect.y0 - 4;
+  tick(2);
+} else console.log('      (every bums zone has a camp within reach)');
+
 // 2. One with somewhere to pee goes and does it.
 for (const p of [...w.peds.values()]) if (!p.player) w.peds.delete(p.id);
 // On the sidewalk a few meters out from a building's front wall.

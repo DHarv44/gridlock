@@ -101,7 +101,12 @@ export class HousingMarket {
   }
   /** Busy right now: out on the street, at work at a post, on the move. */
   busy(r: Resident): boolean {
-    return !!(r.deceased || !outAlone(r) || r.job?.role || r.side || r.occupiedLot !== undefined || r.walk || r.commuteVin || r.pickupVin || this.street.live(r));
+    return !!(r.deceased || !outAlone(r) || r.job?.role || r.side || this.onTheMove(r));
+  }
+  /** Out just now (in the street, on the way somewhere, in at a place): over in a while, unlike a
+   *  post or a second job. */
+  onTheMove(r: Resident): boolean {
+    return !!(r.occupiedLot !== undefined || r.walk || r.commuteVin || r.pickupVin || this.street.live(r));
   }
 
   /** Once a game hour: empty homes go on the market, families buy listed ones; with too few on the
@@ -186,6 +191,8 @@ export class HousingMarket {
     r.household = fresh.id;
     r.role = 'head';
     delete r.haunt; delete r.outings;
+    // Their camp spot's record goes with them (nobody else lives in it).
+    if (!this.census.residents.some((o) => o.household === old.id && !o.deceased)) old.gone = true;
     // (New to the street's indexes at work as well as home.)
     this.settle([r], [r]);
     this.onChange();

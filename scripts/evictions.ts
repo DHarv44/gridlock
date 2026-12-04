@@ -65,7 +65,7 @@ if (family) {
 // 3. Someone with work in town now takes a home and leaves the camp.
 RULES.homeless.behindPerDay = 0;
 RULES.homeless.hiredPerDay = 1;
-const was = camps.residents().length;
+const was = camps.residents().length, campHome = new Map(camps.residents().map((r) => [r, r.household]));
 moves.hire(new Rng(4));
 camps.refresh();
 const left = census.residents.filter((r) => r.history?.some((n) => n.includes('found work and a place to live')));
@@ -74,6 +74,7 @@ const one = left[0];
 check(!!one && !!one.job && !homeless(one) && city.lots[lotOf(one)].use !== 'camp', `${one?.identity?.name}: ${professionOf(one!)?.title}, living at lot ${one && lotOf(one)}`);
 check(left.every((r) => { const h = census.households[r.household - 1]; return !h.sale && !h.let && !h.gone; }), 'their new homes are off the market');
 check(camps.residents().every((r) => !r.job && homeless(r)), 'nobody left in a camp has a job');
+check(left.every((r) => census.households[campHome.get(r)! - 1].gone), "and their camp spot's record is closed (gone), not left behind");
 // Fresh out of a camp, no car: traffic never puts them in one of their own (residentPool householdCar).
 const pool = (room as unknown as { pop: { residents: { householdCar(r: unknown, rng: InstanceType<typeof Rng>, fits: (id: string) => boolean): string | null | undefined } } }).pop.residents;
 check(left.every((r) => census.households[r.household - 1].carless && [1, 2, 3, 4, 5].every((k) => pool.householdCar(r, new Rng(k), () => true) === null)),
@@ -86,6 +87,14 @@ const laid = moves.devLayoff(work);
 check(/^[1-9]\d* laid off at lot/.test(laid) && !living(next.id).some((r) => r.job?.lot === work), `/layoff ${work}: "${laid}"`);
 const turnedOut = living(next.id), said = moves.devEvict(next.lot);
 check(/household\(s\) on lot \d+ evicted/.test(said) && turnedOut.every((r) => homeless(r) || r.moved), `/evict ${next.lot}: "${said}"`);
+// Someone holding a post (a clerk: their counter keeps them) is said so, not "out just now", and kept.
+const clerk = census.residents.find((r) => !r.deceased && r.job?.role === 'clerk');
+if (clerk) {
+  const at = clerk.job!.lot, said2 = moves.devLayoff(at);
+  check(clerk.job?.lot === at && /hold a post there/.test(said2), `a clerk keeps their post, and it says why (/layoff ${at}: "${said2}")`);
+  const home = census.households[clerk.household - 1], said3 = moves.devEvict(home.lot);
+  check(!homeless(clerk) && /holds a post/.test(said3), `nor are they evicted (/evict ${home.lot}: "${said3}")`);
+} else console.log('     (no clerk in town)');
 check(/Nobody/.test(moves.devEvict(camps.residents().length ? lotOf(camps.residents()[0]) : -1)), 'nobody to evict from a camp');
 
 console.log(failures ? `${failures} check(s) failed` : 'all eviction checks passed');

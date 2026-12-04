@@ -5,23 +5,20 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-04', title: 'Camps under the L', items: [
+    'Homeless camps have sprung up in the alley under the L, in a few stretches between the cross streets. Most are in the rough end of town, and none are by a station.',
+    'The people living there are real people, men and women. Look at one to see their name, "No fixed address", and which camp they live in.',
+    'At night they sleep in camp. In the morning most head up the alley and out onto the streets, and they walk back down it in the evening. A few stay in camp all day.',
+    'The bums you meet in the street near a camp are these same people, out for the day. Farther from the camps, drifters still turn up.',
+    'A household where nobody has a job or a pension can fall behind on the rent. Fall far enough behind and they\'re evicted. Grown-ups who lose their home move into a camp; a family with children leaves town instead.',
+    'People in the camps sometimes find work. When they do, they move into the cheapest place they can afford and leave the camp behind.',
+    'This update starts every game\'s city afresh. You keep your cash, cars, record and everything you carry, places you\'d bought are refunded into your bank, and things you kept in them wait in a safe deposit box at any bank.',
+  ] },
   { id: 0, date: '2026-12-04', title: 'Tents and burn barrels under the L', items: [
     'The camps under the L look lived in now. Behind each person\'s spot there\'s a tent, a tarp over a shopping cart, a cardboard or pallet shelter, or just a mattress, with bags, crates and loaded carts in between and bottles lying about.',
     'Tents, carts and shelters are solid, so you have to walk around them. The middle of the alley stays clear.',
     'Every camp has a burn barrel at its far end. From dusk it\'s alight, with flames over the rim and a warm glow on the ground around it.',
     'At night the people in the camps curl up on their sides to sleep, on their mattress if that\'s their shelter or on the ground beside it, and get up again in the morning.',
-  ] },
-  { id: 0, date: '2026-12-04', title: 'Down and out, and back on their feet', items: [
-    'A household where nobody has a job or a pension can fall behind on the rent. Fall far enough behind and they\'re evicted, and their home goes up for sale or rent.',
-    'Grown-ups who lose their home move into a camp under the L. A family with children leaves town instead.',
-    'People in the camps sometimes find work. When they do, they move into the cheapest place they can afford and leave the camp behind.',
-    'Women live in the camps too now, and you\'ll see them out in the street by day.',
-  ] },
-  { id: 0, date: '2026-12-04', title: 'Camps under the L', items: [
-    'Homeless camps have sprung up in the alley under the L, in a few stretches between the cross streets. Most are in the rough end of town, and none are by a station.',
-    'The people living there are real people now. Look at one to see their name, "No fixed address", and which camp they live in.',
-    'At night they\'re bedded down at their spots in camp. In the morning most head up the alley and out onto the streets, and they walk back down it in the evening. A few stay in camp all day.',
-    'The bums you meet in the street are these same people, out for the day from a camp nearby.',
   ] },
   { id: 325, date: '2026-12-04', title: 'Warehouses look lived in', items: [
     'Bigger warehouses have an office at one end of the front: a glass door under a small canopy and a row of windows, and an upstairs office on the tall ones. A few stay lit at night.',

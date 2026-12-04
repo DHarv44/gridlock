@@ -1127,6 +1127,10 @@ export interface CampSpec {
   stay: number; back: [number, number]; out: [number, number];
   /** What stands in it (world/campProps.ts lays it out): models in the park set. */
   props?: CampPropSpec[];
+  /** What's said of its people (game/campLife.ts, homelessness.ts): `bedded` asleep there at night,
+   *  `about` up and about in it by day, `leaving` heading out for the day, `returning` heading back
+   *  to it, `movedIn` what someone who lost their home and moved into it remembers. */
+  says: { bedded: string; about: string; leaving: string; returning: string; movedIn: string };
 }
 
 /** A thing in a camp: model `id` (the park set: its front, the opening, faces +X), its footprint

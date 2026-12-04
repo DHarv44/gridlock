@@ -31,7 +31,6 @@ const LEAD_MAX = 240, ROUTE = 1.4;
 const SEEN = 80;
 /** Night, when they're bedded down rather than up and about the camp (minutes of the day). */
 const NIGHT = [22 * 60, 6 * 60];
-const BEDDED = 'Bedded down for the night', ABOUT = 'Hanging around the camp', HEADING_OUT = 'Heading out for the day';
 
 type State = 'home' | 'leaving' | 'out' | 'returning';
 
@@ -102,10 +101,11 @@ export class CampLife {
     const camp = this.campOf.get(r), spot = this.spot(r);
     if (!camp || !spot) return undefined;
     const night = within(this.w.gameMinutes, NIGHT[0], NIGHT[1]);
-    if (!night) return { x: spot.x, y: spot.y, angle: spot.angle, doing: ABOUT };
+    const says = CAMPS[camp.kind].says;
+    if (!night) return { x: spot.x, y: spot.y, angle: spot.angle, doing: says.about };
     const bed = campBed(camp, spot);
-    return bed ? { x: bed.x, y: bed.y, angle: spot.angle + Math.PI / 2, doing: BEDDED, pose: 'lie' }
-      : { x: spot.x, y: spot.y, angle: spot.angle, doing: BEDDED, pose: 'lie' };
+    return bed ? { x: bed.x, y: bed.y, angle: spot.angle + Math.PI / 2, doing: says.bedded, pose: 'lie' }
+      : { x: spot.x, y: spot.y, angle: spot.angle, doing: says.bedded, pose: 'lie' };
   }
 
   /** Twice a second: each one out in the street keeps their hours. */
@@ -117,9 +117,13 @@ export class CampLife {
       if (p.vehicle || p.down > 0 || (p.ai!.task !== 'wander' && p.ai!.task !== 'stand')) continue;
       const camp = this.campOf.get(r)!, spot = this.spot(r)!;
       // They set off home as long before their hour as the walk takes them (a slow walk, on the
-      // game's clock): due home by the time they'd get there.
+      // game's clock): due home by the time they'd get there. Once on their way in the evening they
+      // keep going (the walk's estimate shrinks faster than the clock runs as they near home);
+      // only a morning straggler, nowhere near their hour back, turns out again.
       const walk = Math.min(LEAD_MAX, this.walk(p, camp, spot));
-      if (this.inCamp(r, minutes) || (state !== 'home' && state !== 'leaving' && this.inCamp(r, (minutes + walk) % 1440))) {
+      const due = this.inCamp(r, minutes) || (state !== 'home' && state !== 'leaving' && this.inCamp(r, (minutes + walk) % 1440)) ||
+        (state === 'returning' && this.inCamp(r, (minutes + LEAD_MAX) % 1440));
+      if (due) {
         if (state === 'home') { if (p.ai!.post) p.ai!.post = this.rest(r)!; continue; }
         const there = Math.hypot(p.body.x - spot.x, p.body.y - spot.y) < 1.5;
         if (state === 'returning' && (p.arrivedAt === camp.lot || there)) this.settle(p, r);
@@ -141,7 +145,7 @@ export class CampLife {
       if (state === 'home' && this.inCamp(r, (minutes + LEAD_MAX) % 1440)) continue;
       if (state === 'home') {
         // Out for the day: up the alley to the street first.
-        p.ai!.post = { x: camp.mouth.x, y: camp.mouth.y, angle: 0, doing: HEADING_OUT };
+        p.ai!.post = { x: camp.mouth.x, y: camp.mouth.y, angle: 0, doing: CAMPS[camp.kind].says.leaving };
         setTask(p, 'stand');
         this.state.set(p, 'leaving');
       } else if (state === 'returning' || (state === 'leaving' && Math.hypot(p.body.x - camp.mouth.x, p.body.y - camp.mouth.y) < 1.5)) {
@@ -220,7 +224,7 @@ export class CampLife {
         const late = this.away.delete(r);
         if (late && w.nearestPlayerDist2(spot.x, spot.y) < SEEN * SEEN && inSight(w, spot.x, spot.y)) {
           const p = this.bring(r, camp.mouth.x, camp.mouth.y, spot.angle);
-          p.ai!.post = { x: spot.x, y: spot.y, angle: spot.angle, doing: 'Heading back to the camp' };
+          p.ai!.post = { x: spot.x, y: spot.y, angle: spot.angle, doing: CAMPS[camp.kind].says.returning };
           setTask(p, 'stand');
           this.state.set(p, 'returning');
         } else { const at = this.rest(r)!; this.settle(this.bring(r, at.x, at.y, at.angle), r); }
@@ -255,6 +259,12 @@ export class CampLife {
       this.state.set(p, 'out');
       return; // one a tick is plenty
     }
+  }
+
+  /** Whether any camp is near enough (x, y) for its people to be about there by day (where none
+   *  is, the zone's bums are people of nowhere: systems/drifters.ts). */
+  reaches(x: number, y: number): boolean {
+    return (this.w.city.camps ?? []).some((c) => Math.hypot(c.mouth.x - x, c.mouth.y - y) < REACH);
   }
 
   private near(r: Resident, x: number, y: number): boolean {

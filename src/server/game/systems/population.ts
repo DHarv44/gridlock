@@ -28,6 +28,7 @@ import { yardVans } from './depotYard';
 import { type Hours, inHours, marketVans } from './fishMarket';
 import { harbourCrew } from '../../../shared/world/harbourCrew';
 import { CampLife } from '../campLife';
+import { keepDrifters } from './drifters';
 import { keepRovers, noteFirms, runRovers } from './rovers';
 import { keepUnit } from './unit404';
 import { runOrders } from './roverOrders';
@@ -209,7 +210,9 @@ export class Population {
       const pos = groundOf(this.w.pedPos(p).x, this.w.pedPos(p).y); // upstairs: the street below
       this.w.traceStep?.(pl.pid, 'Ambient pedestrians');
       this.ambientPeds(pos.x, pos.y);
+      // A zone's bums: the camps' people who're out, or (no camp within reach) people of nowhere.
       this.camps?.keep(pos.x, pos.y);
+      if (!this.camps?.reaches(pos.x, pos.y)) keepDrifters(this.w, pos.x, pos.y);
       keepRovers(this.w, pos.x, pos.y);
       keepUnit(this.w, pos.x, pos.y);
       this.w.traceStep?.(pl.pid, 'Ambient traffic');

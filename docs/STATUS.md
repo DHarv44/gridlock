@@ -200,7 +200,8 @@
   `npx tsx scripts/camps.ts`, `scripts/evictions.ts`.
 - Bums (2026-12-02; census people since the camps): ped `bum`, behaviour `vagrant`. Each zone's
   `drifters` keeps that many near every player by day, drawn from the camps within 1 km who're out
-  (game/campLife.ts; most loiter at a spot, some drift
+  (game/campLife.ts), or with no camp within reach people of nowhere (systems/drifters.ts; most
+  loiter at a spot, some drift
   around the block); the projects most, then downtown, midtown, the barrio, industrial, the docks
   and the parks. Every ~`pees` s one looks round for the nearest static (a wall, a tree, a post:
   ai/relief.ts raycasts), walks up to PEE_OFF m off it, faces it and pees for PEE_S; snapshot

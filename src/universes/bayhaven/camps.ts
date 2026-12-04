@@ -19,5 +19,7 @@ const PROPS: CampPropSpec[] = [
 ];
 
 export const CAMPS: CampSpec[] = [
-  { name: 'Camp under the L', length: [22, 34], people: [5, 11], age: [24, 63], men: 0.75, stay: 0.3, back: [19, 23], out: [7, 10], props: PROPS },
+  { name: 'Camp under the L', length: [22, 34], people: [5, 11], age: [24, 63], men: 0.75, stay: 0.3, back: [19, 23], out: [7, 10], props: PROPS,
+    says: { bedded: 'Bedded down for the night', about: 'Hanging around the camp', leaving: 'Heading out for the day',
+      returning: 'Heading back to the camp', movedIn: 'lost their home and moved into a camp under the L' } },
 ];
