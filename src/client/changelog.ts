@@ -4,6 +4,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 138, date: '2026-12-04', title: 'Nightclubs light up', items: [
+    'Club dance floors are lit glass tiles that change on the beat: flashing checkerboards, waves rolling out from the middle, sweeps and sparkle, a new pattern every eight bars.',
+    'Coloured spotlights roam the floor, and the DJ works decks in a booth facing the dancers.',
+    'The wall behind the club bar is lined with bottles.',
+  ] },
   { id: 137, date: '2026-12-04', title: 'Rooms you can tell apart', items: [
     'Back rooms have floors for what they\'re for: bare concrete in stock rooms, carpet in offices, lino in kitchens, carpet in bedrooms, concrete in the cells and the bank vault.',
     'A mat inside every door, rubber matting behind shop counters and bars where the staff stand.',
