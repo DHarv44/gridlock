@@ -92,6 +92,17 @@ export class DoorLeaves {
     }
   }
 
+  /** Whether you're at a door and facing it (the action key works it before talking to a passer-by). */
+  facing(x: number, y: number, angle: number): boolean {
+    const fx = Math.cos(angle), fy = Math.sin(angle);
+    let at = false;
+    this.doors.near(x, y, 2, (d) => {
+      const { along, across } = DoorWorld.local(d, x, y);
+      if (Math.abs(along) < d.half + 0.3 && Math.abs(across) < 1.5 && (d.x - x) * fx + (d.y - y) * fy > 0) at = true;
+    });
+    return at;
+  }
+
   /** The action key at a door you can't open: it rattles (the server leaves it shut). */
   tryLocked(x: number, y: number, angle: number): boolean {
     const fx = Math.cos(angle), fy = Math.sin(angle);

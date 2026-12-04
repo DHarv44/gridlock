@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-04', title: 'Talk to anyone', items: [
+    'Walk up to anyone on foot, face them and press the action button: they stop and answer you.',
+    'A small card beside them shows who they are, what they do, how they feel about you and whether they\'re working, off work, out of work or homeless.',
+    'How they greet you depends on how they feel about you. If you\'re wanted or have a gun out, they back off and run.',
+  ] },
   { id: 319, date: '2026-12-04', title: 'Tow trucks finish the job', items: [
     'The yard tractor can drop a trailer in the heavy impound again. The heavy wrecker used to park right where the tractor\'s nose has to go.',
     'A flatbed lining up for a pickup sticks to its plan, instead of giving up and circling when its first move backs it off.',

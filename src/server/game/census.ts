@@ -88,7 +88,7 @@ export interface Resident {
 export interface Job { lot: number; start: number; duration: number; role?: 'clerk' | 'service'; post?: string; title?: string; travelMinutes?: number; firm?: number }
 
 /** Whether `minutes` (time of day) falls in a job's shift, or (`trip`) the trip there just before it. */
-const onShift = (job: Job, minutes: number, trip = true) => {
+export const onShift = (job: Job, minutes: number, trip = true) => {
   const lead = trip ? job.travelMinutes ?? 0 : 0;
   return (minutes - job.start + lead + 1440) % 1440 < job.duration + lead;
 };

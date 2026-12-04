@@ -30,6 +30,7 @@ import { ITEMS } from './items';
 import { RADIO, STUDIOS } from './radio';
 import { SQUARES } from './squares';
 import { CHEATS } from './cheats';
+import { CHATTER } from './chatter';
 import { STREET_PROPS } from './streetProps';
 import { CRIMES, RESPECT, ROLE_CREWS, RULES, SERVICE_CALLS, WANTED } from './rules';
 import { VEHICLES } from './vehicles';
@@ -103,6 +104,7 @@ export const BAYHAVEN: Universe = {
   tables: TABLES,
   venues: VENUES,
   friends: FRIENDS,
+  chatter: CHATTER,
   // The island's map is the default (worldSpec.ts), plus the L: an elevated railway north-south
   // through town, two trains of three cars.
   world: {

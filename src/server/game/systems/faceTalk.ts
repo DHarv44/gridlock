@@ -3,7 +3,8 @@
 // say their piece: a greeting, sometimes what they've heard, or fright if you're wanted or have a
 // gun out. One of a gang's people gives you its work in person, as its phone would.
 import { CALLS, type CallSituation, GANGS, RESPECT, YOU } from '../../../shared/packs';
-import { Mode } from '../../../shared/protocol';
+import { Mode, type S2C } from '../../../shared/protocol';
+import { cardOf, meet } from './meet';
 import { setTask } from '../ai/tasks';
 import type { Ped, Player, TaskName } from '../entities';
 import type { Face, Missions } from '../missions/engine';
@@ -34,11 +35,15 @@ export function faceTalk(w: World, missions: Missions, pl: Player, pedId: number
   const p = w.peds.get(pl.pid);
   const o = w.peds.get(pedId);
   if (!p || p.dead || p.vehicle || pl.mode !== Mode.Foot || w.time < (pl.talkT ?? 0)) return null;
-  if (!o || o.dead || o.player || !o.ai || o.vehicle || (!talkative(o) && !o.spec.rover)) return null;
+  if (!o || o.dead || o.player || !o.ai || o.vehicle) return null;
   if (Math.hypot(o.body.x - p.body.x, o.body.y - p.body.y) > TALK_REACH) return null;
   if (o.spec.rover) { pl.talkT = w.time + GAP; return roverChat(w, pl, p, o); }
+  if (o.down > 0) return null;
+  // Anyone else without lines of their own: their card and a word back (systems/meet.ts).
+  if (!talkative(o)) { pl.talkT = w.time + GAP; meet(w, pl, p, o, pl.wanted > 0 || !!p.aimHeld); return null; }
   if (!IDLE.has(o.ai.task)) return "They're in no mood to talk.";
   pl.talkT = w.time + GAP;
+  pl.send({ t: 'meet', ped: o.id, card: cardOf(w, o, pl.ownerKey), says: '' } satisfies S2C);
   const who = o.spec.talker!;
   const say = (parts: Part[]) => talk(w, pl, 'face', parts, o.id);
   // Wanted, or a gun in their face: frightened folk say so and run.
