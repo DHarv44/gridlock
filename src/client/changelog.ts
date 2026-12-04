@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 251, date: '2026-12-04', title: 'The county jail', items: [
+    'Bayhaven County Jail has opened. Walk in past the guard post and the sally port to the cell block: five locked cells with a bunk each, and the exercise yard behind its fence.',
+    'Two prisoners are always in, and corrections officers keep watch on the corridor and the yard.',
+    'Cell bars look like bars now, in the jail and in the police precincts, where the cells are kept locked.',
+  ] },
   { id: 250, date: '2026-12-04', title: 'The zoo\'s staff', items: [
     'The zoo comes with keepers, a vet and a guard. Its owner takes more on or lets them go from the office.',
     'Keepers look after the animals. Without enough of them, every pen fares worse and the crowds thin out.',
