@@ -1,5 +1,6 @@
 """Park furniture (render/parkView.ts stands these where world/parkLayout.ts puts them) and, from
-zoo_pieces.py, the zoo's railings, pen barriers, gate, buildings and pen dressing, and from
+zoo_pieces.py, the zoo's railings, pen barriers, gate, buildings and pen dressing (and its stands,
+zoo_stands.py), and from
 ranch_pieces.py / ranch_buildings.py a horse ranch's fences, buildings and paddock pieces, and from
 glue_works.py the rendering works and its yard: one set, `park`.
 
@@ -16,6 +17,7 @@ import ranch_buildings
 import ranch_pieces
 import zoo_pieces
 import zoo_buildings
+import zoo_stands
 
 
 def ball(name, c, r, col, mat, n=8, squash=1.0):
@@ -130,7 +132,7 @@ def planter(col):
 
 
 MODELS = {"bench": bench, "park_lamp": park_lamp, "park_bin": park_bin, "fountain_basin": fountain_basin,
-          "fountain_tier": fountain_tier, "planter": planter, **zoo_pieces.MODELS, **zoo_buildings.MODELS,
+          "fountain_tier": fountain_tier, "planter": planter, **zoo_pieces.MODELS, **zoo_buildings.MODELS, **zoo_stands.MODELS,
           **ranch_pieces.MODELS, **ranch_buildings.MODELS, **glue_works.MODELS}
 
 

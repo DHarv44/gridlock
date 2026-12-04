@@ -10,7 +10,7 @@ export type StoryBubble = [name: string, text: string, ped: number, color: strin
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 45;
+export const PROTOCOL_VERSION = 46;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
 export const FULL_SNAP_EVERY = 30;
 
@@ -95,8 +95,9 @@ export type C2S =
   | { t: 'place'; op: 'take'; id: number }
   /** A zoo's office (server game/zoo/zooBook.ts), grounds `g`: buy it, set the ticket (`n`), empty
    *  the till; buy `n` of animal `s` into pen `p` (n < 0 sells), or works on it (`s`: 'ground:<id>',
-   *  'pool', 'shelter', 'glass'); take on (`n` 1) or let go (-1) one of job `s`. */
-  | { t: 'zoo'; op: 'buy' | 'ticket' | 'collect' | 'animal' | 'habitat' | 'staff'; g: number; n?: number; p?: number; s?: string }
+   *  'pool', 'shelter', 'glass'); take on (`n` 1) or let go (-1) one of job `s`; put stand `s` up in
+   *  slot `p` (`s` '': pull it down). */
+  | { t: 'zoo'; op: 'buy' | 'ticket' | 'collect' | 'animal' | 'habitat' | 'staff' | 'stand'; g: number; n?: number; p?: number; s?: string }
   /** Firms (server game/firmBook.ts): `list` asks for yours and those for sale nearby. */
   | { t: 'firm'; op: 'list' | 'buy' | 'sell'; id?: number }
   | { t: 'item'; op: ItemOp; u?: number; n?: number; to?: number; price?: number; vid?: number; dest?: GearDest }

@@ -122,6 +122,9 @@ export const PEDS: PedArchetype[] = [
   { ...base, id: 'ticket_seller', name: 'Ticket seller', behaviour: 'guard', faction: 'civ', courage: 0.45, accuracy: 0.1, hp: 90, cash: [20, 120], atPost: 'Selling tickets',
     loadout: [{ weapon: 'pistol', chance: 0.15, ammo: 24 }],
     look: { skin: SKIN, top: ['#4f7a3a', '#5a8a44'], bottom: ['#4e4a36', '#16171a'], hat: ['#4f7a3a'], hatChance: 0.5 } },
+  // The zoo's stands (ZooSpec.stands): the catering's mustard polo, a paper cap.
+  { ...base, id: 'zoo_vendor', name: 'Stand vendor', behaviour: 'civilian', faction: 'civ', cash: [10, 90], courage: 0.3, atPost: 'Serving at the stand',
+    look: { skin: SKIN, top: ['#d9b44a', '#e3c04a'], bottom: ['#3a3a40', '#16171a'], hat: ['#f2ecd8'], hatChance: 0.6 } },
   // A car dealer's: at the sales desk in the office; talk to him to buy a car (places.ts dealer `clerk`).
   { ...base, id: 'salesman', name: 'Salesman', behaviour: 'guard', faction: 'civ', courage: 0.4, accuracy: 0.1, hp: 90, cash: [80, 400], serves: true, atPost: 'Waiting on customers',
     look: { skin: SKIN, top: ['#22283a', '#3a3d44', '#16171a', '#5a1e14'], bottom: ['#16171a', '#22283a', '#3a3d44'] } },
