@@ -19,6 +19,6 @@ export const DASHES: Record<string, string> = {
   jeep: 'military', army_truck: 'military', tank: 'military', humvee: 'military', humvee_gun: 'military', mrap: 'military', mrap_gun: 'military',
   // Two wheels and small boats: a phone clamped to the bars.
   streetbike: 'moto', dirtbike: 'moto', chopper: 'moto', police_bike: 'moto', skiff: 'moto',
-  speedboat: 'marine', cruiser: 'marine',
+  speedboat: 'marine', cruiser: 'marine', trawler: 'marine', lobster_boat: 'marine',
   heli_police: 'avionics', heli_news: 'avionics', heli_civil: 'avionics', gunship: 'avionics',
 };
