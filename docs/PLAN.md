@@ -330,7 +330,17 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
       unloading on the client.
     - The ranch's Blender art borrows the zoo's `zoo_brick` and `zoo_hay` materials
       (art/ranch_buildings.py, art/ranch_pieces.py). Recoloring the zoo would recolor the ranch.
-    - The walk-in barn (described under horse country below).
+    - Walk-in barn leftovers (slice 1, walking in, shipped; described under horse country below):
+      - Slice 2, horses in stalls: stable your horse at the tack room in a stall of its own (saved)
+        until you whistle it out, and the ranch's own horses fill the empty stalls at night.
+      - Never seen in the browser: the barn model's three parts (art/horse_barn.py), the roof and loft
+        cutaway (render/groundsCutaway.ts), the tack room's door leaves, the ladder's floor menu.
+        Checked headless only (scripts/barn.ts) and by the Blender export. The worktree three.js
+        issue below applies.
+      - render/interiors.ts now keys rooms by interior index, not building, so grounds rooms fit.
+        Street buildings' cutaway after that change is type-checked only.
+      - The feed rooms at the aisle's ends are empty and closed off. Only the ranch barn has an
+        interior; the hay shed and the zoo's buildings are still solid (world/grounds.ts `rooms`).
   - Town square and courthouse, slice 4 (court dates, fines, parole; described in full under
     Town square and courthouse, further down). Slices 1–3 shipped (#307 civic buildings, #311
     their staff, #314 market days).
