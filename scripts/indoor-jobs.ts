@@ -1,11 +1,14 @@
 // Headless check of the indoor and upstairs jobs (server missions/watch.ts): the watch is posted on
 // the right floors, walking in the front door gets you seen and radioed up, the mark runs out of the
-// building and gets away, and a quiet way in (straight onto the floor) lets you do it with no alarm.
+// building and gets away, a quiet way in (straight onto the floor) lets you do it with no alarm, and
+// the back way in works: up the fire escape, in at the roof door (world/fireEscapes.ts).
 // `npx tsx scripts/indoor-jobs.ts`
 import { floorOf, groundOf } from '../src/shared/world/levels';
 import { damagePed } from '../src/server/game/combat/damage';
 import type { Player } from '../src/server/game/entities';
 import { Room } from '../src/server/room';
+import { ladders } from '../src/server/game/systems/lifts';
+import { roofDoors } from '../src/shared/world/roofDoors';
 
 process.env.GRIDLOCK_DATA = 'data-smoke';
 const room = new Room('INDR', 4242, 'free');
@@ -83,6 +86,30 @@ check(!pl.mission && pl.cash > cash, 'the hit passed');
 check(!lk || !st.watch!.radioAt, 'the lookout never saw you');
 const g = groundOf(m2.body.x, m2.body.y);
 console.log(`(mark was at ${g.x.toFixed(1)}, ${g.y.toFixed(1)} floor ${g.f})`);
+
+// 4. The back way: up the fire escape to the roof, in at the roof door onto the top floor, past the
+// lobby's lookout; and back down the ladder.
+let seq = 1e6;
+const walk = (mx: number, my: number, n: number) => { for (let k = 0; k < n; k++) { pl.queue.push([seq++, mx, my, 0, 0, Math.atan2(my, mx), 0, -1]); tick(1); } };
+st = start();
+const bi = st.indoors!.building, k = w.city.interiors.indexOf(bi);
+const ladder = ladders(w).find((l) => l.k === k), roofDoor = roofDoors(w.city).find((d) => d.k === k);
+check(!!ladder && !!roofDoor, 'the building has a fire escape and a roof door');
+if (ladder && roofDoor) {
+  put(ladder.foot.x, ladder.foot.y);
+  walk(-ladder.out.x, -ladder.out.y, 6);
+  check(Math.abs(me().body.alt - ladder.h) < 0.5, `up the ladder onto the roof (alt ${me().body.alt.toFixed(1)} of ${ladder.h.toFixed(1)})`);
+  const p = me();
+  p.body.x = roofDoor.step.x; p.body.y = roofDoor.step.y;
+  walk(-roofDoor.out.x, -roofDoor.out.y, 20);
+  check(floorOf(me().body.x) === bi.floors.length && me().body.alt < 0.5, `in at the roof door onto the top floor (floor ${floorOf(me().body.x)} of ${bi.floors.length})`);
+  check(!st.watch!.radioAt, 'the lookout never saw you come in over the roof');
+  p.body.x = ladder.top.x; p.body.y = ladder.top.y; p.body.alt = ladder.h;
+  walk(ladder.out.x, ladder.out.y, 6);
+  check(me().body.alt < 0.5 && floorOf(me().body.x) === 0 && Math.hypot(me().body.x - ladder.foot.x, me().body.y - ladder.foot.y) < 3, 'down the ladder to the street');
+}
+console.log(`(${ladders(w).length} fire escapes in the city)`);
+room.missions.drop(pl);
 
 console.log(fails.length ? `${fails.length} FAILED` : 'all passed');
 process.exit(fails.length ? 1 : 0);

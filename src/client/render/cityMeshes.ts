@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { Rng } from '../../shared/rng';
 import type { City, Lot } from '../../shared/world/cityTypes';
 import { roofDoors } from '../../shared/world/roofDoors';
+import { addFireEscapes } from './fireEscapes';
 import { buildingMaterial, type BuildingUniforms } from './buildingMaterial';
 import { turfGang } from '../../shared/world/gangTurf';
 import { decorate, type DetailBatches, type Mass, massesFor } from './buildingDetail';
@@ -133,6 +134,7 @@ export class CityMeshes {
       if (gang) for (const s of graffitiSpots(b, lot, ms, deco)) this.graffitiSpots.push({ ...s, gang });
     });
     for (const batch of Object.values(out)) batch.owner = -1;
+    addFireEscapes(city, out.box);
     this.uniforms = this.buildMasses(scene, masses, rng);
     for (const batch of Object.values(out)) batch.build(scene);
 
