@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-04', title: 'The title screen comes up faster', items: [
+    'The menus answer right away while the city behind them loads. The screen used to freeze for several seconds.',
+    'The city shows up behind the menus sooner, and less is downloaded before the screen can draw.',
+  ] },
   { id: 321, date: '2026-12-04', title: 'Small fixes: compass, Sellow, Swiftbox and a few names', items: [
     'On a phone, the compass along the top shrinks to fit without squashing its letters and icons.',
     'Sellow says you rent your home out, not let it, and a listing with one offer says "1 offer".',
