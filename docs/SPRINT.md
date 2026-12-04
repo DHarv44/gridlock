@@ -41,6 +41,7 @@ it goes to main when it passes (the steps are in docs/TEAM.md).
 | Offline seller keeps a sold property in their saved list? (feature/offline-sale-owned) | Worker B | To do (verify, fix if real) |
 | Perf fix 1: saves off the game tick (perf/saves-off-tick) | Worker B | To do |
 | Load-time fix L1: serve compressed files, brotli and gzip (perf/compression) | Worker B | To do (after saves off the tick) |
+| Industrial details: office bays, downspouts, fans and louvers (art/industrial-details) | Artist | Queued for QA (art; skips the tester) |
 | Perf fix 4: street props tiled, lighter lamp/bin/hydrant (perf/street-props) | Artist | To do (next) |
 | Perf fix 2: eye-level draw distance for small detail (perf/draw-distance) | Artist | To do |
 | Perf fix 3: hidden groups out of the matrix walk, free far door leaves (perf/hidden-groups) | Worker A | To do |
