@@ -1,0 +1,110 @@
+// Which doors (world/doors.ts) stand open, and which way. A walker opens a door by walking into it
+// (sim/physics.ts stepFoot), the leaf swinging away from them; the server shuts it again once nobody's
+// been in its way for a moment (server/game/systems/doorways.ts) and tells everyone. A client opens
+// the doors its own player walks into straight away (prediction) and keeps them open until the server
+// has caught up. Shut, a door is solid and stops sight and bullets (world/collision.ts).
+import type { Box2 } from './shapes';
+import { type Door, shutRect } from './doors';
+
+/** How far ahead (s at walking pace) a door opens: the leaf is out of the way as you reach it. */
+const LEAD = 0.22;
+/** How long a door this client opened itself stays open waiting for the server's word (s). */
+const GRACE = 0.8;
+const CELL = 8;
+
+export class DoorWorld {
+  /** Each open door's swing: +1 toward +n, -1 toward -n; 0 shut. */
+  readonly swing: Int8Array;
+  /** When each was opened, or last had someone in its way (clock seconds). */
+  readonly held: Float64Array;
+  /** Seconds: the world's time on the server, the frame clock on a client. */
+  clock = 0;
+  /** Counts every change, so a listener can tell something opened or shut. */
+  version = 0;
+  /** A locked door someone without a key just walked into (the client rattles it); -1 none. */
+  rattled = -1;
+  private cells = new Map<number, number[]>();
+
+  constructor(readonly list: Door[]) {
+    this.swing = new Int8Array(list.length);
+    this.held = new Float64Array(list.length);
+    for (const d of list) {
+      const key = DoorWorld.key(d.x, d.y);
+      const c = this.cells.get(key);
+      if (c) c.push(d.id); else this.cells.set(key, [d.id]);
+    }
+  }
+
+  private static key(x: number, y: number): number { return Math.floor(y / CELL) * 100000 + Math.floor(x / CELL); }
+
+  /** Each door whose middle is within r of (x, y). */
+  near(x: number, y: number, r: number, fn: (d: Door) => void): void {
+    for (let j = Math.floor((y - r) / CELL); j <= Math.floor((y + r) / CELL); j++) {
+      for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i++) {
+        for (const id of this.cells.get(j * 100000 + i) ?? []) {
+          const d = this.list[id];
+          if (Math.abs(d.x - x) <= r && Math.abs(d.y - y) <= r) fn(d);
+        }
+      }
+    }
+  }
+
+  /** The solids of the doors standing in wall gaps (shut ones block: world/collision.ts). */
+  boxes(): Box2[] {
+    return this.list.filter((d) => !d.roof).map((d) => ({ ...shutRect(d), h: d.h, door: d.id }));
+  }
+
+  /** Where a point is against a door: along its wall from the middle, and out across it. */
+  static local(d: Door, x: number, y: number): { along: number; across: number } {
+    const px = x - d.x, py = y - d.y;
+    return { along: px * d.ux + py * d.uy, across: -px * d.uy + py * d.ux };
+  }
+
+  /** A walker (radius r, moving at vx, vy) opens the doors it's about to walk into; one with a key
+   *  (anyone but a player) opens locked ones too. Keeps open the doors it's standing in. */
+  ahead(b: { x: number; y: number; vx: number; vy: number }, r: number, key: boolean): void {
+    this.near(b.x, b.y, 2, (d) => {
+      if (d.roof) return;
+      const { along, across } = DoorWorld.local(d, b.x, b.y);
+      if (Math.abs(along) > d.half + r * 0.5) return;
+      const vn = -b.vx * d.uy + b.vy * d.ux;
+      const inIt = Math.abs(across) < r + d.thick / 2;
+      if (this.swing[d.id]) { if (Math.abs(across) < r + 1) this.held[d.id] = this.clock; return; }
+      const reach = r + 0.12 + Math.abs(vn) * LEAD;
+      if (Math.abs(across) > reach || (!inIt && across * vn >= 0) || Math.abs(vn) < 0.1 && !inIt) return;
+      if (d.locked && !key) { this.rattled = d.id; return; }
+      this.open(d.id, across < 0 ? 1 : -1);
+    });
+  }
+
+  open(id: number, swing: 1 | -1): void {
+    this.held[id] = this.clock;
+    if (this.swing[id] === swing) return;
+    this.swing[id] = swing;
+    this.version++;
+  }
+
+  shut(id: number): void {
+    if (!this.swing[id]) return;
+    this.swing[id] = 0;
+    this.version++;
+  }
+
+  /** Every open door, as id * 2 + (1 if it swung toward +n). */
+  encode(): number[] {
+    const out: number[] = [];
+    this.swing.forEach((s, id) => { if (s) out.push(id * 2 + (s > 0 ? 1 : 0)); });
+    return out;
+  }
+
+  /** The server's word (a client): these are open. Doors this client opened itself in the last
+   *  moment stay open until the server has heard about them. */
+  mirror(open: number[]): void {
+    const now = new Int8Array(this.swing.length);
+    for (const e of open) now[e >> 1] = e & 1 ? 1 : -1;
+    for (let id = 0; id < now.length; id++) {
+      if (!now[id] && this.swing[id] && this.clock - this.held[id] < GRACE) continue;
+      if (now[id] !== this.swing[id]) { this.swing[id] = now[id]; this.version++; }
+    }
+  }
+}

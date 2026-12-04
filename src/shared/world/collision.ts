@@ -8,6 +8,9 @@ import { MAP_SIZE } from './cityTypes';
 import { FIXTURES } from '../packs';
 import { fixtureRect, ringSides } from './fixtures';
 import { solidProp } from './interiors';
+import { doorsOf } from './doors';
+import { DoorWorld } from './doorState';
+import { StairIndex } from './stairs';
 import { gangSpots } from './gangSpots';
 import { WORLD_X } from './levels';
 import { KIND, massesFor } from './massing';
@@ -36,6 +39,11 @@ export class StaticWorld {
   readonly circles: Circle2[] = [];
   /** Gates standing open right now (interior indexes): the server sets them, clients mirror it. */
   readonly openGates = new Set<number>();
+  /** Doors (world/doorState.ts) and stairwells (world/stairs.ts), walked through in sim/physics.ts. */
+  readonly doors: DoorWorld;
+  readonly stairs: StairIndex;
+  /** Whether the query running now sees shut doors (moving and sight do; probes for a way don't). */
+  private withDoors = false;
   private boxCells: number[][] = Array.from({ length: NX * N }, () => []);
   private circleCells: number[][] = Array.from({ length: NX * N }, () => []);
   private stamp: Uint32Array;
@@ -92,6 +100,9 @@ export class StaticWorld {
     for (const c of ways.circles) this.addCircle(c);
     // Roof doors' stair housings (world/roofDoors.ts): walls up on the roof, solid to anyone up there.
     for (const d of roofDoors(city)) this.addBox({ ...d.house, h: d.h + d.tall, z0: d.h });
+    this.doors = new DoorWorld(doorsOf(city));
+    for (const b of this.doors.boxes()) this.addBox(b);
+    this.stairs = new StairIndex(city);
     this.stamp = new Uint32Array(this.boxes.length);
     this.stampC = new Uint32Array(this.circles.length);
     // Roofs, by the blocks each building is drawn as (world/massing.ts: a tower's podium and shaft
@@ -183,6 +194,7 @@ export class StaticWorld {
           this.stamp[id] = q;
           const b = this.boxes[id];
           if (b.gate !== undefined && this.openGates.has(b.gate)) continue; // an open vault door
+          if (b.door !== undefined && (!this.withDoors || this.doors.swing[b.door])) continue;
           box(b);
         }
         if (!circle) continue;
@@ -195,9 +207,11 @@ export class StaticWorld {
     }
   }
 
-  /** Pushes a circle out of static geometry taller than z. Mutates p; returns the last hit or null. */
-  resolveCircle(p: { x: number; y: number }, r: number, z = 0): Hit | null {
+  /** Pushes a circle out of static geometry taller than z (`doors`: shut doors too, for someone
+   *  walking; a probe for a way through leaves them out). Mutates p; returns the last hit or null. */
+  resolveCircle(p: { x: number; y: number }, r: number, z = 0, doors = false): Hit | null {
     let hit: Hit | null = null;
+    this.withDoors = doors;
     this.near(p.x - r, p.y - r, p.x + r, p.y + r, (b) => {
       if (clearOf(b, z)) return;
       if (b.o) {
@@ -232,6 +246,7 @@ export class StaticWorld {
       p.x += (dx / d) * (rr - d); p.y += (dy / d) * (rr - d);
       hit = { nx: dx / d, ny: dy / d, depth: rr - d };
     });
+    this.withDoors = false;
     return hit;
   }
 
@@ -264,9 +279,12 @@ export class StaticWorld {
   }
 
   /** First static hit along a segment at height z above the ground at each end (t: the fraction
-   *  along it): a box or circle taller than z, or a rise of ground between the ends. */
-  raycast(x0: number, y0: number, x1: number, y1: number, z = 1.2): RayHit | null {
+   *  along it): a box or circle taller than z, or a rise of ground between the ends. A shut door
+   *  stops it (sight, bullets) unless `doors` is false (a probe for a way through). */
+  raycast(x0: number, y0: number, x1: number, y1: number, z = 1.2, doors = true): RayHit | null {
+    this.withDoors = doors;
     const hit = this.raycastFlat(x0, y0, x1, y1, z);
+    this.withDoors = false;
     const g = terrainHit(this.terrain, x0, y0, x1, y1, z, hit ? hit.t : 1);
     if (g === null) return hit;
     const len = Math.hypot(x1 - x0, y1 - y0) || 1;

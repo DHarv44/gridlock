@@ -324,6 +324,9 @@ export type S2C =
   | { t: 'voicemail'; from: string; parts: [string, string, number][] }
   /** Vault doors standing open (interior indexes; world/interiors.ts). */
   | { t: 'gates'; open: number[] }
+  /** Doors standing open (world/doors.ts id * 2, + 1 when swung toward +n): the whole list, sent when
+   *  any door opens or shuts, and on joining. */
+  | { t: 'doors'; open: number[] }
   /** Street props knocked flat (world/breakables.ts index, and the way it fell in centiradians);
    *  the whole list, sent when it changes and on joining. */
   | { t: 'props'; down: [number, number][] }

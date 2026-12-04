@@ -21,7 +21,7 @@ function beside(w: World, x: number, y: number): { x: number; y: number } {
   at = { x, y: y + BESIDE };
   for (let k = 0; k < 8; k++) {
     const a = (k / 8) * Math.PI * 2, px = x + Math.cos(a) * BESIDE, py = y + Math.sin(a) * BESIDE;
-    if (w.map.isWater(px, py) || w.statics.resolveCircle({ x: px, y: py }, 0.6) || w.statics.raycast(x, y, px, py)) continue;
+    if (w.map.isWater(px, py) || w.statics.resolveCircle({ x: px, y: py }, 0.6) || w.statics.raycast(x, y, px, py, 1.2, false)) continue;
     at = { x: px, y: py };
     break;
   }

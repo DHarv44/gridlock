@@ -10,6 +10,7 @@ import { handbrakeTurns } from './kinds';
 import { type Wear, wearPull, wearSpec } from './wear';
 export { type Wear, wearOf } from './wear';
 import { holdOnRoof, ROOF_MIN } from './roofWalk';
+import { crossLanding } from '../world/stairs';
 
 export const DT = 1 / 30;
 export const PED_RADIUS = 0.35;
@@ -71,7 +72,8 @@ export function rollingYawRate(spec: VehicleSpec, speed: number): number {
 }
 
 /** On-foot movement. Returns true if the ped bumped into static geometry. */
-export function stepFoot(b: Body, c: Controls, speed: number, dt: number, world: StaticWorld): boolean {
+/** `key`: may open locked doors (everyone but players: world/doors.ts). */
+export function stepFoot(b: Body, c: Controls, speed: number, dt: number, world: StaticWorld, key = true): boolean {
   let mx = c.mx, my = c.my;
   const m = Math.hypot(mx, my);
   if (m > 1) { mx /= m; my /= m; }
@@ -80,10 +82,14 @@ export function stepFoot(b: Body, c: Controls, speed: number, dt: number, world:
   // GTA2-style: full speed the instant a key is down, dead stop when released.
   b.vx = mx * speed;
   b.vy = my * speed;
+  // A door you're walking into swings open ahead of you (world/doorState.ts).
+  if (b.alt <= ROOF_MIN) world.doors.ahead(b, PED_RADIUS, key);
   const px = b.x, py = b.y;
   if (b.alt > ROOF_MIN) { b.x += b.vx * dt; b.y += b.vy * dt; } // up on a roof: no ground under you
   else moveOnGround(b, dt, world);
-  const hit = world.resolveCircle(b, PED_RADIUS, b.alt);
+  const hit = world.resolveCircle(b, PED_RADIUS, b.alt, true);
+  // Round the turn of a stairwell's half-landing, onto the next floor's flight (world/stairs.ts).
+  if (b.alt <= ROOF_MIN) crossLanding(world.stairs, b, px, py);
   holdOnRoof(b, px, py, world);
   if (hit) {
     const vn = b.vx * hit.nx + b.vy * hit.ny;

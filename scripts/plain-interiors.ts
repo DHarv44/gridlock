@@ -49,7 +49,13 @@ for (const i of generic) {
   const step = { x: gap.x - fx * 1.5, y: gap.y - fy * 1.5 };
   assert(!w.statics.resolveCircle({ ...gap }, PED_RADIUS), `door of lot ${lot.id} blocked`);
   assert(!w.statics.resolveCircle({ ...step }, PED_RADIUS), `just inside lot ${lot.id} blocked`);
+  // A shut street door hides the room (world/doors.ts); opened, you see in.
+  let door = -1;
+  w.statics.doors.near(gap.x, gap.y, 1.2, (d) => { if (d.street && d.k === w.city.interiors.indexOf(i)) door = d.id; });
+  assert(door >= 0, `lot ${lot.id} has a street door`);
+  w.statics.doors.open(door, 1);
   assert(!w.statics.raycast(i.place.x, i.place.y, step.x, step.y, 1.4), `can't see into lot ${lot.id}`);
+  w.statics.doors.shut(door);
   assert.equal(roomAt(w, step.x, step.y), i, `lot ${lot.id}: a step in is in its room`);
   assert.equal(roomAt(w, i.place.x, i.place.y), undefined, `lot ${lot.id}: the doorstep is outside`);
   assert(i.props.length > 0 && i.walls.length >= 4, `lot ${lot.id} is furnished`);

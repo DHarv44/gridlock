@@ -90,7 +90,8 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
   p.aim = aim;
   p.aimHeld = (btn & BTN.aim) !== 0;
   p.trigger = (btn & BTN.fire) !== 0;
-  if (btn & BTN.enter) toggleVehicle(w, pl, p);
+  // The action key: a door in front of you on foot (systems/doorways.ts), else in or out of a car.
+  if (btn & BTN.enter && (p.vehicle || !w.useDoor(p))) toggleVehicle(w, pl, p);
   if (p.vehicle) p.sitAt = undefined;
   const v = p.vehicle ? w.vehicles.get(p.vehicle) : undefined;
   if (btn & (BTN.next | BTN.prev)) {

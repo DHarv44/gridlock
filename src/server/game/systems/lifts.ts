@@ -59,7 +59,7 @@ export function toRoof(w: World, pl: Player, k: number): string | null {
   const here = liftOn(i, floorOf(p.body.x));
   if (!here || dist(p.body.x, p.body.y, here.x, here.y) > 2.5) return 'Stand at the lift.';
   const door = roofDoor(w, k);
-  if (door) { moveTo(p, door.step, door.h); return null; }
+  if (door) { swingRoofDoor(w, k); moveTo(p, door.step, door.h); return null; }
   return boardRoofHeli(w, p, i);
 }
 
@@ -72,7 +72,7 @@ function inAtRoofDoor(w: World, p: Ped): void {
   if (!door || Math.abs(p.body.alt - door.h) > 1 || dist(p.body.x, p.body.y, door.door.x, door.door.y) > 0.75) return;
   if (p.ctl.mx * door.out.x + p.ctl.my * door.out.y > -0.3) return; // walking in, not along the wall
   const i = w.city.interiors[k], top = stairwellOn(i, i.floors.length);
-  if (top) moveTo(p, top.landing);
+  if (top) { swingRoofDoor(w, k); moveTo(p, top.landing); }
 }
 
 /** Into the helicopter set down on interior i's roof, if there is one free. */
@@ -95,26 +95,25 @@ function boardRoofHeli(w: World, p: Ped, i: Interior): string | null {
 /** When a player last heard the roof door was shut (so walking into it doesn't spam them). */
 const roofNag = new WeakMap<Player, number>();
 
-/** A player on foot at the top of a flight goes up to the next floor's landing (or out of the roof
- *  door onto the roof; with no door up there, into a helicopter waiting on it); at the bottom, down
- *  to the floor below's (world/stairs.ts). On a roof, in through its door. */
+/** A player on foot at the top of the top floor's flight goes out of the roof door onto the roof
+ *  (with no door up there, into a helicopter waiting on it). Between floors the stairs are walked
+ *  (world/stairs.ts crossLanding, in the foot step). On a roof, in through its door. */
 export function climbStairs(w: World, pl: Player, p: Ped): void {
   if (p.dead || p.vehicle) return;
   if (p.body.alt > ROOF_MIN) { inAtRoofDoor(w, p); return; }
   const hit = w.stairs.at(p.body.x, p.body.y);
-  if (!hit) return;
-  const way = StairIndex.way(hit.s, p.body.x, p.body.y);
-  if (!way) return;
+  if (!hit?.s.roof || StairIndex.way(hit.s, p.body.x, p.body.y) <= 0) return;
   const i = w.city.interiors[hit.k];
-  const door = way > 0 && hit.s.roof ? roofDoor(w, hit.k) : undefined;
-  if (door) { moveTo(p, door.step, door.h); return; }
-  if (way > 0 && hit.s.roof) {
-    const err = boardRoofHeli(w, p, i);
-    if (err && w.time - (roofNag.get(pl) ?? -99) > 4) { roofNag.set(pl, w.time); w.notify('info', 'The roof door is locked.', pl); }
-    return;
-  }
-  const there = stairwellOn(i, hit.s.f + way);
-  if (there) moveTo(p, there.landing);
+  const door = roofDoor(w, hit.k);
+  if (door) { swingRoofDoor(w, hit.k); moveTo(p, door.step, door.h); return; }
+  const err = boardRoofHeli(w, p, i);
+  if (err && w.time - (roofNag.get(pl) ?? -99) > 4) { roofNag.set(pl, w.time); w.notify('info', 'The roof door is locked.', pl); }
+}
+
+/** Interior k's roof door swings open as someone goes through it (world/doors.ts). */
+function swingRoofDoor(w: World, k: number): void {
+  const d = w.statics.doors.list.find((x) => x.roof && x.k === k);
+  if (d) w.statics.doors.open(d.id, 1);
 }
 
 /** AI heading for a point: where to walk now when the way isn't straight. On the same floor, through
