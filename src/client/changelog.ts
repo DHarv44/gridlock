@@ -5,6 +5,31 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 279, date: '2026-12-04', title: 'A new city never costs you what you bought', items: [
+    'When an update lays the city out anew, every place you\'d bought (a business, a home, a firm, the zoo, a ranch) is refunded what you paid into your bank, with the cash in its safe or till.',
+    'Bought things you kept at your places, in your cars\' trunks or set down in your rooms wait for you in a safe deposit box: open it at any bank.',
+    'You\'re told what was refunded and held the next time you join.',
+  ] },
+  { id: 278, date: '2026-12-04', title: 'The zoo looks how you run it', items: [
+    'Whatever the zoo\'s owner does to a pen now shows in the world for everyone: a new floor, a pool dug, a shelter put up, a glass front.',
+    'Each pen\'s sign names what\'s in it now, and reads "Coming soon" while it\'s empty.',
+  ] },
+  { id: 277, date: '2026-12-04', title: 'Horse country: ranch hands and the glue works', items: [
+    'The two ranches now have names of their own: Silver Spur and Cottonwood Creek. They\'re worked by ranch hands, a stable hand and a vet, all people from town who come in for their shifts and go home after. Nobody\'s about at night.',
+    'You can buy a ranch. A cut of every horse it sells goes in its till, along with its takings by the hour, and its staff are paid out of the till at midnight.',
+    'Harlan Bros. Rendering has opened near the industrial edge: an old brick works with two smoking stacks, a weighbridge at the gate, a loading dock and a fenced pasture of horses.',
+    'Ride a horse up to the weighbridge hut and they\'ll take it off you for glue. They pay more for one that isn\'t yours, and they ask no questions. Sell your own and it\'s gone for good.',
+  ] },
+  { id: 276, date: '2026-12-04', title: 'Changing shifts behind a narrow counter', items: [
+    'Where the aisle behind a counter is only one person wide (a diner\'s long counter), the next shift\'s clerk now waits out in the shop and comes round once the one going off has come out. They used to meet head-on behind the counter and both stand there for good, leaving it unserved.',
+    'People find their way through tight gaps, like the end of a counter against a wall, instead of stopping short of them.',
+    'Inspecting someone with two jobs shows the one they\'re at now, and the other on its own line, each with its own place and hours.',
+  ] },
+  { id: 275, date: '2026-12-04', title: 'Vet\'s offices', items: [
+    'Three vet\'s offices have opened round town, each with a waiting room, a front desk and a consulting room.',
+    'A vet and a vet nurse work the consulting room and a receptionist the front desk. They\'re all people from the town, on their shifts, and the zoo\'s vet is one of them too.',
+    'You can buy one like any business. Its takings come in by the hour, and you pay its staff at the night pickup.',
+  ] },
   { id: 274, date: '2026-12-04', title: 'Herring Quay: the boats (in progress)', items: [
     'Trawlers and lobster boats now lie at Herring Quay\'s piers: the trawlers with their wheelhouse, net drum and yellow stern gantry, the lobster boats with pots stacked on the back deck.',
     'Pallets of fish boxes and stacks of lobster pots line the wharf between the piers.',

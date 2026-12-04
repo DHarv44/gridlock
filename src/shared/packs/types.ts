@@ -511,7 +511,7 @@ export interface DistrictSpec {
 }
 
 export type ServiceVerb = 'gunshop' | 'dealer' | 'respray' | 'mechanic' | 'chopshop' | 'hospital' | 'police'
-  | 'fire' | 'military' | 'helipad' | 'bank' | 'gas' | 'casino' | 'depot' | 'pawnshop' | 'zoo' | 'jail' | 'ranch';
+  | 'fire' | 'military' | 'helipad' | 'bank' | 'gas' | 'casino' | 'depot' | 'pawnshop' | 'zoo' | 'jail' | 'ranch' | 'knacker';
 
 /** A game a table runs (shared/games): poker (hold'em, five-card draw and stud) against other
  *  players, or a house game against the bank. */
@@ -591,6 +591,8 @@ export interface ServiceSpec {
   clerk?: string;
   id: string;
   name: string;
+  /** Its places' own names, one each in turn (default `name` for all), before the district's. */
+  names?: string[];
   verb: ServiceVerb;
   zones: string[];
   count: number;
@@ -599,12 +601,26 @@ export interface ServiceSpec {
   stock?: string[];             // weapon ids (gunshop) or vehicle ids (dealer)
   spawns?: { vehicle: string; count: number }[];
   guards?: { archetype: string; count: number }[];
+  /** Who works there, by trade (packs PROFESSIONS ids): `count` posts of each, held by residents
+   *  hired from the census on the profession's shifts, in its clothes and called by its title
+   *  (server serviceRoster.ts). Off shift, nobody's at the post. */
+  staff?: { profession: string; count: number }[];
+  /** A player can buy it at its counter (server game/ownedServices.ts): `price`; `income` a game
+   *  hour while anyone's on shift; `cut` of what it sells into its till. Its `staff` are paid
+   *  (RULES.wages by their profession's means) at midnight, from the till and then the owner. */
+  owned?: { price: number; income: number; cut: number };
   price?: number;               // respray cost
   /** Placed after everything else with its own random stream (world/placegen.ts buildLate), so a
    *  service added to a pack moves nothing already placed. */
   late?: boolean;
   /** Only on the edge of town: the outer part of the map (world/placegen.ts). */
   outskirts?: boolean;
+  /** As near as it can be to this zone (a zone id): a glue works by the industrial district. */
+  near?: string;
+  /** It buys animals for what's in them (verb `knacker`): ride one up to its gate and sell it for
+   *  `value` of its price (by its condition), `stolen` times that for one that isn't yours, with one
+   *  of its `lines` said as you're paid. */
+  knacker?: { value: number; stolen: number; lines: string[] };
   atm?: boolean;               // an ATM on the wall beside the door
   interior?: InteriorLayout;    // walk in: the ground floor is laid out like this (world/interiors.ts)
   shelves?: ShelfGoods;         // what its shelves hold (default: the layout's)

@@ -304,6 +304,7 @@ try {
   Object.assign(old, {
     owners: [...old.owners, [9001, owner, 12345, 'The Test Diner'], [9002, owner]],
     safes: [...(old.safes ?? []), [9001, 500]],
+    owned: [...(old.owned ?? []), { place: 9003, owner, till: 300, wages: 0, takings: 0 }],
     stashes: [...(old.stashes ?? []), [`${owner}|p9001`, saveGrid(shelf)]],
     placed: [...(old.placed ?? []), [ITEMS[placeable].id, 0, 1, 1, 0, owner, 1, -1], [ITEMS[placeable].id, 0, 2, 2, 0, owner, 0, -1]],
     profiles: { ...old.profiles, [owner]: { cash: 100, bank: 1000, garage: [], owned: [9001, 9002], felonies: {}, deaths: 0 } },
@@ -321,9 +322,9 @@ try {
   bumped.leave(guest);
   // Their places refunded into the bank on joining (the old save's price, else the dearest of its
   // kind; the safe's cash; the home at what they paid), and told so.
-  const dearest = Math.max(0, ...PROPERTIES.map((p) => p.price ?? 0));
+  const dearest = Math.max(0, ...PROPERTIES.map((p) => p.price ?? 0)), ranch = Math.max(0, ...SERVICES.map((s) => s.owned?.price ?? 0));
   const heir = bumped.join('Reset', conn('r')) as Player;
-  assert.equal(heir.bank, 1000 + 12345 + 500 + dearest + 40000, 'their places, their safe and their home refunded into the bank');
+  assert.equal(heir.bank, 1000 + 12345 + 500 + dearest + 40000 + ranch + 300, 'their places, their safe, their home and their ranch (and its till) refunded into the bank');
   assert(JSON.stringify(inbox.get('r')).includes('The Test Diner was refunded $12,345, and its safe'), 'and they\'re told what was refunded');
   assert(!profilesOf(bumped)[owner]?.notes, 'once');
   // The bought things they kept there and set down: in a safe deposit box at any bank; found ones gone.

@@ -77,12 +77,26 @@ export const PROFESSIONS: ProfessionSpec[] = [
   { id: 'dispatcher', title: 'Dispatcher', arch: 'business', means: 1, at: ['verb:depot', 'verb:police', 'verb:fire'], weight: 1, shifts: CLOCK },
   { id: 'records_clerk', title: 'Records clerk', arch: 'business', means: 1, at: ['verb:police', 'verb:fire', 'verb:military'], weight: 1, shifts: DAY },
   { id: 'contractor', title: 'Base contractor', arch: 'worker', means: 1, at: ['verb:military', 'zone:base'], weight: 1, shifts: [6, 7] },
+  // The vet's offices: a vet and a vet nurse in the consulting room (interiorPlans.ts `vet`, hired
+  // post by post), the receptionist on the front desk (counter), paid by the owner. The zoo takes
+  // its vet on as one too.
+  { id: 'vet', title: 'Vet', arch: 'vet', means: 3, at: ['property:vet_office'], weight: 1, shifts: [8] },
+  { id: 'vet_nurse', title: 'Vet nurse', arch: 'vet_nurse', means: 2, at: ['property:vet_office'], weight: 1, shifts: [8] },
+  { id: 'vet_receptionist', title: 'Vet receptionist', arch: 'vet_reception', means: 1, at: ['property:vet_office'], weight: 1, shifts: [9], counter: true },
   // Taken on by a place itself, post by post (no `at`: never handed out with the census's job
-  // slots). The zoo's staff (server game/zoo/zooCrew.ts); a vet's also on call.
+  // slots). The zoo's staff (server game/zoo/zooCrew.ts).
   { id: 'zookeeper', title: 'Zookeeper', arch: 'zookeeper', means: 1, shifts: [7, 9] },
-  { id: 'vet', title: 'Vet', arch: 'vet', means: 3, shifts: [8] },
   { id: 'zoo_guard', title: 'Zoo security', arch: 'guard', means: 1, shifts: CLOCK },
   { id: 'ticket_seller', title: 'Ticket seller', arch: 'ticket_seller', means: 1, shifts: [9] },
+  // The ranches (ranches.ts `staff`, and a vet): hands work the horses dawn to late afternoon;
+  // stable hands muck out and feed, an early and a late shift. Nobody's about at night.
+  { id: 'ranch_hand', title: 'Ranch hand', arch: 'ranch_hand', means: 1, shifts: [6], hours: 10, cars: [{ id: 'pickup', weight: 1 }] },
+  { id: 'stable_hand', title: 'Stable hand', arch: 'stable_hand', means: 0, shifts: [5, 13] },
+  // The glue works (glueWorks.ts `staff`): the clerk in the weighbridge hut who buys what's brought
+  // in, the rendering hands in rubber aprons, the foreman. Two shifts; nobody's there at night.
+  { id: 'gate_clerk', title: 'Weighbridge clerk', arch: 'works_clerk', means: 1, shifts: [8, 16] },
+  { id: 'renderer', title: 'Rendering hand', arch: 'renderer', means: 0, shifts: [6, 14] },
+  { id: 'works_foreman', title: 'Works foreman', arch: 'worker', means: 2, shifts: [7], hours: 10, cars: [{ id: 'pickup', weight: 1 }] },
   // No job.
   { id: 'retired', title: 'Retired', arch: 'elder', means: 1, life: 'retired' },
   { id: 'unemployed', title: 'Out of work', arch: 'civilian', means: 0, life: 'unemployed' },

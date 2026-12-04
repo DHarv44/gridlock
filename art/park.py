@@ -1,6 +1,7 @@
 """Park furniture (render/parkView.ts stands these where world/parkLayout.ts puts them) and, from
 zoo_pieces.py, the zoo's railings, pen barriers, gate, buildings and pen dressing, and from
-ranch_pieces.py / ranch_buildings.py a horse ranch's fences, buildings and paddock pieces: one set, `park`.
+ranch_pieces.py / ranch_buildings.py a horse ranch's fences, buildings and paddock pieces, and from
+glue_works.py the rendering works and its yard: one set, `park`.
 
 Each stands on the origin, Z up, its front toward +X. A bench's origin is the middle of its seat
 (world/seats.ts sits two people either side of it, facing +X): seat 0.45 m up and 0.45 m deep,
@@ -8,6 +9,7 @@ the back raked behind it. The fountain basin is built 4 m in radius and scaled t
 centrepiece stands in it at its own size. A lamp's lantern glass is material `st_lens` (role `lamp`)."""
 import math
 
+import glue_works
 import kit
 import materials as M
 import ranch_buildings
@@ -129,7 +131,7 @@ def planter(col):
 
 MODELS = {"bench": bench, "park_lamp": park_lamp, "park_bin": park_bin, "fountain_basin": fountain_basin,
           "fountain_tier": fountain_tier, "planter": planter, **zoo_pieces.MODELS, **zoo_buildings.MODELS,
-          **ranch_pieces.MODELS, **ranch_buildings.MODELS}
+          **ranch_pieces.MODELS, **ranch_buildings.MODELS, **glue_works.MODELS}
 
 
 def build(mid, col):
