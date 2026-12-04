@@ -11,6 +11,17 @@ export const CHANGELOG: ChangeEntry[] = [
     'Your character stands beside every menu, not just the first, and every menu has a Back row you can pick with a controller.',
     'Long names in the menus wrap instead of being cut off, on a phone and in small windows too. The update card on the title screen shows whole lines.',
   ] },
+  { id: 327, date: '2026-12-04', title: 'Talk to anyone', items: [
+    'Walk up to anyone on foot, face them and talk: they stop and answer you.',
+    'A small card beside them shows who they are, what they do, how they feel about you and whether they\'re working, off work, out of work or homeless.',
+    'How they greet you depends on how they feel about you. If you\'re wanted or have a gun out, they back off and run.',
+    'People remember you: after one chat they know you, and someone you scared stays wary of you.',
+    'Staff at a desk or post face you until the chat is over, and you can talk to someone standing in an open doorway.',
+    'Two jobs read as one title, like "Baker and security guard".',
+  ] },
+  { id: 326, date: '2026-12-04', title: 'Faster down in the streets', items: [
+    'On foot and driving, the game skips the small things far down the street you couldn\'t make out anyway, like bollards, vents and bushes, so the frame rate is higher. Buildings, roofs and the skyline look the same as before.',
+  ] },
   { id: 325, date: '2026-12-04', title: 'Warehouses look lived in', items: [
     'Bigger warehouses have an office at one end of the front: a glass door under a small canopy and a row of windows, and an upstairs office on the tall ones. A few stay lit at night.',
     'Downspouts run down the walls from the roof to a splash block, and the side walls have exhaust fans up high and air louvers down low.',
@@ -56,8 +67,11 @@ export const CHANGELOG: ChangeEntry[] = [
   ] },
   { id: 315, date: '2026-12-04', title: 'Homes for rent on Sellow', items: [
     'Sellow now lists homes for rent as well as for sale. Rent one and the first day comes out of your bank. You start there and keep your stash there, but it isn\'t yours to sell.',
-    'Rent is due each midnight from your bank. Fall behind and you get a text; three days behind and you\'re evicted.',
+    'Rent comes out of your bank once a day, only on days you\'re in town, so you won\'t come back from a break to find you\'ve been evicted. Fall behind and you get a text; three days behind and you\'re evicted.',
+    'Stay away from the game for two weeks and your lease ends.',
+    'Move out, get evicted, lose your lease, or sell a home or business, and you keep what was there: everything in its stash and everything you set down in its rooms goes into your safe deposit box, which you can open at any bank.',
     'Rent your own home out to another player at your own rent a day, and the rent goes to your bank.',
+    'If something happens to your place while you\'re away, like a tenant moving out, you get the text when you\'re next in town.',
   ] },
   { id: 314, date: '2026-12-04', title: 'Market days on the squares', items: [
     'Founders Square holds a market on Wednesday and Saturday mornings, from 7 a.m. to 2 p.m. Lantern Square has a farmers\' market on Sunday mornings.',

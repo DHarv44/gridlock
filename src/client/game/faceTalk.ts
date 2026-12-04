@@ -1,6 +1,7 @@
-// Talking to people face to face (server: systems/faceTalk.ts): on foot, the nearest person who has
-// something to say (their archetype's `talker`), when they're nearer than any vehicle, is who E
-// talks to. Their bubbles are drawn over them (hud/talk.ts).
+// Talking to people face to face (server: systems/faceTalk.ts, systems/meet.ts): on foot, the
+// nearest person you're close to and facing, when they're nearer than any vehicle, is who E talks
+// to: anyone at all, though at a shut door you're facing only someone with lines of their own (their
+// archetype's `talker`). Their bubbles are drawn over them (hud/talk.ts), their card too (hud/meetCard.ts).
 import { CALLERS, CALLS, FACTIONS, PEDS } from '../../shared/packs';
 import { EK, PF } from '../../shared/protocol';
 import type { Talk } from '../hud/talk';
@@ -10,6 +11,8 @@ import type { EntityStore, ViewEntity } from '../net/entities';
 const REACH = 2.6;
 /** A little inside how far a bundle of bills is thrown (server systems/makeItRain.ts). */
 const RAIN_REACH = 4.6;
+/** Facing someone: within about 65° of straight at them (the cosine). */
+const FACING = 0.42;
 
 const talkerOf = (e: ViewEntity): string | undefined => {
   const t = PEDS[e.data[2]]?.talker;
@@ -36,10 +39,11 @@ export class FaceTalk {
 
   /** Every HUD tick: who's near enough to talk to (or, a dancer, to make it rain on). Returns the
    *  prompt, or null. `h`: your head. */
-  find(own: { pid: number; vid: number; x: number; y: number }, h: number): string | null {
+  find(own: { pid: number; vid: number; x: number; y: number }, h: number, facing: number, door: boolean): string | null {
     this.h = h;
     this.target = null;
     if (own.vid) return null;
+    const fx = Math.cos(facing), fy = Math.sin(facing);
     let best: ViewEntity | null = null, bd = RAIN_REACH, car = Infinity;
     for (const e of this.store.all.values()) {
       const d = Math.hypot(e.x - own.x, e.y - own.y);
@@ -48,7 +52,12 @@ export class FaceTalk {
       const arch = PEDS[e.data[2]];
       // A robot on its side you can help up; anyone else down, not.
       if (e.data[6] & (PF.dead | PF.player | (arch?.rover ? 0 : PF.down))) continue;
-      if (arch?.rain || ((talkerOf(e) || arch?.serves || arch?.rover) && d < REACH)) { best = e; bd = d; }
+      if (arch?.rain) { best = e; bd = d; continue; }
+      // Anyone else you talk to close up and facing them (right on top of them, whichever way);
+      // at a door you're facing, the door comes first unless they've something to say.
+      if (d >= REACH || (d > 0.9 && ((e.x - own.x) * fx + (e.y - own.y) * fy) / d < FACING)) continue;
+      if (door && !talkerOf(e) && !arch?.serves && !arch?.rover) continue;
+      best = e; bd = d;
     }
     if (!best || car < bd) return null;
     this.target = best;
@@ -57,7 +66,8 @@ export class FaceTalk {
     if (PEDS[best.data[2]]?.serves) return `Talk · ${PEDS[best.data[2]].name}`;
     if (PEDS[best.data[2]]?.rover) return `${best.data[6] & PF.down ? 'Help' : 'Talk'} · ${best.npcName ?? PEDS[best.data[2]].name}`;
     const who = CALLERS.find((c) => c.id === talkerOf(best));
-    return who ? `Talk · ${who.name}` : 'Talk';
+    const name = who?.name ?? best.npcName?.split(' · ')[0];
+    return name ? `Talk · ${name}` : 'Talk';
   }
 
   /** E pressed: the ped to talk to, if there is one. */

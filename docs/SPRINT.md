@@ -36,16 +36,17 @@ The tester, QA/QC and the performance agent check that build, and it goes to mai
 | Splash screen load time (feature/perf-splash) | Goal | Worker A | Done #324 |
 | Tire fix tidy-up (art/tire-tidy) | Leak fix in the tire work | Artist | Done (no changelog) |
 | Game guide (docs/GAME-GUIDE.md) | Team needs it | Integrator | Done |
-| Rent must-fixes; lease ends after 14 real days away (feature/rent-fixes) | QA must-fix; can lose players' things; milestone gate | Worker B | Line endings fixed (32bae756); MERGE sent to the integrator |
-| Homeless camps, slices 1–3 (feature/camps-look) | Goal | Worker B | Tester PASS on dc69c94; short check of 9ea8738 (/evict, /layoff, no car) next. Art review: layout and light pass; Worker B redoing the lying pose (face down, not curled on the side) and mattress sleepers |
-| Talk to anyone, slice 1 (feature/talk-to-anyone) | Goal | Worker A | QA confirmed the tester's 6 fixes; QA CHANGES: the talk prompt hard-codes E (must-fix) + 3 small. Worker A after front-menus; the tester after camps |
-| Front-menu once-over (feature/front-menus) | The user's ask; labels cut off and Back broken on the pad | Worker A | Tester PASS (3 polish added); QA CHANGES (4 must-fix: the menu figure comes back on resize, invite row first, server checks mode, news card cuts sentences; 11 small); fixes after Talk S1 |
-| Splash follow-ups: no hang if the game chunk is gone after a deploy (feature/splash-followups) | Bug the splash work exposes on every deploy | Worker A | To do |
+| Rent must-fixes; lease ends after 14 real days away (feature/rent-fixes) | QA must-fix; can lose players' things; milestone gate | Worker B | Done: merged into #315 (c51d9027) |
+| Homeless camps, slices 1–3 (feature/camps-look) | Goal | Worker B | Tester PASS on 9ea8738. QA CHANGES: walk-home flip-flop, Bayhaven text in engine code, + 4 small; Pose: tester PASS and ART OK. Art review: layout and light pass; Worker B redoing the lying pose (face down, not curled on the side) and mattress sleepers |
+| Talk to anyone, slice 1 (feature/talk-to-anyone) | Goal | Worker A | Done #327 (PROTOCOL 47; camps-look renumbers at merge) |
+| Front-menu once-over (feature/front-menus) | The user's ask; labels cut off and Back broken on the pad | Worker A | QA: the 4 must-fixes pass; 1 new must-fix (title menu rows hidden at 1280×800 and 1366×768) + accents dropped from names; then a last re-check |
+| Splash follow-ups: no hang if the game chunk is gone after a deploy (feature/splash-followups) | Bug the splash work exposes on every deploy | Worker A | QA PASS; 2 bugs the branch caused (endless reload with blocked storage, player left in the room) back to Worker A, then the tester |
 | Swiftbox and compass must-fixes (feature/fixes-compass-orders) | QA must-fixes in today's features | Worker A | To do |
 | Offline seller keeps a sold property in their save? (feature/offline-sale-owned) | Possible progress bug | Worker B | Done: not a bug (rebuilt from econ.owners on join) |
-| Perf fix 1: saves off the game tick (perf/saves-off-tick) | The hourly stutter every player feels | Worker B | QA CHANGES: room.ts line endings, Railway shutdown window, a save can mix moments (could hand back a rent payment), + 2 small. Tester and perf continue |
-| Perf fix 4: street props tiled, lighter models (perf/street-props) | Frame rate | Artist | Signal heads culled with their poles, back to 7 meshes (47b7541): objects 12.4 K, chase at the temporary draw limit. Merges right after draw-distance; perf agent verifies both together. The night signal glow is a backlog idea |
-| Perf fix 2: eye-level draw distance (perf/draw-distance) | Frame rate, the biggest single gain; takes back #325's cost | Artist | QA PASS; artist fixing the raised-camera ring (3 small items); perf agent verifying with street props |
+| Controller fires while the game isn't focused (fixes/pad-focus) | A pad used in another app fired the player's gun: lost ammo, unreliable tests | Worker A | To do, after the front-menu fixes |
+| Perf fix 1: saves off the game tick (perf/saves-off-tick) | The hourly stutter every player feels | Worker B | Tester PASS (nothing lost on quit, Ctrl+C, double Ctrl+C or kill; no hitch on the hour). QA CHANGES: line endings, Railway shutdown window, a save can mix moments, + 2 small. Worker B after camps |
+| Perf fix 4: street props tiled, lighter models (perf/street-props) | Frame rate | Artist | Reworked (7d1f3cd): one BatchedMesh per tile, draws at or below staging, objects 12.3 K. Perf A/B (first in its queue), then a short QA look. The night signal glow is a backlog idea |
+| Perf fix 2: eye-level draw distance (perf/draw-distance) | Frame rate, the biggest single gain; takes back #325's cost | Artist | Done #326 (eye-level draws −38–40%, CPU about −7 ms) |
 | Perf guard checks (perf/tools) | Needed for the release-candidate pass | Performance | Done; front-load.ts port and temp-folder fix in progress |
 | Changelog fixes for rc-1: main's ids restored, wording fixed, no key names (chore/changelog-rc1) | QA must-fix; What's new breaks for main players | Integrator | Done; the rent lines fold into #315 when rent-fixes merges |
 | Release-candidate pass on rc-1 (the tester also watches for pop-in while driving fast) | Milestone 1 | Tester, QA/QC, Performance | To do, once rent and camp fixes land |
@@ -66,6 +67,8 @@ is planned, except to finish a step already in progress.
 - **Perf fixes 3 and 7** (hidden groups and door leaves; shaders compiled while joining) and
   **load-time fix L1** (compressed files).
 - **Talk to anyone, slice 2.**
+- **Reset a character's progress** (the user's ask; the user chose sprint 2): start over and keep
+  the name and look. Needs a short design first: what goes, and owned places in others' games.
 
 ## Impediments
 
@@ -85,6 +88,19 @@ is planned, except to finish a step already in progress.
   line-ending rule in the backlog, done when no branches are open.
 - **Binary conflicts.** Two art branches rebuilding the same .glb conflict. The second rebuilds the
   file on top of the first, never by picking one side.
+
+## Decided for sprint 2 (from the sprint 1 discussion)
+
+- Sprint 2 doesn't start until the coordinator and the user have talked it through, after sprint 1
+  closes (the user's decision).
+
+- QA/QC's nice-to-haves go to the backlog by default; only must-fixes and bugs the branch itself
+  caused go back to the branch (the user's decision).
+- Items go to main as soon as the tester and QA/QC have cleared them on staging, without waiting
+  for the end of the sprint (the user's decision). Steps in docs/TEAM.md.
+- Smaller sprints, a written "done" checklist per item, QA's code read before the tester plays,
+  a builder's checklist before READY, one slice per branch, load balanced across builders, and one
+  consolidated order per agent (the coordinator's proposals).
 
 ## Retro notes (sprint 0, the nine-session day)
 

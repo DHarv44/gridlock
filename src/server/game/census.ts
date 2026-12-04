@@ -39,8 +39,10 @@ export interface Household {
   paid?: number;
   /** Up for rent (rentals.ts), a day's rent: by its player owner, or by the market when it has none. */
   let?: { rent: number; since: number };
-  /** A player renting it (their profile key): the day's rent, and rent due and not yet paid. */
-  tenant?: { key: string; rent: number; owed: number };
+  /** A player renting it (their profile key): the day's rent, rent due and not yet paid, and the last
+   *  game day they were in town (and paid for: rentals.ts), and the real time (ms) they were last in
+   *  town (how long they've been away: rentals.ts). */
+  tenant?: { key: string; rent: number; owed: number; in?: number; seen?: number };
 }
 
 /** A member's place in their household. */
@@ -71,6 +73,8 @@ export interface Resident {
   outings?: import('./outings').Outing[] | null;
   /** How they feel about each player (room profile key): -100 hate .. 100 (feelings.ts). */
   feelings?: Record<string, number>;
+  /** Players (room profile keys) who've talked with them (systems/meet.ts): not strangers now. */
+  met?: string[];
   /** Dollars each player (room profile key) has spent on them at work: a dancer's tips and dances
    *  (systems/dancerNumbers.ts). */
   spent?: Record<string, number>;
@@ -88,7 +92,7 @@ export interface Resident {
 export interface Job { lot: number; start: number; duration: number; role?: 'clerk' | 'service'; post?: string; title?: string; travelMinutes?: number; firm?: number }
 
 /** Whether `minutes` (time of day) falls in a job's shift, or (`trip`) the trip there just before it. */
-const onShift = (job: Job, minutes: number, trip = true) => {
+export const onShift = (job: Job, minutes: number, trip = true) => {
   const lead = trip ? job.travelMinutes ?? 0 : 0;
   return (minutes - job.start + lead + 1440) % 1440 < job.duration + lead;
 };

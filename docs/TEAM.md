@@ -16,6 +16,28 @@ docs/PLAYTEST.md (how to play and test the game) and docs/ART.md (the art style 
 | **Performance** | Owns speed: measures (docs/PERF-BASELINE.md, with repeatable methods), diagnoses, sets budgets and guards them with cheap checks, builds dev-only perf tools, verifies fixes before and after, and reviews the performance side of other work. Findings go to the coordinator, who decides who fixes them and when | Fixes game code or art itself |
 | **Integrator** | The only one who merges into staging (and into main, when the coordinator calls a milestone); numbers the changelog; cleans up branches. Also the team's lore and game expert: anyone can ask it about the story, cast, places, systems, where code lives and past decisions, and it keeps docs/GAME-GUIDE.md current | Builds features; does performance work |
 
+## Change sizes
+
+Every change goes through the process its size needs, no more (the user's rule: a small change
+should take minutes, not hours). The coordinator sets the size when it assigns the work; a builder
+who finds a change bigger or riskier than its size says so before going on.
+
+- **Small:** text, wording, layout, CSS, a menu row, a few lines in one place, no server or save
+  change. The builder makes it against its running dev server (Vite reloads in a second), runs tsc,
+  takes one look, checks line endings and reports READY with the commit. The coordinator sends
+  MERGE straight away. QA/QC and the tester see it in the next staging check, not as separate
+  steps. No production build, no measurement runs, no extra scripts.
+- **Medium:** a normal feature or fix. The steps below, but QA/QC reads the code while the tester
+  plays (in parallel, not one after the other), and only the builder runs the checks its change
+  touches. QA/QC doesn't re-run tsc.
+- **Large or risky:** saves and persistence, the server's rooms and economy, anything that could
+  lose a player's things or progress, and render changes that need the performance guards. The full
+  steps below, one after the other.
+
+Checks are done once: the builder runs tsc and the scripts its change touches, the integrator runs
+tsc at merge, and GitHub CI (npm test and the production build) runs on every push to staging and
+main. Nobody else repeats them.
+
 ## The life of a feature
 
 1. **Assign.** The coordinator gives a worker one roadmap item, with the brief and any art needs.
@@ -29,8 +51,9 @@ docs/PLAYTEST.md (how to play and test the game) and docs/ART.md (the art style 
    expected, actual, severity, and a possible fix if it has one). The coordinator sends the bugs
    back to the worker; the loop repeats.
 5. **QA/QC.** On a pass, QA/QC reviews the branch and ends with "QA PASS" or "QA CHANGES" and a
-   numbered list: what is wrong, where, and a possible fix if it has one. The coordinator gives
-   every item to the agent that should fix it, even typos.
+   numbered list: what is wrong, where, and a possible fix if it has one. Only must-fixes go
+   back to the branch, plus any bug the branch itself caused. Nice-to-haves, and older problems
+   found along the way, go to the backlog (the user's rule).
 
 The tester and QA/QC never write code: not fixes, not test scripts. Anything they find that
 isn't part of the feature in hand goes to the coordinator, who puts it on the sprint board or
@@ -41,10 +64,21 @@ the backlog.
    means a fix or a decision from the coordinator, not a silent raise.
 7. **Merge.** On QA PASS the integrator merges the branch into staging, gives its changelog entry
    the next id, runs tsc, pushes, fast-forwards the shared checkout and deletes the branch.
-8. **Done.** The coordinator tells the user what shipped and moves the worker to its next item.
+8. **Staging check.** After the merge, the tester plays the item's happy path on staging and QA/QC
+   takes a short look at it there, so it's checked alongside everything else already merged. Each
+   reports "STAGING OK" or bugs.
+9. **To main.** Items go to main once they're cleared on staging; they don't wait for the end of the
+   sprint (the user's rule). The integrator merges the newest staging commit at which every item is
+   cleared, after tsc, a production build and the performance guards. An item still waiting for
+   its staging check holds back only what landed after it.
+10. **Done.** The coordinator tells the user what reached main and moves the worker to its next item.
    Workers don't sit idle while their feature is in test: they start the next item.
 
 **Code review by the integrator (starts after the full code review in the backlog is done).**
+Until then, the integrator works through the full code review whenever it has nothing else to do
+(findings in docs/CODE-REVIEW.md, report only). A request that comes in meanwhile (a merge, a
+release, a question) comes first: it gets to a stopping point, handles the request, then goes back
+to the review (the user's rule).
 From then on, before merging, the integrator reviews each branch's code against the team's
 standards: best practices; no monolith files (about 300 lines); no duplicated code, methods,
 classes or data; nouns and verbs (packs hold the nouns, the engine never names a pack's ids). It
@@ -59,10 +93,12 @@ user's decision (canon) or a session's invention (design). Check docs/GAME-GUIDE
 
 ## Branches and merging
 
-- `staging` is where finished work lands. `main` changes only at milestones. The coordinator
-  sets them and calls the merge, and only the integrator merges into main. Nobody else pushes
+- `staging` is where finished work lands. `main` gets each item once the tester and QA/QC have
+  cleared it on staging (steps 8 and 9 above). Only the integrator merges into main. Nobody else pushes
   to main. A milestone doesn't have to wait for the end of a sprint: once bug fixes or
   quality-of-life fixes are on staging, the coordinator can call one.
+- **The first release (milestone 1) goes through a full release-candidate pass,** because staging
+  is far ahead of main. After it, items go to main one by one through the staging check.
 - **A milestone goes through a release-candidate pass.** The point is to catch features that
   work alone but break each other.
   1. The coordinator picks a staging commit and the integrator tags it `rc-<n>`. Merging into

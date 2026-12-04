@@ -6,6 +6,9 @@ import type { StoryMarker, StoryPanel } from './story/types';
 /** A story bubble: who's named on it ('' you), what they say, the ped it hangs over (0: beside
  *  you), and their color. */
 export type StoryBubble = [name: string, text: string, ped: number, color: string];
+/** Someone you've walked up and talked to (server systems/meet.ts): their name, what they do
+ *  ('' nothing to say), how they feel about you, and what they're up to (on shift, off work...). */
+export type MeetCard = [name: string, title: string, feeling: string, state: string];
 
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
@@ -336,6 +339,9 @@ export type S2C =
    *  index], played in order; `via` sets how it sounds (a payphone's line, or a cell's), or
    *  `face`: in person with `ped`, whose bubbles are drawn over them (systems/faceTalk.ts). */
   | { t: 'talk'; via: TalkVia; parts: [string, string, number][]; ped?: number }
+  /** You walked up to someone and talked (systems/meet.ts): their card over them, and what they
+   *  say back (after your own hello, which comes as a `talk`). */
+  | { t: 'meet'; ped: number; card: MeetCard; says: string }
   /** Story (server game/story, shared/story/types.ts): the missions you can start, where. */
   | { t: 'story'; markers: StoryMarker[] }
   /** Story: comic panels, or a scene (letterbox, the camera on a point or a ped, `zoom` pushing
