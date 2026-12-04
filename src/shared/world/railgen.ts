@@ -64,7 +64,7 @@ export function buildRailway(L: RoadLayout, g: { nodes: RoadNode[]; segs: Segmen
   // An elevated railway has its own corridor through the blocks; one at grade runs along a street.
   let line = lines.findIndex((l) => l.rail), bd = Infinity;
   if (line < 0) lines.forEach((l, i) => {
-    if (l.rail || i < 2 || i > n - 2 || (spec.axis === 'h' && rr >= 0 && (i === rr || i === rr + 1))) return;
+    if (l.rail || l.alley || i < 2 || i > n - 2 || (spec.axis === 'h' && rr >= 0 && (i === rr || i === rr + 1))) return;
     const d = Math.abs(l.pos / MAP_SIZE - spec.at) - (l.arterial ? 0.02 : 0);
     if (d < bd) { bd = d; line = i; }
   });

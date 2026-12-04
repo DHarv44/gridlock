@@ -28,7 +28,13 @@ export interface RoadLine {
   /** Not a street: an elevated railway's corridor through the middle of a row of blocks (world/
    *  corridors.ts, railgen.ts), the blocks either side backing onto it. */
   rail?: boolean;
+  /** A back alley (world/alleys.ts): one narrow lane through the blocks that want one, no pavements;
+   *  blocks that don't want one span it. */
+  alley?: boolean;
 }
+
+/** A back alley's paved width, wall to wall (world/alleys.ts). */
+export const ALLEY_W = 6;
 
 export interface RoadNode {
   id: number;
@@ -52,6 +58,8 @@ export interface Segment {
   bridge: boolean;
   /** A trail through open country: a dirt road, no markings (roadgen.ts). */
   trail?: boolean;
+  /** A back alley (world/alleys.ts): one narrow lane both ways, no pavements. */
+  alley?: boolean;
   /** A hand-made map's road (world/authored.ts) runs at any angle: its unit direction from a to b
    *  (`axis` is then only the nearer of the two), what it's made of and its sidewalks. Generated
    *  roads leave these out and run exactly along their axis. */
@@ -88,6 +96,8 @@ export interface Lot {
   use: LotUse;
   building?: Building;
   front: Dir | -1;      // side facing a street, -1 for interior lots
+  /** Its front faces a back alley, not a street (world/alleys.ts). */
+  alley?: boolean;
   door?: { x: number; y: number };
   pad?: { x: number; y: number; angle: number };
   service?: number;     // SERVICES index

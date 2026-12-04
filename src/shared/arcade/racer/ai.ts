@@ -1,4 +1,4 @@
-// The racer cabinet's computer drivers (MUDLINE's, T:/Dev/mudline src/sim/ai.ts): aim at a point
+// The racer cabinet's computer drivers (MUDLINE's, the mudline repo, src/sim/ai.ts): aim at a point
 // ahead on the racing line, in a lane that changes now and then; lift off and brake for sharp
 // turns; back out when stuck; nitro on a long straight. Also drives the attract mode's truck.
 import type { Race } from './race';

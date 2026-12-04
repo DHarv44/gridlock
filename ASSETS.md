@@ -9,7 +9,7 @@ without an account as each sound's HQ Ogg preview. The method (from GREYLINE):
 2. The user OKs the batch; `python -I -X utf8 tools/audio/fs_fetch.py [key ...]` checks each sound's own
    page says CC0, downloads into `thirdparty/_incoming/freesound/` (quarantine, not committed), rejects
    anything that isn't really Ogg, and writes `manifest.json`.
-3. `"C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P tools/blender/prep_audio.py -- [keys]`
+3. `blender -b --factory-startup -P tools/blender/prep_audio.py -- [keys]` (Blender 5.2)
    trims, cuts and levels them into `src/client/sfx/<key>.ogg` (mono, 48 kHz, RMS -20 dB).
 4. A row here per sound. The mix (each voice's gain) is in `src/client/audio/sound.ts`.
 
