@@ -57,8 +57,10 @@ it goes to main when it passes (the steps are in docs/TEAM.md).
   ships on QA's pass and the tester checks it on staging.
 - **Binary conflicts.** American signs and camp props both rebuild park.glb. Camp props merges first, then the artist rebuilds park.glb on top of it, never by picking one side.
 - **Messages cross.** Messages queue until a session's current step ends, so reports and
-  instructions sometimes pass each other. Agents start each report with a clear first line, and
-  the coordinator checks this board at every hand-off so nothing gets lost.
+  instructions pass each other. It cost a repeat camps test and an art item started out of order.
+  Fix: agents read every queued message before starting their next item; the coordinator re-sends
+  one consolidated order when it sees an agent working from an old one, and checks this board at
+  every hand-off.
 
 - **Shared node_modules kept breaking.** It was emptied through a worktree junction twice. Fixed:
   every worktree gets its own install; the steps are in docs/TEAM.md.
