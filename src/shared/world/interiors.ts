@@ -21,6 +21,7 @@ import { dinerRoom } from './dinerLayout';
 import { hospitalRoom } from './hospitalLayout';
 import type { LayoutCtx } from './layoutCtx';
 import { saloonRoom } from './saloonLayout';
+import { TERMINAL_H, terminalRoom, type TerminalSpots } from './terminalLayout';
 import { shopRoom } from './shopLayout';
 import { warehouseRoom } from './warehouseLayout';
 import { WORLD } from './worldSpec';
@@ -32,14 +33,19 @@ export type PropKind = 'counter' | 'shelf' | 'table' | 'booth' | 'bar' | 'rack' 
    *  workshop's workbench (worked at standing, not sat on). */
   | 'fridge' | 'stove' | 'prep' | 'dj' | 'curtain' | 'workbench'
   /** An arcade's game cabinet, and the high-score board on its wall by the door. */
-  | 'cabinet' | 'scoreboard';
+  | 'cabinet' | 'scoreboard'
+  /** An airport terminal's (world/terminalLayout.ts): a departure board on its stand, a bag belt or
+   *  an X-ray machine's, a walk-through arch (walked through, not solid), a line of glass or belt
+   *  barrier, a carry-on bag on the floor. */
+  | 'departures' | 'belt' | 'arch' | 'barrier' | 'luggage';
 /** Not solid: drawn on the floor only. */
 export const FLAT_PROPS = new Set<PropKind>(['dance', 'stairs', 'step', 'stepDown', 'nosing', 'nosingDown']);
 /** Not solid, but drawn standing up from the floor: walked onto (a stage) or sat on (a seat). */
 export const STOOD_ON = new Set<PropKind>(['stage', 'seat']);
 /** Whether a prop of this kind stops you walking through it. */
-export const solidProp = (kind: PropKind): boolean => !FLAT_PROPS.has(kind) && !STOOD_ON.has(kind);
-export interface Box { rect: Rect; h: number }
+export const solidProp = (kind: PropKind): boolean => !FLAT_PROPS.has(kind) && !STOOD_ON.has(kind) && kind !== 'arch';
+/** `glass`: a wall glazed from a sill up (render/interiors.ts), solid all the same. */
+export interface Box { rect: Rect; h: number; glass?: boolean }
 /** `color`: a plan's own for this piece. */
 /** `back`: which way a long seat's back faces (a unit vector), where the room's walls don't say
  *  (a diner's booths face each other across their table). */
@@ -88,6 +94,8 @@ export interface Interior {
   generic?: boolean;
   /** Floor areas a layout marks for their use (a kitchen's tiles, a ward's vinyl), drawn over the room's. */
   zones?: FloorZone[];
+  /** An airport terminal's airside, bar, gates and the way out of security (world/terminalLayout.ts). */
+  terminal?: TerminalSpots;
 }
 export type FloorUse = 'kitchen' | 'clinical' | 'waiting';
 export interface FloorZone { rect: Rect; use: FloorUse }
@@ -122,7 +130,7 @@ function frame(lot: Lot) {
 function build(place: Place, property: boolean, building: number, lot: Lot, layout: InteriorLayout, seed: number): Interior | null {
   const i = buildRoom(place, property, building, lot, layout, seed);
   // (Not over locked cells: a stairwell up would open one.)
-  if (i && !i.stairs && !i.floors.length && !i.cells) {
+  if (i && !i.stairs && !i.floors.length && !i.cells && !i.terminal) {
     const F = frame(lot);
     addStoreys(i, lot.building!, building, seed, F, F.along ? place.x - F.b.x0 : place.y - F.b.y0);
   }
@@ -138,14 +146,17 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
   if (doorA - GAP / 2 < a0 + T || doorA + GAP / 2 > a1 - T) return null;
   const walls: Box[] = [], props: Prop[] = [];
   const h = lot.building!.h;
-  const wall = (aa0: number, aa1: number, d0: number, d1: number, wh = h) => { if (aa1 - aa0 > 0.05 && d1 - d0 > 0.05) walls.push({ rect: F.rect(aa0, aa1, d0, d1), h: wh }); };
+  const wall = (aa0: number, aa1: number, d0: number, d1: number, wh = h, glass = false) => { if (aa1 - aa0 > 0.05 && d1 - d0 > 0.05) walls.push({ rect: F.rect(aa0, aa1, d0, d1), h: wh, ...(glass ? { glass } : {}) }); };
   const prop = (kind: PropKind, aa0: number, aa1: number, d0: number, d1: number, ph: number) => props.push({ kind, rect: F.rect(aa0, aa1, d0, d1), h: ph });
-  // Shell: the front wall with the door gap, the sides, the back.
-  wall(a0, doorA - GAP / 2, 0, T);
-  wall(doorA + GAP / 2, a1, 0, T);
-  wall(a0, a0 + T, 0, Dr);
-  wall(a1 - T, a1, 0, Dr);
-  wall(a0, a1, Dr - T, Dr);
+  // Shell: the front wall with the door gap, the sides, the back. (A terminal builds its own.)
+  const terminal = layout === 'terminal';
+  if (!terminal) {
+    wall(a0, doorA - GAP / 2, 0, T);
+    wall(doorA + GAP / 2, a1, 0, T);
+    wall(a0, a0 + T, 0, Dr);
+    wall(a1 - T, a1, 0, Dr);
+    wall(a0, a1, Dr - T, Dr);
+  }
   const ia0 = a0 + T, ia1 = a1 - T, iD = Dr - T; // inside faces
   const front = F.inward + Math.PI; // facing the street
   if (generic) {
@@ -250,7 +261,7 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
   }
   // A back room behind a partition when the room is deep enough (door gap on the far side from the
   // counter). A bar plans its own, behind the bar.
-  const back = layout !== 'kiosk' && layout !== 'hospital' && layout !== 'barroom' && Dr >= 11 ? iD - 3.6 : iD;
+  const back = layout !== 'kiosk' && layout !== 'hospital' && layout !== 'barroom' && !terminal && Dr >= 11 ? iD - 3.6 : iD;
   const backDoor = ia0 + 1.2;
   let desk: Spot | undefined;
   if (back < iD) {
@@ -271,11 +282,13 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
     zone: (use, s0, s1, e0, e1) => zones.push({ use, rect: F.rect(s0, s1, e0, e1) }),
     ...(hasRoofStair(lot.building!) ? { roofStair: { side: roofStairLeft(layout, doorA, ia0, ia1) ? 'a0' as const : 'a1' as const, ...ROOF_STAIR } } : {}),
     toward: (da, dd) => { const u = unitOf(da, dd); return Math.atan2(u.y, u.x); },
-    wall: (s0, s1, e0, e1, wh = WALL_H) => wall(s0, s1, e0, e1, wh),
+    wall: (s0, s1, e0, e1, wh = WALL_H, glass) => wall(s0, s1, e0, e1, wh, glass),
     prop: (kind, s0, s1, e0, e1, ph, more) => { if (s1 - s0 > 0.05 && e1 - e0 > 0.05) props.push({ kind, rect: F.rect(s0, s1, e0, e1), h: ph, ...(more?.color ? { color: more.color } : {}), ...(more?.back ? { back: SIDE[more.back] } : {}), ...(more?.on ? { on: more.on } : {}) }); },
   };
-  let counter: Spot, clerk: Spot, bench: Spot | undefined;
-  if (layout === 'shop' || layout === 'kiosk') {
+  let counter: Spot, clerk: Spot, bench: Spot | undefined, airport: TerminalSpots | undefined;
+  if (terminal) {
+    ({ counter, clerk, terminal: airport } = terminalRoom(ctx, lot.gates ?? 1));
+  } else if (layout === 'shop' || layout === 'kiosk') {
     const goods = (property ? PROPERTIES : SERVICES)[place.spec]?.shelves;
     ({ counter, clerk, bench } = shopRoom(ctx, goods === 'guns' ? 'guns' : !goods || goods === 'groceries' || goods === 'snacks' ? 'food' : 'goods', WORLD.modern));
   } else if (layout === 'diner') {
@@ -295,8 +308,8 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
   } else {
     ({ counter, clerk } = warehouseRoom(ctx));
   }
-  return { place, property, building, layout, room: F.rect(ia0, ia1, T, iD), wallH: WALL_H, walls, props, counter, clerk,
-    clerkArch: counterTrade(!!property, place.spec)?.arch ?? ((!property && SERVICES[place.spec]?.clerk) || RULES.clerk), guards: [], floors: [], ...(desk ? { desk } : {}), ...(bench ? { bench } : {}), ...(zones.length ? { zones } : {}) };
+  return { place, property, building, layout, room: F.rect(ia0, ia1, T, iD), wallH: airport ? TERMINAL_H : WALL_H, walls, props, counter, clerk,
+    clerkArch: counterTrade(!!property, place.spec)?.arch ?? ((!property && SERVICES[place.spec]?.clerk) || RULES.clerk), guards: [], floors: [], ...(desk ? { desk } : {}), ...(bench ? { bench } : {}), ...(zones.length ? { zones } : {}), ...(airport ? { terminal: airport } : {}) };
 }
 
 /** Every walk-in place in the city, then every plain building on a street (generated, after them so

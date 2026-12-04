@@ -329,6 +329,12 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     horses ride inside, and trailers can be stolen with the horses in them.
   Nouns (ranches, the glue works, horse breeds, the dually, trailers, prices) in Bayhaven's pack;
   the verbs (towing, loading animals, selling stock) in the engine.
+  Built so far: ranches with staff, ownership and a vet; the glue works and its pasture; tack and
+  Cobb's Feed & Tack (changelogs 256, 277, 288). Still to do:
+  - **Walk-in barn (interiors work).** The ranch barn is a solid Blender model on a grounds lot.
+    Interiors (world/interiors.ts) lay out a lot's street building, so a barn you walk into needs
+    the interior system to take a building that stands inside grounds: stalls with horses in them,
+    the tack room (swapping tack there today is a menu at the barn door) and a ladder to the hay loft.
 - **Dancers' numbers.** Making it rain on a dancer and buying her lap dances gives a chance of
   getting her number, added to your phone contacts. Never certain: the more you've spent on her, the
   better the odds, capped at 70%, and not too easy to reach.
@@ -708,7 +714,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
        numbered stands, and the terminal facing a landside forecourt and car park. Also the control
        tower, hangars and cargo sheds, and an airside fence. The minimap draws the runway. No shops
        or homes are placed on airport lots.
-    2. *The terminal inside.* Walk through it: check-in, security, the departure lounge and the
+    2. (done 2026-12-04: world/terminalLayout.ts, the Departures Bar property, systems/airportTravellers.ts, scripts/airport-terminal.ts) *The terminal inside.* Walk through it: check-in, security, the departure lounge and the
        gates, with the airport bar airside (departure boards, apron window, carry-ons, steep
        prices).
     3. *Airliners.* A timetable from the pack. Airliners land, taxi, park at a stand, push back

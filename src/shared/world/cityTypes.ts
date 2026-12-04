@@ -119,6 +119,8 @@ export interface Lot {
   premises?: number;
   /** An airport's lot (world/airportLots.ts): what it was laid out for. No shop or home takes it. */
   airport?: 'airfield' | 'terminal' | 'tower' | 'hangar' | 'cargo' | 'landside';
+  /** A terminal's gates: one door onto the apron for each stand (world/terminalLayout.ts). */
+  gates?: number;
 }
 
 export interface Block {

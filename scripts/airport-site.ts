@@ -4,7 +4,7 @@
 // ground inside it, the runway's numbers suit its ends, the buildings stand off the paving, the stands
 // are on the apron, and nothing else (a shop, a home, a tree) takes an airport lot.
 // `npx tsx scripts/airport-site.ts [seed]`
-import { RULES } from '../src/shared/packs';
+import { PROPERTIES, RULES } from '../src/shared/packs';
 import { CityMap, generateCity } from '../src/shared/world/city';
 import { StaticWorld } from '../src/shared/world/collision';
 import { LAND0, LAND1 } from '../src/shared/world/cityTypes';
@@ -51,7 +51,8 @@ for (const a of aps) {
   check(a.stands.length > 0 && a.stands.every((p) => p.x >= a.apron.x0 && p.x <= a.apron.x1 && p.y >= a.apron.y0 && p.y <= a.apron.y1), `${a.stands.length} stands, on the apron`);
   check(lots.some((l) => l.airport === 'landside' && l.use === 'parking') && lots.some((l) => l.airport === 'landside' && l.use === 'plaza'), 'a forecourt and car parks');
   check(city.obstacles.some((o) => o.kind === 'fence' && overlap(o.rect, s)), 'the airside fence');
-  check(lots.every((l) => l.service === undefined && l.property === undefined && l.studio === undefined), 'no shop, service or studio on its lots');
+  // (But the airport's own: its bar takes the terminal.)
+  check(lots.every((l) => l.service === undefined && (l.property === undefined || !!PROPERTIES[l.property].airport) && l.studio === undefined), 'no shop, service or studio on its lots but its own');
   check(!city.trees.some((t) => t.x > s.x0 && t.x < s.x1 && t.y > s.y0 && t.y < s.y1), 'no trees on it');
   check(city.lots.filter((l) => l.block === a.block).every((l) => l.airport), 'every lot in its block is the airport\'s');
 }

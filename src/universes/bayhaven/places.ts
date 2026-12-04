@@ -153,4 +153,9 @@ export const PROPERTIES: PropertySpec[] = [
   { id: 'vet_office', outing: 'errand', counterHours: 'day', name: 'Vet\'s Office', kind: 'business', zones: ['residential', 'suburbs', 'commercial', 'midtown'], count: 3, price: 95000, income: 1100, garage: 0,
     signText: 'VET', signColor: '#2f9e8a', atm: false, interior: 'vet', robbery: { till: 500, fightBack: 0.05 },
     icon: { color: '#2f9e8a', glyph: 'V', label: 'Vet\'s office', group: 'services' } },
+  // The airport's bar, airside past security against the glass onto the apron (world/terminalLayout.ts):
+  // the terminal is its premises, and it prices like an airport (airportFood.ts). (Last, so placing
+  // it moves nothing else.)
+  { id: 'airport_bar', outing: 'leisure', counterHours: 'extended', name: 'Departures Bar', kind: 'business', zones: ['airport'], airport: 'terminal', count: 1, price: 160000, income: 1700, garage: 0,
+    atm: true, interior: 'terminal', icon: { color: '#e8a030', glyph: 'mug', label: 'Bar', group: 'clubs' }, robbery: { till: 1500, fightBack: 0.1 } },
 ];

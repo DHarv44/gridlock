@@ -744,6 +744,8 @@ export type ShelfGoods = 'groceries' | 'snacks' | 'guns' | 'bottles' | 'books' |
 /** How an enterable place's ground floor is laid out (shared/world/interiors.ts): generated for the
  *  first five, hand-made (packs/interiorPlans.ts) for the rest; a pack may name plans of its own. */
 export type InteriorLayout = 'shop' | 'diner' | 'club' | 'saloon' | 'barroom' | 'warehouse' | 'kiosk' | 'showroom' | 'bank' | 'precinct' | 'tower' | 'apartments' | 'casino' | 'hospital'
+  /** An airport's terminal (world/terminalLayout.ts): check-in, security, the gates, the bar airside. */
+  | 'terminal'
   /** Plain buildings' generated ground floors (world/genericInteriors.ts), not for packs to name. */
   | 'home' | 'flats' | 'office' | 'workshop'
   /** A pack's own hand-made plan (its key in `interiorPlans`). */
@@ -806,6 +808,9 @@ export interface PropertySpec {
   /** It only takes a harbour lot laid out as these premises (ZoneSpec.premises id), and no lot
    *  laid out as any is taken by anything else. */
   premises?: string;
+  /** It only takes an airport's building laid out as this (world/airportLots.ts), keeping the
+   *  building's own name (the airport's bar takes its terminal). */
+  airport?: 'terminal';
   count: number;
   price: number;
   income: number;               // dollars per game hour (businesses)
