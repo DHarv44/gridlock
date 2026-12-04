@@ -4,7 +4,7 @@
 // days played, since when). The update: on the title screen, bottom left under the menu.
 import type { CharacterSave } from '../../shared/packs';
 import { levelProgress } from '../../shared/levels';
-import { CHANGELOG } from '../changelog';
+import { NEWS } from '../changelog';
 import { figureCanvas } from '../lobby/figure';
 import { playTime } from '../lobby/characterStore';
 import { el } from './context';
@@ -41,10 +41,11 @@ export function drawWho(who: HTMLElement, c: CharacterSave | null): void {
 }
 
 export function drawNews(news: HTMLElement): void {
-  const e = CHANGELOG[0];
+  // A pinned update stays here, ahead of the latest.
+  const e = NEWS[0];
   news.hidden = !e;
   if (!e) return;
-  const tag = el('small', 'fr-news-tag', `Latest update · ${new Date(`${e.date}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`);
+  const tag = el('small', 'fr-news-tag', `${e.pinned ? 'Pinned' : 'Latest update'} · ${new Date(`${e.date}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`);
   if (unseen()) tag.append(el('i', '', 'New'));
   const items = el('ul');
   for (const line of e.items.slice(0, 3)) items.append(el('li', '', line));

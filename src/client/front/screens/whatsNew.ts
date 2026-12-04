@@ -1,6 +1,6 @@
-// What's new: the changelog (client/changelog.ts), newest first, one update a row; the panel lists
+// What's new: the changelog (client/changelog.ts), pinned updates on top then newest first, one update a row; the panel lists
 // what changed. Opening it marks everything as seen.
-import { CHANGELOG } from '../../changelog';
+import { CHANGELOG, NEWS } from '../../changelog';
 import { card, list } from '../context';
 import type { Screen } from '../menu';
 
@@ -23,8 +23,8 @@ export function whatsNewScreen(): Screen {
   try { localStorage.setItem(SEEN_KEY, String(CHANGELOG[0]?.id ?? 0)); } catch { /* private window */ }
   return {
     title: 'What\'s new',
-    rows: () => CHANGELOG.slice(0, SHOWN).map((e) => ({
-      label: e.title, sub: `${e.date}${before && e.id > before ? ' · new' : ''}`,
+    rows: () => NEWS.slice(0, SHOWN).map((e) => ({
+      label: e.title, sub: `${e.pinned ? 'Pinned · ' : ''}${e.date}${before && e.id > before ? ' · new' : ''}`,
       detail: () => card(e.title, [e.date], list(e.items)),
     })),
   };
