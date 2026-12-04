@@ -13,7 +13,9 @@ import { bjAct, bjDeal, bjStake, bjValue, type Blackjack, type Dice, type Faro, 
 import { faceUp, options, pots } from '../../../shared/games/poker';
 import { type Craps, crapsRefund, crapsWalkAway, newCraps } from '../../../shared/games/craps';
 import { crapsOp, crapsView } from './cardCraps';
+import { gameSeat } from '../../../shared/world/seats';
 import type { TableSpot } from '../../../shared/world/tables';
+import { holdSeat, standUp } from './seating';
 import type { Player } from '../entities';
 import { removePed, spawnPed } from '../factory';
 import { setTask } from '../ai/tasks';
@@ -110,6 +112,9 @@ export class CardTables {
       return 'The table could not save your balance. Please try again.';
     }
     p.body.vx = 0; p.body.vy = 0;
+    // A game played sitting down (or a slot machine's stool): you take its chair (systems/seating.ts).
+    const chair = gameSeat(spot);
+    if (chair && !p.sitAt) { p.sitAt = chair; holdSeat(p); }
     return null;
   }
 
@@ -145,6 +150,9 @@ export class CardTables {
     const s = this.sessions.get(pl.id);
     if (!s) return;
     this.checkpoint(pl);
+    // Up out of the game's chair.
+    const me = this.w.peds.get(pl.pid);
+    if (me?.sitAt && me.sitAt.x === s.spot.at.x && me.sitAt.y === s.spot.at.y) standUp(this.w, me);
     const chips = s.craps ? 0 : this.refund(pl);
     pl.cash += chips;
     this.sessions.delete(pl.id);

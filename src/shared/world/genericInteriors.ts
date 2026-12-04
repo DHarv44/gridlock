@@ -21,6 +21,15 @@ export interface Kit {
 
 const T = 0.3, GAP = 1.3;
 
+type Place = (kind: PropKind, a0: number, a1: number, d0: number, d1: number, h: number) => void;
+
+/** A dining chair at each end of a table running a0..a1 across, its middle at depth d: the seat 45 cm
+ *  high, pulled in to the table's edge so knees go under it. */
+function chairsAtEnds(prop: Place, a0: number, a1: number, d: number): void {
+  prop('seat', a0 - 0.45, a0, d - 0.225, d + 0.225, 0.45);
+  prop('seat', a1, a1 + 0.45, d - 0.225, d + 0.225, 0.45);
+}
+
 export function furnish(layout: GenericLayout, k: Kit): { counter: Spot; clerk: Spot } {
   const clear: [number, number, number, number][] = [[k.doorA - 1, k.doorA + 1, 0, 2.2]];
   const free = (a0: number, a1: number, d0: number, d1: number) => clear.every(([x0, x1, y0, y1]) => a1 <= x0 || a0 >= x1 || d1 <= y0 || d0 >= y1);
@@ -69,7 +78,9 @@ export function furnish(layout: GenericLayout, k: Kit): { counter: Spot; clerk: 
       const [b0, b1] = kitchenLeft ? [mid + T, k.ia1] : [k.ia0, mid - T];
       const c = (b0 + b1) / 2;
       prop('bed', c - 0.75, c + 0.75, k.iD - 2.1, k.iD - 0.05, 0.55);
-      prop('table', (k0 + k1) / 2 - 0.5, (k0 + k1) / 2 + 0.5, split + 1.2, split + 2.0, 0.75);
+      const kc = (k0 + k1) / 2;
+      prop('table', kc - 0.5, kc + 0.5, split + 1.2, split + 2.0, 0.75);
+      chairsAtEnds(prop, kc - 0.5, kc + 0.5, split + 1.6);
     }
     return { counter: inside, clerk: inside };
   }
@@ -93,6 +104,7 @@ export function furnish(layout: GenericLayout, k: Kit): { counter: Spot; clerk: 
       prop('bed', f0 + 0.1, f0 + 1.6, k.iD - 2.1, k.iD - 0.05, 0.55);
       prop('counter', f1 - 0.6, f1 - 0.05, corridor + 1.4, corridor + 3.0, 0.95);
       prop('table', c - 0.4, c + 0.4, corridor + 1.6, corridor + 2.4, 0.75);
+      chairsAtEnds(prop, c - 0.4, c + 0.4, corridor + 2.0);
     }
     return { counter: inside, clerk: inside };
   }
@@ -108,6 +120,11 @@ export function furnish(layout: GenericLayout, k: Kit): { counter: Spot; clerk: 
     if (meeting < k.iD) {
       across(meeting, [doorLeft ? k.ia0 + 1.2 : k.ia1 - 1.2]);
       prop('table', mid - 1.3, mid + 1.3, meeting + 1.2, meeting + 2.4, 0.75);
+      // Three chairs down each long side, pulled in to its edge.
+      for (const a of [mid - 0.85, mid, mid + 0.85]) {
+        prop('seat', a - 0.225, a + 0.225, meeting + 0.75, meeting + 1.2, 0.45);
+        prop('seat', a - 0.225, a + 0.225, meeting + 2.4, meeting + 2.85, 0.45);
+      }
     }
     // Rows of desks, an aisle up from the door.
     for (let d = 4.2; d + 0.7 <= meeting - 1.2; d += 2.8) {

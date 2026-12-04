@@ -1,5 +1,6 @@
 // A bar's ground floor (layout 'barroom', world/interiors.ts): the bar down the right wall with the
-// bottles behind it and stools along its front, booths down the left wall, the pool tables in the
+// bottles behind it and stools along its front (bar-stool height, sat a forearm out from the edge),
+// booths down the left wall (a table between two benches), the pool tables in the
 // middle of the floor with room round them for a cue, the dartboard on the back wall in the left
 // corner with its lane clear in front of it, a shuffleboard table along the left wall behind the
 // booths, the jukebox against the front wall beside the door and the keno monitor up on it, keno
@@ -22,6 +23,11 @@ const JB_W = 0.92, JB_D = 0.62;
 const KENO_W = 1.0, KENO_D = 0.25;
 /** A keno machine on the bar top (art/bar.py keno_counter), and the counter's height. */
 const KENO_TOP_W = 0.6, KENO_TOP_D = 0.5, KENO_TOP_H = 0.48, BAR_H = 1.1;
+/** A bar stool's cushion against a 1.1 m bar, how far its middle stands out from the bar top's edge,
+ *  and from the next one's (m). */
+export const BAR_STOOL_H = 0.76, STOOL_OUT = 0.4, STOOL_GAP = 0.6;
+/** A booth's bench (deep enough to sit back in), its table's width, and the whole set along the wall. */
+const B_BENCH = 0.58, B_TABLE = 0.75, BOOTH = 2 * B_BENCH + B_TABLE;
 
 export function barRoom(c: LayoutCtx): LayoutSpots {
   const { ia0, ia1, iD, T, Dr, prop } = c, f = faces(c);
@@ -41,10 +47,12 @@ export function barRoom(c: LayoutCtx): LayoutSpots {
   const b0 = 2.0, b1 = Math.max(b0 + 3, face - 1.2), cd = (b0 + b1) / 2;
   prop('bar', ia1 - 2.6, ia1 - 1.8, b0, b1, BAR_H);
   prop('shelf', ia1 - 0.55, ia1 - 0.1, b0, b1, 1.9);
+  // Each stool's middle 0.4 m out from the bar top's edge (it overhangs the bar by 5 cm), 0.6 m apart.
   const stools: number[] = [];
-  for (let d = b0 + 0.45; d + 0.2 <= b1; d += 0.9) {
+  const sa = ia1 - 2.65 - STOOL_OUT;
+  for (let d = b0 + 0.45; d + 0.2 <= b1; d += STOOL_GAP) {
     if (Math.abs(d - cd) < 0.7) continue; // where you order
-    prop('stool', ia1 - 3.05, ia1 - 2.65, d - 0.2, d + 0.2, 0.75);
+    prop('stool', sa - 0.2, sa + 0.2, d - 0.2, d + 0.2, BAR_STOOL_H);
     stools.push(d);
   }
   // Keno machines on the counter in front of the end stools, their screens to whoever sits there.
@@ -80,7 +88,12 @@ export function barRoom(c: LayoutCtx): LayoutSpots {
     boothsTo = bTo - SHUFFLE_L - SHUFFLE_END;
     shuffle = true;
   }
-  for (let d = bFrom; d + 1.6 <= boothsTo; d += 2.4) prop('booth', ia0 + 0.15, ia0 + 1.45, d, d + 1.6, 1.0);
+  // Booths: two benches facing across a table that runs out from the wall, two to a bench.
+  for (let d = bFrom; d + BOOTH <= boothsTo; d += BOOTH + 0.5) {
+    prop('booth', ia0 + 0.15, ia0 + 1.45, d, d + B_BENCH, 1.05, { back: 'd0' });
+    prop('table', ia0 + 0.15, ia0 + 1.3, d + B_BENCH, d + B_BENCH + B_TABLE, 0.75);
+    prop('booth', ia0 + 0.15, ia0 + 1.45, d + B_BENCH + B_TABLE, d + BOOTH, 1.05, { back: 'd1' });
+  }
   // The pool tables: between the booths and the stools, as many as fit end to end. No room for the
   // shuffleboard by the wall: it takes the back of the middle instead, one pool table in front of it.
   const aL = ia0 + 1.8, aR = ia1 - 3.3, pc = (aL + aR) / 2, dL = 2.4;

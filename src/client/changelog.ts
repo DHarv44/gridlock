@@ -5,12 +5,19 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 214, date: '2026-12-04', title: 'Doors that open, stairs you climb', items: [
+  { id: 215, date: '2026-12-04', title: 'Doors that open, stairs you climb', items: [
     'Shop, bar, house, back-room and roof doors are real hinged doors now. Walk into one and it swings open away from you, then swings shut behind you a moment later. People in the street use them too.',
     'A shut door blocks your way, your view and bullets. The action key opens or shuts the door in front of you.',
     'Staff-only doors behind a shop counter stay locked to you and rattle when you try them. The staff come and go through them.',
     'Stairwells are switchback stairs: a flight up to a half-landing, then the next flight up, with handrails, nosings and a well through each floor. You walk all the way up and down instead of being moved floor to floor.',
     'In first person your view rises and falls smoothly with the steps instead of jumping, and ceilings open over the stairwell so the flight above isn\'t cut off.',
+  ] },
+  { id: 214, date: '2026-12-04', title: 'Every chair is a seat', items: [
+    'Anything that is a chair can be sat on with E: bar and counter stools, dining and meeting-room chairs, office desk chairs, booths, couches and benches, upstairs as well as on the ground floor.',
+    'Bar stools are bar-stool height and stand a forearm out from the bar, 60 cm apart, so you sit at the bar with your elbows on it. Diner counters get the same stools; table chairs are tucked in to the table.',
+    'Bar booths are two benches facing each other across a table, two to a bench.',
+    'You sit on the cushion of whatever you sit on: low on a couch, up on a bar stool with your feet hanging, at a desk chair\'s height at a desk.',
+    'At poker, blackjack and faro you take the table\'s chair, and the other players sit too; at a slot machine you sit on its stool.',
   ] },
   { id: 213, date: '2026-12-04', title: 'Title credit, reset', items: [
     'On the title screen your first name is a quarter smaller. Your last name sits under its right-hand end, with your record beside it on the left.',
