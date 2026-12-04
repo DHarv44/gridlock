@@ -82,6 +82,7 @@ import { kenoScreen } from '../hud/kenoScreen';
 import { setKeno } from './kenoState';
 import { FaceTalk } from './faceTalk';
 import { SeatPrompt } from './seats';
+import { SeatView } from '../render/seatView';
 import { WeatherView } from '../render/weather';
 import { WeatherSound } from '../audio/weatherSound';
 import { Color } from 'three';
@@ -135,6 +136,7 @@ export class Game {
   private story: StoryView;
   private faceTalk: FaceTalk;
   private seats: SeatPrompt;
+  private seatView: SeatView;
   private weather: WeatherView;
   private weatherSound = new WeatherSound();
   /** A desert's fog is blown dust (WorldSpec.climate.fog). */
@@ -192,6 +194,7 @@ export class Game {
     const statics = this.statics = cs.statics;
     this.stage = cs.stage;
     this.cam = new ChaseCamera(this.stage.camera);
+    this.seatView = new SeatView(this.stage.camera, this.stage.scene);
     this.ground = cs.ground;
     this.tumbleweeds = cs.tumbleweeds;
     const meshes = cs.meshes;
@@ -652,6 +655,10 @@ export class Game {
       this.cam.update(dt, disp.x, disp.y, own.vx, own.vy, own.alt + upH, disp.x, disp.y, !!own.vid, this.input.scoped, zoomFloor(this.input), this.touch.active);
       this.sound.listenerX = disp.x; this.sound.listenerY = disp.y; this.sound.listenerZ = upH;
     }
+    // Sat down: the view comes down to your eyes until you stand (render/seatView.ts).
+    const sat = own && !own.vid && !shot && this.you ? this.seats.seated(this.you.pid) : null;
+    this.seatView.apply(dt, sat ? { ...sat, floor: heightAt(sat.x, sat.y) } : null);
+    this.view.firstPerson = this.seatView.inside;
     const vr = this.cam.viewRect();
     this.ground.update(vr);
     this.tumbleweeds.update(dt, vr);
@@ -708,7 +715,7 @@ export class Game {
     // Call bubbles hang beside your head (upstairs: over your building, at your floor's height).
     this.talk.update(this.stage.camera, own && up ? { x: up.x, h: upH + own.alt + 2.9, y: up.y } : null);
     // Aim held: a crosshair out the way you're aiming.
-    this.crosshair.update(this.stage.camera, own && up ? { x: up.x, h: upH + own.alt + 1.2, y: up.y } : null, this.input, this.cam.scope, this.hoverName);
+    this.crosshair.update(this.stage.camera, own && up && !this.seatView.k ? { x: up.x, h: upH + own.alt + 1.2, y: up.y } : null, this.input, this.cam.scope, this.hoverName);
     this.offscreen.update(this.stage.camera, this.players, this.myId, (p) => this.playerSpot(p), this.jobs.it);
     this.objectiveBadge.update(this.stage.camera, dt, this.you, this.jobs.objectiveAt(this.you), this.heading.job, up?.f ?? 0);
     this.updateHud(own, disp, clock);

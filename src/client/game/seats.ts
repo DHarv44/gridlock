@@ -18,6 +18,14 @@ export class SeatPrompt {
 
   constructor(private city: City, private store: EntityStore) {}
 
+  /** Where you're sat (as the server has you, facing the seat's way), or null on your feet. */
+  seated(pid: number): { x: number; y: number; angle: number; room?: Interior } | null {
+    const me = this.store.all.get(pid);
+    if (!me || !(me.data[6] & PF.sit)) return null;
+    const room = this.city.interiors.find(({ room: q }) => me.x > q.x0 && me.x < q.x1 && me.y > q.y0 && me.y < q.y1);
+    return { x: me.x, y: me.y, angle: me.angle, ...(room ? { room } : {}) };
+  }
+
   /** Every HUD tick on foot: the prompt for sitting down or getting up, or null. */
   find(own: { pid: number; x: number; y: number }): string | null {
     this.verb = null;
