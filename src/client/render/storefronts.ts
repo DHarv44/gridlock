@@ -146,10 +146,11 @@ export class Storefronts {
       }
       add(boxGeo, brace, wx + dx * 0.33, 0, wy + dy * 0.33, along ? 0.1 : 0.05, doorH, along ? 0.05 : 0.1);
     }
-    // Fascia band along the frontage.
+    // Fascia band along the frontage (the awning carries the colour where there is one).
+    const awned = WORLD.modern && !lot.building?.obb;
     const fx = (b.x0 + b.x1) / 2, fy = (b.y0 + b.y1) / 2;
     const fcx = dx !== 0 ? (dx > 0 ? b.x1 : b.x0) + dx * 0.15 : fx, fcy = dy !== 0 ? (dy > 0 ? b.y1 : b.y0) + dy * 0.15 : fy;
-    add(boxGeo, frame, fcx, doorH + 0.5, fcy, along ? facadeLen * 0.92 : 0.3, 1.1, along ? 0.3 : facadeLen * 0.92);
+    if (!awned) add(boxGeo, frame, fcx, doorH + 0.5, fcy, along ? facadeLen * 0.92 : 0.3, 1.1, along ? 0.3 : facadeLen * 0.92);
     // Sign board over the sidewalk, flat so it reads from above, its long side along the facade and
     // kept within it. On east/west fronts it turns a quarter so the text's top points at the wall.
     const w = signWidth(text, facadeLen), h = 2.2;
@@ -159,7 +160,7 @@ export class Storefronts {
     const c = new THREE.Color(color);
     this.glows.push({ x: sx, y: sy, r: c.r, g: c.g, b: c.b, size: w * 1.6 });
     if (!garage) this.glows.push({ x: wx + dx * 2.4, y: wy + dy * 2.4, r: 1, g: 0.8, b: 0.5, size: 5 });
-    if (WORLD.modern && !lot.building?.obb) {
+    if (awned) {
       const curb = this.city.blocks[lot.block]?.rect ?? lot.rect;
       this.awnings.add({ b, curb, dx, dy, door: along ? wx : wy, doorH, text, color, seed: lot.id });
       return;
