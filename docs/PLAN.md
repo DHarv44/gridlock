@@ -409,7 +409,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   Nouns (species, habitats, stands, prices) in the pack; the verbs (happiness, visitors, escapes) in
   the engine, so another universe could own a wildlife park or a circus menagerie.
 - **Weapon components and a gunsmith screen** (asked 2026-12-04; in progress: slice 1, parts as
-  items with their numbers, done; slice 2, the workbench and gunsmith screen, done). Guns are built from parts you can
+  items with their numbers, done; slice 2, the workbench and gunsmith screen, done; slice 3, fitted parts on the gun in hand and
+  in its pictures, done). Guns are built from parts you can
   swap, worked on in a full-screen weapon-modification view in the genre of the big military
   shooters' gunsmith screens, but our own design and look:
   - **Components.** A new item kind: parts that fit a weapon's slots (optic, muzzle, barrel,

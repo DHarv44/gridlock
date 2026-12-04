@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 257, date: '2026-12-04', title: 'Your gun, as you built it', items: [
+    'The parts you fit at a workbench now show on the gun in your hands, and on everyone else\'s: sights, suppressors, grips, magazines and finishes.',
+    'Your inventory and weapon bar pictures show each gun with its parts on.',
+  ] },
   { id: 256, date: '2026-12-04', title: 'Horse country', items: [
     'Two horse ranches out on the edge of town: a farmhouse, a big red barn with a tack room and hay loft, a hay shed, two round pens, a riding arena with jumps, and paddocks fenced in post-and-rail with horses grazing in them. Ranch hands work the yard.',
     'Six breeds: quarter horses, paint horses, thoroughbreds, Arabians, Clydesdales and mustangs, in bay, chestnut, black, grey, white, palomino, buckskin and roan, with white blazes, socks and a Clydesdale\'s feathered feet.',
