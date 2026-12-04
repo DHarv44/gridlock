@@ -1,7 +1,7 @@
-// The pause pane (Esc / Start), in tabs like the front end's: Game (resume, the map, leave),
-// Character (money, cars, places, record), Settings (volume, graphics), Controls (what each key
-// does, and changing them) and Online (the room's code, invites, public or private). LB / RB or a
-// click changes tab.
+// The pause menu (Esc / Start), in the bar games' box (hud/menuModal.ts), in tabs: Game (resume,
+// the map, leave), Character (money, cars, places, record), Settings (volume, graphics), Controls
+// (what each key does, and changing them) and Online (the room's code, invites, public or private).
+// LB / RB or a click changes tab.
 import { FELONIES, UNIVERSE } from '../../shared/packs';
 import { type RoomSettings, SETTINGS } from '../../shared/roomSettings';
 import type { Sound } from '../audio/sound';
@@ -9,10 +9,10 @@ import type { Input } from '../game/input';
 import type { QualityGovernor } from '../game/quality';
 import { assistEveryView, setAssistEveryView, STEER_ASSIST_ABOUT } from '../game/steerAssist';
 import type { Quality } from '../render/scene';
-import { openControls } from './controlsPane';
+import { openControls } from './controlsScreen';
 import { controlsSummary } from './controlsSummary';
 import { inviteRows } from './inviteLinks';
-import type { Pane, PaneContent, PaneRow } from './pane';
+import type { MenuContent, MenuModal, MenuRow } from './menuModal';
 import type { PerformancePanel } from './performancePanel';
 
 const LEVELS: { q: Quality; label: string; sub: string }[] = [
@@ -25,10 +25,10 @@ type Tab = 'game' | 'character' | 'settings' | 'controls' | 'online';
 const TABS: [Tab, string][] = [['game', 'Game'], ['character', 'Character'], ['settings', 'Settings'], ['controls', 'Controls'], ['online', 'Online']];
 
 export interface MenuDeps {
-  pane: Pane; sound: Sound; quality: QualityGovernor; performance: PerformancePanel; input: Input; code: string; leave: () => void;
+  menu: MenuModal; sound: Sound; quality: QualityGovernor; performance: PerformancePanel; input: Input; code: string; leave: () => void;
   /** What you've been busted for (the record), and everything you've done (stats). */
   record: () => Record<string, number>; stats: () => Record<string, number>;
-  /** Opens the city map (the pane closes first). */
+  /** Opens the city map (the menu closes first). */
   map: () => void;
   /** What the Character tab shows. */
   character: () => { name: string; cash: number; bank: number; cars: number; places: number };
@@ -39,7 +39,7 @@ export interface MenuDeps {
 }
 
 /** One row per server setting: the host switches it; anyone else just sees it. */
-function settingRows(d: MenuDeps): PaneRow[] {
+function settingRows(d: MenuDeps): MenuRow[] {
   const s = d.settings(), host = !!d.privacy()?.host;
   if (!s) return [];
   return SETTINGS.map((spec, i) => ({
@@ -50,7 +50,7 @@ function settingRows(d: MenuDeps): PaneRow[] {
 }
 
 /** The game's Public / Private row: the host switches it; anyone else just sees which. */
-function privacyRow(d: MenuDeps): PaneRow[] {
+function privacyRow(d: MenuDeps): MenuRow[] {
   const p = d.privacy();
   if (!p) return [];
   return [{
@@ -72,9 +72,9 @@ const money = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
 function characterHtml(d: MenuDeps): string {
   const c = d.character();
   const stat = (k: string, v: string, cls = '') => `<div><small>${k}</small><b class="${cls}">${v}</b></div>`;
-  return `<div class="pane-who"><h3>${escape(c.name)}</h3><div class="pane-stats">${stat('Cash', money(c.cash), 'cash')}${stat('Bank', money(c.bank))}${stat('Cars', String(c.cars))}${stat('Places', String(c.places))}</div></div>
-    <div class="group">Record</div>${tallyHtml(d.record(), 'Clean: never busted for anything')}
-    <div class="group">Stats</div>${tallyHtml(d.stats(), 'Nothing yet')}`;
+  return `<div class="mm-who"><h3>${escape(c.name)}</h3><div class="mm-stats">${stat('Cash', money(c.cash), 'cash')}${stat('Bank', money(c.bank))}${stat('Cars', String(c.cars))}${stat('Places', String(c.places))}</div></div>
+    <div class="mm-group">Record</div>${tallyHtml(d.record(), 'Clean: never busted for anything')}
+    <div class="mm-group">Stats</div>${tallyHtml(d.stats(), 'Nothing yet')}`;
 }
 
 /** A 1–100 volume slider with its number. */
@@ -82,50 +82,51 @@ const slider = (id: string, label: string, value: number) =>
   `<div class="field volume"><span>${label}</span><input type="range" id="${id}" min="1" max="100" step="1" value="${value}"><b id="${id}-n">${value}</b></div>`;
 
 export function openMenu(d: MenuDeps, start: Tab = 'game'): void {
-  const { pane, sound, quality, input, code } = d;
+  const { menu, sound, quality, input, code } = d;
   let tab = start;
   // Values as of opening: putting the live value in the markup would re-render the pane (and
   // drop the slider out from under the pointer) on every move. The numbers update in place.
   const game = sound.gamePercent, music = sound.musicPercent;
   const invites = inviteRows(code, UNIVERSE.id);
   const touch = document.body.classList.contains('touch');
-  const body = (): Partial<PaneContent> => {
+  const body = (): Partial<MenuContent> => {
     switch (tab) {
       case 'game': return { rows: [
-        { name: 'Resume', onClick: () => pane.close() },
-        { name: 'City map', sub: 'Places, jobs and your waypoint', onClick: () => { pane.close(); d.map(); } },
+        { name: 'Resume', onClick: () => menu.close() },
+        { name: 'City map', sub: 'Places, jobs and your waypoint', onClick: () => { menu.close(); d.map(); } },
         { name: 'Leave game', sub: 'Back to the title screen', onClick: d.leave },
       ] };
       case 'character': return { html: characterHtml(d), rows: [] };
       case 'settings': return {
-        html: `<div class="group">Volume</div>${slider('vol-game', 'Game', game)}${slider('vol-music', 'Music', music)}`,
+        html: `<div class="mm-group">Volume</div>${slider('vol-game', 'Game', game)}${slider('vol-music', 'Music', music)}`,
         rows: [
           ...LEVELS.map((l) => ({ name: `${l.label}${quality.current === l.q ? '  ✓' : ''}`, sub: l.sub, group: 'Graphics', onClick: () => quality.choose(l.q) })),
           { name: 'Performance monitor ' + (d.performance.enabled ? '· On' : '· Off'), sub: 'FPS, memory, network and room ticks', group: 'Graphics', onClick: () => d.performance.toggle() },
           { name: 'Steer assist in every view ' + (assistEveryView() ? '· On' : '· Off'), sub: STEER_ASSIST_ABOUT, group: 'Driving',
-            onClick: () => { setAssistEveryView(!assistEveryView()); pane.refresh(); } },
+            onClick: () => { setAssistEveryView(!assistEveryView()); menu.refresh(); } },
         ] };
       case 'controls': return {
         html: `<div class="keys">${controlsSummary(input, touch)}</div>`,
-        rows: touch ? [] : [{ name: 'Change controls…', sub: 'Keyboard, mouse and controller', group: 'Rebind', onClick: () => openControls(pane, input, () => openMenu(d, 'controls')) }],
+        rows: touch ? [] : [{ name: 'Change controls…', sub: 'Keyboard, mouse and controller', group: 'Rebind', onClick: () => openControls(menu, input, () => openMenu(d, 'controls')) }],
       };
       case 'online': return { leadingRows: invites(), rows: [...privacyRow(d), ...settingRows(d)] };
     }
   };
-  pane.open(() => ({
+  menu.open(() => ({
     title: 'Paused',
     subtitle: `Room ${code} · the game keeps running`,
-    tabs: TABS.map(([t, label]) => ({ label, active: t === tab, onClick: () => { tab = t; pane.refresh(); } })),
+    closeText: 'Resume',
+    tabs: TABS.map(([t, label]) => ({ label, active: t === tab, onClick: () => { tab = t; menu.refresh(); } })),
     rows: [],
     ...body(),
   }));
-  // Delegated so it survives the pane re-rendering.
-  pane.el.oninput = (e) => {
+  // Delegated so it survives the menu re-rendering.
+  menu.el.oninput = (e) => {
     const t = e.target as HTMLInputElement;
     if (t.id === 'vol-game') sound.setGame(Number(t.value));
     else if (t.id === 'vol-music') sound.setMusic(Number(t.value));
     else return;
-    const n = pane.el.querySelector(`#${t.id}-n`);
+    const n = menu.el.querySelector(`#${t.id}-n`);
     if (n) n.textContent = t.value;
   };
 }

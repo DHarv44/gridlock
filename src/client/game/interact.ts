@@ -1,4 +1,4 @@
-// Finds the shop/property the player is standing at and drives its pane.
+// Finds the shop/property the player is standing at and drives its menu (hud/menuModal.ts).
 import { counterClosed, HOURS_LABEL } from '../../shared/shopHours';
 import { PROPERTIES, SERVICES } from '../../shared/packs';
 import { type GearView, Mode, type Profile, type YouState } from '../../shared/protocol';
@@ -7,7 +7,7 @@ import { dealsIn } from '../hud/itemRows';
 import { atmsOf } from '../../shared/world/atms';
 import { tablePrompt } from '../../shared/world/tables';
 import type { City, Place } from '../../shared/world/cityTypes';
-import type { Pane } from '../hud/pane';
+import type { MenuModal } from '../hud/menuModal';
 import { type Buy, propertyContent, serviceContent } from '../hud/places';
 
 // Respray and chop shop work like GTA2 garages: just drive in (handled by the server). Gas kiosks
@@ -26,7 +26,7 @@ export class Interact {
   /** ATMs as places to walk up to (verb 'atm'; id -1 - the ATM's id, which the server expects). */
   private atms: Place[];
 
-  constructor(private city: City, private pane: Pane, private minutes: () => number) {
+  constructor(private city: City, private menu: MenuModal, private minutes: () => number) {
     this.atms = atmsOf(city).map((a) => ({ id: -1 - a.id, lot: -1, verb: 'atm', spec: -1, x: a.x, y: a.y, name: 'ATM' }));
     // Every elevator stop (lobby and each floor, in world coords): id the interior, lot the floor, spec
     // the floors above. Stairwells are walked, not picked from a menu (world/stairs.ts).
@@ -92,21 +92,21 @@ export class Interact {
   }
 
   toggle(you: () => YouState, profile: () => Profile, owners: Map<number, string>, buy: Buy, bag: () => GearView | null): void {
-    if (this.pane.isOpen && this.openSpot) { this.pane.close(); return; }
+    if (this.menu.isOpen && this.openSpot) { this.menu.close(); return; }
     const s = this.current;
     if (!s) return;
     this.openSpot = s;
-    this.pane.onClose = () => { this.openSpot = null; };
-    this.pane.open(() => s.property
+    this.menu.onClose = () => { this.openSpot = null; };
+    this.menu.open(() => s.property
       ? propertyContent(s.place, you(), profile(), owners.get(s.place.id) ?? null, buy, bag(), this.minutes(), !!s.desk)
       : serviceContent(s.place, you(), buy, this.minutes(), bag()));
   }
 
-  /** Opens a service's pane where you are (a garage you've driven into). */
+  /** Opens a service's menu where you are (a garage you've driven into). */
   openService(place: Place, you: () => YouState, buy: Buy, bag: () => GearView | null): void {
     this.openSpot = { place, property: false };
-    this.pane.onClose = () => { this.openSpot = null; };
-    this.pane.open(() => serviceContent(place, you(), buy, this.minutes(), bag()));
+    this.menu.onClose = () => { this.openSpot = null; };
+    this.menu.open(() => serviceContent(place, you(), buy, this.minutes(), bag()));
   }
 
   /** Garage pad the menu last opened for; it opens once per visit, not again until you leave. */
@@ -119,18 +119,18 @@ export class Interact {
       ? this.city.services.find((s) => PAD_GARAGES.includes(SERVICES[s.spec].verb) && near(s) < 6)
       : undefined;
     if (!place) { this.visited = -1; return; }
-    if (this.pane.isOpen || speed > 3 || this.visited === place.id) return;
+    if (this.menu.isOpen || speed > 3 || this.visited === place.id) return;
     this.visited = place.id;
     this.openSpot = { place, property: false };
     open(place);
   }
 
-  /** Closes the pane when the player walks away. */
+  /** Closes the menu when the player is moved away (a menu takes the controls, so not by walking). */
   tick(x: number, y: number): void {
-    if (!this.openSpot || !this.pane.isOpen) return;
+    if (!this.openSpot || !this.menu.isOpen) return;
     const p = this.openSpot.place;
     const d = Math.min(Math.hypot(p.x - x, p.y - y), p.pad ? Math.hypot(p.pad.x - x, p.pad.y - y) : Infinity,
       p.counter ? Math.hypot(p.counter.x - x, p.counter.y - y) : Infinity, p.desk ? Math.hypot(p.desk.x - x, p.desk.y - y) : Infinity);
-    if (d > 11) this.pane.close();
+    if (d > 11) this.menu.close();
   }
 }

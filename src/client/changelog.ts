@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 207, date: '2026-12-04', title: 'Menus in the games\' box', items: [
+    'The pause menu no longer slides out from the left: Esc or Start opens it in the same box as the bar games and shop counters, with its tabs along the top.',
+    'Controls, and the menus at shops, properties, ATMs and elevators, open in that box too.',
+    'While a menu is up your character stands still; closing it gives you the controls (and in first person the mouse) back.',
+    'The arrow keys and Enter work in it as well as the mouse and the controller.',
+  ] },
   { id: 206, date: '2026-12-04', title: 'Faster frames, part three', items: [
     'Buildings, street furniture, shop signs and gas stations no longer cost the game anything to keep in place each frame: they never move, so their positions are worked out once.',
     'From above, vehicles off the edge of the screen are skipped, as people already were.',

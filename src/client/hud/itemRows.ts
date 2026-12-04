@@ -4,7 +4,7 @@ import { ITEMS, RULES } from '../../shared/packs';
 import type { ItemSpec } from '../../shared/packs/types';
 import type { BuyKind, GearView, YouState } from '../../shared/protocol';
 import { gearItems } from './inventory/view';
-import type { PaneRow } from './pane';
+import type { MenuRow } from './menuModal';
 
 const $ = (n: number) => `$${n.toLocaleString('en-US')}`;
 
@@ -22,7 +22,7 @@ export function itemNote(it: ItemSpec): string {
 }
 
 /** The counter's stock: `kind` 'item' at a service, 'goods' at a property. */
-export function shopRows(tag: string, you: YouState, _bag: GearView | null, buy: (kind: BuyKind, id: string) => void, kind: 'item' | 'goods'): PaneRow[] {
+export function shopRows(tag: string, you: YouState, _bag: GearView | null, buy: (kind: BuyKind, id: string) => void, kind: 'item' | 'goods'): MenuRow[] {
   // Room is space now (docs/INVENTORY.md): the server says if it won't fit.
   return ITEMS.filter((it) => it.price && it.sold?.includes(tag)).map((it) => ({
     name: it.name, sub: itemNote(it), price: $(it.price!), group: 'To carry',
@@ -31,9 +31,9 @@ export function shopRows(tag: string, you: YouState, _bag: GearView | null, buy:
 }
 
 /** Goods you carry that the fence here takes, a whole stack at a time. */
-export function fenceRows(tag: string, bag: GearView | null, buy: (kind: BuyKind, id: string) => void): PaneRow[] {
+export function fenceRows(tag: string, bag: GearView | null, buy: (kind: BuyKind, id: string) => void): MenuRow[] {
   if (!bag || !RULES.fenceAt.includes(tag)) return [];
-  const rows: PaneRow[] = [];
+  const rows: MenuRow[] = [];
   for (const r of gearItems(bag)) {
     const it = !r.gun ? ITEMS.find((x) => x.id === r.id) : undefined;
     if (it?.value && !r.full) rows.push({ name: `${it.name}${r.n > 1 ? ' ×' + r.n : ''}`, sub: 'Sell', price: $(it.value * r.n), group: 'Goods', onClick: () => buy('fence', String(r.u)) });

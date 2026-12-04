@@ -46,7 +46,7 @@ import { BigMap } from '../hud/bigMap';
 import { Minimap } from '../hud/minimap';
 import type { Pt } from './route';
 import { JobRoute, type Mark, Waypoint } from './waypoint';
-import { Pane } from '../hud/pane';
+import { MenuModal } from '../hud/menuModal';
 import type { Connection } from '../net/connection';
 import { NetStats } from '../net/netStats';
 import { EntityStore } from '../net/entities';
@@ -128,7 +128,13 @@ export class Game {
   private privacy: { public: boolean; host: boolean } | null = null;
   /** The game's server settings (shared/roomSettings.ts), as the room last said. */
   private settings: import('../../shared/roomSettings').RoomSettings | null = null;
-  private pane = new Pane();
+  /** The pause, controls and place menus (hud/menuModal.ts), in the bar games' box: the game's
+   *  controls are off while one's up. */
+  private pane = new MenuModal({
+    capturing: () => !!this.input.capture || !!this.input.pad.capture,
+    opened: () => { this.input.enabled = false; this.input.release(); },
+    closed: () => { this.input.enabled = true; },
+  });
   private garage = new PaintGarage();
   private shop = new Showroom();
   private offscreen: OffscreenPlayers;
@@ -292,7 +298,7 @@ export class Game {
       phone: RULES.cellPhone ? () => this.ui('phone') : null, phoneUnread: () => this.phone.unread,
       chat: () => this.openChat(true),
     });
-    // The pad drives whichever overlay is up: the paint shop, the map (B closes it) or the pane.
+    // The pad drives whichever overlay is up: the paint shop, the map (B closes it) or a menu.
     this.input.onNav = (c) => {
       if (this.inventory.isOpen) this.inventory.nav(c);
       else if (this.garage.isOpen) this.garage.nav(c);
@@ -455,7 +461,7 @@ export class Game {
         if (this.bigMap.isOpen) { this.bigMap.close(); return; }
         if (this.pane.isOpen) { uiSound('back'); this.pane.close(); break; }
         uiSound('choose');
-        openMenu({ pane: this.pane, sound: this.sound, quality: this.quality, performance: this.performancePanel, input: this.input, code: this.code, record: () => this.profile.felonies ?? {}, stats: () => this.profile.crimes ?? {}, leave: () => this.leave(),
+        openMenu({ menu: this.pane, sound: this.sound, quality: this.quality, performance: this.performancePanel, input: this.input, code: this.code, record: () => this.profile.felonies ?? {}, stats: () => this.profile.crimes ?? {}, leave: () => this.leave(),
           map: () => this.ui('map'),
           character: () => ({ name: this.players.find((p) => p.id === this.myId)?.name ?? '', cash: this.you?.cash ?? 0, bank: this.you?.bank ?? 0, cars: this.profile.garage.length, places: this.profile.owned.length }),
           privacy: () => this.privacy, setPublic: (pub) => this.conn.send({ t: 'privacy', public: pub }),
@@ -823,7 +829,7 @@ export class Game {
     if (!you || !own || !disp) return;
     const seen = you.wl > 0;
     this.hud.update(you, clock, seen);
-    // Radar, place lookup and pane refresh don't need full frame rate.
+    // Radar, place lookup and menu refresh don't need full frame rate.
     if ((this.hudFrame = (this.hudFrame + 1) % 2) !== 0) return;
     const spot = this.interact.find(own.x, own.y, you);
     this.interact.current = spot;

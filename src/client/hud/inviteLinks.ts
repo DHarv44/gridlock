@@ -1,5 +1,5 @@
 import { hostScope, roomLink, type InviteAddresses } from '../../shared/invites';
-import type { PaneRow } from './pane';
+import type { MenuRow } from './menuModal';
 
 async function copyInvite(url: string): Promise<boolean> {
   try {
@@ -20,14 +20,14 @@ async function copyInvite(url: string): Promise<boolean> {
   return false;
 }
 
-/** A menu instance keeps its links and copy feedback between pane refreshes. */
-export function inviteRows(code: string, universe: string): () => PaneRow[] {
+/** A menu instance keeps its links and copy feedback between menu refreshes. */
+export function inviteRows(code: string, universe: string): () => MenuRow[] {
   const page = new URL(location.origin);
   const scope = hostScope(page.hostname);
   let data: InviteAddresses | undefined;
   let failed = false, nextRead = 0, copied = '', copiedUntil = 0;
-  let rows: PaneRow[] = [];
-  const linkRow = (name: string, origin: string): PaneRow => {
+  let rows: MenuRow[] = [];
+  const linkRow = (name: string, origin: string): MenuRow => {
     const url = roomLink(origin, code, universe);
     return { group: 'Invite friends', name, sub: url, price: copied === url ? 'Copied ✓' : undefined,
       onClick: async () => {
@@ -36,7 +36,7 @@ export function inviteRows(code: string, universe: string): () => PaneRow[] {
         rebuild();
       } };
   };
-  const hint = (name: string, sub?: string): PaneRow => ({ group: 'Invite friends', name, sub, disabled: true });
+  const hint = (name: string, sub?: string): MenuRow => ({ group: 'Invite friends', name, sub, disabled: true });
   function rebuild(): void {
     rows = [];
     if (scope === 'lan') rows.push(linkRow('Copy same Wi-Fi invite', page.origin));

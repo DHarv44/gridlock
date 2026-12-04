@@ -1,18 +1,18 @@
-// What each place's pane offers. Content comes from the packs; this only maps verbs to rows.
+// What each place's menu offers (hud/menuModal.ts). Content comes from the packs; this only maps verbs to rows.
 import { counterClosed } from '../../shared/shopHours';
 import { FACTIONS, GANGS, PROPERTIES, RESPECT, RULES, SERVICES, VEHICLES, WEAPONS, vehicleIndex, weaponIndex } from '../../shared/packs';
 import { type BuyKind, type GearView, Mode, type Profile, type YouState } from '../../shared/protocol';
 import type { Place } from '../../shared/world/cityTypes';
 import { fenceRows, shopRows } from './itemRows';
-import type { PaneContent, PaneRow } from './pane';
+import type { MenuContent, MenuRow } from './menuModal';
 
 export type Buy = (kind: BuyKind, id: string, place: number) => void;
 
 const $ = (n: number) => `$${n.toLocaleString('en-US')}`;
 
 /** An ATM or a bank's counter: your balance, deposit, withdraw. */
-function bankContent(place: Place, you: YouState, buy: Buy): PaneContent {
-  const rows: PaneRow[] = [
+function bankContent(place: Place, you: YouState, buy: Buy): MenuContent {
+  const rows: MenuRow[] = [
     { name: 'Deposit all cash', sub: 'Banked money is safe if you die or get busted', price: $(you.cash), disabled: you.cash <= 0, group: 'Deposit', onClick: () => buy('deposit', 'all', place.id) },
   ];
   for (const n of [100, 500, 1000, 5000]) {
@@ -24,9 +24,9 @@ function bankContent(place: Place, you: YouState, buy: Buy): PaneContent {
 
 /** A tower's elevator or an apartment block's stairs (game/interact.ts: id is the interior index,
  *  `spec` how many floors are above the lobby, `lot` the floor this lift stop is on). */
-function liftContent(place: Place, buy: Buy): PaneContent {
+function liftContent(place: Place, buy: Buy): MenuContent {
   // Up to the roof: back into a helicopter you set down there.
-  const rows: PaneRow[] = [{ name: 'Roof', sub: 'Helicopter', onClick: () => buy('floor', 'roof', place.id) }];
+  const rows: MenuRow[] = [{ name: 'Roof', sub: 'Helicopter', onClick: () => buy('floor', 'roof', place.id) }];
   for (let f = place.spec; f >= 0; f--) {
     rows.push({ name: f === 0 ? 'Lobby' : `Floor ${f + 1}`, sub: f === place.lot ? 'You are here' : undefined, disabled: f === place.lot,
       onClick: () => buy('floor', String(f), place.id) });
@@ -34,7 +34,7 @@ function liftContent(place: Place, buy: Buy): PaneContent {
   return { title: place.name, rows };
 }
 
-export function serviceContent(place: Place, you: YouState, buy: Buy, minute: number, bag: GearView | null = null): PaneContent {
+export function serviceContent(place: Place, you: YouState, buy: Buy, minute: number, bag: GearView | null = null): MenuContent {
   const service = SERVICES[place.spec];
   const closed = service?.verb === place.verb && counterClosed(service.counterHours, minute);
   if (closed) return { title: place.name, subtitle: closed, rows: [] };
@@ -42,7 +42,7 @@ export function serviceContent(place: Place, you: YouState, buy: Buy, minute: nu
   if (place.verb === 'lift') return liftContent(place, buy);
   const spec = SERVICES[place.spec];
   const cash = you.cash + you.bank; // shops take cash first, then the bank
-  const rows: PaneRow[] = [];
+  const rows: MenuRow[] = [];
   const driving = you.mode === Mode.Driver;
   switch (spec.verb) {
     case 'gunshop': {
@@ -89,9 +89,9 @@ export function serviceContent(place: Place, you: YouState, buy: Buy, minute: nu
 }
 
 /** Your business: the safe, any crew at the door, and what the place does for you (packs `perk`). */
-function businessRows(place: Place, you: YouState, profile: Profile, buy: Buy): PaneRow[] {
+function businessRows(place: Place, you: YouState, profile: Profile, buy: Buy): MenuRow[] {
   const spec = PROPERTIES[place.spec];
-  const rows: PaneRow[] = [];
+  const rows: MenuRow[] = [];
   const trouble = profile.trouble?.find((t) => t[0] === place.id);
   if (trouble) {
     const price = spec.income * RULES.payoffHours;
@@ -115,12 +115,12 @@ function businessRows(place: Place, you: YouState, profile: Profile, buy: Buy): 
 
 /** `desk`: at the business's desk in the back room, where its owner keeps the books (where it has one,
  *  that's the only place they're kept; the counter just sells). */
-export function propertyContent(place: Place, you: YouState, profile: Profile, owner: string | null, buy: Buy, bag: GearView | null = null, minute = 0, desk = false): PaneContent {
+export function propertyContent(place: Place, you: YouState, profile: Profile, owner: string | null, buy: Buy, bag: GearView | null = null, minute = 0, desk = false): MenuContent {
   const spec = PROPERTIES[place.spec];
   const mine = profile.owned.includes(place.id);
   // Its counter's stock first, whoever owns it, while it's open.
   const open = !desk && !counterClosed(spec.counterHours, minute);
-  const rows: PaneRow[] = open ? shopRows(`property:${spec.id}`, you, bag, (k, id) => buy(k, id, place.id), 'goods') : [];
+  const rows: MenuRow[] = open ? shopRows(`property:${spec.id}`, you, bag, (k, id) => buy(k, id, place.id), 'goods') : [];
   // A club's private dance: a dancer comes over and dances for you.
   const lap = spec.lapDance;
   if (open && lap) rows.unshift({ name: 'Lap dance', sub: `One of the girls dances for you · ${lap.seconds}s`, price: $(lap.price),
