@@ -15,18 +15,44 @@ const RIDER_EYE = 0.8;
 /** On a motorbike the head's down over the tank, chin toward the clocks. */
 const BIKE_EYE = 0.62;
 
-/** Metres from the vehicle's middle: x forward, y to the driver's right, z off the ground. The pack's
- *  word first, then the model's own cabin (art/car.py marks it), then a guess from the size. */
-export function eyePoint(spec: VehicleSpec): EyePoint {
+/** Metres from the vehicle's middle: x forward, y to the driver's right, z off the ground, for
+ *  `seat` (0: the driver's). A passenger on a saddle is on theirs; in a seat, beside the driver
+ *  (seat 1) or in the rows behind. */
+export function eyePoint(spec: VehicleSpec, seat = 0): EyePoint {
+  if (seat <= 0) return driverEye(spec);
+  const s = spec.saddles?.[seat];
+  return s ? saddleEye(spec, s) : passengerEye(spec, driverEye(spec), seat);
+}
+
+type Saddle = NonNullable<VehicleSpec['saddles']>[number];
+
+/** Up the rider's back as they lean (forward, tucked on a sports bike; back on a chopper). */
+function saddleEye(spec: VehicleSpec, s: Saddle): EyePoint {
+  const lean = s.lean ?? 0, r = spec.movement === 'bike' ? BIKE_EYE : RIDER_EYE;
+  return { x: s.x + r * Math.sin(lean) - 0.05, y: s.y ?? 0, z: s.z + r * Math.cos(lean) };
+}
+
+/** Beside the driver, mirrored; then in pairs, a seat's pitch further back each row. A bus (more
+ *  than six seats) has rows four abreast from behind the driver, an aisle down the middle, and you
+ *  sit lower than its driver. Never past the tail. */
+function passengerEye(spec: VehicleSpec, e: EyePoint, seat: number): EyePoint {
+  const tail = -spec.length / 2 + 0.7;
+  if (spec.seats > 6) {
+    const i = seat - 1, k = i % 4, row = Math.floor(i / 4), half = spec.width / 2 - 0.32;
+    return { x: Math.max(tail, e.x - 1.6 - row * 0.82), y: [-half, -half + 0.42, half - 0.42, half][k], z: e.z - 0.7 };
+  }
+  if (seat === 1) return { ...e, y: -e.y };
+  return { x: Math.max(tail, e.x - 0.85 * Math.floor(seat / 2)), y: seat % 2 ? -e.y : e.y, z: e.z - 0.02 };
+}
+
+/** The pack's word first, then the model's own cabin (art/car.py marks it), then the saddle, then a
+ *  guess from the size. */
+function driverEye(spec: VehicleSpec): EyePoint {
   if (spec.eye) return spec.eye;
   const built = vehicleModel(spec.bodyModelId ?? spec.id)?.eye;
   if (built) return built;
   const s = spec.saddles?.[0];
-  // Up the rider's back as they lean (forward, tucked on a sports bike; back on a chopper).
-  if (s) {
-    const lean = s.lean ?? 0, r = spec.movement === 'bike' ? BIKE_EYE : RIDER_EYE;
-    return { x: s.x + r * Math.sin(lean) - 0.05, y: s.y ?? 0, z: s.z + r * Math.cos(lean) };
-  }
+  if (s) return saddleEye(spec, s);
   const { length: l, width: w, height: h } = spec;
   // Sitting eye height runs with the roof: about 1.0 m in a sports car, 1.15 in a saloon, 1.4 in an
   // SUV, 2.4 up in a truck cab. Left-hand drive: the driver's left of the middle.

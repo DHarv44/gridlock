@@ -664,8 +664,10 @@ export class Game {
     // Sat down, the view comes down to your eyes until you stand (render/seatView.ts); \ (or L3)
     // takes it into your eyes, or behind you, anywhere (game/viewMode.ts).
     const sat = own && !own.vid && !shot && this.you ? this.seats.seated(this.you.pid) : null;
+    // A passenger looks out from their own seat (the server sends it with your figure).
+    const seat = own?.vid && !own.driving ? this.store.all.get(own.pid)?.data[9] ?? 1 : 0;
     const eyes = !sat && own && up && !shot && this.you?.mode !== Mode.Dead
-      ? viewSpot(this.viewMode, own, up, upH + own.alt, this.input, up.f === 0 ? this.seats.roomAt(own.x, own.y) : undefined, riding) : null;
+      ? viewSpot(this.viewMode, own, up, upH + own.alt, this.input, up.f === 0 ? this.seats.roomAt(own.x, own.y) : undefined, riding, seat) : null;
     this.seatView.apply(dt, sat ? { ...sat, floor: heightAt(sat.x, sat.y) } : eyes, sat ? this.input.look() : { x: 0, y: 0 }, !sat && !own?.vid && this.input.scoped);
     // Your own body's out of the way only looking out of your eyes.
     this.view.firstPerson = this.seatView.inside && (!!sat || this.viewMode === 'first');

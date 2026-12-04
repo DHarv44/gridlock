@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 174, date: '2026-12-04', title: 'Riding along', items: [
+    'Riding as a passenger in first person, you look out from your own seat: beside the driver, in the back, or down a bus\'s rows, not from the driver\'s head.',
+    'Passengers see the car\'s cabin round them too, dash, clocks and wheel across the way, instead of the inside of the bodywork.',
+    'On a bike or a horse with a second saddle, the pillion rides on theirs.',
+  ] },
   { id: 173, date: '2026-12-04', title: 'Cockpits for everything', items: [
     'Helicopters have a real cockpit: an instrument panel with live gauges under a glare shield, the cyclic and collective, pedals and the seats, with the walls and roof round you and glass you can see out of.',
     'Armoured trucks are lined in painted metal round their windscreen and windows, with a dash, wheel and benches down the back.',

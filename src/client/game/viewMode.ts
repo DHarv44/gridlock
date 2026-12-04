@@ -28,15 +28,15 @@ export const seatLook = (): number | null => head.looking;
 
 /** Where the camera goes in a view: `at` where you are drawn (upstairs: over your building), `floor`
  *  the ground or floor under you, `room` the walk-in room you're in (its ceiling goes back on),
- *  `riding` the vehicle you're in. */
-export function viewSpot(mode: ViewMode, own: OwnState, at: { x: number; y: number }, floor: number, input: Input, room?: SeatSpot['room'], riding?: VehicleSpec): SeatSpot | null {
+ *  `riding` the vehicle you're in, `seat` yours in it (0: the driver's). */
+export function viewSpot(mode: ViewMode, own: OwnState, at: { x: number; y: number }, floor: number, input: Input, room?: SeatSpot['room'], riding?: VehicleSpec, seat = 0): SeatSpot | null {
   const chase = mode === 'chase';
   if (mode === 'top' || chase || !own.vid) head.off();
   if (mode === 'top') return null;
   const base = { x: at.x, y: at.y, floor, ...(room && !own.vid ? { room } : {}) };
   if (own.vid) {
     if (chase) return { ...base, angle: own.angle, eye: CHASE_CAR_H, back: CHASE_CAR, pitch: CHASE_CAR_TILT, smooth: true };
-    const e = riding ? eyePoint(riding) : { x: 0.12, y: 0, z: 1.3 };
+    const e = riding ? eyePoint(riding, seat) : { x: 0.12, y: 0, z: 1.3 };
     const look = head.step(input, riding ? restPitch(riding) : 0);
     return { ...base, angle: own.angle, eye: e.z, fwd: e.x, side: e.y, turn: look.yaw, pitch: look.pitch };
   }
