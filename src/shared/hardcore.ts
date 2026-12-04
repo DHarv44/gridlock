@@ -50,3 +50,18 @@ export const rulesLabel = (r: HardRules | undefined): string =>
 
 /** Real time in a game day. */
 export const GAME_DAY_MS = (24 * 60 / RULES.gameMinutesPerSecond) * 1000;
+
+/** Why a character can't be played now (dead; inside), or null: they can. */
+export function lockedBy(fate: Fate | undefined, now = Date.now()): 'dead' | 'jail' | null {
+  if (fate?.dead) return 'dead';
+  if (fate?.jail && fate.jail.until > now) return 'jail';
+  return null;
+}
+
+/** "Died 4 Dec: killed by a cop". */
+export const diedLine = (m: Memorial): string =>
+  `Died ${new Date(m.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}: ${m.cause.charAt(0).toLowerCase()}${m.cause.slice(1)}`;
+
+/** What a One Life character leaves the next one made after them. Undecided (docs/PLAN.md): for
+ *  now nothing passes; an inheritance (some of the cash, the property) would be added here. */
+export const inheritance = (_fallen: Memorial): { cash?: number } => ({});

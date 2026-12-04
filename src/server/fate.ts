@@ -1,0 +1,46 @@
+// What hardcore rules (shared/hardcore.ts) have made of a character, kept by the server in a file of
+// its own (persist.ts readCharacterFile), the same for every room: the rules it was made with (once
+// recorded, they can't be dropped), the memorial once One Life has ended it, and a jail sentence.
+// A browser can forget or edit its copy; this one decides who may come in.
+import { type Fate, GAME_DAY_MS, type HardRules, lockedBy, type Memorial, rulesIn } from '../shared/hardcore';
+import type { CharacterSave } from '../shared/packs';
+import { readCharacterFile, writeCharacterFile } from './persist';
+import type { Player } from './game/entities';
+import type { World } from './game/world';
+
+interface Stored extends Fate { rules?: HardRules }
+
+const KIND = 'fate';
+const read = (id: string): Stored => readCharacterFile<Stored>(KIND, id) ?? {};
+
+/** At the door: the character's rules (theirs as recorded, and any new ones they've brought, which
+ *  are recorded now), what's become of them, and why they can't come in. */
+export function admit(c: CharacterSave, now = Date.now()): { rules: HardRules; fate: Fate; refuse?: string } {
+  const s = read(c.id);
+  const rules = rulesIn(s.rules, c.rules ?? {});
+  if (!!rules.oneLife !== !!s.rules?.oneLife || !!rules.jailTime !== !!s.rules?.jailTime) writeCharacterFile(KIND, c.id, { ...s, rules });
+  const fate: Fate = { ...(s.dead ? { dead: s.dead } : {}), ...(s.jail ? { jail: s.jail } : {}) };
+  const locked = lockedBy(fate, now);
+  if (locked === 'dead') return { rules, fate, refuse: `${c.name} is dead. ${s.dead!.cause}.` };
+  if (locked === 'jail') return { rules, fate, refuse: `${c.name} is inside until ${new Date(s.jail!.until).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}.` };
+  return { rules, fate };
+}
+
+/** The rules a player is under in this game: their character's and the host's. */
+export const rulesOf = (w: World, pl: Player): HardRules => (pl.character ? rulesIn(pl.hard?.rules, w.settings) : {});
+
+/** A One Life character's death, made final: their memorial, recorded. Null if this death isn't
+ *  the end of them (no One Life here, or a guest). */
+export function endLife(w: World, pl: Player, now = Date.now()): Memorial | null {
+  if (!pl.character || !rulesOf(w, pl).oneLife) return null;
+  const h = pl.hard;
+  const lived = (h?.played ?? 0) * 1000 + (now - (h?.joined ?? now));
+  const m: Memorial = {
+    at: now, cause: h?.diedOf?.cause ?? 'Wasted',
+    days: Math.max(1, Math.ceil(lived / GAME_DAY_MS)),
+    cash: h?.diedOf?.cash ?? pl.cash, felonies: { ...pl.felonies },
+  };
+  const s = read(pl.character.id);
+  writeCharacterFile(KIND, pl.character.id, { ...s, rules: rulesIn(s.rules, h?.rules ?? {}), dead: m });
+  return m;
+}

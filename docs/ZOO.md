@@ -44,7 +44,7 @@ It's in the genre of the zoo tycoon games, but the design, names, art and number
    its habitat, its room and its herd size; a pen that suits them keeps them well, and a well
    animal is a draw. The real zoo follows: each pen's animals, sign, ground and front change for
    every player.
-   - **2a (done, changelog #240).**
+   - **2a (done, changelog #242).**
      - `shared/zoo/wellbeing.ts` rates each pen from its species' wants.
      - `server/game/zoo/zooPens.ts` buys, sells and builds works.
      - `zooStock.ts` keeps an owned zoo's animals in the world to the book. An owned zoo's dead

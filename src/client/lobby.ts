@@ -2,6 +2,7 @@
 // front/menu.ts), the screens in front/screens, the chosen character in the corner, and out into a
 // game through front/launch.ts. Loaded by the boot (main.ts) once the universe is installed.
 import { MODES, RULES } from '../shared/packs';
+import { lockedBy } from '../shared/hardcore';
 import { CHANGELOG } from './changelog';
 import { Backdrop } from './front/backdrop';
 import { drawNews as drawNewsCard, drawWho as drawWhoCard } from './front/cards';
@@ -52,7 +53,8 @@ const f: Front = {
   invite: isCode(hash) ? hash : '',
   characters,
   character() {
-    const all = characters();
+    // Never one who's dead for good or inside (shared/hardcore.ts): the next one who can play.
+    const all = characters().filter((c) => !lockedBy(c.fate));
     return all.find((c) => c.id === pref.get(SEL_KEY)) ?? all[0] ?? null;
   },
   select(id) { pref.set(SEL_KEY, id); drawWho(); menu.refresh(); },
@@ -69,7 +71,7 @@ const f: Front = {
 
 function go(trip: Trip): void {
   const c = f.character();
-  if (!c) { showError('Make a character first.'); return; }
+  if (!c) { showError(characters().length ? 'Nobody you have can play right now. Make a new character.' : 'Make a character first.'); return; }
   errorEl.textContent = '';
   launch(deps, c, trip);
 }

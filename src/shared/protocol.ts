@@ -348,6 +348,9 @@ export type S2C =
   | { t: 'props'; down: [number, number][] }
   /** The character's progress, for the browser to save (sent every few seconds and after buys). */
   | { t: 'save'; id: string; p: CharacterProgress }
+  /** A character's hardcore rules and fate as the server keeps them (server/fate.ts), to save with
+   *  it: on joining, and when One Life ends them (the connection's cut after) or they're sent down. */
+  | { t: 'fate'; id: string; rules?: import('./hardcore').HardRules; fate?: import('./hardcore').Fate }
   /** The table you're playing at, as you see it (null: you've left it). */
   | { t: 'table'; v: TableView | null }
   /** A bar's jukebox (server systems/jukebox.ts), to everyone when it changes. */

@@ -58,6 +58,9 @@ export class World {
   onBody: (victim: Ped, x: number, y: number, dropped: number[]) => void = () => {};
   /** A player was busted (the police take what they shouldn't have: game/items). */
   onBusted: (pl: Player) => void = () => {};
+  /** A dead player's time is up: true when that was their last life (One Life: server/fate.ts),
+   *  and they don't come back. */
+  lastLife: (pl: Player) => boolean = () => false;
   /** A till, safe or vault emptied at (x, y): what else was in it (game/items). */
   onLoot: (source: import('../../shared/packs/types').LootSource, x: number, y: number) => void = () => {};
   /** Something blew up (bank vault doors care). */
