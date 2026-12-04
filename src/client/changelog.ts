@@ -5,6 +5,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 249, date: '2026-12-04', title: 'The gunsmith\'s workbench', items: [
+    'Every gun shop has a workbench along one wall. Walk up to it and press E to work on your guns.',
+    'Your gun lies large on the bench with a marker on each of its slots. Pick a slot to see the part that\'s on it and the parts you carry that fit, with bars showing the gun\'s numbers with each part against how it is now.',
+    'Fitting a part or taking one off takes a moment. What comes off goes back in your bag. A finish recolours the whole gun.',
+    'At a place of your own, right-click a gun in your inventory and pick Modify.',
+    'A part you bought can\'t go on a gun you only picked up. Buy the gun first.',
+  ] },
   { id: 248, date: '2026-12-04', title: 'Two players on Mudline', items: [
     'Mudline takes two. Put a coin in and the cabinet waits a few seconds; anyone standing at it can join in as player 2, and you race side by side against two computer trucks.',
     'Each of you scores and earns upgrades for yourself. Finish last and you\'re out; the game ends when you both are.',

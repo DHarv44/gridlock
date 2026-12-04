@@ -67,6 +67,8 @@ export interface Interior {
   wings?: Spot[];
   /** A business's desk in its back room: where the owner does the books (safe, pay-off, meetings). */
   desk?: Spot;
+  /** A gun shop's workbench: where customers work on their guns (hud/gunsmith.ts). */
+  bench?: Spot;
   /** A strongroom (the bank): its steel door is a gate in the collision world that explosions open. */
   vault?: { door: Rect; room: Rect; cash: { x: number; y: number }[] };
   /** Towers and apartment blocks: where the way between floors starts in the lobby (the elevator,
@@ -264,10 +266,10 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
     wall: (s0, s1, e0, e1, wh = WALL_H) => wall(s0, s1, e0, e1, wh),
     prop: (kind, s0, s1, e0, e1, ph, more) => { if (s1 - s0 > 0.05 && e1 - e0 > 0.05) props.push({ kind, rect: F.rect(s0, s1, e0, e1), h: ph, ...(more?.color ? { color: more.color } : {}), ...(more?.back ? { back: SIDE[more.back] } : {}), ...(more?.on ? { on: more.on } : {}) }); },
   };
-  let counter: Spot, clerk: Spot;
+  let counter: Spot, clerk: Spot, bench: Spot | undefined;
   if (layout === 'shop' || layout === 'kiosk') {
     const goods = (property ? PROPERTIES : SERVICES)[place.spec]?.shelves;
-    ({ counter, clerk } = shopRoom(ctx, goods === 'guns' ? 'guns' : !goods || goods === 'groceries' || goods === 'snacks' ? 'food' : 'goods', WORLD.modern));
+    ({ counter, clerk, bench } = shopRoom(ctx, goods === 'guns' ? 'guns' : !goods || goods === 'groceries' || goods === 'snacks' ? 'food' : 'goods', WORLD.modern));
   } else if (layout === 'diner') {
     ({ counter, clerk } = dinerRoom(ctx));
   } else if (layout === 'club') {
@@ -286,7 +288,7 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
     ({ counter, clerk } = warehouseRoom(ctx));
   }
   return { place, property, building, layout, room: F.rect(ia0, ia1, T, iD), wallH: WALL_H, walls, props, counter, clerk,
-    clerkArch: (!property && SERVICES[place.spec]?.clerk) || RULES.clerk, guards: [], floors: [], ...(desk ? { desk } : {}), ...(zones.length ? { zones } : {}) };
+    clerkArch: (!property && SERVICES[place.spec]?.clerk) || RULES.clerk, guards: [], floors: [], ...(desk ? { desk } : {}), ...(bench ? { bench } : {}), ...(zones.length ? { zones } : {}) };
 }
 
 /** Every walk-in place in the city, then every plain building on a street (generated, after them so
