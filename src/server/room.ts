@@ -37,6 +37,7 @@ import { devTeleport } from './game/systems/ways';
 import { towStatus, updateTowing } from './game/systems/towing';
 import { tickWeather } from './game/systems/weather';
 import { coverOp, devWreck, loadCover, tickInsurance } from './game/systems/insurance';
+import { orderRover } from './game/systems/roverOrders';
 import { callCar, ensureOwned, updateDeliveries } from './game/systems/carDelivery';
 import { updateBuses } from './game/systems/buses';
 import { updateTrains } from './game/systems/trains';
@@ -237,6 +238,7 @@ export class Room {
       w.notify('warn', `${jail.days} day${jail.days === 1 ? '' : 's'} inside. ${outLine(jail.until)}. Your things are held at the desk.`, pl);
     };
     w.onCars = (pl) => { this.sendProfile(pl); this.sendSave(pl); };
+    w.onGear = (pl) => this.items.gave(pl);
     w.earn = (pl, amount) => { pl.cash += amount; pl.earned += amount; };
     w.earnToBank = (pl, amount) => { pl.bank += amount; pl.earned += amount; };
   }
@@ -570,6 +572,12 @@ export class Room {
         // The phone's Insurance app (systems/insurance.ts): buy cover for a car, or make a claim.
         const op = msg.op === 'buy' || msg.op === 'claim' ? msg.op : null;
         if (op && RULES.cellPhone) pl.send({ t: 'msg', kind: 'info', text: coverOp(this.world, pl, op, Number(msg.n) | 0) } satisfies S2C);
+        break;
+      }
+      case 'order': {
+        // The phone's delivery app (systems/roverOrders.ts): a robot brings it to you.
+        const err = RULES.cellPhone ? orderRover(this.world, pl, String(msg.item)) : null;
+        if (err) pl.send({ t: 'msg', kind: 'info', text: err } satisfies S2C);
         break;
       }
       case 'sit': {

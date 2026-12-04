@@ -1143,7 +1143,11 @@ don't: docs/GTA-GAPS.md. Takes over H2-H4 (scripted steps, teeth, story chains).
        `unit` (helped or hurt), snapshot PF.awake (green double flash), scripts/unit404.ts.
     5. Orders. Things players order (phone apps, shops) arrive at their door by Swifty. Sounds
        (only identifiable ones, mixed quiet): motor whirr, lid latch, wheel bumps. Text bubbles carry
-       the voice.
+       the voice. Orders done 2026-12-04: `rovers.shop` (Bayhaven's Swiftbox app: the menu, the fee,
+       the texts), client hud/phoneOrders.ts (the phone app), systems/roverOrders.ts (pay, a robot
+       sets out from out of sight, follows you to where you stand on foot, hands it over bought;
+       robbed, wrecked or gone and you're refunded; one order at a time), scripts/rover-orders.ts.
+       Sounds still to do: waiting on the user's OK to fetch three CC0 recordings.
     Nouns (personalities, lines, cargo, the look) in Bayhaven's pack; verbs (pavement driving,
     delivery jobs, self-awareness spreading, the kill count's attitude, the respawn) in the engine.
   - **Shooting a delivery truck's back doors open**: the doors swing open and boxes spill out as
