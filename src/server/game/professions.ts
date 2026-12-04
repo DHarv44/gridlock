@@ -16,6 +16,8 @@ export function workplaceTags(city: City, lotId: number): { place: string[]; gen
   const place: string[] = [];
   if (lot.service !== undefined) place.push('verb:' + SERVICES[lot.service].verb, 'service:' + SERVICES[lot.service].id);
   if (lot.property !== undefined) place.push('property:' + PROPERTIES[lot.property].id);
+  const premises = lot.premises === undefined ? undefined : ZONES[lot.zone].premises?.[lot.premises];
+  if (premises) place.push('premises:' + premises.id);
   const general = ['zone:' + ZONES[lot.zone].id, 'any'];
   if (lot.building) general.unshift('building:' + lot.building.kind);
   return { place, general };

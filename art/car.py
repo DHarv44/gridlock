@@ -9,6 +9,7 @@ fractions of length / height, widths fractions of half-width, wheels in metres.
 import math
 
 import cabin
+import dually
 import kit
 import materials as M
 import parts
@@ -35,7 +36,7 @@ class Car:
     def __init__(self, vid, st, dims, col):
         self.id, self.s, self.col = vid, st, col
         self.L, self.W, self.H = dims["length"], dims["width"], dims["height"]
-        self.hw = self.W / 2
+        self.hw = self.W / 2 * st.get("body_w", 1.0)  # a dually's body is narrower than its flares
         self.cr = st.get("crown", 0.03) * self.W
 
     # ---- the shape
@@ -364,12 +365,13 @@ class Car:
 
     def wheels(self):
         wh = self.s["wheel"]
+        dual = wh.get("dual_rear")  # a dually: its rear axle (and flares, hitches) from dually.py
         out = []
-        for x in wh["x"]:
+        for x in (wh["x"][:-1] if dual else wh["x"]):
             for sd in (1, -1):
                 y = sd * (self.w(x) - wh.get("inset", 0.02) - wh["w"] / 2)
                 out += parts.wheel("wheel", x * self.L, y, wh["r"], wh["w"], self.col, rim=wh.get("rim", "rim"), spokes=wh.get("spokes", 5), side=sd)
-        return out
+        return out + (dually.rear(self) if dual else [])
 
     def roof_at(self, xf):
         return curve(self.s["cabin"]["roof"], xf) * self.H

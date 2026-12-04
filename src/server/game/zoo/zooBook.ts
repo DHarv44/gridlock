@@ -196,6 +196,8 @@ export class ZooBook {
   update(): void {
     const hour = Math.floor(this.w.gameMinutes / 60) % 24;
     if (this.lastHour >= 0 && hour !== this.lastHour) this.hourly(hour);
+    // Started mid-day (the room loaded): this hour's visitors are already in (nothing taken for them).
+    if (this.lastHour < 0) for (const b of this.books) if (!b.arrivals.length && isOpen(b.spec, hour)) b.arrivals = [Math.floor(perDay(b.spec, b.pens, b.ticket, b.stands) * hourShare(b.spec, hour))];
     this.lastHour = hour;
     // The office window, every tick (a hold-up takes the till a little at a time).
     const tills = this.books.map((b) => b.till);
