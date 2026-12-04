@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 273, date: '2026-12-04', title: 'Dressing the alleys', items: [
+    'Back alleys have dumpsters and trash cans against the walls, kept clear of the doors.',
+    'A bare bulb over many a back door gives off a dim pool of light at night.',
+    'Fire escapes come down into the alleys from the taller buildings, and alley walls in gang turf are the most tagged in town.',
+  ] },
   { id: 272, date: '2026-12-04', title: 'Back alleys', items: [
     'The deep city blocks now have a narrow alley running through the middle, lined with shops, flats and workshops that face onto it.',
     'Alleys are real ways through: you can drive, run or chase down them, and police and ambulances follow you in. Traffic mostly sticks to the streets.',
