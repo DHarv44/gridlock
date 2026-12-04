@@ -32,8 +32,8 @@ import bpy  # noqa: E402
 
 import kit  # noqa: E402
 
-GRID = {"vehicles": 14.0, "weapons": 1.6, "furniture": 4.5, "street": 4.0, "trees": 5.0}
-COLS = {"vehicles": 6, "weapons": 5, "furniture": 5, "street": 5, "trees": 5}
+GRID = {"vehicles": 14.0, "weapons": 1.6, "furniture": 4.5, "street": 4.0, "trees": 5.0, "docks": 8.0}
+COLS = {"vehicles": 6, "weapons": 5, "furniture": 5, "street": 5, "trees": 5, "docks": 4}
 # The universe being built (--universe); Bayhaven, the default, keeps the top-level specs and output.
 UNIVERSE = "bayhaven"
 
@@ -125,8 +125,8 @@ def assemble(set_name, mid, objs, slot):
     # in a block of its own behind the vehicles.
     x0 = 0.0 if set_name in ("vehicles", "furniture") else -12.0 - cols * GRID[set_name]
     # Street furniture in a row of its own behind the furniture.
-    y0 = {"furniture": 20.0, "street": 40.0, "trees": 50.0}.get(set_name, 0.0)
-    if set_name in ("street", "trees"):
+    y0 = {"furniture": 20.0, "street": 40.0, "trees": 50.0, "docks": 62.0}.get(set_name, 0.0)
+    if set_name in ("street", "trees", "docks"):
         x0 = 0.0
     root.location = (x0 + (slot % cols) * GRID[set_name], y0 - (slot // cols) * GRID[set_name] * (0.55 if set_name == "vehicles" else 0.5), 0)
     return root, kit.tris(parts)
@@ -211,6 +211,11 @@ def build_trees(only):
     build_kit("trees", trees)(only)
 
 
+def build_docks(only):
+    import docks
+    build_kit("docks", docks)(only)
+
+
 def export(set_name):
     path = out_path(set_name)
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -265,7 +270,7 @@ def main(argv):
                         bpy.data.objects.remove(o, do_unlink=True)
                     bpy.data.collections.remove(c)
     for s in sets:
-        {"vehicles": build_vehicles, "weapons": build_weapons, "furniture": build_furniture, "street": build_street, "trees": build_trees}[s](only)
+        {"vehicles": build_vehicles, "weapons": build_weapons, "furniture": build_furniture, "street": build_street, "trees": build_trees, "docks": build_docks}[s](only)
         if "--export" in argv:
             export(s)
 
