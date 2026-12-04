@@ -28,13 +28,14 @@ it goes to main when it passes (the steps are in docs/TEAM.md).
 | American signs on models (art/american-signs) | Artist | Done #323 |
 | Performance baseline and ranked fixes (perf/baseline, docs/PERF-BASELINE.md) | Performance | Done (docs and tools) |
 | Rent must-fixes: things kept, no rent while away, lease ends after 7 days away (feature/rent-fixes) | Worker B | QA re-review + tester next (milestone gate) |
-| Splash screen load time (feature/perf-splash) | Worker A | Perf agent confirmed; waiting on QA |
+| Splash screen load time (feature/perf-splash) | Worker A | Merging (QA PASS, perf confirmed) |
 | Tree variety: five new species, fixed species odds (art/trees) | Artist | Queued for QA (art; skips the tester) |
 | Tire fix tidy-up: per-frame arrays, wheel material disposal (art/tire-tidy) | Artist | Queued for QA (code only) |
 | Release-candidate pass on rc-1: tester smoke, QA review, perf guard checks | Tester, QA/QC, Performance | To do, once rent and camp fixes land |
 | Talk to anyone, slice 1: meet anyone (feature/talk-to-anyone) | Worker A | Back to Worker A: 3 minor, 3 polish from test; QA re-checks the fixes |
 | Homeless camps, slices 1–3 with props, tents and burn barrels (feature/camps-look) | Worker B | Worker B fixing the tester's camp bugs, then one test of the whole stack |
 | Front-menu once-over, plus a link to the source code on GitHub (feature/front-menus) | Worker A | In progress |
+| Splash follow-ups: loading never hangs if the game chunk is gone after a deploy; a failed city build cleans up (feature/splash-followups) | Worker A | To do (after front menus) |
 | Map ring for owned services; inspector below the job box (feature/hud-polish) | Worker A | To do (from QA's commit 2bd4d1e) |
 | Swiftbox and compass must-fixes (feature/fixes-compass-orders) | Worker A | To do |
 | Offline seller keeps a sold property in their saved list? (feature/offline-sale-owned) | Worker B | To do (verify, fix if real) |
