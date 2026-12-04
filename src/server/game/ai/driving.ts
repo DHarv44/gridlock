@@ -1000,8 +1000,10 @@ function planDriveRoute(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
   if (tow) w.traceStep?.(v.spec.id, 'Road graph search');
   d.route = findRoute(w, origin.id, to.id, opts.avoidNode, tow ? road => delays.get(road.id) ?? 0 : undefined);
   if (yardEntry !== undefined && street && d.route.length) d.route.push(yardEntry === street.a ? street.b : street.a);
-  // Skip the first node if we're already past it.
-  if (d.route.length > 1) {
+  // Skip the first node if we're already past it. Not while still leaving a lot or a station's
+  // pad: one parked nose-in isn't past the junction behind it, and heading for the next one
+  // instead would drive it into the building.
+  if (d.route.length > 1 && w.map.onRoad(P.x, P.y)) {
     const n0 = w.city.nodes[d.route[0]], n1 = w.city.nodes[d.route[1]];
     const ahead = (n0.x - P.x) * Math.cos(b.angle) + (n0.y - P.y) * Math.sin(b.angle);
     if (ahead < 0 && Math.hypot(n1.x - P.x, n1.y - P.y) < Math.hypot(n1.x - n0.x, n1.y - n0.y) + 10) d.route.shift();
