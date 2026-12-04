@@ -6,7 +6,9 @@ import type { Parts } from '../../shared/sim/parts';
 
 /** `bought`: a player's own (bought at a counter, or their starting kit): kept when they die. A gun
  *  they picked up isn't, and is left on the body. */
-export interface HeldWeapon { w: number; ammo: number; clip: number; bought?: true }
+/** A gun in hand or in gear: its rounds, and the parts fitted to it (item indices, one a slot:
+ *  shared/weaponParts.ts). */
+export interface HeldWeapon { w: number; ammo: number; clip: number; bought?: true; parts?: number[] }
 
 export type TaskName = 'wander' | 'stand' | 'flee' | 'attack' | 'arrest' | 'drive' | 'pursue' | 'respond'
   | 'revive' | 'extinguish' | 'return' | 'cower' | 'guard' | 'surrender' | 'chat' | 'treat' | 'pee' | 'none';

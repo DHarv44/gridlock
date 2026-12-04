@@ -34,6 +34,7 @@ import { FIXTURES } from './fixtures';
 import { TABLES, VENUES } from './tables';
 import { VEHICLES } from './vehicles';
 import { WEAPONS } from './weapons';
+import { GUN_PARTS } from './gunParts';
 import { DISTRICTS, ZONES } from './zones';
 import { AMBIENCE } from './ambience';
 
@@ -79,6 +80,7 @@ export const REDROCK: Universe = {
   },
   vehicles: VEHICLES,
   weapons: WEAPONS,
+  items: GUN_PARTS,
   peds: PEDS,
   factions: FACTIONS,
   zones: ZONES,
