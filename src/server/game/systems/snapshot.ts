@@ -213,7 +213,7 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
     hp: Math.ceil(p?.hp ?? 0), ar: Math.ceil(p?.armor ?? 0), cash: pl.cash, bank: pl.bank, xp: pl.xp, wl: pl.wanted, heat: Math.round(pl.heat),
     // Each gun: [weapon, ammo, clip, bought, ...its fitted parts' item indices].
     w: p ? p.weapons.map((h) => [h.w, h.ammo, h.clip, h.bought ? 1 : 0, ...(h.parts ?? [])]) : [], wi: p?.wi ?? 0, rl: p ? a2(p.reloadT) : 0,
-    ...(w.city.railway?.strip ? { transit: { buses: busPositions(w), trains: trainPositions(w) } } : {}),
+    ...(w.city.railway ? { transit: { buses: busPositions(w), trains: trainPositions(w) } } : {}),
     ...(v?.feeder ? { fellowPassengers: otherBusPassengers(v, pl.pid) } : {}),
     ...(v?.spec.movement === 'rail' ? { fellowPassengers: fellowPassengers(w, v) } : {}),
     vt: v ? v.type : -1, vhp: v ? Math.max(0, Math.round((v.hp / v.spec.hp) * 100) / 100) : 0,

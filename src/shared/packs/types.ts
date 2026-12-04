@@ -1,5 +1,6 @@
 import type { KenoSpec } from '../games/keno';
 import type { ShopHours } from '../shopHours';
+import type { StoreyUse } from '../world/storeyRooms';
 import type { GunSlot, PartSlot, PartSpec } from './partTypes';
 // Pack schemas. Packs hold nouns (content, numbers, names). The engine holds verbs and
 // only ever refers to pack entries through these fields, never by a pack id.
@@ -369,6 +370,10 @@ export interface FactionSpec {
 
 export type MissionKind = 'hit' | 'torch' | 'steal' | 'courier' | 'frenzy' | 'meet';
 
+/** Someone hired for a job (MissionSpec.target.crew): their profession (PROFESSIONS id), and
+ *  whether they're on duty in the rival's colours (else their profession's clothes). */
+export interface CrewJob { profession: string; colours?: boolean }
+
 export interface MissionSpec {
   id: string;
   kind: MissionKind;
@@ -389,6 +394,8 @@ export interface MissionSpec {
     /** hit/courier/meet: the mark, the package or the contact is inside a walk-in place, or up the
      *  stairs in a flat or office (server missions/indoors.ts). */
     where?: 'inside' | 'upstairs';
+    /** Upstairs: the kinds of floor it's set on, where there are any (a stash in a flat); any if not said. */
+    floors?: StoreyUse[];
     /** Upstairs: one of theirs keeps watch in the lobby, by the stairs and the lift, and radios up
      *  when he sees you come in (server missions/watch.ts). */
     lookout?: boolean;
@@ -401,6 +408,12 @@ export interface MissionSpec {
      *  runs (server missions/stash.ts). `neighbours`: residents out at their doors on that floor. */
     sitter?: boolean;
     neighbours?: number;
+    /** Upstairs: who's who, from the city's own people (server missions/crew.ts). The {target}
+     *  lives in the building (`target` 'home') or works there ('work'), failing that the other, and
+     *  is the brief's `gender`; on the day in the rival's colours if `colours`, else their own
+     *  clothes. The lookout and the guards are hired for the job, each as a profession. Neighbours
+     *  are the floor's tenants. */
+    crew?: { target: 'home' | 'work'; colours?: boolean; gender?: 'male' | 'female'; lookout?: CrewJob; guards?: CrewJob };
     /** What those keeping watch shout (one of each, picked at random): on seeing you, the lookout
      *  radioing up, and the mark as he makes a run for it; at a sit-down, the doorman sending you
      *  up (greet) and the floor at the sight of a gun (gun). */
@@ -433,8 +446,10 @@ export interface ZoneSpec {
   lot: { min: number; max: number; setback: [number, number]; height: [number, number]; coverage: number; width?: [number, number] };
   /** `wild`: open country (no sidewalks; roads only along arterial lines, as trails; `wild` says
    *  what the ground holds). */
-  layout: 'buildings' | 'houses' | 'park' | 'docks' | 'compound' | 'wild' | 'harbour';
+  layout: 'buildings' | 'houses' | 'park' | 'docks' | 'compound' | 'wild' | 'harbour' | 'airport';
   wild?: WildSpec;
+  /** An airport's site (layout 'airport', world/airportSite.ts and airportLots.ts). */
+  airport?: AirportSpec;
   /** A harbour's premises (layout 'harbour', world/harbourLots.ts), laid out in this order along its
    *  quay row and the row behind. */
   premises?: PremisesSpec[];
@@ -500,6 +515,33 @@ export interface PremisesSpec {
   /** Its own wall and roof colours (default: the zone's). */
   wall?: string[];
   roof?: string[];
+  /** Its pin on the maps (none: unmarked). A property that takes the lot shows its own instead. */
+  icon?: MapIcon;
+}
+
+/** An airport (ZoneSpec.layout 'airport'): one block in the corner of the map nearest its district,
+ *  the runway along the coast and out to the sea wall, then inland the taxiway, the apron and its
+ *  stands, the terminal and the landside forecourt and car park. Sizes in metres. */
+export interface AirportSpec {
+  /** On the terminal's front and the map. */
+  name: string;
+  /** Which way the runway runs: north-south (along the west or east coast) or east-west. */
+  axis: 'ns' | 'ew';
+  runway: { length: number; width: number };
+  /** The parallel taxiway: its width and its centreline's distance from the runway's. */
+  taxiway: { width: number; offset: number };
+  /** The apron's depth from the taxiway's edge, and its stands (one an airliner). */
+  apron: { depth: number; stands: number; stand: number };
+  terminal: { depth: number; h: [number, number]; wall: string[]; roof: string[] };
+  /** The control tower: its footprint's side and height. */
+  tower: { size: number; h: number };
+  /** Hangars and cargo sheds along the apron past the terminal: how many, frontage, depth, height. */
+  hangars: { count: number; w: number; d: number; h: number };
+  cargo: { count: number; w: number; d: number; h: number };
+  /** Landside: the forecourt's and the car park's depth. */
+  landside: { forecourt: number; parking: number };
+  /** The airside fence: its colour and height. */
+  fence: { color: string; h: number };
 }
 
 /** A zone's ambience: background recordings (client sfx names) and how loud each is, 0..1, by day
@@ -605,6 +647,9 @@ export interface ServiceSpec {
   /** Its places' own names, one each in turn (default `name` for all), before the district's. */
   names?: string[];
   verb: ServiceVerb;
+  /** What the map legend calls every place with this verb (the first service that says; default
+   *  the engine's generic name for the verb: "Guns", "Car dealer"). */
+  mapLabel?: string;
   zones: string[];
   count: number;
   sign: string;
@@ -763,12 +808,16 @@ export interface PropertySpec {
   lapDance?: { price: number; seconds: number };
   /** The counter can be held up. Owned by another player, a hold-up takes from its safe instead. */
   robbery?: RobberySpec;
-  /** Its own pin on the maps instead of the plain property marker (with its own legend toggle,
-   *  `label`): a colour and a glyph, a character or one of the drawn ones (hud/mapGlyphs.ts:
-   *  'mug'). Hovering it on the big map also lists the games its tables deal. `group`: the map
-   *  legend's group it's listed under (default 'property'). */
-  icon?: { color: string; glyph: string; label: string; group?: MapGroup };
+  /** Its own pin on the maps instead of the plain property marker (MapIcon). Hovering it on the big
+   *  map also lists the games its tables deal. */
+  icon?: MapIcon;
 }
+
+/** A place's own pin on the maps (with its own legend toggle, `label`): a colour and a glyph, a
+ *  character or one of the drawn ones (hud/mapGlyphs.ts: 'mug', 'cup', 'bowl', 'fish', 'anchor',
+ *  'can', 'boat', 'bed', 'shoe', 'train'). `group`: the map legend's group it's listed under (default
+ *  'property'). */
+export interface MapIcon { color: string; glyph: string; label: string; group?: MapGroup }
 
 /** The city map legend's groups (hud/mapLegend.ts lists them in order, with their names). */
 export type MapGroup = 'shops' | 'money' | 'clubs' | 'sights' | 'services' | 'work' | 'transport' | 'towing' | 'property' | 'radio' | 'people';
@@ -868,6 +917,9 @@ export interface RailSpec {
   dwell: number;
   /** What a station is called on the map ("Station", "Depot"). */
   stationName: string;
+  /** The line's name on the map and in messages ("L": "L trains", "the L feeder bus"); its first
+   *  letter marks a train on the maps. */
+  line: string;
   /** A vehicle at each end of every train (locomotives), facing outward, so one always leads;
    *  `car` makes up the rest. Without it every car is `car`. */
   ends?: string;

@@ -10,6 +10,37 @@ export const CHANGELOG: ChangeEntry[] = [
     'They roll door to door along the pavements, wait at the crossings and use the dropped kerbs, and stop at each door a moment before heading to the next.',
     'Each has its unit number, and its status light blinks Swiftbox orange now and then. Shots or trouble nearby send them scurrying off.',
   ] },
+  { id: 285, date: '2026-12-04', title: 'For builders: tool paths in one file', items: [
+    'The voice, transcription and Blender scripts find their tools through one tools.local.json at the top of the project (copy tools.example.json), or by looking in the usual install folders. No environment variables to set.',
+    'npm run blender runs Blender from wherever it is installed.',
+  ] },
+  { id: 284, date: '2026-12-04', title: 'Map pins, tidied', items: [
+    'The cannery\'s pin is a tin can you can tell at a glance, and the map\'s legend counts your homes and firms.',
+  ] },
+  { id: 283, date: '2026-12-04', title: 'A map that shows everything', items: [
+    'Railway stations and depots have pins, and Redrock\'s trains now show on the map as they run.',
+    'The harbour\'s fish market, harbourmaster, cannery, cold store, boatyard, net lofts and seafood shacks have pins. So do the corner stores, diners, car washes, warehouses, hotels, vet\'s offices, Redrock\'s general stores and feed barns, and the airport.',
+    'Story mission starts, a business of yours that a gang is leaning on, and the homes and firms you bought on the phone each get a pin and a row in the legend.',
+    'The radar draws each place\'s symbol, not just a coloured dot, and hides whatever you\'ve switched off in the map\'s legend.',
+    'Each kind of place is listed under its own name: a gun shop is a gun shop, not the name of the first one in town. The Saloon sits with the clubs.',
+  ] },
+  { id: 282, date: '2026-12-04', title: 'A new city never costs you what you bought', items: [
+    'When an update lays the city out anew, every place you\'d bought (a business, a home, a firm, the zoo, a ranch) is refunded what you paid into your bank, with the cash in its safe or till.',
+    'Bought things you kept at your places, in your cars\' trunks or set down in your rooms wait for you in a safe deposit box: open it at any bank.',
+    'You\'re told what was refunded and held the next time you join.',
+  ] },
+  { id: 281, date: '2026-12-04', title: 'Upstairs jobs: real people', items: [
+    'The people in House Call, The Stash and Sit-Down are townsfolk now. The man you\'re sent after works or lives in the building, the stash\'s minder lives there, and the neighbours at their doors are the floor\'s tenants.',
+    'The man on the door and the muscle on the landing are hired for the day from people out of work nearby, as a doorman, a security guard or gang muscle. Look at one to see their name and what they are.',
+    'Kill one and they\'re gone from the town for good, and their family mourns them. Whoever\'s left standing goes home when the job\'s over.',
+    'The Stash is always kept in someone\'s flat.',
+  ] },
+  { id: 280, date: '2026-12-04', title: 'Bayhaven International (in progress)', items: [
+    'The city has an airport on Gannet Point, in the south-west corner. Its runway runs down the west coast to the sea wall, with its numbers, threshold bars and centreline painted on.',
+    'Alongside are the taxiway, the apron with five numbered stands, the terminal, the control tower, two hangars and two cargo sheds.',
+    'On the landside are the terminal\'s forecourt, a big car park, a staff car park and the cargo trucks\' yard. A fence keeps you off the airside, apart from two vehicle gates.',
+    'It shows on the map. No planes yet: the terminal\'s inside, the airliners and the people who work there come next.',
+  ] },
   { id: 279, date: '2026-12-04', title: 'Dressing the alleys', items: [
     'Back alleys have dumpsters and trash cans against the walls, kept clear of the doors.',
     'A bare bulb over many a back door gives off a dim pool of light at night.',

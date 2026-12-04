@@ -1,6 +1,6 @@
 // A room: one shared city, up to RULES.maxPlayers players, its own fixed-rate simulation.
-import { RADIO, RULES, UNIVERSE, VEHICLES } from '../shared/packs';
-import { type C2S, type InputMsg, Mode, type NetReport, PLAYER_COLORS, type S2C, SNAP_EVERY, TICK_HZ } from '../shared/protocol';
+import { PROPERTIES, RADIO, RULES, UNIVERSE, VEHICLES, ZONES } from '../shared/packs';
+import { type C2S, type InputMsg, Mode, type NetReport, PLAYER_COLORS, type Profile, type S2C, SNAP_EVERY, TICK_HZ } from '../shared/protocol';
 import { DT } from '../shared/sim/physics';
 import { MAP_SIZE } from '../shared/world/cityTypes';
 import { updateAi, type TraceWalk } from './game/ai/brain';
@@ -74,7 +74,8 @@ import type { CharacterSave } from '../shared/packs';
 import { progressOf } from './characters';
 import { lastOf, resumeSpot, resumeVehicle } from './resume';
 import { Watchers } from './watchers';
-import { carriedProfiles, loadRoom, type RoomSave, SAVE_VERSION, type SavedProfile, saveRoom } from './persist';
+import { loadRoom, type RoomSave, SAVE_VERSION, type SavedProfile, saveRoom, staleRoom } from './persist';
+import { settle } from './reset';
 import { cleanSettings } from '../shared/roomSettings';
 
 export interface Conn {
@@ -127,8 +128,9 @@ export class Room {
     const w = (this.world = new World(seed));
     this.census = save?.census ?? createCensus(w.city, seed);
     if (save) { w.gameMinutes = save.gameMinutes; w.gameDay = save.gameDay ?? 0; w.settings = cleanSettings(save.settings); }
-    // A save that can't be loaded resets the world, never the players' own things (persist.ts).
-    this.profiles = Object.assign(Object.create(null), save ? save.profiles : carriedProfiles(code));
+    // A save that can't be loaded resets the world, never what players bought (server/reset.ts).
+    const stale = save ? null : staleRoom(code), settled = stale ? settle(stale) : null;
+    this.profiles = Object.assign(Object.create(null), save ? save.profiles : settled?.profiles);
     w.registry.load(save?.vehicles ?? []);
     this.pop = new Population(w, this.census, true);
     if (this.pop.residents) {
@@ -136,7 +138,7 @@ export class Room {
       this.housing.onChange = () => { this.sendHomes(); this.persist(); };
       this.life = new LifeEvents(w, this.census, this.pop.residents);
     }
-    this.items = new Inventory(w, save?.stashes);
+    this.items = new Inventory(w, save?.stashes ?? settled?.stashes);
     this.items.stashes.housing = this.housing;
     this.items.onChange = (pl) => this.sendSave(pl);
     this.placements = new Placements(w, save?.placed);
@@ -327,6 +329,12 @@ export class Room {
     ensureOwned(w, pl);
     pl.send({ t: 'welcome', id: pl.id, room: this.code, seed: w.seed, maxPlayers: RULES.maxPlayers } satisfies S2C);
     pl.send({ t: 'settings', settings: w.settings } satisfies S2C);
+    // Owed from a reset (server/reset.ts): into the bank, and told why (saved to their browser below).
+    if (roomProf?.refund || roomProf?.notes) {
+      pl.bank += roomProf.refund ?? 0;
+      for (const note of roomProf.notes ?? []) w.notify('money', note, pl);
+      delete roomProf.refund; delete roomProf.notes;
+    }
     this.sendSave(pl);
     // Their rules as the server keeps them (the browser's copy may have lost them), and a served
     // sentence off their card.
@@ -619,7 +627,16 @@ export class Room {
   }
 
   private sendProfile(pl: Player): void {
-    pl.send({ t: 'profile', p: { garage: pl.garage, owned: pl.owned, build: this.placements.rooms(pl), felonies: pl.felonies, crimes: pl.crimes, cover: pl.cover, ...this.business.profileOf(pl) } } satisfies S2C);
+    pl.send({ t: 'profile', p: { garage: pl.garage, owned: pl.owned, build: this.placements.rooms(pl), felonies: pl.felonies, crimes: pl.crimes, cover: pl.cover, ...this.business.profileOf(pl), places: this.placesOf(pl) } } satisfies S2C);
+  }
+
+  /** A player's phone-bought homes and firms, pinned on their maps (Profile.places). */
+  private placesOf(pl: Player): NonNullable<Profile['places']> {
+    const homes = (this.housing?.owned(pl.ownerKey) ?? []).map((h): [number, number, 'home', string] => {
+      const d = homeDoor(this.world, h);
+      return [Math.round(d.x), Math.round(d.y), 'home', `Your home · ${ZONES[this.world.city.lots[h.lot].zone]?.name ?? ''}`];
+    });
+    return [...homes, ...this.firms.doors(pl).map(([x, y, name]): [number, number, 'firm', string] => [x, y, 'firm', name])];
   }
 
   private ownerName(key: string): string {
@@ -684,7 +701,7 @@ export class Room {
   persist(mark?: (phase: string) => void): void {
     this.pop.checkpoint();
     for (const pl of this.world.players.values()) this.storeProfile(pl);
-    const save: RoomSave = { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, owners: [...this.econ.owners.entries()], safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), placed: this.placements.save(), zoos: this.zoos.save(), owned: this.owned.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), arcade: this.arcade.saved(), profiles: this.profiles };
+    const save: RoomSave = { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, owners: [...this.econ.owners.entries()].map(([id, key]) => { const p = this.world.city.properties[id]; return [id, key, PROPERTIES[p.spec]?.price ?? 0, p.name] as [number, string, number, string]; }), safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), placed: this.placements.save(), zoos: this.zoos.save(), owned: this.owned.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), arcade: this.arcade.saved(), profiles: this.profiles };
     mark?.('Save capture');
     saveRoom(this.code, save, mark);
   }

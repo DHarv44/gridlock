@@ -208,7 +208,7 @@ mission map (see below).
 **Act 1 in full: docs/ACT1.md** (overview, flow, cast, side jobs, what the engine needs) and
 **docs/ACT1-MISSIONS.md** (all eighteen missions). Act 1 has no Rex Swift and no Swifty robots.
 
-Agreed with the user (2026-12-02, "this is all good"):
+Agreed with the user (2026-12-02):
 - **Benny's names**: a slightly different badge each rehire (Ben Lutes, Bernie Lutz, Kenny Butz,
   Benito Lutzini...), the same face and bucket hat in every badge photo. Swifty mixes them up.
 - **The truck doors**: a Swiftbox truck's back doors take a few hits, then swing open and boxes

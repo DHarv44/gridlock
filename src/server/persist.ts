@@ -16,7 +16,9 @@ import { type SavedGear, type SavedPlaced, UNIVERSE } from '../shared/packs';
  *  world/alleys.ts); older saves are left unread. */
 export const SAVE_VERSION = 12;
 
-export interface SavedProfile { name?: string; cash: number; bank?: number; garage: number[]; owned: number[]; felonies?: Record<string, number>; crimes?: Record<string, number>; deaths: number; xp?: number; skills?: Record<string, number>; respect?: Record<string, number>; met?: string[]; gear?: SavedGear; cover?: import('../shared/packs/characters').CarCover }
+export interface SavedProfile { name?: string; cash: number; bank?: number; garage: number[]; owned: number[]; felonies?: Record<string, number>; crimes?: Record<string, number>; deaths: number; xp?: number; skills?: Record<string, number>; respect?: Record<string, number>; met?: string[]; gear?: SavedGear; cover?: import('../shared/packs/characters').CarCover;
+  /** Owed from a reset (server/reset.ts): paid into the bank when they next join, with `notes` told them. */
+  refund?: number; notes?: string[] }
 
 export interface RoomSave {
   census?: Census;
@@ -29,7 +31,9 @@ export interface RoomSave {
   settings?: Partial<import('../shared/roomSettings').RoomSettings>;
   gameDay?: number;
   gameMinutes: number;
-  owners: [number, string][];
+  /** Owned property: [property id, owner key, what it cost, its name] (the last two for a reset to
+   *  refund it: server/reset.ts; saves before 2026-12-04 have only the first two). */
+  owners: [number, string, number?, string?][];
   /** Business safes: [property id, dollars]. */
   safes?: [number, number][];
   /** What players keep at their properties (game/items/stashes.ts): [owner|place, the grid's things]. */
@@ -65,21 +69,16 @@ export function loadRoom(code: string): RoomSave | null {
   }
 }
 
-/** The players' profiles from a room save that can't be loaded (an older save version, another
- *  city's layout): what's theirs (cash, cars, record, what they carry and bought) outlives the world
- *  being reset; only property, whose ids belong to the old layout, is left behind. Anything bought
- *  is never lost (One Life's death the one exception: server/fate.ts). */
-export function carriedProfiles(code: string): Record<string, SavedProfile> {
+/** A room save that can't be loaded (an older save version, another city's layout) as it was, for
+ *  what players had in it to be settled (server/reset.ts); null if there's none of this universe. */
+export function staleRoom(code: string): Partial<RoomSave> | null {
   try {
     const f = file(code);
-    if (!existsSync(f)) return {};
+    if (!existsSync(f)) return null;
     const data = JSON.parse(readFileSync(f, 'utf8')) as Partial<RoomSave>;
-    if (data.universe !== undefined && data.universe !== UNIVERSE.id) return {};
-    const out: Record<string, SavedProfile> = {};
-    for (const [key, p] of Object.entries(data.profiles ?? {})) if (p && typeof p === 'object') out[key] = { ...p, owned: [] };
-    return out;
+    return data.universe === undefined || data.universe === UNIVERSE.id ? data : null;
   } catch {
-    return {};
+    return null;
   }
 }
 
