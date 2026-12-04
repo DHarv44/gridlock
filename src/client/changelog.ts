@@ -4,6 +4,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 129, date: '2026-12-03', title: 'The console', items: [
+    'Press ` (the key under Esc) to open a console at the top of the screen; Esc or ` closes it.',
+    'Type cheat money 100000 for cash, or put a player\'s name at the end to cheat on them: cheat money 100000 Bailey Morales.',
+    'help lists the commands (help cheat lists the cheats), players lists who\'s in the game, and ↑/↓ bring back what you typed.',
+    'Everyone else in the game is still told when a cheat is used.',
+  ] },
   { id: 128, date: '2026-12-03', title: 'Darts: a cleaner board', items: [
     'The black ring round the dartboard and the big shadow it threw are gone: just the board, with a slight shadow for depth.',
   ] },

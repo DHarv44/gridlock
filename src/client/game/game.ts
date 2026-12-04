@@ -32,6 +32,7 @@ import { burstHydrants } from './hydrants';
 import { ObjectiveBadge } from '../hud/objectiveBadge';
 import { Phone } from '../hud/phone';
 import { InventoryScreen } from '../hud/inventory/screen';
+import { DevConsole } from '../hud/devConsole';
 import { digitWeapon } from '../hud/inventory/view';
 import { Talk } from '../hud/talk';
 import { StoryView } from '../story/storyView';
@@ -173,6 +174,7 @@ export class Game {
   private waypoint: Waypoint;
   private jobRoute: JobRoute;
   private chatting = false;
+  private console!: DevConsole;
 
   /** `built`: the city the front end already built behind its menus (render/cityScene.ts), taken
    *  over if it's this game's. */
@@ -257,6 +259,11 @@ export class Game {
     // The inventory (hud/inventory): the game's keys are its own while it's open; 1-5 are its gun slots.
     this.inventory = new InventoryScreen({
       send: (m) => conn.send(m), isToggleKey: (code) => this.input.bindings.keys('inventory').includes(code),
+      opened: () => { this.input.enabled = false; this.input.release(); }, closed: () => { this.input.enabled = true; },
+    });
+    // The ` console (hud/devConsole.ts): the game's keys are its own while it's open.
+    this.console = new DevConsole(this.hud.root, {
+      send: (line) => conn.send({ t: 'console', line }),
       opened: () => { this.input.enabled = false; this.input.release(); }, closed: () => { this.input.enabled = true; },
     });
     this.phone.openBag = () => this.ui('inventory');
@@ -520,6 +527,7 @@ export class Game {
       case 'radio': this.radio.set(m.vid, m.station); break;
       case 'privacy': this.privacy = { public: m.public, host: m.host }; this.pane.refresh(); break;
       case 'settings': this.settings = m.settings; this.pane.refresh(); break;
+      case 'console': this.console.print(m.lines); break;
       case 'msg':
         if (m.kind === 'chat') this.hud.chatLine(m.text);
         else if (m.kind === 'money') { this.hud.notify(m.text, 'money'); this.sound.play('cash'); this.popCash(m.text); }

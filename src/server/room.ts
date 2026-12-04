@@ -14,6 +14,7 @@ import { updateRainPlay } from './game/systems/rainPlay';
 import { updateStageRota } from './game/systems/stageRota';
 import { toggleSit } from './game/systems/seating';
 import { dial } from './game/systems/cheats';
+import { runConsole } from './game/systems/console';
 import { Cell, newCell } from './game/missions/cell';
 import { Business } from './game/systems/business';
 import { Robberies } from './game/systems/robbery';
@@ -426,6 +427,9 @@ export class Room {
         if (number && RULES.cellPhone) pl.send({ t: 'call', gang: number, state: 'end', text: dial(this.world, pl, number) } satisfies S2C);
         break;
       }
+      case 'console': // The ` console (systems/console.ts): what it prints back.
+        pl.send({ t: 'console', lines: runConsole({ w: this.world, pl, host: msg.host === true }, String(msg.line ?? '').slice(0, 200)) } satisfies S2C);
+        break;
       case 'talk': {
         const err = faceTalk(this.world, this.missions, pl, Number(msg.ped));
         if (err) pl.send({ t: 'msg', kind: 'info', text: err } satisfies S2C);
