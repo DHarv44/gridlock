@@ -20,13 +20,14 @@ must-fix bugs QA/QC found in today's features.
 | QA small fixes and spelling leftovers (qa/staging-pass-1) | QA/QC | Done #321 |
 | Homeless camps, slices 1 and 3 (feature/homeless-camps) | Worker B | Back to Worker B: tester found 1 major (residents home hours late), 3 minor |
 | Talk to anyone, slice 1: meet anyone (feature/talk-to-anyone) | Worker A | In test |
-| Splash screen load time (feature/perf-splash) | Worker A | In progress |
+| Splash screen load time (feature/perf-splash) | Worker A | In QA (with a join-flow check) + perf agent re-measuring; skips the tester |
 | Rent must-fixes: tenant's things kept; no rent while away (feature/rent-fixes) | Worker B | Back to Worker B: QA must-fix (lease ends after 7 game days away) |
-| Keno nav wrap and lost mid-draw click (qa/keno-nav) | QA/QC | In progress (quick win) |
+| Keno nav wrap and lost mid-draw click (qa/keno-nav) | QA/QC | Merging |
+| Map ring for owned services; objective box over the inspector (qa/hud-polish) | QA/QC | To do (quick win, after reviews) |
 | Performance deep dive (perf/baseline → docs/PERF-BASELINE.md) | Performance | In progress |
 | Smoke test of today's features on staging | Tester | In progress |
 | Game guide and lore expertise (docs/GAME-GUIDE.md) | Integrator | To do (after merges) |
-| Front-menu once-over (feature/front-menus) | Worker A | To do |
+| Front-menu once-over (feature/front-menus) | Worker A | In progress |
 | Swiftbox and compass must-fixes (feature/fixes-compass-orders) | Worker A | To do |
 | Camps slice 2: props placed, night poses, barrel fire (feature/camps-look) | Worker B | To do (props are on staging) |
 | Tire fix tidy-up: per-frame arrays, wheel material disposal (art/tire-tidy) | Artist | In progress (quick win) |
