@@ -17,9 +17,10 @@ import player from '../../../content/player/player.json';
 import { INTERIOR_PLANS } from './interiorPlans';
 import { MARK_NAMES, MISSIONS, MODES } from './missions';
 import { STORY } from './story';
-import { BRIGHT, CIVIL, DULL, PALETTE, PALETTE_NAMES } from './palette';
+import { BRIGHT, CIVIL, DULL, PAINT_SHOP, PALETTE, PALETTE_NAMES } from './palette';
 import { FACTIONS, HAIR, PEDS, SHOES, SKIN } from './peds';
 import { PROPERTIES, SERVICES } from './places';
+import { RANCHES } from './ranches';
 import { CARS_BY_MEANS, PROFESSIONS } from './professions';
 import { FIRMS } from './firms';
 import { ITEMS } from './items';
@@ -53,7 +54,8 @@ export const BAYHAVEN: Universe = {
   factions: FACTIONS,
   zones: ZONES,
   districts: DISTRICTS,
-  services: SERVICES,
+  // The ranches last (ranches.ts): placed late, after everything else in town.
+  services: [...SERVICES, ...RANCHES],
   properties: PROPERTIES,
   professions: PROFESSIONS,
   carsByMeans: CARS_BY_MEANS,
@@ -74,7 +76,7 @@ export const BAYHAVEN: Universe = {
   ambience: AMBIENCE,
   studios: STUDIOS,
   cheats: CHEATS,
-  palette: { colors: PALETTE, names: PALETTE_NAMES, civil: CIVIL, bright: BRIGHT, dull: DULL },
+  palette: { colors: PALETTE, names: PALETTE_NAMES, civil: CIVIL, bright: BRIGHT, dull: DULL, shop: PAINT_SHOP },
   pedColors: { hair: HAIR, shoes: SHOES },
   looks: {
     skin: SKIN,

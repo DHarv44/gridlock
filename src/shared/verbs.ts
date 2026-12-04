@@ -42,6 +42,9 @@ export const VERBS: Record<ServiceVerb, VerbTraits> = {
   pawnshop: { site: 'storefront' },
   // Walk in at the gate and look: its pens are kept stocked (server systems/population.ts).
   zoo: { site: 'grounds', automatic: true },
+  // A horse ranch (world/ranch.ts): paddocks kept stocked, and its `stock` of horses sold at the
+  // barn's door like a dealer's cars, delivered in the yard.
+  ranch: { site: 'grounds', shop: true },
 };
 
 /** Traits of a place's verb; places that aren't services (ATMs, lifts, properties) have none. */

@@ -82,6 +82,7 @@ function vehFlags(w: World, v: Vehicle): number {
   if (v.rearT > 0) f |= VF.rearing;
   if (v.seats[0] && burningOut(v.spec, v.ctl, Math.abs(fwd))) f |= VF.burnout;
   if (isLame(v)) f |= VF.lame;
+  if (v.owner && v.spec.comesWhenCalled) f |= VF.tack;
   const hour = (w.gameMinutes / 60) % 24;
   // Lights on from dusk (5 pm, as the sky starts to go) until 7 am, whenever someone's driving.
   if (v.seats[0] && (hour >= 17 || hour < 7)) f |= VF.lights;

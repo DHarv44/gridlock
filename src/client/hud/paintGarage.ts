@@ -2,7 +2,7 @@
 // (it vanishes from the street), and the shop opens with your car to spin (drag, Z / X, LB / RB).
 // Pick a colour (arrows / WASD / D-pad / mouse; it shows on the car), Spray (Enter / E / A) or
 // drive out (Esc / B). Spraying fills the view with mist and the car comes out in the new paint.
-import { PALETTE, PALETTE_NAMES } from '../../shared/packs';
+import { PAINT_SHOP, PALETTE, PALETTE_NAMES } from '../../shared/packs';
 import type { NavCmd } from '../game/input';
 import { GarageScene } from '../render/garageScene';
 
@@ -104,10 +104,10 @@ export class PaintGarage {
   nav(c: NavCmd): void {
     if (c === 'back') this.leave();
     else if (c === 'ok') this.spray(String(this.sel));
-    else if (c === 'up') this.pick(this.sel - COLS);
-    else if (c === 'down') this.pick(this.sel + COLS);
-    else if (c === 'left') this.pick(this.sel - 1);
-    else if (c === 'right') this.pick(this.sel + 1);
+    else if (c === 'up') this.step(-COLS);
+    else if (c === 'down') this.step(COLS);
+    else if (c === 'left') this.step(-1);
+    else if (c === 'right') this.step(1);
     else if (c === 'zoomIn') this.scene?.spinBy(0.35);
     else if (c === 'zoomOut') this.scene?.spinBy(-0.35);
   }
@@ -124,8 +124,13 @@ export class PaintGarage {
     if (!e.repeat || c === 'zoomIn' || c === 'zoomOut') this.nav(c);
   }
 
+  /** Moves the choice along the shop's colours (its chips, in order). */
+  private step(d: number): void {
+    this.pick(PAINT_SHOP[PAINT_SHOP.indexOf(this.sel) + d] ?? -1);
+  }
+
   private pick(i: number): void {
-    if (this.busy || i < 0 || i >= PALETTE.length) return;
+    if (this.busy || !PAINT_SHOP.includes(i)) return;
     this.sel = i;
     this.scene?.setCar(this.visit!.type, i);
     this.render();
@@ -162,8 +167,8 @@ export class PaintGarage {
         <div class="garage-actions"><button class="primary spray"></button><button class="surprise">Surprise me</button><button class="out">Drive out</button></div>
       </div></div>`;
       const chips = this.root.querySelector('.garage-chips')!;
-      PALETTE.forEach((hex, i) => {
-        const b = document.createElement('button');
+      PAINT_SHOP.forEach((i) => {
+        const hex = PALETTE[i], b = document.createElement('button');
         b.className = 'chip';
         b.style.background = hex;
         b.title = PALETTE_NAMES[i] ?? hex;
@@ -177,7 +182,7 @@ export class PaintGarage {
     }
     this.root.querySelector('h2')!.textContent = v.shop;
     this.root.querySelector('.garage-sub')!.textContent = v.wanted ? 'New paint, bodywork, and the cops lose you.' : 'New paint and bodywork.';
-    this.root.querySelectorAll<HTMLElement>('.chip').forEach((c, i) => c.classList.toggle('on', i === this.sel));
+    this.root.querySelectorAll<HTMLElement>('.chip').forEach((c, k) => c.classList.toggle('on', PAINT_SHOP[k] === this.sel));
     this.root.querySelector('.garage-name')!.textContent = `${PALETTE_NAMES[this.sel] ?? ''}${this.sel === v.color ? ' · current' : ''}`;
     const spray = this.root.querySelector<HTMLButtonElement>('.spray')!;
     spray.innerHTML = `Spray <span class="garage-price">$${v.price.toLocaleString('en-US')}</span>`;

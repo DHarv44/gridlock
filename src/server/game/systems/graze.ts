@@ -3,7 +3,8 @@
 // animals bolt, systems/spook.ts) and anyone driving it (a rider, a whistle) overrides this.
 // A zoo animal (world/grounds.ts) keeps to the ground its pen leaves it, clear of the shelter and
 // rocks round the back, and now and then wanders up to the viewing barrier and stands there facing
-// the visitors. Whatever happens it stays in its pen (keepPenned, every tick).
+// the visitors. Whatever happens it stays in its pen (keepPenned, every tick). A ranch's horses are
+// the same in their paddocks (world/ranch.ts) until someone rides one out.
 import { angleDiff, clamp, type Rect, rectContains } from '../../../shared/math';
 import type { Pen } from '../../../shared/world/grounds';
 import type { Vehicle } from '../entities';
@@ -66,7 +67,10 @@ export function graze(w: World, v: Vehicle, dt: number): void {
 
 /** A zoo animal never leaves its pen: bolting, shoved or pushed, it's put back inside the fence. */
 export function keepPenned(w: World, v: Vehicle): void {
-  if (!v.spec.grazes || v.seats[0]) return;
+  if (!v.spec.grazes) return;
+  // Ridden (a ranch's horse taken out of its paddock): it forgets its pen, and its home ground is
+  // wherever it's next left standing.
+  if (v.seats[0] || v.calledBy) { state.delete(v); return; }
   let g = state.get(v);
   if (!g) state.set(v, (g = { hx: v.body.x, hy: v.body.y, t: 0, walk: false, heading: v.body.angle, pen: penAt(w, v.body.x, v.body.y) }));
   const r = g.pen?.rect;

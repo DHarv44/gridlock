@@ -161,4 +161,7 @@ export const PEDS: PedArchetype[] = [
   // A neighbourhood kid (story cast): small, a hoodie, a phone always up.
   { ...base, id: 'kid', name: 'Kid', behaviour: 'civilian', faction: 'civ', courage: 0.2, hp: 70, cash: [0, 15],
     look: { skin: SKIN, top: ['#e8433a', '#3d7fb8', '#6fe08a', '#16171a'], bottom: ['#2a2e35', '#3d5a80'], hat: ['#16171a', '#e8433a'], hatChance: 0.5, build: 0.78 } },
+  // Ranch hands (places.ts `ranch`): work shirts, jeans, a straw or felt hat.
+  { ...base, id: 'ranch_hand', name: 'Ranch hand', behaviour: 'civilian', faction: 'civ', courage: 0.5, hp: 120, cash: [20, 120],
+    look: { skin: SKIN, top: ['#8a3a2a', '#5c7fa3', '#6b6450', '#a8a08a', '#3e5a7a'], bottom: ['#2c3e57', '#34465e'], hat: ['#c9b48a', '#6b5a45', '#3a3024'], hatChance: 0.9, build: 1.05 } },
 ];
