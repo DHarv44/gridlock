@@ -20,7 +20,7 @@ it goes to main when it passes (the steps are in docs/TEAM.md).
 
 | Item | Owner | State |
 |---|---|---|
-| Striped tires after driving (art/tire-stripes) | Artist | Done #320 (tester checks it on staging) |
+| Striped tires after driving (art/tire-stripes) | Artist | Done #320, tester PASS on staging (artist checking black squares seen on one wreck) |
 | Worktree dev servers load models empty (feature/worktree-vite-models) | Worker A | Done (tooling, no changelog) |
 | QA small fixes and spelling leftovers (qa/staging-pass-1) | QA/QC | Done #321 |
 | Camp props (art/camp-props) | Artist | Done (art, no changelog) |
