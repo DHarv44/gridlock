@@ -37,12 +37,14 @@ export function createFirms(city: City, census: Census, seed: number): Firm[] {
   for (const a of census.addresses) {
     const lot = city.lots[a.lot];
     if (!a.jobs || lot.service !== undefined || lot.property !== undefined) continue;
-    const { general } = workplaceTags(city, a.lot);
-    let options = FIRMS.filter(f => f.at.some(t => t !== 'any' && general.includes(t)));
+    // A place with its own firms (a harbour premises: 'premises:<id>') is that one business.
+    const { place, general } = workplaceTags(city, a.lot);
+    const own = FIRMS.filter(f => f.at.some(t => place.includes(t)));
+    let options = own.length ? own : FIRMS.filter(f => f.at.some(t => t !== 'any' && general.includes(t)));
     if (!options.length) options = FIRMS.filter(f => f.at.includes('any'));
     if (!options.length) continue;
     const district = city.blocks[lot.block].district, gang = turfGang(district);
-    const suites = a.jobs <= 5 ? 1 : Math.min(4, 1 + Math.floor(a.jobs / 8));
+    const suites = own.length || a.jobs <= 5 ? 1 : Math.min(4, 1 + Math.floor(a.jobs / 8));
     for (let suite = 1; suite <= suites; suite++) {
       const spec = rng.weighted(options.map(f => ({ ...f, weight: f.weight ?? 1 })));
       const name = rng.pick(spec.names).replace('{surname}', surname()).replace('{surname2}', surname())
@@ -55,6 +57,11 @@ export function createFirms(city: City, census: Census, seed: number): Firm[] {
   return firms;
 }
 
+/** Whether a job is on its workplace's books: a census job there, or a post its firm keeps out in
+ *  the open (a harbour premises' traders and crews: serviceRoster.ts 'staff/...'). */
+const onBooks = (job: NonNullable<Resident['job']>): boolean =>
+  !job.role || (job.role === 'service' && !!job.post?.startsWith('staff/'));
+
 /** Each firm's staff, by firm id. A worker at a workplace with firms who isn't on one's books yet
  *  (a new hire, a newcomer) joins the one with the fewest people. */
 export function staffOf(census: Census, firms = census.firms ?? []): Map<number, Resident[]> {
@@ -64,7 +71,7 @@ export function staffOf(census: Census, firms = census.firms ?? []): Map<number,
   const unplaced: Resident[] = [];
   for (const r of census.residents) {
     const job = r.job;
-    if (!job || job.role || r.deceased || !byLot.has(job.lot)) continue;
+    if (!job || !onBooks(job) || r.deceased || !byLot.has(job.lot)) continue;
     const mine = job.firm !== undefined && byLot.get(job.lot)!.includes(job.firm) ? staff.get(job.firm) : undefined;
     if (mine) mine.push(r); else unplaced.push(r);
   }
