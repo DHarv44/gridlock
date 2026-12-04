@@ -9,6 +9,7 @@ import type { World } from '../world';
 import { findCurb, findSpot, gangCar, placeName, spawnEscorts, spawnMark, spawnRide } from './helpers';
 import { findIndoors, floorHint, type Indoors } from './indoors';
 import { meet } from './meet';
+import { postStash, stashTick } from './stash';
 import { postWatch, watchTick } from './watch';
 import { groundOf } from '../../../shared/world/levels';
 import { MarkKind } from '../../../shared/marks';
@@ -114,10 +115,17 @@ const courier: KindDef = {
     st.point = { x: a.x, y: a.y };
     const g = groundOf(a.x, a.y);
     st.dest = findSpot(w, g.x, g.y, s.distance[0], s.distance[1]);
+    // A rival's stash upstairs: one of theirs sitting on it (missions/stash.ts).
+    if (ind && ind.floor > 0 && st.rival && s.target?.sitter) postStash(w, st, ind, !!s.target.lookout, s.target.neighbours ?? 0);
   },
   tick(w, pl, st) {
     const pos = me(w, pl);
     if (!pos) return 'run';
+    if (st.stage === 0 && st.watch?.stash) {
+      st.hint = floorHint(w, pl, st);
+      if (stashTick(w, pl, st) === 'fail') return 'fail';
+      if (st.watch.stash === 'held') return 'run';
+    }
     const goal = st.stage === 0 ? st.point! : st.dest!;
     // Indoors you have to be in the room with it, not through the wall.
     if (dist(pos.x, pos.y, goal.x, goal.y) > (st.stage === 0 && st.indoors ? 2.5 : 5)) return 'run';
@@ -125,7 +133,13 @@ const courier: KindDef = {
     st.stage = 1;
     return 'run';
   },
-  objective: (st) => (st.stage === 0 ? `Pick up the package in ${st.place}` : 'Deliver the package'),
+  objective: (st) => {
+    if (st.stage > 0) return 'Deliver the package';
+    const s = st.watch?.stash;
+    if (s === 'held') return `${st.name} is running with the package! Stop him`;
+    if (s === 'dropped') return 'Pick up the package he dropped';
+    return st.hint ? `${st.hint}: pick up the package` : `Pick up the package in ${st.place}`;
+  },
 };
 
 const frenzy: KindDef = {
@@ -167,7 +181,7 @@ export function objectiveKind(_w: World, st: MissionState): MarkKind {
   switch (spec(st).kind) {
     case 'hit': case 'torch': return MarkKind.Target;
     case 'steal': return st.stage === 0 ? MarkKind.Vehicle : MarkKind.Park;
-    case 'courier': return st.stage === 0 ? MarkKind.Pickup : MarkKind.Drop;
+    case 'courier': return st.stage === 0 ? (st.watch?.stash === 'held' ? MarkKind.Person : MarkKind.Pickup) : MarkKind.Drop;
     case 'frenzy': return MarkKind.Area;
     case 'meet': return st.stage === 2 ? MarkKind.Go : MarkKind.Person;
     default: return MarkKind.Go;

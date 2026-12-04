@@ -19,9 +19,11 @@ export interface ZooGround { id: string; name: string; color: string }
  *  - 'care': each one looks after `per` animals; short of them, the animals fare worse.
  *  - 'cure': each one treats `per` sick animals a night.
  *  - 'guard': watches the grounds and the till.
- *  `wage` is a day's pay, out of the till at midnight. `start` is how many the zoo has when it's
- *  bought; `most` is as many as it can take on. */
-export interface ZooJob { id: string; name: string; does: 'care' | 'cure' | 'guard'; wage: number; per: number; start: number; most: number }
+ *  - 'sell': works the office window (the till that can be held up).
+ *  `profession`: the PROFESSIONS id its holders take up (dress, title, shifts); they're census
+ *  residents, hired post by post. `wage` is a day's pay, out of the till at midnight. `start` is how
+ *  many the zoo has when it's bought; `most` is as many as it can take on. */
+export interface ZooJob { id: string; name: string; does: 'care' | 'cure' | 'guard' | 'sell'; profession: string; wage: number; per: number; start: number; most: number }
 
 export interface ZooSpec {
   /** What the zoo sells for. */
@@ -39,8 +41,6 @@ export interface ZooSpec {
   build: { ground: number; pool: number; shelter: number; glass: number };
   /** The jobs it can take people on for. */
   staff: ZooJob[];
-  /** Who works the office window (a ped archetype id: the one held up for the till), who comes when
-   *  the alarm goes (the guards on, a ped archetype id), and how often the one at the window goes
-   *  for a gun instead (0..1). */
-  office: { clerk: string; guard: string; fightBack: number };
+  /** How often whoever's at the office window goes for a gun instead of the till (0..1). */
+  office: { fightBack: number };
 }

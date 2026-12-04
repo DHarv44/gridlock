@@ -59,6 +59,10 @@ export const PROFESSIONS: ProfessionSpec[] = [
   { id: 'doctor', title: 'Doctor', arch: 'medical', means: 3, at: ['verb:hospital'], weight: 1.5, shifts: [7, 19], hours: 12 },
   { id: 'porter', title: 'Hospital porter', arch: 'medical', means: 1, at: ['verb:hospital'], weight: 1, shifts: [7, 15, 23] },
   { id: 'teller', title: 'Bank teller', arch: 'business', means: 2, at: ['verb:bank'], weight: 3, shifts: DAY },
+  // The county jail (jailPlan.ts): officers round the clock (fewer overnight), the desk sergeant, the warden by day.
+  { id: 'corrections_officer', title: 'Corrections officer', arch: 'security', means: 1, at: ['verb:jail'], weight: 5, shifts: [6, 6, 14, 14, 22] },
+  { id: 'desk_sergeant', title: 'Desk sergeant', arch: 'security', means: 1, at: ['verb:jail'], weight: 1, shifts: CLOCK },
+  { id: 'warden', title: 'Warden', arch: 'executive', means: 3, at: ['verb:jail'], weight: 0.3, shifts: [8], hours: 10 },
   { id: 'bank_manager', title: 'Branch manager', arch: 'executive', means: 3, at: ['verb:bank'], weight: 0.5, shifts: DAY, hours: 10 },
   { id: 'croupier', title: 'Croupier', arch: 'croupier', means: 1, at: ['verb:casino'], weight: 4, shifts: [12, 20, 4] },
   { id: 'pit_boss', title: 'Pit boss', arch: 'executive', means: 2, at: ['verb:casino'], weight: 0.6, shifts: [12, 20, 4] },
@@ -73,6 +77,12 @@ export const PROFESSIONS: ProfessionSpec[] = [
   { id: 'dispatcher', title: 'Dispatcher', arch: 'business', means: 1, at: ['verb:depot', 'verb:police', 'verb:fire'], weight: 1, shifts: CLOCK },
   { id: 'records_clerk', title: 'Records clerk', arch: 'business', means: 1, at: ['verb:police', 'verb:fire', 'verb:military'], weight: 1, shifts: DAY },
   { id: 'contractor', title: 'Base contractor', arch: 'worker', means: 1, at: ['verb:military', 'zone:base'], weight: 1, shifts: [6, 7] },
+  // Taken on by a place itself, post by post (no `at`: never handed out with the census's job
+  // slots). The zoo's staff (server game/zoo/zooCrew.ts); a vet's also on call.
+  { id: 'zookeeper', title: 'Zookeeper', arch: 'zookeeper', means: 1, shifts: [7, 9] },
+  { id: 'vet', title: 'Vet', arch: 'vet', means: 3, shifts: [8] },
+  { id: 'zoo_guard', title: 'Zoo security', arch: 'guard', means: 1, shifts: CLOCK },
+  { id: 'ticket_seller', title: 'Ticket seller', arch: 'ticket_seller', means: 1, shifts: [9] },
   // No job.
   { id: 'retired', title: 'Retired', arch: 'elder', means: 1, life: 'retired' },
   { id: 'unemployed', title: 'Out of work', arch: 'civilian', means: 0, life: 'unemployed' },

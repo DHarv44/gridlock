@@ -311,11 +311,13 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 - **Chairs and couches.** Seats you can sit on (strip clubs get both). Tables, stages and other
   furniture get real depth, so a seated player's legs don't show through or above them.
 - **Weather.** Weather and weather events (rain, storms, fog...), with lighting to match.
-- **Indoor and upstairs missions (in progress).** Jobs that send you into buildings and up the
-  stairs: a hit on someone on an upper floor, a meeting, a pickup. Done: the upstairs hit (House
-  Call: a lobby lookout who radios up, guards, a mark who runs for the street); the back way in
-  (fire escapes up to the roof door, world/fireEscapes.ts); the meeting (Sit-Down: the rival's man
-  in an upstairs office under a truce, missions/sitDown.ts). Still to come: the pickup from a flat.
+- (done) **Indoor and upstairs missions.** Jobs that send you into buildings and up the stairs: a
+  hit on someone on an upper floor, a meeting, a pickup. Built: the upstairs hit (House Call: a
+  lobby lookout who radios up, guards, a mark who runs for the street, missions/watch.ts); the back
+  way in (fire escapes up to the roof door, world/fireEscapes.ts); the meeting (Sit-Down: the
+  rival's man in an upstairs office under a truce, missions/sitDown.ts); the pickup (The Stash: a
+  sitter who runs with the package, neighbours at their doors, missions/stash.ts). Checked by
+  scripts/indoor-jobs.ts, sit-down.ts and stash.ts.
 - (done) **Easter egg: a bum attacked by a panther** (asked 2026-12-02; after the zoo, which brings the
   animals). One of the city's bums gets jumped by a panther: it comes out of nowhere, pounces and
   mauls him. Rare enough to be a surprise when a player sees it. Built: the black panther (art/
@@ -348,7 +350,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   to: drop a coin, pick a song from its list, and it plays next for everyone in the bar, a queue if
   others have picked too; nothing queued, it falls back to the radio. Songs come from the radio
   library (content/radio), so no new audio.
-- (done 2026-12-04: AR1 #236, AR4 #239, AR2 #244 and two players #248, AR3 #255, AR5 #261; the attendant #264: a census hire per shift, ProfessionSpec.counter, wages at the night pickup) **An arcade** (asked 2026-12-03). A walk-in amusement arcade (a business you can also buy, like
+- (done 2026-12-04: AR1 #236, AR4 #239, AR2 #244 and two players #248, AR3 #255, AR5 #261; the attendant #264: a census hire per shift, ProfessionSpec.counter, wages at the night pickup; up to six seats #270: MUDLINE and HOLESHOT, MAX_SEATS, a seat index through the relay and the link. Brickyard, Street Heat and Riptide stay one player: each is built round one paddle, car or ship on one shared screen, where more players would crowd it rather than race) **An arcade** (asked 2026-12-03). A walk-in amusement arcade (a business you can also buy, like
   the bars): a row of cabinets you see against the walls, glowing in the dark room, with their
   attract screens running. Walk up to one, feed it a quarter and it fills the screen the way the
   bar tables do (hud/barTables.ts), each cabinet a small game of our own in a classic genre (no
@@ -364,7 +366,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     a coin a play, the server's high-score table (initials, saved with the room, a board by the
     door, news on the phone for a new top score). A cabinet registry: `shared/arcade/<game>.ts`
     rules, `client/arcade/<game>.ts` canvas, one file each.
-  - **AR2. Off-road racer cabinet, ported from MUDLINE** (T:/Dev/mudline, the user's own
+  - **AR2. Off-road racer cabinet, ported from MUDLINE** (the user's own
     TypeScript game in the Super Off Road genre). A lighter version: keep the sim (src/sim/truck.ts,
     race.ts, ai.ts, particles.ts, fixed 1/120 s step, seeded rng), the track builder
     (src/track/build.ts, course.ts), 3–4 single-screen tracks of 2–3 laps, one truck, the retro
@@ -375,7 +377,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     canvas in the box, not the whole window; the track painted once and cached. About 1,700 of its
     6,900 lines. Being deterministic, the server can re-run a race from its inputs to check a score;
     two players send inputs, not mudline's heavy snapshot stream.
-  - **AR3. Delivery-run cabinet, rebuilt from Paper Route** (T:/Dev/paper-route, the user's Godot
+  - **AR3. Delivery-run cabinet, rebuilt from Paper Route** (the user's Godot
     game; GDScript and 3D, so no code carries over). Its data does: games/route `street.json`,
     `days.json` (Monday to Sunday spawn tables, bundle pickups), `scoring.json`, the hazards'
     behaviours (hazard.gd). A 2D canvas run in our own look and with our own twist on the rules,
@@ -399,7 +401,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 - **Own the zoo** (asked 2026-12-04; after the parks and zoo design pass; in progress: the design
   and its four slices in [ZOO.md](ZOO.md), slice 1 done, slice 2 half done: the pens run from
   the office, but how they look in the world waits on the ranch work; slice 3 done: staff, wages,
-  sickness, escapes and the till held up; slice 4, visitors and stands, to come). The zoo is a property you
+  sickness, escapes and the till held up, the staff census residents on shifts; slice 4,
+  visitors and stands, to come). The zoo is a property you
   can buy, like the bars and the casino. Its owner runs it as a light zoo-management game, in the
   genre of the zoo tycoon games but our own design and look, with no copied names, art or rules:
   - **The office.** A screen in the zoo office (the bar games' box) shows the grounds as a plan:
@@ -416,6 +419,10 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     animals and stands appear in the world for every player.
   Nouns (species, habitats, stands, prices) in the pack; the verbs (happiness, visitors, escapes) in
   the engine, so another universe could own a wildlife park or a circus menagerie.
+  - **Vet's offices** (asked 2026-12-04; to come, after the zoo's staff fix). One or more per city,
+    placed by lotgen/buildingUse: a pack building with an interior and a front desk. A vet, a vet
+    nurse and a receptionist work it on shifts, census residents, and a firm you can buy owns it.
+    The zoo's vet is a census vet too (the `vet` profession).
 - **Weapon components and a gunsmith screen** (asked 2026-12-04; done 2026-12-04: parts as items
   with their numbers; the workbench and gunsmith screen; fitted parts on the gun in hand and in its
   pictures; an optic sets the aim zoom, top-down and in first person. Not done: parts on a gun slung
@@ -478,12 +485,13 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   Nouns (crops, machines, attachments, prices) in the pack; the verbs (hitching, field cells, growth,
   selling) in the engine, so Redrock could farm with horses and a plough.
 - **Game modes: One Life and Jail Time** (asked 2026-12-04) (done: shared/hardcore.ts, server/fate.ts,
-  `npx tsx scripts/hardcore.ts`; sentence = 1 day + 1 a star + 1 per 3 felonies, 14 at most; nothing
-  passes on after a death yet, hardcore.ts `inheritance`). Hardcore rules picked when you create a
-  character (shown on its card), on top of the normal game:
+  `npx tsx scripts/hardcore.ts`, `scripts/jail.ts`; sentence = 1 day + 1 a star + 1 per 3
+  felonies, 14 at most). Hardcore rules picked when you create a character (shown on its card), on
+  top of the normal game:
   - **One Life.** Die and that character is gone for good: its card stays as a memorial (name, days
-    lived, cash, record, how they died) and you make a new character to carry on. Still to decide:
-    whether anything passes to the next one (an inheritance, the property), or nothing does.
+    lived, cash, record, how they died) and you make a new character to carry on. Nothing carries
+    over to the next one: no cash, cars or bought gear (the user's decision, 2026-12-04; hardcore.ts
+    `inheritance`), the one exception to bought gear being owned for good.
   - **Jail Time.** Get busted and the character serves a sentence of game days, longer for a bigger
     wanted level and a longer felony record (the record already kept with the character). They
     serve it in a locked cell of the nearest jail (a service with `jail` and plan `cells`:
@@ -494,7 +502,11 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     Their card says when they're out. What's owned stays owned (bought gear is never lost); the
     police still keep what busting takes today. On the title screen a jailed character stands
     behind a cell's bars in the uniform, arms hanging out through them, passing the time
-    (front/builder/idle.ts BAR_ACTS, Stage.bars).
+    (front/builder/idle.ts BAR_ACTS, Stage.bars). The jail's people are the town's: the desk
+    sergeant, the corrections officers and the warden are census residents in those trades
+    (PROFESSIONS), hired onto shifts by serviceRoster.ts and commuting home after (the yard isn't
+    kept at night, the warden works days); its two prisoners are residents held there round the
+    clock, each with a sentence (InteriorPlan `PlanJob`).
   - The two can be combined. A server's host can also make one a rule for everyone on it.
 - **Game mode: Life** (asked 2026-12-04). A role-play server mode, in the genre of the life
   role-play servers on the big military and crime sandboxes, but our own design and rules. A whole
@@ -558,8 +570,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   Nouns (ships, routes, jobs, cargo, pay) in the pack; the verbs (schedules, voyages, shipboard work,
   events at sea) in the engine.
 - **A real night sky** (asked 2026-12-04). Today's stars are hashed noise in the sky dome's shader
-  (render/skyDome.ts). Replace them with the real sky, the way FIRST LIGHT (T:/Dev/first-light, the
-  user's telescope sim) does it:
+  (render/skyDome.ts). Replace them with the real sky, the way FIRST LIGHT (the user's
+  telescope sim) does it:
   - **Stars from a catalogue.** FIRST LIGHT's baked naked-eye Hipparcos catalogue (ESA, via CDS
     VizieR: `tools/bake/stars_bright.py` → `data/stars_bright.bin`, positions, V magnitude and B−V
     colour) cut to what the eye sees from a city (about magnitude 6, fewer under light pollution). Each
@@ -652,6 +664,21 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     who don't like you robbing or hurting their workers, and feelings like any other resident.
   Nouns (corners, look, prices) in the pack; the verbs (pick-up, the off-screen stop, stings) in
   the engine.
+- (in progress) **Back alleys** (asked 2026-12-04). The user chose "go the back alley route" to
+  win back the density lost when every building moved onto a street (#246).
+  - **Layout.** Blocks deep enough for three rows of lots get an alley near the back-to-back line.
+    The lots on both sides face the alley, with doors and interiors. Shallow blocks stay as they
+    are. About 2,300–2,500 buildings. Every building fronts a street or an alley (citystats fails
+    otherwise).
+  - **A real way through.** A narrow one-lane, two-way paved lane. Cars, peds, police and
+    ambulances can all use it: road graph and junctions, AI driving, foot navigation, the minimap
+    and the map. It meets the street at a gap in the frontage row, with a mouth and a dropped kerb
+    through the raised pavement. AI uses alleys sparingly (deliveries, parking). Police chase you in.
+  - **Dressing.** Dumpsters, bins, back doors, fire escapes on taller buildings, loading bays, a dim
+    light, graffiti in rough districts. Existing props; same breakable and collision rules.
+  - **People.** Alley-facing buildings get census homes by floor area (RULES.flatArea), so the
+    population stays at or above ~6,600, and staffing still fills.
+  Slices: layout and citystats, then navigation, then dressing.
 - **Town square and courthouse** (asked 2026-12-04). The user asked for "a town square(s),
   courthouse, the whole to-do there".
   - **The square.** One or more per city: a green with paths, a statue or war memorial, a

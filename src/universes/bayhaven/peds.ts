@@ -70,6 +70,11 @@ export const PEDS: PedArchetype[] = [
     look: { skin: SKIN, top: ['#3f5e6e', '#8a5a7a', '#4a90a8', '#a0775a', '#5c7fa3'], bottom: ['#2c3e57', '#7a7466', '#1f1f22'] } },
   { ...base, id: 'security', name: 'Security guard', behaviour: 'civilian', faction: 'civ', cash: [20, 90], courage: 0.7, hp: 110,
     look: { skin: SKIN, top: ['#4a4f55', '#3a3d44'], bottom: ['#16171a'], hat: ['#16171a'], hatChance: 0.6 } },
+  // The zoo's: keepers in khaki work shirts and a bush hat; a vet in green scrubs.
+  { ...base, id: 'zookeeper', name: 'Zookeeper', behaviour: 'civilian', faction: 'civ', cash: [10, 80], courage: 0.5, hp: 105,
+    look: { skin: SKIN, top: ['#8a7a4e', '#7a6e48', '#6e6a3e'], bottom: ['#4e4a36', '#5a5440'], hat: ['#8a7a4e'], hatChance: 0.7 } },
+  { ...base, id: 'vet', name: 'Vet', behaviour: 'civilian', faction: 'civ', cash: [40, 200], courage: 0.35,
+    look: { skin: SKIN, top: ['#3e7a5e', '#4a8a6a'], bottom: ['#3e7a5e', '#4a8a6a'] } },
   { ...base, id: 'croupier', name: 'Croupier', behaviour: 'civilian', faction: 'civ', cash: [30, 150], atPost: 'Running a table',
     look: { skin: SKIN, top: ['#f2f2ee', '#5a1e14'], bottom: ['#16171a'] } },
   // An arcade's attendant: the staff shirt in the sign's colours, a change apron's worth of quarters.
@@ -108,6 +113,10 @@ export const PEDS: PedArchetype[] = [
   { ...base, id: 'clerk', name: 'Clerk', behaviour: 'guard', faction: 'civ', courage: 0.55, accuracy: 0.1, hp: 90, cash: [40, 160], atPost: 'Working the counter',
     loadout: [{ weapon: 'pistol', chance: 0.5, ammo: 30 }],
     look: { skin: SKIN, top: ['#c62a22', '#2f6fb3', '#2bb34a', '#e3b30c', '#f2f2ee'], bottom: ['#16171a', '#3a3d44'], hat: ['#16171a'], hatChance: 0.2 } },
+  // The zoo office's window (server game/zoo/zooTill.ts): the zoo's green polo, a cap.
+  { ...base, id: 'ticket_seller', name: 'Ticket seller', behaviour: 'guard', faction: 'civ', courage: 0.45, accuracy: 0.1, hp: 90, cash: [20, 120], atPost: 'Selling tickets',
+    loadout: [{ weapon: 'pistol', chance: 0.15, ammo: 24 }],
+    look: { skin: SKIN, top: ['#4f7a3a', '#5a8a44'], bottom: ['#4e4a36', '#16171a'], hat: ['#4f7a3a'], hatChance: 0.5 } },
   // A car dealer's: at the sales desk in the office; talk to him to buy a car (places.ts dealer `clerk`).
   { ...base, id: 'salesman', name: 'Salesman', behaviour: 'guard', faction: 'civ', courage: 0.4, accuracy: 0.1, hp: 90, cash: [80, 400], serves: true, atPost: 'Waiting on customers',
     look: { skin: SKIN, top: ['#22283a', '#3a3d44', '#16171a', '#5a1e14'], bottom: ['#16171a', '#22283a', '#3a3d44'] } },
@@ -171,6 +180,9 @@ export const PEDS: PedArchetype[] = [
   { ...base, id: 'corrections', name: 'Corrections Officer', behaviour: 'guard', faction: 'police', courage: 0.9, accuracy: 0.35, hp: 110, armor: 30, cash: [20, 80], atPost: 'On duty',
     loadout: [{ weapon: 'pistol', chance: 1, ammo: 30 }],
     look: { skin: SKIN, top: ['#5c6b5a'], bottom: ['#2a2e35'], hat: ['#2a2e35'], hatChance: 0.3, build: 1.08 } },
+  // The jail's warden on duty, in a suit (professions.ts `warden`).
+  { ...base, id: 'warden', name: 'Warden', behaviour: 'guard', faction: 'police', courage: 0.6, hp: 100, cash: [60, 300], atPost: 'Running the jail',
+    look: { skin: SKIN, top: ['#22283a', '#2d2d33'], bottom: ['#22283a', '#16171a'] } },
   { ...base, id: 'inmate', name: 'Inmate', behaviour: 'guard', faction: 'civ', courage: 0.4, hp: 100, cash: [0, 5], atPost: 'Doing time',
     look: { skin: SKIN, top: ['#d9661b'], bottom: ['#d9661b'] } },
 ];

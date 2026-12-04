@@ -6,7 +6,7 @@
 // news on everyone's phone. The arcade's owner takes half the coins (into its safe).
 import { TABLES } from '../../../shared/packs';
 import { arcadeGame } from '../../../shared/arcade';
-import { type ArcadeRow, BOARD_ROWS, cleanInitials, placeOf, seedRows } from '../../../shared/arcade/types';
+import { type ArcadeRow, BOARD_ROWS, cleanInitials, MAX_SEATS, placeOf, seedRows } from '../../../shared/arcade/types';
 import type { S2C } from '../../../shared/protocol';
 import type { TableSpot } from '../../../shared/world/tables';
 import { textTo } from '../missions/cell';
@@ -20,21 +20,23 @@ const REACH = 2.4;
 const OWNER_SHARE = 0.5;
 /** Slack on a score's time check (points), for the last moments before the score was sent. */
 const SLACK = 1500;
-/** How long a two-player cabinet waits for a second player after the first coin (ms). */
+/** How long a cabinet for several waits for others after the first coin (ms). */
 const JOIN_MS = 9000;
 
 export interface SavedBoard { table: number; game: string; rows: ArcadeRow[] }
 export type ArcadeOp = { op: string; table?: number; n?: number; m?: number; s?: string };
 
 interface Play { table: number; id: number; at: number }
+/** A cabinet for several with a coin in, its seats filling: who's in (the first coin's first), their
+ *  plays, the game's seed, when the window shuts, how many it takes. */
+interface Wait { pls: Player[]; plays: Play[]; seed: number; until: number; max: number }
 
 export class Arcades {
   private boards = new Map<number, ArcadeRow[]>();
   private plays = new Map<string, Play>();
-  /** Two-player cabinets with a coin in, waiting a moment for a second player. */
-  private waits = new Map<number, { pl: Player; play: Play; seed: number; until: number }>();
-  /** Two-player games going on, by cabinet: the first player and the one who joined. */
-  private pairs = new Map<number, Player[]>();
+  private waits = new Map<number, Wait>();
+  /** Games for several going on, by cabinet: who's in each seat (undefined once they've left). */
+  private games = new Map<number, (Player | undefined)[]>();
   private seq = 1;
 
   constructor(private w: World, private save: (pl: Player) => void, private owners: Map<number, string>,
@@ -75,8 +77,8 @@ export class Arcades {
     if (msg.op === 'arcCoin' || msg.op === 'arcJoin') {
       if (!this.near(pl, spot)) { say('Walk up to the machine first.'); return; }
       const open = this.waits.get(spot.id);
-      if (msg.op === 'arcJoin' && (!open || open.pl === pl || Date.now() > open.until)) { say('Too late: that game\'s started.'); return; }
-      if (msg.op === 'arcCoin' && (open || this.pairs.has(spot.id))) { say('Someone\'s playing this one.'); return; }
+      if (msg.op === 'arcJoin' && (!open || open.pls.includes(pl) || Date.now() > open.until || open.pls.length >= open.max)) { say('Too late: that game\'s started.'); return; }
+      if (msg.op === 'arcCoin' && (open || this.games.has(spot.id))) { say('Someone\'s playing this one.'); return; }
       const cost = spec.stakes[0];
       if (pl.cash + pl.bank < cost) { say(`It takes $${cost}. You haven't got it.`); return; }
       take(pl, cost);
@@ -85,38 +87,31 @@ export class Arcades {
       const play: Play = { table: spot.id, id: this.seq++, at: Date.now() };
       this.plays.set(pl.ownerKey, play);
       if (open) {
-        // The second player's in: both start the same game, side by side.
-        this.waits.delete(spot.id);
-        this.pairs.set(spot.id, [open.pl, pl]);
-        open.play.at = Date.now();
-        open.pl.send({ t: 'arcPlay', table: spot.id, play: open.play.id, seed: open.seed, pair: true, side: 0 } satisfies S2C);
-        pl.send({ t: 'arcPlay', table: spot.id, play: play.id, seed: open.seed, pair: true, side: 1 } satisfies S2C);
-        this.broadcast({ t: 'arcOpen', table: spot.id, open: false });
+        // Another player's in: the game starts when the seats are full (or the first player starts it).
+        open.pls.push(pl); open.plays.push(play);
+        if (open.pls.length >= open.max) this.startGame(spot.id); else this.tellWait(spot.id);
         return;
       }
       // (Not the world's own dice: a play mustn't change what happens in the street.)
       const seed = Math.floor(Math.random() * 0x7fffffff);
-      if (game.players === 2) {
-        // A few seconds for someone beside you to join in.
-        this.waits.set(spot.id, { pl, play, seed, until: Date.now() + JOIN_MS });
-        pl.send({ t: 'arcPlay', table: spot.id, play: play.id, seed, wait: true } satisfies S2C);
+      const max = Math.min(MAX_SEATS, game.players ?? 1);
+      if (max > 1) {
+        // A few seconds for others beside you to join in.
+        this.waits.set(spot.id, { pls: [pl], plays: [play], seed, until: Date.now() + JOIN_MS, max });
+        this.tellWait(spot.id);
         this.broadcast({ t: 'arcOpen', table: spot.id, open: true });
         return;
       }
       pl.send({ t: 'arcPlay', table: spot.id, play: play.id, seed } satisfies S2C);
     } else if (msg.op === 'arcGo') {
-      // Nobody joined (or the player didn't wait): one player.
-      const open = this.waits.get(spot.id);
-      if (!open || open.pl !== pl) return;
-      this.waits.delete(spot.id);
-      open.play.at = Date.now();
-      pl.send({ t: 'arcPlay', table: spot.id, play: open.play.id, seed: open.seed, pair: false, side: 0 } satisfies S2C);
-      this.broadcast({ t: 'arcOpen', table: spot.id, open: false });
+      // The first player's not waiting for more (or the window's shut): go with who's in.
+      if (this.waits.get(spot.id)?.pls[0] === pl) this.startGame(spot.id);
     } else if (msg.op === 'arcIn') {
-      // A two-player game's inputs, on to the other player.
-      const pair = this.pairs.get(spot.id), other = pair?.find((p) => p !== pl);
-      if (!pair?.includes(pl) || !other || typeof msg.s !== 'string' || msg.s.length > 120) return;
-      other.send({ t: 'arcIn', table: spot.id, n: Math.floor(Number(msg.n)), s: msg.s } satisfies S2C);
+      // A seat's inputs, on to everyone else in the game.
+      const seats = this.games.get(spot.id), seat = seats ? seats.indexOf(pl) : -1;
+      if (!seats || seat < 0 || typeof msg.s !== 'string' || msg.s.length > 120) return;
+      const m: S2C = { t: 'arcIn', table: spot.id, seat, n: Math.floor(Number(msg.n)), s: msg.s };
+      for (const p of seats) if (p && p !== pl) p.send(m);
     } else if (msg.op === 'arcLeave') {
       this.leaveTable(pl, spot.id);
     } else if (msg.op === 'arcScore') {
@@ -156,19 +151,43 @@ export class Arcades {
     this.send(spot.id);
   }
 
-  /** A player walking away from a cabinet (or the server): their two-player partner plays on alone. */
+  /** Everyone waiting at a cabinet: how many are in, how long's left, which of them can start it. */
+  private tellWait(table: number): void {
+    const o = this.waits.get(table);
+    if (!o) return;
+    const left = Math.max(0, (o.until - Date.now()) / 1000);
+    o.pls.forEach((p, i) => p.send({ t: 'arcPlay', table, play: o.plays[i].id, seed: o.seed, wait: true, seated: o.pls.length, left, host: i === 0 } satisfies S2C));
+  }
+
+  /** The waiting's over: everyone in starts the same game, a seat each in the order they came. */
+  private startGame(table: number): void {
+    const o = this.waits.get(table);
+    if (!o) return;
+    this.waits.delete(table);
+    const seats = o.pls.length, at = Date.now();
+    o.pls.forEach((p, seat) => { o.plays[seat].at = at; p.send({ t: 'arcPlay', table, play: o.plays[seat].id, seed: o.seed, seats, seat } satisfies S2C); });
+    if (seats > 1) this.games.set(table, [...o.pls]);
+    this.broadcast({ t: 'arcOpen', table, open: false });
+  }
+
+  /** A player walking away from a cabinet (or the server): the others play on, their seat playing itself. */
   private leaveTable(pl: Player, table: number): void {
-    const open = this.waits.get(table);
-    if (open?.pl === pl) { this.waits.delete(table); this.broadcast({ t: 'arcOpen', table, open: false }); }
-    const pair = this.pairs.get(table);
-    if (!pair?.includes(pl)) return;
-    this.pairs.delete(table);
-    for (const p of pair) if (p !== pl) p.send({ t: 'arcIn', table, n: 0, s: '', gone: true } satisfies S2C);
+    const open = this.waits.get(table), i = open ? open.pls.indexOf(pl) : -1;
+    if (open && i >= 0) {
+      open.pls.splice(i, 1); open.plays.splice(i, 1);
+      if (open.pls.length) this.tellWait(table);
+      else { this.waits.delete(table); this.broadcast({ t: 'arcOpen', table, open: false }); }
+    }
+    const seats = this.games.get(table), seat = seats ? seats.indexOf(pl) : -1;
+    if (!seats || seat < 0) return;
+    seats[seat] = undefined;
+    for (const p of seats) if (p) p.send({ t: 'arcIn', table, seat, n: 0, s: '', gone: true } satisfies S2C);
+    if (!seats.some(Boolean)) this.games.delete(table);
   }
 
   leave(pl: Player): void {
-    for (const [table, w] of [...this.waits]) if (w.pl === pl) this.leaveTable(pl, table);
-    for (const [table, pair] of [...this.pairs]) if (pair.includes(pl)) this.leaveTable(pl, table);
+    for (const [table, w] of [...this.waits]) if (w.pls.includes(pl)) this.leaveTable(pl, table);
+    for (const [table, seats] of [...this.games]) if (seats.includes(pl)) this.leaveTable(pl, table);
   }
 
   private broadcast(m: S2C): void { for (const pl of this.w.players.values()) pl.send(m); }

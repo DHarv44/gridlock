@@ -1,6 +1,6 @@
 """Build GRIDLOCK's vehicle and weapon models in Blender from art/specs/*.json.
 
-Live:     workbench blender_run T:/Dev/gridlock/art/build.py  [-- --set vehicles --only sedan,gt --export]
+Live:     workbench blender_run <repo>/art/build.py  [-- --set vehicles --only sedan,gt --export]
 Headless: blender -b --factory-startup -P art/build.py -- --set vehicles --export
 
 Sizes come from art/specs/game.json (written from the packs by scripts/model-specs.ts); looks come
