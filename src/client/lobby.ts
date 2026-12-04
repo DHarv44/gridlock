@@ -106,6 +106,7 @@ if (guest) {
   who.addEventListener('click', () => { if (menu.screen?.title !== 'Characters') menu.push(charactersScreen(f)); });
   menu.push(mainScreen(f));
   (window as unknown as { __front: unknown }).__front = { menu, backdrop, f }; // dev/debug hook
-  void backdrop!.start(RULES.citySeed);
+  // After the models: the game takes this city over, and its tables need their furniture built.
+  void modelsReady.catch(() => {}).then(() => backdrop!.start(RULES.citySeed));
   if (!characters().length) newCharacter();
 }

@@ -147,8 +147,14 @@ export class TableRoom {
     const side = `<div class="tr-aux">${s.groups.filter((g) => !g.size).map(group).join('')}</div>
       <div class="tr-main"><div class="tr-bar">${moves}</div>${s.groups.filter((g) => g.size).map(group).join('')}</div>`;
     const top = `<div class="tr-title"><h2>${esc(s.title)}</h2><span>${esc(s.sub)}</span></div><div class="tr-money">${esc(s.money)}</div>
-      ${btn({ text: armed ? `${s.leaveWarn}. Again to leave` : 'Leave table', act: () => this.tryLeave(s.leaveWarn) }, `tr-leave${armed ? ' armed' : ''}`, 'leave')}`;
-    if (s.felt !== this.felt) { this.felt = s.felt; this.root.querySelector('.tr-felt')!.innerHTML = s.felt; }
+      ${btn({ text: armed ? `${s.leaveWarn}. Again to leave` : s.leaveText ?? 'Leave table', act: () => this.tryLeave(s.leaveWarn) }, `tr-leave${armed ? ' armed' : ''}`, 'leave')}`;
+    if (s.felt !== this.felt) {
+      // A list that scrolls (`data-scroll`, a jukebox's songs) keeps its place through the redraw.
+      const feltEl = this.root.querySelector('.tr-felt')!;
+      const kept = new Map([...feltEl.querySelectorAll<HTMLElement>('[data-scroll]')].map((e) => [e.dataset.scroll!, [e.scrollTop, e.scrollLeft]]));
+      this.felt = s.felt; feltEl.innerHTML = s.felt;
+      for (const e of feltEl.querySelectorAll<HTMLElement>('[data-scroll]')) [e.scrollTop, e.scrollLeft] = kept.get(e.dataset.scroll!) ?? [0, 0];
+    }
     if (side !== this.side && !this.dragging) { this.side = side; this.root.querySelector('.tr-side')!.innerHTML = side; }
     if (top !== this.top) { this.top = top; this.root.querySelector('.tr-top')!.innerHTML = top; }
     // The hand history: the last few lines over the table's foot, or all of it opened up.

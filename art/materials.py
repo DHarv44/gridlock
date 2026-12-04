@@ -69,6 +69,14 @@ PALETTE = {
     "baize":        ((0.10, 0.30, 0.46), 0.00, 0.95, "fixed"),
     "dart_cream":   ((0.90, 0.84, 0.66), 0.00, 0.85, "fixed"),
     "maple":        ((0.80, 0.60, 0.36), 0.00, 0.25, "fixed"),
+    # the jukebox (bar.py): its neon tubes glow (`neon`), its touchscreen shows what's playing
+    # (`jb_screen`), the speaker cloth behind its grille
+    "neon_amber":   ((1.00, 0.62, 0.16), 0.00, 0.30, "neon"),
+    "neon_magenta": ((0.95, 0.18, 0.62), 0.00, 0.30, "neon"),
+    "neon_cyan":    ((0.20, 0.82, 0.95), 0.00, 0.30, "neon"),
+    "jb_screen":    ((0.05, 0.06, 0.08), 0.10, 0.15, "jb_screen"),
+    "speaker_cloth": ((0.06, 0.055, 0.05), 0.00, 0.95, "fixed"),
+    "smoked_glass": ((0.08, 0.07, 0.06), 0.10, 0.06, "fixed"),
     # weapons (names match the client's looks in render/weaponMesh.ts)
     "w_steel":    ((0.44, 0.46, 0.48), 0.80, 0.38, "steel"),
     "w_black":    ((0.12, 0.125, 0.135), 0.50, 0.50, "black"),

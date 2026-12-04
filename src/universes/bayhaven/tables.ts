@@ -22,12 +22,14 @@ export const TABLES: TableSpec[] = [
     rivals: ['Nan', 'Gordie', 'Tex', 'Bullseye Bev', 'Murph', 'Sully', 'Wanda'] },
   { id: 'shuffleboard', name: 'Shuffleboard', game: 'shuffleboard', stakes: [10, 500], prop: 'shuffleboard', skill: 0.55,
     rivals: ['Hank', 'Dottie', 'Big Ed', 'Lorraine', 'Skip', 'Gus', 'Peg'] },
+  // The bars' jukebox: a dollar a song, three to jump the queue.
+  { id: 'jukebox', name: 'Jukebox', game: 'jukebox', stakes: [1, 3], prop: 'jukebox' },
 ];
 
 export const VENUES: VenueSpec[] = [
   // In the order of the Golden Anchor's tables (interiorPlans.ts): two blackjack tables.
   { at: { layout: 'casino' }, tables: ['slots', 'roulette', 'craps', 'blackjack', 'blackjack', 'holdem_25', 'holdem_100'] },
-  { at: { layout: 'barroom' }, tables: ['pool', 'darts', 'shuffleboard'] },
+  { at: { layout: 'barroom' }, tables: ['pool', 'darts', 'shuffleboard', 'jukebox'] },
   { at: { backroom: true }, tables: ['backroom'] },
   { at: { home: true }, tables: ['garage_holdem', 'garage_draw'] },
 ];

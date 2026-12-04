@@ -243,6 +243,13 @@ export interface RoomPerformance {
   net?: PlayerNet[];
 }
 
+/** A song picked on a jukebox: what it is and who put it on (`next`: paid to jump the queue). */
+/** A song on a jukebox's queue: `k` its catalogue code (shared/jukebox.ts), so its cover shows. */
+export interface JukeboxPick { k: number; title: string; artist?: string; by: string; next?: boolean }
+/** The song a jukebox is playing: its station folder and file (the radio's), and when it started
+ *  (Unix ms, on the radio clock) and how long it runs (s). */
+export interface JukeboxNow extends JukeboxPick { st: string; file: string; start: number; dur: number }
+
 export type S2C =
   | { t: 'perf'; room: RoomPerformance }
   /** To a monitor: watching `room`. */
@@ -315,6 +322,8 @@ export type S2C =
   | { t: 'save'; id: string; p: CharacterProgress }
   /** The table you're playing at, as you see it (null: you've left it). */
   | { t: 'table'; v: TableView | null }
+  /** A bar's jukebox (server systems/jukebox.ts), to everyone when it changes. */
+  | { t: 'jukebox'; table: number; now: JukeboxNow | null; queue: JukeboxPick[] }
   /** Friends with a card game whose number you have: [id, name]; and the gangs whose back-room
    *  game you've been invited to (or sat in), so the map can show it. */
   | { t: 'friends'; list: [string, string][]; games?: string[] }

@@ -437,7 +437,7 @@ export type ServiceVerb = 'gunshop' | 'dealer' | 'respray' | 'mechanic' | 'chops
 
 /** A game a table runs (shared/games): poker (hold'em, five-card draw and stud) against other
  *  players, or a house game against the bank. */
-export type GameKind = 'holdem' | 'draw' | 'stud' | 'blackjack' | 'twentyone' | 'roulette' | 'craps' | 'hazard' | 'slots' | 'faro' | 'pool' | 'darts' | 'shuffleboard';
+export type GameKind = 'holdem' | 'draw' | 'stud' | 'blackjack' | 'twentyone' | 'roulette' | 'craps' | 'hazard' | 'slots' | 'faro' | 'pool' | 'darts' | 'shuffleboard' | 'jukebox';
 
 /** A kind of table (Universe.tables): its game, its stakes and its company. */
 export interface TableSpec {
@@ -458,9 +458,9 @@ export interface TableSpec {
   sharps?: number;
   /** Caught cheating here: shot dead where you sit, or thrown out (the house keeps your stack). */
   caught?: 'shoot' | 'throwOut';
-  /** What the table is drawn as: a card or dice table, a slot machine, a pool table, a dartboard or
-   *  a shuffleboard table. */
-  prop?: 'table' | 'slots' | 'pool' | 'dartboard' | 'shuffleboard';
+  /** What the table is drawn as: a card or dice table, a slot machine, a pool table, a dartboard,
+   *  a shuffleboard table or a jukebox (its `stakes`: a song, and a song played next). */
+  prop?: 'table' | 'slots' | 'pool' | 'dartboard' | 'shuffleboard' | 'jukebox';
   /** Pool, darts and shuffleboard: the regulars you can play when nobody else is there (their names; how good
    *  they are is `skill`). */
   rivals?: string[];

@@ -1,0 +1,201 @@
+/* A bar jukebox's touchscreen (hud/jukeboxScreen.ts, hud/jukebox/views.ts): a bezel round a glass
+   screen washed in the colours of the record that's on, a neon wordmark, sleeves everywhere.
+   Everything sits under .jb so it outranks the game's own button look (style.css). */
+.tr-box:has(.jb) .tr-side, .tr-view:has(.jb) .tr-log, .tr-view:has(.jb) .tr-histbtn { display: none; }
+.tableroom .garage-box.tr-box:has(.jb) { width: min(1360px, calc(100vw - 32px)); height: min(860px, calc(100vh - 32px)); }
+.tr-view:has(.jb) { background: radial-gradient(ellipse at 50% 30%, #1d1510 0%, #0b0807 75%); }
+
+.jb {
+  position: absolute; inset: 14px; padding: 10px; border-radius: 22px; background: linear-gradient(160deg, #23201d, #0b0a09 40%, #151311);
+  box-shadow: 0 0 0 1px #5e5348, inset 0 1px 0 rgba(255,255,255,0.12), 0 22px 50px rgba(0,0,0,0.75);
+
+  button { font: inherit; color: inherit; border: 0; border-radius: 0; background: none; cursor: pointer; padding: 0; letter-spacing: inherit; opacity: 1; }
+  button:disabled { cursor: default; }
+  ol { list-style: none; margin: 0; padding: 0; }
+
+  .jb-screen { position: relative; height: 100%; border-radius: 13px; overflow: hidden; display: flex; flex-direction: column; color: #f3eefb;
+    background: #0c0a12; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.9), inset 0 0 40px rgba(0,0,0,0.6); }
+  .jb-screen::before { content: ''; position: absolute; inset: -90px; z-index: 0; pointer-events: none;
+    background: radial-gradient(ellipse at 15% 0%, rgba(255,140,50,0.22), transparent 55%), radial-gradient(ellipse at 90% 100%, rgba(255,60,170,0.18), transparent 55%); }
+  .jb-screen[style*="--wash"]::before { background: var(--wash) center / cover; filter: blur(80px) saturate(1.35) brightness(0.3); }
+  .jb-screen::after { content: ''; position: absolute; inset: 0; z-index: 3; pointer-events: none;
+    background: linear-gradient(118deg, rgba(255,255,255,0.055) 0%, rgba(255,255,255,0.02) 32%, transparent 32.3%); }
+  .jb-screen > * { position: relative; z-index: 1; }
+
+  /* The top: the wordmark in neon, the pages. */
+  .jb-top { flex: none; display: flex; align-items: center; gap: 34px; height: 60px; padding: 0 24px; background: rgba(0,0,0,0.32);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.06); }
+  .jb-logo { font-family: 'Monoton', var(--font); font-size: 27px; letter-spacing: 0.04em; color: #ffe3b8; white-space: nowrap;
+    text-shadow: 0 0 4px #ffb066, 0 0 14px #ff7a1a, 0 0 32px rgba(255,90,0,0.55); }
+  .jb-nav { display: flex; gap: 6px; }
+  .jb-nav button { position: relative; height: 60px; padding: 0 14px; font-size: 15px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255,255,255,0.55); transition: color 0.15s; }
+  .jb-nav button:hover { color: rgba(255,255,255,0.88); }
+  .jb-nav button.on { color: #fff; }
+  .jb-nav button.on::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: linear-gradient(90deg, #ffb35c, #ff4fb0); box-shadow: 0 0 12px #ff4fb0; }
+  .jb-nav b { margin-left: 7px; padding: 1px 7px; border-radius: 9px; font-size: 12px; color: #fff; background: #ff4fb0; vertical-align: 2px; }
+
+  .jb-main { flex: 1; min-height: 0; overflow: hidden auto; padding: 22px 26px 26px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.18) transparent; }
+  .jb-h1 { margin: 0 0 18px; font: 46px/1 'Bebas Neue', var(--font); letter-spacing: 0.02em; }
+  h3 { margin: 0 0 14px; font: 23px/1 'Bebas Neue', var(--font); letter-spacing: 0.05em; color: #fff; }
+  h3 b { margin-left: 8px; padding: 1px 8px; border-radius: 9px; font: 700 12px/1.4 var(--font); background: #ff4fb0; vertical-align: 3px; }
+
+  /* Sleeves. */
+  .jb-cover { display: block; width: 100%; aspect-ratio: 1; border-radius: 6px; background: #1d1a26 center / cover;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.55), inset 0 0 0 1px rgba(255,255,255,0.07); transition: box-shadow 0.15s; }
+  .jb-cover.wait { background: linear-gradient(110deg, #1c1925 30%, #2b2638 50%, #1c1925 70%) 0 0 / 220% 100%; animation: jb-shimmer 1.3s linear infinite; }
+  .jb-cover.sm { flex: none; width: 46px; height: 46px; border-radius: 4px; box-shadow: 0 3px 8px rgba(0,0,0,0.5); }
+
+  .jb-eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; margin-right: 8px; }
+  .jb-eq i { width: 3px; height: 100%; border-radius: 1px; background: currentColor; transform-origin: bottom; animation: jb-eq 0.9s ease-in-out infinite alternate; }
+  .jb-eq i:nth-child(2) { animation-delay: -0.3s; animation-duration: 0.7s; }
+  .jb-eq i:nth-child(3) { animation-delay: -0.6s; animation-duration: 1.1s; }
+  .jb-eq i:nth-child(4) { animation-delay: -0.2s; animation-duration: 0.8s; }
+
+  .jb-btn { display: inline-flex; align-items: center; height: 44px; padding: 0 24px; border-radius: 22px; font-size: 14px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; transition: transform 0.12s, filter 0.12s; }
+  .jb-btn:hover { filter: brightness(1.12); transform: translateY(-1px); }
+  .jb-btn.hot { color: #1c1006; background: linear-gradient(#ffc874, #ff9838); box-shadow: 0 8px 22px rgba(255,140,40,0.35); }
+  .jb-btn.ghost { background: rgba(255,255,255,0.09); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.16); }
+  .jb-back { margin-bottom: 14px; padding: 7px 14px 7px 10px; border-radius: 16px; font-size: 14px; font-weight: 700; color: rgba(255,255,255,0.8); background: rgba(0,0,0,0.3); }
+  .jb-back:hover { color: #fff; background: rgba(0,0,0,0.45); }
+
+  /* Home: what's on, what's next, tonight's records. */
+  .jb-home { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 30%); gap: 22px; }
+  .jb-hero { display: flex; align-items: center; gap: 30px; min-width: 0; padding: 22px 26px; border-radius: 18px; background: rgba(255,255,255,0.045); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07); }
+  .jb-hero-art { position: relative; flex: none; width: clamp(140px, 24vh, 215px); margin-right: clamp(26px, 5vh, 46px); }
+  .jb-hero-art .jb-cover { position: relative; z-index: 1; box-shadow: 0 18px 40px rgba(0,0,0,0.7); }
+  .jb-disc { position: absolute; top: 4%; left: 22%; width: 92%; aspect-ratio: 1; border-radius: 50%; animation: jb-spin 3.2s linear infinite;
+    background: radial-gradient(circle, #e8e2d6 0 7%, #bf3b2f 7.5% 18%, transparent 18.5%), repeating-radial-gradient(circle, #141414 0 1.5px, #222 1.5px 3px);
+    box-shadow: 0 10px 26px rgba(0,0,0,0.6), inset 0 0 0 2px #090909; }
+  .jb-disc::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 30deg, transparent 0 10%, rgba(255,255,255,0.12) 14%, transparent 20% 60%, rgba(255,255,255,0.08) 64%, transparent 70%); }
+  .jb-hero-info { min-width: 0; flex: 1; }
+  .jb-eyebrow { display: flex; align-items: center; font-size: 12px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: #ffb35c; }
+  .jb-hero h2 { margin: 10px 0 6px; font: clamp(34px, 6vh, 56px)/0.95 'Bebas Neue', var(--font); letter-spacing: 0.01em;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .jb-hero p { margin: 0; font-size: 16px; color: rgba(255,255,255,0.7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .jb-hero p b { color: #fff; }
+  .jb-prog { height: 6px; margin-top: 20px; border-radius: 3px; background: rgba(255,255,255,0.13); overflow: hidden; }
+  .jb-prog i { display: block; height: 100%; width: 0; border-radius: 3px; background: linear-gradient(90deg, #ffb35c, #ff4fb0); box-shadow: 0 0 12px #ff4fb0; transition: width 0.25s linear; }
+  .jb-times { display: flex; justify-content: space-between; margin-top: 8px; font-size: 13px; color: rgba(255,255,255,0.55); font-variant-numeric: tabular-nums; }
+  .jb-hero .jb-btn { margin-top: 18px; }
+  .jb-idle-art { display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 6px; background: radial-gradient(circle at 50% 40%, #3a2440, #120e18 70%);
+    box-shadow: 0 18px 40px rgba(0,0,0,0.7), inset 0 0 0 1px rgba(255,255,255,0.07); }
+  .jb-idle-art span { font-size: 70px; color: #ffd2a0; text-shadow: 0 0 18px #ff7a1a, 0 0 40px rgba(255,80,170,0.6); }
+  .jb-hero.idle .jb-hero-art { margin-right: 0; }
+
+  .jb-upnext { min-width: 0; padding: 20px; border-radius: 18px; background: rgba(0,0,0,0.3); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06); }
+  .jb-upnext li, .jb-qlist li { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 8px 0; }
+  .jb-upnext li + li { box-shadow: 0 -1px 0 rgba(255,255,255,0.06); }
+  .jb-qn { flex: none; width: 16px; font-size: 13px; color: rgba(255,255,255,0.4); text-align: right; font-variant-numeric: tabular-nums; }
+  .jb-qt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .jb-qt b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .jb-qt span { font-size: 12.5px; color: rgba(255,255,255,0.55); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  li.mine .jb-qt b { color: #6fe2ff; }
+  .jb-qby { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+  .jb-qby em, .jb-tag { font-style: normal; font-size: 10.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; padding: 2px 8px; border-radius: 9px; color: #fff; background: #ff4fb0; }
+  .jb-qby small { font-size: 11.5px; color: rgba(255,255,255,0.45); }
+  .jb-none { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 26px 0; color: rgba(255,255,255,0.5); font-size: 13px; }
+  .jb-none b { font-size: 15px; color: rgba(255,255,255,0.8); }
+  .jb-more { margin-top: 10px; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #ffb35c; }
+
+  .jb-shelf { grid-column: 1 / -1; min-width: 0; }
+  .jb-hscroll { display: grid; grid-auto-flow: column; grid-auto-columns: clamp(118px, 19vh, 158px); gap: 20px; overflow: auto hidden; padding: 4px 2px 12px;
+    scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.18) transparent; }
+  .jb-card { display: flex; flex-direction: column; min-width: 0; text-align: left; transition: transform 0.15s; }
+  .jb-card:hover { transform: translateY(-4px); }
+  .jb-card:hover .jb-cover { box-shadow: 0 16px 34px rgba(0,0,0,0.6), 0 0 0 2px rgba(255,179,92,0.8); }
+  .jb-card b { margin-top: 10px; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .jb-card span { margin-top: 2px; font-size: 12.5px; color: rgba(255,255,255,0.55); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .jb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 24px 20px; }
+
+  /* Genres: a tile each in its station's colour, a few of its sleeves fanned on it. */
+  .jb-genres { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+  .jb-genre { position: relative; height: 150px; border-radius: 16px; overflow: hidden; text-align: left; transition: transform 0.15s, filter 0.15s;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--c) 88%, #000), color-mix(in srgb, var(--c) 30%, #000));
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12), 0 10px 24px rgba(0,0,0,0.45); }
+  .jb-genre:hover { transform: translateY(-3px); filter: brightness(1.1); }
+  .jb-mosaic { position: absolute; right: -14px; top: 50%; width: 128px; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; transform: translateY(-50%) rotate(14deg); transition: transform 0.25s; }
+  .jb-genre:hover .jb-mosaic { transform: translateY(-50%) rotate(8deg) scale(1.04); }
+  .jb-mosaic .jb-cover { border-radius: 4px; box-shadow: 0 6px 14px rgba(0,0,0,0.5); }
+  .jb-gname { position: absolute; left: 18px; bottom: 16px; right: 120px; display: flex; flex-direction: column; text-shadow: 0 2px 8px rgba(0,0,0,0.45); }
+  .jb-gname small { font-size: 13px; font-weight: 700; opacity: 0.8; }
+  .jb-gname b { font: 34px/0.95 'Bebas Neue', var(--font); letter-spacing: 0.02em; }
+  .jb-gname em { margin-top: 4px; font-style: normal; font-size: 12.5px; opacity: 0.8; }
+  .jb-band { margin: -22px -26px 24px; padding: 22px 26px 26px; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 55%, transparent), transparent); }
+  .jb-band-txt small { font-size: 14px; font-weight: 700; opacity: 0.8; }
+  .jb-band h1 { margin: 2px 0 4px; font: 60px/0.95 'Bebas Neue', var(--font); text-shadow: 0 3px 16px rgba(0,0,0,0.4); }
+  .jb-band p { margin: 0; font-size: 14px; color: rgba(255,255,255,0.75); }
+
+  /* Artists, A to Z. */
+  .jb-az { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 22px; }
+  .jb-az button { min-width: 32px; height: 32px; padding: 0 9px; border-radius: 16px; font-size: 13px; font-weight: 700; background: rgba(255,255,255,0.07); }
+  .jb-az button:hover:not(:disabled) { background: rgba(255,255,255,0.15); }
+  .jb-az button.on { color: #1c1006; background: #ffb35c; }
+  .jb-az button:disabled { opacity: 0.22; }
+
+  /* A record's page. */
+  .jb-album { margin: -22px -26px; padding: 22px 26px; min-height: calc(100% + 44px); background: linear-gradient(180deg, color-mix(in srgb, var(--c) 34%, transparent), transparent 70%); }
+  .jb-al { display: grid; grid-template-columns: clamp(170px, 30vh, 250px) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 22px 32px; }
+  .jb-al-art { grid-row: 1 / 3; }
+  .jb-al-art .jb-cover { box-shadow: 0 24px 50px rgba(0,0,0,0.7); }
+  .jb-al-info { min-width: 0; align-self: end; }
+  .jb-al-info small { font-size: 12px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(255,255,255,0.7); }
+  .jb-al-info h1 { margin: 6px 0 4px; font: clamp(40px, 7.5vh, 70px)/0.92 'Bebas Neue', var(--font); letter-spacing: 0.01em; text-shadow: 0 4px 20px rgba(0,0,0,0.4); }
+  .jb-al-info p { margin: 0; font-size: 18px; font-weight: 700; }
+  .jb-al-info .jb-meta { margin-top: 6px; font-size: 13px; font-weight: 400; color: rgba(255,255,255,0.6); }
+  .jb-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .jb-tracks { min-width: 0; }
+  .jb-track { width: 100%; display: grid; grid-template-columns: 30px minmax(0, 1fr) auto 52px 40px; align-items: center; gap: 14px; padding: 10px 12px;
+    border-radius: 10px; text-align: left; transition: background 0.12s; }
+  .jb-track:hover { background: rgba(255,255,255,0.07); }
+  .jb-track.on { background: rgba(92,220,255,0.11); box-shadow: inset 0 0 0 1px rgba(92,220,255,0.35); }
+  .jb-tn { text-align: center; font-size: 14px; color: rgba(255,255,255,0.45); font-variant-numeric: tabular-nums; }
+  .jb-tt { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .jb-tt b { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .jb-tt small { font-size: 12.5px; color: rgba(255,255,255,0.55); }
+  .jb-tag { display: inline-flex; align-items: center; background: rgba(255,255,255,0.14); }
+  .jb-tag.live { background: #ff4fb0; }
+  .jb-tag .jb-eq { height: 9px; margin-right: 6px; }
+  .jb-td { text-align: right; font-size: 13px; color: rgba(255,255,255,0.55); font-variant-numeric: tabular-nums; }
+  .jb-add { justify-self: end; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; grid-auto-flow: column; gap: 1px;
+    font-size: 20px; color: rgba(255,255,255,0.75); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.3); }
+  .jb-track:hover .jb-add { color: #fff; box-shadow: inset 0 0 0 1.5px #fff; }
+  .jb-track.on .jb-add { font-size: 13px; font-weight: 700; color: #04161c; background: #5cdcff; box-shadow: 0 0 14px rgba(92,220,255,0.55); }
+  .jb-add i { font-style: normal; font-size: 12px; }
+
+  /* The whole queue. */
+  .jb-qlist li { padding: 10px 14px; margin-bottom: 6px; border-radius: 12px; background: rgba(255,255,255,0.04); }
+  .jb-qlist li.now { background: rgba(255,79,176,0.1); box-shadow: inset 0 0 0 1px rgba(255,79,176,0.3); }
+  .jb-qlist li.jb-none { background: none; }
+
+  /* The tray: your picks, how they play, the price, the button. */
+  .jb-tray { flex: none; display: flex; align-items: center; gap: 18px; padding: 12px 18px 12px 22px;
+    background: linear-gradient(180deg, rgba(24,19,34,0.94), rgba(10,8,16,0.98)); box-shadow: 0 -1px 0 rgba(255,255,255,0.08), 0 -14px 30px rgba(0,0,0,0.45); }
+  .jb-tray.enter { animation: jb-up 0.22s ease-out; }
+  .jb-stack { flex: none; display: flex; }
+  .jb-stack .jb-cover { box-shadow: 0 0 0 2px #120e1a, 0 4px 10px rgba(0,0,0,0.5); }
+  .jb-stack .jb-cover + .jb-cover { margin-left: -24px; }
+  .jb-tray-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .jb-tray-txt b { font-size: 15px; }
+  .jb-tray-txt span { font-size: 12.5px; color: rgba(255,255,255,0.55); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .jb-clear { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255,255,255,0.55); }
+  .jb-clear:hover { color: #fff; }
+  .jb-seg { flex: none; display: flex; padding: 3px; border-radius: 13px; background: rgba(255,255,255,0.07); }
+  .jb-seg button { display: flex; flex-direction: column; align-items: center; padding: 6px 16px; border-radius: 10px; font-size: 14px; font-weight: 700; color: rgba(255,255,255,0.6); }
+  .jb-seg button em { font-style: normal; font-size: 11px; font-weight: 400; opacity: 0.8; }
+  .jb-seg button.on { color: #fff; background: linear-gradient(#3b2e4c, #2a2138); box-shadow: inset 0 0 0 1px rgba(255,179,92,0.55); }
+  .jb-play { flex: none; display: flex; align-items: center; gap: 14px; height: 54px; padding: 0 12px 0 28px; border-radius: 27px; font-size: 18px; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase; color: #fff; background: linear-gradient(90deg, #ff9838, #ff4fb0);
+    box-shadow: 0 8px 26px rgba(255,79,176,0.42); transition: transform 0.12s, filter 0.12s; }
+  .jb-play:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.1); }
+  .jb-play b { padding: 5px 12px; border-radius: 16px; font-size: 16px; letter-spacing: 0.02em; background: rgba(0,0,0,0.24); }
+  .jb-play:disabled { color: rgba(255,255,255,0.6); background: #3a3542; box-shadow: none; font-size: 14px; }
+
+  .jb-boot { flex: 1; display: grid; place-items: center; }
+  .jb-boot .jb-logo { font-size: 54px; animation: jb-flicker 1.6s steps(1) infinite; }
+}
+
+@keyframes jb-shimmer { to { background-position: -220% 0; } }
+@keyframes jb-eq { from { transform: scaleY(0.2); } to { transform: scaleY(1); } }
+@keyframes jb-spin { to { transform: rotate(360deg); } }
+@keyframes jb-up { from { transform: translateY(100%); } }
+@keyframes jb-flicker { 0%, 100% { opacity: 1; } 8% { opacity: 0.4; } 10% { opacity: 1; } 52% { opacity: 0.7; } 54% { opacity: 1; } }

@@ -32,6 +32,8 @@ export interface TableScreen {
   cash: number;
   /** Getting up now costs you something: asked first. */
   leaveWarn?: string;
+  /** The leave button's words, if not "Leave table" (a jukebox: you only step away). */
+  leaveText?: string;
   /** Run on the screen's own clock, four times a second (a slot machine's auto-spin). */
   tick?: () => void;
 }

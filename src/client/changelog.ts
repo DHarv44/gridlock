@@ -4,6 +4,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 120, date: '2026-12-03', title: 'Jukeboxes in every bar', items: [
+    'Every bar now has a jukebox by the door: an arched wooden cabinet with neon tubes and a lit screen showing what\'s on.',
+    'Walk up to it and its touchscreen opens. Browse by genre or by artist A to Z, open a record, and tap its songs to pick them. Every record has its own sleeve.',
+    'Pick one song or up to ten, then pay: $1 a song in the queue, or $3 a song to have it played next.',
+    'Everyone in the bar hears the same song from the same second, and the screen shows what\'s playing, how far in it is, and who picked it. With nothing queued, the bar\'s radio comes back.',
+    'Fixed: card tables, pool tables and the other bar and casino furniture showed as plain boxes after joining from the menu.',
+  ] },
   { id: 119, date: '2026-12-03', title: 'Pool: no more balls off the table, smoother aiming', items: [
     'A ball that goes into a pocket counts as in that pocket. Balls dropping near a corner\'s edge were being called off the table, which could lose you the game on the 8. Nothing leaves the table now.',
     'The aiming lines follow your aim smoothly, even on the thinnest cuts. Balls bounce off each other at the exact point they touch, so the guide and the shot agree to the hair.',

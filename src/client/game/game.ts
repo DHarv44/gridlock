@@ -37,7 +37,7 @@ import { Talk } from '../hud/talk';
 import { StoryView } from '../story/storyView';
 import { Crosshair, zoomFloor } from '../hud/crosshair';
 import { PaintGarage } from '../hud/paintGarage';
-import { cleanVoice, RULES, SERVICES, VEHICLES, ZONES } from '../../shared/packs';
+import { cleanVoice, RULES, SERVICES, TABLES, VEHICLES, ZONES } from '../../shared/packs';
 import { floats } from '../../shared/sim/kinds';
 import { obstacleLead, vehicleObstacles } from './obstacles';
 import { MAP_SIZE, type Place } from '../../shared/world/cityTypes';
@@ -73,7 +73,10 @@ import { TouchControls, vehicleNear } from './touch';
 import { lawUnits, nearestSiren, nearestVendor, ownEngine, signalGlows, trafficEngines } from './ambient';
 import { Ambience } from '../audio/ambience';
 import { VendorMusic } from '../audio/vendorMusic';
-import { VenueMusic, type VenueTune, venueAt, venueStation } from '../audio/venueMusic';
+import { jukeboxTune, VenueMusic, type VenueTune, venueAt, venueStation } from '../audio/venueMusic';
+import { jukeboxIn, jukeboxOf, setJukebox } from './jukeboxState';
+import type { Interior } from '../../shared/world/interiors';
+import { jukeboxScreen } from '../hud/jukeboxScreen';
 import { FaceTalk } from './faceTalk';
 import { SeatPrompt } from './seats';
 import { WeatherView } from '../render/weather';
@@ -323,6 +326,13 @@ export class Game {
     this.cardMarks = knownVenues(this.allVenues, this.friends, this.gangGames);
   }
 
+  /** What a venue's speakers play: its jukebox's song while one's on, else its radio. */
+  private barTune(venue: Interior): VenueTune | null {
+    const box = jukeboxIn(this.map.city, this.map.city.interiors.indexOf(venue));
+    const now = box === null ? null : jukeboxOf(box).now;
+    return box !== null && now ? jukeboxTune(box, now) : venueStation(this.map, venue);
+  }
+
   /** A card or casino table's screen (hud/tableRoom.ts): sit down (or meet the friend whose game it
    *  is), then play. Leaving it gets you up from the table. */
   private openTable(id: number): void {
@@ -332,6 +342,11 @@ export class Game {
     this.input.enabled = false;
     this.input.release();
     this.tableSeated = false;
+    // A jukebox: no seat, just its screen; pick songs and pay.
+    if (TABLES[spot.spec].game === 'jukebox') {
+      this.tables.open({ screen: (a) => jukeboxScreen(spot, this.you!, this.players.find((p) => p.id === this.myId)?.name ?? '', send, a), leave: () => {}, close: () => { this.input.enabled = true; } });
+      return;
+    }
     this.tables.open({
       // Seated at this table, or (a bar's pool table being busy) put on another in the same room.
       screen: (a) => {
@@ -480,6 +495,10 @@ export class Game {
         this.storefronts.setOwners(this.owners);
         break;
       case 'profile': this.profile = m.p; break;
+      case 'jukebox':
+        setJukebox(m.table, { now: m.now, queue: m.queue });
+        this.tables.refresh();
+        break;
       case 'table':
         this.tableView = m.v;
         if (m.v) this.tableSeated = true;
@@ -658,7 +677,7 @@ export class Game {
     const indoors = !!up && ((up.f > 0 && !isWayStrip(up.f)) || (!!room && up.x > room.x0 && up.x < room.x1 && up.y > room.y0 && up.y < room.y1));
     this.sound.ambience(this.weatherSound.update(dt, this.weather.sky, this.weather.strikes, own?.vid ? 'car' : indoors ? 'in' : 'out', beds, this.sound));
     const venue = onFoot && up ? venueAt(this.map, up) : null;
-    this.venueStation = venue ? venueStation(this.map, venue) : null;
+    this.venueStation = venue ? this.barTune(venue) : null;
     this.venueMusic.update(dt, this.venueStation, this.sound.musicLevel, this.snotify.playing);
     this.stage.render();
     // Call bubbles hang beside your head (upstairs: over your building, at your floor's height).

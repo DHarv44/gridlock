@@ -16,9 +16,12 @@ const TYPES: Record<string, string> = { '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg
 /** A new one each time the server starts: which station each car comes tuned to (RadioListing). */
 const SALT = Math.floor(Math.random() * 2 ** 32) >>> 0;
 
-const rootOf = (u: Universe) => resolve(process.cwd(), u.contentDir, 'radio');
+/** What the listing needs of a universe: where its content is and its stations. */
+type Radioed = Pick<Universe, 'contentDir' | 'radio'>;
 
-function folders(u: Universe): Record<string, string> {
+const rootOf = (u: Radioed) => resolve(process.cwd(), u.contentDir, 'radio');
+
+function folders(u: Radioed): Record<string, string> {
   return Object.fromEntries(u.radio.map((s) => [s.id, join(rootOf(u), s.id)]));
 }
 
@@ -58,7 +61,7 @@ function names(dir: string): Record<string, { title?: string; artist?: string; a
 
 /** Every station's songs (named) and its own commercials with lengths: what the broadcast is built
  *  from. A station only ever plays its own commercials; one with none has no breaks. */
-function playlists(u: Universe): Record<string, StationList> {
+export function playlists(u: Radioed): Record<string, StationList> {
   return Object.fromEntries(Object.entries(folders(u)).map(([id, dir]) => {
     const meta = names(dir);
     const songs = listed(dir, '').map((t) => {
