@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 158, date: '2026-12-04', title: 'Rooms with ceilings and lights', items: [
+    'In first person and the chase view, the places you walk into have ceilings: tiles and light panels in shops, offices and the hospital, beams and hanging strip lights over the warehouse aisles, downlights in bars and diners.',
+    'Lamps hang low over diner tables and along the bar, and every pool table has its own green billiard lamp.',
+    'Rooms are lit from inside, so walls and faces turned away from the sun aren\'t in shadow any more.',
+    'Walls have skirting boards, and by venue wood panelling in bars, a red band under a chrome rail in diners, and a bumper rail along the hospital\'s walls.',
+  ] },
   { id: 157, date: '2026-12-04', title: 'Street lamps light the street', items: [
     'At night in first person and the chase view, the lamps around you throw warm light on the pavement, the walls and passing cars.',
     'Pools of lamplight carry on far down the street, not just around you.',
