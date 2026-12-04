@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 264, date: '2026-12-04', title: 'Arcade attendants', items: [
+    'Every arcade\'s change counter is staffed by an arcade attendant in the staff shirt. They\'re people from town who work the day or the evening shift and walk to work and home again.',
+    'Look at one and you\'ll see their name and "Arcade attendant".',
+    'If you own an arcade, you pay its attendants. Their wages come out of the night pickup.',
+  ] },
   { id: 263, date: '2026-12-04', title: 'Behind bars', items: [
     'A character doing time stands behind their cell\'s bars on the title screen, in the orange uniform, arms hanging out through the bars.',
     'They pass the time in there: shifting their weight, looking round, leaning on the bars, tapping a bar, sighing.',
