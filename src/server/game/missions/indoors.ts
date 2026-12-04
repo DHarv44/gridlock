@@ -6,6 +6,7 @@ import { type Box, type Interior, type Prop, solidProp } from '../../../shared/w
 import { groundOf, LEVEL_BAND } from '../../../shared/world/levels';
 import { ROOF_MIN } from '../../../shared/sim/roofWalk';
 import { roomAt } from '../ai/doors';
+import { ladders } from '../systems/lifts';
 import type { MissionState, Player } from '../entities';
 import type { World } from '../world';
 import { placeName, type Spot } from './helpers';
@@ -41,7 +42,10 @@ export function clearNear(w: World, at: Pick<Indoors, 'rect' | 'walls' | 'props'
 /** A building with a room (or, `upstairs`, floors) roughly [min, max] metres from (x, y), and a
  *  spot inside it: on an upper floor, by the furniture of one of its offices or flats. Null: none. */
 export function findIndoors(w: World, x: number, y: number, min: number, max: number, upstairs: boolean): Indoors | null {
-  const fits = w.city.interiors.filter((i) => (upstairs ? i.floors.length > 0 : !i.generic && !i.vault));
+  // Upstairs: a building with a back way in too (a fire escape to the roof door), where there are any.
+  const back = new Set(ladders(w).map((l) => w.city.interiors[l.k]));
+  const all = w.city.interiors.filter((i) => (upstairs ? i.floors.length > 0 : !i.generic && !i.vault));
+  const fits = upstairs && all.some((i) => back.has(i)) ? all.filter((i) => back.has(i)) : all;
   if (!fits.length) return null;
   const near = fits.filter((i) => { const d = dist(x, y, i.place.x, i.place.y); return d >= min && d <= max; });
   const pool = near.length ? near : fits;

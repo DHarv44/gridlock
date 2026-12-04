@@ -5,11 +5,15 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 254, date: '2026-12-04', title: 'Paper Route at the arcade', items: [
+  { id: 255, date: '2026-12-04', title: 'Paper Route at the arcade', items: [
     'A new cabinet in every arcade: Paper Route. Ride a bike up a street at dawn with a bag of papers, Monday to Sunday, houses on both sides.',
     'A throws left and B throws right. A subscriber\'s mailbox is worth the most and their doorstep less. Miss a subscriber or break their window and they cancel; get through a day without either and you win a new one.',
     'Bins, joggers, dogs, mowers, rolling tyres and traffic get busier as the week goes on. Hit them with a paper for points, and pick up bundles at the kerb to refill your bag.',
     'Past the finish there\'s a training course with targets, ramps and cones. Three falls and the game is over.',
+  ] },
+  { id: 254, date: '2026-12-04', title: 'Fire escapes', items: [
+    'Plenty of buildings now have an iron fire escape ladder up a back or side wall. Walk into it to climb to the roof; walk off the roof edge at the top to climb back down.',
+    'From the roof, the stair housing\'s door takes you in and down the stairs. It\'s the quiet way in: on the House Call job, the lookout in the lobby never sees you coming.',
   ] },
   { id: 253, date: '2026-12-04', title: 'The county jail', items: [
     'Bayhaven County Jail has opened. Walk in past the guard post and the sally port to the cell block: five locked cells with a bunk each, and the exercise yard behind its fence.',
