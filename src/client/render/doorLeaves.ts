@@ -92,13 +92,15 @@ export class DoorLeaves {
     }
   }
 
-  /** Whether you're at a door and facing it (the action key works it before talking to a passer-by). */
+  /** Whether you're facing a shut door (the action key opens it, or rattles it, before talking to a
+   *  passer-by). An open one gives way: someone standing in it holds it open, so there's nothing for
+   *  the key to do but talk to them. */
   facing(x: number, y: number, angle: number): boolean {
     const fx = Math.cos(angle), fy = Math.sin(angle);
     let at = false;
     this.doors.near(x, y, 2, (d) => {
       const { along, across } = DoorWorld.local(d, x, y);
-      if (Math.abs(along) < d.half + 0.3 && Math.abs(across) < 1.5 && (d.x - x) * fx + (d.y - y) * fy > 0) at = true;
+      if (!this.doors.swing[d.id] && Math.abs(along) < d.half + 0.3 && Math.abs(across) < 1.5 && (d.x - x) * fx + (d.y - y) * fy > 0) at = true;
     });
     return at;
   }

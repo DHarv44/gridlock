@@ -8,7 +8,7 @@ import type { Behaviour } from '../../../shared/packs/types';
 import type { MeetCard, S2C } from '../../../shared/protocol';
 import { activeJob, onShift } from '../census';
 import type { Ped, Player, TaskName } from '../entities';
-import { feelingWords, HATE } from '../feelings';
+import { feel, feelingWords, HATE } from '../feelings';
 import { idleLife, residentTitle } from '../professions';
 import { setTask } from '../ai/tasks';
 import { talk } from '../missions/talk';
@@ -20,6 +20,8 @@ const CHAT_S = 9;
 const FREE = new Set<TaskName>(['wander', 'stand', 'chat', 'none']);
 /** Frightened or fighting: they don't stop for a chat. */
 const PANIC = new Set<TaskName>(['flee', 'cower', 'surrender', 'attack', 'pursue']);
+/** How much walking up on someone wanted, or with a gun out, sets them against you (wary, not hate). */
+const SCARE = 15;
 
 /** What someone who's nobody's resident is doing all day, when their behavior says it (engine
  *  verbs, not pack nouns). */
@@ -30,10 +32,22 @@ const BEHAVIOUR_STATE: Partial<Record<Behaviour, string>> = {
 
 const IDLE_LIFE = { child: 'Too young to work', retired: 'Retired', unemployed: 'Out of work' } as const;
 
+/** Who they've talked with: a resident remembers it on the census, anyone else while they're about. */
+const metList = (o: Ped): string[] => (o.resident ? (o.resident.met ??= []) : (o.metBy ??= []));
+export const hasMet = (o: Ped, key: string): boolean => (o.resident?.met ?? o.metBy ?? []).includes(key);
+
+/** A player has talked with them: from now on they're someone they know. Frightened by it (you're
+ *  wanted, or have a gun out), a resident's wary of you too. */
+export function know(o: Ped, key: string, scared = false): void {
+  const met = metList(o);
+  if (!met.includes(key)) met.push(key);
+  if (scared && o.resident && (o.resident.feelings?.[key] ?? 0) > -SCARE) feel(o.resident, key, -SCARE);
+}
+
 /** How someone feels about a player, in the steps lines are picked by. */
 export function moodOf(o: Ped, key: string): Mood {
   const f = o.resident?.feelings?.[key];
-  if (!f) return 'stranger';
+  if (!f) return hasMet(o, key) ? 'known' : 'stranger';
   return f <= HATE ? 'hates' : f < 0 ? 'wary' : f >= 50 ? 'likes' : 'friendly';
 }
 
@@ -52,7 +66,7 @@ export function cardOf(w: World, o: Ped, key: string): MeetCard {
   // Nobody's resident: what kind of person they are, unless that's just a passer-by or a bum.
   const plain = o.spec.behaviour === 'civilian' || o.spec.behaviour === 'vagrant';
   const title = o.resident ? residentTitle(o.resident) ?? '' : o.npcName && !plain ? o.spec.name : '';
-  const feeling = (o.resident && feelingWords(o.resident, key)) ?? "Doesn't know you";
+  const feeling = (o.resident && feelingWords(o.resident, key)) ?? (hasMet(o, key) ? 'Knows you' : "Doesn't know you");
   return [name, title, feeling, stateOf(w, o)];
 }
 
@@ -71,12 +85,15 @@ export function meet(w: World, pl: Player, p: Ped, o: Ped, scared: boolean): voi
   } else if (!FREE.has(task)) {
     lines = CHATTER.busy;
   } else {
-    lines = CHATTER.greet[moodOf(o, pl.ownerKey)];
-    // Someone kept at a spot (a clerk, a guard) turns to you but doesn't leave it.
-    if (o.ai!.post) o.aim = Math.atan2(p.body.y - o.body.y, p.body.x - o.body.x);
+    const mood = moodOf(o, pl.ownerKey);
+    // (A universe with nothing for someone you know but feel nothing about: their friendly lines.)
+    lines = mood === 'known' && !CHATTER.greet.known.length ? CHATTER.greet.friendly : CHATTER.greet[mood];
+    // Someone kept at a spot (a clerk, a guard) turns to you for the chat but doesn't leave it.
+    if (o.ai!.post) { o.aim = Math.atan2(p.body.y - o.body.y, p.body.x - o.body.x); o.ai!.heed = { id: p.id, until: w.time + CHAT_S }; }
     else setTask(o, 'chat', p.id, CHAT_S);
     talk(w, pl, 'face', [[YOU, 'greet']], o.id);
   }
   const says = lines.length ? fill(w.rng.pick(lines), o, pl) : '';
   pl.send({ t: 'meet', ped: o.id, card: cardOf(w, o, pl.ownerKey), says } satisfies S2C);
+  know(o, pl.ownerKey, scared);
 }

@@ -24,6 +24,12 @@ export const CHATTER: Chatter = {
       "Hey. Don't think we've met. {first}.",
       "Hi. You new around here?",
     ],
+    known: [
+      "Oh, hey. {you}, right?",
+      "Hi again. What's up?",
+      "{you}. How's it going?",
+      "Back again? What can I do for you?",
+    ],
     friendly: [
       "Hey, {you}! Good to see you.",
       "Oh, hi again. How's it going?",

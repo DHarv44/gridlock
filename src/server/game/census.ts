@@ -71,6 +71,8 @@ export interface Resident {
   outings?: import('./outings').Outing[] | null;
   /** How they feel about each player (room profile key): -100 hate .. 100 (feelings.ts). */
   feelings?: Record<string, number>;
+  /** Players (room profile keys) who've talked with them (systems/meet.ts): not strangers now. */
+  met?: string[];
   /** Dollars each player (room profile key) has spent on them at work: a dancer's tips and dances
    *  (systems/dancerNumbers.ts). */
   spent?: Record<string, number>;

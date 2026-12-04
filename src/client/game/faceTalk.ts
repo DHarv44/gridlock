@@ -1,6 +1,6 @@
 // Talking to people face to face (server: systems/faceTalk.ts, systems/meet.ts): on foot, the
 // nearest person you're close to and facing, when they're nearer than any vehicle, is who E talks
-// to: anyone at all, though at a door you're facing only someone with lines of their own (their
+// to: anyone at all, though at a shut door you're facing only someone with lines of their own (their
 // archetype's `talker`). Their bubbles are drawn over them (hud/talk.ts), their card too (hud/meetCard.ts).
 import { CALLERS, CALLS, FACTIONS, PEDS } from '../../shared/packs';
 import { EK, PF } from '../../shared/protocol';

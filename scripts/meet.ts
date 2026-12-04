@@ -16,6 +16,7 @@ const { spawnPed } = await import('../src/server/game/factory');
 const { faceTalk } = await import('../src/server/game/systems/faceTalk');
 const { activeJob, onShift } = await import('../src/server/game/census');
 const { HATE } = await import('../src/server/game/feelings');
+const { residentTitle } = await import('../src/server/game/professions');
 const { CALLS, PLAYER_SAYS } = await import('../src/shared/packs');
 import type { S2C } from '../src/shared/protocol';
 
@@ -58,6 +59,13 @@ check(!!first.meet && (!CHATTER.greet.stranger.length || CHATTER.greet.stranger.
 const greets = !!PLAYER_SAYS.greet?.length;
 check(first.hello === greets && folk.ai!.task === 'chat', `you say hello${greets ? '' : ' (no voiced greet here)'} and they stop to talk (${folk.ai!.task})`);
 
+// Talked to again: they know you now. The card says so, and no first-meeting lines.
+const said = (lines: string[], says = '') => lines.some((l) => says === l.replaceAll('{first}', r.identity!.name.split(' ')[0]).replaceAll('{you}', 'Sam'));
+const again = talkTo(folk.id);
+const knownLines = CHATTER.greet.known.length ? CHATTER.greet.known : CHATTER.greet.friendly;
+check(again.meet?.card[2] === 'Knows you' && (!knownLines.length || said(knownLines, again.meet.says)) && !said(CHATTER.greet.stranger, again.meet?.says),
+  `talked to again, they know you: "${again.meet?.says}" (${again.meet?.card[2]})`);
+
 // How they feel picks the line and the card says so.
 (r.feelings ??= {})[pl.ownerKey] = 70;
 const fond = talkTo(folk.id);
@@ -74,6 +82,15 @@ pl.wanted = 0;
 const ran = [...w.peds.values()].find((p) => p.id === fear.meet?.ped);
 check(!!fear.meet && (!CHATTER.scared.length || CHATTER.scared.includes(fear.meet.says)) && ran?.ai?.task === 'flee' && !fear.hello,
   `wanted, they're frightened: "${fear.meet?.says}" (${ran?.ai?.task})`);
+// A resident frightened like that remembers it: wary of you next time, not a stranger.
+const r2 = room.census.residents.find((x) => x !== r && !x.deceased && x.identity && !x.feelings?.[pl.ownerKey])!;
+const shy = beside(civ, -1.4);
+shy.resident = r2; shy.npcName = r2.identity!.name;
+pl.wanted = 2;
+talkTo(shy.id);
+pl.wanted = 0;
+shy.ai!.task = 'stand';
+check(talkTo(shy.id).meet?.card[2] === 'Wary of you', `frightened once, they're wary of you after (${r2.feelings?.[pl.ownerKey]})`);
 
 // Kept at a post (a clerk at a counter): turns to you but doesn't leave it.
 const clerk = beside(civ, 1);
@@ -81,6 +98,17 @@ clerk.ai!.post = { x: clerk.body.x, y: clerk.body.y, angle: 0 } as NonNullable<t
 clerk.ai!.task = 'stand';
 const desk = talkTo(clerk.id);
 check(!!desk.meet && clerk.ai!.task === 'stand', `someone at their post answers from it (${clerk.ai!.task})`);
+// ...and keeps facing you while you talk (their post faces the other way), then goes back to it.
+const facingYou = () => Math.cos(clerk.aim - Math.atan2(me.body.y - clerk.body.y, me.body.x - clerk.body.x)) > 0.9;
+const tickFor = (s: number) => { for (let i = 0; i < s * 30; i++) { me.body.vx = me.body.vy = 0; room.tick(); } };
+tickFor(4);
+const held = facingYou();
+tickFor(7);
+check(held && !facingYou() && Math.abs(clerk.aim) < 0.01, `they face you through the chat (${held}), then turn back to their post (aim ${clerk.aim.toFixed(2)})`);
+
+// Two jobs read as one title: "Baker and security guard".
+const two = residentTitle({ id: 0, household: 0, job: { lot: 0, start: 0, duration: 1, title: 'Baker' }, side: { lot: 0, start: 0, duration: 1, title: 'Security guard' } });
+check(two === 'Baker and security guard', `two jobs: "${two}"`);
 
 // What they are, when it's their behavior: the homeless and the police.
 const bum = arch((p) => p.behaviour === 'vagrant');

@@ -8,6 +8,8 @@ import type { MeetCard as Card } from '../../shared/protocol';
 const SHOW_MS = 10000;
 /** Walk further than this from them (m) and the card goes. */
 const AWAY = 6;
+/** The card's right edge this far left of the point it's beside (style.css `.meet .mc` right). */
+const CARD_GAP = 26;
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
@@ -16,9 +18,11 @@ export class MeetCard {
   private ped = 0;
   private until = 0;
   private v = new THREE.Vector3();
+  /** The action prompt ("E Talk · Name", hud/hud.ts): the card keeps off it. */
+  private prompt: HTMLElement | null = null;
 
   /** Where a ped is (world x, y; `h` the height bubbles hang at, above their head). */
-  constructor(parent: HTMLElement, private locate: (ped: number) => { x: number; h: number; y: number } | null) {
+  constructor(private parent: HTMLElement, private locate: (ped: number) => { x: number; h: number; y: number } | null) {
     this.root.className = 'meet';
     parent.appendChild(this.root);
   }
@@ -46,7 +50,14 @@ export class MeetCard {
     this.root.style.opacity = '';
     const w = window.innerWidth, h = window.innerHeight;
     const sx = Math.min(w - 20, Math.max(200, (this.v.x * 0.5 + 0.5) * w));
-    const sy = Math.min(h - 40, Math.max(120, (-this.v.y * 0.5 + 0.5) * h));
+    let sy = Math.min(h - 40, Math.max(120, (-this.v.y * 0.5 + 0.5) * h));
+    // Over the action prompt (close up in first person): lifted to just above it.
+    const prompt = (this.prompt ??= this.parent.querySelector<HTMLElement>('.hud-prompt'));
+    const card = this.root.firstElementChild as HTMLElement | null;
+    if (prompt && !prompt.hidden && card) {
+      const p = prompt.getBoundingClientRect(), half = card.offsetHeight / 2, right = sx - CARD_GAP;
+      if (right - card.offsetWidth < p.right && right > p.left && sy - half < p.bottom + 6 && sy + half > p.top - 6) sy = p.top - 6 - half;
+    }
     this.root.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;
   }
 }

@@ -21,6 +21,11 @@ export const CHATTER: Chatter = {
       "Somethin' I can do for you?",
       "Well, hello there.",
     ],
+    known: [
+      "{you}, ain't it? Howdy again.",
+      "You again. What can I do for you?",
+      "Afternoon, {you}.",
+    ],
     friendly: [
       "Howdy, {you}! Good to see you.",
       "Well, if it ain't {you}.",

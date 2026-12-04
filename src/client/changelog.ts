@@ -9,6 +9,9 @@ export const CHANGELOG: ChangeEntry[] = [
     'Walk up to anyone on foot, face them and press the action button: they stop and answer you.',
     'A small card beside them shows who they are, what they do, how they feel about you and whether they\'re working, off work, out of work or homeless.',
     'How they greet you depends on how they feel about you. If you\'re wanted or have a gun out, they back off and run.',
+    'People remember you: after one chat they know you, and someone you scared stays wary of you.',
+    'Staff at a desk or post face you until the chat is over, and you can talk to someone standing in an open doorway.',
+    'Two jobs read as one title, like "Baker and security guard".',
   ] },
   { id: 325, date: '2026-12-04', title: 'Warehouses look lived in', items: [
     'Bigger warehouses have an office at one end of the front: a glass door under a small canopy and a row of windows, and an upstairs office on the tall ones. A few stay lit at night.',
