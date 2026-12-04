@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 289, date: '2026-12-04', title: 'Stands at the zoo', items: [
+    'If you own the zoo, you can put up food stands, drinks kiosks, gift shops and toilets along the promenade. Pick a spot on the office\'s plan.',
+    'The first of each kind brings more visitors, and they stay longer. A counter takes money from the people who stop at it, as many as its vendor can serve in an hour.',
+    'Each counter\'s vendor is someone from town who takes the job and works a day shift behind it. Pull the stand down and they\'re out of work again. Their wages come out at midnight with the keepers\'.',
+    'The stands stand in the world for everyone to see, and you can\'t walk or drive through them.',
+  ] },
   { id: 288, date: '2026-12-04', title: 'Horse country: tack and the feed & tack store', items: [
     'Tack is gear now, not part of the horse. Saddles (western, english, racing), bridles, rope halters, saddle pads, blankets and horseshoes, each in a choice of colours, and you can see it on the horse.',
     'Nothing on its head and you can only lead it on foot. A halter lets you ride, but no faster than a canter; a bridle lets it gallop.',

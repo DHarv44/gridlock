@@ -90,6 +90,7 @@ export const PROFESSIONS: ProfessionSpec[] = [
   { id: 'zookeeper', title: 'Zookeeper', arch: 'zookeeper', means: 1, shifts: [7, 9] },
   { id: 'zoo_guard', title: 'Zoo security', arch: 'guard', means: 1, shifts: CLOCK },
   { id: 'ticket_seller', title: 'Ticket seller', arch: 'ticket_seller', means: 1, shifts: [9] },
+  { id: 'stand_vendor', title: 'Stand vendor', arch: 'zoo_vendor', means: 0, shifts: [9] },
   // The ranches (ranches.ts `staff`, and a vet): hands work the horses dawn to late afternoon;
   // stable hands muck out and feed, an early and a late shift. Nobody's about at night.
   { id: 'ranch_hand', title: 'Ranch hand', arch: 'ranch_hand', means: 1, shifts: [6], hours: 10, cars: [{ id: 'pickup', weight: 1 }] },

@@ -9,8 +9,9 @@ import type { TBtn, TGroup } from './cardTable';
 import { money as $ } from './tableFelt';
 import { planUi } from './zooPlan';
 
-/** To the server: animals or works on pen `p`, or (op 'staff', no pen) one more or fewer of job `s`. */
-export type PenSend = (op: 'animal' | 'habitat' | 'staff', p: number, s: string, n?: number) => void;
+/** To the server: animals or works on pen `p`, (op 'staff', no pen) one more or fewer of job `s`, or
+ *  (op 'stand') stand `s` up in slot `p` ('' pulls it down). */
+export type PenSend = (op: 'animal' | 'habitat' | 'staff' | 'stand', p: number, s: string, n?: number) => void;
 
 const nameOf = (id: string) => VEHICLES.find((v) => v.id === id)?.name ?? id;
 const off = (text: string, sub?: string): TBtn => ({ text, ...(sub ? { sub } : {}), off: true, act: () => {} });
@@ -22,8 +23,9 @@ export function penGroups(spec: ZooSpec, pens: ZooPen[], care: number, money: nu
   const p = planUi.sel, pen = pens[p], sp = speciesOf(spec, pen.animal);
   const groups: TGroup[] = [{
     name: 'Pens', chips: true,
-    btns: pens.map((x, k) => ({ text: x.count ? `${nameOf(x.animal)} ×${x.count}` : 'Empty', on: k === p, act: () => { planUi.sel = k; } })),
+    btns: pens.map((x, k) => ({ text: x.count ? `${nameOf(x.animal)} ×${x.count}` : 'Empty', on: planUi.stand < 0 && k === p, act: () => { planUi.sel = k; planUi.stand = -1; } })),
   }];
+  if (planUi.stand >= 0) return groups; // a stand's slot picked instead (hud/zooStandPanel.ts)
   // How they are, and what's wrong.
   const { notes } = wellbeing(spec, pen, care);
   if (pen.count > 0) {

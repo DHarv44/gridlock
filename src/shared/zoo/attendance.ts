@@ -2,6 +2,7 @@
 // and takes their money, server/game/zoo/zooBook.ts) and in the office (which shows what a ticket
 // price would bring). Pure arithmetic.
 import type { ZooSpec } from '../packs/zooTypes';
+import { standDraw } from './stands';
 
 /** A pen's stock as the book has it; `well`: how its animals are (zoo/wellbeing.ts; 1 if not said). */
 export interface PenStock { animal: string; count: number; well?: number }
@@ -33,9 +34,10 @@ export function priceFactor(ticket: number, fair: number): number {
   return Math.min(1.5, Math.pow(fair / ticket, 1.4));
 }
 
-/** The visitors a day at this ticket price. */
-export const perDay = (spec: ZooSpec, pens: readonly PenStock[], ticket: number): number =>
-  appeal(spec, pens) * priceFactor(ticket, spec.ticket.fair);
+/** The visitors a day at this ticket price, with these stands up (zoo/stands.ts: the first of each
+ *  kind makes it a better day out). */
+export const perDay = (spec: ZooSpec, pens: readonly PenStock[], ticket: number, stands: readonly (string | null)[] = []): number =>
+  (appeal(spec, pens) + standDraw(spec, stands)) * priceFactor(ticket, spec.ticket.fair);
 
 /** Whether the gates are open at this hour of the day. */
 export const isOpen = (spec: ZooSpec, hour: number): boolean => hour >= spec.hours[0] && hour < spec.hours[1];
