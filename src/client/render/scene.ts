@@ -5,6 +5,7 @@ import type { Sky } from '../../shared/world/weather';
 import { xray } from './xray';
 import { atEyeLevel, watchEyeLevel } from './eyeLevel';
 import { SkyDome } from './skyDome';
+import { SHADOW_ONLY } from './shadowLayer';
 
 export type Quality = 'high' | 'medium' | 'low';
 
@@ -75,6 +76,7 @@ export class Stage {
     this.sun.shadow.mapSize.set(2048, 2048);
     const sc = this.sun.shadow.camera;
     sc.left = -140; sc.right = 140; sc.top = 140; sc.bottom = -140; sc.near = 10; sc.far = 500;
+    sc.layers.enable(SHADOW_ONLY);
     this.sun.shadow.bias = -0.0008;
     this.sun.shadow.normalBias = 0.6;
     this.scene.add(this.sun, this.sun.target);
@@ -219,6 +221,6 @@ export class Stage {
 
   render(): void {
     this.renderer.render(this.scene, this.camera);
-    xray.draw(this.renderer, this.scene, this.camera);
+    xray.draw(this.renderer, this.camera);
   }
 }

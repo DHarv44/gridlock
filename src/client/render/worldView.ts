@@ -12,7 +12,7 @@ import { heightAt } from '../../shared/world/ways';
 import { groundAt } from '../../shared/world/terrain';
 import { putCarLights } from './carLights';
 import type { Effects } from './effects';
-import { animatePed, FLINCH_TIME, HIP_H, makePed, muzzleOf, PED_S, type PedView, ridePed, setPedWeapon, STOMP_TIME, SWING_TIME } from './pedMesh';
+import { animatePed, FLINCH_TIME, HIP_H, makePed, muzzleOf, PED_S, type PedView, pedShadowLod, ridePed, setPedWeapon, STOMP_TIME, SWING_TIME } from './pedMesh';
 import { npcWorn, setPedGear } from './pedGear';
 import { animateWheelLift, lampMaterial, makeVehicle, showDamage, sirenMats, type VehicleView } from './vehicleMesh';
 import { showCargoDoors } from './cargoDoors';
@@ -40,6 +40,8 @@ export interface PlayerTag { name: string; color: string; look?: CharLook; me?: 
  *  0.9x, whatever size they're drawn on foot (WorldSpec.pedScale): scales on the ped model. */
 const RIDER_SCALE = 1.085 / PED_S;
 const SEAT_SCALE = 0.9 / PED_S;
+/** Within this of you (m) people's shadows move limb by limb; past it, as one figure. */
+const SHADOW_NEAR = 22;
 const projGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.8, 6).rotateZ(Math.PI / 2);
 const grenadeGeo = new THREE.SphereGeometry(0.16, 8, 6);
 const pickupGeo = new THREE.BoxGeometry(0.7, 0.35, 0.45);
@@ -221,7 +223,7 @@ export class WorldView {
       this.peds.set(e.id, v);
       this.scene.add(v.root);
     }
-    if (this.ride(e, v, tags)) return;
+    if (this.ride(e, v, tags)) { pedShadowLod(v, false); return; }
     if (v.root.parent !== this.scene) {
       this.scene.add(v.root);
       v.root.scale.setScalar(1);
@@ -249,6 +251,7 @@ export class WorldView {
     const speed = isMe ? Math.hypot(own!.vx, own!.vy) : Math.hypot(e.vx, e.vy);
     animatePed(v, dt, speed, !!(flags & PF.aim) || (!!isMe && this.myAim), !!(flags & PF.down), !!(flags & PF.dead), !!(flags & PF.busy), !!(flags & PF.hands),
       flags & PF.dance ? 'dance' : flags & PF.pole ? 'pole' : flags & PF.lap ? 'lap' : flags & PF.sit ? 'sit' : flags & PF.carry ? 'carry' : flags & PF.pee ? 'pee' : null);
+    pedShadowLod(v, !!own && (x - own.x) ** 2 + (y - own.y) ** 2 > SHADOW_NEAR ** 2);
     if (flags & PF.pee && v.root.visible) this.fx.pee(x, y, a, PED_S, dt);
     if (flags & PF.burning && Math.random() < 0.6) this.fx.fire(x, y, 0.8);
     if (tag && !this.tagged.has(e.id)) this.addTag(e.id, v, tag, !!isMe);

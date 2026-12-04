@@ -11,6 +11,7 @@ import { handOf, POLE_L, POLE_R, reach, relax, SHOULDER_L, SHOULDER_R, UPPER } f
 import { weaponGlb } from './models';
 import { box, dressOf, KNEE, piecesOf } from './pedDress';
 import { carrying, dancing, holdBox, lapDancing, peeing, poleDancing, sitting } from './pedPoses';
+import { SHADOW_ONLY } from './shadowLayer';
 import { weaponModel } from './weaponMesh';
 import { type HoldInfo, holdInfo, makePose, type Pose, weaponPose } from './weaponPose';
 
@@ -94,6 +95,19 @@ export interface PedView {
   /** What's worn on the back and chest, and the worn code it was made for (pedGear.ts). */
   gear?: THREE.Group;
   gearCode?: number;
+  /** Far off, one standing figure casts the shadow instead of every limb (pedShadowLod). */
+  shadow?: { proxy: THREE.Mesh; parts: THREE.Mesh[]; far: boolean };
+}
+
+/** Far from you, a ped's shadow is one draw (its figure standing) rather than one a limb: nine
+ *  shadow draws a ped add up to hundreds in a busy street, and at that range the swing of an arm in
+ *  a shadow doesn't show. */
+export function pedShadowLod(v: PedView, far: boolean): void {
+  const s = v.shadow;
+  if (!s || s.far === far) return;
+  s.far = far;
+  for (const m of s.parts) m.castShadow = !far;
+  s.proxy.visible = far;
 }
 
 /** How long a melee blow's arm movement takes, a flinch from one, and a stomp (s). */
@@ -162,6 +176,26 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
   const build = (PEDS[arch].look.build ?? 1) * dress.body.build;
   body.scale.set(build, dress.height, build);
   const parts = [bodyGeo, legGeo, shinGeo, armGeo, foreGeo, foreLGeo];
+  // The far shadow: every part merged where it hangs standing (shared by everyone dressed the same).
+  let shadow: PedView['shadow'];
+  if (!opts.head) {
+    const at = (p: Part, x: number, y: number, z: number) => p.geometry.clone().translate(x * S, y * S, z * S);
+    const sl = SHOULDER_L, sr = SHOULDER_R, hip = 0.86;
+    const geo = cached(`shadow:${foreLGeo.key}`, () => [
+      bodyGeo.geometry.clone(),
+      at(legGeo, 0, hip, -0.11), at(legGeo, 0, hip, 0.11), at(shinGeo, 0, hip - KNEE, -0.11), at(shinGeo, 0, hip - KNEE, 0.11),
+      at(armGeo, sl.x, sl.y, sl.z), at(armGeo, sr.x, sr.y, sr.z), at(foreLGeo, sl.x, sl.y - UPPER, sl.z), at(foreGeo, sr.x, sr.y - UPPER, sr.z),
+    ]);
+    parts.push(geo);
+    // Seen only by the sun's shadow camera: never drawn itself.
+    const proxy = new THREE.Mesh(geo.geometry, mat);
+    proxy.layers.set(SHADOW_ONLY);
+    proxy.castShadow = true;
+    proxy.visible = false;
+    body.add(proxy);
+    shadow = { proxy, parts: [], far: false };
+    body.traverse((o) => { if (o !== proxy && (o as THREE.Mesh).isMesh) shadow!.parts.push(o as THREE.Mesh); });
+  }
   let head: THREE.Group | undefined;
   if (opts.head) {
     const headGeo = part('body', undefined, 'head');
@@ -174,7 +208,7 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
     head.add(m);
     body.add(head);
   }
-  return { root, body, head, legL, legR, shinL, shinR, armL, armR, foreL, foreR, gun, pack, weapon: -1, phase: (h % 100) / 16, deadT: 0, hop: 0,
+  return { root, body, head, shadow, legL, legR, shinL, shinR, armL, armR, foreL, foreR, gun, pack, weapon: -1, phase: (h % 100) / 16, deadT: 0, hop: 0,
     dispose() { root.removeFromParent(); for (const part of parts.splice(0)) release(part); } };
 }
 

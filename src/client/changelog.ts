@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 168, date: '2026-12-04', title: 'Faster frames', items: [
+    'Seeing yourself through a roof or a bridge no longer redraws the whole city twice a frame, only you. Top-down frames take a good third less time.',
+    'People more than about 20 m away now cast their shadow as one figure instead of limb by limb: about 300 fewer draw calls in a busy street, and the shadows look the same.',
+  ] },
   { id: 166, date: '2026-12-04', title: 'Lighter casinos and bars', items: [
     'The casino and bar tables, slot machines and chairs are drawn only while you are at or in their room, the same as the rest of the room. Walking past a casino in first person now costs about a hundred fewer draw calls.',
   ] },
