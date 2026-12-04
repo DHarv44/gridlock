@@ -483,8 +483,9 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     (kept in the character's fate file) until the release date, then the cell lets them out at the
     jail's gate in their own clothes with their things. Served while away: they start at the gate.
     Their card says when they're out. What's owned stays owned (bought gear is never lost); the
-    police still keep what busting takes today. Still to do: the front end shows a jailed
-    character behind bars, in uniform.
+    police still keep what busting takes today. On the title screen a jailed character stands
+    behind a cell's bars in the uniform, arms hanging out through them, passing the time
+    (front/builder/idle.ts BAR_ACTS, Stage.bars).
   - The two can be combined. A server's host can also make one a rule for everyone on it.
 - **Game mode: Life** (asked 2026-12-04). A role-play server mode, in the genre of the life
   role-play servers on the big military and crime sandboxes, but our own design and rules. A whole
