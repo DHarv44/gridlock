@@ -75,8 +75,13 @@ export function layoutRanch(lot: Lot, spec: ServiceSpec, place: number, obstacle
 
   // The farmhouse on its lawn, facing the road; the barn across the yard, its door toward the house.
   prop('farmhouse', 20, 11, 0, -1); building(20, 11, HOUSE, 8);
+  // The barn's walked into (world/barnLayout.ts): its model's body, loft and roof, no solid block.
   const [bu, bv] = BARN_AT, bw = BARN[0] / 2;
-  prop('horse_barn', bu, bv, 0, -1); building(bu, bv, BARN, 10);
+  for (const id of ['horse_barn', 'horse_barn_loft', 'horse_barn_roof']) prop(id, bu, bv, 0, -1);
+  // (A model stood at angle a has its +X along (cos a, sin a) and its +Y along (sin a, -cos a).)
+  const c = f.pt(bu, bv), ba = f.ang(0, -1);
+  g.rooms = [{ layout: 'barn', model: 'horse_barn', x: c.x, y: c.y,
+    out: { x: Math.round(Math.cos(ba)), y: Math.round(Math.sin(ba)) }, along: { x: Math.round(Math.sin(ba)), y: Math.round(-Math.cos(ba)) } }];
   const door = f.pt(bu, bv - BARN[1] / 2 - 1.2), pad = { ...f.pt(DRIVE + 1, YARD_V + 5), angle: f.ang(0, 1) };
   prop('hay', bu - bw - 2.6, bv + 1.5, 0, 1); prop('hay', bu - bw - 2.6, bv + 4.3, 0, 1);
   if (yard1 - YARD_V >= 34) { prop('hay_shed', bu, yard1 - SHED[1] / 2 - 1.2, 0, -1); building(bu, yard1 - SHED[1] / 2 - 1.2, SHED, 5); }
@@ -128,11 +133,16 @@ export function layoutRanch(lot: Lot, spec: ServiceSpec, place: number, obstacle
       if (shed) { prop('run_in_shed', (u0 + u1) / 2 + 2, r.v1 - 3, 0, -1); building((u0 + u1) / 2 + 2, r.v1 - 3, [8, 4.5], 3.5); }
     }
   }
-  // Where the staff work: a hand at the first round pen's gate and one at the arena's, the stable
-  // hand by the barn door, then the hay and the first paddock's gate.
+  // Where the staff work (ServiceSpec.staff in order): a hand at the first round pen's gate, the
+  // other forking hay into the stalls down the barn's aisle, the stable hand mucking out along it,
+  // the vet at a stall; then the arena's gate and the first paddock's.
   const spot = (u: number, v: number, du: number, dv: number) => ({ ...f.pt(u, v), angle: f.ang(du, dv) });
+  const { out: bx, along: by } = g.rooms[0];
+  /** A spot in the barn (its model's x across, toward the front, and y along), facing (dx, dy). */
+  const inBarn = (x: number, y: number, dx: number, dy: number) => ({ x: c.x + bx.x * x + by.x * y, y: c.y + bx.y * x + by.y * y,
+    angle: Math.atan2(bx.y * dx + by.y * dy, bx.x * dx + by.x * dy) });
   const [ru, rv] = ROUNDS[0];
-  g.work = [spot(ru - ROUND_R - 1.6, rv, 1, 0), spot((a0 + a1) / 2 + 3, av1 + 1.5, 0, -1), spot(bu + 4, bv - BARN[1] / 2 - 1.5, 0, -1),
-    spot(bu - bw - 1.2, bv + 3, -1, 0), spot(YARD_U + LANE + 4, av1 + 2.5, 0, 1)];
+  g.work = [spot(ru - ROUND_R - 1.6, rv, 1, 0), inBarn(-1.0, 7.4, -1, 0), inBarn(1.0, -7.4, 1, 0), inBarn(1.1, 5.5, 1, 0),
+    spot((a0 + a1) / 2 + 3, av1 + 1.5, 0, -1), spot(YARD_U + LANE + 4, av1 + 2.5, 0, 1)];
   return { g, door, pad };
 }

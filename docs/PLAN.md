@@ -291,7 +291,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 
 ## O. Roadmap (asked 2026-12-02; to pick up next, in this order)
 
-- **Returned to the backlog by the wind-down to three sessions** (2026-12-04). Started or planned,
+- **Returned to the backlog by the wind-down** (2026-12-04). Started or planned,
   not finished. Each is described further down or in the notes named here:
   - Homeless camps, slices 1–3: no code yet; the systems map is in side-session-notes/camps-systems-map.md.
   - Fishing boats and a fishing game: six slices planned further down.
@@ -359,7 +359,17 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
       unloading on the client.
     - The ranch's Blender art borrows the zoo's `zoo_brick` and `zoo_hay` materials
       (art/ranch_buildings.py, art/ranch_pieces.py). Recoloring the zoo would recolor the ranch.
-    - The walk-in barn (described under horse country below).
+    - Walk-in barn leftovers (slice 1, walking in, shipped; described under horse country below):
+      - Slice 2, horses in stalls: stable your horse at the tack room in a stall of its own (saved)
+        until you whistle it out, and the ranch's own horses fill the empty stalls at night.
+      - Never seen in the browser: the barn model's three parts (art/horse_barn.py), the roof and loft
+        cutaway (render/groundsCutaway.ts), the tack room's door leaves, the ladder's floor menu.
+        Checked headless only (scripts/barn.ts) and by the Blender export. The worktree three.js
+        issue below applies.
+      - render/interiors.ts now keys rooms by interior index, not building, so grounds rooms fit.
+        Street buildings' cutaway after that change is type-checked only.
+      - The feed rooms at the aisle's ends are empty and closed off. Only the ranch barn has an
+        interior; the hay shed and the zoo's buildings are still solid (world/grounds.ts `rooms`).
   - Town square and courthouse, slice 4 (court dates, fines, parole; described in full under
     Town square and courthouse, further down). Slices 1–3 shipped (#307 civic buildings, #311
     their staff, #314 market days).
@@ -389,8 +399,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
       depend on distance only (server/game/outings.ts `SQUARE_REACH`).
     - The arcade's change-counter strip was widened to 0.9 m (shared/world/arcadeLayout.ts) after
       an interiors check failed on seed 606. Worth a look in-game.
-  - Airport slices 4–6 (see Airport, further down). Slice 3, the airliners, landed on main as #305
-    (scripts/airliners.ts) and reaches staging when main is merged in.
+  - Airport slices 4–6 (see Airport, further down). Slice 3, the airliners, is on staging as #312
+    (scripts/airliners.ts).
     - Slice 4, airport people: tower controllers, gate agents, screeners, baggage and ramp crew,
       marshallers, fuelers, mechanics, and shop and bar staff as census professions on shifts.
       Pilots and cabin crew come and go with the flights. Today the tugs, baggage tractors and
@@ -412,6 +422,70 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
       airliner on a stand at a time.
     - In one test worktree, every Blender vehicle glb loaded with no parts and crashed
       mergeGeometries. Not seen yet on the shared server; check it there.
+  - Keno:
+    - Ball-drop and ticket-print sounds, once suitable CC0 recordings are found (client/audio/sound.ts VOICES).
+    - Untested: buying a real ticket in a bar through the new screen. Only a staged draw was
+      checked, because the server sells tickets only inside the bar (server/game/systems/keno.ts near()).
+    - A click on the board mid-draw can be lost, because the felt is rebuilt with each ball (hud/tableRoom.ts refresh).
+    - Pressing down from Buy wraps around to "Step away" and leaves the table (tableRoom.ts nav).
+    - The wall monitor (render/kenoFace.ts) doesn't match the new screen: no progress, no rack, no player spots.
+    - On a landscape phone the ticket strip is hidden, and at 1440x900 the top-prizes list scrolls (hud/keno.css).
+  - Sellow leftovers (all five slices shipped: #302, #306, #310, #315):
+    - Things a seller placed in a place they sold stay theirs but out of reach. Things a tenant
+      placed stay behind when they leave. Move them to the safe deposit box, or let them go with the sale.
+    - Census families who can't pay aren't evicted yet. When the homeless camps land, hook into housing.ts moveOut.
+    - Listing photos (render/listingPhotos.ts) are type-checked only and need a browser look.
+  - Zoo leftovers:
+    - Street crowds near the zoo run at 71–98 against the per-player cap of 55. Zoo visitors skip
+      that cap and count only against the global one (server/game/zoo/zooVisitors.ts, population.ts).
+    - Nobody sits. Visitors ignore the viewing-bay benches, NPCs ignore park benches, and bus-shelter
+      benches can't be sat on (parks-zoo-audit.md).
+    - On a seed whose biggest park is under about 150 m, the zoo still gets fewer pens than exhibits.
+      zoo-staff only tests the default seed (world/grounds.ts groundsRoom).
+    - Zoo wages come from the zoo's own book at midnight, not firm payroll, because firms don't own
+      service lots. The same gap applies to every service lot (zooNight.ts, ZOO.md).
+    - Animal models: the zebra is heavy (5.2k triangles), legs are rigid tubes, the lion is slim, and
+      the elephant's ears look flat up close.
+    - Zoo animals only appear while a player is 60–240 m away, so the pens look empty from further off (population.ts).
+    - Zoo visitors in the world weren't checked by screenshot.
+    - art/review.py always renders its first row blank.
+  - Herring Quay staffing leftovers:
+    - Fish buyers live farthest away and arrive after their 4:00 shift starts. Lengthen their hours,
+      or hire nearer residents for short posts (harbourWork.ts, serviceRoster.ts).
+    - Boat crews wait at their berth even when no boat is moored (shared/world/harbourCrew.ts).
+    - The shack cooks' spot hasn't been checked against the picnic tables at eye level.
+    - Premises job counts are guesses: cannery 22, cold store 8, fish market 6 (bayhaven/zones.ts).
+    - NPC-owned firms pay wages only on paper, like every firm (firmBook).
+    - Staffing labels weren't seen on screen.
+  - Compass leftovers (#304):
+    - Untested: player markers in real multiplayer, the settings rows with a pad or touch, phone
+      widths (560 px canvas), and overlap with the wanted stars and notifications.
+    - Place markers show straight-line distance; only the waypoint and objective use road distance.
+    - A story start that's also a job blip is de-duplicated by position (hud/compassMarks.ts).
+  - Street audit leftovers (docs/STREET-AUDIT.md; check which are already fixed):
+    - Teleporting into a vehicle gives a black screen.
+    - The waterfront teleport at (1972, 1880) drops you in the sea.
+    - A teleport into a container has no collision.
+    - Fog clamps camera height to 26 m, so it sits wrong at eye level.
+    - `cheat weather fog` does nothing.
+    - Traffic and pedestrians visibly pop in ahead at eye level.
+    - The fade stipple dithers tree crowns and the station.
+    - Street lamps don't light the ground.
+    - Every tree is the same lollipop.
+    - Industrial blocks have no windows.
+    - Suburban houses have no front doors.
+    - Containers are plain boxes.
+    - Walk-in doorways show the solid facade through the frame.
+  - Map: owned services (a ranch, say) could get the green "yours" ring (hud/placePins.ts, Profile.places).
+  - Failing check scripts (failing before the wind-down): service-shifts, shop-staff and
+    npc-driving. The tow scripts are listed above.
+  - Tooling: a test server started from a worktree (node_modules junctioned to the main checkout)
+    loads every Blender glb vehicle model with no parts, which crashes mergeGeometries. Two sessions
+    hit this. Probably three.js loads twice through the junction. Until it's fixed, browser checks
+    from a worktree can't be trusted.
+  - Repo: server/game/room.ts has CRLF line endings; normalize them. If the user deletes
+    radio.local.json, drop its .gitignore line.
+  - Performance pass: watch the roughly 1,800 instanced park benches.
 
 - **NEXT FREE SESSION: walk up and talk to anyone** (asked 2026-12-04; replaces click-to-inspect,
   which only works top-down with a mouse). The user's design: walk up to a person and press the
@@ -480,6 +554,16 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     Interiors (world/interiors.ts) lay out a lot's street building, so a barn you walk into needs
     the interior system to take a building that stands inside grounds: stalls with horses in them,
     the tack room (swapping tack there today is a menu at the barn door) and a ladder to the hay loft.
+    Slices (designer session, 2026-12-04):
+    1. Walk in. A grounds building with an interior spec gets an Interior like a street building's,
+       drawn by its own model rather than plain boxes: the barn's aisle open at both ends, the
+       stalls closed along it, the tack room off the aisle with the tack counter, the ladder up to the
+       loft (a floor above, by the lift's floor menu), ranch hands at work inside. The model's roof,
+       and its loft over the ground floor, are cut away when you're inside. **Done:** Grounds.rooms
+       (world/grounds.ts) → world/barnLayout.ts; the model in three parts (art/horse_barn.py: body,
+       loft, roof) cut by render/groundsCutaway.ts; `npx tsx scripts/barn.ts`.
+    2. Horses in stalls. Stable the horse you've brought at the tack room: it waits in a stall of
+       its own (saved) until you whistle it out. The ranch's own horses fill the rest at night.
 - **Dancers' numbers.** Making it rain on a dancer and buying her lap dances gives a chance of
   getting her number, added to your phone contacts. Never certain: the more you've spent on her, the
   better the odds, capped at 70%, and not too easy to reach.

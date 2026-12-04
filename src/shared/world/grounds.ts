@@ -41,7 +41,17 @@ export interface Grounds { place: number; lot: number; rect: Rect; gate: { x: nu
   /** Its benches, lamps and bins (world/parkLayout.ts draws and seats them with the parks'). */
   pieces: ParkPiece[];
   /** A zoo's stand slots along the promenade's verges (world/groundsStalls.ts), each facing the walk. */
-  stalls?: { x: number; y: number; angle: number }[] }
+  stalls?: { x: number; y: number; angle: number }[];
+  /** Its buildings you walk into (a ranch's barn): each an Interior (world/groundsRooms.ts). */
+  rooms?: GroundsRoom[] }
+
+/** A building on the grounds with a walk-in interior: its layout, the model that draws it (its
+ *  roof and upper floor are separate models, `<model>_roof` and `<model>_loft`, cut away when you're
+ *  in), its middle, and the unit vectors of its front (the model's +X) and its length (+Y). */
+export interface GroundsRoom {
+  layout: import('../packs/types').InteriorLayout; model: string; x: number; y: number;
+  out: { x: number; y: number }; along: { x: number; y: number };
+}
 
 /** The most of a park it takes (m, along the street and in from it), and the least it needs. */
 const MAX_L = 150, MAX_D = 92, MIN_L = 80, MIN_D = 56;
