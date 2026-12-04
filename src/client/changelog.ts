@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 321, date: '2026-12-04', title: 'Small fixes: compass, Sellow, Swiftbox and a few names', items: [
+    'On a phone, the compass along the top shrinks to fit without squashing its letters and icons.',
+    'Sellow says you rent your home out, not let it, and a listing with one offer says "1 offer".',
+    'Swiftbox texts no longer start with "Swiftbox:" under the Swiftbox name.',
+    'The ice cream van is an Ice Cream Truck, and the glue works\' gate clerk works the scale house.',
+  ] },
   { id: 320, date: '2026-12-04', title: 'No more striped tires', items: [
     'Car tires no longer turn black-and-white striped after you drive. The see-through outline of your car and its shadow now turn with its wheels.',
   ] },
@@ -32,7 +38,7 @@ export const CHANGELOG: ChangeEntry[] = [
   ] },
   { id: 314, date: '2026-12-04', title: 'Market days on the squares', items: [
     'Founders Square holds a market on Wednesday and Saturday mornings, from 7 until 2. Lantern Square has a farmers\' market on Sunday mornings.',
-    'Stalls go up along the walks: greengrocers, flower sellers, and bakers with their cheeses, each under its own awning.',
+    'Stalls go up along the walks: fruit and vegetables, flowers, and bread and cheese, each under its own awning.',
     'The traders are people from town who take a stall for the morning. Look at one to see their name.',
     'By early afternoon they pack up, and the square is open lawn again until the next market day.',
     'The clock on your phone now shows the day of the week.',
@@ -58,7 +64,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'Townsfolk come to the squares from across town to sit for an hour or two.',
   ] },
   { id: 310, date: '2026-12-04', title: 'Sellow listing photos', items: [
-    'Every listing on Sellow now has a photo of the real building, taken from across the street the way an estate agent would: a flattering angle, the sun on its front, nobody in the way.',
+    'Every listing on Sellow now has a photo of the real building, taken from across the street the way a real estate agent would: a flattering angle, the sun on its front, nobody in the way.',
     'The priciest places get a dusk shot with the windows lit.',
   ] },
   { id: 309, date: '2026-12-04', title: 'Horse trailers', items: [
@@ -239,8 +245,8 @@ export const CHANGELOG: ChangeEntry[] = [
   { id: 277, date: '2026-12-04', title: 'Horse country: ranch hands and the glue works', items: [
     'The two ranches now have names of their own: Silver Spur and Cottonwood Creek. They\'re worked by ranch hands, a stable hand and a vet, all people from town who come in for their shifts and go home after. Nobody\'s about at night.',
     'You can buy a ranch. A cut of every horse it sells goes in its till, along with its takings by the hour, and its staff are paid out of the till at midnight.',
-    'Harlan Bros. Rendering has opened near the industrial edge: an old brick works with two smoking stacks, a weighbridge at the gate, a loading dock and a fenced pasture of horses.',
-    'Ride a horse up to the weighbridge hut and they\'ll take it off you for glue. They pay more for one that isn\'t yours, and they ask no questions. Sell your own and it\'s gone for good.',
+    'Harlan Bros. Rendering has opened near the industrial edge: an old brick works with two smoking stacks, a scale house at the gate, a loading dock and a fenced pasture of horses.',
+    'Ride a horse up to the scale house and they\'ll take it off you for glue. They pay more for one that isn\'t yours, and they ask no questions. Sell your own and it\'s gone for good.',
   ] },
   { id: 276, date: '2026-12-04', title: 'Changing shifts behind a narrow counter', items: [
     'Where the aisle behind a counter is only one person wide (a diner\'s long counter), the next shift\'s clerk now waits out in the shop and comes round once the one going off has come out. They used to meet head-on behind the counter and both stand there for good, leaving it unserved.',
