@@ -6,7 +6,7 @@ import type { Game } from '../game/game';
 import { Connection } from '../net/connection';
 import type { Backdrop } from './backdrop';
 import type { NewGame } from './context';
-import { rememberGame } from './rooms';
+import { gamesOf } from '../lobby/characterStore';
 
 export interface LaunchDeps {
   backdrop: Backdrop | null;
@@ -34,7 +34,10 @@ export function launch(d: LaunchDeps, who: CharacterSave | string, trip: Trip): 
   if (busy) return;
   busy = true;
   const g = trip.create;
-  const conn = new Connection(who, trip.room ?? '', !!g, g?.mode, !!trip.resume, g ? { public: g.public, slots: g.slots, settings: g.settings } : {});
+  // A game reopened (Continue, Your games) keeps the name it had: it's in the character's list.
+  const named = typeof who === 'string' ? undefined : gamesOf(who).find((x) => x.code === trip.room)?.name;
+  const conn = new Connection(who, trip.room ?? '', !!g, g?.mode, !!trip.resume,
+    g ? { public: g.public, slots: g.slots, settings: g.settings, gameName: g.name } : { gameName: named });
   let started = false;
   conn.onClose = (reason) => {
     busy = false;
@@ -51,7 +54,6 @@ export function launch(d: LaunchDeps, who: CharacterSave | string, trip: Trip): 
     off();
     d.leaving();
     history.replaceState(null, '', `#${m.room}`);
-    if (typeof who !== 'string') rememberGame(m.room, who.id);
     d.loading.textContent = `Joining ${m.room}…`;
     d.loading.hidden = false;
     d.front.hidden = true;

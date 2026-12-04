@@ -10,12 +10,13 @@ import { Pad } from '../../game/gamepad';
 import { animatePed, makePed, PED_S, type PedView } from '../../render/pedMesh';
 import { Idler } from './idle';
 
-export type View = 'full' | 'head' | 'torso' | 'legs' | 'feet' | 'bust';
+export type View = 'full' | 'head' | 'torso' | 'legs' | 'feet' | 'bust' | 'stand';
 /** Where the camera looks (height, m) and how far back it stands, for each part. Bust: the title
- *  screen's portrait, from mid-stomach up. */
+ *  screen's portrait, from mid-stomach up; stand: head to toe beside the other menus, further off
+ *  than the builder's and standing a little high, their feet clear of the character card below. */
 const VIEWS: Record<View, { y: number; dist: number }> = {
   full: { y: 0.96, dist: 5.4 }, head: { y: 1.68, dist: 2.3 }, torso: { y: 1.28, dist: 3.9 }, legs: { y: 0.62, dist: 4.6 }, feet: { y: 0.3, dist: 3.4 },
-  bust: { y: 1.7, dist: 3.2 },
+  bust: { y: 1.7, dist: 3.2 }, stand: { y: 0.8, dist: 7.2 },
 };
 /** The builder's three-quarter turn toward you, before you turn them. */
 const FACING = -0.6;
@@ -38,6 +39,9 @@ export class Stage {
   private t = 0;
   private drag: number | null = null;
   private facing: number;
+  /** The turn and the shift across the window as they are, easing onto `facing` and the anchor's. */
+  private face: number;
+  private shift: number | null = null;
 
   private anchor?: (w: number, h: number) => number;
   private idler: Idler | null;
@@ -48,7 +52,7 @@ export class Stage {
   constructor(parent: HTMLElement, before: Element | null, opts: { view?: View; facing?: number; anchor?: (w: number, h: number) => number; idle?: boolean } = {}) {
     this.view = opts.view ?? 'full';
     this.at = { ...VIEWS[this.view] };
-    this.facing = opts.facing ?? FACING;
+    this.face = this.facing = opts.facing ?? FACING;
     this.anchor = opts.anchor;
     this.idler = opts.idle ? new Idler() : null;
     this.r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -98,6 +102,14 @@ export class Stage {
 
   focus(view: View): void { this.view = view; }
 
+  /** A new framing (the title screen's portrait, or standing beside a menu): the camera, the turn
+   *  and where they stand all ease over to it. */
+  pose(view: View, anchor: (w: number, h: number) => number, facing: number): void {
+    this.view = view;
+    this.anchor = anchor;
+    this.facing = facing;
+  }
+
   /** Behind a cell's bars (a character doing Jail Time), their arms out through them, or not. */
   bars(on: boolean): void {
     if (on && !this.grille) this.scene.add(this.grille = grille());
@@ -141,7 +153,8 @@ export class Stage {
     const want = VIEWS[this.view], k = 1 - Math.exp(-dt * 5);
     this.at.y += (want.y * this.height - this.at.y) * k;
     this.at.dist += (want.dist * this.zoom - this.at.dist) * k;
-    this.layout();
+    this.face += (this.facing - this.face) * k;
+    this.layout(k);
     this.cam.position.set(this.at.dist, this.at.y + this.at.dist * 0.07, 0);
     this.cam.lookAt(0, this.at.y, 0);
     const v = this.ped;
@@ -151,7 +164,7 @@ export class Stage {
       v.body.position.y += Math.sin(this.t * 1.7) * 0.006;
       v.body.rotation.x = Math.sin(this.t * 0.6) * 0.012;
       v.armL.rotation.x = -0.06 - Math.sin(this.t * 1.7) * 0.015; v.armR.rotation.x = 0.06 + Math.sin(this.t * 1.7) * 0.015;
-      v.root.rotation.y = this.facing + this.yaw;
+      v.root.rotation.y = this.face + this.yaw;
       if (this.grille) this.grille.rotation.y = v.root.rotation.y; // the cell turns with them
       this.idler?.update(dt);
     }
@@ -160,14 +173,15 @@ export class Stage {
   };
 
   /** Fills the window, the figure standing right of center (clear of the menu) on a wide screen. */
-  private layout(): void {
+  private layout(k: number): void {
     const w = window.innerWidth, h = window.innerHeight;
     const c = this.r.domElement;
     if (c.width !== Math.round(w * this.r.getPixelRatio()) || c.height !== Math.round(h * this.r.getPixelRatio())) this.r.setSize(w, h);
     this.cam.aspect = w / h;
     // Centered between the menu column and the panel on the right (front.css sizes both).
     const colRight = 84 + Math.min(470, 0.42 * w), panelLeft = w - 56 - Math.min(320, 0.24 * w);
-    const shift = w <= 760 ? 0 : (this.anchor ? this.anchor(w, h) : (colRight + panelLeft) / 2) - w / 2;
+    const want = w <= 760 ? 0 : (this.anchor ? this.anchor(w, h) : (colRight + panelLeft) / 2) - w / 2;
+    const shift = this.shift = this.shift === null ? want : this.shift + (want - this.shift) * k;
     this.cam.setViewOffset(w, h, -shift, 0, w, h);
     this.cam.updateProjectionMatrix();
   }

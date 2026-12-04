@@ -144,4 +144,11 @@ export interface CharacterSave extends CharacterProgress {
   /** Hardcore rules picked when they were made, and what's come of them (shared/hardcore.ts). */
   rules?: import('../hardcore').HardRules;
   fate?: import('../hardcore').Fate;
+  /** The games they've played in, last played first (lobby/characterStore.ts noteGame); kept in the
+   *  browser, not sent to the server. */
+  games?: PlayedGame[];
 }
+
+/** A game a character has played in: its code, the name its host gave it, its mode, and when they
+ *  first and last played in it (epoch ms). */
+export interface PlayedGame { code: string; name: string; mode: string; first: number; at: number }

@@ -66,6 +66,13 @@ function customRows(f: Front, what: string, copy: () => void, reset: () => void)
 
 const fixedCard = (label: string) => card(label, ['Part of the Default layout. Choose Custom (the Layout row) to change it.']);
 
+/** An action's name as a row: what's in brackets or after a colon goes on the line under it
+ *  ("Previous weapon (Snotify playing: previous song)": "Previous weapon", then the rest). */
+function named(label: string): { label: string; sub?: string } {
+  const m = /^(.+?) \((.+)\)$/.exec(label) ?? /^([^:]+): (.+)$/.exec(label);
+  return m ? { label: m[1], sub: m[2][0].toUpperCase() + m[2].slice(1) } : { label };
+}
+
 export function keyboardScreen(f: Front): Screen {
   const b = new Bindings();
   const slot = new Map<Action, number>();
@@ -79,7 +86,7 @@ export function keyboardScreen(f: Front): Screen {
         const at = slot.get(a.id) ?? 0;
         const show = (k: string, s: number) => { const n = k ? keyName(k) : '—'; return custom && s === at ? `[${n}]` : n; };
         rows.push({
-          group: i === 0 ? g : undefined, label: a.label,
+          group: i === 0 ? g : undefined, ...named(a.label),
           value: () => (waiting === a.id ? 'Press a key…' : b.slots(a.id).map(show).join('  ')),
           step: custom ? (d) => { slot.set(a.id, (at + d + MAX_KEYS) % MAX_KEYS); } : undefined,
           act: custom ? () => { waiting = a.id; listen(f, (code) => { waiting = null; if (code !== null) b.setSlot(a.id, at, code); }); } : undefined,
@@ -110,7 +117,7 @@ export function controllerScreen(f: Front): Screen {
         detail: () => card('Sticks and triggers', [], list(padAxes().map((a) => `${a.group}: ${a.input}, ${a.use.toLowerCase()}`))),
       }];
       for (const g of CONTROL_GROUPS) PAD_ACTIONS.filter((a) => a.group === g).forEach((a, i) => rows.push({
-        group: i === 0 ? g : undefined, label: a.label,
+        group: i === 0 ? g : undefined, ...named(a.label),
         value: () => (waiting === a.id ? 'Press a button…' : padButtonName(pad.buttonFor(a.id))),
         act: custom ? () => {
           waiting = a.id;
