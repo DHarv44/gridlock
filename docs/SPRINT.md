@@ -45,7 +45,7 @@ The tester, QA/QC and the performance agent check that build, and it goes to mai
 | Offline seller keeps a sold property in their save? (feature/offline-sale-owned) | Possible progress bug | Worker B | Done: not a bug (rebuilt from econ.owners on join) |
 | Perf fix 1: saves off the game tick (perf/saves-off-tick) | The hourly stutter every player feels | Worker B | QA CHANGES: room.ts line endings, Railway shutdown window, a save can mix moments (could hand back a rent payment), + 2 small. Tester and perf continue |
 | Perf fix 4: street props tiled, lighter models (perf/street-props) | Frame rate | Artist | On hold: on top of draw-distance it's +3 ms CPU (+80–100 draws, +1 K objects). Artist trimming draws and objects; perf re-runs the A/B. The night signal glow is a backlog idea |
-| Perf fix 2: eye-level draw distance (perf/draw-distance) | Frame rate, the biggest single gain; takes back #325's cost | Artist | Perf PASS (eye-level draws −38–40%, CPU about −7 ms); MERGE sent |
+| Perf fix 2: eye-level draw distance (perf/draw-distance) | Frame rate, the biggest single gain; takes back #325's cost | Artist | Done #326 (eye-level draws −38–40%, CPU about −7 ms) |
 | Perf guard checks (perf/tools) | Needed for the release-candidate pass | Performance | Done; front-load.ts port and temp-folder fix in progress |
 | Changelog fixes for rc-1: main's ids restored, wording fixed, no key names (chore/changelog-rc1) | QA must-fix; What's new breaks for main players | Integrator | Done; the rent lines fold into #315 when rent-fixes merges |
 | Release-candidate pass on rc-1 (the tester also watches for pop-in while driving fast) | Milestone 1 | Tester, QA/QC, Performance | To do, once rent and camp fixes land |
