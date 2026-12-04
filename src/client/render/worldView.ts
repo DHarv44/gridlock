@@ -225,6 +225,9 @@ export class WorldView {
       const { body, shiny, lampOn, lampOff } = v.dents;
       for (const m of [body, shiny, lampOn, lampOff]) m.dispose();
     }
+    v.wheels?.material.dispose();
+    v.wheels?.depth.dispose();
+    xray.forget(v.root);
     dropTack(v);
     this.vehs.delete(id);
     this.rides.delete(id);

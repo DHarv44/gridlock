@@ -462,7 +462,22 @@ builds on `npm start`'s server, `?mute`, a first visit (the character builder).
 
 ## Budgets (proposed)
 
-Guards come as a cheap budget check on `perf/tools`. Targets are for this machine and method.
+Targets are for this machine and method. Three guards check them before a merge, each in under a
+minute, and exit 1 when a number is over its limit:
+```
+node --expose-gc --import tsx scripts/perf-guard.ts   # server: tick, clock boundaries, census, saves (~45 s)
+node --import tsx scripts/perf-guard-draws.ts         # client: draws, triangles, objects in 3 views (~45 s)
+node --import tsx scripts/front-budget.ts             # up-front JS (feature/perf-splash)
+```
+Each check has two numbers:
+- a **limit**: today's number plus a margin. Going over it means the change made things worse.
+- a **target**: the budget below. Going over it is only reported.
+
+When a fix lands, its limits come down in the same change. The draw guard builds the client, serves
+it on its own port (`GUARD_PORT`, default 5254) and runs headless Chrome. It refuses a port that's
+in use, and it lets Chrome pick its own debugging port. Counts don't move with the machine's load;
+milliseconds do, so the server guard gates on the cheapest of four CPU segments. Its limits allow
+the ±30% seen between runs on a loaded machine.
 
 | Budget | Now | Target |
 |---|---|---|

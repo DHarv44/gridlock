@@ -35,10 +35,21 @@ docs/PLAYTEST.md (how to play and test the game) and docs/ART.md (the art style 
 The tester and QA/QC never write code: not fixes, not test scripts. Anything they find that
 isn't part of the feature in hand goes to the coordinator, who puts it on the sprint board or
 the backlog.
-6. **Merge.** On QA PASS the integrator merges the branch into staging, gives its changelog entry
+6. **Performance check.** A branch that touches render or art code (src/client/render, models,
+   art/) gets a run of the performance agent's guards (scripts/perf-guard-draws.ts, and
+   scripts/perf-guard.ts for server changes) before the coordinator sends MERGE. Over a limit
+   means a fix or a decision from the coordinator, not a silent raise.
+7. **Merge.** On QA PASS the integrator merges the branch into staging, gives its changelog entry
    the next id, runs tsc, pushes, fast-forwards the shared checkout and deletes the branch.
-7. **Done.** The coordinator tells the user what shipped and moves the worker to its next item.
+8. **Done.** The coordinator tells the user what shipped and moves the worker to its next item.
    Workers don't sit idle while their feature is in test: they start the next item.
+
+**Code review by the integrator (starts after the full code review in the backlog is done).**
+From then on, before merging, the integrator reviews each branch's code against the team's
+standards: best practices; no monolith files (about 300 lines); no duplicated code, methods,
+classes or data; nouns and verbs (packs hold the nouns, the engine never names a pack's ids). It
+reports "CODE OK" or "CODE CHANGES" with file:line to the coordinator, who sends changes back to
+the branch's owner. Until then, QA/QC's review covers code quality.
 
 All hand-offs go through the coordinator, which forwards them. Keep reports short, with the
 first line saying what it is. The one exception is questions about the game: ask the integrator
@@ -106,6 +117,9 @@ emptied the folder for everyone, and a shared Vite cache loaded three.js twice.)
 src/client/changelog.ts gets one entry per shipped feature, in plain player language: what you can
 now do or see, not how it's built. Workers write their entry at the top with `id: 0`. The integrator
 gives it the real id (the top id on staging + 1) at merge time. Docs-only changes need no entry.
+Never renumber an entry that is already on main: What's new remembers only the highest id a
+player has seen, so a shipped entry that changes id shows as new again, and new entries numbered
+below it never show as new. An entry not yet on main may be reworded or merged into another.
 
 ## Testing: smart, not long
 
