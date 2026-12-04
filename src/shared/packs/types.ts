@@ -436,6 +436,9 @@ export interface ZoneSpec {
   windows: number;              // 0 no windows .. 1 glass towers
   /** Its buildings are warehouses (big sheds) rather than blocks and towers. */
   warehouses?: boolean;
+  /** A back alley runs through its blocks deep enough for two rows of lots either side of one, the
+   *  lots on both sides facing it (world/alleys.ts). */
+  alleys?: boolean;
   /** Busy streets: bins, mailboxes, newspaper boxes and bus shelters along the curb. */
   busy?: boolean;
   /** What a home here sells for, dollars per square metre of floor (server/game/housing.ts). */

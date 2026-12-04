@@ -9,6 +9,7 @@ import { WORLD } from './worldSpec';
 import { riverChannel } from './waterfront';
 import { insertCorridors } from './corridors';
 import { pickCampuses } from './campus';
+import { insertAlleys } from './alleys';
 
 const MIN_GAP = 46;
 /** A trail: one lane each way of packed dirt. */
@@ -147,7 +148,10 @@ export function genLayout(rng: Rng): RoadLayout {
   for (const i of [...bridgeLines]) {
     if (i !== 0 && i !== xs.length - 1 && bridgeLines.size > 4 && rng.chance(0.3)) bridgeLines.delete(i);
   }
-  return { xs, ys, riverRow, cellZone, cellDistrict, clusters, cellCluster, bridgeLines };
+  const L: RoadLayout = { xs, ys, riverRow, cellZone, cellDistrict, clusters, cellCluster, bridgeLines };
+  // Back alleys through the deep blocks that want them (world/alleys.ts).
+  insertAlleys(L);
+  return L;
 }
 
 /** Builds the segment/node graph from a layout. */
@@ -172,7 +176,7 @@ export function genGraph(L: RoadLayout): { nodes: RoadNode[]; segs: Segment[]; b
   const add = (axis: 'h' | 'v', a: RoadNode, b: RoadNode, line: RoadLine, bridge: boolean, trail = false) => {
     const s: Segment = { id: segs.length, axis, a: a.id, b: b.id, x0: a.x, y0: a.y, x1: b.x, y1: b.y,
       width: trail ? TRAIL_W : line.width, lanes: trail ? 1 : line.lanes, parking: line.parking && !bridge && !trail, bridge,
-      ...(trail ? { trail } : {}) };
+      ...(trail ? { trail } : {}), ...(line.alley ? { alley: true } : {}) };
     segs.push(s);
     a.segs.push(s.id);
     b.segs.push(s.id);
@@ -183,34 +187,51 @@ export function genGraph(L: RoadLayout): { nodes: RoadNode[]; segs: Segment[]; b
   const open = (z: number) => z < 0 || isWild(z);
   const wildPair = (za: number, zb: number) => (isWild(za) || isWild(zb)) && open(za) && open(zb);
 
+  // Is there a road along line ys[j] past cell column i (h), or along xs[i] past cell row j (v).
   // A railway's corridor (world/corridors.ts) has no street along it; the streets crossing it pass
   // under its viaduct.
+  const hAt = (i: number, j: number) => {
+    if (i < 0 || i >= nx || ys[j].rail) return false;
+    const above = clusterAt(i, j - 1), below = clusterAt(i, j);
+    return !(above === below && above >= 0) && (ys[j].arterial || !wildPair(zoneAt(i, j - 1), zoneAt(i, j)));
+  };
+  const vAt = (i: number, j: number) => {
+    if (j < 0 || j >= ny || j === riverRow || xs[i].rail) return false;
+    const left = clusterAt(i - 1, j), right = clusterAt(i, j);
+    return !(left === right && left >= 0) && (xs[i].arterial || !wildPair(zoneAt(i - 1, j), zoneAt(i, j)));
+  };
+  // A street runs on past a back alley (world/alleys.ts) that doesn't meet it there, as one segment:
+  // no junction in the middle of it.
+  const runsOn = (alley: boolean | undefined, meets: boolean, trail: boolean, was: boolean) => !!alley && !meets && trail === was;
   for (let j = 0; j <= ny; j++) {
-    if (ys[j].rail) continue;
+    let from = -1, fromTrail = false;
+    const end = (i: number) => { if (from >= 0) add('h', node(from, j), node(i, j), ys[j], false, fromTrail); from = -1; };
     for (let i = 0; i < nx; i++) {
-      const above = clusterAt(i, j - 1), below = clusterAt(i, j);
-      if (above === below && above >= 0) continue;
+      if (!hAt(i, j)) { end(i); continue; }
       const trail = wildPair(zoneAt(i, j - 1), zoneAt(i, j));
-      if (trail && !ys[j].arterial) continue;
-      add('h', node(i, j), node(i + 1, j), ys[j], false, trail);
+      if (from >= 0 && !runsOn(xs[i].alley, vAt(i, j - 1) || vAt(i, j), trail, fromTrail)) end(i);
+      if (from < 0) { from = i; fromTrail = trail; }
     }
+    end(nx);
   }
   for (let i = 0; i <= nx; i++) {
-    if (xs[i].rail) continue;
+    let from = -1, fromTrail = false;
+    const end = (j: number) => { if (from >= 0) add('v', node(i, from), node(i, j), xs[i], false, fromTrail); from = -1; };
     for (let j = 0; j < ny; j++) {
       if (j === riverRow) {
-        if (!channel || !L.bridgeLines.has(i)) continue;
+        end(j);
+        if (xs[i].rail || !channel || !L.bridgeLines.has(i)) continue;
         add('v', node(i, j), node(i, j + 1), xs[i], true, wildPair(zoneAt(i - 1, j - 1), zoneAt(i, j - 1)));
         const half = segs[segs.length - 1].width / 2;
         bridges.push({ x0: xs[i].pos - half, x1: xs[i].pos + half, y0: channel.y0, y1: channel.y1 });
         continue;
       }
-      const left = clusterAt(i - 1, j), right = clusterAt(i, j);
-      if (left === right && left >= 0) continue;
+      if (!vAt(i, j)) { end(j); continue; }
       const trail = wildPair(zoneAt(i - 1, j), zoneAt(i, j));
-      if (trail && !xs[i].arterial) continue;
-      add('v', node(i, j), node(i, j + 1), xs[i], false, trail);
+      if (from >= 0 && !runsOn(ys[j].alley, hAt(i - 1, j) || hAt(i, j), trail, fromTrail)) end(j);
+      if (from < 0) { from = j; fromTrail = trail; }
     }
+    end(ny);
   }
   // Measure uninterrupted streets in blocks. A substantially longer through
   // street gets priority over the shorter side street at local crossings.
@@ -241,6 +262,11 @@ export function genGraph(L: RoadLayout): { nodes: RoadNode[]; segs: Segment[]; b
       const h = through('h'), v = through('v');
       const span = (axis: 'h' | 'v') => Math.max(...roads.filter(s => s.axis === axis).map(s => spans[s.id]));
       n.stopAxis = h >= 2 * span('v') ? 'v' : v >= 2 * span('h') ? 'h' : 'all';
+    }
+    // Where a back alley meets a street: no lights, and the alley gives way.
+    if (ys[n.j].alley || xs[n.i].alley) {
+      n.lights = false;
+      if (n.segs.length >= 3) n.stopAxis = ys[n.j].alley ? 'h' : 'v'; else delete n.stopAxis;
     }
   }
   return { nodes, segs, bridges };
