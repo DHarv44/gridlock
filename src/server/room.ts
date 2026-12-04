@@ -73,6 +73,7 @@ import { LifeEvents } from './game/lifeEvents';
 import { Inventory } from './game/items/inventory';
 import { Placements } from './game/items/placements';
 import { ZooBook } from './game/zoo/zooBook';
+import { Market as SquareMarkets } from './game/systems/market';
 import { OwnedServices } from './game/ownedServices';
 import { loadGear, saveGear } from './game/items/gearSave';
 import { inspectBuilding, inspectEntity } from './game/inspection';
@@ -162,6 +163,7 @@ export class Room {
     this.placements.onChange = (pl) => { this.items.send(pl); this.sendSave(pl); this.persist(); };
     this.zoos = new ZooBook(w, save?.zoos, (key) => this.ownerName(key));
     this.zoos.onChange = (pl) => { if (pl) this.sendSave(pl); };
+    this.squareMarkets = new SquareMarkets(w);
     this.feelings = new Feelings(w, this.census);
     w.onHurt = (victim, attacker) => this.feelings.hurt(victim, attacker);
     this.firms = new FirmBook(w, this.census, key => this.ownerName(key));
@@ -259,6 +261,8 @@ export class Room {
   readonly placements: Placements;
   /** The zoos a player can own and run (game/zoo/zooBook.ts, docs/ZOO.md). */
   readonly zoos: ZooBook;
+  /** Market days on the town squares (game/systems/market.ts). */
+  readonly squareMarkets: SquareMarkets;
   /** What places are worth (game/sellestimate.ts). */
   readonly estimates: Sellestimate;
   /** Players selling to players in the property app (game/sellowDeals.ts). */
@@ -885,6 +889,7 @@ export class Room {
     this.jukeboxes.update();
     this.keno.update();
     this.zoos.update();
+    this.squareMarkets.update();
     this.owned.update();
     updateInvites(w, DT, (t) => this.tables.inUse(t));
     this.tickCount++;

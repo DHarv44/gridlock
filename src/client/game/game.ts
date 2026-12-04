@@ -1,7 +1,7 @@
 // Client game: owns rendering, input, prediction and HUD for one connected session.
 import { type BuyKind, EK, type GearView, type InputMsg, Mode, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
 import type { CityMap } from '../../shared/world/city';
-import { formatGameTime } from '../../shared/gameTime';
+import { formatGameDayTime } from '../../shared/gameTime';
 import type { StaticWorld } from '../../shared/world/collision';
 import { groundOf, isWayStrip } from '../../shared/world/levels';
 import { heightAt } from '../../shared/world/ways';
@@ -97,6 +97,7 @@ import { stopCabinet } from '../arcade/screen';
 import { arcadeInput, setArcadeBoard, setArcadeOpen, setArcadePlay } from './arcadeState';
 import { zooOffice } from '../hud/zooOffice';
 import { setZoo, standBoxes } from './zooState';
+import { syncMarket } from './marketState';
 import { setOwned } from './ownedState';
 import { setTackRoom } from './tackState';
 import { worksSteam } from '../render/worksSteam';
@@ -217,6 +218,7 @@ export class Game {
   private builder!: Builder;
   private inventory!: InventoryScreen;
   private gameMinutes = 720;
+  private gameDay = 0;
   private seq = 0;
   private acc = 0;
   private last = performance.now();
@@ -600,6 +602,8 @@ export class Game {
         this.store.ingest(m.st, m.e, m.k, m.names);
         this.refreshInspection();
         this.gameMinutes = m.gt;
+        this.gameDay = m.gd ?? this.gameDay;
+        syncMarket(this.map.city, this.statics, m.gd, m.gt);
         this.weather.set(m.wx);
         // In the game, or back from the hospital: the camera comes down onto you.
         if (this.you?.pid !== m.you.pid) this.cam.arrive();
@@ -753,7 +757,7 @@ export class Game {
     // The soundtrack: each new song from the region you're in (audio/soundtrack.ts).
     const at = this.ownState(1);
     this.soundtrack.update(this.venueStation ? 0 : this.sound.musicLevel,at ? ZONES[this.map.zoneAt(at.x, at.y)]?.id ?? '' : '');
-    const clock = formatGameTime(this.gameMinutes);
+    const clock = formatGameDayTime(this.gameDay, this.gameMinutes);
     this.phone.update(dt, this.you, clock);
     const aboard = this.you?.mode === Mode.Driver || this.you?.mode === Mode.Passenger;
     // In a vehicle with a dash mount (VehicleSpec.dash) the phone sits on it, turned on its side.

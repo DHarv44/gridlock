@@ -311,7 +311,7 @@ export type S2C =
   /** The game's server settings: on joining, and whenever the host changes them. */
   | { t: 'settings'; settings: RoomSettings }
   /** e: changed/new entities; k: ids still in view and unchanged since the last snapshot. */
-  | { t: 's'; st: number; ack: number; gt: number; wx?: [number, number, number]; you: YouState; e: number[][]; k: number[]; names?: [number, string][]; fx: number[][] }
+  | { t: 's'; st: number; ack: number; gt: number; gd?: number; wx?: [number, number, number]; you: YouState; e: number[][]; k: number[]; names?: [number, string][]; fx: number[][] }
   | { t: 'players'; list: PlayerInfo[] }
   | { t: 'owners'; list: [number, string | null][] }
   | { t: 'profile'; p: Profile }
