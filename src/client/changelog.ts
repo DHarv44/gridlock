@@ -5,10 +5,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 273, date: '2026-12-04', title: 'Vet\'s offices', items: [
+  { id: 274, date: '2026-12-04', title: 'Vet\'s offices', items: [
     'Three vet\'s offices have opened round town, each with a waiting room, a front desk and a consulting room.',
     'A vet and a vet nurse work the consulting room and a receptionist the front desk. They\'re all people from the town, on their shifts, and the zoo\'s vet is one of them too.',
     'You can buy one like any business. Its takings come in by the hour, and you pay its staff at the night pickup.',
+  ] },
+  { id: 273, date: '2026-12-04', title: 'Your things survive a reset', items: [
+    'When an update starts a game\'s city afresh, everyone keeps their cash, cars, record and everything they carry, bought guns included. Only property in the old city is lost.',
   ] },
   { id: 272, date: '2026-12-04', title: 'Back alleys', items: [
     'The deep city blocks now have a narrow alley running through the middle, lined with shops, flats and workshops that face onto it.',
