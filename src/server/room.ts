@@ -66,7 +66,7 @@ import { FirmBook } from './game/firmBook';
 import { type Market, sellowAct, sellowList } from './game/sellow';
 import { Sellestimate } from './game/sellestimate';
 import { DEAL_OPS, type DealOp, SellowDeals } from './game/sellowDeals';
-import { RENT_OPS, type RentOp, Rentals } from './game/rentals';
+import { homeArea, RENT_OPS, type RentOp, Rentals } from './game/rentals';
 import { counterWages } from './game/shopStaff';
 import { Feelings } from './game/feelings';
 import { LifeEvents } from './game/lifeEvents';
@@ -169,7 +169,7 @@ export class Room {
       this.persist();
     };
     if (this.housing) this.housing.onVacate = (key, h) => this.movingOut.vacate(key, `${key}|h${h.id}`, h.lot,
-      `your home in ${ZONES[w.city.lots[h.lot].zone]?.name ?? 'town'}`);
+      `your home ${homeArea(w.city, h.lot)}`);
     this.zoos = new ZooBook(w, save?.zoos, (key) => this.ownerName(key));
     this.zoos.onChange = (pl) => { if (pl) this.sendSave(pl); };
     this.squareMarkets = new SquareMarkets(w);

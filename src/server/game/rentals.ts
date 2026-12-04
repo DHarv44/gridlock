@@ -13,12 +13,20 @@ import type { Census, Household } from './census';
 import type { Player } from './entities';
 import type { HousingMarket } from './housing';
 import type { World } from './world';
+import type { City } from '../../shared/world/cityTypes';
 
 export type RentOp = 'rent' | 'letout' | 'unlet' | 'leave';
 export const RENT_OPS: readonly string[] = ['rent', 'letout', 'unlet', 'leave'];
 
 const $ = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
 const DAY_MS = 86_400_000;
+
+/** Where a home is, the way the map names it (room.ts placesOf): "in Riverside" ("in town" if the
+ *  lot's unknown). The texts and notes about a home say it so (rentals, moving out). */
+export const homeArea = (city: City, lot: number): string => {
+  const z = ZONES[city.lots[lot]?.zone]?.name;
+  return z ? 'in ' + z : 'in town';
+};
 
 export class Rentals {
   /** These players' homes or money changed: their app, money and save. */
@@ -37,8 +45,7 @@ export class Rentals {
   private online(key: string): Player | undefined { for (const pl of this.w.players.values()) if (pl.ownerKey === key) return pl; return undefined; }
   private text(key: string, body: string): void { this.textTo(key, body); }
   private home(id: number): Household | undefined { const h = this.census.households[id - 1]; return h && !h.gone ? h : undefined; }
-  /** Where it is, the way the map names it (room.ts placesOf): "in Riverside". */
-  private where(h: Household): string { const z = ZONES[this.w.city.lots[h.lot]?.zone]?.name; return z ? 'in ' + z : 'in town'; }
+  private where(h: Household): string { return homeArea(this.w.city, h.lot); }
 
   /** A player rents a home, lets theirs, takes it off, or moves out. Error or null. */
   act(pl: Player, op: RentOp, id: number, amount?: number): string | null {
