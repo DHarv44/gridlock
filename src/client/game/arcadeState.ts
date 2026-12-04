@@ -38,6 +38,14 @@ export function takeArcadePlay(table: number): ArcadePlay | null {
   return p;
 }
 
+/** The best `n` scores across several cabinets of one game (each came with the same factory table:
+ *  a line on more than one is shown once). */
+export function bestOf(city: City, tables: number[], n: number): ArcadeRow[] {
+  const seen = new Set<string>();
+  return tables.flatMap((t) => arcadeBoard(city, t)).sort((a, b) => b.s - a.s)
+    .filter((r) => { const k = `${r.n}|${r.s}|${r.by ?? ''}`; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, n);
+}
+
 /** The cabinets in a walk-in place (by its index in city.interiors), in their order. */
 export const cabinetsIn = (city: City, interior: number) =>
   city.tables.filter((t) => t.interior === interior && TABLES[t.spec].game === 'arcade' && !!TABLES[t.spec].cabinet);

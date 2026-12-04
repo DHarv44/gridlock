@@ -45,7 +45,7 @@ export const TABLES: TableSpec[] = [
   // The arcades: a cabinet of each game round the walls, a dollar a play; a new top score on one
   // pays its second stake. The board by the door shows every cabinet's best.
   { id: 'arcade_bricks', name: 'Brickyard', game: 'arcade', cabinet: 'bricks', stakes: [1, 100], prop: 'cabinet' },
-  { id: 'arcade_board', name: 'High scores', game: 'arcade', stakes: [0, 0], prop: 'scoreboard', prompt: 'Read the high scores' },
+  { id: 'arcade_board', name: 'High scores', game: 'arcade', stakes: [0, 0], prop: 'scoreboard', prompt: 'Read the high scores', model: 'score_board' },
 ];
 
 export const VENUES: VenueSpec[] = [
