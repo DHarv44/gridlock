@@ -3,7 +3,7 @@ import { feederRoute } from '../../shared/world/busRoute';
 // Static city geometry: building masses + rooftop detail, signs, containers/fences, trees, lamps.
 import * as THREE from 'three';
 import { Rng } from '../../shared/rng';
-import type { City } from '../../shared/world/cityTypes';
+import type { City, Lot } from '../../shared/world/cityTypes';
 import { roofDoors } from '../../shared/world/roofDoors';
 import { buildingMaterial, type BuildingUniforms } from './buildingMaterial';
 import { turfGang } from '../../shared/world/gangTurf';
@@ -62,7 +62,18 @@ function wallBases(m: Mass, group: Mass[]): number[] {
   return bases;
 }
 
-type CityMass = Mass & { lot: number; owner: number; front: number; wallBases: number[] };
+type CityMass = Mass & { lot: number; owner: number; front: number; wallBases: number[]; door: number };
+
+/** Where the street door is along a mass's front wall (m from its start, the shader's `vAcross`):
+ *  the lot's own door if it's on this mass, else the middle; -1 for none (an upper mass, a turned
+ *  building, a lot with no street front). */
+function doorAlong(m: Mass, lot: Lot | undefined): number {
+  if (!lot || lot.front < 0 || m.base > 0.5 || m.o) return -1;
+  const side = lot.front === 1 || lot.front === 3, r = m.r;
+  const lo = side ? r.y0 : r.x0, hi = side ? r.y1 : r.x1;
+  const at = lot.door ? (side ? lot.door.y : lot.door.x) : (lo + hi) / 2;
+  return at > lo + 0.9 && at < hi - 0.9 ? at - lo : (hi - lo > 3 ? (hi - lo) / 2 : -1);
+}
 
 export class CityMeshes {
   readonly shells: THREE.InstancedMesh[] = [];
@@ -95,7 +106,7 @@ export class CityMeshes {
       const owner = open.has(bi) ? bi : -1;
       const ms = massesFor(b, city.seed, bi);
       const lot = city.lots[b.lot];
-      masses.push(...ms.map((m) => ({ ...m, lot: b.lot, owner, front: lot?.front ?? -1, wallBases: wallBases(m, ms) })));
+      masses.push(...ms.map((m) => ({ ...m, lot: b.lot, owner, front: lot?.front ?? -1, wallBases: wallBases(m, ms), door: doorAlong(m, lot) })));
       // A turned building (a hand-made map): a house gets its pitched roof (and often a stovepipe),
       // turned with it; no other rooftop detail or graffiti spots yet.
       if (b.obb) {
@@ -157,7 +168,7 @@ export class CityMeshes {
       const n = group.length;
       const geo = base.clone();
       const wall = new Float32Array(n * 3), roof = new Float32Array(n * 3), win = new Float32Array(n * 4);
-      const bases = new Float32Array(n * 4);
+      const bases = new Float32Array(n * 4), door = new Float32Array(n);
       const mesh = new THREE.InstancedMesh(geo, mat, n);
       group.forEach((ms, i) => {
         const r = ms.r, o = ms.o;
@@ -173,7 +184,9 @@ export class CityMeshes {
         c.set(ms.roof); roof.set([c.r, c.g, c.b], i * 3);
         win.set([ms.win, rng.next() * 100, ms.kind, ms.front], i * 4);
         bases.set(ms.wallBases, i * 4);
+        door[i] = ms.door;
       });
+      geo.setAttribute('aDoor', new THREE.InstancedBufferAttribute(door, 1));
       geo.setAttribute('aWall', new THREE.InstancedBufferAttribute(wall, 3));
       geo.setAttribute('aRoof', new THREE.InstancedBufferAttribute(roof, 3));
       geo.setAttribute('aWin', new THREE.InstancedBufferAttribute(win, 4));

@@ -1,0 +1,75 @@
+// The street floor of a building as you see it from the sidewalk (the building shader,
+// render/buildingMaterial.ts): a darker stone plinth all round with a cap; on the street front the
+// door (the lot's own, render/cityMeshes.ts `aDoor`): glazed double doors with a push bar and a
+// transom over them on shops and offices, lit from the lobby at night; a panelled timber door with a
+// brass knob on a house; and on a warehouse, roller shutters along the front. From above none of
+// it shows: it's all on the walls' lowest few metres.
+import { FLOOR_H } from '../../shared/world/levels';
+
+/** GLSL, inside the modern facade branch: reads and changes `col` and `lit`. */
+export const STREET_FLOOR = /* glsl */ `
+  {
+    bool street = vFace.z < 0.5 && v < ${FLOOR_H};
+    if (street) {
+      float stone = 0.9 + 0.2 * vnoise(vec2(u * 3.0, v * 9.0));
+      col = mix(col, col * 0.6 * stone, step(v, 0.45));
+      col *= 1.0 - 0.25 * step(abs(v - 0.46), 0.02);
+    }
+    bool front = street && vFace.w > 0.5;
+    bool shed = kind > 0.5 && kind < 1.5;
+    if (shed && vFace.z < 0.5) {
+      // A shed's high strip of windows under the eaves, all round, a few lit at night.
+      float top = vFace.y - 1.4, pane = step(0.12, fract(vAcross / 4.0)) * step(fract(vAcross / 4.0), 0.88);
+      float clere = pane * step(top - 0.8, v) * step(v, top) * step(6.0, vFace.y);
+      col = mix(col, vec3(0.1, 0.12, 0.14), clere);
+      lit = max(lit, clere * step(0.6, h21(vec2(floor(vAcross / 4.0), vWin.y))));
+      // A steel fire door every 30 m along the other walls.
+      float fd = fract((vAcross + 11.0) / 30.0) * 30.0;
+      float door = (1.0 - vFace.w) * step(fd, 1.0) * step(v, 2.15);
+      col = mix(col, vec3(0.2, 0.3, 0.26), door);
+      col = mix(col, vec3(0.6, 0.62, 0.6), door * step(abs(v - 1.0), 0.03) * step(0.15, fd) * step(fd, 0.85));
+    }
+    if (front && shed) {
+      // Roller shutters every 9 m: ribbed steel in a dark steel frame.
+      float r = fract(vAcross / 9.0) * 9.0;
+      float inR = step(2.6, r) * step(r, 6.4) * step(v, 3.8);
+      float edge = step(2.45, r) * step(r, 6.55) * step(v, 3.95) * (1.0 - inR);
+      vec3 shutter = vec3(0.46, 0.48, 0.5) * (0.84 + 0.16 * step(0.5, fract(v / 0.12)));
+      col = mix(col, shutter, inR);
+      col = mix(col, vec3(0.17, 0.18, 0.19), edge);
+    } else if (front && vDoor >= 0.0) {
+      float dx = abs(vAcross - vDoor);
+      bool house = kind > 1.5;
+      float w = house ? 0.48 : 0.8, h = house ? 2.1 : 2.4;
+      float leaf = step(dx, w) * step(v, h);
+      float frame = step(dx, w + 0.09) * step(v, h + 0.09) * (1.0 - leaf);
+      if (house) {
+        // The window grid may put a pane where the door goes: plain wall round the door instead.
+        float paneOff = abs(cell.x + 0.5 - vDoor / bayWidth) * bayWidth;
+        float clear = step(paneOff, paneWidth * 0.5 + w + 0.15) * step(cell.y, 0.5) * step(0.46, v);
+        col = mix(col, vWall * (0.93 + 0.07 * vnoise(vec2(u * 1.7, v * 3.3))), clear);
+        lit *= 1.0 - clear;
+        vec3 wood = vec3(0.2, 0.12, 0.07) * (0.85 + 0.2 * vnoise(vec2(dx * 8.0, v * 2.0)));
+        float panel = step(0.1, w - dx) * (step(0.2, v) * step(v, 0.95) + step(1.15, v) * step(v, 1.95));
+        col = mix(col, wood * (1.0 + 0.2 * panel), leaf);
+        col = mix(col, vec3(0.84, 0.83, 0.79), frame);
+        float knob = step(length(vec2(dx - (w - 0.09), v - 1.0)), 0.035) * leaf;
+        col = mix(col, vec3(0.75, 0.6, 0.25), knob);
+      } else {
+        float transom = step(dx, w) * step(h + 0.09, v) * step(v, h + 0.5);
+        float tframe = step(dx, w + 0.09) * step(h, v) * step(v, h + 0.59) * (1.0 - transom);
+        // Its stiles, the two leaves meeting in the middle, and a kick plate.
+        float stile = leaf * min(1.0, step(w - 0.07, dx) + step(dx, 0.03) + step(v, 0.14));
+        float bar = leaf * step(abs(v - 1.0), 0.025) * step(0.1, dx) * step(dx, w - 0.12);
+        vec3 dark = vec3(0.05, 0.06, 0.07);
+        col = mix(col, dark, leaf);
+        col = mix(col, dark * 1.5, transom);
+        col = mix(col, vec3(0.16, 0.17, 0.18), min(1.0, frame + tframe + stile));
+        col = mix(col, vec3(0.72, 0.74, 0.76), bar);
+        // Dimmer than the display windows, so the doors still read as doors at night.
+        lit = mix(lit, (leaf - stile - bar) * 0.4 + transom * 0.5, max(leaf, transom));
+        lit *= 1.0 - min(1.0, frame + tframe);
+      }
+    }
+  }
+`;

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { WORLD } from '../../shared/world/worldSpec';
 import { FLOOR_H } from '../../shared/world/levels';
+import { STREET_FLOOR } from './buildingStreetFloor';
 
 export interface BuildingUniforms { uNight: { value: number } }
 
@@ -17,11 +18,11 @@ export function buildingMaterial(): { mat: THREE.MeshLambertMaterial; uniforms: 
     // Interpolating the per-building seed can change the window hash within a single pane.
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
-        attribute vec3 aWall; attribute vec3 aRoof; attribute vec4 aWin; attribute vec4 aWallBases;
+        attribute vec3 aWall; attribute vec3 aRoof; attribute vec4 aWin; attribute vec4 aWallBases; attribute float aDoor;
         varying vec3 vWall; varying vec3 vRoof; flat varying vec3 vWin; varying vec3 vGW; varying vec3 vGN;
-        varying float vAcross; flat varying vec4 vFace;`)
+        varying float vAcross; flat varying vec4 vFace; flat varying float vDoor;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vWall = aWall; vRoof = aRoof;
+        vWall = aWall; vRoof = aRoof; vDoor = aDoor;
         bool side = abs(normal.x) > 0.5;
         int face = side ? (normal.x > 0.0 ? 1 : 3) : (normal.z > 0.0 ? 2 : 0);
         vWin = vec3(aWin.x, aWin.y + float(face) * 13.0, aWin.z);
@@ -35,7 +36,7 @@ export function buildingMaterial(): { mat: THREE.MeshLambertMaterial; uniforms: 
       .replace('#include <common>', `#include <common>
         uniform float uNight;
         varying vec3 vWall; varying vec3 vRoof; flat varying vec3 vWin; varying vec3 vGW; varying vec3 vGN;
-        varying float vAcross; flat varying vec4 vFace;
+        varying float vAcross; flat varying vec4 vFace; flat varying float vDoor;
         float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float vnoise(vec2 p) {
           vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -119,6 +120,7 @@ export function buildingMaterial(): { mat: THREE.MeshLambertMaterial; uniforms: 
             col = mix(col, glass, max(inWin * wins, store) * 0.9);
             float lit = step(0.55, h21(cell + vWin.y * 7.0)) * inWin * wins + store * 0.8;
             vec3 warm = mix(vec3(1.0, 0.78, 0.45), vec3(0.75, 0.85, 1.0), step(0.8, h21(cell * 1.3)));
+            ${STREET_FLOOR}
           #endif
             gWindowGlow = warm * lit * uNight * 0.85;
             col *= mix(0.6, 1.0, smoothstep(0.0, 3.5, v));

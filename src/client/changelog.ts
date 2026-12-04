@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 181, date: '2026-12-04', title: 'Front doors', items: [
+    'Shops and offices have glazed double doors with push bars where you walk in, softly lit from the lobby at night.',
+    'Houses have a panelled front door with a brass knob at the end of the front path.',
+    'Warehouses have roller shutters along the front, steel fire doors down the sides and a strip of high windows under the eaves.',
+    'Every building sits on a darker stone plinth at street level.',
+  ] },
   { id: 180, date: '2026-12-04', title: 'New song on The Lot Lizzard', items: [
     '97.9 The Lot Lizzard has a new song: "Aunt Margaret Is the Sky" by Hollow Prism, off their new album Cloud Storage.',
   ] },
