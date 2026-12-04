@@ -20,6 +20,8 @@ import { modelContainers } from './containerModels';
 import { groundUnder } from '../../shared/world/terrain';
 import { FixturesView } from './fixtures';
 import { StreetProps } from './streetProps';
+import { buildParks } from './parkView';
+import { buildZoos } from './zooView';
 import { StreetPropsView } from './breakables';
 import { Breakables } from '../../shared/world/breakables';
 
@@ -39,7 +41,7 @@ function crownGeometry(): THREE.BufferGeometry {
 }
 
 /** A street lamp's head (`off` once the post is knocked down). */
-export interface LampSpot { x: number; y: number; off?: boolean }
+export interface LampSpot { x: number; y: number; off?: boolean; h?: number }
 
 // Lowest exposed elevation on each face (north, east, south, west). The lower
 // wing or podium can hide just the bottom of an otherwise visible window.
@@ -137,6 +139,7 @@ export class CityMeshes {
     const boxes = modelContainers(scene, city.obstacles.filter((o) => o.kind === 'container'));
     for (const o of city.obstacles) {
       if (o.kind === 'pump' || o.kind === 'pole') continue; // gas stations draw their own (gasStations.ts)
+      if (o.kind === 'fountain' || o.kind === 'zoo') continue; // parkView.ts, zooView.ts
       if (o.kind === 'container' && boxes) continue;
       const r = o.rect;
       // Turned (a hand-made map); drawing only, so an angle is fine here.
@@ -159,7 +162,9 @@ export class CityMeshes {
     this.furniture = new StreetPropsView(scene, new Breakables(city));
     drawTowSigns(scene, this.furniture.props.towSigns);
     this.furniture.onSignal = (k, down) => this.props.setSignalDown(k, down);
-    this.lamps = this.furniture.lamps;
+    // Parks, plazas and the zoo (render/parkView.ts, zooView.ts); park lamps light up with the street's.
+    this.lamps = [...this.furniture.lamps, ...buildParks(scene, city)];
+    buildZoos(scene, city);
   }
 
   /** One instanced mesh per map tile so off-screen blocks are culled (also from the shadow pass). */

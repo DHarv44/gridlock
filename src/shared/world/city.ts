@@ -11,6 +11,7 @@ import { inPoly } from './mapTypes';
 import { WORLD } from './worldSpec';
 import { LotBuilder } from './lotgen';
 import { placeFixtures } from './fixtures';
+import { fountainObstacles } from './parkLayout';
 import { interiorsOf } from './interiors';
 import { floorOf, LEVEL_BAND } from './levels';
 import { PlaceBuilder } from './placegen';
@@ -102,6 +103,8 @@ export function generateCity(seed: number): City {
       lo.obstacles.push({ rect, h, color: rock, kind: 'rock' });
     }
   }
+  // Parks' and plazas' fountains are solid (world/parkLayout.ts), but not under a zoo.
+  fountainObstacles(lo.lots, places.grounds.map((g) => g.rect), lo.obstacles);
   const city: City = {
     seed, xs: layout.xs, ys: layout.ys, riverRow: layout.riverRow, ponds: lo.ponds, edge: WORLD.edge,
     cellZone: layout.cellZone, cellDistrict: layout.cellDistrict, cellBlock,

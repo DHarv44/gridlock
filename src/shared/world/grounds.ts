@@ -1,24 +1,47 @@
 // Grounds: a service laid out in the open, fenced off one end of a park (VERBS site 'grounds'): a
-// zoo. A railing round it with the gate on the street, a promenade in from the gate, and a fenced
-// pen an exhibit along either side of it (ServiceSpec.exhibits). Runs on server and clients, so
-// arithmetic only, no randomness of its own.
+// zoo. A see-through railing round it, the gate on the street under its name board, ticket booths
+// either side of an entrance plaza, and a promenade the length of it between two rows of pens, one an
+// exhibit (ServiceSpec.exhibits), each as wide as its animal needs. A pen shows to the promenade over
+// a viewing barrier (a railing on a stone plinth, or glass for the dangerous ones) in front of a
+// paved viewing bay with its bench and sign; its other sides are post-and-cable fences. Its dressing
+// (a shelter, rocks, trees, a trough...) stands round the back and sides, outside the ground its
+// animals roam. The keepers' yard and hut take the far end of the back row. Runs on server and
+// clients, so arithmetic only, no randomness. The dressing and furniture: world/groundsDressing.ts.
 import { type Rect, rectH, rectW } from '../math';
 import type { ServiceSpec } from '../packs/types';
 import { Dir, type Lot, type Obstacle } from './cityTypes';
+import { dressGrounds } from './groundsDressing';
+import type { ParkPiece } from './parkLayout';
 
-/** A pen: its floor, a pool across the back if it has one, and the animals it's kept stocked with. */
-export interface Pen { rect: Rect; ground: string; pool?: Rect; animal: string; count: number }
+/** A pen: its floor, a pool across the back if it has one, the animals it's kept stocked with, the
+ *  ground they roam (inside the dressing), and the way it faces the promenade (rad). */
+export interface Pen { rect: Rect; ground: string; pool?: Rect; animal: string; count: number; roam: Rect; face: number }
 
-/** `place`: its City.services id; `gate`: the way in, on the street side; `paths`: the paved way
- *  in from the gate and the promenade. */
-export interface Grounds { place: number; lot: number; rect: Rect; gate: { x: number; y: number }; pens: Pen[]; paths: Rect[] }
+/** A straight run of barrier from a to b (render/zooView.ts repeats its panels along it), its public
+ *  face that way (rad): the railing, a pen's fence, its viewing front (rail or glass), a brick pier. */
+export type BarrierKind = 'rail' | 'fence' | 'front' | 'glass' | 'pier';
+export interface Barrier { a: { x: number; y: number }; b: { x: number; y: number }; kind: BarrierKind; face: number }
+/** An art/park.py model stood somewhere (`sy` stretches it along its width: a shelter to its pen). */
+export interface GroundsProp { id: string; x: number; y: number; angle: number; s?: number }
+
+/** `place`: its City.services id; `gate`: the way in, on the street side; `paths`: paving (the
+ *  entrance plaza and path, the promenade, the viewing bays); `yard`: the keepers' yard. */
+export interface Grounds { place: number; lot: number; rect: Rect; gate: { x: number; y: number }; pens: Pen[]; paths: Rect[];
+  barriers: Barrier[]; props: GroundsProp[]; signs: { x: number; y: number; angle: number; animal: string }[]; yard: Rect;
+  /** Its benches, lamps and bins (world/parkLayout.ts draws and seats them with the parks'). */
+  pieces: ParkPiece[] }
 
 /** The most of a park it takes (m, along the street and in from it), and the least it needs. */
 const MAX_L = 150, MAX_D = 92, MIN_L = 80, MIN_D = 56;
-/** Perimeter railing, pen fences: thickness and height (m). */
-const RAIL = { t: 0.4, h: 2.4, color: '#2f3b2f' }, PEN = { t: 0.3, h: 1.4, color: '#6b5638' };
-/** The gate's width, the gap inside the railing, a pen's usual width and the walk between pens. */
-const GATE = 10, MARGIN = 2.5, PEN_W = 26, WALK = 2;
+/** Each barrier's thickness and height (m): what it collides as. */
+const SPEC: Record<Exclude<BarrierKind, 'pier'>, { t: number; h: number }> = {
+  rail: { t: 0.3, h: 2.4 }, fence: { t: 0.25, h: 2.1 }, front: { t: 0.45, h: 1.15 }, glass: { t: 0.45, h: 2.6 },
+};
+/** Inside the railing, the walk between pens, a pen's usual width, the promenade's band (paving
+ *  6 m, a planted verge either side), the entrance's half width, the keepers' yard's length. */
+const MARGIN = 2.5, WALK = 2, PEN_W = 26, PROM = 14, ENTRY = 11, KEEP = 18;
+/** Half the gateway (between the gate's pillars) and a pillar's size (art/zoo_buildings.py). */
+const GATE_HALF = 5.45, PILLAR = 1.1;
 
 const along = (lot: Lot) => rectW(lot.rect) >= rectH(lot.rect);
 
@@ -28,39 +51,62 @@ export function groundsFit(lot: Lot): boolean {
   return lot.use === 'park' && long - 8 >= MIN_L && short - 4 >= MIN_D;
 }
 
-/** Lays grounds out on a park lot, against its long side (the south or east one): their railing
- *  and pen fences go into `obstacles`. */
+/** The grounds' own frame: u along the street side, v in from it. */
+export interface Frame {
+  at(u0: number, u1: number, v0: number, v1: number): Rect;
+  pt(u: number, v: number): { x: number; y: number };
+  /** The world angle of a way in the frame (du, dv). */
+  ang(du: number, dv: number): number;
+}
+
+function frameOf(R: Rect, front: Dir, ou: number): Frame {
+  const S = front === Dir.S;
+  return {
+    at: (u0, u1, v0, v1) => S ? { x0: R.x0 + ou + u0, x1: R.x0 + ou + u1, y0: R.y1 - v1, y1: R.y1 - v0 }
+      : { x0: R.x1 - v1, x1: R.x1 - v0, y0: R.y0 + ou + u0, y1: R.y0 + ou + u1 },
+    pt: (u, v) => S ? { x: R.x0 + ou + u, y: R.y1 - v } : { x: R.x1 - v, y: R.y0 + ou + u },
+    ang: (du, dv) => (S ? Math.atan2(-dv, du) : Math.atan2(du, -dv)),
+  };
+}
+
+/** Lays grounds out on a park lot, against its long side (the south or east one): their barriers go
+ *  into `obstacles` (kind 'zoo': render/zooView.ts draws them). */
 export function layoutGrounds(lot: Lot, spec: ServiceSpec, place: number, obstacles: Obstacle[]): Grounds {
-  const R = lot.rect, ns = along(lot);
-  const front = ns ? Dir.S : Dir.E;
+  const R = lot.rect, ns = along(lot), front = ns ? Dir.S : Dir.E;
   const long = ns ? rectW(R) : rectH(R), short = ns ? rectH(R) : rectW(R);
   const L = Math.min(long - 8, MAX_L), D = Math.min(short - 4, MAX_D), ou = (long - L) / 2;
-  // Local frame: u along the street side, v in from it.
-  const at = (u0: number, u1: number, v0: number, v1: number): Rect => front === Dir.S
-    ? { x0: R.x0 + ou + u0, x1: R.x0 + ou + u1, y0: R.y1 - v1, y1: R.y1 - v0 }
-    : { x0: R.x1 - v1, x1: R.x1 - v0, y0: R.y0 + ou + u0, y1: R.y0 + ou + u1 };
-  const wall = (r: Rect, f: typeof RAIL, kind: Obstacle['kind'] = 'fence') => obstacles.push({ rect: r, h: f.h, color: f.color, kind });
-  const box = (u0: number, u1: number, v0: number, v1: number, f: typeof RAIL) => {
-    wall(at(u0, u1, v0, v0 + f.t), f); wall(at(u0, u1, v1 - f.t, v1), f);
-    wall(at(u0, u0 + f.t, v0, v1), f); wall(at(u1 - f.t, u1, v0, v1), f);
+  const f = frameOf(R, front, ou), mid = L / 2;
+  const barriers: Barrier[] = [];
+  /** A barrier along u (at v) or along v (at u), its public face toward (du, dv). */
+  const run = (u0: number, v0: number, u1: number, v1: number, kind: Exclude<BarrierKind, 'pier'>, du: number, dv: number) => {
+    const s = SPEC[kind], h = s.t / 2;
+    const rect = v0 === v1 ? f.at(Math.min(u0, u1), Math.max(u0, u1), v0 - h, v0 + h) : f.at(u0 - h, u0 + h, Math.min(v0, v1), Math.max(v0, v1));
+    obstacles.push({ rect, h: s.h, color: '#2f3b2f', kind: 'zoo' });
+    barriers.push({ a: f.pt(u0, v0), b: f.pt(u1, v1), kind, face: f.ang(du, dv) });
   };
-  // The railing, open at the gate, and the gateposts.
-  const g0 = L / 2 - GATE / 2, g1 = L / 2 + GATE / 2;
-  wall(at(0, g0, 0, RAIL.t), RAIL); wall(at(g1, L, 0, RAIL.t), RAIL);
-  wall(at(0, L, D - RAIL.t, D), RAIL);
-  wall(at(0, RAIL.t, 0, D), RAIL); wall(at(L - RAIL.t, L, 0, D), RAIL);
-  for (const u of [g0 - 1, g1]) wall(at(u, u + 1, 0, 1), { t: 1, h: 4, color: '#8a6a4a' }, 'wall');
+  const pier = (u: number, v: number) => barriers.push({ a: f.pt(u, v), b: f.pt(u, v), kind: 'pier', face: 0 });
 
-  // Two rows of pens, the promenade between them; the front row parts for the path from the gate.
-  const P = Math.min(28, (D - 2 * MARGIN - 12) / 2);
-  const rows: { u0: number; u1: number; v0: number; v1: number; back: boolean }[] = [
-    { u0: MARGIN, u1: L - MARGIN, v0: D - MARGIN - P, v1: D - MARGIN, back: true },
-    { u0: MARGIN, u1: g0 - 1, v0: MARGIN, v1: MARGIN + P, back: false },
-    { u0: g1 + 1, u1: L - MARGIN, v0: MARGIN, v1: MARGIN + P, back: false },
+  // The railing round it, open between the gate's pillars; piers at the corners.
+  const t = SPEC.rail.t / 2;
+  run(0, t, mid - GATE_HALF - PILLAR, t, 'rail', 0, -1); run(mid + GATE_HALF + PILLAR, t, L, t, 'rail', 0, -1);
+  run(0, D - t, L, D - t, 'rail', 0, 1);
+  run(t, 0, t, D, 'rail', -1, 0); run(L - t, 0, L - t, D, 'rail', 1, 0);
+  for (const [u, v] of [[0, 0], [L, 0], [0, D], [L, D]]) pier(Math.min(Math.max(u, 0.3), L - 0.3), Math.min(Math.max(v, 0.3), D - 0.3));
+  for (const s of [-1, 1]) {
+    const u0 = mid + s * GATE_HALF, u1 = mid + s * (GATE_HALF + PILLAR);
+    obstacles.push({ rect: f.at(Math.min(u0, u1), Math.max(u0, u1), -0.3, 0.8), h: 5, color: '#8a4a3a', kind: 'zoo' });
+  }
+
+  // Two rows of pens, the promenade between; the front row parts for the entrance, the back row
+  // leaves its far end to the keepers' yard.
+  const P = Math.min(38, (D - 2 * MARGIN - PROM) / 2), pv0 = MARGIN + P, pv1 = D - MARGIN - P;
+  const rows = [
+    { u0: MARGIN, u1: L - MARGIN - KEEP - WALK, v0: D - MARGIN - P, v1: D - MARGIN, back: true },
+    { u0: MARGIN, u1: mid - ENTRY, v0: MARGIN, v1: MARGIN + P, back: false },
+    { u0: mid + ENTRY, u1: L - MARGIN, v0: MARGIN, v1: MARGIN + P, back: false },
   ];
   const ex = spec.exhibits ?? [];
-  const pens: Pen[] = [];
-  // Pens of about PEN_W; more than there are exhibits, and the row with the narrowest pens gets fewer, wider ones.
+  // Pens of about PEN_W; no more than there are exhibits: the row with the narrowest pens gets fewer.
   const ks = rows.map((row) => Math.max(1, Math.round((row.u1 - row.u0) / PEN_W)));
   while (ks.reduce((a, k) => a + k, 0) > Math.max(ex.length, rows.length)) {
     let ri = -1;
@@ -70,20 +116,43 @@ export function layoutGrounds(lot: Lot, spec: ServiceSpec, place: number, obstac
     if (ri < 0) break;
     ks[ri]--;
   }
+  const pens: Pen[] = [], bays: Rect[] = [], penSpans: { u0: number; u1: number; v0: number; v1: number; back: boolean; e: (typeof ex)[number] }[] = [];
   for (const [ri, row] of rows.entries()) {
-    const span = row.u1 - row.u0;
-    const k = ks[ri], w = (span - WALK * (k - 1)) / k;
-    for (let n = 0; n < k && ex.length; n++) {
-      const u0 = row.u0 + n * (w + WALK), u1 = u0 + w;
-      const e = ex[pens.length % ex.length];
-      box(u0, u1, row.v0, row.v1, PEN);
-      // A pool across the back: the side away from the promenade.
-      const pd = P * 0.4, i = 1.2;
-      const pool = e.pool ? (row.back ? at(u0 + i, u1 - i, row.v1 - i - pd, row.v1 - i) : at(u0 + i, u1 - i, row.v0 + i, row.v0 + i + pd)) : undefined;
-      pens.push({ rect: at(u0 + PEN.t, u1 - PEN.t, row.v0 + PEN.t, row.v1 - PEN.t), ground: e.ground, animal: e.animal, count: e.count, ...(pool ? { pool } : {}) });
+    if (!ex.length) break;
+    const mine = Array.from({ length: ks[ri] }, (_, n) => ex[(pens.length + n) % ex.length]);
+    const total = mine.reduce((a, e) => a + (e.space ?? 1), 0), room = row.u1 - row.u0 - WALK * (mine.length - 1);
+    let u = row.u0;
+    for (const e of mine) {
+      const w = (room * (e.space ?? 1)) / total, u0 = u, u1 = u + w;
+      u = u1 + WALK;
+      // The public side faces the promenade: the back row's near side, the front row's far side.
+      const pub = row.back ? row.v0 : row.v1, rear = row.back ? row.v1 : row.v0, dv = row.back ? -1 : 1;
+      run(u0, pub, u1, pub, e.barrier === 'glass' ? 'glass' : 'front', 0, dv);
+      run(u0, rear, u1, rear, 'fence', 0, -dv);
+      run(u0, row.v0, u0, row.v1, 'fence', -1, 0); run(u1, row.v0, u1, row.v1, 'fence', 1, 0);
+      const i = 0.3, pd = P * 0.4;
+      const pool = e.pool ? f.at(u0 + 1.2, u1 - 1.2, row.back ? row.v1 - 1.2 - pd : row.v0 + 1.2, row.back ? row.v1 - 1.2 : row.v0 + 1.2 + pd) : undefined;
+      // Where they roam: clear of the barrier in front, the dressing round the back and sides.
+      const dressed = !e.pool && !!e.dressing?.length, side = dressed ? 3.2 : 1.5, back = dressed ? 7.5 : 1.5, fr = 2.2;
+      const rv0 = row.back ? row.v0 + fr : row.v0 + back, rv1 = row.back ? row.v1 - back : row.v1 - fr;
+      pens.push({ rect: f.at(u0 + i, u1 - i, row.v0 + i, row.v1 - i), ground: e.ground, animal: e.animal, count: e.count,
+        roam: f.at(u0 + side, u1 - side, Math.min(rv0, rv1 - 4), Math.max(rv1, rv0 + 4)), face: f.ang(0, dv), ...(pool ? { pool } : {}) });
+      // Its viewing bay: paving from the barrier out to the promenade.
+      const cu = (u0 + u1) / 2;
+      bays.push(row.back ? f.at(cu - 4.5, cu + 4.5, pv1 - 4, pub) : f.at(cu - 4.5, cu + 4.5, pub, pv0 + 4));
+      penSpans.push({ u0, u1, v0: row.v0, v1: row.v1, back: row.back, e });
     }
   }
-  const gate = at(L / 2, L / 2, 2, 2);
-  const paths = [at(g0, g1, 0, MARGIN + P), at(MARGIN, L - MARGIN, MARGIN + P, D - MARGIN - P)];
-  return { place, lot: lot.id, rect: at(0, L, 0, D), gate: { x: gate.x0, y: gate.y0 }, pens, paths };
+  // The keepers' yard: fenced off the promenade (its gate left open), the railing round the rest.
+  const k0 = L - MARGIN - KEEP, yv0 = D - MARGIN - P;
+  run(k0, yv0, k0 + KEEP / 2 - 2.5, yv0, 'fence', 0, -1); run(k0 + KEEP / 2 + 2.5, yv0, L - MARGIN, yv0, 'fence', 0, -1);
+  run(k0, yv0, k0, D - MARGIN, 'fence', -1, 0);
+
+  const paths = [f.at(mid - 5, mid + 5, 0, pv0 + 4), f.at(mid - ENTRY + 1, mid + ENTRY - 1, 0.6, 9), f.at(MARGIN, L - MARGIN, pv0 + 4, pv1 - 4),
+    f.at(k0 + KEEP / 2 - 2.5, k0 + KEEP / 2 + 2.5, pv1 - 4, yv0), ...bays];
+  const gate = f.pt(mid, 2);
+  const g: Grounds = { place, lot: lot.id, rect: f.at(0, L, 0, D), gate, pens, paths, barriers, props: [], signs: [], pieces: [],
+    yard: f.at(k0, L - MARGIN, yv0, D - MARGIN) };
+  dressGrounds(g, f, { L, D, mid, pv0, pv1, k0, yv0, entry: ENTRY, keep: KEEP, margin: MARGIN }, penSpans);
+  return g;
 }

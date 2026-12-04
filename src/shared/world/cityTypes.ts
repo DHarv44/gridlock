@@ -125,7 +125,9 @@ export interface Obstacle {
   h: number;
   color: string;
   // pump islands, sign poles: gas stations; rock: open country's buttes and outcrops, cliffs at the edge
-  kind: 'container' | 'fence' | 'wall' | 'crane' | 'pump' | 'pole' | 'rock';
+  // fountain: a park's basin (world/parkLayout.ts); zoo: a zoo's railings and pen barriers (world/grounds.ts),
+  // both drawn from Blender models by their own renderers (render/parkView.ts, zooView.ts)
+  kind: 'container' | 'fence' | 'wall' | 'crane' | 'pump' | 'pole' | 'rock' | 'fountain' | 'zoo';
   /** Turned to any angle: the exact box; `rect` bounds it. */
   obb?: Obb2;
 }

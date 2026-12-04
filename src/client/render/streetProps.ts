@@ -1,9 +1,8 @@
-// Street furniture that stays put: the live traffic-light heads (render/signalHeads.ts), benches,
-// bus shelters, the plaza fountain. Lamp posts, traffic-light posts, hydrants, bins and boxes can be
-// knocked over: render/breakables.ts.
+// Street furniture that stays put: the live traffic-light heads (render/signalHeads.ts), bus shelters, newspaper boxes (parks'
+// benches and fountains: render/parkView.ts). Lamp posts, traffic-light posts, hydrants, bins and boxes can be knocked over:
+// render/breakables.ts.
 import type * as THREE from 'three';
 import type { Rng } from '../../shared/rng';
-import { rectContains } from '../../shared/math';
 import type { City } from '../../shared/world/cityTypes';
 import { ZONES } from '../../shared/packs';
 import { groundAt } from '../../shared/world/terrain';
@@ -23,7 +22,7 @@ export class StreetProps {
     const box = new Batch(UNIT.box(), lambert());
     this.heads = new SignalHeads(scene, city);
     this.sidewalkClutter(box, rng);
-    this.parkFurniture(box, rng);
+    // Parks' and plazas' benches, lamps and fountains: render/parkView.ts.
     box.build(scene);
   }
 
@@ -80,26 +79,4 @@ export class StreetProps {
     void r;
   }
 
-  private parkFurniture(box: Batch, rng: Rng): void {
-    for (const lot of this.city.lots) {
-      if (lot.use !== 'park' && lot.use !== 'plaza') continue;
-      const r = lot.rect;
-      const cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;
-      const n = lot.use === 'park' ? 10 : 3;
-      for (let k = 0; k < n; k++) {
-        // Benches beside the paths.
-        const onX = rng.chance(0.5);
-        const t = rng.range(0.1, 0.9);
-        const x = onX ? r.x0 + (r.x1 - r.x0) * t : cx + (rng.chance(0.5) ? 3 : -3);
-        const y = onX ? cy + (rng.chance(0.5) ? 3 : -3) : r.y0 + (r.y1 - r.y0) * t;
-        // Not where the park's been fenced off for a zoo (world/grounds.ts).
-        if (this.city.grounds?.some((g) => rectContains(g.rect, x, y, 1.5))) continue;
-        box.add(x, 0, y, onX ? 1.8 : 0.5, 0.45, onX ? 0.5 : 1.8, '#6b4a30');
-      }
-      if (lot.use === 'plaza' && rng.chance(0.5)) {
-        box.add(cx, 0, cy, 5, 0.6, 5, '#b8b4aa');
-        box.add(cx, 0.6, cy, 4.2, 0.05, 4.2, '#4c7f9a');
-      }
-    }
-  }
 }

@@ -8,7 +8,7 @@ import { newDrive, routeTo } from '../ai/driving';
 import type { DriveState, Player, TaskName, Vehicle } from '../entities';
 import type { World } from '../world';
 import { laneSpawn } from './spawnPoints';
-import { graze, grazing } from './graze';
+import { graze, grazing, keepPenned } from './graze';
 import { bolting, isLame, updateSpook } from './spook';
 
 /** Tasks an AI rider gallops for. */
@@ -29,6 +29,7 @@ export function updateMounts(w: World, dt: number): void {
     // Livestock left to itself grazes (systems/graze.ts), unless it's rearing or bolting.
     if (grazing(v) && v.rearT <= 0 && !bolting(v)) graze(w, v, dt);
     updateSpook(w, v, dt); // rearing, bolting, limping (systems/spook.ts) override the above
+    keepPenned(w, v); // a zoo animal stays in its pen, whatever it's doing
     if (galloping(v.body, v.spec, v.ctl.sprint)) v.stamina = Math.max(0, v.stamina - dt);
     else v.stamina = Math.min(st.gallop, v.stamina + dt * (st.recover ?? RECOVER));
     if (v.stamina <= 0) v.blown = true;

@@ -27,7 +27,8 @@ export class LampLight {
   private lights: THREE.PointLight[] = [];
   private near: { i: number; d: number }[] = [];
 
-  constructor(scene: THREE.Scene, private lamps: { x: number; y: number; off?: boolean }[]) {
+  /** `h`: the head's height, when not a street lamp's (a park lamp's, render/parkView.ts). */
+  constructor(scene: THREE.Scene, private lamps: { x: number; y: number; off?: boolean; h?: number }[]) {
     for (let k = 0; k < LIGHTS; k++) {
       const light = new THREE.PointLight('#ffc98a', 0, REACH, 2);
       this.lights.push(light);
@@ -56,7 +57,7 @@ export class LampLight {
     for (let i = 0; i < this.lamps.length; i++) if (this.lamps[i].off) key += (i + 1) * 2654435761 % 1e9;
     if (key === this.shown) return;
     this.shown = key;
-    this.lamps.forEach((l, i) => this.pos.set([l.x, l.off ? -500 : HEAD_Y, l.y], i * 3));
+    this.lamps.forEach((l, i) => this.pos.set([l.x, l.off ? -500 : l.h ?? HEAD_Y, l.y], i * 3));
     this.halo.geometry.attributes.position.needsUpdate = true;
   }
 
@@ -81,7 +82,7 @@ export class LampLight {
       const n = near[k];
       if (!n) { light.intensity = 0; return; }
       const l = this.lamps[n.i];
-      light.position.set(l.x, HEAD_Y - 0.4, l.y);
+      light.position.set(l.x, (l.h ?? HEAD_Y) - 0.4, l.y);
       light.intensity = BRIGHT * night * Math.min(1, (edge - n.d) / HANDOVER);
     });
   }

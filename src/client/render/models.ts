@@ -13,6 +13,8 @@ import furnitureGlb from '../models/furniture.glb?url';
 import streetGlb from '../models/street.glb?url';
 import treesGlb from '../models/trees.glb?url';
 import docksGlb from '../models/docks.glb?url';
+import parkGlb from '../models/park.glb?url';
+import animalsGlb from '../models/animals.glb?url';
 
 /** One material's worth of a model: geometry in the model's own space (metres, x forward, y up). */
 export interface ModelPart { role: string; material: string; color: THREE.Color; geometry: THREE.BufferGeometry }
@@ -44,6 +46,9 @@ export const treeModels = (): Model[] => [...trees.values()];
 const docks = new Map<string, Model>();
 /** The docks' models (art/docks.py): the shipping container. */
 export const docksModel = (id: string): Model | undefined => docks.get(id);
+const park = new Map<string, Model>();
+/** Park furniture and the zoo's railings, buildings and dressing (art/park.py). */
+export const parkModel = (id: string): Model | undefined => park.get(id);
 
 /** Draco's decoder ships with three; Vite gives its two files hashed URLs, so look them up by name. */
 function draco(): DRACOLoader {
@@ -106,5 +111,8 @@ export async function loadModels(): Promise<void> {
     one(streetGlb, street),
     one(treesGlb, trees),
     one(docksGlb, docks),
+    one(parkGlb, park),
+    // The zoo's animals (art/animals.py) are vehicles too (packs: zooAnimals.ts): same map, own file.
+    one(animalsGlb, vehicles),
   ]);
 }

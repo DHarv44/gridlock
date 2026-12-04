@@ -8,6 +8,7 @@ import { WORLD } from './worldSpec';
 import { lotStalls } from './parkingLayout';
 import { landforms } from './landforms';
 import { layoutCampus } from './campus';
+import { parkClear } from './parkLayout';
 import type { RoadLayout } from './roadgen';
 
 export interface LotOutput {
@@ -349,8 +350,9 @@ export class LotBuilder {
     const cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;
     for (let k = 0; k < count; k++) {
       const x = this.rng.range(r.x0, r.x1), y = this.rng.range(r.y0, r.y1);
-      // Keep the park's cross paths and the lot middle clear.
+      // Keep the park's cross paths, their benches and the plaza clear (world/parkLayout.ts).
       if (lot.use === 'park' && (Math.abs(x - cx) < 4 || Math.abs(y - cy) < 4)) continue;
+      if (!parkClear(lot, x, y)) continue;
       if (this.wildClear.get(lot.id)?.some((c) => x > c.x0 - 2 && x < c.x1 + 2 && y > c.y0 - 2 && y < c.y1 + 2)) continue;
       const b = lot.building?.rect;
       if (b && x > b.x0 - 2.5 && x < b.x1 + 2.5 && y > b.y0 - 2.5 && y < b.y1 + 2.5) continue;

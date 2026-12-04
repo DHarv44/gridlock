@@ -81,6 +81,9 @@ export interface VehicleSpec {
    *  (rad/s) standing or walking and at a gallop; how fast it backs up. With `gaits` a vehicle
    *  moves as a mount, not a car. */
   gaits?: { walk: number; trot: number; canter: number; gallop: number; accel: number; slow: number; turnSlow: number; turnFast: number; back: number };
+  /** How far a stride carries it against a horse's (render/legs.ts; default 1): a penguin's short
+   *  steps (~0.3) swing its feet often, a giraffe's long ones (~1.6) slowly. */
+  stride?: number;
   /** A mount's wind: it can gallop for up to `gallop` seconds, then has to canter while it gets its
    *  wind back, `recover` seconds of gallop per second off it (default 0.5: half as fast as it
    *  spends it). */
@@ -556,8 +559,11 @@ export interface ServiceSpec {
   rounds?: { vehicle: string; count: number; crew: string[]; stops: number; dwell: number; parked?: number };
   /** Grounds laid out in the open (a zoo; world/grounds.ts): one fenced pen an exhibit, in order
    *  round the promenade, kept stocked with `count` of its `animal` (a vehicle id that `grazes`).
-   *  `ground`: the pen's floor; `pool`: a pool across its back. */
-  exhibits?: { animal: string; count: number; ground: string; pool?: boolean }[];
+   *  `ground`: the pen's floor; `pool`: a pool across its back. `space`: its share of its row's
+   *  length (default 1: an elephant's wider than a penguin's); `barrier`: what visitors look over,
+   *  a railing (default) or a glass screen (big cats, bears); `dressing`: art/park.py models stood
+   *  in the pen, in order at the back middle, the back corners, then along the sides. */
+  exhibits?: { animal: string; count: number; ground: string; pool?: boolean; space?: number; barrier?: 'rail' | 'glass'; dressing?: string[] }[];
 }
 
 /** A walk-in place's counter can be held up at gunpoint: what its till holds when full, and the

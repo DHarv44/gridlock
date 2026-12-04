@@ -5,6 +5,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 213, date: '2026-12-04', title: 'Parks and the zoo, rebuilt', items: [
+    'Parks have gravel cross paths and a paved round plaza with a two-tier stone fountain, its water spilling over the bowl. Cast-iron benches line the paths facing them, with lamp posts, litter bins and flower planters, and the trees keep off the paths.',
+    'Every park, plaza and zoo bench is a seat: walk up and press E to sit on it, as with a chair indoors. The fountains are solid now.',
+    'The zoo has a proper gate with its name over it and ticket booths either side, a long promenade with lamps, and a viewing bay at every exhibit with a bench, a bin and a sign saying who lives there.',
+    'Each pen is sized for its animal and dressed for it: shelters, rocks, logs, hay, troughs and acacias. You look in over a low stone wall and railing, or through glass at the lions and bears, with timber fences between the pens and a keepers\' yard round the back.',
+    'Lions, elephants, giraffes, zebras, rhinos, bears, penguins and camels are now properly modelled animals, with the right walk for each, from a penguin\'s waddle to a giraffe\'s long stride. They wander their pens, sometimes come up to the front to look at you, and stay inside even when they bolt.',
+  ] },
   { id: 212, date: '2026-12-04', title: 'Hotbar and car trunks', items: [
     'A hotbar along the foot of the screen shows your five weapon slots (1 to 5): each gun\'s picture and rounds, the one in your hands lit. Click a slot to take it up, as its number key does.',
     'A car\'s trunk is now storage. Stand at the back of a parked car with the inventory open and its trunk is beside your gear: move things in and out as at a stash. Bigger cars have bigger trunks.',

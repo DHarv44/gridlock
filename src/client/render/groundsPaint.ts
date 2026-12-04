@@ -1,19 +1,22 @@
-// A zoo's grounds on the ground canvas (world/grounds.ts; groundPaint.ts calls this): the paved
-// promenade and the path in from the gate, each pen's own floor with a little texture, and a pool
-// where an exhibit has one.
+// A zoo's grounds on the ground canvas (world/grounds.ts; groundPaint.ts calls this): lawn between
+// everything, a planted bed along the outside of each pen's viewing barrier, the paving (entrance
+// plaza and path, promenade, viewing bays), the keepers' concrete yard, each pen's own floor with a
+// little texture, and a pool where an exhibit has one.
 import { Rng } from '../../shared/rng';
 import type { City } from '../../shared/world/cityTypes';
 
 type R = { x0: number; y0: number; x1: number; y1: number };
-const PAVING = '#c2b69a', POOL = '#3f8fb0', POOL_EDGE = '#d9d4c4';
+const PAVING = '#c2b69a', POOL = '#3f8fb0', POOL_EDGE = '#d9d4c4', BED = '#4a3a2a', YARD = '#9a978e';
+const FLOWERS = ['#c23b3b', '#e8c040', '#efece4', '#8a55a8', '#3f6b2e', '#355f28'];
 
 /** Flecks of a darker and lighter shade over a floor: dry tufts on sand, stones on rock. */
-function speckle(ctx: CanvasRenderingContext2D, r: R, seed: number): void {
+function speckle(ctx: CanvasRenderingContext2D, r: R, seed: number, colours?: string[], per = 4): void {
   const rng = new Rng(seed);
-  const n = Math.min(600, Math.floor(((r.x1 - r.x0) * (r.y1 - r.y0)) / 4));
+  const n = Math.min(900, Math.floor(((r.x1 - r.x0) * (r.y1 - r.y0)) / per));
   for (let k = 0; k < n; k++) {
-    ctx.fillStyle = rng.chance(0.5) ? 'rgba(0,0,0,0.12)' : 'rgba(255,250,230,0.12)';
-    const s = rng.range(0.3, 1.2);
+    ctx.fillStyle = colours ? rng.pick(colours) : rng.chance(0.5) ? 'rgba(0,0,0,0.12)' : 'rgba(255,250,230,0.12)';
+    // Flowers are small; tufts and stones bigger.
+    const s = colours ? rng.range(0.12, 0.3) : rng.range(0.3, 1.2);
     ctx.fillRect(rng.range(r.x0, r.x1 - s), rng.range(r.y0, r.y1 - s), s, s);
   }
 }
@@ -25,6 +28,16 @@ export function paintGrounds(ctx: CanvasRenderingContext2D, city: City, inView: 
     if (!inView(z.x0, z.y0, z.x1, z.y1)) continue;
     // The park's lawn stays between the pens; its own cross paths and fountain don't run through.
     fill(z, '#5c8a43');
+    g.pens.forEach((pen, k) => {
+      // The bed along the outside of its viewing barrier.
+      const r = pen.rect, fx = Math.round(Math.cos(pen.face)), fy = Math.round(Math.sin(pen.face)), d = 1.6;
+      const bed = fx > 0 ? { x0: r.x1, x1: r.x1 + d, y0: r.y0, y1: r.y1 } : fx < 0 ? { x0: r.x0 - d, x1: r.x0, y0: r.y0, y1: r.y1 }
+        : fy > 0 ? { x0: r.x0, x1: r.x1, y0: r.y1, y1: r.y1 + d } : { x0: r.x0, x1: r.x1, y0: r.y0 - d, y1: r.y0 };
+      fill(bed, BED);
+      speckle(ctx, bed, g.place * 613 + k * 29, FLOWERS, 0.06);
+    });
+    fill(g.yard, YARD);
+    speckle(ctx, g.yard, g.place * 389 + 1);
     for (const p of g.paths) fill(p, PAVING);
     g.pens.forEach((pen, k) => {
       fill(pen.rect, pen.ground);

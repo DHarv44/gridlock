@@ -6,6 +6,7 @@ import { SERVICES } from '../../shared/packs';
 import { Rng } from '../../shared/rng';
 import { type Lot, SIDEWALK_W } from '../../shared/world/cityTypes';
 import { frontPath } from '../../shared/world/frontDoor';
+import { PATH_HALF, parkPlan } from '../../shared/world/parkLayout';
 import { paintFleet } from './fleetPaint';
 import { WORLD } from '../../shared/world/worldSpec';
 import { behind, COPING, type R, yardBack, yardDrive, yardHedges } from './yardLayout';
@@ -26,17 +27,23 @@ export function paintLot(ctx: CanvasRenderingContext2D, lot: Lot, ground: string
   if (lot.use === 'park' || (lot.use === 'yard' && WORLD.modern)) { fill(lot.use === 'park' ? '#5c8a43' : '#6a9150'); grass(ctx, r, lot.id * 31 + 7); }
   switch (lot.use) {
     case 'park': {
+      // The cross paths and the round plaza (world/parkLayout.ts; render/parkView.ts stands the
+      // fountain, benches and lamps on them): a raked-gravel path, a kerb of setts round the plaza.
       const cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;
+      const plaza = parkPlan(lot)?.plaza, pr = plaza?.r ?? Math.min(w, h) * 0.12;
+      const disc = (rad: number, c: string) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.fill(); };
+      ctx.fillStyle = '#8d8a80';
+      ctx.fillRect(cx - PATH_HALF - 0.25, r.y0, PATH_HALF * 2 + 0.5, h);
+      ctx.fillRect(r.x0, cy - PATH_HALF - 0.25, w, PATH_HALF * 2 + 0.5);
+      disc(pr + 0.3, '#8d8a80');
       ctx.fillStyle = '#b9ad8f';
-      ctx.fillRect(cx - 2, r.y0, 4, h);
-      ctx.fillRect(r.x0, cy - 2, w, 4);
-      ctx.beginPath();
-      ctx.arc(cx, cy, Math.min(w, h) * 0.12, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#4c7f9a';
-      ctx.beginPath();
-      ctx.arc(cx, cy, Math.min(w, h) * 0.07, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.fillRect(cx - PATH_HALF, r.y0, PATH_HALF * 2, h);
+      ctx.fillRect(r.x0, cy - PATH_HALF, w, PATH_HALF * 2);
+      disc(pr, '#c4b89b');
+      // Paving rings round the fountain.
+      ctx.strokeStyle = 'rgba(90,80,60,0.25)';
+      ctx.lineWidth = 0.08;
+      for (let k = 1; k < pr / 1.2; k++) { ctx.beginPath(); ctx.arc(cx, cy, k * 1.2, 0, Math.PI * 2); ctx.stroke(); }
       break;
     }
     case 'yard': if (WORLD.modern) { paintDriveway(ctx, lot); backyard(ctx, lot); } else homestead(ctx, lot, ground); break;

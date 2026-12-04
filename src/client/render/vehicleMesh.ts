@@ -215,6 +215,10 @@ function buildParts(spec: VehicleSpec, model: Part[], body: string, wrecked: boo
 
 // Paint reflects the scene environment (set up in Stage); glass and chrome are mirror-like.
 const bodyMat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.35, roughness: 0.38 });
+/** Animals (`material: 'flesh'`): coat and hide are matte and lit like the world's other props
+ *  (Lambert, no environment reflection, which washed a grey elephant out white), so their colours
+ *  show as authored. */
+const hideMat = new THREE.MeshLambertMaterial({ vertexColors: true });
 export const shinyMat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.9, roughness: 0.08 });
 /** Lamp lenses: plain glass by day and on parked cars, glowing when the lights are on. */
 export const lampMats = {
@@ -302,7 +306,8 @@ export function makeVehicle(type: number, colorIdx: number, wrecked: boolean): V
   const spec = VEHICLES[type];
   const b = build(type, colorIdx, wrecked);
   const root = new THREE.Group();
-  const body = new THREE.Mesh(b.body, bodyMat);
+  const skin = spec.material === 'flesh' ? hideMat : bodyMat;
+  const body = new THREE.Mesh(b.body, skin);
   body.castShadow = true;
   body.receiveShadow = true;
   root.add(body);
@@ -344,7 +349,7 @@ export function makeVehicle(type: number, colorIdx: number, wrecked: boolean): V
   }
   for (const a of b.animated) {
     if (isCabinTag(a.tag)) { addCabinPart(view, a.tag, a.geo, a.offset, animMat, a.axis); continue; }
-    const m = new THREE.Mesh(a.geo, a.tag === 'siren' ? sirenMats.redDim : a.tag?.startsWith('leg_') ? bodyMat : animMat);
+    const m = new THREE.Mesh(a.geo, a.tag === 'siren' ? sirenMats.redDim : a.tag?.startsWith('leg_') ? skin : animMat);
     m.castShadow = true;
     if (a.tag?.startsWith('leg_')) {
       // A mount's leg on its pivot (render/legs.ts swings it by gait).

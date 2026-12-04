@@ -42,14 +42,14 @@ export const SERVICES: ServiceSpec[] = [
   // (zooAnimals.ts). Placed last, so nothing else in town moves.
   { id: 'zoo', outing: 'leisure', name: 'Bayhaven Zoo', verb: 'zoo', zones: ['park'], count: 1, sign: '#9ccf4a', signText: 'ZOO', late: true,
     exhibits: [
-      { animal: 'elephant', count: 2, ground: '#b49a72' },
-      { animal: 'giraffe', count: 2, ground: '#7f9a4a' },
-      { animal: 'lion', count: 2, ground: '#8f8a58' },
-      { animal: 'zebra', count: 3, ground: '#c9b07a' },
-      { animal: 'rhino', count: 1, ground: '#8a7356' },
-      { animal: 'penguin', count: 6, ground: '#d8dcd8', pool: true },
-      { animal: 'bear', count: 2, ground: '#7d7a72' },
-      { animal: 'camel', count: 3, ground: '#c9bc9a' },
+      { animal: 'elephant', count: 2, ground: '#b49a72', space: 1.45, dressing: ['shelter', 'rocks', 'trough', 'hay', 'log'] },
+      { animal: 'giraffe', count: 2, ground: '#9aa05a', space: 1.25, dressing: ['shelter', 'acacia', 'acacia', 'hay', 'trough'] },
+      { animal: 'lion', count: 2, ground: '#a39a62', barrier: 'glass', dressing: ['rocks', 'acacia', 'log', 'trough'] },
+      { animal: 'zebra', count: 3, ground: '#c9b07a', space: 1.1, dressing: ['shelter', 'acacia', 'trough', 'hay'] },
+      { animal: 'rhino', count: 1, ground: '#8a7356', space: 1.1, dressing: ['shelter', 'rocks', 'trough', 'log'] },
+      { animal: 'penguin', count: 6, ground: '#d8dcd8', pool: true, space: 0.7, barrier: 'glass', dressing: ['', 'rocks', 'rocks'] },
+      { animal: 'bear', count: 2, ground: '#7d7a72', space: 0.95, barrier: 'glass', dressing: ['rocks', 'log', 'log', 'trough'] },
+      { animal: 'camel', count: 3, ground: '#c9bc9a', dressing: ['shelter', 'hay', 'trough', 'rocks'] },
     ] },
 ];
 

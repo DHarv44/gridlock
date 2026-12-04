@@ -35,7 +35,8 @@ export function animateLegs(v: VehicleView, spec: VehicleSpec, x: number, y: num
   const p = pattern(spec, s.speed);
   // Standing: the legs settle back to straight.
   s.swing += ((p ? p.swing : 0) - s.swing) * Math.min(1, dt * 5);
-  if (p) s.phase = (s.phase + (s.speed / p.stride) * dt) % 1;
+  // Strides are a horse's; spec.stride scales them to the animal's own (a penguin's, a giraffe's).
+  if (p) s.phase = (s.phase + (s.speed / (p.stride * (spec.stride ?? 1))) * dt) % 1;
   for (const m of v.legs) {
     const off = p ? p.offset[m.userData.leg as Leg] ?? 0 : 0;
     // Lame: it favours the near foreleg, barely swinging it.

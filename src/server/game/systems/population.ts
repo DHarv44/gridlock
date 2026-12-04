@@ -132,10 +132,10 @@ export class Population {
         }
       }
     }
-    // A zoo's pens, each kept stocked with its animals (world/grounds.ts), spread down the pen;
-    // they may wander anywhere in it.
+    // A zoo's pens, each kept stocked with its animals (world/grounds.ts), spread down the ground
+    // they roam (clear of the shelter and rocks round the back).
     for (const g of w.city.grounds ?? []) for (const pen of g.pens) {
-      const r = pen.rect, wide = r.x1 - r.x0 >= r.y1 - r.y0, cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;
+      const r = pen.roam, wide = r.x1 - r.x0 >= r.y1 - r.y0, cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;
       const leash = Math.hypot(r.x1 - r.x0, r.y1 - r.y0) + 1;
       for (let n = 0; n < pen.count; n++) {
         const off = (n - (pen.count - 1) / 2) * 6, side = n % 2 ? 3 : -3;

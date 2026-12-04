@@ -1,0 +1,62 @@
+"""Bayhaven Zoo's animals (packs: src/universes/bayhaven/zooAnimals.ts), built to their pack sizes
+(specs/game.json) from their styles in specs/animals.json: the quadrupeds are Beasts (beast.py, the
+lofted horse body in an authored coat) with their own parts (animal_parts.py, stripes.py); the
+penguin is penguin.py. Colours are authored (materials.py, role `fixed`): the game draws them as
+they are. Legs are anim leg_fl / leg_fr / leg_rl / leg_rr pivoting at shoulder and hip; the
+penguin's two feet are leg_fl / leg_fr.
+
+Every model ends centred on its length (x forward = the head end, z up, on the ground at z 0).
+`build.py --set animals` → src/client/models/animals.glb.
+"""
+import json
+import os
+
+from mathutils import Matrix
+
+import animal_parts
+import beast
+import penguin
+import stripes
+
+ART = os.path.dirname(os.path.abspath(__file__))
+MODELS = ["lion", "elephant", "giraffe", "zebra", "rhino", "bear", "penguin", "camel"]
+
+
+def _load(name):
+    with open(os.path.join(ART, "specs", name + ".json")) as f:
+        return json.load(f)
+
+
+def _centre(objs, dims, mid):
+    """Shift the model so its length is centred on the origin; report its size against the pack's."""
+    xs, ys, zs = [], [], []
+    for o in objs:
+        for v in o.data.vertices:
+            xs.append(v.co.x)
+            ys.append(v.co.y)
+            zs.append(v.co.z)
+    cx = (min(xs) + max(xs)) / 2
+    for o in objs:
+        o.data.transform(Matrix.Translation((-cx, 0, 0)))
+        if o.get("pivot"):
+            p = list(o["pivot"])
+            o["pivot"] = (p[0] - cx, p[1], p[2])
+    print("  %-9s size %.2f x %.2f x %.2f  (pack %.2f x %.2f x %.2f)" % (
+        mid, max(xs) - min(xs), max(ys) - min(ys), max(zs) - min(zs), dims["length"], dims["width"], dims["height"]))
+
+
+def build(mid, col):
+    st = _load("animals")[mid]
+    dims = _load("game")["vehicles"][mid]
+    if mid == "penguin":
+        out = penguin.build(st, dims, col)
+    else:
+        b = beast.Beast(st, dims, col)
+        b.build()
+        if mid == "zebra":
+            stripes.zebra(b, st["extra"])
+        elif mid in animal_parts.BUILD:
+            animal_parts.BUILD[mid](b, st.get("extra", {}))
+        out = b.out
+    _centre(out, dims, mid)
+    return out

@@ -32,8 +32,8 @@ import bpy  # noqa: E402
 
 import kit  # noqa: E402
 
-GRID = {"vehicles": 14.0, "weapons": 1.6, "furniture": 4.5, "street": 4.0, "trees": 5.0, "docks": 8.0}
-COLS = {"vehicles": 6, "weapons": 5, "furniture": 5, "street": 5, "trees": 5, "docks": 4}
+GRID = {"vehicles": 14.0, "weapons": 1.6, "furniture": 4.5, "street": 4.0, "trees": 5.0, "docks": 8.0, "park": 14.0, "animals": 6.0}
+COLS = {"vehicles": 6, "weapons": 5, "furniture": 5, "street": 5, "trees": 5, "docks": 4, "park": 6, "animals": 4}
 # The universe being built (--universe); Bayhaven, the default, keeps the top-level specs and output.
 UNIVERSE = "bayhaven"
 
@@ -125,8 +125,8 @@ def assemble(set_name, mid, objs, slot):
     # in a block of its own behind the vehicles.
     x0 = 0.0 if set_name in ("vehicles", "furniture") else -12.0 - cols * GRID[set_name]
     # Street furniture in a row of its own behind the furniture.
-    y0 = {"furniture": 20.0, "street": 40.0, "trees": 50.0, "docks": 62.0}.get(set_name, 0.0)
-    if set_name in ("street", "trees", "docks"):
+    y0 = {"furniture": 20.0, "street": 40.0, "trees": 50.0, "docks": 62.0, "park": 100.0, "animals": 80.0}.get(set_name, 0.0)
+    if set_name in ("street", "trees", "docks", "park", "animals"):
         x0 = 0.0
     root.location = (x0 + (slot % cols) * GRID[set_name], y0 - (slot // cols) * GRID[set_name] * (0.55 if set_name == "vehicles" else 0.5), 0)
     return root, kit.tris(parts)
@@ -216,6 +216,18 @@ def build_docks(only):
     build_kit("docks", docks)(only)
 
 
+def build_park(only):
+    """Park furniture and the zoo's railings, buildings and dressing (park.py, zoo_pieces.py, zoo_buildings.py)."""
+    import park
+    build_kit("park", park)(only)
+
+
+def build_animals(only):
+    """The zoo's animals (animals.py): lofted creatures, legs as moving parts."""
+    import animals
+    build_kit("animals", animals)(only)
+
+
 def export(set_name):
     path = out_path(set_name)
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -270,7 +282,8 @@ def main(argv):
                         bpy.data.objects.remove(o, do_unlink=True)
                     bpy.data.collections.remove(c)
     for s in sets:
-        {"vehicles": build_vehicles, "weapons": build_weapons, "furniture": build_furniture, "street": build_street, "trees": build_trees, "docks": build_docks}[s](only)
+        {"vehicles": build_vehicles, "weapons": build_weapons, "furniture": build_furniture, "street": build_street, "trees": build_trees, "docks": build_docks, "park": build_park,
+         "animals": build_animals}[s](only)
         if "--export" in argv:
             export(s)
 

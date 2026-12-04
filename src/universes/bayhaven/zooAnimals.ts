@@ -1,8 +1,10 @@
 // Bayhaven Zoo's animals (places.ts `exhibits`; world/grounds.ts lays out their pens). On the
 // engine's mounts: `legs`, `flesh` (they bleed and lie down), nobody rides them, and they graze,
-// ambling about their pen (server systems/graze.ts) until gunfire sends them bolting. Box models
-// in fractions of each one's size (x along, + the head end; y across; z up), legs tagged so the
-// gait swings them; legs take the hide's colour (`body`, the palette index in `colors`).
+// ambling about their pen (server systems/graze.ts) until gunfire sends them bolting. They're drawn
+// from Blender models (art/animals.py → client/models/animals.glb, coats coloured in Blender); the
+// box models here, in fractions of each one's size (x along, + the head end; y across; z up), stand
+// in until it loads; legs tagged so the gait swings them, taking the hide's colour (`body`, the
+// palette index in `colors`). `stride` scales the horse-tuned strides to each animal's own.
 import type { Paint, Part, VehicleSpec } from '../../shared/packs/types';
 
 const b = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, paint: Paint, tag?: Part['tag']): Part =>
@@ -97,12 +99,12 @@ const camel = (): Part[] => [
 ];
 
 export const ZOO_ANIMALS: VehicleSpec[] = [
-  { ...animal, id: 'lion', name: 'Lion', length: 2.4, width: 0.8, height: 1.15, mass: 190, hp: 150, ...nerve(0.7), ...G(1.2, 3, 7, 16, 6, 2.8, 1.4), colors: [10], model: lion() },
-  { ...animal, id: 'elephant', name: 'Elephant', length: 4.6, width: 2.6, height: 3.2, mass: 5000, hp: 900, ...nerve(0.5), ...G(1.4, 2.5, 4, 6.5, 1.5, 1.0, 0.6), colors: [3], model: elephant() },
-  { ...animal, id: 'giraffe', name: 'Giraffe', length: 4.0, width: 1.0, height: 5.2, mass: 1100, hp: 400, ...nerve(0.3), ...G(1.3, 3, 6, 13, 3, 1.4, 0.8), colors: [10], model: giraffe() },
-  { ...animal, id: 'zebra', name: 'Zebra', length: 2.4, width: 0.75, height: 1.45, mass: 350, hp: 160, ...nerve(0.25), ...G(1.6, 3.8, 6.5, 15, 5, 3.0, 1.5), colors: [0], model: zebra() },
-  { ...animal, id: 'rhino', name: 'Rhinoceros', length: 3.6, width: 1.3, height: 1.75, mass: 2300, hp: 800, ...nerve(0.6), ...G(1.2, 3, 6, 12, 3.5, 1.6, 0.8), colors: [3], model: rhino() },
-  { ...animal, id: 'bear', name: 'Grizzly Bear', length: 2.2, width: 0.95, height: 1.2, mass: 300, hp: 220, ...nerve(0.7), ...G(1.1, 2.5, 5, 13, 4, 2.4, 1.2), colors: [13], model: bear() },
-  { ...animal, id: 'penguin', name: 'Penguin', length: 0.5, width: 0.45, height: 0.75, mass: 30, hp: 25, ...nerve(0.4), ...G(0.4, 0.8, 1.2, 1.8, 1.5, 2.5, 2.0), colors: [1], model: penguin() },
-  { ...animal, id: 'camel', name: 'Camel', length: 3.0, width: 0.9, height: 2.1, mass: 500, hp: 260, ...nerve(0.4), ...G(1.4, 3.5, 7, 12, 3, 1.8, 1.0), colors: [14], model: camel() },
+  { ...animal, id: 'lion', name: 'Lion', length: 2.4, width: 0.8, height: 1.15, mass: 190, hp: 150, ...nerve(0.7), ...G(1.2, 3, 7, 16, 6, 2.8, 1.4), colors: [10], stride: 0.85, model: lion() },
+  { ...animal, id: 'elephant', name: 'Elephant', length: 4.6, width: 2.6, height: 3.2, mass: 5000, hp: 900, ...nerve(0.5), ...G(1.4, 2.5, 4, 6.5, 1.5, 1.0, 0.6), colors: [3], stride: 1.2, model: elephant() },
+  { ...animal, id: 'giraffe', name: 'Giraffe', length: 4.0, width: 1.0, height: 5.2, mass: 1100, hp: 400, ...nerve(0.3), ...G(1.3, 3, 6, 13, 3, 1.4, 0.8), colors: [10], stride: 1.6, model: giraffe() },
+  { ...animal, id: 'zebra', name: 'Zebra', length: 2.4, width: 0.75, height: 1.45, mass: 350, hp: 160, ...nerve(0.25), ...G(1.6, 3.8, 6.5, 15, 5, 3.0, 1.5), colors: [0], stride: 0.95, model: zebra() },
+  { ...animal, id: 'rhino', name: 'Rhinoceros', length: 3.6, width: 1.3, height: 1.75, mass: 2300, hp: 800, ...nerve(0.6), ...G(1.2, 3, 6, 12, 3.5, 1.6, 0.8), colors: [3], stride: 1.0, model: rhino() },
+  { ...animal, id: 'bear', name: 'Grizzly Bear', length: 2.2, width: 0.95, height: 1.2, mass: 300, hp: 220, ...nerve(0.7), ...G(1.1, 2.5, 5, 13, 4, 2.4, 1.2), colors: [13], stride: 0.8, model: bear() },
+  { ...animal, id: 'penguin', name: 'Penguin', length: 0.5, width: 0.45, height: 0.75, mass: 30, hp: 25, ...nerve(0.4), ...G(0.4, 0.8, 1.2, 1.8, 1.5, 2.5, 2.0), colors: [1], stride: 0.3, model: penguin() },
+  { ...animal, id: 'camel', name: 'Camel', length: 3.0, width: 0.9, height: 2.1, mass: 500, hp: 260, ...nerve(0.4), ...G(1.4, 3.5, 7, 12, 3, 1.8, 1.0), colors: [14], stride: 1.3, model: camel() },
 ];
