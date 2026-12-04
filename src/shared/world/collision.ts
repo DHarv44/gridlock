@@ -1,6 +1,7 @@
 // Static collision world: axis-aligned boxes (buildings, containers, fences) and tree trunks,
 // bucketed in a uniform grid. Used by server physics and client-side prediction alike.
 import { dockRect, moorings } from './moorings';
+import { harbourDecks } from './harbour';
 import { waterfront, waterfrontRails, RAIL_HEIGHT } from './waterfront';
 import { rectContains } from '../math';
 import type { City } from './cityTypes';
@@ -60,7 +61,8 @@ export class StaticWorld {
   constructor(city: City) {
     this.terrain = city.terrain;
     this.shore = waterfront(city);
-    this.docks = moorings(city).map(dockRect);
+    // The landings, and a harbour's decks (world/harbour.ts): dry, no water for a boat.
+    this.docks = [...moorings(city).filter((m) => !m.berth).map(dockRect), ...harbourDecks(city)];
     for (const rail of waterfrontRails(city, this.shore, this.docks)) this.addBox({ ...rail, h: RAIL_HEIGHT });
     // The road bridges' parapets, either side of the deck (drawn in render/water.ts); a hand-made
     // map's are its own obstacles (world/authored.ts).

@@ -88,7 +88,7 @@ export function dressRoom(i: Interior, add: Add): { r: Rect; h: number }[] {
   // Keep clear: furniture, the door, wherever someone stands, the vault, the stairs and lift.
   const keep: Rect[] = i.props.map((q) => grow(q.rect, 0.75));
   keep.push(around(i.place.x, i.place.y, 2.4));
-  for (const s of [i.counter, i.clerk, i.desk, i.lift, ...i.guards.map((g) => g.spot), ...(i.wings ?? [])]) if (s) keep.push(around(s.x, s.y, 0.9));
+  for (const s of [i.counter, i.clerk, i.desk, i.bench, i.lift, ...i.guards.map((g) => g.spot), ...(i.wings ?? [])]) if (s) keep.push(around(s.x, s.y, 0.9));
   if (i.vault) keep.push(grow(i.vault.room, 0.3));
   if (i.stairs) keep.push(grow(i.stairs.rect, 0.6));
   for (const z of i.zones ?? []) keep.push(z.rect); // a kitchen or a ward is dressed by its layout

@@ -412,8 +412,11 @@ export interface ZoneSpec {
   lot: { min: number; max: number; setback: [number, number]; height: [number, number]; coverage: number; width?: [number, number] };
   /** `wild`: open country (no sidewalks; roads only along arterial lines, as trails; `wild` says
    *  what the ground holds). */
-  layout: 'buildings' | 'houses' | 'park' | 'docks' | 'compound' | 'wild';
+  layout: 'buildings' | 'houses' | 'park' | 'docks' | 'compound' | 'wild' | 'harbour';
   wild?: WildSpec;
+  /** A harbour's premises (layout 'harbour', world/harbourLots.ts), laid out in this order along its
+   *  quay row and the row behind. */
+  premises?: PremisesSpec[];
   wall: string[];               // building wall colours
   roof: string[];
   trees: number;                // trees per 1000 m2 of open ground
@@ -448,6 +451,27 @@ export interface ZoneSpec {
   beach?: boolean;
 }
 
+/** One of a harbour's premises (a fish market, a cannery, a net loft...): the lot laid out for it
+ *  and the building on it. `form` is how it's built and dressed: `hall` a market hall open to the
+ *  quay, `shed` a big working shed, `shop` a shopfront, `office` a small two-storey office, `loft` a
+ *  tall narrow timber loft, `shack` a hut with a serving hatch and tables out front. A property
+ *  (PropertySpec.premises) may take the lot and do business in it. */
+export interface PremisesSpec {
+  id: string;
+  name: string;
+  /** The board over its front (none: unsigned). */
+  sign?: string;
+  form: 'hall' | 'shed' | 'shop' | 'office' | 'loft' | 'shack';
+  row: 'quay' | 'back';
+  /** Its frontage and height ranges (m); how many in the town. */
+  frontage: [number, number];
+  h: [number, number];
+  count: number;
+  /** Its own wall and roof colours (default: the zone's). */
+  wall?: string[];
+  roof?: string[];
+}
+
 /** A zone's ambience: background recordings (client sfx names) and how loud each is, 0..1, by day
  *  and by night (`night` absent: the day's all night too). Keep them few and low. */
 export interface ZoneAmbience { day: Record<string, number>; night?: Record<string, number> }
@@ -468,7 +492,7 @@ export interface DistrictSpec {
 }
 
 export type ServiceVerb = 'gunshop' | 'dealer' | 'respray' | 'mechanic' | 'chopshop' | 'hospital' | 'police'
-  | 'fire' | 'military' | 'helipad' | 'bank' | 'gas' | 'casino' | 'depot' | 'pawnshop' | 'zoo';
+  | 'fire' | 'military' | 'helipad' | 'bank' | 'gas' | 'casino' | 'depot' | 'pawnshop' | 'zoo' | 'jail';
 
 /** A game a table runs (shared/games): poker (hold'em, five-card draw and stud) against other
  *  players, or a house game against the bank. */
@@ -584,6 +608,9 @@ export interface ServiceSpec {
   exhibits?: { animal: string; count: number; ground: string; pool?: boolean; space?: number; barrier?: 'rail' | 'glass'; dressing?: string[] }[];
   /** Grounds a player can buy and run (docs/ZOO.md): what it's made of (packs/zooTypes.ts). */
   zoo?: import('./zooTypes').ZooSpec;
+  /** It keeps prisoners: Jail Time sentences are served in its interior's `cells` (shared/hardcore.ts),
+   *  in this uniform (look parts by name, colours as hex: the nearest of the palette's is worn). */
+  jail?: { uniform: Partial<Record<import('./characters').LookKey, string>> };
 }
 
 /** A walk-in place's counter can be held up at gunpoint: what its till holds when full, and the
@@ -604,7 +631,7 @@ export type InteriorLayout = 'shop' | 'diner' | 'club' | 'saloon' | 'barroom' | 
 
 /** Furniture a hand-made plan can place. `stage` and `seat` are walked over (drawn, not solid). */
 export type PlanPropKind = 'counter' | 'shelf' | 'table' | 'booth' | 'bar' | 'rack' | 'desk' | 'stool' | 'dance' | 'bench' | 'bars' | 'slots'
-  | 'stage' | 'pole' | 'seat' | 'couch';
+  | 'stage' | 'pole' | 'seat' | 'couch' | 'bed';
 /** How someone placed at a spot passes the time there: dancing on the spot, dancing on a pole half
  *  a metre behind the spot (placed facing away from it), or sitting. */
 export type PostPose = 'dance' | 'pole' | 'sit' | 'lap';
@@ -630,6 +657,9 @@ export interface InteriorPlan {
   wings?: { at: [number, number]; look: [number, number] }[];
   /** A strongroom: its door (a gate that explosions open), the room behind it, where the cash lies. */
   vault?: { door: [number, number, number, number]; room: [number, number, number, number]; cash: [number, number][] };
+  /** Locked cells (closed all round: walls and `bars`): where a place that keeps prisoners (a
+   *  service with `jail`) puts a player serving a sentence (server/fate.ts). */
+  cells?: [number, number, number, number][];
 }
 
 export type Outing = 'errand' | 'leisure';
@@ -642,6 +672,9 @@ export interface PropertySpec {
   name: string;
   kind: 'home' | 'business';
   zones: string[];
+  /** It only takes a harbour lot laid out as these premises (ZoneSpec.premises id), and no lot
+   *  laid out as any is taken by anything else. */
+  premises?: string;
   count: number;
   price: number;
   income: number;               // dollars per game hour (businesses)

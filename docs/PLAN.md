@@ -313,8 +313,9 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 - **Weather.** Weather and weather events (rain, storms, fog...), with lighting to match.
 - **Indoor and upstairs missions (in progress).** Jobs that send you into buildings and up the
   stairs: a hit on someone on an upper floor, a meeting, a pickup. Done: the upstairs hit (House
-  Call: a lobby lookout who radios up, guards, a mark who runs for the street). Still to come: a
-  back way in over the roof, the meeting, the pickup from a flat.
+  Call: a lobby lookout who radios up, guards, a mark who runs for the street); the back way in
+  (fire escapes up to the roof door, world/fireEscapes.ts). Still to come: the meeting, the pickup
+  from a flat.
 - (done) **Easter egg: a bum attacked by a panther** (asked 2026-12-02; after the zoo, which brings the
   animals). One of the city's bums gets jumped by a panther: it comes out of nowhere, pounces and
   mauls him. Rare enough to be a surprise when a player sees it. Built: the black panther (art/
@@ -405,7 +406,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   Nouns (species, habitats, stands, prices) in the pack; the verbs (happiness, visitors, escapes) in
   the engine, so another universe could own a wildlife park or a circus menagerie.
 - **Weapon components and a gunsmith screen** (asked 2026-12-04; in progress: slice 1, parts as
-  items with their numbers, done). Guns are built from parts you can
+  items with their numbers, done; slice 2, the workbench and gunsmith screen, done). Guns are built from parts you can
   swap, worked on in a full-screen weapon-modification view in the genre of the big military
   shooters' gunsmith screens, but our own design and look:
   - **Components.** A new item kind: parts that fit a weapon's slots (optic, muzzle, barrel,
@@ -589,6 +590,50 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     offer" for a player's listing. Rent is collected automatically.
   Nouns (listing kinds, districts, price factors) in the pack; the verbs (valuation, listings,
   offers) in the engine.
+- **Homeless camps under the train tracks** (asked 2026-12-04). The user asked for "a homeless
+  camp(s) under the train tracks in places".
+  - **Where.** In some stretches of the elevated line's corridor (world/corridors.ts, the alley
+    under the viaduct), not everywhere. Seeded, more in rough districts, none by stations.
+  - **What's there.** Tents, tarps on shopping carts, cardboard and pallet shelters, a burn barrel
+    lit at night, mattresses, bags and bottles. Made with the Blender pipeline, our own design.
+  - **Who lives there.** Today's bums (systems/drifters.ts) are nobody's resident and spawn near
+    players. Make the camp's people named people of no fixed address, each with a spot in a camp:
+    they sleep there at night, drift out by day (panhandling, bins, the pee behaviour) and come
+    back. Inspection shows "Name · No fixed address". A resident who loses their job and can't
+    pay (lifeEvents, housing) can end up there, and one who finds work can move out. (The user
+    confirmed 2026-12-04: homeless people become real census people.)
+  Nouns (camp props, how many per district) in the pack; the verbs (camp spots, sleeping, sweeps)
+  in the engine.
+- **Airport** (asked 2026-12-04). The user asked for an "Airport, airplanes, airliners, the jobs
+  that go along with this, and an airport bar styled as an airport bar".
+  - **The airport.** A district at the map's edge: runway(s) with lights and markings, taxiways,
+    an apron with gates and jet bridges, a terminal you can walk through (check-in, security,
+    departure lounge, gates), a control tower, hangars, a fuel farm, cargo sheds and a car park.
+    The runway runs off the map so airliners can come and go.
+  - **Airplanes.** Small planes players can buy, keep in a hangar and fly (take-off, landing,
+    crashes), building on helicopter flight (alt in the snapshot) and section I.
+  - **Airliners.** Scheduled arrivals and departures on a timetable: taxiing, take-off, landing,
+    parked at gates with ground vehicles round them. Arrivals can bring out-of-town visitors.
+  - **Jobs.** Census residents with PROFESSIONS on shifts: pilots, cabin crew, air traffic
+    controllers, gate agents, security screeners, baggage handlers, ramp crew and marshallers,
+    fuellers, aircraft mechanics, terminal shop and bar staff. Player jobs too: baggage and fuel
+    runs on the apron, charter and cargo flights in a small plane.
+  - **The airport bar.** Airside past security and styled as an airport bar: departure boards,
+    a window onto the apron, wheeled carry-ons by the stools, steep prices and travellers killing
+    time before their flight.
+  Nouns (planes, airlines, routes, the timetable, terminal shops) in the pack; the verbs (flight,
+  the schedule, ground handling) in the engine.
+- **Street sex workers** (asked 2026-12-04). The user said "add hookers", in the classic crime
+  sandbox style, kept non-explicit.
+  - **Who.** Adult census residents on night shifts, working known corners and motel strips in the
+    rough districts, dressed by profession. Some work for a pimp tied to the turf's gang.
+  - **Picking one up.** Pull up in a car and they get in; park somewhere quiet and the scene stays
+    off-screen (the camera stays outside, a short fade). You pay cash, get some health back and
+    drop them off.
+  - **Trouble.** Vice stings (an undercover officer, and a wanted star if you're caught), pimps
+    who don't like you robbing or hurting their workers, and feelings like any other resident.
+  Nouns (corners, look, prices) in the pack; the verbs (pick-up, the off-screen stop, stings) in
+  the engine.
 
 
 ## P. The AAA pass (asked 2026-12-02; the user approved every recommendation: "come up with a plan and execute until finished")

@@ -1,5 +1,6 @@
 // What you can do with a thing (right-click, or RB on the pad), and what it is (hovering): use, equip
-// or take off, across to the stash, split, drop, give or offer it to a player beside you.
+// or take off, modify a gun at a workbench, across to the stash, split, drop, give or offer it to a
+// player beside you.
 import type { GearItem, GearView } from '../../../shared/gearView';
 import { ITEMS, itemIndex, WEAPONS, weaponIndex } from '../../../shared/packs';
 import type { NavCmd } from '../../game/input';
@@ -8,7 +9,7 @@ import { esc } from '../tableFelt';
 import { findIn, specOf } from './view';
 
 /** What the menu sends: an item op on thing `u`. */
-export type ItemAct = (op: 'use' | 'equip' | 'quick' | 'split' | 'drop' | 'give' | 'offer' | 'place', u: number, extra?: { n?: number; to?: number; price?: number }) => void;
+export type ItemAct = (op: 'use' | 'equip' | 'quick' | 'split' | 'drop' | 'give' | 'offer' | 'place' | 'modify', u: number, extra?: { n?: number; to?: number; price?: number }) => void;
 
 interface Entry { label: string; run: () => void; price?: (n: number) => void }
 
@@ -20,6 +21,8 @@ function entries(v: GearView, t: GearItem, act: ItemAct): Entry[] {
   if (it?.use && !inStash) out.push({ label: 'Use', run: () => act('use', t.u) });
   if (it?.place && !inStash) out.push({ label: 'Place', run: () => act('place', t.u) });
   if (t.gun || it?.container) out.push({ label: inSlot ? 'Take off' : 'Equip', run: () => act('equip', t.u) });
+  // At a workbench (a gun shop's, or at a place of yours): onto the gunsmith screen (hud/gunsmith.ts).
+  if (t.gun && v.bench && WEAPONS[weaponIndex(t.id)]?.parts) out.push({ label: 'Modify', run: () => act('modify', t.u) });
   if (v.stash) out.push({ label: inStash ? 'Take' : 'Put in the stash', run: () => act('quick', t.u) });
   if (t.n > 1) out.push({ label: `Split (${Math.floor(t.n / 2)})`, run: () => act('split', t.u, { n: Math.floor(t.n / 2) }) });
   if (!inStash) {

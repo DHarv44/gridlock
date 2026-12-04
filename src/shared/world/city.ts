@@ -2,6 +2,7 @@ import { lotLayout, DRIVE_WIDTH } from './parkingLayout';
 // City assembly plus spatial lookups used by physics, AI and rendering.
 import { dockRect, moorings } from './moorings';
 import { groynes, onBeach, placeBeaches } from './beaches';
+import { harbourDecks, harbourObstacles, placeHarbours } from './harbour';
 import { waterfront } from './waterfront';
 import { rectContains, type Rect } from '../math';
 import { Rng } from '../rng';
@@ -117,10 +118,14 @@ export function generateCity(seed: number): City {
   for (const i of city.interiors) {
     i.place.counter = { x: i.counter.x, y: i.counter.y };
     if (i.desk) i.place.desk = { x: i.desk.x, y: i.desk.y };
+    if (i.bench) i.place.bench = { x: i.bench.x, y: i.bench.y };
   }
   const map = new CityMap(city);
+  // A fishing harbour off the quay of harbour land (world/harbour.ts), then sand clear of it.
+  const harbours = placeHarbours(city, (x, y) => map.zoneAt(x, y));
+  if (harbours.length) city.harbours = harbours;
   city.beaches = placeBeaches(city, (x, y) => map.zoneAt(x, y));
-  city.obstacles.push(...groynes(city));
+  city.obstacles.push(...groynes(city), ...harbourObstacles(city, seed));
   city.trees = city.trees.filter(tree => !map.shore.walks.some(w => rectContains(w, tree.x, tree.y, 0.5)));
   // The ground's height in open country (world/terrain.ts), when the universe has hills: nothing
   // left standing on a cliff face or in a river.
@@ -161,8 +166,12 @@ export class CityMap {
     this.ny = city.ys.length - 1;
     this.shore = waterfront(city);
     this.river = this.shore.river;
-    this.docks = moorings(city).map(dockRect);
+    this.docks = moorings(city).filter((m) => !m.berth).map(dockRect);
+    this.decks = harbourDecks(city);
   }
+
+  /** A harbour's wharf, piers, breakwater and slipway (world/harbour.ts): dry ground over the water. */
+  readonly decks: Rect[];
 
   hasLot(id: number | undefined): id is number {
     return id !== undefined && Number.isInteger(id) && !!this.city.lots[id];
@@ -216,7 +225,7 @@ export class CityMap {
     return !!this.city.terrain && groundOf(this.city.terrain, x, y).water;
   }
 
-  onDock(x: number, y: number): boolean { return this.docks.some(d => rectContains(d, x, y)); }
+  onDock(x: number, y: number): boolean { return this.docks.some(d => rectContains(d, x, y)) || this.decks.some(d => rectContains(d, x, y)); }
 
   /** True when (x,y) lies on a road surface (not sidewalk/lot). */
   onRoad(x: number, y: number): boolean {

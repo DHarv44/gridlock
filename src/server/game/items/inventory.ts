@@ -11,6 +11,7 @@ import { carried, gearWeight, newGrid, stowItem, takeOff } from './gear';
 import { arm, armedFromGear } from './gearGuns';
 import { equip, moveThing, quick, split } from './gearMove';
 import { loadInto, viewGrid, viewSlots } from './gearSave';
+import { atShopBench, fitPart, unfitPart } from './gunsmith';
 import { useItem } from './itemUse';
 import { lostOnBust, lostOnDeath } from './losses';
 import { drop, dropThings, roll } from './loot';
@@ -88,10 +89,19 @@ export class Inventory {
       case 'quick': said = stash ? quick(pl.gear, stash, u) : 'Not at a place of yours.'; break;
       case 'split': said = split(pl.gear, stash, u, Math.floor(Number(m.n))); break;
       case 'trunk': said = this.trunks.force(pl, p, Number(m.vid)); break;
+      case 'fit': case 'unfit':
+        if (!this.atBench(pl, p)) { said = 'Guns are worked on at a workbench: a gun shop\'s, or at a place of yours.'; break; }
+        said = m.op === 'fit' ? fitPart(pl.gear, stash, Math.floor(Number(m.to)), u) : unfitPart(pl.gear, stash, u, Math.floor(Number(m.n)));
+        break;
     }
     if (said) w.notify('info', said, pl);
     this.changed(pl);
     this.send(pl); // the screen shows the move now, not at the next look round
+  }
+
+  /** At a workbench: a gun shop's, or at a place of yours (where your stash is). */
+  private atBench(pl: Player, p: Ped): boolean {
+    return atShopBench(this.w, p) || !!this.stashes.at(pl, p);
   }
 
   /** `item` / `goods` / `fence` over a counter (the 'buy' message). Error or null. */
@@ -117,6 +127,7 @@ export class Inventory {
       near: nearPlayers(w, pl).map((o) => [o.id, o.name]),
       offer: this.trades.offerTo(pl),
       grave: this.grave(pl),
+      bench: !!p && this.atBench(pl, p),
     };
   }
 

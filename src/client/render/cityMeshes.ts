@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { Rng } from '../../shared/rng';
 import type { City, Lot } from '../../shared/world/cityTypes';
 import { roofDoors } from '../../shared/world/roofDoors';
+import { addFireEscapes } from './fireEscapes';
 import { buildingMaterial, type BuildingUniforms } from './buildingMaterial';
 import { turfGang } from '../../shared/world/gangTurf';
 import { decorate, type DetailBatches, type Mass, massesFor } from './buildingDetail';
@@ -22,6 +23,7 @@ import { groundAt, groundUnder } from '../../shared/world/terrain';
 import { FixturesView } from './fixtures';
 import { StreetProps } from './streetProps';
 import { buildParks } from './parkView';
+import { buildHarbours } from './harbourView';
 import { buildZoos } from './zooView';
 import { StreetPropsView } from './breakables';
 import { Breakables } from '../../shared/world/breakables';
@@ -132,6 +134,7 @@ export class CityMeshes {
       if (gang) for (const s of graffitiSpots(b, lot, ms, deco)) this.graffitiSpots.push({ ...s, gang });
     });
     for (const batch of Object.values(out)) batch.owner = -1;
+    addFireEscapes(city, out.box);
     this.uniforms = this.buildMasses(scene, masses, rng);
     for (const batch of Object.values(out)) batch.build(scene);
 
@@ -143,7 +146,7 @@ export class CityMeshes {
     for (const o of city.obstacles) {
       if (o.kind === 'fence' && fenced && !o.obb) continue;
       if (o.kind === 'pump' || o.kind === 'pole') continue; // gas stations draw their own (gasStations.ts)
-      if (o.kind === 'fountain' || o.kind === 'zoo') continue; // parkView.ts, zooView.ts
+      if (o.kind === 'fountain' || o.kind === 'zoo' || o.kind === 'harbour') continue; // parkView.ts, zooView.ts, harbourView.ts
       if (o.kind === 'container' && boxes) continue;
       const r = o.rect;
       // Turned (a hand-made map); drawing only, so an angle is fine here.
@@ -169,7 +172,8 @@ export class CityMeshes {
     drawTowSigns(scene, this.furniture.props.towSigns);
     this.furniture.onSignal = (k, down) => this.props.setSignalDown(k, down);
     // Parks, plazas and the zoo (render/parkView.ts, zooView.ts); park lamps light up with the street's.
-    this.lamps = [...this.furniture.lamps, ...buildParks(scene, city)];
+    // A fishing harbour's wharf, piers, breakwater and light (render/harbourView.ts).
+    this.lamps = [...this.furniture.lamps, ...buildParks(scene, city), ...buildHarbours(scene, city)];
     buildZoos(scene, city);
   }
 

@@ -57,8 +57,24 @@ export function furnitureParts(p: Prop, room: Rect): Part[] {
     case 'workbench': return workbench(p, room);
     // A curtain hangs from its rail with a gap under it.
     case 'curtain': return [{ r, y: 0.3, h: p.h - 0.35, shade: 1 }, { r, y: p.h - 0.04, h: 0.04, shade: 0.5 }];
+    case 'bars': return bars(r, p.h);
     default: return [{ r, y: FLAT_PROPS.has(p.kind) ? 0.06 : 0, h: p.h, shade: 1 }];
   }
+}
+
+/** A run of cell bars: a rail along the floor, one along the top and one across the middle, and
+ *  upright bars every 12 cm between them (seen through: whoever's behind shows between the bars). */
+function bars(r: Rect, h: number): Part[] {
+  const along = r.x1 - r.x0 >= r.y1 - r.y0, len = along ? r.x1 - r.x0 : r.y1 - r.y0;
+  const mid = along ? (r.y0 + r.y1) / 2 : (r.x0 + r.x1) / 2, R = 0.018, RAIL = 0.05;
+  const rail = (y: number, rh: number): Part => ({ r: along ? { ...r, y0: mid - 0.03, y1: mid + 0.03 } : { ...r, x0: mid - 0.03, x1: mid + 0.03 }, y, h: rh, shade: 0.8 });
+  const out: Part[] = [rail(0, RAIL), rail(h - RAIL, RAIL), rail(1.05, 0.04)];
+  const n = Math.max(1, Math.round(len / 0.12));
+  for (let k = 0; k <= n; k++) {
+    const t = (along ? r.x0 : r.y0) + Math.min(len - R, Math.max(R, (k / n) * len));
+    out.push({ r: along ? { x0: t - R, x1: t + R, y0: mid - R, y1: mid + R } : { x0: mid - R, x1: mid + R, y0: t - R, y1: t + R }, y: RAIL, h: h - 2 * RAIL, shade: 1 });
+  }
+  return out;
 }
 
 /** A cabinet run: a dark kick plinth set back under it, the body, and (`lip` > 0) a top overhanging all round. */

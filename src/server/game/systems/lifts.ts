@@ -8,6 +8,7 @@ import { ROOF_MIN } from '../../../shared/sim/roofWalk';
 import type { City } from '../../../shared/world/cityTypes';
 import type { Interior } from '../../../shared/world/interiors';
 import { floorOf, groundOf, isWayStrip } from '../../../shared/world/levels';
+import { type FireEscape, fireEscapes } from '../../../shared/world/fireEscapes';
 import { type RoofDoor, roofDoors } from '../../../shared/world/roofDoors';
 import { StairIndex, stairwellOn } from '../../../shared/world/stairs';
 import { doorway } from '../ai/doors';
@@ -31,6 +32,9 @@ export function liftBuilding(w: World, x: number, y: number): Interior | undefin
 function moveTo(p: Ped, at: { x: number; y: number }, alt = 0): void {
   p.body.x = at.x; p.body.y = at.y; p.body.vx = 0; p.body.vy = 0; p.body.alt = alt;
 }
+
+/** How near a fire escape's foot (or its top, on the roof) you have to be to climb it (m). */
+const LADDER_R = 0.9;
 
 const doorsOf = new WeakMap<City, RoofDoor[]>();
 /** Interior k's roof door (world/roofDoors.ts), if its stairs go up to one. */
@@ -100,6 +104,7 @@ const roofNag = new WeakMap<Player, number>();
  *  (world/stairs.ts crossLanding, in the foot step). On a roof, in through its door. */
 export function climbStairs(w: World, pl: Player, p: Ped): void {
   if (p.dead || p.vehicle) return;
+  if (climbLadder(w, p)) return;
   if (p.body.alt > ROOF_MIN) { inAtRoofDoor(w, p); return; }
   const hit = w.stairs.at(p.body.x, p.body.y);
   if (!hit?.s.roof || StairIndex.way(hit.s, p.body.x, p.body.y) <= 0) return;
@@ -108,6 +113,34 @@ export function climbStairs(w: World, pl: Player, p: Ped): void {
   if (door) { swingRoofDoor(w, hit.k); moveTo(p, door.step, door.h); return; }
   const err = boardRoofHeli(w, p, i);
   if (err && w.time - (roofNag.get(pl) ?? -99) > 4) { roofNag.set(pl, w.time); w.notify('info', 'The roof door is locked.', pl); }
+}
+
+const laddersOf = new WeakMap<City, FireEscape[]>();
+/** Every fire escape in the city (world/fireEscapes.ts). */
+export function ladders(w: World): FireEscape[] {
+  let all = laddersOf.get(w.city);
+  if (!all) { all = fireEscapes(w.city); laddersOf.set(w.city, all); }
+  return all;
+}
+
+/** Someone walking into a fire escape's foot climbs it to the roof; walking off the roof's edge at
+ *  its top, down it to the street. Whether they went. */
+function climbLadder(w: World, p: Ped): boolean {
+  const onRoof = p.body.alt > ROOF_MIN;
+  if (!onRoof && floorOf(p.body.x) !== 0) return false;
+  for (const l of ladders(w)) {
+    const push = p.ctl.mx * l.out.x + p.ctl.my * l.out.y;
+    if (onRoof) {
+      if (Math.abs(p.body.alt - l.h) > 1 || push < 0.5 || dist(p.body.x, p.body.y, l.top.x, l.top.y) > LADDER_R) continue;
+      moveTo(p, l.foot);
+    } else {
+      if (push > -0.5 || dist(p.body.x, p.body.y, l.foot.x, l.foot.y) > LADDER_R) continue;
+      moveTo(p, l.top, l.h);
+    }
+    p.body.angle = p.aim = Math.atan2(-l.out.y * (onRoof ? -1 : 1), -l.out.x * (onRoof ? -1 : 1));
+    return true;
+  }
+  return false;
 }
 
 /** Interior k's roof door swings open as someone goes through it (world/doors.ts). */
