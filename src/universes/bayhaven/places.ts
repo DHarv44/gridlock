@@ -72,11 +72,12 @@ export const SERVICES: ServiceSpec[] = [
       ],
       build: { ground: 8000, pool: 25000, shelter: 15000, glass: 30000 },
       staff: [
-        { id: 'keeper', name: 'Keeper', does: 'care', wage: 180, per: 6, start: 4, most: 12 },
-        { id: 'vet', name: 'Vet', does: 'cure', wage: 420, per: 3, start: 1, most: 3 },
-        { id: 'guard', name: 'Guard', does: 'guard', wage: 220, per: 1, start: 1, most: 4 },
+        { id: 'keeper', name: 'Keeper', does: 'care', profession: 'zookeeper', wage: 180, per: 6, start: 4, most: 12 },
+        { id: 'vet', name: 'Vet', does: 'cure', profession: 'vet', wage: 420, per: 3, start: 1, most: 3 },
+        { id: 'guard', name: 'Guard', does: 'guard', profession: 'zoo_guard', wage: 220, per: 1, start: 1, most: 4 },
+        { id: 'seller', name: 'Ticket seller', does: 'sell', profession: 'ticket_seller', wage: 150, per: 1, start: 1, most: 1 },
       ],
-      office: { clerk: 'clerk', guard: 'guard', fightBack: 0.15 },
+      office: { fightBack: 0.15 },
     } },
   // The county jail (jailPlan.ts): Jail Time sentences are served in its cells, in orange
   // (shared/hardcore.ts). Placed last, so nothing else in town moves.

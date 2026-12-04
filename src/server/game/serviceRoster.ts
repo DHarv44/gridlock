@@ -1,5 +1,6 @@
 // A position belongs to a workplace. Each daily shift has its own resident, including reserve crews.
-import { PEDS, SERVICES, SERVICE_CALLS, VEHICLES, WANTED, pedIndex, pedWith, vehicleIndex } from '../../shared/packs';
+import { PEDS, PROFESSIONS, SERVICES, SERVICE_CALLS, VEHICLES, WANTED, pedIndex, pedWith, vehicleIndex } from '../../shared/packs';
+import { settleProfession } from './professions';
 import { SHIFT_LENGTH, SHOP_SHIFTS, workingShift } from '../../shared/shopHours';
 import { heavyImpound, impound } from '../../shared/world/impound';
 import { assignFamilyNames } from './familyNames';
@@ -17,6 +18,10 @@ export interface ServicePost {
   staff: (Resident | undefined)[];
   /** Someone with a day job can take it as their second (not the emergency services, nor a seat). */
   second: boolean;
+  /** Its shifts' starts (game minutes), one resident each: round the clock unless it says. */
+  starts: readonly number[];
+  /** The profession its holder takes up when it's their only job (dress, title, means). */
+  profession?: string;
 }
 export interface Unit {
   lot: number; kind: 'patrol' | 'medic' | 'fire' | 'reserve' | 'rounds'; model: string; posts: ServicePost[];
@@ -110,10 +115,35 @@ export class ServiceRoster {
     this.assignBeats();
   }
 
-  private add(lot: number, key: string, title: string, arch: string, second = true) {
-    const post: ServicePost = { lot, key, title, arch, staff: [], second: second && !emergencyBehaviour(PEDS[pedIndex(arch)].behaviour) };
+  /** A post a place makes for itself (a zoo's keepers, game/zoo/zooCrew.ts): its holders hired from
+   *  the census now, on `starts`, taking up `profession`. Taken back with dropPost. */
+  addPost(lot: number, key: string, profession: string, starts: readonly number[], second = false): ServicePost {
+    const spec = PROFESSIONS.find(p => p.id === profession)!;
+    return this.posts.get(lot + '/' + key) ?? this.add(lot, key, spec.title, spec.arch, second, starts, profession);
+  }
+
+  /** A post done away with: whoever's on duty there goes home, and its holders lose the job (out
+   *  of work, if it was their only one). */
+  dropPost(lot: number, key: string): void {
+    const post = this.posts.get(lot + '/' + key);
+    if (!post) return;
+    for (const r of post.staff) {
+      if (!r) continue;
+      const p = this.pool?.live(r);
+      if (p?.duty === key) this.release(p);
+      letGo(r, lot, key);
+      if (!r.job && !r.deceased) {
+        settleProfession(r, PROFESSIONS.find(s => s.life === 'unemployed'));
+        this.available.push(r);
+      }
+    }
+    this.posts.delete(lot + '/' + key);
+  }
+
+  private add(lot: number, key: string, title: string, arch: string, second = true, starts: readonly number[] = SHOP_SHIFTS.continuous, profession?: string) {
+    const post: ServicePost = { lot, key, title, arch, staff: [], second: second && !emergencyBehaviour(PEDS[pedIndex(arch)].behaviour), starts, profession };
     const gender = PEDS[pedIndex(arch)].gender;
-    for (const start of SHOP_SHIFTS.continuous) {
+    for (const start of starts) {
       let r = this.employees.get([lot, key, start].join('/'));
       // A post only one sex works, held by someone else (hired before it was): they're let go.
       if (r && gender && r.identity?.gender !== gender) { letGo(r, lot, key); r = undefined; }
@@ -168,6 +198,13 @@ export class ServiceRoster {
     }
     const job: Job = { lot: post.lot, start, duration: SHIFT_LENGTH, role: 'service', post: post.key, title: post.title, travelMinutes: travel(distance) };
     if (r.job) r.side = job; else r.job = job;
+    // Their only job: they take up its trade, and the household lives on it.
+    const trade = post.profession && r.job === job ? PROFESSIONS.find(p => p.id === post.profession) : undefined;
+    if (trade) {
+      settleProfession(r, trade);
+      const h = this.census.households[r.household - 1];
+      h.means = Math.max(h.means ?? 0, trade.means);
+    }
     r.occupiedLot = scheduledLot(this.census, r, this.w.gameMinutes);
     this.pool?.indexHire(r, post.lot);
     return r;
@@ -214,8 +251,8 @@ export class ServiceRoster {
   }
 
   current(post: ServicePost) {
-    const index = SHOP_SHIFTS.continuous.findIndex(start => workingShift(start, this.w.gameMinutes));
-    return post.staff[index];
+    const index = post.starts.findIndex(start => workingShift(start, this.w.gameMinutes));
+    return index < 0 ? undefined : post.staff[index];
   }
 
   review() {
@@ -231,7 +268,7 @@ export class ServiceRoster {
       }
       const live = r && this.pool.live(r);
       if (live?.dead && live.deadT < 120) return;
-      const next = this.hire(post, SHOP_SHIFTS.continuous[i]);
+      const next = this.hire(post, post.starts[i]);
       if (next) {
         if (r) letGo(r, post.lot, post.key);
         post.staff[i] = next;

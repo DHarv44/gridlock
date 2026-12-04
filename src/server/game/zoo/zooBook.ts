@@ -9,13 +9,14 @@ import type { ZooSpec } from '../../../shared/packs/zooTypes';
 import type { S2C } from '../../../shared/protocol';
 import { feedBill, hourShare, isOpen, perDay, STAY_HOURS } from '../../../shared/zoo/attendance';
 import type { ZooDay, ZooView } from '../../../shared/zoo/view';
-import { care, guardsOn, startStaff, type ZooStaff } from '../../../shared/zoo/staff';
+import { care, startStaff, type ZooStaff } from '../../../shared/zoo/staff';
 import { wellbeing, type ZooPen } from '../../../shared/zoo/wellbeing';
 import type { Grounds } from '../../../shared/world/grounds';
 import type { Player } from '../entities';
 import type { World } from '../world';
 import { take } from '../systems/barSeats';
 import { type SavedPen, savePens, startPens, stock, works } from './zooPens';
+import { ZooCrew } from './zooCrew';
 import { tryEscapes } from './zooEscape';
 import { overnight } from './zooNight';
 import { ZooStock } from './zooStock';
@@ -44,10 +45,13 @@ export class ZooBook {
   /** The office windows, and whether a till's been robbed since the last word went out. */
   readonly tills: ZooTills;
   private robbed = false;
+  /** Its staff: census residents on the roster's posts (game/zoo/zooCrew.ts). */
+  readonly crew: ZooCrew;
 
   constructor(private w: World, saved: SavedZoo[] | undefined, private ownerName: (key: string) => string) {
     this.stock = new ZooStock(w);
     this.tills = new ZooTills(w);
+    this.crew = new ZooCrew(w);
     (w.city.grounds ?? []).forEach((g, k) => {
       const service = SERVICES[w.city.services[g.place]?.spec], spec = service?.zoo;
       if (!spec || !g.office) return;
@@ -60,6 +64,7 @@ export class ZooBook {
       };
       this.rewell(b);
       this.books.push(b);
+      this.crew.sync(b);
       b.pens.forEach((pen, p) => this.stock.set(k, p, g.pens[p], pen.animal, pen.count, false));
     });
   }
@@ -116,6 +121,7 @@ export class ZooBook {
         b.owner = pl.ownerKey;
         b.till = 0;
         b.staff = startStaff(b.spec);
+        this.crew.sync(b);
         this.w.notify('info', `${pl.name} bought ${this.name(b)}`);
         break;
       }
@@ -152,6 +158,7 @@ export class ZooBook {
         if (n > 0 && on >= j.most) return `The zoo has work for ${j.most} at most.`;
         if (n < 0 && on <= 0) return `There's nobody on as ${j.name.toLowerCase()}.`;
         b.staff[j.id] = on + n;
+        this.crew.sync(b); // someone looking for work taken on, or the last one taken on let go
         break;
       }
       default: return null;
@@ -170,10 +177,11 @@ export class ZooBook {
     this.lastHour = hour;
     // The office window, every tick (a hold-up takes the till a little at a time).
     const tills = this.books.map((b) => b.till);
-    this.tills.update(this.books.map((b) => ({ k: b.k, g: b.g, spec: b.spec, owner: b.owner, name: this.name(b), guards: guardsOn(b.spec, b.staff), get till() { return b.till; }, set till(n) { b.till = n; } })));
+    this.tills.update(this.books.map((b) => ({ k: b.k, g: b.g, spec: b.spec, owner: b.owner, name: this.name(b), clerk: this.crew.atWork(b, 'sell')[0], guards: this.crew.atWork(b, 'guard'), get till() { return b.till; }, set till(n) { b.till = n; } })));
     if (this.books.some((b, i) => b.till !== tills[i])) this.robbed = true;
     if (this.w.time - this.stockAt < 1) return;
     this.stockAt = this.w.time;
+    this.crew.update(this.books);
     if (this.robbed) { this.robbed = false; this.onChange(); this.sendAll(); }
     this.stock.update((k) => !!this.bookOf(k)?.owner, (k, p) => this.died(k, p));
   }
@@ -220,7 +228,7 @@ export class ZooBook {
 
   /** Unhappy animals getting out (game/zoo/zooEscape.ts): off the book; the owner and the town hear. */
   private escapes(b: Book, owner: Player): void {
-    const got = tryEscapes(this.w, b.k, b.g, b.pens, guardsOn(b.spec, b.staff), this.stock);
+    const got = tryEscapes(this.w, b.k, b.g, b.pens, this.crew.onShift(b, 'guard'), this.stock);
     if (!got.length) return;
     this.rewell(b);
     for (const [, a] of got) {
@@ -235,6 +243,7 @@ export class ZooBook {
     const report = overnight(b.spec, b.pens, b.staff, Math.max(0, b.till) + owner.cash + owner.bank, (p) => this.w.rng.chance(p));
     this.payer(b, owner)(report.wages);
     b.today.wages = report.wages;
+    if (report.quit.length) this.crew.sync(b); // those who walked out are out of work
     for (const [p] of report.died) this.stock.set(b.k, p, b.g.pens[p], b.pens[p].animal, b.pens[p].count, false);
     this.rewell(b);
     const job = (id: string, n: number) => { const j = b.spec.staff.find((x) => x.id === id); return `${n} ${(j?.name ?? id).toLowerCase()}${n > 1 ? 's' : ''}`; };
