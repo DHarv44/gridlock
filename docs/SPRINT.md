@@ -2,68 +2,81 @@
 
 The coordinator runs the team as scrum master. The user is the product owner: they set the
 priorities, and new ideas go to the backlog (docs/PLAN.md section O) unless they say otherwise.
-The coordinator keeps this board current at each hand-off and reports status to the user. Every issue the tester, QA/QC or
-the performance agent finds comes to the coordinator, who puts it on this board or the backlog
-for the agent that should fix it; the tester and QA/QC never write code. Roles and the workflow
-are in docs/TEAM.md.
+The coordinator keeps this board current at each hand-off and reports status to the user. Every
+issue the tester, QA/QC or the performance agent finds comes to the coordinator, who puts it on
+this board or the backlog for the agent that should fix it; the tester and QA/QC never write code.
+Roles and the workflow are in docs/TEAM.md.
+
+**Scope rule (from the user):** work goes on the sprint only if it's important to the sprint goal
+and can't wait in the backlog. Everything else waits in "Parked for sprint 2" or the backlog, even
+when it's small or already started.
 
 ## Sprint 1 (started 2026-12-04)
 
-**Goal:** fix what players see broken (the tire stripes), make the game faster (splash screen,
-a performance baseline and its top fixes), ship the homeless camps and the first part of talk-to-anyone, and fix the
-must-fix bugs QA/QC found in today's features.
+**Goal:** fix what players see broken, make the game faster (splash screen, a performance
+baseline and the fixes for the stutter and the frame rate players feel most), ship the homeless
+camps and the first part of talk-to-anyone, fix the must-fix bugs QA/QC found in today's features,
+and get it all to main as milestone 1.
 
-**Milestone 1 (staging into main) at the end of the sprint:** staging is 120 commits ahead
-of main (#298–#322). Once the rent must-fixes and the camp fixes are on staging, the coordinator
-tags a release candidate (`rc-1`). The tester, QA/QC and the performance agent check that build, and
-it goes to main when it passes (the steps are in docs/TEAM.md).
+**Milestone 1 (staging into main):** staging is well ahead of main (#298 onward). Once the rent
+must-fixes and the camp fixes are on staging, the coordinator tags a release candidate (`rc-1`).
+The tester, QA/QC and the performance agent check that build, and it goes to main when it passes
+(the steps are in docs/TEAM.md).
 
-| Item | Owner | State |
-|---|---|---|
-| Striped tires after driving (art/tire-stripes) | Artist | Done #320, tester PASS on staging (artist checking black squares seen on one wreck) |
-| Worktree dev servers load models empty (feature/worktree-vite-models) | Worker A | Done (tooling, no changelog) |
-| QA small fixes and spelling leftovers (qa/staging-pass-1) | QA/QC | Done #321 |
-| Camp props (art/camp-props) | Artist | Done (art, no changelog) |
-| Keno nav wrap and lost mid-draw click (qa/keno-nav) | QA/QC | Done #322 |
-| American signs on models (art/american-signs) | Artist | Done #323 |
-| Performance baseline and ranked fixes (perf/baseline, docs/PERF-BASELINE.md) | Performance | Done (docs and tools) |
-| Rent must-fixes: things kept, no rent while away, lease ends after 14 real days away (user's call) (feature/rent-fixes) | Worker B | QA PASS; in test; Worker B switching the cap to 14 real days (milestone gate) |
-| Splash screen load time (feature/perf-splash) | Worker A | Done #324 |
-| Tree variety: five new species, fixed species odds (art/trees) | Artist | Back to the artist: QA must-fix (blush too pale; species must be per universe, Redrock keeps its own) |
-| Tire fix tidy-up: per-frame arrays, wheel material disposal (art/tire-tidy) | Artist | Queued for QA (code only) |
-| Release-candidate pass on rc-1: tester smoke, QA review, perf guard checks | Tester, QA/QC, Performance | To do, once rent and camp fixes land |
-| Talk to anyone, slice 1: meet anyone (feature/talk-to-anyone) | Worker A | Back to Worker A: 3 minor, 3 polish from test; QA re-checks the fixes |
-| Homeless camps, slices 1–3 with props, tents and burn barrels (feature/camps-look) | Worker B | Worker B fixing the tester's camp bugs, then one test of the whole stack |
-| Front-menu once-over, plus a link to the source code on GitHub and the full changelog history, loaded as you scroll (feature/front-menus) | Worker A | In progress |
-| Splash follow-ups: loading never hangs if the game chunk is gone after a deploy; a failed city build cleans up (feature/splash-followups) | Worker A | To do (after front menus) |
-| Map ring for owned services; inspector below the job box (feature/hud-polish) | Worker A | To do (from QA's commit 2bd4d1e) |
-| Swiftbox and compass must-fixes (feature/fixes-compass-orders) | Worker A | To do |
-| Offline seller keeps a sold property in their saved list? (feature/offline-sale-owned) | Worker B | To do (verify, fix if real) |
-| Perf fix 1: saves off the game tick (perf/saves-off-tick) | Worker B | To do |
-| Load-time fix L1: serve compressed files, brotli and gzip (perf/compression) | Worker B | To do (after saves off the tick) |
-| Industrial details: office bays, downspouts, fans and louvers (art/industrial-details) | Artist | Queued for QA (art; skips the tester) |
-| Perf fix 4: street props tiled, lighter lamp/bin/hydrant (perf/street-props) | Artist | To do (next) |
-| Perf fix 2: eye-level draw distance for small detail (perf/draw-distance) | Artist | To do |
-| Perf fix 3: hidden groups out of the matrix walk, free far door leaves (perf/hidden-groups) | Worker A | To do |
-| Perf fix 7: compile shaders while joining (perf/join-shaders) | Worker A | To do |
-| Perf guard checks from the budgets (perf/tools) | Performance | To do |
-| Game guide and lore expertise (docs/GAME-GUIDE.md) | Integrator | Done (docs) |
+| Item | Why it's in the sprint | Owner | State |
+|---|---|---|---|
+| Striped tires after driving (art/tire-stripes) | Visible bug | Artist | Done #320, tester PASS on staging |
+| Black squares on a wrecked vehicle's wheels (check) | Possible regression from #320 | Artist | Checking |
+| Worktree dev servers load models empty (feature/worktree-vite-models) | Blocked testing | Worker A | Done (tooling) |
+| QA small fixes and spelling leftovers (qa/staging-pass-1) | QA must-fixes | QA/QC | Done #321 |
+| Camp props (art/camp-props) | Camps | Artist | Done (art) |
+| Keno nav wrap and lost mid-draw click (qa/keno-nav) | Visible bug | QA/QC | Done #322 |
+| American signs on models (art/american-signs) | Was in flight; signs players read | Artist | Done #323 |
+| Performance baseline and ranked fixes (docs/PERF-BASELINE.md) | Goal | Performance | Done |
+| Splash screen load time (feature/perf-splash) | Goal | Worker A | Done #324 |
+| Tire fix tidy-up (art/tire-tidy) | Leak fix in the tire work | Artist | Merging |
+| Game guide (docs/GAME-GUIDE.md) | Team needs it | Integrator | Done |
+| Rent must-fixes; lease ends after 14 real days away (feature/rent-fixes) | QA must-fix; can lose players' things; milestone gate | Worker B | QA PASS, in test; Worker B switching the cap to 14 real days |
+| Homeless camps, slices 1–3 (feature/camps-look) | Goal | Worker B | Worker B folding in the test fixes, then one test of the whole stack |
+| Talk to anyone, slice 1 (feature/talk-to-anyone) | Goal | Worker A | Back to Worker A: 3 minor, 3 polish from test |
+| Front-menu once-over (feature/front-menus) | The user's ask; labels cut off and Back broken on the pad | Worker A | In progress |
+| Splash follow-ups: no hang if the game chunk is gone after a deploy (feature/splash-followups) | Bug the splash work exposes on every deploy | Worker A | To do |
+| Swiftbox and compass must-fixes (feature/fixes-compass-orders) | QA must-fixes in today's features | Worker A | To do |
+| Offline seller keeps a sold property in their save? (feature/offline-sale-owned) | Possible progress bug | Worker B | To do (verify, fix if real) |
+| Perf fix 1: saves off the game tick (perf/saves-off-tick) | The hourly stutter every player feels | Worker B | To do |
+| Perf fix 4: street props tiled, lighter models (perf/street-props) | Frame rate | Artist | To do (next) |
+| Perf fix 2: eye-level draw distance (perf/draw-distance) | Frame rate, the biggest single gain | Artist | To do |
+| Perf guard checks (perf/tools) | Needed for the release-candidate pass | Performance | In progress |
+| Release-candidate pass on rc-1 | Milestone 1 | Tester, QA/QC, Performance | To do, once rent and camp fixes land |
+
+## Parked for sprint 2
+
+Started or asked for, but not important to this sprint's goal. Nobody works on these until sprint 2
+is planned, except to finish a step already in progress.
+
+- **Tree variety** (art/trees): built; QA's two must-fixes (the blush color, species per universe)
+  are waiting. The branch stays as it is.
+- **Industrial details** (art/industrial-details): built; QA review not started.
+- **Source-code link and the full changelog history** in the front menus: the user's asks. If
+  Worker A already built them on the front-menus branch, they ship with it; otherwise they wait.
+- **HUD polish** (map ring for owned services; inspector below the job box): from QA's commit
+  2bd4d1e.
+- **Perf fixes 3 and 7** (hidden groups and door leaves; shaders compiled while joining) and
+  **load-time fix L1** (compressed files).
+- **Talk to anyone, slice 2.**
 
 ## Impediments
 
-- **Testing is the bottleneck.** One tester has the smoke test plus four items queued. The
-  smoke test is capped. Dev-tooling and art-only items skip the tester. Code-only items QA can
-  judge from the code get their QA review while they wait for the tester. The tire fix
-  ships on QA's pass and the tester checks it on staging.
-- **Binary conflicts.** American signs and camp props both rebuild park.glb. Camp props merges first, then the artist rebuilds park.glb on top of it, never by picking one side.
+- **Testing is the bottleneck.** Dev-tooling and art-only items skip the tester. Code-only items
+  QA can judge from the code get their QA review while they wait for the tester.
 - **Messages cross.** Messages queue until a session's current step ends, so reports and
   instructions pass each other. It cost a repeat camps test and an art item started out of order.
   Fix: agents read every queued message before starting their next item; the coordinator re-sends
-  one consolidated order when it sees an agent working from an old one, and checks this board at
-  every hand-off.
-
+  one consolidated order when it sees an agent working from an old one.
 - **Shared node_modules kept breaking.** It was emptied through a worktree junction twice. Fixed:
   every worktree gets its own install; the steps are in docs/TEAM.md.
+- **Binary conflicts.** Two art branches rebuilding the same .glb conflict. The second rebuilds the
+  file on top of the first, never by picking one side.
 
 ## Retro notes (sprint 0, the nine-session day)
 
@@ -73,3 +86,5 @@ it goes to main when it passes (the steps are in docs/TEAM.md).
   team with set roles and ports.
 - Ideas the user mentioned went straight into production. Fixed: ideas go to the backlog unless
   the user says now.
+- Work outside the sprint goal crept in (trees, industrial details, quick wins). Fixed: the scope
+  rule at the top of this board.
