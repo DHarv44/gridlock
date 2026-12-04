@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 263, date: '2026-12-04', title: 'Behind bars', items: [
+    'A character doing time stands behind their cell\'s bars on the title screen, in the orange uniform, arms hanging out through the bars.',
+    'They pass the time in there: shifting their weight, looking round, leaning on the bars, tapping a bar, sighing.',
+    'The character card shows them in uniform and when they\'re out.',
+  ] },
   { id: 262, date: '2026-12-04', title: 'Sights that matter', items: [
     'The optic on your gun now sets how far Aim closes in: a red dot a little further than iron sights, a 4× scope much further, an 8× scope furthest of all.',
     'In first person, aiming down a scope magnifies the view to match.',
