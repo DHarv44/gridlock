@@ -40,8 +40,9 @@ export interface Household {
   /** Up for rent (rentals.ts), a day's rent: by its player owner, or by the market when it has none. */
   let?: { rent: number; since: number };
   /** A player renting it (their profile key): the day's rent, rent due and not yet paid, and the last
-   *  game day they were in town (and paid for: rentals.ts). */
-  tenant?: { key: string; rent: number; owed: number; in?: number };
+   *  game day they were in town (and paid for: rentals.ts), and the real time (ms) they were last in
+   *  town (how long they've been away: rentals.ts). */
+  tenant?: { key: string; rent: number; owed: number; in?: number; seen?: number };
 }
 
 /** A member's place in their household. */

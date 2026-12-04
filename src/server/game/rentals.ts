@@ -6,8 +6,9 @@
 // the first time the tenant's in town that day (none while they're away), taken from their bank and
 // paid to the owner (sellowDeals.ts credit) or the market. Behind with it, they get a text;
 // RULES.listings.rent.evictDays behind, they're evicted, the home's back up for rent, and what they
-// kept there goes to their safe deposit box (housing.ts onVacate). Kept on the census (saved).
-import { RULES } from '../../shared/packs';
+// kept there goes to their safe deposit box (housing.ts onVacate). Away RULES.listings.rent.awayRealDays
+// of real time, the lease ends the same way. Kept on the census (saved).
+import { RULES, ZONES } from '../../shared/packs';
 import type { Census, Household } from './census';
 import type { Player } from './entities';
 import type { HousingMarket } from './housing';
@@ -17,10 +18,13 @@ export type RentOp = 'rent' | 'letout' | 'unlet' | 'leave';
 export const RENT_OPS: readonly string[] = ['rent', 'letout', 'unlet', 'leave'];
 
 const $ = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
+const DAY_MS = 86_400_000;
 
 export class Rentals {
   /** These players' homes or money changed: their app, money and save. */
   onChange: (keys: string[]) => void = () => {};
+  /** The real time (ms): how long a tenant's been away is counted in real days (a test fakes it). */
+  realNow: () => number = Date.now;
   private hour = -1;
 
   constructor(private w: World, private census: Census, private housing: HousingMarket,
@@ -33,6 +37,8 @@ export class Rentals {
   private online(key: string): Player | undefined { for (const pl of this.w.players.values()) if (pl.ownerKey === key) return pl; return undefined; }
   private text(key: string, body: string): void { this.textTo(key, body); }
   private home(id: number): Household | undefined { const h = this.census.households[id - 1]; return h && !h.gone ? h : undefined; }
+  /** Where it is, the way the map names it (room.ts placesOf): "in Riverside". */
+  private where(h: Household): string { const z = ZONES[this.w.city.lots[h.lot]?.zone]?.name; return z ? 'in ' + z : 'in town'; }
 
   /** A player rents a home, lets theirs, takes it off, or moves out. Error or null. */
   act(pl: Player, op: RentOp, id: number, amount?: number): string | null {
@@ -46,7 +52,7 @@ export class Rentals {
         if (pl.bank < rent) return `You need ${$(rent)} in the bank for the first day.`;
         pl.bank -= rent;
         if (h.owner) { this.credit(h.owner, rent); this.text(h.owner, `${pl.name} is renting your home at ${$(rent)} a day.`); }
-        h.tenant = { key: me, rent, owed: 0, in: this.w.gameDay };
+        h.tenant = { key: me, rent, owed: 0, in: this.w.gameDay, seen: this.realNow() };
         delete h.let; delete h.sale; delete h.emptySince;
         this.w.notify('money', `Renting a home at ${$(rent)} a day: -${$(rent)} for today`, pl);
         this.housing.onChange();
@@ -82,13 +88,13 @@ export class Rentals {
     }
   }
 
-  /** The tenancy's over: the home's up for rent again (at its owner's rent), or back on the market.
-   *  Rent still owed goes unpaid. What the tenant kept there goes to their safe deposit box. */
+  /** The tenancy's over: the home's up for rent again, at its owner's rent or the market's (a market
+   *  rental stays a rental, so the market's homes for rent don't dwindle away to sales). Rent still
+   *  owed goes unpaid. What the tenant kept there goes to their safe deposit box. */
   private end(h: Household): void {
     const { rent, key } = h.tenant!;
-    delete h.tenant;
-    if (h.owner) h.let = { rent, since: this.now() };
-    else this.housing.list(h);
+    delete h.tenant; delete h.emptySince;
+    h.let = { rent: h.owner ? rent : this.housing.rentOf(h), since: this.now() };
     this.housing.onVacate(key, h);
     this.housing.onChange();
   }
@@ -109,27 +115,30 @@ export class Rentals {
   /** Every game hour, for each tenant in town: the day's rent falls due if it hasn't today, what's
    *  owed is taken from their bank, and whoever's too far behind is evicted. A tenant away owes
    *  nothing for the days they're away, so nobody's evicted while they can't see it coming; away
-   *  RULES.listings.rent.awayDays, though, and the lease ends, owing nothing (their things to their
-   *  deposit box), so the home isn't held for good by someone who's stopped coming. */
+   *  RULES.listings.rent.awayRealDays of real time, though (counted from when they were last in
+   *  town: `seen`), and the lease ends, owing nothing (their things to their deposit box), so the
+   *  home isn't held for good by someone who's stopped coming. */
   update(): void {
     const now = this.now(), hour = Math.floor(now / 60);
     if (hour === this.hour) return;
     this.hour = hour;
-    const day = this.w.gameDay, touched = new Set<string>();
+    const day = this.w.gameDay, real = this.realNow(), touched = new Set<string>();
+    const kept = '. Anything you kept there is in your safe deposit box, at any bank.';
     for (const h of this.census.households) {
       const t = h.tenant;
       if (!t || h.gone) continue;
       if (!this.online(t.key)) {
-        t.in ??= day; // a lease from before `in` was kept: counted from now
-        const away = day - t.in;
-        if (away < RULES.listings.rent.awayDays) continue;
-        this.text(t.key, `You were away ${away} days, so your lease on unit ${h.unit} ended. Anything you kept there is in your safe deposit box, at any bank.`);
-        if (h.owner) this.text(h.owner, `Your tenant has been away ${away} days, so their lease ended. It's up for rent again.`);
+        t.seen ??= real; // a lease from before `seen` was kept: counted from now
+        if (real - t.seen < RULES.listings.rent.awayRealDays * DAY_MS) continue;
+        const away = Math.floor((real - t.seen) / DAY_MS);
+        this.text(t.key, `You were away ${away} days, so your lease on your rented home ${this.where(h)} ended${kept}`);
+        if (h.owner) this.text(h.owner, `Your tenant at your home ${this.where(h)} has been away ${away} days, so their lease ended. It's up for rent again.`);
         touched.add(t.key);
         if (h.owner) touched.add(h.owner);
         this.end(h);
         continue;
       }
+      t.seen = real;
       const due = t.in !== day;
       if (due) { t.in = day; t.owed += t.rent; }
       if (this.collect(h)) touched.add(t.key);
@@ -138,8 +147,8 @@ export class Rentals {
       touched.add(t.key);
       if (h.owner) touched.add(h.owner);
       if (behind >= RULES.listings.rent.evictDays) {
-        this.text(t.key, `You're ${behind} days behind with the rent (${$(t.owed)}) and you've been evicted.`);
-        if (h.owner) this.text(h.owner, `Your tenant was ${behind} days behind with the rent and has been evicted. It's up for rent again.`);
+        this.text(t.key, `You're ${behind} days behind with the rent (${$(t.owed)}) and you've been evicted from your rented home ${this.where(h)}${kept}`);
+        if (h.owner) this.text(h.owner, `Your tenant at your home ${this.where(h)} was ${behind} days behind with the rent and has been evicted. It's up for rent again.`);
         this.end(h);
       } else {
         this.text(t.key, `Your rent is ${$(t.owed)} behind. Put money in the bank: ${RULES.listings.rent.evictDays} days behind and you're evicted.`);

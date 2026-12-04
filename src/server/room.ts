@@ -168,7 +168,8 @@ export class Room {
       for (const p of w.players.values()) if (p.ownerKey === key) { this.items.send(p); this.sendSave(p); }
       this.persist();
     };
-    if (this.housing) this.housing.onVacate = (key, h) => this.movingOut.vacate(key, `${key}|h${h.id}`, h.lot, `your home (unit ${h.unit})`);
+    if (this.housing) this.housing.onVacate = (key, h) => this.movingOut.vacate(key, `${key}|h${h.id}`, h.lot,
+      `your home in ${ZONES[w.city.lots[h.lot].zone]?.name ?? 'town'}`);
     this.zoos = new ZooBook(w, save?.zoos, (key) => this.ownerName(key));
     this.zoos.onChange = (pl) => { if (pl) this.sendSave(pl); };
     this.squareMarkets = new SquareMarkets(w);

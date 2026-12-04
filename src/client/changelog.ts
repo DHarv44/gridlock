@@ -8,7 +8,7 @@ export const CHANGELOG: ChangeEntry[] = [
   { id: 0, date: '2026-12-04', title: 'Your things follow you when you move', items: [
     'Move out of a rented home, get evicted, or sell a home or business, and you don\'t lose what you kept there. Everything in its stash and everything you set down in its rooms goes into your safe deposit box, which you can open at any bank.',
     'Rent only comes due on days you\'re in town. You won\'t come back from a short break to find you\'ve been evicted.',
-    'Away a week or more and your lease ends; your things wait in your safe deposit box.',
+    'Away two weeks or more and your lease ends; your things wait in your safe deposit box.',
     'If something happens to your place while you\'re away, like a tenant moving out, you get the text when you\'re next in town.',
   ] },
   { id: 322, date: '2026-12-04', title: 'Keno answers every press', items: [

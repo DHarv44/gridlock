@@ -2,8 +2,8 @@
 // start; an owner lets theirs, a player rents it (first day from the bank, paid to the owner), lives
 // there (homesOf) but can't sell it; rent falls due each midnight; behind with it they're texted,
 // far enough behind they're evicted and it's up for rent again, what they kept there in their safe
-// deposit box; a tenant away owes nothing for the days away, and an owner away gets the news when
-// back; moving out of a market home puts it back on the market; a home sold to another player
+// deposit box; a tenant away owes nothing for the days away (and two weeks away, the lease ends), and an owner away gets the news when
+// back; moving out of a market rental puts it back up for rent; a home sold to another player
 // leaves what the seller kept there in their deposit box. `npx tsx scripts/sellow-rent.ts`
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -90,7 +90,8 @@ try {
   assert.ok(housing.homesOf(b.pl.ownerKey).length, 'two days behind: still there');
   midnight();
   assert.equal(housing.homesOf(b.pl.ownerKey).length, 0, `${RULES.listings.rent.evictDays} days behind: evicted`);
-  assert.equal(texts(b, /been evicted/), 1);
+  assert.equal(texts(b, /been evicted from your rented home in \w.*\. Anything you kept there is in your safe deposit box/), 1, 'texted where, and where their things are');
+  assert.equal(texts(a, /Your tenant at your home in \w.* has been evicted/), 1, 'and the landlord');
   assert.equal(housing.homes().find(h => h.id === id)!.rent, 500, 'up for rent again at the landlord\'s rent');
   assert.equal(housing.homesOf(a.pl.ownerKey).length, 1, 'the landlord has it back');
   // What the tenant kept there is theirs still: in their safe deposit box, and they're told.
@@ -126,22 +127,27 @@ try {
   assert.ok(housing.homes().find(h => h.id === mid)!.tenant, 'rented from the market');
   say(back, { op: 'leave', key: m.key });
   const after = housing.homes().find(h => h.id === mid)!;
-  assert.ok(!after.tenant && (after.forSale || after.rent !== undefined), 'back on the market');
+  assert.ok(!after.tenant && !after.forSale && after.rent !== undefined, 'back up for rent, a rental still');
 
-  // Away a week or more, the lease ends (owing nothing): the home isn't held for good, what they
-  // kept there goes to their deposit box, and they're texted when they're back.
+  // Away two weeks or more of real time, the lease ends (owing nothing): the home isn't held for
+  // good, what they kept there goes to their deposit box, and they're texted when they're back.
+  // (The real clock faked: a day of it at a time.)
+  const DAY = 86_400_000, away = RULES.listings.rent.awayRealDays;
+  let clock = Date.now();
+  rentals.realNow = () => clock;
   const far = forRent[1], fid = Number(far.key.slice(5)), boxed = box(back.pl.ownerKey);
   say(back, { op: 'rent', key: far.key });
   putAway(back.pl.ownerKey, fid);
   room.leave(back.pl);
-  for (let d = 1; d < RULES.listings.rent.awayDays; d++) midnight();
-  assert.ok(housing.homes().find(h => h.id === fid)!.tenant, `away ${RULES.listings.rent.awayDays - 1} days: still theirs`);
-  midnight();
+  clock += (away - 1) * DAY; midnight();
+  assert.ok(housing.homes().find(h => h.id === fid)!.tenant, `away ${away - 1} days: still theirs`);
+  clock += DAY; midnight();
   const freed = housing.homes().find(h => h.id === fid)!;
-  assert.ok(!freed.tenant && (freed.forSale || freed.rent !== undefined), `away ${RULES.listings.rent.awayDays} days: the lease ends, it's back on the market`);
+  assert.ok(!freed.tenant && !freed.forSale && freed.rent !== undefined, `away ${away} days: the lease ends, it's up for rent again`);
   assert.equal(box(back.pl.ownerKey), boxed + 1, 'what they kept there is in their deposit box');
   const back2 = join('Tenant');
-  assert.equal(texts(back2, /lease on unit \d+ ended/), 1, 'and they\'re texted when they\'re back');
+  assert.equal(texts(back2, new RegExp(`away ${away} days, so your lease on your rented home in \\w.* ended\\. Anything you kept there is in your safe deposit box`)), 1, 'and they\'re texted when they\'re back');
+  rentals.realNow = Date.now;
 
   // A home sold to another player: what the seller kept there goes to their safe deposit box.
   const me = a2.pl.ownerKey;
@@ -154,5 +160,5 @@ try {
   assert.ok(!stashes.has(`${me}|h${id}`) && room.placements.countOn(lotOf(id)) === 0, 'nothing of the seller\'s left there');
   assert.equal(box(me), 2, 'it\'s in their safe deposit box');
   assert.equal(notes(a2, /safe deposit box/), 1, 'and they\'re told');
-  console.log(`Market rentals ${forRent.length}; let, rented, paid, fell behind, evicted (things to the deposit box), nothing due while away, moved out, lease ended after ${RULES.listings.rent.awayDays} days away, sold on.`);
+  console.log(`Market rentals ${forRent.length}; let, rented, paid, fell behind, evicted (things to the deposit box), nothing due while away, moved out, lease ended after ${RULES.listings.rent.awayRealDays} real days away, sold on.`);
 } finally { rmSync(dir, { recursive: true, force: true }); }
