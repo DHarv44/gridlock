@@ -35,13 +35,19 @@ export interface Watch {
   check?: { t: number; x: number; y: number };
   /** When he came out of the front door. */
   outAt?: number;
+  /** A sit-down (missions/sitDown.ts): whether the doorman sent you up, and when the floor's warning
+   *  to put your gun away runs out (0: no warning out). */
+  meet?: { expected: boolean; gunAt: number };
 }
 /** A point on the way out; `down`: the way down to the lobby (the lift, the stairs' landing). */
 export interface Leg { x: number; y: number; down?: boolean }
 
 /** How far a watcher sees (m), how wide (each side of where he faces), how near he notices you
  *  whichever way he faces, and how long he has to see you for (s). */
-const SIGHT = 15, CONE = 1.15, BESIDE = 2.2, SEE_T = 0.6;
+const SIGHT = 15, CONE = 1.15, BESIDE = 2.2;
+/** Further above or below him than this (m) and he doesn't see you (up on the roof over his head). */
+const LEVEL = 1.5;
+export const SEE_T = 0.6;
 /** How long the lookout takes to get on the radio once he's seen you (s). */
 const RADIO_T = 1.8;
 /** How far from the front door the mark has to get to be gone (m), or how long out of it (s), with
@@ -57,7 +63,7 @@ const REPLAN_T = 2;
  *  for one he can run straight at. */
 const PASS = 0.4, LOOK = 8;
 
-const face = (from: { x: number; y: number }, to: { x: number; y: number }) => Math.atan2(to.y - from.y, to.x - from.x);
+export const face = (from: { x: number; y: number }, to: { x: number; y: number }) => Math.atan2(to.y - from.y, to.x - from.x);
 
 /** Posts the watch round a job upstairs: the mark already spawned, `guards` more on his floor
  *  (the first facing the way up), and a lookout in the lobby if the job has one. */
@@ -127,10 +133,11 @@ export function watchTick(w: World, pl: Player, st: MissionState): 'fail' | null
 }
 
 /** The nearest player a watcher can see right now, and whether they're right beside him. */
-function sees(w: World, g: Ped): { p: Ped; close: boolean } | null {
+export function sees(w: World, g: Ped): { p: Ped; close: boolean } | null {
   for (const o of w.players.values()) {
     const t = w.peds.get(o.pid);
-    if (!t || t.dead) continue;
+    // Not someone up on the roof over his head (or down in the street below it).
+    if (!t || t.dead || Math.abs(t.body.alt - g.body.alt) > LEVEL) continue;
     const pos = w.pedPos(t), d = dist(g.body.x, g.body.y, pos.x, pos.y);
     if (d > SIGHT) continue;
     const close = d < BESIDE;
@@ -142,7 +149,7 @@ function sees(w: World, g: Ped): { p: Ped; close: boolean } | null {
 }
 
 /** Up in arms: the guards go for whoever set it off, and the mark makes a run for it. */
-function raise(w: World, st: MissionState, who: Ped | undefined): void {
+export function raise(w: World, st: MissionState, who: Ped | undefined): void {
   const wt = st.watch!;
   wt.alarm = w.time;
   for (const s of wt.list) {
@@ -232,7 +239,7 @@ function escapePath(w: World, st: MissionState, m: Ped): Leg[] {
 }
 
 /** One of them says something (target.lines), over his head, to every player in earshot. */
-function shout(w: World, st: MissionState, g: Ped, kind: 'spot' | 'radio' | 'run'): void {
+export function shout(w: World, st: MissionState, g: Ped, kind: 'spot' | 'radio' | 'run' | 'greet' | 'gun'): void {
   const lines = MISSIONS[st.spec].target?.lines?.[kind];
   if (!lines?.length) return;
   const text = lines[Math.floor(w.rng.next() * lines.length)];
