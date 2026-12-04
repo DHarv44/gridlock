@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 278, date: '2026-12-04', title: 'The zoo looks how you run it', items: [
+    'Whatever the zoo\'s owner does to a pen now shows in the world for everyone: a new floor, a pool dug, a shelter put up, a glass front.',
+    'Each pen\'s sign names what\'s in it now, and reads "Coming soon" while it\'s empty.',
+  ] },
   { id: 277, date: '2026-12-04', title: 'Horse country: ranch hands and the glue works', items: [
     'The two ranches now have names of their own: Silver Spur and Cottonwood Creek. They\'re worked by ranch hands, a stable hand and a vet, all people from town who come in for their shifts and go home after. Nobody\'s about at night.',
     'You can buy a ranch. A cut of every horse it sells goes in its till, along with its takings by the hour, and its staff are paid out of the till at midnight.',

@@ -98,7 +98,7 @@ export function startZooPens(scene: THREE.Scene, city: City): void {
   const drawn = new Map<number, { key: string; group: THREE.Group }>();
   const draw = (k: number) => {
     const g = city.grounds?.[k];
-    if (!g || g.kind === 'ranch') return;
+    if (!g || g.kind) return; // a ranch or a works: not a zoo
     const fronts = g.barriers.filter((b) => b.kind === 'front' || b.kind === 'glass');
     const looks = looksOf(city, k, g, fronts), key = JSON.stringify(looks), old = drawn.get(k);
     if (old?.key === key) return;

@@ -50,9 +50,9 @@ export function addRun(props: PropBatches, b: Barrier, kind: Barrier['kind'] = b
   }
 }
 
-/** The pen of a zoo's (not a ranch's) that a point's in, if any: its pieces are the book's to draw. */
+/** The pen of a zoo's (not a ranch's or a works') that a point's in, if any: its pieces are the book's to draw. */
 export function penAt(g: Grounds, x: number, y: number): number {
-  if (g.kind === 'ranch') return -1;
+  if (g.kind) return -1; // a ranch's or a works' pens are the city's
   return g.pens.findIndex((p) => x > p.rect.x0 - 0.4 && x < p.rect.x1 + 0.4 && y > p.rect.y0 - 0.4 && y < p.rect.y1 + 0.4);
 }
 
@@ -84,7 +84,7 @@ export function buildZoos(scene: THREE.Scene, city: City): void {
   if (!grounds.length) return;
   const props = new PropBatches(parkModel);
   for (const g of grounds) {
-    const zoo = g.kind !== 'ranch';
+    const zoo = !g.kind;
     for (const b of g.barriers) {
       if (b.kind === 'pier') { props.add(MODEL.pier, b.a.x, b.a.y, 0); continue; }
       if (zoo && (b.kind === 'front' || b.kind === 'glass')) continue;
