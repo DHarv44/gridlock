@@ -9,8 +9,8 @@ are in docs/TEAM.md.
 
 ## Sprint 1 (started 2026-12-04)
 
-**Goal:** fix what players see broken (the tire stripes), make the game faster (splash screen and
-a performance baseline), ship the homeless camps and the first part of talk-to-anyone, and fix the
+**Goal:** fix what players see broken (the tire stripes), make the game faster (splash screen,
+a performance baseline and its top fixes), ship the homeless camps and the first part of talk-to-anyone, and fix the
 must-fix bugs QA/QC found in today's features.
 
 **Milestone 1 (staging into main) at the end of the sprint:** staging is 120 commits ahead
@@ -20,25 +20,30 @@ and the tester's smoke test of staging passes (the bar is in docs/TEAM.md).
 | Item | Owner | State |
 |---|---|---|
 | Striped tires after driving (art/tire-stripes) | Artist | Done #320 (tester checks it on staging) |
-| American signs on models (art/american-signs) | Artist | QA passed; artist rebuilding park.glb on top of camp props |
-| Camp props (art/camp-props) | Artist | Done (art, no changelog) |
 | Worktree dev servers load models empty (feature/worktree-vite-models) | Worker A | Done (tooling, no changelog) |
 | QA small fixes and spelling leftovers (qa/staging-pass-1) | QA/QC | Done #321 |
-| Homeless camps, slices 1–3 with props, tents and burn barrels (feature/camps-look) | Worker B | Built; Worker B fixing the tester's camp bugs on it (after the rent away cap), then one test of the whole stack |
-| Talk to anyone, slice 1: meet anyone (feature/talk-to-anyone) | Worker A | In test |
-| Splash screen load time (feature/perf-splash) | Worker A | In QA (with a join-flow check) + perf agent re-measuring; skips the tester |
-| Rent must-fixes: tenant's things kept; no rent while away (feature/rent-fixes) | Worker B | Back to Worker B: QA must-fix (lease ends after 7 game days away) |
+| Camp props (art/camp-props) | Artist | Done (art, no changelog) |
 | Keno nav wrap and lost mid-draw click (qa/keno-nav) | QA/QC | Done #322 |
-| Map ring for owned services; objective box over the inspector (feature/hud-polish) | Worker A | To do (quick win, after front menus) |
-| Performance deep dive (perf/baseline → docs/PERF-BASELINE.md) | Performance | In progress |
-| Smoke test of today's features on staging | Tester | In progress |
-| Game guide and lore expertise (docs/GAME-GUIDE.md) | Integrator | To do (after merges) |
-| Front-menu once-over (feature/front-menus) | Worker A | In progress |
-| Swiftbox and compass must-fixes (feature/fixes-compass-orders) | Worker A | To do |
-| Tire fix tidy-up: per-frame arrays, wheel material disposal (art/tire-tidy) | Artist | In progress (quick win) |
-| Offline seller keeps a sold property in their saved list? (feature/offline-sale-owned) | Worker B | In progress (quick win: verify, fix if real) |
+| American signs on models (art/american-signs) | Artist | Merging |
+| Performance baseline and ranked fixes (perf/baseline, docs/PERF-BASELINE.md) | Performance | Merging (docs and tools) |
+| Rent must-fixes: things kept, no rent while away, lease ends after 7 days away (feature/rent-fixes) | Worker B | QA re-review + tester next (milestone gate) |
+| Splash screen load time (feature/perf-splash) | Worker A | In QA + perf agent verifying; skips the tester |
 | Tree variety: five new species, fixed species odds (art/trees) | Artist | Queued for QA (art; skips the tester) |
-| Talk to anyone, slice 2: topics | Worker A | To do |
+| Tire fix tidy-up: per-frame arrays, wheel material disposal (art/tire-tidy) | Artist | Queued for QA (code only) |
+| Smoke test of staging | Tester | To do, after rent fixes (milestone gate) |
+| Talk to anyone, slice 1: meet anyone (feature/talk-to-anyone) | Worker A | Back to Worker A: 3 minor, 3 polish from test; QA re-checks the fixes |
+| Homeless camps, slices 1–3 with props, tents and burn barrels (feature/camps-look) | Worker B | Worker B fixing the tester's camp bugs, then one test of the whole stack |
+| Front-menu once-over (feature/front-menus) | Worker A | In progress |
+| Map ring for owned services; inspector below the job box (feature/hud-polish) | Worker A | To do (from QA's commit 2bd4d1e) |
+| Swiftbox and compass must-fixes (feature/fixes-compass-orders) | Worker A | To do |
+| Offline seller keeps a sold property in their saved list? (feature/offline-sale-owned) | Worker B | To do (verify, fix if real) |
+| Perf fix 1: saves off the game tick (perf/saves-off-tick) | Worker B | To do |
+| Perf fix 4: street props tiled, lighter lamp/bin/hydrant (perf/street-props) | Artist | To do (next) |
+| Perf fix 2: eye-level draw distance for small detail (perf/draw-distance) | Artist | To do |
+| Perf fix 3: hidden groups out of the matrix walk, free far door leaves (perf/hidden-groups) | Worker A | To do |
+| Perf fix 7: compile shaders while joining (perf/join-shaders) | Worker A | To do |
+| Perf guard checks from the budgets (perf/tools) | Performance | To do |
+| Game guide and lore expertise (docs/GAME-GUIDE.md) | Integrator | In progress |
 
 ## Impediments
 
