@@ -26,6 +26,13 @@ PALETTE = {
     "cabin":      ((0.30, 0.29, 0.27), 0.00, 0.85, "fixed"),
     "cabin_dark": ((0.16, 0.16, 0.17), 0.05, 0.70, "fixed"),
     "cabin_seat": ((0.36, 0.32, 0.28), 0.00, 0.95, "fixed"),
+    # Per class (specs/cabins.json): cheap cloth, tan leather, hard-wearing vinyl, painted metal.
+    "cabin_cloth": ((0.25, 0.27, 0.31), 0.00, 0.97, "fixed"),
+    "cabin_tan":   ((0.54, 0.38, 0.24), 0.00, 0.60, "fixed"),
+    "cabin_vinyl": ((0.21, 0.21, 0.22), 0.00, 0.55, "fixed"),
+    "cabin_metal": ((0.36, 0.38, 0.31), 0.30, 0.70, "fixed"),
+    # A police laptop's screen, on (fixed: it doesn't change).
+    "mdt_screen":  ((0.12, 0.24, 0.40), 0.10, 0.20, "fixed"),
     # The instrument cluster's face: the game draws the live dials on it (render/dashFace.ts).
     "dash_screen": ((0.02, 0.03, 0.04), 0.00, 0.40, "dash_screen"),
     "plate":      ((0.88, 0.86, 0.74), 0.10, 0.50, "fixed"),

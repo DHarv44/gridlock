@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 171, date: '2026-12-04', title: 'A cabin in every car', items: [
+    'Every closed car, van, truck and bus now has a full cabin from the driver\'s seat, fitted to its kind: cloth seats in small cars, low bucket seats and a big rev counter in sports cars, a bench seat and a thin chrome-trimmed wheel in old muscle cars, tan leather and wood in the limo.',
+    'Vans and trucks sit you high behind a big flat wheel, with a bulkhead behind the seats. The bus has a fare box at the door and rows of seats down to the back, and army vehicles have painted metal, switch panels and a radio set.',
+    'Taxis have a partition and a fare meter, and police cars a cage and a laptop on the console.',
+    'In vans, the limo and the bus you now sit at the front, where the driver should be.',
+  ] },
   { id: 170, date: '2026-12-04', title: 'Only the people you can see', items: [
     'From above, people well off the edge of the screen are no longer drawn or posed each frame. Most of the town is off-screen at any moment, so busy streets run smoother.',
   ] },

@@ -27,6 +27,31 @@ VIEWS = {
     "wside": (0.0, -1.0, 0.0),   # weapons: flat side view
     "w34": (0.45, -0.8, 0.45),
 }
+# From the driver's eye (the model's `eye`, build.py), a 70° lens: (yaw left of ahead, pitch up), deg.
+COCKPIT = {
+    "cockpit": (0, -8),
+    "cockpit_r": (-95, -22),
+    "cockpit_l": (80, -18),
+    "cockpit_back": (-109, -8),   # over the right shoulder, as far as the game lets you turn
+    "cockpit_low": (0, -30),      # down at the wheel and the cluster
+    "cockpit_aisle": (-109, -34),  # down the cabin behind you (a bus's rows)
+}
+
+
+def cockpit(sc, cam, c, view):
+    """Put the camera at the model's driver's eye looking `view`'s way; False without an eye."""
+    import math
+    root = next((o for o in c.all_objects if o.get("model")), None)
+    eye = root.get("eye") if root else None
+    if not eye:
+        return False
+    yaw, pitch = (math.radians(a) for a in COCKPIT[view])
+    cam.data.lens, cam.data.clip_start = 25.7, 0.02
+    cam.location = root.location + Vector((eye[0], -eye[1], eye[2]))
+    d = Vector((math.cos(yaw) * math.cos(pitch), math.sin(yaw) * math.cos(pitch), math.sin(pitch)))
+    cam.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
+    sc.view_layers[0].update()
+    return True
 
 
 UNIVERSE = "bayhaven"
@@ -95,6 +120,17 @@ def render(models, views, clay, name, w=520, h=330, dist=1.3, grid=0):
         tiles = []
         corners = [Vector((x, y, z)) for x in (lo.x, hi.x) for y in (lo.y, hi.y) for z in (lo.z, hi.z)]
         for v in views:
+            if v in COCKPIT:
+                if not cockpit(sc, cam, c, v):
+                    tiles.append(np.full((h, w, 4), 0.3, dtype=np.float32))
+                    continue
+                path = os.path.join(OUT, "_tile.png")
+                sc.render.filepath = path
+                bpy.ops.render.render(write_still=True, scene=sc.name)
+                img = bpy.data.images.load(path, check_existing=False)
+                tiles.append(np.array(img.pixels[:], dtype=np.float32).reshape(h, w, 4))
+                bpy.data.images.remove(img)
+                continue
             d = Vector(VIEWS[v]).normalized()
             cam.data.lens = 50
             cam.data.clip_start = size * 0.01

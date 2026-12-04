@@ -1,19 +1,111 @@
 {
- "_doc": "Cabin interiors (art/cabin.py), one layout per class, fitted to each body at build time. Metres unless noted. dash: depth back from the cowl, crest over the deck, lip drop; wheel: rim radius, rake (deg the column dips below level), reach ahead of the eye, drop below it; seats: bucket or bench, cushion depth, back recline (deg); rear: a rear bench; console: a centre console. vehicles: which class each vehicle's cabin is.",
+ "_doc": "Cabin interiors (art/cabin.py), one layout per class, fitted to each body at build time. Metres unless noted. eye_back: the driver's eye at most this far behind the A-pillar's top (car.py). dash: crest over the deck, lip drop, gap (how far short of your eyes it reaches back), below (how far under your eyes its crest sits, where the windscreen allows); cluster: the instrument face's size; wheel: rim radius, grip thickness, rake (deg the column dips below level), reach ahead of the eye, drop below it, spokes (2, 3 or 4); seats: bucket, upright or bench, cushion depth, back recline (deg), pair (false: the driver's alone), rows (the bus rows' material); rear: a rear bench where there's room; console: a centre console; mirror: false for no rear-view mirror; doors: card material, armrest, len (front doors only); props: art/cabin_props.py. vehicles: each vehicle's class, or {class, props} to add its own props.",
  "classes": {
   "saloon": {
-   "dash": {"depth": 0.5, "crest": 0.035, "lip": 0.15, "mat": "cabin", "top": "cabin_dark"},
+   "dash": {"crest": 0.035, "lip": 0.15, "gap": 0.72, "below": 0.27, "mat": "cabin", "top": "cabin_dark"},
    "cluster": {"w": 0.36, "h": 0.12},
    "wheel": {"r": 0.19, "grip": 0.017, "rake": 25, "reach": 0.46, "drop": 0.37, "spokes": 3, "mat": "cabin_dark"},
    "seats": {"kind": "bucket", "w": 0.5, "depth": 0.5, "recline": 14, "mat": "cabin_seat"},
-   "rear": true,
-   "console": true,
+   "rear": true, "console": true,
    "doors": {"mat": "cabin", "arm": "cabin_seat"}
+  },
+  "luxury": {
+   "dash": {"crest": 0.04, "lip": 0.16, "gap": 0.74, "below": 0.27, "mat": "cabin_dark", "top": "cabin_dark"},
+   "cluster": {"w": 0.38, "h": 0.12},
+   "wheel": {"r": 0.19, "grip": 0.019, "rake": 24, "reach": 0.47, "drop": 0.37, "spokes": 4, "mat": "cabin_dark"},
+   "seats": {"kind": "upright", "w": 0.52, "depth": 0.52, "recline": 15, "mat": "cabin_tan"},
+   "rear": true, "console": true,
+   "doors": {"mat": "cabin_dark", "arm": "cabin_tan"},
+   "props": ["wood"]
+  },
+  "economy": {
+   "dash": {"crest": 0.03, "lip": 0.13, "gap": 0.7, "below": 0.28, "mat": "cabin", "top": "cabin_dark"},
+   "cluster": {"w": 0.3, "h": 0.11},
+   "wheel": {"r": 0.185, "grip": 0.016, "rake": 24, "reach": 0.45, "drop": 0.37, "spokes": 2, "mat": "cabin_dark"},
+   "seats": {"kind": "upright", "w": 0.47, "depth": 0.47, "recline": 15, "mat": "cabin_cloth"},
+   "rear": true, "console": true,
+   "doors": {"mat": "cabin", "arm": "cabin_cloth"}
+  },
+  "sport": {
+   "dash": {"crest": 0.05, "lip": 0.16, "gap": 0.66, "below": 0.24, "mat": "cabin_dark", "top": "cabin_dark"},
+   "cluster": {"w": 0.32, "h": 0.13},
+   "wheel": {"r": 0.175, "grip": 0.02, "rake": 20, "reach": 0.42, "drop": 0.35, "spokes": 3, "mat": "cabin_dark"},
+   "seats": {"kind": "bucket", "w": 0.52, "depth": 0.5, "recline": 19, "mat": "cabin_seat"},
+   "rear": false, "console": true,
+   "doors": {"mat": "cabin_dark", "arm": "cabin_seat"}
+  },
+  "classic": {
+   "dash": {"crest": 0.02, "lip": 0.1, "gap": 0.8, "below": 0.3, "mat": "cabin_dark", "top": "cabin_dark"},
+   "cluster": {"w": 0.4, "h": 0.12},
+   "wheel": {"r": 0.21, "grip": 0.012, "rake": 22, "reach": 0.5, "drop": 0.36, "spokes": 2, "mat": "trim"},
+   "seats": {"kind": "bench", "w": 0.5, "depth": 0.52, "recline": 12, "mat": "cabin_tan"},
+   "rear": true, "console": false,
+   "doors": {"mat": "cabin_dark", "arm": "cabin_tan"},
+   "props": ["chrome"]
+  },
+  "utility": {
+   "dash": {"crest": 0.04, "lip": 0.17, "gap": 0.74, "below": 0.3, "mat": "cabin", "top": "cabin_dark"},
+   "cluster": {"w": 0.38, "h": 0.13},
+   "wheel": {"r": 0.2, "grip": 0.018, "rake": 28, "reach": 0.47, "drop": 0.4, "spokes": 4, "mat": "cabin_dark"},
+   "seats": {"kind": "upright", "w": 0.52, "depth": 0.5, "recline": 12, "mat": "cabin_seat"},
+   "rear": true, "console": true,
+   "doors": {"mat": "cabin", "arm": "cabin_seat"},
+   "eye_back": 0.55
+  },
+  "van": {
+   "dash": {"crest": 0.03, "lip": 0.16, "gap": 0.8, "below": 0.4, "mat": "cabin", "top": "cabin_dark"},
+   "cluster": {"w": 0.38, "h": 0.13},
+   "wheel": {"r": 0.2, "grip": 0.018, "rake": 35, "reach": 0.44, "drop": 0.42, "spokes": 4, "mat": "cabin_dark"},
+   "seats": {"kind": "upright", "w": 0.52, "depth": 0.5, "recline": 10, "mat": "cabin_vinyl"},
+   "rear": false, "console": false, "mirror": false,
+   "doors": {"mat": "cabin", "arm": "cabin_vinyl", "len": 1.15},
+   "props": ["bulkhead"],
+   "eye_back": 0.55
+  },
+  "truck": {
+   "dash": {"crest": 0.04, "lip": 0.2, "gap": 0.78, "below": 0.45, "mat": "cabin", "top": "cabin_dark"},
+   "cluster": {"w": 0.44, "h": 0.14},
+   "wheel": {"r": 0.23, "grip": 0.02, "rake": 50, "reach": 0.43, "drop": 0.56, "spokes": 4, "mat": "cabin_dark"},
+   "seats": {"kind": "upright", "w": 0.54, "depth": 0.52, "recline": 12, "mat": "cabin_vinyl"},
+   "rear": false, "console": false, "mirror": false,
+   "doors": {"mat": "cabin", "arm": "cabin_vinyl", "len": 1.3},
+   "eye_back": 0.6
+  },
+  "bus": {
+   "dash": {"crest": 0.03, "lip": 0.2, "gap": 0.75, "below": 0.5, "mat": "cabin", "top": "cabin_dark"},
+   "cluster": {"w": 0.44, "h": 0.14},
+   "wheel": {"r": 0.25, "grip": 0.02, "rake": 60, "reach": 0.42, "drop": 0.57, "spokes": 2, "mat": "cabin_dark"},
+   "seats": {"kind": "upright", "w": 0.52, "depth": 0.5, "recline": 10, "mat": "cabin_vinyl", "pair": false, "rows": "cabin_cloth"},
+   "rear": false, "console": false,
+   "doors": {"mat": "cabin", "arm": "cabin_vinyl"},
+   "props": ["rows", "farebox"],
+   "eye_back": 0.95
+  },
+  "military": {
+   "dash": {"crest": 0.03, "lip": 0.16, "gap": 0.74, "below": 0.32, "mat": "cabin_metal", "top": "cabin_dark"},
+   "cluster": {"w": 0.34, "h": 0.12},
+   "wheel": {"r": 0.2, "grip": 0.02, "rake": 30, "reach": 0.46, "drop": 0.4, "spokes": 3, "mat": "cabin_dark"},
+   "seats": {"kind": "upright", "w": 0.5, "depth": 0.48, "recline": 10, "mat": "canvas"},
+   "rear": true, "console": true, "mirror": false,
+   "doors": {"mat": "cabin_metal", "arm": "canvas", "len": 1.3},
+   "props": ["switches"],
+   "eye_back": 0.6
   }
  },
  "vehicles": {
-  "sedan": "saloon",
-  "taxi": "saloon",
-  "police": "saloon"
+  "compact": "economy", "hatchback": "economy", "minivan": "economy",
+  "sedan": "saloon", "wagon": "saloon", "coupe": "saloon",
+  "taxi": {"class": "saloon", "props": ["partition", "meter"]},
+  "police": {"class": "saloon", "props": ["cage", "mdt"]},
+  "limo": {"class": "luxury", "props": ["partition"]},
+  "sports": "sport", "supercar": "sport",
+  "muscle": "classic", "lowrider": "classic",
+  "suv": "utility", "pickup": "utility",
+  "police_suv": {"class": "utility", "props": ["cage", "mdt"]},
+  "federal": {"class": "utility", "props": ["mdt"]},
+  "van": "van", "icecream": "van",
+  "bus": "bus",
+  "boxtruck": "truck", "ambulance": "truck", "firetruck": "truck", "garbage": "truck", "semi": "truck",
+  "army_truck": "military", "humvee": "military", "humvee_gun": "military"
  }
 }

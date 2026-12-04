@@ -376,12 +376,15 @@ class Car:
 
     def eye_at(self):
         """The driver's eyes: under the roof a little behind the A-pillar top, about half way up the
-        side glass, left of the middle (left-hand drive). None without a cabin."""
+        side glass, left of the middle (left-hand drive). None without a cabin. No further behind
+        the A-pillar than the cabin class's `eye_back` (a long glasshouse — a van's, a bus's — mustn't
+        put the driver half way down it)."""
         g = self.s.get("cabin")
         if not g:
             return None
         _, atop, ctop, _ = g["x"]
-        xf = atop - 0.3 * (atop - ctop)
+        back = (cabin.layout(self.id) or {}).get("eye_back", 0.5)
+        xf = atop - min(0.3 * (atop - ctop), back / self.L)
         belt = self.zt(xf) - self.cr
         return (xf * self.L, 0.24 * self.W, belt + 0.55 * (self.roof_at(xf) - belt))
 
