@@ -353,7 +353,7 @@ export function animatePed(v: PedView, dt: number, speed: number, aiming: boolea
   if (pose === 'pee') { gunInHand(v, 0); peeing(v); return; }
   if (pose) {
     gunInHand(v, 0);
-    if (pose === 'dance') dancing(v, dt); else if (pose === 'pole') poleDancing(v, dt, S); else if (pose === 'lap') lapDancing(v, dt); else sitting(v);
+    if (pose === 'dance') dancing(v, dt); else if (pose === 'pole') poleDancing(v, dt, S); else if (pose === 'lap') lapDancing(v, dt); else sitting(v, S);
     return;
   }
   if (hands) {

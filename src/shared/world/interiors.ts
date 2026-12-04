@@ -39,7 +39,8 @@ export interface Box { rect: Rect; h: number }
 /** `back`: the side a long seat's back (or a machine's back) is on. `on`: what it stands on is this
  *  high (a machine on a bar counter), its drawing lifted that much. */
 export interface Prop extends Box { kind: PropKind; color?: string; back?: { x: number; y: number }; on?: number }
-export interface Spot { x: number; y: number; angle: number }
+/** `h`: on a seat, its cushion's height (m; world/seats.ts), so whoever sits there is drawn on it. */
+export interface Spot { x: number; y: number; angle: number; h?: number }
 
 export interface Interior {
   place: Place;
@@ -212,7 +213,8 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
     }
     const dm = (o0 + ia1) / 2 + 0.3, dd = Math.max(iD - 2.1, T + 1.6);
     prop('desk', dm - 1.0, dm + 1.0, dd, dd + 0.8, 0.78);
-    for (const s of [-0.95, 0.95]) prop('stool', dm + s - 0.2, dm + s + 0.2, dd - 0.75, dd - 0.35, 0.5);
+    // Two chairs for customers, pulled up to the desk's front.
+    for (const s of [-0.95, 0.95]) prop('seat', dm + s - 0.225, dm + s + 0.225, dd - 0.45, dd, 0.45);
     if (doorA - GAP / 2 > ia0 + 1.4) prop('bench', ia0 + 0.15, ia0 + 0.65, 1.6, 3.6, 0.45);
     return {
       place, property, building, layout, room: F.rect(ia0, ia1, T, iD), wallH: WALL_H, walls, props,

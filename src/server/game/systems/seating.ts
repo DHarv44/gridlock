@@ -1,11 +1,10 @@
-// Taking a seat: E by a free chair, stool, couch or booth (shared/world/seats.ts) sits you on it,
+// Taking a seat: E by a free chair, stool, desk chair, couch or booth (shared/world/seats.ts) sits you on it,
 // facing the way it faces; E again, or walking off, stands you up in front of it. While you sit,
 // you stay put on the seat (systems/players.ts holds you there) and you're drawn sitting
-// (snapshot PF.sit). Ground floors of walk-in places only.
+// (snapshot PF.sit), on the seat's cushion. Walk-in places, on any floor.
 import { Mode } from '../../../shared/protocol';
 import { solidProp, type Spot } from '../../../shared/world/interiors';
-import { sitSpots } from '../../../shared/world/seats';
-import { roomAt } from '../ai/doors';
+import { seatRoomAt, seatsNear } from '../../../shared/world/seats';
 import type { Ped, Player } from '../entities';
 import type { World } from '../world';
 
@@ -25,10 +24,10 @@ function free(w: World, s: Spot, me: Ped): boolean {
 
 /** The nearest free seat within reach of a ped, if any. */
 export function freeSeatNear(w: World, p: Ped): Spot | undefined {
-  const i = roomAt(w, p.body.x, p.body.y);
-  if (!i) return undefined;
+  // In the room you're in, on any floor.
+  const spots = seatsNear(w.city, p.body.x, p.body.y, SIT_REACH);
   let best: Spot | undefined, bd = SIT_REACH;
-  for (const s of sitSpots(i)) {
+  for (const s of spots) {
     const d = Math.hypot(s.x - p.body.x, s.y - p.body.y);
     if (d < bd && free(w, s, p)) { bd = d; best = s; }
   }
@@ -40,7 +39,7 @@ export function standUp(w: World, p: Ped): void {
   const s = p.sitAt;
   if (!s) return;
   p.sitAt = undefined;
-  const i = roomAt(w, s.x, s.y);
+  const i = seatRoomAt(w.city, s.x, s.y);
   const blocked = (x: number, y: number) => !!i?.props.some(({ kind, rect: r }) => solidProp(kind) && x > r.x0 - CLEAR && x < r.x1 + CLEAR && y > r.y0 - CLEAR && y < r.y1 + CLEAR);
   const fx = s.x + Math.cos(s.angle) * STEP_OUT, fy = s.y + Math.sin(s.angle) * STEP_OUT;
   const out = !blocked(fx, fy) ? { x: fx, y: fy } : { x: s.x - Math.cos(s.angle) * STEP_OUT, y: s.y - Math.sin(s.angle) * STEP_OUT };
