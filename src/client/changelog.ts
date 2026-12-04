@@ -4,6 +4,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 133, date: '2026-12-03', title: 'Darts stick where they scored', items: [
+    'A dart now goes into the board exactly where it scored. Before, a slanted dart could look a few millimetres off, sometimes just outside the treble or double it was given.',
+  ] },
   { id: 132, date: '2026-12-03', title: 'Player cards at the bar games, chalkboards by the dartboard', items: [
     'Pool, darts and shuffleboard show a card for each player along the top: their avatar, name, rating at that game, games won and score, with whoever\'s up marked.',
     'Regulars have their own faces, the same every time you play them.',

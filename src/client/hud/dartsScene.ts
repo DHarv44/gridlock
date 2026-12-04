@@ -13,6 +13,8 @@ import { buildBoard, buildDart, spinOf } from './dartsModels3d';
 
 /** The camera's distance from the board (m): the oche. A flight's time (s), and its rise (m). */
 const EYE = 2.37, FLY_S = 0.34, RISE = 0.05;
+/** How deep a dart's point goes into the board (m). */
+const SUNK = 0.012;
 /** The flights' colours, a player each. */
 const COLOURS = ['#2a6fb5', '#c8261f', '#1d8a44', '#e0a811', '#7a3fb0', '#d9661c'];
 
@@ -21,9 +23,10 @@ export interface BoardView { s: number; ox: number; oy: number }
 /** Your hand: where the dart would go now (mm), how far it's drawn back (0..1). */
 export interface Hand { x: number; y: number; pull: number }
 
-interface Flight { from: THREE.Vector3; dir0: THREE.Vector3; to: THREE.Vector3; at: number; dur: number; done: () => void }
+/** A dart in the air: `to` is where its point ends up (sunk in the board), `mm` the spot it scored. */
+interface Flight { from: THREE.Vector3; dir0: THREE.Vector3; to: THREE.Vector3; mm: [number, number]; at: number; dur: number; done: () => void }
 /** A big dart's push-in (bigShot.ts): when it was thrown, where it lands, what it scored. */
-interface Push extends Shot { done: () => void }
+interface Push extends Shot { mm: [number, number]; done: () => void }
 let kit: {
   renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera;
   stuck: THREE.Group[][]; hero: THREE.Group[]; flying: THREE.Group[]; flight: Flight | null; push: Push | null; pushed: number;
@@ -61,10 +64,23 @@ function build(): NonNullable<typeof kit> {
 
 /** How a dart stands in the board where it landed: tail up a little and off to a side, turned on its
  *  length (the same each time for the same spot). */
-function standIn(d: THREE.Group, x: number, y: number): void {
+function slant(x: number, y: number): { r: number; tail: THREE.Vector3 } {
   const h = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453, r = h - Math.floor(h);
-  d.position.set(x / 1000, y / 1000, -0.012);
-  d.lookAt(d.position.clone().add(new THREE.Vector3((r - 0.5) * 0.35, 0.16 + r * 0.08, 1)));
+  return { r, tail: new THREE.Vector3((r - 0.5) * 0.35, 0.16 + r * 0.08, 1) };
+}
+
+/** Where a dart's point is, stood in the board at (x, y) mm: sunk along its own slant, so the shaft
+ *  goes in through the face exactly where it scored (a point straight in behind the spot would show
+ *  2–3 mm off it: across a wire, at times). */
+function pointAt(x: number, y: number): THREE.Vector3 {
+  const { tail } = slant(x, y);
+  return new THREE.Vector3(x / 1000 - tail.x * SUNK, y / 1000 - tail.y * SUNK, -SUNK);
+}
+
+function standIn(d: THREE.Group, x: number, y: number): void {
+  const { r, tail } = slant(x, y);
+  d.position.copy(pointAt(x, y));
+  d.lookAt(d.position.clone().add(tail));
   spinOf(d).rotation.z = r * Math.PI * 2;
 }
 
@@ -87,9 +103,9 @@ export function launchDart(x: number, y: number, done: () => void, big = '', thu
   k.lastHero = null;
   k.flight?.done();
   k.push?.done();
-  const to = new THREE.Vector3(x / 1000, y / 1000, -0.012);
-  k.push = big ? { at: now, to, label: big, done } : null;
-  k.flight = { from, dir0, to, at: now, dur: big ? FLY_S * 1.25 : FLY_S, done: big ? thud : done };
+  const to = pointAt(x, y);
+  k.push = big ? { at: now, to, mm: [x, y], label: big, done } : null;
+  k.flight = { from, dir0, to, mm: [x, y], at: now, dur: big ? FLY_S * 1.25 : FLY_S, done: big ? thud : done };
 }
 
 const show = (set: THREE.Group[], i: number) => set.forEach((d, k) => { d.visible = k === i; });
@@ -115,7 +131,7 @@ export function drawDarts3d(over: HTMLCanvasElement, v: BoardView, stuck: [numbe
   const f = k.flight, fly = k.flying[c];
   show(k.flying, f || k.push ? c : -1);
   // (A big one held on after it's stopped shivering: in the board until the camera's back.)
-  if (!f && k.push) standIn(fly, k.push.to.x * 1000, k.push.to.y * 1000);
+  if (!f && k.push) standIn(fly, k.push.mm[0], k.push.mm[1]);
   if (f) {
     const u = Math.min(1, (now - f.at) / f.dur), s = Math.min(1, (now - f.at - f.dur) / 0.35);
     const p = new THREE.Vector3().lerpVectors(f.from, f.to, u);
@@ -125,7 +141,7 @@ export function drawDarts3d(over: HTMLCanvasElement, v: BoardView, stuck: [numbe
     const dir = f.dir0.clone().lerp(head.normalize(), Math.min(1, u * 3)).normalize();
     if (u >= 1) {
       // Stuck: it shivers to a stop.
-      standIn(fly, f.to.x * 1000, f.to.y * 1000);
+      standIn(fly, f.mm[0], f.mm[1]);
       const t = now - f.at - f.dur, wob = 0.08 * Math.exp(-t * 7) * Math.sin(t * 75);
       fly.rotateX(wob); fly.rotateY(wob * 0.6);
       if (s >= 1) { k.flight = null; if (!k.push) show(k.flying, -1); f.done(); }
