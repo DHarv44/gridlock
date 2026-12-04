@@ -77,6 +77,9 @@ is planned, except to finish a step already in progress.
   one consolidated order when it sees an agent working from an old one.
 - **Shared node_modules kept breaking.** It was emptied through a worktree junction twice. Fixed:
   every worktree gets its own install; the steps are in docs/TEAM.md.
+- **A merge raised the frame cost.** #325 (industrial details) added 245 draws at eye level, found by
+  the new draw guard after it merged. Fixed going forward: render and art branches get a guard run
+  before MERGE; the eye-level draw distance (fix 2) takes the cost back.
 - **Binary conflicts.** Two art branches rebuilding the same .glb conflict. The second rebuilds the
   file on top of the first, never by picking one side.
 
