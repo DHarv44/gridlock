@@ -21,7 +21,7 @@ const HOME = new Set<Interior['layout']>(['home', 'flats']);
 const VENUE = new Set<PropKind>(['couch', 'booth', 'seat', 'stage', 'pole', 'pool', 'dartboard', 'shuffleboard', 'slots', 'dance', 'piano']);
 /** How a layout's marked floors are laid (world/interiors.ts FloorZone). */
 const USE: Record<FloorUse, { pattern: Pattern; color: string }> = {
-  kitchen: { pattern: 'tile', color: '#9a5a44' }, clinical: { pattern: 'lino', color: '#cfd8d4' }, waiting: { pattern: 'lino', color: '#b9c4c8' },
+  kitchen: { pattern: 'tile', color: '#9a5a44' }, clinical: { pattern: 'lino', color: '#bcd3cc' }, waiting: { pattern: 'lino', color: '#a9b8c6' },
 };
 const RUGS = ['#7a2a2a', '#2f3e52', '#5a6a4a', '#8a6a4a', '#4a3a5a', '#a8846a'];
 const inR = (r: Rect, x: number, y: number) => x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1;

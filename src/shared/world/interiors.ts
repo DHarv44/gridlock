@@ -10,10 +10,11 @@ import { plainLayout } from './buildingUse';
 import { furnish, GENERIC, type GenericLayout } from './genericInteriors';
 import { CORR, floorsFor, type UpperFloor, upperFloors } from './floors';
 import { type Stairwell, stairPlan, stairwell } from './stairs';
-import { addRoofStair, hasRoofStair } from './roofStairs';
+import { addRoofStair, hasRoofStair, ROOF_STAIR, roofStairLeft } from './roofStairs';
 import { barRoom } from './barLayout';
 import { clubRoom } from './clubLayout';
 import { dinerRoom } from './dinerLayout';
+import { hospitalRoom } from './hospitalLayout';
 import type { LayoutCtx } from './layoutCtx';
 import { shopRoom } from './shopLayout';
 import { WORLD } from './worldSpec';
@@ -220,7 +221,7 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
     return { place, property, building, layout, room: F.rect(ia0, ia1, T, iD), wallH: WALL_H, walls, props, ...spots, clerkArch: RULES.clerk, guards: [], floors: [] };
   }
   // A back room behind a partition when the room is deep enough (door gap on the far side from the counter).
-  const back = layout !== 'kiosk' && Dr >= 11 ? iD - 3.6 : iD;
+  const back = layout !== 'kiosk' && layout !== 'hospital' && Dr >= 11 ? iD - 3.6 : iD;
   const backDoor = ia0 + 1.2;
   let desk: Spot | undefined;
   if (back < iD) {
@@ -239,6 +240,7 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
   const ctx: LayoutCtx = {
     ia0, ia1, iD, T, Dr, back, property, inward: F.inward, doorA, gap: GAP, at,
     zone: (use, s0, s1, e0, e1) => zones.push({ use, rect: F.rect(s0, s1, e0, e1) }),
+    ...(hasRoofStair(lot.building!) ? { roofStair: { side: roofStairLeft(layout, doorA, ia0, ia1) ? 'a0' as const : 'a1' as const, ...ROOF_STAIR } } : {}),
     toward: (da, dd) => { const u = unitOf(da, dd); return Math.atan2(u.y, u.x); },
     wall: (s0, s1, e0, e1, wh = WALL_H) => wall(s0, s1, e0, e1, wh),
     prop: (kind, s0, s1, e0, e1, ph, more) => { if (s1 - s0 > 0.05 && e1 - e0 > 0.05) props.push({ kind, rect: F.rect(s0, s1, e0, e1), h: ph, ...(more?.color ? { color: more.color } : {}), ...(more?.back ? { back: SIDE[more.back] } : {}) }); },
@@ -251,6 +253,8 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
     ({ counter, clerk } = dinerRoom(ctx));
   } else if (layout === 'club') {
     ({ counter, clerk } = clubRoom(ctx));
+  } else if (layout === 'hospital') {
+    ({ counter, clerk } = hospitalRoom(ctx));
   } else if (layout === 'saloon') {
     // A bar-room: the bar down the right wall with the bottles behind it, card tables and chairs
     // across the floor, a piano against the left wall.
@@ -278,7 +282,8 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
     counter = at(ia0 + 1.6, 3.0, front + Math.PI);
     clerk = at(ia0 + 1.6, T + 0.55, F.inward);
   }
-  return { place, property, building, layout, room: F.rect(ia0, ia1, T, iD), wallH: WALL_H, walls, props, counter, clerk, clerkArch: RULES.clerk, guards: [], floors: [], ...(desk ? { desk } : {}), ...(zones.length ? { zones } : {}) };
+  return { place, property, building, layout, room: F.rect(ia0, ia1, T, iD), wallH: WALL_H, walls, props, counter, clerk,
+    clerkArch: (!property && SERVICES[place.spec]?.clerk) || RULES.clerk, guards: [], floors: [], ...(desk ? { desk } : {}), ...(zones.length ? { zones } : {}) };
 }
 
 /** Every walk-in place in the city, then every plain building on a street (generated, after them so

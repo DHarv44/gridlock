@@ -554,7 +554,7 @@ export type ShelfGoods = 'groceries' | 'snacks' | 'guns' | 'bottles' | 'books' |
 
 /** How an enterable place's ground floor is laid out (shared/world/interiors.ts): generated for the
  *  first five, hand-made (packs/interiorPlans.ts) for the rest; a pack may name plans of its own. */
-export type InteriorLayout = 'shop' | 'diner' | 'club' | 'saloon' | 'barroom' | 'warehouse' | 'kiosk' | 'showroom' | 'bank' | 'precinct' | 'tower' | 'apartments' | 'casino'
+export type InteriorLayout = 'shop' | 'diner' | 'club' | 'saloon' | 'barroom' | 'warehouse' | 'kiosk' | 'showroom' | 'bank' | 'precinct' | 'tower' | 'apartments' | 'casino' | 'hospital'
   /** Plain buildings' generated ground floors (world/genericInteriors.ts), not for packs to name. */
   | 'home' | 'flats' | 'office' | 'workshop'
   /** A pack's own hand-made plan (its key in `interiorPlans`). */

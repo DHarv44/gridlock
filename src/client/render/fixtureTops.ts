@@ -9,6 +9,7 @@ import type { Rng } from '../../shared/rng';
 import type { Interior, Prop } from '../../shared/world/interiors';
 import { WORLD } from '../../shared/world/worldSpec';
 import { type Add, frameOf, type Frame, sideToward, uNearest } from './fixtureFrame';
+import { wardBed } from './clinicTops';
 import { prepTop, stoveTop } from './kitchenTops';
 import { gunCase } from './shelving';
 
@@ -19,7 +20,7 @@ const overlaps = (a: Rect, b: Rect) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1
 const inside = (a: Rect, room: Rect) => a.x0 >= room.x0 && a.x1 <= room.x1 && a.y0 >= room.y0 && a.y1 <= room.y1;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const KITCHEN = new Set<Interior['layout']>(['home', 'flats']);
-const OFFICE = new Set<Interior['layout']>(['office', 'tower', 'precinct', 'showroom']);
+const OFFICE = new Set<Interior['layout']>(['office', 'tower', 'precinct', 'showroom', 'hospital']);
 
 export function dressTop(layout: Interior['layout'], room: Rect, p: Prop, props: Prop[], rng: Rng, add: Add, i?: Interior, goods?: ShelfGoods): void {
   if (goods === 'guns' && p.kind === 'counter' && i) return gunCounter(room, p, rng, add, i);
@@ -29,7 +30,7 @@ export function dressTop(layout: Interior['layout'], room: Rect, p: Prop, props:
     case 'bar': return bar(room, p, rng, add, i);
     case 'desk': return desk(room, p, props, rng, add, i);
     case 'table': return table(layout, room, p, rng, add);
-    case 'bed': return bed(room, p, rng, add);
+    case 'bed': return layout === 'hospital' ? wardBed(room, p, add) : bed(room, p, rng, add);
     case 'stove': return stoveTop(frameOf(p, room), p.h, rng, add);
     case 'prep': return prepTop(frameOf(p, room), p.h, rng, add);
   }
