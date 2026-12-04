@@ -5,10 +5,15 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 274, date: '2026-12-04', title: 'Changing shifts behind a narrow counter', items: [
+  { id: 275, date: '2026-12-04', title: 'Changing shifts behind a narrow counter', items: [
     'Where the aisle behind a counter is only one person wide (a diner\'s long counter), the next shift\'s clerk now waits out in the shop and comes round once the one going off has come out. They used to meet head-on behind the counter and both stand there for good, leaving it unserved.',
     'People find their way through tight gaps, like the end of a counter against a wall, instead of stopping short of them.',
     'Inspecting someone with two jobs shows the one they\'re at now, and the other on its own line, each with its own place and hours.',
+  ] },
+  { id: 274, date: '2026-12-04', title: 'Herring Quay: the boats (in progress)', items: [
+    'Trawlers and lobster boats now lie at Herring Quay\'s piers: the trawlers with their wheelhouse, net drum and yellow stern gantry, the lobster boats with pots stacked on the back deck.',
+    'Pallets of fish boxes and stacks of lobster pots line the wharf between the piers.',
+    'The boats hauled out in the boatyard have proper shaped hulls now, standing on keel blocks.',
   ] },
   { id: 273, date: '2026-12-04', title: 'Your things survive a reset', items: [
     'When an update starts a game\'s city afresh, everyone keeps their cash, cars, record and everything they carry, bought guns included. Only property in the old city is lost.',
