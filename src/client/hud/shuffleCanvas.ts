@@ -212,12 +212,12 @@ function waiting(): { n: number; x: number; y: number; held: boolean } | null {
 
 function draw(c: HTMLCanvasElement): void {
   const g = c.getContext('2d')!;
-  const { inset, full, dpr } = views(c);
+  const { full, dpr } = views(c);
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, c.width, c.height);
   const { ws, held } = weightsNow(), up = waiting(), b = shuffleUi.bar, v = shuffleUi.v;
   // The board and the weights on it (the one waiting too) are 3D, under this canvas (shuffleScene.ts).
-  drawShuffle3d(c, [inset, full], up ? [...ws, [up.n, up.x, up.y]] : ws);
+  drawShuffle3d(c, [full], up ? [...ws, [up.n, up.x, up.y]] : ws);
   // A hand on the weight being moved: yours (it's your cursor), or theirs.
   if (up?.held) drawHand(g, full, up.x, up.y, true);
   if (held) drawHand(g, full, held.x, held.y, true);

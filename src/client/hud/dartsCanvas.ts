@@ -13,8 +13,7 @@ import { drawScores } from './dartsScore';
 import type { BarMatchView, DartsDart, DartsView } from '../../shared/protocol';
 import { barSound, barSoundsReady } from './barSound';
 import { SLATE_FROM } from './dartsCabinet3d';
-import { drawDarts3d, launchDart } from './dartsScene';
-import { playReplay } from './dartReplay';
+import { bigCall, drawDarts3d, launchDart, pushedIn } from './dartsScene';
 import type { TableSend } from './tableFelt';
 
 export const DARTS_FELT = '<canvas class="bar-canvas" data-bar="darts"></canvas>';
@@ -58,13 +57,15 @@ function arrivals(darts: DartsDart[]): void {
   dartsUi.queue.push(...darts.slice(prev.length));
 }
 
-/** The next dart down: it flies in and thuds, or (a big one: the game says which) its replay. */
-function land(c: HTMLCanvasElement): void {
+/** The next dart down: it flies in and thuds (a big one, the game says which, with the camera
+ *  pushing in on it: bigShot.ts). */
+function land(): void {
   if (dartsUi.playing || !dartsUi.queue.length) return;
   const d = dartsUi.queue.shift()!;
   dartsUi.playing = true;
-  if (d[3] && c.parentElement) playReplay(c.parentElement, d[0], d[1], d[2], landed().map(([x, y]) => [x, y]), () => { dartsUi.playing = false; dartsUi.down++; });
-  else launchDart(d[0], d[1], () => { dartsUi.playing = false; dartsUi.down++; barSound('dart', 0.9); });
+  const down = () => { dartsUi.playing = false; dartsUi.down++; };
+  if (d[3]) launchDart(d[0], d[1], down, d[2], () => barSound('dart', 1));
+  else launchDart(d[0], d[1], () => { down(); barSound('dart', 0.9); });
 }
 
 export function dartsSync(v: DartsView | undefined, bar: BarMatchView, send: TableSend): void {
@@ -128,7 +129,7 @@ function frame(): void {
   dartsUi.lastT = now;
   dartsUi.phase += dt * quick();
   if (!c.dataset.bound) bind(c);
-  land(c);
+  land();
   draw(c);
   requestAnimationFrame(frame);
 }
@@ -189,9 +190,21 @@ function draw(c: HTMLCanvasElement): void {
   const w = c.width / dpr;
   if (!b) return;
   turn(g, w, c.height / dpr, b);
-  // The scoreboard chalked on the slate of the cabinet's left door.
+  // The scoreboard chalked on the slate of the cabinet's left door (gone while the camera's in close).
   const room = (ox - SLATE_FROM * 1000 * s) / dpr - 34;
-  drawScores(g, 18, 52, Math.max(120, Math.min(240, room)), b, dartsUi.v);
+  g.globalAlpha = Math.max(0, 1 - pushedIn() * 3);
+  if (g.globalAlpha > 0) drawScores(g, 18, 52, Math.max(120, Math.min(240, room)), b, dartsUi.v);
+  g.globalAlpha = 1;
+  // A big one's call, over the close-up.
+  const call = bigCall();
+  if (call) {
+    const h = c.height / dpr;
+    g.save(); g.translate(w / 2, h * 0.22); g.scale(call.pop, call.pop);
+    g.globalAlpha = call.a; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 46px system-ui, sans-serif';
+    g.shadowColor = 'rgba(0,0,0,0.75)'; g.shadowBlur = 18; g.fillStyle = '#ffd34f';
+    g.fillText(call.text, 0, 0);
+    g.restore();
+  }
   g.textAlign = 'center'; g.textBaseline = 'top'; g.font = '13px system-ui, sans-serif'; g.fillStyle = 'rgba(255,255,255,0.9)';
   const down = landed(), darts = down.map((d) => d[2]).join('  ');
   const all = dartsUi.v?.darts.length ?? 0;

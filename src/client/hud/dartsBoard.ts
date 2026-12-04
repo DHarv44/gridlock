@@ -1,5 +1,5 @@
 // A dartboard's face, drawn in board millimetres (the bull at (0, 0), the canvas's y down, 20 at the
-// top): the table screen's board (dartsCanvas.ts) and the 3D replay's board texture (dartReplay.ts).
+// top): the 3D board's face texture (dartsModels3d.ts).
 import { BOARD, BULL, DOUBLE, ORDER, OUTER_BULL, TREBLE } from '../../shared/games/darts';
 
 export function drawFace(g: CanvasRenderingContext2D): void {

@@ -1,8 +1,7 @@
-// The shuffleboard table screen's layout (hud/shuffleCanvas.ts runs it): the far end close up on top,
-// where the scoring is, and the whole board along the foot, where you throw from (the end on the
-// left); the board and weights are 3D (shuffleScene.ts), the hand on a weight drawn here. Board
+// The shuffleboard table screen's layout (hud/shuffleCanvas.ts runs it): the whole board, you
+// throwing from the end on the left; the board and weights are 3D (shuffleScene.ts), the hand on a weight drawn here. Board
 // metres (games/shuffleboard.ts): x down the board, y across it.
-import { FOUL, L, W } from '../../shared/games/shuffleboard';
+import { L, W } from '../../shared/games/shuffleboard';
 import { GUT, PIT } from './shuffleTable3d';
 
 /** A view of the board: `s` pixels a metre, board x `x0` at screen `ox`, the middle line at `oy`. */
@@ -13,18 +12,12 @@ export const toBoard = (v: BoardView, X: number, Y: number) => ({ x: v.x0 + (X -
 export const SIDE_COLOR = ['#d8302a', '#2a62d8'];
 export const SIDE_NAME = ['red', 'blue'];
 
-/** The two views for a canvas this size (device pixels). */
-export function layout(cw: number, ch: number, dpr: number): { inset: BoardView; full: BoardView } {
+/** The whole board, as big as the canvas (device pixels) allows, between the scores and the foot. */
+export function layout(cw: number, ch: number, dpr: number): { full: BoardView } {
   const pad = 16 * dpr, top = 58 * dpr, foot = 40 * dpr;
-  const fx0 = -0.12, fx1 = L + PIT + 0.06;
-  const fs = (cw - 2 * pad - 40 * dpr) / (fx1 - fx0);
-  const fullH = (W + 2 * GUT + 0.08) * fs;
-  const ix0 = FOUL - 0.15, ix1 = L + PIT + 0.05;
-  const is = Math.max(40, Math.min((cw - 2 * pad) / (ix1 - ix0), (ch - top - foot - fullH - 18 * dpr) / (W + 2 * GUT + 0.06)));
-  return {
-    inset: { s: is, x0: ix0, x1: ix1, ox: cw / 2 - ((ix1 - ix0) * is) / 2, oy: top + ((W + 2 * GUT + 0.06) / 2) * is },
-    full: { s: fs, x0: fx0, x1: fx1, ox: pad, oy: ch - foot - fullH / 2 },
-  };
+  const fx0 = -0.12, fx1 = L + PIT + 0.06, tall = W + 2 * GUT + 0.08;
+  const fs = Math.max(40, Math.min((cw - 2 * pad - 40 * dpr) / (fx1 - fx0), (ch - top - foot) / tall));
+  return { full: { s: fs, x0: fx0, x1: fx1, ox: (cw - (fx1 - fx0) * fs) / 2, oy: (top + ch - foot) / 2 } };
 }
 
 

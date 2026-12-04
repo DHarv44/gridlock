@@ -7,6 +7,7 @@
 // meter, and it's that dart that flies. One renderer and scene, built the first time and kept.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { callNow, callOf, type Shot, shotCamera, shotOver } from './bigShot';
 import { buildCabinet } from './dartsCabinet3d';
 import { buildBoard, buildDart, spinOf } from './dartsModels3d';
 
@@ -20,10 +21,12 @@ export interface BoardView { s: number; ox: number; oy: number }
 /** Your hand: where the dart would go now (mm), how far it's drawn back (0..1). */
 export interface Hand { x: number; y: number; pull: number }
 
-interface Flight { from: THREE.Vector3; dir0: THREE.Vector3; to: THREE.Vector3; at: number; done: () => void }
+interface Flight { from: THREE.Vector3; dir0: THREE.Vector3; to: THREE.Vector3; at: number; dur: number; done: () => void }
+/** A big dart's push-in (bigShot.ts): when it was thrown, where it lands, what it scored. */
+interface Push extends Shot { done: () => void }
 let kit: {
   renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera;
-  stuck: THREE.Group[][]; hero: THREE.Group[]; flying: THREE.Group[]; flight: Flight | null;
+  stuck: THREE.Group[][]; hero: THREE.Group[]; flying: THREE.Group[]; flight: Flight | null; push: Push | null; pushed: number;
   lastHero: { at: number; pos: THREE.Vector3; dir: THREE.Vector3 } | null;
 } | null = null;
 
@@ -53,7 +56,7 @@ function build(): NonNullable<typeof kit> {
   const set = () => COLOURS.map((c) => { const d = buildDart(c); d.visible = false; scene.add(d); return d; });
   // Three darts stood in the board, one in your hand, one in the air: a set of each in every colour.
   const stuck = [set(), set(), set()], hero = set(), flying = set();
-  return (kit = { renderer, scene, camera, stuck, hero, flying, flight: null, lastHero: null });
+  return (kit = { renderer, scene, camera, stuck, hero, flying, flight: null, push: null, pushed: 0, lastHero: null });
 }
 
 /** How a dart stands in the board where it landed: tail up a little and off to a side, turned on its
@@ -75,14 +78,18 @@ function heroPose(h: Hand, pos: THREE.Vector3, dir: THREE.Vector3): void {
 }
 
 /** A dart thrown to (x, y) mm: from your hand if it was in it just now, else from the oche below the
- *  camera; `done` once it's in the board. */
-export function launchDart(x: number, y: number, done: () => void): void {
+ *  camera; `done` once it's in the board. A big one (`big`: what it scored) a touch slower, the camera
+ *  pushing in on it as it lands (bigShot.ts), `done` once it's back. */
+export function launchDart(x: number, y: number, done: () => void, big = '', thud = () => {}): void {
   const k = kit ?? build(), now = performance.now() / 1000, lh = k.lastHero;
   const from = lh && now - lh.at < 1.5 ? lh.pos.clone() : new THREE.Vector3(0.02, -0.16, EYE - 0.35);
   const dir0 = lh && now - lh.at < 1.5 ? lh.dir.clone() : new THREE.Vector3(0, 0.08, -1).normalize();
   k.lastHero = null;
   k.flight?.done();
-  k.flight = { from, dir0, to: new THREE.Vector3(x / 1000, y / 1000, -0.012), at: now, done };
+  k.push?.done();
+  const to = new THREE.Vector3(x / 1000, y / 1000, -0.012);
+  k.push = big ? { at: now, to, label: big, done } : null;
+  k.flight = { from, dir0, to, at: now, dur: big ? FLY_S * 1.25 : FLY_S, done: big ? thud : done };
 }
 
 const show = (set: THREE.Group[], i: number) => set.forEach((d, k) => { d.visible = k === i; });
@@ -95,20 +102,22 @@ export function drawDarts3d(over: HTMLCanvasElement, v: BoardView, stuck: [numbe
   if (el.nextElementSibling !== over) over.before(el);
   const cw = over.width, ch = over.height;
   if (el.width !== cw || el.height !== ch) { renderer.setPixelRatio(1); renderer.setSize(cw, ch, false); }
-  const fov = (2 * Math.atan(ch / (v.s * 1000) / 2 / EYE) * 180) / Math.PI;
-  if (camera.fov !== fov || camera.aspect !== cw / ch || camera.view?.offsetX !== cw / 2 - v.ox || camera.view?.offsetY !== ch / 2 - v.oy) {
-    camera.fov = fov; camera.aspect = cw / ch;
-    camera.setViewOffset(cw, ch, cw / 2 - v.ox, ch / 2 - v.oy, cw, ch);
-    camera.updateProjectionMatrix();
-  }
+  camera.fov = (2 * Math.atan(ch / (v.s * 1000) / 2 / EYE) * 180) / Math.PI;
+  camera.aspect = cw / ch;
+  // At the oche, the board framed where the canvas's millimetres are; or pushing in on a big dart.
+  const p = k.push, impact = p ? FLY_S * 1.25 : 0;
+  k.pushed = shotCamera(camera, EYE, [cw / 2 - v.ox, ch / 2 - v.oy], [cw, ch], p, now, impact);
+  if (p && shotOver(now - p.at)) { k.push = null; k.pushed = 0; shotCamera(camera, EYE, [cw / 2 - v.ox, ch / 2 - v.oy], [cw, ch], null, now, 0); p.done(); }
   const c = colour % COLOURS.length;
   k.stuck.forEach((set, i) => { const at = stuck[i]; show(set, at ? c : -1); if (at) standIn(set[c], at[0], at[1]); });
 
   // In the air: along its arc, turning from how it left the hand to the way it's going, spinning.
   const f = k.flight, fly = k.flying[c];
-  show(k.flying, f ? c : -1);
+  show(k.flying, f || k.push ? c : -1);
+  // (A big one held on after it's stopped shivering: in the board until the camera's back.)
+  if (!f && k.push) standIn(fly, k.push.to.x * 1000, k.push.to.y * 1000);
   if (f) {
-    const u = Math.min(1, (now - f.at) / FLY_S), s = Math.min(1, (now - f.at - FLY_S) / 0.35);
+    const u = Math.min(1, (now - f.at) / f.dur), s = Math.min(1, (now - f.at - f.dur) / 0.35);
     const p = new THREE.Vector3().lerpVectors(f.from, f.to, u);
     p.y += RISE * 4 * u * (1 - u);
     const head = new THREE.Vector3().subVectors(f.to, f.from).normalize();
@@ -117,9 +126,9 @@ export function drawDarts3d(over: HTMLCanvasElement, v: BoardView, stuck: [numbe
     if (u >= 1) {
       // Stuck: it shivers to a stop.
       standIn(fly, f.to.x * 1000, f.to.y * 1000);
-      const t = now - f.at - FLY_S, wob = 0.08 * Math.exp(-t * 7) * Math.sin(t * 75);
+      const t = now - f.at - f.dur, wob = 0.08 * Math.exp(-t * 7) * Math.sin(t * 75);
       fly.rotateX(wob); fly.rotateY(wob * 0.6);
-      if (s >= 1) { k.flight = null; show(k.flying, -1); f.done(); }
+      if (s >= 1) { k.flight = null; if (!k.push) show(k.flying, -1); f.done(); }
     } else {
       fly.position.copy(p);
       fly.lookAt(p.clone().sub(dir));
@@ -128,8 +137,8 @@ export function drawDarts3d(over: HTMLCanvasElement, v: BoardView, stuck: [numbe
   }
 
   // In your hand.
-  show(k.hero, hand && !f ? c : -1);
-  if (hand && !f) {
+  show(k.hero, hand && !f && !k.push ? c : -1);
+  if (hand && !f && !k.push) {
     const d = k.hero[c], pos = new THREE.Vector3(), dir = new THREE.Vector3();
     heroPose(hand, pos, dir);
     d.position.copy(pos);
@@ -142,3 +151,11 @@ export function drawDarts3d(over: HTMLCanvasElement, v: BoardView, stuck: [numbe
 
 /** A dart's in the air. */
 export const flying = () => !!kit?.flight;
+
+/** How far the camera's pushed in on a big dart (0: at the oche), and its call over the board. */
+export const pushedIn = () => kit?.pushed ?? 0;
+export function bigCall(): { text: string; a: number; pop: number } | null {
+  const p = kit?.push;
+  const n = p && callNow(performance.now() / 1000 - p.at, FLY_S * 1.25);
+  return p && n ? { text: callOf(p.label), ...n } : null;
+}

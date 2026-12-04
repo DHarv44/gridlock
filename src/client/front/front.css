@@ -31,15 +31,23 @@
 .fr-who-stats em { font-style: normal; font-size: 10px; font-weight: 600; letter-spacing: 0.28em; text-transform: uppercase; color: var(--dim); }
 .fr-who-stats .cash { color: #8fdc8f; }
 .fr-who-stats .hot { color: #ff8a70; }
-.fr-who-tag { display: none; }
-/* On the title screen the figure stands bottom right, so the card moves under the menu, bottom left:
-   a nameplate (who you're playing as), the latest update beside it; the menu column stops above them. */
-body.fr-title .fr-col { bottom: 196px; }
-body.fr-title .fr-who { left: 64px; right: auto; width: 360px; height: 124px; }
+.fr-who-tag, .fr-who-level, .fr-who-more { display: none; }
+/* On the title screen the figure stands bottom right: the card stands to its left, taller, with the
+   rest of the record (the figure's centre is 56px + 30vh in from the right: main.ts FIGURE_X, and
+   its arms reach about 20vh either side). The latest update goes bottom left, under the menu. */
+body.fr-title .fr-col { bottom: 300px; }
+body.fr-title .fr-who { right: calc(112px + 52vh); width: 340px; padding: 22px 26px 24px 24px; }
 body.fr-title .fr-who .figure { display: none; }
+body.fr-title .fr-who-text { flex: 1; }
+body.fr-title .fr-who b { font-size: 30px; }
 body.fr-title .fr-who-tag { display: block; margin-bottom: 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.3em; text-transform: uppercase; color: var(--accent); }
-.fr-news { display: none; position: absolute; bottom: 52px; left: calc(64px + 360px + 14px); width: 340px; height: 124px; box-sizing: border-box;
-  flex-direction: column; gap: 5px; padding: 16px 22px 17px 20px; text-align: left; cursor: pointer;
+body.fr-title .fr-who-level { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.fr-who-level em { font-style: normal; font-size: 11px; font-weight: 600; letter-spacing: 0.28em; text-transform: uppercase; color: var(--dim); }
+.fr-who-level i { height: 4px; background: linear-gradient(90deg, var(--accent) calc(var(--p) * 100%), rgba(255,255,255,0.1) 0); }
+body.fr-title .fr-who-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; margin-top: 14px; padding-top: 14px; }
+body.fr-title .fr-who-more { display: grid; }
+.fr-news { display: none; position: absolute; bottom: 52px; left: 64px; width: min(480px, calc(100vw - 52vh - 568px)); box-sizing: border-box;
+  flex-direction: column; gap: 8px; padding: 20px 26px 22px 24px; text-align: left; cursor: pointer;
   background: linear-gradient(100deg, rgba(10,12,16,0.86), rgba(10,12,16,0.66)); backdrop-filter: blur(14px) saturate(1.15);
   border: none; color: var(--ink); font-family: var(--font);
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%);
@@ -49,10 +57,14 @@ body.fr-title .fr-news:not([hidden]) { display: flex; }
 .fr-news:hover { background: linear-gradient(100deg, rgba(26,24,16,0.9), rgba(14,14,12,0.72)); transform: translateY(-2px); }
 .fr-news-tag { display: flex; align-items: center; gap: 10px; font-size: 11px; font-weight: 600; letter-spacing: 0.3em; text-transform: uppercase; color: var(--dim); }
 .fr-news-tag i { font-style: normal; padding: 2px 7px; font-size: 10px; letter-spacing: 0.18em; color: #111; background: var(--accent); }
-.fr-news b { font-size: 19px; font-weight: 700; letter-spacing: 0.02em; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fr-news span { font-size: 13px; line-height: 1.35; color: rgba(236,240,245,0.7);
+.fr-news b { font-size: 24px; font-weight: 700; letter-spacing: 0.02em; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fr-news ul { margin: 2px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.fr-news li { position: relative; padding-left: 14px; font-size: 14px; line-height: 1.4; color: rgba(236,240,245,0.74);
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.fr-news li::before { content: ''; position: absolute; left: 0; top: 0.55em; width: 5px; height: 5px; background: var(--accent); }
 @media (max-width: 1100px) { body.fr-title .fr-news:not([hidden]) { display: none; } }
+/* Shorter windows: the update's first two lines, so the menu above keeps its room. */
+@media (max-height: 980px) { .fr-news li:nth-child(3) { display: none; } body.fr-title .fr-col { bottom: 250px; } }
 @keyframes fr-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
 .fr-col { position: absolute; left: 64px; top: 196px; bottom: 72px; width: min(470px, 42vw); overflow: hidden auto; scrollbar-width: none; padding-right: 8px; }
@@ -153,6 +165,10 @@ body.fr-building .fr-card h3 { font-size: 20px; }
   .fr-who { right: 12px; bottom: 12px; width: auto; max-width: calc(100% - 24px); padding: 10px 16px 11px 14px; }
   .fr-who b { font-size: 19px; }
   .fr-who-stats { gap: 14px; }
+  body.fr-title .fr-col { bottom: 100px; }
+  body.fr-title .fr-who { right: 12px; width: auto; padding: 10px 16px 11px 14px; }
+  body.fr-title .fr-who-level, body.fr-title .fr-who-more { display: none; }
+  body.fr-title .fr-who-stats { display: flex; margin-top: 9px; padding-top: 9px; }
   .fr-error { left: 26px; bottom: 14px; }
   .fr-shade { background: linear-gradient(90deg, rgba(4,6,9,0.9), rgba(4,6,9,0.55)); }
 }

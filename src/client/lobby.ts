@@ -4,17 +4,17 @@
 import { MODES, RULES } from '../shared/packs';
 import { CHANGELOG } from './changelog';
 import { Backdrop } from './front/backdrop';
-import { el, type Front, isCode } from './front/context';
+import { drawNews as drawNewsCard, drawWho as drawWhoCard } from './front/cards';
+import { type Front, isCode } from './front/context';
 import './front/front.css';
 import { launch, type LaunchDeps, type Trip } from './front/launch';
 import { Menu } from './front/menu';
 import { charactersScreen } from './front/screens/characters';
 import { mainScreen } from './front/screens/main';
-import { unseen, whatsNewScreen } from './front/screens/whatsNew';
+import { whatsNewScreen } from './front/screens/whatsNew';
 import { uiSound } from './front/uiSound';
 import { builderScreen } from './front/builder/builder';
 import { deleteCharacter, loadCharacters } from './lobby/characterStore';
-import { figureCanvas } from './lobby/figure';
 import { loadModels } from './render/models';
 
 // The Blender-built vehicles and weapons load while you're in the menus.
@@ -74,35 +74,10 @@ function go(trip: Trip): void {
   launch(deps, c, trip);
 }
 
-/** The character you'll play as, on a card bottom right (under their figure on the title screen);
- *  choosing it opens Characters. */
-function drawWho(): void {
-  const c = f.character();
-  who.replaceChildren();
-  who.hidden = !c;
-  if (!c) return;
-  who.appendChild(figureCanvas(c.look, 22, 44));
-  const t = who.appendChild(el('span', 'fr-who-text'));
-  const money = (n: number) => `$${n.toLocaleString('en-US')}`;
-  const felonies = Object.values(c.felonies ?? {}).reduce((a, n) => a + n, 0);
-  const stat = (label: string, value: string, cls = '') => { const s = el('span', cls); s.append(el('em', '', label), value); return s; };
-  const stats = el('span', 'fr-who-stats');
-  stats.append(
-    stat('Cash', money(c.cash), 'cash'), stat('Bank', money(c.bank ?? 0)),
-    stat('Cars', String(c.garage?.length ?? 0)), stat('Record', felonies ? String(felonies) : 'Clean', felonies ? 'hot' : ''),
-  );
-  t.append(el('small', 'fr-who-tag', 'Playing as'), el('b', '', c.name), stats);
-}
-
-/** The latest update, beside the character on the title screen; choosing it opens What's new. */
-function drawNews(): void {
-  const e = CHANGELOG[0];
-  news.hidden = !e;
-  if (!e) return;
-  const tag = el('small', 'fr-news-tag', 'Latest update');
-  if (unseen()) tag.append(el('i', '', 'New'));
-  news.replaceChildren(tag, el('b', '', e.title), el('span', '', e.items[0] ?? ''));
-}
+/** The character you'll play as (choosing it opens Characters), and the latest update (What's new):
+ *  front/cards.ts. */
+const drawWho = () => drawWhoCard(who, f.character());
+const drawNews = () => drawNewsCard(news);
 
 /** The character builder (front/builder). */
 function newCharacter(): void {

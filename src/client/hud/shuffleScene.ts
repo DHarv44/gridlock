@@ -1,7 +1,7 @@
 // The shuffleboard's 3D picture (shuffleTable3d.ts) on its own canvas just under the table screen's
-// (hud/shuffleCanvas.ts draws the hand and the scores over it). Both views are the one board seen
-// from straight overhead on a long lens: the far end close up and the whole board, each drawn into
-// its own part of the canvas, framed so the board lands exactly where that view's metres do
+// (hud/shuffleCanvas.ts draws the hand and the scores over it): the board seen from straight
+// overhead on a long lens, each view drawn into its own part of the canvas, framed so the board
+// lands exactly where that view's metres do
 // (shuffleDraw.ts layout). The weights: chromed steel, the side's colour on the cap. One renderer
 // and scene, built the first time and kept.
 import * as THREE from 'three';

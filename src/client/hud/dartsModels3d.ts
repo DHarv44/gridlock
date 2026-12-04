@@ -1,5 +1,4 @@
-// The dartboard and the darts in 3D, for the board on the table screen (dartsScene.ts) and the big
-// dart's replay (dartReplay.ts). The board: its face (dartsBoard.ts's drawing, with the sisal's
+// The dartboard and the darts in 3D, for the board on the table screen (dartsScene.ts). The board: its face (dartsBoard.ts's drawing, with the sisal's
 // bristle grain over it), the steel wire spider standing proud of it. A dart:
 // steel point, ringed tungsten barrel, shaft and four flights, in a group that spins about its length.
 // Metres, the board's face at z = 0 round the origin, a dart's point at its origin, the rest along +z.

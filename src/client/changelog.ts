@@ -4,6 +4,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 130, date: '2026-12-03', title: 'Big darts up close, a cleaner shuffleboard, your time played', items: [
+    'A bullseye, treble or double no longer cuts to a replay: the camera drives in on the dart as it lands, holds on it with the call, and pulls back to the oche.',
+    'Shuffleboard shows one view of the whole board, as big as the screen allows (the small close-up above it is gone).',
+    'Your time played and the days you\'ve played on are now counted, from today.',
+    'Title screen: the latest update is bottom left and bigger; your character\'s card stands beside them with their level, time played, days played, deaths and start date.',
+  ] },
   { id: 129, date: '2026-12-03', title: 'The console', items: [
     'Press ` (the key under Esc) to open a console at the top of the screen; Esc or ` closes it.',
     'Type cheat money 100000 for cash, or put a player\'s name at the end to cheat on them: cheat money 100000 Bailey Morales.',
