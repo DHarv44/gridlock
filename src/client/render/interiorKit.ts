@@ -9,7 +9,7 @@ import { WORLD } from '../../shared/world/worldSpec';
 import type { ParticleLayer } from './particles';
 import { UNIT } from './instancing';
 
-type Pattern = 'tile' | 'check' | 'plank' | 'concrete' | 'carpet' | 'terrazzo' | 'lino';
+export type Pattern = 'tile' | 'check' | 'plank' | 'concrete' | 'carpet' | 'terrazzo' | 'lino';
 
 const PATTERN: Record<Interior['layout'], Pattern> = {
   shop: 'tile', kiosk: 'tile', showroom: 'terrazzo', diner: 'check', club: 'concrete', saloon: 'plank', warehouse: 'concrete',
@@ -71,9 +71,9 @@ function texture(p: Pattern): THREE.CanvasTexture {
 }
 
 const unit = UNIT.box();
-/** A room's floor slab over `r`, from `y` up `h`, in its venue's pattern tinted `color`. */
-export function floorSlab(layout: Interior['layout'], r: Rect, y: number, h: number, color: string): THREE.Mesh {
-  const p: Pattern = WORLD.modern ? PATTERN[layout] ?? 'tile' : 'plank';
+/** A room's floor slab over `r`, from `y` up `h`, in its venue's pattern (or `pattern`) tinted `color`. */
+export function floorSlab(layout: Interior['layout'], r: Rect, y: number, h: number, color: string, pattern?: Pattern): THREE.Mesh {
+  const p: Pattern = pattern ?? (WORLD.modern ? PATTERN[layout] ?? 'tile' : 'plank');
   const map = texture(p).clone();
   const w = r.x1 - r.x0, d = r.y1 - r.y0;
   map.repeat.set(w / PERIOD[p], d / PERIOD[p]);

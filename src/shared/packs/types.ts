@@ -523,6 +523,7 @@ export interface ServiceSpec {
   late?: boolean;
   atm?: boolean;               // an ATM on the wall beside the door
   interior?: InteriorLayout;    // walk in: the ground floor is laid out like this (world/interiors.ts)
+  shelves?: ShelfGoods;         // what its shelves hold (default: the layout's)
   robbery?: RobberySpec;        // the counter can be held up
   /** Fills a run of whole blocks (the streets between them closed): `blocks` in a row, or one
    *  fewer where that many don't fit (world/campus.ts). `fleet`: a van lot this wide (m) beside
@@ -544,6 +545,10 @@ export interface ServiceSpec {
 /** A walk-in place's counter can be held up at gunpoint: what its till holds when full, and the
  *  chance the clerk pulls a gun instead of handing it over. */
 export interface RobberySpec { till: number; fightBack: number }
+
+/** What a walk-in place's shelves hold, as drawn (client render/fixtureStock.ts) with the pieces
+ *  along its walls (render/interiorDressing.ts). */
+export type ShelfGoods = 'groceries' | 'snacks' | 'guns' | 'bottles' | 'books' | 'parts' | 'secondhand';
 
 /** How an enterable place's ground floor is laid out (shared/world/interiors.ts): generated for the
  *  first five, hand-made (packs/interiorPlans.ts) for the rest; a pack may name plans of its own. */
@@ -605,6 +610,7 @@ export interface PropertySpec {
    *  that will work with you at its door. */
   perk?: 'wash' | 'fence' | 'club';
   interior?: InteriorLayout;    // walk in: the ground floor is laid out like this
+  shelves?: ShelfGoods;         // what its shelves hold (default: the layout's)
   /** Its room has music on (client audio/venueMusic.ts): one of these stations, preferring those
    *  broadcasting from its zone (each venue keeps its own), or `true` for any local music station. */
   music?: true | string[];
