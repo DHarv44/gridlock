@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 225, date: '2026-12-04', title: 'Placing things with a controller', items: [
+    'Putting things down in your rooms now works properly on a controller: X turns the thing every time and B always finishes. Before, B was sometimes missed, X made you jump, and B reloaded your gun.',
+  ] },
   { id: 224, date: '2026-12-04', title: 'Tyre marks on the pavement', items: [
     'Skid marks now show wherever the tyres were, on the road or up on the raised pavement.',
     'A slide across the kerb leaves an unbroken streak, up the kerb and along the pavement.',
