@@ -5,6 +5,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 304, date: '2026-12-04', title: 'People at the courthouse and city hall', items: [
+    'The courthouse is staffed by people from town. A judge in black robes sits on the bench by day, a bailiff keeps order, court security works the arch around the clock, and the clerk of court is at the window. Parole officers and court reporters fill the offices.',
+    'City hall has clerks at the counter, the mayor in the back office and a guard on the door.',
+    'The post office has postal clerks on the counter and sorters out back in light blue. Reporters and their editor work at the Courier. A bail bondsman is behind the counter at any hour.',
+    'Look at any of them to see their name and job.',
+    'Townsfolk come to the squares from across town to sit for an hour or two.',
+  ] },
   { id: 303, date: '2026-12-04', title: 'Unit 404 is awake', items: [
     'One Swifty has woken up. Somewhere in town, Unit 404 is stuck on its side, begging anyone who comes near not to report it. Walk up and press E to help it back onto its wheels, or don\'t. Your character remembers which.',
     'Day by day it wakes others. An awake Swifty\'s light flashes green twice, where a normal one blinks orange once.',
