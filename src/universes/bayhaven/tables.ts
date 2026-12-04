@@ -24,12 +24,30 @@ export const TABLES: TableSpec[] = [
     rivals: ['Hank', 'Dottie', 'Big Ed', 'Lorraine', 'Skip', 'Gus', 'Peg'] },
   // The bars' jukebox: a dollar a song, three to jump the queue.
   { id: 'jukebox', name: 'Jukebox', game: 'jukebox', stakes: [1, 3], prop: 'jukebox' },
+  // The bars' keno screen: a draw a minute, a dollar to twenty a draw, one to ten spots. What a
+  // dollar pays, by spots marked (the row) and caught (along it): a lottery's bar keno table.
+  { id: 'keno', name: 'Keno', game: 'keno', stakes: [1, 20], prop: 'keno', keno: {
+    every: 60, bets: [1, 2, 3, 5, 10, 20], draws: [1, 2, 3, 4, 5, 10, 20],
+    pays: [
+      [],
+      [0, 2],
+      [0, 0, 11],
+      [0, 0, 2, 27],
+      [0, 0, 1, 5, 72],
+      [0, 0, 0, 2, 18, 410],
+      [0, 0, 0, 1, 7, 57, 1100],
+      [0, 0, 0, 1, 5, 11, 100, 2000],
+      [0, 0, 0, 0, 2, 15, 50, 300, 10000],
+      [0, 0, 0, 0, 2, 5, 20, 100, 2000, 25000],
+      [5, 0, 0, 0, 0, 2, 10, 50, 500, 5000, 100000],
+    ],
+  } },
 ];
 
 export const VENUES: VenueSpec[] = [
   // In the order of the Golden Anchor's tables (interiorPlans.ts): two blackjack tables.
   { at: { layout: 'casino' }, tables: ['slots', 'roulette', 'craps', 'blackjack', 'blackjack', 'holdem_25', 'holdem_100'] },
-  { at: { layout: 'barroom' }, tables: ['pool', 'darts', 'shuffleboard', 'jukebox'] },
+  { at: { layout: 'barroom' }, tables: ['pool', 'darts', 'shuffleboard', 'jukebox', 'keno'] },
   { at: { backroom: true }, tables: ['backroom'] },
   { at: { home: true }, tables: ['garage_holdem', 'garage_draw'] },
 ];

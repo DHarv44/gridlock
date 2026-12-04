@@ -251,6 +251,12 @@ export interface JukeboxPick { k: number; title: string; artist?: string; by: st
  *  (Unix ms, on the radio clock) and how long it runs (s). */
 export interface JukeboxNow extends JukeboxPick { st: string; file: string; start: number; dur: number }
 
+/** A bar's keno screen (server systems/keno.ts, games/keno.ts): the last draw's number and its twenty
+ *  numbers in the order drawn, seconds to the next draw, and your ticket there (spots, bet a draw,
+ *  draws bought and left, what it's won so far and on the last draw it played). */
+export interface KenoTicketView { spots: number[]; bet: number; draws: number; left: number; won: number; last?: { game: number; caught: number; paid: number } }
+export interface KenoView { game: number; drawn: number[]; next: number; ticket: KenoTicketView | null }
+
 export type S2C =
   | { t: 'perf'; room: RoomPerformance }
   /** To a monitor: watching `room`. */
@@ -326,6 +332,8 @@ export type S2C =
   | { t: 'table'; v: TableView | null }
   /** A bar's jukebox (server systems/jukebox.ts), to everyone when it changes. */
   | { t: 'jukebox'; table: number; now: JukeboxNow | null; queue: JukeboxPick[] }
+  /** A bar's keno screen: to everyone when it draws, and to you when your ticket changes. */
+  | { t: 'keno'; table: number; v: KenoView }
   /** Friends with a card game whose number you have: [id, name]; and the gangs whose back-room
    *  game you've been invited to (or sat in), so the map can show it. */
   | { t: 'friends'; list: [string, string][]; games?: string[] }

@@ -1,3 +1,4 @@
+import type { KenoSpec } from '../games/keno';
 import type { ShopHours } from '../shopHours';
 // Pack schemas. Packs hold nouns (content, numbers, names). The engine holds verbs and
 // only ever refers to pack entries through these fields, never by a pack id.
@@ -437,7 +438,7 @@ export type ServiceVerb = 'gunshop' | 'dealer' | 'respray' | 'mechanic' | 'chops
 
 /** A game a table runs (shared/games): poker (hold'em, five-card draw and stud) against other
  *  players, or a house game against the bank. */
-export type GameKind = 'holdem' | 'draw' | 'stud' | 'blackjack' | 'twentyone' | 'roulette' | 'craps' | 'hazard' | 'slots' | 'faro' | 'pool' | 'darts' | 'shuffleboard' | 'jukebox';
+export type GameKind = 'holdem' | 'draw' | 'stud' | 'blackjack' | 'twentyone' | 'roulette' | 'craps' | 'hazard' | 'slots' | 'faro' | 'pool' | 'darts' | 'shuffleboard' | 'jukebox' | 'keno';
 
 /** A kind of table (Universe.tables): its game, its stakes and its company. */
 export interface TableSpec {
@@ -459,8 +460,11 @@ export interface TableSpec {
   /** Caught cheating here: shot dead where you sit, or thrown out (the house keeps your stack). */
   caught?: 'shoot' | 'throwOut';
   /** What the table is drawn as: a card or dice table, a slot machine, a pool table, a dartboard,
-   *  a shuffleboard table or a jukebox (its `stakes`: a song, and a song played next). */
-  prop?: 'table' | 'slots' | 'pool' | 'dartboard' | 'shuffleboard' | 'jukebox';
+   *  a shuffleboard table, a jukebox (its `stakes`: a song, and a song played next) or a keno screen
+   *  on the wall. */
+  prop?: 'table' | 'slots' | 'pool' | 'dartboard' | 'shuffleboard' | 'jukebox' | 'keno';
+  /** Keno: how often it draws, the pay table, the bets and runs of draws on offer (games/keno.ts). */
+  keno?: KenoSpec;
   /** Pool, darts and shuffleboard: the regulars you can play when nobody else is there (their names; how good
    *  they are is `skill`). */
   rivals?: string[];

@@ -1,0 +1,49 @@
+/* A bar keno monitor up close (hud/kenoScreen.ts): the lottery's deep blue screen in a black bezel,
+   the eighty numbers in two blocks of forty, each drawn number lit as its ball comes out, your spots
+   ringed, a hit gold. The game, the clock, the balls in order and the pay table down the right.
+   Everything sits under .kn so it outranks the game's own button look. */
+.tr-view:has(.kn) .tr-log, .tr-view:has(.kn) .tr-histbtn { display: none; }
+.tr-view:has(.kn) { background: radial-gradient(ellipse at 50% 35%, #161a22 0%, #07080b 75%); }
+
+.kn {
+  position: absolute; inset: 14px; display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 14px; padding: 14px;
+  border-radius: 10px; background: linear-gradient(180deg, #0b2a6b, #071a45 60%, #06143a);
+  box-shadow: 0 0 0 10px #0c0c0e, 0 0 0 11px #2a2a2e, 0 20px 40px rgba(0,0,0,0.7); color: #fff;
+  font-family: system-ui, sans-serif; font-variant-numeric: tabular-nums;
+
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; letter-spacing: inherit; opacity: 1; }
+}
+.kn-board { display: flex; flex-direction: column; gap: 10px; justify-content: center; min-height: 0; }
+.kn-block { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+.kn-n {
+  display: flex; align-items: center; justify-content: center; aspect-ratio: 1.35; border-radius: 4px;
+  background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.78); font-size: clamp(11px, 1.35vw, 19px); font-weight: 800;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); transition: background 0.2s;
+}
+button.kn-n:hover { background: rgba(255,255,255,0.16); }
+.kn-n.mine { box-shadow: inset 0 0 0 3px #ff4d5e; color: #fff; }
+.kn-n.lit { background: #ffd23f; color: #1a1300; box-shadow: none; }
+.kn-n.lit.mine { background: #ff4d5e; color: #fff; box-shadow: 0 0 12px rgba(255,77,94,0.8); }
+.kn-n.new { animation: kn-pop 0.45s ease-out; }
+@keyframes kn-pop { from { transform: scale(1.35); filter: brightness(1.6); } to { transform: none; filter: none; } }
+
+.kn-side { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+.kn-game, .kn-clock { display: flex; align-items: baseline; justify-content: space-between; padding: 6px 10px; border-radius: 6px; background: rgba(0,0,0,0.3); }
+.kn-game span, .kn-clock span, .kn-ph { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255,255,255,0.6); }
+.kn-game b { font-size: 18px; }
+.kn-clock b { font-size: 26px; color: #ffd23f; }
+.kn-balls { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; min-height: 52px; align-content: start; }
+.kn-balls i {
+  display: flex; align-items: center; justify-content: center; aspect-ratio: 1; border-radius: 50%; font-style: normal; font-size: 11px; font-weight: 800;
+  background: radial-gradient(circle at 35% 30%, #fff 0%, #ffe680 30%, #e8a800 100%); color: #1a1300;
+}
+.kn-balls i.mine { background: radial-gradient(circle at 35% 30%, #fff 0%, #ff8a95 30%, #d0182b 100%); color: #fff; }
+.kn-ticket { padding: 6px 10px; border-radius: 6px; background: rgba(255,255,255,0.08); font-size: 13px; font-weight: 600; }
+.kn-result { padding: 8px 10px; border-radius: 6px; background: rgba(0,0,0,0.35); font-size: 15px; font-weight: 800; text-align: center; }
+.kn-result.won { background: #1f8a4c; box-shadow: 0 0 16px rgba(46,204,113,0.5); }
+.kn-paytable { flex: 1; min-height: 0; overflow: auto; padding: 6px 10px; border-radius: 6px; background: rgba(0,0,0,0.3); }
+.kn-pay { display: flex; justify-content: space-between; padding: 3px 0; font-size: 14px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+.kn-pay b { color: #ffd23f; }
+.kn-pay.hit { color: #1a1300; background: #ffd23f; margin: 0 -6px; padding: 3px 6px; border-radius: 3px; }
+.kn-pay.hit b { color: #1a1300; }
+.kn-hint { padding: 10px 0; font-size: 13px; color: rgba(255,255,255,0.55); }

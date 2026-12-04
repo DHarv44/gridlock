@@ -41,6 +41,7 @@ import { updateTrains } from './game/systems/trains';
 import { CardTables } from './game/systems/cardTables';
 import { BarGames } from './game/systems/barGames';
 import { Jukeboxes } from './game/systems/jukebox';
+import { KenoScreens } from './game/systems/keno';
 import { Crews } from './game/systems/crews';
 import { dialFriend, meetFriend, sendFriends, updateInvites } from './game/systems/cardInvites';
 import { equipStart, makeAvatar, processPlayers } from './game/systems/players';
@@ -151,6 +152,7 @@ export class Room {
     // The bar's owner's share of the jukebox goes in the bar's safe, collected like its takings.
     const till = (propId: number, dollars: number) => this.business.safes.set(propId, (this.business.safes.get(propId) ?? 0) + dollars);
     this.jukeboxes = new Jukeboxes(w, (pl) => this.sendSave(pl), this.econ.owners, till, save?.jukeboxes);
+    this.keno = new KenoScreens(w, (pl) => this.sendSave(pl));
     this.crews = new Crews(w, save?.crews);
     this.crews.onChange = () => this.persist();
     // Story missions ask crewmates along by phone (game/story/join.ts).
@@ -203,6 +205,8 @@ export class Room {
   readonly barGames: BarGames;
   /** The bars' jukeboxes (systems/jukebox.ts). */
   readonly jukeboxes: Jukeboxes;
+  /** The bars' keno screens (systems/keno.ts). */
+  readonly keno: KenoScreens;
 
   /** Headless monitors watching (watchers.ts). */
   readonly watchers = new Watchers();
@@ -266,6 +270,7 @@ export class Room {
     pl.send({ t: 'gates', open: this.vaults.open() } satisfies S2C);
     this.furniture.sendTo(pl);
     this.jukeboxes.sendTo(pl);
+    this.keno.sendTo(pl);
     sendFriends(pl);
     this.crews.joined(pl);
     w.notify('info', `${name} joined`);
@@ -459,6 +464,7 @@ export class Room {
       case 'table': {
         if (msg.op === 'meet') meetFriend(this.world, pl, Number(msg.table));
         else if (this.jukeboxes.wants(msg)) this.jukeboxes.handle(pl, msg);
+        else if (this.keno.wants(msg)) this.keno.handle(pl, msg);
         else if (this.barGames.wants(pl, msg)) this.barGames.handle(pl, msg);
         else this.tables.handle(pl, msg);
         break;
@@ -710,6 +716,7 @@ export class Room {
     this.tables.update(DT);
     this.barGames.update();
     this.jukeboxes.update();
+    this.keno.update();
     updateInvites(w, DT, (t) => this.tables.inUse(t));
     this.tickCount++;
     if (this.tickCount % TICK_HZ === 0) this.rounds.check(w);

@@ -78,6 +78,8 @@ import { jukeboxTune, VenueMusic, type VenueTune, venueAt, venueStation } from '
 import { jukeboxIn, jukeboxOf, setJukebox } from './jukeboxState';
 import type { Interior } from '../../shared/world/interiors';
 import { jukeboxScreen } from '../hud/jukeboxScreen';
+import { kenoScreen } from '../hud/kenoScreen';
+import { setKeno } from './kenoState';
 import { FaceTalk } from './faceTalk';
 import { SeatPrompt } from './seats';
 import { WeatherView } from '../render/weather';
@@ -360,6 +362,11 @@ export class Game {
       this.tables.open({ screen: (a) => jukeboxScreen(spot, this.you!, this.players.find((p) => p.id === this.myId)?.name ?? '', this.ownsBarOf(spot), send, a), leave: () => {}, close: () => { this.input.enabled = true; } });
       return;
     }
+    // A keno screen: no seat either; fill in a ticket and buy it.
+    if (TABLES[spot.spec].game === 'keno') {
+      this.tables.open({ screen: (a) => kenoScreen(spot, this.you!, send, a), leave: () => {}, close: () => { this.input.enabled = true; } });
+      return;
+    }
     this.tables.open({
       // Seated at this table, or (a bar's pool table being busy) put on another in the same room.
       screen: (a) => {
@@ -510,6 +517,10 @@ export class Game {
       case 'profile': this.profile = m.p; break;
       case 'jukebox':
         setJukebox(m.table, { now: m.now, queue: m.queue });
+        this.tables.refresh();
+        break;
+      case 'keno':
+        setKeno(m.table, m.v);
         this.tables.refresh();
         break;
       case 'table':
