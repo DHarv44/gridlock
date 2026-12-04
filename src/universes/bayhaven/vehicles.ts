@@ -6,6 +6,7 @@ import { PETS } from './pets';
 import { ZOO_ANIMALS } from './zooAnimals';
 import { HORSES } from './horses';
 import { WORKBOATS } from './workboats';
+import { HORSE_TRUCKS } from './horseTrailers';
 
 type Base = Omit<VehicleSpec, 'id' | 'name' | 'model' | 'colors' | 'roles' | 'price'>;
 
@@ -43,10 +44,6 @@ const LIST: VehicleSpec[] = [
   { ...car, horn: 'horn_deep', engine: 'engine_muscle', id: 'muscle', name: 'Brute', turnIn: 0.42, length: 4.9, maxSpeed: 44, accel: 13, grip: 6.5, turnRate: 2.5, price: 32000, colors: 'bright', roles: ['traffic', 'parked', 'gang'], shape: S.muscle, model: M.muscle() },
   { ...car, engine: 'engine_muscle', id: 'lowrider', name: 'Lowrider', length: 5.2, height: 1.3, maxSpeed: 32, accel: 8, grip: 7, price: 18000, colors: [15, 17, 16, 23, 10, 0], roles: ['gang', 'parked'], model: [...M.sedan(), ...M.stripe('chrome', 0.18, 0.22)] },
   { ...car, horn: 'horn_deep', engine: 'engine_suv', id: 'pickup', name: 'Haymaker Pickup', length: 5.2, width: 2.0, height: 1.7, mass: 2000, maxSpeed: 32, accel: 8.5, hp: 450, price: 16000, colors: 'dull', roles: ['traffic', 'parked'], shape: S.boxy, model: M.pickup() },
-  // A dually: a heavy-duty crew-cab pickup on dual rear wheels, the ranches' truck, with a receiver
-  // hitch and a gooseneck ball in the bed for a horse trailer.
-  { ...car, horn: 'horn_deep', engine: 'engine_diesel', id: 'dually', name: 'Haymaker 3500 Dually', length: 6.1, width: 2.35, height: 1.95, mass: 3400, maxSpeed: 31, accel: 7.5, brake: 20,
-    grip: 8.5, turnRate: 2.1, turnIn: 0.2, hp: 650, seats: 4, price: 46000, colors: 'dull', roles: ['traffic', 'parked'], shape: S.boxy, model: M.pickup() },
   { ...car, horn: 'horn_deep', engine: 'engine_suv', id: 'suv', name: 'Bastion SUV', length: 4.9, width: 2.0, height: 1.8, mass: 2200, maxSpeed: 35, accel: 9, hp: 480, price: 28000, colors: 'civil', roles: ['traffic', 'parked'], model: M.suv() },
   { ...car, horn: 'horn_deep', engine: 'engine_suv', id: 'van', name: 'Courier Van', length: 5.2, width: 2.0, height: 2.2, mass: 2400, maxSpeed: 29, accel: 7, hp: 500, price: 14000, colors: [0, 21, 2, 3, 6], roles: ['traffic', 'parked'], shape: S.boxy, model: M.van() },
   { ...car, horn: 'horn_deep', engine: 'engine_suv', id: 'minivan', name: 'Nestor Minivan', length: 5.0, width: 1.95, height: 1.8, mass: 1900, maxSpeed: 31, accel: 8, price: 13000, colors: 'civil', roles: ['traffic', 'parked'], shape: S.mpv, model: M.minivan() },
@@ -148,5 +145,5 @@ const LIST: VehicleSpec[] = [
 export const VEHICLES: VehicleSpec[] = LIST.map((v) => (DASHES[v.id] ? { ...v, dash: DASHES[v.id] } : v))
   // The zoo's animals, after everything else so no vehicle's index moves (zooAnimals.ts); then
   // animals in people's yards (pets.ts); then the ranches' horses (horses.ts); then the fishing
-  // harbour's working boats (workboats.ts).
-  .concat(ZOO_ANIMALS, PETS, HORSES, WORKBOATS.map((v) => (DASHES[v.id] ? { ...v, dash: DASHES[v.id] } : v)));
+  // harbour's working boats (workboats.ts); then horse country's dually and trailers (horseTrailers.ts).
+  .concat(ZOO_ANIMALS, PETS, HORSES, [...WORKBOATS, ...HORSE_TRUCKS].map((v) => (DASHES[v.id] ? { ...v, dash: DASHES[v.id] } : v)));
