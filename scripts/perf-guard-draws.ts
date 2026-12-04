@@ -14,16 +14,17 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-/** [limit, target] per view. Set 2026-12-04 at 752fec2 at 1024×768, quality high, 12:00 at Crown
- *  Center, about 10% over two runs' counts (top 479–499 calls, 4.6 M triangles; chase 1,941–1,944,
- *  7.1 M; first 1,865–1,875, 7.0 M; 10.8 K objects). Traffic moves the top-down count by ~20.
- *  TEMPORARY: the eye-level call limits are raised from 2,150 to 2,300 for #325's industrial wall
- *  parts (+245 draws: chase 2,165–2,188, first 2,102–2,128 at ee70667). Lower them when
- *  perf/draw-distance (fix 2) lands. */
+/** [limit, target] per view, at 1024×768, quality high, 12:00 at Crown Center, about 10% over the
+ *  counts. Set 2026-12-04 after perf/draw-distance (c80b008) and perf/street-props (47b7541): top
+ *  506–535 calls, 1.13 M triangles; chase 1,350–1,443, 2.58 M; first 1,278–1,352, 2.56 M; 13.0–13.2 K
+ *  objects (before both: chase 2,165–2,196 calls, 7.3 M triangles, 11.3 K objects). Traffic moves
+ *  the top-down count by ~20.
+ *  TEMPORARY: objects 14.5 K (each fix splits meshes per tile, ~+1 K each); lower after perf fix 3
+ *  (hidden groups). */
 const BUDGET: Record<string, Record<'calls' | 'trisK' | 'objectsK', [number, number]>> = {
-  top: { calls: [560, 400], trisK: [5200, 3000], objectsK: [12.5, 7] },
-  chase: { calls: [2300, 1000], trisK: [7900, 3000], objectsK: [12.5, 7] },
-  first: { calls: [2300, 1000], trisK: [7900, 3000], objectsK: [12.5, 7] },
+  top: { calls: [600, 400], trisK: [1400, 3000], objectsK: [14.5, 7] },
+  chase: { calls: [1600, 1000], trisK: [3000, 3000], objectsK: [14.5, 7] },
+  first: { calls: [1600, 1000], trisK: [3000, 3000], objectsK: [14.5, 7] },
 };
 
 const args = process.argv.slice(2);
