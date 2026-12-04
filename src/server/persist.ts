@@ -65,6 +65,24 @@ export function loadRoom(code: string): RoomSave | null {
   }
 }
 
+/** The players' profiles from a room save that can't be loaded (an older save version, another
+ *  city's layout): what's theirs (cash, cars, record, what they carry and bought) outlives the world
+ *  being reset; only property, whose ids belong to the old layout, is left behind. Anything bought
+ *  is never lost (One Life's death the one exception: server/fate.ts). */
+export function carriedProfiles(code: string): Record<string, SavedProfile> {
+  try {
+    const f = file(code);
+    if (!existsSync(f)) return {};
+    const data = JSON.parse(readFileSync(f, 'utf8')) as Partial<RoomSave>;
+    if (data.universe !== undefined && data.universe !== UNIVERSE.id) return {};
+    const out: Record<string, SavedProfile> = {};
+    for (const [key, p] of Object.entries(data.profiles ?? {})) if (p && typeof p === 'object') out[key] = { ...p, owned: [] };
+    return out;
+  } catch {
+    return {};
+  }
+}
+
 /** The universe a room's save belongs to (any universe; null when there's no readable save of
  *  this version). The lobby reads it before choosing where the room runs. */
 export function savedUniverse(code: string): string | null {

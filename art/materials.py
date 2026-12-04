@@ -251,6 +251,12 @@ PALETTE = {
     "fs_topside":  ((0.17, 0.38, 0.58), 0.00, 0.50, "fixed"),
     "fs_antifoul": ((0.64, 0.22, 0.15), 0.00, 0.85, "fixed"),
     "fs_deck":     ((0.44, 0.44, 0.42), 0.00, 0.90, "fixed"),
+    "fs_trawl_door": ((0.20, 0.21, 0.22), 0.50, 0.60, "fixed"),
+    "fs_pot":      ((0.36, 0.46, 0.26), 0.20, 0.70, "fixed"),
+    "fs_box_blue": ((0.12, 0.36, 0.66), 0.00, 0.55, "fixed"),
+    "fs_box_red":  ((0.70, 0.16, 0.12), 0.00, 0.55, "fixed"),
+    "fs_box_grey": ((0.62, 0.64, 0.64), 0.00, 0.55, "fixed"),
+    "fs_rope":     ((0.80, 0.62, 0.22), 0.00, 0.90, "fixed"),
     # people's body forms (people.py): coloured per piece by the client
     "pp_form":     ((1.00, 1.00, 1.00), 0.00, 0.80, "fixed"),
     # weapons (names match the client's looks in render/weaponMesh.ts)

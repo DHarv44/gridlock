@@ -419,10 +419,12 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     animals and stands appear in the world for every player.
   Nouns (species, habitats, stands, prices) in the pack; the verbs (happiness, visitors, escapes) in
   the engine, so another universe could own a wildlife park or a circus menagerie.
-  - **Vet's offices** (asked 2026-12-04; to come, after the zoo's staff fix). One or more per city,
-    placed by lotgen/buildingUse: a pack building with an interior and a front desk. A vet, a vet
-    nurse and a receptionist work it on shifts, census residents, and a firm you can buy owns it.
-    The zoo's vet is a census vet too (the `vet` profession).
+  - **Vet's offices** (asked 2026-12-04; done 2026-12-04). Three in Bayhaven (PROPERTIES
+    `vet_office`, placed last so nothing else moves), a business you can buy. Inside (interiorPlans.ts
+    `vet`): a waiting room, the front desk and a consulting room. A vet and a vet nurse (plan spots
+    with a PlanJob profession, hired by the roster on the day shift) and a receptionist (a counter trade)
+    are census residents, paid by the owner at the night pickup. The zoo's vet is a census vet too
+    (the `vet` profession). Not yet: anything to do at the desk (bring an animal in, buy pet food).
 - **Weapon components and a gunsmith screen** (asked 2026-12-04; done 2026-12-04: parts as items
   with their numbers; the workbench and gunsmith screen; fitted parts on the gun in hand and in its
   pictures; an optic sets the aim zoom, top-down and in first person. Not done: parts on a gun slung
@@ -694,6 +696,43 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   - **Ties.** A bust can bring a court date: plead, pay bail or skip it. This links to Jail Time
     and the county jail.
   Nouns (buildings, monuments, offices) in the pack; the verbs (court dates, bail) in the engine.
+  Slices (planned 2026-12-04, hardcore worktree):
+  1. **The square.** A whole block claimed for it, the way campuses are (world/campus.ts
+     `pickCampuses`): one or two per city in its central zones, on a grid crossing, never a
+     campus's run. A deterministic layout like world/parkLayout.ts: a green with cross and diagonal
+     paths, a memorial or statue at the middle, a fountain or bandstand, a clock post, benches,
+     lamps, bins and old trees, all solid where they should be. The lots across its four streets
+     are marked as facing it. Pack: `Universe.squares` (names, which monuments, how many). Models
+     built in Blender (art/), not code-built boxes. SAVE_VERSION bump (persist.ts now keeps
+     players' things across one). `scripts/square.ts`: one per city where it fits, paths clear,
+     benches seatable, nothing blocking the streets; citystats unchanged elsewhere.
+  2. **Civic buildings on the square.** A placement hint `ServiceSpec.onSquare`: placegen picks
+     lots facing a square first. New late services: courthouse, city hall, post office, the local
+     paper; the bank and a diner prefer the square when a lot's free. Bail bondsman and a lawyer's
+     office across the street. Hand-made interiors (InteriorPlan): the courthouse with a lobby
+     with a screening arch and a guard, a courtroom (bench, witness stand, jury box, gallery
+     benches, counsel tables), judges' chambers, the clerk's office, and holding cells (plan
+     `cells`, locked like the jail's); city hall with counters and the mayor's office; the post
+     office with a counter, PO boxes and a sorting room. The front: steps and columns
+     (world/frontage.ts). `scripts/courthouse.ts`.
+  3. **Its people.** PROFESSIONS (pack): judge, court clerk, bailiff, court security officer,
+     city hall clerk, postal worker, reporter, bail bondsman, lawyer. Posts through PlanJob
+     (serviceRoster.ts): judges and courtroom staff by day, a guard at the doors round the clock,
+     the post office's counter on shop hours; census jobs at those places draw these trades.
+     Townsfolk spend time on the square (benches, the fountain, lunch) through census
+     outings/haunts, more in fine weather; a market of stalls on market days (a game-day
+     schedule), stalls and their holders from the census.
+  4. **Court dates** (engine verbs; needs 2). A bust books a court date: a game day and hour at the
+     nearest courthouse, the charge, and a bail figure from the charge and record. At the precinct
+     desk: pay bail and walk out until the date, or stay remanded until it. On the day, in the
+     courtroom: plead guilty (the lighter sentence) or not guilty (a trial: the weight of the
+     record and witnesses decides; acquitted, or a heavier sentence). Skip it: a bench warrant
+     (stars that don't wear off until you're caught; the bail is forfeit; the next sentence is
+     longer). The date and bail are kept in the character's fate file (server/fate.ts) and on
+     their card ("Court: Tue 10:00"). A Jail Time sentence is served in the county jail
+     (jail.ts); without Jail Time it's the fine, as now. Open: whether court dates come with every
+     bust or only with Jail Time (see the coordinator's report).
+  Order: 1, 2, 3, 4. Each slice pushed with its changelog entry and checks.
 - **City builder mode** (asked 2026-12-04; DESIGN WITH THE USER, NOT ASSIGNED). A SimCity-style
   game mode: a player builds their own city and attracts a population. In multiplayer, every
   player can start building their own city. The user said "We will need to really flesh this one

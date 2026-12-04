@@ -11,7 +11,7 @@ import type { Rect } from '../../shared/math';
 import { ZONES } from '../../shared/packs';
 import type { PremisesSpec } from '../../shared/packs/types';
 import { type City, DIR_VEC, type Lot } from '../../shared/world/cityTypes';
-import { boatyard, harbourPoint } from '../../shared/world/harbour';
+import { boatyard, harbourPoint, wharfStacks } from '../../shared/world/harbour';
 import { ownInstance } from './hideable';
 import { Kit } from './industrialKit';
 import { fishingModel } from './models';
@@ -168,6 +168,13 @@ export function buildPremises(scene: THREE.Scene, city: City): void {
     const y = boatyard(h);
     for (const b of y.hulls) kit.add('hull', ...harbourPoint(h, b.t, b.d), out);
     kit.add('winch', ...harbourPoint(h, y.winch.t, y.winch.d), out);
+    // The wharf's stacks: a pallet of fish boxes at each end of the footprint, or a row of pots.
+    const along = across ? 0 : Math.PI / 2, ux = across ? 1 : 0, uy = across ? 0 : 1;
+    for (const s of wharfStacks(h)) {
+      const [x, y] = harbourPoint(h, s.t, s.d);
+      if (s.pots) kit.add('pot_stack', x, y, along + s.turn);
+      else for (const e of [-0.65, 0.65]) kit.add('fish_boxes', x + ux * e, y + uy * e, along + s.turn * (e > 0 ? 1 : -1));
+    }
   }
   kit.build(scene);
 }

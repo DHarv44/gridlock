@@ -84,12 +84,15 @@ function takeTrade(interior: Interior, r: Resident): void {
   r.archetype = trade.arch;
 }
 
-/** What a place's counter trade costs its owner for an hour: the wages of those on shift. */
+/** What a place's trades cost its owner for an hour: the wages of those on shift at its counter,
+ *  and at the spots in the room with a trade of their own (a vet's consulting room: serviceRoster.ts). */
 export function counterWages(census: Census, lot: number, minute: number): number {
   let sum = 0;
   for (const r of census.residents) {
-    if (r.job?.lot !== lot || r.job.role !== 'clerk' || r.deceased || !workingShift(r.job.start, minute)) continue;
-    if (PROFESSIONS.find(p => p.id === r.profession)?.counter) sum += wageOf(r);
+    const job = r.job;
+    if (job?.lot !== lot || r.deceased || !workingShift(job.start, minute)) continue;
+    const trade = PROFESSIONS.find(p => p.id === r.profession);
+    if (job.role === 'clerk' ? trade?.counter : job.role === 'service' && job.post?.startsWith('interior-guard/') && trade?.title === job.title) sum += wageOf(r);
   }
   return sum;
 }
