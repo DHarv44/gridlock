@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-04', title: 'Camps under the tracks look lived in', items: [
+    'The camps under the elevated tracks are pitched with worn dome and canvas tents, blue tarps tied off shopping carts, refrigerator-box shelters and pallet huts under old tarps.',
+    'Around them: stained mattresses on flattened cardboard, heaped trash bags, empties, milk crates turned over for seats, and a burn barrel whose coals glow after dark.',
+  ] },
   { id: 319, date: '2026-12-04', title: 'Tow trucks finish the job', items: [
     'The yard tractor can drop a trailer in the heavy impound again. The heavy wrecker used to park right where the tractor\'s nose has to go.',
     'A flatbed lining up for a pickup sticks to its plan, instead of giving up and circling when its first move backs it off.',
