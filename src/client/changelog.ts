@@ -5,7 +5,7 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 0, date: '2026-12-04', title: 'Faster down in the streets', items: [
+  { id: 326, date: '2026-12-04', title: 'Faster down in the streets', items: [
     'On foot and driving, the game skips the small things far down the street you couldn\'t make out anyway, like bollards, vents and bushes, so the frame rate is higher. Buildings, roofs and the skyline look the same as before.',
   ] },
   { id: 325, date: '2026-12-04', title: 'Warehouses look lived in', items: [
