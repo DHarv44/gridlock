@@ -6,7 +6,7 @@ import { SERVICES } from '../../shared/packs';
 import { Rng } from '../../shared/rng';
 import { type Lot, SIDEWALK_W } from '../../shared/world/cityTypes';
 import { frontPath } from '../../shared/world/frontDoor';
-import { PATH_HALF, parkPlan } from '../../shared/world/parkLayout';
+import { PATH_HALF, parkPlan, type Walk } from '../../shared/world/parkLayout';
 import { paintFleet } from './fleetPaint';
 import { WORLD } from '../../shared/world/worldSpec';
 import { behind, COPING, type R, yardBack, yardDrive, yardHedges } from './yardLayout';
@@ -27,6 +27,8 @@ export function paintLot(ctx: CanvasRenderingContext2D, lot: Lot, ground: string
   if (lot.use === 'park' || (lot.use === 'yard' && WORLD.modern)) { fill(lot.use === 'park' ? '#5c8a43' : '#6a9150'); grass(ctx, r, lot.id * 31 + 7); }
   switch (lot.use) {
     case 'park': {
+      const plan = parkPlan(lot);
+      if (plan?.walks) { squareWalks(ctx, plan.walks, plan.rounds ?? []); break; }
       // The cross paths and the round plaza (world/parkLayout.ts; render/parkView.ts stands the
       // fountain, benches and lamps on them): a raked-gravel path, a kerb of setts round the plaza.
       const cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;
@@ -70,6 +72,23 @@ export function paintLot(ctx: CanvasRenderingContext2D, lot: Lot, ground: string
       }
     }
   }
+}
+
+/** A town square's walks and round plazas (world/squareLayout.ts): York stone flags inside a kerb of
+ *  setts, the plazas paved in rings. */
+function squareWalks(ctx: CanvasRenderingContext2D, walks: Walk[], rounds: { x: number; y: number; r: number }[]): void {
+  const pave = (kerb: number, c: string) => {
+    ctx.strokeStyle = ctx.fillStyle = c;
+    ctx.lineCap = 'square';
+    for (const w of walks) { ctx.lineWidth = 2 * (w.half + kerb); ctx.beginPath(); ctx.moveTo(w.x0, w.y0); ctx.lineTo(w.x1, w.y1); ctx.stroke(); }
+    for (const q of rounds) { ctx.beginPath(); ctx.arc(q.x, q.y, q.r + kerb, 0, Math.PI * 2); ctx.fill(); }
+  };
+  pave(0.3, '#7f7b72');
+  pave(0, '#bdb6a4');
+  ctx.lineCap = 'butt';
+  ctx.strokeStyle = 'rgba(90,80,60,0.22)';
+  ctx.lineWidth = 0.08;
+  for (const q of rounds) for (let k = 1; k < q.r / 1.1; k++) { ctx.beginPath(); ctx.arc(q.x, q.y, k * 1.1, 0, Math.PI * 2); ctx.stroke(); }
 }
 
 // Lay out whole panels in world coordinates so adjacent streamed chunks share their joints.

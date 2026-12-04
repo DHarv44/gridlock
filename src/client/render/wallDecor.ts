@@ -11,6 +11,7 @@ import { Rng } from '../../shared/rng';
 import type { Interior } from '../../shared/world/interiors';
 import { WORLD } from '../../shared/world/worldSpec';
 import { goodsOf } from './fixtureStock';
+import { terminalBoards } from './terminalDecor';
 import { ITEMS, type ItemKind } from './wallItems';
 import { type Face, facesOf, footOf, pointOf, WallBuilder } from './wallKit';
 import { type Fits, type Head, wallDetails } from './wallDetails';
@@ -38,6 +39,7 @@ const MIX: Partial<Record<Interior['layout'], Mix>> = {
   casino: { items: { painting: 2, neon: 2, sconce: 3, mirror: 1 }, every: 3.2 },
   club: { items: { neon: 2, poster: 1, mirror: 1 }, every: 3.5 },
   warehouse: { items: { safety: 4, notice: 1, clock: 1, calendar: 1 }, every: 4.5 },
+  terminal: { items: { wayfind: 3, poster: 3, clock: 1, tv: 1 }, every: 6 },
   workshop: { items: { safety: 2, pegboard: 3, notice: 1, clock: 1, calendar: 1 }, every: 3 },
   home: HOME, flats: HOME,
 };
@@ -51,7 +53,8 @@ const inside = (r: Rect, x: number, y: number) => x > r.x0 && x < r.x1 && y > r.
 /** The room's wall pieces as one group (lit and glowing meshes), or null with none. `stood`: what the
  *  room's dressing stood against its walls (render/interiorDressing.ts). */
 export function wallDecor(i: Interior, k: number, stood: { r: Rect; h: number }[], wall: string, head: Head): THREE.Group | null {
-  const b = new WallBuilder(), used: Used = [], faces = facesOf(i.room, i.walls), rng = new Rng(k * 2654435761 + 17);
+  // (Nothing hangs on glass.)
+  const b = new WallBuilder(), used: Used = [], faces = facesOf(i.room, i.walls.filter((w) => !w.glass)), rng = new Rng(k * 2654435761 + 17);
   const tall = [...i.props.map((p) => ({ r: p.rect, h: p.h })), ...stood, ...i.walls.map((w) => ({ r: w.rect, h: 9 }))];
   const fits: Fits = (f, s0, s1, y0, out = 0.6, free = false) => {
     if (s0 < f.lo + 0.15 || s1 > f.hi - 0.15) return false;
@@ -63,6 +66,7 @@ export function wallDecor(i: Interior, k: number, stood: { r: Rect; h: number }[
   const take = (f: Face, s0: number, s1: number) => used.push({ f, s0: s0 - 0.3, s1: s1 + 0.3 });
 
   if (WORLD.modern) anchors(i, faces, b, fits, take, rng);
+  if (i.terminal) terminalBoards(i, faces, b, fits, take, rng);
   wallDetails(i, wall, faces, b, fits, take, rng, head);
   const mix = WORLD.modern ? MIX[i.layout] : OLD;
   if (mix) {

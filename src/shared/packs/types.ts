@@ -308,6 +308,16 @@ export type Behaviour = 'civilian' | 'gang' | 'police' | 'military' | 'medic' | 
   /** A sidewalk robot (a `rover` look) on its rounds, door to door (server systems/rovers.ts). */
   | 'rover';
 
+/** A sidewalk robot's character (PedArchetype.rover): `named` of them go by one of `names`, the rest
+ *  by `unit` ({n}: a four-digit number). Each is in one of `moods` for good, and says its lines:
+ *  `chat` when you talk to it, `pickup` and `drop` at a door when somebody's about. */
+export interface RoverPersona {
+  names: string[];
+  named: number;
+  unit: string;
+  moods: { id: string; chat: string[]; pickup: string[]; drop: string[] }[];
+}
+
 export interface PedArchetype {
   id: string;
   name: string;
@@ -345,8 +355,8 @@ export interface PedArchetype {
    *  the dealership's showroom). */
   serves?: true;
   /** Not a person: a sidewalk robot, drawn as this model (art/swifty.py) in place of a body. Its
-   *  status light blinks `blink` once now and then. */
-  rover?: { model: string; blink: string };
+   *  status light blinks `blink` once now and then; `persona`, what each is called and how it talks. */
+  rover?: { model: string; blink: string; persona: RoverPersona };
   /** What they're doing when kept at their spot (behind a counter, on a door, sat watching), as the
    *  inspect panel says it (server game/activity.ts): "Tending bar". Unset: what their behaviour does
    *  there. A dancer's moves (dancing, on the pole, a lap dance) say themselves. */
@@ -716,8 +726,11 @@ export interface ServiceSpec {
   rounds?: { vehicle: string; count: number; crew: string[]; stops: number; dwell: number; parked?: number };
   /** Its sidewalk delivery robots (a ped archetype with a `rover` look; server systems/rovers.ts):
    *  about `near` of them out on the pavements round each player, rolling door to door and waiting
-   *  `dwell` seconds at each. */
-  rovers?: { ped: string; near: number; dwell: number };
+   *  `dwell` seconds at each. `from`: the places one picks an order up at, as tags
+   *  ('service:<id>', 'verb:<verb>', 'property:<id>', 'firm:<firm id>'), and what it's then
+   *  carrying (an item id); the first is what it's loaded with off the van when none is near. It
+   *  takes each order on to a door with no trade of its own. */
+  rovers?: { ped: string; near: number; dwell: number; from: { at: string; cargo: string }[] };
   /** Grounds laid out in the open (a zoo; world/grounds.ts): one fenced pen an exhibit, in order
    *  round the promenade, kept stocked with `count` of its `animal` (a vehicle id that `grazes`).
    *  A ranch's are its paddocks (world/ranch.ts), in order from the yard out.
@@ -744,6 +757,8 @@ export type ShelfGoods = 'groceries' | 'snacks' | 'guns' | 'bottles' | 'books' |
 /** How an enterable place's ground floor is laid out (shared/world/interiors.ts): generated for the
  *  first five, hand-made (packs/interiorPlans.ts) for the rest; a pack may name plans of its own. */
 export type InteriorLayout = 'shop' | 'diner' | 'club' | 'saloon' | 'barroom' | 'warehouse' | 'kiosk' | 'showroom' | 'bank' | 'precinct' | 'tower' | 'apartments' | 'casino' | 'hospital'
+  /** An airport's terminal (world/terminalLayout.ts): check-in, security, the gates, the bar airside. */
+  | 'terminal'
   /** Plain buildings' generated ground floors (world/genericInteriors.ts), not for packs to name. */
   | 'home' | 'flats' | 'office' | 'workshop'
   /** A pack's own hand-made plan (its key in `interiorPlans`). */
@@ -806,6 +821,9 @@ export interface PropertySpec {
   /** It only takes a harbour lot laid out as these premises (ZoneSpec.premises id), and no lot
    *  laid out as any is taken by anything else. */
   premises?: string;
+  /** It only takes an airport's building laid out as this (world/airportLots.ts), keeping the
+   *  building's own name (the airport's bar takes its terminal). */
+  airport?: 'terminal';
   count: number;
   price: number;
   income: number;               // dollars per game hour (businesses)
@@ -994,6 +1012,11 @@ export interface RadioStation { id: string; name: string; color: string; font: s
  *  or `color`. */
 export interface StudioSpec { name: string; sign: string; stations: string[]; zones: string[]; color?: string }
 
+/** A town square (world/squares.ts): a whole block of green in `district` (a DistrictSpec name),
+ *  nearest its middle; `monument` at its heart (a war memorial or a statue on a plinth), `features`
+ *  out on its diagonal walks (NE, SW, NW, SE in turn), a clock at a corner if `clock`. */
+export interface SquareSpec { name: string; district: string; monument: 'memorial' | 'statue'; features: ('fountain' | 'bandstand')[]; clock?: boolean }
+
 /** Parts of a player character's look (the renderer draws each); a universe lists the choices. */
 export type LookPart = 'skin' | 'hair' | 'hairStyle' | 'top' | 'bottom' | 'hat';
 
@@ -1075,6 +1098,8 @@ export interface Universe {
   ambience?: AmbienceSpec;
   /** Where the stations broadcast from: buildings on the map (StudioSpec). */
   studios?: StudioSpec[];
+  /** Its town squares (SquareSpec), whole blocks of green. */
+  squares?: SquareSpec[];
   /** Cheat codes, dialled on the phone (GTA IV style): a number ("486-555-0150") → the command it runs
    *  (server systems/cheats.ts: money, guns, gun, ammo, heal, god, wanted, car, fix, time, tp). */
   cheats?: Record<string, string>;
