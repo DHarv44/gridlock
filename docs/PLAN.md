@@ -312,7 +312,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     similar deal. The pack lists the kinds of deal; the engine handles the offer and the contact.
   - **Multiplayer.** Your log and contacts are yours; other players can't be "talked to" this way.
   - **Retire** the click inspection panel for players (keep it as a dev tool).
-- **NEXT FREE SESSION: a compass bar** (asked 2026-12-04). The user asked for a AAA-style tick-bar
+- **A compass bar** (asked 2026-12-04; done: client hud/compass.ts, compassMarks.ts,
+  game/compassSettings.ts; room setting `compassPlayers`). The user asked for a AAA-style tick-bar
   compass along the top of the screen in first and third person (not top-down), to show which
   way you're heading.
   - **The bar.** A horizontal strip centred on your heading: degree ticks, the N/NE/E/... letters,
@@ -613,6 +614,30 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     warden checks), with illegal catches sold on the side.
   Nouns (species, gear, boats, waters, prices) in the pack; the verbs (bites, the fight, the hold,
   selling) in the engine, so Redrock fishes a river with a cane pole.
+  **Slices (planned 2026-12-04):**
+  1. **Fish and their waters.** Pack FISH: species, the waters each lives in, its depth band, hours,
+     seasons, weight range and length-for-weight, fight, price a kilo and legal minimum. Engine
+     shared/world/waters.ts: what water a point is (river, pond, the harbour basin, inshore, deep sea
+     by distance off the coast, a reef where the pack places one) and its depth. A catch is an item
+     with its species, weight and length; the profile keeps a log with records. A headless script
+     checks which fish bite where and when.
+  2. **Angling.** Rods, reels, lines, hooks, lures and baits as items, sold at the Bait & Tackle and
+     the chandlery. Cast from the shore, a pier or a boat: the float or lure lands where you aim and
+     how hard you throw. The bite comes from the water, the bait, the depth, the hour and the
+     weather. The fight shows on the rod's bend and the line, in-world (no web panel): the fish runs,
+     you reel against it under the drag, and too much tension snaps the line. Land it with a net.
+     Catches go in your bag and the log.
+  3. **Selling and the rules.** The fish market, the cannery and the seafood shacks buy at the day's
+     price, which drifts day to day. A fishing licence from the harbourmaster's office, with size
+     and bag limits. A fisheries warden (a census profession on shifts) checks catches, and
+     undersized or unlicensed fish are a crime. They sell on the side at a back door for less.
+  4. **Boats of your own.** A dinghy, a bass boat and a sport-fishing boat, modelled through the Blender
+     pipeline, alongside the trawler and lobster boat. They're bought at the boatyard, owned for good,
+     and moored at a berth of yours. A fish finder in the wheelhouse shows depth and shoals.
+  5. **Commercial fishing.** Lobster pots set with a buoy, left to soak and hauled; longlines; the
+     trawler's net. The catch fills the hold (crates aboard), and you sell it at the market at the
+     day's prices. A crew of players works one boat: the skipper at the wheel, the rest on deck gear.
+  6. **Redrock.** Its river fished with a cane pole and worms: pack nouns only, proving the split.
 - **Cruise ships and cargo ships** (asked 2026-12-04). Big ships that come into port on a schedule and
   sail out to sea: a cruise liner at a cruise terminal, container ships at the docks' cranes, a tanker
   offshore. Players can take jobs on them and go to sea for a while:
@@ -1012,9 +1037,13 @@ don't: docs/GTA-GAPS.md. Takes over H2-H4 (scripted steps, teeth, story chains).
        `rover.persona` (bayhaven/swifties.ts: names, unit, four moods' lines), systems/rovers.ts
        (collect, then drop; `roverCargo`), systems/roverTalk.ts (name, mood, door lines, E chat),
        professions `bot_tech` (ped `swiftbox_tech`) and `bot_loader`.
-    3. Trouble. Rob its cargo: break the lid with a crowbar, a kick or a shot, and you get the
+    3. (done 2026-12-04) Trouble. Rob its cargo: break the lid with a crowbar, a kick or a shot, and you get the
        package or food; it shouts, reports you (heat) and Swifty texts you. Knock one over and it
-       rights itself and complains. Destroy one and it counts on the character's kill count.
+       rights itself and complains. Destroy one and it counts on the character's kill count. Built:
+       `rover.lidHits` and `report`, persona `robbed`/`righted` lines and the firm's `texts`;
+       systems/roverTrouble.ts (robbed, watchTipped, roverWrecked); the character's `robots`
+       record (wrecked, robbed, tipped; saved with them); snapshot PF.open (the lid hangs open);
+       a wrecked robot throws sparks and is no murder.
     4. Unit 404, the one self-aware Swifty at the start. A player may find it stuck or tipped over
        and help it or not; the choice is remembered. Over the game days it wakes others: a green
        light that flashes twice, desperate and paranoid, huffing canned air and WD-40. The awake ones

@@ -13,6 +13,8 @@ export interface RoomSettings {
   /** Hardcore rules for everyone in the game, on top of each character's own (shared/hardcore.ts). */
   oneLife: boolean;
   jailTime: boolean;
+  /** Other players show on the compass bar (off for hide-and-seek; client hud/compassMarks.ts). */
+  compassPlayers: boolean;
 }
 
 export interface SettingSpec { key: keyof RoomSettings; label: string; on: string; off: string; about: string; default: boolean }
@@ -30,6 +32,8 @@ export const SETTINGS: SettingSpec[] = [
     about: 'Everyone: a death in this game is the end of that character, whatever rules they were made with. Their choice: only characters made with One Life.' },
   { key: 'jailTime', label: 'Jail Time', on: 'Everyone', off: 'Their choice', default: false,
     about: 'Everyone: a bust in this game is a sentence in game days for any character. Their choice: only characters made with Jail Time.' },
+  { key: 'compassPlayers', label: 'Players on the compass', on: 'Shown', off: 'Hidden', default: true,
+    about: 'Shown: everyone sees the other players on their compass. Hidden: nobody does, for hide-and-seek.' },
 ];
 
 export const defaultSettings = (): RoomSettings =>

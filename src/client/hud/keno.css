@@ -1,49 +1,143 @@
-/* A bar keno monitor up close (hud/kenoScreen.ts): the lottery's deep blue screen in a black bezel,
-   the eighty numbers in two blocks of forty, each drawn number lit as its ball comes out, your spots
-   ringed, a hit gold. The game, the clock, the balls in order and the pay table down the right.
-   Everything sits under .kn so it outranks the game's own button look. */
+/* A bar keno monitor up close (hud/kenoFelt.ts): the lottery's deep blue screen in a black bezel, as
+   the one on the bar's wall (render/kenoFace.ts). KENO, the game and the clock along the top; the
+   eighty numbers in two blocks of forty (your spots red, drawn gold, a hit gold ringed red and
+   flaring); the chute and the pay table down the right; your ticket along the foot. It sizes itself
+   to the felt (a container), stacking on a narrow screen and thinning on a short one. Everything sits
+   under .kn so it outranks the game's own button look. */
 .tr-view:has(.kn) .tr-log, .tr-view:has(.kn) .tr-histbtn { display: none; }
 .tr-view:has(.kn) { background: radial-gradient(ellipse at 50% 35%, #161a22 0%, #07080b 75%); }
+.tr-felt:has(.kn) { container-type: size; }
+/* The foot's other moves in the monitor's blue beside the gold Buy. */
+.tr-box:has(.kn) .tr-act:not(.tone-go) { background: #1d3f8f; } .tr-box:has(.kn) .tr-act:not(.tone-go):hover { background: #2752b4; }
+.tr-box:has(.kn) .tr-act em { font-style: normal; font-size: 13px; font-weight: 600; opacity: 0.8; }
 
 .kn {
-  position: absolute; inset: 14px; display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 14px; padding: 14px;
-  border-radius: 10px; background: linear-gradient(180deg, #0b2a6b, #071a45 60%, #06143a);
-  box-shadow: 0 0 0 10px #0c0c0e, 0 0 0 11px #2a2a2e, 0 20px 40px rgba(0,0,0,0.7); color: #fff;
-  font-family: system-ui, sans-serif; font-variant-numeric: tabular-nums;
+  --gold: #ffd23f; --gold2: #ffe98a; --red: #e8323f; --ink: #1a1300;
+  position: absolute; inset: 12px; display: grid; gap: 10px 14px; padding: 12px 14px; border-radius: 10px; overflow: hidden auto; scrollbar-width: thin;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) clamp(220px, 27cqw, 300px);
+  grid-template-areas: "head head" "board rail" "strip strip";
+  background: radial-gradient(ellipse at 30% 0%, rgba(40,100,220,0.45) 0%, transparent 60%), linear-gradient(180deg, #0d2f78, #061640);
+  box-shadow: 0 0 0 9px #0b0b0d, 0 0 0 10px #2a2a2e, inset 0 0 60px rgba(0,0,0,0.45), 0 20px 40px rgba(0,0,0,0.7);
+  color: #fff; font-family: system-ui, sans-serif; font-variant-numeric: tabular-nums;
 
   button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; padding: 0; letter-spacing: inherit; opacity: 1; }
+  small { font-size: 0.55em; font-weight: 700; color: rgba(255,255,255,0.6); }
 }
-.kn-board { display: flex; flex-direction: column; gap: 10px; justify-content: center; min-height: 0; }
-.kn-block { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
-.kn-n {
-  display: flex; align-items: center; justify-content: center; aspect-ratio: 1.35; border-radius: 4px;
-  background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.78); font-size: clamp(11px, 1.35vw, 19px); font-weight: 800;
-  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); transition: background 0.2s;
-}
-button.kn-n:hover { background: rgba(255,255,255,0.16); }
-.kn-n.mine { box-shadow: inset 0 0 0 3px #ff4d5e; color: #fff; }
-.kn-n.lit { background: #ffd23f; color: #1a1300; box-shadow: none; }
-.kn-n.lit.mine { background: #ff4d5e; color: #fff; box-shadow: 0 0 12px rgba(255,77,94,0.8); }
-.kn-n.new { animation: kn-pop 0.45s ease-out; }
-@keyframes kn-pop { from { transform: scale(1.35); filter: brightness(1.6); } to { transform: none; filter: none; } }
+/* The screen's faint scan lines. */
+.kn::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 6; background: repeating-linear-gradient(180deg, rgba(255,255,255,0.022) 0 1px, transparent 1px 3px); }
 
-.kn-side { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
-.kn-game, .kn-clock { display: flex; align-items: baseline; justify-content: space-between; padding: 6px 10px; border-radius: 6px; background: rgba(0,0,0,0.3); }
-.kn-game span, .kn-clock span, .kn-ph { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255,255,255,0.6); }
-.kn-game b { font-size: 18px; }
-.kn-clock b { font-size: 26px; color: #ffd23f; }
-.kn-balls { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; min-height: 52px; align-content: start; }
-.kn-balls i {
-  display: flex; align-items: center; justify-content: center; aspect-ratio: 1; border-radius: 50%; font-style: normal; font-size: 11px; font-weight: 800;
-  background: radial-gradient(circle at 35% 30%, #fff 0%, #ffe680 30%, #e8a800 100%); color: #1a1300;
+/* The top: the name, the game, the clock (or the draw's progress). */
+.kn-head { grid-area: head; display: flex; align-items: center; gap: 22px; padding-bottom: 8px; border-bottom: 1px solid rgba(255,210,63,0.25); }
+.kn-logo { font-size: clamp(22px, 3.2cqw, 38px); font-weight: 900; font-style: italic; letter-spacing: 0.04em; color: var(--gold); text-shadow: 0 2px 0 #9a6a00, 0 0 18px rgba(255,210,63,0.35); }
+.kn-stat { display: flex; flex-direction: column; line-height: 1; }
+.kn-stat span, .kn-strip span, .kn-ph span { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(255,255,255,0.55); }
+.kn-stat b { margin-top: 4px; font-size: clamp(20px, 2.6cqw, 30px); font-weight: 900; }
+.kn-clock { margin-left: auto; align-items: flex-end; min-width: 130px; }
+.kn-clock b { color: var(--gold); font-size: clamp(26px, 3.8cqw, 44px); text-shadow: 0 0 16px rgba(255,210,63,0.4); }
+.kn-prog { display: block; width: 100%; height: 4px; margin-top: 5px; border-radius: 2px; background: rgba(255,255,255,0.12); overflow: hidden; }
+.kn-prog i { display: block; height: 100%; background: var(--gold); }
+
+/* The board. */
+.kn-board { grid-area: board; display: flex; flex-direction: column; min-height: 190px; }
+.kn-block { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 4px; }
+.kn-mid { flex: none; height: 2px; margin: 7px 2px; background: linear-gradient(90deg, transparent, rgba(255,210,63,0.6), transparent); }
+.kn-n { position: relative; display: grid; place-items: center; min-height: 0; border-radius: 5px; font-size: clamp(11px, min(2cqw, 3.6cqh), 22px); font-weight: 800;
+  background: linear-gradient(180deg, rgba(255,255,255,0.1), rgba(255,255,255,0.04)); color: rgba(255,255,255,0.85); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07); }
+button.kn-n:hover { background: rgba(255,255,255,0.2); }
+.kn-n.old { color: var(--gold2); box-shadow: inset 0 0 0 1px rgba(255,210,63,0.4); }
+.kn-n.lit { background: radial-gradient(circle at 40% 30%, #fff6c8, var(--gold) 55%, #d99a00); color: var(--ink); box-shadow: 0 0 10px rgba(255,210,63,0.35); }
+.kn-n.mine { background: linear-gradient(180deg, #f2434f, #b51a27); color: #fff; box-shadow: inset 0 0 0 2px rgba(255,255,255,0.85), 0 2px 6px rgba(0,0,0,0.4); }
+.kn-n.mine.lit { box-shadow: inset 0 0 0 3px var(--gold); }
+.kn-n.hit { z-index: 1; background: radial-gradient(circle at 40% 30%, #fff, var(--gold) 50%, #e08a00); color: #b3101d;
+  box-shadow: inset 0 0 0 3px var(--red), 0 0 16px 2px rgba(255,210,63,0.75); }
+.kn-n.new { animation: kn-land 0.5s cubic-bezier(.2,1.6,.4,1) both; }
+.kn-n.hit.new { z-index: 2; animation: kn-hit 0.7s cubic-bezier(.2,1.6,.4,1) both; }
+.kn.won .kn-n.hit { animation: kn-pulse 0.8s ease-in-out 3; }
+@keyframes kn-land { from { transform: scale(1.5); filter: brightness(1.8); } to { transform: none; filter: none; } }
+@keyframes kn-hit { 0% { transform: scale(1.9); filter: brightness(2); } 60% { transform: scale(0.94); } 100% { transform: none; filter: none; } }
+@keyframes kn-pulse { 50% { transform: scale(1.1); filter: brightness(1.3); } }
+/* The pad's (or the arrows') pick. */
+.tr-felt.kf .kn-n.cur { z-index: 3; outline: 3px solid #fff; outline-offset: 1px; box-shadow: 0 0 14px rgba(255,255,255,0.6); }
+
+/* The chute: the last ball big; the draw racked five by four. */
+.kn-rail { grid-area: rail; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.kn-chute { flex: none; display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 8px; background: rgba(0,0,0,0.3); box-shadow: inset 0 2px 8px rgba(0,0,0,0.5); }
+.kn-big { flex: none; width: clamp(60px, 9cqw, 104px); aspect-ratio: 1; border-radius: 50%; display: grid; background: radial-gradient(circle, rgba(0,0,0,0.15), rgba(0,0,0,0.45)); box-shadow: inset 0 2px 6px rgba(0,0,0,0.7); }
+.kn-ball { display: grid; place-items: center; aspect-ratio: 1; border-radius: 50%; font-style: normal; font-weight: 900; color: var(--ink);
+  background: radial-gradient(circle at 35% 30%, #fff 0%, #ffe680 28%, #e8a800 78%, #a86f00 100%); box-shadow: 0 2px 3px rgba(0,0,0,0.5); }
+.kn-ball.hit { background: radial-gradient(circle at 35% 30%, #fff 0%, #ff9aa3 28%, #d0182b 78%, #8a0c18 100%); color: #fff; }
+.kn-big .kn-ball { font-size: clamp(24px, 4cqw, 46px); box-shadow: 0 6px 14px rgba(0,0,0,0.6), inset 0 -6px 12px rgba(0,0,0,0.2); }
+.kn-ball.new { animation: kn-drop 0.5s cubic-bezier(.3,1.5,.5,1) both; }
+.kn-big .kn-ball.new { animation: kn-roll 0.6s cubic-bezier(.3,1.4,.5,1) both; }
+@keyframes kn-drop { 0% { transform: translateY(-140%) scale(0.7); opacity: 0; } 60% { transform: translateY(8%); opacity: 1; } 100% { transform: none; } }
+@keyframes kn-roll { 0% { transform: translateY(-80%) rotate(-220deg) scale(0.6); opacity: 0; } 70% { transform: translateY(5%) rotate(8deg) scale(1.03); opacity: 1; } 100% { transform: none; } }
+.kn-rack { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.kn-rack .kn-ball { font-size: clamp(10px, 1.15cqw, 13px); }
+.kn-slot { aspect-ratio: 1; border-radius: 50%; background: rgba(0,0,0,0.35); box-shadow: inset 0 1px 3px rgba(0,0,0,0.6); }
+
+/* The pay table: your spots' catches, the one you're on lit, gold when it pays. */
+.kn-pays { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 8px 10px; border-radius: 8px; background: rgba(0,0,0,0.3); overflow: auto; scrollbar-width: none; }
+.kn-ph { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; padding-bottom: 6px; margin-bottom: 4px; border-bottom: 1px solid rgba(255,210,63,0.25); }
+.kn-ph b { font-size: 15px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold); }
+.kn-pay { flex: none; display: flex; justify-content: space-between; align-items: center; padding: 4px 8px; margin: 0 -4px; border-radius: 4px; font-size: clamp(12px, 1.3cqw, 15px); font-weight: 700; color: rgba(255,255,255,0.85); }
+.kn-pay b { color: var(--gold); font-weight: 900; }
+.kn-pay.on { background: rgba(255,210,63,0.16); box-shadow: inset 3px 0 0 var(--gold); color: #fff; }
+.kn-pay.hit { background: var(--gold); color: var(--ink); box-shadow: 0 0 14px rgba(255,210,63,0.6); }
+.kn-pay.hit b { color: var(--ink); }
+
+/* The ticket: your numbers, the bet, the games, the catch, the winnings, the total. */
+.kn-strip { grid-area: strip; display: flex; align-items: stretch; border-radius: 8px; background: rgba(0,0,0,0.35); overflow: hidden; }
+.kn-strip > div { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 7px 16px; border-right: 1px solid rgba(255,255,255,0.08); line-height: 1; white-space: nowrap; }
+.kn-strip b { font-size: clamp(15px, 1.8cqw, 20px); font-weight: 900; }
+.kn-strip .kn-nums { flex: 1 1 auto; min-width: 0; }
+.kn-nums p { display: flex; gap: 4px; margin: 0; overflow: hidden; }
+.kn-nums i { flex: none; min-width: 26px; padding: 3px 4px; border-radius: 4px; background: #c4202d; font-style: normal; font-size: 13px; font-weight: 800; text-align: center; }
+.kn-nums i.hit { background: var(--gold); color: #b3101d; box-shadow: 0 0 8px rgba(255,210,63,0.7); }
+.kn-nums i.none { background: none; color: rgba(255,255,255,0.4); }
+.kn-strip .kn-won b { color: #7dffa0; }
+.kn-strip .kn-total { border-right: 0; align-items: flex-end; background: rgba(255,210,63,0.12); }
+.kn-strip .kn-total b { color: var(--gold); }
+
+/* A winning draw: the banner over the board, a few seconds. */
+.kn-win { grid-area: board; place-self: center; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 48px; border-radius: 14px; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 0%, #2a62d8, #0a2266); box-shadow: 0 0 0 3px var(--gold), 0 0 50px rgba(255,210,63,0.6), 0 16px 40px rgba(0,0,0,0.7);
+  animation: kn-win 3.2s ease-out both; }
+.kn-win span { font-size: 15px; font-weight: 900; letter-spacing: 0.3em; text-transform: uppercase; color: var(--gold2); }
+.kn-win b { font-size: clamp(40px, 7cqw, 76px); font-weight: 900; line-height: 1; color: var(--gold); text-shadow: 0 3px 0 #9a6a00, 0 0 30px rgba(255,210,63,0.7); animation: kn-pulse 0.6s ease-in-out 0.4s 3; }
+.kn-win em { font-style: normal; font-size: 15px; font-weight: 700; color: rgba(255,255,255,0.85); }
+@keyframes kn-win { 0% { opacity: 0; transform: scale(0.4); } 12% { opacity: 1; transform: scale(1.12); } 20% { transform: scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: scale(0.96); } }
+
+/* A narrow screen: everything stacked, the chute beside the pay table, scrolling if it must. */
+@container (max-width: 640px) {
+  .kn { inset: 6px; padding: 10px; gap: 8px; overflow-y: auto; grid-template: auto auto auto auto / minmax(0, 1fr); grid-template-areas: "head" "board" "rail" "strip"; }
+  .kn-head { gap: 14px; }
+  .kn-block { grid-auto-rows: minmax(28px, auto); gap: 3px; }
+  .kn-n { font-size: 13px; }
+  .kn-rail { flex-direction: row; }
+  .kn-chute { flex: 1 1 55%; } .kn-pays { flex: 1 1 45%; max-height: 170px; }
+  .kn-big { width: 56px; } .kn-big .kn-ball { font-size: 22px; }
+  .kn-strip { flex-wrap: wrap; } .kn-strip .kn-nums { flex-basis: 100%; border-right: 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .kn-strip > div { padding: 6px 10px; }
 }
-.kn-balls i.mine { background: radial-gradient(circle at 35% 30%, #fff 0%, #ff8a95 30%, #d0182b 100%); color: #fff; }
-.kn-ticket { padding: 6px 10px; border-radius: 6px; background: rgba(255,255,255,0.08); font-size: 13px; font-weight: 600; }
-.kn-result { padding: 8px 10px; border-radius: 6px; background: rgba(0,0,0,0.35); font-size: 15px; font-weight: 800; text-align: center; }
-.kn-result.won { background: #1f8a4c; box-shadow: 0 0 16px rgba(46,204,113,0.5); }
-.kn-paytable { flex: 1; min-height: 0; overflow: auto; padding: 6px 10px; border-radius: 6px; background: rgba(0,0,0,0.3); }
-.kn-pay { display: flex; justify-content: space-between; padding: 3px 0; font-size: 14px; border-bottom: 1px solid rgba(255,255,255,0.06); }
-.kn-pay b { color: #ffd23f; }
-.kn-pay.hit { color: #1a1300; background: #ffd23f; margin: 0 -6px; padding: 3px 6px; border-radius: 3px; }
-.kn-pay.hit b { color: #1a1300; }
-.kn-hint { padding: 10px 0; font-size: 13px; color: rgba(255,255,255,0.55); }
+/* A short one: the rack and the numbers strip go; the rest thins. */
+@container (max-height: 400px) {
+  .kn { inset: 6px; padding: 8px 10px; gap: 6px 10px; }
+  .kn-head { padding-bottom: 4px; } .kn-stat span { font-size: 9px; }
+  .kn-rack, .kn-strip .kn-nums { display: none; }
+  .kn-chute { padding: 6px; justify-content: center; }
+  .kn-strip > div { padding: 4px 10px; }
+  .kn-mid { margin: 4px 2px; } .kn-block { gap: 2px; }
+}
+/* A phone on its side: the monitor scrolls under a thin top; the ticket strip goes (the foot has it). */
+@container (max-height: 300px) {
+  .kn { grid-template-columns: minmax(0, 1fr) 150px; }
+  .kn-stat span { display: none; } .kn-logo { font-size: 20px; } .kn-stat b { margin: 0; font-size: 18px; } .kn-clock b { font-size: 22px; }
+  .kn-strip { display: none; }
+  .kn-big { width: 52px; } .kn-big .kn-ball { font-size: 20px; }
+  .kn-pays { padding: 6px; } .kn-pay { font-size: 12px; padding: 3px 6px; }
+}
+/* The foot thinner on a short screen. */
+@media (max-height: 500px) {
+  .tr-box:has(.kn) .tr-act { min-height: 46px; min-width: 96px; font-size: 16px; }
+  .tr-box:has(.kn) .tr-aux .tr-btns .tr-btn { padding: 5px 9px; }
+}
