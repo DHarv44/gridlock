@@ -316,7 +316,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 - **Easter egg: a bum attacked by a panther** (asked 2026-12-02; after the zoo, which brings the
   animals). One of the city's bums gets jumped by a panther: it comes out of nowhere, pounces and
   mauls him. Rare enough to be a surprise when a player sees it.
-- **Bug: buildings with no street** (asked 2026-12-03). About a fifth of the city's buildings
+- (done 2026-12-04, changelog #235) **Bug: buildings with no street** (asked 2026-12-03). About a fifth of the city's buildings
   (400-530 of ~2,500 across seeds 1, 7, 99, 12345) stand on lots that touch no street (`front -1`):
   no door, no interior, no shop or property, unreachable. Mostly in residential, commercial, projects and barrio
   blocks. Cause: `lotgen.ts` `splitRect` cuts a block in half along its longer side again and again

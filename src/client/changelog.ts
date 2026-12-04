@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 235, date: '2026-12-04', title: 'Every building on a street', items: [
+    'City blocks are now laid out along their streets: every office block, block of flats, shop and warehouse faces a street and has a front door on it. No more buildings boxed in behind others with no way in.',
+    'Deep lots keep the building at the front, with a yard, loading court or car park behind it.',
+    'Every building you can walk into has its storeys too, up the stairs to the roof.',
+    'The city is laid out afresh, so saved rooms start over.',
+  ] },
   { id: 226, date: '2026-12-04', title: 'Industrial streets', items: [
     'Warehouse roller doors have steel hoods, guide channels, a push-button box and a wall light over each that comes on at night.',
     'Yellow guard posts stand either side of every roller door.',
