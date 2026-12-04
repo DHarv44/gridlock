@@ -13,15 +13,21 @@ import { setTask } from './ai/tasks';
 import { homeless } from './campCensus';
 import type { Census, Resident } from './census';
 import type { Ped } from './entities';
-import { spawnPed } from './factory';
+import { removePed, spawnPed } from './factory';
 import { professionOf } from './professions';
 import type { ResidentPool } from './residentPool';
+import { inSight } from './systems/sightLines';
 import { pedSpawn } from './systems/spawnPoints';
 import type { World } from './world';
 
 /** How far around a player the out-and-about are counted (m), the share of those that loiter
  *  rather than drift, and how far from their camp they go by day (m). */
 const RANGE = 170, LOITER = 0.7, REACH = 1000;
+/** The longest they set off home ahead of their hour (game minutes), and how much longer the
+ *  streets are than straight there. */
+const LEAD_MAX = 240, ROUTE = 1.4;
+/** Within this (m) of a player who can see it, someone due home walks in rather than being there. */
+const SEEN = 80;
 /** Night, when they're bedded down rather than up and about the camp (minutes of the day). */
 const NIGHT = [22 * 60, 6 * 60];
 const BEDDED = 'Bedded down for the night', ABOUT = 'Hanging around the camp', HEADING_OUT = 'Heading out for the day';
@@ -36,6 +42,8 @@ export class CampLife {
   private campOf = new Map<Resident, Camp>();
   /** The camp people out in the street now, and where each is in their day. */
   private state = new Map<Ped, State>();
+  /** Those who made their way home out of sight (release), not yet back at their spot. */
+  private away = new Set<Resident>();
 
   constructor(private w: World, private census: Census, private pool: ResidentPool) { this.refresh(); }
 
@@ -96,11 +104,18 @@ export class CampLife {
       if (w.peds.get(p.id) !== p || p.dead || !r || !this.campOf.has(r)) { this.state.delete(p); continue; }
       if (p.vehicle || p.down > 0 || (p.ai!.task !== 'wander' && p.ai!.task !== 'stand')) continue;
       const camp = this.campOf.get(r)!, spot = this.spot(r)!;
-      if (this.inCamp(r, minutes)) {
+      // They set off home as long before their hour as the walk takes them (a slow walk, on the
+      // game's clock): due home by the time they'd get there.
+      const walk = Math.min(LEAD_MAX, this.walk(p, camp, spot));
+      if (this.inCamp(r, minutes) || (state !== 'home' && state !== 'leaving' && this.inCamp(r, (minutes + walk) % 1440))) {
         if (state === 'home') { if (p.ai!.post) p.ai!.post.doing = this.doing(); continue; }
         const there = Math.hypot(p.body.x - spot.x, p.body.y - spot.y) < 1.5;
         if (state === 'returning' && (p.arrivedAt === camp.lot || there)) this.settle(p, r);
-        else if (state !== 'returning') {
+        else if (state === 'returning') {
+          // Late and out of everyone's sight: they make the rest of the way home unseen, and are at
+          // their spot when someone next comes by (keep).
+          if (this.inCamp(r, minutes) && !inSight(w, p.body.x, p.body.y)) this.release(p);
+        } else {
           // Time to go back: down the streets to the camp's alley, and along it to their spot.
           p.ai!.post = null;
           p.commute = { ...footDestination(w, camp.lot), entrance: { x: spot.x, y: spot.y } };
@@ -110,6 +125,8 @@ export class CampLife {
         }
         continue;
       }
+      // Back early (a walk's worth before their hour): they stay.
+      if (state === 'home' && this.inCamp(r, (minutes + LEAD_MAX) % 1440)) continue;
       if (state === 'home') {
         // Out for the day: up the alley to the street first.
         p.ai!.post = { x: camp.mouth.x, y: camp.mouth.y, angle: 0, doing: HEADING_OUT };
@@ -118,11 +135,50 @@ export class CampLife {
       } else if (state === 'returning' || (state === 'leaving' && Math.hypot(p.body.x - camp.mouth.x, p.body.y - camp.mouth.y) < 1.5)) {
         delete p.commute;
         p.ai!.post = null;
-        p.ai!.block = -1;
         setTask(p, 'wander');
+        this.offAlong(p, camp);
         this.state.set(p, 'out');
       }
     }
+  }
+
+  /** How long (game minutes) their walk home takes from where they are: to the alley's mouth by
+   *  the streets (a little longer than straight), then along it to their spot. */
+  private walk(p: Ped, camp: Camp, spot: { x: number; y: number }): number {
+    const m = camp.mouth, d = Math.hypot(p.body.x - m.x, p.body.y - m.y) * ROUTE + Math.hypot(m.x - spot.x, m.y - spot.y);
+    return d / Math.max(0.3, p.spec.walkSpeed) * RULES.gameMinutesPerSecond;
+  }
+
+  /** Out of the alley's mouth, off along the cross street's sidewalk: onto a block beside the line
+   *  and round it the way that leads away from the alley (not back down it, through the camp). */
+  private offAlong(p: Ped, camp: Camp): void {
+    const w = this.w, r = w.city.railway, ai = p.ai!;
+    if (!r) { ai.block = -1; return; }
+    const v = r.axis === 'v', m = camp.mouth, sides = [1, -1];
+    if (hash(p.id) & 1) sides.reverse();
+    for (const side of sides) {
+      const off = r.width / 2 + 4;
+      const b = w.map.blockAt(m.x + (v ? side * off : 0), m.y + (v ? 0 : side * off));
+      if (!b) continue;
+      const q = b.rect, corners = [[q.x0, q.y0], [q.x1, q.y0], [q.x1, q.y1], [q.x0, q.y1]];
+      const across = (c: number[]) => Math.abs((v ? c[0] : c[1]) - r.pos);
+      let near = 0;
+      corners.forEach((c, k) => { if (Math.hypot(c[0] - m.x, c[1] - m.y) < Math.hypot(corners[near][0] - m.x, corners[near][1] - m.y)) near = k; });
+      ai.block = b.id;
+      ai.corner = near;
+      // Round the block the way whose next corner is farther from the line: along the cross street.
+      ai.cdir = across(corners[(near + 1) % 4]) > across(corners[(near + 3) % 4]) ? 1 : -1;
+      return;
+    }
+    ai.block = -1;
+  }
+
+  /** Off the street, unseen: they're home (keep puts them at their spot when they're due). */
+  private release(p: Ped): void {
+    this.state.delete(p);
+    if (p.resident) this.away.add(p.resident);
+    this.pool.checkpoint(p);
+    removePed(this.w, p);
   }
 
   /** Home at their spot: posted there. */
@@ -148,7 +204,15 @@ export class CampLife {
         if (this.campOf.get(r) !== camp || r.deceased || this.pool.live(r) || !this.inCamp(r, minutes)) continue;
         const spot = this.spot(r);
         if (!spot || w.statics.resolveCircle({ x: spot.x, y: spot.y }, 0.4)) continue;
-        this.settle(this.bring(r, spot.x, spot.y, spot.angle), r);
+        // On their way home out of sight, with someone near enough to see the spot: they come in
+        // from the street, down the alley to it.
+        const late = this.away.delete(r);
+        if (late && w.nearestPlayerDist2(spot.x, spot.y) < SEEN * SEEN && inSight(w, spot.x, spot.y)) {
+          const p = this.bring(r, camp.mouth.x, camp.mouth.y, spot.angle);
+          p.ai!.post = { x: spot.x, y: spot.y, angle: spot.angle, doing: 'Heading back to the camp' };
+          setTask(p, 'stand');
+          this.state.set(p, 'returning');
+        } else this.settle(this.bring(r, spot.x, spot.y, spot.angle), r);
       }
     }
     this.drift(x, y, minutes);
@@ -164,7 +228,7 @@ export class CampLife {
       w.pedsNear(x, y, RANGE, (p) => { if (p.arch === arch && !p.dead && !p.player) have++; });
       if (have >= d.count) continue;
       const free = this.people.filter((r) => !r.deceased && (r.archetype ? pedIndex(r.archetype) : arch) === arch && !this.pool.live(r) &&
-        !this.inCamp(r, minutes) && this.near(r, x, y));
+        !this.inCamp(r, minutes) && !this.inCamp(r, (minutes + LEAD_MAX) % 1440) && this.near(r, x, y));
       if (!free.length) continue;
       const s = pedSpawn(w, x, y, RULES.spawnRadius[0], RULES.spawnRadius[1]);
       if (!s) return;

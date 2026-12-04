@@ -9,7 +9,7 @@ const dir = mkdtempSync(join(tmpdir(), 'gridlock-camps-'));
 process.env.GRIDLOCK_DATA = dir;
 process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
 const { Room } = await import('../src/server/room');
-const { RULES } = await import('../src/shared/packs');
+const { CAMPS, RULES } = await import('../src/shared/packs');
 const { viaductExtent } = await import('../src/shared/world/railgen');
 const { homeless } = await import('../src/server/game/campCensus');
 const { canWork } = await import('../src/server/game/census');
@@ -70,11 +70,16 @@ const seen = () => mine.map((p) => [p, w.peds.get((room as unknown as { pop: { r
 const night = seen().filter(([p]) => life.inCamp(p, w.gameMinutes));
 check(night.length === mine.length && night.every(([, ped]) => !!ped), `at half eleven all ${mine.length} of this camp are home`);
 check(night.every(([p, ped]) => { const s = life.spot(p)!; return Math.hypot(ped!.body.x - s.x, ped!.body.y - s.y) < 1.6; }), 'each at their spot');
-const one = night[0][1]!;
-check(activity(w, one) === 'Bedded down for the night', `bedded down (${activity(w, one)})`);
+// Bedded down; one may be up peeing against the wall behind (behaviour vagrant: relief.ts).
+const PEEING = 'Peeing on a wall';
+const one = night.map(([, ped]) => ped!).find((ped) => activity(w, ped) !== PEEING) ?? night[0][1]!;
+check(night.every(([, ped]) => [PEEING, 'Bedded down for the night'].includes(activity(w, ped!))) && activity(w, one) === 'Bedded down for the night',
+  `bedded down (${activity(w, one)})`);
 check(shownName(one.npcName!, one.resident) === one.npcName + ' · No fixed address', `shown as "${shownName(one.npcName!, one.resident)}"`);
 const card = inspectEntity(w, census, one.id);
 console.log('     ', JSON.stringify(card?.rows.filter(([k]) => ['Job', 'Home', 'Activity'].includes(k))));
+const home = card?.rows.find(([k]) => k === 'Home')?.[1] ?? '';
+check(home.startsWith(CAMPS[camp.kind].name) && !/Lot \d/.test(home), `their home reads as the camp, no lot number ("${home}")`);
 
 // 4. In the morning those who go out head up the alley to the street; the rest stay.
 w.gameMinutes = 11 * 60;
@@ -82,20 +87,52 @@ tick(40);
 const day = seen();
 const stayers = day.filter(([p]) => life.inCamp(p, w.gameMinutes)), leavers = day.filter(([p]) => !life.inCamp(p, w.gameMinutes));
 check(leavers.length > 0, `${leavers.length} go out for the day, ${stayers.length} stay`);
-check(stayers.every(([p, ped]) => { const s = life.spot(p)!; return !!ped && Math.hypot(ped.body.x - s.x, ped.body.y - s.y) < 1.6 && activity(w, ped) === 'Hanging around the camp'; }),
-  'those who stay hang around the camp');
-const gone = leavers.filter(([p, ped]) => { const s = life.spot(p)!; return !ped || Math.hypot(ped.body.x - s.x, ped.body.y - s.y) > 6; });
+// At their spot, or a few steps off it peeing against the wall behind.
+const about = (ped: { body: { x: number; y: number } } & Parameters<typeof activity>[1], s: { x: number; y: number }) => {
+  const d = Math.hypot(ped.body.x - s.x, ped.body.y - s.y), a = activity(w, ped);
+  return (a === 'Hanging around the camp' && d < 1.6) || (a === PEEING && d <= 4);
+};
+check(stayers.every(([p, ped]) => !!ped && about(ped, life.spot(p)!)), 'those who stay hang around the camp');
+// Out of camp: not settled at their spot any more (one whose spot is by the mouth may wander near it).
+const gone = leavers.filter(([p, ped]) => { const s = life.spot(p)!; return !ped || (ped.ai?.task !== 'stand' && Math.hypot(ped.body.x - s.x, ped.body.y - s.y) > 3); });
 check(gone.length === leavers.length, `the others have left their spots (${gone.length} of ${leavers.length})`);
+// Out of the mouth they go off along the cross street, not back down the alley through the camp.
+tick(25);
+const inAlley = (q: { x: number; y: number }) => q.x > camp.rect.x0 + 1 && q.x < camp.rect.x1 - 1 && q.y > camp.rect.y0 + 1 && q.y < camp.rect.y1 - 1;
+const backThrough = leavers.filter(([, ped]) => !!ped && !ped.dead && w.peds.get(ped.id) === ped && ped.ai?.task === 'wander' && inAlley(ped.body));
+check(!backThrough.length, `nobody heads back down through the camp to leave (${backThrough.length})`);
 
-// 5. At night one out in the street walks back down the alley to their spot.
-const back = leavers.find(([, ped]) => !!ped && !ped.dead);
+// Who's at their spot, home and settled, now (whichever ped is them: one may have come home unseen).
+const pool = (room as unknown as { pop: { residents: { live(r: unknown): { id: number } | undefined } } }).pop.residents;
+const settled = (p: (typeof mine)[number]) => {
+  const ped = w.peds.get(pool.live(p)?.id ?? 0), s = life.spot(p)!;
+  const d = ped ? Math.hypot(ped.body.x - s.x, ped.body.y - s.y) : Infinity;
+  // At their spot; or up from it peeing against the wall behind.
+  return !!ped && ((ped.ai?.task === 'stand' && d <= 1.6) || (activity(w, ped) === PEEING && d <= 4));
+};
+/** Their hour back (minutes of the day). */
+const hourBack = (p: (typeof mine)[number]) => { let m = 12 * 60; while (m < 24 * 60 && !life.inCamp(p, m)) m++; return m; };
+
+// 5. In the evening they set off in time to be home at their hour, not hours after it.
+const out = leavers.filter(([, ped]) => !!ped && !ped.dead && w.peds.get(ped.id) === ped);
+if (out.length) {
+  const [p] = out[0], due = hourBack(p);
+  w.gameMinutes = due - 90;
+  let t = 0;
+  while (t < 140 && !settled(p)) { tick(1); t++; }
+  const at = w.gameMinutes;
+  check(settled(p) && at <= due + 30, `resident ${p.id} is home by their hour (${Math.floor(at / 60)}:${String(Math.floor(at % 60)).padStart(2, '0')}, due ${Math.floor(due / 60)}:${String(due % 60).padStart(2, '0')})`);
+} else check(false, 'someone out to walk home');
+
+// 5b. At night one still out walks back down the alley to their spot.
+const back = out[1] ?? out[0];
 if (back) {
-  const [p, ped] = back;
+  const [p] = back;
   w.gameMinutes = 23 * 60 + 30;
   let t = 0;
-  const s = life.spot(p)!;
-  while (t < 120 && Math.hypot(ped!.body.x - s.x, ped!.body.y - s.y) > 1.6) { tick(1); t++; }
-  check(Math.hypot(ped!.body.x - s.x, ped!.body.y - s.y) <= 1.6 && ped!.ai!.task === 'stand', `${ped!.npcName} walks home to his spot (${t} s)`);
+  while (t < 120 && !settled(p)) { tick(1); t++; }
+  tick(2);
+  check(settled(p), `resident ${p.id} walks home to their spot (${t} s)`);
 } else check(false, 'someone out to walk home');
 
 // 6. Gone from sight and back: the same people, once each, at their spots.

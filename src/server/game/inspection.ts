@@ -23,7 +23,8 @@ function address(w: World, id: number): string {
   const site = w.city.services.find(s => s.lot === id);
   const yard = impoundAt(w.city,id);
   const place = site?.name ?? (yard ? (yard.tractorStand ? 'Heavy recovery yard' : 'Vehicle impound') : undefined) ?? lot.name ?? (lot.service === undefined ? undefined : SERVICES[lot.service]?.name);
-  return [place, district, 'Lot ' + id].filter(Boolean).join(', ');
+  // A camp under the L has no lot number anyone would know it by.
+  return [place, district, lot.use === 'camp' ? '' : 'Lot ' + id].filter(Boolean).join(', ');
 }
 
 function householdVehicles(w: World, house: Household): string[] {
