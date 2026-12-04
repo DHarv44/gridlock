@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 253, date: '2026-12-04', title: 'Paper Route at the arcade', items: [
+    'A new cabinet in every arcade: Paper Route. Ride a bike up a street at dawn with a bag of papers, Monday to Sunday, houses on both sides.',
+    'A throws left and B throws right. A subscriber\'s mailbox is worth the most and their doorstep less. Miss a subscriber or break their window and they cancel; get through a day without either and you win a new one.',
+    'Bins, joggers, dogs, mowers, rolling tyres and traffic get busier as the week goes on. Hit them with a paper for points, and pick up bundles at the kerb to refill your bag.',
+    'Past the finish there\'s a training course with targets, ramps and cones. Three falls and the game is over.',
+  ] },
   { id: 252, date: '2026-12-04', title: 'The gunsmith\'s workbench', items: [
     'Every gun shop has a workbench along one wall. Walk up to it and press E to work on your guns.',
     'Your gun lies large on the bench with a marker on each of its slots. Pick a slot to see the part that\'s on it and the parts you carry that fit, with bars showing the gun\'s numbers with each part against how it is now.',
