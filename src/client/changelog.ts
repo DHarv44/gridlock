@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-04', title: 'American signs at the zoo and the glue works', items: [
+    'The zoo\'s restroom block says RESTROOMS, with WOMEN and MEN on its doors.',
+    'The hut at the glue works gate is the SCALE HOUSE now.',
+  ] },
   { id: 319, date: '2026-12-04', title: 'Tow trucks finish the job', items: [
     'The yard tractor can drop a trailer in the heavy impound again. The heavy wrecker used to park right where the tractor\'s nose has to go.',
     'A flatbed lining up for a pickup sticks to its plan, instead of giving up and circling when its first move backs it off.',
