@@ -1,0 +1,106 @@
+// How fast the front screen comes up (docs/PLAN.md "Performance pass"): loads it in this machine's
+// own Chrome (or Edge), headless, over the DevTools protocol (no packages), cold (cache and storage
+// cleared) and then warm, and prints the front end's load marks (lobby.ts, front/backdrop.ts):
+//   paint     first contentful paint
+//   menu      the menu column drawn (front:menu)
+//   ready     interactive: the first moment after the menu with a clear second (no task over 50 ms)
+//   models    the Blender models in (front:models)
+//   city      the backdrop city's first frame (front:city)
+//   blocking  total blocking time (each task's ms over 50) until the city
+//   longest   the longest single task
+// and what came over the network. Point it at a running server (a production build on `npm start`,
+// or a dev server). `npx tsx scripts/front-load.ts [url] [warm runs]`
+// Default http://localhost:5244/?mute, 3 warm runs. A first visit opens the character builder
+// (no saved characters); that's what's measured, cold and warm alike.
+import { spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const url = process.argv[2] ?? 'http://localhost:5244/?mute';
+const warm = Number(process.argv[3] ?? 3);
+const BROWSERS = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'];
+const exe = process.env.CHROME ?? BROWSERS.find((b) => existsSync(b));
+if (!exe) { console.log('no Chrome or Edge found (set CHROME=path)'); process.exit(1); }
+
+const PORT = 9333;
+const profile = mkdtempSync(join(tmpdir(), 'gridlock-front-'));
+const chrome = spawn(exe, [`--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, '--headless=new', '--window-size=1280,800',
+  '--no-first-run', '--no-default-browser-check', '--mute-audio', '--autoplay-policy=no-user-gesture-required', 'about:blank'], { stdio: 'ignore' });
+const done = () => { chrome.kill(); setTimeout(() => rmSync(profile, { recursive: true, force: true }), 500); };
+process.on('exit', done);
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+let page = '';
+for (let i = 0; i < 50 && !page; i++) {
+  await sleep(200);
+  try { page = ((await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json()) as { type: string; webSocketDebuggerUrl: string }[]).find((t) => t.type === 'page')?.webSocketDebuggerUrl ?? ''; } catch { /* starting */ }
+}
+if (!page) { console.log('the browser did not start'); process.exit(1); }
+
+const ws = new WebSocket(page);
+await new Promise((r) => ws.addEventListener('open', r, { once: true }));
+let seq = 0;
+const waiting = new Map<number, (v: unknown) => void>();
+const events: ((m: { method: string }) => void)[] = [];
+ws.addEventListener('message', (e) => {
+  const m = JSON.parse(String(e.data));
+  if (m.id && waiting.has(m.id)) { waiting.get(m.id)!(m.result ?? m.error); waiting.delete(m.id); } else for (const f of events) f(m);
+});
+const send = (method: string, params: object = {}) => new Promise<any>((r) => { const id = ++seq; waiting.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
+const evaluate = async (expr: string) => (await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true })).result?.value;
+
+await send('Page.enable');
+await send('Network.enable');
+// Long tasks from the very start of each load.
+await send('Page.addScriptToEvaluateOnNewDocument', { source: `window.__long = []; new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__long.push([e.startTime, e.duration]); }).observe({ type: 'longtask', buffered: true });` });
+
+const MEASURE = `(async () => {
+  for (let i = 0; i < 120 && !performance.getEntriesByName('front:city').length; i++) await new Promise((r) => setTimeout(r, 250));
+  await new Promise((r) => setTimeout(r, 1200));
+  const mark = (n) => performance.getEntriesByName(n)[0]?.startTime ?? NaN;
+  const menu = mark('front:menu'), city = mark('front:city');
+  const long = window.__long.slice().sort((a, b) => a[0] - b[0]);
+  let ready = menu;
+  for (const [s, d] of long) if (s + d > ready && s < ready + 1000) ready = s + d;
+  const res = performance.getEntriesByType('resource');
+  const net = res.filter((r) => r.transferSize > 0);
+  const kb = (list, re) => Math.round(list.filter((r) => re.test(r.name.split('?')[0])).reduce((n, r) => n + r.encodedBodySize, 0) / 1024);
+  return {
+    paint: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? NaN, menu, ready, models: mark('front:models'), city,
+    blocking: long.filter(([s]) => s < city).reduce((n, [, d]) => n + Math.max(0, d - 50), 0), longest: Math.max(0, ...long.map(([, d]) => d)),
+    js: kb(res, /\\.js$/), glb: kb(res, /\\.glb$/), audio: kb(res, /\\.(ogg|m4a|mp3|wav)$/), fonts: kb(res, /\\.woff2?$/), css: kb(res, /\\.css$/),
+    files: res.length, fetched: net.length,
+    steps: [...performance.getEntriesByType('measure').map((m) => m.name + ' ' + Math.round(m.duration)),
+      ...(${!!process.env.LONG} ? long.filter(([, d]) => d > 100).map(([s, d]) => 'task@' + Math.round(s) + ' ' + Math.round(d)) : [])].join(', '),
+  };
+})()`;
+
+async function load(cold: boolean): Promise<Record<string, number>> {
+  if (cold) {
+    await send('Network.clearBrowserCache');
+    await send('Storage.clearDataForOrigin', { origin: new URL(url).origin, storageTypes: 'all' });
+  }
+  const loaded = new Promise<void>((r) => events.push((m) => { if (m.method === 'Page.loadEventFired') r(); }));
+  await send('Page.navigate', { url });
+  await loaded;
+  events.length = 0;
+  return evaluate(MEASURE);
+}
+
+const cols = ['paint', 'menu', 'ready', 'models', 'city', 'blocking', 'longest', 'js', 'glb', 'audio', 'fonts', 'css', 'files', 'fetched'];
+// Any performance.measure the page made (timing a step while looking into it) follows its row.
+const row = (name: string, r: Record<string, number>) => console.log(name.padEnd(8) + cols.map((c) => String(Math.round(r[c])).padStart(9)).join('') +
+  ((r as unknown as { steps?: string }).steps ? '\n         ' + (r as unknown as { steps: string }).steps : ''));
+console.log(`front screen load: ${url} (${exe.split('/').pop()}, headless; ms, then KB)`);
+console.log(''.padEnd(8) + cols.map((c) => c.padStart(9)).join(''));
+row('cold', await load(true));
+const runs: Record<string, number>[] = [];
+for (let i = 0; i < warm; i++) { const r = await load(false); runs.push(r); row(`warm ${i + 1}`, r); }
+if (runs.length) {
+  const med = Object.fromEntries(cols.map((c) => { const v = runs.map((r) => r[c]).sort((a, b) => a - b); return [c, v[Math.floor(v.length / 2)]]; }));
+  row('warm med', med);
+}
+ws.close();
+process.exit(0);
