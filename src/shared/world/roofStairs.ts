@@ -16,7 +16,7 @@ const CLEAR = 1.6, CLEAR_D = 1.8;
  *  the sides and the back. */
 const SHELL = 5;
 /** Fixtures in runs, cut back where the stairwell takes their end. */
-const RUNS = new Set<PropKind>(['shelf', 'fridge', 'rack']);
+const RUNS = new Set<PropKind>(['shelf', 'fridge', 'rack', 'stove', 'prep']);
 
 /** A building's local frame (world/interiors.ts frame). */
 export interface Frame {

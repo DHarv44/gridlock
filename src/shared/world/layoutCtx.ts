@@ -1,7 +1,7 @@
 // What a generated room's layout works in (world/interiors.ts builds one per room): the room's
 // local frame, `a` across the frontage from the left and `d` in from the front wall, and how to put
 // walls, furniture and spots in it. Layouts live one per file (shopLayout.ts, dinerLayout.ts...).
-import type { PropKind, Spot } from './interiors';
+import type { FloorUse, PropKind, Spot } from './interiors';
 
 /** A side of a piece, in the local frame: its low or high `a` edge, its front (`d0`) or back (`d1`). */
 export type Side = 'a0' | 'a1' | 'd0' | 'd1';
@@ -24,6 +24,8 @@ export interface LayoutCtx {
   /** A piece of furniture; `back` says which side a long seat's back is on, `color` its own. */
   prop: (kind: PropKind, a0: number, a1: number, d0: number, d1: number, h: number, more?: { back?: Side; color?: string }) => void;
   at: (a: number, d: number, face: number) => Spot;
+  /** Marks a floor area for its use (render/floorZones.ts floors it to suit). */
+  zone: (use: FloorUse, a0: number, a1: number, d0: number, d1: number) => void;
 }
 
 /** Where a layout's people stand. */

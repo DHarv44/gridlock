@@ -9,6 +9,7 @@ import type { Rng } from '../../shared/rng';
 import type { Interior, Prop } from '../../shared/world/interiors';
 import { WORLD } from '../../shared/world/worldSpec';
 import { type Add, frameOf, type Frame, sideToward, uNearest } from './fixtureFrame';
+import { prepTop, stoveTop } from './kitchenTops';
 import { gunCase } from './shelving';
 
 const SWEETS = ['#e8352b', '#f7c62f', '#1d5fc4', '#3cae4a', '#e2496f', '#f07c1f'];
@@ -29,6 +30,8 @@ export function dressTop(layout: Interior['layout'], room: Rect, p: Prop, props:
     case 'desk': return desk(room, p, props, rng, add, i);
     case 'table': return table(layout, room, p, rng, add);
     case 'bed': return bed(room, p, rng, add);
+    case 'stove': return stoveTop(frameOf(p, room), p.h, rng, add);
+    case 'prep': return prepTop(frameOf(p, room), p.h, rng, add);
   }
 }
 
