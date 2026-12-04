@@ -311,8 +311,10 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 - **Chairs and couches.** Seats you can sit on (strip clubs get both). Tables, stages and other
   furniture get real depth, so a seated player's legs don't show through or above them.
 - **Weather.** Weather and weather events (rain, storms, fog...), with lighting to match.
-- **Indoor and upstairs missions.** Jobs that send you into buildings and up the stairs: a hit on
-  someone on an upper floor, a meeting, a pickup.
+- **Indoor and upstairs missions (in progress).** Jobs that send you into buildings and up the
+  stairs: a hit on someone on an upper floor, a meeting, a pickup. Done: the upstairs hit (House
+  Call: a lobby lookout who radios up, guards, a mark who runs for the street). Still to come: a
+  back way in over the roof, the meeting, the pickup from a flat.
 - (done) **Easter egg: a bum attacked by a panther** (asked 2026-12-02; after the zoo, which brings the
   animals). One of the city's bums gets jumped by a panther: it comes out of nowhere, pounces and
   mauls him. Rare enough to be a surprise when a player sees it. Built: the black panther (art/
@@ -384,7 +386,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     Route's 2D games aren't reshaped yet.
 - **Own the zoo** (asked 2026-12-04; after the parks and zoo design pass; in progress: the design
   and its four slices in [ZOO.md](ZOO.md), slice 1 done, slice 2 half done: the pens run from
-  the office; changing how they look in the world is next). The zoo is a property you
+  the office, but how they look in the world waits on the ranch work; slice 3 under way: staff,
+  wages and sickness done, escapes and the till held up next). The zoo is a property you
   can buy, like the bars and the casino. Its owner runs it as a light zoo-management game, in the
   genre of the zoo tycoon games but our own design and look, with no copied names, art or rules:
   - **The office.** A screen in the zoo office (the bar games' box) shows the grounds as a plan:
@@ -586,6 +589,19 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     offer" for a player's listing. Rent is collected automatically.
   Nouns (listing kinds, districts, price factors) in the pack; the verbs (valuation, listings,
   offers) in the engine.
+- **Homeless camps under the train tracks** (asked 2026-12-04). The user asked for "a homeless
+  camp(s) under the train tracks in places".
+  - **Where.** In some stretches of the elevated line's corridor (world/corridors.ts, the alley
+    under the viaduct), not everywhere. Seeded, more in rough districts, none by stations.
+  - **What's there.** Tents, tarps on shopping carts, cardboard and pallet shelters, a burn barrel
+    lit at night, mattresses, bags and bottles. Made with the Blender pipeline, our own design.
+  - **Who lives there.** Today's bums (systems/drifters.ts) are nobody's resident and spawn near
+    players. Make the camp's people named people of no fixed address, each with a spot in a camp:
+    they sleep there at night, drift out by day (panhandling, bins, the pee behaviour) and come
+    back. Inspection shows "Name · No fixed address". A resident who loses their job and can't
+    pay (lifeEvents, housing) can end up there, and one who finds work can move out.
+  Nouns (camp props, how many per district) in the pack; the verbs (camp spots, sleeping, sweeps)
+  in the engine.
 
 
 ## P. The AAA pass (asked 2026-12-02; the user approved every recommendation: "come up with a plan and execute until finished")

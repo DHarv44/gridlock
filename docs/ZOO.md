@@ -58,6 +58,25 @@ It's in the genre of the zoo tycoon games, but the design, names, art and number
    A vet keeps sickness down. Guards stop escapes and robbers. Wages come out of the takings at
    midnight, and staff quit if they aren't paid. An unhappy animal paces, falls sick, and may get
    out into the city. The till can be held up.
+   - **3a (done).**
+     - Staff are nouns: the pack's `ZooSpec.staff` jobs, each with a verb (`does`: care, cure or
+       guard), a wage, `per`, and the `start` and `most` head counts.
+     - `shared/zoo/staff.ts` holds the rules. Keepers' care covers the whole zoo; short of keepers,
+       every pen's wellbeing falls. Sick animals count against their pen's wellbeing too.
+     - `server/game/zoo/zooNight.ts` runs midnight, after the feed:
+       - The wages come out of the till, then the owner's own money. If that can't cover them,
+         staff walk out, the dearest first.
+       - Vets treat up to `per` sick animals each. Untreated, a sick one may die.
+       - Healthy animals fall sick more often the worse they fare.
+     - The office has a Staff group (`hud/zooStaffPanel.ts`).
+     - Test: `scripts/zoo-staff.ts`.
+   - **3b (next): escapes.** Each hour, an owned pen whose animals fare badly may lose one, a live
+     one with a player near enough to see it. Guards make it less likely. The animal walks out of
+     its pen into the city, loose (no longer kept penned), and comes off the book. The owner and
+     the street hear about it.
+   - **3c: the till held up.** A keeper stands at the office window. Cover them with a gun (as a
+     shop's clerk, `systems/robbery.ts`) and the till comes out. The zoo's guards come for the
+     robber, and the alarm brings the police. The owner hears what was taken.
 4. **Visitors and stands.**
    - Stands (food, drink, toilets, benches, a gift shop) go in slots along the promenade, appear in
      the world, and add to what each visitor spends and how long they stay.

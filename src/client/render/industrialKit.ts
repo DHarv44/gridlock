@@ -30,7 +30,7 @@ const FENCE_BAY = 3, FENCE_H = 2.75;
 const plain = new THREE.MeshLambertMaterial({ color: '#ffffff' });
 
 /** One Batch per part of each model, by its role: `lamp` glows at night, `chain` is cut-out mesh. */
-class Kit {
+export class Kit {
   private kinds = new Map<string, { batch: Batch; color: string }[]>();
   constructor(private lookup: (id: string) => Model | undefined) {}
 

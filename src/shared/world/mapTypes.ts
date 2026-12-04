@@ -55,7 +55,7 @@ export interface MapBuilding {
 /** Solid things that aren't buildings: kilns, stacks, fences, walls, tanks (a box, as a building). */
 export interface MapObstacle {
   at: Pt; along: Pt; len: number; depth: number; h: number; color: string;
-  kind: 'container' | 'fence' | 'wall' | 'crane' | 'pump' | 'pole' | 'rock' | 'fountain' | 'zoo';
+  kind: 'container' | 'fence' | 'wall' | 'crane' | 'pump' | 'pole' | 'rock' | 'fountain' | 'zoo' | 'harbour';
 }
 
 /** A painted patch of ground: a yard, a field, a cement works' dust, a vacant lot. */

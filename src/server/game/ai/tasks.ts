@@ -117,7 +117,20 @@ export function wander(w: World, p: Ped, dt: number): void {
 export function standAt(w: World, p: Ped, dt: number): void {
   const post = p.ai!.post;
   // A spot with a pose (a dancer's), or marked exact, is walked right onto; any other, near enough.
-  if (post && dist(p.body.x, p.body.y, post.x, post.y) > (post.pose || post.exact ? 0.3 : 1)) { moveToward(w, p, post.x, post.y, p.spec.walkSpeed, dt); return; }
+  const d = post ? dist(p.body.x, p.body.y, post.x, post.y) : 0;
+  if (post && d > (post.pose || post.exact ? 0.3 : 1)) {
+    const speed = post.run ? p.spec.runSpeed : p.spec.walkSpeed;
+    // A way already found clear (missions/floorPath.ts): straight at it, no detours.
+    if (post.straight) {
+      const k = speed / Math.max(speed, p.spec.runSpeed);
+      p.ctl.mx = ((post.x - p.body.x) / d) * k; p.ctl.my = ((post.y - p.body.y) / d) * k;
+      p.ctl.sprint = !!post.run;
+      p.aim = Math.atan2(p.ctl.my, p.ctl.mx);
+      return;
+    }
+    moveToward(w, p, post.x, post.y, speed, dt);
+    return;
+  }
   stop(p);
   if (post) p.aim = post.angle;
 }

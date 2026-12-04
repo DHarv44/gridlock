@@ -207,6 +207,20 @@ PALETTE = {
     "in_red":      ((0.72, 0.12, 0.10), 0.00, 0.40, "fixed"),
     "in_wire":     ((0.42, 0.43, 0.43), 0.60, 0.50, "fixed"),
     "in_chain":    ((0.60, 0.62, 0.62), 0.60, 0.50, "chain"),
+    # the fishing harbour (harbour.py): weathered deck planks, tarred piles, weed at the waterline,
+    # rough concrete and rubble, the light's white and red; armour stone (coloured per stone)
+    "hb_deck":     ((0.47, 0.41, 0.34), 0.00, 0.85, "fixed"),
+    "hb_deck_dk":  ((0.42, 0.36, 0.30), 0.00, 0.88, "fixed"),
+    "hb_deck_lt":  ((0.51, 0.46, 0.39), 0.00, 0.85, "fixed"),
+    "hb_pile":     ((0.17, 0.14, 0.11), 0.00, 0.85, "fixed"),
+    "hb_kerb":     ((0.33, 0.27, 0.20), 0.00, 0.85, "fixed"),
+    "hb_weed":     ((0.14, 0.18, 0.10), 0.00, 0.95, "fixed"),
+    "hb_conc_dk":  ((0.48, 0.47, 0.44), 0.00, 0.95, "fixed"),
+    "hb_rubble":   ((0.30, 0.29, 0.27), 0.00, 1.00, "fixed"),
+    "hb_white":    ((0.92, 0.91, 0.87), 0.00, 0.60, "fixed"),
+    "hb_red":      ((0.68, 0.12, 0.10), 0.00, 0.50, "fixed"),
+    "hb_door":     ((0.16, 0.26, 0.30), 0.10, 0.60, "fixed"),
+    "hb_rock":     ((1.00, 1.00, 1.00), 0.00, 0.95, "fixed"),
     # people's body forms (people.py): coloured per piece by the client
     "pp_form":     ((1.00, 1.00, 1.00), 0.00, 0.80, "fixed"),
     # weapons (names match the client's looks in render/weaponMesh.ts)
