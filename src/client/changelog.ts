@@ -5,11 +5,16 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 264, date: '2026-12-04', title: 'Sit-Down', items: [
+  { id: 265, date: '2026-12-04', title: 'Sit-Down', items: [
     'A new payphone job: a rival gang wants to talk. Their man waits in an office upstairs, with two of his crew on the floor and a doorman in the lobby, and they\'ve agreed not to shoot first.',
     'Come in the front door: the doorman sends you up. Keep your gun away and you\'re heard out.',
     'Draw a gun and they tell you once to put it away. Turn up on the floor any other way, or hurt one of them, and the meeting\'s off and they come for you.',
     'House Call: the man you\'re after is never boxed in somewhere you can\'t reach, he no longer gets stuck making his run, and the lobby lookout doesn\'t spot you up on the roof.',
+  ] },
+  { id: 264, date: '2026-12-04', title: 'Arcade attendants', items: [
+    'Every arcade\'s change counter is staffed by an arcade attendant in the staff shirt. They\'re people from town who work the day or the evening shift and walk to work and home again.',
+    'Look at one and you\'ll see their name and "Arcade attendant".',
+    'If you own an arcade, you pay its attendants. Their wages come out of the night pickup.',
   ] },
   { id: 263, date: '2026-12-04', title: 'Behind bars', items: [
     'A character doing time stands behind their cell\'s bars on the title screen, in the orange uniform, arms hanging out through the bars.',

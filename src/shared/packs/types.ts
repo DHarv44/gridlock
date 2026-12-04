@@ -1090,4 +1090,7 @@ export interface ProfessionSpec {
   hours?: number;
   /** What they drive instead of their means' cars (a cabbie's cab, a tradesman's van). */
   cars?: WeightedId[];
+  /** The trade that staffs its workplace's counter (shared/counterTrade.ts): the clerk hired for
+   *  each of the counter's shifts is one of these, in its clothes, and an owner pays their wages. */
+  counter?: boolean;
 }
