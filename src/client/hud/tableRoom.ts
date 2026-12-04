@@ -94,6 +94,7 @@ export class TableRoom {
     this.auto = true;
     this.cash = null;
     this.leaveArmed = 0;
+    this.fresh = true;
     void this.blackout(() => {
       this.root.hidden = false;
       this.refresh();
@@ -128,6 +129,9 @@ export class TableRoom {
   private warn: string | undefined;
   /** The screen's playing with the keys and the pad itself (TableScreen.grab). */
   private grab = false;
+  /** The felt's own picks (TableScreen.feltNav); the pick rests on them (focus 'felt') on opening. */
+  private feltNav: ((c: NavCmd) => boolean) | undefined;
+  private fresh = false;
 
   /** Redraws from the live state; only what changed reaches the page. `tick`: the screen's own clock. */
   refresh(tick = false): void {
@@ -141,6 +145,9 @@ export class TableRoom {
     const s = v.screen(a);
     this.warn = s.leaveWarn;
     this.grab = !!s.grab;
+    this.feltNav = s.feltNav;
+    if (this.fresh && s.feltNav) { this.focus = 'felt'; this.auto = false; }
+    this.fresh = false;
     if (tick) s.tick?.();
     const btn = (b: TBtn, cls: string, key: string) => {
       if (b.key && !b.off) this.keyed.set(b.key, b.act);
@@ -167,12 +174,19 @@ export class TableRoom {
       <div class="tr-main"><div class="tr-bar">${moves}</div>${s.groups.filter((g) => g.size).map(group).join('')}</div>`;
     const top = `<div class="tr-title"><h2>${esc(s.title)}</h2><span>${esc(s.sub)}</span></div><div class="tr-money">${esc(s.money)}</div>
       ${btn({ text: armed ? `${s.leaveWarn}. Again to leave` : s.leaveText ?? 'Leave table', act: () => this.tryLeave(s.leaveWarn) }, `tr-leave${armed ? ' armed' : ''}`, 'leave')}`;
+    const feltEl = this.root.querySelector('.tr-felt')!;
     if (s.felt !== this.felt) {
       // A list that scrolls (`data-scroll`, a jukebox's songs) keeps its place through the redraw.
-      const feltEl = this.root.querySelector('.tr-felt')!;
       const kept = new Map([...feltEl.querySelectorAll<HTMLElement>('[data-scroll]')].map((e) => [e.dataset.scroll!, [e.scrollTop, e.scrollLeft]]));
       this.felt = s.felt; feltEl.innerHTML = s.felt;
       for (const e of feltEl.querySelectorAll<HTMLElement>('[data-scroll]')) [e.scrollTop, e.scrollLeft] = kept.get(e.dataset.scroll!) ?? [0, 0];
+    }
+    // A clock counting down (`data-until`, on this page's clock): kept running here, so the felt
+    // itself doesn't change every second (and its animations don't start over).
+    for (const e of feltEl.querySelectorAll<HTMLElement>('[data-until]')) {
+      const left = Math.max(0, Math.ceil((Number(e.dataset.until) - performance.now()) / 1000));
+      const text = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+      if (e.textContent !== text) e.textContent = text;
     }
     // (Not while a dropdown's open: redrawing would shut it.)
     const picking = document.activeElement instanceof HTMLSelectElement && this.root.contains(document.activeElement);
@@ -204,6 +218,19 @@ export class TableRoom {
   nav(c: NavCmd): void {
     if (c === 'back') { this.back(); return; }
     if (this.grab) return;
+    // The felt's own picks: it steers while it has the pick, and its other buttons work from anywhere;
+    // leaving it lands on the last move along the foot (buy), Up from the foot goes back to it.
+    const f = this.feltNav, dir = c === 'up' || c === 'down' || c === 'left' || c === 'right' || c === 'ok';
+    if (f && (this.focus === 'felt' || !dir)) {
+      if (f(c)) this.refresh();
+      else if (this.focus === 'felt' && dir) {
+        const acts = this.choices().filter((b) => b.classList.contains('tr-act'));
+        this.focus = acts[acts.length - 1]?.dataset.k ?? '';
+        this.mark();
+      }
+      return;
+    }
+    if (f && c === 'up') { this.focus = 'felt'; this.auto = false; this.mark(); return; }
     const list = this.choices();
     if (!list.length) return;
     let i = Math.max(0, list.findIndex((b) => b.dataset.k === this.focus));
@@ -226,8 +253,10 @@ export class TableRoom {
     // Unless you've moved the pick yourself it rests on the main move (when there is one to make).
     // (With an action bar instead of a main move, nothing until you pick it yourself.)
     const main = list.find((b) => b.dataset.k === 'primary')?.dataset.k;
+    const onFelt = this.focus === 'felt' && !!this.feltNav;
     if (this.auto) this.focus = main ?? '';
-    else if (!list.some((b) => b.dataset.k === this.focus)) this.focus = main ?? list[0]?.dataset.k ?? '';
+    else if (!onFelt && !list.some((b) => b.dataset.k === this.focus)) this.focus = main ?? list[0]?.dataset.k ?? '';
+    this.root.querySelector('.tr-felt')!.classList.toggle('kf', onFelt);
     for (const b of this.root.querySelectorAll<HTMLElement>('.tr-side [data-a], .tr-top [data-a]')) b.classList.toggle('kf', b.dataset.k === this.focus);
   }
 
