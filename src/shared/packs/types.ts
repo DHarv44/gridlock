@@ -204,8 +204,14 @@ export interface StreetPropSpec {
   /** Damage the vehicle takes knocking it over, and the share of its speed it keeps. */
   carDamage: number; slow: number;
   /** Where the city puts it: down the roads `every` metres, on block kerbs (`perBlock` min..max,
-   *  `busyOnly`: only on busy blocks), or at each lit junction's approaches (`signal`). */
-  along: 'road' | 'kerb' | 'signal' | 'stop'; every?: number; perBlock?: [number, number]; busyOnly?: boolean;
+   *  `busyOnly`: only on busy blocks), at each lit junction's approaches (`signal`), or in front of
+   *  the buildings facing a back alley (`alley`: `perLot` min..max a building, standing against its
+   *  wall clear of the door, or fixed up on it, `onWall`; world/alleyProps.ts). */
+  along: 'road' | 'kerb' | 'signal' | 'stop' | 'alley'; every?: number; perBlock?: [number, number]; busyOnly?: boolean;
+  perLot?: [number, number]; onWall?: boolean;
+  /** Its footprint's depth out from the wall (m), when it's longer along the wall than out from it
+   *  (a dumpster): the room it needs in front of a building. `radius` otherwise. */
+  depth?: number;
   /** What knocking it over throws up; `jet`: a column of water out of the broken stub for as long
    *  as it's down (a hydrant). */
   fx?: 'spark' | 'water' | 'jet';
