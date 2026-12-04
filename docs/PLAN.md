@@ -350,6 +350,8 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Box-built low props cull at 240 m** (QA, 2026-12-04): stop signs, dumpsters and Redrock's barrels,
   crates and troughs get the 450 m pole distance because the near test only reads model pieces
   (breakables.ts:84). A small extra saving.
+- **Characters on a phone shows no figure and no details** (tester, 2026-12-04): you can't see a
+  character's look or record before picking one. Possibly a compact card for the one with focus.
 - **Traffic lights glow into the haze at night** (the user's idea, 2026-12-04; not decided): past the
   450 m cull, from dusk, each signal's lit lens draws as one colored point (red, amber or green,
   following the light cycle) out to the fog's end, with no housing, like the lamp halos already do

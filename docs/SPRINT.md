@@ -39,7 +39,7 @@ The tester, QA/QC and the performance agent check that build, and it goes to mai
 | Rent must-fixes; lease ends after 14 real days away (feature/rent-fixes) | QA must-fix; can lose players' things; milestone gate | Worker B | QA PASS, tester PASS; Worker B adding the 14-day cap, rentals relisted for rent, the box in the eviction text |
 | Homeless camps, slices 1–3 (feature/camps-look) | Goal | Worker B | In test + artist's art review; car-inheritance fix and dev /evict still to add |
 | Talk to anyone, slice 1 (feature/talk-to-anyone) | Goal | Worker A | Back to Worker A: 3 minor, 3 polish from test |
-| Front-menu once-over (feature/front-menus) | The user's ask; labels cut off and Back broken on the pad | Worker A | QA CHANGES (3 must-fix: the menu figure comes back on resize, invite row first, server checks mode; 7 small); fixes after Talk S1 |
+| Front-menu once-over (feature/front-menus) | The user's ask; labels cut off and Back broken on the pad | Worker A | Tester PASS (3 polish added); QA CHANGES (3 must-fix: the menu figure comes back on resize, invite row first, server checks mode; 7 small); fixes after Talk S1 |
 | Splash follow-ups: no hang if the game chunk is gone after a deploy (feature/splash-followups) | Bug the splash work exposes on every deploy | Worker A | To do |
 | Swiftbox and compass must-fixes (feature/fixes-compass-orders) | QA must-fixes in today's features | Worker A | To do |
 | Offline seller keeps a sold property in their save? (feature/offline-sale-owned) | Possible progress bug | Worker B | Done: not a bug (rebuilt from econ.owners on join) |
