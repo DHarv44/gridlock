@@ -9,13 +9,15 @@ import type { TBtn, TGroup } from './cardTable';
 import { money as $ } from './tableFelt';
 import { planUi } from './zooPlan';
 
-export type PenSend = (op: 'animal' | 'habitat', p: number, s: string, n?: number) => void;
+/** To the server: animals or works on pen `p`, or (op 'staff', no pen) one more or fewer of job `s`. */
+export type PenSend = (op: 'animal' | 'habitat' | 'staff', p: number, s: string, n?: number) => void;
 
 const nameOf = (id: string) => VEHICLES.find((v) => v.id === id)?.name ?? id;
 const off = (text: string, sub?: string): TBtn => ({ text, ...(sub ? { sub } : {}), off: true, act: () => {} });
 
-/** The pens' groups for the owner's side of the office. */
-export function penGroups(spec: ZooSpec, pens: ZooPen[], money: number, send: PenSend): TGroup[] {
+/** The pens' groups for the owner's side of the office. `care`: how well the keepers can look after
+ *  the animals (shared/zoo/staff.ts). */
+export function penGroups(spec: ZooSpec, pens: ZooPen[], care: number, money: number, send: PenSend): TGroup[] {
   if (planUi.sel < 0 || planUi.sel >= pens.length) planUi.sel = 0;
   const p = planUi.sel, pen = pens[p], sp = speciesOf(spec, pen.animal);
   const groups: TGroup[] = [{
@@ -23,7 +25,7 @@ export function penGroups(spec: ZooSpec, pens: ZooPen[], money: number, send: Pe
     btns: pens.map((x, k) => ({ text: x.count ? `${nameOf(x.animal)} ×${x.count}` : 'Empty', on: k === p, act: () => { planUi.sel = k; } })),
   }];
   // How they are, and what's wrong.
-  const { notes } = wellbeing(spec, pen);
+  const { notes } = wellbeing(spec, pen, care);
   if (pen.count > 0) {
     groups.push({ name: `${nameOf(pen.animal)}s · ${Math.round(pen.well * 100)}% well`, btns: notes.length ? notes.map((n) => off(n)) : [off('Thriving: nothing they want')] });
   }

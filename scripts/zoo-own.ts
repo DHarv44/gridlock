@@ -60,8 +60,8 @@ check(Math.abs(day - want) <= 1, `${day} came by day (the book says ${want.toFix
 check(view().today.takings === day * 18 && view().till === day * 18, `takings $${view().today.takings} in the till`);
 check(view().arrivals.length === 0, 'everyone out after closing');
 hour(0);
-const feed = (view().yesterday as { feed: number }).feed;
-check(feed > 0 && view().till === day * 18 - feed, `feed $${feed} paid out of the till at midnight`);
+const { feed, wages } = view().yesterday as { feed: number; wages: number };
+check(feed > 0 && wages > 0 && view().till === day * 18 - feed - wages, `feed $${feed} and wages $${wages} paid out of the till at midnight`);
 
 // Collect: the owner only.
 check(send(other, 'collect') === 'That\'s not your till.', 'nobody else empties the till');
