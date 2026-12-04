@@ -2,15 +2,15 @@
 // rent by its player owner, at their rent a day, or by the market (housing.ts lists a share of its
 // empty homes for rent). A player rents it in the app: the first day's rent comes out of their
 // bank, and the home's theirs to use (spawn there, its garage, stash and things put down:
-// housing.ts homesOf) but not to sell; its owner can't use it while it's let. Each midnight the day's
-// rent is due and taken from the tenant's bank (or when they're next in town), paid to the owner
-// (sellowDeals.ts credit) or the market. Behind with it, they get a text; RULES.listings.rent.
-// evictDays behind, they're evicted, and the home's back up for rent. Kept on the census (saved).
+// housing.ts homesOf) but not to sell; its owner can't use it while it's let. A day's rent falls due
+// the first time the tenant's in town that day (none while they're away), taken from their bank and
+// paid to the owner (sellowDeals.ts credit) or the market. Behind with it, they get a text;
+// RULES.listings.rent.evictDays behind, they're evicted, the home's back up for rent, and what they
+// kept there goes to their safe deposit box (housing.ts onVacate). Kept on the census (saved).
 import { RULES } from '../../shared/packs';
 import type { Census, Household } from './census';
 import type { Player } from './entities';
 import type { HousingMarket } from './housing';
-import { textTo } from './missions/cell';
 import type { World } from './world';
 
 export type RentOp = 'rent' | 'letout' | 'unlet' | 'leave';
@@ -21,16 +21,17 @@ const $ = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
 export class Rentals {
   /** These players' homes or money changed: their app, money and save. */
   onChange: (keys: string[]) => void = () => {};
-  private day = -1;
   private hour = -1;
 
   constructor(private w: World, private census: Census, private housing: HousingMarket,
     /** Pays a player now, or when they're next in town (sellowDeals.ts). */
-    private credit: (key: string, amount: number) => void) {}
+    private credit: (key: string, amount: number) => void,
+    /** Texts a player now, or when they next join (movingOut.ts). */
+    private textTo: (key: string, body: string) => void) {}
 
   private now(): number { return this.w.gameDay * 1440 + Math.floor(this.w.gameMinutes); }
   private online(key: string): Player | undefined { for (const pl of this.w.players.values()) if (pl.ownerKey === key) return pl; return undefined; }
-  private text(key: string, body: string): void { const pl = this.online(key); if (pl) textTo(pl, RULES.listings.name, body); }
+  private text(key: string, body: string): void { this.textTo(key, body); }
   private home(id: number): Household | undefined { const h = this.census.households[id - 1]; return h && !h.gone ? h : undefined; }
 
   /** A player rents a home, lets theirs, takes it off, or moves out. Error or null. */
@@ -45,7 +46,7 @@ export class Rentals {
         if (pl.bank < rent) return `You need ${$(rent)} in the bank for the first day.`;
         pl.bank -= rent;
         if (h.owner) { this.credit(h.owner, rent); this.text(h.owner, `${pl.name} is renting your home at ${$(rent)} a day.`); }
-        h.tenant = { key: me, rent, owed: 0 };
+        h.tenant = { key: me, rent, owed: 0, in: this.w.gameDay };
         delete h.let; delete h.sale; delete h.emptySince;
         this.w.notify('money', `Renting a home at ${$(rent)} a day: -${$(rent)} for today`, pl);
         this.housing.onChange();
@@ -82,12 +83,13 @@ export class Rentals {
   }
 
   /** The tenancy's over: the home's up for rent again (at its owner's rent), or back on the market.
-   *  Rent still owed goes unpaid. */
+   *  Rent still owed goes unpaid. What the tenant kept there goes to their safe deposit box. */
   private end(h: Household): void {
-    const rent = h.tenant!.rent;
+    const { rent, key } = h.tenant!;
     delete h.tenant;
     if (h.owner) h.let = { rent, since: this.now() };
     else this.housing.list(h);
+    this.housing.onVacate(key, h);
     this.housing.onChange();
   }
 
@@ -104,22 +106,21 @@ export class Rentals {
     return true;
   }
 
-  /** Every game hour: rent owed is taken from tenants in town; at midnight the day's falls due, and
-   *  whoever's too far behind is evicted. */
+  /** Every game hour, for each tenant in town: the day's rent falls due if it hasn't today, what's
+   *  owed is taken from their bank, and whoever's too far behind is evicted. A tenant away owes
+   *  nothing for the days they're away, so nobody's evicted while they can't see it coming. */
   update(): void {
     const now = this.now(), hour = Math.floor(now / 60);
     if (hour === this.hour) return;
-    const first = this.hour < 0;
     this.hour = hour;
-    const midnight = !first && this.w.gameDay !== this.day;
-    this.day = this.w.gameDay;
-    const touched = new Set<string>();
+    const day = this.w.gameDay, touched = new Set<string>();
     for (const h of this.census.households) {
       const t = h.tenant;
-      if (!t || h.gone) continue;
-      if (midnight) t.owed += t.rent;
+      if (!t || h.gone || !this.online(t.key)) continue;
+      const due = t.in !== day;
+      if (due) { t.in = day; t.owed += t.rent; }
       if (this.collect(h)) touched.add(t.key);
-      if (!midnight || t.owed <= 0) continue;
+      if (!due || t.owed <= 0) continue;
       const behind = Math.ceil(t.owed / t.rent - 1e-9);
       touched.add(t.key);
       if (h.owner) touched.add(h.owner);

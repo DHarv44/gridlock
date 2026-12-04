@@ -58,6 +58,9 @@ export interface Street { live(r: Resident): unknown; rehome(r: Resident, newcom
 export class HousingMarket {
   /** Listings or player homes changed: tell the players, save. */
   onChange: () => void = () => {};
+  /** A player no longer lives in a home (sold it, moved out, evicted): what they kept there goes to
+   *  their safe deposit box (game/movingOut.ts). */
+  onVacate: (key: string, h: Household) => void = () => {};
   private hour = -1;
 
   constructor(private w: World, private census: Census, private street: Street) {
@@ -213,7 +216,9 @@ export class HousingMarket {
   transfer(id: number, to: string, paid: number): void {
     const h = this.census.households[id - 1];
     if (!h || h.gone) return;
+    const from = h.owner;
     h.owner = to; h.paid = paid;
+    if (from && from !== to) this.onVacate(from, h);
     this.onChange();
   }
 
@@ -243,6 +248,7 @@ export class HousingMarket {
     delete h.owner; delete h.paid; delete h.let;
     // Let to someone, it stays theirs to rent from the market (it's listed when they move out).
     if (!h.tenant) h.sale = { price, since: this.now() };
+    this.onVacate(pl.ownerKey, h);
     pl.bank += paid;
     this.w.notify('money', `Sold your home: +$${paid.toLocaleString('en-US')} to the bank`, pl);
     this.onChange();
