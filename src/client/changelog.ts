@@ -4,6 +4,16 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 148, date: '2026-12-04', title: 'Nightclubs laid out properly', items: [
+    'The dance floor sits in the middle of the room, sized to it, with the DJ booth at its far edge facing the crowd (you can\'t walk through it any more).',
+    'Stools line the bar. A lounge of couches with low tables runs down the other wall, and high tables stand along the front of the floor.',
+  ] },
+  { id: 147, date: '2026-12-04', title: 'Diners laid out properly', items: [
+    'Booths against the front windows: two benches facing each other across a table. Deep diners fill the floor with tables and chairs.',
+    'The counter crosses the room with stools along it and the till by the flap at its open end.',
+    'Behind it a kitchen with a pass-through window, its cooking line (griddle, burners, fryers) under the hood and a prep table on a red quarry-tile floor.',
+    'Shop aisles are wider, so you (and the police) can get past someone browsing.',
+  ] },
   { id: 146, date: '2026-12-04', title: 'First-person controls, life-size people', items: [
     'In first person (\\) the mouse is your head: move it to look round, W and S walk the way you\'re looking, A and D step sideways, the left button fires. Esc lets the mouse go; click to take it back.',
     'On a controller in first person, the left stick walks and sidesteps, the right stick turns you.',
