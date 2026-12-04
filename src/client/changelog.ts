@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 273, date: '2026-12-04', title: 'Changing shifts behind a narrow counter', items: [
+    'Where the aisle behind a counter is only one person wide (a diner\'s long counter), the next shift\'s clerk now waits out in the shop and comes round once the one going off has come out. They used to meet head-on behind the counter and both stand there for good, leaving it unserved.',
+    'People find their way through tight gaps, like the end of a counter against a wall, instead of stopping short of them.',
+    'Inspecting someone with two jobs shows the one they\'re at now, and the other on its own line, each with its own place and hours.',
+  ] },
   { id: 272, date: '2026-12-04', title: 'Back alleys', items: [
     'The deep city blocks now have a narrow alley running through the middle, lined with shops, flats and workshops that face onto it.',
     'Alleys are real ways through: you can drive, run or chase down them, and police and ambulances follow you in. Traffic mostly sticks to the streets.',
