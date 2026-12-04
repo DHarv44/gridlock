@@ -5,12 +5,18 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 250, date: '2026-12-04', title: 'The gunsmith\'s workbench', items: [
+  { id: 251, date: '2026-12-04', title: 'The gunsmith\'s workbench', items: [
     'Every gun shop has a workbench along one wall. Walk up to it and press E to work on your guns.',
     'Your gun lies large on the bench with a marker on each of its slots. Pick a slot to see the part that\'s on it and the parts you carry that fit, with bars showing the gun\'s numbers with each part against how it is now.',
     'Fitting a part or taking one off takes a moment. What comes off goes back in your bag. A finish recolours the whole gun.',
     'At a place of your own, right-click a gun in your inventory and pick Modify.',
     'A part you bought can\'t go on a gun you only picked up. Buy the gun first.',
+  ] },
+  { id: 250, date: '2026-12-04', title: 'The zoo\'s staff', items: [
+    'The zoo comes with keepers, a vet and a guard. Its owner takes more on or lets them go from the office.',
+    'Keepers look after the animals. Without enough of them, every pen fares worse and the crowds thin out.',
+    'Animals can fall sick, more often when they\'re unhappy. The vet treats them overnight. A sick animal nobody treats may die.',
+    'Wages come out of the till at midnight, and out of your own pocket if the till is short. With nothing to pay them, staff walk out.',
   ] },
   { id: 249, date: '2026-12-04', title: 'House Call: a hit upstairs', items: [
     'A new payphone job sends you after someone in a flat or an office upstairs. Two of his crew guard his floor, and a lookout watches the lobby.',
