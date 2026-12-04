@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 273, date: '2026-12-04', title: 'Your things survive a reset', items: [
+    'When an update starts a game\'s city afresh, everyone keeps their cash, cars, record and everything they carry, bought guns included. Only property in the old city is lost.',
+  ] },
   { id: 272, date: '2026-12-04', title: 'Back alleys', items: [
     'The deep city blocks now have a narrow alley running through the middle, lined with shops, flats and workshops that face onto it.',
     'Alleys are real ways through: you can drive, run or chase down them, and police and ambulances follow you in. Traffic mostly sticks to the streets.',
