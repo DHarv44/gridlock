@@ -582,7 +582,7 @@ export interface DistrictSpec {
 }
 
 export type ServiceVerb = 'gunshop' | 'dealer' | 'respray' | 'mechanic' | 'chopshop' | 'hospital' | 'police'
-  | 'fire' | 'military' | 'helipad' | 'bank' | 'gas' | 'casino' | 'depot' | 'pawnshop' | 'zoo' | 'jail' | 'ranch' | 'knacker';
+  | 'fire' | 'military' | 'helipad' | 'bank' | 'gas' | 'casino' | 'depot' | 'pawnshop' | 'zoo' | 'jail' | 'ranch' | 'knacker' | 'saddlery';
 
 /** A game a table runs (shared/games): poker (hold'em, five-card draw and stud) against other
  *  players, or a house game against the bank. */
@@ -689,13 +689,17 @@ export interface ServiceSpec {
   late?: boolean;
   /** Only on the edge of town: the outer part of the map (world/placegen.ts). */
   outskirts?: boolean;
-  /** As near as it can be to this zone (a zone id): a glue works by the industrial district. */
+  /** As near as it can be to this zone (a zone id: a glue works by the industrial district), or to
+   *  the places of a verb placed before it ('verb:ranch': a feed store out by the ranches). */
   near?: string;
   /** It buys animals for what's in them (verb `knacker`): ride one up to its gate and sell it for
    *  `value` of its price (by its condition), `stolen` times that for one that isn't yours, with one
    *  of its `lines` said as you're paid. */
   knacker?: { value: number; stolen: number; lines: string[] };
-  atm?: boolean;               // an ATM on the wall beside the door
+  /** A feed & tack store (verb `saddlery`): the tack (packs TACK ids) and goods (HORSE_GOODS ids) it
+   *  sells, and where you fit and swap what you own onto the horse you've brought. */
+  saddlery?: { tack: string[]; goods: string[] };
+  atm?: boolean;              // an ATM on the wall beside the door
   interior?: InteriorLayout;    // walk in: the ground floor is laid out like this (world/interiors.ts)
   shelves?: ShelfGoods;         // what its shelves hold (default: the layout's)
   robbery?: RobberySpec;        // the counter can be held up
@@ -1106,6 +1110,10 @@ export interface Universe {
   firms?: FirmSpec[];
   /** Things you can carry in your bag (server game/items): none, and the bag stays empty. */
   items?: ItemSpec[];
+  /** Horse tack and a feed & tack store's other goods (packs/tackTypes.ts): none, and horses are
+   *  ridden as they are. */
+  tack?: import('./tackTypes').TackSpec[];
+  horseGoods?: import('./tackTypes').HorseGoodSpec[];
   /** The story's missions (shared/story/types.ts, docs/MISSIONS.md): none, and there's no story. */
   story?: import('../story/types').StoryMission[];
 }

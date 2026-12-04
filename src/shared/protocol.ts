@@ -10,7 +10,7 @@ export type StoryBubble = [name: string, text: string, ped: number, color: strin
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 45;
+export const PROTOCOL_VERSION = 46;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
 export const FULL_SNAP_EVERY = 30;
 
@@ -35,6 +35,7 @@ export type InputMsg = [number, number, number, number, number, number, number, 
  *  slot to sell, at a service that fences goods (server game/items). */
 export type BuyKind = 'weapon' | 'ammo' | 'armor' | 'heal' | 'vehicle' | 'property' | 'garage' | 'respray' | 'repair' | 'chop' | 'sell' | 'deposit' | 'withdraw'
   | 'collect' | 'payoff' | 'meet' | 'floor'  // floor: id is the floor to ride to, place the interior index
+  | 'tack' | 'fit' | 'unfit' | 'goods'        // horse tack (server systems/tackStore.ts): "id:colour", a tack room index, a slot, a goods id
   | 'lapdance'                                 // a private dance at a club's bar (place: the property)
   | 'item' | 'goods' | 'fence'
   | 'own' | 'till'                             // buy a service (ServiceSpec.owned), empty its till
@@ -95,8 +96,9 @@ export type C2S =
   | { t: 'place'; op: 'take'; id: number }
   /** A zoo's office (server game/zoo/zooBook.ts), grounds `g`: buy it, set the ticket (`n`), empty
    *  the till; buy `n` of animal `s` into pen `p` (n < 0 sells), or works on it (`s`: 'ground:<id>',
-   *  'pool', 'shelter', 'glass'); take on (`n` 1) or let go (-1) one of job `s`. */
-  | { t: 'zoo'; op: 'buy' | 'ticket' | 'collect' | 'animal' | 'habitat' | 'staff'; g: number; n?: number; p?: number; s?: string }
+   *  'pool', 'shelter', 'glass'); take on (`n` 1) or let go (-1) one of job `s`; put stand `s` up in
+   *  slot `p` (`s` '': pull it down). */
+  | { t: 'zoo'; op: 'buy' | 'ticket' | 'collect' | 'animal' | 'habitat' | 'staff' | 'stand'; g: number; n?: number; p?: number; s?: string }
   /** Firms (server game/firmBook.ts): `list` asks for yours and those for sale nearby. */
   | { t: 'firm'; op: 'list' | 'buy' | 'sell'; id?: number }
   | { t: 'item'; op: ItemOp; u?: number; n?: number; to?: number; price?: number; vid?: number; dest?: GearDest }
@@ -148,8 +150,10 @@ export const PF = { dead: 1, fast: 2, aim: 4, burning: 8, down: 16, player: 32, 
 export const PEE_OFF = 0.8;
 /** `rearing` / `lame`: a mount spooked up on its hind legs, or hurt to a limp (systems/mounts.ts). */
 /** `burnout`: gas and handbrake together, wheels spinning on the spot (sim/physics.ts burningOut). */
-export const VF = { siren: 1, wreck: 2, burning: 4, brake: 8, lights: 16, driven: 32, smoke: 64, reverse: 128, rearing: 256, lame: 512, burnout: 1024, liftFront: 2048, liftRear: 4096, tune: 8192, tyreFire: 16384, rims: 32768, steam: 65536, doors: 131072, tack: 262144 } as const;
-/** `tack`: a horse that's someone's own wears its saddle and bridle (the model's `tack` part). */
+export const VF = { siren: 1, wreck: 2, burning: 4, brake: 8, lights: 16, driven: 32, smoke: 64, reverse: 128, rearing: 256, lame: 512, burnout: 1024, liftFront: 2048, liftRear: 4096, tune: 8192, tyreFire: 16384, rims: 32768, steam: 65536, doors: 131072, tack: 262144, reined: 524288 } as const;
+/** `tack`: a horse that's someone's own wears its saddle and bridle (the model's `tack` part), in a
+ *  universe without tack of its own (packs TACK: then the vehicle row carries its tack code).
+ *  `reined`: (YouState.ml only) your mount's in a halter, no faster than a canter. */
 /** `steam`: an overheating engine (a leaking radiator: server systems/overheat.ts). `doors`: a
  *  truck's back doors shot open (server systems/cargoDoors.ts). */
 /** `item`: something for the bag (server game/items): the pickup's weapon field is its ITEMS index. */
@@ -192,7 +196,9 @@ export interface YouState {
   vparts?: number[];       // its parts (sim/parts.ts packParts); absent: all as new
   vheat?: number;          // how hot its engine runs, 0..1 (hundredths); absent: cool
   st: number;              // the mount's wind (stamina) 0..1; -1 when not riding something with gaits
-  ml: number;              // your mount: VF.rearing (no control) | VF.lame (no faster than a trot)
+  ml: number;              // your mount: VF.rearing (no control) | VF.lame (no faster than a trot) | VF.reined (a halter: no gallop)
+  mp?: number;             // your mount's gallop under its saddle (× its breed's; shared/tack.ts), absent: as bred
+  hk?: number;             // the tack on the horse you've got with you (shared/tack.ts tackCode), -1: no horse with you
   respawn: number;         // seconds until respawn while dead/busted
   rs: number[];            // respect per gang (GANGS order)
   mt: number[] | null;     // current mission objective position [x, y], or [x, y, floor] upstairs
@@ -241,6 +247,9 @@ export interface PlayerInfo {
 
 export interface Profile {
   garage: number[];        // vehicle type indexes
+  /** Spare horse tack (shared/tack.ts Fitted) and whether you've a grooming kit. */
+  tack?: { id: string; colour: number }[];
+  groom?: boolean;
   /** Car insurance (server systems/insurance.ts). */
   cover?: import('./packs/characters').CarCover;
   owned: number[];         // property ids

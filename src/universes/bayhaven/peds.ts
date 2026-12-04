@@ -122,6 +122,9 @@ export const PEDS: PedArchetype[] = [
   { ...base, id: 'ticket_seller', name: 'Ticket seller', behaviour: 'guard', faction: 'civ', courage: 0.45, accuracy: 0.1, hp: 90, cash: [20, 120], atPost: 'Selling tickets',
     loadout: [{ weapon: 'pistol', chance: 0.15, ammo: 24 }],
     look: { skin: SKIN, top: ['#4f7a3a', '#5a8a44'], bottom: ['#4e4a36', '#16171a'], hat: ['#4f7a3a'], hatChance: 0.5 } },
+  // The zoo's stands (ZooSpec.stands): the catering's mustard polo, a paper cap.
+  { ...base, id: 'zoo_vendor', name: 'Stand vendor', behaviour: 'civilian', faction: 'civ', cash: [10, 90], courage: 0.3, atPost: 'Serving at the stand',
+    look: { skin: SKIN, top: ['#d9b44a', '#e3c04a'], bottom: ['#3a3a40', '#16171a'], hat: ['#f2ecd8'], hatChance: 0.6 } },
   // A car dealer's: at the sales desk in the office; talk to him to buy a car (places.ts dealer `clerk`).
   { ...base, id: 'salesman', name: 'Salesman', behaviour: 'guard', faction: 'civ', courage: 0.4, accuracy: 0.1, hp: 90, cash: [80, 400], serves: true, atPost: 'Waiting on customers',
     look: { skin: SKIN, top: ['#22283a', '#3a3d44', '#16171a', '#5a1e14'], bottom: ['#16171a', '#22283a', '#3a3d44'] } },
@@ -190,6 +193,9 @@ export const PEDS: PedArchetype[] = [
     look: { skin: SKIN, top: ['#d8d2c0', '#c9c2a8'], bottom: ['#2a2e2a', '#3a3a32'], hat: ['#d8d2c0', '#2a2e35'], hatChance: 0.5, build: 1.08 } },
   { ...base, id: 'works_clerk', name: 'Weighbridge clerk', behaviour: 'civilian', faction: 'civ', courage: 0.3, hp: 100, cash: [20, 90],
     look: { skin: SKIN, top: ['#7a7a72', '#6a6e66'], bottom: ['#3a3a3e'], hat: ['#3a3a3e'], hatChance: 0.3, build: 1 } },
+  // The feed & tack store's counter (tack.ts): a check work shirt, jeans and a cattleman's hat.
+  { ...base, id: 'saddler', name: 'Saddler', behaviour: 'civilian', faction: 'civ', courage: 0.4, hp: 100, cash: [20, 120],
+    look: { skin: SKIN, top: ['#8a3a2e', '#3a5a7a', '#6a7a4a'], bottom: ['#2c3e57', '#25324a'], hat: ['#c9b48a', '#6b5a45'], hatChance: 0.8, build: 1 } },
   // The county jail (jailPlan.ts): its officers, and the prisoners always in its cells.
   { ...base, id: 'corrections', name: 'Corrections Officer', behaviour: 'guard', faction: 'police', courage: 0.9, accuracy: 0.35, hp: 110, armor: 30, cash: [20, 80], atPost: 'On duty',
     loadout: [{ weapon: 'pistol', chance: 1, ammo: 30 }],

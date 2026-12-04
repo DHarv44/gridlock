@@ -281,6 +281,14 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   on I / the pad's touchpad, guns in it with equip slots, pockets + rig + backpack (docs/INVENTORY.md).
 - Not yet: items for Redrock and Dallas (their packs have none: guns only there).
 
+## Performance pass (asked 2026-12-04; last, once the roadmap is finished; all sessions together)
+- **Splash screen load time.** The user wants the splash (front) screen to come up quickly. Measure
+  cold and warm load to first interactive frame: bundle size and split, what the front loads
+  before it can draw (models, the character's 3D figure, fonts, audio, room lists, /api calls),
+  and lazy-load anything the menus don't need. Set a target and add a check that guards it.
+- Then the game itself: frame time in the busiest districts in each view, server tick cost with
+  6 players, memory, glb sizes and draw calls, snapshot size and bandwidth.
+
 ## O. Roadmap (asked 2026-12-02; to pick up next, in this order)
 
 - **NEXT FREE SESSION: a compass bar** (asked 2026-12-04). The user asked for a AAA-style tick-bar
@@ -418,8 +426,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 - **Own the zoo** (asked 2026-12-04; after the parks and zoo design pass; in progress: the design
   and its four slices in [ZOO.md](ZOO.md), slice 1 done, slice 2 done: the pens run from the
   office and the world draws them as the book has them; slice 3 done: staff, wages,
-  sickness, escapes and the till held up, the staff census residents on shifts; slice 4,
-  visitors and stands, to come). The zoo is a property you
+  sickness, escapes and the till held up, the staff census residents on shifts; slice 4a done:
+  stands along the promenade with census vendors; 4b, visitors walking the zoo, to come). The zoo is a property you
   can buy, like the bars and the casino. Its owner runs it as a light zoo-management game, in the
   genre of the zoo tycoon games but our own design and look, with no copied names, art or rules:
   - **The office.** A screen in the zoo office (the bar games' box) shows the grounds as a plan:

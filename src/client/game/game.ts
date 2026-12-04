@@ -91,8 +91,9 @@ import { arcadeScreen } from '../hud/arcadeScreen';
 import { stopCabinet } from '../arcade/screen';
 import { arcadeInput, setArcadeBoard, setArcadeOpen, setArcadePlay } from './arcadeState';
 import { zooOffice } from '../hud/zooOffice';
-import { setZoo } from './zooState';
+import { setZoo, standBoxes } from './zooState';
 import { setOwned } from './ownedState';
+import { setTackRoom } from './tackState';
 import { worksSteam } from '../render/worksSteam';
 import { FaceTalk } from './faceTalk';
 import { SeatPrompt } from './seats';
@@ -415,7 +416,7 @@ export class Game {
     this.input.enabled = false;
     this.input.release();
     const send = (op: 'buy' | 'ticket' | 'collect', n?: number) => this.conn.send({ t: 'zoo', op, g, ...(n === undefined ? {} : { n }) });
-    const sendPen = (op: 'animal' | 'habitat' | 'staff', p: number, s: string, n?: number) => this.conn.send({ t: 'zoo', op, g, p, s, ...(n === undefined ? {} : { n }) });
+    const sendPen = (op: 'animal' | 'habitat' | 'staff' | 'stand', p: number, s: string, n?: number) => this.conn.send({ t: 'zoo', op, g, p, s, ...(n === undefined ? {} : { n }) });
     this.tables.open({ screen: () => zooOffice(this.map.city, g, place.name, this.you!, send, sendPen), leave: () => {}, close: () => { this.input.enabled = true; } });
   }
 
@@ -598,13 +599,13 @@ export class Game {
         break;
       case 'doors': this.statics.doors.mirror(m.open); break;
       case 'placed': this.placed.set(m.list); this.statics.placed.set(solidBoxes(m.list)); break;
-      case 'zoo': setZoo(m.g, m.v); break;
+      case 'zoo': setZoo(m.g, m.v); this.statics.placed.set(standBoxes(this.map.city), 'zoo'); break;
       case 'owned': setOwned(m.list); break;
       case 'owners':
         this.owners = new Map(m.list.filter((o): o is [number, string] => o[1] !== null));
         this.storefronts.setOwners(this.owners);
         break;
-      case 'profile': this.profile = m.p; break;
+      case 'profile': this.profile = m.p; setTackRoom(m.p.tack, m.p.groom); break;
       case 'jukebox':
         setJukebox(m.table, { now: m.now, queue: m.queue });
         this.tables.refresh();

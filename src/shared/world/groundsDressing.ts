@@ -5,6 +5,7 @@
 // arithmetic: server and clients agree, so the benches are seats (world/seats.ts).
 import type { ServiceSpec } from '../packs/types';
 import type { Frame, Grounds } from './grounds';
+import { stallSlots } from './groundsStalls';
 
 type Exhibit = NonNullable<ServiceSpec['exhibits']>[number];
 interface Dims { L: number; D: number; mid: number; pv0: number; pv1: number; k0: number; yv0: number; entry: number; keep: number; margin: number }
@@ -32,11 +33,14 @@ export function dressGrounds(g: Grounds, f: Frame, d: Dims, pens: Span[]): void 
     piece('lamp', mid + s * 6.3, 4.2, -s, 0);
   }
 
-  // Down the promenade: lamps in the verges, alternating sides.
+  // Down the promenade: lamps in the verges, alternating sides; the stands' slots between them.
+  const lamps: { u: number; dv: number }[] = [];
   for (let u = margin + 6, k = 0; u < L - margin - 4; u += LAMP_EVERY / 2, k++) {
     if (Math.abs(u - mid) < 6) continue;
     piece('lamp', u, k % 2 ? pv0 + 1.4 : pv1 - 1.4, 0, k % 2 ? 1 : -1);
+    lamps.push({ u, dv: k % 2 ? 1 : -1 });
   }
+  g.stalls = stallSlots(f, d, pens, lamps);
 
   for (const p of pens) {
     const cu = (p.u0 + p.u1) / 2, dv = p.back ? -1 : 1, pub = p.back ? p.v0 : p.v1, rear = p.back ? p.v1 : p.v0;

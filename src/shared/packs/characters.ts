@@ -97,6 +97,10 @@ export interface CharacterProgress {
   gear?: SavedGear;
   /** Car insurance (server systems/insurance.ts): the insured cars, and open claims. */
   cover?: CarCover;
+  /** Spare horse tack, owned for good (shared/tack.ts Fitted: TACK id and colour), and whether
+   *  they've a grooming kit (server systems/tack.ts). */
+  tack?: { id: string; colour: number }[];
+  groom?: boolean;
   last?: CharacterLast;
 }
 
