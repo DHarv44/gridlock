@@ -692,7 +692,15 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
        client hud/phoneSellow.ts, scripts/sellow.ts). Homes and firms are bought and sold in the
        app. Door-bought properties, ranches and zoos still close at the property; the app routes
        you there. Saved listings are kept on the device.
-    2. Sellestimate and price history.
+       - The market doesn't open empty, as the coordinator asked. About 4% of homes stand empty and
+         listed in a new city. While listings are thin, families sell up slower and now and then
+         one moves out of town (RULES.homeVacancy and the rules after it).
+    2. Sellestimate and price history. **Done** (server game/sellestimate.ts).
+       - Each district has a market that drifts daily and a crime discount that fades. A new city
+         is given a made-up past.
+       - Estimate = price × factor + items put down + a business's days of takings.
+       - Home asking prices and sell-backs follow it. Building inspection shows it.
+       - The app charts the days kept from the district trends sent with the list.
     3. Pictures.
     4. Player listings and offers.
     5. Renting homes.

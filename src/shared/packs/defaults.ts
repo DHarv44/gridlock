@@ -73,6 +73,12 @@ export const DEFAULT_RULES = {
   homeListedHours: 12,
   homeSalePerHour: 0.06,
   homeSellBack: 0.9,
+  /** The share of homes on the market a city keeps: this many stand empty and listed when it's
+   *  made. While fewer are, families sell up slower (`homeSaleQuietPerHour` a listing an hour, not
+   *  `homeSalePerHour`), and every game hour this many households (on average) move out of town. */
+  homeVacancy: 0.04,
+  homeSaleQuietPerHour: 0.004,
+  homeMoveOutPerHour: 1,
   /** The most a household at each means (0 hard up .. 3 wealthy) pays for a home. */
   homeMeansCeiling: [45000, 110000, 260000] as number[],
   /** The phone's property app (server/game/sellow.ts, client hud/phoneSellow.ts): what it's
@@ -80,9 +86,15 @@ export const DEFAULT_RULES = {
    *  room count), how many businesses for sale it lists, nearest you first, and where its price
    *  filter splits ($). */
   listings: {
-    name: 'Listings',
+    name: 'Listings', estimateName: 'Estimate',
     kinds: { house: 'Houses', flat: 'Flats', business: 'Businesses', grounds: 'Ranches & zoos' } as Record<'house' | 'flat' | 'business' | 'grounds', string>,
     roomArea: 22, nearby: 40, bands: [50000, 150000, 500000] as number[],
+    /** Sellestimate (server game/sellestimate.ts): what a place is worth, listed or not. Its
+     *  price × its district's market (a daily drift, pulled back toward 1) × a crime discount
+     *  (each district's crime heat a day, kept this share overnight, this much off a heat point, no
+     *  lower than the floor) + what's been done to it (each thing put down in a home, up to a cap;
+     *  a business's days of takings). The app charts this many days of it. */
+    estimate: { drift: 0.012, revert: 0.08, crimeKeep: 0.85, crimePer: 0.0005, crimeFloor: 0.75, item: 1500, items: 30000, takingsDays: 10, days: 30 },
   },
   /** The census (server/game/census.ts): a block of flats has a home for every this many m² of its
    *  floor space (footprint times storeys), stairs and corridors included. */

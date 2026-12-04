@@ -17,6 +17,8 @@ export class World {
   /** Optional benchmark marker. Starts the next operation inside the current room phase. */
   traceStep?: (subject: string | number, operation: string) => void;
   services?: import('./serviceRoster').ServiceRoster;
+  /** What places are worth (sellestimate.ts): crimes count against their districts. */
+  estimates?: import('./sellestimate').Sellestimate;
   readonly registry: VehicleRegistry;
   readonly city: City;
   readonly map: CityMap;
