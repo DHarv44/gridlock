@@ -296,6 +296,20 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   - Homeless camps, slices 1–3: no code yet; the systems map is in side-session-notes/camps-systems-map.md.
   - Fishing boats and a fishing game: six slices planned further down.
   - Swiftbox stint easter egg (which residents worked for Swiftbox, and under what names).
+  - Swifty robots leftovers (slice 5 ordering shipped, changelog 313):
+    - Robot sounds: motor whirr, lid latch, wheel bumps, mixed quiet. Three CC0 Freesound
+      candidates were picked (264592 servomotor, 381854 suitcase latch, 570095 trolley wheels);
+      none are downloaded yet. A download needs the user's OK.
+    - Ordering from shops: only the phone app orders. Shop counters can't send a robot.
+    - Orders come to where you stand, not to your home's door. While you're in a vehicle the robot
+      waits beside you and never hands over.
+    - An order is lost without a refund if you leave the game before it arrives, or if the server
+      restarts (the order book is in memory; server/game/systems/roverOrders.ts).
+    - Errand robots sometimes start a little beyond the 60–110 m errand range (pedSpawn's radius;
+      server/game/systems/rovers.ts `ERRAND`).
+    - Pitched in docs/STORY.md, not built: awake robots swarming you, jamming your phone, Unit 404
+      putting a bounty on you, and the uprising during a depot blackout.
+    - Seen only headless: hostile awake robots attacking, and the fleeing attitude.
   - Blender dumpster model.
   - City stats checks: 6 buildings with no street front, and the dead end at 639,1499.
   - Tow, heavy-tow, tow-yard, semi-recovery and stolen-vehicle scripts, plus placing.ts.
