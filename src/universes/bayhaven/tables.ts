@@ -49,6 +49,7 @@ export const TABLES: TableSpec[] = [
   { id: 'arcade_shooter', name: 'Riptide', game: 'arcade', cabinet: 'shooter', stakes: [1, 100], prop: 'cabinet' },
   { id: 'arcade_racer', name: 'Mudline', game: 'arcade', cabinet: 'racer', stakes: [1, 100], prop: 'cabinet' },
   { id: 'arcade_route', name: 'Paper Route', game: 'arcade', cabinet: 'route', stakes: [1, 100], prop: 'cabinet' },
+  { id: 'arcade_moto', name: 'Holeshot', game: 'arcade', cabinet: 'moto', stakes: [1, 100], prop: 'cabinet' },
   { id: 'arcade_board', name: 'High scores', game: 'arcade', stakes: [0, 0], prop: 'scoreboard', prompt: 'Read the high scores', model: 'score_board' },
 ];
 
@@ -56,7 +57,7 @@ export const VENUES: VenueSpec[] = [
   // In the order of the Golden Anchor's tables (interiorPlans.ts): two blackjack tables.
   { at: { layout: 'casino' }, tables: ['slots', 'roulette', 'craps', 'blackjack', 'blackjack', 'holdem_25', 'holdem_100'] },
   { at: { layout: 'barroom' }, tables: ['pool', 'darts', 'shuffleboard', 'jukebox', 'keno'] },
-  { at: { layout: 'arcade' }, tables: ['arcade_bricks', 'arcade_chase', 'arcade_shooter', 'arcade_racer', 'arcade_route', 'arcade_board'] },
+  { at: { layout: 'arcade' }, tables: ['arcade_bricks', 'arcade_chase', 'arcade_shooter', 'arcade_racer', 'arcade_route', 'arcade_moto', 'arcade_board'] },
   { at: { backroom: true }, tables: ['backroom'] },
   { at: { home: true }, tables: ['garage_holdem', 'garage_draw'] },
 ];

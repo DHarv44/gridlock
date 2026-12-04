@@ -3,6 +3,7 @@
 // each listed in its folder's index.
 import { BRICKS } from './bricks';
 import { CHASE } from './chase';
+import { MOTO } from './moto';
 import { RACER } from './racer';
 import { ROUTE } from './route';
 import { SHOOTER } from './shooter';
@@ -14,6 +15,7 @@ export const ARCADE_GAMES: Record<string, ArcadeGame> = {
   [SHOOTER.id]: SHOOTER as ArcadeGame,
   [RACER.id]: RACER as ArcadeGame,
   [ROUTE.id]: ROUTE as ArcadeGame,
+  [MOTO.id]: MOTO as ArcadeGame,
 };
 
 export const arcadeGame = (id: string | undefined): ArcadeGame | undefined => (id ? ARCADE_GAMES[id] : undefined);
