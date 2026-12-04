@@ -301,6 +301,22 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   - Tow, heavy-tow, tow-yard, semi-recovery and stolen-vehicle scripts, plus placing.ts.
   - Whichever front-menu once-over or organic-population work sign-awnings doesn't finish.
   - Bug: characterStore.saveProgress never saves `tack`/`groom` to the browser.
+  - Horse country leftovers (horse trailers shipped, changelog 309):
+    - Horses aren't drawn inside a trailer: they're kept in the registry while boxed
+      (server/game/systems/horseboxes.ts), and the client draws an empty box.
+    - AI drivers never load horses: ranch hands don't trailer stock, and `horse_rig` traffic runs empty.
+    - Trailers are sold only on the back of a dually (Prestige Motors `horse_rig` / `goose_rig`), not
+      on their own. None stand parked at the ranches, because the yard pad is where bought horses
+      are delivered (shared/world/ranch.ts).
+    - Only your own registered horse can be loaded, so a stolen horse can't be trailered to the glue works.
+    - A trailer only jack-knifes while reversing (server/game/systems/trailers.ts). A crash at speed
+      doesn't fold it.
+    - If a trailer is destroyed with horses in it, they reappear where they were loaded, unhurt.
+    - In-game, only seen spawned by cheat: horse_rig AI traffic, the gooseneck's turning, and
+      unloading on the client.
+    - The ranch's Blender art borrows the zoo's `zoo_brick` and `zoo_hay` materials
+      (art/ranch_buildings.py, art/ranch_pieces.py). Recoloring the zoo would recolor the ranch.
+    - The walk-in barn (described under horse country below).
 
 - **NEXT FREE SESSION: walk up and talk to anyone** (asked 2026-12-04; replaces click-to-inspect,
   which only works top-down with a mouse). The user's design: walk up to a person and press the
@@ -363,7 +379,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   Nouns (ranches, the glue works, horse breeds, the dually, trailers, prices) in Bayhaven's pack;
   the verbs (towing, loading animals, selling stock) in the engine.
   Built so far: ranches with staff, ownership and a vet; the glue works and its pasture; tack and
-  Cobb's Feed & Tack (changelogs 256, 277, 288). Still to do:
+  Cobb's Feed & Tack (changelogs 256, 277, 288); the dually (298); horse trailers that hitch, swing,
+  jack-knife backing up and carry your horses (309). Still to do (see the wind-down list above):
   - **Walk-in barn (interiors work).** The ranch barn is a solid Blender model on a grounds lot.
     Interiors (world/interiors.ts) lay out a lot's street building, so a barn you walk into needs
     the interior system to take a building that stands inside grounds: stalls with horses in them,

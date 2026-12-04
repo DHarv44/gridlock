@@ -49,7 +49,7 @@ export function layoutRanch(lot: Lot, spec: ServiceSpec, place: number, obstacle
   const prop = (id: string, u: number, v: number, du: number, dv: number, s?: number) => g.props.push({ id, ...f.pt(u, v), angle: f.ang(du, dv), ...(s ? { s } : {}) });
   const seg = (u0: number, v0: number, u1: number, v1: number, kind: Run, du: number, dv: number) => {
     const h = SPEC[kind].t / 2;
-    obstacles.push({ rect: f.at(Math.min(u0, u1) - h, Math.max(u0, u1) + h, Math.min(v0, v1) - h, Math.max(v0, v1) + h), h: SPEC[kind].h, color: '#6b5a45', kind: 'zoo' });
+    obstacles.push({ rect: f.at(Math.min(u0, u1) - h, Math.max(u0, u1) + h, Math.min(v0, v1) - h, Math.max(v0, v1) + h), h: SPEC[kind].h, color: '#6b5a45', kind: 'ranch' });
     g.barriers.push({ a: f.pt(u0, v0), b: f.pt(u1, v1), kind, face: f.ang(du, dv) });
   };
   /** A straight fence from (u0, v0) to (u1, v1), its outside toward (du, dv), open at each gap
@@ -65,7 +65,7 @@ export function layoutRanch(lot: Lot, spec: ServiceSpec, place: number, obstacle
     }
     cut(t, len);
   };
-  const building = (cu: number, cv: number, [w, d]: number[], h: number) => obstacles.push({ rect: f.at(cu - w / 2, cu + w / 2, cv - d / 2, cv + d / 2), h, color: '#8a4a3a', kind: 'zoo' });
+  const building = (cu: number, cv: number, [w, d]: number[], h: number) => obstacles.push({ rect: f.at(cu - w / 2, cu + w / 2, cv - d / 2, cv + d / 2), h, color: '#8a4a3a', kind: 'ranch' });
 
   // Round the outside: white boards along the road, open for the drive; post-and-rail elsewhere.
   run(0, e, L, e, 'board', 0, -1, [[DRIVE, 6]]);
