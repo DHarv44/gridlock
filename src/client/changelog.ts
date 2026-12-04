@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 162, date: '2026-12-04', title: 'Look out through the glass', items: [
+    'From the driver\'s seat you look out through tinted windows, framed by the pillars, with the roof lining over your head.',
+    'Turn your head and the side windows show the street, your mirror and your bonnet. From outside, other cars\' glass stays dark.',
+  ] },
   { id: 161, date: '2026-12-04', title: 'Buildings stay standing as you walk up', items: [
     'In first person and the chase view, a shop or bar no longer vanishes down to its floor plan as you walk up to the door. The building stays standing until you step inside.',
   ] },
