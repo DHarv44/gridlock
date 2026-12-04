@@ -6,7 +6,7 @@ import { DARTS_MODES, DARTS_RULES } from '../../shared/games/dartsGame';
 import { type DartsFormat, LEGS_TO, ONE_LEG, SETS_TO } from '../../shared/games/dartsMatch';
 import { DARTS_OPTS, type DartsMode, type DartsOpt, OPT_NAME } from '../../shared/games/dartsTypes';
 import type { YouState } from '../../shared/protocol';
-import type { TableSpot } from '../../shared/world/tables';
+import { type TableSpot, tableTitle } from '../../shared/world/tables';
 import { cashLine, type ScreenIn, type TableScreen, type TGroup } from './cardTable';
 import { DARTS_FELT, dartsIdle, dartsSync, dartsUi, myThrow, throwDart } from './dartsCanvas';
 import { poolUi } from './poolCanvas';
@@ -38,7 +38,7 @@ export function dartsJoin(spot: TableSpot, you: YouState, send: TableSend, lo: n
   }
   groups.push({ name: 'Stake each', btns: [], size: true, slider: { min: lo, max: top, step: lo, value: poolUi.stake, label: (v) => $(v), set: (v) => { poolUi.stake = v; } } });
   return {
-    title: spot.name, sub: `${$(lo)} to ${$(top)} a game`, money: cashLine(you), cash: you.cash, log: [],
+    title: tableTitle(spot), sub: `${$(lo)} to ${$(top)} a game`, money: cashLine(you), cash: you.cash, log: [],
     felt: DARTS_FELT, groups,
     primary: {
       text: 'Step up to the oche', price: $(poolUi.stake), off: you.cash + you.bank < lo, key: 'Enter',

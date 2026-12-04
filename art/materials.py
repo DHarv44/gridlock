@@ -75,6 +75,8 @@ PALETTE = {
     "neon_magenta": ((0.95, 0.18, 0.62), 0.00, 0.30, "neon"),
     "neon_cyan":    ((0.20, 0.82, 0.95), 0.00, 0.30, "neon"),
     "jb_screen":    ((0.05, 0.06, 0.08), 0.10, 0.15, "jb_screen"),
+    # the keno screen (bar.py): the client draws the bar's live draw on it
+    "keno_screen":  ((0.03, 0.10, 0.27), 0.10, 0.15, "keno_screen"),
     "speaker_cloth": ((0.06, 0.055, 0.05), 0.00, 0.95, "fixed"),
     "smoked_glass": ((0.08, 0.07, 0.06), 0.10, 0.06, "fixed"),
     # weapons (names match the client's looks in render/weaponMesh.ts)

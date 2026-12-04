@@ -35,6 +35,11 @@ export interface TableSpot {
 
 export const POKER = new Set<GameKind>(['holdem', 'draw', 'stud']);
 
+/** A table's screen title: its game ("Pool", "Blackjack"), not where it is. */
+export const tableTitle = (spot: TableSpot): string => TABLES[spot.spec].name;
+/** What walking up to it offers: the pack's own words ("Pick a song"), else "Play <game>". */
+export const tablePrompt = (spot: TableSpot): string => TABLES[spot.spec].prompt ?? `Play ${TABLES[spot.spec].name}`;
+
 /** A place to play cards, for the maps: one per walk-in place's house tables (a saloon, a casino's
  *  floor), gang back room or friend's yard, with the games played there. `pinned`: the place has
  *  its own map pin already (a casino's service icon, a saloon's property icon) that lists them. */
@@ -137,7 +142,7 @@ export function placeTables(city: City, districtAt: (x: number, y: number) => nu
   const rng = new Rng(city.seed ^ 0x7ab1e5);
   const add = (spec: number, name: string, rect: Rect, from: { x: number; y: number }, host: TableSpot['host'], extra: Partial<TableSpot>, mid = from) => {
     const s = TABLES[spec];
-    const alone = s.prop === 'slots' || s.prop === 'jukebox';
+    const alone = s.prop === 'slots' || s.prop === 'jukebox' || s.prop === 'keno';
     const others = alone ? 0 : isPoker(spec) ? (s.players ?? 4) : 1;
     const { at, seats } = s.prop === 'dartboard' ? oche(rect, from) : s.prop === 'shuffleboard' ? shuffleEnd(rect, from, mid) : seatsAround(rect, from, others);
     city.tables.push({ id: city.tables.length, spec, name, at, seats: alone ? [] : seats, rect, host, ...extra });
@@ -163,7 +168,7 @@ export function placeTables(city: City, districtAt: (x: number, y: number) => nu
           const spec = list[n % list.length];
           // You play a machine or a dartboard from the floor (facing into the room), a table from the side toward the door.
           const mid = { x: (it.room.x0 + it.room.x1) / 2, y: (it.room.y0 + it.room.y1) / 2 };
-          const from = p.kind === 'slots' || p.kind === 'dartboard' || p.kind === 'jukebox' ? mid : it.place;
+          const from = p.kind === 'slots' || p.kind === 'dartboard' || p.kind === 'jukebox' || p.kind === 'keno' ? mid : it.place;
           add(spec, `${TABLES[spec].name} at ${it.place.name.split(',')[0]}`, p.rect, from, 'house', { interior: k, prop: p }, mid);
         }
       });

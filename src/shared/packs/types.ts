@@ -465,6 +465,8 @@ export interface TableSpec {
   prop?: 'table' | 'slots' | 'pool' | 'dartboard' | 'shuffleboard' | 'jukebox' | 'keno';
   /** Keno: how often it draws, the pay table, the bets and runs of draws on offer (games/keno.ts). */
   keno?: KenoSpec;
+  /** What walking up to it offers, when it isn't "Play <name>" (a jukebox: "Pick a song"). */
+  prompt?: string;
   /** Pool, darts and shuffleboard: the regulars you can play when nobody else is there (their names; how good
    *  they are is `skill`). */
   rivals?: string[];

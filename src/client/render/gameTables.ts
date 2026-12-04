@@ -11,15 +11,17 @@ import type { City } from '../../shared/world/cityTypes';
 import type { TableSpot } from '../../shared/world/tables';
 import { feltTexture, reelTexture, signTexture } from './feltPrint';
 import { jukeboxTexture } from './jukeboxFace';
+import { kenoTexture } from './kenoFace';
 import { furnitureModel, type Model, type ModelPart } from './models';
 
 const DEFAULT: Record<GameKind, string> = {
   holdem: 'card_table', draw: 'card_table', stud: 'card_table', blackjack: 'blackjack', twentyone: 'blackjack_wood',
   roulette: 'roulette', craps: 'craps', hazard: 'dice_table', faro: 'faro', slots: 'slots',
-  pool: 'pool_table', darts: 'dartboard', shuffleboard: 'shuffleboard', jukebox: 'jukebox',
+  pool: 'pool_table', darts: 'dartboard', shuffleboard: 'shuffleboard', jukebox: 'jukebox', keno: 'keno',
 };
-/** Models kept at their own size, their front toward you (a slot machine, a dartboard on its wall, a jukebox). */
-const UPRIGHT = new Set(['slots', 'dartboard', 'jukebox']);
+/** Models kept at their own size, their front toward you (a slot machine, a dartboard on its wall, a
+ *  jukebox, a keno screen on its wall). */
+const UPRIGHT = new Set(['slots', 'dartboard', 'jukebox', 'keno']);
 /** Games played sitting down (chairs for you and the others; at blackjack, for you). */
 const SEATED = new Set<GameKind>(['holdem', 'draw', 'stud', 'blackjack', 'twentyone', 'faro']);
 const METAL: Record<string, [number, number]> = { chrome: [1, 0.12], brass: [0.9, 0.3], stainless: [0.85, 0.3], steel: [0.8, 0.4], glass: [0.1, 0.05] };
@@ -118,6 +120,13 @@ export class GameTables {
       frontUv(part.geometry, fb);
       const map = jukeboxTexture(this.city.tables[k].id);
       return new THREE.MeshStandardMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.8, roughness: 0.2 });
+    }
+    // A keno screen's monitor: the bar's draw, live.
+    if (part.role === 'keno_screen') {
+      const fb = new THREE.Box3().setFromBufferAttribute(part.geometry.getAttribute('position') as THREE.BufferAttribute);
+      frontUv(part.geometry, fb);
+      const map = kenoTexture(this.city.tables[k].id);
+      return new THREE.MeshStandardMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.9, roughness: 0.2 });
     }
     if (part.role === 'neon') {
       const key = `neon:${part.material}`;

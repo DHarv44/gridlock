@@ -5,7 +5,7 @@
 // (systems/cardTables.ts) runs the game; these only show it and send your moves.
 import { FRIENDS, TABLES } from '../../shared/packs';
 import type { TableView, YouState } from '../../shared/protocol';
-import type { TableSpot } from '../../shared/world/tables';
+import { type TableSpot, tableTitle } from '../../shared/world/tables';
 import { barJoin, barScreen, barStakes, isBarGame } from './barTables';
 import { crapsScreen } from './crapsTable';
 import { bjScreen, diceScreen, faroScreen, slotsScreen } from './houseTables';
@@ -81,7 +81,7 @@ export function joinScreen(spot: TableSpot, you: YouState, met: (key: string) =>
   const stakes = stakesOf(spot);
   const friend = spot.friend ? FRIENDS.find((f) => f.id === spot.friend) : undefined;
   const note = spot.host === 'gang' ? 'A private game. Invite only.' : friend ? `${friend.name}'s game, when it's on.` : spec.prop === 'slots' ? 'One-armed bandit' : spec.players ? `${spec.players} players at the table` : 'The dealer\'s waiting';
-  const base = { title: spot.name, sub: stakes, money: cashLine(you), felt: joinFelt(spot, stakes, note), log: [], cash: you.cash };
+  const base = { title: tableTitle(spot), sub: stakes, money: cashLine(you), felt: joinFelt(spot, stakes, note), log: [], cash: you.cash };
   if (friend && !met(`friend:${friend.id}`)) {
     return { ...base, groups: [], primary: { text: `Say hello to ${friend.name}`, act: () => send({ op: 'meet', table: spot.id }) } };
   }
@@ -102,7 +102,7 @@ export function joinScreen(spot: TableSpot, you: YouState, met: (key: string) =>
 
 /** At the table. */
 export function tableScreen(spot: TableSpot, v: TableView, you: YouState, send: TableSend, a: Act): TableScreen {
-  const base = { title: spot.name, sub: stakesOf(spot), you, send, a, spot, v };
+  const base = { title: tableTitle(spot), sub: stakesOf(spot), you, send, a, spot, v };
   if (v.bar) return barScreen(base);
   if (v.poker) return pokerScreen(base);
   if (v.roulette) return rouletteScreen(base);

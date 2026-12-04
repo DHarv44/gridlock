@@ -5,6 +5,7 @@ import { type GearView, Mode, type Profile, type YouState } from '../../shared/p
 import { VERBS, verbOf } from '../../shared/verbs';
 import { dealsIn } from '../hud/itemRows';
 import { atmsOf } from '../../shared/world/atms';
+import { tablePrompt } from '../../shared/world/tables';
 import type { City, Place } from '../../shared/world/cityTypes';
 import type { Pane } from '../hud/pane';
 import { type Buy, propertyContent, serviceContent } from '../hud/places';
@@ -35,7 +36,7 @@ export class Interact {
       [i.lift, ...i.floors.map((f) => f.lift)].forEach((s, f) =>
         this.lifts.push({ id: k, lot: f, verb: 'lift', spec: i.floors.length, x: s.x, y: s.y, name }));
     });
-    this.tables = city.tables.map((t) => ({ id: t.id, lot: -1, verb: 'table', spec: t.spec, x: t.at.x, y: t.at.y, name: t.name }));
+    this.tables = city.tables.map((t) => ({ id: t.id, lot: -1, verb: 'table', spec: t.spec, x: t.at.x, y: t.at.y, name: tablePrompt(t) }));
   }
 
   private lifts: Place[] = [];

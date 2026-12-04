@@ -2,7 +2,7 @@
 // darts): before you step up, the stake; sat on your own, a regular or wait for a challenger; your
 // throw's all mouse on the board; won or lost, again or leave.
 import type { YouState } from '../../shared/protocol';
-import type { TableSpot } from '../../shared/world/tables';
+import { type TableSpot, tableTitle } from '../../shared/world/tables';
 import { cashLine, type ScreenIn, type TableScreen } from './cardTable';
 import { poolUi } from './poolCanvas';
 import { myThrow, replaying, SHUFFLE_FELT, shuffleIdle, shuffleSync, shuffleUi } from './shuffleCanvas';
@@ -11,7 +11,7 @@ import { money as $, type TableSend } from './tableFelt';
 export function shuffleJoin(spot: TableSpot, you: YouState, send: TableSend, lo: number, top: number): TableScreen {
   shuffleIdle();
   return {
-    title: spot.name, sub: `${$(lo)} to ${$(top)} a game · first to 15`, money: cashLine(you), cash: you.cash, log: [],
+    title: tableTitle(spot), sub: `${$(lo)} to ${$(top)} a game · first to 15`, money: cashLine(you), cash: you.cash, log: [],
     felt: SHUFFLE_FELT,
     groups: [{ name: 'Stake a side', btns: [], size: true, slider: { min: lo, max: top, step: lo, value: poolUi.stake, label: (v) => $(v), set: (v) => { poolUi.stake = v; } } }],
     primary: { text: 'Grab the weights', price: $(poolUi.stake), off: you.cash + you.bank < lo, act: () => send({ op: 'sit', table: spot.id, n: poolUi.stake }), key: 'Enter' },

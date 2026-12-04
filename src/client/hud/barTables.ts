@@ -7,7 +7,7 @@
 import { POOL_KINDS, POOL_RULES } from '../../shared/games/poolGames';
 import { TABLES } from '../../shared/packs';
 import type { YouState } from '../../shared/protocol';
-import type { TableSpot } from '../../shared/world/tables';
+import { type TableSpot, tableTitle } from '../../shared/world/tables';
 import { cashLine, type ScreenIn, type TableScreen, type TGroup } from './cardTable';
 import { dartsBar, dartsJoin } from './dartsTable';
 import { myShot, myTurn, POOL_FELT, poolIdle, poolSync, poolUi, replaying, shoot } from './poolCanvas';
@@ -30,7 +30,7 @@ export function barJoin(spot: TableSpot, you: YouState, send: TableSend): TableS
     { name: 'Stake a side', btns: [], size: true, slider: { min: lo, max: top, step: lo, value: poolUi.stake, label: (v) => $(v), set: (v) => { poolUi.stake = v; } } },
   ];
   return {
-    title: spot.name, sub: barStakes(spot), money: cashLine(you), cash: you.cash, log: [],
+    title: tableTitle(spot), sub: barStakes(spot), money: cashLine(you), cash: you.cash, log: [],
     felt: POOL_FELT,
     groups,
     primary: { text: 'Rack \'em', price: $(poolUi.stake), off: can < lo, act: () => send({ op: 'sit', table: spot.id, n: poolUi.stake, s: poolUi.game }), key: 'Enter' },

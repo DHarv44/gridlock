@@ -6,7 +6,7 @@
 import { KENO_MAX_SPOTS, kenoQuickPick } from '../../shared/games/keno';
 import { TABLES } from '../../shared/packs';
 import type { YouState } from '../../shared/protocol';
-import type { TableSpot } from '../../shared/world/tables';
+import { type TableSpot, tableTitle } from '../../shared/world/tables';
 import { ballsOut, kenoOf, type KenoState } from '../game/kenoState';
 import { cashLine, type TableScreen } from './cardTable';
 import { esc, money as $, type Act, type TableSend } from './tableFelt';
@@ -31,7 +31,7 @@ export function kenoScreen(spot: TableSpot, you: YouState, send: TableSend, a: A
   };
   const cost = ui.bet * ui.draws;
   const base = {
-    title: spot.name, sub: `${$(k.bets[0])} to ${$(k.bets[k.bets.length - 1])} a draw · a draw every ${k.every} seconds`,
+    title: tableTitle(spot), sub: `${$(k.bets[0])} to ${$(k.bets[k.bets.length - 1])} a draw · a draw every ${k.every} seconds`,
     money: cashLine(you), cash: you.cash, log: [], leaveText: 'Step away', felt: felt(s, spots, ticket ? null : toggle, k.pays, ticket?.bet ?? ui.bet, a),
   };
   return {

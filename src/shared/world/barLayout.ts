@@ -2,9 +2,9 @@
 // bottles behind it and stools along its front, booths down the left wall, the pool tables in the
 // middle of the floor with room round them for a cue, the dartboard on the back wall in the left
 // corner with its lane clear in front of it, a shuffleboard table along the left wall behind the
-// booths, the jukebox against the front wall beside the door. A back room behind the bar when the
-// room's deep enough, its door off the staff aisle. The pool tables, the board, the shuffleboard and
-// the jukebox become table spots (world/tables.ts).
+// booths, the jukebox against the front wall beside the door and the keno monitor up on it. A back
+// room behind the bar when the room's deep enough, its door off the staff aisle. The pool tables, the
+// board, the shuffleboard, the jukebox and the keno screen become table spots (world/tables.ts).
 import type { PropKind, Spot } from './interiors';
 import { ROOF_STAIR } from './roofStairs';
 
@@ -29,6 +29,8 @@ const LANE = 3.3, LANE_W = 1.8;
 const SHUFFLE_L = 3.66, SHUFFLE_W = 0.76, SHUFFLE_END = 1.2;
 /** The jukebox's cabinet (art/bar.py jukebox), with a hand's room behind it. */
 const JB_W = 0.92, JB_D = 0.62;
+/** The keno monitor and the ticket ledge under it (art/bar.py keno). */
+const KENO_W = 1.0, KENO_D = 0.25;
 
 export function barRoom(c: BarRoomCtx): { counter: Spot; clerk: Spot; desk?: Spot } {
   const { ia0, ia1, iD, T, Dr, prop } = c;
@@ -62,9 +64,15 @@ export function barRoom(c: BarRoomCtx): { counter: Spot; clerk: Spot; desk?: Spo
   else if (wide && c.doorA - c.gap / 2 - ia0 >= LANE_W + 0.2 && face - T >= LANE + 2) { prop('dartboard', ia0 + 0.6, ia0 + 1.2, T, T + 0.2, 2.0); lane = 'front'; }
   // The jukebox: against the front wall beside the door, on the bar's side (else the other side,
   // when the dartboard hasn't taken it), its front to the room.
-  const jbR = c.doorA + c.gap / 2 + 0.5;
-  if (jbR + JB_W <= ia1 - 0.3) prop('jukebox', jbR, jbR + JB_W, T, T + JB_D, 1.74);
-  else if (lane !== 'front' && c.doorA - c.gap / 2 - 0.5 - JB_W >= ia0 + 0.3) prop('jukebox', c.doorA - c.gap / 2 - 0.5 - JB_W, c.doorA - c.gap / 2 - 0.5, T, T + JB_D, 1.74);
+  const jbR = c.doorA + c.gap / 2 + 0.5, jbL = c.doorA - c.gap / 2 - 0.5;
+  let rightFrom = jbR, leftFree = lane !== 'front';
+  if (jbR + JB_W <= ia1 - 0.3) { prop('jukebox', jbR, jbR + JB_W, T, T + JB_D, 1.74); rightFrom = jbR + JB_W + 0.4; }
+  else if (leftFree && jbL - JB_W >= ia0 + 0.3) { prop('jukebox', jbL - JB_W, jbL, T, T + JB_D, 1.74); leftFree = false; }
+  // The keno monitor: up on the front wall over its ticket ledge, the door's free side (else past
+  // the jukebox), where the whole bar can see the draw.
+  const kL = c.doorA - c.gap / 2 - 0.4;
+  if (leftFree && kL - KENO_W >= ia0 + 0.3) prop('keno', kL - KENO_W, kL, T, T + KENO_D, 2.3);
+  else if (rightFrom + KENO_W <= ia1 - 0.3) prop('keno', rightFrom, rightFrom + KENO_W, T, T + KENO_D, 2.3);
   // Down the left wall, clear of the lane and the stairs: the shuffleboard at the back, thrown from
   // its front end toward the back wall (where there's the length for it), booths in front of it.
   const bFrom = lane === 'front' ? T + LANE + 0.2 : 1.8;

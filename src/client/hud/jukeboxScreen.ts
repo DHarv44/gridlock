@@ -8,7 +8,7 @@
 import { TABLES } from '../../shared/packs';
 import type { JukeboxSong } from '../../shared/jukebox';
 import type { YouState } from '../../shared/protocol';
-import type { TableSpot } from '../../shared/world/tables';
+import { type TableSpot, tableTitle } from '../../shared/world/tables';
 import { jukeboxOf } from '../game/jukeboxState';
 import { cashLine, type TableScreen } from './cardTable';
 import { catalog, clock } from './jukebox/catalog';
@@ -37,7 +37,7 @@ export function jukeboxScreen(spot: TableSpot, you: YouState, me: string, owner:
   const [each, next] = TABLES[spot.spec].stakes;
   const box = jukeboxOf(spot.id);
   const c = catalog();
-  const base = { title: spot.name, sub: `${$(each)} a song · ${$(next)} to play it next`, money: cashLine(you), cash: you.cash, log: [], groups: [], leaveText: 'Step away' };
+  const base = { title: tableTitle(spot), sub: `${$(each)} a song · ${$(next)} to play it next`, money: cashLine(you), cash: you.cash, log: [], groups: [], leaveText: 'Step away' };
   if (!c) return { ...base, felt: '<div class="jb"><div class="jb-screen"><div class="jb-boot"><span class="jb-logo">Jukebox</span></div></div></div>' };
 
   const toggle = (s: JukeboxSong) => () => {

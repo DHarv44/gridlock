@@ -215,4 +215,36 @@ def jukebox(col):
     return out
 
 
-MODELS = {"pool_table": pool_table, "dartboard": dartboard, "shuffleboard": shuffleboard, "jukebox": jukebox}
+def keno(col):
+    """A bar's keno screen, its front toward -Y and its back on the wall at +Y: a 43-inch monitor on a
+    wall bracket, its glass the draw board (`keno_screen`: the client draws the live draw on it), and
+    under it the ticket ledge every keno bar has: a wooden shelf on two brackets holding a rack of
+    blank ticket slips and a cup of crayons. 1.0 m wide, 0.25 deep, its screen's middle 1.95 m up."""
+    W, H, ZC = 0.98, 0.58, 1.95
+    y0, y1 = -0.125, 0.125
+    out = []
+    # The bracket on the wall, and the monitor standing off it.
+    out.append(kit.box("wall_plate", -0.2, 0.2, y1 - 0.012, y1, ZC - 0.16, ZC + 0.16, col, M.get("steel")))
+    for x in (-0.12, 0.12):
+        out.append(kit.box("arm", x - 0.015, x + 0.015, 0.06, y1 - 0.012, ZC - 0.12, ZC + 0.12, col, M.get("steel")))
+    out.append(kit.box("monitor", -W / 2, W / 2, 0.012, 0.06, ZC - H / 2, ZC + H / 2, col, M.get("lacquer"), bev=0.01))
+    out.append(kit.box("screen", -W / 2 + 0.018, W / 2 - 0.018, 0.006, 0.0125, ZC - H / 2 + 0.022, ZC + H / 2 - 0.018, col, M.get("keno_screen")))
+    out.append(kit.box("logo", -0.03, 0.03, 0.004, 0.012, ZC - H / 2 + 0.006, ZC - H / 2 + 0.014, col, M.get("chrome")))
+    # The ticket ledge: a shelf on two brackets, the slips in a rack, the crayons in a cup.
+    LZ = 1.12
+    out.append(kit.box("ledge", -0.36, 0.36, y0, y1 - 0.01, LZ, LZ + 0.03, col, M.get("wood_dark"), bev=0.006))
+    for x in (-0.28, 0.28):
+        out.append(kit.prism("ledge_bracket", [(y1 - 0.01, LZ), (y0 + 0.05, LZ), (y1 - 0.01, LZ - 0.16)], x - 0.01, x + 0.01, col, M.get("steel")))
+        kit.place(out[-1], (0, 0, 0), (0, 0, math.pi / 2))
+    out.append(kit.box("slip_rack", -0.3, -0.06, -0.06, 0.08, LZ + 0.03, LZ + 0.1, col, M.get("smoked_glass"), bev=0.003))
+    for k in range(4):
+        x = -0.28 + k * 0.06
+        out.append(kit.box("slips", x, x + 0.045, -0.05, 0.07, LZ + 0.035, LZ + 0.13, col, M.get("canvas_white")))
+    out.append(kit.lathe("crayon_cup", [(LZ + 0.03, 0.035), (LZ + 0.12, 0.038)], col, M.get("chrome"), n=16, axis='Z', at=(0.18, 0.0, 0)))
+    for k, mat in enumerate(("red", "green", "army_blue", "lacquer", "red")):
+        a = k * 2 * math.pi / 5
+        out.append(kit.tube("crayon", [(0.18 + 0.018 * math.cos(a), 0.018 * math.sin(a), LZ + 0.05), (0.18 + 0.026 * math.cos(a), 0.026 * math.sin(a), LZ + 0.18)], 0.005, col, M.get(mat), n=6))
+    return out
+
+
+MODELS = {"pool_table": pool_table, "dartboard": dartboard, "shuffleboard": shuffleboard, "jukebox": jukebox, "keno": keno}

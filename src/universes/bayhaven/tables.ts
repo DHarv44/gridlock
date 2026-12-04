@@ -23,7 +23,7 @@ export const TABLES: TableSpec[] = [
   { id: 'shuffleboard', name: 'Shuffleboard', game: 'shuffleboard', stakes: [10, 500], prop: 'shuffleboard', skill: 0.55,
     rivals: ['Hank', 'Dottie', 'Big Ed', 'Lorraine', 'Skip', 'Gus', 'Peg'] },
   // The bars' jukebox: a dollar a song, three to jump the queue.
-  { id: 'jukebox', name: 'Jukebox', game: 'jukebox', stakes: [1, 3], prop: 'jukebox' },
+  { id: 'jukebox', name: 'Jukebox', game: 'jukebox', stakes: [1, 3], prop: 'jukebox', prompt: 'Pick a song' },
   // The bars' keno screen: a draw a minute, a dollar to twenty a draw, one to ten spots. What a
   // dollar pays, by spots marked (the row) and caught (along it): a lottery's bar keno table.
   { id: 'keno', name: 'Keno', game: 'keno', stakes: [1, 20], prop: 'keno', keno: {
