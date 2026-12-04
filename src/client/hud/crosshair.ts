@@ -1,5 +1,6 @@
-// The crosshair: on keyboard and mouse it's the game's pointer, faint, and strong while Aim is held
-// (you face toward it then). It marks a spot on the ground: zooming in to aim pushes that spot
+// The crosshair: only while you aim (Aim held, or the right stick pointing) and for a moment after
+// you shoot, then it fades away; strong while aiming. On keyboard and mouse it's where the mouse is
+// (you face toward it while aiming). It marks a spot on the ground: zooming in to aim pushes that spot
 // outward on screen, so the crosshair moves out with it (it stays on what you were pointing at),
 // and the zoom stops where that spot would leave the screen (`zoomFloor`). Hidden while a menu has
 // the mouse or the controller is in use. Also keeps where your character is on screen for the
@@ -9,6 +10,8 @@ import type { Input } from '../game/input';
 
 /** The crosshair (and the spot it marks) stays this far (px) inside the screen's edges. */
 const EDGE = 24;
+/** How long (ms) it stays up after your last shot. */
+const AFTER_FIRE_MS = 2500;
 
 /** The least aim zoom (camera height share) that keeps the spot under the mouse on screen: with the
  *  mouse at distance d from you and room m to the edge that way, zooming by z puts it d / z out. */
@@ -30,6 +33,7 @@ export class Crosshair {
   private shown = false;
   private aiming = false;
   private blocked = false;
+  private firedAt = -Infinity;
 
   constructor(parent: HTMLElement) {
     this.el.className = 'crosshair';
@@ -46,7 +50,7 @@ export class Crosshair {
       input.anchorX = (this.v.x * 0.5 + 0.5) * window.innerWidth;
       input.anchorY = (-this.v.y * 0.5 + 0.5) * window.innerHeight;
     }
-    const show = !!at && input.enabled && (input.mouseActive || input.scoped);
+    const show = !!at && input.enabled && this.wanted(input);
     // Riding with the mouse behind you: a shot can't be taken there.
     if (!this.state(show, input.scoped, input.fireBlocked)) return;
     const p = input.crosshair();
@@ -62,7 +66,7 @@ export class Crosshair {
   /** First person and the chase view: the crosshair marks `p`, a spot out the way you're facing at
    *  chest height (where a shot goes), faint, and strong while Aim is held. */
   ahead(camera: THREE.Camera, p: { x: number; h: number; y: number } | null, input: Input): void {
-    let show = !!p && input.enabled;
+    let show = !!p && input.enabled && this.wanted(input);
     if (p) {
       this.v.set(p.x, p.h, p.y).project(camera);
       show &&= this.v.z < 1 && Math.abs(this.v.x) < 1 && Math.abs(this.v.y) < 1;
@@ -71,6 +75,13 @@ export class Crosshair {
     if (this.label.textContent) this.label.textContent = '';
     const x = (this.v.x * 0.5 + 0.5) * window.innerWidth, y = (-this.v.y * 0.5 + 0.5) * window.innerHeight;
     this.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+  }
+
+  /** Up while you aim (Aim held, the right stick pointing), and for a while after a shot. */
+  private wanted(input: Input): boolean {
+    const now = performance.now();
+    if (input.held('fire')) this.firedAt = now;
+    return input.scoped || input.aimingNow || now - this.firedAt < AFTER_FIRE_MS;
   }
 
   /** Shown, strong (aiming), red (blocked); whether it's shown. */

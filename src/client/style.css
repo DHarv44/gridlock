@@ -183,9 +183,10 @@ button:disabled { opacity: 0.4; cursor: default; }
 /* Phone conversations (hud/talk.ts): comic speech bubbles beside your character, whose head is at
    the root's origin. The caller's bubble sits up and to the right with a lightning tail (a voice
    down a phone line); yours up and to the left with a plain tail. Lettered in bold capitals. */
-/* The crosshair at the mouse (hud/crosshair.ts): faint, strong while Aim is held. */
-.crosshair { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 5; opacity: 0; transition: opacity 0.12s; }
-.crosshair.on { opacity: 0.55; }
+/* The crosshair (hud/crosshair.ts): up while you aim and just after a shot, strong while aiming;
+   in at once, slowly away. */
+.crosshair { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 5; opacity: 0; transition: opacity 0.5s; }
+.crosshair.on { opacity: 0.55; transition: opacity 0.08s; }
 .crosshair.on.aiming { opacity: 1; }
 /* Riding with the mouse behind you: you can't shoot there. */
 .crosshair.on.blocked { opacity: 0.4; }
