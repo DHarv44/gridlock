@@ -5,11 +5,14 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 227, date: '2026-12-04', title: 'Zoo animals walk on real knees', items: [
+  { id: 228, date: '2026-12-04', title: 'Zoo animals walk on real knees', items: [
     'The zoo\'s animals bend their legs as they walk: each lower leg folds back at the knee or hock as the foot comes forward and straightens to land, more as they trot and gallop.',
     'The lion has a lion\'s build now: a deep chest, a tucked-in waist, heavy forelegs and big paws, a broader head, and a full mane over its shoulders and down its chest.',
     'Elephants\' ears are shaped like the real thing: broad and cupped against the shoulder, thinning to a wavy edge with the top rolled over, and the lower lobe hanging to a point.',
     'The penguins\' white fronts meet their black backs in a clean curve, and the white flash over each eye is rounded.',
+  ] },
+  { id: 227, date: '2026-12-04', title: 'Knocked-down posts lie flat', items: [
+    'A traffic light or street lamp knocked over now twists as it falls, so its arm lands flat on the road beside the pole. Before, an arm could end up buried in the road or sticking straight up out of it.',
   ] },
   { id: 226, date: '2026-12-04', title: 'Industrial streets', items: [
     'Warehouse roller doors have steel hoods, guide channels, a push-button box and a wall light over each that comes on at night.',
