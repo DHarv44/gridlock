@@ -49,7 +49,7 @@ const VOICES: Record<string, { file: string; gain: number; vary?: number; gap?: 
   thunder_close: { file: 'thunder_close', gain: 0.45, vary: 0.08 },
   thunder_far: { file: 'thunder_far', gain: 0.35, vary: 0.1 },
   /** Doors (render/doorLeaves.ts): the latch as one opens, the leaf meeting its frame, a locked one
-   *  rattled. Silent until the CC0 recordings are fetched and prepared (ASSETS.md). */
+   *  rattled (CC0 recordings, ASSETS.md). */
   door_open: { file: 'door_open', gain: 0.25, vary: 0.06, gap: 0.08 },
   door_shut: { file: 'door_shut', gain: 0.3, vary: 0.06, gap: 0.08 },
   door_rattle: { file: 'door_rattle', gain: 0.35, vary: 0.05, gap: 0.6 },

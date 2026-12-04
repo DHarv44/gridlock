@@ -263,5 +263,20 @@
   "seconds": 0.3,
   "loop": false,
   "src": "dart_hit"
+ },
+ "door_open": {
+  "seconds": 0.49,
+  "loop": false,
+  "src": "door_open"
+ },
+ "door_shut": {
+  "seconds": 0.36,
+  "loop": false,
+  "src": "door_shut"
+ },
+ "door_rattle": {
+  "seconds": 0.6,
+  "loop": false,
+  "src": "door_rattle"
  }
 }

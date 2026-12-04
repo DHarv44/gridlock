@@ -80,6 +80,10 @@ JOBS = {
     "pool_break": {"src": "pool_break", "mode": "first", "max": 1.6},
     "pool_pocket": {"src": "pool_pocket", "mode": "first", "max": 0.7},
     "dart_hit": {"src": "dart_hit", "mode": "first", "max": 0.3},
+    # Doors: the latch as one opens, the leaf meeting its frame, a locked handle tried.
+    "door_open": {"src": "door_open", "mode": "whole", "max": 0.7},
+    "door_shut": {"src": "door_shut", "mode": "whole", "max": 0.7},
+    "door_rattle": {"src": "door_rattle", "mode": "whole", "max": 0.6},
 }
 BED_FADE = 3.0
 BED_KBPS = 64000

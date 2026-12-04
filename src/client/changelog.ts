@@ -5,8 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 217, date: '2026-12-04', title: 'Benny shoots too', items: [
+  { id: 218, date: '2026-12-04', title: 'Benny shoots too', items: [
     'In Gravity, Benny leans out of your passenger window with his pistol and puts rounds into the Swiftbox truck\'s back doors alongside you while you keep close behind it. He misses plenty, but his hits count.',
+  ] },
+  { id: 217, date: '2026-12-04', title: 'Door sounds', items: [
+    'Doors now make a sound: the latch clicks as one swings open, and it knocks shut against its frame as it closes.',
+    'Trying a locked door rattles its handle.',
   ] },
   { id: 216, date: '2026-12-04', title: 'Parks and the zoo, rebuilt', items: [
     'Parks have gravel cross paths and a paved round plaza with a two-tier stone fountain, its water spilling over the bowl. Cast-iron benches line the paths facing them, with lamp posts, litter bins and flower planters, and the trees keep off the paths.',
