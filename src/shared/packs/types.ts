@@ -457,7 +457,7 @@ export type ServiceVerb = 'gunshop' | 'dealer' | 'respray' | 'mechanic' | 'chops
 
 /** A game a table runs (shared/games): poker (hold'em, five-card draw and stud) against other
  *  players, or a house game against the bank. */
-export type GameKind = 'holdem' | 'draw' | 'stud' | 'blackjack' | 'twentyone' | 'roulette' | 'craps' | 'hazard' | 'slots' | 'faro' | 'pool' | 'darts' | 'shuffleboard' | 'jukebox' | 'keno';
+export type GameKind = 'holdem' | 'draw' | 'stud' | 'blackjack' | 'twentyone' | 'roulette' | 'craps' | 'hazard' | 'slots' | 'faro' | 'pool' | 'darts' | 'shuffleboard' | 'jukebox' | 'keno' | 'arcade';
 
 /** A kind of table (Universe.tables): its game, its stakes and its company. */
 export interface TableSpec {
@@ -480,8 +480,11 @@ export interface TableSpec {
   caught?: 'shoot' | 'throwOut';
   /** What the table is drawn as: a card or dice table, a slot machine, a pool table, a dartboard,
    *  a shuffleboard table, a jukebox (its `stakes`: a song, and a song played next) or a keno screen
-   *  on the wall. */
-  prop?: 'table' | 'slots' | 'pool' | 'dartboard' | 'shuffleboard' | 'jukebox' | 'keno';
+   *  on the wall, an arcade cabinet (its `stakes`: a play, and what a new top score pays) or an
+   *  arcade's high-score board by its door. */
+  prop?: 'table' | 'slots' | 'pool' | 'dartboard' | 'shuffleboard' | 'jukebox' | 'keno' | 'cabinet' | 'scoreboard';
+  /** An arcade cabinet: the game in it (shared/arcade, by id). */
+  cabinet?: string;
   /** Keno: how often it draws, the pay table, the bets and runs of draws on offer (games/keno.ts). */
   keno?: KenoSpec;
   /** What walking up to it offers, when it isn't "Play <name>" (a jukebox: "Pick a song"). */

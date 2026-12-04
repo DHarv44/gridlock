@@ -84,6 +84,9 @@ import type { Interior } from '../../shared/world/interiors';
 import { jukeboxScreen } from '../hud/jukeboxScreen';
 import { kenoScreen } from '../hud/kenoScreen';
 import { setKeno } from './kenoState';
+import { arcadeScreen } from '../hud/arcadeScreen';
+import { stopCabinet } from '../arcade/screen';
+import { setArcadeBoard, setArcadePlay } from './arcadeState';
 import { zooOffice } from '../hud/zooOffice';
 import { setZoo } from './zooState';
 import { FaceTalk } from './faceTalk';
@@ -416,6 +419,11 @@ export class Game {
       this.tables.open({ screen: (a) => jukeboxScreen(spot, this.you!, this.players.find((p) => p.id === this.myId)?.name ?? '', this.ownsBarOf(spot), send, a), leave: () => {}, close: () => { this.input.enabled = true; } });
       return;
     }
+    // An arcade cabinet (or its board): no seat; a coin, and the game on its screen.
+    if (TABLES[spot.spec].game === 'arcade') {
+      this.tables.open({ screen: () => arcadeScreen(this.map.city, spot, this.you!, send, () => this.tables.refresh()), leave: () => {}, close: () => { stopCabinet(); this.input.enabled = true; } });
+      return;
+    }
     // A keno screen: no seat either; fill in a ticket and buy it.
     if (TABLES[spot.spec].game === 'keno') {
       this.tables.open({ screen: (a) => kenoScreen(spot, this.you!, send, a), leave: () => {}, close: () => { this.input.enabled = true; } });
@@ -589,6 +597,13 @@ export class Game {
       case 'keno':
         setKeno(m.table, m.v);
         this.tables.refresh();
+        break;
+      case 'arcade':
+        setArcadeBoard(m.table, m.rows);
+        this.tables.refresh();
+        break;
+      case 'arcPlay':
+        setArcadePlay({ table: m.table, play: m.play, seed: m.seed });
         break;
       case 'table':
         this.tableView = m.v;

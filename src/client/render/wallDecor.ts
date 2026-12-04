@@ -25,6 +25,7 @@ const MIX: Partial<Record<Interior['layout'], Mix>> = {
   diner: { items: { photo: 3, poster: 2, clock: 1, neon: 1, mirror: 1 }, every: 2.4 },
   barroom: { items: { neon: 3, tv: 2, print: 2, poster: 1, mirror: 1, sconce: 2, chalkboard: 1 }, every: 2.4 },
   saloon: { items: { painting: 1, print: 1, mirror: 1, sconce: 2, chalkboard: 1 }, every: 2.6 },
+  arcade: { items: { neon: 4, poster: 2 }, every: 2.2 },
   shop: { items: { poster: 3, clock: 1, calendar: 1, certificate: 1 }, every: 4.5 },
   kiosk: { items: { poster: 3, clock: 1, calendar: 1 }, every: 3.5 },
   showroom: { items: { poster: 3, clock: 1, certificate: 1 }, every: 4 },

@@ -43,6 +43,7 @@ import { CardTables } from './game/systems/cardTables';
 import { BarGames } from './game/systems/barGames';
 import { Jukeboxes } from './game/systems/jukebox';
 import { KenoScreens } from './game/systems/keno';
+import { Arcades } from './game/systems/arcade';
 import { Crews } from './game/systems/crews';
 import { dialFriend, meetFriend, sendFriends, updateInvites } from './game/systems/cardInvites';
 import { equipStart, makeAvatar, processPlayers } from './game/systems/players';
@@ -164,6 +165,7 @@ export class Room {
     const till = (propId: number, dollars: number) => this.business.safes.set(propId, (this.business.safes.get(propId) ?? 0) + dollars);
     this.jukeboxes = new Jukeboxes(w, (pl) => this.sendSave(pl), this.econ.owners, till, save?.jukeboxes);
     this.keno = new KenoScreens(w, (pl) => this.sendSave(pl));
+    this.arcade = new Arcades(w, (pl) => this.sendSave(pl), this.econ.owners, till, save?.arcade);
     this.crews = new Crews(w, save?.crews);
     this.crews.onChange = () => this.persist();
     // Story missions ask crewmates along by phone (game/story/join.ts).
@@ -223,6 +225,8 @@ export class Room {
   readonly jukeboxes: Jukeboxes;
   /** The bars' keno screens (systems/keno.ts). */
   readonly keno: KenoScreens;
+  /** The arcades' cabinets and their high-score tables (systems/arcade.ts). */
+  readonly arcade: Arcades;
 
   /** Headless monitors watching (watchers.ts). */
   readonly watchers = new Watchers();
@@ -290,6 +294,7 @@ export class Room {
     this.zoos.sendTo(pl);
     this.jukeboxes.sendTo(pl);
     this.keno.sendTo(pl);
+    this.arcade.sendTo(pl);
     sendFriends(pl);
     this.crews.joined(pl);
     w.notify('info', `${name} joined`);
@@ -497,6 +502,7 @@ export class Room {
         if (msg.op === 'meet') meetFriend(this.world, pl, Number(msg.table));
         else if (this.jukeboxes.wants(msg)) this.jukeboxes.handle(pl, msg);
         else if (this.keno.wants(msg)) this.keno.handle(pl, msg);
+        else if (this.arcade.wants(msg)) this.arcade.handle(pl, msg);
         else if (this.barGames.wants(pl, msg)) this.barGames.handle(pl, msg);
         else this.tables.handle(pl, msg);
         break;
@@ -614,7 +620,7 @@ export class Room {
   persist(mark?: (phase: string) => void): void {
     this.pop.checkpoint();
     for (const pl of this.world.players.values()) this.storeProfile(pl);
-    const save: RoomSave = { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, owners: [...this.econ.owners.entries()], safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), placed: this.placements.save(), zoos: this.zoos.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), profiles: this.profiles };
+    const save: RoomSave = { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, owners: [...this.econ.owners.entries()], safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), placed: this.placements.save(), zoos: this.zoos.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), arcade: this.arcade.saved(), profiles: this.profiles };
     mark?.('Save capture');
     saveRoom(this.code, save, mark);
   }
