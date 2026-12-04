@@ -5,6 +5,20 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 150, date: '2026-12-04', title: 'Walk into the hospital', items: [
+    'Hospitals have an emergency department you can walk into: a waiting room with rows of seats, and reception, where hospital staff take your money and patch you up.',
+    'Through the double doors: curtained bays with beds and monitors, the nurses\' station, and in the big hospitals treatment rooms along the back and consulting rooms beside the waiting room.',
+  ] },
+  { id: 149, date: '2026-12-04', title: 'Nightclubs laid out properly', items: [
+    'The dance floor sits in the middle of the room, sized to it, with the DJ booth at its far edge facing the crowd (you can\'t walk through it any more).',
+    'Stools line the bar. A lounge of couches with low tables runs down the other wall, and high tables stand along the front of the floor.',
+  ] },
+  { id: 148, date: '2026-12-04', title: 'Diners laid out properly', items: [
+    'Booths against the front windows: two benches facing each other across a table. Deep diners fill the floor with tables and chairs.',
+    'The counter crosses the room with stools along it and the till by the flap at its open end.',
+    'Behind it a kitchen with a pass-through window, its cooking line (griddle, burners, fryers) under the hood and a prep table on a red quarry-tile floor.',
+    'Shop aisles are wider, so you (and the police) can get past someone browsing.',
+  ] },
   { id: 147, date: '2026-12-04', title: 'First person stays on top', items: [
     'The first-person view is pinned to the top of What\'s new and the front page, so it\'s easy to find.',
   ] },

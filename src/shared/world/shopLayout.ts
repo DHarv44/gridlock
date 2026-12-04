@@ -8,7 +8,7 @@
 import { faces, type LayoutCtx, type LayoutSpots } from './layoutCtx';
 
 /** Gondola depth and the aisle between them; the checkout's counter, staff aisle and back shelf. */
-const GON = 0.9, AISLE = 1.45, CTR = 0.75, STAFF = 1.0, BACKSHELF = 0.45;
+const GON = 0.9, AISLE = 1.8, CTR = 0.75, STAFF = 1.0, BACKSHELF = 0.45;
 const CHECKOUT = BACKSHELF + STAFF + CTR;
 /** Room for customers between the checkout and the door (m). */
 const QUEUE = 1.3;
@@ -94,7 +94,8 @@ function gunShop(c: LayoutCtx): LayoutSpots {
     prop('shelf', ia0, ia0 + 0.45, 1.3, rTo, 2.0);
     prop('shelf', ia1 - 0.45, ia1, 1.3, rTo, 2.0);
   }
-  const w = ia1 - ia0, caseD = 0.8, caseW = Math.min(2.2, (w - 4.4) / 2);
+  // The middle aisle 2.4 m (two can pass a customer at a case), 1.8 m between the cases and the racks.
+  const w = ia1 - ia0, caseD = 0.8, MID = 1.2, caseW = Math.min(2.2, (w - 2 * MID - 2 * 0.45 - 2 * AISLE) / 2);
   const cd0 = 2.4, cd1 = cd - 1.4;
   if (caseW >= 1.2 && cd1 - cd0 >= caseD) {
     // Rows of cases 2.4 m apart (room to browse both sides), spread down the floor.
@@ -103,8 +104,8 @@ function gunShop(c: LayoutCtx): LayoutSpots {
     for (let r = 0; r < rows; r++) {
       const d = rows === 1 ? (cd0 + cd1 - caseD) / 2 : cd0 + r * step;
       // Two cases a row, an aisle up the middle from the door.
-      prop('shelf', mid - 0.8 - caseW, mid - 0.8, d, d + caseD, 0.95);
-      prop('shelf', mid + 0.8, mid + 0.8 + caseW, d, d + caseD, 0.95);
+      prop('shelf', mid - MID - caseW, mid - MID, d, d + caseD, 0.95);
+      prop('shelf', mid + MID, mid + MID + caseW, d, d + caseD, 0.95);
     }
   }
   const cm = (c0 + ia1) / 2;

@@ -16,7 +16,7 @@ const CLEAR = 1.6, CLEAR_D = 1.8;
  *  the sides and the back. */
 const SHELL = 5;
 /** Fixtures in runs, cut back where the stairwell takes their end. */
-const RUNS = new Set<PropKind>(['shelf', 'fridge', 'rack']);
+const RUNS = new Set<PropKind>(['shelf', 'fridge', 'rack', 'stove', 'prep']);
 
 /** A building's local frame (world/interiors.ts frame). */
 export interface Frame {
@@ -41,6 +41,10 @@ function cut(r: Rect, q: Rect): Rect[] {
 export const hasRoofStair = (b: Building): boolean => b.kind !== 'house' && !b.obb && b.h >= 2 * FLOOR_H;
 /** How much of the corner they take, with the room to stand at their door. */
 export const ROOF_STAIR = { w: SW + T + CLEAR, d: SD + T };
+/** The back corner they go in first (a layout keeps out of it): the left (low `a`) one for a bar
+ *  or when the door's right of the middle, else the right one. */
+export const roofStairLeft = (layout: Interior['layout'], doorA: number, ia0: number, ia1: number): boolean =>
+  layout === 'club' || layout === 'saloon' || layout === 'barroom' || doorA > (ia0 + ia1) / 2;
 
 /** Gives interior i (on building b, door `doorA` across its frontage) stairs to the roof. */
 export function addRoofStair(i: Interior, b: Building, F: Frame, doorA: number): void {
@@ -48,7 +52,7 @@ export function addRoofStair(i: Interior, b: Building, F: Frame, doorA: number):
   const ia0 = T, ia1 = F.W - T, iD = F.D - T, d0 = iD - SD;
   if (ia1 - ia0 < SW + CLEAR + 1 || d0 - T < CLEAR_D + 0.6) return;
   const bar = i.layout === 'club' || i.layout === 'saloon' || i.layout === 'barroom';
-  const first = bar || doorA > (ia0 + ia1) / 2;
+  const first = roofStairLeft(i.layout, doorA, ia0, ia1);
   // The corner away from the door (a bar's: off the bar side); else the other one, if that's clear.
   const fit = (left: boolean) => {
     const plan: StairPlan = left ? { a0: ia0, a1: ia0 + SW, d0, d1: iD, door: 1 } : { a0: ia1 - SW, a1: ia1, d0, d1: iD, door: -1 };

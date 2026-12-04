@@ -10,8 +10,11 @@ import { plainLayout } from './buildingUse';
 import { furnish, GENERIC, type GenericLayout } from './genericInteriors';
 import { CORR, floorsFor, type UpperFloor, upperFloors } from './floors';
 import { type Stairwell, stairPlan, stairwell } from './stairs';
-import { addRoofStair, hasRoofStair } from './roofStairs';
+import { addRoofStair, hasRoofStair, ROOF_STAIR, roofStairLeft } from './roofStairs';
 import { barRoom } from './barLayout';
+import { clubRoom } from './clubLayout';
+import { dinerRoom } from './dinerLayout';
+import { hospitalRoom } from './hospitalLayout';
 import type { LayoutCtx } from './layoutCtx';
 import { shopRoom } from './shopLayout';
 import { WORLD } from './worldSpec';
@@ -65,7 +68,11 @@ export interface Interior {
   stairs?: Stairwell;
   /** A plain building's generated ground floor (world/genericInteriors.ts): its place is only a door. */
   generic?: boolean;
+  /** Floor areas a layout marks for their use (a kitchen's tiles, a ward's vinyl), drawn over the room's. */
+  zones?: FloorZone[];
 }
+export type FloorUse = 'kitchen' | 'clinical' | 'waiting';
+export interface FloorZone { rect: Rect; use: FloorUse }
 
 const T = 0.3, GAP = 1.6, WALL_H = 2.8;
 /** The local frame: `a` across the frontage, `d` in from the front wall. */
@@ -214,7 +221,7 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
     return { place, property, building, layout, room: F.rect(ia0, ia1, T, iD), wallH: WALL_H, walls, props, ...spots, clerkArch: RULES.clerk, guards: [], floors: [] };
   }
   // A back room behind a partition when the room is deep enough (door gap on the far side from the counter).
-  const back = layout !== 'kiosk' && Dr >= 11 ? iD - 3.6 : iD;
+  const back = layout !== 'kiosk' && layout !== 'hospital' && Dr >= 11 ? iD - 3.6 : iD;
   const backDoor = ia0 + 1.2;
   let desk: Spot | undefined;
   if (back < iD) {
@@ -229,8 +236,11 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
   // Generated layouts in their own files (world/shopLayout.ts...), in the room's local frame.
   const unitOf = (da: number, dd: number) => { const p = F.point(0, 0), q = F.point(da, dd); return { x: Math.sign(q.x - p.x), y: Math.sign(q.y - p.y) }; };
   const SIDE = { a0: unitOf(-1, 0), a1: unitOf(1, 0), d0: unitOf(0, -1), d1: unitOf(0, 1) };
+  const zones: FloorZone[] = [];
   const ctx: LayoutCtx = {
     ia0, ia1, iD, T, Dr, back, property, inward: F.inward, doorA, gap: GAP, at,
+    zone: (use, s0, s1, e0, e1) => zones.push({ use, rect: F.rect(s0, s1, e0, e1) }),
+    ...(hasRoofStair(lot.building!) ? { roofStair: { side: roofStairLeft(layout, doorA, ia0, ia1) ? 'a0' as const : 'a1' as const, ...ROOF_STAIR } } : {}),
     toward: (da, dd) => { const u = unitOf(da, dd); return Math.atan2(u.y, u.x); },
     wall: (s0, s1, e0, e1, wh = WALL_H) => wall(s0, s1, e0, e1, wh),
     prop: (kind, s0, s1, e0, e1, ph, more) => { if (s1 - s0 > 0.05 && e1 - e0 > 0.05) props.push({ kind, rect: F.rect(s0, s1, e0, e1), h: ph, ...(more?.color ? { color: more.color } : {}), ...(more?.back ? { back: SIDE[more.back] } : {}) }); },
@@ -240,26 +250,11 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
     const goods = (property ? PROPERTIES : SERVICES)[place.spec]?.shelves;
     ({ counter, clerk } = shopRoom(ctx, goods === 'guns' ? 'guns' : !goods || goods === 'groceries' || goods === 'snacks' ? 'food' : 'goods', WORLD.modern));
   } else if (layout === 'diner') {
-    // Booths along the front wall either side of the door, a long counter with stools mid-room.
-    for (let a = ia0 + 0.2; a + 1.7 <= ia1 - 0.2; a += 2.4) {
-      if (a + 1.7 > doorA - GAP / 2 - 0.4 && a < doorA + GAP / 2 + 0.4) continue;
-      prop('booth', a, a + 1.7, T + 0.15, T + 1.55, 1.0);
-    }
-    const cd = Math.max(4.2, back * 0.6);
-    const c0 = ia0 + 2.6, c1 = ia1 - 0.4;
-    prop('counter', c0, c1, cd, cd + 0.8, 1.05);
-    for (let a = c0 + 0.5; a < c1 - 0.3; a += 1.1) prop('stool', a - 0.2, a + 0.2, cd - 0.65, cd - 0.25, 0.7);
-    counter = at((c0 + c1) / 2, cd - 1.0, F.inward);
-    clerk = at((c0 + c1) / 2, cd + 1.4, front);
+    ({ counter, clerk } = dinerRoom(ctx));
   } else if (layout === 'club') {
-    // Bar along the right wall, dance floor in the middle, booths along the left.
-    const b0 = 2.2, b1 = Math.max(b0 + 3, back - 1.4);
-    prop('bar', ia1 - 2.6, ia1 - 1.8, b0, b1, 1.1);
-    for (let d = 2; d + 1.6 <= back - 0.6; d += 2.4) prop('booth', ia0 + 0.15, ia0 + 1.45, d, d + 1.6, 1.0);
-    const m0 = ia0 + 2.6, m1 = ia1 - 3.4;
-    if (m1 - m0 > 3) prop('dance', m0, m1, 2.6, Math.max(4, back - 2.2), 0.04);
-    counter = at(ia1 - 3.5, (b0 + b1) / 2, F.inward + Math.PI / 2);
-    clerk = at(ia1 - 0.9, (b0 + b1) / 2, F.inward - Math.PI / 2);
+    ({ counter, clerk } = clubRoom(ctx));
+  } else if (layout === 'hospital') {
+    ({ counter, clerk } = hospitalRoom(ctx));
   } else if (layout === 'saloon') {
     // A bar-room: the bar down the right wall with the bottles behind it, card tables and chairs
     // across the floor, a piano against the left wall.
@@ -287,7 +282,8 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
     counter = at(ia0 + 1.6, 3.0, front + Math.PI);
     clerk = at(ia0 + 1.6, T + 0.55, F.inward);
   }
-  return { place, property, building, layout, room: F.rect(ia0, ia1, T, iD), wallH: WALL_H, walls, props, counter, clerk, clerkArch: RULES.clerk, guards: [], floors: [], ...(desk ? { desk } : {}) };
+  return { place, property, building, layout, room: F.rect(ia0, ia1, T, iD), wallH: WALL_H, walls, props, counter, clerk,
+    clerkArch: (!property && SERVICES[place.spec]?.clerk) || RULES.clerk, guards: [], floors: [], ...(desk ? { desk } : {}), ...(zones.length ? { zones } : {}) };
 }
 
 /** Every walk-in place in the city, then every plain building on a street (generated, after them so

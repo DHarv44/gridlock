@@ -6,15 +6,13 @@
 import * as THREE from 'three';
 import type { Rect } from '../../shared/math';
 import type { Interior, Prop } from '../../shared/world/interiors';
-import type { Add } from './fixtureFrame';
+import { type Add, frameOf, sideToward } from './fixtureFrame';
 import { UNIT } from './instancing';
 import type { ParticleLayer } from './particles';
 
 const BPM = 124, TILE = 1.0, BAR_BEATS = 4, PHRASE = 8 * BAR_BEATS;
 interface Floor { rect: Rect; cols: number; rows: number; mesh: THREE.InstancedMesh; booth?: Rect }
 
-const overlaps = (a: Rect, b: Rect) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
-const inside = (a: Rect, r: Rect) => a.x0 >= r.x0 && a.x1 <= r.x1 && a.y0 >= r.y0 && a.y1 <= r.y1;
 const hash = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
 
 export class ClubLights {
@@ -81,35 +79,23 @@ export class ClubLights {
   }
 }
 
-/** The DJ's booth beyond the far side of the floor from the door, facing it: decks, a mixer, a laptop. */
+/** The DJ's booth (the plan's 'dj' piece nearest the floor), dressed facing the floor: a top rim,
+ *  two decks either side of the mixer, the laptop on the DJ's side, the lit strip down its front. */
 function booth(i: Interior, d: Prop, add: Add): Rect | undefined {
-  const r = d.rect, p = i.place;
-  const sides = [
-    { n: [-1, 0], at: r.x0, mid: (r.y0 + r.y1) / 2, len: r.y1 - r.y0 }, { n: [1, 0], at: r.x1, mid: (r.y0 + r.y1) / 2, len: r.y1 - r.y0 },
-    { n: [0, -1], at: r.y0, mid: (r.x0 + r.x1) / 2, len: r.x1 - r.x0 }, { n: [0, 1], at: r.y1, mid: (r.x0 + r.x1) / 2, len: r.x1 - r.x0 },
-  ].map((s) => ({ ...s, far: s.n[0] ? Math.abs(s.at - p.x) : Math.abs(s.at - p.y) })).sort((a, b) => b.far - a.far);
-  for (const s of sides) {
-    const W = Math.min(2.4, s.len * 0.6), D = 0.9, gap = 0.35;
-    // u along the side, v out from the floor.
-    const at = (u0: number, u1: number, v0: number, v1: number): Rect => {
-      const a0 = s.mid - W / 2 + u0, a1 = s.mid - W / 2 + u1, o = s.n[0] + s.n[1];
-      const e0 = s.at + o * (gap + v0), e1 = s.at + o * (gap + v1);
-      return s.n[0] ? { x0: Math.min(e0, e1), x1: Math.max(e0, e1), y0: a0, y1: a1 } : { x0: a0, x1: a1, y0: Math.min(e0, e1), y1: Math.max(e0, e1) };
-    };
-    const body = at(0, W, 0, D);
-    if (!inside(body, i.room) || i.walls.some((w) => overlaps(w.rect, body)) || i.props.some((q) => q !== d && overlaps(q.rect, body))) continue;
-    add(body, 0, 1.0, '#1c1c22');
-    add(at(-0.05, W + 0.05, 0.05, D + 0.05), 1.0, 0.04, '#4a4a56');
-    for (const u of [0.25, W - 0.65]) {
-      add(at(u, u + 0.4, 0.3, 0.7), 1.04, 0.03, '#8a8f96');
-      add(at(u + 0.06, u + 0.34, 0.36, 0.64), 1.07, 0.01, '#141416');
-      add(at(u + 0.18, u + 0.22, 0.48, 0.52), 1.08, 0.01, '#d9dde0');
-    }
-    add(at(W / 2 - 0.22, W / 2 + 0.22, 0.3, 0.72), 1.04, 0.05, '#1f1f24');
-    ['#e8352b', '#f7c62f', '#3cae4a', '#1d5fc4'].forEach((c, k) => add(at(W / 2 - 0.16 + k * 0.09, W / 2 - 0.12 + k * 0.09, 0.38, 0.42), 1.09, 0.02, c));
-    add(at(W / 2 - 0.2, W / 2 + 0.2, 0.75, 0.88), 1.04, 0.24, '#9aa0a6');
-    add(at(0, W, -0.02, 0.02), 0.3, 0.5, '#7a3aa0');
-    return body;
+  const m = { x: (d.rect.x0 + d.rect.x1) / 2, y: (d.rect.y0 + d.rect.y1) / 2 };
+  const dist = (q: Prop) => Math.hypot((q.rect.x0 + q.rect.x1) / 2 - m.x, (q.rect.y0 + q.rect.y1) / 2 - m.y);
+  const dj = i.props.filter((q) => q.kind === 'dj').sort((a, b) => dist(a) - dist(b))[0];
+  if (!dj) return undefined;
+  const f = frameOf(dj, i.room, sideToward(dj, m.x, m.y)), W = f.L, D = f.D, top = dj.h;
+  add(f.at(-0.05, W + 0.05, 0.05, D + 0.05), top, 0.04, '#4a4a56');
+  for (const u of [0.25, W - 0.65]) {
+    add(f.at(u, u + 0.4, 0.3, 0.7), top + 0.04, 0.03, '#8a8f96');
+    add(f.at(u + 0.06, u + 0.34, 0.36, 0.64), top + 0.07, 0.01, '#141416');
+    add(f.at(u + 0.18, u + 0.22, 0.48, 0.52), top + 0.08, 0.01, '#d9dde0');
   }
-  return undefined;
+  add(f.at(W / 2 - 0.22, W / 2 + 0.22, 0.3, 0.72), top + 0.04, 0.05, '#1f1f24');
+  ['#e8352b', '#f7c62f', '#3cae4a', '#1d5fc4'].forEach((c, k) => add(f.at(W / 2 - 0.16 + k * 0.09, W / 2 - 0.12 + k * 0.09, 0.38, 0.42), top + 0.09, 0.02, c));
+  add(f.at(W / 2 - 0.2, W / 2 + 0.2, 0.75, 0.88), top + 0.04, 0.24, '#9aa0a6');
+  add(f.at(0, W, -0.02, 0.02), 0.3, 0.5, '#7a3aa0');
+  return dj.rect;
 }

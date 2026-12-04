@@ -6,7 +6,7 @@
 // counter. Looks only.
 import type { Rect } from '../../shared/math';
 import { Rng } from '../../shared/rng';
-import { FLAT_PROPS, type Interior, type Prop, type PropKind } from '../../shared/world/interiors';
+import { FLAT_PROPS, type FloorUse, type Interior, type Prop, type PropKind } from '../../shared/world/interiors';
 import { WORLD } from '../../shared/world/worldSpec';
 import type { Add } from './fixtureFrame';
 import type { Pattern } from './interiorKit';
@@ -19,6 +19,10 @@ const S = 0.25, CLOSE = 0.85;
 const HOME = new Set<Interior['layout']>(['home', 'flats']);
 /** A room with any of these in it is part of the venue, floored like the main room. */
 const VENUE = new Set<PropKind>(['couch', 'booth', 'seat', 'stage', 'pole', 'pool', 'dartboard', 'shuffleboard', 'slots', 'dance', 'piano']);
+/** How a layout's marked floors are laid (world/interiors.ts FloorZone). */
+const USE: Record<FloorUse, { pattern: Pattern; color: string }> = {
+  kitchen: { pattern: 'tile', color: '#9a5a44' }, clinical: { pattern: 'lino', color: '#bcd3cc' }, waiting: { pattern: 'lino', color: '#a9b8c6' },
+};
 const RUGS = ['#7a2a2a', '#2f3e52', '#5a6a4a', '#8a6a4a', '#4a3a5a', '#a8846a'];
 const inR = (r: Rect, x: number, y: number) => x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1;
 const grow = (r: Rect, m: number): Rect => ({ x0: r.x0 - m, y0: r.y0 - m, x1: r.x1 + m, y1: r.y1 + m });
@@ -93,6 +97,7 @@ export function roomZones(i: Interior): Zone[] {
     if (k === 0 || g.cells * S * S < 2.5 || g.cells * S * S < 0.8 * w * d) return;
     const has = (kind: PropKind) => g.props.some((p) => p.kind === kind);
     if (g.props.some((p) => VENUE.has(p.kind) || FLAT_PROPS.has(p.kind)) || (i.stairs && overlaps(i.stairs.rect, g.rect))) return;
+    if (i.zones?.some((z) => overlaps(z.rect, g.rect))) return; // floored as the layout says, below
     const zone = (pattern: Pattern, color: string) => out.push({ rect: g.rect, pattern, color });
     if (i.vault && overlaps(i.vault.room, g.rect)) zone('concrete', '#7d8288');
     else if (has('bed')) zone('carpet', rng.pick(['#8c7c6c', '#6c7a8a', '#7a6a7a', '#7a8470']));
@@ -101,6 +106,8 @@ export function roomZones(i: Interior): Zone[] {
     else if (has('desk') || has('table')) zone('carpet', '#5d636b');
     else if (!HOME.has(i.layout)) zone('concrete', '#8f8d86');
   });
+  // What the layout marked: a kitchen's quarry tiles, a ward's vinyl, a waiting room's.
+  for (const z of i.zones ?? []) out.push({ rect: z.rect, ...USE[z.use] });
   return out;
 }
 

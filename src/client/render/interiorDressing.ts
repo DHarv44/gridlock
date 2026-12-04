@@ -88,6 +88,7 @@ export function dressRoom(i: Interior, add: Add): void {
   for (const s of [i.counter, i.clerk, i.desk, i.lift, ...i.guards.map((g) => g.spot), ...(i.wings ?? [])]) if (s) keep.push(around(s.x, s.y, 0.9));
   if (i.vault) keep.push(grow(i.vault.room, 0.3));
   if (i.stairs) keep.push(grow(i.stairs.rect, 0.6));
+  for (const z of i.zones ?? []) keep.push(z.rect); // a kitchen or a ward is dressed by its layout
   const placed: Rect[] = [];
 
   // Each wall's face into the room: an edge line, which way is in, and how far it runs.
