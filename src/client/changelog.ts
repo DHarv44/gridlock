@@ -5,7 +5,7 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 0, date: '2026-12-04', title: 'No more striped tires', items: [
+  { id: 320, date: '2026-12-04', title: 'No more striped tires', items: [
     'Car tires no longer turn black-and-white striped after you drive. The see-through outline of your car and its shadow now turn with its wheels.',
   ] },
   { id: 319, date: '2026-12-04', title: 'Tow trucks finish the job', items: [
