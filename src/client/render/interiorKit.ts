@@ -13,7 +13,7 @@ export type Pattern = 'tile' | 'check' | 'plank' | 'concrete' | 'carpet' | 'terr
 
 const PATTERN: Record<Interior['layout'], Pattern> = {
   shop: 'tile', kiosk: 'tile', showroom: 'terrazzo', diner: 'check', club: 'concrete', saloon: 'plank', warehouse: 'concrete',
-  bank: 'terrazzo', precinct: 'lino', tower: 'terrazzo', apartments: 'plank', casino: 'carpet', barroom: 'plank',
+  bank: 'terrazzo', precinct: 'lino', tower: 'terrazzo', apartments: 'plank', casino: 'carpet', barroom: 'plank', arcade: 'carpet',
   home: 'plank', flats: 'plank', office: 'carpet', workshop: 'concrete', hospital: 'lino',
 };
 /** How many metres one repeat of each pattern covers. */

@@ -5,11 +5,17 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 236, date: '2026-12-04', title: 'Weapon parts', items: [
+  { id: 237, date: '2026-12-04', title: 'Weapon parts', items: [
     'The gun shops sell weapon parts: red-dot sights and scopes, suppressors, compensators and chokes, long and heavy barrels, foregrips and bipods, bigger and faster magazines, stocks, grips, laser sights and finishes. Some turn up in trunks, safes and on bodies too.',
     'Each part fits certain guns, and the counter lists which. Each one helps one thing and costs another: a suppressor makes shots much quieter, so police and people nearby notice them closer in, but it costs some range and punch.',
     'Parts go in your bag like anything else. Fitting them to a gun at a workbench comes next.',
     'In Redrock the gunsmith has period parts: a telescopic sight, a long octagon barrel, ivory grips and a nickel finish.',
+  ] },
+  { id: 236, date: '2026-12-04', title: 'Arcades', items: [
+    'Three amusement arcades have opened around town, and you can buy them like the bars. Inside it\'s dark, with rows of game cabinets glowing along the walls and down the middle.',
+    'Walk up to a cabinet and its screen fills the box. A dollar a play. The first game is Brickyard, a brick-breaker: crack the safes in the wall and catch the cash that drops out.',
+    'Every cabinet keeps a high-score table for the whole server. Make the table and you put in your initials. Beat the top score and the arcade pays you $100, and it\'s news on everyone\'s phone.',
+    'The board by the door shows the best scores in the room. An arcade\'s owner takes half the coins.',
   ] },
   { id: 235, date: '2026-12-04', title: 'Buy the zoo', items: [
     'Bayhaven Zoo is for sale. The office is the keepers\' hut at the far end of the promenade: walk up and press the action key to look in.',

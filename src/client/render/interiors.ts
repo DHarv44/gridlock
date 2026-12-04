@@ -29,12 +29,12 @@ import { floorCeiling, windowedShell } from './floorShell';
 
 const MODERN_FLOOR: Record<Interior['layout'], string> = {
   shop: '#d9d4c7', kiosk: '#d6d2c6', showroom: '#e4e6e8', diner: '#e3d7c0', club: '#2b2531', saloon: '#6a4a30', warehouse: '#8f8d86', bank: '#cfc6b4', precinct: '#a9aeb3',
-  tower: '#bfc3c6', apartments: '#b89a78', casino: '#5a1a24', barroom: '#5e4632',
+  tower: '#bfc3c6', apartments: '#b89a78', casino: '#5a1a24', barroom: '#5e4632', arcade: '#1a1630',
   home: '#a8835e', flats: '#b3a28c', office: '#9aa1a8', workshop: '#86847d', hospital: '#dfe4e2',
 };
 const MODERN_WALL: Record<Interior['layout'], string> = {
   shop: '#ece8df', kiosk: '#ece8df', showroom: '#f2f3f4', diner: '#efe4d2', club: '#3d3346', saloon: '#7a4a2e', warehouse: '#b8b5ad', bank: '#e9e2d2', precinct: '#d8dbdd',
-  tower: '#e6e8ea', apartments: '#ebe3d6', casino: '#d6c49a', barroom: '#6b2e2a',
+  tower: '#e6e8ea', apartments: '#ebe3d6', casino: '#d6c49a', barroom: '#6b2e2a', arcade: '#1c1a2a',
   home: '#e8dcc8', flats: '#e2ddd2', office: '#e4e6e8', workshop: '#aeaaa0', hospital: '#cfe0dc',
 };
 const MODERN_PROP: Record<PropKind, string> = {
@@ -43,6 +43,7 @@ const MODERN_PROP: Record<PropKind, string> = {
   lift: '#8d949b', stairs: '#6d6a64', bed: '#d9d2c4', piano: '#1e1a18', slots: '#c9a227',
   stage: '#2a2a30', pole: '#dfe3e8', seat: '#3a2a2a', couch: '#4a3a44', pool: '#1f4d6b', dartboard: '#2a1c14', shuffleboard: '#c99a5e', jukebox: '#3a2216', keno: '#1a2a4a',
   fridge: '#2a2d31', stove: '#3a3c40', prep: '#a9afb5', dj: '#1c1c22', curtain: '#9cc7c2', workbench: '#8a6a44',
+  cabinet: '#15161c', scoreboard: '#101218',
   // Stairwells (world/stairs.ts): pale treads going up, dark ones going down, a steel rail between,
   // a bright nosing on every tread so the flights read from above.
   step: '#9c968b', stepDown: '#3a3733', rail: '#5d6166', nosing: '#f1ede4', nosingDown: '#77726a',
@@ -65,6 +66,7 @@ const OLD_PROP: Record<PropKind, string> = {
   lift: '#6a4a2e', stairs: '#6a4a2e', bed: '#cfc2a2', piano: '#2a1c14', slots: '#8a6a40',
   stage: '#7a5a3a', pole: '#b8a070', seat: '#5a3e26', couch: '#5a3e26', pool: '#1f5a36', dartboard: '#2a1c14', shuffleboard: '#c99a5e', jukebox: '#3a2216', keno: '#1a2a4a',
   fridge: '#6a4a2e', stove: '#2a2624', prep: '#7a5a3a', dj: '#3e2a1a', curtain: '#d8ccb0', workbench: '#6a4a2e',
+  cabinet: '#3e2a1a', scoreboard: '#2a1c14',
   step: '#9a7a56', stepDown: '#4a3624', rail: '#4a3624', nosing: '#c9a77c', nosingDown: '#6a5038',
 };
 const FLOOR = WORLD.modern ? MODERN_FLOOR : OLD_FLOOR;

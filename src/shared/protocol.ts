@@ -351,6 +351,11 @@ export type S2C =
   | { t: 'table'; v: TableView | null }
   /** A bar's jukebox (server systems/jukebox.ts), to everyone when it changes. */
   | { t: 'jukebox'; table: number; now: JukeboxNow | null; queue: JukeboxPick[] }
+  /** An arcade cabinet's high-score table (server systems/arcade.ts): to everyone when it changes,
+   *  every one that has on joining. */
+  | { t: 'arcade'; table: number; rows: import('./arcade/types').ArcadeRow[] }
+  /** Your coin went in: a play on that cabinet, the game's seed (its `play` id goes back with the score). */
+  | { t: 'arcPlay'; table: number; play: number; seed: number }
   /** A bar's keno screen: to everyone when it draws, and to you when your ticket changes. */
   | { t: 'keno'; table: number; v: KenoView }
   /** Friends with a card game whose number you have: [id, name]; and the gangs whose back-room

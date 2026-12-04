@@ -37,6 +37,8 @@ const STYLE: Record<Interior['layout'], Style> = {
   saloon: { ceil: '#3a2818', fit: 'lamp', over: ['table', 'bar'], shade: '#7a5a2a', beams: '#22160c' },
   casino: { ceil: '#2c1517', fit: 'down', over: ['table'], shade: '#6a1a22' },
   club: { ceil: '#121016', fit: 'pin' },
+  // An arcade: dark, a few pin spots, the cabinets' screens the real light.
+  arcade: { ceil: '#0d0b14', fit: 'pin' },
   tower: { ceil: '#d8dbdd', fit: 'down' }, apartments: { ceil: '#d8d1c4', fit: 'down' },
   home: { ceil: '#ded7ca', fit: 'down', over: ['table'], shade: '#d9d2c4' }, flats: { ceil: '#dbd6cb', fit: 'down', over: ['table'], shade: '#d9d2c4' },
 };
