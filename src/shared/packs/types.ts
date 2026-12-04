@@ -951,6 +951,11 @@ export interface RadioStation { id: string; name: string; color: string; font: s
  *  or `color`. */
 export interface StudioSpec { name: string; sign: string; stations: string[]; zones: string[]; color?: string }
 
+/** A town square (world/squares.ts): a whole block of green in `district` (a DistrictSpec name),
+ *  nearest its middle; `monument` at its heart (a war memorial or a statue on a plinth), `features`
+ *  out on its diagonal walks (NE, SW, NW, SE in turn), a clock at a corner if `clock`. */
+export interface SquareSpec { name: string; district: string; monument: 'memorial' | 'statue'; features: ('fountain' | 'bandstand')[]; clock?: boolean }
+
 /** Parts of a player character's look (the renderer draws each); a universe lists the choices. */
 export type LookPart = 'skin' | 'hair' | 'hairStyle' | 'top' | 'bottom' | 'hat';
 
@@ -1032,6 +1037,8 @@ export interface Universe {
   ambience?: AmbienceSpec;
   /** Where the stations broadcast from: buildings on the map (StudioSpec). */
   studios?: StudioSpec[];
+  /** Its town squares (SquareSpec), whole blocks of green. */
+  squares?: SquareSpec[];
   /** Cheat codes, dialled on the phone (GTA IV style): a number ("486-555-0150") → the command it runs
    *  (server systems/cheats.ts: money, guns, gun, ammo, heal, god, wanted, car, fix, time, tp). */
   cheats?: Record<string, string>;

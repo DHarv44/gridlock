@@ -169,6 +169,15 @@ PALETTE = {
     "pk_flower_y": ((0.93, 0.76, 0.20), 0.00, 0.80, "fixed"),
     "pk_flower_w": ((0.92, 0.90, 0.86), 0.00, 0.80, "fixed"),
     "pk_flower_p": ((0.56, 0.30, 0.66), 0.00, 0.80, "fixed"),
+    # town squares (square_pieces.py): weathered bronze, grey granite, a clock's enamel face and
+    # black hands, a bandstand's verdigris roof, cream-painted cast iron and its boards
+    "sq_bronze":   ((0.24, 0.30, 0.24), 0.75, 0.45, "fixed"),
+    "sq_granite":  ((0.56, 0.55, 0.53), 0.00, 0.75, "fixed"),
+    "sq_face":     ((0.95, 0.94, 0.88), 0.00, 0.35, "fixed"),
+    "sq_hand":     ((0.05, 0.05, 0.05), 0.30, 0.50, "fixed"),
+    "sq_roof":     ((0.38, 0.55, 0.48), 0.40, 0.55, "fixed"),
+    "sq_cream":    ((0.86, 0.83, 0.72), 0.20, 0.50, "fixed"),
+    "sq_boards":   ((0.42, 0.30, 0.20), 0.00, 0.80, "fixed"),
     "zoo_steel":   ((0.13, 0.14, 0.15), 0.50, 0.50, "fixed"),
     "zoo_brick":   ((0.52, 0.28, 0.20), 0.00, 0.90, "fixed"),
     "zoo_render":  ((0.86, 0.81, 0.70), 0.00, 0.90, "fixed"),

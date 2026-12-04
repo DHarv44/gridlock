@@ -5,15 +5,23 @@
 // the plaza. A plaza gets a small fountain and its ring of benches, or benches along its sides. A
 // zoo's own benches and lamps come with its grounds (world/grounds.ts `pieces`). Modern eras only.
 import type { Rect } from '../math';
-import type { City, Lot, Obstacle } from './cityTypes';
+import type { City, Lot, Obstacle, Tree } from './cityTypes';
+import { squarePlan } from './squareLayout';
 import { WORLD } from './worldSpec';
 
-export type ParkKind = 'bench' | 'lamp' | 'bin' | 'planter' | 'fountain';
+export type ParkKind = 'bench' | 'lamp' | 'bin' | 'planter' | 'fountain' | 'memorial' | 'statue' | 'bandstand' | 'clock';
 /** One piece: its centre, the way its front faces (rad, world x/y: a bench's sitters look that way),
  *  and a fountain's or planter's radius (m). */
 export interface ParkPiece { kind: ParkKind; x: number; y: number; angle: number; r?: number }
-/** A park's round plaza and the fountain in it (centre, radius m), and everything placed. */
-export interface ParkPlan { plaza?: { x: number; y: number; r: number }; fountain?: { x: number; y: number; r: number }; pieces: ParkPiece[] }
+/** A walk's centre line and half width (m): a town square's (world/squareLayout.ts). */
+export interface Walk { x0: number; y0: number; x1: number; y1: number; half: number }
+/** A park's round plaza and the fountain in it (centre, radius m), and everything placed. A town
+ *  square's (world/squareLayout.ts) has its walks and round plazas to paint, what's solid (centre,
+ *  half side, height m) and its old trees instead. */
+export interface ParkPlan {
+  plaza?: { x: number; y: number; r: number }; fountain?: { x: number; y: number; r: number }; pieces: ParkPiece[];
+  walks?: Walk[]; rounds?: { x: number; y: number; r: number }[]; solids?: { x: number; y: number; s: number; h: number }[]; trees?: Tree[];
+}
 
 /** The cross paths' half width (m), as painted (render/lotPaint.ts). */
 export const PATH_HALF = 2;
@@ -89,7 +97,7 @@ const plans = new WeakMap<Lot, ParkPlan | null>();
 /** A park or plaza lot's furniture (null: any other lot, or an older era). */
 export function parkPlan(lot: Lot): ParkPlan | null {
   if (plans.has(lot)) return plans.get(lot)!;
-  const p = !WORLD.modern ? null : lot.use === 'park' ? park(lot) : lot.use === 'plaza' ? plaza(lot) : null;
+  const p = !WORLD.modern ? null : lot.square !== undefined ? squarePlan(lot) : lot.use === 'park' ? park(lot) : lot.use === 'plaza' ? plaza(lot) : null;
   plans.set(lot, p);
   return p;
 }
@@ -122,9 +130,13 @@ export function parkPieces(city: City): ParkPiece[] {
   return out;
 }
 
-/** Fountains are solid: a box a little inside the basin's rim (call once the zoos are laid out). */
+/** Fountains are solid: a box a little inside the basin's rim; and a town square's monument,
+ *  fountains, bandstand and clock (call once the zoos are laid out). */
 export function fountainObstacles(lots: Lot[], zoos: Rect[], out: Obstacle[]): void {
   for (const lot of lots) {
+    for (const { x, y, s, h } of parkPlan(lot)?.solids ?? []) {
+      out.push({ rect: { x0: x - s, y0: y - s, x1: x + s, y1: y + s }, h, color: '#b8b4aa', kind: 'fountain' });
+    }
     const f = parkPlan(lot)?.fountain;
     if (!f || zoos.some((z) => inside(z, f.x, f.y, f.r + 1))) continue;
     const s = f.r * 0.82;
