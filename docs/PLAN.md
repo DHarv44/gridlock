@@ -282,6 +282,28 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 
 ## O. Roadmap (asked 2026-12-02; to pick up next, in this order)
 
+- **NEXT (top priority, asked 2026-12-04): horse country, a glue factory, dually trucks and horse
+  trailers.** Bayhaven gets horses, reusing Redrock's horse vehicles, mounts, grazing and pens
+  (server/game/systems/mounts.ts, graze.ts):
+  - **Horse farms and ranches.** On the edge of town (and later the countryside), each one has:
+    - a farmhouse, a big barn with stalls, a tack room and a hay loft;
+    - a riding arena, round pens, and post-and-rail or white board fencing round paddocks;
+    - horses grazing and moving about in them.
+    Ranch hands work there. Horses can be bought and are owned for good: you ride one, and it comes
+    to your whistle as Redrock's do. A ranch can be bought as a property, like the bars.
+  - **The glue factory.** An old brick rendering works on the industrial edge with tall stacks,
+    steam and loading bays. A fenced horse pasture is attached to it with horses grazing in it: the
+    ones waiting their turn. You can sell a horse at the gate, a dark-humoured payout, and a stolen
+    horse is worth more there than it should be.
+  - **Dually trucks.** Heavy-duty crew-cab pickups with dual rear wheels: a new vehicle with a model
+    through the Blender pipeline, in traffic round the ranches and for sale. It has a gooseneck or
+    hitch for towing.
+  - **Horse trailers.** A towed trailer (two-horse bumper-pull and a big gooseneck). This brings
+    trailer towing into the engine: hitch to a truck, it follows and swings on turns, can jack-knife
+    in a crash, and is unhitched where you leave it. Walk a horse in and out at the back ramp; the
+    horses ride inside, and trailers can be stolen with the horses in them.
+  Nouns (ranches, the glue works, horse breeds, the dually, trailers, prices) in Bayhaven's pack;
+  the verbs (towing, loading animals, selling stock) in the engine.
 - **Dancers' numbers.** Making it rain on a dancer and buying her lap dances gives a chance of
   getting her number, added to your phone contacts. Never certain: the more you've spent on her, the
   better the odds, capped at 70%, and not too easy to reach.

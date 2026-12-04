@@ -123,3 +123,12 @@ The semi tows an articulated trailer: it swings wide on turns, can jackknife, an
 | R | Radio: next station / off (in vehicles) |
 | T / M / Tab / Esc | Chat / city map / scores / menu |
 | P | Phone (arrows + Enter work it, Backspace goes back) |
+
+## Licence
+
+The game's source code is released under the [MIT licence](LICENSE).
+
+Some files are not covered by it. The sound effects are CC0 recordings from Freesound, and the fonts
+come from npm under the SIL Open Font License or Apache 2.0. Each is listed with its own licence in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The radio music, voice recordings and voice
+reference clips are also listed there; they are not MIT-licensed.

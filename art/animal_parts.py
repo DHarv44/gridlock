@@ -6,10 +6,7 @@ Each takes the built Beast and its style (`extra` in specs/animals.json) and add
 import math
 import random
 
-from mathutils import Matrix, Vector
-
-import kit
-import materials as M
+import ears
 from beast import bvh_of, ellipsoid, patch, shag, strip, tube3
 from horse import loft_path
 
@@ -54,24 +51,9 @@ def elephant(b, ex):
         pts = [(*b.P(x, z), r * su) for x, z, r in ex["tusk"]]
         y = b.ay + sd * ex["tusk_y"] * b.sy
         b.add(tube3("tusk", [(x, y + sd * k * ex.get("tusk_in", 0.0), z) for k, (x, z, _) in enumerate(pts)], [p[2] for p in pts], col, "ivory", n=10))
-        # The ear: its outline (x, z, side view) as a thick plate, hinged at its front edge and
-        # swung out by `flare`, a little dished.
-        e = ex["ear"]
-        poly = [b.P(x, z) for x, z in e["outline"]]
-        hx, hy = poly[0][0], b.ay + sd * e["y"] * b.sy
-        t = e["thick"] * su
-        ear = kit.prism("ear", poly, hy - t / 2, hy + t / 2, col, M.get(b.coat), bev=t * 0.45, seg=2)
-        kit.bake(ear)
-        # Dished: the back of the ear curls in toward the body, the lower lobe a little more.
-        for v in ear.data.vertices:
-            d = max(0.0, hx - v.co.x)
-            v.co.y -= sd * e.get("dish", 0.0) * d * d * su
-        ear.data.polygons.foreach_set("use_smooth", [True] * len(ear.data.polygons))
-        ear.data.set_sharp_from_angle(angle=math.radians(50))
-        ang = -sd * math.radians(e["flare"])
-        tilt = Matrix.Rotation(-sd * math.radians(e.get("lean", 0)), 4, 'X')
-        ear.data.transform(Matrix.Translation((hx, hy, 0)) @ Matrix.Rotation(ang, 4, 'Z') @ tilt @ Matrix.Translation((-hx, -hy, 0)))
-        b.add(ear)
+        # The ear (ears.py): a cupped sheet with a rolled rim, hinged at the side of the head.
+        for part in ears.ear(b, ex["ear"], sd, b.coat):
+            b.add(part)
     x, z = b.P(*ex["lip"][:2])
     b.add(ellipsoid("lip", (x, b.ay, z), tuple(v * su for v in ex["lip"][2:]), col, b.coat, n=10, rows=5))
 

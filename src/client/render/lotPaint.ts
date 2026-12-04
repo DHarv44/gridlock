@@ -101,7 +101,7 @@ export function sidewalk(ctx: CanvasRenderingContext2D, r: R): void {
 }
 
 function paintDriveway(ctx: CanvasRenderingContext2D, lot: Lot): void {
-  // Across the front yard and on over the pavement to the road, where the kerb drops (kerbs.ts).
+  // Across the front yard and on over the pavement to the road, where the kerb drops (world/pavement.ts).
   const d = yardDrive(lot);
   if (!d) return;
   ctx.fillStyle = '#8f8d86';

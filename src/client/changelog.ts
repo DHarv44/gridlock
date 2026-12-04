@@ -5,6 +5,45 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 233, date: '2026-12-04', title: 'Roads below the kerb', items: [
+    'The road now sits a kerb\'s height below everything beside it. Pavements, yards, parks, car parks and shop fronts are all level with each other, and the kerb is the step down to the road.',
+    'At crossings, driveways and car-park entrances the pavement ramps down to the road.',
+    'A bridge\'s road climbs gently from the street onto the deck across the riverside walk.',
+  ] },
+  { id: 232, date: '2026-12-04', title: 'Wet roads', items: [
+    'At street level after rain, wet paving reflects the sky at a low angle, and puddles lie here and there.',
+    'At night, street lamps and car lights leave long streaks of light on the wet road, as they do in real rain.',
+  ] },
+  { id: 231, date: '2026-12-04', title: 'Licence', items: [
+    'The game\'s source code now has an MIT licence. The sounds, fonts and libraries it uses are listed with their own licences in THIRD_PARTY_NOTICES.md.',
+  ] },
+  { id: 230, date: '2026-12-04', title: 'Night lights', items: [
+    'At street level, headlights now light the walls, shutters, cars and people in front of them, not just the road.',
+    'The night sky glows faintly orange over the city low on the horizon, more so under cloud, and fewer stars show.',
+  ] },
+  { id: 229, date: '2026-12-04', title: 'Third person by default', items: [
+    'You start in the third-person view, behind you or your car. Press \\ (or L3) to change view as before.',
+    'The game remembers the view you last chose and starts you in it next time.',
+    'Server settings have a tick box for each view (top-down, first person, third person), so a host can choose which views everyone may use. At least one always stays on.',
+  ] },
+  { id: 228, date: '2026-12-04', title: 'Zoo animals walk on real knees', items: [
+    'The zoo\'s animals bend their legs as they walk: each lower leg folds back at the knee or hock as the foot comes forward and straightens to land, more as they trot and gallop.',
+    'The lion has a lion\'s build now: a deep chest, a tucked-in waist, heavy forelegs and big paws, a broader head, and a full mane over its shoulders and down its chest.',
+    'Elephants\' ears are shaped like the real thing: broad and cupped against the shoulder, thinning to a wavy edge with the top rolled over, and the lower lobe hanging to a point.',
+    'The penguins\' white fronts meet their black backs in a clean curve, and the white flash over each eye is rounded.',
+  ] },
+  { id: 227, date: '2026-12-04', title: 'Knocked-down posts lie flat', items: [
+    'A traffic light or street lamp knocked over now twists as it falls, so its arm lands flat on the road beside the pole. Before, an arm could end up buried in the road or sticking straight up out of it.',
+  ] },
+  { id: 226, date: '2026-12-04', title: 'Industrial streets', items: [
+    'Warehouse roller doors have steel hoods, guide channels, a push-button box and a wall light over each that comes on at night.',
+    'Yellow guard posts stand either side of every roller door.',
+    'Warehouses have a gas meter with a yellow pipe run along a side wall, and some have an electrical cabinet out front.',
+    'The army base fence is chain-link with barbed wire on a concrete strip.',
+  ] },
+  { id: 225, date: '2026-12-04', title: 'Placing things with a controller', items: [
+    'Putting things down in your rooms now works properly on a controller: X turns the thing every time and B always finishes. Before, B was sometimes missed, X made you jump, and B reloaded your gun.',
+  ] },
   { id: 224, date: '2026-12-04', title: 'Tyre marks on the pavement', items: [
     'Skid marks now show wherever the tyres were, on the road or up on the raised pavement.',
     'A slide across the kerb leaves an unbroken streak, up the kerb and along the pavement.',

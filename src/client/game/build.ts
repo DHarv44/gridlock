@@ -40,7 +40,7 @@ export class Builder {
       window.addEventListener('keydown', this.keys, true);
       window.addEventListener('mousedown', this.mouse, true);
       window.addEventListener('contextmenu', this.menu, true);
-      this.host.pad.taken.add(PAD.x).add(PAD.b);
+      this.host.pad.kept.add(PAD.x).add(PAD.b);
     }
     this.item = i;
   }
@@ -53,8 +53,16 @@ export class Builder {
     window.removeEventListener('keydown', this.keys, true);
     window.removeEventListener('mousedown', this.mouse, true);
     window.removeEventListener('contextmenu', this.menu, true);
-    this.host.pad.taken.delete(PAD.x);
-    this.host.pad.taken.delete(PAD.b);
+    this.host.pad.kept.delete(PAD.x);
+    this.host.pad.kept.delete(PAD.b);
+  }
+
+  /** Each frame, after the pad's poll: X turns it, B is done. */
+  padTick(): void {
+    if (!this.active) return;
+    const pad = this.host.pad;
+    if (pad.rawPressed(PAD.x)) this.turn();
+    if (pad.rawPressed(PAD.b)) this.stop();
   }
 
   /** Each frame: where the ghost goes. `aim` the mouse's ground point (top view), else in front of
@@ -62,9 +70,6 @@ export class Builder {
   update(me: { x: number; y: number; angle: number }, aim: { x: number; y: number } | null, k: number, rooms: readonly number[]): string | null {
     if (!this.active) return null;
     if (this.host.uOf(this.item) < 0) { this.stop(); return null; }
-    const pad = this.host.pad;
-    if (pad.rawPressed(PAD.x)) this.turn();
-    if (pad.rawPressed(PAD.b)) { this.stop(); return null; }
     let x = me.x + Math.cos(me.angle) * AHEAD, y = me.y + Math.sin(me.angle) * AHEAD;
     if (aim) {
       const d = Math.hypot(aim.x - me.x, aim.y - me.y), s = d > REACH ? REACH / d : 1;

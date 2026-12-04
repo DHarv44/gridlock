@@ -185,6 +185,14 @@ PALETTE = {
     "qy_rail":     ((0.16, 0.24, 0.22), 0.40, 0.50, "fixed"),
     "qy_bollard":  ((0.10, 0.10, 0.11), 0.30, 0.60, "fixed"),
     "qy_pile":     ((0.33, 0.25, 0.18), 0.00, 0.90, "fixed"),
+    # industrial kit (industrial.py): safety yellow, cabinet grey, buttons; the chain-link panel
+    # (`chain`: the client cuts its diamonds out)
+    "in_yellow":   ((0.88, 0.68, 0.08), 0.20, 0.50, "fixed"),
+    "in_grey":     ((0.62, 0.63, 0.60), 0.30, 0.55, "fixed"),
+    "in_green":    ((0.15, 0.55, 0.22), 0.00, 0.40, "fixed"),
+    "in_red":      ((0.72, 0.12, 0.10), 0.00, 0.40, "fixed"),
+    "in_wire":     ((0.42, 0.43, 0.43), 0.60, 0.50, "fixed"),
+    "in_chain":    ((0.60, 0.62, 0.62), 0.60, 0.50, "chain"),
     # weapons (names match the client's looks in render/weaponMesh.ts)
     "w_steel":    ((0.44, 0.46, 0.48), 0.80, 0.38, "steel"),
     "w_black":    ((0.12, 0.125, 0.135), 0.50, 0.50, "black"),

@@ -17,7 +17,8 @@ import { buildRocks } from './rocks';
 import { buildTrestles } from './trestles';
 import { modelTrees } from './treeModels';
 import { modelContainers } from './containerModels';
-import { groundUnder } from '../../shared/world/terrain';
+import { industrialKit } from './industrialKit';
+import { groundAt, groundUnder } from '../../shared/world/terrain';
 import { FixturesView } from './fixtures';
 import { StreetProps } from './streetProps';
 import { buildParks } from './parkView';
@@ -137,7 +138,10 @@ export class CityMeshes {
     // Containers (the Blender model, containerModels.ts; boxes if it didn't load), fences.
     const obs = new Batch(UNIT.box(), lambert());
     const boxes = modelContainers(scene, city.obstacles.filter((o) => o.kind === 'container'));
+    // Sheds' roller-door hoods, guard posts and services; compounds' chain-link (industrialKit.ts).
+    const fenced = industrialKit(scene, city, masses);
     for (const o of city.obstacles) {
+      if (o.kind === 'fence' && fenced && !o.obb) continue;
       if (o.kind === 'pump' || o.kind === 'pole') continue; // gas stations draw their own (gasStations.ts)
       if (o.kind === 'fountain' || o.kind === 'zoo') continue; // parkView.ts, zooView.ts
       if (o.kind === 'container' && boxes) continue;
@@ -147,9 +151,11 @@ export class CityMeshes {
       else obs.add((r.x0 + r.x1) / 2, 0, (r.y0 + r.y1) / 2, r.x1 - r.x0, o.h, r.y1 - r.y0, o.color);
     }
     for (const stop of feederRoute(city)?.stops ?? []) {
-      obs.add(stop.x + 1, 0, stop.y, 0.14, 2.5, 0.14, '#71868a');
-      obs.add(stop.x + 1, 2.1, stop.y, 0.85, 0.63, 0.18, '#3ce6d0');
-      obs.add(stop.x + 1, 2.73, stop.y, 0.85, 0.03, 0.32, '#3ce6d0');
+      // On the ground where it stands: the pavement, or the road a kerb below it (world/pavement.ts).
+      const g = groundAt(stop.x + 1, stop.y);
+      obs.add(stop.x + 1, g, stop.y, 0.14, 2.5, 0.14, '#71868a');
+      obs.add(stop.x + 1, g + 2.1, stop.y, 0.85, 0.63, 0.18, '#3ce6d0');
+      obs.add(stop.x + 1, g + 2.73, stop.y, 0.85, 0.03, 0.32, '#3ce6d0');
     }
     obs.build(scene);
     // Open country's buttes, mesas, outcrops and boulders; churches, barns, windmills, cacti...
