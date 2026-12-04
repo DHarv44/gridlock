@@ -32,8 +32,8 @@ import bpy  # noqa: E402
 
 import kit  # noqa: E402
 
-GRID = {"vehicles": 14.0, "weapons": 1.6, "furniture": 4.5, "street": 4.0, "trees": 5.0, "docks": 8.0, "park": 14.0, "animals": 6.0, "industrial": 6.0, "people": 1.6}
-COLS = {"vehicles": 6, "weapons": 5, "furniture": 5, "street": 5, "trees": 5, "docks": 4, "park": 6, "animals": 4, "industrial": 4, "people": 5}
+GRID = {"vehicles": 14.0, "weapons": 1.6, "furniture": 4.5, "street": 4.0, "trees": 5.0, "docks": 8.0, "park": 14.0, "animals": 6.0, "industrial": 6.0, "people": 1.6, "harbour": 24.0}
+COLS = {"vehicles": 6, "weapons": 5, "furniture": 5, "street": 5, "trees": 5, "docks": 4, "park": 6, "animals": 4, "industrial": 4, "people": 5, "harbour": 4}
 # The universe being built (--universe); Bayhaven, the default, keeps the top-level specs and output.
 UNIVERSE = "bayhaven"
 
@@ -125,8 +125,8 @@ def assemble(set_name, mid, objs, slot):
     # in a block of its own behind the vehicles.
     x0 = 0.0 if set_name in ("vehicles", "furniture") else -12.0 - cols * GRID[set_name]
     # Street furniture in a row of its own behind the furniture.
-    y0 = {"furniture": 20.0, "street": 40.0, "trees": 50.0, "docks": 62.0, "park": 100.0, "animals": 80.0, "industrial": 130.0, "people": 140.0}.get(set_name, 0.0)
-    if set_name in ("street", "trees", "docks", "park", "animals", "industrial", "people"):
+    y0 = {"furniture": 20.0, "street": 40.0, "trees": 50.0, "docks": 62.0, "park": 100.0, "animals": 80.0, "industrial": 130.0, "people": 140.0, "harbour": 170.0}.get(set_name, 0.0)
+    if set_name in ("street", "trees", "docks", "park", "animals", "industrial", "people", "harbour"):
         x0 = 0.0
     root.location = (x0 + (slot % cols) * GRID[set_name], y0 - (slot // cols) * GRID[set_name] * (0.55 if set_name == "vehicles" else 0.5), 0)
     return root, kit.tris(parts)
@@ -228,6 +228,12 @@ def build_people(only):
     build_kit("people", people)(only)
 
 
+def build_harbour(only):
+    """The fishing harbour's wharf, piers, breakwater, boatyard hardstand and slipway, light (harbour.py)."""
+    import harbour
+    build_kit("harbour", harbour)(only)
+
+
 def build_park(only):
     """Park furniture and the zoo's railings, buildings and dressing (park.py, zoo_pieces.py, zoo_buildings.py)."""
     import park
@@ -295,7 +301,7 @@ def main(argv):
                     bpy.data.collections.remove(c)
     for s in sets:
         {"vehicles": build_vehicles, "weapons": build_weapons, "furniture": build_furniture, "street": build_street, "trees": build_trees, "docks": build_docks, "park": build_park,
-         "animals": build_animals, "industrial": build_industrial, "people": build_people}[s](only)
+         "animals": build_animals, "industrial": build_industrial, "people": build_people, "harbour": build_harbour}[s](only)
         if "--export" in argv:
             export(s)
 

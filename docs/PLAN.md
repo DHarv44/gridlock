@@ -589,6 +589,19 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     offer" for a player's listing. Rent is collected automatically.
   Nouns (listing kinds, districts, price factors) in the pack; the verbs (valuation, listings,
   offers) in the engine.
+- **Homeless camps under the train tracks** (asked 2026-12-04). The user asked for "a homeless
+  camp(s) under the train tracks in places".
+  - **Where.** In some stretches of the elevated line's corridor (world/corridors.ts, the alley
+    under the viaduct), not everywhere. Seeded, more in rough districts, none by stations.
+  - **What's there.** Tents, tarps on shopping carts, cardboard and pallet shelters, a burn barrel
+    lit at night, mattresses, bags and bottles. Made with the Blender pipeline, our own design.
+  - **Who lives there.** Today's bums (systems/drifters.ts) are nobody's resident and spawn near
+    players. Make the camp's people named people of no fixed address, each with a spot in a camp:
+    they sleep there at night, drift out by day (panhandling, bins, the pee behaviour) and come
+    back. Inspection shows "Name · No fixed address". A resident who loses their job and can't
+    pay (lifeEvents, housing) can end up there, and one who finds work can move out.
+  Nouns (camp props, how many per district) in the pack; the verbs (camp spots, sleeping, sweeps)
+  in the engine.
 
 
 ## P. The AAA pass (asked 2026-12-02; the user approved every recommendation: "come up with a plan and execute until finished")

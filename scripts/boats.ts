@@ -57,7 +57,8 @@ function crossesShore(site: ReturnType<typeof moorings>[number], along: number):
   }
   return false;
 }
-const sites = moorings(w.city);
+// The quay's landings (a harbour's berths lie off its own piers, world/harbour.ts: no quay rail there).
+const sites = moorings(w.city).filter((m) => !m.berth);
 check(sites.every(site => crossesShore(site, 0)), 'a car can drive onto and off every dock');
 check(sites.every(site => !crossesShore(site, 8) && !crossesShore(site, -8)), 'rails stop a full-speed sedan on both sides of every dock');
 

@@ -5,12 +5,19 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 251, date: '2026-12-04', title: 'The gunsmith\'s workbench', items: [
+  { id: 252, date: '2026-12-04', title: 'The gunsmith\'s workbench', items: [
     'Every gun shop has a workbench along one wall. Walk up to it and press E to work on your guns.',
     'Your gun lies large on the bench with a marker on each of its slots. Pick a slot to see the part that\'s on it and the parts you carry that fit, with bars showing the gun\'s numbers with each part against how it is now.',
     'Fitting a part or taking one off takes a moment. What comes off goes back in your bag. A finish recolours the whole gun.',
     'At a place of your own, right-click a gun in your inventory and pick Modify.',
     'A part you bought can\'t go on a gun you only picked up. Buy the gun first.',
+  ] },
+  { id: 251, date: '2026-12-04', title: 'Herring Quay (in progress)', items: [
+    'A fishing harbour on the south shore, next to the Saltmarsh Docks. A timber wharf runs along the quay, with finger piers for the boats to tie up to and ladders down to the water.',
+    'A breakwater with rock armour shelters the harbour, and a red-and-white light stands on its end that lights up at night.',
+    'At one end is the boatyard\'s concrete hardstand, with a slipway down into the water.',
+    'Across the road from the quay: the fish market, the harbourmaster\'s office, a ship chandler, the Rusty Hook crew bar, bait and tackle, a crab shack, a chowder hut and tall black net lofts. The cannery, cold store and boatyard shed are in the row behind.',
+    'Saved games from before this update start fresh.',
   ] },
   { id: 250, date: '2026-12-04', title: 'The zoo\'s staff', items: [
     'The zoo comes with keepers, a vet and a guard. Its owner takes more on or lets them go from the office.',
