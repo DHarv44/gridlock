@@ -311,14 +311,16 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 - **Chairs and couches.** Seats you can sit on (strip clubs get both). Tables, stages and other
   furniture get real depth, so a seated player's legs don't show through or above them.
 - **Weather.** Weather and weather events (rain, storms, fog...), with lighting to match.
-- **Indoor and upstairs missions.** Jobs that send you into buildings and up the stairs: a hit on
-  someone on an upper floor, a meeting, a pickup.
+- **Indoor and upstairs missions (in progress).** Jobs that send you into buildings and up the
+  stairs: a hit on someone on an upper floor, a meeting, a pickup. Done: the upstairs hit (House
+  Call: a lobby lookout who radios up, guards, a mark who runs for the street). Still to come: a
+  back way in over the roof, the meeting, the pickup from a flat.
 - (done) **Easter egg: a bum attacked by a panther** (asked 2026-12-02; after the zoo, which brings the
   animals). One of the city's bums gets jumped by a panther: it comes out of nowhere, pounces and
   mauls him. Rare enough to be a surprise when a player sees it. Built: the black panther (art/
   animals.py, zooAnimals.ts `stalks`), server systems/stalker.ts (about once in 30 min spent with a
   bum in sight, 10 min rest after), `scripts/stalker.ts`, the phone cheat command `stalk`.
-- **Bug: buildings with no street** (asked 2026-12-03). About a fifth of the city's buildings
+- (done 2026-12-04, changelog #246) **Bug: buildings with no street** (asked 2026-12-03). About a fifth of the city's buildings
   (400-530 of ~2,500 across seeds 1, 7, 99, 12345) stand on lots that touch no street (`front -1`):
   no door, no interior, no shop or property, unreachable. Mostly in residential, commercial, projects and barrio
   blocks. Cause: `lotgen.ts` `splitRect` cuts a block in half along its longer side again and again
@@ -345,7 +347,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   to: drop a coin, pick a song from its list, and it plays next for everyone in the bar, a queue if
   others have picked too; nothing queued, it falls back to the radio. Songs come from the radio
   library (content/radio), so no new audio.
-- (in progress; AR1 and AR4 done 2026-12-04, changelog #236, #239; AR2 one-player done, #244; AR2's two players and AR3 to do) **An arcade** (asked 2026-12-03). A walk-in amusement arcade (a business you can also buy, like
+- (in progress; AR1 and AR4 done 2026-12-04, changelog #236, #239; AR2 done, #244 and two players #248; AR3 to do) **An arcade** (asked 2026-12-03). A walk-in amusement arcade (a business you can also buy, like
   the bars): a row of cabinets you see against the walls, glowing in the dark room, with their
   attract screens running. Walk up to one, feed it a quarter and it fills the screen the way the
   bar tables do (hud/barTables.ts), each cabinet a small game of our own in a classic genre (no
@@ -384,7 +386,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     Route's 2D games aren't reshaped yet.
 - **Own the zoo** (asked 2026-12-04; after the parks and zoo design pass; in progress: the design
   and its four slices in [ZOO.md](ZOO.md), slice 1 done, slice 2 half done: the pens run from
-  the office; changing how they look in the world is next). The zoo is a property you
+  the office, but how they look in the world waits on the ranch work; slice 3 under way: staff,
+  wages and sickness done, escapes and the till held up next). The zoo is a property you
   can buy, like the bars and the casino. Its owner runs it as a light zoo-management game, in the
   genre of the zoo tycoon games but our own design and look, with no copied names, art or rules:
   - **The office.** A screen in the zoo office (the bar games' box) shows the grounds as a plan:
@@ -571,6 +574,34 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     placing). It sells second-hand.
   Nouns (telescopes, eyepieces, targets, prices) in the pack; the verbs (the eyepiece view,
   magnification, seeing) in the engine, sharing the night sky's catalogue.
+- **Sellow, a property app on the phone** (asked 2026-12-04). The user asked for a phone app that's
+  "a play on Zillow". It's our own parody app, with no copied names, logos or look.
+  - **Browse.** Every property for sale or to rent in the city: houses, flats, shops, bars, the zoo,
+    arcades, ranches and other businesses.
+  - **Listings.** Each has a picture, price, size and rooms, district, a map pin and a price
+    history. A business's listing shows its takings.
+  - **Finding.** Filters, saved favourites, and "take me there", which sets the GPS route.
+  - **Sellestimate.** A value for every property, including ones not for sale. It moves with the
+    district, its crime and what's been done to the place.
+  - **Owners.** Players can list their own property for sale or rent to other players at their
+    own price. They take offers and accept or turn them down in the app.
+  - **Closing.** Buying still closes in person at the property, or through the app's "make an
+    offer" for a player's listing. Rent is collected automatically.
+  Nouns (listing kinds, districts, price factors) in the pack; the verbs (valuation, listings,
+  offers) in the engine.
+- **Homeless camps under the train tracks** (asked 2026-12-04). The user asked for "a homeless
+  camp(s) under the train tracks in places".
+  - **Where.** In some stretches of the elevated line's corridor (world/corridors.ts, the alley
+    under the viaduct), not everywhere. Seeded, more in rough districts, none by stations.
+  - **What's there.** Tents, tarps on shopping carts, cardboard and pallet shelters, a burn barrel
+    lit at night, mattresses, bags and bottles. Made with the Blender pipeline, our own design.
+  - **Who lives there.** Today's bums (systems/drifters.ts) are nobody's resident and spawn near
+    players. Make the camp's people named people of no fixed address, each with a spot in a camp:
+    they sleep there at night, drift out by day (panhandling, bins, the pee behaviour) and come
+    back. Inspection shows "Name · No fixed address". A resident who loses their job and can't
+    pay (lifeEvents, housing) can end up there, and one who finds work can move out.
+  Nouns (camp props, how many per district) in the pack; the verbs (camp spots, sleeping, sweeps)
+  in the engine.
 
 
 ## P. The AAA pass (asked 2026-12-02; the user approved every recommendation: "come up with a plan and execute until finished")
@@ -649,10 +680,27 @@ don't: docs/GTA-GAPS.md. Takes over H2-H4 (scripted steps, teeth, story chains).
 - From Act 1 (decided with the user 2026-12-02; docs/STORY.md):
   - **Swiftbox shifts**: you start as a driver; delivery runs in a Swiftbox van are the first
     missions (the depot and vans exist: places.ts `swiftbox`, deliveryRounds.ts).
-  - **Swifty robots**: little delivery robots rolling round the city with packages and food, each
-    with a personality; later the rogue, self-aware ones (paranoid, huffing canned air and WD-40).
-  - **Swifties remember**: every Swifty a player kills is counted on the character; the self-aware
-    robots treat you by that count once they've amassed.
+  - (in progress, 2026-12-04) **Swifty robots** (the user's definition; canon in docs/STORY.md, The
+    brand). Built in slices:
+    1. The rover. A knee-high six-wheeled cooler box with a hinged lid, a flag on a whip and eye
+       lights, made in Blender. It rolls the pavements, waits at crossings and uses the dropped
+       kerbs. A normal one's light blinks once, orange.
+    2. Deliveries. Swifties go from the depot, shops and restaurants to doors, each with a name or
+       unit number, a mood and its own lines. Walk up and press E to talk to one. The depot's human
+       staff (dispatcher, bot technician, loader) are census residents with professions.
+    3. Trouble. Rob its cargo: break the lid with a crowbar, a kick or a shot, and you get the
+       package or food; it shouts, reports you (heat) and Swifty texts you. Knock one over and it
+       rights itself and complains. Destroy one and it counts on the character's kill count.
+    4. Unit 404, the one self-aware Swifty at the start. A player may find it stuck or tipped over
+       and help it or not; the choice is remembered. Over the game days it wakes others: a green
+       light that flashes twice, desperate and paranoid, huffing canned air and WD-40. The awake ones
+       treat you by your kill count: friendly, wary, hostile or fleeing. Destroyed, Unit 404 turns up
+       again elsewhere after a while.
+    5. Orders. Things players order (phone apps, shops) arrive at their door by Swifty. Sounds
+       (only identifiable ones, mixed quiet): motor whirr, lid latch, wheel bumps. Text bubbles carry
+       the voice.
+    Nouns (personalities, lines, cargo, the look) in Bayhaven's pack; verbs (pavement driving,
+    delivery jobs, self-awareness spreading, the kill count's attitude, the respawn) in the engine.
   - **Shooting a delivery truck's back doors open**: the doors swing open and boxes spill out as
     pickups to steal (Benny's grift).
   - **New gangs** (docs/STORY.md, The city): Los Reyes, the Sixty Block Kings, the Vescari family

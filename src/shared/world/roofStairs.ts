@@ -76,7 +76,9 @@ export function addRoofStair(i: Interior, b: Building, F: Frame, doorA: number, 
     const box = F.rect(plan.a0 - T, plan.a1 + T, d0 - T - front - APPROACH, iD + (iD < F.D - T - 0.01 ? T : 0));
     const e0 = d0 - T - front - APPROACH;
     const landing = left ? F.rect(plan.a1 + T, plan.a1 + T + CLEAR, e0, d0 + CLEAR_D) : F.rect(plan.a0 - T - CLEAR, plan.a0 - T, e0, d0 + CLEAR_D);
-    const at = (s?: Spot) => !!s && [box, landing].some((q) => s.x >= q.x0 && s.x <= q.x1 && s.y >= q.y0 && s.y <= q.y1);
+    // Kept clear of where people do business, and of the room round it (an office's doorway).
+    const M = 1.5;
+    const at = (s?: Spot) => !!s && [box, landing].some((q) => s.x >= q.x0 - M && s.x <= q.x1 + M && s.y >= q.y0 - M && s.y <= q.y1 + M);
     // Never through what the room is for: a vault, the cells, a bar, a stage, a game.
     const keeps = (r: Rect) => overlaps(r, box) || overlaps(r, landing);
     if (i.vault && (keeps(i.vault.room) || keeps(i.vault.door))) return null;

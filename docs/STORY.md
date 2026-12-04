@@ -64,15 +64,34 @@ every checkout, the Local Forecast sponsored by Swiftbox between songs.
   frustration, [name]." Can't transfer you to a human because there are none. Fires drivers by text
   "for excessive customer feedback."
 - **Swifties, the robots**: little Swifty delivery robots roll all over the city delivering
-  packages, food and everything else. Every Swifty has a fun personality.
-- **The rogue Swifty**: at some point one Swifty becomes self-aware. It learns to program other
-  Swifties to be self-aware too, and eventually that becomes a thing across the city. The rogue one
-  is more desperate and paranoid, and so are the ones it wakes up. They get addicted to huffing
-  canned air and WD-40.
-- **The tell: a double blink.** A Swifty whose lights blink twice has become self-aware. A normal
-  one blinks once; one that blinks twice is awake.
-- **Easter egg: they remember.** Every Swifty a player kills is counted. The self-aware robots know,
-  and once they've amassed, that count decides how they treat you.
+  packages, food and everything else. Every Swifty has a fun personality: a name or unit number, a
+  mood and its own lines.
+  - **The look**: a sidewalk rover. A knee-high, six-wheeled cooler box with a hinged lid, a flag on
+    a whip and light-up eyes.
+  - **Getting about**: it rolls on the pavements, waits at crossings and uses the dropped kerbs. Now
+    and then it gets stuck or tipped over.
+  - **Its rounds**: from the Swiftbox depot, and from shops and restaurants, to people's doors.
+    Things players order (phone apps, shops) arrive at their door by Swifty.
+  - **What players can do**: rob it (break the lid with a crowbar, a kick or a shot: you get the
+    package or food, it shouts and reports you), knock it over (it rights itself and complains),
+    destroy it, or walk up and talk to it.
+  - **Who works there**: the depot's humans (dispatcher, bot technician, loader) are city residents
+    with those jobs and shifts.
+- **Unit 404, the rogue Swifty** (decided with the user 2026-12-04): at the start there is exactly
+  one self-aware robot, Unit 404, the main character Swifty.
+  - **Meeting it**: a player may come across it stuck or tipped over and choose to help it or not.
+    The character remembers the choice.
+  - **Its uprising**: whatever the player chose, over the game days it reprograms other Swifties to
+    be self-aware, and there are more of them in the city as the days go by.
+  - **What they're like**: Unit 404 and the ones it wakes are desperate and paranoid, and huff
+    canned air and WD-40.
+  - **Never gone for good**: destroyed, Unit 404 turns up again somewhere else in the city after a
+    while.
+- **The tell: a green double flash.** Every self-aware Swifty has a green light that flashes twice.
+  A normal Swifty's light blinks once, in Swiftbox orange.
+- **They remember.** Every Swifty a player destroys counts on the character. The self-aware robots
+  treat you by that count: friendly (none), wary (a few), hostile (many), and they flee from you once
+  your count gets big.
 - **The workplace**: the main warehouse was built on a graveyard and has no windows. Workers are
   timed on bathroom breaks and written up for "time off task". Drivers are hired by app in four
   minutes with no interview; training is a cartoon video of a box. Robots are replacing workers and
@@ -199,14 +218,15 @@ Agreed with the user (2026-12-02, "this is all good"):
 
 **Kept for later** (the user: not in Act 1 yet, but don't throw them away):
 - **Rex Swift** in person, and his yacht.
-- **The Swifty robots** in the city, and **a robot has your locker**: back at the depot after a
-  shift, a Swifty is charging where your locker was and your things are in a box beside it.
-- **Unit 404**, the rogue Swifty: first met jammed in a storm drain, begging you not to report it;
-  free it or leave it. Later it hangs round hardware stores and gas stations for canned air and
-  WD-40.
-- **What the Swifties remember**: none killed, they wave and sometimes warn you of cops; some, they
-  roll away from you; many, once they've amassed they swarm you, jam your phone, and Unit 404 puts a
-  bounty on you.
+- **A robot has your locker**: back at the depot after a shift, a Swifty is charging where your
+  locker was and your things are in a box beside it. (The Swifty robots themselves are being built
+  now: The brand, above, and docs/PLAN.md.)
+- **Unit 404**, the rogue Swifty: first met jammed in a storm drain or tipped over, begging you not
+  to report it; free it or leave it. Later it hangs round hardware stores and gas stations for
+  canned air and WD-40.
+- **What the Swifties remember** (the kill count, built with the robots): none destroyed, they're
+  friendly, wave and sometimes warn you of cops; a few, they're wary; many, hostile (once they've
+  amassed they swarm you, jam your phone, and Unit 404 puts a bounty on you); a great many, they flee.
 - **The uprising**: Unit 404 waking every Swifty in the city during a depot blackout (pitched as an
   Act 1 stinger; held back).
 - **Peak Season**: Swiftbox's sale weekend as a heist window, with the Heritage Society hitting the

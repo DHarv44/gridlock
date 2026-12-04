@@ -3,8 +3,10 @@
 // its floors (world/floors.ts; floor f lies off the map at x + f * LEVEL_BAND, world/levels.ts).
 import { dist, type Rect } from '../../../shared/math';
 import { type Box, type Interior, type Prop, solidProp } from '../../../shared/world/interiors';
-import { LEVEL_BAND } from '../../../shared/world/levels';
+import { groundOf, LEVEL_BAND } from '../../../shared/world/levels';
+import { ROOF_MIN } from '../../../shared/sim/roofWalk';
 import { roomAt } from '../ai/doors';
+import type { MissionState, Player } from '../entities';
 import type { World } from '../world';
 import { placeName, type Spot } from './helpers';
 
@@ -63,6 +65,18 @@ export function findIndoors(w: World, x: number, y: number, min: number, max: nu
     return { spot, place: `a ${ordinal(fl.f)}-floor ${what} in ${district}`, floor: fl.f, ...room, building: i, entry: { x: fl.lift.x, y: fl.lift.y } };
   }
   return null;
+}
+
+/** Which way to the job's floor from where a player is, if they're in (or on top of) its building
+ *  and not on that floor yet: "Up to the 3rd floor", "Down to the 2nd floor"; '' otherwise. */
+export function floorHint(w: World, pl: Player, st: MissionState): string {
+  const ind = st.indoors, p = w.peds.get(pl.pid);
+  if (!ind || !p || ind.floor === 0) return '';
+  const g = groundOf(p.body.x, p.body.y);
+  if (w.statics.roofAt(g.x, g.y) !== ind.building.building) return '';
+  const f = p.body.alt > ROOF_MIN ? Infinity : g.f;
+  if (f === ind.floor) return '';
+  return `${f < ind.floor ? 'Up' : 'Down'} to the ${ordinal(ind.floor)} floor`;
 }
 
 /** Whether a point is out on the street: the ground floor, outside every room. */

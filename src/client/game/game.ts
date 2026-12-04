@@ -86,7 +86,7 @@ import { kenoScreen } from '../hud/kenoScreen';
 import { setKeno } from './kenoState';
 import { arcadeScreen } from '../hud/arcadeScreen';
 import { stopCabinet } from '../arcade/screen';
-import { setArcadeBoard, setArcadePlay } from './arcadeState';
+import { arcadeInput, setArcadeBoard, setArcadeOpen, setArcadePlay } from './arcadeState';
 import { zooOffice } from '../hud/zooOffice';
 import { setZoo } from './zooState';
 import { FaceTalk } from './faceTalk';
@@ -404,7 +404,7 @@ export class Game {
     this.input.enabled = false;
     this.input.release();
     const send = (op: 'buy' | 'ticket' | 'collect', n?: number) => this.conn.send({ t: 'zoo', op, g, ...(n === undefined ? {} : { n }) });
-    const sendPen = (op: 'animal' | 'habitat', p: number, s: string, n?: number) => this.conn.send({ t: 'zoo', op, g, p, s, ...(n === undefined ? {} : { n }) });
+    const sendPen = (op: 'animal' | 'habitat' | 'staff', p: number, s: string, n?: number) => this.conn.send({ t: 'zoo', op, g, p, s, ...(n === undefined ? {} : { n }) });
     this.tables.open({ screen: () => zooOffice(this.map.city, g, place.name, this.you!, send, sendPen), leave: () => {}, close: () => { this.input.enabled = true; } });
   }
 
@@ -604,7 +604,14 @@ export class Game {
         this.tables.refresh();
         break;
       case 'arcPlay':
-        setArcadePlay({ table: m.table, play: m.play, seed: m.seed });
+        setArcadePlay({ table: m.table, play: m.play, seed: m.seed, wait: m.wait, pair: m.pair, side: m.side });
+        break;
+      case 'arcOpen':
+        setArcadeOpen(m.table, m.open);
+        this.tables.refresh();
+        break;
+      case 'arcIn':
+        arcadeInput(m.table, m.n, m.s, m.gone);
         break;
       case 'table':
         this.tableView = m.v;

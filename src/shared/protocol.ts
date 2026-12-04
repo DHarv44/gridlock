@@ -10,7 +10,7 @@ export type StoryBubble = [name: string, text: string, ped: number, color: strin
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 44;
+export const PROTOCOL_VERSION = 45;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
 export const FULL_SNAP_EVERY = 30;
 
@@ -89,8 +89,8 @@ export type C2S =
   | { t: 'place'; op: 'take'; id: number }
   /** A zoo's office (server game/zoo/zooBook.ts), grounds `g`: buy it, set the ticket (`n`), empty
    *  the till; buy `n` of animal `s` into pen `p` (n < 0 sells), or works on it (`s`: 'ground:<id>',
-   *  'pool', 'shelter', 'glass'). */
-  | { t: 'zoo'; op: 'buy' | 'ticket' | 'collect' | 'animal' | 'habitat'; g: number; n?: number; p?: number; s?: string }
+   *  'pool', 'shelter', 'glass'); take on (`n` 1) or let go (-1) one of job `s`. */
+  | { t: 'zoo'; op: 'buy' | 'ticket' | 'collect' | 'animal' | 'habitat' | 'staff'; g: number; n?: number; p?: number; s?: string }
   /** Firms (server game/firmBook.ts): `list` asks for yours and those for sale nearby. */
   | { t: 'firm'; op: 'list' | 'buy' | 'sell'; id?: number }
   | { t: 'item'; op: ItemOp; u?: number; n?: number; to?: number; price?: number; vid?: number; dest?: GearDest }
@@ -358,8 +358,15 @@ export type S2C =
   /** An arcade cabinet's high-score table (server systems/arcade.ts): to everyone when it changes,
    *  every one that has on joining. */
   | { t: 'arcade'; table: number; rows: import('./arcade/types').ArcadeRow[] }
-  /** Your coin went in: a play on that cabinet, the game's seed (its `play` id goes back with the score). */
-  | { t: 'arcPlay'; table: number; play: number; seed: number }
+  /** Your coin went in: a play on that cabinet, the game's seed (its `play` id goes back with the score).
+   *  On a two-player cabinet: `wait` while a second player can still join; then the start, with `pair`
+   *  when they did and `side` (0 the first player, 1 the one who joined). */
+  | { t: 'arcPlay'; table: number; play: number; seed: number; wait?: boolean; pair?: boolean; side?: number }
+  /** A two-player cabinet with a coin in and room for a second player (or not any more). */
+  | { t: 'arcOpen'; table: number; open: boolean }
+  /** Your partner's inputs on a two-player cabinet, from step `n`, a character a step
+   *  (shared/arcade/types.ts packInput); `gone` when they've left. */
+  | { t: 'arcIn'; table: number; n: number; s: string; gone?: boolean }
   /** A bar's keno screen: to everyone when it draws, and to you when your ticket changes. */
   | { t: 'keno'; table: number; v: KenoView }
   /** Friends with a card game whose number you have: [id, name]; and the gangs whose back-room
