@@ -18,14 +18,17 @@ try {
   const hour = () => { w.gameMinutes += 60; if (w.gameMinutes >= 1440) { w.gameMinutes -= 1440; w.gameDay++; } market.update(); };
   market.update();
   // A new city has a few homes on the market: empty, priced, across districts, houses and flats.
-  const market0 = census.households.filter(h => w.city.lots[h.lot].property === undefined), seeded = market0.filter(h => h.sale);
-  const share = seeded.length / market0.length;
+  const market0 = census.households.filter(h => w.city.lots[h.lot].property === undefined), seeded = market0.filter(h => h.sale || h.let);
+  const share = seeded.length / market0.length, lets = seeded.filter(h => h.let).length / seeded.length;
   assert.ok(share > 0.025 && share < 0.06, `about ${RULES.homeVacancy * 100}% listed at the start (${(share * 100).toFixed(1)}%)`);
+  assert.ok(Math.abs(lets - RULES.listings.rent.share) < 0.15, `some for rent, the rest for sale (${(lets * 100).toFixed(0)}% for rent)`);
+  // From here on every home's put up for sale.
+  Object.assign(RULES.listings.rent, { share: 0 });
   assert.ok(seeded.every(h => !census.residents.some(r => r.household === h.id)), 'nobody lives in them');
   assert.ok(new Set(seeded.map(h => w.city.lots[h.lot].zone)).size >= 3, 'in several districts');
   assert.ok(seeded.some(h => w.city.lots[h.lot].building?.kind === 'house') && seeded.some(h => w.city.lots[h.lot].building?.kind !== 'house'), 'houses and flats');
   // With the market thin, families move out of town and their homes come up.
-  for (const h of seeded) delete h.sale;
+  for (const h of seeded) { delete h.sale; delete h.let; }
   for (let i = 0; i < 24; i++) hour();
   const movedOut = market0.filter(h => h.sale && census.residents.some(r => r.household === h.id && r.moved));
   assert.ok(movedOut.length > 0 && movedOut.every(h => census.residents.filter(r => r.household === h.id).every(r => r.deceased && r.moved && r.mourned)), 'a family moved away, home listed');

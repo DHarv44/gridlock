@@ -37,6 +37,10 @@ export interface Household {
   owner?: string;
   /** What the player paid for it (refunded if the city's reset: server/reset.ts). */
   paid?: number;
+  /** Up for rent (rentals.ts), a day's rent: by its player owner, or by the market when it has none. */
+  let?: { rent: number; since: number };
+  /** A player renting it (their profile key): the day's rent, and rent due and not yet paid. */
+  tenant?: { key: string; rent: number; owed: number };
 }
 
 /** A member's place in their household. */

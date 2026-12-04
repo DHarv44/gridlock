@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 315, date: '2026-12-04', title: 'Homes for rent on Sellow', items: [
+    'Sellow now lists homes for rent as well as for sale. Rent one and the first day comes out of your bank. You start there and keep your stash there, but it isn\'t yours to sell.',
+    'Rent is due each midnight from your bank. Fall behind and you get a text; three days behind and you\'re evicted.',
+    'Let your own home to another player at your own rent a day, and the rent goes to your bank.',
+  ] },
   { id: 314, date: '2026-12-04', title: 'Market days on the squares', items: [
     'Founders Square holds a market on Wednesday and Saturday mornings, from 7 until 2. Lantern Square has a farmers\' market on Sunday mornings.',
     'Stalls go up along the walks: greengrocers, flower sellers, and bakers with their cheeses, each under its own awning.',

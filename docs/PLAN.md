@@ -822,7 +822,18 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
          dusk shot with the windows lit for the top price band.
        - Graded warm, sharpened, a soft vignette. Shot one at a time between frames with the
          ground there brought up to full detail, and kept per listing for the session.
-    5. Renting homes.
+    5. Renting homes. **Done** (server game/rentals.ts, scripts/sellow-rent.ts). Homes only.
+       - About a third of the market's empty homes are up for rent rather than sale
+         (RULES.listings.rent), from the start and as homes come empty; families take them the
+         same way. An owner lets theirs at a rent a day, set a step at a time.
+       - Renting takes the first day from the bank. The tenant spawns there and uses its stash and
+         room (housing.ts homesOf) but can't sell it; the owner can't use it while it's let.
+       - Each midnight the day's rent is due from the tenant's bank, paid to the owner (or when
+         they're next in town). Behind with it, a text; `evictDays` behind, evicted, and it's up for
+         rent again. Moving out of a market home puts it back on the market.
+       - Known limit: a tenant's things put down in the home stay there after they leave.
+       - For the homeless camps: census families aren't evicted yet. When camps land, housing.ts
+         moveOut is where a family could go to a camp instead of out of town.
   Nouns (listing kinds, districts, price factors) in the pack; the verbs (valuation, listings,
   offers) in the engine.
 - **Homeless camps under the train tracks** (asked 2026-12-04). One or more homeless

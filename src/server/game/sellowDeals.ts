@@ -45,8 +45,8 @@ export class SellowDeals {
   private name(key: string): string { return this.market().ownerName(key); }
   private text(key: string, body: string): void { const pl = this.online(key); if (pl) textTo(pl, RULES.listings.name, body); }
 
-  /** Pays a player: into their bank now, or when they're next in town. */
-  private credit(key: string, amount: number): void {
+  /** Pays a player: into their bank now, or when they're next in town (rent too: rentals.ts). */
+  credit(key: string, amount: number): void {
     const pl = this.online(key);
     if (pl) pl.bank += amount;
     else this.due.set(key, (this.due.get(key) ?? 0) + amount);
@@ -140,7 +140,7 @@ export class SellowDeals {
       if (!pl) continue;
       this.due.delete(key);
       pl.bank += amount;
-      this.w.notify('money', `+${$(amount)} back from ${RULES.listings.name} offers`, pl);
+      this.w.notify('money', `+${$(amount)} from ${RULES.listings.name} while you were away`, pl);
       touched.add(key);
     }
     if (touched.size) this.onChange([...touched]);
