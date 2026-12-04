@@ -84,6 +84,7 @@ import { FaceTalk } from './faceTalk';
 import { SeatPrompt } from './seats';
 import { SeatView } from '../render/seatView';
 import { nextView, type ViewMode, viewSpot } from './viewMode';
+import { cabinBox } from './carEye';
 import { WeatherView } from '../render/weather';
 import { WeatherSound } from '../audio/weatherSound';
 import { Color } from 'three';
@@ -678,11 +679,13 @@ export class Game {
     // Dev hook: window.__forceTime = minutes previews any time of day locally.
     const forced = (window as unknown as { __forceTime?: number }).__forceTime;
     this.stage.setTime(forced ?? this.gameMinutes, this.cam.x, this.cam.y);
-    // The weather over it (render/weather.ts): rain, lightning, cloud and fog, kept out of the room you're in.
-    this.weather.update(dt, vr, this.stage.camera.position.y, this.stage.lighting.night, this.interiors.openRoom());
+    // The weather over it (render/weather.ts): rain, lightning, cloud and fog, kept out of the room
+    // you're in, or the cabin you're looking out of.
+    const cabin = this.view.firstPerson && riding && up && own ? cabinBox(riding, up.x, up.y, own.angle) : null;
+    this.weather.update(dt, vr, this.stage.camera.position.y, this.stage.lighting.night, this.interiors.openRoom() ?? cabin);
     this.stage.applyWeather(this.weather.sky, this.weather.flash, this.dust);
     // Wet ground soaks in over a minute or so and dries slower.
-    const rain = this.weather.sky.rain;
+    const rain = this.view.rain = this.weather.sky.rain;
     this.wet += (rain - this.wet) * Math.min(1, dt * (rain > this.wet ? 0.05 : 0.02));
     this.ground.setWet(this.wet);
     const night = this.stage.lighting.night;

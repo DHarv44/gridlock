@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 176, date: '2026-12-04', title: 'Wipers on', items: [
+    'Rain lands on your windscreen as fine drops, faster when you drive into it, and dries off slowly after.',
+    'The wipers sweep it clear: every few seconds in a drizzle, steadily in rain, flat out in a storm, and they park when it stops.',
+    'Rain no longer falls inside the car you\'re sat in.',
+    'Dented cars\' lamps no longer vanish.',
+  ] },
   { id: 175, date: '2026-12-04', title: 'Mirrors that work', items: [
     'The rear-view mirror shows the road behind you, live, out of the back window, reversed like a real one. It sits on the windscreen where a glance up and across finds it.',
     'On High graphics the door mirrors work too: your own flank down the inside edge and the lane behind.',

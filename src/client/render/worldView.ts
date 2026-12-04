@@ -78,6 +78,8 @@ export class WorldView {
   myAim = false;
   /** The station your car radio has on air, by name, for the dash (render/dashFace.ts); set by the game. */
   onAir: () => string | null = () => null;
+  /** How hard it's raining (0..1), for your windscreen (render/windscreen.ts); set by the game. */
+  rain = 0;
   /** Sat down and seeing out of your own eyes (render/seatView.ts): your own body's not drawn, nor
    *  shown through what's in front of you (xray.ts). */
   firstPerson = false;
@@ -421,7 +423,7 @@ export class WorldView {
     // Sat in it, at the wheel or not, looking out of your own eyes: its cabin and glass from inside.
     const inside = !!own && own.vid === e.id && this.firstPerson;
     cabinGlass(v, inside);
-    showCabin(v, spec, inside, dt, a, mine ? Math.hypot(own!.vx, own!.vy) : inside ? Math.hypot(e.vx, e.vy) : 0, flags, inside ? this.onAir() : null);
+    showCabin(v, spec, inside, dt, a, mine ? Math.hypot(own!.vx, own!.vy) : inside ? Math.hypot(e.vx, e.vy) : 0, flags, inside ? this.onAir() : null, this.rain);
     this.carLabel(e.id, v.root, spec.height);
     if (v.turret) v.turret.rotation.y = -(e.turret - e.angle);
     // Trailer swing relative to the cab: your own rig's is predicted with the cab; others' come

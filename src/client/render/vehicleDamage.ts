@@ -69,14 +69,16 @@ function denting(base: THREE.Material, half: THREE.Vector3, seed: number, glass:
   const standard = (m as THREE.MeshStandardMaterial).isMeshStandardMaterial === true;
   m.onBeforeCompile = (sh: Shader) => {
     Object.assign(sh.uniforms, u);
+    // The dent's worked out where the vertex moves; a lit material also bends its normal (an unlit
+    // one, a lamp, has no normal step: the dent's declared out here so both find it).
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', `#include <common>\n${NOISE}\nvarying float vDent;\nvarying vec3 vDentP;`)
+      .replace('#include <common>', `#include <common>\n${NOISE}\nvarying float vDent;\nvarying vec3 vDentP;\nvec3 dMoved; float dW;`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
-        vec3 dMoved; float dW = dentAt(position, dMoved);
+        dW = dentAt(position, dMoved);
         vec3 dq = position * 6.1 + uSeed;
         objectNormal = normalize(objectNormal + (vec3(dN(dq), dN(dq + 11.0), dN(dq + 23.0)) - 0.5) * 2.4 * dW);`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        transformed = dMoved; vDent = dW; vDentP = position;`);
+        dW = dentAt(position, dMoved); transformed = dMoved; vDent = dW; vDentP = position;`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\n${NOISE}\nvarying float vDent;\nvarying vec3 vDentP;`)
       .replace('#include <color_fragment>', glass

@@ -60,6 +60,16 @@ function driverEye(spec: VehicleSpec): EyePoint {
   return { x: -0.04 * l, y: -0.22 * w, z: h * 0.76 + 0.05 };
 }
 
+/** The ground a closed vehicle's cabin covers at (x, y) heading `angle` (rad), as a box square to
+ *  the map that rain is kept out of (render/weather.ts); null on a bike, a horse or an open car (its
+ *  saddles), where it falls on you. */
+export function cabinBox(spec: VehicleSpec, x: number, y: number, angle: number): { x0: number; y0: number; x1: number; y1: number } | null {
+  if (spec.movement === 'bike' || spec.saddles?.length) return null;
+  const hl = spec.length * 0.45, hw = spec.width * 0.45, c = Math.abs(Math.cos(angle)), s = Math.abs(Math.sin(angle));
+  const ex = c * hl + s * hw, ey = s * hl + c * hw;
+  return { x0: x - ex, y0: y - ey, x1: x + ex, y1: y + ey };
+}
+
 /** Where the head rests (rad, + down): a rider looks down the road over the bike's clocks; in a
  *  seat you look straight out of the windscreen. */
 export function restPitch(spec: VehicleSpec): number {
