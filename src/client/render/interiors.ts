@@ -15,6 +15,7 @@ import { onEyeLevel } from './eyeLevel';
 import { RoomFill, roomCeiling } from './roomCeiling';
 import { wallDecor } from './wallDecor';
 import { wallFinish } from './wallFinish';
+import { lowerOf, surfaceOf, tintOf, wallMaterial } from './wallSurface';
 import { FLOOR_H, groundOf } from '../../shared/world/levels';
 import { INTERIOR_PLANS } from '../../shared/packs';
 import { WORLD } from '../../shared/world/worldSpec';
@@ -77,6 +78,9 @@ const wallOf = (i: Interior) => INTERIOR_PLANS[i.layout]?.wall ?? WALL[i.layout]
 const NEAR = 3.2, DOOR_EYE = 8, DOOR_EYE_PLAIN = 2.5;
 /** How far the shell's walls reach out from the room: the wall's thickness less a hair. */
 const SHELL = 0.28;
+/** A room's under its roof: the sun's shadows never fall on anything in it (it still casts them out
+ *  onto the street, which its building would). */
+const INDOORS = { cast: true, receive: false };
 
 /** Whether (x, y) is inside a room's walls (not in its doorway). */
 /** Shows or hides a room's group. Hidden, it's also left out of the frame's matrix update, which
@@ -146,9 +150,12 @@ export class Interiors {
       group.add(g);
       this.vaultDoors.set(k, g);
     }
-    const box = new Batch(this.unit, this.material);
-    const add = (r: Interior['room'], y: number, h: number, color: string) =>
-      box.add((r.x0 + r.x1) / 2, y, (r.y0 + r.y1) / 2, r.x1 - r.x0, h, r.y1 - r.y0, color);
+    const box = new Batch(this.unit, this.material, INDOORS);
+    // The walls and their lower finish each in their surface (render/wallSurface.ts).
+    const upper = surfaceOf(i, k), paint = new Batch(this.unit, wallMaterial(upper), INDOORS), lower = new Batch(this.unit, wallMaterial(lowerOf(i)), INDOORS);
+    const into = (b: Batch) => (r: Interior['room'], y: number, h: number, color: string) =>
+      b.add((r.x0 + r.x1) / 2, y, (r.y0 + r.y1) / 2, r.x1 - r.x0, h, r.y1 - r.y0, color);
+    const add = into(box);
     group.add(floorSlab(i.layout, i.room, 0, 0.06, floorOf(i)));
     // The rooms behind the first floored for their use, a hair higher; then mats and rugs.
     for (const z of roomZones(i)) group.add(floorSlab(i.layout, z.rect, 0.004, 0.06, z.color, z.pattern));
@@ -157,16 +164,20 @@ export class Interiors {
     // Walls stop a hair inside the footprint: at eye level the building stands round the room (only
     // its door cut), and its facade mustn't fight the shell's outer faces.
     const fp = { x0: i.room.x0 - SHELL, y0: i.room.y0 - SHELL, x1: i.room.x1 + SHELL, y1: i.room.y1 + SHELL };
-    const inFp = (r: Interior['room'], y: number, h: number, c: string) => {
+    const inFp = (r: Interior['room'], y: number, h: number, c: string, to = add) => {
       const q = { x0: Math.max(r.x0, fp.x0), y0: Math.max(r.y0, fp.y0), x1: Math.min(r.x1, fp.x1), y1: Math.min(r.y1, fp.y1) };
-      if (q.x1 > q.x0 && q.y1 > q.y0) add(q, y, h, c);
+      if (q.x1 > q.x0 && q.y1 > q.y0) to(q, y, h, c);
     };
     const cap = shaded(wallOf(i), CAP_SHADE);
-    for (const w of i.walls) { inFp(w.rect, 0, i.wallH, wallOf(i)); inFp(w.rect, i.wallH, 0.04, cap); }
-    wallFinish(i, wallOf(i), inFp);
+    for (const w of i.walls) { inFp(w.rect, 0, i.wallH, tintOf(upper, wallOf(i)), into(paint)); inFp(w.rect, i.wallH, 0.04, cap); }
+    wallFinish(i, wallOf(i), inFp, (r, y, h, c) => inFp(r, y, h, c, into(lower)));
     const stood = dressRoom(i, add);
-    // The ceiling and its lights, and what hangs on the walls: shown only from your eyes.
-    for (const o of [roomCeiling(i), wallDecor(i, k, stood)]) if (o) { o.visible = this.eyes; group.add(o); this.ceilings.push(o); }
+    // The ceiling and its lights, what hangs on the walls and the wall over each doorway (in the walls'
+    // surface): shown only from your eyes (from above the doorways must stay open).
+    const heads = new Batch(this.unit, wallMaterial(upper), INDOORS), over = new THREE.Group();
+    const head = (r: Interior['room'], y: number, h: number) => inFp(r, y, h, tintOf(upper, wallOf(i)), into(heads));
+    for (const o of [roomCeiling(i), wallDecor(i, k, stood, wallOf(i), head), over]) if (o) { o.visible = this.eyes; group.add(o); this.ceilings.push(o); }
+    heads.build(over);
     // Game tables (world/tables.ts) wear green baize; a plan may colour any piece its own way.
     // A dance floor is dark glass under its light show (render/clubLights.ts).
     const dances = WORLD.modern ? i.props.filter((p) => p.kind === 'dance') : [];
@@ -178,7 +189,7 @@ export class Interiors {
       for (const q of furnitureParts(p, i.room)) add(q.r, q.y, q.h, shaded(c, q.shade));
     }
     if (dances.length) this.club.build(i, dances, group, add);
-    box.build(group);
+    for (const b of [box, paint, lower]) b.build(group);
     markBuilding(group, i.place.lot);
     return group;
   }
@@ -241,7 +252,7 @@ export class Interiors {
     if (!i || !fl) return;
     const group = new THREE.Group();
     const base = f * FLOOR_H;
-    const box = new Batch(this.unit, lambert());
+    const box = new Batch(this.unit, lambert(), INDOORS);
     const add = (r: { x0: number; y0: number; x1: number; y1: number }, y: number, h: number, color: string) => {
       const g0 = groundOf(r.x0, r.y0), g1 = groundOf(r.x1, r.y1);
       box.add((g0.x + g1.x) / 2, base + y, (g0.y + g1.y) / 2, g1.x - g0.x, h, g1.y - g0.y, color);

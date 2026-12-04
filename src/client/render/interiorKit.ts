@@ -81,7 +81,8 @@ export function floorSlab(layout: Interior['layout'], r: Rect, y: number, h: num
   const m = new THREE.Mesh(unit, new THREE.MeshLambertMaterial({ color, map }));
   m.position.set((r.x0 + r.x1) / 2, y, (r.y0 + r.y1) / 2);
   m.scale.set(w, h, d);
-  m.receiveShadow = true;
+  // Indoors: the sun's shadows don't fall on a room's floor.
+  m.receiveShadow = false;
   m.matrixAutoUpdate = false;
   m.updateMatrix();
   return m;

@@ -84,7 +84,8 @@ export class GameTables {
     const place = spot.interior !== undefined ? this.city.interiors[spot.interior]?.place.name.split(',')[0] ?? '' : '';
     for (const part of model.parts) {
       const mesh = new THREE.Mesh(part.geometry, this.material(part, id, spec.name, place, k, box));
-      mesh.castShadow = mesh.receiveShadow = true;
+      // Indoors: no sun shadows fall on it (render/interiors.ts).
+      mesh.castShadow = true;
       group.add(mesh);
     }
     group.scale.set(sx, 1, sz);
