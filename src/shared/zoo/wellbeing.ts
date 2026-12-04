@@ -3,7 +3,7 @@
 // that suits its animals keeps them well, and well animals draw the crowds (attendance.ts).
 import type { ZooSpec, ZooSpecies } from '../packs/zooTypes';
 import type { PenStock } from './attendance';
-import { careHit } from './staff';
+import { careHit, RESTLESS } from './staff';
 
 /** A pen as the book keeps it: its stock and its habitat (the ground's id, a pool, a shelter, a glass
  *  front), its floor area (m²), how well its animals are (0..1), and how many of them are sick. */
@@ -36,6 +36,7 @@ export function wellbeing(spec: ZooSpec, pen: Omit<ZooPen, 'well'>, care = 1): {
   else if (pen.count > w.herd[1]) hit(0.88, `Too many together: likes ${w.herd[0]} to ${w.herd[1]}`);
   if (care < 1) hit(careHit(care), 'Not enough keepers');
   if (pen.sick > 0) hit(1 - (0.5 * Math.min(pen.sick, pen.count)) / pen.count, `${pen.sick} sick`);
+  if (well < RESTLESS) notes.push([0, 'Restless: they may get out']);
   return { well, notes: notes.sort((a, b) => a[0] - b[0]).map(([, n]) => n) };
 }
 

@@ -390,8 +390,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     Route's 2D games aren't reshaped yet.
 - **Own the zoo** (asked 2026-12-04; after the parks and zoo design pass; in progress: the design
   and its four slices in [ZOO.md](ZOO.md), slice 1 done, slice 2 half done: the pens run from
-  the office, but how they look in the world waits on the ranch work; slice 3 under way: staff,
-  wages and sickness done, escapes and the till held up next). The zoo is a property you
+  the office, but how they look in the world waits on the ranch work; slice 3 done: staff, wages,
+  sickness, escapes and the till held up; slice 4, visitors and stands, to come). The zoo is a property you
   can buy, like the bars and the casino. Its owner runs it as a light zoo-management game, in the
   genre of the zoo tycoon games but our own design and look, with no copied names, art or rules:
   - **The office.** A screen in the zoo office (the bar games' box) shows the grounds as a plan:
