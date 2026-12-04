@@ -88,8 +88,9 @@ export type C2S =
   | { t: 'console'; line: string; host?: boolean; words?: boolean } // a line typed at the ` console (host: set by the lobby, never the client's; words: send what Tab completes)
   | { t: 'radio'; station: number }       // retune the radio of the car you're in (-1 off)
   | { t: 'waypoint'; at: [number, number] | null } // your map waypoint (shared with whoever rides with you)
-  /** The housing market (server game/housing.ts): buy a listed home, or sell one of yours. */
-  | { t: 'home'; op: 'buy' | 'sell'; id: number }
+  /** The phone's property app (server game/sellow.ts): `list` asks for the listings; buy a listing
+   *  (`key`) sold in the app, or sell one of yours. */
+  | { t: 'sellow'; op: 'list' | 'buy' | 'sell'; key?: string }
   /** Putting a thing from your bag down in a room of yours (`u` the thing, room `k`, aimed at x, y,
    *  `r` quarter turns), or picking one of yours back up (shared/placing.ts, server items/placements.ts). */
   | { t: 'place'; op: 'put'; u: number; k: number; x: number; y: number; r: number }
@@ -99,8 +100,6 @@ export type C2S =
    *  'pool', 'shelter', 'glass'); take on (`n` 1) or let go (-1) one of job `s`; put stand `s` up in
    *  slot `p` (`s` '': pull it down). */
   | { t: 'zoo'; op: 'buy' | 'ticket' | 'collect' | 'animal' | 'habitat' | 'staff' | 'stand'; g: number; n?: number; p?: number; s?: string }
-  /** Firms (server game/firmBook.ts): `list` asks for yours and those for sale nearby. */
-  | { t: 'firm'; op: 'list' | 'buy' | 'sell'; id?: number }
   | { t: 'item'; op: ItemOp; u?: number; n?: number; to?: number; price?: number; vid?: number; dest?: GearDest }
   /** Your crew (server systems/crews.ts): ask another player (`id`) to join it, say yes or no to
    *  the player who asked you, or leave it. */
@@ -393,12 +392,24 @@ export type S2C =
   /** Friends with a card game whose number you have: [id, name]; and the gangs whose back-room
    *  game you've been invited to (or sat in), so the map can show it. */
   | { t: 'friends'; list: [string, string][]; games?: string[] }
-  /** Homes for sale and players' homes (whole list, on joining and when it changes). */
-  | { t: 'homes'; list: HomeListing[] }
-  /** Your firms and those for sale near you (asked for with `firm` `list`, resent when yours change). */
-  | { t: 'firms'; list: FirmListing[] }
+  /** The property app's listings (asked for with `sellow` `list`, resent after you buy or sell). */
+  | { t: 'sellow'; list: SellowListing[] }
   /** Your bag, when it or what's around you changes. */
   | ({ t: 'bag' } & GearView);
+
+/** What a listing is, for the property app's filters (their names: RULES.listings.kinds). */
+export type SellowKind = 'house' | 'flat' | 'business' | 'grounds';
+
+/** A property as the phone's property app lists it (server game/sellow.ts): for sale, a player's, or
+ *  yours. `key` names where it's from and which ('home:12', 'firm:3', 'prop:7', 'owned:2', 'zoo:0').
+ *  `what` says what it is (a business's trade); `district` where; `area` m² and `rooms` (homes);
+ *  `takings` what a business takes a day, `staff` its people. `close`: how it's bought, 'app' here
+ *  or 'visit' at the property, '' not for sale; `sell` what selling yours here pays. */
+export interface SellowListing {
+  key: string; kind: SellowKind; name: string; what: string; district: string; x: number; y: number; price: number;
+  area?: number; rooms?: number; garage?: number; takings?: number; staff?: number;
+  owner?: string; mine?: boolean; close: 'app' | 'visit' | ''; sell?: number;
+}
 
 /** A firm (server game/firms.ts): its building's door, what clears in a day at full staff (`net`),
  *  its price (yours: what you'd get for it), who owns it; `buy`: it can be bought. */

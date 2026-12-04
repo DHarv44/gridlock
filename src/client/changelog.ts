@@ -11,6 +11,30 @@ export const CHANGELOG: ChangeEntry[] = [
     'Knock one over and it lies there a moment, then rights itself and complains, each in its own mood.',
     'Wreck one and it throws sparks, not blood. It isn\'t murder, but your character keeps count of every Swifty they\'ve wrecked, robbed or tipped over.',
   ] },
+  { id: 298, date: '2026-12-04', title: 'Herring Quay\'s working people', items: [
+    'The harbour is worked by townspeople with names and trades: fish market traders behind the stalls, fish buyers in front of them, skippers and fishermen on the piers by their boats, boatwrights at the hulls on the hardstand, and cooks at the crab shack and chowder hut hatches.',
+    'Inside, the cannery, cold store, net lofts, boatyard, market and harbourmaster\'s office have their own staff, and the chandlery, bait shop and crew bar have their own clerks and bartenders.',
+    'They keep the hours of the trade. The boats and the market start at four in the morning and are done by early afternoon, the buyers come for the dawn rush, and the cannery and cold store run two shifts. The quay goes quiet at night.',
+    'Each place is a business with a name, and it pays its people.',
+  ] },
+  { id: 297, date: '2026-12-04', title: 'The zoo busy from the start', items: [
+    'Join during the zoo\'s opening hours and its visitors are already about, not only from the next hour on.',
+  ] },
+  { id: 296, date: '2026-12-04', title: 'Sellow: every property in one app', items: [
+    'The phone\'s Homes and Business apps are now one app, Sellow. It lists every house, flat, business, ranch and zoo in town, with the district, price, floor space and rooms, garage, a business\'s takings and staff, and who owns it.',
+    'Filter by what it is, where it is and the price. Save the ones you like; they stay on your phone.',
+    'Homes and businesses are bought and sold right in the app. Bars, shops, houses with a garage, the ranch and the zoo are bought at the property, and Show on map takes you there.',
+  ] },
+  { id: 295, date: '2026-12-04', title: 'Matte tyres', items: [
+    'Tyres are dull rubber now, not shiny like the paint, so they no longer flash light and dark stripes as the wheels turn. Rims and hubcaps still shine.',
+    'The wheels on the simpler vehicles turn with the road too.',
+    'Horses you owned before tack came in keep the western saddle and bridle they always rode in, so they ride as they did.',
+  ] },
+  { id: 294, date: '2026-12-04', title: 'People at the zoo', items: [
+    'The zoo has visitors now. While it\'s open, people come in at the gate and walk the promenade, stopping at the pens to look in and at the stands\' counters. There are as many as the zoo\'s books say are in, up to a couple of dozen about at once.',
+    'Townspeople whose day out is the zoo come as themselves, and go home when it\'s over. The rest are visitors from out of town.',
+    'At closing time everyone heads for the gate.',
+  ] },
   { id: 293, date: '2026-12-04', title: 'Swifties on the job', items: [
     'Swifties now run real orders: they collect at the diners, restaurants, corner stores and gas stations (or come loaded off the van with a parcel) and take each order to a door.',
     'Each one has a name or a unit number and a mood of its own: chipper, weary, officious or anxious. Some say a word at the door when you\'re about.',
@@ -46,7 +70,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'The saddle matters. A western is hard to be thrown from and easy on its wind, an english is a little quicker, and a racing saddle is fastest but easiest to come off. Bareback is slowest and tires it soonest.',
     'Cobb\'s Feed & Tack stands out by the ranches, with a Saddler at the counter. Ride or lead your horse up and whatever you buy goes straight on it. You can swap pieces there or in a ranch\'s tack room, and spares stay yours for good.',
     'Feed puts a tired horse right, a bag of treats keeps its nerve for the day, and a grooming kit makes your horses heal twice as fast. Shod horses go lame later.',
-    'A horse bought at a ranch comes with a plain bridle. A horse you already own has no tack yet, so bring it to the store. Steal a horse and you get whatever tack it has on.',
+    'A horse bought at a ranch comes with a plain bridle. A horse you already owned keeps the western saddle and bridle it always rode in, so it rides as it did. Steal a horse and you get whatever tack it has on.',
   ] },
   { id: 287, date: '2026-12-04', title: 'Herring Quay: the fish market and the gulls', items: [
     'Fishmongers\' stalls stand under the fish market\'s canopy, the catch laid out on ice with a hanging scale at the end.',

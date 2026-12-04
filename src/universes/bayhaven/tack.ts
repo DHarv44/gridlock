@@ -14,14 +14,14 @@ const CLOTH = [c('Red', '#a8282a'), c('Navy', '#1e2a4a'), c('Forest green', '#24
 export const TACK: TackSpec[] = [
   // Saddles: a western's deep seat holds you on (comfort); an english is lighter and a touch
   // quicker; a racing saddle is a scrap of leather, fastest flat out and easiest to come off.
-  { id: 'western_saddle', name: 'Western saddle', slot: 'saddle', part: 'saddle_western', price: 2200, colours: LEATHER,
+  { id: 'western_saddle', name: 'Western saddle', slot: 'saddle', part: 'saddle_western', price: 2200, colours: LEATHER, wornBefore: true,
     ride: { speed: 1, wind: 0.85, buck: 0.4 }, blurb: 'A deep seat and a horn: hard to be thrown from, easy on the horse\'s wind.' },
   { id: 'english_saddle', name: 'English saddle', slot: 'saddle', part: 'saddle_english', price: 1800, colours: LEATHER,
     ride: { speed: 1.04, wind: 0.95, buck: 0.7 }, blurb: 'Close contact and light: a little quicker.' },
   { id: 'racing_saddle', name: 'Racing saddle', slot: 'saddle', part: 'saddle_racing', price: 3200, colours: LEATHER,
     ride: { speed: 1.1, wind: 1, buck: 1.3 }, blurb: 'Next to nothing: fastest flat out, and easiest to come off.' },
   // Head: a bridle to ride, or a rope halter (no bit) that'll get you along up to a canter.
-  { id: 'bridle', name: 'Bridle', slot: 'head', part: 'bridle', price: 260, colours: BRIDLE, rein: 'gallop', withHorse: true,
+  { id: 'bridle', name: 'Bridle', slot: 'head', part: 'bridle', price: 260, colours: BRIDLE, rein: 'gallop', withHorse: true, wornBefore: true,
     blurb: 'Headstall, bit and reins. You need one to ride flat out.' },
   { id: 'halter', name: 'Rope halter', slot: 'head', part: 'halter', price: 45, colours: ROPE, rein: 'canter',
     blurb: 'No bit: you can ride, but no faster than a canter.' },

@@ -13,6 +13,7 @@ import { RULES, SERVICES, VEHICLES, vehicle } from '../../shared/packs';
 import type { Ped, Vehicle } from './entities';
 import { spawnVehicle } from './factory';
 import { allFresh, packParts, unpackParts } from '../../shared/sim/parts';
+import { wornBefore } from '../../shared/tack';
 import type { World } from './world';
 
 type Spot = { x: number; y: number };
@@ -242,7 +243,8 @@ export class VehicleRegistry {
     // Its parts and bodywork, while there's anything wrong with them.
     if (allFresh(v.parts)) delete r.parts; else r.parts = packParts(v.parts);
     if (v.dents.some(Boolean)) r.dents = v.dents.map((d) => Math.round(d)); else delete r.dents;
-    if (v.tack && Object.keys(v.tack).length) r.tack = { ...v.tack }; else delete r.tack;
+    // Kept even when it's all been taken off ({}), so a bare horse stays bare (load: wornBefore).
+    if (v.tack) r.tack = { ...v.tack }; else delete r.tack;
   }
   remove(v: Vehicle, unload: boolean): void {
     const r = this.get(v);
@@ -273,6 +275,11 @@ export class VehicleRegistry {
     const converted = new Set<Registration>();
     const manualParking: Registration[] = [];
     for (const r of records) {
+      // A player's horse from before tack was gear (no tack record at all) keeps what it rode in.
+      if (r.tack === undefined && r.owner.startsWith('player:') && VEHICLES.find(v => v.id === r.model)?.comesWhenCalled) {
+        const before = wornBefore();
+        if (before) r.tack = before;
+      }
       if (r.parkedLot !== undefined && !this.w.map.hasLot(r.parkedLot)) delete r.parkedLot;
       if (r.impoundBay !== undefined && !r.slot && (r.recoveryMate || VEHICLES.find(v => v.id===r.model)?.hitchAs)) {
         r.towReservation = r.impoundBay;

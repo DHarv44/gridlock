@@ -23,6 +23,7 @@ import { overnight } from './zooNight';
 import { solidStands, standWorks, startStands } from './zooStands';
 import { ZooStock } from './zooStock';
 import { ZooTills } from './zooTill';
+import { ZooVisitors } from './zooVisitors';
 
 /** How near the office you must be to work it (m). */
 const REACH = 4;
@@ -49,11 +50,14 @@ export class ZooBook {
   private robbed = false;
   /** Its staff: census residents on the roster's posts (game/zoo/zooCrew.ts). */
   readonly crew: ZooCrew;
+  /** Its visitors walking the grounds (game/zoo/zooVisitors.ts). */
+  readonly visitors: ZooVisitors;
 
   constructor(private w: World, saved: SavedZoo[] | undefined, private ownerName: (key: string) => string) {
     this.stock = new ZooStock(w);
     this.tills = new ZooTills(w);
     this.crew = new ZooCrew(w);
+    this.visitors = new ZooVisitors(w);
     (w.city.grounds ?? []).forEach((g, k) => {
       const service = SERVICES[w.city.services[g.place]?.spec], spec = service?.zoo;
       if (!spec || !g.office) return;
@@ -71,6 +75,12 @@ export class ZooBook {
       b.pens.forEach((pen, p) => this.stock.set(k, p, g.pens[p], pen.animal, pen.count, false));
     });
     solidStands(w, this.books);
+  }
+
+  /** Each zoo as the property app lists it (game/sellow.ts): its place (City.services id), price,
+   *  owner (profile key) and yesterday's takings. */
+  listings(): { k: number; place: number; price: number; owner: string | null; takings: number }[] {
+    return this.books.map((b) => ({ k: b.k, place: b.g.place, price: b.spec.price, owner: b.owner, takings: b.yesterday?.takings ?? 0 }));
   }
 
   save(): SavedZoo[] {
@@ -186,6 +196,8 @@ export class ZooBook {
   update(): void {
     const hour = Math.floor(this.w.gameMinutes / 60) % 24;
     if (this.lastHour >= 0 && hour !== this.lastHour) this.hourly(hour);
+    // Started mid-day (the room loaded): this hour's visitors are already in (nothing taken for them).
+    if (this.lastHour < 0) for (const b of this.books) if (!b.arrivals.length && isOpen(b.spec, hour)) b.arrivals = [Math.floor(perDay(b.spec, b.pens, b.ticket, b.stands) * hourShare(b.spec, hour))];
     this.lastHour = hour;
     // The office window, every tick (a hold-up takes the till a little at a time).
     const tills = this.books.map((b) => b.till);
@@ -194,6 +206,7 @@ export class ZooBook {
     if (this.w.time - this.stockAt < 1) return;
     this.stockAt = this.w.time;
     this.crew.update(this.books);
+    this.visitors.update(this.books.map((b) => ({ ...b, inside: b.arrivals.reduce((a, n) => a + n, 0), open: isOpen(b.spec, hour) })));
     if (this.robbed) { this.robbed = false; this.onChange(); this.sendAll(); }
     this.stock.update((k) => !!this.bookOf(k)?.owner, (k, p) => this.died(k, p));
   }
