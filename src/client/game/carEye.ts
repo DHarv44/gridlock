@@ -46,7 +46,7 @@ export class HeadLook {
    *  `input.fpYaw`/`fpPitch`, game/input.ts), the turn taken as a change since last frame. */
   step(input: Input, speed: number): { yaw: number; pitch: number } {
     const now = performance.now() / 1000, dt = this.at ? Math.min(0.1, now - this.at) : 0;
-    const fresh = !this.at || now - this.at > 0.5;
+    const fresh = !this.at;
     this.at = now;
     if (fresh) { this.yaw = 0; this.pitch = 0; this.lastYaw = input.fpYaw; this.lastPitch = input.fpPitch; }
     const dy = input.fpYaw - this.lastYaw, dp = input.fpPitch - this.lastPitch;
@@ -60,4 +60,7 @@ export class HeadLook {
     }
     return { yaw: this.yaw, pitch: this.pitch };
   }
+
+  /** Out of the seat's view (on foot, chase, top-down): next time in, you look ahead again. */
+  off(): void { this.at = 0; }
 }

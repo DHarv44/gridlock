@@ -26,9 +26,10 @@ const head = new HeadLook();
  *  the ground or floor under you, `room` the walk-in room you're in (its ceiling goes back on),
  *  `riding` the vehicle you're in. */
 export function viewSpot(mode: ViewMode, own: OwnState, at: { x: number; y: number }, floor: number, input: Input, room?: SeatSpot['room'], riding?: VehicleSpec): SeatSpot | null {
+  const chase = mode === 'chase';
+  if (mode === 'top' || chase || !own.vid) head.off();
   if (mode === 'top') return null;
   const base = { x: at.x, y: at.y, floor, ...(room && !own.vid ? { room } : {}) };
-  const chase = mode === 'chase';
   if (own.vid) {
     if (chase) return { ...base, angle: own.angle, eye: CHASE_CAR_H, back: CHASE_CAR, pitch: CHASE_CAR_TILT, smooth: true };
     const e = riding ? eyePoint(riding) : { x: 0.12, y: 0, z: 1.3 };

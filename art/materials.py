@@ -20,6 +20,8 @@ PALETTE = {
     "underbody":  ((0.09, 0.09, 0.10), 0.20, 0.80, "fixed"),
     "interior":   ((0.12, 0.11, 0.11), 0.00, 0.80, "fixed"),
     "seat":       ((0.20, 0.17, 0.15), 0.00, 0.75, "fixed"),
+    # The inside of the roof and pillars (car.py greenhouse inner skin), seen only from the seats.
+    "headliner":  ((0.46, 0.44, 0.41), 0.00, 0.92, "fixed"),
     "plate":      ((0.88, 0.86, 0.74), 0.10, 0.50, "fixed"),
     "amber":      ((0.95, 0.52, 0.08), 0.10, 0.30, "fixed"),
     "white":      ((0.90, 0.90, 0.88), 0.20, 0.40, "fixed"),

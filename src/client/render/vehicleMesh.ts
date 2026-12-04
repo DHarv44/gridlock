@@ -88,6 +88,8 @@ const SHINY = new Set<Paint>(['glass', 'chrome']);
 interface Built {
   body: THREE.BufferGeometry;
   shiny: THREE.BufferGeometry | null;
+  /** The windows (Blender models' `glass`), apart from chrome: see-through from your own seat. */
+  glass?: THREE.BufferGeometry | null;
   lights: THREE.BufferGeometry | null;
   /** `glb`: from the Blender model (geometry already relative to `offset`, the pivot). */
   animated: { tag: Part['tag']; geo: THREE.BufferGeometry; offset: THREE.Vector3; glb?: boolean; blue?: boolean }[];
@@ -112,13 +114,15 @@ function tinted(p: ModelPart, body: string, wrecked: boolean): THREE.BufferGeome
  *  shiny (glass, chrome), lamp lenses, and the moving parts (rotors, turret, siren halves). */
 function fromModel(m: Model, body: string, wrecked: boolean): Built {
   const statics: THREE.BufferGeometry[] = [], shiny: THREE.BufferGeometry[] = [], lights: THREE.BufferGeometry[] = [];
+  const glass: THREE.BufferGeometry[] = [];
   const animated: Built['animated'] = [];
   for (const p of m.parts) {
     const g = tinted(p, body, wrecked);
     if (p.role === 'siren_red' || p.role === 'siren_blue') {
       if (wrecked) statics.push(g);
       else animated.push({ tag: 'siren', geo: g, offset: new THREE.Vector3(), glb: true, blue: p.role === 'siren_blue' });
-    } else if (p.role === 'shiny' && !wrecked) shiny.push(g);
+    } else if (p.role === 'shiny' && p.material === 'glass' && !wrecked) glass.push(g);
+    else if (p.role === 'shiny' && !wrecked) shiny.push(g);
     else if ((p.role === 'head' || p.role === 'tail') && !wrecked) lights.push(g);
     else statics.push(g);
   }
@@ -129,6 +133,7 @@ function fromModel(m: Model, body: string, wrecked: boolean): Built {
   return {
     body: mergeGeometries(statics)!,
     shiny: shiny.length ? mergeGeometries(shiny) : null,
+    glass: glass.length ? mergeGeometries(glass) : null,
     lights: lights.length ? mergeGeometries(lights) : null,
     animated,
   };
@@ -190,7 +195,7 @@ function buildParts(spec: VehicleSpec, model: Part[], body: string, wrecked: boo
 
 // Paint reflects the scene environment (set up in Stage); glass and chrome are mirror-like.
 const bodyMat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.35, roughness: 0.38 });
-const shinyMat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.9, roughness: 0.08 });
+export const shinyMat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.9, roughness: 0.08 });
 /** Lamp lenses: plain glass by day and on parked cars, glowing when the lights are on. */
 export const lampMats = {
   off: new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.2, roughness: 0.25, color: '#9a9a9a' }),
@@ -220,7 +225,7 @@ export interface VehicleView {
   trailer: THREE.Group | null;
   key: string;
   /** The cab's body / glass / lamp meshes, and their dent materials once it's taken damage. */
-  cab: { body: THREE.Mesh; shiny: THREE.Mesh | null; lamps: THREE.Mesh | null };
+  cab: { body: THREE.Mesh; shiny: THREE.Mesh | null; lamps: THREE.Mesh | null; glass: THREE.Mesh | null };
   dents: Dents | null;
 }
 
@@ -269,8 +274,11 @@ export function makeVehicle(type: number, colorIdx: number, wrecked: boolean): V
   root.add(body);
   const shiny = b.shiny ? new THREE.Mesh(b.shiny, shinyMat) : null;
   if (shiny) root.add(shiny);
+  // Glass looks the same as chrome from outside (render/cabinGlass.ts clears it from your own seat).
+  const glass = b.glass ? new THREE.Mesh(b.glass, shinyMat) : null;
+  if (glass) root.add(glass);
   const view: VehicleView = { root, turret: null, rotors: [], tailRotors: [], sirens: [], lamps: [], legs: [], gait: null, trailer: null, key: `${type}:${colorIdx}:${wrecked}`,
-    cab: { body, shiny, lamps: null }, dents: null };
+    cab: { body, shiny, lamps: null, glass }, dents: null };
   if (spec.id === 'wrecker') {
     const arm = new THREE.Mesh(forkArm, forkMaterial);
     const cradle = new THREE.Group();
