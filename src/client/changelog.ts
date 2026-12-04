@@ -53,7 +53,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'Press \\ to see the city out of your own eyes, again for a view from just behind you, and again to go back to the view from above.',
     'The mouse is your head: move it to look round. W and S walk the way you\'re looking, A and D step sideways, the left button fires.',
     'Esc lets the mouse go; click the game to take it back.',
-    'On a controller, click the left stick to change the view; the left stick walks and sidesteps, the right stick turns you.',
+    'On a controller, click the right stick to change the view; the left stick walks and sidesteps, the right stick turns you.',
     'It\'s in Controls under General, to put on another key.',
   ] },
   { id: 144, date: '2026-12-04', title: 'Look around from your seat', items: [
