@@ -321,6 +321,12 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     horses ride inside, and trailers can be stolen with the horses in them.
   Nouns (ranches, the glue works, horse breeds, the dually, trailers, prices) in Bayhaven's pack;
   the verbs (towing, loading animals, selling stock) in the engine.
+  Built so far: ranches with staff, ownership and a vet; the glue works and its pasture; tack and
+  Cobb's Feed & Tack (changelogs 256, 277, 288). Still to do:
+  - **Walk-in barn (interiors work).** The ranch barn is a solid Blender model on a grounds lot.
+    Interiors (world/interiors.ts) lay out a lot's street building, so a barn you walk into needs
+    the interior system to take a building that stands inside grounds: stalls with horses in them,
+    the tack room (swapping tack there today is a menu at the barn door) and a ladder to the hay loft.
 - **Dancers' numbers.** Making it rain on a dancer and buying her lap dances gives a chance of
   getting her number, added to your phone contacts. Never certain: the more you've spent on her, the
   better the odds, capped at 70%, and not too easy to reach.
