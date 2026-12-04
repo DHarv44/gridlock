@@ -13,8 +13,9 @@ import { type SavedGear, type SavedPlaced, UNIVERSE } from '../shared/packs';
  *  v6: campus sites, the Swiftbox fulfilment centre's run of blocks; v7: the census as families
  *  with ages, professions and means; v10: every lot along a street, world/frontage.ts; v11: the
  *  fishing harbour's district and its premises; v12: back alleys through the deep blocks,
- *  world/alleys.ts); older saves are left unread. */
-export const SAVE_VERSION = 12;
+ *  world/alleys.ts; v13: town squares, world/squares.ts); older saves are left unread (what players
+ *  bought is settled into their profiles: server/reset.ts). */
+export const SAVE_VERSION = 13;
 
 export interface SavedProfile { name?: string; cash: number; bank?: number; garage: number[]; owned: number[]; felonies?: Record<string, number>; crimes?: Record<string, number>; deaths: number; xp?: number; skills?: Record<string, number>; respect?: Record<string, number>; met?: string[]; gear?: SavedGear; cover?: import('../shared/packs/characters').CarCover;
   /** Owed from a reset (server/reset.ts): paid into the bank when they next join, with `notes` told them. */
