@@ -297,6 +297,17 @@ item reports before-and-after numbers measured the same way. The tester checks n
 
 ## O. Roadmap (asked 2026-12-02; to pick up next, in this order)
 
+- **Quick wins** (2026-12-04): when an agent finishes a big task, it takes the next of these
+  small asks before starting another big one. The user's own requests come first:
+  1. The front-menu once-over (described below under "Returned to the backlog"): no truncated
+     labels, the character beside every front menu, a Back row that works on the pad, and the
+     per-character games list with Continue and game names.
+  2. Keno: pressing down from Buy wraps to "Step away", and a click on the board mid-draw can
+     be lost (hud/tableRoom.ts).
+  3. Map: owned services (a ranch, say) get the green "yours" ring (hud/placePins.ts).
+  4. Repo: normalize server/game/room.ts to LF line endings.
+  5. Swifty errand robots starting beyond their 60–110 m range (server/game/systems/rovers.ts).
+
 - **Returned to the backlog by the wind-down** (2026-12-04). Started or planned,
   not finished. Each is described further down or in the notes named here:
   - Homeless camps, slices 1–3: no code yet; the systems map is in side-session-notes/camps-systems-map.md.
