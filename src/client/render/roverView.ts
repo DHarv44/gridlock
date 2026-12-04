@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { type Model, robotModel } from './models';
-import { hubbed, roll, type WheelSpin, wheelSpin } from './wheelSpin';
+import { hubbed, roll, spinMesh, type WheelSpin, wheelSpin } from './wheelSpin';
 
 type Look = { model: string; blink: string; awake?: { blink: string } };
 
@@ -58,7 +58,9 @@ function build(v: View, model: Model): void {
       if (!merged) continue;
       v.wheels = hubbed(merged, a.hubs);
       v.spin = wheelSpin();
-      g.add(mesh(v.wheels, v.spin.material));
+      const wheels = spinMesh(v.wheels, v.spin);
+      wheels.castShadow = true;
+      g.add(wheels);
       continue;
     }
     const mat = a.tag === 'status' ? v.status : a.tag === 'eyes' ? v.eyes : undefined;
@@ -128,7 +130,7 @@ export class RoverViews {
 
   private drop(id: number, v: View): void {
     v.root.removeFromParent();
-    v.status.dispose(); v.eyes.dispose(); v.wheels?.dispose(); v.spin?.material.dispose();
+    v.status.dispose(); v.eyes.dispose(); v.wheels?.dispose(); v.spin?.material.dispose(); v.spin?.depth.dispose();
     if (!v.model) v.tilt.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
     this.views.delete(id);
   }

@@ -9,7 +9,7 @@ import { densify, shapeGeometry, widthAt } from './bodyShape';
 import { type Model, type ModelPart, vehicleModel } from './models';
 import { type Dents, makeDents, setDents } from './vehicleDamage';
 import { addCabinPart, bySide, type Cabin, type CabinTag, isCabinTag } from './cabinView';
-import { hubbed, type WheelSpin, wheelSpin } from './wheelSpin';
+import { hubbed, spinMesh, type WheelSpin, wheelSpin } from './wheelSpin';
 
 const NAMED: Record<string, string> = {
   glass: '#1b2632', dark: '#202326', chrome: '#c9ccd0', trim: '#2a2c30', headlight: '#fff6d8', taillight: '#c4161c',
@@ -276,7 +276,7 @@ export interface VehicleView {
 function addWheels(view: VehicleView, geo: THREE.BufferGeometry | null | undefined, into: THREE.Object3D): void {
   if (!geo) return;
   view.wheels ??= wheelSpin();
-  const m = new THREE.Mesh(geo, view.wheels.material);
+  const m = spinMesh(geo, view.wheels);
   m.castShadow = true;
   m.receiveShadow = true;
   into.add(m);
