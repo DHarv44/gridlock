@@ -5,9 +5,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 223, date: '2026-12-04', title: 'Tyre marks on the pavement', items: [
+  { id: 224, date: '2026-12-04', title: 'Tyre marks on the pavement', items: [
     'Skid marks now show wherever the tyres were, on the road or up on the raised pavement.',
     'A slide across the kerb leaves an unbroken streak, up the kerb and along the pavement.',
+  ] },
+  { id: 223, date: '2026-12-04', title: 'Workbenches and sofas', items: [
+    'A workshop\'s bench is a proper workbench now: a thick wooden top on square legs, a vice on the front edge, a tool chest, parts trays and a drill on it, and tools hung on a pegboard behind. You work at it standing, so you can\'t sit on it any more.',
+    'The sofa in a house\'s front room is a sofa, with a back and arms, and you sink into it like the other couches.',
   ] },
   { id: 222, date: '2026-12-04', title: 'Upstairs in more buildings', items: [
     'Narrow office blocks and blocks of flats now have their upper floors too: the stairs run along a side wall, with rooms off a corridor beside them.',
