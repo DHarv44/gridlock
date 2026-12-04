@@ -4,6 +4,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 140, date: '2026-12-04', title: 'Keno at the bar', items: [
+    'Bars have a keno monitor on the front wall, with a ledge of tickets and crayons under it. A draw every minute, 20 balls out of 80, lit on the screen as they come out.',
+    'Walk up and mark 1 to 10 numbers (or quick pick), pick the bet and how many draws, and buy a ticket. It plays every draw, wherever you are; winnings pay once the last ball is out.',
+    'Walking up to a game says what it offers: Play Pool, Play Darts, Play Keno, Pick a song. Each game\'s screen is titled with the game\'s name.',
+  ] },
   { id: 139, date: '2026-12-04', title: 'Working warehouses', items: [
     'Warehouse floors are painted: yellow lines down every aisle of racking and a hatched loading bay inside the door.',
     'A forklift is parked out of the way, and oil stains mark warehouse and workshop floors.',

@@ -30,9 +30,11 @@ export function kenoScreen(spot: TableSpot, you: YouState, send: TableSend, a: A
     else if (ui.spots.length < KENO_MAX_SPOTS) ui.spots.push(n);
   };
   const cost = ui.bet * ui.draws;
+  // A ticket waiting on its first draw isn't marked against the last one.
+  const waiting = !!ticket && ticket.left === ticket.draws;
   const base = {
     title: tableTitle(spot), sub: `${$(k.bets[0])} to ${$(k.bets[k.bets.length - 1])} a draw · a draw every ${k.every} seconds`,
-    money: cashLine(you), cash: you.cash, log: [], leaveText: 'Step away', felt: felt(s, spots, ticket ? null : toggle, k.pays, ticket?.bet ?? ui.bet, a),
+    money: cashLine(you), cash: you.cash, log: [], leaveText: 'Step away', felt: felt(s, spots, ticket ? null : toggle, k.pays, ticket?.bet ?? ui.bet, a, waiting),
   };
   return {
     ...base,
@@ -55,8 +57,8 @@ export function kenoScreen(spot: TableSpot, you: YouState, send: TableSend, a: A
 }
 
 /** The monitor: the board, the draw, the clock, your ticket and the pay table. */
-function felt(s: KenoState | null, spots: number[], toggle: ((n: number) => () => void) | null, pays: number[][], bet: number, a: Act): string {
-  const out = s ? ballsOut(s) : 0, drawn = new Set(s ? s.drawn.slice(0, out) : []);
+function felt(s: KenoState | null, spots: number[], toggle: ((n: number) => () => void) | null, pays: number[][], bet: number, a: Act, waiting: boolean): string {
+  const out = s ? ballsOut(s) : 0, drawn = new Set(s && !waiting ? s.drawn.slice(0, out) : []);
   const last = s?.drawn[out - 1];
   const cell = (n: number) => {
     const mine = spots.includes(n), lit = drawn.has(n), cls = `${mine ? ' mine' : ''}${lit ? ' lit' : ''}${n === last && out < 20 ? ' new' : ''}`;
@@ -75,7 +77,7 @@ function felt(s: KenoState | null, spots: number[], toggle: ((n: number) => () =
     <div class="kn-side">
       <div class="kn-game"><span>Game</span><b>${s ? s.game : '—'}</b></div>
       <div class="kn-clock"><span>${done ? 'Next draw' : 'Drawing'}</span><b>${done ? esc(clock(left)) : `${out} / ${s?.drawn.length ?? 20}`}</b></div>
-      <div class="kn-balls">${(s?.drawn.slice(0, out) ?? []).map((n) => `<i class="${spots.includes(n) ? 'mine' : ''}">${n}</i>`).join('')}</div>
+      <div class="kn-balls">${(s?.drawn.slice(0, out) ?? []).map((n) => `<i class="${!waiting && spots.includes(n) ? 'mine' : ''}">${n}</i>`).join('')}</div>
       ${t && (t.left > 0 || t.last) ? `<div class="kn-ticket">${t.spots.length} spots · ${$(t.bet)} × ${t.draws} · ${t.left} to go${t.won - pending ? ` · won ${$(t.won - pending)}` : ''}</div>` : ''}
       ${result}
       <div class="kn-paytable"><div class="kn-ph">Pays · ${spots.length || '–'} spot${spots.length === 1 ? '' : 's'} · ${$(bet)}</div>${table}</div>
