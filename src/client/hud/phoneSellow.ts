@@ -1,0 +1,162 @@
+// The phone's property app (RULES.listings: Sellow in Bayhaven; server game/sellow.ts): every house,
+// flat, business and ranch or zoo in town in one list, yours first, then what's for sale, cheapest
+// first. Three filters head it (what, where, what price), stepped with left / right. Pick a listing
+// for its details: buy it (or sell yours) here when it sells on the app, save it, or have it put on
+// your map; the rest are bought at the property. Saved listings are kept on this device.
+import { RULES } from '../../shared/packs';
+import type { SellowKind, SellowListing } from '../../shared/protocol';
+import type { NavCmd } from '../game/input';
+
+export type SellowSend = (m: { t: 'sellow'; op: 'list' | 'buy' | 'sell'; key?: string }) => void;
+
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+const $ = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
+/** A price band's edge, short: $50k, $1.5M. */
+const short = (n: number) => (n >= 1e6 ? `$${+(n / 1e6).toFixed(1)}M` : `$${Math.round(n / 1000)}k`);
+const SAVED = 'gridlock.sellow.saved';
+
+type Show = 'all' | SellowKind | 'sale' | 'saved' | 'mine';
+type Filter = 'show' | 'where' | 'price';
+const FILTERS: Filter[] = ['show', 'where', 'price'];
+type Action = 'deal' | 'save' | 'go';
+
+const shows = (): Show[] => ['all', ...(Object.keys(RULES.listings.kinds) as SellowKind[]), 'sale', 'saved', 'mine'];
+const showName = (s: Show): string =>
+  s === 'all' ? 'Everything' : s === 'sale' ? 'For sale' : s === 'saved' ? 'Saved' : s === 'mine' ? 'Yours' : RULES.listings.kinds[s];
+/** The price filter's bands: any, then between each of RULES.listings.bands. */
+const bands = (): [number, number][] => {
+  const b = RULES.listings.bands;
+  return [[0, Infinity], ...[0, ...b].map((lo, i): [number, number] => [lo, b[i] ?? Infinity])];
+};
+const bandName = ([lo, hi]: [number, number]) =>
+  hi === Infinity ? (lo ? `Over ${short(lo)}` : 'Any price') : lo ? `${short(lo)}–${short(hi)}` : `Under ${short(hi)}`;
+
+function loadSaved(): string[] {
+  try { const v = JSON.parse(localStorage.getItem(SAVED) ?? '[]'); return Array.isArray(v) ? v.filter((k) => typeof k === 'string') : []; } catch { return []; }
+}
+
+export class SellowApp {
+  private all: SellowListing[] = [];
+  private sel = 0;
+  /** The listing being looked at (its key), or the list; and the row to go back to. */
+  private viewing: string | null = null;
+  private from = 0;
+  private f: Record<Filter, number> = { show: 0, where: 0, price: 0 };
+  private saved = new Set(loadSaved());
+  /** Puts a waypoint on the map (the game's). */
+  mark: (x: number, y: number) => void = () => {};
+
+  constructor(private send: SellowSend) {}
+
+  /** Opened: back to the list, and a fresh one asked for. */
+  open(): void { this.viewing = null; this.sel = 0; this.send({ t: 'sellow', op: 'list' }); }
+
+  setList(list: SellowListing[]): void {
+    this.all = list;
+    if (this.viewing !== null && !this.current()) this.viewing = null;
+    this.clamp();
+  }
+
+  private current(): SellowListing | undefined { return this.all.find((l) => l.key === this.viewing); }
+  private wheres(): string[] { return ['', ...[...new Set(this.all.map((l) => l.district))].sort()]; }
+  private options(k: Filter): number { return k === 'show' ? shows().length : k === 'where' ? this.wheres().length : bands().length; }
+  private value(k: Filter): string {
+    const i = this.f[k];
+    return k === 'show' ? showName(shows()[i]) : k === 'where' ? this.wheres()[i] || 'All of town' : bandName(bands()[i]);
+  }
+
+  /** The listings the filters let through: yours, then for sale (cheapest first), then the rest. */
+  private shown(): SellowListing[] {
+    const show = shows()[this.f.show], where = this.wheres()[this.f.where] ?? '', [lo, hi] = bands()[this.f.price] ?? [0, Infinity];
+    const rank = (l: SellowListing) => (l.mine ? 0 : l.close ? 1 : 2);
+    return this.all.filter((l) => (show === 'all' || l.kind === show || (show === 'sale' && !!l.close) || (show === 'saved' && this.saved.has(l.key)) || (show === 'mine' && !!l.mine))
+      && (!where || l.district === where) && l.price >= lo && l.price < hi)
+      .sort((a, b) => rank(a) - rank(b) || a.price - b.price);
+  }
+
+  private actions(l: SellowListing): Action[] {
+    return [...(l.sell !== undefined || (l.close === 'app' && !l.mine) ? ['deal' as const] : []), 'save', 'go'];
+  }
+
+  private rows(): number { const l = this.current(); return l ? this.actions(l).length : FILTERS.length + this.shown().length; }
+  private clamp(): void { this.sel = Math.min(this.sel, Math.max(0, this.rows() - 1)); }
+
+  private step(k: Filter, d: number): void {
+    const n = this.options(k);
+    this.f[k] = (this.f[k] + d + n) % n;
+    this.clamp();
+  }
+
+  /** The D-pad and A; false when 'back' leaves the app (the phone goes home). */
+  nav(c: NavCmd): boolean {
+    if (c === 'back') { if (this.viewing === null) return false; this.viewing = null; this.sel = this.from; this.clamp(); return true; }
+    const n = this.rows();
+    if (this.viewing === null && this.sel < FILTERS.length && (c === 'left' || c === 'right')) this.step(FILTERS[this.sel], c === 'left' ? -1 : 1);
+    else if (c === 'ok') this.choose(this.sel);
+    else if (n && (c === 'down' || c === 'right')) this.sel = (this.sel + 1) % n;
+    else if (n && (c === 'up' || c === 'left')) this.sel = (this.sel - 1 + n) % n;
+    return true;
+  }
+
+  private choose(i: number): void {
+    const l = this.current();
+    if (!l) {
+      if (i < FILTERS.length) { this.step(FILTERS[i], 1); return; }
+      const pick = this.shown()[i - FILTERS.length];
+      if (pick) { this.viewing = pick.key; this.from = i; this.sel = 0; }
+      return;
+    }
+    const a = this.actions(l)[i];
+    if (a === 'deal') this.send({ t: 'sellow', op: l.mine ? 'sell' : 'buy', key: l.key });
+    else if (a === 'go') this.mark(l.x, l.y);
+    else if (a === 'save') {
+      if (!this.saved.delete(l.key)) this.saved.add(l.key);
+      try { localStorage.setItem(SAVED, JSON.stringify([...this.saved])); } catch { /* private mode: kept for the session */ }
+    }
+  }
+
+  draw(box: HTMLElement, redraw: () => void): void {
+    const row = (i: number, html: string) => {
+      const el = document.createElement('button');
+      el.className = `ph-row${i === this.sel ? ' on' : ''}`;
+      el.innerHTML = html;
+      el.tabIndex = -1;
+      el.addEventListener('click', () => { this.sel = i; this.choose(i); redraw(); });
+      return el;
+    };
+    const l = this.current();
+    if (!l) {
+      box.innerHTML = `<div class="ph-title">${esc(RULES.listings.name)}</div>`;
+      FILTERS.forEach((k, i) => box.appendChild(row(i, `<span>‹ ${esc(this.value(k))} ›</span>`)));
+      const list = this.shown();
+      if (!list.length) box.insertAdjacentHTML('beforeend', '<p class="ph-empty">Nothing matches.</p>');
+      list.forEach((it, i) => box.appendChild(row(FILTERS.length + i, this.line(it))));
+      return;
+    }
+    box.innerHTML = this.head(l);
+    this.actions(l).forEach((a, i) => box.appendChild(row(i,
+      a === 'deal' ? (l.mine ? `Sell<em>${$(l.sell ?? l.price)}</em>` : `Buy<em>${$(l.price)}</em>`)
+        : a === 'save' ? (this.saved.has(l.key) ? 'Saved ★' : 'Save') : 'Show on map')));
+  }
+
+  /** A listing in the list: name, then whose / what / where, and its price. */
+  private line(l: SellowListing): string {
+    const tag = l.mine ? 'Yours' : l.close ? '' : 'Not for sale';
+    const sub = [tag, RULES.listings.kinds[l.kind], l.district].filter(Boolean).join(' · ');
+    return `<span class="ph-from">${this.saved.has(l.key) ? '★ ' : ''}${esc(l.name)}<small>${esc(sub)}</small></span><em>${$(l.price)}</em>`;
+  }
+
+  /** A listing's details. */
+  private head(l: SellowListing): string {
+    const fact = (k: string, v: string) => `<div class="ph-balance"><small>${esc(k)}</small><b>${esc(v)}</b></div>`;
+    return `<div class="ph-title">${esc(l.name)}</div>` +
+      fact(l.what, l.district) +
+      fact(l.mine ? 'Worth' : 'Price', $(l.price)) +
+      (l.area ? fact('Floor', `${l.area} m²${l.rooms ? ` · ${l.rooms} room${l.rooms > 1 ? 's' : ''}` : ''}`) : '') +
+      (l.garage ? fact('Garage', `${l.garage} car${l.garage > 1 ? 's' : ''}`) : '') +
+      (l.takings !== undefined ? fact('Takings a day', $(l.takings)) : '') +
+      (l.staff !== undefined ? fact('Staff', String(l.staff)) : '') +
+      (l.mine ? fact('Owner', 'You') : l.owner ? fact('Owner', l.owner) : '') +
+      (l.close === 'visit' ? fact('Sold', 'At the property') : '');
+  }
+}

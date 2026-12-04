@@ -2,7 +2,7 @@
 // over, never what players bought: the user's rule is that anything bought is never lost, a restart
 // included (One Life's death the one exception). What was theirs in the old world is settled into
 // their room profile:
-//   - their places (property, homes, a zoo and its animals, firms, a ranch) refunded what they cost, with the
+//   - their places (property, homes, a zoo with its animals and stands, firms, a ranch) refunded what they cost, with the
 //     cash in a business's safe or a zoo's till, paid into the bank when they next join;
 //   - the bought things they kept at those places, in their cars' trunks or set down in their rooms
 //     held in a safe deposit box, opened at any bank (items/stashes.ts). Found things go with the
@@ -25,6 +25,7 @@ const DEAREST_PROPERTY = Math.max(0, ...PROPERTIES.map((p) => p.price ?? 0));
 const DEAREST_ZOO = Math.max(0, ...ZOOS.map((z) => z.price));
 const DEAREST_OWNED = Math.max(0, ...SERVICES.map((s) => s.owned?.price ?? 0));
 const animalPrice = (animal: string) => Math.max(0, ...ZOOS.flatMap((z) => z.species.filter((s) => s.animal === animal).map((s) => s.price)));
+const standPrice = (id: string | null) => Math.max(0, ...ZOOS.flatMap((z) => z.stands.filter((s) => s.id === id).map((s) => s.price)));
 
 export interface Settled { profiles: Record<string, SavedProfile>; stashes: [string, SavedPlaced[]][] }
 
@@ -60,11 +61,12 @@ export function settle(old: Partial<RoomSave>): Settled {
       refund(f.player, paid, `The city changed: ${f.name} was refunded ${$(paid)} into your bank.`);
     }
   }
-  // A zoo, the animals bought into it and its till.
+  // A zoo, the animals bought into it, the stands put up and its till.
   for (const z of old.zoos ?? []) {
     if (!z.owner) continue;
     const animals = (z.pens ?? []).reduce((s, [animal, count]) => s + animalPrice(animal) * count, 0);
-    refund(z.owner, DEAREST_ZOO + animals + z.till, `The city changed: your zoo was refunded ${$(DEAREST_ZOO)}${animals ? `, its animals ${$(animals)}` : ''}${z.till ? `, its till ${$(z.till)}` : ''}, into your bank.`);
+    const stands = (z.stands ?? []).reduce((s, id) => s + standPrice(id), 0);
+    refund(z.owner, DEAREST_ZOO + animals + stands + z.till, `The city changed: your zoo was refunded ${$(DEAREST_ZOO)}${animals ? `, its animals ${$(animals)}` : ''}${stands ? `, its stands ${$(stands)}` : ''}${z.till ? `, its till ${$(z.till)}` : ''}, into your bank.`);
   }
 
   // Other services bought at their counters (a ranch: game/ownedServices.ts), and their tills. The

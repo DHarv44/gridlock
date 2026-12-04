@@ -1,11 +1,12 @@
 // What each place's menu offers (hud/menuModal.ts). Content comes from the packs; this only maps verbs to rows.
 import { counterClosed } from '../../shared/shopHours';
-import { FACTIONS, GANGS, PROPERTIES, RESPECT, RULES, SERVICES, VEHICLES, WEAPONS, vehicleIndex, weaponIndex } from '../../shared/packs';
+import { FACTIONS, GANGS, PROPERTIES, RESPECT, RULES, SERVICES, TACK, VEHICLES, WEAPONS, vehicleIndex, weaponIndex } from '../../shared/packs';
 import { type BuyKind, type GearView, Mode, type Profile, type YouState } from '../../shared/protocol';
 import type { Place } from '../../shared/world/cityTypes';
 import { ownedOf } from '../game/ownedState';
 import { fenceRows, shopRows } from './itemRows';
 import type { MenuContent, MenuRow } from './menuModal';
+import { saddleryContent, tackRoomRows } from './tackRows';
 
 export type Buy = (kind: BuyKind, id: string, place: number) => void;
 
@@ -72,7 +73,11 @@ export function serviceContent(place: Place, you: YouState, buy: Buy, minute: nu
         rows.push({ name: v.name, sub: `Gallops ${Math.round(v.maxSpeed * 3.6)} km/h for ${Math.round(v.stamina?.gallop ?? 0)} s`, price: $(v.price), affordable: cash >= v.price, group: 'Horses', onClick: () => buy('vehicle', id, place.id) });
       }
       rows.push(...ownedRows(place, cash, buy));
-      return { title: place.name, subtitle: 'A horse you buy is yours for good: saddled in the yard, and it comes to your whistle.', rows };
+      // The barn's tack room: swap what's on the horse you've brought (hud/tackRows.ts).
+      if (TACK.length) rows.push(...tackRoomRows(place, you, buy));
+      return { title: place.name, subtitle: TACK.length ? 'A horse you buy is yours for good, in a plain bridle in the yard, and it comes to your whistle. Saddles at the feed & tack store.'
+        : 'A horse you buy is yours for good: saddled in the yard, and it comes to your whistle.', rows };
+    case 'saddlery': return saddleryContent(place, you, buy, cash);
     case 'knacker': {
       // Ride an animal up to the gate and they'll take it off you (server systems/knacker.ts).
       const k = spec.knacker, v = driving && you.vt >= 0 ? VEHICLES[you.vt] : undefined;

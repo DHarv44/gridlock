@@ -7,6 +7,7 @@ import type { YouState } from '../../shared/protocol';
 import type { City } from '../../shared/world/cityTypes';
 import { feedBill, perDay } from '../../shared/zoo/attendance';
 import { wageBill } from '../../shared/zoo/staff';
+import { standWages } from '../../shared/zoo/stands';
 import type { ZooDay } from '../../shared/zoo/view';
 import { zooOf, zooSpecOf } from '../game/zooState';
 import { cashLine, type TableScreen } from './cardTable';
@@ -14,6 +15,7 @@ import { money as $ } from './tableFelt';
 import { penGroups, type PenSend } from './zooPenPanel';
 import { showPlan, ZOO_FELT } from './zooPlan';
 import { staffGroups } from './zooStaffPanel';
+import { standGroups } from './zooStandPanel';
 
 export type ZooSend = (op: 'buy' | 'ticket' | 'collect', n?: number) => void;
 
@@ -21,7 +23,7 @@ export type ZooSend = (op: 'buy' | 'ticket' | 'collect', n?: number) => void;
 const ui = { g: -1, ticket: -1 };
 
 const day = (name: string, d: ZooDay, owned: boolean) =>
-  `${name}: ${d.visitors.toLocaleString('en-US')} visitors` + (owned ? ` · ${$(d.takings)} taken` + (d.feed ? ` · feed ${$(d.feed)}` : '') + (d.wages ? ` · wages ${$(d.wages)}` : '') : '');
+  `${name}: ${d.visitors.toLocaleString('en-US')} visitors` + (owned ? ` · ${$(d.takings)} taken` + (d.stands ? ` · ${$(d.stands)} at the stands` : '') + (d.feed ? ` · feed ${$(d.feed)}` : '') + (d.wages ? ` · wages ${$(d.wages)}` : '') : '');
 
 export function zooOffice(city: City, g: number, name: string, you: YouState, send: ZooSend, sendPen: PenSend): TableScreen {
   const spec = zooSpecOf(city, g)!, v = zooOf(g);
@@ -38,16 +40,18 @@ export function zooOffice(city: City, g: number, name: string, you: YouState, se
     return { ...base, primary: { text: 'Buy the zoo', price: $(spec.price), off: you.cash + you.bank < spec.price, act: () => send('buy') } };
   }
   if (!v.mine) return base;
-  const a = Math.round(perDay(spec, v.pens, ui.ticket)), feed = feedBill(spec, v.pens);
+  const stands = v.stands ?? [], a = Math.round(perDay(spec, v.pens, ui.ticket, stands)), feed = feedBill(spec, v.pens);
+  const money = Math.max(0, v.till) + you.cash + you.bank;
   return {
     ...base,
     groups: [
-      ...penGroups(spec, v.pens, v.care, Math.max(0, v.till) + you.cash + you.bank, sendPen),
+      ...penGroups(spec, v.pens, v.care, money, sendPen),
+      ...standGroups(spec, stands, money, (slot, id) => sendPen('stand', slot, id)),
       ...staffGroups(spec, v.staff, v.pens, v.till, (job, n) => sendPen('staff', 0, job, n)),
       { name: 'Gate', btns: [{ text: `Charge ${$(ui.ticket)}`, sub: ui.ticket === v.ticket ? 'the price now' : `now ${$(v.ticket)}`, off: ui.ticket === v.ticket, act: () => send('ticket', ui.ticket) }],
-        slider: { min: 0, max: spec.ticket.max, step: 1, value: ui.ticket, label: (n) => `${$(n)} a ticket · about ${Math.round(perDay(spec, v.pens, n)).toLocaleString('en-US')} a day`, set: (n) => { ui.ticket = n; } } },
+        slider: { min: 0, max: spec.ticket.max, step: 1, value: ui.ticket, label: (n) => `${$(n)} a ticket · about ${Math.round(perDay(spec, v.pens, n, stands)).toLocaleString('en-US')} a day`, set: (n) => { ui.ticket = n; } } },
       { name: 'Books', btns: [
-        { text: `About ${a.toLocaleString('en-US')} visitors a day`, sub: `${$(a * ui.ticket)} at the gate · feed ${$(feed)} and wages ${$(wageBill(spec, v.staff))} a day`, off: true, act: () => {} },
+        { text: `About ${a.toLocaleString('en-US')} visitors a day`, sub: `${$(a * ui.ticket)} at the gate · feed ${$(feed)} and wages ${$(wageBill(spec, v.staff) + standWages(spec, stands))} a day`, off: true, act: () => {} },
       ] },
     ],
     primary: v.till > 0

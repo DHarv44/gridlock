@@ -30,6 +30,13 @@ const TURN = `float wheelA = -uRoll / max(hub.y, 0.05);
 
 export interface WheelSpin { material: THREE.MeshStandardMaterial; roll: { value: number } }
 
+/** Rubber: the tyres (the darkest colours on a wheel, in linear light) are matte and not metal, so
+ *  their facets don't flash in bands as they turn; rims and hubcaps keep the body's sheen. */
+const RUBBER = `#include <metalnessmap_fragment>
+  float rubber = 1.0 - smoothstep(0.07, 0.11, max(vColor.r, max(vColor.g, vColor.b)));
+  roughnessFactor = mix(roughnessFactor, 0.92, rubber);
+  metalnessFactor = mix(metalnessFactor, 0.0, rubber);`;
+
 /** A vehicle's wheel material (painted like its body, vertex colours) and the distance it's rolled (m). */
 export function wheelSpin(): WheelSpin {
   const roll = { value: 0 };
@@ -40,6 +47,7 @@ export function wheelSpin(): WheelSpin {
       .replace('#include <common>', '#include <common>\nattribute vec2 hub;\nuniform float uRoll;')
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${TURN}\nobjectNormal.xy = wheelR * objectNormal.xy;`)
       .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.xy = hub + wheelR * (transformed.xy - hub);');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <metalnessmap_fragment>', RUBBER);
   };
   material.customProgramCacheKey = () => 'wheel-spin';
   return { material, roll };

@@ -49,6 +49,8 @@ export interface Controls {
   handbrake: boolean;
   sprint: boolean;
   up: boolean; down: boolean;
+  /** A mount's gallop under its saddle (× its breed's; shared/tack.ts howItRides), absent: as bred. */
+  pace?: number;
 }
 
 export const emptyControls = (): Controls => ({ mx: 0, my: 0, throttle: 0, steer: 0, handbrake: false, sprint: false, up: false, down: false });

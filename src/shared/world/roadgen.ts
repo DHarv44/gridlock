@@ -9,6 +9,7 @@ import { WORLD } from './worldSpec';
 import { riverChannel } from './waterfront';
 import { insertCorridors } from './corridors';
 import { pickCampuses } from './campus';
+import { pickSquares } from './squares';
 import { type AirportSea, airportCells } from './airportSite';
 import { insertAlleys } from './alleys';
 
@@ -54,7 +55,7 @@ export function genLines(rng: Rng, riverAt: number | null): { lines: RoadLine[];
 
 /** A block's cells; `campus`: the run of blocks a campus service fills (world/campus.ts);
  *  `airport`: an airport's block, in this corner of the map (world/airportSite.ts). */
-export interface Cluster { i0: number; j0: number; i1: number; j1: number; campus?: number; airport?: AirportSea }
+export interface Cluster { i0: number; j0: number; i1: number; j1: number; campus?: number; airport?: AirportSea; square?: number }
 
 export interface RoadLayout {
   xs: RoadLine[];
@@ -118,6 +119,8 @@ export function genLayout(rng: Rng): RoadLayout {
   });
   // A campus's blocks come next (a fulfilment centre needs its whole run).
   pickCampuses(xs, ys, cellZone, riverRow, free, (run, service) => claim({ ...run, campus: service }));
+  // Then the town squares, a block each (world/squares.ts).
+  pickSquares(xs, ys, cellZone, cellDistrict, riverRow, free, (run, square) => claim({ ...run, square }));
 
   // Open country: as big a rectangle of one wild zone as fits between arterials (trails).
   for (let j = 0; j < ny; j++) {

@@ -46,13 +46,14 @@ export class FaceTalk {
       if (e.kind === EK.Veh) { car = Math.min(car, d); continue; }
       if (e.kind !== EK.Ped || e.id === own.pid || d >= bd || e.data[8] || e.data[6] & (PF.dead | PF.player | PF.down)) continue;
       const arch = PEDS[e.data[2]];
-      if (arch?.rain || ((talkerOf(e) || arch?.serves) && d < REACH)) { best = e; bd = d; }
+      if (arch?.rain || ((talkerOf(e) || arch?.serves || arch?.rover) && d < REACH)) { best = e; bd = d; }
     }
     if (!best || car < bd) return null;
     this.target = best;
     const rain = PEDS[best.data[2]]?.rain;
     if (rain) return `Make it rain · $${rain}`;
     if (PEDS[best.data[2]]?.serves) return `Talk · ${PEDS[best.data[2]].name}`;
+    if (PEDS[best.data[2]]?.rover) return `Talk · ${best.npcName ?? PEDS[best.data[2]].name}`;
     const who = CALLERS.find((c) => c.id === talkerOf(best));
     return who ? `Talk · ${who.name}` : 'Talk';
   }

@@ -28,7 +28,7 @@ import { yardVans } from './depotYard';
 import { type Hours, inHours, marketVans } from './fishMarket';
 import { harbourCrew } from '../../../shared/world/harbourCrew';
 import { keepDrifters } from './drifters';
-import { keepRovers, runRovers } from './rovers';
+import { keepRovers, noteFirms, runRovers } from './rovers';
 
 // Spread building occupants and walkers across ticks, including immediately after loading.
 const RESIDENT_SLICE_MS = 1.5;
@@ -75,6 +75,7 @@ export class Population {
       const counters = shopCounters(w, census);
       if (staffServices) w.services = new ServiceRoster(w, census);
       w.registry.setCensus(census);
+      noteFirms(w.city, census.firms ?? []);
       if (WORLD.householdParking) this.parking = new HouseholdParking(w, census);
       this.residents = new ResidentPool(w, census, this.parking, counters);
       if (restoring) this.residents.beginRestore();

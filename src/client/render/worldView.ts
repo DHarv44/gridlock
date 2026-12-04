@@ -17,6 +17,7 @@ import type { Effects } from './effects';
 import { animatePed, FLINCH_TIME, HIP_H, makePed, muzzleOf, PED_S, type PedView, pedShadowLod, ridePed, setPedWeapon, STOMP_TIME, SWING_TIME } from './pedMesh';
 import { npcWorn, setPedGear } from './pedGear';
 import { animateWheelLift, lampMaterial, makeVehicle, showDamage, sirenMats, type VehicleView } from './vehicleMesh';
+import { dropTack, showTack } from './tackView';
 import { showCargoDoors } from './cargoDoors';
 import { roll } from './wheelSpin';
 import { newRide, type Ride, rideOver } from './vehicleRide';
@@ -216,6 +217,7 @@ export class WorldView {
       const { body, shiny, lampOn, lampOff } = v.dents;
       for (const m of [body, shiny, lampOn, lampOff]) m.dispose();
     }
+    dropTack(v);
     this.vehs.delete(id);
     this.rides.delete(id);
     this.dropCarLabel(id);
@@ -493,6 +495,7 @@ export class WorldView {
     for (const r of v.tailRotors) r.rotation.z += dt * (spinning ? 40 : 0);
     if (v.legs.length) animateLegs(v, VEHICLES[e.data[2]], e.x, e.y, dt, !!(flags & VF.lame));
     if (v.tack) v.tack.visible = !!(flags & VF.tack);
+    if (v.tackParts) showTack(v, e.data[13]); // what it's wearing (render/tackView.ts)
     const sirenOn = !!(flags & VF.siren);
     const phase = Math.floor(this.time * 6) % 2;
     for (const s of v.sirens) {
