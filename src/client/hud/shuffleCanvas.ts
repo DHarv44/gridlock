@@ -11,7 +11,8 @@
 import { DECEL, DMAX, HAND_X, R, simulate, SPAN_Y, speedFor, START_X, type Weight } from '../../shared/games/shuffleboard';
 import type { BarMatchView, ShuffleView } from '../../shared/protocol';
 import { barSound, barSoundsReady } from './barSound';
-import { drawBoard, drawHand, drawWeight, layout, SIDE_COLOR, SIDE_NAME, toBoard } from './shuffleDraw';
+import { drawHand, layout, SIDE_COLOR, SIDE_NAME, toBoard } from './shuffleDraw';
+import { drawShuffle3d } from './shuffleScene';
 import type { TableSend } from './tableFelt';
 
 export const SHUFFLE_FELT = '<canvas class="bar-canvas" data-bar="shuffle"></canvas>';
@@ -215,11 +216,8 @@ function draw(c: HTMLCanvasElement): void {
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, c.width, c.height);
   const { ws, held } = weightsNow(), up = waiting(), b = shuffleUi.bar, v = shuffleUi.v;
-  for (const view of [inset, full]) {
-    drawBoard(g, view, view === inset);
-    if (up && up.x >= view.x0 - 0.05 && up.x <= view.x1 + 0.05) drawWeight(g, view, up.n, up.x, up.y);
-    for (const [n, x, y] of ws) if (x >= view.x0 - 0.05 && x <= view.x1 + 0.05) drawWeight(g, view, n, x, y);
-  }
+  // The board and the weights on it (the one waiting too) are 3D, under this canvas (shuffleScene.ts).
+  drawShuffle3d(c, [inset, full], up ? [...ws, [up.n, up.x, up.y]] : ws);
   // A hand on the weight being moved: yours (it's your cursor), or theirs.
   if (up?.held) drawHand(g, full, up.x, up.y, true);
   if (held) drawHand(g, full, held.x, held.y, true);
