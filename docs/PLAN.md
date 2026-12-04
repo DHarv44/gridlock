@@ -355,6 +355,44 @@ item reports before-and-after numbers measured the same way. The tester checks n
   branch conflict (it happened to server/room.ts on the rent fixes). Pick one rule and add a
   .gitattributes, renormalizing in one commit when no branches are open. Replaces the quick win
   "normalize room.ts to LF".
+- **Talk checks skipped in Bayhaven** (QA, 2026-12-04): scripts/meet.ts (about line 125) needs a
+  civilian archetype with `talker`, and Bayhaven has none, so the "talks their own lines" and
+  "scared talker turns wary" checks are skipped silently. Pick any talker, or fail when none is found.
+- **Game mode checked per universe** (QA, 2026-12-04): server/lobby.ts:200 checks a hello's mode
+  against the lobby's installed universe's MODES, not the room's universe. The ids match today; a
+  mode only Redrock has would become free roam. Use the room universe's modes.
+- **Arcade games run slowly** (the user, 2026-12-04): play on the cabinets feels slow. The cause
+  isn't known yet; the performance agent profiles a cabinet (the frame time with the cabinet open,
+  whether the city keeps rendering behind it, the game's own step and draw) before anyone fixes it.
+- **Arcade screen too small** (the user, 2026-12-04): a cabinet's game opens in the bar games' box
+  (hud/tableRoom.ts) and uses too little of the screen. Use the space: the game as large as the
+  window allows, at its own aspect ratio, on desktop and phone.
+- **Cabinets closer to the user's own games** (the user, 2026-12-04): the off-road racer cabinet
+  is a lighter port of MUDLINE (about 1,700 of its 6,900 lines; the WebGL track renderer, the shop,
+  garage and longer tracks were left out) and the delivery run is rebuilt in 2D from Paper Route's
+  data (a Godot game, so no code carried over). How close each can get to its source game, and at
+  what cost, is to be worked out first (the integrator compares them).
+  The integrator's comparison (2026-12-04, notes: arcade-sources-research.md): the racer (about 930
+  lines) is MUDLINE's sim, AI, painter and 4 of its 12 core tracks nearly line for line; the delivery
+  run (about 640 lines) takes Paper Route's numbers, hazards and rules but no code. Proposed:
+  MUDLINE closer in about 800 lines over 3 slices (cabinet sound plumbing with MUDLINE's sounds,
+  which unblocks sound for every cabinet; 4 more tracks; a vehicle pick), then suspension and sand
+  and an upgrade pick; skip the WebGL track, 3D models and seasons (a close clone is 2,500–3,000
+  lines). Paper Route: bring its feel and screens (arcing papers, a real jump, analog speed, solid
+  scenery, the week ending on Sunday, the results card, sound) in about 600 lines over 2 slices,
+  keeping our own look and rules, because its route game is itself a tribute to a specific arcade
+  game. A one-sided street and the angled look are the user's call.
+- **Reset a character's progress** (the user's ask, 2026-12-04; the user put it in sprint 2): a player can start a character over
+  and keep its name and look. Today the Characters screen only offers to delete a character
+  (characters.ts:84, hold to delete). A reset would sit beside it: hold to confirm, with a card saying
+  what goes. To settle in the design: what goes (cash, bank, cars, record, skills, wanted level,
+  rented and bought homes, bought gear and the safe deposit box, games list), and what happens to
+  places the character owns in games other people still play. It's the player's own choice, so
+  bought things can go with it (the one exception to "bought is owned", stated plainly on the card).
+- **Job titles don't match workplaces** (tester, 2026-12-04, pre-existing): for example a butcher at
+  Northgate Threads (a clothes shop) and a social worker at a restaurant.
+- **A fresh join had a Pistol at 0/0** (tester, 2026-12-04, seen on the camps branch, not caused by
+  it): check on staging alongside "Rejoining hands out the starter kit again".
 - **Fire looks flat at eye level** (the artist, 2026-12-04): the particle layer (render/particles.ts)
   draws flat horizontal quads made for the top view, so in first person and chase view every fire,
   the camps' burn barrels included, shows flat orange discs instead of flames. Possible fix: a small

@@ -60,6 +60,7 @@ import type { Connection } from '../net/connection';
 import { NetStats } from '../net/netStats';
 import { EntityStore } from '../net/entities';
 import { ChaseCamera } from '../render/camera';
+import { cullDetail } from '../render/detailReach';
 import { Effects } from '../render/effects';
 import type { Ground } from '../render/ground';
 import { ListingPhotos } from '../render/listingPhotos';
@@ -834,6 +835,8 @@ export class Game {
     const rainRect = this.view.firstPerson ? { x0: cp.x - R, y0: cp.z - R, x1: cp.x + R, y1: cp.z + R } : vr;
     this.weather.update(dt, rainRect, this.stage.camera.position.y, this.stage.lighting.night, this.interiors.openRoom() ?? cabin);
     this.stage.applyWeather(this.weather.sky, this.weather.flash, this.dust);
+    // Small detail past reach of the camera, now that it's placed and its eye level known (applyWeather).
+    cullDetail(this.stage.camera.position);
     // Wet ground soaks in over a minute or so and dries slower.
     const rain = this.view.rain = this.weather.sky.rain;
     this.wet += (rain - this.wet) * Math.min(1, dt * (rain > this.wet ? 0.05 : 0.02));

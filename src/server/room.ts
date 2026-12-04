@@ -66,12 +66,13 @@ import { FirmBook } from './game/firmBook';
 import { type Market, sellowAct, sellowList } from './game/sellow';
 import { Sellestimate } from './game/sellestimate';
 import { DEAL_OPS, type DealOp, SellowDeals } from './game/sellowDeals';
-import { RENT_OPS, type RentOp, Rentals } from './game/rentals';
+import { homeArea, RENT_OPS, type RentOp, Rentals } from './game/rentals';
 import { counterWages } from './game/shopStaff';
 import { Feelings } from './game/feelings';
 import { LifeEvents } from './game/lifeEvents';
 import { Inventory } from './game/items/inventory';
 import { Placements } from './game/items/placements';
+import { MovingOut } from './game/movingOut';
 import { ZooBook } from './game/zoo/zooBook';
 import { Market as SquareMarkets } from './game/systems/market';
 import { OwnedServices } from './game/ownedServices';
@@ -151,7 +152,8 @@ export class Room {
     if (this.pop.residents) {
       this.housing = new HousingMarket(w, this.census, this.pop.residents);
       this.housing.onChange = () => this.persist();
-      this.rentals = new Rentals(w, this.census, this.housing, (key, amount) => this.deals.credit(key, amount));
+      this.rentals = new Rentals(w, this.census, this.housing, (key, amount) => this.deals.credit(key, amount),
+        (key, body) => this.movingOut.text(key, RULES.listings.name, body));
       this.rentals.onChange = (keys) => this.deals.onChange(keys);
       this.life = new LifeEvents(w, this.census, this.pop.residents);
     }
@@ -161,6 +163,13 @@ export class Room {
     this.placements = new Placements(w, save?.placed);
     this.placements.housing = this.housing;
     this.placements.onChange = (pl) => { this.items.send(pl); this.sendSave(pl); this.persist(); };
+    this.movingOut = new MovingOut(w, this.items.stashes, this.placements, this.housing, () => this.profiles);
+    this.movingOut.onChange = (key) => {
+      for (const p of w.players.values()) if (p.ownerKey === key) { this.items.send(p); this.sendSave(p); }
+      this.persist();
+    };
+    if (this.housing) this.housing.onVacate = (key, h) => this.movingOut.vacate(key, `${key}|h${h.id}`, h.lot,
+      `your home ${homeArea(w.city, h.lot)}`);
     this.zoos = new ZooBook(w, save?.zoos, (key) => this.ownerName(key));
     this.zoos.onChange = (pl) => { if (pl) this.sendSave(pl); };
     this.squareMarkets = new SquareMarkets(w);
@@ -259,6 +268,8 @@ export class Room {
   readonly items: Inventory;
   /** What players have put down in their rooms (game/items/placements.ts). */
   readonly placements: Placements;
+  /** Moving out of a home or selling a place: what was kept there to the deposit box; word for players away. */
+  readonly movingOut: MovingOut;
   /** The zoos a player can own and run (game/zoo/zooBook.ts, docs/ZOO.md). */
   readonly zoos: ZooBook;
   /** Market days on the town squares (game/systems/market.ts). */
@@ -360,7 +371,9 @@ export class Room {
     ensureOwned(w, pl);
     pl.send({ t: 'welcome', id: pl.id, room: this.code, seed: w.seed, maxPlayers: RULES.maxPlayers } satisfies S2C);
     pl.send({ t: 'settings', settings: w.settings } satisfies S2C);
-    // Owed from a reset (server/reset.ts): into the bank, and told why (saved to their browser below).
+    // Owed from a reset (server/reset.ts): into the bank, and told why (saved to their browser below);
+    // what happened while they were away (game/movingOut.ts).
+    this.movingOut.deliver(pl, roomProf);
     if (roomProf?.refund || roomProf?.notes) {
       pl.bank += roomProf.refund ?? 0;
       for (const note of roomProf.notes ?? []) w.notify('money', note, pl);
@@ -689,6 +702,8 @@ export class Room {
           if (p.ownerKey === from) p.owned = p.owned.filter((x) => x !== id);
           if (p.ownerKey === to && !p.owned.includes(id)) p.owned.push(id);
         }
+        const pr = this.world.city.properties[id];
+        if (from && from !== to) this.movingOut.vacate(from, `${from}|p${id}`, pr.lot, pr.name);
         this.econ.onChange();
       } };
   }
