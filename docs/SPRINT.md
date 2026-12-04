@@ -46,7 +46,7 @@ The tester, QA/QC and the performance agent check that build, and it goes to mai
 | Perf fix 1: saves off the game tick (perf/saves-off-tick) | The hourly stutter every player feels | Worker B | To do |
 | Perf fix 4: street props tiled, lighter models (perf/street-props) | Frame rate | Artist | To do (next) |
 | Perf fix 2: eye-level draw distance (perf/draw-distance) | Frame rate, the biggest single gain | Artist | To do |
-| Perf guard checks (perf/tools) | Needed for the release-candidate pass | Performance | In progress |
+| Perf guard checks (perf/tools) | Needed for the release-candidate pass | Performance | Merging; next a free-port fix for front-load.ts |
 | Changelog fixes for rc-1: main's ids restored, rent entry merged, 8 wording fixes (chore/changelog-rc1) | QA must-fix; What's new breaks for main players | Integrator | In progress |
 | Release-candidate pass on rc-1 | Milestone 1 | Tester, QA/QC, Performance | To do, once rent and camp fixes land |
 
