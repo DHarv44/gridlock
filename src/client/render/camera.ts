@@ -10,8 +10,10 @@ const DRIVE_HEIGHT = 44;
 const footHeight = () => DRIVE_HEIGHT * Math.min(1, (WORLD.pedScale ?? 1.55) / 1.55);
 const FOOT_HEIGHT = DRIVE_HEIGHT;
 const MAX_HEIGHT = 115;
-/** Holding Aim brings the camera this much closer, at this pace (1/s), the same in and out. */
-const SCOPE_ZOOM = 0.6, SCOPE_RATE = 4;
+/** Holding Aim brings the camera this much closer, at this pace (1/s), the same in and out; a fitted
+ *  optic sets its own (`ChaseCamera.optic`). */
+export const SCOPE_ZOOM = 0.6;
+const SCOPE_RATE = 4;
 /** Arriving, the camera starts this much higher (x the usual height) and settles over ARRIVE s. */
 const ARRIVE = 2.2, ARRIVE_LIFT = 1.6;
 
@@ -24,6 +26,8 @@ export class ChaseCamera {
   /** The aim zoom, eased on its own: 1 not aiming, down to SCOPE_ZOOM aiming (things on screen are
    *  1/scope times further from you than without it). */
   scope = 1;
+  /** The aim zoom of the optic on the gun in your hands (shared/weaponParts.ts gunStats; 0: none). */
+  optic = 0;
   private leadX = 0;
   private leadY = 0;
   /** Shake "trauma" 0..1; the visible shake is trauma² so small hits stay subtle. */
@@ -66,7 +70,7 @@ export class ChaseCamera {
     const want = Math.min(MAX_HEIGHT, (driving ? DRIVE_HEIGHT : footHeight()) * zoom + alt * 0.9);
     this.base += (want - this.base) * Math.min(1, dt * (want > this.base ? 2.2 : 0.45));
     // Aiming closes in at its own steady pace, however the height is moving.
-    const target = scoped ? Math.min(1, Math.max(SCOPE_ZOOM, scopeFloor)) : 1;
+    const target = scoped ? Math.min(1, Math.max(this.optic || SCOPE_ZOOM, scopeFloor)) : 1;
     this.scope += (target - this.scope) * Math.min(1, dt * SCOPE_RATE);
     this.arrived += dt;
     const fall = 1 - THREE.MathUtils.smootherstep(this.arrived, 0, ARRIVE);

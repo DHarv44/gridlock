@@ -53,7 +53,7 @@ const f: Front = {
   invite: isCode(hash) ? hash : '',
   characters,
   character() {
-    // Never one who's dead for good or inside (shared/hardcore.ts): the next one who can play.
+    // Never one who's dead for good (shared/hardcore.ts): the next one who can play.
     const all = characters().filter((c) => !lockedBy(c.fate));
     return all.find((c) => c.id === pref.get(SEL_KEY)) ?? all[0] ?? null;
   },

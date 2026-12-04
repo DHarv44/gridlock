@@ -23,6 +23,21 @@ import { addHeat, crime } from './wanted';
 const DT = 1 / TICK_HZ;
 const $ = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 
+/** Is this player aiming a gun (with ammo) at the ped on purpose (Aim held: just walking up to the
+ *  counter facing them, or shopping there, doesn't count), close enough, and in view? Also the zoo
+ *  office's hold-ups (game/zoo/zooTill.ts). */
+export function covering(w: World, p: Ped, c: Ped, cone: number, range: number): boolean {
+  if (p.dead || p.vehicle || (p.player && !p.aimHeld)) return false;
+  const h = p.weapons[p.wi];
+  const s = h ? WEAPONS[h.w] : undefined;
+  if (!s || s.kind === 'melee' || s.kind === 'thrown' || (s.clip > 0 && h.clip + h.ammo <= 0)) return false;
+  const d = dist(p.body.x, p.body.y, c.body.x, c.body.y);
+  if (d > range) return false;
+  const want = Math.atan2(c.body.y - p.body.y, c.body.x - p.body.x);
+  if (Math.abs(angleDiff(p.aim, want)) > cone) return false;
+  return !w.statics.raycast(p.body.x, p.body.y, c.body.x, c.body.y, 1.4);
+}
+
 interface HoldUp { player: number; robber: number; clerk: number; started: number; lastCover: number; owed: number; taken: number; alarmed: boolean }
 
 export class Robberies {
@@ -64,19 +79,7 @@ export class Robberies {
     else this.tills.set(k, Math.max(0, (this.tills.get(k) ?? this.spec(i)!.till) - amount));
   }
 
-  /** Is this player aiming a gun (with ammo) at the ped on purpose (Aim held: just walking up to the
-   *  counter facing them, or shopping there, doesn't count), close enough, and in view? */
-  private covers(p: Ped, c: Ped, cone: number, range: number): boolean {
-    if (p.dead || p.vehicle || (p.player && !p.aimHeld)) return false;
-    const h = p.weapons[p.wi];
-    const s = h ? WEAPONS[h.w] : undefined;
-    if (!s || s.kind === 'melee' || s.kind === 'thrown' || (s.clip > 0 && h.clip + h.ammo <= 0)) return false;
-    const d = dist(p.body.x, p.body.y, c.body.x, c.body.y);
-    if (d > range) return false;
-    const want = Math.atan2(c.body.y - p.body.y, c.body.x - p.body.x);
-    if (Math.abs(angleDiff(p.aim, want)) > cone) return false;
-    return !this.w.statics.raycast(p.body.x, p.body.y, c.body.x, c.body.y, 1.4);
-  }
+  private covers(p: Ped, c: Ped, cone: number, range: number): boolean { return covering(this.w, p, c, cone, range); }
 
   update(): void {
     const w = this.w;

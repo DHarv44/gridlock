@@ -5,7 +5,7 @@
 import '@fontsource/bebas-neue/latin-400.css';
 import type { CharacterSave } from '../../shared/packs';
 import { levelProgress } from '../../shared/levels';
-import { hasRules, rulesLabel } from '../../shared/hardcore';
+import { hasRules, inside, jailUniform, outLine, rulesLabel, uniformLook } from '../../shared/hardcore';
 import { NEWS } from '../changelog';
 import { figureCanvas } from '../lobby/figure';
 import { playTime } from '../lobby/characterStore';
@@ -19,7 +19,8 @@ export function drawWho(who: HTMLElement, c: CharacterSave | null): void {
   who.replaceChildren();
   who.hidden = !c;
   if (!c) return;
-  who.appendChild(figureCanvas(c.look, 22, 44));
+  const jailed = inside(c.fate);
+  who.appendChild(figureCanvas(jailed ? uniformLook(c.look, jailUniform()) : c.look, 22, 44));
   const t = who.appendChild(el('span', 'fr-who-text'));
   const felonies = Object.values(c.felonies ?? {}).reduce((a, n) => a + n, 0);
   const stat = (label: string, value: string, cls = '') => { const s = el('span', cls); s.append(el('em', '', label), value); return s; };
@@ -28,6 +29,7 @@ export function drawWho(who: HTMLElement, c: CharacterSave | null): void {
     stat('Cash', money(c.cash), 'cash'), stat('Bank', money(c.bank ?? 0)),
     stat('Cars', String(c.garage?.length ?? 0)), stat('Record', felonies ? String(felonies) : 'Clean', felonies ? 'hot' : ''),
     ...(hasRules(c.rules) ? [stat('Rules', rulesLabel(c.rules), 'hot')] : []),
+    ...(jailed ? [stat('Inside', outLine(c.fate!.jail!.until).replace(/^Out /, 'out '), 'hot')] : []),
   );
   t.append(el('b', '', c.name), stats);
   // The title screen's credit: the first name; under it the record, then the last name flush right

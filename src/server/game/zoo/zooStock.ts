@@ -54,6 +54,20 @@ export class ZooStock {
     }
   }
 
+  /** One of pen `p`'s live animals (grounds `k`), let go of: its place in the pen is gone, the animal
+   *  isn't (it got out, game/zoo/zooEscape.ts). Undefined if none of them is in the world. */
+  loose(k: number, p: number): Vehicle | undefined {
+    const pre = `zoo:${k}:${p}:`;
+    for (const s of this.slots.values()) {
+      const v = s.key.startsWith(pre) && s.veh ? this.w.vehicles.get(s.veh) : undefined;
+      if (!v || v.wrecked || v.seats.some((x) => x)) continue;
+      this.w.registry.leaveSlot(v);
+      this.slots.delete(s.key);
+      return v;
+    }
+    return undefined;
+  }
+
   /** Takes slot `key`'s animal away, live or saved. */
   private drop(key: string): void {
     const s = this.slots.get(key);

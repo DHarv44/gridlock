@@ -29,7 +29,7 @@ and only load where it matches.
 
 **Radio:** each vehicle's radio comes tuned to its own station; press R (controller: D-pad up)
 to cycle that vehicle's radio through Off and the stations
-(src/universes/bayhaven/radio.ts: 97.1 The Eagle, 98.2 The Spa, 99.9 Jazzy J, 102.2 Funk in the Trunk, 103.3 The Talking Heads, 106.1 KISS FM). Stations are broadcasts on the server's
+(src/universes/bayhaven/radio.ts: 97.1 The Eagle, 98.2 The Spa, 99.9 Jazzy J, 102.2 Funk in the Trunk, 103.3 The Talking Heads, 106.1 Neon FM). Stations are broadcasts on the server's
 clock: every player on a station hears the same song at the same moment, and switching cars
 never restarts anything (you join whatever is on air). A station plays every audio file
 (.m4a, .mp3, .wav; lengths are read from the files) in its folder, with commercial breaks
@@ -126,9 +126,15 @@ The semi tows an articulated trailer: it swings wide on turns, can jackknife, an
 
 ## Licence
 
-The game's source code is released under the [MIT licence](LICENSE).
+The game's source code is released under the [MIT licence](LICENSE), copyright DHarv44 and TlKGames.
 
-Some files are not covered by it. The sound effects are CC0 recordings from Freesound, and the fonts
-come from npm under the SIL Open Font License or Apache 2.0. Each is listed with its own licence in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The radio music, voice recordings and voice
-reference clips are also listed there; they are not MIT-licensed.
+The music (the radio stations in `content/radio/` and Redrock's soundtrack) is under
+[CC BY-NC 4.0](LICENSE-MUSIC.md): free to share and remix with credit, not for commercial use.
+
+Some other files are not covered by the MIT licence. The sound effects are CC0 recordings from
+Freesound, and the fonts come from npm under the SIL Open Font License or Apache 2.0. Each is listed
+with its own licence in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The voice recordings and
+voice reference clips are also listed there; they are not openly licensed.
+
+GRIDLOCK is an independent game. It is not affiliated with or endorsed by Rockstar Games or any
+other publisher.

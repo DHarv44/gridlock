@@ -54,6 +54,9 @@ export interface Ai {
    *  there, not walk (someone making a break for it). `straight`: the way there's already known to
    *  be clear (missions/floorPath.ts), so straight at it. */
   post: { x: number; y: number; angle: number; pose?: import('../../shared/packs/types').PostPose; doing?: string; exact?: boolean; run?: boolean; straight?: boolean } | null;
+  /** Under a truce for a job (a sit-down: missions/sitDown.ts): a gang member who won't jump players
+   *  on sight however little his gang thinks of them. He still fights back. */
+  truce?: boolean;
   squad: number;            // dispatch squad id, 0 none
   crew: number;             // vehicle this ped crews (cops, medics), 0 none
   panicT: number;
@@ -332,6 +335,9 @@ export interface Player {
   hard?: { rules: import('../../shared/hardcore').HardRules; played: number; joined: number; diedOf?: { cause: string; cash: number }; caught?: number };
   /** Cuts this player's connection (their story over: server/fate.ts). */
   close?: () => void;
+  /** Serving a Jail Time sentence (systems/jail.ts): where (the city's interior index, its cell),
+   *  till when (epoch ms), the look they came in with, and what they carried (held till they're out). */
+  jailed?: { jail: number; cell: number; until: number; ownLook?: CharLook; custody: import('./items/gear').Gear };
 }
 
 export interface MissionState {
