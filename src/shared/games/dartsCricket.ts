@@ -11,7 +11,7 @@ const closed = (g: DartsGame, j: number, k: number) => g.marks[j][k] >= 3;
 const allClosed = (g: DartsGame, j: number) => CRICKET.every((_, k) => closed(g, j, k));
 
 export const cricket: DartsRules = {
-  name: 'Cricket', min: 1, opts: ['cutThroat'], defaults: [],
+  name: 'Cricket', min: 1, opts: ['cutThroat'], defaults: [], legs: true,
   start(g) {
     g.score = Array(g.n).fill(0);
     g.marks = Array.from({ length: g.n }, () => CRICKET.map(() => 0));

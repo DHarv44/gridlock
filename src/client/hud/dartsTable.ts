@@ -3,6 +3,7 @@
 // join their game); at the board before it starts, call regulars over, and the host starts it (on
 // your own, it's practice, for nothing); playing, Throw; won or lost, again or leave.
 import { DARTS_MODES, DARTS_RULES } from '../../shared/games/dartsGame';
+import { type DartsFormat, LEGS_TO, ONE_LEG, SETS_TO } from '../../shared/games/dartsMatch';
 import { DARTS_OPTS, type DartsMode, type DartsOpt, OPT_NAME } from '../../shared/games/dartsTypes';
 import type { YouState } from '../../shared/protocol';
 import type { TableSpot } from '../../shared/world/tables';
@@ -11,8 +12,8 @@ import { DARTS_FELT, dartsIdle, dartsSync, dartsUi, myThrow, throwDart } from '.
 import { poolUi } from './poolCanvas';
 import { money as $, type TableSend } from './tableFelt';
 
-/** The game and rules picked on the way to the board (kept while you're about). */
-export const dartsPick = { mode: '501' as DartsMode, opts: null as DartsOpt[] | null };
+/** The game, rules and match picked on the way to the board (kept while you're about). */
+export const dartsPick = { mode: '501' as DartsMode, opts: null as DartsOpt[] | null, format: { ...ONE_LEG } as DartsFormat };
 const MAX = 6;
 
 export function dartsJoin(spot: TableSpot, you: YouState, send: TableSend, lo: number, top: number): TableScreen {
@@ -27,13 +28,23 @@ export function dartsJoin(spot: TableSpot, you: YouState, send: TableSend, lo: n
       text: OPT_NAME[o], on: opts.includes(o), act: () => { dartsPick.opts = opts.includes(o) ? opts.filter((x) => x !== o) : [...opts, o]; },
     })) });
   }
+  // A race to a finish is played in legs, and sets of legs, like the pros.
+  const f = dartsPick.format;
+  if (R.legs) {
+    groups.push({ name: f.sets > 1 ? 'Legs a set' : 'Legs', chips: true, btns: LEGS_TO.map((k) => ({
+      text: k === 1 ? (f.sets > 1 ? 'One' : 'One game') : `First to ${k}`, on: f.legs === k, act: () => { f.legs = k; },
+    })) });
+    groups.push({ name: 'Sets', chips: true, btns: SETS_TO.map((k) => ({
+      text: k === 1 ? 'No sets' : `First to ${k}`, on: f.sets === k, act: () => { if (f.sets === 1 && k > 1 && f.legs === 1) f.legs = 3; f.sets = k; },
+    })) });
+  }
   groups.push({ name: 'Stake each', btns: [], size: true, slider: { min: lo, max: top, step: lo, value: poolUi.stake, label: (v) => $(v), set: (v) => { poolUi.stake = v; } } });
   return {
     title: spot.name, sub: `${$(lo)} to ${$(top)} a game`, money: cashLine(you), cash: you.cash, log: [],
     felt: DARTS_FELT, groups,
     primary: {
       text: 'Step up to the oche', price: $(poolUi.stake), off: you.cash + you.bank < lo, key: 'Enter',
-      act: () => send({ op: 'sit', table: spot.id, n: poolUi.stake, s: dartsPick.mode, k: opts.map((o) => DARTS_OPTS.indexOf(o)) }),
+      act: () => send({ op: 'sit', table: spot.id, n: poolUi.stake, s: dartsPick.mode, k: opts.map((o) => DARTS_OPTS.indexOf(o)), f: [f.legs, f.sets] }),
     },
   };
 }

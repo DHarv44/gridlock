@@ -91,8 +91,8 @@ export type C2S =
   /** At a card or casino table (world/tables.ts, server systems/cardTables.ts): `sit` (table id,
    *  n: your buy-in at poker), `leave`, or a play: `op` the move, `n`/`m` amounts or choices, `k`
    *  card indexes, `s` a name (a bet, a cheat); `bets`: several at once (roulette: [kind, number,
-   *  amount] each, all on one spin). */
-  | { t: 'table'; op: string; table?: number; n?: number; m?: number; k?: number[]; s?: string; bets?: [string, number, number][] }
+   *  amount] each, all on one spin); `f`: darts' match, first to [legs, sets] (games/dartsMatch.ts). */
+  | { t: 'table'; op: string; table?: number; n?: number; m?: number; k?: number[]; s?: string; bets?: [string, number, number][]; f?: number[] }
   /** `net`: how the connection has been for this player since their last ping (client/net/netStats.ts). */
   | { t: 'ping'; ts: number; net?: NetReport };
 
@@ -428,12 +428,14 @@ export interface PoolView {
  *  everyone's aiming at this round (if it's the same for all), each player's line on the scoreboard
  *  (cricket: their marks on 20 down to 15 and the bull), this turn's darts [x mm, y mm (up the board),
  *  label, 1 if it's shown again in the slow replay], where the thrower would aim [number, 1/2/3];
- *  practice: one player, no money. A throw sends where you let go, in mm. */
+ *  practice: one player, no money; `match`: played in legs (and sets), which leg this is and the legs
+ *  (this set's) and sets each has won. A throw sends where you let go, in mm. */
 export type DartsDart = [number, number, string, number];
 export interface DartsView {
   mode: string; name: string; round: number; target: string;
   players: { score: string; note?: string; out?: boolean; marks?: number[] }[];
   darts: DartsDart[]; aim: [number, number]; bust?: boolean; practice?: boolean;
+  match?: { leg: string; legs: number[]; sets?: number[] };
 }
 /** Shuffleboard (games/shuffleRules.ts): the weights on the board as [n, x, y] in metres (n 0..3 the
  *  first side's), the score, who threw first this frame, weights thrown in it (8: the frame's done and

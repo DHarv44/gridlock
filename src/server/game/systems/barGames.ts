@@ -15,6 +15,7 @@ import { removePed } from '../factory';
 import { isPoolKind } from '../../../shared/games/poolGames';
 import type { PoolKind } from '../../../shared/games/poolRules';
 import { DARTS_RULES, isDartsMode, MAX_DARTS_PLAYERS } from '../../../shared/games/dartsGame';
+import { type DartsFormat, formatOf, ONE_LEG } from '../../../shared/games/dartsMatch';
 import { DARTS_OPTS, type DartsMode, type DartsOpt } from '../../../shared/games/dartsTypes';
 import { gainSkill, XP } from './barSkill';
 import type { World } from '../world';
@@ -27,7 +28,7 @@ const REACH = 3.2;
 export const BAR_GAMES = new Set(['pool', 'darts', 'shuffleboard']);
 const $ = (n: number) => `$${n.toLocaleString('en-US')}`;
 /** What the first to sit down chose: the pool game; the darts game and its rules (none sent: its usual ones). */
-interface Choice { variant: PoolKind; mode: DartsMode; opts?: DartsOpt[] }
+interface Choice { variant: PoolKind; mode: DartsMode; opts?: DartsOpt[]; format: DartsFormat }
 
 export class BarGames {
   private matches = new Map<number, BarMatch>();
@@ -48,12 +49,12 @@ export class BarGames {
     return undefined;
   }
 
-  handle(pl: Player, msg: { op: string; table?: number; n?: number; m?: number; k?: number[]; s?: string }): void {
+  handle(pl: Player, msg: { op: string; table?: number; n?: number; m?: number; k?: number[]; s?: string; f?: number[] }): void {
     const say = (t: string) => this.w.notify('warn', t, pl);
     const mine = this.matchOf(pl);
     if (msg.op === 'sit') {
-      const opts = msg.k?.map((i) => DARTS_OPTS[i]).filter((o): o is DartsOpt => !!o);
-      const err = this.sit(pl, Number(msg.table), Number(msg.n ?? 0), { variant: isPoolKind(msg.s) ? msg.s : '8ball', mode: isDartsMode(msg.s) ? msg.s : '501', opts });
+      const opts = msg.k?.map((i) => DARTS_OPTS[i]).filter((o): o is DartsOpt => !!o), mode = isDartsMode(msg.s) ? msg.s : '501';
+      const err = this.sit(pl, Number(msg.table), Number(msg.n ?? 0), { variant: isPoolKind(msg.s) ? msg.s : '8ball', mode, opts, format: DARTS_RULES[mode].legs ? formatOf(msg.f) : ONE_LEG });
       if (err) say(err);
       return;
     }
@@ -127,7 +128,7 @@ export class BarGames {
     }
     const [lo, hi] = spec.stakes;
     this.matches.set(id, {
-      spot, spec, game, variant: choice.variant, dartsMode: choice.mode, dartsOpts: choice.opts ?? DARTS_RULES[choice.mode].defaults,
+      spot, spec, game, variant: choice.variant, dartsMode: choice.mode, dartsOpts: choice.opts ?? DARTS_RULES[choice.mode].defaults, dartsFormat: choice.format,
       sides: [{ pl: pl.id, name: pl.name, skill: 0 }],
       stake: Math.max(lo, Math.min(hi, Math.round(stake || lo))), pot: 0, wins: [], waiting: true, over: false, winner: -1,
       shot: null, shotId: 0, busyUntil: 0, dirty: true, log: [], again: new Set(),
@@ -196,7 +197,7 @@ export class BarGames {
     if (m.again.size < m.sides.length) { m.dirty = true; return null; }
     const won = m.winner, n = m.sides.length;
     m.practice = free;
-    this.start(m, m.game === 'pool' ? won : m.game === 'shuffleboard' || n === 2 ? 1 - won : n === 1 ? 0 : ((m.darts?.first ?? 0) + 1) % n);
+    this.start(m, m.game === 'pool' ? won : m.game === 'shuffleboard' || n === 2 ? 1 - won : n === 1 ? 0 : ((m.dartsTally?.first ?? 0) + 1) % n);
     return null;
   }
 

@@ -4,6 +4,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 134, date: '2026-12-04', title: 'Darts matches in legs and sets', items: [
+    '501, 301 and cricket can be played as a match, the way the pros do: first to up to 7 legs, or first to 2, 3 or 4 sets of legs.',
+    'The throw-off goes round the players every leg, and every set.',
+    'The chalkboards and player cards keep the legs and sets, and the right-hand board says which leg you\'re on. The stake is for the whole match.',
+  ] },
   { id: 133, date: '2026-12-03', title: 'Darts stick where they scored', items: [
     'A dart now goes into the board exactly where it scored. Before, a slanted dart could look a few millimetres off, sometimes just outside the treble or double it was given.',
   ] },

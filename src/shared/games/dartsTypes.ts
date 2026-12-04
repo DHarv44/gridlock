@@ -40,6 +40,8 @@ export interface DartsRules {
   min: number;
   /** The switches it offers, and which are on unless you change them. */
   opts: DartsOpt[]; defaults: DartsOpt[];
+  /** Played in legs and sets (games/dartsMatch.ts): a race to a finish, as the pros play it. */
+  legs?: true;
   /** How many rounds (none: until someone wins). After them, the highest score wins. */
   rounds?: (g: DartsGame) => number;
   /** Which darts get the slow replay (besides the winner): a bull, treble or double that counted (the

@@ -11,9 +11,12 @@ let F = 'system-ui, sans-serif';
 export function drawScores(g: CanvasRenderingContext2D, x: number, top: number, w: number, b: BarMatchView, v: DartsView | null, face = F): void {
   F = face;
   g.textBaseline = 'top'; g.textAlign = 'left';
+  // The game (and its rules), and the match's legs and sets on a line of their own.
+  const [game, match] = (b.variant ?? 'Darts').split(' · ');
   g.font = `700 13px ${F}`; g.fillStyle = CHALK;
-  g.fillText(`${b.variant ?? 'Darts'}${b.practice ? ' · practice' : ''}`, x, top, w);
+  g.fillText(`${game}${b.practice ? ' · practice' : ''}`, x, top, w);
   let y = top + 20;
+  if (match) { g.font = `600 12px ${F}`; g.fillStyle = DIM; g.fillText(match, x, y - 2, w); y += 16; }
   if (v?.target) { g.font = `600 12px ${F}`; g.fillStyle = YELLOW; g.fillText(v.target, x, y, w); y += 18; }
   y += 4;
   if (!v) {
@@ -21,8 +24,30 @@ export function drawScores(g: CanvasRenderingContext2D, x: number, top: number, 
     b.names.forEach((n, i) => { g.font = `${i === b.you ? 700 : 500} 14px ${F}`; g.fillStyle = i === b.you ? YELLOW : CHALK; g.fillText(n, x, y, w); y += 20; });
     return;
   }
-  if (v.players[0]?.marks) { cricket(g, x, y, w, b, v); return; }
+  const mt = v.match;
+  if (v.players[0]?.marks) {
+    // Cricket's grid fills the board: the match on a line over it.
+    if (mt) { g.font = `600 12px ${F}`; g.fillStyle = CHALK; g.fillText(`${mt.sets ? `Sets ${mt.sets.join('–')} · ` : ''}Legs ${mt.legs.join('–')}`, x, y, w); y += 20; }
+    cricket(g, x, y, w, b, v);
+    return;
+  }
   const live = !b.waiting && !b.over;
+  if (mt) {
+    // Who's won what so far: a column a player, sets over legs.
+    const col = Math.min(48, (w - 40) / v.players.length);
+    g.font = `600 11px ${F}`; g.fillStyle = DIM; g.textAlign = 'center';
+    if (mt.sets) g.fillText('Sets', x + 14, y + 18);
+    g.fillText('Legs', x + 14, y + (mt.sets ? 34 : 18));
+    v.players.forEach((_, i) => {
+      const cx = x + 40 + col * (i + 0.5);
+      g.font = `600 11px ${F}`; g.fillStyle = i === b.you ? YELLOW : DIM; g.fillText(b.names[i].slice(0, 5), cx, y, col - 2);
+      g.font = `700 14px ${F}`; g.fillStyle = CHALK;
+      if (mt.sets) g.fillText(String(mt.sets[i] ?? 0), cx, y + 16);
+      g.fillText(String(mt.legs[i] ?? 0), cx, y + (mt.sets ? 32 : 16));
+    });
+    g.textAlign = 'left';
+    y += mt.sets ? 58 : 42;
+  }
   v.players.forEach((p, i) => {
     const up = live && b.turn === i, rowH = p.note ? 40 : 30;
     if (up) { g.fillStyle = YELLOW; g.fillRect(x - 6, y + 2, 2, rowH - 10); }

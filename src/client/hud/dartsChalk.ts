@@ -70,19 +70,20 @@ function chalk(b: Board, write: (g: CanvasRenderingContext2D, w: number) => void
 /** Brings both boards up to date: the scores, and this turn's darts (those that have landed). */
 export function chalkUp(b: BarMatchView, v: DartsView | null, darts: string[]): void {
   if (boards.length < 2) return;
-  const key = JSON.stringify([b.names, b.turn, b.waiting, b.over, b.variant, b.practice, b.you, b.said, v?.players, v?.target, v?.round, darts]);
+  const key = JSON.stringify([b.names, b.turn, b.waiting, b.over, b.variant, b.practice, b.you, b.said, v?.players, v?.target, v?.round, v?.match, darts]);
   if (key === shown) return;
   shown = key;
   chalk(boards[0], (g, w) => drawScores(g, 14, 0, w - 28, b, v, HAND));
-  chalk(boards[1], (g, w) => turnBoard(g, w, b, darts));
+  chalk(boards[1], (g, w) => turnBoard(g, w, b, darts, v?.match?.leg ?? ''));
 }
 
-/** This turn: who's throwing, a line a dart (as they land), what's just happened. */
-function turnBoard(g: CanvasRenderingContext2D, w: number, b: BarMatchView, darts: string[]): void {
+/** This turn (and which leg of the match): who's throwing, a line a dart (as they land), what's just
+ *  happened. */
+function turnBoard(g: CanvasRenderingContext2D, w: number, b: BarMatchView, darts: string[], leg: string): void {
   const x = 14, cw = w - 28, live = !b.waiting && !b.over;
   g.textBaseline = 'top'; g.textAlign = 'left';
   g.font = `700 13px ${HAND}`; g.fillStyle = DIM;
-  g.fillText(live ? 'This throw' : b.over ? 'Game over' : 'Next up', x, 0, cw);
+  g.fillText(live ? `${leg ? `${leg} · ` : ''}This throw` : b.over ? (leg ? 'Match over' : 'Game over') : 'Next up', x, 0, cw);
   if (live) {
     g.font = `700 15px ${HAND}`; g.fillStyle = b.turn === b.you ? YELLOW : CHALK;
     g.fillText(b.names[b.turn] ?? '', x, 22, cw);

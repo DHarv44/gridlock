@@ -197,9 +197,13 @@ function draw(c: HTMLCanvasElement): void {
   if (!b) return;
   g.globalAlpha = Math.max(0, 1 - pushedIn() * 3);
   if (g.globalAlpha > 0) {
+    const mt = dartsUi.v?.match;
     drawSeatCards(g, w / 2, 6, w - 24, 46, b, b.names.map((_, i) => {
       const p = dartsUi.v?.players[i];
-      return { score: p?.score ?? '', colour: p?.out ? 'rgba(255,255,255,0.35)' : undefined };
+      // In a match: the sets and legs won, after their rating.
+      const won = mt ? `${mt.sets ? `S ${mt.sets[i] ?? 0} · ` : ''}L ${mt.legs[i] ?? 0}` : '';
+      const extra = won ? (gg: CanvasRenderingContext2D, x: number, y: number) => { gg.fillStyle = '#f6d86a'; gg.fillText(won, x, y); } : undefined;
+      return { score: p?.score ?? '', colour: p?.out ? 'rgba(255,255,255,0.35)' : undefined, extra };
     }));
     turn(g, w, c.height / dpr, b);
   }

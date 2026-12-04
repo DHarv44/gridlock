@@ -1,6 +1,7 @@
 // The play of a bar match (systems/barGames.ts runs the table): a fresh game, a player's move (a pool
 // shot, placing the cue ball, taking or handing back a push out; darts are in barDarts.ts,
 // shuffleboard in barShuffle.ts), the regular's turn, and what each player's screen is sent.
+import type { DartsFormat, DartsTally } from '../../../shared/games/dartsMatch';
 import type { DartsGame, DartsMode, DartsOpt } from '../../../shared/games/dartsTypes';
 import { placeable, POCKETS, simulate, strike } from '../../../shared/games/pool';
 import { aiPlace, aiShot, aiTakes } from '../../../shared/games/poolAi';
@@ -14,7 +15,7 @@ import type { World } from '../world';
 import type { ShuffleGame } from '../../../shared/games/shuffleRules';
 import { poolSpin } from '../../../shared/games/barSkill';
 import { gainSkill, knack, XP } from './barSkill';
-import { dartsMove, dartsStep, newDartsMatch } from './barDarts';
+import { dartsMove, dartsStep, dartsWinner, newDartsMatch } from './barDarts';
 import { newShuffleGame, shuffleMove, shuffleStep } from './barShuffle';
 
 export type BarGame = 'pool' | 'darts' | 'shuffleboard';
@@ -23,8 +24,9 @@ export type BarGame = 'pool' | 'darts' | 'shuffleboard';
 export interface BarSide { pl?: number; ped?: number; name: string; skill: number; gone?: boolean }
 export interface BarMatch {
   spot: TableSpot; spec: TableSpec; game: BarGame;
-  /** Pool: which game the one who sat down first chose. Darts: the mode and its rules. */
-  variant: PoolKind; dartsMode: DartsMode; dartsOpts: DartsOpt[];
+  /** Pool: which game the one who sat down first chose. Darts: the mode, its rules, the match's legs
+   *  and sets (games/dartsMatch.ts) and how it stands. */
+  variant: PoolKind; dartsMode: DartsMode; dartsOpts: DartsOpt[]; dartsFormat: DartsFormat; dartsTally?: DartsTally;
   sides: BarSide[];
   /** Games won, by side. */
   stake: number; pot: number; wins: number[];
@@ -57,10 +59,11 @@ export function newGame(w: World, m: BarMatch, first: number): void {
   else newDartsMatch(w, m, first);
 }
 
-/** Whose turn it is, what was last said, who's won (-1: nobody yet), whichever the game. */
+/** Whose turn it is, what was last said, who's won (-1: nobody yet; darts: the match, not a leg),
+ *  whichever the game. */
 export const turnOf = (m: BarMatch) => m.pool?.turn ?? m.darts?.turn ?? m.shuffle?.turn ?? -1;
 export const saidOf = (m: BarMatch) => m.pool?.said ?? m.darts?.said ?? m.shuffle?.said ?? '';
-export const winnerOf = (m: BarMatch) => m.pool?.winner ?? m.darts?.winner ?? m.shuffle?.winner ?? -1;
+export const winnerOf = (m: BarMatch) => m.pool?.winner ?? (m.darts ? dartsWinner(m) : m.shuffle?.winner) ?? -1;
 
 type Move = { op: string; n?: number; m?: number; k?: number[] };
 
