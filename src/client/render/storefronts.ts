@@ -1,5 +1,6 @@
 // In-world storefronts: a lit doorway (or roller door for drive-in services), a coloured fascia
-// along the street side, and a sign board over the sidewalk with the shop's name. Unsold
+// along the street side, and the shop's name: on its awning in a modern town (shopAwnings.ts), on a
+// sign board over the sidewalk, the fascia and a blade by the door in an older one. Unsold
 // properties get a FOR SALE board out front. Signs lie flat and read north-up from the camera.
 import { markBuilding } from './buildingPicking';
 import { playerFade } from './playerFade';
@@ -12,6 +13,7 @@ import { type City, DIR_VEC, type Lot, type Place } from '../../shared/world/cit
 import { VERBS } from '../../shared/verbs';
 import { WORLD } from '../../shared/world/worldSpec';
 import type { ParticleLayer } from './particles';
+import { ShopAwnings } from './shopAwnings';
 
 const texCache = new Map<string, THREE.CanvasTexture>();
 
@@ -73,8 +75,10 @@ export class Storefronts {
   /** Signs for one view or the other: flat boards read from above, upright ones from the street. */
   private flat: THREE.Object3D[] = [];
   private upright: THREE.Object3D[] = [];
+  /** A modern town names its shops on their awnings (shopAwnings.ts) instead of on boards. */
+  private awnings = new ShopAwnings();
 
-  constructor(private scene: THREE.Scene, city: City) {
+  constructor(private scene: THREE.Scene, private city: City) {
     for (const s of city.services) {
       const spec = SERVICES[s.spec];
       const t = VERBS[spec.verb];
@@ -88,6 +92,7 @@ export class Storefronts {
       this.forSaleBoard(p, lot);
     }
     for (const s of city.studios ?? []) this.front(s, city.lots[s.lot], STUDIOS[s.spec].sign, studioColor(STUDIOS[s.spec]), false);
+    this.awnings.build(scene);
     onEyeLevel((eyes) => {
       for (const o of this.flat) o.visible = !eyes;
       for (const o of this.upright) o.visible = eyes;
@@ -151,6 +156,14 @@ export class Storefronts {
     const lo = (along ? b.x0 : b.y0) + w / 2, hi = (along ? b.x1 : b.y1) - w / 2;
     const mid = Math.min(Math.max(along ? wx : wy, lo), Math.max(lo, hi));
     const sx = along ? mid : wx + dx * 1.6, sy = along ? wy + dy * 1.6 : mid;
+    const c = new THREE.Color(color);
+    this.glows.push({ x: sx, y: sy, r: c.r, g: c.g, b: c.b, size: w * 1.6 });
+    if (!garage) this.glows.push({ x: wx + dx * 2.4, y: wy + dy * 2.4, r: 1, g: 0.8, b: 0.5, size: 5 });
+    if (WORLD.modern && !lot.building?.obb) {
+      const curb = this.city.blocks[lot.block]?.rect ?? lot.rect;
+      this.awnings.add({ b, curb, dx, dy, door: along ? wx : wy, doorH, text, color, seed: lot.id });
+      return;
+    }
     // It hangs over the sidewalk, so it opens up over the player (playerFade.ts).
     const sign = playerFade.wrap(new THREE.MeshBasicMaterial({ map: signTexture(text, color, readableInk(color)) }));
     const board = add(flatGeo, sign, sx, doorH + 1.4, sy, w, 1, h);
@@ -161,9 +174,6 @@ export class Storefronts {
     const backing = add(boxGeo, playerFade.wrap(new THREE.MeshLambertMaterial({ color: '#2a2c30' })), sx, doorH + 1.25, sy, along ? w + 0.2 : h + 0.2, 0.14, along ? h + 0.2 : w + 0.2);
     this.flat.push(board, backing);
     this.standing(text, color, along, dx, dy, along ? mid : fcx, along ? fcy : mid, facadeLen, doorH, along ? wx : wy, doorW, b);
-    const c = new THREE.Color(color);
-    this.glows.push({ x: sx, y: sy, r: c.r, g: c.g, b: c.b, size: w * 1.6 });
-    if (!garage) this.glows.push({ x: wx + dx * 2.4, y: wy + dy * 2.4, r: 1, g: 0.8, b: 0.5, size: 5 });
   }
 
   /** The signs you read standing in the street (seen out of your own eyes; from above the flat
@@ -245,6 +255,7 @@ export class Storefronts {
 
   /** Night glow under signs and light spilling out of open doors. */
   putGlows(layer: ParticleLayer, night: number, v: { x0: number; y0: number; x1: number; y1: number }): void {
+    this.awnings.setLit(night);
     if (night < 0.05) return;
     for (const g of this.glows) {
       if (g.x < v.x0 || g.x > v.x1 || g.y < v.y0 || g.y > v.y1) continue;

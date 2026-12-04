@@ -5,6 +5,7 @@ import { Rng } from '../../shared/rng';
 import { type Building, DIR_VEC, type Lot } from '../../shared/world/cityTypes';
 import type { Batch } from './instancing';
 import { awnings, porch } from './canopies';
+import { shopSign } from './shopAwnings';
 import { doorHousing, doorMass, rooftops } from './rooftops';
 import type { RoofDoor } from '../../shared/world/roofDoors';
 import { COPING, COPING_H, yardBack, yardHedges } from './yardLayout';
@@ -59,11 +60,11 @@ export function decorate(b: Building, lot: Lot | undefined, masses: Mass[], rng:
   }
   // Parapets and everything on the roofs (render/rooftops.ts), the roof door's housing among them.
   rooftops(b, masses, rng, out, housings, exit);
-  if (lot && lot.front >= 0 && !b.sign && b.kind === 'block' && b.h < 26 && rng.chance(0.5)) {
+  if (lot && lot.front >= 0 && !b.sign && b.kind === 'block' && b.h < 26 && rng.chance(0.5) && !shopSign(lot)) {
     awning(b, lot, rng, out);
     return { housings, awning: lot.front };
   }
-  return { housings, awning: -1 };
+  return { housings, awning: lot && lot.front >= 0 && shopSign(lot) ? lot.front : -1 }; // a named shop's own (shopAwnings.ts)
 }
 
 function house(b: Building, m: Mass, rng: Rng, out: DetailBatches): void {
