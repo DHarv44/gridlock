@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 203, date: '2026-12-04', title: 'Holstered guns, steadier footing, phone at the wheel', items: [
+    'People who carry a gun keep it put away until they mean to use it: a bartender, a doorman or someone out for a walk no longer stands about with a weapon in hand. It comes out when they fight, make an arrest or give chase.',
+    'Indoors and in crowds you no longer get nudged about when people brush past you: they step round you instead.',
+    'Driving with a controller, you can open your phone and keep driving: the phone takes the D-pad, A and B, and the sticks and triggers still drive.',
+    'In first person in a car you sit further back from the dash, with a wider view of the road.',
+  ] },
   { id: 202, date: '2026-12-04', title: 'Chase camera: ceilings and looking round', items: [
     'Indoors and upstairs, the chase camera stops just under the ceiling or the floor above: look down and it goes no higher, so it never ends up inside the storey over you.',
     'Driving in the chase view, the right stick (or the mouse) swings the camera all the way round your vehicle, and up over it or down low. Leave it a moment while you\'re moving and it eases back behind you; parked, it stays where you put it.',

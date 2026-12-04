@@ -30,6 +30,16 @@ function healthPct(p: Ped): number {
   return p.dead ? 0 : Math.max(0, Math.min(100, Math.round((100 * p.hp) / Math.max(1, p.spec.hp))));
 }
 
+/** What a person's seen holding: a player, whatever they've picked; anyone else, their weapon only
+ *  while they mean to use it (fighting, making an arrest, chasing someone down, or firing). At work
+ *  behind a bar, on a door, walking about or running away, it's put away. */
+const DRAWN = new Set(['attack', 'arrest', 'pursue']);
+function heldWeapon(p: Ped): number {
+  const h = p.weapons[p.wi];
+  if (!h) return -1;
+  return p.player || p.trigger || (p.ai && DRAWN.has(p.ai.task)) ? h.w : -1;
+}
+
 function pedFlags(p: Ped): number {
   let f = 0;
   if (p.dead) f |= PF.dead;
@@ -101,9 +111,8 @@ export function buildSnapshot(w: World, pl: Player): S2C {
   const addPed = (p: Ped) => {
     if (p.vehicle || !near(p.body.x, p.body.y)) return;
     if (p.npcName && !p.player && (full || !pl.sent.has(p.id))) names.push([p.id, shownName(p.npcName, p.resident)]);
-    const h = p.weapons[p.wi];
     const worn = p.player ? wornCode(p.player) : 0;
-    e.push([p.id, EK.Ped, p.arch, r2(p.body.x), r2(p.body.y), a2(p.body.angle), pedFlags(p), h ? h.w : -1, 0, 0, p.resident?.id ?? 0, healthPct(p), ...(worn ? [worn] : [])]);
+    e.push([p.id, EK.Ped, p.arch, r2(p.body.x), r2(p.body.y), a2(p.body.angle), pedFlags(p), heldWeapon(p), 0, 0, p.resident?.id ?? 0, healthPct(p), ...(worn ? [worn] : [])]);
   };
   w.pedHash.query(center.x, center.y, R, addPed);
   if (below.f > 0) w.pedHash.query(below.x, below.y, R, addPed);
@@ -129,8 +138,7 @@ export function buildSnapshot(w: World, pl: Player): S2C {
         const p = pid && seat < saddles.length ? w.peds.get(pid) : undefined;
         if (!p) return;
         if (p.npcName && !p.player && (full || !pl.sent.has(p.id))) names.push([p.id, shownName(p.npcName, p.resident)]);
-        const h = p.weapons[p.wi];
-        e.push([p.id, EK.Ped, p.arch, r2(v.body.x), r2(v.body.y), a2(v.body.angle), pedFlags(p), h ? h.w : -1, v.id, seat, p.resident?.id ?? 0, healthPct(p)]);
+        e.push([p.id, EK.Ped, p.arch, r2(v.body.x), r2(v.body.y), a2(v.body.angle), pedFlags(p), heldWeapon(p), v.id, seat, p.resident?.id ?? 0, healthPct(p)]);
       });
     }
   }

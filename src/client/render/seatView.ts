@@ -40,6 +40,8 @@ export interface SeatSpot {
   x: number; y: number; floor: number; angle: number; room?: { room: Rect; wallH: number };
   eye?: number; pitch?: number; back?: number; smooth?: boolean;
   fwd?: number; side?: number; turn?: number; clear?: boolean;
+  /** The lens: under 1 sees wider than the game's own (a driver's seat, to take in the road past the dash). */
+  wide?: number;
 }
 /** The first thing solid on the line from (x0, y0) to (x1, y1) at `z` over the ground: how far
  *  along it (0..1), or null when clear (the client's collision world, shared/world/collision.ts). */
@@ -141,7 +143,7 @@ export class SeatView {
     this.cam.quaternion.slerpQuaternions(this.fromQ, this.toQ, s);
     // The near plane comes in as the camera does (only once it's close: from up high it'd cost depth).
     this.cam.near = THREE.MathUtils.lerp(this.near, NEAR, s * s);
-    this.cam.zoom = 1 + (chase ? SHOULDER_ZOOM : AIM_ZOOM) * this.aim * s;
+    this.cam.zoom = THREE.MathUtils.lerp(1, this.spot.wide ?? 1, s) * (1 + (chase ? SHOULDER_ZOOM : AIM_ZOOM) * this.aim * s);
     this.cam.updateProjectionMatrix();
   }
 

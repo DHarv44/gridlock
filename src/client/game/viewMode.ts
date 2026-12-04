@@ -22,6 +22,10 @@ const CHASE_FOOT = 3.2, CHASE_FOOT_H = 1.75;
 const CHASE_CAR = 7, CHASE_CAR_H = 1.6, CHASE_CAR_TILT = 0.24;
 /** A chase camera stops this far (m) under the ceiling or the floor above you. */
 const CEIL_GAP = 0.3;
+/** In a vehicle's seat: the eye this far back from where the cabin puts it (m: sat back against the
+ *  headrest, not leaning into the dash), and the lens opened out (render/seatView.ts `wide`: about
+ *  62° tall on a wide screen against the game's 50°), as a driving game's cockpit view is. */
+const SEAT_BACK = 0.22, SEAT_WIDE = 0.78;
 
 const head = new HeadLook(), sway = new HeadSway(), orbit = new ChaseOrbit();
 
@@ -57,7 +61,7 @@ export function viewSpot(mode: ViewMode, own: OwnState, at: { x: number; y: numb
     const look = head.step(input, riding ? restPitch(riding) : 0);
     // Your head goes with the car's pull: out of a turn, forward when it brakes.
     const s = riding ? sway.step(riding, own.angle, own.vx, own.vy) : sway;
-    return { ...base, angle: own.angle, eye: e.z, fwd: e.x + s.fwd, side: e.y + s.side, turn: look.yaw, pitch: look.pitch + s.pitch };
+    return { ...base, angle: own.angle, eye: e.z, fwd: e.x - SEAT_BACK + s.fwd, side: e.y + s.side, turn: look.yaw, pitch: look.pitch + s.pitch, wide: SEAT_WIDE };
   }
   // Behind you indoors, looking down swings the camera up only until it's under the ceiling: the look
   // stops there, so the camera never goes into the floor above.

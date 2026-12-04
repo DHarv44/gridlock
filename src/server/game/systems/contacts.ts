@@ -61,12 +61,17 @@ export function resolveContacts(w: World): void {
       const dx = o.body.x - p.body.x, dy = o.body.y - p.body.y;
       const d2 = dx * dx + dy * dy, min = PED_RADIUS * 2;
       if (d2 >= min * min) return;
-      const d = Math.sqrt(d2), push = (min - d) / 2;
+      const d = Math.sqrt(d2), overlap = min - d;
       // Spawning at an identical position has no separation normal.
       const nx = d > 0 ? dx / d : Math.cos(p.body.angle + Math.PI / 2);
       const ny = d > 0 ? dy / d : Math.sin(p.body.angle + Math.PI / 2);
-      p.body.x -= nx * push; p.body.y -= ny * push;
-      o.body.x += nx * push; o.body.y += ny * push;
+      // A player's own screen predicts where they walk but not this shove, so a passer-by bumping
+      // them is a nudge out of nowhere when the snapshot lands: the passer-by gives way instead.
+      // Two players (or two passers-by) share it.
+      const pp = !!p.player, op = !!o.player;
+      const mine = pp === op ? overlap / 2 : pp ? 0 : overlap, theirs = overlap - mine;
+      p.body.x -= nx * mine; p.body.y -= ny * mine;
+      o.body.x += nx * theirs; o.body.y += ny * theirs;
       w.statics.resolveCircle(p.body, PED_RADIUS);
       w.statics.resolveCircle(o.body, PED_RADIUS);
     });

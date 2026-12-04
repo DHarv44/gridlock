@@ -614,7 +614,10 @@ export class Game {
     const dt = Math.max(0, Math.min(0.1, (now - this.last) / 1000));
     this.last = now;
     // The phone takes the controller's sticks to browse it; by touch it's tapped, so thumbs keep going.
-    this.input.pollPad(dt, this.inventory.isOpen || this.pane.isOpen || this.bigMap.isOpen || this.garage.isOpen || this.shop.isOpen || this.tables.isOpen || (this.phone.capturing && !this.touch.active), this.phone.ringingNow);
+    // At the wheel it takes only the D-pad, A and B, as a ringing call does: the sticks and triggers
+    // keep driving.
+    const phonePad = this.phone.capturing && !this.touch.active, wheel = this.you?.mode === Mode.Driver;
+    this.input.pollPad(dt, this.inventory.isOpen || this.pane.isOpen || this.bigMap.isOpen || this.garage.isOpen || this.shop.isOpen || this.tables.isOpen || (phonePad && !wheel), this.phone.ringingNow || (phonePad && wheel));
     this.acc += dt;
     let n = 0;
     while (this.acc >= STEP && n < 4) {
