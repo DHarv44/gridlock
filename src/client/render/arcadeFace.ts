@@ -11,7 +11,8 @@ import { Demo, drawAttract } from '../arcade/attract';
 import { scoreText, text } from '../arcade/pixelFont';
 import { arcadeBoard, bestOf, cabinetsIn, onArcadeBoard } from '../game/arcadeState';
 
-interface Face { cv: HTMLCanvasElement; tex: THREE.CanvasTexture; seen: number; game: ArcadeGame; demo: Demo; t: number }
+/** `src`: the game's own screen, when it's wider than tall and drawn letterboxed onto the upright glass (`cv`). */
+interface Face { cv: HTMLCanvasElement; src?: HTMLCanvasElement; tex: THREE.CanvasTexture; seen: number; game: ArcadeGame; demo: Demo; t: number }
 const screens = new Map<number, Face>();
 const boards = new Map<number, { cv: HTMLCanvasElement; tex: THREE.CanvasTexture; interior: number }>();
 const marquees = new Map<string, THREE.CanvasTexture>();
@@ -32,9 +33,10 @@ export function arcadeScreenTexture(city: City, table: number): THREE.CanvasText
   const game = arcadeGame(TABLES[city.tables[table].spec].cabinet);
   if (!game) return null;
   cityRef = city;
-  const cv = canvas(game.w, game.h);
+  const wide = game.w > game.h;
+  const cv = wide ? canvas(game.w, Math.round((game.w * 4) / 3)) : canvas(game.w, game.h);
   // Each cabinet a different way through its loop, so a row of them doesn't move as one.
-  const f: Face = { cv, tex: texture(cv), seen: 0, game, demo: new Demo(game, table * 977 + 3), t: (table * 5.3) % 29 };
+  const f: Face = { cv, src: wide ? canvas(game.w, game.h) : undefined, tex: texture(cv), seen: 0, game, demo: new Demo(game, table * 977 + 3), t: (table * 5.3) % 29 };
   screens.set(table, f);
   draw(table, f);
   start();
@@ -118,9 +120,14 @@ function start(): void {
 
 function draw(table: number, f: Face, dt = 0): void {
   if (!cityRef) return;
-  const g = f.cv.getContext('2d')!;
+  const g = (f.src ?? f.cv).getContext('2d')!;
   f.demo.advance(dt);
   drawAttract(g, f.game, f.demo, arcadeBoard(cityRef, table), f.t, `$${TABLES[cityRef.tables[table].spec].stakes[0]}`);
+  if (f.src) {
+    const o = f.cv.getContext('2d')!;
+    o.fillStyle = '#000000'; o.fillRect(0, 0, f.cv.width, f.cv.height);
+    o.drawImage(f.src, 0, Math.round((f.cv.height - f.src.height) / 2));
+  }
   f.tex.needsUpdate = true;
 }
 
