@@ -50,8 +50,10 @@ export interface Ai {
   drive: DriveState | null;
   /** `pose`: how they pass the time once there (dancing, sitting; packs/types PostPose). `doing`: what
    *  the system that put them there has them doing, in words (game/activity.ts): "Dealing cards".
-   *  `exact`: walked right onto, as a posed spot is (someone standing beside you to talk). */
-  post: { x: number; y: number; angle: number; pose?: import('../../shared/packs/types').PostPose; doing?: string; exact?: boolean } | null;
+   *  `exact`: walked right onto, as a posed spot is (someone standing beside you to talk). `run`: run
+   *  there, not walk (someone making a break for it). `straight`: the way there's already known to
+   *  be clear (missions/floorPath.ts), so straight at it. */
+  post: { x: number; y: number; angle: number; pose?: import('../../shared/packs/types').PostPose; doing?: string; exact?: boolean; run?: boolean; straight?: boolean } | null;
   squad: number;            // dispatch squad id, 0 none
   crew: number;             // vehicle this ped crews (cops, medics), 0 none
   panicT: number;
@@ -350,6 +352,11 @@ export interface MissionState {
   sentKey: string;                // last objective/progress sent to the client
   /** A job indoors or upstairs: the room or floor it's in (missions/indoors.ts). */
   indoors?: import('./missions/indoors').Indoors;
+  /** Indoors: who's keeping watch, and whether they've raised the alarm (missions/watch.ts). */
+  watch?: import('./missions/watch').Watch;
+  /** Indoors: which way to the job's floor from where you are in its building ("Up to the 3rd
+   *  floor"), '' when you're on it or outside (missions/indoors.ts floorHint). */
+  hint?: string;
   /** meet: when you sat down with them (world time). */
   heldT?: number;
 }

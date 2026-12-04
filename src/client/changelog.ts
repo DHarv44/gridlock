@@ -5,12 +5,18 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 249, date: '2026-12-04', title: 'The gunsmith\'s workbench', items: [
+  { id: 250, date: '2026-12-04', title: 'The gunsmith\'s workbench', items: [
     'Every gun shop has a workbench along one wall. Walk up to it and press E to work on your guns.',
     'Your gun lies large on the bench with a marker on each of its slots. Pick a slot to see the part that\'s on it and the parts you carry that fit, with bars showing the gun\'s numbers with each part against how it is now.',
     'Fitting a part or taking one off takes a moment. What comes off goes back in your bag. A finish recolours the whole gun.',
     'At a place of your own, right-click a gun in your inventory and pick Modify.',
     'A part you bought can\'t go on a gun you only picked up. Buy the gun first.',
+  ] },
+  { id: 249, date: '2026-12-04', title: 'House Call: a hit upstairs', items: [
+    'A new payphone job sends you after someone in a flat or an office upstairs. Two of his crew guard his floor, and a lookout watches the lobby.',
+    'Walk in the front door and the lookout radios up. His floor turns on you, and he runs for it: down the stairs and out into the street. Lose him and the job\'s gone.',
+    'Get onto his floor without the lookout seeing you, and you can do it quietly.',
+    'The job tells you which floor he\'s on, and whether you need to go up or down.',
   ] },
   { id: 248, date: '2026-12-04', title: 'Two players on Mudline', items: [
     'Mudline takes two. Put a coin in and the cabinet waits a few seconds; anyone standing at it can join in as player 2, and you race side by side against two computer trucks.',
