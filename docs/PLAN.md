@@ -332,6 +332,16 @@ item reports before-and-after numbers measured the same way. The tester checks n
   Not caused by the tire fix (#320): the artist rebuilt the ambulance wrecked and intact and both
   draw clean. Likely a damage effect (under-hood smoke at damage 2+, rim sparks, tire fire) drawn
   without its soft texture. Needs a live, badly hurt ambulance to reproduce.
+- **Prompts clean-up** (asked 2026-12-04). Go through every prompt and instruction a player reads:
+  interaction prompts ("E Talk · Name", "Help · Unit 404"), HUD hints, phone and menu text, tutorial
+  and mission texts, and changelog entries. For each one, decide whether it's needed at all (no
+  hint clutter) and whether the wording makes sense to a new player. Never hard-code a key: when a
+  prompt must name a control, it says "Press {action_button}" and the game fills in the right key
+  or pad button for the player's current input (keyboard, mouse, gamepad, touch), from the controls
+  table (client/game/controls.ts). The changelog needs the same token, filled in when it's shown.
+  Unclear phrasing to fix includes "Look at one" (it means inspecting a person or place with a
+  click) and "press E" across old changelog entries. Output: a list of every prompt with keep,
+  reword or remove, then one pass that applies it.
 - **Lit windows read as white panels at night** (QA, 2026-12-04): every shed's lit clerestory
   and office panes, and lit doors, are flat, evenly bright rectangles (near-white, some bluish).
   Against dark brick they read as painted panels, not light behind glass. Suggested: dimmer, one
