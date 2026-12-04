@@ -23,6 +23,11 @@ const CEILING = '#2b2723', OVER = 0.4;
 const LOOK_YAW = 1.75, LOOK_UP = 0.6, LOOK_DOWN = 0.75, LOOK_RATE = 8;
 /** How quickly a chase view swings round after a turning vehicle (1/s). */
 const SWING = 4;
+/** Aim held in first person: the view closes in this much (camera zoom, 1 + this), at this pace
+ *  (1/s), the same in and out. In the chase view it goes over your right shoulder instead: this far
+ *  out to the side (m), this share of the way in, and only a little zoom (you stay in shot). */
+const AIM_ZOOM = 0.5, AIM_RATE = 8;
+const SHOULDER = 0.6, SHOULDER_IN = 0.35, SHOULDER_ZOOM = 0.12;
 
 /** Where you sit; the room round you, to put its ceiling back on (top-down play has it off). */
 /** `eye`: the eye (or the chase camera's pivot) above the floor. `pitch`: the look down, set outright
@@ -42,6 +47,8 @@ export class SeatView {
   private pitch = 0;
   /** The way the view faces before the head turns (eased after a vehicle in the chase view). */
   private heading = 0;
+  /** Aim held, eased 0..1. */
+  private aim = 0;
   private spot: SeatSpot | null = null;
   private near: number;
   private from = new THREE.Vector3();
@@ -68,9 +75,11 @@ export class SeatView {
   get inside(): boolean { return this.k > 0.55; }
 
   /** After the chase camera's placed this frame: `seat` while you sit, null standing; `look` where
-   *  you're turning your head, -1..1 across and down (the mouse or the right stick: game/input.ts). */
-  apply(dt: number, seat: SeatSpot | null, look: { x: number; y: number }): void {
+   *  you're turning your head, -1..1 across and down (the mouse or the right stick: game/input.ts);
+   *  `aim`: Aim held (right mouse or the left trigger), closing the view in. */
+  apply(dt: number, seat: SeatSpot | null, look: { x: number; y: number }, aim = false): void {
     if (seat) this.spot = seat;
+    this.aim += ((aim && seat ? 1 : 0) - this.aim) * Math.min(1, dt * AIM_RATE);
     // Your head turns after the mouse or the stick, quickly but not snapping; facing front again stood up.
     const ease = Math.min(1, dt * LOOK_RATE), lx = seat ? look.x : 0, ly = seat ? look.y : 0;
     this.yaw += (lx * LOOK_YAW - this.yaw) * ease;
@@ -80,7 +89,7 @@ export class SeatView {
     const was = this.k;
     this.k = Math.max(0, Math.min(1, this.k + (seat ? dt : -dt) / ZOOM_S));
     if (this.k <= 0 || !this.spot) {
-      if (was > 0) { this.cam.near = this.near; this.cam.updateProjectionMatrix(); this.ceiling.visible = false; }
+      if (was > 0) { this.cam.near = this.near; this.cam.zoom = 1; this.aim = 0; this.cam.updateProjectionMatrix(); this.ceiling.visible = false; }
       return;
     }
     const s = THREE.MathUtils.smootherstep(this.k, 0, 1), { x, y, floor, angle, room } = this.spot;
@@ -95,10 +104,16 @@ export class SeatView {
     else this.heading += Math.atan2(Math.sin(angle - this.heading), Math.cos(angle - this.heading)) * Math.min(1, dt * SWING);
     // The eye stays over the seat, facing its way; the head turns from there. A chase view hangs
     // `back` behind that point, looking along the same line.
-    const head = this.heading, h = head + this.yaw, p = TILT + this.pitch, back = this.spot.back ?? 0;
+    const head = this.heading, h = head + this.yaw, p = TILT + this.pitch, chase = !!this.spot.back;
+    const back = (this.spot.back ?? 0) * (1 - SHOULDER_IN * this.aim), side = chase ? SHOULDER * this.aim : 0;
     const dx = Math.cos(h) * Math.cos(p), dy = -Math.sin(p), dz = Math.sin(h) * Math.cos(p);
-    const fwd = back ? 0 : EYE_FWD;
-    this.eye.set(x + Math.cos(head) * fwd - dx * back, floor + (this.spot.eye ?? EYE_H) - dy * back, y + Math.sin(head) * fwd - dz * back);
+    const fwd = chase ? 0 : EYE_FWD;
+    // Your right is a quarter turn clockwise from the way you face (y runs south).
+    this.eye.set(
+      x + Math.cos(head) * fwd - dx * back - Math.sin(head) * side,
+      floor + (this.spot.eye ?? EYE_H) - dy * back,
+      y + Math.sin(head) * fwd - dz * back + Math.cos(head) * side,
+    );
     this.look.set(this.eye.x + dx, this.eye.y + dy, this.eye.z + dz);
     this.m.lookAt(this.eye, this.look, this.up);
     this.toQ.setFromRotationMatrix(this.m);
@@ -108,6 +123,7 @@ export class SeatView {
     this.cam.quaternion.slerpQuaternions(this.fromQ, this.toQ, s);
     // The near plane comes in as the camera does (only once it's close: from up high it'd cost depth).
     this.cam.near = THREE.MathUtils.lerp(this.near, NEAR, s * s);
+    this.cam.zoom = 1 + (chase ? SHOULDER_ZOOM : AIM_ZOOM) * this.aim * s;
     this.cam.updateProjectionMatrix();
   }
 }

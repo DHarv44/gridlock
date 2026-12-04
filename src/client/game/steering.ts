@@ -98,7 +98,7 @@ export class Steering {
       if (len > 1) { mx /= len; my /= len; }
       this.facing = yaw;
       input.facingHint = yaw;
-      input.aimingNow = false;
+      input.aimingNow = input.scoped;
       const aim = firing ? assist(from.x, from.y, yaw) ?? yaw : yaw;
       return { mx, my, throttle: 0, steer: 0, aim };
     }
@@ -108,9 +108,11 @@ export class Steering {
     let mx = turn, my = -fwd;
     const len = Math.hypot(mx, my);
     if (len > 0) { mx /= len; my /= len; } else { mx = pad.lx; my = pad.ly; }
-    // Aiming (right mouse or right stick) turns you freely while you move any way.
+    // Aiming (right mouse or right stick) turns you freely while you move any way. Aim held (the
+    // left trigger) with nothing pointing keeps you facing where you were as you walk: a strafe.
+    if (input.scoped) input.aimingNow = true;
     if (pointed !== null) this.facing = pointed;
-    else if (mx || my) this.facing = Math.atan2(my, mx);
+    else if (!input.aimingNow && (mx || my)) this.facing = Math.atan2(my, mx);
     input.facingHint = this.facing;
     const aim = firing ? assist(from.x, from.y, this.facing) ?? this.facing : this.facing;
     return { mx, my, throttle: 0, steer: 0, aim };

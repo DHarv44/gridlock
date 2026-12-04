@@ -58,6 +58,7 @@ export const padAxes = (): { group: string; input: string; use: string }[] => [
   { group: 'On foot', input: 'Left stick', use: 'Move (any direction; push further to run)' },
   { group: 'On foot', input: 'Right stick', use: 'Aim' },
   { group: 'On foot', input: padButtonName(7), use: 'Fire' },
+  { group: 'On foot', input: padButtonName(6), use: 'Aim (hold: closes in, crosshair; in every view)' },
   { group: 'Car', input: 'Left stick', use: 'Steer' },
   { group: 'Car', input: padButtonName(7), use: 'Accelerate' },
   { group: 'Car', input: padButtonName(6), use: 'Brake / reverse' },

@@ -13,7 +13,7 @@ const EDGE = 24;
 /** The least aim zoom (camera height share) that keeps the spot under the mouse on screen: with the
  *  mouse at distance d from you and room m to the edge that way, zooming by z puts it d / z out. */
 export function zoomFloor(input: Input): number {
-  const dx = input.mouseX - input.anchorX, dy = input.mouseY - input.anchorY;
+  const p = input.crosshair(), dx = p.x - input.anchorX, dy = p.y - input.anchorY;
   const d = Math.hypot(dx, dy);
   if (d < 1) return 0;
   const ux = dx / d, uy = dy / d;
@@ -47,11 +47,8 @@ export class Crosshair {
       input.anchorY = (-this.v.y * 0.5 + 0.5) * window.innerHeight;
     }
     const show = !!at && input.enabled && (input.mouseActive || input.scoped);
-    if (show !== this.shown) { this.shown = show; this.el.classList.toggle('on', show); }
-    if (input.scoped !== this.aiming) { this.aiming = input.scoped; this.el.classList.toggle('aiming', this.aiming); }
     // Riding with the mouse behind you: a shot can't be taken there.
-    if (input.fireBlocked !== this.blocked) { this.blocked = input.fireBlocked; this.el.classList.toggle('blocked', this.blocked); }
-    if (!show) return;
+    if (!this.state(show, input.scoped, input.fireBlocked)) return;
     const p = input.crosshair();
     // Zoomed in, the spot the mouse marks sits 1 / scope times further out from you.
     const x = input.anchorX + (p.x - input.anchorX) / scope, y = input.anchorY + (p.y - input.anchorY) / scope;
@@ -60,5 +57,27 @@ export class Crosshair {
     this.label.style.right = x > window.innerWidth / 2 ? '12px' : 'auto';
     this.label.style.left = x > window.innerWidth / 2 ? 'auto' : '12px';
     this.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+  }
+
+  /** First person and the chase view: the crosshair marks `p`, a spot out the way you're facing at
+   *  chest height (where a shot goes), faint, and strong while Aim is held. */
+  ahead(camera: THREE.Camera, p: { x: number; h: number; y: number } | null, input: Input): void {
+    let show = !!p && input.enabled;
+    if (p) {
+      this.v.set(p.x, p.h, p.y).project(camera);
+      show &&= this.v.z < 1 && Math.abs(this.v.x) < 1 && Math.abs(this.v.y) < 1;
+    }
+    if (!this.state(show, input.scoped, false)) return;
+    if (this.label.textContent) this.label.textContent = '';
+    const x = (this.v.x * 0.5 + 0.5) * window.innerWidth, y = (-this.v.y * 0.5 + 0.5) * window.innerHeight;
+    this.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+  }
+
+  /** Shown, strong (aiming), red (blocked); whether it's shown. */
+  private state(show: boolean, aiming: boolean, blocked: boolean): boolean {
+    if (show !== this.shown) { this.shown = show; this.el.classList.toggle('on', show); }
+    if (aiming !== this.aiming) { this.aiming = aiming; this.el.classList.toggle('aiming', aiming); }
+    if (blocked !== this.blocked) { this.blocked = blocked; this.el.classList.toggle('blocked', blocked); }
+    return show;
   }
 }
