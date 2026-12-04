@@ -265,7 +265,7 @@ export class Game {
     });
     // The ` console (hud/devConsole.ts): the game's keys are its own while it's open.
     this.console = new DevConsole(this.hud.root, {
-      send: (line) => conn.send({ t: 'console', line }),
+      send: (line, words) => conn.send({ t: 'console', line, ...(words ? { words } : {}) }),
       opened: () => { this.input.enabled = false; this.input.release(); }, closed: () => { this.input.enabled = true; },
     });
     this.phone.openBag = () => this.ui('inventory');
@@ -538,7 +538,7 @@ export class Game {
       case 'radio': this.radio.set(m.vid, m.station); break;
       case 'privacy': this.privacy = { public: m.public, host: m.host }; this.pane.refresh(); break;
       case 'settings': this.settings = m.settings; this.pane.refresh(); break;
-      case 'console': this.console.print(m.lines); break;
+      case 'console': if (m.words) this.console.setWords(m.words); this.console.print(m.lines); break;
       case 'msg':
         if (m.kind === 'chat') this.hud.chatLine(m.text);
         else if (m.kind === 'money') { this.hud.notify(m.text, 'money'); this.sound.play('cash'); this.popCash(m.text); }

@@ -1,11 +1,14 @@
 // The console: ` (the key under Esc) slides a command line down from the top of the screen. Lines
 // go to the server (systems/console.ts), which runs them and sends back what to print: `help`,
 // `players`, `cheat money 100000`, `cheat money 100000 Bailey Morales`. Enter sends, ↑/↓ walk back
-// through what you typed, Esc or ` closes it. The game's keys are the console's while it's open.
+// through what you typed, Tab finishes a command or cheat (again for the next: hud/consoleComplete.ts),
+// Esc or ` closes it. The game's keys are the console's while it's open.
+import { Completer } from './consoleComplete';
 import './devConsole.css';
 
 export interface ConsoleHooks {
-  send: (line: string) => void;
+  /** A line to run (`words`: and send back what Tab completes). */
+  send: (line: string, words?: boolean) => void;
   /** The console opened (the game should stop reading keys) and closed (start again). */
   opened: () => void;
   closed: () => void;
@@ -19,6 +22,8 @@ export class DevConsole {
   private input: HTMLInputElement;
   private history: string[] = [];
   private at = 0;
+  private complete = new Completer();
+  private asked = false;
   isOpen = false;
 
   constructor(parent: HTMLElement, private hooks: ConsoleHooks) {
@@ -48,6 +53,13 @@ export class DevConsole {
     }, true);
     this.input.addEventListener('keydown', (e) => {
       e.stopPropagation();
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const line = this.complete.tab(this.input.value, e.shiftKey);
+        if (line !== null) { this.input.value = line; this.input.setSelectionRange(line.length, line.length); }
+        return;
+      }
+      if (e.key !== 'Shift') this.complete.reset();
       if (e.code === 'Backquote' || e.key === 'Escape') { e.preventDefault(); this.close(); }
       else if (e.key === 'Enter') this.submit();
       else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); this.walk(e.key === 'ArrowUp' ? -1 : 1); }
@@ -60,6 +72,8 @@ export class DevConsole {
     this.isOpen = true;
     this.root.classList.add('on');
     this.hooks.opened();
+    // What Tab completes, asked for once.
+    if (!this.asked) { this.asked = true; this.hooks.send('', true); }
     this.input.focus();
     this.log.scrollTop = this.log.scrollHeight;
   }
@@ -71,6 +85,9 @@ export class DevConsole {
     this.input.blur();
     this.hooks.closed();
   }
+
+  /** What Tab completes (from the server). */
+  setWords(words: Record<string, string[]>): void { this.complete.words = words; }
 
   /** Lines from the server (or the console itself). */
   print(lines: string[], kind: 'out' | 'in' | 'dim' = 'out'): void {

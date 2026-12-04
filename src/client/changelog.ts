@@ -4,6 +4,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 141, date: '2026-12-04', title: 'Console: Tab and cheat help', items: [
+    'Tab finishes a command or cheat at the console: cheat mo, Tab, and it\'s cheat money. Tab again steps through every match, Shift+Tab back.',
+    'cheat then Tab steps through all the cheats; Tab on an empty line through the commands.',
+    'cheat ? or cheat help lists the cheats and what they do. ? on its own is help.',
+  ] },
   { id: 140, date: '2026-12-04', title: 'Keno at the bar', items: [
     'Bars have a keno monitor on the front wall, with a ledge of tickets and crayons under it. A draw every minute, 20 balls out of 80, lit on the screen as they come out.',
     'Walk up and mark 1 to 10 numbers (or quick pick), pick the bet and how many draws, and buy a ticket. It plays every draw, wherever you are; winnings pay once the last ball is out.',

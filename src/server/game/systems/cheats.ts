@@ -115,6 +115,9 @@ export function cheat(w: World, pl: Player, line: string, by: Player = pl): stri
 /** The cheats and what they do (the console's help). */
 export const cheatList = () => Object.entries(COMMANDS).map(([k, c]) => `${k}${c.args ? ` ${c.args}` : ''}: ${c.about}`);
 
+/** The cheats' names (what the console's Tab completes after `cheat`). */
+export const cheatNames = () => Object.keys(COMMANDS);
+
 /** By id, then by name, then by a name containing it. */
 function find(list: { id: string; name: string }[], q: string): number {
   const s = q.toLowerCase().replace(/[\s_-]/g, '');

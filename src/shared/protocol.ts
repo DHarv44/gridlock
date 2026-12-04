@@ -77,7 +77,7 @@ export type C2S =
   | { t: 'cover'; op: 'buy' | 'claim'; n: number } // Insurance app: cover a car type (n), or claim open claim n
   | { t: 'callcar'; model?: number }      // have one of your cars (a vehicle type you own) brought to you
   | { t: 'cheat'; number: string }        // a number dialled on the phone's keypad (cheat codes)
-  | { t: 'console'; line: string; host?: boolean } // a line typed at the ` console (host: set by the lobby, never the client's)
+  | { t: 'console'; line: string; host?: boolean; words?: boolean } // a line typed at the ` console (host: set by the lobby, never the client's; words: send what Tab completes)
   | { t: 'radio'; station: number }       // retune the radio of the car you're in (-1 off)
   | { t: 'waypoint'; at: [number, number] | null } // your map waypoint (shared with whoever rides with you)
   /** The housing market (server game/housing.ts): buy a listed home, or sell one of yours. */
@@ -283,7 +283,7 @@ export type S2C =
   | { t: 'owners'; list: [number, string | null][] }
   | { t: 'profile'; p: Profile }
   | { t: 'msg'; kind: 'info' | 'chat' | 'kill' | 'money' | 'warn'; text: string }
-  | { t: 'console'; lines: string[] }     // what a console line printed back
+  | { t: 'console'; lines: string[]; words?: Record<string, string[]> } // what a console line printed back (words: what Tab completes, '' the commands)
   | { t: 'mission'; m: MissionInfo | null; result?: 'passed' | 'failed' }
   /** `ends`: server ms the round ends (timed modes); `it`: the player id who's "it" (tag). */
   | { t: 'mode'; mode: string; round: number; ends?: number; it?: number }

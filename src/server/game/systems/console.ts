@@ -5,7 +5,7 @@
 // anyone for now, the one place to lock it to the host or an admin password later.
 import type { Player } from '../entities';
 import type { World } from '../world';
-import { cheat, cheatList } from './cheats';
+import { cheat, cheatList, cheatNames } from './cheats';
 
 /** What the console's for: the world, the player typing, and whether they host the game. */
 export interface ConsoleCtx { w: World; pl: Player; host: boolean }
@@ -23,8 +23,10 @@ const COMMANDS: Record<string, Command> = {
     return Object.entries(COMMANDS).map(([k, c]) => line(k, c));
   } },
   players: { args: '', about: 'Who\'s in the game.', run: ({ w }) => [...w.players.values()].map((p) => p.name) },
-  cheat: { args: '<cheat> [args] [player]', about: 'A cheat on you, or on someone (help cheat lists them).', run: ({ w, pl }, a) => {
-    if (!a.length) return ['Usage: cheat <cheat> [args] [player]. help cheat lists the cheats.'];
+  cheat: { args: '<cheat> [args] [player]', about: 'A cheat on you, or on someone (cheat ? lists them).', run: (c, a) => {
+    const { w, pl } = c;
+    if (!a.length) return ['Usage: cheat <cheat> [args] [player]. cheat ? lists the cheats.'];
+    if (a[0] === '?' || a[0].toLowerCase() === 'help') return COMMANDS.help.run(c, ['cheat']);
     // A player named at the end (names can have spaces: the longest that matches).
     const players = [...w.players.values()];
     for (let k = Math.min(4, a.length - 1); k >= 1; k--) {
@@ -36,12 +38,20 @@ const COMMANDS: Record<string, Command> = {
   } },
 };
 
+/** What Tab completes at the console (client hud/devConsole.ts): the commands (''), and after each
+ *  command the words its first argument can be. */
+export function consoleWords(c: ConsoleCtx): Record<string, string[]> {
+  if (!consoleAccess(c)) return {};
+  const commands = Object.keys(COMMANDS);
+  return { '': commands, help: commands, cheat: cheatNames() };
+}
+
 /** Runs a line typed at the console; what it prints back. */
 export function runConsole(c: ConsoleCtx, line: string): string[] {
   if (!consoleAccess(c)) return ['The console is locked.'];
   const [word = '', ...args] = line.trim().split(/\s+/);
   if (!word) return [];
-  const cmd = COMMANDS[word.toLowerCase()];
+  const cmd = COMMANDS[word === '?' ? 'help' : word.toLowerCase()];
   if (!cmd) return [`Unknown command "${word}". Type help.`];
   return cmd.run(c, args);
 }
