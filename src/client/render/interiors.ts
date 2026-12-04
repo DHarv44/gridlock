@@ -7,6 +7,7 @@ import type { Interior, PropKind } from '../../shared/world/interiors';
 import { furnitureParts, shaded } from './furniture';
 import { dressRoom } from './interiorDressing';
 import { stockRoom } from './fixtureStock';
+import { floorDecals, roomZones } from './floorZones';
 import { CAP_SHADE, floorSlab, lightPools } from './interiorKit';
 import { FLOOR_H, groundOf } from '../../shared/world/levels';
 import { INTERIOR_PLANS } from '../../shared/packs';
@@ -115,6 +116,9 @@ export class Interiors {
     const add = (r: Interior['room'], y: number, h: number, color: string) =>
       box.add((r.x0 + r.x1) / 2, y, (r.y0 + r.y1) / 2, r.x1 - r.x0, h, r.y1 - r.y0, color);
     group.add(floorSlab(i.layout, i.room, 0, 0.06, floorOf(i)));
+    // The rooms behind the first floored for their use, a hair higher; then mats and rugs.
+    for (const z of roomZones(i)) group.add(floorSlab(i.layout, z.rect, 0.004, 0.06, z.color, z.pattern));
+    floorDecals(i, add);
     const cap = shaded(wallOf(i), CAP_SHADE);
     for (const w of i.walls) { add(w.rect, 0, i.wallH, wallOf(i)); add(w.rect, i.wallH, 0.04, cap); }
     dressRoom(i, add);
