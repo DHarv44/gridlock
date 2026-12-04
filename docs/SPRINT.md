@@ -39,7 +39,7 @@ The tester, QA/QC and the performance agent check that build, and it goes to mai
 | Rent must-fixes; lease ends after 14 real days away (feature/rent-fixes) | QA must-fix; can lose players' things; milestone gate | Worker B | QA PASS, in test; Worker B switching the cap to 14 real days |
 | Homeless camps, slices 1–3 (feature/camps-look) | Goal | Worker B | Worker B folding in the test fixes, then one test of the whole stack |
 | Talk to anyone, slice 1 (feature/talk-to-anyone) | Goal | Worker A | Back to Worker A: 3 minor, 3 polish from test |
-| Front-menu once-over (feature/front-menus) | The user's ask; labels cut off and Back broken on the pad | Worker A | In progress |
+| Front-menu once-over (feature/front-menus) | The user's ask; labels cut off and Back broken on the pad | Worker A | In test (after rent) + QA |
 | Splash follow-ups: no hang if the game chunk is gone after a deploy (feature/splash-followups) | Bug the splash work exposes on every deploy | Worker A | To do |
 | Swiftbox and compass must-fixes (feature/fixes-compass-orders) | QA must-fixes in today's features | Worker A | To do |
 | Offline seller keeps a sold property in their save? (feature/offline-sale-owned) | Possible progress bug | Worker B | Done: not a bug (rebuilt from econ.owners on join) |

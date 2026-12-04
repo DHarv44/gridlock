@@ -342,6 +342,8 @@ item reports before-and-after numbers measured the same way. The tester checks n
   room.ts and phone.ts are over the size limit (the split pass in "Returned to the backlog").
   Once this review is complete, the integrator also code-reviews every branch sent to it for merge,
   against the same standards (see docs/TEAM.md).
+- **Failing script: persistence.ts** "legacy room gains a persistent citywide census" fails on staging
+  (Worker A, 2026-12-04; not caused by the front-menus work).
 - **Prompts clean-up** (asked 2026-12-04). Go through every prompt and instruction a player reads:
   interaction prompts ("E Talk · Name", "Help · Unit 404"), HUD hints, phone and menu text, tutorial
   and mission texts, and changelog entries. For each one, decide whether it's needed at all (no
