@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 231, date: '2026-12-04', title: 'Licence', items: [
+    'The game\'s source code now has an MIT licence. The sounds, fonts and libraries it uses are listed with their own licences in THIRD_PARTY_NOTICES.md.',
+  ] },
   { id: 230, date: '2026-12-04', title: 'Night lights', items: [
     'At street level, headlights now light the walls, shutters, cars and people in front of them, not just the road.',
     'The night sky glows faintly orange over the city low on the horizon, more so under cloud, and fewer stars show.',
