@@ -5,11 +5,16 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 286, date: '2026-12-04', title: 'Herring Quay: the fish market and the gulls', items: [
+  { id: 287, date: '2026-12-04', title: 'Herring Quay: the fish market and the gulls', items: [
     'Fishmongers\' stalls stand under the fish market\'s canopy, the catch laid out on ice with a hanging scale at the end.',
     'From four in the morning the keepers are at their stalls. Until eight, buyers crowd round them and park their vans on the wharf across the road. The keepers pack up early in the afternoon.',
     'Gulls wheel over the harbour and perch on the pot stacks, the bollards, the rooftops and the light. Walk up to one and it takes off.',
     'Herring Quay is finished: the fishing itself comes later.',
+  ] },
+  { id: 286, date: '2026-12-04', title: 'Swifties on the pavements', items: [
+    'Swiftbox\'s little delivery robots are out: knee-high navy cooler boxes on six wheels, with a flag on a whip and light-up eyes.',
+    'They roll door to door along the pavements, wait at the crossings and use the dropped kerbs, and stop at each door a moment before heading to the next.',
+    'Each has its unit number, and its status light blinks Swiftbox orange now and then. Shots or trouble nearby send them scurrying off.',
   ] },
   { id: 285, date: '2026-12-04', title: 'For builders: tool paths in one file', items: [
     'The voice, transcription and Blender scripts find their tools through one tools.local.json at the top of the project (copy tools.example.json), or by looking in the usual install folders. No environment variables to set.',

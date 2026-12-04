@@ -27,6 +27,7 @@ import { mooredBoats } from './moorings';
 import { yardVans } from './depotYard';
 import { type Hours, inHours, marketTrade } from './fishMarket';
 import { keepDrifters } from './drifters';
+import { keepRovers, runRovers } from './rovers';
 
 // Spread building occupants and walkers across ticks, including immediately after loading.
 const RESIDENT_SLICE_MS = 1.5;
@@ -197,9 +198,12 @@ export class Population {
       this.w.traceStep?.(pl.pid, 'Ambient pedestrians');
       this.ambientPeds(pos.x, pos.y);
       keepDrifters(this.w, pos.x, pos.y);
+      keepRovers(this.w, pos.x, pos.y);
       this.w.traceStep?.(pl.pid, 'Ambient traffic');
       this.traffic(pos.x, pos.y);
     }
+    this.w.traceStep?.('population', 'Rovers on their rounds');
+    runRovers(this.w);
     this.w.traceStep?.('population', 'Stream parked vehicles');
     this.parked();
     this.w.traceStep?.('population', 'Fixed spawns');
@@ -212,7 +216,8 @@ export class Population {
     // Measured over the ground: riders on a train's viaduct are round here too.
     const d2 = (bx: number, by: number) => { const g = groundOf(bx, by); return dist2(x, y, g.x, g.y); };
     for (const p of this.w.peds.values()) {
-      if (!p.player && !p.persistent && !p.dead && !p.vehicle && d2(p.body.x, p.body.y) < r2) peds++;
+      // Robots on their rounds (systems/rovers.ts) are kept apart: they don't stand in for people.
+      if (!p.player && !p.persistent && !p.dead && !p.vehicle && !p.spec.rover && d2(p.body.x, p.body.y) < r2) peds++;
     }
     for (const v of this.w.vehicles.values()) {
       if (v.seats[0] && !v.persistent && d2(v.body.x, v.body.y) < r2) {
