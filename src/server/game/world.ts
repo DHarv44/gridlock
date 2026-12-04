@@ -56,6 +56,9 @@ export class World {
   onFelony: (pl: Player) => void = () => {};
   /** A player's cars or their insurance changed (systems/insurance.ts): resend and save. */
   onCars: (pl: Player) => void = () => {};
+  /** Something was put in a player's pockets from outside the inventory (an order handed over:
+   *  systems/roverOrders.ts): resend it. */
+  onGear: (pl: Player) => void = () => {};
   /** Someone died here: what they carried falls out (game/items). */
   onBody: (victim: Ped, x: number, y: number, dropped: number[]) => void = () => {};
   /** A player was busted (the police take what they shouldn't have: game/items). */
