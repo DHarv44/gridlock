@@ -110,7 +110,7 @@ function frame(lot: Lot) {
  *  roof (world/storeys.ts). */
 function build(place: Place, property: boolean, building: number, lot: Lot, layout: InteriorLayout, seed: number): Interior | null {
   const i = buildRoom(place, property, building, lot, layout, seed);
-  if (i && !INTERIOR_PLANS[layout] && !i.stairs && !i.floors.length) {
+  if (i && !i.stairs && !i.floors.length) {
     const F = frame(lot);
     addStoreys(i, lot.building!, building, seed, F, F.along ? place.x - F.b.x0 : place.y - F.b.y0);
   }

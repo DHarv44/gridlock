@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 222, date: '2026-12-04', title: 'Upstairs in more buildings', items: [
+    'Narrow office blocks and blocks of flats now have their upper floors too: the stairs run along a side wall, with rooms off a corridor beside them.',
+    'The bank, the police station, the casino, the strip clubs and the bars have stairs up through every floor as well. They sit in a corner clear of the vault, the cells, the bar and the stage.',
+  ] },
   { id: 221, date: '2026-12-04', title: 'Every floor of a building', items: [
     'Office blocks, blocks of flats, towers, houses, shops, bars, diners, clubs, workshops and the hospital now have every storey their windows show, up to nine, and you can walk all of them.',
     'Stairs go up through every floor to the roof door; buildings of five storeys or more have an elevator beside them too. A two-storey house\'s stairs stop at its bedrooms.',

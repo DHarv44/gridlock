@@ -56,10 +56,12 @@ check(sp > 22, `cruises at ${sp.toFixed(1)} m/s (${Math.round(sp * 3.6)} km/h)`)
 
 /** Walks toward a point for up to `seconds` (input through the queue, as a client's). */
 type Pt = { x: number; y: number };
+/** Walks toward `to`, stopping there or on going through a door onto another floor. */
 function walkTo(to: Pt, seconds: number): void {
+  const f0 = floorOf(me.body.x);
   for (let t = 0; t < seconds * 30; t++) {
     const dx = to.x - me.body.x, dy = to.y - me.body.y, d = Math.hypot(dx, dy);
-    if (d < 0.25) return;
+    if (d < 0.25 || floorOf(me.body.x) !== f0) return;
     me.hp = me.spec.hp; pl.bustT = 0; pl.heat = 0; pl.wanted = 0;
     pl.queue.push([seq++, dx / d, dy / d, 0, 0, 0, 0, pl.last[7]]);
     room.tick();

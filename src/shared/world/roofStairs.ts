@@ -21,6 +21,8 @@ const CLEAR = 1.6, CLEAR_D = 1.8, APPROACH = 0.9;
 const SHELL = 5;
 /** Fixtures in runs, cut back where the stairwell takes their end. */
 const RUNS = new Set<PropKind>(['shelf', 'fridge', 'rack', 'stove', 'prep']);
+/** What a room's there for: the stairs go elsewhere rather than through these. */
+const KEEP = new Set<PropKind>(['bar', 'bars', 'stage', 'pole', 'dj', 'pool', 'dartboard', 'shuffleboard', 'jukebox', 'keno', 'piano', 'slots', 'lift']);
 
 /** A building's local frame (world/interiors.ts frame). */
 export interface Frame {
@@ -75,7 +77,11 @@ export function addRoofStair(i: Interior, b: Building, F: Frame, doorA: number, 
     const e0 = d0 - T - front - APPROACH;
     const landing = left ? F.rect(plan.a1 + T, plan.a1 + T + CLEAR, e0, d0 + CLEAR_D) : F.rect(plan.a0 - T - CLEAR, plan.a0 - T, e0, d0 + CLEAR_D);
     const at = (s?: Spot) => !!s && [box, landing].some((q) => s.x >= q.x0 && s.x <= q.x1 && s.y >= q.y0 && s.y <= q.y1);
-    return at(i.counter) || at(i.clerk) || at(i.desk) || i.guards.some((g) => at(g.spot)) ? null : { plan, box, landing };
+    // Never through what the room is for: a vault, the cells, a bar, a stage, a game.
+    const keeps = (r: Rect) => overlaps(r, box) || overlaps(r, landing);
+    if (i.vault && (keeps(i.vault.room) || keeps(i.vault.door))) return null;
+    if (i.props.some((p) => KEEP.has(p.kind) && keeps(p.rect))) return null;
+    return at(i.counter) || at(i.clerk) || at(i.desk) || i.guards.some((g) => at(g.spot)) || (i.wings ?? []).some(at) ? null : { plan, box, landing };
   };
   const got = fit(first) ?? (bar ? null : fit(!first));
   if (!got) return null;

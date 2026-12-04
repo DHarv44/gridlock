@@ -15,8 +15,8 @@ export interface Plate { a0: number; a1: number; d0: number; d1: number }
 const T = 0.3;
 /** A house's storeys under its roof (the facade's rows). */
 const HOUSE_ROW = 2.8;
-/** The least floor worth having: a stairwell, its landing and a room. */
-const MIN_W = 6.2, MIN_D = 5.6;
+/** The least floor worth having: a stairwell and its landing, a corridor, a room. */
+const MIN_W = 5.4, MIN_D = 5.4;
 
 /** How high a storey's row of windows needs the wall to go (from the storey's floor). */
 const rowTop = (house: boolean) => (house ? 0.88 * HOUSE_ROW : 0.88 * FLOOR_H) + 0.15;

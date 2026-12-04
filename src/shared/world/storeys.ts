@@ -40,15 +40,30 @@ export function buildFloors(i: Interior, b: Building, plates: Plate[], stairs: S
   i.floors = upperFloors(plan, F.rect, F.point, F.inward + Math.PI, F.inward);
 }
 
+/** The walk-in frame turned a quarter: its front the side wall at a1 (`right`) or a0, `a` running
+ *  front to back of the building. A shallow block's stairs fit running along its frontage this way. */
+function turned(F: Frame, right: boolean): Frame {
+  const rect = right
+    ? (a0: number, a1: number, d0: number, d1: number) => F.rect(F.W - d1, F.W - d0, a0, a1)
+    : (a0: number, a1: number, d0: number, d1: number) => F.rect(d0, d1, a0, a1);
+  const point = right ? (a: number, d: number) => F.point(F.W - d, a) : (a: number, d: number) => F.point(d, a);
+  const o = point(0, 0), p = point(0, 1);
+  return { W: F.D, D: F.W, rect, point, inward: Math.atan2(p.y - o.y, p.x - o.x) };
+}
+
 /** Gives a walk-in ground floor (not a tower's or apartment block's lobby, which lays out its own
- *  core) its storeys: the stairs in a back corner of the part every floor shares, the floors above;
- *  a building of one storey, or with no room for stairs, just its stairs to the roof (if any). */
+ *  core) its storeys: the stairs in a back corner of the part every floor shares (or, in a block
+ *  too shallow for them, against a side wall running along the front), the floors above; a
+ *  building of one storey, or with no room for stairs, just its stairs to the roof (if any). */
 export function addStoreys(i: Interior, b: Building, bi: number, seed: number, F: Frame, doorA: number): void {
-  const plates = b.obb ? [] : storeyPlates(b, bi, seed, F.point);
-  if (!plates.length) { addRoofStair(i, b, F, doorA); return; }
-  const lift = liftFor(b, plates);
-  const want = (l: boolean) => addRoofStair(i, b, F, doorA, { n: plates.length, core: corePlate(plates), lift: l, cap: b.kind === 'house' });
-  const stairs = want(lift) ?? (lift ? want(false) : null);
-  if (!stairs) { addRoofStair(i, b, F, doorA); return; }
-  buildFloors(i, b, plates, stairs, lift && !!i.elevator, F);
+  const frames = b.obb ? [] : [{ G: F, at: doorA }, { G: turned(F, true), at: 0 }, { G: turned(F, false), at: 0 }];
+  for (const { G, at } of frames) {
+    const plates = storeyPlates(b, bi, seed, G.point);
+    if (!plates.length) break;
+    const lift = liftFor(b, plates);
+    const want = (l: boolean) => addRoofStair(i, b, G, at, { n: plates.length, core: corePlate(plates), lift: l, cap: b.kind === 'house' });
+    const stairs = want(lift) ?? (lift ? want(false) : null);
+    if (stairs) { buildFloors(i, b, plates, stairs, lift && !!i.elevator, G); return; }
+  }
+  addRoofStair(i, b, F, doorA);
 }
