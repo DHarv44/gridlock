@@ -67,6 +67,8 @@ export class WorldView {
   hiddenVehicle = 0;
   /** You're holding Aim right now: your weapon comes up without waiting for the server to say so. */
   myAim = false;
+  /** Sat down and seeing out of your own eyes (render/seatView.ts): your own body's not drawn. */
+  firstPerson = false;
 
   /** Other players riding inside vehicles (not drawn: their ped's in the car), by vehicle id: their
    *  names float over the car instead. Set by the game each frame. */
@@ -224,7 +226,7 @@ export class WorldView {
     const roof = isMe ? own!.alt : flags & PF.roof ? this.roofUnder(x, y) : 0;
     v.root.position.set(g.x, lift + (roof > 0.5 ? roof : heightAt(x, y)), g.y);
     // Only your floor is drawn: people on another upper floor would float in mid-air.
-    v.root.visible = this.shows(g.f);
+    v.root.visible = this.shows(g.f) && !(isMe && this.firstPerson);
     v.root.rotation.y = -a;
     setPedWeapon(v, d[7]);
     setPedGear(v, d[12] ?? (flags & PF.player ? 0 : npcWorn(d[10] || e.id, d[2])), PED_S);

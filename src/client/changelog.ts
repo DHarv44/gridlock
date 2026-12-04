@@ -4,6 +4,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 142, date: '2026-12-04', title: 'Sit down and see the room', items: [
+    'Taking a seat brings the camera down to your eyes, looking out the way the seat faces: the bar, the tables, the people in front of you.',
+    'It stays there until you stand up, then pulls back up to the view from above.',
+  ] },
   { id: 141, date: '2026-12-04', title: 'Console: Tab and cheat help', items: [
     'Tab finishes a command or cheat at the console: cheat mo, Tab, and it\'s cheat money. Tab again steps through every match, Shift+Tab back.',
     'cheat then Tab steps through all the cheats; Tab on an empty line through the commands.',

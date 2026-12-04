@@ -1,0 +1,80 @@
+// Sat down (server systems/seating.ts), the camera comes down out of the top-down view into your eyes,
+// looking the way the seat faces, the way the bar games' screens put you at the oche; it stays there
+// until you stand, then pulls back up. Laid over the chase camera (render/camera.ts), which keeps
+// running underneath: the view blends from wherever it has the camera to your eyes and back, so
+// leaving it lands exactly where top-down play picks up.
+import * as THREE from 'three';
+
+/** How long the camera takes to come down to your eyes, and back up (s). */
+const ZOOM_S = 0.9;
+/** Eye height sitting (m), and how far forward of the middle of your head (clear of your face). */
+const EYE_H = 1.18, EYE_FWD = 0.12;
+/** Looking a little down, at the table or the bar in front of you (rad). */
+const TILT = 0.12;
+/** The near plane at your eyes (m): the chase camera's is far too far for a room. */
+const NEAR = 0.05;
+/** The ceiling: a dark plaster, run out over the tops of the walls. */
+const CEILING = '#2b2723', OVER = 0.4;
+
+/** Where you sit; the room round you, to put its ceiling back on (top-down play has it off). */
+export interface SeatSpot { x: number; y: number; floor: number; angle: number; room?: { room: Rect; wallH: number } }
+interface Rect { x0: number; y0: number; x1: number; y1: number }
+
+export class SeatView {
+  /** 0 top-down, 1 at your eyes. */
+  k = 0;
+  private spot: SeatSpot | null = null;
+  private near: number;
+  private from = new THREE.Vector3();
+  private fromQ = new THREE.Quaternion();
+  private eye = new THREE.Vector3();
+  private look = new THREE.Vector3();
+  private toQ = new THREE.Quaternion();
+  private m = new THREE.Matrix4();
+  private up = new THREE.Vector3(0, 1, 0);
+
+  /** The room's ceiling, facing down only: from above, coming down into the room, it isn't there. */
+  private ceiling = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1).rotateX(Math.PI / 2),
+    new THREE.MeshLambertMaterial({ color: CEILING }),
+  );
+
+  constructor(private cam: THREE.PerspectiveCamera, scene: THREE.Scene) {
+    this.near = cam.near;
+    this.ceiling.visible = false;
+    scene.add(this.ceiling);
+  }
+
+  /** Whether the view's yours (far enough down that your own head would be in the way). */
+  get inside(): boolean { return this.k > 0.55; }
+
+  /** After the chase camera's placed this frame: `seat` while you sit, null standing. */
+  apply(dt: number, seat: SeatSpot | null): void {
+    if (seat) this.spot = seat;
+    const was = this.k;
+    this.k = Math.max(0, Math.min(1, this.k + (seat ? dt : -dt) / ZOOM_S));
+    if (this.k <= 0 || !this.spot) {
+      if (was > 0) { this.cam.near = this.near; this.cam.updateProjectionMatrix(); this.ceiling.visible = false; }
+      return;
+    }
+    const s = THREE.MathUtils.smootherstep(this.k, 0, 1), { x, y, floor, angle, room } = this.spot;
+    this.ceiling.visible = !!room;
+    if (room) {
+      const r = room.room;
+      this.ceiling.scale.set(r.x1 - r.x0 + 2 * OVER, 1, r.y1 - r.y0 + 2 * OVER);
+      this.ceiling.position.set((r.x0 + r.x1) / 2, floor + room.wallH, (r.y0 + r.y1) / 2);
+    }
+    const fx = Math.cos(angle), fy = Math.sin(angle);
+    this.eye.set(x + fx * EYE_FWD, floor + EYE_H, y + fy * EYE_FWD);
+    this.look.set(this.eye.x + fx, this.eye.y - Math.tan(TILT), this.eye.z + fy);
+    this.m.lookAt(this.eye, this.look, this.up);
+    this.toQ.setFromRotationMatrix(this.m);
+    this.from.copy(this.cam.position);
+    this.fromQ.copy(this.cam.quaternion);
+    this.cam.position.lerpVectors(this.from, this.eye, s);
+    this.cam.quaternion.slerpQuaternions(this.fromQ, this.toQ, s);
+    // The near plane comes in as the camera does (only once it's close: from up high it'd cost depth).
+    this.cam.near = THREE.MathUtils.lerp(this.near, NEAR, s * s);
+    this.cam.updateProjectionMatrix();
+  }
+}

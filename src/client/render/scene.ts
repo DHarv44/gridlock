@@ -27,6 +27,8 @@ const GROUND_NIGHT = new THREE.Color('#2a2c3a');
 const OVERCAST_DAY = new THREE.Color('#8f979e');
 const OVERCAST_NIGHT = new THREE.Color('#0b0e14');
 const FLASH = new THREE.Color('#dfe6ff');
+/** The camera height fog's thickness is set from never goes under (m): about the lowest top-down view. */
+const FOG_MIN_H = 26;
 
 /** The lens (vertical field of view, degrees) on a screen wider than tall. */
 const FOV = 50;
@@ -190,8 +192,10 @@ export class Stage {
     if (dust) this.overcast.lerp(dust, s.fog * (1 - n));
     fog.color.lerp(this.overcast, grey);
     // Fog as how thick it is: the camera's height sets how near it closes in (the ground under you
-    // shows through it, the streets round the edge of the screen fade into it).
-    const h = this.camera.position.y, d0 = 1 / 500 + (1 / (h * 0.35) - 1 / 500) * s.fog, d1 = 1 / 900 + (1 / (h * 2) - 1 / 900) * s.fog;
+    // shows through it, the streets round the edge of the screen fade into it). Never closer than at
+    // the lowest top-down height: sat down, the camera's at your eyes (render/seatView.ts), and the
+    // room round you stays clear.
+    const h = Math.max(FOG_MIN_H, this.camera.position.y), d0 = 1 / 500 + (1 / (h * 0.35) - 1 / 500) * s.fog, d1 = 1 / 900 + (1 / (h * 2) - 1 / 900) * s.fog;
     fog.near = 1 / d0; fog.far = 1 / d1;
     if (flash > 0) {
       this.hemi.intensity += flash * 2.6;
