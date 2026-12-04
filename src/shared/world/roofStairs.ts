@@ -15,6 +15,8 @@ const CLEAR = 1.6, CLEAR_D = 1.8;
 /** The shell's walls come first in an interior's list: the front (two, either side of the door),
  *  the sides and the back. */
 const SHELL = 5;
+/** Fixtures in runs, cut back where the stairwell takes their end. */
+const RUNS = new Set<PropKind>(['shelf', 'fridge', 'rack']);
 
 /** A building's local frame (world/interiors.ts frame). */
 export interface Frame {
@@ -58,7 +60,13 @@ export function addRoofStair(i: Interior, b: Building, F: Frame, doorA: number):
   const got = fit(first) ?? (bar ? null : fit(!first));
   if (!got) return;
   const { plan, box, landing } = got;
-  i.props = i.props.filter((p) => !overlaps(p.rect, box) && !overlaps(p.rect, landing));
+  // Runs of shelving and racking stop short of the stairwell; anything else in the way goes.
+  i.props = i.props.flatMap((p) => {
+    if (!overlaps(p.rect, box) && !overlaps(p.rect, landing)) return [p];
+    if (!RUNS.has(p.kind)) return [];
+    const long = (r: Rect) => Math.max(r.x1 - r.x0, r.y1 - r.y0);
+    return cut(p.rect, box).flatMap((r) => cut(r, landing)).filter((r) => long(r) >= 1.0).map((rect) => ({ ...p, rect }));
+  });
   i.walls = i.walls.flatMap((w, k) => k < SHELL ? [w] : cut(w.rect, box).flatMap((r) => cut(r, landing)).map((rect) => ({ ...w, rect })));
   const wall = (a0: number, a1: number, e0: number, e1: number, h: number) => { if (a1 - a0 > 0.05 && e1 - e0 > 0.05) i.walls.push({ rect: F.rect(a0, a1, e0, e1), h }); };
   const prop = (kind: PropKind, a0: number, a1: number, e0: number, e1: number, h: number) => { i.props.push({ kind, rect: F.rect(a0, a1, e0, e1), h }); };

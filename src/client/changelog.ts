@@ -8,6 +8,12 @@ export const CHANGELOG: ChangeEntry[] = [
     'Sat down, look round with the mouse: move it toward the edge of the screen and your head turns that way, over either shoulder, up or down.',
     'On a controller, the right stick turns your head while you hold it over, and lets go back to the front.',
   ] },
+  { id: 143, date: '2026-12-04', title: 'Shops laid out properly', items: [
+    'Stores have the checkout beside the door, rows of shelving with aisles between them running back from the front, shelving down the far wall and drinks fridges across the back.',
+    'The shelves step back tier by tier with the goods faced up on every tier and a price strip along each edge.',
+    'Gun shops and the army surplus have a long glass display counter at the back with long guns racked on the wall behind it, rifle racks down the side walls and rows of glass cases on the floor.',
+    'Pawn shops keep their shelving but no longer have drinks fridges.',
+  ] },
   { id: 142, date: '2026-12-04', title: 'Sit down and see the room', items: [
     'Taking a seat brings the camera down to your eyes, looking out the way the seat faces: the bar, the tables, the people in front of you.',
     'It stays there until you stand up, then pulls back up to the view from above.',

@@ -23,18 +23,19 @@ import { StairSigns } from './stairSigns';
 const MODERN_FLOOR: Record<Interior['layout'], string> = {
   shop: '#d9d4c7', kiosk: '#d6d2c6', showroom: '#e4e6e8', diner: '#e3d7c0', club: '#2b2531', saloon: '#6a4a30', warehouse: '#8f8d86', bank: '#cfc6b4', precinct: '#a9aeb3',
   tower: '#bfc3c6', apartments: '#b89a78', casino: '#5a1a24', barroom: '#5e4632',
-  home: '#a8835e', flats: '#b3a28c', office: '#9aa1a8', workshop: '#86847d',
+  home: '#a8835e', flats: '#b3a28c', office: '#9aa1a8', workshop: '#86847d', hospital: '#dfe4e2',
 };
 const MODERN_WALL: Record<Interior['layout'], string> = {
   shop: '#ece8df', kiosk: '#ece8df', showroom: '#f2f3f4', diner: '#efe4d2', club: '#3d3346', saloon: '#7a4a2e', warehouse: '#b8b5ad', bank: '#e9e2d2', precinct: '#d8dbdd',
   tower: '#e6e8ea', apartments: '#ebe3d6', casino: '#d6c49a', barroom: '#6b2e2a',
-  home: '#e8dcc8', flats: '#e2ddd2', office: '#e4e6e8', workshop: '#aeaaa0',
+  home: '#e8dcc8', flats: '#e2ddd2', office: '#e4e6e8', workshop: '#aeaaa0', hospital: '#cfe0dc',
 };
 const MODERN_PROP: Record<PropKind, string> = {
   counter: '#6e5136', shelf: '#b9bdc2', table: '#7a5a3a', booth: '#a63a3a', bar: '#4a2a1a',
   rack: '#a9773d', desk: '#5f6368', stool: '#2a2a2a', dance: '#7a3aa0', bench: '#7a5a3a', bars: '#4a4e54',
   lift: '#8d949b', stairs: '#6d6a64', bed: '#d9d2c4', piano: '#1e1a18', slots: '#c9a227',
   stage: '#2a2a30', pole: '#dfe3e8', seat: '#3a2a2a', couch: '#4a3a44', pool: '#1f4d6b', dartboard: '#2a1c14', shuffleboard: '#c99a5e', jukebox: '#3a2216', keno: '#1a2a4a',
+  fridge: '#2a2d31', stove: '#3a3c40', prep: '#a9afb5', dj: '#1c1c22', curtain: '#9cc7c2',
   // Stairwells (world/stairs.ts): pale treads going up, dark ones going down, a steel rail between,
   // a bright nosing on every tread so the flights read from above.
   step: '#9c968b', stepDown: '#3a3733', rail: '#5d6166', nosing: '#f1ede4', nosingDown: '#77726a',
@@ -56,6 +57,7 @@ const OLD_PROP: Record<PropKind, string> = {
   rack: '#8a6a40', desk: '#5a3e26', stool: '#3e2a1a', dance: '#9a7650', bench: '#6a4a2e', bars: '#3a3836',
   lift: '#6a4a2e', stairs: '#6a4a2e', bed: '#cfc2a2', piano: '#2a1c14', slots: '#8a6a40',
   stage: '#7a5a3a', pole: '#b8a070', seat: '#5a3e26', couch: '#5a3e26', pool: '#1f5a36', dartboard: '#2a1c14', shuffleboard: '#c99a5e', jukebox: '#3a2216', keno: '#1a2a4a',
+  fridge: '#6a4a2e', stove: '#2a2624', prep: '#7a5a3a', dj: '#3e2a1a', curtain: '#d8ccb0',
   step: '#9a7a56', stepDown: '#4a3624', rail: '#4a3624', nosing: '#c9a77c', nosingDown: '#6a5038',
 };
 const FLOOR = WORLD.modern ? MODERN_FLOOR : OLD_FLOOR;
@@ -130,13 +132,14 @@ export class Interiors {
     // Game tables (world/tables.ts) wear green baize; a plan may colour any piece its own way.
     // A dance floor is dark glass under its light show (render/clubLights.ts).
     const dances = WORLD.modern ? i.props.filter((p) => p.kind === 'dance') : [];
+    // Stocked shelving and fridges draw their own bodies; the rest stand on the plain furniture.
+    const whole = stockRoom(i.layout, i.room, i.props.filter((p) => !this.furnished.has(p) && !this.felt.has(p)), add, i);
     for (const p of i.props) {
-      if (this.furnished.has(p)) continue;
+      if (this.furnished.has(p) || whole.has(p)) continue;
       const c = p.kind === 'table' && this.felt.has(p) ? FELT : dances.includes(p) ? '#0c0c0f' : p.color ?? PROP[p.kind];
       for (const q of furnitureParts(p, i.room)) add(q.r, q.y, q.h, shaded(c, q.shade));
     }
     if (dances.length) this.club.build(i, dances, group, add);
-    stockRoom(i.layout, i.room, i.props.filter((p) => !this.furnished.has(p) && !this.felt.has(p)), add, i);
     box.build(group);
     markBuilding(group, i.place.lot);
     return group;
@@ -197,8 +200,8 @@ export class Interiors {
     group.add(floorSlab(i.layout, { x0: g0.x, y0: g0.y, x1: g1.x, y1: g1.y }, base - 0.25, 0.3, floorOf(i)));
     const cap = shaded(wallOf(i), CAP_SHADE);
     for (const w of fl.walls) { add(w.rect, 0, w.h, wallOf(i)); add(w.rect, w.h, 0.04, cap); }
-    for (const p of fl.props) for (const q of furnitureParts(p, fl.rect)) add(q.r, q.y, Math.max(0.05, q.h), shaded(PROP[p.kind], q.shade));
-    stockRoom(i.layout === 'apartments' ? 'flats' : 'office', fl.rect, fl.props, add);
+    const whole = stockRoom(i.layout === 'apartments' ? 'flats' : 'office', fl.rect, fl.props, add);
+    for (const p of fl.props) if (!whole.has(p)) for (const q of furnitureParts(p, fl.rect)) add(q.r, q.y, Math.max(0.05, q.h), shaded(PROP[p.kind], q.shade));
     box.build(group);
     this.scene.add(group);
     markBuilding(group, i.place.lot);
