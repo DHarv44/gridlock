@@ -1,7 +1,9 @@
 // The housing market (PLAN M5). When nobody's left living in a home (they died, or moved out) it goes
 // up for sale, priced by its district and size. A family buys it after a while: someone leaving a
-// shared flat or their parents' home, or newcomers to the city with their own jobs. Players buy
-// homes on the phone and sell them back to the market. Everything is kept on the census (saved).
+// shared flat or their parents' home, or newcomers to the city with their own jobs. A city keeps a
+// few homes on the market (RULES.homeVacancy): some stand empty from the start, and while the
+// market's thin, families sell up slower and now and then one moves out of town. Players buy homes
+// on the phone and sell them back to the market. Everything is kept on the census (saved).
 import { RULES, ZONES } from '../../shared/packs';
 import { Rng } from '../../shared/rng';
 import type { City } from '../../shared/world/cityTypes';
@@ -56,25 +58,44 @@ export class HousingMarket {
   onChange: () => void = () => {};
   private hour = -1;
 
-  constructor(private w: World, private census: Census, private street: Street) {}
+  constructor(private w: World, private census: Census, private street: Street) {
+    // A new city's empty homes (census.ts, RULES.homeVacancy) are on the market from the start.
+    const living = this.living(), now = this.now();
+    for (const h of census.households) {
+      if (this.market(h) && !h.sale && !living.has(h.id)) { h.sale = { price: homePrice(w.city, census, h), since: now }; delete h.emptySince; }
+    }
+  }
 
   private now(): number { return this.w.gameDay * 1440 + Math.floor(this.w.gameMinutes); }
+  private living(): Set<number> {
+    const out = new Set<number>();
+    for (const r of this.census.residents) if (!r.deceased) out.add(r.household);
+    return out;
+  }
+  /** A home the market deals in: lived in or empty, not a player's, not a property bought at its door. */
+  private market(h: Household): boolean { return !h.gone && !h.owner && this.w.city.lots[h.lot].property === undefined; }
+  /** Busy right now: out on the street, at work at a post, on the move. */
+  private busy(r: Resident): boolean {
+    return !!(r.deceased || !outAlone(r) || r.job?.role || r.side || r.occupiedLot !== undefined || r.walk || r.commuteVin || r.pickupVin || this.street.live(r));
+  }
 
-  /** Once a game hour: empty homes go on the market, families buy listed ones. */
+  /** Once a game hour: empty homes go on the market, families buy listed ones; with too few on the
+   *  market, a family may move out of town. */
   update(): void {
     const now = this.now(), hour = Math.floor(now / 60);
     if (hour === this.hour) return;
     const first = this.hour < 0;
     this.hour = hour;
     if (first) return;
-    const living = new Set<number>();
-    for (const r of this.census.residents) if (!r.deceased) living.add(r.household);
+    const living = this.living();
     const rng = new Rng(this.w.seed ^ Math.imul(hour, 0x9e3779b1));
+    const homes = this.census.households.filter(h => this.market(h)), listed = homes.filter(h => h.sale).length;
+    const target = Math.ceil(homes.length * RULES.homeVacancy), quiet = listed <= target;
     let changed = false;
-    for (const h of [...this.census.households]) {
-      if (h.gone || h.owner || this.w.city.lots[h.lot].property !== undefined) continue;
+    if (quiet) for (let n = RULES.homeMoveOutPerHour; n > 0; n--) if (rng.chance(Math.min(1, n))) changed = this.moveOut(rng, now) || changed;
+    for (const h of homes) {
       if (h.sale) {
-        if (now - h.sale.since >= RULES.homeListedHours * 60 && rng.chance(RULES.homeSalePerHour)) changed = this.moveIn(h, rng) || changed;
+        if (now - h.sale.since >= RULES.homeListedHours * 60 && rng.chance(quiet ? RULES.homeSaleQuietPerHour : RULES.homeSalePerHour)) changed = this.moveIn(h, rng) || changed;
       } else if (living.has(h.id)) delete h.emptySince;
       else if (h.emptySince === undefined) h.emptySince = now;
       else if (now - h.emptySince >= RULES.homeVacantHours * 60) {
@@ -98,10 +119,8 @@ export class HousingMarket {
   /** Someone buys the home and moves in: true if anyone could. */
   private moveIn(h: Household, rng: Rng): boolean {
     const price = h.sale!.price, means = meansFor(price);
-    const busy = (r: Resident) => r.deceased || !outAlone(r) || r.job?.role || r.side || r.occupiedLot !== undefined || r.walk ||
-      r.commuteVin || r.pickupVin || this.street.live(r);
     // Leaving home: a flatmate, or a grown child, who can afford it.
-    const leavers = this.census.residents.filter(r => (r.role === 'roommate' || r.role === 'child') && !busy(r) &&
+    const leavers = this.census.residents.filter(r => (r.role === 'roommate' || r.role === 'child') && !this.busy(r) &&
       !this.census.households[r.household - 1].gone && (professionOf(r)?.means ?? 0) >= means);
     if (leavers.length && rng.chance(0.5)) {
       const r = rng.pick(leavers), old = this.census.households[r.household - 1];
@@ -126,6 +145,22 @@ export class HousingMarket {
     fresh.means = Math.max(means, ...members.map(r => professionOf(r)?.means ?? 0));
     assignFamilyNames(this.census, this.w.seed);
     return true;
+  }
+
+  /** A family moves out of town, all of them at home and none at a post: they're gone from the city
+   *  (`deceased`, never mourned: `moved`), and the home goes straight on the market. */
+  private moveOut(rng: Rng, now: number): boolean {
+    for (let tries = 0; tries < 20; tries++) {
+      const h = rng.pick(this.census.households);
+      if (!this.market(h) || h.sale) continue;
+      const members = this.census.residents.filter(r => r.household === h.id && !r.deceased);
+      if (!members.length || members.some(r => outAlone(r) && this.busy(r))) continue;
+      for (const r of members) { r.deceased = true; r.moved = true; r.mourned = true; }
+      h.sale = { price: homePrice(this.w.city, this.census, h), since: now };
+      delete h.emptySince;
+      return true;
+    }
+    return false;
   }
 
   /** New addresses: jobs (or a stage of life) for newcomers, travel times, the street's indexes. */

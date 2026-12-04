@@ -17,6 +17,22 @@ try {
   const { census } = room, w = room.world, market = room.housing!;
   const hour = () => { w.gameMinutes += 60; if (w.gameMinutes >= 1440) { w.gameMinutes -= 1440; w.gameDay++; } market.update(); };
   market.update();
+  // A new city has a few homes on the market: empty, priced, across districts, houses and flats.
+  const market0 = census.households.filter(h => w.city.lots[h.lot].property === undefined), seeded = market0.filter(h => h.sale);
+  const share = seeded.length / market0.length;
+  assert.ok(share > 0.025 && share < 0.06, `about ${RULES.homeVacancy * 100}% listed at the start (${(share * 100).toFixed(1)}%)`);
+  assert.ok(seeded.every(h => !census.residents.some(r => r.household === h.id)), 'nobody lives in them');
+  assert.ok(new Set(seeded.map(h => w.city.lots[h.lot].zone)).size >= 3, 'in several districts');
+  assert.ok(seeded.some(h => w.city.lots[h.lot].building?.kind === 'house') && seeded.some(h => w.city.lots[h.lot].building?.kind !== 'house'), 'houses and flats');
+  // With the market thin, families move out of town and their homes come up.
+  for (const h of seeded) delete h.sale;
+  for (let i = 0; i < 24; i++) hour();
+  const movedOut = market0.filter(h => h.sale && census.residents.some(r => r.household === h.id && r.moved));
+  assert.ok(movedOut.length > 0 && movedOut.every(h => census.residents.filter(r => r.household === h.id).every(r => r.deceased && r.moved && r.mourned)), 'a family moved away, home listed');
+  console.log(`${seeded.length} of ${market0.length} homes listed at the start; ${movedOut.length} families moved out in a thin day's market.`);
+  for (const h of seeded) if (!census.residents.some(r => r.household === h.id && !r.deceased)) h.sale ??= { price: homePrice(w.city, census, h), since: 0 };
+  // Families buy at the busy rate from here on (a listing sells in a day or so).
+  Object.assign(RULES, { homeSaleQuietPerHour: RULES.homeSalePerHour });
   // Prices follow the district and the floor.
   const priced = census.households.slice(0, 400).map(h => ({ h, rate: homePrice(w.city, census, h) / homeArea(w.city, census, h) }));
   const rateOf = (zone: string) => priced.find(p => ZONES[w.city.lots[p.h.lot].zone].id === zone)?.rate;

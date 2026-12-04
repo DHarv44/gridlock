@@ -73,6 +73,12 @@ export const DEFAULT_RULES = {
   homeListedHours: 12,
   homeSalePerHour: 0.06,
   homeSellBack: 0.9,
+  /** The share of homes on the market a city keeps: this many stand empty and listed when it's
+   *  made. While fewer are, families sell up slower (`homeSaleQuietPerHour` a listing an hour, not
+   *  `homeSalePerHour`), and every game hour this many households (on average) move out of town. */
+  homeVacancy: 0.04,
+  homeSaleQuietPerHour: 0.004,
+  homeMoveOutPerHour: 1,
   /** The most a household at each means (0 hard up .. 3 wealthy) pays for a home. */
   homeMeansCeiling: [45000, 110000, 260000] as number[],
   /** The phone's property app (server/game/sellow.ts, client hud/phoneSellow.ts): what it's

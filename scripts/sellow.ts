@@ -22,7 +22,7 @@ try {
   room.onMessage(pl, { t: 'sellow', op: 'list' });
   const list = app(), from = (k: string) => list.filter(l => l.key.startsWith(k + ':'));
   assert.equal(new Set(list.map(l => l.key)).size, list.length, 'each listed once');
-  assert.ok(from('firm').length >= 10 && from('prop').length > 0, 'firms and door-bought properties');
+  assert.ok(from('home').length > 20 && from('firm').length >= 10 && from('prop').length > 0, 'homes, firms and door-bought properties');
   for (const l of list) {
     assert.ok(l.name && l.district && Number.isFinite(l.x) && Number.isFinite(l.y) && l.price > 0, `${l.key} is named, placed and priced`);
     assert.ok(Object.keys(RULES.listings.kinds).includes(l.kind), `${l.key} has a kind the filters know`);

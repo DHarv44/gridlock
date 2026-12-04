@@ -32,7 +32,7 @@ function householdVehicles(w: World, house: Household): string[] {
 
 /** Someone as listed among a person's family: name, what they are to them, age, and if they've died. */
 const kinLabel = (r: Resident, as?: string) => (r.identity?.name ?? 'Unknown') +
-  (as || r.age !== undefined ? ' (' + [as, r.age !== undefined && !r.deceased ? String(r.age) : undefined, r.deceased ? 'deceased' : undefined].filter(Boolean).join(', ') + ')' : '');
+  (as || r.age !== undefined ? ' (' + [as, r.age !== undefined && !r.deceased ? String(r.age) : undefined, r.deceased ? (r.moved ? 'moved away' : 'deceased') : undefined].filter(Boolean).join(', ') + ')' : '');
 
 function householdRows(w: World, census: Census, house: Household, person?: Resident): Inspection['rows'] {
   const home = census.residents.filter(r => r.household === house.id && r !== person);
