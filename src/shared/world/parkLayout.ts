@@ -7,6 +7,7 @@
 import type { Rect } from '../math';
 import type { City, Lot, Obstacle, Tree } from './cityTypes';
 import { squarePlan } from './squareLayout';
+import type { Stall } from './stalls';
 import { WORLD } from './worldSpec';
 
 export type ParkKind = 'bench' | 'lamp' | 'bin' | 'planter' | 'fountain' | 'memorial' | 'statue' | 'bandstand' | 'clock';
@@ -21,6 +22,8 @@ export interface Walk { x0: number; y0: number; x1: number; y1: number; half: nu
 export interface ParkPlan {
   plaza?: { x: number; y: number; r: number }; fountain?: { x: number; y: number; r: number }; pieces: ParkPiece[];
   walks?: Walk[]; rounds?: { x: number; y: number; r: number }[]; solids?: { x: number; y: number; s: number; h: number }[]; trees?: Tree[];
+  /** A square's market stalls (world/stalls.ts), up only on its market days (world/market.ts). */
+  stalls?: Stall[];
 }
 
 /** The cross paths' half width (m), as painted (render/lotPaint.ts). */

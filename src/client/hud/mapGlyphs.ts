@@ -98,7 +98,27 @@ const train: Draw = (ctx, x, y, r, ink) => {
   ctx.moveTo(x + r * 0.28, y + r * 0.34); ctx.lineTo(x + r * 0.5, y + r * 0.62); ctx.stroke();
 };
 
-const GLYPHS: Record<string, Draw> = { mug, cup, bowl, fish, anchor, can, boat, bed, shoe, train };
+/** The scales of justice: a post, the beam across it, a pan hung from each end. */
+const scales: Draw = (ctx, x, y, r, ink) => {
+  pen(ctx, r, ink, 0.13);
+  ctx.beginPath(); ctx.moveTo(x, y - r * 0.6); ctx.lineTo(x, y + r * 0.5); ctx.moveTo(x - r * 0.35, y + r * 0.55); ctx.lineTo(x + r * 0.35, y + r * 0.55);
+  ctx.moveTo(x - r * 0.62, y - r * 0.38); ctx.lineTo(x + r * 0.62, y - r * 0.38); ctx.stroke();
+  for (const s of [-1, 1]) {
+    const px = x + s * r * 0.5;
+    ctx.beginPath(); ctx.moveTo(px, y - r * 0.38); ctx.lineTo(px - r * 0.2, y + r * 0.08); ctx.moveTo(px, y - r * 0.38); ctx.lineTo(px + r * 0.2, y + r * 0.08); ctx.stroke();
+    ctx.beginPath(); ctx.arc(px, y + r * 0.08, r * 0.22, 0, Math.PI); ctx.fill();
+  }
+};
+
+/** A letter: the envelope and its flap. */
+const letter: Draw = (ctx, x, y, r, ink) => {
+  pen(ctx, r, ink, 0.12);
+  const w = r * 1.2, h = r * 0.8;
+  ctx.strokeRect(x - w / 2, y - h / 2, w, h);
+  ctx.beginPath(); ctx.moveTo(x - w / 2, y - h / 2); ctx.lineTo(x, y + h * 0.08); ctx.lineTo(x + w / 2, y - h / 2); ctx.stroke();
+};
+
+const GLYPHS: Record<string, Draw> = { mug, cup, bowl, fish, anchor, can, boat, bed, shoe, train, scales, letter };
 
 /** Draws a glyph: a drawn one by name, else the text itself (smaller for two characters). */
 export function drawGlyph(ctx: CanvasRenderingContext2D, glyph: string, x: number, y: number, r: number, font: string, ink = '#111'): void {

@@ -7,7 +7,7 @@ import { rmSync } from 'node:fs';
 process.env.GRIDLOCK_DATA = 'data-smoke/glue-works';
 rmSync('data-smoke/glue-works', { recursive: true, force: true });
 const { Room } = await import('../src/server/room');
-const { RULES, vehicleIndex, zoneIndex } = await import('../src/shared/packs');
+const { RULES, SERVICES, vehicleIndex, zoneIndex } = await import('../src/shared/packs');
 const { spawnVehicle, seatPed } = await import('../src/server/game/factory');
 const { firstPen } = await import('../src/server/game/systems/graze');
 const { knackerFit } = await import('../src/shared/world/knacker');
@@ -33,9 +33,14 @@ console.log(`${place.name} at ${place.x.toFixed(0)}, ${place.y.toFixed(0)}`);
 const mid = (r: { x0: number; y0: number; x1: number; y1: number }) => [(r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2];
 const ind = w.city.lots.filter((l) => l.zone === zoneIndex('industrial')).map((l) => mid(l.rect));
 const toInd = (r: { x0: number; y0: number; x1: number; y1: number }) => { const [x, y] = mid(r); return Math.min(...ind.map(([a, b]) => Math.hypot(a - x, b - y))); };
-const fits = w.city.lots.filter((l) => l.zone === zoneIndex('park') && knackerFit(l)).map((l) => toInd(l.rect)).sort((a, b) => a - b);
+// Of the park lots big enough and well clear of the zoo (its `apart`), so the two never read as one.
+const zoo = w.city.services.find((s) => SERVICES[s.spec].verb === 'zoo');
+const gap = SERVICES[place.spec].apart?.gap ?? 0;
+const clear = (r: { x0: number; y0: number; x1: number; y1: number }) => { const [x, y] = mid(r); return !zoo || Math.hypot(x - zoo.x, y - zoo.y) >= gap; };
+check(!zoo || Math.hypot(place.x - zoo.x, place.y - zoo.y) >= gap, `it's well clear of the zoo (${zoo ? Math.hypot(place.x - zoo.x, place.y - zoo.y).toFixed(0) : '-'} m)`);
+const fits = w.city.lots.filter((l) => l.zone === zoneIndex('park') && knackerFit(l) && clear(l.rect)).map((l) => toInd(l.rect)).sort((a, b) => a - b);
 const mine = toInd(w.city.lots[place.lot].rect);
-check(mine <= fits[Math.min(2, fits.length - 1)], `it stands near industry (${mine.toFixed(0)} m; lots big enough: ${fits.map((d) => d.toFixed(0)).join(', ')})`);
+check(mine <= fits[Math.min(2, fits.length - 1)], `it stands near industry for a lot clear of the zoo (${mine.toFixed(0)} m; lots big enough: ${fits.map((d) => d.toFixed(0)).join(', ')})`);
 
 // Staff posts.
 const posts = [...w.services!.posts.values()].filter((p) => p.lot === place.lot && p.profession);

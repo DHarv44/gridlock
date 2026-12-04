@@ -7,7 +7,7 @@ import { GANGS, RULES, TACK } from '../../../shared/packs';
 import { tackCode } from '../../../shared/tack';
 import { tackYou } from './tackStore';
 import { levelOf } from '../../../shared/levels';
-import { flies } from '../../../shared/sim/kinds';
+import { flies, isJet } from '../../../shared/sim/kinds';
 import { burningOut } from '../../../shared/sim/physics';
 import { ROOF_MIN } from '../../../shared/sim/roofWalk';
 import { objectiveKind, objectivePoint } from '../missions/kinds';
@@ -23,6 +23,8 @@ import { shownName } from '../professions';
 import { groundOf, isWayStrip, LEVEL_BAND } from '../../../shared/world/levels';
 import { weatherWire } from './weather';
 import { carComing } from './carDelivery';
+import { roverOpen } from './rovers';
+import { isAwake } from './roverMinds';
 import { SIGHT } from './sightLines';
 
 const a2 = (v: number) => Math.round(v * 100) / 100;
@@ -68,6 +70,8 @@ function pedFlags(p: Ped): number {
   if (p.sitAt) f |= PF.sit;
   if (p.carrying) f |= PF.carry;
   if (p.ai?.task === 'pee' && p.ai.workT > 0) f |= PF.pee; // at the wall (ai/relief.ts)
+  if (p.spec.rover && roverOpen(p)) f |= PF.open; // its lid broken open (systems/rovers.ts)
+  if (p.spec.rover && isAwake(p)) f |= PF.awake; // woken up (systems/roverMinds.ts)
   if (!p.vehicle && p.body.alt > ROOF_MIN) f |= PF.roof; // drawn up on the roof under them
   return f;
 }
@@ -98,6 +102,9 @@ function vehFlags(w: World, v: Vehicle): number {
   if (v.seats[0] && (hour >= 17 || hour < 7)) f |= VF.lights;
   return f;
 }
+
+/** How far off (m) an airliner's sent: the camera's far plane. */
+const JET_SIGHT = 900;
 
 export function buildSnapshot(w: World, pl: Player): S2C {
   w.traceStep?.(pl.pid, 'Collect pedestrians');
@@ -133,7 +140,10 @@ export function buildSnapshot(w: World, pl: Player): S2C {
   // (systems/population.ts, sightLines.ts), and sent that far too.
   for (const v of w.vehicles.values()) {
     const air = flies(v.spec) && v.body.alt > 3;
-    if (!near(v.body.x, v.body.y, air ? R2 * 1.7 : SIGHT * SIGHT)) continue;
+    // An airliner's seen from as far as anything's drawn (it comes and goes past that, over the
+    // map's edge: systems/airliners.ts), so it never pops in.
+    if (isJet(v.spec) ? (v.body.x - center.x) ** 2 + (v.body.y - center.y) ** 2 > JET_SIGHT * JET_SIGHT
+      : !near(v.body.x, v.body.y, air ? R2 * 1.7 : SIGHT * SIGHT)) continue;
     // Overall state in the low 2 bits, then each side's dent level (front, rear, left, right), 2 bits each.
     const overall = v.wrecked ? 3 : v.hp < v.spec.hp * 0.35 ? 2 : v.hp < v.spec.hp * 0.7 ? 1 : 0;
     const dmg = damageLevels(v).reduce((acc, l, i) => acc | (l << (2 + i * 2)), overall);
@@ -169,7 +179,7 @@ export function buildSnapshot(w: World, pl: Player): S2C {
   w.traceStep?.(pl.pid, 'Compare entity changes');
   const { changed, kept } = delta(pl, e);
   w.traceStep?.(pl.pid, 'Build player state');
-  return { t: 's', st: Math.round(w.time * 1000), ack: pl.ack, gt: Math.round(w.gameMinutes * 10) / 10, wx: weatherWire(w), you: youState(w, pl, me), e: changed, k: kept, fx, names };
+  return { t: 's', st: Math.round(w.time * 1000), ack: pl.ack, gt: Math.round(w.gameMinutes * 10) / 10, gd: w.gameDay, wx: weatherWire(w), you: youState(w, pl, me), e: changed, k: kept, fx, names };
 }
 
 /** Splits entities into changed (sent in full) and unchanged (sent as ids only). */

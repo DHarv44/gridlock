@@ -29,6 +29,8 @@ import { type Hours, inHours, marketVans } from './fishMarket';
 import { harbourCrew } from '../../../shared/world/harbourCrew';
 import { keepDrifters } from './drifters';
 import { keepRovers, noteFirms, runRovers } from './rovers';
+import { keepUnit } from './unit404';
+import { runOrders } from './roverOrders';
 
 // Spread building occupants and walkers across ticks, including immediately after loading.
 const RESIDENT_SLICE_MS = 1.5;
@@ -204,11 +206,13 @@ export class Population {
       this.ambientPeds(pos.x, pos.y);
       keepDrifters(this.w, pos.x, pos.y);
       keepRovers(this.w, pos.x, pos.y);
+      keepUnit(this.w, pos.x, pos.y);
       this.w.traceStep?.(pl.pid, 'Ambient traffic');
       this.traffic(pos.x, pos.y);
     }
     this.w.traceStep?.('population', 'Rovers on their rounds');
     runRovers(this.w);
+    runOrders(this.w);
     this.w.traceStep?.('population', 'Stream parked vehicles');
     this.parked();
     this.w.traceStep?.('population', 'Fixed spawns');

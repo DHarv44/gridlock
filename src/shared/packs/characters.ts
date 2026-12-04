@@ -101,8 +101,15 @@ export interface CharacterProgress {
    *  they've a grooming kit (server systems/tack.ts). */
   tack?: { id: string; colour: number }[];
   groom?: boolean;
+  /** What they've done to the sidewalk robots (server systems/roverTrouble.ts). */
+  robots?: RobotRecord;
   last?: CharacterLast;
 }
+
+/** A character's record with the sidewalk robots: how many they've wrecked (their kill count),
+ *  robbed and knocked over, and what they did when they found the awake one stuck (helped it up,
+ *  or hurt it). */
+export interface RobotRecord { wrecked: number; robbed: number; tipped: number; unit?: 'helped' | 'hurt' }
 
 /** A thing in an inventory as saved: an item (`i`, its pack id; how many, a key's car, a worn
  *  container's grids) or a gun (`g`; its ammo and clip). `b`: it was bought (kept through death). */

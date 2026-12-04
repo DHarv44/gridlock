@@ -142,6 +142,15 @@ export class OwnedServices {
     return [...this.books.values()].map((b) => ({ place: b.place, price: this.spec(b).price, income: this.spec(b).income, owner: b.owner, staff: this.posts(b).length }));
   }
 
+  /** A player's business changes hands (sold to another player in the property app,
+   *  game/sellowDeals.ts): its till and what it owes go with it. */
+  transfer(place: number, to: string): void {
+    const b = this.books.get(place);
+    if (!b) return;
+    b.owner = to;
+    this.onChange();
+  }
+
   sendTo(pl: Player): void { pl.send({ t: 'owned', list: [...this.books.values()].map((b) => this.view(b, pl)) }); }
   sendAll(): void { for (const pl of this.w.players.values()) this.sendTo(pl); }
 }

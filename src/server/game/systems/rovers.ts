@@ -7,7 +7,7 @@
 // Kept topped up out of sight one at a time, like the drifters (systems/drifters.ts); the usual
 // despawn takes them away once nobody can see them. Names, moods and lines: systems/roverTalk.ts.
 import { dist } from '../../../shared/math';
-import { pedIndex, RULES, SERVICES } from '../../../shared/packs';
+import { pedIndex, PEDS, RULES, SERVICES } from '../../../shared/packs';
 import type { ServiceSpec } from '../../../shared/packs/types';
 import { type City, DIR_VEC, type Lot } from '../../../shared/world/cityTypes';
 import { frontStep } from '../../../shared/world/frontDoor';
@@ -18,18 +18,24 @@ import type { Ped } from '../entities';
 import { spawnPed } from '../factory';
 import type { World } from '../world';
 import { workplaceTags } from '../professions';
+import { isAwake, maybeWake, think } from './roverMinds';
 import { christen, doorLine } from './roverTalk';
+import { robbed, unitHurt, watchTipped } from './roverTrouble';
 import { pedSpawn } from './spawnPoints';
 
 /** How far off the next door is (m); how near a shot or a crash sends one off (m). They're counted
  *  out to where the despawn takes them (RULES.despawnRadius). */
 const TRIP: [number, number] = [40, 160], SPOOK = 22;
+/** How far off one with a player's order sets out from (m): out of sight, not too long a wait. */
+const ERRAND: [number, number] = [60, 110];
 
 type Fleet = NonNullable<ServiceSpec['rovers']> & { arch: number };
 
 /** A robot's order: what it's on its way to do (collect or drop), at which lot, what it's carrying,
- *  and till when it's waiting at the door it's at. */
-interface Round { fleet: Fleet; leg: 'pickup' | 'drop'; lot?: number; cargo?: string; until?: number }
+ *  and till when it's waiting at the door it's at; the blows its lid's taken, and whether it's been
+ *  broken open (it takes no more orders then, just rolls round). `for`: a player's order it's
+ *  bringing them (systems/roverOrders.ts steers it then). */
+interface Round { fleet: Fleet; leg: 'pickup' | 'drop'; lot?: number; cargo?: string; until?: number; hits?: number; open?: boolean; for?: number }
 const rounds = new WeakMap<Ped, Round>();
 
 /** The fleets the packs run: the robot's archetype, how many round each player, the wait at a door,
@@ -48,7 +54,7 @@ const roundOf = (p: Ped): Round | undefined => {
 
 const doorsOf = new WeakMap<City, Lot[]>();
 /** Every front door on a street: where a robot collects or drops. */
-function doors(city: City): Lot[] {
+export function doors(city: City): Lot[] {
   let list = doorsOf.get(city);
   if (!list) {
     list = city.lots.filter((l) => l.building && l.front >= 0 && !l.building.obb && l.building.kind !== 'hangar');
@@ -58,7 +64,7 @@ function doors(city: City): Lot[] {
 }
 
 /** Where it waits at a lot's door: on the step (its door's, if it has one off the middle). */
-function stepOf(lot: Lot): { x: number; y: number } {
+export function stepOf(lot: Lot): { x: number; y: number } {
   if (!lot.door) return frontStep(lot);
   const [dx, dy] = DIR_VEC[lot.front as 0 | 1 | 2 | 3];
   return { x: lot.door.x + dx * 0.9, y: lot.door.y + dy * 0.9 };
@@ -109,8 +115,8 @@ function doorFor(w: World, p: Ped, r: Round): Lot | undefined {
  *  near, it's loaded off the van and goes straight to a drop); none at all, round the block. */
 function go(w: World, p: Ped): void {
   const r = roundOf(p);
-  if (!r) return;
-  if (r.lot === undefined) {
+  if (!r || r.for !== undefined) return;
+  if (r.lot === undefined && !r.open) {
     let lot = doorFor(w, p, r);
     if (!lot && r.leg === 'pickup') {
       r.leg = 'drop';
@@ -150,23 +156,67 @@ export function keepRovers(w: World, x: number, y: number): void {
     let have = 0;
     w.pedsNear(x, y, RULES.despawnRadius, (p) => { if (p.arch === f.arch && !p.dead) have++; });
     if (have >= f.near) continue;
-    const s = pedSpawn(w, x, y, RULES.spawnRadius[0], RULES.spawnRadius[1]);
-    if (!s) return;
-    const p = spawnPed(w, f.arch, s.spot.x, s.spot.y, s.spot.angle);
-    christen(w, p);
-    p.ai!.block = s.block.id;
-    rounds.set(p, { fleet: f, leg: 'pickup' });
-    go(w, p);
+    const p = launch(w, f, x, y);
+    if (p) maybeWake(w, p);
     return; // one a tick is plenty
   }
+}
+
+/** One of a fleet's robots out of sight of (x, y), named and off on its first order. */
+function launch(w: World, f: Fleet, x: number, y: number): Ped | undefined {
+  const s = pedSpawn(w, x, y, RULES.spawnRadius[0], RULES.spawnRadius[1]);
+  if (!s) return undefined;
+  const p = spawnPed(w, f.arch, s.spot.x, s.spot.y, s.spot.angle);
+  christen(w, p);
+  p.ai!.block = s.block.id;
+  rounds.set(p, { fleet: f, leg: 'pickup' });
+  go(w, p);
+  return p;
+}
+
+/** A robot of the fleet that takes orders (`rovers.shop`), out of sight of (x, y), with `cargo` in
+ *  its lid for player `pid` (systems/roverOrders.ts takes it from there). */
+export function launchErrand(w: World, x: number, y: number, cargo: string, pid: number): Ped | undefined {
+  const f = fleets().find((k) => k.shop);
+  if (!f || w.peds.size >= RULES.pedCap) return undefined;
+  let s = pedSpawn(w, x, y, ERRAND[0], ERRAND[1]);
+  for (let k = 0; !s && k < 6; k++) s = pedSpawn(w, x, y, ERRAND[0], ERRAND[1]);
+  if (!s) return undefined;
+  const p = spawnPed(w, f.arch, s.spot.x, s.spot.y, s.spot.angle);
+  christen(w, p);
+  maybeWake(w, p);
+  p.ai!.block = s.block.id;
+  rounds.set(p, { fleet: f, leg: 'drop', cargo, for: pid });
+  return p;
+}
+
+/** Its errand's done (handed over) or off: back to its rounds, after a moment where it is. */
+export function endErrand(w: World, p: Ped): void {
+  const r = roundOf(p);
+  if (!r) return;
+  delete r.for; delete r.cargo; delete r.lot;
+  r.leg = 'pickup';
+  r.until = w.time + r.fleet.dwell / 2;
+  interruptCommute(p);
+  delete p.commute;
+  p.ai!.post = { x: p.body.x, y: p.body.y, angle: p.body.angle, doing: 'Making a delivery' };
+  setTask(p, 'stand');
+}
+
+/** A robot of the fleet whose robots wake up (`rover.awake`), out of sight of (x, y): the unit. */
+export function launchAwake(w: World, x: number, y: number): Ped | undefined {
+  const f = fleets().find((k) => PEDS[k.arch].rover?.awake);
+  return f && w.peds.size < RULES.pedCap ? launch(w, f, x, y) : undefined;
 }
 
 /** Each population tick: robots reaching a door stop there, and those done waiting set off again. */
 export function runRovers(w: World): void {
   for (const p of w.peds.values()) {
-    if (p.spec.behaviour !== 'rover' || p.dead || !p.ai || p.down > 0 || p.vehicle) continue;
+    if (p.spec.behaviour !== 'rover' || p.dead || !p.ai || p.vehicle) continue;
+    watchTipped(w, p);
+    if (p.down > 0 || (isAwake(p) && think(w, p))) continue;
     const r = roundOf(p);
-    if (!r) continue;
+    if (!r || r.for !== undefined) continue;
     const ai = p.ai;
     if (ai.task === 'wander' && r.lot !== undefined && p.commute && p.arrivedAt === r.lot) arrive(w, p, r);
     else if (ai.task === 'stand' && (r.until === undefined || w.time >= r.until)) {
@@ -176,12 +226,31 @@ export function runRovers(w: World): void {
   }
 }
 
+/** A blow or a shot from `a`: enough of them (or one that wrecks it) and the lid gives. */
+function struck(w: World, p: Ped, a: Ped): void {
+  const r = roundOf(p);
+  if (!r || r.open) return;
+  r.hits = (r.hits ?? 0) + 1;
+  if (r.hits < p.spec.rover!.lidHits && p.hp > 0) return;
+  r.open = true;
+  const cargo = r.cargo;
+  delete r.cargo; delete r.lot; delete r.until;
+  if (cargo) robbed(w, p, a, cargo);
+}
+
+/** Its lid's been broken open (snapshot PF.open). */
+export const roverOpen = (p: Ped): boolean => !!rounds.get(p)?.open;
+
 /** A robot's ways: on with its order whenever it's nothing else to do (after a chat, say); anyone
  *  going for it or a shot nearby and it makes off. */
 export const roverBehaviour: BehaviourDef = {
   idle: (w, p) => { const r = roundOf(p); if (r) delete r.until; go(w, p); },
   perceive: () => {},
-  attacked: (w, p, a) => { if (!p.vehicle) setTask(p, 'flee', a.id, a.body.x, a.body.y); },
+  attacked: (w, p, a) => {
+    struck(w, p, a);
+    unitHurt(w, p, a);
+    if (!p.vehicle && !p.dead) setTask(p, 'flee', a.id, a.body.x, a.body.y);
+  },
   noise: (w, p, x, y, _s, lethal) => {
     const task = p.ai!.task;
     if (lethal && task !== 'flee' && dist(p.body.x, p.body.y, x, y) < SPOOK) setTask(p, 'flee', 0, x, y);

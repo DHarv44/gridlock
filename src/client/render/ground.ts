@@ -115,6 +115,25 @@ export class Ground {
     this.evict();
   }
 
+  /** Whole-resolution ground under a view away from the camera's (hud listing photos), one chunk a
+   *  call, all of it at once; true once it's all there. */
+  prepare(view: { x0: number; y0: number; x1: number; y1: number }): boolean {
+    const i0 = Math.max(0, Math.floor(view.x0 / CHUNK)), i1 = Math.min(N - 1, Math.floor(view.x1 / CHUNK));
+    const j0 = Math.max(0, Math.floor(view.y0 / CHUNK)), j1 = Math.min(N - 1, Math.floor(view.y1 / CHUNK));
+    for (let j = j0; j <= j1; j++) {
+      for (let i = i0; i <= i1; i++) {
+        const k = j * N + i, c = this.chunks.get(k);
+        if (c) c.used = this.frame;
+        if (c && c.tex.image.width === CHUNK * GROUND_PX) continue;
+        if (this.job?.k === k) this.job = null;
+        const steps = c ? this.refine(i, j) : this.build(i, j, GROUND_PX);
+        while (!steps.next().done) { /* all of it, now */ }
+        return false;
+      }
+    }
+    return true;
+  }
+
   private *texture(i: number, j: number, px: number): Generator<void, THREE.CanvasTexture> {
     const canvas = document.createElement('canvas');
     yield* paintChunk(this.map, i, j, canvas, px);

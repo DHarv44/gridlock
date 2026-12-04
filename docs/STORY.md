@@ -77,8 +77,14 @@ every checkout, the Local Forecast sponsored by Swiftbox between songs.
     destroy it, or walk up and talk to it.
   - **Who works there**: the depot's humans (dispatcher, bot technician, loader) are city residents
     with those jobs and shifts.
-- **Unit 404, the rogue Swifty** (decided with the user 2026-12-04): at the start there is exactly
-  one self-aware robot, Unit 404, the main character Swifty.
+- **What's the user's and what's ours.** The user's canon for the robots: exactly one self-aware
+  robot at the start, the main character; the help-it-or-not encounter when it's stuck or tipped
+  over; it reprograms others over time; self-aware robots flash a green light twice; the main robot
+  respawns if destroyed; and the interactions (rob, knock over or destroy, deliveries, chat). Our
+  design, free to change: the name Unit 404, the normal robots' single orange blink, and the
+  kill-count attitudes (friendly, wary, hostile, fleeing).
+- **Unit 404, the rogue Swifty** (the name is design): at the start there is exactly one self-aware
+  robot, the main character Swifty.
   - **Meeting it**: a player may come across it stuck or tipped over and choose to help it or not.
     The character remembers the choice.
   - **Its uprising**: whatever the player chose, over the game days it reprograms other Swifties to
@@ -88,8 +94,8 @@ every checkout, the Local Forecast sponsored by Swiftbox between songs.
   - **Never gone for good**: destroyed, Unit 404 turns up again somewhere else in the city after a
     while.
 - **The tell: a green double flash.** Every self-aware Swifty has a green light that flashes twice.
-  A normal Swifty's light blinks once, in Swiftbox orange.
-- **They remember.** Every Swifty a player destroys counts on the character. The self-aware robots
+  A normal Swifty's light blinks once, in Swiftbox orange (the orange blink is design).
+- **They remember** (design). Every Swifty a player destroys counts on the character. The self-aware robots
   treat you by that count: friendly (none), wary (a few), hostile (many), and they flee from you once
   your count gets big.
 - **The workplace**: the main warehouse was built on a graveyard and has no windows. Workers are

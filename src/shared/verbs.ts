@@ -53,6 +53,14 @@ export const VERBS: Record<ServiceVerb, VerbTraits> = {
   // A feed & tack store (ServiceSpec.saddlery): ride your horse up to its yard to fit tack and
   // buy goods for it (server systems/tack.ts).
   saddlery: { site: 'storefront', pad: true, driveUp: true },
+  // Civic offices (packs/types.ts ServiceVerb): walk in and look round; their business is done with
+  // whoever's at the counter (the court's clerk: server court dates and fines).
+  court: { site: 'storefront', automatic: true },
+  city_hall: { site: 'storefront', automatic: true },
+  post_office: { site: 'storefront', automatic: true },
+  newspaper: { site: 'storefront', automatic: true },
+  bail_bonds: { site: 'storefront', automatic: true },
+  lawyer: { site: 'storefront', automatic: true },
 };
 
 /** Traits of a place's verb; places that aren't services (ATMs, lifts, properties) have none. */

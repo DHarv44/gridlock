@@ -146,6 +146,25 @@
    "grille": {"w": 0.74, "h": 0.16, "dz": 0.06},
    "bumpers": {"h": 0.16, "mat": "chrome"}
   },
+  "dually": {
+   "kind": "car",
+   "body_w": 0.86,
+   "top": [[-0.5, 0.62], [-0.49, 0.665], [-0.45, 0.67], [-0.2, 0.67], [0.0, 0.68], [0.18, 0.7], [0.4, 0.7], [0.48, 0.69], [0.5, 0.64]],
+   "bottom": [[-0.5, 0.32], [-0.46, 0.24], [0.44, 0.24], [0.5, 0.33]],
+   "plan": {"nose": 0.14, "nose_w": 0.93, "tail": 0.05, "tail_w": 0.97},
+   "crown": 0.012,
+   "cabin": {"x": [0.22, 0.12, -0.17, -0.18], "roof": [[-0.17, 1.0], [0.12, 1.0]], "roof_w": 0.86,
+             "side": [-0.16, 0.21], "pillars": [[-0.04, -0.025]], "drip": 0.04},
+   "cuts": [{"x": [-0.488, -0.195], "y": 0.9, "z": 0.5, "mat": "trim"}],
+   "wheel": {"r": 0.42, "w": 0.24, "x": [0.33, -0.31], "spokes": 8, "inset": 0.0, "dual_rear": {"rim": "chrome"}},
+   "seams": [0.215, -0.032, -0.175],
+   "handles": [-0.005, -0.15],
+   "mirrors": 0.17,
+   "head": {"y": 0.66, "dz": 0.06, "w": 0.3, "h": 0.15},
+   "tail": {"y": 0.86, "dz": 0.04, "w": 0.1, "h": 0.22},
+   "grille": {"w": 0.78, "h": 0.2, "dz": 0.06},
+   "bumpers": {"h": 0.17, "mat": "chrome"}
+  },
   "suv": {
    "kind": "car",
    "top": [[-0.5, 0.6], [-0.49, 0.645], [-0.45, 0.66], [-0.2, 0.665], [0.0, 0.665], [0.2, 0.66], [0.36, 0.655], [0.47, 0.635], [0.5, 0.595]],
@@ -348,6 +367,7 @@
   "lowrider": {"style": "sedan", "over": {"wheel": {"rim": "chrome", "spokes": 12, "r": 0.31}, "bumpers": {"mat": "chrome"},
                "livery": [{"bands": [5], "x": [-0.42, 0.42], "mat": "chrome"}]}},
   "pickup": {"style": "pickup"},
+  "dually": {"style": "dually"},
   "suv": {"style": "suv"},
   "van": {"style": "van"},
   "minivan": {"style": "minivan"},
@@ -403,6 +423,8 @@
               "wheel": {"r": 0.84, "w": 0.78, "x": [0.31, -0.31], "rim": "chrome"}},
   "metro": {"kind": "train", "floor": 1.05},
   "trawler": {"kind": "workboat", "type": "trawler"},
-  "lobster_boat": {"kind": "workboat", "type": "lobster"}
+  "lobster_boat": {"kind": "workboat", "type": "lobster"},
+  "horse_rig_trailer": {"kind": "horse_trailer", "type": "bumper", "coupler": 0.74},
+  "goose_rig_trailer": {"kind": "horse_trailer", "type": "gooseneck", "coupler": 1.06}
  }
 }

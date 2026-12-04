@@ -173,6 +173,7 @@ export interface Vehicle {
   radio?: number;
   plannedTrailer?: number; // Heading checked with the cab during a yard shunt.
   trailer: number;         // articulated trailer heading (semis), else = body angle
+  jackknifed?: boolean;    // trailer folded against the cab and the driver told (systems/trailers.ts)
   /** A mount's wind: seconds of gallop it has left (spec.stamina); `blown` once it ran out, until
    *  it has back enough (systems/mounts.ts) to gallop again. */
   stamina: number;
@@ -334,6 +335,8 @@ export interface Player {
    *  they've a grooming kit (systems/tack.ts; saved with the character). */
   tackRoom?: import('../../shared/tack').Fitted[];
   groomKit?: boolean;
+  /** What they've done to the sidewalk robots (systems/roverTrouble.ts; saved with the character). */
+  robots?: import('../../shared/packs/characters').RobotRecord;
   /** What they carry, guns and all: equip slots and grids (game/items/gear.ts, docs/INVENTORY.md).
    *  Their ped's weapons are made from its gun slots (game/items/gearGuns.ts). */
   gear: import('./items/gear').Gear;

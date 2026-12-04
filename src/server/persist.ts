@@ -13,13 +13,16 @@ import { type SavedGear, type SavedPlaced, UNIVERSE } from '../shared/packs';
  *  v6: campus sites, the Swiftbox fulfilment centre's run of blocks; v7: the census as families
  *  with ages, professions and means; v10: every lot along a street, world/frontage.ts; v11: the
  *  fishing harbour's district and its premises; v12: back alleys through the deep blocks,
- *  world/alleys.ts; v13: town squares, world/squares.ts); older saves are left unread (what players
- *  bought is settled into their profiles: server/reset.ts). */
-export const SAVE_VERSION = 13;
+ *  world/alleys.ts; v13: town squares, world/squares.ts; v14: the civic offices facing them, the bank
+ *  and a diner there too, world/placegen.ts); older saves are left unread (what players bought is
+ *  settled into their profiles: server/reset.ts). */
+export const SAVE_VERSION = 14;
 
 export interface SavedProfile { name?: string; cash: number; bank?: number; garage: number[]; owned: number[]; felonies?: Record<string, number>; crimes?: Record<string, number>; deaths: number; xp?: number; skills?: Record<string, number>; respect?: Record<string, number>; met?: string[]; gear?: SavedGear; cover?: import('../shared/packs/characters').CarCover;
   /** A horse owner's spare tack and grooming kit (server systems/tackStore.ts). */
   tack?: { id: string; colour: number }[]; groom?: boolean;
+  /** What they've done to the sidewalk robots (server systems/roverTrouble.ts). */
+  robots?: import('../shared/packs/characters').RobotRecord;
   /** Owed from a reset (server/reset.ts): paid into the bank when they next join, with `notes` told them. */
   refund?: number; notes?: string[] }
 
@@ -45,6 +48,10 @@ export interface RoomSave {
   placed?: import('./game/items/placements').SavedThing[];
   /** The zoos' books (game/zoo/zooBook.ts). */
   zoos?: import('./game/zoo/zooBook').SavedZoo[];
+  /** The districts' property markets and their recent days (game/sellestimate.ts). */
+  estimates?: import('./game/sellestimate').SavedEstimates;
+  /** Players' own listings, offers and money owed back (game/sellowDeals.ts). */
+  deals?: import('./game/sellowDeals').SavedDeals;
   /** Owned services' books (game/ownedServices.ts: a ranch). */
   owned?: import('./game/ownedServices').SavedOwned[];
   /** Players' crews (game/systems/crews.ts): [member's key, crew id, name]. */

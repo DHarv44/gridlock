@@ -44,14 +44,21 @@ export class Placements {
   }
 
   /** The rooms `pl` can put things down in (city.interiors indexes): their properties' rooms and
-   *  their bought homes' ground floors. */
+   *  the ground floors of the homes they've bought (not let out) or rent. */
   rooms(pl: Player): number[] {
-    const lots = new Set((this.housing?.owned(pl.ownerKey) ?? []).map((h) => h.lot));
+    const lots = new Set((this.housing?.homesOf(pl.ownerKey) ?? []).map((h) => h.lot));
     const out: number[] = [];
     this.w.city.interiors.forEach((i, k) => {
       if ((i.property && pl.owned.includes(i.place.id)) || (i.generic && lots.has(i.place.lot))) out.push(k);
     });
     return out;
+  }
+
+  /** How many things are put down on a lot (its rooms): what's been done to the place (Sellestimate). */
+  countOn(lot: number): number {
+    let n = 0;
+    for (const p of this.list) if (this.w.city.interiors[p.k]?.place.lot === lot) n++;
+    return n;
   }
 
   /** The player's ped, on foot and alive, and the room they're standing in. */
