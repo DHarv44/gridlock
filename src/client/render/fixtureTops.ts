@@ -4,10 +4,12 @@
 // keyboard and papers with a chair pulled up, plates on a dining table, a magazine on a coffee table,
 // a duvet and pillows on a bed. Looks only.
 import type { Rect } from '../../shared/math';
+import type { ShelfGoods } from '../../shared/packs/types';
 import type { Rng } from '../../shared/rng';
 import type { Interior, Prop } from '../../shared/world/interiors';
 import { WORLD } from '../../shared/world/worldSpec';
 import { type Add, frameOf, type Frame, sideToward, uNearest } from './fixtureFrame';
+import { gunCase } from './shelving';
 
 const SWEETS = ['#e8352b', '#f7c62f', '#1d5fc4', '#3cae4a', '#e2496f', '#f07c1f'];
 const DUVET = ['#3a5a7a', '#7a3a3a', '#4a6a4a', '#c9b58a', '#5a4a6a', '#d0d4d8', '#8a6a4a', '#2f3e52'];
@@ -18,7 +20,8 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 const KITCHEN = new Set<Interior['layout']>(['home', 'flats']);
 const OFFICE = new Set<Interior['layout']>(['office', 'tower', 'precinct', 'showroom']);
 
-export function dressTop(layout: Interior['layout'], room: Rect, p: Prop, props: Prop[], rng: Rng, add: Add, i?: Interior): void {
+export function dressTop(layout: Interior['layout'], room: Rect, p: Prop, props: Prop[], rng: Rng, add: Add, i?: Interior, goods?: ShelfGoods): void {
+  if (goods === 'guns' && p.kind === 'counter' && i) return gunCounter(room, p, rng, add, i);
   if (!WORLD.modern) return;
   switch (p.kind) {
     case 'counter': return counter(layout, room, p, rng, add, i);
@@ -34,6 +37,16 @@ function till(f: Frame, u: number, top: number, add: Add): void {
   add(f.at(u - 0.2, u + 0.2, f.D * 0.3, f.D * 0.3 + 0.34), top, 0.1, '#2b2d30');
   add(f.at(u - 0.16, u + 0.16, f.D * 0.3 + 0.3, f.D * 0.3 + 0.36), top + 0.1, 0.22, SCREEN);
   add(f.at(u + 0.26, u + 0.36, 0.06, 0.2), top, 0.05, '#3a3c40');
+}
+
+/** A gun shop's counter is its long display case: handguns under the glass, the till at the clerk's end. */
+function gunCounter(room: Rect, p: Prop, rng: Rng, add: Add, i: Interior): void {
+  const f = frameOf(p, room, sideToward(p, i.counter.x, i.counter.y));
+  const tu = clamp(uNearest(p, i.clerk.x, i.clerk.y), 0.5, f.L - 0.5);
+  if (tu - 0.45 > 0.3) gunCase(f, p.h, rng, add, 0, tu - 0.45);
+  if (f.L - tu - 0.45 > 0.3) gunCase(f, p.h, rng, add, tu + 0.45, f.L);
+  add(f.at(tu - 0.45, tu + 0.45, 0, f.D), p.h, 0.03, '#3a3c40');
+  if (WORLD.modern) till(f, tu, p.h + 0.03, add);
 }
 
 function counter(layout: Interior['layout'], room: Rect, p: Prop, rng: Rng, add: Add, i?: Interior): void {

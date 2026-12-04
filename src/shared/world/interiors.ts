@@ -12,10 +12,15 @@ import { CORR, floorsFor, type UpperFloor, upperFloors } from './floors';
 import { type Stairwell, stairPlan, stairwell } from './stairs';
 import { addRoofStair, hasRoofStair } from './roofStairs';
 import { barRoom } from './barLayout';
+import type { LayoutCtx } from './layoutCtx';
+import { shopRoom } from './shopLayout';
+import { WORLD } from './worldSpec';
 
 export type PropKind = 'counter' | 'shelf' | 'table' | 'booth' | 'bar' | 'rack' | 'desk' | 'stool' | 'dance' | 'bench' | 'bars'
   | 'lift' | 'stairs' | 'bed' | 'step' | 'stepDown' | 'rail' | 'nosing' | 'nosingDown' | 'piano' | 'slots'
-  | 'stage' | 'pole' | 'seat' | 'couch' | 'pool' | 'dartboard' | 'shuffleboard' | 'jukebox' | 'keno';
+  | 'stage' | 'pole' | 'seat' | 'couch' | 'pool' | 'dartboard' | 'shuffleboard' | 'jukebox' | 'keno'
+  /** A drinks fridge; a kitchen's cooking line and steel prep tables; a DJ's booth; a bay curtain. */
+  | 'fridge' | 'stove' | 'prep' | 'dj' | 'curtain';
 /** Not solid: drawn on the floor only. */
 export const FLAT_PROPS = new Set<PropKind>(['dance', 'stairs', 'step', 'stepDown', 'nosing', 'nosingDown']);
 /** Not solid, but drawn standing up from the floor: walked onto (a stage) or sat on (a seat). */
@@ -24,7 +29,9 @@ export const STOOD_ON = new Set<PropKind>(['stage', 'seat']);
 export const solidProp = (kind: PropKind): boolean => !FLAT_PROPS.has(kind) && !STOOD_ON.has(kind);
 export interface Box { rect: Rect; h: number }
 /** `color`: a plan's own for this piece. */
-export interface Prop extends Box { kind: PropKind; color?: string }
+/** `back`: which way a long seat's back faces (a unit vector), where the room's walls don't say
+ *  (a diner's booths face each other across their table). */
+export interface Prop extends Box { kind: PropKind; color?: string; back?: { x: number; y: number } }
 export interface Spot { x: number; y: number; angle: number }
 
 export interface Interior {
@@ -219,17 +226,19 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
       desk = at(ia1 - 1.5, iD - 1.4, F.inward);
     }
   }
+  // Generated layouts in their own files (world/shopLayout.ts...), in the room's local frame.
+  const unitOf = (da: number, dd: number) => { const p = F.point(0, 0), q = F.point(da, dd); return { x: Math.sign(q.x - p.x), y: Math.sign(q.y - p.y) }; };
+  const SIDE = { a0: unitOf(-1, 0), a1: unitOf(1, 0), d0: unitOf(0, -1), d1: unitOf(0, 1) };
+  const ctx: LayoutCtx = {
+    ia0, ia1, iD, T, Dr, back, property, inward: F.inward, doorA, gap: GAP, at,
+    toward: (da, dd) => { const u = unitOf(da, dd); return Math.atan2(u.y, u.x); },
+    wall: (s0, s1, e0, e1, wh = WALL_H) => wall(s0, s1, e0, e1, wh),
+    prop: (kind, s0, s1, e0, e1, ph, more) => { if (s1 - s0 > 0.05 && e1 - e0 > 0.05) props.push({ kind, rect: F.rect(s0, s1, e0, e1), h: ph, ...(more?.color ? { color: more.color } : {}), ...(more?.back ? { back: SIDE[more.back] } : {}) }); },
+  };
   let counter: Spot, clerk: Spot;
   if (layout === 'shop' || layout === 'kiosk') {
-    // Counter across the right of the room, aisle on the left to the back room; shelves on the left wall.
-    const cd = Math.min(back - 2.4, Math.max(3.2, (back) * 0.55));
-    const c0 = ia0 + (ia1 - ia0) * 0.42, c1 = ia1;
-    prop('counter', c0, c1, cd, cd + 0.8, 1.05);
-    const cm = (c0 + c1) / 2;
-    counter = at(cm, cd - 0.9, F.inward);
-    clerk = at(cm, cd + 1.4, front);
-    for (let d = 1.6; d + 1.8 <= cd - 0.6; d += 2.4) prop('shelf', ia0, ia0 + 0.7, d, d + 1.8, 1.8);
-    if (ia1 - ia0 >= 9) for (let d = 1.8; d + 1.6 <= cd - 1.2; d += 2.6) prop('shelf', ia0 + 2.4, ia0 + 3.2, d, d + 1.6, 1.5);
+    const goods = (property ? PROPERTIES : SERVICES)[place.spec]?.shelves;
+    ({ counter, clerk } = shopRoom(ctx, goods === 'guns' ? 'guns' : !goods || goods === 'groceries' || goods === 'snacks' ? 'food' : 'goods', WORLD.modern));
   } else if (layout === 'diner') {
     // Booths along the front wall either side of the door, a long counter with stools mid-room.
     for (let a = ia0 + 0.2; a + 1.7 <= ia1 - 0.2; a += 2.4) {
@@ -276,7 +285,7 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
     }
     prop('desk', ia0 + 0.6, ia0 + 2.6, 1.4, 2.2, 0.8);
     counter = at(ia0 + 1.6, 3.0, front + Math.PI);
-    clerk = at(ia0 + 1.6, 0.9 + T, F.inward);
+    clerk = at(ia0 + 1.6, T + 0.55, F.inward);
   }
   return { place, property, building, layout, room: F.rect(ia0, ia1, T, iD), wallH: WALL_H, walls, props, counter, clerk, clerkArch: RULES.clerk, guards: [], floors: [], ...(desk ? { desk } : {}) };
 }

@@ -102,6 +102,11 @@ function reachable(i: (typeof city.interiors)[number], to: { x: number; y: numbe
 }
 check(showrooms.length === dealers.length && showrooms.every((i) => i.props.some((p) => p.kind === 'desk') && reachable(i, i.counter)),
   `every dealership is a walk-in showroom, its sales desk reached from the door (${showrooms.length}/${dealers.length})`);
+// Every place's counter and clerk's spot can be walked to round the furniture (the clerk comes in by
+// the street door too), and nothing solid stands on either.
+const places = city.interiors.filter((i) => !i.generic && !i.vault);
+const stuck = places.filter((i) => !reachable(i, i.counter) || !reachable(i, i.clerk) || !!statics.resolveCircle({ x: i.clerk.x, y: i.clerk.y }, 0.3));
+check(stuck.length === 0, `counter and clerk's spot reached from the door in every place (${places.length - stuck.length}/${places.length}${stuck.length ? `; not: ${[...new Set(stuck.map((i) => i.layout))].join(', ')}` : ''})`);
 const desks = city.interiors.filter((i) => i.desk);
 check(desks.length > 0 && desks.every((i) => reachable(i, i.desk!)), `owners reach the desk in the back room from the door (${desks.length})`);
 const bank = city.interiors.find((i) => i.vault);

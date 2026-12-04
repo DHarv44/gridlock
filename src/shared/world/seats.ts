@@ -18,6 +18,7 @@ const long = (r: Rect) => r.x1 - r.x0 >= r.y1 - r.y0;
 
 /** The way out of the room a long seat's back faces (a unit vector on x or y): toward the wall it's nearest. */
 export function backOf(p: Prop, room: Rect): { x: number; y: number } {
+  if (p.back) return p.back;
   const r = p.rect;
   return long(r)
     ? (r.y0 - room.y0 <= room.y1 - r.y1 ? { x: 0, y: -1 } : { x: 0, y: 1 })
