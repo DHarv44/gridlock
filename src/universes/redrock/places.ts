@@ -6,7 +6,7 @@ import type { PropertySpec, ServiceSpec } from '../../shared/packs/types';
 const GUNS = ['knife', 'hatchet', 'derringer', 'revolver', 'shotgun', 'lever_rifle', 'long_rifle', 'dynamite', 'lamp_oil'];
 
 export const SERVICES: ServiceSpec[] = [
-  { id: 'gunsmith', counterHours: 'day', name: 'Gunsmith', verb: 'gunshop', zones: ['town'], count: 3, sign: '#5a3a20', signText: 'GUNSMITH', stock: GUNS, interior: 'shop',
+  { id: 'gunsmith', counterHours: 'day', name: 'Gunsmith', verb: 'gunshop', zones: ['town'], count: 3, sign: '#5a3a20', signText: 'GUNSMITH', stock: GUNS, interior: 'shop', shelves: 'guns',
     robbery: { till: 60, fightBack: 0.5 } },
   { id: 'livery', name: 'Livery Stable', verb: 'dealer', zones: ['town', 'homesteads'], count: 3, sign: '#7a5a3a', signText: 'LIVERY',
     stock: ['mule', 'indian_pony', 'draft_horse', 'quarter_horse', 'mustang', 'morgan', 'arabian', 'thoroughbred', 'buckboard', 'covered_wagon'] },

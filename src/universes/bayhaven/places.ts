@@ -5,8 +5,8 @@ const ALL_GUNS = ['knife', 'bat', 'machete', 'pistol', 'revolver', 'smg', 'tac_s
 
 export const SERVICES: ServiceSpec[] = [
   { id: 'ammu', counterHours: 'extended', name: 'Lock & Load Guns', verb: 'gunshop', zones: ['commercial', 'midtown', 'barrio', 'projects'], count: 4, sign: '#c62a22', signText: 'GUNS',
-    stock: ALL_GUNS, guards: [{ archetype: 'guard', count: 1 }], interior: 'shop', robbery: { till: 1800, fightBack: 0.6 } },
-  { id: 'surplus', counterHours: 'day', name: 'Army Surplus', verb: 'gunshop', zones: ['industrial'], count: 1, sign: '#5d7a3a', signText: 'SURPLUS', stock: ALL_GUNS, interior: 'shop',
+    stock: ALL_GUNS, guards: [{ archetype: 'guard', count: 1 }], interior: 'shop', shelves: 'guns', robbery: { till: 1800, fightBack: 0.6 } },
+  { id: 'surplus', counterHours: 'day', name: 'Army Surplus', verb: 'gunshop', zones: ['industrial'], count: 1, sign: '#5d7a3a', signText: 'SURPLUS', stock: ALL_GUNS, interior: 'shop', shelves: 'guns',
     robbery: { till: 1400, fightBack: 0.6 } },
   { id: 'dealer', name: 'Prestige Motors', verb: 'dealer', zones: ['commercial', 'midtown', 'downtown'], count: 2, sign: '#2f6fb3', signText: 'MOTORS', interior: 'showroom', clerk: 'salesman',
     stock: ['compact', 'hatchback', 'sedan', 'wagon', 'coupe', 'muscle', 'lowrider', 'pickup', 'suv', 'van', 'minivan', 'sports', 'supercar', 'limo', 'streetbike', 'dirtbike', 'boxtruck', 'semi', 'bus', 'heli_civil'] },
@@ -35,7 +35,7 @@ export const SERVICES: ServiceSpec[] = [
     robbery: { till: 500, fightBack: 0.1 } },
   // Pawn shops: they'll buy what you find on the street (or take off people) over the counter.
   { id: 'pawn', outing: 'errand', counterHours: 'extended', name: 'Second Chance Pawn', verb: 'pawnshop', zones: ['barrio', 'projects', 'commercial', 'midtown'], count: 4, sign: '#d4a64a', signText: 'PAWN',
-    interior: 'shop', robbery: { till: 900, fightBack: 0.4 } },
+    interior: 'shop', shelves: 'secondhand', robbery: { till: 900, fightBack: 0.4 } },
   // Auto repair: engine, radiator, brakes, steering, tyres (the bodywork's Paint & Body's).
   { id: 'mechanic', name: 'Hank\'s Auto Repair', verb: 'mechanic', zones: ['industrial', 'commercial', 'residential', 'barrio', 'suburbs', 'midtown'], count: 6, sign: '#3d7fb8', signText: 'AUTO REPAIR', late: true },
   // Bayhaven Zoo: fenced off one end of a city park, a pen an exhibit along its promenade

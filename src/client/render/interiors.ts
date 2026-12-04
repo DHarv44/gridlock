@@ -6,6 +6,7 @@ import type { City } from '../../shared/world/cityTypes';
 import type { Interior, PropKind } from '../../shared/world/interiors';
 import { furnitureParts, shaded } from './furniture';
 import { dressRoom } from './interiorDressing';
+import { stockRoom } from './fixtureStock';
 import { CAP_SHADE, floorSlab, lightPools } from './interiorKit';
 import { FLOOR_H, groundOf } from '../../shared/world/levels';
 import { INTERIOR_PLANS } from '../../shared/packs';
@@ -123,6 +124,7 @@ export class Interiors {
       const c = p.kind === 'table' && this.felt.has(p) ? FELT : p.color ?? PROP[p.kind];
       for (const q of furnitureParts(p, i.room)) add(q.r, q.y, q.h, shaded(c, q.shade));
     }
+    stockRoom(i.layout, i.room, i.props.filter((p) => !this.furnished.has(p) && !this.felt.has(p)), add, i);
     box.build(group);
     markBuilding(group, i.place.lot);
     return group;
@@ -173,14 +175,10 @@ export class Interiors {
     if (!i || !fl) return;
     const group = new THREE.Group();
     const base = f * FLOOR_H;
+    const box = new Batch(this.unit, lambert());
     const add = (r: { x0: number; y0: number; x1: number; y1: number }, y: number, h: number, color: string) => {
-      const m = new THREE.Mesh(this.unit, new THREE.MeshLambertMaterial({ color }));
       const g0 = groundOf(r.x0, r.y0), g1 = groundOf(r.x1, r.y1);
-      m.position.set((g0.x + g1.x) / 2, base + y, (g0.y + g1.y) / 2);
-      m.scale.set(g1.x - g0.x, h, g1.y - g0.y);
-      m.castShadow = h > 0.3;
-      m.receiveShadow = true;
-      group.add(m);
+      box.add((g0.x + g1.x) / 2, base + y, (g0.y + g1.y) / 2, g1.x - g0.x, h, g1.y - g0.y, color);
     };
     // The floor slab (a little thicker than the room so it reads as a floor), then walls and furniture.
     const g0 = groundOf(fl.rect.x0, fl.rect.y0), g1 = groundOf(fl.rect.x1, fl.rect.y1);
@@ -188,6 +186,8 @@ export class Interiors {
     const cap = shaded(wallOf(i), CAP_SHADE);
     for (const w of fl.walls) { add(w.rect, 0, w.h, wallOf(i)); add(w.rect, w.h, 0.04, cap); }
     for (const p of fl.props) for (const q of furnitureParts(p, fl.rect)) add(q.r, q.y, Math.max(0.05, q.h), shaded(PROP[p.kind], q.shade));
+    stockRoom(i.layout === 'apartments' ? 'flats' : 'office', fl.rect, fl.props, add);
+    box.build(group);
     this.scene.add(group);
     markBuilding(group, i.place.lot);
     this.floor = { key, group };

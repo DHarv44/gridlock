@@ -7,6 +7,8 @@ import type { Rect } from '../../shared/math';
 import { Rng } from '../../shared/rng';
 import type { Interior } from '../../shared/world/interiors';
 import { WORLD } from '../../shared/world/worldSpec';
+import type { ShelfGoods } from '../../shared/packs/types';
+import { goodsOf } from './fixtureStock';
 
 /** A box of a piece: in from the piece's footprint by `inset` (negative overhangs), from `y` up `h`. */
 type Part = [inset: number, y: number, h: number, color: string];
@@ -54,13 +56,29 @@ const MODERN: Partial<Record<Interior['layout'], Kit>> = {
 };
 const OLD: Kit = { along: [BARREL, CRATE, BARREL] };
 
+// Pieces that say what a shop sells, by what its shelves hold (the place's pack `shelves`).
+const AMMO = p(0.9, 0.55, [0, 0, 0.42, '#4a5a34'], [0.05, 0.42, 0.02, '#c9a227'], [0.3, 0.44, 0.02, '#2a2a2a']);
+const TARGET = p(0.6, 0.12, [0, 0, 1.75, '#e8e2d0'], [0.2, 1.75, 0.02, '#c0281e']);
+const VEST = p(0.55, 0.4, [0.12, 0, 1.1, '#3a3c40'], [0, 1.1, 0.42, '#5a6a3a']);
+const FRIDGE = p(1.0, 0.72, [0, 0, 2.0, '#2a2d31'], [0.05, 2.0, 0.02, '#9fd8f0']);
+const PRODUCE = p(1.1, 0.7, [0, 0, 0.72, '#8a6a40'], [0.06, 0.72, 0.1, '#d8402f'], [0.55, 0.72, 0.1, '#e8a020']);
+const LOTTO = p(0.6, 0.4, [0, 0, 1.4, '#1d5fc4'], [0.04, 1.4, 0.03, '#f7c62f']);
+const SAFE = p(0.9, 0.8, [0, 0, 1.3, '#2a2d31'], [0.06, 1.3, 0.02, '#4a4e54']);
+const GUITAR = p(0.42, 0.36, [0.12, 0, 0.95, '#a8642a'], [0.16, 0.95, 0.12, '#2a1c14']);
+const BY_GOODS: Partial<Record<ShelfGoods, Kit>> = {
+  secondhand: { signature: [SAFE], along: [GUITAR, TV, GUITAR, PLANT] },
+  guns: { signature: [TARGET, AMMO, AMMO, TARGET], along: [AMMO, VEST, RACK] },
+  groceries: { signature: [FRIDGE, FRIDGE, FRIDGE], along: [PRODUCE, LOTTO, PLANT] },
+};
+
 type Add = (r: Rect, y: number, h: number, color: string) => void;
 const overlaps = (a: Rect, b: Rect) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
 const grow = (r: Rect, m: number): Rect => ({ x0: r.x0 - m, y0: r.y0 - m, x1: r.x1 + m, y1: r.y1 + m });
 const around = (x: number, y: number, m: number): Rect => ({ x0: x - m, y0: y - m, x1: x + m, y1: y + m });
 
 export function dressRoom(i: Interior, add: Add): void {
-  const kit = WORLD.modern ? MODERN[i.layout] : OLD;
+  const goods = goodsOf(i.layout, i);
+  const kit = WORLD.modern ? (goods && BY_GOODS[goods]) || MODERN[i.layout] : OLD;
   if (!kit) return;
   const room = i.room, rng = new Rng(i.building * 7919 + 31);
   const cx = (room.x0 + room.x1) / 2, cy = (room.y0 + room.y1) / 2;
