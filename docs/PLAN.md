@@ -291,6 +291,27 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 
 ## O. Roadmap (asked 2026-12-02; to pick up next, in this order)
 
+- **NEXT FREE SESSION: walk up and talk to anyone** (asked 2026-12-04; replaces click-to-inspect,
+  which only works top-down with a mouse). The user's design: walk up to a person and press the
+  action button to see who they are and talk to them. Everyone can be talked to.
+  - **Meeting.** Close to a person and facing them, the action button (E, the pad's interact,
+    a tap on the person) opens the conversation: their name and title, how they feel about you,
+    and their state (on shift, off work, out of work, homeless, wanted), shown as in-world
+    speech bubbles and a small clean card, not a web panel. Other interactables (doors, counters,
+    cars) keep priority when you're facing those.
+  - **Talking.** Short exchanges built from their real census life: a greeting that follows
+    their feelings, small talk about their job, family and what happened to them lately, and
+    questions (what's around here, who lives here, any work going, rumours). The pack supplies
+    the lines; the engine picks by context.
+  - **The log.** Everyone you've talked to goes into a log you can read (on the phone, or the
+    pause menu): who, where and when, what you learned, and how they feel about you now. Logged
+    people are not contacts.
+  - **Becoming a contact.** Some conversations add the person to your phone contacts, which you
+    can then call or text: offering them a job at a business you own (they're hired from the
+    census), selling them drugs (a regular customer, tied to the weed side hustle), and any
+    similar deal. The pack lists the kinds of deal; the engine handles the offer and the contact.
+  - **Multiplayer.** Your log and contacts are yours; other players can't be "talked to" this way.
+  - **Retire** the click inspection panel for players (keep it as a dev tool).
 - **NEXT FREE SESSION: a compass bar** (asked 2026-12-04). The user asked for a AAA-style tick-bar
   compass along the top of the screen in first and third person (not top-down), to show which
   way you're heading.
