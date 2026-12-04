@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 211, date: '2026-12-04', title: 'Real traffic lights', items: [
+    'Traffic lights hang from a steel mast arm over the road, one signal head over each lane, with another on the side of the post.',
+    'Each head faces the traffic coming up to it, with a black backplate and a yellow reflective border, hooded lenses and the unlit lenses dimly tinted, so you can read them from behind the wheel, in first person or in the chase view.',
+    'From above, the lit lamp\'s hood shows red, amber or green, and the glow sits at the lit lens.',
+  ] },
   { id: 210, date: '2026-12-04', title: 'Awning names face the road', items: [
     'The name on top of a shop\'s awning now reads from the road on every side of the street, with its letters standing up toward the building.',
     'From straight above you only see the name on top. The lettering along the front and ends shows when you\'re down in the street.',

@@ -14,11 +14,10 @@ type View = { x0: number; y0: number; x1: number; y1: number };
 
 export function signalGlows(props: StreetProps, store: EntityStore, glow: ParticleLayer, night: number, vr: View): void {
   const t = store.serverNow() / 1000;
-  for (const s of props.updateSignals(t)) {
-    if (s.x < vr.x0 || s.x > vr.x1 || s.y < vr.y0 || s.y > vr.y1) continue;
-    const st = props.stateOf(s, t);
-    const [r, g, b] = st === 2 ? [0.2, 1, 0.4] : st === 1 ? [1, 0.7, 0.1] : [1, 0.15, 0.1];
-    glow.put(s.x, s.y, 5.9, 1.5 + night * 1.5, 1, 0, r, g, b, 0.45 + night * 0.4);
+  // A soft glow just ahead of each lit lens (render/signalHeads.ts), stronger at night.
+  for (const s of props.updateSignals(t, vr)) {
+    const [r, g, b] = s.state === 2 ? [0.2, 1, 0.55] : s.state === 1 ? [1, 0.65, 0.1] : [1, 0.15, 0.1];
+    glow.put(s.x, s.y, s.z, 0.9 + night * 1.3, 1, 0, r, g, b, 0.4 + night * 0.45);
   }
 }
 

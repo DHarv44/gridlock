@@ -13,13 +13,17 @@ export const STREET_PROPS: StreetPropSpec[] = [
     ],
   },
   {
-    // The lights themselves (their colours, the glow) are drawn live over the head: render/streetProps.ts.
+    // A mast arm over the approach; the heads on it and on the post's side are drawn live
+    // (render/signalHeads.ts): 12-inch lenses, black backplates with a yellow reflective border.
     id: 'signal', name: 'Traffic light', radius: 0.2, knockSpeed: 6, carDamage: 25, slow: 0.8, along: 'signal', fx: 'spark',
     parts: [
-      { shape: 'cyl', w: 0.24, h: 6, color: '#24272b' },
-      { shape: 'box', w: 0.16, h: 0.16, y: 5.6, span: 'arm', color: '#24272b' },
-      { shape: 'box', w: 0.55, h: 1.1, d: 0.55, y: 4.6, span: 'end', color: '#1a1c1f' },
+      { shape: 'cyl', w: 0.26, h: 6.7, color: '#3b3f44' },
+      { shape: 'box', w: 0.17, h: 0.17, y: 6.25, span: 'arm', color: '#3b3f44' },
     ],
+    head: {
+      housing: '#1d1f22', backplate: '#121315', border: '#e3b81c', lens: 0.3, poleY: 3.25,
+      lit: ['#ff2d1c', '#ffa412', '#1cffa6'], dark: ['#3a1512', '#3b2a10', '#0f2e26'],
+    },
   },
   {
     id: 'hydrant', name: 'Fire hydrant', radius: 0.18, knockSpeed: 4, carDamage: 10, slow: 0.9, along: 'kerb', perBlock: [1, 2], fx: 'jet', model: 'hydrant',

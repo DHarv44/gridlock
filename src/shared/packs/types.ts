@@ -205,6 +205,16 @@ export interface StreetPropSpec {
   /** A model built in Blender (art/street.py) drawn in place of `parts` once it's loaded: +x out
    *  toward the road. `parts` still say where a lamp's head is and stand in until then. */
   model?: string;
+  /** A traffic light's heads (along 'signal'), drawn live by the client: one over each approaching
+   *  lane hung under the `span: 'arm'` part, and one on a bracket on the side of the post. */
+  head?: SignalHeadSpec;
+}
+
+/** What a traffic light's heads look like: housing, backplate and its reflective border colours,
+ *  the lens size (m), each lens lit and dark (red, amber, green), the side head's height (m). */
+export interface SignalHeadSpec {
+  housing: string; backplate: string; border: string; lens: number;
+  lit: [string, string, string]; dark: [string, string, string]; poleY: number;
 }
 
 export interface WeaponSpec {

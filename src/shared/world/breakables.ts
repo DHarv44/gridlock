@@ -9,7 +9,7 @@ import { WORLD } from './worldSpec';
 import { hasStopSign } from './traffic';
 import { Rng } from '../rng';
 import type { Body } from '../sim/physics';
-import { type City, LANE_W, type RoadNode } from './cityTypes';
+import { type City, LANE_W, PARK_W, type RoadNode } from './cityTypes';
 import { obbVsCircle } from './collision';
 
 /** One piece of street furniture: its kind (STREET_PROPS index), spot, and the way over the road
@@ -17,9 +17,10 @@ import { obbVsCircle } from './collision';
  *  `signal`: its place in signalPosts() order (the live lights drawn over its head). */
 export interface StreetProp { kind: number; x: number; y: number; ox: number; oy: number; reach?: number; signal?: number }
 
-/** Every traffic light at a lit junction: one per approach, in a fixed order (the renderer draws
- *  each one's live lamp face at `head`). */
-export function signalPosts(city: City): { x: number; y: number; rx: number; ry: number; reach: number; head: { x: number; y: number }; node: RoadNode; axis: 'h' | 'v' }[] {
+/** Every traffic light at a lit junction: one per approach, in a fixed order. `lanes`: how far out
+ *  along the arm each approaching lane's middle is (m), the renderer hanging a head over each;
+ *  `head` is the one furthest out. */
+export function signalPosts(city: City): { x: number; y: number; rx: number; ry: number; reach: number; lanes: number[]; head: { x: number; y: number }; node: RoadNode; axis: 'h' | 'v' }[] {
   const out: ReturnType<typeof signalPosts> = [];
   for (const n of city.nodes) {
     if (!n.lights) continue;
@@ -34,8 +35,12 @@ export function signalPosts(city: City): { x: number; y: number; rx: number; ry:
       // not behind their stop line. One post to a corner still.
       const across = (s.axis === 'h' ? n.wv : n.wh) / 2 + 0.8;
       const x = n.x + hx * across + rx * (s.width / 2 + 0.5), y = n.y + hy * across + ry * (s.width / 2 + 0.5);
-      const reach = s.lanes * LANE_W;
-      out.push({ x, y, rx, ry, reach, head: { x: x - rx * (reach - 0.3), y: y - ry * (reach - 0.3) }, node: n, axis: s.axis });
+      // The lanes hug the road's middle (a median between them on an arterial), a parking lane
+      // between them and the kerb: the arm reaches just past the innermost lane's head.
+      const mid = Math.max(0, s.width / 2 - s.lanes * LANE_W - (s.parking ? PARK_W : 0));
+      const lanes = Array.from({ length: s.lanes }, (_, j) => s.width / 2 + 0.5 - mid - (j + 0.5) * LANE_W);
+      const far = lanes[0] ?? 0, reach = far + 0.45;
+      out.push({ x, y, rx, ry, reach, lanes, head: { x: x - rx * far, y: y - ry * far }, node: n, axis: s.axis });
     }
   }
   return out;

@@ -1,73 +1,41 @@
-// Street furniture that stays put: the live traffic-light faces, benches, bus shelters, the plaza
-// fountain. Lamp posts, traffic-light posts, hydrants, bins and boxes can be knocked over:
-// render/breakables.ts.
-import * as THREE from 'three';
+// Street furniture that stays put: the live traffic-light heads (render/signalHeads.ts), benches,
+// bus shelters, the plaza fountain. Lamp posts, traffic-light posts, hydrants, bins and boxes can be
+// knocked over: render/breakables.ts.
+import type * as THREE from 'three';
 import type { Rng } from '../../shared/rng';
 import { rectContains } from '../../shared/math';
-import { signalPosts } from '../../shared/world/breakables';
-import type { City, RoadNode } from '../../shared/world/cityTypes';
-import { lightState } from '../../shared/world/traffic';
+import type { City } from '../../shared/world/cityTypes';
 import { ZONES } from '../../shared/packs';
 import { groundAt } from '../../shared/world/terrain';
 import { WORLD } from '../../shared/world/worldSpec';
 import { Batch, lambert, UNIT } from './instancing';
-
-interface Signal { node: RoadNode; axis: 'h' | 'v'; x: number; y: number; down?: boolean }
+import { type SignalGlow, SignalHeads, type View } from './signalHeads';
 
 /** Newspaper and free-paper boxes: their makers' colours. */
 const PAPER_BOXES = ['#b8261d', '#1f4f8f', '#d9a32a', '#2f6a3a', '#e8e4da', '#3a3a3e'];
 
-const SIG_COLORS =[new THREE.Color('#ff2a1f'), new THREE.Color('#ffb21f'), new THREE.Color('#2bff6a')];
-
 export class StreetProps {
-  readonly signals: Signal[] = [];
-  private signalMesh: THREE.InstancedMesh | null = null;
+  /** The traffic lights' heads (render/signalHeads.ts; the posts and arms: render/breakables.ts). */
+  private heads: SignalHeads | null = null;
 
   constructor(scene: THREE.Scene, private city: City, rng: Rng) {
     if (!WORLD.modern) return; // an older era: no modern street furniture
     const box = new Batch(UNIT.box(), lambert());
-    this.trafficSignals(scene);
+    this.heads = new SignalHeads(scene, city);
     this.sidewalkClutter(box, rng);
     this.parkFurniture(box, rng);
     box.build(scene);
   }
 
-  /** The live lamp faces over each traffic light's head (the posts themselves can be knocked over:
-   *  render/breakables.ts; a knocked one's face goes dark and out of sight, setSignalDown). */
-  private trafficSignals(scene: THREE.Scene): void {
-    for (const s of signalPosts(this.city)) this.signals.push({ node: s.node, axis: s.axis, x: s.head.x, y: s.head.y });
-    if (!this.signals.length) return;
-    // Lamp face, big enough to read from the overhead camera.
-    const geo = new THREE.BoxGeometry(0.7, 0.1, 0.7);
-    this.signalMesh = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial(), this.signals.length);
-    const m = new THREE.Matrix4();
-    this.signals.forEach((s, i) => {
-      this.signalMesh!.setMatrixAt(i, m.makeTranslation(s.x, 5.72, s.y));
-      this.signalMesh!.setColorAt(i, SIG_COLORS[0]);
-    });
-    scene.add(this.signalMesh);
+  /** Lights the traffic lights' lenses for the current server time; returns the lit ones on screen,
+   *  for glows. */
+  updateSignals(serverSeconds: number, view: View): SignalGlow[] {
+    return this.heads?.update(serverSeconds, view) ?? [];
   }
 
-  /** Recolours signal lamps for the current server time; returns lit lamps for glows. */
-  updateSignals(serverSeconds: number): Signal[] {
-    const mesh = this.signalMesh;
-    if (!mesh) return [];
-    this.signals.forEach((s, i) => mesh.setColorAt(i, SIG_COLORS[lightState(s.node, s.axis, serverSeconds)]));
-    mesh.instanceColor!.needsUpdate = true;
-    return this.signals.filter((s) => !s.down);
-  }
-
-  /** A traffic light knocked over (or stood up again): its lamp face goes with it. */
+  /** A traffic light knocked over (or stood up again): its heads go with it. */
   setSignalDown(k: number, down: boolean): void {
-    const s = this.signals[k], mesh = this.signalMesh;
-    if (!s || !mesh || !!s.down === down) return;
-    s.down = down;
-    mesh.setMatrixAt(k, new THREE.Matrix4().makeTranslation(s.x, 5.72, s.y).scale(new THREE.Vector3(down ? 0 : 1, down ? 0 : 1, down ? 0 : 1)));
-    mesh.instanceMatrix.needsUpdate = true;
-  }
-
-  stateOf(s: Signal, t: number): number {
-    return lightState(s.node, s.axis, t);
+    this.heads?.setDown(k, down);
   }
 
   private sidewalkClutter(box: Batch, rng: Rng): void {
