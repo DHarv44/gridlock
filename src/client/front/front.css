@@ -125,9 +125,11 @@ body.fr-title .fr-news:not([hidden]) { display: flex; }
 .fr-row.on { background: linear-gradient(90deg, rgba(255,204,51,0.16), rgba(255,204,51,0.04) 70%, transparent); padding-left: 28px; }
 .fr-row.on::before { transform: scaleY(1); }
 .fr-label { flex: 1; min-width: 0; }
+/* Nothing's cut short: a label too long for the column wraps onto a second line (scripts/front-labels.ts
+   checks every screen keeps to two). */
 .fr-label span { display: block; font-size: 30px; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; line-height: 1.1;
-  color: rgba(236,240,245,0.66); transition: color 0.18s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fr-label small { display: block; margin-top: 2px; font-size: 14px; color: var(--dim); letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  color: rgba(236,240,245,0.66); transition: color 0.18s; overflow-wrap: anywhere; text-wrap: balance; }
+.fr-label small { display: block; margin-top: 2px; font-size: 14px; line-height: 1.35; color: var(--dim); letter-spacing: 0.03em; overflow-wrap: anywhere; }
 .fr-row.on .fr-label span { color: #fff; }
 .fr-row.on .fr-label small { color: rgba(236,240,245,0.8); }
 .fr-row.off { cursor: default; }
@@ -138,6 +140,19 @@ body.fr-title .fr-news:not([hidden]) { display: flex; }
 .fr-step { background: none; border: none; padding: 0 8px; font-size: 30px; line-height: 1; color: rgba(236,240,245,0.3); cursor: pointer; font-family: var(--font); }
 .fr-row.on .fr-step { color: var(--accent); }
 .fr-step:hover { color: #fff !important; }
+
+/* Past the title screen the rows are a list, the way settings and lobbies list things: smaller
+   type, tighter rows, the value beside the label. */
+.fr-col.sub .fr-row { padding-top: 7px; padding-bottom: 7px; gap: 4px 12px; flex-wrap: wrap; }
+/* Too narrow for the label and its value side by side (a phone, two keys bound): the value goes under it. */
+.fr-col.sub .fr-label { flex: 1 1 150px; }
+.fr-col.sub .fr-label span { font-size: 21px; letter-spacing: 0.04em; line-height: 1.15; }
+.fr-col.sub .fr-label small { font-size: 13px; }
+.fr-col.sub .fr-value span { min-width: 96px; font-size: 16px; letter-spacing: 0.06em; }
+.fr-col.sub .fr-step { font-size: 24px; padding: 0 6px; }
+/* Back, at the foot of every screen past the first. */
+.fr-row.back { margin-top: 14px; }
+.fr-col.sub .fr-row.back .fr-label span { font-size: 16px; letter-spacing: 0.18em; }
 
 .fr-box { width: 150px; flex: none; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.16); border-radius: 2px; color: #fff;
   padding: 8px 10px; font: 600 24px var(--font); letter-spacing: 0.42em; text-align: center; text-transform: uppercase; outline: none; }
@@ -204,6 +219,8 @@ body.fr-building .fr-card h3 { font-size: 20px; }
   .fr-brand small { margin-top: 8px; font-size: 11px; }
   .fr-col { left: 4px; right: 12px; width: auto; top: 120px; bottom: 100px; }
   .fr-label span { font-size: 24px; }
+  .fr-col.sub .fr-label span { font-size: 18px; }
+  .fr-col.sub .fr-label { flex-basis: 200px; }
   .fr-detail { display: none; }
   .fr-who { right: 12px; bottom: 12px; width: auto; max-width: calc(100% - 24px); padding: 10px 16px 11px 14px; }
   .fr-who b { font-size: 19px; }

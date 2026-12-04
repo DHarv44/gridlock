@@ -1,0 +1,126 @@
+// No cut-off text on the front screens (docs/PLAN.md "Front-menu once-over"). Opens the front end in
+// this machine's own Chrome (or Edge), headless, at a desktop, a small laptop and a phone size,
+// makes a character with the longest name allowed, and walks every screen the menus reach (not
+// into a game, nothing deleted). On each screen, and through every value an option row can take,
+// it lists any row label, value, heading or card title that doesn't fit (ellipsized or clipped).
+// `npx tsx scripts/front-labels.ts [url]`, default http://localhost:5244/?mute (a running server:
+// `npm run play`, or a worktree's own on its port).
+import { spawn } from 'node:child_process';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const url = process.argv[2] ?? 'http://localhost:5244/?mute';
+const SIZES = [
+  { name: 'desktop', width: 1280, height: 800, mobile: false },
+  { name: 'laptop', width: 1024, height: 700, mobile: false },
+  { name: 'phone', width: 390, height: 844, mobile: true },
+];
+const BROWSERS = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'];
+const exe = process.env.CHROME ?? BROWSERS.find((b) => existsSync(b));
+if (!exe) { console.log('no Chrome or Edge found (set CHROME=path)'); process.exit(1); }
+
+const PORT = 9334;
+const profile = mkdtempSync(join(tmpdir(), 'gridlock-labels-'));
+const chrome = spawn(exe, [`--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, '--headless=new',
+  '--no-first-run', '--no-default-browser-check', '--mute-audio', 'about:blank'], { stdio: 'ignore' });
+process.on('exit', () => { chrome.kill(); setTimeout(() => rmSync(profile, { recursive: true, force: true }), 500); });
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+let page = '';
+for (let i = 0; i < 50 && !page; i++) {
+  await sleep(200);
+  try { page = ((await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json()) as { type: string; webSocketDebuggerUrl: string }[]).find((t) => t.type === 'page')?.webSocketDebuggerUrl ?? ''; } catch { /* starting */ }
+}
+if (!page) { console.log('the browser did not start'); process.exit(1); }
+const ws = new WebSocket(page);
+await new Promise((r) => ws.addEventListener('open', r, { once: true }));
+let seq = 0;
+const waiting = new Map<number, (v: any) => void>();
+const events: ((m: { method: string }) => void)[] = [];
+ws.addEventListener('message', (e) => {
+  const m = JSON.parse(String(e.data));
+  if (m.id && waiting.has(m.id)) { waiting.get(m.id)!(m.result ?? m.error); waiting.delete(m.id); } else for (const f of events) f(m);
+});
+const send = (method: string, params: object = {}) => new Promise<any>((r) => { const id = ++seq; waiting.set(id, r); ws.send(JSON.stringify({ id, method, params })); });
+const evaluate = async (expr: string) => {
+  const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
+  if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
+  return r.result?.value;
+};
+await send('Page.enable');
+
+// Runs in the page: the walk. `__front` is the front end's dev hook (client/lobby.ts).
+const WALK = `(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const { menu } = window.__front;
+  for (let i = 0; i < 100 && !menu.screen; i++) await wait(50);
+  // A character with a name as long as names go (the builder opens on a first visit).
+  if (menu.screen.title === 'New character') {
+    menu.rows.find((r) => r.label === 'Name').input.change('Maximilian Thorn');
+    menu.rows.find((r) => r.label === 'Create character').act();
+    await wait(300);
+  }
+  const out = [];
+  const SEL = '#front .fr-row, #front .fr-label span, #front .fr-label small, #front .fr-value span, #front .fr-head, #front .fr-group, #front .fr-card h3, #front .fr-who b, #front .fr-news b';
+  // Labels may wrap onto a second line, no further.
+  const lines = (e) => Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight));
+  const cut = () => [...document.querySelectorAll(SEL)].filter((e) => e.offsetParent && (e.scrollWidth > e.clientWidth + 1
+      || (e.matches('.fr-label span, .fr-label small') && lines(e) > 2)))
+    .map((e) => JSON.stringify(e.matches('.fr-row') ? e.querySelector('.fr-label span')?.textContent + ' (row)' : e.textContent));
+  // Each cut-off text once, with where it was first seen.
+  const had = new Set();
+  const note = (where) => { for (const t of cut()) if (!had.has(t)) { had.add(t); out.push(t + '  (' + where + ')'); } };
+  // Rows that would leave the front end, delete or keep something: not chosen.
+  const SKIP = /^(Continue|Start game|Join|Delete|Create character|Save look|Keep editing|Discard|Random name|Randomize)/;
+  const seen = new Set();
+  const visit = async (path) => {
+    await wait(450);
+    note(path);
+    const depth = menu.stack.length;
+    for (let i = 0; i < menu.rows.length; i++) {
+      const r = menu.rows[i];
+      if (r.step && r.value && !r.off) {
+        // Every value it can take (up to eight), then back where it was.
+        for (let k = 0; k < 8; k++) { menu.step(i, 1); await wait(20); note(path + ' › ' + r.label + ' = ' + r.value()); }
+        for (let k = 0; k < 8; k++) menu.step(i, -1);
+      }
+    }
+    if (depth > 4) return;
+    for (let i = 0; i < menu.rows.length; i++) {
+      const r = menu.rows[i];
+      const key = (menu.screen.title || 'Main') + '/' + r.label;
+      if (!r.act || r.off || r.hold || r.input || SKIP.test(r.label) || seen.has(key) || r.back) continue;
+      seen.add(key);
+      menu.top.sel = i;
+      r.act();
+      if (menu.stack.length > depth) {
+        await visit(path + ' › ' + (menu.screen.title || r.label));
+        while (menu.stack.length > depth) menu.pop();
+        await wait(150);
+      } else if (menu.stack.length < depth) return; // it chose and went back (a character)
+    }
+  };
+  await visit('Main');
+  return out;
+})()`;
+
+let total = 0;
+for (const s of SIZES) {
+  await send('Emulation.setDeviceMetricsOverride', { width: s.width, height: s.height, deviceScaleFactor: 1, mobile: s.mobile });
+  await send('Storage.clearDataForOrigin', { origin: new URL(url).origin, storageTypes: 'all' });
+  const loaded = new Promise<void>((r) => events.push((m) => { if (m.method === 'Page.loadEventFired') r(); }));
+  await send('Page.navigate', { url });
+  await loaded;
+  events.length = 0;
+  await sleep(800);
+  let found: string[];
+  try { found = await evaluate(WALK); } catch (e) { console.log(`FAIL ${s.name}: the walk broke: ${(e as Error).message}`); total++; continue; }
+  const uniq = [...new Set(found)];
+  total += uniq.length;
+  console.log(`${uniq.length ? 'FAIL' : 'ok  '} ${s.name} ${s.width}x${s.height}: ${uniq.length ? `${uniq.length} cut off` : 'everything fits'}`);
+  for (const f of uniq) console.log('       ' + f);
+}
+ws.close();
+process.exit(total ? 1 : 0);
