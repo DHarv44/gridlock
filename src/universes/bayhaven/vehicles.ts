@@ -5,6 +5,7 @@ import { DASHES } from './dashes';
 import { PETS } from './pets';
 import { ZOO_ANIMALS } from './zooAnimals';
 import { HORSES } from './horses';
+import { WORKBOATS } from './workboats';
 
 type Base = Omit<VehicleSpec, 'id' | 'name' | 'model' | 'colors' | 'roles' | 'price'>;
 
@@ -142,5 +143,6 @@ const LIST: VehicleSpec[] = [
 /** Each with its dash screen's bezel (dashes.ts). */
 export const VEHICLES: VehicleSpec[] = LIST.map((v) => (DASHES[v.id] ? { ...v, dash: DASHES[v.id] } : v))
   // The zoo's animals, after everything else so no vehicle's index moves (zooAnimals.ts); then
-  // animals in people's yards (pets.ts); then the ranches' horses (horses.ts).
-  .concat(ZOO_ANIMALS, PETS, HORSES);
+  // animals in people's yards (pets.ts); then the ranches' horses (horses.ts); then the fishing
+  // harbour's working boats (workboats.ts).
+  .concat(ZOO_ANIMALS, PETS, HORSES, WORKBOATS.map((v) => (DASHES[v.id] ? { ...v, dash: DASHES[v.id] } : v)));

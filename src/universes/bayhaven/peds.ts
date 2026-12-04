@@ -73,8 +73,13 @@ export const PEDS: PedArchetype[] = [
   // The zoo's: keepers in khaki work shirts and a bush hat; a vet in green scrubs.
   { ...base, id: 'zookeeper', name: 'Zookeeper', behaviour: 'civilian', faction: 'civ', cash: [10, 80], courage: 0.5, hp: 105,
     look: { skin: SKIN, top: ['#8a7a4e', '#7a6e48', '#6e6a3e'], bottom: ['#4e4a36', '#5a5440'], hat: ['#8a7a4e'], hatChance: 0.7 } },
-  { ...base, id: 'vet', name: 'Vet', behaviour: 'civilian', faction: 'civ', cash: [40, 200], courage: 0.35,
+  { ...base, id: 'vet', name: 'Vet', behaviour: 'civilian', faction: 'civ', cash: [40, 200], courage: 0.35, atPost: 'Seeing a patient',
     look: { skin: SKIN, top: ['#3e7a5e', '#4a8a6a'], bottom: ['#3e7a5e', '#4a8a6a'] } },
+  // A vet's office: the nurse in navy scrubs, the receptionist in the practice's teal polo.
+  { ...base, id: 'vet_nurse', name: 'Vet nurse', behaviour: 'civilian', faction: 'civ', cash: [20, 120], courage: 0.35, atPost: 'Holding a patient',
+    look: { skin: SKIN, top: ['#2c3e66', '#34497a'], bottom: ['#2c3e66', '#34497a'] } },
+  { ...base, id: 'vet_reception', name: 'Vet receptionist', behaviour: 'civilian', faction: 'civ', cash: [20, 120], courage: 0.3, atPost: 'On the front desk',
+    look: { skin: SKIN, top: ['#2f9e8a', '#3aae98'], bottom: ['#16171a', '#3a3a40'] } },
   { ...base, id: 'croupier', name: 'Croupier', behaviour: 'civilian', faction: 'civ', cash: [30, 150], atPost: 'Running a table',
     look: { skin: SKIN, top: ['#f2f2ee', '#5a1e14'], bottom: ['#16171a'] } },
   // An arcade's attendant: the staff shirt in the sign's colours, a change apron's worth of quarters.
@@ -176,6 +181,15 @@ export const PEDS: PedArchetype[] = [
   // Ranch hands (places.ts `ranch`): work shirts, jeans, a straw or felt hat.
   { ...base, id: 'ranch_hand', name: 'Ranch hand', behaviour: 'civilian', faction: 'civ', courage: 0.5, hp: 120, cash: [20, 120],
     look: { skin: SKIN, top: ['#8a3a2a', '#5c7fa3', '#6b6450', '#a8a08a', '#3e5a7a'], bottom: ['#2c3e57', '#34465e'], hat: ['#c9b48a', '#6b5a45', '#3a3024'], hatChance: 0.9, build: 1.05 } },
+  // Stable hands (professions.ts): mucking out and feeding, in coveralls and a ball cap.
+  { ...base, id: 'stable_hand', name: 'Stable hand', behaviour: 'civilian', faction: 'civ', courage: 0.4, hp: 110, cash: [10, 60],
+    look: { skin: SKIN, top: ['#4f5a3c', '#5a4a3a', '#3a4a5a'], bottom: ['#4f5a3c', '#5a4a3a', '#3a4a5a'], hat: ['#2a2e35', '#6b2a22', '#3a5a3a'], hatChance: 0.6, build: 1 } },
+  // The glue works (glueWorks.ts): rendering hands in rubber aprons and boots; the weighbridge
+  // clerk in a grey works coat.
+  { ...base, id: 'renderer', name: 'Rendering hand', behaviour: 'civilian', faction: 'civ', courage: 0.5, hp: 120, cash: [10, 50],
+    look: { skin: SKIN, top: ['#d8d2c0', '#c9c2a8'], bottom: ['#2a2e2a', '#3a3a32'], hat: ['#d8d2c0', '#2a2e35'], hatChance: 0.5, build: 1.08 } },
+  { ...base, id: 'works_clerk', name: 'Weighbridge clerk', behaviour: 'civilian', faction: 'civ', courage: 0.3, hp: 100, cash: [20, 90],
+    look: { skin: SKIN, top: ['#7a7a72', '#6a6e66'], bottom: ['#3a3a3e'], hat: ['#3a3a3e'], hatChance: 0.3, build: 1 } },
   // The county jail (jailPlan.ts): its officers, and the prisoners always in its cells.
   { ...base, id: 'corrections', name: 'Corrections Officer', behaviour: 'guard', faction: 'police', courage: 0.9, accuracy: 0.35, hp: 110, armor: 30, cash: [20, 80], atPost: 'On duty',
     loadout: [{ weapon: 'pistol', chance: 1, ammo: 30 }],

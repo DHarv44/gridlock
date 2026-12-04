@@ -7,11 +7,12 @@ import type { City } from '../../shared/world/cityTypes';
 import type { Grounds } from '../../shared/world/grounds';
 
 type R = { x0: number; y0: number; x1: number; y1: number };
-const PAVING = '#c2b69a', POOL = '#3f8fb0', POOL_EDGE = '#d9d4c4', BED = '#4a3a2a', YARD = '#9a978e';
+const PAVING = '#c2b69a', BED = '#4a3a2a', YARD = '#9a978e';
+export const POOL = '#3f8fb0', POOL_EDGE = '#d9d4c4';
 const FLOWERS = ['#c23b3b', '#e8c040', '#efece4', '#8a55a8', '#3f6b2e', '#355f28'];
 
 /** Flecks of a darker and lighter shade over a floor: dry tufts on sand, stones on rock. */
-function speckle(ctx: CanvasRenderingContext2D, r: R, seed: number, colours?: string[], per = 4): void {
+export function speckle(ctx: CanvasRenderingContext2D, r: R, seed: number, colours?: string[], per = 4): void {
   const rng = new Rng(seed);
   const n = Math.min(900, Math.floor(((r.x1 - r.x0) * (r.y1 - r.y0)) / per));
   for (let k = 0; k < n; k++) {
@@ -28,6 +29,7 @@ export function paintGrounds(ctx: CanvasRenderingContext2D, city: City, inView: 
     const z = g.rect;
     if (!inView(z.x0, z.y0, z.x1, z.y1)) continue;
     if (g.kind === 'ranch') { paintRanch(ctx, g, fill); continue; }
+    if (g.kind === 'works') { paintWorks(ctx, g, fill); continue; }
     // The park's lawn stays between the pens; its own cross paths and fountain don't run through.
     fill(z, '#5c8a43');
     g.pens.forEach((pen, k) => {
@@ -68,4 +70,16 @@ function paintRanch(ctx: CanvasRenderingContext2D, g: Grounds, fill: (r: R, c: s
   speckle(ctx, f.arena, s + 11);
   ctx.fillStyle = SAND;
   for (const c of f.rounds) { ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2); ctx.fill(); }
+}
+
+const SCRUB = '#6a7448', CONCRETE = '#8c8a82', STAIN = ['rgba(40,30,20,0.18)', 'rgba(20,20,20,0.14)', 'rgba(90,70,40,0.12)'];
+
+/** A rendering works (world/knacker.ts): scrubby grass, the stained concrete yard and drive, each
+ *  paddock's worn grass. */
+function paintWorks(ctx: CanvasRenderingContext2D, g: Grounds, fill: (r: R, c: string) => void): void {
+  const s = g.place * 457;
+  fill(g.rect, SCRUB);
+  speckle(ctx, g.rect, s + 1, undefined, 5);
+  for (const p of [g.yard, ...g.paths]) { fill(p, CONCRETE); speckle(ctx, p, s + 7, STAIN, 1.5); }
+  g.pens.forEach((pen, k) => { fill(pen.rect, pen.ground); speckle(ctx, pen.rect, s + 31 * k + 3, undefined, 4); });
 }

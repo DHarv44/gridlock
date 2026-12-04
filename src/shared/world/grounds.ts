@@ -29,11 +29,15 @@ export interface GroundsProp { id: string; x: number; y: number; angle: number; 
 /** `place`: its City.services id; `gate`: the way in, on the street side; `paths`: paving (the
  *  entrance plaza and path, the promenade, the viewing bays); `yard`: the keepers' yard. */
 export interface Grounds { place: number; lot: number; rect: Rect; gate: { x: number; y: number }; pens: Pen[]; paths: Rect[];
-  /** A ranch (world/ranch.ts) rather than a zoo, and the ground it paints. */
-  kind?: 'ranch'; ranch?: import('./ranch').RanchFloor;
+  /** A ranch (world/ranch.ts) or a rendering works (world/knacker.ts) rather than a zoo, and the
+   *  ground a ranch paints. */
+  kind?: 'ranch' | 'works'; ranch?: import('./ranch').RanchFloor;
   barriers: Barrier[]; props: GroundsProp[]; signs: { x: number; y: number; angle: number; animal: string }[]; yard: Rect;
   /** Where you stand at the keepers' hut to run the place (docs/ZOO.md: the office); a zoo's. */
   office?: { x: number; y: number };
+  /** Where its staff work (ServiceSpec.staff, in order, round again if there are more): a ranch
+   *  hand at a round pen, the stable hand by the barn door. */
+  work?: { x: number; y: number; angle: number }[];
   /** Its benches, lamps and bins (world/parkLayout.ts draws and seats them with the parks'). */
   pieces: ParkPiece[] }
 

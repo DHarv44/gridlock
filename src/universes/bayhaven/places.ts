@@ -134,4 +134,8 @@ export const PROPERTIES: PropertySpec[] = [
   // owner's. (Last in the list, so placing them moves none of the others.)
   { id: 'arcade', outing: 'leisure', counterHours: 'extended', name: 'Arcade', kind: 'business', zones: ['commercial', 'midtown', 'downtown', 'residential'], count: 3, price: 80000, income: 1200, garage: 0,
     signText: 'ARCADE', signColor: '#3cf0ff', atm: false, interior: 'arcade', music: ARCADE_MUSIC, shuffle: true, icon: { color: '#3cf0ff', glyph: '★', label: 'Arcade', group: 'clubs' }, robbery: { till: 600, fightBack: 0.1 } },
+  // Vet's offices (interiorPlans.ts `vet`): a vet, a vet nurse and a receptionist, census hires on
+  // their shifts, paid by whoever owns it. (After the arcades, so placing them moves nothing else.)
+  { id: 'vet_office', outing: 'errand', counterHours: 'day', name: 'Vet\'s Office', kind: 'business', zones: ['residential', 'suburbs', 'commercial', 'midtown'], count: 3, price: 95000, income: 1100, garage: 0,
+    signText: 'VET', signColor: '#2f9e8a', atm: false, interior: 'vet', robbery: { till: 500, fightBack: 0.05 } },
 ];

@@ -64,11 +64,17 @@ check(city.lots.every((l) => l.premises === undefined || l.service === undefined
 // Berths alongside the piers, a boat afloat at each.
 const berths = moorings(city).filter((m) => m.berth);
 check(berths.length >= hs.reduce((n, h) => n + h.piers.length * 2, 0), `${berths.length} berths`);
-const boat = VEHICLES.find((v) => v.roles.includes('moored'))!;
+// The harbour's working boats lie there (systems/moorings.ts); the biggest of them must float at each.
+const fleet = VEHICLES.filter((v) => v.roles.includes('fishing'));
+check(fleet.length > 0, `the pack has working boats (${fleet.map((v) => v.id).join(', ')})`);
+const boat = [...fleet, ...VEHICLES.filter((v) => v.roles.includes('moored'))].sort((a, b) => b.length * b.width - a.length * a.width)[0];
 check(berths.every((m) => {
   const off = DOCK_DEPTH + boat.width / 2 + 0.5;
   return !map.isWater(m.x - m.nx, m.y - m.ny) && afloat({ x: m.x + m.nx * off, y: m.y + m.ny * off, angle: m.angle, vx: 0, vy: 0, av: 0, alt: 0 }, boat, statics);
 }), `a ${boat.id} is afloat at every berth, dry deck beside it`);
+// Nothing stacked on the wharf stands in a berth's way, or off the deck.
+const stacks = city.obstacles.filter((o) => o.kind === 'harbour' && !o.obb && o.h < 2);
+check(stacks.length > 0 && stacks.every((o) => !map.isWater((o.rect.x0 + o.rect.x1) / 2, (o.rect.y0 + o.rect.y1) / 2)), `${stacks.length} stacks of boxes and pots stand on the wharf`);
 
 console.log(failed ? `${failed} check(s) failed` : 'all ok');
 process.exit(failed ? 1 : 0);

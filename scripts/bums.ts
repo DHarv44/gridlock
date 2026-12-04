@@ -74,13 +74,19 @@ tick(2);
 check(bum.ai!.task === 'wander' || bum.ai!.task === 'stand', `then back to ${bum.ai!.task}`);
 check((flagsOf(bum.id) & PF.pee) === 0, 'and the flag is off');
 
-// 3. A gunshot nearby breaks it off.
+// 3. Gunfire nearby breaks it off. How anyone takes a shot is a roll (behaviours.ts fleeNoise): now
+// and then one goes unheeded, and some freeze a moment before they run, so it's a burst of fire, and
+// a cower has to turn into running.
 bum.spec = { ...PEDS[BUM], pees: 0.6 };
 for (let k = 0; k < 30 * 20 && !(bum.ai!.task === 'pee' && bum.ai!.workT > 0); k++) tick(1 / 30);
 bum.spec = PEDS[BUM];
 const { BEHAVIOURS } = await import('../src/server/game/ai/behaviours');
-BEHAVIOURS.vagrant.noise(w, bum, bum.body.x + 5, bum.body.y, null, true);
-check(bum.ai!.task === 'flee', `a gunshot sends him running (${bum.ai!.task})`);
+let shots = 0;
+while (bum.ai!.task === 'pee' && shots < 6) { BEHAVIOURS.vagrant.noise(w, bum, bum.body.x + 5, bum.body.y, null, true); shots++; }
+const first = bum.ai!.task;
+check(first === 'flee' || first === 'cower', `gunfire breaks it off (${first} after ${shots} shot${shots > 1 ? 's' : ''})`);
+if (first === 'cower') tick(3.5);
+check(bum.ai!.task === 'flee', `and sends him running (${bum.ai!.task})`);
 
 console.log(failures ? `${failures} check(s) failed` : 'all bum checks passed');
 process.exit(failures ? 1 : 0);

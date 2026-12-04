@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { formatGameTime } from '../src/shared/gameTime';
-import { PROPERTIES, RULES, SERVICES } from '../src/shared/packs';
+import { PEDS, PROPERTIES, RULES, SERVICES, pedIndex } from '../src/shared/packs';
 import { counterClosed, SHOP_SHIFTS, workingShift } from '../src/shared/shopHours';
 import { updateAi } from '../src/server/game/ai/brain';
 import { updateNpcPeds } from '../src/server/game/systems/movement';
@@ -73,12 +73,16 @@ try {
   w.gameMinutes = 12 * 60 + 29;
   const c = reopened.census;
   const counters = shopCounters(w, c);
-  const counter = [...counters.values()].find(c => c.starts.length === 3)!;
+  // A shop's (a dealer's sales desk has three shifts too, but a salesman says he's waiting on customers).
+  const counter = [...counters.values()].find(c => c.starts.length === 3 && c.interior.clerkArch === RULES.clerk)!;
   const lot = counter.interior.place.lot;
   const [first, relief] = counter.staff;
   assert(first && relief);
   const home = c.households[first.household - 1].lot;
-  // Observe both the relief clerk walking in from home and the outgoing clerk walking back.
+  // Observe both the relief clerk walking in from home and the outgoing clerk walking back: from a
+  // minute before he sets out (his walk, padded, before his shift), while she's still serving.
+  w.gameMinutes = Math.min(12 * 60 + 29, relief.job!.start - (relief.job!.travelMinutes ?? 0) - 1);
+  assert(workingShift(first.job!.start, w.gameMinutes));
   first.occupiedLot = lot;
   relief.occupiedLot = c.households[relief.household - 1].lot;
   const scene = { ...c, residents: [first, relief] };
@@ -100,13 +104,17 @@ try {
   assert.equal(serving()[0]?.resident, first);
   const info = inspectEntity(w, scene, serving()[0].id)!;
   assert.equal(info.title, first.identity!.name);
-  assert(info.rows.some(([key, value]) => key === 'Activity' && value === 'Working the counter'));
+  // What a clerk does at the counter is the pack's to say ("Working the counter", "Minding the store").
+  const atCounter = PEDS[pedIndex(RULES.clerk)].atPost;
+  assert(atCounter && info.rows.some(([key, value]) => key === 'Activity' && value === atCounter));
   assert(info.rows.some(([key, value]) => key === 'Home' && value.includes('unit')));
   watching = false; pool.update();
   assert.equal(serving().length, 0);
   watching = true; pool.update();
   assert.equal(serving()[0]?.resident, first);
-  tick(30 * 96);
+  // Ten minutes into the relief's shift: he's at the counter and the first is on her way home. (Where
+  // the aisle's too narrow to pass he waits out in the shop and comes round once she's out of it.)
+  tick(Math.round((relief.job!.start + 10 - w.gameMinutes) * 30));
   assert.deepEqual(serving().map(p => p.resident), [relief]);
   assert.equal(living().find(p => p.resident === first)?.commute?.lot, home);
   tick(30 * 240);
@@ -115,7 +123,9 @@ try {
   onDuty.dead = true; relief.deceased = true; onDuty.deadT = 1;
   pool.update();
   assert.equal(counter.staff[1], relief, 'keep a downed worker assigned while medics can revive them');
-  scene.residents.push(...c.residents.filter(r => !r.job));
+  // Anyone not already behind a counter or at a post can take the job: a jobseeker, or someone who'd
+  // swap a farther workplace for it (with a city this size the census may have no jobseekers left).
+  scene.residents.push(...c.residents.filter(r => !r.job?.role && !r.side?.role));
   onDuty.deadT = 121;
   pool.update();
   const replacement = counter.staff[1];

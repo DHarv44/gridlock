@@ -22,6 +22,9 @@ export interface ServicePost {
   /** Its shifts' starts (game minutes), one resident each: round the clock unless it says (a
    *  day-only warden, a jail yard not kept at night: PlanJob). */
   starts: readonly number[];
+  /** A shift's length (minutes) where it isn't SHIFT_LENGTH: a trade's own hours (ServiceSpec.staff,
+   *  a ranch hand's ten). */
+  length?: number;
   /** The profession its holder takes up when it's their only job (dress, title, means). */
   profession?: string;
   /** One resident round the clock who never goes home (a prisoner: PlanJob `held`). */
@@ -69,6 +72,14 @@ export class ServiceRoster {
       const title = spec.verb === 'military' ? 'Base guard' : 'Security guard';
       for (const guard of spec.guards ?? []) {
         for (let n = 0; n < guard.count; n++) this.add(place.lot, 'guard/' + guard.archetype + '/' + n, title, guard.archetype);
+      }
+      // Its trades' posts: dressed, titled and on shift as the profession says.
+      for (const s of spec.staff ?? []) {
+        const job = PROFESSIONS.find(p => p.id === s.profession);
+        if (!job) continue;
+        const starts = job.shifts ? job.shifts.map(h => h * 60) : SHOP_SHIFTS.continuous;
+        const length = job.hours && job.hours * 60 !== SHIFT_LENGTH ? job.hours * 60 : undefined;
+        for (let n = 0; n < s.count; n++) this.add(place.lot, staffDuty(job.id, n), job.title, job.arch, false, starts, job.id, false, length);
       }
     }
     // A room's people, called what they are: a security guard, a club's dancers and its bouncer, a
@@ -162,9 +173,9 @@ export class ServiceRoster {
     this.posts.delete(lot + '/' + key);
   }
 
-  private add(lot: number, key: string, title: string, arch: string, second = true, starts: readonly number[] = SHOP_SHIFTS.continuous, profession?: string, held = false) {
+  private add(lot: number, key: string, title: string, arch: string, second = true, starts: readonly number[] = SHOP_SHIFTS.continuous, profession?: string, held = false, length?: number) {
     const post: ServicePost = { lot, key, title, arch, staff: [], second: second && !emergencyBehaviour(PEDS[pedIndex(arch)].behaviour), starts, profession,
-      ...(held ? { held: true } : {}) };
+      ...(held ? { held: true } : {}), ...(length ? { length } : {}) };
     const gender = PEDS[pedIndex(arch)].gender;
     for (const start of starts) {
       let r = this.employees.get([lot, key, start].join('/'));
@@ -204,7 +215,7 @@ export class ServiceRoster {
       const d = Math.hypot(rect.x0 + rect.x1 - site.x0 - site.x1, rect.y0 + rect.y1 - site.y0 - site.y1) / 2;
       if (d >= distance) continue;
       if (r.job && (!second || r.side || r.job.role ||
-        shiftsClash(r.job, { lot: post.lot, start, duration: SHIFT_LENGTH, travelMinutes: travel(d) }))) continue;
+        shiftsClash(r.job, { lot: post.lot, start, duration: post.length ?? SHIFT_LENGTH, travelMinutes: travel(d) }))) continue;
       distance = d; nearest = i;
     }
     let r: Resident;
@@ -225,7 +236,7 @@ export class ServiceRoster {
     }
     const job: Job = post.held
       ? { lot: post.lot, start: 0, duration: 1440, role: 'service', post: post.key, title: postTitle(post, r), travelMinutes: 0 }
-      : { lot: post.lot, start, duration: SHIFT_LENGTH, role: 'service', post: post.key, title: post.title, travelMinutes: travel(distance) };
+      : { lot: post.lot, start, duration: post.length ?? SHIFT_LENGTH, role: 'service', post: post.key, title: post.title, travelMinutes: travel(distance) };
     if (r.job) r.side = job; else r.job = job;
     // Their only job: they take up its trade, and the household lives on it.
     const trade = post.profession && r.job === job ? PROFESSIONS.find(p => p.id === post.profession) : undefined;
@@ -279,9 +290,11 @@ export class ServiceRoster {
     });
   }
 
+  /** Who's on shift at the post now: nobody between a trade's shifts. */
   current(post: ServicePost) {
     if (post.held) return post.staff[0]; // there round the clock
-    const index = post.starts.findIndex(start => workingShift(start, this.w.gameMinutes));
+    const m = this.w.gameMinutes, length = post.length;
+    const index = post.starts.findIndex(start => length ? (m - start + 1440) % 1440 < length : workingShift(start, m));
     return index < 0 ? undefined : post.staff[index];
   }
 
@@ -364,6 +377,9 @@ export class ServiceRoster {
     setTask(walker, 'wander');
   }
 }
+
+/** A trade's post at a service (ServiceSpec.staff): its duty key, `n` of that trade there. */
+export const staffDuty = (profession: string, n: number): string => 'staff/' + profession + '/' + n;
 
 /** Two in the morning: the night shift is the one working then. */
 const NIGHT = 2 * 60;

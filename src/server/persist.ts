@@ -38,6 +38,8 @@ export interface RoomSave {
   placed?: import('./game/items/placements').SavedThing[];
   /** The zoos' books (game/zoo/zooBook.ts). */
   zoos?: import('./game/zoo/zooBook').SavedZoo[];
+  /** Owned services' books (game/ownedServices.ts: a ranch). */
+  owned?: import('./game/ownedServices').SavedOwned[];
   /** Players' crews (game/systems/crews.ts): [member's key, crew id, name]. */
   crews?: [string, string, string][];
   /** The bars' jukeboxes (game/systems/jukeboxQueue.ts): what's on, what's waiting, what played lately. */
@@ -60,6 +62,24 @@ export function loadRoom(code: string): RoomSave | null {
   } catch (err) {
     console.warn(`[persist] could not load ${code}:`, err);
     return null;
+  }
+}
+
+/** The players' profiles from a room save that can't be loaded (an older save version, another
+ *  city's layout): what's theirs (cash, cars, record, what they carry and bought) outlives the world
+ *  being reset; only property, whose ids belong to the old layout, is left behind. Anything bought
+ *  is never lost (One Life's death the one exception: server/fate.ts). */
+export function carriedProfiles(code: string): Record<string, SavedProfile> {
+  try {
+    const f = file(code);
+    if (!existsSync(f)) return {};
+    const data = JSON.parse(readFileSync(f, 'utf8')) as Partial<RoomSave>;
+    if (data.universe !== undefined && data.universe !== UNIVERSE.id) return {};
+    const out: Record<string, SavedProfile> = {};
+    for (const [key, p] of Object.entries(data.profiles ?? {})) if (p && typeof p === 'object') out[key] = { ...p, owned: [] };
+    return out;
+  } catch {
+    return {};
   }
 }
 
