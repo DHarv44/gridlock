@@ -50,7 +50,8 @@ export function buildRoadMarkings(scene: THREE.Scene, map: CityMap): void {
   const zones = paintedCurbs(map);
   const city = map.city;
   for (const s of city.segs) {
-    if (s.trail) continue;
+    // No paint down a trail or a back alley (world/alleys.ts).
+    if (s.trail || s.alley) continue;
     const a = city.nodes[s.a], b = city.nodes[s.b], horizontal = s.axis === 'h';
     const start = horizontal ? s.x0 + a.wv / 2 + 0.5 : s.y0 + a.wh / 2 + 0.5;
     const end = horizontal ? s.x1 - b.wv / 2 - 0.5 : s.y1 - b.wh / 2 - 0.5;

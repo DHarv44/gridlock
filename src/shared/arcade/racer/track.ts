@@ -1,4 +1,4 @@
-// MUDCROSS's tracks (the racer cabinet; ported from MUDLINE's track builder, T:/Dev/mudline
+// MUDCROSS's tracks (the racer cabinet; ported from MUDLINE's track builder, the mudline repo,
 // src/track/build.ts, single-screen and without bridges). A track is a closed loop of control points
 // smoothed into a centreline sampled every 2 px, its hazards laid along it, and a signed-distance map
 // of the screen (negative is the track) that the trucks bounce off. Built once per track and shared.

@@ -1,4 +1,4 @@
-// MUDLINE's stadium truck as arcade sprites (T:/Dev/mudline src/render/sprites.ts, retro style): the
+// MUDLINE's stadium truck as arcade sprites (the mudline repo, src/render/sprites.ts, retro style): the
 // truck is a stack of slices, each a few coloured rectangles, rotated and drawn one pixel higher than
 // the last, baked from 32 angles into a sheet per paint, with an outline and a soft shadow.
 

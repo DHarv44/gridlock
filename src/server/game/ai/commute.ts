@@ -161,7 +161,8 @@ function outdoorSpot(w: World, r: { x0: number; y0: number; x1: number; y1: numb
 }
 
 function sidewalk(s: Segment, t: number, side: Point): Point {
-  const off = s.width / 2 + (s.bridge ? -1.2 : 1.4);
+  // A back alley has no pavement (world/alleys.ts): along its edge, a metre in from the wall side.
+  const off = s.width / 2 + (s.alley ? -1 : s.bridge ? -1.2 : 1.4);
   if (s.axis === 'h') return { x: s.x0 + t, y: s.y0 + (side.y >= s.y0 ? off : -off) };
   return { x: s.x0 + (side.x >= s.x0 ? off : -off), y: s.y0 + t };
 }
@@ -204,7 +205,9 @@ function itinerary(w: World, start: Point, goal: Destination): Waypoint[] {
       const next = i + 1 < path.length ? w.city.nodes[path[i + 1]] : goal.curb;
       const street = i + 1 < path.length ? segBetween(w, n.id, path[i + 1])! : goal.street;
       // Approach the nearest corner. Cross at that corner only if the outgoing sidewalk requires it.
-      const ox = n.wv / 2 + 1.4, oy = n.wh / 2 + 1.4;
+      // Where a back alley meets the street, its corners are just inside the alley's mouth, on the
+      // line people walk down it by (sidewalk(), above).
+      const ox = n.wv / 2 + (w.city.xs[n.i]?.alley ? -1 : 1.4), oy = n.wh / 2 + (w.city.ys[n.j]?.alley ? -1 : 1.4);
       const corner = { x: n.x + (last.x >= n.x ? ox : -ox), y: n.y + (last.y >= n.y ? oy : -oy) };
       append(corner);
       const end = { ...corner };

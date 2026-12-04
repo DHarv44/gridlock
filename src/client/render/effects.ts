@@ -184,6 +184,11 @@ export class Effects {
     this.alpha.spawn({ x: x + rnd(-0.5, 0.5), y: y + rnd(-0.5, 0.5), z: groundAt(x, y) + z, vx: rnd(-0.6, 0.6), vy: rnd(-0.6, 0.6), vz: 2, size: rnd(0.7, 1.3), grow: 2.2, max: rnd(1.2, 2), r: c, g: c, b: c, a: 0.55, drag: 0.6 });
   }
 
+  /** A puff of white steam drifting off a stack top `z` m up (a works' stacks: render/worksSteam.ts). */
+  steam(x: number, y: number, z: number): void {
+    this.alpha.spawn({ x: x + rnd(-0.4, 0.4), y: y + rnd(-0.4, 0.4), z: groundAt(x, y) + z, vx: rnd(0.3, 1.1), vy: rnd(-0.4, 0.4), vz: rnd(1.2, 2), size: rnd(1, 1.6), grow: 1.6, max: rnd(3, 4.5), r: 0.86, g: 0.86, b: 0.84, a: 0.42, drag: 0.35 });
+  }
+
   fire(x: number, y: number, r: number): void {
     this.add.spawn({ x: x + rnd(-r, r) * 0.6, y: y + rnd(-r, r) * 0.6, z: groundAt(x, y) + rnd(0.4, 1.5), vz: 2.5, vx: rnd(-0.5, 0.5), vy: rnd(-0.5, 0.5), size: rnd(0.8, 1.6) * Math.max(0.6, r / 2), grow: -0.6, max: rnd(0.35, 0.6), r: 1, g: rnd(0.4, 0.65), b: 0.12, a: 0.95 });
     if (Math.random() < 0.2) this.smoke(x, y, 2.5, 1);

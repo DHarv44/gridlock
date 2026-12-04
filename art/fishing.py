@@ -16,11 +16,14 @@ Y = 0 along it; free pieces stand on the origin:
   net_pile    a heap of net on the ground, its float line over it
   hull        a fishing boat hauled out on the hardstand, 11 m long, its keel on blocks and its sides
               held by boat props: red antifouling below the waterline, topsides, a wheelhouse forward
-  winch       the slipway's hauling winch on a concrete plinth: its drum, frame and motor"""
+  winch       the slipway's hauling winch on a concrete plinth: its drum, frame and motor
+  fish_boxes  plastic fish boxes stacked on a pallet on the wharf
+  pot_stack   lobster pots stacked three high on the wharf, a coil of rope on top"""
 import math
 
 import kit
 import materials as M
+import workhull
 
 
 def canopy_bay(col):
@@ -117,79 +120,16 @@ def net_pile(col):
     return out
 
 
-# The hauled-out hull: stern (-X) to bow (+X), its keel this far up on its blocks.
-HL, HB, LIFT, WL = 11.0, 1.85, 0.6, 1.15
-
-
-def breadth(t):
-    """The hull's half-breadth at t (-1 stern .. 1 bow): full aft to a transom, fining to the stem."""
-    return HB * (1.0 - max(0.0, t) ** 2.4) * (0.86 + 0.14 * min(1.0, (t + 1.0) * 2.5)) + 0.04
-
-
-def section(t, n=2.6, m=9):
-    """Half a section of the hull at t: [(y, z)] from the keel on the centreline out and up to the
-    gunwale, a round-bilged superellipse; the keel rises toward the stem, the sheer sweeps up."""
-    b = breadth(t)
-    keel = 0.9 * max(0.0, t) ** 3
-    top = 2.35 + 0.55 * max(0.0, t) ** 2
-    d = top - keel
-    pts = []
-    for i in range(m):
-        phi = (math.pi / 2) * (1 - i / (m - 1))
-        y = b * abs(math.cos(phi)) ** (2 / n)
-        z = d - d * abs(math.sin(phi)) ** (2 / n)
-        pts.append((y, keel + z))
-    return pts
-
-
-def rake(t, z):
-    """How far forward the bow's sections lean at height z: the stem raked, the forefoot cut away."""
-    return 1.2 * max(0.0, t) ** 3 * z / 2.9
-
-
-def hull_body(col, name, mat, z_top, grow=0.0):
-    """A closed loft of the hull up to z_top (its waterline, or the gunwale), `grow` m proud."""
-    rings = []
-    m = 9
-    for k in range(17):
-        t = -1.0 + 2.0 * k / 16
-        x = t * HL / 2
-        half = section(t, m=m)
-        # Clip the half-section at z_top, interpolating its last point onto the line.
-        clipped = []
-        for i, (y, z) in enumerate(half):
-            if z <= z_top:
-                clipped.append((y, z))
-            else:
-                y0, z0 = half[i - 1]
-                f = (z_top - z0) / (z - z0) if z != z0 else 0.0
-                clipped.append((y0 + (y - y0) * f, z_top))
-                break
-        while len(clipped) < m:
-            clipped.append(clipped[-1])
-        ring = [(x + rake(t, z), -(y + grow), z - grow * 0.5 + LIFT) for y, z in reversed(clipped)] \
-            + [(x + rake(t, z), y + grow, z - grow * 0.5 + LIFT) for y, z in clipped]
-        rings.append(ring)
-    v, f = kit.loft(rings, cap0=True, cap1=True, closed=True)
-    return kit.recalc(kit.mesh(name, v, f, col, mat, smooth=True))
+# The hauled-out hull (workhull.py), its keel this far up on its blocks.
+LIFT = 0.6
+HULL = workhull.H(11.0, 1.85, 2.35, lift=LIFT)
 
 
 def hull(col):
-    out = [hull_body(col, "topsides", M.get("fs_topside"), 99.0),
-           hull_body(col, "antifoul", M.get("fs_antifoul"), WL, grow=0.015),
-           hull_body(col, "boottop", M.get("st_iron"), WL + 0.12, grow=0.008)]
-    deck = 2.35 + LIFT
-    # The working deck inside the gunwale, aft and amidships; forward it runs under the raised bow.
-    ts = [-1.0 + 0.1 * k for k in range(16)]
-    side = [(t * HL / 2, breadth(t) - 0.12) for t in ts]
-    out.append(kit.plan_prism("deck", side + [(x, -y) for x, y in reversed(side)], deck - 0.4, deck + 0.03, col, M.get("fs_deck")))
-    # A white rubbing strake along each gunwale, stem to transom (swept with its outside to the right).
-    strake = [(-0.02, -0.2), (0.07, -0.2), (0.07, 0.04), (-0.02, 0.04)]
-    for s in (-1, 1):
-        ts = [1.0 - 0.1 * k for k in range(21)]
-        top = lambda t: 2.35 + 0.55 * max(0.0, t) ** 2
-        path = [(t * HL / 2 + rake(t, top(t)), s * breadth(t), top(t) + LIFT) for t in ts]
-        out.append(kit.sweep("strake", path if s > 0 else list(reversed(path)), strake, col, M.get("hb_white")))
+    out = workhull.painted(HULL, col, M.get("fs_topside"), M.get("fs_antifoul"), M.get("st_iron"), 1.15)
+    deck = HULL.D + LIFT
+    out.append(workhull.deck(HULL, col, M.get("fs_deck")))
+    out += workhull.strakes(HULL, col, M.get("hb_white"))
     # The wheelhouse forward of midships, its windows; the gunwale's capping rail; a mast aft.
     out.append(kit.box("wheelhouse", 0.4, 2.6, -1.05, 1.05, deck, deck + 2.0, col, M.get("hb_white"), bev=0.03))
     out.append(kit.box("windows", 2.55, 2.63, -0.9, 0.9, deck + 1.3, deck + 1.8, col, M.get("st_glass")))
@@ -222,8 +162,36 @@ def winch(col):
     return out
 
 
+def fish_boxes(col):
+    """Plastic fish boxes stacked on a pallet, four to a layer, in the colours of the boats that own them."""
+    out = [kit.box("pallet", -0.6, 0.6, -0.5, 0.5, 0.0, 0.14, col, M.get("fs_table"))]
+    tones = ("fs_box_blue", "fs_box_blue", "fs_box_red", "fs_box_grey")
+    for k in range(5):
+        for i, x in enumerate((-0.3, 0.3)):
+            for j, y in enumerate((-0.25, 0.25)):
+                if k == 4 and (i + j) % 2:
+                    continue
+                z = 0.14 + k * 0.27
+                out.append(kit.box("box", x - 0.29, x + 0.29, y - 0.24, y + 0.24, z, z + 0.26, col, M.get(tones[(k + i * 2 + j) % 4])))
+    return out
+
+
+def pot_stack(col):
+    """Lobster pots stacked three high, their frames dark, their mesh coated green, a rope coiled on top."""
+    out = []
+    for k, n in enumerate((3, 3, 2)):
+        for i in range(n):
+            x, z = (-0.85 if n == 3 else -0.42) + i * 0.85, k * 0.46
+            out.append(kit.box("pot", x - 0.4, x + 0.4, -0.3, 0.3, z, z + 0.44, col, M.get("fs_pot")))
+            for y in (-0.3, 0.3):
+                out.append(kit.box("rail", x - 0.41, x + 0.41, y - 0.02, y + 0.02, z + 0.4, z + 0.45, col, M.get("fs_trawl_door")))
+    out.append(kit.lathe("coil", [(0.0, 0.0), (0.0, 0.3), (0.12, 0.28), (0.12, 0.0)], col, M.get("fs_rope"), n=10, axis='Z', at=(0.0, 0.0, 1.38)))
+    return out
+
+
 MODELS = {"canopy_bay": canopy_bay, "vent": vent, "stack": stack, "condenser": condenser, "flagpole": flagpole,
-          "picnic": picnic, "net_rack": net_rack, "net_pile": net_pile, "hull": hull, "winch": winch}
+          "picnic": picnic, "net_rack": net_rack, "net_pile": net_pile, "hull": hull, "winch": winch,
+          "fish_boxes": fish_boxes, "pot_stack": pot_stack}
 
 
 def build(mid, col):

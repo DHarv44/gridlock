@@ -5,19 +5,27 @@ import { RULES, SERVICES, PROPERTIES, PEDS, PROFESSIONS, pedIndex } from '../../
 import type { Interior, Spot } from '../../shared/world/interiors';
 import { footDestination, walkingTrip } from './ai/commute';
 import { canWork, scheduledLot, type Census, type Resident } from './census';
+import { PED_RADIUS } from '../../shared/sim/physics';
 import { wageOf } from './firms';
 import type { World } from './world';
 
 export interface ShopCounter {
   interior: Interior;
-  relief: Spot;
+  /** Where the next shift waits behind the counter; none where there's no room (reliefSpot). */
+  relief?: Spot;
   starts: readonly number[];
   staff: (Resident | undefined)[];
   nextHiring: number;
 }
 
-// A relief clerk waits on the staff side, clear of the person serving customers.
-function reliefSpot(w: World, spot: Spot): Spot {
+// A relief clerk waits on the staff side, clear of the person serving customers. Not where the aisle
+// behind the counter is one person wide (a diner's long counter): nobody gets past whoever's at the
+// till there, so he'd stand stuck behind them, and at the change of shift neither could get by the
+// other. There he waits in the shop like anyone else (residentPool.ts indoorPosition), and steps in
+// once the clerk he's relieving has come out.
+function reliefSpot(w: World, spot: Spot): Spot | undefined {
+  const back = spot.angle + Math.PI, pass = 2 * PED_RADIUS + 0.05;
+  if (w.statics.resolveCircle({ x: spot.x + pass * Math.cos(back), y: spot.y + pass * Math.sin(back) }, PED_RADIUS)) return;
   for (const turn of [Math.PI / 2, -Math.PI / 2, Math.PI, 0]) {
     const angle = spot.angle + turn;
     const at = { x: spot.x + 1.45 * Math.cos(angle), y: spot.y + 1.45 * Math.sin(angle), angle: spot.angle };
@@ -84,12 +92,15 @@ function takeTrade(interior: Interior, r: Resident): void {
   r.archetype = trade.arch;
 }
 
-/** What a place's counter trade costs its owner for an hour: the wages of those on shift. */
+/** What a place's trades cost its owner for an hour: the wages of those on shift at its counter,
+ *  and at the spots in the room with a trade of their own (a vet's consulting room: serviceRoster.ts). */
 export function counterWages(census: Census, lot: number, minute: number): number {
   let sum = 0;
   for (const r of census.residents) {
-    if (r.job?.lot !== lot || r.job.role !== 'clerk' || r.deceased || !workingShift(r.job.start, minute)) continue;
-    if (PROFESSIONS.find(p => p.id === r.profession)?.counter) sum += wageOf(r);
+    const job = r.job;
+    if (job?.lot !== lot || r.deceased || !workingShift(job.start, minute)) continue;
+    const trade = PROFESSIONS.find(p => p.id === r.profession);
+    if (job.role === 'clerk' ? trade?.counter : job.role === 'service' && job.post?.startsWith('interior-guard/') && trade?.title === job.title) sum += wageOf(r);
   }
   return sum;
 }
