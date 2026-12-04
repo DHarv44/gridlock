@@ -28,14 +28,15 @@ export function drawWho(who: HTMLElement, c: CharacterSave | null): void {
     stat('Cars', String(c.garage?.length ?? 0)), stat('Record', felonies ? String(felonies) : 'Clean', felonies ? 'hot' : ''),
   );
   t.append(el('b', '', c.name), stats);
-  // The title screen's credit: the first name over the last, the record under them (creditFit.ts
-  // sizes them to each other).
+  // The title screen's credit: the first name; under it the record, then the last name flush right
+  // (creditFit.ts sizes them to each other).
   const credit = who.appendChild(el('span', 'fr-credit'));
   const words = c.name.trim().split(/\s+/), lastWord = words.length > 1 ? words.pop()! : null;
   const first = credit.appendChild(el('b', 'first', words.join(' ')));
-  const last = lastWord ? credit.appendChild(el('b', 'last', lastWord)) : null;
+  const row = credit.appendChild(el('span', 'fr-credit-row'));
   const since = new Date(c.created).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-  const rec = credit.appendChild(el('span', 'fr-credit-stats'));
+  const rec = row.appendChild(el('span', 'fr-credit-stats'));
+  const last = lastWord ? row.appendChild(el('b', 'last', lastWord)) : null;
   rec.append(
     stat('Cash', money(c.cash), 'cash'), stat('Bank', money(c.bank ?? 0)),
     stat('Level', String(levelProgress(c.xp ?? 0).level)), stat('Cars', String(c.garage?.length ?? 0)),
