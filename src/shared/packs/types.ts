@@ -116,6 +116,9 @@ export interface VehicleSpec {
    *  ground) and how far they lean forward (radians; negative leans back into a seat). Riders are
    *  drawn; occupants of other vehicles aren't. */
   saddles?: { x: number; y?: number; z: number; lean: number }[];
+  /** The driver's eyes, looking out in first person (metres, as `saddles`: x forward, y to the
+   *  right, z off the ground). Without it the client works it out from the size (game/carEye.ts). */
+  eye?: { x: number; y: number; z: number };
   /** Authored body shared with another vehicle type, e.g. a detached tractor. */
   bodyModelId?: string;
   /** What its dash is like ('sport', 'mdt', 'fleet'...): with one, your phone sits on the dash on its
