@@ -44,7 +44,7 @@ The tester, QA/QC and the performance agent check that build, and it goes to mai
 | Swiftbox and compass must-fixes (feature/fixes-compass-orders) | QA must-fixes in today's features | Worker A | To do |
 | Offline seller keeps a sold property in their save? (feature/offline-sale-owned) | Possible progress bug | Worker B | Done: not a bug (rebuilt from econ.owners on join) |
 | Controller fires while the game isn't focused (fixes/pad-focus) | A pad used in another app fired the player's gun: lost ammo, unreliable tests | Worker A | To do, after the front-menu fixes |
-| Perf fix 1: saves off the game tick (perf/saves-off-tick) | The hourly stutter every player feels | Worker B | QA CHANGES: room.ts line endings, Railway shutdown window, a save can mix moments (could hand back a rent payment), + 2 small. Tester and perf continue |
+| Perf fix 1: saves off the game tick (perf/saves-off-tick) | The hourly stutter every player feels | Worker B | Tester PASS (nothing lost on quit, Ctrl+C, double Ctrl+C or kill; no hitch on the hour). QA CHANGES: line endings, Railway shutdown window, a save can mix moments, + 2 small. Worker B after camps |
 | Perf fix 4: street props tiled, lighter models (perf/street-props) | Frame rate | Artist | Reworked (7d1f3cd): one BatchedMesh per tile, draws at or below staging, objects 12.3 K. Perf A/B (first in its queue), then a short QA look. The night signal glow is a backlog idea |
 | Perf fix 2: eye-level draw distance (perf/draw-distance) | Frame rate, the biggest single gain; takes back #325's cost | Artist | Done #326 (eye-level draws −38–40%, CPU about −7 ms) |
 | Perf guard checks (perf/tools) | Needed for the release-candidate pass | Performance | Done; front-load.ts port and temp-folder fix in progress |
