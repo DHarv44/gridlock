@@ -4,6 +4,7 @@ import { VOLUME } from '../../audio/sound';
 import { QUALITY_KEY } from '../../game/quality';
 import { PERFORMANCE_KEY } from '../../hud/performancePanel';
 import { assistEveryView, setAssistEveryView, STEER_ASSIST_ABOUT } from '../../game/steerAssist';
+import { compassPrefs, compassRows } from '../../game/compassSettings';
 import { card, type Front } from '../context';
 import type { Row, Screen } from '../menu';
 import { controllerScreen, keyboardScreen } from './controls';
@@ -62,6 +63,11 @@ export function settingsScreen(f: Front): Screen {
           step: () => setAssistEveryView(!assistAll),
           detail: () => card('Steer assist in every view', [STEER_ASSIST_ABOUT]),
         },
+        // The compass bar, and what sits on it (game/compassSettings.ts).
+        ...compassRows().filter((r) => r.kind === null || compassPrefs().on).map((r, i): Row => ({
+          group: i === 0 ? 'Compass' : undefined, label: r.label, value: () => (r.on() ? 'On' : 'Off'),
+          step: () => r.flip(), detail: () => card(r.label, [r.about]),
+        })),
       ];
     },
   };

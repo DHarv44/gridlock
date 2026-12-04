@@ -312,7 +312,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     similar deal. The pack lists the kinds of deal; the engine handles the offer and the contact.
   - **Multiplayer.** Your log and contacts are yours; other players can't be "talked to" this way.
   - **Retire** the click inspection panel for players (keep it as a dev tool).
-- **NEXT FREE SESSION: a compass bar** (asked 2026-12-04). The user asked for a AAA-style tick-bar
+- **A compass bar** (asked 2026-12-04; done: client hud/compass.ts, compassMarks.ts,
+  game/compassSettings.ts; room setting `compassPlayers`). The user asked for a AAA-style tick-bar
   compass along the top of the screen in first and third person (not top-down), to show which
   way you're heading.
   - **The bar.** A horizontal strip centred on your heading: degree ticks, the N/NE/E/... letters,
