@@ -110,6 +110,17 @@
    "openTop": false,
    "armored": false
   },
+  "dually": {
+   "name": "Haymaker 3500 Dually",
+   "length": 6.1,
+   "width": 2.35,
+   "height": 1.95,
+   "movement": "wheels",
+   "paint": null,
+   "siren": false,
+   "openTop": false,
+   "armored": false
+  },
   "suv": {
    "name": "Bastion SUV",
    "length": 4.9,
