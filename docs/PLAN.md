@@ -332,6 +332,16 @@ item reports before-and-after numbers measured the same way. The tester checks n
   Not caused by the tire fix (#320): the artist rebuilt the ambulance wrecked and intact and both
   draw clean. Likely a damage effect (under-hood smoke at damage 2+, rim sparks, tire fire) drawn
   without its soft texture. Needs a live, badly hurt ambulance to reproduce.
+- **Full code review of the codebase** (asked 2026-12-04; the integrator does it). A read of the whole
+  code base against the team's standards: best practices; no monolith files (about 300 lines at
+  most, the registry pattern for modes and kinds); no duplicated code, methods, classes or data;
+  nouns and verbs (packs in src/universes/* hold names, numbers and looks, and the engine never names
+  a pack's ids). Output: a ranked findings list with file:line, what's wrong and a suggested fix,
+  grouped into work items. The integrator reports and doesn't fix; the coordinator turns the
+  findings into backlog and sprint items for the workers and the artist. Already known: game.ts,
+  room.ts and phone.ts are over the size limit (the split pass in "Returned to the backlog").
+  Once this review is complete, the integrator also code-reviews every branch sent to it for merge,
+  against the same standards (see docs/TEAM.md).
 - **Prompts clean-up** (asked 2026-12-04). Go through every prompt and instruction a player reads:
   interaction prompts ("E Talk · Name", "Help · Unit 404"), HUD hints, phone and menu text, tutorial
   and mission texts, and changelog entries. For each one, decide whether it's needed at all (no

@@ -40,6 +40,13 @@ the backlog.
 7. **Done.** The coordinator tells the user what shipped and moves the worker to its next item.
    Workers don't sit idle while their feature is in test: they start the next item.
 
+**Code review by the integrator (starts after the full code review in the backlog is done).**
+From then on, before merging, the integrator reviews each branch's code against the team's
+standards: best practices; no monolith files (about 300 lines); no duplicated code, methods,
+classes or data; nouns and verbs (packs hold the nouns, the engine never names a pack's ids). It
+reports "CODE OK" or "CODE CHANGES" with file:line to the coordinator, who sends changes back to
+the branch's owner. Until then, QA/QC's review covers code quality.
+
 All hand-offs go through the coordinator, which forwards them. Keep reports short, with the
 first line saying what it is. The one exception is questions about the game: ask the integrator
 directly (SendMessage to its session) about lore, characters, places, systems, where code lives or
