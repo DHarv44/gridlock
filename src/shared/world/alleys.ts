@@ -6,8 +6,30 @@
 // other blocks the line passes span it, so it has no road there. It's a real road (roadgen.ts
 // genGraph): it meets the streets at its ends.
 import { ZONES } from '../packs';
-import { ALLEY_W, type RoadLine, SIDEWALK_W } from './cityTypes';
+import { ALLEY_W, type Block, type City, Dir, type RoadLine, SIDEWALK_W } from './cityTypes';
 import type { Cluster, RoadLayout } from './roadgen';
+
+const sidesOf = new WeakMap<Block, Set<Dir>>();
+
+/** The sides of a block along a back alley (no pavement there). */
+export function alleySides(city: City, b: Block): Set<Dir> {
+  let out = sidesOf.get(b);
+  if (out) return out;
+  out = new Set();
+  const r = b.rect, h = ALLEY_W / 2, near = (p: number, q: number) => Math.abs(p - q) < 0.05;
+  for (const s of city.segs) {
+    if (!s.alley) continue;
+    if (s.axis === 'h' && Math.min(s.x0, s.x1) < r.x1 && Math.max(s.x0, s.x1) > r.x0) {
+      if (near(s.y0 + h, r.y0)) out.add(Dir.N);
+      if (near(s.y0 - h, r.y1)) out.add(Dir.S);
+    } else if (s.axis === 'v' && Math.min(s.y0, s.y1) < r.y1 && Math.max(s.y0, s.y1) > r.y0) {
+      if (near(s.x0 + h, r.x0)) out.add(Dir.W);
+      if (near(s.x0 - h, r.x1)) out.add(Dir.E);
+    }
+  }
+  sidesOf.set(b, out);
+  return out;
+}
 
 /** How far a block's lots start from a line: past the street and its pavement (none at a corridor). */
 const inner = (l: RoadLine) => l.width / 2 + (l.rail ? 0 : SIDEWALK_W);
