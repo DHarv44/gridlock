@@ -113,9 +113,18 @@ walkTo(d.step, 4);
 walkTo({ x: d.door.x - d.out.x, y: d.door.y - d.out.y }, 2);
 check(floorOf(me.body.x) === n && me.body.alt === 0 && w.stairs.at(me.body.x, me.body.y)?.s.f === n, `in at the roof door: the top floor's stairwell (floor ${floorOf(me.body.x)} of ${n})`);
 if (floorOf(me.body.x) !== n) console.log('  at', me.body.x.toFixed(2), me.body.y.toFixed(2), 'door', d.door, 'step', d.step, 'house', d.house);
-// Down the stairs, a floor at a time, to the lobby (the server moves you at the foot of each flight).
+// Down the stairs, a floor at a time, to the lobby: on each flight down's half-landing, round the end
+// of the wall onto the flight below (world/stairs.ts crossLanding).
 const mid = (r: { x0: number; y0: number; x1: number; y1: number }): Pt => ({ x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2 });
-for (let f = n; f > 0; f--) { const s = stairwellOn(tower, f)!; me.body.x = mid(s.down!).x; me.body.y = mid(s.down!).y; fly(1 / 30, 0); }
+for (let f = n; f > 0; f--) {
+  const fl = stairwellOn(tower, f)!.flight, at = (k: number) => ({ x: fl.mid.x + fl.dir.x * 0.45 + fl.across.x * k, y: fl.mid.y + fl.dir.y * 0.45 + fl.across.y * k });
+  me.body.x = at(0.5).x; me.body.y = at(0.5).y;
+  for (let t = 0; t < 30 && floorOf(me.body.x) === f; t++) {
+    const to = at(-0.5), dx = to.x - me.body.x, dy = to.y - me.body.y, dd = Math.hypot(dx, dy) || 1;
+    pl.queue.push([seq++, dx / dd, dy / dd, 0, 0, 0, 0, pl.last[7]]);
+    room.tick();
+  }
+}
 check(floorOf(me.body.x) === 0 && me.body.alt === 0 && w.stairs.at(me.body.x, me.body.y)?.s === tower.stairs, 'down the stairs to the lobby');
 // Back up the top flight: out of the roof door, onto the roof.
 const topS = stairwellOn(tower, n)!;

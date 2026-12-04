@@ -121,7 +121,7 @@ export function standNear(w: World, x: number, y: number, near: number): Spot {
   for (let k = 0; k < 40; k++) {
     const a = w.rng.next() * Math.PI * 2, d = w.rng.range(Math.min(1.5, near), near);
     const px = x + Math.cos(a) * d, py = y + Math.sin(a) * d;
-    if (w.map.isWater(px, py) || w.statics.resolveCircle({ x: px, y: py }, 0.5) || w.statics.raycast(x, y, px, py)) continue;
+    if (w.map.isWater(px, py) || w.statics.resolveCircle({ x: px, y: py }, 0.5) || w.statics.raycast(x, y, px, py, 1.2, false)) continue;
     return { x: px, y: py, angle: Math.atan2(y - py, x - px) };
   }
   return findSpot(w, x, y, 0.5, near);

@@ -8,6 +8,7 @@ import type { ShelfGoods } from '../../shared/packs/types';
 import type { Rng } from '../../shared/rng';
 import type { Interior, Prop } from '../../shared/world/interiors';
 import { WORLD } from '../../shared/world/worldSpec';
+import { deskSeatH, deskSide } from '../../shared/world/deskChair';
 import { type Add, frameOf, type Frame, sideToward, uNearest } from './fixtureFrame';
 import { wardBed } from './clinicTops';
 import { prepTop, stoveTop } from './kitchenTops';
@@ -17,7 +18,6 @@ const SWEETS = ['#e8352b', '#f7c62f', '#1d5fc4', '#3cae4a', '#e2496f', '#f07c1f'
 const DUVET = ['#3a5a7a', '#7a3a3a', '#4a6a4a', '#c9b58a', '#5a4a6a', '#d0d4d8', '#8a6a4a', '#2f3e52'];
 const SCREEN = '#16181b', STEEL = '#b8bdc2', PAPER = '#f4f3ee';
 const overlaps = (a: Rect, b: Rect) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
-const inside = (a: Rect, room: Rect) => a.x0 >= room.x0 && a.x1 <= room.x1 && a.y0 >= room.y0 && a.y1 <= room.y1;
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const KITCHEN = new Set<Interior['layout']>(['home', 'flats']);
 const OFFICE = new Set<Interior['layout']>(['office', 'tower', 'precinct', 'showroom', 'hospital']);
@@ -135,18 +135,15 @@ function deskTop(f: Frame, top: number, rng: Rng, add: Add): void {
 }
 
 function desk(room: Rect, p: Prop, props: Prop[], rng: Rng, add: Add, i?: Interior): void {
-  // Whoever works it sits on the side with a stool or chair pulled up, else toward the way in.
-  const seat = props.find((q) => (q.kind === 'stool' || q.kind === 'seat') && overlaps(q.rect, { x0: p.rect.x0 - 1, y0: p.rect.y0 - 1, x1: p.rect.x1 + 1, y1: p.rect.y1 + 1 }));
-  const at = seat ? { x: (seat.rect.x0 + seat.rect.x1) / 2, y: (seat.rect.y0 + seat.rect.y1) / 2 } : i && !frameOf(p, room).walled ? i.place : undefined;
-  const f = frameOf(p, room, at ? sideToward(p, at.x, at.y) : undefined);
+  // Whoever works it sits on the side with a stool or chair pulled up, else toward the way in; a
+  // swivel chair pulled up to it, where there's floor for one (world/deskChair.ts: people sit on it).
+  const { f, chair, u: m } = deskSide(p, room, props, i?.place);
   deskTop(f, p.h, rng, add);
-  if (seat) return;
-  // A swivel chair pulled up to it, where there's floor for one.
-  const m = f.L / 2, chair = f.at(m - 0.26, m + 0.26, -0.62, -0.1);
-  if (!inside(chair, room) || props.some((q) => q !== p && overlaps(q.rect, chair))) return;
-  add(f.at(m - 0.04, m + 0.04, -0.4, -0.32), 0, 0.42, '#3a3c40');
-  add(chair, 0.42, 0.08, '#2a2c30');
-  add(f.at(m - 0.24, m + 0.24, -0.62, -0.54), 0.42, 0.45, '#24262a');
+  if (!chair) return;
+  const S = deskSeatH(p);
+  add(f.at(m - 0.04, m + 0.04, -0.36, -0.28), 0, S - 0.08, '#3a3c40');
+  add(f.at(m - 0.26, m + 0.26, -0.52, -0.04), S - 0.08, 0.08, '#2a2c30');
+  add(f.at(m - 0.24, m + 0.24, -0.6, -0.52), S - 0.08, 0.45, '#24262a');
 }
 
 function table(layout: Interior['layout'], room: Rect, p: Prop, rng: Rng, add: Add): void {

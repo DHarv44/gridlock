@@ -48,6 +48,11 @@ const VOICES: Record<string, { file: string; gain: number; vary?: number; gap?: 
   /** Thunder after a lightning flash (audio/weatherSound.ts), always at you: it's all round. */
   thunder_close: { file: 'thunder_close', gain: 0.45, vary: 0.08 },
   thunder_far: { file: 'thunder_far', gain: 0.35, vary: 0.1 },
+  /** Doors (render/doorLeaves.ts): the latch as one opens, the leaf meeting its frame, a locked one
+   *  rattled. Silent until the CC0 recordings are fetched and prepared (ASSETS.md). */
+  door_open: { file: 'door_open', gain: 0.25, vary: 0.06, gap: 0.08 },
+  door_shut: { file: 'door_shut', gain: 0.3, vary: 0.06, gap: 0.08 },
+  door_rattle: { file: 'door_rattle', gain: 0.35, vary: 0.05, gap: 0.6 },
 };
 /** Where the game and music volumes are saved (1–100) and their defaults; the front end's
  *  Settings (front/screens/settings.ts) sets them too. */

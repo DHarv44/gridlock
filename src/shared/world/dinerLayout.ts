@@ -1,10 +1,11 @@
 // A diner (layout 'diner', world/interiors.ts), laid out like the real thing. Booths against the
 // front windows, each a pair of benches facing across a table that runs back from the glass; the
-// counter across the room with its stools in a row, the till by the flap at its open end; behind it
+// counter across the room (bar height) with its stools in a row, the till by the flap at its open end; behind it
 // the staff aisle, then the kitchen wall with the pass-through window over a low wall, the kitchen's
 // door at the end by the flap. In the kitchen: the cooking line against its back wall, a prep table.
 // The floor between the booths and the counter takes tables and chairs when the room is deep, with
 // a clear way from the door to the counter.
+import { BAR_STOOL_H, STOOL_GAP, STOOL_OUT } from './barLayout';
 import { faces, type LayoutCtx, type LayoutSpots } from './layoutCtx';
 
 /** A booth's bench (deep, long), its table's width, and a whole set across. */
@@ -19,15 +20,15 @@ export function dinerRoom(c: LayoutCtx): LayoutSpots {
   // From the back: the kitchen, its wall, the staff aisle, the counter, the stools.
   const kd = Math.max(2.2, Math.min(3.6, back - T - 6.2));
   const kw = back - kd - T / 2;
-  const cd1 = kw - T / 2 - STAFF, cd0 = cd1 - CTR, sd = cd0 - 0.45;
+  const cd1 = kw - T / 2 - STAFF, cd0 = cd1 - CTR, sd = cd0 - STOOL_OUT;
   // The counter's open end (the flap) on the side the door is nearer, the kitchen door beside it.
   const flapRight = doorA >= (ia0 + ia1) / 2;
   const c0 = flapRight ? ia0 : ia0 + 1.2, c1 = flapRight ? ia1 - 1.2 : ia1;
   prop('counter', c0, c1, cd0, cd1, 1.05);
   const till = flapRight ? c1 - 0.9 : c0 + 0.9;
-  for (let a = c0 + 0.6; a + STOOL / 2 < c1 - 0.3; a += 1.0) {
+  for (let a = c0 + 0.6; a + STOOL / 2 < c1 - 0.3; a += STOOL_GAP) {
     if (Math.abs(a - till) < 0.8) continue; // room to pay at the till
-    prop('stool', a - STOOL / 2, a + STOOL / 2, sd - STOOL / 2, sd + STOOL / 2, 0.72);
+    prop('stool', a - STOOL / 2, a + STOOL / 2, sd - STOOL / 2, sd + STOOL / 2, BAR_STOOL_H);
   }
   // The kitchen wall: full height, the pass-through over a low wall in the middle, the door at the flap end.
   const kd0 = flapRight ? ia1 - 1.1 : ia0, kd1 = flapRight ? ia1 : ia0 + 1.1;
@@ -56,9 +57,10 @@ export function dinerRoom(c: LayoutCtx): LayoutSpots {
   for (let d = m0; d + TABLE <= m1; d += TABLE + 1.4) {
     for (let a = ia0 + 0.5; a + 1.8 <= ia1 - 0.5; a += 2.8) {
       if (a + 1.8 > door0 && a < door1) continue;
-      prop('seat', a, a + 0.45, d + 0.18, d + 0.62, 0.45);
+      // A chair each side, pulled in to the table's edge so knees go under it.
+      prop('seat', a + 0.05, a + 0.5, d + 0.18, d + 0.62, 0.45);
       prop('table', a + 0.5, a + 1.3, d, d + TABLE, 0.75);
-      prop('seat', a + 1.35, a + 1.8, d + 0.18, d + 0.62, 0.45);
+      prop('seat', a + 1.3, a + 1.75, d + 0.18, d + 0.62, 0.45);
     }
   }
   return { counter: c.at(till, cd0 - 0.55, f.in), clerk: c.at(till, cd1 + STAFF / 2, f.out) };
@@ -70,7 +72,10 @@ function lunchCounter(c: LayoutCtx): LayoutSpots {
   const cd1 = back - 0.8 - STAFF, cd0 = cd1 - CTR, c0 = ia0 + 1.2, cm = (c0 + ia1) / 2;
   prop('counter', c0, ia1, cd0, cd1, 1.05);
   prop('stove', ia0 + 2.7, ia1 - 0.4, back - 0.8, back, 0.92);
-  for (let a = c0 + 0.6; a + STOOL / 2 < ia1 - 0.3; a += 1.0) if (Math.abs(a - cm) >= 0.8) prop('stool', a - STOOL / 2, a + STOOL / 2, cd0 - 0.65, cd0 - 0.25, 0.72);
+  const sd = cd0 - STOOL_OUT;
+  for (let a = c0 + 0.6; a + STOOL / 2 < ia1 - 0.3; a += STOOL_GAP) {
+    if (Math.abs(a - cm) >= 0.8) prop('stool', a - STOOL / 2, a + STOOL / 2, sd - STOOL / 2, sd + STOOL / 2, BAR_STOOL_H);
+  }
   return { counter: c.at(cm, cd0 - 0.55, f.in), clerk: c.at(cm, cd1 + STAFF / 2, f.out) };
 }
 

@@ -105,13 +105,40 @@ const add = (a: Pt, b: Pt, k = 1): Pt => ({ x: a.x + b.x * k, y: a.y + b.y * k }
 const dot = (a: Pt, b: Pt) => a.x * b.x + a.y * b.y;
 const place = (p: Pt) => { me.body.x = p.x; me.body.y = p.y; me.body.vx = 0; me.body.vy = 0; me.body.alt = 0; };
 const { roofDoors } = await import('../src/shared/world/roofDoors');
+const { FLOOR_H, LEVEL_BAND } = await import('../src/shared/world/levels');
+type Well = NonNullable<ReturnType<typeof stairwellOn>>;
+/** The way up from stairwell s's floor to the next (or, `up` false, down from the next to it), as
+ *  points over the map: the foot of the flight, its half-landing, round to the other flight's, its
+ *  top, the landing. */
+function flightPath(s: Well, up: boolean): Pt[] {
+  const fl = s.flight, lane = (r: typeof fl.u) => dot({ x: mid(r).x - fl.mid.x, y: mid(r).y - fl.mid.y }, fl.across);
+  const P = (along: number, l: number): Pt => groundOf(fl.foot.x + fl.dir.x * along + fl.across.x * l, fl.foot.y + fl.dir.y * along + fl.across.y * l);
+  const [a, b] = up ? [lane(fl.u), lane(fl.w)] : [lane(fl.w), lane(fl.u)];
+  return [P(-0.4, a), P(fl.run + 0.45, a), P(fl.run + 0.45, b), P(-0.4, b), groundOf(s.landing.x, s.landing.y)];
+}
+/** Walks through points over the map on whatever floor you're on; the biggest step in height. */
+function stroll(from: Pt, pts: Pt[]): Pt & { jump: number } {
+  const b = { x: from.x, y: from.y, angle: 0, vx: 0, vy: 0, av: 0, alt: 0 };
+  const height = () => floorOf(b.x) * FLOOR_H + w.stairs.liftAt(b.x, b.y);
+  let jump = 0, last = height();
+  for (const p of pts) {
+    for (let t = 0; t < 6 * 30; t++) {
+      const tx = p.x + floorOf(b.x) * LEVEL_BAND, dx = tx - b.x, dy = p.y - b.y, d = Math.hypot(dx, dy);
+      if (d < 0.25) break;
+      stepFoot(b, { mx: dx / d, my: dy / d, throttle: 0, steer: 0, handbrake: false, sprint: false, aimAngle: null } as never, 4, 1 / 30, statics);
+      const h = height();
+      jump = Math.max(jump, Math.abs(h - last));
+      last = h;
+    }
+  }
+  return { x: b.x, y: b.y, jump };
+}
 for (const pick of [withStairs.find(({ i }) => i.layout === 'tower'), withStairs.find(({ i }) => i.layout === 'apartments')]) {
   if (!pick) { check(false, 'a tower and an apartment block with stairwells'); continue; }
   const { i } = pick, n = i.floors.length, name = i.layout === 'tower' ? 'tower' : 'apartment block';
-  let climbed = 0, walls = true, settled = true, doors = 0;
+  let climbed = 0, walls = true, settled = true, doors = 0, descended = 0, worst = 0;
   for (let f = 0; f <= n; f++) {
     const s = stairwellOn(i, f)!;
-    const upC = mid(s.up);
     // Across the stairwell toward the corridor (out of its door).
     const ax = s.out;
     // From the corridor outside the door, through it onto the landing.
@@ -122,18 +149,25 @@ for (const pick of [withStairs.find(({ i }) => i.layout === 'tower'), withStairs
     const far = walk(s.landing, add(s.landing, ax, -6), 3);
     if (w.stairs.at(far.x, far.y)?.s !== s) walls = false;
     if (f === n) continue;
-    // Up the left-hand flight: across to its foot, then along it to the top.
-    const foot = add(s.landing, ax, dot({ x: upC.x - s.landing.x, y: upC.y - s.landing.y }, ax));
-    const top2 = walk(walk(s.landing, foot, 3), upC, 6);
+    // Up the flight, round the half-landing and up the other flight to the next floor's landing,
+    // the height under you never jumping more than a step.
+    const up = flightPath(s, true);
+    const top2 = stroll(s.landing, up);
+    worst = Math.max(worst, top2.jump);
+    if (floorOf(top2.x) === f + 1 && Math.hypot(top2.x - stairwellOn(i, f + 1)!.landing.x, top2.y - stairwellOn(i, f + 1)!.landing.y) < 0.6) climbed++;
     place(top2);
-    climbStairs(w, pl, me);
-    if (floorOf(me.body.x) === f + 1) climbed++;
     for (let t = 0; t < 10; t++) room.tick();
     if (floorOf(me.body.x) !== f + 1) settled = false;
+    // And back down the same way.
+    const back = stroll(stairwellOn(i, f + 1)!.landing, flightPath(s, false));
+    worst = Math.max(worst, back.jump);
+    if (floorOf(back.x) === f) descended++;
   }
   check(doors === n + 1, `${name}: in through the stairwell door on every floor (${doors}/${n + 1})`);
   check(walls, `${name}: the stairwell's walls hold`);
   check(climbed === n, `${name}: up the stairs floor by floor to the top (${climbed}/${n})`);
+  check(descended === n, `${name}: down the stairs floor by floor (${descended}/${n})`);
+  check(worst < 0.2, `${name}: the climb never jumps more than a step (worst ${worst.toFixed(2)} m)`);
   check(settled, `${name}: arriving on a landing doesn't send you back`);
   // The top floor's flight up comes out on the roof, where there's a roof door (world/roofDoors.ts;
   // scripts/heli.ts walks it); shut, with no helicopter there, where there isn't.
@@ -143,14 +177,6 @@ for (const pick of [withStairs.find(({ i }) => i.layout === 'tower'), withStairs
   const door = roofDoors(city).find((d) => d.k === pick.k);
   check(door ? floorOf(me.body.x) === 0 && Math.abs(me.body.alt - door.h) < 0.05 : floorOf(me.body.x) === n && !me.vehicle,
     `${name}: ${door ? 'out of the roof door onto the roof' : 'the roof door is shut with no helicopter up there'}`);
-  // And back down, a floor at a time.
-  let down = 0;
-  for (let f = n; f > 0; f--) {
-    place(mid(stairwellOn(i, f)!.down!));
-    climbStairs(w, pl, me);
-    if (floorOf(me.body.x) === f - 1) down++;
-  }
-  check(down === n && w.stairs.at(me.body.x, me.body.y)?.s === i.stairs, `${name}: down the stairs to the lobby (${down}/${n})`);
   // The lobby's stairwell is reachable from the front door.
   const lobby = walk(walk({ x: i.place.x, y: i.place.y }, add(i.stairs!.landing, i.stairs!.out, 2.6), 12), i.stairs!.landing, 6);
   check(w.stairs.at(lobby.x, lobby.y)?.s === i.stairs, `${name}: from the street door to the lobby stairwell`);

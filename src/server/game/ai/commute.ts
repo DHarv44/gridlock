@@ -138,7 +138,7 @@ export function indoorSpot(w: World, goal: Destination, id: number): Point {
     const point = { x: rng.range(room.x0 + 1, room.x1 - 1), y: rng.range(room.y0 + 1, room.y1 - 1) };
     if (distance(point, interior.counter) < 1.5 || distance(point, interior.clerk) < 1.5 ||
         distance(point, goal.entrance) < 1.5 || w.statics.resolveCircle(point, 0.65)) continue;
-    if (!w.statics.raycast(goal.entrance.x, goal.entrance.y, point.x, point.y, 0.5)) return point;
+    if (!w.statics.raycast(goal.entrance.x, goal.entrance.y, point.x, point.y, 0.5, false)) return point;
   }
   return goal.entrance;
 }

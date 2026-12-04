@@ -22,6 +22,7 @@ import { LapDances } from './game/systems/lapDances';
 import { DancerChats } from './game/systems/dancerChats';
 import { dialDancer } from './game/systems/dancerNumbers';
 import { Vaults } from './game/systems/vaults';
+import { Doorways } from './game/systems/doorways';
 import { Rounds } from './rounds';
 import { resolveContacts } from './game/systems/contacts';
 import { StreetFurniture } from './game/systems/breakables';
@@ -143,6 +144,9 @@ export class Room {
     this.vaults = new Vaults(w);
     this.vaults.onChange = () => w.broadcast({ t: 'gates', open: this.vaults.open() } satisfies S2C);
     w.onExplosion = (x, y, r, by) => this.vaults.explosion(x, y, r, by);
+    this.doorways = new Doorways(w);
+    this.doorways.onChange = (open) => w.broadcast({ t: 'doors', open } satisfies S2C);
+    w.useDoor = (p) => this.doorways.use(p);
     this.robberies = new Robberies(w, this.econ.owners, this.business);
     this.lapDances = new LapDances(w);
     this.dancerChats = new DancerChats(w, this.lapDances);
@@ -194,6 +198,7 @@ export class Room {
   readonly cell: Cell;
   readonly business: Business;
   readonly vaults: Vaults;
+  readonly doorways: Doorways;
   readonly robberies: Robberies;
   readonly lapDances: LapDances;
   /** Dancers stepping off the stage to talk (game/systems/dancerChats.ts). */
@@ -268,6 +273,7 @@ export class Room {
     this.items.send(pl, true);
     pl.send(this.rounds.modeMsg());
     pl.send({ t: 'gates', open: this.vaults.open() } satisfies S2C);
+    pl.send({ t: 'doors', open: this.doorways.open() } satisfies S2C);
     this.furniture.sendTo(pl);
     this.jukeboxes.sendTo(pl);
     this.keno.sendTo(pl);
@@ -660,6 +666,7 @@ export class Room {
     w.gameMinutes += RULES.gameMinutesPerSecond * DT;
     if (w.gameMinutes >= 1440) { w.gameMinutes -= 1440; w.gameDay++; }
     w.rebuildHashes();
+    this.doorways.update();
     processPlayers(w, DT);
     mark?.('Inputs and spatial index');
     updateAi(w, DT, traceWalk);

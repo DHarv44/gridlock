@@ -101,7 +101,7 @@ export class Predictor {
       this.trailer = spec.trailer ? stepTrailer(b, spec, this.trailer, DT) : b.angle;
     } else {
       const ox = b.x, oy = b.y;
-      stepFoot(b, c, PEDS[PLAYER_ARCHETYPE].runSpeed * (c.sprint ? SPRINT : 1), DT, this.world);
+      stepFoot(b, c, PEDS[PLAYER_ARCHETYPE].runSpeed * (c.sprint ? SPRINT : 1), DT, this.world, false);
       blockBy(b, { r: PED_RADIUS }, this.obstacles);
       if (this.map.isWater(b.x, b.y) && !this.map.isWater(ox, oy)) { b.x = ox; b.y = oy; b.vx = 0; b.vy = 0; }
     }

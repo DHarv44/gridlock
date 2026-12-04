@@ -5,6 +5,10 @@
 // dancer starts somewhere different in the set, so a stage never moves in step, though everyone
 // keeps the same beat.
 import * as THREE from 'three';
+import type { City } from '../../shared/world/cityTypes';
+import { FLOOR_H, LEVEL_BAND } from '../../shared/world/levels';
+import { SEAT_H, seatHeightAt } from '../../shared/world/seats';
+import { heightAt } from '../../shared/world/ways';
 import { FLOOR, LAP, type Move, POLE } from './danceMoves';
 import type { PedView } from './pedMesh';
 
@@ -65,9 +69,9 @@ export function lapDancing(v: PedView, dt: number): void { perform(v, dt, LAP, 1
 /** Dancing on her pole (0.5 m behind her spot). */
 export function poleDancing(v: PedView, dt: number, s: number): void { perform(v, dt, POLE, s); }
 
-/** How far the body comes down to sit (m): the hips onto a seat's cushion (world/seats.ts SEAT_H),
- *  for a figure drawn larger than life. */
-export const SIT_DROP = 0.7;
+/** Where the hip joints are on a standing figure, and how far above a cushion they sit (half a
+ *  thigh's thickness): life size, scaled with the figure (WorldSpec.pedScale). */
+const HIP = 0.86, THIGH_R = 0.075;
 
 const crateGeo = new THREE.BoxGeometry(0.46, 0.36, 0.52);
 const crateMat = new THREE.MeshLambertMaterial({ color: '#c89a5b' });
@@ -102,10 +106,22 @@ export function peeing(v: PedView): void {
   v.foreL.rotation.z = v.foreR.rotation.z = 0.95;
 }
 
-/** Sat down (on a chair, a couch, a stool): the hips on the seat, thighs level out in front, the
- *  shins down to the floor, hands on the knees. */
-export function sitting(v: PedView): void {
-  v.body.position.y = -SIT_DROP;
+let seatCity: City | null = null;
+/** The town whose seats people sit on (client game/seats.ts hands it over). */
+export const useSeatCity = (c: City): void => { seatCity = c; };
+
+/** How high the cushion under a sitter is (a chair's, a bar stool's), from where they're drawn: over
+ *  the map at their floor's height (world/levels.ts). */
+function cushionUnder(v: PedView): number {
+  if (!seatCity) return SEAT_H;
+  const p = v.root.position, f = Math.max(0, Math.round((p.y - heightAt(p.x, p.z)) / FLOOR_H));
+  return seatHeightAt(seatCity, p.x + f * LEVEL_BAND, p.z);
+}
+
+/** Sat down (on a chair, a couch, a stool; `s` the figure's scale): the hips on the cushion, thighs
+ *  level out in front, the shins down to the floor (or hanging, on a stool), hands on the knees. */
+export function sitting(v: PedView, s: number): void {
+  v.body.position.y = cushionUnder(v) + THIGH_R * s - HIP * s * v.body.scale.y;
   v.legL.rotation.set(0.06, 0, 1.5); v.legR.rotation.set(-0.06, 0, 1.5);
   v.shinL.rotation.set(0, 0, -1.38); v.shinR.rotation.set(0, 0, -1.38);
   v.armL.rotation.z = v.armR.rotation.z = 0.75;

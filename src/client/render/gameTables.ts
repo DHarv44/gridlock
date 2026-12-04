@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { TABLES } from '../../shared/packs';
 import type { GameKind } from '../../shared/packs/types';
+import { SEATED_GAMES } from '../../shared/world/seats';
 import type { City } from '../../shared/world/cityTypes';
 import type { TableSpot } from '../../shared/world/tables';
 import { feltTexture, reelTexture, signTexture } from './feltPrint';
@@ -25,8 +26,8 @@ const DEFAULT: Record<GameKind, string> = {
 const UPRIGHT = new Set(['slots', 'dartboard', 'jukebox', 'keno', 'keno_counter']);
 /** A game's model when its machine stands on a counter (the spot's prop has `on`). */
 const ON_COUNTER: Partial<Record<GameKind, string>> = { keno: 'keno_counter' };
-/** Games played sitting down (chairs for you and the others; at blackjack, for you). */
-const SEATED = new Set<GameKind>(['holdem', 'draw', 'stud', 'blackjack', 'twentyone', 'faro']);
+/** Games played sitting down (chairs for you and the others; at blackjack, for you): world/seats.ts. */
+const SEATED = SEATED_GAMES;
 const METAL: Record<string, [number, number]> = { chrome: [1, 0.12], brass: [0.9, 0.3], stainless: [0.85, 0.3], steel: [0.8, 0.4], glass: [0.1, 0.05] };
 
 /** The model a table is drawn with. */

@@ -62,6 +62,8 @@ export class World {
   onLoot: (source: import('../../shared/packs/types').LootSource, x: number, y: number) => void = () => {};
   /** Something blew up (bank vault doors care). */
   onExplosion: (x: number, y: number, radius: number, attackerId: number) => void = () => {};
+  /** The action key on foot at a door (systems/doorways.ts): whether there was one to work. */
+  useDoor: (p: Ped) => boolean = () => false;
   /** Adds money to a player (counts toward money-race rounds). */
   earn: (pl: Player, amount: number) => void = (pl, amount) => { pl.cash += amount; };
   /** Adds money straight to a player's bank (business income); counts toward money races too. */

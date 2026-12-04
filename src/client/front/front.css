@@ -56,14 +56,30 @@ body.fr-title .fr-credit { position: relative; isolation: isolate; display: flex
   text-shadow: 0 2px 3px rgba(0,0,0,0.85), 0 6px 28px rgba(0,0,0,0.6); }
 body.fr-title .fr-credit::before { content: ''; position: absolute; inset: -16% -12%; z-index: -1; pointer-events: none;
   background: radial-gradient(closest-side, rgba(4,6,9,0.42), rgba(4,6,9,0)); }
-/* The first name fills the width, the last name half of it (creditFit.ts sizes them). */
-.fr-credit b { font: calc(var(--cw, 360px) * 0.6)/0.84 'Bebas Neue', var(--font); letter-spacing: 0.015em; color: #f6f4ee; text-transform: uppercase;
+/* The first name runs --fw (three quarters of the open width), the last name half of that under its
+   right edge (creditFit.ts sizes them). */
+.fr-credit b { font: calc(var(--cw, 360px) * 0.45)/0.84 'Bebas Neue', var(--font); letter-spacing: 0.015em; color: #f6f4ee; text-transform: uppercase;
   white-space: nowrap; animation: fr-credit 1.1s 0.3s ease-out backwards; }
-.fr-credit b.last { font-size: calc(var(--cw, 360px) * 0.3); animation-delay: 0.6s; }
-/* The record under the name, the way the genre's stats pages list it: label left, value right on a
-   faint rule, two columns, centred under the name at a size of its own (--sw). */
-.fr-credit-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, calc(var(--sw, 360px) * 1.3)); box-sizing: border-box;
-  gap: calc(var(--sw, 360px) * 0.006) calc(var(--sw, 360px) * 0.06); margin-top: calc(var(--sw, 360px) * 0.05); text-align: left;
+.fr-credit b.last { flex: none; margin-left: auto; font-size: calc(var(--cw, 360px) * 0.22); text-align: right; animation-delay: 0.6s; }
+/* Under the first name: the record, then the last name flush right. The record fills the half to
+   the last name's left, sized with it (--sw follows the name's width). */
+.fr-credit-row { display: flex; align-items: center; justify-content: center; width: var(--fw, 100%); gap: calc(var(--fw, 360px) * 0.04);
+  --sw: calc(var(--fw, 360px) * 0.46); }
+.fr-credit-row .fr-credit-stats { column-gap: calc(var(--sw, 360px) * 0.05); }
+.fr-credit-row .fr-credit-stats em { font-size: calc(var(--sw, 360px) * 0.038); letter-spacing: 0.16em; }
+/* Too narrow an opening for the record beside the last name (a small window, a phone): it goes under
+   it, across the whole opening, the last name still under the first's right edge. */
+body.fr-title .fr-credit { container-type: inline-size; }
+@container (max-width: 560px) {
+  .fr-credit-row { flex-direction: column-reverse; align-items: stretch; width: 100%; gap: 0; --sw: 100cqw; }
+  .fr-credit-row b.last { align-self: flex-end; margin-right: calc((100cqw - var(--fw, 100cqw)) / 2); }
+  .fr-credit-row .fr-credit-stats { flex: none; width: 100%; margin-top: calc(var(--sw) * 0.05); column-gap: calc(var(--sw) * 0.06); }
+  .fr-credit-row .fr-credit-stats em { font-size: calc(var(--sw) * 0.03); letter-spacing: 0.26em; }
+}
+/* The record, the way the genre's stats pages list it: label left, value right on a faint rule, two
+   columns, at a size of its own (--sw). */
+.fr-credit-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); flex: 0 1 calc(var(--sw, 360px) * 1.3); min-width: 0; box-sizing: border-box;
+  gap: calc(var(--sw, 360px) * 0.006) calc(var(--sw, 360px) * 0.06); text-align: left;
   animation: fr-credit 1s 1s ease-out backwards; }
 .fr-credit-stats > span { display: flex; align-items: baseline; justify-content: space-between; gap: calc(var(--sw, 360px) * 0.03);
   padding: calc(var(--sw, 360px) * 0.014) 0 calc(var(--sw, 360px) * 0.011);

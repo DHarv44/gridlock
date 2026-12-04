@@ -50,7 +50,7 @@ function seatPerson(w: World, spot: TableSpot, k: number, friendArch?: string): 
   const p = spawnPed(w, archFor(w, spot, k, friendArch), s.x, s.y, s.angle);
   p.persistent = true;
   setTask(p, 'stand');
-  p.ai!.post = { x: s.x, y: s.y, angle: s.angle, doing: 'Playing cards' };
+  p.ai!.post = { x: s.x, y: s.y, angle: s.angle, pose: 'sit', doing: 'Playing cards' };
   return p.id;
 }
 

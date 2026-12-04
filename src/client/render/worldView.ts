@@ -81,6 +81,8 @@ export class WorldView {
 
   /** A vehicle not drawn on the street (yours, while it's inside the paint shop). */
   hiddenVehicle = 0;
+  /** How high the stair tread under a point is (world/stairs.ts): people climb them; set by the game. */
+  stairUnder: (x: number, y: number) => number = () => 0;
   /** You're holding Aim right now: your weapon comes up without waiting for the server to say so. */
   myAim = false;
   /** The station your car radio has on air, by name, for the dash (render/dashFace.ts); set by the game. */
@@ -261,7 +263,7 @@ export class WorldView {
     const g = groundOf(x, y);
     // Up on a roof (out of a helicopter, or the roof door): at its height.
     const roof = isMe ? own!.alt : flags & PF.roof ? this.roofUnder(x, y) : 0;
-    v.root.position.set(g.x, lift + (roof > 0.5 ? roof : heightAt(x, y)), g.y);
+    v.root.position.set(g.x, lift + (roof > 0.5 ? roof : heightAt(x, y) + this.stairUnder(x, y)), g.y);
     // Only your floor is drawn: people on another upper floor would float in mid-air. From above,
     // nobody off the screen's edge (and its margin, for shadows cast onto it) is drawn or posed into
     // the world at all: most of the people in town are.

@@ -85,6 +85,8 @@ import { SeatPrompt } from './seats';
 import { SeatView } from '../render/seatView';
 import { nextView, type ViewMode, viewSpot } from './viewMode';
 import { headroom } from './headroom';
+import { StairEye } from './stairEye';
+import { DoorLeaves } from '../render/doorLeaves';
 import { cabinBox } from './carEye';
 import { WeatherView } from '../render/weather';
 import { WeatherSound } from '../audio/weatherSound';
@@ -158,8 +160,11 @@ export class Game {
   private crosshair: Crosshair;
   private gas: GasStations;
   private interiors: Interiors;
-  /** The client's collision world (prediction); vault gates mirror the server's. */
+  /** The client's collision world (prediction); vault gates and doors mirror the server's. */
   private statics: StaticWorld;
+  /** The doors round you, swinging (render/doorLeaves.ts); your eyes up and down stairs. */
+  private doorLeaves!: DoorLeaves;
+  private stairEye = new StairEye();
   private interact: Interact;
   private jobs: Jobs;
   private sound = new Sound();
@@ -336,6 +341,8 @@ export class Game {
     this.storefronts = cs.storefronts;
     this.gas = cs.gas;
     this.interiors = cs.interiors;
+    this.doorLeaves = new DoorLeaves(this.stage.scene, city, this.statics.doors, this.sound);
+    this.view.stairUnder = (x, y) => this.statics.stairs.liftAt(x, y);
     this.quality = new QualityGovernor(this.stage);
     this.quality.onAuto = (q) => this.hud.notify(`Graphics set to ${q} for a smoother frame rate (${this.touch?.active ? 'change it in the pause menu' : 'Esc to change'})`, 'info');
     requestAnimationFrame(() => this.frame());
@@ -432,7 +439,13 @@ export class Game {
         if (!this.interact.current && this.seats.verb === 'sit' && (!this.faceTalk.ped || this.faceTalk.rain)) { this.conn.send({ t: 'sit' }); break; }
         if (!this.interact.current && this.faceTalk.serves) { this.serveAt(this.faceTalk.serves); break; }
         if (!this.interact.current && this.faceTalk.ped) { this.conn.send({ t: this.faceTalk.rain ? 'rain' : 'talk', ped: this.faceTalk.ped }); break; }
-        if (!this.interact.current) { this.input.pressEnter(); break; }
+        if (!this.interact.current) {
+          // A locked door in front of you rattles; the server works any other (systems/doorways.ts).
+          const o = this.ownState(1);
+          if (o && !o.vid) this.doorLeaves.tryLocked(o.x, o.y, this.viewMode === 'top' ? o.angle : this.input.fpYaw);
+          this.input.pressEnter();
+          break;
+        }
         if (!this.interact.current.property && verbOf(this.interact.current.place.verb)?.shop) { this.openShop(this.interact.current.place); break; } // shop counter (hud/showroom.ts)
         if (this.interact.current.place.verb === 'table') { this.openTable(this.interact.current.place.id); break; } // a card or casino table (hud/cardTable.ts)
         if (this.you) this.interact.toggle(() => this.you!, () => this.profile, this.owners, (kind, id, place) => this.conn.send({ t: 'buy', kind, id, place }), () => this.bag);
@@ -531,6 +544,7 @@ export class Game {
         for (const k of m.open) this.statics.openGates.add(k);
         this.interiors.setVaults(m.open);
         break;
+      case 'doors': this.statics.doors.mirror(m.open); break;
       case 'owners':
         this.owners = new Map(m.list.filter((o): o is [number, string] => o[1] !== null));
         this.storefronts.setOwners(this.owners);
@@ -628,6 +642,7 @@ export class Game {
     const phonePad = this.phone.capturing && !this.touch.active, wheel = this.you?.mode === Mode.Driver;
     this.input.pollPad(dt, this.inventory.isOpen || this.pane.isOpen || this.bigMap.isOpen || this.garage.isOpen || this.shop.isOpen || this.tables.isOpen || (phonePad && !wheel), this.phone.ringingNow || (phonePad && wheel));
     this.acc += dt;
+    this.statics.doors.clock = now / 1000; // doors your own steps open wait for the server (world/doorState.ts)
     let n = 0;
     while (this.acc >= STEP && n < 4) {
       this.acc -= STEP;
@@ -684,8 +699,10 @@ export class Game {
     const walkIn = own && up && up.f === 0 ? this.seats.roomAt(own.x, own.y) : undefined;
     // A chase camera stops under the ceiling or the floor above (game/headroom.ts).
     const ceil = own && up ? headroom(this.map.city, up, upH, own.vid ? undefined : walkIn) : undefined;
+    // On stairs your eyes climb with the treads under you, eased (game/stairEye.ts).
+    const stood = !own ? 0 : own.vid ? upH + own.alt : this.stairEye.step(dt, upH + own.alt + this.statics.stairs.liftAt(own.x, own.y));
     const eyes = !sat && own && up && !shot && this.you?.mode !== Mode.Dead
-      ? viewSpot(this.viewMode, own, up, upH + own.alt, this.input, walkIn, riding, seat, ceil) : null;
+      ? viewSpot(this.viewMode, own, up, stood, this.input, walkIn, riding, seat, ceil) : null;
     if (eyes && up && up.f !== 0) eyes.clear = false; // upstairs the street's things aren't round you
     // In your car, your eyes ride its body on its springs: up a kerb, a knock (render/vehicleRide.ts).
     const ride = eyes && own?.vid ? this.view.rideOf(own.vid) : undefined;
@@ -728,6 +745,7 @@ export class Game {
     this.gas.putGlows(this.fx.glow, lit, vr);
     // Up on a roof you're outside: the building stays whole under you.
     if (own && up) this.interiors.update(up.x, up.y, !own.vid && own.alt < 0.5, isWayStrip(up.f) ? 0 : up.f);
+    if (own) this.doorLeaves.update(dt, own.x, own.y, now / 1000);
     this.interiors.putGlows(this.fx.glow, lit);
     this.view.carTags = this.carTags();
     this.view.myAim = this.input.scoped;

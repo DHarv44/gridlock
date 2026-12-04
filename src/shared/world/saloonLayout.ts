@@ -12,9 +12,8 @@ export function saloonRoom(c: LayoutCtx): LayoutSpots {
   for (let a = ia0 + 1.6; a + 1.2 <= ia1 - 4.0; a += 3.0) {
     for (let d = 2.6; d + 1.2 <= back - 0.8; d += 3.0) {
       if (d < 4 && a + 1.2 > doorA - gap / 2 - 0.6 && a < doorA + gap / 2 + 0.6) continue; // keep the door clear
+      // A card table: each gets a game, and its chairs come with it (world/tables.ts, render/gameTables.ts).
       prop('table', a, a + 1.2, d, d + 1.2, 0.75);
-      prop('stool', a + 0.4, a + 0.8, d - 0.55, d - 0.15, 0.5);
-      prop('stool', a + 0.4, a + 0.8, d + 1.35, d + 1.75, 0.5);
     }
   }
   if (back > 6) prop('piano', ia0 + 0.15, ia0 + 0.85, back - 2.6, back - 0.8, 1.3);

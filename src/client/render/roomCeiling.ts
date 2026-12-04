@@ -12,6 +12,7 @@ import type { Rect } from '../../shared/math';
 import type { Interior, Prop, PropKind } from '../../shared/world/interiors';
 import { WORLD } from '../../shared/world/worldSpec';
 import { fixtureGrid, lightOf } from './interiorKit';
+import { ceilingHole } from './stairFlights';
 
 /** What lights the room from the ceiling grid: panels, tubes, downlights, lamps (pendants on the
  *  grid too), or a club's few dim pin-spots. */
@@ -64,8 +65,9 @@ export function roomCeiling(i: Interior): THREE.Mesh | null {
   };
   const r = i.room, H = i.wallH, [lr, lg, lb] = lightOf(i.layout);
   const glow = hex(Math.min(1, 0.55 + lr * 0.45), Math.min(1, 0.55 + lg * 0.45), Math.min(1, 0.55 + lb * 0.45));
-  // The ceiling itself, a hair under the wall tops.
-  box(r.x0, r.y0, r.x1, r.y1, H - 0.03, H - 0.01, st.ceil);
+  // The ceiling itself, a hair under the wall tops: open over a stairwell's flights (render/stairFlights.ts).
+  const well = ceilingHole(i);
+  for (const c of well ? [{ ...r, y1: well.y0 }, { ...r, y0: well.y1 }, { x0: r.x0, x1: well.x0, y0: well.y0, y1: well.y1 }, { x0: well.x1, x1: r.x1, y0: well.y0, y1: well.y1 }] : [r]) box(c.x0, c.y0, c.x1, c.y1, H - 0.03, H - 0.01, st.ceil);
   const wide = r.x1 - r.x0 >= r.y1 - r.y0;
   if (st.beams) for (const b of across(r, !wide, 3.0)) {
     if (wide) box(b - 0.08, r.y0, b + 0.08, r.y1, H - 0.25, H - 0.03, st.beams);
@@ -73,6 +75,7 @@ export function roomCeiling(i: Interior): THREE.Mesh | null {
   }
   const { pts, step } = fixtureGrid(r);
   for (const p of pts) {
+    if (well && p.x > well.x0 - 0.7 && p.x < well.x1 + 0.7 && p.y > well.y0 - 0.7 && p.y < well.y1 + 0.7) continue;
     if (st.fit === 'panel') {
       // A recessed troffer, its long side along the room: the frame, then the diffuser.
       const [hx, hz] = wide ? [0.62, 0.32] : [0.32, 0.62];

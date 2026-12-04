@@ -19,7 +19,7 @@ function reliefSpot(w: World, spot: Spot): Spot {
   for (const turn of [Math.PI / 2, -Math.PI / 2, Math.PI, 0]) {
     const angle = spot.angle + turn;
     const at = { x: spot.x + 1.45 * Math.cos(angle), y: spot.y + 1.45 * Math.sin(angle), angle: spot.angle };
-    if (!w.statics.resolveCircle({ ...at }, 0.45) && !w.statics.raycast(spot.x, spot.y, at.x, at.y, 0.5)) return at;
+    if (!w.statics.resolveCircle({ ...at }, 0.45) && !w.statics.raycast(spot.x, spot.y, at.x, at.y, 0.5, false)) return at;
   }
   return spot;
 }
@@ -56,7 +56,7 @@ export function hireClerk(w: World, census: Census, counter: ShopCounter, start:
       if (worker && lengths.size >= 12) break;
       const house = footDestination(w, from);
       // Some back parcels have a shop between their logical door and the pavement.
-      const blocked = !house.indoors && w.statics.raycast(house.curb.x, house.curb.y, house.entrance.x, house.entrance.y, 0.5);
+      const blocked = !house.indoors && w.statics.raycast(house.curb.x, house.curb.y, house.entrance.x, house.entrance.y, 0.5, false);
       length = blocked ? Infinity : walkingTrip(w, house.entrance, shop).length;
       lengths.set(from, length);
     }

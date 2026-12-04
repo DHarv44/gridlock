@@ -24,6 +24,7 @@ import { Batch, lambert, UNIT } from './instancing';
 import type { ParticleLayer } from './particles';
 import { StairShade } from './stairShade';
 import { StairSigns } from './stairSigns';
+import { holed, StairFlights } from './stairFlights';
 
 const MODERN_FLOOR: Record<Interior['layout'], string> = {
   shop: '#d9d4c7', kiosk: '#d6d2c6', showroom: '#e4e6e8', diner: '#e3d7c0', club: '#2b2531', saloon: '#6a4a30', warehouse: '#8f8d86', bank: '#cfc6b4', precinct: '#a9aeb3',
@@ -111,6 +112,8 @@ export class Interiors {
   private shade: StairShade;
   /** UP and DOWN on the landing of the stairwell you're in. */
   private signs: StairSigns;
+  /** The stairs themselves, every storey of them (render/stairFlights.ts). */
+  private flights: StairFlights;
 
   // Vault doors: a thick steel slab with a wheel, standing in the gap in the vault wall.
   private steel = new THREE.MeshStandardMaterial({ color: '#7d848c', metalness: 0.7, roughness: 0.35 });
@@ -129,6 +132,7 @@ export class Interiors {
     onEyeLevel((on) => this.eyeLevel(on));
     this.shade = new StairShade(scene, city);
     this.signs = new StairSigns(scene, city);
+    this.flights = new StairFlights(scene);
     this.felt = new Set(city.tables.map((t) => t.prop).filter((p): p is NonNullable<typeof p> => !!p));
     city.interiors.forEach((i, k) => { if (!i.generic) this.build(i, k); });
   }
@@ -225,6 +229,7 @@ export class Interiors {
       for (const i of this.city.interiors) if (this.at(i, x, y)) { want = i.building; inside = i; break; }
     }
     this.showFloor(f > 0 && inside ? inside : null, f);
+    this.flights.update(inside ?? null, f, inside ? wallOf(inside) : '');
     this.within = !!inside && (f > 0 || inRoom(inside, x, y));
     if (want !== this.open) {
       if (this.open >= 0) shown(this.rooms.get(this.open)!, false);
@@ -259,7 +264,7 @@ export class Interiors {
     };
     // The floor slab (a little thicker than the room so it reads as a floor), then walls and furniture.
     const g0 = groundOf(fl.rect.x0, fl.rect.y0), g1 = groundOf(fl.rect.x1, fl.rect.y1);
-    group.add(floorSlab(i.layout, { x0: g0.x, y0: g0.y, x1: g1.x, y1: g1.y }, base - 0.25, 0.3, floorOf(i)));
+    for (const r of holed({ x0: g0.x, y0: g0.y, x1: g1.x, y1: g1.y }, fl.stairs)) group.add(floorSlab(i.layout, r, base - 0.25, 0.3, floorOf(i)));
     const cap = shaded(wallOf(i), CAP_SHADE);
     for (const w of fl.walls) { add(w.rect, 0, w.h, wallOf(i)); add(w.rect, w.h, 0.04, cap); }
     const whole = stockRoom(i.layout === 'apartments' ? 'flats' : 'office', fl.rect, fl.props, add);
