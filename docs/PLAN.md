@@ -408,6 +408,41 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     sorts are the ones in the vans and trucks outside (the trucks Benny teaches you to rob, too).
   Nouns (machines, belts, parcel kinds, targets) in the pack; the verbs (belts, routing, jams,
   throughput) in the engine.
+- **The countryside: rural land and farms** (asked 2026-12-04; before the farm game below). Past the
+  suburbs, a rural district: farmland in fields with hedgerows and fences, farmhouses with yards,
+  barns, machine sheds, silos and grain bins, a feed store and a farm-equipment dealer, a grain
+  elevator by the rail line, country roads and dirt tracks between them, and a small village. Slower
+  traffic (pickups, tractors on the road, a combine on a trailer), fewer people, a sheriff's car
+  instead of city patrols. The world generator lays it out like the other zones; the nouns (crops,
+  buildings, vehicles) in the pack.
+- **A light farm sim** (asked 2026-12-04; after the countryside). Buy or rent a farm and work it, in
+  the genre of the farming simulators but our own design and look:
+  - **Machines.** Tractors in a few sizes, and attachments that hitch to them: plough, cultivator,
+    seeder, sprayer, fertiliser spreader, mower, baler, trailer, and a combine with swappable headers.
+    Each attachment does one job to the ground it passes over; a bigger tractor pulls a wider one.
+    Bought at the dealer (or stolen: they're vehicles like any other, with keys and trunks), owned for
+    good, kept in your shed.
+  - **Fields.** Each field remembers its state cell by cell: ploughed, sown with what, fertilised,
+    growing, ready, harvested, and you see it on the ground. Crops grow over game days through the
+    seasons; weeds and a missed spray cost yield.
+  - **Selling.** The harvest goes in a trailer to the grain elevator or the feed store, at prices that
+    move; bales and produce to buyers in town. Hired hands can drive a machine down a field for a wage.
+  - **Later.** Livestock (cows, sheep, chickens; feed and muck out), and the grow operation (section R)
+    hidden among the crops.
+  Nouns (crops, machines, attachments, prices) in the pack; the verbs (hitching, field cells, growth,
+  selling) in the engine, so Redrock could farm with horses and a plough.
+- **Game modes: One Life and Jail Time** (asked 2026-12-04). Hardcore rules picked when you create a
+  character (shown on its card), on top of the normal game:
+  - **One Life.** Die and that character is gone for good: its card stays as a memorial (name, days
+    lived, cash, record, how they died) and you make a new character to carry on. Still to decide:
+    whether anything passes to the next one (an inheritance, the property), or nothing does.
+  - **Jail Time.** Get busted and the character serves a sentence of game days, longer for a bigger
+    wanted level and a longer felony record (the record already kept with the character). While
+    they're inside, their card says when they're out and they can't be played: you play another
+    character (a new one, or one you already have) until the release date, then pick them up again,
+    released at the jail's gate. What's owned stays owned (bought gear is never lost); the police
+    still keep what busting takes today.
+  - The two can be combined. A server's host can also make one a rule for everyone on it.
 
 
 ## P. The AAA pass (asked 2026-12-02; the user approved every recommendation: "come up with a plan and execute until finished")
