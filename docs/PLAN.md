@@ -297,6 +297,17 @@ item reports before-and-after numbers measured the same way. The tester checks n
 
 ## O. Roadmap (asked 2026-12-02; to pick up next, in this order)
 
+- **Quick wins** (2026-12-04): when an agent finishes a big task, it takes the next of these
+  small asks before starting another big one. The user's own requests come first:
+  1. The front-menu once-over (described below under "Returned to the backlog"): no truncated
+     labels, the character beside every front menu, a Back row that works on the pad, and the
+     per-character games list with Continue and game names.
+  2. Keno: pressing down from Buy wraps to "Step away", and a click on the board mid-draw can
+     be lost (hud/tableRoom.ts).
+  3. Map: owned services (a ranch, say) get the green "yours" ring (hud/placePins.ts).
+  4. Repo: normalize server/game/room.ts to LF line endings.
+  5. Swifty errand robots starting beyond their 60–110 m range (server/game/systems/rovers.ts).
+
 - **Returned to the backlog by the wind-down** (2026-12-04). Started or planned,
   not finished. Each is described further down or in the notes named here:
   - Homeless camps, slices 1–3: no code yet; the systems map is in side-session-notes/camps-systems-map.md.
@@ -497,6 +508,33 @@ item reports before-and-after numbers measured the same way. The tester checks n
     responsibility, at a quiet time when no feature branch is touching them.
   - Nouns and verbs (QA/QC): the phone's protocol message type is the pack's app name, 'sellow'
     (hud/phone.ts, server/room.ts, protocol.ts). Rename it to a generic engine name such as 'listings'.
+  - Failing check scripts found on plain staging: scripts/persistence.ts ("legacy room gains a
+    persistent citywide census", zoo staff addresses) and scripts/rovers.ts ("it stops to talk").
+
+- **Health conditions for every resident** (asked 2026-12-04; roadmap, not started). The user's
+  idea: residents can be diagnosed with mental disorders and physical ailments, such as mild
+  depression, anxiety or schizophrenia, or a missing toe or one blind eye.
+  - **Data (pack nouns):** a registry of conditions, each with a display name, a kind (mental,
+    physical, addiction), a severity range, and a realistic base prevalence by age and sex. Starting
+    set:
+    - mental: mild and major depression, anxiety, panic disorder, PTSD, bipolar, schizophrenia,
+      ADHD, OCD, dementia in the elderly;
+    - addiction: alcohol, opioids, meth, gambling;
+    - physical: a missing finger or toe, blind in one eye, deaf or hard of hearing, a bad knee or
+      limp, a bad back, asthma, diabetes, a missing hand, scars.
+    A resident can have none, one or a few.
+  - **Homelessness:** the homeless have much higher odds of addiction and serious mental illness,
+    as in real life. Losing a home and traumatic life events can add a condition. The rates are
+    RULES numbers.
+  - **Effects, small and only where you'd notice:** erratic behavior in an untreated psychotic
+    episode (talking to no one, pacing, outbursts); addicts seeking a fix, nodding off and
+    hustling; depression or anxiety changing talk lines and outings; a limp slowing the walk; a
+    line or two of dialogue for being deaf or blind in one eye. Visible ones (eye patch, missing
+    hand, limp) are listed for the artist.
+  - **Shown:** on inspection and through the talk-to-anyone card and topics, in plain and
+    respectful wording.
+  - Drawn at census creation and on life events; saved with the census (SAVE_VERSION bump).
+    No treatment, doctors or medication yet; note where they would hook in.
 
 - **NEXT FREE SESSION: walk up and talk to anyone** (asked 2026-12-04; replaces click-to-inspect,
   which only works top-down with a mouse). The user's design: walk up to a person and press the
