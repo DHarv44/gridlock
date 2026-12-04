@@ -40,7 +40,8 @@ export function propPieces(id: string): PropPiece[] | undefined {
   return out;
 }
 
-/** The octagonal STOP face, red on the front and plain metal behind: one geometry, two materials. */
+/** The octagonal STOP face, red on the front (`face`, its picture in `material`) and a plain metal
+ *  `back` (`metal`): the face drawn in one batch for the city, the back with its tile's props. */
 export function stopSign() {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 128;
@@ -66,13 +67,5 @@ export function stopSign() {
   map.colorSpace = THREE.SRGBColorSpace;
   const face = new THREE.CircleGeometry(0.5, 8, Math.PI / 8).translate(0, 0.5, 0);
   const back = face.clone().rotateY(Math.PI).translate(0, 0, -0.025);
-  // One instanced mesh for both faces, with a plain metal reverse.
-  const geometry = face.toNonIndexed(), reverse = back.toNonIndexed();
-  for (const key of ['position', 'normal', 'uv']) {
-    const a = geometry.getAttribute(key), b = reverse.getAttribute(key);
-    geometry.setAttribute(key, new THREE.Float32BufferAttribute([...a.array, ...b.array], a.itemSize));
-  }
-  geometry.addGroup(0, 24, 0);
-  geometry.addGroup(24, 24, 1);
-  return {geometry, materials: [new THREE.MeshLambertMaterial({map}), new THREE.MeshLambertMaterial({color: '#a6a7aa'})]};
+  return { face: face.toNonIndexed(), back, material: new THREE.MeshLambertMaterial({ map }), metal: new THREE.Color('#a6a7aa') };
 }
