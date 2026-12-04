@@ -16,7 +16,9 @@ import { clubRoom } from './clubLayout';
 import { dinerRoom } from './dinerLayout';
 import { hospitalRoom } from './hospitalLayout';
 import type { LayoutCtx } from './layoutCtx';
+import { saloonRoom } from './saloonLayout';
 import { shopRoom } from './shopLayout';
+import { warehouseRoom } from './warehouseLayout';
 import { WORLD } from './worldSpec';
 
 export type PropKind = 'counter' | 'shelf' | 'table' | 'booth' | 'bar' | 'rack' | 'desk' | 'stool' | 'dance' | 'bench' | 'bars'
@@ -216,12 +218,9 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
       clerkArch: (!property && SERVICES[place.spec]?.clerk) || RULES.clerk, guards: [], floors: [],
     };
   }
-  if (layout === 'barroom') {
-    const spots = barRoom({ ia0, ia1, iD, T, Dr, property, inward: F.inward, doorA, gap: GAP, stairs: hasRoofStair(lot.building!), wall: (s0, s1, e0, e1) => wall(s0, s1, e0, e1, WALL_H), prop, at });
-    return { place, property, building, layout, room: F.rect(ia0, ia1, T, iD), wallH: WALL_H, walls, props, ...spots, clerkArch: RULES.clerk, guards: [], floors: [] };
-  }
-  // A back room behind a partition when the room is deep enough (door gap on the far side from the counter).
-  const back = layout !== 'kiosk' && layout !== 'hospital' && Dr >= 11 ? iD - 3.6 : iD;
+  // A back room behind a partition when the room is deep enough (door gap on the far side from the
+  // counter). A bar plans its own, behind the bar.
+  const back = layout !== 'kiosk' && layout !== 'hospital' && layout !== 'barroom' && Dr >= 11 ? iD - 3.6 : iD;
   const backDoor = ia0 + 1.2;
   let desk: Spot | undefined;
   if (back < iD) {
@@ -255,32 +254,14 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
     ({ counter, clerk } = clubRoom(ctx));
   } else if (layout === 'hospital') {
     ({ counter, clerk } = hospitalRoom(ctx));
+  } else if (layout === 'barroom') {
+    const s = barRoom(ctx);
+    ({ counter, clerk } = s);
+    if (s.desk) desk = s.desk;
   } else if (layout === 'saloon') {
-    // A bar-room: the bar down the right wall with the bottles behind it, card tables and chairs
-    // across the floor, a piano against the left wall.
-    const b0 = 2.0, b1 = Math.max(b0 + 3, back - 1.2);
-    prop('bar', ia1 - 2.6, ia1 - 1.8, b0, b1, 1.1);
-    prop('shelf', ia1 - 0.6, ia1 - 0.1, b0, b1, 1.9);
-    for (let a = ia0 + 1.6; a + 1.2 <= ia1 - 4.0; a += 3.0) {
-      for (let d = 2.6; d + 1.2 <= back - 0.8; d += 3.0) {
-        if (d < 4 && a + 1.2 > doorA - GAP / 2 - 0.6 && a < doorA + GAP / 2 + 0.6) continue; // keep the door clear
-        prop('table', a, a + 1.2, d, d + 1.2, 0.75);
-        prop('stool', a + 0.4, a + 0.8, d - 0.55, d - 0.15, 0.5);
-        prop('stool', a + 0.4, a + 0.8, d + 1.35, d + 1.75, 0.5);
-      }
-    }
-    if (back > 6) prop('piano', ia0 + 0.15, ia0 + 0.85, back - 2.6, back - 0.8, 1.3);
-    counter = at(ia1 - 3.5, (b0 + b1) / 2, F.inward + Math.PI / 2);
-    clerk = at(ia1 - 1.2, (b0 + b1) / 2, F.inward - Math.PI / 2);
+    ({ counter, clerk } = saloonRoom(ctx));
   } else {
-    // Warehouse: racks in rows, an office desk near the door.
-    for (let a = ia0 + 3.4; a + 1.0 <= ia1 - 1.6; a += 3.4) {
-      if (a + 1 > doorA - 1.6 && a < doorA + 1.6) continue;
-      prop('rack', a, a + 1.0, 3.2, Math.max(4.5, back - 1.6), 2.6);
-    }
-    prop('desk', ia0 + 0.6, ia0 + 2.6, 1.4, 2.2, 0.8);
-    counter = at(ia0 + 1.6, 3.0, front + Math.PI);
-    clerk = at(ia0 + 1.6, T + 0.55, F.inward);
+    ({ counter, clerk } = warehouseRoom(ctx));
   }
   return { place, property, building, layout, room: F.rect(ia0, ia1, T, iD), wallH: WALL_H, walls, props, counter, clerk,
     clerkArch: (!property && SERVICES[place.spec]?.clerk) || RULES.clerk, guards: [], floors: [], ...(desk ? { desk } : {}), ...(zones.length ? { zones } : {}) };
