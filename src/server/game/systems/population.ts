@@ -25,7 +25,8 @@ import { ResidentPool } from '../residentPool';
 import type { Census, Resident } from '../census';
 import { mooredBoats } from './moorings';
 import { yardVans } from './depotYard';
-import { type Hours, inHours, marketTrade } from './fishMarket';
+import { type Hours, inHours, marketVans } from './fishMarket';
+import { harbourCrew } from '../../../shared/world/harbourCrew';
 import { keepDrifters } from './drifters';
 import { keepRovers, runRovers } from './rovers';
 
@@ -39,7 +40,7 @@ const GANG_CARS = VEHICLES.filter((v) => v.roles.includes('gang')).map((v) => ({
  *  `hours`: only then (hours of the day; default always). */
 interface FixedSpawn { managed?: boolean; x: number; y: number; angle: number; type: number; veh: number; readyAt: number; leash?: number; hours?: Hours }
 /** `indoor`: under a roof (a clerk), so it may appear close by; others only out of sight (60 m+). */
-interface FixedGuard { duty?: string; lot?: number; x: number; y: number; angle: number; arch: number; ped: number; readyAt: number; indoor?: boolean; pose?: PostPose; hours?: Hours }
+interface FixedGuard { duty?: string; lot?: number; x: number; y: number; angle: number; arch: number; ped: number; readyAt: number; indoor?: boolean; pose?: PostPose }
 
 const STANDERS = new Set(['dealer', 'streetwalker', 'guard', 'gang']);
 
@@ -157,10 +158,13 @@ export class Population {
         this.fixed.push({ x: cx + (wide ? off : side), y: cy + (wide ? side : off), angle: n * 1.7, type: vehicleIndex(pen.animal), veh: 0, readyAt: 0, leash });
       }
     }
-    // A harbour market's keepers, buyers and vans, at their hours (last: the slots above keep their numbers).
-    const trade = marketTrade(w);
-    for (const v of trade.vans) this.fixed.push({ ...v, veh: 0, readyAt: 0 });
-    for (const p of trade.people) this.guards.push({ ...p, ped: 0, readyAt: 0 });
+    // A harbour market's buyers' vans, at their hours (last: the slots above keep their numbers), and
+    // the harbour's people at their posts out in the open, on shift (world/harbourCrew.ts).
+    for (const v of marketVans(w)) this.fixed.push({ ...v, veh: 0, readyAt: 0 });
+    for (const c of harbourCrew(w.city)) {
+      const arch = PROFESSIONS.find((p) => p.id === c.profession)?.arch;
+      if (arch) this.guards.push({ lot: c.lot, duty: staffDuty(c.profession, c.n), x: c.x, y: c.y, angle: c.angle, arch: pedIndex(arch), ped: 0, readyAt: 0 });
+    }
   }
 
   checkpoint(): void {
@@ -479,12 +483,6 @@ export class Population {
       }
       if (!p) g.ped = 0;
       if (p && near > 300 * 300) { removePed(w, p); g.ped = 0; continue; }
-      // Out of its hours: whoever's there walks off into the town (and goes like anyone else).
-      if (g.hours && !inHours(hour, g.hours)) {
-        if (p && !p.dead) { p.persistent = false; p.ai!.post = null; setTask(p, 'wander'); }
-        g.ped = 0;
-        continue;
-      }
       if (!g.ped && near < 220 * 220 && (post || g.indoor || near > 60 * 60) && w.time >= g.readyAt) {
         const np = post ? w.services!.take(post, g.x, g.y) : spawnPed(w, g.arch, g.x, g.y, g.angle);
         if (!np) continue;

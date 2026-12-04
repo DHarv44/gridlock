@@ -4,6 +4,7 @@ import type { PlanJob } from '../../shared/packs/types';
 import { settleProfession } from './professions';
 import { SHIFT_LENGTH, SHOP_SHIFTS, workingShift } from '../../shared/shopHours';
 import { heavyImpound, impound } from '../../shared/world/impound';
+import { harbourCrew } from '../../shared/world/harbourCrew';
 import { assignFamilyNames } from './familyNames';
 import { canWork, scheduledLot, shiftsClash, type Census, type Job, type Resident } from './census';
 import type { Ped } from './entities';
@@ -82,14 +83,11 @@ export class ServiceRoster {
         for (let n = 0; n < guard.count; n++) this.add(place.lot, 'guard/' + guard.archetype + '/' + n, title, guard.archetype);
       }
       // Its trades' posts: dressed, titled and on shift as the profession says.
-      for (const s of spec.staff ?? []) {
-        const job = PROFESSIONS.find(p => p.id === s.profession);
-        if (!job) continue;
-        const starts = job.shifts ? job.shifts.map(h => h * 60) : SHOP_SHIFTS.continuous;
-        const length = job.hours && job.hours * 60 !== SHIFT_LENGTH ? job.hours * 60 : undefined;
-        for (let n = 0; n < s.count; n++) this.add(place.lot, staffDuty(job.id, n), job.title, job.arch, false, starts, job.id, false, length);
-      }
+      for (const s of spec.staff ?? []) for (let n = 0; n < s.count; n++) this.trade(place.lot, s.profession, n);
     }
+    // A harbour's premises' people out in the open: the market's traders and buyers, the boats'
+    // crews, the boatyard's hands, the shacks' cooks (world/harbourCrew.ts).
+    for (const c of harbourCrew(w.city)) this.trade(c.lot, c.profession, c.n);
     // A room's people, called what they are: a security guard, a club's dancers and its bouncer, a
     // jail's officers, warden and prisoners (their plan's PlanJob).
     for (const interior of w.city.interiors) for (const [i, guard] of interior.guards.entries()) {
@@ -143,6 +141,16 @@ export class ServiceRoster {
       else census.addresses.push({lot, homes: 0, jobs: employed});
     }
     this.assignBeats();
+  }
+
+  /** A trade's post (ServiceSpec.staff, PremisesSpec.staff): dressed, titled and on shift as the
+   *  profession says, the trade's own and nobody's second job. */
+  private trade(lot: number, profession: string, n: number) {
+    const job = PROFESSIONS.find(p => p.id === profession);
+    if (!job) return;
+    const starts = job.shifts ? job.shifts.map(h => h * 60) : SHOP_SHIFTS.continuous;
+    const length = job.hours && job.hours * 60 !== SHIFT_LENGTH ? job.hours * 60 : undefined;
+    this.add(lot, staffDuty(job.id, n), job.title, job.arch, false, starts, job.id, false, length);
   }
 
   /** A post a plan keeps (InteriorPlan guards and clerkJob): its trade's title, worked on the shifts

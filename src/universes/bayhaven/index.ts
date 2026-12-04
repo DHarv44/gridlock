@@ -24,6 +24,7 @@ import { RANCHES } from './ranches';
 import { GLUE_WORKS } from './glueWorks';
 import { CARS_BY_MEANS, PROFESSIONS } from './professions';
 import { FIRMS } from './firms';
+import { HARBOUR_FIRMS, HARBOUR_PEDS, HARBOUR_PROFESSIONS } from './harbourWork';
 import { ITEMS } from './items';
 import { RADIO, STUDIOS } from './radio';
 import { CHEATS } from './cheats';
@@ -51,7 +52,8 @@ export const BAYHAVEN: Universe = {
   contentDir: 'content',
   vehicles: VEHICLES,
   weapons: WEAPONS,
-  peds: PEDS,
+  // Herring Quay's working people, their trades and their firms (harbourWork.ts).
+  peds: [...PEDS, ...HARBOUR_PEDS],
   factions: FACTIONS,
   zones: ZONES,
   districts: DISTRICTS,
@@ -59,9 +61,9 @@ export const BAYHAVEN: Universe = {
   // else in town.
   services: [...SERVICES, ...RANCHES, ...GLUE_WORKS],
   properties: PROPERTIES,
-  professions: PROFESSIONS,
+  professions: [...PROFESSIONS, ...HARBOUR_PROFESSIONS],
   carsByMeans: CARS_BY_MEANS,
-  firms: FIRMS,
+  firms: [...FIRMS, ...HARBOUR_FIRMS],
   items: ITEMS,
   interiorPlans: INTERIOR_PLANS,
   missions: MISSIONS,

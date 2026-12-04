@@ -519,20 +519,28 @@ export interface PremisesSpec {
   icon?: MapIcon;
   /** Trade out front (world/fishMarket.ts, server systems/fishMarket.ts). */
   market?: MarketSpec;
+  /** Who works out in the open there, by trade (packs PROFESSIONS ids): `count` posts of each, held
+   *  by residents hired from the census on the profession's shifts (server serviceRoster.ts), and
+   *  where they stand (world/harbourCrew.ts): `stalls` behind the market's stalls, `buyers` in
+   *  front of them, `berths` on the piers by the boats, `hulls` at the boats on the hardstand,
+   *  `front` out front. Those who work inside are the census's, by the premises' own trades
+   *  (ProfessionSpec.at 'premises:<id>'). */
+  staff?: PremisesStaff[];
+  /** How many work inside (server census.ts job slots), where a size-for-size guess won't do (a
+   *  cannery's line). Default: as any workplace its height. */
+  jobs?: number;
 }
 
-/** A market's early trade: its stalls stand out front under the canopy all day; their keepers (ped
- *  archetype `keeper`) are at them from `open` to `close` (hours of the day), and from `open` until
- *  `rush` ends, `buyers` at each stall and the buyers' vans (`vans`, `vanCount` of them) on the
- *  wharf. */
+export interface PremisesStaff { profession: string; count: number; at: 'stalls' | 'buyers' | 'berths' | 'hulls' | 'front' }
+
+/** A market's early trade: its stalls stand out front under the canopy all day, `buyersPerStall`
+ *  places in front of each (PremisesSpec.staff `buyers`); from `open` until the rush ends the
+ *  buyers' vans (`vans`, `vanCount` of them) stand on the wharf. */
 export interface MarketSpec {
   stalls: number;
+  buyersPerStall: number;
   open: number;
   rush: number;
-  close: number;
-  keeper: string;
-  buyers: WeightedId[];
-  buyersPerStall: number;
   vans: WeightedId[];
   vanCount: number;
 }
@@ -1202,7 +1210,7 @@ export interface ProfessionSpec {
   /** Means, 0 hard up .. 3 wealthy: what their household drives (Universe.carsByMeans). */
   means: number;
   /** Workplaces it's found at, as tags: 'verb:<service verb>', 'property:<property id>',
-   *  'service:<service id>', 'building:<kind>', 'zone:<zone id>', or 'any'. A workplace's own
+   *  'service:<service id>', 'premises:<a zone's premises id>', 'building:<kind>', 'zone:<zone id>', or 'any'. A workplace's own
    *  place (verb, service, property) outranks its building and zone: if any profession names the
    *  place, only those are drawn there. */
   at?: string[];
