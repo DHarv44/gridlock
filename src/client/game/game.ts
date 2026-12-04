@@ -60,6 +60,7 @@ import { ChaseCamera } from '../render/camera';
 import { Effects } from '../render/effects';
 import type { Ground } from '../render/ground';
 import type { Tumbleweeds } from '../render/tumbleweeds';
+import type { Gulls } from '../render/gulls';
 import type { Stage } from '../render/scene';
 import type { StreetProps } from '../render/streetProps';
 import type { StreetPropsView } from '../render/breakables';
@@ -124,6 +125,7 @@ export class Game {
   private cam: ChaseCamera;
   private ground: Ground;
   private tumbleweeds: Tumbleweeds;
+  private gulls: Gulls;
   private view: WorldView;
   private fx: Effects;
   private input: Input;
@@ -231,6 +233,7 @@ export class Game {
     this.seatView.pushOut = (p, z) => eyeClear(this.store, statics, p, z);
     this.ground = cs.ground;
     this.tumbleweeds = cs.tumbleweeds;
+    this.gulls = cs.gulls;
     const meshes = cs.meshes;
     this.fx = new Effects(this.stage.scene, this.stage.flash);
     this.railway = cs.railway;
@@ -792,6 +795,7 @@ export class Game {
     // Dev hook: window.__forceTime = minutes previews any time of day locally.
     const forced = (window as unknown as { __forceTime?: number }).__forceTime;
     this.stage.setTime(forced ?? this.gameMinutes, this.cam.x, this.cam.y);
+    this.gulls.update(dt, forced ?? this.gameMinutes, this.you ? { x: this.cam.x, y: this.cam.y } : undefined);
     // The weather over it (render/weather.ts): rain, lightning, cloud and fog, kept out of the room
     // you're in, or the cabin you're looking out of.
     const cabin = this.view.firstPerson && riding && up && own ? cabinBox(riding, up.x, up.y, own.angle) : null;

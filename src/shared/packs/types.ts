@@ -489,6 +489,24 @@ export interface PremisesSpec {
   /** Its own wall and roof colours (default: the zone's). */
   wall?: string[];
   roof?: string[];
+  /** Trade out front (world/fishMarket.ts, server systems/fishMarket.ts). */
+  market?: MarketSpec;
+}
+
+/** A market's early trade: its stalls stand out front under the canopy all day; their keepers (ped
+ *  archetype `keeper`) are at them from `open` to `close` (hours of the day), and from `open` until
+ *  `rush` ends, `buyers` at each stall and the buyers' vans (`vans`, `vanCount` of them) on the
+ *  wharf. */
+export interface MarketSpec {
+  stalls: number;
+  open: number;
+  rush: number;
+  close: number;
+  keeper: string;
+  buyers: WeightedId[];
+  buyersPerStall: number;
+  vans: WeightedId[];
+  vanCount: number;
 }
 
 /** A zone's ambience: background recordings (client sfx names) and how loud each is, 0..1, by day
