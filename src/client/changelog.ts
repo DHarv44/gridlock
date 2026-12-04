@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 210, date: '2026-12-04', title: 'Awning names face the road', items: [
+    'The name on top of a shop\'s awning now reads from the road on every side of the street, with its letters standing up toward the building.',
+    'From straight above you only see the name on top. The lettering along the front and ends shows when you\'re down in the street.',
+  ] },
   { id: 209, date: '2026-12-04', title: 'Raised pavements and kerb bumps', items: [
     'Pavements now stand a kerb\'s height above the road all the way across, stepping down where people cross at junctions and at every driveway.',
     'People, parked cars, street furniture, bus shelters, payphones and cash machines stand on the pavement instead of sinking into it.',

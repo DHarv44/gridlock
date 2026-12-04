@@ -1,14 +1,15 @@
 // A named shop's awning: canvas in the shop's own colour slanting out over the sidewalk from above
 // its door and windows, a deep valance hanging at the front, closed cheeks at the ends, on steel
-// arms. The shop's name is printed big on the slope, where the camera overhead reads it (north-up,
-// or turned so its top is to the wall on an east or west front, like the other street signs), and
-// along the valance and both cheeks, where you read it walking or driving down the street.
-// Every awning in the city is one mesh for the canvas and one for the names (render/nameAtlas.ts).
+// arms. The shop's name is printed big on the slope, reading from the road (its baseline along the
+// front edge, its top to the wall), where the camera overhead sees it, and along the valance and both
+// cheeks, where you read it walking or driving down the street (shown at eye level only).
+// Every awning in the city is one mesh for the canvas and two for the names (render/nameAtlas.ts).
 import * as THREE from 'three';
 import type { Rect } from '../../shared/math';
 import { PROPERTIES, SERVICES } from '../../shared/packs';
 import { VERBS } from '../../shared/verbs';
 import type { Lot } from '../../shared/world/cityTypes';
+import { onEyeLevel } from './eyeLevel';
 import { NameAtlas, type NamePatch } from './nameAtlas';
 import { playerFade } from './playerFade';
 import { add, QuadBuilder, scale, type V3 } from './quadBuilder';
@@ -50,6 +51,9 @@ export class ShopAwnings {
   private atlas = new NameAtlas();
   private canvas = new QuadBuilder();
   private names = new QuadBuilder();
+  /** The valance and cheek names: seen from straight above they lie edge-on or upside down, so they
+   *  show only at eye level. */
+  private sides = new QuadBuilder();
   private printed: { plate: NamePatch; bare: NamePatch; put: (p: NamePatch, q: NamePatch) => void }[] = [];
   private nameMat: THREE.MeshLambertMaterial | null = null;
 
@@ -108,7 +112,8 @@ export class ShopAwnings {
       let h = 0.8 * L, w = h * p.aspect;
       if (w > 0.92 * W) { w = 0.92 * W; h = w / p.aspect; }
       const S = (a: number, o: number): V3 => P(a, o, yT - (yT - yF) * (o / D) + EPS);
-      const right2 = along ? [1, 0] : [0, -dx], up2 = along ? [0, -1] : [-dx, 0];
+      // Read from the road: the baseline along the awning's front edge, the letters' tops to the wall.
+      const right2 = [dy, -dx], up2 = [-dx, -dy];
       const toA = (v: number[]) => v[0] * dy - v[1] * dx, toO = (v: number[]) => v[0] * dx + v[1] * dy;
       const hp = h * D / L;
       const ca = -toA(right2) * w / 2 - toA(up2) * hp / 2, co = D / 2 - toO(right2) * w / 2 - toO(up2) * hp / 2;
@@ -118,13 +123,13 @@ export class ShopAwnings {
       // Valance: across the front.
       let vh = 0.9 * V, vw = vh * q.aspect;
       if (vw > 0.94 * W) { vw = 0.94 * W; vh = vw / q.aspect; }
-      this.names.quad(P(-vw / 2, D + EPS, yF - V / 2 - vh / 2), scale(r, vw), scale(Y, vh), q);
+      this.sides.quad(P(-vw / 2, D + EPS, yF - V / 2 - vh / 2), scale(r, vw), scale(Y, vh), q);
       // Cheeks: each read from its own side, so from the front of the shop toward the wall on the
       // right-hand cheek and from the wall out on the left.
       let ch = 0.9 * V, cw = ch * q.aspect;
       if (cw > 0.9 * D) { cw = 0.9 * D; ch = cw / q.aspect; }
       for (const e of [1, -1]) {
-        this.names.quad(P(e * (W / 2 + EPS), D / 2 + e * cw / 2, yF - V / 2 - ch / 2), scale(n, -e * cw), scale(Y, ch), q);
+        this.sides.quad(P(e * (W / 2 + EPS), D / 2 + e * cw / 2, yF - V / 2 - ch / 2), scale(n, -e * cw), scale(Y, ch), q);
       }
     } });
   }
@@ -140,9 +145,11 @@ export class ShopAwnings {
       map: tex, emissiveMap: tex, emissive: '#ffffff', emissiveIntensity: 0, transparent: true, depthWrite: false, alphaTest: 0.02,
       polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     });
-    const names = new THREE.Mesh(this.names.build(), playerFade.wrap(this.nameMat));
-    names.receiveShadow = true;
-    for (const m of [body, names]) {
+    const mat = playerFade.wrap(this.nameMat);
+    const names = new THREE.Mesh(this.names.build(), mat), sides = new THREE.Mesh(this.sides.build(), mat);
+    names.receiveShadow = sides.receiveShadow = true;
+    onEyeLevel((eyes) => { sides.visible = eyes; });
+    for (const m of [body, names, sides]) {
       m.matrixAutoUpdate = false;
       scene.add(m);
       m.updateMatrixWorld(true);
