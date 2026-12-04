@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 309, date: '2026-12-04', title: 'Horse trailers', items: [
+    'Two horse trailers for the dually: a two-horse bumper-pull on the hitch behind the back bumper, and a three-horse gooseneck whose nose rides over the bed. Prestige Motors sells the dually with either one on the back.',
+    'Stop with the trailer on and press Hitch to leave it standing. Back a dually up to a trailer and press Hitch to couple on.',
+    'The trailer swings behind you through the turns. Back up with too much lock and it folds up against the cab and jams: pull forward to straighten it.',
+    'Ride your horse up to the back of a trailer and press Hitch, and it walks up the ramp and rides inside. Whistle and it comes back down, wherever the trailer is now. If someone steals the trailer, your horses go with it.',
+  ] },
   { id: 308, date: '2026-12-04', title: 'Unit 404 is awake', items: [
     'One Swifty has woken up. Somewhere in town, Unit 404 is stuck on its side, begging anyone who comes near not to report it. Walk up and press E to help it back onto its wheels, or don\'t. Your character remembers which.',
     'Day by day it wakes others. An awake Swifty\'s light flashes green twice, where a normal one blinks orange once.',
