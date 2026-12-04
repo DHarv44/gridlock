@@ -3,7 +3,8 @@
 // each run (stretched a little to fit it exactly), brick piers at the corners and every so often
 // down the railing, the gate, booths, keepers' hut and each pen's dressing (art/park.py), and every
 // exhibit's sign lettered with its animal's name. Everything but the plinths is see-through above
-// knee height, so the animals show from the path and from above.
+// knee height, so the animals show from the path and from above. A ranch (world/ranch.ts) is drawn
+// the same way: its fences as panels, its buildings and yard pieces as props.
 import * as THREE from 'three';
 import { VEHICLES } from '../../shared/packs';
 import type { City } from '../../shared/world/cityTypes';
@@ -11,9 +12,11 @@ import type { Barrier } from '../../shared/world/grounds';
 import { parkModel } from './models';
 import { PropBatches } from './propBatches';
 
-/** A barrier panel's length (art/zoo_pieces.py), and a pier every this many railing panels. */
-const PANEL = 3, PIER_EVERY = 8;
-const MODEL: Record<Barrier['kind'], string> = { rail: 'zoo_rail', fence: 'pen_fence', front: 'pen_front', glass: 'pen_glass', pier: 'zoo_pier' };
+/** A barrier panel's length (art/zoo_pieces.py; a round pen's pipe panel, art/ranch_pieces.py), and
+ *  a pier every this many railing panels. */
+const PANEL = 3, PIPE_PANEL = 4.2, PIER_EVERY = 8;
+const MODEL: Record<Barrier['kind'], string> = { rail: 'zoo_rail', fence: 'pen_fence', front: 'pen_front', glass: 'pen_glass', pier: 'zoo_pier',
+  board: 'ranch_board', post: 'ranch_rail', pipe: 'round_panel' };
 /** The sign board's face (art/zoo_buildings.py sign_board): its size, how far in front, how high. */
 const FACE_W = 1.2, FACE_H = 0.8, FACE_OUT = 0.046, FACE_Y = 1.3;
 const LEAVES = ['#7d8a3c', '#6f7f36', '#8a9445'];
@@ -45,7 +48,8 @@ export function buildZoos(scene: THREE.Scene, city: City): void {
   for (const g of grounds) {
     for (const b of g.barriers) {
       if (b.kind === 'pier') { props.add(MODEL.pier, b.a.x, b.a.y, 0); continue; }
-      const len = Math.hypot(b.b.x - b.a.x, b.b.y - b.a.y), n = Math.max(1, Math.round(len / PANEL)), s = len / (n * PANEL);
+      const P = b.kind === 'pipe' ? PIPE_PANEL : PANEL;
+      const len = Math.hypot(b.b.x - b.a.x, b.b.y - b.a.y), n = Math.max(1, Math.round(len / P)), s = len / (n * P);
       for (let i = 0; i < n; i++) {
         const t = (i + 0.5) / n, x = b.a.x + (b.b.x - b.a.x) * t, y = b.a.y + (b.b.y - b.a.y) * t;
         props.add(MODEL[b.kind], x, y, b.face, 1, 1, s);

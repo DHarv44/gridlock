@@ -5,10 +5,16 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 256, date: '2026-12-04', title: 'Trouble at the zoo', items: [
+  { id: 257, date: '2026-12-04', title: 'Trouble at the zoo', items: [
     'Unhappy animals in an owned zoo can get out. One that escapes turns up outside the gate and wanders off into town, and the zoo has lost it. The office warns you when a pen is restless, and guards make escapes rarer.',
     'A keeper now works the zoo office window. Point a gun at them and they\'ll empty the till for as long as you keep them covered, unless they go for a gun first.',
     'A few seconds in, the alarm goes off: the police are called and the zoo\'s guards come out of the keepers\' yard for you. The owner gets a text saying what was taken.',
+  ] },
+  { id: 256, date: '2026-12-04', title: 'Horse country', items: [
+    'Two horse ranches out on the edge of town: a farmhouse, a big red barn with a tack room and hay loft, a hay shed, two round pens, a riding arena with jumps, and paddocks fenced in post-and-rail with horses grazing in them. Ranch hands work the yard.',
+    'Six breeds: quarter horses, paint horses, thoroughbreds, Arabians, Clydesdales and mustangs, in bay, chestnut, black, grey, white, palomino, buckskin and roan, with white blazes, socks and a Clydesdale\'s feathered feet.',
+    'Buy a horse at the barn door. It\'s yours for good, waits saddled in the yard, and comes to your whistle.',
+    'Take one out of a paddock and you ride it bareback, and it stays wherever you leave it.',
   ] },
   { id: 255, date: '2026-12-04', title: 'Paper Route at the arcade', items: [
     'A new cabinet in every arcade: Paper Route. Ride a bike up a street at dawn with a bag of papers, Monday to Sunday, houses on both sides.',
