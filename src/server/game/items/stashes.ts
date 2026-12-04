@@ -7,7 +7,7 @@ import type { Ped, Player } from '../entities';
 import type { HousingMarket } from '../housing';
 import { homeDoor } from '../housing';
 import type { World } from '../world';
-import { type Grid, newGrid } from './gear';
+import { type Grid, newGrid, placeIn, type Thing } from './gear';
 import { loadGrid, saveGrid } from './gearSave';
 import { trunkVin } from './trunks';
 
@@ -64,6 +64,29 @@ export class Stashes {
       if (box) return { key: box, name: 'Safe deposit box' };
     }
     return null;
+  }
+
+  /** Empties a stash: what was in it. */
+  takeAll(key: string): Thing[] {
+    const g = this.store.get(key);
+    this.store.delete(key);
+    return g ? g.at.map((p) => p.t) : [];
+  }
+
+  /** Puts things in a player's safe deposit box (any bank), made as big as it needs to be. */
+  deposit(owner: string, things: Thing[]): void {
+    if (!things.length) return;
+    const old = [...this.store.keys()].find((k) => isDepositOf(k, owner));
+    const g = (old && this.store.get(old)) || newGrid(RULES.stashGrid);
+    if (old) this.store.delete(old);
+    // Another stash's height at a time, as server/reset.ts does.
+    for (const t of things) {
+      let placed = placeIn([g], t);
+      for (let grow = 0; !placed && grow < 64; grow++) { g.h += RULES.stashGrid[1]; placed = placeIn([g], t); }
+      // Wider than the box (a stash's width) or no room after all that: nothing should be, but say so.
+      if (!placed) console.warn(`[stashes] ${owner}: a thing (${JSON.stringify('i' in t ? t.i : t.h.w)}) didn't fit their deposit box and was lost`);
+    }
+    this.store.set(depositKey(owner, g), g);
   }
 
   get(key: string, size: [number, number] = RULES.stashGrid): Grid {

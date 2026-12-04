@@ -25,7 +25,9 @@ export interface SavedProfile { name?: string; cash: number; bank?: number; gara
   /** What they've done to the sidewalk robots (server systems/roverTrouble.ts). */
   robots?: import('../shared/packs/characters').RobotRecord;
   /** Owed from a reset (server/reset.ts): paid into the bank when they next join, with `notes` told them. */
-  refund?: number; notes?: string[] }
+  refund?: number; notes?: string[];
+  /** Texts sent while they were away ([from, body]), delivered when they next join (game/movingOut.ts). */
+  texts?: [string, string][] }
 
 export interface RoomSave {
   census?: Census;
