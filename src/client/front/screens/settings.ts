@@ -3,6 +3,7 @@
 import { VOLUME } from '../../audio/sound';
 import { QUALITY_KEY } from '../../game/quality';
 import { PERFORMANCE_KEY } from '../../hud/performancePanel';
+import { assistEveryView, setAssistEveryView, STEER_ASSIST_ABOUT } from '../../game/steerAssist';
 import { card, type Front } from '../context';
 import type { Row, Screen } from '../menu';
 import { controllerScreen, keyboardScreen } from './controls';
@@ -34,6 +35,7 @@ export function settingsScreen(f: Front): Screen {
     rows(): Row[] {
       const q = Math.max(0, QUALITIES.findIndex((x) => x.id === read(QUALITY_KEY)));
       const perf = read(PERFORMANCE_KEY) === 'on';
+      const assistAll = assistEveryView();
       return [
         volumeRow('Game volume', VOLUME.game, 'Everything you hear in the street: engines, guns, people, the city.', 'Audio'),
         volumeRow('Music volume', VOLUME.music, 'Car radios, Snotify, and music in clubs and bars.'),
@@ -54,6 +56,11 @@ export function settingsScreen(f: Front): Screen {
         {
           label: 'Controller', act: () => f.menu.push(controllerScreen(f)),
           detail: () => card('Controller', ['A button for every action. The sticks and triggers keep their layout.']),
+        },
+        {
+          label: 'Steer assist in every view', value: () => (assistAll ? 'On' : 'Off'),
+          step: () => setAssistEveryView(!assistAll),
+          detail: () => card('Steer assist in every view', [STEER_ASSIST_ABOUT]),
         },
       ];
     },

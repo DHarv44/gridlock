@@ -21,6 +21,7 @@ export const BTN = {
   aim: 4096, // deliberately aiming (Aim held / right stick): what a hold-up takes
   call: 8192, // whistle for your mount (systems/mounts.ts)
   hitch: 16384, // hitch or unhitch a trailer or wagon (systems/hitching.ts)
+  assist: 32768, // steer assist on: top-down, or every view by the setting (client game/steerAssist.ts)
 } as const;
 /** Edge-triggered buttons must not repeat when the server re-uses a stale input. */
 export const EDGE_BUTTONS = BTN.enter | BTN.interact | BTN.reload | BTN.next | BTN.prev | BTN.call | BTN.hitch | BTN.horn;

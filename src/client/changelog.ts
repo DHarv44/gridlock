@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 187, date: '2026-12-04', title: 'Steer assist stays top-down', items: [
+    'In first person and the chase view, letting go of the steering no longer pulls your car straight along the road: it holds the line you left it on.',
+    'Top-down it still eases you straight, as before.',
+    'Want it in every view? Settings → Steer assist in every view (off by default).',
+  ] },
   { id: 184, date: '2026-12-04', title: 'WTF in the bars and clubs', items: [
     'Bars now work 107.7 WTF into their mix, alongside The Eagle, The Lot Lizzard, Flannel FM and The Mullet.',
     'Strip clubs can be tuned to WTF, as well as The Eagle or Radio Bayhaven.',

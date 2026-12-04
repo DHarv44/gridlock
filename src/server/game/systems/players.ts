@@ -111,7 +111,9 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
       if (btn & BTN.horn) { if (v.spec.siren) v.siren = !v.siren; else if (v.spec.customers) v.tune = !v.tune; else v.horn = true; }
       if (btn & BTN.hitch) toggleHitch(w, pl, v);
       const vx = v.body.vx, vy = v.body.vy;
-      wallCrash(w, v, stepVehicle(v.body, v.spec, v.ctl, dt, w.statics, true, (x, y) => w.map.onRoad(x, y), wearOf(v.hp / v.spec.hp, v.id, v.parts)), vx, vy);
+      // The steer assist only when the driver has it on (top-down, or every view by their setting).
+      const assist = btn & BTN.assist ? (x: number, y: number) => w.map.onRoad(x, y) : undefined;
+      wallCrash(w, v, stepVehicle(v.body, v.spec, v.ctl, dt, w.statics, true, assist, wearOf(v.hp / v.spec.hp, v.id, v.parts)), vx, vy);
       if (v.spec.turret) v.turret = turnTurret(v.turret, aim, dt, v.spec.turret);
       p.body.x = v.body.x; p.body.y = v.body.y;
     }

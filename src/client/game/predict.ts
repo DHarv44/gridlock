@@ -75,7 +75,7 @@ export class Predictor {
     const b = this.body;
     if (this.mode === Mode.Driver && this.vtype >= 0) {
       const spec = VEHICLES[this.vtype];
-      stepVehicle(b, spec, c, DT, this.world, true, this.onRoad, this.wear);
+      stepVehicle(b, spec, c, DT, this.world, true, btn & BTN.assist ? this.onRoad : undefined, this.wear);
       // Other vehicles: the same bump the server gives you (shared/sim/dynamic.ts), against a
       // stand-in for the other car (the server moves the real one; we'll see that in a snapshot).
       for (const o of this.obstacles) {

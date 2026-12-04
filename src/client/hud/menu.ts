@@ -7,6 +7,7 @@ import { type RoomSettings, SETTINGS } from '../../shared/roomSettings';
 import type { Sound } from '../audio/sound';
 import type { Input } from '../game/input';
 import type { QualityGovernor } from '../game/quality';
+import { assistEveryView, setAssistEveryView, STEER_ASSIST_ABOUT } from '../game/steerAssist';
 import type { Quality } from '../render/scene';
 import { openControls } from './controlsPane';
 import { controlsSummary } from './controlsSummary';
@@ -101,6 +102,8 @@ export function openMenu(d: MenuDeps, start: Tab = 'game'): void {
         rows: [
           ...LEVELS.map((l) => ({ name: `${l.label}${quality.current === l.q ? '  ✓' : ''}`, sub: l.sub, group: 'Graphics', onClick: () => quality.choose(l.q) })),
           { name: 'Performance monitor ' + (d.performance.enabled ? '· On' : '· Off'), sub: 'FPS, memory, network and room ticks', group: 'Graphics', onClick: () => d.performance.toggle() },
+          { name: 'Steer assist in every view ' + (assistEveryView() ? '· On' : '· Off'), sub: STEER_ASSIST_ABOUT, group: 'Driving',
+            onClick: () => { setAssistEveryView(!assistEveryView()); pane.refresh(); } },
         ] };
       case 'controls': return {
         html: `<div class="keys">${controlsSummary(input, touch)}</div>`,

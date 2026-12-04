@@ -5,6 +5,7 @@ import { BTN } from '../../shared/protocol';
 import { type Action, ACTIONS, Bindings } from './controls';
 import { PAD, Pad, PAD_ACTIONS, type PadAction } from './gamepad';
 import { PadLook } from './padLook';
+import { assistEveryView } from './steerAssist';
 import { fromTouch, type TouchControls } from './touch';
 
 export type UiAction = 'action' | 'chat' | 'map' | 'menu' | 'radio' | 'radioPrev' | 'scoreOn' | 'scoreOff' | 'phone' | 'songPrev' | 'songNext' | 'inventory' | 'view';
@@ -301,6 +302,7 @@ export class Input {
     if (this.held('sprint') || this.held('gallop')) b |= BTN.sprint;
     if (this.held('descend')) b |= BTN.down;
     if (this.aimingNow && this.enabled) b |= BTN.aim;
+    if (!this.fp || assistEveryView()) b |= BTN.assist;
     this.mouseFireTap = false;
     this.pressed.clear();
     return this.enabled ? b : b & ~BTN.fire;
