@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 243, date: '2026-12-04', title: 'Jail Time', items: [
+    'A character made with Jail Time (or in a game whose host made it everyone\'s rule) serves a sentence when they\'re busted: a game day, a day more for each wanted star you were caught at, and one for every three felonies on your record, two weeks at most. A game day is 24 real minutes.',
+    'While they\'re inside their card says when they\'re out, and you play someone else. When it\'s served they walk out of the gate of the station they were taken to.',
+    'Everything they own stays theirs; the police keep only what a bust takes anyway. One Life and Jail Time can be played together.',
+  ] },
   { id: 242, date: '2026-12-04', title: 'Running the zoo\'s pens', items: [
     'The zoo\'s owner runs the pens from the office. Click a pen on the plan to pick it.',
     'Each pen\'s animals show how well they are, and what they want: the right floor, a pool, a shelter, room, company of their own kind. Happier animals draw more visitors.',
