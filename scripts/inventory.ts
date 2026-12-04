@@ -288,13 +288,30 @@ try {
   const { SAVE_VERSION } = await import('../src/server/persist');
   const roomFile = join(dir, 'room-ITEM.json');
   const old = JSON.parse(readFileSync(roomFile, 'utf8'));
-  const profilesOf = (r: unknown) => (r as { profiles: Record<string, { cash: number; garage: number[]; gear?: unknown; owned: number[] }> }).profiles;
+  const profilesOf = (r: unknown) => (r as { profiles: Record<string, { cash: number; garage: number[]; gear?: unknown; owned: number[]; notes?: string[] }> }).profiles;
   const preBump = profilesOf(again);
   assert(Object.values(preBump).some((p) => JSON.stringify(p.gear ?? {}).includes('"b":1')), 'something bought is in the saved profiles');
+  // Someone who had places in the old city: a diner (its price saved), a place from a save that
+  // didn't keep prices, a safe with cash in it, a home bought off the market, things kept at their
+  // place (a bought gun, a found sandwich) and things set down in a room (one bought, one found).
+  const { saveGrid } = await import('../src/server/game/items/gearSave');
+  const { placeSpec } = await import('../src/shared/placing');
+  const owner = 'guest:reset', placeable = ITEMS.findIndex((_, i) => !!placeSpec(i));
+  const shelf = G.newGrid(RULES.stashGrid);
+  assert(G.placeIn([shelf], { u: G.newU(), h: { w: smg, ammo: 30, clip: 0, bought: true } }) && G.placeIn([shelf], { u: G.newU(), i: itemIndex('sandwich'), n: 1 }));
+  const home = old.census.households.findIndex((h: { gone?: boolean; owner?: string }) => !h.gone && !h.owner);
+  old.census.households[home] = { ...old.census.households[home], owner, paid: 40000 };
+  Object.assign(old, {
+    owners: [...old.owners, [9001, owner, 12345, 'The Test Diner'], [9002, owner]],
+    safes: [...(old.safes ?? []), [9001, 500]],
+    stashes: [...(old.stashes ?? []), [`${owner}|p9001`, saveGrid(shelf)]],
+    placed: [...(old.placed ?? []), [ITEMS[placeable].id, 0, 1, 1, 0, owner, 1, -1], [ITEMS[placeable].id, 0, 2, 2, 0, owner, 0, -1]],
+    profiles: { ...old.profiles, [owner]: { cash: 100, bank: 1000, garage: [], owned: [9001, 9002], felonies: {}, deaths: 0 } },
+  });
   writeFileSync(roomFile, JSON.stringify({ ...old, version: SAVE_VERSION - 1 }));
   const bumped = new Room('ITEM', RULES.citySeed), postBump = profilesOf(bumped);
   bumped.stop();
-  assert.deepEqual(Object.keys(postBump).sort(), Object.keys(preBump).sort(), 'every player\'s profile outlives the bump');
+  assert(Object.keys(preBump).every((k) => postBump[k]), 'every player\'s profile outlives the bump');
   for (const [key, p] of Object.entries(preBump)) {
     assert.deepEqual([postBump[key].cash, postBump[key].garage, postBump[key].gear], [p.cash, p.garage, p.gear], `${key}: cash, cars and gear kept`);
     assert.deepEqual(postBump[key].owned, [], `${key}: property left with the old layout`);
@@ -302,7 +319,23 @@ try {
   const guest = bumped.join('Bo', conn('b2')) as Player;
   assert(gunsIn(guest.gear).some((t) => t.h.w === smg && t.h.bought), 'a guest rejoining after the bump has their bought gun');
   bumped.leave(guest);
-  console.log('Grid, guns in slots, use, counters, fence, give and sell, stash, trunks and keys, bust, death drop, bodies, street and saves (and a save-version bump) passed.');
+  // Their places refunded into the bank on joining (the old save's price, else the dearest of its
+  // kind; the safe's cash; the home at what they paid), and told so.
+  const dearest = Math.max(0, ...PROPERTIES.map((p) => p.price ?? 0));
+  const heir = bumped.join('Reset', conn('r')) as Player;
+  assert.equal(heir.bank, 1000 + 12345 + 500 + dearest + 40000, 'their places, their safe and their home refunded into the bank');
+  assert(JSON.stringify(inbox.get('r')).includes('The Test Diner was refunded $12,345, and its safe'), 'and they\'re told what was refunded');
+  assert(!profilesOf(bumped)[owner]?.notes, 'once');
+  // The bought things they kept there and set down: in a safe deposit box at any bank; found ones gone.
+  const box = bumped.items.stashes.save().find(([k]) => k.startsWith(`${owner}|deposit|`));
+  const held = box ? box[1].map((p) => (p[3] as { g?: string; i?: string }).g ?? (p[3] as { i?: string }).i) : [];
+  assert.deepEqual(held.sort(), [WEAPONS[smg].id, ITEMS[placeable].id].sort(), `the bought gun and the bought thing set down are held, the sandwich isn't (${held})`);
+  const bank = bumped.world.city.interiors.find((i) => !i.property && SERVICES[i.place.spec]?.verb === 'bank')!;
+  const me = bumped.world.peds.get(heir.pid)!;
+  me.body.x = bank.counter.x; me.body.y = bank.counter.y;
+  assert.equal(bumped.items.stashes.at(heir, me)?.name, 'Safe deposit box', 'opened at a bank');
+  bumped.leave(heir);
+  console.log('Grid, guns in slots, use, counters, fence, give and sell, stash, trunks and keys, bust, death drop, bodies, street and saves (and a save-version bump: refunds and a safe deposit box) passed.');
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }
