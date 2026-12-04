@@ -13,6 +13,7 @@ import { type Add, frameOf, type Frame, sideToward, uNearest } from './fixtureFr
 import { wardBed } from './clinicTops';
 import { prepTop, stoveTop } from './kitchenTops';
 import { gunCase } from './shelving';
+import { workbenchTop } from './workshopTops';
 
 const SWEETS = ['#e8352b', '#f7c62f', '#1d5fc4', '#3cae4a', '#e2496f', '#f07c1f'];
 const DUVET = ['#3a5a7a', '#7a3a3a', '#4a6a4a', '#c9b58a', '#5a4a6a', '#d0d4d8', '#8a6a4a', '#2f3e52'];
@@ -33,6 +34,7 @@ export function dressTop(layout: Interior['layout'], room: Rect, p: Prop, props:
     case 'bed': return layout === 'hospital' ? wardBed(room, p, add) : bed(room, p, rng, add);
     case 'stove': return stoveTop(frameOf(p, room), p.h, rng, add);
     case 'prep': return prepTop(frameOf(p, room), p.h, rng, add);
+    case 'workbench': return workbenchTop(frameOf(p, room), p.h, rng, add);
   }
 }
 

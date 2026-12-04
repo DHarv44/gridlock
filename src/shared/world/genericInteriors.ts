@@ -66,7 +66,7 @@ export function furnish(layout: GenericLayout, k: Kit): { counter: Spot; clerk: 
     if (k.iD - split >= 2.6) across(split, [through]);
     // The front room: a sofa on the wall away from the door, a coffee table, the television.
     const sofa = doorLeft ? [k.ia1 - 0.9, k.ia1 - 0.05] : [k.ia0 + 0.05, k.ia0 + 0.9];
-    prop('bench', sofa[0], sofa[1], 1.0, Math.min(3.2, split - 0.8), 0.8);
+    prop('couch', sofa[0], sofa[1], 1.0, Math.min(3.2, split - 0.8), 0.8);
     const tableA = doorLeft ? sofa[0] - 1.6 : sofa[1] + 0.6;
     prop('table', tableA, tableA + 0.9, 1.4, 2.2, 0.45);
     const tv = doorLeft ? [k.ia0 + 0.05, k.ia0 + 0.5] : [k.ia1 - 0.5, k.ia1 - 0.05];
@@ -139,9 +139,9 @@ export function furnish(layout: GenericLayout, k: Kit): { counter: Spot; clerk: 
     return { counter: inside, clerk: inside };
   }
 
-  // A workshop: the bench along one wall, the office desk by the door, racks down the floor.
+  // A workshop: the workbench along one wall, the office desk by the door, racks down the floor.
   const benchA = doorLeft ? [k.ia1 - 0.8, k.ia1 - 0.05] : [k.ia0 + 0.05, k.ia0 + 0.8];
-  prop('bench', benchA[0], benchA[1], 2.0, Math.min(k.iD - 1, 9), 0.9);
+  prop('workbench', benchA[0], benchA[1], 2.0, Math.min(k.iD - 1, 9), 0.9);
   const office = doorLeft ? [k.ia0 + 0.4, k.ia0 + 2.4] : [k.ia1 - 2.4, k.ia1 - 0.4];
   prop('desk', office[0], office[1], 1.2, 2.0, 0.8);
   if (k.iD - 5.1 > 2) {
