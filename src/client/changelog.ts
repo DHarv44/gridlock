@@ -4,6 +4,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 122, date: '2026-12-03', title: 'Jukebox: no paying for what\'s already next', items: [
+    'A song of yours that\'s already next to play no longer shows a "Play next" button, and can\'t be charged for one.',
+  ] },
   { id: 121, date: '2026-12-03', title: 'Jukebox: fair play, play next, and it remembers', items: [
     'A song of yours already waiting can be paid up to play next ($3), straight from Up next.',
     'Everyone takes turns: the queue plays one song from each person before anyone gets a second, so one player\'s ten picks don\'t hold up the bar.',

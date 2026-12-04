@@ -90,7 +90,8 @@ export class Jukeboxes {
     else if (msg.op === 'jbBump') {
       // One of yours already waiting, paid up to next.
       const q = box.queue.find((x) => x.song.code === codes[0] && x.who === pl.ownerKey && !x.next);
-      if (!q || !pay(spec.stakes[1])) return;
+      // Already the next to play: nothing to pay for.
+      if (!q || box.queue[0] === q || !pay(spec.stakes[1])) return;
       q.next = true;
       q.paid = Date.now();
       box.queue = order(box.queue);

@@ -33,7 +33,8 @@ function card(x: JbCtx, al: Album, byArtist = false): string {
 }
 function pickRow(x: JbCtx, q: JukeboxPick, i: number | null): string {
   const al = x.c.albumOf.get(q.k), mine = q.by === x.me;
-  const bump = mine && !q.next ? `<button class="jb-mini hot" ${x.a(() => x.bump(q.k))}>Play next <b>${x.nextPrice}</b></button>` : '';
+  // Already the next to play: nothing to pay for.
+  const bump = mine && !q.next && i !== 1 ?`<button class="jb-mini hot" ${x.a(() => x.bump(q.k))}>Play next <b>${x.nextPrice}</b></button>` : '';
   const drop = x.owner ? `<button class="jb-mini" title="Take it off" ${x.a(() => x.drop(q.k))}>✕</button>` : '';
   return `<li class="${mine ? 'mine' : ''}">${i !== null ? `<span class="jb-qn">${i}</span>` : ''}${art(al, 'sm')}
     <span class="jb-qt"><b>${esc(q.title)}</b><span>${esc(q.artist ?? '')}</span></span>
