@@ -13,6 +13,7 @@ import { type Stairwell, stairPlan, stairwell } from './stairs';
 import { hasRoofStair, LIFT_D, LIFT_WAIT, ROOF_STAIR, roofStairLeft } from './roofStairs';
 import { corePlate } from './plates';
 import { addStoreys, buildFloors, liftFor, storeyPlates } from './storeys';
+import { arcadeRoom } from './arcadeLayout';
 import { barRoom } from './barLayout';
 import { clubRoom } from './clubLayout';
 import { dinerRoom } from './dinerLayout';
@@ -28,7 +29,9 @@ export type PropKind = 'counter' | 'shelf' | 'table' | 'booth' | 'bar' | 'rack' 
   | 'stage' | 'pole' | 'seat' | 'couch' | 'pool' | 'dartboard' | 'shuffleboard' | 'jukebox' | 'keno'
   /** A drinks fridge; a kitchen's cooking line and steel prep tables; a DJ's booth; a bay curtain; a
    *  workshop's workbench (worked at standing, not sat on). */
-  | 'fridge' | 'stove' | 'prep' | 'dj' | 'curtain' | 'workbench';
+  | 'fridge' | 'stove' | 'prep' | 'dj' | 'curtain' | 'workbench'
+  /** An arcade's game cabinet, and the high-score board on its wall by the door. */
+  | 'cabinet' | 'scoreboard';
 /** Not solid: drawn on the floor only. */
 export const FLAT_PROPS = new Set<PropKind>(['dance', 'stairs', 'step', 'stepDown', 'nosing', 'nosingDown']);
 /** Not solid, but drawn standing up from the floor: walked onto (a stage) or sat on (a seat). */
@@ -277,6 +280,8 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
     if (s.desk) desk = s.desk;
   } else if (layout === 'saloon') {
     ({ counter, clerk } = saloonRoom(ctx));
+  } else if (layout === 'arcade') {
+    ({ counter, clerk } = arcadeRoom(ctx));
   } else {
     ({ counter, clerk } = warehouseRoom(ctx));
   }

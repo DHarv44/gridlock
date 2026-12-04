@@ -16,6 +16,7 @@ export { CALLERS, CALLS, type Caller, type CallSituation, cleanVoice, MENTOR_CAL
 export { CHARACTER_LOOKS, type CharacterLast, type CharacterProgress, type CharacterSave, type CharLook, cleanLook, cleanName, COLOUR_KEYS, DEFAULT_LOOK, LOOK_KEYS, type LookKey, type LookPart, MAX_CHARACTERS, NAME_PARTS, type SavedGear, type SavedPlaced, type SavedThing } from './characters';
 export type { Respect, Rules } from './defaults';
 export type * from './types';
+export { PART_SLOTS } from './partTypes';
 
 /** The installed universe's id, name and blurb (saves and characters are tagged with the id), and
  *  the ambience that follows what's round you (client audio/ambience.ts). */

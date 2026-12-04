@@ -84,10 +84,16 @@ import type { Interior } from '../../shared/world/interiors';
 import { jukeboxScreen } from '../hud/jukeboxScreen';
 import { kenoScreen } from '../hud/kenoScreen';
 import { setKeno } from './kenoState';
+import { arcadeScreen } from '../hud/arcadeScreen';
+import { stopCabinet } from '../arcade/screen';
+import { setArcadeBoard, setArcadePlay } from './arcadeState';
+import { zooOffice } from '../hud/zooOffice';
+import { setZoo } from './zooState';
 import { FaceTalk } from './faceTalk';
 import { SeatPrompt } from './seats';
 import { SeatView } from '../render/seatView';
-import { nextView, type ViewMode, viewSpot } from './viewMode';
+import { type ViewMode, viewSpot } from './viewMode';
+import { nextAllowedView, pickView } from './viewChoice';
 import { headroom } from './headroom';
 import { StairEye } from './stairEye';
 import { DoorLeaves } from '../render/doorLeaves';
@@ -154,7 +160,7 @@ export class Game {
   private seats: SeatPrompt;
   private seatView: SeatView;
   /** \ or L3 steps through the views: top-down, first person, chase (game/viewMode.ts). */
-  private viewMode: ViewMode = 'top';
+  private viewMode: ViewMode = pickView(null);
   private weather: WeatherView;
   private weatherSound = new WeatherSound();
   /** A desert's fog is blown dust (WorldSpec.climate.fog). */
@@ -230,6 +236,7 @@ export class Game {
     this.view.roofUnder = (x, y) => statics.floorAt(x, y);
     this.view.onAir = () => { const id = this.radio.onAirStation; return id ? RADIO.find((r) => r.id === id)?.name ?? null : null; };
     this.input = new Input(canvas);
+    this.input.setFirstPerson(this.viewMode !== 'top');
     this.input.onInspect = (x, y) => {
       if (!this.running || !this.you) return;
       const screenX = this.input.anchorX + (x - this.input.anchorX) / this.cam.scope;
@@ -390,6 +397,17 @@ export class Game {
 
   /** A card or casino table's screen (hud/tableRoom.ts): sit down (or meet the friend whose game it
    *  is), then play. Leaving it gets you up from the table. */
+  /** A zoo's office at the keepers' hut, in the bar games' box (hud/zooOffice.ts). */
+  private openZooOffice(g: number): void {
+    const place = this.map.city.services[this.map.city.grounds?.[g]?.place ?? -1];
+    if (!place || !this.you || this.tables.isOpen) return;
+    this.input.enabled = false;
+    this.input.release();
+    const send = (op: 'buy' | 'ticket' | 'collect', n?: number) => this.conn.send({ t: 'zoo', op, g, ...(n === undefined ? {} : { n }) });
+    const sendPen = (op: 'animal' | 'habitat', p: number, s: string, n?: number) => this.conn.send({ t: 'zoo', op, g, p, s, ...(n === undefined ? {} : { n }) });
+    this.tables.open({ screen: () => zooOffice(this.map.city, g, place.name, this.you!, send, sendPen), leave: () => {}, close: () => { this.input.enabled = true; } });
+  }
+
   private openTable(id: number): void {
     const spot = this.map.city.tables[id];
     if (!spot || !this.you || this.tables.isOpen) return;
@@ -400,6 +418,11 @@ export class Game {
     // A jukebox: no seat, just its screen; pick songs and pay.
     if (TABLES[spot.spec].game === 'jukebox') {
       this.tables.open({ screen: (a) => jukeboxScreen(spot, this.you!, this.players.find((p) => p.id === this.myId)?.name ?? '', this.ownsBarOf(spot), send, a), leave: () => {}, close: () => { this.input.enabled = true; } });
+      return;
+    }
+    // An arcade cabinet (or its board): no seat; a coin, and the game on its screen.
+    if (TABLES[spot.spec].game === 'arcade') {
+      this.tables.open({ screen: () => arcadeScreen(this.map.city, spot, this.you!, send, () => this.tables.refresh()), leave: () => {}, close: () => { stopCabinet(); this.input.enabled = true; } });
       return;
     }
     // A keno screen: no seat either; fill in a ticket and buy it.
@@ -463,6 +486,7 @@ export class Game {
         }
         if (!this.interact.current.property && verbOf(this.interact.current.place.verb)?.shop) { this.openShop(this.interact.current.place); break; } // shop counter (hud/showroom.ts)
         if (this.interact.current.place.verb === 'table') { this.openTable(this.interact.current.place.id); break; } // a card or casino table (hud/cardTable.ts)
+        if (this.interact.current.place.verb === 'zooOffice') { this.openZooOffice(this.interact.current.place.id); break; } // hud/zooOffice.ts
         if (this.you) this.interact.toggle(() => this.you!, () => this.profile, this.owners, (kind, id, place) => this.conn.send({ t: 'buy', kind, id, place }), () => this.bag);
         break;
       case 'chat': this.openChat(false); break;
@@ -475,7 +499,7 @@ export class Game {
         if (this.garage.isOpen || this.shop.isOpen || this.tables.isOpen || this.inventory.isOpen) break;
         if (RULES.cellPhone) this.phone.button();
         break;
-      case 'view': this.viewMode = nextView(this.viewMode); this.input.setFirstPerson(this.viewMode !== 'top'); break;
+      case 'view': this.viewMode = nextAllowedView(this.viewMode, this.settings); this.input.setFirstPerson(this.viewMode !== 'top'); break;
       case 'inventory':
         if (this.garage.isOpen || this.shop.isOpen || this.tables.isOpen || this.chatting) break;
         if (this.phone.isOpen) this.phone.close();
@@ -561,6 +585,7 @@ export class Game {
         break;
       case 'doors': this.statics.doors.mirror(m.open); break;
       case 'placed': this.placed.set(m.list); this.statics.placed.set(solidBoxes(m.list)); break;
+      case 'zoo': setZoo(m.g, m.v); break;
       case 'owners':
         this.owners = new Map(m.list.filter((o): o is [number, string] => o[1] !== null));
         this.storefronts.setOwners(this.owners);
@@ -573,6 +598,13 @@ export class Game {
       case 'keno':
         setKeno(m.table, m.v);
         this.tables.refresh();
+        break;
+      case 'arcade':
+        setArcadeBoard(m.table, m.rows);
+        this.tables.refresh();
+        break;
+      case 'arcPlay':
+        setArcadePlay({ table: m.table, play: m.play, seed: m.seed });
         break;
       case 'table':
         this.tableView = m.v;
@@ -588,7 +620,13 @@ export class Game {
         break;
       case 'radio': this.radio.set(m.vid, m.station); break;
       case 'privacy': this.privacy = { public: m.public, host: m.host }; this.pane.refresh(); break;
-      case 'settings': this.settings = m.settings; this.pane.refresh(); break;
+      case 'settings': {
+        this.settings = m.settings; this.pane.refresh();
+        // The host can take a view away: out of it into one still allowed.
+        const v = pickView(m.settings, this.viewMode);
+        if (v !== this.viewMode) { this.viewMode = v; this.input.setFirstPerson(v !== 'top'); }
+        break;
+      }
       case 'console': if (m.words) this.console.setWords(m.words); this.console.print(m.lines); break;
       case 'msg':
         if (m.kind === 'chat') this.hud.chatLine(m.text);

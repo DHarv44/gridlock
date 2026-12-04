@@ -2,8 +2,9 @@
 (specs/game.json) from their styles in specs/animals.json: the quadrupeds are Beasts (beast.py, the
 lofted horse body in an authored coat) with their own parts (animal_parts.py, stripes.py); the
 penguin is penguin.py. Colours are authored (materials.py, role `fixed`): the game draws them as
-they are. Legs are anim leg_fl / leg_fr / leg_rl / leg_rr pivoting at shoulder and hip; the
-penguin's two feet are leg_fl / leg_fr.
+they are. Legs are anim leg_fl / leg_fr / leg_rl / leg_rr pivoting at shoulder and hip, each with
+its lower leg shin_fl ... pivoting at the knee or hock (limbs.py); the penguin's two feet are
+leg_fl / leg_fr.
 
 Every model ends centred on its length (x forward = the head end, z up, on the ground at z 0).
 `build.py --set animals` → src/client/models/animals.glb.
@@ -15,11 +16,12 @@ from mathutils import Matrix
 
 import animal_parts
 import beast
+import limbs
 import penguin
 import stripes
 
 ART = os.path.dirname(os.path.abspath(__file__))
-MODELS = ["lion", "elephant", "giraffe", "zebra", "rhino", "bear", "penguin", "camel"]
+MODELS = ["lion", "elephant", "giraffe", "zebra", "rhino", "bear", "penguin", "camel", "panther"]
 
 
 def _load(name):
@@ -57,6 +59,7 @@ def build(mid, col):
             stripes.zebra(b, st["extra"])
         elif mid in animal_parts.BUILD:
             animal_parts.BUILD[mid](b, st.get("extra", {}))
+        limbs.joint(b)  # last: everything below a knee or hock goes with the lower leg
         out = b.out
     _centre(out, dims, mid)
     return out

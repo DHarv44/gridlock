@@ -5,6 +5,7 @@ import type { ItemSpec } from '../../shared/packs/types';
 import type { BuyKind, GearView, YouState } from '../../shared/protocol';
 import { gearItems } from './inventory/view';
 import type { MenuRow } from './menuModal';
+import { partNote } from './partText';
 
 const $ = (n: number) => `$${n.toLocaleString('en-US')}`;
 
@@ -13,6 +14,7 @@ export const dealsIn = (tag: string): boolean => RULES.fenceAt.includes(tag) || 
 
 /** What an item does, in a few words. */
 export function itemNote(it: ItemSpec): string {
+  if (it.part) return partNote(it);
   const u = it.use, c = it.container;
   const holds = c ? `${c.wear === 'rig' ? 'Rig' : 'Backpack'}: holds ${c.grids.reduce((n, [w, h]) => n + w * h, 0)} cells` : '';
   const what = holds || (!u ? (it.value ? `Fences for ${$(it.value)}` : '') : 'heal' in u ? `+${u.heal} health` : 'repair' in u

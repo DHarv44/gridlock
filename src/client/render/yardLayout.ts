@@ -1,6 +1,6 @@
 // Where a house's yard puts things (street audit B3), shared by the ground paint (lotPaint.ts), the
-// 3D pieces standing on it (buildingDetail.ts: hedges, a pool's coping) and the kerb (kerbs.ts: it
-// drops where a driveway crosses it). Only a modern town's yards (lot use 'yard') have them.
+// 3D pieces standing on it (buildingDetail.ts: hedges, a pool's coping) and the kerb (world/pavement.ts:
+// it drops where a driveway crosses it). Only a modern town's yards (lot use 'yard') have them.
 import { Rng } from '../../shared/rng';
 import type { Lot } from '../../shared/world/cityTypes';
 

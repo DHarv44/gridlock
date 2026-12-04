@@ -1,5 +1,6 @@
 import type { KenoSpec } from '../games/keno';
 import type { ShopHours } from '../shopHours';
+import type { GunSlot, PartSlot, PartSpec } from './partTypes';
 // Pack schemas. Packs hold nouns (content, numbers, names). The engine holds verbs and
 // only ever refers to pack entries through these fields, never by a pack id.
 
@@ -98,6 +99,10 @@ export interface VehicleSpec {
   /** Livestock: left to itself it grazes, standing and ambling about near where it was found
    *  (systems/graze.ts); spooked, it bolts like a loose horse. */
   grazes?: boolean;
+  /** A big cat loose in the city (server systems/stalker.ts): about once in `every` seconds a player
+   *  spends in sight of one of its `prey` (ped ids) out in the street, it comes out of nowhere at
+   *  him, pounces and mauls him, then runs off (or is shot). */
+  stalks?: { prey: string[]; every: number };
   /** A team-drawn wagon: unhitching (the Hitch key, stopped) leaves the wagon standing as
    *  `wagon` and you driving the bare `team` (vehicle ids). */
   hitch?: { team: string; wagon: string };
@@ -265,7 +270,11 @@ export interface WeaponSpec {
   /** Which equip slot carries it (docs/INVENTORY.md): a long gun goes in Primary or Secondary.
    *  Default by kind: melee 'melee', thrown 'throw', anything else 'long'. */
   carry?: GunCarry;
+  /** The slots it takes parts in, and what fits each (packs/partTypes.ts). */
+  parts?: Partial<Record<PartSlot, GunSlot>>;
 }
+
+export type { GunSlot, PartMods, PartSlot, PartSpec } from './partTypes';
 
 /** The kinds of equip slot a gun goes in (docs/INVENTORY.md). */
 export type GunCarry = 'long' | 'holster' | 'melee' | 'throw';
@@ -463,7 +472,7 @@ export type ServiceVerb = 'gunshop' | 'dealer' | 'respray' | 'mechanic' | 'chops
 
 /** A game a table runs (shared/games): poker (hold'em, five-card draw and stud) against other
  *  players, or a house game against the bank. */
-export type GameKind = 'holdem' | 'draw' | 'stud' | 'blackjack' | 'twentyone' | 'roulette' | 'craps' | 'hazard' | 'slots' | 'faro' | 'pool' | 'darts' | 'shuffleboard' | 'jukebox' | 'keno';
+export type GameKind = 'holdem' | 'draw' | 'stud' | 'blackjack' | 'twentyone' | 'roulette' | 'craps' | 'hazard' | 'slots' | 'faro' | 'pool' | 'darts' | 'shuffleboard' | 'jukebox' | 'keno' | 'arcade';
 
 /** A kind of table (Universe.tables): its game, its stakes and its company. */
 export interface TableSpec {
@@ -486,8 +495,11 @@ export interface TableSpec {
   caught?: 'shoot' | 'throwOut';
   /** What the table is drawn as: a card or dice table, a slot machine, a pool table, a dartboard,
    *  a shuffleboard table, a jukebox (its `stakes`: a song, and a song played next) or a keno screen
-   *  on the wall. */
-  prop?: 'table' | 'slots' | 'pool' | 'dartboard' | 'shuffleboard' | 'jukebox' | 'keno';
+   *  on the wall, an arcade cabinet (its `stakes`: a play, and what a new top score pays) or an
+   *  arcade's high-score board by its door. */
+  prop?: 'table' | 'slots' | 'pool' | 'dartboard' | 'shuffleboard' | 'jukebox' | 'keno' | 'cabinet' | 'scoreboard';
+  /** An arcade cabinet: the game in it (shared/arcade, by id). */
+  cabinet?: string;
   /** Keno: how often it draws, the pay table, the bets and runs of draws on offer (games/keno.ts). */
   keno?: KenoSpec;
   /** What walking up to it offers, when it isn't "Play <name>" (a jukebox: "Pick a song"). */
@@ -570,6 +582,8 @@ export interface ServiceSpec {
    *  a railing (default) or a glass screen (big cats, bears); `dressing`: art/park.py models stood
    *  in the pen, in order at the back middle, the back corners, then along the sides. */
   exhibits?: { animal: string; count: number; ground: string; pool?: boolean; space?: number; barrier?: 'rail' | 'glass'; dressing?: string[] }[];
+  /** Grounds a player can buy and run (docs/ZOO.md): what it's made of (packs/zooTypes.ts). */
+  zoo?: import('./zooTypes').ZooSpec;
 }
 
 /** A walk-in place's counter can be held up at gunpoint: what its till holds when full, and the
@@ -968,6 +982,8 @@ export interface ItemSpec {
   found?: Partial<Record<LootSource, number>>;
   /** Something you put down in a room of yours (shared/placing.ts, docs/GROW.md Placement). */
   place?: PlaceSpec;
+  /** A weapon part: fitted to a gun at a workbench (packs/partTypes.ts). */
+  part?: PartSpec;
 }
 
 /** How a placeable item stands in a room: `cells` its footprint on the placing grid ([across, deep],

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import type { CityMap } from '../../shared/world/city';
 import { BAY_WIDTH, BAY_DEPTH, lotLayout } from '../../shared/world/parkingLayout';
 import { LANE_W } from '../../shared/world/cityTypes';
+import { groundAt } from '../../shared/world/terrain';
 import { hasStopSign } from '../../shared/world/traffic';
 import { WORLD } from '../../shared/world/worldSpec';
 import { tileKey } from './instancing';
@@ -19,12 +20,25 @@ export function buildRoadMarkings(scene: THREE.Scene, map: CityMap): void {
   mat.vertexColors = true;
   const tiles = new Map<number, { positions: number[]; colors: number[]; indices: number[] }>();
   const tint = new THREE.Color();
-  const rect = (x: number, y: number, w: number, h: number, color: string) => {
+  const rect = (x: number, y: number, w: number, h: number, color: string): void => {
+    // Over ground that isn't level (a bridge's ramp), in short pieces that follow it.
+    const z = (px: number, py: number) => groundAt(px, py);
+    const zs = [z(x, y), z(x + w, y), z(x, y + h), z(x + w, y + h), z(x + w / 2, y + h / 2)];
+    if (Math.max(...zs) - Math.min(...zs) > 0.002 && Math.max(w, h) > 0.5) {
+      const n = Math.ceil(Math.max(w, h) / 0.5);
+      for (let k = 0; k < n; k++) {
+        if (w >= h) paint(x + (w * k) / n, y, w / n, h, color);
+        else paint(x, y + (h * k) / n, w, h / n, color);
+      }
+    } else paint(x, y, w, h, color);
+  };
+  const paint = (x: number, y: number, w: number, h: number, color: string) => {
     const key = tileKey(x + w / 2, y + h / 2);
     let tile = tiles.get(key);
     if (!tile) { tile = { positions: [], colors: [], indices: [] }; tiles.set(key, tile); }
-    const i = tile.positions.length / 3, z = 0.005;
-    tile.positions.push(x, z, y, x, z, y + h, x + w, z, y + h, x + w, z, y);
+    // On the ground under each corner: the road a kerb down from a car park's (world/pavement.ts).
+    const i = tile.positions.length / 3, z = (px: number, py: number) => groundAt(px, py) + 0.005;
+    tile.positions.push(x, z(x, y), y, x, z(x, y + h), y + h, x + w, z(x + w, y + h), y + h, x + w, z(x + w, y), y);
     tint.set(color);
     for (let v = 0; v < 4; v++) tile.colors.push(tint.r, tint.g, tint.b);
     tile.indices.push(i, i + 1, i + 2, i, i + 2, i + 3);

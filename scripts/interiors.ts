@@ -47,7 +47,8 @@ for (const i of city.interiors) {
   const inside = walk(door, { x: door.x - fx * 2.6, y: door.y - fy * 2.6 });
   if (inRect(inside, i.room)) walkedIn++;
   const at = walk(inside, c);
-  if (Math.hypot(at.x - c.x, at.y - c.y) < 1.2) reached++;
+  // Straight over, or (round a partition or the stairwell) by a way round.
+  if (Math.hypot(at.x - c.x, at.y - c.y) < 1.2 || reachable(i, c)) reached++;
   // The other three sides are walls: a ray out from the middle of the room hits each before it leaves.
   const r = i.room, m = { x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2 };
   const sides = DIR_VEC.filter(([x, y]) => x !== fx || y !== fy);

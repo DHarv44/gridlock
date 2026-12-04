@@ -5,6 +5,7 @@ import { xpFor } from '../shared/levels';
 import { BAR_SKILLS, SKILL_MAX, skillXpFor } from '../shared/games/barSkill';
 import { MAP_SIZE } from '../shared/world/cityTypes';
 import { recoverCrapsWallet } from './persist';
+import { cleanRules, hasRules } from '../shared/hardcore';
 import type { Player } from './game/entities';
 import { loadGear, saveGear } from './game/items/gearSave';
 import { loadCover } from './game/systems/insurance';
@@ -55,6 +56,9 @@ export function sanitizeCharacter(raw: unknown): CharacterSave | null {
     ...(c.gear !== undefined ? { gear: saveGear(loadGear(c.gear)) } : {}),
     cover: loadCover(c.cover as CarCover | undefined, garage),
     ...(cleanLast(c.last) ? { last: cleanLast(c.last)! } : {}),
+    ...(hasRules(cleanRules(c.rules)) ? { rules: cleanRules(c.rules) } : {}),
+    // Time played (seconds): how many days a One Life character lived (server/fate.ts).
+    ...(c.played !== undefined ? { played: int(c.played, 0, 1e10) } : {}),
   };
 }
 

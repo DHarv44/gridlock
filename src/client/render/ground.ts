@@ -9,8 +9,9 @@ import { buildRoadMarkings } from './roadMarkings';
 import { buildBrush } from './brush';
 import { CHUNK, GROUND_PX, PREVIEW_PX, paintChunk } from './groundPaint';
 import { hasWild } from './groundRelief';
-import { kerbMesh } from './kerbs';
-import { withGroundDetail } from './groundDetail';
+import { streetGround } from './streetGround';
+import { KERB_H, raisedPavements } from '../../shared/world/pavement';
+import { groundSheen, groundWet, withGroundDetail } from './groundDetail';
 import { strataOf, terrainGeo, terrainMaterial } from './terrainMesh';
 
 /** `brush`: its bushes (brush.ts), built and dropped with it. */
@@ -48,6 +49,8 @@ export class Ground {
     const t = map.city.terrain;
     let low = 0;
     if (t) for (let k = 0; k < t.base.length; k++) low = Math.min(low, t.base[k] - t.gorgeD[k]);
+    // And below the road, a kerb under the land in a town with kerbs (world/pavement.ts).
+    if (raisedPavements(map)) low = Math.min(low, -KERB_H);
     this.sea.position.set(0, -0.05 + (low < 0 ? low - 0.5 : 0), 0);
     this.sea.receiveShadow = true;
     scene.add(this.sea);
@@ -139,15 +142,14 @@ export class Ground {
     const tex = yield* this.texture(i, j, px);
     const mat = hills ? terrainMaterial(tex, strataOf(this.map, (i + 0.5) * CHUNK, (j + 0.5) * CHUNK))
       : withGroundDetail(new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5 }));
-    const mesh = new THREE.Mesh(hills ?? this.geo, mat);
+    // A town with kerbs: the road a step down from the land (streetGround.ts), in the chunk's paint.
+    const street = hills ? null : streetGround(this.map, i * CHUNK, j * CHUNK, CHUNK);
+    const mesh = new THREE.Mesh(hills ?? street ?? this.geo, mat);
     mesh.castShadow = !!hills;
     mesh.position.set((i + 0.5) * CHUNK, 0, (j + 0.5) * CHUNK);
     mesh.receiveShadow = true;
     mesh.matrixAutoUpdate = false;
     mesh.updateMatrix();
-    // The pavement's kerbs along the streets (kerbs.ts), in the chunk's own paint.
-    const kerb = hills ? null : kerbMesh(this.map, i * CHUNK, j * CHUNK, CHUNK, mat);
-    if (kerb) mesh.add(kerb);
     this.scene.add(mesh);
     const brush = hasWild() ? buildBrush(this.scene, this.map, i * CHUNK, j * CHUNK, CHUNK) : [];
     this.chunks.set(j * N + i, { mesh, tex, used: this.frame, brush });
@@ -155,8 +157,12 @@ export class Ground {
   }
 
   private shade = 1;
-  /** Rain on the ground (0 dry .. 1 soaked): wet tarmac and paving go darker. */
+  /** Rain on the ground (0 dry .. 1 soaked): wet tarmac and paving go darker, and shine with the sky
+   *  (the fog's colour, the horizon's) at a low angle (groundDetail.ts). */
   setWet(wet: number): void {
+    groundWet.value = wet;
+    const fog = this.scene.fog as THREE.Fog | null;
+    if (fog) groundSheen.value.copy(fog.color);
     const shade = 1 - 0.38 * wet;
     if (Math.abs(shade - this.shade) < 0.005) return;
     this.shade = shade;

@@ -40,7 +40,10 @@ export function processPlayers(w: World, dt: number): void {
       pl.queue.length = 0;
       pl.respawnT -= dt;
       if (p.dead) stepPedBody(w, p, dt, 0);
-      if (pl.respawnT <= 0) respawn(w, pl, p);
+      if (pl.respawnT <= 0) {
+        if (w.outOfPlay(pl)) { pl.respawnT = Infinity; continue; } // dead for good, or inside
+        respawn(w, pl, p);
+      }
       continue;
     }
     // Health creeps back once you've not been hurt for a while (and you're not on fire).
@@ -217,8 +220,10 @@ function toggleVehicle(w: World, pl: Player, p: Ped): void {
   v.ctl.throttle = 0; v.ctl.steer = 0;
 }
 
-function bust(w: World, pl: Player, p: Ped): void {
+export function bust(w: World, pl: Player, p: Ped): void {
   pl.bustT = 0;
+  // The stars they were caught at: a Jail Time sentence's length (server/fate.ts).
+  if (pl.hard) pl.hard.caught = pl.wanted;
   pl.mode = Mode.Busted;
   pl.respawnT = 4;
   const fine = Math.floor(pl.cash * RULES.bustedFine);

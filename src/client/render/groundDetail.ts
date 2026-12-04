@@ -4,13 +4,23 @@
 // the shader, by world position: grass in tufts and blades, a lighter and darker
 // mottle, the grit in asphalt and concrete. It fades out by 40 m away, so the top-down view (the
 // camera 44 m up) is exactly as painted.
-import type * as THREE from 'three';
+//
+// Wet (street audit W2): rain soaks the paving (ground.ts setWet), and at a low angle it mirrors the
+// sky, most of all in the puddles lying in the dips; lawns stay matt. Looking straight down (the
+// top-down view) there's no sheen to see, as on a real wet road.
+import * as THREE from 'three';
 
 /** Where the detail is full strength, and where it's gone (m from the camera). */
 const NEAR = 12, FAR = 40;
 
+/** How wet the ground is (0..1), and the sky it reflects: set by ground.ts setWet. */
+export const groundWet = { value: 0 };
+export const groundSheen = { value: new THREE.Color() };
+
 export function withGroundDetail<M extends THREE.Material>(mat: M): M {
   mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uWet = groundWet;
+    sh.uniforms.uSheen = groundSheen;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
         varying vec3 vGroundW;`)
@@ -19,19 +29,21 @@ export function withGroundDetail<M extends THREE.Material>(mat: M): M {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vGroundW;
+        uniform float uWet; uniform vec3 uSheen;
         float gdHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float gdNoise(vec2 p) {
           vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           return mix(mix(gdHash(i), gdHash(i + vec2(1, 0)), f.x), mix(gdHash(i + vec2(0, 1)), gdHash(i + vec2(1, 1)), f.x), f.y);
         }`)
       .replace('#include <map_fragment>', `#include <map_fragment>
+        // How much of a lawn this is: green well over red and blue.
+        float gdGrass = smoothstep(0.02, 0.08, diffuseColor.g - max(diffuseColor.r, diffuseColor.b));
         {
           float fade = 1.0 - smoothstep(${NEAR.toFixed(1)}, ${FAR.toFixed(1)}, distance(cameraPosition, vGroundW));
           if (fade > 0.0) {
             vec2 p = vGroundW.xz;
             vec3 c = diffuseColor.rgb;
-            // How much of a lawn this is: green well over red and blue.
-            float grass = smoothstep(0.02, 0.08, c.g - max(c.r, c.b));
+            float grass = gdGrass;
             // Everywhere: grit (fine) and a mottle (broad), a few per cent either way.
             float grit = gdHash(floor(p * 22.0)) - 0.5;
             float mottle = gdNoise(p * 0.9) * 0.6 + gdNoise(p * 3.1) * 0.4 - 0.5;
@@ -45,8 +57,20 @@ export function withGroundDetail<M extends THREE.Material>(mat: M): M {
             lawn = mix(lawn, lawn * vec3(1.18, 1.05, 0.7), dry * 0.6);
             diffuseColor.rgb = mix(c, mix(c * k, lawn, grass), fade);
           }
-        }`);
+        }`)
+      .replace('#include <opaque_fragment>', `
+        if (uWet > 0.01) {
+          vec2 p = vGroundW.xz;
+          // Puddles where the paving dips: broad patches, ragged at the edge.
+          float puddle = smoothstep(0.72, 0.78, gdNoise(p * 0.3) * 0.75 + gdNoise(p * 1.3) * 0.25) * smoothstep(0.4, 0.9, uWet);
+          float wet = uWet * (1.0 - gdGrass);
+          vec3 V = normalize(cameraPosition - vGroundW);
+          float fres = pow(1.0 - clamp(V.y, 0.0, 1.0), 5.0);
+          outgoingLight *= 1.0 - 0.12 * wet * puddle;
+          outgoingLight = mix(outgoingLight, uSheen, wet * fres * (0.2 + 0.4 * puddle));
+        }
+        #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => 'ground-detail';
+  mat.customProgramCacheKey = () => 'ground-detail-wet';
   return mat;
 }
