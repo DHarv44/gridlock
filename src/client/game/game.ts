@@ -664,7 +664,7 @@ export class Game {
     const sat = own && !own.vid && !shot && this.you ? this.seats.seated(this.you.pid) : null;
     const eyes = !sat && own && up && !shot && this.you?.mode !== Mode.Dead
       ? viewSpot(this.viewMode, own, up, upH + own.alt, this.input, up.f === 0 ? this.seats.roomAt(own.x, own.y) : undefined) : null;
-    this.seatView.apply(dt, sat ? { ...sat, floor: heightAt(sat.x, sat.y) } : eyes, sat ? this.input.look() : { x: 0, y: 0 });
+    this.seatView.apply(dt, sat ? { ...sat, floor: heightAt(sat.x, sat.y) } : eyes, sat ? this.input.look() : { x: 0, y: 0 }, !sat && !own?.vid && this.input.scoped);
     // Your own body's out of the way only looking out of your eyes.
     this.view.firstPerson = this.seatView.inside && (!!sat || this.viewMode === 'first');
     const vr = this.cam.viewRect();
@@ -722,8 +722,11 @@ export class Game {
     this.stage.render();
     // Call bubbles hang beside your head (upstairs: over your building, at your floor's height).
     this.talk.update(this.stage.camera, own && up ? { x: up.x, h: upH + own.alt + 2.9, y: up.y } : null);
-    // Aim held: a crosshair out the way you're aiming.
-    this.crosshair.update(this.stage.camera, own && up && !this.seatView.k ? { x: up.x, h: upH + own.alt + 1.2, y: up.y } : null, this.input, this.cam.scope, this.hoverName);
+    // Aim held: a crosshair out the way you're aiming. In first person or behind you on foot, it
+    // marks where a shot goes, 30 m out.
+    if (eyes && own && up && !own.vid) {
+      this.crosshair.ahead(this.stage.camera, { x: up.x + Math.cos(this.aimAngle) * 30, h: upH + own.alt + 1.3, y: up.y + Math.sin(this.aimAngle) * 30 }, this.input);
+    } else this.crosshair.update(this.stage.camera, own && up && !this.seatView.k ? { x: up.x, h: upH + own.alt + 1.2, y: up.y } : null, this.input, this.cam.scope, this.hoverName);
     this.offscreen.update(this.stage.camera, this.players, this.myId, (p) => this.playerSpot(p), this.jobs.it);
     this.objectiveBadge.update(this.stage.camera, dt, this.you, this.jobs.objectiveAt(this.you), this.heading.job, up?.f ?? 0);
     this.updateHud(own, disp, clock);
