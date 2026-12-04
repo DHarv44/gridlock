@@ -58,8 +58,8 @@ export interface CardVenue {
 export function cardVenues(city: City): CardVenue[] {
   const by = new Map<string, CardVenue>();
   for (const t of city.tables) {
-    // (A jukebox isn't a game to put on the map.)
-    if (TABLES[t.spec].game === 'jukebox') continue;
+    // (A jukebox isn't a game to put on the map; an arcade has its own pin.)
+    if (TABLES[t.spec].game === 'jukebox' || TABLES[t.spec].game === 'arcade') continue;
     const it = t.interior !== undefined ? city.interiors[t.interior] : undefined;
     // A room's house tables are one place; a back-room game (even in a saloon) is its own.
     const key = it && t.host === 'house' ? `room:${t.interior}` : `table:${t.id}`;
@@ -142,7 +142,7 @@ export function placeTables(city: City, districtAt: (x: number, y: number) => nu
   const rng = new Rng(city.seed ^ 0x7ab1e5);
   const add = (spec: number, name: string, rect: Rect, from: { x: number; y: number }, host: TableSpot['host'], extra: Partial<TableSpot>, mid = from) => {
     const s = TABLES[spec];
-    const alone = s.prop === 'slots' || s.prop === 'jukebox' || s.prop === 'keno';
+    const alone = s.prop === 'slots' || s.prop === 'jukebox' || s.prop === 'keno' || s.prop === 'cabinet' || s.prop === 'scoreboard';
     const others = alone ? 0 : isPoker(spec) ? (s.players ?? 4) : 1;
     const { at, seats } = s.prop === 'dartboard' ? oche(rect, from) : s.prop === 'shuffleboard' ? shuffleEnd(rect, from, mid) : seatsAround(rect, from, others);
     city.tables.push({ id: city.tables.length, spec, name, at, seats: alone ? [] : seats, rect, host, ...extra });

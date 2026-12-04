@@ -6,6 +6,7 @@ import { materialOf } from '../../../shared/materials';
 import { firesFromSeat, firingArc } from '../../../shared/sim/firingArc';
 import { FX, HIT } from '../../../shared/protocol';
 import { rayAabb, rayCircle } from '../../../shared/world/collision';
+import { type GunStats, gunStats, heldStats } from '../../../shared/weaponParts';
 import { onNoise } from '../ai/reactions';
 import type { Ped, Vehicle } from '../entities';
 import { crime } from '../systems/wanted';
@@ -38,7 +39,7 @@ export function tickWeapon(p: Ped, dt: number): void {
       p.reloadT = 0;
       const h = p.weapons[p.wi];
       if (h) {
-        const need = WEAPONS[h.w].clip - h.clip;
+        const need = heldStats(h).clip - h.clip;
         const take = Math.min(need, h.ammo);
         h.clip += take;
         h.ammo -= take;
@@ -70,22 +71,23 @@ export function reload(w: World, p: Ped): void {
   if (aw.spec.clip > 0 && h.clip < aw.spec.clip && h.ammo > 0) p.reloadT = aw.spec.reload;
 }
 
-/** The weapon a ped would fire right now (vehicle-mounted when driving an armed vehicle). */
-export function activeWeapon(w: World, p: Ped): { spec: WeaponSpec; index: number; mounted: Vehicle | null } | null {
+/** The weapon a ped would fire right now (vehicle-mounted when driving an armed vehicle), with the
+ *  parts fitted to it (shared/weaponParts.ts). */
+export function activeWeapon(w: World, p: Ped): { spec: GunStats; index: number; mounted: Vehicle | null } | null {
   if (p.vehicle) {
     const v = w.vehicles.get(p.vehicle);
     if (!v) return null;
     if (p.seat === 0 && v.spec.weapons?.length) {
       const id = v.spec.weapons[v.vw % v.spec.weapons.length];
       const index = vw(id);
-      return { spec: WEAPONS[index], index, mounted: v };
+      return { spec: gunStats(index), index, mounted: v };
     }
     const h = p.weapons[p.wi];
     if (!h || !firesFromSeat(WEAPONS[h.w], p.seat)) return null;
-    return { spec: WEAPONS[h.w], index: h.w, mounted: null };
+    return { spec: heldStats(h), index: h.w, mounted: null };
   }
   const h = p.weapons[p.wi];
-  return h ? { spec: WEAPONS[h.w], index: h.w, mounted: null } : null;
+  return h ? { spec: heldStats(h), index: h.w, mounted: null } : null;
 }
 
 /** Fires if the trigger is held and the weapon is ready. */
@@ -115,8 +117,9 @@ export function tryFire(w: World, p: Ped): void {
   p.fireCd = 1 / spec.rate;
 
   const origin = muzzle(w, p, mounted, spec);
-  if (spec.kind !== 'melee' && p.player) crime(w, p, 'gunfire', origin.x, origin.y);
-  if (spec.kind !== 'melee') onNoise(w, origin.x, origin.y, spec.kind === 'flame' ? 20 : 45, p.id, false);
+  // A suppressor's shot is heard and noticed closer in (its `noise`).
+  if (spec.kind !== 'melee' && p.player) crime(w, p, 'gunfire', origin.x, origin.y, spec.noise);
+  if (spec.kind !== 'melee') onNoise(w, origin.x, origin.y, (spec.kind === 'flame' ? 20 : 45) * spec.noise, p.id, false);
 
   // NPCs miss as their archetype's `accuracy` says: less steady hands widen the weapon's spread, and
   // each pull of the trigger is aimed a little off as well (all of a shotgun's pellets with it).

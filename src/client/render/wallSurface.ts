@@ -13,7 +13,7 @@ export type Surface = 'plaster' | 'brick' | 'paintedBrick' | 'block' | 'tile' | 
 
 /** The upper wall by venue (a home or flat picks its own, see surfaceOf). */
 const UPPER: Partial<Record<Interior['layout'], Surface>> = {
-  diner: 'tile', barroom: 'brick', club: 'paintedBrick', saloon: 'boards', casino: 'damask',
+  diner: 'tile', barroom: 'brick', club: 'paintedBrick', saloon: 'boards', casino: 'damask', arcade: 'paintedBrick',
   warehouse: 'block', workshop: 'block', precinct: 'block',
 };
 /** The lower finish (the dado up to its rail), where the venue has one. */

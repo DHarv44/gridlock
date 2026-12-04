@@ -50,7 +50,21 @@ export const SERVICES: ServiceSpec[] = [
       { animal: 'penguin', count: 6, ground: '#d8dcd8', pool: true, space: 0.7, barrier: 'glass', dressing: ['', 'rocks', 'rocks'] },
       { animal: 'bear', count: 2, ground: '#7d7a72', space: 0.95, barrier: 'glass', dressing: ['rocks', 'log', 'log', 'trough'] },
       { animal: 'camel', count: 3, ground: '#c9bc9a', dressing: ['shelter', 'hay', 'trough', 'rocks'] },
-    ] },
+    ],
+    // For sale: run from the office in the keepers' yard (docs/ZOO.md).
+    zoo: {
+      price: 900000, ticket: { start: 20, fair: 18, max: 80 }, hours: [9, 18], base: 60,
+      species: [
+        { animal: 'elephant', price: 60000, feed: 450, draw: 160 },
+        { animal: 'giraffe', price: 40000, feed: 300, draw: 120 },
+        { animal: 'lion', price: 45000, feed: 350, draw: 180 },
+        { animal: 'zebra', price: 12000, feed: 120, draw: 70 },
+        { animal: 'rhino', price: 55000, feed: 380, draw: 130 },
+        { animal: 'penguin', price: 3000, feed: 40, draw: 50 },
+        { animal: 'bear', price: 30000, feed: 260, draw: 140 },
+        { animal: 'camel', price: 9000, feed: 140, draw: 60 },
+      ],
+    } },
 ];
 
 /** Every strip club, whatever its tier, has the same pin on the map (one legend row). */
@@ -60,6 +74,8 @@ const CLUB_MUSIC = ['eagle', 'bayhaven', 'wtf'];
 const BAR_MUSIC = ['eagle', 'lotlizzard', 'flannel', 'mullet', 'wtf'];
 /** A nightclub's dance floor shuffles between pop, rap, funk, the 80s and WTF. */
 const NIGHTCLUB_MUSIC = ['kiss', 'bayhaven', 'trunk', 'mullet', 'wtf'];
+/** An arcade's speakers: pop, the 80s and WTF. */
+const ARCADE_MUSIC = ['kiss', 'mullet', 'wtf'];
 
 export const PROPERTIES: PropertySpec[] = [
   { id: 'bungalow', name: 'Bungalow', kind: 'home', zones: ['suburbs'], count: 10, price: 45000, income: 0, garage: 2 },
@@ -87,4 +103,8 @@ export const PROPERTIES: PropertySpec[] = [
   { id: 'crown_club', outing: 'leisure', counterHours: 'extended', name: 'The Crown Club', kind: 'business', zones: ['downtown'], count: 2, price: 420000, income: 7500, garage: 0,
     signText: 'CROWN', signColor: '#c9a227', atm: true, interior: 'stripclub_vip', music: CLUB_MUSIC, lapDance: { price: 250, seconds: 50 }, icon: STRIP_ICON, robbery: { till: 3200, fightBack: 0.5 } },
   { id: 'office_tower', counterHours: 'day', name: 'Office Tower', kind: 'business', zones: ['downtown'], count: 3, price: 600000, income: 11000, garage: 0, signText: 'OFFICES', signColor: '#9fb4c4', interior: 'tower' },
+  // Amusement arcades: cabinets round the walls (tables.ts), a dollar a play, half the coins the
+  // owner's. (Last in the list, so placing them moves none of the others.)
+  { id: 'arcade', outing: 'leisure', counterHours: 'extended', name: 'Arcade', kind: 'business', zones: ['commercial', 'midtown', 'downtown', 'residential'], count: 3, price: 80000, income: 1200, garage: 0,
+    signText: 'ARCADE', signColor: '#3cf0ff', atm: false, interior: 'arcade', music: ARCADE_MUSIC, shuffle: true, icon: { color: '#3cf0ff', glyph: '★', label: 'Arcade', group: 'clubs' }, robbery: { till: 600, fightBack: 0.1 } },
 ];

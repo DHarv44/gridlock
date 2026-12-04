@@ -34,10 +34,14 @@ export interface RoomSave {
   stashes?: [string, SavedPlaced[]][];
   /** What players have put down in their rooms (game/items/placements.ts). */
   placed?: import('./game/items/placements').SavedThing[];
+  /** The zoos' books (game/zoo/zooBook.ts). */
+  zoos?: import('./game/zoo/zooBook').SavedZoo[];
   /** Players' crews (game/systems/crews.ts): [member's key, crew id, name]. */
   crews?: [string, string, string][];
   /** The bars' jukeboxes (game/systems/jukeboxQueue.ts): what's on, what's waiting, what played lately. */
   jukeboxes?: import('./game/systems/jukeboxQueue').SavedBox[];
+  /** The arcade cabinets' high-score tables (game/systems/arcade.ts). */
+  arcade?: import('./game/systems/arcade').SavedBoard[];
   profiles: Record<string, SavedProfile>;
 }
 

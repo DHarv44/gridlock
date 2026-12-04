@@ -102,7 +102,8 @@ export interface CharacterProgress {
 
 /** A thing in an inventory as saved: an item (`i`, its pack id; how many, a key's car, a worn
  *  container's grids) or a gun (`g`; its ammo and clip). `b`: it was bought (kept through death). */
-export interface SavedThing { i?: string; g?: string; n?: number; vin?: string; b?: 1; ammo?: number; clip?: number; in?: SavedPlaced[][] }
+/** `p`: a gun's fitted parts, by item id. */
+export interface SavedThing { i?: string; g?: string; n?: number; vin?: string; b?: 1; ammo?: number; clip?: number; p?: string[]; in?: SavedPlaced[][] }
 /** A thing where it lies in a grid: [column, row, 1 turned on its side, the thing]. */
 export type SavedPlaced = [number, number, 0 | 1, SavedThing];
 /** Equip slots by name, and the pockets' grids. */
@@ -129,4 +130,7 @@ export interface CharacterSave extends CharacterProgress {
   played?: number;
   days?: number;
   lastDay?: string;
+  /** Hardcore rules picked when they were made, and what's come of them (shared/hardcore.ts). */
+  rules?: import('../hardcore').HardRules;
+  fate?: import('../hardcore').Fate;
 }

@@ -254,6 +254,13 @@
   up. A gun you picked up can be bought outright at a gun shop to keep it. Server game/items/
   (gear*.ts, losses.ts), shared gearGrid.ts / gearView.ts, protocol `item` / `bag` (v34), client
   hud/inventory/. Old bag and stash saves were dropped, not migrated. `npx tsx scripts/inventory.ts`.
+- Owning the zoo, slice 1 (2026-12-04, docs/ZOO.md): the zoo service's `zoo` spec (packs/zooTypes.ts:
+  price, ticket, hours, species' feed and draw) makes it buyable at its office, a spot at the keepers'
+  hut (Grounds.office). E there opens the bar games' box (hud/zooOffice.ts) with a canvas plan of the
+  grounds (hud/zooPlan.ts: pens, animals, visitors on the paths). The owner sets the ticket and
+  collects the till. Server game/zoo/zooBook.ts: hourly attendance (shared/zoo/attendance.ts: draw ×
+  price × hour of the day), takings while the owner's in town, feed at midnight; saved in
+  RoomSave.zoos. Protocol `zoo` (v43). `npx tsx scripts/zoo-own.ts`.
 - Placing things in your rooms (2026-12-04, docs/GROW.md slice 1, PLAN.md R): items with `place`
   (ItemSpec.place: footprint in 0.5 m grid cells, height, model, `tag` / `on`, `solid`, `light`) go
   down in a ground-floor room of yours (a property's walk-in room, a bought home's generic one):

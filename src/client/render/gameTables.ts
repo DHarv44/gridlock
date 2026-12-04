@@ -13,6 +13,8 @@ import type { TableSpot } from '../../shared/world/tables';
 import { feltTexture, reelTexture, signTexture } from './feltPrint';
 import { jukeboxSeen, jukeboxTexture } from './jukeboxFace';
 import { kenoTexture } from './kenoFace';
+import { arcadeGame } from '../../shared/arcade';
+import { arcadeBoardTexture, arcadeScreenTexture, arcadeSeen, glowMaterial, marqueeTexture } from './arcadeFace';
 import { shown } from './interiors';
 import { furnitureModel, type Model, type ModelPart } from './models';
 
@@ -20,10 +22,11 @@ const DEFAULT: Record<GameKind, string> = {
   holdem: 'card_table', draw: 'card_table', stud: 'card_table', blackjack: 'blackjack', twentyone: 'blackjack_wood',
   roulette: 'roulette', craps: 'craps', hazard: 'dice_table', faro: 'faro', slots: 'slots',
   pool: 'pool_table', darts: 'dartboard', shuffleboard: 'shuffleboard', jukebox: 'jukebox', keno: 'keno',
+  arcade: 'arcade_cabinet',
 };
 /** Models kept at their own size, their front toward you (a slot machine, a dartboard on its wall, a
- *  jukebox, a keno screen on its wall or a keno machine on the bar). */
-const UPRIGHT = new Set(['slots', 'dartboard', 'jukebox', 'keno', 'keno_counter']);
+ *  jukebox, a keno screen on its wall or a keno machine on the bar, an arcade cabinet, its board). */
+const UPRIGHT = new Set(['slots', 'dartboard', 'jukebox', 'keno', 'keno_counter', 'arcade_cabinet', 'score_board']);
 /** A game's model when its machine stands on a counter (the spot's prop has `on`). */
 const ON_COUNTER: Partial<Record<GameKind, string>> = { keno: 'keno_counter' };
 /** Games played sitting down (chairs for you and the others; at blackjack, for you): world/seats.ts. */
@@ -88,10 +91,11 @@ export class GameTables {
     const place = spot.interior !== undefined ? this.city.interiors[spot.interior]?.place.name.split(',')[0] ?? '' : '';
     for (const part of model.parts) {
       const mesh = new THREE.Mesh(part.geometry, this.material(part, id, spec.name, place, k, box));
-      // Indoors: no sun shadows fall on it (render/interiors.ts).
-      mesh.castShadow = true;
+      // Indoors: no sun shadows fall on it (render/interiors.ts). (A screen's light on the floor casts none.)
+      mesh.castShadow = part.role !== 'arc_glow';
       // A jukebox's screen ticks (its clock, its progress) only while it's being drawn.
       if (part.role === 'jb_screen') { const t = this.city.tables[k].id; mesh.onBeforeRender = () => jukeboxSeen(t); }
+      if (part.role === 'arc_screen') { const t = this.city.tables[k].id; mesh.onBeforeRender = () => arcadeSeen(t); }
       group.add(mesh);
     }
     group.scale.set(sx, 1, sz);
@@ -156,6 +160,27 @@ export class GameTables {
       frontUv(part.geometry, fb);
       const map = kenoTexture(this.city.tables[k].id);
       return new THREE.MeshStandardMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.9, roughness: 0.2 });
+    }
+    // An arcade cabinet's monitor, marquee and trim, and the high-score board (render/arcadeFace.ts).
+    if (part.role === 'arc_screen' || part.role === 'arc_marquee' || part.role === 'arc_board') {
+      const fb = new THREE.Box3().setFromBufferAttribute(part.geometry.getAttribute('position') as THREE.BufferAttribute);
+      frontUv(part.geometry, fb);
+      const t = this.city.tables[k].id, cab = TABLES[this.city.tables[k].spec].cabinet ?? '';
+      const map = part.role === 'arc_screen' ? arcadeScreenTexture(this.city, t) : part.role === 'arc_marquee' ? marqueeTexture(cab) : arcadeBoardTexture(this.city, t);
+      if (map) return new THREE.MeshStandardMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: part.role === 'arc_marquee' ? 1.1 : 0.9, roughness: 0.2 });
+    }
+    if (part.role === 'arc_glow') {
+      const fb = new THREE.Box3().setFromBufferAttribute(part.geometry.getAttribute('position') as THREE.BufferAttribute);
+      planarUv(part.geometry, fb);
+      return glowMaterial(arcadeGame(TABLES[this.city.tables[k]?.spec ?? -1]?.cabinet ?? '')?.colors.main ?? '#7f7fe6');
+    }
+    if (part.role === 'arc_trim') {
+      const cab = TABLES[this.city.tables[k]?.spec ?? -1]?.cabinet ?? '';
+      const color = arcadeGame(cab)?.colors.main ?? part.color;
+      const key = `arc_trim:${color}`;
+      let m = this.materials.get(key);
+      if (!m) this.materials.set(key, m = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.55, roughness: 0.35 }));
+      return m;
     }
     if (part.role === 'neon') {
       const key = `neon:${part.material}`;

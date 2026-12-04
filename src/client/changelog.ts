@@ -5,9 +5,31 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 235, date: '2026-12-04', title: 'Something got out', items: [
+  { id: 239, date: '2026-12-04', title: 'Something got out', items: [
     'Keep an eye on the bums in the rough parts of town. Once in a long while something black and fast comes round a corner for one of them.',
     'It runs off once it\'s done, or the moment it\'s shot at. Shoot it dead and it stays where it fell.',
+  ] },
+  { id: 238, date: '2026-12-04', title: 'Hardcore rules for new characters', items: [
+    'Making a character, you can switch on One Life (a death is the end of them) and Jail Time (a bust means serving a sentence before you can play them again). They\'re picked for good, and shown on the character\'s card.',
+    'Starting a game, the host can make either rule everyone\'s, whatever their characters were made with (and change it later from the pause menu, Online).',
+    'The rules take effect over the next updates: dying and doing time come next.',
+  ] },
+  { id: 237, date: '2026-12-04', title: 'Weapon parts', items: [
+    'The gun shops sell weapon parts: red-dot sights and scopes, suppressors, compensators and chokes, long and heavy barrels, foregrips and bipods, bigger and faster magazines, stocks, grips, laser sights and finishes. Some turn up in trunks, safes and on bodies too.',
+    'Each part fits certain guns, and the counter lists which. Each one helps one thing and costs another: a suppressor makes shots much quieter, so police and people nearby notice them closer in, but it costs some range and punch.',
+    'Parts go in your bag like anything else. Fitting them to a gun at a workbench comes next.',
+    'In Redrock the gunsmith has period parts: a telescopic sight, a long octagon barrel, ivory grips and a nickel finish.',
+  ] },
+  { id: 236, date: '2026-12-04', title: 'Arcades', items: [
+    'Three amusement arcades have opened around town, and you can buy them like the bars. Inside it\'s dark, with rows of game cabinets glowing along the walls and down the middle.',
+    'Walk up to a cabinet and its screen fills the box. A dollar a play. The first game is Brickyard, a brick-breaker: crack the safes in the wall and catch the cash that drops out.',
+    'Every cabinet keeps a high-score table for the whole server. Make the table and you put in your initials. Beat the top score and the arcade pays you $100, and it\'s news on everyone\'s phone.',
+    'The board by the door shows the best scores in the room. An arcade\'s owner takes half the coins.',
+  ] },
+  { id: 235, date: '2026-12-04', title: 'Buy the zoo', items: [
+    'Bayhaven Zoo is for sale. The office is the keepers\' hut at the far end of the promenade: walk up and press the action key to look in.',
+    'The office shows the grounds from above, with the animals in their pens and the visitors walking the paths, and the day\'s books.',
+    'Own it and you set the ticket price (it tells you roughly how many people a day that price brings) and collect the takings. Visitors come between 9am and 6pm and pay at the gate while you\'re in town; the animals\' feed comes out of the till at midnight.',
   ] },
   { id: 234, date: '2026-12-04', title: 'People with shape', items: [
     'People have rounded heads with a jaw, sloping shoulders, round tapered arms and legs, hands and shoes with a toe, in place of plain boxes.',

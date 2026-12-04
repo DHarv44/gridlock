@@ -6,6 +6,7 @@ import type { BuyKind, GearView, YouState } from '../../shared/protocol';
 import { WeaponStage, weaponThumbs } from '../render/weaponStage';
 import { gearItems } from './inventory/view';
 import { itemNote } from './itemRows';
+import { fitsNames, modChanges } from './partText';
 import { type Offer, type ShopSpec, type ShowItem, statBars } from './showroom';
 
 export interface GunShopVisit {
@@ -25,7 +26,9 @@ const GROUPS = ['Melee', 'Pistols', 'SMGs', 'Shotguns', 'Rifles', 'Sniper', 'Hea
 export function gunShop(v: GunShopVisit): ShopSpec<GunItem> {
   const items: Omit<GunItem, 'thumb'>[] = [{ key: 'armor', name: 'Body Armor', group: 'Protection', parts: ARMOR_MODEL, wi: -1 }];
   for (const it of ITEMS) {
-    if (it.price && it.model && it.sold?.includes('verb:gunshop')) items.push({ key: `item:${it.id}`, name: it.name, group: it.container?.wear === 'rig' ? 'Rigs' : 'Backpacks', parts: it.model, wi: -2, item: it.id });
+    if (!it.price || !it.model || !it.sold?.includes('verb:gunshop')) continue;
+    const group = it.part ? 'Weapon parts' : it.container?.wear === 'rig' ? 'Rigs' : 'Backpacks';
+    items.push({ key: `item:${it.id}`, name: it.name, group, parts: it.model, wi: -2, item: it.id });
   }
   for (const id of v.stock) {
     const wi = weaponIndex(id), w = WEAPONS[wi];
@@ -63,7 +66,7 @@ export function gunShop(v: GunShopVisit): ShopSpec<GunItem> {
       return { show: (k) => st.show(k, parts.get(k)!), render: (dt) => st.render(dt), spinBy: (r) => st.spinBy(r), dispose: () => st.dispose() };
     },
     offer,
-    details: (it) => (it.wi < 0 ? '' : stats(it.wi, (v.you()?.w ?? []).map((h) => h[0]))),
+    details: (it) => (it.item ? partDetails(it.item) : it.wi < 0 ? '' : stats(it.wi, (v.you()?.w ?? []).map((h) => h[0]))),
     wallet: v.you,
     buy: (it) => {
       if (it.item) { v.buy('item', it.item); return; }
@@ -72,6 +75,14 @@ export function gunShop(v: GunShopVisit): ShopSpec<GunItem> {
     },
     close: v.close,
   };
+}
+
+/** A weapon part's changes, better ones and worse ones marked, and the guns it fits. */
+function partDetails(id: string): string {
+  const it = ITEMS.find((x) => x.id === id);
+  if (!it?.part) return '';
+  const rows = modChanges(it.part.mods).map((c) => `<div class="part-mod ${c.good ? 'good' : 'bad'}"><span>${c.name}</span><b>${c.text}</b></div>`).join('');
+  return `${rows || '<div class="part-mod"><span>Looks only</span></div>'}<div class="part-fits">Fits: ${fitsNames(id).join(', ')}</div>`;
 }
 
 /** Damage, fire rate, range and magazine against the strongest sold weapon, each marked with the

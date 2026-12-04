@@ -32,9 +32,9 @@ export function lawCanSee(w: World, x: number, y: number, range = RULES.heatSigh
   return seen;
 }
 
-function civilianWitness(w: World, x: number, y: number, offender: Ped): boolean {
+function civilianWitness(w: World, x: number, y: number, offender: Ped, range = RULES.witnessRange): boolean {
   let seen = false;
-  w.pedsNear(x, y, RULES.witnessRange, (p) => {
+  w.pedsNear(x, y, range, (p) => {
     if (seen || p.dead || p.player || p === offender || !witnessFaction(p.faction)) return;
     if (!w.statics.raycast(p.body.x, p.body.y, x, y, 1.4)) seen = true;
   });
@@ -42,8 +42,9 @@ function civilianWitness(w: World, x: number, y: number, offender: Ped): boolean
 }
 
 /** Reports a crime by a player-controlled ped: it counts in their stats and waits to be charged
- *  (onto the record if they're busted: chargePending), and adds heat only if someone saw it. */
-export function crime(w: World, offender: Ped, kind: CrimeKind, x: number, y: number): void {
+ *  (onto the record if they're busted: chargePending), and adds heat only if someone saw it.
+ *  `reach` scales how far off it's noticed (a suppressed shot's well under 1). */
+export function crime(w: World, offender: Ped, kind: CrimeKind, x: number, y: number, reach = 1): void {
   const pl = offender.player;
   if (!pl) return;
   const spec: CrimeSpec = CRIMES[kind];
@@ -62,9 +63,10 @@ export function crime(w: World, offender: Ped, kind: CrimeKind, x: number, y: nu
     pl.gunCrimeT = w.time;
   }
   let add = 0;
-  const seen = lawCanSee(w, x, y);
+  const k = Math.min(1.5, reach);
+  const seen = lawCanSee(w, x, y, RULES.heatSightRange * k);
   if (seen) { add = heat; pl.seenT = 0; }
-  else if (civilianWitness(w, x, y, offender)) add = heat * 0.5;
+  else if (civilianWitness(w, x, y, offender, RULES.witnessRange * k)) add = heat * 0.5;
   if (add <= 0) return;
   addHeat(pl, add);
   // Riding together makes you accomplices: whoever did it, every player in the vehicle gets the

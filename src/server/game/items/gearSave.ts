@@ -4,13 +4,16 @@
 import { EQUIP_SLOTS, type EquipSlot, MAX_STACK } from '../../../shared/gearGrid';
 import type { GearGrid, GearItem } from '../../../shared/gearView';
 import { ITEMS, itemIndex, type SavedGear, type SavedPlaced, type SavedThing, VEHICLES, WEAPONS, weaponIndex } from '../../../shared/packs';
+import { gunStats, slotFor, withPart } from '../../../shared/weaponParts';
 import { emptyGrids, fitsSlot, type Gear, type Grid, isGun, newGear, newGrid, newU, placeAt, placeIn, type Thing } from './gear';
 
 const VIN = /^[a-f0-9-]{36}$/;
 const MAX_THINGS = 300;
 
 export function saveThing(t: Thing): SavedThing {
-  if (isGun(t)) return { g: WEAPONS[t.h.w].id, ammo: t.h.ammo, clip: t.h.clip, ...(t.h.bought ? { b: 1 as const } : {}) };
+  if (isGun(t)) {
+    return { g: WEAPONS[t.h.w].id, ammo: t.h.ammo, clip: t.h.clip, ...(t.h.bought ? { b: 1 as const } : {}), ...(t.h.parts?.length ? { p: t.h.parts.map((i) => ITEMS[i].id) } : {}) };
+  }
   return {
     i: ITEMS[t.i].id, ...(t.n !== 1 ? { n: t.n } : {}), ...(t.vin ? { vin: t.vin } : {}), ...(t.bought ? { b: 1 as const } : {}),
     ...(t.grids ? { in: t.grids.map(saveGrid) } : {}),
@@ -33,7 +36,14 @@ export function loadThing(raw: unknown, budget: { left: number }): Thing | null 
     const w = weaponIndex(s.g), spec = WEAPONS[w];
     if (w < 0 || !spec || spec.vehicleOnly) return null;
     const num = (v: unknown, most: number) => Math.max(0, Math.min(most, Math.floor(Number(v)) || 0));
-    return { u: newU(), h: { w, ammo: num(s.ammo, 99_999), clip: num(s.clip, spec.clip), ...bought } };
+    // Parts that still fit it, one a slot.
+    let parts: number[] = [];
+    for (const id of Array.isArray(s.p) ? s.p.slice(0, 12) : []) {
+      const i = itemIndex(String(id));
+      if (i >= 0 && slotFor(w, i)) parts = withPart(parts, i).parts;
+    }
+    const clip = num(s.clip, gunStats(w, parts).clip);
+    return { u: newU(), h: { w, ammo: num(s.ammo, 99_999), clip, ...bought, ...(parts.length ? { parts } : {}) } };
   }
   const i = itemIndex(String(s.i ?? '')), spec = ITEMS[i];
   if (i < 0 || !spec) return null;
@@ -77,7 +87,10 @@ export function loadGrid(raw: unknown, size: [number, number]): Grid {
 
 /** What the client is shown of a thing (`carOf`: a key's car's model, by VIN). */
 export function viewThing(t: Thing, carOf: (vin: string) => number | undefined): GearItem {
-  if (isGun(t)) return { u: t.u, id: WEAPONS[t.h.w].id, gun: true, n: 1, ammo: t.h.ammo + t.h.clip, ...(t.h.bought ? { bought: true } : {}) };
+  if (isGun(t)) {
+    return { u: t.u, id: WEAPONS[t.h.w].id, gun: true, n: 1, ammo: t.h.ammo + t.h.clip, ...(t.h.bought ? { bought: true } : {}),
+      ...(t.h.parts?.length ? { parts: t.h.parts.map((i) => ITEMS[i].id) } : {}) };
+  }
   const type = t.vin ? carOf(t.vin) : undefined;
   return {
     u: t.u, id: ITEMS[t.i].id, n: t.n, ...(type !== undefined ? { car: VEHICLES[type].name } : {}), ...(t.bought ? { bought: true } : {}),

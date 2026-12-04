@@ -1,6 +1,7 @@
 // Redrock Territory's arms: what a frontier general store or gunsmith would have on the rack.
 // Models at real size in metres (x along the barrel, + = muzzle, grip at 0; y up; z right).
 import type { WeaponMat, WeaponPart, WeaponSpec } from '../../shared/packs/types';
+import { gunSlots } from './gunParts';
 
 const B = (x0: number, x1: number, y0: number, y1: number, hw: number, mat: WeaponMat, tilt?: number): WeaponPart =>
   ({ shape: 'box', x: [x0, x1], y: [y0, y1], z: [-hw, hw], mat, ...(tilt ? { tilt } : {}) });
@@ -35,7 +36,7 @@ const CARRY: Record<string, Pick<WeaponSpec, 'cells' | 'carry'>> = {
   gatling: { cells: [6, 3] },
 };
 
-const W = (w: WeaponSpec): WeaponSpec => ({ ...w, model: MODELS[w.id], ...CARRY[w.id] });
+const W = (w: WeaponSpec): WeaponSpec => { const parts = gunSlots(w.id); return { ...w, model: MODELS[w.id], ...CARRY[w.id], ...(parts ? { parts } : {}) }; };
 
 export const WEAPONS: WeaponSpec[] = [
   W({ id: 'fists', name: 'Fists', kind: 'melee', slot: 0, damage: 9, rate: 2.5, range: 1.3, spread: 0.9, auto: true, clip: 0, reload: 0, vehicleMul: 0.1, price: 0, ammoPrice: 0, ammoBundle: 0, tracer: '#fff', sound: 'punch', stomp: 12, hold: 'fist', size: 0 }),
