@@ -317,6 +317,35 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     - The ranch's Blender art borrows the zoo's `zoo_brick` and `zoo_hay` materials
       (art/ranch_buildings.py, art/ranch_pieces.py). Recoloring the zoo would recolor the ranch.
     - The walk-in barn (described under horse country below).
+  - Town square and courthouse, slice 4 (court dates, fines, parole; described in full under
+    Town square and courthouse, further down). Slices 1–3 shipped (#307 civic buildings, #311
+    their staff, #314 market days).
+    - Court dates and bail, plea and trial, and bench warrants, for Jail Time characters only.
+    - A fine for every other bust, which the player has to pay. What they can't cover is owed and
+      paid at the courthouse clerk's window. Unpaid past its due date, it becomes a warrant. The
+      owed amount shows on the card and HUD. Bought gear is never taken for it.
+    - Early release for good behavior, less likely the more times the character has been jailed.
+    - Parole after early release: check-ins with a parole officer at the courthouse. A missed
+      check-in or a new arrest sends them back. Kept in the fate file (server/fate.ts) and shown on
+      the card.
+  - Town square and courthouse rough edges:
+    - Never seen in the browser: the porticos (render/civicView.ts), the civic staff at their posts,
+      the market stalls (render/marketView.ts) and their traders. Checked headless only
+      (scripts/courthouse.ts, scripts/market.ts) and in Blender renders. A Vite server started
+      from a second worktree loads three.js twice, so models came up empty there.
+    - The civic places have no gameplay yet: pressing E at the court, city hall, post office,
+      Courier, bail bonds or lawyers opens nothing. The judge, parole officers, bondsmen and
+      lawyers are people at posts with no role until slice 4.
+    - Market stalls sell nothing. There's no stall interaction or shop (server/game/systems/market.ts).
+    - Market traders are hired fresh each market day and let go at closing (roster addPost and
+      dropPost). Someone with no other job goes back to unemployed between markets. Their wages and
+      their reaction to robbery or gunfire at the stall are untested.
+    - Stall collision assumes stalls face along the axes (shared/world/stalls.ts `stallBox`), which
+      holds while squares are axis-aligned.
+    - More townsfolk on the squares in fine weather (the slice 3 plan) isn't done. Square outings
+      depend on distance only (server/game/outings.ts `SQUARE_REACH`).
+    - The arcade's change-counter strip was widened to 0.9 m (shared/world/arcadeLayout.ts) after
+      an interiors check failed on seed 606. Worth a look in-game.
   - Airport slices 4–6 (see Airport, further down). Slice 3, the airliners, landed on main as #305
     (scripts/airliners.ts) and reaches staging when main is merged in.
     - Slice 4, airport people: tower controllers, gate agents, screeners, baggage and ramp crew,
@@ -793,7 +822,18 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
          dusk shot with the windows lit for the top price band.
        - Graded warm, sharpened, a soft vignette. Shot one at a time between frames with the
          ground there brought up to full detail, and kept per listing for the session.
-    5. Renting homes.
+    5. Renting homes. **Done** (server game/rentals.ts, scripts/sellow-rent.ts). Homes only.
+       - About a third of the market's empty homes are up for rent rather than sale
+         (RULES.listings.rent), from the start and as homes come empty; families take them the
+         same way. An owner lets theirs at a rent a day, set a step at a time.
+       - Renting takes the first day from the bank. The tenant spawns there and uses its stash and
+         room (housing.ts homesOf) but can't sell it; the owner can't use it while it's let.
+       - Each midnight the day's rent is due from the tenant's bank, paid to the owner (or when
+         they're next in town). Behind with it, a text; `evictDays` behind, evicted, and it's up for
+         rent again. Moving out of a market home puts it back on the market.
+       - Known limit: a tenant's things put down in the home stay there after they leave.
+       - For the homeless camps: census families aren't evicted yet. When camps land, housing.ts
+         moveOut is where a family could go to a camp instead of out of town.
   Nouns (listing kinds, districts, price factors) in the pack; the verbs (valuation, listings,
   offers) in the engine.
 - **Homeless camps under the train tracks** (asked 2026-12-04). One or more homeless
@@ -917,17 +957,23 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
      `cells`, locked like the jail's); city hall with counters and the mayor's office; the post
      office with a counter, PO boxes and a sorting room. The front: steps and columns
      (world/frontage.ts). `scripts/courthouse.ts`.
-  3. **Its people.** (People done 2026-12-04: professions.ts court/city hall/post/paper/bonds/
+  3. **Its people.** (Done 2026-12-04: professions.ts court/city hall/post/paper/bonds/
      lawyer trades incl. the parole officer, archetypes judge/bailiff/court_officer/court_clerk/
      postal/bondsman, PlanJob posts in civicPlans.ts, counter trades; outings.ts draws townsfolk
-     to the nearest square from 1.5 km. Market days next.) PROFESSIONS (pack): judge, court clerk, bailiff, court security officer,
+     to the nearest square from 1.5 km. Market days: SquareSpec.market (days of the game week,
+     day 0 Monday; open/close hours), stalls pitched along the walks across (world/stalls.ts,
+     squareLayout.ts), world/market.ts the schedule, server systems/market.ts puts them up (solid,
+     'market' placed layer) and hires a market_trader per stall through roster.addPost, dropped at
+     closing; the client gets the game day in the snapshot (`gd`) and shows render/marketView.ts
+     (art/market_pieces.py, three looks). `scripts/market.ts`.) PROFESSIONS (pack): judge, court clerk, bailiff, court security officer,
      city hall clerk, postal worker, reporter, bail bondsman, lawyer. Posts through PlanJob
      (serviceRoster.ts): judges and courtroom staff by day, a guard at the doors round the clock,
      the post office's counter on shop hours; census jobs at those places draw these trades.
      Townsfolk spend time on the square (benches, the fountain, lunch) through census
      outings/haunts, more in fine weather; a market of stalls on market days (a game-day
      schedule), stalls and their holders from the census.
-  4. **Court dates** (engine verbs; needs 2). A bust books a court date: a game day and hour at the
+  4. **Court dates** (engine verbs; needs 2. Not started: returned to the backlog by the
+     wind-down, see O). A bust books a court date: a game day and hour at the
      nearest courthouse, the charge, and a bail figure from the charge and record. At the precinct
      desk: pay bail and walk out until the date, or stay remanded until it. On the day, in the
      courtroom: plead guilty (the lighter sentence) or not guilty (a trial: the weight of the
@@ -935,16 +981,17 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
      (stars that don't wear off until you're caught; the bail is forfeit; the next sentence is
      longer). The date and bail are kept in the character's fate file (server/fate.ts) and on
      their card ("Court: Tue 10:00"). A Jail Time sentence is served in the county jail
-     (jail.ts). The user decided (2026-12-04): "Jail Time only. other busts get fines. player
-     must pay fines. We should introduce a parole system as well, and release on good behavoir
-     (the more they end up in jail the less likely they get early release)". So:
+     (jail.ts). Decided with the user (2026-12-04): court dates apply only to Jail Time
+     characters; every other bust ends in a fine the player has to pay; and there's parole, with
+     early release for good behavior that gets less likely the more often the character has been
+     jailed. So:
      - **Court dates for Jail Time characters only**, as above.
      - **Fines for every other bust, and they must be paid.** The fine comes out on the spot as
        today. What the player can't cover becomes an owed fine, paid at the courthouse clerk's
        window. Unpaid past its due date, it turns into a warrant: police know you on sight, and
        the next bust adds the arrears. The owed amount shows on the card and HUD. Bought gear is
        never taken for it.
-     - **Release on good behaviour (Jail Time).** Time inside with no fights, contraband or escape
+     - **Release on good behavior (Jail Time).** Time inside with no fights, contraband or escape
        attempts can earn early release. The more times the character has been inside (their
        record), the less likely it is and the less time it takes off.
      - **Parole.** Early release comes with parole for the rest of the term: check-ins on a
@@ -1132,7 +1179,11 @@ don't: docs/GTA-GAPS.md. Takes over H2-H4 (scripted steps, teeth, story chains).
        `unit` (helped or hurt), snapshot PF.awake (green double flash), scripts/unit404.ts.
     5. Orders. Things players order (phone apps, shops) arrive at their door by Swifty. Sounds
        (only identifiable ones, mixed quiet): motor whirr, lid latch, wheel bumps. Text bubbles carry
-       the voice.
+       the voice. Orders done 2026-12-04: `rovers.shop` (Bayhaven's Swiftbox app: the menu, the fee,
+       the texts), client hud/phoneOrders.ts (the phone app), systems/roverOrders.ts (pay, a robot
+       sets out from out of sight, follows you to where you stand on foot, hands it over bought;
+       robbed, wrecked or gone and you're refunded; one order at a time), scripts/rover-orders.ts.
+       Sounds still to do: waiting on the user's OK to fetch three CC0 recordings.
     Nouns (personalities, lines, cargo, the look) in Bayhaven's pack; verbs (pavement driving,
     delivery jobs, self-awareness spreading, the kill count's attitude, the respawn) in the engine.
   - **Shooting a delivery truck's back doors open**: the doors swing open and boxes spill out as

@@ -69,7 +69,7 @@ export class VehicleRegistry {
 
   setCensus(census: Census): void {
     const { city } = this.w;
-    const lived = census.households.filter(h => !h.gone && !h.owner && !h.sale);
+    const lived = census.households.filter(h => !h.gone && !h.owner && !h.sale && !h.let && !h.tenant);
     this.households = lived.map(h => h.id);
     this.districts.clear();
     for (const h of lived) {

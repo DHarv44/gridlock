@@ -326,6 +326,11 @@ export interface RoverPersona {
   texts: string[];
 }
 
+/** Ordering from a robot fleet's phone app (ServiceSpec.rovers.shop; server systems/roverOrders.ts):
+ *  the app's name, the `items` (item ids) on it at their price plus a delivery `fee`, and the texts
+ *  the firm sends: `placed` ({item}, {robot}) and `lost` ({item}: it couldn't be delivered, refunded). */
+export interface RoverShop { app: string; items: string[]; fee: number; placed: string; lost: string }
+
 /** How a sidewalk robot treats a player once it's awake, by the player's robot kill count. */
 export type RoverAttitude = 'friendly' | 'wary' | 'hostile' | 'fleeing';
 
@@ -810,7 +815,7 @@ export interface ServiceSpec {
    *  ('service:<id>', 'verb:<verb>', 'property:<id>', 'firm:<firm id>'), and what it's then
    *  carrying (an item id); the first is what it's loaded with off the van when none is near. It
    *  takes each order on to a door with no trade of its own. */
-  rovers?: { ped: string; near: number; dwell: number; from: { at: string; cargo: string }[] };
+  rovers?: { ped: string; near: number; dwell: number; from: { at: string; cargo: string }[]; shop?: RoverShop };
   /** Grounds laid out in the open (a zoo; world/grounds.ts): one fenced pen an exhibit, in order
    *  round the promenade, kept stocked with `count` of its `animal` (a vehicle id that `grazes`).
    *  A ranch's are its paddocks (world/ranch.ts), in order from the yard out.
@@ -1099,8 +1104,13 @@ export interface StudioSpec { name: string; sign: string; stations: string[]; zo
 
 /** A town square (world/squares.ts): a whole block of green in `district` (a DistrictSpec name),
  *  nearest its middle; `monument` at its heart (a war memorial or a statue on a plinth), `features`
- *  out on its diagonal walks (NE, SW, NW, SE in turn), a clock at a corner if `clock`. */
-export interface SquareSpec { name: string; district: string; monument: 'memorial' | 'statue'; features: ('fountain' | 'bandstand')[]; clock?: boolean }
+ *  out on its diagonal walks (NE, SW, NW, SE in turn), a clock at a corner if `clock`. `market`:
+ *  stalls along its walks across on these days of the game's week (0-6: the game day mod 7),
+ *  from `open` to `close` (hours), each kept by a resident from the census (world/market.ts). */
+export interface SquareSpec {
+  name: string; district: string; monument: 'memorial' | 'statue'; features: ('fountain' | 'bandstand')[]; clock?: boolean;
+  market?: { name: string; days: number[]; open: number; close: number };
+}
 
 /** Parts of a player character's look (the renderer draws each); a universe lists the choices. */
 export type LookPart = 'skin' | 'hair' | 'hairStyle' | 'top' | 'bottom' | 'hat';

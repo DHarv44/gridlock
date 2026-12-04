@@ -44,9 +44,9 @@ export class Placements {
   }
 
   /** The rooms `pl` can put things down in (city.interiors indexes): their properties' rooms and
-   *  their bought homes' ground floors. */
+   *  the ground floors of the homes they've bought (not let out) or rent. */
   rooms(pl: Player): number[] {
-    const lots = new Set((this.housing?.owned(pl.ownerKey) ?? []).map((h) => h.lot));
+    const lots = new Set((this.housing?.homesOf(pl.ownerKey) ?? []).map((h) => h.lot));
     const out: number[] = [];
     this.w.city.interiors.forEach((i, k) => {
       if ((i.property && pl.owned.includes(i.place.id)) || (i.generic && lots.has(i.place.lot))) out.push(k);
