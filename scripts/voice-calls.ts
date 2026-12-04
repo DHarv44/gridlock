@@ -1,5 +1,5 @@
 // Fills in the voiced lines nobody has recorded yet with Chatterbox (a voice job runner: its script
-// is VOICE_JOB, run by VOICE_PYTHON or `python`): three takes a line in the speaker's reference clip (their model/ folder),
+// is "voiceJob", run by "voicePython", in tools.local.json; see scripts/tools.ts): three takes a line in the speaker's reference clip (their model/ folder),
 // faster-whisper listens back, and the best take of each is mastered to src/client/voice/<clip>.ogg.
 // A line with a recording in content/ (see scripts/voices.ts) is skipped: recordings win. Takes are
 // kept in art/out/voice/work (gitignored), so re-running after editing a line only renders what
@@ -9,6 +9,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { CALLERS, CALLS, PLAYER_LINES, PLAYER_VOICES, type Voice, youLineId } from '../src/shared/packs';
+import { tool, toolHint } from './tools';
 import { recordings } from './voices';
 
 const root = resolve(import.meta.dirname, '..');
@@ -52,8 +53,8 @@ if (existsSync(heardPath)) {
 writeFileSync(jobPath, JSON.stringify({ out_dir: out.replaceAll('\\', '/'), work: work.replaceAll('\\', '/'), format: 'ogg', max_wer: 0.12, lines }, null, 1));
 console.log(`${lines.length} lines to render (${recorded.size} recorded) -> ${jobPath}`);
 if (process.argv.includes('--dry')) process.exit(0);
-const py = process.env.VOICE_PYTHON ?? 'python', job = process.env.VOICE_JOB;
-if (!job) { console.log('set VOICE_JOB to the voice job runner script (job.py) to render'); process.exit(1); }
+const py = tool('voicePython')!, job = tool('voiceJob');
+if (!job) { console.log(`no voice job runner (job.py): ${toolHint('voiceJob')}`); process.exit(1); }
 if (process.argv.includes('--wait')) {
   const r = spawnSync(py, [job, jobPath], { stdio: 'inherit' });
   console.log(readFileSync(join(work, 'status.json'), 'utf8'));

@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 285, date: '2026-12-04', title: 'For builders: tool paths in one file', items: [
+    'The voice, transcription and Blender scripts find their tools through one tools.local.json at the top of the project (copy tools.example.json), or by looking in the usual install folders. No environment variables to set.',
+    'npm run blender runs Blender from wherever it is installed.',
+  ] },
   { id: 284, date: '2026-12-04', title: 'Map pins, tidied', items: [
     'The cannery\'s pin is a tin can you can tell at a glance, and the map\'s legend counts your homes and firms.',
   ] },
