@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 248, date: '2026-12-04', title: 'Two players on Mudline', items: [
+    'Mudline takes two. Put a coin in and the cabinet waits a few seconds; anyone standing at it can join in as player 2, and you race side by side against two computer trucks.',
+    'Each of you scores and earns upgrades for yourself. Finish last and you\'re out; the game ends when you both are.',
+    'If one of you walks away, their truck races on by itself.',
+  ] },
   { id: 247, date: '2026-12-04', title: 'Health bars in the street', items: [
     'In the chase view and first person, the health bar over someone who\'s hurt now stands just above their head, faces you, and stays the same size on screen near or far. It no longer lies flat or sinks into their head.',
     'Walls and cars hide the bars of people behind them. You don\'t see your own bar from your own eyes; your health is on the HUD as before.',
