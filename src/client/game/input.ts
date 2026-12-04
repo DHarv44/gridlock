@@ -6,7 +6,7 @@ import { type Action, ACTIONS, Bindings } from './controls';
 import { PAD, Pad, PAD_ACTIONS, type PadAction } from './gamepad';
 import { fromTouch, type TouchControls } from './touch';
 
-export type UiAction = 'action' | 'chat' | 'map' | 'menu' | 'radio' | 'radioPrev' | 'scoreOn' | 'scoreOff' | 'phone' | 'songPrev' | 'songNext' | 'inventory';
+export type UiAction = 'action' | 'chat' | 'map' | 'menu' | 'radio' | 'radioPrev' | 'scoreOn' | 'scoreOff' | 'phone' | 'songPrev' | 'songNext' | 'inventory' | 'view';
 /** `use` (X / Square) and `turn` (Y / Triangle): the inventory's use and rotate. */
 export type NavCmd = 'up' | 'down' | 'left' | 'right' | 'ok' | 'back' | 'zoomIn' | 'zoomOut' | 'use' | 'turn';
 

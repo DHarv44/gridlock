@@ -14,7 +14,7 @@ export type Action =
   | 'heliForward' | 'heliBack' | 'heliLeft' | 'heliRight' | 'climb' | 'descend'
   | 'turretLeft' | 'turretRight'
   | 'fire' | 'aim' | 'reload' | 'prevWeapon' | 'nextWeapon'
-  | 'action' | 'radio' | 'chat' | 'map' | 'scores' | 'phone' | 'inventory';
+  | 'action' | 'radio' | 'chat' | 'map' | 'scores' | 'phone' | 'inventory' | 'view';
 
 export type ActionKind = 'held' | 'edge' | 'ui';
 
@@ -63,6 +63,7 @@ export const ACTIONS: ActionDef[] = [
   A('scores', 'Scores (hold)', 'ui', 'any', 'General', ['Tab']),
   A('phone', 'Phone', 'ui', 'any', 'General', ['KeyP']),
   A('inventory', 'Inventory', 'ui', 'any', 'General', ['KeyI']),
+  A('view', 'First-person view (on and off)', 'ui', 'any', 'General', ['Backslash']),
 ];
 
 /** The order groups are shown in (keyboard and controller tabs). */

@@ -137,6 +137,8 @@ export class Game {
   private faceTalk: FaceTalk;
   private seats: SeatPrompt;
   private seatView: SeatView;
+  /** \ toggles seeing out of your own eyes, on foot or driving (render/seatView.ts). */
+  private firstPerson = false;
   private weather: WeatherView;
   private weatherSound = new WeatherSound();
   /** A desert's fog is blown dust (WorldSpec.climate.fog). */
@@ -430,6 +432,7 @@ export class Game {
         if (this.garage.isOpen || this.shop.isOpen || this.tables.isOpen || this.inventory.isOpen) break;
         if (RULES.cellPhone) this.phone.button();
         break;
+      case 'view': this.firstPerson = !this.firstPerson; break;
       case 'inventory':
         if (this.garage.isOpen || this.shop.isOpen || this.tables.isOpen || this.chatting) break;
         if (this.phone.isOpen) this.phone.close();
@@ -655,9 +658,12 @@ export class Game {
       this.cam.update(dt, disp.x, disp.y, own.vx, own.vy, own.alt + upH, disp.x, disp.y, !!own.vid, this.input.scoped, zoomFloor(this.input), this.touch.active);
       this.sound.listenerX = disp.x; this.sound.listenerY = disp.y; this.sound.listenerZ = upH;
     }
-    // Sat down: the view comes down to your eyes until you stand (render/seatView.ts).
+    // Sat down, the view comes down to your eyes until you stand (render/seatView.ts); \ puts it
+    // there anywhere, walking or driving, facing the way you (or your vehicle) face.
     const sat = own && !own.vid && !shot && this.you ? this.seats.seated(this.you.pid) : null;
-    this.seatView.apply(dt, sat ? { ...sat, floor: heightAt(sat.x, sat.y) } : null, this.input.look());
+    const eyes = !sat && this.firstPerson && own && up && !shot && this.you?.mode !== Mode.Dead
+      ? { x: up.x, y: up.y, angle: own.angle, floor: upH + own.alt, eye: own.vid ? 1.3 : 1.65, ...(up.f === 0 && !own.vid ? { room: this.seats.roomAt(own.x, own.y) } : {}) } : null;
+    this.seatView.apply(dt, sat ? { ...sat, floor: heightAt(sat.x, sat.y) } : eyes, sat ? this.input.look() : { x: 0, y: 0 });
     this.view.firstPerson = this.seatView.inside;
     const vr = this.cam.viewRect();
     this.ground.update(vr);

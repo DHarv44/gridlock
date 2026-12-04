@@ -21,7 +21,7 @@ const CEILING = '#2b2723', OVER = 0.4;
 const LOOK_YAW = 1.75, LOOK_UP = 0.6, LOOK_DOWN = 0.75, LOOK_RATE = 8;
 
 /** Where you sit; the room round you, to put its ceiling back on (top-down play has it off). */
-export interface SeatSpot { x: number; y: number; floor: number; angle: number; room?: { room: Rect; wallH: number } }
+export interface SeatSpot { x: number; y: number; floor: number; angle: number; room?: { room: Rect; wallH: number }; eye?: number }
 interface Rect { x0: number; y0: number; x1: number; y1: number }
 
 export class SeatView {
@@ -78,7 +78,7 @@ export class SeatView {
     }
     // The eye stays over the seat, facing its way; the head turns from there.
     const fx = Math.cos(angle), fy = Math.sin(angle), h = angle + this.yaw;
-    this.eye.set(x + fx * EYE_FWD, floor + EYE_H, y + fy * EYE_FWD);
+    this.eye.set(x + fx * EYE_FWD, floor + (this.spot.eye ?? EYE_H), y + fy * EYE_FWD);
     this.look.set(this.eye.x + Math.cos(h), this.eye.y - Math.tan(TILT + this.pitch), this.eye.z + Math.sin(h));
     this.m.lookAt(this.eye, this.look, this.up);
     this.toQ.setFromRotationMatrix(this.m);

@@ -4,6 +4,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 145, date: '2026-12-04', title: 'First-person view (try it)', items: [
+    'Press \\ to see the city out of your own eyes, walking or driving, facing the way you face. \\ again goes back to the view from above.',
+    'It\'s in Controls under General, to put on another key.',
+  ] },
   { id: 144, date: '2026-12-04', title: 'Look around from your seat', items: [
     'Sat down, look round with the mouse: move it toward the edge of the screen and your head turns that way, over either shoulder, up or down.',
     'On a controller, the right stick turns your head while you hold it over, and lets go back to the front.',
