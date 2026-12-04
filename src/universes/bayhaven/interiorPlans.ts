@@ -96,8 +96,8 @@ export const INTERIOR_PLANS: Partial<Record<InteriorLayout, InteriorPlan>> = {
     clerk: [7.7, 5.3],
     clerkArch: 'vet_reception',
     guards: [
-      { at: [5.1, 9.5], arch: 'vet', look: [5.1, 8.4], profession: 'vet' },
-      { at: [3.5, 8.4], arch: 'vet_nurse', look: [5.1, 8.4], profession: 'vet_nurse' },
+      { at: [5.1, 9.5], arch: 'vet', look: [5.1, 8.4], job: { profession: 'vet' } },
+      { at: [3.5, 8.4], arch: 'vet_nurse', look: [5.1, 8.4], job: { profession: 'vet_nurse' } },
     ],
   },
   ...STRIP_CLUBS,

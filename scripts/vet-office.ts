@@ -14,6 +14,7 @@ const { Room } = await import('../src/server/room');
 const { PROPERTIES, RULES } = await import('../src/shared/packs');
 const { counterWages } = await import('../src/server/game/shopStaff');
 const { shownName } = await import('../src/server/game/professions');
+const { workingShift } = await import('../src/shared/shopHours');
 
 let failures = 0;
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
@@ -32,7 +33,7 @@ check(office.layout === 'vet' && office.clerkArch === 'vet_reception' && office.
 
 const vetPost = roster.posts.get(`${lot}/interior-guard/0`), nursePost = roster.posts.get(`${lot}/interior-guard/1`);
 const vet = vetPost?.staff[0], nurse = nursePost?.staff[0];
-check(vet?.profession === 'vet' && vet.job?.lot === lot && vet.job.title === 'Vet' && vet.job.start === 8 * 60, `a vet on 8–4: ${vet && shownName(vet.identity!.name, vet)}`);
+check(vet?.profession === 'vet' && vet.job?.lot === lot && vet.job.title === 'Vet' && workingShift(vet.job.start, 8 * 60) && !workingShift(vet.job.start, 19 * 60), `a vet on the day shift (from ${vet!.job!.start / 60}:00): ${vet && shownName(vet.identity!.name, vet)}`);
 check(nurse?.profession === 'vet_nurse' && nurse.job?.title === 'Vet nurse', `a vet nurse: ${nurse && shownName(nurse.identity!.name, nurse)}`);
 const means = (r: typeof vet) => (room.census.households[r!.household - 1].means ?? 0);
 check(means(vet) >= 3, `the vet's household lives on it (means ${means(vet)})`);

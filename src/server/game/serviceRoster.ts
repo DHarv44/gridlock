@@ -1,5 +1,6 @@
 // A position belongs to a workplace. Each daily shift has its own resident, including reserve crews.
 import { PEDS, PROFESSIONS, SERVICES, SERVICE_CALLS, VEHICLES, WANTED, pedIndex, pedWith, vehicleIndex } from '../../shared/packs';
+import type { PlanJob } from '../../shared/packs/types';
 import { settleProfession } from './professions';
 import { SHIFT_LENGTH, SHOP_SHIFTS, workingShift } from '../../shared/shopHours';
 import { heavyImpound, impound } from '../../shared/world/impound';
@@ -18,10 +19,13 @@ export interface ServicePost {
   staff: (Resident | undefined)[];
   /** Someone with a day job can take it as their second (not the emergency services, nor a seat). */
   second: boolean;
-  /** Its shifts' starts (game minutes), one resident each: round the clock unless it says. */
+  /** Its shifts' starts (game minutes), one resident each: round the clock unless it says (a
+   *  day-only warden, a jail yard not kept at night: PlanJob). */
   starts: readonly number[];
   /** The profession its holder takes up when it's their only job (dress, title, means). */
   profession?: string;
+  /** One resident round the clock who never goes home (a prisoner: PlanJob `held`). */
+  held?: boolean;
 }
 export interface Unit {
   lot: number; kind: 'patrol' | 'medic' | 'fire' | 'reserve' | 'rounds'; model: string; posts: ServicePost[];
@@ -67,13 +71,17 @@ export class ServiceRoster {
         for (let n = 0; n < guard.count; n++) this.add(place.lot, 'guard/' + guard.archetype + '/' + n, title, guard.archetype);
       }
     }
-    // A room's people, called what they are: a security guard, a club's dancers and its bouncer.
+    // A room's people, called what they are: a security guard, a club's dancers and its bouncer, a
+    // jail's officers, warden and prisoners (their plan's PlanJob).
     for (const interior of w.city.interiors) for (const [i, guard] of interior.guards.entries()) {
-      // A spot with a trade (a vet's consulting room): hired as one, on its shifts, as their only job.
-      const trade = guard.profession ? PROFESSIONS.find(p => p.id === guard.profession) : undefined;
-      if (trade) { this.add(interior.place.lot, 'interior-guard/' + i, trade.title, trade.arch, false, (trade.shifts ?? [9]).map(h => h * 60), trade.id); continue; }
       // The seated (a club's customers) are nobody's second job.
-      this.add(interior.place.lot, 'interior-guard/' + i, PEDS[pedIndex(guard.arch)].name, guard.arch, guard.pose !== 'sit');
+      this.planPost(interior.place.lot, 'interior-guard/' + i, PEDS[pedIndex(guard.arch)].name, guard.arch, guard.pose !== 'sit', guard.job);
+    }
+    // A counter that isn't a shop's, with a job of its own (a jail's desk sergeant).
+    for (const interior of w.city.interiors) {
+      if (interior.clerkJob && !interior.property && !this.posts.has(interior.place.lot + '/desk')) {
+        this.planPost(interior.place.lot, 'desk', 'Desk officer', interior.clerkArch, true, interior.clerkJob);
+      }
     }
     for (const kind of ['medic', 'fire'] as const) {
       const call = SERVICE_CALLS[kind];
@@ -118,6 +126,17 @@ export class ServiceRoster {
     this.assignBeats();
   }
 
+  /** A post a plan keeps (InteriorPlan guards and clerkJob): its trade's title, worked on the shifts
+   *  its trade starts in (not overnight if `night: false`), or one resident held there round the
+   *  clock. A post with a trade of its own (a warden) is their job, not a waiter's evenings. */
+  private planPost(lot: number, key: string, title: string, arch: string, second: boolean, job?: PlanJob) {
+    const spec = job?.profession ? PROFESSIONS.find(p => p.id === job.profession) : undefined;
+    if (job?.held) return this.add(lot, key, title, arch, false, [0], undefined, true);
+    const starts = SHOP_SHIFTS.continuous.filter(start => !(job?.night === false && workingShift(start, NIGHT)) &&
+      !(spec?.shifts && !spec.shifts.some(h => workingShift(start, h * 60))));
+    return this.add(lot, key, spec?.title ?? title, arch, second && !spec, starts, spec?.id);
+  }
+
   /** A post a place makes for itself (a zoo's keepers, game/zoo/zooCrew.ts): its holders hired from
    *  the census now, on `starts`, taking up `profession`. Taken back with dropPost. */
   addPost(lot: number, key: string, profession: string, starts: readonly number[], second = false): ServicePost {
@@ -143,16 +162,21 @@ export class ServiceRoster {
     this.posts.delete(lot + '/' + key);
   }
 
-  private add(lot: number, key: string, title: string, arch: string, second = true, starts: readonly number[] = SHOP_SHIFTS.continuous, profession?: string) {
-    const post: ServicePost = { lot, key, title, arch, staff: [], second: second && !emergencyBehaviour(PEDS[pedIndex(arch)].behaviour), starts, profession };
+  private add(lot: number, key: string, title: string, arch: string, second = true, starts: readonly number[] = SHOP_SHIFTS.continuous, profession?: string, held = false) {
+    const post: ServicePost = { lot, key, title, arch, staff: [], second: second && !emergencyBehaviour(PEDS[pedIndex(arch)].behaviour), starts, profession,
+      ...(held ? { held: true } : {}) };
     const gender = PEDS[pedIndex(arch)].gender;
     for (const start of starts) {
       let r = this.employees.get([lot, key, start].join('/'));
       // A post only one sex works, held by someone else (hired before it was): they're let go.
       if (r && gender && r.identity?.gender !== gender) { letGo(r, lot, key); r = undefined; }
+      // A prisoner's spot held by a shift worker, or the other way about (the plan's spots moved): rehired.
+      if (r && (postJob(r, lot, key)?.duration === 1440) !== !!post.held) { letGo(r, lot, key); r = undefined; }
+      // Someone's second job on a post that's nobody's second (hired before it was a trade's): rehired.
+      if (r && !post.second && r.side && r.side === postJob(r, lot, key)) { letGo(r, lot, key); r = undefined; }
       // Hired before posts were called what they are: the post's title now.
       const held = r && postJob(r, lot, key);
-      if (held) held.title = title;
+      if (held) held.title = postTitle(post, r!);
       r ??= this.hire(post, start);
       if (r && !r.walk && r.occupiedLot === undefined) r.occupiedLot = scheduledLot(this.census, r, this.w.gameMinutes);
       post.staff.push(r);
@@ -199,7 +223,9 @@ export class ServiceRoster {
       const rect = this.w.city.lots[household.lot].rect;
       distance = Math.hypot(rect.x0 + rect.x1 - site.x0 - site.x1, rect.y0 + rect.y1 - site.y0 - site.y1) / 2;
     }
-    const job: Job = { lot: post.lot, start, duration: SHIFT_LENGTH, role: 'service', post: post.key, title: post.title, travelMinutes: travel(distance) };
+    const job: Job = post.held
+      ? { lot: post.lot, start: 0, duration: 1440, role: 'service', post: post.key, title: postTitle(post, r), travelMinutes: 0 }
+      : { lot: post.lot, start, duration: SHIFT_LENGTH, role: 'service', post: post.key, title: post.title, travelMinutes: travel(distance) };
     if (r.job) r.side = job; else r.job = job;
     // Their only job: they take up its trade, and the household lives on it.
     const trade = post.profession && r.job === job ? PROFESSIONS.find(p => p.id === post.profession) : undefined;
@@ -254,6 +280,7 @@ export class ServiceRoster {
   }
 
   current(post: ServicePost) {
+    if (post.held) return post.staff[0]; // there round the clock
     const index = post.starts.findIndex(start => workingShift(start, this.w.gameMinutes));
     return index < 0 ? undefined : post.staff[index];
   }
@@ -336,6 +363,17 @@ export class ServiceRoster {
     this.pool.bind(r, walker);
     setTask(walker, 'wander');
   }
+}
+
+/** Two in the morning: the night shift is the one working then. */
+const NIGHT = 2 * 60;
+
+/** What a post's holder is called: its title, and a prisoner's sentence ("Inmate, 3 years"), drawn
+ *  from who they are so it stays the same. */
+function postTitle(post: ServicePost, r: Resident): string {
+  if (!post.held) return post.title;
+  const years = 1 + ((r.id * 2654435761) >>> 0) % 9;
+  return `${post.title}, ${years} year${years === 1 ? '' : 's'}`;
 }
 
 /** Which of a resident's jobs is this post (their first or their second), if either. */

@@ -386,6 +386,10 @@ export interface MissionSpec {
      *  gun away and you're heard out; any other way in, or a gun out, and it's off (server
      *  missions/sitDown.ts). */
     guards?: number;
+    /** courier, upstairs: a rival's stash, one of theirs sitting on it. Seen coming, he grabs it and
+     *  runs (server missions/stash.ts). `neighbours`: residents out at their doors on that floor. */
+    sitter?: boolean;
+    neighbours?: number;
     /** What those keeping watch shout (one of each, picked at random): on seeing you, the lookout
      *  radioing up, and the mark as he makes a run for it; at a sit-down, the doorman sending you
      *  up (greet) and the floor at the sight of a gun (gun). */
@@ -651,6 +655,13 @@ export type PlanPropKind = 'counter' | 'shelf' | 'table' | 'booth' | 'bar' | 'ra
  *  a metre behind the spot (placed facing away from it), or sitting. */
 export type PostPose = 'dance' | 'pole' | 'sit' | 'lap';
 
+/** Who holds a post in a plan, as a census resident (server/game/serviceRoster.ts): `profession`, a
+ *  PROFESSIONS id (their title, street clothes and which of the day's shifts the post is worked:
+ *  those its shift starts fall in); `night: false`, nobody on it overnight (a thinner night shift);
+ *  `held`, one resident there round the clock who never goes home (a jail's prisoners: "Inmate, 3
+ *  years", their sentence drawn from who they are). */
+export interface PlanJob { profession?: string; night?: false; held?: true }
+
 /** A hand-made ground floor, in metres: `a` across the room from its left inside corner (seen from the
  *  street), `d` in from the front wall. Rects are [a0, a1, d0, d1]. The shell (with the street door)
  *  is added around it. */
@@ -665,10 +676,12 @@ export interface InteriorPlan {
   clerk: [number, number];
   /** Who works the counter (a ped archetype); the generated layouts use the clerk. */
   clerkArch?: string;
-  /** People kept at spots: `look`, the point they face (default: the street); `pose`, how they stand there.
-   *  `profession`: a trade (PROFESSIONS id) whoever stands there is hired as, in its clothes and on
-   *  its shifts (a vet in the consulting room), instead of the archetype round the clock. */
-  guards?: { at: [number, number]; arch: string; look?: [number, number]; pose?: PostPose; profession?: string }[];
+  /** The counter's job, where it isn't a shop's (a jail's desk sergeant): a PROFESSIONS id, its
+   *  title and shifts (server/game/serviceRoster.ts hires it from the census). */
+  clerkJob?: PlanJob;
+  /** People kept at spots: `look`, the point they face (default: the street); `pose`, how they stand
+   *  there; `job`, who they are at work (below). */
+  guards?: { at: [number, number]; arch: string; look?: [number, number]; pose?: PostPose; job?: PlanJob }[];
   /** Where those kept on a stage wait their turn when it's full (a club's dancers, off the stage):
    *  each spot and the point it faces. A stage holds as many as its size allows (game/systems/stageRota.ts). */
   wings?: { at: [number, number]; look: [number, number] }[];

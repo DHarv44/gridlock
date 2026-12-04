@@ -1,7 +1,7 @@
 // MUDLINE's look on the cabinet (its rules: shared/arcade/racer/): the painted track with the tyre
 // marks building up on it, the pickups bobbing, dust and spray, the trucks (lifted off their shadows
 // in the air), MUDLINE's driver boxes along the top, the start lights, and the pit board between races.
-import { PRIZE, type RacerState, you } from '../../../shared/arcade/racer';
+import { prizeOf, type RacerState, you } from '../../../shared/arcade/racer';
 import type { Race } from '../../../shared/arcade/racer/race';
 import { TRACKS } from '../../../shared/arcade/racer/tracks';
 import type { ArcadeLook } from '../look';
@@ -9,7 +9,7 @@ import { scoreText, text } from '../pixelFont';
 import { trackArt } from './painter';
 import { drawTruck, PAINTS } from './sprites';
 
-const PLACE = ['1ST', '2ND', '3RD', '4TH'];
+const PLACE = ['1ST', '2ND', '3RD', '4TH', '5TH', '6TH'];
 
 /** Each race's own copy of its track, so the tyre marks stay where they were laid. */
 const ground = new WeakMap<Race, HTMLCanvasElement>();
@@ -32,9 +32,9 @@ function groundOf(race: Race): HTMLCanvasElement {
   return cv;
 }
 
-function hud(g: CanvasRenderingContext2D, s: RacerState, hi: number): void {
+function hud(g: CanvasRenderingContext2D, s: RacerState, hi: number, seat: number): void {
   const race = s.race, W = race.track.w, H = race.track.h;
-  const trucks = [...race.trucks].sort((a, b) => a.slot - b.slot), bw = 116;
+  const trucks = [...race.trucks].sort((a, b) => a.slot - b.slot), bw = Math.min(116, Math.floor((W - 10) / trucks.length) - 2);
   trucks.forEach((t, i) => {
     const x = 5 + i * (bw + 2);
     g.fillStyle = 'rgba(8,8,14,0.72)'; g.fillRect(x, 3, bw, 22);
@@ -45,12 +45,12 @@ function hud(g: CanvasRenderingContext2D, s: RacerState, hi: number): void {
     text(g, `N${t.nitro}`, x + bw - 4, 15, '#58c8ff', 1, 'right');
   });
   g.fillStyle = 'rgba(8,8,14,0.72)'; g.fillRect(0, H - 11, W, 11);
-  // Scores so far with this race's cash; on two players, the second's on the right where the high score goes.
+  // Your score so far with this race's cash (the seat's own on each machine), and the cabinet's best.
   const now = (p: number) => s.score[p] + (s.stage === 'race' && !s.out[p] ? you(s, p).cash : 0);
-  text(g, `1UP ${scoreText(now(0))}`, 5, H - 9, '#ffffff');
+  const me = Math.min(seat, s.players - 1);
+  text(g, `${me + 1}UP ${scoreText(now(me))}`, 5, H - 9, '#ffffff');
   text(g, race.track.def.name, W / 2, H - 9, '#c8c8d4', 1, 'center');
-  if (s.players === 2) text(g, `2UP ${scoreText(now(1))}`, W - 5, H - 9, '#ffffff', 1, 'right');
-  else text(g, `HI ${scoreText(Math.max(hi, now(0)))}`, W - 5, H - 9, '#f4cc30', 1, 'right');
+  text(g, `HI ${scoreText(Math.max(hi, now(me)))}`, W - 5, H - 9, '#f4cc30', 1, 'right');
   if (race.phase === 'countdown' || (race.phase === 'racing' && race.time < 0.9)) {
     const go = race.phase === 'racing', lit = race.lightsLit, cx = W / 2;
     g.fillStyle = '#14141c'; g.fillRect(cx - 34, 34, 68, 26);
@@ -64,31 +64,32 @@ function hud(g: CanvasRenderingContext2D, s: RacerState, hi: number): void {
 }
 
 /** Between races: where each player came, what it paid, what the crew fitted, what's next. */
-function pitBoard(g: CanvasRenderingContext2D, s: RacerState): void {
-  const W = s.race.track.w, two = s.players === 2;
+function pitBoard(g: CanvasRenderingContext2D, s: RacerState, seat: number): void {
+  const W = s.race.track.w, n = s.race.trucks.length, last = n - 1;
   g.fillStyle = 'rgba(8,8,14,0.82)'; g.fillRect(W / 2 - 150, 64, 300, 132);
   g.fillStyle = '#f4cc30'; g.fillRect(W / 2 - 150, 64, 300, 2);
-  if (!two) {
-    const p = s.place[0];
+  if (s.players === 1) {
+    const p = s.place[0], prize = prizeOf(p, n);
     text(g, `${PLACE[p]} PLACE`, W / 2, 78, p === 0 ? '#ffd84a' : '#ffffff', 3, 'center');
-    text(g, `PRIZE $${PRIZE[p]}   CASH $${s.paid[0] - PRIZE[p]}`, W / 2, 110, '#c8c8d4', 1, 'center');
-    if (p === 3) text(g, 'LAST PLACE', W / 2, 136, '#ff5040', 2, 'center');
+    text(g, `PRIZE $${prize}   CASH $${s.paid[0] - prize}`, W / 2, 110, '#c8c8d4', 1, 'center');
+    if (p === last) text(g, 'LAST PLACE', W / 2, 136, '#ff5040', 2, 'center');
     else if (s.earned[0]) text(g, `CREW FITS ${s.earned[0]}`, W / 2, 128, '#58c8ff', 1, 'center');
   } else {
-    text(g, 'RESULTS', W / 2, 76, '#ffffff', 2, 'center');
-    for (let i = 0; i < 2; i++) {
-      const p = s.place[i], y = 100 + i * 26;
-      g.fillStyle = PAINTS[i].css; g.fillRect(W / 2 - 140, y, 3, 18);
-      if (p < 0) { text(g, `${i + 1}UP  OUT`, W / 2 - 132, y + 1, '#9a9aa8'); continue; }
-      text(g, `${i + 1}UP  ${PLACE[p]}  $${s.paid[i]}`, W / 2 - 132, y + 1, p === 0 ? '#ffd84a' : '#ffffff');
-      text(g, p === 3 || s.out[i] ? 'OUT' : s.earned[i] ? `+ ${s.earned[i]}` : '', W / 2 - 132, y + 10, p === 3 || s.out[i] ? '#ff5040' : '#58c8ff');
+    // A line a player, yours brighter: where they came, what it paid, the crew's upgrade or OUT.
+    text(g, 'RESULTS', W / 2, 72, '#ffffff', 2, 'center');
+    for (let i = 0; i < s.players; i++) {
+      const p = s.place[i], y = 94 + i * 13, mine = i === seat;
+      g.fillStyle = PAINTS[i].css; g.fillRect(W / 2 - 140, y - 1, 3, 9);
+      const was = p < 0 ? 'OUT' : `${PLACE[p]}  $${s.paid[i]}`;
+      text(g, `${i + 1}UP  ${was}`, W / 2 - 132, y, p < 0 ? '#9a9aa8' : mine ? '#ffd84a' : '#ffffff');
+      if (p >= 0) text(g, p === last || s.out[i] ? 'OUT' : s.earned[i] ? `+ ${s.earned[i]}` : '', W / 2 + 140, y, p === last || s.out[i] ? '#ff5040' : '#58c8ff', 1, 'right');
     }
   }
   if (!s.out.every(Boolean)) text(g, `NEXT  ${TRACKS[(s.round + 1) % TRACKS.length].name}`, W / 2, 176, '#f4cc30', 1, 'center');
 }
 
 export const RACER_LOOK: ArcadeLook<RacerState> = {
-  draw(g, s, hi) {
+  draw(g, s, hi, seat = 0) {
     const race = s.race;
     g.drawImage(groundOf(race), 0, 0);
     for (const p of race.pickups) {
@@ -106,7 +107,7 @@ export const RACER_LOOK: ArcadeLook<RacerState> = {
     }
     g.globalAlpha = 1;
     for (const t of [...race.trucks].sort((a, b) => a.y - b.y)) drawTruck(g, t.color, t.x, t.y, t.h, t.z * 1.6);
-    hud(g, s, hi);
-    if (s.stage === 'result') pitBoard(g, s);
+    hud(g, s, hi, seat);
+    if (s.stage === 'result') pitBoard(g, s, seat);
   },
 };

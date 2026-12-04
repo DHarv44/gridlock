@@ -291,8 +291,8 @@
   (roster take); off shift, home. Wages stay in zooNight.ts (firms skip service lots).
   `npx tsx scripts/zoo-staff.ts`, `npx tsx scripts/zoo-till.ts`.
 - Vet's offices (2026-12-04, PLAN.md O): PROPERTIES `vet_office` (last, count 3), interior plan
-  `vet` (universes/bayhaven/interiorPlans.ts). InteriorPlan guards can name a `profession`: the
-  roster hires that spot as the trade, on its shifts, as a first job (serviceRoster.ts). Professions
+  `vet` (universes/bayhaven/interiorPlans.ts): the consulting room's two spots have a PlanJob
+  profession, so the roster hires them as the trade (serviceRoster.ts planPost). Professions
   vet, vet_nurse (at property:vet_office) and vet_receptionist (counter); peds vet_nurse,
   vet_reception. shopStaff.ts counterWages also counts those trade spots, so the owner pays all three.
   `npx tsx scripts/vet-office.ts`.

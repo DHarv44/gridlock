@@ -1,4 +1,4 @@
-// The delivery-run cabinet's numbers, from the user's Paper Route (T:/Dev/paper-route games/route:
+// The delivery-run cabinet's numbers, from the user's Paper Route (the paper-route repo, games/route:
 // street.json, days.json, scoring.json, obstacles.json). Metres and seconds; x across the street
 // (the near side's houses at -14.5, its kerb at -1.5, the far kerb at 8.4), s along it.
 
