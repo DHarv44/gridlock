@@ -1,7 +1,11 @@
 // Each arcade game's look, by its id in shared/arcade.
 import { BRICKS_LOOK } from './bricks';
+import { CHASE_LOOK } from './chase';
 import type { ArcadeLook } from './look';
+import { SHOOTER_LOOK } from './shooter';
 
 export const ARCADE_LOOKS: Record<string, ArcadeLook> = {
   bricks: BRICKS_LOOK as ArcadeLook,
+  chase: CHASE_LOOK as ArcadeLook,
+  shooter: SHOOTER_LOOK as ArcadeLook,
 };
