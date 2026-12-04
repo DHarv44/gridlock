@@ -4,6 +4,19 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 126, date: '2026-12-03', title: 'Title screen: your nameplate and the latest update', items: [
+    'Who you\'re playing as now sits under the menu as a nameplate, clear of your character.',
+    'Beside it, the latest update: open it for everything new.',
+  ] },
+  { id: 125, date: '2026-12-03', title: 'Darts: a real board in a wall cabinet', items: [
+    'The dartboard is 3D now: sisal face, steel wire spider, black catch ring, in a wooden wall cabinet with its doors open. The scores are chalked on the left door\'s slate.',
+    'A lamp over the board: darts cast their shadows on it.',
+    'Your next dart is in your hand in the foreground: it points where it would land, sways with you and draws back as the meter runs.',
+    'Thrown darts spin through the air and shiver as they stick, in the thrower\'s colours.',
+  ] },
+  { id: 124, date: '2026-12-03', title: 'Pool pockets sized like a bar table', items: [
+    'The pockets are drawn their real size, set back into the rails behind the cushions\' jaws, as on a regulation bar table. Balls drop exactly as before.',
+  ] },
   { id: 123, date: '2026-12-03', title: 'Pool tables in 3D', items: [
     'The pool table is now a real 3D table, still seen from straight above: green cloth, cushions, polished wooden rails with inlaid diamonds, and leather round the pockets.',
     'Three lamps hang over the table: light pools in the middle and every ball casts soft shadows.',

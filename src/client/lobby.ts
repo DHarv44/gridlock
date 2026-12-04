@@ -10,6 +10,7 @@ import { launch, type LaunchDeps, type Trip } from './front/launch';
 import { Menu } from './front/menu';
 import { charactersScreen } from './front/screens/characters';
 import { mainScreen } from './front/screens/main';
+import { unseen, whatsNewScreen } from './front/screens/whatsNew';
 import { uiSound } from './front/uiSound';
 import { builderScreen } from './front/builder/builder';
 import { deleteCharacter, loadCharacters } from './lobby/characterStore';
@@ -20,7 +21,7 @@ import { loadModels } from './render/models';
 const modelsReady = loadModels();
 
 const $ = (id: string) => document.getElementById(id)!;
-const front = $('front'), errorEl = $('fr-error'), who = $('fr-who');
+const front = $('front'), errorEl = $('fr-error'), who = $('fr-who'), news = $('fr-news');
 const SEL_KEY = 'gridlock.char';
 const pref = {
   get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } },
@@ -90,7 +91,17 @@ function drawWho(): void {
     stat('Cash', money(c.cash), 'cash'), stat('Bank', money(c.bank ?? 0)),
     stat('Cars', String(c.garage?.length ?? 0)), stat('Record', felonies ? String(felonies) : 'Clean', felonies ? 'hot' : ''),
   );
-  t.append(el('b', '', c.name), stats);
+  t.append(el('small', 'fr-who-tag', 'Playing as'), el('b', '', c.name), stats);
+}
+
+/** The latest update, beside the character on the title screen; choosing it opens What's new. */
+function drawNews(): void {
+  const e = CHANGELOG[0];
+  news.hidden = !e;
+  if (!e) return;
+  const tag = el('small', 'fr-news-tag', 'Latest update');
+  if (unseen()) tag.append(el('i', '', 'New'));
+  news.replaceChildren(tag, el('b', '', e.title), el('span', '', e.items[0] ?? ''));
 }
 
 /** The character builder (front/builder). */
@@ -103,7 +114,9 @@ if (guest) {
   launch(deps, guest, isCode(hash) ? { room: hash } : { create: { mode: MODES[0]?.id ?? 'free', public: false, slots: RULES.maxPlayers } });
 } else {
   drawWho();
+  drawNews();
   who.addEventListener('click', () => { if (menu.screen?.title !== 'Characters') menu.push(charactersScreen(f)); });
+  news.addEventListener('click', () => { menu.push(whatsNewScreen()); drawNews(); });
   menu.push(mainScreen(f));
   (window as unknown as { __front: unknown }).__front = { menu, backdrop, f }; // dev/debug hook
   // After the models: the game takes this city over, and its tables need their furniture built.

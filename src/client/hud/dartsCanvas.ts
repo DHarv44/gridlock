@@ -12,7 +12,8 @@ import { BOARD, aimFor } from '../../shared/games/darts';
 import { drawScores } from './dartsScore';
 import type { BarMatchView, DartsDart, DartsView } from '../../shared/protocol';
 import { barSound, barSoundsReady } from './barSound';
-import { drawFace } from './dartsBoard';
+import { SLATE_FROM } from './dartsCabinet3d';
+import { drawDarts3d, launchDart } from './dartsScene';
 import { playReplay } from './dartReplay';
 import type { TableSend } from './tableFelt';
 
@@ -40,6 +41,8 @@ export const dartsUi = {
   /** This turn's darts as last seen (null: not seen yet), how many have landed on the board here, the
    *  ones still to land (each with its thud, a big one replayed first), a replay running. */
   prev: null as DartsDart[] | null, down: 0, queue: [] as DartsDart[], playing: false,
+  /** When you last let a dart go (it leaves your hand; the next is in it once that one's landed). */
+  thrownAt: 0,
 };
 
 const landed = () => (dartsUi.v?.darts ?? []).slice(0, dartsUi.down);
@@ -55,14 +58,13 @@ function arrivals(darts: DartsDart[]): void {
   dartsUi.queue.push(...darts.slice(prev.length));
 }
 
-/** The next dart down: a thud, or (a big one: the game says which) its replay first. */
+/** The next dart down: it flies in and thuds, or (a big one: the game says which) its replay. */
 function land(c: HTMLCanvasElement): void {
   if (dartsUi.playing || !dartsUi.queue.length) return;
   const d = dartsUi.queue.shift()!;
-  if (d[3] && c.parentElement) {
-    dartsUi.playing = true;
-    playReplay(c.parentElement, d[0], d[1], d[2], landed().map(([x, y]) => [x, y]), () => { dartsUi.playing = false; dartsUi.down++; });
-  } else { dartsUi.down++; barSound('dart', 0.9); }
+  dartsUi.playing = true;
+  if (d[3] && c.parentElement) playReplay(c.parentElement, d[0], d[1], d[2], landed().map(([x, y]) => [x, y]), () => { dartsUi.playing = false; dartsUi.down++; });
+  else launchDart(d[0], d[1], () => { dartsUi.playing = false; dartsUi.down++; barSound('dart', 0.9); });
 }
 
 export function dartsSync(v: DartsView | undefined, bar: BarMatchView, send: TableSend): void {
@@ -111,6 +113,7 @@ function letGo(): void {
   dartsUi.meter = null;
   if (!myThrow() || power < 0 || !dartsUi.holding) return;
   const p = hand();
+  dartsUi.thrownAt = performance.now();
   dartsUi.send?.({ op: 'throw', n: Math.round(p.x), m: Math.round(p.y + (power - METER_BEST) * METER_MM) });
 }
 
@@ -118,7 +121,7 @@ let running = false;
 function start(): void { if (!running) { running = true; barSoundsReady(); requestAnimationFrame(frame); } }
 function frame(): void {
   const c = document.querySelector<HTMLCanvasElement>('canvas.bar-canvas[data-bar="darts"]');
-  if (!c) { running = false; dartsUi.holding = false; dartsUi.meter = null; dartsUi.prev = null; dartsUi.queue = []; return; }
+  if (!c) { running = false; dartsUi.holding = false; dartsUi.meter = null; dartsUi.prev = null; dartsUi.queue = []; dartsUi.playing = false; return; }
   if (dartsUi.meter && !myThrow()) dartsUi.meter = null;
   // Your hand's drift moves on, quicker the longer you've held the aim.
   const now = performance.now() / 1000, dt = Math.min(0.1, Math.max(0, now - (dartsUi.lastT || now)));
@@ -169,9 +172,11 @@ function draw(c: HTMLCanvasElement): void {
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, c.width, c.height);
   g.setTransform(s, 0, 0, s, ox, oy);
-  drawFace(g);
-  // This turn's darts (those that have landed: a big one's still in its replay).
-  for (const [x, y] of landed()) dart(g, x, -y);
+  // The board, this turn's darts in it (those that have landed: a big one's still in its replay) and
+  // the next in your hand are 3D, under this canvas (dartsScene.ts).
+  const b = dartsUi.bar, mine = myThrow() && performance.now() - dartsUi.thrownAt > 700;
+  const h = dartsUi.holding ? hand() : dartsUi.aim ?? { x: 0, y: 0 }, pull = Math.max(0, meterNow());
+  drawDarts3d(c, { s, ox, oy }, landed().map(([x, y]) => [x, y]), b?.turn ?? 0, mine ? { ...h, pull } : null);
   // Your aim: where you're holding, and where it'd go now.
   if (myThrow() && dartsUi.aim && dartsUi.holding) {
     const a = dartsUi.aim, h = hand();
@@ -181,12 +186,12 @@ function draw(c: HTMLCanvasElement): void {
   }
   // The scores along the top, what's happened under them.
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const b = dartsUi.bar, w = c.width / dpr;
+  const w = c.width / dpr;
   if (!b) return;
   turn(g, w, c.height / dpr, b);
-  // The scoreboard in the space left of the board.
-  const room = (ox - (BOARD + 15) * s) / dpr - 30;
-  drawScores(g, 16, 18, Math.max(120, Math.min(240, room)), b, dartsUi.v);
+  // The scoreboard chalked on the slate of the cabinet's left door.
+  const room = (ox - SLATE_FROM * 1000 * s) / dpr - 34;
+  drawScores(g, 18, 52, Math.max(120, Math.min(240, room)), b, dartsUi.v);
   g.textAlign = 'center'; g.textBaseline = 'top'; g.font = '13px system-ui, sans-serif'; g.fillStyle = 'rgba(255,255,255,0.9)';
   const down = landed(), darts = down.map((d) => d[2]).join('  ');
   const all = dartsUi.v?.darts.length ?? 0;
@@ -224,10 +229,4 @@ function meter(g: CanvasRenderingContext2D, w: number, h: number, b: BarMatchVie
   g.font = '600 12px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top'; g.fillStyle = 'rgba(255,255,255,0.8)';
   g.fillText(`Darts ${k.level}${k.levels ? ` +${k.levels}` : ''}`, x + 6, top + tall + 10);
   if (k.gear) { g.font = '10px system-ui, sans-serif'; g.fillStyle = 'rgba(255,255,255,0.5)'; g.textAlign = 'right'; g.fillText(k.gear, w - 8, top + tall + 26); }
-}
-
-function dart(g: CanvasRenderingContext2D, x: number, y: number): void {
-  g.fillStyle = 'rgba(0,0,0,0.4)'; g.beginPath(); g.arc(x + 3, y + 3, 4, 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#c0c4c8'; g.beginPath(); g.arc(x, y, 3.5, 0, Math.PI * 2); g.fill();
-  g.strokeStyle = '#2a6fb5'; g.lineWidth = 5; g.beginPath(); g.moveTo(x + 4, y + 4); g.lineTo(x + 16, y + 16); g.stroke();
 }

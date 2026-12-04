@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { POCKETS, R } from '../../shared/games/pool';
 import { colourOf } from './poolHud';
+import { HOLES } from './poolTable3d';
 
 /** A ball's face: its colour (a band round the middle for a stripe), the number twice in a white spot. */
 function ballTexture(n: number): THREE.CanvasTexture {
@@ -77,7 +78,7 @@ export class PoolBalls {
       if (here.has(n) || !b.mesh.visible) continue;
       // Gone: down the pocket it was at (else just gone).
       if (!b.sink) {
-        const p = POCKETS.find((q) => Math.hypot(q.x - b.x, q.y - b.y) < q.r + 0.04);
+        const k = POCKETS.findIndex((q) => Math.hypot(q.x - b.x, q.y - b.y) < q.r + 0.04), p = HOLES[k];
         if (!p) { b.mesh.visible = false; continue; }
         b.sink = { at: t, px: p.x, py: p.y, x: b.x, y: b.y };
       }

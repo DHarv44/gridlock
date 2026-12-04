@@ -5,9 +5,9 @@
 // back along +z. One renderer and scene, built the first time and kept; the board is the same face
 // the table screen draws (dartsBoard.ts).
 import * as THREE from 'three';
-import { BOARD, REPLAY_S } from '../../shared/games/darts';
+import { REPLAY_S } from '../../shared/games/darts';
 import { barSound } from './barSound';
-import { drawFace } from './dartsBoard';
+import { buildBoard, buildDart, spinOf } from './dartsModels3d';
 
 const HIGH = 1.73, OCHE = 2.37;
 /** The hand at release, and the arc's rise over the flight (m). */
@@ -26,17 +26,14 @@ function build(): NonNullable<typeof kit> {
   scene.background = new THREE.Color('#1c1714');
   const camera = new THREE.PerspectiveCamera(40, 16 / 9, 0.01, 20);
   // The wall, the board on it (a thick disc, its face the table screen's drawing), a light over it.
-  const wall = new THREE.Mesh(new THREE.PlaneGeometry(8, 5), new THREE.MeshStandardMaterial({ color: '#3a2e26', roughness: 0.95 }));
-  wall.position.set(0, HIGH, -0.04);
-  const R = BOARD / 1000;
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.038, 64), new THREE.MeshStandardMaterial({ color: '#141414', roughness: 0.9 }));
-  body.rotation.x = Math.PI / 2; body.position.set(0, HIGH, -0.019);
-  const face = new THREE.Mesh(new THREE.CircleGeometry(R, 96), new THREE.MeshStandardMaterial({ map: faceTexture(), roughness: 0.85 }));
-  face.position.set(0, HIGH, 0.0005);
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(8, 5), new THREE.MeshStandardMaterial({ color: '#3a2621', roughness: 0.95 }));
+  wall.position.set(0, HIGH, -0.06);
+  const board = buildBoard();
+  board.position.y = HIGH;
   const lamp = new THREE.SpotLight('#fff1d6', 9, 0, Math.PI / 5, 0.5, 2);
   lamp.position.set(0, HIGH + 0.75, 0.75); lamp.target.position.set(0, HIGH, 0);
-  scene.add(wall, body, face, lamp, lamp.target, new THREE.AmbientLight('#ffffff', 0.55), new THREE.HemisphereLight('#fff5e6', '#3a2e26', 0.6));
-  const dart = buildDart();
+  scene.add(wall, board, lamp, lamp.target, new THREE.AmbientLight('#ffffff', 0.35), new THREE.HemisphereLight('#fff5e6', '#3a2e26', 0.5));
+  const dart = buildDart('#2a6fb5');
   // This turn's darts already in the board (two at most: the third is the one flying).
   const stuck = [dart.clone(), dart.clone()];
   scene.add(dart, ...stuck);
@@ -45,44 +42,6 @@ function build(): NonNullable<typeof kit> {
   return (kit = { renderer, scene, camera, dart, stuck, label });
 }
 
-function faceTexture(): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = c.height = 1024;
-  const g = c.getContext('2d')!;
-  g.setTransform(512 / BOARD, 0, 0, 512 / BOARD, 512, 512);
-  drawFace(g);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
-  return t;
-}
-
-/** A steel-tip dart, its point at the origin and the rest trailing back along +z. */
-function buildDart(): THREE.Group {
-  const g = new THREE.Group();
-  const along = (geo: THREE.BufferGeometry, z0: number, z1: number, mat: THREE.Material) => {
-    geo.rotateX(Math.PI / 2);
-    const m = new THREE.Mesh(geo, mat); m.position.z = (z0 + z1) / 2; g.add(m); return m;
-  };
-  const steel = new THREE.MeshStandardMaterial({ color: '#b9bec4', metalness: 0.6, roughness: 0.3 });
-  const tungsten = new THREE.MeshStandardMaterial({ color: '#8d939a', metalness: 0.7, roughness: 0.35 });
-  along(new THREE.CylinderGeometry(0.0012, 0.0003, 0.03, 10), 0, 0.03, steel);
-  along(new THREE.CylinderGeometry(0.0034, 0.0028, 0.048, 18), 0.03, 0.078, tungsten);
-  along(new THREE.CylinderGeometry(0.0022, 0.0022, 0.042, 12), 0.078, 0.12, new THREE.MeshStandardMaterial({ color: '#202020', roughness: 0.5 }));
-  // Four flights round the back of the shaft.
-  const shape = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(0.014, 0.012), new THREE.Vector2(0.016, 0.042), new THREE.Vector2(0, 0.046)]);
-  const flightMat = new THREE.MeshStandardMaterial({ color: '#2a6fb5', roughness: 0.6, side: THREE.DoubleSide });
-  for (let k = 0; k < 4; k++) {
-    const f = new THREE.Mesh(new THREE.ShapeGeometry(shape), flightMat);
-    // The shape's y runs back along the dart, its x out from the shaft.
-    f.rotation.set(Math.PI / 2, 0, 0);
-    const holder = new THREE.Group();
-    holder.add(f); f.position.set(0.0015, 0, 0.104);
-    holder.rotation.z = (k * Math.PI) / 2;
-    g.add(holder);
-  }
-  return g;
-}
 
 /** Where the dart is (its point) and which way it's heading, `u` of the way along its flight. */
 function flight(u: number, to: THREE.Vector3, at: THREE.Vector3, dir: THREE.Vector3): void {
@@ -134,6 +93,7 @@ export function playReplay(host: HTMLElement, x: number, y: number, label: strin
       // Riding behind it down the arc.
       const u = (t - WIND) / FLIGHT;
       flight(u, to, at, dir);
+      spinOf(dart).rotation.z = (t - WIND) * 9;
       const behind = 0.36 - 0.12 * u;
       camera.position.copy(at).addScaledVector(dir, -behind).add(new THREE.Vector3(-0.035, 0.045, 0));
       look.copy(at).addScaledVector(dir, 0.5);

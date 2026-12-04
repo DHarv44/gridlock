@@ -4,7 +4,8 @@
 // the top with each side's balls still to pot (nine-ball: the balls left, the next one first), the
 // pocket called for the 8, and how far the cue's drawn back.
 import { type Knack, poolSpin, SKILL_MAX, skillXpFor } from '../../shared/games/barSkill';
-import { L, POCKETS, W } from '../../shared/games/pool';
+import { L, W } from '../../shared/games/pool';
+import { HOLES } from './poolTable3d';
 import type { BarMatchView, PoolView } from '../../shared/protocol';
 
 export const COLOURS = ['#f4f1e8', '#e8b812', '#1f4fb5', '#c8261f', '#5b2a86', '#e46a12', '#1d7a3a', '#7a1f1f', '#151515'];
@@ -54,10 +55,11 @@ export function drawSpin(g: CanvasRenderingContext2D, l: Layout, spin: number, s
 
 /** The pocket called for the 8 (table metres: drawn with the table's transform). */
 export function drawCall(g: CanvasRenderingContext2D, pocket: number): void {
-  const p = POCKETS[pocket];
+  // Round the drop as it's drawn (poolTable3d.ts).
+  const p = HOLES[pocket];
   if (!p) return;
   g.strokeStyle = '#ffd34f'; g.lineWidth = 0.008;
-  g.beginPath(); g.arc(p.x, p.y, p.r + 0.02, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.arc(p.x, p.y, p.r + 0.016, 0, Math.PI * 2); g.stroke();
 }
 
 /** The names along the top (whose shot), each side's balls to pot, what just happened. */

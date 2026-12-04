@@ -13,7 +13,7 @@ export function drawFace(g: CanvasRenderingContext2D): void {
     ring(g, TREBLE[1], DOUBLE[0], a0, a1, dark ? '#1a1a1a' : '#efe3c4');
     ring(g, DOUBLE[0], DOUBLE[1], a0, a1, dark ? '#c8261f' : '#1d7a3a');
     const r = (DOUBLE[1] + BOARD) / 2, a = k * step;
-    g.fillStyle = '#f4f1e8'; g.font = '600 26px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#dfe2e6'; g.font = '700 27px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(String(n), r * Math.sin(a), -r * Math.cos(a));
   });
   g.fillStyle = '#1d7a3a'; disc(g, OUTER_BULL);

@@ -14,8 +14,8 @@ import { unseen, whatsNewScreen } from './whatsNew';
 const FIGURE_X = (w: number, h: number) => w - 56 - 0.3 * h;
 
 export function mainScreen(f: Front): Screen {
-  // The character you're playing as, bottom right from mid-stomach up, lit like the builder, over
-  // their card (front.css .fr-who: its centre is the figure's, FIGURE_X).
+  // The character you're playing as, bottom right from mid-stomach up, lit like the builder (their
+  // card's bottom left meanwhile, under the menu: front.css body.fr-title .fr-who).
   let stage: Stage | null = null;
   let shown = '';
   const portrait = () => {

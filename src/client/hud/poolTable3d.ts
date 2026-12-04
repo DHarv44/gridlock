@@ -5,47 +5,15 @@
 // table's x along world x and its y along world z (games/pool.ts).
 import * as THREE from 'three';
 import { CORNER_MOUTH, L, POCKETS, SIDE_MOUTH, W } from '../../shared/games/pool';
+import { canvasTex, speckle, woodGrain } from './tex3d';
 
 /** The cushions' width (nose to rail) and height, the rails' width and height, the floor. */
 const CUSH = 0.05, CUSH_H = 0.037, RAIL = 0.12, RAIL_H = 0.044, FLOOR_Y = -0.76;
 type P = [number, number];
 
-/** A canvas texture, drawn once (`colour`: it holds colours, not data). */
-function canvasTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void, repeat: [number, number], colour = true): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  draw(c.getContext('2d')!);
-  const t = new THREE.CanvasTexture(c);
-  if (colour) t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(...repeat);
-  t.anisotropy = 8;
-  return t;
-}
-
-/** Felt: a fine weave of light and dark specks over the cloth's green. */
-const clothTex = () => canvasTex(256, 256, (g) => {
-  g.fillStyle = '#1f6b3a'; g.fillRect(0, 0, 256, 256);
-  const img = g.getImageData(0, 0, 256, 256), d = img.data;
-  for (let i = 0; i < d.length; i += 4) {
-    const n = (Math.random() - 0.5) * 22 + ((i / 4) % 2 ? 3 : -3);
-    d[i] += n * 0.5; d[i + 1] += n; d[i + 2] += n * 0.6;
-  }
-  g.putImageData(img, 0, 0);
-}, [12, 12]);
-
-/** Mahogany: long wavering grain along the rails. */
-const woodTex = () => canvasTex(1024, 256, (g) => {
-  g.fillStyle = '#4a1f0e'; g.fillRect(0, 0, 1024, 256);
-  for (let k = 0; k < 140; k++) {
-    const y0 = Math.random() * 256, amp = 2 + Math.random() * 6, f = 0.004 + Math.random() * 0.01, ph = Math.random() * 6;
-    g.strokeStyle = Math.random() < 0.5 ? `rgba(20,6,2,${0.15 + Math.random() * 0.3})` : `rgba(150,70,35,${0.06 + Math.random() * 0.12})`;
-    g.lineWidth = 0.6 + Math.random() * 2.2;
-    g.beginPath();
-    for (let x = 0; x <= 1024; x += 16) g.lineTo(x, y0 + Math.sin(x * f + ph) * amp);
-    g.stroke();
-  }
-}, [1.2, 4]);
+/** Felt: a fine weave of light and dark specks over the cloth's green; mahogany along the rails. */
+const clothTex = () => speckle('#1f6b3a', 22, [12, 12]);
+const woodTex = () => woodGrain('#4a1f0e', [1.2, 4]);
 
 /** Dark floorboards round the table. */
 const floorTex = () => canvasTex(512, 512, (g) => {
@@ -63,9 +31,12 @@ const floorTex = () => canvasTex(512, 512, (g) => {
   }
 }, [3, 3]);
 
-/** How much wider the cut through the cloth and rails is than where a ball's gone (games/pool.ts). */
-const CUT = 1.12;
-const HOLES = POCKETS.map((p) => ({ x: p.x, y: p.y, r: p.r * CUT }));
+/** The drops themselves, as on a regulation bar table: about two balls across, set back into the rail
+ *  past the cushions' jaws (the corners out along the diagonal, the sides out from the rail), the
+ *  cloth's shelf running in to them. Where a ball counts as gone is games/pool.ts's (its mouths). */
+export const HOLES = POCKETS.map((p) => p.x
+  ? { x: p.x + Math.sign(p.x) * 0.021, y: p.y + Math.sign(p.y) * 0.021, r: 0.058 }
+  : { x: p.x, y: p.y + Math.sign(p.y) * 0.018, r: 0.052 });
 
 /** The rectangle (±a, ±b) with the pockets' circles bitten out of it (`inward`) or added onto it. */
 function outline(a: number, b: number, inward: boolean): P[] {
