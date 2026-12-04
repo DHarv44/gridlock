@@ -34,7 +34,7 @@ The tester, QA/QC and the performance agent check that build, and it goes to mai
 | American signs on models (art/american-signs) | Was in flight; signs players read | Artist | Done #323 |
 | Performance baseline and ranked fixes (docs/PERF-BASELINE.md) | Goal | Performance | Done |
 | Splash screen load time (feature/perf-splash) | Goal | Worker A | Done #324 |
-| Tire fix tidy-up (art/tire-tidy) | Leak fix in the tire work | Artist | Merging |
+| Tire fix tidy-up (art/tire-tidy) | Leak fix in the tire work | Artist | Done (no changelog) |
 | Game guide (docs/GAME-GUIDE.md) | Team needs it | Integrator | Done |
 | Rent must-fixes; lease ends after 14 real days away (feature/rent-fixes) | QA must-fix; can lose players' things; milestone gate | Worker B | QA PASS, in test; Worker B switching the cap to 14 real days |
 | Homeless camps, slices 1–3 (feature/camps-look) | Goal | Worker B | Worker B folding in the test fixes, then one test of the whole stack |
@@ -42,7 +42,7 @@ The tester, QA/QC and the performance agent check that build, and it goes to mai
 | Front-menu once-over (feature/front-menus) | The user's ask; labels cut off and Back broken on the pad | Worker A | In progress |
 | Splash follow-ups: no hang if the game chunk is gone after a deploy (feature/splash-followups) | Bug the splash work exposes on every deploy | Worker A | To do |
 | Swiftbox and compass must-fixes (feature/fixes-compass-orders) | QA must-fixes in today's features | Worker A | To do |
-| Offline seller keeps a sold property in their save? (feature/offline-sale-owned) | Possible progress bug | Worker B | To do (verify, fix if real) |
+| Offline seller keeps a sold property in their save? (feature/offline-sale-owned) | Possible progress bug | Worker B | Done: not a bug (rebuilt from econ.owners on join) |
 | Perf fix 1: saves off the game tick (perf/saves-off-tick) | The hourly stutter every player feels | Worker B | To do |
 | Perf fix 4: street props tiled, lighter models (perf/street-props) | Frame rate | Artist | To do (next) |
 | Perf fix 2: eye-level draw distance (perf/draw-distance) | Frame rate, the biggest single gain | Artist | To do |
@@ -56,7 +56,8 @@ is planned, except to finish a step already in progress.
 
 - **Tree variety** (art/trees): built; QA's two must-fixes (the blush color, species per universe)
   are waiting. The branch stays as it is.
-- **Industrial details** (art/industrial-details): built; QA review not started.
+- **Industrial details** (art/industrial-details): QA had already passed it before the parking, so it
+  merges as is; no more work on it this sprint.
 - **Source-code link and the full changelog history** in the front menus: the user's asks. If
   Worker A already built them on the front-menus branch, they ship with it; otherwise they wait.
 - **HUD polish** (map ring for owned services; inspector below the job box): from QA's commit

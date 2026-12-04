@@ -332,6 +332,11 @@ item reports before-and-after numbers measured the same way. The tester checks n
   Not caused by the tire fix (#320): the artist rebuilt the ambulance wrecked and intact and both
   draw clean. Likely a damage effect (under-hood smoke at damage 2+, rim sparks, tire fire) drawn
   without its soft texture. Needs a live, badly hurt ambulance to reproduce.
+- **Lit windows read as white panels at night** (QA, 2026-12-04): every shed's lit clerestory
+  and office panes, and lit doors, are flat, evenly bright rectangles (near-white, some bluish).
+  Against dark brick they read as painted panels, not light behind glass. Suggested: dimmer, one
+  warm fluorescent tint (about 0.75/0.72/0.6), a soft vertical gradient or slight noise per pane,
+  and the same for lit doors. How many are lit is right.
 - **Street trees** (note from QA, 2026-12-04): today no city tree stands within 4 m of a road. If
   sidewalk trees are added, use street species (no spruce in a tree pit).
 - **Industrial yard dressing** (2026-12-04, the artist's proposal): the yards between warehouses
