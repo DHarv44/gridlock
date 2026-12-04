@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 318, date: '2026-12-04', title: 'Spelled the American way', items: [
+    'Signs, menus, messages, missions and descriptions now use American spelling and words: curb, tire, color, gray, harbor, neighbor, sidewalk, apartment, parking lot, windshield.',
+    'Darts calls a triple a triple now, not a treble.',
+  ] },
   { id: 317, date: '2026-12-04', title: 'Walk into the ranch barn', items: [
     'The barn at the ranch opens up. Walk in through the big doors at either end and down the aisle, six stalls a side.',
     'The tack room is off the aisle, with its own door out to the yard. Saddles and bridles hang on the walls, and it\'s where you buy horses and swap tack now.',
