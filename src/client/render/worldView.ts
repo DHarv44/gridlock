@@ -27,6 +27,7 @@ import { HealthBars } from './healthBars';
 import { xray } from './xray';
 import { atEyeLevel } from './eyeLevel';
 import { cabinGlass } from './cabinGlass';
+import { OCCUPANT_NEAR, showOccupant } from './occupant';
 import { showCabin } from './cabinView';
 
 /** At eye level, lamp pools are drawn this far round you (m). */
@@ -422,7 +423,11 @@ export class WorldView {
     }
     // Sat in it, at the wheel or not, looking out of your own eyes: its cabin and glass from inside.
     const inside = !!own && own.vid === e.id && this.firstPerson;
-    cabinGlass(v, inside);
+    // Someone at the wheel of a car near you at eye level, made out through its tinted glass.
+    const near = !inside && !wreck && !!(flags & VF.driven) && atEyeLevel() && !!own && own.vid !== e.id
+      && (rx - own.x) ** 2 + (ry - own.y) ** 2 < OCCUPANT_NEAR ** 2 && !spec.saddles?.length && spec.movement !== 'bike';
+    showOccupant(v, spec, near && !!v.cab.glass);
+    cabinGlass(v, inside, near);
     showCabin(v, spec, inside, dt, a, mine ? Math.hypot(own!.vx, own!.vy) : inside ? Math.hypot(e.vx, e.vy) : 0, flags, inside ? this.onAir() : null, this.rain);
     this.carLabel(e.id, v.root, spec.height);
     if (v.turret) v.turret.rotation.y = -(e.turret - e.angle);

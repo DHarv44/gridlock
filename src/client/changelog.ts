@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 178, date: '2026-12-04', title: 'Somebody\'s driving', items: [
+    'At eye level, cars close by have someone at the wheel: a dark figure in the driver\'s seat, made out through tinted glass you can half see through.',
+    'From above nothing changes: the glass stays dark.',
+  ] },
   { id: 177, date: '2026-12-04', title: 'Feel the corners', items: [
     'Looking out of a car\'s seat, your head moves with it: thrown out of a hard turn, forward when you stamp on the brakes, back a touch as it pulls away.',
   ] },

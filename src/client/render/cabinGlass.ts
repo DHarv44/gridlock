@@ -9,13 +9,20 @@ const insideGlass = new THREE.MeshStandardMaterial({
   side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 0.6,
 });
 
-/** Each frame, after the vehicle's materials are settled (dents, cutaway): `inside` while it's your
- *  own and you're looking out of its windows. */
-export function cabinGlass(v: VehicleView, inside: boolean): void {
+/** Another car's glass up close at eye level, with someone at the wheel (render/occupant.ts): dark
+ *  tint that still shines, the driver just made out through it. */
+const streetGlass = new THREE.MeshStandardMaterial({
+  color: '#0b0f12', metalness: 0.55, roughness: 0.05, transparent: true, opacity: 0.8,
+  depthWrite: false, envMapIntensity: 1,
+});
+
+/** Each frame, after the vehicle's materials are settled (dents, cutaway): `inside` while you're
+ *  looking out of its windows; `near`, another car close by at eye level with someone driving it. */
+export function cabinGlass(v: VehicleView, inside: boolean, near = false): void {
   const g = v.cab.glass;
   if (!g) return;
   // Outside, the glass wears whatever the chrome does (dented, cut away), else the plain mirror.
-  g.material = inside ? insideGlass : (v.cab.shiny?.material as THREE.Material | undefined) ?? v.dents?.shiny ?? shinyMat;
-  // Drawn after the cabin it looks out of.
-  g.renderOrder = inside ? 3 : 0;
+  g.material = inside ? insideGlass : near ? streetGlass : (v.cab.shiny?.material as THREE.Material | undefined) ?? v.dents?.shiny ?? shinyMat;
+  // Drawn after the cabin it looks out of (or the driver behind it).
+  g.renderOrder = inside || near ? 3 : 0;
 }
