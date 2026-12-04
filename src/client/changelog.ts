@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 253, date: '2026-12-04', title: 'Fuller blocks of flats', items: [
+    'A block of flats now has as many homes as its floors have room for, so a wide block houses more families than a narrow one.',
+    'About 6,600 people live in Bayhaven again, as many as before every building moved onto a street.',
+  ] },
   { id: 252, date: '2026-12-04', title: 'The gunsmith\'s workbench', items: [
     'Every gun shop has a workbench along one wall. Walk up to it and press E to work on your guns.',
     'Your gun lies large on the bench with a marker on each of its slots. Pick a slot to see the part that\'s on it and the parts you carry that fit, with bars showing the gun\'s numbers with each part against how it is now.',

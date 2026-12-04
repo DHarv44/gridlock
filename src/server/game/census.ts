@@ -1,9 +1,10 @@
 // Persistent room residents. Unit numbers are logical addresses even in buildings without interiors.
 // Households are families (families.ts) and jobs are professions (professions.ts).
-import { PROPERTIES, SERVICES } from '../../shared/packs';
+import { PROPERTIES, RULES, SERVICES } from '../../shared/packs';
 import { Rng } from '../../shared/rng';
-import type { City } from '../../shared/world/cityTypes';
+import type { Building, City } from '../../shared/world/cityTypes';
 import { flatsIn } from '../../shared/world/buildingUse';
+import { FLOOR_H } from '../../shared/world/levels';
 import { ADULT, family, linkGrownChildren } from './families';
 import { createFirms, type Firm } from './firms';
 import { hauntAt } from './habits';
@@ -118,6 +119,13 @@ export interface Census {
   year?: number;
 }
 
+/** Homes in a block of flats: one per RULES.flatArea of floor space, so a wide block holds more
+ *  than a narrow one of the same height. */
+function flatsOf(b: Building): number {
+  const area = b.obb ? 4 * b.obb.hl * b.obb.hw : (b.rect.x1 - b.rect.x0) * (b.rect.y1 - b.rect.y0);
+  return Math.max(1, Math.round((area * Math.max(1, Math.floor(b.h / FLOOR_H))) / RULES.flatArea));
+}
+
 export function createCensus(city: City, seed: number): Census {
   // Isolated stream: generating residents must never change streets, traffic, or mission rolls.
   const rng = new Rng(seed ^ 0x4c494645);
@@ -131,7 +139,7 @@ export function createCensus(city: City, seed: number): Census {
     const property = lot.property === undefined ? undefined : PROPERTIES[lot.property];
     const residential = property ? property.kind === 'home' : lot.service === undefined &&
       (building.kind === 'house' || (building.kind === 'block' && flatsIn(city.seed, lot.id)));
-    const homes = residential ? (building.kind === 'house' ? 1 : Math.max(1, Math.min(12, Math.floor(building.h / 3)))) : 0;
+    const homes = residential ? (building.kind === 'house' ? 1 : flatsOf(building)) : 0;
     const service = lot.service === undefined ? undefined : SERVICES[lot.service];
     const jobs = residential ? 0 : service?.jobs ?? Math.max(2, Math.min(20, Math.ceil(building.h / 2)));
     addresses.push({ lot: lot.id, homes, jobs });

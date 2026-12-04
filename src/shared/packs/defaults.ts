@@ -75,6 +75,9 @@ export const DEFAULT_RULES = {
   homeSellBack: 0.9,
   /** The most a household at each means (0 hard up .. 3 wealthy) pays for a home. */
   homeMeansCeiling: [45000, 110000, 260000] as number[],
+  /** The census (server/game/census.ts): a block of flats has a home for every this many m² of its
+   *  floor space (footprint times storeys), stairs and corridors included. */
+  flatArea: 240,
   // Firms (server/game/firms.ts). What a worker's paid an hour, by their profession's means (0 hard
   // up .. 3 wealthy). A firm sells for this many days of what it clears at full staff (at least the
   // minimum); a player selling one gets this share at once. Staff not paid at midnight: this share quit.
