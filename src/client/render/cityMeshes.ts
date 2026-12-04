@@ -21,6 +21,21 @@ import { StreetProps } from './streetProps';
 import { StreetPropsView } from './breakables';
 import { Breakables } from '../../shared/world/breakables';
 
+/** A crown lobe. Leaves let light through, so its underside isn't the black of a solid ball seen
+ *  from below (walking under a tree): the lower half's normals tip up a little to catch the sky.
+ *  The upper half, all you see from above, is unchanged. */
+function crownGeometry(): THREE.BufferGeometry {
+  const g = new THREE.IcosahedronGeometry(1, 1);
+  const n = g.getAttribute('normal') as THREE.BufferAttribute, v = new THREE.Vector3();
+  for (let i = 0; i < n.count; i++) {
+    v.fromBufferAttribute(n, i);
+    if (v.y < 0) n.setXYZ(i, v.x, -v.y * 0.3 + 0.05, v.z);
+    v.fromBufferAttribute(n, i).normalize();
+    n.setXYZ(i, v.x, v.y, v.z);
+  }
+  return g;
+}
+
 /** A street lamp's head (`off` once the post is knocked down). */
 export interface LampSpot { x: number; y: number; off?: boolean }
 
@@ -176,7 +191,7 @@ export class CityMeshes {
 
   private trees(scene: THREE.Scene, city: City, rng: Rng): void {
     const trunk = new Batch(new THREE.CylinderGeometry(0.22, 0.34, 1, 6).translate(0, 0.5, 0), lambert(), { cast: true, receive: false });
-    const crown = new Batch(new THREE.IcosahedronGeometry(1, 1), playerFade.wrap(lambert()));
+    const crown = new Batch(crownGeometry(), playerFade.wrap(lambert()));
     const greens = ['#3f6b35', '#4b7a3a', '#365e30', '#5a8a42', '#2f5530', '#6b8f3a'];
     for (const t of city.trees) {
       const h = 3 + t.r * 0.8, z = groundUnder(t.x, t.y, 0.4); // on a hillside: world/terrain.ts

@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { Sky } from '../../shared/world/weather';
 import { xray } from './xray';
+import { atEyeLevel, watchEyeLevel } from './eyeLevel';
+import { SkyDome } from './skyDome';
 
 export type Quality = 'high' | 'medium' | 'low';
 
@@ -29,6 +31,8 @@ const OVERCAST_NIGHT = new THREE.Color('#0b0e14');
 const FLASH = new THREE.Color('#dfe6ff');
 /** The camera height fog's thickness is set from never goes under (m): about the lowest top-down view. */
 const FOG_MIN_H = 26;
+/** Clear-air haze at eye level: where it starts and where it's whole (m; the camera sees 900). */
+const EYE_HAZE = [220, 890];
 
 /** The lens (vertical field of view, degrees) on a screen wider than tall. */
 const FOV = 50;
@@ -51,6 +55,8 @@ export class Stage {
   readonly flash: THREE.PointLight[] = [];
   readonly lighting: Lighting = { night: 0, hour: 12, gloom: 0 };
   private overcast = new THREE.Color();
+  /** The sky overhead at eye level (skyDome.ts). */
+  private sky: SkyDome;
 
   constructor(canvas: HTMLCanvasElement) {
     // A stencil for the x-ray of you through what covers you (xray.ts).
@@ -79,6 +85,7 @@ export class Stage {
       this.scene.add(l);
     }
     this.scene.fog = new THREE.Fog(SKY_DAY, 500, 900);
+    this.sky = new SkyDome(this.scene);
     // Soft studio environment so car paint, glass and chrome pick up reflections.
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -184,6 +191,7 @@ export class Stage {
    *  lights everything blue-white for a moment. Sets `lighting.gloom`. */
   applyWeather(s: Sky, flash: number, dust: THREE.Color | null): void {
     const n = this.lighting.night, grey = Math.max(s.cloud, s.fog);
+    watchEyeLevel(this.camera);
     this.sun.intensity *= 1 - 0.88 * s.cloud;
     this.hemi.intensity += (0.3 * s.cloud - 0.15 * s.rain) * (1 - n);
     this.scene.environmentIntensity *= 1 - 0.5 * s.cloud;
@@ -195,7 +203,9 @@ export class Stage {
     // shows through it, the streets round the edge of the screen fade into it). Never closer than at
     // the lowest top-down height: sat down, the camera's at your eyes (render/seatView.ts), and the
     // room round you stays clear.
-    const h = Math.max(FOG_MIN_H, this.camera.position.y), d0 = 1 / 500 + (1 / (h * 0.35) - 1 / 500) * s.fog, d1 = 1 / 900 + (1 / (h * 2) - 1 / 900) * s.fog;
+    // At eye level clear air still hazes the far end of a street (from above there's no far end).
+    const [n0, n1] = atEyeLevel() ? [EYE_HAZE[0] - 80 * grey, EYE_HAZE[1]] : [500, 900];
+    const h = Math.max(FOG_MIN_H, this.camera.position.y), d0 = 1 / n0 + (1 / (h * 0.35) - 1 / n0) * s.fog, d1 = 1 / n1 + (1 / (h * 2) - 1 / n1) * s.fog;
     fog.near = 1 / d0; fog.far = 1 / d1;
     if (flash > 0) {
       this.hemi.intensity += flash * 2.6;
@@ -203,6 +213,7 @@ export class Stage {
       fog.color.lerp(FLASH, flash * 0.5);
     }
     this.renderer.setClearColor(fog.color);
+    this.sky.update(this.camera, fog.color, n, grey);
     this.lighting.gloom = Math.max(n, Math.min(0.7, 0.35 * s.cloud + 0.3 * s.storm + 0.35 * s.fog));
   }
 
