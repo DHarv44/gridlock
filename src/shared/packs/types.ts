@@ -1101,8 +1101,13 @@ export interface StudioSpec { name: string; sign: string; stations: string[]; zo
 
 /** A town square (world/squares.ts): a whole block of green in `district` (a DistrictSpec name),
  *  nearest its middle; `monument` at its heart (a war memorial or a statue on a plinth), `features`
- *  out on its diagonal walks (NE, SW, NW, SE in turn), a clock at a corner if `clock`. */
-export interface SquareSpec { name: string; district: string; monument: 'memorial' | 'statue'; features: ('fountain' | 'bandstand')[]; clock?: boolean }
+ *  out on its diagonal walks (NE, SW, NW, SE in turn), a clock at a corner if `clock`. `market`:
+ *  stalls along its walks across on these days of the game's week (0-6: the game day mod 7),
+ *  from `open` to `close` (hours), each kept by a resident from the census (world/market.ts). */
+export interface SquareSpec {
+  name: string; district: string; monument: 'memorial' | 'statue'; features: ('fountain' | 'bandstand')[]; clock?: boolean;
+  market?: { name: string; days: number[]; open: number; close: number };
+}
 
 /** Parts of a player character's look (the renderer draws each); a universe lists the choices. */
 export type LookPart = 'skin' | 'hair' | 'hairStyle' | 'top' | 'bottom' | 'hat';

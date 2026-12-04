@@ -6,6 +6,14 @@ export function formatGameTime(minutes: number): string {
   return `${hour % 12 || 12}:${minute} ${hour < 12 ? 'AM' : 'PM'}`;
 }
 
+/** The game's week (game day 0 is a Monday): market days (world/market.ts), the phone's clock. */
+export const WEEK = 7;
+export const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+/** Game day `day`'s place in the week (0 Monday). */
+export const weekday = (day: number) => ((day % WEEK) + WEEK) % WEEK;
+/** "Wed 9:30 AM". */
+export const formatGameDayTime = (day: number, minutes: number) => `${DAY_NAMES[weekday(day)].slice(0, 3)} ${formatGameTime(minutes)}`;
+
 export function formatGameTimeRange(start: number, end: number): string {
   return `${formatGameTime(start)}–${formatGameTime(end)}`;
 }

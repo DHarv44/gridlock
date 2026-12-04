@@ -5,6 +5,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 314, date: '2026-12-04', title: 'Market days on the squares', items: [
+    'Founders Square holds a market on Wednesday and Saturday mornings, from 7 until 2. Lantern Square has a farmers\' market on Sunday mornings.',
+    'Stalls go up along the walks: greengrocers, flower sellers, and bakers with their cheeses, each under its own awning.',
+    'The traders are people from town who take a stall for the morning. Look at one to see their name.',
+    'By early afternoon they pack up, and the square is open lawn again until the next market day.',
+    'The clock on your phone now shows the day of the week.',
+  ] },
   { id: 313, date: '2026-12-04', title: 'Order from Swiftbox', items: [
     'Your phone has a Swiftbox app. Order a burger meal, a sandwich, coffee, a soda, a candy bar or bandages, and pay the price plus a delivery fee.',
     'A Swifty sets out with it and comes to wherever you are on foot. If you move, it follows. When it reaches you, the order goes in your pockets and it\'s yours to keep.',
