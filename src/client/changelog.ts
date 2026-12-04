@@ -5,11 +5,19 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 288, date: '2026-12-04', title: 'Stands at the zoo', items: [
+  { id: 289, date: '2026-12-04', title: 'Stands at the zoo', items: [
     'If you own the zoo, you can put up food stands, drinks kiosks, gift shops and toilets along the promenade. Pick a spot on the office\'s plan.',
     'The first of each kind brings more visitors, and they stay longer. A counter takes money from the people who stop at it, as many as its vendor can serve in an hour.',
     'Each counter\'s vendor is someone from town who takes the job and works a day shift behind it. Pull the stand down and they\'re out of work again. Their wages come out at midnight with the keepers\'.',
     'The stands stand in the world for everyone to see, and you can\'t walk or drive through them.',
+  ] },
+  { id: 288, date: '2026-12-04', title: 'Horse country: tack and the feed & tack store', items: [
+    'Tack is gear now, not part of the horse. Saddles (western, english, racing), bridles, rope halters, saddle pads, blankets and horseshoes, each in a choice of colours, and you can see it on the horse.',
+    'Nothing on its head and you can only lead it on foot. A halter lets you ride, but no faster than a canter; a bridle lets it gallop.',
+    'The saddle matters. A western is hard to be thrown from and easy on its wind, an english is a little quicker, and a racing saddle is fastest but easiest to come off. Bareback is slowest and tires it soonest.',
+    'Cobb\'s Feed & Tack stands out by the ranches, with a Saddler at the counter. Ride or lead your horse up and whatever you buy goes straight on it. You can swap pieces there or in a ranch\'s tack room, and spares stay yours for good.',
+    'Feed puts a tired horse right, a bag of treats keeps its nerve for the day, and a grooming kit makes your horses heal twice as fast. Shod horses go lame later.',
+    'A horse bought at a ranch comes with a plain bridle. A horse you already own has no tack yet, so bring it to the store. Steal a horse and you get whatever tack it has on.',
   ] },
   { id: 287, date: '2026-12-04', title: 'Herring Quay: the fish market and the gulls', items: [
     'Fishmongers\' stalls stand under the fish market\'s canopy, the catch laid out on ice with a hanging scale at the end.',

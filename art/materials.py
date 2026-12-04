@@ -68,6 +68,8 @@ PALETTE = {
     "blanket_grey": ((0.45, 0.41, 0.35), 0.00, 0.95, "fixed"),
     "blanket_stripe": ((0.82, 0.50, 0.14), 0.00, 0.95, "fixed"),
     "rope":         ((0.66, 0.56, 0.38), 0.00, 0.90, "fixed"),
+    "tack_tint":    ((1.00, 1.00, 1.00), 0.00, 0.75, "fixed"),  # tinted per horse in the game (fitted_tack.py)
+    "tack_band":    ((0.09, 0.08, 0.08), 0.00, 0.95, "fixed"),
     "wood":         ((0.47, 0.33, 0.20), 0.00, 0.80, "fixed"),
     "wood_dark":    ((0.27, 0.18, 0.11), 0.00, 0.75, "fixed"),
     "wood_grey":    ((0.52, 0.47, 0.40), 0.00, 0.90, "fixed"),

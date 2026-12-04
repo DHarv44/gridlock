@@ -1,8 +1,8 @@
 """Bayhaven's ranch horses (packs: src/universes/bayhaven/horses.ts), built by animals.py into the
 `animals` set. Each is a Beast (beast.py) in the tinted coat `paint`, so one model wears every coat
 the pack gives it (bay, chestnut, grey ...), with a horse's hair mane and forelock (horse.py), its
-white markings and, last, its saddle and bridle (tack.py) as one moving part, anim `tack`, that the
-game shows only on a horse someone owns (a paddock horse is ridden bareback).
+white markings and, last, every piece of tack it can wear (fitted_tack.py), each its own moving part
+`tack_<part>` that the game shows only while the horse wears it.
 
 Styles: specs/horses.json `horse`, overridden per breed (`breeds`). `marks` are the white markings:
   face     star | snip | blaze
@@ -19,10 +19,10 @@ import os
 import random
 
 import beast
+import fitted_tack
 import kit
 import limbs
 import materials as M
-import tack
 from horse import loft_path
 
 ART = os.path.dirname(os.path.abspath(__file__))
@@ -112,6 +112,5 @@ def build(mid, dims, col):
         for tag in list(b.legs):
             _feather(b, tag)
     limbs.joint(b)  # everything below a knee or hock goes with the lower leg
-    for o in tack.saddle(b, st["saddle"]) + tack.bridle(b, st["bridle"], reins="saddle"):
-        b.add(o, "tack", (0.0, 0.0, 0.0))
+    fitted_tack.fit(b, st)
     return b.out

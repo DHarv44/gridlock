@@ -93,6 +93,7 @@ import { arcadeInput, setArcadeBoard, setArcadeOpen, setArcadePlay } from './arc
 import { zooOffice } from '../hud/zooOffice';
 import { setZoo, standBoxes } from './zooState';
 import { setOwned } from './ownedState';
+import { setTackRoom } from './tackState';
 import { worksSteam } from '../render/worksSteam';
 import { FaceTalk } from './faceTalk';
 import { SeatPrompt } from './seats';
@@ -604,7 +605,7 @@ export class Game {
         this.owners = new Map(m.list.filter((o): o is [number, string] => o[1] !== null));
         this.storefronts.setOwners(this.owners);
         break;
-      case 'profile': this.profile = m.p; break;
+      case 'profile': this.profile = m.p; setTackRoom(m.p.tack, m.p.groom); break;
       case 'jukebox':
         setJukebox(m.table, { now: m.now, queue: m.queue });
         this.tables.refresh();

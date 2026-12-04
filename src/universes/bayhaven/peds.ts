@@ -193,6 +193,9 @@ export const PEDS: PedArchetype[] = [
     look: { skin: SKIN, top: ['#d8d2c0', '#c9c2a8'], bottom: ['#2a2e2a', '#3a3a32'], hat: ['#d8d2c0', '#2a2e35'], hatChance: 0.5, build: 1.08 } },
   { ...base, id: 'works_clerk', name: 'Weighbridge clerk', behaviour: 'civilian', faction: 'civ', courage: 0.3, hp: 100, cash: [20, 90],
     look: { skin: SKIN, top: ['#7a7a72', '#6a6e66'], bottom: ['#3a3a3e'], hat: ['#3a3a3e'], hatChance: 0.3, build: 1 } },
+  // The feed & tack store's counter (tack.ts): a check work shirt, jeans and a cattleman's hat.
+  { ...base, id: 'saddler', name: 'Saddler', behaviour: 'civilian', faction: 'civ', courage: 0.4, hp: 100, cash: [20, 120],
+    look: { skin: SKIN, top: ['#8a3a2e', '#3a5a7a', '#6a7a4a'], bottom: ['#2c3e57', '#25324a'], hat: ['#c9b48a', '#6b5a45'], hatChance: 0.8, build: 1 } },
   // The county jail (jailPlan.ts): its officers, and the prisoners always in its cells.
   { ...base, id: 'corrections', name: 'Corrections Officer', behaviour: 'guard', faction: 'police', courage: 0.9, accuracy: 0.35, hp: 110, armor: 30, cash: [20, 80], atPost: 'On duty',
     loadout: [{ weapon: 'pistol', chance: 1, ammo: 30 }],
