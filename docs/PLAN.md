@@ -340,7 +340,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
   or pad button for the player's current input (keyboard, mouse, gamepad, touch), from the controls
   table (client/game/controls.ts). The changelog needs the same token, filled in when it's shown.
   Unclear phrasing to fix includes "Look at one" (it means inspecting a person or place with a
-  click) and "press E" across old changelog entries. Output: a list of every prompt with keep,
+  click) and "press E" across old changelog entries. Watch for controls that change with the view: inspecting
+  with a click only works top-down, and the same click fires a weapon in first and third person, so
+  a prompt must say which view it means. Output: a list of every prompt with keep,
   reword or remove, then one pass that applies it.
 - **Lit windows read as white panels at night** (QA, 2026-12-04): every shed's lit clerestory
   and office panes, and lit doors, are flat, evenly bright rectangles (near-white, some bluish).
