@@ -282,6 +282,22 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 
 ## O. Roadmap (asked 2026-12-02; to pick up next, in this order)
 
+- **NEXT FREE SESSION: a compass bar** (asked 2026-12-04). The user asked for a AAA-style tick-bar
+  compass along the top of the screen in first and third person (not top-down), to show which
+  way you're heading.
+  - **The bar.** A horizontal strip centred on your heading: degree ticks, the N/NE/E/... letters,
+    and the heading in degrees under a centre notch. It scrolls smoothly as you turn, fades at the
+    ends, and is readable over sky and street. It follows the camera's facing on foot and the
+    vehicle's in a car.
+  - **Markers.** Icons sit at their bearing on the bar, with distance shown when one is near the
+    centre: your own map waypoint, mission objectives and story starts, other players (their
+    colour or name), and optionally nearby POIs using the map's own icons (mapLegend /
+    PLACE_ICON), so the two stay in step. Markers behind you clamp to the bar's ends as arrows.
+  - **Settings.** On/off, and which marker kinds show (waypoint, mission, players, each POI
+    group), in the client settings like the other HUD options and remembered per device. The host
+    can turn off other players on the compass with a room setting (shared/roomSettings.ts) for
+    hide-and-seek play.
+  Engine only: the bar reads the same marker data the maps use. No hint text on the bar.
 - **NEXT (top priority, asked 2026-12-04): horse country, a glue factory, dually trucks and horse
   trailers.** Bayhaven gets horses, reusing Redrock's horse vehicles, mounts, grazing and pens
   (server/game/systems/mounts.ts, graze.ts):
@@ -399,8 +415,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     the qualifying time or it's over; four tracks that come round again tighter. No track editor
     (not worth it on a coin-op). Done 2026-12-04 (changelog #261).
 - **Own the zoo** (asked 2026-12-04; after the parks and zoo design pass; in progress: the design
-  and its four slices in [ZOO.md](ZOO.md), slice 1 done, slice 2 half done: the pens run from
-  the office, but how they look in the world waits on the ranch work; slice 3 done: staff, wages,
+  and its four slices in [ZOO.md](ZOO.md), slice 1 done, slice 2 done: the pens run from the
+  office and the world draws them as the book has them; slice 3 done: staff, wages,
   sickness, escapes and the till held up, the staff census residents on shifts; slice 4,
   visitors and stands, to come). The zoo is a property you
   can buy, like the bars and the casino. Its owner runs it as a light zoo-management game, in the
