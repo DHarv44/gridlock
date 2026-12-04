@@ -31,26 +31,26 @@ def build(st, dims, col):
     S = lambda x, y, z: (x * sx, y * sy, z * sz)  # noqa: E731
     out = []
     # The body: rings up the spine, each square to it in the side view.
-    pts = smooth_path([(x * sx, z * sz, hu * su, hs * sy) for x, z, hu, hs in st["body"]], 2)
-    n = 28
-    rings, zs = [], []
+    # Every ring puts the same number of points across the white front, its first and last on the
+    # white's edge at that height, so the edge runs along the loft's own edges, smooth, not stepped.
+    pts = smooth_path([(x * sx, z * sz, hu * su, hs * sy) for x, z, hu, hs in st["body"]], 3)
+    n, nw = 40, 16
+    white = [(z * sz, a) for z, a in st["white"]]
+    rings = []
     for i, (x, z, hu, hs) in enumerate(pts):
         a, b = pts[max(0, i - 1)], pts[min(len(pts) - 1, i + 1)]
         tx, tz = b[0] - a[0], b[1] - a[1]
         tl = math.hypot(tx, tz) or 1.0
         ux, uz = -tz / tl, tx / tl
-        rings.append([(x + ux * hu * math.cos(2 * math.pi * k / n), hs * math.sin(2 * math.pi * k / n), z + uz * hu * math.cos(2 * math.pi * k / n)) for k in range(n)])
-        zs.append(z)
+        # t = pi faces forward (+x): the path runs up, its `up` side is the back.
+        h = max(0.002, math.radians(_white_angle(white, z)))
+        ts = [math.pi - h + 2 * h * j / nw for j in range(nw + 1)]
+        ts += [math.pi + h + (2 * math.pi - 2 * h) * j / (n - nw) for j in range(1, n - nw)]
+        rings.append([(x + ux * hu * math.cos(t), hs * math.sin(t), z + uz * hu * math.cos(t)) for t in ts])
     v, f = kit.loft(rings, cap0=True, cap1=True)
-    white = [(z * sz, a) for z, a in st["white"]]
     mats = []
     for i in range(len(rings) - 1):
-        zm = (zs[i] + zs[i + 1]) / 2
-        half = math.radians(_white_angle(white, zm))
-        for k in range(n):
-            # The ring's k = n/2 point faces forward (+x): the path runs up, its `up` side is back.
-            t = 2 * math.pi * (k + 0.5) / n
-            mats.append(1 if half > 0 and abs(t - math.pi) < half else 0)
+        mats.extend(1 if k < nw and _white_angle(white, pts[i][1]) + _white_angle(white, pts[i + 1][1]) > 0 else 0 for k in range(n))
     mats += [1, 0]  # bottom cap white (the belly's underside), top cap black
     body = kit.recalc(kit.mesh("body", v, f, col, [M.get("penguin_black"), M.get("penguin_white")], face_mats=mats, smooth=True, sharp=80))
     out.append(body)
@@ -62,7 +62,10 @@ def build(st, dims, col):
         ex, ey, ez = st["eye"]
         out.append(ellipsoid("eye", S(ex, sd * ey, ez), (0.007 * su, 0.006 * su, 0.007 * su), col, "eye", n=6, rows=3))
         fx, fy, fz, fr = st["flash"]
-        out.append(patch("flash", bvh, S(fx, sd * fy, fz), [fr * su * k for k in (1.0, 0.8, 0.55, 0.6, 0.9, 1.1)], col, "penguin_white", 0.002 * su))
+        # The flash: a rounded wedge over and behind the eye (a fan of 16, not a hexagon).
+        shape = [1.0, 0.8, 0.55, 0.6, 0.9, 1.1]
+        radii = [fr * su * (shape[int(i / 16 * 6)] + (shape[(int(i / 16 * 6) + 1) % 6] - shape[int(i / 16 * 6)]) * ((i / 16 * 6) % 1)) for i in range(16)]
+        out.append(patch("flash", bvh, S(fx, sd * fy, fz), radii, col, "penguin_white", 0.002 * su))
         fl = st["flipper"]
         out.append(tube3("flipper", [S(x, sd * y, z) for x, y, z in fl["path"]], [r * su for r in fl["r"]], col, "penguin_black", n=10, squash=(0.22, 1.0)))
     tl = st["tail"]

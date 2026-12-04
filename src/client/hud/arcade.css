@@ -1,0 +1,23 @@
+/* An arcade cabinet in the bar games' box (hud/arcadeScreen.ts): its marquee lit over a black bezel,
+   the screen pixel-sharp in the middle of it, a faint glow round the glass. */
+.arc { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  padding: 14px 0 10px; background: radial-gradient(ellipse at 50% 60%, #14122a 0%, #07070d 70%); }
+.arc-marquee { flex: none; padding: 6px 34px; border-radius: 4px; font: 700 22px/1 system-ui, sans-serif; letter-spacing: 0.32em;
+  color: #fff; background: linear-gradient(180deg, var(--arc-main), color-mix(in srgb, var(--arc-main) 55%, #000));
+  box-shadow: 0 0 18px color-mix(in srgb, var(--arc-main) 60%, transparent), inset 0 -2px 0 var(--arc-accent);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45); }
+.arc-bezel { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 14px;
+  background: #050507; border: 2px solid #1d1f2a; border-radius: 10px; box-shadow: inset 0 0 26px #000, 0 0 30px rgba(80, 120, 255, 0.08); }
+.arc-cv { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; border-radius: 6px;
+  box-shadow: 0 0 22px color-mix(in srgb, var(--arc-main) 25%, transparent); }
+
+/* The board by the door: a column a game, its best five. */
+.arc-board { position: absolute; inset: 0; display: flex; gap: 18px; justify-content: center; align-items: flex-start; flex-wrap: wrap;
+  padding: 28px; overflow: auto; background: #07070d; font-family: ui-monospace, Consolas, monospace; }
+.arc-board section { min-width: 220px; padding: 14px 18px; border: 1px solid #23263a; border-radius: 8px; background: #0c0c16; }
+.arc-board h3 { margin: 0 0 10px; font: 700 18px/1.2 system-ui, sans-serif; letter-spacing: 0.24em; color: var(--arc-main); }
+.arc-board ol { margin: 0; padding: 0 0 0 22px; color: #8890b0; }
+.arc-board li { display: flex; justify-content: space-between; gap: 18px; padding: 3px 0; font-size: 18px; }
+.arc-board li::marker { color: #555c78; }
+.arc-board li:first-child { color: var(--arc-accent); }
+.arc-board b { letter-spacing: 0.15em; }

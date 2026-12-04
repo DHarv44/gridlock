@@ -316,9 +316,10 @@ def folding(col):
 
 import bar  # noqa: E402 (pool and darts: their own file)
 import grow  # noqa: E402 (grow gear: its own file)
+import arcade  # noqa: E402 (arcade cabinets and the high-score board: their own file)
 
 MODELS = {
-    **bar.MODELS, **grow.MODELS,
+    **bar.MODELS, **grow.MODELS, **arcade.MODELS,
     "poker_oval": poker_oval, "blackjack": blackjack, "blackjack_wood": lambda c: blackjack(c, wood=True),
     "roulette": roulette, "craps": craps, "slots": slots, "stool": stool, "chair": chair,
     "chair_wood": lambda c: chair(c, wood=True), "card_table": card_table, "faro": faro, "dice_table": dice_table, "folding": folding,

@@ -35,10 +35,14 @@ export interface RoomSave {
   stashes?: [string, SavedPlaced[]][];
   /** What players have put down in their rooms (game/items/placements.ts). */
   placed?: import('./game/items/placements').SavedThing[];
+  /** The zoos' books (game/zoo/zooBook.ts). */
+  zoos?: import('./game/zoo/zooBook').SavedZoo[];
   /** Players' crews (game/systems/crews.ts): [member's key, crew id, name]. */
   crews?: [string, string, string][];
   /** The bars' jukeboxes (game/systems/jukeboxQueue.ts): what's on, what's waiting, what played lately. */
   jukeboxes?: import('./game/systems/jukeboxQueue').SavedBox[];
+  /** The arcade cabinets' high-score tables (game/systems/arcade.ts). */
+  arcade?: import('./game/systems/arcade').SavedBoard[];
   profiles: Record<string, SavedProfile>;
 }
 
@@ -101,6 +105,21 @@ export function recordCrapsWallet(id: string, wallet: CrapsWallet): void {
   const path = walletPath(id);
   const tmp = `${path}.${randomUUID()}.tmp`;
   writeFileSync(tmp, JSON.stringify(wallet));
+  renameSync(tmp, path);
+}
+
+/** A character's own file kept beside the rooms (`kind`: what it holds; server/fate.ts), keyed like
+ *  the craps wallet; undefined when there's none, or it can't be read. */
+export function readCharacterFile<T>(kind: string, id: string): T | undefined {
+  const path = join(DIR, `${kind}-${createHash('sha256').update(JSON.stringify([UNIVERSE.id, id])).digest('hex')}.json`);
+  try { return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) as T : undefined; } catch { return undefined; }
+}
+
+export function writeCharacterFile(kind: string, id: string, data: unknown): void {
+  mkdirSync(DIR, { recursive: true });
+  const path = join(DIR, `${kind}-${createHash('sha256').update(JSON.stringify([UNIVERSE.id, id])).digest('hex')}.json`);
+  const tmp = `${path}.${randomUUID()}.tmp`;
+  writeFileSync(tmp, JSON.stringify(data));
   renameSync(tmp, path);
 }
 

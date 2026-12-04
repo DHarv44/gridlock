@@ -347,9 +347,11 @@ export function makeVehicle(type: number, colorIdx: number, wrecked: boolean): V
     root.add(pivot);
     view.trailer = pivot;
   }
+  const shins: { tag: string; m: THREE.Mesh; at: THREE.Vector3 }[] = [];
   for (const a of b.animated) {
     if (isCabinTag(a.tag)) { addCabinPart(view, a.tag, a.geo, a.offset, animMat, a.axis); continue; }
-    const m = new THREE.Mesh(a.geo, a.tag === 'siren' ? sirenMats.redDim : a.tag?.startsWith('leg_') ? skin : animMat);
+    const limb = a.tag?.startsWith('leg_') || (a.tag as string | undefined)?.startsWith('shin_');
+    const m = new THREE.Mesh(a.geo, a.tag === 'siren' ? sirenMats.redDim : limb ? skin : animMat);
     m.castShadow = true;
     if (a.tag?.startsWith('leg_')) {
       // A mount's leg on its pivot (render/legs.ts swings it by gait).
@@ -359,6 +361,8 @@ export function makeVehicle(type: number, colorIdx: number, wrecked: boolean): V
       root.add(m);
       continue;
     }
+    // A jointed leg's lower half (art/limbs.py): hung from its upper leg at the knee or hock, below.
+    if (limb) { shins.push({ tag: a.tag as string, m, at: a.offset }); continue; }
     if (a.glb) {
       // Blender parts: the turret / rotors sit on their pivot; siren halves carry their colour.
       if (a.tag === 'turret') {
@@ -409,6 +413,13 @@ export function makeVehicle(type: number, colorIdx: number, wrecked: boolean): V
       view.sirens.push(m);
       root.add(m);
     }
+  }
+  for (const s of shins) {
+    const leg = view.legs.find((l) => l.userData.leg === `leg_${s.tag.slice(5)}`);
+    if (!leg) { s.m.position.copy(s.at); root.add(s.m); continue; }
+    s.m.position.copy(s.at).sub(leg.position);
+    leg.add(s.m);
+    leg.userData.shin = s.m;
   }
   return view;
 }

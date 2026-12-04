@@ -6,6 +6,13 @@
 export interface RoomSettings {
   /** Players can hurt each other (shots, blows, blasts, fire, running them down). */
   friendlyFire: boolean;
+  /** The camera views players may use (at least one is always on; client game/viewChoice.ts). */
+  viewTop: boolean;
+  viewFirst: boolean;
+  viewChase: boolean;
+  /** Hardcore rules for everyone in the game, on top of each character's own (shared/hardcore.ts). */
+  oneLife: boolean;
+  jailTime: boolean;
 }
 
 export interface SettingSpec { key: keyof RoomSettings; label: string; on: string; off: string; about: string; default: boolean }
@@ -13,6 +20,16 @@ export interface SettingSpec { key: keyof RoomSettings; label: string; on: strin
 export const SETTINGS: SettingSpec[] = [
   { key: 'friendlyFire', label: 'Friendly fire', on: 'On', off: 'Off', default: true,
     about: 'On: players can hurt and kill each other. Off: nothing a player does harms another player.' },
+  { key: 'viewTop', label: 'Top-down view', on: '☑ Allowed', off: '☐ Off', default: true,
+    about: 'Players may use the top-down camera.' },
+  { key: 'viewFirst', label: 'First-person view', on: '☑ Allowed', off: '☐ Off', default: true,
+    about: 'Players may look out of their own eyes.' },
+  { key: 'viewChase', label: 'Third-person view', on: '☑ Allowed', off: '☐ Off', default: true,
+    about: 'Players may use the camera behind them (the default view). At least one view stays allowed.' },
+  { key: 'oneLife', label: 'One Life', on: 'Everyone', off: 'Their choice', default: false,
+    about: 'Everyone: a death in this game is the end of that character, whatever rules they were made with. Their choice: only characters made with One Life.' },
+  { key: 'jailTime', label: 'Jail Time', on: 'Everyone', off: 'Their choice', default: false,
+    about: 'Everyone: a bust in this game is a sentence in game days for any character. Their choice: only characters made with Jail Time.' },
 ];
 
 export const defaultSettings = (): RoomSettings =>
@@ -26,5 +43,7 @@ export function cleanSettings(raw: unknown, base: RoomSettings = defaultSettings
     const v = (raw as Record<string, unknown>)[s.key];
     if (typeof v === 'boolean') out[s.key] = v;
   }
+  // Some view must be left: switching off the last one leaves third person on.
+  if (!out.viewTop && !out.viewFirst && !out.viewChase) out.viewChase = true;
   return out;
 }
