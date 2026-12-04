@@ -32,25 +32,27 @@
 .fr-who-stats .cash { color: #8fdc8f; }
 .fr-who-stats .hot { color: #ff8a70; }
 .fr-credit { display: none; }
-/* The title screen is laid out from one width, the credit's (--cw), a share of the height as the
-   figure is: it stands bottom right, its centre 56px + 30vh in from the right (main.ts FIGURE_X),
-   an arm held out reaching some 25vh to its side (--fig: its silhouette, in from the right). The
-   credit stands a gap clear of that (--cr: its right edge), its foot on the latest update's line;
-   it narrows to leave the update its room, and once the update's gone (narrow windows) takes it. */
+/* The title screen's credit fills the open city between the menu column and the figure, centred
+   in it. The figure stands bottom right, its centre 56px + 30vh in from the right (main.ts
+   FIGURE_X), an arm held out reaching some 25vh to its side (--fig: its silhouette, in from the
+   right); the credit stands a gap clear of that (--cr: its right edge) and of the menu column (--cl:
+   its left edge), --cw wide, in the middle of the window. Its record keeps a size of its own (--sw,
+   a share of the height), under the name. */
 body.fr-title {
   --fig: calc(56px + 55vh);
   --cr: calc(var(--fig) + 7vh);
-  --cw: clamp(240px, min(34vh, 100vw - var(--cr) - 412px), 560px);
+  --cl: calc(64px + min(470px, 42vw) + 24px);
+  --cw: max(220px, 100vw - var(--cl) - var(--cr));
+  --sw: min(var(--cw), clamp(240px, 34vh, 420px));
 }
-@media (max-width: 1100px) { body.fr-title { --cw: clamp(220px, min(34vh, 100vw - var(--cr) - 112px), 560px); } }
 body.fr-title .fr-col { bottom: 300px; }
-body.fr-title .fr-who { right: var(--cr); bottom: 52px; width: var(--cw); padding: 0; background: none; backdrop-filter: none;
-  clip-path: none; box-shadow: none; animation: none; }
-body.fr-title .fr-who:hover { background: none; transform: none; }
+body.fr-title .fr-who { left: var(--cl); right: var(--cr); top: 50%; bottom: auto; transform: translateY(-50%); width: auto;
+  justify-content: center; padding: 0; background: none; backdrop-filter: none; clip-path: none; box-shadow: none; animation: none; }
+body.fr-title .fr-who:hover { background: none; transform: translateY(-50%); }
 body.fr-title .fr-who .figure, body.fr-title .fr-who-text { display: none; }
 /* An opening-titles credit straight on the city, the lines fading up one after another, a faint
-   shade behind it so it reads over a lit street. Every size in it is a share of its width. */
-body.fr-title .fr-credit { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: flex-end; width: 100%; text-align: right;
+   shade behind it so it reads over a lit street. */
+body.fr-title .fr-credit { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; width: 100%; text-align: center;
   text-shadow: 0 2px 3px rgba(0,0,0,0.85), 0 6px 28px rgba(0,0,0,0.6); }
 body.fr-title .fr-credit::before { content: ''; position: absolute; inset: -16% -12%; z-index: -1; pointer-events: none;
   background: radial-gradient(closest-side, rgba(4,6,9,0.42), rgba(4,6,9,0)); }
@@ -59,19 +61,19 @@ body.fr-title .fr-credit::before { content: ''; position: absolute; inset: -16% 
   white-space: nowrap; animation: fr-credit 1.1s 0.3s ease-out backwards; }
 .fr-credit b.last { font-size: calc(var(--cw, 360px) * 0.3); animation-delay: 0.6s; }
 /* The record under the name, the way the genre's stats pages list it: label left, value right on a
-   faint rule, two columns, as wide as the first name. */
-.fr-credit-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; box-sizing: border-box;
-  gap: calc(var(--cw, 360px) * 0.006) calc(var(--cw, 360px) * 0.06); margin-top: calc(var(--cw, 360px) * 0.05);
+   faint rule, two columns, centred under the name at a size of its own (--sw). */
+.fr-credit-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, calc(var(--sw, 360px) * 1.3)); box-sizing: border-box;
+  gap: calc(var(--sw, 360px) * 0.006) calc(var(--sw, 360px) * 0.06); margin-top: calc(var(--sw, 360px) * 0.05); text-align: left;
   animation: fr-credit 1s 1s ease-out backwards; }
-.fr-credit-stats > span { display: flex; align-items: baseline; justify-content: space-between; gap: calc(var(--cw, 360px) * 0.03);
-  padding: calc(var(--cw, 360px) * 0.014) 0 calc(var(--cw, 360px) * 0.011);
-  border-bottom: 1px solid rgba(255,255,255,0.14); font: calc(var(--cw, 360px) * 0.066)/1 'Bebas Neue', var(--font); letter-spacing: 0.04em; color: #f6f4ee; white-space: nowrap; }
-.fr-credit-stats em { font: 600 calc(var(--cw, 360px) * 0.03) var(--font); font-style: normal; letter-spacing: 0.26em; text-transform: uppercase; color: rgba(236,240,245,0.62); }
+.fr-credit-stats > span { display: flex; align-items: baseline; justify-content: space-between; gap: calc(var(--sw, 360px) * 0.03);
+  padding: calc(var(--sw, 360px) * 0.014) 0 calc(var(--sw, 360px) * 0.011);
+  border-bottom: 1px solid rgba(255,255,255,0.14); font: calc(var(--sw, 360px) * 0.066)/1 'Bebas Neue', var(--font); letter-spacing: 0.04em; color: #f6f4ee; white-space: nowrap; }
+.fr-credit-stats em { font: 600 calc(var(--sw, 360px) * 0.03) var(--font); font-style: normal; letter-spacing: 0.26em; text-transform: uppercase; color: rgba(236,240,245,0.62); }
 .fr-credit-stats .cash { color: #8fdc8f; }
 .fr-credit-stats .hot { color: #ff8a70; }
 body.fr-title .fr-who:hover .fr-credit b { color: #fff; }
 @keyframes fr-credit { from { opacity: 0; transform: translateY(6px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
-.fr-news { display: none; position: absolute; bottom: 52px; left: 64px; width: min(480px, calc(100vw - var(--cr, 0px) - var(--cw, 0px) - 112px)); box-sizing: border-box;
+.fr-news { display: none; position: absolute; bottom: 52px; left: 64px; width: min(480px, 42vw); box-sizing: border-box;
   flex-direction: column; gap: 8px; padding: 20px 26px 22px 24px; text-align: left; cursor: pointer;
   background: linear-gradient(100deg, rgba(10,12,16,0.86), rgba(10,12,16,0.66)); backdrop-filter: blur(14px) saturate(1.15);
   border: none; color: var(--ink); font-family: var(--font);
@@ -191,8 +193,9 @@ body.fr-building .fr-card h3 { font-size: 20px; }
   .fr-who b { font-size: 19px; }
   .fr-who-stats { gap: 14px; }
   body.fr-title .fr-col { bottom: 100px; }
-  body.fr-title .fr-who { right: 16px; bottom: 16px; padding: 0; }
-  body.fr-title { --cw: min(280px, calc(100vw - 32px)); }
+  body.fr-title .fr-who { left: auto; right: 16px; top: auto; bottom: 16px; transform: none; width: var(--cw); padding: 0; }
+  body.fr-title .fr-who:hover { transform: none; }
+  body.fr-title { --cw: min(280px, calc(100vw - 32px)); --sw: var(--cw); }
   .fr-error { left: 26px; bottom: 14px; }
   .fr-shade { background: linear-gradient(90deg, rgba(4,6,9,0.9), rgba(4,6,9,0.55)); }
 }

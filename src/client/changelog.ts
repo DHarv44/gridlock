@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 205, date: '2026-12-04', title: 'Your name, centre stage', items: [
+    'On the title screen your character\'s name now stands in the middle of the city, between the menu and your figure, with the first name as big as the screen allows.',
+    'Your record sits centred under it.',
+  ] },
   { id: 204, date: '2026-12-04', title: 'Holstered guns, steadier footing, phone at the wheel', items: [
     'People who carry a gun keep it put away until they mean to use it: a bartender, a doorman or someone out for a walk no longer stands about with a weapon in hand. It comes out when they fight, make an arrest or give chase.',
     'Indoors and in crowds you no longer get nudged about when people brush past you: they step round you instead.',

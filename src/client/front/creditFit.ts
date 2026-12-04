@@ -1,18 +1,23 @@
 // The title screen's credit (cards.ts drawWho, front.css .fr-credit): a block one width (front.css
-// --cw, a share of the window's height). The first name is sized to fill it, the last name to fill
-// half of it, so the first runs twice as wide as the last; the record under them is the block's
-// width. A short name stops growing at a height (a share of the width) and is tracked out the rest
-// of the way, as a title designer justifies a line. Fitted again whenever the block's width
+// --cw, the open city between the menu and the figure). The first name is sized to fill it, the
+// last name to fill half of it, so the first runs twice as wide as the last; the record sits under
+// them at a size of its own. A short name stops growing at a height (a share of the width, and of
+// the window's height, so the block always fits the window) and is tracked out the rest of the way,
+// as a title designer justifies a line. Fitted again whenever the block's width or the window
 // changes: the window resizing, the title screen showing it.
 
 /** The tallest a name's letters get (font size, as a share of the block's width). */
 const FIRST_MAX = 0.75, LAST_MAX = 0.375;
+/** ...and as a share of the window's height. */
+const FIRST_TALL = 0.42, LAST_TALL = 0.21;
 /** The most a short name is tracked out between letters (a share of its font size). */
 const TRACK_MAX = 0.4;
 /** The size names are measured at. */
 const PROBE = 100;
 
 let watch: ResizeObserver | null = null;
+let refit: (() => void) | null = null;
+addEventListener('resize', () => refit?.());
 
 /** Sizes a line so it runs `width` px, no taller than `max` px, then spaces its letters out to
  *  the width if it's still short (the last letter's space taken back, so it ends flush right). */
@@ -34,11 +39,12 @@ function fitTo(line: HTMLElement, width: number, max: number): void {
 export function fitCredit(credit: HTMLElement, first: HTMLElement, last: HTMLElement | null): void {
   watch?.disconnect();
   const fit = () => {
-    const W = credit.clientWidth;
+    const W = credit.clientWidth, H = innerHeight;
     if (!W) return; // not on screen (another screen's up): fitted when it shows
-    fitTo(first, W, FIRST_MAX * W);
-    if (last) fitTo(last, W / 2, LAST_MAX * W);
+    fitTo(first, W, Math.min(FIRST_MAX * W, FIRST_TALL * H));
+    if (last) fitTo(last, W / 2, Math.min(LAST_MAX * W, LAST_TALL * H));
   };
+  refit = fit;
   watch = new ResizeObserver(fit);
   watch.observe(credit);
   // Measured in its own face: once the credit's font is in (it loads on first use).
