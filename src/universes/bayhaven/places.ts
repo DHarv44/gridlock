@@ -110,17 +110,17 @@ export const SERVICES: ServiceSpec[] = [
   // courthouse and city hall behind their porticos on the biggest lots, the post office and the paper
   // beside them, the bail bondsmen and the lawyers across the street from the court. Placed last, so
   // nothing else in town moves.
-  { id: 'courthouse', name: 'County Courthouse', verb: 'court', zones: CIVIC, count: 1, sign: '#c8b88a', signText: 'COURTHOUSE',
+  { id: 'courthouse', counterHours: 'day', name: 'County Courthouse', verb: 'court', zones: CIVIC, count: 1, sign: '#c8b88a', signText: 'COURTHOUSE',
     late: true, onSquare: 'large', front: 'portico', interior: 'courthouse', jobs: 12 },
   { id: 'city_hall', outing: 'errand', counterHours: 'day', name: 'City Hall', verb: 'city_hall', zones: CIVIC, count: 1, sign: '#b8c4d8', signText: 'CITY HALL',
     late: true, onSquare: 'large', front: 'portico', interior: 'city_hall', jobs: 10 },
   { id: 'post_office', outing: 'errand', counterHours: 'day', name: 'Post Office', verb: 'post_office', zones: [...CIVIC, 'residential', 'suburbs'], count: 2, sign: '#d8453a', signText: 'POST OFFICE',
     late: true, onSquare: 'small', interior: 'post_office', jobs: 6 },
-  { id: 'paper', name: 'The Bayhaven Courier', verb: 'newspaper', zones: CIVIC, count: 1, sign: '#2a2a2a', signText: 'THE COURIER',
+  { id: 'paper', counterHours: 'day', name: 'The Bayhaven Courier', verb: 'newspaper', zones: CIVIC, count: 1, sign: '#2a2a2a', signText: 'THE COURIER',
     late: true, onSquare: 'small', interior: 'newsroom', jobs: 8 },
-  { id: 'bail_bonds', name: 'Liberty Bail Bonds', verb: 'bail_bonds', zones: [...CIVIC, 'residential', 'barrio'], count: 2, sign: '#e0c050', signText: 'BAIL BONDS 24HR',
+  { id: 'bail_bonds', counterHours: 'continuous', name: 'Liberty Bail Bonds', verb: 'bail_bonds', zones: [...CIVIC, 'residential', 'barrio'], count: 2, sign: '#e0c050', signText: 'BAIL BONDS 24HR',
     late: true, near: 'verb:court', interior: 'bail_bonds', jobs: 2 },
-  { id: 'lawyer', name: 'Attorney at Law', names: ['Hale & Moreno, Attorneys', 'Kessler Law'], verb: 'lawyer', zones: [...CIVIC, 'residential'], count: 2, sign: '#3a2a4a', signText: 'ATTORNEYS',
+  { id: 'lawyer', counterHours: 'day', name: 'Attorney at Law', names: ['Hale & Moreno, Attorneys', 'Kessler Law'], verb: 'lawyer', zones: [...CIVIC, 'residential'], count: 2, sign: '#3a2a4a', signText: 'ATTORNEYS',
     late: true, near: 'verb:court', interior: 'law_office', jobs: 3 },
 ];
 
