@@ -311,11 +311,13 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 - **Chairs and couches.** Seats you can sit on (strip clubs get both). Tables, stages and other
   furniture get real depth, so a seated player's legs don't show through or above them.
 - **Weather.** Weather and weather events (rain, storms, fog...), with lighting to match.
-- **Indoor and upstairs missions (in progress).** Jobs that send you into buildings and up the
-  stairs: a hit on someone on an upper floor, a meeting, a pickup. Done: the upstairs hit (House
-  Call: a lobby lookout who radios up, guards, a mark who runs for the street); the back way in
-  (fire escapes up to the roof door, world/fireEscapes.ts); the meeting (Sit-Down: the rival's man
-  in an upstairs office under a truce, missions/sitDown.ts). Still to come: the pickup from a flat.
+- (done) **Indoor and upstairs missions.** Jobs that send you into buildings and up the stairs: a
+  hit on someone on an upper floor, a meeting, a pickup. Built: the upstairs hit (House Call: a
+  lobby lookout who radios up, guards, a mark who runs for the street, missions/watch.ts); the back
+  way in (fire escapes up to the roof door, world/fireEscapes.ts); the meeting (Sit-Down: the
+  rival's man in an upstairs office under a truce, missions/sitDown.ts); the pickup (The Stash: a
+  sitter who runs with the package, neighbours at their doors, missions/stash.ts). Checked by
+  scripts/indoor-jobs.ts, sit-down.ts and stash.ts.
 - (done) **Easter egg: a bum attacked by a panther** (asked 2026-12-02; after the zoo, which brings the
   animals). One of the city's bums gets jumped by a panther: it comes out of nowhere, pounces and
   mauls him. Rare enough to be a surprise when a player sees it. Built: the black panther (art/
@@ -348,7 +350,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   to: drop a coin, pick a song from its list, and it plays next for everyone in the bar, a queue if
   others have picked too; nothing queued, it falls back to the radio. Songs come from the radio
   library (content/radio), so no new audio.
-- (done 2026-12-04: AR1 #236, AR4 #239, AR2 #244 and two players #248, AR3 #255, AR5 #261; the attendant #264: a census hire per shift, ProfessionSpec.counter, wages at the night pickup; up to six seats #269: MUDLINE and HOLESHOT, MAX_SEATS, a seat index through the relay and the link. Brickyard, Street Heat and Riptide stay one player: each is built round one paddle, car or ship on one shared screen, where more players would crowd it rather than race) **An arcade** (asked 2026-12-03). A walk-in amusement arcade (a business you can also buy, like
+- (done 2026-12-04: AR1 #236, AR4 #239, AR2 #244 and two players #248, AR3 #255, AR5 #261; the attendant #264: a census hire per shift, ProfessionSpec.counter, wages at the night pickup; up to six seats #270: MUDLINE and HOLESHOT, MAX_SEATS, a seat index through the relay and the link. Brickyard, Street Heat and Riptide stay one player: each is built round one paddle, car or ship on one shared screen, where more players would crowd it rather than race) **An arcade** (asked 2026-12-03). A walk-in amusement arcade (a business you can also buy, like
   the bars): a row of cabinets you see against the walls, glowing in the dark room, with their
   attract screens running. Walk up to one, feed it a quarter and it fills the screen the way the
   bar tables do (hud/barTables.ts), each cabinet a small game of our own in a classic genre (no

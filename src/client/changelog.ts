@@ -5,11 +5,17 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 269, date: '2026-12-04', title: 'Six at a cabinet', items: [
+  { id: 270, date: '2026-12-04', title: 'Six at a cabinet', items: [
     'MUDLINE and HOLESHOT now take up to six players at one cabinet. Anyone can join in while there\'s a free seat, and the first player in can start the race without waiting.',
     'Computer drivers still fill the grid to four when fewer of you are playing.',
     'HOLESHOT has six lanes now, one for each player, and your screen follows your own bike. Between races everyone\'s time and place are listed.',
     'Walk away from a shared game and your truck or bike carries on by itself until the flag.',
+  ] },
+  { id: 269, date: '2026-12-04', title: 'The Stash', items: [
+    'A new payphone job: a rival gang keeps a package in a flat upstairs. One of theirs sits on it, there\'s a lookout in the lobby, and the neighbours are out at their doors.',
+    'Walk in the front door and the lookout radios up. Their man grabs the package and runs for the street with it. Drop him and pick it up where he fell, or lose him and the job\'s gone.',
+    'Come in unseen, up the fire escape and over the roof, and you can take it from under his nose.',
+    'The neighbours run from trouble, and anything they see they report to the police.',
   ] },
   { id: 268, date: '2026-12-04', title: 'The zoo\'s own people', items: [
     'The zoo\'s keepers, vet, guards and new ticket seller are people from the town, each in their own uniform. Look at one and you\'ll see their name and job.',

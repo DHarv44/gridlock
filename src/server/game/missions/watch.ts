@@ -38,6 +38,9 @@ export interface Watch {
   /** A sit-down (missions/sitDown.ts): whether the doorman sent you up, and when the floor's warning
    *  to put your gun away runs out (0: no warning out). */
   meet?: { expected: boolean; gunAt: number };
+  /** A stash (missions/stash.ts): the package where it was, the sitter running with it, or dropped
+   *  where he fell. */
+  stash?: 'there' | 'held' | 'dropped';
 }
 /** A point on the way out; `down`: the way down to the lobby (the lift, the stairs' landing). */
 export interface Leg { x: number; y: number; down?: boolean }
