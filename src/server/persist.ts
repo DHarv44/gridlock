@@ -11,8 +11,9 @@ import { type SavedGear, type SavedPlaced, UNIVERSE } from '../shared/packs';
  *  (v2: the universe; v3: highway and railway corridors through the blocks; v4: no highways;
  *  v5: the merge with TlKGames' fork: census, vehicle registry, game day, waterfronts;
  *  v6: campus sites, the Swiftbox fulfilment centre's run of blocks; v7: the census as families
- *  with ages, professions and means); older saves are left unread. */
-export const SAVE_VERSION = 9;
+ *  with ages, professions and means; v10: every lot along a street, world/frontage.ts); older
+ *  saves are left unread. */
+export const SAVE_VERSION = 10;
 
 export interface SavedProfile { name?: string; cash: number; bank?: number; garage: number[]; owned: number[]; felonies?: Record<string, number>; crimes?: Record<string, number>; deaths: number; xp?: number; skills?: Record<string, number>; respect?: Record<string, number>; met?: string[]; gear?: SavedGear; cover?: import('../shared/packs/characters').CarCover }
 
@@ -104,6 +105,21 @@ export function recordCrapsWallet(id: string, wallet: CrapsWallet): void {
   const path = walletPath(id);
   const tmp = `${path}.${randomUUID()}.tmp`;
   writeFileSync(tmp, JSON.stringify(wallet));
+  renameSync(tmp, path);
+}
+
+/** A character's own file kept beside the rooms (`kind`: what it holds; server/fate.ts), keyed like
+ *  the craps wallet; undefined when there's none, or it can't be read. */
+export function readCharacterFile<T>(kind: string, id: string): T | undefined {
+  const path = join(DIR, `${kind}-${createHash('sha256').update(JSON.stringify([UNIVERSE.id, id])).digest('hex')}.json`);
+  try { return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) as T : undefined; } catch { return undefined; }
+}
+
+export function writeCharacterFile(kind: string, id: string, data: unknown): void {
+  mkdirSync(DIR, { recursive: true });
+  const path = join(DIR, `${kind}-${createHash('sha256').update(JSON.stringify([UNIVERSE.id, id])).digest('hex')}.json`);
+  const tmp = `${path}.${randomUUID()}.tmp`;
+  writeFileSync(tmp, JSON.stringify(data));
   renameSync(tmp, path);
 }
 

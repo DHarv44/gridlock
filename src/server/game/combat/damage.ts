@@ -41,6 +41,8 @@ export function damagePed(w: World, v: Ped, amount: number, attackerId: number, 
 
 /** `byVehicle`: run down by the killer's vehicle (vehicular homicide rather than murder). */
 export function killPed(w: World, v: Ped, killer: Ped | null, byVehicle = false): void {
+  // How a player died, for a One Life memorial (server/fate.ts), before the fire's put out.
+  if (v.player?.hard) v.player.hard.diedOf = { cause: causeOf(w, v, killer, byVehicle), cash: v.player.cash };
   v.dead = true;
   if (v.resident) v.resident.deceased = true;
   v.deadT = 0;
@@ -81,6 +83,18 @@ export function killPed(w: World, v: Ped, killer: Ped | null, byVehicle = false)
 }
 
 const rand = (w: World) => w.rng.range(-0.8, 0.8);
+
+/** "Shot by Vic", "Run down by a cop", "Burned to death"… */
+function causeOf(w: World, v: Ped, killer: Ped | null, byVehicle: boolean): string {
+  if (killer && killer !== v) {
+    const who = killer.player ? killer.player.name : `a ${killer.spec.name.toLowerCase()}`;
+    return `${byVehicle ? 'Run down' : 'Killed'} by ${who}`;
+  }
+  if (killer === v) return 'Killed by their own hand';
+  if (v.burning > 0) return 'Burned to death';
+  if (w.map.isWater(v.body.x, v.body.y)) return 'Drowned';
+  return 'Wasted';
+}
 
 /** The pickup's id, or 0 when it fell in the water. */
 export function dropPickup(w: World, type: number, x: number, y: number, value: number, weapon: number): number {

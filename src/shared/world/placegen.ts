@@ -1,5 +1,5 @@
 // Assigns services (shops, hospitals, precincts...), purchasable properties and the radio studios to lots.
-import { dist2, rectH, rectW } from '../math';
+import { dist2, type Rect, rectH, rectW } from '../math';
 import { DISTRICTS, INTERIOR_PLANS, PROPERTIES, SERVICES, STUDIOS, ZONES, zoneIndex } from '../packs';
 import type { Rng } from '../rng';
 import type { InteriorLayout } from '../packs/types';
@@ -7,6 +7,7 @@ import { type Block, DIR_VEC, Dir, type Lot, type Obstacle, type Place, SIDEWALK
 import { GAS_MIN_DEPTH, GAS_MIN_FRONTAGE, gasLayout, KIOSK_DEPTH } from './gas';
 import { VERBS } from '../verbs';
 import { type Grounds, groundsFit, layoutGrounds } from './grounds';
+import { FLOOR_H } from './levels';
 
 const INWARD = [Math.PI / 2, Math.PI, -Math.PI / 2, 0];
 const PAD_DEPTH = 10;
@@ -33,16 +34,23 @@ function frontPoints(lot: Lot): { door: { x: number; y: number }; pad: { x: numb
   };
 }
 
-function carvePad(lot: Lot): boolean {
-  const b = lot.building!.rect;
-  if (lot.front < 0 || frontDepth(lot) < PAD_DEPTH + 12) return false;
+/** The building with its front pushed back to clear a vehicle pad, or null when too little's left. */
+function padded(lot: Lot): Rect | null {
+  if (!lot.building || lot.front < 0 || frontDepth(lot) < PAD_DEPTH + 12) return null;
+  const b = { ...lot.building.rect };
   switch (lot.front) {
     case Dir.N: b.y0 = Math.max(b.y0, lot.rect.y0 + PAD_DEPTH); break;
     case Dir.S: b.y1 = Math.min(b.y1, lot.rect.y1 - PAD_DEPTH); break;
     case Dir.W: b.x0 = Math.max(b.x0, lot.rect.x0 + PAD_DEPTH); break;
     case Dir.E: b.x1 = Math.min(b.x1, lot.rect.x1 - PAD_DEPTH); break;
   }
-  return rectW(b) >= 8 && rectH(b) >= 8;
+  return rectW(b) >= 8 && rectH(b) >= 8 ? b : null;
+}
+
+function carvePad(lot: Lot): boolean {
+  const b = padded(lot);
+  if (b) Object.assign(lot.building!.rect, b);
+  return !!b;
 }
 
 /** Gas station: the building shrinks to a single-storey kiosk at the back of the lot; the front is
@@ -66,8 +74,10 @@ function makeGasStation(lot: Lot, obstacles: Obstacle[]): void {
 }
 
 /** A hand-made floor plan (the bank's vault, the precinct's cells, a strip club's stages) needs a
- *  building it fits; the generated layouts fit any. */
+ *  building it fits; the generated layouts fit any but a lobby, which needs storeys over it. */
 function planFits(interior: InteriorLayout | undefined, l: Lot): boolean {
+  // A block of flats or a tower's lobby has floors above it: two storeys at least.
+  if ((interior === 'apartments' || interior === 'tower') && (!l.building || l.building.h < 2 * FLOOR_H + 0.2)) return false;
   const plan = interior ? INTERIOR_PLANS[interior] : undefined;
   if (!plan || !l.building) return true;
   const b = l.building.rect, ns = l.front === Dir.N || l.front === Dir.S;
@@ -107,7 +117,7 @@ export class PlaceBuilder {
       const want = (l: Lot) => spec.campus ? l.campus === si && this.free(l) : zones.has(l.zone) && this.free(l) && l.campus === undefined && fits(l)
         && (t.site === 'grounds' ? groundsFit(l) : t.site === 'compound' ? l.use === 'pad' : t.site === 'clearing' ? l.use === 'building' && l.front >= 0
           : t.site === 'forecourt' ? l.use === 'building' && l.front >= 0 && frontDepth(l) >= GAS_MIN_DEPTH && frontage(l) >= GAS_MIN_FRONTAGE
-          : l.use === 'building' && l.front >= 0 && (!t.pad || frontDepth(l) >= PAD_DEPTH + 12));
+          : l.use === 'building' && l.front >= 0 && (!t.pad || !!padded(l)));
       for (const lot of this.choose(want, spec.count, 260)) {
         if (t.pad && !carvePad(lot)) continue;
         if (t.site === 'forecourt') makeGasStation(lot, this.obstacles);

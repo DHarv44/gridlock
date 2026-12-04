@@ -18,3 +18,8 @@ console.log('services', Object.fromEntries(svc));
 console.log('properties', c.properties.length, c.properties.slice(0, 4).map((p) => p.name));
 const maxH = Math.max(...c.buildings.map((b) => b.h));
 console.log('tallest', maxH.toFixed(1));
+// Every building fronts a street (world/frontage.ts), but for a compound's, which face its yard
+// inside the walls; and a hand-made map's, which carry their own door.
+const landlocked = c.authored ? [] : c.buildings.filter((b) => c.lots[b.lot]?.front === -1 && ZONES[c.blocks[c.lots[b.lot].block].zone].layout !== 'compound');
+console.log(`buildings with no street front (outside compounds): ${landlocked.length}`);
+if (landlocked.length) { console.log('FAIL buildings with no street front'); process.exit(1); }

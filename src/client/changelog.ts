@@ -5,6 +5,37 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 246, date: '2026-12-04', title: 'Every building on a street', items: [
+    'City blocks are now laid out along their streets: every office block, block of flats, shop and warehouse faces a street and has a front door on it. No more buildings boxed in behind others with no way in.',
+    'Deep lots keep the building at the front, with a yard, loading court or car park behind it.',
+    'Every building you can walk into has its storeys too, up the stairs to the roof.',
+    'The city is laid out afresh, so saved rooms start over.',
+  ] },
+  { id: 245, date: '2026-12-04', title: 'Characters when nobody can play', items: [
+    'When every character you have is dead for good or inside, Characters on the front page opens your roster, so you can see their cards and make someone new.',
+  ] },
+  { id: 244, date: '2026-12-04', title: 'Mudline in the arcades', items: [
+    'A new cabinet in every arcade: Mudline, an off-road racer. Stadium trucks on a dirt track, three laps, you against three computer drivers, with jumps, whoops, mud and water.',
+    'The four circuits come round in turn. Each race pays for your place, plus any cash you pick up on the track. Nitro pickups top up your boosts.',
+    'Finish first or second and the pit crew fits the next upgrade (tyres, engine, shocks, gears, a nitro rack). Finish last and the run is over.',
+  ] },
+  { id: 243, date: '2026-12-04', title: 'Jail Time', items: [
+    'A character made with Jail Time (or in a game whose host made it everyone\'s rule) serves a sentence when they\'re busted: a game day, a day more for each wanted star you were caught at, and one for every three felonies on your record, two weeks at most. A game day is 24 real minutes.',
+    'While they\'re inside their card says when they\'re out, and you play someone else. When it\'s served they walk out of the gate of the station they were taken to.',
+    'Everything they own stays theirs; the police keep only what a bust takes anyway. One Life and Jail Time can be played together.',
+  ] },
+  { id: 242, date: '2026-12-04', title: 'Running the zoo\'s pens', items: [
+    'The zoo\'s owner runs the pens from the office. Click a pen on the plan to pick it.',
+    'Each pen\'s animals show how well they are, and what they want: the right floor, a pool, a shelter, room, company of their own kind. Happier animals draw more visitors.',
+    'Buy animals in or sell them back for half what they cost. Each pen holds one kind, and only as many as its room allows. Lions and bears need a glass front first.',
+    'Change a pen\'s floor, dig a pool, put up a shelter or glaze the front. The animals in the zoo itself follow what the book says.',
+    'Animals in a zoo someone owns don\'t come back when they die: buy more.',
+  ] },
+  { id: 241, date: '2026-12-04', title: 'One Life', items: [
+    'A character made with One Life (or playing in a game whose host made it everyone\'s rule) is gone for good when they die. After the wasted screen you\'re back at the front end.',
+    'Their card stays as a memorial: how they died, how many days they lived, the cash they had on them and their record. They can\'t be played again; choose them to delete the card.',
+    'Nothing passes to the next character yet.',
+  ] },
   { id: 240, date: '2026-12-04', title: 'Something got out', items: [
     'Keep an eye on the bums in the rough parts of town. Once in a long while something black and fast comes round a corner for one of them.',
     'It runs off once it\'s done, or the moment it\'s shot at. Shoot it dead and it stays where it fell.',

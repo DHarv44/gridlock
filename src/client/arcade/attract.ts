@@ -72,11 +72,13 @@ function drawTitle(g: CanvasRenderingContext2D, game: ArcadeGame, t: number, pri
 }
 
 function drawScores(g: CanvasRenderingContext2D, game: ArcadeGame, rows: ArcadeRow[], t: number): void {
-  const { w } = game, { main, accent } = game.colors;
+  const { w, h } = game, { main, accent } = game.colors;
+  // Ten lines down the screen, closer together on a wide one.
+  const gap = Math.min(22, (h - 70) / 10);
   text(g, 'HIGH SCORES', w / 2, 24, main, 2, 'center');
   const colors = [accent, '#ffffff', '#ffffff', '#c8d0ec', '#c8d0ec', '#8890b0', '#8890b0', '#8890b0', '#8890b0', '#8890b0'];
   rows.slice(0, 10).forEach((r, i) => {
-    const y = 58 + i * 22;
+    const y = Math.round(58 + i * gap);
     // The top line flashes.
     if (i === 0 && !blink(t, 3)) return;
     const c = colors[i] ?? '#8890b0';
