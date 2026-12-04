@@ -386,6 +386,10 @@ export interface MissionSpec {
      *  gun away and you're heard out; any other way in, or a gun out, and it's off (server
      *  missions/sitDown.ts). */
     guards?: number;
+    /** courier, upstairs: a rival's stash, one of theirs sitting on it. Seen coming, he grabs it and
+     *  runs (server missions/stash.ts). `neighbours`: residents out at their doors on that floor. */
+    sitter?: boolean;
+    neighbours?: number;
     /** What those keeping watch shout (one of each, picked at random): on seeing you, the lookout
      *  radioing up, and the mark as he makes a run for it; at a sit-down, the doorman sending you
      *  up (greet) and the floor at the sight of a gun (gun). */
