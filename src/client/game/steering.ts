@@ -10,6 +10,7 @@ import { canFireFrom, withinArc } from '../../shared/sim/firingArc';
 import { Mode, type YouState } from '../../shared/protocol';
 import type { Input } from './input';
 import { PointDrive } from './pointDrive';
+import { seatLook } from './viewMode';
 
 const DEG = Math.PI / 180;
 const TURRET_RATE = 1.5;
@@ -33,6 +34,9 @@ export class Steering {
   private lastMode = -1;
   private lastHeading = 0;
   private point = new PointDrive();
+  /** Out of your eyes or chasing a vehicle: where you point, from its heading (rad), kept when the
+   *  stick's let go; null top-down. */
+  private held: number | null = null;
 
   /** One sim tick. `heading` is the current vehicle (or ped) angle, `from` the player's position. */
   step(input: Input, you: YouState, heading: number, dt: number, from: { x: number; y: number; vx?: number; vy?: number }, assist: AimAssist): SteerOut {
@@ -62,20 +66,26 @@ export class Steering {
     input.driveHandbrake = false;
     if (inCar) {
       this.lastHeading = heading;
-      // Out of your own eyes the right stick turns your head in the seat too (game/carEye.ts),
-      // every frame (game/padLook.ts via game/input.ts).
+      // Out of your own eyes the right stick (or the mouse) turns your head in the seat (game/carEye.ts,
+      // every frame: game/padLook.ts) and you point where you look; it stays there when you let go.
+      // In the chase view the stick points round the vehicle (up is ahead) and holds when let go.
+      const look = seatLook();
+      if (look !== null) this.held = look;
+      else if (input.fp) { if (pad.rx || pad.ry) this.held = Math.atan2(pad.rx, -pad.ry); }
+      else this.held = null;
+      const where = input.fp && this.held !== null ? heading + this.held : pointed;
       const spec = you.vt >= 0 ? VEHICLES[you.vt] : null;
       const rate = spec?.turret ?? 0;
       const tank = rate > 0; // any vehicle with a turret aims it (tanks, gun trucks)
       // A turret swings toward where you point (at its own speed, on the server) and holds that
       // angle to the hull when you let go; the turret keys turn it bit by bit.
-      if (tank && pointed !== null) this.turret = pointed - heading;
+      if (tank && where !== null) this.turret = where - heading;
       else if (tank) this.turret += input.axis('turretLeft', 'turretRight') * Math.max(TURRET_RATE, rate) * dt;
       // Otherwise you shoot out of the window: where you point, or ahead when you don't; never
       // behind you (shared/sim/firingArc.ts: the trigger does nothing there, the crosshair says so).
       // A passenger can turn round and fire out of the back.
       const back = mode === Mode.Passenger;
-      let aim = tank ? heading + this.turret : pointed ?? heading;
+      let aim = tank ? heading + this.turret : where ?? heading;
       if (!tank && spec && !flies(spec)) {
         input.fireBlocked = !canFireFrom(spec, heading, aim, back);
         aim = withinArc(spec, heading, aim, back);

@@ -1,7 +1,7 @@
 // Your eyes in a vehicle (first person, game/viewMode.ts): where the driver's head is, from the
 // vehicle's own `eye` when its pack gives one, else worked out from its size; and your head turning
-// in there with the mouse or the right stick, held within what a neck does and drifting back to the
-// road ahead once you leave it alone on the move.
+// in there with the mouse or the right stick, held within what a neck does, and staying where you
+// leave it (letting go of the stick doesn't swing it back to the road).
 import type { VehicleSpec } from '../../shared/packs';
 import type { Input } from './input';
 import { vehicleModel } from '../render/models';
@@ -30,8 +30,6 @@ export function eyePoint(spec: VehicleSpec): EyePoint {
 
 /** How far the head turns in a vehicle (rad): round over either shoulder, up, down at the dash. */
 const TURN = 1.9, UP = 0.6, DOWN = 0.8;
-/** Left alone this long (s) on the move, the head drifts back to ahead at this rate (1/s). */
-const SETTLE_AFTER = 1.2, SETTLE = 2.2, MOVING = 3;
 
 export class HeadLook {
   /** The head turned from the vehicle's heading (rad, + right) and tipped (rad, + down). */
@@ -39,28 +37,22 @@ export class HeadLook {
   pitch = 0;
   private lastYaw = 0;
   private lastPitch = 0;
-  private idle = 0;
-  private at = 0;
+  private on = false;
 
   /** Each frame in a vehicle's first person: the head after the mouse or stick (they turn
    *  `input.fpYaw`/`fpPitch`, game/input.ts), the turn taken as a change since last frame. */
-  step(input: Input, speed: number): { yaw: number; pitch: number } {
-    const now = performance.now() / 1000, dt = this.at ? Math.min(0.1, now - this.at) : 0;
-    const fresh = !this.at;
-    this.at = now;
-    if (fresh) { this.yaw = 0; this.pitch = 0; this.lastYaw = input.fpYaw; this.lastPitch = input.fpPitch; }
+  step(input: Input): { yaw: number; pitch: number } {
+    if (!this.on) { this.on = true; this.yaw = 0; this.pitch = 0; this.lastYaw = input.fpYaw; this.lastPitch = input.fpPitch; }
     const dy = input.fpYaw - this.lastYaw, dp = input.fpPitch - this.lastPitch;
     this.lastYaw = input.fpYaw; this.lastPitch = input.fpPitch;
     this.yaw = Math.max(-TURN, Math.min(TURN, this.yaw + dy));
     this.pitch = Math.max(-UP, Math.min(DOWN, this.pitch + dp));
-    this.idle = dy || dp ? 0 : this.idle + dt;
-    if (this.idle > SETTLE_AFTER && speed > MOVING) {
-      const k = Math.exp(-dt * SETTLE);
-      this.yaw *= k; this.pitch *= k;
-    }
     return { yaw: this.yaw, pitch: this.pitch };
   }
 
+  /** The head's turn from the heading while you're looking out of the seat, else null. */
+  get looking(): number | null { return this.on ? this.yaw : null; }
+
   /** Out of the seat's view (on foot, chase, top-down): next time in, you look ahead again. */
-  off(): void { this.at = 0; }
+  off(): void { this.on = false; }
 }
