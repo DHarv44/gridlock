@@ -399,8 +399,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     the qualifying time or it's over; four tracks that come round again tighter. No track editor
     (not worth it on a coin-op). Done 2026-12-04 (changelog #261).
 - **Own the zoo** (asked 2026-12-04; after the parks and zoo design pass; in progress: the design
-  and its four slices in [ZOO.md](ZOO.md), slice 1 done, slice 2 half done: the pens run from
-  the office, but how they look in the world waits on the ranch work; slice 3 done: staff, wages,
+  and its four slices in [ZOO.md](ZOO.md), slice 1 done, slice 2 done: the pens run from the
+  office and the world draws them as the book has them; slice 3 done: staff, wages,
   sickness, escapes and the till held up, the staff census residents on shifts; slice 4,
   visitors and stands, to come). The zoo is a property you
   can buy, like the bars and the casino. Its owner runs it as a light zoo-management game, in the

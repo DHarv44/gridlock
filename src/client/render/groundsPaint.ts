@@ -7,11 +7,12 @@ import type { City } from '../../shared/world/cityTypes';
 import type { Grounds } from '../../shared/world/grounds';
 
 type R = { x0: number; y0: number; x1: number; y1: number };
-const PAVING = '#c2b69a', POOL = '#3f8fb0', POOL_EDGE = '#d9d4c4', BED = '#4a3a2a', YARD = '#9a978e';
+const PAVING = '#c2b69a', BED = '#4a3a2a', YARD = '#9a978e';
+export const POOL = '#3f8fb0', POOL_EDGE = '#d9d4c4';
 const FLOWERS = ['#c23b3b', '#e8c040', '#efece4', '#8a55a8', '#3f6b2e', '#355f28'];
 
 /** Flecks of a darker and lighter shade over a floor: dry tufts on sand, stones on rock. */
-function speckle(ctx: CanvasRenderingContext2D, r: R, seed: number, colours?: string[], per = 4): void {
+export function speckle(ctx: CanvasRenderingContext2D, r: R, seed: number, colours?: string[], per = 4): void {
   const rng = new Rng(seed);
   const n = Math.min(900, Math.floor(((r.x1 - r.x0) * (r.y1 - r.y0)) / per));
   for (let k = 0; k < n; k++) {
