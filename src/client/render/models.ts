@@ -15,8 +15,9 @@ import treesGlb from '../models/trees.glb?url';
 
 /** One material's worth of a model: geometry in the model's own space (metres, x forward, y up). */
 export interface ModelPart { role: string; material: string; color: THREE.Color; geometry: THREE.BufferGeometry }
-/** A moving part: its geometry is relative to `pivot` (the model-space point it turns about). */
-export interface ModelAnim { tag: string; pivot: THREE.Vector3; parts: ModelPart[] }
+/** A moving part: its geometry is relative to `pivot` (the model-space point it turns about).
+ *  `hubs`: a `wheels` part's wheel centres, x y z after one another (render/wheelSpin.ts). */
+export interface ModelAnim { tag: string; pivot: THREE.Vector3; parts: ModelPart[]; hubs?: number[] }
 /** `eye`: a vehicle's driver's eyes, from its cabin as built (art/car.py): metres from its middle,
  *  x forward, y to the driver's right, z off the ground. */
 export interface Model {
@@ -78,7 +79,8 @@ function index(scene: THREE.Object3D, into: Map<string, Model>): void {
     for (const child of root.children) {
       if (!child.userData.anim) continue;
       const pivot = child.getWorldPosition(new THREE.Vector3()).applyMatrix4(toRoot);
-      anim.push({ tag: child.userData.anim as string, pivot, parts: partsOf(child, child.matrixWorld.clone().invert(), () => false) });
+      const hubs = child.userData.hubs as number[] | undefined;
+      anim.push({ tag: child.userData.anim as string, pivot, parts: partsOf(child, child.matrixWorld.clone().invert(), () => false), ...(hubs ? { hubs } : {}) });
     }
     const e = root.userData.eye as number[] | undefined, s = root.userData.steer_axis as number[] | undefined;
     into.set(id, { parts: partsOf(root, toRoot, inAnim), anim, ...(e ? { eye: { x: e[0], y: e[1], z: e[2] } } : {}),

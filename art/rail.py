@@ -7,14 +7,17 @@ and tender, a red cab and wheels, brass trim.
 """
 import kit
 import materials as M
+import parts
 
 
 def _wheels(out, col, xs, r, y, mat, n=14):
     """A pair of wheels (both sides) at each x, radius r, their faces at +-y."""
     for x in xs:
         for sd in (1, -1):
-            out.append(kit.lathe("wheel", [(-0.07, 0.0), (-0.07, r), (0.07, r), (0.07, 0.0)], col, M.get(mat), n=n, axis='Y', at=(x, sd * y, r)))
-            out.append(kit.lathe("hub", [(-0.1, 0.0), (-0.1, r * 0.22), (0.1, r * 0.22), (0.1, 0.0)], col, M.get("brass"), n=8, axis='Y', at=(x, sd * y, r)))
+            out += parts.spins([
+                kit.lathe("wheel", [(-0.07, 0.0), (-0.07, r), (0.07, r), (0.07, 0.0)], col, M.get(mat), n=n, axis='Y', at=(x, sd * y, r)),
+                kit.lathe("hub", [(-0.1, 0.0), (-0.1, r * 0.22), (0.1, r * 0.22), (0.1, 0.0)], col, M.get("brass"), n=8, axis='Y', at=(x, sd * y, r)),
+            ], (x, sd * y, r))
 
 
 def locomotive(dims, col):

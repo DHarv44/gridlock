@@ -9,6 +9,7 @@ import { densify, shapeGeometry, widthAt } from './bodyShape';
 import { type Model, type ModelPart, vehicleModel } from './models';
 import { type Dents, makeDents, setDents } from './vehicleDamage';
 import { addCabinPart, bySide, type Cabin, type CabinTag, isCabinTag } from './cabinView';
+import { hubbed, type WheelSpin, wheelSpin } from './wheelSpin';
 
 const NAMED: Record<string, string> = {
   glass: '#1b2632', dark: '#202326', chrome: '#c9ccd0', trim: '#2a2c30', headlight: '#fff6d8', taillight: '#c4161c',
@@ -94,6 +95,8 @@ interface Built {
   lights: THREE.BufferGeometry | null;
   /** `glb`: from the Blender model (geometry already relative to `offset`, the pivot). */
   animated: { tag: Part['tag'] | CabinTag; geo: THREE.BufferGeometry; offset: THREE.Vector3; glb?: boolean; blue?: boolean; axis?: THREE.Vector3 }[];
+  /** The Blender model's wheels, each vertex tagged with its hub (render/wheelSpin.ts). */
+  wheels?: THREE.BufferGeometry | null;
   trailer?: Built;
 }
 const cache = new Map<string, Built>();
@@ -117,6 +120,7 @@ function fromModel(m: Model, body: string, wrecked: boolean): Built {
   const statics: THREE.BufferGeometry[] = [], shiny: THREE.BufferGeometry[] = [], lights: THREE.BufferGeometry[] = [];
   const glass: THREE.BufferGeometry[] = [];
   const animated: Built['animated'] = [];
+  let wheels: THREE.BufferGeometry | null = null;
   for (const p of m.parts) {
     const g = tinted(p, body, wrecked);
     if (p.role === 'siren_red' || p.role === 'siren_blue') {
@@ -133,6 +137,7 @@ function fromModel(m: Model, body: string, wrecked: boolean): Built {
     else statics.push(g);
   }
   for (const a of m.anim) {
+    if (a.tag === 'wheels' && a.hubs) { wheels = hubbed(mergeGeometries(a.parts.map((p) => tinted(p, body, wrecked)))!, a.hubs); continue; }
     // The cabin (art/cabin.py): its dash face apart, to take the live dials, and the rear-view
     // mirror's glass, to take the road behind (render/cabinView.ts). Wrecked, both go dark with the rest.
     const own = (role: string) => (a.tag === 'interior' && !wrecked ? a.parts.filter((p) => p.role === role) : []);
@@ -150,6 +155,7 @@ function fromModel(m: Model, body: string, wrecked: boolean): Built {
     glass: glass.length ? mergeGeometries(glass) : null,
     lights: lights.length ? mergeGeometries(lights) : null,
     animated,
+    wheels,
   };
 }
 
@@ -243,6 +249,18 @@ export interface VehicleView {
   dents: Dents | null;
   /** The cabin you see from the driver's seat (render/cabinView.ts), if the model has one. */
   cabin?: Cabin;
+  /** Its wheels' turn (render/wheelSpin.ts roll), cab and trailer alike. */
+  wheels?: WheelSpin;
+}
+
+/** The wheels of a Blender model, turning (render/wheelSpin.ts): one mesh, the view's own material. */
+function addWheels(view: VehicleView, geo: THREE.BufferGeometry | null | undefined, into: THREE.Object3D): void {
+  if (!geo) return;
+  view.wheels ??= wheelSpin();
+  const m = new THREE.Mesh(geo, view.wheels.material);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  into.add(m);
 }
 
 /** Shows the vehicle's dent levels (front, rear, left, right): the cab swaps to its own denting
@@ -308,6 +326,7 @@ export function makeVehicle(type: number, colorIdx: number, wrecked: boolean): V
     root.add(arm,cradle); view.wheelLift={arm,cradle};
   }
   if (b.lights) { const m = new THREE.Mesh(b.lights, lampMats.off); view.lamps.push(m); view.cab.lamps = m; root.add(m); }
+  addWheels(view, b.wheels, root);
   if (b.trailer && spec.trailer) {
     const pivot = new THREE.Group();
     pivot.position.x = -hitchOffset(spec);
@@ -318,6 +337,7 @@ export function makeVehicle(type: number, colorIdx: number, wrecked: boolean): V
     tb.add(tm);
     if (b.trailer.shiny) tb.add(new THREE.Mesh(b.trailer.shiny, shinyMat));
     if (b.trailer.lights) { const m = new THREE.Mesh(b.trailer.lights, lampMats.off); view.lamps.push(m); tb.add(m); }
+    addWheels(view, b.trailer.wheels, tb);
     pivot.add(tb);
     root.add(pivot);
     view.trailer = pivot;

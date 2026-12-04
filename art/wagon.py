@@ -14,6 +14,7 @@ import math
 
 import kit
 import materials as M
+import parts
 import wagon_bodies
 import wagon_special
 
@@ -32,7 +33,7 @@ def spoked_wheel(name, x, y, r, w, n_spokes, side, col, wood, tyre):
         a = 2 * math.pi * (k + 0.5) / n_spokes
         c, s = math.cos(a), math.sin(a)
         out.append(kit.tube(name + "_sp", [(x + c * 0.07, y - dish, r + s * 0.07), (x + c * (r - 0.07), y, r + s * (r - 0.07))], 0.016 if r > 0.45 else 0.013, col, wood, n=4, caps=False))
-    return out
+    return parts.spins(out, (x, y, r))
 
 
 def gear(st, L, W, col):

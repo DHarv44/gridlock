@@ -104,9 +104,20 @@ def assemble(set_name, mid, objs, slot):
         # Copy them out now: the join deletes these objects, and their properties with them.
         pivot = tuple(obs[0].get("pivot", (0, 0, 0)))
         tag = obs[0]["anim"]
+        # Wheels (parts.spins): every wheel's hub, in the game's terms (x forward, y up, z to the
+        # right: Blender's x, z, -y), x y z after one another.
+        hubs = []
+        for o in obs:
+            h = o.get("hub")
+            if h:
+                p = [round(h[0], 3), round(h[2], 3), round(-h[1], 3)]
+                if all(abs(p[0] - q[0]) + abs(p[1] - q[1]) + abs(p[2] - q[2]) > 1e-3 for q in hubs):
+                    hubs.append(p)
         j = kit.join("%s.%s" % (mid, key), obs, col)
         kit.origin_to(j, pivot)
         j["anim"] = tag
+        if hubs:
+            j["hubs"] = [c for p in hubs for c in p]
         j.parent = root
         parts.append(j)
     cols = COLS[set_name]
