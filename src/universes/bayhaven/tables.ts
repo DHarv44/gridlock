@@ -45,6 +45,8 @@ export const TABLES: TableSpec[] = [
   // The arcades: a cabinet of each game round the walls, a dollar a play; a new top score on one
   // pays its second stake. The board by the door shows every cabinet's best.
   { id: 'arcade_bricks', name: 'Brickyard', game: 'arcade', cabinet: 'bricks', stakes: [1, 100], prop: 'cabinet' },
+  { id: 'arcade_chase', name: 'Street Heat', game: 'arcade', cabinet: 'chase', stakes: [1, 100], prop: 'cabinet' },
+  { id: 'arcade_shooter', name: 'Riptide', game: 'arcade', cabinet: 'shooter', stakes: [1, 100], prop: 'cabinet' },
   { id: 'arcade_board', name: 'High scores', game: 'arcade', stakes: [0, 0], prop: 'scoreboard', prompt: 'Read the high scores', model: 'score_board' },
 ];
 
@@ -52,7 +54,7 @@ export const VENUES: VenueSpec[] = [
   // In the order of the Golden Anchor's tables (interiorPlans.ts): two blackjack tables.
   { at: { layout: 'casino' }, tables: ['slots', 'roulette', 'craps', 'blackjack', 'blackjack', 'holdem_25', 'holdem_100'] },
   { at: { layout: 'barroom' }, tables: ['pool', 'darts', 'shuffleboard', 'jukebox', 'keno'] },
-  { at: { layout: 'arcade' }, tables: ['arcade_bricks', 'arcade_board'] },
+  { at: { layout: 'arcade' }, tables: ['arcade_bricks', 'arcade_chase', 'arcade_shooter', 'arcade_board'] },
   { at: { backroom: true }, tables: ['backroom'] },
   { at: { home: true }, tables: ['garage_holdem', 'garage_draw'] },
 ];
