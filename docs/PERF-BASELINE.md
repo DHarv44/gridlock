@@ -18,6 +18,9 @@ afterwards with the same method, before and after.
   saves of the 4–5 MB room**, and it gets worse as the room ages because the census never shrinks.
 - **Headroom:** network (3–26 KB/s per player), assets (4.7 MB of Draco glbs, no textures), HUD
   and DOM, and memory (no leaks; ~200 MiB of server heap per room).
+- **Load:** feature/perf-splash removes the multi-second freeze on the front screen (longest task
+  2.6 s → 0.4 s warm). What's left is a run of 300–450 ms tasks (city generation, first frame,
+  game chunk) and an uncompressed 6 MiB download (L1–L5).
 - **What breaks first as the city grows:** client draw calls and scene objects (both scale with
   the tiles in view and with the props in the whole city), then the server's hourly saves.
 
@@ -239,6 +242,64 @@ Impact × effort. Gains are measured A/Bs unless marked "est.". **Code** goes to
 - **Gain.** −3–6% of snapshot bytes. The network has headroom; do it when touching snapshots.
 - **Risk.** Low.
 
+### Load time: the front screen
+
+Ranked on their own: they cost once per visit, not every frame. They assume feature/perf-splash
+has landed (measured below under "Front-screen load"). L2–L5 are Worker A's findings from that
+pass; I re-measured what the long-task trace can show. L1 is new.
+
+| # | Fix | Expected gain | Risk | Kind |
+|---|---|---|---|---|
+| L1 | Serve the client compressed | cold download 6.0 → 2.9 MiB (gzip) or 2.4 MiB (brotli) | low | code |
+| L2 | City generation in a Web Worker | −300 to −570 ms of main-thread tasks before the city | medium | code |
+| L3 | First frame's uploads and shadow programs warmed behind the veil | −~240 ms task at the first frame | low | code |
+| L4 | Game chunk evaluated when idle, or split | −~300 ms task while in the menus | low | code |
+| L5 | three.js in a chunk of its own | returning players skip ~0.6 MB after a deploy | low | code |
+
+**L1. The server sends everything uncompressed.**
+- **Evidence.** server/main.ts serves `dist/` with `createReadStream(file).pipe(res)` and no
+  `Content-Encoding` (main.ts:48–61). A cold visit moves ~6.0 MiB of glb, JS and CSS. Gzip
+  makes that 2.9 MiB and brotli 2.4 MiB. The lobby chunk alone is 2,008 KiB → 680 KiB gzip.
+  vehicles.glb is 1,953 KiB → 1,176 KiB gzip.
+- **Where.** server/main.ts:48–61.
+- **Fix.** Write `.br` and `.gz` copies of every `.js`, `.css`, `.glb`, `.wasm` and `.json` at build
+  time (a small Vite plugin or post-build script). Serve the best one that `Accept-Encoding`
+  allows, with `Content-Encoding` and `Vary: Accept-Encoding`. Don't compress on the fly: these
+  are immutable files.
+- **Gain.** At 25 Mbit/s, about −1.0 to −1.2 s on a cold visit. Loopback, where everything here
+  was timed, shows none of it. First check whether Railway's edge already compresses:
+  `curl -sI -H "Accept-Encoding: br, gzip" <live url>/assets/<lobby chunk>.js`. If it does,
+  this is local only.
+- **Risk.** Low. Radio and soundtrack streams (m4a, ogg) are already compressed; leave them out.
+
+**The GLBs are not uncompressed.** Every primitive in all 13 Bayhaven glbs is Draco, and Draco
+is in `extensionsRequired`. What gzip still finds is the glTF JSON: 1.1 MiB of the 3.7 MiB,
+because of many accessors and materials (vehicles.glb 554 KiB of JSON, animals 199, park 145).
+L1 takes most of it. Pruning the JSON (fewer materials and nodes, gltf-transform `dedup`/`prune`) is
+art-side and only worth it after L1.
+
+**L2. City generation runs as single long tasks.** `generateCity` takes ~300–370 ms in the
+browser. Ground, water and rail take ~200 ms more, as single tasks (Worker A). The splash build's
+trace agrees: after the scenery models come in, there are tasks of 300–440 ms before the first city
+frame. Fix: run `generateCity(seed)` in a module Worker. Post back the plain city, or let each
+side generate its own: it is deterministic, so this is safe. Build the meshes on the main thread.
+Risk: medium. The transfer costs a structured clone of the city, so measure that before
+committing.
+
+**L3. The first frame still costs ~240 ms.** Geometry uploads happen in it, and so do four
+shadow-depth programs that `renderer.compileAsync` doesn't compile (Worker A). The shadow
+materials are only made inside `shadowMap.render`. Fix: behind the veil (front/backdrop.ts
+`start`), draw one frame with the shadow pass into a 1×1 viewport before the first visible frame.
+Or call `renderer.compile` once after one shadow render.
+
+**L4. The game chunk's evaluation is a ~300 ms task in the menus** (front/launch.ts
+`preloadGame`, 1.5 s after the models). Fix: start the import from `requestIdleCallback`, or
+split the chunk so that HUD and systems evaluate on join.
+
+**L5. The lobby chunk is 1.5 MB, mostly three.js and render code.** Fix: `manualChunks` puts
+`three` in a vendor chunk of its own. That doesn't change the first visit; it saves ~0.6 MB on
+every visit after a deploy that doesn't touch three.js.
+
 ### Not a runtime cost
 
 - **Large files** (client/game/game.ts 1,134 lines, server/room.ts 930, hud/phone.ts 456): no
@@ -344,6 +405,42 @@ Not covered: leaving for another room without a reload; interiors entered and le
 - `vite build`: `index` 251 KB, `lobby` 2.06 MB (694 KB gzipped), Draco decoder wasm 192 KB; dist
   11 MB. The bundle split belongs to the splash work (feature/perf-splash).
 
+### Front-screen load (feature/perf-splash verified, 3e860ab)
+
+This was measured with Worker A's `scripts/front-load.ts`: headless Chrome, 1280×800, production
+builds on `npm start`'s server, `?mute`, a first visit (the character builder).
+- **Before** is staging at the branch's merge base, dbea22c (the client is the same as 61c1141).
+  Staging has no load marks, so the same three `performance.mark` calls were added for the build
+  only, then removed.
+- **After** is 3e860ab.
+- Both were served at once (5254 and 5255) and alternated: before, after, before, after. That makes
+  three sets of 1 cold and 5–6 warm loads each.
+- Medians over all 16 warm loads per build, in ms:
+
+| | menu | city first frame | longest task | blocking until city | up-front JS |
+|---|---|---|---|---|---|
+| before, warm | 112–149 | 4,480 (3,910–5,865) | 2,640 (2,500–3,875) | 3,700 (3,240–4,998) | 2,255 KiB |
+| after, warm | 166–257 | 3,760 (3,125–5,377) | 400 (317–753) | 1,550 (1,083–2,369) | 1,700 KiB |
+| before, cold | 220–428 | 9,607–11,200 | 4,629–5,476 | 8,700–10,200 | |
+| after, cold | 180–210 | 4,590–5,807 | 526–558 | 1,955–2,658 | |
+
+- **Confirmed.**
+  - The freeze is gone: the longest task drops 6–7× warm and 9–10× cold.
+  - Blocking time falls by 58% warm and 75–80% cold.
+  - The cold city frame halves.
+  - Up-front JS goes from 2,255 to 1,700 KiB, and `front-budget.ts` passes.
+- **Smaller than reported.** The warm city first frame improves 16% here (4.48 → 3.76 s), not 41%
+  (4.99 → 2.95 s). The build is now cut into pieces with `pause(0)`, one texture upload per
+  macrotask, and `requestIdleCallback`. That keeps the page live, but the wall time to the first
+  frame barely moves on a loaded machine (six other sessions running). The page is responsive the
+  whole time, which is what matters.
+- **Regression to look at.** The warm menu comes up 50–110 ms later: medians 166–257 ms after,
+  112–149 before, in all three sets. Cold it is no worse. No long task explains it; I didn't trace
+  the cause. It is well inside a second, so it isn't a blocker.
+- `front-load.ts`'s "ready" column isn't comparable between the two. It chains every long task
+  that starts within 1 s of the last. Before, that was one 2.6 s task. After, it is a run of
+  100–400 ms tasks with input served between them.
+
 ### Checked, not a problem now
 
 - Fill rate: same frame time at 1280×720 and 2560×1440; GPU ~20% busy.
@@ -379,7 +476,9 @@ Guards come as a cheap budget check on `perf/tools`. Targets are for this machin
 | Server tick at a clock boundary | 40–260 ms | ≤ 33 ms |
 | Save size growth | 70–126 KiB a game day | flat |
 | Snapshot per player, deflated | 0.2–1.7 KB | ≤ 2 KB |
-| Entry JS (index + lobby, gzipped) | ~0.77 MB | set by feature/perf-splash |
+| Up-front JS, minified (scripts/front-budget.ts) | 2,255 KB; 1,699 after perf-splash | boot ≤ 280 KB, front end ≤ 1,900 KB |
+| Longest main-thread task, front screen (scripts/front-load.ts, warm) | 2.6–3.3 s; 0.4–0.75 s after perf-splash | ≤ 500 ms |
+| Cold download (glb + JS + CSS) | 6.0 MiB uncompressed | ≤ 3 MiB on the wire (L1) |
 
 ## Methods
 
