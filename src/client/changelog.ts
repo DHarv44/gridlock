@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 232, date: '2026-12-04', title: 'Wet roads', items: [
+    'At street level after rain, wet paving reflects the sky at a low angle, and puddles lie here and there.',
+    'At night, street lamps and car lights leave long streaks of light on the wet road, as they do in real rain.',
+  ] },
   { id: 231, date: '2026-12-04', title: 'Licence', items: [
     'The game\'s source code now has an MIT licence. The sounds, fonts and libraries it uses are listed with their own licences in THIRD_PARTY_NOTICES.md.',
   ] },

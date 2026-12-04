@@ -12,6 +12,7 @@ import { heightAt } from '../../shared/world/ways';
 import { groundAt } from '../../shared/world/terrain';
 import { putCarLights } from './carLights';
 import { HeadlightLights } from './headlightLight';
+import { WetStreaks } from './wetStreaks';
 import type { Effects } from './effects';
 import { animatePed, FLINCH_TIME, HIP_H, makePed, muzzleOf, PED_S, type PedView, pedShadowLod, ridePed, setPedWeapon, STOMP_TIME, SWING_TIME } from './pedMesh';
 import { npcWorn, setPedGear } from './pedGear';
@@ -144,7 +145,11 @@ export class WorldView {
     this.hpBars = new HealthBars(scene);
     this.lampLight = new LampLight(scene, lamps);
     this.headlights = new HeadlightLights(scene);
+    this.streaks = new WetStreaks(fx.glow);
   }
+
+  /** Lamps and car lights reflected in a wet road at eye level (wetStreaks.ts). */
+  private streaks: WetStreaks;
 
   /** Lamp heads lit and their halos at eye level (lampLight.ts). */
   private lampLight: LampLight;
@@ -160,6 +165,7 @@ export class WorldView {
     this.myF = own ? floorOf(own.x) : 0;
     this.skids.begin();
     this.headlights.begin(own?.x ?? (view.x0 + view.x1) / 2, own?.y ?? (view.y0 + view.y1) / 2);
+    this.streaks.begin();
     // Vehicles first, so riders (peds sent with a vehicle and a seat) find the bike they sit on.
     for (const e of store.all.values()) if (e.kind === EK.Veh) this.vehicle(e, dt, own, night);
     this.headlights.end(night);
@@ -488,7 +494,10 @@ export class WorldView {
       m.material = cutaway?.material(lamp) ?? lamp;
     }
     putCarLights(this.fx.beams, this.fx.glow, spec, type, x, y, a, alt, above, trailerAngle, flags, night, dents);
-    if (lit && above < 0.5 && dents[0] < 3) this.headlights.offer(x, y, alt, a, spec.length / 2, 0.25 + 0.75 * night);
+    if (lit && above < 0.5 && dents[0] < 3) {
+      this.headlights.offer(x, y, alt, a, spec.length / 2, 0.25 + 0.75 * night);
+      this.streaks.car(x, y, a, spec.length, 0.25 + 0.75 * night, !!(flags & VF.brake));
+    }
     // Smoke from under the bonnet: a badly hurt vehicle, a smashed front end (the engine's there), or
     // an engine overheating (a leaking radiator: VF.steam).
     const steam = dmg >= 2 || dents[0] >= 2 || !!(flags & VF.steam);
@@ -585,6 +594,7 @@ export class WorldView {
     for (const l of this.lamps) {
       if (l.off || l.x < v.x0 || l.x > v.x1 || l.y < v.y0 || l.y > v.y1) continue;
       this.fx.glow.put(l.x, l.y, 0.06, 18, 1, 0, 1, 0.78, 0.45, 0.28 * night);
+      this.streaks.light(l.x, l.y, 6.55, 1, 0.74, 0.4, 0.75 * night);
       // The head seen from above; at eye level it's lit itself, with a halo (lampLight.ts).
       if (!eyes) this.fx.glow.put(l.x, l.y, 6.6, 1.2, 1, 0, 1, 0.9, 0.7, 0.9 * night);
     }

@@ -10,7 +10,7 @@ import { buildBrush } from './brush';
 import { CHUNK, GROUND_PX, PREVIEW_PX, paintChunk } from './groundPaint';
 import { hasWild } from './groundRelief';
 import { kerbMesh } from './kerbs';
-import { withGroundDetail } from './groundDetail';
+import { groundSheen, groundWet, withGroundDetail } from './groundDetail';
 import { strataOf, terrainGeo, terrainMaterial } from './terrainMesh';
 
 /** `brush`: its bushes (brush.ts), built and dropped with it. */
@@ -155,8 +155,12 @@ export class Ground {
   }
 
   private shade = 1;
-  /** Rain on the ground (0 dry .. 1 soaked): wet tarmac and paving go darker. */
+  /** Rain on the ground (0 dry .. 1 soaked): wet tarmac and paving go darker, and shine with the sky
+   *  (the fog's colour, the horizon's) at a low angle (groundDetail.ts). */
   setWet(wet: number): void {
+    groundWet.value = wet;
+    const fog = this.scene.fog as THREE.Fog | null;
+    if (fog) groundSheen.value.copy(fog.color);
     const shade = 1 - 0.38 * wet;
     if (Math.abs(shade - this.shade) < 0.005) return;
     this.shade = shade;
