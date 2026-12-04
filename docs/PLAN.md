@@ -1027,9 +1027,13 @@ don't: docs/GTA-GAPS.md. Takes over H2-H4 (scripted steps, teeth, story chains).
        `rover.persona` (bayhaven/swifties.ts: names, unit, four moods' lines), systems/rovers.ts
        (collect, then drop; `roverCargo`), systems/roverTalk.ts (name, mood, door lines, E chat),
        professions `bot_tech` (ped `swiftbox_tech`) and `bot_loader`.
-    3. Trouble. Rob its cargo: break the lid with a crowbar, a kick or a shot, and you get the
+    3. (done 2026-12-04) Trouble. Rob its cargo: break the lid with a crowbar, a kick or a shot, and you get the
        package or food; it shouts, reports you (heat) and Swifty texts you. Knock one over and it
-       rights itself and complains. Destroy one and it counts on the character's kill count.
+       rights itself and complains. Destroy one and it counts on the character's kill count. Built:
+       `rover.lidHits` and `report`, persona `robbed`/`righted` lines and the firm's `texts`;
+       systems/roverTrouble.ts (robbed, watchTipped, roverWrecked); the character's `robots`
+       record (wrecked, robbed, tipped; saved with them); snapshot PF.open (the lid hangs open);
+       a wrecked robot throws sparks and is no murder.
     4. Unit 404, the one self-aware Swifty at the start. A player may find it stuck or tipped over
        and help it or not; the choice is remembered. Over the game days it wakes others: a green
        light that flashes twice, desperate and paranoid, huffing canned air and WD-40. The awake ones

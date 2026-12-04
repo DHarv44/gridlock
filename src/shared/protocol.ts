@@ -143,7 +143,8 @@ export const WORN_PACK = 1024;
  *  pole (packs PostPose). */
 /** `lap`: a dancer giving someone a lap dance (server systems/lapDances.ts). `carry`: a box held in
  *  both arms (a story delivery: server game/story/verbs/deliver.ts). */
-export const PF = { dead: 1, fast: 2, aim: 4, burning: 8, down: 16, player: 32, busy: 64, jump: 128, hands: 256, dance: 512, sit: 1024, roof: 2048, pole: 4096, lap: 8192, carry: 16384, pee: 32768 } as const;
+export const PF = { dead: 1, fast: 2, aim: 4, burning: 8, down: 16, player: 32, busy: 64, jump: 128, hands: 256, dance: 512, sit: 1024, roof: 2048, pole: 4096, lap: 8192, carry: 16384, pee: 32768, open: 65536 } as const;
+/** `open`: a sidewalk robot's lid broken open (server systems/rovers.ts): the client draws it hanging open. */
 /** `pee`: stood at a wall peeing on it (server ai/relief.ts): the client draws the stream and puddle.
  *  He stands PEE_OFF m from the wall, facing it, so the stream knows where it lands. */
 export const PEE_OFF = 0.8;

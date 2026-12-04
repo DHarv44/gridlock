@@ -310,12 +310,16 @@ export type Behaviour = 'civilian' | 'gang' | 'police' | 'military' | 'medic' | 
 
 /** A sidewalk robot's character (PedArchetype.rover): `named` of them go by one of `names`, the rest
  *  by `unit` ({n}: a four-digit number). Each is in one of `moods` for good, and says its lines:
- *  `chat` when you talk to it, `pickup` and `drop` at a door when somebody's about. */
+ *  `chat` when you talk to it, `pickup` and `drop` at a door when somebody's about, `robbed` when
+ *  its lid's broken open, `righted` once it's back on its wheels after being knocked over. Robbed,
+ *  it reports you, and the firm texts you as `sender` one of `texts` ({item}: what was taken). */
 export interface RoverPersona {
   names: string[];
   named: number;
   unit: string;
-  moods: { id: string; chat: string[]; pickup: string[]; drop: string[] }[];
+  moods: { id: string; chat: string[]; pickup: string[]; drop: string[]; robbed: string[]; righted: string[] }[];
+  sender: string;
+  texts: string[];
 }
 
 export interface PedArchetype {
@@ -355,8 +359,10 @@ export interface PedArchetype {
    *  the dealership's showroom). */
   serves?: true;
   /** Not a person: a sidewalk robot, drawn as this model (art/swifty.py) in place of a body. Its
-   *  status light blinks `blink` once now and then; `persona`, what each is called and how it talks. */
-  rover?: { model: string; blink: string; persona: RoverPersona };
+   *  status light blinks `blink` once now and then; `persona`, what each is called and how it talks.
+   *  Its lid gives after `lidHits` blows or shots and what it's carrying falls out; robbed, it
+   *  reports you to the police for `report` heat. */
+  rover?: { model: string; blink: string; persona: RoverPersona; lidHits: number; report: number };
   /** What they're doing when kept at their spot (behind a counter, on a door, sat watching), as the
    *  inspect panel says it (server game/activity.ts): "Tending bar". Unset: what their behaviour does
    *  there. A dancer's moves (dancing, on the pole, a lap dance) say themselves. */

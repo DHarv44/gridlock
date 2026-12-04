@@ -9,7 +9,7 @@ import { cleanRules, hasRules } from '../shared/hardcore';
 import type { Player } from './game/entities';
 import { loadGear, saveGear } from './game/items/gearSave';
 import { loadCover } from './game/systems/insurance';
-import type { CarCover } from '../shared/packs/characters';
+import type { CarCover, RobotRecord } from '../shared/packs/characters';
 import { tackSpec } from '../shared/tack';
 
 const MAX_CASH = 1_000_000_000;
@@ -58,6 +58,7 @@ export function sanitizeCharacter(raw: unknown): CharacterSave | null {
     cover: loadCover(c.cover as CarCover | undefined, garage),
     ...(Array.isArray(c.tack) ? { tack: cleanTack(c.tack) } : {}),
     ...(c.groom === true ? { groom: true } : {}),
+    ...(c.robots && typeof c.robots === 'object' ? { robots: cleanRobots(c.robots as Record<string, unknown>) } : {}),
     ...(cleanLast(c.last) ? { last: cleanLast(c.last)! } : {}),
     ...(hasRules(cleanRules(c.rules)) ? { rules: cleanRules(c.rules) } : {}),
     // Time played (seconds): how many days a One Life character lived (server/fate.ts).
@@ -80,6 +81,10 @@ function cardContact(id: string): boolean {
 /** A dancer's number (game/systems/dancerNumbers.ts): `dancer:<resident id>:<her first name>`. */
 export const isDancerContact = (id: string): boolean => /^dancer:\d+:[^:]{1,40}$/.test(id);
 
+/** A saved robot record (systems/roverTrouble.ts): counts, no more. */
+const cleanRobots = (r: Record<string, unknown>): RobotRecord =>
+  ({ wrecked: int(r.wrecked, 0, 1_000_000), robbed: int(r.robbed, 0, 1_000_000), tipped: int(r.tipped, 0, 1_000_000) });
+
 /** A saved last spot: a real room code, a point in the city, a real vehicle type and paint. */
 function cleanLast(raw: unknown): CharacterLast | null {
   if (!raw || typeof raw !== 'object') return null;
@@ -97,7 +102,7 @@ function cleanLast(raw: unknown): CharacterLast | null {
 /** What the player's browser should save now. */
 export const progressOf = (pl: Player): CharacterProgress =>
   ({ cash: pl.cash, bank: pl.bank, garage: [...pl.garage], felonies: { ...pl.felonies }, crimes: { ...pl.crimes }, deaths: pl.deaths, xp: pl.xp, skills: { ...pl.skills }, respect: { ...pl.respect }, met: [...pl.met], gear: saveGear(pl.jailed?.custody ?? pl.gear), cover: pl.cover, // (a prisoner's, held at the desk)
-    tack: [...(pl.tackRoom ?? [])], ...(pl.groomKit ? { groom: true } : {}) });
+    tack: [...(pl.tackRoom ?? [])], ...(pl.groomKit ? { groom: true } : {}), ...(pl.robots ? { robots: { ...pl.robots } } : {}) });
 
 /** Saved spare tack: known pieces in colours they come in, no more than a tack room holds. */
 function cleanTack(raw: unknown[]): { id: string; colour: number }[] {

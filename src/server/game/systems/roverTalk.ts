@@ -63,6 +63,11 @@ export function doorLine(w: World, p: Ped, stop: 'pickup' | 'drop'): void {
   say(w, p, pick(w, moodOf(w, p)[stop]));
 }
 
+/** It speaks up in its mood: robbed, or back on its wheels after a knock. */
+export function roverSays(w: World, p: Ped, what: 'robbed' | 'righted'): void {
+  say(w, p, pick(w, moodOf(w, p)[what]));
+}
+
 /** A player walked up and pressed E: it stops, turns to them and says something in its mood. */
 export function roverChat(w: World, pl: Player, you: Ped, p: Ped): string | null {
   if (!IDLE.has(p.ai!.task)) return null;
