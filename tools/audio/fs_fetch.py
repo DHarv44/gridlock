@@ -74,6 +74,10 @@ CHOSEN = [  # key, sound id (the page's address names the author: freesound.org/
     ("pool_break", 204187),      # the break: the cue ball into the rack
     ("pool_pocket", 441857),     # a ball dropping into a pocket
     ("dart_hit", 62455),         # darts into a bristle board
+    # Doors (client render/doorLeaves.ts):
+    ("door_open", 400329),       # a door's latch and the first of its swing
+    ("door_shut", 266682),       # a door closing onto its latch
+    ("door_rattle", 321087),     # a locked door's handle tried
 ]
 CC0 = "creativecommons.org/publicdomain/zero"
 
