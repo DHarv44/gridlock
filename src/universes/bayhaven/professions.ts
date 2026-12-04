@@ -77,10 +77,15 @@ export const PROFESSIONS: ProfessionSpec[] = [
   { id: 'dispatcher', title: 'Dispatcher', arch: 'business', means: 1, at: ['verb:depot', 'verb:police', 'verb:fire'], weight: 1, shifts: CLOCK },
   { id: 'records_clerk', title: 'Records clerk', arch: 'business', means: 1, at: ['verb:police', 'verb:fire', 'verb:military'], weight: 1, shifts: DAY },
   { id: 'contractor', title: 'Base contractor', arch: 'worker', means: 1, at: ['verb:military', 'zone:base'], weight: 1, shifts: [6, 7] },
+  // The vet's offices: a vet and a vet nurse in the consulting room (interiorPlans.ts `vet`, hired
+  // post by post), the receptionist on the front desk (counter), paid by the owner. The zoo takes
+  // its vet on as one too.
+  { id: 'vet', title: 'Vet', arch: 'vet', means: 3, at: ['property:vet_office'], weight: 1, shifts: [8] },
+  { id: 'vet_nurse', title: 'Vet nurse', arch: 'vet_nurse', means: 2, at: ['property:vet_office'], weight: 1, shifts: [8] },
+  { id: 'vet_receptionist', title: 'Vet receptionist', arch: 'vet_reception', means: 1, at: ['property:vet_office'], weight: 1, shifts: [9], counter: true },
   // Taken on by a place itself, post by post (no `at`: never handed out with the census's job
-  // slots). The zoo's staff (server game/zoo/zooCrew.ts); a vet's also on call.
+  // slots). The zoo's staff (server game/zoo/zooCrew.ts).
   { id: 'zookeeper', title: 'Zookeeper', arch: 'zookeeper', means: 1, shifts: [7, 9] },
-  { id: 'vet', title: 'Vet', arch: 'vet', means: 3, shifts: [8] },
   { id: 'zoo_guard', title: 'Zoo security', arch: 'guard', means: 1, shifts: CLOCK },
   { id: 'ticket_seller', title: 'Ticket seller', arch: 'ticket_seller', means: 1, shifts: [9] },
   // No job.

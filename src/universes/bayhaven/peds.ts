@@ -73,8 +73,13 @@ export const PEDS: PedArchetype[] = [
   // The zoo's: keepers in khaki work shirts and a bush hat; a vet in green scrubs.
   { ...base, id: 'zookeeper', name: 'Zookeeper', behaviour: 'civilian', faction: 'civ', cash: [10, 80], courage: 0.5, hp: 105,
     look: { skin: SKIN, top: ['#8a7a4e', '#7a6e48', '#6e6a3e'], bottom: ['#4e4a36', '#5a5440'], hat: ['#8a7a4e'], hatChance: 0.7 } },
-  { ...base, id: 'vet', name: 'Vet', behaviour: 'civilian', faction: 'civ', cash: [40, 200], courage: 0.35,
+  { ...base, id: 'vet', name: 'Vet', behaviour: 'civilian', faction: 'civ', cash: [40, 200], courage: 0.35, atPost: 'Seeing a patient',
     look: { skin: SKIN, top: ['#3e7a5e', '#4a8a6a'], bottom: ['#3e7a5e', '#4a8a6a'] } },
+  // A vet's office: the nurse in navy scrubs, the receptionist in the practice's teal polo.
+  { ...base, id: 'vet_nurse', name: 'Vet nurse', behaviour: 'civilian', faction: 'civ', cash: [20, 120], courage: 0.35, atPost: 'Holding a patient',
+    look: { skin: SKIN, top: ['#2c3e66', '#34497a'], bottom: ['#2c3e66', '#34497a'] } },
+  { ...base, id: 'vet_reception', name: 'Vet receptionist', behaviour: 'civilian', faction: 'civ', cash: [20, 120], courage: 0.3, atPost: 'On the front desk',
+    look: { skin: SKIN, top: ['#2f9e8a', '#3aae98'], bottom: ['#16171a', '#3a3a40'] } },
   { ...base, id: 'croupier', name: 'Croupier', behaviour: 'civilian', faction: 'civ', cash: [30, 150], atPost: 'Running a table',
     look: { skin: SKIN, top: ['#f2f2ee', '#5a1e14'], bottom: ['#16171a'] } },
   // An arcade's attendant: the staff shirt in the sign's colours, a change apron's worth of quarters.

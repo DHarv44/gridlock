@@ -5,10 +5,15 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 275, date: '2026-12-04', title: 'Changing shifts behind a narrow counter', items: [
+  { id: 276, date: '2026-12-04', title: 'Changing shifts behind a narrow counter', items: [
     'Where the aisle behind a counter is only one person wide (a diner\'s long counter), the next shift\'s clerk now waits out in the shop and comes round once the one going off has come out. They used to meet head-on behind the counter and both stand there for good, leaving it unserved.',
     'People find their way through tight gaps, like the end of a counter against a wall, instead of stopping short of them.',
     'Inspecting someone with two jobs shows the one they\'re at now, and the other on its own line, each with its own place and hours.',
+  ] },
+  { id: 275, date: '2026-12-04', title: 'Vet\'s offices', items: [
+    'Three vet\'s offices have opened round town, each with a waiting room, a front desk and a consulting room.',
+    'A vet and a vet nurse work the consulting room and a receptionist the front desk. They\'re all people from the town, on their shifts, and the zoo\'s vet is one of them too.',
+    'You can buy one like any business. Its takings come in by the hour, and you pay its staff at the night pickup.',
   ] },
   { id: 274, date: '2026-12-04', title: 'Herring Quay: the boats (in progress)', items: [
     'Trawlers and lobster boats now lie at Herring Quay\'s piers: the trawlers with their wheelhouse, net drum and yellow stern gantry, the lobster boats with pots stacked on the back deck.',
