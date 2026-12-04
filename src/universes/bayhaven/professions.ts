@@ -88,6 +88,15 @@ export const PROFESSIONS: ProfessionSpec[] = [
   { id: 'zookeeper', title: 'Zookeeper', arch: 'zookeeper', means: 1, shifts: [7, 9] },
   { id: 'zoo_guard', title: 'Zoo security', arch: 'guard', means: 1, shifts: CLOCK },
   { id: 'ticket_seller', title: 'Ticket seller', arch: 'ticket_seller', means: 1, shifts: [9] },
+  // The ranches (ranches.ts `staff`, and a vet): hands work the horses dawn to late afternoon;
+  // stable hands muck out and feed, an early and a late shift. Nobody's about at night.
+  { id: 'ranch_hand', title: 'Ranch hand', arch: 'ranch_hand', means: 1, shifts: [6], hours: 10, cars: [{ id: 'pickup', weight: 1 }] },
+  { id: 'stable_hand', title: 'Stable hand', arch: 'stable_hand', means: 0, shifts: [5, 13] },
+  // The glue works (glueWorks.ts `staff`): the clerk in the weighbridge hut who buys what's brought
+  // in, the rendering hands in rubber aprons, the foreman. Two shifts; nobody's there at night.
+  { id: 'gate_clerk', title: 'Weighbridge clerk', arch: 'works_clerk', means: 1, shifts: [8, 16] },
+  { id: 'renderer', title: 'Rendering hand', arch: 'renderer', means: 0, shifts: [6, 14] },
+  { id: 'works_foreman', title: 'Works foreman', arch: 'worker', means: 2, shifts: [7], hours: 10, cars: [{ id: 'pickup', weight: 1 }] },
   // No job.
   { id: 'retired', title: 'Retired', arch: 'elder', means: 1, life: 'retired' },
   { id: 'unemployed', title: 'Out of work', arch: 'civilian', means: 0, life: 'unemployed' },

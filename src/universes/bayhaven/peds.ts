@@ -181,6 +181,15 @@ export const PEDS: PedArchetype[] = [
   // Ranch hands (places.ts `ranch`): work shirts, jeans, a straw or felt hat.
   { ...base, id: 'ranch_hand', name: 'Ranch hand', behaviour: 'civilian', faction: 'civ', courage: 0.5, hp: 120, cash: [20, 120],
     look: { skin: SKIN, top: ['#8a3a2a', '#5c7fa3', '#6b6450', '#a8a08a', '#3e5a7a'], bottom: ['#2c3e57', '#34465e'], hat: ['#c9b48a', '#6b5a45', '#3a3024'], hatChance: 0.9, build: 1.05 } },
+  // Stable hands (professions.ts): mucking out and feeding, in coveralls and a ball cap.
+  { ...base, id: 'stable_hand', name: 'Stable hand', behaviour: 'civilian', faction: 'civ', courage: 0.4, hp: 110, cash: [10, 60],
+    look: { skin: SKIN, top: ['#4f5a3c', '#5a4a3a', '#3a4a5a'], bottom: ['#4f5a3c', '#5a4a3a', '#3a4a5a'], hat: ['#2a2e35', '#6b2a22', '#3a5a3a'], hatChance: 0.6, build: 1 } },
+  // The glue works (glueWorks.ts): rendering hands in rubber aprons and boots; the weighbridge
+  // clerk in a grey works coat.
+  { ...base, id: 'renderer', name: 'Rendering hand', behaviour: 'civilian', faction: 'civ', courage: 0.5, hp: 120, cash: [10, 50],
+    look: { skin: SKIN, top: ['#d8d2c0', '#c9c2a8'], bottom: ['#2a2e2a', '#3a3a32'], hat: ['#d8d2c0', '#2a2e35'], hatChance: 0.5, build: 1.08 } },
+  { ...base, id: 'works_clerk', name: 'Weighbridge clerk', behaviour: 'civilian', faction: 'civ', courage: 0.3, hp: 100, cash: [20, 90],
+    look: { skin: SKIN, top: ['#7a7a72', '#6a6e66'], bottom: ['#3a3a3e'], hat: ['#3a3a3e'], hatChance: 0.3, build: 1 } },
   // The county jail (jailPlan.ts): its officers, and the prisoners always in its cells.
   { ...base, id: 'corrections', name: 'Corrections Officer', behaviour: 'guard', faction: 'police', courage: 0.9, accuracy: 0.35, hp: 110, armor: 30, cash: [20, 80], atPost: 'On duty',
     loadout: [{ weapon: 'pistol', chance: 1, ammo: 30 }],

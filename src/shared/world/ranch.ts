@@ -128,5 +128,11 @@ export function layoutRanch(lot: Lot, spec: ServiceSpec, place: number, obstacle
       if (shed) { prop('run_in_shed', (u0 + u1) / 2 + 2, r.v1 - 3, 0, -1); building((u0 + u1) / 2 + 2, r.v1 - 3, [8, 4.5], 3.5); }
     }
   }
+  // Where the staff work: a hand at the first round pen's gate and one at the arena's, the stable
+  // hand by the barn door, then the hay and the first paddock's gate.
+  const spot = (u: number, v: number, du: number, dv: number) => ({ ...f.pt(u, v), angle: f.ang(du, dv) });
+  const [ru, rv] = ROUNDS[0];
+  g.work = [spot(ru - ROUND_R - 1.6, rv, 1, 0), spot((a0 + a1) / 2 + 3, av1 + 1.5, 0, -1), spot(bu + 4, bv - BARN[1] / 2 - 1.5, 0, -1),
+    spot(bu - bw - 1.2, bv + 3, -1, 0), spot(YARD_U + LANE + 4, av1 + 2.5, 0, 1)];
   return { g, door, pad };
 }
