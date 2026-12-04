@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 303, date: '2026-12-04', title: 'A compass along the top', items: [
+    'In first and third person, a compass runs along the top of the screen: the letters and degrees scroll as you turn, with your heading under the middle. On foot it follows where you look; in a vehicle, where it\'s pointing.',
+    'Your waypoint, your job\'s objective, story mission starts and the other players sit on it where they lie, and nearby places show by their map icons. The one nearest the middle shows how far it is. Anything important behind you waits at the end on its side.',
+    'Settings has a Compass group: turn the compass off, or choose what shows on it (waypoint, missions, players and each kind of place). It\'s remembered on this device.',
+    'Hosts can hide the players from everyone\'s compass in the game\'s settings, for hide-and-seek.',
+  ] },
   { id: 302, date: '2026-12-04', title: 'Sellestimate, and homes on the market from day one', items: [
     'Every place in Sellow now has a Sellestimate: what it\'s worth today, listed or not, with a chart of the last 30 days. Each district\'s market drifts day to day, and crime there drags its prices down for a while.',
     'Homes are listed at their Sellestimate, and selling yours back pays on it. Looking over a building shows its Sellestimate too.',
