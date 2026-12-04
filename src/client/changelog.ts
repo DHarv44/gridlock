@@ -5,6 +5,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 267, date: '2026-12-04', title: 'Herring Quay: the premises (in progress)', items: [
+    'The fish market, the cannery, the cold store and the boatyard have their names painted big across their roofs, so you can find them from above, and on boards over their doors.',
+    'The crab shack, the chowder hut and the harbourmaster\'s office have awnings with their names on.',
+    'The fish market has a steel canopy along its front. The cannery has a tall flue, and the cold store has refrigeration plant down its side.',
+    'Nets hang drying outside the net lofts. The shacks and the Rusty Hook have picnic tables out front, and a flag flies over the harbourmaster\'s.',
+    'Two fishing boats are hauled out on stands in the boatyard, with the winch at the top of the slipway.',
+  ] },
   { id: 266, date: '2026-12-04', title: 'Neon FM', items: [
     'The club station on 106.1 has a new name: Neon FM. Same songs.',
     'The game\'s music now has its own licence, CC BY-NC 4.0: free to share and remix with credit, not for commercial use. The code stays MIT.',
