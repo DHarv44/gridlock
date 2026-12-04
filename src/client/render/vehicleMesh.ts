@@ -8,7 +8,7 @@ import { hitchOffset } from '../../shared/sim/physics';
 import { densify, shapeGeometry, widthAt } from './bodyShape';
 import { type Model, type ModelPart, vehicleModel } from './models';
 import { type Dents, makeDents, setDents } from './vehicleDamage';
-import { addCabinPart, type Cabin, type CabinTag, isCabinTag } from './cabinView';
+import { addCabinPart, bySide, type Cabin, type CabinTag, isCabinTag } from './cabinView';
 
 const NAMED: Record<string, string> = {
   glass: '#1b2632', dark: '#202326', chrome: '#c9ccd0', trim: '#2a2c30', headlight: '#fff6d8', taillight: '#c4161c',
@@ -122,19 +122,27 @@ function fromModel(m: Model, body: string, wrecked: boolean): Built {
     if (p.role === 'siren_red' || p.role === 'siren_blue') {
       if (wrecked) statics.push(g);
       else animated.push({ tag: 'siren', geo: g, offset: new THREE.Vector3(), glb: true, blue: p.role === 'siren_blue' });
+    } else if (p.role === 'door_mirror' && !wrecked) {
+      // Chrome from outside; from the seat, a copy just behind its face shows the road behind
+      // (render/mirrorView.ts), one per door.
+      shiny.push(g);
+      for (const side of bySide(p.geometry)) animated.push({ tag: 'mirror', geo: side.translate(-0.002, 0, 0), offset: new THREE.Vector3(), glb: true });
     } else if (p.role === 'shiny' && p.material === 'glass' && !wrecked) glass.push(g);
     else if (p.role === 'shiny' && !wrecked) shiny.push(g);
     else if ((p.role === 'head' || p.role === 'tail') && !wrecked) lights.push(g);
     else statics.push(g);
   }
   for (const a of m.anim) {
-    // The cabin (art/cabin.py): its dash face apart, to take the live dials (render/cabinView.ts).
-    const screen = a.tag === 'interior' ? a.parts.filter((p) => p.role === 'dash_screen') : [];
-    const rest = screen.length ? a.parts.filter((p) => p.role !== 'dash_screen') : a.parts;
+    // The cabin (art/cabin.py): its dash face apart, to take the live dials, and the rear-view
+    // mirror's glass, to take the road behind (render/cabinView.ts). Wrecked, both go dark with the rest.
+    const own = (role: string) => (a.tag === 'interior' && !wrecked ? a.parts.filter((p) => p.role === role) : []);
+    const screen = own('dash_screen'), glassBack = own('mirror_glass');
+    const rest = a.parts.filter((p) => !screen.includes(p) && !glassBack.includes(p));
     // (A bike's clocks are only the face: nothing else to merge.)
     const geo = rest.length ? mergeGeometries(rest.map((p) => tinted(p, body, wrecked))) : null;
     if (geo) animated.push({ tag: a.tag as Part['tag'], geo, offset: a.pivot.clone(), glb: true, ...(a.tag === 'steer' && m.steerAxis ? { axis: m.steerAxis } : {}) });
-    if (screen.length && !wrecked) animated.push({ tag: 'dash', geo: mergeGeometries(screen.map((p) => p.geometry.clone()))!, offset: a.pivot.clone(), glb: true });
+    if (screen.length) animated.push({ tag: 'dash', geo: mergeGeometries(screen.map((p) => p.geometry.clone()))!, offset: a.pivot.clone(), glb: true });
+    if (glassBack.length) animated.push({ tag: 'mirror', geo: mergeGeometries(glassBack.map((p) => p.geometry.clone()))!, offset: a.pivot.clone(), glb: true });
   }
   return {
     body: mergeGeometries(statics)!,

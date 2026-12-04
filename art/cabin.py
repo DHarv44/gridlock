@@ -198,12 +198,20 @@ def _wheelhouses(f):
 
 
 def _mirror(f):
-    """The rear-view mirror, hanging from the roof at the top of the windscreen."""
+    """The rear-view mirror, on a short stem from the windscreen a hand's width under the roof (so it
+    sits well out in front of you, where a glance up and across finds it)."""
     col = f.car.col
-    mx, mz = f.atop * f.car.L - 0.1, f.roof_a - 0.1
-    return [kit.box("mirror", mx - 0.025, mx + 0.02, -0.13, 0.13, mz - 0.035, mz + 0.035, col, M.get("trim"), bev=0.008),
-            kit.box("mirror_glass", mx - 0.027, mx - 0.024, -0.12, 0.12, mz - 0.027, mz + 0.027, col, M.get("chrome")),
-            kit.tube("mirror_stem", [(mx, 0, mz + 0.03), (mx + 0.03, 0, mz + 0.1)], 0.008, col, M.get("trim"))]
+    span = max(0.05, (f.cowl - f.atop) * f.car.L)
+
+    def on_glass(z):  # where the windscreen is at height z
+        return f.cowl * f.car.L - span * (z - f.top) / max(0.05, f.roof_a - f.top)
+
+    # Its foot a little to the driver's side of the middle (+y), so a glance up and across finds it.
+    mz, my = f.roof_a - 0.17, 0.08
+    mx = on_glass(mz) - 0.05
+    return [kit.box("mirror", mx - 0.025, mx + 0.02, my - 0.13, my + 0.13, mz - 0.035, mz + 0.035, col, M.get("trim"), bev=0.008),
+            kit.box("mirror_glass", mx - 0.027, mx - 0.024, my - 0.12, my + 0.12, mz - 0.027, mz + 0.027, col, M.get("mirror_glass")),
+            kit.tube("mirror_stem", [(mx + 0.01, my, mz + 0.02), (on_glass(mz + 0.06) - 0.01, my, mz + 0.06)], 0.008, col, M.get("trim"))]
 
 
 # Spokes in the wheel's plane (y across, z up), by count: three is left, right and down; two droop

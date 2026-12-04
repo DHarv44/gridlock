@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 175, date: '2026-12-04', title: 'Mirrors that work', items: [
+    'The rear-view mirror shows the road behind you, live, out of the back window, reversed like a real one. It sits on the windscreen where a glance up and across finds it.',
+    'On High graphics the door mirrors work too: your own flank down the inside edge and the lane behind.',
+  ] },
   { id: 174, date: '2026-12-04', title: 'Riding along', items: [
     'Riding as a passenger in first person, you look out from your own seat: beside the driver, in the back, or down a bus\'s rows, not from the driver\'s head.',
     'Passengers see the car\'s cabin round them too, dash, clocks and wheel across the way, instead of the inside of the bodywork.',

@@ -35,6 +35,10 @@ PALETTE = {
     "mdt_screen":  ((0.12, 0.24, 0.40), 0.10, 0.20, "fixed"),
     # The instrument cluster's face: the game draws the live dials on it (render/dashFace.ts).
     "dash_screen": ((0.02, 0.03, 0.04), 0.00, 0.40, "dash_screen"),
+    # The rear-view mirror's glass: the game shows the road behind you on it (render/mirrorView.ts).
+    "mirror_glass": ((0.55, 0.58, 0.60), 0.90, 0.10, "mirror_glass"),
+    # A door mirror's glass: chrome from outside; from the seat, the road behind (render/mirrorView.ts).
+    "door_mirror": ((0.85, 0.87, 0.90), 1.00, 0.08, "door_mirror"),
     "plate":      ((0.88, 0.86, 0.74), 0.10, 0.50, "fixed"),
     "amber":      ((0.95, 0.52, 0.08), 0.10, 0.30, "fixed"),
     "white":      ((0.90, 0.90, 0.88), 0.20, 0.40, "fixed"),

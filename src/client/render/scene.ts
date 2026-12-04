@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import type { Sky } from '../../shared/world/weather';
 import { xray } from './xray';
+import { mirrors } from './mirrorView';
 import { atEyeLevel, watchEyeLevel } from './eyeLevel';
 import { SkyDome } from './skyDome';
 import { SHADOW_ONLY } from './shadowLayer';
@@ -220,6 +221,7 @@ export class Stage {
   }
 
   render(): void {
+    mirrors.draw(this.renderer, this.scene, this.quality === 'high');
     this.renderer.render(this.scene, this.camera);
     xray.draw(this.renderer, this.camera);
   }

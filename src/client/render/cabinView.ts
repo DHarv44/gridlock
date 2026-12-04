@@ -6,14 +6,17 @@ import * as THREE from 'three';
 import type { VehicleSpec } from '../../shared/packs';
 import type { VehicleView } from './vehicleMesh';
 import { DashFace } from './dashFace';
+import { mirrors, type MirrorKind } from './mirrorView';
 
-export type CabinTag = 'interior' | 'steer' | 'dash';
-export const isCabinTag = (t: unknown): t is CabinTag => t === 'interior' || t === 'steer' || t === 'dash';
+export type CabinTag = 'interior' | 'steer' | 'dash' | 'mirror';
+export const isCabinTag = (t: unknown): t is CabinTag => t === 'interior' || t === 'steer' || t === 'dash' || t === 'mirror';
 
 export interface Cabin {
   parts: THREE.Mesh[];
   steer?: THREE.Mesh;
   axis?: THREE.Vector3;
+  /** Its mirrors' glass (the rear-view, the doors'), to show the road behind on. */
+  mirrors: Partial<Record<MirrorKind, THREE.Mesh>>;
   shown: boolean;
   /** The wheel's turn (rad, + clockwise as you see it) and the heading it was worked out from. */
   wheel: number;
@@ -25,11 +28,16 @@ const face = new DashFace();
 
 /** A cabin part from the model, hidden until you're in the seat. */
 export function addCabinPart(view: VehicleView, tag: CabinTag, geo: THREE.BufferGeometry, offset: THREE.Vector3, mat: THREE.Material, axis?: THREE.Vector3): void {
-  const c = (view.cabin ??= { parts: [], shown: false, wheel: 0 });
+  const c = (view.cabin ??= { parts: [], mirrors: {}, shown: false, wheel: 0 });
   if (tag === 'dash' && !geo.getAttribute('uv')) faceUv(geo);
-  const m = new THREE.Mesh(geo, tag === 'dash' ? face.material : mat);
+  // A mirror's picture is the view behind, turned round: its left edge shows the car's left. Which
+  // mirror it is goes by where it is: in the middle the rear-view, else the door it's on.
+  const kind = tag === 'mirror' ? mirrorKind(geo) : null;
+  if (kind) faceUv(geo, true);
+  const m = new THREE.Mesh(geo, tag === 'dash' ? face.material : kind ? mirrors.material(kind) : mat);
   m.visible = false;
   if (tag === 'steer') { m.position.copy(offset); c.steer = m; c.axis = axis ?? new THREE.Vector3(1, 0, 0); }
+  if (kind) c.mirrors[kind] = m;
   c.parts.push(m);
   view.root.add(m);
 }
@@ -55,14 +63,41 @@ export function showCabin(v: VehicleView, spec: VehicleSpec, inside: boolean, dt
   c.heading = heading;
   if (c.steer && c.axis) c.steer.quaternion.setFromAxisAngle(c.axis, c.wheel);
   face.draw({ speed, spec, flags, radio }, dt);
+  mirrors.want(v.root, c.mirrors);
 }
 
-/** The cluster face's texture coordinates: straight on from the seat (looking along +x), its left
- *  edge to the driver's left (-z). */
-function faceUv(g: THREE.BufferGeometry): void {
+/** A model part's triangles parted left and right of the middle (model z): the two door mirrors'
+ *  glass comes as one piece. */
+export function bySide(g: THREE.BufferGeometry): THREE.BufferGeometry[] {
+  const flat = g.index ? g.toNonIndexed() : g.clone(), p = flat.getAttribute('position');
+  const halves: number[][] = [[], []];
+  for (let t = 0; t < p.count; t += 3) {
+    const z = p.getZ(t) + p.getZ(t + 1) + p.getZ(t + 2);
+    for (let k = 0; k < 3; k++) halves[z < 0 ? 0 : 1].push(p.getX(t + k), p.getY(t + k), p.getZ(t + k));
+  }
+  return halves.filter((h) => h.length).map((h) => {
+    const out = new THREE.BufferGeometry();
+    out.setAttribute('position', new THREE.Float32BufferAttribute(h, 3));
+    return out;
+  });
+}
+
+/** The rear-view's in the middle (model z, + to the driver's right); a door mirror's out at a side. */
+function mirrorKind(g: THREE.BufferGeometry): MirrorKind {
+  g.computeBoundingBox();
+  const z = (g.boundingBox!.min.z + g.boundingBox!.max.z) / 2;
+  return Math.abs(z) < 0.4 ? 'rear' : z < 0 ? 'left' : 'right';
+}
+
+/** A face's texture coordinates: straight on from the seat (looking along +x), its left edge to the
+ *  driver's left (-z); `flip`ped, the right edge there instead. */
+function faceUv(g: THREE.BufferGeometry, flip = false): void {
   g.computeBoundingBox();
   const b = g.boundingBox!, p = g.getAttribute('position'), uv = new Float32Array(p.count * 2);
   const w = b.max.z - b.min.z || 1, h = b.max.y - b.min.y || 1;
-  for (let i = 0; i < p.count; i++) uv.set([(p.getZ(i) - b.min.z) / w, (p.getY(i) - b.min.y) / h], i * 2);
+  for (let i = 0; i < p.count; i++) {
+    const u = (p.getZ(i) - b.min.z) / w;
+    uv.set([flip ? 1 - u : u, (p.getY(i) - b.min.y) / h], i * 2);
+  }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
 }

@@ -88,7 +88,7 @@ def mirror_box(name, x, y, z, col, side=1, size=(0.1, 0.07, 0.11)):
     """A door mirror on a short arm."""
     sx, sy, sz = size
     head = kit.box(name, x - sx / 2, x + sx / 2, y + side * 0.03 - sy / 2, y + side * 0.03 + sy / 2 + side * 0.06, z, z + sz, col, M.get("paint"), bev=0.02, seg=1)
-    glass = kit.box(name + "_g", x - sx / 2 - 0.004, x - sx / 2 + 0.002, y + side * 0.04 - sy / 2 + 0.01, y + side * 0.04 + sy / 2 + side * 0.04, z + 0.015, z + sz - 0.015, col, M.get("chrome"))
+    glass = kit.box(name + "_g", x - sx / 2 - 0.004, x - sx / 2 + 0.002, y + side * 0.04 - sy / 2 + 0.01, y + side * 0.04 + sy / 2 + side * 0.04, z + 0.015, z + sz - 0.015, col, M.get("door_mirror"))
     return [head, glass]
 
 
