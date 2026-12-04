@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { WORLD } from '../../shared/world/worldSpec';
 import { FLOOR_H } from '../../shared/world/levels';
 import { STREET_FLOOR } from './buildingStreetFloor';
+import { FINISH_FNS, WINDOW_TRIM } from './buildingFinish';
+import { FACADE_COURSES, FACADE_GLASS, FACADE_TOP } from './facadeExtras';
 
 export interface BuildingUniforms { uNight: { value: number } }
 
@@ -20,9 +22,9 @@ export function buildingMaterial(): { mat: THREE.MeshLambertMaterial; uniforms: 
       .replace('#include <common>', `#include <common>
         attribute vec3 aWall; attribute vec3 aRoof; attribute vec4 aWin; attribute vec4 aWallBases; attribute float aDoor;
         varying vec3 vWall; varying vec3 vRoof; flat varying vec3 vWin; varying vec3 vGW; varying vec3 vGN;
-        varying float vAcross; flat varying vec4 vFace; flat varying float vDoor;`)
+        varying float vAcross; flat varying vec4 vFace; flat varying float vDoor; flat varying float vSeed;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vWall = aWall; vRoof = aRoof; vDoor = aDoor;
+        vWall = aWall; vRoof = aRoof; vDoor = aDoor; vSeed = aWin.y;
         bool side = abs(normal.x) > 0.5;
         int face = side ? (normal.x > 0.0 ? 1 : 3) : (normal.z > 0.0 ? 2 : 0);
         vWin = vec3(aWin.x, aWin.y + float(face) * 13.0, aWin.z);
@@ -36,17 +38,21 @@ export function buildingMaterial(): { mat: THREE.MeshLambertMaterial; uniforms: 
       .replace('#include <common>', `#include <common>
         uniform float uNight;
         varying vec3 vWall; varying vec3 vRoof; flat varying vec3 vWin; varying vec3 vGW; varying vec3 vGN;
-        varying float vAcross; flat varying vec4 vFace; flat varying float vDoor;
+        varying float vAcross; flat varying vec4 vFace; flat varying float vDoor; flat varying float vSeed;
         float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float vnoise(vec2 p) {
           vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
           return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y);
         }
+        ${FINISH_FNS}
         vec3 gWindowGlow = vec3(0.0);`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         {
           float kind = vWin.z;
           bool roof = vGN.y > 0.5;
+          // How fine a wall's texture can be here before it shimmers (derivatives outside any branch).
+          float aaU = 1.0 - smoothstep(0.012, 0.035, fwidth(abs(vGN.x) > 0.5 ? vGW.z : vGW.x));
+          float aaV = 1.0 - smoothstep(0.012, 0.035, fwidth(vGW.y));
           vec3 col;
           if (roof) {
             col = vRoof * 1.7;
@@ -107,19 +113,26 @@ export function buildingMaterial(): { mat: THREE.MeshLambertMaterial; uniforms: 
             float lit = step(0.5, h21(cell + vWin.y * 7.0)) * inWin * wins * (1.0 - muntin);
             vec3 warm = mix(vec3(1.0, 0.66, 0.3), vec3(1.0, 0.74, 0.4), h21(cell * 1.3));
           #else
-            // Brick/panel texture and floor bands.
-            col *= 0.93 + 0.07 * vnoise(vec2(u * 1.7, v * 3.3));
-            col *= 1.0 - 0.1 * step(f.y, 0.06) * step(3.0, v);
+            // What the wall is made of (buildingFinish.ts), and floor bands.
+            float fin = finishOf(vWall, vSeed, kind);
+            col = wallFinish(col, fin, u, v, vAcross, vSeed, vFace.y, aaU, aaV);
+            vec3 wallTex = col;
+            col *= 1.0 - 0.1 * step(f.y, 0.06) * step(3.0, v) * step(fin, 2.5);
+            // String courses, then frames, glass, blinds and curtains (facadeExtras.ts).
+            ${FACADE_COURSES}
             float inWin = step(0.04, f.x) * step(f.x, 0.96) * step(0.28, f.y) * step(f.y, 0.84);
             float frame = step(0.0, f.x) * step(f.x, 1.0) * step(0.24, f.y) * step(f.y, 0.88) * (1.0 - inWin);
             float wins = fits * ((cell.y >= 1.0 || kind > 1.5) ? 1.0 : 0.0);
             // Storefront glass on the ground floor of dense buildings.
             float store = fits * vFace.w * step(0.6, density) * step(v, 2.7) * step(0.6, v) * step(0.12, fract(bay)) * step(fract(bay), 0.88);
             vec3 glass = mix(vec3(0.07, 0.09, 0.12), vec3(0.32, 0.42, 0.52), 0.25 + 0.3 * density + 0.15 * h21(cell + 3.1));
-            col = mix(col, col * 1.18, frame * wins);
-            col = mix(col, glass, max(inWin * wins, store) * 0.9);
-            float lit = step(0.55, h21(cell + vWin.y * 7.0)) * inWin * wins + store * 0.8;
+            ${FACADE_GLASS}
+            col = mix(col, frameC, frame * wins);
+            col = mix(col, mix(glass, shopGlass, store), max(inWin * wins, store) * 0.9);
+            float lit = step(0.55, h21(cell + vWin.y * 7.0)) * inWin * wins * dim + store * 0.8;
             vec3 warm = mix(vec3(1.0, 0.78, 0.45), vec3(0.75, 0.85, 1.0), step(0.8, h21(cell * 1.3)));
+            ${WINDOW_TRIM}
+            ${FACADE_TOP}
             ${STREET_FLOOR}
           #endif
             gWindowGlow = warm * lit * uNight * 0.85;

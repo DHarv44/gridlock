@@ -60,6 +60,7 @@ export function decorate(b: Building, lot: Lot | undefined, masses: Mass[], rng:
   }
   // Parapets and everything on the roofs (render/rooftops.ts), the roof door's housing among them.
   rooftops(b, masses, rng, out, housings, exit);
+  downpipes(b, masses, out);
   if (lot && lot.front >= 0 && !b.sign && b.kind === 'block' && b.h < 26 && rng.chance(0.5) && !shopSign(lot)) {
     awning(b, lot, rng, out);
     return { housings, awning: lot.front };
@@ -76,6 +77,28 @@ function house(b: Building, m: Mass, rng: Rng, out: DetailBatches): void {
     const x = along ? r.x0 + W(r) * t : cx(r) + D(r) * 0.0 + rng.range(-1, 1);
     const z = along ? cy(r) + rng.range(-1, 1) : r.y0 + D(r) * t;
     out.box.add(x, m.h, z, 0.9, 3.3, 0.9, '#7a4a3a');
+  }
+}
+
+/** Rainwater downpipes: a pair on the walls near opposite corners of each low and mid-rise mass that
+ *  stands on the ground, from a hopper head under the parapet's coping down to a shoe at the kerb.
+ *  Towers drain inside. Their own seed, so the rest of the decoration isn't reshuffled. */
+function downpipes(b: Building, masses: Mass[], out: DetailBatches): void {
+  const rng = new Rng(Math.round(b.rect.x0 * 31 + b.rect.y0 * 17) + 7);
+  const pipe = shade(b.wall, 0.45);
+  for (const m of masses) {
+    if (m.base > 0 || m.o || m.h > 40 || W(m.r) < 6 || D(m.r) < 6) continue;
+    const r = m.r, top = m.h + (m.kind === 1 ? 0.3 : 0.75), off = 0.07, inn = rng.range(0.35, 0.8);
+    const flip = rng.chance(0.5);
+    // Opposite corners: on the x-facing walls or the z-facing ones.
+    const spots: [number, number][] = flip
+      ? [[r.x0 - off, r.y0 + inn], [r.x1 + off, r.y1 - inn]]
+      : [[r.x0 + inn, r.y0 - off], [r.x1 - inn, r.y1 + off]];
+    for (const [x, z] of spots) {
+      out.cyl.add(x, 0.1, z, 0.11, top - 0.1, 0.11, pipe);
+      out.box.add(x, top - 0.3, z, 0.26, 0.3, 0.26, pipe);
+      out.box.add(x, 0, z, 0.16, 0.12, 0.16, pipe);
+    }
   }
 }
 

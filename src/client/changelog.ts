@@ -5,6 +5,30 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 201, date: '2026-12-04', title: 'Shop awnings', items: [
+    'Every named shop, bank, station and office in town has a canvas awning in its own colours, striped or plain, slanting out over the sidewalk above its door.',
+    'The name is printed big on top, so you can read it from above, and along the front and both ends, so you can read it walking or driving past.',
+    'The names light up after dark. The old flat boards and the signs sticking out from the walls are gone.',
+  ] },
+  { id: 200, date: '2026-12-04', title: 'More on the outside walls', items: [
+    'Brick and render buildings have a stone string course at each floor, and some have stone quoins up their corners.',
+    'Window frames are painted white or bronze (bare aluminium on concrete and steel), wide panes have a mullion, and the glass catches the sky.',
+    'Some windows have a blind half down or curtains drawn, by day as well as by night, and the odd flat has a box air-conditioner.',
+    'Parapets have a stone coping, with dentils under it on brick; houses have a painted fascia under the eaves.',
+  ] },
+  { id: 199, date: '2026-12-04', title: 'Shipping containers', items: [
+    'The container yards hold real shipping containers: ribbed steel walls and roofs, corner castings, forklift pockets, and cargo doors with their locking bars.',
+    'Stacks mix their colours, and each box is turned and weathered its own way.',
+  ] },
+  { id: 198, date: '2026-12-04', title: 'Wheels that turn', items: [
+    'Every car, truck, bike, wagon and trailer now rolls on turning wheels: as fast as it\'s going, backwards in reverse, still when it stops.',
+  ] },
+  { id: 197, date: '2026-12-04', title: 'Outside walls', items: [
+    'Buildings are made of something now: red brick in running bond, painted render, precast concrete panels, lap siding on houses, ribbed steel over a block base on warehouses.',
+    'Windows have stone sills and lintels (with a keystone on brick), a recess you can see into, and dirt streaked down from the sills. A cornice runs under the roofline.',
+    'Rainwater downpipes run down the corners of low and mid-rise buildings.',
+    'At night, lit windows show blinds, drawn curtains and the light falling off under the ceiling.',
+  ] },
   { id: 196, date: '2026-12-04', title: 'Crosshair only when you need it', items: [
     'The crosshair now only shows while you aim (right mouse, the left trigger or the right stick), and for a couple of seconds after you shoot, then fades away.',
   ] },

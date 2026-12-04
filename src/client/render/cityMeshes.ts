@@ -16,6 +16,7 @@ import { playerFade } from './playerFade';
 import { buildRocks } from './rocks';
 import { buildTrestles } from './trestles';
 import { modelTrees } from './treeModels';
+import { modelContainers } from './containerModels';
 import { groundUnder } from '../../shared/world/terrain';
 import { FixturesView } from './fixtures';
 import { StreetProps } from './streetProps';
@@ -131,10 +132,12 @@ export class CityMeshes {
     this.uniforms = this.buildMasses(scene, masses, rng);
     for (const batch of Object.values(out)) batch.build(scene);
 
-    // Containers, fences.
+    // Containers (the Blender model, containerModels.ts; boxes if it didn't load), fences.
     const obs = new Batch(UNIT.box(), lambert());
+    const boxes = modelContainers(scene, city.obstacles.filter((o) => o.kind === 'container'));
     for (const o of city.obstacles) {
       if (o.kind === 'pump' || o.kind === 'pole') continue; // gas stations draw their own (gasStations.ts)
+      if (o.kind === 'container' && boxes) continue;
       const r = o.rect;
       // Turned (a hand-made map); drawing only, so an angle is fine here.
       if (o.obb) obs.add(o.obb.cx, 0, o.obb.cy, o.obb.hl * 2, o.h, o.obb.hw * 2, o.color, Math.atan2(-o.obb.uy, o.obb.ux));

@@ -16,6 +16,7 @@ import { animatePed, FLINCH_TIME, HIP_H, makePed, muzzleOf, PED_S, type PedView,
 import { npcWorn, setPedGear } from './pedGear';
 import { animateWheelLift, lampMaterial, makeVehicle, showDamage, sirenMats, type VehicleView } from './vehicleMesh';
 import { showCargoDoors } from './cargoDoors';
+import { roll } from './wheelSpin';
 import { decodeDamage } from './vehicleDamage';
 import { NpcPicker } from './npcPicker';
 import { Skids } from './skids';
@@ -407,6 +408,8 @@ export class WorldView {
     const lifted = flags & VF.liftFront ? 1 : flags & VF.liftRear ? -1 : 0;
     v.root.rotation.z = pitch + (lifted ? lifted * Math.atan2(e.alt, Math.abs(towAxle(spec, lifted === 1 ? -1 : 1))) : 0);
     if (v.wheelLift) animateWheelLift(v.wheelLift, spec.length, e.data[13], e.data[14], dt);
+    // The wheels roll with it: its speed along its heading.
+    if (v.wheels) roll(v.wheels, (mine ? own!.vx : e.vx) * Math.cos(a) + (mine ? own!.vy : e.vy) * Math.sin(a), dt);
     if (mat.liesDown || spec.temper) {
       v.root.rotation.x = down ? Math.PI / 2 : 0;
       v.root.rotation.z = v.rearing + pitch;

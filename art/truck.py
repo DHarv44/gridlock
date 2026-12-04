@@ -15,6 +15,9 @@ def _shift(obs, dx):
         if o.get("pivot"):
             p = o["pivot"]
             o["pivot"] = (p[0] + dx, p[1], p[2])
+        if o.get("hub"):  # a wheel's hub (parts.spins) moves with it
+            h = o["hub"]
+            o["hub"] = (h[0] + dx, h[1], h[2])
     return obs
 
 

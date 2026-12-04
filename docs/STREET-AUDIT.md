@@ -55,8 +55,29 @@ below listen to it.
   cloud, and stars on clear nights. Clear air hazes from about 220 m. Fog and the top-down view are
   unchanged.
 
-Still open from the cheap list: C1 (pushing the eye out of vehicles), L2 (spawning out of sight). Both
-touch `game.ts` and `seatView.ts`.
+### Done since (changelog id)
+
+- **F1** Lamps light the street: pools of light under them, point lights near the camera (157).
+- **L2** Peds and traffic no longer spawn in plain view (179).
+- **B1/D1** Street floors: front doors (glazed shop doors, panelled house doors), stone plinths,
+  warehouse roller shutters and clerestories, in the building shader (181). The Blender door kit was
+  not needed: doors are shader work on the facade and read at eye level and from above.
+- **G1** Kerbs: a real kerb mesh with batter, mitred corners and dropped ramps at drives and
+  crossings (182). Corners stay square: the road layout has no radius to follow.
+- **C1** The eye is pushed out of walls, parked cars and containers in first person (183).
+- **B3** Front yards: driveways out to the road, hedges, pool coping standing proud (185).
+- **G3** Ground detail at eye level: grit, mottle and grass that fade out by 40 m (186).
+- **L3** First-person rain centred on the eye (188).
+- **F2** Street furniture from Blender: lamp, hydrant, bin, newsbox, mailbox (190).
+- **T1** Trees from Blender: maple, plane, columnar, pine (192).
+- **Walls** Outside walls: brick, render, precast, siding and ribbed steel by building, sills,
+  lintels, reveals, streaks, cornice, downpipes (197). Inside walls were the interiors session's (191).
+- The first cheap pass above was 156. The car interiors (`CAR-INTERIORS-PLAN.md`, phases 1-7): 160,
+  162, 164, 167, 171, 173-178.
+
+Still open: T2 containers and quay, B2 industrial kit, W1 sky glow and headlights on facades, W2
+reflections, peds (later). Shop name awnings (slanted, the name on the front and top) went to their own
+session.
 
 ---
 
@@ -254,10 +275,7 @@ any vehicle/prop AABB it's inside), and draw your own vehicle's interior shell (
 
 ## Suggested order
 
-1. Cheap fixes in one pass: L1, S1, F1 heads/halos, T1 shading and W4/L4 are done (see above).
-   Still to do: C1 (eye push-out) and F1 point lights.
-2. Spawning out of sight in first person (L2).
-3. Shader ground-floor band + doors cut into facades (B1, D1).
-4. Kerb mesh (G1).
-5. Blender packs: street furniture (F2), doors (D1), trees (T1), containers/quay (T2), industrial
-   kit (B2).
+1-4 are done (see "Done since" above). What's left, in order:
+5. Blender packs: containers/quay (T2), industrial kit (B2).
+6. W1 sky glow and headlights on facades, W2 reflections.
+7. Peds as models (later).

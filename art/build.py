@@ -32,8 +32,8 @@ import bpy  # noqa: E402
 
 import kit  # noqa: E402
 
-GRID = {"vehicles": 14.0, "weapons": 1.6, "furniture": 4.5, "street": 4.0, "trees": 5.0}
-COLS = {"vehicles": 6, "weapons": 5, "furniture": 5, "street": 5, "trees": 5}
+GRID = {"vehicles": 14.0, "weapons": 1.6, "furniture": 4.5, "street": 4.0, "trees": 5.0, "docks": 8.0}
+COLS = {"vehicles": 6, "weapons": 5, "furniture": 5, "street": 5, "trees": 5, "docks": 4}
 # The universe being built (--universe); Bayhaven, the default, keeps the top-level specs and output.
 UNIVERSE = "bayhaven"
 
@@ -104,9 +104,20 @@ def assemble(set_name, mid, objs, slot):
         # Copy them out now: the join deletes these objects, and their properties with them.
         pivot = tuple(obs[0].get("pivot", (0, 0, 0)))
         tag = obs[0]["anim"]
+        # Wheels (parts.spins): every wheel's hub, in the game's terms (x forward, y up, z to the
+        # right: Blender's x, z, -y), x y z after one another.
+        hubs = []
+        for o in obs:
+            h = o.get("hub")
+            if h:
+                p = [round(h[0], 3), round(h[2], 3), round(-h[1], 3)]
+                if all(abs(p[0] - q[0]) + abs(p[1] - q[1]) + abs(p[2] - q[2]) > 1e-3 for q in hubs):
+                    hubs.append(p)
         j = kit.join("%s.%s" % (mid, key), obs, col)
         kit.origin_to(j, pivot)
         j["anim"] = tag
+        if hubs:
+            j["hubs"] = [c for p in hubs for c in p]
         j.parent = root
         parts.append(j)
     cols = COLS[set_name]
@@ -114,8 +125,8 @@ def assemble(set_name, mid, objs, slot):
     # in a block of its own behind the vehicles.
     x0 = 0.0 if set_name in ("vehicles", "furniture") else -12.0 - cols * GRID[set_name]
     # Street furniture in a row of its own behind the furniture.
-    y0 = {"furniture": 20.0, "street": 40.0, "trees": 50.0}.get(set_name, 0.0)
-    if set_name in ("street", "trees"):
+    y0 = {"furniture": 20.0, "street": 40.0, "trees": 50.0, "docks": 62.0}.get(set_name, 0.0)
+    if set_name in ("street", "trees", "docks"):
         x0 = 0.0
     root.location = (x0 + (slot % cols) * GRID[set_name], y0 - (slot // cols) * GRID[set_name] * (0.55 if set_name == "vehicles" else 0.5), 0)
     return root, kit.tris(parts)
@@ -200,6 +211,11 @@ def build_trees(only):
     build_kit("trees", trees)(only)
 
 
+def build_docks(only):
+    import docks
+    build_kit("docks", docks)(only)
+
+
 def export(set_name):
     path = out_path(set_name)
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -254,7 +270,7 @@ def main(argv):
                         bpy.data.objects.remove(o, do_unlink=True)
                     bpy.data.collections.remove(c)
     for s in sets:
-        {"vehicles": build_vehicles, "weapons": build_weapons, "furniture": build_furniture, "street": build_street, "trees": build_trees}[s](only)
+        {"vehicles": build_vehicles, "weapons": build_weapons, "furniture": build_furniture, "street": build_street, "trees": build_trees, "docks": build_docks}[s](only)
         if "--export" in argv:
             export(s)
 
