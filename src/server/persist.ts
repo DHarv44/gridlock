@@ -37,6 +37,8 @@ export interface RoomSave {
   placed?: import('./game/items/placements').SavedThing[];
   /** The zoos' books (game/zoo/zooBook.ts). */
   zoos?: import('./game/zoo/zooBook').SavedZoo[];
+  /** Owned services' books (game/ownedServices.ts: a ranch). */
+  owned?: import('./game/ownedServices').SavedOwned[];
   /** Players' crews (game/systems/crews.ts): [member's key, crew id, name]. */
   crews?: [string, string, string][];
   /** The bars' jukeboxes (game/systems/jukeboxQueue.ts): what's on, what's waiting, what played lately. */

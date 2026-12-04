@@ -1,6 +1,6 @@
 // A position belongs to a workplace. Each daily shift has its own resident, including reserve crews.
-import { PEDS, SERVICES, SERVICE_CALLS, VEHICLES, WANTED, pedIndex, pedWith, vehicleIndex } from '../../shared/packs';
-import { SHIFT_LENGTH, SHOP_SHIFTS, workingShift } from '../../shared/shopHours';
+import { PEDS, PROFESSIONS, SERVICES, SERVICE_CALLS, VEHICLES, WANTED, pedIndex, pedWith, vehicleIndex } from '../../shared/packs';
+import { SHIFT_LENGTH, SHOP_SHIFTS } from '../../shared/shopHours';
 import { heavyImpound, impound } from '../../shared/world/impound';
 import { assignFamilyNames } from './familyNames';
 import { canWork, scheduledLot, shiftsClash, type Census, type Job, type Resident } from './census';
@@ -17,6 +17,12 @@ export interface ServicePost {
   staff: (Resident | undefined)[];
   /** Someone with a day job can take it as their second (not the emergency services, nor a seat). */
   second: boolean;
+  /** Its shifts' starts (game minutes; one resident each) and length: round the clock by default,
+   *  a trade's own (ServiceSpec.staff, its profession's shifts and hours). */
+  starts: readonly number[];
+  length: number;
+  /** The trade it's a post in (packs PROFESSIONS id): a hire with no other job takes it up. */
+  profession?: string;
 }
 export interface Unit {
   lot: number; kind: 'patrol' | 'medic' | 'fire' | 'reserve' | 'rounds'; model: string; posts: ServicePost[];
@@ -60,6 +66,13 @@ export class ServiceRoster {
       const title = spec.verb === 'military' ? 'Base guard' : 'Security guard';
       for (const guard of spec.guards ?? []) {
         for (let n = 0; n < guard.count; n++) this.add(place.lot, 'guard/' + guard.archetype + '/' + n, title, guard.archetype);
+      }
+      // Its trades' posts: dressed, titled and on shift as the profession says.
+      for (const s of spec.staff ?? []) {
+        const job = PROFESSIONS.find(p => p.id === s.profession);
+        if (!job) continue;
+        const shift = { starts: (job.shifts ?? [6, 14, 22]).map(h => h * 60), length: (job.hours ?? 8) * 60, profession: job.id };
+        for (let n = 0; n < s.count; n++) this.add(place.lot, staffDuty(job.id, n), job.title, job.arch, true, shift);
       }
     }
     // A room's people, called what they are: a security guard, a club's dancers and its bouncer.
@@ -110,10 +123,11 @@ export class ServiceRoster {
     this.assignBeats();
   }
 
-  private add(lot: number, key: string, title: string, arch: string, second = true) {
-    const post: ServicePost = { lot, key, title, arch, staff: [], second: second && !emergencyBehaviour(PEDS[pedIndex(arch)].behaviour) };
+  private add(lot: number, key: string, title: string, arch: string, second = true,
+    shift: { starts: readonly number[]; length: number; profession?: string } = { starts: SHOP_SHIFTS.continuous, length: SHIFT_LENGTH }) {
+    const post: ServicePost = { lot, key, title, arch, staff: [], second: second && !emergencyBehaviour(PEDS[pedIndex(arch)].behaviour), ...shift };
     const gender = PEDS[pedIndex(arch)].gender;
-    for (const start of SHOP_SHIFTS.continuous) {
+    for (const start of post.starts) {
       let r = this.employees.get([lot, key, start].join('/'));
       // A post only one sex works, held by someone else (hired before it was): they're let go.
       if (r && gender && r.identity?.gender !== gender) { letGo(r, lot, key); r = undefined; }
@@ -147,7 +161,7 @@ export class ServiceRoster {
       const d = Math.hypot(rect.x0 + rect.x1 - site.x0 - site.x1, rect.y0 + rect.y1 - site.y0 - site.y1) / 2;
       if (d >= distance) continue;
       if (r.job && (!second || r.side || r.job.role ||
-        shiftsClash(r.job, { lot: post.lot, start, duration: SHIFT_LENGTH, travelMinutes: travel(d) }))) continue;
+        shiftsClash(r.job, { lot: post.lot, start, duration: post.length, travelMinutes: travel(d) }))) continue;
       distance = d; nearest = i;
     }
     let r: Resident;
@@ -166,8 +180,14 @@ export class ServiceRoster {
       const rect = this.w.city.lots[household.lot].rect;
       distance = Math.hypot(rect.x0 + rect.x1 - site.x0 - site.x1, rect.y0 + rect.y1 - site.y0 - site.y1) / 2;
     }
-    const job: Job = { lot: post.lot, start, duration: SHIFT_LENGTH, role: 'service', post: post.key, title: post.title, travelMinutes: travel(distance) };
-    if (r.job) r.side = job; else r.job = job;
+    const job: Job = { lot: post.lot, start, duration: post.length, role: 'service', post: post.key, title: post.title, travelMinutes: travel(distance) };
+    if (r.job) r.side = job;
+    else {
+      r.job = job;
+      // Their trade now (a ranch hand), and its clothes.
+      const trade = post.profession && PROFESSIONS.find(p => p.id === post.profession);
+      if (trade) { r.profession = trade.id; r.archetype = trade.arch; }
+    }
     r.occupiedLot = scheduledLot(this.census, r, this.w.gameMinutes);
     this.pool?.indexHire(r, post.lot);
     return r;
@@ -213,9 +233,11 @@ export class ServiceRoster {
     });
   }
 
+  /** Who's on shift at the post now: nobody between a trade's shifts. */
   current(post: ServicePost) {
-    const index = SHOP_SHIFTS.continuous.findIndex(start => workingShift(start, this.w.gameMinutes));
-    return post.staff[index];
+    const m = this.w.gameMinutes;
+    const index = post.starts.findIndex(start => (m - start + 1440) % 1440 < post.length);
+    return index < 0 ? undefined : post.staff[index];
   }
 
   review() {
@@ -231,7 +253,7 @@ export class ServiceRoster {
       }
       const live = r && this.pool.live(r);
       if (live?.dead && live.deadT < 120) return;
-      const next = this.hire(post, SHOP_SHIFTS.continuous[i]);
+      const next = this.hire(post, post.starts[i]);
       if (next) {
         if (r) letGo(r, post.lot, post.key);
         post.staff[i] = next;
@@ -297,6 +319,9 @@ export class ServiceRoster {
     setTask(walker, 'wander');
   }
 }
+
+/** A trade's post at a service (ServiceSpec.staff): its duty key, `n` of that trade there. */
+export const staffDuty = (profession: string, n: number): string => 'staff/' + profession + '/' + n;
 
 /** Which of a resident's jobs is this post (their first or their second), if either. */
 function postJob(r: Resident, lot: number, key: string): Job | undefined {

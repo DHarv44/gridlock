@@ -28,12 +28,14 @@ try {
     [p.lot, p.key, ...p.staff.map(r => [r!.id, r!.household, r!.identity!.name, r!.job!.start])]);
   const ids = new Set<number>();
   for (const post of staff.posts.values()) {
-    assert.deepEqual(post.staff.map(r => r!.job!.start), SHOP_SHIFTS.continuous);
+    // A trade's post (ServiceSpec.staff: a ranch hand) keeps its profession's shifts.
+    assert.deepEqual(post.staff.map(r => r!.job!.start), [...post.starts]);
     for (const r of post.staff) {
-      assert(r?.identity && r.job?.duration === 480 && r.job.lot === post.lot && r.job.post === post.key);
+      assert(r?.identity && r.job?.duration === post.length && r.job.lot === post.lot && r.job.post === post.key);
       assert(!ids.has(r.id) && room.census.households[r.household - 1].surname);
       ids.add(r.id);
     }
+    if (post.starts !== SHOP_SHIFTS.continuous) continue;
     for (const [minute, slot] of [[359, 2], [360, 0], [839, 0], [840, 1], [1319, 1], [1320, 2], [0, 2]]) {
       w.gameMinutes = minute; assert.equal(staff.current(post), post.staff[slot]);
     }
