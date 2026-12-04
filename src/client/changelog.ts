@@ -5,11 +5,17 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 255, date: '2026-12-04', title: 'Horse country', items: [
+  { id: 256, date: '2026-12-04', title: 'Horse country', items: [
     'Two horse ranches out on the edge of town: a farmhouse, a big red barn with a tack room and hay loft, a hay shed, two round pens, a riding arena with jumps, and paddocks fenced in post-and-rail with horses grazing in them. Ranch hands work the yard.',
     'Six breeds: quarter horses, paint horses, thoroughbreds, Arabians, Clydesdales and mustangs, in bay, chestnut, black, grey, white, palomino, buckskin and roan, with white blazes, socks and a Clydesdale\'s feathered feet.',
     'Buy a horse at the barn door. It\'s yours for good, waits saddled in the yard, and comes to your whistle.',
     'Take one out of a paddock and you ride it bareback, and it stays wherever you leave it.',
+  ] },
+  { id: 255, date: '2026-12-04', title: 'Paper Route at the arcade', items: [
+    'A new cabinet in every arcade: Paper Route. Ride a bike up a street at dawn with a bag of papers, Monday to Sunday, houses on both sides.',
+    'A throws left and B throws right. A subscriber\'s mailbox is worth the most and their doorstep less. Miss a subscriber or break their window and they cancel; get through a day without either and you win a new one.',
+    'Bins, joggers, dogs, mowers, rolling tyres and traffic get busier as the week goes on. Hit them with a paper for points, and pick up bundles at the kerb to refill your bag.',
+    'Past the finish there\'s a training course with targets, ramps and cones. Three falls and the game is over.',
   ] },
   { id: 254, date: '2026-12-04', title: 'Fire escapes', items: [
     'Plenty of buildings now have an iron fire escape ladder up a back or side wall. Walk into it to climb to the roof; walk off the roof edge at the top to climb back down.',

@@ -348,7 +348,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   to: drop a coin, pick a song from its list, and it plays next for everyone in the bar, a queue if
   others have picked too; nothing queued, it falls back to the radio. Songs come from the radio
   library (content/radio), so no new audio.
-- (in progress; AR1 and AR4 done 2026-12-04, changelog #236, #239; AR2 done, #244 and two players #248; AR3 to do) **An arcade** (asked 2026-12-03). A walk-in amusement arcade (a business you can also buy, like
+- (done 2026-12-04: AR1 #236, AR4 #239, AR2 #244 and two players #248, AR3 #255) **An arcade** (asked 2026-12-03). A walk-in amusement arcade (a business you can also buy, like
   the bars): a row of cabinets you see against the walls, glowing in the dark room, with their
   attract screens running. Walk up to one, feed it a quarter and it fills the screen the way the
   bar tables do (hud/barTables.ts), each cabinet a small game of our own in a classic genre (no
@@ -379,7 +379,10 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     game; GDScript and 3D, so no code carries over). Its data does: games/route `street.json`,
     `days.json` (Monday to Sunday spawn tables, bundle pickups), `scoring.json`, the hazards'
     behaviours (hazard.gd). A 2D canvas run in our own look and with our own twist on the rules,
-    not a copy of the original arcade game. About 500–800 new lines.
+    not a copy of the original arcade game. About 500–800 new lines. Done 2026-12-04 (changelog
+    #255): shared/arcade/route (data, street, hazards, demo, index) and client/arcade/route.ts, seen
+    from above, houses both sides with A throwing left and B right, a perfect day winning a
+    subscriber, the training course past the finish.
   - **AR4. More cabinets of our own** in classic genres (a brick-breaker, a maze chase, a
     shooter). Paper Route's 2D games (dock, pipes, range) are faithful tributes to named games, so
     they're reshaped into our own variants rather than ported. Done 2026-12-04 (changelog #239):
