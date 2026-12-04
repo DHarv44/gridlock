@@ -182,6 +182,18 @@ PALETTE = {
     "zoo_hay":     ((0.78, 0.65, 0.34), 0.00, 1.00, "fixed"),
     "zoo_rock":    ((0.52, 0.48, 0.43), 0.00, 0.95, "fixed"),
     "zoo_rock_dk": ((0.38, 0.35, 0.32), 0.00, 0.95, "fixed"),
+    # horse ranches (ranch_buildings.py, ranch_pieces.py)
+    "rn_white":    ((0.92, 0.91, 0.87), 0.00, 0.70, "fixed"),
+    "rn_rail":     ((0.50, 0.44, 0.36), 0.00, 0.95, "fixed"),
+    "rn_red":      ((0.52, 0.15, 0.11), 0.00, 0.85, "fixed"),
+    "rn_siding":   ((0.88, 0.85, 0.74), 0.00, 0.85, "fixed"),
+    "rn_shingle":  ((0.26, 0.26, 0.27), 0.00, 0.90, "fixed"),
+    "rn_tin":      ((0.38, 0.40, 0.40), 0.55, 0.55, "fixed"),
+    "rn_floor":    ((0.30, 0.25, 0.19), 0.00, 1.00, "fixed"),
+    "rn_stall":    ((0.36, 0.25, 0.15), 0.00, 0.80, "fixed"),
+    "rn_bar":      ((0.10, 0.10, 0.10), 0.40, 0.50, "fixed"),
+    "rn_green":    ((0.20, 0.30, 0.22), 0.20, 0.60, "fixed"),
+    "rn_blue":     ((0.16, 0.30, 0.55), 0.10, 0.60, "fixed"),
     # docks (docks.py): a container's paint, tinted per container by the client
     "ct_paint":    ((1.00, 1.00, 1.00), 0.30, 0.60, "paint"),
     "qy_rail":     ((0.16, 0.24, 0.22), 0.40, 0.50, "fixed"),

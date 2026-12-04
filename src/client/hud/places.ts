@@ -64,6 +64,13 @@ export function serviceContent(place: Place, you: YouState, buy: Buy, minute: nu
         rows.push({ name: v.name, sub: `${Math.round(v.maxSpeed * 3.6)} km/h · ${v.seats} seats`, price: $(v.price), affordable: cash >= v.price, onClick: () => buy('vehicle', id, place.id) });
       }
       return { title: place.name, subtitle: 'Bought vehicles go to your garage and are delivered here.', rows };
+    case 'ranch':
+      // Horses: their gallop and how long they keep it up (stamina.gallop, seconds).
+      for (const id of spec.stock ?? []) {
+        const v = VEHICLES[vehicleIndex(id)];
+        rows.push({ name: v.name, sub: `Gallops ${Math.round(v.maxSpeed * 3.6)} km/h for ${Math.round(v.stamina?.gallop ?? 0)} s`, price: $(v.price), affordable: cash >= v.price, onClick: () => buy('vehicle', id, place.id) });
+      }
+      return { title: place.name, subtitle: 'A horse you buy is yours for good: saddled in the yard, and it comes to your whistle.', rows };
     case 'hospital':
       rows.push({ name: 'Patch me up', sub: 'Restore full health', price: $(RULES.healPrice), affordable: cash >= RULES.healPrice, onClick: () => buy('heal', '', place.id) });
       break;

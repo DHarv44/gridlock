@@ -27,7 +27,7 @@ const T = 0.3, TALL = 2.6, STEP_OUT = 1.1, CLEAR = 0.6;
 const inside = (r: Rect, x: number, y: number, m = 0) => x >= r.x0 + m && x <= r.x1 - m && y >= r.y0 + m && y <= r.y1 - m;
 
 /** The highest of a building's roofs over a point, or undefined. */
-function topAt(ms: Mass[], x: number, y: number, m = 0): Mass | undefined {
+export function topAt(ms: Mass[], x: number, y: number, m = 0): Mass | undefined {
   let top: Mass | undefined;
   for (const s of ms) if (inside(s.r, x, y, m) && (!top || s.h > top.h)) top = s;
   return top;
@@ -35,10 +35,10 @@ function topAt(ms: Mass[], x: number, y: number, m = 0): Mass | undefined {
 
 /** Anything taller than the roof (a block of this building, or a building next door) within CLEAR of
  *  a point: no room to come out there. */
-const walled = (all: Mass[], roof: Mass, x: number, y: number) => all.some((s) => s !== roof && s.h > roof.h + 0.3 && inside(s.r, x, y, -CLEAR));
+export const walled = (all: Mass[], roof: Mass, x: number, y: number) => all.some((s) => s !== roof && s.h > roof.h + 0.3 && inside(s.r, x, y, -CLEAR));
 
 /** The masses of the buildings round a roof (theirs can stand right against its edge). */
-function neighbours(city: City, bi: number, r: Rect): Mass[] {
+export function neighbours(city: City, bi: number, r: Rect): Mass[] {
   const out: Mass[] = [];
   city.buildings.forEach((o, oi) => {
     if (oi === bi || o.rect.x1 < r.x0 - 3 || o.rect.x0 > r.x1 + 3 || o.rect.y1 < r.y0 - 3 || o.rect.y0 > r.y1 + 3) return;

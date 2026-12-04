@@ -313,8 +313,9 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 - **Weather.** Weather and weather events (rain, storms, fog...), with lighting to match.
 - **Indoor and upstairs missions (in progress).** Jobs that send you into buildings and up the
   stairs: a hit on someone on an upper floor, a meeting, a pickup. Done: the upstairs hit (House
-  Call: a lobby lookout who radios up, guards, a mark who runs for the street). Still to come: a
-  back way in over the roof, the meeting, the pickup from a flat.
+  Call: a lobby lookout who radios up, guards, a mark who runs for the street); the back way in
+  (fire escapes up to the roof door, world/fireEscapes.ts). Still to come: the meeting, the pickup
+  from a flat.
 - (done) **Easter egg: a bum attacked by a panther** (asked 2026-12-02; after the zoo, which brings the
   animals). One of the city's bums gets jumped by a panther: it comes out of nowhere, pounces and
   mauls him. Rare enough to be a surprise when a player sees it. Built: the black panther (art/
@@ -347,7 +348,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   to: drop a coin, pick a song from its list, and it plays next for everyone in the bar, a queue if
   others have picked too; nothing queued, it falls back to the radio. Songs come from the radio
   library (content/radio), so no new audio.
-- (in progress; AR1 and AR4 done 2026-12-04, changelog #236, #239; AR2 done, #244 and two players #248; AR3 to do) **An arcade** (asked 2026-12-03). A walk-in amusement arcade (a business you can also buy, like
+- (done 2026-12-04: AR1 #236, AR4 #239, AR2 #244 and two players #248, AR3 #255) **An arcade** (asked 2026-12-03). A walk-in amusement arcade (a business you can also buy, like
   the bars): a row of cabinets you see against the walls, glowing in the dark room, with their
   attract screens running. Walk up to one, feed it a quarter and it fills the screen the way the
   bar tables do (hud/barTables.ts), each cabinet a small game of our own in a classic genre (no
@@ -378,7 +379,10 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     game; GDScript and 3D, so no code carries over). Its data does: games/route `street.json`,
     `days.json` (Monday to Sunday spawn tables, bundle pickups), `scoring.json`, the hazards'
     behaviours (hazard.gd). A 2D canvas run in our own look and with our own twist on the rules,
-    not a copy of the original arcade game. About 500–800 new lines.
+    not a copy of the original arcade game. About 500–800 new lines. Done 2026-12-04 (changelog
+    #255): shared/arcade/route (data, street, hazards, demo, index) and client/arcade/route.ts, seen
+    from above, houses both sides with A throwing left and B right, a perfect day winning a
+    subscriber, the training course past the finish.
   - **AR4. More cabinets of our own** in classic genres (a brick-breaker, a maze chase, a
     shooter). Paper Route's 2D games (dock, pipes, range) are faithful tributes to named games, so
     they're reshaped into our own variants rather than ported. Done 2026-12-04 (changelog #239):
@@ -386,8 +390,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     Route's 2D games aren't reshaped yet.
 - **Own the zoo** (asked 2026-12-04; after the parks and zoo design pass; in progress: the design
   and its four slices in [ZOO.md](ZOO.md), slice 1 done, slice 2 half done: the pens run from
-  the office, but how they look in the world waits on the ranch work; slice 3 under way: staff,
-  wages and sickness done, escapes and the till held up next). The zoo is a property you
+  the office, but how they look in the world waits on the ranch work; slice 3 done: staff, wages,
+  sickness, escapes and the till held up; slice 4, visitors and stands, to come). The zoo is a property you
   can buy, like the bars and the casino. Its owner runs it as a light zoo-management game, in the
   genre of the zoo tycoon games but our own design and look, with no copied names, art or rules:
   - **The office.** A screen in the zoo office (the bar games' box) shows the grounds as a plan:
@@ -603,9 +607,40 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     players. Make the camp's people named people of no fixed address, each with a spot in a camp:
     they sleep there at night, drift out by day (panhandling, bins, the pee behaviour) and come
     back. Inspection shows "Name · No fixed address". A resident who loses their job and can't
-    pay (lifeEvents, housing) can end up there, and one who finds work can move out.
+    pay (lifeEvents, housing) can end up there, and one who finds work can move out. (The user
+    confirmed 2026-12-04: homeless people become real census people.)
   Nouns (camp props, how many per district) in the pack; the verbs (camp spots, sleeping, sweeps)
   in the engine.
+- **Airport** (asked 2026-12-04). The user asked for an "Airport, airplanes, airliners, the jobs
+  that go along with this, and an airport bar styled as an airport bar".
+  - **The airport.** A district at the map's edge: runway(s) with lights and markings, taxiways,
+    an apron with gates and jet bridges, a terminal you can walk through (check-in, security,
+    departure lounge, gates), a control tower, hangars, a fuel farm, cargo sheds and a car park.
+    The runway runs off the map so airliners can come and go.
+  - **Airplanes.** Small planes players can buy, keep in a hangar and fly (take-off, landing,
+    crashes), building on helicopter flight (alt in the snapshot) and section I.
+  - **Airliners.** Scheduled arrivals and departures on a timetable: taxiing, take-off, landing,
+    parked at gates with ground vehicles round them. Arrivals can bring out-of-town visitors.
+  - **Jobs.** Census residents with PROFESSIONS on shifts: pilots, cabin crew, air traffic
+    controllers, gate agents, security screeners, baggage handlers, ramp crew and marshallers,
+    fuellers, aircraft mechanics, terminal shop and bar staff. Player jobs too: baggage and fuel
+    runs on the apron, charter and cargo flights in a small plane.
+  - **The airport bar.** Airside past security and styled as an airport bar: departure boards,
+    a window onto the apron, wheeled carry-ons by the stools, steep prices and travellers killing
+    time before their flight.
+  Nouns (planes, airlines, routes, the timetable, terminal shops) in the pack; the verbs (flight,
+  the schedule, ground handling) in the engine.
+- **Street sex workers** (asked 2026-12-04). The user said "add hookers", in the classic crime
+  sandbox style, kept non-explicit.
+  - **Who.** Adult census residents on night shifts, working known corners and motel strips in the
+    rough districts, dressed by profession. Some work for a pimp tied to the turf's gang.
+  - **Picking one up.** Pull up in a car and they get in; park somewhere quiet and the scene stays
+    off-screen (the camera stays outside, a short fade). You pay cash, get some health back and
+    drop them off.
+  - **Trouble.** Vice stings (an undercover officer, and a wanted star if you're caught), pimps
+    who don't like you robbing or hurting their workers, and feelings like any other resident.
+  Nouns (corners, look, prices) in the pack; the verbs (pick-up, the off-screen stop, stings) in
+  the engine.
 
 
 ## P. The AAA pass (asked 2026-12-02; the user approved every recommendation: "come up with a plan and execute until finished")

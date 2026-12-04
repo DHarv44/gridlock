@@ -51,6 +51,8 @@ export const STUDIOS: StudioSpec[] = [];
 export const CHEATS: Record<string, string> = {};
 export const PALETTE: string[] = [];
 export const PALETTE_NAMES: string[] = [];
+/** The palette indices the paint shop offers. */
+export const PAINT_SHOP: number[] = [];
 const PAINT_GROUPS = { civil: [] as number[], bright: [] as number[], dull: [] as number[] };
 export const HAIR: string[] = [];
 export const SHOES: string[] = [];
@@ -118,6 +120,7 @@ export function installUniverse(u: Universe): void {
   refill(RADIO, u.radio); refill(STUDIOS, u.studios ?? []);
   refillObj(CHEATS, Object.fromEntries(Object.entries(u.cheats ?? {}).map(([n, c]) => [n.replace(/\D/g, ''), c])));
   refill(PALETTE, u.palette.colors); refill(PALETTE_NAMES, u.palette.names);
+  refill(PAINT_SHOP, u.palette.shop ?? u.palette.colors.map((_, i) => i));
   PAINT_GROUPS.civil = u.palette.civil; PAINT_GROUPS.bright = u.palette.bright; PAINT_GROUPS.dull = u.palette.dull;
   refill(HAIR, u.pedColors.hair); refill(SHOES, u.pedColors.shoes);
   refill(ARMOR_MODEL, u.armorModel);

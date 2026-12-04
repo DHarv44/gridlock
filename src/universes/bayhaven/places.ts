@@ -76,6 +76,7 @@ export const SERVICES: ServiceSpec[] = [
         { id: 'vet', name: 'Vet', does: 'cure', wage: 420, per: 3, start: 1, most: 3 },
         { id: 'guard', name: 'Guard', does: 'guard', wage: 220, per: 1, start: 1, most: 4 },
       ],
+      office: { clerk: 'clerk', guard: 'guard', fightBack: 0.15 },
     } },
   // The county jail (jailPlan.ts): Jail Time sentences are served in its cells, in orange
   // (shared/hardcore.ts). Placed last, so nothing else in town moves.

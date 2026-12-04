@@ -274,6 +274,16 @@
   from the till then the owner (staff walk out, the dearest first, if there's nothing to pay with),
   vets treat the sick, the untreated may die, new cases by how badly they fare. Office Staff group
   (hud/zooStaffPanel.ts). Protocol `zoo` op `staff` (v45). `npx tsx scripts/zoo-staff.ts`.
+- Owning the zoo, slices 3b and 3c (2026-12-04):
+  - Escapes (server game/zoo/zooEscape.ts): an owned pen below RESTLESS may lose a live animal
+    each hour, while nobody's within 40 m. Guards make it less likely. ZooStock.loose lets the
+    slot go, and graze.ts turnLoose ends keepPenned for it. It appears outside the gate as a
+    stray (spot -1).
+  - The office till held up (zooTill.ts): ZooSpec.office has the clerk and guard archetypes and
+    fightBack. The keeper is kept at the window. robbery.ts `covering` is now exported and
+    shared. On the alarm, the guards on duty spawn in the yard and attack the robber. The owner
+    gets a text.
+  - Tests: `npx tsx scripts/zoo-escape.ts`, `npx tsx scripts/zoo-till.ts`.
 - Placing things in your rooms (2026-12-04, docs/GROW.md slice 1, PLAN.md R): items with `place`
   (ItemSpec.place: footprint in 0.5 m grid cells, height, model, `tag` / `on`, `solid`, `light`) go
   down in a ground-floor room of yours (a property's walk-in room, a bought home's generic one):
