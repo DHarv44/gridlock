@@ -97,7 +97,7 @@ function departureLane(w: World, gate: Apron, yard: Yard, clearance: number) {
   return choices.sort((a,b) => Number(b.fits)-Number(a.fits) || a.cost-b.cost)[0].goal;
 }
 
-// After an angled curb pickup, straighten the rolling load past its neighbours
+// After an angled curb pickup, straighten the rolling load past its neighbors
 // before handing steering back to the road controller. Stay upstream of the stop line.
 function loadedCurbExit(w: World, truck: Vehicle, car: Vehicle, blocker?: Vehicle) {
   const seg = w.map.nearestSegment(car.body.x, car.body.y).seg;
@@ -208,8 +208,8 @@ export function heavyRecovery(w: World, yard: Yard, truck: Vehicle, car: Vehicle
       return false;
     }
     case 'approach': {
-      // A queue can extend beyond the normal staging radius. A stopped unit on
-      // the incident street can plan a checked manoeuvre around the line.
+      // A line of traffic can extend beyond the normal staging radius. A stopped unit on
+      // the incident street can plan a checked maneuver around it.
       const freight = car.spec.hitch || car.spec.hitchAs || w.registry.get(car)?.recoveryMate;
       const approachingQueue = freight && (stationaryFor > 4 || driver.ai?.drive?.blocker) &&
         w.map.nearestSegment(b.x,b.y).seg === w.map.nearestSegment(car.body.x,car.body.y).seg;
@@ -268,7 +268,7 @@ export function heavyRecovery(w: World, yard: Yard, truck: Vehicle, car: Vehicle
       // A clear endpoint can still be unreachable from the street. After
       // trying the usual approaches, include the gaps between those angles.
       const extra = attempt >= usual.length ? choices(INTERMEDIATE_HOOK_ANGLES) : [];
-      // In a crowded curb lane the axle can be clear while the two-metre
+      // In a crowded curb lane the axle can be clear while the two-meter
       // run-up overlaps traffic. Use a shorter final reverse on the same checks.
       const short = lot === undefined && !usual.length && !extra.length
         ? choices(HOOK_ANGLES.concat(INTERMEDIATE_HOOK_ANGLES), 1) : [];
@@ -361,7 +361,7 @@ export function heavyRecovery(w: World, yard: Yard, truck: Vehicle, car: Vehicle
           exit.tried++;
           exit.movedAt = w.time;
           if (exit.tried >= exit.goals.length) {
-            // A previously queued lane may now be free.
+            // A previously backed-up lane may now be free.
             delete job.exit;
             job.nextExitCheck = undefined;
             holdWrecker(truck);

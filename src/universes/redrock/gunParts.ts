@@ -1,6 +1,6 @@
 // Redrock's weapon parts (packs/partTypes.ts): what a frontier gunsmith could fit in the 1880s. A
 // brass telescopic sight for a rifle, a longer octagon barrel, ivory grips, a nickel finish. No
-// suppressors, lasers or box magazines. Models in metres around the slot's spot (x toward the
+// suppressors, lasers or box magazines. Models in meters around the slot's spot (x toward the
 // muzzle, y up, z right); each is also the part's picture in the inventory.
 import type { GunSlot, ItemSpec, PartMods, PartSlot, WeaponPart, WeaponSpec } from '../../shared/packs/types';
 

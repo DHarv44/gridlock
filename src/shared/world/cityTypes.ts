@@ -20,7 +20,7 @@ export type Dir = 0 | 1 | 2 | 3;
 export const DIR_VEC: ReadonlyArray<[number, number]> = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
 export interface RoadLine {
-  pos: number;          // centre coordinate (x for vertical lines, y for horizontal)
+  pos: number;          // center coordinate (x for vertical lines, y for horizontal)
   width: number;
   lanes: number;        // per direction
   parking: boolean;     // parking lane on each curb
@@ -28,7 +28,7 @@ export interface RoadLine {
   /** Not a street: an elevated railway's corridor through the middle of a row of blocks (world/
    *  corridors.ts, railgen.ts), the blocks either side backing onto it. */
   rail?: boolean;
-  /** A back alley (world/alleys.ts): one narrow lane through the blocks that want one, no pavements;
+  /** A back alley (world/alleys.ts): one narrow lane through the blocks that want one, no sidewalks;
    *  blocks that don't want one span it. */
   alley?: boolean;
 }
@@ -58,7 +58,7 @@ export interface Segment {
   bridge: boolean;
   /** A trail through open country: a dirt road, no markings (roadgen.ts). */
   trail?: boolean;
-  /** A back alley (world/alleys.ts): one narrow lane both ways, no pavements. */
+  /** A back alley (world/alleys.ts): one narrow lane both ways, no sidewalks. */
   alley?: boolean;
   /** A hand-made map's road (world/authored.ts) runs at any angle: its unit direction from a to b
    *  (`axis` is then only the nearer of the two), what it's made of and its sidewalks. Generated
@@ -116,7 +116,7 @@ export interface Lot {
   facesSquare?: number;
   /** Its building has a portico on its front (ServiceSpec.front; world/portico.ts). */
   portico?: true;
-  /** A harbour's lot (world/harbourLots.ts): on the quay row facing the water, or the row behind;
+  /** A harbor's lot (world/harbourLots.ts): on the quay row facing the water, or the row behind;
    *  `premises` what it was laid out for (its zone's ZoneSpec.premises index). */
   harbour?: 'quay' | 'back';
   premises?: number;
@@ -140,8 +140,8 @@ export interface Block {
 
 export interface Tree { x: number; y: number; r: number }
 
-/** A placed fixture (world/fixtures.ts): FIXTURES index, its centre, a quarter `turn` (0: its front
- *  faces east, 1 south, 2 west, 3 north), and its colour (for 'body' parts). */
+/** A placed fixture (world/fixtures.ts): FIXTURES index, its center, a quarter `turn` (0: its front
+ *  faces east, 1 south, 2 west, 3 north), and its color (for 'body' parts). */
 export interface Fixture { lot?: number; spec: number; x: number; y: number; turn: 0 | 1 | 2 | 3; color: string }
 
 /** Rock in open country (solid, round in plan): a butte or mesa's columns (`mesa`: sheer sides,
@@ -155,7 +155,7 @@ export interface Obstacle {
   // pump islands, sign poles: gas stations; rock: open country's buttes and outcrops, cliffs at the edge
   // fountain: a park's basin (world/parkLayout.ts); zoo: a zoo's railings and pen barriers (world/grounds.ts),
   // both drawn from Blender models by their own renderers (render/parkView.ts, zooView.ts); harbour: a
-  // harbour's light (world/harbour.ts, render/harbourView.ts); portico: a civic building's columns
+  // harbor's light (world/harbour.ts, render/harbourView.ts); portico: a civic building's columns
   // (world/portico.ts, render/civicView.ts); tank: an airport fuel farm's (round in its rect:
   // world/airportLots.ts, render/airportView.ts); ranch, works: a ranch's or a rendering works' fences
   // and buildings (world/ranch.ts, knacker.ts), drawn by the grounds' view (render/zooView.ts) like a zoo's
@@ -196,7 +196,7 @@ export interface City {
   edge: 'sea' | 'cliffs';
   /** Sand out into the sea off the quay (world/beaches.ts). */
   beaches?: import('./beaches').Beach[];
-  /** Fishing harbours off the quay: wharf, piers, breakwater, slipway (world/harbour.ts). */
+  /** Fishing harbors off the quay: wharf, piers, breakwater, slipway (world/harbour.ts). */
   harbours?: import('./harbour').Harbour[];
   /** Homeless camps under an elevated railway (world/camps.ts). */
   camps?: import('./camps').Camp[];

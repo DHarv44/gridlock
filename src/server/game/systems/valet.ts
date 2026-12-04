@@ -28,7 +28,7 @@ const GIVE_UP = 90;
 export function freeSpace(w: World, r: Registration, pos: { x: number; y: number }): Pose | null {
   const spec = VEHICLES.find((s) => s.id === r.model)!;
   const car = w.registry.liveVehicle(r.vin);
-  // A space at the kerb first (driven straight into off the street); one in a lot only if there's none.
+  // A space at the curb first (driven straight into off the street); one in a lot only if there's none.
   const spaces = w.city.parking
     .map((s) => ({ s, d: Math.hypot(s.x - pos.x, s.y - pos.y) + (s.lot === undefined ? 0 : 1000) }))
     .filter((c) => c.d % 1000 > NEAR && c.d % 1000 < FAR)
@@ -81,7 +81,7 @@ function aim(w: World, car: Vehicle, bay: Pose): void {
   let x = bay.x, y = bay.y;
   if (d < seg.width / 2 + 4) {
     const h = seg.axis === 'h', side = Math.sign(h ? bay.y - seg.y0 : bay.x - seg.x0) || 1;
-    // Traffic keeps to the right: the kerb on `side` has traffic going +x (h) / -y (v) when side > 0.
+    // Traffic keeps to the right: the curb on `side` has traffic going +x (h) / -y (v) when side > 0.
     const hx = h ? side : 0, hy = h ? 0 : -side, lane = (seg.lanes - 0.5) * LANE_W;
     x = (h ? bay.x : seg.x0 + side * lane) - hx * 9;
     y = (h ? seg.y0 + side * lane : bay.y) - hy * 9;

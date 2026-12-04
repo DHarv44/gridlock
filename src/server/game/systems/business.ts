@@ -1,5 +1,5 @@
 // Businesses you own. Each game hour a business's income goes into its safe (up to RULES.safeHours of
-// it): walk in and collect it as cash, or at midnight an armoured car takes what's left to your bank,
+// it): walk in and collect it as cash, or at midnight an armored car takes what's left to your bank,
 // less a fee. Once in a while a gang that doesn't respect you leans on a business on its turf: a crew
 // at the door; kill them or pay them off, or they empty the safe. Perks by type (packs `perk`): the
 // car wash takes your heat off, your warehouse fences stolen cars, your club puts you in touch with
@@ -97,7 +97,7 @@ export class Business {
         && w.rng.next() < RULES.troubleChance / 24) this.startTrouble(propId, gang, pl);
     }
     if (hour === 0) {
-      // The armoured car's night round: safes to the bank, less its fee.
+      // The armored car's night round: safes to the bank, less its fee.
       const byOwner = new Map<Player, number>();
       for (const [propId, amount] of this.safes) {
         const pl = this.ownerOf(propId);
@@ -118,8 +118,8 @@ export class Business {
         else { const fromBank = Math.min(pl.bank, -net); pl.bank -= fromBank; pl.cash = Math.max(0, pl.cash - (-net - fromBank)); }
         const paid = wages ? `, ${$(wages)} in wages` : '';
         textTo(pl, 'Harbor Trust', net >= 0
-          ? `Night pickup: ${$(net)} from your businesses into your account (${$(fee)} armoured-car fee${paid}). Balance ${$(pl.bank)}.`
-          : `Night pickup: your businesses took ${$(total)} and paid out ${$(fee + wages)} (armoured-car fee${paid}). Balance ${$(pl.bank)}.`);
+          ? `Night pickup: ${$(net)} from your businesses into your account (${$(fee)} armored-car fee${paid}). Balance ${$(pl.bank)}.`
+          : `Night pickup: your businesses took ${$(total)} and paid out ${$(fee + wages)} (armored-car fee${paid}). Balance ${$(pl.bank)}.`);
         touched.add(pl);
       }
     }

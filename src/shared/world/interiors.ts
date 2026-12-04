@@ -135,7 +135,7 @@ function frame(lot: Lot) {
   return { along, W, D, rect, point, inward, b };
 }
 
-/** A walk-in ground floor, with its storeys above it when the building has them, or stairs to the
+/** A walk-in ground floor, with its stories above it when the building has them, or stairs to the
  *  roof (world/storeys.ts). */
 function build(place: Place, property: boolean, building: number, lot: Lot, layout: InteriorLayout, seed: number): Interior | null {
   const i = buildRoom(place, property, building, lot, layout, seed);
@@ -211,7 +211,7 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
   if (layout === 'tower' || layout === 'apartments') {
     // A lobby: the reception desk (towers) or mailboxes (apartments), the stairwell at the back of the
     // part every floor shares (world/plates.ts), left of the corridor up the middle, the elevator
-    // in front of it (towers, and any block of five storeys or more), and the floors above
+    // in front of it (towers, and any block of five stories or more), and the floors above
     // (world/floors.ts). A block too small for a stairwell keeps its stairs as a floor menu.
     const am = (ia0 + ia1) / 2;
     const tower = layout === 'tower';

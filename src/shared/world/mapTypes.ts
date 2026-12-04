@@ -3,12 +3,12 @@
 // world/authored.ts turns it into the same City the rest of the engine reads.
 //
 // Determinism: server and every client build the city from this data and must agree to the bit, so
-// nothing here is an angle. Directions are vectors (any length; normalised with Math.sqrt, which is
+// nothing here is an angle. Directions are vectors (any length; normalized with Math.sqrt, which is
 // exact everywhere), shapes are corners. A universe may compute its map with arithmetic and Rng.
 
 export interface Pt { x: number; y: number }
 
-/** What a road is made of: a paved city street, red brick, or a dirt road (no kerb, no markings). */
+/** What a road is made of: a paved city street, red brick, or a dirt road (no curb, no markings). */
 export type Surface = 'paved' | 'brick' | 'dirt';
 
 export interface MapNode {
@@ -21,19 +21,19 @@ export interface MapNode {
 export interface MapRoad {
   /** Node ids it runs between. */
   a: string; b: string;
-  /** Kerb to kerb, metres. */
+  /** Curb to curb, meters. */
   width: number;
   /** Lanes each way. */
   lanes: number;
   surface: Surface;
-  /** Sidewalk each side, metres (0: none, the usual on a dirt road). */
+  /** Sidewalk each side, meters (0: none, the usual on a dirt road). */
   sidewalk?: number;
   /** Over water. */
   bridge?: boolean;
   name?: string;
 }
 
-/** A building: a box `len` long along `along` (a direction) and `depth` deep, centred on `at`. Its
+/** A building: a box `len` long along `along` (a direction) and `depth` deep, centered on `at`. Its
  *  front faces `front` (default: the right of `along`, turned a quarter clockwise on screen). */
 export interface MapBuilding {
   at: Pt;
@@ -76,11 +76,11 @@ export interface AuthoredMap {
   defaultArea: { zone: string; district: string };
   ground?: MapGround[];
   trees?: (Pt & { r: number })[];
-  /** Kerbside parking: a spot and the way the car points. */
+  /** Curbside parking: a spot and the way the car points. */
   parking?: (Pt & { dir: Pt })[];
 }
 
-/** An oriented box, no angle: centre, unit axis `u` (its length runs along it), half length and
+/** An oriented box, no angle: center, unit axis `u` (its length runs along it), half length and
  *  half width. The axis-aligned `rect` kept beside it bounds it (grids, culling, rough queries). */
 export interface Obb2 { cx: number; cy: number; ux: number; uy: number; hl: number; hw: number }
 
@@ -105,7 +105,7 @@ export function obbBounds(o: Obb2): { x0: number; y0: number; x1: number; y1: nu
   return { x0: o.cx - ex, y0: o.cy - ey, x1: o.cx + ex, y1: o.cy + ey };
 }
 
-/** Is (x, y) inside the box, `inset` metres in from its edges? */
+/** Is (x, y) inside the box, `inset` meters in from its edges? */
 export function inObb(o: Obb2, x: number, y: number, inset = 0): boolean {
   const dx = x - o.cx, dy = y - o.cy;
   return Math.abs(dx * o.ux + dy * o.uy) <= o.hl - inset && Math.abs(-dx * o.uy + dy * o.ux) <= o.hw - inset;

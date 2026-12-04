@@ -3,7 +3,7 @@
   ticket_booth  a kiosk by the gate, its window facing +X
   keeper_hut    the keepers' hut in the service yard: brick plinth, rendered walls, pitched roof
   shelter       an animal house at the back of a pen: three timber walls, open to +X, straw floor
-  sign_board    an exhibit sign on two posts: a blank face 1.2 x 0.8 m (centre 0.04 m in front of
+  sign_board    an exhibit sign on two posts: a blank face 1.2 x 0.8 m (center 0.04 m in front of
                 the posts, 1.3 m up) that the client letters with the exhibit's name
 Each stands on the origin, Z up, its front toward +X."""
 import math

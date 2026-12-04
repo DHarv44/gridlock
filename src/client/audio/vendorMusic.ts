@@ -1,6 +1,6 @@
 // A vendor's music (an ice cream van's: VehicleSpec.songs): a music box playing its song on a loop
 // out of the van, heard from the nearest one with its music on and fading with distance. The songs
-// are written as notes (packs VendorSong) and played here on a synthesised music box: plucked
+// are written as notes (packs VendorSong) and played here on a synthesized music box: plucked
 // tines that ring on, with a bass under the tune when the song has one (else the tune doubled an
 // octave down, softly) and a little wobble like a tired loudspeaker.
 import type { VendorSong } from '../../shared/packs/types';

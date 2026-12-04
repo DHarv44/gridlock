@@ -5,14 +5,14 @@ import type { Census, Resident } from './census';
 type G = 'male' | 'female' | undefined;
 const word = (g: G, male: string, female: string, any: string) => (g === 'male' ? male : g === 'female' ? female : any);
 
-/** What `other` is to `me` ("wife", "son", "flatmate"), or undefined if they're no relation. */
+/** What `other` is to `me` ("wife", "son", "roommate"), or undefined if they're no relation. */
 export function relation(census: Census, me: Resident, other: Resident): string | undefined {
   const g = other.identity?.gender;
   if (me.household === other.household) {
     const a = me.role ?? 'head', b = other.role ?? 'head';
     const spouse = (a === 'head' && b === 'partner') || (a === 'partner' && b === 'head');
     if (spouse) return other.identity?.gender === me.identity?.gender ? 'partner' : word(g, 'husband', 'wife', 'partner');
-    if (b === 'roommate' || a === 'roommate') return 'flatmate';
+    if (b === 'roommate' || a === 'roommate') return 'roommate';
     if (b === 'child') return a === 'child' ? word(g, 'brother', 'sister', 'sibling') : a === 'parent' ? word(g, 'grandson', 'granddaughter', 'grandchild') : word(g, 'son', 'daughter', 'child');
     if (a === 'child') return b === 'parent' ? word(g, 'grandfather', 'grandmother', 'grandparent') : word(g, 'father', 'mother', 'parent');
     if (b === 'parent') return a === 'partner' ? word(g, 'father-in-law', 'mother-in-law', 'parent-in-law') : word(g, 'father', 'mother', 'parent');

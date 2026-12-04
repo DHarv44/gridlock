@@ -282,7 +282,7 @@ export class Room {
   readonly lapDances: LapDances;
   /** Dancers stepping off the stage to talk (game/systems/dancerChats.ts). */
   readonly dancerChats: DancerChats;
-  /** Travellers sat airside at an airport's gates and bar (game/systems/airportTravellers.ts). */
+  /** Travelers sitting airside at an airport's gates and bar (game/systems/airportTravellers.ts). */
   readonly travellers: AirportTravellers;
   readonly furniture: StreetFurniture;
   readonly rounds: Rounds;
@@ -391,7 +391,7 @@ export class Room {
     return pl;
   }
 
-  /** New players meet at the hospital nearest the city centre; owners start at home. */
+  /** New players meet at the hospital nearest the city center; owners start at home. */
   private spawnPoint(pl: Player): { x: number; y: number } {
     const w = this.world;
     const home = pl.owned.map((id) => w.city.properties[id]).find((p) => p.verb === 'home');
@@ -490,7 +490,7 @@ export class Room {
           if (last && (d?.stoppedSince === undefined || w.time-(d.sampledAt ?? 0) >= 0.2)) {
             status += ` · last stop: ${last.reason}, ${Math.floor(last.duration)}s, blocker ${last.blocker ? '#' + last.blocker : 'none'}`;
           }
-          // Inspect the head of a stopped queue from any of its followers.
+          // Inspect the head of a stopped line of traffic from any of its followers.
           const seen = new Set([id]);
           let lead = d;
           while (lead?.sampledAt !== undefined && w.time-lead.sampledAt < 0.2 &&
@@ -552,7 +552,7 @@ export class Room {
         break;
       }
       case 'cheat': {
-        // Dialled on the keypad (systems/cheats.ts): the handset shows the number and what came of it.
+        // Dialed on the keypad (systems/cheats.ts): the handset shows the number and what came of it.
         const number = String(msg.number ?? '').replace(/[^\d-]/g, '').slice(0, 20);
         if (number && RULES.cellPhone) pl.send({ t: 'call', gang: number, state: 'end', text: dial(this.world, pl, number) } satisfies S2C);
         break;

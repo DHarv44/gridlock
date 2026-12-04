@@ -51,7 +51,7 @@ const cast = ([
 export const BAYHAVEN: Universe = {
   id: 'bayhaven',
   name: 'Bayhaven',
-  blurb: 'A harbour city run by three crews. Cars, cops, payphones and property.',
+  blurb: 'A harbor city run by three crews. Cars, cops, payphones and property.',
   contentDir: 'content',
   vehicles: VEHICLES,
   weapons: WEAPONS,
@@ -113,7 +113,7 @@ export const BAYHAVEN: Universe = {
     householdParking: true,
     beaches: { count: 3, sand: '#dcc9a0', wet: '#a8916a' },
     railway: { style: 'elevated', axis: 'v', at: 0.3, stationEvery: 3, trains: 2, cars: 3, car: 'metro', speed: 16, dwell: 9, stationName: 'Station', line: 'L' },
-    // A harbour city's weather: mostly fair, often grey, rain off the sea now and then, the odd
+    // A harbor city's weather: mostly fair, often gray, rain off the sea now and then, the odd
     // storm, and sea fog rolling in on the early mornings.
     climate: { odds: { clear: 5, cloudy: 3, rain: 2, storm: 0.8, fog: 1.5 } },
   },

@@ -1,5 +1,5 @@
 // Other players who are off screen: their name pinned to the screen edge on their side, in their
-// colour, with an arrow pointing at them. On screen they have their name tag in the world instead.
+// color, with an arrow pointing at them. On screen they have their name tag in the world instead.
 import * as THREE from 'three';
 import type { PlayerInfo } from '../../shared/protocol';
 
@@ -8,7 +8,7 @@ const INSET = 34;
 const v = new THREE.Vector3();
 
 /** Where a ground point off screen pins to the inset screen edge, on the line from the screen
- *  centre toward it: the spot, the way it lies (radians) and which edge; null when it's on screen. */
+ *  center toward it: the spot, the way it lies (radians) and which edge; null when it's on screen. */
 export function edgePin(camera: THREE.Camera, x: number, y: number, inset = INSET): { x: number; y: number; angle: number; edge: 'l' | 'r' | 't' | 'b' } | null {
   const w = window.innerWidth, h = window.innerHeight, cx = w / 2, cy = h / 2;
   v.set(x, 0, y).project(camera);

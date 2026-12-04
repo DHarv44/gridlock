@@ -7,7 +7,7 @@ import { CURB_BAY_LENGTH, PARK_W } from '../../../shared/world/cityTypes';
 import { obbVsAabb, obbVsCircle, type Box2, type Circle2 } from '../../../shared/world/collision';
 import { SpatialHash } from '../spatial';
 import { restrictedCurb } from '../../../shared/world/driveway';
-// A curb manoeuvre needs space for the whole vehicle between its lane and the curb.
+// A curb maneuver needs space for the whole vehicle between its lane and the curb.
 import { boxesOverlap, obbVsObb, type Obb } from '../../../shared/sim/dynamic';
 import type { VehicleSpec } from '../../../shared/packs/types';
 import { angleDiff } from '../../../shared/math';
@@ -154,7 +154,7 @@ export function parkedAngle(vin: string, incoming: number, bay: number): number 
   return bay + (relaxed ? Math.max(-0.05, Math.min(0.05, angleDiff(bay, incoming))) : 0);
 }
 
-// A conservative distance from the tractor centre to any corner, even with
+// A conservative distance from the tractor center to any corner, even with
 // the trailer swung sideways. Used only to discard objects outside the sweep.
 function cornerReach(spec: VehicleSpec): number {
   const cab = (spec.length + spec.width) / 2;

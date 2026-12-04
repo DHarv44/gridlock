@@ -5,7 +5,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { PALETTE, UNIVERSE, VEHICLES, WEAPONS } from '../src/shared/packs';
 
-// `paint`: the vehicle's first fixed colour (police, army...), so review sheets show liveries as in game.
+// `paint`: the vehicle's first fixed color (police, army...), so review sheets show liveries as in game.
 const vehicles = Object.fromEntries(VEHICLES.map((v) => [v.id, {
   name: v.name, length: v.length, width: v.width, height: v.height, movement: v.movement,
   paint: Array.isArray(v.colors) ? PALETTE[v.colors[0]] : null,

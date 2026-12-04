@@ -63,7 +63,7 @@ function headBox(c: HTMLCanvasElement): { top: number; mid: number; size: number
 /** What a card says on its right: the score (or nothing), and anything drawn under the name. */
 export interface SeatScore { score?: string; colour?: string; extra?: (g: CanvasRenderingContext2D, x: number, y: number) => void }
 
-/** The cards in a row, `y` down from the top, centred on `cx`, as wide as `w` allows; `h` tall.
+/** The cards in a row, `y` down from the top, centered on `cx`, as wide as `w` allows; `h` tall.
  *  `apart`: two cards out at the row's ends (the middle's for something else). */
 export function drawSeatCards(g: CanvasRenderingContext2D, cx: number, y: number, w: number, h: number, b: BarMatchView, scores: SeatScore[], apart = false): void {
   const n = b.names.length;

@@ -1,6 +1,6 @@
 // Personal NPCs and family life (server habits.ts, feelings.ts, lifeEvents.ts): residents keep a
 // habit you can find them at, remember what you did to them and theirs and react on sight, and the
-// years turn: ageing, school leavers, babies, old age, and deaths that ripple through the family.
+// years turn: aging, school leavers, babies, old age, and deaths that ripple through the family.
 // `npx tsx scripts/family-life.ts`
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -48,7 +48,7 @@ try {
   w.rebuildHashes();
   room.feelings.update();
   assert.ok(seen.ai!.task === 'attack' || seen.ai!.task === 'flee', 'they react on sight');
-  assert.ok(sent.some(m => m.t === 'msg' && m.text?.includes('recognises you')), 'and you know why');
+  assert.ok(sent.some(m => m.t === 'msg' && m.text?.includes('recognizes you')), 'and you know why');
   const rows = Object.fromEntries(inspectEntity(w, census, seen.id, pl.ownerKey)!.rows);
   assert.equal(rows['About you'], 'Hates you');
   // A death ripples: the household gets a new head, orphans go to kin, a firm passes to an heir.

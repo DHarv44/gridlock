@@ -47,7 +47,7 @@ function drive(label: string, seconds: number, lag: number, jitter: number, serv
     .sort((a, b) => Math.hypot(a.x0 - cx, a.y0 - cy) - Math.hypot(b.x0 - cx, b.y0 - cy))[0];
   const startX = road.x0 + (road.axis === 'h' ? 10 : 2), startY = road.y0 + (road.axis === 'v' ? 10 : 2), startA = road.axis === 'h' ? 0 : Math.PI / 2;
   const car = spawnVehicle(w, vehicleIndex('sedan'), startX, startY, startA);
-  // `crash`: a car parked in the lane 60 m on, a little off centre (a glancing blow, so a spin).
+  // `crash`: a car parked in the lane 60 m on, a little off center (a glancing blow, so a spin).
   const along = (m: number, side: number) => road.axis === 'h' ? { x: startX + m, y: startY + side } : { x: startX - side, y: startY + m };
   const parkAt = along(60, -1.6);
   const parked = crash ? spawnVehicle(w, vehicleIndex('sedan'), parkAt.x, parkAt.y, startA) : null;
@@ -152,7 +152,7 @@ check(!!crash.hit, 'the crash run really hits the parked car');
 // car along stays close too (worst ~0.45 m).
 check(crash.worst < 0.6, 'a crash: the client bumps the way the server does (no jump over 0.6 m)');
 for (const r of [steady, jittery, hitchy, bad]) r.corrections.sort((a, b) => b - a);
-check([steady, jittery, hitchy, bad].every((r) => (r.corrections[1] ?? 0) < 0.5), 'no repeated big jumps (over half a metre)');
+check([steady, jittery, hitchy, bad].every((r) => (r.corrections[1] ?? 0) < 0.5), 'no repeated big jumps (over half a meter)');
 
 /** Other cars as drawn (client/net/entities.ts): one at a steady 15 m/s, its snapshots arriving
  *  as late as `late()` says (in order), frames at 60 a second. A frame whose step along differs

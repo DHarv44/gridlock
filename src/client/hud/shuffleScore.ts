@@ -1,6 +1,6 @@
 // The shuffleboard's players and tray (hud/shuffleCanvas.ts draws them, shuffleDraw.ts lays them
 // out), CSS pixels. Over the board, a card a side (seatCards.ts): avatar, name, rating, score in the
-// side's colour, the hammer; the frame along the top. The tray, under the board: each side's weights
+// side's color, the hammer; the frame along the top. The tray, under the board: each side's weights
 // still to throw, the thrown ones' places empty.
 import { PER_SIDE, TARGET } from '../../shared/games/shuffleRules';
 import type { BarMatchView, ShuffleView } from '../../shared/protocol';

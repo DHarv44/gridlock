@@ -74,7 +74,7 @@ const sent = (pid: number, kind: number) => {
   return s.fx.includes(blow);
 };
 check(sent(mark.id, FX.Hit), 'the blow reaches the one hit (and everyone round them)');
-// Down: the next blow is a boot, not a punch, and keeps them down.
+// Down: the next blow is a kick, not a punch, and keeps them down.
 {
   const hpDown = mark.hp, swings = fx.length;
   close(); mark.down = 0.3;

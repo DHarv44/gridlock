@@ -186,7 +186,7 @@ export function planJunctionPass(w: World, v: Vehicle, d: DriveState, signalHold
         return {x: p.x - Math.sin(heading) * shift, y: p.y + Math.cos(heading) * shift};
       });
       if (atLine && d.pts[0].axis === end.axis && Math.abs(bow) > 0) {
-        // Establish clearance before the centre of the box and carry it
+        // Establish clearance before the center of the box and carry it
         // beyond the blocker. Returning early creates an S-turn beside it.
         const line = d.pts[0];
         for (let i = 0; i < samples.length; i++) {

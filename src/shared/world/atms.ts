@@ -25,7 +25,7 @@ export function atmsOf(city: City): Atm[] {
     const along = dy !== 0; // the facade runs along x when facing north/south
     const lo = (along ? b.x0 : b.y0) + 0.8, hi = (along ? b.x1 : b.y1) - 0.8; // usable wall
     const door = along ? wallX : wallY;
-    // Just past the end of the shop's sign so it shows from above (the sign is centred on the
+    // Just past the end of the shop's sign so it shows from above (the sign is centered on the
     // door unless that would run it off the wall: storefronts.ts), else as far along as fits.
     let at: number;
     // A narrow front mostly taken up by its sign (a gas station's kiosk): the sign hangs out over the

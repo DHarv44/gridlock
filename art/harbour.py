@@ -1,29 +1,29 @@
-"""The fishing harbour's structures (PLAN.md section O; world/harbour.ts), laid out by the client
-(render/harbourView.ts) along each harbour's wharf, piers, breakwater and boatyard.
+"""The fishing harbor's structures (PLAN.md section O; world/harbour.ts), laid out by the client
+(render/harbourView.ts) along each harbor's wharf, piers, breakwater and boatyard.
 
 The town's quays stand at the water's level (the sea's surface is drawn 3 cm over the ground), so what
-shows of a timber deck is its top: the planking, the kerbs along its edges, the fender piles and pile
+shows of a timber deck is its top: the planking, the curbs along its edges, the fender piles and pile
 heads standing proud, the bollards and the ladders' grab rails. Every piece stands on the origin,
 +X out to sea (away from the quay), Y along the shore, Z up:
   wharf_bay   4 m of the wharf (Y -2..2), 10 m deep (X 0..10): planks running along the quay, a timber
-              kerb along the face, two fender piles standing proud of it
+              curb along the face, two fender piles standing proud of it
   pier_bay    4 m of a finger pier (Y -2..2 out along it), 3.6 m wide (X -1.8..1.8): planks across it,
-              kerbs both sides, the pile heads at its start (-Y)
-  mole_bay    4 m of the breakwater (Y -2..2), 7 m across: the rock fill under the armour on its
+              curbs both sides, the pile heads at its start (-Y)
+  mole_bay    4 m of the breakwater (Y -2..2), 7 m across: the rock fill under the armor on its
               seaward side (X 0..1.6), the wave wall, the concrete crown walk in slabs, its coping
               on the basin side (X 7)
   hard        the boatyard's concrete hardstand, 20 m out (X 0..20) by 40 along (Y -20..20), in cast
-              panels, kerbed round its water edges but for the slipway's mouth (Y -3.5..3.5)
+              panels, curbed around its water edges but for the slipway's mouth (Y -3.5..3.5)
   slip        the slipway from the hardstand's edge (X 0) down into the water (X 20), 7 m wide,
               ribbed across so a cradle's wheels and a man's boots hold
   ladder      a steel ladder down the face at X 0, its grab rails curving back over the deck (-X)
   fender      a timber fender pile on a face, standing proud
   bollard     the quay's cast-iron bollard (docks.py)
-  light       the harbour light on the breakwater's head: a white tower with a red band on a
+  light       the harbor light on the breakwater's head: a white tower with a red band on a
               concrete plinth, its gallery and railing, the lantern (material role `lamp`: it lights
               at night) and the red cap
-  rock0..2    armour stones: lumpy blocks in a unit box (X, Y -0.5..0.5, Z 0..1), sized and turned
-              per stone by the client, each in its own colour"""
+  rock0..2    armor stones: lumpy blocks in a unit box (X, Y -0.5..0.5, Z 0..1), sized and turned
+              per stone by the client, each in its own color"""
 import math
 import random
 
@@ -104,7 +104,7 @@ def hard(col):
             y0, y1 = -20.0 + j * 5.0 + 0.015, -20.0 + (j + 1) * 5.0 - 0.015
             out.append(kit.box("panel", x0, x1, y0, y1, -0.4, DECK + 0.02, col, rough if (i * 5 + j * 3) % 11 == 4 else conc))
     out.append(kit.box("joints", 0.0, 20.0, -20.0, 20.0, -0.45, DECK - 0.01, col, M.get("hb_rubble")))
-    # Kerbs round the water edges: the ends, and the face either side of the slipway.
+    # Curbs around the water edges: the ends, and the face either side of the slipway.
     for y0, y1 in ((-20.0, -3.5), (3.5, 20.0)):
         out.append(kit.box("kerb", 19.7, 20.0, y0, y1, -0.4, DECK + 0.22, col, rough, bev=0.02))
     for s in (-1, 1):
@@ -182,7 +182,7 @@ def light(col):
 
 
 def rock(col, seed):
-    """A lumpy armour stone: rings round Z, each squashed and jittered, a flat foot, a rounded top."""
+    """A lumpy armor stone: rings around Z, each squashed and jittered, a flat foot, a rounded top."""
     rng = random.Random(seed)
     n = 8
     levels = [(0.0, 0.46), (0.3, 0.5), (0.65, 0.44), (0.9, 0.28), (1.0, 0.0)]

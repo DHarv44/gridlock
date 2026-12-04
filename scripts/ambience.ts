@@ -18,7 +18,7 @@ const hear = (ear: Ear | null, night = 0) => new Ambience(map).update(1, ear, ni
 const sum = (m: Map<string, number>) => [...m.values()].reduce((s, g) => s + g, 0);
 const fmt = (m: Map<string, number>) => [...m].filter(([, g]) => g > 0).map(([n, g]) => `${n} ${g.toFixed(3)}`).join(', ') || 'silent';
 
-/** On the pavement at a corner of the biggest block of a zone (outdoors, not in a walk-in room). */
+/** On the sidewalk at a corner of the biggest block of a zone (outdoors, not in a walk-in room). */
 function inZone(id: string): Ear | null {
   const z = ZONES.findIndex((s) => s.id === id);
   const b = map.city.blocks.filter((k) => k.zone === z).sort((p, q) => area(q.rect) - area(p.rect))[0];

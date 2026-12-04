@@ -11,7 +11,7 @@ export interface ClientAssets {
 
 /** An instrument cluster: its dials left to right (`speed` in km/h to past the top speed, `revs` to
  *  `revMax` thousand with the red from `redline`, `temp` the engine's heat, `air` a truck's brake
- *  air), a digital readout in the middle or not, and its colours. `digital`: no needles at all, just
+ *  air), a digital readout in the middle or not, and its colors. `digital`: no needles at all, just
  *  the readout and a bar for the revs. `screen`: a line along the bottom (the radio, or a fixed
  *  legend such as a taxi's FOR HIRE). */
 export interface DashFaceSpec {

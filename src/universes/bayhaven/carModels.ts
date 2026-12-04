@@ -2,10 +2,10 @@ import { b, carBits, lights, p, pair } from './modelParts';
 import type { Part } from '../../shared/packs/types';
 
 // Passenger car models. Seen from above the roof, glass and hood proportions are what tell cars
-// apart, so each body style places its windscreen, roof and tail differently. The spec's `shape`
+// apart, so each body style places its windshield, roof and tail differently. The spec's `shape`
 // rounds the plan view (see BodyShape).
 
-/** Three-box saloon: hood, cabin, separate trunk. */
+/** Three-box sedan: hood, cabin, separate trunk. */
 export const sedan = (): Part[] => [
   p([[-0.5, 0.2], [0.5, 0.2], [0.5, 0.42], [0.46, 0.52], [0.18, 0.56], [-0.3, 0.58], [-0.47, 0.55], [-0.5, 0.45]], -0.5, 0.5, 'body'),
   p([[0.18, 0.55], [0.03, 0.9], [-0.2, 0.92], [-0.31, 0.57]], -0.44, 0.44, 'glass'),
@@ -32,7 +32,7 @@ export const compact = (): Part[] => [
   ...lights(0.5, -0.5, 0.33, 0.48),
 ];
 
-/** Estate: long flat roof to a square tail, roof rails. */
+/** Station wagon: long flat roof to a square tail, roof rails. */
 export const wagon = (): Part[] => [
   p([[-0.5, 0.2], [0.5, 0.2], [0.5, 0.42], [0.46, 0.52], [0.22, 0.56], [-0.49, 0.58], [-0.5, 0.5]], -0.5, 0.5, 'body'),
   p([[0.22, 0.55], [0.07, 0.9], [-0.47, 0.9], [-0.49, 0.58]], -0.44, 0.44, 'glass'),
@@ -76,7 +76,7 @@ export const supercar = (): Part[] => [
   ...lights(0.5, -0.5, 0.2, 0.3),
 ];
 
-/** Open two-seater: no roof, you see the seats, windscreen and roll hoops from above. */
+/** Open two-seater: no roof, you see the seats, windshield and roll hoops from above. */
 export const roadster = (): Part[] => [
   p([[-0.5, 0.15], [0.5, 0.15], [0.5, 0.32], [0.44, 0.42], [0.08, 0.5], [-0.3, 0.52], [-0.5, 0.5]], -0.5, 0.5, 'body'),
   b(-0.3, 0.06, -0.4, 0.4, 0.5, 0.54, 'dark'),               // cockpit tub
@@ -139,7 +139,7 @@ export const van = (): Part[] => [
   ...lights(),
 ];
 
-/** One-box people carrier: sloping nose straight into a long rounded roof. */
+/** One-box minivan: sloping nose straight into a long rounded roof. */
 export const minivan = (): Part[] => [
   p([[-0.5, 0.17], [0.5, 0.17], [0.5, 0.42], [0.42, 0.52], [0.26, 0.6], [-0.48, 0.62], [-0.5, 0.55]], -0.5, 0.5, 'body'),
   p([[0.26, 0.59], [0.04, 0.93], [-0.46, 0.94], [-0.49, 0.62]], -0.45, 0.45, 'glass'),

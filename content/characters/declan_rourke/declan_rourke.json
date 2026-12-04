@@ -47,7 +47,7 @@
     ],
     "steal": [
       [
-        { "say": ["I need a rig for a job.", "I need it in one piece, and I need it today."], "tone": "plain, no colour" },
+        { "say": ["I need a rig for a job.", "I need it in one piece, and I need it today."], "tone": "plain, no color" },
         { "you": "whats_the_job" },
         { "say": ["That's not your end.", "Your end is the truck."], "tone": "patient, a closed door" }
       ]
@@ -65,7 +65,7 @@
     "frenzy": [
       [
         {
-          "say": ["They're walking around my neighbourhood like they own it.", "I've been patient.", "I'm finished being patient.", "Drop as many of them as you can, and do it quick."],
+          "say": ["They're walking around my neighborhood like they own it.", "I've been patient.", "I'm finished being patient.", "Drop as many of them as you can, and do it quick."],
           "tone": "slow-burning anger kept down"
         },
         { "you": "how_many" },

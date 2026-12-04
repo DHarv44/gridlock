@@ -1,6 +1,6 @@
 // Album sleeves for the jukebox. None of the radio's songs come with art, so each album gets a cover
 // drawn here once, from its name: one of a handful of print layouts (a sunset, big type, bands with a
-// label, out-of-focus lights, Swiss shapes, a halftone), in its station's colour and typeface (packs
+// label, out-of-focus lights, Swiss shapes, a halftone), in its station's color and typeface (packs
 // RADIO), with grain over it like a printed sleeve. Drawn a few at a time off the frame and kept as
 // blob URLs, so the screen's HTML stays small.
 import { RADIO } from '../../../shared/packs';

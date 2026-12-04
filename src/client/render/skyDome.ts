@@ -1,5 +1,5 @@
-// The sky you see at eye level (eyeLevel.ts): from the fog's colour at the horizon up to a deeper
-// zenith, greyer under cloud, near black at night with stars when it's clear and the city's sodium
+// The sky you see at eye level (eyeLevel.ts): from the fog's color at the horizon up to a deeper
+// zenith, grayer under cloud, near black at night with stars when it's clear and the city's sodium
 // glow on the haze low over the rooftops (stronger under cloud). From above the camera
 // only ever sees the ground, so the dome is drawn at eye level only.
 import * as THREE from 'three';
@@ -52,7 +52,7 @@ export class SkyDome {
     scene.add(this.mesh);
   }
 
-  /** After the weather's set the fog: `horizon` its colour, `night` 0..1, `grey` cloud/fog 0..1. */
+  /** After the weather's set the fog: `horizon` its color, `night` 0..1, `grey` cloud/fog 0..1. */
   update(camera: THREE.Camera, horizon: THREE.Color, night: number, grey: number): void {
     this.mesh.visible = atEyeLevel();
     if (!this.mesh.visible) return;

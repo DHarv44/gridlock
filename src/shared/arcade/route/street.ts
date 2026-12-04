@@ -71,7 +71,7 @@ export function layHazards(rand: () => number, day: number): Hazard[] {
       } else {
         band = bandOn(side, STREET.zones[o.zone]);
         x = band[0] + rand() * (band[1] - band[0]);
-        // A tyre rolls out across the street from its lawn.
+        // A tire rolls out across the street from its lawn.
         if (o.behaviour === 'roll') dir = side ? -1 : 1;
       }
       out.push({ type, side, x, s, dir, awake: false, stun: 0, spent: false, timer: 0, band, tint: Math.floor(rand() * 8), phase: 0 });
@@ -80,7 +80,7 @@ export function layHazards(rand: () => number, day: number): Hazard[] {
   return out;
 }
 
-/** The morning's paper bundles at the kerb, and the training course past the finish. */
+/** The morning's paper bundles at the curb, and the training course past the finish. */
 export function layThings(): Thing[] {
   const out: Thing[] = BUNDLES_AT_LOTS.map((lot, i) => ({ kind: 'bundle' as const, x: onSide(i % 2, -2.6), s: lotS(lot) + STREET.lotLength / 2, done: false }));
   const len = STREET.bonusLength - 12;

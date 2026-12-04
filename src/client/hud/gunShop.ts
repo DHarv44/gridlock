@@ -1,4 +1,4 @@
-// The gun shop's counter (hud/showroom.ts runs it): body armour, rigs and backpacks, and every weapon
+// The gun shop's counter (hud/showroom.ts runs it): body armor, rigs and backpacks, and every weapon
 // in stock, each on a card with its picture; the picked one turns on the lit turntable. Owned guns
 // (anywhere in your inventory) sell ammo instead.
 import { ARMOR_MODEL, ITEMS, RULES, WEAPONS, type WeaponPart, weaponIndex } from '../../shared/packs';
@@ -12,13 +12,13 @@ import { type Offer, type ShopSpec, type ShowItem, statBars } from './showroom';
 export interface GunShopVisit {
   shop: string;
   stock: string[];                 // weapon ids on sale
-  you: () => YouState | null;      // read live: cash, weapons, armour change as you buy
+  you: () => YouState | null;      // read live: cash, weapons, armor change as you buy
   gear: () => GearView | null;     // read live: the guns you have, wherever they are
   buy: (kind: BuyKind, id: string) => void;
   close: () => void;
 }
 
-/** `wi`: the weapon (-1 armour, -2 an item, `item` its id). */
+/** `wi`: the weapon (-1 armor, -2 an item, `item` its id). */
 interface GunItem extends ShowItem { parts: WeaponPart[]; wi: number; item?: string }
 
 const GROUPS = ['Melee', 'Pistols', 'SMGs', 'Shotguns', 'Rifles', 'Sniper', 'Heavy', 'Heavy', 'Throwables', 'Launchers'];

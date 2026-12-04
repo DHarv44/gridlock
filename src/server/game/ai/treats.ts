@@ -1,5 +1,5 @@
 // A vendor's music (an ice cream van's, VehicleSpec.customers; its horn switches it on and off):
-// people strolling nearby hear it and some come over, line up at the serving hatch on the kerb side,
+// people strolling nearby hear it and some come over, line up at the serving hatch on the curb side,
 // get served one at a time, and wander off. They give up if the van drives away, is wrecked, or keeps
 // them waiting too long. Anyone served doesn't come back to the same van.
 import type { Ped, Vehicle } from '../entities';
@@ -56,7 +56,7 @@ function inLine(w: World, id: number, van: number): boolean {
   return !!p && !p.dead && p.ai?.task === 'treat' && p.ai.target === van;
 }
 
-/** Where the `i`th person in line stands: beside the van on its kerb (right-hand) side, the first
+/** Where the `i`th person in line stands: beside the van on its curb (right-hand) side, the first
  *  at the hatch just ahead of the middle, the rest behind them along the van. */
 export function linePlace(v: Vehicle, i: number): { x: number; y: number } {
   const c = Math.cos(v.body.angle), s = Math.sin(v.body.angle);

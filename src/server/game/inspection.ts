@@ -127,12 +127,12 @@ export function inspectBuilding(w: World, census: Census, id: number, observer: 
     else rows.push(['For sale', '$' + property.price.toLocaleString('en-US')]);
     if (property.garage) rows.push(['Garage', property.garage + (property.garage === 1 ? ' space' : ' spaces')]);
   }
-  // What it's worth (Sellestimate): the property, the house, or a flat in the block on average.
+  // What it's worth (Sellestimate): the property, the house, or an apartment in the building on average.
   const est = w.estimates, di = est?.districtOf(id) ?? 0;
   if (est && property) rows.push([RULES.listings.estimateName, '$' + est.value(property.price, di, est.extra(0, property.kind === 'business' ? property.income * 24 : 0)).toLocaleString('en-US')]);
   else if (est && homes.length) {
     const each = homes.reduce((sum, h) => sum + est.value(homePrice(w.city, census, h), di), 0) / homes.length;
-    rows.push([RULES.listings.estimateName, '$' + (Math.round(each / 500) * 500).toLocaleString('en-US') + (homes.length > 1 ? ' a flat' : '')]);
+    rows.push([RULES.listings.estimateName, '$' + (Math.round(each / 500) * 500).toLocaleString('en-US') + (homes.length > 1 ? ' an apartment' : '')]);
   }
   const hours = service?.counterHours ?? property?.counterHours;
   if (hours) rows.push(['Counter hours', (counterClosed(hours, w.gameMinutes) ? 'Closed' : 'Open') + ' · ' + HOURS_LABEL[hours]]);

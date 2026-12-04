@@ -26,7 +26,7 @@ const G: Record<string, number[]> = {
 /** How wide a line of text is, at `scale` pixels a font pixel. */
 export const textWidth = (s: string, scale = 1) => (s.length ? s.length * 6 - 1 : 0) * scale;
 
-/** Draws `s` with its top left at (x, y) (or centred on x / right-aligned to it). */
+/** Draws `s` with its top left at (x, y) (or centered on x / right-aligned to it). */
 export function text(g: CanvasRenderingContext2D, s: string, x: number, y: number, color: string, scale = 1, align: 'left' | 'center' | 'right' = 'left'): void {
   const w = textWidth(s, scale);
   let cx = Math.round(align === 'center' ? x - w / 2 : align === 'right' ? x - w : x);

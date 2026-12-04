@@ -61,7 +61,7 @@ export class WallBuilder {
     this.box(footOf(f, s0, s1, off0, off1), y0, y1, color, glow);
   }
 
-  /** A disc on a face, centred at `s` along it and `y` up, radius `r`, `off0`..`off1` out from it. */
+  /** A disc on a face, centered at `s` along it and `y` up, radius `r`, `off0`..`off1` out from it. */
   disc(f: Face, s: number, y: number, r: number, off0: number, off1: number, color: string, glow = false): void {
     const g = new THREE.CylinderGeometry(r, r, off1 - off0, 20);
     if (f.ax === 'x') g.rotateZ(Math.PI / 2); else g.rotateX(Math.PI / 2);

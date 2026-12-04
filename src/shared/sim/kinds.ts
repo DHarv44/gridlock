@@ -6,7 +6,7 @@ import type { Movement, VehicleSpec } from '../packs/types';
 export interface MovementTraits {
   /** Leaves the ground: has altitude, ignores roads and traffic, sets down on pads and roofs. */
   flies?: boolean;
-  /** Lays skid marks and tyre smoke when it slides (render/skids.ts). */
+  /** Lays skid marks and tire smoke when it slides (render/skids.ts). */
   skids?: boolean;
   /** Lives on water: floats (sinks only once wrecked), meets only other boats and swimmers, and
    *  you get out only at the shore. */

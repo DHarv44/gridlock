@@ -1,6 +1,6 @@
 // The city map by touch: one finger drags the map, two fingers pinch to zoom (about the point
 // between them, which also drags), and a tap that didn't move sets or clears the waypoint, the same
-// as a click. Touches are cancelled so the browser never adds the mouse events a tap makes.
+// as a click. Touches are canceled so the browser never adds the mouse events a tap makes.
 
 export interface MapGestures {
   pan(dx: number, dy: number): void;

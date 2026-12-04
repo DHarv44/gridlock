@@ -57,14 +57,14 @@ check(bums.every((b) => b.npcGender === 'male' && !!b.npcName), `all men, all na
 
 // 2. One with somewhere to pee goes and does it.
 for (const p of [...w.peds.values()]) if (!p.player) w.peds.delete(p.id);
-// On the pavement a few metres out from a building's front wall.
+// On the sidewalk a few meters out from a building's front wall.
 const lot = block.lots.map((id) => w.city.lots[id]).find((l) => l.building && l.front >= 0)!;
 const [fx, fy] = DIR_VEC[lot.front as 0 | 1 | 2 | 3], br = lot.building!.rect;
 const wx = fx > 0 ? br.x1 : fx < 0 ? br.x0 : (br.x0 + br.x1) / 2, wy = fy > 0 ? br.y1 : fy < 0 ? br.y0 : (br.y0 + br.y1) / 2;
 const bum = spawnPed(w, BUM, wx + fx * 3 + fy * 2.5, wy + fy * 3 + fx * 2.5, 0);
 bum.ai!.block = block.id;
 setTask(bum, 'wander');
-bum.spec = { ...PEDS[BUM], pees: 0.6 }; // every look round, for the test
+bum.spec = { ...PEDS[BUM], pees: 0.6 }; // every look around, for the test
 w.rebuildHashes?.();
 let at = -1;
 for (let k = 0; k < 30 * 20 && at < 0; k++) { tick(1 / 30); if (bum.ai!.task === 'pee' && bum.ai!.workT > 0) at = k; }

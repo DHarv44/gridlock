@@ -46,7 +46,7 @@ export function assignFamilyNames(census: Census, seed: number): void {
     }
     for (const r of family) {
       if (established && r.identity?.name) continue;
-      // A flatmate isn't family: their own name.
+      // A roommate isn't family: their own name.
       if (r.role === 'roommate' && !r.surname) {
         const least = Math.min(...NAME_PARTS.last.map(s => surnameUse.get(s) ?? 0));
         r.surname = rng.pick(NAME_PARTS.last.filter(s => (surnameUse.get(s) ?? 0) === least));

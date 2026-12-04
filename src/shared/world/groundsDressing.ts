@@ -1,6 +1,6 @@
 // A zoo's dressing and furniture (world/grounds.ts lays out its pens and barriers): the gate's arch
 // and ticket booths, benches and planters round the entrance plaza, lamps down the promenade, a
-// bench, bin and exhibit sign in every viewing bay, each pen's dressing round its back and sides
+// bench, trash can and exhibit sign in every viewing bay, each pen's dressing round its back and sides
 // (outside the ground its animals roam), and the keepers' hut, hay and trough in their yard. Pure
 // arithmetic: server and clients agree, so the benches are seats (world/seats.ts).
 import type { ServiceSpec } from '../packs/types';
@@ -33,7 +33,7 @@ export function dressGrounds(g: Grounds, f: Frame, d: Dims, pens: Span[]): void 
     piece('lamp', mid + s * 6.3, 4.2, -s, 0);
   }
 
-  // Down the promenade: lamps in the verges, alternating sides; the stands' slots between them.
+  // Down the promenade: lamps in the planted strips, alternating sides; the stands' slots between them.
   const lamps: { u: number; dv: number }[] = [];
   for (let u = margin + 6, k = 0; u < L - margin - 4; u += LAMP_EVERY / 2, k++) {
     if (Math.abs(u - mid) < 6) continue;
@@ -44,7 +44,7 @@ export function dressGrounds(g: Grounds, f: Frame, d: Dims, pens: Span[]): void 
 
   for (const p of pens) {
     const cu = (p.u0 + p.u1) / 2, dv = p.back ? -1 : 1, pub = p.back ? p.v0 : p.v1, rear = p.back ? p.v1 : p.v0;
-    // The bay: a bench facing the pen, a bin beside it, the sign by the barrier facing the walk.
+    // The bay: a bench facing the pen, a trash can beside it, the sign by the barrier facing the walk.
     piece('bench', cu - 1.6, pub + dv * 2.6, 0, -dv);
     piece('bin', cu - 3.5, pub + dv * 2.6, 0, -dv);
     const sp = f.pt(cu + 2.9, pub + dv * 0.9);

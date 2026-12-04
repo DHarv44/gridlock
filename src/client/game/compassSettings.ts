@@ -45,7 +45,7 @@ export function compassRows(): { kind: CompassKind | null; label: string; about:
   const kinds: [CompassKind, string, string][] = [
     ['waypoint', 'Waypoint', 'Your map waypoint, and the waypoints of players riding with you.'],
     ['mission', 'Missions', 'Your job\'s objective and where story missions start.'],
-    ['players', 'Other players', 'Everyone else in the game, in their colour.'],
+    ['players', 'Other players', 'Everyone else in the game, in their color.'],
     ...GROUPS.filter(([g]) => g !== 'people').map(([g, name]): [CompassKind, string, string] => [g, name, `Places on the map under ${name}.`]),
   ];
   return [

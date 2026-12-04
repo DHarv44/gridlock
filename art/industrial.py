@@ -1,7 +1,7 @@
 """The industrial kit (street audit B2), laid out by the client (render/industrialKit.ts) on the
 warehouses' street fronts and walls, and down a modern compound's perimeter.
 
-Wall pieces stand on the ground with their back on the wall at X = 0, facing +X (out), centred on
+Wall pieces stand on the ground with their back on the wall at X = 0, facing +X (out), centered on
 Y = 0 along the wall:
   roller_hood  what a roller shutter has that the wall's paint can't: the barrel's steel hood over
                the 3.8 m opening (the building shader paints the shutter and its frame,
@@ -12,7 +12,7 @@ Y = 0 along the wall:
                bracketed run (gas_run) along it
   gas_run      a 2 m length of that yellow pipe on its stand-off bracket, tiled along the wall
   gas_end      where the run turns into the wall
-  elec_panel   the electrical service: a grey switch cabinet and a meter, conduits into the wall
+  elec_panel   the electrical service: a gray switch cabinet and a meter, conduits into the wall
 Fence pieces run 3 m along Y (-1.5 to 1.5), standing on the origin, their outside +X:
   chain_bay    chain-link on steel tube posts, top rail and a bottom wire, a barbed-wire outrigger
                leaning out over three strands, on a concrete mow strip. The mesh is a single

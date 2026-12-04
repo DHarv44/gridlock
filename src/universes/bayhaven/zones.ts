@@ -2,10 +2,10 @@ import type { DistrictSpec, MapIcon, PremisesStaff, ZoneSpec } from '../../share
 import { AMB } from './ambience';
 import { AIRPORT_ZONE } from './airport';
 
-/** The harbour's map pins shared by more than one of its premises. */
+/** The harbor's map pins shared by more than one of its premises. */
 const NET_LOFT: MapIcon = { color: '#b8a888', glyph: '#', label: 'Net loft', group: 'work' };
 const SEAFOOD: MapIcon = { color: '#e8896a', glyph: 'bowl', label: 'Seafood shack', group: 'shops' };
-/** Out in the open at the harbour's premises (PremisesSpec.staff; harbourWork.ts): a net loft's
+/** Out in the open at the harbor's premises (PremisesSpec.staff; harbourWork.ts): a net loft's
  *  boat crew on the pier by their boat, a shack's cook at the hatch. */
 const BOAT_CREW: PremisesStaff[] = [{ profession: 'skipper', count: 1, at: 'berths' }, { profession: 'fisherman', count: 2, at: 'berths' }];
 const SHACK_COOK: PremisesStaff[] = [{ profession: 'shack_cook', count: 1, at: 'front' }];
@@ -117,17 +117,17 @@ export const ZONES: ZoneSpec[] = [
     parked: [{ id: 'semi', weight: 3 }, { id: 'pickup', weight: 3 }, { id: 'boxtruck', weight: 2 }], parkedDensity: 0.5, roadDrop: 0.2, windows: 0, homePrice: 250, ambience: AMB.docks,
   },
   {
-    // The fishing harbour (world/harbour.ts, harbourLots.ts): its wharf, piers and breakwater off the
+    // The fishing harbor (world/harbour.ts, harbourLots.ts): its wharf, piers and breakwater off the
     // quay, the fish market and the trades that serve the boats along it, the cannery behind.
-    id: 'harbour', name: 'Harbour', mapColor: '#4f5a5e', ground: '#7f7c76', sidewalk: '#94918a',
+    id: 'harbour', name: 'Harbor', mapColor: '#4f5a5e', ground: '#7f7c76', sidewalk: '#94918a',
     lot: { min: 9, max: 14, setback: [0, 1], height: [5, 8], coverage: 0.7 }, layout: 'harbour',
     wall: ['#8a8478', '#6f7a7e', '#9a8f7c', '#7d6a5a'], roof: ['#4f5357', '#5a554e', '#45484b'],
     premises: [
       { id: 'net_loft', name: 'Net Loft', form: 'loft', row: 'quay', frontage: [9, 12], h: [9, 11.5], count: 1, wall: ['#2b2826', '#33302c'], roof: ['#2a2826'], dress: ['nets'], icon: NET_LOFT, staff: BOAT_CREW },
       { id: 'crab_shack', name: 'Crab Shack', sign: 'CRAB SHACK', signColor: '#c0392b', form: 'shack', row: 'quay', frontage: [12, 16], h: [3.2, 3.6], count: 1, wall: ['#3f6f8a', '#b8402f'], roof: ['#d8d2c4'], dress: ['tables'], icon: SEAFOOD, staff: SHACK_COOK },
       { id: 'chandlery', name: 'Ship Chandler', form: 'shop', row: 'quay', frontage: [12, 15], h: [6.5, 8], count: 1, wall: ['#e2dccd', '#1f3a4a'] },
-      { id: 'harbourmaster', name: "Harbourmaster's Office", sign: 'HARBOURMASTER', signColor: '#24405e', form: 'office', row: 'quay', frontage: [13, 16], h: [7.5, 8.5], count: 1, wall: ['#ece8de'], roof: ['#3d4c58'], dress: ['flagpole'],
-        icon: { color: '#9cc4e0', glyph: 'anchor', label: "Harbourmaster's office", group: 'services' } },
+      { id: 'harbourmaster', name: "Harbormaster's Office", sign: 'HARBORMASTER', signColor: '#24405e', form: 'office', row: 'quay', frontage: [13, 16], h: [7.5, 8.5], count: 1, wall: ['#ece8de'], roof: ['#3d4c58'], dress: ['flagpole'],
+        icon: { color: '#9cc4e0', glyph: 'anchor', label: "Harbormaster's office", group: 'services' } },
       { id: 'fish_market', name: 'Fish Market', sign: 'FISH MARKET', signColor: '#1f4f6a', form: 'hall', row: 'quay', frontage: [50, 62], h: [9, 10.5], count: 1, wall: ['#7f9a8c', '#8ea89b'], roof: ['#5c6b70'], dress: ['canopy', 'vents'],
         icon: { color: '#5fb0d0', glyph: 'fish', label: 'Fish market', group: 'shops' },
         market: { stalls: 6, buyersPerStall: 2, open: 4, rush: 8, vans: [{ id: 'van', weight: 3 }, { id: 'pickup', weight: 2 }, { id: 'boxtruck', weight: 1 }], vanCount: 4 },
@@ -159,7 +159,7 @@ export const ZONES: ZoneSpec[] = [
     trees: 3.5, parkingChance: 0, plazaChance: 0, pedDensity: 2.2,
     peds: [{ id: 'civilian', weight: 6 }, { id: 'elder', weight: 2 }, { id: 'tourist', weight: 1 }, { id: 'dealer', weight: 0.4 }, { id: 'cop', weight: 0.4 }],
     drifters: [{ id: 'bum', count: 3 }], camps: 0.3,
-    // Horse country (the ranches are on park lots): duallies on the lanes and verges.
+    // Horse country (the ranches are on park lots): duallies on the lanes and shoulders.
     trafficDensity: 0.4, traffic: [...civTraffic, { id: 'dually', weight: 3 }, { id: 'horse_rig', weight: 1 }], parked: [...civParked, { id: 'dually', weight: 2.5 }], parkedDensity: 0.3, roadDrop: 0.5, windows: 0, ambience: AMB.park, beach: true,
   },
   {

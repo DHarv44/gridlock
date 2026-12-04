@@ -69,7 +69,7 @@ export const inside = (fate: Fate | undefined, now = Date.now()): boolean => !!f
 export const outLine = (until: number): string =>
   `Out ${new Date(until).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}`;
 
-/** A look in a jail's uniform (ServiceSpec.jail): its parts by name, its colours the palette's
+/** A look in a jail's uniform (ServiceSpec.jail): its parts by name, its colors the palette's
  *  nearest; the body, face and hair their own. */
 export function uniformLook(look: CharLook, uniform: Partial<Record<LookKey, string>> | undefined): CharLook {
   const out = { ...look };

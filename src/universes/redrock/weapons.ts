@@ -1,5 +1,5 @@
 // Redrock Territory's arms: what a frontier general store or gunsmith would have on the rack.
-// Models at real size in metres (x along the barrel, + = muzzle, grip at 0; y up; z right).
+// Models at real size in meters (x along the barrel, + = muzzle, grip at 0; y up; z right).
 import type { WeaponMat, WeaponPart, WeaponSpec } from '../../shared/packs/types';
 import { gunSlots } from './gunParts';
 

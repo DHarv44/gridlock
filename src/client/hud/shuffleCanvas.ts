@@ -32,7 +32,7 @@ interface Windup { from: P; back: P; dir: P; a: number; b: number; v: number; le
 export const shuffleUi = {
   /** Your weight: where it is in your hand (or waiting). */
   x: START_X, y: 0, again: false,
-  /** In your hand: your hand's recent track (ms, board metres); when it was last sent on. */
+  /** In your hand: your hand's recent track (ms, board meters); when it was last sent on. */
   hand: null as { t: number; x: number; y: number }[] | null, sent: 0,
   /** The other side's weight as you see it, following their hand. */
   them: { x: START_X, y: 0 } as P,

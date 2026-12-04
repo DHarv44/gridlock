@@ -1,6 +1,6 @@
 // Headless play-through of 1.5 "Gravity" (content/story/act1/1.5.json) on a real room: the marker
 // once 1.4's passed, Benny in your passenger seat, the pistol, the Swiftbox truck out on the
-// industrial roads with Dwayne at the wheel, following it, a shot tyre (Benny's line), four in the
+// industrial roads with Dwayne at the wheel, following it, a shot tire (Benny's line), four in the
 // back doors and they swing open, the parcels tumbling out as it goes (Dwayne drives on), the driver
 // noticing and radioing it in (a star), picking them all up, losing the police, carrying them into
 // Benny's front room, paid on top for each; then losing the truck fails it.
@@ -76,9 +76,9 @@ check(step()?.do !== 'tail' && said('Benny', 'Like you\'re going the same way'),
 for (let k = 0; k < 10 * 30 && step()?.do !== 'doors'; k++) { follow(); tick(); }
 check(said('Benny', 'The back doors'), 'Benny: now, the back doors');
 
-// A tyre goes: Benny's not happy. Then four in the doors.
+// A tire goes: Benny's not happy. Then four in the doors.
 truck.parts.tyres[1] = 0; follow(); tick(2);
-check(said('Benny', 'Not the tyres!'), 'a tyre shot: "Not the tyres! The doors!"');
+check(said('Benny', 'Not the tires!'), 'a tire shot: "Not the tires! The doors!"');
 truck.parts.tyres[1] = 1;
 // Benny leans out and shoots at the doors too, while you're close behind.
 for (let k = 0; k < 8 * 30 && !truck.doorHits; k++) { follow(); tick(); }

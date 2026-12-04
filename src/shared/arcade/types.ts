@@ -22,7 +22,7 @@ export interface ArcadeGame<S = unknown> {
   name: string;
   /** What kind of game it is, in a word or two ("Brick-breaker"). */
   genre: string;
-  /** Its colours: the marquee and the cabinet's trim. */
+  /** Its colors: the marquee and the cabinet's trim. */
   colors: { main: string; accent: string };
   /** The instruction card on its attract screen, a line each. */
   howTo: string[];

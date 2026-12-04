@@ -19,7 +19,7 @@ export const FIRMS: FirmSpec[] = [
     names: ['{place} Systems', '{surname} Data', 'Baylight Software'] },
   { id: 'design', trade: 'Design studio', at: ['zone:midtown', 'zone:commercial'], revenue: 32,
     names: ['Studio {surname}', '{surname} Design', '{place} Creative'] },
-  { id: 'realty', trade: 'Estate agents', at: [...OFFICES, 'zone:suburbs'], revenue: 34,
+  { id: 'realty', trade: 'Real estate agents', at: [...OFFICES, 'zone:suburbs'], revenue: 34,
     names: ['{surname} Realty', '{place} Homes', '{surname} Property'] },
   { id: 'clothing', trade: 'Clothing store', at: SHOPS, weight: 2, revenue: 21,
     names: ["{surname}'s", '{place} Threads', '{surname} Outfitters'] },

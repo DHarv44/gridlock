@@ -1,7 +1,7 @@
-// The ringing-payphone icon: a handset on a disc in the gang's colour, used by the radar, the city
+// The ringing-payphone icon: a handset on a disc in the gang's color, used by the radar, the city
 // map and the payphone's own sign.
 
-/** A telephone handset (earpiece and mouthpiece joined by a curved grip), centred on (x, y). */
+/** A telephone handset (earpiece and mouthpiece joined by a curved grip), centered on (x, y). */
 export function handset(g: CanvasRenderingContext2D, x: number, y: number, r: number, color: string): void {
   g.save();
   g.translate(x, y);
@@ -17,7 +17,7 @@ export function handset(g: CanvasRenderingContext2D, x: number, y: number, r: nu
   g.restore();
 }
 
-/** A ringing phone on a map: gang-coloured disc, dark handset, throbbing in time with the rings
+/** A ringing phone on a map: gang-colored disc, dark handset, throbbing in time with the rings
  *  pulsing out of it (two at once, staggered, out to three times its size) so it can't be missed. */
 export function phoneBlip(g: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, now = performance.now()): void {
   const PERIOD = 1100;

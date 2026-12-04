@@ -167,7 +167,7 @@ export class BarGames {
     return null;
   }
 
-  /** Stakes in (not practising), a fresh rack or board, `first` to break or throw. */
+  /** Stakes in (not practicing), a fresh rack or board, `first` to break or throw. */
   private start(m: BarMatch, first: number): void {
     const free = !!m.practice;
     for (const s of m.sides) {
@@ -178,7 +178,7 @@ export class BarGames {
     m.waiting = false; m.over = false; m.winner = -1; m.again.clear();
     newGame(this.w, m, first);
     const nm = m.sides.map((s) => s.name);
-    m.log.push(free ? `${nm[0]} practises: ${dartsVariant(m)}.` : m.game === 'darts' ? `${dartsVariant(m)}: ${nm.join(', ')}. ${$(m.stake)} each.` : `${nm[0]} v ${nm[1]}, ${$(m.stake)} a side.`);
+    m.log.push(free ? `${nm[0]} practices: ${dartsVariant(m)}.` : m.game === 'darts' ? `${dartsVariant(m)}: ${nm.join(', ')}. ${$(m.stake)} each.` : `${nm[0]} v ${nm[1]}, ${$(m.stake)} a side.`);
     m.busyUntil = this.w.time + 1;
     m.dirty = true;
   }

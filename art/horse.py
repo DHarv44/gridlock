@@ -1,7 +1,7 @@
 """Horses (Redrock): a body lofted from elliptical sections along side-view paths (barrel, neck,
 head, legs, tail), so it reads as a horse from the street camera above and side-on in the shop.
 
-The style (specs/redrock/vehicles.json, "horse") is a reference horse in metres, `ref` = [length,
+The style (specs/redrock/vehicles.json, "horse") is a reference horse in meters, `ref` = [length,
 width, height]; each breed is scaled to its own size and given its own build (`build`: girth =
 barrel width, depth = barrel depth, neck, head, leg = thickness, feather = hairy fetlocks).
 Paths are [x, z, hu, hs]: a point on the path in the side view, the half-size across the path in
@@ -52,7 +52,7 @@ def _lerp_rows(rows, x):
 
 
 class Horse:
-    """One horse placed at `at` (its reference origin: centre of the length, ground level)."""
+    """One horse placed at `at` (its reference origin: center of the length, ground level)."""
 
     def __init__(self, st, dims, col, at=(0.0, 0.0), key=""):
         self.st, self.col, self.key = st, col, key
@@ -63,7 +63,7 @@ class Horse:
         b = st.get("build", {})
         self.b = {k: b.get(k, 1.0) for k in ("girth", "depth", "neck", "head", "leg")}
         self.feather = b.get("feather", 0.0)
-        # The barrel in this horse's metres: [x, zc, hu, hs], front to back.
+        # The barrel in this horse's meters: [x, zc, hu, hs], front to back.
         self.barrel = []
         for x, top, bot, hw in st["barrel"]:
             zc, hu = (top + bot) / 2 * self.sz, (top - bot) / 2 * self.sz * self.b["depth"]
@@ -78,7 +78,7 @@ class Horse:
         return [(*self.P(x, z), hu * self.su * scale, hs * self.sy * scale * side) for x, z, hu, hs in pts]
 
     def section(self, x):
-        """(z centre, half-height, half-width) of the barrel at x (this horse's metres)."""
+        """(z center, half-height, half-width) of the barrel at x (this horse's meters)."""
         _, zc, hu, hs = _lerp_rows(self.barrel, x)
         return zc, hu, hs
 

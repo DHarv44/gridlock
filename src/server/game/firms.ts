@@ -37,7 +37,7 @@ export function createFirms(city: City, census: Census, seed: number): Firm[] {
   for (const a of census.addresses) {
     const lot = city.lots[a.lot];
     if (!a.jobs || lot.service !== undefined || lot.property !== undefined) continue;
-    // A place with its own firms (a harbour premises: 'premises:<id>') is that one business.
+    // A place with its own firms (a harbor premises: 'premises:<id>') is that one business.
     const { place, general } = workplaceTags(city, a.lot);
     const own = FIRMS.filter(f => f.at.some(t => place.includes(t)));
     let options = own.length ? own : FIRMS.filter(f => f.at.some(t => t !== 'any' && general.includes(t)));
@@ -58,7 +58,7 @@ export function createFirms(city: City, census: Census, seed: number): Firm[] {
 }
 
 /** Whether a job is on its workplace's books: a census job there, or a post its firm keeps out in
- *  the open (a harbour premises' traders and crews: serviceRoster.ts 'staff/...'). */
+ *  the open (a harbor premises' traders and crews: serviceRoster.ts 'staff/...'). */
 const onBooks = (job: NonNullable<Resident['job']>): boolean =>
   !job.role || (job.role === 'service' && !!job.post?.startsWith('staff/'));
 

@@ -1,5 +1,5 @@
 // Glyphs drawn on map pins (a pack names one in a MapIcon; any other string is drawn as text). Each
-// draws centred on (x, y) inside a pin of radius r, in the pin's ink colour.
+// draws centered on (x, y) inside a pin of radius r, in the pin's ink color.
 
 type Draw = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number, ink: string) => void;
 
@@ -87,7 +87,7 @@ const shoe: Draw = (ctx, x, y, r, ink) => {
   ctx.lineTo(x + r * 0.42, y + r * 0.5); ctx.moveTo(x - r * 0.42 * Math.cos(Math.PI * 0.15), y + r * 0.06); ctx.lineTo(x - r * 0.42, y + r * 0.5); ctx.stroke();
 };
 
-/** A train, head on: the cab with its windscreen, a lamp, the rails under it (a station). */
+/** A train, head on: the cab with its windshield, a lamp, the rails under it (a station). */
 const train: Draw = (ctx, x, y, r, ink) => {
   pen(ctx, r, ink, 0.14);
   ctx.beginPath(); ctx.roundRect(x - r * 0.42, y - r * 0.58, r * 0.84, r * 0.9, r * 0.18); ctx.fill();

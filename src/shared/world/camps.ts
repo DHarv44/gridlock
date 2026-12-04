@@ -2,7 +2,7 @@
 // its corridor (world/corridors.ts) between two cross streets, more of them where the zone either
 // side is rough (ZoneSpec.camps), never by a station's stair towers. A camp lies at one end of its
 // stretch, by the cross street people come and go by (its `mouth`). Each is a lot of its own (use
-// 'camp') with a neighbouring block, but not one of that block's lots: the census gives it its people
+// 'camp') with a neighboring block, but not one of that block's lots: the census gives it its people
 // (server game/campCensus.ts). Its spots run along both sides of the alley, the middle left clear.
 // Server and clients both run this: Rng and arithmetic only, no trig.
 import { CAMPS, ZONES } from '../packs';

@@ -1,6 +1,6 @@
 // HOLESHOT's tracks: one dirt profile shared by the four lanes (kickers, tabletops, doubles, whoops),
 // and things in single lanes (mud, puddles, hay bales). Each track is laid out from its own little
-// recipe, so it's the same every time. Metres; x along the track, h up.
+// recipe, so it's the same every time. Meters; x along the track, h up.
 export const RES = 0.25;
 export const LANES = 6;
 export const START_X = 6;
@@ -9,7 +9,7 @@ export type Patch = { x: number; len: number; lane: number; kind: 'mud' | 'puddl
 export interface Bale { x: number; lane: number }
 export interface Track {
   name: string; length: number; qual: number;
-  /** Ground height every RES metres. */
+  /** Ground height every RES meters. */
   h: Float32Array;
   /** The stretches of whoops (where the bumps slow a bike that isn't up on its back wheel). */
   whoops: [number, number][];

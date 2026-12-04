@@ -18,7 +18,7 @@ export class Router {
     }
   }
 
-  /** Nearest point on any street's centre line (you join and leave the route on the street). */
+  /** Nearest point on any street's center line (you join and leave the route on the street). */
   private snap(x: number, y: number): { seg: Segment; p: Pt } {
     let best = this.city.segs[0], bp: Pt = { x, y }, bd = Infinity;
     for (const s of this.city.segs) {

@@ -11,7 +11,7 @@ export class OverheadFade {
   protected focus = { value: new THREE.Vector4() };
   protected bounds = new THREE.Vector4(-1e9, -1e9, 1e9, 1e9);
   /** Where it opens: fully inside radius x, closed beyond y (m, across the ground); only between
-   *  z and w metres above the focus. */
+   *  z and w meters above the focus. */
   protected shape = new THREE.Vector4(7.8, 13, 0.5, 1e6);
   private variants = new WeakMap<THREE.Material, THREE.Material>();
 

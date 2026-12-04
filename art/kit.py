@@ -1,4 +1,4 @@
-"""Modelling kit for GRIDLOCK's vehicles and weapons: scene and collection bookkeeping, meshes from
+"""Modeling kit for GRIDLOCK's vehicles and weapons: scene and collection bookkeeping, meshes from
 data (lofts, lathes, side-view prisms), modifier stacks and the joins that keep draw calls low.
 
 Everything the build makes lives under one root collection (ROOT) in its own scene (SCENE), so a

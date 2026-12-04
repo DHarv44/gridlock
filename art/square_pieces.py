@@ -1,7 +1,7 @@
 """A town square's set pieces (park.py builds them in the `park` set; render/parkView.ts stands them
 where world/squareLayout.ts puts them):
   square_memorial  a war memorial: granite steps, a die with bronze panels, an obelisk
-  square_statue    the founder in bronze on a moulded granite pedestal
+  square_statue    the founder in bronze on a molded granite pedestal
   bandstand        a Victorian bandstand, built 4 m to its corners and scaled to the plan's round
   square_clock     a cast-iron post clock with four enamel faces
 Each stands on the origin, Z up, its front toward +X (the bandstand's open side and steps, the
@@ -24,7 +24,7 @@ def steps(col, mat, widths, rise):
 
 def square_memorial(col):
     """A war memorial 6.4 m high: three granite steps, a plinth, a die with a bronze panel of names
-    on each face, a moulded cornice, and a tapering obelisk to a point with a bronze laurel wreath
+    on each face, a molded cornice, and a tapering obelisk to a point with a bronze laurel wreath
     hung on its front."""
     g, b = M.get("sq_granite"), M.get("sq_bronze")
     out = steps(col, g, (1.8, 1.5, 1.22), 0.18)
@@ -58,7 +58,7 @@ def square_memorial(col):
 
 def square_statue(col):
     """The city's founder in bronze, about 2.2 m tall, on a granite pedestal 2.5 m high: two steps,
-    a base moulding, the pedestal with a bronze plaque on its front, a cornice; he stands in a frock
+    a base molding, the pedestal with a bronze plaque on its front, a cornice; he stands in a frock
     coat, right arm out over the square, a rolled charter in his left hand."""
     g, b = M.get("sq_granite"), M.get("sq_bronze")
     out = steps(col, g, (1.5, 1.22), 0.18)

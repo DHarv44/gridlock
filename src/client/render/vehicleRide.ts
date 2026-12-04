@@ -1,7 +1,7 @@
-// A vehicle's body riding its wheels: each wheel stands on the ground under it (the raised pavement
-// included, world/pavement.ts; the hills), and the body follows on its springs. Mount a kerb and the
+// A vehicle's body riding its wheels: each wheel stands on the ground under it (the raised sidewalk
+// included, world/pavement.ts; the hills), and the body follows on its springs. Mount a curb and the
 // front wheel climbing it kicks the nose up and over to that side, the body bobs and settles; the
-// rear wheel does it again. A knock (a hydrant, a bin, a post too stiff to go over) jolts it the
+// rear wheel does it again. A knock (a hydrant, a trash can, a post too stiff to go over) jolts it the
 // same way (`jolt`). Drawing only: where the car is stays the server's (and the prediction's) word.
 // Your own car's ride also moves your eyes in it (game.ts, at the wheel or the chase view behind).
 import type { VehicleSpec } from '../../shared/packs';
@@ -18,7 +18,7 @@ export const newRide = (): Ride => ({ z: 0, vz: 0, p: 0, vp: 0, r: 0, vr: 0, tz:
 /** The springs: stiffness (1/s²) and damping ratio, about 2.4 Hz and settling in under a second. */
 const K = 230, ZETA = 0.34, C = 2 * ZETA * Math.sqrt(K);
 /** How much of a wheel's sudden rise goes straight into the body (1/s), at full speed (KICK_SPEED m/s
- *  and up: crawled up a kerb, the springs soak most of it). */
+ *  and up: crawled up a curb, the springs soak most of it). */
 const KICK = 14, KICK_SPEED = 9;
 /** A change this big (m) is a move (a respawn, a floor, a ramp onto a viaduct), not a bump. */
 const SNAP = 1.2;
@@ -56,7 +56,7 @@ export function rideOver(r: Ride, spec: VehicleSpec, x: number, y: number, a: nu
     r.z = r.tz = tz; r.p = r.tp = tp; r.r = r.tr = tr; r.vz = r.vp = r.vr = 0; r.set = true;
     return r;
   }
-  // A wheel's sudden rise or drop (the kerb's face) kicks the body; a slow roll up a ramp hardly does.
+  // A wheel's sudden rise or drop (the curb's face) kicks the body; a slow roll up a ramp hardly does.
   const k = KICK * Math.min(1, speed / KICK_SPEED);
   r.vz += (tz - r.tz) * k; r.vp += (tp - r.tp) * k; r.vr += (tr - r.tr) * k;
   r.tz = tz; r.tp = tp; r.tr = tr;

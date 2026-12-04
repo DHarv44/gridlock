@@ -1,5 +1,5 @@
 // The rooms off an upper floor's corridor (world/floors.ts), furnished for what the floor is: an
-// office floor's desks and meeting room, a flat's kitchen, table, sofa and bedroom, a business's
+// office floor's desks and meeting room, an apartment's kitchen, table, sofa and bedroom, a business's
 // stores, office and staff room over the shop, a hospital's wards, a house's bedrooms. One room at a
 // time, in its own frame: `x` across from the corridor wall (0) toward the window wall, `u` along the
 // corridor. Kept clear of the doorway and of the way through a partition.
@@ -48,7 +48,7 @@ function frame(k: UnitKit) {
   return { w, len, put, split, mid: (k.u0 + k.u1) / 2 };
 }
 
-/** A chair either side of a table running along (centre v), x0..x1 across. */
+/** A chair either side of a table running along (center v), x0..x1 across. */
 function chairs(put: ReturnType<typeof frame>['put'], x0: number, x1: number, v: number, half: number): void {
   put('seat', x0 - 0.45, x0, v - 0.225, v + 0.225, 0.45);
   put('seat', x1, x1 + 0.45, v - 0.225, v + 0.225, 0.45);
@@ -74,7 +74,7 @@ const ROOMS: Record<StoreyUse, (k: UnitKit) => void> = {
   },
   flats(k) {
     const { w, put, split, mid } = frame(k);
-    // A deep flat: the living room on the corridor side, the bedroom by the windows behind it.
+    // A deep apartment: the living room on the corridor side, the bedroom by the windows behind it.
     const bed = w >= 7.5 ? w * 0.5 : w - 2.3;
     if (w >= 7.5) split(bed, k.door < mid ? k.u1 - 1.2 : k.u0 + 1.2);
     // Kitchen worktop along the far end wall, a table and chairs, a sofa.

@@ -1,5 +1,5 @@
-// BRICKYARD's look (its rules: shared/arcade/bricks.ts): bricks in bands of colour down the wall,
-// grey ones riveted, safes gold with a dial that cracks as they're hit, cash bags dropping, the
+// BRICKYARD's look (its rules: shared/arcade/bricks.ts): bricks in bands of color down the wall,
+// gray ones riveted, safes gold with a dial that cracks as they're hit, cash bags dropping, the
 // paddle and ball, the score along the top.
 import { BRICKS_GEOM as K, type BricksState } from '../../shared/arcade/bricks';
 import type { ArcadeLook } from './look';

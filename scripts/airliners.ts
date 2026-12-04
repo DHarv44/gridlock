@@ -1,6 +1,6 @@
 // Headless checks of the airport's airliners (server systems/airliners.ts, airlinerRoutes.ts,
 // groundCrew.ts) and its fuel farm (world/airportLots.ts): two on stand at the start with each stand's
-// tug and baggage tractor and the farm's bowsers; one comes in from beyond the land's edge (further
+// tug and baggage tractor and the farm's fuel trucks; one comes in from beyond the land's edge (farther
 // out than anyone's sent it) down a steep glide, lands, rolls out, taxis to a stand and parks nose
 // in; the crew work it; it's pushed back onto the taxiway, taxis out, takes off and climbs away past
 // the edge again. Nothing on the ground runs into anything. Runs the airliners alone, fast.
@@ -24,11 +24,11 @@ check(!!ap, 'an airport');
 if (!ap) process.exit(1);
 const fr = airportFrame(ap);
 
-// The fuel farm: its tanks inside the airport, clear of the paving, a bowser bay before each.
+// The fuel farm: its tanks inside the airport, clear of the paving, a fuel truck bay before each.
 const tanks = w.city.obstacles.filter((o) => o.kind === 'tank');
 const inside = (r: { x0: number; y0: number; x1: number; y1: number }, o: { x0: number; y0: number; x1: number; y1: number }) => o.x0 >= r.x0 && o.x1 <= r.x1 && o.y0 >= r.y0 && o.y1 <= r.y1;
 const meets = (a: { x0: number; y0: number; x1: number; y1: number }, b: typeof a) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
-check(tanks.length === 3 && ap.fuel.length === tanks.length, `a fuel farm: ${tanks.length} tanks, ${ap.fuel.length} bowser bays`);
+check(tanks.length === 3 && ap.fuel.length === tanks.length, `a fuel farm: ${tanks.length} tanks, ${ap.fuel.length} fuel truck bays`);
 check(tanks.every((t) => inside(ap.site, t.rect) && ![ap.apron, ...ap.taxiways, ap.runway].some((r) => meets(r, t.rect))), 'its tanks inside the airport, off the paving');
 check(tanks.every((t) => !w.city.buildings.some((b) => meets(b.rect, t.rect))), 'clear of the buildings');
 
@@ -47,7 +47,7 @@ const parkedOk = start.every((s) => {
 });
 check(parkedOk, 'parked nose in at their stands');
 const crewIds = [...w.vehicles.values()].filter((v) => ['pushback_tug', 'baggage_tractor', 'fuel_bowser'].includes(v.spec.id));
-check(crewIds.length === ap.stands.length * 2 + ap.fuel.length, `the ground crew: ${crewIds.length} vehicles (a tug and a tractor a stand, a bowser a bay)`);
+check(crewIds.length === ap.stands.length * 2 + ap.fuel.length, `the ground crew: ${crewIds.length} vehicles (a tug and a tractor a stand, a fuel truck a bay)`);
 
 // Someone waiting outside the terminal, to see its arrivals come out.
 const exits = w.city.interiors.find((i) => i.terminal)?.terminal?.arrivals ?? [];
@@ -114,7 +114,7 @@ const want = ['approach', 'taxiIn', 'parked', 'hook', 'pushback', 'unhook', 'tax
 check(want.every((p, i) => phases[i] === p), `land, taxi, park, hook, push, unhook, taxi, take off (${phases.join(' > ')})`);
 // (Set in the loop's callback, which the compiler doesn't follow.)
 const td = touchdown as { x: number; y: number } | null, out = gone as { x: number; y: number; alt: number } | null;
-check(!!td && Math.abs(fr.u(td) - fr.uRunway) < 1 && meets(ap.runway, { x0: td.x - 1, y0: td.y - 1, x1: td.x + 1, y1: td.y + 1 }), 'touching down on the runway\'s centreline');
+check(!!td && Math.abs(fr.u(td) - fr.uRunway) < 1 && meets(ap.runway, { x0: td.x - 1, y0: td.y - 1, x1: td.x + 1, y1: td.y + 1 }), 'touching down on the runway\'s centerline');
 check(maxTaxi <= 8.01, `taxiing at taxi speed (${maxTaxi.toFixed(1)} m/s at most)`);
 check(bagsAtHold, 'the baggage tractor at its hold');
 check(bowserOut, 'a bowser out from the farm to it');

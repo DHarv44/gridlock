@@ -105,7 +105,7 @@ export function radioRoutes(req: IncomingMessage, res: ServerResponse, url: URL,
   return true;
 }
 
-/** Streams an audio file, honouring range requests (seeking, and browsers loading in pieces). */
+/** Streams an audio file, honoring range requests (seeking, and browsers loading in pieces). */
 export function serveAudio(req: IncomingMessage, res: ServerResponse, full: string): void {
   const file = basename(full);
   const size = statSync(full).size;

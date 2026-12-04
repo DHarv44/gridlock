@@ -34,7 +34,7 @@ clock: every player on a station hears the same song at the same moment, and swi
 never restarts anything (you join whatever is on air). A station plays every audio file
 (.m4a, .mp3, .wav; lengths are read from the files) in its folder, with commercial breaks
 between songs (one random spot from the folder's `commercials/` subfolder after a song now and
-after 1 to 3 songs, never the same spot twice running; a station with no commercials plays songs
+after 1 to 3 songs, never the same spot twice in a row; a station with no commercials plays songs
 back to back). Song titles and artists come from `content/radio/<station id>/tracks.json` (file
 name → `{ title, artist }`); a song without an entry shows its file name. The station folder is
 `content/radio/<station id>/` in the project. Folders are read live, so new songs just show up.
@@ -60,7 +60,7 @@ The browser heap reading is an estimate where supported. The room heap measures 
 
 ## Things to do in Bayhaven
 
-- **Gang payphones**: booths in each gang's turf blink in the gang's colour when there's work.
+- **Gang payphones**: booths in each gang's turf blink in the gang's color when there's work.
   Walk into a ringing phone to answer it. Jobs: hits, torching rival cars, stealing specific rides, courier runs,
   turf-war rampages. Pay plus respect with the gang (and less with its rivals).
 - **Respect**: three meters under your wanted stars. Kill a gang's members and it drops; sink low
@@ -79,7 +79,7 @@ The browser heap reading is an estimate where supported. The room heap measures 
   inside is yours, if you can get away: the alarm goes out to the whole city and you're on four stars.
   The vault shuts and restocks after a while.
 - **Businesses**: income fills each one's safe (up to 8 game hours of it). Empty it at the door, or
-  at midnight an armoured car takes it to your bank (less 10%). Gangs that don't respect you send a
+  at midnight an armored car takes it to your bank (less 10%). Gangs that don't respect you send a
   crew to lean on your places: kill them, pay them off at the door, or lose the safe. Your car wash
   takes the heat off, your warehouse fences stolen cars above chop-shop prices, and your nightclub's
   back room puts you in touch with any gang that will work with you.
@@ -117,24 +117,24 @@ The semi tows an articulated trailer: it swings wide on turns, can jackknife, an
 | , / . | Tank turret left / right |
 | Space | Jump on foot · handbrake in cars · climb in helicopters |
 | Shift | Descend in helicopters |
-| E or F | Action: get in/out of vehicles (carjack, ride with a friend), or use the shop/property door you're at (paint shop: stop on its pad and pick a colour, previewed on your car, which also repairs it and loses the cops; chop shop: just drive in) |
+| E or F | Action: get in/out of vehicles (carjack, ride with a friend), or use the shop/property door you're at (paint shop: stop on its pad and pick a color, previewed on your car, which also repairs it and loses the cops; chop shop: just drive in) |
 | Z / X / wheel / 1–9 | Previous / next / pick weapon (no reloading: you fire until the ammo runs out) |
 | H | Horn (siren in emergency vehicles) |
 | R | Radio: next station / off (in vehicles) |
 | T / M / Tab / Esc | Chat / city map / scores / menu |
 | P | Phone (arrows + Enter work it, Backspace goes back) |
 
-## Licence
+## License
 
-The game's source code is released under the [MIT licence](LICENSE), copyright DHarv44 and TlKGames.
+The game's source code is released under the [MIT license](LICENSE), copyright DHarv44 and TlKGames.
 
 The music (the radio stations in `content/radio/` and Redrock's soundtrack) and the voices (the voice
 lines and their reference clips) are under [CC BY-NC 4.0](LICENSE-MEDIA.md): free to share and remix
 with credit, not for commercial use.
 
-Some other files are not covered by the MIT licence. The sound effects are CC0 recordings from
+Some other files are not covered by the MIT license. The sound effects are CC0 recordings from
 Freesound, and the fonts come from npm under the SIL Open Font License or Apache 2.0. Each is listed
-with its own licence in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+with its own license in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 GRIDLOCK is an independent game. It is not affiliated with or endorsed by Rockstar Games or any
 other publisher.

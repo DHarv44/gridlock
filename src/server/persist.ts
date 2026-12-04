@@ -10,9 +10,9 @@ import { type SavedGear, type SavedPlaced, UNIVERSE } from '../shared/packs';
 /** Bumped when the save format changes, or the city is laid out differently so property ids move
  *  (v2: the universe; v3: highway and railway corridors through the blocks; v4: no highways;
  *  v5: the merge with TlKGames' fork: census, vehicle registry, game day, waterfronts;
- *  v6: campus sites, the Swiftbox fulfilment centre's run of blocks; v7: the census as families
+ *  v6: campus sites, the Swiftbox fulfillment center's run of blocks; v7: the census as families
  *  with ages, professions and means; v10: every lot along a street, world/frontage.ts; v11: the
- *  fishing harbour's district and its premises; v12: back alleys through the deep blocks,
+ *  fishing harbor's district and its premises; v12: back alleys through the deep blocks,
  *  world/alleys.ts; v13: town squares, world/squares.ts; v14: the civic offices facing them, the bank
  *  and a diner there too, world/placegen.ts; v15: homeless camps under the L and their people,
  *  world/camps.ts, game/campCensus.ts); older saves are left unread (what players bought is

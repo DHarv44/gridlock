@@ -1,11 +1,11 @@
 // What a modern building's outside walls are made of, and the trim round their windows (the building
-// shader, render/buildingMaterial.ts). The finish follows the wall's colour: warm, dark walls are brick
-// in running bond, pale ones render, cool greys precast panels jointed between the windows, houses lap
+// shader, render/buildingMaterial.ts). The finish follows the wall's color: warm, dark walls are brick
+// in running bond, pale ones stucco, cool grays precast panels jointed between the windows, houses lap
 // siding, sheds ribbed steel over a block plinth. Windows get a stone sill with a drip shadow under it,
 // a lintel over them (a soldier course in brick), a recess you can see the reveal of, and a streak of
 // dirt washed down from the sill. Walls weather toward their tops and a cornice runs under the parapet.
 // The fine work (mortar, boards, ribs) fades out as it gets smaller than a pixel or two, so the
-// overhead camera sees the walls' colour and nothing that shimmers.
+// overhead camera sees the walls' color and nothing that shimmers.
 import { FLOOR_H } from '../../shared/world/levels';
 
 /** GLSL functions, in the fragment shader's common block (after vnoise). */
@@ -91,7 +91,7 @@ export const WINDOW_TRIM = /* glsl */ `
     // A sill standing proud, its drip shadow under it.
     bool precast = fin > 1.5 && fin < 2.5;
     vec3 stone = fin > 2.5 && fin < 3.5 ? vec3(0.78, 0.77, 0.73) : vec3(0.5, 0.48, 0.44) * (0.9 + 0.2 * vnoise(vec2(fx * 4.0, cell.x)));
-    // Precast walls have a slim aluminium flashing for a sill, flush with the panel, and no lintel.
+    // Precast walls have a slim aluminum flashing for a sill, flush with the panel, and no lintel.
     if (precast) stone = vec3(0.3, 0.31, 0.32);
     float s0 = precast ? 0.225 : 0.205;
     float sill = span * step(s0, fy) * step(fy, 0.245);

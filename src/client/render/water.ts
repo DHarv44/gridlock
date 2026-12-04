@@ -135,7 +135,7 @@ export class Water {
   }
 
   /** A hand-made map's bridges (roads at any angle over its water): a deck just over the water in
-   *  the road's colour (its parapets are solid obstacles: world/authored.ts). */
+   *  the road's color (its parapets are solid obstacles: world/authored.ts). */
   private turnedBridges(scene: THREE.Scene, map: CityMap): void {
     const deckCol = { paved: '#3d3f42', brick: '#7a4636', dirt: '#8f7656' } as const;
     for (const s of map.city.segs) {
@@ -155,7 +155,7 @@ export class Water {
   private bridges(scene: THREE.Scene, map: CityMap, r: { y0: number; y1: number }): void {
     const deck = new Batch(UNIT.box(), this.fade.material(lambert()));
     // Roads and water are practically level in the simulation. Keep the water and boats'
-    // colour, then restore water-surface depth under each deck before drawing road traffic.
+    // color, then restore water-surface depth under each deck before drawing road traffic.
     const channel = new Batch(UNIT.box(), new THREE.MeshBasicMaterial({
       colorWrite: false, depthFunc: THREE.AlwaysDepth,
     }), { cast: false, receive: false });

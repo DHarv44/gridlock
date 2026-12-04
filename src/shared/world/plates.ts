@@ -1,6 +1,6 @@
-// How many storeys a building has and the floor plate of each: worked out from the blocks it's drawn
-// as (world/massing.ts) so the floors you walk are the floors the facade shows. A storey is there
-// when its row of windows is (render/buildingMaterial.ts: a row needs 0.88 of a storey above its
+// How many stories a building has and the floor plate of each: worked out from the blocks it's drawn
+// as (world/massing.ts) so the floors you walk are the floors the facade shows. A story is there
+// when its row of windows is (render/buildingMaterial.ts: a row needs 0.88 of a story above its
 // floor plus a 15 cm coping); a house's rows are 2.8 m apart under its pitched roof. A tower's upper
 // floors step in to its shaft and then its top; a block of two heights keeps its upper floors over
 // the taller half. Plates are in the walk-in frame (world/interiors.ts: `a` across the frontage, `d`
@@ -13,15 +13,15 @@ import type { Mass } from './massing';
 export interface Plate { a0: number; a1: number; d0: number; d1: number }
 
 const T = 0.3;
-/** A house's storeys under its roof (the facade's rows). */
+/** A house's stories under its roof (the facade's rows). */
 const HOUSE_ROW = 2.8;
 /** The least floor worth having: a stairwell and its landing, a corridor, a room. */
 const MIN_W = 5.4, MIN_D = 5.4;
 
-/** How high a storey's row of windows needs the wall to go (from the storey's floor). */
+/** How high a story's row of windows needs the wall to go (from the story's floor). */
 const rowTop = (house: boolean) => (house ? 0.88 * HOUSE_ROW : 0.88 * FLOOR_H) + 0.15;
 
-/** Storeys a building's facade shows, the ground floor among them. */
+/** Stories a building's facade shows, the ground floor among them. */
 export function storeysOf(b: Building, masses: Mass[]): number {
   const house = b.kind === 'house', row = house ? HOUSE_ROW : FLOOR_H;
   const top = Math.max(...masses.map((m) => m.h));

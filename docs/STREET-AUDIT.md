@@ -3,11 +3,11 @@
 Bayhaven walked in the new first-person view (`\`), 2026-12-04, at commit f8d269a. Districts:
 downtown, midtown, commercial (Market Street), residential, suburbs, park, industrial, docks and
 waterfront, and under the elevated railway. Seen by day, by night (`__forceTime`), in rain and in
-fog. Screenshots are in `docs/audit/` (800×450 JPGs). Positions are map metres (x, y).
+fog. Screenshots are in `docs/audit/` (800×450 JPGs). Positions are map meters (x, y).
 
 The city was built to be read from 44 m up, and from up there it works. At 1.65 m the problems are
 about what's at the height of your face. Signs lie flat. Doorways are painted onto solid walls.
-Kerbs are paint. Lamps give no light. The fades made for the top-down camera are still on, and
+Curbs are paint. Lamps give no light. The fades made for the top-down camera are still on, and
 traffic pops in at 85 m ahead of you.
 
 Interior problems (inside buildings) are left to the interiors session. They're listed apart at
@@ -24,17 +24,17 @@ How badly each problem breaks the eye-level view. **Cheap**: code or data, about
 | 2 | Top-down fades (playerFade, railFade) stipple tree crowns, awnings and the viaduct above you | streaming/render | cheap |
 | 3 | Doorways are a frame on solid wall; walk-ins show facade where the gap is | storefronts | cheap, then art |
 | 4 | NPCs and traffic spawn at 85–165 m, in plain view down a street | streaming | cheap/medium |
-| 5 | Ground floors are the same as upper floors: no doors, plinth or shopfronts on most buildings | buildings | medium shader, then art |
+| 5 | Ground floors are the same as upper floors: no doors, plinth or storefronts on most buildings | buildings | medium shader, then art |
 | 6 | Street lamps light nothing at night: no pools of light, heads unlit | street furniture | cheap |
-| 7 | Sidewalks have no kerb height; kerbs are red paint, corners square | ground | medium |
-| 8 | Street furniture is flat boxes (benches, bins, mailboxes, containers) | street furniture | art |
+| 7 | Sidewalks have no curb height; curbs are red paint, corners square | ground | medium |
+| 8 | Street furniture is flat boxes (benches, trash cans, mailboxes, containers) | street furniture | art |
 | 9 | Trees are identical lollipops with black undersides | props | art (+ cheap shading fix) |
 | 10 | Teleport/spawn can put the camera inside a parked car or container (black screen) | camera | cheap |
 | 11 | Peds are boxes; it shows at 2–3 m | peds | art (later) |
 | 12 | Suburbs: pools and hedges are ground paint, no front doors, driveways don't reach the road | buildings | medium |
-| 13 | Docks: plain coloured boxes for containers; no quay edge, bollards or railing | props | art |
+| 13 | Docks: plain colored boxes for containers; no quay edge, bollards or railing | props | art |
 | 14 | No atmospheric depth in clear weather (fog starts at 500 m); the city reads as a diorama | lighting | cheap |
-| 15 | Sky is flat colour; no stars at night | lighting | cheap |
+| 15 | Sky is flat color; no stars at night | lighting | cheap |
 
 ### Done in the first cheap pass
 
@@ -51,7 +51,7 @@ below listen to it.
   (`render/lampLight.ts`). Not done yet: real point lights near the camera.
 - **T1 (shading)** Tree crown undersides take light, so they aren't black. Species and silhouettes are
   still art work.
-- **W4/L4** At eye level there's a sky dome (`render/skyDome.ts`): horizon to zenith, greyer under
+- **W4/L4** At eye level there's a sky dome (`render/skyDome.ts`): horizon to zenith, grayer under
   cloud, and stars on clear nights. Clear air hazes from about 220 m. Fog and the top-down view are
   unchanged.
 
@@ -62,13 +62,13 @@ below listen to it.
 - **B1/D1** Street floors: front doors (glazed shop doors, panelled house doors), stone plinths,
   warehouse roller shutters and clerestories, in the building shader (181). The Blender door kit was
   not needed: doors are shader work on the facade and read at eye level and from above.
-- **G1** Kerbs: a real kerb mesh with batter, mitred corners and dropped ramps at drives and
+- **G1** Curbs: a real curb mesh with batter, mitered corners and dropped ramps at drives and
   crossings (182). Corners stay square: the road layout has no radius to follow.
 - **C1** The eye is pushed out of walls, parked cars and containers in first person (183).
 - **B3** Front yards: driveways out to the road, hedges, pool coping standing proud (185).
 - **G3** Ground detail at eye level: grit, mottle and grass that fade out by 40 m (186).
-- **L3** First-person rain centred on the eye (188).
-- **F2** Street furniture from Blender: lamp, hydrant, bin, newsbox, mailbox (190).
+- **L3** First-person rain centered on the eye (188).
+- **F2** Street furniture from Blender: lamp, hydrant, trash can, newsbox, mailbox (190).
 - **T1** Trees from Blender: maple, plane, columnar, pine (192).
 - **Walls** Outside walls: brick, render, precast, siding and ribbed steel by building, sills,
   lintels, reveals, streaks, cornice, downpipes (197). Inside walls were the interiors session's (191).
@@ -135,46 +135,46 @@ Non-walk-in shops get a flat lit box in the frame. Nothing anywhere is a door le
 - Art: a small Blender door kit (single glass door, double door, roller shutter, house front door,
   fire exit) placed by the same code.
 
-**D2. Fascia and awnings.** The fascia is a flat coloured box 1.1 m tall. Awnings
+**D2. Fascia and awnings.** The fascia is a flat colored box 1.1 m tall. Awnings
 (`render/canopies.ts`) look like floating slats from the side: `audit/mt-04-corner-north.jpg`,
 `mt-05-corner-west.jpg`, `dt-03-across-street.jpg` (dark green band). The striped awning seen from
 underneath on the commercial block works: `audit/car-09-streetbike.jpg`. Fix (cheap): give awnings a
-valance and side cheeks, and a soffit colour.
+valance and side cheeks, and a soffit color.
 
 ## Buildings and facades
 
 **B1. Ground floor = upper floors (rank 5).** `render/buildingMaterial.ts` draws the window grid
 straight down to the sidewalk. Most buildings have no entrance, no plinth or base course, and no
-shopfront glazing at street level. Seen across a street it's an endless office grid:
+storefront glazing at street level. Seen across a street it's an endless office grid:
 `audit/dt-01-street-north.jpg`, `dt-02-facade-close.jpg`, `dt-03-across-street.jpg`,
 `rs-01-street-day.jpg`.
 - Cheap/medium (shader): a ground-floor band per zone (downtown: tall glazing and stone base;
-  commercial: shopfront glass with a stall riser; residential: stoop and entry door; industrial:
+  commercial: storefront glass with a stall riser; residential: stoop and entry door; industrial:
   roller doors), and a door on the lot's street side. The shader already has "storefronts" in its
   comments, so extend that band.
 - Art: cornices, sills and window reveals give depth. Seen from below at an angle, flat painted
   windows give themselves away: `mt-07-sign-underside.jpg` shows the grid with no reveals.
 
 **B2. Industrial is windowless slabs.** No loading docks, roller doors, fences or yards:
-`audit/in-01-industrial.jpg` (1429, 673). Art: an industrial kit (roller door, dock leveller, pipe
+`audit/in-01-industrial.jpg` (1429, 673). Art: an industrial kit (roller door, dock leveler, pipe
 runs, fence). Cheap: roller doors in the shader band.
 
 **B3. Suburbs.** Pitched roofs read well. There are no front doors or porches facing the street.
 Pools are a flat blue decal with no coping height. Hedges between plots are a dark green stripe on
 the grass. Driveways are pads that don't meet the road: `audit/sb-01-suburbs-street.jpg`,
 `sb-02-suburbs-yards.jpg` (216, 897). Cheap: raise hedges into low boxes, give pools a coping lip
-and recessed water, run the driveway to the kerb. Art: a front door / porch kit.
+and recessed water, run the driveway to the curb. Art: a front door / porch kit.
 
 **Good:** rooftop water towers and massing read nicely from the street (`mt-03-intersection.jpg`).
 
-## Ground: sidewalks, kerbs, crossings, markings
+## Ground: sidewalks, curbs, crossings, markings
 
-**G1. No kerbs (rank 7).** The sidewalk is the same height as the road, separated by a red paint
+**G1. No curbs (rank 7).** The sidewalk is the same height as the road, separated by a red paint
 line. Corners are square, not radiused: `audit/mt-03-intersection.jpg`, `mt-05-corner-west.jpg`,
-`in-02-rain.jpg`. Medium: a 12–15 cm kerb strip mesh along every block edge (instanced, from the
-road network), with dropped kerbs at crossings. The paint can stay for no-parking.
+`in-02-rain.jpg`. Medium: a 12–15 cm curb strip mesh along every block edge (instanced, from the
+road network), with curb cuts at crossings. The paint can stay for no-parking.
 
-**G2. Crossings.** Arterials have zebra crossings, stop bars and mast-arm signals, and they look
+**G2. Crossings.** Arterials have striped crosswalks, stop bars and mast-arm signals, and they look
 good: `audit/dt-08-signals-crossing.jpg` (961, 825), `dt-07-arterial-long.jpg`. Minor junctions have
 only a stop bar and a stop sign: `mt-03-intersection.jpg` (785, 850). That's real for small
 junctions, but they also lack ladder crossings where people walk.
@@ -186,15 +186,15 @@ sidewalk is a blurry flat slab. Cheap: a detail texture blended in by distance f
 ## Street furniture
 
 **F1. Lamps light nothing (rank 6).** At night, lamp heads are unlit and there are no pools of light
-on the pavement. The street is lit evenly by blue ambient light: `audit/rs-02-street-night.jpg`
+on the sidewalk. The street is lit evenly by blue ambient light: `audit/rs-02-street-night.jpg`
 (1037, 1134), `cm-03-junction-night.jpg`, `wx-02-fog-night.jpg`. Cheap: an emissive lamp head and a
 projected light-pool decal (the ground already takes glows), a few real point lights nearest the
 camera in first person, and a halo sprite in fog or rain.
 
 **F2. Furniture is blocks (rank 8).** Mailbox = blue box, benches = brown slabs with no back or
-legs, bins = boxes: `audit/dt-04-street-south.jpg`, `rl-01-viaduct-street.jpg`. Lamp and signal
+legs, trash cans = boxes: `audit/dt-04-street-south.jpg`, `rl-01-viaduct-street.jpg`. Lamp and signal
 posts are thick square columns at 1–2 m (`mt-05-corner-west.jpg`, `in-01-industrial.jpg`). Art: a
-street-furniture pack in Blender (bench, bin, mailbox, hydrant, newspaper box, bus shelter, round
+street-furniture pack in Blender (bench, trash can, mailbox, hydrant, newspaper box, bus shelter, round
 lamp post, bollard), in place of the instanced boxes in `render/streetProps.ts` and
 `render/breakables.ts`.
 
@@ -208,7 +208,7 @@ underside and a thick conical trunk: `audit/pk-01-trees.jpg` (796, 970). Cheap: 
 underside (hemisphere or ambient term) so it isn't black. Art: 3–4 tree species with a branching
 silhouette and leaf cards.
 
-**T2. Docks (rank 13).** Containers are plain coloured boxes with no ribs, doors or corner castings:
+**T2. Docks (rank 13).** Containers are plain colored boxes with no ribs, doors or corner castings:
 `audit/dk-01-docks-containers.jpg` (1763, 1838). The waterfront road just ends at the water; there's
 no quay wall, bollards, railing or fenders (`dk-02-waterfront-road.jpg`). Art: a container model
 (ISO 20/40 ft, corrugated) and a quay-edge kit.
@@ -246,9 +246,9 @@ knows facing). Raise the interest radius along the view cone, or draw far traffi
 headlight/tail-light sprites.
 
 **L3. Ground chunks and weather follow the chase-camera rect.** `ground.update(cam.viewRect())`
-and the rain tile are sized round the top-down view (about ±40 m plus a 40 m margin). In practice
+and the rain tile are sized around the top-down view (about ±40 m plus a 40 m margin). In practice
 distant road markings held up in every shot (a preview texture fills in), so this is minor. Rain is
-heavier in mid-distance than right round you (`in-02-rain.jpg`). Fix: in first person, build the
+heavier in mid-distance than right around you (`in-02-rain.jpg`). Fix: in first person, build the
 view rect from the eye's frustum.
 
 **L4. Distance.** Buildings are drawn to the island's edge with no visible pop-in (frustum-culled
@@ -259,10 +259,10 @@ height-fog/haze from about 150 m, by zone (more over the docks).
 ## Lighting, weather
 
 **W1. Night.** Lit windows look good and vary well (`rs-02-street-night.jpg`). Missing: lamp pools
-(F1), lit shopfronts (S2), headlight light on facades. The sky is flat black with no stars or glow
+(F1), lit storefronts (S2), headlight light on facades. The sky is flat black with no stars or glow
 over the city. Cheap: a sky gradient and a sodium glow at the horizon.
 
-**W2. Rain** works at eye level: streaks, grey sky, softened distance (`in-02-rain.jpg`). Correction: the ground
+**W2. Rain** works at eye level: streaks, gray sky, softened distance (`in-02-rain.jpg`). Correction: the ground
 does get wet (`ground.setWet`). It soaks in over a minute or so, so a quick rain cheat doesn't show
 it yet. Reflections would be the next step.
 
@@ -270,7 +270,7 @@ it yet. Reflections would be the next step.
 height to 26 m (`FOG_MIN_H`), giving about 9 m near / 52 m far, which is right for fog. At night lit
 windows punch through and lamps have no halos (`wx-02-fog-night.jpg`).
 
-**W4. Sky.** One flat colour by day, with no gradient, clouds or sun. From top-down it was never
+**W4. Sky.** One flat color by day, with no gradient, clouds or sun. From top-down it was never
 seen. Cheap: a gradient dome. Later: a cloud layer tied to the weather.
 
 ## Camera and collision

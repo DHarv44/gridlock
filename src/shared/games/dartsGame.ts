@@ -43,7 +43,7 @@ export function throwDart(g: DartsGame, x: number, y: number, names: string[]): 
   g.darts.push(d);
   const worth = R.dart(g, hit, names);
   // The slow replay only when the dart mattered to this game: the winner, or (by the mode) a knockout
-  // or a bull, treble or double that counted (not one on a dead number, a bust, or not yet on).
+  // or a bull, triple or double that counted (not one on a dead number, a bust, or not yet on).
   d.again = g.winner >= 0 || (R.replay === 'knockout' ? g.out.filter(Boolean).length > outs : shownAgain(hit.label) && worth > 0);
   if (g.winner < 0 && turnDone(g) && !g.bust && !g.ended) R.turnEnd?.(g, names);
   return worth;

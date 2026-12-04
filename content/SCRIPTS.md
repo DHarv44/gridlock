@@ -138,7 +138,7 @@ Our corners!
 Posted up in the varrio like they pay rent there.
 I'm done being nice about it.
 ```
-**You** `being_nice` — *dry, sceptical*
+**You** `being_nice` — *dry, skeptical*
 ```
 You were being nice?
 ```
@@ -424,7 +424,7 @@ The fire tells them.
 ```
 
 ### Steal
-**Declan** `declan_steal_0_0` — *plain, no colour*
+**Declan** `declan_steal_0_0` — *plain, no color*
 ```
 I need a rig for a job.
 I need it in one piece, and I need it today.
@@ -459,7 +459,7 @@ We'll see.
 ### Turf war
 **Declan** `declan_frenzy_0_0` — *slow-burning anger kept down*
 ```
-They're walking around my neighbourhood like they own it.
+They're walking around my neighborhood like they own it.
 I've been patient.
 I'm finished being patient.
 Drop as many of them as you can, and do it quick.
@@ -787,7 +787,7 @@ Don't keep us waiting.
 ```
 
 ### Turf war
-**Eleni** `eleni_frenzy_0_0` — *a sigh, reasonable; offence growing*
+**Eleni** `eleni_frenzy_0_0` — *a sigh, reasonable; offense growing*
 ```
 Honestly, I'd much rather we talked it out.
 I offered.
@@ -1012,7 +1012,7 @@ And if she comes back with a scratch?
 ```
 What's in it?
 ```
-**`being_nice`** — *dry, sceptical*
+**`being_nice`** — *dry, skeptical*
 ```
 You were being nice?
 ```

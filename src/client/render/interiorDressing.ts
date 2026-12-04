@@ -85,7 +85,7 @@ export function dressRoom(i: Interior, add: Add): { r: Rect; h: number }[] {
   if (!kit) return stood;
   const room = i.room, rng = new Rng(i.building * 7919 + 31);
   const cx = (room.x0 + room.x1) / 2, cy = (room.y0 + room.y1) / 2;
-  // Keep clear: furniture, the door, wherever someone stands, the vault, the stairs and lift.
+  // Keep clear: furniture, the door, wherever someone stands, the vault, the stairs and elevator.
   const keep: Rect[] = i.props.map((q) => grow(q.rect, 0.75));
   keep.push(around(i.place.x, i.place.y, 2.4));
   for (const s of [i.counter, i.clerk, i.desk, i.bench, i.lift, ...i.guards.map((g) => g.spot), ...(i.wings ?? [])]) if (s) keep.push(around(s.x, s.y, 0.9));
@@ -118,7 +118,7 @@ export function dressRoom(i: Interior, add: Add): { r: Rect; h: number }[] {
     for (const [m, y, h, c] of piece.parts) add(grow(r, -m), y, h, c);
   };
 
-  // The signature run: centred on the wall across from the door, or slid along it to fit.
+  // The signature run: centered on the wall across from the door, or slid along it to fit.
   const sig = kit.signature;
   if (sig && faces.length) {
     const f = faces[0], total = sig.reduce((s, q) => s + q.w, 0), d = Math.max(...sig.map((q) => q.d));
@@ -131,7 +131,7 @@ export function dressRoom(i: Interior, add: Add): { r: Rect; h: number }[] {
       break;
     }
   }
-  // Then the smaller pieces, a few metres apart down every wall.
+  // Then the smaller pieces, a few meters apart down every wall.
   for (const f of faces) {
     for (let at = f.a0 + rng.range(0.8, 2.2); at < f.a0 + f.len - 0.8;) {
       const q = rng.pick(kit.along), r = footprint(f, at, q.w, q.d);

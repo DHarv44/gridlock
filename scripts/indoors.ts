@@ -1,6 +1,6 @@
 // Headless check that police can't be shaken off by stepping into a shop: on foot they go in through
 // the door (and back out after you), a patrol car drives to the door and its crew goes in, and they
-// follow you up a tower's lift. `npx tsx scripts/indoors.ts`
+// follow you up a tower's elevator. `npx tsx scripts/indoors.ts`
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -30,7 +30,7 @@ const city = w.city;
 
 const shop = city.interiors.find((i) => SERVICES[i.place.spec]?.verb === 'gunshop' && !i.property)!;
 const door = doorOf(w, shop);
-/** A spot on the pavement: `out` metres out from the door, `along` metres along the frontage. */
+/** A spot on the sidewalk: `out` meters out from the door, `along` meters along the frontage. */
 const pavement = (out: number, along: number) => ({ x: door.x + door.fx * out - door.fy * along, y: door.y + door.fy * out + door.fx * along });
 
 /** Runs until `done` or the time's up, keeping the suspect wanted (and not yet busted). */

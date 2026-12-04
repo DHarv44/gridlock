@@ -1,5 +1,5 @@
-// The harbour's working boats (PLAN.md section O): trawlers and lobster boats that lie at a fishing
-// harbour's berths (role 'fishing', world/moorings.ts). Slow, heavy and steady; not for sale. Drawn
+// The harbor's working boats (PLAN.md section O): trawlers and lobster boats that lie at a fishing
+// harbor's berths (role 'fishing', world/moorings.ts). Slow, heavy and steady; not for sale. Drawn
 // from Blender (art/workboat.py); the parts here stand in if the models don't load. They follow every
 // other vehicle in the list, so no saved index moves (vehicles.ts).
 import type { VehicleSpec } from '../../shared/packs/types';

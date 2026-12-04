@@ -11,7 +11,7 @@ import { multiplayerScreen } from './multiplayer';
 import { settingsScreen } from './settings';
 import { unseen, whatsNewScreen } from './whatsNew';
 
-/** The figure's centre across the window: 56 px margin plus 30% of the height in from the right. */
+/** The figure's center across the window: 56 px margin plus 30% of the height in from the right. */
 const FIGURE_X = (w: number, h: number) => w - 56 - 0.3 * h;
 
 export function mainScreen(f: Front): Screen {

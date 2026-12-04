@@ -1,6 +1,6 @@
 """Horse trailers (art/specs/vehicles.json kind "horse_trailer"): a two-horse bumper-pull on an
 A-frame tongue to a receiver ball, or a gooseneck whose nose rides over a pickup's bed to the ball
-over its rear axle. Each is a rounded aluminium box in the body colour with a trim belt, barred
+over its rear axle. Each is a rounded aluminum box in the body color with a trim belt, barred
 drop-down windows where the horses' heads are, a rear ramp and split doors, a tandem axle under
 stainless fenders outboard of the box, and a jack at the front.
 
@@ -111,7 +111,7 @@ def bumper_pull(st, dims, col):
     out += _belt(xf - 0.05, xr + 0.02, z0 + (z1 - z0) * 0.42, hw, col)
     out += _side_window(xf - 1.15, xf - 0.35, z1 - 0.62, z1 - 0.22, hw, col)
     out += _side_window(xr + 0.45, xr + 1.05, z1 - 0.55, z1 - 0.25, hw, col)
-    # The escape door forward on the left (the off side is the kerb).
+    # The escape door forward on the left (the right side is the curb side).
     out.append(kit.box("door", xf - 0.95, xf - 0.25, hw, hw + 0.012, z0 + 0.12, z0 + 1.2, col, M.get("paint"), bev=0.008))
     out.append(kit.box("handle", xf - 0.38, xf - 0.3, hw + 0.01, hw + 0.04, z0 + 0.62, z0 + 0.66, col, M.get("chrome")))
     out += _rear(xr, hw, z0, z1, col)

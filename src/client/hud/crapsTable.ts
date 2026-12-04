@@ -1,5 +1,5 @@
 // The craps table on the table screen (hud/tableRoom.ts): the layout drawn as a casino's is (the
-// place numbers with the puck, come, field, don't pass bar, pass line, and the centre box of
+// place numbers with the puck, come, field, don't pass bar, pass line, and the center box of
 // hardways and one-roll bets), every part clickable to bet your chip, your chips on their spots;
 // and the side's buttons for the same bets, odds and taking bets down. Games: shared/games/craps.ts.
 import type { TableView, YouState } from '../../shared/protocol';

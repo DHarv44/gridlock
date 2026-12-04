@@ -34,14 +34,14 @@ function allowed(w: World, s: Search, v: Vehicle, p: Pose, partner?: Vehicle, fr
   const inside = (q: Pose) => paved(q.x,q.y) && (!margin ||
     (paved(q.x+margin,q.y) && paved(q.x-margin,q.y) && paved(q.x,q.y+margin) && paved(q.x,q.y-margin)));
   if (!inside(p)) {
-    // Street driving can leave a wheel on the verge of a corner. Permit a
+    // Street driving can leave a wheel on the shoulder at a corner. Permit a
     // short correction toward pavement, with the usual solid and traffic checks.
     if (!from || inside(from)) return false;
     const gap = (q: Pose) => {
       const { d, seg } = w.map.nearestSegment(q.x,q.y);
       const roadGap = d - seg.width/2;
       if (s.lot === undefined || !v.towedBy) return roadGap;
-      // The front of a trailer can be in the lot while its centre is on the adjoining hardstand.
+      // The front of a trailer can be in the lot while its center is on the adjoining hardstand.
       const r = w.city.lots[s.lot].rect;
       const lotGap = Math.max(r.x0-q.x, q.x-r.x1, r.y0-q.y, q.y-r.y1);
       return Math.min(roadGap, lotGap);
@@ -199,10 +199,10 @@ export function manoeuvre(w: World, truck: Vehicle, goal: Pose, dt: number,
   }
   if (s.retry) return false;
   if (!s.path) {
-    w.traceStep?.(truck.spec.id, 'Local manoeuvre search');
+    w.traceStep?.(truck.spec.id, 'Local maneuver search');
     search(w, s, truck, car);
   }
-  w.traceStep?.(truck.spec.id, 'Follow local manoeuvre');
+  w.traceStep?.(truck.spec.id, 'Follow local maneuver');
   const target = s.path?.[0];
   if (!target) {
     if (s.path?.length === 0) {

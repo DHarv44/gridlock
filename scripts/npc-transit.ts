@@ -1,5 +1,5 @@
 // Commuters on their way (server transit.ts): everyone with a job far from home has a travel time,
-// is somewhere between the two while travelling (and nowhere else), and can be met mid-trip.
+// is somewhere between the two while traveling (and nowhere else), and can be met mid-trip.
 // `npx tsx scripts/npc-transit.ts`
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';

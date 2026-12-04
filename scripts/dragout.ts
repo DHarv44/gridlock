@@ -27,7 +27,7 @@ const me = w.peds.get(pl.pid)!;
 const node = w.city.nodes[Math.floor(w.city.nodes.length / 3)];
 
 /** The suspect in a fresh `type` at the junction, wanted, with a cop (or `arch`) on foot a few
- *  metres off, arresting them (or `task`). */
+ *  meters off, arresting them (or `task`). */
 function scene(type: string, arch = 'cop', task: 'arrest' | 'attack' = 'arrest') {
   for (const p of [...w.peds.values()]) if (!p.player) w.peds.delete(p.id);
   if (me.vehicle) unseatPed(w, me, false);

@@ -1,6 +1,6 @@
 // Life in the homeless camps (world/camps.ts): their people are census residents of no fixed
 // address (campCensus.ts), each with a spot in a camp. Some stay in camp all day; the rest go out
-// in the morning, drift round the streets (the bums of a zone's `drifters`: loitering, wandering,
+// in the morning, drift around the streets (the bums of a zone's `drifters`: loitering, wandering,
 // peeing on walls) and walk back to camp in the evening, where they're bedded down for the night.
 // Nobody's anonymous: whoever you see is someone, with a name and a camp. The street side of it:
 // a camp's people are there when you come near it, and by day each player's rough streets get
@@ -19,12 +19,12 @@ import type { ResidentPool } from './residentPool';
 import { pedSpawn } from './systems/spawnPoints';
 import type { World } from './world';
 
-/** How far round a player the out-and-about are counted (m), the share of those that loiter
+/** How far around a player the out-and-about are counted (m), the share of those that loiter
  *  rather than drift, and how far from their camp they go by day (m). */
 const RANGE = 170, LOITER = 0.7, REACH = 1000;
 /** Night, when they're bedded down rather than up and about the camp (minutes of the day). */
 const NIGHT = [22 * 60, 6 * 60];
-const BEDDED = 'Bedded down for the night', ABOUT = 'Hanging round the camp', HEADING_OUT = 'Heading out for the day';
+const BEDDED = 'Bedded down for the night', ABOUT = 'Hanging around the camp', HEADING_OUT = 'Heading out for the day';
 
 type State = 'home' | 'leaving' | 'out' | 'returning';
 

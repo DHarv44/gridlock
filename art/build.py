@@ -229,13 +229,13 @@ def build_people(only):
 
 
 def build_harbour(only):
-    """The fishing harbour's wharf, piers, breakwater, boatyard hardstand and slipway, light (harbour.py)."""
+    """The fishing harbor's wharf, piers, breakwater, boatyard hardstand and slipway, light (harbour.py)."""
     import harbour
     build_kit("harbour", harbour)(only)
 
 
 def build_fishing(only):
-    """The fishing harbour's dressing (fishing.py): canopies, flues, plant, nets, hulls on stands."""
+    """The fishing harbor's dressing (fishing.py): canopies, flues, plant, nets, hulls on stands."""
     import fishing
     build_kit("fishing", fishing)(only)
 

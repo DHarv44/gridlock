@@ -1,7 +1,7 @@
 // Park furniture, laid out from a park or plaza lot alone (no randomness), so the server seats you on
 // the bench the client draws: a fountain in the middle of a park's round plaza with benches round it
 // facing the water, benches down the cross paths set back off the paving and facing it (never
-// straight across from each other), a lamp across the path from each, a bin by each, planters round
+// straight across from each other), a lamp across the path from each, a trash can by each, planters round
 // the plaza. A plaza gets a small fountain and its ring of benches, or benches along its sides. A
 // zoo's own benches and lamps come with its grounds (world/grounds.ts `pieces`). Modern eras only.
 import type { Rect } from '../math';
@@ -11,13 +11,13 @@ import type { Stall } from './stalls';
 import { WORLD } from './worldSpec';
 
 export type ParkKind = 'bench' | 'lamp' | 'bin' | 'planter' | 'fountain' | 'memorial' | 'statue' | 'bandstand' | 'clock';
-/** One piece: its centre, the way its front faces (rad, world x/y: a bench's sitters look that way),
+/** One piece: its center, the way its front faces (rad, world x/y: a bench's sitters look that way),
  *  and a fountain's or planter's radius (m). */
 export interface ParkPiece { kind: ParkKind; x: number; y: number; angle: number; r?: number }
-/** A walk's centre line and half width (m): a town square's (world/squareLayout.ts). */
+/** A walk's center line and half width (m): a town square's (world/squareLayout.ts). */
 export interface Walk { x0: number; y0: number; x1: number; y1: number; half: number }
-/** A park's round plaza and the fountain in it (centre, radius m), and everything placed. A town
- *  square's (world/squareLayout.ts) has its walks and round plazas to paint, what's solid (centre,
+/** A park's round plaza and the fountain in it (center, radius m), and everything placed. A town
+ *  square's (world/squareLayout.ts) has its walks and round plazas to paint, what's solid (center,
  *  half side, height m) and its old trees instead. */
 export interface ParkPlan {
   plaza?: { x: number; y: number; r: number }; fountain?: { x: number; y: number; r: number }; pieces: ParkPiece[];
@@ -42,7 +42,7 @@ function park(lot: Lot): ParkPlan {
   const r = lot.rect, w = r.x1 - r.x0, h = r.y1 - r.y0, cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2, m = Math.min(w, h);
   const pr = clamp(m * 0.12, 4, 18), fr = Math.min(clamp(m * 0.07, 1.8, 7), pr - 2.5);
   const out: ParkPiece[] = [{ kind: 'fountain', x: cx, y: cy, angle: 0, r: fr }];
-  // Down each arm of the cross: a bench every EVERY m, sides alternating; the bin at its end; the
+  // Down each arm of the cross: a bench every EVERY m, sides alternating; the trash can at its end; the
   // lamp across the path from it.
   for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
     const len = (dx ? w : h) / 2 - 2.5, px = -dy, py = dx;

@@ -18,7 +18,7 @@ export function feltTexture(model: string, aspect: number, t: FeltText): THREE.C
   const grad = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.max(w, h) * 0.6);
   grad.addColorStop(0, base[0]); grad.addColorStop(1, base[1]);
   g.fillStyle = grad; g.fillRect(0, 0, w, h);
-  // Baize nap: faint fibres.
+  // Baize nap: faint fibers.
   g.globalAlpha = vinyl ? 0.03 : 0.06;
   for (let i = 0; i < 2400; i++) { g.fillStyle = i % 2 ? '#000' : '#fff'; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * 3, 1); }
   g.globalAlpha = 1;
@@ -48,7 +48,7 @@ function poker(g: CanvasRenderingContext2D, w: number, h: number, t: FeltText): 
   g.globalAlpha = 1;
 }
 
-/** Text set round an arc centred on (cx, cy), reading left to right along its bottom. */
+/** Text set round an arc centered on (cx, cy), reading left to right along its bottom. */
 function arcText(g: CanvasRenderingContext2D, text: string, cx: number, cy: number, r: number, span: number): void {
   const chars = [...text];
   chars.forEach((ch, i) => {
@@ -128,7 +128,7 @@ function craps(g: CanvasRenderingContext2D, w: number, h: number): void {
     g.fillStyle = CREAM; g.font = `700 ${Math.round(h * 0.05)}px ${SANS}`;
     g.strokeRect(xa, top + bh + h * 0.2, xb - xa, h * 0.16); g.fillText('FIELD  2 · 3 · 4 · 9 · 10 · 11 · 12', (xa + xb) / 2, top + bh + h * 0.28);
   }
-  // The centre box: the one-roll and hardway bets.
+  // The center box: the one-roll and hardway bets.
   const cx0 = w * 0.39, cx1 = w * 0.61;
   g.strokeRect(cx0, h * 0.2, cx1 - cx0, h * 0.6);
   g.fillStyle = '#ff8a80'; g.font = `700 ${Math.round(h * 0.055)}px ${SANS}`;

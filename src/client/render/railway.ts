@@ -1,5 +1,5 @@
 // The railway (world/railgen.ts). Elevated: a viaduct over the street with two ballasted tracks,
-// parapets, a girder face, cross beams on columns at the kerbs; stations with platforms either side
+// parapets, a girder face, cross beams on columns at the curbs; stations with platforms either side
 // under canopies, and stair towers on the sidewalks with the station's name. At grade: the track on
 // the ground, low platforms with a shelter, and crossbucks where it crosses a street.
 import * as THREE from 'three';
@@ -40,7 +40,7 @@ class Mesher {
   }
 }
 
-/** Ballast with sleepers and rails, `across` metres wide, tiling every 4 m along. */
+/** Ballast with sleepers and rails, `across` meters wide, tiling every 4 m along. */
 function trackTexture(across: number, tracks: number[], aniso: number): THREE.CanvasTexture {
   const W = 256, H = 128;
   const c = document.createElement('canvas');
@@ -118,7 +118,7 @@ export class RailwayView {
   }
 
   private structure(r: Railway, way: Way, P: (a: number, l: number, dz?: number) => number[], steel: Mesher, concrete: Mesher, roof: Mesher, city: City, isWater: (x: number, y: number) => boolean, scene: THREE.Scene): void {
-    // Columns at the kerbs and a cross beam between each pair, under the deck.
+    // Columns at the curbs and a cross beam between each pair, under the deck.
     const cols = railColumns(r, city.nodes, isWater);
     for (const c of cols) {
       const a = r.axis === 'h' ? c.x : c.y, z = profileZ(way, a) - 1.3;

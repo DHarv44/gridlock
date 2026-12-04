@@ -108,7 +108,7 @@ export function pokerScreen(i: ScreenIn): TableScreen {
     }
   }
   if (v.cheats?.length && RULES.cardCheats) {
-    const C: Record<string, string> = { peek: 'Peek at your neighbours', ace: 'Slip in an ace', stack: 'Stack the deck (your deal)' };
+    const C: Record<string, string> = { peek: 'Peek at your neighbors', ace: 'Slip in an ace', stack: 'Stack the deck (your deal)' };
     const btns = v.cheats.filter((c) => C[c]).map((c) => ({ text: C[c], act: () => send({ op: 'cheat', s: c }) }));
     if (btns.length) groups.push({ name: 'Cheat · if they see it…', btns });
     if (v.cheats.includes('callout')) {

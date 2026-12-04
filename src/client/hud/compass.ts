@@ -1,8 +1,8 @@
 // The compass bar along the top of the screen in first and third person (PLAN.md section O): a strip
-// centred on the way you're facing (the camera's on foot, the vehicle's in one), with degree ticks,
-// the N/NE/E... letters and the heading under a centre notch. Markers (hud/compassMarks.ts) sit at
+// centered on the way you're facing (the camera's on foot, the vehicle's in one), with degree ticks,
+// the N/NE/E... letters and the heading under a center notch. Markers (hud/compassMarks.ts) sit at
 // their bearing, the one nearest the middle with its distance; those behind you that matter wait at
-// the ends as arrows. Drawn on one canvas; it fades out towards its ends.
+// the ends as arrows. Drawn on one canvas; it fades out toward its ends.
 import * as THREE from 'three';
 import { compassPrefs } from '../game/compassSettings';
 import type { CompassMark } from './compassMarks';
@@ -72,7 +72,7 @@ export class Compass {
     for (const [side, list] of [[-1, ends.filter((p) => p.off < 0)], [1, ends.filter((p) => p.off > 0)]] as const) {
       list.forEach((p, i) => arrow(g, side < 0 ? 12 + i * 4 : W - 12 - i * 4, ICON_Y, side, p.m.color));
     }
-    // The centre notch and the heading under it.
+    // The center notch and the heading under it.
     g.fillStyle = '#ffffff';
     g.beginPath(); g.moveTo(W / 2, BASE + 1); g.lineTo(W / 2 - 5, BASE + 7); g.lineTo(W / 2 + 5, BASE + 7); g.closePath(); g.fill();
     text(g, String(Math.round(deg) % 360).padStart(3, '0'), W / 2, BASE + 15, 11, '#ffffff');
@@ -118,7 +118,7 @@ function text(g: CanvasRenderingContext2D, s: string, x: number, y: number, size
   g.fillStyle = color; g.fillText(s, x, y);
 }
 
-/** A marker: the map's round icon (its glyph on its colour); a player, a ringed dot in theirs. */
+/** A marker: the map's round icon (its glyph on its color); a player, a ringed dot in theirs. */
 function icon(g: CanvasRenderingContext2D, x: number, y: number, m: CompassMark): void {
   const r = m.kind === 'players' ? 5 : ICON_R;
   g.fillStyle = m.color; g.strokeStyle = m.kind === 'players' ? '#ffffff' : '#000000'; g.lineWidth = 1.5;

@@ -1,5 +1,5 @@
 // Where an airport's airliners go (systems/airliners.ts flies them). In the airport's own frame: `u`
-// across the runway towards the terminal, `t` along it. They land over one end of the runway, roll out
+// across the runway toward the terminal, `t` along it. They land over one end of the runway, roll out
 // to the far end's link, taxi back down the parallel taxiway against the landing direction to a stand
 // (nose in); pushed back onto the taxiway facing the same way, they taxi on to the near end's link,
 // line up and take off the way they landed. So everything on the taxiway moves one way.

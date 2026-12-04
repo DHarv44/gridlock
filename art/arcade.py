@@ -2,7 +2,7 @@
 
 The cabinet is a classic upright, its front toward -Y like the slot machine and the jukebox: a
 black cabinet with side panels whose profile steps out at the control panel and back in under the
-marquee, coloured T-moulding round the side edges (`arc_trim`, tinted per game by the client), the
+marquee, colored T-molding around the side edges (`arc_trim`, tinted per game by the client), the
 monitor tilted back behind its bezel (`arc_screen`: the game's attract mode, drawn live), the lit
 marquee over it (`arc_marquee`: the game's name), a control panel with a stick and two buttons, and
 the coin door low on the front with its two lit coin slots. 0.66 m wide, 0.8 deep, 1.82 tall.
@@ -33,7 +33,7 @@ def side(col, x0, x1, mat, name):
 def arcade_cabinet(col):
     hw = W / 2
     out = [side(col, -hw + 0.02, hw - 0.02, M.get("arc_body"), "body")]
-    # The side panels, standing a little proud, and the T-moulding along their front edges.
+    # The side panels, standing a little proud, and the T-molding along their front edges.
     for s in (-1, 1):
         x0 = s * hw - (0.02 if s < 0 else 0)
         out.append(side(col, x0, x0 + 0.02, M.get("arc_body"), "panel"))
@@ -61,7 +61,7 @@ def arcade_cabinet(col):
     out.append(kit.box("coin_cup", -0.04, 0.04, -0.322, -0.31, 0.4, 0.45, col, M.get("lacquer")))
     # A kick plate along the foot.
     out.append(kit.box("kick", -hw + 0.02, hw - 0.02, -0.305, -0.295, 0.0, 0.09, col, M.get("chrome")))
-    # The screen's light on the floor in front of it (`arc_glow`: the client fades it out, in the game's colour).
+    # The screen's light on the floor in front of it (`arc_glow`: the client fades it out, in the game's color).
     # (Just over the room's floor, whose top is 6 cm up.)
     out.append(kit.box("glow", -0.5, 0.5, -1.45, -0.32, 0.075, 0.077, col, M.get("arc_glow")))
     return out

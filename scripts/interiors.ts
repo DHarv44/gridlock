@@ -58,7 +58,7 @@ check(walkedIn === city.interiors.length, `walk in through the door (${walkedIn}
 check(reached >= city.interiors.length - 2, `reach the counter from the door (${reached}/${city.interiors.length})`);
 check(walled === city.interiors.length, `walls on the other three sides (${walled}/${city.interiors.length})`);
 
-// A car doesn't fit through the door gap (1.6 m): narrower than any car (motorbikes do fit).
+// A car doesn't fit through the door gap (1.6 m): narrower than any car (motorcycles do fit).
 const narrowest = Math.min(...VEHICLES.filter((v) => v.movement === 'wheels').map((v) => v.width));
 check(1.6 < narrowest, `door gaps (1.6 m) keep cars out (narrowest car ${narrowest} m)`);
 

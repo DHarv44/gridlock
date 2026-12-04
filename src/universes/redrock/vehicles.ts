@@ -112,7 +112,7 @@ const size = (length: number, width: number, height: number) => ({
   length, width, height,
   saddles: [{ x: -0.02 * length, z: 0.753 * height, lean: 0.05 }, { x: -0.248 * length, z: 0.73 * height, lean: 0 }],
 });
-const horses = [0, 1, 2, 3, 5, 6, 7]; // coat colours (palette.ts)
+const horses = [0, 1, 2, 3, 5, 6, 7]; // coat colors (palette.ts)
 
 // A team in harness: slow to pick up and to turn (it can't pivot with a wagon behind), a short
 // burst at the whip (Sprint), mostly a steady canter.

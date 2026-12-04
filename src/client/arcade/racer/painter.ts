@@ -1,6 +1,6 @@
 // MUDLINE's retro track painter (the mudline repo, src/render/painterRetro.ts): the whole track as
 // pixel art from its distance map, one pixel at a time: dirt with ruts, mud, water, ramps, whoops,
-// the chequered line, the barrier, and the crowd round the edge. Painted once per track and kept.
+// the checkered line, the barrier, and the crowd round the edge. Painted once per track and kept.
 import { JUMP, MUD, type Track, WATER, WHOOPS } from '../../../shared/arcade/racer/track';
 
 type RGB = [number, number, number];

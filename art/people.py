@@ -1,8 +1,8 @@
 """People's body forms (street audit P2). A ped is built from boxes, one per piece of the dressed
 figure (render/pedDress.ts: chest, waist, hips, head, limbs, hands, shoes, hair...), sized and
-coloured by the wardrobe and posed by the client. These are the shapes those pieces take in place of
+colored by the wardrobe and posed by the client. These are the shapes those pieces take in place of
 plain boxes: each fills the unit box (-0.5 to 0.5 on every axis, +X the front, Z up) and the client
-stretches it to the piece's box, so sizes, colours, the wardrobe and the poses are all as before.
+stretches it to the piece's box, so sizes, colors, the wardrobe and the poses are all as before.
 
   head    a skull rounded over the crown, the jaw narrowing to the chin
   chest   the ribcage, shoulders sloping in to the neck
@@ -15,7 +15,7 @@ stretches it to the piece's box, so sizes, colours, the wardrobe and the poses a
   soft    anything else soft-edged (hair, caps): a box with its edges rounded off
 
 Sections are superellipses (exponent n: 2 an ellipse, higher squarer) lofted together; one material
-(the client colours each piece itself)."""
+(the client colors each piece itself)."""
 import math
 
 import kit
@@ -23,7 +23,7 @@ import materials as M
 
 
 def ring(k, a, b, n, at, axis):
-    """k points round a superellipse of half-sizes a, b, centred on `at` across the loft's axis."""
+    """k points around a superellipse of half-sizes a, b, centered on `at` across the loft's axis."""
     out = []
     for i in range(k):
         t = 2 * math.pi * i / k
@@ -38,7 +38,7 @@ def ring(k, a, b, n, at, axis):
 
 
 def form(name, col, sections, axis='Z', k=16):
-    """Sections (pos, a, b, n[, off]): `pos` along the axis, `off` the section's centre shifted (X
+    """Sections (pos, a, b, n[, off]): `pos` along the axis, `off` the section's center shifted (X
     for a Z loft, Z for an X loft)."""
     rings = []
     for s in sections:

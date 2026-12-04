@@ -82,7 +82,7 @@ export class Feelings {
         if (p.spec.courage + hash(r.id) * 0.6 >= 0.6) setTask(p, 'attack', me.id);
         else setTask(p, 'flee', 0, pos.x, pos.y);
         const why = [...(r.history ?? [])].reverse().find(n => n.includes(pl.name));
-        w.notify('warn', `${r.identity?.name ?? 'Someone'} recognises you${why ? ': ' + why.replace(/^Day \d+: /, '') : ''}`, pl);
+        w.notify('warn', `${r.identity?.name ?? 'Someone'} recognizes you${why ? ': ' + why.replace(/^Day \d+: /, '') : ''}`, pl);
       });
     }
   }

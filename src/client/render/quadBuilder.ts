@@ -1,4 +1,4 @@
-// One merged mesh built from loose quads and triangles: each with a colour (a vertex colour) or a
+// One merged mesh built from loose quads and triangles: each with a color (a vertex color) or a
 // patch of a texture atlas (uv), its face turned toward a given side. Many small static pieces in
 // one geometry draw in a single call.
 import * as THREE from 'three';
@@ -20,11 +20,11 @@ export class QuadBuilder {
   private col: number[] = [];
   private uv: number[] = [];
   private idx: number[] = [];
-  /** Colour.set() takes the hex as sRGB and stores it in the linear working space vertex colours use. */
+  /** Color.set() takes the hex as sRGB and stores it in the linear working space vertex colors use. */
   private c = new THREE.Color();
 
   /** A rectangle from corner `p` spanning `r` (left to right as seen from its face) and `u`
-   *  (bottom to top): the face is the side r × u points to. Coloured, or showing an atlas patch. */
+   *  (bottom to top): the face is the side r × u points to. Colored, or showing an atlas patch. */
   quad(p: V3, r: V3, u: V3, paint: string | UvRect): void {
     const n = unit(cross(r, u));
     const base = this.pos.length / 3;
@@ -40,7 +40,7 @@ export class QuadBuilder {
     this.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
 
-  /** A coloured triangle, its face toward `facing`. */
+  /** A colored triangle, its face toward `facing`. */
   tri(a: V3, b: V3, c: V3, facing: V3, color: string): void {
     let n = unit(cross(sub(b, a), sub(c, a)));
     if (dot(n, facing) < 0) { [b, c] = [c, b]; n = scale(n, -1); }

@@ -39,7 +39,7 @@
     "gone_or_burning": { "say": ["You want it gone, or you want it burning?"], "tone": "businesslike" },
     "if_scratched": { "say": ["And if she comes back with a scratch?"], "tone": "teasing" },
     "whats_in_package": { "say": ["What's in it?"], "tone": "curious, innocent" },
-    "being_nice": { "say": ["You were being nice?"], "tone": "dry, sceptical" },
+    "being_nice": { "say": ["You were being nice?"], "tone": "dry, skeptical" },
     "told_you_drive": { "say": ["Told you I could drive."], "tone": "a little smug" },
     "went_sideways": { "say": ["It went sideways.", "The next one won't."], "tone": "flat, owning it" },
     "five_minutes": { "say": ["Give me five minutes."], "tone": "distracted, hurried" },

@@ -1,9 +1,9 @@
 // Headless checks of street level (world/pavement.ts) and the street props a car runs into
-// (world/breakables.ts): the land (pavements, lots, parks) is at 0 and the road a kerb below it,
+// (world/breakables.ts): the land (sidewalks, lots, parks) is at 0 and the road a curb below it,
 // crossings and driveways ramp down to the road, a bridge's road climbs onto its deck, the ground's
 // mesh (render/streetGround.ts) lies where the height says, the height is quick to ask; a car too
 // slow to knock a hydrant over is stopped by it and says so (the client's thunk), one fast enough
-// knocks it flat; tyre marks lie on road and pavement both, cut at the kerb (render/groundSpans.ts).
+// knocks it flat; tire marks lie on road and sidewalk both, cut at the curb (render/groundSpans.ts).
 // `npx tsx scripts/pavement.ts [seed]`
 import { STREET_PROPS, ZONES } from '../src/shared/packs';
 import { Breakables } from '../src/shared/world/breakables';
@@ -21,20 +21,20 @@ const seed = Number(process.argv[2] ?? 1337);
 const city = generateCity(seed);
 const map = new CityMap(city);
 const lift = (x: number, y: number) => streetLift(map, x, y);
-check(raisedPavements(map), 'this town has kerbs');
+check(raisedPavements(map), 'this town has curbs');
 
-// Every kerb: the pavement at 0 just inside it, the road outside a kerb's height down.
+// Every curb: the sidewalk at 0 just inside it, the road outside a curb's height down.
 let runs = 0, land = 0, roadLow = 0, edgeLen = 0, kerbLen = 0, drops = 0, dropLow = 0;
 for (const b of city.blocks) for (const e of pavementEdges(map, b)) {
   edgeLen += e.len;
   for (const [from, to] of e.runs) {
     runs++; kerbLen += to - from;
     const a = (from + to) / 2, x = e.ox + e.ux * a, y = e.oy + e.uy * a;
-    // A short run between two dropped kerbs never comes up to full height.
+    // A short run between two dropped curbs never comes up to full height.
     if (to - from < 2 || Math.abs(lift(x + e.nx * 0.1, y + e.ny * 0.1)) < 1e-6) land++;
     if (Math.abs(lift(x - e.nx * 0.5, y - e.ny * 0.5) + KERB_H) < 1e-6) roadLow++;
   }
-  // A dropped kerb: at the road's level at the edge, halfway up half way in, at 0 past DROP.
+  // A dropped curb: at the road's level at the edge, halfway up half way in, at 0 past DROP.
   for (const [p, q] of e.drops) {
     if (q - p < 1) continue;
     drops++;
@@ -43,13 +43,13 @@ for (const b of city.blocks) for (const e of pavementEdges(map, b)) {
     if (Math.abs(at(0) + KERB_H) < 1e-6 && at(DROP / 2) < -KERB_H * 0.3 && at(DROP / 2) > -KERB_H * 0.7 && at(DROP + 0.1) === 0) dropLow++;
   }
 }
-console.log(`  ${runs} kerbs, ${kerbLen.toFixed(0)} m of ${edgeLen.toFixed(0)} m of block edge; ${drops} dropped kerbs`);
-check(runs > 100, 'there are kerbs');
-check(land === runs, `the pavement inside every kerb is at 0 (${land}/${runs})`);
-check(roadLow === runs, `the road beside every kerb is KERB_H down (${roadLow}/${runs})`);
-check(drops > 100 && dropLow === drops, `every dropped kerb ramps from the road up to the pavement (${dropLow}/${drops})`);
+console.log(`  ${runs} curbs, ${kerbLen.toFixed(0)} m of ${edgeLen.toFixed(0)} m of block edge; ${drops} dropped curbs`);
+check(runs > 100, 'there are curbs');
+check(land === runs, `the sidewalk inside every curb is at 0 (${land}/${runs})`);
+check(roadLow === runs, `the road beside every curb is KERB_H down (${roadLow}/${runs})`);
+check(drops > 100 && dropLow === drops, `every dropped curb ramps from the road up to the sidewalk (${dropLow}/${drops})`);
 
-// The land stays at 0: every lot's and park's middle; the road's middle a kerb down.
+// The land stays at 0: every lot's and park's middle; the road's middle a curb down.
 let lots = 0, lotsFlat = 0, parks = 0;
 for (const l of city.lots) {
   const cx = (l.rect.x0 + l.rect.x1) / 2, cy = (l.rect.y0 + l.rect.y1) / 2;
@@ -75,7 +75,7 @@ if (r && br) {
 } else console.log('  (no bridge in this town)');
 
 // The ground's mesh lies where the height says: every upward face's middle within 2 cm of streetLift
-// (the kerb face's 2 cm row where a kerb meets a dropped kerb at a corner is a little off), but
+// (the curb face's 2 cm row where a curb meets a dropped curb at a corner is a little off), but
 // under a bridge's deck, where it stays down out of sight.
 installGroundLift(lift);
 let tris = 0, off = 0;
@@ -121,8 +121,8 @@ if (hi >= 0) {
   check(fast.knocked, 'a fast car knocks it flat');
 }
 
-// Tyre marks across the kerb: up onto the pavement and back off it, every piece lies on the ground
-// under it (never below its highest point: sunk under the kerb; nor 2 cm over its lowest end unless
+// Tire marks across the curb: up onto the sidewalk and back off it, every piece lies on the ground
+// under it (never below its highest point: sunk under the curb; nor 2 cm over its lowest end unless
 // it's the step itself), and the pieces join end to end.
 installGroundLift(lift);
 let crossings = 0, bad = 0;
@@ -143,7 +143,7 @@ for (const b of city.blocks) for (const e of pavementEdges(map, b)) for (const [
     if (Math.hypot(jx - tx, jy - ty) > 1e-9 || ps.length < 2) bad++;
   }
 }
-// And along a dropped kerb's ramp, 30 cm in, from the kerb's run down onto the crossing.
+// And along a dropped curb's ramp, 30 cm in, from the curb's run down onto the crossing.
 let ramps = 0;
 for (const b of city.blocks) for (const e of pavementEdges(map, b)) e.runs.forEach(([from, to], k) => {
   if (to - from < 3 || ramps >= 300 || e.hold[k][1]) return;
@@ -156,8 +156,8 @@ for (const b of city.blocks) for (const e of pavementEdges(map, b)) e.runs.forEa
   }
 });
 installGroundLift(null);
-check(ramps > 0 && bad === 0, `tyre marks down a dropped kerb's ramp follow it (${ramps} ramps, ${bad} bad)`);
-check(crossings > 0 && bad === 0, `tyre marks across the kerb lie on road and pavement (${crossings} crossings, ${bad} bad)`);
+check(ramps > 0 && bad === 0, `tire marks down a dropped curb's ramp follow it (${ramps} ramps, ${bad} bad)`);
+check(crossings > 0 && bad === 0, `tire marks across the curb lie on road and sidewalk (${crossings} crossings, ${bad} bad)`);
 check(groundSpans(0, 0, 0.3, 0).length === 1, 'a mark on level ground is one piece');
 
 console.log(failed ? `${failed} FAILED` : 'all ok');

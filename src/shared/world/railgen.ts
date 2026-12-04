@@ -17,7 +17,7 @@ export const VIADUCT_HALF = 4.4;
 export const PLATFORM_HALF = 7.2;
 
 export interface Station {
-  /** Centre along the line, half the platform's length, and its name. */
+  /** Center along the line, half the platform's length, and its name. */
   a: number;
   half: number;
   name: string;
@@ -35,14 +35,14 @@ export interface Railway {
   /** The way's strip when elevated (0 at grade) and the track's height. */
   strip: number;
   z: number;
-  /** Along-axis extent trains run, and each track's offset across from the line's centre. */
+  /** Along-axis extent trains run, and each track's offset across from the line's center. */
   a0: number;
   a1: number;
   tracks: number[];
   stations: Station[];
   /** At grade: along-axis positions of the streets it crosses. */
   crossings: number[];
-  /** The road line's width (for columns at its kerbs). */
+  /** The road line's width (for columns at its curbs). */
   width: number;
   /** On a corridor of its own through the blocks (world/corridors.ts), not over a street: its
    *  columns stand in that strip. */
@@ -141,13 +141,13 @@ export function viaductExtent(r: Railway) {
   return { a0: first.a - first.half - 8, a1: last.a + last.half + 8 };
 }
 
-/** Where along the viaduct columns stand (at the kerbs): clear of crossings and the river. */
+/** Where along the viaduct columns stand (at the curbs): clear of crossings and the river. */
 export function railColumns(r: Railway, nodes: RoadNode[], isWater: (x: number, y: number) => boolean): { x: number; y: number }[] {
   const out: { x: number; y: number }[] = [];
   const cross = nodes.filter((q) => (r.axis === 'h' ? q.j === r.line : q.i === r.line))
     .map((q) => { const a = r.axis === 'h' ? q.x : q.y, h = (r.axis === 'h' ? q.wv : q.wh) / 2 + 1.5; return [a - h, a + h] as [number, number]; });
   // On its own corridor, under the viaduct's edges; over a street, on the sidewalk just behind the
-  // kerb, clear of the traffic lanes.
+  // curb, clear of the traffic lanes.
   const half = r.own ? VIADUCT_HALF - 0.6 : r.width / 2 + 0.45;
   const { a0, a1 } = viaductExtent(r);
   for (let a = a0 + 1; a <= a1 - 1; a += 18) {

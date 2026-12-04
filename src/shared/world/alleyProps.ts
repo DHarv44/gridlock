@@ -1,5 +1,5 @@
 // Back-alley dressing (world/alleys.ts): in front of each building facing a back alley, the pack's
-// `along: 'alley'` street props: bins and dumpsters standing against the wall, clear of the door and
+// `along: 'alley'` street props: trash cans and dumpsters standing against the wall, clear of the door and
 // of the lot's sides, wherever there's room between the wall and the lane; a lamp fixed on the wall
 // beside the door (`onWall`). Worked out from the city alone; world/breakables.ts appends them.
 import { STREET_PROPS, ZONES } from '../packs';

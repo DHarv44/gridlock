@@ -1,10 +1,10 @@
 """Cars, vans, SUVs, pickups and truck cabs from a style (art/specs/vehicles.json).
 
 A body is two lofts: the lower body (nose to tail, cross-sections following the side silhouette and
-the plan shape) and the greenhouse on top (windscreen, roof, rear glass, with pillars where the
+the plan shape) and the greenhouse on top (windshield, roof, rear glass, with pillars where the
 style puts them). Wheel arches, cockpits and pickup beds are cut out; lights, grille, plates and
 door seams are thin decals laid onto the finished skin. Sizes: x and the silhouette lines are
-fractions of length / height, widths fractions of half-width, wheels in metres.
+fractions of length / height, widths fractions of half-width, wheels in meters.
 """
 import math
 
@@ -58,7 +58,7 @@ class Car:
         return self.hw * k * (1 - p.get("waist", 0.0) * math.sin(math.pi * (xf + 0.5)) ** 8)
 
     def fender(self, xf):
-        """Raised wings over the wheels (low cars whose bonnet sits below the tyre tops)."""
+        """Raised wings over the wheels (low cars whose hood sits below the tire tops)."""
         f = self.s.get("fender", 0.0)
         if not f:
             return 0.0
@@ -81,7 +81,7 @@ class Car:
         return out
 
     def band_mat(self, b, xf):
-        """Material of band b (0 = roof-centre strip ... 8 = underside) at x."""
+        """Material of band b (0 = roof-center strip ... 8 = underside) at x."""
         for lv in self.s.get("livery", []):
             if b in lv["bands"] and lv["x"][0] <= xf <= lv["x"][1]:
                 return lv["mat"]
@@ -137,8 +137,8 @@ class Car:
         wh = self.s["wheel"]
         r = wh["r"]
         for x in wh["x"]:
-            # One well per wheel, only as deep as the tyre (a full-width cutter would slice a low
-            # bonnet in two).
+            # One well per wheel, only as deep as the tire (a full-width cutter would slice a low
+            # hood in two).
             inner = self.w(x) - wh["w"] - 0.12
             for sd in (1, -1):
                 c = kit.lathe("arch_cut", [(sd * inner, r * 1.1 + 0.015), (sd * (self.hw + 0.5), r * 1.1 + 0.015)], self.col,
@@ -297,7 +297,7 @@ class Car:
             elif e["kind"] == "gunring":
                 out += parts.gun_turret(x * L, z - 0.02, col, shield=e.get("shield", True))
             elif e["kind"] == "screen_post":
-                # A split windscreen: a post up the middle from the cowl to the roof.
+                # A split windshield: a post up the middle from the cowl to the roof.
                 g = s["cabin"]
                 x0, x1 = g["x"][0] * L, g["x"][1] * L
                 z0 = self.zt(g["x"][0]) - self.cr

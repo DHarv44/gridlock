@@ -15,7 +15,7 @@ import { atEyeLevel, eyeCamera } from './eyeLevel';
  *  screen). Its width and depth (m) at scale 1. */
 const LIFT = 2.2, AHEAD = 0.9, WIDTH = 1.3, DEPTH = 0.2;
 /** Down in the street: the top of a head, hat and all (m over the feet, at the world's ped scale:
- *  pedMesh.ts), the bar's scale per metre off (its size on screen: at 10 m it's full size), held
+ *  pedMesh.ts), the bar's scale per meter off (its size on screen: at 10 m it's full size), held
  *  within these, and its gap over the head (bar heights). */
 const HEAD = 2.05 * (WORLD.pedScale ?? 1.55), PER_M = 1 / 10, SCALE = [0.2, 5] as const, GAP = 0.6;
 
@@ -23,7 +23,7 @@ const HEAD = 2.05 * (WORLD.pedScale ?? 1.55), PER_M = 1 / 10, SCALE = [0.2, 5] a
 const back = new THREE.PlaneGeometry(WIDTH + 0.1, DEPTH + 0.1);
 // The fill grows from the left edge: its geometry starts at x = 0.
 const fillGeo = new THREE.PlaneGeometry(1, DEPTH).translate(0.5, 0, 0);
-// Drawn in plain colour (no tone mapping, so the green reads green) and behind what's in front of
+// Drawn in plain color (no tone mapping, so the green reads green) and behind what's in front of
 // it: someone indoors has their bar under the roof, like them.
 const backMat = new THREE.MeshBasicMaterial({ color: '#111316', transparent: true, opacity: 0.8, toneMapped: false });
 

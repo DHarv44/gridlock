@@ -80,8 +80,8 @@ tick(40);
 const day = seen();
 const stayers = day.filter(([p]) => life.inCamp(p, w.gameMinutes)), leavers = day.filter(([p]) => !life.inCamp(p, w.gameMinutes));
 check(leavers.length > 0, `${leavers.length} go out for the day, ${stayers.length} stay`);
-check(stayers.every(([p, ped]) => { const s = life.spot(p)!; return !!ped && Math.hypot(ped.body.x - s.x, ped.body.y - s.y) < 1.6 && activity(w, ped) === 'Hanging round the camp'; }),
-  'those who stay hang round the camp');
+check(stayers.every(([p, ped]) => { const s = life.spot(p)!; return !!ped && Math.hypot(ped.body.x - s.x, ped.body.y - s.y) < 1.6 && activity(w, ped) === 'Hanging around the camp'; }),
+  'those who stay hang around the camp');
 const gone = leavers.filter(([p, ped]) => { const s = life.spot(p)!; return !ped || Math.hypot(ped.body.x - s.x, ped.body.y - s.y) > 6; });
 check(gone.length === leavers.length, `the others have left their spots (${gone.length} of ${leavers.length})`);
 

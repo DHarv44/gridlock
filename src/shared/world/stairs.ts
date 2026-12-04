@@ -1,6 +1,6 @@
 // Stairwells in towers and apartment blocks: the same walled room on the lobby and on every floor
-// above (world/floors.ts), just left of the lift at the back, its door onto the corridor. A real
-// switchback: from the landing by the door one flight climbs half a storey to the back, where a
+// above (world/floors.ts), just left of the elevator at the back, its door onto the corridor. A real
+// switchback: from the landing by the door one flight climbs half a story to the back, where a
 // half-landing runs across behind the wall between the flights; turn round it and the other flight
 // climbs the rest of the way to the next floor's landing. Each floor's strip (world/levels.ts) holds
 // the flight up from it and the flight down to the half-landing below; walking round the end of the
@@ -53,7 +53,7 @@ export interface StairSign { x: number; y: number; d: { x: number; y: number }; 
 export interface StairPlan { a0: number; a1: number; d0: number; d1: number; door: 1 | -1 }
 
 /** Walls, the stairwell's size, its door; the floor landing and the half-landing's depth; the wall
- *  between the flights (half its thickness); risers a flight (half a storey: 9 of 178 mm, on 250 mm
+ *  between the flights (half its thickness); risers a flight (half a story: 9 of 178 mm, on 250 mm
  *  goings, about 35 degrees). */
 const T = 0.3, WALL_H = 2.8, SW = 2.4, SD = 4.4, DOOR = 1.2, LANDING = 1.5, HALF = 0.9, RAIL = 0.08, STEPS = 9;
 const RISE = FLOOR_H / 2;

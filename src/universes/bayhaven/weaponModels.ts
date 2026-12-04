@@ -1,16 +1,16 @@
 import type { WeaponMat, WeaponPart } from '../../shared/packs/types';
 
-// Weapon models, at real size in metres. x runs along the barrel (+ = muzzle) with the hand's grip at
-// 0, y is up, z to the right. Built from boxes and cylinders; keep each one recognisable from above
+// Weapon models, at real size in meters. x runs along the barrel (+ = muzzle) with the hand's grip at
+// 0, y is up, z to the right. Built from boxes and cylinders; keep each one recognizable from above
 // (the street camera) and from the side (the gun shop's turntable).
 
 /** Box from ranges. */
 const B = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, mat: WeaponMat, tilt?: number): WeaponPart =>
   ({ shape: 'box', x: [x0, x1], y: [y0, y1], z: [z0, z1], mat, ...(tilt ? { tilt } : {}) });
-/** Box centred across the width (half-width hw). */
+/** Box centered across the width (half-width hw). */
 const W = (x0: number, x1: number, y0: number, y1: number, hw: number, mat: WeaponMat, tilt?: number): WeaponPart =>
   B(x0, x1, y0, y1, -hw, hw, mat, tilt);
-/** Cylinder along the barrel, centred at height cy (and cz across). */
+/** Cylinder along the barrel, centered at height cy (and cz across). */
 const C = (x0: number, x1: number, cy: number, r: number, mat: WeaponMat, cz = 0): WeaponPart =>
   ({ shape: 'cyl', x: [x0, x1], y: [cy - r, cy + r], z: [cz - r, cz + r], mat });
 /** Upright cylinder. */
@@ -212,7 +212,7 @@ export const WEAPON_MODELS: Record<string, WeaponPart[]> = {
   ],
 };
 
-/** Body armour, for the gun shop's turntable: a plate carrier around an empty torso, facing +z (the
+/** Body armor, for the gun shop's turntable: a plate carrier around an empty torso, facing +z (the
  *  camera) with x across the chest; thin panels with a neck scoop and open armholes, so it reads as
  *  a vest and not a block. */
 const side = (s: number, a: number, b: number): [number, number] => (s < 0 ? [-b, -a] : [a, b]);

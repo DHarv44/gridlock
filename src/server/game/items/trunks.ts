@@ -18,7 +18,7 @@ import type { Stashes } from './stashes';
 const REACH = 1.4;
 const clampI = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, Math.round(v)));
 
-/** A trunk's grid for a car of this size: about four cells to the metre across, one along. */
+/** A trunk's grid for a car of this size: about four cells to the meter across, one along. */
 export function trunkCells(spec: VehicleSpec): [number, number] {
   return [clampI(spec.width * 4, 5, 10), clampI(spec.length * 1.1, 4, 12)];
 }

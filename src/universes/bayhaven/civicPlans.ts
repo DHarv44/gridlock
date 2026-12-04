@@ -1,7 +1,7 @@
 import type { InteriorPlan } from '../../shared/packs/types';
 
 // The civic offices on the town squares (places.ts: the courthouse, city hall, the post office, the
-// local paper, and the bail bondsman and lawyer across the street). Metres, as interiorPlans.ts: `a`
+// local paper, and the bail bondsman and lawyer across the street). Meters, as interiorPlans.ts: `a`
 // across from the left, `d` in from the front wall; the street door is in the middle of the front.
 
 const WOOD = '#5a3e2a', PEW = '#6b4a30', BRASS = '#b89a5a';

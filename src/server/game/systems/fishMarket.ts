@@ -1,4 +1,4 @@
-// A harbour market's buyers' vans at its hours (PremisesSpec.market, world/fishMarket.ts): drawn up on
+// A harbor market's buyers' vans at its hours (PremisesSpec.market, world/fishMarket.ts): drawn up on
 // the wharf from opening through the morning rush. Population keeps them like the moored boats, only
 // while those hours last; out of hours they go once nobody's by. (The market's traders and buyers
 // themselves are residents at their posts on their trades' shifts: world/harbourCrew.ts.)

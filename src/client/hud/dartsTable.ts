@@ -63,13 +63,13 @@ export function dartsBar(i: ScreenIn): TableScreen {
     ] }];
     if (!b.host) return { ...base, groups, primary: { text: `Waiting for ${b.names[0]} to start`, off: true, act: () => {} } };
     return { ...base, groups, primary: n === 1
-      ? { text: 'Practise on your own', sub: 'Free', act: () => send({ op: 'start' }), key: 'Enter' }
+      ? { text: 'Practice on your own', sub: 'Free', act: () => send({ op: 'start' }), key: 'Enter' }
       : { text: `Start · ${n} players`, price: $(b.stake), off: can < b.stake, act: () => send({ op: 'start' }), key: 'Enter' } };
   }
   if (b.over) {
     const said = dartsUi.again;
     return { ...base, groups: [], primary: {
-      text: said ? 'Waiting on the others' : n === 1 ? 'Practise again' : 'Rematch', ...(n > 1 ? { price: $(b.stake) } : {}),
+      text: said ? 'Waiting on the others' : n === 1 ? 'Practice again' : 'Rematch', ...(n > 1 ? { price: $(b.stake) } : {}),
       off: said || (n > 1 && can < b.stake), act: () => { send({ op: 'again' }); dartsUi.again = true; }, key: 'Enter',
     } };
   }

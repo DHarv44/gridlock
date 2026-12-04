@@ -59,7 +59,7 @@ const box = (v: Vehicle) => ({ ...v.body, hl: v.spec.length / 2, hw: v.spec.widt
 // The recording shows a truck hooked at its rear axle, with an occupied
 // Regent at the load's back corner and traffic waiting on both cross streets.
 function stageJunction(w: World, node: RoadNode, truck: Vehicle, car: Vehicle) {
-  assert.equal(car.liftedEnd, -1);
+  assert.equal(car.liftedEnd, -1, 'staged on a rear-axle hook: turn the load if the approach changes');
   Object.assign(car.body, { x: node.x, y: node.y + 2, angle: 0.96, vx: 0, vy: 0, av: 0 });
   const axle = offset(car.body, towAxle(car.spec, -1));
   Object.assign(truck.body, offset({ ...axle, angle: -1.17 }, forkDistance(truck, car, -1)), { vx: 0, vy: 0, av: 0 });
@@ -89,7 +89,9 @@ function stageJunction(w: World, node: RoadNode, truck: Vehicle, car: Vehicle) {
 for (const [model, queue] of [['bus'], ['limo'], ['boxtruck'], ['boxtruck', 'hold'], ['boxtruck', 'cruise']]) {
   const w = new World(1337), yard = heavyImpound(w.city)!;
   const node = w.map.nearestNode(yard.x + 160, yard.y - 80);
-  const car = spawnVehicle(w, vehicleIndex(model), node.x, node.y, 0.67 + (queue ? Math.PI : 0), 3, { owner: 'house:test' });
+  // Rear toward the wrecker, which arrives from the west on this layout: the queue cases need it
+  // hooked at the rear axle (stageJunction).
+  const car = spawnVehicle(w, vehicleIndex(model), node.x, node.y, 0.67, 3, { owner: 'house:test' });
   const record = w.registry.get(car)!;
   const census = createCensus(w.city, w.seed);
   let traffic: ReturnType<typeof stageJunction> | undefined;
@@ -142,7 +144,7 @@ for (const [model, queue] of [['bus'], ['limo'], ['boxtruck'], ['boxtruck', 'hol
       restart.rebuildHashes(); updateTowing(restart, dt);
       assert(activeTow(restart, true)?.heavy, 'pending heavy call survives restart');
     }
-    if (waiting && !hitched && !car.towedBy) assert(waiting.body.y < node.y, 'queue stays upstream of the diagonal bus');
+    if (waiting && !hitched && !car.towedBy) assert(waiting.body.y < node.y, 'the line of cars stays upstream of the diagonal bus');
     if (car.towedBy) {
       if (!hitched) {
         const restart = new World(1337); restart.registry.load(structuredClone(w.registry.save()));
@@ -215,7 +217,7 @@ for (const [model, queue] of [['bus'], ['limo'], ['boxtruck'], ['boxtruck', 'hol
     w.rebuildHashes();
     for (const other of neighbours) {
       assert(!obbVsObb(box(truck), box(other)) && !obbVsObb(box(load), box(other)),
-        'reach the clear axle without pushing a neighbour');
+        'reach the clear axle without pushing a neighbor');
     }
     resolveContacts(w);
   }
@@ -223,7 +225,7 @@ for (const [model, queue] of [['bus'], ['limo'], ['boxtruck'], ['boxtruck', 'hol
     'deliver the box truck from the crowded curb to the assigned bay');
 }
 
-// A stopped taxi blocks a two-metre run-up but leaves the front axle accessible.
+// A stopped taxi blocks a two-meter run-up but leaves the front axle accessible.
 {
   const w = new World(1337), yard = heavyImpound(w.city)!;
   const spawn = (model: string, x: number, y: number, a: number) => spawnVehicle(w, vehicleIndex(model), x, y, a);
@@ -285,7 +287,9 @@ for (const [model, queue] of [['bus'], ['limo'], ['boxtruck'], ['boxtruck', 'hol
   };
   const driver = occupy(truck);
   occupy(wagon);
-  wagon.departureBay = 10251;
+  // The curb space it's pulling out of, found by place: layout changes renumber the parking list.
+  wagon.departureBay = w.city.parking.findIndex(p => p.lot === undefined && Math.hypot(p.x-1049.774, p.y-895.522) < 0.1);
+  assert(wagon.departureBay >= 0);
   truck.recoveryDriver = driver.id;
   truck.wheelLoad = load.id; load.towedBy = truck.id; load.liftedEnd = 1; load.body.alt = 0.32;
   const parked = [wagon, spawn('minivan', 1049.774, 902.122, -1.521),
@@ -323,7 +327,7 @@ for (const [model, queue] of [['bus'], ['limo'], ['boxtruck'], ['boxtruck', 'hol
 }
 
 // Southbound bus tow at a four-way stop. The cab from the east has edged past
-// its stop line and holds the crossing, with occupied cars queued on both arms.
+// its stop line and holds the crossing, with occupied cars lined up on both arms.
 for (const scenario of ['clear', 'moving traffic', 'blocked exit', 'inside of turn'] as const) {
   const w = new World(1337);
   const node = w.city.nodes.find(n => n.segs.length === 4 && n.stopAxis === 'all' && !n.lights)!;
@@ -368,7 +372,7 @@ for (const scenario of ['clear', 'moving traffic', 'blocked exit', 'inside of tu
   let tailProtected = false, cleared = false, cabEnteredFirst = false;
   for (let i=0; i<30*45; i++) {
     w.time += dt;
-    if (obstacle && i === 30*15) obstacle.body.x += 50; // queued vehicle vacates the lane
+    if (obstacle && i === 30*15) obstacle.body.x += 50; // waiting vehicle vacates the lane
     w.rebuildHashes();
     if (live) queue.forEach((v,i) => cruise(w, v, commuters[i], dt));
     driveTo(w, truck, driver, goal.x, goal.y, dt, { stopAt: 1, speed: 8, ram: false, load: bus });
@@ -376,8 +380,7 @@ for (const scenario of ['clear', 'moving traffic', 'blocked exit', 'inside of tu
     for (const other of obstacle ? [...queue, obstacle] : queue) {
       assert(!obbVsObb(box(truck), box(other)) && !obbVsObb(box(bus), box(other)), 'both bodies clear waiting traffic');
     }
-    resolveContacts(w);
-    if (live && Math.abs(cab.body.x-x) < node.wv/2 && Math.abs(cab.body.y-y) < node.wh/2 && truck.body.y < y-node.wh/2) cabEnteredFirst = true;
+    resolveContacts(w);    if (live && Math.abs(cab.body.x-x) < node.wv/2 && Math.abs(cab.body.y-y) < node.wh/2 && truck.body.y < y-node.wh/2) cabEnteredFirst = true;
     if (w.time < 0.8 || (obstacle && i < 30*15)) {
       assert(Math.hypot(truck.body.x-start.x, truck.body.y-start.y) < 0.03, 'hold at the stop line');
       if (obstacle && w.time > 7) assert.equal(driver.ai!.drive!.blocker, obstacle.id);
@@ -399,7 +402,7 @@ for (const scenario of ['clear', 'moving traffic', 'blocked exit', 'inside of tu
 }
 
 // Both rigs are upstream of a stop sign. Wait for a driver in line, or
-// manoeuvre the cab and load around a parked obstruction before the junction.
+// maneuver the cab and load around a parked obstruction before the junction.
 for (const parked of [false, true]) {
   const w = new World(1337);
   const node = w.city.nodes.find(n => n.segs.length === 4 && n.stopAxis === 'all' && !n.lights)!;

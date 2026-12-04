@@ -105,7 +105,7 @@ const LIST: VehicleSpec[] = [
   { ...heavy, id: 'mrap', name: 'MRAP', length: 6.4, width: 2.55, height: 2.9, mass: 14000, maxSpeed: 27, accel: 5.5, brake: 13, hp: 1600, seats: 6, armored: true, price: 0, colors: [20, 19], roles: ['military'], model: M.boxTruck('olive') },
   { ...heavy, id: 'mrap_gun', name: 'MRAP Gunner', length: 6.4, width: 2.55, height: 2.9, mass: 14500, maxSpeed: 26, accel: 5.2, brake: 13, hp: 1700, seats: 6, armored: true, weapons: ['mounted_mg'], turret: 2.0, price: 0, colors: [20, 19], roles: ['military'], model: [...M.boxTruck('olive'), ...M.gunRing(0.15, 1.0)] },
 
-  // More motorbikes: a long, low chopper (you sit back in it) and the police motorcycle.
+  // More motorcycles: a long, low chopper (you sit back in it) and the police motorcycle.
   { ...car, horn: 'horn_deep', engine: 'engine_bike', id: 'chopper', name: 'Hellcat Chopper', movement: 'bike', length: 2.6, width: 0.95, height: 1.2, mass: 300, maxSpeed: 40, accel: 11, brake: 17, grip: 8.5, turnRate: 2.6, hp: 180, seats: 2, openTop: true, price: 22000, colors: 'bright', roles: ['traffic', 'parked'], shape: undefined, model: M.bike(),
     saddles: [{ x: -0.3, z: 0.74, lean: -0.08 }, { x: -0.68, z: 0.86, lean: -0.05 }] },
   { ...car, horn: 'horn_small', engine: 'engine_bike', id: 'police_bike', name: 'Police Motorcycle', movement: 'bike', length: 2.3, width: 1.0, height: 1.45, mass: 330, maxSpeed: 44, accel: 13, brake: 22, grip: 9.5, turnRate: 3.0, hp: 200, seats: 1, openTop: true, siren: true, price: 0, colors: [0], roles: ['police'], shape: undefined, model: [...M.bike(), ...M.lightbar(-0.35, 0.75)],
@@ -117,10 +117,10 @@ const LIST: VehicleSpec[] = [
     saddles: [{ x: -0.2, y: -0.6, z: 0.95, lean: -0.1 }, { x: -0.2, y: 0.6, z: 0.95, lean: -0.1 }, { x: -1.5, y: -0.5, z: 0.95, lean: -0.1 }, { x: -1.5, y: 0.5, z: 0.95, lean: -0.1 }] },
   { ...boat, engine: 'engine_bike', id: 'skiff', name: 'Gull Skiff', length: 4.2, width: 1.7, height: 0.9, mass: 400, maxSpeed: 14, accel: 4.5, brake: 4, reverse: 3, grip: 3, turnRate: 1.9, hp: 160, seats: 3, openTop: true, colors: 'dull', model: M.skiff(),
     saddles: [{ x: -1.55, z: 0.72, lean: -0.05 }, { x: -0.3, z: 0.72, lean: -0.05 }, { x: 0.9, z: 0.72, lean: -0.05 }] },
-  { ...boat, engine: 'engine_diesel', horn: 'horn_air', id: 'cruiser', name: 'Harbourmaster Cruiser', length: 9.5, width: 3.1, height: 2.6, mass: 9000, maxSpeed: 18, accel: 3.5, brake: 4, reverse: 3, grip: 1.6, turnRate: 0.95, hp: 900, seats: 6, colors: 'dull', model: M.cruiser(),
+  { ...boat, engine: 'engine_diesel', horn: 'horn_air', id: 'cruiser', name: 'Harbormaster Cruiser', length: 9.5, width: 3.1, height: 2.6, mass: 9000, maxSpeed: 18, accel: 3.5, brake: 4, reverse: 3, grip: 1.6, turnRate: 0.95, hp: 900, seats: 6, colors: 'dull', model: M.cruiser(),
     shape: { nose: 0.8, tail: 0.06, tumble: 0.12, round: 0.32 } },
 
-  // Monster truck: a pickup shell on 1.7 m tyres. It rolls over cars like the tank does (`crushes`),
+  // Monster truck: a pickup shell on 1.7 m tires. It rolls over cars like the tank does (`crushes`),
   // shrugs off crashes, and is quick but tall and wide, so it corners like a truck. Sold at the
   // dealer; now and then one sits parked somewhere.
   { ...car, horn: 'horn_air', engine: 'engine_muscle', id: 'monster', name: 'Earthshaker', shape: undefined, turnIn: 0.3, length: 5.8, width: 3.3, height: 3.4, mass: 4800, maxSpeed: 36, accel: 11, brake: 18, reverse: 8, grip: 9, turnRate: 2.1, hp: 1400, seats: 2, crushes: true, price: 120000, colors: 'bright', roles: ['parked'], model: M.monster() },
@@ -146,7 +146,7 @@ const LIST: VehicleSpec[] = [
 export const VEHICLES: VehicleSpec[] = LIST.map((v) => (DASHES[v.id] ? { ...v, dash: DASHES[v.id] } : v))
   // The zoo's animals, after everything else so no vehicle's index moves (zooAnimals.ts); then
   // animals in people's yards (pets.ts); then the ranches' horses (horses.ts); then the fishing
-  // harbour's working boats (workboats.ts); then horse country's dually and trailers (horseTrailers.ts);
+  // harbor's working boats (workboats.ts); then horse country's dually and trailers (horseTrailers.ts);
   // then the airport's airliners and ground crew (airportVehicles.ts). New vehicles go on the end, so
   // saved garages' type indices keep their meaning.
   .concat(ZOO_ANIMALS, PETS, HORSES, [...WORKBOATS, ...HORSE_TRUCKS].map((v) => (DASHES[v.id] ? { ...v, dash: DASHES[v.id] } : v)), AIRPORT_VEHICLES);

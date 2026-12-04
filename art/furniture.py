@@ -11,7 +11,7 @@ import math
 import kit
 import materials as M
 
-TOP = 0.78  # table height (felt), metres
+TOP = 0.78  # table height (felt), meters
 
 
 def stadium(L, W, n=10):
@@ -163,7 +163,7 @@ def roulette(col):
     out = [kit.plan_prism("body", rounded(L, W, 0.12), TOP - 0.18, TOP - 0.03, col, M.get("wood_dark"))]
     out.append(felt("felt", rounded(L - 0.16, W - 0.16, 0.06), col))
     out.append(ring("rail", inset(rounded(L, W, 0.12), 0.05), cushion(TOP - 0.04, 0.1, 0.05), col, M.get("wood")))
-    # The wheel: a wooden bowl, the ball track, the coloured pockets, and the brass turret.
+    # The wheel: a wooden bowl, the ball track, the colored pockets, and the brass turret.
     wx = -L / 2 + 0.55
     out.append(kit.lathe("bowl", [(0, 0.5), (0.1, 0.52), (0.13, 0.49), (0.11, 0.42), (0.06, 0.37)], col, M.get("wood"), n=40, axis='Z', at=(wx, 0, TOP - 0.04)))
     out.append(kit.lathe("track", [(0.0, 0.42), (0.045, 0.37), (0.04, 0.3)], col, M.get("wood_dark"), n=40, axis='Z', at=(wx, 0, TOP + 0.02), caps=False))
@@ -178,7 +178,7 @@ def roulette(col):
         a = math.pi / 2 * k
         out.append(kit.tube("arm", [(wx, 0, TOP + 0.2), (wx + 0.11 * math.cos(a), 0.11 * math.sin(a), TOP + 0.2)], 0.012, col, M.get("brass"), n=6))
     out.append(kit.lathe("ball", [(-0.012, 0.0), (-0.009, 0.009), (0, 0.012), (0.009, 0.009), (0.012, 0.0)], col, M.get("white"), n=8, axis='Z', at=(wx + 0.36, 0.1, TOP + 0.07)))
-    # Stacks of the players' colour chips on the layout, the dolly beside them.
+    # Stacks of the players' color chips on the layout, the dolly beside them.
     for x, y, c in ((0.2, 0.25, "pink"), (0.6, -0.1, "yellow"), (0.9, 0.3, "navy")):
         out.append(kit.lathe("stack", [(0, 0.025), (0.05, 0.025)], col, M.get(c), n=10, axis='Z', at=(x, y, TOP)))
     for x in (-L / 2 + 0.3, L / 2 - 0.3):

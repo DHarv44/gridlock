@@ -1,6 +1,6 @@
 """A civic building's portico (park.py builds them in the `park` set; render/civicView.ts stands them
 where world/portico.ts lays it out), in pale limestone:
-  portico_steps   the landing along the front wall and three steps down to the pavement, 1 m across
+  portico_steps   the landing along the front wall and three steps down to the sidewalk, 1 m across
                   (scaled to the portico's width)
   portico_column  a Tuscan column on its plinth, standing on the landing
   portico_roof    the entablature over the columns and the pediment, its roof running back to the

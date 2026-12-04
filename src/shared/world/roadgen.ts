@@ -117,7 +117,7 @@ export function genLayout(rng: Rng): RoadLayout {
     for (let j = c.j0; j <= c.j1; j++) for (let i = c.i0; i <= c.i1; i++) { cellZone[j * nx + i] = z; cellDistrict[j * nx + i] = di; }
     claim({ i0: c.i0, j0: c.j0, i1: c.i1, j1: c.j1, airport: c.sea });
   });
-  // A campus's blocks come next (a fulfilment centre needs its whole run).
+  // A campus's blocks come next (a fulfillment center needs its whole run).
   pickCampuses(xs, ys, cellZone, riverRow, free, (run, service) => claim({ ...run, campus: service }));
   // Then the town squares, a block each (world/squares.ts).
   pickSquares(xs, ys, cellZone, cellDistrict, riverRow, free, (run, square) => claim({ ...run, square }));

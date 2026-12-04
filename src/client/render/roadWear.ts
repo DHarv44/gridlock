@@ -1,6 +1,6 @@
 // A city street's years, painted onto the ground canvas (groundPaint.ts) per road segment from its
-// own seed, so neighbouring chunks agree: worn wheel paths, patches and utility cuts, cracks, oil
-// down the lanes, manholes, and a gutter along each kerb with a drain now and then and the litter
+// own seed, so neighboring chunks agree: worn wheel paths, patches and utility cuts, cracks, oil
+// down the lanes, manholes, and a gutter along each curb with a drain now and then and the litter
 // the rain leaves in it.
 import { Rng } from '../../shared/rng';
 import { LANE_W, type Segment } from '../../shared/world/cityTypes';
@@ -14,13 +14,13 @@ export function roadWear(ctx: CanvasRenderingContext2D, s: Segment, inView: InVi
   const len = s.axis === 'h' ? s.x1 - s.x0 : s.y1 - s.y0;
   const h = s.axis === 'h';
   const at = (along: number, across: number): [number, number] => (h ? [s.x0 + along, s.y0 + across] : [s.x0 + across, s.y0 + along]);
-  /** A rectangle `a` long (along the road) and `b` wide, centred at (along, across). */
+  /** A rectangle `a` long (along the road) and `b` wide, centered at (along, across). */
   const box = (along: number, across: number, a: number, b: number) => {
     const [x, y] = at(along, across);
     ctx.fillRect(x - (h ? a : b) / 2, y - (h ? b : a) / 2, h ? a : b, h ? b : a);
   };
 
-  // Wheel paths: two slightly polished bands down each lane where the tyres run.
+  // Wheel paths: two slightly polished bands down each lane where the tires run.
   ctx.fillStyle = 'rgba(0,0,0,0.06)';
   for (let lane = -s.lanes; lane < s.lanes; lane++) {
     const mid = (lane + 0.5) * LANE_W;
@@ -81,14 +81,14 @@ export function roadWear(ctx: CanvasRenderingContext2D, s: Segment, inView: InVi
   gutters(ctx, s, rng, len, hw, at, box);
 }
 
-/** Along each kerb: a band darker with what runs off, a drain grate every so often, and litter. */
+/** Along each curb: a band darker with what runs off, a drain grate every so often, and litter. */
 function gutters(ctx: CanvasRenderingContext2D, s: Segment, rng: Rng, len: number, hw: number,
   at: (along: number, across: number) => [number, number], box: (along: number, across: number, a: number, b: number) => void): void {
   for (const side of [-1, 1]) {
     const edge = side * (hw - 0.25);
     ctx.fillStyle = 'rgba(0,0,0,0.14)';
     box(len / 2, edge, len, 0.5);
-    // Drains: a grate in the gutter by the kerb, a little way in from each end and between.
+    // Drains: a grate in the gutter by the curb, a little way in from each end and between.
     const n = Math.max(1, Math.round(len / 40));
     for (let k = 0; k < n; k++) {
       const along = n === 1 ? len / 2 : 9 + (k * (len - 18)) / (n - 1);
@@ -97,7 +97,7 @@ function gutters(ctx: CanvasRenderingContext2D, s: Segment, rng: Rng, len: numbe
       ctx.fillStyle = 'rgba(120,120,120,0.35)';
       for (let b = -2; b <= 2; b++) box(along + b * 0.16, side * (hw - 0.3), 0.04, 0.36);
     }
-    // Litter: scraps of paper and cups caught along the kerb.
+    // Litter: scraps of paper and cups caught along the curb.
     for (let k = 0; k < Math.floor(len / 9); k++) {
       const [x, y] = at(rng.range(2, len - 2), side * (hw - rng.range(0.1, 0.55)));
       const t = rng.next();

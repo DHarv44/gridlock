@@ -28,7 +28,7 @@ export function pc(c: number, cls = '', attr = '', at = ''): string {
 }
 export const hand = (cs: number[], cls = '', at = '') => `<span class="pcs">${cs.map((c, i) => pc(c, cls, '', at ? `${at}${i}` : '')).join('')}</span>`;
 
-/** A stack of chips with its amount (colour by size, as casino chips go). */
+/** A stack of chips with its amount (color by size, as casino chips go). */
 export function chip(n: number, cls = ''): string {
   const tone = n >= 5000 ? 'k5' : n >= 1000 ? 'k1' : n >= 500 ? 'c5' : n >= 100 ? 'c1' : n >= 25 ? 'q' : n >= 5 ? 'f' : 'w';
   return `<span class="tchip ${tone} ${cls}">${money(n)}</span>`;

@@ -1,6 +1,6 @@
 import { drawTow, drawTractor, drawYard } from './impoundIcon';
 // Radar: the baked city map around you, place pins, players, hostiles, job blips, and waypoint
-// routes as dashed lines in their owners' colours (markers cling to the edge when out of range).
+// routes as dashed lines in their owners' colors (markers cling to the edge when out of range).
 import { PROPERTIES } from '../../shared/packs';
 import { drawTransit } from './transitMap';
 import type { YouState, PlayerInfo } from '../../shared/protocol';
@@ -18,7 +18,7 @@ import { iconKey } from './mapPlaces';
 import { phoneBlip } from './phoneIcon';
 import { type PlacePin, placePins } from './placePins';
 
-const SCALE = 0.5; // px per metre in the baked image
+const SCALE = 0.5; // px per meter in the baked image
 const JOB_COLOR = '#ffd21f';
 const FONT = 'Bahnschrift, "Segoe UI", sans-serif';
 
@@ -41,7 +41,7 @@ export class Minimap {
     this.places = placePins(map.city, atmsOf(map.city), cardVenues(map.city).filter((v) => v.pinned));
   }
 
-  /** Draws the radar centred on (x, y) with `range` metres to the edge. `hidden`: the kinds the
+  /** Draws the radar centered on (x, y) with `range` meters to the edge. `hidden`: the kinds the
    *  map legend has switched off. */
   drawRadar(ctx: CanvasRenderingContext2D, size: number, x: number, y: number, angle: number, range: number, players: PlayerInfo[], meId: number,
     owned: Set<number>, hostiles: { x: number; y: number }[], blips: Blip[] = [], marks: Mark[] = [], jobRoute: Pt[] = [], cards: CardVenue[] = [], transit?: YouState['transit'], tow?: YouState['towTruck'], heavy?: YouState['heavyTowTruck'], tractor?: YouState['yardTractor'],
@@ -72,7 +72,7 @@ export class Minimap {
       return d > m ? [size / 2 + (dx / d) * m, size / 2 + (dy / d) * m] as const : [px, py] as const;
     };
     // Road routes: the job's in the objective's yellow, each waypoint's (yours, and those of whoever
-    // rides with you) in its owner's colour.
+    // rides with you) in its owner's color.
     for (const [r, color] of [[jobRoute, JOB_COLOR] as const, ...marks.map((m) => [m.route, m.color] as const)]) {
       if (r.length < 2) continue;
       ctx.beginPath();
@@ -83,7 +83,7 @@ export class Minimap {
       ctx.setLineDash([]);
     }
     const off = (px: number, py: number) => px < -6 || py < -6 || px > size + 6 || py > size + 6;
-    // Each place under its own glyph, so places of like colour (a hospital, a heliport) still tell apart.
+    // Each place under its own glyph, so places of like color (a hospital, a heliport) still tell apart.
     for (const p of this.places) {
       if (hidden.has(p.key)) continue;
       const [px, py] = to(p.x, p.y);

@@ -1,9 +1,9 @@
-// Sidewalk delivery robots (packs ServiceSpec `rovers`: a ped archetype with a `rover` look, behaviour
-// 'rover'). Out on the pavements round every player, each runs orders: it rolls to a place it
+// Sidewalk delivery robots (packs ServiceSpec `rovers`: a ped archetype with a `rover` look, behavior
+// 'rover'). Out on the sidewalks round every player, each runs orders: it rolls to a place it
 // collects from (the depot, a diner, a corner shop: `from`), waits at the door while it's loaded,
 // then takes the order on to a door with no trade of its own and waits while it's taken out. It
-// goes the way anyone walking would (ai/commute.ts: along the pavement, over at the crossings when
-// it's safe, down the dropped kerbs). With nowhere to collect from near, it's loaded off the van.
+// goes the way anyone walking would (ai/commute.ts: along the sidewalk, over at the crossings when
+// it's safe, down the curb cuts). With nowhere to collect from near, it's loaded off the van.
 // Kept topped up out of sight one at a time, like a camp's people out for the day (game/campLife.ts); the usual
 // despawn takes them away once nobody can see them. Names, moods and lines: systems/roverTalk.ts.
 import { dist } from '../../../shared/math';
