@@ -5,11 +5,15 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 299, date: '2026-12-04', title: 'Trouble with Swifties', items: [
+  { id: 300, date: '2026-12-04', title: 'Trouble with Swifties', items: [
     'Break a Swifty\'s lid open with a couple of blows or shots and whatever it was carrying falls out for the taking: a parcel, a burger, a sandwich.',
     'It shouts about it, reports you to the police whether anyone saw or not, and Swifty texts you about the missing order.',
     'Knock one over and it lies there a moment, then rights itself and complains, each in its own mood.',
     'Wreck one and it throws sparks, not blood. It isn\'t murder, but your character keeps count of every Swifty they\'ve wrecked, robbed or tipped over.',
+  ] },
+  { id: 299, date: '2026-12-04', title: 'Ambulances out of the bay, limos off the kerb', items: [
+    'An ambulance parked nose-in at the hospital no longer pushes against the wall when it\'s called out. It backs out to the street and goes.',
+    'A limo parked tight against the kerb eases out on a gentle arc, then turns into the lane, where before it sat there for good.',
   ] },
   { id: 298, date: '2026-12-04', title: 'Herring Quay\'s working people', items: [
     'The harbour is worked by townspeople with names and trades: fish market traders behind the stalls, fish buyers in front of them, skippers and fishermen on the piers by their boats, boatwrights at the hulls on the hardstand, and cooks at the crab shack and chowder hut hatches.',
