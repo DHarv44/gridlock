@@ -657,7 +657,7 @@ export class Game {
     }
     // Sat down: the view comes down to your eyes until you stand (render/seatView.ts).
     const sat = own && !own.vid && !shot && this.you ? this.seats.seated(this.you.pid) : null;
-    this.seatView.apply(dt, sat ? { ...sat, floor: heightAt(sat.x, sat.y) } : null);
+    this.seatView.apply(dt, sat ? { ...sat, floor: heightAt(sat.x, sat.y) } : null, this.input.look());
     this.view.firstPerson = this.seatView.inside;
     const vr = this.cam.viewRect();
     this.ground.update(vr);

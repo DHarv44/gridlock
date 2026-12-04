@@ -4,6 +4,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 144, date: '2026-12-04', title: 'Look around from your seat', items: [
+    'Sat down, look round with the mouse: move it toward the edge of the screen and your head turns that way, over either shoulder, up or down.',
+    'On a controller, the right stick turns your head while you hold it over, and lets go back to the front.',
+  ] },
   { id: 142, date: '2026-12-04', title: 'Sit down and see the room', items: [
     'Taking a seat brings the camera down to your eyes, looking out the way the seat faces: the bar, the tables, the people in front of you.',
     'It stays there until you stand up, then pulls back up to the view from above.',

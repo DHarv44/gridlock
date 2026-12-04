@@ -286,6 +286,17 @@ export class Input {
     return { x: this.anchorX + Math.cos(this.facingHint) * 140, y: this.anchorY + Math.sin(this.facingHint) * 140 };
   }
 
+  /** Where you look sat down (render/seatView.ts), -1..1 across and down: the right stick turns your
+   *  head while it's held (back to the front on letting go); otherwise the mouse, from the middle of
+   *  the screen out to its edges. */
+  look(): { x: number; y: number } {
+    if (!this.enabled) return { x: 0, y: 0 };
+    if (this.pad.active) return { x: this.pad.rx, y: this.pad.ry };
+    if (!this.mouseSeen) return { x: 0, y: 0 };
+    const c = (v: number) => Math.max(-1, Math.min(1, v));
+    return { x: c((this.mouseX / window.innerWidth) * 2 - 1), y: c((this.mouseY / window.innerHeight) * 2 - 1) };
+  }
+
   /** Facing chosen with the mouse while Aim is held (from your character toward it), or null. */
   mouseAim(): number | null {
     return this.aiming ? this.mouseDirection() : null;
