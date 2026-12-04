@@ -469,3 +469,11 @@ To decide with the user before Q2:
 - The first mission map: the Air Hub (draft), Larkspur Point, the Constance, or County Road 9.
 Checks: `npx tsx scripts/mission-scripts.ts` (every verb headless), `scripts/party.ts` (two players
 through a scene, a checkpoint and a travel and back).
+
+## R. Grow operation: the weed side hustle (asked 2026-12-04; designed, not started)
+
+The genre's grow-and-sell loop (plant, grow, harvest, dry, bag, mix your own strains, sell to
+regulars by text, hire residents, crew, sabotage), weed first, not gated on the story. The design,
+the props list, the hardware store and black market, mixing, and ten slices are in
+[GROW.md](GROW.md), with five open questions for the user. Slice 1 is a placement (build) mode in
+owned interiors, which later furniture and other products reuse.
