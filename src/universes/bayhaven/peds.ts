@@ -35,7 +35,7 @@ export const PEDS: PedArchetype[] = [
   { ...base, id: 'civilian', name: 'Civilian', behaviour: 'civilian', faction: 'civ',
     loadout: [{ weapon: 'pistol', chance: 0.03, ammo: 15 }, { weapon: 'knife', chance: 0.04, ammo: 0 }],
     look: { skin: SKIN, top: CIV_TOP, bottom: CIV_BOTTOM, hat: ['#2d2d33', '#c94b4b', '#e8e2d0'], hatChance: 0.15, pack: ['daypack', 'daypack', 'schoolbag', 'messenger'], packChance: 0.15 } },
-  { ...base, id: 'business', name: 'Office Worker', behaviour: 'civilian', faction: 'civ', cash: [40, 250],
+  { ...base, id: 'business', name: 'Office worker', behaviour: 'civilian', faction: 'civ', cash: [40, 250],
     loadout: [{ weapon: 'pistol', chance: 0.04, ammo: 15 }],
     look: { skin: SKIN, top: ['#2d2d33', '#25324a', '#4a4a50', '#e8e2d0'], bottom: ['#1f1f22', '#25324a'], pack: ['messenger'], packChance: 0.2 } },
   { ...base, id: 'elder', name: 'Retiree', behaviour: 'civilian', faction: 'civ', walkSpeed: 1.0, runSpeed: 3.2, hp: 70,
@@ -110,13 +110,13 @@ export const PEDS: PedArchetype[] = [
     loadout: [{ weapon: 'knife', chance: 0.3, ammo: 0 }],
     look: { skin: SKIN, top: ['#e04e8c', '#9e1b32', '#5a2a6e', '#f2f2ee', '#16171a'], bottom: ['#16171a', '#e04e8c', '#9e1b32'] } },
 
-  { ...base, id: 'cop', name: 'Police Officer', behaviour: 'police', faction: 'police', courage: 1, accuracy: 0.55, hp: 110, armor: 25, cash: [30, 120],
+  { ...base, id: 'cop', name: 'Police officer', behaviour: 'police', faction: 'police', courage: 1, accuracy: 0.55, hp: 110, armor: 25, cash: [30, 120],
     loadout: [{ weapon: 'pistol', chance: 1, ammo: 90 }, { weapon: 'carbine', chance: 0.4, ammo: 120 }],
     look: { skin: SKIN, top: ['#1d3557'], bottom: ['#16171a'], hat: ['#16171a'], hatChance: 0.9 } },
   { ...base, id: 'swat', name: 'SWAT', behaviour: 'police', faction: 'police', courage: 1, accuracy: 0.65, hp: 120, armor: 100, runSpeed: 5, cash: [40, 150],
     loadout: [{ weapon: 'carbine', chance: 1, ammo: 180 }, { weapon: 'auto_shotgun', chance: 0.3, ammo: 36 }, { weapon: 'pistol', chance: 1, ammo: 45 }],
     look: { skin: SKIN, top: ['#22252a'], bottom: ['#22252a'], hat: ['#16171a'], hatChance: 1, build: 1.1 } },
-  { ...base, id: 'agent', name: 'Federal Agent', behaviour: 'police', faction: 'police', courage: 1, accuracy: 0.65, hp: 120, armor: 60, cash: [60, 200],
+  { ...base, id: 'agent', name: 'Federal agent', behaviour: 'police', faction: 'police', courage: 1, accuracy: 0.65, hp: 120, armor: 60, cash: [60, 200],
     loadout: [{ weapon: 'tac_smg', chance: 1, ammo: 180 }, { weapon: 'pistol', chance: 1, ammo: 45 }],
     look: { skin: SKIN, top: ['#16171a'], bottom: ['#16171a'] } },
   { ...base, id: 'soldier', name: 'Soldier', behaviour: 'military', faction: 'military', courage: 1, accuracy: 0.85, hp: 130, armor: 100, runSpeed: 5.4, cash: [20, 100],
@@ -140,7 +140,7 @@ export const PEDS: PedArchetype[] = [
   // A car dealer's: at the sales desk in the office; talk to him to buy a car (places.ts dealer `clerk`).
   { ...base, id: 'salesman', name: 'Salesman', behaviour: 'guard', faction: 'civ', courage: 0.4, accuracy: 0.1, hp: 90, cash: [80, 400], serves: true, atPost: 'Waiting on customers',
     look: { skin: SKIN, top: ['#22283a', '#3a3d44', '#16171a', '#5a1e14'], bottom: ['#16171a', '#22283a', '#3a3d44'] } },
-  { ...base, id: 'guard', name: 'Security Guard', behaviour: 'guard', faction: 'civ', courage: 0.9, accuracy: 0.25, hp: 110, armor: 30, cash: [30, 90],
+  { ...base, id: 'guard', name: 'Security guard', behaviour: 'guard', faction: 'civ', courage: 0.9, accuracy: 0.25, hp: 110, armor: 30, cash: [30, 90],
     loadout: [{ weapon: 'pistol', chance: 1, ammo: 45 }],
     look: { skin: SKIN, top: ['#4a4f55'], bottom: ['#16171a'], hat: ['#16171a'], hatChance: 0.8 } },
   // Strip clubs (interiorPlans.ts): the dancers on the stages, the customers around them, the door
@@ -209,7 +209,7 @@ export const PEDS: PedArchetype[] = [
   { ...base, id: 'saddler', name: 'Saddler', behaviour: 'civilian', faction: 'civ', courage: 0.4, hp: 100, cash: [20, 120],
     look: { skin: SKIN, top: ['#8a3a2e', '#3a5a7a', '#6a7a4a'], bottom: ['#2c3e57', '#25324a'], hat: ['#c9b48a', '#6b5a45'], hatChance: 0.8, build: 1 } },
   // The county jail (jailPlan.ts): its officers, and the prisoners always in its cells.
-  { ...base, id: 'corrections', name: 'Corrections Officer', behaviour: 'guard', faction: 'police', courage: 0.9, accuracy: 0.35, hp: 110, armor: 30, cash: [20, 80], atPost: 'On duty',
+  { ...base, id: 'corrections', name: 'Corrections officer', behaviour: 'guard', faction: 'police', courage: 0.9, accuracy: 0.35, hp: 110, armor: 30, cash: [20, 80], atPost: 'On duty',
     loadout: [{ weapon: 'pistol', chance: 1, ammo: 30 }],
     look: { skin: SKIN, top: ['#5c6b5a'], bottom: ['#2a2e35'], hat: ['#2a2e35'], hatChance: 0.3, build: 1.08 } },
   // The jail's warden on duty, in a suit (professions.ts `warden`).
@@ -224,7 +224,7 @@ export const PEDS: PedArchetype[] = [
   { ...base, id: 'bailiff', name: 'Bailiff', behaviour: 'guard', faction: 'police', courage: 0.9, accuracy: 0.35, hp: 110, armor: 20, cash: [20, 90], atPost: 'Keeping order',
     loadout: [{ weapon: 'pistol', chance: 1, ammo: 30 }],
     look: { skin: SKIN, top: ['#b8a47a'], bottom: ['#4a3a28'], hat: ['#4a3a28'], hatChance: 0.2, build: 1.06 } },
-  { ...base, id: 'court_officer', name: 'Court Security Officer', behaviour: 'guard', faction: 'police', courage: 0.85, accuracy: 0.3, hp: 110, armor: 20, cash: [20, 90], atPost: 'Screening',
+  { ...base, id: 'court_officer', name: 'Court security officer', behaviour: 'guard', faction: 'police', courage: 0.85, accuracy: 0.3, hp: 110, armor: 20, cash: [20, 90], atPost: 'Screening',
     loadout: [{ weapon: 'pistol', chance: 1, ammo: 30 }],
     look: { skin: SKIN, top: ['#e8e6e0'], bottom: ['#1c1f26'], hat: ['#1c1f26'], hatChance: 0.4 } },
   { ...base, id: 'court_clerk', name: 'Clerk of Court', behaviour: 'guard', faction: 'civ', courage: 0.3, hp: 90, cash: [30, 150], atPost: 'At the window',

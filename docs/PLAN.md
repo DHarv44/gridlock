@@ -332,7 +332,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
   Not caused by the tire fix (#320): the artist rebuilt the ambulance wrecked and intact and both
   draw clean. Likely a damage effect (under-hood smoke at damage 2+, rim sparks, tire fire) drawn
   without its soft texture. Needs a live, badly hurt ambulance to reproduce.
-- **Full code review of the codebase** (asked 2026-12-04; the integrator does it). A read of the whole
+- **Full code review of the codebase** (asked 2026-12-04; the integrator does it; started 2026-12-04 in its idle time, findings in docs/CODE-REVIEW.md). A read of the whole
   code base against the team's standards: best practices; no monolith files (about 300 lines at
   most, the registry pattern for modes and kinds); no duplicated code, methods, classes or data;
   nouns and verbs (packs in src/universes/* hold names, numbers and looks, and the engine never names
@@ -355,6 +355,43 @@ item reports before-and-after numbers measured the same way. The tester checks n
   branch conflict (it happened to server/room.ts on the rent fixes). Pick one rule and add a
   .gitattributes, renormalizing in one commit when no branches are open. Replaces the quick win
   "normalize room.ts to LF".
+- **Talk polish from the tester** (2026-12-04): in first person within 1 m at 1024×768 the talk card
+  sits on the hotbar (card 651–727, hotbar 686–750; keep it above .hud-hotbar as the prompt is); on
+  desktop a bubble on the right covers the cash and level (DESK_TOP 64 clears only the compass; the
+  right column runs to about y 140); the inspector doesn't say "Knows you" until a feeling exists.
+- **Free GPU memory when a city build fails** (QA, 2026-12-04): Stage.dispose() calls
+  renderer.dispose(), which in three 0.170 only drops bookkeeping; the partial city's buffers and
+  textures stay on the shared context. Dispose each geometry, material and texture (and
+  scene.environment) first. Only matters on the failure path.
+- **Touch buttons over the compass** (tester, 2026-12-04, pre-existing): in touch play the round
+  pause, phone and chat buttons and "LV 1" sit on top of the compass strip.
+- **Talk checks skipped in Bayhaven** (QA, 2026-12-04): scripts/meet.ts (about line 125) needs a
+  civilian archetype with `talker`, and Bayhaven has none, so the "talks their own lines" and
+  "scared talker turns wary" checks are skipped silently. Pick any talker, or fail when none is found.
+- **Game mode checked per universe** (QA, 2026-12-04): server/lobby.ts:200 checks a hello's mode
+  against the lobby's installed universe's MODES, not the room's universe. The ids match today; a
+  mode only Redrock has would become free roam. Use the room universe's modes.
+- **Arcade games run slowly** (the user, 2026-12-04): play on the cabinets feels slow. The cause
+  isn't known yet; the performance agent profiles a cabinet (the frame time with the cabinet open,
+  whether the city keeps rendering behind it, the game's own step and draw) before anyone fixes it.
+- **Arcade screen too small** (the user, 2026-12-04): a cabinet's game opens in the bar games' box
+  (hud/tableRoom.ts) and uses too little of the screen. Use the space: the game as large as the
+  window allows, at its own aspect ratio, on desktop and phone.
+- **Cabinets closer to the user's own games** (the user, 2026-12-04): the off-road racer cabinet
+  is a lighter port of MUDLINE (about 1,700 of its 6,900 lines; the WebGL track renderer, the shop,
+  garage and longer tracks were left out) and the delivery run is rebuilt in 2D from Paper Route's
+  data (a Godot game, so no code carried over). How close each can get to its source game, and at
+  what cost, is to be worked out first (the integrator compares them).
+  The integrator's comparison (2026-12-04, notes: arcade-sources-research.md): the racer (about 930
+  lines) is MUDLINE's sim, AI, painter and 4 of its 12 core tracks nearly line for line; the delivery
+  run (about 640 lines) takes Paper Route's numbers, hazards and rules but no code. Proposed:
+  MUDLINE closer in about 800 lines over 3 slices (cabinet sound plumbing with MUDLINE's sounds,
+  which unblocks sound for every cabinet; 4 more tracks; a vehicle pick), then suspension and sand
+  and an upgrade pick; skip the WebGL track, 3D models and seasons (a close clone is 2,500–3,000
+  lines). Paper Route: bring its feel and screens (arcing papers, a real jump, analog speed, solid
+  scenery, the week ending on Sunday, the results card, sound) in about 600 lines over 2 slices,
+  keeping our own look and rules, because its route game is itself a tribute to a specific arcade
+  game. A one-sided street and the angled look are the user's call.
 - **Reset a character's progress** (the user's ask, 2026-12-04; the user put it in sprint 2): a player can start a character over
   and keep its name and look. Today the Characters screen only offers to delete a character
   (characters.ts:84, hold to delete). A reset would sit beside it: hold to confirm, with a card saying
@@ -669,6 +706,25 @@ item reports before-and-after numbers measured the same way. The tester checks n
     similar deal. The pack lists the kinds of deal; the engine handles the offer and the contact.
   - **Multiplayer.** Your log and contacts are yours; other players can't be "talked to" this way.
   - **Retire** the click inspection panel for players (keep it as a dev tool).
+  - Slices (Worker A, `feature/talk-to-anyone`; each one tested on its own):
+    - S1. (built, in test) Meeting anyone: close to and facing anyone who isn't a player, the
+      action key gets their answer, a line picked by how they feel about you (frightened if you're
+      wanted or aiming). A small card beside them shows name, title, feeling and state (census:
+      on shift, off work, out of work, retired; non-residents: on duty, homeless). The lines are the
+      pack's (Universe.chatter), the picking is server systems/meet.ts, and the card is hud/meetCard.ts.
+      A door you're facing comes first.
+    - S2. Talking: a few topics on the card (their work, family, what happened lately, what's
+      around here, who lives here, any work going, rumors), answered from their census life through
+      pack line templates; picked with keys, the pad or a tap.
+    - S3. The log: everyone you've talked to is kept with your character (who, where, when, what
+      you learned, how they feel now) and read on a phone screen. Logged people are not contacts.
+    - S4. Deals that make contacts: the pack lists the kinds of deal and the engine makes the offer.
+      First, a job at a business you own (hired from the census), after which you can call and
+      text them. Selling drugs is wired as a deal kind for the grow feature (section R) to switch on.
+    - S5. Retire the click-to-inspect panel and the reticle for players (kept behind the dev
+      console); tapping or clicking a person talks to them.
+    - Not covered yet: NPCs have no "wanted" flag for the card to show, and Bayhaven's player has
+      no voiced hello (Redrock's does).
 - **A compass bar** (asked 2026-12-04; done: client hud/compass.ts, compassMarks.ts,
   game/compassSettings.ts; room setting `compassPlayers`). The user asked for a AAA-style tick-bar
   compass along the top of the screen in first and third person (not top-down), to show which

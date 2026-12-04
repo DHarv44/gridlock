@@ -132,8 +132,15 @@ export function standAt(w: World, p: Ped, dt: number): void {
     return;
   }
   stop(p);
-  if (post) p.aim = post.angle;
+  // Talking with someone (systems/meet.ts): facing them till the chat's over or they've walked off.
+  const heed = p.ai!.heed, t = heed && heed.until > w.time ? w.peds.get(heed.id) : undefined;
+  if (t && !t.dead && dist(p.body.x, p.body.y, t.body.x, t.body.y) <= HEED_REACH) p.aim = Math.atan2(t.body.y - p.body.y, t.body.x - p.body.x);
+  else if (post) { p.ai!.heed = undefined; p.aim = post.angle; }
 }
+
+/** How far someone you're talking with can wander before a posted person turns back to their work
+ *  (the same as a chat's: brain.ts 'chat'). */
+const HEED_REACH = 6;
 
 export function flee(w: World, p: Ped, dt: number): boolean {
   const ai = p.ai!;

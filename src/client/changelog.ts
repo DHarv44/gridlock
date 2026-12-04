@@ -20,6 +20,17 @@ export const CHANGELOG: ChangeEntry[] = [
     'Every camp has a burn barrel at its far end. From dusk it\'s alight, with flames over the rim and a warm glow on the ground around it.',
     'At night the people in the camps curl up on their sides to sleep, on their mattress if that\'s their shelter or on the ground beside it, and get up again in the morning.',
   ] },
+  { id: 327, date: '2026-12-04', title: 'Talk to anyone', items: [
+    'Walk up to anyone on foot, face them and talk: they stop and answer you.',
+    'A small card beside them shows who they are, what they do, how they feel about you and whether they\'re working, off work, out of work or homeless.',
+    'How they greet you depends on how they feel about you. If you\'re wanted or have a gun out, they back off and run.',
+    'People remember you: after one chat they know you, and someone you scared stays wary of you.',
+    'Staff at a desk or post face you until the chat is over, and you can talk to someone standing in an open doorway.',
+    'Two jobs read as one title, like "Baker and security guard".',
+  ] },
+  { id: 326, date: '2026-12-04', title: 'Faster down in the streets', items: [
+    'On foot and driving, the game skips the small things far down the street you couldn\'t make out anyway, like bollards, vents and bushes, so the frame rate is higher. Buildings, roofs and the skyline look the same as before.',
+  ] },
   { id: 325, date: '2026-12-04', title: 'Warehouses look lived in', items: [
     'Bigger warehouses have an office at one end of the front: a glass door under a small canopy and a row of windows, and an upstairs office on the tall ones. A few stay lit at night.',
     'Downspouts run down the walls from the roof to a splash block, and the side walls have exhaust fans up high and air louvers down low.',

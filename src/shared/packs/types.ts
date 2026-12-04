@@ -1254,6 +1254,9 @@ export interface Universe {
   tables?: TableSpec[];
   venues?: VenueSpec[];
   friends?: FriendSpec[];
+  /** What ordinary people say when you walk up and talk to them (packs/chatter.ts); none: just
+   *  their card. */
+  chatter?: import('./chatter').Chatter;
   /** Call scripts: each character's file with its folder under `<contentDir>/characters/`, and the
    *  player's file (`<contentDir>/player/player.json`). */
   cast: [string, CharacterFile][];
