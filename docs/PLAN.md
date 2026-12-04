@@ -281,7 +281,13 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   on I / the pad's touchpad, guns in it with equip slots, pockets + rig + backpack (docs/INVENTORY.md).
 - Not yet: items for Redrock and Dallas (their packs have none: guns only there).
 
-## Performance pass (asked 2026-12-04; last, once the roadmap is finished; all sessions together)
+## Performance pass (asked 2026-12-04; started 2026-12-04, alongside feature work)
+
+Order: Worker A takes the splash screen first. QA/QC measures a baseline of the running game
+(numbers, no fixes) and ranks the hotspots. The hotspots then become items for the workers (code)
+and the artist (glb sizes, triangle budgets, instancing), interleaved with feature work. Every perf
+item reports before-and-after numbers measured the same way. The tester checks nothing regressed.
+
 - **Splash screen load time.** The user wants the splash (front) screen to come up quickly. Measure
   cold and warm load to first interactive frame: bundle size and split, what the front loads
   before it can draw (models, the character's 3D figure, fonts, audio, room lists, /api calls),
