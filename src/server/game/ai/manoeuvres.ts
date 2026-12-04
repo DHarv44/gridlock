@@ -990,11 +990,15 @@ export function leaveParking(w: World, v: Vehicle, dt: number): boolean {
     if (closing) { waitForPass(v); return true; }
     const aim = Math.atan2(e.hy, e.hx) + Math.atan2(lateral, 5);
     const steer = clamp(1.9*angleDiff(b.angle, aim) - 0.25*b.av, -0.72, 0.72);
-    const move = {speed: 3, steer};
-    if (rollout(w, v, b, move, 10, e, nearby)) {
+    // A long car (a limo) tight to the kerb swings its rear over it on full lock: ease out on a
+    // gentler arc, then turn harder once clear, rather than wait for a path that never comes. (A
+    // lot's driveway mouth is wide open; its exit keeps the one arc.)
+    for (const share of e.driveway ? [1] : [1, 0.6, 0.35, 0.2]) {
+      const move = {speed: 3, steer: steer * share};
+      if (!rollout(w, v, b, move, 10, e, nearby)) continue;
       v.ctl.handbrake = false;
       v.ctl.throttle = throttle(b, move.speed);
-      v.ctl.steer = steer;
+      v.ctl.steer = move.steer;
       path.blocked = 0;
       return true;
     }

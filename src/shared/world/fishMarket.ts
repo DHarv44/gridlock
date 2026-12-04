@@ -1,8 +1,9 @@
 // A harbour market's early trade (PremisesSpec.market): its stalls out front under the canopy, spread
 // along the frontage clear of the door; where each stall's keeper stands behind it and its buyers in
 // front; and the buyers' vans, drawn up on the wharf across the road. Worked out from the city alone:
-// the client draws the stalls (render/harbourPremises.ts), the server keeps the people and the vans
-// at their hours (systems/fishMarket.ts), and the stalls are solid (City.obstacles).
+// the client draws the stalls (render/harbourPremises.ts), the traders and buyers are residents at
+// their posts (world/harbourCrew.ts), the server keeps the vans at their hours (systems/fishMarket.ts),
+// and the stalls are solid (City.obstacles).
 import type { MarketSpec } from '../packs/types';
 import type { City, Obstacle } from './cityTypes';
 import { HARD_L, harbourPoint, MOLE_W } from './harbour';
