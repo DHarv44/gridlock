@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 261, date: '2026-12-04', title: 'Sights that matter', items: [
+    'The optic on your gun now sets how far Aim closes in: a red dot a little further than iron sights, a 4× scope much further, an 8× scope furthest of all.',
+    'In first person, aiming down a scope magnifies the view to match.',
+  ] },
   { id: 260, date: '2026-12-04', title: 'Doing time', items: [
     'A Jail Time character who gets busted now serves the sentence in a cell at the county jail, in the orange uniform. Whatever they had on them is held at the desk.',
     'You can still play them while they\'re inside. Leave and come back and they\'re in the same cell.',
