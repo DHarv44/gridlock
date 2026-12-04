@@ -5,7 +5,7 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 0, date: '2026-12-04', title: 'Your games, by name', items: [
+  { id: 328, date: '2026-12-04', title: 'Your games, by name', items: [
     'Name your game when you start it. Its name shows in Multiplayer and in everyone\'s list of their games. A game without a name goes by its host\'s.',
     'Games lists the games your character has played in, last played first, with who\'s there now. Continue near the top of the menu takes you back into the last one, and a friend\'s invite link comes first.',
     'Your character stands beside every menu, not just the first, and every menu has a Back row you can pick with a controller.',
