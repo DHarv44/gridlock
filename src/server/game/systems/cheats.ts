@@ -12,6 +12,7 @@ import type { World } from '../world';
 import { addHeat, clearHeat } from './wanted';
 import { fixPart } from './mechanic';
 import { setWeather } from './weather';
+import { forceStalk } from './stalker';
 
 interface Cheat { args: string; about: string; run: (w: World, pl: Player, me: Ped, a: string[]) => string }
 
@@ -87,6 +88,8 @@ const COMMANDS: Record<string, Cheat> = {
   } },
   weather: { args: '<clear | cloudy | rain | storm | fog>', about: 'Change the weather.', run: (w, _pl, _me, [k]) =>
     setWeather(w, (k ?? '').toLowerCase()) ? `The weather turns: ${k.toLowerCase()}.` : 'Usage: weather <clear | cloudy | rain | storm | fog>' },
+  stalk: { args: '', about: 'Something loose in the city goes for someone you can see.', run: (w, _pl, me) =>
+    forceStalk(w, w.pedPos(me)) ? 'Watch the street.' : 'Nobody in sight it would go for.' },
   tp: { args: '[place | district | x y]', about: 'Teleport: to your map waypoint, or a place, district or point.', run: (w, pl, me, a) => {
     const goal = target(w, pl, a);
     if (typeof goal === 'string') return goal;

@@ -8,7 +8,7 @@ barrel rows [x, top, bottom, half-width], paths [x, z, hu, hs] for neck, head, l
 `coat` (material), `voxel` / `body_tris` (the fused skin), `lofts` (more paths fused into the skin,
 `y` off the middle, `mirror` for a pair), `blobs` ([x, y, z, rx, ry, rz] ellipsoids, mirrored when
 y is not 0), `foot` ({kind: hoof | paw | column | pad, ...}), `ears` ({kind: point | round, w, h,
-t, out, back}), `eye` ([t, across, side, r]), `tail` ({path, mat, tuft: [length, radius, mat]}).
+t, out, back}), `eye` ([t, across, side, r]; `eye_mat`, default `eye`),`tail` ({path, mat, tuft: [length, radius, mat]}).
 Legs are anim leg_fl / leg_fr / leg_rl / leg_rr pivoting at shoulder and hip (left = +y).
 """
 import math
@@ -192,7 +192,7 @@ class Beast(Horse):
                     self.add(tube3("ear", pts, [w, w * 1.05, 0.004], col, e.get("mat", self.coat), n=8, squash=(e.get("flat", 0.6), 1.0)))
             t, across, side, r = st.get("eye", [0.3, 0.45, 0.95, 0.018])
             ex, ey, ez = self.head_point(t, across, sd * side)
-            self.add(ellipsoid("eye", (ex, ey, ez), (r * su, r * su * 0.8, r * su * 0.8), col, "eye", n=8, rows=4))
+            self.add(ellipsoid("eye", (ex, ey, ez), (r * su, r * su * 0.8, r * su * 0.8), col, st.get("eye_mat", "eye"), n=8, rows=4))
         nose = st.get("nose")
         if nose:  # a pad on the tip of the muzzle (cats, bears)
             x, y, z = self.head_point(nose.get("t", 0.97), nose.get("across", 0.6), 0.0)
