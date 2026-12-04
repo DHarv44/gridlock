@@ -5,9 +5,14 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 253, date: '2026-12-04', title: 'Fuller blocks of flats', items: [
+  { id: 254, date: '2026-12-04', title: 'Fuller blocks of flats', items: [
     'A block of flats now has as many homes as its floors have room for, so a wide block houses more families than a narrow one.',
     'About 6,600 people live in Bayhaven again, as many as before every building moved onto a street.',
+  ] },
+  { id: 253, date: '2026-12-04', title: 'The county jail', items: [
+    'Bayhaven County Jail has opened. Walk in past the guard post and the sally port to the cell block: five locked cells with a bunk each, and the exercise yard behind its fence.',
+    'Two prisoners are always in, and corrections officers keep watch on the corridor and the yard.',
+    'Cell bars look like bars now, in the jail and in the police precincts, where the cells are kept locked.',
   ] },
   { id: 252, date: '2026-12-04', title: 'The gunsmith\'s workbench', items: [
     'Every gun shop has a workbench along one wall. Walk up to it and press E to work on your guns.',

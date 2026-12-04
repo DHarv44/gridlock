@@ -492,7 +492,7 @@ export interface DistrictSpec {
 }
 
 export type ServiceVerb = 'gunshop' | 'dealer' | 'respray' | 'mechanic' | 'chopshop' | 'hospital' | 'police'
-  | 'fire' | 'military' | 'helipad' | 'bank' | 'gas' | 'casino' | 'depot' | 'pawnshop' | 'zoo';
+  | 'fire' | 'military' | 'helipad' | 'bank' | 'gas' | 'casino' | 'depot' | 'pawnshop' | 'zoo' | 'jail';
 
 /** A game a table runs (shared/games): poker (hold'em, five-card draw and stud) against other
  *  players, or a house game against the bank. */
@@ -608,6 +608,9 @@ export interface ServiceSpec {
   exhibits?: { animal: string; count: number; ground: string; pool?: boolean; space?: number; barrier?: 'rail' | 'glass'; dressing?: string[] }[];
   /** Grounds a player can buy and run (docs/ZOO.md): what it's made of (packs/zooTypes.ts). */
   zoo?: import('./zooTypes').ZooSpec;
+  /** It keeps prisoners: Jail Time sentences are served in its interior's `cells` (shared/hardcore.ts),
+   *  in this uniform (look parts by name, colours as hex: the nearest of the palette's is worn). */
+  jail?: { uniform: Partial<Record<import('./characters').LookKey, string>> };
 }
 
 /** A walk-in place's counter can be held up at gunpoint: what its till holds when full, and the
@@ -628,7 +631,7 @@ export type InteriorLayout = 'shop' | 'diner' | 'club' | 'saloon' | 'barroom' | 
 
 /** Furniture a hand-made plan can place. `stage` and `seat` are walked over (drawn, not solid). */
 export type PlanPropKind = 'counter' | 'shelf' | 'table' | 'booth' | 'bar' | 'rack' | 'desk' | 'stool' | 'dance' | 'bench' | 'bars' | 'slots'
-  | 'stage' | 'pole' | 'seat' | 'couch';
+  | 'stage' | 'pole' | 'seat' | 'couch' | 'bed';
 /** How someone placed at a spot passes the time there: dancing on the spot, dancing on a pole half
  *  a metre behind the spot (placed facing away from it), or sitting. */
 export type PostPose = 'dance' | 'pole' | 'sit' | 'lap';
@@ -654,6 +657,9 @@ export interface InteriorPlan {
   wings?: { at: [number, number]; look: [number, number] }[];
   /** A strongroom: its door (a gate that explosions open), the room behind it, where the cash lies. */
   vault?: { door: [number, number, number, number]; room: [number, number, number, number]; cash: [number, number][] };
+  /** Locked cells (closed all round: walls and `bars`): where a place that keeps prisoners (a
+   *  service with `jail`) puts a player serving a sentence (server/fate.ts). */
+  cells?: [number, number, number, number][];
 }
 
 export type Outing = 'errand' | 'leisure';
