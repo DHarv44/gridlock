@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 247, date: '2026-12-04', title: 'Health bars in the street', items: [
+    'In the chase view and first person, the health bar over someone who\'s hurt now stands just above their head, faces you, and stays the same size on screen near or far. It no longer lies flat or sinks into their head.',
+    'Walls and cars hide the bars of people behind them. You don\'t see your own bar from your own eyes; your health is on the HUD as before.',
+    'From above nothing changes.',
+  ] },
   { id: 246, date: '2026-12-04', title: 'Every building on a street', items: [
     'City blocks are now laid out along their streets: every office block, block of flats, shop and warehouse faces a street and has a front door on it. No more buildings boxed in behind others with no way in.',
     'Deep lots keep the building at the front, with a yard, loading court or car park behind it.',
