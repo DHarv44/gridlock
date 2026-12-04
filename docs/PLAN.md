@@ -350,6 +350,21 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Box-built low props cull at 240 m** (QA, 2026-12-04): stop signs, dumpsters and Redrock's barrels,
   crates and troughs get the 450 m pole distance because the near test only reads model pieces
   (breakables.ts:84). A small extra saving.
+- **Line-ending rule for the repo** (QA, 2026-12-04): there's no .gitattributes and core.autocrlf is
+  false, so an editor that saves a CRLF file as LF makes git show every line changed and every other
+  branch conflict (it happened to server/room.ts on the rent fixes). Pick one rule and add a
+  .gitattributes, renormalizing in one commit when no branches are open. Replaces the quick win
+  "normalize room.ts to LF".
+- **Fire looks flat at eye level** (the artist, 2026-12-04): the particle layer (render/particles.ts)
+  draws flat horizontal quads made for the top view, so in first person and chase view every fire,
+  the camps' burn barrels included, shows flat orange discs instead of flames. Possible fix: a small
+  additive flame mesh (crossed quads or a cone, flickered) shown at eye level only. About half a day.
+- **Two rented homes in one zone read the same** (QA, 2026-12-04): the lease texts say "your rented
+  home in Riverside" for both. Adding the street name would separate them. Rare.
+- **Prompts clean-up, first: the pinned first-person entry** (QA, 2026-12-04): What's new #145
+  ("First-person view (try it)") is pinned, so it's the first text every new player reads, and it
+  names keys (backslash, W and S, A and D, the left button, Esc, the right stick). Do it first in the
+  prompts clean-up, or unpin it once the first-person view is no longer news.
 - **Characters on a phone shows no figure and no details** (tester, 2026-12-04): you can't see a
   character's look or record before picking one. Possibly a compact card for the one with focus.
 - **Traffic lights glow into the haze at night** (the user's idea, 2026-12-04; not decided): past the

@@ -36,16 +36,16 @@ The tester, QA/QC and the performance agent check that build, and it goes to mai
 | Splash screen load time (feature/perf-splash) | Goal | Worker A | Done #324 |
 | Tire fix tidy-up (art/tire-tidy) | Leak fix in the tire work | Artist | Done (no changelog) |
 | Game guide (docs/GAME-GUIDE.md) | Team needs it | Integrator | Done |
-| Rent must-fixes; lease ends after 14 real days away (feature/rent-fixes) | QA must-fix; can lose players' things; milestone gate | Worker B | QA PASS, tester PASS; Worker B adding the 14-day cap, rentals relisted for rent, the box in the eviction text |
-| Homeless camps, slices 1–3 (feature/camps-look) | Goal | Worker B | In test + artist's art review; car-inheritance fix and dev /evict still to add |
-| Talk to anyone, slice 1 (feature/talk-to-anyone) | Goal | Worker A | Back to Worker A: 3 minor, 3 polish from test |
-| Front-menu once-over (feature/front-menus) | The user's ask; labels cut off and Back broken on the pad | Worker A | Tester PASS (3 polish added); QA CHANGES (3 must-fix: the menu figure comes back on resize, invite row first, server checks mode; 7 small); fixes after Talk S1 |
+| Rent must-fixes; lease ends after 14 real days away (feature/rent-fixes) | QA must-fix; can lose players' things; milestone gate | Worker B | Rent logic QA PASS; one must-fix: room.ts line endings changed (CRLF to LF), Worker B putting them back |
+| Homeless camps, slices 1–3 (feature/camps-look) | Goal | Worker B | 9ea8738 with the tester. Art review: layout and light pass; Worker B redoing the lying pose (face down, not curled on the side) and mattress sleepers |
+| Talk to anyone, slice 1 (feature/talk-to-anyone) | Goal | Worker A | Tester's 6 fixed (1425aa5, PROTOCOL 48); QA re-check, then the tester after camps |
+| Front-menu once-over (feature/front-menus) | The user's ask; labels cut off and Back broken on the pad | Worker A | Tester PASS (3 polish added); QA CHANGES (4 must-fix: the menu figure comes back on resize, invite row first, server checks mode, news card cuts sentences; 11 small); fixes after Talk S1 |
 | Splash follow-ups: no hang if the game chunk is gone after a deploy (feature/splash-followups) | Bug the splash work exposes on every deploy | Worker A | To do |
 | Swiftbox and compass must-fixes (feature/fixes-compass-orders) | QA must-fixes in today's features | Worker A | To do |
 | Offline seller keeps a sold property in their save? (feature/offline-sale-owned) | Possible progress bug | Worker B | Done: not a bug (rebuilt from econ.owners on join) |
-| Perf fix 1: saves off the game tick (perf/saves-off-tick) | The hourly stutter every player feels | Worker B | To do |
-| Perf fix 4: street props tiled, lighter models (perf/street-props) | Frame rate | Artist | QA PASS, perf confirmed; artist culling signal heads with their poles, then MERGE. The night signal glow is a backlog idea |
-| Perf fix 2: eye-level draw distance (perf/draw-distance) | Frame rate, the biggest single gain; takes back #325's cost | Artist | In QA + perf agent verifying |
+| Perf fix 1: saves off the game tick (perf/saves-off-tick) | The hourly stutter every player feels | Worker B | In progress |
+| Perf fix 4: street props tiled, lighter models (perf/street-props) | Frame rate | Artist | Signal heads culled with their poles (416b374). Over the draw limit alone (+70–100 draws), so it merges after draw-distance; objects limit to 14.5 K only if frame times hold. The night signal glow is a backlog idea |
+| Perf fix 2: eye-level draw distance (perf/draw-distance) | Frame rate, the biggest single gain; takes back #325's cost | Artist | QA PASS; artist fixing the raised-camera ring (3 small items); perf agent verifying with street props |
 | Perf guard checks (perf/tools) | Needed for the release-candidate pass | Performance | Done; front-load.ts port and temp-folder fix in progress |
 | Changelog fixes for rc-1: main's ids restored, wording fixed, no key names (chore/changelog-rc1) | QA must-fix; What's new breaks for main players | Integrator | Done; the rent lines fold into #315 when rent-fixes merges |
 | Release-candidate pass on rc-1 (the tester also watches for pop-in while driving fast) | Milestone 1 | Tester, QA/QC, Performance | To do, once rent and camp fixes land |
