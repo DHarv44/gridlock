@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 231, date: '2026-12-04', title: 'Roads below the kerb', items: [
+    'The road now sits a kerb\'s height below everything beside it. Pavements, yards, parks, car parks and shop fronts are all level with each other, and the kerb is the step down to the road.',
+    'At crossings, driveways and car-park entrances the pavement ramps down to the road.',
+    'A bridge\'s road climbs gently from the street onto the deck across the riverside walk.',
+  ] },
   { id: 230, date: '2026-12-04', title: 'Night lights', items: [
     'At street level, headlights now light the walls, shutters, cars and people in front of them, not just the road.',
     'The night sky glows faintly orange over the city low on the horizon, more so under cloud, and fewer stars show.',

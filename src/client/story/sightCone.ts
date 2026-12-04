@@ -3,6 +3,7 @@
 // server sends the sweep once; the fan follows it on the client's own clock.
 import * as THREE from 'three';
 import type { S2C } from '../../shared/protocol';
+import { groundAt } from '../../shared/world/terrain';
 
 type Sight = Extract<S2C, { t: 'storySight' }>;
 
@@ -35,7 +36,7 @@ export class SightCone {
     mesh.visible = !!at;
     if (!at) return;
     const face = (s.face ?? 0) + (s.sweep ?? 0) * Math.sin((this.t / (s.period ?? 8)) * Math.PI * 2);
-    mesh.position.set(at.x, 0.06, at.y);
+    mesh.position.set(at.x, groundAt(at.x, at.y) + 0.06, at.y);
     mesh.rotation.y = -face;
   }
 
