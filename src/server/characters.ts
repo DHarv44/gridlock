@@ -57,6 +57,8 @@ export function sanitizeCharacter(raw: unknown): CharacterSave | null {
     cover: loadCover(c.cover as CarCover | undefined, garage),
     ...(cleanLast(c.last) ? { last: cleanLast(c.last)! } : {}),
     ...(hasRules(cleanRules(c.rules)) ? { rules: cleanRules(c.rules) } : {}),
+    // Time played (seconds): how many days a One Life character lived (server/fate.ts).
+    ...(c.played !== undefined ? { played: int(c.played, 0, 1e10) } : {}),
   };
 }
 

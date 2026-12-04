@@ -7,11 +7,14 @@ import { VEHICLES } from '../../shared/packs';
 import type { Rect } from '../../shared/math';
 import type { City } from '../../shared/world/cityTypes';
 import type { Grounds } from '../../shared/world/grounds';
-import { zooOf } from '../game/zooState';
+import { poolOf } from '../../shared/zoo/penShape';
+import { zooOf, zooSpecOf } from '../game/zooState';
 
 export const ZOO_FELT = '<canvas class="bar-canvas zoo-plan" data-bar="zoo"></canvas>';
 
-const plan = { city: null as City | null, g: -1, running: false };
+const plan = { city: null as City | null, g: -1, running: false, view: null as View | null };
+/** The pen picked (hud/zooPenPanel.ts works on it; a click on the plan picks one). */
+export const planUi = { sel: 0 };
 
 /** Starts drawing grounds `g` once its canvas is up. */
 export function showPlan(city: City, g: number): void {
@@ -35,9 +38,26 @@ function frame(t: number): void {
   if (!c || !g) { plan.running = false; return; }
   const dpr = window.devicePixelRatio || 1, W = Math.round(c.clientWidth * dpr), H = Math.round(c.clientHeight * dpr);
   if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+  if (!c.dataset.bound) {
+    c.dataset.bound = '1';
+    c.addEventListener('pointerdown', (e) => pick(c, e));
+  }
   const ctx = c.getContext('2d');
   if (ctx && W > 0 && H > 0) draw(ctx, W, H, g, t / 1000, dpr);
   requestAnimationFrame(frame);
+}
+
+/** A click on a pen picks it. */
+function pick(c: HTMLCanvasElement, e: PointerEvent): void {
+  const v = plan.view, g = plan.city?.grounds?.[plan.g];
+  if (!v || !g) return;
+  const b = c.getBoundingClientRect(), dpr = c.width / Math.max(1, b.width);
+  const px = (e.clientX - b.left) * dpr, py = (e.clientY - b.top) * dpr;
+  // Canvas back to the world (viewOf's `at`, the other way).
+  const x = v.turn ? v.R.x0 + (py - v.oy) / v.k : v.R.x0 + (px - v.ox) / v.k;
+  const y = v.turn ? v.R.y1 - (px - v.ox) / v.k : v.R.y0 + (py - v.oy) / v.k;
+  const k = g.pens.findIndex((p) => x > p.rect.x0 && x < p.rect.x1 && y > p.rect.y0 && y < p.rect.y1);
+  if (k >= 0) planUi.sel = k;
 }
 
 /** World to canvas: the grounds fitted in, their long side across. */
@@ -57,17 +77,34 @@ function rect(ctx: CanvasRenderingContext2D, v: View, r: Rect, fill: string): vo
 }
 
 function draw(ctx: CanvasRenderingContext2D, W: number, H: number, g: Grounds, t: number, dpr: number): void {
-  const zv = zooOf(plan.g), v = viewOf(g.rect, W, H, 28 * dpr);
+  const zv = zooOf(plan.g), spec = plan.city ? zooSpecOf(plan.city, plan.g) : null, v = viewOf(g.rect, W, H, 28 * dpr);
+  plan.view = v;
   ctx.fillStyle = '#18221a'; ctx.fillRect(0, 0, W, H);
   rect(ctx, v, g.rect, '#3e5a36');
   for (const p of g.paths) rect(ctx, v, p, '#c8bc9e');
   rect(ctx, v, g.yard, '#8c8a7c');
-  g.pens.forEach((pen) => { rect(ctx, v, pen.rect, pen.ground); if (pen.pool) rect(ctx, v, pen.pool, '#4f8fb8'); });
+  // Each pen's floor and pool as the book has them (the layout's until it's said).
+  g.pens.forEach((pen, k) => {
+    const bp = zv?.pens[k], floor = (bp && spec?.grounds.find((x) => x.id === bp.ground)?.color) || pen.ground;
+    rect(ctx, v, pen.rect, floor);
+    if (bp ? bp.pool : pen.pool) rect(ctx, v, poolOf(pen), '#4f8fb8');
+  });
+  // The pen picked, outlined.
+  const sel = zv?.mine ? g.pens[planUi.sel] : undefined;
+  if (sel) {
+    const a = at(v, sel.rect.x0, sel.rect.y0), b = at(v, sel.rect.x1, sel.rect.y1);
+    ctx.strokeStyle = '#f2d24a'; ctx.lineWidth = 3 * dpr;
+    ctx.strokeRect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y));
+  }
   ctx.lineCap = 'round';
+  // Pens' fronts come in the pens' order (world/grounds.ts lays each pen's front first): glass or a
+  // railing as the book says.
+  let front = 0;
   for (const b of g.barriers) {
     if (b.kind === 'pier') continue;
     const a = at(v, b.a.x, b.a.y), e = at(v, b.b.x, b.b.y);
-    ctx.strokeStyle = FENCE[b.kind]; ctx.lineWidth = (b.kind === 'glass' || b.kind === 'front' ? 3 : 2) * dpr;
+    const kind = b.kind === 'front' || b.kind === 'glass' ? (zv?.pens[front++]?.glass ?? b.kind === 'glass') ? 'glass' : 'front' : b.kind;
+    ctx.strokeStyle = FENCE[kind] ?? FENCE.fence; ctx.lineWidth = (kind === 'glass' || kind === 'front' ? 3 : 2) * dpr;
     ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(e.x, e.y); ctx.stroke();
   }
   const font = (px: number, bold = true) => `${bold ? '600 ' : ''}${Math.round(px * dpr)}px system-ui, sans-serif`;

@@ -10,7 +10,7 @@ export type StoryBubble = [name: string, text: string, ped: number, color: strin
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 43;
+export const PROTOCOL_VERSION = 44;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
 export const FULL_SNAP_EVERY = 30;
 
@@ -88,8 +88,9 @@ export type C2S =
   | { t: 'place'; op: 'put'; u: number; k: number; x: number; y: number; r: number }
   | { t: 'place'; op: 'take'; id: number }
   /** A zoo's office (server game/zoo/zooBook.ts), grounds `g`: buy it, set the ticket (`n`), empty
-   *  the till. */
-  | { t: 'zoo'; op: 'buy' | 'ticket' | 'collect'; g: number; n?: number }
+   *  the till; buy `n` of animal `s` into pen `p` (n < 0 sells), or works on it (`s`: 'ground:<id>',
+   *  'pool', 'shelter', 'glass'). */
+  | { t: 'zoo'; op: 'buy' | 'ticket' | 'collect' | 'animal' | 'habitat'; g: number; n?: number; p?: number; s?: string }
   /** Firms (server game/firmBook.ts): `list` asks for yours and those for sale nearby. */
   | { t: 'firm'; op: 'list' | 'buy' | 'sell'; id?: number }
   | { t: 'item'; op: ItemOp; u?: number; n?: number; to?: number; price?: number; vid?: number; dest?: GearDest }
@@ -347,6 +348,9 @@ export type S2C =
   | { t: 'props'; down: [number, number][] }
   /** The character's progress, for the browser to save (sent every few seconds and after buys). */
   | { t: 'save'; id: string; p: CharacterProgress }
+  /** A character's hardcore rules and fate as the server keeps them (server/fate.ts), to save with
+   *  it: on joining, and when One Life ends them (the connection's cut after) or they're sent down. */
+  | { t: 'fate'; id: string; rules?: import('./hardcore').HardRules; fate?: import('./hardcore').Fate }
   /** The table you're playing at, as you see it (null: you've left it). */
   | { t: 'table'; v: TableView | null }
   /** A bar's jukebox (server systems/jukebox.ts), to everyone when it changes. */

@@ -10,6 +10,7 @@ import type { ZooDay } from '../../shared/zoo/view';
 import { zooOf, zooSpecOf } from '../game/zooState';
 import { cashLine, type TableScreen } from './cardTable';
 import { money as $ } from './tableFelt';
+import { penGroups, type PenSend } from './zooPenPanel';
 import { showPlan, ZOO_FELT } from './zooPlan';
 
 export type ZooSend = (op: 'buy' | 'ticket' | 'collect', n?: number) => void;
@@ -20,7 +21,7 @@ const ui = { g: -1, ticket: -1 };
 const day = (name: string, d: ZooDay, owned: boolean) =>
   `${name}: ${d.visitors.toLocaleString('en-US')} visitors` + (owned ? ` · ${$(d.takings)} taken` + (d.feed ? ` · feed ${$(d.feed)}` : '') : '');
 
-export function zooOffice(city: City, g: number, name: string, you: YouState, send: ZooSend): TableScreen {
+export function zooOffice(city: City, g: number, name: string, you: YouState, send: ZooSend, sendPen: PenSend): TableScreen {
   const spec = zooSpecOf(city, g)!, v = zooOf(g);
   showPlan(city, g);
   if (ui.g !== g || ui.ticket < 0) { ui.g = g; ui.ticket = v?.ticket ?? spec.ticket.start; }
@@ -39,6 +40,7 @@ export function zooOffice(city: City, g: number, name: string, you: YouState, se
   return {
     ...base,
     groups: [
+      ...penGroups(spec, v.pens, Math.max(0, v.till) + you.cash + you.bank, sendPen),
       { name: 'Gate', btns: [{ text: `Charge ${$(ui.ticket)}`, sub: ui.ticket === v.ticket ? 'the price now' : `now ${$(v.ticket)}`, off: ui.ticket === v.ticket, act: () => send('ticket', ui.ticket) }],
         slider: { min: 0, max: spec.ticket.max, step: 1, value: ui.ticket, label: (n) => `${$(n)} a ticket · about ${Math.round(perDay(spec, v.pens, n)).toLocaleString('en-US')} a day`, set: (n) => { ui.ticket = n; } } },
       { name: 'Books', btns: [

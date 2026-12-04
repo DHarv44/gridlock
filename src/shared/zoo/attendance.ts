@@ -3,19 +3,26 @@
 // price would bring). Pure arithmetic.
 import type { ZooSpec } from '../packs/zooTypes';
 
-/** A pen's stock as the book has it. */
-export interface PenStock { animal: string; count: number }
+/** A pen's stock as the book has it; `well`: how its animals are (zoo/wellbeing.ts; 1 if not said). */
+export interface PenStock { animal: string; count: number; well?: number }
 
 /** How long a visitor stays (game hours). */
 export const STAY_HOURS = 2.5;
 
 /** How many come in a day at a fair ticket price: the walk itself, and each kind of animal's draw,
- *  the first of a kind most, more of them less (√ of how many). Two pens of one kind count as one. */
+ *  the first of a kind most, more of them less (√ of how many). Two pens of one kind count as one.
+ *  Animals that aren't well draw less: a sorry one barely a third as many. */
 export function appeal(spec: ZooSpec, pens: readonly PenStock[]): number {
-  const counts = new Map<string, number>();
-  for (const p of pens) if (p.count > 0) counts.set(p.animal, (counts.get(p.animal) ?? 0) + p.count);
+  const counts = new Map<string, { n: number; well: number }>();
+  for (const p of pens) {
+    if (p.count <= 0) continue;
+    const c = counts.get(p.animal) ?? { n: 0, well: 0 };
+    c.well = (c.well * c.n + (p.well ?? 1) * p.count) / (c.n + p.count);
+    c.n += p.count;
+    counts.set(p.animal, c);
+  }
   let n = spec.base;
-  for (const [animal, count] of counts) n += (spec.species.find((s) => s.animal === animal)?.draw ?? 0) * Math.sqrt(count);
+  for (const [animal, c] of counts) n += (spec.species.find((s) => s.animal === animal)?.draw ?? 0) * Math.sqrt(c.n) * (0.35 + 0.65 * c.well);
   return n;
 }
 

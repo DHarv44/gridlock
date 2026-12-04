@@ -313,9 +313,11 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 - **Weather.** Weather and weather events (rain, storms, fog...), with lighting to match.
 - **Indoor and upstairs missions.** Jobs that send you into buildings and up the stairs: a hit on
   someone on an upper floor, a meeting, a pickup.
-- **Easter egg: a bum attacked by a panther** (asked 2026-12-02; after the zoo, which brings the
+- (done) **Easter egg: a bum attacked by a panther** (asked 2026-12-02; after the zoo, which brings the
   animals). One of the city's bums gets jumped by a panther: it comes out of nowhere, pounces and
-  mauls him. Rare enough to be a surprise when a player sees it.
+  mauls him. Rare enough to be a surprise when a player sees it. Built: the black panther (art/
+  animals.py, zooAnimals.ts `stalks`), server systems/stalker.ts (about once in 30 min spent with a
+  bum in sight, 10 min rest after), `scripts/stalker.ts`, the phone cheat command `stalk`.
 - **Bug: buildings with no street** (asked 2026-12-03). About a fifth of the city's buildings
   (400-530 of ~2,500 across seeds 1, 7, 99, 12345) stand on lots that touch no street (`front -1`):
   no door, no interior, no shop or property, unreachable. Mostly in residential, commercial, projects and barrio
@@ -381,7 +383,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     Brickyard (bricks.ts), Street Heat (chase.ts, maze chase) and Riptide (shooter.ts). Paper
     Route's 2D games aren't reshaped yet.
 - **Own the zoo** (asked 2026-12-04; after the parks and zoo design pass; in progress: the design
-  and its four slices in [ZOO.md](ZOO.md), slice 1 done). The zoo is a property you
+  and its four slices in [ZOO.md](ZOO.md), slice 1 done, slice 2 half done: the pens run from
+  the office; changing how they look in the world is next). The zoo is a property you
   can buy, like the bars and the casino. Its owner runs it as a light zoo-management game, in the
   genre of the zoo tycoon games but our own design and look, with no copied names, art or rules:
   - **The office.** A screen in the zoo office (the bar games' box) shows the grounds as a plan:
@@ -457,8 +460,9 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     hidden among the crops.
   Nouns (crops, machines, attachments, prices) in the pack; the verbs (hitching, field cells, growth,
   selling) in the engine, so Redrock could farm with horses and a plough.
-- **Game modes: One Life and Jail Time** (asked 2026-12-04) (in progress: rules at creation, on the
-  card and as host settings in; shared/hardcore.ts). Hardcore rules picked when you create a
+- **Game modes: One Life and Jail Time** (asked 2026-12-04) (done: shared/hardcore.ts, server/fate.ts,
+  `npx tsx scripts/hardcore.ts`; sentence = 1 day + 1 a star + 1 per 3 felonies, 14 at most; nothing
+  passes on after a death yet, hardcore.ts `inheritance`). Hardcore rules picked when you create a
   character (shown on its card), on top of the normal game:
   - **One Life.** Die and that character is gone for good: its card stays as a memorial (name, days
     lived, cash, record, how they died) and you make a new character to carry on. Still to decide:

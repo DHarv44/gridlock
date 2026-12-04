@@ -47,9 +47,11 @@ import { Arcades } from './game/systems/arcade';
 import { Crews } from './game/systems/crews';
 import { dialFriend, meetFriend, sendFriends, updateInvites } from './game/systems/cardInvites';
 import { equipStart, makeAvatar, processPlayers } from './game/systems/players';
+import { admit, endLife, sendDown } from './fate';
 import { updateFires, updateProjectiles } from './game/systems/projectiles';
 import { updateTrailers } from './game/systems/trailers';
 import { updateMounts } from './game/systems/mounts';
+import { updateStalkers } from './game/systems/stalker';
 import { buildSnapshot, playerList } from './game/systems/snapshot';
 import { Population } from './game/systems/population';
 import { updateWanted } from './game/systems/wanted';
@@ -184,6 +186,18 @@ export class Room {
     };
     w.onCrate = (pl, pk) => this.missions.onCrate(pl, pk);
     w.onFelony = (pl) => this.sendProfile(pl);
+    // One Life (server/fate.ts): the memorial to their browser, and they're out of the game.
+    // Jail Time: the sentence to their browser, and they're out of the game until it's served.
+    w.outOfPlay = (pl) => {
+      const dead = pl.mode === Mode.Dead ? endLife(w, pl) : null;
+      const jail = pl.mode === Mode.Busted ? sendDown(w, pl) : null;
+      if (!dead && !jail) return false;
+      this.storeProfile(pl);
+      pl.send({ t: 'fate', id: pl.character!.id, rules: pl.hard?.rules, fate: dead ? { dead } : { jail: jail! } } satisfies S2C);
+      w.notify('kill', dead ? `${pl.name} is gone for good` : `${pl.name} got ${jail!.days} day${jail!.days === 1 ? '' : 's'}`);
+      pl.close?.();
+      return true;
+    };
     w.onCars = (pl) => { this.sendProfile(pl); this.sendSave(pl); };
     w.earn = (pl, amount) => { pl.cash += amount; pl.earned += amount; };
     w.earnToBank = (pl, amount) => { pl.bank += amount; pl.earned += amount; };
@@ -245,6 +259,9 @@ export class Room {
     if (character) name = character.name;
     if (w.players.size >= RULES.maxPlayers) return 'Room is full.';
     if ([...w.players.values()].some((p) => p.name.toLowerCase() === name.toLowerCase())) return 'That name is already playing in this room.';
+    // Dead (One Life) or inside (Jail Time): not playable (server/fate.ts).
+    const fate = character ? admit(character) : null;
+    if (fate?.refuse) return fate.refuse;
     const legacyName = name.toLowerCase();
     const key = character ? `character:${character.id}` : `guest:${legacyName}`;
     // Older rooms recorded only a display name. Bind that entry once on the first matching join.
@@ -269,11 +286,13 @@ export class Room {
       garageCar: 0, ping: 0, send: (m) => conn.send(JSON.stringify(m)), sendRaw: (s) => conn.send(s),
       spawnCdT: 0, bustT: 0, lastPlace: -1, gunCrimeT: -9, seenCheckT: 0, sent: new Map(), snapCount: 0,
       skills: { ...(prof.skills ?? {}) }, respect: { ...(prof.respect ?? {}) }, met: new Set(prof.met ?? []), gear: loadGear(prof.gear), mission: null, boothCd: new Map(), blownRun: 0, cell: newCell(w, prof.respect ?? {}), frags: 0, earned: 0, itTime: 0,
-      ...(character ? { character: { id: character.id }, look: character.look } : {}),
+      ...(character ? { character: { id: character.id }, look: character.look, hard: { rules: fate!.rules, played: character.played ?? 0, joined: Date.now() } } : {}),
+      close: () => conn.close(),
     };
     // Characters pick up where they left off (any room: it's the same city); others at the hospital.
-    const resume = resumeSpot(w, character?.last);
-    const spawn = resume ?? this.spawnPoint(pl);
+    // Out of jail (Jail Time): at the gate of the station they were held at.
+    const resume = fate?.release ? null : resumeSpot(w, character?.last);
+    const spawn = fate?.release ?? resume ?? this.spawnPoint(pl);
     const ped = makeAvatar(w, pl, spawn.x, spawn.y);
     equipStart(ped);
     if (resume) { ped.body.angle = resume.angle; resumeVehicle(w, pl, ped, resume, this.code); }
@@ -282,6 +301,10 @@ export class Room {
     pl.send({ t: 'welcome', id: pl.id, room: this.code, seed: w.seed, maxPlayers: RULES.maxPlayers } satisfies S2C);
     pl.send({ t: 'settings', settings: w.settings } satisfies S2C);
     this.sendSave(pl);
+    // Their rules as the server keeps them (the browser's copy may have lost them), and a served
+    // sentence off their card.
+    if (character) pl.send({ t: 'fate', id: character.id, rules: fate!.rules, fate: fate!.fate } satisfies S2C);
+    if (fate?.release) w.notify('info', 'Time served. You\'re out.', pl);
     this.sendProfile(pl);
     this.sendOwners();
     this.sendHomes(pl);
@@ -709,6 +732,7 @@ export class Room {
     updateNpcPeds(w, DT);
     w.traceStep?.('room', 'Mount movement');
     updateMounts(w, DT);
+    updateStalkers(w, DT);
     w.traceStep?.('room', 'Vehicle movement');
     updateVehicles(w, DT);
     updateBurnouts(w, DT);

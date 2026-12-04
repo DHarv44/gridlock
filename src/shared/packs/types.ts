@@ -99,6 +99,10 @@ export interface VehicleSpec {
   /** Livestock: left to itself it grazes, standing and ambling about near where it was found
    *  (systems/graze.ts); spooked, it bolts like a loose horse. */
   grazes?: boolean;
+  /** A big cat loose in the city (server systems/stalker.ts): about once in `every` seconds a player
+   *  spends in sight of one of its `prey` (ped ids) out in the street, it comes out of nowhere at
+   *  him, pounces and mauls him, then runs off (or is shot). */
+  stalks?: { prey: string[]; every: number };
   /** A team-drawn wagon: unhitching (the Hitch key, stopped) leaves the wagon standing as
    *  `wagon` and you driving the bare `team` (vehicle ids). */
   hitch?: { team: string; wagon: string };

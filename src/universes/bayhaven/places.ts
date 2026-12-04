@@ -55,15 +55,22 @@ export const SERVICES: ServiceSpec[] = [
     zoo: {
       price: 900000, ticket: { start: 20, fair: 18, max: 80 }, hours: [9, 18], base: 60,
       species: [
-        { animal: 'elephant', price: 60000, feed: 450, draw: 160 },
-        { animal: 'giraffe', price: 40000, feed: 300, draw: 120 },
-        { animal: 'lion', price: 45000, feed: 350, draw: 180 },
-        { animal: 'zebra', price: 12000, feed: 120, draw: 70 },
-        { animal: 'rhino', price: 55000, feed: 380, draw: 130 },
-        { animal: 'penguin', price: 3000, feed: 40, draw: 50 },
-        { animal: 'bear', price: 30000, feed: 260, draw: 140 },
-        { animal: 'camel', price: 9000, feed: 140, draw: 60 },
+        { animal: 'elephant', price: 60000, feed: 450, draw: 160, wants: { grounds: ['dirt', 'savanna'], pool: true, shelter: true, room: 200, herd: [2, 6] } },
+        { animal: 'giraffe', price: 40000, feed: 300, draw: 120, wants: { grounds: ['grass', 'savanna'], shelter: true, room: 150, herd: [2, 6] } },
+        { animal: 'lion', price: 45000, feed: 350, draw: 180, wants: { grounds: ['savanna', 'grass'], glass: true, room: 110, herd: [2, 5] } },
+        { animal: 'zebra', price: 12000, feed: 120, draw: 70, wants: { grounds: ['plains', 'savanna', 'grass'], shelter: true, room: 70, herd: [3, 10] } },
+        { animal: 'rhino', price: 55000, feed: 380, draw: 130, wants: { grounds: ['mud', 'dirt'], shelter: true, room: 180, herd: [1, 3] } },
+        { animal: 'penguin', price: 3000, feed: 40, draw: 50, wants: { grounds: ['ice', 'rock'], pool: true, glass: true, room: 8, herd: [6, 30] } },
+        { animal: 'bear', price: 30000, feed: 260, draw: 140, wants: { grounds: ['rock', 'dirt'], pool: true, glass: true, room: 120, herd: [1, 3] } },
+        { animal: 'camel', price: 9000, feed: 140, draw: 60, wants: { grounds: ['sand', 'dirt'], shelter: true, room: 90, herd: [2, 6] } },
       ],
+      grounds: [
+        { id: 'dirt', name: 'Bare earth', color: '#b49a72' }, { id: 'grass', name: 'Grass', color: '#9aa05a' },
+        { id: 'savanna', name: 'Savanna', color: '#a39a62' }, { id: 'plains', name: 'Dry plains', color: '#c9b07a' },
+        { id: 'sand', name: 'Sand', color: '#c9bc9a' }, { id: 'mud', name: 'Mud wallow', color: '#8a7356' },
+        { id: 'rock', name: 'Rock', color: '#7d7a72' }, { id: 'ice', name: 'Ice and stone', color: '#d8dcd8' },
+      ],
+      build: { ground: 8000, pool: 25000, shelter: 15000, glass: 30000 },
     } },
 ];
 

@@ -677,6 +677,17 @@
    "openTop": true,
    "armored": false
   },
+  "panther": {
+   "name": "Black Panther",
+   "length": 2.2,
+   "width": 0.5,
+   "height": 0.8,
+   "movement": "legs",
+   "paint": "#16171a",
+   "siren": false,
+   "openTop": true,
+   "armored": false
+  },
   "camel": {
    "name": "Camel",
    "length": 3,

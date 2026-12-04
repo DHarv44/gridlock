@@ -107,6 +107,21 @@ export function recordCrapsWallet(id: string, wallet: CrapsWallet): void {
   renameSync(tmp, path);
 }
 
+/** A character's own file kept beside the rooms (`kind`: what it holds; server/fate.ts), keyed like
+ *  the craps wallet; undefined when there's none, or it can't be read. */
+export function readCharacterFile<T>(kind: string, id: string): T | undefined {
+  const path = join(DIR, `${kind}-${createHash('sha256').update(JSON.stringify([UNIVERSE.id, id])).digest('hex')}.json`);
+  try { return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) as T : undefined; } catch { return undefined; }
+}
+
+export function writeCharacterFile(kind: string, id: string, data: unknown): void {
+  mkdirSync(DIR, { recursive: true });
+  const path = join(DIR, `${kind}-${createHash('sha256').update(JSON.stringify([UNIVERSE.id, id])).digest('hex')}.json`);
+  const tmp = `${path}.${randomUUID()}.tmp`;
+  writeFileSync(tmp, JSON.stringify(data));
+  renameSync(tmp, path);
+}
+
 export function recoverCrapsWallet(id: string, receipt: unknown): CrapsWallet | undefined {
   if (typeof receipt !== 'string' || receipt.length !== 36) return;
   const path = walletPath(id);

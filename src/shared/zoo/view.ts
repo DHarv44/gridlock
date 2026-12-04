@@ -1,6 +1,6 @@
 // What a zoo's office shows (protocol S2C 'zoo', sent by server/game/zoo/zooBook.ts): who owns it,
 // the gate, the till and the books, and what's in each pen.
-import type { PenStock } from './attendance';
+import type { ZooPen } from './wellbeing';
 
 /** A day's books: visitors through the gate, what they paid, what the feed cost. */
 export interface ZooDay { visitors: number; takings: number; feed: number }
@@ -17,5 +17,6 @@ export interface ZooView {
   till: number;
   today: ZooDay;
   yesterday: ZooDay | null;
-  pens: PenStock[];
+  /** Each pen's animals and habitat, in the grounds' order. */
+  pens: ZooPen[];
 }

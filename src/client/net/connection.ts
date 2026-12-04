@@ -1,7 +1,8 @@
 // WebSocket connection to the game server.
 import { type CharacterSave, UNIVERSE } from '../../shared/packs';
 import { type C2S, type NetReport, PROTOCOL_VERSION, type S2C } from '../../shared/protocol';
-import { addPlayTime, saveProgress } from '../lobby/characterStore';
+import { addPlayTime, saveFate, saveProgress } from '../lobby/characterStore';
+import { lockedBy } from '../../shared/hardcore';
 
 export class Connection {
   private ws: WebSocket;
@@ -9,6 +10,8 @@ export class Connection {
   private handlers = new Set<(m: S2C) => void>();
   onClose: (reason: string) => void = () => {};
   rtt = 0;
+  /** The server's ended this character's game (server/fate.ts): closing is no error. */
+  private ended = false;
   /** How the connection has been since the last ping (net/netStats.ts), sent with each one. */
   report?: () => NetReport;
 
@@ -39,6 +42,8 @@ export class Connection {
     this.ws.onmessage = (ev) => {
       const m = JSON.parse(ev.data as string) as S2C;
       if (m.t === 'save') saveProgress(m.id, m.p);
+      // Their story's over (One Life) or they're sent down: the connection closes without a fuss.
+      if (m.t === 'fate') { saveFate(m.id, m.rules, m.fate); if (lockedBy(m.fate)) this.ended = true; }
       if (m.t === 'pong') this.rtt = this.rtt ? this.rtt * 0.7 + (performance.now() - m.ts) * 0.3 : performance.now() - m.ts;
       // Between the lobby letting go (on 'welcome') and the game listening, the joining messages wait
       // (and anything after them, so they're handled in order).
@@ -47,7 +52,7 @@ export class Connection {
     };
     this.ws.onclose = () => {
       clearInterval(this.pingTimer);
-      this.onClose('Disconnected from server.');
+      this.onClose(this.ended ? '' : 'Disconnected from server.');
     };
     this.ws.onerror = () => this.onClose('Could not reach the server.');
   }
