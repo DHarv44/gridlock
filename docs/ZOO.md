@@ -44,6 +44,16 @@ It's in the genre of the zoo tycoon games, but the design, names, art and number
    its habitat, its room and its herd size; a pen that suits them keeps them well, and a well
    animal is a draw. The real zoo follows: each pen's animals, sign, ground and front change for
    every player.
+   - **2a (done, changelog #240).**
+     - `shared/zoo/wellbeing.ts` rates each pen from its species' wants.
+     - `server/game/zoo/zooPens.ts` buys, sells and builds works.
+     - `zooStock.ts` keeps an owned zoo's animals in the world to the book. An owned zoo's dead
+       animals aren't replaced.
+     - The office picks a pen on the plan and runs it (`hud/zooPenPanel.ts`).
+     - Test: `scripts/zoo-pens.ts`.
+   - **2b (next).** The world draws the book: each pen's sign, ground colour, pool, shelter and
+     glass or railing front. It waits on the ranch work in `zooView.ts`, `groundsPaint.ts` and
+     `grounds.ts`.
 3. **Staff and wellbeing.** Keepers feed and clean, so without enough of them, wellbeing falls.
    A vet keeps sickness down. Guards stop escapes and robbers. Wages come out of the takings at
    midnight, and staff quit if they aren't paid. An unhappy animal paces, falls sick, and may get

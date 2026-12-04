@@ -5,6 +5,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 240, date: '2026-12-04', title: 'Running the zoo\'s pens', items: [
+    'The zoo\'s owner runs the pens from the office. Click a pen on the plan to pick it.',
+    'Each pen\'s animals show how well they are, and what they want: the right floor, a pool, a shelter, room, company of their own kind. Happier animals draw more visitors.',
+    'Buy animals in or sell them back for half what they cost. Each pen holds one kind, and only as many as its room allows. Lions and bears need a glass front first.',
+    'Change a pen\'s floor, dig a pool, put up a shelter or glaze the front. The animals in the zoo itself follow what the book says.',
+    'Animals in a zoo someone owns don\'t come back when they die: buy more.',
+  ] },
   { id: 239, date: '2026-12-04', title: 'Two more arcade games', items: [
     'Street Heat: drive a getaway car round the city blocks picking up the cash in the road, with patrol cars hunting you. Every night is a new neighbourhood. Drop oil behind you to spin a patrol car out, and drive through the paint shop to lose them for a while.',
     'Riptide: take the harbour patrol\'s gunboat against waves of smugglers: skiffs, gunboats that shoot back, helicopters and their barge. A helicopter you shoot down drops a crate of cash or a second gun, and smoke clears their bullets off the water.',
