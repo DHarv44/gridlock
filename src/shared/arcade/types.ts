@@ -33,17 +33,18 @@ export interface ArcadeGame<S = unknown> {
   maxPerSec: number;
   /** The table a cabinet comes with from the factory, best first. */
   seed: [string, number][];
-  /** 2 when a second player at the cabinet can join a game (client/arcade/link.ts keeps the two in step). */
-  players?: 1 | 2;
-  /** `players`: how many are playing (1 unless the game takes two). */
+  /** How many can play one game together, up to MAX_SEATS (client/arcade/link.ts keeps their
+   *  machines in step); 1 or unset, a game for one. */
+  players?: number;
+  /** `players`: how many are playing (1 unless the game takes more). */
   start(seed: number, players?: number): S;
-  /** `input2`: the second player's, in a two-player game. */
-  step(s: S, input: PadIn, input2?: PadIn): void;
-  /** One of a two-player game's players has left the cabinet: their side plays itself from now on. */
-  leave?(s: S, side: number): void;
+  /** `others`: the other seats' inputs in a game for several (seat 1 first). */
+  step(s: S, input: PadIn, others?: PadIn[]): void;
+  /** A seat's player has left the cabinet: their side plays itself from now on. */
+  leave?(s: S, seat: number): void;
   over(s: S): boolean;
-  /** `side`: whose (0 the first player, 1 the second). */
-  score(s: S, side?: number): number;
+  /** `seat`: whose (0 the one who put the first coin in, then in the order they joined). */
+  score(s: S, seat?: number): number;
   /** The attract mode's player: what it does with the stick this step. */
   demo(s: S): PadIn;
 }
@@ -57,12 +58,15 @@ export function rand(s: { rng: number }): number {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
-/** In a two-player game, how many steps after it's pressed an input takes effect (on both machines
- *  alike), time for it to reach the other one; the first this many steps have nothing pressed. */
+/** The most players one cabinet takes in a game. */
+export const MAX_SEATS = 6;
+
+/** In a game for several, how many steps after it's pressed an input takes effect (on every machine
+ *  alike), time for it to reach the others; the first this many steps have nothing pressed. */
 export const LINK_DELAY = 8;
 
-/** A stick-and-buttons as one character, for sending a two-player game's inputs (and the same
- *  rounding applied to both players' own, so both machines step on exactly the same inputs). The
+/** A stick-and-buttons as one character, for sending a shared game's inputs (and the same rounding
+ *  applied to every player's own, so every machine steps on exactly the same inputs). The
  *  stick across in five steps, up and down in three. */
 export function packInput(p: PadIn): string {
   const xi = Math.max(0, Math.min(4, Math.round((p.x + 1) * 2))), yi = p.y < -0.5 ? 0 : p.y > 0.5 ? 2 : 1;

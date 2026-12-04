@@ -1,10 +1,10 @@
 // MUDLINE, the arcade's off-road racer (its look: client/arcade/racer/), a lighter cabinet version
 // of the user's own game (T:/Dev/mudline): stadium trucks round a single-screen dirt track, three
-// laps, one player against three computer drivers or two against two. The four circuits come round in
-// turn. Each race pays its place, plus whatever cash you pick up on the track; finish first or second
-// and the pit crew bolts on your next upgrade, in a fixed order. Finish last and you're out: your
-// truck races on by itself, and the game's over when every player is out.
-import { type ArcadeGame, type PadIn, STEP } from '../types';
+// laps, up to six players at the cabinet with computer drivers making the grid up to four. The four
+// circuits come round in turn. Each race pays its place, plus whatever cash you pick up on the track;
+// finish first or second and the pit crew bolts on your next upgrade, in a fixed order. Finish last
+// and you're out: your truck races on by itself, and the game's over when every player is out.
+import { type ArcadeGame, MAX_SEATS, type PadIn, STEP } from '../types';
 import { aiControls } from './ai';
 import { type Entry, Race } from './race';
 import { SCREEN_H, SCREEN_W, trackOf } from './track';
@@ -14,8 +14,10 @@ import type { Controls, Stats, Truck } from './truck';
 /** MUDLINE's stadium truck. */
 const STADIUM: Stats = { top: 92, accel: 78, grip: 5, turn: 3.5, mud: 0.5, land: 0.78, whoop: 0.955, jump: 1, air: 1.2, mass: 1, boost: 1.5, boostTime: 1.1 };
 const CPU_NAMES = ['TEX', 'ROXY', 'DIESEL'];
-/** What each place pays. */
-export const PRIZE = [3000, 2000, 1000, 0];
+/** What each place pays (last place, whatever the grid, pays nothing); the smallest grid. */
+export const PRIZE = [3000, 2000, 1000, 750, 500];
+export const prizeOf = (place: number, trucks: number) => (place >= trucks - 1 ? 0 : PRIZE[place] ?? 0);
+const GRID = 4;
 /** The pit crew's upgrades, in the order they come. */
 export const UPGRADES: { name: string; add: Partial<Stats>; nitro?: number }[] = [
   { name: 'BIG TYRES', add: { grip: 0.8, turn: 0.25 } },
@@ -28,7 +30,7 @@ const SUB = 2, NITRO = 3, RESULT = 4 * 60;
 
 export interface RacerState {
   seed: number;
-  /** How many players (their trucks are slots 0 and 1). */
+  /** How many players (their trucks are the first slots, a seat each). */
   players: number;
   /** Races run (the next track is this one, round the four). */
   round: number;
@@ -61,7 +63,7 @@ function newRace(s: RacerState): void {
     const nitro = NITRO + UPGRADES.slice(0, s.ups[p]).reduce((n, u) => n + (u.nitro ?? 0), 0);
     entries.push({ slot: p, human: driving(s, p), name: `${p + 1}UP`, color: p, stats: playerStats(s.ups[p]), nitro });
   }
-  CPU_NAMES.slice(0, 4 - s.players).forEach((name, i) => entries.push({ slot: s.players + i, human: false, name, color: s.players + i, stats: cpu, nitro: NITRO }));
+  CPU_NAMES.slice(0, Math.max(0, GRID - s.players)).forEach((name, i) => entries.push({ slot: s.players + i, human: false, name, color: s.players + i, stats: cpu, nitro: NITRO }));
   s.race = new Race(trackOf(def), entries, def.laps, (s.seed * 31 + s.round * 7919) | 0);
   s.stage = 'race';
 }
@@ -76,17 +78,17 @@ export const RACER: ArcadeGame<RacerState> = {
   howTo: ['STICK STEERS, BUTTON A GAS', 'BUTTON B NITRO, DOWN BRAKES', 'FINISH LAST AND YOU\'RE OUT'],
   w: SCREEN_W, h: SCREEN_H,
   maxPerSec: 300,
-  players: 2,
+  players: MAX_SEATS,
   seed: [['MOJ', 30000], ['TEX', 25000], ['RXY', 21000], ['DSL', 17500], ['BUD', 14000], ['ACE', 11000], ['JOE', 8500], ['KAY', 6000], ['LEE', 4500], ['VIN', 3000]],
 
   start(seed, players = 1) {
-    const n = players === 2 ? 2 : 1, each = <T>(v: T) => Array.from({ length: n }, () => v);
+    const n = Math.max(1, Math.min(MAX_SEATS, Math.floor(players))), each = <T>(v: T) => Array.from({ length: n }, () => v);
     const s = { seed, players: n, round: 0, score: each(0), ups: each(0), out: each(false), gone: each(false), wait: 0, place: each(-1), paid: each(0), earned: each(''), over: false } as RacerState;
     newRace(s);
     return s;
   },
 
-  step(s, input, input2) {
+  step(s, input, others) {
     if (s.over) return;
     if (s.stage === 'result') {
       if (--s.wait > 0) return;
@@ -95,31 +97,33 @@ export const RACER: ArcadeGame<RacerState> = {
       newRace(s);
       return;
     }
-    const c = [controls(input), controls(input2 ?? input)];
-    for (let i = 0; i < SUB; i++) s.race.step(STEP / SUB, (t) => c[t.slot]);
+    const c = [input, ...(others ?? [])].map(controls);
+    for (let i = 0; i < SUB; i++) s.race.step(STEP / SUB, (t) => c[t.slot] ?? c[0]);
     if (s.race.phase !== 'done') return;
     for (let p = 0; p < s.players; p++) {
       if (s.out[p]) { s.place[p] = -1; continue; }
       const me = you(s, p);
       s.place[p] = me.place;
-      s.paid[p] = PRIZE[me.place] + me.cash;
+      const last = me.place === s.race.trucks.length - 1;
+      s.paid[p] = prizeOf(me.place, s.race.trucks.length) + me.cash;
       s.score[p] += s.paid[p];
       s.earned[p] = me.place <= 1 && s.ups[p] < UPGRADES.length ? UPGRADES[s.ups[p]++].name : '';
-      if (me.place === 3 || s.gone[p]) s.out[p] = true;
+      if (last || s.gone[p]) s.out[p] = true;
     }
     s.stage = 'result';
     s.wait = RESULT;
   },
 
   // A player who's left the cabinet: their truck races on by itself, and they're out at the next flag.
-  leave(s, side) {
-    if (side >= s.players || s.gone[side]) return;
-    s.gone[side] = true;
-    s.race.trucks[side].human = false;
+  leave(s, seat) {
+    if (seat >= s.players || s.gone[seat]) return;
+    s.gone[seat] = true;
+    const t = s.race.trucks.find((tr) => tr.slot === seat);
+    if (t) t.human = false;
   },
 
   over: (s) => s.over,
-  score: (s, side = 0) => s.score[side] ?? 0,
+  score: (s, seat = 0) => s.score[seat] ?? 0,
 
   demo(s) {
     if (s.stage !== 'race') return { x: 0, y: 0, a: false, b: false };

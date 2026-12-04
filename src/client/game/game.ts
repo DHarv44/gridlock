@@ -611,14 +611,14 @@ export class Game {
         this.tables.refresh();
         break;
       case 'arcPlay':
-        setArcadePlay({ table: m.table, play: m.play, seed: m.seed, wait: m.wait, pair: m.pair, side: m.side });
+        setArcadePlay({ table: m.table, play: m.play, seed: m.seed, wait: m.wait, seated: m.seated, left: m.left, host: m.host, seats: m.seats, seat: m.seat });
         break;
       case 'arcOpen':
         setArcadeOpen(m.table, m.open);
         this.tables.refresh();
         break;
       case 'arcIn':
-        arcadeInput(m.table, m.n, m.s, m.gone);
+        arcadeInput(m.table, m.seat, m.n, m.s, m.gone);
         break;
       case 'table':
         this.tableView = m.v;

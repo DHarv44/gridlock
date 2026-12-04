@@ -1,13 +1,13 @@
-// Two players on one cabinet, each on their own machine, running the same game: every step of it
-// takes both players' inputs, so both machines step it exactly alike. Your own go out (through the
-// server, systems/arcade.ts) a character a step, LINK_DELAY steps ahead of when they're used, which
-// is the time they have to reach the other machine; a step waits until the partner's input for it is
-// in. If the partner leaves (or nothing's come from them for a while) their side plays itself.
+// Several players on one cabinet, each on their own machine, running the same game: every step of it
+// takes every seat's input, so every machine steps it exactly alike. Your own go out (through the
+// server, systems/arcade.ts) a character a step, LINK_DELAY steps ahead of when they're used, which is
+// the time they have to reach the others; a step waits until every other seat's input for it is in.
+// A seat whose player leaves (or that's sent nothing for a while) plays itself from then on.
 import { LINK_DELAY, NO_INPUT, packInput, type PadIn, unpackInput } from '../../shared/arcade/types';
-import { partnerInputs } from '../game/arcadeState';
+import { seatInputs } from '../game/arcadeState';
 
 const NONE = packInput(NO_INPUT);
-/** How long the partner's inputs can stop before the game goes on without them (s). */
+/** How long a seat's inputs can stop before the game goes on without it (s). */
 const LOST = 4;
 
 export class Link {
@@ -15,31 +15,39 @@ export class Link {
   private mine = NONE.repeat(LINK_DELAY);
   private sent = LINK_DELAY;
   private stalled = 0;
-  /** The partner's left: from the first step past their last input, their side plays itself. */
-  partnerGone = false;
+  /** Seats given up on (left, or silent too long): they play themselves. */
+  readonly gone = new Set<number>();
+  /** Seats that went at the step last taken, for the game's `leave`. */
+  justGone: number[] = [];
+  private giveUp = false;
 
-  constructor(private table: number, readonly side: number, private send: (n: number, s: string) => void) {}
+  constructor(private table: number, readonly seat: number, readonly seats: number, private send: (n: number, s: string) => void) {}
 
   /** This machine's input, for the first step it hasn't one for, up to LINK_DELAY ahead of step `k`. */
   feed(k: number, p: PadIn): void { if (this.mine.length <= k + LINK_DELAY) this.mine += packInput(p); }
 
-  /** Step `k`'s inputs, the first player's and the second's (null while the partner's isn't in). */
-  take(k: number): { a: PadIn; b: PadIn } | null {
+  /** Step `k`'s inputs, a seat each (null while any other seat's isn't in yet). */
+  take(k: number): PadIn[] | null {
     if (this.mine.length <= k) return null;
-    const r = partnerInputs(this.table);
-    let theirs: PadIn;
-    if (k < LINK_DELAY) theirs = NO_INPUT;
-    else if (k < r.from + r.s.length) theirs = unpackInput(r.s[k - r.from]);
-    else if (r.gone || this.partnerGone) { this.partnerGone = true; theirs = NO_INPUT; }
-    else return null;
-    const me = unpackInput(this.mine[k]);
-    return this.side === 0 ? { a: me, b: theirs } : { a: theirs, b: me };
+    const out: PadIn[] = [], newly: number[] = [];
+    for (let i = 0; i < this.seats; i++) {
+      if (i === this.seat) { out.push(unpackInput(this.mine[k])); continue; }
+      const r = seatInputs(this.table, i);
+      if (k < LINK_DELAY || this.gone.has(i)) out.push(NO_INPUT);
+      else if (k < r.from + r.s.length) out.push(unpackInput(r.s[k - r.from]));
+      else if (r.gone || this.giveUp) { newly.push(i); out.push(NO_INPUT); }
+      else return null;
+    }
+    for (const i of newly) this.gone.add(i);
+    this.justGone = newly;
+    this.giveUp = false;
+    return out;
   }
 
-  /** How long it's been held up waiting for the partner; past LOST, it goes on without them. */
+  /** How long it's been held up waiting; past LOST, the seats still missing are given up on. */
   waited(dt: number, moved: boolean): void {
     this.stalled = moved ? 0 : this.stalled + dt;
-    if (this.stalled > LOST) this.partnerGone = true;
+    if (this.stalled > LOST) this.giveUp = true;
   }
 
   /** Sends what's not been sent, a couple of steps at a time. */
