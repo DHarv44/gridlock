@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-04', title: 'Your things follow you when you move', items: [
+    'Move out of a rented home, get evicted, or sell a home or business, and you don\'t lose what you kept there. Everything in its stash and everything you set down in its rooms goes into your safe deposit box, which you can open at any bank.',
+    'Rent only comes due on days you\'re in town. You won\'t come back from a short break to find you\'ve been evicted.',
+    'Away two weeks or more and your lease ends; your things wait in your safe deposit box.',
+    'If something happens to your place while you\'re away, like a tenant moving out, you get the text when you\'re next in town.',
+  ] },
   { id: 325, date: '2026-12-04', title: 'Warehouses look lived in', items: [
     'Bigger warehouses have an office at one end of the front: a glass door under a small canopy and a row of windows, and an upstairs office on the tall ones. A few stay lit at night.',
     'Downspouts run down the walls from the roof to a splash block, and the side walls have exhaust fans up high and air louvers down low.',
