@@ -63,7 +63,7 @@ export const ACTIONS: ActionDef[] = [
   A('scores', 'Scores (hold)', 'ui', 'any', 'General', ['Tab']),
   A('phone', 'Phone', 'ui', 'any', 'General', ['KeyP']),
   A('inventory', 'Inventory', 'ui', 'any', 'General', ['KeyI']),
-  A('view', 'First-person view (on and off)', 'ui', 'any', 'General', ['Backslash']),
+  A('view', 'View: top-down, first person, chase', 'ui', 'any', 'General', ['Backslash']),
 ];
 
 /** The order groups are shown in (keyboard and controller tabs). */

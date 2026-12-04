@@ -19,7 +19,8 @@ const isPlayStation = (id: string) => !/xbox|045e/i.test(id) && /054c|dualshock|
 export const PAD = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, up: 12, down: 13, left: 14, right: 15 } as const;
 
 export type PadAction = 'jump' | 'sprint' | 'call' | 'handbrake' | 'horn' | 'gallop' | 'hitch' | 'climb' | 'descend'
-  | 'fire' | 'reload' | 'prevWeapon' | 'nextWeapon' | 'action' | 'radio' | 'radioPrev' | 'map' | 'scores' | 'menu' | 'phone' | 'inventory';
+  | 'fire' | 'reload' | 'prevWeapon' | 'nextWeapon' | 'action' | 'radio' | 'radioPrev' | 'map' | 'scores' | 'menu' | 'phone' | 'inventory'
+  | 'view';
 
 /** Button actions, each its own setting, grouped by where they apply; the same button can do
  *  different jobs in different groups (A: jump / handbrake / climb). Sticks and triggers are
@@ -28,9 +29,9 @@ export type PadAction = 'jump' | 'sprint' | 'call' | 'handbrake' | 'horn' | 'gal
 export const PAD_ACTIONS: { id: PadAction; label: string; context: Context; group: string; button: number }[] = [
   { id: 'jump', label: 'Jump', context: 'foot', group: 'On foot', button: 0 },
   { id: 'sprint', label: 'Sprint', context: 'foot', group: 'On foot', button: 1 },
-  { id: 'call', label: 'Call your car / horse',context: 'foot', group: 'On foot', button: 10 },
+  { id: 'call', label: 'Call your car / horse',context: 'foot', group: 'On foot', button: 11 },
   { id: 'handbrake', label: 'Handbrake', context: 'car', group: 'Car', button: 0 },
-  { id: 'horn', label: 'Horn / siren / music', context: 'car', group: 'Car', button: 10 },
+  { id: 'horn', label: 'Horn / siren / music', context: 'car', group: 'Car', button: 11 },
   { id: 'gallop', label: 'Gallop (on horseback)', context: 'car', group: 'Car', button: 1 },
   { id: 'hitch', label: 'Hitch / unhitch trailer or wagon (stopped)', context: 'car', group: 'Car', button: 2 },
   // In a vehicle it has D-pad down from Scores (game/input.ts).
@@ -49,6 +50,7 @@ export const PAD_ACTIONS: { id: PadAction; label: string; context: Context; grou
   { id: 'phone', label: 'Phone', context: 'any', group: 'General', button: 4 },
   // A PlayStation pad's touchpad, the big button in the middle (an Xbox-style pad has none: rebind it).
   { id: 'inventory', label: 'Inventory', context: 'any', group: 'General', button: 17 },
+  { id: 'view', label: 'View: top-down, first person, chase', context: 'any', group: 'General', button: 10 },
 ];
 
 /** The fixed stick and trigger layout per group, named for the pad in use. */
@@ -98,7 +100,17 @@ export class Pad {
     this.defaults();
     try {
       const saved = JSON.parse(localStorage.getItem(STORE) ?? 'null') as Record<string, number> | null;
-      if (saved) for (const a of PAD_ACTIONS) if (typeof saved[a.id] === 'number') this.map.set(a.id, saved[a.id]);
+      if (saved) {
+        for (const a of PAD_ACTIONS) if (typeof saved[a.id] === 'number') this.map.set(a.id, saved[a.id]);
+        // An action added since they saved takes its classic button; one of theirs on that button
+        // that could clash moves to where the classic layout has it now (else goes unbound).
+        for (const n of PAD_ACTIONS) {
+          if (typeof saved[n.id] === 'number') continue;
+          for (const d of PAD_ACTIONS) {
+            if (d.id !== n.id && this.map.get(d.id) === n.button && overlaps(d.context, n.context)) this.map.set(d.id, d.button !== n.button ? d.button : -1);
+          }
+        }
+      }
     } catch { /* defaults */ }
   }
 

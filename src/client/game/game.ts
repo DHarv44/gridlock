@@ -83,6 +83,7 @@ import { setKeno } from './kenoState';
 import { FaceTalk } from './faceTalk';
 import { SeatPrompt } from './seats';
 import { SeatView } from '../render/seatView';
+import { nextView, type ViewMode, viewSpot } from './viewMode';
 import { WeatherView } from '../render/weather';
 import { WeatherSound } from '../audio/weatherSound';
 import { Color } from 'three';
@@ -137,8 +138,8 @@ export class Game {
   private faceTalk: FaceTalk;
   private seats: SeatPrompt;
   private seatView: SeatView;
-  /** \ toggles seeing out of your own eyes, on foot or driving (render/seatView.ts). */
-  private firstPerson = false;
+  /** \ or L3 steps through the views: top-down, first person, chase (game/viewMode.ts). */
+  private viewMode: ViewMode = 'top';
   private weather: WeatherView;
   private weatherSound = new WeatherSound();
   /** A desert's fog is blown dust (WorldSpec.climate.fog). */
@@ -432,7 +433,7 @@ export class Game {
         if (this.garage.isOpen || this.shop.isOpen || this.tables.isOpen || this.inventory.isOpen) break;
         if (RULES.cellPhone) this.phone.button();
         break;
-      case 'view': this.firstPerson = !this.firstPerson; this.input.setFirstPerson(this.firstPerson); break;
+      case 'view': this.viewMode = nextView(this.viewMode); this.input.setFirstPerson(this.viewMode !== 'top'); break;
       case 'inventory':
         if (this.garage.isOpen || this.shop.isOpen || this.tables.isOpen || this.chatting) break;
         if (this.phone.isOpen) this.phone.close();
@@ -658,18 +659,14 @@ export class Game {
       this.cam.update(dt, disp.x, disp.y, own.vx, own.vy, own.alt + upH, disp.x, disp.y, !!own.vid, this.input.scoped, zoomFloor(this.input), this.touch.active);
       this.sound.listenerX = disp.x; this.sound.listenerY = disp.y; this.sound.listenerZ = upH;
     }
-    // Sat down, the view comes down to your eyes until you stand (render/seatView.ts); \ puts it
-    // there anywhere, walking or driving, facing the way you (or your vehicle) face.
+    // Sat down, the view comes down to your eyes until you stand (render/seatView.ts); \ (or L3)
+    // takes it into your eyes, or behind you, anywhere (game/viewMode.ts).
     const sat = own && !own.vid && !shot && this.you ? this.seats.seated(this.you.pid) : null;
-    const eyes = !sat && this.firstPerson && own && up && !shot && this.you?.mode !== Mode.Dead
-      ? {
-        x: up.x, y: up.y, floor: upH + own.alt, eye: own.vid ? 1.3 : 1.65,
-        // On foot you look where the mouse has you looking (game/input.ts), at once; in a vehicle, ahead.
-        ...(own.vid ? { angle: own.angle } : { angle: this.input.fpYaw, pitch: this.input.fpPitch }),
-        ...(up.f === 0 && !own.vid ? { room: this.seats.roomAt(own.x, own.y) } : {}),
-      } : null;
+    const eyes = !sat && own && up && !shot && this.you?.mode !== Mode.Dead
+      ? viewSpot(this.viewMode, own, up, upH + own.alt, this.input, up.f === 0 ? this.seats.roomAt(own.x, own.y) : undefined) : null;
     this.seatView.apply(dt, sat ? { ...sat, floor: heightAt(sat.x, sat.y) } : eyes, sat ? this.input.look() : { x: 0, y: 0 });
-    this.view.firstPerson = this.seatView.inside;
+    // Your own body's out of the way only looking out of your eyes.
+    this.view.firstPerson = this.seatView.inside && (!!sat || this.viewMode === 'first');
     const vr = this.cam.viewRect();
     this.ground.update(vr);
     this.tumbleweeds.update(dt, vr);

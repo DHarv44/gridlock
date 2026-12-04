@@ -15,7 +15,7 @@ const FIGURE_X = (w: number, h: number) => w - 56 - 0.3 * h;
 
 export function mainScreen(f: Front): Screen {
   // The character you're playing as, bottom right from mid-stomach up, lit like the builder (their
-  // card's bottom left meanwhile, under the menu: front.css body.fr-title .fr-who).
+  // name stands to its left as an opening credit: front.css body.fr-title .fr-credit).
   let stage: Stage | null = null;
   let shown = '';
   const portrait = () => {

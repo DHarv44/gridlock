@@ -54,6 +54,10 @@ Space/Shift, F/E, R, Tab, M, T and the mouse are already where players expect th
 | | Scores (hold) | Tab | same |
 | | Phone | P | same |
 | | Inventory | I | same |
+| | View: top-down, first person, chase | \ | same |
+
+In first person the mouse turns the head (the pointer is locked; click the game to lock it) and
+W A S D move relative to where you look.
 
 **Fixed in every layout:**
 
@@ -87,11 +91,11 @@ The sticks and triggers are the same in every layout:
 |---|---|---|---|
 | On foot | Jump | **X / Square** | A |
 | | Sprint | **A / Cross** | B |
-| | Call your car / horse | L3 | same |
+| | Call your car / horse | R3 | same |
 | Car | Handbrake | **A / Cross** | A |
-| | Horn | L3 | same |
+| | Horn | R3 | same |
 | | Gallop | **X / Square** | B |
-| | Hitch / unhitch | **R3** | X |
+| | Hitch / unhitch | **Touchpad** (PlayStation only) | X |
 | | Next radio station | **B / Circle** | D-pad up |
 | | Previous radio station | D-pad down | same |
 | Helicopter | Climb / descend | A / B | same |
@@ -104,6 +108,7 @@ The sticks and triggers are the same in every layout:
 | | Pause menu | Menu / Options | same |
 | | Phone | **D-pad up** | LB |
 | | Inventory | **LB / L1** | Touchpad (PlayStation only) |
+| | View: top-down, first person, chase | L3 | same |
 
 Why these choices:
 
@@ -116,7 +121,10 @@ Why these choices:
   D-pad down is scores on foot and the previous station in a vehicle.
 - **Inventory on LB.** The classic layout used the touchpad, which an Xbox-style pad doesn't have, so
   inventory was unreachable there. LB works on every pad.
-- **Hitch on R3.** Hitching is rare, done stopped, and safe to put on a stick click.
+- **View on L3.** Changing the camera is a stick click in most third-person games. Call your car and
+  the horn moved over to R3.
+- **Hitch on the touchpad.** Hitching is rare and done stopped, so it gave up R3. An Xbox-style pad has
+  no touchpad: use Custom (classic X) to hitch there.
 
 The only button shared between overlapping contexts is D-pad down. A vehicle takes it from Scores
 on purpose (`game/input.ts`).
