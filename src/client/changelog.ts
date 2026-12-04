@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 300, date: '2026-12-04', title: 'The zoo has room for all its animals again', items: [
+    'Bayhaven Zoo sits in the town\'s biggest park, so it has a pen for every exhibit: elephants, giraffes, lions, zebras, a rhino, penguins, bears and camels.',
+    'With more animals to care for, letting keepers go shows in how the animals fare.',
+  ] },
   { id: 299, date: '2026-12-04', title: 'Ambulances out of the bay, limos off the kerb', items: [
     'An ambulance parked nose-in at the hospital no longer pushes against the wall when it\'s called out. It backs out to the street and goes.',
     'A limo parked tight against the kerb eases out on a gentle arc, then turns into the lane, where before it sat there for good.',
