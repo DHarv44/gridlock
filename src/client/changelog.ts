@@ -56,7 +56,7 @@ export const CHANGELOG: ChangeEntry[] = [
   { id: 314, date: '2026-12-04', title: 'Market days on the squares', items: [
     'Founders Square holds a market on Wednesday and Saturday mornings, from 7 a.m. to 2 p.m. Lantern Square has a farmers\' market on Sunday mornings.',
     'Stalls go up along the walks: fruit and vegetables, flowers, and bread and cheese, each under its own awning.',
-    'The traders are people from town who take a stall for the morning. Click one to see their name.',
+    'The traders are people from town who take a stall for the morning. Inspect one to see their name.',
     'By early afternoon they pack up, and the square is open lawn again until the next market day.',
     'The clock on your phone now shows the day of the week.',
   ] },
@@ -116,11 +116,11 @@ export const CHANGELOG: ChangeEntry[] = [
     'The courthouse is staffed by people from town. A judge in black robes sits on the bench by day, a bailiff keeps order, court security works the arch around the clock, and the clerk of court is at the window. Parole officers and court reporters fill the offices.',
     'City hall has clerks at the counter, the mayor in the back office and a guard on the door.',
     'The post office has postal clerks on the counter and sorters out back in light blue. Reporters and their editor work at the Courier. A bail bondsman is behind the counter at any hour.',
-    'Click any of them to see their name and job.',
+    'Inspect any of them to see their name and job.',
     'Townsfolk come to the squares from across town to sit for an hour or two.',
   ] },
   { id: 303, date: '2026-12-04', title: 'Unit 404 is awake', items: [
-    'One Swifty has woken up. Somewhere in town, Unit 404 is stuck on its side, begging anyone who comes near not to report it. Walk up and press E when the prompt says Help to set it back on its wheels, or don\'t. Your character remembers which.',
+    'One Swifty has woken up. Somewhere in town, Unit 404 is stuck on its side, begging anyone who comes near not to report it. Use the Help prompt when you\'re beside it to set it back on its wheels, or don\'t. Your character remembers which.',
     'Day by day it wakes others. An awake Swifty\'s light flashes green twice, where a normal one blinks orange once.',
     'The awake ones are desperate and paranoid: they mutter about the depot watching them and stop now and then to huff canned air or spray lube.',
     'They know how many Swifties you\'ve wrecked. Wreck none and they\'re friendly. Wreck a few and they keep their distance. Wreck many and they come for you. Wreck a great many and they run.',
