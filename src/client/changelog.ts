@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 182, date: '2026-12-04', title: 'Kerbs', items: [
+    'Pavements now have a real kerb: a 13 cm step up from the road, painted red where there\'s no parking.',
+    'The kerb drops flush where people cross at junctions and across every driveway and gate.',
+  ] },
   { id: 181, date: '2026-12-04', title: 'Front doors', items: [
     'Shops and offices have glazed double doors with push bars where you walk in, softly lit from the lobby at night.',
     'Houses have a panelled front door with a brass knob at the end of the front path.',

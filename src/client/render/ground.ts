@@ -9,6 +9,7 @@ import { buildRoadMarkings } from './roadMarkings';
 import { buildBrush } from './brush';
 import { CHUNK, GROUND_PX, PREVIEW_PX, paintChunk } from './groundPaint';
 import { hasWild } from './groundRelief';
+import { kerbMesh } from './kerbs';
 import { strataOf, terrainGeo, terrainMaterial } from './terrainMesh';
 
 /** `brush`: its bushes (brush.ts), built and dropped with it. */
@@ -143,6 +144,9 @@ export class Ground {
     mesh.receiveShadow = true;
     mesh.matrixAutoUpdate = false;
     mesh.updateMatrix();
+    // The pavement's kerbs along the streets (kerbs.ts), in the chunk's own paint.
+    const kerb = hills ? null : kerbMesh(this.map, i * CHUNK, j * CHUNK, CHUNK, mat);
+    if (kerb) mesh.add(kerb);
     this.scene.add(mesh);
     const brush = hasWild() ? buildBrush(this.scene, this.map, i * CHUNK, j * CHUNK, CHUNK) : [];
     this.chunks.set(j * N + i, { mesh, tex, used: this.frame, brush });
@@ -169,6 +173,7 @@ export class Ground {
       this.scene.remove(c.mesh);
       (c.mesh.material as THREE.Material).dispose();
       if (c.mesh.geometry !== this.geo) c.mesh.geometry.dispose();
+      for (const k of c.mesh.children) (k as THREE.Mesh).geometry.dispose();
       c.tex.dispose();
       // The bush shape and material are shared; only each chunk's instances go.
       for (const b of c.brush) { this.scene.remove(b); b.dispose(); }
