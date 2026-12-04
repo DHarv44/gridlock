@@ -39,7 +39,7 @@ The tester, QA/QC and the performance agent check that build, and it goes to mai
 | Rent must-fixes; lease ends after 14 real days away (feature/rent-fixes) | QA must-fix; can lose players' things; milestone gate | Worker B | Done: merged into #315 (c51d9027) |
 | Homeless camps, slices 1–3 (feature/camps-look) | Goal | Worker B | Tester PASS on 9ea8738. QA CHANGES: walk-home flip-flop, Bayhaven text in engine code, + 4 small; Pose: tester PASS and ART OK. Art review: layout and light pass; Worker B redoing the lying pose (face down, not curled on the side) and mattress sleepers |
 | Talk to anyone, slice 1 (feature/talk-to-anyone) | Goal | Worker A | Done #327 (PROTOCOL 47; camps-look renumbers at merge) |
-| Front-menu once-over (feature/front-menus) | The user's ask; labels cut off and Back broken on the pad | Worker A | QA: the 4 must-fixes pass; 1 new must-fix (title menu rows hidden at 1280×800 and 1366×768) + accents dropped from names; then a last re-check |
+| Front-menu once-over (feature/front-menus) | The user's ask; labels cut off and Back broken on the pad | Worker A | Last fixes in (0b9934d8, Small); MERGE sent; staging check by QA and the tester |
 | Splash follow-ups: no hang if the game chunk is gone after a deploy (feature/splash-followups) | Bug the splash work exposes on every deploy | Worker A | QA PASS; 2 bugs the branch caused (endless reload with blocked storage, player left in the room) back to Worker A, then the tester |
 | Swiftbox and compass must-fixes (feature/fixes-compass-orders) | QA must-fixes in today's features | Worker A | To do |
 | Offline seller keeps a sold property in their save? (feature/offline-sale-owned) | Possible progress bug | Worker B | Done: not a bug (rebuilt from econ.owners on join) |
