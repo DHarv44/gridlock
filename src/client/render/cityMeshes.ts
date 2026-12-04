@@ -23,6 +23,7 @@ import { FixturesView } from './fixtures';
 import { StreetProps } from './streetProps';
 import { buildParks } from './parkView';
 import { buildHarbours } from './harbourView';
+import { buildPremises } from './harbourPremises';
 import { buildZoos } from './zooView';
 import { StreetPropsView } from './breakables';
 import { Breakables } from '../../shared/world/breakables';
@@ -172,6 +173,8 @@ export class CityMeshes {
     // Parks, plazas and the zoo (render/parkView.ts, zooView.ts); park lamps light up with the street's.
     // A fishing harbour's wharf, piers, breakwater and light (render/harbourView.ts).
     this.lamps = [...this.furniture.lamps, ...buildParks(scene, city), ...buildHarbours(scene, city)];
+    // Its premises' kit and the boats hauled out in its boatyard (render/harbourPremises.ts).
+    buildPremises(scene, city);
     buildZoos(scene, city);
   }
 
