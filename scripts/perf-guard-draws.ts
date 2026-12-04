@@ -121,6 +121,7 @@ const MEASURE = `(async () => {
   window.__forceTime = 720;
   const r = g.stage.renderer, info = r.info;
   info.autoReset = false;
+  const gl = r.getContext(), tq = gl.getExtension('EXT_disjoint_timer_query_webgl2');
   const step = async (n) => { for (let i = 0; i < n; i++) { await wait(16); g.frame(performance.now()); } };
   g.conn.send({ t: 'console', line: 'cheat god' });
   g.conn.send({ t: 'console', line: ${JSON.stringify(`cheat tp ${SPOT}`)} });
@@ -131,25 +132,38 @@ const MEASURE = `(async () => {
     g.input.setFirstPerson(v !== 'top');
     g.input.fpYaw = 0; g.input.fpPitch = 0;
     await step(30);
-    const calls = [], tris = [], ms = [];
+    const calls = [], tris = [], ms = [], queries = [], gpu = [];
     for (let i = 0; i < ${FRAMES}; i++) {
       await wait(16);
       info.reset();
+      const q = tq ? gl.createQuery() : null;
+      if (q) gl.beginQuery(tq.TIME_ELAPSED_EXT, q);
       const s = performance.now();
       g.frame(performance.now());
       ms.push(performance.now() - s);
+      if (q) { gl.endQuery(tq.TIME_ELAPSED_EXT); queries.push(q); }
       calls.push(info.render.calls); tris.push(info.render.triangles);
+    }
+    // The GPU's time per frame comes back a few frames later.
+    for (let k = 0; k < 40 && queries.length; k++) {
+      await wait(16);
+      for (let i = queries.length - 1; i >= 0; i--) {
+        if (!gl.getQueryParameter(queries[i], gl.QUERY_RESULT_AVAILABLE)) continue;
+        if (!gl.getParameter(tq.GPU_DISJOINT_EXT)) gpu.push(gl.getQueryParameter(queries[i], gl.QUERY_RESULT) / 1e6);
+        gl.deleteQuery(queries[i]); queries.splice(i, 1);
+      }
     }
     let objects = 0;
     g.stage.scene.traverse(() => objects++);
     const med = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
     const at = g.ownState(1);
     const mean = ms.reduce((a, b) => a + b, 0) / ms.length;
-    out[v] = { calls: med(calls), trisK: Math.round(med(tris) / 1000), objectsK: +(objects / 1000).toFixed(1), ms: +med(ms).toFixed(1), meanMs: +mean.toFixed(1), at: [Math.round(at.x), Math.round(at.y)] };
+    out[v] = { calls: med(calls), trisK: Math.round(med(tris) / 1000), objectsK: +(objects / 1000).toFixed(1), ms: +med(ms).toFixed(1), meanMs: +mean.toFixed(1),
+      gpuMs: gpu.length ? +med(gpu).toFixed(1) : null, at: [Math.round(at.x), Math.round(at.y)] };
   }
   return out;
 })()`;
-interface View { calls: number; trisK: number; objectsK: number; ms: number; meanMs: number; at: number[] }
+interface View { calls: number; trisK: number; objectsK: number; ms: number; meanMs: number; gpuMs: number | null; at: number[] }
 const res = await evaluate(MEASURE) as Record<string, View> | { error: string };
 if ('error' in res) { console.log(`FAIL ${res.error}`); await exit(1); }
 
@@ -163,7 +177,7 @@ for (const [view, r] of Object.entries(res as Record<string, View>)) {
     if (v > limit) failed++;
     return `${v > limit ? 'FAIL ' : ''}${k} ${v} (limit ${limit}, target ${target}${v > target && v <= limit ? ', over target' : ''})`;
   });
-  console.log(`${view.padEnd(6)} ${parts.join('; ')}; frame ${r.ms} ms median, ${r.meanMs} mean (not checked) at ${r.at.join(',')}`);
+  console.log(`${view.padEnd(6)} ${parts.join('; ')}; frame ${r.ms} ms median, ${r.meanMs} mean, GPU ${r.gpuMs ?? '–'} ms (not checked) at ${r.at.join(',')}`);
 }
 console.log(failed ? `${failed} over the limit` : 'all within limits');
 await exit(failed ? 1 : 0);
