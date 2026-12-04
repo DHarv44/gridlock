@@ -1,5 +1,6 @@
 import type { KenoSpec } from '../games/keno';
 import type { ShopHours } from '../shopHours';
+import type { StoreyUse } from '../world/storeyRooms';
 import type { GunSlot, PartSlot, PartSpec } from './partTypes';
 // Pack schemas. Packs hold nouns (content, numbers, names). The engine holds verbs and
 // only ever refers to pack entries through these fields, never by a pack id.
@@ -358,6 +359,10 @@ export interface FactionSpec {
 
 export type MissionKind = 'hit' | 'torch' | 'steal' | 'courier' | 'frenzy' | 'meet';
 
+/** Someone hired for a job (MissionSpec.target.crew): their profession (PROFESSIONS id), and
+ *  whether they're on duty in the rival's colours (else their profession's clothes). */
+export interface CrewJob { profession: string; colours?: boolean }
+
 export interface MissionSpec {
   id: string;
   kind: MissionKind;
@@ -378,6 +383,8 @@ export interface MissionSpec {
     /** hit/courier/meet: the mark, the package or the contact is inside a walk-in place, or up the
      *  stairs in a flat or office (server missions/indoors.ts). */
     where?: 'inside' | 'upstairs';
+    /** Upstairs: the kinds of floor it's set on, where there are any (a stash in a flat); any if not said. */
+    floors?: StoreyUse[];
     /** Upstairs: one of theirs keeps watch in the lobby, by the stairs and the lift, and radios up
      *  when he sees you come in (server missions/watch.ts). */
     lookout?: boolean;
@@ -390,6 +397,12 @@ export interface MissionSpec {
      *  runs (server missions/stash.ts). `neighbours`: residents out at their doors on that floor. */
     sitter?: boolean;
     neighbours?: number;
+    /** Upstairs: who's who, from the city's own people (server missions/crew.ts). The {target}
+     *  lives in the building (`target` 'home') or works there ('work'), failing that the other, and
+     *  is the brief's `gender`; on the day in the rival's colours if `colours`, else their own
+     *  clothes. The lookout and the guards are hired for the job, each as a profession. Neighbours
+     *  are the floor's tenants. */
+    crew?: { target: 'home' | 'work'; colours?: boolean; gender?: 'male' | 'female'; lookout?: CrewJob; guards?: CrewJob };
     /** What those keeping watch shout (one of each, picked at random): on seeing you, the lookout
      *  radioing up, and the mark as he makes a run for it; at a sit-down, the doorman sending you
      *  up (greet) and the floor at the sight of a gun (gun). */

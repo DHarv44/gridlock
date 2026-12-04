@@ -6,6 +6,7 @@ import { floorOf } from '../src/shared/world/levels';
 import { UNARMED, WEAPONS } from '../src/shared/packs';
 import type { Player } from '../src/server/game/entities';
 import { Room } from '../src/server/room';
+import { residentTitle, shownName } from '../src/server/game/professions';
 
 process.env.GRIDLOCK_DATA = 'data-smoke';
 const room = new Room('SITD', 4243, 'free');
@@ -62,6 +63,11 @@ console.log(`sit-down in ${st.place}, watch: ${roles.join(', ')}`);
 check(st.indoors!.floor > 0 && floorOf(w.peds.get(st.focus)!.body.x) === st.indoors!.floor, 'their man is up on the job\'s floor');
 check(roles.filter((r) => r === 'guard').length === 2 && roles.includes('lookout'), 'two of his crew on the floor, a doorman in the lobby');
 check(st.watch!.list.every((s) => w.peds.get(s.id)!.ai!.truce), 'all under the truce');
+// The city's own: their man lives or works there, his crew and the doorman hired for it.
+for (const s of st.watch!.list) console.log(`   ${s.role}: ${shownName(w.peds.get(s.id)!.npcName ?? '?', w.peds.get(s.id)!.resident)}`);
+const titled = (role: string, title: string) => st.watch!.list.filter((s) => s.role === role).every((s) => residentTitle(w.peds.get(s.id)!.resident) === title);
+check(titled('lookout', 'Doorman') && titled('guard', 'Gang muscle'), 'the doorman and his crew hired as what they are');
+check(st.name === w.peds.get(st.focus)!.resident?.identity?.name, 'their man is one of the city, the job called after him');
 
 // 2. The front door, gun away: sent up, heard out.
 frontDoor(st);

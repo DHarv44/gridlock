@@ -37,7 +37,9 @@ export interface Unit {
   deployed?: boolean;
   retry?: number;
 }
-export const emergencyBehaviour = (behaviour: string) => ['police', 'military', 'medic', 'firefighter'].includes(behaviour);
+/** The key a post made for one job starts with (missions/crew.ts): it goes when the job does. */
+export const GIG = 'gig/';
+export const emergencyBehaviour =(behaviour: string) => ['police', 'military', 'medic', 'firefighter'].includes(behaviour);
 
 export class ServiceRoster {
   readonly posts = new Map<string, ServicePost>();
@@ -47,7 +49,13 @@ export class ServiceRoster {
   private readonly employees = new Map<string, Resident>();
   private nextReview = 0;
 
-  constructor(private w: World, private census: Census) {
+  constructor(private w: World, readonly census: Census) {
+    // Hands hired for one job (missions/crew.ts) work it alone: one that outlived it (a restart
+    // mid-job) is let go.
+    for (const r of census.residents) for (const job of [r.side, r.job]) if (job?.role === 'service' && job.post?.startsWith(GIG)) {
+      letGo(r, job.lot, job.post);
+      if (!r.job && !r.deceased) settleProfession(r, PROFESSIONS.find(s => s.life === 'unemployed'));
+    }
     // Those free to work, and those with a day job who could take a second (hire() checks the shifts).
     this.available = census.residents.filter(r => (canWork(r) || (r.job && !r.job.role && !r.side && !r.deceased)) && !r.walk && !r.commuteVin && !r.pickupVin);
     for (const r of census.residents) for (const job of [r.job, r.side]) if (job?.role === 'service' && !r.deceased)

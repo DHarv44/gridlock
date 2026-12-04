@@ -365,6 +365,8 @@ export interface MissionState {
   hint?: string;
   /** meet: when you sat down with them (world time). */
   heldT?: number;
+  /** The posts its hands were hired onto (missions/crew.ts), dropped when it ends. */
+  crew?: { lot: number; key: string }[];
 }
 
 export interface Squad {
