@@ -355,6 +355,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
   branch conflict (it happened to server/room.ts on the rent fixes). Pick one rule and add a
   .gitattributes, renormalizing in one commit when no branches are open. Replaces the quick win
   "normalize room.ts to LF".
+- **Game mode checked per universe** (QA, 2026-12-04): server/lobby.ts:200 checks a hello's mode
+  against the lobby's installed universe's MODES, not the room's universe. The ids match today; a
+  mode only Redrock has would become free roam. Use the room universe's modes.
 - **Arcade games run slowly** (the user, 2026-12-04): play on the cabinets feels slow. The cause
   isn't known yet; the performance agent profiles a cabinet (the frame time with the cabinet open,
   whether the city keeps rendering behind it, the game's own step and draw) before anyone fixes it.
