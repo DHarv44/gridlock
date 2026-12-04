@@ -61,6 +61,15 @@ export function bakeCityMap(map: CityMap, scale: number): HTMLCanvasElement {
     ctx.fillStyle = mix(ZONES[b.zone].mapColor, MAP_COLORS.land, 0.4);
     ctx.fillRect(b.rect.x0, b.rect.y0, b.rect.x1 - b.rect.x0, b.rect.y1 - b.rect.y0);
   }
+  // An airport's apron and taxiways in grey, its runway darker with a white centreline.
+  for (const a of city.airports ?? []) {
+    const fill = (r: { x0: number; y0: number; x1: number; y1: number }) => ctx.fillRect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
+    ctx.fillStyle = '#8a8c8e'; fill(a.apron); a.taxiways.forEach(fill);
+    ctx.fillStyle = '#3c3f44'; fill(a.runway);
+    const [p, q] = a.ends;
+    ctx.strokeStyle = '#e8e8e8'; ctx.lineWidth = 3; ctx.setLineDash([24, 18]);
+    ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke(); ctx.setLineDash([]);
+  }
   ctx.fillStyle = 'rgba(0,0,0,0.28)';
   for (const bd of city.buildings) ctx.fillRect(bd.rect.x0, bd.rect.y0, bd.rect.x1 - bd.rect.x0, bd.rect.y1 - bd.rect.y0);
   // Solid fixtures (a church, a barn) show as buildings do.

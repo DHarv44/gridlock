@@ -428,8 +428,10 @@ export interface ZoneSpec {
   lot: { min: number; max: number; setback: [number, number]; height: [number, number]; coverage: number; width?: [number, number] };
   /** `wild`: open country (no sidewalks; roads only along arterial lines, as trails; `wild` says
    *  what the ground holds). */
-  layout: 'buildings' | 'houses' | 'park' | 'docks' | 'compound' | 'wild' | 'harbour';
+  layout: 'buildings' | 'houses' | 'park' | 'docks' | 'compound' | 'wild' | 'harbour' | 'airport';
   wild?: WildSpec;
+  /** An airport's site (layout 'airport', world/airportSite.ts and airportLots.ts). */
+  airport?: AirportSpec;
   /** A harbour's premises (layout 'harbour', world/harbourLots.ts), laid out in this order along its
    *  quay row and the row behind. */
   premises?: PremisesSpec[];
@@ -495,6 +497,31 @@ export interface PremisesSpec {
   /** Its own wall and roof colours (default: the zone's). */
   wall?: string[];
   roof?: string[];
+}
+
+/** An airport (ZoneSpec.layout 'airport'): one block in the corner of the map nearest its district,
+ *  the runway along the coast and out to the sea wall, then inland the taxiway, the apron and its
+ *  stands, the terminal and the landside forecourt and car park. Sizes in metres. */
+export interface AirportSpec {
+  /** On the terminal's front and the map. */
+  name: string;
+  /** Which way the runway runs: north-south (along the west or east coast) or east-west. */
+  axis: 'ns' | 'ew';
+  runway: { length: number; width: number };
+  /** The parallel taxiway: its width and its centreline's distance from the runway's. */
+  taxiway: { width: number; offset: number };
+  /** The apron's depth from the taxiway's edge, and its stands (one an airliner). */
+  apron: { depth: number; stands: number; stand: number };
+  terminal: { depth: number; h: [number, number]; wall: string[]; roof: string[] };
+  /** The control tower: its footprint's side and height. */
+  tower: { size: number; h: number };
+  /** Hangars and cargo sheds along the apron past the terminal: how many, frontage, depth, height. */
+  hangars: { count: number; w: number; d: number; h: number };
+  cargo: { count: number; w: number; d: number; h: number };
+  /** Landside: the forecourt's and the car park's depth. */
+  landside: { forecourt: number; parking: number };
+  /** The airside fence: its colour and height. */
+  fence: { color: string; h: number };
 }
 
 /** A zone's ambience: background recordings (client sfx names) and how loud each is, 0..1, by day

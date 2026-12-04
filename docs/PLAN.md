@@ -671,6 +671,25 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     time before their flight.
   Nouns (planes, airlines, routes, the timetable, terminal shops) in the pack; the verbs (flight,
   the schedule, ground handling) in the engine.
+  - **Slices.**
+    1. (done 2026-12-04, #280: Bayhaven International on Gannet Point, scripts/airport-site.ts) *The site.* A zone with layout 'airport' and its AirportSpec (runway, apron, stands,
+       buildings). roadgen gives it one block in a map corner, cutting the arterials and the coast
+       road on its sea sides, so the runway reaches the sea wall and the approach is over the water.
+       In the block: the runway with its markings, a parallel taxiway and links, the apron with
+       numbered stands, and the terminal facing a landside forecourt and car park. Also the control
+       tower, hangars and cargo sheds, and an airside fence. The minimap draws the runway. No shops
+       or homes are placed on airport lots.
+    2. *The terminal inside.* Walk through it: check-in, security, the departure lounge and the
+       gates, with the airport bar airside (departure boards, apron window, carry-ons, steep
+       prices).
+    3. *Airliners.* A timetable from the pack. Airliners land, taxi, park at a stand, push back
+       and take off, with jet bridges and ground vehicles round them. Arrivals bring visitors.
+       Add the fuel farm the fuel trucks come from.
+    4. *Airport people.* PROFESSIONS on shifts with their dress: controllers in the tower, gate
+       agents, screeners, baggage and ramp crew, marshallers, fuellers, mechanics, and pilots and
+       cabin crew who come and go with the flights.
+    5. *Small planes.* Buy one, keep it in a hangar, and fly it: take-off, landing and crashes.
+    6. *Player work.* Baggage and fuel runs on the apron, and charter and cargo flights.
 - **Street sex workers** (asked 2026-12-04). The user said "add hookers", in the classic crime
   sandbox style, kept non-explicit.
   - **Who.** Adult census residents on night shifts, working known corners and motel strips in the
