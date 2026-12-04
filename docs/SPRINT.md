@@ -38,11 +38,12 @@ The tester, QA/QC and the performance agent check that build, and it goes to mai
 | Game guide (docs/GAME-GUIDE.md) | Team needs it | Integrator | Done |
 | Rent must-fixes; lease ends after 14 real days away (feature/rent-fixes) | QA must-fix; can lose players' things; milestone gate | Worker B | Done: merged into #315 (c51d9027) |
 | Homeless camps, slices 1–3 (feature/camps-look) | Goal | Worker B | Tester PASS on 9ea8738. QA CHANGES: walk-home flip-flop, Bayhaven text in engine code, + 4 small; Worker B fixing with the pose. Art review: layout and light pass; Worker B redoing the lying pose (face down, not curled on the side) and mattress sleepers |
-| Talk to anyone, slice 1 (feature/talk-to-anyone) | Goal | Worker A | QA PASS (47530bb: the prompt follows the device); waiting on the tester's re-play, then MERGE |
+| Talk to anyone, slice 1 (feature/talk-to-anyone) | Goal | Worker A | Tester PASS, QA PASS (47530bb); MERGE sent |
 | Front-menu once-over (feature/front-menus) | The user's ask; labels cut off and Back broken on the pad | Worker A | QA: the 4 must-fixes pass; 1 new must-fix (title menu rows hidden at 1280×800 and 1366×768) + accents dropped from names; then a last re-check |
 | Splash follow-ups: no hang if the game chunk is gone after a deploy (feature/splash-followups) | Bug the splash work exposes on every deploy | Worker A | To do |
 | Swiftbox and compass must-fixes (feature/fixes-compass-orders) | QA must-fixes in today's features | Worker A | To do |
 | Offline seller keeps a sold property in their save? (feature/offline-sale-owned) | Possible progress bug | Worker B | Done: not a bug (rebuilt from econ.owners on join) |
+| Controller fires while the game isn't focused (fixes/pad-focus) | A pad used in another app fired the player's gun: lost ammo, unreliable tests | Worker A | To do, after the front-menu fixes |
 | Perf fix 1: saves off the game tick (perf/saves-off-tick) | The hourly stutter every player feels | Worker B | QA CHANGES: room.ts line endings, Railway shutdown window, a save can mix moments (could hand back a rent payment), + 2 small. Tester and perf continue |
 | Perf fix 4: street props tiled, lighter models (perf/street-props) | Frame rate | Artist | On hold: on top of draw-distance it's +3 ms CPU (+80–100 draws, +1 K objects). Artist trimming draws and objects; perf re-runs the A/B. The night signal glow is a backlog idea |
 | Perf fix 2: eye-level draw distance (perf/draw-distance) | Frame rate, the biggest single gain; takes back #325's cost | Artist | Done #326 (eye-level draws −38–40%, CPU about −7 ms) |

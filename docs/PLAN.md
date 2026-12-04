@@ -355,6 +355,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
   branch conflict (it happened to server/room.ts on the rent fixes). Pick one rule and add a
   .gitattributes, renormalizing in one commit when no branches are open. Replaces the quick win
   "normalize room.ts to LF".
+- **Talk polish from the tester** (2026-12-04): in first person within 1 m at 1024×768 the talk card
+  sits on the hotbar (card 651–727, hotbar 686–750; keep it above .hud-hotbar as the prompt is); on
+  desktop a bubble on the right covers the cash and level (DESK_TOP 64 clears only the compass; the
+  right column runs to about y 140); the inspector doesn't say "Knows you" until a feeling exists.
 - **Talk checks skipped in Bayhaven** (QA, 2026-12-04): scripts/meet.ts (about line 125) needs a
   civilian archetype with `talker`, and Bayhaven has none, so the "talks their own lines" and
   "scared talker turns wary" checks are skipped silently. Pick any talker, or fail when none is found.
