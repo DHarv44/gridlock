@@ -2,9 +2,38 @@
 // render/buildingMaterial.ts): a darker stone plinth all round with a cap; on the street front the
 // door (the lot's own, render/cityMeshes.ts `aDoor`): glazed double doors with a push bar and a
 // transom over them on shops and offices, lit from the lobby at night; a paneled timber door with a
-// brass knob on a house; and on a warehouse, roller shutters along the front. From above none of
-// it shows: it's all on the walls' lowest few meters.
+// brass knob on a house; and on a warehouse, roller shutters along the front, and on a long front its
+// office at the first bay. From above none of it shows: it's all on the walls' lowest few meters.
 import { FLOOR_H } from '../../shared/world/levels';
+
+/** A warehouse front's office (its first 9 m bay, when three or more shutters fit after it; the
+ *  kit, render/industrialKit.ts, puts the canopy over the door and leaves the bay's hood out): a
+ *  glazed aluminum door at 1.9 m, a ribbon of four windows from 3.2 m to 8.4 m, and on a shed 8.5 m
+ *  or taller, the upstairs office's six. A few offices are lit at night, the door from the lobby. */
+const OFFICE = /* glsl */ `
+  float s = vAcross;
+  vec3 alu = vec3(0.15, 0.16, 0.17), pane = vec3(0.07, 0.09, 0.11) + 0.05 * vnoise(vec2(s * 0.4, v * 0.7));
+  float dx = abs(s - 1.9);
+  float leaf = step(dx, 0.5) * step(v, 2.2);
+  float dframe = step(dx, 0.58) * step(v, 2.3) * (1.0 - leaf);
+  float stile = leaf * max(step(0.42, dx), step(v, 0.12));
+  float bar = leaf * step(abs(v - 1.0), 0.025) * step(dx, 0.36);
+  float rib = step(3.2, s) * step(s, 8.4) * step(1.0, v) * step(v, 2.3);
+  float ribF = step(3.12, s) * step(s, 8.48) * step(0.94, v) * step(v, 2.36) * (1.0 - rib);
+  float ribM = rib * step(abs(fract((s - 3.2) / 1.3 + 0.5) - 0.5) * 1.3, 0.035);
+  float sill = step(3.05, s) * step(s, 8.55) * step(0.86, v) * step(v, 0.94);
+  float upper = step(8.5, vFace.y) * step(0.8, s) * step(s, 8.4) * step(4.0, v) * step(v, 5.2);
+  float upF = step(8.5, vFace.y) * step(0.72, s) * step(s, 8.48) * step(3.94, v) * step(v, 5.26) * (1.0 - upper);
+  float upM = upper * step(abs(fract((s - 0.8) / 1.2667 + 0.5) - 0.5) * 1.2667, 0.035);
+  float glazed = max(leaf - stile - bar, max(rib - ribM, upper - upM));
+  col = mix(col, pane, glazed);
+  col = mix(col, alu, min(1.0, dframe + stile + ribF + ribM + upF + upM));
+  col = mix(col, vec3(0.7, 0.72, 0.74), bar);
+  col = mix(col, vec3(0.55, 0.54, 0.5), sill);
+  float onR = step(0.55, h21(vec2(floor((s - 3.2) / 1.3), vWin.y + 4.4)));
+  float onU = step(0.6, h21(vec2(floor((s - 0.8) / 1.2667), vWin.y + 5.1)));
+  lit = max(lit, (leaf - stile - bar) * 0.3 + (onR * (rib - ribM) + onU * (upper - upM)) * 0.5);
+`;
 
 /** GLSL, inside the modern facade branch: reads and changes `col` and `lit`. */
 export const STREET_FLOOR = /* glsl */ `
@@ -29,14 +58,20 @@ export const STREET_FLOOR = /* glsl */ `
       col = mix(col, vec3(0.2, 0.3, 0.26), door);
       col = mix(col, vec3(0.6, 0.62, 0.6), door * step(abs(v - 1.0), 0.03) * step(0.15, fd) * step(fd, 0.85));
     }
-    if (front && shed) {
-      // Roller shutters every 9 m: ribbed steel in a dark steel frame.
-      float r = fract(vAcross / 9.0) * 9.0;
-      float inR = step(2.6, r) * step(r, 6.4) * step(v, 3.8);
-      float edge = step(2.45, r) * step(r, 6.55) * step(v, 3.95) * (1.0 - inR);
-      vec3 shutter = vec3(0.46, 0.48, 0.5) * (0.84 + 0.16 * step(0.5, fract(v / 0.12)));
-      col = mix(col, shutter, inR);
-      col = mix(col, vec3(0.17, 0.18, 0.19), edge);
+    if (shed && vFace.z < 0.5 && vFace.w > 0.5) {
+      // A warehouse front, to the hoods and above: roller shutters every 9 m (only whole ones, as
+      // the kit hangs a hood over each), ribbed steel in a dark steel frame; or the office bay.
+      float bays = floor((vFace.x - 6.55) / 9.0) + 1.0, k = floor(vAcross / 9.0);
+      if (bays >= 3.0 && k < 0.5) {
+        ${OFFICE}
+      } else if (k < bays) {
+        float r = fract(vAcross / 9.0) * 9.0;
+        float inR = step(2.6, r) * step(r, 6.4) * step(v, 3.8);
+        float edge = step(2.45, r) * step(r, 6.55) * step(v, 3.95) * (1.0 - inR);
+        vec3 shutter = vec3(0.46, 0.48, 0.5) * (0.84 + 0.16 * step(0.5, fract(v / 0.12)));
+        col = mix(col, shutter, inR);
+        col = mix(col, vec3(0.17, 0.18, 0.19), edge);
+      }
     } else if (front && vDoor >= 0.0) {
       float dx = abs(vAcross - vDoor);
       bool house = kind > 1.5;
