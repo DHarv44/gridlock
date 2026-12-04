@@ -207,6 +207,25 @@ export const PEDS: PedArchetype[] = [
     look: { skin: SKIN, top: ['#22283a', '#2d2d33'], bottom: ['#22283a', '#16171a'] } },
   { ...base, id: 'inmate', name: 'Inmate', behaviour: 'guard', faction: 'civ', courage: 0.4, hp: 100, cash: [0, 5], atPost: 'Doing time',
     look: { skin: SKIN, top: ['#d9661b'], bottom: ['#d9661b'] } },
+  // The courthouse (civicPlans.ts): the judge in black robes, the sheriff's bailiff in tan and brown,
+  // court security at the arch in white shirts, the clerk of court at the window.
+  { ...base, id: 'judge', name: 'Judge', behaviour: 'guard', faction: 'civ', courage: 0.3, hp: 90, cash: [80, 400], atPost: 'Presiding',
+    look: { skin: SKIN, top: ['#121214'], bottom: ['#121214'] } },
+  { ...base, id: 'bailiff', name: 'Bailiff', behaviour: 'guard', faction: 'police', courage: 0.9, accuracy: 0.35, hp: 110, armor: 20, cash: [20, 90], atPost: 'Keeping order',
+    loadout: [{ weapon: 'pistol', chance: 1, ammo: 30 }],
+    look: { skin: SKIN, top: ['#b8a47a'], bottom: ['#4a3a28'], hat: ['#4a3a28'], hatChance: 0.2, build: 1.06 } },
+  { ...base, id: 'court_officer', name: 'Court Security Officer', behaviour: 'guard', faction: 'police', courage: 0.85, accuracy: 0.3, hp: 110, armor: 20, cash: [20, 90], atPost: 'Screening',
+    loadout: [{ weapon: 'pistol', chance: 1, ammo: 30 }],
+    look: { skin: SKIN, top: ['#e8e6e0'], bottom: ['#1c1f26'], hat: ['#1c1f26'], hatChance: 0.4 } },
+  { ...base, id: 'court_clerk', name: 'Clerk of Court', behaviour: 'guard', faction: 'civ', courage: 0.3, hp: 90, cash: [30, 150], atPost: 'At the window',
+    look: { skin: SKIN, top: ['#6a5a7a', '#5a6a5a', '#8a7a6a', '#3a4a6a'], bottom: ['#2a2a30', '#3a3a40'] } },
+  // The post office (civicPlans.ts): the postal service's light blue shirts, navy trousers, a cap.
+  { ...base, id: 'postal', name: 'Postal worker', behaviour: 'guard', faction: 'civ', courage: 0.3, hp: 95, cash: [20, 100], atPost: 'At work',
+    look: { skin: SKIN, top: ['#9fb8d8', '#a8c0dc'], bottom: ['#22304a'], hat: ['#22304a'], hatChance: 0.4 } },
+  // A bail bondsman behind his counter: a leather jacket, open all hours.
+  { ...base, id: 'bondsman', name: 'Bail bondsman', behaviour: 'guard', faction: 'civ', courage: 0.7, accuracy: 0.25, hp: 100, cash: [100, 600], atPost: 'Writing bonds',
+    loadout: [{ weapon: 'pistol', chance: 0.8, ammo: 30 }],
+    look: { skin: SKIN, top: ['#3a2a20', '#16171a', '#4a3a2a'], bottom: ['#25324a', '#16171a'] } },
   // Swifties: Swiftbox's sidewalk robots, knee-high six-wheeled cooler boxes in navy with the orange
   // band (art/swifty.py). Rolling at a brisk walk, no cash on them and no fight in them. Their status
   // light blinks Swiftbox orange.

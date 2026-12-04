@@ -2,7 +2,7 @@ import { foldedRig } from '../ai/freightClearance';
 // Moves NPC peds and all vehicles not stepped by a player's input; handles water,
 // burning wrecks, turrets and horns.
 import { angleDiff, approach } from '../../../shared/math';
-import { flies, floats, onRails } from '../../../shared/sim/kinds';
+import { flies, floats, isScripted } from '../../../shared/sim/kinds';
 import { FX } from '../../../shared/protocol';
 import { stepFoot, stepVehicle, wearOf } from '../../../shared/sim/physics';
 import { holdOnRoof } from '../../../shared/sim/roofWalk';
@@ -69,8 +69,9 @@ export function updateVehicles(w: World, dt: number): void {
     v.fireCd = Math.max(0, v.fireCd - dt);
     if (v.horn) { w.emit(FX.Horn, v.id); v.horn = false; }
     const driver = v.seats[0] ? w.peds.get(v.seats[0]) : undefined;
-    // A train's cars are laid along the track by systems/trains.ts, not driven.
-    if (!playerDriven(w, v) && !onRails(v.spec)) {
+    // A train's cars are laid along the track by systems/trains.ts, an airliner flown by
+    // systems/airliners.ts, not driven.
+    if (!playerDriven(w, v) && !isScripted(v.spec)) {
       // A horse called by its rider (systems/mounts.ts) or led on foot (systems/tack.ts) goes on its own.
       const driven = (!!driver && !driver.dead && !v.wrecked) || ((v.calledBy > 0 || !!v.ledBy || bolting(v) || grazing(v) || !!v.scripted) && !v.wrecked);
       const vx = v.body.vx, vy = v.body.vy;
