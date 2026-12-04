@@ -5,6 +5,7 @@
 import { floorOf } from '../src/shared/world/levels';
 import { UNARMED, WEAPONS } from '../src/shared/packs';
 import type { Player } from '../src/server/game/entities';
+import type { Resident } from '../src/server/game/census';
 import { Room } from '../src/server/room';
 import { residentTitle, shownName } from '../src/server/game/professions';
 
@@ -65,7 +66,10 @@ check(roles.filter((r) => r === 'guard').length === 2 && roles.includes('lookout
 check(st.watch!.list.every((s) => w.peds.get(s.id)!.ai!.truce), 'all under the truce');
 // The city's own: their man lives or works there, his crew and the doorman hired for it.
 for (const s of st.watch!.list) console.log(`   ${s.role}: ${shownName(w.peds.get(s.id)!.npcName ?? '?', w.peds.get(s.id)!.resident)}`);
-const titled = (role: string, title: string) => st.watch!.list.filter((s) => s.role === role).every((s) => residentTitle(w.peds.get(s.id)!.resident) === title);
+// Hired for the day (often on the side of their own job: "Office worker & Doorman").
+const gig = (r: Resident | undefined) => [r?.job, r?.side].find((j) => j?.post?.startsWith('gig/'));
+const titled = (role: string, title: string) => st.watch!.list.filter((s) => s.role === role)
+  .every((s) => gig(w.peds.get(s.id)!.resident)?.title === title && !!residentTitle(w.peds.get(s.id)!.resident)?.includes(title));
 check(titled('lookout', 'Doorman') && titled('guard', 'Gang muscle'), 'the doorman and his crew hired as what they are');
 check(st.name === w.peds.get(st.focus)!.resident?.identity?.name, 'their man is one of the city, the job called after him');
 
