@@ -34,7 +34,7 @@ it goes to main when it passes (the steps are in docs/TEAM.md).
 | Release-candidate pass on rc-1: tester smoke, QA review, perf guard checks | Tester, QA/QC, Performance | To do, once rent and camp fixes land |
 | Talk to anyone, slice 1: meet anyone (feature/talk-to-anyone) | Worker A | Back to Worker A: 3 minor, 3 polish from test; QA re-checks the fixes |
 | Homeless camps, slices 1–3 with props, tents and burn barrels (feature/camps-look) | Worker B | Worker B fixing the tester's camp bugs, then one test of the whole stack |
-| Front-menu once-over, plus a link to the source code on GitHub (feature/front-menus) | Worker A | In progress |
+| Front-menu once-over, plus a link to the source code on GitHub and the full changelog history, loaded as you scroll (feature/front-menus) | Worker A | In progress |
 | Splash follow-ups: loading never hangs if the game chunk is gone after a deploy; a failed city build cleans up (feature/splash-followups) | Worker A | To do (after front menus) |
 | Map ring for owned services; inspector below the job box (feature/hud-polish) | Worker A | To do (from QA's commit 2bd4d1e) |
 | Swiftbox and compass must-fixes (feature/fixes-compass-orders) | Worker A | To do |
