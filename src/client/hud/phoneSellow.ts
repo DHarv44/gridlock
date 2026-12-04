@@ -51,8 +51,12 @@ export class SellowApp {
   /** Opened: back to the list, and a fresh one asked for. */
   open(): void { this.viewing = null; this.sel = 0; this.send({ t: 'sellow', op: 'list' }); }
 
-  setList(list: SellowListing[]): void {
+  /** Each district's market over the days kept (listings' `di`), oldest first. */
+  private trends: number[][] = [];
+
+  setList(list: SellowListing[], trends: number[][]): void {
     this.all = list;
+    this.trends = trends;
     if (this.viewing !== null && !this.current()) this.viewing = null;
     this.clamp();
   }
@@ -146,12 +150,28 @@ export class SellowApp {
     return `<span class="ph-from">${this.saved.has(l.key) ? '★ ' : ''}${esc(l.name)}<small>${esc(sub)}</small></span><em>${$(l.price)}</em>`;
   }
 
+  /** Its Sellestimate, and how it's moved over the days kept: its district's market scaled to it. */
+  private history(l: SellowListing): string {
+    const series = this.trends[l.di] ?? [], now = series.at(-1) ?? 1;
+    const values = series.map((f) => (l.estimate * f) / now);
+    let chart = '', change = '';
+    if (values.length > 1) {
+      const lo = Math.min(...values), hi = Math.max(...values), span = hi - lo || 1;
+      const points = values.map((v, i) => `${((i / (values.length - 1)) * 100).toFixed(1)},${(28 - ((v - lo) / span) * 26).toFixed(1)}`).join(' ');
+      chart = `<svg class="ph-chart" viewBox="0 0 100 30" preserveAspectRatio="none"><polyline points="${points}"/></svg>`;
+      const pct = ((values.at(-1)! - values[0]) / values[0]) * 100;
+      change = ` <em>${pct >= 0 ? '+' : ''}${pct.toFixed(1)}% in ${values.length - 1} days</em>`;
+    }
+    return `<div class="ph-balance"><small>${esc(RULES.listings.estimateName)}</small><b>${$(l.estimate)}${change}</b>${chart}</div>`;
+  }
+
   /** A listing's details. */
   private head(l: SellowListing): string {
     const fact = (k: string, v: string) => `<div class="ph-balance"><small>${esc(k)}</small><b>${esc(v)}</b></div>`;
     return `<div class="ph-title">${esc(l.name)}</div>` +
       fact(l.what, l.district) +
       fact(l.mine ? 'Worth' : 'Price', $(l.price)) +
+      this.history(l) +
       (l.area ? fact('Floor', `${l.area} m²${l.rooms ? ` · ${l.rooms} room${l.rooms > 1 ? 's' : ''}` : ''}`) : '') +
       (l.garage ? fact('Garage', `${l.garage} car${l.garage > 1 ? 's' : ''}`) : '') +
       (l.takings !== undefined ? fact('Takings a day', $(l.takings)) : '') +

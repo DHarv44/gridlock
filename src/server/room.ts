@@ -62,6 +62,7 @@ import { createCensus, type Census } from './game/census';
 import { HousingMarket, homeDoor } from './game/housing';
 import { FirmBook } from './game/firmBook';
 import { type Market, sellowAct, sellowList } from './game/sellow';
+import { Sellestimate } from './game/sellestimate';
 import { counterWages } from './game/shopStaff';
 import { Feelings } from './game/feelings';
 import { LifeEvents } from './game/lifeEvents';
@@ -134,6 +135,8 @@ export class Room {
     const stale = save ? null : staleRoom(code), settled = stale ? settle(stale) : null;
     this.profiles = Object.assign(Object.create(null), save ? save.profiles : settled?.profiles);
     w.registry.load(save?.vehicles ?? []);
+    // What places are worth: before the housing market, which asks it.
+    w.estimates = this.estimates = new Sellestimate(w, save?.estimates);
     this.pop = new Population(w, this.census, true);
     if (this.pop.residents) {
       this.housing = new HousingMarket(w, this.census, this.pop.residents);
@@ -242,6 +245,8 @@ export class Room {
   readonly placements: Placements;
   /** The zoos a player can own and run (game/zoo/zooBook.ts, docs/ZOO.md). */
   readonly zoos: ZooBook;
+  /** What places are worth (game/sellestimate.ts). */
+  readonly estimates: Sellestimate;
   /** Other services a player can own (ServiceSpec.owned: a ranch; game/ownedServices.ts). */
   readonly owned: OwnedServices;
   /** Players' crews (game/systems/crews.ts). */
@@ -609,7 +614,7 @@ export class Room {
           if (err) { pl.send({ t: 'msg', kind: 'warn', text: err } satisfies S2C); break; }
           this.sendProfile(pl); this.sendSave(pl);
         }
-        pl.send({ t: 'sellow', list: sellowList(this.world, market, pl) } satisfies S2C);
+        pl.send({ t: 'sellow', list: sellowList(this.world, market, pl), trends: this.estimates.trends() } satisfies S2C);
         break;
       }
       case 'waypoint': {
@@ -648,7 +653,8 @@ export class Room {
 
   /** Where the property app's listings come from (game/sellow.ts). */
   private get market(): Market {
-    return { housing: this.housing, firms: this.firms, owners: this.econ.owners, owned: this.owned, zoos: this.zoos, ownerName: (k) => this.ownerName(k) };
+    return { housing: this.housing, firms: this.firms, owners: this.econ.owners, owned: this.owned, zoos: this.zoos, ownerName: (k) => this.ownerName(k),
+      estimates: this.estimates, items: (lot) => this.placements.countOn(lot) };
   }
 
   private sendOwners(): void {
@@ -700,7 +706,7 @@ export class Room {
   persist(mark?: (phase: string) => void): void {
     this.pop.checkpoint();
     for (const pl of this.world.players.values()) this.storeProfile(pl);
-    const save: RoomSave = { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, owners: [...this.econ.owners.entries()].map(([id, key]) => { const p = this.world.city.properties[id]; return [id, key, PROPERTIES[p.spec]?.price ?? 0, p.name] as [number, string, number, string]; }), safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), placed: this.placements.save(), zoos: this.zoos.save(), owned: this.owned.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), arcade: this.arcade.saved(), profiles: this.profiles };
+    const save: RoomSave = { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, owners: [...this.econ.owners.entries()].map(([id, key]) => { const p = this.world.city.properties[id]; return [id, key, PROPERTIES[p.spec]?.price ?? 0, p.name] as [number, string, number, string]; }), safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), placed: this.placements.save(), zoos: this.zoos.save(), estimates: this.estimates.save(), owned: this.owned.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), arcade: this.arcade.saved(), profiles: this.profiles };
     mark?.('Save capture');
     saveRoom(this.code, save, mark);
   }
@@ -820,6 +826,7 @@ export class Room {
     this.items.update();
     this.housing?.update();
     this.firms.update();
+    this.estimates.update();
     this.life?.update();
     this.feelings.update();
     this.missions.update();

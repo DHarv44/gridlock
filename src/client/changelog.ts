@@ -5,11 +5,16 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 302, date: '2026-12-04', title: 'Trouble with Swifties', items: [
+  { id: 303, date: '2026-12-04', title: 'Trouble with Swifties', items: [
     'Break a Swifty\'s lid open with a couple of blows or shots and whatever it was carrying falls out for the taking: a parcel, a burger, a sandwich.',
     'It shouts about it, reports you to the police whether anyone saw or not, and Swifty texts you about the missing order.',
     'Knock one over and it lies there a moment, then rights itself and complains, each in its own mood.',
     'Wreck one and it throws sparks, not blood. It isn\'t murder, but your character keeps count of every Swifty they\'ve wrecked, robbed or tipped over.',
+  ] },
+  { id: 302, date: '2026-12-04', title: 'Sellestimate, and homes on the market from day one', items: [
+    'Every place in Sellow now has a Sellestimate: what it\'s worth today, listed or not, with a chart of the last 30 days. Each district\'s market drifts day to day, and crime there drags its prices down for a while.',
+    'Homes are listed at their Sellestimate, and selling yours back pays on it. Looking over a building shows its Sellestimate too.',
+    'A new city has a few dozen homes standing empty and for sale across town, houses and flats. When the market runs thin, families sell up slower and now and then one moves away.',
   ] },
   { id: 301, date: '2026-12-04', title: 'The Haymaker 3500 Dually', items: [
     'A heavy-duty crew-cab pickup on dual rear wheels, with wide hips over them, a tow hitch under the back bumper and a gooseneck ball in the bed.',

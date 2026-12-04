@@ -393,7 +393,7 @@ export type S2C =
    *  game you've been invited to (or sat in), so the map can show it. */
   | { t: 'friends'; list: [string, string][]; games?: string[] }
   /** The property app's listings (asked for with `sellow` `list`, resent after you buy or sell). */
-  | { t: 'sellow'; list: SellowListing[] }
+  | { t: 'sellow'; list: SellowListing[]; trends: number[][] }
   /** Your bag, when it or what's around you changes. */
   | ({ t: 'bag' } & GearView);
 
@@ -404,11 +404,14 @@ export type SellowKind = 'house' | 'flat' | 'business' | 'grounds';
  *  yours. `key` names where it's from and which ('home:12', 'firm:3', 'prop:7', 'owned:2', 'zoo:0').
  *  `what` says what it is (a business's trade); `district` where; `area` m² and `rooms` (homes);
  *  `takings` what a business takes a day, `staff` its people. `close`: how it's bought, 'app' here
- *  or 'visit' at the property, '' not for sale; `sell` what selling yours here pays. */
+ *  or 'visit' at the property, '' not for sale; `sell` what selling yours here pays. `estimate` its
+ *  Sellestimate (server game/sellestimate.ts), and `di` its district's index into the message's
+ *  `trends` (its price history: the estimate scaled by them). */
 export interface SellowListing {
   key: string; kind: SellowKind; name: string; what: string; district: string; x: number; y: number; price: number;
   area?: number; rooms?: number; garage?: number; takings?: number; staff?: number;
   owner?: string; mine?: boolean; close: 'app' | 'visit' | ''; sell?: number;
+  estimate: number; di: number;
 }
 
 /** A firm (server game/firms.ts): its building's door, what clears in a day at full staff (`net`),
