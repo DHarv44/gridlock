@@ -7,7 +7,7 @@
 // With a url, it uses that server instead. The server must allow the `tp` cheat.
 // Exit code 1 if a count is over its limit. Limits are today's counts plus a margin; targets are
 // the budgets. When a fix lands, lower its limits in the same change.
-import { spawn, spawnSync } from 'node:child_process';
+import { type ChildProcess, spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -27,13 +27,17 @@ const PORT = Number(process.env.GUARD_PORT ?? 5254);
 const base = given ?? `http://localhost:${PORT}`;
 const started = performance.now();
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const kills: (() => void)[] = [], dirs: string[] = [];
+const children: ChildProcess[] = [], dirs: string[] = [];
+/** Stops the browser and the server, waits for them to go, deletes their folders (with retries while
+ *  Windows lets go of the files), then exits: a Chrome profile is ~180 MB, and they'd pile up in
+ *  %TEMP%. */
 const exit = async (code: number): Promise<never> => {
-  for (const k of kills) try { k(); } catch { /* gone */ }
-  await sleep(600);
-  for (const d of dirs) rmSync(d, { recursive: true, force: true, maxRetries: 5 });
+  await Promise.all(children.map((c) => c.exitCode !== null ? null : Promise.race([new Promise((r) => { c.once('exit', r); c.kill(); }), sleep(5000)])));
+  for (const d of dirs) try { rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { console.log(`could not delete ${d}`); }
   process.exit(code);
 };
+process.once('SIGINT', () => void exit(130));
+process.once('unhandledRejection', (e) => { console.log(e); void exit(1); });
 
 if (!given) {
   if (!args.includes('--no-build')) {
@@ -45,7 +49,7 @@ if (!given) {
   const data = mkdtempSync(join(tmpdir(), 'gridlock-guard-draws-'));
   const server = spawn(process.execPath, ['--import', 'tsx', 'src/server/main.ts'], {
     env: { ...process.env, GRIDLOCK_PORT: String(PORT), GRIDLOCK_DEV: '1', GRIDLOCK_DATA: data }, stdio: 'ignore' });
-  kills.push(() => server.kill());
+  children.push(server);
   dirs.push(data);
   let up = false;
   for (let i = 0; i < 100 && !up; i++) { await sleep(200); try { up = (await fetch(`${base}/api/health`)).ok; } catch { /* starting */ } }
@@ -61,7 +65,7 @@ const profile = mkdtempSync(join(tmpdir(), 'gridlock-guard-chrome-'));
 // attaches to another tool's browser.
 const chrome = spawn(exe!, ['--remote-debugging-port=0', `--user-data-dir=${profile}`, '--headless=new', '--window-size=1024,768',
   '--no-first-run', '--no-default-browser-check', '--mute-audio', 'about:blank'], { stdio: 'ignore' });
-kills.unshift(() => chrome.kill());
+children.push(chrome);
 dirs.push(profile);
 
 let page = '';
