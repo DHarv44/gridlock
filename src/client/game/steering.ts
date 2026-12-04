@@ -13,6 +13,8 @@ import { PointDrive } from './pointDrive';
 
 const DEG = Math.PI / 180;
 const TURRET_RATE = 1.5;
+/** First person: how fast the right stick all the way over turns you (rad/s). */
+const FP_PAD_TURN = 3;
 export const AUTO_AIM_CONE = 16 * DEG;
 const clamp1 = (v: number) => Math.max(-1, Math.min(1, v));
 
@@ -84,6 +86,21 @@ export class Steering {
       }
       // Pad: left stick steers in proportion, RT/LT are progressive gas and brake.
       return { mx: 0, my: 0, throttle: clamp1(fwd + pad.rt - pad.lt), steer: clamp1(turn + pad.lx), aim };
+    }
+    // First person (\): W/S walk the way you look, A/D sidestep; the mouse turns you (game/input.ts).
+    // On a controller the left stick walks and sidesteps the same way, the right stick turns you.
+    if (input.fp) {
+      if (pad.active) input.turnHead(pad.rx * FP_PAD_TURN * dt, pad.ry * FP_PAD_TURN * 0.6 * dt);
+      const ahead = fwd || -pad.ly, side = turn || pad.lx, yaw = input.fpYaw;
+      const c = Math.cos(yaw), s = Math.sin(yaw);
+      let mx = c * ahead - s * side, my = s * ahead + c * side;
+      const len = Math.hypot(mx, my);
+      if (len > 1) { mx /= len; my /= len; }
+      this.facing = yaw;
+      input.facingHint = yaw;
+      input.aimingNow = false;
+      const aim = firing ? assist(from.x, from.y, yaw) ?? yaw : yaw;
+      return { mx, my, throttle: 0, steer: 0, aim };
     }
     // On foot the keys are screen directions: W north, D east, S south, A west (diagonals too).
     // The left stick moves any direction, its push setting the pace; the right stick aims.

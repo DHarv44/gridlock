@@ -15,6 +15,8 @@ const KIND = new Map(ACTIONS.map((a) => [a.id, a.kind]));
 const PAD_IDS = new Set<string>(PAD_ACTIONS.map((d) => d.id));
 /** With the mouse this close (px) to your character, aiming doesn't turn you. */
 const AIM_DEAD = 6;
+/** First person: how far a pixel of mouse turns your head (rad), and how far up or down it goes. */
+const FP_MOUSE = 0.0025, FP_PITCH = 1.2;
 const NAV: [number, NavCmd][] = [[PAD.up, 'up'], [PAD.down, 'down'], [PAD.left, 'left'], [PAD.right, 'right'], [PAD.a, 'ok'], [PAD.b, 'back'], [PAD.rb, 'zoomIn'], [PAD.lb, 'zoomOut'], [PAD.x, 'use'], [PAD.y, 'turn']];
 
 export class Input {
@@ -61,6 +63,12 @@ export class Input {
   private aiming = false;
   /** Current facing, kept by Steering so a new aim starts where you already face. */
   facingHint = 0;
+  /** First person on foot (\, render/seatView.ts): the mouse (locked to the game) turns you and
+   *  tips your head, W/S walk the way you look and A/D sidestep, the left button fires. */
+  fp = false;
+  /** Where you look in first person: the way (rad, as facings go) and how far down (rad, - up). */
+  fpYaw = 0;
+  fpPitch = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     window.addEventListener('keydown', (e) => this.key(e, e.code, true));
@@ -71,6 +79,7 @@ export class Input {
       this.mouseX = e.clientX;
       this.mouseY = e.clientY;
       this.mouseSeen = true;
+      if (this.fp && this.enabled && document.pointerLockElement === canvas) this.turnHead(e.movementX * FP_MOUSE, e.movementY * FP_MOUSE);
       // Moving the mouse is back on keyboard and mouse (the crosshair shows again).
       if (e.movementX || e.movementY) this.pad.active = false;
     });
@@ -79,6 +88,12 @@ export class Input {
     window.addEventListener('mousedown', (e) => {
       if (fromTouch() && !this.capture) return;
       if (this.capture) { e.preventDefault(); this.takeCapture(`Mouse${e.button}`); return; }
+      // First person: a click takes the mouse back (after Esc let it go), then the left button fires.
+      if (this.fp && e.target === canvas && this.enabled) {
+        if (document.pointerLockElement !== canvas) { this.lock = canvas; canvas.requestPointerLock(); return; }
+        this.press(`Mouse${e.button}`, true);
+        return;
+      }
       if (e.target === canvas && e.button === 0 && !this.down.has('Mouse2')) {
         if (this.enabled && !this.navMode) this.onInspect(e.clientX, e.clientY);
         return;
@@ -90,9 +105,29 @@ export class Input {
       this.press(`Mouse${e.button}`, false);
     });
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    this.lock = canvas;
     canvas.addEventListener('wheel', (e) => {
       if (this.enabled) this.edges |= e.deltaY > 0 ? BTN.next : BTN.prev;
     }, { passive: true });
+  }
+
+  /** The game's canvas, which holds the mouse in first person. */
+  private lock: HTMLCanvasElement | null = null;
+
+  /** First person on or off: on, you look the way you already face and the mouse is the game's;
+   *  off, the mouse is let go. */
+  setFirstPerson(on: boolean): void {
+    this.fp = on;
+    if (on) {
+      this.fpYaw = this.facingHint; this.fpPitch = 0;
+      if (this.lock && document.pointerLockElement !== this.lock) void this.lock.requestPointerLock();
+    } else if (document.pointerLockElement) document.exitPointerLock();
+  }
+
+  /** Turns your head in first person (rad across, rad down). */
+  turnHead(dx: number, dy: number): void {
+    this.fpYaw += dx;
+    this.fpPitch = Math.max(-FP_PITCH, Math.min(FP_PITCH, this.fpPitch + dy));
   }
 
   private takeCapture(code: string): void {

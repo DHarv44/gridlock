@@ -21,7 +21,7 @@ const CEILING = '#2b2723', OVER = 0.4;
 const LOOK_YAW = 1.75, LOOK_UP = 0.6, LOOK_DOWN = 0.75, LOOK_RATE = 8;
 
 /** Where you sit; the room round you, to put its ceiling back on (top-down play has it off). */
-export interface SeatSpot { x: number; y: number; floor: number; angle: number; room?: { room: Rect; wallH: number }; eye?: number }
+export interface SeatSpot { x: number; y: number; floor: number; angle: number; room?: { room: Rect; wallH: number }; eye?: number; pitch?: number }
 interface Rect { x0: number; y0: number; x1: number; y1: number }
 
 export class SeatView {
@@ -63,6 +63,8 @@ export class SeatView {
     const ease = Math.min(1, dt * LOOK_RATE), lx = seat ? look.x : 0, ly = seat ? look.y : 0;
     this.yaw += (lx * LOOK_YAW - this.yaw) * ease;
     this.pitch += (ly * (ly > 0 ? LOOK_DOWN : LOOK_UP) - this.pitch) * ease;
+    // Walking in first person the mouse is your head already (the way's the spot's angle): no easing.
+    if (seat?.pitch !== undefined) { this.yaw = 0; this.pitch = seat.pitch - TILT; }
     const was = this.k;
     this.k = Math.max(0, Math.min(1, this.k + (seat ? dt : -dt) / ZOOM_S));
     if (this.k <= 0 || !this.spot) {

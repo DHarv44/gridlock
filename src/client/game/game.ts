@@ -432,7 +432,7 @@ export class Game {
         if (this.garage.isOpen || this.shop.isOpen || this.tables.isOpen || this.inventory.isOpen) break;
         if (RULES.cellPhone) this.phone.button();
         break;
-      case 'view': this.firstPerson = !this.firstPerson; break;
+      case 'view': this.firstPerson = !this.firstPerson; this.input.setFirstPerson(this.firstPerson); break;
       case 'inventory':
         if (this.garage.isOpen || this.shop.isOpen || this.tables.isOpen || this.chatting) break;
         if (this.phone.isOpen) this.phone.close();
@@ -662,7 +662,12 @@ export class Game {
     // there anywhere, walking or driving, facing the way you (or your vehicle) face.
     const sat = own && !own.vid && !shot && this.you ? this.seats.seated(this.you.pid) : null;
     const eyes = !sat && this.firstPerson && own && up && !shot && this.you?.mode !== Mode.Dead
-      ? { x: up.x, y: up.y, angle: own.angle, floor: upH + own.alt, eye: own.vid ? 1.3 : 1.65, ...(up.f === 0 && !own.vid ? { room: this.seats.roomAt(own.x, own.y) } : {}) } : null;
+      ? {
+        x: up.x, y: up.y, floor: upH + own.alt, eye: own.vid ? 1.3 : 1.65,
+        // On foot you look where the mouse has you looking (game/input.ts), at once; in a vehicle, ahead.
+        ...(own.vid ? { angle: own.angle } : { angle: this.input.fpYaw, pitch: this.input.fpPitch }),
+        ...(up.f === 0 && !own.vid ? { room: this.seats.roomAt(own.x, own.y) } : {}),
+      } : null;
     this.seatView.apply(dt, sat ? { ...sat, floor: heightAt(sat.x, sat.y) } : eyes, sat ? this.input.look() : { x: 0, y: 0 });
     this.view.firstPerson = this.seatView.inside;
     const vr = this.cam.viewRect();

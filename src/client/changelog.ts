@@ -4,6 +4,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 146, date: '2026-12-04', title: 'First-person controls, life-size people', items: [
+    'In first person (\\) the mouse is your head: move it to look round, W and S walk the way you\'re looking, A and D step sideways, the left button fires. Esc lets the mouse go; click to take it back.',
+    'On a controller in first person, the left stick walks and sidesteps, the right stick turns you.',
+    'People are drawn life size, true to the cars, doors and furniture round them, instead of half as big again.',
+  ] },
   { id: 145, date: '2026-12-04', title: 'First-person view (try it)', items: [
     'Press \\ to see the city out of your own eyes, walking or driving, facing the way you face. \\ again goes back to the view from above.',
     'It\'s in Controls under General, to put on another key.',
