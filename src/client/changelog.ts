@@ -5,11 +5,16 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 235, date: '2026-12-04', title: 'Arcades', items: [
+  { id: 236, date: '2026-12-04', title: 'Arcades', items: [
     'Three amusement arcades have opened around town, and you can buy them like the bars. Inside it\'s dark, with rows of game cabinets glowing along the walls and down the middle.',
     'Walk up to a cabinet and its screen fills the box. A dollar a play. The first game is Brickyard, a brick-breaker: crack the safes in the wall and catch the cash that drops out.',
     'Every cabinet keeps a high-score table for the whole server. Make the table and you put in your initials. Beat the top score and the arcade pays you $100, and it\'s news on everyone\'s phone.',
     'The board by the door shows the best scores in the room. An arcade\'s owner takes half the coins.',
+  ] },
+  { id: 235, date: '2026-12-04', title: 'Buy the zoo', items: [
+    'Bayhaven Zoo is for sale. The office is the keepers\' hut at the far end of the promenade: walk up and press the action key to look in.',
+    'The office shows the grounds from above, with the animals in their pens and the visitors walking the paths, and the day\'s books.',
+    'Own it and you set the ticket price (it tells you roughly how many people a day that price brings) and collect the takings. Visitors come between 9am and 6pm and pay at the gate while you\'re in town; the animals\' feed comes out of the till at midnight.',
   ] },
   { id: 234, date: '2026-12-04', title: 'People with shape', items: [
     'People have rounded heads with a jaw, sloping shoulders, round tapered arms and legs, hands and shoes with a toe, in place of plain boxes.',

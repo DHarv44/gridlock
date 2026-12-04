@@ -50,7 +50,21 @@ export const SERVICES: ServiceSpec[] = [
       { animal: 'penguin', count: 6, ground: '#d8dcd8', pool: true, space: 0.7, barrier: 'glass', dressing: ['', 'rocks', 'rocks'] },
       { animal: 'bear', count: 2, ground: '#7d7a72', space: 0.95, barrier: 'glass', dressing: ['rocks', 'log', 'log', 'trough'] },
       { animal: 'camel', count: 3, ground: '#c9bc9a', dressing: ['shelter', 'hay', 'trough', 'rocks'] },
-    ] },
+    ],
+    // For sale: run from the office in the keepers' yard (docs/ZOO.md).
+    zoo: {
+      price: 900000, ticket: { start: 20, fair: 18, max: 80 }, hours: [9, 18], base: 60,
+      species: [
+        { animal: 'elephant', price: 60000, feed: 450, draw: 160 },
+        { animal: 'giraffe', price: 40000, feed: 300, draw: 120 },
+        { animal: 'lion', price: 45000, feed: 350, draw: 180 },
+        { animal: 'zebra', price: 12000, feed: 120, draw: 70 },
+        { animal: 'rhino', price: 55000, feed: 380, draw: 130 },
+        { animal: 'penguin', price: 3000, feed: 40, draw: 50 },
+        { animal: 'bear', price: 30000, feed: 260, draw: 140 },
+        { animal: 'camel', price: 9000, feed: 140, draw: 60 },
+      ],
+    } },
 ];
 
 /** Every strip club, whatever its tier, has the same pin on the map (one legend row). */

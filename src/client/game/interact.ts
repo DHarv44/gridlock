@@ -37,7 +37,14 @@ export class Interact {
         this.lifts.push({ id: k, lot: f, verb: 'lift', spec: i.floors.length, x: s.x, y: s.y, name }));
     });
     this.tables = city.tables.map((t) => ({ id: t.id, lot: -1, verb: 'table', spec: t.spec, x: t.at.x, y: t.at.y, name: tablePrompt(t) }));
+    // A zoo's office at the keepers' hut (docs/ZOO.md; verb 'zooOffice', id the grounds).
+    (city.grounds ?? []).forEach((g, k) => {
+      const s = city.services[g.place];
+      if (s && g.office && SERVICES[s.spec]?.zoo) this.offices.push({ id: k, lot: g.lot, verb: 'zooOffice', spec: -1, x: g.office.x, y: g.office.y, name: `${s.name} · office` });
+    });
   }
+
+  private offices: Place[] = [];
 
   private lifts: Place[] = [];
   /** Card and casino tables (world/tables.ts): where you stand to play each (verb 'table', id the table). */
@@ -74,6 +81,7 @@ export class Interact {
     }
     for (const a of this.atms) consider(a, false);
     for (const l of this.lifts) if (Math.hypot(l.x - x, l.y - y) < 2.3) consider(l, false);
+    if (!driving) for (const o of this.offices) if (Math.hypot(o.x - x, o.y - y) < 3) consider(o, false);
     // Tables stand close together (a row of slot machines): only the one you're right at.
     if (!driving) for (const t of this.tables) if (Math.hypot(t.x - x, t.y - y) < 1.4) { const d = Math.hypot(t.x - x, t.y - y) - 1; if (d < bd) { bd = d; best = { place: t, property: false }; } }
     return best;

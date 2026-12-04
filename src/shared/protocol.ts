@@ -10,7 +10,7 @@ export type StoryBubble = [name: string, text: string, ped: number, color: strin
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 42;
+export const PROTOCOL_VERSION = 43;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
 export const FULL_SNAP_EVERY = 30;
 
@@ -87,6 +87,9 @@ export type C2S =
    *  `r` quarter turns), or picking one of yours back up (shared/placing.ts, server items/placements.ts). */
   | { t: 'place'; op: 'put'; u: number; k: number; x: number; y: number; r: number }
   | { t: 'place'; op: 'take'; id: number }
+  /** A zoo's office (server game/zoo/zooBook.ts), grounds `g`: buy it, set the ticket (`n`), empty
+   *  the till. */
+  | { t: 'zoo'; op: 'buy' | 'ticket' | 'collect'; g: number; n?: number }
   /** Firms (server game/firmBook.ts): `list` asks for yours and those for sale nearby. */
   | { t: 'firm'; op: 'list' | 'buy' | 'sell'; id?: number }
   | { t: 'item'; op: ItemOp; u?: number; n?: number; to?: number; price?: number; vid?: number; dest?: GearDest }
@@ -138,7 +141,8 @@ export const PF = { dead: 1, fast: 2, aim: 4, burning: 8, down: 16, player: 32, 
 export const PEE_OFF = 0.8;
 /** `rearing` / `lame`: a mount spooked up on its hind legs, or hurt to a limp (systems/mounts.ts). */
 /** `burnout`: gas and handbrake together, wheels spinning on the spot (sim/physics.ts burningOut). */
-export const VF = { siren: 1, wreck: 2, burning: 4, brake: 8, lights: 16, driven: 32, smoke: 64, reverse: 128, rearing: 256, lame: 512, burnout: 1024, liftFront: 2048, liftRear: 4096, tune: 8192, tyreFire: 16384, rims: 32768, steam: 65536, doors: 131072 } as const;
+export const VF = { siren: 1, wreck: 2, burning: 4, brake: 8, lights: 16, driven: 32, smoke: 64, reverse: 128, rearing: 256, lame: 512, burnout: 1024, liftFront: 2048, liftRear: 4096, tune: 8192, tyreFire: 16384, rims: 32768, steam: 65536, doors: 131072, tack: 262144 } as const;
+/** `tack`: a horse that's someone's own wears its saddle and bridle (the model's `tack` part). */
 /** `steam`: an overheating engine (a leaking radiator: server systems/overheat.ts). `doors`: a
  *  truck's back doors shot open (server systems/cargoDoors.ts). */
 /** `item`: something for the bag (server game/items): the pickup's weapon field is its ITEMS index. */
@@ -333,6 +337,8 @@ export type S2C =
   /** Everything put down in rooms (shared/placing.ts): the whole list, sent on joining and whenever it
    *  changes; `mine` marks yours. */
   | { t: 'placed'; list: import('./placing').Placed[] }
+  /** A zoo's office: how it stands (shared/zoo/view.ts), grounds `g`. */
+  | { t: 'zoo'; g: number; v: import('./zoo/view').ZooView }
   /** Doors standing open (world/doors.ts id * 2, + 1 when swung toward +n): the whole list, sent when
    *  any door opens or shuts, and on joining. */
   | { t: 'doors'; open: number[] }

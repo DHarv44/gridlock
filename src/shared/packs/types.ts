@@ -567,6 +567,8 @@ export interface ServiceSpec {
    *  a railing (default) or a glass screen (big cats, bears); `dressing`: art/park.py models stood
    *  in the pen, in order at the back middle, the back corners, then along the sides. */
   exhibits?: { animal: string; count: number; ground: string; pool?: boolean; space?: number; barrier?: 'rail' | 'glass'; dressing?: string[] }[];
+  /** Grounds a player can buy and run (docs/ZOO.md): what it's made of (packs/zooTypes.ts). */
+  zoo?: import('./zooTypes').ZooSpec;
 }
 
 /** A walk-in place's counter can be held up at gunpoint: what its till holds when full, and the

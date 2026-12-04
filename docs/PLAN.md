@@ -343,7 +343,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   to: drop a coin, pick a song from its list, and it plays next for everyone in the bar, a queue if
   others have picked too; nothing queued, it falls back to the radio. Songs come from the radio
   library (content/radio), so no new audio.
-- (in progress; AR1 done 2026-12-04, changelog #235) **An arcade** (asked 2026-12-03). A walk-in amusement arcade (a business you can also buy, like
+- (in progress; AR1 done 2026-12-04, changelog #236) **An arcade** (asked 2026-12-03). A walk-in amusement arcade (a business you can also buy, like
   the bars): a row of cabinets you see against the walls, glowing in the dark room, with their
   attract screens running. Walk up to one, feed it a quarter and it fills the screen the way the
   bar tables do (hud/barTables.ts), each cabinet a small game of our own in a classic genre (no
@@ -378,7 +378,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   - **AR4. More cabinets of our own** in classic genres (a brick-breaker, a maze chase, a
     shooter). Paper Route's 2D games (dock, pipes, range) are faithful tributes to named games, so
     they're reshaped into our own variants rather than ported.
-- **Own the zoo** (asked 2026-12-04; after the parks and zoo design pass). The zoo is a property you
+- **Own the zoo** (asked 2026-12-04; after the parks and zoo design pass; in progress: the design
+  and its four slices in [ZOO.md](ZOO.md), slice 1 done). The zoo is a property you
   can buy, like the bars and the casino. Its owner runs it as a light zoo-management game, in the
   genre of the zoo tycoon games but our own design and look, with no copied names, art or rules:
   - **The office.** A screen in the zoo office (the bar games' box) shows the grounds as a plan:
