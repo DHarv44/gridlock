@@ -20,6 +20,8 @@ const REACH = 2.4;
 const OWNER_SHARE = 0.5;
 /** Slack on a score's time check (points), for the last moments before the score was sent. */
 const SLACK = 1500;
+/** How long a two-player cabinet waits for a second player after the first coin (ms). */
+const JOIN_MS = 9000;
 
 export interface SavedBoard { table: number; game: string; rows: ArcadeRow[] }
 export type ArcadeOp = { op: string; table?: number; n?: number; m?: number; s?: string };
@@ -29,6 +31,10 @@ interface Play { table: number; id: number; at: number }
 export class Arcades {
   private boards = new Map<number, ArcadeRow[]>();
   private plays = new Map<string, Play>();
+  /** Two-player cabinets with a coin in, waiting a moment for a second player. */
+  private waits = new Map<number, { pl: Player; play: Play; seed: number; until: number }>();
+  /** Two-player games going on, by cabinet: the first player and the one who joined. */
+  private pairs = new Map<number, Player[]>();
   private seq = 1;
 
   constructor(private w: World, private save: (pl: Player) => void, private owners: Map<number, string>,
@@ -66,8 +72,11 @@ export class Arcades {
     const spec = spot && TABLES[spot.spec];
     const game = arcadeGame(spec?.cabinet);
     if (!spot || spec?.game !== 'arcade' || !game) return;
-    if (msg.op === 'arcCoin') {
+    if (msg.op === 'arcCoin' || msg.op === 'arcJoin') {
       if (!this.near(pl, spot)) { say('Walk up to the machine first.'); return; }
+      const open = this.waits.get(spot.id);
+      if (msg.op === 'arcJoin' && (!open || open.pl === pl || Date.now() > open.until)) { say('Too late: that game\'s started.'); return; }
+      if (msg.op === 'arcCoin' && (open || this.pairs.has(spot.id))) { say('Someone\'s playing this one.'); return; }
       const cost = spec.stakes[0];
       if (pl.cash + pl.bank < cost) { say(`It takes $${cost}. You haven't got it.`); return; }
       take(pl, cost);
@@ -75,13 +84,46 @@ export class Arcades {
       this.owe(spot, cost * OWNER_SHARE);
       const play: Play = { table: spot.id, id: this.seq++, at: Date.now() };
       this.plays.set(pl.ownerKey, play);
+      if (open) {
+        // The second player's in: both start the same game, side by side.
+        this.waits.delete(spot.id);
+        this.pairs.set(spot.id, [open.pl, pl]);
+        open.play.at = Date.now();
+        open.pl.send({ t: 'arcPlay', table: spot.id, play: open.play.id, seed: open.seed, pair: true, side: 0 } satisfies S2C);
+        pl.send({ t: 'arcPlay', table: spot.id, play: play.id, seed: open.seed, pair: true, side: 1 } satisfies S2C);
+        this.broadcast({ t: 'arcOpen', table: spot.id, open: false });
+        return;
+      }
       // (Not the world's own dice: a play mustn't change what happens in the street.)
       const seed = Math.floor(Math.random() * 0x7fffffff);
+      if (game.players === 2) {
+        // A few seconds for someone beside you to join in.
+        this.waits.set(spot.id, { pl, play, seed, until: Date.now() + JOIN_MS });
+        pl.send({ t: 'arcPlay', table: spot.id, play: play.id, seed, wait: true } satisfies S2C);
+        this.broadcast({ t: 'arcOpen', table: spot.id, open: true });
+        return;
+      }
       pl.send({ t: 'arcPlay', table: spot.id, play: play.id, seed } satisfies S2C);
+    } else if (msg.op === 'arcGo') {
+      // Nobody joined (or the player didn't wait): one player.
+      const open = this.waits.get(spot.id);
+      if (!open || open.pl !== pl) return;
+      this.waits.delete(spot.id);
+      open.play.at = Date.now();
+      pl.send({ t: 'arcPlay', table: spot.id, play: open.play.id, seed: open.seed, pair: false, side: 0 } satisfies S2C);
+      this.broadcast({ t: 'arcOpen', table: spot.id, open: false });
+    } else if (msg.op === 'arcIn') {
+      // A two-player game's inputs, on to the other player.
+      const pair = this.pairs.get(spot.id), other = pair?.find((p) => p !== pl);
+      if (!pair?.includes(pl) || !other || typeof msg.s !== 'string' || msg.s.length > 120) return;
+      other.send({ t: 'arcIn', table: spot.id, n: Math.floor(Number(msg.n)), s: msg.s } satisfies S2C);
+    } else if (msg.op === 'arcLeave') {
+      this.leaveTable(pl, spot.id);
     } else if (msg.op === 'arcScore') {
       const play = this.plays.get(pl.ownerKey);
       if (!play || play.id !== Number(msg.n) || play.table !== spot.id) return;
       this.plays.delete(pl.ownerKey);
+      this.leaveTable(pl, spot.id);
       const score = Math.floor(Number(msg.m));
       if (!Number.isFinite(score) || score <= 0) return;
       const secs = (Date.now() - play.at) / 1000;
@@ -113,6 +155,23 @@ export class Arcades {
     } else this.w.notify('money', `${name}: your ${score.toLocaleString('en-US')} is number ${at + 1} on the table.`, pl);
     this.send(spot.id);
   }
+
+  /** A player walking away from a cabinet (or the server): their two-player partner plays on alone. */
+  private leaveTable(pl: Player, table: number): void {
+    const open = this.waits.get(table);
+    if (open?.pl === pl) { this.waits.delete(table); this.broadcast({ t: 'arcOpen', table, open: false }); }
+    const pair = this.pairs.get(table);
+    if (!pair?.includes(pl)) return;
+    this.pairs.delete(table);
+    for (const p of pair) if (p !== pl) p.send({ t: 'arcIn', table, n: 0, s: '', gone: true } satisfies S2C);
+  }
+
+  leave(pl: Player): void {
+    for (const [table, w] of [...this.waits]) if (w.pl === pl) this.leaveTable(pl, table);
+    for (const [table, pair] of [...this.pairs]) if (pair.includes(pl)) this.leaveTable(pl, table);
+  }
+
+  private broadcast(m: S2C): void { for (const pl of this.w.players.values()) pl.send(m); }
 
   private send(table: number): void {
     const spot = this.w.city.tables[table];

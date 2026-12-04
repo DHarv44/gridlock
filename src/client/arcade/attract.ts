@@ -68,7 +68,7 @@ function drawTitle(g: CanvasRenderingContext2D, game: ArcadeGame, t: number, pri
   game.howTo.forEach((l, i) => text(g, l, w / 2, y0 + i * 12, '#c8d0ec', 1, 'center'));
   if (blink(t)) text(g, 'INSERT COIN', w / 2, h - 58, '#ffffff', 2, 'center');
   text(g, `${price} A PLAY`, w / 2, h - 30, accent, 1, 'center');
-  text(g, '1 PLAYER', w / 2, h - 18, '#8890b0', 1, 'center');
+  text(g, game.players === 2 ? '1 OR 2 PLAYERS' : '1 PLAYER', w / 2, h - 18, '#8890b0', 1, 'center');
 }
 
 function drawScores(g: CanvasRenderingContext2D, game: ArcadeGame, rows: ArcadeRow[], t: number): void {

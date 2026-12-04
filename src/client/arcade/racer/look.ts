@@ -45,10 +45,12 @@ function hud(g: CanvasRenderingContext2D, s: RacerState, hi: number): void {
     text(g, `N${t.nitro}`, x + bw - 4, 15, '#58c8ff', 1, 'right');
   });
   g.fillStyle = 'rgba(8,8,14,0.72)'; g.fillRect(0, H - 11, W, 11);
-  const cash = s.stage === 'race' ? you(s).cash : 0;
-  text(g, `SCORE ${scoreText(s.score + cash)}`, 5, H - 9, '#ffffff');
+  // Scores so far with this race's cash; on two players, the second's on the right where the high score goes.
+  const now = (p: number) => s.score[p] + (s.stage === 'race' && !s.out[p] ? you(s, p).cash : 0);
+  text(g, `1UP ${scoreText(now(0))}`, 5, H - 9, '#ffffff');
   text(g, race.track.def.name, W / 2, H - 9, '#c8c8d4', 1, 'center');
-  text(g, `HI ${scoreText(Math.max(hi, s.score + cash))}`, W - 5, H - 9, '#f4cc30', 1, 'right');
+  if (s.players === 2) text(g, `2UP ${scoreText(now(1))}`, W - 5, H - 9, '#ffffff', 1, 'right');
+  else text(g, `HI ${scoreText(Math.max(hi, now(0)))}`, W - 5, H - 9, '#f4cc30', 1, 'right');
   if (race.phase === 'countdown' || (race.phase === 'racing' && race.time < 0.9)) {
     const go = race.phase === 'racing', lit = race.lightsLit, cx = W / 2;
     g.fillStyle = '#14141c'; g.fillRect(cx - 34, 34, 68, 26);
@@ -61,18 +63,28 @@ function hud(g: CanvasRenderingContext2D, s: RacerState, hi: number): void {
   }
 }
 
-/** Between races: where you came, what it paid, what the crew fitted, what's next. */
+/** Between races: where each player came, what it paid, what the crew fitted, what's next. */
 function pitBoard(g: CanvasRenderingContext2D, s: RacerState): void {
-  const W = s.race.track.w;
-  g.fillStyle = 'rgba(8,8,14,0.82)'; g.fillRect(W / 2 - 130, 70, 260, 120);
-  g.fillStyle = '#f4cc30'; g.fillRect(W / 2 - 130, 70, 260, 2);
-  text(g, `${PLACE[s.place]} PLACE`, W / 2, 82, s.place === 0 ? '#ffd84a' : '#ffffff', 3, 'center');
-  text(g, `PRIZE $${PRIZE[s.place]}   CASH $${s.paid - PRIZE[s.place]}`, W / 2, 114, '#c8c8d4', 1, 'center');
-  if (s.place === 3) text(g, 'LAST PLACE', W / 2, 140, '#ff5040', 2, 'center');
-  else {
-    if (s.earned) text(g, `CREW FITS ${s.earned}`, W / 2, 132, '#58c8ff', 1, 'center');
-    text(g, `NEXT  ${TRACKS[(s.round + 1) % TRACKS.length].name}`, W / 2, 160, '#f4cc30', 1, 'center');
+  const W = s.race.track.w, two = s.players === 2;
+  g.fillStyle = 'rgba(8,8,14,0.82)'; g.fillRect(W / 2 - 150, 64, 300, 132);
+  g.fillStyle = '#f4cc30'; g.fillRect(W / 2 - 150, 64, 300, 2);
+  if (!two) {
+    const p = s.place[0];
+    text(g, `${PLACE[p]} PLACE`, W / 2, 78, p === 0 ? '#ffd84a' : '#ffffff', 3, 'center');
+    text(g, `PRIZE $${PRIZE[p]}   CASH $${s.paid[0] - PRIZE[p]}`, W / 2, 110, '#c8c8d4', 1, 'center');
+    if (p === 3) text(g, 'LAST PLACE', W / 2, 136, '#ff5040', 2, 'center');
+    else if (s.earned[0]) text(g, `CREW FITS ${s.earned[0]}`, W / 2, 128, '#58c8ff', 1, 'center');
+  } else {
+    text(g, 'RESULTS', W / 2, 76, '#ffffff', 2, 'center');
+    for (let i = 0; i < 2; i++) {
+      const p = s.place[i], y = 100 + i * 26;
+      g.fillStyle = PAINTS[i].css; g.fillRect(W / 2 - 140, y, 3, 18);
+      if (p < 0) { text(g, `${i + 1}UP  OUT`, W / 2 - 132, y + 1, '#9a9aa8'); continue; }
+      text(g, `${i + 1}UP  ${PLACE[p]}  $${s.paid[i]}`, W / 2 - 132, y + 1, p === 0 ? '#ffd84a' : '#ffffff');
+      text(g, p === 3 || s.out[i] ? 'OUT' : s.earned[i] ? `+ ${s.earned[i]}` : '', W / 2 - 132, y + 10, p === 3 || s.out[i] ? '#ff5040' : '#58c8ff');
+    }
   }
+  if (!s.out.every(Boolean)) text(g, `NEXT  ${TRACKS[(s.round + 1) % TRACKS.length].name}`, W / 2, 176, '#f4cc30', 1, 'center');
 }
 
 export const RACER_LOOK: ArcadeLook<RacerState> = {

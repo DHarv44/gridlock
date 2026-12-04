@@ -358,8 +358,15 @@ export type S2C =
   /** An arcade cabinet's high-score table (server systems/arcade.ts): to everyone when it changes,
    *  every one that has on joining. */
   | { t: 'arcade'; table: number; rows: import('./arcade/types').ArcadeRow[] }
-  /** Your coin went in: a play on that cabinet, the game's seed (its `play` id goes back with the score). */
-  | { t: 'arcPlay'; table: number; play: number; seed: number }
+  /** Your coin went in: a play on that cabinet, the game's seed (its `play` id goes back with the score).
+   *  On a two-player cabinet: `wait` while a second player can still join; then the start, with `pair`
+   *  when they did and `side` (0 the first player, 1 the one who joined). */
+  | { t: 'arcPlay'; table: number; play: number; seed: number; wait?: boolean; pair?: boolean; side?: number }
+  /** A two-player cabinet with a coin in and room for a second player (or not any more). */
+  | { t: 'arcOpen'; table: number; open: boolean }
+  /** Your partner's inputs on a two-player cabinet, from step `n`, a character a step
+   *  (shared/arcade/types.ts packInput); `gone` when they've left. */
+  | { t: 'arcIn'; table: number; n: number; s: string; gone?: boolean }
   /** A bar's keno screen: to everyone when it draws, and to you when your ticket changes. */
   | { t: 'keno'; table: number; v: KenoView }
   /** Friends with a card game whose number you have: [id, name]; and the gangs whose back-room

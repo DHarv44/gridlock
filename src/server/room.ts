@@ -348,6 +348,7 @@ export class Room {
     const w = this.world;
     this.tables.leave(pl); // cashed out first, so it's saved
     this.barGames.leave(pl);
+    this.arcade.leave(pl);
     this.storeProfile(pl);
     this.items.forget(pl);
     this.missions.drop(pl);

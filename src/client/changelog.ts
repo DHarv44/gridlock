@@ -5,11 +5,16 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 248, date: '2026-12-04', title: 'The zoo\'s staff', items: [
+  { id: 249, date: '2026-12-04', title: 'The zoo\'s staff', items: [
     'The zoo comes with keepers, a vet and a guard. Its owner takes more on or lets them go from the office.',
     'Keepers look after the animals. Without enough of them, every pen fares worse and the crowds thin out.',
     'Animals can fall sick, more often when they\'re unhappy. The vet treats them overnight. A sick animal nobody treats may die.',
     'Wages come out of the till at midnight, and out of your own pocket if the till is short. With nothing to pay them, staff walk out.',
+  ] },
+  { id: 248, date: '2026-12-04', title: 'Two players on Mudline', items: [
+    'Mudline takes two. Put a coin in and the cabinet waits a few seconds; anyone standing at it can join in as player 2, and you race side by side against two computer trucks.',
+    'Each of you scores and earns upgrades for yourself. Finish last and you\'re out; the game ends when you both are.',
+    'If one of you walks away, their truck races on by itself.',
   ] },
   { id: 247, date: '2026-12-04', title: 'Health bars in the street', items: [
     'In the chase view and first person, the health bar over someone who\'s hurt now stands just above their head, faces you, and stays the same size on screen near or far. It no longer lies flat or sinks into their head.',
