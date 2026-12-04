@@ -62,6 +62,12 @@ export function* cityBuild(seed: number, canvas: HTMLCanvasElement): Generator<C
   installGroundLift(raisedPavements(map) ? (x, y) => streetLift(map, x, y) : null);
   yield null;
   const stage = new Stage(canvas);
+  // A piece that throws takes its renderer with it: nothing half built is left on the canvas.
+  try { return yield* onStage(seed, city, map, stage); } catch (e) { stage.dispose(); throw e; }
+}
+
+/** The drawn city on its stage, a piece at a time (cityBuild). */
+function* onStage(seed: number, city: City, map: CityMap, stage: Stage): Generator<CityView | null, CityScene, void> {
   const scene = stage.scene;
   // What never moves is frozen out of the per-frame matrix walk (render/freeze.ts); trains,
   // tumbleweeds, water and the rooms keep theirs.
