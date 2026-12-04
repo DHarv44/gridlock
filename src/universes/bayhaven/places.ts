@@ -89,6 +89,7 @@ export const SERVICES: ServiceSpec[] = [
           sell: { spend: 14, share: 0.2, serves: 25, profession: 'stand_vendor', wage: 140 } },
         { id: 'toilets', name: 'Toilets', model: 'toilet_block', size: [3.6, 2.3, 2.9], price: 22000, draw: 20, stay: 0.75 },
       ],
+      visitors: { tourist: 'tourist', most: 24 },
       office: { fightBack: 0.15 },
     } },
   // The county jail (jailPlan.ts): Jail Time sentences are served in its cells, in orange
