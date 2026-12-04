@@ -27,7 +27,7 @@ export function dressTop(layout: Interior['layout'], room: Rect, p: Prop, props:
   if (!WORLD.modern) return;
   switch (p.kind) {
     case 'counter': return counter(layout, room, p, rng, add, i);
-    case 'bar': return bar(room, p, rng, add, i);
+    case 'bar': return bar(room, p, i?.props ?? props, rng, add, i);
     case 'desk': return desk(room, p, props, rng, add, i);
     case 'table': return table(layout, room, p, rng, add);
     case 'bed': return layout === 'hospital' ? wardBed(room, p, add) : bed(room, p, rng, add);
@@ -101,21 +101,25 @@ function counter(layout: Interior['layout'], room: Rect, p: Prop, rng: Rng, add:
   add(f.at(pu, pu + 0.4, 0.08, 0.36), y, 0.06, PAPER);
 }
 
-function bar(room: Rect, p: Prop, rng: Rng, add: Add, i?: Interior): void {
+function bar(room: Rect, p: Prop, props: Prop[], rng: Rng, add: Add, i?: Interior): void {
   const cx = i ? i.counter.x : (room.x0 + room.x1) / 2, cy = i ? i.counter.y : (room.y0 + room.y1) / 2;
   const f = frameOf(p, room, sideToward(p, cx, cy)), top = p.h;
   add(f.at(0, f.L, -0.06, 0.02), top - 0.12, 0.05, '#b08d3a'); // the brass foot rail's lip
   add(f.at(0, f.L, 0, 0.06), top, 0.012, '#8a6a2a');
+  // What stands on the bar (a keno machine) keeps its stretch clear of glasses and the till.
+  const held = props.filter((q) => q.on && overlaps(q.rect, p.rect)).map((q) => uNearest(p, (q.rect.x0 + q.rect.x1) / 2, (q.rect.y0 + q.rect.y1) / 2));
+  const clear = (u: number, w: number) => !held.some((h) => Math.abs(h - u) < w + 0.32);
   // The taps mid-bar, a drip mat each side, glasses along the front, the till at one end.
   const m = i ? clamp(uNearest(p, i.counter.x, i.counter.y), 0.8, f.L - 0.8) : f.L / 2;
   add(f.at(m - 0.3, m + 0.3, f.D * 0.5, f.D * 0.5 + 0.08), top, 0.34, '#c9ccd0');
   ['#c0392b', '#f2c14e', '#2d6fb5', '#3f9a4a'].forEach((c, k) => add(f.at(m - 0.27 + k * 0.15, m - 0.21 + k * 0.15, f.D * 0.5 - 0.02, f.D * 0.5 + 0.04), top + 0.34, 0.1, c));
   add(f.at(m - 0.6, m + 0.6, f.D * 0.3, f.D * 0.3 + 0.16), top, 0.01, '#151515');
   for (let u = 0.3; u < f.L - 0.3; u += rng.range(0.6, 1.6)) {
-    if (Math.abs(u - m) < 0.8) continue;
+    if (Math.abs(u - m) < 0.8 || !clear(u + 0.04, 0.04)) continue;
     add(f.at(u, u + 0.08, 0.1, 0.18), top, rng.range(0.1, 0.16), '#dfe8ea');
   }
-  till(f, m < f.L / 2 ? f.L - 0.4 : 0.4, top, add);
+  const ends = m < f.L / 2 ? [f.L - 0.4, 0.4] : [0.4, f.L - 0.4];
+  till(f, [...ends, f.L - 1.2, 1.2].find((u) => clear(u, 0.25) && Math.abs(u - m) > 0.7) ?? ends[0], top, add);
 }
 
 /** A desk's things: the screen at the back, keyboard and mouse at the front, papers, a mug. */

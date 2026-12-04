@@ -168,7 +168,10 @@ export function placeTables(city: City, districtAt: (x: number, y: number) => nu
           const spec = list[n % list.length];
           // You play a machine or a dartboard from the floor (facing into the room), a table from the side toward the door.
           const mid = { x: (it.room.x0 + it.room.x1) / 2, y: (it.room.y0 + it.room.y1) / 2 };
-          const from = p.kind === 'slots' || p.kind === 'dartboard' || p.kind === 'jukebox' || p.kind === 'keno' ? mid : it.place;
+          // A machine with a back (one on a bar top) is played from in front of it, away from its back.
+          const pc = { x: (p.rect.x0 + p.rect.x1) / 2, y: (p.rect.y0 + p.rect.y1) / 2 };
+          const from = p.back ? { x: pc.x - p.back.x * 50, y: pc.y - p.back.y * 50 }
+            : p.kind === 'slots' || p.kind === 'dartboard' || p.kind === 'jukebox' || p.kind === 'keno' ? mid : it.place;
           add(spec, `${TABLES[spec].name} at ${it.place.name.split(',')[0]}`, p.rect, from, 'house', { interior: k, prop: p }, mid);
         }
       });

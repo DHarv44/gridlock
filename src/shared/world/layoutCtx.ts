@@ -21,8 +21,9 @@ export interface LayoutCtx {
   /** The street door's middle (a) and its width. */
   doorA: number; gap: number;
   wall: (a0: number, a1: number, d0: number, d1: number, h?: number) => void;
-  /** A piece of furniture; `back` says which side a long seat's back is on, `color` its own. */
-  prop: (kind: PropKind, a0: number, a1: number, d0: number, d1: number, h: number, more?: { back?: Side; color?: string }) => void;
+  /** A piece of furniture; `back` says which side a long seat's (or a machine's) back is on, `color`
+   *  its own, `on` the height of the counter it stands on. */
+  prop: (kind: PropKind, a0: number, a1: number, d0: number, d1: number, h: number, more?: { back?: Side; color?: string; on?: number }) => void;
   at: (a: number, d: number, face: number) => Spot;
   /** The back corner stairs to the roof will take (world/roofStairs.ts), when the building has them:
    *  its side, and how far across (a) and up from the back (d) it reaches. */

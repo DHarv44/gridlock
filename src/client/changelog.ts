@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 195, date: '2026-12-04', title: 'Keno on the bar', items: [
+    'Bars now have keno machines on the counter, in front of the end stools: black cabinets with brass trim, a tilted screen showing the live draw, and two play buttons.',
+    'Walk up to one at the bar and press E to play. It opens the same keno screen as the monitor on the wall, which is still there.',
+  ] },
   { id: 194, date: '2026-12-04', title: 'Out of the car, facing ahead', items: [
     'Getting out of a vehicle you face the way it was pointing, in every view, wherever you\'d turned your head in the seat.',
     'In first person, closing a game, a shop or the chat hands the mouse straight back to your head: no click needed to look round again.',

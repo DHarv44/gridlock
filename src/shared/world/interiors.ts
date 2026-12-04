@@ -36,7 +36,9 @@ export interface Box { rect: Rect; h: number }
 /** `color`: a plan's own for this piece. */
 /** `back`: which way a long seat's back faces (a unit vector), where the room's walls don't say
  *  (a diner's booths face each other across their table). */
-export interface Prop extends Box { kind: PropKind; color?: string; back?: { x: number; y: number } }
+/** `back`: the side a long seat's back (or a machine's back) is on. `on`: what it stands on is this
+ *  high (a machine on a bar counter), its drawing lifted that much. */
+export interface Prop extends Box { kind: PropKind; color?: string; back?: { x: number; y: number }; on?: number }
 export interface Spot { x: number; y: number; angle: number }
 
 export interface Interior {
@@ -242,7 +244,7 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
     ...(hasRoofStair(lot.building!) ? { roofStair: { side: roofStairLeft(layout, doorA, ia0, ia1) ? 'a0' as const : 'a1' as const, ...ROOF_STAIR } } : {}),
     toward: (da, dd) => { const u = unitOf(da, dd); return Math.atan2(u.y, u.x); },
     wall: (s0, s1, e0, e1, wh = WALL_H) => wall(s0, s1, e0, e1, wh),
-    prop: (kind, s0, s1, e0, e1, ph, more) => { if (s1 - s0 > 0.05 && e1 - e0 > 0.05) props.push({ kind, rect: F.rect(s0, s1, e0, e1), h: ph, ...(more?.color ? { color: more.color } : {}), ...(more?.back ? { back: SIDE[more.back] } : {}) }); },
+    prop: (kind, s0, s1, e0, e1, ph, more) => { if (s1 - s0 > 0.05 && e1 - e0 > 0.05) props.push({ kind, rect: F.rect(s0, s1, e0, e1), h: ph, ...(more?.color ? { color: more.color } : {}), ...(more?.back ? { back: SIDE[more.back] } : {}), ...(more?.on ? { on: more.on } : {}) }); },
   };
   let counter: Spot, clerk: Spot;
   if (layout === 'shop' || layout === 'kiosk') {

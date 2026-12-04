@@ -2,7 +2,8 @@
 // bottles behind it and stools along its front, booths down the left wall, the pool tables in the
 // middle of the floor with room round them for a cue, the dartboard on the back wall in the left
 // corner with its lane clear in front of it, a shuffleboard table along the left wall behind the
-// booths, the jukebox against the front wall beside the door and the keno monitor up on it. A back
+// booths, the jukebox against the front wall beside the door and the keno monitor up on it, keno
+// machines on the bar top in front of the end stools. A back
 // room behind the bar when the room's deep enough, its door off the staff aisle. The pool tables, the
 // board, the shuffleboard, the jukebox and the keno screen become table spots (world/tables.ts).
 import type { Spot } from './interiors';
@@ -19,6 +20,8 @@ const SHUFFLE_L = 3.66, SHUFFLE_W = 0.76, SHUFFLE_END = 1.2;
 const JB_W = 0.92, JB_D = 0.62;
 /** The keno monitor and the ticket ledge under it (art/bar.py keno). */
 const KENO_W = 1.0, KENO_D = 0.25;
+/** A keno machine on the bar top (art/bar.py keno_counter), and the counter's height. */
+const KENO_TOP_W = 0.6, KENO_TOP_D = 0.5, KENO_TOP_H = 0.48, BAR_H = 1.1;
 
 export function barRoom(c: LayoutCtx): LayoutSpots {
   const { ia0, ia1, iD, T, Dr, prop } = c, f = faces(c);
@@ -36,11 +39,17 @@ export function barRoom(c: LayoutCtx): LayoutSpots {
   const face = back < iD ? back - T / 2 : iD;
   // The bar, the bottles, the stools.
   const b0 = 2.0, b1 = Math.max(b0 + 3, face - 1.2), cd = (b0 + b1) / 2;
-  prop('bar', ia1 - 2.6, ia1 - 1.8, b0, b1, 1.1);
+  prop('bar', ia1 - 2.6, ia1 - 1.8, b0, b1, BAR_H);
   prop('shelf', ia1 - 0.55, ia1 - 0.1, b0, b1, 1.9);
+  const stools: number[] = [];
   for (let d = b0 + 0.45; d + 0.2 <= b1; d += 0.9) {
     if (Math.abs(d - cd) < 0.7) continue; // where you order
     prop('stool', ia1 - 3.05, ia1 - 2.65, d - 0.2, d + 0.2, 0.75);
+    stools.push(d);
+  }
+  // Keno machines on the counter in front of the end stools, their screens to whoever sits there.
+  for (const d of new Set([stools[0], stools[stools.length - 1]])) {
+    if (d !== undefined) prop('keno', ia1 - 2.58, ia1 - 2.58 + KENO_TOP_D, d - KENO_TOP_W / 2, d + KENO_TOP_W / 2, BAR_H + KENO_TOP_H, { back: 'a1', on: BAR_H });
   }
   // The roof stairs (world/roofStairs.ts) take the back left corner when there's no back room.
   const corner = !!c.roofStair && back === iD;

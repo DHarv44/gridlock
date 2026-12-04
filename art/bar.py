@@ -247,4 +247,59 @@ def keno(col):
     return out
 
 
-MODELS = {"pool_table": pool_table, "dartboard": dartboard, "shuffleboard": shuffleboard, "jukebox": jukebox, "keno": keno}
+def keno_counter(col):
+    """A bar-top keno machine, its front toward -Y and its base on the counter at z 0: a black wedge
+    cabinet 0.6 m wide and 0.5 deep, its side panels tall at the back and sweeping down to a low front
+    lip, the screen laid back about thirty degrees between them (`keno_screen`: the client draws the
+    live draw on it), a brushed-steel deck with two square play buttons, polished brass trim along
+    the sides' curved edges, the top and the lip, and a bill acceptor on the player's left."""
+    W, D, H = 0.6, 0.5, 0.48
+    xs = W / 2 - 0.02
+    out = []
+    # The side profile (depth y, up z): the back tall, the top falling a little toward the front, then
+    # the front edge curving down and forward to the deck and the lip.
+    prof = [(D / 2, 0.0), (D / 2, H), (0.1, H - 0.005), (0.02, H - 0.025), (-0.04, H - 0.08), (-0.09, H - 0.17),
+            (-0.14, 0.2), (-0.19, 0.155), (-D / 2, 0.14), (-D / 2, 0.0)]
+    for s in (-1, 1):
+        x0 = s * xs - (0.02 if s < 0 else 0)
+        side = kit.prism("side", prof, -(x0 + 0.02), -x0, col, M.get("lacquer"), bev=0.004)
+        kit.place(side, (0, 0, 0), (0, 0, math.pi / 2))
+        out.append(side)
+        # Brass trim along the front curve and the top edge, standing just proud of the panel.
+        xt = s * (W / 2 + 0.004)
+        out.append(kit.tube("trim", [(xt, y, z) for y, z in prof[1:-1]], 0.009, col, M.get("brass"), n=8))
+    # The back, the top and the box under the deck.
+    out.append(kit.box("back", -xs, xs, D / 2 - 0.015, D / 2, 0.0, H - 0.005, col, M.get("lacquer")))
+    out.append(kit.box("top", -xs, xs, 0.02, D / 2, H - 0.03, H - 0.005, col, M.get("lacquer")))
+    out.append(kit.box("base", -xs, xs, -D / 2, D / 2, 0.0, 0.02, col, M.get("lacquer")))
+    out.append(kit.box("lip", -xs, xs, -D / 2, -D / 2 + 0.02, 0.0, 0.14, col, M.get("lacquer"), bev=0.003))
+    # The deck: a lacquered shelf with a brushed-steel plate and two square buttons on it.
+    out.append(kit.box("deck", -xs, xs, -D / 2 + 0.01, -0.13, 0.125, 0.145, col, M.get("lacquer")))
+    out.append(kit.box("deck_plate", -0.19, 0.19, -0.225, -0.15, 0.145, 0.148, col, M.get("stainless"), bev=0.002))
+    for x in (-0.07, 0.07):
+        out.append(kit.box("button_rim", x - 0.032, x + 0.032, -0.205, -0.17, 0.148, 0.156, col, M.get("lacquer"), bev=0.002))
+        out.append(kit.box("button", x - 0.026, x + 0.026, -0.2, -0.175, 0.156, 0.166, col, M.get("white"), bev=0.003))
+    # Brass along the lip's top edge and across the top front.
+    out.append(kit.tube("trim", [(-W / 2, -D / 2 + 0.004, 0.146), (W / 2, -D / 2 + 0.004, 0.146)], 0.008, col, M.get("brass"), n=8))
+    out.append(kit.tube("trim", [(-W / 2, 0.025, H - 0.018), (W / 2, 0.025, H - 0.018)], 0.008, col, M.get("brass"), n=8))
+    # The screen laid back between the sides: a black bezel with the glass set in it.
+    tilt = math.radians(30)
+    bezel = kit.box("bezel", -xs, xs, 0.0, 0.02, 0.0, 0.32, col, M.get("lacquer"))
+    kit.place(bezel, (0, -0.15, 0.142), (-tilt, 0, 0))
+    glass = kit.box("screen", -0.235, 0.235, -0.004, 0.0, 0.045, 0.29, col, M.get("keno_screen"))
+    kit.place(glass, (0, -0.15, 0.142), (-tilt, 0, 0))
+    out += [bezel, glass]
+    # The bill acceptor on the player's left: a black box with a chrome slot bezel.
+    xa = -W / 2 - 0.004
+    out.append(kit.box("acceptor", xa - 0.035, xa, -0.02, 0.1, 0.2, 0.36, col, M.get("lacquer"), bev=0.004))
+    out.append(kit.box("acceptor_slot", xa - 0.04, xa - 0.033, -0.005, 0.085, 0.3, 0.33, col, M.get("chrome")))
+    out.append(kit.box("acceptor_lamp", xa - 0.04, xa - 0.033, 0.02, 0.065, 0.24, 0.25, col, M.get("red")))
+    # Rubber feet.
+    for x in (-xs + 0.04, xs - 0.04):
+        for y in (-D / 2 + 0.05, D / 2 - 0.05):
+            out.append(kit.box("foot", x - 0.02, x + 0.02, y - 0.02, y + 0.02, -0.008, 0.0, col, M.get("lacquer")))
+    return out
+
+
+MODELS = {"pool_table": pool_table, "dartboard": dartboard, "shuffleboard": shuffleboard, "jukebox": jukebox, "keno": keno,
+          "keno_counter": keno_counter}

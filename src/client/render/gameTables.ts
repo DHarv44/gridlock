@@ -21,14 +21,17 @@ const DEFAULT: Record<GameKind, string> = {
   pool: 'pool_table', darts: 'dartboard', shuffleboard: 'shuffleboard', jukebox: 'jukebox', keno: 'keno',
 };
 /** Models kept at their own size, their front toward you (a slot machine, a dartboard on its wall, a
- *  jukebox, a keno screen on its wall). */
-const UPRIGHT = new Set(['slots', 'dartboard', 'jukebox', 'keno']);
+ *  jukebox, a keno screen on its wall or a keno machine on the bar). */
+const UPRIGHT = new Set(['slots', 'dartboard', 'jukebox', 'keno', 'keno_counter']);
+/** A game's model when its machine stands on a counter (the spot's prop has `on`). */
+const ON_COUNTER: Partial<Record<GameKind, string>> = { keno: 'keno_counter' };
 /** Games played sitting down (chairs for you and the others; at blackjack, for you). */
 const SEATED = new Set<GameKind>(['holdem', 'draw', 'stud', 'blackjack', 'twentyone', 'faro']);
 const METAL: Record<string, [number, number]> = { chrome: [1, 0.12], brass: [0.9, 0.3], stainless: [0.85, 0.3], steel: [0.8, 0.4], glass: [0.1, 0.05] };
 
 /** The model a table is drawn with. */
-export const tableModel = (spot: TableSpot): string => TABLES[spot.spec].model ?? DEFAULT[TABLES[spot.spec].game];
+export const tableModel = (spot: TableSpot): string =>
+  (spot.prop?.on ? ON_COUNTER[TABLES[spot.spec].game] : undefined) ?? TABLES[spot.spec].model ?? DEFAULT[TABLES[spot.spec].game];
 
 export class GameTables {
   /** The table props drawn here (Interiors skips them). */
@@ -89,7 +92,8 @@ export class GameTables {
       group.add(mesh);
     }
     group.scale.set(sx, 1, sz);
-    group.position.set(cx - ((box.min.x + box.max.x) / 2) * sx * Math.cos(rot) - ((box.min.z + box.max.z) / 2) * sz * Math.sin(rot), 0,
+    // (Lifted onto the counter it stands on.)
+    group.position.set(cx - ((box.min.x + box.max.x) / 2) * sx * Math.cos(rot) - ((box.min.z + box.max.z) / 2) * sz * Math.sin(rot), spot.prop?.on ?? 0,
       cy + ((box.min.x + box.max.x) / 2) * sx * Math.sin(rot) - ((box.min.z + box.max.z) / 2) * sz * Math.cos(rot));
     group.rotation.y = rot;
     this.put(group, spot.interior);
