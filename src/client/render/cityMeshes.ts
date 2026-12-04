@@ -17,6 +17,7 @@ import { buildRocks } from './rocks';
 import { buildTrestles } from './trestles';
 import { modelTrees } from './treeModels';
 import { modelContainers } from './containerModels';
+import { industrialKit } from './industrialKit';
 import { groundUnder } from '../../shared/world/terrain';
 import { FixturesView } from './fixtures';
 import { StreetProps } from './streetProps';
@@ -137,7 +138,10 @@ export class CityMeshes {
     // Containers (the Blender model, containerModels.ts; boxes if it didn't load), fences.
     const obs = new Batch(UNIT.box(), lambert());
     const boxes = modelContainers(scene, city.obstacles.filter((o) => o.kind === 'container'));
+    // Sheds' roller-door hoods, guard posts and services; compounds' chain-link (industrialKit.ts).
+    const fenced = industrialKit(scene, city, masses);
     for (const o of city.obstacles) {
+      if (o.kind === 'fence' && fenced && !o.obb) continue;
       if (o.kind === 'pump' || o.kind === 'pole') continue; // gas stations draw their own (gasStations.ts)
       if (o.kind === 'fountain' || o.kind === 'zoo') continue; // parkView.ts, zooView.ts
       if (o.kind === 'container' && boxes) continue;
