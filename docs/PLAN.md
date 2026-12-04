@@ -355,6 +355,17 @@ item reports before-and-after numbers measured the same way. The tester checks n
   branch conflict (it happened to server/room.ts on the rent fixes). Pick one rule and add a
   .gitattributes, renormalizing in one commit when no branches are open. Replaces the quick win
   "normalize room.ts to LF".
+- **Arcade games run slowly** (the user, 2026-12-04): play on the cabinets feels slow. The cause
+  isn't known yet; the performance agent profiles a cabinet (the frame time with the cabinet open,
+  whether the city keeps rendering behind it, the game's own step and draw) before anyone fixes it.
+- **Arcade screen too small** (the user, 2026-12-04): a cabinet's game opens in the bar games' box
+  (hud/tableRoom.ts) and uses too little of the screen. Use the space: the game as large as the
+  window allows, at its own aspect ratio, on desktop and phone.
+- **Cabinets closer to the user's own games** (the user, 2026-12-04): the off-road racer cabinet
+  is a lighter port of MUDLINE (about 1,700 of its 6,900 lines; the WebGL track renderer, the shop,
+  garage and longer tracks were left out) and the delivery run is rebuilt in 2D from Paper Route's
+  data (a Godot game, so no code carried over). How close each can get to its source game, and at
+  what cost, is to be worked out first (the integrator compares them).
 - **Reset a character's progress** (the user's ask, 2026-12-04; the user put it in sprint 2): a player can start a character over
   and keep its name and look. Today the Characters screen only offers to delete a character
   (characters.ts:84, hold to delete). A reset would sit beside it: hold to confirm, with a card saying
