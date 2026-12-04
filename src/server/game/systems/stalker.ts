@@ -6,6 +6,7 @@
 import { angleDiff, clamp } from '../../../shared/math';
 import { pedIndex, RULES, VEHICLES } from '../../../shared/packs';
 import { FX } from '../../../shared/protocol';
+import { Rng } from '../../../shared/rng';
 import { onNoise } from '../ai/reactions';
 import { damagePed } from '../combat/damage';
 import type { Ped, Vehicle } from '../entities';
@@ -32,13 +33,15 @@ const SCREAM = 28;
 
 type Phase = 'run' | 'maul' | 'flee';
 interface Hunt { vid: number; prey: number; phase: Phase; t: number; biteT: number; hp: number; heading: number; stuckT: number; speed: number }
-interface State { next: number; restUntil: number; hunt: Hunt | null }
+/** Its own dice: rolling the world's would reshuffle everything else that happens after. */
+interface State { next: number; restUntil: number; hunt: Hunt | null; rng: Rng }
 const states = new WeakMap<World, State>();
 const stateOf = (w: World): State => {
   let s = states.get(w);
-  if (!s) states.set(w, (s = { next: w.time + CHECK_S, restUntil: 0, hunt: null }));
+  if (!s) states.set(w, (s = { next: w.time + CHECK_S, restUntil: 0, hunt: null, rng: new Rng(0x5eed + Math.floor(w.time * 1000)) }));
   return s;
 };
+const rngOf = (w: World): Rng => stateOf(w).rng;
 
 /** The hunt going on now, if any (tests, the console). */
 export const currentHunt = (w: World): Readonly<Hunt> | null => stateOf(w).hunt;
@@ -53,7 +56,7 @@ export function updateStalkers(w: World, dt: number): void {
   for (const type of stalkerTypes()) {
     const every = VEHICLES[type].stalks!.every;
     for (const pl of w.players.values()) {
-      if (!w.rng.chance(CHECK_S / every)) continue;
+      if (!rngOf(w).chance(CHECK_S / every)) continue;
       const me = w.peds.get(pl.pid);
       const prey = me && !me.dead ? preyNear(w, type, w.pedPos(me)) : null;
       if (prey && start(w, type, prey)) return;
@@ -92,7 +95,7 @@ function preyNear(w: World, type: number, at: { x: number; y: number }): Ped | n
 function lair(w: World, prey: Ped): { x: number; y: number } | null {
   const { x, y } = prey.body;
   for (let k = 0; k < 80; k++) {
-    const a = w.rng.range(-Math.PI, Math.PI), d = w.rng.range(FROM[0], FROM[1]);
+    const a = rngOf(w).range(-Math.PI, Math.PI), d = rngOf(w).range(FROM[0], FROM[1]);
     const sx = x + Math.cos(a) * d, sy = y + Math.sin(a) * d;
     if (w.map.isWater(sx, sy) || w.statics.resolveCircle({ x: sx, y: sy }, 0.7)) continue;
     if (w.statics.raycast(sx, sy, x, y, 0.5) || crossesPlayer(w, sx, sy, x, y)) continue;
@@ -116,8 +119,7 @@ function crossesPlayer(w: World, x0: number, y0: number, x1: number, y1: number)
 }
 
 function start(w: World, type: number, prey: Ped): boolean {
-  const at = lair(w, prey);
-  if (!at) return false;
+  const at = lair(w, prey);  if (!at) return false;
   const v = spawnVehicle(w, type, at.x, at.y, Math.atan2(prey.body.y - at.y, prey.body.x - at.x));
   v.persistent = true;
   v.scripted = true;
@@ -139,7 +141,7 @@ function tick(w: World, h: Hunt, dt: number): boolean {
   if (hurt && h.speed - speed > RULES.wallSafe * 0.75) {
     v.hp = h.hp;
     hurt = false;
-    if (h.phase === 'flee') h.heading += w.rng.chance(0.5) ? Math.PI / 2 : -Math.PI / 2;
+    if (h.phase === 'flee') h.heading += rngOf(w).chance(0.5) ? Math.PI / 2 : -Math.PI / 2;
   }
   // Hurt, or the prey gone (dead before it got there, driven off, made away with): it runs.
   if (h.phase !== 'flee' && (hurt || !prey || prey.vehicle || (h.phase === 'run' && (prey.dead || h.t > RUN_S)))) flee(w, v, h);
@@ -180,7 +182,7 @@ function maul(w: World, v: Vehicle, h: Hunt, prey: Ped, dt: number): void {
   if (!prey.dead) prey.down = Math.max(prey.down, 1);
   h.biteT -= dt;
   if (h.biteT <= 0) {
-    h.biteT = BITE_S * w.rng.range(0.7, 1.3);
+    h.biteT = BITE_S * rngOf(w).range(0.7, 1.3);
     if (!prey.dead) damagePed(w, prey, BITE_HP, 0, { melee: true });
     else w.emit(FX.Blood, Math.round(prey.body.x * 10) / 10, Math.round(prey.body.y * 10) / 10);
   }
@@ -206,7 +208,7 @@ function away(w: World, v: Vehicle, h: Hunt, dt: number): boolean {
     return false;
   }
   if (Math.hypot(v.body.vx, v.body.vy) < 2 && h.t > 0.8) h.stuckT += dt; else h.stuckT = 0;
-  if (h.stuckT > 0.6) { h.heading += w.rng.chance(0.5) ? Math.PI / 2 : -Math.PI / 2; h.stuckT = 0; }
+  if (h.stuckT > 0.6) { h.heading += rngOf(w).chance(0.5) ? Math.PI / 2 : -Math.PI / 2; h.stuckT = 0; }
   steer(w, v, h.heading, 1, true);
   return true;
 }
