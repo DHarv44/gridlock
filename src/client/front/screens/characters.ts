@@ -3,6 +3,7 @@
 // opens the creator; deleting is held.
 import { type CharacterSave, FELONIES, MAX_CHARACTERS } from '../../../shared/packs';
 import { levelOf } from '../../../shared/levels';
+import { hasRules, rulesLabel } from '../../../shared/hardcore';
 import { figureCanvas } from '../../lobby/figure';
 import { builderScreen } from '../builder/builder';
 import { card, el, type Front, list } from '../context';
@@ -21,6 +22,7 @@ function profile(c: CharacterSave): HTMLElement {
     `${money(c.cash)} on hand · ${money(c.bank)} in the bank`,
     `${c.garage.length} car${c.garage.length === 1 ? '' : 's'} · ${c.deaths} death${c.deaths === 1 ? '' : 's'}`,
     `Last played ${new Date(c.lastPlayed).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`,
+    ...(hasRules(c.rules) ? [`Rules: ${rulesLabel(c.rules)}`] : []),
   ], fig, el('h4', '', 'Record'), felonies.length ? list(felonies) : el('p', '', 'Clean'),
   ...(stats.length ? [el('h4', '', 'Stats'), list(stats)] : []));
 }
@@ -33,13 +35,13 @@ export function charactersScreen(f: Front): Screen {
       const felonies = (c: CharacterSave) => Object.values(c.felonies).reduce((a, n) => a + n, 0);
       const rows: Row[] = all.map((c) => ({
         label: c.name,
-        sub: `${c.id === sel?.id ? 'Playing as · ' : ''}${money(c.cash)} · ${felonies(c)} ${felonies(c) === 1 ? 'felony' : 'felonies'}`,
+        sub: `${c.id === sel?.id ? 'Playing as · ' : ''}${money(c.cash)} · ${felonies(c)} ${felonies(c) === 1 ? 'felony' : 'felonies'}${hasRules(c.rules) ? ` · ${rulesLabel(c.rules)}` : ''}`,
         act: () => { f.select(c.id); f.menu.back(); },
         detail: () => profile(c),
       }));
       if (all.length < MAX_CHARACTERS) rows.push({
         label: 'New character', sub: `${all.length} of ${MAX_CHARACTERS}`, act: () => f.newCharacter(),
-        detail: () => card('New character', ['Pick a name, a look and a voice. They start with a little cash and a clean record.']),
+        detail: () => card('New character', ['Pick a name, a look and a voice, and whether they play by One Life or Jail Time. They start with a little cash and a clean record.']),
       });
       if (sel) rows.push({
         group: sel.name, label: 'Edit look', sub: 'Body, face, clothes, accessories and voice',

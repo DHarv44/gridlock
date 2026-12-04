@@ -2,6 +2,7 @@
 // respect. Taken along when joining a game; the server sends progress back to save here. Each is
 // tagged with its universe (UNIVERSE.id); only this universe's characters are listed.
 import { type CharacterProgress, type CharacterSave, cleanLook, cleanName, cleanVoice, MAX_CHARACTERS, RULES, UNIVERSE } from '../../shared/packs';
+import { cleanRules, type HardRules, hasRules } from '../../shared/hardcore';
 
 // v3: the builder's looks (body, clothes, facial hair, accessories). Characters are kept when the
 // save changes: v2's come across once, with whatever of their look still fits (the user's call,
@@ -52,7 +53,7 @@ function store(list: CharacterSave[]): void {
 }
 
 /** Makes a new character, or returns why it can't. */
-export function createCharacter(rawName: string, look: unknown, voice?: string): CharacterSave | string {
+export function createCharacter(rawName: string, look: unknown, voice?: string, rules?: HardRules): CharacterSave | string {
   const name = cleanName(rawName);
   if (!name) return 'Names need 2–16 letters or digits.';
   const list = loadCharacters();
@@ -61,6 +62,7 @@ export function createCharacter(rawName: string, look: unknown, voice?: string):
   const now = Date.now();
   const id = [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, '0')).join('');
   const c: CharacterSave = { id, universe: UNIVERSE.id, name, look: cleanLook(look), voice: cleanVoice(voice), created: now, lastPlayed: now, cash: RULES.startCash, bank: 0, garage: [], felonies: {}, crimes: {}, deaths: 0, respect: {} };
+  if (hasRules(rules)) c.rules = cleanRules(rules);
   store([c, ...loadAll()]);
   return c;
 }

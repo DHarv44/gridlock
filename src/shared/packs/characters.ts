@@ -129,4 +129,7 @@ export interface CharacterSave extends CharacterProgress {
   played?: number;
   days?: number;
   lastDay?: string;
+  /** Hardcore rules picked when they were made, and what's come of them (shared/hardcore.ts). */
+  rules?: import('../hardcore').HardRules;
+  fate?: import('../hardcore').Fate;
 }

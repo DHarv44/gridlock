@@ -5,6 +5,7 @@
 import '@fontsource/bebas-neue/latin-400.css';
 import type { CharacterSave } from '../../shared/packs';
 import { levelProgress } from '../../shared/levels';
+import { hasRules, rulesLabel } from '../../shared/hardcore';
 import { NEWS } from '../changelog';
 import { figureCanvas } from '../lobby/figure';
 import { playTime } from '../lobby/characterStore';
@@ -26,6 +27,7 @@ export function drawWho(who: HTMLElement, c: CharacterSave | null): void {
   stats.append(
     stat('Cash', money(c.cash), 'cash'), stat('Bank', money(c.bank ?? 0)),
     stat('Cars', String(c.garage?.length ?? 0)), stat('Record', felonies ? String(felonies) : 'Clean', felonies ? 'hot' : ''),
+    ...(hasRules(c.rules) ? [stat('Rules', rulesLabel(c.rules), 'hot')] : []),
   );
   t.append(el('b', '', c.name), stats);
   // The title screen's credit: the first name; under it the record, then the last name flush right
@@ -43,6 +45,7 @@ export function drawWho(who: HTMLElement, c: CharacterSave | null): void {
     stat('Record', felonies ? `${felonies} ${felonies === 1 ? 'felony' : 'felonies'}` : 'Clean', felonies ? 'hot' : ''),
     stat('Deaths', String(c.deaths ?? 0)),
     stat('Played', playTime(c.played)), stat('Since', since),
+    ...(hasRules(c.rules) ? [stat('Rules', rulesLabel(c.rules), 'hot')] : []),
   );
   fitCredit(credit, first, last);
 }

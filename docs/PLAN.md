@@ -454,7 +454,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     hidden among the crops.
   Nouns (crops, machines, attachments, prices) in the pack; the verbs (hitching, field cells, growth,
   selling) in the engine, so Redrock could farm with horses and a plough.
-- **Game modes: One Life and Jail Time** (asked 2026-12-04). Hardcore rules picked when you create a
+- **Game modes: One Life and Jail Time** (asked 2026-12-04) (in progress: rules at creation, on the
+  card and as host settings in; shared/hardcore.ts). Hardcore rules picked when you create a
   character (shown on its card), on top of the normal game:
   - **One Life.** Die and that character is gone for good: its card stays as a memorial (name, days
     lived, cash, record, how they died) and you make a new character to carry on. Still to decide:
