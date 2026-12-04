@@ -22,8 +22,13 @@ export class SeatPrompt {
   seated(pid: number): { x: number; y: number; angle: number; room?: Interior } | null {
     const me = this.store.all.get(pid);
     if (!me || !(me.data[6] & PF.sit)) return null;
-    const room = this.city.interiors.find(({ room: q }) => me.x > q.x0 && me.x < q.x1 && me.y > q.y0 && me.y < q.y1);
+    const room = this.roomAt(me.x, me.y);
     return { x: me.x, y: me.y, angle: me.angle, ...(room ? { room } : {}) };
+  }
+
+  /** The walk-in room (ground floor) a point's in, if any. */
+  roomAt(x: number, y: number): Interior | undefined {
+    return this.city.interiors.find(({ room: q }) => x > q.x0 && x < q.x1 && y > q.y0 && y < q.y1);
   }
 
   /** Every HUD tick on foot: the prompt for sitting down or getting up, or null. */

@@ -94,6 +94,8 @@ export const BAYHAVEN: Universe = {
   // The island's map is the default (worldSpec.ts), plus the L: an elevated railway north-south
   // through town, two trains of three cars.
   world: {
+    // People drawn life size, true to the cars, doors and furniture round them.
+    pedScale: 1,
     householdParking: true,
     beaches: { count: 3, sand: '#dcc9a0', wet: '#a8916a' },
     railway: { style: 'elevated', axis: 'v', at: 0.3, stationEvery: 3, trains: 2, cars: 3, car: 'metro', speed: 16, dwell: 9, stationName: 'Station' },

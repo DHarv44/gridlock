@@ -27,6 +27,7 @@ export const DEFAULT_KEYS: Record<Action, string[]> = {
   turretLeft: ['BracketLeft'], turretRight: ['BracketRight'],
   fire: ['Mouse0', 'ControlLeft'], aim: ['Mouse2'], reload: ['KeyR'], prevWeapon: ['KeyZ'], nextWeapon: ['KeyX'],
   action: ['KeyF', 'KeyE'], chat: ['KeyT', 'Enter'], map: ['KeyM'], scores: ['Tab'], phone: ['KeyP'], inventory: ['KeyI'],
+  view: ['Backslash'],
 };
 
 /** The AAA layout for a controller (standard mapping: 0 A/Cross, 1 B/Circle, 2 X/Square,

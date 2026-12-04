@@ -1,6 +1,7 @@
 // Sat down (server systems/seating.ts), the camera comes down out of the top-down view into your eyes,
 // looking the way the seat faces, the way the bar games' screens put you at the oche; it stays there
-// until you stand, then pulls back up. Laid over the chase camera (render/camera.ts), which keeps
+// until you stand, then pulls back up. Sat there, you look round with the mouse (where it is on the
+// screen) or the right stick (held over, springing back). Laid over the chase camera (render/camera.ts), which keeps
 // running underneath: the view blends from wherever it has the camera to your eyes and back, so
 // leaving it lands exactly where top-down play picks up.
 import * as THREE from 'three';
@@ -15,14 +16,20 @@ const TILT = 0.12;
 const NEAR = 0.05;
 /** The ceiling: a dark plaster, run out over the tops of the walls. */
 const CEILING = '#2b2723', OVER = 0.4;
+/** How far your head turns, the mouse at the screen's edge or the stick all the way (rad): round
+ *  over either shoulder, up to the ceiling, down at your lap; and how quickly it follows (1/s). */
+const LOOK_YAW = 1.75, LOOK_UP = 0.6, LOOK_DOWN = 0.75, LOOK_RATE = 8;
 
 /** Where you sit; the room round you, to put its ceiling back on (top-down play has it off). */
-export interface SeatSpot { x: number; y: number; floor: number; angle: number; room?: { room: Rect; wallH: number } }
+export interface SeatSpot { x: number; y: number; floor: number; angle: number; room?: { room: Rect; wallH: number }; eye?: number; pitch?: number }
 interface Rect { x0: number; y0: number; x1: number; y1: number }
 
 export class SeatView {
   /** 0 top-down, 1 at your eyes. */
   k = 0;
+  /** The head turned from the seat's way (rad, + to the right) and tipped (rad, + down). */
+  private yaw = 0;
+  private pitch = 0;
   private spot: SeatSpot | null = null;
   private near: number;
   private from = new THREE.Vector3();
@@ -48,9 +55,16 @@ export class SeatView {
   /** Whether the view's yours (far enough down that your own head would be in the way). */
   get inside(): boolean { return this.k > 0.55; }
 
-  /** After the chase camera's placed this frame: `seat` while you sit, null standing. */
-  apply(dt: number, seat: SeatSpot | null): void {
+  /** After the chase camera's placed this frame: `seat` while you sit, null standing; `look` where
+   *  you're turning your head, -1..1 across and down (the mouse or the right stick: game/input.ts). */
+  apply(dt: number, seat: SeatSpot | null, look: { x: number; y: number }): void {
     if (seat) this.spot = seat;
+    // Your head turns after the mouse or the stick, quickly but not snapping; facing front again stood up.
+    const ease = Math.min(1, dt * LOOK_RATE), lx = seat ? look.x : 0, ly = seat ? look.y : 0;
+    this.yaw += (lx * LOOK_YAW - this.yaw) * ease;
+    this.pitch += (ly * (ly > 0 ? LOOK_DOWN : LOOK_UP) - this.pitch) * ease;
+    // Walking in first person the mouse is your head already (the way's the spot's angle): no easing.
+    if (seat?.pitch !== undefined) { this.yaw = 0; this.pitch = seat.pitch - TILT; }
     const was = this.k;
     this.k = Math.max(0, Math.min(1, this.k + (seat ? dt : -dt) / ZOOM_S));
     if (this.k <= 0 || !this.spot) {
@@ -64,9 +78,10 @@ export class SeatView {
       this.ceiling.scale.set(r.x1 - r.x0 + 2 * OVER, 1, r.y1 - r.y0 + 2 * OVER);
       this.ceiling.position.set((r.x0 + r.x1) / 2, floor + room.wallH, (r.y0 + r.y1) / 2);
     }
-    const fx = Math.cos(angle), fy = Math.sin(angle);
-    this.eye.set(x + fx * EYE_FWD, floor + EYE_H, y + fy * EYE_FWD);
-    this.look.set(this.eye.x + fx, this.eye.y - Math.tan(TILT), this.eye.z + fy);
+    // The eye stays over the seat, facing its way; the head turns from there.
+    const fx = Math.cos(angle), fy = Math.sin(angle), h = angle + this.yaw;
+    this.eye.set(x + fx * EYE_FWD, floor + (this.spot.eye ?? EYE_H), y + fy * EYE_FWD);
+    this.look.set(this.eye.x + Math.cos(h), this.eye.y - Math.tan(TILT + this.pitch), this.eye.z + Math.sin(h));
     this.m.lookAt(this.eye, this.look, this.up);
     this.toQ.setFromRotationMatrix(this.m);
     this.from.copy(this.cam.position);

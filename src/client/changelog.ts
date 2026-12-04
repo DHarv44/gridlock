@@ -4,6 +4,19 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 146, date: '2026-12-04', title: 'First-person controls, life-size people', items: [
+    'In first person (\\) the mouse is your head: move it to look round, W and S walk the way you\'re looking, A and D step sideways, the left button fires. Esc lets the mouse go; click to take it back.',
+    'On a controller in first person, the left stick walks and sidesteps, the right stick turns you.',
+    'People are drawn life size, true to the cars, doors and furniture round them, instead of half as big again.',
+  ] },
+  { id: 145, date: '2026-12-04', title: 'First-person view (try it)', items: [
+    'Press \\ to see the city out of your own eyes, walking or driving, facing the way you face. \\ again goes back to the view from above.',
+    'It\'s in Controls under General, to put on another key.',
+  ] },
+  { id: 144, date: '2026-12-04', title: 'Look around from your seat', items: [
+    'Sat down, look round with the mouse: move it toward the edge of the screen and your head turns that way, over either shoulder, up or down.',
+    'On a controller, the right stick turns your head while you hold it over, and lets go back to the front.',
+  ] },
   { id: 143, date: '2026-12-04', title: 'Shops laid out properly', items: [
     'Stores have the checkout beside the door, rows of shelving with aisles between them running back from the front, shelving down the far wall and drinks fridges across the back.',
     'The shelves step back tier by tier with the goods faced up on every tier and a price strip along each edge.',
