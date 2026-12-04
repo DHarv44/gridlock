@@ -12,6 +12,7 @@ import type { TableSpot } from '../../shared/world/tables';
 import { feltTexture, reelTexture, signTexture } from './feltPrint';
 import { jukeboxTexture } from './jukeboxFace';
 import { kenoTexture } from './kenoFace';
+import { shown } from './interiors';
 import { furnitureModel, type Model, type ModelPart } from './models';
 
 const DEFAULT: Record<GameKind, string> = {
@@ -43,13 +44,13 @@ export class GameTables {
 
   /** Shows or hides a room's tables (render/interiors.ts, as it opens and shuts the room). */
   show(interior: number, on: boolean): void {
-    for (const g of this.rooms.get(interior) ?? []) g.visible = on;
+    for (const g of this.rooms.get(interior) ?? []) shown(g, on);
   }
 
   /** Adds a table's model or a seat to the scene, with its room's when it's in one. */
   private put(g: THREE.Object3D, interior: number | undefined): void {
     if (interior !== undefined) {
-      g.visible = false;
+      shown(g, false);
       let list = this.rooms.get(interior);
       if (!list) this.rooms.set(interior, list = []);
       list.push(g);

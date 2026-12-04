@@ -79,6 +79,13 @@ const NEAR = 3.2, DOOR_EYE = 8, DOOR_EYE_PLAIN = 2.5;
 const SHELL = 0.28;
 
 /** Whether (x, y) is inside a room's walls (not in its doorway). */
+/** Shows or hides a room's group. Hidden, it's also left out of the frame's matrix update, which
+ *  otherwise walks every shut room in the city each frame. */
+export function shown(o: THREE.Object3D, on: boolean): void {
+  o.visible = on;
+  o.matrixWorldAutoUpdate = on;
+}
+
 /** What draws the game tables as models (render/gameTables.ts). */
 interface Furnished { drawn: ReadonlySet<object>; show(interior: number, on: boolean): void }
 
@@ -124,7 +131,7 @@ export class Interiors {
 
   private build(i: Interior, k: number): THREE.Group {
     const group = new THREE.Group();
-    group.visible = false;
+    shown(group, false);
     this.rooms.set(i.building, group);
     this.scene.add(group);
     if (i.vault) {
@@ -209,10 +216,10 @@ export class Interiors {
     this.showFloor(f > 0 && inside ? inside : null, f);
     this.within = !!inside && (f > 0 || inRoom(inside, x, y));
     if (want !== this.open) {
-      if (this.open >= 0) this.rooms.get(this.open)!.visible = false;
+      if (this.open >= 0) shown(this.rooms.get(this.open)!, false);
       this.tables?.show(this.openK, false);
       this.openK = inside ? this.city.interiors.indexOf(inside) : -1;
-      if (want >= 0) (this.rooms.get(want) ?? this.build(inside!, this.openK)).visible = true;
+      if (want >= 0) shown(this.rooms.get(want) ?? this.build(inside!, this.openK), true);
       this.tables?.show(this.openK, true);
       this.open = want;
     }

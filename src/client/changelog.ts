@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 169, date: '2026-12-04', title: 'Shut rooms cost nothing', items: [
+    'The rooms of every building you are not in, and their tables, are now skipped entirely each frame instead of just being hidden.',
+  ] },
   { id: 168, date: '2026-12-04', title: 'Faster frames', items: [
     'Seeing yourself through a roof or a bridge no longer redraws the whole city twice a frame, only you. Top-down frames take a good third less time.',
     'People more than about 20 m away now cast their shadow as one figure instead of limb by limb: about 300 fewer draw calls in a busy street, and the shadows look the same.',
