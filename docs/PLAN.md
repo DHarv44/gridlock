@@ -696,6 +696,25 @@ item reports before-and-after numbers measured the same way. The tester checks n
     similar deal. The pack lists the kinds of deal; the engine handles the offer and the contact.
   - **Multiplayer.** Your log and contacts are yours; other players can't be "talked to" this way.
   - **Retire** the click inspection panel for players (keep it as a dev tool).
+  - Slices (Worker A, `feature/talk-to-anyone`; each one tested on its own):
+    - S1. (built, in test) Meeting anyone: close to and facing anyone who isn't a player, the
+      action key gets their answer, a line picked by how they feel about you (frightened if you're
+      wanted or aiming). A small card beside them shows name, title, feeling and state (census:
+      on shift, off work, out of work, retired; non-residents: on duty, homeless). The lines are the
+      pack's (Universe.chatter), the picking is server systems/meet.ts, and the card is hud/meetCard.ts.
+      A door you're facing comes first.
+    - S2. Talking: a few topics on the card (their work, family, what happened lately, what's
+      around here, who lives here, any work going, rumors), answered from their census life through
+      pack line templates; picked with keys, the pad or a tap.
+    - S3. The log: everyone you've talked to is kept with your character (who, where, when, what
+      you learned, how they feel now) and read on a phone screen. Logged people are not contacts.
+    - S4. Deals that make contacts: the pack lists the kinds of deal and the engine makes the offer.
+      First, a job at a business you own (hired from the census), after which you can call and
+      text them. Selling drugs is wired as a deal kind for the grow feature (section R) to switch on.
+    - S5. Retire the click-to-inspect panel and the reticle for players (kept behind the dev
+      console); tapping or clicking a person talks to them.
+    - Not covered yet: NPCs have no "wanted" flag for the card to show, and Bayhaven's player has
+      no voiced hello (Redrock's does).
 - **A compass bar** (asked 2026-12-04; done: client hud/compass.ts, compassMarks.ts,
   game/compassSettings.ts; room setting `compassPlayers`). The user asked for a AAA-style tick-bar
   compass along the top of the screen in first and third person (not top-down), to show which

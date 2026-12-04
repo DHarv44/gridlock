@@ -54,6 +54,9 @@ export interface Ai {
    *  there, not walk (someone making a break for it). `straight`: the way there's already known to
    *  be clear (missions/floorPath.ts), so straight at it. */
   post: { x: number; y: number; angle: number; pose?: import('../../shared/packs/types').PostPose; doing?: string; exact?: boolean; run?: boolean; straight?: boolean } | null;
+  /** Someone at their post turned to talk with (systems/meet.ts): who, and until when (world time),
+   *  they face instead of the post's way (tasks.ts standAt). */
+  heed?: { id: number; until: number };
   /** Under a truce for a job (a sit-down: missions/sitDown.ts): a gang member who won't jump players
    *  on sight however little his gang thinks of them. He still fights back. */
   truce?: boolean;
@@ -97,6 +100,9 @@ export interface Ped {
   arrivedAt?: number;
   npcName?: string;
   npcGender?: 'male' | 'female';
+  /** Players (room profile keys) who've talked with someone who's nobody's resident (systems/meet.ts;
+   *  a resident keeps it on the census, Resident.met). */
+  metBy?: string[];
   resident?: import('./census').Resident;
   /** Players: the seat they've sat down on (systems/seating.ts). */
   sitAt?: import('../../shared/world/interiors').Spot;

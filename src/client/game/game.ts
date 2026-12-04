@@ -83,6 +83,8 @@ import { PerformancePanel } from '../hud/performancePanel';
 import { makeAimAssist } from './aimAssist';
 import { Steering } from './steering';
 import { Input } from './input';
+import { keyName } from './controls';
+import { padButtonName } from './gamepad';
 import { TouchControls, vehicleNear } from './touch';
 import { lawUnits, nearestSiren, nearestVendor, ownEngine, signalGlows, trafficEngines } from './ambient';
 import { Ambience } from '../audio/ambience';
@@ -103,6 +105,7 @@ import { setOwned } from './ownedState';
 import { setTackRoom } from './tackState';
 import { worksSteam } from '../render/worksSteam';
 import { FaceTalk } from './faceTalk';
+import { MeetCard } from '../hud/meetCard';
 import { SeatPrompt } from './seats';
 import { SeatView } from '../render/seatView';
 import { type ViewMode, viewSpot } from './viewMode';
@@ -177,6 +180,8 @@ export class Game {
   /** Story missions: markers, panels, scenes (client/story). */
   private story: StoryView;
   private faceTalk: FaceTalk;
+  /** Who you're talking to: their card beside them (hud/meetCard.ts). */
+  private meetCard: MeetCard;
   private seats: SeatPrompt;
   private seatView: SeatView;
   /** \ or L3 steps through the views: top-down, first person, chase (game/viewMode.ts). */
@@ -259,6 +264,8 @@ export class Game {
     this.view.roofUnder = (x, y) => statics.floorAt(x, y);
     this.view.onAir = () => { const id = this.radio.onAirStation; return id ? RADIO.find((r) => r.id === id)?.name ?? null : null; };
     this.input = new Input(canvas);
+    // The prompt's key: the controller's action button if that's what was used last, else its key.
+    this.hud.actionKey = () => (this.input.pad.active ? padButtonName(this.input.pad.buttonFor('action')) : keyName(this.input.bindings.keys('action')[0] ?? 'KeyE'));
     this.input.setFirstPerson(this.viewMode !== 'top');
     this.input.onInspect = (x, y) => {
       if (!this.running || !this.you) return;
@@ -284,6 +291,7 @@ export class Game {
     this.phone = new Phone(this.hud.root);
     this.talk = new Talk(this.hud.root, this.sound);
     this.faceTalk = new FaceTalk(this.store, this.talk);
+    this.meetCard = new MeetCard(this.hud.root, (id) => this.talk.locate(id));
     this.story = new StoryView(this.stage.scene, this.hud.root, this.talk, (m) => conn.send(m), (id) => {
       const e = this.store.all.get(id);
       return e ? { x: e.x, y: e.y } : null;
@@ -591,6 +599,11 @@ export class Game {
     switch (m.t) {
       case 'perf': this.performancePanel.server(m.room); break;
       case 'bag': this.bag = m; this.hud.setBag(m); this.inventory.set(m); break;
+      // Someone you walked up to: their card, and what they say back (after your hello).
+      case 'meet':
+        this.meetCard.show(m.ped, m.card);
+        if (m.says) void this.talk.say([[m.card[0], m.says, m.ped, this.talk.pedColor(m.ped)]]);
+        break;
       case 'inspect':
         if (this.selected && m.id === this.selected.id && (m.kind ?? 'entity') === this.selected.kind) {
           this.inspector.show(m.info);
@@ -887,6 +900,7 @@ export class Game {
     this.stage.render();
     // Call bubbles hang beside your head (upstairs: over your building, at your floor's height).
     this.talk.update(this.stage.camera, own && up ? { x: up.x, h: upH + own.alt + 2.9, y: up.y } : null);
+    this.meetCard.update(this.stage.camera, own);
     // Aim held: a crosshair out the way you're aiming. In first person or behind you on foot, it
     // marks where a shot goes, 30 m out.
     if (eyes && own && up && !own.vid) {
@@ -978,7 +992,8 @@ export class Game {
     const ring = this.jobs.touch(you, own);
     if (ring) this.conn.send({ t: 'job', booth: ring.id });
     // No door or counter here: someone to talk to, if they're the nearest thing (client/game/faceTalk.ts).
-    const chat = spot || you.mode !== Mode.Foot ? null : this.faceTalk.find(own, own.alt + 2.9);
+    const facing = this.viewMode === 'top' ? own.angle : this.input.fpYaw;
+    const chat = spot || you.mode !== Mode.Foot ? null : this.faceTalk.find(own, own.alt + 2.9, facing, this.doorLeaves.facing(own.x, own.y, facing));
     // A seat to take, or get up off (client/game/seats.ts), as the action case weighs them.
     const seat = you.mode !== Mode.Foot ? (this.seats.verb = null) : this.seats.find(own);
     // Build mode, or a thing of yours to pick up (game/build.ts).
