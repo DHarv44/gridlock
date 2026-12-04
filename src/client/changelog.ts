@@ -5,10 +5,14 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 259, date: '2026-12-04', title: 'Doing time', items: [
+  { id: 260, date: '2026-12-04', title: 'Doing time', items: [
     'A Jail Time character who gets busted now serves the sentence in a cell at the county jail, in the orange uniform. Whatever they had on them is held at the desk.',
     'You can still play them while they\'re inside. Leave and come back and they\'re in the same cell.',
     'When the time is up, the cell opens and they walk out of the jail gate in their own clothes, with their things back.',
+  ] },
+  { id: 259, date: '2026-12-04', title: 'Your gun, as you built it', items: [
+    'The parts you fit at a workbench now show on the gun in your hands, and on everyone else\'s: sights, suppressors, grips, magazines and finishes.',
+    'Your inventory and weapon bar pictures show each gun with its parts on.',
   ] },
   { id: 258, date: '2026-12-04', title: 'Trouble at the zoo', items: [
     'Unhappy animals in an owned zoo can get out. One that escapes turns up outside the gate and wanders off into town, and the zoo has lost it. The office warns you when a pen is restless, and guards make escapes rarer.',
