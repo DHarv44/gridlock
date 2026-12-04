@@ -2,7 +2,7 @@
 // split into map tiles so the renderer (and the shadow pass) can frustum-cull each tile.
 import * as THREE from 'three';
 import { markBuilding } from './buildingPicking';
-import { SMALL, smallDetail } from './detailReach';
+import { isSmall, smallDetail } from './detailReach';
 import { ownInstance } from './hideable';
 
 interface Inst { x: number; y: number; z: number; sx: number; sy: number; sz: number; rot: number; color: string; owner: number; lot?: number }
@@ -53,7 +53,7 @@ export class Batch {
     this.geo.boundingBox ?? this.geo.computeBoundingBox();
     const ext = this.geo.boundingBox!.getSize(new THREE.Vector3());
     // A tile's small pieces apart from its big ones: they stop drawing far off (detailReach.ts).
-    const small = (it: Inst) => Math.max(ext.x * it.sx, ext.y * it.sy, ext.z * it.sz) <= SMALL;
+    const small = (it: Inst) => isSmall(ext.x * it.sx, ext.y * it.sy, ext.z * it.sz);
     const groups = [...byTile(this.items, (it) => [it.x, it.z]).values()].flatMap((g) => {
       const few = g.filter(small);
       return few.length === g.length || !few.length ? [g] : [few, g.filter((it) => !small(it))];

@@ -8,8 +8,18 @@
 import * as THREE from 'three';
 import { atEyeLevel } from './eyeLevel';
 
-/** A piece this long on every side or less is small detail (m). */
-export const SMALL = 4;
+/** A piece this long on every side or less is small detail (m): a roller door's hood and guides
+ *  (4.6 m by 4.4) are, a house's roof is not. */
+export const SMALL = 4.6;
+/** So is a pole or a pipe up to POLE long and no more than THIN across (a downspout down the
+ *  tallest warehouse's wall, a sign post): a line a pixel wide far off. A fence or a roof is not. */
+const THIN = 0.5, POLE = 16;
+
+/** Small detail, by an instance's size along each axis (m)? */
+export function isSmall(x: number, y: number, z: number): boolean {
+  const [, b, c] = [x, y, z].sort((p, q) => p - q);
+  return c <= SMALL || (b <= THIN && c <= POLE);
+}
 /** How far off small detail still draws at eye level (m, across the ground to the tile's nearest
  *  edge). The street haze is thick by then (render/scene.ts), and a 1 m bollard is ~3 px tall.
  *  Tunable from the console for an A/B (`(await import('/render/detailReach.ts')).reach.small = 1e9`). */
