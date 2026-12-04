@@ -2,6 +2,7 @@
 // split into map tiles so the renderer (and the shadow pass) can frustum-cull each tile.
 import * as THREE from 'three';
 import { markBuilding } from './buildingPicking';
+import { SMALL, smallDetail } from './detailReach';
 import { ownInstance } from './hideable';
 
 interface Inst { x: number; y: number; z: number; sx: number; sy: number; sz: number; rot: number; color: string; owner: number; lot?: number }
@@ -49,7 +50,15 @@ export class Batch {
 
   build(scene: THREE.Object3D): THREE.InstancedMesh[] {
     const meshes: THREE.InstancedMesh[] = [];
-    for (const group of byTile(this.items, (it) => [it.x, it.z]).values()) {
+    this.geo.boundingBox ?? this.geo.computeBoundingBox();
+    const ext = this.geo.boundingBox!.getSize(new THREE.Vector3());
+    // A tile's small pieces apart from its big ones: they stop drawing far off (detailReach.ts).
+    const small = (it: Inst) => Math.max(ext.x * it.sx, ext.y * it.sy, ext.z * it.sz) <= SMALL;
+    const groups = [...byTile(this.items, (it) => [it.x, it.z]).values()].flatMap((g) => {
+      const few = g.filter(small);
+      return few.length === g.length || !few.length ? [g] : [few, g.filter((it) => !small(it))];
+    });
+    for (const group of groups) {
       const mesh = new THREE.InstancedMesh(this.geo, this.mat, group.length);
       group.forEach((it, i) => {
         q.setFromAxisAngle(up, it.rot);
@@ -63,6 +72,8 @@ export class Batch {
       mesh.computeBoundingSphere();
       mesh.matrixAutoUpdate = false;
       scene.add(mesh);
+      // (In world space only: a room's or a stall's group is placed and shown by its own owner.)
+      if (small(group[0]) && scene instanceof THREE.Scene) smallDetail(mesh);
       meshes.push(mesh);
     }
     this.items = [];

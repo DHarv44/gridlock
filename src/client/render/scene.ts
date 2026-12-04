@@ -5,6 +5,7 @@ import type { Sky } from '../../shared/world/weather';
 import { xray } from './xray';
 import { mirrors } from './mirrorView';
 import { atEyeLevel, watchEyeLevel } from './eyeLevel';
+import { cullDetail } from './detailReach';
 import { SkyDome } from './skyDome';
 import { SHADOW_ONLY } from './shadowLayer';
 
@@ -195,6 +196,7 @@ export class Stage {
   applyWeather(s: Sky, flash: number, dust: THREE.Color | null): void {
     const n = this.lighting.night, grey = Math.max(s.cloud, s.fog);
     watchEyeLevel(this.camera);
+    cullDetail(this.camera.position);
     this.sun.intensity *= 1 - 0.88 * s.cloud;
     this.hemi.intensity += (0.3 * s.cloud - 0.15 * s.rain) * (1 - n);
     this.scene.environmentIntensity *= 1 - 0.5 * s.cloud;
@@ -228,6 +230,7 @@ export class Stage {
     this.fitShadow(60);
     this.setTime(minutes, focusX, focusY);
     watchEyeLevel(camera); // down in the street: signs stand up, cutaways shut, the sky shows
+    cullDetail(camera.position); // its own street's small detail (the frame's applyWeather puts yours back)
     const fog = this.scene.fog as THREE.Fog;
     fog.near = EYE_HAZE[0]; fog.far = EYE_HAZE[1];
     this.renderer.setClearColor(fog.color);
