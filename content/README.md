@@ -71,8 +71,9 @@ the caller's turns from 0 (`benny_intro_0_1`); a male/female turn adds `_male` /
 Recordings no line uses (spare takes) are left alone. The player's clips are
 `you_<voice>_<key>`. Name recordings after their clip; `npm run voices` masters them into the game.
 Lines nobody has recorded can be filled in with Chatterbox: `npx tsx scripts/voice-calls.ts`
-(never while the Chatterbox page is open; it needs VOICE_JOB, the voice job runner script, and
-VOICE_PYTHON, the Python that runs it, set in the environment).
+(never while the Chatterbox page is open). It finds the voice job runner script and the Python
+that runs it through `tools.local.json` at the repo root: copy `tools.example.json` and fill in
+`voiceJob` and `voicePython` (`whisper` is the Python `npm run hear` uses).
 
 A new character needs its folder and one import line (plus its entry in `cast`) in
 `src/universes/bayhaven/index.ts`. This folder is Bayhaven's content (`contentDir: 'content'`); another

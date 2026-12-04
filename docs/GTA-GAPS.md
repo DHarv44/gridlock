@@ -1,6 +1,6 @@
 # What GTA has that we don't
 
-Asked 2026-12-02: "What are we missing that GTA has? Features, design, and gameplay." Measured
+Asked 2026-12-02: which features, design and gameplay GTA has that we're missing. Measured
 against the series (GTA 1 and 2, III, Vice City, San Andreas, IV, V and Online, and Chinatown Wars,
 the other top-down one), for a game that keeps GTA2's top-down play and runs multiplayer. Borrow
 the mechanic, never the names, places, characters or look (docs/ENGINE.md).

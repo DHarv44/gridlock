@@ -21,6 +21,7 @@
     "voices": "tsx scripts/voices.ts",
     "scripts": "tsx scripts/scripts-md.ts",
     "hear": "tsx scripts/hear.ts",
+    "blender": "tsx scripts/blender.ts",
     "census": "node --import tsx scripts/census.ts"
   },
   "dependencies": {
