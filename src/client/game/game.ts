@@ -860,7 +860,7 @@ export class Game {
     const sq = this.view.skids.squeal;
     this.sound.tyres(sq.k, sq.x, sq.y);
     this.fx.update(dt);
-    this.furniture.update(dt);
+    this.furniture.update(dt, this.stage.camera.position);
     burstHydrants(this.furniture, this.fx, this.sound, dt, vr, disp);
     worksSteam(this.map.city, this.fx, disp, dt);
     this.fixtures.update(dt);
