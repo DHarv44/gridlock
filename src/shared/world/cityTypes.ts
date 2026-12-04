@@ -155,9 +155,10 @@ export interface Obstacle {
   // fountain: a park's basin (world/parkLayout.ts); zoo: a zoo's railings and pen barriers (world/grounds.ts),
   // both drawn from Blender models by their own renderers (render/parkView.ts, zooView.ts); harbour: a
   // harbour's light (world/harbour.ts, render/harbourView.ts); portico: a civic building's columns
-  // (world/portico.ts, render/civicView.ts); ranch, works: a ranch's or a rendering works' fences and
-  // buildings (world/ranch.ts, knacker.ts), drawn by the grounds' view (render/zooView.ts) like a zoo's
-  kind: 'container' | 'fence' | 'wall' | 'crane' | 'pump' | 'pole' | 'rock' | 'fountain' | 'zoo' | 'ranch' | 'works' | 'harbour' | 'portico';
+  // (world/portico.ts, render/civicView.ts); tank: an airport fuel farm's (round in its rect:
+  // world/airportLots.ts, render/airportView.ts); ranch, works: a ranch's or a rendering works' fences
+  // and buildings (world/ranch.ts, knacker.ts), drawn by the grounds' view (render/zooView.ts) like a zoo's
+  kind: 'container' | 'fence' | 'wall' | 'crane' | 'pump' | 'pole' | 'rock' | 'fountain' | 'zoo' | 'ranch' | 'works' | 'harbour' | 'portico' | 'tank';
   /** Turned to any angle: the exact box; `rect` bounds it. */
   obb?: Obb2;
 }

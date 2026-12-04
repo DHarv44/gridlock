@@ -19,6 +19,16 @@ export const AIRPORT_ZONE: ZoneSpec = {
     cargo: { count: 2, w: 44, d: 34, h: 11 },
     landside: { forecourt: 16, parking: 50 },
     fence: { color: '#8a8f86', h: 3 },
+    fuel: { tanks: 3, d: 13, h: 11, color: '#d8d8d0' },
+    // One in every two and a half hours or so (a couple of minutes' play), turned round in three or
+    // four; down at 7° and up at 11°, so from the street they're coming down over the rooftops and
+    // gone climbing.
+    traffic: {
+      fleet: [{ id: 'airliner_gannet', weight: 5 }, { id: 'airliner_coastal', weight: 3 }, { id: 'airliner_evergreen', weight: 2 }],
+      every: 150, hours: [5.5, 23.5], turnaround: [150, 240], glide: 7, climb: 11,
+      tug: 'pushback_tug', baggage: 'baggage_tractor', bowser: 'fuel_bowser',
+      visitors: [3, 6],
+    },
   },
   wall: ['#9aa6ae', '#a8aeb2', '#7e868c'], roof: ['#5a6066', '#4f555b'],
   trees: 0, parkingChance: 0, plazaChance: 0, pedDensity: 3,

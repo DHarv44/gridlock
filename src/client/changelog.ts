@@ -5,6 +5,20 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 312, date: '2026-12-04', title: 'Airliners at Bayhaven International', items: [
+    'Airliners fly in and out of the airport on a timetable, in Gannet Air, Coastal Airways and Evergreen colours. They come in steeply over the rooftops or over the water, depending on the day, and climb away out of sight.',
+    'Each one lands, rolls out, taxis to a free stand and parks nose in. A jet bridge swings out to its door, a baggage tractor drives to the hold, and a fuel bowser comes out from the new fuel farm past the hangars.',
+    'When it\'s time to go, a tug pushes it back onto the taxiway. It taxis to the end of the runway, holds short if something is landing, and takes off.',
+    'Passengers off each arrival come out of the terminal\'s front doors into town.',
+    'The tugs, baggage tractors and bowsers can be taken like any other vehicle.',
+  ] },
+  { id: 311, date: '2026-12-04', title: 'People at the courthouse and city hall', items: [
+    'The courthouse is staffed by people from town. A judge in black robes sits on the bench by day, a bailiff keeps order, court security works the arch around the clock, and the clerk of court is at the window. Parole officers and court reporters fill the offices.',
+    'City hall has clerks at the counter, the mayor in the back office and a guard on the door.',
+    'The post office has postal clerks on the counter and sorters out back in light blue. Reporters and their editor work at the Courier. A bail bondsman is behind the counter at any hour.',
+    'Look at any of them to see their name and job.',
+    'Townsfolk come to the squares from across town to sit for an hour or two.',
+  ] },
   { id: 310, date: '2026-12-04', title: 'Sellow listing photos', items: [
     'Every listing on Sellow now has a photo of the real building, taken from across the street the way an estate agent would: a flattering angle, the sun on its front, nobody in the way.',
     'The priciest places get a dusk shot with the windows lit.',

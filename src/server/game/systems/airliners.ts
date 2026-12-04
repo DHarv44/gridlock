@@ -1,0 +1,248 @@
+// Airliners at the airports (AirportSpec.traffic; routes: systems/airlinerRoutes.ts). On the
+// timetable one appears far out over the map's edge on the day's landing line, comes down the steep
+// glide path, rolls out, taxis to a free stand and parks nose in; the ground crew work it
+// (systems/groundCrew.ts) and its passengers come out into town. When its time's up the tug pushes it
+// back and it taxis out, waits at the holding point for a clear runway, takes off and climbs away
+// over the far edge. Like a train's cars they're vehicles set where they are each tick (movement
+// 'jet': no physics step, nobody gets in, nothing stops them).
+import { VEHICLES, ZONES, vehicleIndex } from '../../../shared/packs';
+import type { AirTraffic } from '../../../shared/packs/types';
+import type { Airport } from '../../../shared/world/airportLots';
+import { LAND0, LAND1 } from '../../../shared/world/cityTypes';
+import { LEVEL_BAND } from '../../../shared/world/levels';
+import { removeVehicle, spawnVehicle } from '../factory';
+import type { World } from '../world';
+import {
+  airportFrame, approachPath, departurePath, type Frame, glideAlt, type Landing, landing, parkCentre, Path, type Pt,
+  pushbackPath, taxiInPath, taxiOutPath, TOUCHDOWN,
+} from './airlinerRoutes';
+import { GroundCrew } from './groundCrew';
+
+/** How far past the land's edge (m) they appear and go: further than an airliner's sent to anyone
+ *  (snapshot.ts JET_SIGHT), out in the haze over the sea. */
+const PAST_EDGE = 1000;
+/** Approach and touchdown speed, taxi speed, pushback speed (m/s); braking on the runway and on the
+ *  ground, take-off acceleration (m/s²); the speed they lift off at and climb out at (m/s). */
+const V_APP = 62, V_TD = 54, V_TAXI = 8, V_PUSH = 1.6, BRAKE = 1.4, ACC_TAXI = 0.8, ACC_ROLL = 3.4, V_ROTATE = 54, V_CLIMB = 75;
+/** Taxiing, stop for one this close ahead (m); a pushback waits for the taxiway clear this far (m). */
+const AHEAD = 75, PUSH_CLEAR = 110;
+/** Unhooking the tug after the pushback (s); the most the tug and crew are waited for (s). */
+const UNHOOK = 6, CREW_WAIT = 90;
+
+type Phase = 'approach' | 'taxiIn' | 'parked' | 'hook' | 'pushback' | 'unhook' | 'taxiOut' | 'takeoff';
+interface Flight {
+  vid: number; len: number; ld: Landing; stand: number;
+  phase: Phase; path: Path; s: number; v: number; alt: number;
+  /** parked: when it pushes back (s, world time); unhook: when it's free to taxi. */
+  until: number;
+  /** taxiOut: how far along it holds short of the runway; takeoff: where it lifted off. */
+  mark: number;
+  finished?: boolean;
+}
+interface Field { ap: Airport; fr: Frame; spec: AirTraffic; fleet: { type: number; weight: number }[]; flights: Flight[]; next: number; crew: GroundCrew }
+
+const fields = new WeakMap<World, Field[]>();
+
+function setup(w: World): Field[] {
+  let fs = fields.get(w);
+  if (fs) return fs;
+  fs = [];
+  for (const ap of w.city.airports ?? []) {
+    const spec = ZONES[ap.zone]?.airport?.traffic;
+    const fleet = (spec?.fleet ?? []).map((f) => ({ type: vehicleIndex(f.id), weight: f.weight })).filter((f) => f.type >= 0);
+    if (!spec || !fleet.length || !ap.stands.length) continue;
+    const fr = airportFrame(ap);
+    const field: Field = { ap, fr, spec, fleet, flights: [], next: w.gameMinutes + spec.every * w.rng.next(), crew: new GroundCrew(w, ap, fr, spec) };
+    // A couple already on stand when the town wakes up.
+    for (let k = 0; k < Math.min(2, ap.stands.length); k++) {
+      const free = freeStands(field);
+      parkNew(w, field, free[Math.floor(w.rng.next() * free.length)]);
+    }
+    fs.push(field);
+  }
+  fields.set(w, fs);
+  return fs;
+}
+
+/** Which end they land over today (it changes from day to day, as the wind would). */
+const dayEnd = (w: World): number => (Math.imul(Math.floor(w.gameMinutes / 1440) + 1, 2654435761) >>> 16) & 1;
+
+function pick(w: World, f: Field): number {
+  const total = f.fleet.reduce((s, x) => s + x.weight, 0);
+  let r = w.rng.next() * total;
+  for (const x of f.fleet) if ((r -= x.weight) < 0) return x.type;
+  return f.fleet[0].type;
+}
+
+const freeStands = (f: Field) => f.ap.stands.map((_, k) => k).filter((k) => !f.flights.some((x) => x.stand === k && x.phase !== 'taxiOut' && x.phase !== 'takeoff'));
+
+function spawn(w: World, f: Field, type: number, at: Pt, heading: number): number {
+  const v = spawnVehicle(w, type, at.x, at.y, heading);
+  v.persistent = true;
+  return v.id;
+}
+
+/** One parked on stand `k` already (at start). */
+function parkNew(w: World, f: Field, k: number): void {
+  if (!freeStands(f).includes(k)) return;
+  const type = pick(w, f), len = VEHICLES[type].length, st = f.ap.stands[k], c = parkCentre(st, len);
+  const ld = landing(f.ap, dayEnd(w));
+  const fl: Flight = { vid: spawn(w, f, type, c, st.angle), len, ld, stand: k, phase: 'parked', path: new Path([c, c]), s: 0, v: 0, alt: 0, until: 0, mark: 0 };
+  f.flights.push(fl);
+  park(w, f, fl);
+}
+
+function park(w: World, f: Field, fl: Flight): void {
+  const t = f.spec.turnaround, st = f.ap.stands[fl.stand];
+  fl.phase = 'parked'; fl.v = 0;
+  fl.until = w.time + t[0] + w.rng.next() * (t[1] - t[0]);
+  f.crew.park(fl.stand, parkCentre(st, fl.len), st.angle, fl.len);
+}
+
+/** How far (m) out along `dir` from `p` to PAST_EDGE beyond the land, staying on the street map's
+ *  strip (x under LEVEL_BAND). */
+function reach(p: Pt, dir: Pt): number {
+  const leave = (q: number, d: number) => (d > 1e-6 ? (LAND1 - q) / d : d < -1e-6 ? (LAND0 - q) / d : Infinity);
+  const want = Math.min(leave(p.x, dir.x), leave(p.y, dir.y)) + PAST_EDGE;
+  return dir.x > 0 ? Math.min(want, (LEVEL_BAND - 60 - p.x) / dir.x) : want;
+}
+
+/** On the runway or about to be: something landing, rolling out, lined up or taking off (or, with
+ *  `margin`, within that many m of the holding point: an arrival's not started in on top of it). */
+const runwayBusy = (f: Field, me?: Flight, margin = 0) =>
+  f.flights.some((x) => x !== me && (x.phase === 'approach' || x.phase === 'takeoff' || (x.phase === 'taxiOut' && x.s > x.mark - margin)));
+
+export function updateAirliners(w: World, dt: number): void {
+  for (const f of setup(w)) {
+    // The timetable: the next one in, once there's a stand for it and the runway's clear.
+    const hour = (w.gameMinutes % 1440) / 60, [h0, h1] = f.spec.hours;
+    if (w.gameMinutes >= f.next) {
+      if (hour < h0 || hour > h1) f.next = w.gameMinutes + 30;
+      else if (!runwayBusy(f, undefined, 40) && freeStands(f).length) {
+        arrive(w, f);
+        f.next = w.gameMinutes + f.spec.every * (0.75 + w.rng.next() * 0.5);
+      }
+    }
+    for (const fl of f.flights) step(w, f, fl, dt);
+    f.flights = f.flights.filter((fl) => !fl.finished);
+    f.crew.update(dt);
+  }
+}
+
+function arrive(w: World, f: Field): void {
+  const ld = landing(f.ap, dayEnd(w)), free = freeStands(f);
+  const type = pick(w, f);
+  const out = reach({ x: ld.T.x + ld.F.x * TOUCHDOWN, y: ld.T.y + ld.F.y * TOUCHDOWN }, { x: -ld.F.x, y: -ld.F.y });
+  const path = approachPath(f.fr, ld, out);
+  const p = path.point(0);
+  f.flights.push({
+    vid: spawn(w, f, type, p, p.heading), len: VEHICLES[type].length, ld, stand: free[Math.floor(w.rng.next() * free.length)],
+    phase: 'approach', path, s: 0, v: V_APP, alt: glideAlt(out, f.spec.glide), until: 0, mark: out,
+  });
+}
+
+function step(w: World, f: Field, fl: Flight, dt: number): void {
+  const v = w.vehicles.get(fl.vid);
+  if (!v) { fl.finished = true; return; }
+  const left = fl.path.length - fl.s;
+  switch (fl.phase) {
+    case 'approach': {
+      // Down the glide path at approach speed, flare and touch down, brake to taxi speed by the turn off.
+      const td = fl.mark;
+      if (fl.s < td) fl.v = fl.s > td - 300 ? V_TD + (V_APP - V_TD) * ((td - fl.s) / 300) : V_APP;
+      else fl.v = Math.max(V_TAXI, fl.v - ((V_TD * V_TD - V_TAXI ** 2) / (2 * Math.max(50, fl.path.length - td))) * dt);
+      fl.alt = fl.s < td ? glideAlt(td - fl.s, f.spec.glide) : 0;
+      if (left <= 0.01) next(fl, 'taxiIn', taxiInPath(f.fr, fl.ld, parkCentre(f.ap.stands[fl.stand], fl.len)));
+      break;
+    }
+    case 'taxiIn':
+    case 'taxiOut': {
+      const holding = fl.phase === 'taxiOut' && fl.s <= fl.mark && fl.mark - fl.s < 25 && runwayBusy(f, fl);
+      const stopAt = holding ? fl.mark - fl.s : left;
+      const want = blocked(f, fl, v.body.angle) || stopAt < 0.3 ? 0 : Math.min(V_TAXI, Math.sqrt(2 * BRAKE * Math.max(0, stopAt - 0.3)) + 0.4);
+      fl.v = want > fl.v ? Math.min(want, fl.v + ACC_TAXI * dt) : Math.max(want, fl.v - BRAKE * 2 * dt);
+      if (left <= 0.3 && !holding) {
+        fl.s = fl.path.length;
+        if (fl.phase === 'taxiIn') park(w, f, fl);
+        else { next(fl, 'takeoff', departurePath(f.fr, fl.ld, fl.path.point(fl.path.length), reach(fl.ld.far, fl.ld.F))); fl.mark = -1; }
+      }
+      break;
+    }
+    case 'parked':
+      if (w.time > fl.until - 25) f.crew.finish(fl.stand);
+      if (w.time > fl.until && (f.crew.ready(fl.stand) || w.time > fl.until + CREW_WAIT) && pushClear(f, fl)) fl.phase = 'hook';
+      break;
+    case 'hook':
+      if (f.crew.hook(fl.stand) || w.time > fl.until + CREW_WAIT * 2) next(fl, 'pushback', pushbackPath(f.fr, fl.ld, parkCentre(f.ap.stands[fl.stand], fl.len)));
+      break;
+    case 'pushback':
+      fl.v = Math.min(V_PUSH, 0.3 + left * 0.3);
+      if (left <= 0.05) { fl.phase = 'unhook'; fl.v = 0; fl.until = w.time + UNHOOK; f.crew.release(fl.stand); }
+      break;
+    case 'unhook':
+      if (w.time > fl.until) {
+        const p = fl.path.point(fl.path.length);
+        next(fl, 'taxiOut', taxiOutPath(f.fr, fl.ld, p));
+        fl.mark = holdShort(f.fr, fl.path);
+      }
+      break;
+    case 'takeoff': {
+      fl.v = Math.min(V_CLIMB, fl.v + (fl.v < V_ROTATE ? ACC_ROLL : 1.2) * dt);
+      if (fl.mark < 0 && fl.v >= V_ROTATE) fl.mark = fl.s;
+      // Rotate and climb: rounded into the climb over its first 60 m.
+      const k = Math.tan((f.spec.climb * Math.PI) / 180), d = fl.mark < 0 ? 0 : fl.s - fl.mark;
+      fl.alt = d < 60 ? (k * d * d) / 120 : k * (d - 30);
+      if (left <= 0.01) { removeVehicle(w, v); fl.finished = true; return; }
+      break;
+    }
+  }
+  fl.s = Math.min(fl.path.length, fl.s + fl.v * dt);
+  place(v, fl, f);
+}
+
+function next(fl: Flight, phase: Phase, path: Path): void {
+  fl.phase = phase; fl.path = path; fl.s = 0;
+}
+
+/** How far along a taxi-out route it holds short: where it comes within 34 m of the runway's line. */
+function holdShort(fr: Frame, path: Path): number {
+  const i = path.pts.findIndex((p) => Math.abs(fr.u(p) - fr.uRunway) < 34);
+  return i < 0 ? path.length : Math.max(0, path.at[i] - 4);
+}
+
+/** Another on the ground within AHEAD m in front of it. */
+function blocked(f: Field, fl: Flight, heading: number): boolean {
+  const me = fl.path.point(fl.s), hx = Math.cos(heading), hy = Math.sin(heading);
+  return f.flights.some((o) => {
+    if (o === fl || o.alt > 1 || o.phase === 'approach' || o.phase === 'takeoff') return false;
+    const p = o.path.point(o.s), dx = p.x - me.x, dy = p.y - me.y, d = Math.hypot(dx, dy);
+    return d < AHEAD && d > 0.1 && (dx * hx + dy * hy) / d > 0.75;
+  });
+}
+
+/** Nothing taxiing near where its pushback ends, and nothing else being pushed back. */
+function pushClear(f: Field, fl: Flight): boolean {
+  const end = pushbackPath(f.fr, fl.ld, parkCentre(f.ap.stands[fl.stand], fl.len)).point(Infinity);
+  return !f.flights.some((o) => {
+    if (o === fl) return false;
+    if (o.phase === 'hook' || o.phase === 'pushback' || o.phase === 'unhook') return true;
+    if (o.phase !== 'taxiIn' && o.phase !== 'taxiOut') return false;
+    const p = o.path.point(o.s);
+    return Math.hypot(p.x - end.x, p.y - end.y) < PUSH_CLEAR;
+  });
+}
+
+function place(v: import('../entities').Vehicle, fl: Flight, f: Field): void {
+  const q = fl.path.point(fl.s), b = v.body;
+  const back = fl.phase === 'pushback';
+  const heading = fl.phase === 'parked' || fl.phase === 'hook' ? f.ap.stands[fl.stand].angle : back ? q.heading + Math.PI : q.heading;
+  b.x = q.x; b.y = q.y; b.alt = fl.alt; b.angle = heading;
+  b.vx = Math.cos(q.heading) * fl.v; b.vy = Math.sin(q.heading) * fl.v; b.av = 0;
+  v.hp = v.spec.hp; v.burning = -1; v.wrecked = false; // nothing stops an airliner
+  if (back) f.crew.push(fl.stand, q, heading);
+}
+
+/** Every airliner's vehicle id and phase (for checks). */
+export function airlinerStates(w: World): { vid: number; phase: string; stand: number; alt: number }[] {
+  return (fields.get(w) ?? []).flatMap((f) => f.flights.map((fl) => ({ vid: fl.vid, phase: fl.phase, stand: fl.stand, alt: fl.alt })));
+}

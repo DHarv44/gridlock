@@ -14,6 +14,8 @@ export interface Outing { lot: number; at: number; stay: number }
 
 /** How far from home they'll go (m), and how many places of each kind they choose between. */
 const REACH = 700, CHOICE = 4;
+/** How far they'll come to sit on a town square (world/squares.ts). */
+const SQUARE_REACH = 1500;
 /** Hours an errand can start; an evening out; a day in the park or on the sand. */
 const ERRAND_HOURS = [9, 11, 13, 15, 17, 19];
 const EVENING_HOURS = [12, 18, 19, 20, 21];
@@ -79,6 +81,10 @@ export function setOutings(city: City, census: Census): void {
           .map((s) => ({ s, d: Math.hypot(s.x - c.x, s.y - c.y) })).filter((o) => o.d < REACH && o.s.lot !== home)
           .sort((a, b) => a.d - b.d).slice(0, n).map((o) => o.s);
         options = [...nearest(false, CHOICE), ...nearest(true, 2)];
+        // A town square draws from further off than a park: the nearest, if it isn't already there.
+        const square = all.leisure.filter((s) => s.outdoor && city.lots[s.lot].square !== undefined && s.lot !== home)
+          .map((s) => ({ s, d: Math.hypot(s.x - c.x, s.y - c.y) })).filter((o) => o.d < SQUARE_REACH).sort((a, b) => a.d - b.d)[0]?.s;
+        if (kind === 'leisure' && square && !options.includes(square)) options.push(square);
         near.set(key, options);
       }
       if (!options.length) return;
