@@ -5,10 +5,16 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 272, date: '2026-12-04', title: 'Vet\'s offices', items: [
+  { id: 273, date: '2026-12-04', title: 'Vet\'s offices', items: [
     'Three vet\'s offices have opened round town, each with a waiting room, a front desk and a consulting room.',
     'A vet and a vet nurse work the consulting room and a receptionist the front desk. They\'re all people from the town, on their shifts, and the zoo\'s vet is one of them too.',
     'You can buy one like any business. Its takings come in by the hour, and you pay its staff at the night pickup.',
+  ] },
+  { id: 272, date: '2026-12-04', title: 'Back alleys', items: [
+    'The deep city blocks now have a narrow alley running through the middle, lined with shops, flats and workshops that face onto it.',
+    'Alleys are real ways through: you can drive, run or chase down them, and police and ambulances follow you in. Traffic mostly sticks to the streets.',
+    'Each alley meets the street at a dropped kerb. About 2,300 buildings stand in Bayhaven, and around 6,600 people live there.',
+    'The city has changed shape, so saved games start fresh.',
   ] },
   { id: 271, date: '2026-12-04', title: 'The people at the jail', items: [
     'Everyone at the county jail is someone from town. The desk sergeant, the corrections officers and the warden have names and homes, work their shifts and go home after.',

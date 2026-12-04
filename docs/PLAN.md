@@ -666,6 +666,21 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     who don't like you robbing or hurting their workers, and feelings like any other resident.
   Nouns (corners, look, prices) in the pack; the verbs (pick-up, the off-screen stop, stings) in
   the engine.
+- (in progress) **Back alleys** (asked 2026-12-04). The user chose "go the back alley route" to
+  win back the density lost when every building moved onto a street (#246).
+  - **Layout.** Blocks deep enough for three rows of lots get an alley near the back-to-back line.
+    The lots on both sides face the alley, with doors and interiors. Shallow blocks stay as they
+    are. About 2,300–2,500 buildings. Every building fronts a street or an alley (citystats fails
+    otherwise).
+  - **A real way through.** A narrow one-lane, two-way paved lane. Cars, peds, police and
+    ambulances can all use it: road graph and junctions, AI driving, foot navigation, the minimap
+    and the map. It meets the street at a gap in the frontage row, with a mouth and a dropped kerb
+    through the raised pavement. AI uses alleys sparingly (deliveries, parking). Police chase you in.
+  - **Dressing.** Dumpsters, bins, back doors, fire escapes on taller buildings, loading bays, a dim
+    light, graffiti in rough districts. Existing props; same breakable and collision rules.
+  - **People.** Alley-facing buildings get census homes by floor area (RULES.flatArea), so the
+    population stays at or above ~6,600, and staffing still fills.
+  Slices: layout and citystats, then navigation, then dressing.
 - **Town square and courthouse** (asked 2026-12-04). The user asked for "a town square(s),
   courthouse, the whole to-do there".
   - **The square.** One or more per city: a green with paths, a statue or war memorial, a

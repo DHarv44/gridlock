@@ -1,5 +1,6 @@
 // Finding spawn spots: sidewalks for peds, lanes for traffic, roads for responders.
-import { LANE_W, type Block } from '../../../shared/world/cityTypes';
+import { alleySides } from '../../../shared/world/alleys';
+import { LANE_W, type Block, type Dir } from '../../../shared/world/cityTypes';
 import type { World } from '../world';
 import { inSight } from './sightLines';
 
@@ -15,10 +16,13 @@ function farFromPlayers(w: World, x: number, y: number, min: number): boolean {
 /** Spawns from this far out (m) are made out of sight. */
 const HIDE_PAST = 30;
 
-/** A point on the sidewalk ring of a block, plus the outward-facing angle at that point. */
+/** A point on the sidewalk ring of a block, plus the outward-facing angle at that point (never along
+ *  a back alley, which has no pavement: world/alleys.ts). */
 export function sidewalkPoint(w: World, b: Block): Spot {
   const r = b.rect, i = 1.5;
-  const side = Math.floor(w.rng.next() * 4);
+  const alleys = alleySides(w.city, b);
+  let side = Math.floor(w.rng.next() * 4);
+  for (let k = 0; k < 4 && alleys.has(side as Dir); k++) side = (side + 1) % 4;
   const t = w.rng.next();
   switch (side) {
     case 0: return { x: r.x0 + i + (r.x1 - r.x0 - 2 * i) * t, y: r.y0 + i, angle: -Math.PI / 2 };
@@ -46,7 +50,8 @@ export function laneSpawn(w: World, cx: number, cy: number, minD: number, maxD: 
     const a = w.rng.next() * Math.PI * 2, d = w.rng.range(minD, maxD);
     const px = cx + Math.cos(a) * d, py = cy + Math.sin(a) * d;
     const { seg, t, d: off } = w.map.nearestSegment(px, py);
-    if (off > 60) continue;
+    // Traffic seldom comes out of a back alley (world/alleys.ts).
+    if (off > 60 || (seg.alley && w.rng.chance(0.85))) continue;
     const len = seg.axis === 'h' ? seg.x1 - seg.x0 : seg.y1 - seg.y0;
     const tt = Math.max(14, Math.min(len - 14, t));
     let dir: 1 | -1 = w.rng.chance(0.5) ? 1 : -1;
