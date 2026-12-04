@@ -246,8 +246,9 @@ export class Input {
     if (this.inVehicle && pad.pressed('radio')) this.onUi('radio');
     if (pad.pressed('phone')) this.onUi('phone');
     if (pad.pressed('view')) this.onUi('view');
-    // First person (and the chase view): the right stick turns your head, every frame.
-    if (this.fp && this.enabled && !this.inVehicle) {
+    // First person (and the chase view): the right stick turns your head, every frame; in a
+    // vehicle's seat too (game/carEye.ts).
+    if (this.fp && this.enabled) {
       const [dx, dy] = this.padLook.step(dt, pad.rx, pad.ry, this.scoped);
       if (dx || dy) this.turnHead(dx, dy);
     }

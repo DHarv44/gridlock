@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 165, date: '2026-12-04', title: 'Smooth controller look', items: [
+    'In first person and the chase view, the right stick now turns your head smoothly every frame, instead of in little steps.',
+    'A light push aims finely and a full push turns fast; hold it hard over and the turn picks up speed to bring you round. Holding Aim slows it for precise shots.',
+    'The same smooth look works sitting in a car.',
+    'Looking out of your own eyes, shots go where the crosshair is: a controller only nudges onto someone right by the crosshair, and the mouse doesn\'t nudge at all.',
+  ] },
   { id: 164, date: '2026-12-04', title: 'A real dashboard', items: [
     'Saloons, taxis and police cars have a full cabin from the driver\'s seat: dash, steering wheel, seats, door cards and a rear-view mirror.',
     'The instrument cluster is live: a speedometer in km/h, a rev counter climbing through the gears, and your speed and gear in the middle.',
