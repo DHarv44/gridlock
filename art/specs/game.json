@@ -775,6 +775,28 @@
    "siren": false,
    "openTop": true,
    "armored": false
+  },
+  "trawler": {
+   "name": "Herring Quay Trawler",
+   "length": 14,
+   "width": 4.6,
+   "height": 5.2,
+   "movement": "boat",
+   "paint": null,
+   "siren": false,
+   "openTop": false,
+   "armored": false
+  },
+  "lobster_boat": {
+   "name": "Lobster Boat",
+   "length": 10,
+   "width": 3.4,
+   "height": 3.4,
+   "movement": "boat",
+   "paint": null,
+   "siren": false,
+   "openTop": false,
+   "armored": false
   }
  },
  "weapons": {
