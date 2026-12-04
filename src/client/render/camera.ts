@@ -1,9 +1,14 @@
 // Top-down chase camera: looks straight down, rises with speed, leads movement and aim. On a touch
 // screen (`centered`) a vehicle stays in the middle: no lead along travel, only the zoom with speed.
 import * as THREE from 'three';
+import { WORLD } from '../../shared/world/worldSpec';
 
 // GTA2 frames ~25 x 19 m on foot at 4:3; widescreen and longer gun ranges get a bit more room.
-const FOOT_HEIGHT = 44;
+// Driving starts at DRIVE_HEIGHT. On foot comes in as people are drawn nearer life size
+// (WorldSpec.pedScale), so a person looks as big on screen as at the old larger-than-life 1.55.
+const DRIVE_HEIGHT = 44;
+const footHeight = () => DRIVE_HEIGHT * Math.min(1, (WORLD.pedScale ?? 1.55) / 1.55);
+const FOOT_HEIGHT = DRIVE_HEIGHT;
 const MAX_HEIGHT = 115;
 /** Holding Aim brings the camera this much closer, at this pace (1/s), the same in and out. */
 const SCOPE_ZOOM = 0.6, SCOPE_RATE = 4;
@@ -58,7 +63,7 @@ export class ChaseCamera {
     const forced = dev.__camHeight;
     // GTA2: height grows with speed (about 2x at top speed), zooms out fast and creeps back in.
     const zoom = driving ? 1 + Math.min(1.2, Math.max(0, speed - 3) / 40) : 1;
-    const want = Math.min(MAX_HEIGHT, FOOT_HEIGHT * zoom + alt * 0.9);
+    const want = Math.min(MAX_HEIGHT, (driving ? DRIVE_HEIGHT : footHeight()) * zoom + alt * 0.9);
     this.base += (want - this.base) * Math.min(1, dt * (want > this.base ? 2.2 : 0.45));
     // Aiming closes in at its own steady pace, however the height is moving.
     const target = scoped ? Math.min(1, Math.max(SCOPE_ZOOM, scopeFloor)) : 1;

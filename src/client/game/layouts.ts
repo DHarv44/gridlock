@@ -34,8 +34,9 @@ export const DEFAULT_KEYS: Record<Action, string[]> = {
  *  3 Y/Triangle, 4 LB/L1, 5 RB/R1, 8 View/Share, 9 Menu/Options, 10 L3, 11 R3, 12-15 D-pad up,
  *  down, left, right). */
 export const DEFAULT_PAD: Record<PadAction, number> = {
-  jump: 2, sprint: 0, call: 10, reload: 1,
-  handbrake: 0, horn: 10, gallop: 2, hitch: 11, radio: 1, radioPrev: 13,
+  // L3 changes the view; R3 calls your car on foot, sounds the horn driving; the touchpad hitches.
+  jump: 2, sprint: 0, call: 11, reload: 1, view: 10,
+  handbrake: 0, horn: 11, gallop: 2, hitch: 17, radio: 1, radioPrev: 13,
   climb: 0, descend: 1,
   fire: 5, prevWeapon: 14, nextWeapon: 15,
   action: 3, phone: 12, map: 8, scores: 13, menu: 9, inventory: 4,
