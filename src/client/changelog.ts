@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 290, date: '2026-12-04', title: 'Upstairs jobs: hired hands from all over town', items: [
+    'The man on the door and the muscle on the landing are people from town earning on the side. Look at one and you\'ll see their day job too, such as "Warehouse hand & Gang muscle".',
+    'They come from different households now, so a job\'s crew is no longer one family.',
+  ] },
   { id: 289, date: '2026-12-04', title: 'Stands at the zoo', items: [
     'If you own the zoo, you can put up food stands, drinks kiosks, gift shops and toilets along the promenade. Pick a spot on the office\'s plan.',
     'The first of each kind brings more visitors, and they stay longer. A counter takes money from the people who stop at it, as many as its vendor can serve in an hour.',

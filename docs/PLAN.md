@@ -654,6 +654,23 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     own price. They take offers and accept or turn them down in the app.
   - **Closing.** Buying still closes in person at the property, or through the app's "make an
     offer" for a player's listing. Rent is collected automatically.
+  - **Decided by the user (2026-12-04).**
+    - Sellow is the phone's one property app, replacing the Homes and Business apps and taking over
+      all they did.
+    - Only homes can be rented; businesses are for sale only.
+    - Each listing's picture is the real building, made to look like an estate agent's photo:
+      - bright daytime or golden-hour light whatever the clock says;
+      - a three-quarter view from the street, slightly wide;
+      - no people or traffic in the shot;
+      - warm colour, a light vignette and a little sharpening;
+      - premium listings get a dusk shot with lit windows.
+      Pictures are made once per property and kept, so the phone never renders live.
+  - **Slices.**
+    1. The app and one listing feed over every kind of property.
+    2. Sellestimate and price history.
+    3. Pictures.
+    4. Player listings and offers.
+    5. Renting homes.
   Nouns (listing kinds, districts, price factors) in the pack; the verbs (valuation, listings,
   offers) in the engine.
 - **Homeless camps under the train tracks** (asked 2026-12-04). One or more homeless

@@ -35,6 +35,7 @@ function start(): NonNullable<typeof pl.mission> {
 }
 
 // 1. Posted on the right floors.
+const censusSize = w.services!.census.residents.length;
 let st = start();
 const ind = st.indoors!, roles = st.watch!.list.map((s) => s.role);
 console.log(`job in ${st.place} (floor ${ind.floor}), watch: ${roles.join(', ')}`);
@@ -58,6 +59,8 @@ const homeLot = w.services!.census.households[markR.household - 1].lot;
 console.log(`   the mark ${markR.job?.lot === lot || markR.side?.lot === lot ? 'works' : homeLot === lot ? 'lives' : 'lives near'} there`);
 const hands = st.watch!.list.filter((s) => s.role !== 'mark').map((s) => w.peds.get(s.id)!.resident!);
 check(hands.every((r) => [r.job, r.side].some((j) => j?.lot === lot && j.post?.startsWith('gig/'))), 'the lookout and the guards were hired for the job');
+check(new Set(hands.map((r) => r.household)).size === hands.length, 'each from a different household');
+check(hands.every((r) => r.id <= censusSize), 'all of them people who already lived in town');
 room.missions.drop(pl);
 check(hands.every((r) => ![r.job, r.side].some((j) => j?.post?.startsWith('gig/'))), 'the job over, they are let go');
 
