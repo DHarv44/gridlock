@@ -5,6 +5,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 221, date: '2026-12-04', title: 'Every floor of a building', items: [
+    'Office blocks, blocks of flats, towers, houses, shops, bars, diners, clubs, workshops and the hospital now have every storey their windows show, up to nine, and you can walk all of them.',
+    'Stairs go up through every floor to the roof door; buildings of five storeys or more have an elevator beside them too. A two-storey house\'s stairs stop at its bedrooms.',
+    'Each floor has a corridor with rooms off it, fitted out for the building: offices and meeting rooms, flats with a kitchen, table, sofa and bedroom, the stores and office over a shop or bar, hospital wards, a house\'s bedrooms.',
+    'A tower\'s floors step in where its shaft does, and the windows you look out of upstairs are the ones the building shows outside. Upstairs has a ceiling over you in first person.',
+    'Fixed houses whose back rooms couldn\'t be reached from the front room.',
+  ] },
   { id: 220, date: '2026-12-04', title: 'Put things down in your own place', items: [
     'You can now set things down in a property or home you own. Right-click it in your bag and choose Place: a ghost of it appears in front of you, green where it fits and red where it doesn\'t. Press E or click to put it down, R to turn it, Esc when you\'re done.',
     'The first things to place are a plastic plant pot and a clamp grow lamp, sold at the corner store for now. The lamp clips onto a pot and throws a warm light on it. It\'s the start of growing your own.',
