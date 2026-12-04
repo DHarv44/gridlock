@@ -13,7 +13,9 @@ export const SERVICES: ServiceSpec[] = [
   { id: 'doctor', name: "Doctor's Office", verb: 'hospital', zones: ['town'], count: 3, sign: '#e6dcc0', signText: 'DOCTOR',
     spawns: [{ vehicle: 'doctor_buggy', count: 1 }] },
   { id: 'sheriff', name: "Sheriff's Office", verb: 'police', zones: ['town'], count: 3, sign: '#c9a227', signText: 'SHERIFF',
-    spawns: [{ vehicle: 'law_horse', count: 2 }], interior: 'precinct' },
+    spawns: [{ vehicle: 'law_horse', count: 2 }], interior: 'precinct',
+    // No jailhouse: sentences are served in the sheriff's cells, in undyed prison cotton.
+    jail: { uniform: { top: 'Long sleeve', topColor: '#e6dcc0', bottom: 'Suit trousers', bottomColor: '#5a4a3a', shoes: 'Boots', hat: 'No hat', eyewear: 'None', chain: 'None', watch: 'None' } } },
   { id: 'fire_hall', name: 'Fire Hall', verb: 'fire', zones: ['town'], count: 1, sign: '#7a2a20', signText: 'FIRE HALL',
     spawns: [{ vehicle: 'water_wagon', count: 1 }] },
   { id: 'fort_garnet', name: 'Fort Garnet', verb: 'military', zones: ['fort'], count: 1, sign: '#28324a', signText: 'FORT GARNET',

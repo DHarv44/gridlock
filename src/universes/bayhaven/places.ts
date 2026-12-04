@@ -72,6 +72,11 @@ export const SERVICES: ServiceSpec[] = [
       ],
       build: { ground: 8000, pool: 25000, shelter: 15000, glass: 30000 },
     } },
+  // The county jail (jailPlan.ts): Jail Time sentences are served in its cells, in orange
+  // (shared/hardcore.ts). Placed last, so nothing else in town moves.
+  { id: 'jail', name: 'Bayhaven County Jail', verb: 'jail', zones: ['industrial', 'midtown', 'commercial', 'barrio', 'projects'], count: 1, sign: '#5a6170', signText: 'COUNTY JAIL',
+    late: true, interior: 'jail', jobs: 8,
+    jail: { uniform: { top: 'Long sleeve', topColor: '#d9661b', bottom: 'Track pants', bottomColor: '#d9661b', shoes: 'Trainers', shoesColor: '#f2f2ee', hat: 'No hat', eyewear: 'None', chain: 'None', watch: 'None' } } },
 ];
 
 /** Every strip club, whatever its tier, has the same pin on the map (one legend row). */
