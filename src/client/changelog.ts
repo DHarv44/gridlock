@@ -5,11 +5,15 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 278, date: '2026-12-04', title: 'Bayhaven International (in progress)', items: [
+  { id: 279, date: '2026-12-04', title: 'Bayhaven International (in progress)', items: [
     'The city has an airport on Gannet Point, in the south-west corner. Its runway runs down the west coast to the sea wall, with its numbers, threshold bars and centreline painted on.',
     'Alongside are the taxiway, the apron with five numbered stands, the terminal, the control tower, two hangars and two cargo sheds.',
     'On the landside are the terminal\'s forecourt, a big car park, a staff car park and the cargo trucks\' yard. A fence keeps you off the airside, apart from two vehicle gates.',
     'It shows on the map. No planes yet: the terminal\'s inside, the airliners and the people who work there come next.',
+  ] },
+  { id: 278, date: '2026-12-04', title: 'The zoo looks how you run it', items: [
+    'Whatever the zoo\'s owner does to a pen now shows in the world for everyone: a new floor, a pool dug, a shelter put up, a glass front.',
+    'Each pen\'s sign names what\'s in it now, and reads "Coming soon" while it\'s empty.',
   ] },
   { id: 277, date: '2026-12-04', title: 'Horse country: ranch hands and the glue works', items: [
     'The two ranches now have names of their own: Silver Spur and Cottonwood Creek. They\'re worked by ranch hands, a stable hand and a vet, all people from town who come in for their shifts and go home after. Nobody\'s about at night.',

@@ -290,6 +290,10 @@
   household means taken up; let go, out of work. On shift and arrived, they stand at their places
   (roster take); off shift, home. Wages stay in zooNight.ts (firms skip service lots).
   `npx tsx scripts/zoo-staff.ts`, `npx tsx scripts/zoo-till.ts`.
+- Owning the zoo, slice 2b (2026-12-04): the pens drawn from the book. client render/zooPens.ts
+  (rebuilt per zoo when its pens' looks change; zooState onZooView) draws each pen's front (rail or
+  glass), sign, shelter, dressing and floor (render/zooPenFloor.ts, a sheet over the ground paint);
+  render/zooView.ts keeps the fixed pieces. Collision stays the layout's.
 - Vet's offices (2026-12-04, PLAN.md O): PROPERTIES `vet_office` (last, count 3), interior plan
   `vet` (universes/bayhaven/interiorPlans.ts): the consulting room's two spots have a PlanJob
   profession, so the roster hires them as the trade (serviceRoster.ts planPost). Professions
