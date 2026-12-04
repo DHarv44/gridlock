@@ -492,6 +492,11 @@ item reports before-and-after numbers measured the same way. The tester checks n
   - Repo: server/game/room.ts has CRLF line endings; normalize them. If the user deletes
     radio.local.json, drop its .gitignore line.
   - Performance pass: watch the roughly 1,800 instanced park benches.
+  - Split pass (QA/QC, staging pass 1): client game.ts (about 1,130 lines), server room.ts (about
+    930) and hud/phone.ts (about 460) are far over the ~300-line ceiling. Split them by
+    responsibility, at a quiet time when no feature branch is touching them.
+  - Nouns and verbs (QA/QC): the phone's protocol message type is the pack's app name, 'sellow'
+    (hud/phone.ts, server/room.ts, protocol.ts). Rename it to a generic engine name such as 'listings'.
 
 - **NEXT FREE SESSION: walk up and talk to anyone** (asked 2026-12-04; replaces click-to-inspect,
   which only works top-down with a mouse). The user's design: walk up to a person and press the
