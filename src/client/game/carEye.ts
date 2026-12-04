@@ -76,6 +76,36 @@ export function restPitch(spec: VehicleSpec): number {
   return spec.movement === 'bike' ? 0.38 : 0;
 }
 
+/** How far your head sways (m a m/s² of the car's pull) and how far it can (m): thrown out of a
+ *  turn, forward under braking and back as it pulls away; and the nod (rad a m/s²). */
+const SWAY = 0.008, SWAY_MAX = 0.07, NOD = 0.004, NOD_MAX = 0.03, SWAY_RATE = 6;
+
+/** Your head moving with the car under you (not on a bike: the rider leans with it). */
+export class HeadSway {
+  side = 0;
+  fwd = 0;
+  pitch = 0;
+  private last: { at: number; angle: number; speed: number } | null = null;
+
+  /** Each frame in the seat: the car's heading (rad) and velocity (m/s). */
+  step(spec: VehicleSpec, angle: number, vx: number, vy: number): { side: number; fwd: number; pitch: number } {
+    const at = performance.now() / 1000, speed = vx * Math.cos(angle) + vy * Math.sin(angle), l = this.last;
+    this.last = { at, angle, speed };
+    const dt = l ? at - l.at : 0;
+    if (!l || dt <= 0 || dt > 0.2 || spec.movement === 'bike') return this;
+    // A turn to the right (heading rising) throws you left; braking throws you forward.
+    const lat = speed * Math.atan2(Math.sin(angle - l.angle), Math.cos(angle - l.angle)) / dt, lon = (speed - l.speed) / dt;
+    const k = Math.min(1, dt * SWAY_RATE), clamp = (v: number, m: number) => Math.max(-m, Math.min(m, v));
+    this.side += (clamp(-lat * SWAY, SWAY_MAX) - this.side) * k;
+    this.fwd += (clamp(-lon * SWAY, SWAY_MAX * 0.7) - this.fwd) * k;
+    this.pitch += (clamp(-lon * NOD, NOD_MAX) - this.pitch) * k;
+    return this;
+  }
+
+  /** Out of the seat: settled again next time in. */
+  off(): void { this.last = null; this.side = this.fwd = this.pitch = 0; }
+}
+
 /** How far the head turns in a vehicle (rad): round over either shoulder, up, down at the dash. */
 const TURN = 1.9, UP = 0.6, DOWN = 0.8;
 
