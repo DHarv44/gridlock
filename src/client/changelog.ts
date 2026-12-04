@@ -5,11 +5,17 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 280, date: '2026-12-04', title: 'Upstairs jobs: real people', items: [
+  { id: 281, date: '2026-12-04', title: 'Upstairs jobs: real people', items: [
     'The people in House Call, The Stash and Sit-Down are townsfolk now. The man you\'re sent after works or lives in the building, the stash\'s minder lives there, and the neighbours at their doors are the floor\'s tenants.',
     'The man on the door and the muscle on the landing are hired for the day from people out of work nearby, as a doorman, a security guard or gang muscle. Look at one to see their name and what they are.',
     'Kill one and they\'re gone from the town for good, and their family mourns them. Whoever\'s left standing goes home when the job\'s over.',
     'The Stash is always kept in someone\'s flat.',
+  ] },
+  { id: 280, date: '2026-12-04', title: 'Bayhaven International (in progress)', items: [
+    'The city has an airport on Gannet Point, in the south-west corner. Its runway runs down the west coast to the sea wall, with its numbers, threshold bars and centreline painted on.',
+    'Alongside are the taxiway, the apron with five numbered stands, the terminal, the control tower, two hangars and two cargo sheds.',
+    'On the landside are the terminal\'s forecourt, a big car park, a staff car park and the cargo trucks\' yard. A fence keeps you off the airside, apart from two vehicle gates.',
+    'It shows on the map. No planes yet: the terminal\'s inside, the airliners and the people who work there come next.',
   ] },
   { id: 279, date: '2026-12-04', title: 'Dressing the alleys', items: [
     'Back alleys have dumpsters and trash cans against the walls, kept clear of the doors.',
