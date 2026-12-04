@@ -49,7 +49,7 @@ function penHeading(w: World, v: Vehicle, p: Pen): number {
 }
 
 /** Whether this animal is grazing (left to itself): it moves under its own power. */
-export const grazing = (v: Vehicle): boolean => !!v.spec.grazes && !v.wrecked && !v.seats[0] && !v.calledBy && !v.scripted;
+export const grazing = (v: Vehicle): boolean => !!v.spec.grazes && !v.wrecked && !v.seats[0] && !v.calledBy && !v.ledBy && !v.scripted;
 
 export function graze(w: World, v: Vehicle, dt: number): void {
   let g = state.get(v);
@@ -82,9 +82,9 @@ export function turnLoose(v: Vehicle, hx: number, hy: number): void {
 /** A zoo animal never leaves its pen: bolting, shoved or pushed, it's put back inside the fence. */
 export function keepPenned(w: World, v: Vehicle): void {
   if (!v.spec.grazes) return;
-  // Ridden (a ranch's horse taken out of its paddock): it forgets its pen, and its home ground is
-  // wherever it's next left standing.
-  if (v.seats[0] || v.calledBy) { state.delete(v); return; }
+  // Ridden or led (a ranch's horse taken out of its paddock): it forgets its pen, and its home
+  // ground is wherever it's next left standing.
+  if (v.seats[0] || v.calledBy || v.ledBy) { state.delete(v); return; }
   let g = state.get(v);
   if (!g) state.set(v, (g = { hx: v.body.x, hy: v.body.y, t: 0, walk: false, heading: v.body.angle, pen: found(w, v) }));
   const r = g.pen?.rect;

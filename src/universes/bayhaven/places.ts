@@ -81,6 +81,16 @@ export const SERVICES: ServiceSpec[] = [
         { id: 'guard', name: 'Guard', does: 'guard', profession: 'zoo_guard', wage: 220, per: 1, start: 1, most: 4 },
         { id: 'seller', name: 'Ticket seller', does: 'sell', profession: 'ticket_seller', wage: 150, per: 1, start: 1, most: 1 },
       ],
+      // Along the promenade (art/zoo_stands.py): the counters' vendors are census residents.
+      stands: [
+        { id: 'food', name: 'Food stand', model: 'food_stand', size: [3.4, 2.3, 3.1], price: 18000, draw: 15, stay: 0.5,
+          sell: { spend: 9, share: 0.55, serves: 40, profession: 'stand_vendor', wage: 130 } },
+        { id: 'drinks', name: 'Drinks kiosk', model: 'drinks_stand', size: [2.6, 2.3, 3.1], price: 9000, draw: 8, stay: 0.25,
+          sell: { spend: 4, share: 0.6, serves: 60, profession: 'stand_vendor', wage: 120 } },
+        { id: 'gifts', name: 'Gift shop', model: 'gift_stand', size: [3.6, 2.3, 3.1], price: 30000, draw: 10, stay: 0.25,
+          sell: { spend: 14, share: 0.2, serves: 25, profession: 'stand_vendor', wage: 140 } },
+        { id: 'toilets', name: 'Toilets', model: 'toilet_block', size: [3.6, 2.3, 2.9], price: 22000, draw: 20, stay: 0.75 },
+      ],
       office: { fightBack: 0.15 },
     } },
   // The county jail (jailPlan.ts): Jail Time sentences are served in its cells, in orange
@@ -145,4 +155,9 @@ export const PROPERTIES: PropertySpec[] = [
   { id: 'vet_office', outing: 'errand', counterHours: 'day', name: 'Vet\'s Office', kind: 'business', zones: ['residential', 'suburbs', 'commercial', 'midtown'], count: 3, price: 95000, income: 1100, garage: 0,
     signText: 'VET', signColor: '#2f9e8a', atm: false, interior: 'vet', robbery: { till: 500, fightBack: 0.05 },
     icon: { color: '#2f9e8a', glyph: 'V', label: 'Vet\'s office', group: 'services' } },
+  // The airport's bar, airside past security against the glass onto the apron (world/terminalLayout.ts):
+  // the terminal is its premises, and it prices like an airport (airportFood.ts). (Last, so placing
+  // it moves nothing else.)
+  { id: 'airport_bar', outing: 'leisure', counterHours: 'extended', name: 'Departures Bar', kind: 'business', zones: ['airport'], airport: 'terminal', count: 1, price: 160000, income: 1700, garage: 0,
+    atm: true, interior: 'terminal', icon: { color: '#e8a030', glyph: 'mug', label: 'Bar', group: 'clubs' }, robbery: { till: 1500, fightBack: 0.1 } },
 ];

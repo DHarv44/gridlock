@@ -1,6 +1,6 @@
 // The zoo office's plan (hud/zooOffice.ts): the grounds drawn from above on the box's canvas, laid
 // long side across. The paths, the pens in their ground colours with their pools and fronts, the
-// keepers' yard and the gate. Each pen's animals amble about it as dots, its name and head count
+// stands' slots along the promenade, the keepers' yard and the gate. Each pen's animals amble about it as dots, its name and head count
 // lettered on it. Visitors wander the paths, as many as the book says are in (game/zooState.ts).
 // It runs on its own clock while the canvas is up.
 import { VEHICLES } from '../../shared/packs';
@@ -13,8 +13,9 @@ import { zooOf, zooSpecOf } from '../game/zooState';
 export const ZOO_FELT = '<canvas class="bar-canvas zoo-plan" data-bar="zoo"></canvas>';
 
 const plan = { city: null as City | null, g: -1, running: false, view: null as View | null };
-/** The pen picked (hud/zooPenPanel.ts works on it; a click on the plan picks one). */
-export const planUi = { sel: 0 };
+/** The pen picked (hud/zooPenPanel.ts works on it), or the stand slot (hud/zooStandPanel.ts; -1:
+ *  none); a click on the plan picks one. */
+export const planUi = { sel: 0, stand: -1 };
 
 /** Starts drawing grounds `g` once its canvas is up. */
 export function showPlan(city: City, g: number): void {
@@ -56,8 +57,10 @@ function pick(c: HTMLCanvasElement, e: PointerEvent): void {
   // Canvas back to the world (viewOf's `at`, the other way).
   const x = v.turn ? v.R.x0 + (py - v.oy) / v.k : v.R.x0 + (px - v.ox) / v.k;
   const y = v.turn ? v.R.y1 - (px - v.ox) / v.k : v.R.y0 + (py - v.oy) / v.k;
+  const s = (g.stalls ?? []).findIndex((q) => Math.abs(x - q.x) < 2.6 && Math.abs(y - q.y) < 2.6);
+  if (s >= 0) { planUi.stand = s; return; }
   const k = g.pens.findIndex((p) => x > p.rect.x0 && x < p.rect.x1 && y > p.rect.y0 && y < p.rect.y1);
-  if (k >= 0) planUi.sel = k;
+  if (k >= 0) { planUi.sel = k; planUi.stand = -1; }
 }
 
 /** World to canvas: the grounds fitted in, their long side across. */
@@ -89,8 +92,17 @@ function draw(ctx: CanvasRenderingContext2D, W: number, H: number, g: Grounds, t
     rect(ctx, v, pen.rect, floor);
     if (bp ? bp.pool : pen.pool) rect(ctx, v, poolOf(pen), '#4f8fb8');
   });
+  // The stands' slots: what's up in each (its initial), an empty one faint; the one picked outlined.
+  (g.stalls ?? []).forEach((q, k) => {
+    const id = zv?.stands?.[k], p = at(v, q.x, q.y), r = Math.max(4 * dpr, v.k * 1.6);
+    if (!id && !zv?.mine) return;
+    ctx.fillStyle = id ? '#e3c04a' : 'rgba(242,236,216,0.25)';
+    ctx.fillRect(p.x - r, p.y - r, 2 * r, 2 * r);
+    if (id) { ctx.fillStyle = '#2a2116'; ctx.font = `600 ${Math.round(r * 1.3)}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(id[0].toUpperCase(), p.x, p.y); }
+    if (zv?.mine && k === planUi.stand) { ctx.strokeStyle = '#f2d24a'; ctx.lineWidth = 3 * dpr; ctx.strokeRect(p.x - r - 2 * dpr, p.y - r - 2 * dpr, 2 * r + 4 * dpr, 2 * r + 4 * dpr); }
+  });
   // The pen picked, outlined.
-  const sel = zv?.mine ? g.pens[planUi.sel] : undefined;
+  const sel = zv?.mine && planUi.stand < 0 ? g.pens[planUi.sel] : undefined;
   if (sel) {
     const a = at(v, sel.rect.x0, sel.rect.y0), b = at(v, sel.rect.x1, sel.rect.y1);
     ctx.strokeStyle = '#f2d24a'; ctx.lineWidth = 3 * dpr;

@@ -527,6 +527,24 @@ export interface PremisesSpec {
   roof?: string[];
   /** Its pin on the maps (none: unmarked). A property that takes the lot shows its own instead. */
   icon?: MapIcon;
+  /** Trade out front (world/fishMarket.ts, server systems/fishMarket.ts). */
+  market?: MarketSpec;
+}
+
+/** A market's early trade: its stalls stand out front under the canopy all day; their keepers (ped
+ *  archetype `keeper`) are at them from `open` to `close` (hours of the day), and from `open` until
+ *  `rush` ends, `buyers` at each stall and the buyers' vans (`vans`, `vanCount` of them) on the
+ *  wharf. */
+export interface MarketSpec {
+  stalls: number;
+  open: number;
+  rush: number;
+  close: number;
+  keeper: string;
+  buyers: WeightedId[];
+  buyersPerStall: number;
+  vans: WeightedId[];
+  vanCount: number;
 }
 
 /** An airport (ZoneSpec.layout 'airport'): one block in the corner of the map nearest its district,
@@ -574,7 +592,7 @@ export interface DistrictSpec {
 }
 
 export type ServiceVerb = 'gunshop' | 'dealer' | 'respray' | 'mechanic' | 'chopshop' | 'hospital' | 'police'
-  | 'fire' | 'military' | 'helipad' | 'bank' | 'gas' | 'casino' | 'depot' | 'pawnshop' | 'zoo' | 'jail' | 'ranch' | 'knacker';
+  | 'fire' | 'military' | 'helipad' | 'bank' | 'gas' | 'casino' | 'depot' | 'pawnshop' | 'zoo' | 'jail' | 'ranch' | 'knacker' | 'saddlery';
 
 /** A game a table runs (shared/games): poker (hold'em, five-card draw and stud) against other
  *  players, or a house game against the bank. */
@@ -681,13 +699,17 @@ export interface ServiceSpec {
   late?: boolean;
   /** Only on the edge of town: the outer part of the map (world/placegen.ts). */
   outskirts?: boolean;
-  /** As near as it can be to this zone (a zone id): a glue works by the industrial district. */
+  /** As near as it can be to this zone (a zone id: a glue works by the industrial district), or to
+   *  the places of a verb placed before it ('verb:ranch': a feed store out by the ranches). */
   near?: string;
   /** It buys animals for what's in them (verb `knacker`): ride one up to its gate and sell it for
    *  `value` of its price (by its condition), `stolen` times that for one that isn't yours, with one
    *  of its `lines` said as you're paid. */
   knacker?: { value: number; stolen: number; lines: string[] };
-  atm?: boolean;               // an ATM on the wall beside the door
+  /** A feed & tack store (verb `saddlery`): the tack (packs TACK ids) and goods (HORSE_GOODS ids) it
+   *  sells, and where you fit and swap what you own onto the horse you've brought. */
+  saddlery?: { tack: string[]; goods: string[] };
+  atm?: boolean;              // an ATM on the wall beside the door
   interior?: InteriorLayout;    // walk in: the ground floor is laid out like this (world/interiors.ts)
   shelves?: ShelfGoods;         // what its shelves hold (default: the layout's)
   robbery?: RobberySpec;        // the counter can be held up
@@ -735,6 +757,8 @@ export type ShelfGoods = 'groceries' | 'snacks' | 'guns' | 'bottles' | 'books' |
 /** How an enterable place's ground floor is laid out (shared/world/interiors.ts): generated for the
  *  first five, hand-made (packs/interiorPlans.ts) for the rest; a pack may name plans of its own. */
 export type InteriorLayout = 'shop' | 'diner' | 'club' | 'saloon' | 'barroom' | 'warehouse' | 'kiosk' | 'showroom' | 'bank' | 'precinct' | 'tower' | 'apartments' | 'casino' | 'hospital'
+  /** An airport's terminal (world/terminalLayout.ts): check-in, security, the gates, the bar airside. */
+  | 'terminal'
   /** Plain buildings' generated ground floors (world/genericInteriors.ts), not for packs to name. */
   | 'home' | 'flats' | 'office' | 'workshop'
   /** A pack's own hand-made plan (its key in `interiorPlans`). */
@@ -797,6 +821,9 @@ export interface PropertySpec {
   /** It only takes a harbour lot laid out as these premises (ZoneSpec.premises id), and no lot
    *  laid out as any is taken by anything else. */
   premises?: string;
+  /** It only takes an airport's building laid out as this (world/airportLots.ts), keeping the
+   *  building's own name (the airport's bar takes its terminal). */
+  airport?: 'terminal';
   count: number;
   price: number;
   income: number;               // dollars per game hour (businesses)
@@ -985,6 +1012,11 @@ export interface RadioStation { id: string; name: string; color: string; font: s
  *  or `color`. */
 export interface StudioSpec { name: string; sign: string; stations: string[]; zones: string[]; color?: string }
 
+/** A town square (world/squares.ts): a whole block of green in `district` (a DistrictSpec name),
+ *  nearest its middle; `monument` at its heart (a war memorial or a statue on a plinth), `features`
+ *  out on its diagonal walks (NE, SW, NW, SE in turn), a clock at a corner if `clock`. */
+export interface SquareSpec { name: string; district: string; monument: 'memorial' | 'statue'; features: ('fountain' | 'bandstand')[]; clock?: boolean }
+
 /** Parts of a player character's look (the renderer draws each); a universe lists the choices. */
 export type LookPart = 'skin' | 'hair' | 'hairStyle' | 'top' | 'bottom' | 'hat';
 
@@ -1066,6 +1098,8 @@ export interface Universe {
   ambience?: AmbienceSpec;
   /** Where the stations broadcast from: buildings on the map (StudioSpec). */
   studios?: StudioSpec[];
+  /** Its town squares (SquareSpec), whole blocks of green. */
+  squares?: SquareSpec[];
   /** Cheat codes, dialled on the phone (GTA IV style): a number ("486-555-0150") → the command it runs
    *  (server systems/cheats.ts: money, guns, gun, ammo, heal, god, wanted, car, fix, time, tp). */
   cheats?: Record<string, string>;
@@ -1101,6 +1135,10 @@ export interface Universe {
   firms?: FirmSpec[];
   /** Things you can carry in your bag (server game/items): none, and the bag stays empty. */
   items?: ItemSpec[];
+  /** Horse tack and a feed & tack store's other goods (packs/tackTypes.ts): none, and horses are
+   *  ridden as they are. */
+  tack?: import('./tackTypes').TackSpec[];
+  horseGoods?: import('./tackTypes').HorseGoodSpec[];
   /** The story's missions (shared/story/types.ts, docs/MISSIONS.md): none, and there's no story. */
   story?: import('../story/types').StoryMission[];
 }

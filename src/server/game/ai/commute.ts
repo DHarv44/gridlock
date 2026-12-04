@@ -169,7 +169,7 @@ function sidewalk(s: Segment, t: number, side: Point): Point {
 
 // A long bar divides a club or saloon. Use its open front end to reach the staff aisle.
 function barAccess(w: World, room: Interior | undefined, point: Point): Point[] {
-  if (!room || (room.layout !== 'club' && room.layout !== 'saloon' && room.layout !== 'barroom')) return [];
+  if (!room || (room.layout !== 'club' && room.layout !== 'saloon' && room.layout !== 'barroom' && room.layout !== 'terminal')) return [];
   const bar = room.props.find(prop => prop.kind === 'bar')!.rect;
   const sx = Math.sign(room.clerk.x - room.counter.x), sy = Math.sign(room.clerk.y - room.counter.y);
   if (sx * (point.x - (bar.x0 + bar.x1) / 2) + sy * (point.y - (bar.y0 + bar.y1) / 2) <= 0) return [];

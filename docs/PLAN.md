@@ -281,6 +281,14 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   on I / the pad's touchpad, guns in it with equip slots, pockets + rig + backpack (docs/INVENTORY.md).
 - Not yet: items for Redrock and Dallas (their packs have none: guns only there).
 
+## Performance pass (asked 2026-12-04; last, once the roadmap is finished; all sessions together)
+- **Splash screen load time.** The user wants the splash (front) screen to come up quickly. Measure
+  cold and warm load to first interactive frame: bundle size and split, what the front loads
+  before it can draw (models, the character's 3D figure, fonts, audio, room lists, /api calls),
+  and lazy-load anything the menus don't need. Set a target and add a check that guards it.
+- Then the game itself: frame time in the busiest districts in each view, server tick cost with
+  6 players, memory, glb sizes and draw calls, snapshot size and bandwidth.
+
 ## O. Roadmap (asked 2026-12-02; to pick up next, in this order)
 
 - **NEXT FREE SESSION: a compass bar** (asked 2026-12-04). The user asked for a AAA-style tick-bar
@@ -321,6 +329,12 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     horses ride inside, and trailers can be stolen with the horses in them.
   Nouns (ranches, the glue works, horse breeds, the dually, trailers, prices) in Bayhaven's pack;
   the verbs (towing, loading animals, selling stock) in the engine.
+  Built so far: ranches with staff, ownership and a vet; the glue works and its pasture; tack and
+  Cobb's Feed & Tack (changelogs 256, 277, 288). Still to do:
+  - **Walk-in barn (interiors work).** The ranch barn is a solid Blender model on a grounds lot.
+    Interiors (world/interiors.ts) lay out a lot's street building, so a barn you walk into needs
+    the interior system to take a building that stands inside grounds: stalls with horses in them,
+    the tack room (swapping tack there today is a menu at the barn door) and a ladder to the hay loft.
 - **Dancers' numbers.** Making it rain on a dancer and buying her lap dances gives a chance of
   getting her number, added to your phone contacts. Never certain: the more you've spent on her, the
   better the odds, capped at 70%, and not too easy to reach.
@@ -418,8 +432,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 - **Own the zoo** (asked 2026-12-04; after the parks and zoo design pass; in progress: the design
   and its four slices in [ZOO.md](ZOO.md), slice 1 done, slice 2 done: the pens run from the
   office and the world draws them as the book has them; slice 3 done: staff, wages,
-  sickness, escapes and the till held up, the staff census residents on shifts; slice 4,
-  visitors and stands, to come). The zoo is a property you
+  sickness, escapes and the till held up, the staff census residents on shifts; slice 4a done:
+  stands along the promenade with census vendors; 4b, visitors walking the zoo, to come). The zoo is a property you
   can buy, like the bars and the casino. Its owner runs it as a light zoo-management game, in the
   genre of the zoo tycoon games but our own design and look, with no copied names, art or rules:
   - **The office.** A screen in the zoo office (the bar games' box) shows the grounds as a plan:
@@ -549,7 +563,10 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     the server's own rules shown on joining.
   Nouns (jobs, ranks, licences, fines, laws) in the pack; the verbs (roles, downed state, arrests,
   courts, economy) in the engine, so a Redrock Life server has a marshal, a judge and a doctor.
-- **The fishing district** (asked 2026-12-04; before the fishing game below). A working waterfront
+- **The fishing district** (asked 2026-12-04; before the fishing game below) (done: Herring Quay;
+  world/harbour.ts, harbourLots.ts, fishMarket.ts; art/harbour.py, fishing.py, workboat.py, gull.py;
+  render/harbourView.ts, harbourPremises.ts, gulls.ts; server systems/moorings.ts, fishMarket.ts;
+  `npx tsx scripts/harbour.ts`, `scripts/boats.ts`). A working waterfront
   district on the coast: fishing piers and wooden wharves on piles, a breakwater with a light at its
   end, slipways and a boatyard with hulls up on stands, a fish market hall (stalls, ice, scales,
   buyers at dawn), a cannery and cold store, chandlers and bait-and-tackle shops, a harbourmaster's
@@ -637,6 +654,23 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     own price. They take offers and accept or turn them down in the app.
   - **Closing.** Buying still closes in person at the property, or through the app's "make an
     offer" for a player's listing. Rent is collected automatically.
+  - **Decided by the user (2026-12-04).**
+    - Sellow is the phone's one property app, replacing the Homes and Business apps and taking over
+      all they did.
+    - Only homes can be rented; businesses are for sale only.
+    - Each listing's picture is the real building, made to look like an estate agent's photo:
+      - bright daytime or golden-hour light whatever the clock says;
+      - a three-quarter view from the street, slightly wide;
+      - no people or traffic in the shot;
+      - warm colour, a light vignette and a little sharpening;
+      - premium listings get a dusk shot with lit windows.
+      Pictures are made once per property and kept, so the phone never renders live.
+  - **Slices.**
+    1. The app and one listing feed over every kind of property.
+    2. Sellestimate and price history.
+    3. Pictures.
+    4. Player listings and offers.
+    5. Renting homes.
   Nouns (listing kinds, districts, price factors) in the pack; the verbs (valuation, listings,
   offers) in the engine.
 - **Homeless camps under the train tracks** (asked 2026-12-04). One or more homeless
@@ -680,7 +714,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
        numbered stands, and the terminal facing a landside forecourt and car park. Also the control
        tower, hangars and cargo sheds, and an airside fence. The minimap draws the runway. No shops
        or homes are placed on airport lots.
-    2. *The terminal inside.* Walk through it: check-in, security, the departure lounge and the
+    2. (done 2026-12-04: world/terminalLayout.ts, the Departures Bar property, systems/airportTravellers.ts, scripts/airport-terminal.ts) *The terminal inside.* Walk through it: check-in, security, the departure lounge and the
        gates, with the airport bar airside (departure boards, apron window, carry-ons, steep
        prices).
     3. *Airliners.* A timetable from the pack. Airliners land, taxi, park at a stand, push back
@@ -735,7 +769,9 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     and the county jail.
   Nouns (buildings, monuments, offices) in the pack; the verbs (court dates, bail) in the engine.
   Slices (planned 2026-12-04, hardcore worktree):
-  1. **The square.** A whole block claimed for it, the way campuses are (world/campus.ts
+  1. **The square.** (Done 2026-12-04: world/squares.ts picks the block in its district,
+     world/squareLayout.ts lays it out, art/square_pieces.py the memorial, statue, bandstand and
+     clock; Founders Square, Old Quarter, and Lantern Square; `scripts/square.ts`.) A whole block claimed for it, the way campuses are (world/campus.ts
      `pickCampuses`): one or two per city in its central zones, on a grid crossing, never a
      campus's run. A deterministic layout like world/parkLayout.ts: a green with cross and diagonal
      paths, a memorial or statue at the middle, a fountain or bandstand, a clock post, benches,

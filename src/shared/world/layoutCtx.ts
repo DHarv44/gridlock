@@ -20,7 +20,8 @@ export interface LayoutCtx {
   toward: (da: number, dd: number) => number;
   /** The street door's middle (a) and its width. */
   doorA: number; gap: number;
-  wall: (a0: number, a1: number, d0: number, d1: number, h?: number) => void;
+  /** `glass`: glazed from a sill up (an airport's wall onto the apron), solid all the same. */
+  wall: (a0: number, a1: number, d0: number, d1: number, h?: number, glass?: boolean) => void;
   /** A piece of furniture; `back` says which side a long seat's (or a machine's) back is on, `color`
    *  its own, `on` the height of the counter it stands on. */
   prop: (kind: PropKind, a0: number, a1: number, d0: number, d1: number, h: number, more?: { back?: Side; color?: string; on?: number }) => void;

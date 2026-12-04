@@ -69,6 +69,9 @@ const tick = (s: number) => {
 };
 
 tick(150);
+// An order's two legs can take a while: a little longer for a first drop if need be.
+const drops = () => [...seen.values()].reduce((n, s) => n + s.doors, 0);
+for (let i = 0; i < 4 && !drops(); i++) tick(30);
 const out = robots();
 if (process.argv.includes('--why')) for (const r of out) {
   const g = r.commute?.entrance;
