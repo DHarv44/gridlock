@@ -359,6 +359,8 @@ item reports before-and-after numbers measured the same way. The tester checks n
   draws flat horizontal quads made for the top view, so in first person and chase view every fire,
   the camps' burn barrels included, shows flat orange discs instead of flames. Possible fix: a small
   additive flame mesh (crossed quads or a cone, flickered) shown at eye level only. About half a day.
+- **Swifty mission banner covers the compass on phones** (QA, 2026-12-04, pre-existing): on a 375-wide
+  phone, .hud-mission (18–82 px) draws over the compass, clock and cash.
 - **Two rented homes in one zone read the same** (QA, 2026-12-04): the lease texts say "your rented
   home in Riverside" for both. Adding the street name would separate them. Rare.
 - **Prompts clean-up, first: the pinned first-person entry** (QA, 2026-12-04): What's new #145
