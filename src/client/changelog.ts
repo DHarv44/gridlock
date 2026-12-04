@@ -4,6 +4,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 136, date: '2026-12-04', title: 'Stocked shelves and furnished rooms', items: [
+    'Shop shelves are full of what the place sells: rows of products in corner stores, racked rifles and handgun cases in gun shops, a jumble of second-hand goods at the pawn.',
+    'Gun shops have target stands and ammo crates; corner stores drinks fridges, produce and a lottery stand; pawn shops a safe and guitars.',
+    'Bottles line the shelves behind every bar, and the bars have beer taps, a brass rail and a till.',
+    'Warehouse racking holds pallets of boxes, wrapped loads and drums. Counters have tills, diners sauces and a pie case.',
+    'Offices have screens, keyboards and chairs at the desks; homes have made beds, a sink and hob, and plates on the table.',
+  ] },
   { id: 135, date: '2026-12-04', title: 'Rematch at the bar games, darts match dropdowns, pool racks', items: [
     'After pool, darts or shuffleboard, everyone at the table gets a Rematch. Against a regular, it\'s the same regular again.',
     'A darts match is set with two number dropdowns: legs and sets to win, both starting at 1 (one game). Up to 11 legs and 7 sets.',
