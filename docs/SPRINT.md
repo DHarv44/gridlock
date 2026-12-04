@@ -88,5 +88,8 @@ is planned, except to finish a step already in progress.
   team with set roles and ports.
 - Ideas the user mentioned went straight into production. Fixed: ideas go to the backlog unless
   the user says now.
+- Sprint 1 is too big and is taking a long time (the user's note). From sprint 2 on, sprints are
+  small: one focused goal, one or two items per builder (workers and artist), and a release to main
+  at the end of each, so finished work reaches main sooner.
 - Work outside the sprint goal crept in (trees, industrial details, quick wins). Fixed: the scope
   rule at the top of this board.
