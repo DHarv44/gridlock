@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 299, date: '2026-12-04', title: 'Trouble with Swifties', items: [
+    'Break a Swifty\'s lid open with a couple of blows or shots and whatever it was carrying falls out for the taking: a parcel, a burger, a sandwich.',
+    'It shouts about it, reports you to the police whether anyone saw or not, and Swifty texts you about the missing order.',
+    'Knock one over and it lies there a moment, then rights itself and complains, each in its own mood.',
+    'Wreck one and it throws sparks, not blood. It isn\'t murder, but your character keeps count of every Swifty they\'ve wrecked, robbed or tipped over.',
+  ] },
   { id: 293, date: '2026-12-04', title: 'Swifties on the job', items: [
     'Swifties now run real orders: they collect at the diners, restaurants, corner stores and gas stations (or come loaded off the van with a parcel) and take each order to a door.',
     'Each one has a name or a unit number and a mood of its own: chipper, weary, officious or anxious. Some say a word at the door when you\'re about.',
