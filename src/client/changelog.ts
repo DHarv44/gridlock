@@ -5,6 +5,27 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 164, date: '2026-12-04', title: 'A real dashboard', items: [
+    'Saloons, taxis and police cars have a full cabin from the driver\'s seat: dash, steering wheel, seats, door cards and a rear-view mirror.',
+    'The instrument cluster is live: a speedometer in km/h, a rev counter climbing through the gears, and your speed and gear in the middle.',
+    'The steering wheel turns as you steer.',
+  ] },
+  { id: 163, date: '2026-12-04', title: 'Something on the walls', items: [
+    'In first person and the chase view, rooms have things on their walls: a lit menu board behind the diner counter, a mirror over the bottles behind the bar, and blue aisle signs hanging over shop shelves.',
+    'Diners hang old photos and posters, and bars neon signs and TVs. The hospital has notice boards and direction signs, warehouses have safety signs, and homes and offices have pictures and a clock.',
+  ] },
+  { id: 162, date: '2026-12-04', title: 'Look out through the glass', items: [
+    'From the driver\'s seat you look out through tinted windows, framed by the pillars, with the roof lining over your head.',
+    'Turn your head and the side windows show the street, your mirror and your bonnet. From outside, other cars\' glass stays dark.',
+  ] },
+  { id: 161, date: '2026-12-04', title: 'Buildings stay standing as you walk up', items: [
+    'In first person and the chase view, a shop or bar no longer vanishes down to its floor plan as you walk up to the door. The building stays standing until you step inside.',
+  ] },
+  { id: 160, date: '2026-12-04', title: 'Sit in the driver\'s seat', items: [
+    'First person in a vehicle puts you in the driver\'s seat: low in a sports car, high in a bus or a truck cab, looking down the bonnet.',
+    'Turn your head in a vehicle with the mouse or the right stick, round over your shoulders. On the move it drifts back to the road ahead.',
+    'The chase view stops short of walls instead of looking through them.',
+  ] },
   { id: 159, date: '2026-12-04', title: 'Click the stick to run', items: [
     'On a controller, sprint is now on the left stick click: click it and you run until you let the stick go, or click again.',
     'The view (from above, first person, chase) moves to the right stick click.',

@@ -32,11 +32,19 @@ const SHOULDER = 0.6, SHOULDER_IN = 0.35, SHOULDER_ZOOM = 0.12;
 /** Where you sit; the room round you, to put its ceiling back on (top-down play has it off). */
 /** `eye`: the eye (or the chase camera's pivot) above the floor. `pitch`: the look down, set outright
  *  (the mouse's, walking) rather than eased. `back`: the chase view, this far behind the pivot along
- *  the look (orbiting up as you look down). `smooth`: the view swings after a turning vehicle. */
+ *  the look (orbiting up as you look down). `smooth`: the view swings after a turning vehicle.
+ *  `fwd`/`side`: the eye this far ahead of / to the right of (x, y) along `angle` (a driver's seat);
+ *  `turn`: the head turned from `angle` (rad, + right), with `pitch`. */
 export interface SeatSpot {
   x: number; y: number; floor: number; angle: number; room?: { room: Rect; wallH: number };
   eye?: number; pitch?: number; back?: number; smooth?: boolean;
+  fwd?: number; side?: number; turn?: number;
 }
+/** The first thing solid on the line from (x0, y0) to (x1, y1) at `z` over the ground: how far
+ *  along it (0..1), or null when clear (the client's collision world, shared/world/collision.ts). */
+export type Blocker = (x0: number, y0: number, x1: number, y1: number, z: number) => number | null;
+/** A chase camera stops this far (m) short of a wall, and eases back out at this rate (1/s). */
+const WALL_GAP = 0.35, PULL_OUT = 3;
 interface Rect { x0: number; y0: number; x1: number; y1: number }
 
 export class SeatView {
@@ -85,7 +93,7 @@ export class SeatView {
     this.yaw += (lx * LOOK_YAW - this.yaw) * ease;
     this.pitch += (ly * (ly > 0 ? LOOK_DOWN : LOOK_UP) - this.pitch) * ease;
     // Walking in first person the mouse is your head already (the way's the spot's angle): no easing.
-    if (seat?.pitch !== undefined) { this.yaw = 0; this.pitch = seat.pitch - TILT; }
+    if (seat?.pitch !== undefined) { this.yaw = seat.turn ?? 0; this.pitch = seat.pitch - TILT; }
     const was = this.k;
     this.k = Math.max(0, Math.min(1, this.k + (seat ? dt : -dt) / ZOOM_S));
     if (this.k <= 0 || !this.spot) {
@@ -105,9 +113,12 @@ export class SeatView {
     // The eye stays over the seat, facing its way; the head turns from there. A chase view hangs
     // `back` behind that point, looking along the same line.
     const head = this.heading, h = head + this.yaw, p = TILT + this.pitch, chase = !!this.spot.back;
-    const back = (this.spot.back ?? 0) * (1 - SHOULDER_IN * this.aim), side = chase ? SHOULDER * this.aim : 0;
+    let back = (this.spot.back ?? 0) * (1 - SHOULDER_IN * this.aim);
+    const side = chase ? SHOULDER * this.aim : this.spot.side ?? 0;
     const dx = Math.cos(h) * Math.cos(p), dy = -Math.sin(p), dz = Math.sin(h) * Math.cos(p);
-    const fwd = chase ? 0 : EYE_FWD;
+    const fwd = chase ? 0 : this.spot.fwd ?? EYE_FWD;
+    if (chase) back = this.clearBack(x, y, back, dx, dz, side, head, this.spot.eye ?? EYE_H, dt);
+    else this.reach = -1;
     // Your right is a quarter turn clockwise from the way you face (y runs south).
     this.eye.set(
       x + Math.cos(head) * fwd - dx * back - Math.sin(head) * side,
@@ -125,5 +136,21 @@ export class SeatView {
     this.cam.near = THREE.MathUtils.lerp(this.near, NEAR, s * s);
     this.cam.zoom = 1 + (chase ? SHOULDER_ZOOM : AIM_ZOOM) * this.aim * s;
     this.cam.updateProjectionMatrix();
+  }
+
+  /** Walls and other solid things between the camera and its pivot (set by the game). */
+  blocker: Blocker | null = null;
+  /** How far back the chase camera is now (m), pulled in by a wall and easing back out. */
+  private reach = -1;
+
+  /** A chase camera behind a wall would show the wall: it comes in short of it at once, and eases
+   *  back out once there's room. */
+  private clearBack(x: number, y: number, back: number, dx: number, dz: number, side: number, head: number, z: number, dt: number): number {
+    const flat = Math.hypot(dx, dz) || 1;
+    const tx = x - dx * back - Math.sin(head) * side, ty = y - dz * back + Math.cos(head) * side;
+    const t = this.blocker?.(x, y, tx, ty, Math.max(0.3, z - 0.4)) ?? null;
+    const room = t === null ? back : Math.max(0, t * back - WALL_GAP / flat);
+    this.reach = this.reach < 0 || room < this.reach ? room : this.reach + (room - this.reach) * Math.min(1, dt * PULL_OUT);
+    return Math.min(back, this.reach);
   }
 }

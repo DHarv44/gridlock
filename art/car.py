@@ -8,6 +8,7 @@ fractions of length / height, widths fractions of half-width, wheels in metres.
 """
 import math
 
+import cabin
 import kit
 import materials as M
 import parts
@@ -152,6 +153,16 @@ class Car:
             z0 = c["z"] * self.H
             cutter = kit.box("cut", x0, x1, -y, y, z0, self.H * 2, self.col, M.get(c.get("mat", "interior")))
             kit.cut(body, cutter)
+        # A closed car's cabin: the footwells and seat pan cut down out of the deck under the
+        # greenhouse, from the cowl (the dash's face) back to the rear seats. The roof and glass
+        # cover it from outside; from the driver's seat it's the room you sit in.
+        g = self.s.get("cabin")
+        if g:
+            cowl, _, _, rear = g["x"]
+            y = self.hw * 0.84
+            cutter = kit.box("well", (rear + 0.02) * self.L, cowl * self.L - 0.03, -y, y, self.zb(0) + 0.12, self.H * 2,
+                             self.col, M.get("interior"))
+            kit.cut(body, cutter)
         return body
 
     def greenhouse(self):
@@ -211,7 +222,15 @@ class Car:
                     mat = 1 if front or (back and rear_glass) else 0
                 fm.append(mat)
         ob = kit.mesh(self.id + "_cabin", v, faces, self.col, [M.get(g.get("mat", "paint")), M.get("glass")], face_mats=fm, smooth=True, sharp=28)
-        return kit.recalc(ob)
+        ob = kit.recalc(ob)
+        # The inside of it, for the driver's seat: a skin a few cm in, headliner where the outside is
+        # painted, glass where it's glass. From outside it's never seen.
+        ob.data.materials.append(M.get("headliner"))
+        ob.data.materials.append(M.get("glass"))
+        sk = ob.modifiers.new("Inner", 'SOLIDIFY')
+        sk.thickness, sk.offset, sk.use_rim = 0.025, -1.0, True
+        sk.material_offset, sk.material_offset_rim = 2, 2
+        return ob
 
     def details(self, skin):
         s, L, hw, col = self.s, self.L, self.hw, self.col
@@ -352,12 +371,36 @@ class Car:
                 out += parts.wheel("wheel", x * self.L, y, wh["r"], wh["w"], self.col, rim=wh.get("rim", "rim"), spokes=wh.get("spokes", 5), side=sd)
         return out
 
+    def roof_at(self, xf):
+        return curve(self.s["cabin"]["roof"], xf) * self.H
+
+    def eye_at(self):
+        """The driver's eyes: under the roof a little behind the A-pillar top, about half way up the
+        side glass, left of the middle (left-hand drive). None without a cabin."""
+        g = self.s.get("cabin")
+        if not g:
+            return None
+        _, atop, ctop, _ = g["x"]
+        xf = atop - 0.3 * (atop - ctop)
+        belt = self.zt(xf) - self.cr
+        return (xf * self.L, 0.24 * self.W, belt + 0.55 * (self.roof_at(xf) - belt))
+
+    def eye(self):
+        """For the game's first-person view: a marker (an empty with `eye`) that build.py turns into
+        the model's `eye` property; and the cabin interior fitted round it (cabin.py)."""
+        at = self.eye_at()
+        if not at:
+            return []
+        o = kit.marker(self.id + "_eye", at, self.col)
+        o["eye"] = 1
+        return [o] + cabin.build(self, at)
+
     def build(self):
         body = self.cuts(self.arches(self.lower()))
         cabin = self.greenhouse()
         bars = self.bumpers()
         rest = self.details([body, cabin] + bars) + self.extras() + self.wheels()
-        return [body] + ([cabin] if cabin else []) + bars + rest
+        return [body] + ([cabin] if cabin else []) + bars + rest + self.eye()
 
 
 def build(vid, st, dims, col):

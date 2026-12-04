@@ -62,6 +62,8 @@ export class Steering {
     input.driveHandbrake = false;
     if (inCar) {
       this.lastHeading = heading;
+      // Out of your own eyes the right stick turns your head in the seat too (game/carEye.ts).
+      if (input.fp && pad.active) input.turnHead(pad.rx * FP_PAD_TURN * dt, pad.ry * FP_PAD_TURN * 0.6 * dt);
       const spec = you.vt >= 0 ? VEHICLES[you.vt] : null;
       const rate = spec?.turret ?? 0;
       const tank = rate > 0; // any vehicle with a turret aims it (tanks, gun trucks)

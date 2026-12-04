@@ -8,6 +8,7 @@ import { hitchOffset } from '../../shared/sim/physics';
 import { densify, shapeGeometry, widthAt } from './bodyShape';
 import { type Model, type ModelPart, vehicleModel } from './models';
 import { type Dents, makeDents, setDents } from './vehicleDamage';
+import { addCabinPart, type Cabin, type CabinTag, isCabinTag } from './cabinView';
 
 const NAMED: Record<string, string> = {
   glass: '#1b2632', dark: '#202326', chrome: '#c9ccd0', trim: '#2a2c30', headlight: '#fff6d8', taillight: '#c4161c',
@@ -88,9 +89,11 @@ const SHINY = new Set<Paint>(['glass', 'chrome']);
 interface Built {
   body: THREE.BufferGeometry;
   shiny: THREE.BufferGeometry | null;
+  /** The windows (Blender models' `glass`), apart from chrome: see-through from your own seat. */
+  glass?: THREE.BufferGeometry | null;
   lights: THREE.BufferGeometry | null;
   /** `glb`: from the Blender model (geometry already relative to `offset`, the pivot). */
-  animated: { tag: Part['tag']; geo: THREE.BufferGeometry; offset: THREE.Vector3; glb?: boolean; blue?: boolean }[];
+  animated: { tag: Part['tag'] | CabinTag; geo: THREE.BufferGeometry; offset: THREE.Vector3; glb?: boolean; blue?: boolean; axis?: THREE.Vector3 }[];
   trailer?: Built;
 }
 const cache = new Map<string, Built>();
@@ -112,23 +115,30 @@ function tinted(p: ModelPart, body: string, wrecked: boolean): THREE.BufferGeome
  *  shiny (glass, chrome), lamp lenses, and the moving parts (rotors, turret, siren halves). */
 function fromModel(m: Model, body: string, wrecked: boolean): Built {
   const statics: THREE.BufferGeometry[] = [], shiny: THREE.BufferGeometry[] = [], lights: THREE.BufferGeometry[] = [];
+  const glass: THREE.BufferGeometry[] = [];
   const animated: Built['animated'] = [];
   for (const p of m.parts) {
     const g = tinted(p, body, wrecked);
     if (p.role === 'siren_red' || p.role === 'siren_blue') {
       if (wrecked) statics.push(g);
       else animated.push({ tag: 'siren', geo: g, offset: new THREE.Vector3(), glb: true, blue: p.role === 'siren_blue' });
-    } else if (p.role === 'shiny' && !wrecked) shiny.push(g);
+    } else if (p.role === 'shiny' && p.material === 'glass' && !wrecked) glass.push(g);
+    else if (p.role === 'shiny' && !wrecked) shiny.push(g);
     else if ((p.role === 'head' || p.role === 'tail') && !wrecked) lights.push(g);
     else statics.push(g);
   }
   for (const a of m.anim) {
-    const geo = mergeGeometries(a.parts.map((p) => tinted(p, body, wrecked)));
-    if (geo) animated.push({ tag: a.tag as Part['tag'], geo, offset: a.pivot.clone(), glb: true });
+    // The cabin (art/cabin.py): its dash face apart, to take the live dials (render/cabinView.ts).
+    const screen = a.tag === 'interior' ? a.parts.filter((p) => p.role === 'dash_screen') : [];
+    const rest = screen.length ? a.parts.filter((p) => p.role !== 'dash_screen') : a.parts;
+    const geo = mergeGeometries(rest.map((p) => tinted(p, body, wrecked)));
+    if (geo) animated.push({ tag: a.tag as Part['tag'], geo, offset: a.pivot.clone(), glb: true, ...(a.tag === 'steer' && m.steerAxis ? { axis: m.steerAxis } : {}) });
+    if (screen.length && !wrecked) animated.push({ tag: 'dash', geo: mergeGeometries(screen.map((p) => p.geometry.clone()))!, offset: a.pivot.clone(), glb: true });
   }
   return {
     body: mergeGeometries(statics)!,
     shiny: shiny.length ? mergeGeometries(shiny) : null,
+    glass: glass.length ? mergeGeometries(glass) : null,
     lights: lights.length ? mergeGeometries(lights) : null,
     animated,
   };
@@ -190,7 +200,7 @@ function buildParts(spec: VehicleSpec, model: Part[], body: string, wrecked: boo
 
 // Paint reflects the scene environment (set up in Stage); glass and chrome are mirror-like.
 const bodyMat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.35, roughness: 0.38 });
-const shinyMat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.9, roughness: 0.08 });
+export const shinyMat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.9, roughness: 0.08 });
 /** Lamp lenses: plain glass by day and on parked cars, glowing when the lights are on. */
 export const lampMats = {
   off: new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.2, roughness: 0.25, color: '#9a9a9a' }),
@@ -220,8 +230,10 @@ export interface VehicleView {
   trailer: THREE.Group | null;
   key: string;
   /** The cab's body / glass / lamp meshes, and their dent materials once it's taken damage. */
-  cab: { body: THREE.Mesh; shiny: THREE.Mesh | null; lamps: THREE.Mesh | null };
+  cab: { body: THREE.Mesh; shiny: THREE.Mesh | null; lamps: THREE.Mesh | null; glass: THREE.Mesh | null };
   dents: Dents | null;
+  /** The cabin you see from the driver's seat (render/cabinView.ts), if the model has one. */
+  cabin?: Cabin;
 }
 
 /** Shows the vehicle's dent levels (front, rear, left, right): the cab swaps to its own denting
@@ -269,8 +281,11 @@ export function makeVehicle(type: number, colorIdx: number, wrecked: boolean): V
   root.add(body);
   const shiny = b.shiny ? new THREE.Mesh(b.shiny, shinyMat) : null;
   if (shiny) root.add(shiny);
+  // Glass looks the same as chrome from outside (render/cabinGlass.ts clears it from your own seat).
+  const glass = b.glass ? new THREE.Mesh(b.glass, shinyMat) : null;
+  if (glass) root.add(glass);
   const view: VehicleView = { root, turret: null, rotors: [], tailRotors: [], sirens: [], lamps: [], legs: [], gait: null, trailer: null, key: `${type}:${colorIdx}:${wrecked}`,
-    cab: { body, shiny, lamps: null }, dents: null };
+    cab: { body, shiny, lamps: null, glass }, dents: null };
   if (spec.id === 'wrecker') {
     const arm = new THREE.Mesh(forkArm, forkMaterial);
     const cradle = new THREE.Group();
@@ -299,6 +314,7 @@ export function makeVehicle(type: number, colorIdx: number, wrecked: boolean): V
     view.trailer = pivot;
   }
   for (const a of b.animated) {
+    if (isCabinTag(a.tag)) { addCabinPart(view, a.tag, a.geo, a.offset, animMat, a.axis); continue; }
     const m = new THREE.Mesh(a.geo, a.tag === 'siren' ? sirenMats.redDim : a.tag?.startsWith('leg_') ? bodyMat : animMat);
     m.castShadow = true;
     if (a.tag?.startsWith('leg_')) {

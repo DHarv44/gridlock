@@ -20,6 +20,14 @@ PALETTE = {
     "underbody":  ((0.09, 0.09, 0.10), 0.20, 0.80, "fixed"),
     "interior":   ((0.12, 0.11, 0.11), 0.00, 0.80, "fixed"),
     "seat":       ((0.20, 0.17, 0.15), 0.00, 0.75, "fixed"),
+    # The inside of the roof and pillars (car.py greenhouse inner skin), seen only from the seats.
+    "headliner":  ((0.46, 0.44, 0.41), 0.00, 0.92, "fixed"),
+    # Cabin trim (cabin.py), lighter than the outside's black plastics: seen in the shade of the roof.
+    "cabin":      ((0.30, 0.29, 0.27), 0.00, 0.85, "fixed"),
+    "cabin_dark": ((0.16, 0.16, 0.17), 0.05, 0.70, "fixed"),
+    "cabin_seat": ((0.36, 0.32, 0.28), 0.00, 0.95, "fixed"),
+    # The instrument cluster's face: the game draws the live dials on it (render/dashFace.ts).
+    "dash_screen": ((0.02, 0.03, 0.04), 0.00, 0.40, "dash_screen"),
     "plate":      ((0.88, 0.86, 0.74), 0.10, 0.50, "fixed"),
     "amber":      ((0.95, 0.52, 0.08), 0.10, 0.30, "fixed"),
     "white":      ((0.90, 0.90, 0.88), 0.20, 0.40, "fixed"),

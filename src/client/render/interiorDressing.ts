@@ -76,10 +76,13 @@ const overlaps = (a: Rect, b: Rect) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1
 const grow = (r: Rect, m: number): Rect => ({ x0: r.x0 - m, y0: r.y0 - m, x1: r.x1 + m, y1: r.y1 + m });
 const around = (x: number, y: number, m: number): Rect => ({ x0: x - m, y0: y - m, x1: x + m, y1: y + m });
 
-export function dressRoom(i: Interior, add: Add): void {
+/** Dresses the room; returns what it stood against the walls (where it stands, how tall), so what
+ *  hangs on them (render/wallDecor.ts) keeps clear. */
+export function dressRoom(i: Interior, add: Add): { r: Rect; h: number }[] {
   const goods = goodsOf(i.layout, i);
   const kit = WORLD.modern ? (goods && BY_GOODS[goods]) || MODERN[i.layout] : OLD;
-  if (!kit) return;
+  const stood: { r: Rect; h: number }[] = [];
+  if (!kit) return stood;
   const room = i.room, rng = new Rng(i.building * 7919 + 31);
   const cx = (room.x0 + room.x1) / 2, cy = (room.y0 + room.y1) / 2;
   // Keep clear: furniture, the door, wherever someone stands, the vault, the stairs and lift.
@@ -111,6 +114,7 @@ export function dressRoom(i: Interior, add: Add): void {
     && !keep.some((k) => overlaps(k, r)) && !placed.some((k) => overlaps(grow(k, 0.05), r));
   const put = (piece: Piece, r: Rect) => {
     placed.push(r);
+    stood.push({ r, h: Math.max(...piece.parts.map(([, y, h]) => y + h)) });
     for (const [m, y, h, c] of piece.parts) add(grow(r, -m), y, h, c);
   };
 
@@ -134,4 +138,5 @@ export function dressRoom(i: Interior, add: Add): void {
       if (at + q.w <= f.a0 + f.len - 0.8 && fits(r)) { put(q, r); at += q.w + rng.range(2.2, 4.5); } else at += 0.6;
     }
   }
+  return stood;
 }

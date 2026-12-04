@@ -12,6 +12,9 @@ import parts
 def _shift(obs, dx):
     for o in obs:
         o.location.x += dx
+        if o.get("pivot"):
+            p = o["pivot"]
+            o["pivot"] = (p[0] + dx, p[1], p[2])
     return obs
 
 

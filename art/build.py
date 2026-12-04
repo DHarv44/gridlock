@@ -73,6 +73,16 @@ def merged(base, over):
 def assemble(set_name, mid, objs, slot):
     """Join a model's static parts, hang everything off an empty named `mid`, move it to its slot."""
     col = kit.coll(model_coll(set_name, mid), kit.coll(set_coll(set_name)))
+    # Eye markers (car.py eye) become the model's `eye`, in the game's terms: x forward, y to the
+    # driver's right (Blender's -y), z up. The first is the driver's; a truck's cab brings its own.
+    eyes = [o for o in objs if o.get("eye")]
+    # A steering wheel's column line (cabin.py), already in the game's model space.
+    axes = [list(o["steer_axis"]) for o in objs if o.get("steer_axis")]
+    notes = [o for o in objs if o.get("eye") or o.get("steer_axis")]
+    objs = [o for o in objs if o not in notes]
+    eye = [round(eyes[0].location.x, 3), round(-eyes[0].location.y, 3), round(eyes[0].location.z, 3)] if eyes else None
+    for o in notes:
+        bpy.data.objects.remove(o)
     anim = [o for o in objs if o.get("anim")]
     static = [o for o in objs if not o.get("anim")]
     body = kit.join(mid + ".body", static, col)
@@ -80,6 +90,10 @@ def assemble(set_name, mid, objs, slot):
     root.empty_display_size = 0.3
     col.objects.link(root)
     root["model"] = mid
+    if eye:
+        root["eye"] = eye
+    if axes:
+        root["steer_axis"] = axes[0]
     body.parent = root
     parts = [body]
     groups = {}

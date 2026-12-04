@@ -1,0 +1,19 @@
+{
+ "_doc": "Cabin interiors (art/cabin.py), one layout per class, fitted to each body at build time. Metres unless noted. dash: depth back from the cowl, crest over the deck, lip drop; wheel: rim radius, rake (deg the column dips below level), reach ahead of the eye, drop below it; seats: bucket or bench, cushion depth, back recline (deg); rear: a rear bench; console: a centre console. vehicles: which class each vehicle's cabin is.",
+ "classes": {
+  "saloon": {
+   "dash": {"depth": 0.5, "crest": 0.035, "lip": 0.15, "mat": "cabin", "top": "cabin_dark"},
+   "cluster": {"w": 0.36, "h": 0.12},
+   "wheel": {"r": 0.19, "grip": 0.017, "rake": 25, "reach": 0.46, "drop": 0.37, "spokes": 3, "mat": "cabin_dark"},
+   "seats": {"kind": "bucket", "w": 0.5, "depth": 0.5, "recline": 14, "mat": "cabin_seat"},
+   "rear": true,
+   "console": true,
+   "doors": {"mat": "cabin", "arm": "cabin_seat"}
+  }
+ },
+ "vehicles": {
+  "sedan": "saloon",
+  "taxi": "saloon",
+  "police": "saloon"
+ }
+}

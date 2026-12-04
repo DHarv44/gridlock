@@ -235,6 +235,14 @@ def place(ob, loc=(0, 0, 0), rot=(0, 0, 0)):
     return ob
 
 
+def marker(name, loc, collection):
+    """An empty at a point: a note for build.py (an eye point), never exported as it is."""
+    ob = bpy.data.objects.new(name, None)
+    collection.objects.link(ob)
+    ob.location = loc
+    return ob
+
+
 def origin_to(ob, point):
     """Move the origin to a world point without moving the geometry (rotors, turrets)."""
     p = Vector(point)
