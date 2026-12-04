@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 203, date: '2026-12-04', title: 'The jukebox shows what it\'s playing', items: [
+    'The screen on a bar\'s jukebox now shows the same Home page as its touchscreen: what\'s playing with its sleeve and record, how far through and who picked it, what\'s up next, and tonight\'s featured records.',
+    'It\'s live: the whole bar sees songs start, finish and get queued, the progress bar and clock run, and the screen is washed in the colours of what\'s on.',
+  ] },
   { id: 200, date: '2026-12-04', title: 'More on the outside walls', items: [
     'Brick and render buildings have a stone string course at each floor, and some have stone quoins up their corners.',
     'Window frames are painted white or bronze (bare aluminium on concrete and steel), wide panes have a mullion, and the glass catches the sky.',
