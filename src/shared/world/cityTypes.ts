@@ -179,6 +179,9 @@ export interface Place {
   desk?: { x: number; y: number };
   /** A gun shop's workbench: where you work on your guns (hud/gunsmith.ts). */
   bench?: { x: number; y: number };
+  /** A lift stop's floors by name, ground first, where it has no roof to go up to (a barn's ladder:
+   *  Interior.floorNames; hud/places.ts). */
+  floors?: string[];
 }
 
 export interface City {

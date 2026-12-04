@@ -15,6 +15,8 @@ import { hasRoofStair, LIFT_D, LIFT_WAIT, ROOF_STAIR, roofStairLeft } from './ro
 import { corePlate } from './plates';
 import { addStoreys, buildFloors, liftFor, storeyPlates } from './storeys';
 import { arcadeRoom } from './arcadeLayout';
+import { barnRoom } from './barnLayout';
+import type { Grounds } from './grounds';
 import { barRoom } from './barLayout';
 import { clubRoom } from './clubLayout';
 import { dinerRoom } from './dinerLayout';
@@ -96,6 +98,14 @@ export interface Interior {
   zones?: FloorZone[];
   /** An airport terminal's airside, bar, gates and the way out of security (world/terminalLayout.ts). */
   terminal?: TerminalSpots;
+  /** A building on grounds (world/grounds.ts GroundsRoom; `building` is then -1): the model that
+   *  draws it, walls, fittings and all (its roof and loft cut away when you're in). */
+  model?: string;
+  /** The doorway people go in and out by and the way out of it (unit), where it isn't on its lot's
+   *  street front (server ai/doors.ts): a building on grounds. */
+  door?: { x: number; y: number; fx: number; fy: number };
+  /** What its lift's floor menu calls each floor (a barn's ladder: the ground floor, the loft). */
+  floorNames?: string[];
 }
 export type FloorUse = 'kitchen' | 'clinical' | 'waiting';
 export interface FloorZone { rect: Rect; use: FloorUse }
@@ -312,9 +322,9 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
     clerkArch: counterTrade(!!property, place.spec)?.arch ?? ((!property && SERVICES[place.spec]?.clerk) || RULES.clerk), guards: [], floors: [], ...(desk ? { desk } : {}), ...(bench ? { bench } : {}), ...(zones.length ? { zones } : {}), ...(airport ? { terminal: airport } : {}) };
 }
 
-/** Every walk-in place in the city, then every plain building on a street (generated, after them so
- *  the places keep their indexes). */
-export function interiorsOf(city: { seed: number; lots: Lot[]; buildings: Building[]; services: Place[]; properties: Place[] }): Interior[] {
+/** Every walk-in place in the city, the buildings on grounds you walk into (a ranch's barn), then
+ *  every plain building on a street (generated, after them so the places keep their indexes). */
+export function interiorsOf(city: { seed: number; lots: Lot[]; buildings: Building[]; services: Place[]; properties: Place[]; grounds?: Grounds[] }): Interior[] {
   const out: Interior[] = [];
   const bIndex = new Map(city.buildings.map((b, i) => [b.lot, i]));
   const add = (place: Place, property: boolean, layout: InteriorLayout | undefined) => {
@@ -325,6 +335,7 @@ export function interiorsOf(city: { seed: number; lots: Lot[]; buildings: Buildi
   };
   for (const s of city.services) add(s, false, SERVICES[s.spec].interior);
   for (const p of city.properties) add(p, true, PROPERTIES[p.spec].interior);
+  for (const g of city.grounds ?? []) for (const r of g.rooms ?? []) if (r.layout === 'barn') out.push(barnRoom(city.services[g.place], r));
   const taken = new Set(out.map((i) => i.building));
   city.buildings.forEach((b, bi) => {
     const lot = city.lots[b.lot];

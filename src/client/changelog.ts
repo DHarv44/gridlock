@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 317, date: '2026-12-04', title: 'Walk into the ranch barn', items: [
+    'The barn at the ranch opens up. Walk in through the big doors at either end and down the aisle, six stalls a side.',
+    'The tack room is off the aisle, with its own door out to the yard. Saddles and bridles hang on the walls, and it\'s where you buy horses and swap tack now.',
+    'Climb the ladder at the end of the aisle to the hay loft, where the bales are stacked under the roof.',
+    'Ranch hands, the stable hand and the vet work inside. The roof lifts away while you\'re in.',
+  ] },
   { id: 316, date: '2026-12-04', title: 'The glue works moves out', items: [
     'Harlan Bros. Rendering used to stand right next to the zoo in Halcyon Park, so the two looked like one place. It\'s moved out to Shoreline Park, near Cottonwood Creek Ranch, well away from the zoo.',
   ] },

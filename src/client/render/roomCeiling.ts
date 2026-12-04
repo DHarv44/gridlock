@@ -34,6 +34,8 @@ const STYLE: Record<Interior['layout'], Style> = {
   // An airport terminal: a high white ceiling of panels, the bar's tables under pendants.
   terminal: { ceil: '#e4e6e6', fit: 'panel', over: ['bar'], shade: '#2f3b4c' },
   warehouse: { ceil: '#46484b', fit: 'tube', beams: '#2c2e31' }, workshop: { ceil: '#46484b', fit: 'tube', beams: '#2c2e31' },
+  // (A barn's ceiling is its model's loft floor; only its lights are used.)
+  barn: { ceil: '#6a4a30', fit: 'lamp', beams: '#3a2818' },
   diner: { ceil: '#ddd1bb', fit: 'down', over: ['table', 'counter'], shade: '#b4b9bf' },
   barroom: { ceil: '#2a1d15', fit: 'down', over: ['table', 'bar'], shade: '#1f4d2e', beams: '#1a110b' },
   saloon: { ceil: '#3a2818', fit: 'lamp', over: ['table', 'bar'], shade: '#7a5a2a', beams: '#22160c' },
