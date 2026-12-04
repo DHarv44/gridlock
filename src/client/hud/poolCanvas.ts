@@ -5,7 +5,8 @@
 // turn it (Shift faster), W / S for power and Shoot (keys, the pad); the cue ball's face on the right
 // for english, follow and draw. Ball in hand: drag the cue ball where you want it. Shooting the 8: the
 // pocket it's headed for is called (click another pocket to call that).
-import { HEAD_X, FOOT_X, L, MAX_SPEED, type Ball, placeable, R, rack, simulate, W } from '../../shared/games/pool';
+import { HEAD_X, FOOT_X, L, MAX_SPEED, type Ball, placeable, R, simulate, W } from '../../shared/games/pool';
+import { POOL_RULES } from '../../shared/games/poolGames';
 import { type CueAt, drawPool3d } from './poolScene';
 import { barSound, barSoundsReady } from './barSound';
 import type { BarMatchView, PoolView } from '../../shared/protocol';
@@ -32,7 +33,9 @@ export const poolUi = {
   knocks: [] as { kind: 'ball' | 'pocket' | 'break'; speed: number; t: number }[], cueAt: 0,
   lay: null as Layout | null,
 };
-const RACKED: Ball[] = rack(() => 0.5);
+/** Before the game: the table racked for the game picked (eight-ball's triangle, nine-ball's diamond). */
+const RACKED = new Map<PoolView['kind'], Ball[]>();
+const racked = (k: PoolView['kind']) => RACKED.get(k) ?? RACKED.set(k, POOL_RULES[k].rack(() => 0.5)).get(k)!;
 
 /** The latest view (each time the screen's built): a new shot starts its replay. */
 export function poolSync(v: PoolView | undefined, bar: BarMatchView, send: TableSend): void {
@@ -78,7 +81,7 @@ export const cueBall = () => poolUi.v?.balls.find((b) => b[0] === 0);
 /** The balls as they lie (the cue ball where you're dragging it). */
 export const ballsNow = (): [number, number, number][] => {
   const v = poolUi.v, d = poolUi.drag;
-  return v ? v.balls.map((b) => (b[0] === 0 && d ? [0, d.x, d.y] : b)) : RACKED.map((b) => [b.n, b.x, b.y]);
+  return v ? v.balls.map((b) => (b[0] === 0 && d ? [0, d.x, d.y] : b)) : racked(poolUi.game).map((b) => [b.n, b.x, b.y]);
 };
 
 /** Shoot (the button, Space): the cue comes through at the power set. */

@@ -7,8 +7,9 @@
 /** First to `legs` legs (a set's legs, with sets); first to `sets` sets (1: no sets, just legs). */
 export interface DartsFormat { legs: number; sets: number }
 export const ONE_LEG: DartsFormat = { legs: 1, sets: 1 };
-/** What can be picked: first to 1 to 7 legs; no sets, or first to 2 to 4 sets. */
-export const LEGS_TO = [1, 2, 3, 4, 5, 6, 7], SETS_TO = [1, 2, 3, 4];
+/** What can be picked: first to 1 to 11 legs; no sets (1), or first to 2 to 7 sets (the world
+ *  final's first to 7). */
+export const LEGS_TO = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], SETS_TO = [1, 2, 3, 4, 5, 6, 7];
 
 /** The match so far: legs won this set (or match), sets won, who threw first in the match. */
 export interface DartsTally { legs: number[]; sets: number[]; first: number; legsPlayed: number; setsPlayed: number; counted: boolean }

@@ -7,7 +7,7 @@
 // whole hand history opens from its corner. It redraws from the live state and only touches the
 // page where something changed, so clicks, hovers and a slider you're dragging aren't lost.
 import type { NavCmd } from '../game/input';
-import type { TableScreen, TBtn, TSlider } from './cardTable';
+import type { TableScreen, TBtn, TSelect, TSlider } from './cardTable';
 import { type Act, esc, money } from './tableFelt';
 import './tables.css';
 import './tables2.css';
@@ -29,6 +29,7 @@ export class TableRoom {
   private visit: TableVisit | null = null;
   private acts: (() => void)[] = [];
   private sliders: TSlider[] = [];
+  private selects: TSelect[] = [];
   private keyed = new Map<string, () => void>();
   private felt = '';
   private side = '';
@@ -69,6 +70,15 @@ export class TableRoom {
       s.set(Number(el.value));
       const lab = el.parentElement?.querySelector('.tr-sv');
       if (lab) lab.textContent = s.label(Number(el.value));
+    });
+    // Dropdowns: the pick goes to the game, and the screen redraws with it.
+    this.root.addEventListener('change', (e) => {
+      const el = e.target as HTMLSelectElement;
+      const s = el.dataset.sel !== undefined ? this.selects[Number(el.dataset.sel)] : undefined;
+      if (!s) return;
+      s.set(Number(el.value));
+      el.blur();
+      this.refresh();
     });
     this.root.addEventListener('pointerdown', (e) => { if ((e.target as HTMLElement).matches('input[type=range]')) this.dragging = true; });
     window.addEventListener('pointerup', () => { if (this.dragging) { this.dragging = false; this.refresh(); } });
@@ -123,6 +133,7 @@ export class TableRoom {
     if (!v || this.root.hidden) return;
     this.acts = [];
     this.sliders = [];
+    this.selects = [];
     this.keyed.clear();
     const a: Act = (fn) => { this.acts.push(fn); return `data-a="${this.acts.length - 1}"`; };
     const s = v.screen(a);
@@ -139,7 +150,12 @@ export class TableRoom {
       const nudge = (d: number) => a(() => sl.set(Math.max(sl.min, Math.min(sl.max, sl.value + d * sl.step))));
       return `<div class="tr-slider"><b class="tr-sv">${esc(sl.label(sl.value))}</b><button class="tr-step" ${nudge(-1)}>−</button><input type="range" min="${sl.min}" max="${sl.max}" step="${sl.step}" value="${sl.value}" data-in="${k}"><button class="tr-step" ${nudge(1)}>+</button></div>`;
     };
-    const group = (g: TableScreen['groups'][number]) => `<div class="tr-group${g.size ? ' size' : ''}"><div class="tr-gname">${esc(g.name)}</div>${g.btns.length ? `<div class="tr-btns${g.chips ? ' chips' : ''}">${g.btns.map((b, i) => btn(b, 'tr-btn', `${g.name}/${i}`)).join('')}</div>` : ''}${g.slider ? slider(g.slider) : ''}</div>`;
+    // Dropdowns side by side, each with its label over it.
+    const selects = (list: TSelect[]) => `<div class="tr-selects">${list.map((sel) => {
+      this.selects.push(sel);
+      return `<label class="tr-select"><span>${esc(sel.label)}</span><select data-sel="${this.selects.length - 1}">${sel.options.map((o) => `<option value="${o}"${o === sel.value ? ' selected' : ''}>${o}</option>`).join('')}</select></label>`;
+    }).join('')}</div>`;
+    const group = (g: TableScreen['groups'][number]) => `<div class="tr-group${g.size ? ' size' : ''}"><div class="tr-gname">${esc(g.name)}</div>${g.btns.length ? `<div class="tr-btns${g.chips ? ' chips' : ''}">${g.btns.map((b, i) => btn(b, 'tr-btn', `${g.name}/${i}`)).join('')}</div>` : ''}${g.slider ? slider(g.slider) : ''}${g.selects ? selects(g.selects) : ''}</div>`;
     const armed = performance.now() < this.leaveArmed && s.leaveWarn;
     // The foot: the other choices on the left; the moves, big, and the bet sizing beside them on the
     // right. (The action bar's moves aren't picked for you: Enter mustn't fold a hand by accident.)
@@ -155,7 +171,9 @@ export class TableRoom {
       this.felt = s.felt; feltEl.innerHTML = s.felt;
       for (const e of feltEl.querySelectorAll<HTMLElement>('[data-scroll]')) [e.scrollTop, e.scrollLeft] = kept.get(e.dataset.scroll!) ?? [0, 0];
     }
-    if (side !== this.side && !this.dragging) { this.side = side; this.root.querySelector('.tr-side')!.innerHTML = side; }
+    // (Not while a dropdown's open: redrawing would shut it.)
+    const picking = document.activeElement instanceof HTMLSelectElement && this.root.contains(document.activeElement);
+    if (side !== this.side && !this.dragging && !picking) { this.side = side; this.root.querySelector('.tr-side')!.innerHTML = side; }
     if (top !== this.top) { this.top = top; this.root.querySelector('.tr-top')!.innerHTML = top; }
     // The hand history: the last few lines over the table's foot, or all of it opened up.
     const lines = this.history ? s.log : s.log.slice(-3);

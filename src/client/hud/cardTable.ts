@@ -19,9 +19,12 @@ export type { TableSend };
 export interface TBtn { text: string; sub?: string; price?: string; on?: boolean; off?: boolean; act: () => void; key?: string; tone?: 'fold' | 'call' | 'raise' | 'go' }
 /** A slider (a bet size, a buy-in): `label` shows the value beside it; `set` takes the new one. */
 export interface TSlider { min: number; max: number; step: number; value: number; label: (v: number) => string; set: (v: number) => void }
+/** A dropdown of numbers: its label, the choices, the one picked. */
+export interface TSelect { label: string; value: number; options: number[]; set: (v: number) => void }
 /** A set of buttons under a heading; `chips`: small ones in a row (bet sizes, ranks, cards);
- *  `size`: the bet sizing (presets, a slider), drawn beside the action buttons. */
-export interface TGroup { name: string; btns: TBtn[]; chips?: boolean; slider?: TSlider; size?: boolean }
+ *  `size`: the bet sizing (presets, a slider), drawn beside the action buttons; `selects`: dropdowns
+ *  side by side. */
+export interface TGroup { name: string; btns: TBtn[]; chips?: boolean; slider?: TSlider; size?: boolean; selects?: TSelect[] }
 export interface TableScreen {
   title: string; sub: string; money: string; felt: string; groups: TGroup[];
   /** The main move (one big button), or the action bar (several side by side). */

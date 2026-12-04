@@ -28,15 +28,13 @@ export function dartsJoin(spot: TableSpot, you: YouState, send: TableSend, lo: n
       text: OPT_NAME[o], on: opts.includes(o), act: () => { dartsPick.opts = opts.includes(o) ? opts.filter((x) => x !== o) : [...opts, o]; },
     })) });
   }
-  // A race to a finish is played in legs, and sets of legs, like the pros.
+  // A race to a finish is played in legs, and sets of legs, like the pros: how many of each to win.
   const f = dartsPick.format;
   if (R.legs) {
-    groups.push({ name: f.sets > 1 ? 'Legs a set' : 'Legs', chips: true, btns: LEGS_TO.map((k) => ({
-      text: k === 1 ? (f.sets > 1 ? 'One' : 'One game') : `First to ${k}`, on: f.legs === k, act: () => { f.legs = k; },
-    })) });
-    groups.push({ name: 'Sets', chips: true, btns: SETS_TO.map((k) => ({
-      text: k === 1 ? 'No sets' : `First to ${k}`, on: f.sets === k, act: () => { if (f.sets === 1 && k > 1 && f.legs === 1) f.legs = 3; f.sets = k; },
-    })) });
+    groups.push({ name: 'Match', btns: [], selects: [
+      { label: f.sets > 1 ? 'Legs a set' : 'Legs', value: f.legs, options: LEGS_TO, set: (v) => { f.legs = v; } },
+      { label: 'Sets', value: f.sets, options: SETS_TO, set: (v) => { f.sets = v; } },
+    ] });
   }
   groups.push({ name: 'Stake each', btns: [], size: true, slider: { min: lo, max: top, step: lo, value: poolUi.stake, label: (v) => $(v), set: (v) => { poolUi.stake = v; } } });
   return {
@@ -71,7 +69,7 @@ export function dartsBar(i: ScreenIn): TableScreen {
   if (b.over) {
     const said = dartsUi.again;
     return { ...base, groups: [], primary: {
-      text: said ? 'Waiting on the others' : n === 1 ? 'Practise again' : 'Play again', ...(n > 1 ? { price: $(b.stake) } : {}),
+      text: said ? 'Waiting on the others' : n === 1 ? 'Practise again' : 'Rematch', ...(n > 1 ? { price: $(b.stake) } : {}),
       off: said || (n > 1 && can < b.stake), act: () => { send({ op: 'again' }); dartsUi.again = true; }, key: 'Enter',
     } };
   }

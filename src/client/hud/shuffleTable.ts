@@ -35,7 +35,7 @@ export function shuffleBar(i: ScreenIn): TableScreen {
   }
   if (b.over) {
     const said = shuffleUi.again;
-    return { ...base, groups: [], primary: { text: said ? `Waiting on ${b.names[1 - b.you]}` : 'Play again', price: $(b.stake), off: said || can < b.stake, act: () => { send({ op: 'again' }); shuffleUi.again = true; }, key: 'Enter' } };
+    return { ...base, groups: [], primary: { text: said ? `Waiting on ${b.names[1 - b.you]}` : 'Rematch', price: $(b.stake), off: said || can < b.stake, act: () => { send({ op: 'again' }); shuffleUi.again = true; }, key: 'Enter' } };
   }
   shuffleUi.again = false;
   // The throw's all mouse, on the board.

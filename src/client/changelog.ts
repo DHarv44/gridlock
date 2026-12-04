@@ -4,6 +4,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 135, date: '2026-12-04', title: 'Rematch at the bar games, darts match dropdowns, pool racks', items: [
+    'After pool, darts or shuffleboard, everyone at the table gets a Rematch. Against a regular, it\'s the same regular again.',
+    'A darts match is set with two number dropdowns: legs and sets to win, both starting at 1 (one game). Up to 11 legs and 7 sets.',
+    'Pool: the table shows eight-ball\'s triangle or nine-ball\'s diamond as you pick the game, before it starts.',
+  ] },
   { id: 134, date: '2026-12-04', title: 'Darts matches in legs and sets', items: [
     '501, 301 and cricket can be played as a match, the way the pros do: first to up to 7 legs, or first to 2, 3 or 4 sets of legs.',
     'The throw-off goes round the players every leg, and every set.',
