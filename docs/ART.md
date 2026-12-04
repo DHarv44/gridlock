@@ -178,6 +178,10 @@ Everything is built by script, never by hand, so it can always be rebuilt (art/R
   and symbol (gangSymbols.ts).
 - **No real brands, logos or trade dress.** Every name, logo and livery is made up for the
   universe.
+- **All sign text is American English**, whether drawn on a canvas or modeled into a glb (raised
+  letters from parts.text, livery lettering in specs/vehicles.json): RESTROOMS, WOMEN and MEN,
+  not TOILETS, LADIES and GENTS; SCALE HOUSE, not WEIGHBRIDGE; PARKING, not CAR PARK; TIRES,
+  CENTER, THEATER. A model's id may stay British (`skip`, `weighbridge`); its words may not.
 
 ## 8. Lighting by time of day
 
@@ -225,6 +229,7 @@ cloud and closes the fog in.
    person within 10 m.
 7. Looks right at day, dusk and night, and under rain and fog.
 8. Materials belong to this place or universe; nothing borrowed that another place could recolor.
-9. Lettering is bold, short and readable from above; fonts have fallbacks; no real brands.
+9. Lettering is bold, short and readable from above, in American English; fonts have fallbacks;
+   no real brands.
 10. Before and after images (Blender sheet and in-game shot) and how to find it in the game are in
     the READY FOR TEST report.

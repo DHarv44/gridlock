@@ -3,7 +3,7 @@ promenade's slots as the owner builds them; places.ts ZooSpec.stands sizes them)
   food_stand    a kiosk with a red-and-cream awning over the counter, a griddle behind, FOOD
   drinks_stand  a narrower kiosk, blue-and-cream, a lemonade dispenser and cups on the counter, DRINKS
   gift_stand    the zoo's own green-and-cream kiosk, shelves of plush animals, balloons, GIFTS
-  toilet_block  a small rendered block on a brick plinth, two doors, TOILETS
+  toilet_block  a small stucco block on a brick plinth, two doors (WOMEN, MEN), RESTROOMS
 A kiosk's counter runs across its front with its vendor's room behind it (a door in the back);
 shared/zoo/stands.ts collides it the same way. Each stands on the origin, Z up, its front toward +X;
 its width along Y, 2.3 m deep."""
@@ -120,8 +120,8 @@ def toilet_block(col):
     out.append(kit.box("walls", -D + 0.03, D - 0.03, -w / 2 + 0.03, w / 2 - 0.03, 0.6, 2.7, col, render))
     out.append(kit.box("roof", -D - 0.2, D + 0.3, -w / 2 - 0.2, w / 2 + 0.2, 2.7, 2.88, col, M.get("zoo_roof"), bev=0.02))
     out.append(kit.box("fascia", D - 0.03, D + 0.0, -w / 2 + 0.2, w / 2 - 0.2, 2.25, 2.62, col, M.get("zoo_green")))
-    out.append(text("word", "TOILETS", 0.24, (D + 0.01, 0, 2.43), FACE_X, col, "zoo_cream", depth=0.012))
-    for s, word in ((-1, "LADIES"), (1, "GENTS")):
+    out.append(text("word", "RESTROOMS", 0.24, (D + 0.01, 0, 2.43), FACE_X, col, "zoo_cream", depth=0.012))
+    for s, word in ((-1, "WOMEN"), (1, "MEN")):
         y = s * 0.95
         out.append(kit.box("door", D - 0.03, D + 0.03, y - 0.45, y + 0.45, 0.02, 2.1, col, M.get("zoo_green")))
         out.append(kit.box("frame", D - 0.04, D + 0.02, y - 0.52, y + 0.52, 0.02, 2.17, col, M.get("pk_coping")))

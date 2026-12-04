@@ -35,10 +35,21 @@ docs/PLAYTEST.md (how to play and test the game) and docs/ART.md (the art style 
 The tester and QA/QC never write code: not fixes, not test scripts. Anything they find that
 isn't part of the feature in hand goes to the coordinator, who puts it on the sprint board or
 the backlog.
-6. **Merge.** On QA PASS the integrator merges the branch into staging, gives its changelog entry
+6. **Performance check.** A branch that touches render or art code (src/client/render, models,
+   art/) gets a run of the performance agent's guards (scripts/perf-guard-draws.ts, and
+   scripts/perf-guard.ts for server changes) before the coordinator sends MERGE. Over a limit
+   means a fix or a decision from the coordinator, not a silent raise.
+7. **Merge.** On QA PASS the integrator merges the branch into staging, gives its changelog entry
    the next id, runs tsc, pushes, fast-forwards the shared checkout and deletes the branch.
-7. **Done.** The coordinator tells the user what shipped and moves the worker to its next item.
+8. **Done.** The coordinator tells the user what shipped and moves the worker to its next item.
    Workers don't sit idle while their feature is in test: they start the next item.
+
+**Code review by the integrator (starts after the full code review in the backlog is done).**
+From then on, before merging, the integrator reviews each branch's code against the team's
+standards: best practices; no monolith files (about 300 lines); no duplicated code, methods,
+classes or data; nouns and verbs (packs hold the nouns, the engine never names a pack's ids). It
+reports "CODE OK" or "CODE CHANGES" with file:line to the coordinator, who sends changes back to
+the branch's owner. Until then, QA/QC's review covers code quality.
 
 All hand-offs go through the coordinator, which forwards them. Keep reports short, with the
 first line saying what it is. The one exception is questions about the game: ask the integrator
@@ -50,20 +61,66 @@ user's decision (canon) or a session's invention (design). Check docs/GAME-GUIDE
 
 - `staging` is where finished work lands. `main` changes only at milestones. The coordinator
   sets them and calls the merge, and only the integrator merges into main. Nobody else pushes
-  to main. A milestone needs: the sprint's must-fixes on staging, the tester's smoke test of
-  staging passed, tsc and a production build clean, and no known bug that loses a player's
-  things or progress.
+  to main. A milestone doesn't have to wait for the end of a sprint: once bug fixes or
+  quality-of-life fixes are on staging, the coordinator can call one.
+- **A milestone goes through a release-candidate pass.** The point is to catch features that
+  work alone but break each other.
+  1. The coordinator picks a staging commit and the integrator tags it `rc-<n>`. Merging into
+     staging carries on meanwhile. Only the tagged commit goes to main.
+  2. The tester plays the tagged build: a capped regression smoke test of about 20 minutes. It
+     covers a new character, the first minutes of play, each feature merged since the last
+     milestone (one happy path each), two players together, a save and rejoin, and a server
+     restart.
+  3. QA/QC reviews the same build as a whole: the changelog entries read right, menus and HUD
+     agree with each other, and nothing new overlaps or clutters. Report only.
+  4. The performance agent runs its guard checks on the tagged build against the budgets in
+     docs/PERF-BASELINE.md.
+  5. The integrator confirms tsc and a production build are clean.
+  6. The bar: all four pass, the sprint's must-fixes are in, and there's no known bug that loses
+     a player's things or progress. Anything found becomes a fix on staging and a new `rc-<n+1>`;
+     the re-check covers only what changed. Then the integrator merges the tag into main and the
+     coordinator tells the user.
 - Branch names: `feature/<item>` for workers, `art/<item>` for the artist.
 - The shared checkout T:\Dev\gridlock is on staging and serves the dev game on :5229 (API :5228).
   Nobody edits files in it. The only git command anyone runs there is
   `git merge --ff-only origin/staging`, after something lands on staging.
 - Before handing a branch over, merge origin/staging into it so the tester sees current code.
 
+## Worktrees, node_modules and caches
+
+Every checkout has its own node_modules and its own Vite cache. Nothing is shared through a
+link. (Shared node_modules junctions kept breaking: a delete or reinstall in one worktree
+emptied the folder for everyone, and a shared Vite cache loaded three.js twice.)
+
+- **New worktree:** `git worktree add T:\Dev\gl-<name> <branch>`, then in it
+  `npm ci --prefer-offline --no-audit --no-fund`. It installs from the npm cache in about 20 s
+  and uses about 95 MB. Never under C:.
+- **Never** create a junction or symlink to another checkout's node_modules. Never run
+  `npm install` or `npm ci` in T:\Dev\gridlock. If the shared checkout's packages break, tell
+  the coordinator.
+- **An old worktree that still has a junction:** stop its dev servers, then remove the link
+  only, with `cmd //c "rmdir node_modules"` (Git Bash) or `cmd /c rmdir node_modules`
+  (PowerShell). Never `rm -rf` or `Remove-Item -Recurse` it, which deletes the shared packages
+  through the link. Then run the `npm ci` line above.
+- **Removing a worktree:** `git worktree remove T:\Dev\gl-<name>` (add `--force` if it has
+  untracked build output). Before removing one, check that its node_modules isn't a link
+  (`fsutil reparsepoint query node_modules` must say "not a reparse point").
+- **package.json or the lockfile changed on a branch:** run the `npm ci` line again in that
+  worktree. When it lands on staging, the coordinator updates the shared checkout.
+- **Vite** keeps its dependency cache in `<checkout>/.vite` (vite.config.ts). After a lockfile
+  change, or if the browser shows a module from before your edit, stop the server, delete that
+  checkout's `.vite`, restart, and open a fresh tab.
+- **Use your own ports.** Each role's browser tabs then keep their own cache and storage.
+
 ## The changelog
 
 src/client/changelog.ts gets one entry per shipped feature, in plain player language: what you can
 now do or see, not how it's built. Workers write their entry at the top with `id: 0`. The integrator
 gives it the real id (the top id on staging + 1) at merge time. Docs-only changes need no entry.
+PROTOCOL_VERSION works the same way: a branch that bumps it takes staging's number + 1 at merge
+time, and the integrator renumbers it if another branch got there first. Never renumber an entry that is already on main: What's new remembers only the highest id a
+player has seen, so a shipped entry that changes id shows as new again, and new entries numbered
+below it never show as new. An entry not yet on main may be reworded or merged into another.
 
 ## Testing: smart, not long
 

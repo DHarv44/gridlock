@@ -17,7 +17,9 @@ Fence pieces run 3 m along Y (-1.5 to 1.5), standing on the origin, their outsid
   chain_bay    chain-link on steel tube posts, top rail and a bottom wire, a barbed-wire outrigger
                leaning out over three strands, on a concrete mow strip. The mesh is a single
                panel (material role `chain`): the client draws the diamonds as a cut-out
-  chain_post   a run's end (terminal) post, heavier, braced."""
+  chain_post   a run's end (terminal) post, heavier, braced.
+The walls' downspouts, fans, louvers and the office canopy are in industrial_walls.py."""
+import industrial_walls
 import kit
 import materials as M
 
@@ -142,7 +144,8 @@ def chain_post(col):
 
 
 MODELS = {"roller_hood": roller_hood, "guard_post": guard_post, "gas_meter": gas_meter, "gas_run": gas_run,
-          "gas_end": gas_end, "elec_panel": elec_panel, "chain_bay": chain_bay, "chain_post": chain_post}
+          "gas_end": gas_end, "elec_panel": elec_panel, "chain_bay": chain_bay, "chain_post": chain_post,
+          **industrial_walls.MODELS}
 
 
 def build(mid, col):

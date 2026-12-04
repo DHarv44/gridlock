@@ -87,16 +87,24 @@ function doorAlong(m: Mass, lot: Lot | undefined): number {
 
 export class CityMeshes {
   readonly shells: THREE.InstancedMesh[] = [];
-  readonly uniforms: BuildingUniforms;
-  readonly lamps: LampSpot[];
-  readonly props: StreetProps;
-  readonly furniture: StreetPropsView;
+  // Set as they're built (steps), all of them by the end.
+  uniforms!: BuildingUniforms;
+  lamps!: LampSpot[];
+  props!: StreetProps;
+  furniture!: StreetPropsView;
   /** Fixtures (render/fixtures.ts): update() turns their wheels. */
-  readonly fixtures: FixturesView;
+  fixtures!: FixturesView;
   /** Surfaces on gang turf that can carry graffiti, with the gang that owns them. */
   readonly graffitiSpots: (GraffitiSpot & { gang: string })[] = [];
 
-  constructor(scene: THREE.Scene, city: City) {
+  /** Builds it all now, or (`later`) nothing yet: the builder runs steps() a piece at a time. */
+  constructor(private scene: THREE.Scene, private city: City, later = false) {
+    if (!later) for (const _ of this.steps()) { /* all now */ }
+  }
+
+  /** The build, a building or a map tile's worth a step. */
+  *steps(): Generator<void> {
+    const scene = this.scene, city = this.city;
     const rng = new Rng(city.seed ^ 0xb11d);
     const glassMat = new THREE.MeshStandardMaterial({ roughness: 0.15, metalness: 0.6 });
     // Awnings, canopies and signs open up over the player (playerFade.ts); gables are roofs.
@@ -112,7 +120,9 @@ export class CityMeshes {
     const open = new Set(city.interiors.map((i) => i.building));
     // Roof doors over real stairwells (world/roofDoors.ts): their housings go where the server's are.
     const doors = new Map(roofDoors(city).map((d) => [d.bi, d]));
-    city.buildings.forEach((b, bi) => {
+    for (let bi = 0; bi < city.buildings.length; bi++) {
+      yield;
+      const b = city.buildings[bi];
       const owner = open.has(bi) ? bi : -1;
       const ms = massesFor(b, city.seed, bi);
       const lot = city.lots[b.lot];
@@ -128,18 +138,20 @@ export class CityMeshes {
             out.box.add(o.cx + o.ux * t, top, o.cy + o.uy * t, 0.35, 2.2, 0.35, '#4a4540', rot);
           }
         }
-        return;
+        continue;
       }
       for (const batch of Object.values(out)) { batch.owner = owner; batch.lot = b.lot; }
       const deco = decorate(b, lot, ms, rng, out, doors.get(bi));
       // Gang turf: the model's paintable spots, for the graffiti layer.
       const gang = lot ? turfGang(city.blocks[lot.block]?.district ?? -1) : null;
       if (gang) for (const s of graffitiSpots(b, lot, ms, deco)) this.graffitiSpots.push({ ...s, gang });
-    });
+    }
     for (const batch of Object.values(out)) batch.owner = -1;
     addFireEscapes(city, out.box);
-    this.uniforms = this.buildMasses(scene, masses, rng);
+    yield* this.buildMasses(scene, masses, rng);
+    yield;
     for (const batch of Object.values(out)) batch.build(scene);
+    yield;
 
     // Containers (the Blender model, containerModels.ts; boxes if it didn't load), fences.
     const obs = new Batch(UNIT.box(), lambert());
@@ -164,16 +176,20 @@ export class CityMeshes {
       obs.add(stop.x + 1, g + 2.73, stop.y, 0.85, 0.03, 0.32, '#3ce6d0');
     }
     obs.build(scene);
+    yield;
     // Open country's buttes, mesas, outcrops and boulders; churches, barns, windmills, cacti...
     buildRocks(scene, city);
     buildTrestles(scene, city);
     this.fixtures = new FixturesView(scene, city);
     this.trees(scene, city, rng);
+    yield;
     this.props = new StreetProps(scene, city, rng);
+    yield;
     // Lamp posts, hydrants, trash cans and boxes: knockable (shared/world/breakables.ts).
     this.furniture = new StreetPropsView(scene, new Breakables(city));
     drawTowSigns(scene, this.furniture.props.towSigns);
     this.furniture.onSignal = (k, down) => this.props.setSignalDown(k, down);
+    yield;
     // Parks, plazas and the zoo (render/parkView.ts, zooView.ts); park lamps light up with the street's.
     // A fishing harbor's wharf, piers, breakwater and light (render/harbourView.ts).
     this.lamps = [...this.furniture.lamps, ...buildParks(scene, city), ...buildHarbours(scene, city)];
@@ -186,9 +202,11 @@ export class CityMeshes {
     buildZoos(scene, city);
   }
 
-  /** One instanced mesh per map tile so off-screen blocks are culled (also from the shadow pass). */
-  private buildMasses(scene: THREE.Scene, masses: CityMass[], rng: Rng): BuildingUniforms {
+  /** One instanced mesh per map tile so off-screen blocks are culled (also from the shadow pass);
+   *  a tile a step. */
+  private *buildMasses(scene: THREE.Scene, masses: CityMass[], rng: Rng): Generator<void> {
     const { mat, uniforms } = buildingMaterial();
+    this.uniforms = uniforms;
     const base = UNIT.box();
     const m4 = new THREE.Matrix4(), c = new THREE.Color();
     const xa = new THREE.Vector3(), ya = new THREE.Vector3(0, 1, 0), za = new THREE.Vector3(), sv = new THREE.Vector3();
@@ -226,8 +244,8 @@ export class CityMeshes {
       markBuilding(mesh, group.map(m => m.lot));
       this.shells.push(mesh);
       scene.add(mesh);
+      yield;
     }
-    return uniforms;
   }
 
   private trees(scene: THREE.Scene, city: City, rng: Rng): void {
