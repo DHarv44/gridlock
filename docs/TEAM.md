@@ -16,6 +16,28 @@ docs/PLAYTEST.md (how to play and test the game) and docs/ART.md (the art style 
 | **Performance** | Owns speed: measures (docs/PERF-BASELINE.md, with repeatable methods), diagnoses, sets budgets and guards them with cheap checks, builds dev-only perf tools, verifies fixes before and after, and reviews the performance side of other work. Findings go to the coordinator, who decides who fixes them and when | Fixes game code or art itself |
 | **Integrator** | The only one who merges into staging (and into main, when the coordinator calls a milestone); numbers the changelog; cleans up branches. Also the team's lore and game expert: anyone can ask it about the story, cast, places, systems, where code lives and past decisions, and it keeps docs/GAME-GUIDE.md current | Builds features; does performance work |
 
+## Change sizes
+
+Every change goes through the process its size needs, no more (the user's rule: a small change
+should take minutes, not hours). The coordinator sets the size when it assigns the work; a builder
+who finds a change bigger or riskier than its size says so before going on.
+
+- **Small:** text, wording, layout, CSS, a menu row, a few lines in one place, no server or save
+  change. The builder makes it against its running dev server (Vite reloads in a second), runs tsc,
+  takes one look, checks line endings and reports READY with the commit. The coordinator sends
+  MERGE straight away. QA/QC and the tester see it in the next staging check, not as separate
+  steps. No production build, no measurement runs, no extra scripts.
+- **Medium:** a normal feature or fix. The steps below, but QA/QC reads the code while the tester
+  plays (in parallel, not one after the other), and only the builder runs the checks its change
+  touches. QA/QC doesn't re-run tsc.
+- **Large or risky:** saves and persistence, the server's rooms and economy, anything that could
+  lose a player's things or progress, and render changes that need the performance guards. The full
+  steps below, one after the other.
+
+Checks are done once: the builder runs tsc and the scripts its change touches, the integrator runs
+tsc at merge, and GitHub CI (npm test and the production build) runs on every push to staging and
+main. Nobody else repeats them.
+
 ## The life of a feature
 
 1. **Assign.** The coordinator gives a worker one roadmap item, with the brief and any art needs.
