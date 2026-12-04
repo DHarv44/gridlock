@@ -21,6 +21,7 @@ import { shownName } from '../professions';
 import { groundOf, isWayStrip, LEVEL_BAND } from '../../../shared/world/levels';
 import { weatherWire } from './weather';
 import { carComing } from './carDelivery';
+import { SIGHT } from './sightLines';
 
 const a2 = (v: number) => Math.round(v * 100) / 100;
 
@@ -108,9 +109,11 @@ export function buildSnapshot(w: World, pl: Player): S2C {
   if (below.f > 0) w.pedHash.query(below.x, below.y, R, addPed);
   if (open) for (const way of w.city.ways) if (way.strip !== below.f) w.pedHash.query(below.x + way.strip * LEVEL_BAND, below.y, R, addPed);
   w.traceStep?.(pl.pid, 'Collect vehicles and riders');
+  // Vehicles further out than people: traffic down a long street is kept while you can see it
+  // (systems/population.ts, sightLines.ts), and sent that far too.
   for (const v of w.vehicles.values()) {
     const air = flies(v.spec) && v.body.alt > 3;
-    if (!near(v.body.x, v.body.y, air ? R2 * 1.7 : R2)) continue;
+    if (!near(v.body.x, v.body.y, air ? R2 * 1.7 : SIGHT * SIGHT)) continue;
     // Overall state in the low 2 bits, then each side's dent level (front, rear, left, right), 2 bits each.
     const overall = v.wrecked ? 3 : v.hp < v.spec.hp * 0.35 ? 2 : v.hp < v.spec.hp * 0.7 ? 1 : 0;
     const dmg = damageLevels(v).reduce((acc, l, i) => acc | (l << (2 + i * 2)), overall);

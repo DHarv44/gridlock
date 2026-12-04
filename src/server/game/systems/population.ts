@@ -16,6 +16,7 @@ import { setTask } from '../ai/tasks';
 import type { World } from '../world';
 import { gangCarColor, gangMember, pedPool, turfGang } from '../../../shared/world/gangTurf';
 import { laneSpawn, pedSpawn } from './spawnPoints';
+import { inSight, SIGHT } from './sightLines';
 import { groundOf } from '../../../shared/world/levels';
 import { HouseholdParking, parkable } from '../householdParking';
 import { ServiceRoster, emergencyBehaviour } from '../serviceRoster';
@@ -465,6 +466,9 @@ export class Population {
     const w = this.w;
     const approaching = approachingBusStops(w);
     const far2 = RULES.despawnRadius * RULES.despawnRadius;
+    // Past the despawn radius, cleared once no player can see it down the street (at eye level a
+    // straight road shows a long way, systems/sightLines.ts), and past what's sent at all, anyway.
+    const gone = (x: number, y: number, near: number) => near > far2 && (near > SIGHT * SIGHT || !inSight(w, x, y));
     for (const v of w.vehicles.values()) {
       if (v.owner || v.persistent) continue;
       if (v.seats.some((s) => s && w.peds.get(s)?.player)) continue;
@@ -474,7 +478,7 @@ export class Population {
       const wreckGone = v.wrecked && v.wreckT > 25 && unseen;
       // Abandoned or hopelessly stuck cars on the street clear once nobody's looking.
       const stalled = v.spot < 0 && v.spot !== -2 && v.idleT > 25 && unseen;
-      if (wreckGone || stalled || (near > far2 && v.spot < 0 && v.spot !== -2)) removeVehicle(w, v, true);
+      if (wreckGone || stalled || (v.spot < 0 && v.spot !== -2 && gone(v.body.x, v.body.y, near))) removeVehicle(w, v, true);
     }
     for (const p of w.peds.values()) {
       if (p.player || p.persistent || p.vehicle) continue;
