@@ -600,9 +600,40 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     players. Make the camp's people named people of no fixed address, each with a spot in a camp:
     they sleep there at night, drift out by day (panhandling, bins, the pee behaviour) and come
     back. Inspection shows "Name · No fixed address". A resident who loses their job and can't
-    pay (lifeEvents, housing) can end up there, and one who finds work can move out.
+    pay (lifeEvents, housing) can end up there, and one who finds work can move out. (The user
+    confirmed 2026-12-04: homeless people become real census people.)
   Nouns (camp props, how many per district) in the pack; the verbs (camp spots, sleeping, sweeps)
   in the engine.
+- **Airport** (asked 2026-12-04). The user asked for an "Airport, airplanes, airliners, the jobs
+  that go along with this, and an airport bar styled as an airport bar".
+  - **The airport.** A district at the map's edge: runway(s) with lights and markings, taxiways,
+    an apron with gates and jet bridges, a terminal you can walk through (check-in, security,
+    departure lounge, gates), a control tower, hangars, a fuel farm, cargo sheds and a car park.
+    The runway runs off the map so airliners can come and go.
+  - **Airplanes.** Small planes players can buy, keep in a hangar and fly (take-off, landing,
+    crashes), building on helicopter flight (alt in the snapshot) and section I.
+  - **Airliners.** Scheduled arrivals and departures on a timetable: taxiing, take-off, landing,
+    parked at gates with ground vehicles round them. Arrivals can bring out-of-town visitors.
+  - **Jobs.** Census residents with PROFESSIONS on shifts: pilots, cabin crew, air traffic
+    controllers, gate agents, security screeners, baggage handlers, ramp crew and marshallers,
+    fuellers, aircraft mechanics, terminal shop and bar staff. Player jobs too: baggage and fuel
+    runs on the apron, charter and cargo flights in a small plane.
+  - **The airport bar.** Airside past security and styled as an airport bar: departure boards,
+    a window onto the apron, wheeled carry-ons by the stools, steep prices and travellers killing
+    time before their flight.
+  Nouns (planes, airlines, routes, the timetable, terminal shops) in the pack; the verbs (flight,
+  the schedule, ground handling) in the engine.
+- **Street sex workers** (asked 2026-12-04). The user said "add hookers", in the classic crime
+  sandbox style, kept non-explicit.
+  - **Who.** Adult census residents on night shifts, working known corners and motel strips in the
+    rough districts, dressed by profession. Some work for a pimp tied to the turf's gang.
+  - **Picking one up.** Pull up in a car and they get in; park somewhere quiet and the scene stays
+    off-screen (the camera stays outside, a short fade). You pay cash, get some health back and
+    drop them off.
+  - **Trouble.** Vice stings (an undercover officer, and a wanted star if you're caught), pimps
+    who don't like you robbing or hurting their workers, and feelings like any other resident.
+  Nouns (corners, look, prices) in the pack; the verbs (pick-up, the off-screen stop, stings) in
+  the engine.
 
 
 ## P. The AAA pass (asked 2026-12-02; the user approved every recommendation: "come up with a plan and execute until finished")
