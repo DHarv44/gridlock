@@ -220,6 +220,22 @@ export class Stage {
     this.lighting.gloom = Math.max(n, Math.min(0.7, 0.35 * s.cloud + 0.3 * s.storm + 0.35 * s.fog));
   }
 
+  /** One frame from another camera at another hour under a clear sky (hud listing photos), drawn to
+   *  the canvas, to be copied off it before the frame's own render; that frame's setTime and
+   *  applyWeather put the lights, fog, sky and eye level back. The windows' light is the caller's
+   *  (the buildings' uNight uniform). */
+  snapshot(camera: THREE.PerspectiveCamera, minutes: number, focusX: number, focusY: number): void {
+    this.fitShadow(60);
+    this.setTime(minutes, focusX, focusY);
+    watchEyeLevel(camera); // down in the street: signs stand up, cutaways shut, the sky shows
+    const fog = this.scene.fog as THREE.Fog;
+    fog.near = EYE_HAZE[0]; fog.far = EYE_HAZE[1];
+    this.renderer.setClearColor(fog.color);
+    this.sky.update(camera, fog.color, this.lighting.night, 0);
+    this.renderer.render(this.scene, camera);
+    watchEyeLevel(this.camera);
+  }
+
   render(): void {
     mirrors.draw(this.renderer, this.scene, this.quality === 'high');
     this.renderer.render(this.scene, this.camera);

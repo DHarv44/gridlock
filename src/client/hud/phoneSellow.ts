@@ -45,6 +45,8 @@ export class SellowApp {
   private saved = new Set(loadSaved());
   /** Puts a waypoint on the map (the game's). */
   mark: (x: number, y: number) => void = () => {};
+  /** A listing's photo (render/listingPhotos.ts): its data URL, or '' till it's taken. */
+  photo: (l: SellowListing) => string = () => '';
 
   constructor(private send: SellowSend) {}
 
@@ -134,6 +136,8 @@ export class SellowApp {
       const list = this.shown();
       if (!list.length) box.insertAdjacentHTML('beforeend', '<p class="ph-empty">Nothing matches.</p>');
       list.forEach((it, i) => box.appendChild(row(FILTERS.length + i, this.line(it))));
+      const on = list[this.sel - FILTERS.length];
+      if (on) this.photo(on); // ready by the time it's opened
       return;
     }
     box.innerHTML = this.head(l);
@@ -165,7 +169,9 @@ export class SellowApp {
   /** A listing's details. */
   private head(l: SellowListing): string {
     const fact = (k: string, v: string) => `<div class="ph-balance"><small>${esc(k)}</small><b>${esc(v)}</b></div>`;
+    const photo = this.photo(l);
     return `<div class="ph-title">${esc(l.name)}</div>` +
+      (photo ? `<img class="ph-photo" src="${photo}" alt="">` : '<div class="ph-photo"></div>') +
       fact(l.what, l.district) +
       (l.ask !== undefined ? fact(l.mine ? 'Your price' : 'Asking', $(l.ask)) : fact(l.mine ? 'Worth' : 'Price', $(l.price))) +
       (l.myOffer !== undefined ? fact('Your offer', $(l.myOffer)) : '') +

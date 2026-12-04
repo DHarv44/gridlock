@@ -78,6 +78,13 @@ export class WorldView {
   /** A vehicle's ride as drawn last frame: your eyes in your own car go with it (game.ts). */
   rideOf(id: number): Ride | undefined { return this.rides.get(id); }
   private objs = new Map<number, THREE.Object3D>();
+  /** Everyone and everything it's drawing: people, vehicles, things lying about (cleared out of a
+   *  listing photo, render/listingPhotos.ts). */
+  *crowd(): Iterable<THREE.Object3D> {
+    for (const v of this.peds.values()) yield v.root;
+    for (const v of this.vehs.values()) yield v.root;
+    yield* this.objs.values();
+  }
   private labels = new Map<number, THREE.Sprite>();
   private tagged = new Set<number>();
   private time = 0;

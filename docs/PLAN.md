@@ -736,8 +736,12 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
        - Accepting hands it over through each source's `transfer`.
        - Known limit: things the seller put down in a sold home or property stay there, still
          theirs, so they can't reach them.
-    3. Pictures.
-    4. Player listings and offers.
+    3. Pictures. **Done** (client render/listingPhotos.ts, photoGrade.ts).
+       - The real building from across the street: a three-quarter angle, a slightly wide lens,
+         nobody about. Day or golden hour with the sun on its front, whatever the clock says; a
+         dusk shot with the windows lit for the top price band.
+       - Graded warm, sharpened, a soft vignette. Shot one at a time between frames with the
+         ground there brought up to full detail, and kept per listing for the session.
     5. Renting homes.
   Nouns (listing kinds, districts, price factors) in the pack; the verbs (valuation, listings,
   offers) in the engine.

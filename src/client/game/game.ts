@@ -62,6 +62,7 @@ import { EntityStore } from '../net/entities';
 import { ChaseCamera } from '../render/camera';
 import { Effects } from '../render/effects';
 import type { Ground } from '../render/ground';
+import { ListingPhotos } from '../render/listingPhotos';
 import type { Tumbleweeds } from '../render/tumbleweeds';
 import type { Gulls } from '../render/gulls';
 import type { Stage } from '../render/scene';
@@ -372,6 +373,10 @@ export class Game {
     // Ctrl is the default fire key: guard against Ctrl+W / Ctrl+R closing the game by accident.
     if (import.meta.env.PROD) window.onbeforeunload = (e) => { if (this.running) e.preventDefault(); };
     this.buildingUniforms = meshes.uniforms;
+    // Sellow's listing photos, taken between frames (render/listingPhotos.ts).
+    this.photos = new ListingPhotos(this.stage, this.ground, city, meshes.uniforms.uNight, () => this.view.crowd());
+    this.photos.onReady = () => this.phone.refresh();
+    this.phone.sellow.photo = (l) => this.photos.photo({ key: l.key, x: l.x, y: l.y, price: l.price });
     this.props = meshes.props;
     this.storefronts = cs.storefronts;
     this.gas = cs.gas;
@@ -390,6 +395,7 @@ export class Game {
   }
 
   private railway: RailwayView;
+  private photos: ListingPhotos;
   private buildingUniforms: { uNight: { value: number } };
   /** The table you're sat at, as the server shows it; friends whose number you have. */
   private tableView: TableView | null = null;
@@ -802,6 +808,8 @@ export class Game {
     this.seatView.apply(dt, sat ? { ...sat, floor: heightAt(sat.x, sat.y) } : eyes, sat ? this.input.look() : { x: 0, y: 0 }, !sat && !own?.vid && this.input.scoped);
     // Your own body's out of the way only looking out of your eyes.
     this.view.firstPerson = this.seatView.inside && (!!sat || this.viewMode === 'first');
+    // A listing photo's taken before the frame's own lighting and render, which put everything back.
+    this.photos.pump();
     const vr = this.cam.viewRect();
     this.ground.update(vr);
     this.tumbleweeds.update(dt, vr);
