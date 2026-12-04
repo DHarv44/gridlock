@@ -239,8 +239,10 @@ through a business you own, the car wash first) is a later slice, if the game wa
 
 ## Slices
 
-1. **Placement**: build mode in owned interiors, props as pack nouns, saved with the property. First
-   props: a pot and a clamp lamp (models in `art/grow.py`).
+1. **Placement** (done 2026-12-04): build mode in owned interiors, props as pack nouns, saved with
+   the room. First props: a pot and a clamp lamp (models in `art/grow.py`). Built on a 0.5 m grid
+   (pots are small), not 1 m. Sold at the corner store until the hardware store (slice 3).
+   docs/STATUS.md "Placing things in your rooms".
 2. **Growing**: plant, water, light, stages, harvest; the drying rack and trimming table; product
    items. Sell to a pawn shop for little, so the loop closes.
 3. **A way in**: the hardware store, the black market (and its nightly address), the rented room,

@@ -254,6 +254,20 @@
   up. A gun you picked up can be bought outright at a gun shop to keep it. Server game/items/
   (gear*.ts, losses.ts), shared gearGrid.ts / gearView.ts, protocol `item` / `bag` (v34), client
   hud/inventory/. Old bag and stash saves were dropped, not migrated. `npx tsx scripts/inventory.ts`.
+- Placing things in your rooms (2026-12-04, docs/GROW.md slice 1, PLAN.md R): items with `place`
+  (ItemSpec.place: footprint in 0.5 m grid cells, height, model, `tag` / `on`, `solid`, `light`) go
+  down in a ground-floor room of yours (a property's walk-in room, a bought home's generic one):
+  "Place" on it in the bag starts build mode (client game/build.ts): its ghost in front of you (the
+  mouse points it in the top view), snapped to the grid, green where it fits; E or a click puts it
+  down (the next one too, while you've more), R turns it, Esc or right-click is done; pad: Y, X, B.
+  E beside one of yours picks it back up (still bought). Shared rules in shared/placing.ts (not on a
+  wall, a prop, another thing or within a doorway's way through; within REACH; `on` things land on
+  a free thing with that tag); solid things are boxes in StaticWorld.placed (world/placedBoxes.ts),
+  so walking, driving prediction and bullets all meet them. Server game/items/placements.ts, saved
+  in the room (RoomSave.placed); protocol `place` / `placed`, Profile.build (v42). Models in
+  art/grow.py (in furniture.glb): Bayhaven's plastic plant pot and clamp grow lamp (a lamp goes on
+  a pot; it throws a warm pool), at the corner store until the hardware store. Cheat `item <id> [n]`.
+  `npx tsx scripts/placing.ts`.
 - Walk-in dealership and owners' desks (2026-12-02): the car dealer is a showroom with the dealership
   at the sales desk in its back office; businesses with a back room keep the safe, pay-off and club
   meetings at a desk there (server-enforced). Gun shop armour is a modelled plate carrier.

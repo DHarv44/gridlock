@@ -101,6 +101,8 @@ export class Interiors {
   private open = -1;
   /** The open room's index in the city's interiors (-1: none). */
   private openK = -1;
+  /** The open room (city.interiors index; -1: none): what's put down in it shows (render/placedView.ts). */
+  get openIndex(): number { return this.openK; }
   private rooms = new Map<number, THREE.Group>();
   /** Vault doors by interior index (hidden when blown open). */
   private vaultDoors = new Map<number, THREE.Object3D>();

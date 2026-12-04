@@ -10,6 +10,7 @@ import { fixtureRect, ringSides } from './fixtures';
 import { solidProp } from './interiors';
 import { doorsOf } from './doors';
 import { DoorWorld } from './doorState';
+import { PlacedBoxes } from './placedBoxes';
 import { StairIndex } from './stairs';
 import { gangSpots } from './gangSpots';
 import { WORLD_X } from './levels';
@@ -25,6 +26,8 @@ export { type Box2, type Hit, type RayHit, obbVsAabb, obbVsCircle, rayAabb, rayC
 export interface Circle2 { x: number; y: number; r: number; h: number }
 
 const CELL = 24;
+/** A road bridge's parapet, outside the deck's edge (m): as drawn, with its cap's overhang. */
+const BRIDGE_RAIL = 0.35;
 // The grid covers the map and, east of it, the strips upper floors live in (world/levels.ts).
 const NX = Math.ceil(WORLD_X / CELL);
 const N = Math.ceil(MAP_SIZE / CELL);
@@ -39,6 +42,8 @@ export class StaticWorld {
   readonly circles: Circle2[] = [];
   /** Gates standing open right now (interior indexes): the server sets them, clients mirror it. */
   readonly openGates = new Set<number>();
+  /** What players have put down in their rooms (shared/placing.ts): the server sets it, clients mirror it. */
+  readonly placed = new PlacedBoxes();
   /** Doors (world/doorState.ts) and stairwells (world/stairs.ts), walked through in sim/physics.ts. */
   readonly doors: DoorWorld;
   readonly stairs: StairIndex;
@@ -57,6 +62,12 @@ export class StaticWorld {
     this.shore = waterfront(city);
     this.docks = moorings(city).map(dockRect);
     for (const rail of waterfrontRails(city, this.shore, this.docks)) this.addBox({ ...rail, h: RAIL_HEIGHT });
+    // The road bridges' parapets, either side of the deck (drawn in render/water.ts); a hand-made
+    // map's are its own obstacles (world/authored.ts).
+    if (!city.authored) for (const b of city.bridges) {
+      this.addBox({ x0: b.x0 - BRIDGE_RAIL, x1: b.x0, y0: b.y0, y1: b.y1, h: RAIL_HEIGHT });
+      this.addBox({ x0: b.x1, x1: b.x1 + BRIDGE_RAIL, y0: b.y0, y1: b.y1, h: RAIL_HEIGHT });
+    }
     this.sea = city.edge === 'sea';
     this.ponds = city.ponds;
     // Walk-in buildings: their room's walls (with the door gap), furniture and the solid rest,
@@ -205,6 +216,7 @@ export class StaticWorld {
         }
       }
     }
+    this.placed.near(x0, y0, x1, y1, box);
   }
 
   /** Pushes a circle out of static geometry taller than z (`doors`: shut doors too, for someone

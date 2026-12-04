@@ -373,6 +373,98 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     animals and stands appear in the world for every player.
   Nouns (species, habitats, stands, prices) in the pack; the verbs (happiness, visitors, escapes) in
   the engine, so another universe could own a wildlife park or a circus menagerie.
+- **Weapon components and a gunsmith screen** (asked 2026-12-04). Guns are built from parts you can
+  swap, worked on in a full-screen weapon-modification view in the genre of the big military
+  shooters' gunsmith screens, but our own design and look:
+  - **Components.** A new item kind: parts that fit a weapon's slots (optic, muzzle, barrel,
+    underbarrel, magazine, stock, grip, laser/light, skin). Each weapon in the pack lists the slots it
+    has and which parts fit each. A part changes the gun's numbers (damage falloff, range, spread,
+    recoil, aim zoom, handling, magazine size, noise: a suppressor makes shots quieter to the police
+    and NPCs) with a trade-off, never a straight upgrade. Parts are items in the inventory grid
+    (section N), bought at the gun shop counter, looted, stolen from trunks, or sold on the black
+    market. Fitted parts stay on the gun; bought guns and parts are owned for good.
+  - **The screen.** Opened at a gun shop's workbench or your own place's (not anywhere in the street):
+    the gun turned side-on, large, in the middle on a dark backdrop; each slot a marker on the model,
+    picking one lists what you have that fits with the stat bars showing the change before you fit
+    it. Fitting or removing a part takes a moment. Pad and mouse both drive it; touch too.
+  - **Seen everywhere.** Fitted parts show on the weapon model in your hands, on your back and in the
+    hotbar picture; an optic sets the aim zoom (this replaces "Scopes decide the aim zoom" above).
+  Nouns (parts, slots, stat changes, prices) in each universe's pack (Redrock's are period: a longer
+  barrel, a scope on a rifle, no suppressors); the verbs (fitting, stats, the screen) in the engine.
+- **Automating the Swiftbox warehouse** (asked 2026-12-04; how you get to run it still to decide: a
+  job track at Swiftbox, or the warehouse as a property). A light factory-automation game, in the
+  genre of the conveyor-and-machines builders (Satisfactory and the like) but our own design and
+  look, played in the real Swiftbox depot warehouse:
+  - **The floor.** Inbound trucks back up to the dock doors and unload pallets. You lay belts,
+    splitters and merges on the warehouse floor's grid, and place machines: depalletisers, scanners,
+    sorters by route, packing and labelling stations, and van-loading chutes at the outbound doors.
+  - **The flow.** Parcels are real things moving along the belts, visible from the floor and the
+    mezzanine. Bottlenecks back up; a jam stops the line until someone clears it. Power and upkeep
+    cost money; faster belts and better machines are unlocked as the depot's throughput grows.
+  - **Goals.** Each shift has a parcel target and a deadline (the morning vans leave on time or the
+    routes run late). Hitting targets raises pay and unlocks kit; the depot's numbers feed the Swiftbox
+    story (the delivery routes, Act 1).
+  - **Seen in the city.** What you build is the warehouse every player walks into, and the parcels it
+    sorts are the ones in the vans and trucks outside (the trucks Benny teaches you to rob, too).
+  Nouns (machines, belts, parcel kinds, targets) in the pack; the verbs (belts, routing, jams,
+  throughput) in the engine.
+- **The countryside: rural land and farms** (asked 2026-12-04; before the farm game below). Past the
+  suburbs, a rural district: farmland in fields with hedgerows and fences, farmhouses with yards,
+  barns, machine sheds, silos and grain bins, a feed store and a farm-equipment dealer, a grain
+  elevator by the rail line, country roads and dirt tracks between them, and a small village. Slower
+  traffic (pickups, tractors on the road, a combine on a trailer), fewer people, a sheriff's car
+  instead of city patrols. The world generator lays it out like the other zones; the nouns (crops,
+  buildings, vehicles) in the pack.
+- **A light farm sim** (asked 2026-12-04; after the countryside). Buy or rent a farm and work it, in
+  the genre of the farming simulators but our own design and look:
+  - **Machines.** Tractors in a few sizes, and attachments that hitch to them: plough, cultivator,
+    seeder, sprayer, fertiliser spreader, mower, baler, trailer, and a combine with swappable headers.
+    Each attachment does one job to the ground it passes over; a bigger tractor pulls a wider one.
+    Bought at the dealer (or stolen: they're vehicles like any other, with keys and trunks), owned for
+    good, kept in your shed.
+  - **Fields.** Each field remembers its state cell by cell: ploughed, sown with what, fertilised,
+    growing, ready, harvested, and you see it on the ground. Crops grow over game days through the
+    seasons; weeds and a missed spray cost yield.
+  - **Selling.** The harvest goes in a trailer to the grain elevator or the feed store, at prices that
+    move; bales and produce to buyers in town. Hired hands can drive a machine down a field for a wage.
+  - **Later.** Livestock (cows, sheep, chickens; feed and muck out), and the grow operation (section R)
+    hidden among the crops.
+  Nouns (crops, machines, attachments, prices) in the pack; the verbs (hitching, field cells, growth,
+  selling) in the engine, so Redrock could farm with horses and a plough.
+- **Game modes: One Life and Jail Time** (asked 2026-12-04). Hardcore rules picked when you create a
+  character (shown on its card), on top of the normal game:
+  - **One Life.** Die and that character is gone for good: its card stays as a memorial (name, days
+    lived, cash, record, how they died) and you make a new character to carry on. Still to decide:
+    whether anything passes to the next one (an inheritance, the property), or nothing does.
+  - **Jail Time.** Get busted and the character serves a sentence of game days, longer for a bigger
+    wanted level and a longer felony record (the record already kept with the character). While
+    they're inside, their card says when they're out and they can't be played: you play another
+    character (a new one, or one you already have) until the release date, then pick them up again,
+    released at the jail's gate. What's owned stays owned (bought gear is never lost); the police
+    still keep what busting takes today.
+  - The two can be combined. A server's host can also make one a rule for everyone on it.
+- **Game mode: Life** (asked 2026-12-04). A role-play server mode, in the genre of the life
+  role-play servers on the big military and crime sandboxes, but our own design and rules. A whole
+  server runs as Life; it's a slower, persistent city where players live a life in it:
+  - **Player jobs and factions.** Players take the city's jobs instead of NPCs doing them: police
+    (patrol, pull over, search, cuff, fine, arrest, the station's cells), paramedics (revive the
+    downed, drive the ambulance), mechanics and tow trucks, taxi and delivery drivers, shop and bar
+    owners, farmers, and the criminal side (gangs, the grow operation, robberies). Police and
+    paramedics are roles the host grants (whitelisted), with ranks; NPC police only step in when no
+    players are on duty.
+  - **Downed, not dead.** Shot or crashed, you go down and bleed out over a few minutes unless a
+    paramedic (or a friend with a medkit) gets to you; dead, you wake at the hospital without what you
+    were carrying and without memory of how it happened (a role-play rule).
+  - **Laws and paperwork.** Licences (driving, gun, hunting, business), fines and tickets, a criminal
+    record, bail, and a court where a player judge can sentence (ties in with Jail Time).
+  - **A player economy.** Wages from jobs, shop prices players set, things players make or grow and
+    sell to each other, rent, taxes and insurance. Owned things stay owned.
+  - **Talking.** Proximity text (and voice, later) so you speak to who's near you; phone calls and
+    texts between players; a police and EMS radio for their channel.
+  - **Running it.** The host's tools: grant roles, warn, jail, kick and ban, see a log of who did what;
+    the server's own rules shown on joining.
+  Nouns (jobs, ranks, licences, fines, laws) in the pack; the verbs (roles, downed state, arrests,
+  courts, economy) in the engine, so a Redrock Life server has a marshal, a judge and a doctor.
 
 
 ## P. The AAA pass (asked 2026-12-02; the user approved every recommendation: "come up with a plan and execute until finished")
@@ -487,10 +579,12 @@ To decide with the user before Q2:
 Checks: `npx tsx scripts/mission-scripts.ts` (every verb headless), `scripts/party.ts` (two players
 through a scene, a checkpoint and a travel and back).
 
-## R. Grow operation: the weed side hustle (asked 2026-12-04; designed, not started)
+## R. Grow operation: the weed side hustle (asked 2026-12-04; slice 1 done)
 
 The genre's grow-and-sell loop (plant, grow, harvest, dry, bag, mix your own strains, sell to
 regulars by text, hire residents, crew, sabotage), weed first, not gated on the story. The design,
 the props list, the hardware store and black market, mixing, and ten slices are in
 [GROW.md](GROW.md), with five open questions for the user. Slice 1 is a placement (build) mode in
 owned interiors, which later furniture and other products reuse.
+- R1. (done 2026-12-04) Placement: build mode, the placing rules, solid placed things, saved with
+  the room; a plastic pot and a clamp lamp (docs/STATUS.md "Placing things in your rooms").

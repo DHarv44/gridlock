@@ -147,6 +147,13 @@ PALETTE = {
     "pk_water":    ((0.16, 0.36, 0.44), 0.10, 0.08, "water"),
     "pk_spray":    ((0.80, 0.88, 0.92), 0.00, 0.10, "water"),
     "pk_soil":     ((0.22, 0.15, 0.10), 0.00, 1.00, "fixed"),
+    # grow gear (grow.py, docs/GROW.md): black moulded plastic, potting compost, a clamp lamp's
+    # spun-aluminium reflector, its spring clamp, and the bulb (lamp: lit by the client)
+    "grow_pot":    ((0.055, 0.055, 0.06), 0.00, 0.55, "fixed"),
+    "grow_soil":   ((0.17, 0.12, 0.08), 0.00, 1.00, "fixed"),
+    "grow_shade":  ((0.78, 0.79, 0.80), 0.80, 0.32, "fixed"),
+    "grow_clamp":  ((0.10, 0.10, 0.11), 0.30, 0.45, "fixed"),
+    "grow_bulb":   ((1.00, 0.86, 0.62), 0.00, 0.20, "lamp"),
     "pk_shrub":    ((0.20, 0.36, 0.17), 0.00, 0.90, "fixed"),
     "pk_flower_r": ((0.78, 0.16, 0.20), 0.00, 0.80, "fixed"),
     "pk_flower_y": ((0.93, 0.76, 0.20), 0.00, 0.80, "fixed"),

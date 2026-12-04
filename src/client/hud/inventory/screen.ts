@@ -22,6 +22,8 @@ export interface InventoryHost {
   isToggleKey: (code: string) => boolean;
   opened: () => void;
   closed: () => void;
+  /** "Place" on a thing (an ITEMS index): build mode (game/build.ts). */
+  place?: (i: number) => void;
 }
 
 export class InventoryScreen {
@@ -102,7 +104,11 @@ export class InventoryScreen {
     if (this.padUsed) this.pad.draw();
   }
 
-  private act: ItemAct = (op, u, extra = {}) => this.host.send({ t: 'item', op, u, ...extra });
+  private act: ItemAct = (op, u, extra = {}) => {
+    // Place: the screen shuts and build mode takes it from there (game/build.ts).
+    if (op === 'place') { const t = this.view && gearItems(this.view).find((g) => g.u === u); this.close(); if (t) this.host.place?.(itemIndex(t.id)); return; }
+    this.host.send({ t: 'item', op, u, ...extra });
+  };
 
   /** Puts down what was held where the spot says (at once on screen too). */
   private place(h: Held, spot: Spot): void {

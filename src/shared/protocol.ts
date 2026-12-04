@@ -10,7 +10,7 @@ export type StoryBubble = [name: string, text: string, ped: number, color: strin
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 41;
+export const PROTOCOL_VERSION = 42;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
 export const FULL_SNAP_EVERY = 30;
 
@@ -83,6 +83,10 @@ export type C2S =
   | { t: 'waypoint'; at: [number, number] | null } // your map waypoint (shared with whoever rides with you)
   /** The housing market (server game/housing.ts): buy a listed home, or sell one of yours. */
   | { t: 'home'; op: 'buy' | 'sell'; id: number }
+  /** Putting a thing from your bag down in a room of yours (`u` the thing, room `k`, aimed at x, y,
+   *  `r` quarter turns), or picking one of yours back up (shared/placing.ts, server items/placements.ts). */
+  | { t: 'place'; op: 'put'; u: number; k: number; x: number; y: number; r: number }
+  | { t: 'place'; op: 'take'; id: number }
   /** Firms (server game/firmBook.ts): `list` asks for yours and those for sale nearby. */
   | { t: 'firm'; op: 'list' | 'buy' | 'sell'; id?: number }
   | { t: 'item'; op: ItemOp; u?: number; n?: number; to?: number; price?: number; vid?: number; dest?: GearDest }
@@ -229,6 +233,8 @@ export interface Profile {
   /** Car insurance (server systems/insurance.ts). */
   cover?: import('./packs/characters').CarCover;
   owned: number[];         // property ids
+  /** The rooms you can put things down in (city.interiors indexes): your properties' and homes'. */
+  build?: number[];
   felonies?: Record<string, number>; // the record: crime kind → times charged (busted)
   crimes?: Record<string, number>;   // stats: crime kind → times committed
   /** Your businesses' safes: [property id, dollars inside]. */
@@ -324,6 +330,9 @@ export type S2C =
   | { t: 'voicemail'; from: string; parts: [string, string, number][] }
   /** Vault doors standing open (interior indexes; world/interiors.ts). */
   | { t: 'gates'; open: number[] }
+  /** Everything put down in rooms (shared/placing.ts): the whole list, sent on joining and whenever it
+   *  changes; `mine` marks yours. */
+  | { t: 'placed'; list: import('./placing').Placed[] }
   /** Doors standing open (world/doors.ts id * 2, + 1 when swung toward +n): the whole list, sent when
    *  any door opens or shuts, and on joining. */
   | { t: 'doors'; open: number[] }

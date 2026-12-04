@@ -1,0 +1,48 @@
+// Things players have put down in their rooms (shared/placing.ts), as collision boxes: unlike the
+// rest of StaticWorld they come and go, so they're kept apart, bucketed in a grid of their own and
+// swapped whole when the list changes. The server sets them; clients mirror its list.
+import type { Box2 } from './shapes';
+
+const CELL = 8;
+const key = (i: number, j: number) => i * 65536 + j;
+
+export class PlacedBoxes {
+  private boxes: Box2[] = [];
+  private cells = new Map<number, number[]>();
+  private stamp = new Uint32Array(0);
+  private q = 0;
+
+  get count(): number { return this.boxes.length; }
+
+  /** Everything put down now (replaces what was). */
+  set(boxes: Box2[]): void {
+    this.boxes = boxes;
+    this.cells.clear();
+    this.stamp = new Uint32Array(boxes.length);
+    boxes.forEach((b, id) => {
+      for (let i = Math.floor(b.x0 / CELL); i <= Math.floor(b.x1 / CELL); i++) {
+        for (let j = Math.floor(b.y0 / CELL); j <= Math.floor(b.y1 / CELL); j++) {
+          const k = key(i, j), list = this.cells.get(k);
+          if (list) list.push(id); else this.cells.set(k, [id]);
+        }
+      }
+    });
+  }
+
+  /** Calls fn for each box overlapping the query rect's cells (each once). */
+  near(x0: number, y0: number, x1: number, y1: number, fn: (b: Box2) => void): void {
+    if (!this.boxes.length) return;
+    const q = ++this.q;
+    for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) {
+      for (let j = Math.floor(y0 / CELL); j <= Math.floor(y1 / CELL); j++) {
+        const list = this.cells.get(key(i, j));
+        if (!list) continue;
+        for (const id of list) {
+          if (this.stamp[id] === q) continue;
+          this.stamp[id] = q;
+          fn(this.boxes[id]);
+        }
+      }
+    }
+  }
+}
