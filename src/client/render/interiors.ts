@@ -70,8 +70,15 @@ const FELT = '#1f6b3e';
 /** A room's floor and walls: its hand-made plan's own colours, else the layout's, else plain. */
 const floorOf = (i: Interior) => INTERIOR_PLANS[i.layout]?.floor ?? FLOOR[i.layout] ?? '#8f8a80';
 const wallOf = (i: Interior) => INTERIOR_PLANS[i.layout]?.wall ?? WALL[i.layout] ?? '#d8d4cc';
-/** How close (m) outside a walk-in place you must be for it to open up. */
-const NEAR = 3.2;
+/** How close (m) outside a walk-in place you must be for it to open up. At eye level the building
+ *  stays up round it and you see in through the door: a place opens this near its door, a plain
+ *  building this near. */
+const NEAR = 3.2, DOOR_EYE = 8, DOOR_EYE_PLAIN = 2.5;
+/** How far the shell's walls reach out from the room: the wall's thickness less a hair. */
+const SHELL = 0.28;
+
+/** Whether (x, y) is inside a room's walls (not in its doorway). */
+const inRoom = (i: Interior, x: number, y: number): boolean => x > i.room.x0 && x < i.room.x1 && y > i.room.y0 && y < i.room.y1;
 
 export class Interiors {
   private open = -1;
@@ -131,9 +138,16 @@ export class Interiors {
     for (const z of roomZones(i)) group.add(floorSlab(i.layout, z.rect, 0.004, 0.06, z.color, z.pattern));
     floorDecals(i, add);
     workFloor(i, add);
+    // Walls stop a hair inside the footprint: at eye level the building stands round the room (only
+    // its door cut), and its facade mustn't fight the shell's outer faces.
+    const fp = { x0: i.room.x0 - SHELL, y0: i.room.y0 - SHELL, x1: i.room.x1 + SHELL, y1: i.room.y1 + SHELL };
+    const inFp = (r: Interior['room'], y: number, h: number, c: string) => {
+      const q = { x0: Math.max(r.x0, fp.x0), y0: Math.max(r.y0, fp.y0), x1: Math.min(r.x1, fp.x1), y1: Math.min(r.y1, fp.y1) };
+      if (q.x1 > q.x0 && q.y1 > q.y0) add(q, y, h, c);
+    };
     const cap = shaded(wallOf(i), CAP_SHADE);
-    for (const w of i.walls) { add(w.rect, 0, i.wallH, wallOf(i)); add(w.rect, i.wallH, 0.04, cap); }
-    wallFinish(i, wallOf(i), add);
+    for (const w of i.walls) { inFp(w.rect, 0, i.wallH, wallOf(i)); inFp(w.rect, i.wallH, 0.04, cap); }
+    wallFinish(i, wallOf(i), inFp);
     dressRoom(i, add);
     // The ceiling and its lights, shown only from your eyes.
     const ceiling = roomCeiling(i);
@@ -157,9 +171,22 @@ export class Interiors {
   /** Whether you're at or in a walk-in room: a place opens as you come near; a plain building only
    *  at its door or inside (walking past a row of them shouldn't open each one). */
   private at(i: Interior, x: number, y: number): boolean {
-    const r = i.room;
+    const r = i.room, door = Math.hypot(x - i.place.x, y - i.place.y);
+    if (this.eyes) return inRoom(i, x, y) || door < (i.generic ? DOOR_EYE_PLAIN : DOOR_EYE);
     if (!i.generic) return x > r.x0 - NEAR && x < r.x1 + NEAR && y > r.y0 - NEAR && y < r.y1 + NEAR;
-    return (x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1) || Math.hypot(x - i.place.x, y - i.place.y) < 1.2;
+    return inRoom(i, x, y) || door < 1.2;
+  }
+
+  /** The building whose shell is down (-1: none), and whether you're inside the open room. From
+   *  above the open room's building is cut away; at eye level only once you're in. */
+  private hid = -1;
+  private within = false;
+  private cutaway(): void {
+    const h = this.open >= 0 && (!this.eyes || this.within) ? this.open : -1;
+    if (h === this.hid) return;
+    if (this.hid >= 0) setHidden(this.hid, false);
+    if (h >= 0) setHidden(h, true);
+    this.hid = h;
   }
 
   /** Opens the walk-in place you're at or in (on foot); closes it again when you leave. (x, y) is
@@ -172,16 +199,13 @@ export class Interiors {
       for (const i of this.city.interiors) if (this.at(i, x, y)) { want = i.building; inside = i; break; }
     }
     this.showFloor(f > 0 && inside ? inside : null, f);
-    if (want === this.open) return;
-    if (this.open >= 0) {
-      this.rooms.get(this.open)!.visible = false;
-      setHidden(this.open, false);
+    this.within = !!inside && (f > 0 || inRoom(inside, x, y));
+    if (want !== this.open) {
+      if (this.open >= 0) this.rooms.get(this.open)!.visible = false;
+      if (want >= 0) (this.rooms.get(want) ?? this.build(inside!, this.city.interiors.indexOf(inside!))).visible = true;
+      this.open = want;
     }
-    if (want >= 0) {
-      setHidden(want, true);
-      (this.rooms.get(want) ?? this.build(inside!, this.city.interiors.indexOf(inside!))).visible = true;
-    }
-    this.open = want;
+    this.cutaway();
   }
 
   /** Upper floors are built when someone's on one and dropped when they leave. */
@@ -234,6 +258,7 @@ export class Interiors {
     if (on === this.eyes) return;
     this.eyes = on;
     for (const c of this.ceilings) c.visible = on;
+    this.cutaway();
   }
 
   /** Vault doors blown open (interior indexes) are gone until the vault shuts again. */
@@ -244,8 +269,9 @@ export class Interiors {
   /** The open place's lights, so it isn't a black hole at night. */
   putGlows(layer: ParticleLayer, night: number): void {
     const i = this.open < 0 ? undefined : this.city.interiors.find((x) => x.building === this.open);
-    this.fill.set(i, this.eyes, night);
-    if (!i) return;
+    // At eye level, only once you're in: from the street the building stands round the room.
+    this.fill.set(i, this.eyes && this.within, night);
+    if (!i || (this.eyes && !this.within)) return;
     // Stages are lit day and night, in their own colour.
     for (const p of i.props) {
       if (p.kind !== 'stage') continue;
