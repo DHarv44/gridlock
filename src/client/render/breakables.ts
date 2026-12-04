@@ -7,9 +7,10 @@ import * as THREE from 'three';
 import { STREET_PROPS } from '../../shared/packs';
 import type { Breakables } from '../../shared/world/breakables';
 import { groundAt } from '../../shared/world/terrain';
-import { byTile, lambert, TILE, UNIT } from './instancing';
+import { byTile, TILE, UNIT } from './instancing';
 import { lampHeadMaterial } from './lampLight';
 import { propPieces, stopSign } from './propParts';
+import type { TileBatches } from './tileBatches';
 
 /** How much of a street lamp's light a lamp on a wall gives (lampLight.ts `dim`). */
 const WALL_LAMP_DIM = 0.15;
@@ -19,10 +20,11 @@ const FALL_REACH = 10;
  *  ground, and the tall ones (a lamp post, a signal's mast) that still show as a line past them. */
 const NEAR_DRAW = 240, FAR_DRAW = 450;
 
-/** One instance of a part: a box part (`part`), or a piece of a model (`turn`: its heading, rad). */
-/** What the distance cull switches: a mesh, or a tile of instances in a shared one. */
-export interface Shown { visible: boolean }
-interface Slot { mesh: THREE.InstancedMesh; index: number; part?: (typeof STREET_PROPS)[number]['parts'][number]; turn?: number }
+/** One instance of a part: a box part (`part`), or a piece of a model (`turn`: its heading, rad);
+ *  where it's drawn (its tile's batch, render/tileBatches.ts, or a tile's stop signs). */
+interface Slot { at: { mesh: THREE.InstancedMesh | THREE.BatchedMesh; id: number }; part?: (typeof STREET_PROPS)[number]['parts'][number]; turn?: number }
+/** What the distance cull switches: a tile's meshes, or its low props within one. */
+interface Shown { visible: boolean }
 
 export class StreetPropsView {
   /** Lamp heads, for the night glows: `off` once the post is down. */
@@ -35,62 +37,44 @@ export class StreetPropsView {
   private mine = new Map<number, number>();
   private m = new THREE.Matrix4();
   private q = new THREE.Quaternion();
-  private meshes: THREE.InstancedMesh[] = [];
 
-  constructor(scene: THREE.Scene, readonly props: Breakables) {
+  /** Builds `batches` (render/tileBatches.ts) with the props in it, after what's already asked for a
+   *  place there (render/signalHeads.ts: a traffic light's heads go in its post's tile). */
+  constructor(scene: THREE.Scene, readonly props: Breakables, batches: TileBatches) {
     // Lamp heads are their own boxes, to glow at night (lampLight.ts).
     const kind = (part: (typeof STREET_PROPS)[number]['parts'][number]) => (part.lamp && part.shape === 'box' ? 'head' : part.shape);
     // A modeled prop's pieces (propParts.ts), shared by the kinds drawn with the same model.
-    const modelOf = (k: number) => STREET_PROPS[k].model;
-    const piecesOf = (k: number) => { const id = modelOf(k); return id ? propPieces(id) : undefined; };
-    // Shared by every tile: the shapes and their materials.
-    const plain = lambert(), stop = props.list.some((p) => STREET_PROPS[p.kind].parts.some((pt) => pt.shape === 'stopFace')) ? stopSign() : undefined;
+    const piecesOf = (k: number) => { const id = STREET_PROPS[k].model; return id ? propPieces(id) : undefined; };
+    const stop = props.list.some((p) => STREET_PROPS[p.kind].parts.some((pt) => pt.shape === 'stopFace')) ? stopSign() : undefined;
     const unit = { cyl: UNIT.cyl(8), box: UNIT.box() };
-    // One set of meshes per map tile (instancing.ts), so the tiles out of view, and out of the sun's
-    // shadow box, are skipped: drawn as one set the whole city's props went through both passes.
+    // A modeled prop low to the ground (a hydrant, a bin) goes at the near distance; the poles and
+    // everything built of boxes (posts, signals, lamp heads) at the far one.
+    const low = (g: THREE.BufferGeometry) => (g.boundingBox ?? (g.computeBoundingBox(), g.boundingBox!)).max.y < 3;
+    const stops: { mesh: THREE.InstancedMesh; x: number; y: number }[] = [], near: { slots: Slot['at'][]; x: number; y: number }[] = [];
     for (const ids of byTile(props.list.map((_, i) => i), (i) => [props.list[i].x, props.list[i].y]).values()) {
-      const count = { cyl: 0, box: 0, stopFace: 0, head: 0 }, ofModel = new Map<string, number>();
+      const p0 = props.list[ids[0]], nearHere: Slot['at'][] = [];
+      // The stop signs' faces: a picture on the front, so instanced apart.
+      const faces = stop ? ids.reduce((n, i) => n + (piecesOf(props.list[i].kind) ? 0 : STREET_PROPS[props.list[i].kind].parts.filter((pt) => pt.shape === 'stopFace').length), 0) : 0;
+      const face = faces ? new THREE.InstancedMesh(stop!.geometry, stop!.materials, faces) : undefined;
+      if (face) { face.castShadow = face.receiveShadow = true; scene.add(face); stops.push({ mesh: face, x: p0.x, y: p0.y }); }
+      let f = 0;
       for (const i of ids) {
-        const k = props.list[i].kind, id = modelOf(k);
-        if (id && piecesOf(k)) ofModel.set(id, (ofModel.get(id) ?? 0) + 1);
-        else for (const part of STREET_PROPS[k].parts) count[kind(part)]++;
-      }
-      const tile: THREE.InstancedMesh[] = [];
-      const make = (geo: THREE.BufferGeometry, n: number, material: THREE.Material | THREE.Material[]) => {
-        if (!n) return undefined;
-        const mesh = new THREE.InstancedMesh(geo, material, n);
-        mesh.castShadow = true; mesh.receiveShadow = true;
-        scene.add(mesh);
-        tile.push(mesh);
-        return mesh;
-      };
-      const meshes = { cyl: make(unit.cyl, count.cyl, plain), box: make(unit.box, count.box, plain), head: make(unit.box, count.head, lampHeadMaterial),
-        stopFace: stop && make(stop.geometry, count.stopFace, stop.materials) };
-      const used = { cyl: 0, box: 0, stopFace: 0, head: 0 };
-      const pieces = new Map<string, THREE.InstancedMesh[]>(), usedOf = new Map<string, number>();
-      for (const [id, n] of ofModel) pieces.set(id, propPieces(id)!.map((pc) => make(pc.geometry, n, pc.material)!));
-      for (const i of ids) {
-        const p = props.list[i], slots: Slot[] = [], id = modelOf(p.kind) ?? '';
-        const own = pieces.get(id);
-        if (own) {
-          const index = usedOf.get(id) ?? 0;
-          usedOf.set(id, index + 1);
-          // Its +x out toward the road.
-          for (const mesh of own) slots.push({ mesh, index, turn: Math.atan2(-p.oy, p.ox) });
-        }
-        for (const part of STREET_PROPS[p.kind].parts) {
-          if (!own) {
-            const k = kind(part), mesh = meshes[k]!, index = used[k]++;
-            mesh.setColorAt(index, this.col.set(part.color));
-            slots.push({ mesh, index, part });
-          }
+        const p = props.list[i], slots: Slot[] = [], pieces = piecesOf(p.kind);
+        // Its +x out toward the road.
+        if (pieces) for (const pc of pieces) {
+          const at = batches.add(p.x, p.y, pc.material === lampHeadMaterial ? 'lamp' : 'solid', pc.geometry);
+          slots.push({ at, turn: Math.atan2(-p.oy, p.ox) });
+          if (low(pc.geometry)) nearHere.push(at);
+        } else for (const part of STREET_PROPS[p.kind].parts) {
+          const k = kind(part);
+          slots.push({ part, at: k === 'stopFace' ? { mesh: face!, id: f++ } : batches.add(p.x, p.y, k === 'head' ? 'lamp' : 'solid', k === 'cyl' ? unit.cyl : unit.box) });
         }
         this.slots[i] = slots;
       }
-      this.meshes.push(...tile);
-      const p0 = props.list[ids[0]];
-      for (const mesh of tile) this.tileOf.set(mesh, [p0.x, p0.y]);
+      if (nearHere.length) near.push({ slots: nearHere, x: p0.x, y: p0.y });
     }
+    batches.build(scene);
+    for (const slots of this.slots) for (const s of slots ?? []) if (s.part) s.at.mesh.setColorAt(s.at.id, this.col.set(s.part.color));
     props.list.forEach((p, i) => {
       for (const part of STREET_PROPS[p.kind].parts) {
         if (!part.lamp) continue;
@@ -101,26 +85,20 @@ export class StreetPropsView {
       }
       this.place(i);
     });
-    for (const mesh of this.meshes) {
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      // Round its props standing, and wide enough for one lying where it fell (the tallest, a lamp).
-      mesh.computeBoundingSphere();
-      mesh.boundingSphere!.radius += FALL_REACH;
-      // A modeled prop low to the ground (a hydrant, a bin) goes at the near distance; the poles and
-      // everything built of boxes (posts, signals, lamp heads) at the far one.
-      mesh.geometry.boundingBox ?? mesh.geometry.computeBoundingBox();
-      const low = mesh.geometry !== unit.cyl && mesh.geometry !== unit.box && mesh.geometry !== stop?.geometry && mesh.geometry.boundingBox!.max.y < 3;
-      const [x, y] = this.tileOf.get(mesh)!;
-      this.follow([mesh], x, y, low ? NEAR_DRAW : FAR_DRAW);
+    // Round a tile's props standing, and wide enough for one lying where it fell (the tallest, a lamp).
+    const round = (mesh: THREE.InstancedMesh | THREE.BatchedMesh) => { mesh.computeBoundingSphere(); mesh.boundingSphere!.radius += FALL_REACH; };
+    for (const t of batches.built) { t.meshes.forEach(round); this.follow(t.meshes, t.x, t.y, FAR_DRAW); }
+    for (const t of stops) { round(t.mesh); this.follow([t.mesh], t.x, t.y, FAR_DRAW); }
+    // A tile's low props, within its batch: shown or not one by one.
+    for (const t of near) {
+      let on = true;
+      this.follow([{ get visible() { return on; }, set visible(v: boolean) { if (v !== on) { on = v; for (const a of t.slots) (a.mesh as THREE.BatchedMesh).setVisibleAt(a.id, v); } } }], t.x, t.y, NEAR_DRAW);
     }
-    this.tileOf.clear();
   }
 
   /** Shows `meshes` (anything with a `visible` switch) only while the map tile holding (`x`, `y`) is
-   *  within `far` of the camera, like this tile's own props: a traffic light's heads
-   *  (render/signalHeads.ts) go with their posts. */
-  follow(meshes: Shown[], x: number, y: number, far = FAR_DRAW): void {
+   *  within `far` of the camera. */
+  private follow(meshes: Shown[], x: number, y: number, far: number): void {
     // The whole tile's square (and a fallen prop past its edge): every mesh of a tile is judged alike.
     const cx = (Math.floor(x / TILE) + 0.5) * TILE, cz = (Math.floor(y / TILE) + 0.5) * TILE;
     for (const mesh of meshes) this.reach.push({ mesh, x: cx, z: cz, r: TILE * Math.SQRT1_2 + FALL_REACH, far });
@@ -129,7 +107,6 @@ export class StreetPropsView {
 
   /** Each tile's meshes and how far off they still draw (m, to the tile's nearest edge). */
   private reach: { mesh: Shown; x: number; z: number; r: number; far: number }[] = [];
-  private tileOf = new Map<THREE.InstancedMesh, [number, number]>();
   private seenFrom = new THREE.Vector2(Infinity, Infinity);
 
   /** Draws only the tiles near enough to see their props (across the ground from the camera):
@@ -231,8 +208,7 @@ export class StreetPropsView {
       const { part } = s;
       if (!part) {
         this.m.compose(this.v.set(0, 0, 0), this.q.setFromAxisAngle(this.yAxis, s.turn ?? 0), this.sc.set(1, 1, 1));
-        s.mesh.setMatrixAt(s.index, this.m.premultiply(pivot));
-        s.mesh.instanceMatrix.needsUpdate = true;
+        this.put(s, this.m.premultiply(pivot));
         continue;
       }
       const y = part.y ?? 0, reach = p.reach ?? 0;
@@ -246,9 +222,13 @@ export class StreetPropsView {
         this.q.setFromEuler(this.signRotation.set(-0.12, Math.atan2(p.ox, p.oy), 0, 'YXZ'));
         this.m.compose(this.v.set(0, y, 0), this.q, this.sc.set(sx, sy, 1));
       }
-      s.mesh.setMatrixAt(s.index, this.m.premultiply(pivot));
-      s.mesh.instanceMatrix.needsUpdate = true;
+      this.put(s, this.m.premultiply(pivot));
     }
+  }
+
+  private put(s: Slot, m: THREE.Matrix4): void {
+    s.at.mesh.setMatrixAt(s.at.id, m);
+    if (s.at.mesh instanceof THREE.InstancedMesh) s.at.mesh.instanceMatrix.needsUpdate = true;
   }
 
   /** A post with an arm out over the road (a lamp's, a traffic light's mast arm) turns on its foot as

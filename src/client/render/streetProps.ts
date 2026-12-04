@@ -9,6 +9,7 @@ import { groundAt } from '../../shared/world/terrain';
 import { WORLD } from '../../shared/world/worldSpec';
 import { Batch, lambert, UNIT } from './instancing';
 import { type SignalGlow, SignalHeads, type View } from './signalHeads';
+import type { TileBatches } from './tileBatches';
 
 /** Newspaper and free-paper boxes: their makers' colors. */
 const PAPER_BOXES = ['#b8261d', '#1f4f8f', '#d9a32a', '#2f6a3a', '#e8e4da', '#3a3a3e'];
@@ -17,10 +18,11 @@ export class StreetProps {
   /** The traffic lights' heads (render/signalHeads.ts; the posts and arms: render/breakables.ts). */
   private heads: SignalHeads | null = null;
 
-  constructor(scene: THREE.Scene, private city: City, rng: Rng) {
+  /** `batches`: the street props' tile batches (render/tileBatches.ts), where the heads go. */
+  constructor(scene: THREE.Scene, private city: City, rng: Rng, batches: TileBatches) {
     if (!WORLD.modern) return; // an older era: no modern street furniture
     const box = new Batch(UNIT.box(), lambert());
-    this.heads = new SignalHeads(scene, city);
+    this.heads = new SignalHeads(city, batches);
     this.sidewalkClutter(box, rng);
     // Parks' and plazas' benches, lamps and fountains: render/parkView.ts.
     box.build(scene);
@@ -35,12 +37,6 @@ export class StreetProps {
   /** A traffic light knocked over (or stood up again): its heads go with it. */
   setSignalDown(k: number, down: boolean): void {
     this.heads?.setDown(k, down);
-  }
-
-  /** The heads by their posts' map tile (x, y in it), each shown only with those posts
-   *  (render/breakables.ts `follow`). */
-  signalTiles(): { x: number; y: number; visible: boolean }[] {
-    return this.heads?.tiles ?? [];
   }
 
   private sidewalkClutter(box: Batch, rng: Rng): void {
