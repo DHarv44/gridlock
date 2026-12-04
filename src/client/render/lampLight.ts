@@ -27,8 +27,9 @@ export class LampLight {
   private lights: THREE.PointLight[] = [];
   private near: { i: number; d: number }[] = [];
 
-  /** `h`: the head's height, when not a street lamp's (a park lamp's, render/parkView.ts). */
-  constructor(scene: THREE.Scene, private lamps: { x: number; y: number; off?: boolean; h?: number }[]) {
+  /** `h`: the head's height, when not a street lamp's (a park lamp's, render/parkView.ts); `dim`: the
+   *  share of a street lamp's light it gives (a bulb over a back door). */
+  constructor(scene: THREE.Scene, private lamps: { x: number; y: number; off?: boolean; h?: number; dim?: number }[]) {
     for (let k = 0; k < LIGHTS; k++) {
       const light = new THREE.PointLight('#ffc98a', 0, REACH, 2);
       this.lights.push(light);
@@ -83,7 +84,7 @@ export class LampLight {
       if (!n) { light.intensity = 0; return; }
       const l = this.lamps[n.i];
       light.position.set(l.x, (l.h ?? HEAD_Y) - 0.4, l.y);
-      light.intensity = BRIGHT * night * Math.min(1, (edge - n.d) / HANDOVER);
+      light.intensity = BRIGHT * (l.dim ?? 1) * night * Math.min(1, (edge - n.d) / HANDOVER);
     });
   }
 }

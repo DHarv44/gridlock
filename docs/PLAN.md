@@ -682,7 +682,9 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     who don't like you robbing or hurting their workers, and feelings like any other resident.
   Nouns (corners, look, prices) in the pack; the verbs (pick-up, the off-screen stop, stings) in
   the engine.
-- (in progress) **Back alleys** (asked 2026-12-04). The user chose "go the back alley route" to
+- (done 2026-12-04: layout and navigation #272, dressing #279: world/alleyProps.ts, `along: 'alley'`
+  bins, dumpsters and wall lamps; fire escapes down into alleys; alley walls tagged most. A
+  dumpster's still box parts, no Blender model yet) **Back alleys** (asked 2026-12-04). The user chose "go the back alley route" to
   win back the density lost when every building moved onto a street (#246).
   - **Layout.** Blocks deep enough for three rows of lots get an alley near the back-to-back line.
     The lots on both sides face the alley, with doors and interiors. Shallow blocks stay as they

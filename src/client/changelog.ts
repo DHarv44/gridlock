@@ -5,11 +5,16 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 279, date: '2026-12-04', title: 'Upstairs jobs: real people', items: [
+  { id: 280, date: '2026-12-04', title: 'Upstairs jobs: real people', items: [
     'The people in House Call, The Stash and Sit-Down are townsfolk now. The man you\'re sent after works or lives in the building, the stash\'s minder lives there, and the neighbours at their doors are the floor\'s tenants.',
     'The man on the door and the muscle on the landing are hired for the day from people out of work nearby, as a doorman, a security guard or gang muscle. Look at one to see their name and what they are.',
     'Kill one and they\'re gone from the town for good, and their family mourns them. Whoever\'s left standing goes home when the job\'s over.',
     'The Stash is always kept in someone\'s flat.',
+  ] },
+  { id: 279, date: '2026-12-04', title: 'Dressing the alleys', items: [
+    'Back alleys have dumpsters and trash cans against the walls, kept clear of the doors.',
+    'A bare bulb over many a back door gives off a dim pool of light at night.',
+    'Fire escapes come down into the alleys from the taller buildings, and alley walls in gang turf are the most tagged in town.',
   ] },
   { id: 278, date: '2026-12-04', title: 'The zoo looks how you run it', items: [
     'Whatever the zoo\'s owner does to a pen now shows in the world for everyone: a new floor, a pool dug, a shelter put up, a glass front.',
