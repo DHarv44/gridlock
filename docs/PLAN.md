@@ -182,7 +182,7 @@ Decided with the user (2026-11-26):
   draws and shoots you dead. AI cheats too, rarely; call one out: right, you draw and kill him, no
   shootout; wrong, a shootout. Cheating mustn't be rampant.
 
-## Scopes decide the aim zoom (asked 2026-11-26)
+## Scopes decide the aim zoom (asked 2026-11-26; done 2026-12-04 by "Weapon components and a gunsmith screen" below: an optic part's `zoom`)
 Holding Aim zooms the camera in (render/camera.ts SCOPE_ZOOM, one fixed amount today). Make the zoom
 come from the weapon in hand: a scope attachment (a pack noun: its magnification, the reticle it
 shows) sets how far the view closes in and how far out you can aim; no scope, a small zoom or
@@ -314,8 +314,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 - **Indoor and upstairs missions (in progress).** Jobs that send you into buildings and up the
   stairs: a hit on someone on an upper floor, a meeting, a pickup. Done: the upstairs hit (House
   Call: a lobby lookout who radios up, guards, a mark who runs for the street); the back way in
-  (fire escapes up to the roof door, world/fireEscapes.ts). Still to come: the meeting, the pickup
-  from a flat.
+  (fire escapes up to the roof door, world/fireEscapes.ts); the meeting (Sit-Down: the rival's man
+  in an upstairs office under a truce, missions/sitDown.ts). Still to come: the pickup from a flat.
 - (done) **Easter egg: a bum attacked by a panther** (asked 2026-12-02; after the zoo, which brings the
   animals). One of the city's bums gets jumped by a panther: it comes out of nowhere, pounces and
   mauls him. Rare enough to be a surprise when a player sees it. Built: the black panther (art/
@@ -348,7 +348,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   to: drop a coin, pick a song from its list, and it plays next for everyone in the bar, a queue if
   others have picked too; nothing queued, it falls back to the radio. Songs come from the radio
   library (content/radio), so no new audio.
-- (done 2026-12-04: AR1 #236, AR4 #239, AR2 #244 and two players #248, AR3 #255) **An arcade** (asked 2026-12-03). A walk-in amusement arcade (a business you can also buy, like
+- (done 2026-12-04: AR1 #236, AR4 #239, AR2 #244 and two players #248, AR3 #255, AR5 #261; the attendant #264: a census hire per shift, ProfessionSpec.counter, wages at the night pickup) **An arcade** (asked 2026-12-03). A walk-in amusement arcade (a business you can also buy, like
   the bars): a row of cabinets you see against the walls, glowing in the dark room, with their
   attract screens running. Walk up to one, feed it a quarter and it fills the screen the way the
   bar tables do (hud/barTables.ts), each cabinet a small game of our own in a classic genre (no
@@ -384,10 +384,18 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     from above, houses both sides with A throwing left and B right, a perfect day winning a
     subscriber, the training course past the finish.
   - **AR4. More cabinets of our own** in classic genres (a brick-breaker, a maze chase, a
-    shooter). Paper Route's 2D games (dock, pipes, range) are faithful tributes to named games, so
-    they're reshaped into our own variants rather than ported. Done 2026-12-04 (changelog #239):
-    Brickyard (bricks.ts), Street Heat (chase.ts, maze chase) and Riptide (shooter.ts). Paper
-    Route's 2D games aren't reshaped yet.
+    shooter). Done 2026-12-04 (changelog #239): Brickyard (bricks.ts), Street Heat (chase.ts, maze
+    chase) and Riptide (shooter.ts), kept as they are. Reshaping Paper Route's 2D games (dock,
+    pipes, range) was dropped by the user (2026-12-04).
+  - **AR5. Motocross side-scroller cabinet** (the third of the user's ask: "mudline racer, paper
+    boy and excite bike"), in that genre but our own design, names and look: HOLESHOT
+    (shared/arcade/moto: track, rider, ai, index; client/arcade/moto.ts). Side-on, four lanes of
+    one dirt profile (kickers, tabletops, doubles, whoops) with mud, puddles and hay bales in single
+    lanes; A throttle, B turbo against an engine heat gauge (overheat cuts the engine, puddles cool
+    it); stick for lanes and the bike's angle, wheelies over whoops, landings judged against the
+    ground's angle; crashes throw the rider, who runs back to the bike. Three computer riders; make
+    the qualifying time or it's over; four tracks that come round again tighter. No track editor
+    (not worth it on a coin-op). Done 2026-12-04 (changelog #261).
 - **Own the zoo** (asked 2026-12-04; after the parks and zoo design pass; in progress: the design
   and its four slices in [ZOO.md](ZOO.md), slice 1 done, slice 2 half done: the pens run from
   the office, but how they look in the world waits on the ranch work; slice 3 done: staff, wages,
@@ -413,8 +421,10 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     placed by lotgen/buildingUse: a pack building with an interior and a front desk. A vet, a vet
     nurse and a receptionist work it on shifts, census residents, and a firm you can buy owns it.
     The zoo's vet is a census vet too (the `vet` profession).
-- **Weapon components and a gunsmith screen** (asked 2026-12-04; in progress: slice 1, parts as
-  items with their numbers, done; slice 2, the workbench and gunsmith screen, done). Guns are built from parts you can
+- **Weapon components and a gunsmith screen** (asked 2026-12-04; done 2026-12-04: parts as items
+  with their numbers; the workbench and gunsmith screen; fitted parts on the gun in hand and in its
+  pictures; an optic sets the aim zoom, top-down and in first person. Not done: parts on a gun slung
+  on your back, as no slung-gun model exists yet). Guns are built from parts you can
   swap, worked on in a full-screen weapon-modification view in the genre of the big military
   shooters' gunsmith screens, but our own design and look:
   - **Components.** A new item kind: parts that fit a weapon's slots (optic, muzzle, barrel,
@@ -480,11 +490,16 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     lived, cash, record, how they died) and you make a new character to carry on. Still to decide:
     whether anything passes to the next one (an inheritance, the property), or nothing does.
   - **Jail Time.** Get busted and the character serves a sentence of game days, longer for a bigger
-    wanted level and a longer felony record (the record already kept with the character). While
-    they're inside, their card says when they're out and they can't be played: you play another
-    character (a new one, or one you already have) until the release date, then pick them up again,
-    released at the jail's gate. What's owned stays owned (bought gear is never lost); the police
-    still keep what busting takes today.
+    wanted level and a longer felony record (the record already kept with the character). They
+    serve it in a locked cell of the nearest jail (a service with `jail` and plan `cells`:
+    Bayhaven's county jail, Redrock's sheriff; server/game/systems/jail.ts), in its uniform, with
+    what they carried held at the desk. They can still be played: they come back to the same cell
+    (kept in the character's fate file) until the release date, then the cell lets them out at the
+    jail's gate in their own clothes with their things. Served while away: they start at the gate.
+    Their card says when they're out. What's owned stays owned (bought gear is never lost); the
+    police still keep what busting takes today. On the title screen a jailed character stands
+    behind a cell's bars in the uniform, arms hanging out through them, passing the time
+    (front/builder/idle.ts BAR_ACTS, Stage.bars).
   - The two can be combined. A server's host can also make one a rule for everyone on it.
 - **Game mode: Life** (asked 2026-12-04). A role-play server mode, in the genre of the life
   role-play servers on the big military and crime sandboxes, but our own design and rules. A whole
@@ -642,6 +657,75 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     who don't like you robbing or hurting their workers, and feelings like any other resident.
   Nouns (corners, look, prices) in the pack; the verbs (pick-up, the off-screen stop, stings) in
   the engine.
+- **Town square and courthouse** (asked 2026-12-04). The user asked for "a town square(s),
+  courthouse, the whole to-do there".
+  - **The square.** One or more per city: a green with paths, a statue or war memorial, a
+    fountain or bandstand, benches, old trees, a clock, and lamp posts. Civic buildings face it:
+    the courthouse, city hall, a post office, an old bank, the local paper, a diner. A market on
+    some days.
+  - **The courthouse.** Steps and columns, a lobby with security, courtrooms (bench, witness
+    stand, jury box, gallery), judges' chambers, a clerk's office and holding cells. Bail
+    bondsmen and lawyers' offices across the street.
+  - **Live.** Staff are census residents with PROFESSIONS on shifts (judges, clerks, bailiffs,
+    court security, city hall staff, postal workers), and townsfolk use the square through the
+    day (habits).
+  - **Ties.** A bust can bring a court date: plead, pay bail or skip it. This links to Jail Time
+    and the county jail.
+  Nouns (buildings, monuments, offices) in the pack; the verbs (court dates, bail) in the engine.
+- **City builder mode** (asked 2026-12-04; DESIGN WITH THE USER, NOT ASSIGNED). A SimCity-style
+  game mode: a player builds their own city and attracts a population. In multiplayer, every
+  player can start building their own city. The user said "We will need to really flesh this one
+  out. Don't assign it out." The design is being worked out with the user in the coordinator
+  session. Don't start it until this entry has a full design and the user says go.
+  Decided so far (user, 2026-12-04):
+  - **Where.** A shared region map split into plots. Neighbouring players' cities sit side by
+    side, joined by highways, so trade, commuters and crime spill over.
+  - **How.** A top-down planner view (zoning, roads, utilities, budget), then drop into the street
+    as your character to live in your city.
+  - **Live.** A built city is a full GRIDLOCK city: census people move in, with traffic, police,
+    gangs, shops and jobs. You can drive and do crime in it like any other city.
+  - **The mayor's game.** Everything is on the table: zoning and land value, budget and taxes,
+    utilities and services (power, water, sewage, rubbish, police, fire, hospitals, schools with
+    coverage), and disasters and crime waves.
+  - **Buildings.** Zones grow ordinary buildings by demand and land value (the lot generator).
+    Certain buildings must be placed by hand: civic and service buildings, utilities and
+    landmarks.
+  - **Time.** The city keeps running while you're offline, caught up from the clock when you
+    return, but you're never punished for being away ("don't punish them for touching grass").
+    While you're offline it can only hold or grow: no disasters, no bankruptcy, no decline.
+  - **Neighbours.** Everything: trade and deals (selling power, water and rubbish disposal,
+    shared highways and transit), competing for residents and businesses, crime across borders
+    (drive into a rival's city to wreck it, run gangs there, steal), and merging or annexing (join
+    up, or buy out a bankrupt neighbour). The user asked for more on top. Proposed: a regional
+    rail line, sister-city deals, border tolls, poaching businesses with tax breaks, joint projects
+    both pay for (an airport, a stadium), sports rivalries, embargoes, disaster aid, smuggling
+    routes, and police hot pursuit across borders.
+  - **Start.** The player's choice: bare land (terrain, a highway link, starting cash or a loan),
+    a small seeded town to grow, and easier or harder starts.
+  - **Mode.** Its own room type: a "Region" game created from the games screen. The story and
+    campaign stay in the normal cities.
+  - **The mayor.** The user asked for elections, the mayor's office, corruption and unlocks by
+    size, plus anything else.
+    - Elections: residents vote, and a badly run city can vote its mayor out (another player or an
+      NPC challenger takes over).
+    - An office in city hall: the planner opens from the desk, or anywhere from the phone.
+    - Corruption: kickbacks, rigged contracts and deals with gangs, with scandals and
+      investigations.
+    - SimCity-style milestones: a bigger population unlocks bigger buildings, rewards and
+      landmarks.
+    - Proposed on top: city ordinances that change street play (curfews, legal weed, gun laws,
+      speed limits), appointing the police chief, the local paper's approval rating, ribbon
+      cuttings and the key to the city, protests, strikes by city workers, recall petitions, a
+      motorcade, and attempts on the mayor's life.
+  - **Scale (the coordinator's call, the user said "you decide").** More plots than players: a
+    3x3 region of 9 plots, each about half the size of today's city, with up to 6 players
+    claiming one each. Unclaimed plots are NPC towns or open land to expand or annex into. Only
+    plots with a player nearby run the full street sim; the rest tick in summary (census counts,
+    budgets, growth), as off-screen residents already do (transit.ts). Confirm sizes with a perf
+    check before building.
+  Still to design with the user: the road and transit tools, zone types and densities, utilities
+  as physical networks or coverage areas, the disaster list, the planner UI, and how much of
+  today's city generator becomes the zone grower.
 
 
 ## P. The AAA pass (asked 2026-12-02; the user approved every recommendation: "come up with a plan and execute until finished")

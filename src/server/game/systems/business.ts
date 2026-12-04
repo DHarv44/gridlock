@@ -29,6 +29,11 @@ export class Business {
   private lastHour = -1;
   /** Something about a player's businesses changed: resend their profile. */
   onChange: (pl: Player) => void = () => {};
+  /** An hour's wages for the counter staff on shift at a lot (those with a trade of their own,
+   *  game/shopStaff.ts counterWages), owed by the owner and paid at the night pickup. */
+  wagesAt: (lot: number, minute: number) => number = () => 0;
+  /** Property id -> wages owed since the last pickup. */
+  private owed = new Map<number, number>();
 
   constructor(private w: World, private owners: Map<number, string>, private missions: Missions) {}
 
@@ -77,6 +82,8 @@ export class Business {
     for (const [propId] of this.owners) {
       const spec = this.spec(propId);
       const pl = this.ownerOf(propId);
+      const wages = pl ? this.wagesAt(this.place(propId).lot, w.gameMinutes) : 0;
+      if (wages) this.owed.set(propId, (this.owed.get(propId) ?? 0) + wages);
       if (!pl || spec.income <= 0) continue; // income comes in while the owner is in town
       const cap = spec.income * RULES.safeHours;
       const before = this.safes.get(propId) ?? 0;
@@ -98,10 +105,21 @@ export class Business {
         byOwner.set(pl, (byOwner.get(pl) ?? 0) + amount);
         this.safes.set(propId, 0);
       }
+      // The staff's wages come out of it (out of the bank, then cash, past what it brought in).
+      const wagesBy = new Map<Player, number>();
+      for (const [propId, amount] of this.owed) {
+        const pl = this.ownerOf(propId);
+        if (pl) { wagesBy.set(pl, (wagesBy.get(pl) ?? 0) + amount); if (!byOwner.has(pl)) byOwner.set(pl, 0); }
+      }
+      this.owed.clear();
       for (const [pl, total] of byOwner) {
-        const fee = Math.round(total * RULES.safeSweepFee);
-        w.earnToBank(pl, total - fee);
-        textTo(pl, 'Harbor Trust', `Night pickup: ${$(total - fee)} from your businesses into your account (${$(fee)} armoured-car fee). Balance ${$(pl.bank)}.`);
+        const fee = Math.round(total * RULES.safeSweepFee), wages = Math.round(wagesBy.get(pl) ?? 0), net = total - fee - wages;
+        if (net >= 0) w.earnToBank(pl, net);
+        else { const fromBank = Math.min(pl.bank, -net); pl.bank -= fromBank; pl.cash = Math.max(0, pl.cash - (-net - fromBank)); }
+        const paid = wages ? `, ${$(wages)} in wages` : '';
+        textTo(pl, 'Harbor Trust', net >= 0
+          ? `Night pickup: ${$(net)} from your businesses into your account (${$(fee)} armoured-car fee${paid}). Balance ${$(pl.bank)}.`
+          : `Night pickup: your businesses took ${$(total)} and paid out ${$(fee + wages)} (armoured-car fee${paid}). Balance ${$(pl.bank)}.`);
         touched.add(pl);
       }
     }

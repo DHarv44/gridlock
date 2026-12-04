@@ -131,7 +131,8 @@ const gang: BehaviourDef = {
       setTask(p, 'attack', (rival as Ped).id);
       return;
     }
-    // Players this gang has no respect for get jumped on sight.
+    // Players this gang has no respect for get jumped on sight (not under a truce: a sit-down).
+    if (p.ai!.truce) return;
     for (const pl of w.players.values()) {
       if ((pl.respect[p.faction] ?? 0) > RESPECT.hostileBelow) continue;
       const t = w.peds.get(pl.pid);
