@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 230, date: '2026-12-04', title: 'Night lights', items: [
+    'At street level, headlights now light the walls, shutters, cars and people in front of them, not just the road.',
+    'The night sky glows faintly orange over the city low on the horizon, more so under cloud, and fewer stars show.',
+  ] },
   { id: 229, date: '2026-12-04', title: 'Third person by default', items: [
     'You start in the third-person view, behind you or your car. Press \\ (or L3) to change view as before.',
     'The game remembers the view you last chose and starts you in it next time.',
