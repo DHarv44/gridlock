@@ -50,7 +50,9 @@ function regions(i: Interior): Region[] {
   for (let c = 0; c < n; c++) order.push(c);
   const queue: number[] = [];
   const spread = (from: number[], open: (c: number) => boolean) => {
-    queue.length = 0; queue.push(...from);
+    // (A loop, not push(...from): a terminal's floor has more cells than a call takes arguments.)
+    queue.length = 0;
+    for (const c of from) queue.push(c);
     for (let q = 0; q < queue.length; q++) {
       const c = queue[q], cx = c % nx;
       for (const m of [cx > 0 ? c - 1 : -1, cx < nx - 1 ? c + 1 : -1, c - nx, c + nx]) {

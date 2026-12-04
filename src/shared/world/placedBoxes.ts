@@ -1,6 +1,7 @@
-// Things players have put down in their rooms (shared/placing.ts), as collision boxes: unlike the
-// rest of StaticWorld they come and go, so they're kept apart, bucketed in a grid of their own and
-// swapped whole when the list changes. The server sets them; clients mirror its list.
+// Things players have put down in their rooms (shared/placing.ts), and a zoo's stands, as collision
+// boxes: unlike the rest of StaticWorld they come and go, so they're kept apart, bucketed in a grid of
+// their own and swapped whole, a layer at a time, when a list changes. The server sets them; clients
+// mirror its lists.
 import type { Box2 } from './shapes';
 
 const CELL = 8;
@@ -14,8 +15,13 @@ export class PlacedBoxes {
 
   get count(): number { return this.boxes.length; }
 
-  /** Everything put down now (replaces what was). */
-  set(boxes: Box2[]): void {
+  private layers = new Map<string, Box2[]>();
+
+  /** Everything put down now, by whoever keeps `layer` (replaces what that layer had): players' things
+   *  (items/placements.ts), a zoo's stands (game/zoo/zooStands.ts). */
+  set(list: Box2[], layer = 'placed'): void {
+    this.layers.set(layer, list);
+    const boxes = [...this.layers.values()].flat();
     this.boxes = boxes;
     this.cells.clear();
     this.stamp = new Uint32Array(boxes.length);

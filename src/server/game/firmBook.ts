@@ -72,8 +72,8 @@ export class FirmBook {
     }
   }
 
-  /** The player's firms, then the nearest for sale. */
-  list(pl: Player): FirmListing[] {
+  /** The player's firms, then the `nearby` nearest for sale. */
+  list(pl: Player, nearby = NEARBY): FirmListing[] {
     const staff = staffOf(this.census), me = this.w.peds.get(pl.pid);
     const at = me ? this.w.pedPos(me) : { x: 0, y: 0 };
     const row = (f: Firm): FirmListing => {
@@ -85,8 +85,13 @@ export class FirmBook {
         ...(mine ? { mine } : {}), ...(this.buyable(f) ? { buy: true } : {}) };
     };
     const forSale = this.firms.filter(f => this.buyable(f)).map(f => { const r = this.w.city.lots[f.lot].rect; return { f, d: Math.hypot((r.x0 + r.x1) / 2 - at.x, (r.y0 + r.y1) / 2 - at.y) }; })
-      .sort((a, b) => a.d - b.d).slice(0, NEARBY).map(({ f }) => f);
+      .sort((a, b) => a.d - b.d).slice(0, nearby).map(({ f }) => f);
     return [...this.firms.filter(f => f.player === pl.ownerKey), ...forSale].map(row);
+  }
+
+  /** The player's firms on the maps: [door x, door y, name]. */
+  doors(pl: Player): [number, number, string][] {
+    return this.firms.filter(f => f.player === pl.ownerKey).map(f => { const d = homeDoor(this.w, f); return [Math.round(d.x), Math.round(d.y), f.name]; });
   }
 
   private buyable(f: Firm): boolean { return !f.player && !f.owner.startsWith('gang:'); }

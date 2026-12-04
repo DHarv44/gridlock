@@ -21,10 +21,13 @@ import { BRIGHT, CIVIL, DULL, PAINT_SHOP, PALETTE, PALETTE_NAMES } from './palet
 import { FACTIONS, HAIR, PEDS, SHOES, SKIN } from './peds';
 import { PROPERTIES, SERVICES } from './places';
 import { RANCHES } from './ranches';
+import { GLUE_WORKS } from './glueWorks';
+import { HORSE_GOODS, SADDLERY, TACK } from './tack';
 import { CARS_BY_MEANS, PROFESSIONS } from './professions';
 import { FIRMS } from './firms';
 import { ITEMS } from './items';
 import { RADIO, STUDIOS } from './radio';
+import { SQUARES } from './squares';
 import { CHEATS } from './cheats';
 import { STREET_PROPS } from './streetProps';
 import { CRIMES, RESPECT, ROLE_CREWS, RULES, SERVICE_CALLS, WANTED } from './rules';
@@ -54,13 +57,16 @@ export const BAYHAVEN: Universe = {
   factions: FACTIONS,
   zones: ZONES,
   districts: DISTRICTS,
-  // The ranches last (ranches.ts): placed late, after everything else in town.
-  services: [...SERVICES, ...RANCHES],
+  // The ranches, the glue works and the feed & tack store last (ranches.ts, glueWorks.ts, tack.ts):
+  // placed late, after everything else in town.
+  services: [...SERVICES, ...RANCHES, ...GLUE_WORKS, ...SADDLERY],
   properties: PROPERTIES,
   professions: PROFESSIONS,
   carsByMeans: CARS_BY_MEANS,
   firms: FIRMS,
   items: ITEMS,
+  tack: TACK,
+  horseGoods: HORSE_GOODS,
   interiorPlans: INTERIOR_PLANS,
   missions: MISSIONS,
   story: STORY,
@@ -75,6 +81,7 @@ export const BAYHAVEN: Universe = {
   radio: RADIO,
   ambience: AMBIENCE,
   studios: STUDIOS,
+  squares: SQUARES,
   cheats: CHEATS,
   palette: { colors: PALETTE, names: PALETTE_NAMES, civil: CIVIL, bright: BRIGHT, dull: DULL, shop: PAINT_SHOP },
   pedColors: { hair: HAIR, shoes: SHOES },
@@ -101,7 +108,7 @@ export const BAYHAVEN: Universe = {
     pedScale: 1,
     householdParking: true,
     beaches: { count: 3, sand: '#dcc9a0', wet: '#a8916a' },
-    railway: { style: 'elevated', axis: 'v', at: 0.3, stationEvery: 3, trains: 2, cars: 3, car: 'metro', speed: 16, dwell: 9, stationName: 'Station' },
+    railway: { style: 'elevated', axis: 'v', at: 0.3, stationEvery: 3, trains: 2, cars: 3, car: 'metro', speed: 16, dwell: 9, stationName: 'Station', line: 'L' },
     // A harbour city's weather: mostly fair, often grey, rain off the sea now and then, the odd
     // storm, and sea fog rolling in on the early mornings.
     climate: { odds: { clear: 5, cloudy: 3, rain: 2, storm: 0.8, fog: 1.5 } },

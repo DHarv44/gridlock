@@ -1,0 +1,106 @@
+// A room reset (persist.ts staleRoom: an older SAVE_VERSION, another city's layout) starts the world
+// over, never what players bought: the user's rule is that anything bought is never lost, a restart
+// included (One Life's death the one exception). What was theirs in the old world is settled into
+// their room profile:
+//   - their places (property, homes, a zoo with its animals and stands, firms, a ranch) refunded what they cost, with the
+//     cash in a business's safe or a zoo's till, paid into the bank when they next join;
+//   - the bought things they kept at those places, in their cars' trunks or set down in their rooms
+//     held in a safe deposit box, opened at any bank (items/stashes.ts). Found things go with the
+//     world.
+// Each is told what happened when they next join (room.ts join, profile `notes`).
+import { PROPERTIES, RULES, SERVICES, type SavedPlaced } from '../shared/packs';
+import type { ZooSpec } from '../shared/packs/zooTypes';
+import { firmPrice, staffOf } from './game/firms';
+import { isBought, newGrid, placeIn, type Thing } from './game/items/gear';
+import { loadGrid, loadThing, saveGrid } from './game/items/gearSave';
+import { depositKey, isDepositOf } from './game/items/stashes';
+import { trunkVin } from './game/items/trunks';
+import type { RoomSave, SavedProfile } from './persist';
+
+const $ = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
+const ZOOS = SERVICES.flatMap((s) => (s.zoo ? [s.zoo] : [])) as ZooSpec[];
+/** What a place cost when an old save didn't say (before 2026-12-04): the dearest of its kind, so
+ *  nobody gets back less than they paid. */
+const DEAREST_PROPERTY = Math.max(0, ...PROPERTIES.map((p) => p.price ?? 0));
+const DEAREST_ZOO = Math.max(0, ...ZOOS.map((z) => z.price));
+const DEAREST_OWNED = Math.max(0, ...SERVICES.map((s) => s.owned?.price ?? 0));
+const animalPrice = (animal: string) => Math.max(0, ...ZOOS.flatMap((z) => z.species.filter((s) => s.animal === animal).map((s) => s.price)));
+const standPrice = (id: string | null) => Math.max(0, ...ZOOS.flatMap((z) => z.stands.filter((s) => s.id === id).map((s) => s.price)));
+
+export interface Settled { profiles: Record<string, SavedProfile>; stashes: [string, SavedPlaced[]][] }
+
+export function settle(old: Partial<RoomSave>): Settled {
+  const profiles: Record<string, SavedProfile> = {};
+  for (const [key, p] of Object.entries(old.profiles ?? {})) if (p && typeof p === 'object') profiles[key] = { ...p, owned: [] };
+  const profile = (key: string) => (profiles[key] ??= { cash: RULES.startCash, garage: [], owned: [], felonies: {}, deaths: 0 });
+  const refund = (key: string, sum: number, note: string) => {
+    const p = profile(key);
+    p.refund = (p.refund ?? 0) + Math.max(0, Math.round(sum));
+    (p.notes ??= []).push(note);
+  };
+
+  // Property, and the cash in its safe.
+  const safes = new Map(old.safes ?? []);
+  for (const [id, key, price, name] of old.owners ?? []) {
+    const paid = price ?? DEAREST_PROPERTY, safe = safes.get(id) ?? 0;
+    refund(key, paid + safe, `The city changed: ${name ?? 'your property'} was refunded ${$(paid)}${safe ? `, and its safe's ${$(safe)}` : ''}, into your bank.`);
+  }
+  // Homes off the housing market: what was paid (the dearest listed then, if the save didn't keep it).
+  const census = old.census;
+  const listed = Math.max(0, ...(census?.households ?? []).map((h) => h.sale?.price ?? 0)) || DEAREST_PROPERTY;
+  for (const h of census?.households ?? []) {
+    if (!h.owner || h.gone) continue;
+    refund(h.owner, h.paid ?? listed, `The city changed: your home (unit ${h.unit}) was refunded ${$(h.paid ?? listed)} into your bank.`);
+  }
+  // Firms bought from their owners: what they'd fetch at the old payroll.
+  if (census?.firms) {
+    const staff = staffOf(census);
+    for (const f of census.firms) {
+      if (!f.player) continue;
+      const paid = firmPrice(f, staff.get(f.id) ?? []);
+      refund(f.player, paid, `The city changed: ${f.name} was refunded ${$(paid)} into your bank.`);
+    }
+  }
+  // A zoo, the animals bought into it, the stands put up and its till.
+  for (const z of old.zoos ?? []) {
+    if (!z.owner) continue;
+    const animals = (z.pens ?? []).reduce((s, [animal, count]) => s + animalPrice(animal) * count, 0);
+    const stands = (z.stands ?? []).reduce((s, id) => s + standPrice(id), 0);
+    refund(z.owner, DEAREST_ZOO + animals + stands + z.till, `The city changed: your zoo was refunded ${$(DEAREST_ZOO)}${animals ? `, its animals ${$(animals)}` : ''}${stands ? `, its stands ${$(stands)}` : ''}${z.till ? `, its till ${$(z.till)}` : ''}, into your bank.`);
+  }
+
+  // Other services bought at their counters (a ranch: game/ownedServices.ts), and their tills. The
+  // save keeps no price: the dearest of them.
+  for (const o of old.owned ?? []) {
+    if (!o?.owner) continue;
+    const till = Math.max(0, o.till ?? 0);
+    refund(o.owner, DEAREST_OWNED + till, `The city changed: your business was refunded ${$(DEAREST_OWNED)}${till ? `, its till ${$(till)}` : ''}, into your bank.`);
+  }
+
+  // Bought things kept at their places, in their cars' trunks, set down in their rooms; and what was
+  // already in a deposit box.
+  const held = new Map<string, Thing[]>();
+  const hold = (owner: string, t: Thing | null) => { if (t) (held.get(owner) ?? held.set(owner, []).get(owner)!).push(t); };
+  const carOwner = new Map((old.vehicles ?? []).filter((r) => r.owner.startsWith('player:')).map((r) => [r.vin, r.owner.slice('player:'.length)]));
+  for (const [key, rows] of old.stashes ?? []) {
+    const vin = trunkVin(key), owner = vin ? carOwner.get(vin) : key.split('|')[0];
+    if (!owner) continue;
+    const m = /\|(\d+)x(\d+)$/.exec(key), deposit = isDepositOf(key, owner);
+    for (const p of loadGrid(rows, m ? [Number(m[1]), Number(m[2])] : RULES.stashGrid).at) if (deposit || isBought(p.t)) hold(owner, p.t);
+  }
+  for (const [id, , , , , owner, bought] of old.placed ?? []) if (bought) hold(owner, loadThing({ i: id, b: 1 }, { left: 1e6 }));
+
+  const stashes: [string, SavedPlaced[]][] = [];
+  for (const [owner, things] of held) {
+    const g = newGrid(RULES.stashGrid);
+    for (const t of things) {
+      // The box is as big as it needs to be: another stash's height at a time.
+      for (let grow = 0; !placeIn([g], t) && grow < 64; grow++) g.h += RULES.stashGrid[1];
+    }
+    if (!g.at.length) continue;
+    stashes.push([depositKey(owner, g), saveGrid(g)]);
+    profile(owner);
+    (profiles[owner].notes ??= []).push(`The city changed: ${g.at.length} thing${g.at.length === 1 ? '' : 's'} you'd bought ${g.at.length === 1 ? 'is' : 'are'} in a safe deposit box at any bank.`);
+  }
+  return { profiles, stashes };
+}

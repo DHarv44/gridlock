@@ -20,6 +20,14 @@ const TO_VISITORS = 0.25;
 /** `pen`: the zoo pen it was found in: it turns back at the edge of the ground it roams. */
 interface Graze { hx: number; hy: number; t: number; walk: boolean; heading: number; pen?: Pen }
 const state = new WeakMap<Vehicle, Graze>();
+/** The pen each animal was first found in, kept after it's ridden out (a works won't buy its own). */
+const first = new WeakMap<Vehicle, Pen>();
+export const firstPen = (v: Vehicle): Pen | undefined => first.get(v);
+const found = (w: World, v: Vehicle): Pen | undefined => {
+  const p = penAt(w, v.body.x, v.body.y);
+  if (p && !v.owner && !first.has(v)) first.set(v, p);
+  return p;
+};
 
 /** How near the edge of its ground (m) a penned animal turns back toward the middle. */
 const EDGE = 1;
@@ -41,11 +49,11 @@ function penHeading(w: World, v: Vehicle, p: Pen): number {
 }
 
 /** Whether this animal is grazing (left to itself): it moves under its own power. */
-export const grazing = (v: Vehicle): boolean => !!v.spec.grazes && !v.wrecked && !v.seats[0] && !v.calledBy && !v.scripted;
+export const grazing = (v: Vehicle): boolean => !!v.spec.grazes && !v.wrecked && !v.seats[0] && !v.calledBy && !v.ledBy && !v.scripted;
 
 export function graze(w: World, v: Vehicle, dt: number): void {
   let g = state.get(v);
-  if (!g) state.set(v, (g = { hx: v.body.x, hy: v.body.y, t: w.rng.range(0, 6), walk: false, heading: v.body.angle, pen: penAt(w, v.body.x, v.body.y) }));
+  if (!g) state.set(v, (g = { hx: v.body.x, hy: v.body.y, t: w.rng.range(0, 6), walk: false, heading: v.body.angle, pen: found(w, v) }));
   g.t -= dt;
   // Walking out of its ground: stop there (at the barrier, it stands facing the visitors), and set
   // off the other way next time.
@@ -74,11 +82,11 @@ export function turnLoose(v: Vehicle, hx: number, hy: number): void {
 /** A zoo animal never leaves its pen: bolting, shoved or pushed, it's put back inside the fence. */
 export function keepPenned(w: World, v: Vehicle): void {
   if (!v.spec.grazes) return;
-  // Ridden (a ranch's horse taken out of its paddock): it forgets its pen, and its home ground is
-  // wherever it's next left standing.
-  if (v.seats[0] || v.calledBy) { state.delete(v); return; }
+  // Ridden or led (a ranch's horse taken out of its paddock): it forgets its pen, and its home
+  // ground is wherever it's next left standing.
+  if (v.seats[0] || v.calledBy || v.ledBy) { state.delete(v); return; }
   let g = state.get(v);
-  if (!g) state.set(v, (g = { hx: v.body.x, hy: v.body.y, t: 0, walk: false, heading: v.body.angle, pen: penAt(w, v.body.x, v.body.y) }));
+  if (!g) state.set(v, (g = { hx: v.body.x, hy: v.body.y, t: 0, walk: false, heading: v.body.angle, pen: found(w, v) }));
   const r = g.pen?.rect;
   if (!r) return;
   const m = Math.min(1.2, v.spec.width / 2 + 0.2);

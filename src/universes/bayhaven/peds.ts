@@ -1,4 +1,5 @@
 import type { FactionSpec, PedArchetype } from '../../shared/packs/types';
+import { SWIFTY } from './swifties';
 
 export const SKIN = ['#f1c9a5', '#e0ac69', '#c68642', '#8d5524', '#5c3a21', '#ffdbac', '#a5704a'];
 // Civilian clothes stay clear of the gang colours (lime, red, yellow) so gangs read at a glance.
@@ -122,6 +123,9 @@ export const PEDS: PedArchetype[] = [
   { ...base, id: 'ticket_seller', name: 'Ticket seller', behaviour: 'guard', faction: 'civ', courage: 0.45, accuracy: 0.1, hp: 90, cash: [20, 120], atPost: 'Selling tickets',
     loadout: [{ weapon: 'pistol', chance: 0.15, ammo: 24 }],
     look: { skin: SKIN, top: ['#4f7a3a', '#5a8a44'], bottom: ['#4e4a36', '#16171a'], hat: ['#4f7a3a'], hatChance: 0.5 } },
+  // The zoo's stands (ZooSpec.stands): the catering's mustard polo, a paper cap.
+  { ...base, id: 'zoo_vendor', name: 'Stand vendor', behaviour: 'civilian', faction: 'civ', cash: [10, 90], courage: 0.3, atPost: 'Serving at the stand',
+    look: { skin: SKIN, top: ['#d9b44a', '#e3c04a'], bottom: ['#3a3a40', '#16171a'], hat: ['#f2ecd8'], hatChance: 0.6 } },
   // A car dealer's: at the sales desk in the office; talk to him to buy a car (places.ts dealer `clerk`).
   { ...base, id: 'salesman', name: 'Salesman', behaviour: 'guard', faction: 'civ', courage: 0.4, accuracy: 0.1, hp: 90, cash: [80, 400], serves: true, atPost: 'Waiting on customers',
     look: { skin: SKIN, top: ['#22283a', '#3a3d44', '#16171a', '#5a1e14'], bottom: ['#16171a', '#22283a', '#3a3d44'] } },
@@ -181,6 +185,18 @@ export const PEDS: PedArchetype[] = [
   // Ranch hands (places.ts `ranch`): work shirts, jeans, a straw or felt hat.
   { ...base, id: 'ranch_hand', name: 'Ranch hand', behaviour: 'civilian', faction: 'civ', courage: 0.5, hp: 120, cash: [20, 120],
     look: { skin: SKIN, top: ['#8a3a2a', '#5c7fa3', '#6b6450', '#a8a08a', '#3e5a7a'], bottom: ['#2c3e57', '#34465e'], hat: ['#c9b48a', '#6b5a45', '#3a3024'], hatChance: 0.9, build: 1.05 } },
+  // Stable hands (professions.ts): mucking out and feeding, in coveralls and a ball cap.
+  { ...base, id: 'stable_hand', name: 'Stable hand', behaviour: 'civilian', faction: 'civ', courage: 0.4, hp: 110, cash: [10, 60],
+    look: { skin: SKIN, top: ['#4f5a3c', '#5a4a3a', '#3a4a5a'], bottom: ['#4f5a3c', '#5a4a3a', '#3a4a5a'], hat: ['#2a2e35', '#6b2a22', '#3a5a3a'], hatChance: 0.6, build: 1 } },
+  // The glue works (glueWorks.ts): rendering hands in rubber aprons and boots; the weighbridge
+  // clerk in a grey works coat.
+  { ...base, id: 'renderer', name: 'Rendering hand', behaviour: 'civilian', faction: 'civ', courage: 0.5, hp: 120, cash: [10, 50],
+    look: { skin: SKIN, top: ['#d8d2c0', '#c9c2a8'], bottom: ['#2a2e2a', '#3a3a32'], hat: ['#d8d2c0', '#2a2e35'], hatChance: 0.5, build: 1.08 } },
+  { ...base, id: 'works_clerk', name: 'Weighbridge clerk', behaviour: 'civilian', faction: 'civ', courage: 0.3, hp: 100, cash: [20, 90],
+    look: { skin: SKIN, top: ['#7a7a72', '#6a6e66'], bottom: ['#3a3a3e'], hat: ['#3a3a3e'], hatChance: 0.3, build: 1 } },
+  // The feed & tack store's counter (tack.ts): a check work shirt, jeans and a cattleman's hat.
+  { ...base, id: 'saddler', name: 'Saddler', behaviour: 'civilian', faction: 'civ', courage: 0.4, hp: 100, cash: [20, 120],
+    look: { skin: SKIN, top: ['#8a3a2e', '#3a5a7a', '#6a7a4a'], bottom: ['#2c3e57', '#25324a'], hat: ['#c9b48a', '#6b5a45'], hatChance: 0.8, build: 1 } },
   // The county jail (jailPlan.ts): its officers, and the prisoners always in its cells.
   { ...base, id: 'corrections', name: 'Corrections Officer', behaviour: 'guard', faction: 'police', courage: 0.9, accuracy: 0.35, hp: 110, armor: 30, cash: [20, 80], atPost: 'On duty',
     loadout: [{ weapon: 'pistol', chance: 1, ammo: 30 }],
@@ -190,4 +206,13 @@ export const PEDS: PedArchetype[] = [
     look: { skin: SKIN, top: ['#22283a', '#2d2d33'], bottom: ['#22283a', '#16171a'] } },
   { ...base, id: 'inmate', name: 'Inmate', behaviour: 'guard', faction: 'civ', courage: 0.4, hp: 100, cash: [0, 5], atPost: 'Doing time',
     look: { skin: SKIN, top: ['#d9661b'], bottom: ['#d9661b'] } },
+  // Swifties: Swiftbox's sidewalk robots, knee-high six-wheeled cooler boxes in navy with the orange
+  // band (art/swifty.py). Rolling at a brisk walk, no cash on them and no fight in them. Their status
+  // light blinks Swiftbox orange.
+  { ...base, id: 'swifty', name: 'Swifty', behaviour: 'rover', faction: 'civ', walkSpeed: 1.7, runSpeed: 2.8, hp: 90, courage: 0, cash: [0, 0],
+    rover: { model: 'swifty_rover', blink: '#ff8a1c', persona: SWIFTY },
+    look: { skin: ['#1c2a4a'], top: ['#1c2a4a'], bottom: ['#1c2a4a'] } },
+  // The depot's robot technicians (professions.ts `bot_tech`): Swiftbox navy coveralls, a grey cap.
+  { ...base, id: 'swiftbox_tech', name: 'Robot technician', behaviour: 'civilian', faction: 'civ', cash: [20, 120], courage: 0.3, hp: 105,
+    look: { skin: SKIN, top: ['#1f2f4f'], bottom: ['#1f2f4f'], hat: ['#4a4f55', '#3a3a3a'], hatChance: 0.6 } },
 ];

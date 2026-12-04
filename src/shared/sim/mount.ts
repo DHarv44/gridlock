@@ -11,10 +11,10 @@ import { slopeFactor } from '../world/terrain';
 import { type Body, type Controls, collideStatic, moveOnGround } from './physics';
 
 /** The gait a throttle asks for (a pad trigger part-way: a walk or a trot; full: a canter). */
-function targetSpeed(spec: VehicleSpec, throttle: number, sprint: boolean): number {
+function targetSpeed(spec: VehicleSpec, throttle: number, sprint: boolean, pace = 1): number {
   const g = spec.gaits!;
   if (throttle <= 0) return 0;
-  if (sprint) return g.gallop;
+  if (sprint) return g.gallop * pace; // under its saddle (Controls.pace)
   return throttle < 0.4 ? g.walk : throttle < 0.75 ? g.trot : g.canter;
 }
 
@@ -29,7 +29,7 @@ export function stepMount(b: Body, spec: VehicleSpec, c: Controls, dt: number, w
     v = v > 0.3 ? approach(v, 0, g.slow * 2.5 * dt) : approach(v, -g.back, g.accel * 0.5 * dt);
   } else {
     // A climb holds it back, a descent lets it out a little (world/terrain.ts).
-    const want = targetSpeed(spec, throttle, driven && c.sprint) * slopeFactor(world.gradeAt(b.x, b.y, fx, fy));
+    const want = targetSpeed(spec, throttle, driven && c.sprint, c.pace) * slopeFactor(world.gradeAt(b.x, b.y, fx, fy));
     v = approach(v, want, (v < want ? g.accel : want === 0 ? g.slow : g.slow * 0.7) * dt);
   }
   // Tight at a walk (on the spot when standing), wide at a gallop; a team is stiffer throughout.

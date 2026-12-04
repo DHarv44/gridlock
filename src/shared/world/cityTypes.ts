@@ -70,8 +70,9 @@ export interface Segment {
 }
 
 /** `wild`: open country (zone layout 'wild'): ground, rock formations, ponds. `fleet`: a delivery
- *  fleet's van lot (world/fleetLot.ts). */
-export type LotUse = 'building' | 'parking' | 'plaza' | 'yard' | 'park' | 'containers' | 'pad' | 'wild' | 'fleet';
+ *  fleet's van lot (world/fleetLot.ts). `airfield`: an airport's airside, mown grass under its
+ *  runway, taxiways and apron (world/airportLots.ts). */
+export type LotUse = 'building' | 'parking' | 'plaza' | 'yard' | 'park' | 'containers' | 'pad' | 'wild' | 'fleet' | 'airfield';
 /** Open ground people go and spend time on (server outings.ts, ai/commute.ts). */
 export const OPEN_AIR: LotUse[] = ['park', 'plaza'];
 
@@ -108,10 +109,18 @@ export interface Lot {
   name?: string;
   /** The campus service (SERVICES index) this lot's shed was laid out for (world/campus.ts). */
   campus?: number;
+  /** A town square's green (SQUARES index; world/squares.ts): a park lot laid out as a square. */
+  square?: number;
+  /** Its front looks across the street onto this square (SQUARES index): civic buildings go here. */
+  facesSquare?: number;
   /** A harbour's lot (world/harbourLots.ts): on the quay row facing the water, or the row behind;
    *  `premises` what it was laid out for (its zone's ZoneSpec.premises index). */
   harbour?: 'quay' | 'back';
   premises?: number;
+  /** An airport's lot (world/airportLots.ts): what it was laid out for. No shop or home takes it. */
+  airport?: 'airfield' | 'terminal' | 'tower' | 'hangar' | 'cargo' | 'landside';
+  /** A terminal's gates: one door onto the apron for each stand (world/terminalLayout.ts). */
+  gates?: number;
 }
 
 export interface Block {
@@ -122,6 +131,8 @@ export interface Block {
   lots: number[];
   /** A run of blocks one campus service fills (SERVICES index; world/campus.ts). */
   campus?: number;
+  /** A town square fills it (SQUARES index; world/squares.ts). */
+  square?: number;
 }
 
 export interface Tree { x: number; y: number; r: number }
@@ -178,6 +189,8 @@ export interface City {
   beaches?: import('./beaches').Beach[];
   /** Fishing harbours off the quay: wharf, piers, breakwater, slipway (world/harbour.ts). */
   harbours?: import('./harbour').Harbour[];
+  /** Airports: runway, taxiways, apron and stands (world/airportLots.ts). */
+  airports?: import('./airportLots').Airport[];
   cellZone: Int16Array; // zone per cell, -1 water
   cellDistrict: Int16Array;
   cellBlock: Int32Array;

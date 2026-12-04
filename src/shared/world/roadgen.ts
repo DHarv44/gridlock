@@ -9,6 +9,8 @@ import { WORLD } from './worldSpec';
 import { riverChannel } from './waterfront';
 import { insertCorridors } from './corridors';
 import { pickCampuses } from './campus';
+import { pickSquares } from './squares';
+import { type AirportSea, airportCells } from './airportSite';
 import { insertAlleys } from './alleys';
 
 const MIN_GAP = 46;
@@ -51,8 +53,9 @@ export function genLines(rng: Rng, riverAt: number | null): { lines: RoadLine[];
   return { lines, riverRow };
 }
 
-/** A block's cells; `campus`: the run of blocks a campus service fills (world/campus.ts). */
-export interface Cluster { i0: number; j0: number; i1: number; j1: number; campus?: number }
+/** A block's cells; `campus`: the run of blocks a campus service fills (world/campus.ts);
+ *  `airport`: an airport's block, in this corner of the map (world/airportSite.ts). */
+export interface Cluster { i0: number; j0: number; i1: number; j1: number; campus?: number; airport?: AirportSea; square?: number }
 
 export interface RoadLayout {
   xs: RoadLine[];
@@ -83,6 +86,8 @@ export function genLayout(rng: Rng): RoadLayout {
       const v = (ys[j].pos + ys[j + 1].pos) / 2 / MAP_SIZE + (rng.next() - 0.5) * 0.045;
       let best = 0, bestD = Infinity;
       DISTRICTS.forEach((d, di) => {
+        // An airport's district takes its own rectangle (below), not a share of the cells.
+        if (ZONES[zoneIndex(d.zone)].layout === 'airport') return;
         const dx = u - d.x, dy = v - d.y;
         const dd = (dx * dx + dy * dy) / ((d.weight ?? 1) * (d.weight ?? 1));
         if (dd < bestD) { bestD = dd; best = di; }
@@ -103,8 +108,19 @@ export function genLayout(rng: Rng): RoadLayout {
   // Merging may not cut an arterial or the river banks.
   const canCutV = (i: number) => !xs[i].arterial;
   const canCutH = (j: number) => !ys[j].arterial && j !== riverRow && j !== riverRow + 1;
-  // A campus's blocks come first (a fulfilment centre needs its whole run).
+  // An airport first: its corner of the map, one block, across arterials (world/airportSite.ts).
+  DISTRICTS.forEach((d, di) => {
+    const z = zoneIndex(d.zone), a = ZONES[z].airport;
+    if (ZONES[z].layout !== 'airport' || !a) return;
+    const c = airportCells(xs, ys, riverRow, d, a);
+    if (!c) return;
+    for (let j = c.j0; j <= c.j1; j++) for (let i = c.i0; i <= c.i1; i++) { cellZone[j * nx + i] = z; cellDistrict[j * nx + i] = di; }
+    claim({ i0: c.i0, j0: c.j0, i1: c.i1, j1: c.j1, airport: c.sea });
+  });
+  // A campus's blocks come next (a fulfilment centre needs its whole run).
   pickCampuses(xs, ys, cellZone, riverRow, free, (run, service) => claim({ ...run, campus: service }));
+  // Then the town squares, a block each (world/squares.ts).
+  pickSquares(xs, ys, cellZone, cellDistrict, riverRow, free, (run, square) => claim({ ...run, square }));
 
   // Open country: as big a rectangle of one wild zone as fits between arterials (trails).
   for (let j = 0; j < ny; j++) {
@@ -186,6 +202,10 @@ export function genGraph(L: RoadLayout): { nodes: RoadNode[]; segs: Segment[]; b
   const zoneAt = (i: number, j: number) => (i < 0 || j < 0 || i >= nx || j >= ny ? -2 : L.cellZone[j * nx + i]);
   const open = (z: number) => z < 0 || isWild(z);
   const wildPair = (za: number, zb: number) => (isWild(za) || isWild(zb)) && open(za) && open(zb);
+  // No coast road between an airport and the sea: a road with the airport one side and off the map the other.
+  const off = (i: number, j: number) => i < 0 || j < 0 || i >= nx || j >= ny;
+  const airport = (i: number, j: number) => !off(i, j) && cellCluster[j * nx + i] >= 0 && !!L.clusters[cellCluster[j * nx + i]].airport;
+  const offCoast = (ia: number, ja: number, ib: number, jb: number) => (off(ia, ja) && airport(ib, jb)) || (off(ib, jb) && airport(ia, ja));
 
   // Is there a road along line ys[j] past cell column i (h), or along xs[i] past cell row j (v).
   // A railway's corridor (world/corridors.ts) has no street along it; the streets crossing it pass
@@ -193,12 +213,12 @@ export function genGraph(L: RoadLayout): { nodes: RoadNode[]; segs: Segment[]; b
   const hAt = (i: number, j: number) => {
     if (i < 0 || i >= nx || ys[j].rail) return false;
     const above = clusterAt(i, j - 1), below = clusterAt(i, j);
-    return !(above === below && above >= 0) && (ys[j].arterial || !wildPair(zoneAt(i, j - 1), zoneAt(i, j)));
+    return !(above === below && above >= 0) && !offCoast(i, j - 1, i, j) && (ys[j].arterial || !wildPair(zoneAt(i, j - 1), zoneAt(i, j)));
   };
   const vAt = (i: number, j: number) => {
     if (j < 0 || j >= ny || j === riverRow || xs[i].rail) return false;
     const left = clusterAt(i - 1, j), right = clusterAt(i, j);
-    return !(left === right && left >= 0) && (xs[i].arterial || !wildPair(zoneAt(i - 1, j), zoneAt(i, j)));
+    return !(left === right && left >= 0) && !offCoast(i - 1, j, i, j) && (xs[i].arterial || !wildPair(zoneAt(i - 1, j), zoneAt(i, j)));
   };
   // A street runs on past a back alley (world/alleys.ts) that doesn't meet it there, as one segment:
   // no junction in the middle of it.

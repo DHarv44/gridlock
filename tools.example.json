@@ -1,0 +1,6 @@
+{
+  "whisper": "C:/path/to/python-with-faster-whisper/python.exe",
+  "voicePython": "C:/path/to/python-with-chatterbox/python.exe",
+  "voiceJob": "C:/path/to/voice/job.py",
+  "blender": "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe"
+}

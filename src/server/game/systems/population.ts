@@ -7,7 +7,7 @@ import { approachingBusStops, planBusTrip } from './buses';
 import { parkingFits } from '../ai/parking';
 import { dist2 } from '../../../shared/math';
 import { flies } from '../../../shared/sim/kinds';
-import { type PedArchetype, PEDS, ROLE_CREWS, RULES, SERVICES, VEHICLES, ZONES, pedIndex, pedWith, vehicleIndex } from '../../../shared/packs';
+import { type PedArchetype, PEDS, PROFESSIONS, ROLE_CREWS, RULES, SERVICES, VEHICLES, ZONES, pedIndex, pedWith, vehicleIndex } from '../../../shared/packs';
 import { WORLD } from '../../../shared/world/worldSpec';
 import type { PostPose } from '../../../shared/packs/types';
 import type { Ped } from '../entities';
@@ -19,13 +19,15 @@ import { laneSpawn, pedSpawn } from './spawnPoints';
 import { inSight, SIGHT } from './sightLines';
 import { groundOf } from '../../../shared/world/levels';
 import { HouseholdParking, parkable } from '../householdParking';
-import { ServiceRoster, emergencyBehaviour } from '../serviceRoster';
+import { ServiceRoster, emergencyBehaviour, staffDuty } from '../serviceRoster';
 import { shopCounters } from '../shopStaff';
 import { ResidentPool } from '../residentPool';
 import type { Census, Resident } from '../census';
 import { mooredBoats } from './moorings';
 import { yardVans } from './depotYard';
+import { type Hours, inHours, marketTrade } from './fishMarket';
 import { keepDrifters } from './drifters';
+import { keepRovers, noteFirms, runRovers } from './rovers';
 
 // Spread building occupants and walkers across ticks, including immediately after loading.
 const RESIDENT_SLICE_MS = 1.5;
@@ -33,10 +35,11 @@ const RESIDENT_SLICE_MS = 1.5;
 /** Gang rides added to the traffic on turf. */
 const GANG_CARS = VEHICLES.filter((v) => v.roles.includes('gang')).map((v) => ({ id: v.id, weight: 2.5 }));
 
-/** `leash`: how far (m) it may get from its spot before it's let go and another takes its place (default 15). */
-interface FixedSpawn { managed?: boolean; x: number; y: number; angle: number; type: number; veh: number; readyAt: number; leash?: number }
+/** `leash`: how far (m) it may get from its spot before it's let go and another takes its place (default 15).
+ *  `hours`: only then (hours of the day; default always). */
+interface FixedSpawn { managed?: boolean; x: number; y: number; angle: number; type: number; veh: number; readyAt: number; leash?: number; hours?: Hours }
 /** `indoor`: under a roof (a clerk), so it may appear close by; others only out of sight (60 m+). */
-interface FixedGuard { duty?: string; lot?: number; x: number; y: number; angle: number; arch: number; ped: number; readyAt: number; indoor?: boolean; pose?: PostPose }
+interface FixedGuard { duty?: string; lot?: number; x: number; y: number; angle: number; arch: number; ped: number; readyAt: number; indoor?: boolean; pose?: PostPose; hours?: Hours }
 
 const STANDERS = new Set(['dealer', 'streetwalker', 'guard', 'gang']);
 
@@ -71,6 +74,7 @@ export class Population {
       const counters = shopCounters(w, census);
       if (staffServices) w.services = new ServiceRoster(w, census);
       w.registry.setCensus(census);
+      noteFirms(w.city, census.firms ?? []);
       if (WORLD.householdParking) this.parking = new HouseholdParking(w, census);
       this.residents = new ResidentPool(w, census, this.parking, counters);
       if (restoring) this.residents.beginRestore();
@@ -131,6 +135,16 @@ export class Population {
           this.guards.push({ lot:place.lot, duty:'guard/' + g.archetype + '/' + n, x: place.x + rx * (2 + n * 1.5), y: place.y + ry * (2 + n * 1.5), angle: pad.angle + Math.PI, arch: pedIndex(g.archetype), ped: 0, readyAt: 0 });
         }
       }
+      // Its trades (ServiceSpec.staff): where its grounds say they work (a ranch's yard), else by the door.
+      const work = (w.city.grounds ?? []).find((g) => g.place === place.id)?.work;
+      let k2 = 0;
+      for (const s of spec.staff ?? []) {
+        const arch = PROFESSIONS.find((p) => p.id === s.profession)?.arch;
+        for (let n = 0; arch && n < s.count; n++, k2++) {
+          const at = work?.length ? work[k2 % work.length] : { x: place.x + rx * (2 + k2 * 1.5), y: place.y + ry * (2 + k2 * 1.5), angle: pad.angle + Math.PI };
+          this.guards.push({ lot: place.lot, duty: staffDuty(s.profession, n), x: at.x, y: at.y, angle: at.angle, arch: pedIndex(arch), ped: 0, readyAt: 0 });
+        }
+      }
     }
     // A zoo's pens, each kept stocked with its animals (world/grounds.ts), spread down the ground
     // they roam (clear of the shelter and rocks round the back). A zoo that can be owned keeps its
@@ -144,6 +158,10 @@ export class Population {
         this.fixed.push({ x: cx + (wide ? off : side), y: cy + (wide ? side : off), angle: n * 1.7, type: vehicleIndex(pen.animal), veh: 0, readyAt: 0, leash });
       }
     }
+    // A harbour market's keepers, buyers and vans, at their hours (last: the slots above keep their numbers).
+    const trade = marketTrade(w);
+    for (const v of trade.vans) this.fixed.push({ ...v, veh: 0, readyAt: 0 });
+    for (const p of trade.people) this.guards.push({ ...p, ped: 0, readyAt: 0 });
   }
 
   checkpoint(): void {
@@ -181,9 +199,12 @@ export class Population {
       this.w.traceStep?.(pl.pid, 'Ambient pedestrians');
       this.ambientPeds(pos.x, pos.y);
       keepDrifters(this.w, pos.x, pos.y);
+      keepRovers(this.w, pos.x, pos.y);
       this.w.traceStep?.(pl.pid, 'Ambient traffic');
       this.traffic(pos.x, pos.y);
     }
+    this.w.traceStep?.('population', 'Rovers on their rounds');
+    runRovers(this.w);
     this.w.traceStep?.('population', 'Stream parked vehicles');
     this.parked();
     this.w.traceStep?.('population', 'Fixed spawns');
@@ -196,7 +217,8 @@ export class Population {
     // Measured over the ground: riders on a train's viaduct are round here too.
     const d2 = (bx: number, by: number) => { const g = groundOf(bx, by); return dist2(x, y, g.x, g.y); };
     for (const p of this.w.peds.values()) {
-      if (!p.player && !p.persistent && !p.dead && !p.vehicle && d2(p.body.x, p.body.y) < r2) peds++;
+      // Robots on their rounds (systems/rovers.ts) are kept apart: they don't stand in for people.
+      if (!p.player && !p.persistent && !p.dead && !p.vehicle && !p.spec.rover && d2(p.body.x, p.body.y) < r2) peds++;
     }
     for (const v of this.w.vehicles.values()) {
       if (v.seats[0] && !v.persistent && d2(v.body.x, v.body.y) < r2) {
@@ -408,7 +430,7 @@ export class Population {
   }
 
   private fixedSpawns(): void {
-    const w = this.w;
+    const w = this.w, hour = (w.gameMinutes / 60) % 24;
     for (const [index, f] of this.fixed.entries()) {
       if (f.managed) continue; // The station fleet supplies this vehicle. Keep legacy slot numbering.
       const slot = 'fixed:' + index;
@@ -421,6 +443,11 @@ export class Population {
       }
       if (!v) f.veh = 0;
       if (v && near > 300 * 300 && !v.seats.some((s) => s)) { removeVehicle(w, v, true); f.veh = 0; continue; }
+      // Out of its hours: none comes, and one there goes once nobody's by.
+      if (f.hours && !inHours(hour, f.hours)) {
+        if (v && near > 60 * 60 && !v.seats.some((s) => s)) { removeVehicle(w, v, true); f.veh = 0; }
+        continue;
+      }
       const saved = !f.veh && w.registry.atSlot(slot);
       if (saved && near < 240 * 240) {
         const restored = w.registry.show(saved);
@@ -453,6 +480,12 @@ export class Population {
       }
       if (!p) g.ped = 0;
       if (p && near > 300 * 300) { removePed(w, p); g.ped = 0; continue; }
+      // Out of its hours: whoever's there walks off into the town (and goes like anyone else).
+      if (g.hours && !inHours(hour, g.hours)) {
+        if (p && !p.dead) { p.persistent = false; p.ai!.post = null; setTask(p, 'wander'); }
+        g.ped = 0;
+        continue;
+      }
       if (!g.ped && near < 220 * 220 && (post || g.indoor || near > 60 * 60) && w.time >= g.readyAt) {
         const np = post ? w.services!.take(post, g.x, g.y) : spawnPed(w, g.arch, g.x, g.y, g.angle);
         if (!np) continue;

@@ -1,15 +1,16 @@
 // The zoos' books (docs/ZOO.md): a zoo in the city's grounds (world/grounds.ts) whose service has a
 // `zoo` spec can be bought at its office. Its owner sets the ticket and collects the till there.
 // By the hour, while the gates are open, visitors come in (shared/zoo/attendance.ts) and, while the
-// owner's in town (as a business's income, systems/business.ts), pay at the gate. At midnight the
-// day's feed and the staff's wages come out of the till, the sick are seen to (zooNight.ts) and the
-// day's books close.
+// owner's in town (as a business's income, systems/business.ts), pay at the gate and at the stands
+// (zooStands.ts). At midnight the day's feed and the wages come out of the till, the sick are seen to
+// (zooNight.ts) and the day's books close.
 import { SERVICES, VEHICLES } from '../../../shared/packs';
 import type { ZooSpec } from '../../../shared/packs/zooTypes';
 import type { S2C } from '../../../shared/protocol';
 import { feedBill, hourShare, isOpen, perDay, STAY_HOURS } from '../../../shared/zoo/attendance';
 import type { ZooDay, ZooView } from '../../../shared/zoo/view';
 import { care, startStaff, type ZooStaff } from '../../../shared/zoo/staff';
+import { standSales, standStay, standWages, type ZooStands } from '../../../shared/zoo/stands';
 import { wellbeing, type ZooPen } from '../../../shared/zoo/wellbeing';
 import type { Grounds } from '../../../shared/world/grounds';
 import type { Player } from '../entities';
@@ -19,16 +20,18 @@ import { type SavedPen, savePens, startPens, stock, works } from './zooPens';
 import { ZooCrew } from './zooCrew';
 import { tryEscapes } from './zooEscape';
 import { overnight } from './zooNight';
+import { solidStands, standWorks, startStands } from './zooStands';
 import { ZooStock } from './zooStock';
 import { ZooTills } from './zooTill';
+import { ZooVisitors } from './zooVisitors';
 
 /** How near the office you must be to work it (m). */
 const REACH = 4;
 
 /** One zoo's book as it's saved. */
-export interface SavedZoo { k: number; owner: string | null; ticket: number; till: number; today: ZooDay; yesterday: ZooDay | null; pens?: SavedPen[]; staff?: ZooStaff }
+export interface SavedZoo { k: number; owner: string | null; ticket: number; till: number; today: ZooDay; yesterday: ZooDay | null; pens?: SavedPen[]; staff?: ZooStaff; stands?: ZooStands }
 
-interface Book extends Omit<SavedZoo, 'pens' | 'staff'> { g: Grounds; spec: ZooSpec; pens: ZooPen[]; staff: ZooStaff; arrivals: number[]; carry: number }
+interface Book extends Omit<SavedZoo, 'pens' | 'staff' | 'stands'> { g: Grounds; spec: ZooSpec; pens: ZooPen[]; staff: ZooStaff; stands: ZooStands; arrivals: number[]; carry: number }
 
 const blankDay = (): ZooDay => ({ visitors: 0, takings: 0, feed: 0 });
 const $ = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
@@ -47,11 +50,14 @@ export class ZooBook {
   private robbed = false;
   /** Its staff: census residents on the roster's posts (game/zoo/zooCrew.ts). */
   readonly crew: ZooCrew;
+  /** Its visitors walking the grounds (game/zoo/zooVisitors.ts). */
+  readonly visitors: ZooVisitors;
 
   constructor(private w: World, saved: SavedZoo[] | undefined, private ownerName: (key: string) => string) {
     this.stock = new ZooStock(w);
     this.tills = new ZooTills(w);
     this.crew = new ZooCrew(w);
+    this.visitors = new ZooVisitors(w);
     (w.city.grounds ?? []).forEach((g, k) => {
       const service = SERVICES[w.city.services[g.place]?.spec], spec = service?.zoo;
       if (!spec || !g.office) return;
@@ -61,16 +67,24 @@ export class ZooBook {
         today: s?.today ?? blankDay(), yesterday: s?.yesterday ?? null,
         pens: startPens(spec, g, service.exhibits ?? [], s?.pens), arrivals: [], carry: 0,
         staff: s?.staff ? { ...Object.fromEntries(spec.staff.map((j) => [j.id, 0])), ...s.staff } : startStaff(spec),
+        stands: startStands(spec, g, s?.stands),
       };
       this.rewell(b);
       this.books.push(b);
       this.crew.sync(b);
       b.pens.forEach((pen, p) => this.stock.set(k, p, g.pens[p], pen.animal, pen.count, false));
     });
+    solidStands(w, this.books);
+  }
+
+  /** Each zoo as the property app lists it (game/sellow.ts): its place (City.services id), price,
+   *  owner (profile key) and yesterday's takings. */
+  listings(): { k: number; place: number; price: number; owner: string | null; takings: number }[] {
+    return this.books.map((b) => ({ k: b.k, place: b.g.place, price: b.spec.price, owner: b.owner, takings: b.yesterday?.takings ?? 0 }));
   }
 
   save(): SavedZoo[] {
-    return this.books.map(({ k, owner, ticket, till, today, yesterday, pens, staff }) => ({ k, owner, ticket, till, today, yesterday, pens: savePens(pens), staff }));
+    return this.books.map(({ k, owner, ticket, till, today, yesterday, pens, staff, stands }) => ({ k, owner, ticket, till, today, yesterday, pens: savePens(pens), staff, stands }));
   }
 
   /** How the keepers can look after the zoo's animals, all told. */
@@ -161,6 +175,14 @@ export class ZooBook {
         this.crew.sync(b); // someone looking for work taken on, or the last one taken on let go
         break;
       }
+      case 'stand': {
+        if (!mine) return 'Only the owner runs the zoo.';
+        const err = standWorks(b.spec, b.stands, Number(m.p), String(m.s ?? ''), this.payer(b, pl));
+        if (err) return err;
+        this.crew.sync(b); // a counter's vendor hired, or let go with their stand
+        solidStands(this.w, this.books);
+        break;
+      }
       default: return null;
     }
     this.rewell(b);
@@ -174,6 +196,8 @@ export class ZooBook {
   update(): void {
     const hour = Math.floor(this.w.gameMinutes / 60) % 24;
     if (this.lastHour >= 0 && hour !== this.lastHour) this.hourly(hour);
+    // Started mid-day (the room loaded): this hour's visitors are already in (nothing taken for them).
+    if (this.lastHour < 0) for (const b of this.books) if (!b.arrivals.length && isOpen(b.spec, hour)) b.arrivals = [Math.floor(perDay(b.spec, b.pens, b.ticket, b.stands) * hourShare(b.spec, hour))];
     this.lastHour = hour;
     // The office window, every tick (a hold-up takes the till a little at a time).
     const tills = this.books.map((b) => b.till);
@@ -182,6 +206,7 @@ export class ZooBook {
     if (this.w.time - this.stockAt < 1) return;
     this.stockAt = this.w.time;
     this.crew.update(this.books);
+    this.visitors.update(this.books.map((b) => ({ ...b, inside: b.arrivals.reduce((a, n) => a + n, 0), open: isOpen(b.spec, hour) })));
     if (this.robbed) { this.robbed = false; this.onChange(); this.sendAll(); }
     this.stock.update((k) => !!this.bookOf(k)?.owner, (k, p) => this.died(k, p));
   }
@@ -211,16 +236,21 @@ export class ZooBook {
         b.today = blankDay();
       }
       // Visitors come in through the hour's share of the day (the fractions carried over); they stay
-      // a couple of hours; the gates shut at closing and everyone's out.
-      const want = perDay(b.spec, b.pens, b.ticket) * hourShare(b.spec, hour) + b.carry;
+      // a couple of hours (the longer for the stands); the gates shut at closing and everyone's out.
+      const want = perDay(b.spec, b.pens, b.ticket, b.stands) * hourShare(b.spec, hour) + b.carry;
       const n = Math.floor(want);
       b.carry = want - n;
       if (!isOpen(b.spec, hour)) b.carry = 0;
       b.arrivals.push(n);
-      if (b.arrivals.length > Math.ceil(STAY_HOURS)) b.arrivals.shift();
+      while (b.arrivals.length > Math.ceil(STAY_HOURS + standStay(b.spec, b.stands))) b.arrivals.shift();
       if (!isOpen(b.spec, hour)) b.arrivals = [];
       b.today.visitors += n;
-      if (owner) { b.today.takings += n * b.ticket; b.till += n * b.ticket; this.escapes(b, owner); }
+      if (!owner) continue;
+      // The gate, and the counters whose vendors are on.
+      const sold = standSales(b.spec, b.stands, n, (slot) => this.crew.standOn(b, slot));
+      b.today.takings += n * b.ticket; b.till += n * b.ticket + sold;
+      if (sold) b.today.stands = (b.today.stands ?? 0) + sold;
+      this.escapes(b, owner);
     }
     this.onChange();
     this.sendAll();
@@ -240,9 +270,11 @@ export class ZooBook {
 
   /** After the feed: wages, the sick, new cases (game/zoo/zooNight.ts); the owner hears how it went. */
   private night(b: Book, owner: Player): void {
-    const report = overnight(b.spec, b.pens, b.staff, Math.max(0, b.till) + owner.cash + owner.bank, (p) => this.w.rng.chance(p));
-    this.payer(b, owner)(report.wages);
-    b.today.wages = report.wages;
+    // The stands' vendors are paid first (what there is), then the zoo's own staff.
+    const money = Math.max(0, b.till) + owner.cash + owner.bank, vendors = Math.min(standWages(b.spec, b.stands), money);
+    const report = overnight(b.spec, b.pens, b.staff, money - vendors, (p) => this.w.rng.chance(p));
+    this.payer(b, owner)(report.wages + vendors);
+    b.today.wages = report.wages + vendors;
     if (report.quit.length) this.crew.sync(b); // those who walked out are out of work
     for (const [p] of report.died) this.stock.set(b.k, p, b.g.pens[p], b.pens[p].animal, b.pens[p].count, false);
     this.rewell(b);
@@ -263,7 +295,7 @@ export class ZooBook {
     return {
       owner: b.owner ? this.ownerName(b.owner) : null, mine, ticket: b.ticket, open: isOpen(b.spec, hour),
       inside: b.arrivals.reduce((a, n) => a + n, 0), till: mine ? b.till : 0,
-      today: b.today, yesterday: b.yesterday, pens: b.pens, staff: b.staff, care: this.careOf(b),
+      today: b.today, yesterday: b.yesterday, pens: b.pens, staff: b.staff, care: this.careOf(b), stands: b.stands,
     };
   }
 

@@ -5,6 +5,118 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 297, date: '2026-12-04', title: 'The zoo busy from the start', items: [
+    'Join during the zoo\'s opening hours and its visitors are already about, not only from the next hour on.',
+  ] },
+  { id: 296, date: '2026-12-04', title: 'Sellow: every property in one app', items: [
+    'The phone\'s Homes and Business apps are now one app, Sellow. It lists every house, flat, business, ranch and zoo in town, with the district, price, floor space and rooms, garage, a business\'s takings and staff, and who owns it.',
+    'Filter by what it is, where it is and the price. Save the ones you like; they stay on your phone.',
+    'Homes and businesses are bought and sold right in the app. Bars, shops, houses with a garage, the ranch and the zoo are bought at the property, and Show on map takes you there.',
+  ] },
+  { id: 295, date: '2026-12-04', title: 'Matte tyres', items: [
+    'Tyres are dull rubber now, not shiny like the paint, so they no longer flash light and dark stripes as the wheels turn. Rims and hubcaps still shine.',
+    'The wheels on the simpler vehicles turn with the road too.',
+    'Horses you owned before tack came in keep the western saddle and bridle they always rode in, so they ride as they did.',
+  ] },
+  { id: 294, date: '2026-12-04', title: 'People at the zoo', items: [
+    'The zoo has visitors now. While it\'s open, people come in at the gate and walk the promenade, stopping at the pens to look in and at the stands\' counters. There are as many as the zoo\'s books say are in, up to a couple of dozen about at once.',
+    'Townspeople whose day out is the zoo come as themselves, and go home when it\'s over. The rest are visitors from out of town.',
+    'At closing time everyone heads for the gate.',
+  ] },
+  { id: 293, date: '2026-12-04', title: 'Swifties on the job', items: [
+    'Swifties now run real orders: they collect at the diners, restaurants, corner stores and gas stations (or come loaded off the van with a parcel) and take each order to a door.',
+    'Each one has a name or a unit number and a mood of its own: chipper, weary, officious or anxious. Some say a word at the door when you\'re about.',
+    'Walk up to one and press E to talk. It stops, has its say and rolls on with the order.',
+    'The Swiftbox depot has robot technicians and robot loaders on its staff, alongside the dispatcher.',
+  ] },
+  { id: 292, date: '2026-12-04', title: 'Town squares', items: [
+    'Bayhaven has two town squares, each a whole block of green: Founders Square in the Old Quarter and Lantern Square in midtown.',
+    'Walks cross them side to side and corner to corner, meeting at a war memorial or the founder\'s statue. Out on the diagonals stand a fountain and a Victorian bandstand.',
+    'Benches face the walks and plazas, lamps light them, old trees shade the lawns, and a cast-iron clock keeps time on the corner.',
+    'The city is laid out anew for them. Anything you bought is refunded or waiting in a safe deposit box at any bank.',
+  ] },
+  { id: 291, date: '2026-12-04', title: 'Inside Bayhaven International', items: [
+    'You can walk into the airport terminal. There are check-in desks with bag belts behind them, queue lines, and departure boards facing the doors.',
+    'Security lanes run across the hall, each with an X-ray belt and a walk-through arch. Going through an arch is the only way airside.',
+    'Airside is the departures lounge: duty-free shelves, and five gates in the glass wall onto the apron, each with a gate desk and rows of seats.',
+    'The Departures Bar is up against the glass between two gates, with stools along the bar and along a window ledge looking out over the apron, carry-ons by the stools, cafe tables and a departure board. Prices are airport prices: $11 a pint, $6 for a flat white, $15 for a wrapped sandwich. You can buy the bar.',
+    'Travellers wait at the gates and kill time at the bar. Every so often one heads off to board and someone new comes through security.',
+  ] },
+  { id: 290, date: '2026-12-04', title: 'Upstairs jobs: hired hands from all over town', items: [
+    'The man on the door and the muscle on the landing are people from town earning on the side. Look at one and you\'ll see their day job too, such as "Warehouse hand & Gang muscle".',
+    'They come from different households now, so a job\'s crew is no longer one family.',
+  ] },
+  { id: 289, date: '2026-12-04', title: 'Stands at the zoo', items: [
+    'If you own the zoo, you can put up food stands, drinks kiosks, gift shops and toilets along the promenade. Pick a spot on the office\'s plan.',
+    'The first of each kind brings more visitors, and they stay longer. A counter takes money from the people who stop at it, as many as its vendor can serve in an hour.',
+    'Each counter\'s vendor is someone from town who takes the job and works a day shift behind it. Pull the stand down and they\'re out of work again. Their wages come out at midnight with the keepers\'.',
+    'The stands stand in the world for everyone to see, and you can\'t walk or drive through them.',
+  ] },
+  { id: 288, date: '2026-12-04', title: 'Horse country: tack and the feed & tack store', items: [
+    'Tack is gear now, not part of the horse. Saddles (western, english, racing), bridles, rope halters, saddle pads, blankets and horseshoes, each in a choice of colours, and you can see it on the horse.',
+    'Nothing on its head and you can only lead it on foot. A halter lets you ride, but no faster than a canter; a bridle lets it gallop.',
+    'The saddle matters. A western is hard to be thrown from and easy on its wind, an english is a little quicker, and a racing saddle is fastest but easiest to come off. Bareback is slowest and tires it soonest.',
+    'Cobb\'s Feed & Tack stands out by the ranches, with a Saddler at the counter. Ride or lead your horse up and whatever you buy goes straight on it. You can swap pieces there or in a ranch\'s tack room, and spares stay yours for good.',
+    'Feed puts a tired horse right, a bag of treats keeps its nerve for the day, and a grooming kit makes your horses heal twice as fast. Shod horses go lame later.',
+    'A horse bought at a ranch comes with a plain bridle. A horse you already owned keeps the western saddle and bridle it always rode in, so it rides as it did. Steal a horse and you get whatever tack it has on.',
+  ] },
+  { id: 287, date: '2026-12-04', title: 'Herring Quay: the fish market and the gulls', items: [
+    'Fishmongers\' stalls stand under the fish market\'s canopy, the catch laid out on ice with a hanging scale at the end.',
+    'From four in the morning the keepers are at their stalls. Until eight, buyers crowd round them and park their vans on the wharf across the road. The keepers pack up early in the afternoon.',
+    'Gulls wheel over the harbour and perch on the pot stacks, the bollards, the rooftops and the light. Walk up to one and it takes off.',
+    'Herring Quay is finished: the fishing itself comes later.',
+  ] },
+  { id: 286, date: '2026-12-04', title: 'Swifties on the pavements', items: [
+    'Swiftbox\'s little delivery robots are out: knee-high navy cooler boxes on six wheels, with a flag on a whip and light-up eyes.',
+    'They roll door to door along the pavements, wait at the crossings and use the dropped kerbs, and stop at each door a moment before heading to the next.',
+    'Each has its unit number, and its status light blinks Swiftbox orange now and then. Shots or trouble nearby send them scurrying off.',
+  ] },
+  { id: 285, date: '2026-12-04', title: 'For builders: tool paths in one file', items: [
+    'The voice, transcription and Blender scripts find their tools through one tools.local.json at the top of the project (copy tools.example.json), or by looking in the usual install folders. No environment variables to set.',
+    'npm run blender runs Blender from wherever it is installed.',
+  ] },
+  { id: 284, date: '2026-12-04', title: 'Map pins, tidied', items: [
+    'The cannery\'s pin is a tin can you can tell at a glance, and the map\'s legend counts your homes and firms.',
+  ] },
+  { id: 283, date: '2026-12-04', title: 'A map that shows everything', items: [
+    'Railway stations and depots have pins, and Redrock\'s trains now show on the map as they run.',
+    'The harbour\'s fish market, harbourmaster, cannery, cold store, boatyard, net lofts and seafood shacks have pins. So do the corner stores, diners, car washes, warehouses, hotels, vet\'s offices, Redrock\'s general stores and feed barns, and the airport.',
+    'Story mission starts, a business of yours that a gang is leaning on, and the homes and firms you bought on the phone each get a pin and a row in the legend.',
+    'The radar draws each place\'s symbol, not just a coloured dot, and hides whatever you\'ve switched off in the map\'s legend.',
+    'Each kind of place is listed under its own name: a gun shop is a gun shop, not the name of the first one in town. The Saloon sits with the clubs.',
+  ] },
+  { id: 282, date: '2026-12-04', title: 'A new city never costs you what you bought', items: [
+    'When an update lays the city out anew, every place you\'d bought (a business, a home, a firm, the zoo, a ranch) is refunded what you paid into your bank, with the cash in its safe or till.',
+    'Bought things you kept at your places, in your cars\' trunks or set down in your rooms wait for you in a safe deposit box: open it at any bank.',
+    'You\'re told what was refunded and held the next time you join.',
+  ] },
+  { id: 281, date: '2026-12-04', title: 'Upstairs jobs: real people', items: [
+    'The people in House Call, The Stash and Sit-Down are townsfolk now. The man you\'re sent after works or lives in the building, the stash\'s minder lives there, and the neighbours at their doors are the floor\'s tenants.',
+    'The man on the door and the muscle on the landing are hired for the day from people out of work nearby, as a doorman, a security guard or gang muscle. Look at one to see their name and what they are.',
+    'Kill one and they\'re gone from the town for good, and their family mourns them. Whoever\'s left standing goes home when the job\'s over.',
+    'The Stash is always kept in someone\'s flat.',
+  ] },
+  { id: 280, date: '2026-12-04', title: 'Bayhaven International (in progress)', items: [
+    'The city has an airport on Gannet Point, in the south-west corner. Its runway runs down the west coast to the sea wall, with its numbers, threshold bars and centreline painted on.',
+    'Alongside are the taxiway, the apron with five numbered stands, the terminal, the control tower, two hangars and two cargo sheds.',
+    'On the landside are the terminal\'s forecourt, a big car park, a staff car park and the cargo trucks\' yard. A fence keeps you off the airside, apart from two vehicle gates.',
+    'It shows on the map. No planes yet: the terminal\'s inside, the airliners and the people who work there come next.',
+  ] },
+  { id: 279, date: '2026-12-04', title: 'Dressing the alleys', items: [
+    'Back alleys have dumpsters and trash cans against the walls, kept clear of the doors.',
+    'A bare bulb over many a back door gives off a dim pool of light at night.',
+    'Fire escapes come down into the alleys from the taller buildings, and alley walls in gang turf are the most tagged in town.',
+  ] },
+  { id: 278, date: '2026-12-04', title: 'The zoo looks how you run it', items: [
+    'Whatever the zoo\'s owner does to a pen now shows in the world for everyone: a new floor, a pool dug, a shelter put up, a glass front.',
+    'Each pen\'s sign names what\'s in it now, and reads "Coming soon" while it\'s empty.',
+  ] },
+  { id: 277, date: '2026-12-04', title: 'Horse country: ranch hands and the glue works', items: [
+    'The two ranches now have names of their own: Silver Spur and Cottonwood Creek. They\'re worked by ranch hands, a stable hand and a vet, all people from town who come in for their shifts and go home after. Nobody\'s about at night.',
+    'You can buy a ranch. A cut of every horse it sells goes in its till, along with its takings by the hour, and its staff are paid out of the till at midnight.',
+    'Harlan Bros. Rendering has opened near the industrial edge: an old brick works with two smoking stacks, a weighbridge at the gate, a loading dock and a fenced pasture of horses.',
+    'Ride a horse up to the weighbridge hut and they\'ll take it off you for glue. They pay more for one that isn\'t yours, and they ask no questions. Sell your own and it\'s gone for good.',
+  ] },
   { id: 276, date: '2026-12-04', title: 'Changing shifts behind a narrow counter', items: [
     'Where the aisle behind a counter is only one person wide (a diner\'s long counter), the next shift\'s clerk now waits out in the shop and comes round once the one going off has come out. They used to meet head-on behind the counter and both stand there for good, leaving it unserved.',
     'People find their way through tight gaps, like the end of a counter against a wall, instead of stopping short of them.',

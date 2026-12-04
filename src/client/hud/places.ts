@@ -1,10 +1,12 @@
 // What each place's menu offers (hud/menuModal.ts). Content comes from the packs; this only maps verbs to rows.
 import { counterClosed } from '../../shared/shopHours';
-import { FACTIONS, GANGS, PROPERTIES, RESPECT, RULES, SERVICES, VEHICLES, WEAPONS, vehicleIndex, weaponIndex } from '../../shared/packs';
+import { FACTIONS, GANGS, PROPERTIES, RESPECT, RULES, SERVICES, TACK, VEHICLES, WEAPONS, vehicleIndex, weaponIndex } from '../../shared/packs';
 import { type BuyKind, type GearView, Mode, type Profile, type YouState } from '../../shared/protocol';
 import type { Place } from '../../shared/world/cityTypes';
+import { ownedOf } from '../game/ownedState';
 import { fenceRows, shopRows } from './itemRows';
 import type { MenuContent, MenuRow } from './menuModal';
+import { saddleryContent, tackRoomRows } from './tackRows';
 
 export type Buy = (kind: BuyKind, id: string, place: number) => void;
 
@@ -68,9 +70,23 @@ export function serviceContent(place: Place, you: YouState, buy: Buy, minute: nu
       // Horses: their gallop and how long they keep it up (stamina.gallop, seconds).
       for (const id of spec.stock ?? []) {
         const v = VEHICLES[vehicleIndex(id)];
-        rows.push({ name: v.name, sub: `Gallops ${Math.round(v.maxSpeed * 3.6)} km/h for ${Math.round(v.stamina?.gallop ?? 0)} s`, price: $(v.price), affordable: cash >= v.price, onClick: () => buy('vehicle', id, place.id) });
+        rows.push({ name: v.name, sub: `Gallops ${Math.round(v.maxSpeed * 3.6)} km/h for ${Math.round(v.stamina?.gallop ?? 0)} s`, price: $(v.price), affordable: cash >= v.price, group: 'Horses', onClick: () => buy('vehicle', id, place.id) });
       }
-      return { title: place.name, subtitle: 'A horse you buy is yours for good: saddled in the yard, and it comes to your whistle.', rows };
+      rows.push(...ownedRows(place, cash, buy));
+      // The barn's tack room: swap what's on the horse you've brought (hud/tackRows.ts).
+      if (TACK.length) rows.push(...tackRoomRows(place, you, buy));
+      return { title: place.name, subtitle: TACK.length ? 'A horse you buy is yours for good, in a plain bridle in the yard, and it comes to your whistle. Saddles at the feed & tack store.'
+        : 'A horse you buy is yours for good: saddled in the yard, and it comes to your whistle.', rows };
+    case 'saddlery': return saddleryContent(place, you, buy, cash);
+    case 'knacker': {
+      // Ride an animal up to the gate and they'll take it off you (server systems/knacker.ts).
+      const k = spec.knacker, v = driving && you.vt >= 0 ? VEHICLES[you.vt] : undefined;
+      rows.push(k && v?.grazes && v.material === 'flesh'
+        ? { name: `Sell this ${v.name.toLowerCase()}`, sub: `Paid by its condition, ${k.stolen}× for one that isn't yours. No questions asked.`,
+          price: `~${$(Math.round(v.price * k.value * Math.max(0.3, you.vhp)))}`, onClick: () => buy('knacker', '', place.id) }
+        : { name: 'Ride an animal up to the gate', sub: 'They buy horses for what\'s in them', disabled: true });
+      return { title: place.name, subtitle: 'Glue · tallow · bone meal', rows };
+    }
     case 'hospital':
       rows.push({ name: 'Patch me up', sub: 'Restore full health', price: $(RULES.healPrice), affordable: cash >= RULES.healPrice, onClick: () => buy('heal', '', place.id) });
       break;
@@ -93,6 +109,23 @@ export function serviceContent(place: Place, you: YouState, buy: Buy, minute: nu
   rows.push(...shopRows(tag, you, bag, (k, id) => buy(k, id, place.id), 'item'), ...fenceRows(tag, bag, (k, id) => buy(k, id, place.id)));
   if (!rows.length) rows.push({ name: 'Nothing for sale here', disabled: true });
   return { title: place.name, rows };
+}
+
+/** A service a player can own (ServiceSpec.owned: a ranch): buy it, or who owns it, or (yours) its
+ *  till and staff (client game/ownedState.ts). */
+function ownedRows(place: Place, cash: number, buy: Buy): MenuRow[] {
+  const spec = SERVICES[place.spec].owned, v = ownedOf(place.id);
+  if (!spec || !v) return [];
+  const staff = `${v.staff} staff, ${v.on} on shift now`;
+  if (!v.owner) return [{ name: `Buy ${place.name}`, sub: `Earns ${$(spec.income)} a game hour while staff are on, and ${Math.round(spec.cut * 100)}% of each sale · ${staff}`,
+    price: $(spec.price), affordable: cash >= spec.price, group: 'The business', onClick: () => buy('own', '', place.id) }];
+  if (!v.mine) return [{ name: `Owned by ${v.owner}`, sub: staff, group: 'The business', disabled: true }];
+  const till = v.till ?? 0;
+  return [
+    { name: 'You own this', sub: `${staff} · wages are settled at midnight, from the till first`, group: 'The business', disabled: true },
+    { name: till < 0 ? 'The till owes wages' : 'Empty the till', sub: till < 0 ? 'Paid off from what comes in' : undefined, price: $(Math.abs(till)),
+      disabled: till <= 0, group: 'The business', onClick: () => buy('till', '', place.id) },
+  ];
 }
 
 /** Your business: the safe, any crew at the door, and what the place does for you (packs `perk`). */

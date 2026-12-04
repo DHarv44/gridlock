@@ -10,6 +10,7 @@ import type { Player } from './game/entities';
 import { loadGear, saveGear } from './game/items/gearSave';
 import { loadCover } from './game/systems/insurance';
 import type { CarCover } from '../shared/packs/characters';
+import { tackSpec } from '../shared/tack';
 
 const MAX_CASH = 1_000_000_000;
 const MAX_CARS = 60;
@@ -55,6 +56,8 @@ export function sanitizeCharacter(raw: unknown): CharacterSave | null {
     // None saved (browsers didn't keep gear before 2026-12-03): the room's copy is used (room.ts join).
     ...(c.gear !== undefined ? { gear: saveGear(loadGear(c.gear)) } : {}),
     cover: loadCover(c.cover as CarCover | undefined, garage),
+    ...(Array.isArray(c.tack) ? { tack: cleanTack(c.tack) } : {}),
+    ...(c.groom === true ? { groom: true } : {}),
     ...(cleanLast(c.last) ? { last: cleanLast(c.last)! } : {}),
     ...(hasRules(cleanRules(c.rules)) ? { rules: cleanRules(c.rules) } : {}),
     // Time played (seconds): how many days a One Life character lived (server/fate.ts).
@@ -93,4 +96,13 @@ function cleanLast(raw: unknown): CharacterLast | null {
 
 /** What the player's browser should save now. */
 export const progressOf = (pl: Player): CharacterProgress =>
-  ({ cash: pl.cash, bank: pl.bank, garage: [...pl.garage], felonies: { ...pl.felonies }, crimes: { ...pl.crimes }, deaths: pl.deaths, xp: pl.xp, skills: { ...pl.skills }, respect: { ...pl.respect }, met: [...pl.met], gear: saveGear(pl.jailed?.custody ?? pl.gear), cover: pl.cover }); // (a prisoner's, held at the desk)
+  ({ cash: pl.cash, bank: pl.bank, garage: [...pl.garage], felonies: { ...pl.felonies }, crimes: { ...pl.crimes }, deaths: pl.deaths, xp: pl.xp, skills: { ...pl.skills }, respect: { ...pl.respect }, met: [...pl.met], gear: saveGear(pl.jailed?.custody ?? pl.gear), cover: pl.cover, // (a prisoner's, held at the desk)
+    tack: [...(pl.tackRoom ?? [])], ...(pl.groomKit ? { groom: true } : {}) });
+
+/** Saved spare tack: known pieces in colours they come in, no more than a tack room holds. */
+function cleanTack(raw: unknown[]): { id: string; colour: number }[] {
+  return raw.map((t) => t as { id?: unknown; colour?: unknown })
+    .map((t) => ({ id: String(t?.id ?? ''), colour: int(t?.colour, 0, 15) }))
+    .filter((t) => { const spec = tackSpec(t.id); return !!spec && t.colour < Math.max(1, spec.colours?.length ?? 0); })
+    .slice(0, 40);
+}

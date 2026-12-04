@@ -71,8 +71,8 @@ export function updateVehicles(w: World, dt: number): void {
     const driver = v.seats[0] ? w.peds.get(v.seats[0]) : undefined;
     // A train's cars are laid along the track by systems/trains.ts, not driven.
     if (!playerDriven(w, v) && !onRails(v.spec)) {
-      // A horse called by its rider (systems/mounts.ts) goes on its own.
-      const driven = (!!driver && !driver.dead && !v.wrecked) || ((v.calledBy > 0 || bolting(v) || grazing(v) || !!v.scripted) && !v.wrecked);
+      // A horse called by its rider (systems/mounts.ts) or led on foot (systems/tack.ts) goes on its own.
+      const driven = (!!driver && !driver.dead && !v.wrecked) || ((v.calledBy > 0 || !!v.ledBy || bolting(v) || grazing(v) || !!v.scripted) && !v.wrecked);
       const vx = v.body.vx, vy = v.body.vy;
       const load = v.wheelLoad ? w.vehicles.get(v.wheelLoad) : undefined;
       const previous = load ? { ...v.body } : undefined;

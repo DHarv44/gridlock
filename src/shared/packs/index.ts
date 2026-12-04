@@ -7,9 +7,10 @@ import { installCalls } from './calls';
 import { installLooks } from './characters';
 import { installWorld } from '../world/worldSpec';
 import { DEFAULT_RESPECT, DEFAULT_RULES, type Respect, type Rules } from './defaults';
+import type { HorseGoodSpec, TackSpec } from './tackTypes';
 import type {
   AmbienceSpec, Behaviour, CrimeKind, CrimeSpec, DistrictSpec, FactionSpec, FixtureSpec, FriendSpec, GameMode, InteriorLayout, InteriorPlan, MissionSpec, PedArchetype, TableSpec, VenueSpec,
-  FirmSpec, ItemSpec, ProfessionSpec, PropertySpec, RadioStation, RoleCrew, WeightedId, ServiceCall, ServiceSpec, StreetPropSpec, StudioSpec, Universe, VehicleSpec, WantedLevel, WeaponPart, WeaponSpec, ZoneSpec,
+  FirmSpec, ItemSpec, ProfessionSpec, PropertySpec, RadioStation, RoleCrew, WeightedId, ServiceCall, ServiceSpec, SquareSpec, StreetPropSpec, StudioSpec, Universe, VehicleSpec, WantedLevel, WeaponPart, WeaponSpec, ZoneSpec,
 } from './types';
 
 export { CALLERS, CALLS, type Caller, type CallSituation, cleanVoice, MENTOR_CALLER, MENTOR_REMINDER_DISMISSED, namedClip, PEOPLE_CONTACTS, DEFAULT_VOICE, GANG_CALLERS, genderOf, PLAYER_LINES, PLAYER_SAYS, PLAYER_VOICES, type PlayerSituation, type Turn, type Voice, VOICE_SAMPLE, WELCOME_CALLER, YOU, youLineId } from './calls';
@@ -47,6 +48,8 @@ export const RESPECT: Respect = { ...DEFAULT_RESPECT };
 export const RADIO: RadioStation[] = [];
 /** The buildings the stations broadcast from (StudioSpec). */
 export const STUDIOS: StudioSpec[] = [];
+/** The town squares (SquareSpec; world/squares.ts). */
+export const SQUARES: SquareSpec[] = [];
 /** Phone numbers that work cheats (dialled on the keypad; digits only) → the command they run (server systems/cheats.ts). */
 export const CHEATS: Record<string, string> = {};
 export const PALETTE: string[] = [];
@@ -71,6 +74,10 @@ export const CARS_BY_MEANS: WeightedId[][] = [];
 export const FIRMS: FirmSpec[] = [];
 /** Things you can carry (server game/items); index order is the wire format of pickups. */
 export const ITEMS: ItemSpec[] = [];
+/** Horse tack and a feed & tack store's other goods (packs/tackTypes.ts); TACK's order is the wire
+ *  format of a horse's fitted tack (shared/tack.ts). */
+export const TACK: TackSpec[] = [];
+export const HORSE_GOODS: HorseGoodSpec[] = [];
 /** Factions with respect, phones and missions. */
 export const GANGS: string[] = [];
 /** Archetype used for player avatars (the one whose behaviour is 'player'). */
@@ -117,7 +124,7 @@ export function installUniverse(u: Universe): void {
   refillObj(ROLE_CREWS, u.roleCrews);
   refillObj(RULES, { ...DEFAULT_RULES, ...u.rules });
   refillObj(RESPECT, { ...DEFAULT_RESPECT, ...u.respect });
-  refill(RADIO, u.radio); refill(STUDIOS, u.studios ?? []);
+  refill(RADIO, u.radio); refill(STUDIOS, u.studios ?? []); refill(SQUARES, u.squares ?? []);
   refillObj(CHEATS, Object.fromEntries(Object.entries(u.cheats ?? {}).map(([n, c]) => [n.replace(/\D/g, ''), c])));
   refill(PALETTE, u.palette.colors); refill(PALETTE_NAMES, u.palette.names);
   refill(PAINT_SHOP, u.palette.shop ?? u.palette.colors.map((_, i) => i));
@@ -129,6 +136,7 @@ export function installUniverse(u: Universe): void {
   refill(TABLES, u.tables ?? []); refill(VENUES, u.venues ?? []); refill(FRIENDS, u.friends ?? []);
   refill(PROFESSIONS, u.professions ?? []); refill(CARS_BY_MEANS, u.carsByMeans ?? []); refill(FIRMS, u.firms ?? []);
   refill(ITEMS, u.items ?? []);
+  refill(TACK, u.tack ?? []); refill(HORSE_GOODS, u.horseGoods ?? []);
   refill(STORY, u.story ?? []);
   reindex(INDEX.item, ITEMS, 'item');
   reindex(INDEX.weapon, WEAPONS, 'weapon'); reindex(INDEX.vehicle, VEHICLES, 'vehicle'); reindex(INDEX.ped, PEDS, 'ped');

@@ -1,19 +1,23 @@
 // Blocks -> lots -> buildings, trees, obstacles and parking spots.
 import { insetRect, type Rect, rectH, rectW } from '../math';
-import { SERVICES, ZONES, type ZoneSpec } from '../packs';
+import { SERVICES, SQUARES, ZONES, type ZoneSpec } from '../packs';
 import type { Rng } from '../rng';
-import { type Block, type Building, Dir, type Fixture, type Lot, type Obstacle, type ParkSpot, type Rock, SIDEWALK_W, type Tree } from './cityTypes';
+import { type Block, type Building, Dir, type Fixture, LAND0, LAND1, type Lot, type Obstacle, type ParkSpot, type Rock, SIDEWALK_W, type Tree } from './cityTypes';
 import { wildFixtures } from './fixtures';
 import { WORLD } from './worldSpec';
 import { lotStalls } from './parkingLayout';
 import { landforms } from './landforms';
 import { layoutCampus } from './campus';
 import { frontageLots } from './frontage';
-import { parkClear } from './parkLayout';
+import { parkClear, parkPlan } from './parkLayout';
+import { markFacing } from './squares';
 import { harbourBlock } from './harbourLots';
+import { type Airport, airportBlock } from './airportLots';
+import type { AirportSea } from './airportSite';
 import type { RoadLayout } from './roadgen';
 
 export interface LotOutput {
+  airports: Airport[];
   blocks: Block[];
   lots: Lot[];
   buildings: Building[];
@@ -56,7 +60,7 @@ function touchingSides(r: Rect, area: Rect): Dir[] {
 }
 
 export class LotBuilder {
-  readonly out: LotOutput = { blocks: [], lots: [], buildings: [], trees: [], obstacles: [], rocks: [], fixtures: [], parking: [], ponds: [] };
+  readonly out: LotOutput = { airports: [], blocks: [], lots: [], buildings: [], trees: [], obstacles: [], rocks: [], fixtures: [], parking: [], ponds: [] };
 
   /** A fixture's footprint on a lot (world/fixtures.ts): trees keep clear of it. */
   keepClear(lot: number, r: Rect): void {
@@ -78,13 +82,20 @@ export class LotBuilder {
         x0: xs[c.i0].pos + xs[c.i0].width / 2, x1: xs[c.i1 + 1].pos - xs[c.i1 + 1].width / 2,
         y0: ys[c.j0].pos + ys[c.j0].width / 2, y1: ys[c.j1 + 1].pos - ys[c.j1 + 1].width / 2,
       };
+      // An airport's runs to the sea wall on its sea sides, where there's no coast road (world/airportSite.ts).
+      const sea = c.airport;
+      if (sea) {
+        if (sea.west) rect.x0 = LAND0; else rect.x1 = LAND1;
+        if (sea.north) rect.y0 = LAND0; else rect.y1 = LAND1;
+      }
       const block: Block = { id: this.out.blocks.length, rect, zone: zi, district: L.cellDistrict[c.j0 * nx + c.i0], lots: [],
-        ...(c.campus !== undefined ? { campus: c.campus } : {}) };
-      // Sides backing onto a corridor (world/corridors.ts): no street there, so no sidewalk and no fronts.
+        ...(c.campus !== undefined ? { campus: c.campus } : {}), ...(c.square !== undefined ? { square: c.square } : {}) };
+      // Sides backing onto a corridor (world/corridors.ts), or the sea: no street there, so no sidewalk and no fronts.
       this.backs = new Set<Dir>([
-        ...(corridor(ys[c.j0]) ? [Dir.N] : []), ...(corridor(xs[c.i1 + 1]) ? [Dir.E] : []),
-        ...(corridor(ys[c.j1 + 1]) ? [Dir.S] : []), ...(corridor(xs[c.i0]) ? [Dir.W] : []),
+        ...(corridor(ys[c.j0]) || sea?.north ? [Dir.N] : []), ...(corridor(xs[c.i1 + 1]) || (sea && !sea.west) ? [Dir.E] : []),
+        ...(corridor(ys[c.j1 + 1]) || (sea && !sea.north) ? [Dir.S] : []), ...(corridor(xs[c.i0]) || sea?.west ? [Dir.W] : []),
       ] as Dir[]);
+      this.sea = sea;
       // Sides along a back alley (world/alleys.ts): lots face it, but there's no pavement.
       this.alleys = new Set<Dir>([
         ...(ys[c.j0].alley ? [Dir.N] : []), ...(xs[c.i1 + 1].alley ? [Dir.E] : []),
@@ -98,12 +109,15 @@ export class LotBuilder {
       this.fillBlock(block, ZONES[zi]);
     });
     this.backs = new Set();
+    this.sea = undefined;
     this.alleys = new Set();
+    markFacing(this.out.blocks, this.out.lots);
     return this.out;
   }
 
-  /** The block being filled: its sides that back onto a corridor. */
+  /** The block being filled: its sides that back onto a corridor (or the sea); an airport's corner. */
   private backs = new Set<Dir>();
+  private sea: AirportSea | undefined;
   /** The block being filled: its sides along a back alley. */
   private alleys = new Set<Dir>();
 
@@ -111,6 +125,8 @@ export class LotBuilder {
   plantTrees(): void {
     for (const lot of this.out.lots) {
       if (lot.use !== 'park' && lot.use !== 'plaza' && lot.use !== 'yard' && lot.use !== 'wild') continue;
+      // A town square's old trees stand where its layout puts them, on the lawns between the walks.
+      if (lot.square !== undefined) { this.out.trees.push(...(parkPlan(lot)?.trees ?? [])); continue; }
       this.scatterTrees(lot, ZONES[lot.zone].trees * (lot.use === 'plaza' ? 0.5 : 1));
     }
   }
@@ -154,11 +170,23 @@ export class LotBuilder {
     const area: Rect = { x0: r.x0 + w(Dir.W), x1: r.x1 - w(Dir.E), y0: r.y0 + w(Dir.N), y1: r.y1 - w(Dir.S) };
     if (rectW(area) < 8 || rectH(area) < 8) return;
     if (block.campus !== undefined) { this.campus(block, area, z); return; }
+    if (block.square !== undefined) {
+      // A town square: one green (world/parkLayout.ts lays it out), named.
+      const lot = this.addLot(block, area, 'park', -1);
+      lot.square = block.square;
+      lot.name = SQUARES[block.square].name;
+      return;
+    }
     switch (z.layout) {
       case 'park': this.addLot(block, area, 'park', -1); break;
       case 'houses': this.houses(block, area, z); break;
       case 'compound': this.compound(block, area, z); break;
       case 'harbour': harbourBlock(this, block, area, z, this.backs); break;
+      case 'airport': {
+        const a = this.sea && airportBlock(this, block, area, z, this.sea, this.out.obstacles);
+        if (a) this.out.airports.push(a);
+        break;
+      }
       default: {
         // Every lot runs back from a street (world/frontage.ts).
         for (const r of frontageLots(area, this.backs, z.lot.min, z.lot.max, this.rng)) this.genericLot(block, r, area, z);

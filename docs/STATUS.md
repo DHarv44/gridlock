@@ -290,6 +290,23 @@
   household means taken up; let go, out of work. On shift and arrived, they stand at their places
   (roster take); off shift, home. Wages stay in zooNight.ts (firms skip service lots).
   `npx tsx scripts/zoo-staff.ts`, `npx tsx scripts/zoo-till.ts`.
+- Owning the zoo, slice 2b (2026-12-04): the pens drawn from the book. client render/zooPens.ts
+  (rebuilt per zoo when its pens' looks change; zooState onZooView) draws each pen's front (rail or
+  glass), sign, shelter, dressing and floor (render/zooPenFloor.ts, a sheet over the ground paint);
+  render/zooView.ts keeps the fixed pieces. Collision stays the layout's.
+- Owning the zoo, slice 4a (2026-12-04): stands. ZooSpec.stands (food, drinks, gifts, toilets;
+  art/zoo_stands.py in park.glb) go in Grounds.stalls (shared/world/groundsStalls.ts, 10 in the
+  promenade's verges). shared/zoo/stands.ts: the first of a kind adds draw and stay; counters sell
+  to `share` of each hour's arrivals, up to `serves`, while their vendor (a census `stand_vendor`
+  on post `zoo/stand/<slot>`, zooCrew.ts) is in; vendors' wages at midnight. Stands collide as
+  PlacedBoxes layer 'zoo' (placedBoxes.ts now keeps layers). Office: slots on the plan,
+  hud/zooStandPanel.ts. Protocol `zoo` op `stand` (v46). `npx tsx scripts/zoo-stands.ts`.
+- Owning the zoo, slice 4b (2026-12-04): visitors (server game/zoo/zooVisitors.ts, zooTour.ts).
+  A player within 200 m and the gates open: one in at the gate a second, up to the book's `inside`
+  (at most ZooSpec.visitors.most, 24). Residents with a zoo outing come first (pool.bind), then
+  `visitors.tourist` out-of-towners. Their tour runs by way of the promenade (paths[2]) to pen fronts
+  and stand counters, on 'stand' posts with `doing` text. They leave at the end of the outing, at
+  closing, or when the book shrinks. They're outside pedCapPerPlayer. `npx tsx scripts/zoo-visitors.ts`.
 - Vet's offices (2026-12-04, PLAN.md O): PROPERTIES `vet_office` (last, count 3), interior plan
   `vet` (universes/bayhaven/interiorPlans.ts): the consulting room's two spots have a PlanJob
   profession, so the roster hires them as the trade (serviceRoster.ts planPost). Professions

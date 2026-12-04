@@ -523,7 +523,7 @@ export class ResidentPool {
     const due = target !== old;
     // Staff walk to their posts: the post they're working or due at, else (heading home from it) either.
     const staffJob = staffAt(r, this.w.gameMinutes);
-    if (staffJob && !due && target === staffJob.lot && workingShift(staffJob.start, this.w.gameMinutes)) return;
+    if (staffJob && !due && target === staffJob.lot && (this.w.gameMinutes - staffJob.start + 1440) % 1440 < staffJob.duration) return;
     const householdCars = staffJob ? undefined : this.parking && this.w.registry.owned('house:' + r.household);
     const carNearby = due && householdCars && [...householdCars].some(car =>
       this.w.nearestPlayerDist2(car.parked.x, car.parked.y) < RULES.spawnRadius[1] ** 2);

@@ -1,7 +1,7 @@
 // Stashes: what players keep at their properties (a business or home bought from the city, or a home
 // off the housing market), a grid each (RULES.stashGrid), kept with the room's save. You get at yours
 // standing at its door or inside it. Cars' trunks are kept here too (items/trunks.ts).
-import { RULES, type SavedPlaced } from '../../../shared/packs';
+import { RULES, SERVICES, type SavedPlaced } from '../../../shared/packs';
 import { roomAt } from '../ai/doors';
 import type { Ped, Player } from '../entities';
 import type { HousingMarket } from '../housing';
@@ -15,6 +15,11 @@ import { trunkVin } from './trunks';
 const AT_DOOR = 6;
 
 export interface StashSpot { key: string; name: string }
+
+/** A safe deposit box (what a reset held for someone: server/reset.ts), opened at any bank:
+ *  `<owner key>|deposit|<w>x<h>`. */
+export const depositKey = (owner: string, g: Grid): string => `${owner}|deposit|${g.w}x${g.h}`;
+export const isDepositOf = (key: string, owner: string): boolean => key.startsWith(`${owner}|deposit|`);
 
 export class Stashes {
   private store = new Map<string, Grid>();
@@ -51,6 +56,12 @@ export class Stashes {
     for (const h of this.housing?.owned(pl.ownerKey) ?? []) {
       const door = homeDoor(w, h);
       if (inside === h.lot || Math.hypot(door.x - x, door.y - y) < AT_DOOR) return { key: `${pl.ownerKey}|h${h.id}`, name: `Home, unit ${h.unit}` };
+    }
+    // What a reset held for them (server/reset.ts): their safe deposit box, in any bank.
+    const room = roomAt(w, x, y);
+    if (room && !room.property && SERVICES[room.place.spec]?.verb === 'bank') {
+      const box = [...this.store.keys()].find((k) => isDepositOf(k, pl.ownerKey));
+      if (box) return { key: box, name: 'Safe deposit box' };
     }
     return null;
   }

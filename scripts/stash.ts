@@ -6,6 +6,7 @@ import { floorOf } from '../src/shared/world/levels';
 import { damagePed } from '../src/server/game/combat/damage';
 import type { Player } from '../src/server/game/entities';
 import { Room } from '../src/server/room';
+import { shownName } from '../src/server/game/professions';
 
 process.env.GRIDLOCK_DATA = 'data-smoke';
 const room = new Room('STSH', 4244, 'free');
@@ -48,9 +49,22 @@ const ind = st.indoors!, sitter = w.peds.get(st.focus)!;
 console.log(`stash in ${st.place}, watch: ${st.watch!.list.map((s) => s.role).join(', ')}`);
 check(ind.floor > 0 && floorOf(sitter.body.x) === ind.floor, 'the sitter is up on the floor');
 check(st.watch!.list.some((s) => s.role === 'lookout'), 'a lookout in the lobby');
-let neighbours = 0;
-for (const p of w.peds.values()) if (p.ai?.post?.doing === 'At their door' && floorOf(p.body.x) === ind.floor) neighbours++;
+let neighbours = 0, tenants = 0;
+const census = w.services!.census, lot = ind.building.place.lot;
+const livesHere = (r: { household: number } | undefined) => !!r && census.households[r.household - 1].lot === lot;
+for (const p of w.peds.values()) if (p.ai?.post?.doing === 'At their door' && floorOf(p.body.x) === ind.floor) {
+  neighbours++;
+  if (livesHere(p.resident)) tenants++;
+  console.log(`   neighbour: ${shownName(p.npcName ?? '?', p.resident)}`);
+}
 check(neighbours > 0, `neighbours out at their doors (${neighbours})`);
+check(tenants === neighbours, 'the neighbours live in the building');
+console.log(`   sitter: ${shownName(sitter.npcName ?? '?', sitter.resident)}`);
+check(st.name === sitter.resident?.identity?.name, 'the sitter is one of the city, the job called after him');
+const lookoutPed = w.peds.get(st.watch!.list.find((s) => s.role === 'lookout')?.id ?? 0);
+console.log(`   lookout: ${shownName(lookoutPed?.npcName ?? '?', lookoutPed?.resident)}`);
+const lr = lookoutPed?.resident;
+check([lr?.job, lr?.side].some((j) => j?.post?.startsWith('gig/')), 'the lookout was hired for the job');
 
 // 2. The front door: he runs with it; drop him, pick it up where he fell.
 const i = ind.building, door = i.place;

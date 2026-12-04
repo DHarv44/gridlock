@@ -8,6 +8,7 @@ import { damagePed } from '../src/server/game/combat/damage';
 import type { Player } from '../src/server/game/entities';
 import { Room } from '../src/server/room';
 import { ladders } from '../src/server/game/systems/lifts';
+import { residentTitle, shownName } from '../src/server/game/professions';
 import { roofDoors } from '../src/shared/world/roofDoors';
 
 process.env.GRIDLOCK_DATA = 'data-smoke';
@@ -34,6 +35,7 @@ function start(): NonNullable<typeof pl.mission> {
 }
 
 // 1. Posted on the right floors.
+const censusSize = w.services!.census.residents.length;
 let st = start();
 const ind = st.indoors!, roles = st.watch!.list.map((s) => s.role);
 console.log(`job in ${st.place} (floor ${ind.floor}), watch: ${roles.join(', ')}`);
@@ -43,11 +45,29 @@ for (const s of st.watch!.list) {
   check(floorOf(p.body.x) === (s.role === 'lookout' ? 0 : ind.floor), `${s.role} on floor ${floorOf(p.body.x)}`);
 }
 check(roles.includes('lookout'), 'a lookout in the lobby');
+// The city's own people (missions/crew.ts): the mark works or lives there, the rest hired for it.
+const lot = ind.building.place.lot;
+for (const s of st.watch!.list) {
+  const p = w.peds.get(s.id)!, r = p.resident;
+  console.log(`   ${s.role}: ${shownName(p.npcName ?? '?', r)}`);
+  check(!!r && !!residentTitle(r), `the ${s.role} is a resident with a title`);
+}
+const markR = w.peds.get(st.focus)!.resident!;
+check(st.name === markR.identity?.name, 'the job is called after him');
+const homeLot = w.services!.census.households[markR.household - 1].lot;
+// Nobody there who fits (no grown man free), it's the nearest who does.
+console.log(`   the mark ${markR.job?.lot === lot || markR.side?.lot === lot ? 'works' : homeLot === lot ? 'lives' : 'lives near'} there`);
+const hands = st.watch!.list.filter((s) => s.role !== 'mark').map((s) => w.peds.get(s.id)!.resident!);
+check(hands.every((r) => [r.job, r.side].some((j) => j?.lot === lot && j.post?.startsWith('gig/'))), 'the lookout and the guards were hired for the job');
+check(new Set(hands.map((r) => r.household)).size === hands.length, 'each from a different household');
+check(hands.every((r) => r.id <= censusSize), 'all of them people who already lived in town');
+room.missions.drop(pl);
+check(hands.every((r) => ![r.job, r.side].some((j) => j?.post?.startsWith('gig/'))), 'the job over, they are let go');
 
 // 2. In by the front door (three jobs, three buildings): the lookout sees you and radios up; the
 // mark runs out and gets away.
 for (let run = 0; run < 3; run++) {
-  if (run) st = start();
+  st = start();
   console.log(`-- front door: ${st.place} (watch: ${st.watch!.list.map((s) => s.role).join(', ')})`);
   const lobby = st.indoors!.building, door = lobby.place;
   const cx = (lobby.room.x0 + lobby.room.x1) / 2, cy = (lobby.room.y0 + lobby.room.y1) / 2, n = Math.hypot(cx - door.x, cy - door.y);
@@ -83,6 +103,7 @@ const cash = pl.cash;
 damagePed(w, m2, 9999, pl.pid);
 tick(5);
 check(!pl.mission && pl.cash > cash, 'the hit passed');
+check(!!m2.resident?.deceased, 'he is dead in the census too');
 check(!lk || !st.watch!.radioAt, 'the lookout never saw you');
 const g = groundOf(m2.body.x, m2.body.y);
 console.log(`(mark was at ${g.x.toFixed(1)}, ${g.y.toFixed(1)} floor ${g.f})`);

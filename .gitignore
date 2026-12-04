@@ -5,7 +5,9 @@ data/
 data-smoke/
 # Headless monitor logs (scripts/monitor.ts).
 logs/
-# The old local music library paths: no longer read (the radio plays content/radio/).
+# This machine's dev tool paths (scripts/tools.ts; copy tools.example.json).
+tools.local.json
+# Unused leftover (the old music library's paths); kept out of the repo where it still exists.
 radio.local.json
 # Raw takes next to the recordings (the .m4a files are the ones lines use).
 content/characters/*/voice/**/*.wav
