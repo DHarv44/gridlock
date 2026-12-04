@@ -3,7 +3,8 @@
 // lottery behind the clerk), gondolas in rows running back from the front with aisles between,
 // shelving down the far wall, the drinks fridges across the back. A gun shop (its pack's `shelves`
 // is 'guns'): the long display counter across the room with the clerk behind it and the long guns
-// racked on the wall at their back, glass cases out on the floor, rifle racks down both side walls.
+// racked on the wall at their back, glass cases out on the floor, rifle racks down both side walls
+// and a workbench for customers' guns at the front of one of them.
 // Too narrow for a checkout by the door, the counter goes across the room, as a small kiosk's does.
 import { faces, type LayoutCtx, type LayoutSpots } from './layoutCtx';
 
@@ -88,11 +89,18 @@ function gunShop(c: LayoutCtx): LayoutSpots {
   const c0 = ia0 + 1.4;
   prop('counter', c0, ia1, cd, cd + CTR, 1.0);
   prop('shelf', ia0 + 2.6, ia1, back - BACKSHELF, back, 2.1);
-  // Rifle racks down both side walls in front of it; glass cases out on the floor.
-  const rTo = cd - 0.9;
-  if (rTo - 1.3 > 1.5) {
-    prop('shelf', ia0, ia0 + 0.45, 1.3, rTo, 2.0);
-    prop('shelf', ia1 - 0.45, ia1, 1.3, rTo, 2.0);
+  // The workbench at the front of a side wall (the right-hand one, unless the stairs up will take that
+  // back corner), where customers work on their guns (hud/gunsmith.ts); rifle racks down both side
+  // walls in front of it; glass cases out on the floor.
+  const rTo = cd - 0.9, b0 = Math.max(1.3, rTo - 2.2), left = c.roofStair?.side === 'a1';
+  let bench: LayoutSpots['bench'];
+  if (rTo - b0 >= 1.4) {
+    if (left) prop('workbench', ia0, ia0 + 0.75, b0, rTo, 0.92); else prop('workbench', ia1 - 0.75, ia1, b0, rTo, 0.92);
+    bench = c.at(left ? ia0 + 1.3 : ia1 - 1.3, (b0 + rTo) / 2, left ? f.a0 : f.a1);
+  }
+  for (const onLeft of [true, false]) {
+    const to = bench && onLeft === left ? b0 - 0.3 : rTo;
+    if (to - 1.3 > (to === rTo ? 1.5 : 1.2)) prop('shelf', onLeft ? ia0 : ia1 - 0.45, onLeft ? ia0 + 0.45 : ia1, 1.3, to, 2.0);
   }
   // The middle aisle 2.4 m (two can pass a customer at a case), 1.8 m between the cases and the racks.
   const w = ia1 - ia0, caseD = 0.8, MID = 1.2, caseW = Math.min(2.2, (w - 2 * MID - 2 * 0.45 - 2 * AISLE) / 2);
@@ -109,5 +117,5 @@ function gunShop(c: LayoutCtx): LayoutSpots {
     }
   }
   const cm = (c0 + ia1) / 2;
-  return { counter: c.at(cm, cd - 0.8, f.in), clerk: c.at(cm, cd + CTR + STAFF / 2, f.out) };
+  return { counter: c.at(cm, cd - 0.8, f.in), clerk: c.at(cm, cd + CTR + STAFF / 2, f.out), ...(bench ? { bench } : {}) };
 }

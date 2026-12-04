@@ -32,8 +32,9 @@ export interface LayoutCtx {
   zone: (use: FloorUse, a0: number, a1: number, d0: number, d1: number) => void;
 }
 
-/** Where a layout's people stand. */
-export interface LayoutSpots { counter: Spot; clerk: Spot; desk?: Spot }
+/** Where a layout's people stand. `bench`: a gun shop's workbench, where you work on your guns
+ *  (hud/gunsmith.ts). */
+export interface LayoutSpots { counter: Spot; clerk: Spot; desk?: Spot; bench?: Spot }
 
 /** World angles in the frame: facing +a, -a, +d (in) and -d (out to the street). */
 export const faces = (c: LayoutCtx) => ({ a1: c.toward(1, 0), a0: c.toward(-1, 0), in: c.toward(0, 1), out: c.toward(0, -1) });

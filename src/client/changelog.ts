@@ -5,11 +5,18 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 252, date: '2026-12-04', title: 'Horse country', items: [
+  { id: 253, date: '2026-12-04', title: 'Horse country', items: [
     'Two horse ranches out on the edge of town: a farmhouse, a big red barn with a tack room and hay loft, a hay shed, two round pens, a riding arena with jumps, and paddocks fenced in post-and-rail with horses grazing in them. Ranch hands work the yard.',
     'Six breeds: quarter horses, paint horses, thoroughbreds, Arabians, Clydesdales and mustangs, in bay, chestnut, black, grey, white, palomino, buckskin and roan, with white blazes, socks and a Clydesdale\'s feathered feet.',
     'Buy a horse at the barn door. It\'s yours for good, waits saddled in the yard, and comes to your whistle.',
     'Take one out of a paddock and you ride it bareback, and it stays wherever you leave it.',
+  ] },
+  { id: 252, date: '2026-12-04', title: 'The gunsmith\'s workbench', items: [
+    'Every gun shop has a workbench along one wall. Walk up to it and press E to work on your guns.',
+    'Your gun lies large on the bench with a marker on each of its slots. Pick a slot to see the part that\'s on it and the parts you carry that fit, with bars showing the gun\'s numbers with each part against how it is now.',
+    'Fitting a part or taking one off takes a moment. What comes off goes back in your bag. A finish recolours the whole gun.',
+    'At a place of your own, right-click a gun in your inventory and pick Modify.',
+    'A part you bought can\'t go on a gun you only picked up. Buy the gun first.',
   ] },
   { id: 251, date: '2026-12-04', title: 'Herring Quay (in progress)', items: [
     'A fishing harbour on the south shore, next to the Saltmarsh Docks. A timber wharf runs along the quay, with finger piers for the boats to tie up to and ladders down to the water.',

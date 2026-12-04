@@ -29,6 +29,8 @@ export interface GearView {
   offer: ItemOffer | null;
   /** Where what fell off you when you died still lies (till it's all picked up or gone): [x, y]. */
   grave: [number, number] | null;
+  /** At a workbench (a gun shop's, or at a place of yours): guns can be worked on (hud/gunsmith.ts). */
+  bench: boolean;
 }
 
 /** Where a moved thing goes: an equip slot, a cell in one of a box's grids, or onto a stack of the
@@ -36,5 +38,6 @@ export interface GearView {
 export type GearDest = { slot: EquipSlot } | { box: BoxKind; g: number; x: number; y: number; r: 0 | 1 } | { onto: number };
 
 /** `move`: to `to` (a GearDest). `equip`: into its slot (swapping out what's there). `quick`: across
- *  to the stash you're at, or back. `split`: `n` off a stack, to the first free space. */
-export type ItemOp = 'use' | 'drop' | 'give' | 'offer' | 'accept' | 'decline' | 'trunk' | 'move' | 'equip' | 'quick' | 'split';
+ *  to the stash you're at, or back. `split`: `n` off a stack, to the first free space. At a workbench:
+ *  `fit` part `u` to gun `to`; `unfit` the part in slot `n` (a PART_SLOTS index) off gun `u`. */
+export type ItemOp = 'use' | 'drop' | 'give' | 'offer' | 'accept' | 'decline' | 'trunk' | 'move' | 'equip' | 'quick' | 'split' | 'fit' | 'unfit';

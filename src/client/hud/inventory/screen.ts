@@ -24,6 +24,8 @@ export interface InventoryHost {
   closed: () => void;
   /** "Place" on a thing (an ITEMS index): build mode (game/build.ts). */
   place?: (i: number) => void;
+  /** "Modify" on a gun (its `u`), at a workbench: the gunsmith screen (hud/gunsmith.ts). */
+  modify?: (u: number) => void;
 }
 
 export class InventoryScreen {
@@ -107,6 +109,7 @@ export class InventoryScreen {
   private act: ItemAct = (op, u, extra = {}) => {
     // Place: the screen shuts and build mode takes it from there (game/build.ts).
     if (op === 'place') { const t = this.view && gearItems(this.view).find((g) => g.u === u); this.close(); if (t) this.host.place?.(itemIndex(t.id)); return; }
+    if (op === 'modify') { this.close(); this.host.modify?.(u); return; }
     this.host.send({ t: 'item', op, u, ...extra });
   };
 
