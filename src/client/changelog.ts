@@ -5,6 +5,70 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 316, date: '2026-12-04', title: 'The glue works moves out', items: [
+    'Harlan Bros. Rendering used to stand right next to the zoo in Halcyon Park, so the two looked like one place. It\'s moved out to Shoreline Park, near Cottonwood Creek Ranch, well away from the zoo.',
+  ] },
+  { id: 315, date: '2026-12-04', title: 'Homes for rent on Sellow', items: [
+    'Sellow now lists homes for rent as well as for sale. Rent one and the first day comes out of your bank. You start there and keep your stash there, but it isn\'t yours to sell.',
+    'Rent is due each midnight from your bank. Fall behind and you get a text; three days behind and you\'re evicted.',
+    'Let your own home to another player at your own rent a day, and the rent goes to your bank.',
+  ] },
+  { id: 314, date: '2026-12-04', title: 'Market days on the squares', items: [
+    'Founders Square holds a market on Wednesday and Saturday mornings, from 7 until 2. Lantern Square has a farmers\' market on Sunday mornings.',
+    'Stalls go up along the walks: greengrocers, flower sellers, and bakers with their cheeses, each under its own awning.',
+    'The traders are people from town who take a stall for the morning. Look at one to see their name.',
+    'By early afternoon they pack up, and the square is open lawn again until the next market day.',
+    'The clock on your phone now shows the day of the week.',
+  ] },
+  { id: 313, date: '2026-12-04', title: 'Order from Swiftbox', items: [
+    'Your phone has a Swiftbox app. Order a burger meal, a sandwich, coffee, a soda, a candy bar or bandages, and pay the price plus a delivery fee.',
+    'A Swifty sets out with it and comes to wherever you are on foot. If you move, it follows. When it reaches you, the order goes in your pockets and it\'s yours to keep.',
+    'If someone robs or wrecks the robot on the way, Swiftbox texts you and refunds you in full.',
+    'You can have one order on its way at a time.',
+  ] },
+  { id: 312, date: '2026-12-04', title: 'Airliners at Bayhaven International', items: [
+    'Airliners fly in and out of the airport on a timetable, in Gannet Air, Coastal Airways and Evergreen colors. They come in steeply over the rooftops or over the water, depending on the day, and climb away out of sight.',
+    'Each one lands, rolls out, taxis to a free stand and parks nose in. A jet bridge swings out to its door, a baggage tractor drives to the hold, and a fuel truck comes out from the new fuel farm past the hangars.',
+    'When it\'s time to go, a tug pushes it back onto the taxiway. It taxis to the end of the runway, holds short if something is landing, and takes off.',
+    'Passengers off each arrival come out of the terminal\'s front doors into town.',
+    'The tugs, baggage tractors and fuel trucks can be taken like any other vehicle.',
+  ] },
+  { id: 311, date: '2026-12-04', title: 'People at the courthouse and city hall', items: [
+    'The courthouse is staffed by people from town. A judge in black robes sits on the bench by day, a bailiff keeps order, court security works the arch around the clock, and the clerk of court is at the window. Parole officers and court reporters fill the offices.',
+    'City hall has clerks at the counter, the mayor in the back office and a guard on the door.',
+    'The post office has postal clerks on the counter and sorters out back in light blue. Reporters and their editor work at the Courier. A bail bondsman is behind the counter at any hour.',
+    'Look at any of them to see their name and job.',
+    'Townsfolk come to the squares from across town to sit for an hour or two.',
+  ] },
+  { id: 310, date: '2026-12-04', title: 'Sellow listing photos', items: [
+    'Every listing on Sellow now has a photo of the real building, taken from across the street the way an estate agent would: a flattering angle, the sun on its front, nobody in the way.',
+    'The priciest places get a dusk shot with the windows lit.',
+  ] },
+  { id: 309, date: '2026-12-04', title: 'Horse trailers', items: [
+    'Two horse trailers for the dually: a two-horse bumper-pull on the hitch behind the back bumper, and a three-horse gooseneck whose nose rides over the bed. Prestige Motors sells the dually with either one on the back.',
+    'Stop with the trailer on and press Hitch to leave it standing. Back a dually up to a trailer and press Hitch to couple on.',
+    'The trailer swings behind you through the turns. Back up with too much lock and it folds up against the cab and jams: pull forward to straighten it.',
+    'Ride your horse up to the back of a trailer and press Hitch, and it walks up the ramp and rides inside. Whistle and it comes back down, wherever the trailer is now. If someone steals the trailer, your horses go with it.',
+  ] },
+  { id: 308, date: '2026-12-04', title: 'Unit 404 is awake', items: [
+    'One Swifty has woken up. Somewhere in town, Unit 404 is stuck on its side, begging anyone who comes near not to report it. Walk up and press E to help it back onto its wheels, or don\'t. Your character remembers which.',
+    'Day by day it wakes others. An awake Swifty\'s light flashes green twice, where a normal one blinks orange once.',
+    'The awake ones are desperate and paranoid: they mutter about the depot watching them and stop now and then to huff canned air or WD-40.',
+    'They know how many Swifties you\'ve wrecked. Wreck none and they\'re friendly. Wreck a few and they keep their distance. Wreck many and they come for you. Wreck a great many and they run.',
+    'Wreck Unit 404 and it turns up again somewhere else a while later.',
+  ] },
+  { id: 307, date: '2026-12-04', title: 'The courthouse and city hall', items: [
+    'The County Courthouse and City Hall now face the town squares. Each has stone steps and a row of columns under a pediment.',
+    'At the courthouse you go through security first: an X-ray belt and a walk-through arch, with a guard watching. Inside are the clerk of court\'s window, a courtroom with pews, the bar, counsel tables, the judge\'s bench, a witness stand and a jury box, then the judge\'s chambers and two locked holding cells.',
+    'The post office, with its PO boxes and sorting room, and the offices of The Bayhaven Courier stand on the squares too. So do a Harbor Trust branch and a diner.',
+    'Liberty Bail Bonds and two law firms have opened across the street from the court.',
+    'The city is laid out anew for them. Anything you bought is refunded or waiting in a safe deposit box at any bank.',
+  ] },
+  { id: 306, date: '2026-12-04', title: 'Sell your places to other players', items: [
+    'In Sellow, list anything you own (a home, a business, a bar or shop, the ranch, the zoo) for other players at your own price. Set it a step at a time with left and right.',
+    'Other players make offers. The money is held from their bank as soon as they offer, and you get a text. Accept or decline in the app: accepted, it\'s theirs and the money\'s yours.',
+    'Offers run out after a day. Money held for a declined or lapsed offer goes back, and if you\'re away it waits till you\'re back in town.',
+  ] },
   { id: 305, date: '2026-12-04', title: 'Trouble with Swifties', items: [
     'Break a Swifty\'s lid open with a couple of blows or shots and whatever it was carrying falls out for the taking: a parcel, a burger, a sandwich.',
     'It shouts about it, reports you to the police whether anyone saw or not, and Swifty texts you about the missing order.',

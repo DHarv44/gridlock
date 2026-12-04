@@ -38,10 +38,10 @@ export function layoutKnacker(lot: Lot, spec: ServiceSpec, place: number, obstac
   const g: Grounds = { place, lot: lot.id, kind: 'works', rect: f.at(0, L, 0, D), gate: f.pt(DRIVE, 1), pens: [], paths: [], barriers: [],
     props: [], signs: [], pieces: [], yard };
   const prop = (id: string, u: number, v: number, du: number, dv: number, s?: number) => g.props.push({ id, ...f.pt(u, v), angle: f.ang(du, dv), ...(s ? { s } : {}) });
-  const block = (u0: number, u1: number, v0: number, v1: number, h: number) => obstacles.push({ rect: f.at(u0, u1, v0, v1), h, color: '#7a3a2a', kind: 'zoo' });
+  const block = (u0: number, u1: number, v0: number, v1: number, h: number) => obstacles.push({ rect: f.at(u0, u1, v0, v1), h, color: '#7a3a2a', kind: 'works' });
   const seg = (u0: number, v0: number, u1: number, v1: number, kind: Run, du: number, dv: number) => {
     const h = SPEC[kind].t / 2;
-    obstacles.push({ rect: f.at(Math.min(u0, u1) - h, Math.max(u0, u1) + h, Math.min(v0, v1) - h, Math.max(v0, v1) + h), h: SPEC[kind].h, color: '#5a5a52', kind: 'zoo' });
+    obstacles.push({ rect: f.at(Math.min(u0, u1) - h, Math.max(u0, u1) + h, Math.min(v0, v1) - h, Math.max(v0, v1) + h), h: SPEC[kind].h, color: '#5a5a52', kind: 'works' });
     g.barriers.push({ a: f.pt(u0, v0), b: f.pt(u1, v1), kind, face: f.ang(du, dv) });
   };
   /** A straight fence, open at each gap (its middle and width along it), a gate swung at each. */

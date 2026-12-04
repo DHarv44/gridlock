@@ -173,6 +173,7 @@ export interface Vehicle {
   radio?: number;
   plannedTrailer?: number; // Heading checked with the cab during a yard shunt.
   trailer: number;         // articulated trailer heading (semis), else = body angle
+  jackknifed?: boolean;    // trailer folded against the cab and the driver told (systems/trailers.ts)
   /** A mount's wind: seconds of gallop it has left (spec.stamina); `blown` once it ran out, until
    *  it has back enough (systems/mounts.ts) to gallop again. */
   stamina: number;

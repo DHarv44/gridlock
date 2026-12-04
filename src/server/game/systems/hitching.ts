@@ -5,6 +5,7 @@ import { VEHICLES, vehicleIndex } from '../../../shared/packs';
 import { hitchOffset, trailerCentre } from '../../../shared/sim/physics';
 import type { Player, Vehicle } from '../entities';
 import { removeVehicle, spawnVehicle, unseatPed } from '../factory';
+import { loadHorse } from './horseboxes';
 import type { Registration } from '../vehicleRegistry';
 import type { World } from '../world';
 
@@ -16,6 +17,7 @@ const FREIGHT_ANGLE = 35 * Math.PI / 180;
 const FREIGHT_REACH = 3.2, FREIGHT_LATERAL = 1.25;
 
 export function toggleHitch(w: World, pl: Player, v: Vehicle): void {
+  if (v.spec.comesWhenCalled) { loadHorse(w, pl, v); return; } // riding: up a horse trailer's ramp
   if (!v.spec.hitch && !VEHICLES.some((s) => s.hitch?.team === v.spec.id)) return; // nothing here hitches
   if (Math.hypot(v.body.vx, v.body.vy) > (v.spec.movement === 'wheels' ? 0.6 : STILL)) { w.notify('info', 'Stop first.', pl); return; }
   if (v.spec.movement === 'wheels' && !w.registry.get(v)) {

@@ -423,6 +423,8 @@
               "wheel": {"r": 0.84, "w": 0.78, "x": [0.31, -0.31], "rim": "chrome"}},
   "metro": {"kind": "train", "floor": 1.05},
   "trawler": {"kind": "workboat", "type": "trawler"},
-  "lobster_boat": {"kind": "workboat", "type": "lobster"}
+  "lobster_boat": {"kind": "workboat", "type": "lobster"},
+  "horse_rig_trailer": {"kind": "horse_trailer", "type": "bumper", "coupler": 0.74},
+  "goose_rig_trailer": {"kind": "horse_trailer", "type": "gooseneck", "coupler": 1.06}
  }
 }

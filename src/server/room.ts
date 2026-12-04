@@ -37,9 +37,11 @@ import { devTeleport } from './game/systems/ways';
 import { towStatus, updateTowing } from './game/systems/towing';
 import { tickWeather } from './game/systems/weather';
 import { coverOp, devWreck, loadCover, tickInsurance } from './game/systems/insurance';
+import { orderRover } from './game/systems/roverOrders';
 import { callCar, ensureOwned, updateDeliveries } from './game/systems/carDelivery';
 import { updateBuses } from './game/systems/buses';
 import { updateTrains } from './game/systems/trains';
+import { updateAirliners } from './game/systems/airliners';
 import { CardTables } from './game/systems/cardTables';
 import { BarGames } from './game/systems/barGames';
 import { Jukeboxes } from './game/systems/jukebox';
@@ -63,12 +65,15 @@ import { HousingMarket, homeDoor } from './game/housing';
 import { FirmBook } from './game/firmBook';
 import { type Market, sellowAct, sellowList } from './game/sellow';
 import { Sellestimate } from './game/sellestimate';
+import { DEAL_OPS, type DealOp, SellowDeals } from './game/sellowDeals';
+import { RENT_OPS, type RentOp, Rentals } from './game/rentals';
 import { counterWages } from './game/shopStaff';
 import { Feelings } from './game/feelings';
 import { LifeEvents } from './game/lifeEvents';
 import { Inventory } from './game/items/inventory';
 import { Placements } from './game/items/placements';
 import { ZooBook } from './game/zoo/zooBook';
+import { Market as SquareMarkets } from './game/systems/market';
 import { OwnedServices } from './game/ownedServices';
 import { loadGear, saveGear } from './game/items/gearSave';
 import { inspectBuilding, inspectEntity } from './game/inspection';
@@ -137,10 +142,17 @@ export class Room {
     w.registry.load(save?.vehicles ?? []);
     // What places are worth: before the housing market, which asks it.
     w.estimates = this.estimates = new Sellestimate(w, save?.estimates);
+    this.deals = new SellowDeals(w, () => this.market, save?.deals);
+    this.deals.onChange = (keys) => {
+      for (const p of w.players.values()) if (keys.includes(p.ownerKey)) { this.sendSellow(p); this.sendProfile(p); this.sendSave(p); }
+      this.persist();
+    };
     this.pop = new Population(w, this.census, true);
     if (this.pop.residents) {
       this.housing = new HousingMarket(w, this.census, this.pop.residents);
       this.housing.onChange = () => this.persist();
+      this.rentals = new Rentals(w, this.census, this.housing, (key, amount) => this.deals.credit(key, amount));
+      this.rentals.onChange = (keys) => this.deals.onChange(keys);
       this.life = new LifeEvents(w, this.census, this.pop.residents);
     }
     this.items = new Inventory(w, save?.stashes ?? settled?.stashes);
@@ -151,6 +163,7 @@ export class Room {
     this.placements.onChange = (pl) => { this.items.send(pl); this.sendSave(pl); this.persist(); };
     this.zoos = new ZooBook(w, save?.zoos, (key) => this.ownerName(key));
     this.zoos.onChange = (pl) => { if (pl) this.sendSave(pl); };
+    this.squareMarkets = new SquareMarkets(w);
     this.feelings = new Feelings(w, this.census);
     w.onHurt = (victim, attacker) => this.feelings.hurt(victim, attacker);
     this.firms = new FirmBook(w, this.census, key => this.ownerName(key));
@@ -227,12 +240,15 @@ export class Room {
       w.notify('warn', `${jail.days} day${jail.days === 1 ? '' : 's'} inside. ${outLine(jail.until)}. Your things are held at the desk.`, pl);
     };
     w.onCars = (pl) => { this.sendProfile(pl); this.sendSave(pl); };
+    w.onGear = (pl) => this.items.gave(pl);
     w.earn = (pl, amount) => { pl.cash += amount; pl.earned += amount; };
     w.earnToBank = (pl, amount) => { pl.bank += amount; pl.earned += amount; };
   }
 
   /** Homes for sale and players' homes (game/housing.ts). */
   readonly housing?: HousingMarket;
+  /** Homes let and rented (game/rentals.ts). */
+  readonly rentals?: Rentals;
   /** Firms in the workplaces, and players' payrolls (game/firmBook.ts). */
   readonly firms: FirmBook;
   /** Years passing and deaths rippling through families (game/lifeEvents.ts). */
@@ -245,8 +261,12 @@ export class Room {
   readonly placements: Placements;
   /** The zoos a player can own and run (game/zoo/zooBook.ts, docs/ZOO.md). */
   readonly zoos: ZooBook;
+  /** Market days on the town squares (game/systems/market.ts). */
+  readonly squareMarkets: SquareMarkets;
   /** What places are worth (game/sellestimate.ts). */
   readonly estimates: Sellestimate;
+  /** Players selling to players in the property app (game/sellowDeals.ts). */
+  readonly deals: SellowDeals;
   /** Other services a player can own (ServiceSpec.owned: a ranch; game/ownedServices.ts). */
   readonly owned: OwnedServices;
   /** Players' crews (game/systems/crews.ts). */
@@ -376,7 +396,7 @@ export class Room {
     const w = this.world;
     const home = pl.owned.map((id) => w.city.properties[id]).find((p) => p.verb === 'home');
     if (home) return home;
-    const bought = this.housing?.owned(pl.ownerKey)[0];
+    const bought = this.housing?.homesOf(pl.ownerKey)[0];
     if (bought) return homeDoor(w, bought);
     const hospitals = w.city.services.filter((s) => s.verb === 'hospital');
     const c = MAP_SIZE / 2;
@@ -558,6 +578,12 @@ export class Room {
         if (op && RULES.cellPhone) pl.send({ t: 'msg', kind: 'info', text: coverOp(this.world, pl, op, Number(msg.n) | 0) } satisfies S2C);
         break;
       }
+      case 'order': {
+        // The phone's delivery app (systems/roverOrders.ts): a robot brings it to you.
+        const err = RULES.cellPhone ? orderRover(this.world, pl, String(msg.item)) : null;
+        if (err) pl.send({ t: 'msg', kind: 'info', text: err } satisfies S2C);
+        break;
+      }
       case 'sit': {
         const err = toggleSit(this.world, pl);
         if (err) pl.send({ t: 'msg', kind: 'info', text: err } satisfies S2C);
@@ -608,13 +634,14 @@ export class Room {
       }
       case 'sellow': {
         // The property app (game/sellow.ts): the list, or buying/selling a listing in the app.
-        const market = this.market;
-        if (msg.op === 'buy' || msg.op === 'sell') {
-          const err = sellowAct(market, pl, msg.op, String(msg.key ?? ''));
-          if (err) { pl.send({ t: 'msg', kind: 'warn', text: err } satisfies S2C); break; }
-          this.sendProfile(pl); this.sendSave(pl);
-        }
-        pl.send({ t: 'sellow', list: sellowList(this.world, market, pl), trends: this.estimates.trends() } satisfies S2C);
+        // Between players (game/sellowDeals.ts): listing yours, offers. Renting homes (game/rentals.ts).
+        const market = this.market, key = String(msg.key ?? '');
+        const err = msg.op === 'buy' || msg.op === 'sell' ? sellowAct(market, pl, msg.op, key)
+          : DEAL_OPS.includes(msg.op) ? this.deals.act(pl, msg.op as DealOp, key, msg.amount, msg.id)
+          : RENT_OPS.includes(msg.op) ? (key.startsWith('home:') && this.rentals ? this.rentals.act(pl, msg.op as RentOp, Number(key.slice(5)), msg.amount) : 'Only homes are rented.') : null;
+        if (err) { pl.send({ t: 'msg', kind: 'warn', text: err } satisfies S2C); break; }
+        if (msg.op === 'buy' || msg.op === 'sell') { this.sendProfile(pl); this.sendSave(pl); }
+        this.sendSellow(pl);
         break;
       }
       case 'waypoint': {
@@ -639,9 +666,9 @@ export class Room {
 
   /** A player's phone-bought homes and firms, pinned on their maps (Profile.places). */
   private placesOf(pl: Player): NonNullable<Profile['places']> {
-    const homes = (this.housing?.owned(pl.ownerKey) ?? []).map((h): [number, number, 'home', string] => {
+    const homes = (this.housing?.homesOf(pl.ownerKey) ?? []).map((h): [number, number, 'home', string] => {
       const d = homeDoor(this.world, h);
-      return [Math.round(d.x), Math.round(d.y), 'home', `Your home · ${ZONES[this.world.city.lots[h.lot].zone]?.name ?? ''}`];
+      return [Math.round(d.x), Math.round(d.y), 'home', `${h.tenant ? 'Your rented home' : 'Your home'} · ${ZONES[this.world.city.lots[h.lot].zone]?.name ?? ''}`];
     });
     return [...homes, ...this.firms.doors(pl).map(([x, y, name]): [number, number, 'firm', string] => [x, y, 'firm', name])];
   }
@@ -654,7 +681,20 @@ export class Room {
   /** Where the property app's listings come from (game/sellow.ts). */
   private get market(): Market {
     return { housing: this.housing, firms: this.firms, owners: this.econ.owners, owned: this.owned, zoos: this.zoos, ownerName: (k) => this.ownerName(k),
-      estimates: this.estimates, items: (lot) => this.placements.countOn(lot) };
+      estimates: this.estimates, items: (lot) => this.placements.countOn(lot), deals: this.deals,
+      moveProperty: (id, to) => {
+        const from = this.econ.owners.get(id);
+        this.econ.owners.set(id, to);
+        for (const p of this.world.players.values()) {
+          if (p.ownerKey === from) p.owned = p.owned.filter((x) => x !== id);
+          if (p.ownerKey === to && !p.owned.includes(id)) p.owned.push(id);
+        }
+        this.econ.onChange();
+      } };
+  }
+
+  private sendSellow(pl: Player): void {
+    pl.send({ t: 'sellow', list: sellowList(this.world, this.market, pl), trends: this.estimates.trends() } satisfies S2C);
   }
 
   private sendOwners(): void {
@@ -706,7 +746,7 @@ export class Room {
   persist(mark?: (phase: string) => void): void {
     this.pop.checkpoint();
     for (const pl of this.world.players.values()) this.storeProfile(pl);
-    const save: RoomSave = { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, owners: [...this.econ.owners.entries()].map(([id, key]) => { const p = this.world.city.properties[id]; return [id, key, PROPERTIES[p.spec]?.price ?? 0, p.name] as [number, string, number, string]; }), safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), placed: this.placements.save(), zoos: this.zoos.save(), estimates: this.estimates.save(), owned: this.owned.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), arcade: this.arcade.saved(), profiles: this.profiles };
+    const save: RoomSave = { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, owners: [...this.econ.owners.entries()].map(([id, key]) => { const p = this.world.city.properties[id]; return [id, key, PROPERTIES[p.spec]?.price ?? 0, p.name] as [number, string, number, string]; }), safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), placed: this.placements.save(), zoos: this.zoos.save(), estimates: this.estimates.save(), deals: this.deals.save(), owned: this.owned.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), arcade: this.arcade.saved(), profiles: this.profiles };
     mark?.('Save capture');
     saveRoom(this.code, save, mark);
   }
@@ -803,6 +843,7 @@ export class Room {
     updateCargoDoors(w);
     w.traceStep?.('room', 'Trains');
     updateTrains(w, DT);
+    updateAirliners(w, DT);
     w.traceStep?.('room', 'Buses');
     updateBuses(w, DT);
     mark?.('Movement and transit');
@@ -825,8 +866,10 @@ export class Room {
     this.econ.update();
     this.items.update();
     this.housing?.update();
+    this.rentals?.update();
     this.firms.update();
     this.estimates.update();
+    this.deals.update();
     this.life?.update();
     this.feelings.update();
     this.missions.update();
@@ -846,6 +889,7 @@ export class Room {
     this.jukeboxes.update();
     this.keno.update();
     this.zoos.update();
+    this.squareMarkets.update();
     this.owned.update();
     updateInvites(w, DT, (t) => this.tables.inUse(t));
     this.tickCount++;

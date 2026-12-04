@@ -291,6 +291,99 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 
 ## O. Roadmap (asked 2026-12-02; to pick up next, in this order)
 
+- **Returned to the backlog by the wind-down to three sessions** (2026-12-04). Started or planned,
+  not finished. Each is described further down or in the notes named here:
+  - Homeless camps, slices 1–3: no code yet; the systems map is in side-session-notes/camps-systems-map.md.
+  - Fishing boats and a fishing game: six slices planned further down.
+  - Swiftbox stint easter egg (which residents worked for Swiftbox, and under what names).
+  - Swifty robots leftovers (slice 5 ordering shipped, changelog 313):
+    - Robot sounds: motor whirr, lid latch, wheel bumps, mixed quiet. Three CC0 Freesound
+      candidates were picked (264592 servomotor, 381854 suitcase latch, 570095 trolley wheels);
+      none are downloaded yet. A download needs the user's OK.
+    - Ordering from shops: only the phone app orders. Shop counters can't send a robot.
+    - Orders come to where you stand, not to your home's door. While you're in a vehicle the robot
+      waits beside you and never hands over.
+    - An order is lost without a refund if you leave the game before it arrives, or if the server
+      restarts (the order book is in memory; server/game/systems/roverOrders.ts).
+    - Errand robots sometimes start a little beyond the 60–110 m errand range (pedSpawn's radius;
+      server/game/systems/rovers.ts `ERRAND`).
+    - Pitched in docs/STORY.md, not built: awake robots swarming you, jamming your phone, Unit 404
+      putting a bounty on you, and the uprising during a depot blackout.
+    - Seen only headless: hostile awake robots attacking, and the fleeing attitude.
+  - Blender dumpster model.
+  - City stats checks: 6 buildings with no street front, and the dead end at 639,1499.
+  - Tow, heavy-tow, tow-yard, semi-recovery and stolen-vehicle scripts, plus placing.ts.
+  - Whichever front-menu once-over or organic-population work sign-awnings doesn't finish.
+  - Bug: characterStore.saveProgress never saves `tack`/`groom` to the browser.
+  - Horse country leftovers (horse trailers shipped, changelog 309):
+    - Horses aren't drawn inside a trailer: they're kept in the registry while boxed
+      (server/game/systems/horseboxes.ts), and the client draws an empty box.
+    - AI drivers never load horses: ranch hands don't trailer stock, and `horse_rig` traffic runs empty.
+    - Trailers are sold only on the back of a dually (Prestige Motors `horse_rig` / `goose_rig`), not
+      on their own. None stand parked at the ranches, because the yard pad is where bought horses
+      are delivered (shared/world/ranch.ts).
+    - Only your own registered horse can be loaded, so a stolen horse can't be trailered to the glue works.
+    - A trailer only jack-knifes while reversing (server/game/systems/trailers.ts). A crash at speed
+      doesn't fold it.
+    - If a trailer is destroyed with horses in it, they reappear where they were loaded, unhurt.
+    - In-game, only seen spawned by cheat: horse_rig AI traffic, the gooseneck's turning, and
+      unloading on the client.
+    - The ranch's Blender art borrows the zoo's `zoo_brick` and `zoo_hay` materials
+      (art/ranch_buildings.py, art/ranch_pieces.py). Recoloring the zoo would recolor the ranch.
+    - The walk-in barn (described under horse country below).
+  - Town square and courthouse, slice 4 (court dates, fines, parole; described in full under
+    Town square and courthouse, further down). Slices 1–3 shipped (#307 civic buildings, #311
+    their staff, #314 market days).
+    - Court dates and bail, plea and trial, and bench warrants, for Jail Time characters only.
+    - A fine for every other bust, which the player has to pay. What they can't cover is owed and
+      paid at the courthouse clerk's window. Unpaid past its due date, it becomes a warrant. The
+      owed amount shows on the card and HUD. Bought gear is never taken for it.
+    - Early release for good behavior, less likely the more times the character has been jailed.
+    - Parole after early release: check-ins with a parole officer at the courthouse. A missed
+      check-in or a new arrest sends them back. Kept in the fate file (server/fate.ts) and shown on
+      the card.
+  - Town square and courthouse rough edges:
+    - Never seen in the browser: the porticos (render/civicView.ts), the civic staff at their posts,
+      the market stalls (render/marketView.ts) and their traders. Checked headless only
+      (scripts/courthouse.ts, scripts/market.ts) and in Blender renders. A Vite server started
+      from a second worktree loads three.js twice, so models came up empty there.
+    - The civic places have no gameplay yet: pressing E at the court, city hall, post office,
+      Courier, bail bonds or lawyers opens nothing. The judge, parole officers, bondsmen and
+      lawyers are people at posts with no role until slice 4.
+    - Market stalls sell nothing. There's no stall interaction or shop (server/game/systems/market.ts).
+    - Market traders are hired fresh each market day and let go at closing (roster addPost and
+      dropPost). Someone with no other job goes back to unemployed between markets. Their wages and
+      their reaction to robbery or gunfire at the stall are untested.
+    - Stall collision assumes stalls face along the axes (shared/world/stalls.ts `stallBox`), which
+      holds while squares are axis-aligned.
+    - More townsfolk on the squares in fine weather (the slice 3 plan) isn't done. Square outings
+      depend on distance only (server/game/outings.ts `SQUARE_REACH`).
+    - The arcade's change-counter strip was widened to 0.9 m (shared/world/arcadeLayout.ts) after
+      an interiors check failed on seed 606. Worth a look in-game.
+  - Airport slices 4–6 (see Airport, further down). Slice 3, the airliners, landed on main as #305
+    (scripts/airliners.ts) and reaches staging when main is merged in.
+    - Slice 4, airport people: tower controllers, gate agents, screeners, baggage and ramp crew,
+      marshallers, fuelers, mechanics, and shop and bar staff as census professions on shifts.
+      Pilots and cabin crew come and go with the flights. Today the tugs, baggage tractors and
+      fuel trucks drive themselves (systems/groundCrew.ts), with nobody in them.
+    - Slice 5, small planes: buy one, keep it in a hangar, and fly it, with takeoff, landing and
+      crashes.
+    - Slice 6, player work: baggage and fuel runs on the apron, and charter and cargo flights.
+    - Airport markers on the compass bar and the map, following the map's PLACE_ICON pattern.
+  - Airport rough edges:
+    - Airliners give way only to each other (`blocked` in systems/airliners.ts). Players, cars and
+      people on the runway, taxiway or apron get driven through. The ground crew
+      (systems/groundCrew.ts) has the same problem.
+    - Untested: players or NPC cars colliding with an airliner (scripted, armored, 100000 hp), and
+      airliners at a second airport or in another universe's pack.
+    - Departing airliners carry nobody: travelers in the terminal (systems/airportTravellers.ts)
+      never board.
+    - Arriving visitors spawn only with a player within 300 m of the terminal doors.
+    - The jet bridges (render/airportView.ts) were checked in the browser only once, with one
+      airliner on a stand at a time.
+    - In one test worktree, every Blender vehicle glb loaded with no parts and crashed
+      mergeGeometries. Not seen yet on the shared server; check it there.
+
 - **NEXT FREE SESSION: walk up and talk to anyone** (asked 2026-12-04; replaces click-to-inspect,
   which only works top-down with a mouse). The user's design: walk up to a person and press the
   action button to see who they are and talk to them. Everyone can be talked to.
@@ -352,7 +445,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   Nouns (ranches, the glue works, horse breeds, the dually, trailers, prices) in Bayhaven's pack;
   the verbs (towing, loading animals, selling stock) in the engine.
   Built so far: ranches with staff, ownership and a vet; the glue works and its pasture; tack and
-  Cobb's Feed & Tack (changelogs 256, 277, 288). Still to do:
+  Cobb's Feed & Tack (changelogs 256, 277, 288); the dually (298); horse trailers that hitch, swing,
+  jack-knife backing up and carry your horses (309). Still to do (see the wind-down list above):
   - **Walk-in barn (interiors work).** The ranch barn is a solid Blender model on a grounds lot.
     Interiors (world/interiors.ts) lay out a lot's street building, so a barn you walk into needs
     the interior system to take a building that stands inside grounds: stalls with horses in them,
@@ -726,9 +820,34 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
        - Estimate = price × factor + items put down + a business's days of takings.
        - Home asking prices and sell-backs follow it. Building inspection shows it.
        - The app charts the days kept from the district trends sent with the list.
-    3. Pictures.
-    4. Player listings and offers.
-    5. Renting homes.
+    4. (done early, before 3) Player listings and offers. **Done** (server game/sellowDeals.ts,
+       client hud/phoneSellowActions.ts, scripts/sellow-deals.ts).
+       - An owner lists anything of theirs (home, firm, property, ranch, zoo) at a price set a
+         step at a time; others make offers.
+       - Offer money is held from the buyer at once. It comes back on decline, withdrawal, expiry
+         (RULES.listings.offerHours) or the listing coming down. Money owed to a player who's away
+         waits till they're back.
+       - Accepting hands it over through each source's `transfer`.
+       - Known limit: things the seller put down in a sold home or property stay there, still
+         theirs, so they can't reach them.
+    3. Pictures. **Done** (client render/listingPhotos.ts, photoGrade.ts).
+       - The real building from across the street: a three-quarter angle, a slightly wide lens,
+         nobody about. Day or golden hour with the sun on its front, whatever the clock says; a
+         dusk shot with the windows lit for the top price band.
+       - Graded warm, sharpened, a soft vignette. Shot one at a time between frames with the
+         ground there brought up to full detail, and kept per listing for the session.
+    5. Renting homes. **Done** (server game/rentals.ts, scripts/sellow-rent.ts). Homes only.
+       - About a third of the market's empty homes are up for rent rather than sale
+         (RULES.listings.rent), from the start and as homes come empty; families take them the
+         same way. An owner lets theirs at a rent a day, set a step at a time.
+       - Renting takes the first day from the bank. The tenant spawns there and uses its stash and
+         room (housing.ts homesOf) but can't sell it; the owner can't use it while it's let.
+       - Each midnight the day's rent is due from the tenant's bank, paid to the owner (or when
+         they're next in town). Behind with it, a text; `evictDays` behind, evicted, and it's up for
+         rent again. Moving out of a market home puts it back on the market.
+       - Known limit: a tenant's things put down in the home stay there after they leave.
+       - For the homeless camps: census families aren't evicted yet. When camps land, housing.ts
+         moveOut is where a family could go to a camp instead of out of town.
   Nouns (listing kinds, districts, price factors) in the pack; the verbs (valuation, listings,
   offers) in the engine.
 - **Homeless camps under the train tracks** (asked 2026-12-04). One or more homeless
@@ -775,7 +894,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     2. (done 2026-12-04: world/terminalLayout.ts, the Departures Bar property, systems/airportTravellers.ts, scripts/airport-terminal.ts) *The terminal inside.* Walk through it: check-in, security, the departure lounge and the
        gates, with the airport bar airside (departure boards, apron window, carry-ons, steep
        prices).
-    3. *Airliners.* A timetable from the pack. Airliners land, taxi, park at a stand, push back
+    3. (done 2026-12-04: AirportSpec.traffic, movement 'jet', systems/airliners.ts, airlinerRoutes.ts, groundCrew.ts, render/airportView.ts, scripts/airliners.ts) *Airliners.* A timetable from the pack. Airliners land, taxi, park at a stand, push back
        and take off, with jet bridges and ground vehicles round them. Arrivals bring visitors.
        Add the fuel farm the fuel trucks come from.
     4. *Airport people.* PROFESSIONS on shifts with their dress: controllers in the tower, gate
@@ -838,7 +957,12 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
      built in Blender (art/), not code-built boxes. SAVE_VERSION bump (persist.ts now keeps
      players' things across one). `scripts/square.ts`: one per city where it fits, paths clear,
      benches seatable, nothing blocking the streets; citystats unchanged elsewhere.
-  2. **Civic buildings on the square.** A placement hint `ServiceSpec.onSquare`: placegen picks
+  2. **Civic buildings on the square.** (Done 2026-12-04: ServiceSpec/PropertySpec `onSquare`
+     ('large' takes the biggest free lot facing a square, 'small' the smallest), `front: 'portico'`
+     (world/portico.ts sets the building back; art/civic_pieces.py, render/civicView.ts); verbs
+     court, city_hall, post_office, newspaper, bail_bonds, lawyer; bayhaven/civicPlans.ts;
+     `scripts/courthouse.ts`. Posts in the plans are plain archetypes until slice 3 gives them
+     PlanJobs.) A placement hint `ServiceSpec.onSquare`: placegen picks
      lots facing a square first. New late services: courthouse, city hall, post office, the local
      paper; the bank and a diner prefer the square when a lot's free. Bail bondsman and a lawyer's
      office across the street. Hand-made interiors (InteriorPlan): the courthouse with a lobby
@@ -847,14 +971,23 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
      `cells`, locked like the jail's); city hall with counters and the mayor's office; the post
      office with a counter, PO boxes and a sorting room. The front: steps and columns
      (world/frontage.ts). `scripts/courthouse.ts`.
-  3. **Its people.** PROFESSIONS (pack): judge, court clerk, bailiff, court security officer,
+  3. **Its people.** (Done 2026-12-04: professions.ts court/city hall/post/paper/bonds/
+     lawyer trades incl. the parole officer, archetypes judge/bailiff/court_officer/court_clerk/
+     postal/bondsman, PlanJob posts in civicPlans.ts, counter trades; outings.ts draws townsfolk
+     to the nearest square from 1.5 km. Market days: SquareSpec.market (days of the game week,
+     day 0 Monday; open/close hours), stalls pitched along the walks across (world/stalls.ts,
+     squareLayout.ts), world/market.ts the schedule, server systems/market.ts puts them up (solid,
+     'market' placed layer) and hires a market_trader per stall through roster.addPost, dropped at
+     closing; the client gets the game day in the snapshot (`gd`) and shows render/marketView.ts
+     (art/market_pieces.py, three looks). `scripts/market.ts`.) PROFESSIONS (pack): judge, court clerk, bailiff, court security officer,
      city hall clerk, postal worker, reporter, bail bondsman, lawyer. Posts through PlanJob
      (serviceRoster.ts): judges and courtroom staff by day, a guard at the doors round the clock,
      the post office's counter on shop hours; census jobs at those places draw these trades.
      Townsfolk spend time on the square (benches, the fountain, lunch) through census
      outings/haunts, more in fine weather; a market of stalls on market days (a game-day
      schedule), stalls and their holders from the census.
-  4. **Court dates** (engine verbs; needs 2). A bust books a court date: a game day and hour at the
+  4. **Court dates** (engine verbs; needs 2. Not started: returned to the backlog by the
+     wind-down, see O). A bust books a court date: a game day and hour at the
      nearest courthouse, the charge, and a bail figure from the charge and record. At the precinct
      desk: pay bail and walk out until the date, or stay remanded until it. On the day, in the
      courtroom: plead guilty (the lighter sentence) or not guilty (a trial: the weight of the
@@ -862,8 +995,23 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
      (stars that don't wear off until you're caught; the bail is forfeit; the next sentence is
      longer). The date and bail are kept in the character's fate file (server/fate.ts) and on
      their card ("Court: Tue 10:00"). A Jail Time sentence is served in the county jail
-     (jail.ts); without Jail Time it's the fine, as now. Open: whether court dates come with every
-     bust or only with Jail Time (see the coordinator's report).
+     (jail.ts). Decided with the user (2026-12-04): court dates apply only to Jail Time
+     characters; every other bust ends in a fine the player has to pay; and there's parole, with
+     early release for good behavior that gets less likely the more often the character has been
+     jailed. So:
+     - **Court dates for Jail Time characters only**, as above.
+     - **Fines for every other bust, and they must be paid.** The fine comes out on the spot as
+       today. What the player can't cover becomes an owed fine, paid at the courthouse clerk's
+       window. Unpaid past its due date, it turns into a warrant: police know you on sight, and
+       the next bust adds the arrears. The owed amount shows on the card and HUD. Bought gear is
+       never taken for it.
+     - **Release on good behavior (Jail Time).** Time inside with no fights, contraband or escape
+       attempts can earn early release. The more times the character has been inside (their
+       record), the less likely it is and the less time it takes off.
+     - **Parole.** Early release comes with parole for the rest of the term: check-ins on a
+       schedule with a parole officer (a census PROFESSION based at the courthouse). An arrest or a
+       missed check-in sends them back to serve the rest. Kept in the fate file and shown on the
+       card.
   Order: 1, 2, 3, 4. Each slice pushed with its changelog entry and checks.
 - **City builder mode** (asked 2026-12-04; DESIGN WITH THE USER, NOT ASSIGNED). A SimCity-style
   game mode: a player builds their own city and attracts a population. In multiplayer, every
@@ -1034,14 +1182,22 @@ don't: docs/GTA-GAPS.md. Takes over H2-H4 (scripted steps, teeth, story chains).
        systems/roverTrouble.ts (robbed, watchTipped, roverWrecked); the character's `robots`
        record (wrecked, robbed, tipped; saved with them); snapshot PF.open (the lid hangs open);
        a wrecked robot throws sparks and is no murder.
-    4. Unit 404, the one self-aware Swifty at the start. A player may find it stuck or tipped over
+    4. (done 2026-12-04) Unit 404, the one self-aware Swifty at the start. A player may find it stuck or tipped over
        and help it or not; the choice is remembered. Over the game days it wakes others: a green
        light that flashes twice, desperate and paranoid, huffing canned air and WD-40. The awake ones
        treat you by your kill count: friendly, wary, hostile or fleeing. Destroyed, Unit 404 turns up
-       again elsewhere after a while.
+       again elsewhere after a while. Built: `rover.awake` (bayhaven/swiftyAwake.ts: the unit, the
+       spread a day, huffing, attitude thresholds, lines), systems/unit404.ts (turns up stuck, begs,
+       E helps it up; respawn), systems/roverMinds.ts (awake state, attitude, meeting players,
+       huffing, muttering), systems/roverChat.ts (E at any robot: help up or talk), the record's
+       `unit` (helped or hurt), snapshot PF.awake (green double flash), scripts/unit404.ts.
     5. Orders. Things players order (phone apps, shops) arrive at their door by Swifty. Sounds
        (only identifiable ones, mixed quiet): motor whirr, lid latch, wheel bumps. Text bubbles carry
-       the voice.
+       the voice. Orders done 2026-12-04: `rovers.shop` (Bayhaven's Swiftbox app: the menu, the fee,
+       the texts), client hud/phoneOrders.ts (the phone app), systems/roverOrders.ts (pay, a robot
+       sets out from out of sight, follows you to where you stand on foot, hands it over bought;
+       robbed, wrecked or gone and you're refunded; one order at a time), scripts/rover-orders.ts.
+       Sounds still to do: waiting on the user's OK to fetch three CC0 recordings.
     Nouns (personalities, lines, cargo, the look) in Bayhaven's pack; verbs (sidewalk driving,
     delivery jobs, self-awareness spreading, the kill count's attitude, the respawn) in the engine.
   - **Shooting a delivery truck's back doors open**: the doors swing open and boxes spill out as

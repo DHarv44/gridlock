@@ -37,6 +37,8 @@ export interface TerminalSpots {
   gates: Spot[];
   /** Where you come out of security, airside. */
   entry: Spot;
+  /** Just outside each of the front doors, facing out: where arriving passengers come out. */
+  arrivals: Spot[];
 }
 
 export function terminalRoom(c: LayoutCtx, gates: number): LayoutSpots & { terminal: TerminalSpots } {
@@ -44,10 +46,12 @@ export function terminalRoom(c: LayoutCtx, gates: number): LayoutSpots & { termi
   const n = Math.max(1, gates), pitch = W / n, gateA = Array.from({ length: n }, (_, k) => (k + 0.5) * pitch);
   // The shell: three pairs of doors at the front, the sides, the glass at the back with the gates.
   let a = 0;
+  const doors: number[] = [];
   for (const d of [doorA - SIDE_DOORS, doorA, doorA + SIDE_DOORS]) {
     if (d - DOOR / 2 < T + 1 || d + DOOR / 2 > W - T - 1) continue;
     c.wall(a, d - DOOR / 2, 0, T, SHELL_H);
     a = d + DOOR / 2;
+    doors.push(d);
   }
   c.wall(a, W, 0, T, SHELL_H);
   c.wall(0, T, 0, Dr, SHELL_H);
@@ -78,6 +82,7 @@ export function terminalRoom(c: LayoutCtx, gates: number): LayoutSpots & { termi
       airside: corner(ia0, SEC + T, ia1, iD), bar: corner(B0, iD - BAR_D, B1, iD),
       gates: gateA.map((g) => c.at(g, iD - 0.6, f.in)),
       entry: c.at(doorA, SEC + 4.5, f.in),
+      arrivals: doors.map((d) => c.at(d, -2.5, f.out)),
     },
   };
 }

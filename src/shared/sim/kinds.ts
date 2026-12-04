@@ -22,6 +22,8 @@ export interface MovementTraits {
   rails?: boolean;
   /** Has a trunk you can get into when it's parked (server game/items). */
   trunk?: boolean;
+  /** Moved by a system of its own (trains, airliners): no physics step, set where it is each tick. */
+  scripted?: boolean;
 }
 
 export const MOVEMENTS: Record<Movement, MovementTraits> = {
@@ -31,10 +33,13 @@ export const MOVEMENTS: Record<Movement, MovementTraits> = {
   rotor: { flies: true },
   boat: { floats: true },
   legs: { legs: true, astride: true },
-  rail: { rails: true },
+  rail: { rails: true, scripted: true },
+  jet: { flies: true, scripted: true },
 };
 
 export const onRails = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].rails === true;
+export const isScripted = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].scripted === true;
+export const isJet = (spec: VehicleSpec): boolean => spec.movement === 'jet';
 export const hasTrunk = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].trunk === true;
 
 export const onLegs = (spec: VehicleSpec): boolean => MOVEMENTS[spec.movement].legs === true;

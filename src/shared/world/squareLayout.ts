@@ -8,6 +8,7 @@
 import { SQUARES } from '../packs';
 import type { Lot, Tree } from './cityTypes';
 import type { ParkPiece, ParkPlan, Walk } from './parkLayout';
+import { type Stall, STALL_D, STALL_LOOKS, STALL_W } from './stalls';
 
 /** The walks' half widths (m): across, corner to corner, round the edge. */
 const ACROSS = 2, DIAGONAL = 1.6, EDGE_HALF = 1.4;
@@ -93,10 +94,32 @@ export function squarePlan(lot: Lot): ParkPlan {
     }
   });
 
-  // Something already here (a piece, a plaza, another walk than `own`) within `gap` m.
+  // Something already here (a piece, a plaza, another walk than `own`, a market stall's pitch) within `gap` m.
+  const stalls: Stall[] = [];
+  const pitched = (s: Stall, x: number, y: number, gap: number) => {
+    const along = Math.abs(Math.cos(s.angle)) < 0.5, hw = (along ? STALL_W : STALL_D) / 2 + gap, hh = (along ? STALL_D : STALL_W) / 2 + gap;
+    return Math.abs(x - s.x) < hw && Math.abs(y - s.y) < hh;
+  };
   const busy = (x: number, y: number, gap: number, own?: Walk) =>
     pieces.some((p) => Math.hypot(p.x - x, p.y - y) < (p.r ?? 0) + gap) || rounds.some((q) => Math.hypot(q.x - x, q.y - y) < q.r + gap) ||
-    walks.some((wk) => wk !== own && offWalk(wk, x, y) < wk.half + gap);
+    walks.some((wk) => wk !== own && offWalk(wk, x, y) < wk.half + gap) || stalls.some((s) => pitched(s, x, y, gap));
+
+  // Market days (SquareSpec.market): stalls either side of the walks across, east and south of the
+  // plaza, their fronts to the walk; their pitches kept clear of benches and trees all week.
+  if (spec.market) {
+    const out = ACROSS + 0.3 + STALL_D / 2, pitch = STALL_W + 0.6;
+    const arms: [Walk, number, number, boolean][] = [[walks[1], cx + pr + 2, cx + hx - EDGE_HALF - 1, true], [walks[0], cy + pr + 2, cy + hy - EDGE_HALF - 1, false]];
+    for (const [wk, from, to, horizontal] of arms) for (const side of [1, -1]) {
+      for (let t = from + STALL_W / 2; t + STALL_W / 2 <= to; t += pitch) {
+        const s: Stall = horizontal ? { x: t, y: cy + side * out, angle: side > 0 ? -Math.PI / 2 : Math.PI / 2, v: stalls.length % STALL_LOOKS }
+          : { x: cx + side * out, y: t, angle: side > 0 ? Math.PI : 0, v: stalls.length % STALL_LOOKS };
+        const ax = horizontal ? STALL_W / 2 : STALL_D / 2, ay = horizontal ? STALL_D / 2 : STALL_W / 2;
+        const corners = [[s.x, s.y], [s.x - ax, s.y - ay], [s.x + ax, s.y - ay], [s.x - ax, s.y + ay], [s.x + ax, s.y + ay]];
+        if (corners.some(([x, y]) => busy(x, y, 0.3, wk))) continue;
+        stalls.push(s);
+      }
+    }
+  }
 
   // Down the walks across, and round the edge: benches every EVERY m (sides alternating on the walks
   // across; on the lawn side round the edge), their backs to the grass, a lamp or a trash can by each.
@@ -133,5 +156,5 @@ export function squarePlan(lot: Lot): ParkPlan {
     if (busy(x, y, TREE_CLEAR) || trees.some((t) => Math.hypot(t.x - x, t.y - y) < SPACING)) continue;
     trees.push({ x, y, r: 3 + ((Math.round(x) * 7 + Math.round(y) * 13) % 5) * 0.15 });
   }
-  return { pieces, walks, rounds, solids, trees };
+  return { pieces, walks, rounds, solids, trees, ...(stalls.length ? { stalls } : {}) };
 }

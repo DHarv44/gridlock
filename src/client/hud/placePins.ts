@@ -36,6 +36,12 @@ export const PLACE_ICON: Record<ServiceVerb | 'atm', { color: string; label: str
   ranch: { color: '#c98a4a', label: 'Ranch', glyph: 'shoe' },
   knacker: { color: '#9a6a4a', label: 'Glue works', glyph: 'K' },
   saddlery: { color: '#b0824a', label: 'Feed & tack', glyph: 'T' },
+  court: { color: '#c8b88a', label: 'Courthouse', glyph: 'scales' },
+  city_hall: { color: '#b8c4d8', label: 'City hall', glyph: '▲' },
+  post_office: { color: '#d8453a', label: 'Post office', glyph: 'letter' },
+  newspaper: { color: '#d8d8d0', label: 'Newspaper', glyph: 'N' },
+  bail_bonds: { color: '#e0c050', label: 'Bail bonds', glyph: 'B' },
+  lawyer: { color: '#a08ad0', label: 'Lawyer', glyph: 'L' },
 };
 
 /** Each place verb's legend group (a new verb has to be given one). */
@@ -44,6 +50,7 @@ export const VERB_GROUP: Record<ServiceVerb | 'atm', MapGroup> = {
   bank: 'money', atm: 'money', casino: 'money',
   hospital: 'services', police: 'services', fire: 'services', military: 'services', jail: 'services',
   helipad: 'transport', depot: 'work', zoo: 'sights', ranch: 'shops', knacker: 'work', saddlery: 'shops',
+  court: 'services', city_hall: 'services', post_office: 'services', newspaper: 'work', bail_bonds: 'services', lawyer: 'services',
 };
 
 /** What the legend calls every place with a verb: the universe's name for it (the first service

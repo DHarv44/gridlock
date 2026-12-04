@@ -7,6 +7,7 @@ import { ZOO_ANIMALS } from './zooAnimals';
 import { HORSES } from './horses';
 import { WORKBOATS } from './workboats';
 import { HORSE_TRUCKS } from './horseTrailers';
+import { AIRPORT_VEHICLES } from './airportVehicles';
 
 type Base = Omit<VehicleSpec, 'id' | 'name' | 'model' | 'colors' | 'roles' | 'price'>;
 
@@ -145,5 +146,7 @@ const LIST: VehicleSpec[] = [
 export const VEHICLES: VehicleSpec[] = LIST.map((v) => (DASHES[v.id] ? { ...v, dash: DASHES[v.id] } : v))
   // The zoo's animals, after everything else so no vehicle's index moves (zooAnimals.ts); then
   // animals in people's yards (pets.ts); then the ranches' horses (horses.ts); then the fishing
-  // harbor's working boats (workboats.ts); then horse country's dually and trailers (horseTrailers.ts).
-  .concat(ZOO_ANIMALS, PETS, HORSES, [...WORKBOATS, ...HORSE_TRUCKS].map((v) => (DASHES[v.id] ? { ...v, dash: DASHES[v.id] } : v)));
+  // harbor's working boats (workboats.ts); then horse country's dually and trailers (horseTrailers.ts);
+  // then the airport's airliners and ground crew (airportVehicles.ts). New vehicles go on the end, so
+  // saved garages' type indices keep their meaning.
+  .concat(ZOO_ANIMALS, PETS, HORSES, [...WORKBOATS, ...HORSE_TRUCKS].map((v) => (DASHES[v.id] ? { ...v, dash: DASHES[v.id] } : v)), AIRPORT_VEHICLES);

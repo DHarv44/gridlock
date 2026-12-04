@@ -20,8 +20,9 @@ export interface Part {
 export type Paint = 'body' | 'glass' | 'dark' | 'chrome' | 'trim' | 'headlight' | 'taillight'
   | 'red' | 'blue' | 'white' | 'black' | 'yellow' | 'olive' | 'tire' | `#${string}`;
 
-/** `legs`: a ridden animal (a horse, a team pulling a wagon): no wheels, the rider sits astride. */
-export type Movement = 'wheels' | 'bike' | 'tracks' | 'rotor' | 'boat' | 'legs' | 'rail';
+/** `legs`: a ridden animal (a horse, a team pulling a wagon): no wheels, the rider sits astride.
+ *  `jet`: an airliner, flown by its airport's timetable (no wheels drawn: its model has its gear). */
+export type Movement = 'wheels' | 'bike' | 'tracks' | 'rotor' | 'boat' | 'legs' | 'rail' | 'jet';
 
 export interface CrimeSpec {
   /** Heat added when a lawful unit sees it (civilian witnesses report half). */
@@ -146,8 +147,11 @@ export interface VehicleSpec {
   /** Truck-style turning: tightest circle at a crawl (m) and most cornering force (m/s²). */
   minTurnRadius?: number;
   maxLateral?: number;
-  /** Articulated trailer; `hitch` is meters behind the vehicle's center (the fifth wheel). */
-  trailer?: { length: number; width: number; height: number; model: Part[]; hitch?: number };
+  /** Articulated trailer; `hitch` is meters behind the vehicle's center (the fifth wheel or ball).
+   *  `fold`: the most it can swing off the tractor's line (rad, default 1.45), where it jack-knifes;
+   *  `straighten`: how hard it settles back in line reversing (default 2; under 1 a careless
+   *  reverse folds it up). `stalls`: horses it carries (engine systems/horseboxes.ts). */
+  trailer?: { length: number; width: number; height: number; model: Part[]; hitch?: number; fold?: number; straighten?: number; stalls?: number };
 }
 
 export type WeaponKind = 'melee' | 'hitscan' | 'projectile' | 'thrown' | 'flame';
@@ -322,6 +326,33 @@ export interface RoverPersona {
   texts: string[];
 }
 
+/** Ordering from a robot fleet's phone app (ServiceSpec.rovers.shop; server systems/roverOrders.ts):
+ *  the app's name, the `items` (item ids) on it at their price plus a delivery `fee`, and the texts
+ *  the firm sends: `placed` ({item}, {robot}) and `lost` ({item}: it couldn't be delivered, refunded). */
+export interface RoverShop { app: string; items: string[]; fee: number; placed: string; lost: string }
+
+/** How a sidewalk robot treats a player once it's awake, by the player's robot kill count. */
+export type RoverAttitude = 'friendly' | 'wary' | 'hostile' | 'fleeing';
+
+/** Sidewalk robots that have woken up (PedArchetype.rover.awake; server systems/roverMinds.ts). At
+ *  the start there's one, `unit` (its `name`): found stuck or tipped over, it can be helped up or
+ *  not, and the character remembers which; wrecked, it turns up again elsewhere `respawn` seconds
+ *  later. Over the game days it wakes others: `perDay` more of the fleet each day, up to `most`.
+ *  An awake one's light flashes `blink` twice. It stops every `huff` seconds to huff (canned air,
+ *  WD-40: `doing`, as the inspect panel says it). It treats each player by how many robots they've
+ *  wrecked: the first `attitude` whose `upTo` it's within. Its lines: by attitude when it meets or
+ *  talks to you, `paranoid` now and then on its rounds, `huff` while huffing; the unit's `stuck`
+ *  (talked to while it's down), `helped` (helped up), `remember` (to whoever helped it before). */
+export interface RoverAwake {
+  blink: string;
+  perDay: number;
+  most: number;
+  unit: { name: string; respawn: number };
+  huff: { every: [number, number]; for: number; doing: string[] };
+  attitude: { upTo: number; is: RoverAttitude }[];
+  lines: Record<RoverAttitude | 'paranoid' | 'huff' | 'stuck' | 'helped' | 'remember', string[]>;
+}
+
 export interface PedArchetype {
   id: string;
   name: string;
@@ -361,8 +392,8 @@ export interface PedArchetype {
   /** Not a person: a sidewalk robot, drawn as this model (art/swifty.py) in place of a body. Its
    *  status light blinks `blink` once now and then; `persona`, what each is called and how it talks.
    *  Its lid gives after `lidHits` blows or shots and what it's carrying falls out; robbed, it
-   *  reports you to the police for `report` heat. */
-  rover?: { model: string; blink: string; persona: RoverPersona; lidHits: number; report: number };
+   *  reports you to the police for `report` heat. `awake`: the ones that have woken up. */
+  rover?: { model: string; blink: string; persona: RoverPersona; lidHits: number; report: number; awake?: RoverAwake };
   /** What they're doing when kept at their spot (behind a counter, on a door, sat watching), as the
    *  inspect panel says it (server game/activity.ts): "Tending bar". Unset: what their behavior does
    *  there. A dancer's moves (dancing, on the pole, a lap dance) say themselves. */
@@ -584,6 +615,30 @@ export interface AirportSpec {
   landside: { forecourt: number; parking: number };
   /** The airside fence: its color and height. */
   fence: { color: string; h: number };
+  /** The fuel farm past the hangars, where the bowsers fill up: its tanks (how many, across, how
+   *  tall, what color). */
+  fuel?: { tanks: number; d: number; h: number; color: string };
+  /** Airliners in and out on a timetable (server systems/airliners.ts). */
+  traffic?: AirTraffic;
+}
+
+/** An airport's timetable. Times in game minutes. Airliners land over one end of the runway (which
+ *  one changes from day to day), roll out to the far end, taxi back along the taxiway to a stand,
+ *  turn round there, push back and take off from the near end; they come and go over the map's edge. */
+export interface AirTraffic {
+  /** The aircraft (vehicle ids: an airline's livery each, movement 'jet'), weighted. */
+  fleet: { id: string; weight: number }[];
+  /** How often one lands, between which hours of the day. */
+  every: number; hours: [number, number];
+  /** How long one stands at the gate between arriving and pushing back. */
+  turnaround: [number, number];
+  /** The glide path down and the climb out (degrees): steep, so a short runway still reads. */
+  glide: number; climb: number;
+  /** The ground crew's vehicles: each stand's pushback tug and baggage tractor; the fuel farm's
+   *  bowsers. */
+  tug: string; baggage: string; bowser: string;
+  /** How many off each arrival come out of the terminal's front doors into town. */
+  visitors: [number, number];
 }
 
 /** A zone's ambience: background recordings (client sfx names) and how loud each is, 0..1, by day
@@ -606,7 +661,15 @@ export interface DistrictSpec {
 }
 
 export type ServiceVerb = 'gunshop' | 'dealer' | 'respray' | 'mechanic' | 'chopshop' | 'hospital' | 'police'
-  | 'fire' | 'military' | 'helipad' | 'bank' | 'gas' | 'casino' | 'depot' | 'pawnshop' | 'zoo' | 'jail' | 'ranch' | 'knacker' | 'saddlery';
+  | 'fire' | 'military' | 'helipad' | 'bank' | 'gas' | 'casino' | 'depot' | 'pawnshop' | 'zoo' | 'jail' | 'ranch' | 'knacker' | 'saddlery'
+  /** Civic offices, on a town square where there's one (ServiceSpec.onSquare): a courthouse, city
+   *  hall, a post office, the local paper, and the bail bondsmen and lawyers across the street. */
+  | 'court' | 'city_hall' | 'post_office' | 'newspaper' | 'bail_bonds' | 'lawyer';
+
+/** Where on a town square a place goes (world/placegen.ts): the biggest free lot facing one that it
+ *  fits (`large`: a courthouse, city hall), or the smallest (`small`: a bank branch, a diner, leaving
+ *  the big ones). One of its `count` goes there; the rest go about town as usual. */
+export type SquareHint = 'large' | 'small';
 
 /** A game a table runs (shared/games): poker (hold'em, five-card draw and stud) against other
  *  players, or a house game against the bank. */
@@ -716,6 +779,14 @@ export interface ServiceSpec {
   /** As near as it can be to this zone (a zone id: a glue works by the industrial district), or to
    *  the places of a verb placed before it ('verb:ranch': a feed store out by the ranches). */
   near?: string;
+  /** Kept at least `gap` meters from the places of a verb placed before it (a glue works well away
+   *  from the zoo, so the two never read as one). Where nothing that far fits, as near as it must. */
+  apart?: { verb: string; gap: number };
+  /** One of them faces a town square where a lot's free (SquareHint), nearest a square if none is. */
+  onSquare?: SquareHint;
+  /** Its street front: `portico`, stone steps up to a row of columns under a pediment, the building
+   *  set back to make room (world/portico.ts). */
+  front?: 'portico';
   /** It buys animals for what's in them (verb `knacker`): ride one up to its gate and sell it for
    *  `value` of its price (by its condition), `stolen` times that for one that isn't yours, with one
    *  of its `lines` said as you're paid. */
@@ -744,7 +815,7 @@ export interface ServiceSpec {
    *  ('service:<id>', 'verb:<verb>', 'property:<id>', 'firm:<firm id>'), and what it's then
    *  carrying (an item id); the first is what it's loaded with off the van when none is near. It
    *  takes each order on to a door with no trade of its own. */
-  rovers?: { ped: string; near: number; dwell: number; from: { at: string; cargo: string }[] };
+  rovers?: { ped: string; near: number; dwell: number; from: { at: string; cargo: string }[]; shop?: RoverShop };
   /** Grounds laid out in the open (a zoo; world/grounds.ts): one fenced pen an exhibit, in order
    *  round the promenade, kept stocked with `count` of its `animal` (a vehicle id that `grazes`).
    *  A ranch's are its paddocks (world/ranch.ts), in order from the yard out.
@@ -780,7 +851,10 @@ export type InteriorLayout = 'shop' | 'diner' | 'club' | 'saloon' | 'barroom' | 
 
 /** Furniture a hand-made plan can place. `stage` and `seat` are walked over (drawn, not solid). */
 export type PlanPropKind = 'counter' | 'shelf' | 'table' | 'booth' | 'bar' | 'rack' | 'desk' | 'stool' | 'dance' | 'bench' | 'bars' | 'slots'
-  | 'stage' | 'pole' | 'seat' | 'couch' | 'bed';
+  | 'stage' | 'pole' | 'seat' | 'couch' | 'bed'
+  /** Security screening (a courthouse's lobby): a walk-through arch (walked through), the X-ray belt,
+   *  a line of belt barrier. */
+  | 'arch' | 'belt' | 'barrier';
 /** How someone placed at a spot passes the time there: dancing on the spot, dancing on a pole half
  *  a meter behind the spot (placed facing away from it), or sitting. */
 export type PostPose = 'dance' | 'pole' | 'sit' | 'lap';
@@ -838,6 +912,8 @@ export interface PropertySpec {
   /** It only takes an airport's building laid out as this (world/airportLots.ts), keeping the
    *  building's own name (the airport's bar takes its terminal). */
   airport?: 'terminal';
+  /** One of them faces a town square where a lot's free (ServiceSpec.onSquare). */
+  onSquare?: SquareHint;
   count: number;
   price: number;
   income: number;               // dollars per game hour (businesses)
@@ -1028,8 +1104,13 @@ export interface StudioSpec { name: string; sign: string; stations: string[]; zo
 
 /** A town square (world/squares.ts): a whole block of green in `district` (a DistrictSpec name),
  *  nearest its middle; `monument` at its heart (a war memorial or a statue on a plinth), `features`
- *  out on its diagonal walks (NE, SW, NW, SE in turn), a clock at a corner if `clock`. */
-export interface SquareSpec { name: string; district: string; monument: 'memorial' | 'statue'; features: ('fountain' | 'bandstand')[]; clock?: boolean }
+ *  out on its diagonal walks (NE, SW, NW, SE in turn), a clock at a corner if `clock`. `market`:
+ *  stalls along its walks across on these days of the game's week (0-6: the game day mod 7),
+ *  from `open` to `close` (hours), each kept by a resident from the census (world/market.ts). */
+export interface SquareSpec {
+  name: string; district: string; monument: 'memorial' | 'statue'; features: ('fountain' | 'bandstand')[]; clock?: boolean;
+  market?: { name: string; days: number[]; open: number; close: number };
+}
 
 /** Parts of a player character's look (the renderer draws each); a universe lists the choices. */
 export type LookPart = 'skin' | 'hair' | 'hairStyle' | 'top' | 'bottom' | 'hat';

@@ -15,7 +15,7 @@ export const PROFESSIONS: ProfessionSpec[] = [
   { id: 'accountant', title: 'Accountant', arch: 'business', means: 2, at: OFFICES, weight: 1.5, shifts: DAY },
   { id: 'receptionist', title: 'Receptionist', arch: 'business', means: 1, at: OFFICES, weight: 1.2, shifts: DAY },
   { id: 'executive', title: 'Executive', arch: 'executive', means: 3, at: OFFICES, weight: 0.8, shifts: DAY, hours: 10 },
-  { id: 'lawyer', title: 'Lawyer', arch: 'executive', means: 3, at: ['zone:downtown', 'building:tower'], weight: 0.6, shifts: DAY, hours: 10 },
+  { id: 'lawyer', title: 'Lawyer', arch: 'executive', means: 3, at: ['zone:downtown', 'building:tower', 'verb:lawyer'], weight: 0.6, shifts: DAY, hours: 10 },
   { id: 'office_security', title: 'Security guard', arch: 'security', means: 1, at: [...OFFICES, ...YARDS], weight: 0.6, shifts: CLOCK },
   { id: 'cleaner', title: 'Cleaner', arch: 'civilian', means: 0, at: ['any'], weight: 0.5, shifts: [5, 18] },
   // Shops and streets.
@@ -63,6 +63,30 @@ export const PROFESSIONS: ProfessionSpec[] = [
   { id: 'corrections_officer', title: 'Corrections officer', arch: 'security', means: 1, at: ['verb:jail'], weight: 5, shifts: [6, 6, 14, 14, 22] },
   { id: 'desk_sergeant', title: 'Desk sergeant', arch: 'security', means: 1, at: ['verb:jail'], weight: 1, shifts: CLOCK },
   { id: 'warden', title: 'Warden', arch: 'executive', means: 3, at: ['verb:jail'], weight: 0.3, shifts: [8], hours: 10 },
+  // The courthouse (civicPlans.ts): court security at the arch round the clock, the judge on the
+  // bench and the bailiff by day, the clerk of court at the window (counter), parole officers and
+  // court reporters at their desks.
+  // (The posts are hired whatever the weights: these share out the rest of its jobs, mostly desks.)
+  { id: 'court_officer', title: 'Court security officer', arch: 'court_officer', means: 1, at: ['verb:court'], weight: 0.8, shifts: CLOCK },
+  { id: 'judge', title: 'Judge', arch: 'judge', means: 3, at: ['verb:court'], weight: 0.15, shifts: [9] },
+  { id: 'bailiff', title: 'Bailiff', arch: 'bailiff', means: 1, at: ['verb:court'], weight: 0.4, shifts: [8] },
+  { id: 'court_clerk', title: 'Clerk of court', arch: 'court_clerk', means: 1, at: ['verb:court'], weight: 0.6, shifts: DAY, counter: true },
+  { id: 'parole_officer', title: 'Parole officer', arch: 'business', means: 2, at: ['verb:court'], weight: 3, shifts: DAY },
+  { id: 'court_reporter', title: 'Court reporter', arch: 'business', means: 2, at: ['verb:court'], weight: 1, shifts: [9] },
+  // City hall: the clerks at the counter, the mayor in the back office, a guard on the door.
+  { id: 'city_clerk', title: 'City hall clerk', arch: 'business', means: 1, at: ['verb:city_hall'], weight: 3, shifts: DAY, counter: true },
+  { id: 'mayor', title: 'Mayor', arch: 'executive', means: 3, at: ['verb:city_hall'], weight: 0.2, shifts: [9], hours: 10 },
+  { id: 'city_guard', title: 'Security guard', arch: 'security', means: 1, at: ['verb:city_hall'], weight: 0.6, shifts: [7, 15] },
+  // The post office: the counter's clerks, the sorters and carriers out back.
+  { id: 'postal_clerk', title: 'Postal clerk', arch: 'postal', means: 1, at: ['verb:post_office'], weight: 1, shifts: SHOP, counter: true },
+  { id: 'postal_worker', title: 'Postal worker', arch: 'postal', means: 1, at: ['verb:post_office'], weight: 3, shifts: [5, 13] },
+  // The Bayhaven Courier: reporters, the editor, the front desk.
+  { id: 'reporter', title: 'Reporter', arch: 'business', means: 2, at: ['verb:newspaper'], weight: 3, shifts: [9, 14] },
+  { id: 'editor', title: 'Editor', arch: 'executive', means: 3, at: ['verb:newspaper'], weight: 0.5, shifts: [9], hours: 10 },
+  { id: 'news_desk', title: 'Receptionist', arch: 'business', means: 1, at: ['verb:newspaper'], weight: 0.5, shifts: DAY, counter: true },
+  // Bail bonds, open all hours; a lawyer's secretary at reception.
+  { id: 'bail_bondsman', title: 'Bail bondsman', arch: 'bondsman', means: 2, at: ['verb:bail_bonds'], weight: 1, shifts: CLOCK, counter: true },
+  { id: 'legal_secretary', title: 'Legal secretary', arch: 'business', means: 1, at: ['verb:lawyer'], weight: 1, shifts: DAY, counter: true },
   { id: 'bank_manager', title: 'Branch manager', arch: 'executive', means: 3, at: ['verb:bank'], weight: 0.5, shifts: DAY, hours: 10 },
   { id: 'croupier', title: 'Croupier', arch: 'croupier', means: 1, at: ['verb:casino'], weight: 4, shifts: [12, 20, 4] },
   { id: 'pit_boss', title: 'Pit boss', arch: 'executive', means: 2, at: ['verb:casino'], weight: 0.6, shifts: [12, 20, 4] },
@@ -95,6 +119,8 @@ export const PROFESSIONS: ProfessionSpec[] = [
   { id: 'zoo_guard', title: 'Zoo security', arch: 'guard', means: 1, shifts: CLOCK },
   { id: 'ticket_seller', title: 'Ticket seller', arch: 'ticket_seller', means: 1, shifts: [9] },
   { id: 'stand_vendor', title: 'Stand vendor', arch: 'zoo_vendor', means: 0, shifts: [9] },
+  // The town squares' market days (server game/systems/market.ts): a stall for the morning.
+  { id: 'market_trader', title: 'Market trader', arch: 'market_trader', means: 1, shifts: [7] },
   // The ranches (ranches.ts `staff`, and a vet): hands work the horses dawn to late afternoon;
   // stable hands muck out and feed, an early and a late shift. Nobody's about at night.
   { id: 'ranch_hand', title: 'Ranch hand', arch: 'ranch_hand', means: 1, shifts: [6], hours: 10, cars: [{ id: 'dually', weight: 3 }, { id: 'pickup', weight: 1 }] },

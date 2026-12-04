@@ -83,7 +83,8 @@ export const isDancerContact = (id: string): boolean => /^dancer:\d+:[^:]{1,40}$
 
 /** A saved robot record (systems/roverTrouble.ts): counts, no more. */
 const cleanRobots = (r: Record<string, unknown>): RobotRecord =>
-  ({ wrecked: int(r.wrecked, 0, 1_000_000), robbed: int(r.robbed, 0, 1_000_000), tipped: int(r.tipped, 0, 1_000_000) });
+  ({ wrecked: int(r.wrecked, 0, 1_000_000), robbed: int(r.robbed, 0, 1_000_000), tipped: int(r.tipped, 0, 1_000_000),
+    ...(r.unit === 'helped' || r.unit === 'hurt' ? { unit: r.unit } : {}) });
 
 /** A saved last spot: a real room code, a point in the city, a real vehicle type and paint. */
 function cleanLast(raw: unknown): CharacterLast | null {

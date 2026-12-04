@@ -23,6 +23,8 @@ export interface Airport {
   taxiways: Rect[];
   apron: Rect;
   stands: Stand[];
+  /** The fuel farm's bowser bays, facing out to the apron (none without AirportSpec.fuel). */
+  fuel: Stand[];
   /** Lot ids: the terminal and the tower. */
   terminal: number; tower: number;
 }
@@ -100,6 +102,7 @@ export function airportBlock(host: LotHost, block: Block, area: Rect, z: ZoneSpe
   // The stands along the terminal's apron face: an airliner's nose 8 m off the glass, facing it.
   const n = a.apron.stands, w = (term[1] - term[0]) / n, angle = Math.atan2(f.across.y, f.across.x);
   const stands: Stand[] = Array.from({ length: n }, (_, k) => ({ n: k + 1, ...f.pt(ub0 - 6, term[0] + (k + 0.5) * w), angle }));
+  const fuel = a.fuel ? fuelFarm(a.fuel, f, ub0, ub1, row[row.length - 1].t1, obstacles) : [];
   const inward = f.along, out = { x: -inward.x, y: -inward.y };
   const exits = [0.35, 0.65].map((p) => tR0 + (tR1 - tR0) * p);
   return {
@@ -114,8 +117,26 @@ export function airportBlock(host: LotHost, block: Block, area: Rect, z: ZoneSpe
       ...[tR0 + 10, ...exits, tR1 - 10 - a.taxiway.width].map((s) => f.box(uR1, ut0, s, s + a.taxiway.width)),
     ],
     apron: f.box(ut1, ub0, row[0].t0 - 10, row[row.length - 1].t1 + 10),
-    stands, terminal: terminal.id, tower: tower.id,
+    stands, fuel, terminal: terminal.id, tower: tower.id,
   };
+}
+
+/** The fuel farm on the grass past the hangars, inside the fence: its tanks in a row toward the
+ *  back, a low bund wall round them, and a bowser bay in front of each facing the apron. */
+function fuelFarm(s: NonNullable<AirportSpec['fuel']>, f: ReturnType<typeof frame>, ub0: number, ub1: number, after: number, obstacles: Obstacle[]): Stand[] {
+  const t0 = after + 8, t1 = f.length - 6, pitch = s.d + 4;
+  const n = Math.min(s.tanks, Math.floor((t1 - t0 + 4) / pitch));
+  if (n < 1) return [];
+  const mid = (t0 + t1) / 2, um = ub1 - 5 - s.d / 2;
+  const bund = (ua: number, ub: number, ta: number, tb: number) => obstacles.push({ rect: f.box(ua, ub, ta, tb), h: 1, color: '#9c9a92', kind: 'wall' });
+  const b0 = mid - (n * pitch) / 2, b1 = mid + (n * pitch) / 2, u0 = um - s.d / 2 - 2, u1 = um + s.d / 2 + 2;
+  bund(u0, u0 + 0.4, b0, b1); bund(u1 - 0.4, u1, b0, b1); bund(u0, u1, b0, b0 + 0.4); bund(u0, u1, b1 - 0.4, b1);
+  const face = Math.atan2(-f.across.y, -f.across.x);
+  return Array.from({ length: n }, (_, k) => {
+    const tc = b0 + (k + 0.5) * pitch;
+    obstacles.push({ rect: f.box(um - s.d / 2, um + s.d / 2, tc - s.d / 2, tc + s.d / 2), h: s.h, color: s.color, kind: 'tank' });
+    return { n: k + 1, ...f.pt(Math.max(ub0 + 6, u0 - 6), tc), angle: face };
+  });
 }
 
 /** The row of buildings along the apron, from the sea end: cargo sheds, the terminal (a stand's

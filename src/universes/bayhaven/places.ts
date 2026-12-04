@@ -2,6 +2,8 @@ import type { PropertySpec, ServiceSpec } from '../../shared/packs/types';
 
 const ALL_GUNS = ['knife', 'bat', 'machete', 'pistol', 'revolver', 'smg', 'tac_smg', 'shotgun', 'sawnoff', 'auto_shotgun',
   'carbine', 'rifle', 'sniper', 'lmg', 'flamethrower', 'grenade', 'molotov', 'grenade_launcher', 'rpg', 'minigun'];
+/** Where the civic offices may go: the middle of town, where the squares are. */
+const CIVIC = ['commercial', 'midtown', 'downtown'];
 
 export const SERVICES: ServiceSpec[] = [
   { id: 'ammu', counterHours: 'extended', name: 'Lock & Load Guns', verb: 'gunshop', zones: ['commercial', 'midtown', 'barrio', 'projects'], count: 4, sign: '#c62a22', signText: 'GUNS',
@@ -9,7 +11,7 @@ export const SERVICES: ServiceSpec[] = [
   { id: 'surplus', counterHours: 'day', name: 'Army Surplus', verb: 'gunshop', zones: ['industrial'], count: 1, sign: '#5d7a3a', signText: 'SURPLUS', stock: ALL_GUNS, interior: 'shop', shelves: 'guns',
     robbery: { till: 1400, fightBack: 0.6 } },
   { id: 'dealer', name: 'Prestige Motors', verb: 'dealer', zones: ['commercial', 'midtown', 'downtown'], count: 2, sign: '#2f6fb3', signText: 'MOTORS', interior: 'showroom', clerk: 'salesman',
-    stock: ['compact', 'hatchback', 'sedan', 'wagon', 'coupe', 'muscle', 'lowrider', 'pickup', 'dually', 'suv', 'van', 'minivan', 'sports', 'supercar', 'limo', 'streetbike', 'dirtbike', 'boxtruck', 'semi', 'bus', 'heli_civil'] },
+    stock: ['compact', 'hatchback', 'sedan', 'wagon', 'coupe', 'muscle', 'lowrider', 'pickup', 'dually', 'horse_rig', 'goose_rig', 'suv', 'van', 'minivan', 'sports', 'supercar', 'limo', 'streetbike', 'dirtbike', 'boxtruck', 'semi', 'bus', 'heli_civil'] },
   { id: 'respray', name: 'Quick Coat Paint & Body', verb: 'respray', zones: ['industrial', 'commercial', 'barrio', 'projects'], count: 4, sign: '#e3b30c', signText: 'PAINT & BODY', price: 500 },
   { id: 'chop', name: 'Salvage & Export', verb: 'chopshop', zones: ['docks', 'industrial'], count: 2, sign: '#d9661b', signText: 'SALVAGE' },
   { id: 'hospital', name: 'General Hospital', verb: 'hospital', zones: ['residential', 'midtown', 'downtown', 'suburbs'], count: 3, sign: '#f2f2ee', signText: 'HOSPITAL',
@@ -24,7 +26,8 @@ export const SERVICES: ServiceSpec[] = [
     spawns: [{ vehicle: 'tank', count: 2 }, { vehicle: 'gunship', count: 1 }, { vehicle: 'army_truck', count: 1 }, { vehicle: 'jeep', count: 1 },
       { vehicle: 'humvee', count: 1 }, { vehicle: 'humvee_gun', count: 1 }, { vehicle: 'mrap', count: 1 }, { vehicle: 'mrap_gun', count: 1 }],
     guards: [{ archetype: 'soldier', count: 6 }] },
-  { id: 'bank', outing: 'errand', counterHours: 'day', name: 'Harbor Trust Bank', verb: 'bank', zones: ['downtown', 'midtown', 'commercial'], count: 3, sign: '#1e5a46', signText: 'BANK', atm: true, interior: 'bank' },
+  { id: 'bank', outing: 'errand', counterHours: 'day', name: 'Harbor Trust Bank', verb: 'bank', zones: ['downtown', 'midtown', 'commercial'], count: 3, sign: '#1e5a46', signText: 'BANK', atm: true, interior: 'bank',
+    onSquare: 'small' },
   { id: 'casino', outing: 'leisure', counterHours: 'continuous', name: 'Golden Anchor Casino', verb: 'casino', zones: ['downtown', 'midtown', 'commercial'], count: 1, sign: '#c9a227', signText: 'CASINO', atm: true, interior: 'casino' },
   // Swiftbox: the city's everything-store. One fulfillment center out by an arterial in the
   // industrial district, two or three blocks long; its vans go round the houses delivering.
@@ -34,7 +37,11 @@ export const SERVICES: ServiceSpec[] = [
     // Swifties: the little robots rolling the sidewalks with everything else (peds.ts `swifty`).
     // Orders off the van are parcels; from the diners, restaurants, corner shops and gas stations, food.
     rovers: { ped: 'swifty', near: 5, dwell: 8, from: [{ at: 'service:swiftbox', cargo: 'parcel' }, { at: 'property:diner', cargo: 'burger' },
-      { at: 'firm:restaurant', cargo: 'burger' }, { at: 'property:corner_store', cargo: 'sandwich' }, { at: 'verb:gas', cargo: 'soda' }] } },
+      { at: 'firm:restaurant', cargo: 'burger' }, { at: 'property:corner_store', cargo: 'sandwich' }, { at: 'verb:gas', cargo: 'soda' }],
+      // The Swiftbox app on your phone: order and a Swifty brings it to you.
+      shop: { app: 'Swiftbox', items: ['burger', 'sandwich', 'coffee', 'soda', 'candy', 'bandages'], fee: 5,
+        placed: 'Swiftbox: your {item} is on its way with {robot}. Stay where you are, on foot, and it\'ll find you.',
+        lost: 'Swiftbox: we\'re sorry, your {item} couldn\'t be delivered. You\'ve been refunded in full.' } } },
   { id: 'gas', outing: 'errand', counterHours: 'continuous', name: 'Gas & Go', verb: 'gas', zones: ['commercial', 'residential', 'suburbs', 'industrial', 'midtown', 'barrio'], count: 6, sign: '#d8402f', signText: 'GAS & GO', atm: true, interior: 'kiosk',
     robbery: { till: 500, fightBack: 0.1 } },
   // Pawn shops: they'll buy what you find on the street (or take off people) over the counter.
@@ -99,6 +106,22 @@ export const SERVICES: ServiceSpec[] = [
   { id: 'jail', name: 'Bayhaven County Jail', verb: 'jail', zones: ['industrial', 'midtown', 'commercial', 'barrio', 'projects'], count: 1, sign: '#5a6170', signText: 'COUNTY JAIL',
     late: true, interior: 'jail', jobs: 8,
     jail: { uniform: { top: 'Long sleeve', topColor: '#d9661b', bottom: 'Track pants', bottomColor: '#d9661b', shoes: 'Sneakers', shoesColor: '#f2f2ee', hat: 'No hat', eyewear: 'None', chain: 'None', watch: 'None' } } },
+  // The civic offices (civicPlans.ts), facing a town square (squares.ts) where there's room: the
+  // courthouse and city hall behind their porticos on the biggest lots, the post office and the paper
+  // beside them, the bail bondsmen and the lawyers across the street from the court. Placed last, so
+  // nothing else in town moves.
+  { id: 'courthouse', counterHours: 'day', name: 'County Courthouse', verb: 'court', zones: CIVIC, count: 1, sign: '#c8b88a', signText: 'COURTHOUSE',
+    late: true, onSquare: 'large', front: 'portico', interior: 'courthouse', jobs: 12 },
+  { id: 'city_hall', outing: 'errand', counterHours: 'day', name: 'City Hall', verb: 'city_hall', zones: CIVIC, count: 1, sign: '#b8c4d8', signText: 'CITY HALL',
+    late: true, onSquare: 'large', front: 'portico', interior: 'city_hall', jobs: 10 },
+  { id: 'post_office', outing: 'errand', counterHours: 'day', name: 'Post Office', verb: 'post_office', zones: [...CIVIC, 'residential', 'suburbs'], count: 2, sign: '#d8453a', signText: 'POST OFFICE',
+    late: true, onSquare: 'small', interior: 'post_office', jobs: 6 },
+  { id: 'paper', counterHours: 'day', name: 'The Bayhaven Courier', verb: 'newspaper', zones: CIVIC, count: 1, sign: '#2a2a2a', signText: 'THE COURIER',
+    late: true, onSquare: 'small', interior: 'newsroom', jobs: 8 },
+  { id: 'bail_bonds', counterHours: 'continuous', name: 'Liberty Bail Bonds', verb: 'bail_bonds', zones: [...CIVIC, 'residential', 'barrio'], count: 2, sign: '#e0c050', signText: 'BAIL BONDS 24HR',
+    late: true, near: 'verb:court', interior: 'bail_bonds', jobs: 2 },
+  { id: 'lawyer', counterHours: 'day', name: 'Attorney at Law', names: ['Hale & Moreno, Attorneys', 'Kessler Law'], verb: 'lawyer', zones: [...CIVIC, 'residential'], count: 2, sign: '#3a2a4a', signText: 'ATTORNEYS',
+    late: true, near: 'verb:court', interior: 'law_office', jobs: 3 },
 ];
 
 /** Every strip club, whatever its tier, has the same pin on the map (one legend row). */
@@ -119,7 +142,7 @@ export const PROPERTIES: PropertySpec[] = [
   { id: 'penthouse', name: 'Penthouse', kind: 'home', zones: ['downtown'], count: 4, price: 350000, income: 0, garage: 8, interior: 'apartments' },
   { id: 'corner_store', outing: 'errand', counterHours: 'continuous', name: 'Corner Store', kind: 'business', zones: ['commercial', 'residential', 'barrio', 'projects'], count: 8, price: 25000, income: 450, garage: 0, signText: '24/7', signColor: '#2bb34a', atm: true, interior: 'shop',
     robbery: { till: 700, fightBack: 0.15 }, icon: { color: '#6fd37f', glyph: '24', label: 'Corner store', group: 'shops' } },
-  { id: 'diner', outing: 'leisure', counterHours: 'extended', name: 'Diner', kind: 'business', zones: ['commercial', 'midtown'], count: 4, price: 50000, income: 900, garage: 0, signText: 'DINER', signColor: '#e04e8c', atm: true, interior: 'diner',
+  { id: 'diner', outing: 'leisure', counterHours: 'extended', name: 'Diner', kind: 'business', zones: ['commercial', 'midtown'], count: 4, price: 50000, income: 900, garage: 0, signText: 'DINER', signColor: '#e04e8c', atm: true, interior: 'diner', onSquare: 'small',
     robbery: { till: 900, fightBack: 0.1 }, icon: { color: '#f07aa8', glyph: 'cup', label: 'Diner', group: 'shops' } },
   // Neighborhood bars: pool tables and a dartboard (tables.ts), the regulars to play for money.
   { id: 'dive_bar', outing: 'leisure', counterHours: 'extended', name: 'Bar', kind: 'business', zones: ['barrio', 'commercial', 'industrial', 'docks', 'midtown', 'projects'], count: 6, price: 60000, income: 1100, garage: 0,

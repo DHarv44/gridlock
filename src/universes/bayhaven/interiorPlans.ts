@@ -1,4 +1,5 @@
 import type { InteriorLayout, InteriorPlan } from '../../shared/packs/types';
+import { CIVIC_PLANS } from './civicPlans';
 import { JAIL_PLAN } from './jailPlan';
 import { STRIP_CLUBS } from './stripClubs';
 
@@ -101,4 +102,5 @@ export const INTERIOR_PLANS: Partial<Record<InteriorLayout, InteriorPlan>> = {
     ],
   },
   ...STRIP_CLUBS,
+  ...CIVIC_PLANS,
 };

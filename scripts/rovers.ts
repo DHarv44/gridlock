@@ -83,7 +83,8 @@ if (process.argv.includes('--why')) for (const r of out) {
 }
 check(out.length > 0 && out.length <= fleet.near + 2, `robots out around the player (${out.length}, the fleet keeps ${fleet.near})`);
 const persona = PEDS[SWIFTY].rover!.persona;
-check(out.every((r) => !r.resident && (/^Swifty \d{4}$/.test(r.npcName ?? '') || persona.names.includes(r.npcName ?? ''))),
+const unitName = PEDS[SWIFTY].rover!.awake?.unit.name;
+check(out.every((r) => !r.resident && (/^Swifty \d{4}$/.test(r.npcName ?? '') || persona.names.includes(r.npcName ?? '') || r.npcName === unitName)),
   `nobody's resident, each a name or unit number (${out.map((r) => r.npcName).join(', ')})`);
 const doors = [...seen.values()].reduce((n, s) => n + s.doors, 0);
 check(doors > 0, `they wait at doors (${doors} deliveries by ${seen.size} robots)`);

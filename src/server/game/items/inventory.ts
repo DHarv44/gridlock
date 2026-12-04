@@ -104,6 +104,9 @@ export class Inventory {
     return atShopBench(this.w, p) || !!this.stashes.at(pl, p);
   }
 
+  /** Something was put in `pl`'s pockets from outside (World.onGear): rearm, save, resend. */
+  gave(pl: Player): void { this.changed(pl); this.send(pl); }
+
   /** `item` / `goods` / `fence` over a counter (the 'buy' message). Error or null. */
   buy(pl: Player, kind: BuyKind, id: string, place: number): string | null {
     const err = kind === 'fence' ? fenceItem(this.w, pl, Math.floor(Number(id)), place) : buyItem(this.w, pl, id, kind === 'goods', place);

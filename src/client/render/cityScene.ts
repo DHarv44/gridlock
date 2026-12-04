@@ -11,6 +11,7 @@ import { installGroundLift, installTerrain } from '../../shared/world/terrain';
 import { installWays } from '../../shared/world/ways';
 import { RULES } from '../../shared/packs';
 import { addAtms } from './atms';
+import { buildFuelTanks, JetBridges } from './airportView';
 import { CityMeshes } from './cityMeshes';
 import { frozen } from './freeze';
 import { GameTables } from './gameTables';
@@ -40,6 +41,7 @@ export interface CityScene {
   storefronts: Storefronts;
   gas: GasStations;
   interiors: Interiors;
+  jetBridges: JetBridges;
 }
 
 export function buildCityScene(seed: number, canvas: HTMLCanvasElement): CityScene {
@@ -65,9 +67,11 @@ export function buildCityScene(seed: number, canvas: HTMLCanvasElement): CitySce
     storefronts: frozen(scene, () => new Storefronts(scene, city)),
     gas: frozen(scene, () => new GasStations(scene, city)),
     interiors: new Interiors(scene, city, new GameTables(scene, city)),
+    jetBridges: new JetBridges(scene, city),
   };
   frozen(scene, () => {
     addAtms(scene, atmsOf(city));
+    buildFuelTanks(scene, city);
     if (RULES.graffiti) new Graffiti(scene, city, meshes.graffitiSpots);
   });
   return built;

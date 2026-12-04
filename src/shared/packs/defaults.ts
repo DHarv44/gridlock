@@ -89,6 +89,12 @@ export const DEFAULT_RULES = {
     name: 'Listings', estimateName: 'Estimate',
     kinds: { house: 'Houses', flat: 'Apartments', business: 'Businesses', grounds: 'Ranches & zoos' } as Record<'house' | 'flat' | 'business' | 'grounds', string>,
     roomArea: 22, nearby: 40, bands: [50000, 150000, 500000] as number[],
+    /** Game hours a player's offer on another player's listing stands (server game/sellowDeals.ts). */
+    offerHours: 24,
+    /** Renting homes (server game/rentals.ts): a day's rent on the market, as a share of the home's
+     *  Sellestimate; the share of the market's empty homes put up for rent, not sale; a tenant this
+     *  many days behind with the rent is evicted. */
+    rent: { rate: 0.004, share: 0.35, evictDays: 3 },
     /** Sellestimate (server game/sellestimate.ts): what a place is worth, listed or not. Its
      *  price × its district's market (a daily drift, pulled back toward 1) × a crime discount
      *  (each district's crime heat a day, kept this share overnight, this much off a heat point, no

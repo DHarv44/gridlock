@@ -1,7 +1,7 @@
 // Client game: owns rendering, input, prediction and HUD for one connected session.
 import { type BuyKind, EK, type GearView, type InputMsg, Mode, type PlayerInfo, type Profile, type S2C, type TableView, TICK_HZ, type YouState } from '../../shared/protocol';
 import type { CityMap } from '../../shared/world/city';
-import { formatGameTime } from '../../shared/gameTime';
+import { formatGameDayTime } from '../../shared/gameTime';
 import type { StaticWorld } from '../../shared/world/collision';
 import { groundOf, isWayStrip } from '../../shared/world/levels';
 import { heightAt } from '../../shared/world/ways';
@@ -62,6 +62,7 @@ import { EntityStore } from '../net/entities';
 import { ChaseCamera } from '../render/camera';
 import { Effects } from '../render/effects';
 import type { Ground } from '../render/ground';
+import { ListingPhotos } from '../render/listingPhotos';
 import type { Tumbleweeds } from '../render/tumbleweeds';
 import type { Gulls } from '../render/gulls';
 import type { Stage } from '../render/scene';
@@ -72,6 +73,7 @@ import type { Storefronts } from '../render/storefronts';
 import type { GasStations } from '../render/gasStations';
 import type { Interiors } from '../render/interiors';
 import type { Water } from '../render/water';
+import type { JetBridges } from '../render/airportView';
 import { type OwnState, type PlayerTag, WorldView } from '../render/worldView';
 import { routeFx } from './fxRouter';
 import type { InspectionTarget } from '../../shared/protocol';
@@ -95,6 +97,7 @@ import { stopCabinet } from '../arcade/screen';
 import { arcadeInput, setArcadeBoard, setArcadeOpen, setArcadePlay } from './arcadeState';
 import { zooOffice } from '../hud/zooOffice';
 import { setZoo, standBoxes } from './zooState';
+import { syncMarket } from './marketState';
 import { setOwned } from './ownedState';
 import { setTackRoom } from './tackState';
 import { worksSteam } from '../render/worksSteam';
@@ -215,6 +218,7 @@ export class Game {
   private builder!: Builder;
   private inventory!: InventoryScreen;
   private gameMinutes = 720;
+  private gameDay = 0;
   private seq = 0;
   private acc = 0;
   private last = performance.now();
@@ -249,6 +253,7 @@ export class Game {
     this.fx = new Effects(this.stage.scene, this.stage.flash);
     this.railway = cs.railway;
     this.water = cs.water;
+    this.jetBridges = cs.jetBridges;
     this.view = new WorldView(this.stage.scene, this.fx, meshes.lamps, meshes.shells, this.railway.fade, this.water.fade);
     this.view.roofUnder = (x, y) => statics.floorAt(x, y);
     this.view.onAir = () => { const id = this.radio.onAirStation; return id ? RADIO.find((r) => r.id === id)?.name ?? null : null; };
@@ -372,6 +377,10 @@ export class Game {
     // Ctrl is the default fire key: guard against Ctrl+W / Ctrl+R closing the game by accident.
     if (import.meta.env.PROD) window.onbeforeunload = (e) => { if (this.running) e.preventDefault(); };
     this.buildingUniforms = meshes.uniforms;
+    // Sellow's listing photos, taken between frames (render/listingPhotos.ts).
+    this.photos = new ListingPhotos(this.stage, this.ground, city, meshes.uniforms.uNight, () => this.view.crowd());
+    this.photos.onReady = () => this.phone.refresh();
+    this.phone.sellow.photo = (l) => this.photos.photo({ key: l.key, x: l.x, y: l.y, price: l.price });
     this.props = meshes.props;
     this.storefronts = cs.storefronts;
     this.gas = cs.gas;
@@ -390,6 +399,7 @@ export class Game {
   }
 
   private railway: RailwayView;
+  private photos: ListingPhotos;
   private buildingUniforms: { uNight: { value: number } };
   /** The table you're sat at, as the server shows it; friends whose number you have. */
   private tableView: TableView | null = null;
@@ -470,6 +480,7 @@ export class Game {
   private furniture: StreetPropsView;
   private fixtures: FixturesView;
   private water: Water;
+  private jetBridges: JetBridges;
   private storefronts: Storefronts;
   private quality: QualityGovernor;
 
@@ -591,6 +602,8 @@ export class Game {
         this.store.ingest(m.st, m.e, m.k, m.names);
         this.refreshInspection();
         this.gameMinutes = m.gt;
+        this.gameDay = m.gd ?? this.gameDay;
+        syncMarket(this.map.city, this.statics, m.gd, m.gt);
         this.weather.set(m.wx);
         // In the game, or back from the hospital: the camera comes down onto you.
         if (this.you?.pid !== m.you.pid) this.cam.arrive();
@@ -744,7 +757,7 @@ export class Game {
     // The soundtrack: each new song from the region you're in (audio/soundtrack.ts).
     const at = this.ownState(1);
     this.soundtrack.update(this.venueStation ? 0 : this.sound.musicLevel,at ? ZONES[this.map.zoneAt(at.x, at.y)]?.id ?? '' : '');
-    const clock = formatGameTime(this.gameMinutes);
+    const clock = formatGameDayTime(this.gameDay, this.gameMinutes);
     this.phone.update(dt, this.you, clock);
     const aboard = this.you?.mode === Mode.Driver || this.you?.mode === Mode.Passenger;
     // In a vehicle with a dash mount (VehicleSpec.dash) the phone sits on it, turned on its side.
@@ -802,6 +815,8 @@ export class Game {
     this.seatView.apply(dt, sat ? { ...sat, floor: heightAt(sat.x, sat.y) } : eyes, sat ? this.input.look() : { x: 0, y: 0 }, !sat && !own?.vid && this.input.scoped);
     // Your own body's out of the way only looking out of your eyes.
     this.view.firstPerson = this.seatView.inside && (!!sat || this.viewMode === 'first');
+    // A listing photo's taken before the frame's own lighting and render, which put everything back.
+    this.photos.pump();
     const vr = this.cam.viewRect();
     this.ground.update(vr);
     this.tumbleweeds.update(dt, vr);
@@ -850,6 +865,7 @@ export class Game {
     worksSteam(this.map.city, this.fx, disp, dt);
     this.fixtures.update(dt);
     this.water.update(dt);
+    this.jetBridges.update(this.store, dt);
     this.jobs.update(dt, this.you, disp, this.fx.glow, night, this.store.serverNow(), this.players.find((p) => p.id === this.myId), this.sound, up?.f ?? 0, this.snapMark);
     this.story.update(dt, this.fx.glow);
     nearestSiren(this.store, disp, this.sound);

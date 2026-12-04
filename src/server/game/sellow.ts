@@ -1,6 +1,6 @@
 // The phone's property app (RULES.listings: Sellow in Bayhaven; docs/PLAN.md section O, slice 1).
 // One feed of every property in town, whatever owns it underneath:
-// - the housing market's homes (housing.ts), listed or a player's;
+// - the housing market's homes (housing.ts), for sale, for rent (rentals.ts) or a player's;
 // - the workplaces' firms (firmBook.ts): yours, and the nearest for sale;
 // - the properties bought at their doors (systems/economy.ts `owners`): houses and apartments with a
 //   garage, the bars, clubs and shops;
@@ -15,6 +15,7 @@ import type { FirmBook } from './firmBook';
 import type { HousingMarket } from './housing';
 import type { OwnedServices } from './ownedServices';
 import type { Sellestimate } from './sellestimate';
+import type { SellowDeals } from './sellowDeals';
 import type { World } from './world';
 import type { ZooBook } from './zoo/zooBook';
 
@@ -30,6 +31,32 @@ export interface Market {
   /** What places are worth (sellestimate.ts), and how many things are put down on a lot. */
   estimates: Sellestimate;
   items: (lot: number) => number;
+  /** A property bought at its door changes hands (economy `owners`, players' `owned`). */
+  moveProperty: (id: number, to: string) => void;
+  /** Players selling to players (sellowDeals.ts). */
+  deals?: SellowDeals;
+}
+
+/** Which player owns a listing (their profile key), if one does. */
+export function ownerOf(m: Market, key: string): string | undefined {
+  const [from, raw] = key.split(':'), id = Number(raw);
+  if (!Number.isInteger(id)) return undefined;
+  if (from === 'home') return m.housing?.ownerOf(id);
+  if (from === 'firm') return m.firms.playerOf(id);
+  if (from === 'prop') return m.owners.get(id);
+  if (from === 'owned') return m.owned.listings().find((o) => o.place === id)?.owner ?? undefined;
+  if (from === 'zoo') return m.zoos.listings().find((z) => z.k === id)?.owner ?? undefined;
+  return undefined;
+}
+
+/** Hands a player's listing to another player (sellowDeals.ts, once the price is paid). */
+export function transfer(m: Market, key: string, to: string, paid: number): void {
+  const [from, raw] = key.split(':'), id = Number(raw);
+  if (from === 'home') m.housing?.transfer(id, to, paid);
+  else if (from === 'firm') m.firms.transfer(id, to);
+  else if (from === 'prop') m.moveProperty(id, to);
+  else if (from === 'owned') m.owned.transfer(id, to);
+  else if (from === 'zoo') m.zoos.transfer(id, to);
 }
 
 const homeKind = (w: World, lot: number): SellowKind => (w.city.lots[lot].building?.kind === 'house' ? 'house' : 'flat');
@@ -55,15 +82,19 @@ export function sellowList(w: World, m: Market, pl: Player): SellowListing[] {
     const di = est.districtOf(lot), extra = est.extra(m.items(lot), takings);
     return { district: DISTRICTS[di]?.name ?? '', di, estimate: priced ? base + extra : est.value(base, di, extra) };
   };
-  // The housing market: homes for sale, and players' (yours to sell back).
+  // The housing market: homes for sale or rent, players' (yours to sell back or let), and rented.
   for (const h of m.housing?.homes() ?? []) {
-    const kind = homeKind(w, h.lot), mine = h.key === pl.ownerKey;
+    const kind = homeKind(w, h.lot), mine = h.key === pl.ownerKey, t = h.tenant, renting = t?.key === pl.ownerKey;
     out.push({ key: 'home:' + h.id, kind, name: homeName(kind, h.area), what: h.zone, x: h.x, y: h.y, ...worth(h.lot, m.housing!.worth(h.id), 0, true),
-      price: h.price, area: h.area, rooms: roomsIn(h.area), ...owner(h.key), close: h.key ? '' : 'app',
-      ...(mine ? { sell: Math.round(h.price * RULES.homeSellBack) } : {}) });
+      price: h.price, area: h.area, rooms: roomsIn(h.area), ...owner(h.key), close: !h.key && h.forSale ? 'app' : '',
+      ...(mine ? { sell: Math.round(h.price * RULES.homeSellBack) } : {}),
+      ...(h.rent !== undefined ? { rent: h.rent } : {}),
+      ...(t && mine ? { tenant: m.ownerName(t.key), tenantRent: t.rent } : {}),
+      ...(renting ? { renting: true, tenantRent: t.rent, ...(t.owed > 0 ? { owed: t.owed } : {}) } : {}) });
   }
   // Firms: yours (what selling pays), then the nearest for sale. Their price counts their staff and takings.
-  for (const f of m.firms.list(pl, RULES.listings.nearby)) {
+  const listedFirms = m.deals?.listed('firm:') ?? [];
+  for (const f of m.firms.list(pl, RULES.listings.nearby, listedFirms)) {
     const full = f.mine ? Math.round(f.price / RULES.firmSellBack) : f.price;
     out.push({ key: 'firm:' + f.id, kind: 'business', name: f.name, what: f.trade, x: f.x, y: f.y, ...worth(f.lot, full),
       price: f.price, takings: f.net, staff: f.staff, owner: f.mine ? m.ownerName(pl.ownerKey) : f.owner, ...(f.mine ? { mine: true, sell: f.price } : {}),
@@ -91,6 +122,19 @@ export function sellowList(w: World, m: Market, pl: Player): SellowListing[] {
     seen.add(p.id);
     out.push({ key: 'owned:' + o.place, kind: 'grounds', name: p.name, what: SERVICES[p.spec].name, x: p.x, y: p.y, price: o.price,
       ...worth(p.lot, o.price, o.owner ? o.income * 24 : 0), takings: o.income * 24, staff: o.staff, ...owner(o.owner), close: o.owner ? '' : 'visit' });
+  }
+  // Players' own listings: their price, and the offers (the owner's to see, or your own).
+  for (const l of m.deals ? out : []) {
+    const ask = m.deals!.askOf(l.key);
+    if (!ask) continue;
+    l.ask = ask.price;
+    const offers = m.deals!.offersOn(l.key);
+    if (l.mine) l.offers = offers.map((o) => ({ id: o.id, from: m.ownerName(o.from), amount: o.amount }));
+    else {
+      l.close = 'offer';
+      const mineOffer = offers.find((o) => o.from === pl.ownerKey);
+      if (mineOffer) l.myOffer = mineOffer.amount;
+    }
   }
   return out;
 }

@@ -61,7 +61,7 @@ function boxWheels(spec: VehicleSpec, axleOverride?: number[]): THREE.BufferGeom
 }
 
 function wheels(spec: VehicleSpec, axleOverride: number[] | undefined, hubs: number[]): THREE.BufferGeometry[] {
-  if (spec.movement === 'rotor' || spec.movement === 'boat' || onLegs(spec)) return [];
+  if (spec.movement === 'rotor' || spec.movement === 'boat' || spec.movement === 'jet' || onLegs(spec)) return [];
   const out: THREE.BufferGeometry[] = [];
   const r = spec.movement === 'bike' ? 0.32 : spec.movement === 'tracks' ? 0 : Math.min(0.48, spec.height * 0.24);
   if (r === 0) return out;
