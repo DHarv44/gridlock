@@ -4,12 +4,13 @@
 // over a score that makes the table asks for your initials, arcade style, and goes back to the server
 // with them (systems/arcade.ts).
 import { type ArcadeGame, type ArcadeRow, type PadIn, placeOf, STEP } from '../../shared/arcade/types';
-import { takeArcadePlay } from '../game/arcadeState';
+import { type ArcadePlay, takeArcadePlay } from '../game/arcadeState';
 import { Demo, drawAttract } from './attract';
 import { ARCADE_LOOKS } from './index';
+import { Link } from './link';
 import { scoreText, text } from './pixelFont';
 
-export type CabMode = 'attract' | 'coin' | 'play' | 'initials' | 'over';
+export type CabMode = 'attract' | 'coin' | 'wait' | 'play' | 'initials' | 'over';
 
 export interface CabinetCtx {
   table: number;
@@ -19,9 +20,14 @@ export interface CabinetCtx {
   price: string;
   /** The score (and initials, when it makes the table) back to the server. */
   score: (play: number, score: number, initials: string) => void;
+  /** The rest of what goes to the server: a two-player cabinet's start, inputs and leaving. */
+  op: (m: { op: string; n?: number; s?: string }) => void;
   /** The box's side should redraw (the mode changed). */
   changed: () => void;
 }
+
+/** How long a two-player cabinet waits for a second player before starting with one (s). */
+const JOIN_WAIT = 8;
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789. ';
 const MOVE = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'KeyA', 'KeyD', 'KeyW', 'KeyS']);
@@ -46,9 +52,15 @@ class Cabinet {
   private padWas = { up: false, down: false, left: false, right: false, a: false, b: false };
   private raf = 0;
   private seen = false;
+  /** A two-player game: the link to the other machine, steps run, and whether the partner's side has been handed over. */
+  private link: Link | null = null;
+  private k = 0;
+  private partnerLeft = false;
+  private waitT = 0;
+  private goSent = false;
   private down = (e: KeyboardEvent) => {
     this.keys.add(e.code);
-    if (this.mode !== 'play' && this.mode !== 'initials') return;
+    if (this.mode !== 'play' && this.mode !== 'initials' && this.mode !== 'wait') return;
     if (MOVE.has(e.code) || BTN_A.has(e.code) || BTN_B.has(e.code)) e.preventDefault();
     if (!e.repeat) this.presses.push(e.code);
   };
@@ -62,14 +74,44 @@ class Cabinet {
   }
 
   stop(): void {
+    // Walking away from a two-player cabinet: the other player plays on (or it stops waiting).
+    if (this.mode === 'wait' || (this.link && this.mode === 'play')) this.ctx.op({ op: 'arcLeave' });
     cancelAnimationFrame(this.raf);
     window.removeEventListener('keydown', this.down, true);
     window.removeEventListener('keyup', this.up, true);
   }
 
-  /** Coin in: wait for the server's seed. */
+  /** Coin in (or joining someone's game): wait for the server's seed. */
   coin(): void { if (this.mode === 'attract' || this.mode === 'over') { this.coinT = this.t; this.set('coin'); } }
   private coinT = 0;
+
+  /** Don't wait for a second player. */
+  go(): void { if (this.mode === 'wait' && !this.goSent) { this.goSent = true; this.ctx.op({ op: 'arcGo' }); } }
+
+  private begin(p: ArcadePlay): void {
+    const { game, table } = this.ctx;
+    this.play = p.play;
+    this.state = game.start(p.seed, p.pair ? 2 : 1);
+    this.link = p.pair ? new Link(table, p.side ?? 0, (n, s) => this.ctx.op({ op: 'arcIn', n, s })) : null;
+    this.k = 0; this.partnerLeft = false; this.acc = 0; this.presses = [];
+    this.set('play');
+  }
+
+  /** A two-player game's steps: as many as real time's due and both players' inputs are in for. */
+  private stepLinked(dt: number, link: Link): void {
+    const { game } = this.ctx, inp = this.input();
+    let moved = false;
+    while (this.acc >= STEP && !game.over(this.state)) {
+      link.feed(this.k, inp);
+      const io = link.take(this.k);
+      if (!io) break;
+      if (link.partnerGone && !this.partnerLeft) { this.partnerLeft = true; game.leave?.(this.state, 1 - link.side); }
+      game.step(this.state, io.a, io.b);
+      this.k++; this.acc -= STEP; moved = true;
+    }
+    link.waited(dt, moved);
+    link.flush(!moved);
+  }
 
   private set(m: CabMode): void { this.mode = m; this.ctx.changed(); }
 
@@ -113,16 +155,27 @@ class Cabinet {
       this.demo.advance(dt);
       if (this.mode === 'coin') {
         const p = takeArcadePlay(this.ctx.table);
-        if (p) { this.play = p.play; this.state = game.start(p.seed); this.acc = 0; this.presses = []; this.set('play'); }
+        if (p?.wait) { this.play = p.play; this.waitT = this.t; this.goSent = false; this.presses = []; this.set('wait'); }
+        else if (p) this.begin(p);
         // (The machine didn't take it: no money, or too far away. The server's said why.)
         else if (this.t - this.coinT > 4) this.set('attract');
       }
+    } else if (this.mode === 'wait') {
+      // A second player can join; the button (or the time running out) starts it with one.
+      const p = takeArcadePlay(this.ctx.table);
+      if (p && !p.wait) { this.begin(p); return; }
+      if (this.presses.splice(0).some((c) => BTN_A.has(c)) || this.t - this.waitT > JOIN_WAIT) this.go();
+      if (this.t - this.waitT > JOIN_WAIT + 6) { this.t = 0; this.set('attract'); }
     } else if (this.mode === 'play') {
       this.acc = Math.min(this.acc + dt, 0.25);
-      const inp = this.input();
-      while (this.acc >= STEP && !game.over(this.state)) { this.acc -= STEP; game.step(this.state, inp); }
+      if (this.link) this.stepLinked(dt, this.link);
+      else {
+        const inp = this.input();
+        while (this.acc >= STEP && !game.over(this.state)) { this.acc -= STEP; game.step(this.state, inp); }
+      }
       if (game.over(this.state)) {
-        this.final = game.score(this.state);
+        this.final = game.score(this.state, this.link?.side ?? 0);
+        this.link = null;
         this.place = placeOf(this.ctx.rows(), this.final);
         this.presses = [];
         if (this.place >= 0) { this.letters = [0, 0, 0]; this.pos = 0; this.set('initials'); }
@@ -160,6 +213,14 @@ class Cabinet {
       g.fillStyle = '#05060c'; g.fillRect(0, 0, w, h);
       text(g, 'CREDIT 1', w / 2, h / 2 - 20, '#ffffff', 2, 'center');
       if (blink) text(g, 'GET READY', w / 2, h / 2 + 10, game.colors.accent, 1, 'center');
+      return;
+    }
+    if (this.mode === 'wait') {
+      g.fillStyle = '#05060c'; g.fillRect(0, 0, w, h);
+      text(g, 'CREDIT 1', w / 2, h / 2 - 44, '#ffffff', 2, 'center');
+      text(g, 'PLAYER 2 CAN JOIN IN', w / 2, h / 2 - 12, game.colors.main, 1, 'center');
+      text(g, `${Math.max(0, Math.ceil(JOIN_WAIT - (this.t - this.waitT)))}`, w / 2, h / 2 + 4, '#ffffff', 3, 'center');
+      if (blink) text(g, 'BUTTON A STARTS NOW', w / 2, h / 2 + 36, game.colors.accent, 1, 'center');
       return;
     }
     if (this.state) ARCADE_LOOKS[game.id]?.draw(g, this.state, hi);

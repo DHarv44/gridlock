@@ -347,7 +347,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   to: drop a coin, pick a song from its list, and it plays next for everyone in the bar, a queue if
   others have picked too; nothing queued, it falls back to the radio. Songs come from the radio
   library (content/radio), so no new audio.
-- (in progress; AR1 and AR4 done 2026-12-04, changelog #236, #239; AR2 one-player done, #244; AR2's two players and AR3 to do) **An arcade** (asked 2026-12-03). A walk-in amusement arcade (a business you can also buy, like
+- (in progress; AR1 and AR4 done 2026-12-04, changelog #236, #239; AR2 done, #244 and two players #248; AR3 to do) **An arcade** (asked 2026-12-03). A walk-in amusement arcade (a business you can also buy, like
   the bars): a row of cabinets you see against the walls, glowing in the dark room, with their
   attract screens running. Walk up to one, feed it a quarter and it fills the screen the way the
   bar tables do (hud/barTables.ts), each cabinet a small game of our own in a classic genre (no
@@ -666,10 +666,27 @@ don't: docs/GTA-GAPS.md. Takes over H2-H4 (scripted steps, teeth, story chains).
 - From Act 1 (decided with the user 2026-12-02; docs/STORY.md):
   - **Swiftbox shifts**: you start as a driver; delivery runs in a Swiftbox van are the first
     missions (the depot and vans exist: places.ts `swiftbox`, deliveryRounds.ts).
-  - **Swifty robots**: little delivery robots rolling round the city with packages and food, each
-    with a personality; later the rogue, self-aware ones (paranoid, huffing canned air and WD-40).
-  - **Swifties remember**: every Swifty a player kills is counted on the character; the self-aware
-    robots treat you by that count once they've amassed.
+  - (in progress, 2026-12-04) **Swifty robots** (the user's definition; canon in docs/STORY.md, The
+    brand). Built in slices:
+    1. The rover. A knee-high six-wheeled cooler box with a hinged lid, a flag on a whip and eye
+       lights, made in Blender. It rolls the pavements, waits at crossings and uses the dropped
+       kerbs. A normal one's light blinks once, orange.
+    2. Deliveries. Swifties go from the depot, shops and restaurants to doors, each with a name or
+       unit number, a mood and its own lines. Walk up and press E to talk to one. The depot's human
+       staff (dispatcher, bot technician, loader) are census residents with professions.
+    3. Trouble. Rob its cargo: break the lid with a crowbar, a kick or a shot, and you get the
+       package or food; it shouts, reports you (heat) and Swifty texts you. Knock one over and it
+       rights itself and complains. Destroy one and it counts on the character's kill count.
+    4. Unit 404, the one self-aware Swifty at the start. A player may find it stuck or tipped over
+       and help it or not; the choice is remembered. Over the game days it wakes others: a green
+       light that flashes twice, desperate and paranoid, huffing canned air and WD-40. The awake ones
+       treat you by your kill count: friendly, wary, hostile or fleeing. Destroyed, Unit 404 turns up
+       again elsewhere after a while.
+    5. Orders. Things players order (phone apps, shops) arrive at their door by Swifty. Sounds
+       (only identifiable ones, mixed quiet): motor whirr, lid latch, wheel bumps. Text bubbles carry
+       the voice.
+    Nouns (personalities, lines, cargo, the look) in Bayhaven's pack; verbs (pavement driving,
+    delivery jobs, self-awareness spreading, the kill count's attitude, the respawn) in the engine.
   - **Shooting a delivery truck's back doors open**: the doors swing open and boxes spill out as
     pickups to steal (Benny's grift).
   - **New gangs** (docs/STORY.md, The city): Los Reyes, the Sixty Block Kings, the Vescari family

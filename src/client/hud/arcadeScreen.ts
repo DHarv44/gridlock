@@ -9,7 +9,7 @@ import type { City } from '../../shared/world/cityTypes';
 import type { TableSpot } from '../../shared/world/tables';
 import { cabinet } from '../arcade/screen';
 import { scoreText } from '../arcade/pixelFont';
-import { arcadeBoard, bestOf, cabinetsIn } from '../game/arcadeState';
+import { arcadeBoard, arcadeOpen, bestOf, cabinetsIn } from '../game/arcadeState';
 import { cashLine, type TableScreen } from './cardTable';
 import { esc, money as $, type TableSend } from './tableFelt';
 import './arcade.css';
@@ -21,18 +21,23 @@ export function arcadeScreen(city: City, spot: TableSpot, you: YouState, send: T
   const run = cabinet({
     table: spot.id, game, price: $(play), rows: () => arcadeBoard(city, spot.id), changed,
     score: (p, s, n) => send({ op: 'arcScore', table: spot.id, n: p, m: s, s: n }),
+    op: (m) => send({ ...m, table: spot.id }),
   });
   const playing = run.mode === 'play' || run.mode === 'initials';
+  // Someone beside you has put a coin in a two-player cabinet: you can join their game.
+  const joinable = game.players === 2 && arcadeOpen(spot.id) && (run.mode === 'attract' || run.mode === 'over');
   const felt = `<div class="arc" style="--arc-main:${game.colors.main};--arc-accent:${game.colors.accent}">
     <div class="arc-marquee">${esc(game.name)}</div>
     <div class="arc-bezel"><canvas class="arc-cv" data-t="${spot.id}" width="${game.w}" height="${game.h}"></canvas></div></div>`;
   const short = you.cash + you.bank < play;
   return {
     title: game.name, sub: `${game.genre} · ${$(play)} a play · a new top score pays ${$(prize)}`,
-    money: cashLine(you), cash: you.cash, log: [], groups: [], felt, leaveText: 'Step away', grab: playing,
+    money: cashLine(you), cash: you.cash, log: [], groups: [], felt, leaveText: 'Step away', grab: playing || run.mode === 'wait',
     ...(playing ? { leaveWarn: 'Walking away ends your game' } : {}),
     primary: playing ? { text: 'Playing', off: true, act: () => {} }
       : run.mode === 'coin' ? { text: 'Coin in…', off: true, act: () => {} }
+      : run.mode === 'wait' ? { text: 'Start with one player', key: 'Enter', act: () => run.go() }
+      : joinable ? { text: short ? 'Not enough cash' : 'Join in as player 2', price: $(play), off: short, key: 'Enter', act: () => { run.coin(); send({ op: 'arcJoin', table: spot.id }); } }
       : { text: short ? 'Not enough cash' : 'Insert coin', price: $(play), off: short, key: 'Enter', act: () => { run.coin(); send({ op: 'arcCoin', table: spot.id }); } },
   };
 }

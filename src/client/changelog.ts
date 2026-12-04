@@ -5,11 +5,16 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 248, date: '2026-12-04', title: 'House Call: a hit upstairs', items: [
+  { id: 249, date: '2026-12-04', title: 'House Call: a hit upstairs', items: [
     'A new payphone job sends you after someone in a flat or an office upstairs. Two of his crew guard his floor, and a lookout watches the lobby.',
     'Walk in the front door and the lookout radios up. His floor turns on you, and he runs for it: down the stairs and out into the street. Lose him and the job\'s gone.',
     'Get onto his floor without the lookout seeing you, and you can do it quietly.',
     'The job tells you which floor he\'s on, and whether you need to go up or down.',
+  ] },
+  { id: 248, date: '2026-12-04', title: 'Two players on Mudline', items: [
+    'Mudline takes two. Put a coin in and the cabinet waits a few seconds; anyone standing at it can join in as player 2, and you race side by side against two computer trucks.',
+    'Each of you scores and earns upgrades for yourself. Finish last and you\'re out; the game ends when you both are.',
+    'If one of you walks away, their truck races on by itself.',
   ] },
   { id: 247, date: '2026-12-04', title: 'Health bars in the street', items: [
     'In the chase view and first person, the health bar over someone who\'s hurt now stands just above their head, faces you, and stays the same size on screen near or far. It no longer lies flat or sinks into their head.',
