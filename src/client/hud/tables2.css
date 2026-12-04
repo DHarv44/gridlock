@@ -8,6 +8,8 @@
 @media (max-width: 900px), (max-height: 620px) { .tableroom .garage-box.tr-box { width: calc(100vw - 16px); height: calc(100vh - 16px); } }
 /* Pool and darts (hud/poolCanvas.ts, dartsCanvas.ts): the table or board fills the view. */
 .bar-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+/* Pool's 3D table under the overlays (hud/poolScene.ts). */
+.bar-3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 /* A big dart's 3D replay over the board (hud/dartReplay.ts), and what it scored. */
 .dart-replay { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 2; opacity: 0; transition: opacity 0.18s; pointer-events: none; }
 .dart-replay.on { opacity: 1; }

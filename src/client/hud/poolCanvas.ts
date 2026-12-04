@@ -5,7 +5,8 @@
 // turn it (Shift faster), W / S for power and Shoot (keys, the pad); the cue ball's face on the right
 // for english, follow and draw. Ball in hand: drag the cue ball where you want it. Shooting the 8: the
 // pocket it's headed for is called (click another pocket to call that).
-import { HEAD_X, FOOT_X, L, MAX_SPEED, type Ball, placeable, POCKETS, R, rack, simulate, W } from '../../shared/games/pool';
+import { HEAD_X, FOOT_X, L, MAX_SPEED, type Ball, placeable, R, rack, simulate, W } from '../../shared/games/pool';
+import { type CueAt, drawPool3d } from './poolScene';
 import { barSound, barSoundsReady } from './barSound';
 import type { BarMatchView, PoolView } from '../../shared/protocol';
 import { aimedPocket, drawTrace, trace } from './poolGuide';
@@ -139,25 +140,17 @@ function draw(c: HTMLCanvasElement, l: Layout): void {
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, c.width, c.height);
   g.setTransform(s, 0, 0, s, ox, oy);
-  // Rails, cushions, cloth, pockets, the head string and the foot spot.
-  const rail = 0.16;
-  g.fillStyle = '#4a2c18'; round(g, -L / 2 - rail, -W / 2 - rail, L + 2 * rail, W + 2 * rail, 0.06); g.fill();
-  g.fillStyle = '#145a2c'; g.fillRect(-L / 2 - 0.04, -W / 2 - 0.04, L + 0.08, W + 0.08);
-  g.fillStyle = '#1c7038'; g.fillRect(-L / 2, -W / 2, L, W);
-  g.fillStyle = '#e8dcc0';
-  for (let k = 1; k < 8; k++) if (k !== 4) for (const y of [-W / 2 - rail * 0.55, W / 2 + rail * 0.55]) dot(g, -L / 2 + (L * k) / 8, y, 0.008);
-  for (let k = 1; k < 4; k++) for (const x of [-L / 2 - rail * 0.55, L / 2 + rail * 0.55]) dot(g, x, -W / 2 + (W * k) / 4, 0.008);
-  g.fillStyle = '#060606';
-  for (const p of POCKETS) dot(g, p.x, p.y, p.r * 0.95);
+  // The table itself is 3D, under this canvas (poolScene.ts); here the marks on the cloth.
   const v = poolUi.v, mine = myShot();
   // Behind the line: shaded while that's where the cue ball has to go.
   if (mine && v?.hand === 'kitchen') { g.fillStyle = 'rgba(255,255,255,0.06)'; g.fillRect(-L / 2, -W / 2, HEAD_X + L / 2, W); }
-  g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = 0.004;
+  g.strokeStyle = 'rgba(255,255,255,0.1)'; g.lineWidth = 0.003;
   g.beginPath(); g.moveTo(HEAD_X, -W / 2); g.lineTo(HEAD_X, W / 2); g.stroke();
-  g.fillStyle = 'rgba(255,255,255,0.25)'; dot(g, FOOT_X, 0, 0.006);
+  g.fillStyle = 'rgba(255,255,255,0.22)'; dot(g, FOOT_X, 0, 0.005);
   // The balls: the replay, or where they lie (the cue ball where you're dragging it).
   const balls = replaying() ? replayed() : ballsNow();
   const k = poolUi.bar?.knack;
+  let held: CueAt | null = null;
   if (mine && !poolUi.drag && !poolUi.pending) {
     // While the cue's drawn back, the guide plays the shot at the power you'd strike it with now.
     const power = poolUi.pull > 0.03 ? Math.max(0.03, Math.min(1, poolUi.pull)) : poolUi.power;
@@ -166,11 +159,11 @@ function draw(c: HTMLCanvasElement, l: Layout): void {
       drawTrace(g, t, poolUi.locked);
       const eight = balls.find((b) => b[0] === 8);
       if (v?.call && !poolUi.callSet && t.hit === 8 && t.ghost && eight) poolUi.call = aimedPocket(t.ghost, [eight[1], eight[2]]);
-      cue(g, balls);
+      held = cue(balls);
     }
   }
+  drawPool3d(c, l, balls, held);
   if (mine && v?.call && poolUi.call >= 0) drawCall(g, poolUi.call);
-  for (const [n, x, y] of balls) ball(g, n, x, y, s);
   if (mine && poolUi.drag) {
     const d = poolUi.drag, ok = placeable(balls.map(([n, x, y]) => ({ n, x, y, on: true })), d.x, d.y, v!.hand === 'kitchen');
     if (!ok) { g.strokeStyle = '#ff5a4f'; g.lineWidth = 0.004; g.beginPath(); g.arc(d.x, d.y, R + 0.006, 0, Math.PI * 2); g.stroke(); }
@@ -192,21 +185,17 @@ function replayed(): [number, number, number][] {
   return a.map(([n, x, y]) => { const q = b.find((o) => o[0] === n); return q ? [n, x + (q[1] - x) * f, y + (q[2] - y) * f] : [n, x, y]; });
 }
 
-/** The cue stick along the aim, drawn back as far as you've pulled it (coming through on the stroke). */
-function cue(g: CanvasRenderingContext2D, balls: [number, number, number][]): void {
+/** The cue's tip along the aim, drawn back as far as you've pulled it (coming through on the stroke). */
+function cue(balls: [number, number, number][]): CueAt | null {
   const c = balls.find((b) => b[0] === 0);
-  if (!c) return;
+  if (!c) return null;
   const dx = Math.cos(poolUi.aim), dy = Math.sin(poolUi.aim);
   // Struck off centre: the tip sits a little to that side.
   const ox = -dy * poolUi.side * R * 0.6, oy = dx * poolUi.side * R * 0.6;
   const s = poolUi.stroke;
   const drawn = s ? s.from * (1 - Math.min(1, (performance.now() - s.at) / STROKE_MS)) : poolUi.pull;
-  const back = R + (s ? 0.003 : 0.025) + drawn * PULL_MAX, x = c[1] + ox, y = c[2] + oy;
-  g.strokeStyle = '#d8b27a'; g.lineWidth = 0.014; g.lineCap = 'round';
-  g.beginPath(); g.moveTo(x - dx * back, y - dy * back); g.lineTo(x - dx * (back + 1.1), y - dy * (back + 1.1)); g.stroke();
-  g.strokeStyle = '#2a6fb5'; g.lineWidth = 0.012;
-  g.beginPath(); g.moveTo(x - dx * back, y - dy * back); g.lineTo(x - dx * (back + 0.012), y - dy * (back + 0.012)); g.stroke();
-  g.lineCap = 'butt';
+  const back = R + (s ? 0.003 : 0.025) + drawn * PULL_MAX;
+  return { x: c[1] + ox - dx * back, y: c[2] + oy - dy * back, aim: poolUi.aim };
 }
 
 function ball(g: CanvasRenderingContext2D, n: number, x: number, y: number, s: number): void {
@@ -232,6 +221,3 @@ function ballPx(g: CanvasRenderingContext2D, x: number, y: number, n: number, r:
 }
 
 function dot(g: CanvasRenderingContext2D, x: number, y: number, r: number): void { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
-function round(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
-  g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
-}

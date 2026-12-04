@@ -4,6 +4,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 123, date: '2026-12-03', title: 'Pool tables in 3D', items: [
+    'The pool table is now a real 3D table, still seen from straight above: green cloth, cushions, polished wooden rails with inlaid diamonds, and leather round the pockets.',
+    'Three lamps hang over the table: light pools in the middle and every ball casts soft shadows.',
+    'Numbered solids and stripes roll as they move, and drop away down the pocket.',
+    'A proper cue in your hand, tapered from tip to butt, casting its shadow across the cloth.',
+  ] },
   { id: 122, date: '2026-12-03', title: 'Jukebox: no paying for what\'s already next', items: [
     'A song of yours that\'s already next to play no longer shows a "Play next" button, and can\'t be charged for one.',
   ] },
