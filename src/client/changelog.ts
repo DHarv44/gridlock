@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-04', title: 'Warehouses look lived in', items: [
+    'Bigger warehouses have an office at one end of the front: a glass door under a small canopy and a row of windows, and an upstairs office on the tall ones. A few stay lit at night.',
+    'Downspouts run down the walls from the roof to a splash block, and the side walls have exhaust fans up high and air louvers down low.',
+    'Roller shutters now reach all the way up to their hoods.',
+  ] },
   { id: 324, date: '2026-12-04', title: 'The title screen comes up faster', items: [
     'The menus answer right away while the city behind them loads. The screen used to freeze for several seconds.',
     'The city shows up behind the menus sooner, and less is downloaded before the screen can draw.',
