@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 264, date: '2026-12-04', title: 'Neon FM', items: [
+    'The club station on 106.1 has a new name: Neon FM. Same songs.',
+    'The game\'s music now has its own licence, CC BY-NC 4.0: free to share and remix with credit, not for commercial use. The code stays MIT.',
+  ] },
   { id: 263, date: '2026-12-04', title: 'Behind bars', items: [
     'A character doing time stands behind their cell\'s bars on the title screen, in the orange uniform, arms hanging out through the bars.',
     'They pass the time in there: shifting their weight, looking round, leaning on the bars, tapping a bar, sighing.',
@@ -391,7 +395,7 @@ export const CHANGELOG: ChangeEntry[] = [
   { id: 184, date: '2026-12-04', title: 'WTF in the bars and clubs', items: [
     'Bars now work 107.7 WTF into their mix, alongside The Eagle, The Lot Lizzard, Flannel FM and The Mullet.',
     'Strip clubs can be tuned to WTF, as well as The Eagle or Radio Bayhaven.',
-    'Nightclubs have music: a mix of KISS FM, Radio Bayhaven, Funk in the Trunk, The Mullet and WTF.',
+    'Nightclubs have music: a mix of Neon FM, Radio Bayhaven, Funk in the Trunk, The Mullet and WTF.',
   ] },
   { id: 183, date: '2026-12-04', title: 'No more black screens up close', items: [
     'In first person, a van parked tight against you or a container you\'re pressed up to no longer swallows the view: your eyes stay just outside it.',
