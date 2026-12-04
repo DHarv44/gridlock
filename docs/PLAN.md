@@ -327,6 +327,11 @@ item reports before-and-after numbers measured the same way. The tester checks n
   taken down, and the camp comes back over the following days. Open questions for the design:
   how often, whether the player can watch, help or hinder, what happens to residents' things, and
   how it ties to wanted level and district mood. Not started; needs a design round with the user.
+- **Black squares on a badly damaged vehicle** (tester, 2026-12-04): a damaged (not wrecked)
+  ambulance showed two large flat black squares at about wheel height, one floating off the body.
+  Not caused by the tire fix (#320): the artist rebuilt the ambulance wrecked and intact and both
+  draw clean. Likely a damage effect (under-hood smoke at damage 2+, rim sparks, tire fire) drawn
+  without its soft texture. Needs a live, badly hurt ambulance to reproduce.
 - **Street trees** (note from QA, 2026-12-04): today no city tree stands within 4 m of a road. If
   sidewalk trees are added, use street species (no spruce in a tree pit).
 - **Industrial yard dressing** (2026-12-04, the artist's proposal): the yards between warehouses

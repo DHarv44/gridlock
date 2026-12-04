@@ -26,7 +26,7 @@ The tester, QA/QC and the performance agent check that build, and it goes to mai
 | Item | Why it's in the sprint | Owner | State |
 |---|---|---|---|
 | Striped tires after driving (art/tire-stripes) | Visible bug | Artist | Done #320, tester PASS on staging |
-| Black squares on a wrecked vehicle's wheels (check) | Possible regression from #320 | Artist | Checking |
+| Black squares on a wrecked vehicle's wheels (check) | Possible regression from #320 | Artist | Not from #320; moved to the backlog |
 | Worktree dev servers load models empty (feature/worktree-vite-models) | Blocked testing | Worker A | Done (tooling) |
 | QA small fixes and spelling leftovers (qa/staging-pass-1) | QA must-fixes | QA/QC | Done #321 |
 | Camp props (art/camp-props) | Camps | Artist | Done (art) |
