@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 271, date: '2026-12-04', title: 'The people at the jail', items: [
+    'Everyone at the county jail is someone from town. The desk sergeant, the corrections officers and the warden have names and homes, work their shifts and go home after.',
+    'Nights are quieter: the yard is shut and the warden works days.',
+    'The two prisoners always in the cells have names too. Look at one to see how long they\'re in for.',
+  ] },
   { id: 270, date: '2026-12-04', title: 'Six at a cabinet', items: [
     'MUDLINE and HOLESHOT now take up to six players at one cabinet. Anyone can join in while there\'s a free seat, and the first player in can start the race without waiting.',
     'Computer drivers still fill the grid to four when fewer of you are playing.',
