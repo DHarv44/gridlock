@@ -64,6 +64,12 @@ export function graze(w: World, v: Vehicle, dt: number): void {
   v.ctl.throttle = AMBLE;
 }
 
+/** An animal out of its pen for good (a zoo's escape, game/zoo/zooEscape.ts): it grazes round home
+ *  (`hx`, `hy`) like any loose livestock, and nothing puts it back. */
+export function turnLoose(v: Vehicle, hx: number, hy: number): void {
+  state.set(v, { hx, hy, t: 0, walk: true, heading: Math.atan2(hy - v.body.y, hx - v.body.x) });
+}
+
 /** A zoo animal never leaves its pen: bolting, shoved or pushed, it's put back inside the fence. */
 export function keepPenned(w: World, v: Vehicle): void {
   if (!v.spec.grazes || v.seats[0]) return;
