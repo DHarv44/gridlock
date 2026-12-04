@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 209, date: '2026-12-04', title: 'Raised pavements and kerb bumps', items: [
+    'Pavements now stand a kerb\'s height above the road all the way across, stepping down where people cross at junctions and at every driveway.',
+    'People, parked cars, street furniture, bus shelters, payphones and cash machines stand on the pavement instead of sinking into it.',
+    'Cars ride over kerbs on their springs: each wheel climbs or drops on its own, so the car pitches, leans and bounces. At the wheel or in the chase view you feel it too.',
+    'Knocking over a hydrant, bin or box makes a clank and jolts the car. Running into one too slowly to knock it down stops you with a thunk.',
+  ] },
   { id: 208, date: '2026-12-04', title: 'The quayside', items: [
     'The seafront and the river quays have a proper railing now: steel posts and rails on a concrete upstand, instead of a solid grey wall.',
     'Docks have timber mooring piles at their corners and cast-iron bollards along the water\'s edge.',

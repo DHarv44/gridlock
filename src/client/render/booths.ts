@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { RULES } from '../../shared/packs';
 import { type Booth, gangColor } from '../../shared/world/gangSpots';
+import { groundAt } from '../../shared/world/terrain';
 import { handset } from '../hud/phoneIcon';
 import type { ParticleLayer } from './particles';
 
@@ -100,7 +101,7 @@ export class Booths {
         part(box, new THREE.MeshLambertMaterial({ color }), 0.32, 2.2, 0.35, 0.03, 0.5, 0.6); // gang flag
         const bell = part(box, brass, -0.15, 2.25, 0, 0.22, 0.3, 0.22);   // the bell
         const on = new THREE.MeshBasicMaterial({ color });
-        g.position.set(b.x, 0, b.y);
+        g.position.set(b.x, groundAt(b.x, b.y), b.y);
         g.rotation.y = -b.angle;
         scene.add(g);
         bell.userData.off = brass;
@@ -118,7 +119,8 @@ export class Booths {
       const hs = part(box, dark, 0.04, 1.28, 0.22, 0.08, 0.34, 0.08);     // handset on its hook
       const on = new THREE.MeshBasicMaterial({ color });
       const lamp = part(box, off, -0.1, 2.5, -0.6, 0.3, 0.1, 0.12);
-      g.position.set(b.x, 0, b.y);
+      // On the raised pavement (world/pavement.ts).
+      g.position.set(b.x, groundAt(b.x, b.y), b.y);
       g.rotation.y = -b.angle;
       scene.add(g);
       lamp.userData.off = off;

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import type { Atm } from '../../shared/world/atms';
 import { DIR_VEC } from '../../shared/world/cityTypes';
+import { groundAt } from '../../shared/world/terrain';
 
 const box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
 const flat = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
@@ -46,14 +47,16 @@ export function addAtms(scene: THREE.Scene, atms: Atm[]): void {
     part(box, dark, 0.2, 0.62, 0.12, 0.02, 0.04, 0.2);     // cash slot
     part(box, green, 0.2, 2.15, 0, 0.76, 0.16, 1.26);      // header
     const [dx, dy] = DIR_VEC[a.dir];
-    g.position.set(a.wx, 0, a.wy);
+    // On the raised pavement (world/pavement.ts).
+    const ground = groundAt(a.wx, a.wy);
+    g.position.set(a.wx, ground, a.wy);
     g.rotation.y = -Math.atan2(dy, dx);
     g.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; }); // static: no per-frame updates
     scene.add(g);
     // "ATM" on the header's top, laid out like the shop signs: upright on north/south fronts, a
     // quarter turn (top toward the wall) on east/west ones.
     const top = new THREE.Mesh(flat, sign);
-    top.position.set(a.wx + dx * 0.2, 2.32, a.wy + dy * 0.2);
+    top.position.set(a.wx + dx * 0.2, ground + 2.32, a.wy + dy * 0.2);
     top.scale.set(1.2, 1, 0.72);
     if (dx !== 0) top.rotation.y = dx > 0 ? Math.PI / 2 : -Math.PI / 2;
     top.updateMatrix();

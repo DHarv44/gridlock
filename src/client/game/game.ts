@@ -93,6 +93,7 @@ import { WORLD } from '../../shared/world/worldSpec';
 import { Interact } from './interact';
 import { Jobs } from './jobs';
 import { Predictor } from './predict';
+import { hookPropHits } from './propHits';
 import { QualityGovernor } from './quality';
 import { playerFade } from '../render/playerFade';
 
@@ -231,6 +232,7 @@ export class Game {
     this.furniture = meshes.furniture;
     this.fixtures = meshes.fixtures;
     this.predict.furniture = meshes.furniture; // your car knocks street props over at once
+    hookPropHits(meshes.furniture, this.predict, this.sound, () => (this.you?.vid ? this.view.rideOf(this.you.vid) : undefined));
     this.radar = new Minimap(this.map);
     this.jobs = new Jobs(this.stage.scene, this.hud.root, city);
     this.jobs.myId = myId;
@@ -684,6 +686,12 @@ export class Game {
     const eyes = !sat && own && up && !shot && this.you?.mode !== Mode.Dead
       ? viewSpot(this.viewMode, own, up, upH + own.alt, this.input, walkIn, riding, seat, ceil) : null;
     if (eyes && up && up.f !== 0) eyes.clear = false; // upstairs the street's things aren't round you
+    // In your car, your eyes ride its body on its springs: up a kerb, a knock (render/vehicleRide.ts).
+    const ride = eyes && own?.vid ? this.view.rideOf(own.vid) : undefined;
+    if (eyes && ride && own) {
+      eyes.floor = ride.z + own.alt;
+      if (eyes.back === undefined) eyes.pitch = (eyes.pitch ?? 0) - ride.p;
+    }
     this.seatView.apply(dt, sat ? { ...sat, floor: heightAt(sat.x, sat.y) } : eyes, sat ? this.input.look() : { x: 0, y: 0 }, !sat && !own?.vid && this.input.scoped);
     // Your own body's out of the way only looking out of your eyes.
     this.view.firstPerson = this.seatView.inside && (!!sat || this.viewMode === 'first');

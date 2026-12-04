@@ -6,7 +6,8 @@ import { CityMap, generateCity } from '../../shared/world/city';
 import type { City } from '../../shared/world/cityTypes';
 import { StaticWorld } from '../../shared/world/collision';
 import { atmsOf } from '../../shared/world/atms';
-import { installTerrain } from '../../shared/world/terrain';
+import { pavementLift, raisedPavements } from '../../shared/world/pavement';
+import { installGroundLift, installTerrain } from '../../shared/world/terrain';
 import { installWays } from '../../shared/world/ways';
 import { RULES } from '../../shared/packs';
 import { addAtms } from './atms';
@@ -44,6 +45,9 @@ export function buildCityScene(seed: number, canvas: HTMLCanvasElement): CitySce
   installWays(city.ways);
   installTerrain(city.terrain);
   const map = new CityMap(city);
+  // Everything drawn on the pavement stands on it (world/pavement.ts), the street props and trees
+  // built just below included.
+  installGroundLift(raisedPavements(map) ? (x, y) => pavementLift(map, x, y) : null);
   const stage = new Stage(canvas);
   const scene = stage.scene;
   // What never moves is frozen out of the per-frame matrix walk (render/freeze.ts); trains,

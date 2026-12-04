@@ -198,7 +198,10 @@ let installed: Terrain | undefined;
 /** The client installs its city's ground once, for drawing (render code asks `groundAt`). */
 export function installTerrain(t: Terrain | undefined): void { installed = t; }
 export const installedTerrain = (): Terrain | undefined => installed;
-export const groundAt = (x: number, y: number): number => groundZ(installed, x, y);
+let lift: ((x: number, y: number) => number) | null = null;
+/** What stands on the ground, for drawing: the raised pavements (world/pavement.ts). */
+export function installGroundLift(f: ((x: number, y: number) => number) | null): void { lift = f; }
+export const groundAt = (x: number, y: number): number => groundZ(installed, x, y) + (lift ? lift(x, y) : 0);
 /** The lowest ground under a footprint of radius r: where to stand a thing so no side floats. */
 export function groundUnder(x: number, y: number, r: number): number {
   if (!installed) return 0;

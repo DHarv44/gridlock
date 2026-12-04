@@ -2,23 +2,12 @@
 // 3D pieces standing on it (buildingDetail.ts: hedges, a pool's coping) and the kerb (kerbs.ts: it
 // drops where a driveway crosses it). Only a modern town's yards (lot use 'yard') have them.
 import { Rng } from '../../shared/rng';
-import { type Lot, SIDEWALK_W } from '../../shared/world/cityTypes';
+import type { Lot } from '../../shared/world/cityTypes';
 
 export type R = { x0: number; y0: number; x1: number; y1: number };
 
-/** The driveway: a strip 3.5 m wide from the house's front corner across the front yard and the
- *  pavement to the road (null: no house, or the lot doesn't face a street). */
-export function yardDrive(lot: Lot): R | null {
-  const b = lot.building?.rect, r = lot.rect, s = SIDEWALK_W;
-  if (!b) return null;
-  switch (lot.front) {
-    case 0: return { x0: b.x0 + 0.5, x1: b.x0 + 4, y0: r.y0 - s, y1: b.y0 };
-    case 2: return { x0: b.x0 + 0.5, x1: b.x0 + 4, y0: b.y1, y1: r.y1 + s };
-    case 1: return { x0: b.x1, x1: r.x1 + s, y0: b.y0 + 0.5, y1: b.y0 + 4 };
-    case 3: return { x0: r.x0 - s, x1: b.x0, y0: b.y0 + 0.5, y1: b.y0 + 4 };
-    default: return null;
-  }
-}
+/** The driveway (shared: the raised pavement drops where it crosses, world/pavement.ts). */
+export { yardDrive } from '../../shared/world/pavement';
 
 /** The strip behind a house (away from the street), inset by `m`. */
 export function behind(lot: Lot, b: R, m: number): R {

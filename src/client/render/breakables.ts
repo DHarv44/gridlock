@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { STREET_PROPS } from '../../shared/packs';
 import type { Breakables } from '../../shared/world/breakables';
+import { groundAt } from '../../shared/world/terrain';
 import { lambert, UNIT } from './instancing';
 import { lampHeadMaterial } from './lampLight';
 import { streetModel } from './models';
@@ -113,6 +114,10 @@ export class StreetPropsView {
     for (const mesh of this.meshes) { mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; }
   }
 
+  /** Something was knocked over: by your own car (`mine`, at once), or by anyone else (the server's
+   *  word). The game plays the hit and jolts your car (game/propHits.ts). */
+  onHit: (i: number, mine: boolean) => void = () => {};
+
   /** A traffic light went down (or up): its live lamp face goes with it (render/streetProps.ts). */
   onSignal: (k: number, down: boolean) => void = () => {};
 
@@ -129,7 +134,7 @@ export class StreetPropsView {
 
   /** Your own car knocked it over: it starts to fall at once, ahead of the server. */
   knock(i: number, angle: number): void {
-    if (!this.down.has(i) && !this.mine.has(i)) this.falling.set(i, 0);
+    if (!this.down.has(i) && !this.mine.has(i)) { this.falling.set(i, 0); this.onHit(i, true); }
     this.mine.set(i, angle);
     this.place(i);
     this.dirty();
@@ -141,7 +146,7 @@ export class StreetPropsView {
     const before = new Set([...this.down.keys(), ...this.mine.keys()]);
     this.down = new Map(list.map(([i, a]) => [i, a / 100]));
     this.mine.clear();
-    for (const i of this.down.keys()) if (!before.has(i) && this.synced) this.falling.set(i, 0);
+    for (const i of this.down.keys()) if (!before.has(i) && this.synced) { this.falling.set(i, 0); this.onHit(i, false); }
     for (const i of before) if (!this.down.has(i)) this.falling.delete(i);
     this.synced = true;
     for (const i of new Set([...before, ...this.down.keys()])) this.place(i);
@@ -191,11 +196,13 @@ export class StreetPropsView {
     if (p.signal !== undefined) this.onSignal(p.signal, fell !== undefined);
     // Tipping about the foot: turn the fall direction onto +x, tip +y over toward it, turn back.
     const pivot = this.pivot.identity();
+    // On the raised pavement where there is one (world/pavement.ts).
+    const z = groundAt(p.x, p.y);
     if (fell !== undefined) {
       const th = this.tilt(i);
-      pivot.makeTranslation(p.x, 0.12 * Math.sin(th), p.y)
+      pivot.makeTranslation(p.x, z + 0.12 * Math.sin(th), p.y)
         .multiply(this.r1.makeRotationY(-fell)).multiply(this.r2.makeRotationZ(-th)).multiply(this.r3.makeRotationY(fell));
-    } else pivot.makeTranslation(p.x, 0, p.y);
+    } else pivot.makeTranslation(p.x, z, p.y);
     for (const s of this.slots[i]) {
       const { part } = s;
       if (!part) {

@@ -147,7 +147,9 @@ export class Breakables {
    *  speed; slower, the prop stops it like a wall. */
   /** `block`: a slow vehicle is stopped by a prop (players' cars); without it (traffic cutting a
    *  corner), it only knocks things over when it's fast enough, and is never held up by one. */
-  meet(b: Body, hl: number, hw: number, standing: (i: number) => boolean, knock: (i: number, angle: number) => void, block = true): void {
+  /** `blocked`: told when a prop stops the vehicle, with the speed it went into it (m/s). */
+  meet(b: Body, hl: number, hw: number, standing: (i: number) => boolean, knock: (i: number, angle: number) => void, block = true,
+    blocked?: (i: number, into: number) => void): void {
     // A vehicle standing still is left where it is (parked against a hydrant, say).
     if (Math.abs(b.vx) + Math.abs(b.vy) < 0.3) return;
     const c = Math.cos(b.angle), s = Math.sin(b.angle);
@@ -166,7 +168,7 @@ export class Breakables {
       if (!block) return;
       b.x += h.nx * h.depth; b.y += h.ny * h.depth;
       const vn = b.vx * h.nx + b.vy * h.ny;
-      if (vn < 0) { b.vx -= vn * h.nx; b.vy -= vn * h.ny; }
+      if (vn < 0) { b.vx -= vn * h.nx; b.vy -= vn * h.ny; blocked?.(i, -vn); }
     });
   }
 }

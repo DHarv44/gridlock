@@ -46,6 +46,8 @@ export class Predictor {
   /** Street props (render/breakables.ts): your car knocks them over at once, or stops at them when
    *  too slow, the same way the server does. */
   furniture: StreetPropsView | null = null;
+  /** Your car ran into a street prop it was too slow to knock over (prop, speed into it m/s). */
+  onBlocked: (i: number, into: number) => void = () => {};
 
   /** How beaten up your vehicle is (from the server), so the prediction drives it as the server does. */
   private wear = wearOf(1, 0);
@@ -91,7 +93,9 @@ export class Predictor {
       }
       const f = this.furniture;
       if (f && !floats(spec) && !(flies(spec) && b.alt > 1)) {
-        f.props.meet(b, spec.length / 2, spec.width / 2, (i) => f.standing(i), (i, a) => f.knock(i, a));
+        // Stopped dead by one (live ticks only: a replay would hear it again).
+        f.props.meet(b, spec.length / 2, spec.width / 2, (i) => f.standing(i), (i, a) => f.knock(i, a), true,
+          (i, into) => { if (this.live) this.onBlocked(i, into); });
       }
       // A rig's trailer is predicted with the cab, so it answers the steering without lag.
       this.trailer = spec.trailer ? stepTrailer(b, spec, this.trailer, DT) : b.angle;

@@ -17,6 +17,7 @@ import { npcWorn, setPedGear } from './pedGear';
 import { animateWheelLift, lampMaterial, makeVehicle, showDamage, sirenMats, type VehicleView } from './vehicleMesh';
 import { showCargoDoors } from './cargoDoors';
 import { roll } from './wheelSpin';
+import { newRide, type Ride, rideOver } from './vehicleRide';
 import { decodeDamage } from './vehicleDamage';
 import { NpcPicker } from './npcPicker';
 import { Skids } from './skids';
@@ -66,6 +67,10 @@ function setVesselOrder(root: THREE.Object3D, order: number): void {
 export class WorldView {
   private peds = new Map<number, PedView>();
   private vehs = new Map<number, VehicleView>();
+  /** Each vehicle's body on its springs (vehicleRide.ts). */
+  private rides = new Map<number, Ride>();
+  /** A vehicle's ride as drawn last frame: your eyes in your own car go with it (game.ts). */
+  rideOf(id: number): Ride | undefined { return this.rides.get(id); }
   private objs = new Map<number, THREE.Object3D>();
   private labels = new Map<number, THREE.Sprite>();
   private tagged = new Set<number>();
@@ -194,6 +199,7 @@ export class WorldView {
       for (const m of [body, shiny, lampOn, lampOff]) m.dispose();
     }
     this.vehs.delete(id);
+    this.rides.delete(id);
     this.dropCarLabel(id);
     this.skids.forget(id);
   }
@@ -382,8 +388,9 @@ export class WorldView {
       if (cutaway) v.root.traverse((part) => {
         if (part instanceof THREE.Mesh) part.material = cutaway.material(part.material);
       });
-      // Mounts roll onto their side and rear in their own frame (heading first); others keep the default.
-      if (mat.liesDown || spec.temper) v.root.rotation.order = 'YXZ';
+      // Turned in its own frame (heading first): a mount rolls onto its side and rears, a car pitches
+      // and rolls over a kerb (vehicleRide.ts).
+      v.root.rotation.order = 'YXZ';
       this.vehs.set(e.id, v);
       this.scene.add(v.root);
     }
@@ -392,12 +399,20 @@ export class WorldView {
     const rx = mine ? own!.x : e.x, ry = mine ? own!.y : e.y, a = mine ? own!.angle : e.angle;
     // On a train's viaduct (world/ways.ts): over its corridor at the track's height; out in the
     // hills (world/terrain.ts), on the slope and tilted with it.
-    const g = groundOf(rx, ry), lift = heightAt(rx, ry);
+    const g = groundOf(rx, ry);
+    // Anything on wheels or legs rides them over the kerbs and the hills, on its springs
+    // (render/vehicleRide.ts); a train keeps to its rails and a boat floats.
+    const ride = !onRails(spec) && !boat
+      ? rideOver(this.rides.get(e.id) ?? this.rides.set(e.id, newRide()).get(e.id)!, spec, rx, ry, a,
+        Math.hypot(mine ? own!.vx : e.vx, mine ? own!.vy : e.vy), dt)
+      : undefined;
+    const lift = ride ? ride.z : heightAt(rx, ry);
     const x = g.x, y = g.y, alt = (mine ? own!.alt : e.alt) + lift;
     // Its height over the hillside under it (a viaduct still counts as up).
     const above = alt - groundAt(x, y);
     const cs = Math.cos(a) * 1.6, sn = Math.sin(a) * 1.6;
-    const pitch = Math.atan2(heightAt(rx + cs, ry + sn) - heightAt(rx - cs, ry - sn), 3.2);
+    const pitch = ride ? ride.p : Math.atan2(heightAt(rx + cs, ry + sn) - heightAt(rx - cs, ry - sn), 3.2);
+    v.root.rotation.x = ride ? ride.r : 0;
     // Down for good (a horse, not a wagon in harness): on its side.
     const down = wreck && !!mat.liesDown && !spec.trailer;
     // Spooked: up on its hind legs (nose up about its middle, lifted so the hind feet stay down).

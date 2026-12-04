@@ -8,6 +8,7 @@ import { signalPosts } from '../../shared/world/breakables';
 import type { City, RoadNode } from '../../shared/world/cityTypes';
 import { lightState } from '../../shared/world/traffic';
 import { ZONES } from '../../shared/packs';
+import { groundAt } from '../../shared/world/terrain';
 import { WORLD } from '../../shared/world/worldSpec';
 import { Batch, lambert, UNIT } from './instancing';
 
@@ -88,9 +89,9 @@ export class StreetProps {
         const alongX = rng.chance(0.5), n = rng.int(2, 3);
         for (let k = 0; k < n; k++) {
           const off = 3.2 + k * 0.62;
-          const x = cx + sx * (alongX ? off : 0.75), y = cy + sy * (alongX ? 0.75 : off);
-          box.add(x, 0, y, 0.5, 1.05, 0.5, rng.pick(PAPER_BOXES));
-          box.add(x, 1.05, y, 0.54, 0.04, 0.54, '#2b2d30');
+          const x = cx + sx * (alongX ? off : 0.75), y = cy + sy * (alongX ? 0.75 : off), g = groundAt(x, y);
+          box.add(x, g, y, 0.5, 1.05, 0.5, rng.pick(PAPER_BOXES));
+          box.add(x, g + 1.05, y, 0.54, 0.04, 0.54, '#2b2d30');
         }
       }
     }
@@ -101,11 +102,13 @@ export class StreetProps {
     const L = 3.6, Dp = 1.4;
     const out = p.side === 0 ? -1 : p.side === 2 ? 1 : p.side === 1 ? 1 : -1;
     const bx = along ? p.x : p.x - out * 0.4, by = along ? p.y - out * 0.4 : p.y;
-    box.add(bx, 2.4, by, along ? L : Dp, 0.14, along ? Dp : L, '#d0d3d6');
+    // On the raised pavement (world/pavement.ts).
+    const g = groundAt(bx, by);
+    box.add(bx, g + 2.4, by, along ? L : Dp, 0.14, along ? Dp : L, '#d0d3d6');
     // Back panel away from the road, and a bench.
     const backX = along ? bx : bx - out * Dp / 2, backY = along ? by - out * Dp / 2 : by;
-    box.add(backX, 0, backY, along ? L : 0.08, 2.4, along ? 0.08 : L, '#7fa6c0');
-    box.add(backX + (along ? 0 : out * 0.35), 0, backY + (along ? out * 0.35 : 0), along ? L * 0.8 : 0.45, 0.5, along ? 0.45 : L * 0.8, '#5a4a3a');
+    box.add(backX, g, backY, along ? L : 0.08, 2.4, along ? 0.08 : L, '#7fa6c0');
+    box.add(backX + (along ? 0 : out * 0.35), g, backY + (along ? out * 0.35 : 0), along ? L * 0.8 : 0.45, 0.5, along ? 0.45 : L * 0.8, '#5a4a3a');
     void r;
   }
 

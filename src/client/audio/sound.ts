@@ -30,6 +30,10 @@ const VOICES: Record<string, { file: string; gain: number; vary?: number; gap?: 
   slash: { file: 'slash', gain: 0.35, vary: 0.08 },
   boom: { file: 'boom', gain: 1, vary: 0.06 },
   crash: { file: 'crash', gain: 0.4, vary: 0.1, gap: 0.08 },
+  /** Street furniture knocked over (game/propHits.ts): the same clank, lighter and a touch higher. */
+  knock: { file: 'crash', gain: 0.3, vary: 0.12, gap: 0.1, rate: 1.12 },
+  /** A car stopped dead by a hydrant or a post: the clank slowed into a dull thunk. */
+  thunk: { file: 'crash', gain: 0.24, vary: 0.08, gap: 0.3, rate: 0.6 },
   splash: { file: 'splash', gain: 0.5, vary: 0.08 },
   horn: { file: 'horn', gain: 0.35, vary: 0.03 },
   horn_small: { file: 'horn_small', gain: 0.32, vary: 0.03 },
