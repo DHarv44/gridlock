@@ -672,7 +672,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   Nouns (planes, airlines, routes, the timetable, terminal shops) in the pack; the verbs (flight,
   the schedule, ground handling) in the engine.
   - **Slices.**
-    1. (done 2026-12-04, #279: Bayhaven International on Gannet Point, scripts/airport-site.ts) *The site.* A zone with layout 'airport' and its AirportSpec (runway, apron, stands,
+    1. (done 2026-12-04, #280: Bayhaven International on Gannet Point, scripts/airport-site.ts) *The site.* A zone with layout 'airport' and its AirportSpec (runway, apron, stands,
        buildings). roadgen gives it one block in a map corner, cutting the arterials and the coast
        road on its sea sides, so the runway reaches the sea wall and the approach is over the water.
        In the block: the runway with its markings, a parallel taxiway and links, the apron with
@@ -701,7 +701,9 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     who don't like you robbing or hurting their workers, and feelings like any other resident.
   Nouns (corners, look, prices) in the pack; the verbs (pick-up, the off-screen stop, stings) in
   the engine.
-- (in progress) **Back alleys** (asked 2026-12-04). The user chose "go the back alley route" to
+- (done 2026-12-04: layout and navigation #272, dressing #279: world/alleyProps.ts, `along: 'alley'`
+  bins, dumpsters and wall lamps; fire escapes down into alleys; alley walls tagged most. A
+  dumpster's still box parts, no Blender model yet) **Back alleys** (asked 2026-12-04). The user chose "go the back alley route" to
   win back the density lost when every building moved onto a street (#246).
   - **Layout.** Blocks deep enough for three rows of lots get an alley near the back-to-back line.
     The lots on both sides face the alley, with doors and interiors. Shallow blocks stay as they

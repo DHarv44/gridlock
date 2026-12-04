@@ -5,11 +5,16 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 279, date: '2026-12-04', title: 'Bayhaven International (in progress)', items: [
+  { id: 280, date: '2026-12-04', title: 'Bayhaven International (in progress)', items: [
     'The city has an airport on Gannet Point, in the south-west corner. Its runway runs down the west coast to the sea wall, with its numbers, threshold bars and centreline painted on.',
     'Alongside are the taxiway, the apron with five numbered stands, the terminal, the control tower, two hangars and two cargo sheds.',
     'On the landside are the terminal\'s forecourt, a big car park, a staff car park and the cargo trucks\' yard. A fence keeps you off the airside, apart from two vehicle gates.',
     'It shows on the map. No planes yet: the terminal\'s inside, the airliners and the people who work there come next.',
+  ] },
+  { id: 279, date: '2026-12-04', title: 'Dressing the alleys', items: [
+    'Back alleys have dumpsters and trash cans against the walls, kept clear of the doors.',
+    'A bare bulb over many a back door gives off a dim pool of light at night.',
+    'Fire escapes come down into the alleys from the taller buildings, and alley walls in gang turf are the most tagged in town.',
   ] },
   { id: 278, date: '2026-12-04', title: 'The zoo looks how you run it', items: [
     'Whatever the zoo\'s owner does to a pen now shows in the world for everyone: a new floor, a pool dug, a shelter put up, a glass front.',
