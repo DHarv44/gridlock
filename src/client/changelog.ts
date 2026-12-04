@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 202, date: '2026-12-04', title: 'Chase camera: ceilings and looking round', items: [
+    'Indoors and upstairs, the chase camera stops just under the ceiling or the floor above: look down and it goes no higher, so it never ends up inside the storey over you.',
+    'Driving in the chase view, the right stick (or the mouse) swings the camera all the way round your vehicle, and up over it or down low. Leave it a moment while you\'re moving and it eases back behind you; parked, it stays where you put it.',
+    'A drive-by fires where the chase camera looks (out of the windows you can shoot from).',
+  ] },
   { id: 201, date: '2026-12-04', title: 'Shop awnings', items: [
     'Every named shop, bank, station and office in town has a canvas awning in its own colours, striped or plain, slanting out over the sidewalk above its door.',
     'The name is printed big on top, so you can read it from above, and along the front and both ends, so you can read it walking or driving past.',

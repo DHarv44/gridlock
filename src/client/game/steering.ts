@@ -34,8 +34,8 @@ export class Steering {
   private lastMode = -1;
   private lastHeading = 0;
   private point = new PointDrive();
-  /** Out of your eyes or chasing a vehicle: where you point, from its heading (rad), kept when the
-   *  stick's let go; null top-down. */
+  /** Out of your eyes or chasing a vehicle: where you point, from its heading (rad): where you look
+   *  or the chase camera looks; null top-down. */
   private held: number | null = null;
 
   /** One sim tick. `heading` is the current vehicle (or ped) angle, `from` the player's position. */
@@ -74,11 +74,10 @@ export class Steering {
       this.lastHeading = heading;
       // Out of your own eyes the right stick (or the mouse) turns your head in the seat (game/carEye.ts,
       // every frame: game/padLook.ts) and you point where you look; it stays there when you let go.
-      // In the chase view the stick points round the vehicle (up is ahead) and holds when let go.
+      // In the chase view they swing the camera round the vehicle (game/chaseOrbit.ts), and you
+      // point where it looks.
       const look = seatLook();
-      if (look !== null) this.held = look;
-      else if (input.fp) { if (pad.rx || pad.ry) this.held = Math.atan2(pad.rx, -pad.ry); }
-      else this.held = null;
+      this.held = look;
       const where = input.fp && this.held !== null ? heading + this.held : pointed;
       const spec = you.vt >= 0 ? VEHICLES[you.vt] : null;
       const rate = spec?.turret ?? 0;

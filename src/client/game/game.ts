@@ -84,6 +84,7 @@ import { FaceTalk } from './faceTalk';
 import { SeatPrompt } from './seats';
 import { SeatView } from '../render/seatView';
 import { nextView, type ViewMode, viewSpot } from './viewMode';
+import { headroom } from './headroom';
 import { cabinBox } from './carEye';
 import { WeatherView } from '../render/weather';
 import { WeatherSound } from '../audio/weatherSound';
@@ -668,8 +669,11 @@ export class Game {
     const sat = own && !own.vid && !shot && this.you ? this.seats.seated(this.you.pid) : null;
     // A passenger looks out from their own seat (the server sends it with your figure).
     const seat = own?.vid && !own.driving ? this.store.all.get(own.pid)?.data[9] ?? 1 : 0;
+    const walkIn = own && up && up.f === 0 ? this.seats.roomAt(own.x, own.y) : undefined;
+    // A chase camera stops under the ceiling or the floor above (game/headroom.ts).
+    const ceil = own && up ? headroom(this.map.city, up, upH, own.vid ? undefined : walkIn) : undefined;
     const eyes = !sat && own && up && !shot && this.you?.mode !== Mode.Dead
-      ? viewSpot(this.viewMode, own, up, upH + own.alt, this.input, up.f === 0 ? this.seats.roomAt(own.x, own.y) : undefined, riding, seat) : null;
+      ? viewSpot(this.viewMode, own, up, upH + own.alt, this.input, walkIn, riding, seat, ceil) : null;
     if (eyes && up && up.f !== 0) eyes.clear = false; // upstairs the street's things aren't round you
     this.seatView.apply(dt, sat ? { ...sat, floor: heightAt(sat.x, sat.y) } : eyes, sat ? this.input.look() : { x: 0, y: 0 }, !sat && !own?.vid && this.input.scoped);
     // Your own body's out of the way only looking out of your eyes.
