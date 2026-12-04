@@ -52,12 +52,39 @@ user's decision (canon) or a session's invention (design). Check docs/GAME-GUIDE
   sets them and calls the merge, and only the integrator merges into main. Nobody else pushes
   to main. A milestone needs: the sprint's must-fixes on staging, the tester's smoke test of
   staging passed, tsc and a production build clean, and no known bug that loses a player's
-  things or progress.
+  things or progress. A milestone doesn't have to wait for the end of a sprint: once bug fixes
+  or quality-of-life fixes are on staging and staging meets that bar, the coordinator can call it.
 - Branch names: `feature/<item>` for workers, `art/<item>` for the artist.
 - The shared checkout T:\Dev\gridlock is on staging and serves the dev game on :5229 (API :5228).
   Nobody edits files in it. The only git command anyone runs there is
   `git merge --ff-only origin/staging`, after something lands on staging.
 - Before handing a branch over, merge origin/staging into it so the tester sees current code.
+
+## Worktrees, node_modules and caches
+
+Every checkout has its own node_modules and its own Vite cache. Nothing is shared through a
+link. (Shared node_modules junctions kept breaking: a delete or reinstall in one worktree
+emptied the folder for everyone, and a shared Vite cache loaded three.js twice.)
+
+- **New worktree:** `git worktree add T:\Dev\gl-<name> <branch>`, then in it
+  `npm ci --prefer-offline --no-audit --no-fund`. It installs from the npm cache in about 20 s
+  and uses about 95 MB. Never under C:.
+- **Never** create a junction or symlink to another checkout's node_modules. Never run
+  `npm install` or `npm ci` in T:\Dev\gridlock. If the shared checkout's packages break, tell
+  the coordinator.
+- **An old worktree that still has a junction:** stop its dev servers, then remove the link
+  only, with `cmd //c "rmdir node_modules"` (Git Bash) or `cmd /c rmdir node_modules`
+  (PowerShell). Never `rm -rf` or `Remove-Item -Recurse` it, which deletes the shared packages
+  through the link. Then run the `npm ci` line above.
+- **Removing a worktree:** `git worktree remove T:\Dev\gl-<name>` (add `--force` if it has
+  untracked build output). Before removing one, check that its node_modules isn't a link
+  (`fsutil reparsepoint query node_modules` must say "not a reparse point").
+- **package.json or the lockfile changed on a branch:** run the `npm ci` line again in that
+  worktree. When it lands on staging, the coordinator updates the shared checkout.
+- **Vite** keeps its dependency cache in `<checkout>/.vite` (vite.config.ts). After a lockfile
+  change, or if the browser shows a module from before your edit, stop the server, delete that
+  checkout's `.vite`, restart, and open a fresh tab.
+- **Use your own ports.** Each role's browser tabs then keep their own cache and storage.
 
 ## The changelog
 
