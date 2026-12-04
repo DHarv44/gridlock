@@ -332,6 +332,37 @@ item reports before-and-after numbers measured the same way. The tester checks n
   Not caused by the tire fix (#320): the artist rebuilt the ambulance wrecked and intact and both
   draw clean. Likely a damage effect (under-hood smoke at damage 2+, rim sparks, tire fire) drawn
   without its soft texture. Needs a live, badly hurt ambulance to reproduce.
+- **Full code review of the codebase** (asked 2026-12-04; the integrator does it). A read of the whole
+  code base against the team's standards: best practices; no monolith files (about 300 lines at
+  most, the registry pattern for modes and kinds); no duplicated code, methods, classes or data;
+  nouns and verbs (packs in src/universes/* hold names, numbers and looks, and the engine never names
+  a pack's ids). Output: a ranked findings list with file:line, what's wrong and a suggested fix,
+  grouped into work items. The integrator reports and doesn't fix; the coordinator turns the
+  findings into backlog and sprint items for the workers and the artist. Already known: game.ts,
+  room.ts and phone.ts are over the size limit (the split pass in "Returned to the backlog").
+  Once this review is complete, the integrator also code-reviews every branch sent to it for merge,
+  against the same standards (see docs/TEAM.md).
+- **Failing script: persistence.ts** "legacy room gains a persistent citywide census" fails on staging
+  (Worker A, 2026-12-04; not caused by the front-menus work).
+- **Industrial wall kit in one mesh per tile** (perf agent, 2026-12-04): #325's kit parts add an
+  instanced mesh per tile per kind (+245 draws at eye level). Merging them per tile would cost about 50.
+  Do it after the eye-level draw distance lands, if the guard still shows a cost.
+- **Box-built low props cull at 240 m** (QA, 2026-12-04): stop signs, dumpsters and Redrock's barrels,
+  crates and troughs get the 450 m pole distance because the near test only reads model pieces
+  (breakables.ts:84). A small extra saving.
+- **Chat box Escape error** (QA, 2026-12-04, pre-existing): closing the chat with Escape throws
+  "NotFoundError: Failed to execute 'remove'" at hud/hud.ts:198 (from 205); close() runs twice, from
+  keydown and blur. Check input.isConnected before remove().
+- **Rejoining hands out the starter kit again** (tester, 2026-12-04, pre-existing; sprint 2,
+  high): equipStart (server/game/systems/players.ts:279) runs on every join, so stashing your pistol or
+  keeping one holstered and rejoining gives a new pistol or doubles the ammo. Give the kit only to new
+  profiles or to players with no sidearm.
+- **Renting polish** (tester, 2026-12-04): you can't find your own home (homeDoor falls back to a road
+  node 4–6 buildings share; a map marker or a real door per lot); the building inspector shows a
+  rented unit as "No current residents"; Move out has no confirmation; a small lobby leaves almost no
+  room to place things; the placement prompt starts lowercase; texts are stamped a day early at
+  midnight (phone.ts:184); "Midtown / Midtown" with no photo; no For-rent filter; "Projects" vs
+  "Ashgrove" for the same listing; at 800×600 the bag overflows when the box is open.
 - **Prompts clean-up** (asked 2026-12-04). Go through every prompt and instruction a player reads:
   interaction prompts ("E Talk · Name", "Help · Unit 404"), HUD hints, phone and menu text, tutorial
   and mission texts, and changelog entries. For each one, decide whether it's needed at all (no
@@ -340,7 +371,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
   or pad button for the player's current input (keyboard, mouse, gamepad, touch), from the controls
   table (client/game/controls.ts). The changelog needs the same token, filled in when it's shown.
   Unclear phrasing to fix includes "Look at one" (it means inspecting a person or place with a
-  click) and "press E" across old changelog entries. Output: a list of every prompt with keep,
+  click) and "press E" across old changelog entries. Watch for controls that change with the view: inspecting
+  with a click only works top-down, and the same click fires a weapon in first and third person, so
+  a prompt must say which view it means. Output: a list of every prompt with keep,
   reword or remove, then one pass that applies it.
 - **Lit windows read as white panels at night** (QA, 2026-12-04): every shed's lit clerestory
   and office panes, and lit doors, are flat, evenly bright rectangles (near-white, some bluish).
