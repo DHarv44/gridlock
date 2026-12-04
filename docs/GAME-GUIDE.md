@@ -4,8 +4,11 @@ The integrator's index of the game: what exists, where it lives, and who decided
 features merge. Paths are under `src/` unless they start with `docs/` or `content/`. `bh/` means
 `src/universes/bayhaven/`, `rr/` `src/universes/redrock/`, `dl/` `src/universes/dallas/`.
 
-**Tags.** **[canon]**: the user decided it (a doc says so, or the coordinator relayed it).
-**[design]**: a session made it up; free to change, and never to be called canon. **[built]** /
+**Tags.** **[canon]**: the user's own words decided it (a doc credits the user with that point, as
+in "Decided with the user", or the coordinator relayed the user's words). **[design]**: a session
+made it up; free to change, and never to be called canon. A plan a session wrote stays [design]
+even when the user approved the plan overall. "Asked <date>" means only that the user asked for
+the feature. **[idea]**: on the backlog, not decided either way. When unsure, ask the coordinator. **[built]** /
 **[not built]**: whether the code has it. When a doc and the code disagree, the code wins and the
 doc is listed under "Stale docs". Never invent lore: if it isn't here or in the files, say so.
 
@@ -179,8 +182,8 @@ From docs/STORY.md:80-85.
   `bh/story.ts:12-21`).
 - **Story engine**: missions are JSON steps (`shared/story/types.ts`; `server/game/story/story.ts`;
   verbs in `server/game/story/verbs/`). You start one at its marker. Only your crew joins, the run
-  is at the host's place in the story, and there is one run per room at a time [canon, 2026-12-03;
-  `server/game/story/join.ts`].
+  is at the host's place in the story, and there is one run per room at a time [built 2026-12-03, `server/game/story/join.ts`; no doc credits it to the
+  user, so treat it as design].
 - **Gang jobs** (`server/game/missions/`):
   - You get in through payphones, then the gang's cell phone at 25 respect.
   - Job kinds: hit, torch, steal, courier, frenzy, meet.
@@ -202,15 +205,15 @@ From docs/STORY.md:80-85.
 | Property businesses | Income into a safe hourly (cap 8 h), an armored car sweeps it at midnight, gang trouble, perks (wash, fence, club) | `server/game/systems/business.ts` |
 | Owned services (ranch) | A till of income plus a cut of sales; wages at midnight from the till | `server/game/ownedServices.ts` |
 | Housing | Hourly market: homes empty for 6 h are listed, families buy them, a household may leave town | `server/game/housing.ts` |
-| Renting | Rent per day is 0.4% of the price, evicted at 3 days behind; only homes can be rented [canon] | `server/game/rentals.ts` |
+| Renting | Only homes can be rented [canon, PLAN Sellow "Decided by the user"]; rent per day is 0.4% of the price, evicted at 3 days behind [design] | `server/game/rentals.ts` |
 | Sellow | One feed of homes, firms, properties and grounds; homes and firms close in the app | `server/game/sellow.ts`, `sellowDeals.ts`, `sellestimate.ts`; `client/hud/phoneSellow*.ts` |
 | Money | Cash first, then bank; ATMs and bank counters; start with $2,500; XP and levels | `systems/economy.ts`, `systems/banking.ts`, `server/game/xp.ts` |
 | Crime and heat | Heat counts only if police or a witness saw it; levels at 10/40/100/200/350 heat, up to 5 stars | `systems/wanted.ts`, `bh/rules.ts:17-45` |
 | Police | Dispatch sends squads by level (patrol, then SWAT, feds, army); arrest builds a bust meter | `systems/dispatch.ts`, `ai/tasks.ts:198-218` |
-| Bust | 20% cash fine; found guns (not blades) and found contraband are taken; nothing bought is ever taken [canon] | `systems/players.ts:226-244`, `items/losses.ts` |
+| Bust | Nothing bought is ever taken [canon]; a 20% cash fine, and found guns (not blades) and found contraband are taken [design] | `systems/players.ts:226-244`, `items/losses.ts` |
 | Death | Drop 15% of cash and found things (for 600 s, marked on the map); bought gear stays; $300 at the hospital | `items/losses.ts`, `combat/damage.ts:48-70` |
 | Hardcore modes | One Life: death is final, nothing carries over. Jail Time: a sentence of 1-14 game days in a cell | `shared/hardcore.ts`, `server/fate.ts`, `systems/jail.ts` |
-| Courthouse | A staffed walk-in place only; court dates, fines and parole are [canon, not built] | `bh/civicPlans.ts:19`, PLAN "Town square and courthouse" |
+| Courthouse | A staffed walk-in place only; court dates for Jail Time characters only, fines that must be paid, and parole are [canon, not built] (PLAN "Decided with the user" 2026-12-04); the rest of that entry is [design] | `bh/civicPlans.ts:19`, PLAN "Town square and courthouse" |
 | Room modes | Free roam, Frag race, Tag, Money race | `server/rounds.ts` |
 | Vehicles | Movement kinds wheels, bike, tracks, rotor, boat, legs, rail, jet; materials metal, wood, flesh | `shared/sim/kinds.ts:29-51`, `shared/materials.ts`, `shared/sim/physics.ts` |
 | Damage and parts | Radiator, brakes, steering and tires wear on the side that's hit; overheating; mechanic and respray | `combat/parts.ts`, `systems/overheat.ts`, `systems/mechanic.ts` |
@@ -249,7 +252,7 @@ never compared by name. That is CLAUDE.md's rule.
 | Nouns in packs, verbs in the engine; engine code never names a pack id | rule | CLAUDE.md, docs/ENGINE.md |
 | No hint clutter: no key-hint footers, taglines or reminder text | rule | TEAM, docs/FRONTEND.md "Principles" |
 | No synthesized sounds: only real recordings, mixed quiet | rule | TEAM, FRONTEND |
-| No police sweeps of the homeless camps | canon (part of the camps plan the user approved 2026-12-04) | PLAN O "Homeless camps", "No police sweeps" |
+| Police sweeps of the homeless camps: neither ruled in nor out | idea on the backlog, not a rule either way (the user thinks they could be interesting, 2026-12-04) | PLAN O "Police sweeps of the homeless camps"; camps entry |
 | The user's new ideas go to the roadmap (PLAN O) unless the user says now | canon (the user is product owner) | docs/SPRINT.md intro and retro |
 | No highways in the city | canon | PLAN J |
 | Mobile plays on a phone with no on-screen gamepad, and desktop doesn't change | canon | PLAN G |
@@ -260,9 +263,12 @@ never compared by name. That is CLAUDE.md's rule.
 | Merges to staging only by the integrator; merges to main when the coordinator sends MILESTONE | rule | TEAM |
 | Each mission's spec is agreed with the user before it's written | rule | docs/MISSIONS.md |
 
-The user's design decisions by feature are in PLAN at each entry's "Decided with the user" (casino,
-Sellow, courthouse, city builder, grow operation in docs/GROW.md, arcade, AAA pass, airport,
-camps). Anything else in an entry is the session's design.
+The user's own decisions by feature are where a doc says "Decided with the user", "Decided by the
+user" or "Worked out with the user": the casino, Sellow, the courthouse, the arcade's order, the
+hardcore carry-over (PLAN), the grow operation (docs/GROW.md), the inventory (docs/INVENTORY.md)
+and Act 1 (docs/STORY.md). For the camps, only "homeless people become real census people" is
+the user's. Everything else in an entry is the session's design, approved plan or not. The city
+builder has no decisions yet; it is being designed with the user.
 
 ## 9. Where the work stands
 - **Done milestones** (PLAN): A payphones, B bank, C cell phone, gas, D businesses, E Tag,
