@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-04', title: 'More kinds of trees', items: [
+    'Five new trees join the city: broad oaks, vase-shaped elms that arch over the street, white-stemmed birches, ragged spruces, and small flowering trees in pink, pale blush and plum.',
+    'Each kind has greens of its own: the evergreens darker, the birches lighter.',
+    'Pines no longer crowd out everything else; the leafy trees are the common ones again.',
+  ] },
   { id: 319, date: '2026-12-04', title: 'Tow trucks finish the job', items: [
     'The yard tractor can drop a trailer in the heavy impound again. The heavy wrecker used to park right where the tractor\'s nose has to go.',
     'A flatbed lining up for a pickup sticks to its plan, instead of giving up and circling when its first move backs it off.',
