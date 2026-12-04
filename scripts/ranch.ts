@@ -1,6 +1,6 @@
 // Headless checks of the horse ranches (world/ranch.ts): placed on the edge of town, every paddock
 // stocked and its horses still inside after a while; a horse bought at the barn door is delivered in
-// the yard, owned, saddled (tack flag) and answers the whistle; a paddock horse ridden out of its
+// the yard, owned, in its bridle and answers the whistle; a paddock horse ridden out of its
 // paddock and left stays where it's left.
 // `npx tsx scripts/ranch.ts`
 import { rmSync } from 'node:fs';
@@ -67,8 +67,8 @@ if (g) {
   check(pl.mount === mine?.id, 'it answers my whistle');
   if (mine) {
     check(Math.hypot(mine.body.x - place.pad!.x, mine.body.y - place.pad!.y) < 3, 'it waits in the yard');
-    const row = flagsOf(mine.id);
-    check(!!row && ((row[7] as number) & VF.tack) !== 0, 'it is saddled (tack flag)');
+    // Tack is gear in Bayhaven (packs TACK; scripts/horse-tack.ts): it comes in a bridle.
+    check(mine.tack?.head?.id === 'bridle', 'it comes in its bridle');
   }
   check(!!spec.stock?.includes('quarter_horse'), 'the ranch stocks quarter horses');
 
