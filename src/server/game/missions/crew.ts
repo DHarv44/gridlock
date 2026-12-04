@@ -4,8 +4,9 @@
 //   the side, a tenant sitting on a package in his flat (nobody there who fits: the nearest who does);
 // - the neighbours out at their doors are the floor's tenants;
 // - the lookout and the guards are hired for the day, each onto a post of their own on the city's
-//   roster (serviceRoster.ts addPost) as a profession (a doorman, a security guard, gang muscle),
-//   from those out of work nearby. The posts go when the job does (helpers.ts release).
+//   roster (serviceRoster.ts addPost) as a profession (a doorman, a security guard, gang muscle):
+//   work on the side for someone nearby whose own shift is clear of it ("Office worker & Gang
+//   muscle"), one hand per household. The posts go when the job does (helpers.ts release).
 // Each is who they are in the census: inspected, "Name · Gang muscle". Killed, they're dead in the
 // census, and their family mourns them (lifeEvents.ts). With no census (a bare world), the rival's
 // own turn out instead.
@@ -98,7 +99,12 @@ export function castHand(w: World, st: MissionState, ind: Indoors, role: 'lookou
   const roster = w.services, spec = job && PROFESSIONS.find((p) => p.id === job.profession);
   if (!job || !spec || !roster?.pool) return spawnMark(w, st, st.rival, at, 1);
   const lot = ind.building.place.lot, key = `${GIG}${++gigs}/${role}/${n}`;
-  const post = roster.addPost(lot, key, spec.id, [Math.floor(w.gameMinutes / 60) * 60]);
+  // Not all one family: the households already giving this job a hand are hired from last.
+  const hands = (st.crew ?? []).flatMap((c) => roster.posts.get(c.lot + '/' + c.key)?.staff ?? []);
+  const families = new Set(hands.flatMap((h) => (h ? [h.household] : [])));
+  // A day's work on the side: whoever's free of their own shift for it (a town where everyone grown
+  // works has nobody idle), else someone out of work.
+  const post = roster.addPost(lot, key, spec.id, [Math.floor(w.gameMinutes / 60) * 60], true, families);
   (st.crew ??= []).push({ lot, key });
   const r = post.staff[0];
   if (!r || r.deceased || busy(w, r)) return spawnMark(w, st, st.rival, at, 1);

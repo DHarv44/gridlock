@@ -63,7 +63,8 @@ console.log(`   sitter: ${shownName(sitter.npcName ?? '?', sitter.resident)}`);
 check(st.name === sitter.resident?.identity?.name, 'the sitter is one of the city, the job called after him');
 const lookoutPed = w.peds.get(st.watch!.list.find((s) => s.role === 'lookout')?.id ?? 0);
 console.log(`   lookout: ${shownName(lookoutPed?.npcName ?? '?', lookoutPed?.resident)}`);
-check(!!lookoutPed?.resident?.job?.post?.startsWith('gig/'), 'the lookout was hired for the job');
+const lr = lookoutPed?.resident;
+check([lr?.job, lr?.side].some((j) => j?.post?.startsWith('gig/')), 'the lookout was hired for the job');
 
 // 2. The front door: he runs with it; drop him, pick it up where he fell.
 const i = ind.building, door = i.place;
