@@ -969,9 +969,13 @@ don't: docs/GTA-GAPS.md. Takes over H2-H4 (scripted steps, teeth, story chains).
        (`swifty_rover`), ped `swifty` with a `rover` look and behaviour 'rover', the depot's
        ServiceSpec `rovers`, server systems/rovers.ts (door to door round each player), client
        render/roverView.ts, scripts/rovers.ts.
-    2. Deliveries. Swifties go from the depot, shops and restaurants to doors, each with a name or
+    2. (done 2026-12-04) Deliveries. Swifties go from the depot, shops and restaurants to doors, each with a name or
        unit number, a mood and its own lines. Walk up and press E to talk to one. The depot's human
-       staff (dispatcher, bot technician, loader) are census residents with professions.
+       staff (dispatcher, bot technician, loader) are census residents with professions. Built:
+       ServiceSpec `rovers.from` (place tags and cargo; firms by `firm:<id>`), PedArchetype
+       `rover.persona` (bayhaven/swifties.ts: names, unit, four moods' lines), systems/rovers.ts
+       (collect, then drop; `roverCargo`), systems/roverTalk.ts (name, mood, door lines, E chat),
+       professions `bot_tech` (ped `swiftbox_tech`) and `bot_loader`.
     3. Trouble. Rob its cargo: break the lid with a crowbar, a kick or a shot, and you get the
        package or food; it shouts, reports you (heat) and Swifty texts you. Knock one over and it
        rights itself and complains. Destroy one and it counts on the character's kill count.

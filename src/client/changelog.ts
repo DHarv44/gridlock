@@ -5,10 +5,16 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 293, date: '2026-12-04', title: 'People at the zoo', items: [
+  { id: 294, date: '2026-12-04', title: 'People at the zoo', items: [
     'The zoo has visitors now. While it\'s open, people come in at the gate and walk the promenade, stopping at the pens to look in and at the stands\' counters. There are as many as the zoo\'s books say are in, up to a couple of dozen about at once.',
     'Townspeople whose day out is the zoo come as themselves, and go home when it\'s over. The rest are visitors from out of town.',
     'At closing time everyone heads for the gate.',
+  ] },
+  { id: 293, date: '2026-12-04', title: 'Swifties on the job', items: [
+    'Swifties now run real orders: they collect at the diners, restaurants, corner stores and gas stations (or come loaded off the van with a parcel) and take each order to a door.',
+    'Each one has a name or a unit number and a mood of its own: chipper, weary, officious or anxious. Some say a word at the door when you\'re about.',
+    'Walk up to one and press E to talk. It stops, has its say and rolls on with the order.',
+    'The Swiftbox depot has robot technicians and robot loaders on its staff, alongside the dispatcher.',
   ] },
   { id: 292, date: '2026-12-04', title: 'Town squares', items: [
     'Bayhaven has two town squares, each a whole block of green: Founders Square in the Old Quarter and Lantern Square in midtown.',
