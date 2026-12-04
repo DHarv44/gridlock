@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 154, date: '2026-12-04', title: 'Bar staff face the bar', items: [
+    'In some bars the barman stood with his back to you and the customer faced away from the bar. Now both face across it, whichever way the bar\'s building faces.',
+    'At a warehouse, the customer faces the desk and the clerk behind it.',
+  ] },
   { id: 153, date: '2026-12-04', title: 'Left trigger aims', items: [
     'On a controller, hold the left trigger on foot to aim, in every view: from above the view closes in, the way holding the right mouse button does.',
     'In first person, aiming (left trigger or right mouse) closes the view in. In the chase view it goes over your right shoulder.',
