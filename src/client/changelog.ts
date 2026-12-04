@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 186, date: '2026-12-04', title: 'Ground underfoot', items: [
+    'Up close, lawns show blades, clumps and the odd dry patch, and pavements and tarmac have grit and wear, instead of a smooth flat colour.',
+  ] },
   { id: 185, date: '2026-12-04', title: 'Front yards', items: [
     'Suburban yards have real clipped hedges down the sides and along the back, instead of a painted line.',
     'Driveways run across the pavement to the road, and the kerb drops where they meet it.',
