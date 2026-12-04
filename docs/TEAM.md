@@ -53,6 +53,10 @@ the backlog.
    Workers don't sit idle while their feature is in test: they start the next item.
 
 **Code review by the integrator (starts after the full code review in the backlog is done).**
+Until then, the integrator works through the full code review whenever it has nothing else to do
+(findings in docs/CODE-REVIEW.md, report only). A request that comes in meanwhile (a merge, a
+release, a question) comes first: it gets to a stopping point, handles the request, then goes back
+to the review (the user's rule).
 From then on, before merging, the integrator reviews each branch's code against the team's
 standards: best practices; no monolith files (about 300 lines); no duplicated code, methods,
 classes or data; nouns and verbs (packs hold the nouns, the engine never names a pack's ids). It

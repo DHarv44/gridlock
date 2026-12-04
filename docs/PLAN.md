@@ -332,7 +332,7 @@ item reports before-and-after numbers measured the same way. The tester checks n
   Not caused by the tire fix (#320): the artist rebuilt the ambulance wrecked and intact and both
   draw clean. Likely a damage effect (under-hood smoke at damage 2+, rim sparks, tire fire) drawn
   without its soft texture. Needs a live, badly hurt ambulance to reproduce.
-- **Full code review of the codebase** (asked 2026-12-04; the integrator does it). A read of the whole
+- **Full code review of the codebase** (asked 2026-12-04; the integrator does it; started 2026-12-04 in its idle time, findings in docs/CODE-REVIEW.md). A read of the whole
   code base against the team's standards: best practices; no monolith files (about 300 lines at
   most, the registry pattern for modes and kinds); no duplicated code, methods, classes or data;
   nouns and verbs (packs in src/universes/* hold names, numbers and looks, and the engine never names
