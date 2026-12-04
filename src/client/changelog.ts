@@ -5,12 +5,18 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 250, date: '2026-12-04', title: 'Herring Quay (in progress)', items: [
+  { id: 251, date: '2026-12-04', title: 'Herring Quay (in progress)', items: [
     'A fishing harbour on the south shore, next to the Saltmarsh Docks. A timber wharf runs along the quay, with finger piers for the boats to tie up to and ladders down to the water.',
     'A breakwater with rock armour shelters the harbour, and a red-and-white light stands on its end that lights up at night.',
     'At one end is the boatyard\'s concrete hardstand, with a slipway down into the water.',
     'Across the road from the quay: the fish market, the harbourmaster\'s office, a ship chandler, the Rusty Hook crew bar, bait and tackle, a crab shack, a chowder hut and tall black net lofts. The cannery, cold store and boatyard shed are in the row behind.',
     'Saved games from before this update start fresh.',
+  ] },
+  { id: 250, date: '2026-12-04', title: 'The zoo\'s staff', items: [
+    'The zoo comes with keepers, a vet and a guard. Its owner takes more on or lets them go from the office.',
+    'Keepers look after the animals. Without enough of them, every pen fares worse and the crowds thin out.',
+    'Animals can fall sick, more often when they\'re unhappy. The vet treats them overnight. A sick animal nobody treats may die.',
+    'Wages come out of the till at midnight, and out of your own pocket if the till is short. With nothing to pay them, staff walk out.',
   ] },
   { id: 249, date: '2026-12-04', title: 'House Call: a hit upstairs', items: [
     'A new payphone job sends you after someone in a flat or an office upstairs. Two of his crew guard his floor, and a lookout watches the lobby.',
