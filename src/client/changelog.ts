@@ -53,8 +53,11 @@ export const CHANGELOG: ChangeEntry[] = [
   ] },
   { id: 315, date: '2026-12-04', title: 'Homes for rent on Sellow', items: [
     'Sellow now lists homes for rent as well as for sale. Rent one and the first day comes out of your bank. You start there and keep your stash there, but it isn\'t yours to sell.',
-    'Rent is due each midnight from your bank. Fall behind and you get a text; three days behind and you\'re evicted.',
+    'Rent comes out of your bank once a day, only on days you\'re in town, so you won\'t come back from a break to find you\'ve been evicted. Fall behind and you get a text; three days behind and you\'re evicted.',
+    'Stay away from the game for two weeks and your lease ends.',
+    'Move out, get evicted, lose your lease, or sell a home or business, and you keep what was there: everything in its stash and everything you set down in its rooms goes into your safe deposit box, which you can open at any bank.',
     'Rent your own home out to another player at your own rent a day, and the rent goes to your bank.',
+    'If something happens to your place while you\'re away, like a tenant moving out, you get the text when you\'re next in town.',
   ] },
   { id: 314, date: '2026-12-04', title: 'Market days on the squares', items: [
     'Founders Square holds a market on Wednesday and Saturday mornings, from 7 a.m. to 2 p.m. Lantern Square has a farmers\' market on Sunday mornings.',
