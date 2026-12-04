@@ -32,7 +32,7 @@ def bike_wheel(name, x, r, w, col, spokes, rim="rim"):
         for sd in (1, -1):
             out.append(kit.tube(name + "_sp", [(x + math.cos(a) * 0.05, sd * 0.05, r + math.sin(a) * 0.05),
                                                (x + math.cos(a + 0.4) * r * 0.75, sd * 0.02, r + math.sin(a + 0.4) * r * 0.75)], 0.012 if spokes > 6 else 0.025, col, M.get(rim), n=4))
-    return out
+    return parts.spins(out, (x, 0, r))
 
 
 def clocks(cx, cz, w, h, col):

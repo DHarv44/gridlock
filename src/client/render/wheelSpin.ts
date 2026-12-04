@@ -1,0 +1,51 @@
+// A vehicle's wheels turning with the road. The Blender models keep all of a vehicle's wheels apart
+// from its body as one `wheels` part, with every wheel's hub (art/parts.py spins, art/build.py). Each
+// vertex is tagged with its own wheel's hub (centre across the side: x along the vehicle, y up), and
+// one shader turns every wheel round its hub by the distance rolled over its radius (the hub's
+// height off the road): one draw for all of a vehicle's wheels. Each vehicle has its own material,
+// its own `roll`; they share one compiled program.
+import * as THREE from 'three';
+
+/** A vertex's wheel: the hub nearest it along the side (wheels on one axle turn about one line). */
+export function hubbed(geo: THREE.BufferGeometry, hubs: number[]): THREE.BufferGeometry {
+  const pos = geo.attributes.position, out = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i);
+    let best = 0, bd = Infinity;
+    for (let h = 0; h < hubs.length; h += 3) {
+      const d = (x - hubs[h]) ** 2 + (y - hubs[h + 1]) ** 2;
+      if (d < bd) { bd = d; best = h; }
+    }
+    out[i * 2] = hubs[best];
+    out[i * 2 + 1] = hubs[best + 1];
+  }
+  geo.setAttribute('hub', new THREE.BufferAttribute(out, 2));
+  return geo;
+}
+
+/** The turn about each hub (model space: x forward, y up, the axle along z): a wheel rolling
+ *  forward turns its top toward the front. */
+const TURN = `float wheelA = -uRoll / max(hub.y, 0.05);
+  mat2 wheelR = mat2(cos(wheelA), sin(wheelA), -sin(wheelA), cos(wheelA));`;
+
+export interface WheelSpin { material: THREE.MeshStandardMaterial; roll: { value: number } }
+
+/** A vehicle's wheel material (painted like its body, vertex colours) and the distance it's rolled (m). */
+export function wheelSpin(): WheelSpin {
+  const roll = { value: 0 };
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.35, roughness: 0.38 });
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uRoll = roll;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec2 hub;\nuniform float uRoll;')
+      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${TURN}\nobjectNormal.xy = wheelR * objectNormal.xy;`)
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.xy = hub + wheelR * (transformed.xy - hub);');
+  };
+  material.customProgramCacheKey = () => 'wheel-spin';
+  return { material, roll };
+}
+
+/** Each frame: rolled on by its speed along its heading (m/s) for `dt` s (backwards turns them back). */
+export function roll(spin: WheelSpin, forward: number, dt: number): void {
+  spin.roll.value += forward * dt;
+}

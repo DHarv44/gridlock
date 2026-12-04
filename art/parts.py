@@ -11,6 +11,17 @@ import kit
 import materials as M
 
 
+def spins(obs, hub):
+    """Marks a wheel's pieces to turn with the road: build.py keeps all of a model's wheels apart
+    from its body, as one `wheels` part listing each wheel's hub, and the game turns each round its
+    own hub (render/wheelSpin.ts). `hub`: the wheel's centre (x, y, z) in the model."""
+    for o in obs:
+        o["anim"] = "wheels"
+        o["part"] = "wheels"
+        o["hub"] = (float(hub[0]), float(hub[1]), float(hub[2]))
+    return obs
+
+
 def wheel(name, x, y, r, w, col, rim="rim", spokes=5, n=12, side=1):
     """Tyre with a dished rim facing outward (side +1 = left/+y, -1 = right). Kept lean: wheels are
     a third of a car's triangles and barely seen from the street camera."""
@@ -32,7 +43,7 @@ def wheel(name, x, y, r, w, col, rim="rim", spokes=5, n=12, side=1):
     # The inside of the tyre: a dark disc so you can't see through the wheel.
     inner = kit.lathe(name + "_in", [(y - s * (w / 2 - 0.01), r * 0.71), (y - s * (w / 2 - 0.01), 0.0)], col, M.get("underbody"), n=n, axis='Y', at=(x, 0, r), caps=False)
     out.append(inner)
-    return out
+    return spins(out, (x, y, r))
 
 
 class Surface:

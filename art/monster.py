@@ -53,7 +53,7 @@ def build(vid, st, dims, col):
         x = xf * L
         for sd in (1, -1):
             out += parts.wheel("tyre", x, sd * track, r, tw, col, rim=wh.get("rim", "rim"), spokes=0, n=20, side=sd)
-            out += lugs(x, sd * track, r, tw, col, sd)
+            out += parts.spins(lugs(x, sd * track, r, tw, col, sd), (x, sd * track, r))
         # A solid axle with its differential.
         inner = track - tw / 2
         out.append(kit.tube("axle", [(x, -inner, r), (x, inner, r)], 0.1, col, M.get("underbody"), n=8))

@@ -5,9 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 198, date: '2026-12-04', title: 'Shipping containers', items: [
+  { id: 199, date: '2026-12-04', title: 'Shipping containers', items: [
     'The container yards hold real shipping containers: ribbed steel walls and roofs, corner castings, forklift pockets, and cargo doors with their locking bars.',
     'Stacks mix their colours, and each box is turned and weathered its own way.',
+  ] },
+  { id: 198, date: '2026-12-04', title: 'Wheels that turn', items: [
+    'Every car, truck, bike, wagon and trailer now rolls on turning wheels: as fast as it\'s going, backwards in reverse, still when it stops.',
   ] },
   { id: 197, date: '2026-12-04', title: 'Outside walls', items: [
     'Buildings are made of something now: red brick in running bond, painted render, precast concrete panels, lap siding on houses, ribbed steel over a block base on warehouses.',
