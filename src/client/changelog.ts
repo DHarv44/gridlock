@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 240, date: '2026-12-04', title: 'One Life', items: [
+    'A character made with One Life (or playing in a game whose host made it everyone\'s rule) is gone for good when they die. After the wasted screen you\'re back at the front end.',
+    'Their card stays as a memorial: how they died, how many days they lived, the cash they had on them and their record. They can\'t be played again; choose them to delete the card.',
+    'Nothing passes to the next character yet.',
+  ] },
   { id: 239, date: '2026-12-04', title: 'Two more arcade games', items: [
     'Street Heat: drive a getaway car round the city blocks picking up the cash in the road, with patrol cars hunting you. Every night is a new neighbourhood. Drop oil behind you to spin a patrol car out, and drive through the paint shop to lose them for a while.',
     'Riptide: take the harbour patrol\'s gunboat against waves of smugglers: skiffs, gunboats that shoot back, helicopters and their barge. A helicopter you shoot down drops a crate of cash or a second gun, and smoke clears their bullets off the water.',
