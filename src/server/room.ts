@@ -1,6 +1,6 @@
 // A room: one shared city, up to RULES.maxPlayers players, its own fixed-rate simulation.
-import { PROPERTIES, RADIO, RULES, UNIVERSE, VEHICLES } from '../shared/packs';
-import { type C2S, type InputMsg, Mode, type NetReport, PLAYER_COLORS, type S2C, SNAP_EVERY, TICK_HZ } from '../shared/protocol';
+import { PROPERTIES, RADIO, RULES, UNIVERSE, VEHICLES, ZONES } from '../shared/packs';
+import { type C2S, type InputMsg, Mode, type NetReport, PLAYER_COLORS, type Profile, type S2C, SNAP_EVERY, TICK_HZ } from '../shared/protocol';
 import { DT } from '../shared/sim/physics';
 import { MAP_SIZE } from '../shared/world/cityTypes';
 import { updateAi, type TraceWalk } from './game/ai/brain';
@@ -627,7 +627,16 @@ export class Room {
   }
 
   private sendProfile(pl: Player): void {
-    pl.send({ t: 'profile', p: { garage: pl.garage, owned: pl.owned, build: this.placements.rooms(pl), felonies: pl.felonies, crimes: pl.crimes, cover: pl.cover, ...this.business.profileOf(pl) } } satisfies S2C);
+    pl.send({ t: 'profile', p: { garage: pl.garage, owned: pl.owned, build: this.placements.rooms(pl), felonies: pl.felonies, crimes: pl.crimes, cover: pl.cover, ...this.business.profileOf(pl), places: this.placesOf(pl) } } satisfies S2C);
+  }
+
+  /** A player's phone-bought homes and firms, pinned on their maps (Profile.places). */
+  private placesOf(pl: Player): NonNullable<Profile['places']> {
+    const homes = (this.housing?.owned(pl.ownerKey) ?? []).map((h): [number, number, 'home', string] => {
+      const d = homeDoor(this.world, h);
+      return [Math.round(d.x), Math.round(d.y), 'home', `Your home · ${ZONES[this.world.city.lots[h.lot].zone]?.name ?? ''}`];
+    });
+    return [...homes, ...this.firms.doors(pl).map(([x, y, name]): [number, number, 'firm', string] => [x, y, 'firm', name])];
   }
 
   private ownerName(key: string): string {

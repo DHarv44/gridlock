@@ -3,12 +3,11 @@ import { drawTow, drawTractor, drawYard } from './impoundIcon';
 // or right-click to clear), hover a pin for its name; the legend (mapLegend.ts) hides or shows kinds.
 // A controller pans with the D-pad, zooms with the bumpers and drops the waypoint at the centre.
 // By touch: drag, pinch to zoom, tap for the waypoint (hud/mapTouch.ts).
-import { DISTRICTS, FACTIONS, PROPERTIES, RULES, SERVICES, STUDIOS } from '../../shared/packs';
-import { studioColor, studioStations } from '../../shared/world/studios';
+import { DISTRICTS, FACTIONS, PROPERTIES, RULES } from '../../shared/packs';
 import { drawTransit } from './transitMap';
 import type { YouState, PlayerInfo } from '../../shared/protocol';
 import type { CityMap } from '../../shared/world/city';
-import { type Atm, atmsOf } from '../../shared/world/atms';
+import { atmsOf } from '../../shared/world/atms';
 import { groundOf } from '../../shared/world/levels';
 import { MAP_SIZE } from '../../shared/world/cityTypes';
 import { type CardVenue, cardVenues } from '../../shared/world/tables';
@@ -19,15 +18,14 @@ import type { Mark } from '../game/waypoint';
 import { graveMark } from './graveIcon';
 import { bakeCityMap } from './mapArt';
 import { drawGlyph } from './mapGlyphs';
-import { gamesAt, iconKey, STUDIO_GLYPH, studioKey } from './mapPlaces';
+import { crosshair, FONT, halo, pin, tooltip, waypointPin } from './mapDraw';
+import { gamesAt, iconKey } from './mapPlaces';
 import { MapLegend } from './mapLegend';
 import { phoneBlip } from './phoneIcon';
-import { PLACE_ICON } from './minimap';
+import { BLIP_KIND, type PlacePin, placePins } from './placePins';
 import { attachMapTouch } from './mapTouch';
 import { drawPins, GROUP_BELOW, type Pin, type PinMark } from './mapClusters';
 
-export const WAYPOINT_COLOR = '#ff4fd8';
-const FONT = 'Bahnschrift, "Segoe UI", sans-serif';
 const ZOOM_MIN = 0.3, ZOOM_MAX = 3;
 
 export interface MapFrame {
@@ -57,11 +55,11 @@ export class BigMap {
   private cx = MAP_SIZE / 2;
   private cy = MAP_SIZE / 2;
   private zoom = 0.9;
-  private hidden: Set<string>;
+  /** Marker kinds the legend has switched off (the radar honours them too). */
+  readonly hidden: Set<string>;
   private legend: MapLegend;
-  /** Card rooms with their own pin (a casino's floor): their games go on its hover label. */
-  private gameRooms: CardVenue[];
-  private atms: Atm[];
+  /** Every fixed place's pin (hud/placePins.ts). */
+  private places: PlacePin[];
   private pins: Pin[] = [];
   private mouse: { x: number; y: number } | null = null;
   private drag: { x: number; y: number; moved: boolean } | null = null;
@@ -71,10 +69,10 @@ export class BigMap {
 
   constructor(private root: HTMLElement, private canvas: HTMLCanvasElement, private map: CityMap) {
     this.baked = bakeCityMap(map, 1);
-    this.atms = atmsOf(map.city);
     const venues = cardVenues(map.city);
-    this.gameRooms = venues.filter((v) => v.pinned);
-    this.legend = new MapLegend(root, map, this.atms.length, venues.some((v) => !v.pinned));
+    // Card rooms with their own pin (a casino's floor) list their games on its hover label.
+    this.places = placePins(map.city, atmsOf(map.city), venues.filter((v) => v.pinned));
+    this.legend = new MapLegend(root, map, this.places, venues.some((v) => !v.pinned));
     this.hidden = this.legend.hidden;
     canvas.addEventListener('mousedown', (e) => { if (e.button === 0) this.drag = { x: e.offsetX, y: e.offsetY, moved: false }; });
     canvas.addEventListener('mousemove', (e) => {
@@ -183,27 +181,20 @@ export class BigMap {
       if (px > -20 && py > -20 && px < w + 20 && py < h + 20) marks.push({ x: px, y: py, color, glyph, r, label, ring });
     };
     this.properties(ctx, f, mark); // each kind hides with its own toggle
-    // Radio studios: a pin in the station's colour (or the shared building's), each its own toggle;
-    // the hover label lists what's broadcast there.
-    for (const s of this.map.city.studios ?? []) {
-      if (this.hidden.has(studioKey(s.spec))) continue;
-      const spec = STUDIOS[s.spec];
-      const stations = studioStations(spec);
-      mark(s.x, s.y, studioColor(spec), STUDIO_GLYPH, stations.length > 1 || stations[0] !== spec.name ? [spec.name, ...stations].join('\n') : spec.name);
-    }
-    for (const s of this.map.city.services) {
-      const verb = SERVICES[s.spec].verb;
-      if (this.hidden.has(verb)) continue;
-      const icon = PLACE_ICON[verb];
-      // A casino's pin lists the games on its floor, one to a line.
-      const floor = this.gameRooms.find((v) => Math.hypot(v.x - s.x, v.y - s.y) < 1);
-      mark(s.x, s.y, icon.color, icon.glyph, floor ? [s.name, ...floor.games].join('\n') : s.name);
-    }
+    for (const p of this.places) if (!this.hidden.has(p.key)) mark(p.x, p.y, p.color, p.glyph, p.label, p.r);
     this.legend.count('cards', f.cards.length);
     if (!this.hidden.has('cards')) for (const v of f.cards) mark(v.x, v.y, CARD_ICON.color, CARD_ICON.glyph, venueLabel(v));
-    if (!this.hidden.has('atm')) for (const a of this.atms) mark(a.x, a.y, PLACE_ICON.atm.color, PLACE_ICON.atm.glyph, 'ATM', 6.5);
     drawPins(ctx, marks, this.zoom, this.pins, pin);
-    for (const b of f.blips) {
+    this.legend.count('yours', f.blips.filter((b) => b.kind === 'yours').length);
+    this.blips(ctx, f.blips);
+    if (!this.hidden.has('players')) this.people(ctx, f);
+    if (this.padMode) crosshair(ctx, w / 2, h / 2);
+    if (this.mouse && !this.drag?.moved) tooltip(ctx, this.pins, this.mouse);
+  }
+
+  private blips(ctx: CanvasRenderingContext2D, blips: Blip[]): void {
+    for (const b of blips) {
+      if (b.kind && this.hidden.has(b.kind)) continue;
       const [px, py] = this.toScreen(b.x, b.y);
       if (b.shape === 'phone') {
         if (this.hidden.has('phones')) continue;
@@ -211,15 +202,15 @@ export class BigMap {
         this.pins.push({ x: px, y: py, label: RULES.jobPost === 'post' ? 'Job post with work: walk up to it to take it' : 'Payphone ringing: walk into it to answer' });
         continue;
       }
-      // Where to go (the objective, a story mission's start) shows bigger, with a white ring.
+      if (b.kind === 'yours') { pin(ctx, px, py, b.color, b.glyph ?? BLIP_KIND.yours.glyph, 8.5); if (b.label) this.pins.push({ x: px, y: py, label: b.label }); continue; }
+      // Where to go (the objective, a story mission's start, trouble) shows bigger, with a white
+      // ring; a story start or trouble carries its legend glyph.
       const big = b.shape === 'star';
       ctx.fillStyle = b.color; ctx.strokeStyle = big ? '#fff' : '#000'; ctx.lineWidth = big ? 2.5 : 2;
       ctx.beginPath(); ctx.arc(px, py, big ? 8 : 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      if (b.kind) drawGlyph(ctx, BLIP_KIND[b.kind].glyph, px, py, 7, FONT, b.kind === 'trouble' ? '#fff' : '#111');
       if (b.label) this.pins.push({ x: px, y: py, label: b.label });
     }
-    if (!this.hidden.has('players')) this.people(ctx, f);
-    if (this.padMode) crosshair(ctx, w / 2, h / 2);
-    this.tooltip(ctx);
   }
 
   private labels(ctx: CanvasRenderingContext2D): void {
@@ -293,53 +284,4 @@ export class BigMap {
     ctx.restore();
   }
 
-  private tooltip(ctx: CanvasRenderingContext2D): void {
-    const m = this.mouse;
-    if (!m || this.drag?.moved) return;
-    let best: Pin | null = null, bd = 12;
-    for (const p of this.pins) { const d = Math.hypot(p.x - m.x, p.y - m.y); if (d < bd) { bd = d; best = p; } }
-    if (!best) return;
-    // One line, or several (a saloon: its name, then the games it deals, one to a line).
-    const lines = best.label.split('\n');
-    ctx.font = `600 13px ${FONT}`;
-    const tw = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 16, th = 8 + lines.length * 17;
-    ctx.fillStyle = 'rgba(11,13,16,0.92)';
-    ctx.beginPath(); ctx.roundRect(best.x + 12, best.y - 10 - th, tw, th, 4); ctx.fill();
-    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    lines.forEach((l, i) => {
-      ctx.fillStyle = i ? '#d9c79a' : '#fff';
-      ctx.font = `${i ? 500 : 600} 13px ${FONT}`;
-      ctx.fillText(l, best!.x + 20, best!.y - 10 - th + 12.5 + i * 17);
-    });
-  }
-}
-
-/** Round map pin with a glyph. */
-export function pin(ctx: CanvasRenderingContext2D, x: number, y: number, color: string, glyph: string, r = 9): void {
-  ctx.fillStyle = color; ctx.strokeStyle = '#000'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  if (!glyph) return;
-  drawGlyph(ctx, glyph, x, y, r, FONT);
-}
-
-/** Teardrop marker standing on (x, y). */
-export function waypointPin(ctx: CanvasRenderingContext2D, x: number, y: number, k = 1, color = WAYPOINT_COLOR): void {
-  ctx.save(); ctx.translate(x, y); ctx.scale(k, k);
-  ctx.beginPath();
-  ctx.moveTo(0, 0); ctx.bezierCurveTo(-3, -6, -9, -10, -9, -17); ctx.arc(0, -17, 9, Math.PI, 0); ctx.bezierCurveTo(9, -10, 3, -6, 0, 0);
-  ctx.fillStyle = color; ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, -17, 3.5, 0, Math.PI * 2); ctx.fill();
-  ctx.restore();
-}
-
-function halo(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, color: string): void {
-  ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.lineJoin = 'round';
-  ctx.strokeText(text, x, y);
-  ctx.fillStyle = color; ctx.fillText(text, x, y);
-}
-
-function crosshair(ctx: CanvasRenderingContext2D, x: number, y: number): void {
-  ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(x - 12, y); ctx.lineTo(x - 4, y); ctx.moveTo(x + 4, y); ctx.lineTo(x + 12, y);
-  ctx.moveTo(x, y - 12); ctx.lineTo(x, y - 4); ctx.moveTo(x, y + 4); ctx.lineTo(x, y + 12); ctx.stroke();
 }

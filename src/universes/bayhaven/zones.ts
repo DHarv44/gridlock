@@ -1,6 +1,10 @@
-import type { DistrictSpec, ZoneSpec } from '../../shared/packs/types';
+import type { DistrictSpec, MapIcon, ZoneSpec } from '../../shared/packs/types';
 import { AMB } from './ambience';
 import { AIRPORT_ZONE } from './airport';
+
+/** The harbour's map pins shared by more than one of its premises. */
+const NET_LOFT: MapIcon = { color: '#b8a888', glyph: '#', label: 'Net loft', group: 'work' };
+const SEAFOOD: MapIcon = { color: '#e8896a', glyph: 'bowl', label: 'Seafood shack', group: 'shops' };
 
 const civTraffic = [
   { id: 'sedan', weight: 10 }, { id: 'compact', weight: 6 }, { id: 'hatchback', weight: 6 }, { id: 'wagon', weight: 3 },
@@ -115,19 +119,24 @@ export const ZONES: ZoneSpec[] = [
     lot: { min: 9, max: 14, setback: [0, 1], height: [5, 8], coverage: 0.7 }, layout: 'harbour',
     wall: ['#8a8478', '#6f7a7e', '#9a8f7c', '#7d6a5a'], roof: ['#4f5357', '#5a554e', '#45484b'],
     premises: [
-      { id: 'net_loft', name: 'Net Loft', form: 'loft', row: 'quay', frontage: [9, 12], h: [9, 11.5], count: 1, wall: ['#2b2826', '#33302c'], roof: ['#2a2826'], dress: ['nets'] },
-      { id: 'crab_shack', name: 'Crab Shack', sign: 'CRAB SHACK', signColor: '#c0392b', form: 'shack', row: 'quay', frontage: [12, 16], h: [3.2, 3.6], count: 1, wall: ['#3f6f8a', '#b8402f'], roof: ['#d8d2c4'], dress: ['tables'] },
+      { id: 'net_loft', name: 'Net Loft', form: 'loft', row: 'quay', frontage: [9, 12], h: [9, 11.5], count: 1, wall: ['#2b2826', '#33302c'], roof: ['#2a2826'], dress: ['nets'], icon: NET_LOFT },
+      { id: 'crab_shack', name: 'Crab Shack', sign: 'CRAB SHACK', signColor: '#c0392b', form: 'shack', row: 'quay', frontage: [12, 16], h: [3.2, 3.6], count: 1, wall: ['#3f6f8a', '#b8402f'], roof: ['#d8d2c4'], dress: ['tables'], icon: SEAFOOD },
       { id: 'chandlery', name: 'Ship Chandler', form: 'shop', row: 'quay', frontage: [12, 15], h: [6.5, 8], count: 1, wall: ['#e2dccd', '#1f3a4a'] },
-      { id: 'harbourmaster', name: "Harbourmaster's Office", sign: 'HARBOURMASTER', signColor: '#24405e', form: 'office', row: 'quay', frontage: [13, 16], h: [7.5, 8.5], count: 1, wall: ['#ece8de'], roof: ['#3d4c58'], dress: ['flagpole'] },
-      { id: 'fish_market', name: 'Fish Market', sign: 'FISH MARKET', signColor: '#1f4f6a', form: 'hall', row: 'quay', frontage: [50, 62], h: [9, 10.5], count: 1, wall: ['#7f9a8c', '#8ea89b'], roof: ['#5c6b70'], dress: ['canopy', 'vents'] },
+      { id: 'harbourmaster', name: "Harbourmaster's Office", sign: 'HARBOURMASTER', signColor: '#24405e', form: 'office', row: 'quay', frontage: [13, 16], h: [7.5, 8.5], count: 1, wall: ['#ece8de'], roof: ['#3d4c58'], dress: ['flagpole'],
+        icon: { color: '#9cc4e0', glyph: 'anchor', label: "Harbourmaster's office", group: 'services' } },
+      { id: 'fish_market', name: 'Fish Market', sign: 'FISH MARKET', signColor: '#1f4f6a', form: 'hall', row: 'quay', frontage: [50, 62], h: [9, 10.5], count: 1, wall: ['#7f9a8c', '#8ea89b'], roof: ['#5c6b70'], dress: ['canopy', 'vents'],
+        icon: { color: '#5fb0d0', glyph: 'fish', label: 'Fish market', group: 'shops' } },
       { id: 'crew_bar', name: 'Crew Bar', form: 'shop', row: 'quay', frontage: [15, 19], h: [6.5, 7.5], count: 1, wall: ['#5a3a2e', '#2f3d36'], dress: ['tables'] },
       { id: 'bait_tackle', name: 'Bait & Tackle', form: 'shop', row: 'quay', frontage: [10, 13], h: [4.5, 5.5], count: 1, wall: ['#c9b37a', '#5e7d4e'] },
-      { id: 'chowder_hut', name: 'Chowder Hut', sign: 'CHOWDER', signColor: '#2f5d78', form: 'shack', row: 'quay', frontage: [12, 16], h: [3.2, 3.6], count: 1, wall: ['#e0d6bc', '#2f5d78'], roof: ['#b8402f'], dress: ['tables'] },
-      { id: 'net_loft', name: 'Net Loft', form: 'loft', row: 'quay', frontage: [9, 12], h: [9, 11.5], count: 1, wall: ['#2b2826', '#33302c'], roof: ['#2a2826'], dress: ['nets'] },
-      { id: 'cannery', name: 'Cannery', sign: 'BAYHAVEN CANNING CO.', signColor: '#7a2e22', form: 'shed', row: 'back', frontage: [44, 56], h: [10, 12.5], count: 1, wall: ['#8a5a44', '#7a4e3c'], roof: ['#55595c'], dress: ['stack', 'vents'] },
-      { id: 'cold_store', name: 'Cold Store', sign: 'COLD STORE', signColor: '#2a6f9a', form: 'shed', row: 'back', frontage: [26, 34], h: [8, 9.5], count: 1, wall: ['#d8d8d2', '#c4ccd0'], roof: ['#6a7074'], dress: ['condensers'] },
-      { id: 'boat_shed', name: 'Boatyard', sign: 'BOATYARD', signColor: '#3d4a3a', form: 'shed', row: 'back', frontage: [24, 30], h: [9, 11], count: 1, wall: ['#5f6e78', '#7a6a58'], roof: ['#4f5357'], dress: ['vents'] },
-      { id: 'net_loft', name: 'Net Loft', form: 'loft', row: 'back', frontage: [9, 12], h: [9, 11.5], count: 2, wall: ['#2b2826', '#33302c'], roof: ['#2a2826'], dress: ['nets'] },
+      { id: 'chowder_hut', name: 'Chowder Hut', sign: 'CHOWDER', signColor: '#2f5d78', form: 'shack', row: 'quay', frontage: [12, 16], h: [3.2, 3.6], count: 1, wall: ['#e0d6bc', '#2f5d78'], roof: ['#b8402f'], dress: ['tables'], icon: SEAFOOD },
+      { id: 'net_loft', name: 'Net Loft', form: 'loft', row: 'quay', frontage: [9, 12], h: [9, 11.5], count: 1, wall: ['#2b2826', '#33302c'], roof: ['#2a2826'], dress: ['nets'], icon: NET_LOFT },
+      { id: 'cannery', name: 'Cannery', sign: 'BAYHAVEN CANNING CO.', signColor: '#7a2e22', form: 'shed', row: 'back', frontage: [44, 56], h: [10, 12.5], count: 1, wall: ['#8a5a44', '#7a4e3c'], roof: ['#55595c'], dress: ['stack', 'vents'],
+        icon: { color: '#d08a6a', glyph: 'can', label: 'Cannery', group: 'work' } },
+      { id: 'cold_store', name: 'Cold Store', sign: 'COLD STORE', signColor: '#2a6f9a', form: 'shed', row: 'back', frontage: [26, 34], h: [8, 9.5], count: 1, wall: ['#d8d8d2', '#c4ccd0'], roof: ['#6a7074'], dress: ['condensers'],
+        icon: { color: '#bfe4f2', glyph: '❄', label: 'Cold store', group: 'work' } },
+      { id: 'boat_shed', name: 'Boatyard', sign: 'BOATYARD', signColor: '#3d4a3a', form: 'shed', row: 'back', frontage: [24, 30], h: [9, 11], count: 1, wall: ['#5f6e78', '#7a6a58'], roof: ['#4f5357'], dress: ['vents'],
+        icon: { color: '#a8b890', glyph: 'boat', label: 'Boatyard', group: 'work' } },
+      { id: 'net_loft', name: 'Net Loft', form: 'loft', row: 'back', frontage: [9, 12], h: [9, 11.5], count: 2, wall: ['#2b2826', '#33302c'], roof: ['#2a2826'], dress: ['nets'], icon: NET_LOFT },
     ],
     trees: 0, parkingChance: 0, plazaChance: 0, pedDensity: 2.2,
     peds: [{ id: 'worker', weight: 6 }, { id: 'civilian', weight: 4 }, { id: 'elder', weight: 1.5 }, { id: 'tourist', weight: 0.8 }, { id: 'cop', weight: 0.3 }],

@@ -5,6 +5,16 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 284, date: '2026-12-04', title: 'Map pins, tidied', items: [
+    'The cannery\'s pin is a tin can you can tell at a glance, and the map\'s legend counts your homes and firms.',
+  ] },
+  { id: 283, date: '2026-12-04', title: 'A map that shows everything', items: [
+    'Railway stations and depots have pins, and Redrock\'s trains now show on the map as they run.',
+    'The harbour\'s fish market, harbourmaster, cannery, cold store, boatyard, net lofts and seafood shacks have pins. So do the corner stores, diners, car washes, warehouses, hotels, vet\'s offices, Redrock\'s general stores and feed barns, and the airport.',
+    'Story mission starts, a business of yours that a gang is leaning on, and the homes and firms you bought on the phone each get a pin and a row in the legend.',
+    'The radar draws each place\'s symbol, not just a coloured dot, and hides whatever you\'ve switched off in the map\'s legend.',
+    'Each kind of place is listed under its own name: a gun shop is a gun shop, not the name of the first one in town. The Saloon sits with the clubs.',
+  ] },
   { id: 282, date: '2026-12-04', title: 'A new city never costs you what you bought', items: [
     'When an update lays the city out anew, every place you\'d bought (a business, a home, a firm, the zoo, a ranch) is refunded what you paid into your bank, with the cash in its safe or till.',
     'Bought things you kept at your places, in your cars\' trunks or set down in your rooms wait for you in a safe deposit box: open it at any bank.',

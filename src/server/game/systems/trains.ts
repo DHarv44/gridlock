@@ -214,7 +214,7 @@ export function trainLeave(w: World, pl: Player, p: Ped, v: Vehicle): void {
 
 export function trainPositions(w: World): [number, number][] {
   const st = states.get(w);
-  if (!st?.rail.strip) return [];
+  if (!st) return [];
   return st.trains.map(tr => {
     const p = trackPoint(st.rail, tr.s, tr.track);
     return [Math.round(p.x), Math.round(p.y)];
