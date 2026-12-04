@@ -318,7 +318,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   mauls him. Rare enough to be a surprise when a player sees it. Built: the black panther (art/
   animals.py, zooAnimals.ts `stalks`), server systems/stalker.ts (about once in 30 min spent with a
   bum in sight, 10 min rest after), `scripts/stalker.ts`, the phone cheat command `stalk`.
-- (done 2026-12-04, changelog #245) **Bug: buildings with no street** (asked 2026-12-03). About a fifth of the city's buildings
+- (done 2026-12-04, changelog #246) **Bug: buildings with no street** (asked 2026-12-03). About a fifth of the city's buildings
   (400-530 of ~2,500 across seeds 1, 7, 99, 12345) stand on lots that touch no street (`front -1`):
   no door, no interior, no shop or property, unreachable. Mostly in residential, commercial, projects and barrio
   blocks. Cause: `lotgen.ts` `splitRect` cuts a block in half along its longer side again and again

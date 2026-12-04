@@ -60,8 +60,9 @@ export function mainScreen(f: Front): Screen {
           detail: () => card('Multiplayer', ['Every public game going right now, and who is in it.', 'Got a code from a friend? Join with it here.']),
         },
         {
-          label: 'Characters', sub: c ? `Playing as ${c.name}` : 'Make your first character',
-          act: () => (c ? f.menu.push(charactersScreen(f)) : f.newCharacter()),
+          // Everyone dead for good or inside (shared/hardcore.ts): the roster, with their cards.
+          label: 'Characters', sub: c ? `Playing as ${c.name}` : f.characters().length ? 'Nobody free to play: make someone new' : 'Make your first character',
+          act: () => (c || f.characters().length ? f.menu.push(charactersScreen(f)) : f.newCharacter()),
           detail: () => card('Characters', ['Up to five characters, each with their own cash, cars, record and respect.']),
         },
         {

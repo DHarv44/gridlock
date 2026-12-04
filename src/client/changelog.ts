@@ -5,11 +5,14 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 245, date: '2026-12-04', title: 'Every building on a street', items: [
+  { id: 246, date: '2026-12-04', title: 'Every building on a street', items: [
     'City blocks are now laid out along their streets: every office block, block of flats, shop and warehouse faces a street and has a front door on it. No more buildings boxed in behind others with no way in.',
     'Deep lots keep the building at the front, with a yard, loading court or car park behind it.',
     'Every building you can walk into has its storeys too, up the stairs to the roof.',
     'The city is laid out afresh, so saved rooms start over.',
+  ] },
+  { id: 245, date: '2026-12-04', title: 'Characters when nobody can play', items: [
+    'When every character you have is dead for good or inside, Characters on the front page opens your roster, so you can see their cards and make someone new.',
   ] },
   { id: 244, date: '2026-12-04', title: 'Mudline in the arcades', items: [
     'A new cabinet in every arcade: Mudline, an off-road racer. Stadium trucks on a dirt track, three laps, you against three computer drivers, with jumps, whoops, mud and water.',
