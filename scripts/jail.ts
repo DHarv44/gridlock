@@ -2,14 +2,20 @@
 // its cells locked all round (someone walking at the bars, the walls or the corners stays in), its
 // prisoners and officers at their posts, and the precincts' cells locked too (a town without a jail
 // keeps its prisoners there). `npx tsx scripts/jail.ts [seed]`
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { RULES, SERVICES } from '../src/shared/packs';
+import { scheduledLot } from '../src/server/game/census';
+import { shownName } from '../src/server/game/professions';
 import { generateCity } from '../src/shared/world/city';
 import { StaticWorld } from '../src/shared/world/collision';
 
 let failed = 0;
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failed++; };
 
-const city = generateCity(Number(process.argv[2] ?? RULES.citySeed));
+const seed = Number(process.argv[2] ?? RULES.citySeed);
+const city = generateCity(seed);
 const statics = new StaticWorld(city);
 const jails = city.interiors.filter((i) => SERVICES[i.place.spec]?.jail && !i.property);
 const county = jails.find((i) => SERVICES[i.place.spec].verb === 'jail');
@@ -48,6 +54,39 @@ if (county) {
 }
 const precincts = city.interiors.filter((i) => SERVICES[i.place.spec]?.verb === 'police' && i.cells?.length);
 check(precincts.length > 0 && precincts.every((i) => i.cells!.length === 3 && i.cells!.every(locked)), `the precincts' cells are locked (${precincts.length} precincts)`);
+
+// Its people are the town's (a live world): residents of the census with a trade, on shifts, named.
+if (county) {
+  const dir = mkdtempSync(join(tmpdir(), 'gridlock-jail-'));
+  process.env.GRIDLOCK_DATA = dir;
+  const { Room } = await import('../src/server/room');
+  const room = new Room('JAIL', seed), w = room.world, roster = w.services!;
+  const lot = county.place.lot, posts = [...roster.posts.values()].filter((p) => p.lot === lot);
+  const post = (title: string) => posts.filter((p) => p.title.startsWith(title));
+  const on = (p: (typeof posts)[number]) => p.staff.map((r) => !!r);
+  const desk = post('Desk sergeant')[0], officers = post('Corrections officer'), warden = post('Warden')[0], inmates = post('Inmate');
+  check(!!desk && on(desk).every(Boolean), 'the desk: a desk sergeant on every shift');
+  check(officers.length === 2 && officers.some((p) => on(p).every(Boolean)) && officers.some((p) => on(p).join() === 'true,true,false'),
+    'officers on the corridor round the clock, in the yard by day: thinner at night');
+  check(!!warden && on(warden).join() === 'true,false,false', 'the warden, by day');
+  const hires = [desk, ...officers, warden].flatMap((p) => p?.staff ?? []).filter((r) => !!r);
+  check(hires.every((r) => r!.identity?.name && !r!.side && r!.job?.role === 'service' && r!.job.lot === lot && r!.job.duration === 480),
+    'every one of them a named resident whose job it is, on a shift there (nobody\'s second job)');
+  check(hires.every((r) => ['desk_sergeant', 'corrections_officer', 'warden'].includes(r!.profession ?? '')), 'their trade is the jail\'s (PROFESSIONS)');
+  const o = officers[0].staff[0]!;
+  check(shownName(o.identity!.name, o) === `${o.identity!.name} · Corrections officer`, `looked at: "${shownName(o.identity!.name, o)}"`);
+  check(inmates.length === 2 && inmates.every((p) => p.staff.every((r) => r && r === p.staff[0]) && p.staff[0]!.job!.duration === 1440),
+    'the two prisoners: one resident each, there round the clock');
+  const lifer = inmates[0]?.staff[0];
+  check(!!lifer && [0, 300, 720, 1300].every((m) => scheduledLot(room.census, lifer, m) === lot) && /^Inmate, \d+ years?$/.test(lifer.job!.title ?? ''),
+    `they never go home, and carry their sentence ("${lifer ? shownName(lifer.identity!.name, lifer) : ''}")`);
+  w.gameMinutes = 3 * 60;
+  check(roster.current(warden) === undefined && roster.current(officers.find((p) => !on(p)[2])!) === undefined, 'at three in the morning: no warden, nobody in the yard');
+  const jobs = room.census.residents.filter((r) => r.job?.lot === lot && !r.job.role);
+  check(jobs.length > 0 && jobs.every((r) => ['desk_sergeant', 'corrections_officer', 'warden'].includes(r.profession ?? '')), `the jail's other jobs are the jail's trades too (${jobs.length})`);
+  room.stop();
+  rmSync(dir, { recursive: true, force: true });
+}
 
 console.log(failed ? `${failed} FAILED` : 'all ok');
 process.exit(failed ? 1 : 0);

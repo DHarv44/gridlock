@@ -168,6 +168,9 @@ export const PEDS: PedArchetype[] = [
   { ...base, id: 'corrections', name: 'Corrections Officer', behaviour: 'guard', faction: 'police', courage: 0.9, accuracy: 0.35, hp: 110, armor: 30, cash: [20, 80], atPost: 'On duty',
     loadout: [{ weapon: 'pistol', chance: 1, ammo: 30 }],
     look: { skin: SKIN, top: ['#5c6b5a'], bottom: ['#2a2e35'], hat: ['#2a2e35'], hatChance: 0.3, build: 1.08 } },
+  // The jail's warden on duty, in a suit (professions.ts `warden`).
+  { ...base, id: 'warden', name: 'Warden', behaviour: 'guard', faction: 'police', courage: 0.6, hp: 100, cash: [60, 300], atPost: 'Running the jail',
+    look: { skin: SKIN, top: ['#22283a', '#2d2d33'], bottom: ['#22283a', '#16171a'] } },
   { ...base, id: 'inmate', name: 'Inmate', behaviour: 'guard', faction: 'civ', courage: 0.4, hp: 100, cash: [0, 5], atPost: 'Doing time',
     look: { skin: SKIN, top: ['#d9661b'], bottom: ['#d9661b'] } },
 ];
