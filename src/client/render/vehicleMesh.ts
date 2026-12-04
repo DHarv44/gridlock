@@ -53,7 +53,14 @@ function partGeometry(spec: VehicleSpec, part: Part, color: THREE.Color): THREE.
   return g;
 }
 
-function wheels(spec: VehicleSpec, axleOverride?: number[]): THREE.BufferGeometry[] {
+/** A box model's wheels, as one spinning `wheels` part with their hubs (render/wheelSpin.ts). */
+function boxWheels(spec: VehicleSpec, axleOverride?: number[]): THREE.BufferGeometry | null {
+  const hubs: number[] = [];
+  const geos = wheels(spec, axleOverride, hubs);
+  return geos.length ? hubbed(mergeGeometries(geos)!, hubs) : null;
+}
+
+function wheels(spec: VehicleSpec, axleOverride: number[] | undefined, hubs: number[]): THREE.BufferGeometry[] {
   if (spec.movement === 'rotor' || spec.movement === 'boat' || onLegs(spec)) return [];
   const out: THREE.BufferGeometry[] = [];
   const r = spec.movement === 'bike' ? 0.32 : spec.movement === 'tracks' ? 0 : Math.min(0.48, spec.height * 0.24);
@@ -70,6 +77,7 @@ function wheels(spec: VehicleSpec, axleOverride?: number[]): THREE.BufferGeometr
     return g.toNonIndexed();
   };
   for (const ax of axles) {
+    hubs.push(ax * spec.length, r, 0);
     // Tuck wheels in where a shaped body narrows toward its ends.
     const tuck = spec.shape ? Math.min(1, widthAt({ ...spec.shape, hips: 0 }, ax, 0.3)) : 1;
     for (const s of sides) {
@@ -180,7 +188,7 @@ function build(type: number, colorIdx: number, wrecked: boolean): Built {
 }
 
 function buildParts(spec: VehicleSpec, model: Part[], body: string, wrecked: boolean, axles?: number[]): Built {
-  const staticParts: THREE.BufferGeometry[] = [...wheels(spec, axles)];
+  const staticParts: THREE.BufferGeometry[] = [];
   const shinyParts: THREE.BufferGeometry[] = [];
   const lightParts: THREE.BufferGeometry[] = [];
   const animated: Built['animated'] = [];
@@ -210,6 +218,7 @@ function buildParts(spec: VehicleSpec, model: Part[], body: string, wrecked: boo
     shiny: shinyParts.length ? mergeGeometries(shinyParts) : null,
     lights: lightParts.length ? mergeGeometries(lightParts) : null,
     animated,
+    wheels: boxWheels(spec, axles),
   };
 }
 
