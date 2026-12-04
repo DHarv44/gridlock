@@ -5,11 +5,15 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 300, date: '2026-12-04', title: 'Trouble with Swifties', items: [
+  { id: 301, date: '2026-12-04', title: 'Trouble with Swifties', items: [
     'Break a Swifty\'s lid open with a couple of blows or shots and whatever it was carrying falls out for the taking: a parcel, a burger, a sandwich.',
     'It shouts about it, reports you to the police whether anyone saw or not, and Swifty texts you about the missing order.',
     'Knock one over and it lies there a moment, then rights itself and complains, each in its own mood.',
     'Wreck one and it throws sparks, not blood. It isn\'t murder, but your character keeps count of every Swifty they\'ve wrecked, robbed or tipped over.',
+  ] },
+  { id: 300, date: '2026-12-04', title: 'The zoo has room for all its animals again', items: [
+    'Bayhaven Zoo sits in the town\'s biggest park, so it has a pen for every exhibit: elephants, giraffes, lions, zebras, a rhino, penguins, bears and camels.',
+    'With more animals to care for, letting keepers go shows in how the animals fare.',
   ] },
   { id: 299, date: '2026-12-04', title: 'Ambulances out of the bay, limos off the kerb', items: [
     'An ambulance parked nose-in at the hospital no longer pushes against the wall when it\'s called out. It backs out to the street and goes.',
