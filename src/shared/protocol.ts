@@ -92,7 +92,7 @@ export type C2S =
    *  (`key`) sold in the app, or sell one of yours to the market. Between players (sellowDeals.ts):
    *  `ask` lists yours at `amount`, `withdraw` takes it down; `offer` `amount` on another player's,
    *  `unoffer` takes yours back; `accept` / `decline` an offer (`id`) on yours. */
-  | { t: 'sellow'; op: 'list' | 'buy' | 'sell' | 'ask' | 'withdraw' | 'offer' | 'unoffer' | 'accept' | 'decline'; key?: string; amount?: number; id?: number }
+  | { t: 'sellow'; op: 'list' | 'buy' | 'sell' | 'ask' | 'withdraw' | 'offer' | 'unoffer' | 'accept' | 'decline' | 'rent' | 'letout' | 'unlet' | 'leave'; key?: string; amount?: number; id?: number }
   /** Putting a thing from your bag down in a room of yours (`u` the thing, room `k`, aimed at x, y,
    *  `r` quarter turns), or picking one of yours back up (shared/placing.ts, server items/placements.ts). */
   | { t: 'place'; op: 'put'; u: number; k: number; x: number; y: number; r: number }
@@ -410,13 +410,16 @@ export type SellowKind = 'house' | 'flat' | 'business' | 'grounds';
  *  or 'visit' at the property, '' not for sale; `sell` what selling yours here pays. `estimate` its
  *  Sellestimate (server game/sellestimate.ts), and `di` its district's index into the message's
  *  `trends` (its price history: the estimate scaled by them). A player's own listing: `ask` their
- *  price (close 'offer' to anyone else), the `offers` on it (theirs to see), and `myOffer` yours. */
+ *  price (close 'offer' to anyone else), the `offers` on it (theirs to see), and `myOffer` yours.
+ *  Homes to rent (server game/rentals.ts): `rent` a day if it's up for rent; let, `tenant` who rents
+ *  it (shown to its owner) and its `tenantRent`; `renting` you do, and `owed` rent you're behind. */
 export interface SellowListing {
   key: string; kind: SellowKind; name: string; what: string; district: string; x: number; y: number; price: number;
   area?: number; rooms?: number; garage?: number; takings?: number; staff?: number;
   owner?: string; mine?: boolean; close: 'app' | 'visit' | 'offer' | ''; sell?: number;
   estimate: number; di: number;
   ask?: number; offers?: { id: number; from: string; amount: number }[]; myOffer?: number;
+  rent?: number; tenant?: string; tenantRent?: number; renting?: boolean; owed?: number;
 }
 
 /** A firm (server game/firms.ts): its building's door, what clears in a day at full staff (`net`),

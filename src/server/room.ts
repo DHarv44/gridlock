@@ -64,6 +64,7 @@ import { FirmBook } from './game/firmBook';
 import { type Market, sellowAct, sellowList } from './game/sellow';
 import { Sellestimate } from './game/sellestimate';
 import { DEAL_OPS, type DealOp, SellowDeals } from './game/sellowDeals';
+import { RENT_OPS, type RentOp, Rentals } from './game/rentals';
 import { counterWages } from './game/shopStaff';
 import { Feelings } from './game/feelings';
 import { LifeEvents } from './game/lifeEvents';
@@ -147,6 +148,8 @@ export class Room {
     if (this.pop.residents) {
       this.housing = new HousingMarket(w, this.census, this.pop.residents);
       this.housing.onChange = () => this.persist();
+      this.rentals = new Rentals(w, this.census, this.housing, (key, amount) => this.deals.credit(key, amount));
+      this.rentals.onChange = (keys) => this.deals.onChange(keys);
       this.life = new LifeEvents(w, this.census, this.pop.residents);
     }
     this.items = new Inventory(w, save?.stashes ?? settled?.stashes);
@@ -239,6 +242,8 @@ export class Room {
 
   /** Homes for sale and players' homes (game/housing.ts). */
   readonly housing?: HousingMarket;
+  /** Homes let and rented (game/rentals.ts). */
+  readonly rentals?: Rentals;
   /** Firms in the workplaces, and players' payrolls (game/firmBook.ts). */
   readonly firms: FirmBook;
   /** Years passing and deaths rippling through families (game/lifeEvents.ts). */
@@ -384,7 +389,7 @@ export class Room {
     const w = this.world;
     const home = pl.owned.map((id) => w.city.properties[id]).find((p) => p.verb === 'home');
     if (home) return home;
-    const bought = this.housing?.owned(pl.ownerKey)[0];
+    const bought = this.housing?.homesOf(pl.ownerKey)[0];
     if (bought) return homeDoor(w, bought);
     const hospitals = w.city.services.filter((s) => s.verb === 'hospital');
     const c = MAP_SIZE / 2;
@@ -616,10 +621,11 @@ export class Room {
       }
       case 'sellow': {
         // The property app (game/sellow.ts): the list, or buying/selling a listing in the app.
-        // Between players (game/sellowDeals.ts): listing yours, offers.
+        // Between players (game/sellowDeals.ts): listing yours, offers. Renting homes (game/rentals.ts).
         const market = this.market, key = String(msg.key ?? '');
         const err = msg.op === 'buy' || msg.op === 'sell' ? sellowAct(market, pl, msg.op, key)
-          : DEAL_OPS.includes(msg.op) ? this.deals.act(pl, msg.op as DealOp, key, msg.amount, msg.id) : null;
+          : DEAL_OPS.includes(msg.op) ? this.deals.act(pl, msg.op as DealOp, key, msg.amount, msg.id)
+          : RENT_OPS.includes(msg.op) ? (key.startsWith('home:') && this.rentals ? this.rentals.act(pl, msg.op as RentOp, Number(key.slice(5)), msg.amount) : 'Only homes are rented.') : null;
         if (err) { pl.send({ t: 'msg', kind: 'warn', text: err } satisfies S2C); break; }
         if (msg.op === 'buy' || msg.op === 'sell') { this.sendProfile(pl); this.sendSave(pl); }
         this.sendSellow(pl);
@@ -647,9 +653,9 @@ export class Room {
 
   /** A player's phone-bought homes and firms, pinned on their maps (Profile.places). */
   private placesOf(pl: Player): NonNullable<Profile['places']> {
-    const homes = (this.housing?.owned(pl.ownerKey) ?? []).map((h): [number, number, 'home', string] => {
+    const homes = (this.housing?.homesOf(pl.ownerKey) ?? []).map((h): [number, number, 'home', string] => {
       const d = homeDoor(this.world, h);
-      return [Math.round(d.x), Math.round(d.y), 'home', `Your home · ${ZONES[this.world.city.lots[h.lot].zone]?.name ?? ''}`];
+      return [Math.round(d.x), Math.round(d.y), 'home', `${h.tenant ? 'Your rented home' : 'Your home'} · ${ZONES[this.world.city.lots[h.lot].zone]?.name ?? ''}`];
     });
     return [...homes, ...this.firms.doors(pl).map(([x, y, name]): [number, number, 'firm', string] => [x, y, 'firm', name])];
   }
@@ -846,6 +852,7 @@ export class Room {
     this.econ.update();
     this.items.update();
     this.housing?.update();
+    this.rentals?.update();
     this.firms.update();
     this.estimates.update();
     this.deals.update();
