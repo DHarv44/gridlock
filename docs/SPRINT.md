@@ -43,7 +43,7 @@ and the tester's smoke test of staging passes (the bar is in docs/TEAM.md).
 | Perf fix 3: hidden groups out of the matrix walk, free far door leaves (perf/hidden-groups) | Worker A | To do |
 | Perf fix 7: compile shaders while joining (perf/join-shaders) | Worker A | To do |
 | Perf guard checks from the budgets (perf/tools) | Performance | To do |
-| Game guide and lore expertise (docs/GAME-GUIDE.md) | Integrator | In progress |
+| Game guide and lore expertise (docs/GAME-GUIDE.md) | Integrator | Done (docs) |
 
 ## Impediments
 
