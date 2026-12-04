@@ -108,7 +108,9 @@ export class Rentals {
 
   /** Every game hour, for each tenant in town: the day's rent falls due if it hasn't today, what's
    *  owed is taken from their bank, and whoever's too far behind is evicted. A tenant away owes
-   *  nothing for the days they're away, so nobody's evicted while they can't see it coming. */
+   *  nothing for the days they're away, so nobody's evicted while they can't see it coming; away
+   *  RULES.listings.rent.awayDays, though, and the lease ends, owing nothing (their things to their
+   *  deposit box), so the home isn't held for good by someone who's stopped coming. */
   update(): void {
     const now = this.now(), hour = Math.floor(now / 60);
     if (hour === this.hour) return;
@@ -116,7 +118,18 @@ export class Rentals {
     const day = this.w.gameDay, touched = new Set<string>();
     for (const h of this.census.households) {
       const t = h.tenant;
-      if (!t || h.gone || !this.online(t.key)) continue;
+      if (!t || h.gone) continue;
+      if (!this.online(t.key)) {
+        t.in ??= day; // a lease from before `in` was kept: counted from now
+        const away = day - t.in;
+        if (away < RULES.listings.rent.awayDays) continue;
+        this.text(t.key, `You were away ${away} days, so your lease on unit ${h.unit} ended. Anything you kept there is in your safe deposit box, at any bank.`);
+        if (h.owner) this.text(h.owner, `Your tenant has been away ${away} days, so their lease ended. It's up for rent again.`);
+        touched.add(t.key);
+        if (h.owner) touched.add(h.owner);
+        this.end(h);
+        continue;
+      }
       const due = t.in !== day;
       if (due) { t.in = day; t.owed += t.rent; }
       if (this.collect(h)) touched.add(t.key);

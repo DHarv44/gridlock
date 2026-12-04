@@ -80,7 +80,12 @@ export class Stashes {
     const g = (old && this.store.get(old)) || newGrid(RULES.stashGrid);
     if (old) this.store.delete(old);
     // Another stash's height at a time, as server/reset.ts does.
-    for (const t of things) for (let grow = 0; !placeIn([g], t) && grow < 64; grow++) g.h += RULES.stashGrid[1];
+    for (const t of things) {
+      let placed = placeIn([g], t);
+      for (let grow = 0; !placed && grow < 64; grow++) { g.h += RULES.stashGrid[1]; placed = placeIn([g], t); }
+      // Wider than the box (a stash's width) or no room after all that: nothing should be, but say so.
+      if (!placed) console.warn(`[stashes] ${owner}: a thing (${JSON.stringify('i' in t ? t.i : t.h.w)}) didn't fit their deposit box and was lost`);
+    }
     this.store.set(depositKey(owner, g), g);
   }
 

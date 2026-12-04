@@ -63,7 +63,7 @@ export const RULES: Partial<Rules> = {
   counterGun: { weapon: 'shotgun', ammo: 24 },
   // Property's on Sellow, the town's own listings app.
   listings: { name: 'Sellow', estimateName: 'Sellestimate', kinds: { house: 'Houses', flat: 'Apartments', business: 'Businesses', grounds: 'Ranches & zoos' },
-    roomArea: 22, nearby: 40, bands: [50000, 150000, 500000], offerHours: 24, rent: { rate: 0.004, share: 0.35, evictDays: 3 },
+    roomArea: 22, nearby: 40, bands: [50000, 150000, 500000], offerHours: 24, rent: { rate: 0.004, share: 0.35, evictDays: 3, awayDays: 7 },
     estimate: { drift: 0.012, revert: 0.08, crimeKeep: 0.85, crimePer: 0.0005, crimeFloor: 0.75, item: 1500, items: 30000, takingsDays: 10, days: 30 } },
   startWeapons: [{ weapon: 'pistol', ammo: 60 }],
   citySeed: 1337,

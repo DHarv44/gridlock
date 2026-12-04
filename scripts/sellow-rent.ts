@@ -128,16 +128,31 @@ try {
   const after = housing.homes().find(h => h.id === mid)!;
   assert.ok(!after.tenant && (after.forSale || after.rent !== undefined), 'back on the market');
 
+  // Away a week or more, the lease ends (owing nothing): the home isn't held for good, what they
+  // kept there goes to their deposit box, and they're texted when they're back.
+  const far = forRent[1], fid = Number(far.key.slice(5)), boxed = box(back.pl.ownerKey);
+  say(back, { op: 'rent', key: far.key });
+  putAway(back.pl.ownerKey, fid);
+  room.leave(back.pl);
+  for (let d = 1; d < RULES.listings.rent.awayDays; d++) midnight();
+  assert.ok(housing.homes().find(h => h.id === fid)!.tenant, `away ${RULES.listings.rent.awayDays - 1} days: still theirs`);
+  midnight();
+  const freed = housing.homes().find(h => h.id === fid)!;
+  assert.ok(!freed.tenant && (freed.forSale || freed.rent !== undefined), `away ${RULES.listings.rent.awayDays} days: the lease ends, it's back on the market`);
+  assert.equal(box(back.pl.ownerKey), boxed + 1, 'what they kept there is in their deposit box');
+  const back2 = join('Tenant');
+  assert.equal(texts(back2, /lease on unit \d+ ended/), 1, 'and they\'re texted when they\'re back');
+
   // A home sold to another player: what the seller kept there goes to their safe deposit box.
   const me = a2.pl.ownerKey;
   putAway(me, id); putDown(me, lotOf(id));
   say(a2, { op: 'ask', key: home.key, amount: 1000 });
-  back.pl.bank = 5000;
-  say(back, { op: 'offer', key: home.key, amount: 1000 });
+  back2.pl.bank = 5000;
+  say(back2, { op: 'offer', key: home.key, amount: 1000 });
   say(a2, { op: 'accept', key: home.key, id: room.deals.offersOn(home.key)[0].id });
-  assert.equal(housing.ownerOf(id), back.pl.ownerKey, 'sold');
+  assert.equal(housing.ownerOf(id), back2.pl.ownerKey, 'sold');
   assert.ok(!stashes.has(`${me}|h${id}`) && room.placements.countOn(lotOf(id)) === 0, 'nothing of the seller\'s left there');
   assert.equal(box(me), 2, 'it\'s in their safe deposit box');
   assert.equal(notes(a2, /safe deposit box/), 1, 'and they\'re told');
-  console.log(`Market rentals ${forRent.length}; let, rented, paid, fell behind, evicted (things to the deposit box), nothing due while away, moved out, sold on.`);
+  console.log(`Market rentals ${forRent.length}; let, rented, paid, fell behind, evicted (things to the deposit box), nothing due while away, moved out, lease ended after ${RULES.listings.rent.awayDays} days away, sold on.`);
 } finally { rmSync(dir, { recursive: true, force: true }); }
