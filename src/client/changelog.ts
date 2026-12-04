@@ -9,6 +9,11 @@ export const CHANGELOG: ChangeEntry[] = [
     'Seeing yourself through a roof or a bridge no longer redraws the whole city twice a frame, only you. Top-down frames take a good third less time.',
     'People more than about 20 m away now cast their shadow as one figure instead of limb by limb: about 300 fewer draw calls in a busy street, and the shadows look the same.',
   ] },
+  { id: 167, date: '2026-12-04', title: 'Every dash its own', items: [
+    'Each kind of car gets its own instrument cluster, starting with saloons, taxis and police cars.',
+    'Tell-tale lamps light on the cluster for your headlights, brakes, siren and an overheating engine.',
+    'The line along the bottom of the cluster shows the radio station on air. A taxi reads FOR HIRE, and a police car shows its unit.',
+  ] },
   { id: 166, date: '2026-12-04', title: 'Lighter casinos and bars', items: [
     'The casino and bar tables, slot machines and chairs are drawn only while you are at or in their room, the same as the rest of the room. Walking past a casino in first person now costs about a hundred fewer draw calls.',
   ] },
