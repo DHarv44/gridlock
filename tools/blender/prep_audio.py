@@ -5,8 +5,8 @@ in Blender's Python (its `aud` module decodes and encodes Ogg):
 - loops: the steadiest stretch of the requested length, crossfaded end-into-start (the siren)
 All mono 48 kHz, levelled to the same loudness (RMS -20 dB, peaks under -1 dB); the game sets each
 voice's gain. Writes src/client/sfx/<key>.ogg, which Vite bundles.
-Run: "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P tools/blender/prep_audio.py -- [keys]
-(From the GREYLINE method: T:/Dev/greyline/docs/handoff-sound-effects.md.)"""
+Run: blender -b --factory-startup -P tools/blender/prep_audio.py -- [keys]  (Blender 5.2)
+(From the GREYLINE method, the user's sound-effects handoff notes.)"""
 import json
 import os
 import sys

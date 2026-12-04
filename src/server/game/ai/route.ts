@@ -33,6 +33,9 @@ export function segBetween(w: World, a: number, b: number): Segment | null {
   return null;
 }
 
+/** How much longer a back alley counts for, planning a route. */
+const ALLEY_COST = 3;
+
 export function findRoute(w: World, from: number, to: number, avoid?: number, segmentCost?: (road: Segment) => number): number[] {
   if (from === to) return [to];
   const nodes = w.city.nodes;
@@ -59,7 +62,10 @@ export function findRoute(w: World, from: number, to: number, avoid?: number, se
       const s = w.city.segs[si];
       const nb = s.a === cur ? s.b : s.a;
       if (closed[nb] || nb === avoid) continue;
-      const cost = g[cur] + Math.abs(s.x1 - s.x0) + Math.abs(s.y1 - s.y0) + (segmentCost?.(s) ?? 0);
+      // A back alley (world/alleys.ts) is the long way round, so it's taken only to get to
+      // somewhere on it or when it saves a good deal.
+      const len = Math.abs(s.x1 - s.x0) + Math.abs(s.y1 - s.y0);
+      const cost = g[cur] + len * (s.alley ? ALLEY_COST : 1) + (segmentCost?.(s) ?? 0);
       if (cost < g[nb]) {
         g[nb] = cost;
         f[nb] = cost + h(nb);

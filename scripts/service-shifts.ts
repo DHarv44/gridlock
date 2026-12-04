@@ -25,19 +25,22 @@ try {
   saveRoom(code, { version: SAVE_VERSION, universe: UNIVERSE.id, seed, gameMinutes: 839, owners: [], profiles: {}, census: legacy });
   const room = new Room(code, seed), w = room.world, staff = w.services!;
   const roster = (room: InstanceType<typeof Room>) => [...room.world.services!.posts.values()].map(p =>
-    [p.lot, p.key, ...p.staff.map(r => [r!.id, r!.household, r!.identity!.name, r!.job!.start])]);
+    [p.lot, p.key, ...p.staff.map(r => r ? [r.id, r.household, r.identity!.name, r.job!.start] : null)]);
   // Someone's post (their only service job): their first job, or a second one on top of a day job
   // (serviceRoster.ts) when the town has nobody out of work left to take it.
   const duty = (r: { job: Job | null; side?: Job | null }) => [r.job, r.side].find(j => j?.role === 'service');
   // Where someone off shift is due now: home, or their other job, or out.
   const next = (r: Resident) => scheduledLot(room.census, r, room.world.gameMinutes);
+  // The post's job: their first, or (a guard's post can be) their second.
+  const jobAt = (r: { job?: { post?: string; lot: number } | null; side?: { post?: string; lot: number } | null }, lot: number, key: string) =>
+    [r.job, r.side].find(j => j?.lot === lot && j.post === key) as { start: number; duration: number; lot: number; post?: string } | undefined;
   const ids = new Set<number>();
-  for (const post of staff.posts.values()) {
-    // Each post on its own rota: round the clock, unless it's a place's own (a zoo's keepers, days).
-    assert.deepEqual(post.staff.map(r => duty(r!)!.start), [...post.starts]);
+  // Posts worked on every shift (the jail's day-only, night-off and round-the-clock posts: scripts/jail.ts).
+  for (const post of [...staff.posts.values()].filter(p => p.starts.length === SHOP_SHIFTS.continuous.length && !p.held)) {
+    assert.deepEqual(post.staff.map(r => jobAt(r!, post.lot, post.key)?.start), SHOP_SHIFTS.continuous, `${post.lot}/${post.key} ${post.title}`);
     for (const r of post.staff) {
-      const job = r && duty(r);
-      assert(r?.identity && job?.duration === 480 && job.lot === post.lot && job.post === post.key);
+      const job = r && jobAt(r, post.lot, post.key);
+      assert(r?.identity && job?.duration === 480);
       assert(!ids.has(r.id) && room.census.households[r.household - 1].surname);
       ids.add(r.id);
     }

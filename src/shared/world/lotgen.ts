@@ -85,6 +85,11 @@ export class LotBuilder {
         ...(corridor(ys[c.j0]) ? [Dir.N] : []), ...(corridor(xs[c.i1 + 1]) ? [Dir.E] : []),
         ...(corridor(ys[c.j1 + 1]) ? [Dir.S] : []), ...(corridor(xs[c.i0]) ? [Dir.W] : []),
       ] as Dir[]);
+      // Sides along a back alley (world/alleys.ts): lots face it, but there's no pavement.
+      this.alleys = new Set<Dir>([
+        ...(ys[c.j0].alley ? [Dir.N] : []), ...(xs[c.i1 + 1].alley ? [Dir.E] : []),
+        ...(ys[c.j1 + 1].alley ? [Dir.S] : []), ...(xs[c.i0].alley ? [Dir.W] : []),
+      ] as Dir[]);
       this.arterials = new Set<Dir>([
         ...(ys[c.j0].arterial ? [Dir.N] : []), ...(xs[c.i1 + 1].arterial ? [Dir.E] : []),
         ...(ys[c.j1 + 1].arterial ? [Dir.S] : []), ...(xs[c.i0].arterial ? [Dir.W] : []),
@@ -93,11 +98,14 @@ export class LotBuilder {
       this.fillBlock(block, ZONES[zi]);
     });
     this.backs = new Set();
+    this.alleys = new Set();
     return this.out;
   }
 
   /** The block being filled: its sides that back onto a corridor. */
   private backs = new Set<Dir>();
+  /** The block being filled: its sides along a back alley. */
+  private alleys = new Set<Dir>();
 
   /** Trees go in last so they can avoid buildings and service pads. */
   plantTrees(): void {
@@ -141,9 +149,9 @@ export class LotBuilder {
 
   private fillBlock(block: Block, z: ZoneSpec): void {
     if (z.layout === 'wild') { this.wild(block, z); return; }
-    // A sidewalk along the streets; none against a corridor's wall.
-    const b = this.backs, r = block.rect, s = SIDEWALK_W;
-    const area: Rect = { x0: r.x0 + (b.has(Dir.W) ? 0 : s), x1: r.x1 - (b.has(Dir.E) ? 0 : s), y0: r.y0 + (b.has(Dir.N) ? 0 : s), y1: r.y1 - (b.has(Dir.S) ? 0 : s) };
+    // A sidewalk along the streets; none against a corridor's wall or along an alley.
+    const r = block.rect, w = (d: Dir) => (this.backs.has(d) || this.alleys.has(d) ? 0 : SIDEWALK_W);
+    const area: Rect = { x0: r.x0 + w(Dir.W), x1: r.x1 - w(Dir.E), y0: r.y0 + w(Dir.N), y1: r.y1 - w(Dir.S) };
     if (rectW(area) < 8 || rectH(area) < 8) return;
     if (block.campus !== undefined) { this.campus(block, area, z); return; }
     switch (z.layout) {
@@ -177,7 +185,8 @@ export class LotBuilder {
   private arterials = new Set<Dir>();
 
   addLot(block: Block, rect: Rect, use: Lot['use'], front: Dir | -1): Lot {
-    const lot: Lot = { id: this.out.lots.length, rect, block: block.id, zone: block.zone, use, front };
+    const lot: Lot = { id: this.out.lots.length, rect, block: block.id, zone: block.zone, use, front,
+      ...(front >= 0 && this.alleys.has(front as Dir) ? { alley: true } : {}) };
     this.out.lots.push(lot);
     block.lots.push(lot.id);
     if (use === 'parking') this.stalls(lot);

@@ -59,6 +59,10 @@ export const PROFESSIONS: ProfessionSpec[] = [
   { id: 'doctor', title: 'Doctor', arch: 'medical', means: 3, at: ['verb:hospital'], weight: 1.5, shifts: [7, 19], hours: 12 },
   { id: 'porter', title: 'Hospital porter', arch: 'medical', means: 1, at: ['verb:hospital'], weight: 1, shifts: [7, 15, 23] },
   { id: 'teller', title: 'Bank teller', arch: 'business', means: 2, at: ['verb:bank'], weight: 3, shifts: DAY },
+  // The county jail (jailPlan.ts): officers round the clock (fewer overnight), the desk sergeant, the warden by day.
+  { id: 'corrections_officer', title: 'Corrections officer', arch: 'security', means: 1, at: ['verb:jail'], weight: 5, shifts: [6, 6, 14, 14, 22] },
+  { id: 'desk_sergeant', title: 'Desk sergeant', arch: 'security', means: 1, at: ['verb:jail'], weight: 1, shifts: CLOCK },
+  { id: 'warden', title: 'Warden', arch: 'executive', means: 3, at: ['verb:jail'], weight: 0.3, shifts: [8], hours: 10 },
   { id: 'bank_manager', title: 'Branch manager', arch: 'executive', means: 3, at: ['verb:bank'], weight: 0.5, shifts: DAY, hours: 10 },
   { id: 'croupier', title: 'Croupier', arch: 'croupier', means: 1, at: ['verb:casino'], weight: 4, shifts: [12, 20, 4] },
   { id: 'pit_boss', title: 'Pit boss', arch: 'executive', means: 2, at: ['verb:casino'], weight: 0.6, shifts: [12, 20, 4] },
