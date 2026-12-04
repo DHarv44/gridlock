@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 159, date: '2026-12-04', title: 'Click the stick to run', items: [
+    'On a controller, sprint is now on the left stick click: click it and you run until you let the stick go, or click again.',
+    'The view (from above, first person, chase) moves to the right stick click.',
+    'Driving, the horn is on the left stick click. On foot, calling your car moves to A (B on the classic layout).',
+    'If you\'d set your own buttons, these move over for you; anything of yours on those buttons is left unbound to set again.',
+  ] },
   { id: 158, date: '2026-12-04', title: 'Rooms with ceilings and lights', items: [
     'In first person and the chase view, the places you walk into have ceilings: tiles and light panels in shops, offices and the hospital, beams and hanging strip lights over the warehouse aisles, downlights in bars and diners.',
     'Lamps hang low over diner tables and along the bar, and every pool table has its own green billiard lamp.',
@@ -69,7 +75,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'Press \\ to see the city out of your own eyes, again for a view from just behind you, and again to go back to the view from above.',
     'The mouse is your head: move it to look round. W and S walk the way you\'re looking, A and D step sideways, the left button fires.',
     'Esc lets the mouse go; click the game to take it back.',
-    'On a controller, click the left stick to change the view; the left stick walks and sidesteps, the right stick turns you.',
+    'On a controller, click the right stick to change the view; the left stick walks and sidesteps, the right stick turns you.',
     'It\'s in Controls under General, to put on another key.',
   ] },
   { id: 144, date: '2026-12-04', title: 'Look around from your seat', items: [
