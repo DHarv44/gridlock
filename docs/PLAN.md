@@ -398,8 +398,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     (not worth it on a coin-op). Done 2026-12-04.
 - **Own the zoo** (asked 2026-12-04; after the parks and zoo design pass; in progress: the design
   and its four slices in [ZOO.md](ZOO.md), slice 1 done, slice 2 half done: the pens run from
-  the office, but how they look in the world waits on the ranch work; slice 3 under way: staff,
-  wages and sickness done, escapes and the till held up next). The zoo is a property you
+  the office, but how they look in the world waits on the ranch work; slice 3 done: staff, wages,
+  sickness, escapes and the till held up; slice 4, visitors and stands, to come). The zoo is a property you
   can buy, like the bars and the casino. Its owner runs it as a light zoo-management game, in the
   genre of the zoo tycoon games but our own design and look, with no copied names, art or rules:
   - **The office.** A screen in the zoo office (the bar games' box) shows the grounds as a plan:
@@ -417,7 +417,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   Nouns (species, habitats, stands, prices) in the pack; the verbs (happiness, visitors, escapes) in
   the engine, so another universe could own a wildlife park or a circus menagerie.
 - **Weapon components and a gunsmith screen** (asked 2026-12-04; in progress: slice 1, parts as
-  items with their numbers, done; slice 2, the workbench and gunsmith screen, done). Guns are built from parts you can
+  items with their numbers, done; slice 2, the workbench and gunsmith screen, done; slice 3, fitted parts on the gun in hand and
+  in its pictures, done). Guns are built from parts you can
   swap, worked on in a full-screen weapon-modification view in the genre of the big military
   shooters' gunsmith screens, but our own design and look:
   - **Components.** A new item kind: parts that fit a weapon's slots (optic, muzzle, barrel,
@@ -483,11 +484,15 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     lived, cash, record, how they died) and you make a new character to carry on. Still to decide:
     whether anything passes to the next one (an inheritance, the property), or nothing does.
   - **Jail Time.** Get busted and the character serves a sentence of game days, longer for a bigger
-    wanted level and a longer felony record (the record already kept with the character). While
-    they're inside, their card says when they're out and they can't be played: you play another
-    character (a new one, or one you already have) until the release date, then pick them up again,
-    released at the jail's gate. What's owned stays owned (bought gear is never lost); the police
-    still keep what busting takes today.
+    wanted level and a longer felony record (the record already kept with the character). They
+    serve it in a locked cell of the nearest jail (a service with `jail` and plan `cells`:
+    Bayhaven's county jail, Redrock's sheriff; server/game/systems/jail.ts), in its uniform, with
+    what they carried held at the desk. They can still be played: they come back to the same cell
+    (kept in the character's fate file) until the release date, then the cell lets them out at the
+    jail's gate in their own clothes with their things. Served while away: they start at the gate.
+    Their card says when they're out. What's owned stays owned (bought gear is never lost); the
+    police still keep what busting takes today. Still to do: the front end shows a jailed
+    character behind bars, in uniform.
   - The two can be combined. A server's host can also make one a rule for everyone on it.
 - **Game mode: Life** (asked 2026-12-04). A role-play server mode, in the genre of the life
   role-play servers on the big military and crime sandboxes, but our own design and rules. A whole

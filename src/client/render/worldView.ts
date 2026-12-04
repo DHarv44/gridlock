@@ -47,6 +47,8 @@ const RIDER_SCALE = 1.085 / PED_S;
 const SEAT_SCALE = 0.9 / PED_S;
 /** Within this of you (m) people's shadows move limb by limb; past it, as one figure. */
 const SHADOW_NEAR = 22;
+/** A ped row's held gun's fitted parts (item indices after the worn code; server systems/snapshot.ts). */
+const partsOf = (d: readonly number[]): string => (d.length > 13 ? d.slice(13).join(',') : '');
 const projGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.8, 6).rotateZ(Math.PI / 2);
 const grenadeGeo = new THREE.SphereGeometry(0.16, 8, 6);
 const pickupGeo = new THREE.BoxGeometry(0.7, 0.35, 0.45);
@@ -283,8 +285,8 @@ export class WorldView {
     v.root.visible = seen && this.shows(g.f) && !(isMe && this.firstPerson);
     v.root.matrixWorldAutoUpdate = seen;
     v.root.rotation.y = -a;
-    setPedWeapon(v, d[7]);
-    setPedGear(v, d[12] ?? (flags & PF.player ? 0 : npcWorn(d[10] || e.id, d[2])), PED_S);
+    setPedWeapon(v, d[7], partsOf(d));
+    setPedGear(v, d[12] || (flags & PF.player ? 0 : npcWorn(d[10] || e.id, d[2])), PED_S);
     const speed = isMe ? Math.hypot(own!.vx, own!.vy) : Math.hypot(e.vx, e.vy);
     animatePed(v, dt, speed, !!(flags & PF.aim) || (!!isMe && this.myAim), !!(flags & PF.down), !!(flags & PF.dead), !!(flags & PF.busy), !!(flags & PF.hands),
       flags & PF.dance ? 'dance' : flags & PF.pole ? 'pole' : flags & PF.lap ? 'lap' : flags & PF.sit ? 'sit' : flags & PF.carry ? 'carry' : flags & PF.pee ? 'pee' : null);
@@ -309,8 +311,8 @@ export class WorldView {
     if (!bike || !saddle) return false;
     const newSeat = v.root.parent !== bike.root;
     if (newSeat) bike.root.add(v.root);
-    if (newSeat || v.weapon !== d[7]) {
-      setPedWeapon(v, d[7]);
+    if (newSeat || v.weapon !== d[7] || (v.weaponParts ?? '') !== partsOf(d)) {
+      setPedWeapon(v, d[7], partsOf(d));
       setVesselOrder(v.root, VEHICLES[veh!.data[2]].movement === 'boat' ? -2 : 0);
     }
     // Sitting in a car (side by side, front and back) they need to be smaller to fit than astride a bike.
@@ -476,6 +478,7 @@ export class WorldView {
     for (const r of v.rotors) r.rotation.y += dt * (spinning ? 32 : 0);
     for (const r of v.tailRotors) r.rotation.z += dt * (spinning ? 40 : 0);
     if (v.legs.length) animateLegs(v, VEHICLES[e.data[2]], e.x, e.y, dt, !!(flags & VF.lame));
+    if (v.tack) v.tack.visible = !!(flags & VF.tack);
     const sirenOn = !!(flags & VF.siren);
     const phase = Math.floor(this.time * 6) % 2;
     for (const s of v.sirens) {

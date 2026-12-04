@@ -4,7 +4,7 @@ lofted horse body in an authored coat) with their own parts (animal_parts.py, st
 penguin is penguin.py. Colours are authored (materials.py, role `fixed`): the game draws them as
 they are. Legs are anim leg_fl / leg_fr / leg_rl / leg_rr pivoting at shoulder and hip, each with
 its lower leg shin_fl ... pivoting at the knee or hock (limbs.py); the penguin's two feet are
-leg_fl / leg_fr.
+leg_fl / leg_fr. Bayhaven's ranch horses (horses.ts) are ranch_horse.py, in the same set.
 
 Every model ends centred on its length (x forward = the head end, z up, on the ground at z 0).
 `build.py --set animals` → src/client/models/animals.glb.
@@ -18,10 +18,11 @@ import animal_parts
 import beast
 import limbs
 import penguin
+import ranch_horse
 import stripes
 
 ART = os.path.dirname(os.path.abspath(__file__))
-MODELS = ["lion", "elephant", "giraffe", "zebra", "rhino", "bear", "penguin", "camel", "panther"]
+MODELS = ["lion", "elephant", "giraffe", "zebra", "rhino", "bear", "penguin", "camel", "panther", *ranch_horse.BREEDS]
 
 
 def _load(name):
@@ -48,8 +49,12 @@ def _centre(objs, dims, mid):
 
 
 def build(mid, col):
-    st = _load("animals")[mid]
     dims = _load("game")["vehicles"][mid]
+    if mid in ranch_horse.BREEDS:
+        out = ranch_horse.build(mid, dims, col)
+        _centre(out, dims, mid)
+        return out
+    st = _load("animals")[mid]
     if mid == "penguin":
         out = penguin.build(st, dims, col)
     else:

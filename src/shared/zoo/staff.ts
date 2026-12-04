@@ -39,3 +39,11 @@ export const sickChance = (well: number): number => 0.02 + 0.22 * Math.max(0, 1 
 
 /** The chance (a night) that a sick animal nobody treats dies. */
 export const SICK_DIES = 0.3;
+
+/** How well a pen's animals must fare to stay put: below this, they may get out. */
+export const RESTLESS = 0.6;
+
+/** The chance (an hour) that one of a pen's animals gets out: none while they fare well enough, more
+ *  the worse they fare, each guard on halving it again. */
+export const escapeChance = (well: number, guards: number): number =>
+  well >= RESTLESS ? 0 : (0.3 * (RESTLESS - well)) / RESTLESS / (1 + guards);

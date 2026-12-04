@@ -19,7 +19,9 @@ export interface Pen { rect: Rect; ground: string; pool?: Rect; animal: string; 
 
 /** A straight run of barrier from a to b (render/zooView.ts repeats its panels along it), its public
  *  face that way (rad): the railing, a pen's fence, its viewing front (rail or glass), a brick pier. */
-export type BarrierKind = 'rail' | 'fence' | 'front' | 'glass' | 'pier';
+export type BarrierKind = 'rail' | 'fence' | 'front' | 'glass' | 'pier'
+  /** A ranch's (world/ranch.ts): white three-board fencing, post-and-rail, a round pen's pipe panels. */
+  | 'board' | 'post' | 'pipe';
 export interface Barrier { a: { x: number; y: number }; b: { x: number; y: number }; kind: BarrierKind; face: number }
 /** An art/park.py model stood somewhere (`sy` stretches it along its width: a shelter to its pen). */
 export interface GroundsProp { id: string; x: number; y: number; angle: number; s?: number }
@@ -27,6 +29,8 @@ export interface GroundsProp { id: string; x: number; y: number; angle: number; 
 /** `place`: its City.services id; `gate`: the way in, on the street side; `paths`: paving (the
  *  entrance plaza and path, the promenade, the viewing bays); `yard`: the keepers' yard. */
 export interface Grounds { place: number; lot: number; rect: Rect; gate: { x: number; y: number }; pens: Pen[]; paths: Rect[];
+  /** A ranch (world/ranch.ts) rather than a zoo, and the ground it paints. */
+  kind?: 'ranch'; ranch?: import('./ranch').RanchFloor;
   barriers: Barrier[]; props: GroundsProp[]; signs: { x: number; y: number; angle: number; animal: string }[]; yard: Rect;
   /** Where you stand at the keepers' hut to run the place (docs/ZOO.md: the office); a zoo's. */
   office?: { x: number; y: number };
@@ -36,8 +40,9 @@ export interface Grounds { place: number; lot: number; rect: Rect; gate: { x: nu
 /** The most of a park it takes (m, along the street and in from it), and the least it needs. */
 const MAX_L = 150, MAX_D = 92, MIN_L = 80, MIN_D = 56;
 /** Each barrier's thickness and height (m): what it collides as. */
-const SPEC: Record<Exclude<BarrierKind, 'pier'>, { t: number; h: number }> = {
+export const SPEC: Record<Exclude<BarrierKind, 'pier'>, { t: number; h: number }> = {
   rail: { t: 0.3, h: 2.4 }, fence: { t: 0.25, h: 2.1 }, front: { t: 0.45, h: 1.15 }, glass: { t: 0.45, h: 2.6 },
+  board: { t: 0.25, h: 1.4 }, post: { t: 0.3, h: 1.3 }, pipe: { t: 0.15, h: 1.8 },
 };
 /** Inside the railing, the walk between pens, a pen's usual width, the promenade's band (paving
  *  6 m, a planted verge either side), the entrance's half width, the keepers' yard's length. */
@@ -61,7 +66,7 @@ export interface Frame {
   ang(du: number, dv: number): number;
 }
 
-function frameOf(R: Rect, front: Dir, ou: number): Frame {
+export function frameOf(R: Rect, front: Dir, ou: number): Frame {
   const S = front === Dir.S;
   return {
     at: (u0, u1, v0, v1) => S ? { x0: R.x0 + ou + u0, x1: R.x0 + ou + u1, y0: R.y1 - v1, y1: R.y1 - v0 }

@@ -39,4 +39,8 @@ export interface ZooSpec {
   build: { ground: number; pool: number; shelter: number; glass: number };
   /** The jobs it can take people on for. */
   staff: ZooJob[];
+  /** Who works the office window (a ped archetype id: the one held up for the till), who comes when
+   *  the alarm goes (the guards on, a ped archetype id), and how often the one at the window goes
+   *  for a gun instead (0..1). */
+  office: { clerk: string; guard: string; fightBack: number };
 }

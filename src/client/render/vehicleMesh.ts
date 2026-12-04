@@ -245,6 +245,8 @@ export interface VehicleView {
   gait: import('./legs').GaitState | null;
   /** How far up on its hind legs a spooked mount is drawn (radians, eased). */
   rearing?: number;
+  /** A horse's saddle and bridle (the model's `tack` part): drawn only on an owned horse (VF.tack). */
+  tack?: THREE.Mesh;
   /** Pivot at the hitch; rotate it by (trailer angle - vehicle angle). */
   trailer: THREE.Group | null;
   key: string;
@@ -364,8 +366,14 @@ export function makeVehicle(type: number, colorIdx: number, wrecked: boolean): V
     // A jointed leg's lower half (art/limbs.py): hung from its upper leg at the knee or hock, below.
     if (limb) { shins.push({ tag: a.tag as string, m, at: a.offset }); continue; }
     if (a.glb) {
-      // Blender parts: the turret / rotors sit on their pivot; siren halves carry their colour.
-      if (a.tag === 'turret') {
+      // Blender parts: the turret / rotors sit on their pivot; siren halves carry their colour; a
+      // horse's tack is shown only while it's someone's (worldView, VF.tack).
+      if ((a.tag as string) === 'tack') {
+        m.position.copy(a.offset);
+        m.visible = false;
+        view.tack = m;
+        root.add(m);
+      } else if (a.tag === 'turret') {
         view.turret = new THREE.Group();
         view.turret.position.copy(a.offset);
         view.turret.add(m);

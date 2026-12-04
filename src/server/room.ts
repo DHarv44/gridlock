@@ -47,7 +47,9 @@ import { Arcades } from './game/systems/arcade';
 import { Crews } from './game/systems/crews';
 import { dialFriend, meetFriend, sendFriends, updateInvites } from './game/systems/cardInvites';
 import { equipStart, makeAvatar, processPlayers } from './game/systems/players';
-import { admit, endLife, sendDown } from './fate';
+import { admit, endLife, sendDown, strikeOff } from './fate';
+import { jailsIn, letOut, lockUp, nearestJail, pickCell, served } from './game/systems/jail';
+import { outLine } from '../shared/hardcore';
 import { updateFires, updateProjectiles } from './game/systems/projectiles';
 import { updateTrailers } from './game/systems/trailers';
 import { updateMounts } from './game/systems/mounts';
@@ -190,13 +192,23 @@ export class Room {
     // Jail Time: the sentence to their browser, and they're out of the game until it's served.
     w.outOfPlay = (pl) => {
       const dead = pl.mode === Mode.Dead ? endLife(w, pl) : null;
-      const jail = pl.mode === Mode.Busted ? sendDown(w, pl) : null;
-      if (!dead && !jail) return false;
+      if (!dead) return false;
       this.storeProfile(pl);
-      pl.send({ t: 'fate', id: pl.character!.id, rules: pl.hard?.rules, fate: dead ? { dead } : { jail: jail! } } satisfies S2C);
-      w.notify('kill', dead ? `${pl.name} is gone for good` : `${pl.name} got ${jail!.days} day${jail!.days === 1 ? '' : 's'}`);
+      pl.send({ t: 'fate', id: pl.character!.id, rules: pl.hard?.rules, fate: { dead } } satisfies S2C);
+      w.notify('kill', `${pl.name} is gone for good`);
       pl.close?.();
       return true;
+    };
+    // Jail Time: the sentence on their card, and they're walked into a cell (systems/jail.ts).
+    w.afterBust = (pl, p) => {
+      const jail = sendDown(w, pl);
+      if (!jail) return;
+      lockUp(w, pl, p, jail.jail!, jail.cell!, jail.until);
+      this.items.send(pl, true);
+      this.sendSave(pl);
+      pl.send({ t: 'fate', id: pl.character!.id, rules: pl.hard?.rules, fate: { jail } } satisfies S2C);
+      w.notify('kill', `${pl.name} got ${jail.days} day${jail.days === 1 ? '' : 's'}`);
+      w.notify('warn', `${jail.days} day${jail.days === 1 ? '' : 's'} inside. ${outLine(jail.until)}. Your things are held at the desk.`, pl);
     };
     w.onCars = (pl) => { this.sendProfile(pl); this.sendSave(pl); };
     w.earn = (pl, amount) => { pl.cash += amount; pl.earned += amount; };
@@ -290,13 +302,18 @@ export class Room {
       close: () => conn.close(),
     };
     // Characters pick up where they left off (any room: it's the same city); others at the hospital.
-    // Out of jail (Jail Time): at the gate of the station they were held at.
-    const resume = fate?.release ? null : resumeSpot(w, character?.last);
+    // Jail Time: still inside, back in their cell; out while away, at the gate of the jail they were held at.
+    const resume = fate?.release || fate?.jail ? null : resumeSpot(w, character?.last);
     const spawn = fate?.release ?? resume ?? this.spawnPoint(pl);
     const ped = makeAvatar(w, pl, spawn.x, spawn.y);
     equipStart(ped);
     if (resume) { ped.body.angle = resume.angle; resumeVehicle(w, pl, ped, resume, this.code); }
     w.players.set(pl.id, pl);
+    if (fate?.jail) {
+      const j = fate.jail, k = j.jail !== undefined && jailsIn(w).includes(j.jail) ? j.jail : nearestJail(w, j.at?.[0] ?? spawn.x, j.at?.[1] ?? spawn.y);
+      if (k >= 0) lockUp(w, pl, ped, k, pickCell(w, k, pl, j.cell), j.until);
+      else { strikeOff(character!.id); fate.fate = {}; } // nowhere in this town to keep them
+    }
     ensureOwned(w, pl);
     pl.send({ t: 'welcome', id: pl.id, room: this.code, seed: w.seed, maxPlayers: RULES.maxPlayers } satisfies S2C);
     pl.send({ t: 'settings', settings: w.settings } satisfies S2C);
@@ -613,13 +630,25 @@ export class Room {
   }
 
   private storeProfile(pl: Player): void {
-    this.profiles[pl.ownerKey] = { name: pl.name, cash: this.savedCash(pl), bank: pl.bank, garage: pl.garage, owned: pl.owned, felonies: pl.felonies, crimes: pl.crimes, deaths: pl.deaths, xp: pl.xp, skills: pl.skills, respect: pl.respect, met: [...pl.met], gear: saveGear(pl.gear), cover: pl.cover };
+    this.profiles[pl.ownerKey] = { name: pl.name, cash: this.savedCash(pl), bank: pl.bank, garage: pl.garage, owned: pl.owned, felonies: pl.felonies, crimes: pl.crimes, deaths: pl.deaths, xp: pl.xp, skills: pl.skills, respect: pl.respect, met: [...pl.met], gear: saveGear(pl.jailed?.custody ?? pl.gear), cover: pl.cover };
     this.sendSave(pl);
   }
 
   /** Characters live in the player's browser: send their progress there to be saved. */
   private savedCash(pl: Player): number {
     return pl.cash + this.tables.refund(pl);
+  }
+
+  /** Prisoners whose time is up (systems/jail.ts): their things and clothes back, out of the gate. */
+  private serveTime(): void {
+    for (const pl of served(this.world)) {
+      letOut(this.world, pl);
+      strikeOff(pl.character!.id);
+      this.items.send(pl, true);
+      this.sendSave(pl);
+      pl.send({ t: 'fate', id: pl.character!.id, rules: pl.hard?.rules, fate: {} } satisfies S2C);
+      this.world.notify('info', 'Time served. You\'re out: your things are back with you.', pl);
+    }
   }
 
   private sendSave(pl: Player): void {
@@ -727,7 +756,7 @@ export class Room {
     mark?.('NPC AI');
     updateTowing(w, DT);
     tickWeather(w, DT);
-    if (Math.floor(w.time) !== Math.floor(w.time - DT)) tickInsurance(w);
+    if (Math.floor(w.time) !== Math.floor(w.time - DT)) { tickInsurance(w); this.serveTime(); }
     mark?.('Towing');
     w.traceStep?.('room', 'Pedestrian movement');
     updateNpcPeds(w, DT);
