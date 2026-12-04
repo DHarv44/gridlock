@@ -1,6 +1,8 @@
 // Furniture as it's built, not as solid blocks: a table is a top on a post (so the legs of whoever
 // sits at it go under it), a chair a cushion on a base, a stool a seat on a post, a couch or booth
-// a seat with a back (and a couch arms), a stage a deck overhanging its base. Each piece is a few
+// a seat with a back (and a couch arms), a stage a deck overhanging its base; counters, bars and the
+// cooking line stand on a recessed kick plinth, a desk's top sits on end panels, a bed's mattress
+// on its base, a steel prep table on legs, a curtain hangs from its rail. Each piece is a few
 // boxes for the room's batch (render/interiors.ts); `shade` darkens the parts out of the light.
 import { Color } from 'three';
 import type { Rect } from '../../shared/math';
@@ -45,6 +47,41 @@ export function furnitureParts(p: Prop, room: Rect): Part[] {
     case 'booth': return backed(p, room, SEAT_H, false);
     case 'bench': return p.h > 0.6 ? backed(p, room, SEAT_H, true) : [{ r, y: p.h - 0.08, h: 0.08, shade: 1 }, { r: inset(r, 0.06), y: 0, h: p.h - 0.08, shade: DARK }];
     case 'stage': return [{ r, y: p.h - DECK, h: DECK, shade: 1 }, { r: inset(r, Math.min(LIP, w / 4)), y: 0, h: p.h - DECK, shade: DARK }];
+    // Cabinets on a recessed kick plinth; a bar's top overhangs its front.
+    case 'counter': case 'stove': case 'dj': return kicked(r, p.h, 0);
+    case 'bar': return kicked(r, p.h, 0.05);
+    case 'desk': return desk(p, room);
+    case 'bed': return [{ r: inset(r, 0.06), y: 0.1, h: p.h - 0.28, shade: 0.55 }, { r, y: p.h - 0.18, h: 0.18, shade: 1 }];
+    case 'prep': return table4(r, p.h);
+    // A curtain hangs from its rail with a gap under it.
+    case 'curtain': return [{ r, y: 0.3, h: p.h - 0.35, shade: 1 }, { r, y: p.h - 0.04, h: 0.04, shade: 0.5 }];
     default: return [{ r, y: FLAT_PROPS.has(p.kind) ? 0.06 : 0, h: p.h, shade: 1 }];
   }
+}
+
+/** A cabinet run: a dark kick plinth set back under it, the body, and (`lip` > 0) a top overhanging all round. */
+function kicked(r: Rect, h: number, lip: number): Part[] {
+  const K = 0.1, out: Part[] = [{ r: inset(r, 0.07), y: 0, h: K, shade: 0.35 }];
+  if (lip > 0) out.push({ r, y: K, h: h - K - 0.05, shade: 1 }, { r: inset(r, -lip), y: h - 0.05, h: 0.05, shade: 0.75 });
+  else out.push({ r, y: K, h: h - K, shade: 1 });
+  return out;
+}
+
+/** A steel table: the top, a shelf low down, a leg at each corner. */
+function table4(r: Rect, h: number): Part[] {
+  const L = 0.05, legs = [[r.x0, r.y0], [r.x1 - L, r.y0], [r.x0, r.y1 - L], [r.x1 - L, r.y1 - L]];
+  return [
+    { r, y: h - 0.04, h: 0.04, shade: 1 }, { r: inset(r, 0.03), y: 0.16, h: 0.03, shade: 0.8 },
+    ...legs.map(([x, y]) => ({ r: { x0: x, y0: y, x1: x + L, y1: y + L }, y: 0, h: h - 0.04, shade: 0.7 })),
+  ];
+}
+
+/** A desk: the top on a panel at each end, a modesty panel along the back (the wall side). */
+function desk(p: Prop, room: Rect): Part[] {
+  const r = p.rect, h = p.h, horiz = r.x1 - r.x0 >= r.y1 - r.y0, b = backOf(p, room), P = 0.04;
+  const ends: Rect[] = horiz ? [{ ...r, x0: r.x0 + 0.02, x1: r.x0 + 0.02 + P }, { ...r, x0: r.x1 - 0.02 - P, x1: r.x1 - 0.02 }]
+    : [{ ...r, y0: r.y0 + 0.02, y1: r.y0 + 0.02 + P }, { ...r, y0: r.y1 - 0.02 - P, y1: r.y1 - 0.02 }];
+  const back: Rect = b.x > 0 ? { ...r, x0: r.x1 - 0.06, x1: r.x1 - 0.03 } : b.x < 0 ? { ...r, x0: r.x0 + 0.03, x1: r.x0 + 0.06 }
+    : b.y > 0 ? { ...r, y0: r.y1 - 0.06, y1: r.y1 - 0.03 } : { ...r, y0: r.y0 + 0.03, y1: r.y0 + 0.06 };
+  return [{ r, y: h - 0.04, h: 0.04, shade: 1 }, ...ends.map((e) => ({ r: e, y: 0, h: h - 0.04, shade: 0.7 })), { r: back, y: 0.3, h: h - 0.34, shade: 0.7 }];
 }
