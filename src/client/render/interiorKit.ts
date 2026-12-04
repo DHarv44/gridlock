@@ -97,15 +97,24 @@ const LIGHT: Partial<Record<Interior['layout'], [number, number, number]>> = {
   club: [0.75, 0.35, 1], casino: [1, 0.78, 0.5],
 };
 
-/** Soft pools on the floor under the ceiling fixtures, in a grid over the room: faint by day,
- *  bright at night. At most about two dozen, spaced out in a big room. */
-export function lightPools(layer: ParticleLayer, i: Interior, night: number): void {
-  const r = i.room, w = r.x1 - r.x0, d = r.y1 - r.y0;
+/** Where a room's ceiling fixtures hang: a grid over it, at most about two dozen, spaced out in a
+ *  big room (render/roomCeiling.ts hangs them there, the light pools fall under them). */
+export function fixtureGrid(r: Rect): { pts: { x: number; y: number }[]; step: number } {
+  const w = r.x1 - r.x0, d = r.y1 - r.y0;
   const step = Math.max(4.2, Math.sqrt((w * d) / 24));
   const nx = Math.max(1, Math.round(w / step)), ny = Math.max(1, Math.round(d / step));
-  const [cr, cg, cb] = WORLD.modern ? LIGHT[i.layout] ?? WARM : [1, 0.78, 0.5];
+  const pts: { x: number; y: number }[] = [];
+  for (let a0 = 0; a0 < nx; a0++) for (let b0 = 0; b0 < ny; b0++) pts.push({ x: r.x0 + ((a0 + 0.5) * w) / nx, y: r.y0 + ((b0 + 0.5) * d) / ny });
+  return { pts, step };
+}
+
+/** The colour a venue's fixtures light it (0..1 each). */
+export const lightOf = (layout: Interior['layout']): [number, number, number] => (WORLD.modern ? LIGHT[layout] ?? WARM : [1, 0.78, 0.5]);
+
+/** Soft pools on the floor under the ceiling fixtures: faint by day, bright at night. */
+export function lightPools(layer: ParticleLayer, i: Interior, night: number): void {
+  const { pts, step } = fixtureGrid(i.room);
+  const [cr, cg, cb] = lightOf(i.layout);
   const a = 0.07 + 0.28 * night, size = step * 1.15;
-  for (let a0 = 0; a0 < nx; a0++) for (let b0 = 0; b0 < ny; b0++) {
-    layer.put(r.x0 + ((a0 + 0.5) * w) / nx, r.y0 + ((b0 + 0.5) * d) / ny, 0.09, size, 1, 0, cr, cg, cb, a);
-  }
+  for (const p of pts) layer.put(p.x, p.y, 0.09, size, 1, 0, cr, cg, cb, a);
 }

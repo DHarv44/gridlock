@@ -189,6 +189,7 @@ export class Input {
     if (this.pressed.has(a)) return true;
     const t = this.touch;
     if (t?.active && !this.navMode && ((a === 'fire' && t.fire) || (a === 'handbrake' && (t.handbrake || this.driveHandbrake)) || (a === 'sprint' && t.sprint))) return true;
+    if (a === 'sprint' && this.padRun && !this.navMode) return true;
     if (this.bindings.keys(a).some((k) => this.down.has(k))) return true;
     if (this.navMode) return false;
     if (a === 'fire' && this.triggerFires && this.pad.rt > 0.35) return true;
@@ -197,6 +198,8 @@ export class Input {
 
   /** While a menu pane is open the pad drives it instead of the game. */
   private navMode = false;
+  /** Sprint on a stick click: clicked, you run until the left stick's let go (or clicked again). */
+  private padRun = false;
 
   /** Polls the controller once per frame: buttons become actions (or menu navigation). */
   /** `callMode`: a call is ringing. The phone takes the D-pad, A and B to pick Answer or Decline
@@ -241,6 +244,9 @@ export class Input {
     if (this.inVehicle && pad.pressed('radio')) this.onUi('radio');
     if (pad.pressed('phone')) this.onUi('phone');
     if (pad.pressed('view')) this.onUi('view');
+    const click = pad.buttonFor('sprint');
+    if (click !== 10 && click !== 11 || !this.enabled || this.inVehicle || Math.hypot(pad.lx, pad.ly) < 0.25) this.padRun = false;
+    else if (pad.pressed('sprint')) this.padRun = !this.padRun;
     if (!this.enabled) return;
     for (const d of PAD_ACTIONS) {
       if (!pad.pressed(d.id) || this.songSkip(d.id as Action)) continue;

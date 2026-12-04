@@ -28,10 +28,11 @@ export type PadAction = 'jump' | 'sprint' | 'call' | 'handbrake' | 'horn' | 'gal
  *  game/layouts.ts DEFAULT_PAD). */
 export const PAD_ACTIONS: { id: PadAction; label: string; context: Context; group: string; button: number }[] = [
   { id: 'jump', label: 'Jump', context: 'foot', group: 'On foot', button: 0 },
-  { id: 'sprint', label: 'Sprint', context: 'foot', group: 'On foot', button: 1 },
-  { id: 'call', label: 'Call your car / horse',context: 'foot', group: 'On foot', button: 11 },
+  // On a stick click, sprint is click to run, until the stick's let go (game/input.ts).
+  { id: 'sprint', label: 'Sprint', context: 'foot', group: 'On foot', button: 10 },
+  { id: 'call', label: 'Call your car / horse',context: 'foot', group: 'On foot', button: 1 },
   { id: 'handbrake', label: 'Handbrake', context: 'car', group: 'Car', button: 0 },
-  { id: 'horn', label: 'Horn / siren / music', context: 'car', group: 'Car', button: 11 },
+  { id: 'horn', label: 'Horn / siren / music', context: 'car', group: 'Car', button: 10 },
   { id: 'gallop', label: 'Gallop (on horseback)', context: 'car', group: 'Car', button: 1 },
   { id: 'hitch', label: 'Hitch / unhitch trailer or wagon (stopped)', context: 'car', group: 'Car', button: 2 },
   // In a vehicle it has D-pad down from Scores (game/input.ts).
@@ -50,7 +51,7 @@ export const PAD_ACTIONS: { id: PadAction; label: string; context: Context; grou
   { id: 'phone', label: 'Phone', context: 'any', group: 'General', button: 4 },
   // A PlayStation pad's touchpad, the big button in the middle (an Xbox-style pad has none: rebind it).
   { id: 'inventory', label: 'Inventory', context: 'any', group: 'General', button: 17 },
-  { id: 'view', label: 'View: top-down, first person, chase', context: 'any', group: 'General', button: 10 },
+  { id: 'view', label: 'View: top-down, first person, chase', context: 'any', group: 'General', button: 11 },
 ];
 
 /** The fixed stick and trigger layout per group, named for the pad in use. */
@@ -72,6 +73,11 @@ export const padAxes = (): { group: string; input: string; use: string }[] => [
 
 // Bumped when defaults change (v2: every action its own setting, grouped by context).
 const STORE = 'gridlock.pad.v2';
+/** Classic buttons moved since a Custom map may have been saved: each action still on one of its
+ *  old buttons takes its new one (sprint to L3, the view to R3, the horn to L3, calling your car to
+ *  B). Done once per browser (MOVED_KEY). */
+const MOVED_KEY = 'gridlock.pad.moved.1';
+const MOVED: [PadAction, (number | undefined)[]][] = [['sprint', [1]], ['view', [10, undefined]], ['horn', [10, 11]], ['call', [10, 11]]];
 const DEAD = 0.16;
 
 /** Radial deadzone rescaled to 0..1 so small stick motions still move smoothly. */
@@ -111,8 +117,25 @@ export class Pad {
             if (d.id !== n.id && this.map.get(d.id) === n.button && overlaps(d.context, n.context)) this.map.set(d.id, d.button !== n.button ? d.button : -1);
           }
         }
+        if (!localStorage.getItem(MOVED_KEY)) this.move(saved);
       }
+      localStorage.setItem(MOVED_KEY, '1');
     } catch { /* defaults */ }
+  }
+
+  /** The MOVED buttons, onto a saved Custom map; anything else of theirs that could clash with one
+   *  goes unbound. */
+  private move(saved: Record<string, number>): void {
+    const moving = MOVED.filter(([id, old]) => old.includes(saved[id]));
+    if (!moving.length) return;
+    for (const [id] of moving) {
+      const n = PAD_ACTIONS.find((d) => d.id === id)!;
+      for (const d of PAD_ACTIONS) {
+        if (d.id !== id && !MOVED.some(([m]) => m === d.id) && this.map.get(d.id) === n.button && overlaps(d.context, n.context)) this.map.set(d.id, -1);
+      }
+      this.map.set(id, n.button);
+    }
+    this.save();
   }
 
   /** The layout in use: Default (fixed) or Custom (yours). */

@@ -92,10 +92,10 @@ The sticks and triggers are the same in every layout:
 | Group | Action | Default | Classic (Custom's start) |
 |---|---|---|---|
 | On foot | Jump | **X / Square** | A |
-| | Sprint | **A / Cross** | B |
-| | Call your car / horse | R3 | same |
+| | Sprint (click to run) | L3 | same |
+| | Call your car / horse | **A / Cross** | B |
 | Car | Handbrake | **A / Cross** | A |
-| | Horn | R3 | same |
+| | Horn | L3 | same |
 | | Gallop | **X / Square** | B |
 | | Hitch / unhitch | **Touchpad** (PlayStation only) | X |
 | | Next radio station | **B / Circle** | D-pad up |
@@ -110,22 +110,22 @@ The sticks and triggers are the same in every layout:
 | | Pause menu | Menu / Options | same |
 | | Phone | **D-pad up** | LB |
 | | Inventory | **LB / L1** | Touchpad (PlayStation only) |
-| | View: top-down, first person, chase | L3 | same |
+| | View: top-down, first person, chase | R3 | same |
 
 Why these choices:
 
-- **Sprint on A and jump on X.** This is the standard open-world on-foot layout. In a car, A stays
-  the handbrake.
-- **Reload on B.** B is free on foot because sprint moved to A, and it's the reload button the genre
-  uses. In a car, B changes the radio station, the way the big driving games put it on a face or
+- **Sprint on L3, click to run.** Click the left stick and you run until you let the stick go (or
+  click again), the way shooters do it, so your thumb stays free for the face buttons. Jump stays on
+  X; in a car, A stays the handbrake and L3 is the horn.
+- **Call your car on A.** A is free on foot with sprint on the stick.
+- **Reload on B.** It's the reload button the genre uses. In a car, B changes the radio station, the way the big driving games put it on a face or
   D-pad button.
 - **Phone on D-pad up.** This is the genre's phone button. D-pad left and right switch weapons, and
   D-pad down is scores on foot and the previous station in a vehicle.
 - **Inventory on LB.** The classic layout used the touchpad, which an Xbox-style pad doesn't have, so
   inventory was unreachable there. LB works on every pad.
-- **View on L3.** Changing the camera is a stick click in most third-person games. Call your car and
-  the horn moved over to R3.
-- **Hitch on the touchpad.** Hitching is rare and done stopped, so it gave up R3. An Xbox-style pad has
+- **View on R3.** Changing the camera is a stick click in most third-person games.
+- **Hitch on the touchpad.** Hitching is rare and done stopped, so it gave up the stick clicks. An Xbox-style pad has
   no touchpad: use Custom (classic X) to hitch there.
 
 The only button shared between overlapping contexts is D-pad down. A vehicle takes it from Scores
