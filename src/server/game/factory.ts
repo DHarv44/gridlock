@@ -104,6 +104,8 @@ export function unseatPed(w: World, p: Ped, place = true): void {
     if (p.seat === 0) { delete v.parkingTarget; delete v.departureBay; }
     if (v.seats[p.seat] === p.id) v.seats[p.seat] = 0;
     if (place) placeBeside(w, p, v, p.seat % 2 === 0 && !curbExit ? -1 : 1);
+    // Out facing the way the vehicle was.
+    p.body.angle = v.body.angle;
   }
   p.vehicle = 0;
   p.seat = -1;

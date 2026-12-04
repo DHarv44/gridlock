@@ -43,7 +43,13 @@ export class Steering {
     const mode = you.mode;
     const inCar = mode === Mode.Driver || mode === Mode.Passenger;
     if (mode !== this.lastMode) {
-      if (mode === Mode.Foot) this.facing = this.lastMode === Mode.Driver || this.lastMode === Mode.Passenger ? this.lastHeading : you.body[2];
+      // Out of a vehicle you face the way it was facing, out of your own eyes too (where you'd
+      // turned your head in the seat doesn't come with you).
+      if (mode === Mode.Foot) {
+        const out = this.lastMode === Mode.Driver || this.lastMode === Mode.Passenger;
+        this.facing = out ? this.lastHeading : you.body[2];
+        if (out) { input.fpYaw = this.facing; input.fpPitch = 0; input.facingHint = this.facing; }
+      }
       this.turret = 0;
       this.point.reset();
       this.lastMode = mode;

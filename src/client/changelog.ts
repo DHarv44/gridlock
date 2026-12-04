@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 194, date: '2026-12-04', title: 'Out of the car, facing ahead', items: [
+    'Getting out of a vehicle you face the way it was pointing, in every view, wherever you\'d turned your head in the seat.',
+    'In first person, closing a game, a shop or the chat hands the mouse straight back to your head: no click needed to look round again.',
+  ] },
   { id: 193, date: '2026-12-04', title: 'Title credit fits any screen', items: [
     'Your name and stats on the title screen are now one block that scales with the window, from a laptop to an ultrawide.',
     'Your first name fills the block, your last name half of it, and the stats line up underneath at the same width; short names are spaced out to fit.',

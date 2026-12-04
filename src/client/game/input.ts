@@ -39,7 +39,19 @@ export class Input {
   /** Which of your weapons number key `d` (1-9, 0) picks, -1 none: the inventory's slots
    *  (hud/inventory). Unset: the d-th weapon. */
   digitWish: ((d: number) => number) | null = null;
-  enabled = true;
+  private on = true;
+  /** Off while a menu, a game or a chat is over the view. In first person it lets the mouse go for
+   *  it, and takes it back after, so the mouse turns your head again without a click. */
+  get enabled(): boolean { return this.on; }
+  set enabled(v: boolean) {
+    if (v === this.on) return;
+    this.on = v;
+    if (!v && document.pointerLockElement) document.exitPointerLock();
+    else if (v && this.fp && this.lock && document.pointerLockElement !== this.lock) {
+      // Refused without a click when it was Esc that let it go: then a click takes it, as before.
+      Promise.resolve(this.lock.requestPointerLock() as Promise<void> | undefined).catch(() => {});
+    }
+  }
   /** Set by steering each tick: aiming on purpose (Aim held, or the right stick). */
   aimingNow = false;
   /** When set, the next key or mouse button is handed to this callback instead of the game. */
