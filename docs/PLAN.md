@@ -650,6 +650,26 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     who don't like you robbing or hurting their workers, and feelings like any other resident.
   Nouns (corners, look, prices) in the pack; the verbs (pick-up, the off-screen stop, stings) in
   the engine.
+- **Town square and courthouse** (asked 2026-12-04). The user asked for "a town square(s),
+  courthouse, the whole to-do there".
+  - **The square.** One or more per city: a green with paths, a statue or war memorial, a
+    fountain or bandstand, benches, old trees, a clock, and lamp posts. Civic buildings face it:
+    the courthouse, city hall, a post office, an old bank, the local paper, a diner. A market on
+    some days.
+  - **The courthouse.** Steps and columns, a lobby with security, courtrooms (bench, witness
+    stand, jury box, gallery), judges' chambers, a clerk's office and holding cells. Bail
+    bondsmen and lawyers' offices across the street.
+  - **Live.** Staff are census residents with PROFESSIONS on shifts (judges, clerks, bailiffs,
+    court security, city hall staff, postal workers), and townsfolk use the square through the
+    day (habits).
+  - **Ties.** A bust can bring a court date: plead, pay bail or skip it. This links to Jail Time
+    and the county jail.
+  Nouns (buildings, monuments, offices) in the pack; the verbs (court dates, bail) in the engine.
+- **City builder mode** (asked 2026-12-04; DESIGN WITH THE USER, NOT ASSIGNED). A SimCity-style
+  game mode: a player builds their own city and attracts a population. In multiplayer, every
+  player can start building their own city. The user said "We will need to really flesh this one
+  out. Don't assign it out." The design is being worked out with the user in the coordinator
+  session. Don't start it until this entry has a full design and the user says go.
 
 
 ## P. The AAA pass (asked 2026-12-02; the user approved every recommendation: "come up with a plan and execute until finished")
