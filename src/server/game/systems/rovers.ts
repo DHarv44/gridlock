@@ -7,7 +7,7 @@
 // Kept topped up out of sight one at a time, like the drifters (systems/drifters.ts); the usual
 // despawn takes them away once nobody can see them. Names, moods and lines: systems/roverTalk.ts.
 import { dist } from '../../../shared/math';
-import { pedIndex, RULES, SERVICES } from '../../../shared/packs';
+import { pedIndex, PEDS, RULES, SERVICES } from '../../../shared/packs';
 import type { ServiceSpec } from '../../../shared/packs/types';
 import { type City, DIR_VEC, type Lot } from '../../../shared/world/cityTypes';
 import { frontStep } from '../../../shared/world/frontDoor';
@@ -18,8 +18,9 @@ import type { Ped } from '../entities';
 import { spawnPed } from '../factory';
 import type { World } from '../world';
 import { workplaceTags } from '../professions';
+import { isAwake, maybeWake, think } from './roverMinds';
 import { christen, doorLine } from './roverTalk';
-import { robbed, watchTipped } from './roverTrouble';
+import { robbed, unitHurt, watchTipped } from './roverTrouble';
 import { pedSpawn } from './spawnPoints';
 
 /** How far off the next door is (m); how near a shot or a crash sends one off (m). They're counted
@@ -152,15 +153,28 @@ export function keepRovers(w: World, x: number, y: number): void {
     let have = 0;
     w.pedsNear(x, y, RULES.despawnRadius, (p) => { if (p.arch === f.arch && !p.dead) have++; });
     if (have >= f.near) continue;
-    const s = pedSpawn(w, x, y, RULES.spawnRadius[0], RULES.spawnRadius[1]);
-    if (!s) return;
-    const p = spawnPed(w, f.arch, s.spot.x, s.spot.y, s.spot.angle);
-    christen(w, p);
-    p.ai!.block = s.block.id;
-    rounds.set(p, { fleet: f, leg: 'pickup' });
-    go(w, p);
+    const p = launch(w, f, x, y);
+    if (p) maybeWake(w, p);
     return; // one a tick is plenty
   }
+}
+
+/** One of a fleet's robots out of sight of (x, y), named and off on its first order. */
+function launch(w: World, f: Fleet, x: number, y: number): Ped | undefined {
+  const s = pedSpawn(w, x, y, RULES.spawnRadius[0], RULES.spawnRadius[1]);
+  if (!s) return undefined;
+  const p = spawnPed(w, f.arch, s.spot.x, s.spot.y, s.spot.angle);
+  christen(w, p);
+  p.ai!.block = s.block.id;
+  rounds.set(p, { fleet: f, leg: 'pickup' });
+  go(w, p);
+  return p;
+}
+
+/** A robot of the fleet whose robots wake up (`rover.awake`), out of sight of (x, y): the unit. */
+export function launchAwake(w: World, x: number, y: number): Ped | undefined {
+  const f = fleets().find((k) => PEDS[k.arch].rover?.awake);
+  return f && w.peds.size < RULES.pedCap ? launch(w, f, x, y) : undefined;
 }
 
 /** Each population tick: robots reaching a door stop there, and those done waiting set off again. */
@@ -168,7 +182,7 @@ export function runRovers(w: World): void {
   for (const p of w.peds.values()) {
     if (p.spec.behaviour !== 'rover' || p.dead || !p.ai || p.vehicle) continue;
     watchTipped(w, p);
-    if (p.down > 0) continue;
+    if (p.down > 0 || (isAwake(p) && think(w, p))) continue;
     const r = roundOf(p);
     if (!r) continue;
     const ai = p.ai;
@@ -202,6 +216,7 @@ export const roverBehaviour: BehaviourDef = {
   perceive: () => {},
   attacked: (w, p, a) => {
     struck(w, p, a);
+    unitHurt(w, p, a);
     if (!p.vehicle && !p.dead) setTask(p, 'flee', a.id, a.body.x, a.body.y);
   },
   noise: (w, p, x, y, _s, lethal) => {

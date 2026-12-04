@@ -146,8 +146,11 @@ export interface VehicleSpec {
   /** Truck-style turning: tightest circle at a crawl (m) and most cornering force (m/s²). */
   minTurnRadius?: number;
   maxLateral?: number;
-  /** Articulated trailer; `hitch` is metres behind the vehicle's centre (the fifth wheel). */
-  trailer?: { length: number; width: number; height: number; model: Part[]; hitch?: number };
+  /** Articulated trailer; `hitch` is metres behind the vehicle's centre (the fifth wheel or ball).
+   *  `fold`: the most it can swing off the tractor's line (rad, default 1.45), where it jack-knifes;
+   *  `straighten`: how hard it settles back in line reversing (default 2; under 1 a careless
+   *  reverse folds it up). `stalls`: horses it carries (engine systems/horseboxes.ts). */
+  trailer?: { length: number; width: number; height: number; model: Part[]; hitch?: number; fold?: number; straighten?: number; stalls?: number };
 }
 
 export type WeaponKind = 'melee' | 'hitscan' | 'projectile' | 'thrown' | 'flame';
@@ -322,6 +325,28 @@ export interface RoverPersona {
   texts: string[];
 }
 
+/** How a sidewalk robot treats a player once it's awake, by the player's robot kill count. */
+export type RoverAttitude = 'friendly' | 'wary' | 'hostile' | 'fleeing';
+
+/** Sidewalk robots that have woken up (PedArchetype.rover.awake; server systems/roverMinds.ts). At
+ *  the start there's one, `unit` (its `name`): found stuck or tipped over, it can be helped up or
+ *  not, and the character remembers which; wrecked, it turns up again elsewhere `respawn` seconds
+ *  later. Over the game days it wakes others: `perDay` more of the fleet each day, up to `most`.
+ *  An awake one's light flashes `blink` twice. It stops every `huff` seconds to huff (canned air,
+ *  WD-40: `doing`, as the inspect panel says it). It treats each player by how many robots they've
+ *  wrecked: the first `attitude` whose `upTo` it's within. Its lines: by attitude when it meets or
+ *  talks to you, `paranoid` now and then on its rounds, `huff` while huffing; the unit's `stuck`
+ *  (talked to while it's down), `helped` (helped up), `remember` (to whoever helped it before). */
+export interface RoverAwake {
+  blink: string;
+  perDay: number;
+  most: number;
+  unit: { name: string; respawn: number };
+  huff: { every: [number, number]; for: number; doing: string[] };
+  attitude: { upTo: number; is: RoverAttitude }[];
+  lines: Record<RoverAttitude | 'paranoid' | 'huff' | 'stuck' | 'helped' | 'remember', string[]>;
+}
+
 export interface PedArchetype {
   id: string;
   name: string;
@@ -361,8 +386,8 @@ export interface PedArchetype {
   /** Not a person: a sidewalk robot, drawn as this model (art/swifty.py) in place of a body. Its
    *  status light blinks `blink` once now and then; `persona`, what each is called and how it talks.
    *  Its lid gives after `lidHits` blows or shots and what it's carrying falls out; robbed, it
-   *  reports you to the police for `report` heat. */
-  rover?: { model: string; blink: string; persona: RoverPersona; lidHits: number; report: number };
+   *  reports you to the police for `report` heat. `awake`: the ones that have woken up. */
+  rover?: { model: string; blink: string; persona: RoverPersona; lidHits: number; report: number; awake?: RoverAwake };
   /** What they're doing when kept at their spot (behind a counter, on a door, sat watching), as the
    *  inspect panel says it (server game/activity.ts): "Tending bar". Unset: what their behaviour does
    *  there. A dancer's moves (dancing, on the pole, a lap dance) say themselves. */
@@ -606,7 +631,15 @@ export interface DistrictSpec {
 }
 
 export type ServiceVerb = 'gunshop' | 'dealer' | 'respray' | 'mechanic' | 'chopshop' | 'hospital' | 'police'
-  | 'fire' | 'military' | 'helipad' | 'bank' | 'gas' | 'casino' | 'depot' | 'pawnshop' | 'zoo' | 'jail' | 'ranch' | 'knacker' | 'saddlery';
+  | 'fire' | 'military' | 'helipad' | 'bank' | 'gas' | 'casino' | 'depot' | 'pawnshop' | 'zoo' | 'jail' | 'ranch' | 'knacker' | 'saddlery'
+  /** Civic offices, on a town square where there's one (ServiceSpec.onSquare): a courthouse, city
+   *  hall, a post office, the local paper, and the bail bondsmen and lawyers across the street. */
+  | 'court' | 'city_hall' | 'post_office' | 'newspaper' | 'bail_bonds' | 'lawyer';
+
+/** Where on a town square a place goes (world/placegen.ts): the biggest free lot facing one that it
+ *  fits (`large`: a courthouse, city hall), or the smallest (`small`: a bank branch, a diner, leaving
+ *  the big ones). One of its `count` goes there; the rest go about town as usual. */
+export type SquareHint = 'large' | 'small';
 
 /** A game a table runs (shared/games): poker (hold'em, five-card draw and stud) against other
  *  players, or a house game against the bank. */
@@ -716,6 +749,11 @@ export interface ServiceSpec {
   /** As near as it can be to this zone (a zone id: a glue works by the industrial district), or to
    *  the places of a verb placed before it ('verb:ranch': a feed store out by the ranches). */
   near?: string;
+  /** One of them faces a town square where a lot's free (SquareHint), nearest a square if none is. */
+  onSquare?: SquareHint;
+  /** Its street front: `portico`, stone steps up to a row of columns under a pediment, the building
+   *  set back to make room (world/portico.ts). */
+  front?: 'portico';
   /** It buys animals for what's in them (verb `knacker`): ride one up to its gate and sell it for
    *  `value` of its price (by its condition), `stolen` times that for one that isn't yours, with one
    *  of its `lines` said as you're paid. */
@@ -780,7 +818,10 @@ export type InteriorLayout = 'shop' | 'diner' | 'club' | 'saloon' | 'barroom' | 
 
 /** Furniture a hand-made plan can place. `stage` and `seat` are walked over (drawn, not solid). */
 export type PlanPropKind = 'counter' | 'shelf' | 'table' | 'booth' | 'bar' | 'rack' | 'desk' | 'stool' | 'dance' | 'bench' | 'bars' | 'slots'
-  | 'stage' | 'pole' | 'seat' | 'couch' | 'bed';
+  | 'stage' | 'pole' | 'seat' | 'couch' | 'bed'
+  /** Security screening (a courthouse's lobby): a walk-through arch (walked through), the X-ray belt,
+   *  a line of belt barrier. */
+  | 'arch' | 'belt' | 'barrier';
 /** How someone placed at a spot passes the time there: dancing on the spot, dancing on a pole half
  *  a metre behind the spot (placed facing away from it), or sitting. */
 export type PostPose = 'dance' | 'pole' | 'sit' | 'lap';
@@ -838,6 +879,8 @@ export interface PropertySpec {
   /** It only takes an airport's building laid out as this (world/airportLots.ts), keeping the
    *  building's own name (the airport's bar takes its terminal). */
   airport?: 'terminal';
+  /** One of them faces a town square where a lot's free (ServiceSpec.onSquare). */
+  onSquare?: SquareHint;
   count: number;
   price: number;
   income: number;               // dollars per game hour (businesses)

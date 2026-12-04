@@ -1,6 +1,7 @@
 // Articulated trailers: swing behind the tractor, scrape off buildings, shove cars, flatten people.
 import { flies } from '../../../shared/sim/kinds';
-import { PED_RADIUS, stepTrailer, trailerCentre } from '../../../shared/sim/physics';
+import { PED_RADIUS, stepTrailer, trailerCentre, trailerFold } from '../../../shared/sim/physics';
+import { wrapAngle } from '../../../shared/math';
 import { obbVsAabb, obbVsCircle } from '../../../shared/world/collision';
 import { damagePed } from '../combat/damage';
 import type { Vehicle } from '../entities';
@@ -29,9 +30,25 @@ export function updateTrailers(w: World, dt: number): void {
         v.body.vx *= 0.8; v.body.vy *= 0.8;
       }
     }
+    jackknife(w, v);
     const ctr = trailerCentre(v.body, v.spec, v.trailer);
     shove(w, v, ctr.x, ctr.y, Math.cos(v.trailer), Math.sin(v.trailer), t.length / 2, t.width / 2);
   }
+}
+
+/** Backing a trailer folded hard against the tractor jams it: the rig stops going back, the
+ *  trailer's nose dents the cab, and the driver hears about it once per fold. */
+function jackknife(w: World, v: Vehicle): void {
+  const folded = Math.abs(wrapAngle(v.trailer - v.body.angle)) >= trailerFold(v.spec) - 0.02;
+  const back = v.body.vx * Math.cos(v.body.angle) + v.body.vy * Math.sin(v.body.angle) < -0.4;
+  if (!folded) { v.jackknifed = false; return; }
+  if (!back) return;
+  v.body.vx *= 0.3; v.body.vy *= 0.3;
+  if (v.jackknifed) return;
+  v.jackknifed = true;
+  v.hp = Math.max(1, v.hp - v.spec.hp * 0.02);
+  const pl = v.seats[0] ? w.peds.get(v.seats[0])?.player : undefined;
+  if (pl) w.notify('info', 'Jack-knifed. Pull forward to straighten it out.', pl);
 }
 
 /** Does the trailer at this heading overlap a building or solid obstacle? */

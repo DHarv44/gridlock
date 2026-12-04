@@ -8,7 +8,7 @@ export const DASHES: Record<string, string> = {
   sports: 'sport', roadster: 'sport', supercar: 'hyper', limo: 'luxury',
   muscle: 'classic', lowrider: 'classic',
   // Off-road and trucks.
-  pickup: 'utility', dually: 'utility', suv: 'utility', monster: 'utility',
+  pickup: 'utility', dually: 'utility', horse_rig: 'utility', goose_rig: 'utility', suv: 'utility', monster: 'utility',
   // Working vehicles.
   taxi: 'cab', icecream: 'vendor', bus: 'transit', metro: 'transit',
   van: 'fleet', boxtruck: 'fleet', swiftbox_van: 'fleet', swiftbox_truck: 'fleet',

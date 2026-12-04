@@ -316,11 +316,11 @@ export class WorldView {
   /** Sidewalk robots: peds drawn as a model, not a body (roverView.ts). */
   private rovers: RoverViews;
 
-  private rover(e: ViewEntity, look: { model: string; blink: string }, dt: number): void {
+  private rover(e: ViewEntity, look: { model: string; blink: string; awake?: { blink: string } }, dt: number): void {
     const flags = e.data[6], g = groundOf(e.x, e.y);
     const seen = atEyeLevel() || (g.x > this.seenRect.x0 && g.x < this.seenRect.x1 && g.y > this.seenRect.y0 && g.y < this.seenRect.y1);
     this.rovers.update(e.id, look, g.x, heightAt(e.x, e.y) + this.stairUnder(e.x, e.y), g.y, e.angle, Math.hypot(e.vx, e.vy),
-      !!(flags & PF.down), !!(flags & PF.dead), !!(flags & PF.open), seen && this.shows(g.f), dt);
+      !!(flags & PF.down), !!(flags & PF.dead), !!(flags & PF.open), !!(flags & PF.awake), seen && this.shows(g.f), dt);
   }
 
   /** A rider (sent with the vehicle id and seat): sits on that bike's saddle, moving with it. People

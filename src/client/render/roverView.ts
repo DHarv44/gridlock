@@ -1,7 +1,7 @@
 // Sidewalk robots (packs PedArchetype `rover`; server systems/rovers.ts), drawn as their Blender model
 // (art/swifty.py, render/models.ts robotModel) in place of a body: its six wheels turn as it rolls
 // (wheelSpin.ts), its eyes are lit, and the status light on its brow blinks the look's colour once
-// every few seconds. Knocked down it tips onto its side; wrecked, it lies there dark; robbed, its
+// every few seconds (an awake one's flashes its own colour twice). Knocked down it tips onto its side; wrecked, it lies there dark; robbed, its
 // broken lid hangs open. Until the model
 // has loaded a plain box in its colours stands in.
 import * as THREE from 'three';
@@ -9,10 +9,11 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { type Model, robotModel } from './models';
 import { hubbed, roll, type WheelSpin, wheelSpin } from './wheelSpin';
 
-type Look = { model: string; blink: string };
+type Look = { model: string; blink: string; awake?: { blink: string } };
 
-/** Seconds between blinks, and how long the light's on for one; the eyes' light, lit and out. */
-const PERIOD = 4, BLINK = 0.18, EYES = '#d8f4ff', OUT = '#20232a';
+/** Seconds between blinks, and how long the light's on for one (an awake one's flashes twice, this
+ *  far apart); the eyes' light, lit and out. */
+const PERIOD = 4, BLINK = 0.18, TWICE = 0.36, EYES = '#d8f4ff', OUT = '#20232a';
 /** How far over (rad a second) a knocked-down robot tips, and its body's half width (m). */
 const TIP = 7, HALF_W = 0.275;
 /** A broken lid hangs back on its hinge this far (rad), swinging there at this rate (rad a second). */
@@ -84,9 +85,9 @@ export class RoverViews {
   get roots(): ReadonlyMap<number, { root: THREE.Group }> { return this.views; }
 
   /** One robot this frame: at ground point (x, z) at height y, facing map angle `a`, rolling at
-   *  `speed` (m/s); knocked over (`down`) or wrecked (`dead`); its lid broken open (`open`); drawn
-   *  at all (`shown`). */
-  update(id: number, look: Look, x: number, y: number, z: number, a: number, speed: number, down: boolean, dead: boolean, open: boolean, shown: boolean, dt: number): void {
+   *  `speed` (m/s); knocked over (`down`) or wrecked (`dead`); its lid broken open (`open`); woken
+   *  up (`awake`); drawn at all (`shown`). */
+  update(id: number, look: Look, x: number, y: number, z: number, a: number, speed: number, down: boolean, dead: boolean, open: boolean, awake: boolean, shown: boolean, dt: number): void {
     this.t += dt / Math.max(1, this.views.size);
     let v = this.views.get(id);
     const model = robotModel(look.model);
@@ -115,8 +116,9 @@ export class RoverViews {
       v.lid.rotation.z = at + Math.sign(lid - at) * Math.min(Math.abs(lid - at), LID_SWING * dt);
     }
     v.eyes.color.set(dead ? OUT : EYES);
-    const lit = !dead && (performance.now() / 1000 + v.phase) % PERIOD < BLINK;
-    v.status.color.set(lit ? look.blink : OUT);
+    const t = (performance.now() / 1000 + v.phase) % PERIOD, woke = awake && !!look.awake;
+    const lit = !dead && (t < BLINK || (woke && t >= TWICE && t < TWICE + BLINK));
+    v.status.color.set(lit ? (woke ? look.awake!.blink : look.blink) : OUT);
   }
 
   /** Drops the robots no longer in the world. */
