@@ -12,6 +12,7 @@ import { ASSETS } from '../assets';
 import furnitureGlb from '../models/furniture.glb?url';
 import streetGlb from '../models/street.glb?url';
 import treesGlb from '../models/trees.glb?url';
+import docksGlb from '../models/docks.glb?url';
 
 /** One material's worth of a model: geometry in the model's own space (metres, x forward, y up). */
 export interface ModelPart { role: string; material: string; color: THREE.Color; geometry: THREE.BufferGeometry }
@@ -39,6 +40,9 @@ export const streetModel = (id: string): Model | undefined => street.get(id);
 const trees = new Map<string, Model>();
 /** The city's tree species (art/trees.py): every one loaded, or none (the lobed stand-ins). */
 export const treeModels = (): Model[] => [...trees.values()];
+const docks = new Map<string, Model>();
+/** The docks' models (art/docks.py): the shipping container. */
+export const docksModel = (id: string): Model | undefined => docks.get(id);
 
 /** Draco's decoder ships with three; Vite gives its two files hashed URLs, so look them up by name. */
 function draco(): DRACOLoader {
@@ -99,5 +103,6 @@ export async function loadModels(): Promise<void> {
     one(furnitureGlb, furniture),
     one(streetGlb, street),
     one(treesGlb, trees),
+    one(docksGlb, docks),
   ]);
 }
