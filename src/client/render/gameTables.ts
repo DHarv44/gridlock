@@ -33,9 +33,28 @@ export class GameTables {
   /** The table props drawn here (Interiors skips them). */
   readonly drawn = new Set<object>();
   private materials = new Map<string, THREE.Material>();
+  /** Each room's tables and chairs, by interior index: drawn only while the room's open (hidden in
+   *  a shut building they'd still cost a draw call a part). */
+  private rooms = new Map<number, THREE.Object3D[]>();
 
   constructor(private scene: THREE.Scene, private city: City) {
     city.tables.forEach((spot, k) => this.table(spot, k));
+  }
+
+  /** Shows or hides a room's tables (render/interiors.ts, as it opens and shuts the room). */
+  show(interior: number, on: boolean): void {
+    for (const g of this.rooms.get(interior) ?? []) g.visible = on;
+  }
+
+  /** Adds a table's model or a seat to the scene, with its room's when it's in one. */
+  private put(g: THREE.Object3D, interior: number | undefined): void {
+    if (interior !== undefined) {
+      g.visible = false;
+      let list = this.rooms.get(interior);
+      if (!list) this.rooms.set(interior, list = []);
+      list.push(g);
+    }
+    this.scene.add(g);
   }
 
   private table(spot: TableSpot, k: number): void {
@@ -71,20 +90,21 @@ export class GameTables {
     group.position.set(cx - ((box.min.x + box.max.x) / 2) * sx * Math.cos(rot) - ((box.min.z + box.max.z) / 2) * sz * Math.sin(rot), 0,
       cy + ((box.min.x + box.max.x) / 2) * sx * Math.sin(rot) - ((box.min.z + box.max.z) / 2) * sz * Math.cos(rot));
     group.rotation.y = rot;
-    this.scene.add(group);
+    this.put(group, spot.interior);
     // Seats: a stool at a slot machine; chairs for whoever plays sitting down.
-    if (id === 'slots') this.seat('stool', spot.at.x, spot.at.y, cx, cy);
+    const room = spot.interior;
+    if (id === 'slots') this.seat('stool', spot.at.x, spot.at.y, cx, cy, room);
     else if (SEATED.has(spec.game)) {
       const wood = id !== 'poker_oval' && id !== 'blackjack';
       const chair = wood ? 'chair_wood' : 'chair';
-      this.seat(chair, spot.at.x, spot.at.y, cx, cy);
+      this.seat(chair, spot.at.x, spot.at.y, cx, cy, room);
       // Poker: everyone round the table; house games: the dealer stands.
-      if (spec.game !== 'blackjack' && spec.game !== 'twentyone' && spec.game !== 'faro') for (const s of spot.seats) this.seat(chair, s.x, s.y, cx, cy);
+      if (spec.game !== 'blackjack' && spec.game !== 'twentyone' && spec.game !== 'faro') for (const s of spot.seats) this.seat(chair, s.x, s.y, cx, cy, room);
     }
   }
 
   /** A chair or stool at (x, y), facing the table's middle. */
-  private seat(id: string, x: number, y: number, tx: number, ty: number): void {
+  private seat(id: string, x: number, y: number, tx: number, ty: number, room: number | undefined): void {
     const model = furnitureModel(id);
     if (!model) return;
     const g = new THREE.Group();
@@ -97,7 +117,7 @@ export class GameTables {
     const dx = tx - x, dy = ty - y, d = Math.hypot(dx, dy) || 1;
     g.position.set(x + (dx / d) * 0.05, 0, y + (dy / d) * 0.05);
     g.rotation.y = Math.atan2(-dx, -dy);
-    this.scene.add(g);
+    this.put(g, room);
   }
 
   private material(part: ModelPart, model: string, game: string, house: string, k: number, box: THREE.Box3 | null): THREE.Material {

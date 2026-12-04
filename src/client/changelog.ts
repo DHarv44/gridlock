@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 166, date: '2026-12-04', title: 'Lighter casinos and bars', items: [
+    'The casino and bar tables, slot machines and chairs are drawn only while you are at or in their room, the same as the rest of the room. Walking past a casino in first person now costs about a hundred fewer draw calls.',
+  ] },
   { id: 165, date: '2026-12-04', title: 'Smooth controller look', items: [
     'In first person and the chase view, the right stick now turns your head smoothly every frame, instead of in little steps.',
     'A light push aims finely and a full push turns fast; hold it hard over and the turn picks up speed to bring you round. Holding Aim slows it for precise shots.',

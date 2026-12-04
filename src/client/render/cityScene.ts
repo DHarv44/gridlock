@@ -54,7 +54,7 @@ export function buildCityScene(seed: number, canvas: HTMLCanvasElement): CitySce
     water: new Water(scene, map),
     storefronts: new Storefronts(scene, city),
     gas: new GasStations(scene, city),
-    interiors: new Interiors(scene, city, new GameTables(scene, city).drawn),
+    interiors: new Interiors(scene, city, new GameTables(scene, city)),
   };
   addAtms(scene, atmsOf(city));
   if (RULES.graffiti) new Graffiti(scene, city, meshes.graffitiSpots);

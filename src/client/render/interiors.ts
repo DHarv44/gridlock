@@ -79,10 +79,15 @@ const NEAR = 3.2, DOOR_EYE = 8, DOOR_EYE_PLAIN = 2.5;
 const SHELL = 0.28;
 
 /** Whether (x, y) is inside a room's walls (not in its doorway). */
+/** What draws the game tables as models (render/gameTables.ts). */
+interface Furnished { drawn: ReadonlySet<object>; show(interior: number, on: boolean): void }
+
 const inRoom = (i: Interior, x: number, y: number): boolean => x > i.room.x0 && x < i.room.x1 && y > i.room.y0 && y < i.room.y1;
 
 export class Interiors {
   private open = -1;
+  /** The open room's index in the city's interiors (-1: none). */
+  private openK = -1;
   private rooms = new Map<number, THREE.Group>();
   /** Vault doors by interior index (hidden when blown open). */
   private vaultDoors = new Map<number, THREE.Object3D>();
@@ -103,9 +108,12 @@ export class Interiors {
   private tint = new THREE.Color();
   private felt: Set<object>;
 
-  /** `furnished`: props drawn as models elsewhere (render/gameTables.ts), left out here. The places'
-   *  rooms are built now; plain buildings' (world/genericInteriors.ts) the first time you go in. */
-  constructor(private scene: THREE.Scene, private city: City, private furnished: ReadonlySet<object> = new Set()) {
+  /** `tables`: the game tables drawn as models (render/gameTables.ts): their props left out here,
+   *  their models shown with their room. The places' rooms are built now; plain buildings'
+   *  (world/genericInteriors.ts) the first time you go in. */
+  private furnished: ReadonlySet<object>;
+  constructor(private scene: THREE.Scene, private city: City, private tables?: Furnished) {
+    this.furnished = tables?.drawn ?? new Set();
     this.fill = new RoomFill(scene);
     onEyeLevel((on) => this.eyeLevel(on));
     this.shade = new StairShade(scene, city);
@@ -202,7 +210,10 @@ export class Interiors {
     this.within = !!inside && (f > 0 || inRoom(inside, x, y));
     if (want !== this.open) {
       if (this.open >= 0) this.rooms.get(this.open)!.visible = false;
-      if (want >= 0) (this.rooms.get(want) ?? this.build(inside!, this.city.interiors.indexOf(inside!))).visible = true;
+      this.tables?.show(this.openK, false);
+      this.openK = inside ? this.city.interiors.indexOf(inside) : -1;
+      if (want >= 0) (this.rooms.get(want) ?? this.build(inside!, this.openK)).visible = true;
+      this.tables?.show(this.openK, true);
       this.open = want;
     }
     this.cutaway();
