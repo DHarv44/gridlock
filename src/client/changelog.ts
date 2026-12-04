@@ -5,10 +5,17 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 252, date: '2026-12-04', title: 'The county jail', items: [
+  { id: 253, date: '2026-12-04', title: 'The county jail', items: [
     'Bayhaven County Jail has opened. Walk in past the guard post and the sally port to the cell block: five locked cells with a bunk each, and the exercise yard behind its fence.',
     'Two prisoners are always in, and corrections officers keep watch on the corridor and the yard.',
     'Cell bars look like bars now, in the jail and in the police precincts, where the cells are kept locked.',
+  ] },
+  { id: 252, date: '2026-12-04', title: 'The gunsmith\'s workbench', items: [
+    'Every gun shop has a workbench along one wall. Walk up to it and press E to work on your guns.',
+    'Your gun lies large on the bench with a marker on each of its slots. Pick a slot to see the part that\'s on it and the parts you carry that fit, with bars showing the gun\'s numbers with each part against how it is now.',
+    'Fitting a part or taking one off takes a moment. What comes off goes back in your bag. A finish recolours the whole gun.',
+    'At a place of your own, right-click a gun in your inventory and pick Modify.',
+    'A part you bought can\'t go on a gun you only picked up. Buy the gun first.',
   ] },
   { id: 251, date: '2026-12-04', title: 'Herring Quay (in progress)', items: [
     'A fishing harbour on the south shore, next to the Saltmarsh Docks. A timber wharf runs along the quay, with finger piers for the boats to tie up to and ladders down to the water.',
