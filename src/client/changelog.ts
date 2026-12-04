@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 172, date: '2026-12-04', title: 'Look out of the window and stay looking', items: [
+    'Driving in first person, your head stays turned where you leave it when you let go of the stick, instead of swinging back to the road.',
+    'Shooting from the driver\'s seat goes where you\'re looking.',
+    'In the chase view behind a car, the right stick points round it (push up for ahead) and holds that way when you let go.',
+  ] },
   { id: 171, date: '2026-12-04', title: 'A cabin in every car', items: [
     'Every closed car, van, truck and bus now has a full cabin from the driver\'s seat, fitted to its kind: cloth seats in small cars, low bucket seats and a big rev counter in sports cars, a bench seat and a thin chrome-trimmed wheel in old muscle cars, tan leather and wood in the limo.',
     'Vans and trucks sit you high behind a big flat wheel, with a bulkhead behind the seats. The bus has a fare box at the door and rows of seats down to the back, and army vehicles have painted metal, switch panels and a radio set.',
