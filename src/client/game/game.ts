@@ -38,6 +38,7 @@ import { digitWeapon } from '../hud/inventory/view';
 import { Talk } from '../hud/talk';
 import { StoryView } from '../story/storyView';
 import { Crosshair, zoomFloor } from '../hud/crosshair';
+import { gunStats } from '../../shared/weaponParts';
 import { PaintGarage } from '../hud/paintGarage';
 import { cleanVoice, itemIndex, RADIO, RULES, SERVICES, TABLES, VEHICLES, ZONES } from '../../shared/packs';
 import { solidBoxes } from '../../shared/placing';
@@ -749,6 +750,9 @@ export class Game {
     this.railway.fade?.update(up?.x ?? 0, up?.y ?? 0, upH + (own?.alt ?? 0), up?.f === 0);
     playerFade.update(up?.x ?? 0, up?.y ?? 0, upH + (own?.alt ?? 0), !!own, !!own?.vid, dt);
     const shot = this.story.focus();
+    // The held gun's optic sets how far Aim closes in (its row: [weapon, ammo, clip, bought, ...parts]).
+    const held = this.you?.w[this.you.wi];
+    this.cam.optic = this.seatView.optic = held && held.length > 4 ? gunStats(held[0], held.slice(4)).zoom : 0;
     if (own && disp && up && shot) {
       // A story scene: on whoever's talking, pushed in (client/story).
       const g = groundOf(shot.x, shot.y);

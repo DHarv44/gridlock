@@ -182,7 +182,7 @@ Decided with the user (2026-11-26):
   draws and shoots you dead. AI cheats too, rarely; call one out: right, you draw and kill him, no
   shootout; wrong, a shootout. Cheating mustn't be rampant.
 
-## Scopes decide the aim zoom (asked 2026-11-26)
+## Scopes decide the aim zoom (asked 2026-11-26; done 2026-12-04 by "Weapon components and a gunsmith screen" below: an optic part's `zoom`)
 Holding Aim zooms the camera in (render/camera.ts SCOPE_ZOOM, one fixed amount today). Make the zoom
 come from the weapon in hand: a scope attachment (a pack noun: its magnification, the reticle it
 shows) sets how far the view closes in and how far out you can aim; no scope, a small zoom or
@@ -348,7 +348,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   to: drop a coin, pick a song from its list, and it plays next for everyone in the bar, a queue if
   others have picked too; nothing queued, it falls back to the radio. Songs come from the radio
   library (content/radio), so no new audio.
-- (done 2026-12-04: AR1 #236, AR4 #239, AR2 #244 and two players #248, AR3 #255) **An arcade** (asked 2026-12-03). A walk-in amusement arcade (a business you can also buy, like
+- (done 2026-12-04: AR1 #236, AR4 #239, AR2 #244 and two players #248, AR3 #255, AR5 #261; the attendant as a census hire next) **An arcade** (asked 2026-12-03). A walk-in amusement arcade (a business you can also buy, like
   the bars): a row of cabinets you see against the walls, glowing in the dark room, with their
   attract screens running. Walk up to one, feed it a quarter and it fills the screen the way the
   bar tables do (hud/barTables.ts), each cabinet a small game of our own in a classic genre (no
@@ -384,10 +384,18 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     from above, houses both sides with A throwing left and B right, a perfect day winning a
     subscriber, the training course past the finish.
   - **AR4. More cabinets of our own** in classic genres (a brick-breaker, a maze chase, a
-    shooter). Paper Route's 2D games (dock, pipes, range) are faithful tributes to named games, so
-    they're reshaped into our own variants rather than ported. Done 2026-12-04 (changelog #239):
-    Brickyard (bricks.ts), Street Heat (chase.ts, maze chase) and Riptide (shooter.ts). Paper
-    Route's 2D games aren't reshaped yet.
+    shooter). Done 2026-12-04 (changelog #239): Brickyard (bricks.ts), Street Heat (chase.ts, maze
+    chase) and Riptide (shooter.ts), kept as they are. Reshaping Paper Route's 2D games (dock,
+    pipes, range) was dropped by the user (2026-12-04).
+  - **AR5. Motocross side-scroller cabinet** (the third of the user's ask: "mudline racer, paper
+    boy and excite bike"), in that genre but our own design, names and look: HOLESHOT
+    (shared/arcade/moto: track, rider, ai, index; client/arcade/moto.ts). Side-on, four lanes of
+    one dirt profile (kickers, tabletops, doubles, whoops) with mud, puddles and hay bales in single
+    lanes; A throttle, B turbo against an engine heat gauge (overheat cuts the engine, puddles cool
+    it); stick for lanes and the bike's angle, wheelies over whoops, landings judged against the
+    ground's angle; crashes throw the rider, who runs back to the bike. Three computer riders; make
+    the qualifying time or it's over; four tracks that come round again tighter. No track editor
+    (not worth it on a coin-op). Done 2026-12-04 (changelog #261).
 - **Own the zoo** (asked 2026-12-04; after the parks and zoo design pass; in progress: the design
   and its four slices in [ZOO.md](ZOO.md), slice 1 done, slice 2 half done: the pens run from
   the office, but how they look in the world waits on the ranch work; slice 3 done: staff, wages,
@@ -408,9 +416,10 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     animals and stands appear in the world for every player.
   Nouns (species, habitats, stands, prices) in the pack; the verbs (happiness, visitors, escapes) in
   the engine, so another universe could own a wildlife park or a circus menagerie.
-- **Weapon components and a gunsmith screen** (asked 2026-12-04; in progress: slice 1, parts as
-  items with their numbers, done; slice 2, the workbench and gunsmith screen, done; slice 3, fitted parts on the gun in hand and
-  in its pictures, done). Guns are built from parts you can
+- **Weapon components and a gunsmith screen** (asked 2026-12-04; done 2026-12-04: parts as items
+  with their numbers; the workbench and gunsmith screen; fitted parts on the gun in hand and in its
+  pictures; an optic sets the aim zoom, top-down and in first person. Not done: parts on a gun slung
+  on your back, as no slung-gun model exists yet). Guns are built from parts you can
   swap, worked on in a full-screen weapon-modification view in the genre of the big military
   shooters' gunsmith screens, but our own design and look:
   - **Components.** A new item kind: parts that fit a weapon's slots (optic, muzzle, barrel,
@@ -643,6 +652,26 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     who don't like you robbing or hurting their workers, and feelings like any other resident.
   Nouns (corners, look, prices) in the pack; the verbs (pick-up, the off-screen stop, stings) in
   the engine.
+- **Town square and courthouse** (asked 2026-12-04). The user asked for "a town square(s),
+  courthouse, the whole to-do there".
+  - **The square.** One or more per city: a green with paths, a statue or war memorial, a
+    fountain or bandstand, benches, old trees, a clock, and lamp posts. Civic buildings face it:
+    the courthouse, city hall, a post office, an old bank, the local paper, a diner. A market on
+    some days.
+  - **The courthouse.** Steps and columns, a lobby with security, courtrooms (bench, witness
+    stand, jury box, gallery), judges' chambers, a clerk's office and holding cells. Bail
+    bondsmen and lawyers' offices across the street.
+  - **Live.** Staff are census residents with PROFESSIONS on shifts (judges, clerks, bailiffs,
+    court security, city hall staff, postal workers), and townsfolk use the square through the
+    day (habits).
+  - **Ties.** A bust can bring a court date: plead, pay bail or skip it. This links to Jail Time
+    and the county jail.
+  Nouns (buildings, monuments, offices) in the pack; the verbs (court dates, bail) in the engine.
+- **City builder mode** (asked 2026-12-04; DESIGN WITH THE USER, NOT ASSIGNED). A SimCity-style
+  game mode: a player builds their own city and attracts a population. In multiplayer, every
+  player can start building their own city. The user said "We will need to really flesh this one
+  out. Don't assign it out." The design is being worked out with the user in the coordinator
+  session. Don't start it until this entry has a full design and the user says go.
 
 
 ## P. The AAA pass (asked 2026-12-02; the user approved every recommendation: "come up with a plan and execute until finished")
