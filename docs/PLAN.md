@@ -359,6 +359,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
   sits on the hotbar (card 651–727, hotbar 686–750; keep it above .hud-hotbar as the prompt is); on
   desktop a bubble on the right covers the cash and level (DESK_TOP 64 clears only the compass; the
   right column runs to about y 140); the inspector doesn't say "Knows you" until a feeling exists.
+- **Free GPU memory when a city build fails** (QA, 2026-12-04): Stage.dispose() calls
+  renderer.dispose(), which in three 0.170 only drops bookkeeping; the partial city's buffers and
+  textures stay on the shared context. Dispose each geometry, material and texture (and
+  scene.environment) first. Only matters on the failure path.
 - **Touch buttons over the compass** (tester, 2026-12-04, pre-existing): in touch play the round
   pause, phone and chat buttons and "LV 1" sit on top of the compass strip.
 - **Talk checks skipped in Bayhaven** (QA, 2026-12-04): scripts/meet.ts (about line 125) needs a
