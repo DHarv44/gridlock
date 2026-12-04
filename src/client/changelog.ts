@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 255, date: '2026-12-04', title: 'Trouble at the zoo', items: [
+    'Unhappy animals in an owned zoo can get out. One that escapes turns up outside the gate and wanders off into town, and the zoo has lost it. The office warns you when a pen is restless, and guards make escapes rarer.',
+    'A keeper now works the zoo office window. Point a gun at them and they\'ll empty the till for as long as you keep them covered, unless they go for a gun first.',
+    'A few seconds in, the alarm goes off: the police are called and the zoo\'s guards come out of the keepers\' yard for you. The owner gets a text saying what was taken.',
+  ] },
   { id: 254, date: '2026-12-04', title: 'Fire escapes', items: [
     'Plenty of buildings now have an iron fire escape ladder up a back or side wall. Walk into it to climb to the roof; walk off the roof edge at the top to climb back down.',
     'From the roof, the stair housing\'s door takes you in and down the stairs. It\'s the quiet way in: on the House Call job, the lookout in the lobby never sees you coming.',
