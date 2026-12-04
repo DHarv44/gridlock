@@ -25,6 +25,9 @@ export interface TackSpec {
   lame?: number;
   /** Fitted to a horse bought at a ranch (a plain bridle, so you can ride it home). */
   withHorse?: boolean;
+  /** Put on a player's horse saved before tack was gear (it rode saddled and bridled then), so
+   *  nobody's horse comes out worse (shared/tack.ts wornBefore). */
+  wornBefore?: boolean;
   /** One line on what it does, shown in the store. */
   blurb?: string;
 }

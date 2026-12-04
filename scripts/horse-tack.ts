@@ -101,6 +101,13 @@ const reg = w.registry.get(horse)!;
 removeVehicle(w, horse, true);
 const back = w.registry.show(reg);
 check(tackCode(back.tack) === before, 'a stored horse comes back in its tack');
+// A player's horse saved before tack was gear comes back saddled and bridled; one stripped bare stays bare.
+const old: typeof reg = { ...reg, vin: 'pre-tack-horse' }; delete old.tack;
+const bareRec: typeof reg = { ...reg, vin: 'bare-horse', tack: {} };
+w.registry.load([old, bareRec]);
+const given = old.tack as typeof reg.tack;
+check(given?.saddle?.id === 'western_saddle' && given?.head?.id === 'bridle', 'a horse from before tack keeps a western saddle and bridle');
+check(Object.keys(bareRec.tack ?? { x: 1 }).length === 0, 'a horse you stripped bare stays bare');
 
 // A stolen horse keeps its tack; take it off and it's yours.
 if (other && w.vehicles.has(other.id)) {

@@ -13,6 +13,14 @@ export const BAREBACK: TackRide = { speed: 0.9, wind: 2, buck: 2 };
 
 export const tackSpec = (id: string): TackSpec | undefined => TACK.find((t) => t.id === id);
 
+/** What an owned horse wore before tack was gear (the pack's `wornBefore` pieces, first colour), so
+ *  it rides as it did; undefined where the pack has none. */
+export function wornBefore(): HorseTack | undefined {
+  const out: HorseTack = {};
+  for (const t of TACK) if (t.wornBefore && !out[t.slot]) out[t.slot] = { id: t.id, colour: 0 };
+  return Object.keys(out).length ? out : undefined;
+}
+
 /** How it rides with what it has on. `reins`: how fast you can ride it ('lead': only on foot). */
 export interface HowItRides extends TackRide { reins: 'lead' | 'canter' | 'gallop'; lame: number }
 
