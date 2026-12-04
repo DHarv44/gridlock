@@ -11,6 +11,9 @@ import { floorDecals, roomZones } from './floorZones';
 import { ClubLights } from './clubLights';
 import { workFloor } from './workFloors';
 import { CAP_SHADE, floorSlab, lightPools } from './interiorKit';
+import { onEyeLevel } from './eyeLevel';
+import { RoomFill, roomCeiling } from './roomCeiling';
+import { wallFinish } from './wallFinish';
 import { FLOOR_H, groundOf } from '../../shared/world/levels';
 import { INTERIOR_PLANS } from '../../shared/packs';
 import { WORLD } from '../../shared/world/worldSpec';
@@ -95,6 +98,8 @@ export class Interiors {
   /** `furnished`: props drawn as models elsewhere (render/gameTables.ts), left out here. The places'
    *  rooms are built now; plain buildings' (world/genericInteriors.ts) the first time you go in. */
   constructor(private scene: THREE.Scene, private city: City, private furnished: ReadonlySet<object> = new Set()) {
+    this.fill = new RoomFill(scene);
+    onEyeLevel((on) => this.eyeLevel(on));
     this.shade = new StairShade(scene, city);
     this.signs = new StairSigns(scene, city);
     this.felt = new Set(city.tables.map((t) => t.prop).filter((p): p is NonNullable<typeof p> => !!p));
@@ -128,7 +133,11 @@ export class Interiors {
     workFloor(i, add);
     const cap = shaded(wallOf(i), CAP_SHADE);
     for (const w of i.walls) { add(w.rect, 0, i.wallH, wallOf(i)); add(w.rect, i.wallH, 0.04, cap); }
+    wallFinish(i, wallOf(i), add);
     dressRoom(i, add);
+    // The ceiling and its lights, shown only from your eyes.
+    const ceiling = roomCeiling(i);
+    if (ceiling) { ceiling.visible = this.eyes; group.add(ceiling); this.ceilings.push(ceiling); }
     // Game tables (world/tables.ts) wear green baize; a plan may colour any piece its own way.
     // A dance floor is dark glass under its light show (render/clubLights.ts).
     const dances = WORLD.modern ? i.props.filter((p) => p.kind === 'dance') : [];
@@ -214,6 +223,19 @@ export class Interiors {
     return this.city.interiors.find((x) => x.building === this.open)?.room ?? null;
   }
 
+  /** Rooms' ceilings (render/roomCeiling.ts), and whether the view's at your eyes to see them. */
+  private ceilings: THREE.Object3D[] = [];
+  private eyes = false;
+  private fill: RoomFill;
+
+  /** The view's come down to your eyes (render/eyeLevel.ts: first person, the chase view, sat down)
+   *  or gone back up: ceilings go on or off (from above they'd hide the room). */
+  private eyeLevel(on: boolean): void {
+    if (on === this.eyes) return;
+    this.eyes = on;
+    for (const c of this.ceilings) c.visible = on;
+  }
+
   /** Vault doors blown open (interior indexes) are gone until the vault shuts again. */
   setVaults(open: number[]): void {
     for (const [k, g] of this.vaultDoors) g.visible = !open.includes(k);
@@ -221,8 +243,8 @@ export class Interiors {
 
   /** The open place's lights, so it isn't a black hole at night. */
   putGlows(layer: ParticleLayer, night: number): void {
-    if (this.open < 0) return;
-    const i = this.city.interiors.find((x) => x.building === this.open);
+    const i = this.open < 0 ? undefined : this.city.interiors.find((x) => x.building === this.open);
+    this.fill.set(i, this.eyes, night);
     if (!i) return;
     // Stages are lit day and night, in their own colour.
     for (const p of i.props) {

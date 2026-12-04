@@ -36,6 +36,28 @@ How badly each problem breaks the eye-level view. **Cheap**: code or data, about
 | 14 | No atmospheric depth in clear weather (fog starts at 500 m); the city reads as a diorama | lighting | cheap |
 | 15 | Sky is flat colour; no stars at night | lighting | cheap |
 
+### Done in the first cheap pass
+
+"Eye level" here means any view with the camera down in the streets: first person and the chase
+view. `render/eyeLevel.ts` switches when the camera stops looking straight down, and the pieces
+below listen to it.
+
+- **S1** Upright signs at eye level: a fascia sign over the door and a two-sided blade sign
+  sticking out from the wall. FOR SALE boards stand up too. From above, the flat boards are unchanged.
+- **L1** The cutaway stipple (`overheadFade.ts`: player, rail and bridge fades) is off at eye level.
+  Seeing yourself through buildings (`xray`) is off in first person only, so it still works in the
+  chase view.
+- **F1 (part)** Lamp heads glow at night, with a soft halo round each one at eye level
+  (`render/lampLight.ts`). Not done yet: real point lights near the camera.
+- **T1 (shading)** Tree crown undersides take light, so they aren't black. Species and silhouettes are
+  still art work.
+- **W4/L4** At eye level there's a sky dome (`render/skyDome.ts`): horizon to zenith, greyer under
+  cloud, and stars on clear nights. Clear air hazes from about 220 m. Fog and the top-down view are
+  unchanged.
+
+Still open from the cheap list: C1 (pushing the eye out of vehicles), L2 (spawning out of sight). Both
+touch `game.ts` and `seatView.ts`.
+
 ---
 
 ## Signage
@@ -203,9 +225,9 @@ height-fog/haze from about 150 m, by zone (more over the docks).
 (F1), lit shopfronts (S2), headlight light on facades. The sky is flat black with no stars or glow
 over the city. Cheap: a sky gradient and a sodium glow at the horizon.
 
-**W2. Rain** works at eye level: streaks, grey sky, softened distance (`in-02-rain.jpg`). The road
-doesn't look wet (no darkening or reflections). Cheap: darken and gloss the ground with the wet
-amount (`wet` already exists in Game).
+**W2. Rain** works at eye level: streaks, grey sky, softened distance (`in-02-rain.jpg`). Correction: the ground
+does get wet (`ground.setWet`). It soaks in over a minute or so, so a quick rain cheat doesn't show
+it yet. Reflections would be the next step.
 
 **W3. Fog** works at eye level and looks good (`wx-01-fog-day.jpg`). The fog formula clamps camera
 height to 26 m (`FOG_MIN_H`), giving about 9 m near / 52 m far, which is right for fog. At night lit
@@ -232,8 +254,8 @@ any vehicle/prop AABB it's inside), and draw your own vehicle's interior shell (
 
 ## Suggested order
 
-1. Cheap fixes in one pass: L1 (fades off in first person), S1 (upright signs), F1 (lamp pools),
-   C1 (eye push-out), T1 crown shading, W2 wet ground, W4/L4 sky and haze.
+1. Cheap fixes in one pass: L1, S1, F1 heads/halos, T1 shading and W4/L4 are done (see above).
+   Still to do: C1 (eye push-out) and F1 point lights.
 2. Spawning out of sight in first person (L2).
 3. Shader ground-floor band + doors cut into facades (B1, D1).
 4. Kerb mesh (G1).

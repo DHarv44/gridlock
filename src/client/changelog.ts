@@ -5,6 +5,22 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 158, date: '2026-12-04', title: 'Rooms with ceilings and lights', items: [
+    'In first person and the chase view, the places you walk into have ceilings: tiles and light panels in shops, offices and the hospital, beams and hanging strip lights over the warehouse aisles, downlights in bars and diners.',
+    'Lamps hang low over diner tables and along the bar, and every pool table has its own green billiard lamp.',
+    'Rooms are lit from inside, so walls and faces turned away from the sun aren\'t in shadow any more.',
+    'Walls have skirting boards, and by venue wood panelling in bars, a red band under a chrome rail in diners, and a bumper rail along the hospital\'s walls.',
+  ] },
+  { id: 157, date: '2026-12-04', title: 'Street lamps light the street', items: [
+    'At night in first person and the chase view, the lamps around you throw warm light on the pavement, the walls and passing cars.',
+    'Pools of lamplight carry on far down the street, not just around you.',
+  ] },
+  { id: 156, date: '2026-12-04', title: 'Streets that hold up close', items: [
+    'In first person and the chase view, shop signs stand up over the door, with a sign sticking out from the wall you can read from along the sidewalk.',
+    'Trees, awnings and the railway over you stay solid at street level, with no see-through speckle.',
+    'Street lamps glow at night with a soft halo, and tree canopies aren\'t black underneath any more.',
+    'From the street you see a proper sky: deeper blue overhead, greyer under cloud, and stars on clear nights. Far down a long street, the air hazes.',
+  ] },
   { id: 155, date: '2026-12-04', title: 'Your name in lights', items: [
     'The title screen puts your character\'s name up big beside them, with their record listed underneath: cash, bank, level, cars, record, deaths, time played and since when.',
   ] },

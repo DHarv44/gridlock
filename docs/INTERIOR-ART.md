@@ -69,6 +69,13 @@ and `roofStair` (the back corner the roof stairs will take, so a layout keeps ou
 - (done) **Bar, saloon, warehouse on LayoutCtx** (barLayout.ts, saloonLayout.ts, warehouseLayout.ts):
   customer and barman face the bar, the warehouse customer the desk, whichever way the building faces.
 
+## At eye level (first person and the chase view, changelog 158)
+- (done) **Ceilings and their lights** (render/roomCeiling.ts): panels, beams and tube battens kept over
+  the aisles, downlights, pendants over tables/bars/counters, billiard lamps; one fill light for the
+  open room so faces and walls turned from the sun aren't black.
+- (done) **Wall finishes** (render/wallFinish.ts): skirting, dado and rail by venue.
+- Next: things on the walls (menu boards, back-bar mirror, posters, clocks, signs), front windows.
+
 ## Still open
 - The club's VIP area; the fire station, respray and chop shop as walk-in venues.
 - Redrock's Doctor's Office could use the hospital layout (old-world colours are in).
