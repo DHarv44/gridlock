@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 297, date: '2026-12-04', title: 'The zoo busy from the start', items: [
+    'Join during the zoo\'s opening hours and its visitors are already about, not only from the next hour on.',
+  ] },
   { id: 296, date: '2026-12-04', title: 'Sellow: every property in one app', items: [
     'The phone\'s Homes and Business apps are now one app, Sellow. It lists every house, flat, business, ranch and zoo in town, with the district, price, floor space and rooms, garage, a business\'s takings and staff, and who owns it.',
     'Filter by what it is, where it is and the price. Save the ones you like; they stay on your phone.',
