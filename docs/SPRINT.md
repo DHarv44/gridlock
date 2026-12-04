@@ -2,8 +2,10 @@
 
 The coordinator runs the team as scrum master. The user is the product owner: they set the
 priorities, and new ideas go to the backlog (docs/PLAN.md section O) unless they say otherwise.
-The coordinator keeps this board current at each hand-off and reports status to the user. Roles
-and the workflow are in docs/TEAM.md.
+The coordinator keeps this board current at each hand-off and reports status to the user. Every issue the tester, QA/QC or
+the performance agent finds comes to the coordinator, who puts it on this board or the backlog
+for the agent that should fix it; the tester and QA/QC never write code. Roles and the workflow
+are in docs/TEAM.md.
 
 ## Sprint 1 (started 2026-12-04)
 
@@ -23,7 +25,7 @@ must-fix bugs QA/QC found in today's features.
 | Splash screen load time (feature/perf-splash) | Worker A | In QA (with a join-flow check) + perf agent re-measuring; skips the tester |
 | Rent must-fixes: tenant's things kept; no rent while away (feature/rent-fixes) | Worker B | Back to Worker B: QA must-fix (lease ends after 7 game days away) |
 | Keno nav wrap and lost mid-draw click (qa/keno-nav) | QA/QC | Merging |
-| Map ring for owned services; objective box over the inspector (qa/hud-polish) | QA/QC | To do (quick win, after reviews) |
+| Map ring for owned services; objective box over the inspector (feature/hud-polish) | Worker A | To do (quick win, after front menus) |
 | Performance deep dive (perf/baseline → docs/PERF-BASELINE.md) | Performance | In progress |
 | Smoke test of today's features on staging | Tester | In progress |
 | Game guide and lore expertise (docs/GAME-GUIDE.md) | Integrator | To do (after merges) |
