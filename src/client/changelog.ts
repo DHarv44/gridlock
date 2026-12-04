@@ -20,7 +20,7 @@ export const CHANGELOG: ChangeEntry[] = [
   ] },
   { id: 322, date: '2026-12-04', title: 'Keno answers every press', items: [
     'Tap or click a number on the keno board while the balls are coming out, and it\'s marked. Before, a press as a ball dropped could be lost.',
-    'On a pad or the arrow keys, moving down past Buy stays on Buy instead of jumping to Step away. B or Esc still steps away.',
+    'Moving down past Buy now stays on Buy instead of jumping to Step away.',
   ] },
   { id: 321, date: '2026-12-04', title: 'Small fixes: compass, Sellow, Swiftbox and a few names', items: [
     'On a phone, the compass along the top shrinks to fit without squashing its letters and icons.',
@@ -56,7 +56,7 @@ export const CHANGELOG: ChangeEntry[] = [
   { id: 314, date: '2026-12-04', title: 'Market days on the squares', items: [
     'Founders Square holds a market on Wednesday and Saturday mornings, from 7 a.m. to 2 p.m. Lantern Square has a farmers\' market on Sunday mornings.',
     'Stalls go up along the walks: fruit and vegetables, flowers, and bread and cheese, each under its own awning.',
-    'The traders are people from town who take a stall for the morning. Inspect one to see their name.',
+    'The traders are people from town who take a stall for the morning. In the top-down view, inspect one to see their name.',
     'By early afternoon they pack up, and the square is open lawn again until the next market day.',
     'The clock on your phone now shows the day of the week.',
   ] },
@@ -77,7 +77,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'Ride your horse up to the back of a trailer and press Hitch, and it walks up the ramp and rides inside. Whistle and it comes back down, wherever the trailer is now. If someone steals the trailer, your horses go with it.',
   ] },
   { id: 310, date: '2026-12-04', title: 'Sell your places to other players', items: [
-    'In Sellow, list anything you own (a home, a business, a bar or shop, the ranch, the zoo) for other players at your own price. Set it a step at a time with left and right.',
+    'In Sellow, list anything you own (a home, a business, a bar or shop, the ranch, the zoo) for other players at your own price, set a step at a time.',
     'Other players make offers. The money is held from their bank as soon as they offer, and you get a text. Accept or decline in the app: accepted, it\'s theirs and the money\'s yours.',
     'Offers run out after a game day (24 minutes). Money held for a declined or lapsed offer goes back, and if you\'re away it waits till you\'re back in town.',
   ] },
@@ -93,7 +93,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'The pay table lights the catch you\'re on as the balls come out, and turns gold when it pays. With nothing marked it shows the top prize for each number of spots.',
     'Your ticket runs along the foot of the screen: your numbers, the bet, games left, what you\'ve caught, what you\'ve won and the total. A winning draw ends with a banner over the board.',
     'The last game\'s numbers fade once it\'s over, so the ones you\'re marking stand out.',
-    'The bet and the number of games are buttons now, with big Quick pick, Clear and Buy beside them. On a pad or the arrow keys you can move around the board itself: X quick picks, Y clears, and the bumpers change the bet. The screen fits phones too.',
+    'The bet and the number of games are buttons now, with big Quick pick, Clear and Buy beside them. On a controller you can move around the board itself, and quick pick, clear and the bet work from it too. The screen fits phones too.',
   ] },
   { id: 307, date: '2026-12-04', title: 'Sellestimate, and homes on the market from day one', items: [
     'Every place in Sellow now has a Sellestimate: what it\'s worth today, listed or not, with a chart of the last 30 days. Each district\'s market drifts day to day, and crime there drags its prices down for a while.',
@@ -116,7 +116,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'The courthouse is staffed by people from town. A judge in black robes sits on the bench by day, a bailiff keeps order, court security works the arch around the clock, and the clerk of court is at the window. Parole officers and court reporters fill the offices.',
     'City hall has clerks at the counter, the mayor in the back office and a guard on the door.',
     'The post office has postal clerks on the counter and sorters out back in light blue. Reporters and their editor work at the Courier. A bail bondsman is behind the counter at any hour.',
-    'Inspect any of them to see their name and job.',
+    'In the top-down view, inspect any of them to see their name and job.',
     'Townsfolk come to the squares from across town to sit for an hour or two.',
   ] },
   { id: 303, date: '2026-12-04', title: 'Unit 404 is awake', items: [
