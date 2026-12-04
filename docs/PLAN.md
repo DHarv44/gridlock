@@ -315,7 +315,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   - A check in `scripts/citystats.ts` fails if any building outside a compound has `front -1`.
   The city is laid out differently afterwards, so property ids move: bump `SAVE_VERSION` (saved rooms
   reset, no migration). Every building then gets a door and a walk-in ground floor.
-- **Jukeboxes in bars** (asked 2026-12-03). Today a bar's radio shuffles between The Eagle, The
+- (done 2026-12-03, changelog #120) **Jukeboxes in bars** (asked 2026-12-03). Today a bar's radio shuffles between The Eagle, The
   Lot Lizzard, Flannel FM and The Mullet (places.ts `BAR_MUSIC`, shared/radioMix.ts). Give each bar a jukebox
   you can see against a wall (render/interiorDressing.ts already draws one in diners) and walk up
   to: drop a coin, pick a song from its list, and it plays next for everyone in the bar, a queue if
@@ -330,6 +330,32 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   its attract screen and on a board by the door; beating the top score pays a little and is news
   on the phone. Two-player cabinets take a second player standing beside you. Every cabinet in the
   registry pattern (shared rules, a client canvas), so adding one is a new file.
+  Worked out with the user after the jukebox (2026-12-03), in order:
+  - **AR1. The venue and the cabinet frame.** A few arcades placed on the map (shared/world, like
+    the bars; buyable). Cabinets modelled in Blender (art/), lit screens running each game's attract
+    mode on a canvas texture. The cabinet's screen opens in the bar games' box (hud/tableRoom.ts),
+    a coin a play, the server's high-score table (initials, saved with the room, a board by the
+    door, news on the phone for a new top score). A cabinet registry: `shared/arcade/<game>.ts`
+    rules, `client/arcade/<game>.ts` canvas, one file each.
+  - **AR2. Off-road racer cabinet, ported from MUDLINE** (T:/Dev/mudline, the user's own
+    TypeScript game in the Super Off Road genre). A lighter version: keep the sim (src/sim/truck.ts,
+    race.ts, ai.ts, particles.ts, fixed 1/120 s step, seeded rng), the track builder
+    (src/track/build.ts, course.ts), 3–4 single-screen tracks of 2–3 laps, one truck, the retro
+    painter, sprites, HUD; 1–2 players against 2–3 computer trucks, nitro and cash pickups as score,
+    a few fixed upgrades instead of the shop. Drop the garage, shop, season, saved championship,
+    online rooms and server, Electron, the WebGL track renderer, bridges and long tracks, and its
+    four-device input hub (fed from GRIDLOCK's input while the cabinet's open). Draws into one
+    canvas in the box, not the whole window; the track painted once and cached. About 1,700 of its
+    6,900 lines. Being deterministic, the server can re-run a race from its inputs to check a score;
+    two players send inputs, not mudline's heavy snapshot stream.
+  - **AR3. Delivery-run cabinet, rebuilt from Paper Route** (T:/Dev/paper-route, the user's Godot
+    game; GDScript and 3D, so no code carries over). Its data does: games/route `street.json`,
+    `days.json` (Monday to Sunday spawn tables, bundle pickups), `scoring.json`, the hazards'
+    behaviours (hazard.gd). A 2D canvas run in our own look and with our own twist on the rules,
+    not a copy of the original arcade game. About 500–800 new lines.
+  - **AR4. More cabinets of our own** in classic genres (a brick-breaker, a maze chase, a
+    shooter). Paper Route's 2D games (dock, pipes, range) are faithful tributes to named games, so
+    they're reshaped into our own variants rather than ported.
 
 
 ## P. The AAA pass (asked 2026-12-02; the user approved every recommendation: "come up with a plan and execute until finished")
