@@ -185,6 +185,8 @@ PALETTE = {
     "in_red":      ((0.72, 0.12, 0.10), 0.00, 0.40, "fixed"),
     "in_wire":     ((0.42, 0.43, 0.43), 0.60, 0.50, "fixed"),
     "in_chain":    ((0.60, 0.62, 0.62), 0.60, 0.50, "chain"),
+    # people's body forms (people.py): coloured per piece by the client
+    "pp_form":     ((1.00, 1.00, 1.00), 0.00, 0.80, "fixed"),
     # weapons (names match the client's looks in render/weaponMesh.ts)
     "w_steel":    ((0.44, 0.46, 0.48), 0.80, 0.38, "steel"),
     "w_black":    ((0.12, 0.125, 0.135), 0.50, 0.50, "black"),
