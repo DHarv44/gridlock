@@ -32,7 +32,9 @@ export const SERVICES: ServiceSpec[] = [
     campus: { blocks: 3, fleet: 46 }, jobs: 60,
     rounds: { vehicle: 'swiftbox_van', count: 4, crew: ['courier'], stops: 5, dwell: 18, parked: 10 },
     // Swifties: the little robots rolling the pavements with everything else (peds.ts `swifty`).
-    rovers: { ped: 'swifty', near: 5, dwell: 8 } },
+    // Orders off the van are parcels; from the diners, restaurants, corner shops and gas stations, food.
+    rovers: { ped: 'swifty', near: 5, dwell: 8, from: [{ at: 'service:swiftbox', cargo: 'parcel' }, { at: 'property:diner', cargo: 'burger' },
+      { at: 'firm:restaurant', cargo: 'burger' }, { at: 'property:corner_store', cargo: 'sandwich' }, { at: 'verb:gas', cargo: 'soda' }] } },
   { id: 'gas', outing: 'errand', counterHours: 'continuous', name: 'Gas & Go', verb: 'gas', zones: ['commercial', 'residential', 'suburbs', 'industrial', 'midtown', 'barrio'], count: 6, sign: '#d8402f', signText: 'GAS & GO', atm: true, interior: 'kiosk',
     robbery: { till: 500, fightBack: 0.1 } },
   // Pawn shops: they'll buy what you find on the street (or take off people) over the counter.
