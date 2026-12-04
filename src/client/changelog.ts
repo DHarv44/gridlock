@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 302, date: '2026-12-04', title: 'Sellestimate, and homes on the market from day one', items: [
+    'Every place in Sellow now has a Sellestimate: what it\'s worth today, listed or not, with a chart of the last 30 days. Each district\'s market drifts day to day, and crime there drags its prices down for a while.',
+    'Homes are listed at their Sellestimate, and selling yours back pays on it. Looking over a building shows its Sellestimate too.',
+    'A new city has a few dozen homes standing empty and for sale across town, houses and flats. When the market runs thin, families sell up slower and now and then one moves away.',
+  ] },
   { id: 301, date: '2026-12-04', title: 'The Haymaker 3500 Dually', items: [
     'A heavy-duty crew-cab pickup on dual rear wheels, with wide hips over them, a tow hitch under the back bumper and a gooseneck ball in the bed.',
     'Ranch hands drive them to work, and you\'ll pass them on the lanes out by the ranches. Prestige Motors sells them.',
