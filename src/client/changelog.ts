@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 150, date: '2026-12-04', title: 'Walk into the hospital', items: [
+    'Hospitals have an emergency department you can walk into: a waiting room with rows of seats, and reception, where hospital staff take your money and patch you up.',
+    'Through the double doors: curtained bays with beds and monitors, the nurses\' station, and in the big hospitals treatment rooms along the back and consulting rooms beside the waiting room.',
+  ] },
   { id: 149, date: '2026-12-04', title: 'Nightclubs laid out properly', items: [
     'The dance floor sits in the middle of the room, sized to it, with the DJ booth at its far edge facing the crowd (you can\'t walk through it any more).',
     'Stools line the bar. A lounge of couches with low tables runs down the other wall, and high tables stand along the front of the floor.',
