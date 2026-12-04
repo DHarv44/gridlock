@@ -197,7 +197,7 @@ export const PEDS: PedArchetype[] = [
   // clerk in a gray works coat.
   { ...base, id: 'renderer', name: 'Rendering hand', behaviour: 'civilian', faction: 'civ', courage: 0.5, hp: 120, cash: [10, 50],
     look: { skin: SKIN, top: ['#d8d2c0', '#c9c2a8'], bottom: ['#2a2e2a', '#3a3a32'], hat: ['#d8d2c0', '#2a2e35'], hatChance: 0.5, build: 1.08 } },
-  { ...base, id: 'works_clerk', name: 'Weighbridge clerk', behaviour: 'civilian', faction: 'civ', courage: 0.3, hp: 100, cash: [20, 90],
+  { ...base, id: 'works_clerk', name: 'Scale house clerk', behaviour: 'civilian', faction: 'civ', courage: 0.3, hp: 100, cash: [20, 90],
     look: { skin: SKIN, top: ['#7a7a72', '#6a6e66'], bottom: ['#3a3a3e'], hat: ['#3a3a3e'], hatChance: 0.3, build: 1 } },
   // The feed & tack store's counter (tack.ts): a check work shirt, jeans and a cattleman's hat.
   { ...base, id: 'saddler', name: 'Saddler', behaviour: 'civilian', faction: 'civ', courage: 0.4, hp: 100, cash: [20, 120],

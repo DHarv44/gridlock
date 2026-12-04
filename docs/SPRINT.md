@@ -13,30 +13,34 @@ must-fix bugs QA/QC found in today's features.
 
 | Item | Owner | State |
 |---|---|---|
-| Striped tires after driving (art/tire-stripes) | Artist | In test + QA (priority) |
-| American signs on models (art/american-signs) | Artist | In QA |
-| Camp props (art/camp-props) | Artist | Ready to merge |
-| Worktree dev servers load models empty (feature/worktree-vite-models) | Worker A | Ready to merge |
-| QA small fixes and spelling leftovers (qa/staging-pass-1) | QA/QC | Ready to merge |
-| Homeless camps, slices 1 and 3 (feature/homeless-camps-3) | Worker B | In test (queued) |
-| Talk to anyone, slice 1: meet anyone (feature/talk-to-anyone) | Worker A | In test (queued) |
+| Striped tires after driving (art/tire-stripes) | Artist | Done #320 (tester checks it on staging) |
+| American signs on models (art/american-signs) | Artist | QA passed; artist rebuilding park.glb on top of camp props |
+| Camp props (art/camp-props) | Artist | Done (art, no changelog) |
+| Worktree dev servers load models empty (feature/worktree-vite-models) | Worker A | Done (tooling, no changelog) |
+| QA small fixes and spelling leftovers (qa/staging-pass-1) | QA/QC | Done #321 |
+| Homeless camps, slices 1 and 3 (feature/homeless-camps) | Worker B | Back to Worker B: tester found 1 major (residents home hours late), 3 minor |
+| Talk to anyone, slice 1: meet anyone (feature/talk-to-anyone) | Worker A | In test |
 | Splash screen load time (feature/perf-splash) | Worker A | In progress |
-| Rent must-fixes: tenant's things kept; no rent while away (feature/rent-fixes) | Worker B | In progress |
+| Rent must-fixes: tenant's things kept; no rent while away (feature/rent-fixes) | Worker B | Back to Worker B: QA must-fix (lease ends after 7 game days away) |
+| Keno nav wrap and lost mid-draw click (qa/keno-nav) | QA/QC | In progress (quick win) |
 | Performance deep dive (perf/baseline → docs/PERF-BASELINE.md) | Performance | In progress |
 | Smoke test of today's features on staging | Tester | In progress |
 | Game guide and lore expertise (docs/GAME-GUIDE.md) | Integrator | To do (after merges) |
 | Front-menu once-over (feature/front-menus) | Worker A | To do |
 | Swiftbox and compass must-fixes (feature/fixes-compass-orders) | Worker A | To do |
-| Camps slice 2: props placed, barrel fire (feature/camps-look) | Worker B | To do (needs camp props merged) |
+| Camps slice 2: props placed, night poses, barrel fire (feature/camps-look) | Worker B | To do (props are on staging) |
+| Tire fix tidy-up: per-frame arrays, wheel material disposal (art/tire-tidy) | Artist | In progress (quick win) |
+| Offline seller keeps a sold property in their saved list? (feature/offline-sale-owned) | Worker B | In progress (quick win: verify, fix if real) |
 | Tree variety | Artist | To do |
 | Talk to anyone, slice 2: topics | Worker A | To do |
 
 ## Impediments
 
-- **Testing is the bottleneck.** One tester has the smoke test plus three items queued. The
-  smoke test is capped, the tire stripes jump the queue, and dev-tooling and art-only items skip
-  the tester.
-- **Merges are queued.** The integrator has three merges waiting. Merges come before its guide work.
+- **Testing is the bottleneck.** One tester has the smoke test plus four items queued. The
+  smoke test is capped. Dev-tooling and art-only items skip the tester. Code-only items QA can
+  judge from the code get their QA review while they wait for the tester. The tire fix
+  ships on QA's pass and the tester checks it on staging.
+- **Binary conflicts.** American signs and camp props both rebuild park.glb. Camp props merges first, then the artist rebuilds park.glb on top of it, never by picking one side.
 - **Messages cross.** Messages queue until a session's current step ends, so reports and
   instructions sometimes pass each other. Agents start each report with a clear first line, and
   the coordinator checks this board at every hand-off so nothing gets lost.
