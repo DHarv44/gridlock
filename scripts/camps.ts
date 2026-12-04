@@ -10,7 +10,7 @@ process.env.GRIDLOCK_DATA = dir;
 process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
 const { Room } = await import('../src/server/room');
 const { CAMPS, RULES } = await import('../src/shared/packs');
-const { campSolid } = await import('../src/shared/world/campProps');
+const { bedHeightAt, campBed, campSolid } = await import('../src/shared/world/campProps');
 const { viaductExtent } = await import('../src/shared/world/railgen');
 const { homeless } = await import('../src/server/game/campCensus');
 const { canWork } = await import('../src/server/game/census');
@@ -92,7 +92,12 @@ tick(3);
 const seen = () => mine.map((p) => [p, w.peds.get((room as unknown as { pop: { residents: { live(r: unknown): { id: number } | undefined } } }).pop.residents.live(p)?.id ?? 0)] as const);
 const night = seen().filter(([p]) => life.inCamp(p, w.gameMinutes));
 check(night.length === mine.length && night.every(([, ped]) => !!ped), `at half eleven all ${mine.length} of this camp are home`);
-check(night.every(([p, ped]) => { const s = life.spot(p)!; return Math.hypot(ped!.body.x - s.x, ped!.body.y - s.y) < 1.6; }), 'each at their spot');
+check(night.every(([p, ped]) => { const s = life.rest(p)!; return Math.hypot(ped!.body.x - s.x, ped!.body.y - s.y) < 1.6; }), 'each where they sleep (at their spot, or on their mattress)');
+// Whoever's shelter is a bed (a mattress) sleeps on it, along it; the rest on the ground at their spot.
+const onBeds = people.filter((p) => { const c = camps.find((k) => k.lot === census.households[p.household - 1].lot)!; return !!campBed(c, life.spot(p)!); });
+check(people.every((p) => { const c = camps.find((k) => k.lot === census.households[p.household - 1].lot)!, s = life.spot(p)!, at = life.rest(p)!, bed = campBed(c, s);
+  return bed ? Math.abs(at.x - bed.x) <= bed.hx && Math.abs(at.y - bed.y) <= bed.hy && bedHeightAt(camps, at.x, at.y) > 0 : at.x === s.x && at.y === s.y && bedHeightAt(camps, at.x, at.y) === 0; }),
+  `${onBeds.length} sleep on their mattresses, the rest on the ground at their spots`);
 // Bedded down; one may be up peeing against the wall behind (behaviour vagrant: relief.ts).
 const PEEING = 'Peeing on a wall';
 const one = night.map(([, ped]) => ped!).find((ped) => activity(w, ped) !== PEEING) ?? night[0][1]!;
@@ -132,7 +137,7 @@ check(!backThrough.length, `nobody heads back down through the camp to leave (${
 // Who's at their spot, home and settled, now (whichever ped is them: one may have come home unseen).
 const pool = (room as unknown as { pop: { residents: { live(r: unknown): { id: number } | undefined } } }).pop.residents;
 const settled = (p: (typeof mine)[number]) => {
-  const ped = w.peds.get(pool.live(p)?.id ?? 0), s = life.spot(p)!;
+  const ped = w.peds.get(pool.live(p)?.id ?? 0), s = life.rest(p)!;
   const d = ped ? Math.hypot(ped.body.x - s.x, ped.body.y - s.y) : Infinity;
   // At their spot; or up from it peeing against the wall behind.
   return !!ped && ((ped.ai?.task === 'stand' && d <= 1.6) || (activity(w, ped) === PEEING && d <= 4));

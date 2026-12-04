@@ -1134,11 +1134,12 @@ export interface CampSpec {
  *  backs onto the alley's side behind someone's spot, facing in (one each, by `weight`); `gear`
  *  stands between two spots (`chance` per spot); `litter` lies about in front of the spots
  *  (`chance` per spot, never solid); a `fire` burns at the camp's far end (one), its flames `flame`
- *  m up. `solid`: people and cars bump into it. */
+ *  m up. `solid`: people and cars bump into it. `bed`: a shelter that's slept on (a mattress): whoever's
+ *  spot it's behind lies on it at night, along its length. */
 export interface CampPropSpec {
   id: string; role: 'shelter' | 'gear' | 'litter' | 'fire';
   depth: number; width: number; height: number; solid?: boolean;
-  weight?: number; chance?: number; flame?: number;
+  weight?: number; chance?: number; flame?: number; bed?: boolean;
 }
 
 /** Parts of a player character's look (the renderer draws each); a universe lists the choices. */

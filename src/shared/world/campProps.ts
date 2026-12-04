@@ -27,6 +27,33 @@ export function campSolid(camp: { kind: number }, p: CampProp):
   return { x0: p.x - p.hx, y0: p.y - p.hy, x1: p.x + p.hx, y1: p.y + p.hy, h: s.height };
 }
 
+/** The bed behind a spot (CampPropSpec.bed: a mattress), if the spot's shelter is one: whoever's
+ *  spot it is sleeps on it (server game/campLife.ts). */
+export function campBed(camp: { kind: number; props: CampProp[] }, spot: { x: number; y: number }): CampProp | null {
+  const specs = CAMPS[camp.kind]?.props ?? [];
+  let best: CampProp | null = null, d = Infinity;
+  for (const p of camp.props) {
+    if (specs[p.p]?.role !== 'shelter') continue;
+    const e = (p.x - spot.x) ** 2 + (p.y - spot.y) ** 2;
+    if (e < d) { d = e; best = p; }
+  }
+  return best && specs[best.p].bed ? best : null;
+}
+
+/** How far off the ground someone lying at (x, y) is: on a camp's bed, its height (the renderer's
+ *  sleepers: render/pedPoses.ts). */
+export function bedHeightAt(camps: readonly { kind: number; rect: { x0: number; y0: number; x1: number; y1: number }; props: CampProp[] }[],
+  x: number, y: number): number {
+  for (const c of camps) {
+    if (x < c.rect.x0 - 1 || x > c.rect.x1 + 1 || y < c.rect.y0 - 1 || y > c.rect.y1 + 1) continue;
+    for (const p of c.props) {
+      const s = CAMPS[c.kind]?.props?.[p.p];
+      if (s?.bed && Math.abs(x - p.x) <= p.hx && Math.abs(y - p.y) <= p.hy) return s.height;
+    }
+  }
+  return 0;
+}
+
 /** The alley's side (m in from its edge) things back onto; litter's line in from the spots. */
 const BACK = 0.1, LITTER = 0.9;
 

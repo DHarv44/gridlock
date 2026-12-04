@@ -357,7 +357,7 @@ export function animatePed(v: PedView, dt: number, speed: number, aiming: boolea
   v.foreL.rotation.z = 0.12 + Math.max(0, -s) * 0.6; v.foreR.rotation.z = 0.12 + Math.max(0, s) * 0.6;
   if (pose === 'carry') { gunInHand(v, 0); carrying(v); return; }
   if (pose === 'pee') { gunInHand(v, 0); peeing(v); return; }
-  if (pose === 'lie') { gunInHand(v, 0); lying(v); return; }
+  if (pose === 'lie') { gunInHand(v, 0); lying(v, S); return; }
   if (pose) {
     gunInHand(v, 0);
     if (pose === 'dance') dancing(v, dt); else if (pose === 'pole') poleDancing(v, dt, S); else if (pose === 'lap') lapDancing(v, dt); else sitting(v, S);

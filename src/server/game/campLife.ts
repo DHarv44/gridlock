@@ -8,6 +8,7 @@
 // nobody can see them, and they're wherever their hours say when next someone comes.
 import { CAMPS, RULES, ZONES, pedIndex } from '../../shared/packs';
 import type { Camp } from '../../shared/world/camps';
+import { campBed } from '../../shared/world/campProps';
 import { footDestination } from './ai/commute';
 import { setTask } from './ai/tasks';
 import { homeless } from './campCensus';
@@ -93,11 +94,18 @@ export class CampLife {
     return camp?.spots[this.census.households[r.household - 1].unit - 1];
   }
 
-  /** Posted at their spot: up and facing the alley by day; at night lying down asleep (snapshot
-   *  PF.lie), laid out along the alley beside their shelter, not across it. */
-  private atSpot(spot: { x: number; y: number; angle: number }): NonNullable<NonNullable<Ped['ai']>['post']> {
+  /** Where they are at home: by day at their spot, facing the alley; at night lying down asleep
+   *  (snapshot PF.lie: on their side, laid out toward their right), on the ground at their spot
+   *  facing the alley (so along it, beside their shelter), or on their bed if their shelter is one
+   *  (campBed: a mattress), facing along the alley (so along the mattress, across it). */
+  rest(r: Resident): NonNullable<NonNullable<Ped['ai']>['post']> | undefined {
+    const camp = this.campOf.get(r), spot = this.spot(r);
+    if (!camp || !spot) return undefined;
     const night = within(this.w.gameMinutes, NIGHT[0], NIGHT[1]);
-    return { x: spot.x, y: spot.y, angle: spot.angle + (night ? Math.PI / 2 : 0), doing: night ? BEDDED : ABOUT, pose: night ? 'lie' : undefined };
+    if (!night) return { x: spot.x, y: spot.y, angle: spot.angle, doing: ABOUT };
+    const bed = campBed(camp, spot);
+    return bed ? { x: bed.x, y: bed.y, angle: spot.angle + Math.PI / 2, doing: BEDDED, pose: 'lie' }
+      : { x: spot.x, y: spot.y, angle: spot.angle, doing: BEDDED, pose: 'lie' };
   }
 
   /** Twice a second: each one out in the street keeps their hours. */
@@ -112,7 +120,7 @@ export class CampLife {
       // game's clock): due home by the time they'd get there.
       const walk = Math.min(LEAD_MAX, this.walk(p, camp, spot));
       if (this.inCamp(r, minutes) || (state !== 'home' && state !== 'leaving' && this.inCamp(r, (minutes + walk) % 1440))) {
-        if (state === 'home') { if (p.ai!.post) p.ai!.post = this.atSpot(spot); continue; }
+        if (state === 'home') { if (p.ai!.post) p.ai!.post = this.rest(r)!; continue; }
         const there = Math.hypot(p.body.x - spot.x, p.body.y - spot.y) < 1.5;
         if (state === 'returning' && (p.arrivedAt === camp.lot || there)) this.settle(p, r);
         else if (state === 'returning') {
@@ -187,11 +195,10 @@ export class CampLife {
 
   /** Home at their spot: posted there. */
   private settle(p: Ped, r: Resident): void {
-    const spot = this.spot(r)!;
     delete p.commute;
     p.arrivedAt = undefined;
     delete r.occupiedLot;
-    p.ai!.post = this.atSpot(spot);
+    p.ai!.post = this.rest(r)!;
     setTask(p, 'stand');
     this.state.set(p, 'home');
   }
@@ -216,7 +223,7 @@ export class CampLife {
           p.ai!.post = { x: spot.x, y: spot.y, angle: spot.angle, doing: 'Heading back to the camp' };
           setTask(p, 'stand');
           this.state.set(p, 'returning');
-        } else this.settle(this.bring(r, spot.x, spot.y, spot.angle), r);
+        } else { const at = this.rest(r)!; this.settle(this.bring(r, at.x, at.y, at.angle), r); }
       }
     }
     this.drift(x, y, minutes);

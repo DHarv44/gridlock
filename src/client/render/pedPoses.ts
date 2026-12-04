@@ -5,6 +5,7 @@
 // dancer starts somewhere different in the set, so a stage never moves in step, though everyone
 // keeps the same beat.
 import * as THREE from 'three';
+import { bedHeightAt } from '../../shared/world/campProps';
 import type { City } from '../../shared/world/cityTypes';
 import { FLOOR_H, LEVEL_BAND } from '../../shared/world/levels';
 import { SEAT_H, seatHeightAt } from '../../shared/world/seats';
@@ -128,13 +129,20 @@ export function sitting(v: PedView, s: number): void {
   v.foreL.rotation.z = v.foreR.rotation.z = 0.6;
 }
 
-/** Asleep on the ground (PF.lie: bedded down in a camp): laid out as someone down is, but curled,
- *  the knees drawn up and one arm up under the head. */
-export function lying(v: PedView): void {
-  v.body.rotation.set(0, 0, -Math.PI / 2);
-  v.body.position.y = 0.3;
-  v.legL.rotation.set(0.05, 0, 0.75); v.legR.rotation.set(-0.05, 0, 0.6);
-  v.shinL.rotation.set(0, 0, -1.1); v.shinR.rotation.set(0, 0, -0.95);
-  v.armL.rotation.set(0, 0, 2.7); v.armR.rotation.set(0, 0, 0.7);
-  v.foreL.rotation.z = 1.3; v.foreR.rotation.z = 0.9;
+/** How a sleeper lies (`s` the figure's scale): rolled onto the right side (a quarter turn about the
+ *  way they face), so they lie out toward their right, the curled shape centered where they're drawn
+ *  (MID up the figure, BACK behind its front), propped SIDE up on the lower shoulder; hips and knees
+ *  drawn up toward the chest along the ground, the lower (right) arm folded up by the face, the upper
+ *  arm over in front. */
+const LIE = { MID: 1.06, BACK: 0.24, SIDE: 0.42 };
+
+/** Asleep (PF.lie: bedded down in a camp), on the ground or on a camp's bed (world/campProps.ts). */
+export function lying(v: PedView, s: number): void {
+  const p = v.root.position, bed = seatCity?.camps ? bedHeightAt(seatCity.camps, p.x, p.z) : 0;
+  v.body.rotation.set(Math.PI / 2, 0, 0);
+  v.body.position.set(-LIE.BACK * s, bed + LIE.SIDE * s, -LIE.MID * s);
+  v.legL.rotation.set(-0.3, 0, 1.25); v.legR.rotation.set(-0.35, 0, 1.05);
+  v.shinL.rotation.set(0, 0, -1.75); v.shinR.rotation.set(0, 0, -1.6);
+  v.armR.rotation.set(-0.8, 0, 2.4); v.foreR.rotation.set(0, 0, 1.2);
+  v.armL.rotation.set(-0.9, 0, 0.8); v.foreL.rotation.set(0, 0, 0.6);
 }
