@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 223, date: '2026-12-04', title: 'Tyre marks on the pavement', items: [
+    'Skid marks now show wherever the tyres were, on the road or up on the raised pavement.',
+    'A slide across the kerb leaves an unbroken streak, up the kerb and along the pavement.',
+  ] },
   { id: 222, date: '2026-12-04', title: 'Upstairs in more buildings', items: [
     'Narrow office blocks and blocks of flats now have their upper floors too: the stairs run along a side wall, with rooms off a corridor beside them.',
     'The bank, the police station, the casino, the strip clubs and the bars have stairs up through every floor as well. They sit in a corner clear of the vault, the cells, the bar and the stage.',
