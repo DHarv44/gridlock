@@ -27,6 +27,7 @@ import { HealthBars } from './healthBars';
 import { xray } from './xray';
 import { atEyeLevel } from './eyeLevel';
 import { cabinGlass } from './cabinGlass';
+import { showCabin } from './cabinView';
 
 /** At eye level, lamp pools are drawn this far round you (m). */
 const POOLS = 160;
@@ -402,6 +403,7 @@ export class WorldView {
       if (v.cab.shiny) v.cab.shiny.material = cutaway.material(v.dents.shiny);
     }
     cabinGlass(v, !!mine && this.firstPerson);
+    showCabin(v, spec, !!mine && this.firstPerson, dt, a, mine ? Math.hypot(own!.vx, own!.vy) : 0);
     this.carLabel(e.id, v.root, spec.height);
     if (v.turret) v.turret.rotation.y = -(e.turret - e.angle);
     // Trailer swing relative to the cab: your own rig's is predicted with the cab; others' come

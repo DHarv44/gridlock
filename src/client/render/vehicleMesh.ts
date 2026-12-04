@@ -8,6 +8,7 @@ import { hitchOffset } from '../../shared/sim/physics';
 import { densify, shapeGeometry, widthAt } from './bodyShape';
 import { type Model, type ModelPart, vehicleModel } from './models';
 import { type Dents, makeDents, setDents } from './vehicleDamage';
+import { addCabinPart, type Cabin, type CabinTag, isCabinTag } from './cabinView';
 
 const NAMED: Record<string, string> = {
   glass: '#1b2632', dark: '#202326', chrome: '#c9ccd0', trim: '#2a2c30', headlight: '#fff6d8', taillight: '#c4161c',
@@ -92,7 +93,7 @@ interface Built {
   glass?: THREE.BufferGeometry | null;
   lights: THREE.BufferGeometry | null;
   /** `glb`: from the Blender model (geometry already relative to `offset`, the pivot). */
-  animated: { tag: Part['tag']; geo: THREE.BufferGeometry; offset: THREE.Vector3; glb?: boolean; blue?: boolean }[];
+  animated: { tag: Part['tag'] | CabinTag; geo: THREE.BufferGeometry; offset: THREE.Vector3; glb?: boolean; blue?: boolean; axis?: THREE.Vector3 }[];
   trailer?: Built;
 }
 const cache = new Map<string, Built>();
@@ -127,8 +128,12 @@ function fromModel(m: Model, body: string, wrecked: boolean): Built {
     else statics.push(g);
   }
   for (const a of m.anim) {
-    const geo = mergeGeometries(a.parts.map((p) => tinted(p, body, wrecked)));
-    if (geo) animated.push({ tag: a.tag as Part['tag'], geo, offset: a.pivot.clone(), glb: true });
+    // The cabin (art/cabin.py): its dash face apart, to take the live dials (render/cabinView.ts).
+    const screen = a.tag === 'interior' ? a.parts.filter((p) => p.role === 'dash_screen') : [];
+    const rest = screen.length ? a.parts.filter((p) => p.role !== 'dash_screen') : a.parts;
+    const geo = mergeGeometries(rest.map((p) => tinted(p, body, wrecked)));
+    if (geo) animated.push({ tag: a.tag as Part['tag'], geo, offset: a.pivot.clone(), glb: true, ...(a.tag === 'steer' && m.steerAxis ? { axis: m.steerAxis } : {}) });
+    if (screen.length && !wrecked) animated.push({ tag: 'dash', geo: mergeGeometries(screen.map((p) => p.geometry.clone()))!, offset: a.pivot.clone(), glb: true });
   }
   return {
     body: mergeGeometries(statics)!,
@@ -227,6 +232,8 @@ export interface VehicleView {
   /** The cab's body / glass / lamp meshes, and their dent materials once it's taken damage. */
   cab: { body: THREE.Mesh; shiny: THREE.Mesh | null; lamps: THREE.Mesh | null; glass: THREE.Mesh | null };
   dents: Dents | null;
+  /** The cabin you see from the driver's seat (render/cabinView.ts), if the model has one. */
+  cabin?: Cabin;
 }
 
 /** Shows the vehicle's dent levels (front, rear, left, right): the cab swaps to its own denting
@@ -307,6 +314,7 @@ export function makeVehicle(type: number, colorIdx: number, wrecked: boolean): V
     view.trailer = pivot;
   }
   for (const a of b.animated) {
+    if (isCabinTag(a.tag)) { addCabinPart(view, a.tag, a.geo, a.offset, animMat, a.axis); continue; }
     const m = new THREE.Mesh(a.geo, a.tag === 'siren' ? sirenMats.redDim : a.tag?.startsWith('leg_') ? bodyMat : animMat);
     m.castShadow = true;
     if (a.tag?.startsWith('leg_')) {

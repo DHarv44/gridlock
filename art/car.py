@@ -8,6 +8,7 @@ fractions of length / height, widths fractions of half-width, wheels in metres.
 """
 import math
 
+import cabin
 import kit
 import materials as M
 import parts
@@ -370,20 +371,29 @@ class Car:
                 out += parts.wheel("wheel", x * self.L, y, wh["r"], wh["w"], self.col, rim=wh.get("rim", "rim"), spokes=wh.get("spokes", 5), side=sd)
         return out
 
-    def eye(self):
-        """The driver's eyes, for the game's first-person view: a marker (an empty with `eye`) that
-        build.py turns into the model's `eye` property. Under the roof a little behind the A-pillar
-        top, about half way up the side glass, left of the middle (left-hand drive)."""
+    def roof_at(self, xf):
+        return curve(self.s["cabin"]["roof"], xf) * self.H
+
+    def eye_at(self):
+        """The driver's eyes: under the roof a little behind the A-pillar top, about half way up the
+        side glass, left of the middle (left-hand drive). None without a cabin."""
         g = self.s.get("cabin")
         if not g:
-            return []
+            return None
         _, atop, ctop, _ = g["x"]
         xf = atop - 0.3 * (atop - ctop)
         belt = self.zt(xf) - self.cr
-        roof = curve(g["roof"], xf) * self.H
-        o = kit.marker(self.id + "_eye", (xf * self.L, 0.24 * self.W, belt + 0.55 * (roof - belt)), self.col)
+        return (xf * self.L, 0.24 * self.W, belt + 0.55 * (self.roof_at(xf) - belt))
+
+    def eye(self):
+        """For the game's first-person view: a marker (an empty with `eye`) that build.py turns into
+        the model's `eye` property; and the cabin interior fitted round it (cabin.py)."""
+        at = self.eye_at()
+        if not at:
+            return []
+        o = kit.marker(self.id + "_eye", at, self.col)
         o["eye"] = 1
-        return [o]
+        return [o] + cabin.build(self, at)
 
     def build(self):
         body = self.cuts(self.arches(self.lower()))
