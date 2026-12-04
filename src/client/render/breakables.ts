@@ -20,6 +20,8 @@ const FALL_REACH = 10;
 const NEAR_DRAW = 240, FAR_DRAW = 450;
 
 /** One instance of a part: a box part (`part`), or a piece of a model (`turn`: its heading, rad). */
+/** What the distance cull switches: a mesh, or a tile of instances in a shared one. */
+export interface Shown { visible: boolean }
 interface Slot { mesh: THREE.InstancedMesh; index: number; part?: (typeof STREET_PROPS)[number]['parts'][number]; turn?: number }
 
 export class StreetPropsView {
@@ -115,9 +117,10 @@ export class StreetPropsView {
     this.tileOf.clear();
   }
 
-  /** Draws `meshes` only while the map tile holding (`x`, `y`) is within `far` of the camera, like
-   *  this tile's own props: a traffic light's heads (render/signalHeads.ts) go with their posts. */
-  follow(meshes: THREE.Object3D[], x: number, y: number, far = FAR_DRAW): void {
+  /** Shows `meshes` (anything with a `visible` switch) only while the map tile holding (`x`, `y`) is
+   *  within `far` of the camera, like this tile's own props: a traffic light's heads
+   *  (render/signalHeads.ts) go with their posts. */
+  follow(meshes: Shown[], x: number, y: number, far = FAR_DRAW): void {
     // The whole tile's square (and a fallen prop past its edge): every mesh of a tile is judged alike.
     const cx = (Math.floor(x / TILE) + 0.5) * TILE, cz = (Math.floor(y / TILE) + 0.5) * TILE;
     for (const mesh of meshes) this.reach.push({ mesh, x: cx, z: cz, r: TILE * Math.SQRT1_2 + FALL_REACH, far });
@@ -125,7 +128,7 @@ export class StreetPropsView {
   }
 
   /** Each tile's meshes and how far off they still draw (m, to the tile's nearest edge). */
-  private reach: { mesh: THREE.Object3D; x: number; z: number; r: number; far: number }[] = [];
+  private reach: { mesh: Shown; x: number; z: number; r: number; far: number }[] = [];
   private tileOf = new Map<THREE.InstancedMesh, [number, number]>();
   private seenFrom = new THREE.Vector2(Infinity, Infinity);
 

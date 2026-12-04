@@ -37,9 +37,10 @@ export class StreetProps {
     this.heads?.setDown(k, down);
   }
 
-  /** The heads by their posts' map tile, to draw with those posts (render/breakables.ts `follow`). */
-  signalTiles(): { x: number; y: number; meshes: THREE.Object3D[] }[] {
-    return (this.heads?.tiles ?? []).map((t) => ({ x: t.x, y: t.y, meshes: Object.values(t.parts) }));
+  /** The heads by their posts' map tile (x, y in it), each shown only with those posts
+   *  (render/breakables.ts `follow`). */
+  signalTiles(): { x: number; y: number; visible: boolean }[] {
+    return this.heads?.tiles ?? [];
   }
 
   private sidewalkClutter(box: Batch, rng: Rng): void {

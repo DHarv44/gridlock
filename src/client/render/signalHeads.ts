@@ -12,19 +12,32 @@ import { groundAt } from '../../shared/world/terrain';
 import { lightState } from '../../shared/world/traffic';
 import { byTile } from './instancing';
 
+
 /** One head: its middle (x, y on the map, z up), the way its lenses face (unit fx, fy), the ground
  *  its post stands on (`g`: on the raised sidewalk). */
 interface Head { x: number; y: number; z: number; fx: number; fy: number; g: number }
 export interface Signal { node: RoadNode; axis: 'h' | 'v'; heads: Head[]; down?: boolean; x: number; y: number }
-/** The heads of the signals whose posts stand in one map tile: a set of instanced meshes, one per
- *  part, so a far tile's are skipped with its posts (render/breakables.ts `follow`). */
-interface Tile { x: number; y: number; parts: Record<Part, THREE.InstancedMesh> }
 type Part = 'housing' | 'plate' | 'border' | 'steel' | 'visor' | 'cap' | 'lens';
 /** Each part's instances to a head. */
 const PER: Record<Part, number> = { housing: 1, plate: 2, border: 1, steel: 2, visor: 3, cap: 3, lens: 3 };
+const PARTS = Object.keys(PER) as Part[];
 /** A lit lens, for its glow; the part of the map on screen. */
 export interface SignalGlow { x: number; y: number; z: number; state: number }
 export type View = { x0: number; y0: number; x1: number; y1: number };
+
+/** The heads of the signals whose posts stand in one map tile. The heads are laid out tile by tile,
+ *  so a tile is a run of instances in each part's mesh: the city's heads still draw in one call a
+ *  part, and a far tile's run is emptied while its posts aren't drawn (render/breakables.ts `follow`). */
+class Tile {
+  private on = true;
+  constructor(readonly x: number, readonly y: number, readonly ks: number[], private redraw: (k: number) => void) {}
+  get visible(): boolean { return this.on; }
+  set visible(on: boolean) {
+    if (on === this.on) return;
+    this.on = on;
+    for (const k of this.ks) this.redraw(k);
+  }
+}
 
 /** A section's height for its lens; how far the visors stand out; the side head out from the
  *  post (m). */
@@ -32,13 +45,17 @@ const SEC = 1.27, VISOR = 0.24, POST = 0.56;
 
 export class SignalHeads {
   readonly signals: Signal[] = [];
-  /** The heads by map tile (their posts'), for drawing only the tiles near you. */
+  /** The heads by their posts' map tile, for drawing only the tiles near you. */
   readonly tiles: Tile[] = [];
   private spec: SignalHeadSpec | undefined;
+  private parts = {} as Record<Part, THREE.InstancedMesh>;
+  /** Each part's instance matrices as placed, to put back a run that was emptied. */
+  private placed = {} as Record<Part, Float32Array>;
   private lit: THREE.Color[] = []; private dark: THREE.Color[] = []; private capOff = new THREE.Color();
   private shown: number[] = [];
-  /** Each signal's tile, and its first head's index there (its heads run on from there). */
-  private at: { tile: Tile; first: number }[] = [];
+  /** Each signal's first head (its heads run on from there) and its tile. */
+  private first: number[] = [];
+  private tileOf: Tile[] = [];
 
   constructor(scene: THREE.Scene, city: City) {
     const prop = STREET_PROPS.find((p) => p.along === 'signal' && p.head);
@@ -54,27 +71,17 @@ export class SignalHeads {
       this.signals.push({ node: s.node, axis: s.axis, heads, x: s.x, y: s.y });
     }
     if (!this.signals.length) return;
-    this.lit = this.spec.lit.map((c) => new THREE.Color(c));
-    this.dark = this.spec.dark.map((c) => new THREE.Color(c));
-    this.capOff.set(this.spec.housing);
-    this.at = new Array(this.signals.length);
-    const kit = this.kit();
+    let n = 0;
     for (const ks of byTile(this.signals.map((_, k) => k), (k) => [this.signals[k].x, this.signals[k].y]).values()) {
-      const n = ks.reduce((a, k) => a + this.signals[k].heads.length, 0);
-      const parts = Object.fromEntries((Object.keys(PER) as Part[]).map((p) => [p, kit.mesh(p, PER[p] * n)])) as Tile['parts'];
-      const tile: Tile = { x: this.signals[ks[0]].x, y: this.signals[ks[0]].y, parts };
-      let h = 0;
-      for (const k of ks) { this.at[k] = { tile, first: h }; h += this.signals[k].heads.length; }
-      for (const m of Object.values(parts)) scene.add(m);
+      const tile = new Tile(this.signals[ks[0]].x, this.signals[ks[0]].y, ks, (k) => this.write(k));
+      for (const k of ks) { this.first[k] = n; n += this.signals[k].heads.length; this.tileOf[k] = tile; }
       this.tiles.push(tile);
     }
-    this.place(L, H, armY);
-    this.shown = this.signals.map(() => -1);
+    this.build(scene, n, L, H, armY);
   }
 
-  /** The parts' shapes and materials, shared by every tile. */
-  private kit() {
-    const sp = this.spec!, L = sp.lens;
+  private build(scene: THREE.Scene, n: number, L: number, H: number, armY: number): void {
+    const sp = this.spec!;
     const box = new THREE.BoxGeometry(1, 1, 1);
     const flat = (c: string) => new THREE.MeshLambertMaterial({ color: c });
     const glowing = () => new THREE.MeshBasicMaterial({ toneMapped: false });
@@ -89,24 +96,22 @@ export class SignalHeads {
       visor: [shell(r, (4 * Math.PI) / 3), new THREE.MeshLambertMaterial({ color: sp.housing, side: THREE.DoubleSide }), false],
       cap: [shell(r + 0.006, (5 * Math.PI) / 9), glowing(), false], lens: [new THREE.CircleGeometry(L / 2, 20), glowing(), false],
     };
-    return {
-      mesh: (p: Part, count: number) => {
-        const m = new THREE.InstancedMesh(look[p][0], look[p][1], count);
-        m.castShadow = look[p][2];
-        return m;
-      },
-    };
-  }
-
-  /** Puts every head's parts in its tile's meshes. */
-  private place(L: number, H: number, armY: number): void {
-    const D = L * 0.85, W = L * 1.4, PW = W + 0.28, PH = H + 0.28, B = 0.07;
+    for (const p of PARTS) {
+      const m = new THREE.InstancedMesh(look[p][0], look[p][1], PER[p] * n);
+      m.castShadow = look[p][2];
+      this.parts[p] = m; scene.add(m);
+    }
+    this.lit = sp.lit.map((c) => new THREE.Color(c));
+    this.dark = sp.dark.map((c) => new THREE.Color(c));
+    this.capOff.set(sp.housing);
+    const W = L * 1.4, PW = W + 0.28, PH = H + 0.28, B = 0.07;
     const base = new THREE.Matrix4(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
     const v = new THREE.Vector3(), sc = new THREE.Vector3();
+    const put = (target: THREE.InstancedMesh, i: number, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1) =>
+      target.setMatrixAt(i, m.compose(v.set(x, y, z), q.identity(), sc.set(sx, sy, sz)).premultiply(base));
+    const P = this.parts;
     this.signals.forEach((s, k) => s.heads.forEach((hd, j) => {
-      const { tile, first } = this.at[k], h = first + j, P = tile.parts;
-      const put = (target: THREE.InstancedMesh, i: number, x: number, y: number, z: number, sx = 1, sy = 1, sz = 1) =>
-        target.setMatrixAt(i, m.compose(v.set(x, y, z), q.identity(), sc.set(sx, sy, sz)).premultiply(base));
+      const h = this.first[k] + j;
       const yaw = Math.atan2(hd.fx, hd.fy);
       base.compose(v.set(hd.x, hd.z, hd.y), q.setFromAxisAngle(up, yaw), sc.set(1, 1, 1));
       put(P.housing, h, 0, 0, 0, W, H, D);
@@ -133,7 +138,8 @@ export class SignalHeads {
         P.cap.setColorAt(3 * h + i, this.capOff);
       }
     }));
-    for (const t of this.tiles) for (const p of Object.values(t.parts)) p.computeBoundingSphere();
+    this.shown = this.signals.map(() => -1);
+    for (const p of PARTS) { P[p].computeBoundingSphere(); this.placed[p] = (P[p].instanceMatrix.array as Float32Array).slice(); }
   }
 
   /** Which way the post is from its side head, along the head's own x (+1 or -1). */
@@ -145,49 +151,51 @@ export class SignalHeads {
     return dx * Math.cos(yaw) - dy * Math.sin(yaw) > 0 ? -1 : 1;
   }
 
-  /** Lights each head's lens for the time; returns the lit lenses of standing posts in `view`, for
-   *  glows. */
+  /** Lights each head's lens for the time; returns the lit lenses of standing, drawn posts in
+   *  `view`, for glows. */
   update(serverSeconds: number, view: View): SignalGlow[] {
     const out: SignalGlow[] = [];
-    if (!this.spec || !this.tiles.length) return out;
+    const { lens, cap } = this.parts;
+    if (!this.spec || !lens) return out;
     const sec = this.spec.lens * SEC, D = this.spec.lens * 0.85;
+    let dirty = false;
     this.signals.forEach((s, k) => {
       const st = lightState(s.node, s.axis, serverSeconds);
       if (st !== this.shown[k]) {
-        this.shown[k] = st;
-        const { tile, first } = this.at[k], { lens, cap } = tile.parts;
-        for (let h = first; h < first + s.heads.length; h++) {
+        this.shown[k] = st; dirty = true;
+        for (let h = this.first[k]; h < this.first[k] + s.heads.length; h++) {
           for (let i = 0; i < 3; i++) {
             lens.setColorAt(3 * h + i, i === st ? this.lit[i] : this.dark[i]);
             cap.setColorAt(3 * h + i, i === st ? this.lit[i] : this.capOff);
           }
         }
-        lens.instanceColor!.needsUpdate = true; cap.instanceColor!.needsUpdate = true;
       }
-      if (s.down) return;
+      if (s.down || !this.tileOf[k].visible) return;
       for (const hd of s.heads) if (hd.x >= view.x0 && hd.x <= view.x1 && hd.y >= view.y0 && hd.y <= view.y1) out.push({ x: hd.x + hd.fx * (D / 2 + 0.12), y: hd.y + hd.fy * (D / 2 + 0.12), z: hd.z + sec * (1 - st), state: st });
     });
+    if (dirty) { lens.instanceColor!.needsUpdate = true; cap.instanceColor!.needsUpdate = true; }
     return out;
   }
 
   /** A traffic light knocked over (or stood up again): its heads go (or come back). */
   setDown(k: number, down: boolean): void {
     const s = this.signals[k];
-    if (!s || !this.at[k] || !!s.down === down) return;
+    if (!s || !this.parts.lens || !!s.down === down) return;
     s.down = down;
-    const none = new THREE.Matrix4().makeScale(0, 0, 0), m = new THREE.Matrix4();
-    const { tile, first } = this.at[k];
-    for (const [name, p] of Object.entries(tile.parts) as [Part, THREE.InstancedMesh][]) {
-      const per = PER[name];
-      for (let i = first * per; i < (first + s.heads.length) * per; i++) {
-        const key = `${p.id}:${i}`;
-        if (down) { p.getMatrixAt(i, m); this.saved.set(key, m.clone()); p.setMatrixAt(i, none); }
-        else { const was = this.saved.get(key); if (was) p.setMatrixAt(i, was); }
-      }
-      p.instanceMatrix.needsUpdate = true;
-    }
+    this.write(k);
   }
 
-  /** A knocked post's instance matrices, to stand it back up. */
-  private saved = new Map<string, THREE.Matrix4>();
+  /** Puts signal `k`'s heads in place if they're drawn (standing, in a tile in reach), or empties
+   *  their run (scaled to nothing). */
+  private write(k: number): void {
+    const s = this.signals[k], on = !s.down && this.tileOf[k].visible;
+    for (const p of PARTS) {
+      const attr = this.parts[p].instanceMatrix, a = attr.array as Float32Array;
+      const i0 = this.first[k] * PER[p] * 16, i1 = i0 + s.heads.length * PER[p] * 16;
+      if (on) a.set(this.placed[p].subarray(i0, i1), i0);
+      else { a.fill(0, i0, i1); for (let i = i0 + 15; i < i1; i += 16) a[i] = 1; }
+      attr.addUpdateRange(i0, i1 - i0);
+      attr.needsUpdate = true;
+    }
+  }
 }

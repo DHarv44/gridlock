@@ -189,7 +189,7 @@ export class CityMeshes {
     this.furniture = new StreetPropsView(scene, new Breakables(city));
     drawTowSigns(scene, this.furniture.props.towSigns);
     this.furniture.onSignal = (k, down) => this.props.setSignalDown(k, down);
-    for (const t of this.props.signalTiles()) this.furniture.follow(t.meshes, t.x, t.y);
+    for (const t of this.props.signalTiles()) this.furniture.follow([t], t.x, t.y);
     yield;
     // Parks, plazas and the zoo (render/parkView.ts, zooView.ts); park lamps light up with the street's.
     // A fishing harbor's wharf, piers, breakwater and light (render/harbourView.ts).
