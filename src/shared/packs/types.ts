@@ -861,8 +861,8 @@ export type PlanPropKind = 'counter' | 'shelf' | 'table' | 'booth' | 'bar' | 'ra
    *  a line of belt barrier. */
   | 'arch' | 'belt' | 'barrier';
 /** How someone placed at a spot passes the time there: dancing on the spot, dancing on a pole half
- *  a meter behind the spot (placed facing away from it), or sitting. */
-export type PostPose = 'dance' | 'pole' | 'sit' | 'lap';
+ *  a meter behind the spot (placed facing away from it), sitting, or lying down asleep on the ground. */
+export type PostPose = 'dance' | 'pole' | 'sit' | 'lap' | 'lie';
 
 /** Who holds a post in a plan, as a census resident (server/game/serviceRoster.ts): `profession`, a
  *  PROFESSIONS id (their title, street clothes and which of the day's shifts the post is worked:

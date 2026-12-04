@@ -127,3 +127,14 @@ export function sitting(v: PedView, s: number): void {
   v.armL.rotation.z = v.armR.rotation.z = 0.75;
   v.foreL.rotation.z = v.foreR.rotation.z = 0.6;
 }
+
+/** Asleep on the ground (PF.lie: bedded down in a camp): laid out as someone down is, but curled,
+ *  the knees drawn up and one arm up under the head. */
+export function lying(v: PedView): void {
+  v.body.rotation.set(0, 0, -Math.PI / 2);
+  v.body.position.y = 0.3;
+  v.legL.rotation.set(0.05, 0, 0.75); v.legR.rotation.set(-0.05, 0, 0.6);
+  v.shinL.rotation.set(0, 0, -1.1); v.shinR.rotation.set(0, 0, -0.95);
+  v.armL.rotation.set(0, 0, 2.7); v.armR.rotation.set(0, 0, 0.7);
+  v.foreL.rotation.z = 1.3; v.foreR.rotation.z = 0.9;
+}

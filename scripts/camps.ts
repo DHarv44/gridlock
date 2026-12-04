@@ -18,6 +18,8 @@ const { inspectEntity } = await import('../src/server/game/inspection');
 const { activity } = await import('../src/server/game/activity');
 const { shownName } = await import('../src/server/game/professions');
 const { killPed } = await import('../src/server/game/combat/damage');
+const { pedFlags } = await import('../src/server/game/systems/snapshot');
+const { PF } = await import('../src/shared/protocol');
 type CampLife = import('../src/server/game/campLife').CampLife;
 
 let failures = 0;
@@ -96,6 +98,7 @@ const PEEING = 'Peeing on a wall';
 const one = night.map(([, ped]) => ped!).find((ped) => activity(w, ped) !== PEEING) ?? night[0][1]!;
 check(night.every(([, ped]) => [PEEING, 'Bedded down for the night'].includes(activity(w, ped!))) && activity(w, one) === 'Bedded down for the night',
   `bedded down (${activity(w, one)})`);
+check(!!(pedFlags(one) & PF.lie) && !(pedFlags(one) & PF.sit), 'lying down asleep, not standing (PF.lie)');
 check(shownName(one.npcName!, one.resident) === one.npcName + ' · No fixed address', `shown as "${shownName(one.npcName!, one.resident)}"`);
 const card = inspectEntity(w, census, one.id);
 console.log('     ', JSON.stringify(card?.rows.filter(([k]) => ['Job', 'Home', 'Activity'].includes(k))));
@@ -114,9 +117,12 @@ const about = (ped: { body: { x: number; y: number } } & Parameters<typeof activ
   return (a === 'Hanging around the camp' && d < 1.6) || (a === PEEING && d <= 4);
 };
 check(stayers.every(([p, ped]) => !!ped && about(ped, life.spot(p)!)), 'those who stay hang around the camp');
+check(stayers.every(([, ped]) => !(pedFlags(ped!) & PF.lie)), 'and up by day');
 // Out of camp: not settled at their spot any more (one whose spot is by the mouth may wander near it).
-const gone = leavers.filter(([p, ped]) => { const s = life.spot(p)!; return !ped || (ped.ai?.task !== 'stand' && Math.hypot(ped.body.x - s.x, ped.body.y - s.y) > 3); });
-check(gone.length === leavers.length, `the others have left their spots (${gone.length} of ${leavers.length})`);
+// (Some way off it and not posted there: wandering, or still walking out to the mouth.)
+const gone = leavers.filter(([p, ped]) => { const s = life.spot(p)!; return !ped || (Math.hypot(ped.body.x - s.x, ped.body.y - s.y) > 3 && !['Hanging around the camp', 'Bedded down for the night'].includes(activity(w, ped))); });
+const stuck = leavers.filter((l) => !gone.includes(l)).map(([p, ped]) => `${ped!.ai?.task} ${activity(w, ped!)} ${Math.hypot(ped!.body.x - life.spot(p)!.x, ped!.body.y - life.spot(p)!.y).toFixed(1)} m`);
+check(gone.length === leavers.length, `the others have left their spots (${gone.length} of ${leavers.length}${stuck.length ? ": " + stuck.join("; ") : ""})`);
 // Out of the mouth they go off along the cross street, not back down the alley through the camp.
 tick(25);
 const inAlley = (q: { x: number; y: number }) => q.x > camp.rect.x0 + 1 && q.x < camp.rect.x1 - 1 && q.y > camp.rect.y0 + 1 && q.y < camp.rect.y1 - 1;

@@ -9,6 +9,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'The camps under the L look lived in now. Behind each person\'s spot there\'s a tent, a tarp over a shopping cart, a cardboard or pallet shelter, or just a mattress, with bags, crates and loaded carts in between and bottles lying about.',
     'Tents, carts and shelters are solid, so you have to walk around them. The middle of the alley stays clear.',
     'Every camp has a burn barrel at its far end. From dusk it\'s alight, with flames over the rim and a warm glow on the ground around it.',
+    'At night the people in the camps lie down to sleep beside their shelters, and get up again in the morning.',
   ] },
   { id: 0, date: '2026-12-04', title: 'Down and out, and back on their feet', items: [
     'A household where nobody has a job or a pension can fall behind on the rent. Fall far enough behind and they\'re evicted, and their home goes up for sale or rent.',
