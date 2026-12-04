@@ -89,6 +89,16 @@ is planned, except to finish a step already in progress.
 - **Binary conflicts.** Two art branches rebuilding the same .glb conflict. The second rebuilds the
   file on top of the first, never by picking one side.
 
+## Decided for sprint 2 (from the sprint 1 discussion)
+
+- QA/QC's nice-to-haves go to the backlog by default; only must-fixes and bugs the branch itself
+  caused go back to the branch (the user's decision).
+- Items go to main as soon as the tester and QA/QC have cleared them on staging, without waiting
+  for the end of the sprint (the user's decision). Steps in docs/TEAM.md.
+- Smaller sprints, a written "done" checklist per item, QA's code read before the tester plays,
+  a builder's checklist before READY, one slice per branch, load balanced across builders, and one
+  consolidated order per agent (the coordinator's proposals).
+
 ## Retro notes (sprint 0, the nine-session day)
 
 - Sessions pushing straight to main and picking their own changelog ids caused constant

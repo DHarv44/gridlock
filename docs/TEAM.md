@@ -29,8 +29,9 @@ docs/PLAYTEST.md (how to play and test the game) and docs/ART.md (the art style 
    expected, actual, severity, and a possible fix if it has one). The coordinator sends the bugs
    back to the worker; the loop repeats.
 5. **QA/QC.** On a pass, QA/QC reviews the branch and ends with "QA PASS" or "QA CHANGES" and a
-   numbered list: what is wrong, where, and a possible fix if it has one. The coordinator gives
-   every item to the agent that should fix it, even typos.
+   numbered list: what is wrong, where, and a possible fix if it has one. Only must-fixes go
+   back to the branch, plus any bug the branch itself caused. Nice-to-haves, and older problems
+   found along the way, go to the backlog (the user's rule).
 
 The tester and QA/QC never write code: not fixes, not test scripts. Anything they find that
 isn't part of the feature in hand goes to the coordinator, who puts it on the sprint board or
@@ -41,7 +42,14 @@ the backlog.
    means a fix or a decision from the coordinator, not a silent raise.
 7. **Merge.** On QA PASS the integrator merges the branch into staging, gives its changelog entry
    the next id, runs tsc, pushes, fast-forwards the shared checkout and deletes the branch.
-8. **Done.** The coordinator tells the user what shipped and moves the worker to its next item.
+8. **Staging check.** After the merge, the tester plays the item's happy path on staging and QA/QC
+   takes a short look at it there, so it's checked alongside everything else already merged. Each
+   reports "STAGING OK" or bugs.
+9. **To main.** Items go to main once they're cleared on staging; they don't wait for the end of the
+   sprint (the user's rule). The integrator merges the newest staging commit at which every item is
+   cleared, after tsc, a production build and the performance guards. An item still waiting for
+   its staging check holds back only what landed after it.
+10. **Done.** The coordinator tells the user what reached main and moves the worker to its next item.
    Workers don't sit idle while their feature is in test: they start the next item.
 
 **Code review by the integrator (starts after the full code review in the backlog is done).**
@@ -59,10 +67,12 @@ user's decision (canon) or a session's invention (design). Check docs/GAME-GUIDE
 
 ## Branches and merging
 
-- `staging` is where finished work lands. `main` changes only at milestones. The coordinator
-  sets them and calls the merge, and only the integrator merges into main. Nobody else pushes
+- `staging` is where finished work lands. `main` gets each item once the tester and QA/QC have
+  cleared it on staging (steps 8 and 9 above). Only the integrator merges into main. Nobody else pushes
   to main. A milestone doesn't have to wait for the end of a sprint: once bug fixes or
   quality-of-life fixes are on staging, the coordinator can call one.
+- **The first release (milestone 1) goes through a full release-candidate pass,** because staging
+  is far ahead of main. After it, items go to main one by one through the staging check.
 - **A milestone goes through a release-candidate pass.** The point is to catch features that
   work alone but break each other.
   1. The coordinator picks a staging commit and the integrator tags it `rc-<n>`. Merging into
