@@ -28,6 +28,8 @@ export interface GroundsProp { id: string; x: number; y: number; angle: number; 
  *  entrance plaza and path, the promenade, the viewing bays); `yard`: the keepers' yard. */
 export interface Grounds { place: number; lot: number; rect: Rect; gate: { x: number; y: number }; pens: Pen[]; paths: Rect[];
   barriers: Barrier[]; props: GroundsProp[]; signs: { x: number; y: number; angle: number; animal: string }[]; yard: Rect;
+  /** Where you stand at the keepers' hut to run the place (docs/ZOO.md: the office); a zoo's. */
+  office?: { x: number; y: number };
   /** Its benches, lamps and bins (world/parkLayout.ts draws and seats them with the parks'). */
   pieces: ParkPiece[] }
 
@@ -151,8 +153,10 @@ export function layoutGrounds(lot: Lot, spec: ServiceSpec, place: number, obstac
   const paths = [f.at(mid - 5, mid + 5, 0, pv0 + 4), f.at(mid - ENTRY + 1, mid + ENTRY - 1, 0.6, 9), f.at(MARGIN, L - MARGIN, pv0 + 4, pv1 - 4),
     f.at(k0 + KEEP / 2 - 2.5, k0 + KEEP / 2 + 2.5, pv1 - 4, yv0), ...bays];
   const gate = f.pt(mid, 2);
+  // The office: in front of the keepers' hut (world/groundsDressing.ts stands it, 4.5 m deep, facing
+  // the promenade), at its window.
   const g: Grounds = { place, lot: lot.id, rect: f.at(0, L, 0, D), gate, pens, paths, barriers, props: [], signs: [], pieces: [],
-    yard: f.at(k0, L - MARGIN, yv0, D - MARGIN) };
+    yard: f.at(k0, L - MARGIN, yv0, D - MARGIN), office: f.pt(k0 + KEEP / 2 + 2.5, D - MARGIN - 4 - 3.2) };
   dressGrounds(g, f, { L, D, mid, pv0, pv1, k0, yv0, entry: ENTRY, keep: KEEP, margin: MARGIN }, penSpans);
   return g;
 }

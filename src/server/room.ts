@@ -59,6 +59,7 @@ import { Feelings } from './game/feelings';
 import { LifeEvents } from './game/lifeEvents';
 import { Inventory } from './game/items/inventory';
 import { Placements } from './game/items/placements';
+import { ZooBook } from './game/zoo/zooBook';
 import { loadGear, saveGear } from './game/items/gearSave';
 import { inspectBuilding, inspectEntity } from './game/inspection';
 import { World } from './game/world';
@@ -133,6 +134,8 @@ export class Room {
     this.placements = new Placements(w, save?.placed);
     this.placements.housing = this.housing;
     this.placements.onChange = (pl) => { this.items.send(pl); this.sendSave(pl); this.persist(); };
+    this.zoos = new ZooBook(w, save?.zoos, (key) => this.ownerName(key));
+    this.zoos.onChange = (pl) => { if (pl) this.sendSave(pl); };
     this.feelings = new Feelings(w, this.census);
     w.onHurt = (victim, attacker) => this.feelings.hurt(victim, attacker);
     this.firms = new FirmBook(w, this.census, key => this.ownerName(key));
@@ -196,6 +199,8 @@ export class Room {
   readonly items: Inventory;
   /** What players have put down in their rooms (game/items/placements.ts). */
   readonly placements: Placements;
+  /** The zoos a player can own and run (game/zoo/zooBook.ts, docs/ZOO.md). */
+  readonly zoos: ZooBook;
   /** Players' crews (game/systems/crews.ts). */
   readonly crews: Crews;
   readonly missions: Missions;
@@ -282,6 +287,7 @@ export class Room {
     pl.send({ t: 'doors', open: this.doorways.open() } satisfies S2C);
     this.furniture.sendTo(pl);
     this.placements.sendTo(pl);
+    this.zoos.sendTo(pl);
     this.jukeboxes.sendTo(pl);
     this.keno.sendTo(pl);
     sendFriends(pl);
@@ -343,6 +349,12 @@ export class Room {
       case 'place': {
         const err = this.placements.handle(pl, msg);
         if (err) pl.send({ t: 'msg', kind: 'warn', text: err } satisfies S2C);
+        break;
+      }
+      case 'zoo': {
+        const err = this.zoos.handle(pl, msg);
+        if (err) pl.send({ t: 'msg', kind: 'warn', text: err } satisfies S2C);
+        else this.persist();
         break;
       }
       case 'buy': {
@@ -602,7 +614,7 @@ export class Room {
   persist(mark?: (phase: string) => void): void {
     this.pop.checkpoint();
     for (const pl of this.world.players.values()) this.storeProfile(pl);
-    const save: RoomSave = { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, owners: [...this.econ.owners.entries()], safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), placed: this.placements.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), profiles: this.profiles };
+    const save: RoomSave = { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, owners: [...this.econ.owners.entries()], safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), placed: this.placements.save(), zoos: this.zoos.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), profiles: this.profiles };
     mark?.('Save capture');
     saveRoom(this.code, save, mark);
   }
@@ -738,6 +750,7 @@ export class Room {
     this.barGames.update();
     this.jukeboxes.update();
     this.keno.update();
+    this.zoos.update();
     updateInvites(w, DT, (t) => this.tables.inUse(t));
     this.tickCount++;
     if (this.tickCount % TICK_HZ === 0) this.rounds.check(w);

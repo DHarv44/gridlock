@@ -378,7 +378,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   - **AR4. More cabinets of our own** in classic genres (a brick-breaker, a maze chase, a
     shooter). Paper Route's 2D games (dock, pipes, range) are faithful tributes to named games, so
     they're reshaped into our own variants rather than ported.
-- **Own the zoo** (asked 2026-12-04; after the parks and zoo design pass). The zoo is a property you
+- **Own the zoo** (asked 2026-12-04; after the parks and zoo design pass; in progress: the design
+  and its four slices in [ZOO.md](ZOO.md), slice 1 done). The zoo is a property you
   can buy, like the bars and the casino. Its owner runs it as a light zoo-management game, in the
   genre of the zoo tycoon games but our own design and look, with no copied names, art or rules:
   - **The office.** A screen in the zoo office (the bar games' box) shows the grounds as a plan:

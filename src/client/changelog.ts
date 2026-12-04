@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 234, date: '2026-12-04', title: 'Buy the zoo', items: [
+    'Bayhaven Zoo is for sale. The office is the keepers\' hut at the far end of the promenade: walk up and press the action key to look in.',
+    'The office shows the grounds from above, with the animals in their pens and the visitors walking the paths, and the day\'s books.',
+    'Own it and you set the ticket price (it tells you roughly how many people a day that price brings) and collect the takings. Visitors come between 9am and 6pm and pay at the gate while you\'re in town; the animals\' feed comes out of the till at midnight.',
+  ] },
   { id: 233, date: '2026-12-04', title: 'Roads below the kerb', items: [
     'The road now sits a kerb\'s height below everything beside it. Pavements, yards, parks, car parks and shop fronts are all level with each other, and the kerb is the step down to the road.',
     'At crossings, driveways and car-park entrances the pavement ramps down to the road.',
