@@ -75,9 +75,14 @@ below listen to it.
 - The first cheap pass above was 156. The car interiors (`CAR-INTERIORS-PLAN.md`, phases 1-7): 160,
   162, 164, 167, 171, 173-178.
 
-Still open: T2 containers and quay, B2 industrial kit, W1 sky glow and headlights on facades, W2
-reflections, peds (later). Shop name awnings (slanted, the name on the front and top) went to their own
-session.
+- **T2** Docks: shipping containers from Blender, corrugation as shading (199); the quay railing,
+  mooring piles and bollards (208). The water is flush with the ground, so there's no quay wall face.
+- Shop name awnings, slanted with the name on the front and top, came from their own session (201).
+- Chase camera: stops under ceilings and the floor above; in a vehicle the right stick or the mouse
+  orbit it (202). Perf: static city objects frozen out of the matrix walk, off-screen vehicles culled
+  top-down (206).
+
+Still open: B2 industrial kit, W1 sky glow and headlights on facades, W2 reflections, peds (later).
 
 ---
 
@@ -276,6 +281,6 @@ any vehicle/prop AABB it's inside), and draw your own vehicle's interior shell (
 ## Suggested order
 
 1-4 are done (see "Done since" above). What's left, in order:
-5. Blender packs: containers/quay (T2), industrial kit (B2).
+5. Blender pack: industrial kit (B2). Containers and quay (T2) are done.
 6. W1 sky glow and headlights on facades, W2 reflections.
 7. Peds as models (later).
