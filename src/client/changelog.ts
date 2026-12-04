@@ -5,10 +5,15 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 294, date: '2026-12-04', title: 'Matte tyres', items: [
+  { id: 295, date: '2026-12-04', title: 'Matte tyres', items: [
     'Tyres are dull rubber now, not shiny like the paint, so they no longer flash light and dark stripes as the wheels turn. Rims and hubcaps still shine.',
     'The wheels on the simpler vehicles turn with the road too.',
     'Horses you owned before tack came in keep the western saddle and bridle they always rode in, so they ride as they did.',
+  ] },
+  { id: 294, date: '2026-12-04', title: 'People at the zoo', items: [
+    'The zoo has visitors now. While it\'s open, people come in at the gate and walk the promenade, stopping at the pens to look in and at the stands\' counters. There are as many as the zoo\'s books say are in, up to a couple of dozen about at once.',
+    'Townspeople whose day out is the zoo come as themselves, and go home when it\'s over. The rest are visitors from out of town.',
+    'At closing time everyone heads for the gate.',
   ] },
   { id: 293, date: '2026-12-04', title: 'Swifties on the job', items: [
     'Swifties now run real orders: they collect at the diners, restaurants, corner stores and gas stations (or come loaded off the van with a parcel) and take each order to a door.',

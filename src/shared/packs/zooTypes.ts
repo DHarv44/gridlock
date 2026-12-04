@@ -54,6 +54,10 @@ export interface ZooSpec {
   staff: ZooJob[];
   /** The stands it can put up along the promenade. */
   stands: ZooStand[];
+  /** Who walks it (docs/ZOO.md slice 4b): residents on their day out, and for the rest of those the
+   *  book has in, visitors from out of town dressed as ped archetype `tourist`; at most `most` about
+   *  the grounds at once near a player. */
+  visitors: { tourist: string; most: number };
   /** How often whoever's at the office window goes for a gun instead of the till (0..1). */
   office: { fightBack: number };
 }

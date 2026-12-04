@@ -453,8 +453,9 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 - **Own the zoo** (asked 2026-12-04; after the parks and zoo design pass; in progress: the design
   and its four slices in [ZOO.md](ZOO.md), slice 1 done, slice 2 done: the pens run from the
   office and the world draws them as the book has them; slice 3 done: staff, wages,
-  sickness, escapes and the till held up, the staff census residents on shifts; slice 4a done:
-  stands along the promenade with census vendors; 4b, visitors walking the zoo, to come). The zoo is a property you
+  sickness, escapes and the till held up, the staff census residents on shifts; slice 4 done:
+  stands along the promenade with census vendors, and visitors walking the zoo: residents on
+  their day out, then out-of-towners). The zoo is a property you
   can buy, like the bars and the casino. Its owner runs it as a light zoo-management game, in the
   genre of the zoo tycoon games but our own design and look, with no copied names, art or rules:
   - **The office.** A screen in the zoo office (the bar games' box) shows the grounds as a plan:
