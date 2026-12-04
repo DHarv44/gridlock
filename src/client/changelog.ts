@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 234, date: '2026-12-04', title: 'People with shape', items: [
+    'People have rounded heads with a jaw, sloping shoulders, round tapered arms and legs, hands and shoes with a toe, in place of plain boxes.',
+    'Outfits, colours, hair and poses are the same as before, just shaped.',
+  ] },
   { id: 233, date: '2026-12-04', title: 'Roads below the kerb', items: [
     'The road now sits a kerb\'s height below everything beside it. Pavements, yards, parks, car parks and shop fronts are all level with each other, and the kerb is the step down to the road.',
     'At crossings, driveways and car-park entrances the pavement ramps down to the road.',
