@@ -13,6 +13,10 @@ are in docs/TEAM.md.
 a performance baseline), ship the homeless camps and the first part of talk-to-anyone, and fix the
 must-fix bugs QA/QC found in today's features.
 
+**Milestone 1 (staging into main) at the end of the sprint:** staging is 120 commits ahead
+of main (#298–#322). It goes to main once the rent must-fixes and the camp fixes are on staging
+and the tester's smoke test of staging passes (the bar is in docs/TEAM.md).
+
 | Item | Owner | State |
 |---|---|---|
 | Striped tires after driving (art/tire-stripes) | Artist | Done #320 (tester checks it on staging) |
@@ -24,7 +28,7 @@ must-fix bugs QA/QC found in today's features.
 | Talk to anyone, slice 1: meet anyone (feature/talk-to-anyone) | Worker A | In test |
 | Splash screen load time (feature/perf-splash) | Worker A | In QA (with a join-flow check) + perf agent re-measuring; skips the tester |
 | Rent must-fixes: tenant's things kept; no rent while away (feature/rent-fixes) | Worker B | Back to Worker B: QA must-fix (lease ends after 7 game days away) |
-| Keno nav wrap and lost mid-draw click (qa/keno-nav) | QA/QC | Merging |
+| Keno nav wrap and lost mid-draw click (qa/keno-nav) | QA/QC | Done #322 |
 | Map ring for owned services; objective box over the inspector (feature/hud-polish) | Worker A | To do (quick win, after front menus) |
 | Performance deep dive (perf/baseline → docs/PERF-BASELINE.md) | Performance | In progress |
 | Smoke test of today's features on staging | Tester | In progress |

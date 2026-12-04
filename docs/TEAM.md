@@ -14,7 +14,7 @@ docs/PLAYTEST.md (how to play and test the game) and docs/ART.md (the art style 
 | **Tester** | Plays a finished feature as a studio tester: the happy path, then tries to break it; files bugs with repro steps and, if it has one, a possible fix | Writes code of any kind |
 | **QA/QC** | Reviews a feature for UX, UI, gameplay design, performance, art fit and code quality; reports each issue with where it is and, if it has one, a possible fix | Writes code of any kind, even a typo fix |
 | **Performance** | Owns speed: measures (docs/PERF-BASELINE.md, with repeatable methods), diagnoses, sets budgets and guards them with cheap checks, builds dev-only perf tools, verifies fixes before and after, and reviews the performance side of other work. Findings go to the coordinator, who decides who fixes them and when | Fixes game code or art itself |
-| **Integrator** | The only one who merges into staging (and into main, only when the user says so); numbers the changelog; cleans up branches. Also the team's lore and game expert: anyone can ask it about the story, cast, places, systems, where code lives and past decisions, and it keeps docs/GAME-GUIDE.md current | Builds features; does performance work |
+| **Integrator** | The only one who merges into staging (and into main, when the coordinator calls a milestone); numbers the changelog; cleans up branches. Also the team's lore and game expert: anyone can ask it about the story, cast, places, systems, where code lives and past decisions, and it keeps docs/GAME-GUIDE.md current | Builds features; does performance work |
 
 ## The life of a feature
 
@@ -48,8 +48,11 @@ user's decision (canon) or a session's invention (design). Check docs/GAME-GUIDE
 
 ## Branches and merging
 
-- `staging` is where finished work lands. `main` changes only at milestones, when the user
-  approves, and only the integrator merges into it. Nobody pushes to main.
+- `staging` is where finished work lands. `main` changes only at milestones. The coordinator
+  sets them and calls the merge, and only the integrator merges into main. Nobody else pushes
+  to main. A milestone needs: the sprint's must-fixes on staging, the tester's smoke test of
+  staging passed, tsc and a production build clean, and no known bug that loses a player's
+  things or progress.
 - Branch names: `feature/<item>` for workers, `art/<item>` for the artist.
 - The shared checkout T:\Dev\gridlock is on staging and serves the dev game on :5229 (API :5228).
   Nobody edits files in it. The only git command anyone runs there is
