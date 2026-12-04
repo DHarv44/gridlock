@@ -342,6 +342,11 @@ item reports before-and-after numbers measured the same way. The tester checks n
   room.ts and phone.ts are over the size limit (the split pass in "Returned to the backlog").
   Once this review is complete, the integrator also code-reviews every branch sent to it for merge,
   against the same standards (see docs/TEAM.md).
+- **Failing script: persistence.ts** "legacy room gains a persistent citywide census" fails on staging
+  (Worker A, 2026-12-04; not caused by the front-menus work).
+- **Industrial wall kit in one mesh per tile** (perf agent, 2026-12-04): #325's kit parts add an
+  instanced mesh per tile per kind (+245 draws at eye level). Merging them per tile would cost about 50.
+  Do it after the eye-level draw distance lands, if the guard still shows a cost.
 - **Prompts clean-up** (asked 2026-12-04). Go through every prompt and instruction a player reads:
   interaction prompts ("E Talk · Name", "Help · Unit 404"), HUD hints, phone and menu text, tutorial
   and mission texts, and changelog entries. For each one, decide whether it's needed at all (no

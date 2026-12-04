@@ -39,13 +39,13 @@ The tester, QA/QC and the performance agent check that build, and it goes to mai
 | Rent must-fixes; lease ends after 14 real days away (feature/rent-fixes) | QA must-fix; can lose players' things; milestone gate | Worker B | QA PASS, in test; Worker B switching the cap to 14 real days |
 | Homeless camps, slices 1–3 (feature/camps-look) | Goal | Worker B | Worker B folding in the test fixes, then one test of the whole stack |
 | Talk to anyone, slice 1 (feature/talk-to-anyone) | Goal | Worker A | Back to Worker A: 3 minor, 3 polish from test |
-| Front-menu once-over (feature/front-menus) | The user's ask; labels cut off and Back broken on the pad | Worker A | In progress |
+| Front-menu once-over (feature/front-menus) | The user's ask; labels cut off and Back broken on the pad | Worker A | In test (after rent) + QA |
 | Splash follow-ups: no hang if the game chunk is gone after a deploy (feature/splash-followups) | Bug the splash work exposes on every deploy | Worker A | To do |
 | Swiftbox and compass must-fixes (feature/fixes-compass-orders) | QA must-fixes in today's features | Worker A | To do |
 | Offline seller keeps a sold property in their save? (feature/offline-sale-owned) | Possible progress bug | Worker B | Done: not a bug (rebuilt from econ.owners on join) |
 | Perf fix 1: saves off the game tick (perf/saves-off-tick) | The hourly stutter every player feels | Worker B | To do |
-| Perf fix 4: street props tiled, lighter models (perf/street-props) | Frame rate | Artist | To do (next) |
-| Perf fix 2: eye-level draw distance (perf/draw-distance) | Frame rate, the biggest single gain | Artist | To do |
+| Perf fix 4: street props tiled, lighter models (perf/street-props) | Frame rate | Artist | In QA + perf agent verifying |
+| Perf fix 2: eye-level draw distance (perf/draw-distance) | Frame rate, the biggest single gain | Artist | In progress |
 | Perf guard checks (perf/tools) | Needed for the release-candidate pass | Performance | Done; front-load.ts port and temp-folder fix in progress |
 | Changelog fixes for rc-1: main's ids restored, wording fixed, no key names (chore/changelog-rc1) | QA must-fix; What's new breaks for main players | Integrator | Done; the rent lines fold into #315 when rent-fixes merges |
 | Release-candidate pass on rc-1 | Milestone 1 | Tester, QA/QC, Performance | To do, once rent and camp fixes land |
@@ -77,6 +77,9 @@ is planned, except to finish a step already in progress.
   one consolidated order when it sees an agent working from an old one.
 - **Shared node_modules kept breaking.** It was emptied through a worktree junction twice. Fixed:
   every worktree gets its own install; the steps are in docs/TEAM.md.
+- **A merge raised the frame cost.** #325 (industrial details) added 245 draws at eye level, found by
+  the new draw guard after it merged. Fixed going forward: render and art branches get a guard run
+  before MERGE; the eye-level draw distance (fix 2) takes the cost back.
 - **Binary conflicts.** Two art branches rebuilding the same .glb conflict. The second rebuilds the
   file on top of the first, never by picking one side.
 
@@ -88,5 +91,8 @@ is planned, except to finish a step already in progress.
   team with set roles and ports.
 - Ideas the user mentioned went straight into production. Fixed: ideas go to the backlog unless
   the user says now.
+- Sprint 1 is too big and is taking a long time (the user's note). From sprint 2 on, sprints are
+  small: one focused goal, one or two items per builder (workers and artist), and a release to main
+  at the end of each, so finished work reaches main sooner.
 - Work outside the sprint goal crept in (trees, industrial details, quick wins). Fixed: the scope
   rule at the top of this board.

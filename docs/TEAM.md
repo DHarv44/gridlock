@@ -35,9 +35,13 @@ docs/PLAYTEST.md (how to play and test the game) and docs/ART.md (the art style 
 The tester and QA/QC never write code: not fixes, not test scripts. Anything they find that
 isn't part of the feature in hand goes to the coordinator, who puts it on the sprint board or
 the backlog.
-6. **Merge.** On QA PASS the integrator merges the branch into staging, gives its changelog entry
+6. **Performance check.** A branch that touches render or art code (src/client/render, models,
+   art/) gets a run of the performance agent's guards (scripts/perf-guard-draws.ts, and
+   scripts/perf-guard.ts for server changes) before the coordinator sends MERGE. Over a limit
+   means a fix or a decision from the coordinator, not a silent raise.
+7. **Merge.** On QA PASS the integrator merges the branch into staging, gives its changelog entry
    the next id, runs tsc, pushes, fast-forwards the shared checkout and deletes the branch.
-7. **Done.** The coordinator tells the user what shipped and moves the worker to its next item.
+8. **Done.** The coordinator tells the user what shipped and moves the worker to its next item.
    Workers don't sit idle while their feature is in test: they start the next item.
 
 **Code review by the integrator (starts after the full code review in the backlog is done).**
