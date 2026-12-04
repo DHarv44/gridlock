@@ -79,13 +79,27 @@ It's in the genre of the zoo tycoon games, but the design, names, art and number
      - The office warns of restless pens. The owner and the town hear when one gets out.
      - Test: `scripts/zoo-escape.ts`.
    - **3c (done): the till held up** (`server/game/zoo/zooTill.ts`).
-     - A keeper (`ZooSpec.office.clerk`) works the office window, kept like a shop's clerk.
+     - The ticket seller (the `sell` job) works the office window on their shift. Off shift
+       there's nobody at the window, and the till's locked away.
      - Cover them with a gun, as at a shop counter (`systems/robbery.ts` covering), and the till
-       comes out a little at a time. Some go for a gun instead (`fightBack`).
-     - The alarm puts the robber on the police's books, and the guards on duty
-       (`office.guard`) come out of the keepers' yard for them.
+       comes out a little at a time. Some go for a gun instead (`office.fightBack`).
+     - The alarm puts the robber on the police's books, and the guards on duty at the gate come
+       for them.
      - The owner gets a text saying what was taken.
      - Test: `scripts/zoo-till.ts`.
+   - **3d (done): the staff are census residents** (`server/game/zoo/zooCrew.ts`). A live world:
+     - Each job names a pack profession (`ZooJob.profession`: zookeeper, vet, zoo_guard,
+       ticket_seller), with its own dress, title and shifts.
+     - Each head the book counts is a post on the city's roster (`serviceRoster.ts` addPost),
+       held by a resident hired from those out of work, nearest first. They take up the trade,
+       and their household's means follow it. Inspecting one shows "Name · Zookeeper".
+     - They walk in for their shift and stand at their places: the seller at the window, the
+       guards either side of the gate, the keepers and the vet about the yard. Off shift they go
+       home, and the zoo is the quieter for it.
+     - Letting one go (dropPost) leaves that resident out of work.
+     - Escapes count the guards on shift; the alarm calls the guards at their places.
+     - Wages are still paid by the zoo's book at midnight (`zooNight.ts`), not the firms'
+       payroll: firms don't own service lots, so the zoo isn't a firm.
 4. **Visitors and stands.**
    - Stands (food, drink, toilets, benches, a gift shop) go in slots along the promenade, appear in
      the world, and add to what each visitor spends and how long they stay.

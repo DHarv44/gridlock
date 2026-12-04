@@ -98,9 +98,11 @@ function build(host: LotHost, lot: Lot, z: ZoneSpec, p: PremisesSpec | undefined
   t0: number, t1: number, depth: number): void {
   const rng = host.rng, form = p?.form;
   // [setback from the front, depth, gap each side]
-  const [set, deep, side] = form === 'hall' ? [2, depth - 4, 1.5] : form === 'shed' ? [4, depth - 3, 2]
+  const [set0, deep, side] = form === 'hall' ? [2, depth - 4, 1.5] : form === 'shed' ? [4, depth - 3, 2]
     : form === 'office' ? [1.5, 11, 0.5] : form === 'loft' ? [0.5, 9, 0.5] : form === 'shack' ? [3.5, 6.5, 0]
     : [0.5, rng.range(14, 24), 0.4];
+  // Tables or nets out front (PremisesSpec.dress): the building stands back to make room for them.
+  const set = form !== 'shack' && p?.dress?.some((d) => d === 'tables' || d === 'nets') ? set0 + 3 : set0;
   let u0 = t0 + side, u1 = t1 - side;
   // A shack is narrower than its plot: tables beside it as well as out front.
   if (form === 'shack' && u1 - u0 > 9) { const m = (u0 + u1) / 2 + rng.range(-1, 1); u0 = m - 4.5; u1 = m + 4.5; }

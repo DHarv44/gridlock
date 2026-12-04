@@ -54,6 +54,9 @@ export interface Ai {
    *  there, not walk (someone making a break for it). `straight`: the way there's already known to
    *  be clear (missions/floorPath.ts), so straight at it. */
   post: { x: number; y: number; angle: number; pose?: import('../../shared/packs/types').PostPose; doing?: string; exact?: boolean; run?: boolean; straight?: boolean } | null;
+  /** Under a truce for a job (a sit-down: missions/sitDown.ts): a gang member who won't jump players
+   *  on sight however little his gang thinks of them. He still fights back. */
+  truce?: boolean;
   squad: number;            // dispatch squad id, 0 none
   crew: number;             // vehicle this ped crews (cops, medics), 0 none
   panicT: number;

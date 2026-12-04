@@ -14,6 +14,7 @@ import { VERBS } from '../../shared/verbs';
 import { WORLD } from '../../shared/world/worldSpec';
 import type { ParticleLayer } from './particles';
 import { ShopAwnings } from './shopAwnings';
+import { premisesSigns } from './harbourPremises';
 
 const texCache = new Map<string, THREE.CanvasTexture>();
 
@@ -92,6 +93,8 @@ export class Storefronts {
       this.forSaleBoard(p, lot);
     }
     for (const s of city.studios ?? []) this.front(s, city.lots[s.lot], STUDIOS[s.spec].sign, studioColor(STUDIOS[s.spec]), false);
+    // A fishing harbour's premises that aren't properties: their names (harbourPremises.ts).
+    premisesSigns(scene, city, this.awnings);
     this.awnings.build(scene);
     onEyeLevel((eyes) => {
       for (const o of this.flat) o.visible = !eyes;

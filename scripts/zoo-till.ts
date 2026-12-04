@@ -1,6 +1,6 @@
 // Headless checks of holding up the zoo office's till (docs/ZOO.md slice 3c; server game/zoo/zooTill.ts):
-// - A keeper works the office window.
-// - The owner covering their own keeper is nothing.
+// - The ticket seller (a census resident, on shift) works the office window.
+// - The owner covering their own staff is nothing.
 // - Anyone else covering them with a gun gets the till, a little at a time.
 // - The alarm puts the robber on the police's books, and the zoo's guards come for them.
 // - The owner hears what was taken.
@@ -34,18 +34,22 @@ const ped = (pl: typeof owner) => w.peds.get(pl.pid)!;
 const stand = (pl: typeof owner, x: number, y: number) => { const p = ped(pl); p.body.x = x; p.body.y = y; p.body.vx = 0; p.body.vy = 0; };
 const keepAlive = () => { for (const pl of [owner, robber]) ped(pl).hp = Math.max(ped(pl).hp, 50); };
 const tick = (n: number, each?: () => void) => { for (let i = 0; i < n; i++) { keepAlive(); each?.(); room.tick(); } };
-const clerk = () => z.tills.clerkOf({ k: gk } as never);
+const zb = () => (z as unknown as { books: Parameters<typeof z.crew.atWork>[0][] }).books.find((b) => b.k === gk)!;
+const clerk = () => z.crew.atWork(zb(), 'sell')[0];
 
+// Mid-morning: the ticket seller (09:00) and the first guard (06:00) are on shift.
+w.gameMinutes = 10 * 60;
 stand(owner, o.x, o.y);
 owner.cash = 1_000_000;
 check(z.handle(owner, { op: 'buy', g: gk }) === null, 'bought the zoo');
-// Away, so the keeper comes on at the window.
+// Away, so the ticket seller comes on at the window.
 const mx = (g.rect.x0 + g.rect.x1) / 2, my = (g.rect.y0 + g.rect.y1) / 2, len = Math.hypot(g.gate.x - mx, g.gate.y - my);
 const away = { x: g.gate.x + ((g.gate.x - mx) / len) * 80, y: g.gate.y + ((g.gate.y - my) / len) * 80 };
 stand(owner, away.x, away.y); stand(robber, away.x + 3, away.y);
-tick(30);
+tick(30 * 2);
 const c = clerk();
-check(!!c && Math.hypot(c.body.x - o.x, c.body.y - o.y) < 1.5, 'a keeper works the office window');
+check(!!c && Math.hypot(c.body.x - o.x, c.body.y - o.y) < 1.5, 'a ticket seller works the office window');
+check(!!c?.resident && c.resident.job?.title === 'Ticket seller', `a census resident: ${c?.resident?.identity?.name} · ${c?.resident?.job?.title}`);
 // Covering them: aim held, a loaded gun, pointed at them.
 // One input a tick, queued as the client sends them (scripts/robbery.ts does the same).
 const cover = (pl: typeof owner) => () => {
@@ -62,7 +66,7 @@ w.rng.next = () => 0.99; // nobody goes for a gun
 book().till = 5000;
 stand(owner, o.x - (c!.body.x - o.x) * 3, o.y - (c!.body.y - o.y) * 3);
 tick(30 * 2, cover(owner));
-check(!z.tills.holdUps.size && book().till === 5000, 'the owner covering their own keeper is nothing');
+check(!z.tills.holdUps.size && book().till === 5000, 'the owner covering their own staff is nothing');
 stand(owner, away.x, away.y);
 
 const cash0 = robber.cash;

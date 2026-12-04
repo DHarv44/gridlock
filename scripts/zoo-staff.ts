@@ -39,9 +39,16 @@ pl.cash = 1_000_000; pl.bank = 0;
 check(send('buy') === null, 'bought the zoo');
 const staff = book().staff;
 check(staff.keeper === 4 && staff.vet === 1 && staff.guard === 1, `came with its staff (${JSON.stringify(staff)})`);
+// They're census residents, each on a post of the city's roster with the job's trade.
+const lot = w.city.services[g.place].lot;
+const holder = (key: string) => w.services!.posts.get(`${lot}/zoo/${key}`)?.staff[0];
+const keeper3 = holder('keeper/3'), vet = holder('vet/0');
+check(!!keeper3 && keeper3.job?.lot === lot && keeper3.profession === 'zookeeper' && keeper3.job.title === 'Zookeeper', `a keeper is a resident: ${keeper3?.identity?.name} · ${keeper3?.job?.title}`);
+check(vet?.profession === 'vet' && ((w.services as unknown as { census: { households: { means?: number }[] } }).census.households[vet.household - 1].means ?? 0) >= 3, `the vet's a vet, and their household lives on it (${vet?.identity?.name})`);
 const fine = wellAvg();
 // Short of keepers: everyone fares worse.
 check(send('staff', 'keeper', -1) === null && send('staff', 'keeper', -1) === null && staff.keeper === 2, 'let two keepers go');
+check(!holder('keeper/3') && !keeper3!.job && keeper3!.profession === 'unemployed', `let go, ${keeper3!.identity?.name} is out of work`);
 check(wellAvg() < fine, `the animals fare worse (${Math.round(fine * 100)}% → ${Math.round(wellAvg() * 100)}%)`);
 check(send('staff', 'keeper', 1) === null && send('staff', 'keeper', 1) === null && wellAvg() === fine, 'two back on, and they\'re as they were');
 check(send('staff', 'vet', 5) === 'No such job.', 'one at a time');

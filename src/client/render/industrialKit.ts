@@ -32,6 +32,8 @@ const plain = new THREE.MeshLambertMaterial({ color: '#ffffff' });
 /** One Batch per part of each model, by its role: `lamp` glows at night, `chain` is cut-out mesh. */
 export class Kit {
   private kinds = new Map<string, { batch: Batch; color: string }[]>();
+  /** Pieces added from now on belong to this building (the walk-in cutaway hides them with it; -1 none). */
+  owner = -1;
   constructor(private lookup: (id: string) => Model | undefined) {}
 
   has(id: string): boolean { return !!this.parts(id); }
@@ -52,7 +54,7 @@ export class Kit {
   /** Model `id` at ground point (x, y), raised `z`, its +X out along world angle `angle`; `along`
    *  stretches it along the wall (its Blender Y), `up` heightwise. */
   add(id: string, x: number, y: number, angle: number, along = 1, up = 1, z = 0): void {
-    for (const p of this.parts(id) ?? []) p.batch.add(x, z, y, 1, up, along, p.color, -angle);
+    for (const p of this.parts(id) ?? []) { p.batch.owner = this.owner; p.batch.add(x, z, y, 1, up, along, p.color, -angle); }
   }
 
   build(scene: THREE.Scene): void {
