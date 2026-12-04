@@ -571,6 +571,21 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     placing). It sells second-hand.
   Nouns (telescopes, eyepieces, targets, prices) in the pack; the verbs (the eyepiece view,
   magnification, seeing) in the engine, sharing the night sky's catalogue.
+- **Sellow, a property app on the phone** (asked 2026-12-04). The user asked for a phone app that's
+  "a play on Zillow". It's our own parody app, with no copied names, logos or look.
+  - **Browse.** Every property for sale or to rent in the city: houses, flats, shops, bars, the zoo,
+    arcades, ranches and other businesses.
+  - **Listings.** Each has a picture, price, size and rooms, district, a map pin and a price
+    history. A business's listing shows its takings.
+  - **Finding.** Filters, saved favourites, and "take me there", which sets the GPS route.
+  - **Sellestimate.** A value for every property, including ones not for sale. It moves with the
+    district, its crime and what's been done to the place.
+  - **Owners.** Players can list their own property for sale or rent to other players at their
+    own price. They take offers and accept or turn them down in the app.
+  - **Closing.** Buying still closes in person at the property, or through the app's "make an
+    offer" for a player's listing. Rent is collected automatically.
+  Nouns (listing kinds, districts, price factors) in the pack; the verbs (valuation, listings,
+  offers) in the engine.
 
 
 ## P. The AAA pass (asked 2026-12-02; the user approved every recommendation: "come up with a plan and execute until finished")
