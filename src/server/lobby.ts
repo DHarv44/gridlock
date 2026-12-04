@@ -239,6 +239,13 @@ export class Lobby {
     });
   }
 
+  /** Every room saved and shut down (the server stopping: main.ts). */
+  async closeAll(): Promise<void> {
+    const rooms = [...this.rooms.values()];
+    this.rooms.clear();
+    await Promise.all(rooms.map((r) => r.close()));
+  }
+
   private reap(): void {
     const now = Date.now();
     for (const [code, r] of this.rooms) {

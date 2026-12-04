@@ -65,7 +65,9 @@ export interface RoomSave {
 
 const DIR = process.env.GRIDLOCK_DATA ?? join(process.cwd(), 'data');
 
-const file = (code: string) => join(DIR, `room-${code.replace(/[^A-Z0-9]/gi, '')}.json`);
+/** Where a room's save is kept. */
+export const roomFile = (code: string) => join(DIR, `room-${code.replace(/[^A-Z0-9]/gi, '')}.json`);
+const file = roomFile;
 
 export function loadRoom(code: string): RoomSave | null {
   try {

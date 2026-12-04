@@ -72,19 +72,14 @@ export class InviteHost {
         ? 'Install once with winget install --id Cloudflare.cloudflared --exact, then run npm run share in a new terminal.'
         : 'Install cloudflared, then run npm run share again.');
     });
+    // (Ctrl+C and the host's stop end the process once the rooms are saved: main.ts.)
     const stop = () => { tunnel.kill(); };
-    const interrupt = () => process.exit(130);
-    const terminate = () => process.exit(143);
     process.once('exit', stop);
-    process.once('SIGINT', interrupt);
-    process.once('SIGTERM', terminate);
     tunnel.once('close', () => {
       this.origin = undefined;
       this.sharing = 'failed';
       console.warn('Internet sharing stopped. The local game is still running.');
       process.off('exit', stop);
-      process.off('SIGINT', interrupt);
-      process.off('SIGTERM', terminate);
     });
   }
 }
