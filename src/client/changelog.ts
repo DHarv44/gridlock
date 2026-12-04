@@ -4,6 +4,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 128, date: '2026-12-03', title: 'Darts: a cleaner board', items: [
+    'The black ring round the dartboard and the big shadow it threw are gone: just the board, with a slight shadow for depth.',
+  ] },
   { id: 127, date: '2026-12-03', title: 'Shuffleboard, polished', items: [
     'The shuffleboard is 3D now, still seen from above in both views: lacquered maple in strips, the lines and numbers painted under the finish, black gutters and pit, walnut rails.',
     'Three lamps hang along the board, with pools of light and a soft sheen on the wood.',

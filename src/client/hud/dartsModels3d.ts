@@ -1,6 +1,6 @@
 // The dartboard and the darts in 3D, for the board on the table screen (dartsScene.ts) and the big
 // dart's replay (dartReplay.ts). The board: its face (dartsBoard.ts's drawing, with the sisal's
-// bristle grain over it), the steel wire spider standing proud of it, in a black surround. A dart:
+// bristle grain over it), the steel wire spider standing proud of it. A dart:
 // steel point, ringed tungsten barrel, shaft and four flights, in a group that spins about its length.
 // Metres, the board's face at z = 0 round the origin, a dart's point at its origin, the rest along +z.
 import * as THREE from 'three';
@@ -32,11 +32,12 @@ function faceTexture(): THREE.CanvasTexture {
 
 let face: THREE.CanvasTexture | null = null;
 
-/** The board: body, face, the spider's rings and radial wires, the surround. */
+/** The board: body, face, the spider's rings and radial wires. */
 export function buildBoard(): THREE.Group {
   const g = new THREE.Group(), R = mm(BOARD);
   const body = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 0.038, 96), new THREE.MeshStandardMaterial({ color: '#151515', roughness: 0.9 }));
-  body.rotation.x = Math.PI / 2; body.position.z = -0.019; body.receiveShadow = true;
+  // Its thickness throws a slight shadow on the cabinet: a little depth.
+  body.rotation.x = Math.PI / 2; body.position.z = -0.019; body.receiveShadow = body.castShadow = true;
   const front = new THREE.Mesh(new THREE.CircleGeometry(R, 128), new THREE.MeshStandardMaterial({ map: (face ??= faceTexture()), roughness: 0.95 }));
   front.position.z = 0.0004; front.receiveShadow = true;
   g.add(body, front);
@@ -53,11 +54,6 @@ export function buildBoard(): THREE.Group {
     w.position.set(r * Math.sin(a), r * Math.cos(a), 0.0008); w.rotation.z = -a; w.castShadow = true;
     g.add(w);
   }
-  // The catch ring round it: black foam, rounded off at the edge.
-  const pts = [[R + 0.001, 0], [R + 0.004, 0.022], [R + 0.03, 0.026], [R + 0.042, 0.012], [R + 0.044, -0.02]].map(([r, z]) => new THREE.Vector2(r, z));
-  const surround = new THREE.Mesh(new THREE.LatheGeometry(pts, 128), new THREE.MeshStandardMaterial({ color: '#121212', roughness: 0.85 }));
-  surround.rotation.x = Math.PI / 2; surround.receiveShadow = surround.castShadow = true;
-  g.add(surround);
   return g;
 }
 
