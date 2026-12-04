@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 152, date: '2026-12-04', title: 'Furniture that looks built', items: [
+    'Counters, bars and kitchen ranges stand on a recessed plinth, and a bar\'s top overhangs its front.',
+    'Desks are a top on two end panels, beds a mattress on a base, kitchen prep tables steel on legs, and hospital curtains hang from a rail.',
+  ] },
   { id: 151, date: '2026-12-04', title: 'Chase view, and a closer look on foot', items: [
     '\\ now steps through three views: from above, out of your own eyes, and a chase view just behind you, or behind your car when you\'re driving.',
     'On a controller, click the left stick to change the view. Calling your car and the horn move to the right stick click, and hitching to the touchpad.',
