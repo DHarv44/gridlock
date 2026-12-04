@@ -355,6 +355,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
   branch conflict (it happened to server/room.ts on the rent fixes). Pick one rule and add a
   .gitattributes, renormalizing in one commit when no branches are open. Replaces the quick win
   "normalize room.ts to LF".
+- **Talk checks skipped in Bayhaven** (QA, 2026-12-04): scripts/meet.ts (about line 125) needs a
+  civilian archetype with `talker`, and Bayhaven has none, so the "talks their own lines" and
+  "scared talker turns wary" checks are skipped silently. Pick any talker, or fail when none is found.
 - **Game mode checked per universe** (QA, 2026-12-04): server/lobby.ts:200 checks a hello's mode
   against the lobby's installed universe's MODES, not the room's universe. The ids match today; a
   mode only Redrock has would become free roam. Use the room universe's modes.

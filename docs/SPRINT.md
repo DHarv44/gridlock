@@ -38,7 +38,7 @@ The tester, QA/QC and the performance agent check that build, and it goes to mai
 | Game guide (docs/GAME-GUIDE.md) | Team needs it | Integrator | Done |
 | Rent must-fixes; lease ends after 14 real days away (feature/rent-fixes) | QA must-fix; can lose players' things; milestone gate | Worker B | Done: merged into #315 (c51d9027) |
 | Homeless camps, slices 1–3 (feature/camps-look) | Goal | Worker B | Tester PASS on 9ea8738. QA CHANGES: walk-home flip-flop, Bayhaven text in engine code, + 4 small; Worker B fixing with the pose. Art review: layout and light pass; Worker B redoing the lying pose (face down, not curled on the side) and mattress sleepers |
-| Talk to anyone, slice 1 (feature/talk-to-anyone) | Goal | Worker A | All fixes in (47530bb: the prompt follows the device); tester re-play, then QA re-check |
+| Talk to anyone, slice 1 (feature/talk-to-anyone) | Goal | Worker A | QA PASS (47530bb: the prompt follows the device); waiting on the tester's re-play, then MERGE |
 | Front-menu once-over (feature/front-menus) | The user's ask; labels cut off and Back broken on the pad | Worker A | QA: the 4 must-fixes pass; 1 new must-fix (title menu rows hidden at 1280×800 and 1366×768) + accents dropped from names; then a last re-check |
 | Splash follow-ups: no hang if the game chunk is gone after a deploy (feature/splash-followups) | Bug the splash work exposes on every deploy | Worker A | To do |
 | Swiftbox and compass must-fixes (feature/fixes-compass-orders) | QA must-fixes in today's features | Worker A | To do |
