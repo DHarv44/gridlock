@@ -34,13 +34,16 @@ const FINISH: Partial<Record<Interior['layout'], Finish>> = {
 
 const proud = (r: Rect, m: number): Rect => ({ x0: r.x0 - m, y0: r.y0 - m, x1: r.x1 + m, y1: r.y1 + m });
 
-/** Puts the finish on every wall of the room: `add(rect, y, h, colour)` as for the walls. */
-export function wallFinish(i: Interior, wall: string, add: (r: Rect, y: number, h: number, color: string) => void): void {
+type Add = (r: Rect, y: number, h: number, color: string) => void;
+
+/** Puts the finish on every wall of the room: `add(rect, y, h, colour)` as for the walls; the lower
+ *  finish itself through `lower` (its surface, render/wallSurface.ts). */
+export function wallFinish(i: Interior, wall: string, add: Add, lower: Add = add): void {
   const f: Finish = WORLD.modern ? FINISH[i.layout] ?? {} : { dado: { h: 1.0, color: shaded(wall, 0.62), rail: shaded(wall, 0.4) } };
   const skirt = f.skirt ?? shaded(wall, 0.5);
   for (const w of i.walls) {
     if (f.dado) {
-      add(proud(w.rect, 0.012), 0, f.dado.h, f.dado.color);
+      lower(proud(w.rect, 0.012), 0, f.dado.h, f.dado.color);
       add(proud(w.rect, 0.03), f.dado.h - 0.02, 0.05, f.dado.rail);
     }
     if (f.rail) add(proud(w.rect, 0.03), f.rail.y, f.rail.h, f.rail.color);

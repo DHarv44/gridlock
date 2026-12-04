@@ -3,7 +3,7 @@
 // a mounted TV, safety signs, blue hospital direction signs. Each knows how wide it is and how high it
 // hangs, so render/wallDecor.ts can find it a clear stretch of wall.
 import type { Rng } from '../../shared/rng';
-import type { Face, WallBuilder } from './wallKit';
+import { type Face, lines, type WallBuilder } from './wallKit';
 
 export type ItemKind = 'print' | 'photo' | 'painting' | 'poster' | 'clock' | 'notice' | 'neon' | 'tv' | 'safety' | 'wayfind';
 export interface Item { w: number; y0: number; y1: number; draw: (b: WallBuilder, f: Face, s: number, rng: Rng) => void }
@@ -11,15 +11,6 @@ export interface Item { w: number; y0: number; y1: number; draw: (b: WallBuilder
 const ART = [['#2f5d8a', '#e3b04b', '#c8553d'], ['#3a6b4a', '#d9c9a3', '#8a3b2e'], ['#6a4c93', '#f1c40f', '#2c3e50'], ['#d35400', '#ecf0f1', '#16a085']];
 const POSTER = ['#c0392b', '#2471a3', '#f1c40f', '#1e8449', '#7d3c98', '#e67e22'];
 const NEON = ['#ff4fa3', '#3fd2ff', '#5dff7a', '#ffb43f', '#ff5a3c'];
-
-/** Text: a few strips of `color` in rows down a panel. */
-function lines(b: WallBuilder, f: Face, s0: number, s1: number, y0: number, y1: number, off: number, color: string, rng: Rng, glow = false): void {
-  const rows = Math.max(1, Math.floor((y1 - y0) / 0.07));
-  for (let k = 0; k < rows; k++) {
-    const y = y1 - 0.04 - k * 0.07, len = (s1 - s0) * rng.range(0.45, 0.95);
-    b.slab(f, s0, s0 + len, y - 0.022, y, off, off + 0.004, color, glow);
-  }
-}
 
 /** A frame with a mat and a picture in it: blocks of colour (a print), or sky over land. */
 function framed(b: WallBuilder, f: Face, s: number, w: number, y0: number, y1: number, frame: string, rng: Rng, land: boolean): void {

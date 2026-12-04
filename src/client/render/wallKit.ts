@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Rect } from '../../shared/math';
+import type { Rng } from '../../shared/rng';
 
 /** A face of the room's walls: the plane x = c (`ax` 'x') or y = c, from `lo` to `hi` along it,
  *  facing into the room along +`ax` (n 1) or -`ax` (n -1). */
@@ -35,6 +36,15 @@ export function footOf(f: Face, s0: number, s1: number, off0: number, off1: numb
 /** A point on the floor `off` out from a face at `s` along it. */
 export const pointOf = (f: Face, s: number, off: number): { x: number; y: number } =>
   f.ax === 'x' ? { x: f.c + f.n * off, y: s } : { x: s, y: f.c + f.n * off };
+
+/** Text: a few strips of `color` in rows down a panel. */
+export function lines(b: WallBuilder, f: Face, s0: number, s1: number, y0: number, y1: number, off: number, color: string, rng: Rng, glow = false): void {
+  const rows = Math.max(1, Math.floor((y1 - y0) / 0.07));
+  for (let k = 0; k < rows; k++) {
+    const y = y1 - 0.04 - k * 0.07, len = (s1 - s0) * rng.range(0.45, 0.95);
+    b.slab(f, s0, s0 + len, y - 0.022, y, off, off + 0.004, color, glow);
+  }
+}
 
 export class WallBuilder {
   private lit: THREE.BufferGeometry[] = [];

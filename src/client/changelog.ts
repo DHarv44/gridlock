@@ -5,9 +5,16 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 191, date: '2026-12-04', title: 'Trees', items: [
+  { id: 192, date: '2026-12-04', title: 'Trees', items: [
     'The city\'s trees are maples, plane trees, tall columnar trees and pines, each a green of its own.',
     'Stand under one and you see its branches; from above, a lumpy crown with a soft shadow.',
+  ] },
+  { id: 191, date: '2026-12-04', title: 'Walls with character', items: [
+    'Inside walls have real surfaces now: exposed brick in bars, subway tile in diners, painted block in warehouses, workshops and the precinct, damask in the casino, wallpaper in homes.',
+    'Lower walls get their own finish too: wood panelling, red tile, dressed stone.',
+    'Doorways have frames, with wall closed over their heads, and light switches beside them. Public rooms get an exit sign and an extinguisher by the street door.',
+    'Sockets, air vents, cornices, pipework and sprinkler mains, plus new things on the walls: mirrors, wall lights, whiteboards, tool pegboards, chalkboards, calendars, a precinct city map, bookshelves and coat hooks.',
+    'The sun\'s shadows no longer fall indoors.',
   ] },
   { id: 190, date: '2026-12-04', title: 'Street furniture', items: [
     'Lamp posts are tapered steel poles on a cast base, with a curved arm and a proper street-light head that glows at night.',

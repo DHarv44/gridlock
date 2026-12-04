@@ -13,26 +13,35 @@ import { WORLD } from '../../shared/world/worldSpec';
 import { goodsOf } from './fixtureStock';
 import { ITEMS, type ItemKind } from './wallItems';
 import { type Face, facesOf, footOf, pointOf, WallBuilder } from './wallKit';
+import { type Fits, type Head, wallDetails } from './wallDetails';
+import { type PieceKind, PIECES } from './wallPieces';
 
+type Kind = ItemKind | PieceKind;
+const ALL: Record<Kind, (typeof ITEMS)[ItemKind]> = { ...ITEMS, ...PIECES };
 /** A venue's mix: how often each piece comes up, and about how far apart they hang (m). */
-interface Mix { items: Partial<Record<ItemKind, number>>; every: number }
-const HOME: Mix = { items: { print: 3, painting: 1, clock: 1 }, every: 2.8 };
-const WORK: Mix = { items: { safety: 4, notice: 1, clock: 1 }, every: 5 };
+interface Mix { items: Partial<Record<Kind, number>>; every: number }
+const HOME: Mix = { items: { print: 3, painting: 1, clock: 1, mirror: 1, shelf: 2, coathooks: 1, sconce: 1 }, every: 2.6 };
 const MIX: Partial<Record<Interior['layout'], Mix>> = {
-  diner: { items: { photo: 3, poster: 2, clock: 1, neon: 1 }, every: 2.4 },
-  barroom: { items: { neon: 3, tv: 2, print: 2, poster: 1 }, every: 2.6 },
-  shop: { items: { poster: 3, clock: 1 }, every: 5 }, kiosk: { items: { poster: 3, clock: 1 }, every: 4 },
-  showroom: { items: { poster: 3, clock: 1 }, every: 4 },
-  hospital: { items: { notice: 2, poster: 2, wayfind: 2, clock: 1 }, every: 3.5 },
-  office: { items: { print: 3, notice: 1, clock: 1 }, every: 3.5 },
-  precinct: { items: { notice: 3, clock: 1, print: 1 }, every: 3.2 },
-  bank: { items: { painting: 2, poster: 1, clock: 1 }, every: 4 },
-  tower: { items: { painting: 2, clock: 1 }, every: 4.5 }, apartments: { items: { print: 2, notice: 1 }, every: 4 },
-  casino: { items: { painting: 2, neon: 2 }, every: 4 }, club: { items: { neon: 1 }, every: 4 },
-  warehouse: WORK, workshop: WORK, home: HOME, flats: HOME,
+  diner: { items: { photo: 3, poster: 2, clock: 1, neon: 1, mirror: 1 }, every: 2.4 },
+  barroom: { items: { neon: 3, tv: 2, print: 2, poster: 1, mirror: 1, sconce: 2, chalkboard: 1 }, every: 2.4 },
+  saloon: { items: { painting: 1, print: 1, mirror: 1, sconce: 2, chalkboard: 1 }, every: 2.6 },
+  shop: { items: { poster: 3, clock: 1, calendar: 1, certificate: 1 }, every: 4.5 },
+  kiosk: { items: { poster: 3, clock: 1, calendar: 1 }, every: 3.5 },
+  showroom: { items: { poster: 3, clock: 1, certificate: 1 }, every: 4 },
+  hospital: { items: { notice: 2, poster: 2, wayfind: 2, clock: 1, certificate: 1 }, every: 3.2 },
+  office: { items: { print: 3, notice: 1, clock: 1, whiteboard: 2, certificate: 1, calendar: 1, shelf: 1 }, every: 3 },
+  precinct: { items: { notice: 3, clock: 1, print: 1, citymap: 1, whiteboard: 1, certificate: 1 }, every: 3 },
+  bank: { items: { painting: 2, poster: 1, clock: 1, sconce: 2, certificate: 1 }, every: 3.5 },
+  tower: { items: { painting: 2, clock: 1, sconce: 1 }, every: 4 },
+  apartments: { items: { print: 2, notice: 1, mirror: 1, sconce: 1 }, every: 3.5 },
+  casino: { items: { painting: 2, neon: 2, sconce: 3, mirror: 1 }, every: 3.2 },
+  club: { items: { neon: 2, poster: 1, mirror: 1 }, every: 3.5 },
+  warehouse: { items: { safety: 4, notice: 1, clock: 1, calendar: 1 }, every: 4.5 },
+  workshop: { items: { safety: 2, pegboard: 3, notice: 1, clock: 1, calendar: 1 }, every: 3 },
+  home: HOME, flats: HOME,
 };
-/** An older era: paintings, prints and a clock. */
-const OLD: Mix = { items: { painting: 2, print: 1, clock: 1 }, every: 3.5 };
+/** An older era: paintings, prints, a mirror, oil-lamp sconces, a clock, a trophy head. */
+const OLD: Mix = { items: { painting: 2, print: 1, clock: 1, mirror: 1, sconce: 2, antlers: 1, shelf: 1 }, every: 3 };
 
 type Used = { f: Face; s0: number; s1: number }[];
 const hit = (a: Rect, b: Rect) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
@@ -40,27 +49,27 @@ const inside = (r: Rect, x: number, y: number) => x > r.x0 && x < r.x1 && y > r.
 
 /** The room's wall pieces as one group (lit and glowing meshes), or null with none. `stood`: what the
  *  room's dressing stood against its walls (render/interiorDressing.ts). */
-export function wallDecor(i: Interior, k: number, stood: { r: Rect; h: number }[]): THREE.Group | null {
+export function wallDecor(i: Interior, k: number, stood: { r: Rect; h: number }[], wall: string, head: Head): THREE.Group | null {
   const b = new WallBuilder(), used: Used = [], faces = facesOf(i.room, i.walls), rng = new Rng(k * 2654435761 + 17);
   const tall = [...i.props.map((p) => ({ r: p.rect, h: p.h })), ...stood, ...i.walls.map((w) => ({ r: w.rect, h: 9 }))];
-  /** A stretch of face with wall behind it all along, clear of anything reaching up past `y0`. */
-  const fits = (f: Face, s0: number, s1: number, y0: number, out = 0.6): boolean => {
+  const fits: Fits = (f, s0, s1, y0, out = 0.6, free = false) => {
     if (s0 < f.lo + 0.15 || s1 > f.hi - 0.15) return false;
     for (const s of [s0, (s0 + s1) / 2, s1]) { const p = pointOf(f, s, -0.1); if (!i.walls.some((w) => inside(w.rect, p.x, p.y))) return false; }
     const foot = footOf(f, s0 - 0.05, s1 + 0.05, 0.02, out);
     if (tall.some((t) => t.h > y0 - 0.05 && hit(t.r, foot))) return false;
-    return !used.some((u) => u.f === f && u.s0 < s1 && u.s1 > s0);
+    return free || !used.some((u) => u.f === f && u.s0 < s1 && u.s1 > s0);
   };
   const take = (f: Face, s0: number, s1: number) => used.push({ f, s0: s0 - 0.3, s1: s1 + 0.3 });
 
   if (WORLD.modern) anchors(i, faces, b, fits, take, rng);
+  wallDetails(i, wall, faces, b, fits, take, rng, head);
   const mix = WORLD.modern ? MIX[i.layout] : OLD;
   if (mix) {
-    const kinds = Object.entries(mix.items).map(([kind, weight]) => ({ kind: kind as ItemKind, weight }));
+    const kinds = Object.entries(mix.items).map(([kind, weight]) => ({ kind: kind as Kind, weight }));
     let clock = false;
     for (const f of faces) {
       for (let s = f.lo + rng.range(0.8, mix.every); s < f.hi - 0.5; s += mix.every * rng.range(0.8, 1.25)) {
-        const kind = rng.weighted(kinds).kind, it = ITEMS[kind];
+        const kind = rng.weighted(kinds).kind, it = ALL[kind];
         if ((kind === 'clock' && clock) || !fits(f, s - it.w / 2, s + it.w / 2, it.y0)) continue;
         clock ||= kind === 'clock';
         it.draw(b, f, s, rng);
@@ -70,8 +79,6 @@ export function wallDecor(i: Interior, k: number, stood: { r: Rect; h: number }[
   }
   return b.build();
 }
-
-type Fits = (f: Face, s0: number, s1: number, y0: number, out?: number) => boolean;
 
 /** A venue's own pieces, before the mix: they get first pick of the wall. */
 function anchors(i: Interior, faces: Face[], b: WallBuilder, fits: Fits, take: (f: Face, s0: number, s1: number) => void, rng: Rng): void {
