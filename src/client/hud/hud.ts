@@ -198,10 +198,17 @@ export class Hud {
     input.addEventListener('blur', () => { if (this.chatInput === input) close(false); });
   }
 
+  /** What the action key is called on the device in use (game.ts: a controller's button, or the
+   *  first key it's bound to). */
+  actionKey: () => string = () => 'E';
+
+  /** The action prompt ("Talk · Name"), led by the action key; null hides it. */
   setPrompt(text: string | null): void {
-    this.put('prompt', text ?? '', (v) => {
+    const key = text ? this.actionKey() : '';
+    // (Redrawn when the key changes too: picking up a controller, or rebinding.)
+    this.put('prompt', text ? `${key}\n${text}` : '', (v) => {
       this.prompt.hidden = !v;
-      if (v) { this.prompt.innerHTML = '<kbd>E</kbd>'; this.prompt.append(v); }
+      if (v) { const kbd = document.createElement('kbd'); kbd.textContent = key; this.prompt.replaceChildren(kbd, text!); }
     });
   }
 

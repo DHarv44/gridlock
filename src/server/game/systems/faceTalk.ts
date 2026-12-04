@@ -44,7 +44,8 @@ export function faceTalk(w: World, missions: Missions, pl: Player, pedId: number
   if (!IDLE.has(o.ai.task)) return "They're in no mood to talk.";
   pl.talkT = w.time + GAP;
   pl.send({ t: 'meet', ped: o.id, card: cardOf(w, o, pl.ownerKey), says: '' } satisfies S2C);
-  know(o, pl.ownerKey);
+  // (Frightened by you, wanted or with a gun out, they're wary of you after, as anyone is.)
+  know(o, pl.ownerKey, pl.wanted > 0 || !!p.aimHeld);
   const who = o.spec.talker!;
   const say = (parts: Part[]) => talk(w, pl, 'face', parts, o.id);
   // Wanted, or a gun in their face: frightened folk say so and run.

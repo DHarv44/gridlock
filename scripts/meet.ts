@@ -126,6 +126,14 @@ const talker = PEDS.findIndex((p) => !!p.talker && !!CALLS[p.talker] && !p.rain 
 if (talker >= 0) {
   const t = talkTo(beside(talker, 1.3).id);
   check(t.hello && !!t.meet && t.meet.says === '', `a ${PEDS[talker].name} talks their own lines, with a card (${t.meet?.card.join(' | ')})`);
+  // Frightened the same way (a gun out), they're wary of you after too.
+  const r3 = room.census.residents.find((x) => x !== r && x !== r2 && !x.deceased && x.identity && !x.feelings?.[pl.ownerKey])!;
+  const teller = beside(talker, -1.3);
+  teller.resident = r3; teller.npcName = r3.identity!.name;
+  me.aimHeld = true;
+  talkTo(teller.id);
+  me.aimHeld = false;
+  check((r3.feelings?.[pl.ownerKey] ?? 0) < 0, `a ${PEDS[talker].name} faced with a gun is wary of you after (${r3.feelings?.[pl.ownerKey]})`);
 }
 
 console.log(failures ? `${failures} check(s) failed` : 'all meet checks passed');

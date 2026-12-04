@@ -82,6 +82,8 @@ import { PerformancePanel } from '../hud/performancePanel';
 import { makeAimAssist } from './aimAssist';
 import { Steering } from './steering';
 import { Input } from './input';
+import { keyName } from './controls';
+import { padButtonName } from './gamepad';
 import { TouchControls, vehicleNear } from './touch';
 import { lawUnits, nearestSiren, nearestVendor, ownEngine, signalGlows, trafficEngines } from './ambient';
 import { Ambience } from '../audio/ambience';
@@ -261,6 +263,8 @@ export class Game {
     this.view.roofUnder = (x, y) => statics.floorAt(x, y);
     this.view.onAir = () => { const id = this.radio.onAirStation; return id ? RADIO.find((r) => r.id === id)?.name ?? null : null; };
     this.input = new Input(canvas);
+    // The prompt's key: the controller's action button if that's what was used last, else its key.
+    this.hud.actionKey = () => (this.input.pad.active ? padButtonName(this.input.pad.buttonFor('action')) : keyName(this.input.bindings.keys('action')[0] ?? 'KeyE'));
     this.input.setFirstPerson(this.viewMode !== 'top');
     this.input.onInspect = (x, y) => {
       if (!this.running || !this.you) return;
