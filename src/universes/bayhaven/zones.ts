@@ -1,5 +1,6 @@
 import type { DistrictSpec, ZoneSpec } from '../../shared/packs/types';
 import { AMB } from './ambience';
+import { AIRPORT_ZONE } from './airport';
 
 const civTraffic = [
   { id: 'sedan', weight: 10 }, { id: 'compact', weight: 6 }, { id: 'hatchback', weight: 6 }, { id: 'wagon', weight: 3 },
@@ -153,6 +154,7 @@ export const ZONES: ZoneSpec[] = [
     trafficDensity: 0.3, traffic: [{ id: 'jeep', weight: 3 }, { id: 'humvee', weight: 4 }, { id: 'army_truck', weight: 3 }, { id: 'mrap', weight: 1 }],
     parked: [{ id: 'jeep', weight: 2 }, { id: 'humvee', weight: 3 }, { id: 'army_truck', weight: 3 }, { id: 'mrap', weight: 2 }], parkedDensity: 0.6, roadDrop: 0, fenced: true, windows: 0.1, ambience: AMB.base,
   },
+  AIRPORT_ZONE,
 ];
 
 // The city's districts. Each block takes the zone of its nearest district (x, y are 0..1).
@@ -186,4 +188,6 @@ export const DISTRICTS: DistrictSpec[] = [
   { name: 'Riverside', zone: 'residential', x: 0.5, y: 0.68 },
   { name: 'Delancey', zone: 'residential', x: 0.72, y: 0.84, gang: 'oro7' },
   { name: 'Shoreline Park', zone: 'park', x: 0.1, y: 0.66, weight: 0.7 },
+  // The airport takes its own corner, the one nearest this point (world/airportSite.ts).
+  { name: 'Gannet Point', zone: 'airport', x: 0.04, y: 0.96 },
 ];

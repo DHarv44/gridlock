@@ -201,7 +201,8 @@ export class PlaceBuilder {
   }
 
   private free(l: Lot): boolean {
-    return l.service === undefined && l.property === undefined && l.studio === undefined;
+    // (An airport's lots are its own: world/airportLots.ts.)
+    return l.service === undefined && l.property === undefined && l.studio === undefined && l.airport === undefined;
   }
 
   /** How far out a lot is: 0 in the middle of the map, 1 at its edge (whichever axis is further). */
