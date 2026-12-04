@@ -819,7 +819,10 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
      `cells`, locked like the jail's); city hall with counters and the mayor's office; the post
      office with a counter, PO boxes and a sorting room. The front: steps and columns
      (world/frontage.ts). `scripts/courthouse.ts`.
-  3. **Its people.** PROFESSIONS (pack): judge, court clerk, bailiff, court security officer,
+  3. **Its people.** (People done 2026-12-04: professions.ts court/city hall/post/paper/bonds/
+     lawyer trades incl. the parole officer, archetypes judge/bailiff/court_officer/court_clerk/
+     postal/bondsman, PlanJob posts in civicPlans.ts, counter trades; outings.ts draws townsfolk
+     to the nearest square from 1.5 km. Market days next.) PROFESSIONS (pack): judge, court clerk, bailiff, court security officer,
      city hall clerk, postal worker, reporter, bail bondsman, lawyer. Posts through PlanJob
      (serviceRoster.ts): judges and courtroom staff by day, a guard at the doors round the clock,
      the post office's counter on shop hours; census jobs at those places draw these trades.
