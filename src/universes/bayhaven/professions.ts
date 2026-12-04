@@ -97,13 +97,13 @@ export const PROFESSIONS: ProfessionSpec[] = [
   { id: 'stand_vendor', title: 'Stand vendor', arch: 'zoo_vendor', means: 0, shifts: [9] },
   // The ranches (ranches.ts `staff`, and a vet): hands work the horses dawn to late afternoon;
   // stable hands muck out and feed, an early and a late shift. Nobody's about at night.
-  { id: 'ranch_hand', title: 'Ranch hand', arch: 'ranch_hand', means: 1, shifts: [6], hours: 10, cars: [{ id: 'pickup', weight: 1 }] },
+  { id: 'ranch_hand', title: 'Ranch hand', arch: 'ranch_hand', means: 1, shifts: [6], hours: 10, cars: [{ id: 'dually', weight: 3 }, { id: 'pickup', weight: 1 }] },
   { id: 'stable_hand', title: 'Stable hand', arch: 'stable_hand', means: 0, shifts: [5, 13] },
   // The glue works (glueWorks.ts `staff`): the clerk in the weighbridge hut who buys what's brought
   // in, the rendering hands in rubber aprons, the foreman. Two shifts; nobody's there at night.
   { id: 'gate_clerk', title: 'Weighbridge clerk', arch: 'works_clerk', means: 1, shifts: [8, 16] },
   { id: 'renderer', title: 'Rendering hand', arch: 'renderer', means: 0, shifts: [6, 14] },
-  { id: 'works_foreman', title: 'Works foreman', arch: 'worker', means: 2, shifts: [7], hours: 10, cars: [{ id: 'pickup', weight: 1 }] },
+  { id: 'works_foreman', title: 'Works foreman', arch: 'worker', means: 2, shifts: [7], hours: 10, cars: [{ id: 'dually', weight: 1 }, { id: 'pickup', weight: 1 }] },
   // The feed & tack store's counter (tack.ts): the saddler who fits what you buy.
   { id: 'saddler', title: 'Saddler', arch: 'saddler', means: 1, at: ['verb:saddlery'], weight: 1, shifts: [8, 16], counter: true,
     cars: [{ id: 'pickup', weight: 1 }] },

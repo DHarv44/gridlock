@@ -1,6 +1,6 @@
 // Persistent room residents. Unit numbers are logical addresses even in buildings without interiors.
 // Households are families (families.ts) and jobs are professions (professions.ts).
-import { PROPERTIES, RULES, SERVICES } from '../../shared/packs';
+import { PROPERTIES, RULES, SERVICES, ZONES } from '../../shared/packs';
 import { Rng } from '../../shared/rng';
 import type { Building, City } from '../../shared/world/cityTypes';
 import { flatsIn } from '../../shared/world/buildingUse';
@@ -58,7 +58,9 @@ export interface Resident {
   occupiedLot?: number;
   walk?: { lot: number; minute: number; speed: number; points: { x: number; y: number; cross?: boolean }[] };
   archetype?: string;
+  /** Gone from the city: died, or (`moved`) moved away with their household (housing.ts). */
   deceased?: boolean;
+  moved?: boolean;
   /** Their habit (habits.ts): the place they stop by and when (minute of the day); null: none. */
   haunt?: { lot: number; at: number } | null;
   /** Their errand and their time out each day (outings.ts); null: none. */
@@ -136,20 +138,25 @@ export function createCensus(city: City, seed: number): Census {
   const residents: Resident[] = [];
   const jobSlots: number[] = [];
   const heads = new Map<number, Resident>();
+  // Homes standing empty, on the market from the start (RULES.homeVacancy; housing.ts lists them),
+  // drawn from their own stream.
+  const vacant = new Rng(seed ^ 0x56414341);
   for (const building of city.buildings) {
     const lot = city.lots[building.lot];
     const property = lot.property === undefined ? undefined : PROPERTIES[lot.property];
-    // (No one lives at the airport: world/airportLots.ts.)
-    const residential = property ? property.kind === 'home' : lot.service === undefined && lot.airport === undefined &&
+    // (No one lives at the airport, world/airportLots.ts, nor in a harbour's premises: they're workplaces.)
+    const residential = property ? property.kind === 'home' : lot.service === undefined && lot.airport === undefined && lot.premises === undefined &&
       (building.kind === 'house' || (building.kind === 'block' && flatsIn(city.seed, lot.id)));
     const homes = residential ? (building.kind === 'house' ? 1 : flatsOf(building)) : 0;
     const service = lot.service === undefined ? undefined : SERVICES[lot.service];
-    const jobs = residential ? 0 : service?.jobs ?? Math.max(2, Math.min(20, Math.ceil(building.h / 2)));
+    const premises = lot.premises === undefined ? undefined : ZONES[lot.zone].premises?.[lot.premises];
+    const jobs = residential ? 0 : service?.jobs ?? premises?.jobs ?? Math.max(2, Math.min(20, Math.ceil(building.h / 2)));
     addresses.push({ lot: lot.id, homes, jobs });
     for (let j = 0; j < jobs; j++) jobSlots.push(lot.id);
     for (let unit = 1; unit <= homes; unit++) {
       const id = households.length + 1;
       households.push({ id, lot: lot.id, unit });
+      if (!property && vacant.chance(RULES.homeVacancy)) continue;
       for (const m of family(rng, building.kind === 'house')) {
         const r: Resident = { id: residents.length + 1, household: id, job: null, age: m.age, role: m.role, identity: { name: '', gender: m.gender } };
         residents.push(r);

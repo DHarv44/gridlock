@@ -6,7 +6,8 @@ import { driveways } from '../src/shared/world/driveway';
 import { BAY_DEPTH, BAY_WIDTH, DRIVE_WIDTH, lotLayout } from '../src/shared/world/parkingLayout';
 import { Breakables } from '../src/shared/world/breakables';
 import { LEVEL_BAND } from '../src/shared/world/levels';
-import { hasStopSign } from '../src/shared/world/traffic';
+import { hasStopSign, lightState } from '../src/shared/world/traffic';
+import { impoundAt } from '../src/shared/world/impound';
 import { STREET_PROPS, VEHICLES } from '../src/shared/packs';
 import assert from 'node:assert/strict';
 import { mock } from 'node:test';
@@ -138,7 +139,8 @@ assert(Math.hypot(parked.body.x - traffic.car.body.x, parked.body.y - traffic.ca
 
 // Tick a queue on both sides plus cross traffic from rest through a real four-way junction.
 w.vehicles.clear(); w.peds.clear();
-const four = w.city.nodes.find(n => n.segs.length === 4 && !n.lights)!;
+// A crossroads of streets (not where a back alley crosses one: it's a lane wide).
+const four = w.city.nodes.find(n => n.segs.length === 4 && !n.lights && !n.segs.some(id => w.city.segs[id].alley))!;
 const queues = four.segs.flatMap(id => {
   const seg = w.city.segs[id];
   const dir = seg.b === four.id ? 1 : -1;
@@ -165,6 +167,9 @@ const shooter = spawnPed(w, pedIndex('civilian'), target.car.body.x - 22, lane.s
 shooter.wi = giveWeapon(shooter, weaponIndex('pistol'), 20);
 shooter.trigger = true; shooter.aim = 0;
 w.rebuildHashes();
+// A steady hand: whether a civilian's shot lands is a roll on the world's dice (combat/fire.ts), and
+// this is about what a hit does to the driver.
+shooter.spec = { ...shooter.spec, accuracy: 1 };
 tryFire(w, shooter);
 assert(target.car.hp < target.car.spec.hp && target.ped.ai!.panicT > 0, 'a direct hit spooks a driver beyond the close gunfire radius');
 cruise(w, target.car, target.ped, 1/30, true);
@@ -362,7 +367,8 @@ console.log('Occupied lot and curb departures passed.');
 
 for (const model of ['sedan', 'streetbike']) {
   const scene = new World(1337);
-  const street = scene.city.segs.find(s => s.axis === 'h' && s.lanes === 1 && s.x1 - s.x0 > 95)!;
+  // A street (a back alley is wall to wall: nobody gets by anything there).
+  const street = scene.city.segs.find(s => s.axis === 'h' && s.lanes === 1 && !s.alley && s.x1 - s.x0 > 95)!;
   const lane = laneOf(scene, street, 1, 0);
   const x = lane.sx + 25, y = lane.sy;
   const car = spawnVehicle(scene, vehicleIndex('sedan'), x, y, 0);
@@ -385,7 +391,8 @@ for (const model of ['sedan', 'streetbike']) {
 // Test both approaching the line and discovering the blockage partway through the turn.
 for (const scenario of ['bus at exit', 'bus mid-turn', 'SUV in junction']) {
   w.vehicles.clear(); w.peds.clear();
-  const node = w.city.nodes.find(n => !n.lights && n.segs.length === 4 && n.segs.some(id => {
+  // Streets both ways out of it (a back alley is one lane wall to wall: there's no other lane to borrow).
+  const node = w.city.nodes.find(n => !n.lights && n.segs.length === 4 && !n.segs.some(id => w.city.segs[id].alley) && n.segs.some(id => {
     const s = w.city.segs[id];
     return s.a === n.id && s.axis === 'h' && s.lanes === 1 && s.x1 - s.x0 > 90;
   }))!;
@@ -532,7 +539,7 @@ for (const scenario of ['bus at exit', 'bus mid-turn', 'SUV in junction']) {
 // A diagonal SUV clips the entry to a straight crossing from each compass direction.
 for (const model of ['sedan', 'van']) for (const axis of ['h', 'v'] as const) for (const dir of [1, -1] as const) {
   w.vehicles.clear(); w.peds.clear();
-  const node = w.city.nodes.find(n => !n.lights && n.segs.length === 4)!;
+  const node = four;
   const roads = node.segs.map(id => w.city.segs[id]).filter(s => s.axis === axis);
   const incoming = roads.find(s => (dir === 1 ? s.b : s.a) === node.id)!;
   const outgoing = roads.find(s => s !== incoming)!;
@@ -598,7 +605,8 @@ console.log('Sedan and courier van cleared diagonal SUV on all four approaches')
   const counts = new Set<number>();
   let approaches = 0;
   for (const n of scene.city.nodes) {
-    const arms = n.segs.map(id => scene.city.segs[id]).filter(s => hasStopSign(n, s.axis));
+    // A back alley stops at its dropped kerb like any driveway, with no sign up (world/alleys.ts).
+    const arms = n.segs.map(id => scene.city.segs[id]).filter(s => hasStopSign(n, s.axis) && !s.alley);
     counts.add(arms.length);
     approaches += arms.length;
     for (const s of arms) {
@@ -777,7 +785,6 @@ for (const scenario of ['street', 'nose-to-nose', 'blocked rear']) {
     for (const other of parked) assert(!obbVsObb(box(van.car), box(other)), 'departure clears parked cars');
     if (departed && parkedCab) break;
   }
-
   assert(departed && parkedCab, scenario + ' clears the driveway and reaches the stall');
   if (scenario === 'nose-to-nose') assert(reversed, 'inbound taxi backs out for the van');
 }
@@ -846,7 +853,7 @@ console.log('Driveway priority, opposed drivers and blocked-rear recovery passed
 {
   const scene = new World(1337);
   const [id, gate] = [...driveways(scene.map)].find(([id, g]) =>
-    g.fy === 1 && lotLayout(scene.city.lots[id])!.rows === 1 &&
+    g.fy === 1 && !scene.map.nearestSegment(g.x, g.y).seg.alley && lotLayout(scene.city.lots[id])!.rows === 1 &&
     lotLayout(scene.city.lots[id])!.count >= 3 && Math.abs(scene.map.nearestNode(g.x,g.y).x-g.x) > 25)!;
   const layout = lotLayout(scene.city.lots[id])!;
   const street = scene.map.nearestSegment(gate.x, gate.y).seg;
@@ -929,9 +936,13 @@ for (const throughTraffic of [false, true]) {
 for (const layout of ['clear', 'signal', 'T']) for (const model of ['sedan', 'van', 'towtruck']) for (const dir of [1, -1] as const) {
   const scene = new World(1337);
   const node = scene.city.nodes.find(n => Boolean(n.lights) === (layout === 'signal') &&
-    n.segs.length === (layout === 'T' ? 3 : 4) &&
+    n.segs.length === (layout === 'T' ? 3 : 4) && !n.segs.some(id => scene.city.segs[id].alley) &&
     n.segs.some(id => scene.city.segs[id].axis === 'v' && scene.city.segs[id].a === n.id) &&
     n.segs.filter(id => scene.city.segs[id].axis === 'h').length === 2)!;
+  // A light's phase follows its node id (traffic.ts), so start the clock where the cross street has
+  // just gone green: the turn is measured pulling away from the stop line, whatever the node is
+  // numbered (a city that gains alleys renumbers its junctions).
+  if (layout === 'signal') while (!(lightState(node, 'h', scene.time) === 2 && lightState(node, 'h', scene.time - 0.1) === 0)) scene.time += 0.1;
   const south = scene.city.segs[node.segs.find(id => scene.city.segs[id].axis === 'v' && scene.city.segs[id].a === node.id)!];
   const outgoing = scene.city.segs[node.segs.find(id => scene.city.segs[id].axis === 'h' && (dir === 1 ? scene.city.segs[id].a : scene.city.segs[id].b) === node.id)!];
   const entry = laneOf(scene, south, -1, model !== 'towtruck' && dir === 1 ? south.lanes - 1 : 0);
@@ -994,8 +1005,7 @@ for (const layout of ['clear', 'signal', 'T']) for (const model of ['sedan', 'va
     }
   }
   assert(dir*(car.body.x-exit.sx) >= 15, model + ' completes junction turn');
-  const maxDrift = towing ? 0.85 : layout === 'signal' ? 0.65 : 0.5;
-  assert(drift < maxDrift, model + ' exits on its lane centre at ' + layout);
+  const maxDrift = towing ? 0.85 : layout === 'signal' ? 0.65 : 0.5;  assert(drift < maxDrift, model + ' exits on its lane centre at ' + layout);
   assert(counterYaw < 0.02, model + ' unwinds steering without a second sharp correction');
   if (north) {
     assert(taxi && cabbie && waited);
@@ -1037,11 +1047,12 @@ for (const layout of ['clear', 'signal', 'T']) for (const model of ['sedan', 'va
     removeVehicle(scene,car);
   }
 }
-// A limo manoeuvres into a pair of adjacent lot stalls and releases both on departure.
+// A limo bound for a lot parks at the kerb instead (long vehicles never turn across a lot's stalls:
+// vehicleRegistry.ts availableParking), on a pair of kerb spaces, and releases both pulling out.
 {
   const scene = new World(1337);
   const [id, gate] = [...driveways(scene.map)].find(([id, g]) =>
-    g.fy === 1 && lotLayout(scene.city.lots[id])!.rows === 1 &&
+    g.fy === 1 && !scene.map.nearestSegment(g.x, g.y).seg.alley && lotLayout(scene.city.lots[id])!.rows === 1 &&
     lotLayout(scene.city.lots[id])!.count >= 3 && Math.abs(scene.map.nearestNode(g.x,g.y).x-g.x) > 25)!;
   const layout = lotLayout(scene.city.lots[id])!;
   const street = scene.map.nearestSegment(gate.x, gate.y).seg;
@@ -1060,9 +1071,10 @@ for (const layout of ['clear', 'signal', 'T']) for (const model of ['sedan', 'va
     updateAi(scene,1/30);
     updateVehicles(scene,1/30);
   }
-  assert(!driver.vehicle && legallyParked(scene,car), 'limo finishes inside its two lot stalls');
+  assert(!driver.vehicle && legallyParked(scene,car), 'limo finishes inside its two kerb spaces');
   const record = scene.registry.get(car)!;
   assert(record.slot && record.parkingSpaces?.length === 2);
+  assert(record.parkingSpaces.every(i => scene.city.parking[i].lot === undefined), 'a limo never parks across a lot\'s stalls');
   const primary = record.slot, secondary = 'parking:'+record.parkingSpaces[1];
   assert.equal(scene.registry.atSlot(primary),record);
   assert.equal(scene.registry.atSlot(secondary),record);
@@ -1073,19 +1085,19 @@ for (const layout of ['clear', 'signal', 'T']) for (const model of ['sedan', 'va
     scene.time += 1/30;
     scene.rebuildHashes();
     cruise(scene,car,driver,1/30);
-    updateVehicles(scene,1/30);
-  }
+    updateVehicles(scene,1/30);  }
   assert(car.departureBay === undefined && scene.map.onRoad(car.body.x,car.body.y),
-    'limo leaves its paired stalls and rejoins traffic');
+    'limo leaves its paired kerb spaces and rejoins traffic');
 }
 
-// A straight tractor and trailer spans five adjacent perpendicular stalls.
-// Occupying even an interior stall breaks the run.
+// A straight tractor and trailer spans three kerb spaces in a row (rigs never turn across a lot's
+// stalls: vehicleRegistry.ts availableParking). Occupying even the middle space breaks the run.
 {
   const scene = new World(1337);
   const rig = VEHICLES[vehicleIndex('semi')], sedan = VEHICLES[vehicleIndex('sedan')];
-  const anchor = scene.city.parking.findIndex((p,i) => p.lot !== undefined &&
-    scene.registry.availableParking(rig,i)?.spaces.length === 5);
+  assert(!scene.city.parking.some((p,i) => p.lot !== undefined && !impoundAt(scene.city,p.lot) && scene.registry.availableParking(rig,i)), 'no rig across lot stalls');
+  const anchor = scene.city.parking.findIndex((p,i) => p.lot === undefined &&
+    scene.registry.availableParking(rig,i)?.spaces.length === 3);
   assert(anchor >= 0);
   const pose = scene.registry.availableParking(rig,anchor)!;
   const truck = spawnVehicle(scene,vehicleIndex('semi'),pose.x,pose.y,pose.angle,0,{owner:'test:rig'});
@@ -1093,7 +1105,7 @@ for (const layout of ['clear', 'signal', 'T']) for (const model of ['sedan', 'va
   truck.trailer += Math.PI/2;
   assert(!legallyParked(scene,truck),'an articulated trailer must also stay between the stripes');
   removeVehicle(scene,truck);
-  const middle = pose.spaces[2], spot = scene.city.parking[middle];
+  const middle = pose.spaces[1], spot = scene.city.parking[middle];
   spawnVehicle(scene,vehicleIndex('sedan'),spot.x,spot.y,spot.angle,0,{owner:'test:neighbour',slot:'parking:'+middle});
   assert(!scene.registry.availableParking(rig,anchor));
   assert(scene.registry.availableParking(sedan,anchor));
@@ -1175,7 +1187,7 @@ for (const layout of ['clear', 'signal', 'T']) for (const model of ['sedan', 'va
 // probe so that the turn spans several decisions on any test machine.
 {
   const scene = new World(1337);
-  const junction = scene.city.nodes.find(n => !n.lights && n.segs.length === 4 && n.segs.some(id => {
+  const junction = scene.city.nodes.find(n => !n.lights && n.segs.length === 4 && !n.segs.some(id => scene.city.segs[id].alley) && n.segs.some(id => {
     const s = scene.city.segs[id];
     return s.a === n.id && s.axis === 'h' && s.lanes === 1 && s.x1-s.x0 > 90;
   }))!;
