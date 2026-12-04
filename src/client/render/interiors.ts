@@ -8,6 +8,7 @@ import { furnitureParts, shaded } from './furniture';
 import { dressRoom } from './interiorDressing';
 import { stockRoom } from './fixtureStock';
 import { floorDecals, roomZones } from './floorZones';
+import { ClubLights } from './clubLights';
 import { CAP_SHADE, floorSlab, lightPools } from './interiorKit';
 import { FLOOR_H, groundOf } from '../../shared/world/levels';
 import { INTERIOR_PLANS } from '../../shared/packs';
@@ -73,6 +74,8 @@ export class Interiors {
   private vaultDoors = new Map<number, THREE.Object3D>();
 
   private unit = UNIT.box();
+  /** Dance floors' light shows. */
+  private club = new ClubLights();
 
   /** Greys out everything but the stairwell you're in. */
   private shade: StairShade;
@@ -123,11 +126,14 @@ export class Interiors {
     for (const w of i.walls) { add(w.rect, 0, i.wallH, wallOf(i)); add(w.rect, i.wallH, 0.04, cap); }
     dressRoom(i, add);
     // Game tables (world/tables.ts) wear green baize; a plan may colour any piece its own way.
+    // A dance floor is dark glass under its light show (render/clubLights.ts).
+    const dances = WORLD.modern ? i.props.filter((p) => p.kind === 'dance') : [];
     for (const p of i.props) {
       if (this.furnished.has(p)) continue;
-      const c = p.kind === 'table' && this.felt.has(p) ? FELT : p.color ?? PROP[p.kind];
+      const c = p.kind === 'table' && this.felt.has(p) ? FELT : dances.includes(p) ? '#0c0c0f' : p.color ?? PROP[p.kind];
       for (const q of furnitureParts(p, i.room)) add(q.r, q.y, q.h, shaded(c, q.shade));
     }
+    if (dances.length) this.club.build(i, dances, group, add);
     stockRoom(i.layout, i.room, i.props.filter((p) => !this.furnished.has(p) && !this.felt.has(p)), add, i);
     box.build(group);
     markBuilding(group, i.place.lot);
@@ -220,5 +226,6 @@ export class Interiors {
       layer.put((s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2, 0.3, Math.max(s.x1 - s.x0, s.y1 - s.y0) * 1.3, 1, 0, c.r, c.g, c.b, 0.35 + 0.25 * night);
     }
     lightPools(layer, i, night);
+    this.club.glow(i, layer, night);
   }
 }
