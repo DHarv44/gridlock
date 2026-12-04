@@ -316,9 +316,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
   street-prop fixes (fix 8); merge vehicles' static parts per material (fix 9); server NPC level
   of detail and no allocation in collision near() (fix 10); listing photos rendered small and graded
   in a worker (fix 11); compass skips unchanged frames (fix 12); tow-truck and transit markers sent
-  only on change (fix 13). Load time, from Worker A's splash work: generateCity in a Web Worker,
-  the ~240 ms first frame, the game chunk's ~300 ms evaluation, a smaller lobby chunk, and
-  compressed GLB models.
+  only on change (fix 13). Load time (the perf agent's table L2–L5): generateCity plus ground, water
+  and rail in a Web Worker (L2); the first frame's uploads and shadow programs warmed behind the
+  veil (L3); the game chunk evaluated when idle or split (L4); three.js in a chunk of its own (L5).
+  Also: the warm menu appears 50–110 ms later since the splash work. (The GLBs are already Draco.)
 - **Industrial yard dressing** (2026-12-04, the artist's proposal): the yards between warehouses
   are bare asphalt from above. Add pallet stacks, drum pallets, dumpsters, IBC totes, a propane
   cage and parked forklifts. These need a worker for placement and collision boxes (like the camp

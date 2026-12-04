@@ -27,7 +27,7 @@ and the tester's smoke test of staging passes (the bar is in docs/TEAM.md).
 | American signs on models (art/american-signs) | Artist | Done #323 |
 | Performance baseline and ranked fixes (perf/baseline, docs/PERF-BASELINE.md) | Performance | Done (docs and tools) |
 | Rent must-fixes: things kept, no rent while away, lease ends after 7 days away (feature/rent-fixes) | Worker B | QA re-review + tester next (milestone gate) |
-| Splash screen load time (feature/perf-splash) | Worker A | In QA + perf agent verifying; skips the tester |
+| Splash screen load time (feature/perf-splash) | Worker A | Perf agent confirmed; waiting on QA |
 | Tree variety: five new species, fixed species odds (art/trees) | Artist | Queued for QA (art; skips the tester) |
 | Tire fix tidy-up: per-frame arrays, wheel material disposal (art/tire-tidy) | Artist | Queued for QA (code only) |
 | Smoke test of staging | Tester | To do, after rent fixes (milestone gate) |
@@ -38,6 +38,7 @@ and the tester's smoke test of staging passes (the bar is in docs/TEAM.md).
 | Swiftbox and compass must-fixes (feature/fixes-compass-orders) | Worker A | To do |
 | Offline seller keeps a sold property in their saved list? (feature/offline-sale-owned) | Worker B | To do (verify, fix if real) |
 | Perf fix 1: saves off the game tick (perf/saves-off-tick) | Worker B | To do |
+| Load-time fix L1: serve compressed files, brotli and gzip (perf/compression) | Worker B | To do (after saves off the tick) |
 | Perf fix 4: street props tiled, lighter lamp/bin/hydrant (perf/street-props) | Artist | To do (next) |
 | Perf fix 2: eye-level draw distance for small detail (perf/draw-distance) | Artist | To do |
 | Perf fix 3: hidden groups out of the matrix walk, free far door leaves (perf/hidden-groups) | Worker A | To do |
