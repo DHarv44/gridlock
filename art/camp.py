@@ -16,7 +16,7 @@ from camp_parts import (bottle, can, cart, crate, duffel, pallet, sheet, span, s
 
 def tent_dome(col):
     """A two-person dome tent, sun-faded, one panel caved in: two crossed poles, its door open on
-    the dark inside, a sleeping bag rolled at the door, a patch of tape on the side."""
+    the dark inside, a sleeping bag rolled at the door, a patch sewn on the side."""
     a, b, H = 1.05, 0.75, 1.1
     nyl = M.get("camp_nylon")
 
@@ -40,9 +40,9 @@ def tent_dome(col):
     for s in (1, -1):  # poles over the crown, corner to corner
         corner = math.atan2(s, 1.0)
         pts = [tuple(c * 1.02 for c in at(corner + (math.pi if u < 0 else 0.0), 1 - abs(u))) for u in span(-1, 1, 9)]
-        out.append(kit.tube("pole", pts, 0.009, col, M.get("camp_black"), n=4))
+        out.append(kit.tube("pole", pts, 0.009, col, M.get("camp_dark"), n=4))
     patch = [[tuple(c * 1.015 for c in at(th, t)) for th in span(1.45, 1.75, 2)] for t in (0.35, 0.5)]
-    out.append(sheet("tape", patch, 0.004, col, M.get("camp_wire"), up=(0, 1, 0)))
+    out.append(sheet("patch", patch, 0.004, col, M.get("camp_blanket_g"), up=(0, 1, 0)))
     roll = kit.lathe("bag", [(-0.42, 0.0), (-0.42, 0.13), (0.42, 0.13), (0.42, 0.0)], col, M.get("camp_blanket_g"), n=8, axis='Y')
     out.append(kit.place(wear(roll, 0.015, 12, floor=-1), (1.22, 0.1, 0.12), (0, 0, 0.25)))
     return out
@@ -72,19 +72,19 @@ def tent_ridge(col):
         return ridge(max(-L, min(L, x))) + 0.07 - abs(y) * 0.78 - sag
     out.append(wear(sheet("fly", surface(fly, span(-1.3, 1.3, 5), span(-1.0, 1.0, 5)), 0.01, col, M.get("camp_tarp_g")), 0.03, 22))
     for x in (-L - 0.05, L + 0.05):
-        out.append(kit.tube("pole", [(x, 0, 0), (x, 0, ridge(L) + 0.1)], 0.012, col, M.get("camp_black"), n=4))
-    cord = M.get("camp_card")
+        out.append(kit.tube("pole", [(x, 0, 0), (x, 0, ridge(L) + 0.1)], 0.012, col, M.get("camp_dark"), n=4))
+    cord = M.get("camp_dark")
     for x, y in ((-1.3, -1.0), (1.3, -1.0), (-1.3, 1.0), (1.3, 1.0)):
         out.append(kit.tube("guy", [(x, y, fly(x, y) - 0.01), (x * 1.25, y * 1.45, 0.0)], 0.004, col, cord, n=3))
     for y in (-0.36, -0.2):  # boots by the door
-        out.append(kit.box("boot", 1.25, 1.53, y - 0.05, y + 0.05, 0.0, 0.11, col, M.get("camp_black"), bev=0.02))
-        out.append(kit.box("shaft", 1.25, 1.36, y - 0.05, y + 0.05, 0.1, 0.24, col, M.get("camp_black")))
+        out.append(kit.box("boot", 1.25, 1.53, y - 0.05, y + 0.05, 0.0, 0.11, col, M.get("camp_dark"), bev=0.02))
+        out.append(kit.box("shaft", 1.25, 1.36, y - 0.05, y + 0.05, 0.1, 0.24, col, M.get("camp_dark")))
     return out
 
 
 def tarp_cart(col):
-    """A blue tarp tied from a shopping cart's handle to a pole stuck in a bucket of rubble,
-    pulled out to the ground both sides: a low shelter with bags and a blanket under it."""
+    """A blue tarp tied from a shopping cart's handle to a steel pole stuck in a bucket of rubble,
+    pulled out to the ground both sides: a low shelter with bags under it."""
     out = cart(col, (-0.95, 0.0, 0.0), math.pi)
     px = 1.4
 
@@ -95,12 +95,10 @@ def tarp_cart(col):
         belly = 0.08 * math.sin(math.pi * min(1.0, abs(y) / 1.05))  # and bellies in down each side
         return max(0.04, top * side - belly) + 0.035 * math.sin(3 * x + 2 * y)
     out.append(wear(sheet("tarp", surface(tarp, span(-0.5, px + 0.1, 6), span(-1.05, 1.05, 5)), 0.01, col, M.get("camp_tarp")), 0.025, 31))
-    out.append(kit.tube("pole", [(px, 0, 0.3), (px, 0, 1.42)], 0.016, col, M.get("camp_pallet"), n=5))
-    out.append(kit.lathe("bucket", [(0.0, 0.0), (0.0, 0.12), (0.32, 0.15), (0.32, 0.0)], col, M.get("camp_black"), n=8, axis='Z', at=(px, 0, 0)))
+    out.append(kit.tube("pole", [(px, 0, 0.3), (px, 0, 1.42)], 0.016, col, M.get("camp_wire"), n=4, caps=False))
+    out.append(kit.lathe("bucket", [(0.0, 0.0), (0.0, 0.12), (0.32, 0.15), (0.32, 0.0)], col, M.get("camp_dark"), n=6, axis='Z', at=(px, 0, 0)))
     out.append(trash_bag("bag", (0.3, -0.35, 0.0), 0.55, 32, col))
-    out += duffel("duffel", (0.5, 0.3, 0.0), 0.3, col)
-    blanket = surface(lambda x, y: 0.025 + 0.04 * math.sin(4 * x) * math.cos(5 * y), span(-0.1, 0.9, 4), span(-0.1, 0.55, 3))
-    out.append(sheet("blanket", blanket, 0.02, col, M.get("camp_blanket")))
+    out += duffel("duffel", (0.5, 0.3, 0.0), 0.3, col, mat="camp_dark")
     return out
 
 
@@ -108,8 +106,8 @@ def loaded_cart(col):
     """A shopping cart piled with someone's things: bags over the rim, a blanket hung off the side."""
     out = cart(col)
     out.append(trash_bag("bag", (0.15, -0.08, 0.5), 0.55, 41, col))
-    out.append(trash_bag("bag", (-0.18, 0.1, 0.5), 0.5, 42, col, mat="camp_duffel"))
-    out += duffel("duffel", (0.05, 0.0, 0.98), 0.1, col)
+    out.append(trash_bag("bag", (-0.18, 0.1, 0.5), 0.5, 42, col))
+    out += duffel("duffel", (0.05, 0.0, 0.98), 0.1, col, mat="camp_dark")
 
     def drape(x, y):
         return 1.0 + 0.04 * math.sin(6 * x) if y < 0.27 else 1.0 - (y - 0.27) * 9
@@ -120,7 +118,7 @@ def loaded_cart(col):
 
 def cardboard(col):
     """A refrigerator box laid on its side, open to +X with its flaps pushed out, the roof
-    rain-dark and bowed, a flattened sheet on top held down by a brick, a blanket inside."""
+    rain-dark and bowed, a flattened sheet over it, a blanket inside."""
     card, wet = M.get("camp_card"), M.get("camp_card_dk")
     L, W, H, t = 1.0, 0.5, 0.85, 0.012
     out = [kit.box("floor", -L - 0.1, L + 0.35, -W - 0.1, W + 0.1, 0.0, t, col, card)]
@@ -132,8 +130,6 @@ def cardboard(col):
     def lid_z(x, y):
         return H + 0.03 - 0.08 * (1 - min(1.0, (y / W) ** 2)) * (1 - min(1.0, (x / L) ** 2))
     out.append(sheet("lid", surface(lid_z, span(-0.6, 0.4, 3), span(-0.55, 0.45, 3)), t, col, card))
-    brick = kit.box("brick", -0.1, 0.1, -0.05, 0.05, 0.0, 0.065, col, M.get("camp_brick"))
-    out.append(kit.place(brick, (-0.1, 0.05, lid_z(-0.1, 0.05) - 0.005), (0, 0, 0.4)))
     for s in (-1, 1):  # side flaps swung out
         flap = kit.box("flap", 0.0, 0.42, -t / 2, t / 2, t, H - 0.02, col, card)
         out.append(kit.place(flap, (L, s * W, 0), (0, 0, s * 0.55)))
@@ -150,7 +146,7 @@ def pallet_shelter(col):
     # A pallet is built flat (1.2 long in x, 1.0 wide in y, deck up); stood on its long edge it is
     # 1.0 tall, its deck facing into the shelter.
     up = math.radians(90)
-    out = [pallet("floor", col, (-0.2, 0.0, 0.0), (0, 0, 0))]
+    out = [pallet("floor", col, (-0.2, 0.0, 0.0), (0, 0, 0), bottom=False)]
     out.append(pallet("back", col, (-0.97, 0.0, 0.5), (up, 0, up)))
     for s in (-1, 1):
         out.append(pallet("side", col, (-0.2, s * 0.65, 0.5), (s * up, 0, s * 0.03)))
@@ -161,7 +157,6 @@ def pallet_shelter(col):
     out.append(wear(sheet("tarp", surface(tarp, span(-1.05, 0.75, 5), span(-0.95, 0.95, 7)), 0.01, col, M.get("camp_tarp_g")), 0.02, 61))
     for x, y in ((-0.75, -0.66), (0.15, 0.66)):
         out.append(kit.place(kit.box("brick", -0.1, 0.1, -0.05, 0.05, 0.0, 0.065, col, M.get("camp_brick")), (x, y, 1.03), (0, 0, 0.3)))
-    out.append(kit.box("card", -0.7, 0.4, -0.5, 0.5, 0.144, 0.156, col, M.get("camp_card")))
     return out
 
 
@@ -169,11 +164,12 @@ def mattress(col):
     """A stained single mattress on flattened cardboard, a blanket kicked back, a pillow."""
     def top(x, y):
         return 0.21 - 0.025 * (1 - (x / 0.95) ** 2) * (1 - (y / 0.48) ** 2) + 0.006 * math.sin(7 * x)
-    out = [kit.box("card", -1.05, 1.0, -0.6, 0.55, 0.0, 0.012, col, M.get("camp_card_dk")),
+    out = [kit.box("card", -1.05, 1.0, -0.6, 0.55, 0.0, 0.012, col, M.get("camp_card")),
            kit.place(kit.box("card", -0.5, 0.5, -0.4, 0.4, 0.0, 0.01, col, M.get("camp_card")), (0.7, 0.35, 0.002), (0, 0, 0.3))]
     out.append(sheet("mattress", surface(top, span(-0.95, 0.95, 6), span(-0.48, 0.48, 4)), 0.19, col, M.get("camp_mattress")))
     for (x0, x1), (y0, y1) in (((-0.6, -0.1), (-0.3, 0.1)), ((0.3, 0.7), (0.05, 0.35))):
-        out.append(sheet("stain", surface(lambda x, y: top(x, y) + 0.005, span(x0, x1, 3), span(y0, y1, 3)), 0.004, col, M.get("camp_stain")))
+        # stains the color of the cardboard (one material less)
+        out.append(sheet("stain", surface(lambda x, y: top(x, y) + 0.005, span(x0, x1, 3), span(y0, y1, 3)), 0.004, col, M.get("camp_card")))
 
     def blanket(x, y):
         on = top(min(0.94, x), max(-0.47, min(0.47, y))) + 0.03 + 0.05 * math.sin(6 * x) * (x > 0.1)
@@ -193,9 +189,9 @@ def bags(col):
 
 
 def bottles(col):
-    """Empties: green and brown bottles standing and fallen, cans, one crushed, a paper sack."""
-    out = [bottle("b", (0.0, 0.0, 0.0), (0, 0, 0), col), bottle("b", (0.12, 0.08, 0.0), (0, 0, 0), col, "camp_bottle_b", 0.25),
-           bottle("b", (-0.15, 0.12, 0.036), (math.pi / 2, 0, 0.6), col), bottle("b", (0.1, -0.15, 0.03), (math.pi / 2, 0, 2.2), col, "camp_bottle_b", 0.25),
+    """Empties: bottles standing and fallen, cans, one crushed, a bottle in a paper sack."""
+    out = [bottle("b", (0.0, 0.0, 0.0), (0, 0, 0), col), bottle("b", (0.12, 0.08, 0.0), (0, 0, 0), col, h=0.25),
+           bottle("b", (-0.15, 0.12, 0.036), (math.pi / 2, 0, 0.6), col), bottle("b", (0.1, -0.15, 0.03), (math.pi / 2, 0, 2.2), col, h=0.25),
            can("c", (0.22, 0.0, 0.0), (0, 0, 0), col), can("c", (-0.05, -0.12, 0.033), (math.pi / 2, 0, 1.0), col),
            can("c", (0.2, 0.18, 0.0), (0, 0, 0.5), col, crushed=True)]
     sack = kit.box("sack", -0.07, 0.07, -0.045, 0.045, 0.0, 0.22, col, M.get("camp_card"))
@@ -205,16 +201,16 @@ def bottles(col):
 
 
 def crates(col):
-    """Two milk crates turned over for seats, a folded blanket on one."""
+    """Two milk crates turned over for seats, a folded dark blanket on one."""
     out = crate("crate", col, (0.0, -0.2, 0.0), 0.1, "camp_crate_b") + crate("crate", col, (0.05, 0.22, 0.0), -0.25, "camp_crate_r")
-    out.append(kit.place(kit.box("cushion", -0.15, 0.15, -0.14, 0.14, 0.0, 0.04, col, M.get("camp_blanket_g"), bev=0.012), (0.0, -0.2, 0.28), (0, 0, 0.3)))
+    out.append(kit.place(kit.box("cushion", -0.15, 0.15, -0.14, 0.14, 0.0, 0.04, col, M.get("camp_dark"), bev=0.012), (0.0, -0.2, 0.28), (0, 0, 0.3)))
     return out
 
 
 def barrel(col):
     """A 55-gallon drum burned through: rust below, charred black at the rim, vent holes knocked
     in low down, a rebar grill across the top, coals and the ends of burning boards inside."""
-    rust, char = M.get("camp_rust"), M.get("camp_char")
+    rust, char = M.get("camp_rust"), M.get("camp_dark")
     low = kit.lathe("drum", [(0.0, 0.0), (0.0, 0.29), (0.02, 0.3), (0.28, 0.3), (0.3, 0.312), (0.32, 0.3), (0.58, 0.3),
                              (0.6, 0.312), (0.62, 0.3), (0.72, 0.3), (0.72, 0.0)], col, rust, n=12, axis='Z')
     up = kit.lathe("rim", [(0.72, 0.3), (0.88, 0.298), (0.9, 0.29), (0.9, 0.282), (0.72, 0.282)],
@@ -226,7 +222,7 @@ def barrel(col):
         out.append(kit.place(hole, (0.296 * math.cos(a), 0.296 * math.sin(a), 0.0), (0, 0, a)))
     out.append(kit.lathe("coals", [(0.7, 0.0), (0.7, 0.278), (0.76, 0.2), (0.79, 0.0)], col, M.get("camp_coals"), n=8, axis='Z'))
     for k, (x, y, lean) in enumerate(((0.08, -0.05, 0.5), (-0.1, 0.06, -0.6), (0.0, 0.12, 0.3))):
-        board = kit.box("board", -0.02, 0.02, -0.05, 0.05, 0.0, 0.32, col, char if k else M.get("camp_pallet"))
+        board = kit.box("board", -0.02, 0.02, -0.05, 0.05, 0.0, 0.32, col, char)
         out.append(kit.place(board, (x, y, 0.72), (lean, lean * 0.5, k * 1.1)))
     for y in (-0.12, 0.12):
         out.append(kit.tube("grill", [(-0.3, y, 0.905), (0.3, y, 0.905)], 0.008, col, char, n=4))

@@ -234,32 +234,28 @@ PALETTE = {
     "rn_bar":      ((0.10, 0.10, 0.10), 0.40, 0.50, "fixed"),
     "rn_green":    ((0.20, 0.30, 0.22), 0.20, 0.60, "fixed"),
     "rn_blue":     ((0.16, 0.30, 0.55), 0.10, 0.60, "fixed"),
-    # homeless camps (camp.py): sun-faded tent nylon and canvas, tarps, cardboard (dry and rain-dark),
-    # gray pallet wood, a mattress and its stains, blankets, bags, bottles, crates, a rusted burn
-    # barrel, its charred rim and the coals (lamp: they glow at night)
+    # homeless camps (camp.py): sun-faded tent nylon and canvas, one near-black for everything dark
+    # (trash bags, poles, handles, the barrel's char), tarps, cardboard (dry and rain-dark), gray
+    # pallet wood, a mattress, blankets, a duffel, bottles, crates, a rusted burn barrel and its
+    # coals (lamp: they glow at night). Each prop keeps to three of them (ART.md, section 5).
     "camp_nylon":   ((0.34, 0.42, 0.48), 0.00, 0.85, "fixed"),
     "camp_canvas":  ((0.50, 0.46, 0.34), 0.00, 0.95, "fixed"),
-    "camp_dark":    ((0.07, 0.07, 0.08), 0.00, 0.95, "fixed"),
+    "camp_dark":    ((0.07, 0.07, 0.075), 0.00, 0.90, "fixed"),
     "camp_tarp":    ((0.24, 0.37, 0.52), 0.00, 0.85, "fixed"),
     "camp_tarp_g":  ((0.36, 0.40, 0.27), 0.00, 0.85, "fixed"),
     "camp_card":    ((0.60, 0.47, 0.31), 0.00, 0.95, "fixed"),
     "camp_card_dk": ((0.41, 0.31, 0.21), 0.00, 0.97, "fixed"),
     "camp_pallet":  ((0.53, 0.47, 0.38), 0.00, 0.92, "fixed"),
     "camp_mattress": ((0.74, 0.71, 0.63), 0.00, 0.95, "fixed"),
-    "camp_stain":   ((0.55, 0.46, 0.31), 0.00, 0.95, "fixed"),
     "camp_blanket": ((0.42, 0.22, 0.18), 0.00, 0.97, "fixed"),
     "camp_blanket_g": ((0.33, 0.34, 0.30), 0.00, 0.97, "fixed"),
-    "camp_bag":     ((0.06, 0.06, 0.07), 0.00, 0.60, "fixed"),
     "camp_duffel":  ((0.17, 0.21, 0.29), 0.00, 0.90, "fixed"),
     "camp_bottle":  ((0.17, 0.30, 0.16), 0.00, 0.40, "fixed"),
-    "camp_bottle_b": ((0.32, 0.18, 0.07), 0.00, 0.40, "fixed"),
     "camp_can":     ((0.64, 0.64, 0.62), 0.30, 0.50, "fixed"),
     "camp_crate_b": ((0.16, 0.30, 0.60), 0.00, 0.70, "fixed"),
     "camp_crate_r": ((0.58, 0.14, 0.11), 0.00, 0.70, "fixed"),
     "camp_wire":    ((0.55, 0.56, 0.55), 0.50, 0.55, "fixed"),
-    "camp_black":   ((0.08, 0.08, 0.08), 0.00, 0.80, "fixed"),
     "camp_rust":    ((0.38, 0.20, 0.11), 0.20, 0.92, "fixed"),
-    "camp_char":    ((0.07, 0.06, 0.055), 0.00, 1.00, "fixed"),
     "camp_coals":   ((0.45, 0.16, 0.06), 0.00, 1.00, "lamp"),
     "camp_brick":   ((0.45, 0.22, 0.16), 0.00, 0.95, "fixed"),
     # the glue works (glue_works.py): sooty old brick, its darker courses and soot, stone dressings,

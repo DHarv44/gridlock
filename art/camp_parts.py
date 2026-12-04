@@ -65,26 +65,25 @@ def wear(ob, amt, seed, floor=0.004):
     return ob
 
 
-def trash_bag(name, at, size, seed, col, mat="camp_bag", lean=0.0):
+def trash_bag(name, at, size, seed, col, mat="camp_dark", lean=0.0):
     """A full trash bag: a lumpy sack with its neck twisted shut. `size` its height (m)."""
     s = size
-    prof = [(0.0, 0.0), (0.0, 0.42 * s), (0.18 * s, 0.56 * s), (0.55 * s, 0.52 * s), (0.82 * s, 0.30 * s),
-            (0.93 * s, 0.07 * s), (1.0 * s, 0.09 * s), (1.04 * s, 0.0)]
-    ob = kit.lathe(name, prof, col, M.get(mat), n=8, axis='Z')
+    prof = [(0.0, 0.0), (0.0, 0.45 * s), (0.4 * s, 0.55 * s), (0.8 * s, 0.32 * s), (0.95 * s, 0.08 * s), (1.03 * s, 0.0)]
+    ob = kit.lathe(name, prof, col, M.get(mat), n=6, axis='Z')
     wear(ob, 0.035 * s, seed, floor=-1)
     r = random.Random(seed)
     ob.scale = (r.uniform(0.95, 1.2), r.uniform(0.8, 1.0), 1.0)
     return kit.place(ob, at, (r.uniform(-0.15, 0.15), lean, r.uniform(0, math.pi)))
 
 
-def duffel(name, at, yaw, col):
-    """A navy duffel bag, slumped, with its strap."""
+def duffel(name, at, yaw, col, mat="camp_duffel"):
+    """A duffel bag (navy unless `mat` says), slumped, with its strap."""
     prof = [(-0.3, 0.0), (-0.3, 0.1), (-0.26, 0.15), (0.26, 0.15), (0.3, 0.1), (0.3, 0.0)]
-    body = kit.lathe(name, prof, col, M.get("camp_duffel"), n=8, axis='X')
+    body = kit.lathe(name, prof, col, M.get(mat), n=6, axis='X')
     body.scale = (1.0, 1.0, 0.75)
     wear(body, 0.015, 7, floor=-1)
     strap = kit.tube(name + "_strap", [(-0.18, 0.0, 0.1), (-0.1, 0.02, 0.2), (0.1, 0.02, 0.2), (0.18, 0.0, 0.1)],
-                     0.012, col, M.get("camp_black"), n=4)
+                     0.012, col, M.get("camp_dark"), n=3, caps=False)
     out = [body, strap]
     for o in out:
         kit.place(o, at, (0, 0, yaw))
@@ -95,7 +94,7 @@ def cart(col, at=(0, 0, 0), yaw=0.0, tip=0.0):
     """A shopping cart (0.95 m long, handle at -X): a tapered wire basket, its frame and lower
     rails, a black handle, four casters. Wire is tubes four sides round: it reads as a cage from
     the street and as a gray box from above."""
-    wire, black = M.get("camp_wire"), M.get("camp_black")
+    wire, black = M.get("camp_wire"), M.get("camp_dark")
     top = [(-0.45, -0.27), (0.5, -0.27), (0.5, 0.27), (-0.45, 0.27)]
     bot = [(-0.28, -0.21), (0.45, -0.21), (0.45, 0.21), (-0.28, 0.21)]
     zt, zb = 0.98, 0.5
@@ -112,20 +111,20 @@ def cart(col, at=(0, 0, 0), yaw=0.0, tip=0.0):
     for y in (-0.2, 0.2):  # the legs and the lower rack's rails
         out.append(kit.tube("leg", [(-0.3, y, zb), (-0.36, y, 0.12), (0.42, y * 0.9, 0.12), (0.45, y, zb)], 0.011, col, wire, n=3, caps=False))
     out.append(kit.tube("rack", [(-0.34, 0.0, 0.14), (0.4, 0.0, 0.14)], 0.008, col, wire, n=3, caps=False))
-    out.append(kit.tube("handle", [(-0.5, -0.27, 1.04), (-0.5, 0.27, 1.04)], 0.018, col, black, n=5))
+    out.append(kit.tube("handle", [(-0.5, -0.27, 1.04), (-0.5, 0.27, 1.04)], 0.018, col, black, n=4))
     for y in (-0.27, 0.27):
         out.append(kit.tube("arm", [(-0.45, y, zt), (-0.5, y, 1.04)], 0.01, col, wire, n=3, caps=False))
     for x, y in ((-0.36, -0.2), (-0.36, 0.2), (0.42, -0.18), (0.42, 0.18)):
-        out.append(kit.lathe("caster", [(-0.018, 0.0), (-0.018, 0.055), (0.018, 0.055), (0.018, 0.0)], col, black,
-                             n=6, axis='Y', at=(x, y, 0.06)))
+        out.append(kit.tube("caster", [(x, y - 0.018, 0.055), (x, y + 0.018, 0.055)], 0.055, col, black, n=6))
     for o in out:
         o.location = Vector(at) + Vector(o.location)
         o.rotation_euler = (tip, 0, yaw)
     return out
 
 
-def pallet(name, col, at, rot, boards=5):
-    """A wooden pallet 1.2 x 1.0 m, built flat (deck up), then stood or laid as `rot` says."""
+def pallet(name, col, at, rot, boards=4, bottom=True):
+    """A wooden pallet 1.2 x 1.0 m, built flat (deck up), then stood or laid as `rot` says (laid on
+    the ground, its bottom boards never show: `bottom` False leaves them off)."""
     wood = M.get("camp_pallet")
     out = []
     for k in range(boards):  # top deck boards across the stringers
@@ -133,7 +132,7 @@ def pallet(name, col, at, rot, boards=5):
         out.append(kit.box(name + "_deck", -0.6, 0.6, y - 0.05, y + 0.05, 0.122, 0.144, col, wood))
     for y in (-0.45, 0.0, 0.45):
         out.append(kit.box(name + "_stringer", -0.6, 0.6, y - 0.045, y + 0.045, 0.022, 0.122, col, wood))
-    for y in (-0.44, 0.44):
+    for y in ((-0.44, 0.44) if bottom else ()):
         out.append(kit.box(name + "_bottom", -0.6, 0.6, y - 0.06, y + 0.06, 0.0, 0.022, col, wood))
     r = random.Random(name)
     for o in out:  # boards never sit quite square
@@ -143,13 +142,13 @@ def pallet(name, col, at, rot, boards=5):
 
 
 def crate(name, col, at, yaw, mat, upside=True):
-    """A milk crate 0.33 m square and 0.28 m tall, open side down for a seat."""
-    """Its plastic lattice is a colored frame (rims, corner posts, a middle rail) over a dark core:
-    the gaps read as holes without a hole in the mesh."""
+    """A milk crate 0.33 m square and 0.28 m tall, open side down for a seat. Its plastic lattice is
+    a colored frame (rims, corner posts, a middle rail) over a dark core: the gaps read as holes
+    without a hole in the mesh."""
     m = M.get(mat)
     s, h, t = 0.165, 0.28, 0.016
     sq = [(-s, -s, 0), (s, -s, 0), (s, s, 0), (-s, s, 0), (-s, -s, 0)]
-    out = [kit.box(name + "_core", -s + 0.01, s - 0.01, -s + 0.01, s - 0.01, 0.0, h - 0.002, col, M.get("camp_black"))]
+    out = [kit.box(name + "_core", -s + 0.01, s - 0.01, -s + 0.01, s - 0.01, 0.0, h - 0.002, col, M.get("camp_dark"))]
     for z, w in ((0.0, 0.03), (h * 0.5 - 0.012, 0.024), (h - 0.035, 0.035)):
         prof = [(0.0, 0.0), (0.0, w), (-t, w), (-t, 0.0)]
         rim = kit.sweep(name + "_rim", [(x, y, z) for x, y, _ in sq], prof, col, m, smooth=False, caps=False)
