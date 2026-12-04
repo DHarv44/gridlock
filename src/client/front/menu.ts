@@ -251,8 +251,8 @@ export class Menu {
     switch (e.key) {
       case 'ArrowUp': this.move(-1); break;
       case 'ArrowDown': this.move(1); break;
-      case 'ArrowLeft': if (typing) return; this.step(this.top!.sel, -1); break;
-      case 'ArrowRight': if (typing) return; this.step(this.top!.sel, 1); break;
+      case 'ArrowLeft': if (typing) return; this.step(this.top?.sel ?? -1, -1); break;
+      case 'ArrowRight': if (typing) return; this.step(this.top?.sel ?? -1, 1); break;
       case 'Enter': if (r?.hold) this.grab('key'); else this.choose(); break;
       case 'Escape': this.back(); break;
       case 'Backspace': if (typing) return; this.back(); break;
@@ -284,6 +284,8 @@ export class Menu {
   };
 
   private dir(d: string): void {
+    // No screen up (?play= goes straight in): a pad's stick has nothing to move.
+    if (!this.top) return;
     if (d === 'up') this.move(-1); else if (d === 'down') this.move(1);
     else this.step(this.top!.sel, d === 'left' ? -1 : 1);
   }
