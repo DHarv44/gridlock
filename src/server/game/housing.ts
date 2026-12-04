@@ -179,6 +179,7 @@ export class HousingMarket {
     const old = this.census.households[r.household - 1], fresh = this.takeOver(rng.pick(fits));
     fresh.surname = old.surname;
     fresh.means = means;
+    fresh.carless = true;
     r.household = fresh.id;
     r.role = 'head';
     delete r.haunt; delete r.outings;

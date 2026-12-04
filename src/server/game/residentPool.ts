@@ -691,9 +691,11 @@ export class ResidentPool {
     this.transit.add(r);
   }
 
-  /** The car this resident's household keeps (professions.ts householdCar). */
+  /** The car this resident's household keeps (professions.ts householdCar): none, for one just out of
+   *  a homeless camp (Household.carless). */
   householdCar(r: Resident, rng: Rng, fits: (id: string) => boolean) {
-    return householdCar(rng, r, this.census.households[r.household - 1].means, fits);
+    const h = this.census.households[r.household - 1];
+    return h.carless ? null : householdCar(rng, r, h.means, fits);
   }
 
   trackOccupant(r: Resident): void { this.occupants.add(r); }

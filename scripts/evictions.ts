@@ -74,6 +74,19 @@ const one = left[0];
 check(!!one && !!one.job && !homeless(one) && city.lots[lotOf(one)].use !== 'camp', `${one?.identity?.name}: ${professionOf(one!)?.title}, living at lot ${one && lotOf(one)}`);
 check(left.every((r) => { const h = census.households[r.household - 1]; return !h.sale && !h.let && !h.gone; }), 'their new homes are off the market');
 check(camps.residents().every((r) => !r.job && homeless(r)), 'nobody left in a camp has a job');
+// Fresh out of a camp, no car: traffic never puts them in one of their own (residentPool householdCar).
+const pool = (room as unknown as { pop: { residents: { householdCar(r: unknown, rng: InstanceType<typeof Rng>, fits: (id: string) => boolean): string | null | undefined } } }).pop.residents;
+check(left.every((r) => census.households[r.household - 1].carless && [1, 2, 3, 4, 5].every((k) => pool.householdCar(r, new Rng(k), () => true) === null)),
+  'and no car of their own (none to inherit, none handed them)');
+
+// 4. The dev commands (room.ts "/layoff lot", "/evict lot"): losing a home, seen in play.
+const next = census.households.find((h) => plain(h) && living(h.id).every((r) => (r.age ?? 30) >= 18) && living(h.id).some((r) => r.job && !r.job.role))!;
+const work = living(next.id).find((r) => r.job && !r.job.role)!.job!.lot;
+const laid = moves.devLayoff(work);
+check(/^[1-9]\d* laid off at lot/.test(laid) && !living(next.id).some((r) => r.job?.lot === work), `/layoff ${work}: "${laid}"`);
+const turnedOut = living(next.id), said = moves.devEvict(next.lot);
+check(/household\(s\) on lot \d+ evicted/.test(said) && turnedOut.every((r) => homeless(r) || r.moved), `/evict ${next.lot}: "${said}"`);
+check(/Nobody/.test(moves.devEvict(camps.residents().length ? lotOf(camps.residents()[0]) : -1)), 'nobody to evict from a camp');
 
 console.log(failures ? `${failures} check(s) failed` : 'all eviction checks passed');
 process.exit(failures ? 1 : 0);

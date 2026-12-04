@@ -27,6 +27,9 @@ export interface Household {
   from?: number;
   /** What it has to live on, 0 hard up .. 3 wealthy: its best earner's (ProfessionSpec.means). */
   means?: number;
+  /** Set up by someone out of a homeless camp (housing.ts takeHome): no car of their own, so they're
+   *  never handed one in traffic (residentPool.ts householdCar). */
+  carless?: boolean;
   /** The housing market (housing.ts): this family no longer lives here (a newer household has the
    *  home); the record stays for who was related to whom. */
   gone?: boolean;

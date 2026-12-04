@@ -528,6 +528,14 @@ export class Room {
         if (story) { const err = this.story.devStart(pl, story[1], Number(story[2] ?? 0)); if (err) pl.send({ t: 'msg', kind: 'info', text: err } satisfies S2C); break; }
         // Dev only: "/wreck" destroys the vehicle nearest you (trying insurance claims).
         if (process.env.GRIDLOCK_DEV && text === '/wreck') { devWreck(this.world, pl); break; }
+        // Dev only: "/evict lot" turns out who lives there (to a camp, or out of town); "/layoff lot"
+        // lays off who works there (game/homelessness.ts), so losing a home can be seen in play.
+        const evict = process.env.GRIDLOCK_DEV ? /^\/(evict|layoff)\s+(\d+)$/.exec(text) : null;
+        if (evict) {
+          const h = this.homelessness, lot = Number(evict[2]);
+          pl.send({ t: 'msg', kind: 'info', text: !h ? 'No camps here.' : evict[1] === 'evict' ? h.devEvict(lot) : h.devLayoff(lot) } satisfies S2C);
+          break;
+        }
         if (text) this.world.broadcast({ t: 'msg', kind: 'chat', text: `${pl.name}: ${text}` } satisfies S2C);
         break;
       }

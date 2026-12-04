@@ -5,7 +5,7 @@
 // camps (world/camps.ts), one to a spot, if there's room for them all; a family with children, or
 // one the camps can't take, moves out of town. Their home goes on the market. The other way: each
 // day someone of working age in a camp may find work (a job opening: RULES.homeless.hiredPerDay)
-// and, with a listed home they can afford, moves out of the camp into it. No police sweeps.
+// and, with a listed home they can afford, moves out of the camp into it.
 import { PROFESSIONS, RULES } from '../../shared/packs';
 import { Rng } from '../../shared/rng';
 import type { CampLife } from './campLife';
@@ -14,7 +14,7 @@ import { openJobSlots, outAlone } from './census';
 import { ADULT, RETIRE } from './families';
 import { remember } from './feelings';
 import type { HousingMarket } from './housing';
-import { assignJobs, professionOf, settleProfession } from './professions';
+import { assignJobs, idleLife, professionOf, settleProfession } from './professions';
 import type { World } from './world';
 
 export class Homelessness {
@@ -87,6 +87,33 @@ export class Homelessness {
     delete h.behind;
     this.housing.list(h);
     return true;
+  }
+
+  /** Dev only (room.ts "/evict <lot>"): the households the market houses on a lot are turned out
+   *  now, as if too far behind with the rent (not while one of them is out in the street). */
+  devEvict(lot: number): string {
+    const members = this.members();
+    const homes = this.census.households.filter((h) => h.lot === lot && this.housing.market(h) && members.get(h.id)?.length);
+    const out = homes.filter((h) => members.get(h.id)!.some((r) => outAlone(r) && this.housing.busy(r)));
+    for (const h of homes) if (!out.includes(h)) this.evict(h, members.get(h.id)!);
+    if (homes.length > out.length) { this.camps.refresh(); this.housing.onChange(); }
+    if (!homes.length) return `Nobody the market houses lives on lot ${lot}.`;
+    return `${homes.length - out.length} household(s) on lot ${lot} evicted` + (out.length ? `; ${out.length} out in the street just now, try again later.` : '.');
+  }
+
+  /** Dev only ("/layoff <lot>"): everyone with their one job there loses it, unless they're busy
+   *  (out at work just now, at a post, a second job: housing.ts busy). With nobody else in their
+   *  home earning, falling behind with the rent follows. */
+  devLayoff(lot: number): string {
+    let n = 0, busy = 0;
+    for (const r of this.census.residents) {
+      if (r.deceased || r.job?.lot !== lot) continue;
+      if (this.housing.busy(r)) { busy++; continue; }
+      r.job = null;
+      settleProfession(r, PROFESSIONS.find((p) => p.life === idleLife(r)));
+      n++;
+    }
+    return `${n} laid off at lot ${lot}` + (busy ? `; ${busy} busy just now (at work, at a post, or a second job).` : '.');
   }
 
   /** Someone in a camp finds work and a home. True if anyone did. */
