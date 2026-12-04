@@ -210,7 +210,7 @@ export const PEDS: PedArchetype[] = [
   // band (art/swifty.py). Rolling at a brisk walk, no cash on them and no fight in them. Their status
   // light blinks Swiftbox orange.
   { ...base, id: 'swifty', name: 'Swifty', behaviour: 'rover', faction: 'civ', walkSpeed: 1.7, runSpeed: 2.8, hp: 90, courage: 0, cash: [0, 0],
-    rover: { model: 'swifty_rover', blink: '#ff8a1c', persona: SWIFTY },
+    rover: { model: 'swifty_rover', blink: '#ff8a1c', persona: SWIFTY, lidHits: 2, report: 12 },
     look: { skin: ['#1c2a4a'], top: ['#1c2a4a'], bottom: ['#1c2a4a'] } },
   // The depot's robot technicians (professions.ts `bot_tech`): Swiftbox navy coveralls, a grey cap.
   { ...base, id: 'swiftbox_tech', name: 'Robot technician', behaviour: 'civilian', faction: 'civ', cash: [20, 120], courage: 0.3, hp: 105,

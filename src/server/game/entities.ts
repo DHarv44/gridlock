@@ -334,6 +334,8 @@ export interface Player {
    *  they've a grooming kit (systems/tack.ts; saved with the character). */
   tackRoom?: import('../../shared/tack').Fitted[];
   groomKit?: boolean;
+  /** What they've done to the sidewalk robots (systems/roverTrouble.ts; saved with the character). */
+  robots?: import('../../shared/packs/characters').RobotRecord;
   /** What they carry, guns and all: equip slots and grids (game/items/gear.ts, docs/INVENTORY.md).
    *  Their ped's weapons are made from its gun slots (game/items/gearGuns.ts). */
   gear: import('./items/gear').Gear;
