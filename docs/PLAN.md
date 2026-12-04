@@ -320,6 +320,11 @@ item reports before-and-after numbers measured the same way. The tester checks n
   and rail in a Web Worker (L2); the first frame's uploads and shadow programs warmed behind the
   veil (L3); the game chunk evaluated when idle or split (L4); three.js in a chunk of its own (L5).
   Also: the warm menu appears 50–110 ms later since the splash work. (The GLBs are already Draco.)
+- **Police sweeps of the homeless camps** (idea, 2026-12-04; the user thinks it could be
+  interesting). From time to time the police clear a camp: residents scatter, their shelters are
+  taken down, and the camp comes back over the following days. Open questions for the design:
+  how often, whether the player can watch, help or hinder, what happens to residents' things, and
+  how it ties to wanted level and district mood. Not started; needs a design round with the user.
 - **Industrial yard dressing** (2026-12-04, the artist's proposal): the yards between warehouses
   are bare asphalt from above. Add pallet stacks, drum pallets, dumpsters, IBC totes, a propane
   cage and parked forklifts. These need a worker for placement and collision boxes (like the camp
@@ -1039,8 +1044,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
     back. Inspection shows "Name · No fixed address". A resident who loses their job and can't
     pay (lifeEvents, housing) can end up there, and one who finds work can move out. (The user
     confirmed 2026-12-04: homeless people become real census people.)
-  - **No police sweeps.** The police don't clear or move the camps. This was part of the camps
-    plan the user approved on 2026-12-04.
+  - **Police sweeps (idea, not decided).** The camps plan left sweeps out, but that was a
+    session's choice, not the user's. The user thinks police sweeps of the camps could be
+    interesting (2026-12-04); it's on the backlog under "Police sweeps of the homeless camps".
   Nouns (camp props, how many per district) in the pack; the verbs (camp spots, sleeping) in the
   engine.
 - **Airport** (asked 2026-12-04). An airport with airplanes and airliners, the jobs that go
