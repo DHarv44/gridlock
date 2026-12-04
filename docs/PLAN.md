@@ -182,7 +182,7 @@ Decided with the user (2026-11-26):
   draws and shoots you dead. AI cheats too, rarely; call one out: right, you draw and kill him, no
   shootout; wrong, a shootout. Cheating mustn't be rampant.
 
-## Scopes decide the aim zoom (asked 2026-11-26)
+## Scopes decide the aim zoom (asked 2026-11-26; done 2026-12-04 by "Weapon components and a gunsmith screen" below: an optic part's `zoom`)
 Holding Aim zooms the camera in (render/camera.ts SCOPE_ZOOM, one fixed amount today). Make the zoom
 come from the weapon in hand: a scope attachment (a pack noun: its magnification, the reticle it
 shows) sets how far the view closes in and how far out you can aim; no scope, a small zoom or
@@ -416,9 +416,10 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     animals and stands appear in the world for every player.
   Nouns (species, habitats, stands, prices) in the pack; the verbs (happiness, visitors, escapes) in
   the engine, so another universe could own a wildlife park or a circus menagerie.
-- **Weapon components and a gunsmith screen** (asked 2026-12-04; in progress: slice 1, parts as
-  items with their numbers, done; slice 2, the workbench and gunsmith screen, done; slice 3, fitted parts on the gun in hand and
-  in its pictures, done). Guns are built from parts you can
+- **Weapon components and a gunsmith screen** (asked 2026-12-04; done 2026-12-04: parts as items
+  with their numbers; the workbench and gunsmith screen; fitted parts on the gun in hand and in its
+  pictures; an optic sets the aim zoom, top-down and in first person. Not done: parts on a gun slung
+  on your back, as no slung-gun model exists yet). Guns are built from parts you can
   swap, worked on in a full-screen weapon-modification view in the genre of the big military
   shooters' gunsmith screens, but our own design and look:
   - **Components.** A new item kind: parts that fit a weapon's slots (optic, muzzle, barrel,
@@ -491,8 +492,9 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     (kept in the character's fate file) until the release date, then the cell lets them out at the
     jail's gate in their own clothes with their things. Served while away: they start at the gate.
     Their card says when they're out. What's owned stays owned (bought gear is never lost); the
-    police still keep what busting takes today. Still to do: the front end shows a jailed
-    character behind bars, in uniform.
+    police still keep what busting takes today. On the title screen a jailed character stands
+    behind a cell's bars in the uniform, arms hanging out through them, passing the time
+    (front/builder/idle.ts BAR_ACTS, Stage.bars).
   - The two can be combined. A server's host can also make one a rule for everyone on it.
 - **Game mode: Life** (asked 2026-12-04). A role-play server mode, in the genre of the life
   role-play servers on the big military and crime sandboxes, but our own design and rules. A whole
