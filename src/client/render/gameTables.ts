@@ -10,7 +10,7 @@ import type { GameKind } from '../../shared/packs/types';
 import type { City } from '../../shared/world/cityTypes';
 import type { TableSpot } from '../../shared/world/tables';
 import { feltTexture, reelTexture, signTexture } from './feltPrint';
-import { jukeboxTexture } from './jukeboxFace';
+import { jukeboxSeen, jukeboxTexture } from './jukeboxFace';
 import { kenoTexture } from './kenoFace';
 import { shown } from './interiors';
 import { furnitureModel, type Model, type ModelPart } from './models';
@@ -89,6 +89,8 @@ export class GameTables {
       const mesh = new THREE.Mesh(part.geometry, this.material(part, id, spec.name, place, k, box));
       // Indoors: no sun shadows fall on it (render/interiors.ts).
       mesh.castShadow = true;
+      // A jukebox's screen ticks (its clock, its progress) only while it's being drawn.
+      if (part.role === 'jb_screen') { const t = this.city.tables[k].id; mesh.onBeforeRender = () => jukeboxSeen(t); }
       group.add(mesh);
     }
     group.scale.set(sx, 1, sz);

@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 203, date: '2026-12-04', title: 'The jukebox shows what it\'s playing', items: [
+    'The screen on a bar\'s jukebox now shows the same Home page as its touchscreen: what\'s playing with its sleeve and record, how far through and who picked it, what\'s up next, and tonight\'s featured records.',
+    'It\'s live: the whole bar sees songs start, finish and get queued, the progress bar and clock run, and the screen is washed in the colours of what\'s on.',
+  ] },
   { id: 202, date: '2026-12-04', title: 'Chase camera: ceilings and looking round', items: [
     'Indoors and upstairs, the chase camera stops just under the ceiling or the floor above: look down and it goes no higher, so it never ends up inside the storey over you.',
     'Driving in the chase view, the right stick (or the mouse) swings the camera all the way round your vehicle, and up over it or down low. Leave it a moment while you\'re moving and it eases back behind you; parked, it stays where you put it.',
