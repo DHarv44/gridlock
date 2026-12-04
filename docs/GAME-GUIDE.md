@@ -249,7 +249,7 @@ never compared by name. That is CLAUDE.md's rule.
 | Nouns in packs, verbs in the engine; engine code never names a pack id | rule | CLAUDE.md, docs/ENGINE.md |
 | No hint clutter: no key-hint footers, taglines or reminder text | rule | TEAM, docs/FRONTEND.md "Principles" |
 | No synthesized sounds: only real recordings, mixed quiet | rule | TEAM, FRONTEND |
-| No police sweeps of the homeless camps | canon (relayed by the coordinator 2026-12-04); not yet written in any doc | camps entry, PLAN O "Homeless camps" (to add) |
+| No police sweeps of the homeless camps | canon (part of the camps plan the user approved 2026-12-04) | PLAN O "Homeless camps", "No police sweeps" |
 | The user's new ideas go to the roadmap (PLAN O) unless the user says now | canon (the user is product owner) | docs/SPRINT.md intro and retro |
 | No highways in the city | canon | PLAN J |
 | Mobile plays on a phone with no on-screen gamepad, and desktop doesn't change | canon | PLAN G |
@@ -279,8 +279,6 @@ camps). Anything else in an entry is the session's design.
 - **How to play and test**: docs/PLAYTEST.md.
 
 ## 10. Stale docs and traps
-- **What a bust takes.** docs/STATUS.md says all non-melee guns; the code and docs/INVENTORY.md say
-  only *found* guns and found contraband. The code is right.
 - **Old crew names.** docs/ACT1.md's cast and STATUS still name Varrio 22, Local 9 and Argo 7 in
   places. The canon crews are the new four; the old ones remain only in the game data until they're
   replaced.
