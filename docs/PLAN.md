@@ -310,6 +310,18 @@ item reports before-and-after numbers measured the same way. The tester checks n
   6. The objective box covers the inspector's name and Activity rows (found by the tester).
   7. A person a paramedic revived still reads "killed by <player>" in the inspector.
 
+- **Performance, sprint 2** (2026-12-04, from docs/PERF-BASELINE.md, which has the evidence and
+  file:line for each): spread the hourly work over ticks (fix 6); prune the census at midnight so
+  the save stops growing (fix 5); a cheaper shadow pass, re-measured after the draw-distance and
+  street-prop fixes (fix 8); merge vehicles' static parts per material (fix 9); server NPC level
+  of detail and no allocation in collision near() (fix 10); listing photos rendered small and graded
+  in a worker (fix 11); compass skips unchanged frames (fix 12); tow-truck and transit markers sent
+  only on change (fix 13). Load time, from Worker A's splash work: generateCity in a Web Worker,
+  the ~240 ms first frame, the game chunk's ~300 ms evaluation, a smaller lobby chunk, and
+  compressed GLB models.
+- **Talk to anyone, slice 2 additions** (from the slice 1 test): other players nearby see the
+  reply bubble (the card stays private); in chase view up close, your own body hides the person.
+
 - **Returned to the backlog by the wind-down** (2026-12-04). Started or planned,
   not finished. Each is described further down or in the notes named here:
   - Homeless camps, slices 1–3: no code yet; the systems map is in side-session-notes/camps-systems-map.md.
