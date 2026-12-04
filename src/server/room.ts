@@ -73,7 +73,7 @@ import type { CharacterSave } from '../shared/packs';
 import { progressOf } from './characters';
 import { lastOf, resumeSpot, resumeVehicle } from './resume';
 import { Watchers } from './watchers';
-import { loadRoom, type RoomSave, SAVE_VERSION, type SavedProfile, saveRoom } from './persist';
+import { carriedProfiles, loadRoom, type RoomSave, SAVE_VERSION, type SavedProfile, saveRoom } from './persist';
 import { cleanSettings } from '../shared/roomSettings';
 
 export interface Conn {
@@ -126,7 +126,8 @@ export class Room {
     const w = (this.world = new World(seed));
     this.census = save?.census ?? createCensus(w.city, seed);
     if (save) { w.gameMinutes = save.gameMinutes; w.gameDay = save.gameDay ?? 0; w.settings = cleanSettings(save.settings); }
-    this.profiles = Object.assign(Object.create(null), save?.profiles);
+    // A save that can't be loaded resets the world, never the players' own things (persist.ts).
+    this.profiles = Object.assign(Object.create(null), save ? save.profiles : carriedProfiles(code));
     w.registry.load(save?.vehicles ?? []);
     this.pop = new Population(w, this.census, true);
     if (this.pop.residents) {
