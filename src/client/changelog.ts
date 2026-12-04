@@ -5,6 +5,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 305, date: '2026-12-04', title: 'Airliners at Bayhaven International', items: [
+    'Airliners fly in and out of the airport on a timetable, in Gannet Air, Coastal Airways and Evergreen colours. They come in steeply over the rooftops or over the water, depending on the day, and climb away out of sight.',
+    'Each one lands, rolls out, taxis to a free stand and parks nose in. A jet bridge swings out to its door, a baggage tractor drives to the hold, and a fuel bowser comes out from the new fuel farm past the hangars.',
+    'When it\'s time to go, a tug pushes it back onto the taxiway. It taxis to the end of the runway, holds short if something is landing, and takes off.',
+    'Passengers off each arrival come out of the terminal\'s front doors into town.',
+    'The tugs, baggage tractors and bowsers can be taken like any other vehicle.',
+  ] },
   { id: 291, date: '2026-12-04', title: 'Inside Bayhaven International', items: [
     'You can walk into the airport terminal. There are check-in desks with bag belts behind them, queue lines, and departure boards facing the doors.',
     'Security lanes run across the hall, each with an X-ray belt and a walk-through arch. Going through an arch is the only way airside.',

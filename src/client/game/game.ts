@@ -69,6 +69,7 @@ import type { Storefronts } from '../render/storefronts';
 import type { GasStations } from '../render/gasStations';
 import type { Interiors } from '../render/interiors';
 import type { Water } from '../render/water';
+import type { JetBridges } from '../render/airportView';
 import { type OwnState, type PlayerTag, WorldView } from '../render/worldView';
 import { routeFx } from './fxRouter';
 import type { InspectionTarget } from '../../shared/protocol';
@@ -242,6 +243,7 @@ export class Game {
     this.fx = new Effects(this.stage.scene, this.stage.flash);
     this.railway = cs.railway;
     this.water = cs.water;
+    this.jetBridges = cs.jetBridges;
     this.view = new WorldView(this.stage.scene, this.fx, meshes.lamps, meshes.shells, this.railway.fade, this.water.fade);
     this.view.roofUnder = (x, y) => statics.floorAt(x, y);
     this.view.onAir = () => { const id = this.radio.onAirStation; return id ? RADIO.find((r) => r.id === id)?.name ?? null : null; };
@@ -461,6 +463,7 @@ export class Game {
   private furniture: StreetPropsView;
   private fixtures: FixturesView;
   private water: Water;
+  private jetBridges: JetBridges;
   private storefronts: Storefronts;
   private quality: QualityGovernor;
 
@@ -841,6 +844,7 @@ export class Game {
     worksSteam(this.map.city, this.fx, disp, dt);
     this.fixtures.update(dt);
     this.water.update(dt);
+    this.jetBridges.update(this.store, dt);
     this.jobs.update(dt, this.you, disp, this.fx.glow, night, this.store.serverNow(), this.players.find((p) => p.id === this.myId), this.sound, up?.f ?? 0, this.snapMark);
     this.story.update(dt, this.fx.glow);
     nearestSiren(this.store, disp, this.sound);

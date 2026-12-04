@@ -717,7 +717,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     2. (done 2026-12-04: world/terminalLayout.ts, the Departures Bar property, systems/airportTravellers.ts, scripts/airport-terminal.ts) *The terminal inside.* Walk through it: check-in, security, the departure lounge and the
        gates, with the airport bar airside (departure boards, apron window, carry-ons, steep
        prices).
-    3. *Airliners.* A timetable from the pack. Airliners land, taxi, park at a stand, push back
+    3. (done 2026-12-04: AirportSpec.traffic, movement 'jet', systems/airliners.ts, airlinerRoutes.ts, groundCrew.ts, render/airportView.ts, scripts/airliners.ts) *Airliners.* A timetable from the pack. Airliners land, taxi, park at a stand, push back
        and take off, with jet bridges and ground vehicles round them. Arrivals bring visitors.
        Add the fuel farm the fuel trucks come from.
     4. *Airport people.* PROFESSIONS on shifts with their dress: controllers in the tower, gate

@@ -40,6 +40,7 @@ import { coverOp, devWreck, loadCover, tickInsurance } from './game/systems/insu
 import { callCar, ensureOwned, updateDeliveries } from './game/systems/carDelivery';
 import { updateBuses } from './game/systems/buses';
 import { updateTrains } from './game/systems/trains';
+import { updateAirliners } from './game/systems/airliners';
 import { CardTables } from './game/systems/cardTables';
 import { BarGames } from './game/systems/barGames';
 import { Jukeboxes } from './game/systems/jukebox';
@@ -804,6 +805,7 @@ export class Room {
     updateCargoDoors(w);
     w.traceStep?.('room', 'Trains');
     updateTrains(w, DT);
+    updateAirliners(w, DT);
     w.traceStep?.('room', 'Buses');
     updateBuses(w, DT);
     mark?.('Movement and transit');

@@ -147,7 +147,7 @@ export class CityMeshes {
     for (const o of city.obstacles) {
       if (o.kind === 'fence' && fenced && !o.obb) continue;
       if (o.kind === 'pump' || o.kind === 'pole') continue; // gas stations draw their own (gasStations.ts)
-      if (o.kind === 'fountain' || o.kind === 'zoo' || o.kind === 'harbour') continue; // parkView.ts, zooView.ts, harbourView.ts
+      if (o.kind === 'fountain' || o.kind === 'zoo' || o.kind === 'harbour' || o.kind === 'tank') continue; // parkView.ts, zooView.ts, harbourView.ts, airportView.ts
       if (o.kind === 'container' && boxes) continue;
       const r = o.rect;
       // Turned (a hand-made map); drawing only, so an angle is fine here.

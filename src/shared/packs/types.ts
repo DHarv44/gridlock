@@ -20,8 +20,9 @@ export interface Part {
 export type Paint = 'body' | 'glass' | 'dark' | 'chrome' | 'trim' | 'headlight' | 'taillight'
   | 'red' | 'blue' | 'white' | 'black' | 'yellow' | 'olive' | 'tire' | `#${string}`;
 
-/** `legs`: a ridden animal (a horse, a team pulling a wagon): no wheels, the rider sits astride. */
-export type Movement = 'wheels' | 'bike' | 'tracks' | 'rotor' | 'boat' | 'legs' | 'rail';
+/** `legs`: a ridden animal (a horse, a team pulling a wagon): no wheels, the rider sits astride.
+ *  `jet`: an airliner, flown by its airport's timetable (no wheels drawn: its model has its gear). */
+export type Movement = 'wheels' | 'bike' | 'tracks' | 'rotor' | 'boat' | 'legs' | 'rail' | 'jet';
 
 export interface CrimeSpec {
   /** Heat added when a lawful unit sees it (civilian witnesses report half). */
@@ -560,6 +561,30 @@ export interface AirportSpec {
   landside: { forecourt: number; parking: number };
   /** The airside fence: its colour and height. */
   fence: { color: string; h: number };
+  /** The fuel farm past the hangars, where the bowsers fill up: its tanks (how many, across, how
+   *  tall, what colour). */
+  fuel?: { tanks: number; d: number; h: number; color: string };
+  /** Airliners in and out on a timetable (server systems/airliners.ts). */
+  traffic?: AirTraffic;
+}
+
+/** An airport's timetable. Times in game minutes. Airliners land over one end of the runway (which
+ *  one changes from day to day), roll out to the far end, taxi back along the taxiway to a stand,
+ *  turn round there, push back and take off from the near end; they come and go over the map's edge. */
+export interface AirTraffic {
+  /** The aircraft (vehicle ids: an airline's livery each, movement 'jet'), weighted. */
+  fleet: { id: string; weight: number }[];
+  /** How often one lands, between which hours of the day. */
+  every: number; hours: [number, number];
+  /** How long one stands at the gate between arriving and pushing back. */
+  turnaround: [number, number];
+  /** The glide path down and the climb out (degrees): steep, so a short runway still reads. */
+  glide: number; climb: number;
+  /** The ground crew's vehicles: each stand's pushback tug and baggage tractor; the fuel farm's
+   *  bowsers. */
+  tug: string; baggage: string; bowser: string;
+  /** How many off each arrival come out of the terminal's front doors into town. */
+  visitors: [number, number];
 }
 
 /** A zone's ambience: background recordings (client sfx names) and how loud each is, 0..1, by day
