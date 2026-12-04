@@ -40,6 +40,7 @@ export const PLACE_ICON: Record<ServiceVerb | 'atm', { color: string; label: str
   jail: { color: '#8a93a6', label: 'Jail', glyph: 'J' },
   ranch: { color: '#c98a4a', label: 'Ranch', glyph: 'H' },
   knacker: { color: '#9a6a4a', label: 'Glue works', glyph: 'G' },
+  saddlery: { color: '#b0824a', label: 'Feed & tack', glyph: 'T' },
 };
 
 export class Minimap {

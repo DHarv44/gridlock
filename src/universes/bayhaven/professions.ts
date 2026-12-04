@@ -97,6 +97,9 @@ export const PROFESSIONS: ProfessionSpec[] = [
   { id: 'gate_clerk', title: 'Weighbridge clerk', arch: 'works_clerk', means: 1, shifts: [8, 16] },
   { id: 'renderer', title: 'Rendering hand', arch: 'renderer', means: 0, shifts: [6, 14] },
   { id: 'works_foreman', title: 'Works foreman', arch: 'worker', means: 2, shifts: [7], hours: 10, cars: [{ id: 'pickup', weight: 1 }] },
+  // The feed & tack store's counter (tack.ts): the saddler who fits what you buy.
+  { id: 'saddler', title: 'Saddler', arch: 'saddler', means: 1, at: ['verb:saddlery'], weight: 1, shifts: [8, 16], counter: true,
+    cars: [{ id: 'pickup', weight: 1 }] },
   // No job.
   { id: 'retired', title: 'Retired', arch: 'elder', means: 1, life: 'retired' },
   { id: 'unemployed', title: 'Out of work', arch: 'civilian', means: 0, life: 'unemployed' },

@@ -16,6 +16,7 @@ import { repairAt } from './mechanic';
 import type { Business } from './business';
 import type { OwnedServices } from '../ownedServices';
 import { sellAnimal } from './knacker';
+import { startingTack, tackCounter } from './tackStore';
 import { ride, toRoof } from './lifts';
 
 /** Pad ids for owned properties, kept apart from service ids. */
@@ -166,6 +167,11 @@ export class Economy {
     switch (kind) {
       case 'own': case 'till': return this.owned ? this.owned.act(pl, kind, place.id) : 'Not for sale.';
       case 'knacker': return sellAnimal(w, pl, p, place);
+      case 'tack': case 'fit': case 'unfit': case 'goods': {
+        const error = tackCounter(w, pl, p, place, kind, id, pay);
+        if (!error) this.onChange();
+        return error;
+      }
       case 'weapon': case 'ammo': {
         const spec = SERVICES[place.spec];
         if (spec.verb !== 'gunshop' || !spec.stock?.includes(id)) return 'Not sold here.';
@@ -202,8 +208,10 @@ export class Economy {
         pay(price);
         this.owned?.sale(place.id, price); // an owned ranch's cut of the horse
         pl.garage.push(vi);
-        // A horse (comesWhenCalled) answers its new owner's whistle from the start.
-        if (VEHICLES[vi].comesWhenCalled && w.vehicles.get(pl.garageCar)) pl.mount = pl.garageCar;
+        // A horse (comesWhenCalled) answers its new owner's whistle from the start, and comes in
+        // what's sold with it (a plain bridle: systems/tackStore.ts).
+        const bought = w.vehicles.get(pl.garageCar);
+        if (VEHICLES[vi].comesWhenCalled && bought) { pl.mount = pl.garageCar; startingTack(bought); }
         // GTA: a new car isn't insured till you buy cover (systems/insurance.ts). Not a horse.
         if (RULES.insurer && RULES.cellPhone && VEHICLES[vi].material !== 'flesh') textTo(pl, RULES.insurer.name, `Congratulations on your ${VEHICLES[vi].name}. It's insured with us: if it's ever destroyed, claim it back in the Insurance app.`);
         this.onChange();

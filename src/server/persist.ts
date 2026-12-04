@@ -16,7 +16,7 @@ import { type SavedGear, type SavedPlaced, UNIVERSE } from '../shared/packs';
  *  world/alleys.ts); older saves are left unread. */
 export const SAVE_VERSION = 12;
 
-export interface SavedProfile { name?: string; cash: number; bank?: number; garage: number[]; owned: number[]; felonies?: Record<string, number>; crimes?: Record<string, number>; deaths: number; xp?: number; skills?: Record<string, number>; respect?: Record<string, number>; met?: string[]; gear?: SavedGear; cover?: import('../shared/packs/characters').CarCover }
+export interface SavedProfile { name?: string; cash: number; bank?: number; garage: number[]; owned: number[]; felonies?: Record<string, number>; crimes?: Record<string, number>; deaths: number; xp?: number; skills?: Record<string, number>; respect?: Record<string, number>; met?: string[]; gear?: SavedGear; cover?: import('../shared/packs/characters').CarCover; tack?: { id: string; colour: number }[]; groom?: boolean }
 
 export interface RoomSave {
   census?: Census;

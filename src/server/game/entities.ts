@@ -194,6 +194,12 @@ export interface Vehicle {
   boltT: number;
   boltX: number;
   boltY: number;
+  /** A horse's fitted tack (shared/tack.ts), which goes wherever it goes; on its registration too.
+   *  `calmUntil`: game minute it keeps its nerve till (a treat); `ledBy`: the player leading it on
+   *  foot (systems/tack.ts: nothing on its head to ride it by). */
+  tack?: import('../../shared/tack').HorseTack;
+  calmUntil?: number;
+  ledBy?: number;
   /** Damage taken on each side (front, rear, left, right), in hit points: what the model shows as
    *  dents, broken lamps and glass (combat/damage.ts damageLevels). */
   dents: number[];
@@ -324,6 +330,10 @@ export interface Player {
    *  whistle again (systems/mounts.ts). */
   mount?: number;
   callT?: number;
+  /** Their spare tack, owned for good (fitted to a horse it's on the horse instead), and whether
+   *  they've a grooming kit (systems/tack.ts; saved with the character). */
+  tackRoom?: import('../../shared/tack').Fitted[];
+  groomKit?: boolean;
   /** What they carry, guns and all: equip slots and grids (game/items/gear.ts, docs/INVENTORY.md).
    *  Their ped's weapons are made from its gun slots (game/items/gearGuns.ts). */
   gear: import('./items/gear').Gear;

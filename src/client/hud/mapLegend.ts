@@ -30,7 +30,7 @@ const VERB_GROUP: Record<ServiceVerb | 'atm', GroupId> = {
   gunshop: 'shops', dealer: 'shops', respray: 'shops', mechanic: 'shops', chopshop: 'shops', gas: 'shops', pawnshop: 'shops',
   bank: 'money', atm: 'money', casino: 'money',
   hospital: 'services', police: 'services', fire: 'services', military: 'services', jail: 'services',
-  helipad: 'transport', depot: 'work', zoo: 'sights', ranch: 'shops', knacker: 'work',
+  helipad: 'transport', depot: 'work', zoo: 'sights', ranch: 'shops', knacker: 'work', saddlery: 'shops',
 };
 
 /** `kind`: what the search also matches (a place verb's generic name: Prestige Motors is a car dealer). */
