@@ -17,6 +17,8 @@ const PAD_IDS = new Set<string>(PAD_ACTIONS.map((d) => d.id));
 const AIM_DEAD = 6;
 /** First person: how far a pixel of mouse turns your head (rad), and how far up or down it goes. */
 const FP_MOUSE = 0.0025, FP_PITCH = 1.2;
+/** The left trigger pulled this far is Aim held, on foot. */
+const PAD_AIM = 0.3;
 const NAV: [number, NavCmd][] = [[PAD.up, 'up'], [PAD.down, 'down'], [PAD.left, 'left'], [PAD.right, 'right'], [PAD.a, 'ok'], [PAD.b, 'back'], [PAD.rb, 'zoomIn'], [PAD.lb, 'zoomOut'], [PAD.x, 'use'], [PAD.y, 'turn']];
 
 export class Input {
@@ -36,7 +38,7 @@ export class Input {
    *  (hud/inventory). Unset: the d-th weapon. */
   digitWish: ((d: number) => number) | null = null;
   enabled = true;
-  /** Set by steering each tick: aiming on purpose (Aim held with the mouse, or the right stick). */
+  /** Set by steering each tick: aiming on purpose (Aim held, or the right stick). */
   aimingNow = false;
   /** When set, the next key or mouse button is handed to this callback instead of the game. */
   capture: ((code: string) => void) | null = null;
@@ -309,8 +311,9 @@ export class Input {
     this.touch?.release();
   }
 
-  /** Aim held (with the mouse): the crosshair shows and the camera closes in. */
-  get scoped(): boolean { return this.aiming && this.enabled; }
+  /** Aim held (right mouse, or the left trigger on foot): the crosshair shows and the camera closes
+   *  in, in every view. In a vehicle the left trigger is the brake. */
+  get scoped(): boolean { return this.enabled && (this.aiming || (this.triggerFires && this.pad.lt > PAD_AIM)); }
 
   /** Whether the mouse is in use for the game: it has moved and the controller isn't in hand. */
   get mouseActive(): boolean { return this.mouseSeen && !this.pad.active; }
@@ -318,7 +321,7 @@ export class Input {
   /** Where the crosshair goes on screen: the mouse (or, before the mouse has moved at all, a little
    *  way out the way you face). */
   crosshair(): { x: number; y: number } {
-    if (this.mouseSeen) return { x: this.mouseX, y: this.mouseY };
+    if (this.mouseActive) return { x: this.mouseX, y: this.mouseY };
     return { x: this.anchorX + Math.cos(this.facingHint) * 140, y: this.anchorY + Math.sin(this.facingHint) * 140 };
   }
 

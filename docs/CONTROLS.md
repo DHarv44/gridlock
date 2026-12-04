@@ -80,7 +80,9 @@ Why these choices:
 
 The sticks and triggers are the same in every layout:
 
-- On foot: left stick moves, right stick aims, RT fires.
+- On foot: left stick moves, right stick aims, RT fires, LT held is Aim (as the right mouse button:
+  the view closes in and the crosshair goes strong, from above, in first person and in the chase
+  view; with the right stick let go you keep facing the same way as you walk).
 - In a car: RT accelerates, LT brakes or reverses, the left stick steers and the right stick aims a
   drive-by.
 - In a helicopter: RT flies forward, LT flies back, the left stick turns and the right stick aims the
