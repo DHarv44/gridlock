@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 267, date: '2026-12-04', title: 'The zoo\'s own people', items: [
+    'The zoo\'s keepers, vet, guards and new ticket seller are people from the town, each in their own uniform. Look at one and you\'ll see their name and job.',
+    'They walk in for their shift and go home after it, so the zoo is quieter at night. Nobody at the window after hours means no till to rob.',
+    'Own the zoo and hiring takes on someone out of work; letting one go puts them out of work again.',
+  ] },
   { id: 266, date: '2026-12-04', title: 'Neon FM', items: [
     'The club station on 106.1 has a new name: Neon FM. Same songs.',
     'The game\'s music now has its own licence, CC BY-NC 4.0: free to share and remix with credit, not for commercial use. The code stays MIT.',
