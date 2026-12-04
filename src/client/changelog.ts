@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 157, date: '2026-12-04', title: 'Street lamps light the street', items: [
+    'At night in first person and the chase view, the lamps around you throw warm light on the pavement, the walls and passing cars.',
+    'Pools of lamplight carry on far down the street, not just around you.',
+  ] },
   { id: 156, date: '2026-12-04', title: 'Streets that hold up close', items: [
     'In first person and the chase view, shop signs stand up over the door, with a sign sticking out from the wall you can read from along the sidewalk.',
     'Trees, awnings and the railway over you stay solid at street level, with no see-through speckle.',

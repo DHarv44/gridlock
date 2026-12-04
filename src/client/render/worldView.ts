@@ -25,6 +25,10 @@ import { LampLight } from './lampLight';
 import { floatBoat } from './boats';
 import { HealthBars } from './healthBars';
 import { xray } from './xray';
+import { atEyeLevel } from './eyeLevel';
+
+/** At eye level, lamp pools are drawn this far round you (m). */
+const POOLS = 160;
 
 export interface OwnState { pid: number; vid: number; x: number; y: number; angle: number; alt: number; driving: boolean; vx: number; vy: number; trailer?: number }
 /** `me`: your own character (drawn in your colours and look, never with a name over it). */
@@ -142,8 +146,11 @@ export class WorldView {
       }
     }
     this.prune(store.all);
-    if (night > 0.05) this.lampGlows(night, view);
-    this.lampLight.update(night);
+    // From the street you see lamps far down the road, past the top-down view's edge.
+    const cx = own?.x ?? (view.x0 + view.x1) / 2, cy = own?.y ?? (view.y0 + view.y1) / 2;
+    const pools = atEyeLevel() ? { x0: cx - POOLS, y0: cy - POOLS, x1: cx + POOLS, y1: cy + POOLS } : view;
+    if (night > 0.05) this.lampGlows(night, pools);
+    this.lampLight.update(night, cx, cy);
     this.fx.glow.update(dt);
     this.fx.beams.update(dt);
   }
@@ -513,10 +520,12 @@ export class WorldView {
   }
 
   private lampGlows(night: number, v: { x0: number; y0: number; x1: number; y1: number }): void {
+    const eyes = atEyeLevel();
     for (const l of this.lamps) {
       if (l.off || l.x < v.x0 || l.x > v.x1 || l.y < v.y0 || l.y > v.y1) continue;
       this.fx.glow.put(l.x, l.y, 0.06, 18, 1, 0, 1, 0.78, 0.45, 0.28 * night);
-      this.fx.glow.put(l.x, l.y, 6.6, 1.2, 1, 0, 1, 0.9, 0.7, 0.9 * night);
+      // The head seen from above; at eye level it's lit itself, with a halo (lampLight.ts).
+      if (!eyes) this.fx.glow.put(l.x, l.y, 6.6, 1.2, 1, 0, 1, 0.9, 0.7, 0.9 * night);
     }
   }
 }
