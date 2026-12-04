@@ -60,6 +60,7 @@ import { ChaseCamera } from '../render/camera';
 import { Effects } from '../render/effects';
 import type { Ground } from '../render/ground';
 import type { Tumbleweeds } from '../render/tumbleweeds';
+import type { Gulls } from '../render/gulls';
 import type { Stage } from '../render/scene';
 import type { StreetProps } from '../render/streetProps';
 import type { StreetPropsView } from '../render/breakables';
@@ -90,8 +91,9 @@ import { arcadeScreen } from '../hud/arcadeScreen';
 import { stopCabinet } from '../arcade/screen';
 import { arcadeInput, setArcadeBoard, setArcadeOpen, setArcadePlay } from './arcadeState';
 import { zooOffice } from '../hud/zooOffice';
-import { setZoo } from './zooState';
+import { setZoo, standBoxes } from './zooState';
 import { setOwned } from './ownedState';
+import { setTackRoom } from './tackState';
 import { worksSteam } from '../render/worksSteam';
 import { FaceTalk } from './faceTalk';
 import { SeatPrompt } from './seats';
@@ -107,7 +109,8 @@ import { WeatherSound } from '../audio/weatherSound';
 import { Color } from 'three';
 import { WORLD } from '../../shared/world/worldSpec';
 import { Interact } from './interact';
-import { Jobs } from './jobs';
+import { type Blip, Jobs } from './jobs';
+import { BLIP_KIND, FIRM_GLYPH } from '../hud/placePins';
 import { Predictor } from './predict';
 import { hookPropHits } from './propHits';
 import { QualityGovernor } from './quality';
@@ -126,6 +129,7 @@ export class Game {
   private cam: ChaseCamera;
   private ground: Ground;
   private tumbleweeds: Tumbleweeds;
+  private gulls: Gulls;
   private view: WorldView;
   private fx: Effects;
   private input: Input;
@@ -233,6 +237,7 @@ export class Game {
     this.seatView.pushOut = (p, z) => eyeClear(this.store, statics, p, z);
     this.ground = cs.ground;
     this.tumbleweeds = cs.tumbleweeds;
+    this.gulls = cs.gulls;
     const meshes = cs.meshes;
     this.fx = new Effects(this.stage.scene, this.stage.flash);
     this.railway = cs.railway;
@@ -411,7 +416,7 @@ export class Game {
     this.input.enabled = false;
     this.input.release();
     const send = (op: 'buy' | 'ticket' | 'collect', n?: number) => this.conn.send({ t: 'zoo', op, g, ...(n === undefined ? {} : { n }) });
-    const sendPen = (op: 'animal' | 'habitat' | 'staff', p: number, s: string, n?: number) => this.conn.send({ t: 'zoo', op, g, p, s, ...(n === undefined ? {} : { n }) });
+    const sendPen = (op: 'animal' | 'habitat' | 'staff' | 'stand', p: number, s: string, n?: number) => this.conn.send({ t: 'zoo', op, g, p, s, ...(n === undefined ? {} : { n }) });
     this.tables.open({ screen: () => zooOffice(this.map.city, g, place.name, this.you!, send, sendPen), leave: () => {}, close: () => { this.input.enabled = true; } });
   }
 
@@ -594,13 +599,13 @@ export class Game {
         break;
       case 'doors': this.statics.doors.mirror(m.open); break;
       case 'placed': this.placed.set(m.list); this.statics.placed.set(solidBoxes(m.list)); break;
-      case 'zoo': setZoo(m.g, m.v); break;
+      case 'zoo': setZoo(m.g, m.v); this.statics.placed.set(standBoxes(this.map.city), 'zoo'); break;
       case 'owned': setOwned(m.list); break;
       case 'owners':
         this.owners = new Map(m.list.filter((o): o is [number, string] => o[1] !== null));
         this.storefronts.setOwners(this.owners);
         break;
-      case 'profile': this.profile = m.p; break;
+      case 'profile': this.profile = m.p; setTackRoom(m.p.tack, m.p.groom); break;
       case 'jukebox':
         setJukebox(m.table, { now: m.now, queue: m.queue });
         this.tables.refresh();
@@ -795,6 +800,7 @@ export class Game {
     // Dev hook: window.__forceTime = minutes previews any time of day locally.
     const forced = (window as unknown as { __forceTime?: number }).__forceTime;
     this.stage.setTime(forced ?? this.gameMinutes, this.cam.x, this.cam.y);
+    this.gulls.update(dt, forced ?? this.gameMinutes, this.you ? { x: this.cam.x, y: this.cam.y } : undefined);
     // The weather over it (render/weather.ts): rain, lightning, cloud and fog, kept out of the room
     // you're in, or the cabin you're looking out of.
     const cabin = this.view.firstPerson && riding && up && own ? cabinBox(riding, up.x, up.y, own.angle) : null;
@@ -976,12 +982,13 @@ export class Game {
     // Job blips, a red marker on any of your businesses a gang is leaning on, and (tag) whoever's it.
     const blips = [...this.jobs.blips(you), ...this.story.blips(), ...(this.profile.trouble ?? []).map(([id]) => {
       const p = this.map.city.properties[id];
-      return { x: p.x, y: p.y, color: '#ff3b30', shape: 'star' as const };
-    })];
+      return { x: p.x, y: p.y, color: '#ff3b30', shape: 'star' as const, kind: 'trouble' as const, label: `${p.name}: a gang is leaning on it` };
+    }), ...(this.profile.places ?? []).map(([x, y, kind, name]): Blip => ({ x, y, color: BLIP_KIND.yours.color, shape: 'dot', kind: 'yours',
+      glyph: kind === 'firm' ? FIRM_GLYPH : BLIP_KIND.yours.glyph, label: `${name} · yours` }))];
     const it = this.itSpot();
     if (it && this.jobs.it !== this.myId) blips.push({ x: it.x, y: it.y, color: '#ff2a2a', shape: 'star' });
     if (!this.allVenues) this.refreshCardMarks();
-    this.radar.drawRadar(ctx, 220, disp.x, disp.y, own.angle, range, this.players, this.myId, owned, hostiles, blips, marks, job.route, this.cardMarks, you.transit, you.towTruck, you.heavyTowTruck, you.yardTractor);
+    this.radar.drawRadar(ctx, 220, disp.x, disp.y, own.angle, range, this.players, this.myId, owned, hostiles, blips, marks, job.route, this.cardMarks, you.transit, you.towTruck, you.heavyTowTruck, you.yardTractor, this.bigMap.hidden);
     // How far you've to go (by road where there's a route; close by, as the crow flies, since the
     // route runs out to the middle of the street and back): the objective badge shows it.
     const far = (to: Pt | null, route: Pt[]) => {

@@ -17,7 +17,8 @@ import type { MissionState, Ped, Player } from '../entities';
 import { removePed } from '../factory';
 import type { World } from '../world';
 import { floorPath, straight } from './floorPath';
-import { factionName, type Spot, spawnMark } from './helpers';
+import { castHand } from './crew';
+import { factionName, type Spot } from './helpers';
 import { clearNear, type Indoors } from './indoors';
 
 export type Role = 'lookout' | 'guard' | 'mark';
@@ -76,12 +77,12 @@ export function postWatch(w: World, st: MissionState, ind: Indoors, mark: Ped, g
   for (let k = 0; k < guards; k++) {
     const s = k === 0 ? clearNear(w, ind, ind.entry.x, ind.entry.y, 2.4) : clearNear(w, ind, ind.spot.x, ind.spot.y, 3);
     if (!s) continue;
-    const g = spawnMark(w, st, st.rival, { ...s, angle: k === 0 ? face(s, ind.entry) : face(ind.spot, s) }, 1);
+    const g = castHand(w, st, ind, 'guard', k, { ...s, angle: k === 0 ? face(s, ind.entry) : face(ind.spot, s) });
     wt.list.push({ id: g.id, role: 'guard', seen: 0 });
   }
   const s = lookout && ind.floor > 0 ? lobbyPost(w, ind.building) : null;
   if (!s) return;
-  const l = spawnMark(w, st, st.rival, s, 1);
+  const l = castHand(w, st, ind, 'lookout', 0, s);
   wt.list.push({ id: l.id, role: 'lookout', seen: 0 });
 }
 

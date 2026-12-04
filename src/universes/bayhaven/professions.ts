@@ -84,10 +84,13 @@ export const PROFESSIONS: ProfessionSpec[] = [
   { id: 'vet_nurse', title: 'Vet nurse', arch: 'vet_nurse', means: 2, at: ['property:vet_office'], weight: 1, shifts: [8] },
   { id: 'vet_receptionist', title: 'Vet receptionist', arch: 'vet_reception', means: 1, at: ['property:vet_office'], weight: 1, shifts: [9], counter: true },
   // Taken on by a place itself, post by post (no `at`: never handed out with the census's job
-  // slots). The zoo's staff (server game/zoo/zooCrew.ts).
+  // slots). A gang's hired hands for a job (server missions/crew.ts), in its colours on the day.
+  { id: 'gang_muscle', title: 'Gang muscle', arch: 'worker', means: 0, shifts: NIGHT },
+  // The zoo's staff (server game/zoo/zooCrew.ts).
   { id: 'zookeeper', title: 'Zookeeper', arch: 'zookeeper', means: 1, shifts: [7, 9] },
   { id: 'zoo_guard', title: 'Zoo security', arch: 'guard', means: 1, shifts: CLOCK },
   { id: 'ticket_seller', title: 'Ticket seller', arch: 'ticket_seller', means: 1, shifts: [9] },
+  { id: 'stand_vendor', title: 'Stand vendor', arch: 'zoo_vendor', means: 0, shifts: [9] },
   // The ranches (ranches.ts `staff`, and a vet): hands work the horses dawn to late afternoon;
   // stable hands muck out and feed, an early and a late shift. Nobody's about at night.
   { id: 'ranch_hand', title: 'Ranch hand', arch: 'ranch_hand', means: 1, shifts: [6], hours: 10, cars: [{ id: 'pickup', weight: 1 }] },
@@ -97,6 +100,9 @@ export const PROFESSIONS: ProfessionSpec[] = [
   { id: 'gate_clerk', title: 'Weighbridge clerk', arch: 'works_clerk', means: 1, shifts: [8, 16] },
   { id: 'renderer', title: 'Rendering hand', arch: 'renderer', means: 0, shifts: [6, 14] },
   { id: 'works_foreman', title: 'Works foreman', arch: 'worker', means: 2, shifts: [7], hours: 10, cars: [{ id: 'pickup', weight: 1 }] },
+  // The feed & tack store's counter (tack.ts): the saddler who fits what you buy.
+  { id: 'saddler', title: 'Saddler', arch: 'saddler', means: 1, at: ['verb:saddlery'], weight: 1, shifts: [8, 16], counter: true,
+    cars: [{ id: 'pickup', weight: 1 }] },
   // No job.
   { id: 'retired', title: 'Retired', arch: 'elder', means: 1, life: 'retired' },
   { id: 'unemployed', title: 'Out of work', arch: 'civilian', means: 0, life: 'unemployed' },

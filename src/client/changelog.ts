@@ -5,6 +5,63 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 290, date: '2026-12-04', title: 'Inside Bayhaven International', items: [
+    'You can walk into the airport terminal. There are check-in desks with bag belts behind them, queue lines, and departure boards facing the doors.',
+    'Security lanes run across the hall, each with an X-ray belt and a walk-through arch. Going through an arch is the only way airside.',
+    'Airside is the departures lounge: duty-free shelves, and five gates in the glass wall onto the apron, each with a gate desk and rows of seats.',
+    'The Departures Bar is up against the glass between two gates, with stools along the bar and along a window ledge looking out over the apron, carry-ons by the stools, cafe tables and a departure board. Prices are airport prices: $11 a pint, $6 for a flat white, $15 for a wrapped sandwich. You can buy the bar.',
+    'Travellers wait at the gates and kill time at the bar. Every so often one heads off to board and someone new comes through security.',
+  ] },
+  { id: 289, date: '2026-12-04', title: 'Stands at the zoo', items: [
+    'If you own the zoo, you can put up food stands, drinks kiosks, gift shops and toilets along the promenade. Pick a spot on the office\'s plan.',
+    'The first of each kind brings more visitors, and they stay longer. A counter takes money from the people who stop at it, as many as its vendor can serve in an hour.',
+    'Each counter\'s vendor is someone from town who takes the job and works a day shift behind it. Pull the stand down and they\'re out of work again. Their wages come out at midnight with the keepers\'.',
+    'The stands stand in the world for everyone to see, and you can\'t walk or drive through them.',
+  ] },
+  { id: 288, date: '2026-12-04', title: 'Horse country: tack and the feed & tack store', items: [
+    'Tack is gear now, not part of the horse. Saddles (western, english, racing), bridles, rope halters, saddle pads, blankets and horseshoes, each in a choice of colours, and you can see it on the horse.',
+    'Nothing on its head and you can only lead it on foot. A halter lets you ride, but no faster than a canter; a bridle lets it gallop.',
+    'The saddle matters. A western is hard to be thrown from and easy on its wind, an english is a little quicker, and a racing saddle is fastest but easiest to come off. Bareback is slowest and tires it soonest.',
+    'Cobb\'s Feed & Tack stands out by the ranches, with a Saddler at the counter. Ride or lead your horse up and whatever you buy goes straight on it. You can swap pieces there or in a ranch\'s tack room, and spares stay yours for good.',
+    'Feed puts a tired horse right, a bag of treats keeps its nerve for the day, and a grooming kit makes your horses heal twice as fast. Shod horses go lame later.',
+    'A horse bought at a ranch comes with a plain bridle. A horse you already own has no tack yet, so bring it to the store. Steal a horse and you get whatever tack it has on.',
+  ] },
+  { id: 287, date: '2026-12-04', title: 'Herring Quay: the fish market and the gulls', items: [
+    'Fishmongers\' stalls stand under the fish market\'s canopy, the catch laid out on ice with a hanging scale at the end.',
+    'From four in the morning the keepers are at their stalls. Until eight, buyers crowd round them and park their vans on the wharf across the road. The keepers pack up early in the afternoon.',
+    'Gulls wheel over the harbour and perch on the pot stacks, the bollards, the rooftops and the light. Walk up to one and it takes off.',
+    'Herring Quay is finished: the fishing itself comes later.',
+  ] },
+  { id: 286, date: '2026-12-04', title: 'Swifties on the pavements', items: [
+    'Swiftbox\'s little delivery robots are out: knee-high navy cooler boxes on six wheels, with a flag on a whip and light-up eyes.',
+    'They roll door to door along the pavements, wait at the crossings and use the dropped kerbs, and stop at each door a moment before heading to the next.',
+    'Each has its unit number, and its status light blinks Swiftbox orange now and then. Shots or trouble nearby send them scurrying off.',
+  ] },
+  { id: 285, date: '2026-12-04', title: 'For builders: tool paths in one file', items: [
+    'The voice, transcription and Blender scripts find their tools through one tools.local.json at the top of the project (copy tools.example.json), or by looking in the usual install folders. No environment variables to set.',
+    'npm run blender runs Blender from wherever it is installed.',
+  ] },
+  { id: 284, date: '2026-12-04', title: 'Map pins, tidied', items: [
+    'The cannery\'s pin is a tin can you can tell at a glance, and the map\'s legend counts your homes and firms.',
+  ] },
+  { id: 283, date: '2026-12-04', title: 'A map that shows everything', items: [
+    'Railway stations and depots have pins, and Redrock\'s trains now show on the map as they run.',
+    'The harbour\'s fish market, harbourmaster, cannery, cold store, boatyard, net lofts and seafood shacks have pins. So do the corner stores, diners, car washes, warehouses, hotels, vet\'s offices, Redrock\'s general stores and feed barns, and the airport.',
+    'Story mission starts, a business of yours that a gang is leaning on, and the homes and firms you bought on the phone each get a pin and a row in the legend.',
+    'The radar draws each place\'s symbol, not just a coloured dot, and hides whatever you\'ve switched off in the map\'s legend.',
+    'Each kind of place is listed under its own name: a gun shop is a gun shop, not the name of the first one in town. The Saloon sits with the clubs.',
+  ] },
+  { id: 282, date: '2026-12-04', title: 'A new city never costs you what you bought', items: [
+    'When an update lays the city out anew, every place you\'d bought (a business, a home, a firm, the zoo, a ranch) is refunded what you paid into your bank, with the cash in its safe or till.',
+    'Bought things you kept at your places, in your cars\' trunks or set down in your rooms wait for you in a safe deposit box: open it at any bank.',
+    'You\'re told what was refunded and held the next time you join.',
+  ] },
+  { id: 281, date: '2026-12-04', title: 'Upstairs jobs: real people', items: [
+    'The people in House Call, The Stash and Sit-Down are townsfolk now. The man you\'re sent after works or lives in the building, the stash\'s minder lives there, and the neighbours at their doors are the floor\'s tenants.',
+    'The man on the door and the muscle on the landing are hired for the day from people out of work nearby, as a doorman, a security guard or gang muscle. Look at one to see their name and what they are.',
+    'Kill one and they\'re gone from the town for good, and their family mourns them. Whoever\'s left standing goes home when the job\'s over.',
+    'The Stash is always kept in someone\'s flat.',
+  ] },
   { id: 280, date: '2026-12-04', title: 'Bayhaven International (in progress)', items: [
     'The city has an airport on Gannet Point, in the south-west corner. Its runway runs down the west coast to the sea wall, with its numbers, threshold bars and centreline painted on.',
     'Alongside are the taxiway, the apron with five numbered stands, the terminal, the control tower, two hangars and two cargo sheds.',

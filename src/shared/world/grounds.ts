@@ -39,7 +39,9 @@ export interface Grounds { place: number; lot: number; rect: Rect; gate: { x: nu
    *  hand at a round pen, the stable hand by the barn door. */
   work?: { x: number; y: number; angle: number }[];
   /** Its benches, lamps and bins (world/parkLayout.ts draws and seats them with the parks'). */
-  pieces: ParkPiece[] }
+  pieces: ParkPiece[];
+  /** A zoo's stand slots along the promenade's verges (world/groundsStalls.ts), each facing the walk. */
+  stalls?: { x: number; y: number; angle: number }[] }
 
 /** The most of a park it takes (m, along the street and in from it), and the least it needs. */
 const MAX_L = 150, MAX_D = 92, MIN_L = 80, MIN_D = 56;

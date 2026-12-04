@@ -8,7 +8,8 @@ import { RULES, VEHICLES, ZONES, PROPERTIES } from '../src/shared/packs';
 import { CityMap, generateCity } from '../src/shared/world/city';
 import { StaticWorld } from '../src/shared/world/collision';
 import { MAP_SIZE } from '../src/shared/world/cityTypes';
-import { WHARF_D } from '../src/shared/world/harbour';
+import { harbourDecks, WHARF_D } from '../src/shared/world/harbour';
+import { markets } from '../src/shared/world/fishMarket';
 import { DOCK_DEPTH, moorings } from '../src/shared/world/moorings';
 import { afloat } from '../src/shared/sim/boat';
 
@@ -73,8 +74,20 @@ check(berths.every((m) => {
   return !map.isWater(m.x - m.nx, m.y - m.ny) && afloat({ x: m.x + m.nx * off, y: m.y + m.ny * off, angle: m.angle, vx: 0, vy: 0, av: 0, alt: 0 }, boat, statics);
 }), `a ${boat.id} is afloat at every berth, dry deck beside it`);
 // Nothing stacked on the wharf stands in a berth's way, or off the deck.
-const stacks = city.obstacles.filter((o) => o.kind === 'harbour' && !o.obb && o.h < 2);
+const decks = harbourDecks(city), onDeck = (x: number, y: number) => decks.some((r) => x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1);
+const stacks = city.obstacles.filter((o) => o.kind === 'harbour' && !o.obb && o.h < 2 && onDeck((o.rect.x0 + o.rect.x1) / 2, (o.rect.y0 + o.rect.y1) / 2));
 check(stacks.length > 0 && stacks.every((o) => !map.isWater((o.rect.x0 + o.rect.x1) / 2, (o.rect.y0 + o.rect.y1) / 2)), `${stacks.length} stacks of boxes and pots stand on the wharf`);
+
+// The market (world/fishMarket.ts): its stalls out front, solid; the keepers and buyers stand clear of
+// everything; the vans on the wharf, clear of the stacks, nose to tail.
+for (const m of markets(city)) {
+  check(m.stalls.length === m.spec.stalls && m.stalls.every((s) => !map.isWater(s.x, s.y) && !map.onRoad(s.x, s.y)), `${m.front.spec.id}: ${m.stalls.length} stalls out front, off the road`);
+  check(m.stalls.every((s) => !!statics.resolveCircle({ x: s.x, y: s.y }, 0.3)), 'the stalls are solid');
+  const people = [...m.keepers, ...m.buyers];
+  check(people.every((p) => !statics.resolveCircle({ x: p.x, y: p.y }, 0.3)), `${m.keepers.length} keepers and ${m.buyers.length} buyers have room to stand`);
+  const van = VEHICLES.find((v) => v.id === m.spec.vans[0].id)!;
+  check(m.vans.length === m.spec.vanCount && m.vans.every((v) => onDeck(v.x, v.y) && !statics.resolveCircle({ x: v.x, y: v.y }, van.width / 2)), `${m.vans.length} vans drawn up on the wharf, clear of the stacks`);
+}
 
 console.log(failed ? `${failed} check(s) failed` : 'all ok');
 process.exit(failed ? 1 : 0);

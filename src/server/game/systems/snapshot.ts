@@ -3,7 +3,9 @@ import { busPositions, otherBusPassengers } from './buses';
 import { trainPositions, fellowPassengers } from './trains';
 // Per-player snapshots with interest management.
 import { r2 } from '../../../shared/math';
-import { GANGS, RULES } from '../../../shared/packs';
+import { GANGS, RULES, TACK } from '../../../shared/packs';
+import { tackCode } from '../../../shared/tack';
+import { tackYou } from './tackStore';
 import { levelOf } from '../../../shared/levels';
 import { flies } from '../../../shared/sim/kinds';
 import { burningOut } from '../../../shared/sim/physics';
@@ -89,7 +91,8 @@ function vehFlags(w: World, v: Vehicle): number {
   if (v.rearT > 0) f |= VF.rearing;
   if (v.seats[0] && burningOut(v.spec, v.ctl, Math.abs(fwd))) f |= VF.burnout;
   if (isLame(v)) f |= VF.lame;
-  if (v.owner && v.spec.comesWhenCalled) f |= VF.tack;
+  // A saddle horse's tack shows as it is (row[13], tackCode) where the pack has tack; else as before.
+  if (v.owner && v.spec.comesWhenCalled && !TACK.length) f |= VF.tack;
   const hour = (w.gameMinutes / 60) % 24;
   // Lights on from dusk (5 pm, as the sky starts to go) until 7 am, whenever someone's driving.
   if (v.seats[0] && (hour >= 17 || hour < 7)) f |= VF.lights;
@@ -138,7 +141,9 @@ export function buildSnapshot(w: World, pl: Player): S2C {
     const driverId = driver && !driver.player && driver.npcName ? driver.id : 0;
     // Driver id precedes the optional wheel-lift fields in the vehicle row.
     if (full || pl.sent.get(v.id)?.[12] !== driverId) names.push([v.id, driverId ? shownName(driver!.npcName!, driver!.resident) : '']);
-    e.push([v.id, EK.Veh, v.type, r2(v.body.x), r2(v.body.y), a2(v.body.angle), v.color, vehFlags(w, v), a2(v.body.alt), a2(v.turret), dmg, v.spec.trailer ? a2(v.trailer) : 0, driverId, ...(v.forkReach ? [a2(v.forkReach),a2(v.forkHeight ?? 0)] : [])]);
+    e.push([v.id, EK.Veh, v.type, r2(v.body.x), r2(v.body.y), a2(v.body.angle), v.color, vehFlags(w, v), a2(v.body.alt), a2(v.turret), dmg, v.spec.trailer ? a2(v.trailer) : 0, driverId,
+      // A lift's forks; a saddle horse's tack (shared/tack.ts tackCode: it never has forks).
+      ...(v.forkReach ? [a2(v.forkReach),a2(v.forkHeight ?? 0)] : v.tack && TACK.length && v.spec.comesWhenCalled ? [tackCode(v.tack)] : [])]);
     // Riders sit in plain sight (bikes, open-top cars): sent as peds carrying the vehicle and the seat they're on.
     const saddles = v.spec.saddles;
     if (saddles) {
@@ -213,7 +218,7 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
     hp: Math.ceil(p?.hp ?? 0), ar: Math.ceil(p?.armor ?? 0), cash: pl.cash, bank: pl.bank, xp: pl.xp, wl: pl.wanted, heat: Math.round(pl.heat),
     // Each gun: [weapon, ammo, clip, bought, ...its fitted parts' item indices].
     w: p ? p.weapons.map((h) => [h.w, h.ammo, h.clip, h.bought ? 1 : 0, ...(h.parts ?? [])]) : [], wi: p?.wi ?? 0, rl: p ? a2(p.reloadT) : 0,
-    ...(w.city.railway?.strip ? { transit: { buses: busPositions(w), trains: trainPositions(w) } } : {}),
+    ...(w.city.railway ? { transit: { buses: busPositions(w), trains: trainPositions(w) } } : {}),
     ...(v?.feeder ? { fellowPassengers: otherBusPassengers(v, pl.pid) } : {}),
     ...(v?.spec.movement === 'rail' ? { fellowPassengers: fellowPassengers(w, v) } : {}),
     vt: v ? v.type : -1, vhp: v ? Math.max(0, Math.round((v.hp / v.spec.hp) * 100) / 100) : 0,
@@ -221,7 +226,7 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
     ...(v && !allFresh(v.parts) ? { vparts: packParts(v.parts) } : {}),
     ...(v?.heat ? { vheat: a2(v.heat) } : {}),
     // A blown mount reads 0 (no gallop, as the server will have it); otherwise never quite 0.
-    ml: v ? (v.rearT > 0 ? VF.rearing : 0) | (isLame(v) ? VF.lame : 0) : 0,
+    ...youTack(w, pl, p, v),
     st: v?.spec.stamina ? (v.blown ? 0 : Math.max(0.01, Math.round((v.stamina / v.spec.stamina.gallop) * 100) / 100)) : -1,
     respawn: Math.max(0, a2(pl.respawnT)),
     rs: GANGS.map((g) => Math.round(pl.respect[g] ?? 0)),
@@ -229,6 +234,14 @@ function youState(w: World, pl: Player, p: Ped | undefined): YouState {
     ...markOf(w, pl),
     ...cc(w, pl),
   };
+}
+
+/** Your mount: rearing, lame, or held to a canter by a halter (VF bits), its gallop's pace under
+ *  its saddle, and the tack on the horse you've got with you (systems/tackStore.ts). */
+function youTack(w: World, pl: Player, p: Ped | undefined, v: Vehicle | undefined): Pick<YouState, 'ml' | 'mp' | 'hk'> {
+  const t = tackYou(w, pl, p);
+  const ml = v ? (v.rearT > 0 ? VF.rearing : 0) | (isLame(v) ? VF.lame : 0) | (t.reined ? VF.reined : 0) : 0;
+  return { ml, ...(t.mp ? { mp: t.mp } : {}), ...(t.hk !== undefined ? { hk: t.hk } : {}) };
 }
 
 /** Your car on its way, for the map. */

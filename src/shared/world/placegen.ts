@@ -126,7 +126,7 @@ export class PlaceBuilder {
           : t.site === 'forecourt' ? l.use === 'building' && l.front >= 0 && frontDepth(l) >= GAS_MIN_DEPTH && frontage(l) >= GAS_MIN_FRONTAGE
           : l.use === 'building' && l.front >= 0 && (!t.pad || !!padded(l)));
       let nth = 0;
-      for (const lot of this.choose(want, spec.count, 260, spec.near ? this.nearZone(zoneIndex(spec.near)) : undefined)) {
+      for (const lot of this.choose(want, spec.count, 260, spec.near ? this.nearOf(spec.near) : undefined)) {
         if (t.pad && !carvePad(lot)) continue;
         if (t.site === 'forecourt') makeGasStation(lot, this.obstacles);
         lot.service = si;
@@ -230,9 +230,12 @@ export class PlaceBuilder {
 
   /** Picks up to n lots, spreading them apart (farthest-point sampling over a shuffled pool). */
   /** How far a lot is from the nearest of a zone's (m, middle to middle): ServiceSpec.near. */
-  private nearZone(zone: number): (l: Lot) => number {
+  /** Distance² to the nearest lot of a zone, or of a verb's places already placed ('verb:ranch'). */
+  private nearOf(near: string): (l: Lot) => number {
     const mid = (l: Lot) => [(l.rect.x0 + l.rect.x1) / 2, (l.rect.y0 + l.rect.y1) / 2];
-    const theirs = this.lots.filter((l) => l.zone === zone).map(mid);
+    const verb = near.startsWith('verb:') ? near.slice(5) : undefined;
+    const zone = verb ? -1 : zoneIndex(near);
+    const theirs = this.lots.filter((l) => verb ? l.service !== undefined && SERVICES[l.service]?.verb === verb : l.zone === zone).map(mid);
     return (l) => { const [x, y] = mid(l); return theirs.reduce((d, [ox, oy]) => Math.min(d, dist2(x, y, ox, oy)), Infinity); };
   }
 

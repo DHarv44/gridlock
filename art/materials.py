@@ -68,6 +68,8 @@ PALETTE = {
     "blanket_grey": ((0.45, 0.41, 0.35), 0.00, 0.95, "fixed"),
     "blanket_stripe": ((0.82, 0.50, 0.14), 0.00, 0.95, "fixed"),
     "rope":         ((0.66, 0.56, 0.38), 0.00, 0.90, "fixed"),
+    "tack_tint":    ((1.00, 1.00, 1.00), 0.00, 0.75, "fixed"),  # tinted per horse in the game (fitted_tack.py)
+    "tack_band":    ((0.09, 0.08, 0.08), 0.00, 0.95, "fixed"),
     "wood":         ((0.47, 0.33, 0.20), 0.00, 0.80, "fixed"),
     "wood_dark":    ((0.27, 0.18, 0.11), 0.00, 0.75, "fixed"),
     "wood_grey":    ((0.52, 0.47, 0.40), 0.00, 0.90, "fixed"),
@@ -182,6 +184,12 @@ PALETTE = {
     "zoo_hay":     ((0.78, 0.65, 0.34), 0.00, 1.00, "fixed"),
     "zoo_rock":    ((0.52, 0.48, 0.43), 0.00, 0.95, "fixed"),
     "zoo_rock_dk": ((0.38, 0.35, 0.32), 0.00, 0.95, "fixed"),
+    # the zoo's stands (zoo_stands.py): each kind's awning colour, lemonade, a tiled toilet block
+    "zs_red":      ((0.72, 0.16, 0.14), 0.00, 0.70, "fixed"),
+    "zs_blue":     ((0.16, 0.40, 0.64), 0.00, 0.70, "fixed"),
+    "zs_lemon":    ((0.96, 0.84, 0.30), 0.10, 0.20, "fixed"),
+    "zs_tile":     ((0.80, 0.84, 0.82), 0.10, 0.35, "fixed"),
+    "zs_dark":     ((0.16, 0.17, 0.18), 0.30, 0.60, "fixed"),
     # horse ranches (ranch_buildings.py, ranch_pieces.py)
     "rn_white":    ((0.92, 0.91, 0.87), 0.00, 0.70, "fixed"),
     "rn_rail":     ((0.50, 0.44, 0.36), 0.00, 0.95, "fixed"),
@@ -257,6 +265,17 @@ PALETTE = {
     "fs_box_red":  ((0.70, 0.16, 0.12), 0.00, 0.55, "fixed"),
     "fs_box_grey": ((0.62, 0.64, 0.64), 0.00, 0.55, "fixed"),
     "fs_rope":     ((0.80, 0.62, 0.22), 0.00, 0.90, "fixed"),
+    "fs_ice":      ((0.90, 0.95, 0.97), 0.00, 0.45, "fixed"),
+    "fs_fish":     ((0.74, 0.78, 0.80), 0.10, 0.35, "fixed"),
+    "fs_fish_dark": ((0.30, 0.44, 0.48), 0.05, 0.40, "fixed"),
+    "fs_fish_red": ((0.78, 0.30, 0.22), 0.20, 0.40, "fixed"),
+    "fs_enamel":   ((0.86, 0.86, 0.82), 0.00, 0.35, "fixed"),
+    "fs_board":    ((0.08, 0.09, 0.09), 0.00, 0.90, "fixed"),
+    "fs_gull":     ((0.90, 0.90, 0.88), 0.00, 0.80, "fixed"),
+    "fs_gull_back": ((0.55, 0.58, 0.62), 0.00, 0.80, "fixed"),
+    "fs_gull_tip": ((0.06, 0.06, 0.07), 0.00, 0.80, "fixed"),
+    "fs_beak":     ((0.90, 0.72, 0.12), 0.00, 0.60, "fixed"),
+    "fs_gull_leg": ((0.82, 0.58, 0.52), 0.00, 0.70, "fixed"),
     # people's body forms (people.py): coloured per piece by the client
     "pp_form":     ((1.00, 1.00, 1.00), 0.00, 0.80, "fixed"),
     # weapons (names match the client's looks in render/weaponMesh.ts)

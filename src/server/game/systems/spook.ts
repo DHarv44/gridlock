@@ -7,6 +7,7 @@ import { angleDiff, clamp } from '../../../shared/math';
 import { damagePed } from '../combat/damage';
 import type { Vehicle } from '../entities';
 import { unseatPed } from '../factory';
+import { mendsOf, nerveOf, rides } from './tack';
 import type { World } from '../world';
 
 /** Seconds on its hind legs, then (riderless) bolting. */
@@ -22,12 +23,13 @@ export function spookMounts(w: World, x: number, y: number, radius: number, leth
     const t = v.spec.temper;
     if (!t || v.wrecked || v.rearT > 0 || v.id === calm) return;
     const k = 1 - Math.hypot(v.body.x - x, v.body.y - y) / radius;
-    if (k <= 0 || !w.rng.chance((lethal ? 0.9 : 0.55) * k * (1 - t.nerve))) return;
+    if (k <= 0 || !w.rng.chance((lethal ? 0.9 : 0.55) * k * (1 - nerveOf(w, v)))) return;
     v.rearT = REAR_S;
     v.boltT = REAR_S + w.rng.range(BOLT_S[0], BOLT_S[1]);
     v.boltX = x; v.boltY = y;
     const rider = v.seats[0] ? w.peds.get(v.seats[0]) : undefined;
-    if (rider && !rider.dead && w.rng.chance(t.buck * k)) {
+    // Its saddle holds you on, or doesn't (bareback: twice as easily thrown; systems/tack.ts).
+    if (rider && !rider.dead && w.rng.chance(Math.min(1, t.buck * rides(v).buck) * k)) {
       unseatPed(w, rider, true);
       damagePed(w, rider, 8, 0);
       if (rider.player) w.notify('warn', 'Your horse rears and throws you!', rider.player);
@@ -35,8 +37,8 @@ export function spookMounts(w: World, x: number, y: number, radius: number, leth
   });
 }
 
-/** Whether a mount is limping (hurt below its temper's `lame` share). */
-export const isLame = (v: Vehicle): boolean => !!v.spec.temper && !v.wrecked && v.hp < v.spec.hp * v.spec.temper.lame;
+/** Whether a mount is limping (hurt below its temper's `lame` share; later shod: systems/tack.ts). */
+export const isLame = (v: Vehicle): boolean => !!v.spec.temper && !v.wrecked && v.hp < v.spec.hp * v.spec.temper.lame * rides(v).lame;
 
 /** Holds a player's controls to what a rearing or lame mount will do (before it steps). */
 export function reinIn(v: Vehicle): void {
@@ -47,7 +49,7 @@ export function reinIn(v: Vehicle): void {
 /** Every tick, for each mount: rearing, bolting (nobody riding it), limping, healing. */
 export function updateSpook(w: World, v: Vehicle, dt: number): void {
   if (!v.spec.temper || v.wrecked) return;
-  if (v.hp < v.spec.hp) v.hp = Math.min(v.spec.hp, v.hp + HEAL * dt);
+  if (v.hp < v.spec.hp) v.hp = Math.min(v.spec.hp, v.hp + HEAL * mendsOf(w, v) * dt);
   const ridden = !!v.seats[0];
   if (v.rearT > 0) {
     v.rearT -= dt;

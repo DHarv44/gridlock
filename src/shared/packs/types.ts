@@ -1,5 +1,6 @@
 import type { KenoSpec } from '../games/keno';
 import type { ShopHours } from '../shopHours';
+import type { StoreyUse } from '../world/storeyRooms';
 import type { GunSlot, PartSlot, PartSpec } from './partTypes';
 // Pack schemas. Packs hold nouns (content, numbers, names). The engine holds verbs and
 // only ever refers to pack entries through these fields, never by a pack id.
@@ -303,7 +304,9 @@ export type Behaviour = 'civilian' | 'gang' | 'police' | 'military' | 'medic' | 
   | 'dealer' | 'streetwalker' | 'guard' | 'player'
   /** Living on the street: loiters or drifts round the block, flees trouble, and pees on walls
    *  (`pees`). Nobody's resident, so he turns up without one. */
-  | 'vagrant';
+  | 'vagrant'
+  /** A sidewalk robot (a `rover` look) on its rounds, door to door (server systems/rovers.ts). */
+  | 'rover';
 
 export interface PedArchetype {
   id: string;
@@ -341,6 +344,9 @@ export interface PedArchetype {
   /** Serves the place they work at: face them and press E to do its business (a car salesman opens
    *  the dealership's showroom). */
   serves?: true;
+  /** Not a person: a sidewalk robot, drawn as this model (art/swifty.py) in place of a body. Its
+   *  status light blinks `blink` once now and then. */
+  rover?: { model: string; blink: string };
   /** What they're doing when kept at their spot (behind a counter, on a door, sat watching), as the
    *  inspect panel says it (server game/activity.ts): "Tending bar". Unset: what their behaviour does
    *  there. A dancer's moves (dancing, on the pole, a lap dance) say themselves. */
@@ -364,6 +370,10 @@ export interface FactionSpec {
 
 export type MissionKind = 'hit' | 'torch' | 'steal' | 'courier' | 'frenzy' | 'meet';
 
+/** Someone hired for a job (MissionSpec.target.crew): their profession (PROFESSIONS id), and
+ *  whether they're on duty in the rival's colours (else their profession's clothes). */
+export interface CrewJob { profession: string; colours?: boolean }
+
 export interface MissionSpec {
   id: string;
   kind: MissionKind;
@@ -384,6 +394,8 @@ export interface MissionSpec {
     /** hit/courier/meet: the mark, the package or the contact is inside a walk-in place, or up the
      *  stairs in a flat or office (server missions/indoors.ts). */
     where?: 'inside' | 'upstairs';
+    /** Upstairs: the kinds of floor it's set on, where there are any (a stash in a flat); any if not said. */
+    floors?: StoreyUse[];
     /** Upstairs: one of theirs keeps watch in the lobby, by the stairs and the lift, and radios up
      *  when he sees you come in (server missions/watch.ts). */
     lookout?: boolean;
@@ -396,6 +408,12 @@ export interface MissionSpec {
      *  runs (server missions/stash.ts). `neighbours`: residents out at their doors on that floor. */
     sitter?: boolean;
     neighbours?: number;
+    /** Upstairs: who's who, from the city's own people (server missions/crew.ts). The {target}
+     *  lives in the building (`target` 'home') or works there ('work'), failing that the other, and
+     *  is the brief's `gender`; on the day in the rival's colours if `colours`, else their own
+     *  clothes. The lookout and the guards are hired for the job, each as a profession. Neighbours
+     *  are the floor's tenants. */
+    crew?: { target: 'home' | 'work'; colours?: boolean; gender?: 'male' | 'female'; lookout?: CrewJob; guards?: CrewJob };
     /** What those keeping watch shout (one of each, picked at random): on seeing you, the lookout
      *  radioing up, and the mark as he makes a run for it; at a sit-down, the doorman sending you
      *  up (greet) and the floor at the sight of a gun (gun). */
@@ -497,6 +515,26 @@ export interface PremisesSpec {
   /** Its own wall and roof colours (default: the zone's). */
   wall?: string[];
   roof?: string[];
+  /** Its pin on the maps (none: unmarked). A property that takes the lot shows its own instead. */
+  icon?: MapIcon;
+  /** Trade out front (world/fishMarket.ts, server systems/fishMarket.ts). */
+  market?: MarketSpec;
+}
+
+/** A market's early trade: its stalls stand out front under the canopy all day; their keepers (ped
+ *  archetype `keeper`) are at them from `open` to `close` (hours of the day), and from `open` until
+ *  `rush` ends, `buyers` at each stall and the buyers' vans (`vans`, `vanCount` of them) on the
+ *  wharf. */
+export interface MarketSpec {
+  stalls: number;
+  open: number;
+  rush: number;
+  close: number;
+  keeper: string;
+  buyers: WeightedId[];
+  buyersPerStall: number;
+  vans: WeightedId[];
+  vanCount: number;
 }
 
 /** An airport (ZoneSpec.layout 'airport'): one block in the corner of the map nearest its district,
@@ -544,7 +582,7 @@ export interface DistrictSpec {
 }
 
 export type ServiceVerb = 'gunshop' | 'dealer' | 'respray' | 'mechanic' | 'chopshop' | 'hospital' | 'police'
-  | 'fire' | 'military' | 'helipad' | 'bank' | 'gas' | 'casino' | 'depot' | 'pawnshop' | 'zoo' | 'jail' | 'ranch' | 'knacker';
+  | 'fire' | 'military' | 'helipad' | 'bank' | 'gas' | 'casino' | 'depot' | 'pawnshop' | 'zoo' | 'jail' | 'ranch' | 'knacker' | 'saddlery';
 
 /** A game a table runs (shared/games): poker (hold'em, five-card draw and stud) against other
  *  players, or a house game against the bank. */
@@ -627,6 +665,9 @@ export interface ServiceSpec {
   /** Its places' own names, one each in turn (default `name` for all), before the district's. */
   names?: string[];
   verb: ServiceVerb;
+  /** What the map legend calls every place with this verb (the first service that says; default
+   *  the engine's generic name for the verb: "Guns", "Car dealer"). */
+  mapLabel?: string;
   zones: string[];
   count: number;
   sign: string;
@@ -648,13 +689,17 @@ export interface ServiceSpec {
   late?: boolean;
   /** Only on the edge of town: the outer part of the map (world/placegen.ts). */
   outskirts?: boolean;
-  /** As near as it can be to this zone (a zone id): a glue works by the industrial district. */
+  /** As near as it can be to this zone (a zone id: a glue works by the industrial district), or to
+   *  the places of a verb placed before it ('verb:ranch': a feed store out by the ranches). */
   near?: string;
   /** It buys animals for what's in them (verb `knacker`): ride one up to its gate and sell it for
    *  `value` of its price (by its condition), `stolen` times that for one that isn't yours, with one
    *  of its `lines` said as you're paid. */
   knacker?: { value: number; stolen: number; lines: string[] };
-  atm?: boolean;               // an ATM on the wall beside the door
+  /** A feed & tack store (verb `saddlery`): the tack (packs TACK ids) and goods (HORSE_GOODS ids) it
+   *  sells, and where you fit and swap what you own onto the horse you've brought. */
+  saddlery?: { tack: string[]; goods: string[] };
+  atm?: boolean;              // an ATM on the wall beside the door
   interior?: InteriorLayout;    // walk in: the ground floor is laid out like this (world/interiors.ts)
   shelves?: ShelfGoods;         // what its shelves hold (default: the layout's)
   robbery?: RobberySpec;        // the counter can be held up
@@ -669,6 +714,10 @@ export interface ServiceSpec {
    *  seconds at each while the first of the crew walks to the door. `parked`: more of them
    *  standing in its yard, nose-in to the wall either side of the door (server systems/depotYard.ts). */
   rounds?: { vehicle: string; count: number; crew: string[]; stops: number; dwell: number; parked?: number };
+  /** Its sidewalk delivery robots (a ped archetype with a `rover` look; server systems/rovers.ts):
+   *  about `near` of them out on the pavements round each player, rolling door to door and waiting
+   *  `dwell` seconds at each. */
+  rovers?: { ped: string; near: number; dwell: number };
   /** Grounds laid out in the open (a zoo; world/grounds.ts): one fenced pen an exhibit, in order
    *  round the promenade, kept stocked with `count` of its `animal` (a vehicle id that `grazes`).
    *  A ranch's are its paddocks (world/ranch.ts), in order from the yard out.
@@ -786,12 +835,16 @@ export interface PropertySpec {
   lapDance?: { price: number; seconds: number };
   /** The counter can be held up. Owned by another player, a hold-up takes from its safe instead. */
   robbery?: RobberySpec;
-  /** Its own pin on the maps instead of the plain property marker (with its own legend toggle,
-   *  `label`): a colour and a glyph, a character or one of the drawn ones (hud/mapGlyphs.ts:
-   *  'mug'). Hovering it on the big map also lists the games its tables deal. `group`: the map
-   *  legend's group it's listed under (default 'property'). */
-  icon?: { color: string; glyph: string; label: string; group?: MapGroup };
+  /** Its own pin on the maps instead of the plain property marker (MapIcon). Hovering it on the big
+   *  map also lists the games its tables deal. */
+  icon?: MapIcon;
 }
+
+/** A place's own pin on the maps (with its own legend toggle, `label`): a colour and a glyph, a
+ *  character or one of the drawn ones (hud/mapGlyphs.ts: 'mug', 'cup', 'bowl', 'fish', 'anchor',
+ *  'can', 'boat', 'bed', 'shoe', 'train'). `group`: the map legend's group it's listed under (default
+ *  'property'). */
+export interface MapIcon { color: string; glyph: string; label: string; group?: MapGroup }
 
 /** The city map legend's groups (hud/mapLegend.ts lists them in order, with their names). */
 export type MapGroup = 'shops' | 'money' | 'clubs' | 'sights' | 'services' | 'work' | 'transport' | 'towing' | 'property' | 'radio' | 'people';
@@ -891,6 +944,9 @@ export interface RailSpec {
   dwell: number;
   /** What a station is called on the map ("Station", "Depot"). */
   stationName: string;
+  /** The line's name on the map and in messages ("L": "L trains", "the L feeder bus"); its first
+   *  letter marks a train on the maps. */
+  line: string;
   /** A vehicle at each end of every train (locomotives), facing outward, so one always leads;
    *  `car` makes up the rest. Without it every car is `car`. */
   ends?: string;
@@ -1059,6 +1115,10 @@ export interface Universe {
   firms?: FirmSpec[];
   /** Things you can carry in your bag (server game/items): none, and the bag stays empty. */
   items?: ItemSpec[];
+  /** Horse tack and a feed & tack store's other goods (packs/tackTypes.ts): none, and horses are
+   *  ridden as they are. */
+  tack?: import('./tackTypes').TackSpec[];
+  horseGoods?: import('./tackTypes').HorseGoodSpec[];
   /** The story's missions (shared/story/types.ts, docs/MISSIONS.md): none, and there's no story. */
   story?: import('../story/types').StoryMission[];
 }
