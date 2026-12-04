@@ -5,9 +5,15 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 256, date: '2026-12-04', title: 'Fuller blocks of flats', items: [
+  { id: 257, date: '2026-12-04', title: 'Fuller blocks of flats', items: [
     'A block of flats now has as many homes as its floors have room for, so a wide block houses more families than a narrow one.',
     'About 6,600 people live in Bayhaven again, as many as before every building moved onto a street.',
+  ] },
+  { id: 256, date: '2026-12-04', title: 'Horse country', items: [
+    'Two horse ranches out on the edge of town: a farmhouse, a big red barn with a tack room and hay loft, a hay shed, two round pens, a riding arena with jumps, and paddocks fenced in post-and-rail with horses grazing in them. Ranch hands work the yard.',
+    'Six breeds: quarter horses, paint horses, thoroughbreds, Arabians, Clydesdales and mustangs, in bay, chestnut, black, grey, white, palomino, buckskin and roan, with white blazes, socks and a Clydesdale\'s feathered feet.',
+    'Buy a horse at the barn door. It\'s yours for good, waits saddled in the yard, and comes to your whistle.',
+    'Take one out of a paddock and you ride it bareback, and it stays wherever you leave it.',
   ] },
   { id: 255, date: '2026-12-04', title: 'Paper Route at the arcade', items: [
     'A new cabinet in every arcade: Paper Route. Ride a bike up a street at dawn with a bag of papers, Monday to Sunday, houses on both sides.',

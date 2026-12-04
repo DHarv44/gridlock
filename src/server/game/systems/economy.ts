@@ -5,7 +5,7 @@ import { dist } from '../../../shared/math';
 import { newBody, emptyControls } from '../../../shared/sim/physics';
 import { parkingFits } from '../ai/parking';
 import type { Registration } from '../vehicleRegistry';
-import { PALETTE, PROPERTIES, RULES, SERVICES, VEHICLES, WEAPONS, paletteFor, vehicleIndex, weaponIndex } from '../../../shared/packs';
+import { PAINT_SHOP, PROPERTIES, RULES, SERVICES, VEHICLES, WEAPONS, paletteFor, vehicleIndex, weaponIndex } from '../../../shared/packs';
 import { type BuyKind, Mode, PK } from '../../../shared/protocol';
 import { type Atm, atmsOf } from '../../../shared/world/atms';
 import type { Place } from '../../../shared/world/cityTypes';
@@ -187,7 +187,7 @@ export class Economy {
         return null;
       case 'vehicle': {
         const spec = SERVICES[place.spec];
-        if (spec.verb !== 'dealer' || !spec.stock?.includes(id)) return 'Not sold here.';
+        if ((spec.verb !== 'dealer' && spec.verb !== 'ranch') || !spec.stock?.includes(id)) return 'Not sold here.';
         const vi = vehicleIndex(id);
         const price = VEHICLES[vi].price;
         if (pl.cash + pl.bank < price) return 'Not enough money.';
@@ -195,8 +195,10 @@ export class Economy {
         if (error) return error;
         pay(price);
         pl.garage.push(vi);
-        // GTA: a new car isn't insured till you buy cover (systems/insurance.ts).
-        if (RULES.insurer && RULES.cellPhone) textTo(pl, RULES.insurer.name, `Congratulations on your ${VEHICLES[vi].name}. It's insured with us: if it's ever destroyed, claim it back in the Insurance app.`);
+        // A horse (comesWhenCalled) answers its new owner's whistle from the start.
+        if (VEHICLES[vi].comesWhenCalled && w.vehicles.get(pl.garageCar)) pl.mount = pl.garageCar;
+        // GTA: a new car isn't insured till you buy cover (systems/insurance.ts). Not a horse.
+        if (RULES.insurer && RULES.cellPhone && VEHICLES[vi].material !== 'flesh') textTo(pl, RULES.insurer.name, `Congratulations on your ${VEHICLES[vi].name}. It's insured with us: if it's ever destroyed, claim it back in the Insurance app.`);
         this.onChange();
         return null;
       }
@@ -226,7 +228,7 @@ export class Economy {
         if (lawCanSee(w, pos.x, pos.y, 50)) return 'Lose the cops first.';
         // `id`: a palette index chosen in the paint shop, or '' for a surprise colour.
         const chosen = id === '' ? -1 : Number(id);
-        if (id !== '' && !(Number.isInteger(chosen) && chosen >= 0 && chosen < PALETTE.length)) return 'No such colour.';
+        if (id !== '' && !PAINT_SHOP.includes(chosen)) return 'No such colour.';
         const price = spec.price ?? 500;
         if (!pay(price)) return 'Not enough money.';
         const pal = paletteFor(v.spec.colors);
