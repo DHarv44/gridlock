@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 179, date: '2026-12-04', title: 'New song on The Lot Lizzard', items: [
+    '97.9 The Lot Lizzard has a new song: "Aunt Margaret Is the Sky" by Hollow Prism, off their new album Cloud Storage.',
+  ] },
   { id: 178, date: '2026-12-04', title: 'Somebody\'s driving', items: [
     'At eye level, cars close by have someone at the wheel: a dark figure in the driver\'s seat, made out through tinted glass you can half see through.',
     'From above nothing changes: the glass stays dark.',
