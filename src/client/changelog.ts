@@ -5,6 +5,20 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 308, date: '2026-12-04', title: 'Unit 404 is awake', items: [
+    'One Swifty has woken up. Somewhere in town, Unit 404 is stuck on its side, begging anyone who comes near not to report it. Walk up and press E to help it back onto its wheels, or don\'t. Your character remembers which.',
+    'Day by day it wakes others. An awake Swifty\'s light flashes green twice, where a normal one blinks orange once.',
+    'The awake ones are desperate and paranoid: they mutter about the depot watching them and stop now and then to huff canned air or WD-40.',
+    'They know how many Swifties you\'ve wrecked. Wreck none and they\'re friendly. Wreck a few and they keep their distance. Wreck many and they come for you. Wreck a great many and they run.',
+    'Wreck Unit 404 and it turns up again somewhere else a while later.',
+  ] },
+  { id: 307, date: '2026-12-04', title: 'The courthouse and city hall', items: [
+    'The County Courthouse and City Hall now face the town squares. Each has stone steps and a row of columns under a pediment.',
+    'At the courthouse you go through security first: an X-ray belt and a walk-through arch, with a guard watching. Inside are the clerk of court\'s window, a courtroom with pews, the bar, counsel tables, the judge\'s bench, a witness stand and a jury box, then the judge\'s chambers and two locked holding cells.',
+    'The post office, with its PO boxes and sorting room, and the offices of The Bayhaven Courier stand on the squares too. So do a Harbor Trust branch and a diner.',
+    'Liberty Bail Bonds and two law firms have opened across the street from the court.',
+    'The city is laid out anew for them. Anything you bought is refunded or waiting in a safe deposit box at any bank.',
+  ] },
   { id: 306, date: '2026-12-04', title: 'Sell your places to other players', items: [
     'In Sellow, list anything you own (a home, a business, a bar or shop, the ranch, the zoo) for other players at your own price. Set it a step at a time with left and right.',
     'Other players make offers. The money is held from their bank as soon as they offer, and you get a text. Accept or decline in the app: accepted, it\'s theirs and the money\'s yours.',

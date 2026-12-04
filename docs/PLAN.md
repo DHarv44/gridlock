@@ -848,7 +848,12 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
      built in Blender (art/), not code-built boxes. SAVE_VERSION bump (persist.ts now keeps
      players' things across one). `scripts/square.ts`: one per city where it fits, paths clear,
      benches seatable, nothing blocking the streets; citystats unchanged elsewhere.
-  2. **Civic buildings on the square.** A placement hint `ServiceSpec.onSquare`: placegen picks
+  2. **Civic buildings on the square.** (Done 2026-12-04: ServiceSpec/PropertySpec `onSquare`
+     ('large' takes the biggest free lot facing a square, 'small' the smallest), `front: 'portico'`
+     (world/portico.ts sets the building back; art/civic_pieces.py, render/civicView.ts); verbs
+     court, city_hall, post_office, newspaper, bail_bonds, lawyer; bayhaven/civicPlans.ts;
+     `scripts/courthouse.ts`. Posts in the plans are plain archetypes until slice 3 gives them
+     PlanJobs.) A placement hint `ServiceSpec.onSquare`: placegen picks
      lots facing a square first. New late services: courthouse, city hall, post office, the local
      paper; the bank and a diner prefer the square when a lot's free. Bail bondsman and a lawyer's
      office across the street. Hand-made interiors (InteriorPlan): the courthouse with a lobby
@@ -872,8 +877,22 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
      (stars that don't wear off until you're caught; the bail is forfeit; the next sentence is
      longer). The date and bail are kept in the character's fate file (server/fate.ts) and on
      their card ("Court: Tue 10:00"). A Jail Time sentence is served in the county jail
-     (jail.ts); without Jail Time it's the fine, as now. Open: whether court dates come with every
-     bust or only with Jail Time (see the coordinator's report).
+     (jail.ts). The user decided (2026-12-04): "Jail Time only. other busts get fines. player
+     must pay fines. We should introduce a parole system as well, and release on good behavoir
+     (the more they end up in jail the less likely they get early release)". So:
+     - **Court dates for Jail Time characters only**, as above.
+     - **Fines for every other bust, and they must be paid.** The fine comes out on the spot as
+       today. What the player can't cover becomes an owed fine, paid at the courthouse clerk's
+       window. Unpaid past its due date, it turns into a warrant: police know you on sight, and
+       the next bust adds the arrears. The owed amount shows on the card and HUD. Bought gear is
+       never taken for it.
+     - **Release on good behaviour (Jail Time).** Time inside with no fights, contraband or escape
+       attempts can earn early release. The more times the character has been inside (their
+       record), the less likely it is and the less time it takes off.
+     - **Parole.** Early release comes with parole for the rest of the term: check-ins on a
+       schedule with a parole officer (a census PROFESSION based at the courthouse). An arrest or a
+       missed check-in sends them back to serve the rest. Kept in the fate file and shown on the
+       card.
   Order: 1, 2, 3, 4. Each slice pushed with its changelog entry and checks.
 - **City builder mode** (asked 2026-12-04; DESIGN WITH THE USER, NOT ASSIGNED). A SimCity-style
   game mode: a player builds their own city and attracts a population. In multiplayer, every
@@ -1044,11 +1063,15 @@ don't: docs/GTA-GAPS.md. Takes over H2-H4 (scripted steps, teeth, story chains).
        systems/roverTrouble.ts (robbed, watchTipped, roverWrecked); the character's `robots`
        record (wrecked, robbed, tipped; saved with them); snapshot PF.open (the lid hangs open);
        a wrecked robot throws sparks and is no murder.
-    4. Unit 404, the one self-aware Swifty at the start. A player may find it stuck or tipped over
+    4. (done 2026-12-04) Unit 404, the one self-aware Swifty at the start. A player may find it stuck or tipped over
        and help it or not; the choice is remembered. Over the game days it wakes others: a green
        light that flashes twice, desperate and paranoid, huffing canned air and WD-40. The awake ones
        treat you by your kill count: friendly, wary, hostile or fleeing. Destroyed, Unit 404 turns up
-       again elsewhere after a while.
+       again elsewhere after a while. Built: `rover.awake` (bayhaven/swiftyAwake.ts: the unit, the
+       spread a day, huffing, attitude thresholds, lines), systems/unit404.ts (turns up stuck, begs,
+       E helps it up; respawn), systems/roverMinds.ts (awake state, attitude, meeting players,
+       huffing, muttering), systems/roverChat.ts (E at any robot: help up or talk), the record's
+       `unit` (helped or hurt), snapshot PF.awake (green double flash), scripts/unit404.ts.
     5. Orders. Things players order (phone apps, shops) arrive at their door by Swifty. Sounds
        (only identifiable ones, mixed quiet): motor whirr, lid latch, wheel bumps. Text bubbles carry
        the voice.

@@ -9,13 +9,21 @@ import { PK } from '../../../shared/protocol';
 import type { Ped, Player } from '../entities';
 import { textTo } from '../missions/cell';
 import type { World } from '../world';
+import { isUnit } from './roverMinds';
 import { roverSays } from './roverTalk';
 import { addHeat } from './wanted';
 
 /** How long a knock counts as the last hitter's doing (s); how long the dropped order lies (s). */
 const KNOCK = 4, LIFE = 240;
 
-const record = (pl: Player): RobotRecord => (pl.robots ??= { wrecked: 0, robbed: 0, tipped: 0 });
+/** A player's record with the robots, started if they've none. */
+export const recordOf = (pl: Player): RobotRecord => (pl.robots ??= { wrecked: 0, robbed: 0, tipped: 0 });
+const record = recordOf;
+
+/** The awake unit hit by a player who'd not yet made their choice about it: they hurt it. */
+export function unitHurt(w: World, p: Ped, by: Ped): void {
+  if (by.player && isUnit(w, p)) recordOf(by.player).unit ??= 'hurt';
+}
 
 /** Its lid's been broken open by `by`: out falls `cargo` (an item id), and it raises the alarm. */
 export function robbed(w: World, p: Ped, by: Ped, cargo: string): void {
@@ -52,6 +60,9 @@ export function watchTipped(w: World, p: Ped): void {
   const pl = by ? w.peds.get(by)?.player : undefined;
   if (pl) record(pl).tipped++;
 }
+
+/** Helped back up: no complaint about who knocked it over. */
+export const clearTipped = (p: Ped): void => { tipped.delete(p); };
 
 /** Wrecked: it goes on its wrecker's kill count. */
 export function roverWrecked(v: Ped, killer: Ped | null): void {

@@ -180,6 +180,10 @@ PALETTE = {
     "sq_roof":     ((0.38, 0.55, 0.48), 0.40, 0.55, "fixed"),
     "sq_cream":    ((0.86, 0.83, 0.72), 0.20, 0.50, "fixed"),
     "sq_boards":   ((0.42, 0.30, 0.20), 0.00, 0.80, "fixed"),
+    # civic porticos (civic_pieces.py): pale limestone, its weathered mouldings, the leaded roof
+    "civ_stone":   ((0.80, 0.77, 0.69), 0.00, 0.85, "fixed"),
+    "civ_trim":    ((0.70, 0.67, 0.60), 0.00, 0.85, "fixed"),
+    "civ_roof":    ((0.34, 0.35, 0.36), 0.30, 0.60, "fixed"),
     "zoo_steel":   ((0.13, 0.14, 0.15), 0.50, 0.50, "fixed"),
     "zoo_brick":   ((0.52, 0.28, 0.20), 0.00, 0.90, "fixed"),
     "zoo_render":  ((0.86, 0.81, 0.70), 0.00, 0.90, "fixed"),
