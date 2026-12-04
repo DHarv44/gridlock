@@ -13,7 +13,7 @@ const doors = new WeakMap<Interior, Door>();
 
 /** The door gap's centre on the front wall, and the outward direction. */
 export function doorOf(w: World, i: Interior): Door {
-  let d = doors.get(i);
+  let d = doors.get(i) ?? i.door;
   if (!d) {
     const lot = w.city.lots[i.place.lot];
     const r = lot.building!.rect;

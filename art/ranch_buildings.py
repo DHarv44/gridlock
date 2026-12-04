@@ -4,16 +4,14 @@ world/ranch.ts, whose footprints match these):
                hung under it on chains (the drive runs through along X)
   farmhouse    a two-storey clapboard farmhouse, 13 m wide (Y) and 9 m deep with its porch, a
                gable roof along Y, the full-width porch on the +X front, a brick chimney
-  horse_barn   the barn, 26 m long (Y) and 13 m wide: red walls, a gambrel tin roof with a cupola,
-               the big doors at both ends slid open on the centre aisle, the stalls either side
-               (board fronts, bars above, a top door open on the outside of each), the tack room's
-               door in the middle of the +X side, the hay loft door and hood up in each gable
+  horse_barn   the barn, walked into (horse_barn.py: its body, loft and roof)
   hay_shed     a pole barn for hay, 10 m wide and 7 deep, open to +X, stacked with square bales
 Each stands on the origin, Z up, its front toward +X."""
 import math
 
 import bpy  # noqa: F401  (parts.text needs Blender's curves)
 
+import horse_barn
 import kit
 import materials as M
 from parts import text
@@ -89,88 +87,6 @@ def farmhouse(col):
     return out
 
 
-# The barn: half its width, half its length, the eaves, the gambrel's knee and the ridge (x, z).
-BW, BL = 6.5, 13.0
-GAMBREL = [(BW, 4.0), (4.6, 6.7), (0.0, 8.0)]
-
-
-def horse_barn(col):
-    red, white, tin, floor = M.get("rn_red"), M.get("rn_white"), M.get("rn_tin"), M.get("rn_floor")
-    out = []
-    # Long walls, and each gable end: the gambrel above the doorway, the wall either side of it.
-    for sd in (-1, 1):
-        out.append(kit.box("wall", sd * BW - 0.08, sd * BW + 0.08, -BL, BL, 0.0, 4.0, col, red))
-    gable = [(-BW, 4.0), (BW, 4.0), (4.6, 6.7), (0.0, 8.0), (-4.6, 6.7)]
-    for sd in (-1, 1):
-        y = sd * BL
-        out.append(kit.prism("gable", gable, y - 0.08, y + 0.08, col, red))
-        for a, b in ((-BW, -2.0), (2.0, BW)):
-            out.append(kit.box("end", a, b, y - 0.08, y + 0.08, 0.0, 4.0, col, red))
-        # The doors slid open over the wall either side, white-trimmed with a cross brace.
-        for a, b in ((-6.0, -2.0), (2.0, 6.0)):
-            yo = y + sd * 0.14
-            out.append(kit.box("door", a, b, min(yo, yo + sd * 0.08), max(yo, yo + sd * 0.08), 0.05, 3.95, col, red))
-            yt = yo + sd * 0.1
-            for p, q in (((a, 0.1), (b, 3.9)), ((a, 3.9), (b, 0.1))):
-                out.append(kit.tube("brace", [(p[0], yt, p[1]), (q[0], yt, q[1])], 0.05, col, white, n=4))
-            out.append(kit.tube("edge", [(a, yt, 0.1), (a, yt, 3.9), (b, yt, 3.9), (b, yt, 0.1), (a, yt, 0.1)], 0.05, col, white, n=4, caps=False))
-        out.append(kit.box("track", -6.2, 6.2, min(y, y + sd * 0.3), max(y, y + sd * 0.3), 4.0, 4.12, col, M.get("rn_bar")))
-        out.append(kit.box("header", -2.1, 2.1, y - 0.1, y + 0.1, 3.85, 4.05, col, white))
-        # The hay loft door (open, dark inside) and the hood over it.
-        out.append(kit.box("loft", -0.9, 0.9, min(y, y + sd * 0.1), max(y, y + sd * 0.1), 5.0, 6.6, col, floor))
-        out.append(kit.box("loft_trim", -1.05, 1.05, min(y, y + sd * 0.06), max(y, y + sd * 0.06), 4.88, 6.72, col, white))
-        out.append(kit.prism("hood", [(-1.2, 7.25), (0.0, 7.85), (1.2, 7.25), (1.2, 7.35), (0.0, 7.95), (-1.2, 7.35)], min(y, y + sd * 1.2), max(y, y + sd * 1.2), col, tin))
-        out.append(kit.tube("hay_arm", [(0, y + sd * 1.1, 7.2), (0, y + sd * 1.1, 6.6)], 0.03, col, M.get("rn_bar"), n=4))
-    # The gambrel roof: lower and upper slopes either side, overhanging the walls and the ends.
-    for sd in (-1, 1):
-        for (xa, za), (xb, zb) in ((GAMBREL[0], GAMBREL[1]), (GAMBREL[1], GAMBREL[2])):
-            ex = 0.45 if xa == BW else 0.0
-            pa = (sd * (xa + ex), za - ex * (zb - za) / (xa - xb))
-            out.append(kit.prism("roof", [pa, (sd * xb, zb), (sd * xb, zb + 0.14), (pa[0], pa[1] + 0.14)], -BL - 0.35, BL + 0.35, col, tin))
-    for x, y in ((-BW, -BL), (-BW, BL), (BW, -BL), (BW, BL)):
-        out.append(kit.box("corner", x - 0.12, x + 0.12, y - 0.12, y + 0.12, 0.0, 4.0, col, white))
-    # The cupola on the ridge, louvred, and a weathervane.
-    out.append(kit.box("cupola", -0.65, 0.65, -0.65, 0.65, 7.6, 8.9, col, white))
-    for k in range(4):
-        z = 8.05 + k * 0.18
-        for sd in (-1, 1):
-            out.append(kit.box("louvre", sd * 0.66 - 0.02, sd * 0.66 + 0.02, -0.5, 0.5, z, z + 0.07, col, M.get("rn_bar")))
-    out.append(kit.prism("cap", [(-0.9, 8.9), (0.0, 9.6), (0.9, 8.9)], -0.9, 0.9, col, tin))
-    out.append(kit.tube("vane", [(0, 0, 9.6), (0, 0, 10.4)], 0.02, col, M.get("rn_bar"), n=4))
-    out.append(kit.tube("arrow", [(0, -0.45, 10.2), (0, 0.45, 10.2)], 0.025, col, M.get("rn_bar"), n=4))
-    # Each side: a stall's top door open on the outside wall, all down its length; on the +X
-    # side the tack room's door in the middle instead.
-    for sd in (-1, 1):
-        for k in range(6):
-            y = -BL + 2.0 + (k + 0.5) * (2 * BL - 4.0) / 6
-            x = sd * (BW + 0.09)
-            if sd > 0 and k in (2, 3):
-                continue
-            out.append(kit.box("hatch", min(x, x + sd * 0.04), max(x, x + sd * 0.04), y - 0.6, y + 0.6, 1.35, 2.35, col, floor))
-            out.append(kit.box("hatch_trim", min(x, x + sd * 0.03), max(x, x + sd * 0.03), y - 0.72, y + 0.72, 1.25, 2.45, col, white))
-            out.append(kit.box("top_door", min(x, x + sd * 0.06), max(x, x + sd * 0.06), y + 0.72, y + 1.9, 1.35, 2.35, col, red))
-    out.append(kit.box("tack_door", BW + 0.08, BW + 0.14, -0.55, 0.55, 0.0, 2.25, col, M.get("rn_green")))
-    out.append(kit.box("tack_trim", BW + 0.08, BW + 0.12, -0.7, 0.7, 0.0, 2.38, col, white))
-    _window(out, col, BW + 0.08, -1.9, 1.3, 2.3, 0.9, 1)
-    _window(out, col, BW + 0.08, 1.9, 1.3, 2.3, 0.9, 1)
-    out.append(text("tack", "TACK ROOM", 0.2, (BW + 0.16, 0, 2.62), FACE_X, col, "rn_white", depth=0.01))
-    # Inside, seen through the doors: the aisle, the stall fronts (boards, bars above), the loft floor.
-    out.append(kit.box("aisle", -1.9, 1.9, -BL, BL, 0.0, 0.03, col, floor))
-    out.append(kit.box("loft_floor", -BW, BW, -BL, BL, 3.2, 3.32, col, M.get("rn_stall")))
-    for sd in (-1, 1):
-        x = sd * 1.9
-        out.append(kit.box("fronts", x - 0.05, x + 0.05, -BL + 0.2, BL - 0.2, 0.0, 1.3, col, M.get("rn_stall")))
-        out.append(kit.box("cap_rail", x - 0.06, x + 0.06, -BL + 0.2, BL - 0.2, 2.25, 2.32, col, M.get("rn_bar")))
-        for a, b in ((-BL + 0.3, -BL + 7.6), (BL - 7.6, BL - 0.3)):
-            for k in range(int((b - a) / 0.32)):
-                y = a + k * 0.32
-                out.append(kit.box("bar", x - 0.015, x + 0.015, y - 0.015, y + 0.015, 1.3, 2.25, col, M.get("rn_bar")))
-        for k in range(7):
-            y = -BL + 2.0 + k * (2 * BL - 4.0) / 6
-            out.append(kit.box("partition", min(x, sd * BW), max(x, sd * BW), y - 0.04, y + 0.04, 0.0, 2.3, col, M.get("rn_stall")))
-    return out
-
-
 def hay_shed(col):
     tin, pole, hay = M.get("rn_tin"), M.get("wood_dark"), M.get("zoo_hay")
     out = []
@@ -187,4 +103,4 @@ def hay_shed(col):
     return out
 
 
-MODELS = {"ranch_gate": ranch_gate, "farmhouse": farmhouse, "horse_barn": horse_barn, "hay_shed": hay_shed}
+MODELS = {"ranch_gate": ranch_gate, "farmhouse": farmhouse, **horse_barn.MODELS, "hay_shed": hay_shed}

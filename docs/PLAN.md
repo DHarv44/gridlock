@@ -437,6 +437,16 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     Interiors (world/interiors.ts) lay out a lot's street building, so a barn you walk into needs
     the interior system to take a building that stands inside grounds: stalls with horses in them,
     the tack room (swapping tack there today is a menu at the barn door) and a ladder to the hay loft.
+    Slices (designer session, 2026-12-04):
+    1. Walk in. A grounds building with an interior spec gets an Interior like a street building's,
+       drawn by its own model rather than plain boxes: the barn's aisle open at both ends, the
+       stalls closed along it, the tack room off the aisle with the tack counter, the ladder up to the
+       loft (a floor above, by the lift's floor menu), ranch hands at work inside. The model's roof,
+       and its loft over the ground floor, are cut away when you're inside. **Done:** Grounds.rooms
+       (world/grounds.ts) → world/barnLayout.ts; the model in three parts (art/horse_barn.py: body,
+       loft, roof) cut by render/groundsCutaway.ts; `npx tsx scripts/barn.ts`.
+    2. Horses in stalls. Stable the horse you've brought at the tack room: it waits in a stall of
+       its own (saved) until you whistle it out. The ranch's own horses fill the rest at night.
 - **Dancers' numbers.** Making it rain on a dancer and buying her lap dances gives a chance of
   getting her number, added to your phone contacts. Never certain: the more you've spent on her, the
   better the odds, capped at 70%, and not too easy to reach.

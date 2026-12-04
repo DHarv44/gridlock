@@ -841,6 +841,8 @@ export type ShelfGoods = 'groceries' | 'snacks' | 'guns' | 'bottles' | 'books' |
 export type InteriorLayout = 'shop' | 'diner' | 'club' | 'saloon' | 'barroom' | 'warehouse' | 'kiosk' | 'showroom' | 'bank' | 'precinct' | 'tower' | 'apartments' | 'casino' | 'hospital'
   /** An airport's terminal (world/terminalLayout.ts): check-in, security, the gates, the bar airside. */
   | 'terminal'
+  /** A ranch's barn on its grounds (world/barnLayout.ts): the aisle, stalls, tack room, hay loft. */
+  | 'barn'
   /** Plain buildings' generated ground floors (world/genericInteriors.ts), not for packs to name. */
   | 'home' | 'flats' | 'office' | 'workshop'
   /** A pack's own hand-made plan (its key in `interiorPlans`). */

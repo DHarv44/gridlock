@@ -20,6 +20,7 @@ import { FLOOR_H, groundOf } from '../../shared/world/levels';
 import { INTERIOR_PLANS } from '../../shared/packs';
 import { WORLD } from '../../shared/world/worldSpec';
 import { setHidden } from './hideable';
+import { setCut } from './groundsCutaway';
 import { Batch, lambert, UNIT } from './instancing';
 import type { ParticleLayer } from './particles';
 import { StairShade } from './stairShade';
@@ -30,12 +31,12 @@ import { floorCeiling, glazedWall, windowedShell } from './floorShell';
 const MODERN_FLOOR: Record<Interior['layout'], string> = {
   shop: '#d9d4c7', kiosk: '#d6d2c6', showroom: '#e4e6e8', diner: '#e3d7c0', club: '#2b2531', saloon: '#6a4a30', warehouse: '#8f8d86', bank: '#cfc6b4', precinct: '#a9aeb3',
   tower: '#bfc3c6', apartments: '#b89a78', casino: '#5a1a24', barroom: '#5e4632', arcade: '#1a1630',
-  home: '#a8835e', flats: '#b3a28c', office: '#9aa1a8', workshop: '#86847d', hospital: '#dfe4e2', terminal: '#c4c2bc',
+  home: '#a8835e', flats: '#b3a28c', office: '#9aa1a8', workshop: '#86847d', hospital: '#dfe4e2', terminal: '#c4c2bc', barn: '#7a6448',
 };
 const MODERN_WALL: Record<Interior['layout'], string> = {
   shop: '#ece8df', kiosk: '#ece8df', showroom: '#f2f3f4', diner: '#efe4d2', club: '#3d3346', saloon: '#7a4a2e', warehouse: '#b8b5ad', bank: '#e9e2d2', precinct: '#d8dbdd',
   tower: '#e6e8ea', apartments: '#ebe3d6', casino: '#d6c49a', barroom: '#6b2e2a', arcade: '#1c1a2a',
-  home: '#e8dcc8', flats: '#e2ddd2', office: '#e4e6e8', workshop: '#aeaaa0', hospital: '#cfe0dc', terminal: '#e6e7e6',
+  home: '#e8dcc8', flats: '#e2ddd2', office: '#e4e6e8', workshop: '#aeaaa0', hospital: '#cfe0dc', terminal: '#e6e7e6', barn: '#8a4a3a',
 };
 const MODERN_PROP: Record<PropKind, string> = {
   counter: '#6e5136', shelf: '#b9bdc2', table: '#7a5a3a', booth: '#a63a3a', bar: '#4a2a1a',
@@ -54,12 +55,12 @@ const MODERN_PROP: Record<PropKind, string> = {
 const OLD_FLOOR: Record<Interior['layout'], string> = {
   shop: '#8a6a48', kiosk: '#8a6a48', showroom: '#8a6a48', diner: '#7e5e40', club: '#6a4a30', saloon: '#6a4a30', warehouse: '#7a6448', bank: '#7a5a3e', precinct: '#7a6448',
   tower: '#8a6a48', apartments: '#8a6a48', casino: '#6a3a2a', barroom: '#6a4a30',
-  home: '#7e5e40', flats: '#8a6a48', office: '#8a6a48', workshop: '#7a6448', hospital: '#8a6a48', terminal: '#8a6a48',
+  home: '#7e5e40', flats: '#8a6a48', office: '#8a6a48', workshop: '#7a6448', hospital: '#8a6a48', terminal: '#8a6a48', barn: '#7a6448',
 };
 const OLD_WALL: Record<Interior['layout'], string> = {
   shop: '#d8ccb0', kiosk: '#d8ccb0', showroom: '#d8ccb0', diner: '#d2c2a0', club: '#8a5a3a', saloon: '#8a5a3a', warehouse: '#9a7a56', bank: '#cfc2a2', precinct: '#c8b898',
   tower: '#d8ccb0', apartments: '#d8ccb0', casino: '#8a5a3a', barroom: '#8a5a3a',
-  home: '#d2c2a0', flats: '#d8ccb0', office: '#d8ccb0', workshop: '#9a7a56', hospital: '#e0d8c4', terminal: '#d8ccb0',
+  home: '#d2c2a0', flats: '#d8ccb0', office: '#d8ccb0', workshop: '#9a7a56', hospital: '#e0d8c4', terminal: '#d8ccb0', barn: '#8a4a3a',
 };
 const OLD_PROP: Record<PropKind, string> = {
   counter: '#5a3a22', shelf: '#7a5a3a', table: '#6a4a2e', booth: '#5a3e26', bar: '#4a2a16',
@@ -102,11 +103,9 @@ interface Furnished { drawn: ReadonlySet<object>; show(interior: number, on: boo
 const inRoom = (i: Interior, x: number, y: number): boolean => x > i.room.x0 && x < i.room.x1 && y > i.room.y0 && y < i.room.y1;
 
 export class Interiors {
-  private open = -1;
-  /** The open room's index in the city's interiors (-1: none). */
-  private openK = -1;
   /** The open room (city.interiors index; -1: none): what's put down in it shows (render/placedView.ts). */
-  get openIndex(): number { return this.openK; }
+  private open = -1;
+  get openIndex(): number { return this.open; }
   private rooms = new Map<number, THREE.Group>();
   /** Vault doors by interior index (hidden when blown open). */
   private vaultDoors = new Map<number, THREE.Object3D>();
@@ -147,8 +146,10 @@ export class Interiors {
   private build(i: Interior, k: number): THREE.Group {
     const group = new THREE.Group();
     shown(group, false);
-    this.rooms.set(i.building, group);
+    this.rooms.set(k, group);
     this.scene.add(group);
+    // A building on grounds is all its model's (render/zooView.ts): only its roof comes off.
+    if (i.model) return group;
     if (i.vault) {
       const d = i.vault.door, g = new THREE.Group();
       const slab = new THREE.Mesh(this.unit, this.steel);
@@ -219,16 +220,28 @@ export class Interiors {
     return inRoom(i, x, y) || door < 1.2;
   }
 
-  /** The building whose shell is down (-1: none), and whether you're inside the open room. From
-   *  above the open room's building is cut away; at eye level only once you're in. */
-  private hid = -1;
+  /** The room whose building is cut away (and the floor you were on), and whether you're inside the
+   *  open room. From above the open room's building is cut away; at eye level only once you're in.
+   *  A building on grounds loses its roof (and its loft, from the ground floor) only from above: at
+   *  eye level its loft is the ceiling. */
+  private hid: { k: number; f: number } | null = null;
   private within = false;
+  private f = 0;
   private cutaway(): void {
-    const h = this.open >= 0 && (!this.eyes || this.within) ? this.open : -1;
-    if (h === this.hid) return;
-    if (this.hid >= 0) setHidden(this.hid, false);
-    if (h >= 0) setHidden(h, true);
-    this.hid = h;
+    const k = this.open >= 0 && (!this.eyes || this.within) ? this.open : -1;
+    const want = k >= 0 && !(this.city.interiors[k].model && this.eyes) ? { k, f: this.f } : null;
+    if (want?.k === this.hid?.k && want?.f === this.hid?.f) return;
+    if (this.hid) this.cut(this.hid, false);
+    if (want) this.cut(want, true);
+    this.hid = want;
+  }
+
+  private cut({ k, f }: { k: number; f: number }, on: boolean): void {
+    const i = this.city.interiors[k];
+    if (!i.model) { setHidden(i.building, on); return; }
+    const x = (i.room.x0 + i.room.x1) / 2, y = (i.room.y0 + i.room.y1) / 2;
+    setCut(`${i.model}_roof`, x, y, on);
+    setCut(`${i.model}_loft`, x, y, on && f === 0);
   }
 
   /** Opens the walk-in place you're at or in (on foot); closes it again when you leave. (x, y) is
@@ -238,17 +251,18 @@ export class Interiors {
     this.signs.update(x, y, f, onFoot);
     let want = -1, inside: Interior | undefined;
     if (onFoot || f > 0) {
-      for (const i of this.city.interiors) if (this.at(i, x, y)) { want = i.building; inside = i; break; }
+      const all = this.city.interiors;
+      for (let k = 0; k < all.length; k++) if (this.at(all[k], x, y)) { want = k; inside = all[k]; break; }
     }
-    this.showFloor(f > 0 && inside ? inside : null, f);
+    this.showFloor(f > 0 && inside ? inside : null, f, want);
     this.flights.update(inside ?? null, f, inside ? wallOf(inside) : '');
     this.within = !!inside && (f > 0 || inRoom(inside, x, y));
+    this.f = f;
     if (want !== this.open) {
       if (this.open >= 0) shown(this.rooms.get(this.open)!, false);
-      this.tables?.show(this.openK, false);
-      this.openK = inside ? this.city.interiors.indexOf(inside) : -1;
-      if (want >= 0) shown(this.rooms.get(want) ?? this.build(inside!, this.openK), true);
-      this.tables?.show(this.openK, true);
+      this.tables?.show(this.open, false);
+      if (want >= 0) shown(this.rooms.get(want) ?? this.build(inside!, want), true);
+      this.tables?.show(want, true);
       this.open = want;
     }
     this.cutaway();
@@ -257,8 +271,10 @@ export class Interiors {
   /** Upper floors are built when someone's on one and dropped when they leave. */
   private floor: { key: string; group: THREE.Group } | null = null;
 
-  private showFloor(i: Interior | null, f: number): void {
-    const key = i ? `${i.building}:${f}` : '';
+  private showFloor(i: Interior | null, f: number, k: number): void {
+    // (A building on grounds draws its own upper floor: its model's loft.)
+    if (i?.model) i = null;
+    const key = i ? `${k}:${f}` : '';
     if ((this.floor?.key ?? '') === key) return;
     if (this.floor) {
       const gone = this.floor.group;
@@ -297,8 +313,7 @@ export class Interiors {
 
   /** The room that's open (roof off) round you, if any: rain stays out of it (render/weather.ts). */
   openRoom(): { x0: number; y0: number; x1: number; y1: number } | null {
-    if (this.open < 0) return null;
-    return this.city.interiors.find((x) => x.building === this.open)?.room ?? null;
+    return this.open < 0 ? null : this.city.interiors[this.open].room;
   }
 
   /** Rooms' ceilings (render/roomCeiling.ts), and whether the view's at your eyes to see them. */
@@ -322,7 +337,7 @@ export class Interiors {
 
   /** The open place's lights, so it isn't a black hole at night. */
   putGlows(layer: ParticleLayer, night: number): void {
-    const i = this.open < 0 ? undefined : this.city.interiors.find((x) => x.building === this.open);
+    const i = this.open < 0 ? undefined : this.city.interiors[this.open];
     // At eye level, only once you're in: from the street the building stands round the room.
     this.fill.set(i, this.eyes && this.within, night);
     if (!i || (this.eyes && !this.within)) return;

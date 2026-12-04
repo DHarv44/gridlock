@@ -32,9 +32,9 @@ export class Interact {
     // the floors above. Stairwells are walked, not picked from a menu (world/stairs.ts).
     city.interiors.forEach((i, k) => {
       if (!i.lift || !i.elevator) return;
-      const name = i.layout === 'tower' ? 'Elevator' : 'Stairs';
+      const name = i.layout === 'tower' ? 'Elevator' : i.floorNames ? 'Ladder' : 'Stairs';
       [i.lift, ...i.floors.map((f) => f.lift)].forEach((s, f) =>
-        this.lifts.push({ id: k, lot: f, verb: 'lift', spec: i.floors.length, x: s.x, y: s.y, name }));
+        this.lifts.push({ id: k, lot: f, verb: 'lift', spec: i.floors.length, x: s.x, y: s.y, name, ...(i.floorNames ? { floors: i.floorNames } : {}) }));
     });
     this.tables = city.tables.map((t) => ({ id: t.id, lot: -1, verb: 'table', spec: t.spec, x: t.at.x, y: t.at.y, name: tablePrompt(t) }));
     // A zoo's office at the keepers' hut (docs/ZOO.md; verb 'zooOffice', id the grounds).

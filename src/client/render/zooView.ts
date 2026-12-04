@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { VEHICLES } from '../../shared/packs';
 import type { City } from '../../shared/world/cityTypes';
 import type { Barrier, Grounds } from '../../shared/world/grounds';
+import { cutAway, cutPart } from './groundsCutaway';
 import { parkModel } from './models';
 import { PropBatches } from './propBatches';
 import { startZooPens } from './zooPens';
@@ -90,7 +91,19 @@ export function buildZoos(scene: THREE.Scene, city: City): void {
       if (zoo && (b.kind === 'front' || b.kind === 'glass')) continue;
       addRun(props, b);
     }
-    g.props.forEach((p, k) => { if (penAt(g, p.x, p.y) < 0) props.add(p.id, p.x, p.y, p.angle, 1, 1, p.s ?? 1, 0, LEAVES[k % LEAVES.length]); });
+    g.props.forEach((p, k) => {
+      if (penAt(g, p.x, p.y) >= 0) return;
+      // A walk-in building's roof and loft, each in a group of its own to come off (render/groundsCutaway.ts).
+      if (cutAway(p.id)) {
+        const part = new PropBatches(parkModel), group = new THREE.Group();
+        part.add(p.id, p.x, p.y, p.angle);
+        part.build(group);
+        scene.add(group);
+        cutPart(p.id, p.x, p.y, group);
+        return;
+      }
+      props.add(p.id, p.x, p.y, p.angle, 1, 1, p.s ?? 1, 0, LEAVES[k % LEAVES.length]);
+    });
     if (zoo) continue;
     for (const s of g.signs) {
       props.add('sign_board', s.x, s.y, s.angle);
