@@ -15,9 +15,10 @@ export const MISSIONS: MissionSpec[] = [
     reward: [1200, 2200], respect: 8, rivalRespect: 0, time: 150, distance: [200, 500] },
   // Up the stairs (target.where): a lookout in the lobby, muscle on the floor, and a mark who runs.
   { id: 'hit_upstairs', kind: 'hit', giver: 'gang', title: 'House Call',
-    brief: "{rival} bookkeeper {target} is lying low in {place}. There's a man on the door downstairs and muscle on the landing, so pick your way in. If he runs, he's gone. ${reward}.",
+    brief: "{target} keeps the {rival}'s books on the side, and he's lying low in {place}. There's a man on the door downstairs and muscle on the landing, so pick your way in. If he runs, he's gone. ${reward}.",
     reward: [3000, 4500], respect: 14, rivalRespect: 10, time: 420, distance: [250, 650],
-    target: { hpMul: 1.5, escorts: 2, where: 'upstairs', lookout: true, lines: {
+    target: { hpMul: 1.5, escorts: 2, where: 'upstairs', lookout: true,
+      crew: { target: 'work', gender: 'male', lookout: { profession: 'office_security' }, guards: { profession: 'gang_muscle', colours: true } }, lines: {
       spot: ['Hey! Who the hell are you?', "Wrong floor, pal.", 'Hold it right there!'],
       radio: ["Heads up upstairs, we've got company!", "Somebody's coming up! Move him!"],
       run: ["I'm out of here!", 'Not today!', 'Keep him off me!'],
@@ -27,7 +28,8 @@ export const MISSIONS: MissionSpec[] = [
   { id: 'courier_stash', kind: 'courier', giver: 'gang', title: 'The Stash',
     brief: "The {rival} keep a package in {place}. {target} sits on it and there's a man on the door downstairs. Take it and bring it to the drop before {time}. ${reward}.",
     reward: [2200, 3400], respect: 10, rivalRespect: 8, time: 420, distance: [250, 650],
-    target: { where: 'upstairs', sitter: true, lookout: true, neighbours: 2, lines: {
+    target: { where: 'upstairs', floors: ['flats', 'house'], sitter: true, lookout: true, neighbours: 2,
+      crew: { target: 'home', colours: true, gender: 'male', lookout: { profession: 'doorman', colours: true } }, lines: {
       spot: ["Hey! That ain't yours!", 'Who let you in?', 'Back off!'],
       radio: ["Somebody's coming up for the package!", 'Company! Get it out of there!'],
       run: ['You want it? Come get it!', "I'm gone!", 'Not this one!'],
@@ -37,7 +39,8 @@ export const MISSIONS: MissionSpec[] = [
   { id: 'meet_sitdown', kind: 'meet', giver: 'gang', title: 'Sit-Down',
     brief: "The {rival} want to talk. {target} will see you in {place}. Come in the front, keep your piece away, and hear him out. ${reward}.",
     reward: [1500, 2500], respect: 10, rivalRespect: 0, time: 420, distance: [250, 650],
-    target: { where: 'upstairs', guards: 2, lookout: true, lines: {
+    target: { where: 'upstairs', guards: 2, lookout: true,
+      crew: { target: 'home', colours: true, gender: 'male', lookout: { profession: 'doorman', colours: true }, guards: { profession: 'gang_muscle', colours: true } }, lines: {
       greet: ["He's expecting you. Go on up.", "Top of the stairs. Don't keep him waiting.", 'You the one he\'s seeing? Up you go.'],
       gun: ['Easy! Put that away.', 'Whoa, whoa. Lose the piece.', 'Gun down, or this is over.'],
       spot: ['How\'d you get up here?', 'Nobody came through the front. Who the hell are you?', "It's a hit!"],

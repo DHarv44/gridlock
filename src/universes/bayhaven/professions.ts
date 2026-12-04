@@ -84,7 +84,9 @@ export const PROFESSIONS: ProfessionSpec[] = [
   { id: 'vet_nurse', title: 'Vet nurse', arch: 'vet_nurse', means: 2, at: ['property:vet_office'], weight: 1, shifts: [8] },
   { id: 'vet_receptionist', title: 'Vet receptionist', arch: 'vet_reception', means: 1, at: ['property:vet_office'], weight: 1, shifts: [9], counter: true },
   // Taken on by a place itself, post by post (no `at`: never handed out with the census's job
-  // slots). The zoo's staff (server game/zoo/zooCrew.ts).
+  // slots). A gang's hired hands for a job (server missions/crew.ts), in its colours on the day.
+  { id: 'gang_muscle', title: 'Gang muscle', arch: 'worker', means: 0, shifts: NIGHT },
+  // The zoo's staff (server game/zoo/zooCrew.ts).
   { id: 'zookeeper', title: 'Zookeeper', arch: 'zookeeper', means: 1, shifts: [7, 9] },
   { id: 'zoo_guard', title: 'Zoo security', arch: 'guard', means: 1, shifts: CLOCK },
   { id: 'ticket_seller', title: 'Ticket seller', arch: 'ticket_seller', means: 1, shifts: [9] },

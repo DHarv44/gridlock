@@ -5,10 +5,16 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 281, date: '2026-12-04', title: 'A new city never costs you what you bought', items: [
+  { id: 282, date: '2026-12-04', title: 'A new city never costs you what you bought', items: [
     'When an update lays the city out anew, every place you\'d bought (a business, a home, a firm, the zoo, a ranch) is refunded what you paid into your bank, with the cash in its safe or till.',
     'Bought things you kept at your places, in your cars\' trunks or set down in your rooms wait for you in a safe deposit box: open it at any bank.',
     'You\'re told what was refunded and held the next time you join.',
+  ] },
+  { id: 281, date: '2026-12-04', title: 'Upstairs jobs: real people', items: [
+    'The people in House Call, The Stash and Sit-Down are townsfolk now. The man you\'re sent after works or lives in the building, the stash\'s minder lives there, and the neighbours at their doors are the floor\'s tenants.',
+    'The man on the door and the muscle on the landing are hired for the day from people out of work nearby, as a doorman, a security guard or gang muscle. Look at one to see their name and what they are.',
+    'Kill one and they\'re gone from the town for good, and their family mourns them. Whoever\'s left standing goes home when the job\'s over.',
+    'The Stash is always kept in someone\'s flat.',
   ] },
   { id: 280, date: '2026-12-04', title: 'Bayhaven International (in progress)', items: [
     'The city has an airport on Gannet Point, in the south-west corner. Its runway runs down the west coast to the sea wall, with its numbers, threshold bars and centreline painted on.',

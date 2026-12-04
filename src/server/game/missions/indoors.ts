@@ -3,6 +3,7 @@
 // its floors (world/floors.ts; floor f lies off the map at x + f * LEVEL_BAND, world/levels.ts).
 import { dist, type Rect } from '../../../shared/math';
 import { type Box, type Interior, type Prop, solidProp } from '../../../shared/world/interiors';
+import type { StoreyUse, UpperFloor } from '../../../shared/world/floors';
 import { groundOf, LEVEL_BAND } from '../../../shared/world/levels';
 import { ROOF_MIN } from '../../../shared/sim/roofWalk';
 import { roomAt } from '../ai/doors';
@@ -43,10 +44,14 @@ export function clearNear(w: World, at: Pick<Indoors, 'rect' | 'walls' | 'props'
 
 /** A building with a room (or, `upstairs`, floors) roughly [min, max] metres from (x, y), and a
  *  spot inside it: on an upper floor, by the furniture of one of its offices or flats. Null: none. */
-export function findIndoors(w: World, x: number, y: number, min: number, max: number, upstairs: boolean): Indoors | null {
-  // Upstairs: a building with a back way in too (a fire escape to the roof door), where there are any.
+export function findIndoors(w: World, x: number, y: number, min: number, max: number, upstairs: boolean, uses?: readonly StoreyUse[]): Indoors | null {
+  // Upstairs: a building with a back way in too (a fire escape to the roof door), where there are
+  // any; on a floor of the kind the job's set on (`uses`: flats), where there are any of those.
   const back = new Set(ladders(w).map((l) => w.city.interiors[l.k]));
-  const all = w.city.interiors.filter((i) => (upstairs ? i.floors.length > 0 : !i.generic && !i.vault));
+  const fit = (f: UpperFloor) => !uses || uses.includes(f.use);
+  const upper = w.city.interiors.filter((i) => i.floors.length > 0), wanted = upper.filter((i) => i.floors.some(fit));
+  const all = upstairs ? (wanted.length ? wanted : upper) : w.city.interiors.filter((i) => !i.generic && !i.vault);
+  const floorsOf = (i: Interior) => (i.floors.some(fit) ? i.floors.filter(fit) : i.floors);
   const fits = upstairs && all.some((i) => back.has(i)) ? all.filter((i) => back.has(i)) : all;
   if (!fits.length) return null;
   const near = fits.filter((i) => { const d = dist(x, y, i.place.x, i.place.y); return d >= min && d <= max; });
@@ -60,7 +65,7 @@ export function findIndoors(w: World, x: number, y: number, min: number, max: nu
       if (spot) return { spot, place: i.place.name || `a building in ${district}`, floor: 0, ...room, building: i, entry: { x: i.place.x, y: i.place.y } };
       continue;
     }
-    const fl = i.floors[Math.floor(w.rng.next() * i.floors.length)];
+    const floors = floorsOf(i), fl = floors[Math.floor(w.rng.next() * floors.length)];
     const room = { rect: fl.rect, walls: fl.walls, props: fl.props };
     // By a desk or a bed: in one of the offices or flats, not out in the corridor; somewhere you can
     // walk to from the stairs (not boxed in behind a row of desks).
