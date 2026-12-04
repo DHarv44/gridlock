@@ -5,7 +5,7 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 0, date: '2026-12-04', title: 'Keno answers every press', items: [
+  { id: 322, date: '2026-12-04', title: 'Keno answers every press', items: [
     'Tap or click a number on the keno board while the balls are coming out, and it\'s marked. Before, a press as a ball dropped could be lost.',
     'On a pad or the arrow keys, moving down past Buy stays on Buy instead of jumping to Step away. B or Esc still steps away.',
   ] },
