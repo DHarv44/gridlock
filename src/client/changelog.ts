@@ -5,6 +5,20 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 152, date: '2026-12-04', title: 'Furniture that looks built', items: [
+    'Counters, bars and kitchen ranges stand on a recessed plinth, and a bar\'s top overhangs its front.',
+    'Desks are a top on two end panels, beds a mattress on a base, kitchen prep tables steel on legs, and hospital curtains hang from a rail.',
+  ] },
+  { id: 151, date: '2026-12-04', title: 'Chase view, and a closer look on foot', items: [
+    '\\ now steps through three views: from above, out of your own eyes, and a chase view just behind you, or behind your car when you\'re driving.',
+    'On a controller, click the left stick to change the view. Calling your car and the horn move to the right stick click, and hitching to the touchpad.',
+    'On foot, the view from above comes in closer now people are life size, so you look as big on screen as before. Driving is framed as it was.',
+    'The title screen gives your character an opening credit, "Starring" and their name, in place of the record card.',
+  ] },
+  { id: 150, date: '2026-12-04', title: 'Walk into the hospital', items: [
+    'Hospitals have an emergency department you can walk into: a waiting room with rows of seats, and reception, where hospital staff take your money and patch you up.',
+    'Through the double doors: curtained bays with beds and monitors, the nurses\' station, and in the big hospitals treatment rooms along the back and consulting rooms beside the waiting room.',
+  ] },
   { id: 149, date: '2026-12-04', title: 'Nightclubs laid out properly', items: [
     'The dance floor sits in the middle of the room, sized to it, with the DJ booth at its far edge facing the crowd (you can\'t walk through it any more).',
     'Stools line the bar. A lounge of couches with low tables runs down the other wall, and high tables stand along the front of the floor.',
@@ -23,10 +37,10 @@ export const CHANGELOG: ChangeEntry[] = [
     'First person gets proper controls: the mouse is your head, W and S walk the way you look, A and D sidestep.',
   ] },
   { id: 145, date: '2026-12-04', title: 'First-person view (try it)', pinned: true, items: [
-    'Press \\ to see the city out of your own eyes. \\ again goes back to the view from above.',
+    'Press \\ to see the city out of your own eyes, again for a view from just behind you, and again to go back to the view from above.',
     'The mouse is your head: move it to look round. W and S walk the way you\'re looking, A and D step sideways, the left button fires.',
     'Esc lets the mouse go; click the game to take it back.',
-    'On a controller, the left stick walks and sidesteps, the right stick turns you.',
+    'On a controller, click the left stick to change the view; the left stick walks and sidesteps, the right stick turns you.',
     'It\'s in Controls under General, to put on another key.',
   ] },
   { id: 144, date: '2026-12-04', title: 'Look around from your seat', items: [

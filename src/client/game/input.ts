@@ -238,6 +238,7 @@ export class Input {
     if (pad.pressed('map')) this.onUi('map');
     if (this.inVehicle && pad.pressed('radio')) this.onUi('radio');
     if (pad.pressed('phone')) this.onUi('phone');
+    if (pad.pressed('view')) this.onUi('view');
     if (!this.enabled) return;
     for (const d of PAD_ACTIONS) {
       if (!pad.pressed(d.id) || this.songSkip(d.id as Action)) continue;

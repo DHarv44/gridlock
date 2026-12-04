@@ -47,7 +47,29 @@ Look only unless marked: nothing here changes collision, AI or what you can do.
 8. **Signature models from Blender** (art/, like the card tables): fridges, DJ booth, till,
    forklift, gun racks, once the code-built looks have settled what each needs to be.
 
-## Needs the user's OK first (generation and gameplay)
-- Re-planning rooms (the shared plans in world/interiors.ts move solid furniture): shop aisles
-  running back from the door, a diner kitchen behind the counter, the club's VIP area.
-- New walk-in venues: the hospital, the fire station, the respray and chop shop.
+## Re-planned rooms (user's OK 2026-12-04: "recreate it and move it wherever you want")
+Generated layouts now live one per file on a shared LayoutCtx (world/layoutCtx.ts): the room's local
+frame, walls, props (with `back` for a long seat's back and its own `color`), spots, floor `zone`s,
+and `roofStair` (the back corner the roof stairs will take, so a layout keeps out of it).
+- (done) **Shops** (world/shopLayout.ts): checkout by the door, gondolas running back with 1.8 m aisles
+  and cross aisles every 8 m, wall shelving, drinks fridges across the back (food shops only); the gun
+  shop a long display counter at the back with racks behind, rifle racks, rows of glass cases round a
+  2.4 m middle aisle. Stepped shelving and fridges draw whole (render/shelving.ts).
+- (done) **Diner** (world/dinerLayout.ts): booth pairs at the front glass, tables and chairs when
+  deep, the counter with stools and the till at the flap, a kitchen behind a pass-through wall
+  (cooking line and prep table, render/kitchenTops.ts) on quarry tiles.
+- (done) **Nightclub** (world/clubLayout.ts): bar and stools, a centred dance floor sized to the room,
+  a solid DJ booth (render/clubLights.ts dresses it), a lounge of couches and low tables, high tables.
+- (done) **Hospital** (new walk-in venue, world/hospitalLayout.ts): waiting room and reception (the
+  medical clerk heals there), double doors to curtained bays, a nurses' station, treatment rooms at
+  the back of a big one, consulting rooms beside a wide one's waiting room (render/clinicTops.ts).
+- (done) **Furniture shapes** (render/furniture.ts): kick plinths, an overhanging bar top, desks on
+  end panels, beds on a base, prep tables on legs, curtains on rails.
+- The roof stairwell trims shelving, racks and kitchen runs back to it instead of deleting them.
+
+## Still open
+- The club's VIP area; the fire station, respray and chop shop as walk-in venues.
+- Saloon and warehouse plans are still the old inline code in world/interiors.ts.
+- barLayout.ts faces its spots with inward±π/2, which is wrong in the mirrored (N/E-front) frames;
+  use LayoutCtx.toward like the new layouts.
+- Redrock's Doctor's Office could use the hospital layout (old-world colours are in).

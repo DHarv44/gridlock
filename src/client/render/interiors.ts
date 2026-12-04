@@ -45,12 +45,12 @@ const MODERN_PROP: Record<PropKind, string> = {
 const OLD_FLOOR: Record<Interior['layout'], string> = {
   shop: '#8a6a48', kiosk: '#8a6a48', showroom: '#8a6a48', diner: '#7e5e40', club: '#6a4a30', saloon: '#6a4a30', warehouse: '#7a6448', bank: '#7a5a3e', precinct: '#7a6448',
   tower: '#8a6a48', apartments: '#8a6a48', casino: '#6a3a2a', barroom: '#6a4a30',
-  home: '#7e5e40', flats: '#8a6a48', office: '#8a6a48', workshop: '#7a6448',
+  home: '#7e5e40', flats: '#8a6a48', office: '#8a6a48', workshop: '#7a6448', hospital: '#8a6a48',
 };
 const OLD_WALL: Record<Interior['layout'], string> = {
   shop: '#d8ccb0', kiosk: '#d8ccb0', showroom: '#d8ccb0', diner: '#d2c2a0', club: '#8a5a3a', saloon: '#8a5a3a', warehouse: '#9a7a56', bank: '#cfc2a2', precinct: '#c8b898',
   tower: '#d8ccb0', apartments: '#d8ccb0', casino: '#8a5a3a', barroom: '#8a5a3a',
-  home: '#d2c2a0', flats: '#d8ccb0', office: '#d8ccb0', workshop: '#9a7a56',
+  home: '#d2c2a0', flats: '#d8ccb0', office: '#d8ccb0', workshop: '#9a7a56', hospital: '#e0d8c4',
 };
 const OLD_PROP: Record<PropKind, string> = {
   counter: '#5a3a22', shelf: '#7a5a3a', table: '#6a4a2e', booth: '#5a3e26', bar: '#4a2a16',

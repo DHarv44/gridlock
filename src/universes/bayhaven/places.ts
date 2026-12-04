@@ -13,7 +13,7 @@ export const SERVICES: ServiceSpec[] = [
   { id: 'respray', name: 'Quick Coat Paint & Body', verb: 'respray', zones: ['industrial', 'commercial', 'barrio', 'projects'], count: 4, sign: '#e3b30c', signText: 'PAINT & BODY', price: 500 },
   { id: 'chop', name: 'Salvage & Export', verb: 'chopshop', zones: ['docks', 'industrial'], count: 2, sign: '#d9661b', signText: 'SALVAGE' },
   { id: 'hospital', name: 'General Hospital', verb: 'hospital', zones: ['residential', 'midtown', 'downtown', 'suburbs'], count: 3, sign: '#f2f2ee', signText: 'HOSPITAL',
-    spawns: [{ vehicle: 'ambulance', count: 1 }] },
+    spawns: [{ vehicle: 'ambulance', count: 1 }], interior: 'hospital', clerk: 'medical' },
   { id: 'precinct', name: 'Police Precinct', verb: 'police', zones: ['midtown', 'residential', 'commercial', 'downtown'], count: 3, sign: '#1d3557', signText: 'POLICE',
     spawns: [{ vehicle: 'police', count: 2 }], interior: 'precinct' },
   { id: 'firehouse', name: 'Fire Station', verb: 'fire', zones: ['residential', 'commercial', 'industrial'], count: 2, sign: '#9e1b32', signText: 'FIRE DEPT',

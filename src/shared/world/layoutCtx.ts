@@ -24,6 +24,9 @@ export interface LayoutCtx {
   /** A piece of furniture; `back` says which side a long seat's back is on, `color` its own. */
   prop: (kind: PropKind, a0: number, a1: number, d0: number, d1: number, h: number, more?: { back?: Side; color?: string }) => void;
   at: (a: number, d: number, face: number) => Spot;
+  /** The back corner stairs to the roof will take (world/roofStairs.ts), when the building has them:
+   *  its side, and how far across (a) and up from the back (d) it reaches. */
+  roofStair?: { side: Side; w: number; d: number };
   /** Marks a floor area for its use (render/floorZones.ts floors it to suit). */
   zone: (use: FloorUse, a0: number, a1: number, d0: number, d1: number) => void;
 }
