@@ -205,7 +205,7 @@ From docs/STORY.md:80-85.
 | Property businesses | Income into a safe hourly (cap 8 h), an armored car sweeps it at midnight, gang trouble, perks (wash, fence, club) | `server/game/systems/business.ts` |
 | Owned services (ranch) | A till of income plus a cut of sales; wages at midnight from the till | `server/game/ownedServices.ts` |
 | Housing | Hourly market: homes empty for 6 h are listed, families buy them, a household may leave town | `server/game/housing.ts` |
-| Renting | Only homes can be rented [canon, PLAN Sellow "Decided by the user"]; rent per day is 0.4% of the price, evicted at 3 days behind [design] | `server/game/rentals.ts` |
+| Renting | Only homes can be rented [canon, PLAN Sellow "Decided by the user"]; a lease ends after 14 real days away [canon, the user's decision 2026-12-04; `awayRealDays`]; rent per day is 0.4% of the price, due only on days the tenant is in town, evicted at 3 days behind [design]; moving out, eviction or a sale sends the stash and placed things to the safe deposit box [design] | `server/game/rentals.ts`, `movingOut.ts` |
 | Sellow | One feed of homes, firms, properties and grounds; homes and firms close in the app | `server/game/sellow.ts`, `sellowDeals.ts`, `sellestimate.ts`; `client/hud/phoneSellow*.ts` |
 | Money | Cash first, then bank; ATMs and bank counters; start with $2,500; XP and levels | `systems/economy.ts`, `systems/banking.ts`, `server/game/xp.ts` |
 | Crime and heat | Heat counts only if police or a witness saw it; levels at 10/40/100/200/350 heat, up to 5 stars | `systems/wanted.ts`, `bh/rules.ts:17-45` |

@@ -85,6 +85,9 @@ user's decision (canon) or a session's invention (design). Check docs/GAME-GUIDE
   Nobody edits files in it. The only git command anyone runs there is
   `git merge --ff-only origin/staging`, after something lands on staging.
 - Before handing a branch over, merge origin/staging into it so the tester sees current code.
+- **Line endings.** Some files are CRLF and some LF, and there's no rule yet. Never change a file's
+  endings. Before every READY, `git diff --stat origin/staging...HEAD` must match the same command
+  with `--ignore-cr-at-eol`; if a file shows far more lines without the flag, restore its endings.
 
 ## Worktrees, node_modules and caches
 
@@ -117,7 +120,8 @@ emptied the folder for everyone, and a shared Vite cache loaded three.js twice.)
 src/client/changelog.ts gets one entry per shipped feature, in plain player language: what you can
 now do or see, not how it's built. Workers write their entry at the top with `id: 0`. The integrator
 gives it the real id (the top id on staging + 1) at merge time. Docs-only changes need no entry.
-Never renumber an entry that is already on main: What's new remembers only the highest id a
+PROTOCOL_VERSION works the same way: a branch that bumps it takes staging's number + 1 at merge
+time, and the integrator renumbers it if another branch got there first. Never renumber an entry that is already on main: What's new remembers only the highest id a
 player has seen, so a shipped entry that changes id shows as new again, and new entries numbered
 below it never show as new. An entry not yet on main may be reworded or merged into another.
 
