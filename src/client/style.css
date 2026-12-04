@@ -230,6 +230,15 @@ button:disabled { opacity: 0.4; cursor: default; }
 .talk .tb-face::before, .talk .tb-face::after { content: ''; position: absolute; width: 0; height: 0; border-style: solid; }
 .talk .tb-face::before { left: 18px; bottom: -22px; border-width: 22px 18px 0 0; border-color: #121417 transparent transparent transparent; }
 .talk .tb-face::after { left: 21px; bottom: -15px; border-width: 15px 12px 0 0; border-color: #fbf8ef transparent transparent transparent; }
+/* Who you're talking to (hud/meetCard.ts): a small card to their left, at shoulder height. */
+.meet { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 5; }
+.meet .mc { position: absolute; right: 26px; top: 0; transform: translateY(-50%) scale(0.9); width: max-content; max-width: min(240px, 46vw);
+  padding: 6px 10px 7px; background: #fbf8ef; color: #121417; border: 2px solid #121417; border-radius: 6px; box-shadow: 2px 3px 0 rgba(0,0,0,0.4);
+  font: 600 12px/1.3 Bahnschrift, 'Segoe UI', sans-serif; opacity: 0; transition: opacity 0.15s, transform 0.15s; }
+.meet.on .mc { opacity: 1; transform: translateY(-50%) scale(1); }
+.meet .mc b { display: block; font-size: 14px; text-transform: uppercase; letter-spacing: 0.03em; }
+.meet .mc i { display: block; font-style: normal; color: #4a4f57; }
+.meet .mc span { display: block; margin-top: 3px; padding-top: 3px; border-top: 1px solid rgba(18,20,23,0.25); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
 .op-mark { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 /* The objective badge (hud/objectiveBadge.ts): a dark disc ringed in the objective's color with its
    icon, a point toward the spot, and the distance on the screen side of it. */

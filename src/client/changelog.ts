@@ -8,6 +8,14 @@ export const CHANGELOG: ChangeEntry[] = [
   { id: 0, date: '2026-12-04', title: 'Smoother streets', items: [
     'Street lamps, trash cans and fire hydrants are lighter to draw, and the game no longer draws the ones across town you can\'t see. The frame rate should be steadier, most of all on laptops.',
   ] },
+  { id: 327, date: '2026-12-04', title: 'Talk to anyone', items: [
+    'Walk up to anyone on foot, face them and talk: they stop and answer you.',
+    'A small card beside them shows who they are, what they do, how they feel about you and whether they\'re working, off work, out of work or homeless.',
+    'How they greet you depends on how they feel about you. If you\'re wanted or have a gun out, they back off and run.',
+    'People remember you: after one chat they know you, and someone you scared stays wary of you.',
+    'Staff at a desk or post face you until the chat is over, and you can talk to someone standing in an open doorway.',
+    'Two jobs read as one title, like "Baker and security guard".',
+  ] },
   { id: 326, date: '2026-12-04', title: 'Faster down in the streets', items: [
     'On foot and driving, the game skips the small things far down the street you couldn\'t make out anyway, like bollards, vents and bushes, so the frame rate is higher. Buildings, roofs and the skyline look the same as before.',
   ] },
