@@ -33,10 +33,17 @@ export interface ArcadeGame<S = unknown> {
   maxPerSec: number;
   /** The table a cabinet comes with from the factory, best first. */
   seed: [string, number][];
-  start(seed: number): S;
-  step(s: S, input: PadIn): void;
+  /** 2 when a second player at the cabinet can join a game (client/arcade/link.ts keeps the two in step). */
+  players?: 1 | 2;
+  /** `players`: how many are playing (1 unless the game takes two). */
+  start(seed: number, players?: number): S;
+  /** `input2`: the second player's, in a two-player game. */
+  step(s: S, input: PadIn, input2?: PadIn): void;
+  /** One of a two-player game's players has left the cabinet: their side plays itself from now on. */
+  leave?(s: S, side: number): void;
   over(s: S): boolean;
-  score(s: S): number;
+  /** `side`: whose (0 the first player, 1 the second). */
+  score(s: S, side?: number): number;
   /** The attract mode's player: what it does with the stick this step. */
   demo(s: S): PadIn;
 }
@@ -48,6 +55,22 @@ export function rand(s: { rng: number }): number {
   t = Math.imul(t ^ (t >>> 15), t | 1);
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+/** In a two-player game, how many steps after it's pressed an input takes effect (on both machines
+ *  alike), time for it to reach the other one; the first this many steps have nothing pressed. */
+export const LINK_DELAY = 8;
+
+/** A stick-and-buttons as one character, for sending a two-player game's inputs (and the same
+ *  rounding applied to both players' own, so both machines step on exactly the same inputs). The
+ *  stick across in five steps, up and down in three. */
+export function packInput(p: PadIn): string {
+  const xi = Math.max(0, Math.min(4, Math.round((p.x + 1) * 2))), yi = p.y < -0.5 ? 0 : p.y > 0.5 ? 2 : 1;
+  return String.fromCharCode(48 + ((xi * 3 + yi) * 2 + (p.a ? 1 : 0)) * 2 + (p.b ? 1 : 0));
+}
+export function unpackInput(c: string): PadIn {
+  const v = c.charCodeAt(0) - 48, b = v & 1, a = (v >> 1) & 1, xy = v >> 2;
+  return { x: Math.floor(xy / 3) / 2 - 1, y: (xy % 3) - 1, a: !!a, b: !!b };
 }
 
 /** The factory table as rows. */
