@@ -1,15 +1,17 @@
-// The title screen's credit (cards.ts drawWho, front.css .fr-credit): a block one width (front.css
-// --cw, the open city between the menu and the figure). The first name is sized to fill it, the
-// last name to fill half of it, so the first runs twice as wide as the last; the record sits under
-// them at a size of its own. A short name stops growing at a height (a share of the width, and of
+// The title screen's credit (cards.ts drawWho, front.css .fr-credit), in the open city between the
+// menu and the figure (front.css --cw). The first name runs three quarters of that width (--fw, set
+// here); under it the last name runs half as wide, flush with its right edge, and the record fills
+// the other half to its left. A short name stops growing at a height (a share of its width, and of
 // the window's height, so the block always fits the window) and is tracked out the rest of the way,
 // as a title designer justifies a line. Fitted again whenever the block's width or the window
 // changes: the window resizing, the title screen showing it.
 
-/** The tallest a name's letters get (font size, as a share of the block's width). */
+/** How much of the open width the first name runs. */
+const SPAN = 0.75;
+/** The tallest a name's letters get (font size, as a share of the first name's width). */
 const FIRST_MAX = 0.75, LAST_MAX = 0.375;
 /** ...and as a share of the window's height. */
-const FIRST_TALL = 0.42, LAST_TALL = 0.21;
+const FIRST_TALL = 0.42 * SPAN, LAST_TALL = 0.21 * SPAN;
 /** The most a short name is tracked out between letters (a share of its font size). */
 const TRACK_MAX = 0.4;
 /** The size names are measured at. */
@@ -39,8 +41,10 @@ function fitTo(line: HTMLElement, width: number, max: number): void {
 export function fitCredit(credit: HTMLElement, first: HTMLElement, last: HTMLElement | null): void {
   watch?.disconnect();
   const fit = () => {
-    const W = credit.clientWidth, H = innerHeight;
-    if (!W) return; // not on screen (another screen's up): fitted when it shows
+    const open = credit.clientWidth, H = innerHeight;
+    if (!open) return; // not on screen (another screen's up): fitted when it shows
+    const W = Math.round(open * SPAN);
+    credit.style.setProperty('--fw', `${W}px`);
     fitTo(first, W, Math.min(FIRST_MAX * W, FIRST_TALL * H));
     if (last) fitTo(last, W / 2, Math.min(LAST_MAX * W, LAST_TALL * H));
   };
