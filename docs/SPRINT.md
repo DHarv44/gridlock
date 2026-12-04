@@ -24,8 +24,8 @@ and the tester's smoke test of staging passes (the bar is in docs/TEAM.md).
 | QA small fixes and spelling leftovers (qa/staging-pass-1) | QA/QC | Done #321 |
 | Camp props (art/camp-props) | Artist | Done (art, no changelog) |
 | Keno nav wrap and lost mid-draw click (qa/keno-nav) | QA/QC | Done #322 |
-| American signs on models (art/american-signs) | Artist | Merging |
-| Performance baseline and ranked fixes (perf/baseline, docs/PERF-BASELINE.md) | Performance | Merging (docs and tools) |
+| American signs on models (art/american-signs) | Artist | Done #323 |
+| Performance baseline and ranked fixes (perf/baseline, docs/PERF-BASELINE.md) | Performance | Done (docs and tools) |
 | Rent must-fixes: things kept, no rent while away, lease ends after 7 days away (feature/rent-fixes) | Worker B | QA re-review + tester next (milestone gate) |
 | Splash screen load time (feature/perf-splash) | Worker A | In QA + perf agent verifying; skips the tester |
 | Tree variety: five new species, fixed species odds (art/trees) | Artist | Queued for QA (art; skips the tester) |
