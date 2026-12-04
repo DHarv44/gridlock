@@ -98,6 +98,15 @@ const camel = (): Part[] => [
   ...legs4(0.08, 0.15, -0.3, -0.23, 0.18, 0.36, 0.52),
 ];
 
+/** A black panther: long, low and lean, all black, a long tail held low with its tip curled up. */
+const PANTHER_EYE = '#c9b23a';
+const panther = (): Part[] => [
+  b(-0.3, 0.18, -0.42, 0.42, 0.36, 0.68, 'body'), b(0.12, 0.28, -0.36, 0.36, 0.4, 0.74, 'body'),
+  b(0.26, 0.4, -0.3, 0.3, 0.5, 0.8, 'body'), b(0.38, 0.45, -0.18, 0.18, 0.52, 0.68, 'body'), ...pair(0.33, 0.37, 0.12, 0.2, 0.68, 0.74, PANTHER_EYE),
+  b(-0.5, -0.3, -0.05, 0.05, 0.3, 0.38, 'body'), b(-0.5, -0.46, -0.05, 0.05, 0.38, 0.5, 'body'),
+  ...legs4(0.12, 0.22, -0.28, -0.18, 0.18, 0.38, 0.45),
+];
+
 export const ZOO_ANIMALS: VehicleSpec[] = [
   { ...animal, id: 'lion', name: 'Lion', length: 2.4, width: 0.8, height: 1.15, mass: 190, hp: 150, ...nerve(0.7), ...G(1.2, 3, 7, 16, 6, 2.8, 1.4), colors: [10], stride: 0.85, model: lion() },
   { ...animal, id: 'elephant', name: 'Elephant', length: 4.6, width: 2.6, height: 3.2, mass: 5000, hp: 900, ...nerve(0.5), ...G(1.4, 2.5, 4, 6.5, 1.5, 1.0, 0.6), colors: [3], stride: 1.2, model: elephant() },
@@ -106,5 +115,8 @@ export const ZOO_ANIMALS: VehicleSpec[] = [
   { ...animal, id: 'rhino', name: 'Rhinoceros', length: 3.6, width: 1.3, height: 1.75, mass: 2300, hp: 800, ...nerve(0.6), ...G(1.2, 3, 6, 12, 3.5, 1.6, 0.8), colors: [3], stride: 1.0, model: rhino() },
   { ...animal, id: 'bear', name: 'Grizzly Bear', length: 2.2, width: 0.95, height: 1.2, mass: 300, hp: 220, ...nerve(0.7), ...G(1.1, 2.5, 5, 13, 4, 2.4, 1.2), colors: [13], stride: 0.8, model: bear() },
   { ...animal, id: 'penguin', name: 'Penguin', length: 0.5, width: 0.45, height: 0.75, mass: 30, hp: 25, ...nerve(0.4), ...G(0.4, 0.8, 1.2, 1.8, 1.5, 2.5, 2.0), colors: [1], stride: 0.3, model: penguin() },
+  // Not on show: the one that got out. Now and then it jumps one of the city's bums (systems/stalker.ts).
+  { ...animal, id: 'panther', name: 'Black Panther', length: 2.2, width: 0.5, height: 0.8, mass: 60, hp: 90, grazes: false,
+    ...G(1.1, 3, 8, 17, 9, 3.4, 1.8), colors: [1], stride: 0.7, model: panther(), stalks: { prey: ['bum'], every: 1800 } },
   { ...animal, id: 'camel', name: 'Camel', length: 3.0, width: 0.9, height: 2.1, mass: 500, hp: 260, ...nerve(0.4), ...G(1.4, 3.5, 7, 12, 3, 1.8, 1.0), colors: [14], stride: 1.3, model: camel() },
 ];

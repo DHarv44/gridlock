@@ -49,6 +49,7 @@ import { equipStart, makeAvatar, processPlayers } from './game/systems/players';
 import { updateFires, updateProjectiles } from './game/systems/projectiles';
 import { updateTrailers } from './game/systems/trailers';
 import { updateMounts } from './game/systems/mounts';
+import { updateStalkers } from './game/systems/stalker';
 import { buildSnapshot, playerList } from './game/systems/snapshot';
 import { Population } from './game/systems/population';
 import { updateWanted } from './game/systems/wanted';
@@ -691,6 +692,7 @@ export class Room {
     updateNpcPeds(w, DT);
     w.traceStep?.('room', 'Mount movement');
     updateMounts(w, DT);
+    updateStalkers(w, DT);
     w.traceStep?.('room', 'Vehicle movement');
     updateVehicles(w, DT);
     updateBurnouts(w, DT);

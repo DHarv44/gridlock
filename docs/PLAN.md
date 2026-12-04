@@ -291,9 +291,11 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 - **Weather.** Weather and weather events (rain, storms, fog...), with lighting to match.
 - **Indoor and upstairs missions.** Jobs that send you into buildings and up the stairs: a hit on
   someone on an upper floor, a meeting, a pickup.
-- **Easter egg: a bum attacked by a panther** (asked 2026-12-02; after the zoo, which brings the
+- (done) **Easter egg: a bum attacked by a panther** (asked 2026-12-02; after the zoo, which brings the
   animals). One of the city's bums gets jumped by a panther: it comes out of nowhere, pounces and
-  mauls him. Rare enough to be a surprise when a player sees it.
+  mauls him. Rare enough to be a surprise when a player sees it. Built: the black panther (art/
+  animals.py, zooAnimals.ts `stalks`), server systems/stalker.ts (about once in 30 min spent with a
+  bum in sight, 10 min rest after), `scripts/stalker.ts`, the phone cheat command `stalk`.
 - **Bug: buildings with no street** (asked 2026-12-03). About a fifth of the city's buildings
   (400-530 of ~2,500 across seeds 1, 7, 99, 12345) stand on lots that touch no street (`front -1`):
   no door, no interior, no shop or property, unreachable. Mostly in residential, commercial, projects and barrio

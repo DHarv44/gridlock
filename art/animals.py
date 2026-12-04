@@ -19,7 +19,7 @@ import penguin
 import stripes
 
 ART = os.path.dirname(os.path.abspath(__file__))
-MODELS = ["lion", "elephant", "giraffe", "zebra", "rhino", "bear", "penguin", "camel"]
+MODELS = ["lion", "elephant", "giraffe", "zebra", "rhino", "bear", "penguin", "camel", "panther"]
 
 
 def _load(name):
