@@ -443,6 +443,28 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     released at the jail's gate. What's owned stays owned (bought gear is never lost); the police
     still keep what busting takes today.
   - The two can be combined. A server's host can also make one a rule for everyone on it.
+- **Game mode: Life** (asked 2026-12-04). A role-play server mode, in the genre of the life
+  role-play servers on the big military and crime sandboxes, but our own design and rules. A whole
+  server runs as Life; it's a slower, persistent city where players live a life in it:
+  - **Player jobs and factions.** Players take the city's jobs instead of NPCs doing them: police
+    (patrol, pull over, search, cuff, fine, arrest, the station's cells), paramedics (revive the
+    downed, drive the ambulance), mechanics and tow trucks, taxi and delivery drivers, shop and bar
+    owners, farmers, and the criminal side (gangs, the grow operation, robberies). Police and
+    paramedics are roles the host grants (whitelisted), with ranks; NPC police only step in when no
+    players are on duty.
+  - **Downed, not dead.** Shot or crashed, you go down and bleed out over a few minutes unless a
+    paramedic (or a friend with a medkit) gets to you; dead, you wake at the hospital without what you
+    were carrying and without memory of how it happened (a role-play rule).
+  - **Laws and paperwork.** Licences (driving, gun, hunting, business), fines and tickets, a criminal
+    record, bail, and a court where a player judge can sentence (ties in with Jail Time).
+  - **A player economy.** Wages from jobs, shop prices players set, things players make or grow and
+    sell to each other, rent, taxes and insurance. Owned things stay owned.
+  - **Talking.** Proximity text (and voice, later) so you speak to who's near you; phone calls and
+    texts between players; a police and EMS radio for their channel.
+  - **Running it.** The host's tools: grant roles, warn, jail, kick and ban, see a log of who did what;
+    the server's own rules shown on joining.
+  Nouns (jobs, ranks, licences, fines, laws) in the pack; the verbs (roles, downed state, arrests,
+  courts, economy) in the engine, so a Redrock Life server has a marshal, a judge and a doctor.
 
 
 ## P. The AAA pass (asked 2026-12-02; the user approved every recommendation: "come up with a plan and execute until finished")
