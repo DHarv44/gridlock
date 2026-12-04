@@ -53,7 +53,7 @@ export class Stashes {
         return { key: `${pl.ownerKey}|p${id}`, name: pr.name };
       }
     }
-    for (const h of this.housing?.owned(pl.ownerKey) ?? []) {
+    for (const h of this.housing?.homesOf(pl.ownerKey) ?? []) {
       const door = homeDoor(w, h);
       if (inside === h.lot || Math.hypot(door.x - x, door.y - y) < AT_DOOR) return { key: `${pl.ownerKey}|h${h.id}`, name: `Home, unit ${h.unit}` };
     }

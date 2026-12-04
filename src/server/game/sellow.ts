@@ -1,6 +1,6 @@
 // The phone's property app (RULES.listings: Sellow in Bayhaven; docs/PLAN.md section O, slice 1).
 // One feed of every property in town, whatever owns it underneath:
-// - the housing market's homes (housing.ts), listed or a player's;
+// - the housing market's homes (housing.ts), for sale, for rent (rentals.ts) or a player's;
 // - the workplaces' firms (firmBook.ts): yours, and the nearest for sale;
 // - the properties bought at their doors (systems/economy.ts `owners`): houses and flats with a
 //   garage, the bars, clubs and shops;
@@ -82,12 +82,15 @@ export function sellowList(w: World, m: Market, pl: Player): SellowListing[] {
     const di = est.districtOf(lot), extra = est.extra(m.items(lot), takings);
     return { district: DISTRICTS[di]?.name ?? '', di, estimate: priced ? base + extra : est.value(base, di, extra) };
   };
-  // The housing market: homes for sale, and players' (yours to sell back).
+  // The housing market: homes for sale or rent, players' (yours to sell back or let), and rented.
   for (const h of m.housing?.homes() ?? []) {
-    const kind = homeKind(w, h.lot), mine = h.key === pl.ownerKey;
+    const kind = homeKind(w, h.lot), mine = h.key === pl.ownerKey, t = h.tenant, renting = t?.key === pl.ownerKey;
     out.push({ key: 'home:' + h.id, kind, name: homeName(kind, h.area), what: h.zone, x: h.x, y: h.y, ...worth(h.lot, m.housing!.worth(h.id), 0, true),
-      price: h.price, area: h.area, rooms: roomsIn(h.area), ...owner(h.key), close: h.key ? '' : 'app',
-      ...(mine ? { sell: Math.round(h.price * RULES.homeSellBack) } : {}) });
+      price: h.price, area: h.area, rooms: roomsIn(h.area), ...owner(h.key), close: !h.key && h.forSale ? 'app' : '',
+      ...(mine ? { sell: Math.round(h.price * RULES.homeSellBack) } : {}),
+      ...(h.rent !== undefined ? { rent: h.rent } : {}),
+      ...(t && mine ? { tenant: m.ownerName(t.key), tenantRent: t.rent } : {}),
+      ...(renting ? { renting: true, tenantRent: t.rent, ...(t.owed > 0 ? { owed: t.owed } : {}) } : {}) });
   }
   // Firms: yours (what selling pays), then the nearest for sale. Their price counts their staff and takings.
   const listedFirms = m.deals?.listed('firm:') ?? [];
