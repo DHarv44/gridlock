@@ -465,6 +465,45 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     the server's own rules shown on joining.
   Nouns (jobs, ranks, licences, fines, laws) in the pack; the verbs (roles, downed state, arrests,
   courts, economy) in the engine, so a Redrock Life server has a marshal, a judge and a doctor.
+- **The fishing district** (asked 2026-12-04; before the fishing game below). A working waterfront
+  district on the coast: fishing piers and wooden wharves on piles, a breakwater with a light at its
+  end, slipways and a boatyard with hulls up on stands, a fish market hall (stalls, ice, scales,
+  buyers at dawn), a cannery and cold store, chandlers and bait-and-tackle shops, a harbourmaster's
+  office, net lofts, seafood shacks and a bar for the crews. Trawlers and lobster boats moored along
+  the wharves, crates and pots stacked on them, gulls, and early-morning trade. Its own zone in the
+  world generator; the nouns (buildings, boats, stalls) in the pack.
+- **Fishing boats and a fishing game** (asked 2026-12-04; after the district). Fishing as a hobby and
+  a trade, in the genre of the realistic angling sims (Call of the Wild: The Angler and the like) but
+  our own design and look:
+  - **Angling.** Rods, reels, line weights, hooks, lures and baits as items, each suited to some fish.
+    Cast from the shore, a pier or a boat; the bite comes from what's there, the bait, the depth, the
+    time of day and the weather. Playing the fish: line tension, drag, reeling against its runs, the
+    line snapping if you overdo it, landing it with a net. Each catch has a species, a weight and a
+    length, kept in your log with records and trophies.
+  - **Where the fish are.** Species live in their own waters (river, ponds, harbour, the reef, deep
+    sea), move with the time of day and season; a fish finder on a boat shows depth and shoals.
+  - **Fishing boats.** From a dinghy and a bass boat to a sport-fishing boat and a trawler, bought at
+    the boatyard (owned for good) and moored at your berth. Commercial fishing: nets, longlines and
+    lobster pots worked from the bigger boats, the hold filling, back to sell at the fish market at
+    the day's prices. Crews of players can work one boat together.
+  - **Selling.** Fish to the market, the cannery or a restaurant; licences and size limits (a
+    warden checks), with illegal catches sold on the side.
+  Nouns (species, gear, boats, waters, prices) in the pack; the verbs (bites, the fight, the hold,
+  selling) in the engine, so Redrock fishes a river with a cane pole.
+- **Cruise ships and cargo ships** (asked 2026-12-04). Big ships that come into port on a schedule and
+  sail out to sea: a cruise liner at a cruise terminal, container ships at the docks' cranes, a tanker
+  offshore. Players can take jobs on them and go to sea for a while:
+  - **Cargo ships.** Deckhand, crane and lashing work loading in port, the engine room and the bridge
+    at sea; a voyage takes a set stretch of game time and pays on arrival, with storms, breakdowns,
+    stowaways, smuggling in a container, and pirates or a boarding to deal with on the way.
+  - **Cruise ships.** Crew jobs (bar, kitchen, security, the casino, entertainment, the bridge) or
+    sailing as a passenger; the ship is a walkable place with its decks, cabins, restaurants, pool and
+    casino, and other players aboard. Cons, thefts and a missing passenger as work for the criminal side.
+  - **At sea.** While a ship is out it's its own small world (the open sea, the ship, ports of call as
+    short stops), and the character comes back to the city when it docks. You can leave on the next
+    sailing or go back to the city at the next port.
+  Nouns (ships, routes, jobs, cargo, pay) in the pack; the verbs (schedules, voyages, shipboard work,
+  events at sea) in the engine.
 
 
 ## P. The AAA pass (asked 2026-12-02; the user approved every recommendation: "come up with a plan and execute until finished")
