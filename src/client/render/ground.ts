@@ -10,6 +10,7 @@ import { buildBrush } from './brush';
 import { CHUNK, GROUND_PX, PREVIEW_PX, paintChunk } from './groundPaint';
 import { hasWild } from './groundRelief';
 import { kerbMesh } from './kerbs';
+import { withGroundDetail } from './groundDetail';
 import { strataOf, terrainGeo, terrainMaterial } from './terrainMesh';
 
 /** `brush`: its bushes (brush.ts), built and dropped with it. */
@@ -137,7 +138,7 @@ export class Ground {
     // Upload last so a cancelled terrain job has no GPU resources to release.
     const tex = yield* this.texture(i, j, px);
     const mat = hills ? terrainMaterial(tex, strataOf(this.map, (i + 0.5) * CHUNK, (j + 0.5) * CHUNK))
-      : new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5 });
+      : withGroundDetail(new THREE.MeshLambertMaterial({ map: tex, alphaTest: 0.5 }));
     const mesh = new THREE.Mesh(hills ?? this.geo, mat);
     mesh.castShadow = !!hills;
     mesh.position.set((i + 0.5) * CHUNK, 0, (j + 0.5) * CHUNK);

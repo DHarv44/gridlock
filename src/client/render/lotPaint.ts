@@ -8,8 +8,7 @@ import { type Lot, SIDEWALK_W } from '../../shared/world/cityTypes';
 import { frontPath } from '../../shared/world/frontDoor';
 import { paintFleet } from './fleetPaint';
 import { WORLD } from '../../shared/world/worldSpec';
-
-type R = { x0: number; y0: number; x1: number; y1: number };
+import { behind, COPING, type R, yardBack, yardDrive, yardHedges } from './yardLayout';
 
 function grass(ctx: CanvasRenderingContext2D, r: R, seed: number): void {
   const rng = new Rng(seed);
@@ -95,17 +94,17 @@ export function sidewalk(ctx: CanvasRenderingContext2D, r: R): void {
 }
 
 function paintDriveway(ctx: CanvasRenderingContext2D, lot: Lot): void {
-  const b = lot.building?.rect;
-  if (!b) return;
-  const r = lot.rect;
+  // Across the front yard and on over the pavement to the road, where the kerb drops (kerbs.ts).
+  const d = yardDrive(lot);
+  if (!d) return;
   ctx.fillStyle = '#8f8d86';
-  switch (lot.front) {
-    case 0: ctx.fillRect(b.x0 + 0.5, r.y0, 3.5, b.y0 - r.y0); break;
-    case 2: ctx.fillRect(b.x0 + 0.5, b.y1, 3.5, r.y1 - b.y1); break;
-    case 1: ctx.fillRect(b.x1, b.y0 + 0.5, r.x1 - b.x1, 3.5); break;
-    case 3: ctx.fillRect(r.x0, b.y0 + 0.5, b.x0 - r.x0, 3.5); break;
-  }
-  if (lot.front < 0) return;
+  ctx.fillRect(d.x0, d.y0, d.x1 - d.x0, d.y1 - d.y0);
+  ctx.fillStyle = 'rgba(0,0,0,0.12)'; // the joint where the yard's slab meets the pavement's
+  const r = lot.rect, j = 0.08;
+  if (lot.front === 0) ctx.fillRect(d.x0, r.y0 - j / 2, d.x1 - d.x0, j);
+  else if (lot.front === 2) ctx.fillRect(d.x0, r.y1 - j / 2, d.x1 - d.x0, j);
+  else if (lot.front === 1) ctx.fillRect(r.x1 - j / 2, d.y0, j, d.y1 - d.y0);
+  else ctx.fillRect(r.x0 - j / 2, d.y0, j, d.y1 - d.y0);
   // The front path up to the door, its step and the doormat (where the door is: world/frontDoor.ts).
   const { path, step, mat } = frontPath(lot);
   const rect = (q: R, c: string) => { ctx.fillStyle = c; ctx.fillRect(q.x0, q.y0, q.x1 - q.x0, q.y1 - q.y0); };
@@ -114,35 +113,26 @@ function paintDriveway(ctx: CanvasRenderingContext2D, lot: Lot): void {
   rect(mat, '#6b4a33');
 }
 
-/** The strip behind a house (away from the street), inset by `m`. */
-function behind(lot: Lot, b: R, m: number): R {
-  const r = lot.rect;
-  return lot.front === 0 ? { x0: r.x0 + m, x1: r.x1 - m, y0: b.y1 + m, y1: r.y1 - m }
-    : lot.front === 2 ? { x0: r.x0 + m, x1: r.x1 - m, y0: r.y0 + m, y1: b.y0 - m }
-    : lot.front === 3 ? { x0: b.x1 + m, x1: r.x1 - m, y0: r.y0 + m, y1: r.y1 - m }
-    : { x0: r.x0 + m, x1: b.x0 - m, y0: r.y0 + m, y1: r.y1 - m };
-}
-
-/** Hedge outline and, sometimes, a pool or patio behind the house. */
+/** The beds the hedges stand in, and a pool or a patio behind the house (yardLayout.ts; the hedges
+ *  and the pool's coping stand up in 3D: buildingDetail.ts). */
 function backyard(ctx: CanvasRenderingContext2D, lot: Lot): void {
-  const r = lot.rect, b = lot.building?.rect;
-  ctx.strokeStyle = 'rgba(40,70,30,0.8)';
-  ctx.lineWidth = 0.6;
-  ctx.strokeRect(r.x0 + 0.3, r.y0 + 0.3, r.x1 - r.x0 - 0.6, r.y1 - r.y0 - 0.6);
-  if (!b) return;
-  const rng = new Rng(lot.id * 131 + 5);
-  const back = behind(lot, b, 1);
-  const w = back.x1 - back.x0, h = back.y1 - back.y0;
-  if (w < 6 || h < 6) return;
-  if (rng.chance(0.35)) {
-    const pw = Math.min(w - 2, rng.range(5, 8)), ph = Math.min(h - 2, rng.range(3.5, 5));
-    const x = back.x0 + (w - pw) / 2, y = back.y0 + (h - ph) / 2;
-    ctx.fillStyle = '#d9d4c6'; ctx.fillRect(x - 0.8, y - 0.8, pw + 1.6, ph + 1.6);
+  ctx.fillStyle = 'rgba(40,52,26,0.85)';
+  for (const h of yardHedges(lot)) ctx.fillRect(h.x0 - 0.1, h.y0 - 0.1, h.x1 - h.x0 + 0.2, h.y1 - h.y0 + 0.2);
+  const { pool, patio } = yardBack(lot);
+  if (pool) {
+    const { x0: x, y0: y } = pool, pw = pool.x1 - x, ph = pool.y1 - y, c = COPING;
+    ctx.fillStyle = '#d9d4c6'; ctx.fillRect(x - c, y - c, pw + 2 * c, ph + 2 * c);
     ctx.fillStyle = '#3fa7c9'; ctx.fillRect(x, y, pw, ph);
-    ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(x + 0.4, y + 0.4, pw * 0.4, 0.3);
-  } else if (rng.chance(0.5)) {
+    // The pool's walls going down into the water: a deeper band inside the coping, darkest on the
+    // side the light comes from, so it reads as sunk in.
+    ctx.fillStyle = 'rgba(10,50,80,0.35)';
+    ctx.fillRect(x, y, pw, 0.45); ctx.fillRect(x, y, 0.45, ph);
+    ctx.fillStyle = 'rgba(10,50,80,0.18)';
+    ctx.fillRect(x, y + ph - 0.3, pw, 0.3); ctx.fillRect(x + pw - 0.3, y, 0.3, ph);
+    ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(x + pw * 0.3, y + ph * 0.45, pw * 0.4, 0.3);
+  } else if (patio) {
     ctx.fillStyle = '#a89c86';
-    ctx.fillRect(back.x0, back.y0, Math.min(w, 5), Math.min(h, 4));
+    ctx.fillRect(patio.x0, patio.y0, patio.x1 - patio.x0, patio.y1 - patio.y0);
   }
 }
 

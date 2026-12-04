@@ -10,6 +10,14 @@ export const CHANGELOG: ChangeEntry[] = [
     'Top-down it still eases you straight, as before.',
     'Want it in every view? Settings → Steer assist in every view (off by default).',
   ] },
+  { id: 186, date: '2026-12-04', title: 'Ground underfoot', items: [
+    'Up close, lawns show blades, clumps and the odd dry patch, and pavements and tarmac have grit and wear, instead of a smooth flat colour.',
+  ] },
+  { id: 185, date: '2026-12-04', title: 'Front yards', items: [
+    'Suburban yards have real clipped hedges down the sides and along the back, instead of a painted line.',
+    'Driveways run across the pavement to the road, and the kerb drops where they meet it.',
+    'Back-yard pools sit inside a raised stone coping and look sunk into the lawn.',
+  ] },
   { id: 184, date: '2026-12-04', title: 'WTF in the bars and clubs', items: [
     'Bars now work 107.7 WTF into their mix, alongside The Eagle, The Lot Lizzard, Flannel FM and The Mullet.',
     'Strip clubs can be tuned to WTF, as well as The Eagle or Radio Bayhaven.',

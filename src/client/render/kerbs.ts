@@ -12,6 +12,7 @@ import type { CityMap } from '../../shared/world/city';
 import type { Block } from '../../shared/world/cityTypes';
 import { insideApron, openings, type Apron } from '../../shared/world/driveway';
 import { WORLD } from '../../shared/world/worldSpec';
+import { type R, yardDrive } from './yardLayout';
 
 /** The kerb's height, its face's lean back, the stone's depth (the painted kerb's, noParkingPaint
  *  KERB) and how far behind it the paving comes back down to the ground (m). */
@@ -43,32 +44,40 @@ function blockEdges(map: CityMap, b: Block): Edge[] {
   let aprons = apronsOf.get(map);
   if (!aprons) apronsOf.set(map, aprons = openings(map));
   const near = aprons.filter((a) => a.x > r.x0 - 20 && a.x < r.x1 + 20 && a.y > r.y0 - 20 && a.y < r.y1 + 20);
-  for (const e of out) e.runs = runsOf(map, e, near);
+  // A house's driveway crosses the pavement to the road (yardLayout.ts): the kerb drops there too.
+  const drives: R[] = [];
+  if (WORLD.modern) for (const li of b.lots) {
+    const lot = map.city.lots[li];
+    const d = lot.use === 'yard' ? yardDrive(lot) : null;
+    if (d) drives.push(d);
+  }
+  for (const e of out) e.runs = runsOf(map, e, near, drives);
   edgesOf.set(b, out);
   return out;
 }
 
 /** Is there a kerb at `a` along the edge: a street outside, and no crossing or driveway here. */
-function kerbAt(map: CityMap, e: Edge, a: number, aprons: Apron[]): boolean {
+function kerbAt(map: CityMap, e: Edge, a: number, aprons: Apron[], drives: R[]): boolean {
   const x = e.ox + e.ux * a, y = e.oy + e.uy * a;
   if (!map.onRoad(x - e.nx * 0.6, y - e.ny * 0.6)) return false;
   const px = x + e.nx * 0.05, py = y + e.ny * 0.05;
   if (aprons.some((ap) => insideApron(ap, px, py))) return false;
+  if (drives.some((d) => px > d.x0 - 0.2 && px < d.x1 + 0.2 && py > d.y0 - 0.2 && py < d.y1 + 0.2)) return false;
   const node = map.nearestNode(px, py), along = e.ux !== 0;
   const mouth = along ? Math.abs(px - node.x) - node.wv / 2 : Math.abs(py - node.y) - node.wh / 2;
   const off = along ? Math.abs(Math.abs(py - node.y) - node.wh / 2) : Math.abs(Math.abs(px - node.x) - node.wv / 2);
   return !(off < 0.6 && mouth > CROSS0 && mouth < CROSS1);
 }
 
-function runsOf(map: CityMap, e: Edge, aprons: Apron[]): [number, number][] {
+function runsOf(map: CityMap, e: Edge, aprons: Apron[], drives: R[]): [number, number][] {
   const n = Math.max(1, Math.round(e.len / STEP));
   const at = (i: number) => (e.len * i) / n;
-  const on = Array.from({ length: n + 1 }, (_, i) => kerbAt(map, e, at(i), aprons));
+  const on = Array.from({ length: n + 1 }, (_, i) => kerbAt(map, e, at(i), aprons, drives));
   // Where it changes between two samples, to within a few centimetres.
   const edge = (lo: number, hi: number, loOn: boolean): number => {
     for (let k = 0; k < 5; k++) {
       const mid = (lo + hi) / 2;
-      if (kerbAt(map, e, mid, aprons) === loOn) lo = mid; else hi = mid;
+      if (kerbAt(map, e, mid, aprons, drives) === loOn) lo = mid; else hi = mid;
     }
     return (lo + hi) / 2;
   };
