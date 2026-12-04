@@ -709,6 +709,72 @@
    "siren": false,
    "openTop": true,
    "armored": false
+  },
+  "quarter_horse": {
+   "name": "Quarter Horse",
+   "length": 2.45,
+   "width": 0.8,
+   "height": 1.64,
+   "movement": "legs",
+   "paint": "#5e3520",
+   "siren": false,
+   "openTop": true,
+   "armored": false
+  },
+  "paint_horse": {
+   "name": "Paint Horse",
+   "length": 2.45,
+   "width": 0.8,
+   "height": 1.62,
+   "movement": "legs",
+   "paint": "#5e3520",
+   "siren": false,
+   "openTop": true,
+   "armored": false
+  },
+  "thoroughbred": {
+   "name": "Thoroughbred",
+   "length": 2.65,
+   "width": 0.72,
+   "height": 1.76,
+   "movement": "legs",
+   "paint": "#5e3520",
+   "siren": false,
+   "openTop": true,
+   "armored": false
+  },
+  "arabian": {
+   "name": "Arabian",
+   "length": 2.35,
+   "width": 0.68,
+   "height": 1.58,
+   "movement": "legs",
+   "paint": "#8f8f8a",
+   "siren": false,
+   "openTop": true,
+   "armored": false
+  },
+  "clydesdale": {
+   "name": "Clydesdale",
+   "length": 2.85,
+   "width": 0.92,
+   "height": 1.9,
+   "movement": "legs",
+   "paint": "#5e3520",
+   "siren": false,
+   "openTop": true,
+   "armored": false
+  },
+  "mustang": {
+   "name": "Mustang",
+   "length": 2.4,
+   "width": 0.74,
+   "height": 1.62,
+   "movement": "legs",
+   "paint": "#5e3520",
+   "siren": false,
+   "openTop": true,
+   "armored": false
   }
  },
  "weapons": {

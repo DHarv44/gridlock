@@ -98,8 +98,9 @@ export class WeaponStage {
 const thumbs = new Map<string, string>();
 
 /** Side-on pictures (muzzle to the right) of each model, as image URLs; made once and kept. `px`:
- *  the picture's size (an inventory cell shape, hud/inventory), kept under `key` either way. */
-export function weaponThumbs(items: { key: string; parts: WeaponPart[] }[], px: [number, number] = [240, 120]): Map<string, string> {
+ *  the picture's size (an inventory cell shape, hud/inventory), kept under `key` either way. `make`:
+ *  the model to draw, when it's more than `parts` (a gun with its fitted parts, render/gunBuild.ts). */
+export function weaponThumbs(items: { key: string; parts: WeaponPart[]; make?: () => THREE.Group }[], px: [number, number] = [240, 120]): Map<string, string> {
   const todo = items.filter((i) => !thumbs.has(i.key));
   if (!todo.length) return thumbs;
   const canvas = document.createElement('canvas');
@@ -110,9 +111,9 @@ export function weaponThumbs(items: { key: string; parts: WeaponPart[] }[], px: 
   lights(scene);
   studio(r, scene);
   const cam = new THREE.PerspectiveCamera(22, px[0] / px[1], 0.01, 50);
-  for (const { key, parts } of todo) {
-    const b = modelBounds(key, parts), c = b.getCenter(new THREE.Vector3()), size = b.getSize(new THREE.Vector3());
-    const m = weaponModel(key, parts, true);
+  for (const { key, parts, make } of todo) {
+    const m = make ? make() : weaponModel(key, parts, true);
+    const b = make ? new THREE.Box3().setFromObject(m) : modelBounds(key, parts), c = b.getCenter(new THREE.Vector3()), size = b.getSize(new THREE.Vector3());
     m.position.set(-c.x, -c.y, -c.z);
     scene.add(m);
     // Fit the length across the frame (or the height, for upright things like a bottle).

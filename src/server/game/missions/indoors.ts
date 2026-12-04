@@ -6,6 +6,8 @@ import { type Box, type Interior, type Prop, solidProp } from '../../../shared/w
 import { groundOf, LEVEL_BAND } from '../../../shared/world/levels';
 import { ROOF_MIN } from '../../../shared/sim/roofWalk';
 import { roomAt } from '../ai/doors';
+import { ladders } from '../systems/lifts';
+import { floorPath } from './floorPath';
 import type { MissionState, Player } from '../entities';
 import type { World } from '../world';
 import { placeName, type Spot } from './helpers';
@@ -15,8 +17,9 @@ export interface Indoors { spot: Spot; place: string; floor: number; rect: Rect;
   /** Where you come in: the door (ground floor) or the top of the stairs (upstairs). */
   entry: { x: number; y: number } }
 
-/** Keep this far off walls and furniture (m). */
-const MARGIN = 0.45;
+/** Keep this far off walls and furniture (m); how many desks or beds on a floor to try for one you
+ *  can walk up to. */
+const MARGIN = 0.45, REACH_TRIES = 6;
 
 export const ordinal = (n: number): string => n + (n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th');
 
@@ -41,7 +44,10 @@ export function clearNear(w: World, at: Pick<Indoors, 'rect' | 'walls' | 'props'
 /** A building with a room (or, `upstairs`, floors) roughly [min, max] metres from (x, y), and a
  *  spot inside it: on an upper floor, by the furniture of one of its offices or flats. Null: none. */
 export function findIndoors(w: World, x: number, y: number, min: number, max: number, upstairs: boolean): Indoors | null {
-  const fits = w.city.interiors.filter((i) => (upstairs ? i.floors.length > 0 : !i.generic && !i.vault));
+  // Upstairs: a building with a back way in too (a fire escape to the roof door), where there are any.
+  const back = new Set(ladders(w).map((l) => w.city.interiors[l.k]));
+  const all = w.city.interiors.filter((i) => (upstairs ? i.floors.length > 0 : !i.generic && !i.vault));
+  const fits = upstairs && all.some((i) => back.has(i)) ? all.filter((i) => back.has(i)) : all;
   if (!fits.length) return null;
   const near = fits.filter((i) => { const d = dist(x, y, i.place.x, i.place.y); return d >= min && d <= max; });
   const pool = near.length ? near : fits;
@@ -56,10 +62,16 @@ export function findIndoors(w: World, x: number, y: number, min: number, max: nu
     }
     const fl = i.floors[Math.floor(w.rng.next() * i.floors.length)];
     const room = { rect: fl.rect, walls: fl.walls, props: fl.props };
-    // By a desk or a bed: in one of the offices or flats, not out in the corridor.
+    // By a desk or a bed: in one of the offices or flats, not out in the corridor; somewhere you can
+    // walk to from the stairs (not boxed in behind a row of desks).
     const by = fl.props.filter((p) => p.kind === 'desk' || p.kind === 'bed');
-    const p = by[Math.floor(w.rng.next() * by.length)];
-    const spot = p ? clearNear(w, room, (p.rect.x0 + p.rect.x1) / 2, (p.rect.y0 + p.rect.y1) / 2, 1.6) : null;
+    const area = { x0: fl.rect.x0 - 0.5, y0: fl.rect.y0 - 0.5, x1: fl.rect.x1 + 0.5, y1: fl.rect.y1 + 0.5 };
+    let spot: Spot | null = null;
+    for (let n = 0; n < Math.min(REACH_TRIES, by.length) && !spot; n++) {
+      const p = by[Math.floor(w.rng.next() * by.length)];
+      const s = clearNear(w, room, (p.rect.x0 + p.rect.x1) / 2, (p.rect.y0 + p.rect.y1) / 2, 1.6);
+      if (s && floorPath(w, fl.lift, s, area)) spot = s;
+    }
     if (!spot) continue;
     const what = ({ offices: 'office', flats: 'flat', storeroom: 'storeroom', wards: 'ward', house: 'bedroom' } as const)[fl.use];
     return { spot, place: `a ${ordinal(fl.f)}-floor ${what} in ${district}`, floor: fl.f, ...room, building: i, entry: { x: fl.lift.x, y: fl.lift.y } };

@@ -10,20 +10,24 @@ import type { World } from '../world';
 /** Grid step (m), fine enough that a doorway always has cells down its middle; most cells a
  *  search looks at. */
 const STEP = 0.15, MAX_CELLS = 90000;
-/** How far round the two ends (m) a search over a big floor looks. */
-const MARGIN = 8;
+/** How far round the two ends (m) a search over a big floor looks; how far round where he starts
+ *  counts as open whatever's there. */
+const MARGIN = 8, FREE = 0.45;
 /** The grid's cells: a hair under a person, so a doorway's middle counts as open. A leg drawn
  *  straight between them: a person and a hair to spare, so he doesn't graze the frame. */
 const CELL_R = PED_RADIUS - 0.03, LEG_R = PED_RADIUS + 0.02;
 
 type Pt = { x: number; y: number };
 
-const open = (w: World, x: number, y: number, r = CELL_R) => !w.statics.resolveCircle({ x, y }, r);
+/** `doors`: a shut door counts as solid (a straight walk); left out, a doorway's open whatever its
+ *  door is doing (the grid: a door opens as you walk square into it). */
+const open = (w: World, x: number, y: number, r = CELL_R, doors = false) => !w.statics.resolveCircle({ x, y }, r, 0, doors);
 
-/** Whether a person walks straight from a to b without touching anything. */
+/** Whether a person walks straight from a to b without touching anything (a shut door included:
+ *  the way through one is square on, up to it and through). */
 export function straight(w: World, a: Pt, b: Pt): boolean {
   const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / STEP);
-  for (let k = 1; k < n; k++) if (!open(w, a.x + ((b.x - a.x) * k) / n, a.y + ((b.y - a.y) * k) / n, LEG_R)) return false;
+  for (let k = 1; k < n; k++) if (!open(w, a.x + ((b.x - a.x) * k) / n, a.y + ((b.y - a.y) * k) / n, LEG_R, true)) return false;
   return true;
 }
 
@@ -56,8 +60,9 @@ export function floorPath(w: World, from: Pt, to: Pt, area: Rect): Pt[] | null {
       const ni = i + di, nj = j + dj, k = key(ni, nj);
       if (ni < 0 || nj < 0 || ni >= cols || nj >= rows || back[k] >= 0) continue;
       const p = at(ni, nj);
-      // The ends themselves always count as open (someone stood there, or a doorway's middle).
-      if (k !== goal && !open(w, p.x, p.y)) continue;
+      // The ends always count as open (a doorway's middle), and so does right round where he starts:
+      // someone squeezed in among the furniture, or shoved there, steps out of it.
+      if (k !== goal && Math.hypot(p.x - from.x, p.y - from.y) > FREE && !open(w, p.x, p.y)) continue;
       back[k] = c;
       queue.push(k);
     }

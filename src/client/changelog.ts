@@ -5,6 +5,82 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 266, date: '2026-12-04', title: 'Neon FM', items: [
+    'The club station on 106.1 has a new name: Neon FM. Same songs.',
+    'The game\'s music now has its own licence, CC BY-NC 4.0: free to share and remix with credit, not for commercial use. The code stays MIT.',
+  ] },
+  { id: 265, date: '2026-12-04', title: 'Sit-Down', items: [
+    'A new payphone job: a rival gang wants to talk. Their man waits in an office upstairs, with two of his crew on the floor and a doorman in the lobby, and they\'ve agreed not to shoot first.',
+    'Come in the front door: the doorman sends you up. Keep your gun away and you\'re heard out.',
+    'Draw a gun and they tell you once to put it away. Turn up on the floor any other way, or hurt one of them, and the meeting\'s off and they come for you.',
+    'House Call: the man you\'re after is never boxed in somewhere you can\'t reach, he no longer gets stuck making his run, and the lobby lookout doesn\'t spot you up on the roof.',
+  ] },
+  { id: 264, date: '2026-12-04', title: 'Arcade attendants', items: [
+    'Every arcade\'s change counter is staffed by an arcade attendant in the staff shirt. They\'re people from town who work the day or the evening shift and walk to work and home again.',
+    'Look at one and you\'ll see their name and "Arcade attendant".',
+    'If you own an arcade, you pay its attendants. Their wages come out of the night pickup.',
+  ] },
+  { id: 263, date: '2026-12-04', title: 'Behind bars', items: [
+    'A character doing time stands behind their cell\'s bars on the title screen, in the orange uniform, arms hanging out through the bars.',
+    'They pass the time in there: shifting their weight, looking round, leaning on the bars, tapping a bar, sighing.',
+    'The character card shows them in uniform and when they\'re out.',
+  ] },
+  { id: 262, date: '2026-12-04', title: 'Sights that matter', items: [
+    'The optic on your gun now sets how far Aim closes in: a red dot a little further than iron sights, a 4× scope much further, an 8× scope furthest of all.',
+    'In first person, aiming down a scope magnifies the view to match.',
+  ] },
+  { id: 261, date: '2026-12-04', title: 'Holeshot at the arcade', items: [
+    'A new cabinet in every arcade: Holeshot, a side-on motocross race over kickers, tabletops, doubles and whoops, four lanes wide, against three other riders.',
+    'A is the throttle and B the turbo. The turbo heats the engine, and if it gets too hot the engine cuts out until it cools. Riding through a puddle cools it.',
+    'Push the stick up or down to change lanes, and back or forward to tilt the bike. Pull a wheelie to skim the whoops, and land on the angle of the dirt. Land badly and you go over the bars and run back to your bike.',
+    'Make the qualifying time to go on to the next track. There are four tracks, and they come round again with tighter times.',
+  ] },
+  { id: 260, date: '2026-12-04', title: 'Doing time', items: [
+    'A Jail Time character who gets busted now serves the sentence in a cell at the county jail, in the orange uniform. Whatever they had on them is held at the desk.',
+    'You can still play them while they\'re inside. Leave and come back and they\'re in the same cell.',
+    'When the time is up, the cell opens and they walk out of the jail gate in their own clothes, with their things back.',
+  ] },
+  { id: 259, date: '2026-12-04', title: 'Your gun, as you built it', items: [
+    'The parts you fit at a workbench now show on the gun in your hands, and on everyone else\'s: sights, suppressors, grips, magazines and finishes.',
+    'Your inventory and weapon bar pictures show each gun with its parts on.',
+  ] },
+  { id: 258, date: '2026-12-04', title: 'Trouble at the zoo', items: [
+    'Unhappy animals in an owned zoo can get out. One that escapes turns up outside the gate and wanders off into town, and the zoo has lost it. The office warns you when a pen is restless, and guards make escapes rarer.',
+    'A keeper now works the zoo office window. Point a gun at them and they\'ll empty the till for as long as you keep them covered, unless they go for a gun first.',
+    'A few seconds in, the alarm goes off: the police are called and the zoo\'s guards come out of the keepers\' yard for you. The owner gets a text saying what was taken.',
+  ] },
+  { id: 257, date: '2026-12-04', title: 'Fuller blocks of flats', items: [
+    'A block of flats now has as many homes as its floors have room for, so a wide block houses more families than a narrow one.',
+    'About 6,600 people live in Bayhaven again, as many as before every building moved onto a street.',
+  ] },
+  { id: 256, date: '2026-12-04', title: 'Horse country', items: [
+    'Two horse ranches out on the edge of town: a farmhouse, a big red barn with a tack room and hay loft, a hay shed, two round pens, a riding arena with jumps, and paddocks fenced in post-and-rail with horses grazing in them. Ranch hands work the yard.',
+    'Six breeds: quarter horses, paint horses, thoroughbreds, Arabians, Clydesdales and mustangs, in bay, chestnut, black, grey, white, palomino, buckskin and roan, with white blazes, socks and a Clydesdale\'s feathered feet.',
+    'Buy a horse at the barn door. It\'s yours for good, waits saddled in the yard, and comes to your whistle.',
+    'Take one out of a paddock and you ride it bareback, and it stays wherever you leave it.',
+  ] },
+  { id: 255, date: '2026-12-04', title: 'Paper Route at the arcade', items: [
+    'A new cabinet in every arcade: Paper Route. Ride a bike up a street at dawn with a bag of papers, Monday to Sunday, houses on both sides.',
+    'A throws left and B throws right. A subscriber\'s mailbox is worth the most and their doorstep less. Miss a subscriber or break their window and they cancel; get through a day without either and you win a new one.',
+    'Bins, joggers, dogs, mowers, rolling tyres and traffic get busier as the week goes on. Hit them with a paper for points, and pick up bundles at the kerb to refill your bag.',
+    'Past the finish there\'s a training course with targets, ramps and cones. Three falls and the game is over.',
+  ] },
+  { id: 254, date: '2026-12-04', title: 'Fire escapes', items: [
+    'Plenty of buildings now have an iron fire escape ladder up a back or side wall. Walk into it to climb to the roof; walk off the roof edge at the top to climb back down.',
+    'From the roof, the stair housing\'s door takes you in and down the stairs. It\'s the quiet way in: on the House Call job, the lookout in the lobby never sees you coming.',
+  ] },
+  { id: 253, date: '2026-12-04', title: 'The county jail', items: [
+    'Bayhaven County Jail has opened. Walk in past the guard post and the sally port to the cell block: five locked cells with a bunk each, and the exercise yard behind its fence.',
+    'Two prisoners are always in, and corrections officers keep watch on the corridor and the yard.',
+    'Cell bars look like bars now, in the jail and in the police precincts, where the cells are kept locked.',
+  ] },
+  { id: 252, date: '2026-12-04', title: 'The gunsmith\'s workbench', items: [
+    'Every gun shop has a workbench along one wall. Walk up to it and press E to work on your guns.',
+    'Your gun lies large on the bench with a marker on each of its slots. Pick a slot to see the part that\'s on it and the parts you carry that fit, with bars showing the gun\'s numbers with each part against how it is now.',
+    'Fitting a part or taking one off takes a moment. What comes off goes back in your bag. A finish recolours the whole gun.',
+    'At a place of your own, right-click a gun in your inventory and pick Modify.',
+    'A part you bought can\'t go on a gun you only picked up. Buy the gun first.',
+  ] },
   { id: 251, date: '2026-12-04', title: 'Herring Quay (in progress)', items: [
     'A fishing harbour on the south shore, next to the Saltmarsh Docks. A timber wharf runs along the quay, with finger piers for the boats to tie up to and ladders down to the water.',
     'A breakwater with rock armour shelters the harbour, and a red-and-white light stands on its end that lights up at night.',
@@ -330,7 +406,7 @@ export const CHANGELOG: ChangeEntry[] = [
   { id: 184, date: '2026-12-04', title: 'WTF in the bars and clubs', items: [
     'Bars now work 107.7 WTF into their mix, alongside The Eagle, The Lot Lizzard, Flannel FM and The Mullet.',
     'Strip clubs can be tuned to WTF, as well as The Eagle or Radio Bayhaven.',
-    'Nightclubs have music: a mix of KISS FM, Radio Bayhaven, Funk in the Trunk, The Mullet and WTF.',
+    'Nightclubs have music: a mix of Neon FM, Radio Bayhaven, Funk in the Trunk, The Mullet and WTF.',
   ] },
   { id: 183, date: '2026-12-04', title: 'No more black screens up close', items: [
     'In first person, a van parked tight against you or a container you\'re pressed up to no longer swallows the view: your eyes stay just outside it.',

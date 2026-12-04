@@ -41,6 +41,8 @@ export const PROFESSIONS: ProfessionSpec[] = [
   { id: 'cabbie', title: 'Cab driver', arch: 'civilian', means: 0, at: ['zone:commercial', 'zone:midtown', 'zone:residential'], weight: 0.25,
     shifts: CLOCK, hours: 10, cars: [{ id: 'taxi', weight: 1 }] },
   { id: 'car_wash', title: 'Car wash attendant', arch: 'retail', means: 0, at: ['property:car_wash'], weight: 1, shifts: SHOP },
+  // The arcade's change counter: its attendant on each shift is one (counter), paid by the owner.
+  { id: 'arcade_attendant', title: 'Arcade attendant', arch: 'arcade_staff', means: 0, at: ['property:arcade'], weight: 1, shifts: [8, 16], counter: true },
   // Yards and the waterfront.
   { id: 'dock_worker', title: 'Dock worker', arch: 'worker', means: 1, at: ['zone:docks'], weight: 5, shifts: CLOCK },
   { id: 'crane_operator', title: 'Crane operator', arch: 'worker', means: 2, at: ['zone:docks'], weight: 1, shifts: CLOCK },

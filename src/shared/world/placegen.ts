@@ -8,6 +8,10 @@ import { GAS_MIN_DEPTH, GAS_MIN_FRONTAGE, gasLayout, KIOSK_DEPTH } from './gas';
 import { VERBS } from '../verbs';
 import { type Grounds, groundsFit, layoutGrounds } from './grounds';
 import { FLOOR_H } from './levels';
+import { layoutRanch, ranchFit } from './ranch';
+
+/** How far out (0 the middle of the map, 1 its edge) the outskirts begin (ServiceSpec.outskirts). */
+const OUTSKIRTS = 0.55;
 
 const INWARD = [Math.PI / 2, Math.PI, -Math.PI / 2, 0];
 const PAD_DEPTH = 10;
@@ -115,7 +119,8 @@ export class PlaceBuilder {
       const fits = (l: Lot) => planFits(spec.interior, l);
       // A campus service takes the shed laid out for it (world/campus.ts); nothing else does.
       const want = (l: Lot) => spec.campus ? l.campus === si && this.free(l) : zones.has(l.zone) && this.free(l) && l.campus === undefined && l.premises === undefined && fits(l)
-        && (t.site === 'grounds' ? groundsFit(l) : t.site === 'compound' ? l.use === 'pad' : t.site === 'clearing' ? l.use === 'building' && l.front >= 0
+        && (!spec.outskirts || this.outward(l) >= OUTSKIRTS)
+        && (t.site === 'grounds' ? (spec.verb === 'ranch' ? ranchFit(l) : groundsFit(l)) : t.site === 'compound' ? l.use === 'pad' : t.site === 'clearing' ? l.use === 'building' && l.front >= 0
           : t.site === 'forecourt' ? l.use === 'building' && l.front >= 0 && frontDepth(l) >= GAS_MIN_DEPTH && frontage(l) >= GAS_MIN_FRONTAGE
           : l.use === 'building' && l.front >= 0 && (!t.pad || !!padded(l)));
       for (const lot of this.choose(want, spec.count, 260)) {
@@ -125,10 +130,12 @@ export class PlaceBuilder {
         const name = `${spec.name}, ${this.districtOf(lot)}`;
         lot.name = name;
         if (t.site === 'grounds') {
-          // Fenced off the park (world/grounds.ts); its place is the gate.
-          const g = layoutGrounds(lot, spec, this.services.length, this.obstacles);
+          // Fenced off the park (world/grounds.ts); its place is the gate. A ranch (world/ranch.ts)
+          // fills the park; its place is the barn door, a bought horse waiting in the yard.
+          const r = spec.verb === 'ranch' ? layoutRanch(lot, spec, this.services.length, this.obstacles) : undefined;
+          const g = r?.g ?? layoutGrounds(lot, spec, this.services.length, this.obstacles), at = r?.door ?? g.gate;
           this.grounds.push(g);
-          this.services.push({ id: this.services.length, lot: lot.id, verb: spec.verb, spec: si, x: g.gate.x, y: g.gate.y, pad: { ...g.gate, angle: 0 }, name });
+          this.services.push({ id: this.services.length, lot: lot.id, verb: spec.verb, spec: si, x: at.x, y: at.y, pad: r?.pad ?? { ...g.gate, angle: 0 }, name });
           continue;
         }
         if (t.site === 'compound' || t.site === 'clearing') {
@@ -196,6 +203,18 @@ export class PlaceBuilder {
   private free(l: Lot): boolean {
     return l.service === undefined && l.property === undefined && l.studio === undefined;
   }
+
+  /** How far out a lot is: 0 in the middle of the map, 1 at its edge (whichever axis is further). */
+  private outward(l: Lot): number {
+    if (!this.span) {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const o of this.lots) { x0 = Math.min(x0, o.rect.x0); y0 = Math.min(y0, o.rect.y0); x1 = Math.max(x1, o.rect.x1); y1 = Math.max(y1, o.rect.y1); }
+      this.span = { x0, y0, x1, y1 };
+    }
+    const s = this.span, cx = (l.rect.x0 + l.rect.x1) / 2, cy = (l.rect.y0 + l.rect.y1) / 2;
+    return Math.max(Math.abs(cx - (s.x0 + s.x1) / 2) / ((s.x1 - s.x0) / 2), Math.abs(cy - (s.y0 + s.y1) / 2) / ((s.y1 - s.y0) / 2));
+  }
+  private span?: { x0: number; y0: number; x1: number; y1: number };
 
   private districtOf(lot: Lot): string {
     return DISTRICTS[this.blocks[lot.block].district]?.name ?? 'Bayhaven';

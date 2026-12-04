@@ -95,6 +95,8 @@ export function addRoofStair(i: Interior, b: Building, F: Frame, doorA: number, 
     const long = (r: Rect) => Math.max(r.x1 - r.x0, r.y1 - r.y0);
     return cut(p.rect, box).flatMap((r) => cut(r, landing)).filter((r) => long(r) >= 1.0).map((rect) => ({ ...p, rect }));
   });
+  // A gun shop's workbench it took goes, and the spot at it (world/shopLayout.ts keeps it to the other wall).
+  if (i.bench && !i.props.some((p) => p.kind === 'workbench')) delete i.bench;
   i.walls = i.walls.flatMap((w, k) => k < SHELL ? [w] : cut(w.rect, box).flatMap((r) => cut(r, landing)).map((rect) => ({ ...w, rect })));
   const wall = (a0: number, a1: number, e0: number, e1: number, h: number) => { if (a1 - a0 > 0.05 && e1 - e0 > 0.05) i.walls.push({ rect: F.rect(a0, a1, e0, e1), h }); };
   const prop = (kind: PropKind, a0: number, a1: number, e0: number, e1: number, h: number) => { i.props.push({ kind, rect: F.rect(a0, a1, e0, e1), h }); };

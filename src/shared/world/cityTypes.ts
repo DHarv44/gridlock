@@ -151,6 +151,8 @@ export interface Place {
   counter?: { x: number; y: number };
   /** Walk-in businesses with a back room: where the owner does the books (safe, pay-off, meetings). */
   desk?: { x: number; y: number };
+  /** A gun shop's workbench: where you work on your guns (hud/gunsmith.ts). */
+  bench?: { x: number; y: number };
 }
 
 export interface City {

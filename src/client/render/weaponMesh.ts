@@ -93,6 +93,7 @@ export function weaponModel(key: string, parts: WeaponPart[], shop = false): THR
   const g = new THREE.Group();
   for (const { mat, geo } of merged(key, parts, shop)) {
     const m = new THREE.Mesh(geo, material(mat, shop));
+    m.name = mat; // its look, for a finish's tint (render/gunBuild.ts)
     m.castShadow = true;
     g.add(m);
   }

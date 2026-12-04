@@ -118,6 +118,7 @@ export function generateCity(seed: number): City {
   for (const i of city.interiors) {
     i.place.counter = { x: i.counter.x, y: i.counter.y };
     if (i.desk) i.place.desk = { x: i.desk.x, y: i.desk.y };
+    if (i.bench) i.place.bench = { x: i.bench.x, y: i.bench.y };
   }
   const map = new CityMap(city);
   // A fishing harbour off the quay of harbour land (world/harbour.ts), then sand clear of it.

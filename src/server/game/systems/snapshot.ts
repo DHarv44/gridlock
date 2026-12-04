@@ -40,6 +40,13 @@ function heldWeapon(p: Ped): number {
   return p.player || p.trigger || (p.ai && DRAWN.has(p.ai.task)) ? h.w : -1;
 }
 
+/** The end of a ped row: what they wear, then the parts on the gun in their hands (item indices;
+ *  render/gunBuild.ts draws them), sent only when there's something. */
+function pedTail(p: Ped, worn: number): number[] {
+  const parts = heldWeapon(p) >= 0 ? p.weapons[p.wi].parts ?? [] : [];
+  return parts.length ? [worn, ...parts] : worn ? [worn] : [];
+}
+
 function pedFlags(p: Ped): number {
   let f = 0;
   if (p.dead) f |= PF.dead;
@@ -82,6 +89,7 @@ function vehFlags(w: World, v: Vehicle): number {
   if (v.rearT > 0) f |= VF.rearing;
   if (v.seats[0] && burningOut(v.spec, v.ctl, Math.abs(fwd))) f |= VF.burnout;
   if (isLame(v)) f |= VF.lame;
+  if (v.owner && v.spec.comesWhenCalled) f |= VF.tack;
   const hour = (w.gameMinutes / 60) % 24;
   // Lights on from dusk (5 pm, as the sky starts to go) until 7 am, whenever someone's driving.
   if (v.seats[0] && (hour >= 17 || hour < 7)) f |= VF.lights;
@@ -112,7 +120,7 @@ export function buildSnapshot(w: World, pl: Player): S2C {
     if (p.vehicle || !near(p.body.x, p.body.y)) return;
     if (p.npcName && !p.player && (full || !pl.sent.has(p.id))) names.push([p.id, shownName(p.npcName, p.resident)]);
     const worn = p.player ? wornCode(p.player) : 0;
-    e.push([p.id, EK.Ped, p.arch, r2(p.body.x), r2(p.body.y), a2(p.body.angle), pedFlags(p), heldWeapon(p), 0, 0, p.resident?.id ?? 0, healthPct(p), ...(worn ? [worn] : [])]);
+    e.push([p.id, EK.Ped, p.arch, r2(p.body.x), r2(p.body.y), a2(p.body.angle), pedFlags(p), heldWeapon(p), 0, 0, p.resident?.id ?? 0, healthPct(p), ...pedTail(p, worn)]);
   };
   w.pedHash.query(center.x, center.y, R, addPed);
   if (below.f > 0) w.pedHash.query(below.x, below.y, R, addPed);
@@ -138,7 +146,7 @@ export function buildSnapshot(w: World, pl: Player): S2C {
         const p = pid && seat < saddles.length ? w.peds.get(pid) : undefined;
         if (!p) return;
         if (p.npcName && !p.player && (full || !pl.sent.has(p.id))) names.push([p.id, shownName(p.npcName, p.resident)]);
-        e.push([p.id, EK.Ped, p.arch, r2(v.body.x), r2(v.body.y), a2(v.body.angle), pedFlags(p), heldWeapon(p), v.id, seat, p.resident?.id ?? 0, healthPct(p)]);
+        e.push([p.id, EK.Ped, p.arch, r2(v.body.x), r2(v.body.y), a2(v.body.angle), pedFlags(p), heldWeapon(p), v.id, seat, p.resident?.id ?? 0, healthPct(p), ...pedTail(p, 0)]);
       });
     }
   }

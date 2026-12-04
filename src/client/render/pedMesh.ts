@@ -8,6 +8,7 @@ import { type CharLook, PEDS, WEAPONS } from '../../shared/packs';
 import type { Slot } from '../../shared/packs/wardrobe';
 import { WORLD } from '../../shared/world/worldSpec';
 import { handOf, POLE_L, POLE_R, reach, relax, SHOULDER_L, SHOULDER_R, UPPER } from './armIk';
+import { gunWithParts } from './gunBuild';
 import { weaponGlb } from './models';
 import { box, dressOf, KNEE, piecesOf } from './pedDress';
 import { carrying, dancing, holdBox, lapDancing, peeing, poleDancing, sitting } from './pedPoses';
@@ -73,6 +74,8 @@ export interface PedView {
   /** A box held in both arms (pose 'carry', render/pedPoses.ts), once one has been. */
   crate?: THREE.Mesh;
   weapon: number;
+  /** The held gun's fitted parts (item indices, comma-joined; render/gunBuild.ts). */
+  weaponParts?: string;
   phase: number;
   deadT: number;
   hop: number;              // seconds left in a jump arc
@@ -212,9 +215,11 @@ export function makePed(id: number, arch: number, playerColor: string | null, ch
     dispose() { root.removeFromParent(); for (const part of parts.splice(0)) release(part); } };
 }
 
-export function setPedWeapon(v: PedView, wi: number): void {
-  if (v.weapon === wi) return;
+/** Puts weapon `wi` (-1: none) in the ped's hands, with `parts` fitted (item indices, comma-joined). */
+export function setPedWeapon(v: PedView, wi: number, parts = ''): void {
+  if (v.weapon === wi && (v.weaponParts ?? '') === parts) return;
   v.weapon = wi;
+  v.weaponParts = parts;
   const spec = wi >= 0 ? WEAPONS[wi] : null;
   v.gun.clear();
   v.pack.clear();
@@ -224,13 +229,14 @@ export function setPedWeapon(v: PedView, wi: number): void {
   v.pose = undefined; // a new weapon starts straight in its own pose
   if (!spec?.model || !v.gun.visible) return;
   // The ped is drawn larger than life (S), so its weapon is too.
-  const model = weaponModel(spec.id, spec.model);
+  const model = gunWithParts(spec, parts ? parts.split(',').map(Number) : []);
+  // How it's held goes by the gun itself (its own meshes); the muzzle by the front tip of it all (it
+  // points along +x), a suppressor's end if one's on, where shots leave it.
+  const box = new THREE.Box3(), all = new THREE.Box3().setFromObject(model);
+  for (const o of model.children) if ((o as THREE.Mesh).isMesh) { const g = (o as THREE.Mesh).geometry; g.computeBoundingBox(); box.union(g.boundingBox!); }
   v.gun.add(model);
   v.gun.scale.setScalar(S);
-  // The muzzle: the model's front tip (it points along +x), where shots leave it.
-  const box = new THREE.Box3();
-  model.traverse((o) => { if ((o as THREE.Mesh).geometry) { const g = (o as THREE.Mesh).geometry; g.computeBoundingBox(); box.union(g.boundingBox!); } });
-  v.muzzle = box.isEmpty() ? null : new THREE.Vector3(box.max.x, (box.min.y + box.max.y) / 2, (box.min.z + box.max.z) / 2);
+  v.muzzle = all.isEmpty() ? null : new THREE.Vector3(all.max.x, (box.min.y + box.max.y) / 2, (box.min.z + box.max.z) / 2);
   v.hold = holdInfo(spec, box);
 }
 

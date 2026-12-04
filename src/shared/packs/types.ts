@@ -381,9 +381,15 @@ export interface MissionSpec {
     /** Upstairs: one of theirs keeps watch in the lobby, by the stairs and the lift, and radios up
      *  when he sees you come in (server missions/watch.ts). */
     lookout?: boolean;
+    /** meet: a sit-down with the rival. Their man waits up in an office with this many of his crew
+     *  on the floor, under a truce: come in the front door past their doorman (lookout) with your
+     *  gun away and you're heard out; any other way in, or a gun out, and it's off (server
+     *  missions/sitDown.ts). */
+    guards?: number;
     /** What those keeping watch shout (one of each, picked at random): on seeing you, the lookout
-     *  radioing up, and the mark as he makes a run for it. */
-    lines?: { spot?: string[]; radio?: string[]; run?: string[] };
+     *  radioing up, and the mark as he makes a run for it; at a sit-down, the doorman sending you
+     *  up (greet) and the floor at the sight of a gun (gun). */
+    lines?: { spot?: string[]; radio?: string[]; run?: string[]; greet?: string[]; gun?: string[] };
     count?: number;             // frenzy: kills needed
     weapon?: string;            // frenzy: weapon handed out for the duration
   };
@@ -498,7 +504,7 @@ export interface DistrictSpec {
 }
 
 export type ServiceVerb = 'gunshop' | 'dealer' | 'respray' | 'mechanic' | 'chopshop' | 'hospital' | 'police'
-  | 'fire' | 'military' | 'helipad' | 'bank' | 'gas' | 'casino' | 'depot' | 'pawnshop' | 'zoo';
+  | 'fire' | 'military' | 'helipad' | 'bank' | 'gas' | 'casino' | 'depot' | 'pawnshop' | 'zoo' | 'jail' | 'ranch';
 
 /** A game a table runs (shared/games): poker (hold'em, five-card draw and stud) against other
  *  players, or a house game against the bank. */
@@ -590,6 +596,8 @@ export interface ServiceSpec {
   /** Placed after everything else with its own random stream (world/placegen.ts buildLate), so a
    *  service added to a pack moves nothing already placed. */
   late?: boolean;
+  /** Only on the edge of town: the outer part of the map (world/placegen.ts). */
+  outskirts?: boolean;
   atm?: boolean;               // an ATM on the wall beside the door
   interior?: InteriorLayout;    // walk in: the ground floor is laid out like this (world/interiors.ts)
   shelves?: ShelfGoods;         // what its shelves hold (default: the layout's)
@@ -607,6 +615,7 @@ export interface ServiceSpec {
   rounds?: { vehicle: string; count: number; crew: string[]; stops: number; dwell: number; parked?: number };
   /** Grounds laid out in the open (a zoo; world/grounds.ts): one fenced pen an exhibit, in order
    *  round the promenade, kept stocked with `count` of its `animal` (a vehicle id that `grazes`).
+   *  A ranch's are its paddocks (world/ranch.ts), in order from the yard out.
    *  `ground`: the pen's floor; `pool`: a pool across its back. `space`: its share of its row's
    *  length (default 1: an elephant's wider than a penguin's); `barrier`: what visitors look over,
    *  a railing (default) or a glass screen (big cats, bears); `dressing`: art/park.py models stood
@@ -614,6 +623,9 @@ export interface ServiceSpec {
   exhibits?: { animal: string; count: number; ground: string; pool?: boolean; space?: number; barrier?: 'rail' | 'glass'; dressing?: string[] }[];
   /** Grounds a player can buy and run (docs/ZOO.md): what it's made of (packs/zooTypes.ts). */
   zoo?: import('./zooTypes').ZooSpec;
+  /** It keeps prisoners: Jail Time sentences are served in its interior's `cells` (shared/hardcore.ts),
+   *  in this uniform (look parts by name, colours as hex: the nearest of the palette's is worn). */
+  jail?: { uniform: Partial<Record<import('./characters').LookKey, string>> };
 }
 
 /** A walk-in place's counter can be held up at gunpoint: what its till holds when full, and the
@@ -634,7 +646,7 @@ export type InteriorLayout = 'shop' | 'diner' | 'club' | 'saloon' | 'barroom' | 
 
 /** Furniture a hand-made plan can place. `stage` and `seat` are walked over (drawn, not solid). */
 export type PlanPropKind = 'counter' | 'shelf' | 'table' | 'booth' | 'bar' | 'rack' | 'desk' | 'stool' | 'dance' | 'bench' | 'bars' | 'slots'
-  | 'stage' | 'pole' | 'seat' | 'couch';
+  | 'stage' | 'pole' | 'seat' | 'couch' | 'bed';
 /** How someone placed at a spot passes the time there: dancing on the spot, dancing on a pole half
  *  a metre behind the spot (placed facing away from it), or sitting. */
 export type PostPose = 'dance' | 'pole' | 'sit' | 'lap';
@@ -660,6 +672,9 @@ export interface InteriorPlan {
   wings?: { at: [number, number]; look: [number, number] }[];
   /** A strongroom: its door (a gate that explosions open), the room behind it, where the cash lies. */
   vault?: { door: [number, number, number, number]; room: [number, number, number, number]; cash: [number, number][] };
+  /** Locked cells (closed all round: walls and `bars`): where a place that keeps prisoners (a
+   *  service with `jail`) puts a player serving a sentence (server/fate.ts). */
+  cells?: [number, number, number, number][];
 }
 
 export type Outing = 'errand' | 'leisure';
@@ -941,7 +956,8 @@ export interface Universe {
    *  (server systems/cheats.ts: money, guns, gun, ammo, heal, god, wanted, car, fix, time, tp). */
   cheats?: Record<string, string>;
   /** Vehicle paint (index = colour id on the wire), its names, and the groups VehicleSpec.colors names. */
-  palette: { colors: string[]; names: string[]; civil: number[]; bright: number[]; dull: number[] };
+  /** `shop`: the indices the paint shop offers (default all; the rest are, say, horses' coats). */
+  palette: { colors: string[]; names: string[]; civil: number[]; bright: number[]; dull: number[]; shop?: number[] };
   /** Colours NPCs are dressed in beyond their archetype's look. */
   pedColors: { hair: string[]; shoes: string[] };
   /** Player characters: choices per look part (hat 0 = none, hairStyle names), the default look,
@@ -1080,4 +1096,7 @@ export interface ProfessionSpec {
   hours?: number;
   /** What they drive instead of their means' cars (a cabbie's cab, a tradesman's van). */
   cars?: WeightedId[];
+  /** The trade that staffs its workplace's counter (shared/counterTrade.ts): the clerk hired for
+   *  each of the counter's shifts is one of these, in its clothes, and an owner pays their wages. */
+  counter?: boolean;
 }
