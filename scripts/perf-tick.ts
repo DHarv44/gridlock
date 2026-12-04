@@ -1,7 +1,9 @@
 // Server tick cost and snapshot size with N players placed in districts (docs/PERF-BASELINE.md).
-// `node --expose-gc --import tsx scripts/perf-tick.ts [players=1] [seconds=60] [spread|central]`
-// Prints boot time, per-phase and per-system CPU per tick, snapshot bytes per player and heap.
-// Thread CPU (process.cpuUsage) is reported beside wall time: it barely moves when the machine is busy.
+// `node --expose-gc --import tsx scripts/perf-tick.ts [players=1] [seconds=60] [spread|central|together] [warm=60]`
+// spread: six districts across the map; central: six neighboring downtown districts; together: all
+// at Crown Center. Prints boot time, per-phase and per-system CPU per tick, snapshot bytes per
+// player and heap. Thread CPU (process.cpuUsage) is reported beside wall time: it barely moves when
+// the machine is busy. Population takes about a minute to fill in, so keep the 60 s warm-up.
 import { deflateRawSync } from 'node:zlib';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -9,8 +11,8 @@ import { join } from 'node:path';
 import { TICK_HZ, type InputMsg } from '../src/shared/protocol';
 import { Rng } from '../src/shared/rng';
 
-const [nArg, sArg, layout = 'spread'] = process.argv.slice(2);
-const PLAYERS = Number(nArg ?? 1), SECONDS = Number(sArg ?? 60), WARM = 20;
+const [nArg, sArg, layout = 'spread', wArg] = process.argv.slice(2);
+const PLAYERS = Number(nArg ?? 1), SECONDS = Number(sArg ?? 60), WARM = Number(wArg ?? 60);
 const SPREAD = ['Crown Center', 'Northgate', 'Ironworks', 'Pier Nine', 'Ashgrove', 'Cobalt Bay'];
 const CENTRAL = ['Crown Center', 'Exchange Row', 'Midtown', 'Lantern Square', 'Market Street', 'Old Quarter'];
 const dir = mkdtempSync(join(tmpdir(), 'gridlock-perftick-'));
@@ -40,12 +42,16 @@ try {
   console.log(`world: peds ${w.peds.size} vehicles ${w.vehicles.size} lots ${w.city.lots.length}`);
 
   // Players: each gets its own sink so snapshot bytes are per player.
-  type Sink = { raw: number[]; ents: number[]; keyBytes: Map<string, number>; z: number[]; zCtx: number[]; prev: string; n: number };
+  type Sink = { raw: number[]; ents: number[]; keyBytes: Map<string, number>; z: number[]; zCtx: number[]; win: Buffer; n: number };
   const sinks: Sink[] = [];
   const players = Array.from({ length: PLAYERS }, (_, i) => {
-    const sink: Sink = { raw: [], ents: [], keyBytes: new Map(), z: [], zCtx: [], prev: '', n: 0 };
+    const sink: Sink = { raw: [], ents: [], keyBytes: new Map(), z: [], zCtx: [], win: Buffer.alloc(0), n: 0 };
     sinks.push(sink);
     const pl = room.join(`perf${i}`, { send(d: string) {
+      // permessage-deflate (main.ts: level 3, context kept) compresses each message against the last
+      // 32 KiB of everything sent before it: a dictionary of that window emulates it.
+      const buf = Buffer.from(d), win = sink.win;
+      sink.win = Buffer.concat([win, buf]).subarray(-32768);
       if (!d.startsWith('{"t":"s"')) return;
       sink.raw.push(d.length);
       const m = JSON.parse(d) as Record<string, unknown> & { e: unknown[]; k: unknown[] };
@@ -53,18 +59,16 @@ try {
       if (sink.n++ % 5 === 0) {
         for (const [key, v] of Object.entries(m)) sink.keyBytes.set(key, (sink.keyBytes.get(key) ?? 0) + JSON.stringify(v).length);
         for (const [key, v] of Object.entries(m.you as object)) sink.keyBytes.set('you.' + key, (sink.keyBytes.get('you.' + key) ?? 0) + JSON.stringify(v).length);
-        sink.z.push(deflateRawSync(d, { level: 3 }).length);
-        // permessage-deflate keeps its window between messages (main.ts): estimate with the previous one as context.
-        if (sink.prev) sink.zCtx.push(deflateRawSync(sink.prev + d, { level: 3 }).length - deflateRawSync(sink.prev, { level: 3 }).length);
+        sink.z.push(deflateRawSync(buf, { level: 3 }).length);
+        if (win.length) sink.zCtx.push(deflateRawSync(buf, { level: 3, dictionary: win }).length);
       }
-      sink.prev = d;
     }, close() {} });
     if (typeof pl === 'string') throw new Error(pl);
     return pl;
   });
   room.stop();
   for (const [i, pl] of players.entries()) {
-    room.onMessage(pl, { t: 'console', line: `cheat tp ${(layout === 'central' ? CENTRAL : SPREAD)[i % 6]}` } as never);
+    room.onMessage(pl, { t: 'console', line: `cheat tp ${layout === 'together' ? SPREAD[0] : (layout === 'central' ? CENTRAL : SPREAD)[i % 6]}` } as never);
     room.onMessage(pl, { t: 'console', line: 'cheat god' } as never);
   }
 

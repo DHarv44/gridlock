@@ -1,184 +1,295 @@
 # Performance baseline
 
-The first measured baseline of GRIDLOCK, taken 2026-12-04 on `origin/staging` at 5e803a7. Every
-number below has a method you can repeat. Later perf work reports before/after with the same method.
+The measured baseline of GRIDLOCK, 2026-12-04, on `origin/staging` (first pass at 5e803a7; the
+findings re-measured at 4dd4987). Every number has a method below that you can repeat. The
+Performance role measures and recommends; the coordinator assigns every fix. Each fix is verified
+afterwards with the same method, before and after.
 
 ## Verdict
 
-- **Server: fine with 6 players spread out, tight with all 6 downtown.** Spread over the map a tick
-  costs 12.7 ms mean (38% of the 33 ms budget), p99 28 ms. With all six in the downtown districts
-  there are more people and cars round them (418–426 people, 469–478 vehicles) and the tick
-  averages 17–22 ms, p95 28–37 ms, with 2–9% of ticks over budget (two runs). On top of that,
-  **every game hour (one real minute) the room stalls 40–105 ms, and at midnight 86–155 ms**,
-  mostly synchronous 5 MB room saves. Those stalls are the most noticeable server problem today:
-  everyone in the room gets a late snapshot once a minute.
-- **Client: not 60 fps at eye level on this machine.** Chase and first person downtown cost
-  34–39 ms of CPU per frame (about 26–29 fps), top-down 20–27 ms. The cost is almost all inside
-  three.js's `render()` (83% of frame CPU): 1,250–2,000 draw calls and 11,000 scene objects walked
-  every frame. Game logic and HUD are under 2 ms. The GPU is not the limit (an RTX 2080 Super).
-- **Headroom:** the network (about 16–20 KB/s per player downtown after compression), assets
-  (4.7 MB of Draco glbs, no textures), the HUD and DOM (1 mutation a frame), and the server's
-  memory per room (~200 MiB) all have plenty.
-- **What breaks first as the city grows:** client draw calls and scene size. Both grow with the
-  number of 160 m tiles in view and the number of street props in the city: the street props are
-  drawn city-wide today, whatever you look at. On the server, the synchronous save grows with the
-  census (5 MB now) and is already a hitch.
+- **Client: not 60 fps at eye level on this machine, and it is the CPU.** Chase and first person
+  cost 27–39 ms of CPU per frame (26–37 fps), top-down 20–27 ms. It measures the same at 1280×720
+  and 2560×1440. 83% of frame CPU is inside three.js `render()`: 1,250–2,100 draw calls, ~11,000
+  objects walked every frame, and a shadow pass. Game code and HUD are under 2 ms.
+- **Server: 6 players fit, but the clock hitches.** The steady tick is 8–22 ms with 6 players
+  (25–65% of the 33 ms budget) depending on how many people and cars are simulated: about
+  20–25 µs per entity per tick, so roughly 1,400 entities before the mean hits the budget. The
+  felt problem is **every game hour (one real minute): a 40–260 ms tick, mostly synchronous
+  saves of the 4–5 MB room**, and it gets worse as the room ages because the census never shrinks.
+- **Headroom:** network (3–26 KB/s per player), assets (4.7 MB of Draco glbs, no textures), HUD
+  and DOM, and memory (no leaks; ~200 MiB of server heap per room).
+- **What breaks first as the city grows:** client draw calls and scene objects (both scale with
+  the tiles in view and with the props in the whole city), then the server's hourly saves.
 
-Machine for every number: Ryzen 9 3900XT (12 cores), RTX 2080 Super, Windows 10, Chrome in the
-Claude desktop Browser pane (hidden, so frames are stepped by hand) at 1024×768, DPR 1. Six other
-Claude sessions ran at the same time (CPU load 50–80% before each run). Absolute milliseconds
-are inflated by that load; draw calls, triangles, objects, bytes and the shares within a profile
-are not. Compare like with like: same spot, same view, A/B inside one run.
+Two cheap client fixes together are worth about 10 ms a frame at eye level (findings 2 and 3);
+the save fix removes the once-a-minute hitch (finding 1).
 
-## Ranked findings
+Machine: Ryzen 9 3900XT, 32 GB, RTX 2080 Super, Windows 10, Chrome in the Claude Browser pane
+(hidden; frames stepped by hand), 1024×768 unless noted. Six other sessions ran at the same time
+(CPU load 50–80%). Milliseconds move 10–20% between repeats; draw calls, triangles, objects and
+bytes don't. Every A/B below was run inside one session: before, after, before again.
 
-Ranked by player impact × effort. "Code" goes to a worker or perf branch, "art" to the artist.
+## Ranked fixes
 
-| # | Finding | Impact | Effort | Kind |
+Impact × effort. Gains are measured A/Bs unless marked "est.". **Code** goes to a worker,
+**art** to the artist.
+
+| # | Fix | Expected gain | Risk | Kind |
 |---|---|---|---|---|
-| 1 | Hourly and midnight server stalls (synchronous saves) | everyone, once a minute | S–M | code |
-| 2 | Street props drawn city-wide, both passes | GPU, 2.1 M triangles a frame | S | code + art |
-| 3 | Far city tiles drawn as ~40 meshes each | eye-level CPU, ~700 draws | M | code |
-| 4 | 11,000 scene objects walked and tested every frame | all views, ~8 ms | M | code |
-| 5 | Shadow pass every frame, day and night | all views, 5–8 ms | S | code (look call) |
-| 6 | Shader programs compiled on first sight (57 → 107) | hitch entering new areas | S | code |
-| 7 | Server tick with six players clustered downtown | p95 over budget | M | code |
-| 8 | Snapshot fields resent unchanged | bandwidth, small | S | code |
-| 9 | ~200 MiB per live room on the server | hosting cost | L | code |
+| 1 | Saves off the tick, at most one per 30 s | hour tick 40–260 → ~15–60 ms | low | code |
+| 2 | Draw distance for small city detail at eye level | −830 draws, −8 ms a frame (−31%) | look | code |
+| 3 | Hidden groups out of the matrix walk; free far door leaves | −1.6 to −2.4 ms a frame, more late in a session | low | code |
+| 4 | Street props tiled, and lighter prop models | −2.1 M triangles a frame, GPU −4 ms | low | code + art |
+| 5 | Prune the census at midnight | save and census loops stop growing (+70–126 KiB a game day) | medium | code |
+| 6 | Hourly work spread over ticks | −15 to −40 ms on hour ticks | medium | code |
+| 7 | Shaders compiled while joining | removes 50–300 ms first-visit hitches | low | code |
+| 8 | Shadow pass cheaper | −2 to −4 ms a frame (est.) | look | code |
+| 9 | Vehicles' static parts merged per material | −150 to −200 draws downtown (est.) | medium | code (+ art) |
+| 10 | NPC level of detail on the server | −20–40% of AI time (est.) | medium | code |
+| 11 | Sellow listing photos rendered small, graded off the main thread | 70–107 ms frames → ~30 ms (est.) | low | code |
+| 12 | Compass skips unchanged frames | ≤ 0.4 ms a frame | low | code |
+| 13 | Snapshot markers sent on change | −3–6% of snapshot bytes | low | code |
 
-### 1. Hourly and midnight server stalls
+### 1. Saves on the tick every game hour
 
-- **Evidence** (`perf-tick.ts`, clock boundaries; four runs): the tick crossing an hour costs
-  39–104 ms, a shift change 36–94 ms, midnight 86–155 ms, a new year 36–43 ms. The steady tick is
-  5–22 ms. A room save (`Room.persist`) costs 25–28 ms: `JSON.stringify` of a ~5 MB save (the
-  census is 6,639 residents) plus `writeFileSync`, on the tick.
-- **Why:** `OwnedServices.update` calls `onChange()` every game hour, and the room's `onChange`
-  for owned services runs `persist()` (room.ts:182). Housing, firms, deals, econ, crews and
-  placements do the same on every change (room.ts:146–211). At midnight `Housing.update` alone
-  takes 59–87 ms (housing.ts:103), part of it its own save; with players downtown, population's
-  hourly shift change adds 37–40 ms to the hour tick. A game hour is one real minute.
-- **Fix:** make `persist()` mark the room dirty and save from one place, at most every N seconds
-  (the 30 s timer already exists), and move the encode and write off the tick (a worker, or
-  `writeFile` async after an incremental stringify). Then profile `Housing.update` at midnight on
-  its own. Before/after: the clock-boundary lines of `perf-tick.ts`.
+- **Evidence.** One room save (`Room.persist`) is 25–28 ms on a fresh room: `JSON.stringify` of a
+  ~4.5 MB save plus `writeFileSync`. Every game hour both `Housing.update` and `OwnedServices.update`
+  call `onChange`, and the room's handlers run `persist()` (two saves on one tick). Measured hour
+  ticks: 39–104 ms on a fresh room (`perf-tick.ts`); over 8 game days (`perf-days.ts`) the median
+  hour tick rises 42 → 111 ms and the worst each day is 151–258 ms, with saves of up to 203 ms;
+  midnight 73–155 ms.
+  Earlier runs also saw one 1,117 ms tick: a disk stall inside the write. The 30 s autosave alone is
+  46–57 ms on an aged room: an over-budget tick every 30 s. A game hour is one real minute.
+- **Where.** server/room.ts:153 (`housing.onChange`), :182 (`owned.onChange`), also :163, :170,
+  :203, :211 (placements, firms, crews, econ); `persist` room.ts:746; the 30 s timer room.ts:920;
+  persist.ts:111–119 (`saveRoom`); game/housing.ts:126; game/ownedServices.ts:117.
+- **Fix.** `persist()` only sets `this.dirty = true`; the 30 s timer saves when dirty (and the
+  existing places that must save now, like unload, call a `saveNow()`). Then take the encode and
+  write off the tick: send the save object to a worker for `JSON.stringify` + `writeFile`, or
+  stringify in slices and write with async `writeFile`.
+- **Gain.** Removes 50–180 ms from hour ticks and turns every autosave into a ~0 ms tick.
+- **Risk.** Low. A crash loses at most 30 s of changes, as an autosave already allows. Bought
+  things must still save promptly: keep `saveNow()` for purchases if they rely on it today.
 
-### 2. Street props drawn city-wide
+### 2. No draw distance for small city detail at eye level
 
-- **Evidence:** `StreetPropsView` (src/client/render/breakables.ts:67–90) makes one
-  InstancedMesh per prop part for the whole city: 20 meshes whose bounding spheres are 1.2–1.6 km,
-  so the frustum never culls them, in the main pass or the shadow pass. 2.1 M triangles a frame
-  from anywhere. The street lamp alone is 1,577 × 498 triangles (785 K). A/B downtown, chase:
-  hiding them takes triangles 6.9 M → 3.2 M and GPU time ~14 → 10 ms; CPU is unchanged (one draw
-  each).
-- **Fix (code):** split them by map tile with `byTile`/`TILE` from render/instancing.ts, as the
-  city batches already are. Keep the slot/index bookkeeping per tile. **Fix (art):** a lighter
-  street lamp (498 triangles is a lot for a 7 m pole seen from above; ~150 would do), and the
-  hydrant (392) and green bin (792).
+- **Evidence.** The camera sees to 900 m (fog 220–890 m). Each 160 m tile carries ~40 per-kind
+  InstancedMeshes. A/B downtown, chase (4dd4987): hiding the 3,703 tile meshes with a bounding
+  radius under 200 m whose nearest edge is over 200 m from the camera takes draw calls 1,885 →
+  1,055, triangles 6.9 M → 4.9 M, frame CPU 26.7 → 18.5 ms (back to 26.5 with them shown). Same
+  result on 5e803a7 at 2560×1440: 2,119 → 1,050 draws, 39.1 → 26.0 ms.
+- **Where.** render/instancing.ts:50 (`Batch.build`: one mesh per tile per kind); the camera's far
+  plane and eye-level haze, render/scene.ts:37, :73.
+- **Fix.** At eye level only, each frame (or each 0.25 s), set `visible = false` on detail tile
+  meshes whose nearest point is past a distance chosen per size class (small props ~200 m,
+  façade detail ~350 m); never on building shells. Keep the list of detail meshes at build time
+  so the pass doesn't walk the scene. Look-preserving alternative (more work): beyond 250 m, swap a
+  tile's ~40 meshes for one merged geometry per material.
+- **Gain.** −830 draws, −8 ms per eye-level frame here (−31%).
+- **Risk.** Look: far small detail disappears into the haze. Needs a side-by-side on a long
+  street at noon and night before approval.
 
-### 3. Far city tiles drawn as ~40 meshes each
+### 3. Hidden groups still cost the matrix walk
 
-- **Evidence:** at eye level the camera sees to 900 m (fog 220–890 m). Downtown, chase: 1,540
-  main-pass draws, of which 1,051 are objects whose nearest point is over 200 m away and 712 are
-  city-batch InstancedMeshes over 300 m away (1.65 M triangles). Each 160 m tile carries about 40
-  per-kind InstancedMeshes (render/instancing.ts, cityMeshes.ts). Top-down draws 360–540; chase
-  and first person 1,250–2,000.
-- **Fix:** a far level of detail per tile: past ~250 m, one merged static geometry per tile and
-  material (vertex colors), built once (or lazily) from the same instances; near tiles keep the
-  per-kind meshes (picking, hiding, cutaways). Expected: eye-level draws roughly halve.
-  Before/after: `__bench` and `__drawAttrib` at the three spots.
+- **Evidence.** three r170's `updateMatrixWorld` visits every child, and any descendant with
+  `matrixAutoUpdate` on recomposes its matrix every frame even while an ancestor is hidden.
+  Downtown after a short tour: 340 hidden top-level groups hold 3,060 auto-updating objects.
+  A/B: the walk 2.0–2.8 ms → 1.0 ms with their composes off → 0.4 ms with hidden top-level
+  groups skipped entirely. Frozen statics (render/freeze.ts) already cost only ~0.1 ms. It grows
+  with a session: door leaves are built for every door you pass and only hidden afterwards (60
+  hidden door roots, 755 objects, after one short tour; another run found 388 groups and 5,121
+  objects with the walk at 6.1 ms, 3.2 ms with them skipped).
+- **Where.** render/doorLeaves.ts:71 (build, kept forever), :77 (hide); render/interiors.ts:95
+  (`shown()` toggles `visible` and `matrixWorldAutoUpdate` but not the walk);
+  render/worldView.ts:302, :482 (top-down culled people and cars).
+- **Fix.** One helper for "hidden and parked": on hide, remove the root from the scene (or give it
+  a no-op `updateMatrixWorld`) and put it back on show. Use it in `shown()`, `DoorLeaves.update`
+  and the top-down culls. In DoorLeaves, also dispose roots unseen for ~60 s (an LRU of ~64).
+- **Gain.** −1.6 to −2.4 ms a frame now; more as a session goes on. Also smaller `projectObject`
+  passes.
+- **Risk.** Low. Check door swing state still restores on re-show (it is kept in `DoorWorld`).
 
-### 4. Scene size: 11,000 objects walked every frame
+### 4. Street props are drawn city-wide, in both passes
 
-- **Evidence:** 11,113–11,279 objects, 5,313 directly under the scene. With the camera turned to
-  the empty sky and no shadow pass, `renderer.render` still costs 8–14 ms; with every top-level
-  object hidden, 3 ms (the matrix walk). In the CPU profile, matrix work (`updateMatrixWorld`,
-  `multiplyMatrices`, `applyMatrix4`, `copy`, `compose`) is ~30% of frame samples and
-  `projectObject` 6%. 5,358 objects still auto-update their matrices; 2,314 of them are the
-  visible vehicles (144 groups × ~16 parts).
-- **Fix:** parent top-level statics under one Group per tile (one frustum test rejects a tile);
-  freeze what's left that never moves (render/freeze.ts); merge each vehicle model's parts per
-  material at load so a car is 2–4 objects and draws, not ~16.
+- **Evidence.** `StreetPropsView` builds one InstancedMesh per prop part for the whole city: 20–22
+  meshes with bounding spheres of 0.9–1.6 km, never frustum-culled, drawn in the main pass and the
+  shadow pass from anywhere. 2.1 M triangles per pass (4,236 props). The lamp is 498 triangles ×
+  1,577; the green bin 792 × 360–494; the hydrant 392 + 217 × 515. A/B downtown chase: hidden,
+  triangles 6.9 M → 3.2 M and GPU time ~14 → 10 ms; CPU barely moves (~1 ms).
+- **Where.** render/breakables.ts:67–110 (`make` at :79; slots per prop at :94–110);
+  `byTile`/`TILE` in render/instancing.ts:21.
+- **Fix (code).** Build the meshes per 160 m tile with `byTile`, keeping each prop's slot (mesh
+  and index) so knock-downs still find it. **Fix (art).** Lamp to ~150 triangles, bin to ~200,
+  hydrant to ~150 (they are small on screen at every view).
+- **Gain.** −2.1 M triangles a frame from tiling (more from the models); GPU −4 ms here, more on
+  laptops and integrated GPUs.
+- **Risk.** Low. Prop knock-down and the lamp glows read `slots`/`lamps`; keep their indexes.
 
-### 5. Shadow pass every frame
+### 5. The census only grows
 
-- **Evidence:** `shadowMap.render` is 5–8 ms CPU per frame in every view, including 22:00
-  (the moon casts). Earlier A/B at the airport, first person: 23 → 18 ms with shadows off.
-- **Fix:** render the shadow map every second frame (`shadowMap.autoUpdate = false`, set
-  `needsUpdate` on alternate frames), or only when the camera moved over a meter or the sun
-  turned. Slight shadow lag on moving cars: a look call for the coordinator.
+- **Evidence** (`perf-days.ts`). Over 8 game days (4dd4987): residents 6,158 → 6,429 (living 6,080),
+  households 2,947 → 3,119, the save 2,627 → 3,638 KiB, ~126 KiB a game day. Over 16 game days
+  (a85f63d): residents 6,158 → 6,676 (living fell to 5,985), households 2,947 → 3,295, the save
+  2,628 → 3,757 KiB. A game day is 24 real minutes. Every save, every hourly census loop and the
+  room's memory grow with its age.
+- **Where.** game/housing.ts:130–135 (`takeOver` keeps the old household as `gone`), :162, :177
+  (moved-out residents kept as `deceased`).
+- **Fix.** At midnight, drop gone households and moved-out or dead residents that nothing refers to
+  (family links, firm owners, story, players' records). Households are indexed by id − 1 today, so
+  this needs either stable ids in a Map or a remap pass.
+- **Gain.** Save size and census loops stop growing; keeps finding 1's gain over a long room.
+- **Risk.** Medium: anything holding a resident or household id must survive the prune.
 
-### 6. Shader compiles on first sight
+### 6. All hourly and daily work lands in one tick
 
-- **Evidence:** `renderer.info.programs` went 55–57 at spawn → 106–107 after visiting downtown at
-  night and the airport. Each new program compiles on the frame it first draws (worst frames of
-  47–72 ms in the matrix runs).
-- **Fix:** `renderer.compileAsync(scene, camera)` once after the city is built (during the
-  join screen), plus a warm-up of the variants that appear later (night, rain, interiors).
-  Coordinate with the splash work (feature/perf-splash).
+- **Evidence.** Hour ticks besides the saves: housing up to 120–166 ms (moving households in walks
+  lots through habits and outings), owned services 28–36 ms, population's shift change 16–40 ms
+  with players downtown; midnight housing 54–87 ms.
+- **Where.** room.ts tick, the `update()` calls at ~866–893; game/housing.ts:103 (`update`),
+  `moveIn`; game/ownedServices.ts:102; systems/population.ts (hourly shift work).
+- **Fix.** Queue the hour's work and run it under a per-tick time budget, as the resident sweeps
+  already do (systems/population.ts `RESIDENT_SLICE_MS`).
+- **Gain.** −15 to −40 ms on hour ticks after finding 1.
+- **Risk.** Medium: hour-boundary logic that assumes everything changed at once.
 
-### 7. Server tick with six players clustered
+### 7. Shaders compile the first time something is seen
 
-- **Evidence:** `perf-tick.ts 6 60 central`, two runs: 418–426 peds, 469–478 vehicles (spread:
-  301 / 315), 17.4–22.4 ms mean, p95 28–37 ms. NPC AI 39%, movement and transit 29%, contacts 9%, snapshots 9%. The
-  CPU profile (6 spread) is flat: static collision queries 16% of self time
-  (`StaticWorld.near` from `collideStatic`/`resolveCircle`), the spatial hash 8%, driving 8%,
-  parking checks 4%.
-- **Why more people downtown:** not stacked quotas. Ambient spawns already count what is within
-  170–180 m of each player (systems/population.ts `ambientPeds`, caps 260 people and 140 cars);
-  the extra are residents, staff, parked and fixed vehicles of the dense districts.
-- **Fix:** AI level of detail: NPCs and cars far from every player think every 2nd–4th tick, and
-  parked or queued cars skip the parking-fit and head-on checks while nothing near them moves.
-  Cheaper static queries: `StaticWorld.near` allocates a tuple per call (`cellRange`) and is
-  called per walker and per car every tick.
+- **Evidence.** `renderer.info.programs` 55–63 at spawn → 107 after downtown, night and the
+  airport (another run: 105 → 163). The first Sellow listing photo took 318 ms, 275 of it the
+  photo's first render. Stepped frames show 47–72 ms spikes on first visits.
+- **Where.** render/scene.ts (Stage); game.ts after the city is built (~line 380).
+- **Fix.** After the city is built, behind the joining screen: `await renderer.compileAsync(scene,
+  camera)` with everything temporarily visible, once at day and once with the night uniforms,
+  rain, interiors and the photo light set. Coordinate with the splash work (feature/perf-splash).
+- **Gain.** Removes 50–300 ms first-visit hitches.
+- **Risk.** Low; a longer join (est. 0.5–2 s).
 
-### 8. Snapshot fields resent unchanged
+### 8. Shadow pass every frame
 
-- **Evidence:** downtown a player gets ~4.2–4.7 KB raw per snapshot at 15 Hz, ~1.1–1.4 KB after
-  permessage-deflate with context, 16–20 KB/s. Fields: entities 59–67%, `you` 13–25%, names 9–12%,
-  kept ids 5–9%. Inside `you`, the three recovery markers (`towTruck`, `heavyTowTruck`,
-  `yardTractor`) are 6% of all bytes and the transit positions 1–2%, sent every snapshot. Bytes
-  ≈ 1,150–2,800 + 7–17 × entities in view.
-- **Fix:** send markers and transit only when they change. Low priority: the network is fine.
+- **Evidence.** `shadowMap.render` is 4–8 ms of CPU per frame in every view, also at 22:00 (the
+  moon casts). Airport first person 23 → 18 ms with it off; downtown chase another run 38.7 →
+  30.9 ms. Findings 2 and 4 shrink it on their own.
+- **Where.** render/scene.ts:67 (shadow setup), :239 (`render`).
+- **Fix.** After 2 and 4, re-measure. Then either render the shadow map every second frame
+  (`shadowMap.autoUpdate = false`, `needsUpdate = true` on alternate frames, every frame while the
+  sun moves fast), or turn `castShadow` off for small props seen from eye level.
+- **Gain.** −2 to −4 ms a frame (est.).
+- **Risk.** Look: shadows of moving cars lag a frame; a call for the coordinator.
 
-### 9. Memory per room on the server
+### 9. Vehicles are ~16 objects and draws each
 
-- **Evidence** (`perf-memory.ts`): imports 20 MiB, a city 83 MiB, a room ~170 MiB of heap
-  including its city; RSS grows ~180–210 MiB per room. Each live room is its own worker thread, so
-  each also pays the imports. Steady over two minutes of play (+10 MiB).
-- **Fix:** none needed now; it sets how many rooms one server instance can hold.
+- **Evidence.** 144 visible vehicles hold 2,314 auto-updating objects; vehicle and model groups
+  are ~150 main + ~60 shadow draws downtown. vehicles.glb has 1,088 primitives and 47 materials.
+- **Where.** render/models.ts (glb load), render/worldView.ts:409 (`vehicle`).
+- **Fix.** At load, merge each model's parts that never move relative to the body, per material
+  (`BufferGeometryUtils.mergeGeometries`); keep wheels, doors, turrets and damage parts separate.
+  **Art** can help with fewer materials per model.
+- **Gain.** −150 to −200 draws downtown, −2,000 matrix composes (est.).
+- **Risk.** Medium: damage, paint and parts code that looks up named meshes.
+
+### 10. Server NPC cost per entity
+
+- **Evidence.** Tick cost tracks simulated entities: 1 player 4.8 ms (308), 6 together 7.7 ms
+  (400), 6 spread 9.9–11 ms (~620), 6 in neighboring downtown districts 17–22 ms (~900); another
+  spread run with ~940 entities 19 ms. NPC AI 30–40% and movement 20–29% of the tick. Profile:
+  static collision `near` 15% of self time (from `collideStatic`/`resolveObb` and
+  `stepFoot`/`resolveCircle`), the spatial hash 8%, driving `cruise` 4%, parking checks 2–4%.
+- **Where.** shared/world/collision.ts:183 (`cellRange` allocates a tuple per call), :200 (`near`);
+  server/game/ai/brain.ts (`updateAi`), ai/driving.ts, ai/parking.ts; world.ts `rebuildHashes`
+  (twice a tick, room.ts).
+- **Fix.** NPCs and cars farther than ~150 m from every player think every 2nd–4th tick (keep
+  physics every tick); parked or queued cars skip parking-fit and head-on checks while nothing near
+  them moves; `cellRange` writes into a reused array.
+- **Gain.** −20–40% of AI time (est.), which is the headroom for more people per district.
+- **Risk.** Medium: AI timing (traffic gaps, crossings).
+
+### 11. Sellow listing photos stall frames
+
+- **Evidence.** While the Sellow app asks for photos, each shot: 4–5 frames of ground preparation
+  (+2–8 ms each, one full-resolution chunk per frame), then the shot in one frame: 30–64 ms
+  (scene render 12–24 ms, `drawImage` of the WebGL canvas plus grading ~15–25 ms, `toDataURL`
+  3–6 ms), making 70–107 ms frames. The session's first shot: 318 ms (finding 7). At 1024×768;
+  the render and read-back grow with the window.
+- **Where.** render/listingPhotos.ts:52 (`pump`), :112–131 (`take`); render/scene.ts:225
+  (`snapshot`); render/ground.ts:120 (`prepare`).
+- **Fix.** Render the shot into a 480×320 `WebGLRenderTarget` instead of the full canvas (tone
+  mapping applied in a copy pass, or with `renderer.outputColorSpace` handled as render/mirrorView.ts
+  does), read it back with `readPixels`, and grade on an `OffscreenCanvas` in a worker; at most one
+  shot per 0.5 s.
+- **Gain.** Shot 30–64 → ~15 ms (est.); no 300 ms first shot after finding 7.
+- **Risk.** Low; the photo's look must match (tone mapping, sRGB).
+
+### 12. Compass redraws every frame
+
+- **Evidence.** `compass.update` 0.40–0.43 ms a frame in chase and first person (p95 0.6–0.8),
+  0.06 ms top-down. Two gradients, array map/sort/filter and ~30 stroked texts each draw.
+- **Where.** hud/compass.ts:39–85.
+- **Fix.** Skip the draw when heading (rounded to 0.25°), position (to 1 m) and the marks' list are
+  unchanged; create the gradients once per size.
+- **Gain.** Up to 0.4 ms a frame while standing or walking straight; little while turning.
+- **Risk.** Low.
+
+### 13. Snapshot fields resent unchanged
+
+- **Evidence.** In `you`, the three recovery markers (`towTruck`, `heavyTowTruck`, `yardTractor`)
+  are 3–6% of all snapshot bytes and transit positions 1–2%, sent to every player 15 times a
+  second.
+- **Where.** server/game/systems/snapshot.ts:222, :231.
+- **Fix.** Send them only when they change (and in full snapshots).
+- **Gain.** −3–6% of snapshot bytes. The network has headroom; do it when touching snapshots.
+- **Risk.** Low.
+
+### Not a runtime cost
+
+- **Large files** (client/game/game.ts 1,134 lines, server/room.ts 930, hud/phone.ts 456): no
+  runtime cost found. The bundle is the same size split or not, and the profiles show their
+  functions' own time is small (`Game.frame` 0.9% self; `Room.tick`'s ~8% self is its inlined
+  callees, the systems). A maintenance issue only.
+- **Server memory per room** (~170–200 MiB of heap, its own worker thread) sets how many rooms one
+  instance holds; no action now.
 
 ## Numbers
 
-### Server tick (headless, `scripts/perf-tick.ts`)
+### Server tick (`scripts/perf-tick.ts`, 6 players unless noted)
 
-| players, layout | peds / vehicles | mean ms | p95 | p99 | worst | over 33 ms |
+| layout, warm-up | people / vehicles | mean ms | p95 | p99 | worst | over 33 ms |
 |---|---|---|---|---|---|---|
-| 1, Crown Center | 133 / 175 | 4.75 | 9.1 | 12.7 | 37.7 | 1 |
-| 6, spread | 301 / 315 | 12.67 | 21.3 | 28.1 | 52.9 | 7 of 1,800 |
-| 6, spread (profiled) | | 14.80 | 23.7 | 29.9 | 109 | 4 |
-| 6, central | 418 / 469 | 22.43 | 36.9 | 46.6 | 77.6 | 166 of 1,800 |
-| 6, central (repeat) | 426 / 478 | 17.41 | 27.9 | 37.4 | 171 | 33 of 1,800 |
+| 1 player, 20 s | 133 / 175 | 4.75 | 9.1 | 12.7 | 37.7 | 1 of 900 |
+| together, 60 s | 197–209 / 203–211 | 7.70–8.23 | 13.9 | 17.9–19.4 | 101–115 | 1–2 |
+| spread, 60 s | 296–298 / 316–324 | 9.85–10.96 | 15.2–17.9 | 20.8–23.1 | 40–51 | 2–3 |
+| spread, 20 s | 301 / 315 | 12.67–14.80 | 21.3–23.7 | 28.1–29.9 | 53–109 | 4–7 |
+| central, 20 s | 418–426 / 469–478 | 17.41–22.43 | 27.9–36.9 | 37.4–46.6 | 78–171 | 33–166 of 1,800 |
 
-Phase shares (6 spread): NPC AI 40%, movement and transit 25%, contacts and trailers 9%,
-snapshots 9%, population 8%, inputs and spatial index 6%, activities 3%. Of the room systems,
-population is 0.95 ms a tick (spikes to 23–33 ms), everything else under 0.3 ms.
+Another harness, spread over six other spots with 60 s warm-up and 120 s of ticks: 448 / 489,
+mean 19.0–19.2 ms, p95 30, p99 39, 2.3–2.7% over budget; 1 player 4.1–4.6 ms; together 7.5–7.7.
 
-Boot: imports 1.1–3.4 s (cold vs warm cache), `generateCity(1337)` 0.6–0.7 s, `new Room` 2.5–3.3 s
-(CPU 6–9 s: worker threads). Heap 203–205 MiB after boot, +11–13 MiB over 80 s of play.
+Phase shares (6 spread): NPC AI 38–40%, movement and transit 25%, contacts 9%, snapshots 9%,
+population 8%, inputs and spatial index 6%, activities 3%. Room systems: population ~1 ms a tick
+(spikes to 23–40 ms), everything else under 0.35 ms on ordinary ticks.
 
-### Network (per player, 15 Hz)
+Clock boundaries on a fresh room (one tick each): hour 39–104 ms, shift change 36–94, midnight
+86–155, new year (`LifeEvents.newYear`) 36–43; one `persist()` 25–28 ms. Aged rooms: finding 1.
 
-| player | raw B/snapshot (max) | deflate B | with context | KB/s | entities |
-|---|---|---|---|---|---|
-| downtown | 4,738 (15,975) | 2,572 | 1,356 | 19.9 | 211 |
-| quiet edge | 1,236 (1,972) | 669 | 217 | 3.2 | 13 |
+Boot: imports 1.1–3.4 s, `generateCity(1337)` 0.6–0.7 s, `new Room` 2.4–3.5 s. Heap 203–205 MiB
+after boot, 213–221 after warm-up.
 
-The max is the full snapshot every 2 s (`FULL_SNAP_EVERY`). Six players downtown: ~80 KB/s
-out of the server in all.
+### Network (per player, 15 Hz, deflated as permessage-deflate does)
 
-### Client frames (`scripts/perf-bench.js`, quality pinned high, 90 stepped frames)
+| player | raw B/snapshot (max) | deflated B | KB/s | entities in view |
+|---|---|---|---|---|
+| 6 together | 6,539–6,636 (20,541) | 1,695–1,713 | 25 | 276 |
+| 6 spread, downtown one | 4,401 (15,087) | 1,235 | 18 | 203 |
+| 6 spread, quiet edge | 1,162 (1,677) | 214 | 3 | 13 |
 
-| spot | view | frame ms mean / p95 | draw calls | triangles | shadow pass ms | render ms |
+Deflated with the last 32 KiB sent as the dictionary (main.ts: level 3, context kept). The max is
+the full snapshot every 2 s. Fields: entity rows 58–72%, names 9–12%, `you` 9–26%, kept ids 6–7%.
+Raw bytes ≈ 1,150–2,800 + 7–17 × entities in view. Another harness with standing players measured
+309–615 B deflated (4.5–9 KiB/s): less moves, so it compresses better. Either way the network has
+plenty of room; six players together send ~150 KB/s out of the server.
+
+### Client frames (`scripts/perf-bench.js`, quality pinned high, 90 stepped frames, 5e803a7)
+
+| spot | view | frame ms mean / p95 | draw calls | triangles | shadow ms | render ms |
 |---|---|---|---|---|---|---|
 | Crown Center 12:00 | top | 26.8 / 37.8 | 451 | 4.6 M | 5.5 | 20.0 |
 | | chase | 38.3 / 48.9 | 1,829 | 7.2 M | 6.6 | 31.9 |
@@ -190,98 +301,116 @@ out of the server in all.
 | | chase | 29.4 / 41.5 | 801 | 5.5 M | 5.2 | 22.5 |
 | | first | 27.0 / 39.3 | 743 | 5.4 M | 4.9 | 20.9 |
 
-Triangles count both passes. Programs 55 → 107, geometries 693 → 1,574, textures 41 → 95 across
-the session. Other per-frame costs: `view.sync` 1.7–2.4 ms, `interiors.update` 0.6–0.8 at the
-airport, compass 0.3–0.4, store 0.3–0.4, everything else under 0.25. GPU timer queries read
-8–58 ms, but they span the CPU's command submission, so they mostly mirror CPU time; use them
-only as A/B within a run.
+Triangles count both passes. Downtown chase re-measured on 4dd4987: 26.5–26.8 ms, 1,885–1,904
+draws, 6.9 M triangles (a quieter machine). At 2560×1440 another run found the same frame times as
+at 1280×720 (CPU-bound): downtown chase 38.7 ms, 2,123 draws; Lantern 22:00 chase 31–34 ms, 2,162.
 
-Draws by owner, downtown chase (`__drawAttrib`, one frame, 1,553 main + 329 shadow): top-level
-city-batch InstancedMeshes 731 (3.4 M triangles), single top-level box meshes 214 (515 K),
-meshes inside groups (vehicles, people, storefronts, signs, models) ~450, cylinders 39, the rest
-under 35 each.
+Where the time goes inside `renderer.render` (airport, first person, one A/B session): matrix walk
+~3 ms, scene traversal and culling ~5 ms (the camera pointed at an empty sky still costs 8–14 ms),
+draw submission ~10 ms, shadow pass ~5 ms. CPU profile (JS self-profiler, 652 samples, downtown
+chase): three.js `render` 83%; matrix math (`updateMatrixWorld`, `multiplyMatrices`,
+`applyMatrix4`, `copy`, `compose`) ~30%, `projectObject` 6%, `renderObject` 5%, GL calls ~9%.
+Game code: `worldView.vehicle` 1.2%, `animatePed` 1.1%, compass 0.9%, the rest under 0.5% each.
 
-CPU profile (JS self-profiler, 652 samples over 400 frames, downtown chase): three.js `render`
-83% of samples; `updateMatrixWorld` 7.4%, `projectObject` 6.0%, `multiplyMatrices` 5.7%,
-`renderObject` 5.2%, `applyMatrix4` 4.9%, `copy` 4.4%, GL calls (`bindBuffer`,
-`vertexAttribPointer`, `bindVertexArray`, `uniformMatrix4fv`) ~9%. Game code: `worldView.vehicle`
-1.2%, `animatePed` 1.1%, compass 0.9%, the rest under 0.5% each.
-
-HUD/DOM: 1.2 DOM mutations a frame (the objective badge's side). 59 canvases exist.
+Draws by owner, downtown chase (one frame, 1,553 main + 329 shadow): city-tile InstancedMeshes
+731 (3.4 M triangles), single top-level boxes 214, meshes inside groups (vehicles, people,
+storefronts, signs, models) ~450, the rest under 40 each. Other per-frame costs: `view.sync`
+1.7–2.4 ms, `interiors.update` 0.4–0.8, compass 0.4, store 0.3–0.4, everything else under 0.25.
+GPU timer queries span the CPU's submission, so they mirror CPU time; use them only for A/B.
 
 ### Memory
 
-10 minutes of stepped play (9,800 frames; a new district every 30 s, a car spawned every minute,
-driving from minute 2.5), sampled every 30 s:
+10 minutes of stepped play (9,800 frames; a new district every 30 s, a car spawned every minute):
 
 | | start | 5 min | 9.5 min |
 |---|---|---|---|
-| JS heap used (MiB) | 394 | 417 | 427 (range 379–492, no trend) |
-| geometries | 800 | 1,322 | 1,388 (peak 1,454; falls as ground chunks are evicted) |
-| textures | 67 | 82 | 81 |
-| programs | 63 | 66 | 68 |
-| scene objects | 9,132 | 10,091 | 11,527 (varies with the district) |
-| DOM nodes | 587 | 655 | 678 (the dev console's own log, capped) |
+| JS heap used (MiB) | 394 | 417 | 427 (379–492, no trend) |
+| geometries | 800 | 1,322 | 1,388 (peak 1,454; ground chunks evicted) |
+| textures / programs | 67 / 63 | 82 / 66 | 81 / 68 |
+| scene objects | 9,132 | 10,091 | 11,527 (varies by district; door leaves accumulate, finding 3) |
+| DOM nodes | 587 | 655 | 678 (dev console log, capped at 200 lines) |
 
-Nothing grows without bound. Geometries climb while new areas stream in, then hover. Not covered:
-leaving for another room without a reload, and interiors entered and left many times.
+A 10-minute run of another harness, then three more laps of the same spots: geometries 1,672 →
+1,675, programs flat at 157, textures flat: caches that fill on first visit, not leaks. Server:
+heap +10 MiB over two minutes of play; the census and save grow with game days (finding 5).
+Not covered: leaving for another room without a reload; interiors entered and left many times.
 
 ### Assets and bundle
 
-- 15 glbs, 4.7 MB, all Draco (`KHR_draco_mesh_compression`), no images. Largest: vehicles.glb
-  2.0 MB (182 meshes, 232 K triangles), redrock vehicles 1.1 MB, animals 0.65 MB, park 0.44 MB.
-  street.glb is 26 KB, but its lamp is drawn 1,577 times (finding 2).
-- Textures are made at run time (canvases); none ship.
-- Audio: 59 ogg (2.6 MB) and 10 wav (5.9 MB) ship in the client; 167 radio m4a (402 MB) are
-  streamed by the server on demand.
-- `vite build`: `index` 251 KB, `lobby` 2.06 MB (694 KB gzipped), draco decoder wasm 192 KB;
-  dist 11 MB with models and sounds. The splash work (feature/perf-splash) owns the bundle split.
+- 15 glbs, 4.7 MB, all Draco, no images. vehicles.glb 2.0 MB (232 K triangles, 1,088 primitives,
+  47 materials); redrock vehicles 1.1 MB; animals 0.65 MB; park 0.44 MB (97 materials).
+- No textures ship (canvases at run time). Audio: 59 ogg (2.6 MB) and 10 wav (5.9 MB) in the
+  client; 167 radio m4a (402 MB) streamed by the server.
+- `vite build`: `index` 251 KB, `lobby` 2.06 MB (694 KB gzipped), Draco decoder wasm 192 KB; dist
+  11 MB. The bundle split belongs to the splash work (feature/perf-splash).
 
-## Checked and not a problem now
+### Checked, not a problem now
 
-- **Fill rate.** Half resolution made no difference in the earlier interiors review, and the GPU
-  sits at ~20% while the CPU submits. Worth a re-check at 1440p or 4K once draws come down.
-- **Lights.** A fixed set: hemisphere, sun (moon at night), 9 point lights and 3 spot lights in
-  every lit shader. Fixed counts mean no recompiles; the per-fragment loop only matters if the
-  game becomes fill-bound.
-- **The fade stipple** (render/overheadFade.ts, playerFade.ts, railFade.ts) is a uniform-driven
-  discard inside the existing materials: no extra draws or passes.
-- **Transparency.** 282 visible transparent meshes downtown; sorting shows at 0.8% of samples.
-- **HUD and DOM.** 1.2 mutations a frame; compass and HUD 0.5 ms together.
-- **Assets.** Small and compressed (below).
+- Fill rate: same frame time at 1280×720 and 2560×1440; GPU ~20% busy.
+- Lights: a fixed set (hemisphere, sun or moon, 9 point, 3 spot). No recompiles.
+- The fade stipple (render/overheadFade.ts, playerFade.ts, railFade.ts): a discard inside the
+  existing materials, no extra draws.
+- Transparency: 282 visible transparent meshes downtown; sorting 0.8% of samples.
+- HUD and DOM: 1.2 DOM mutations a frame; 59 canvases.
 
-## Scale risks found in code
+### Scale risks in code (read, not all measured)
 
-- City-wide: the street props (finding 2) and the city-batch tile count (finding 3) both grow with
-  the map; a bigger city adds draws and triangles even where you aren't.
-- Room save: grows with the census and runs on the tick (finding 1).
-- Hourly scans: `Housing.update` filters every household, `LifeEvents.update` every resident,
-  each game hour. Fine at 6,639 residents; they belong in slices before the census grows a lot.
-- Already sliced and safe: `ResidentPool` sweeps and household parking run under 1.5 ms budgets
-  (systems/population.ts `RESIDENT_SLICE_MS`).
-- Per player per snapshot: `buildSnapshot` loops over every vehicle (O(vehicles × players)),
-  ~0.1 ms now.
+- City-wide: street props (finding 4) and tile detail (finding 2) grow with the map.
+- Hourly scans: `Housing.update` filters every household, `LifeEvents.update` every resident.
+- Already safe: `ResidentPool` sweeps and household parking run under 1.5 ms budgets.
+- Per driver while blocked: linear scans of all vehicles (ai/manoeuvres.ts:512, :528;
+  ai/driving.ts:326; ai/parking.ts:130, :167). Towing standby scans every 2 s
+  (systems/towing.ts:223–265). Impound retrieval filters the whole census per car
+  (game/residentPool.ts:271). `buildSnapshot` walks every vehicle per player (snapshot.ts:141).
+
+## Budgets (proposed)
+
+Guards come as a cheap budget check on `perf/tools`. Targets are for this machine and method.
+
+| Budget | Now | Target |
+|---|---|---|
+| Frame CPU, eye level downtown | 27–39 ms | ≤ 22 ms after fixes 2–3; ≤ 16.7 ms goal |
+| Frame CPU, top-down | 20–27 ms | ≤ 16.7 ms |
+| Draw calls, eye level downtown | 1,830–2,120 | ≤ 1,000 |
+| Draw calls, top-down | 360–575 | ≤ 400 |
+| Triangles a frame (both passes) | 4.3–7.7 M | ≤ 3 M |
+| Scene objects walked | 10–16.5 K | ≤ 7 K |
+| Server tick, 6 spread (60 s warm-up), mean / p99 | 10–19 / 21–39 ms | ≤ 15 / ≤ 30 ms |
+| Server tick at a clock boundary | 40–260 ms | ≤ 33 ms |
+| Save size growth | 70–126 KiB a game day | flat |
+| Snapshot per player, deflated | 0.2–1.7 KB | ≤ 2 KB |
+| Entry JS (index + lobby, gzipped) | ~0.77 MB | set by feature/perf-splash |
 
 ## Methods
 
-All tools are on this branch. Run one at a time; never alongside another heavy script.
+Run one tool at a time, never beside another heavy script; note the machine's load.
 
-### Server tick, clock boundaries, saves and snapshot bytes
+### Server: tick, clock boundaries, saves, snapshot bytes
 
 ```powershell
-node --expose-gc --import tsx scripts/perf-tick.ts 6 60 spread
+node --expose-gc --import tsx scripts/perf-tick.ts 6 60 spread 60
 ```
 
-Arguments: players (1–6), measured seconds (after 20 s of warm-up), `spread` (Crown Center,
-Northgate, Ironworks, Pier Nine, Ashgrove, Cobalt Bay) or `central` (six downtown districts).
-Seeded `Math.random`, city 1337, players placed with `cheat tp`, walking slow circles in god mode.
-It prints: boot times; tick wall-time stats and mean thread CPU; heap; the room's phase marks
-(`Room.tick(mark)`); every room member's `update()` (wrapped); per-player snapshot bytes raw,
-deflated alone and deflated with the previous snapshot as context (what `permessage-deflate`
-with context takeover sends); field shares; then one tick across 14:00, 06:00 and midnight, the
-cost of `persist()`, and `LifeEvents.newYear`.
+Arguments: players (1–6), measured seconds, layout, warm-up seconds (default 60; population takes
+about a minute to fill). Layouts: `spread` (Crown Center, Northgate, Ironworks, Pier Nine,
+Ashgrove, Cobalt Bay), `central` (six neighboring downtown districts), `together` (all at Crown
+Center). City 1337, seeded `Math.random`, players placed with `cheat tp`, in god mode, walking slow
+circles. Prints boot times, tick wall time and mean thread CPU, heap, the room's phase marks, every
+room member's `update()`, per-player snapshot bytes (raw; deflated alone; deflated against the last
+32 KiB sent), field shares, then one tick across 14:00, 06:00 and midnight, one `persist()`, and
+`LifeEvents.newYear`.
 
-### Server CPU profile
+### Server: hourly and daily work over many game days
+
+```powershell
+node --expose-gc --import tsx scripts/perf-days.ts 8
+```
+
+One player downtown; each game hour is jumped to just short of the next and 30 ticks run across it.
+Prints the worst plain hour and midnight per day with the systems behind them, and how residents,
+households, the save and the heap grow.
+
+### Server: CPU profile and memory
 
 ```powershell
 node --expose-gc --cpu-prof --cpu-prof-dir=<dir> --cpu-prof-interval 500 --import tsx scripts/perf-tick.ts 6 40 spread
@@ -291,60 +420,45 @@ node --expose-gc --cpu-prof --cpu-prof-dir=<dir> --cpu-prof-interval 500 --impor
 node --import tsx scripts/perf-profile.ts <dir>/<file>.cpuprofile 0.45 35 near
 ```
 
-`perf-profile.ts` sums self time by function and by file, from a fraction of the recording on
-(0.45 skips boot), and with a function name lists its callers two levels up.
-
-### Server memory
-
 ```powershell
 node --expose-gc --import tsx scripts/perf-memory.ts
 ```
 
+`perf-profile.ts` sums self time by function and file from a fraction of the recording on (0.45
+skips boot) and, given a function name, lists its callers two levels up. `perf-memory.ts` prints
+heap and RSS after the imports, a city, one room, a second room and two minutes of play.
+
 ### Client
 
-1. Start the two halves from a worktree on your ports (docs/PLAYTEST.md), open
+1. Start the server and Vite from a worktree on your role's ports (docs/PLAYTEST.md) and open
    `http://localhost:<client>/?mute&play=Perf`.
-2. In the page (console, or the Browser pane's JavaScript tool), load the bench. Vite serves the
-   file through `/@fs/`; editing it reloads the page.
+2. Load the bench in the page (console or the Browser pane's JavaScript tool). Editing the file
+   reloads the page, since Vite serves it through `/@fs/`:
 
    ```js
    (0, eval)(await (await fetch('/@fs/T:/Dev/<worktree>/scripts/perf-bench.js')).text());
    ```
 
-3. Place yourself with the console cheats: `cheat time 12:00` and `cheat tp Crown Center`;
-   `cheat time 22:00` and `cheat tp Lantern Square`; the airport terminal with `cheat tp 330 1690`.
-   Switch views with `__game.ui('view')` until `__game.viewMode` is `top`, `chase` or `first`;
-   step 40 frames to settle.
-4. `await __bench({ frames: 90, warm: 10 })` returns frame ms (mean, p95, worst), GPU timer ms,
-   draw calls, triangles, programs, geometries, textures, heap and the top per-frame costs
-   (every `__game` member's `update`/`sync`/`frame`, `stage.render`, the shadow pass).
-   `__drawAttrib()` groups one frame's draws by owner and pass; `__sceneStats()` counts objects,
-   meshes, instances, shadow casters, lights and auto-updating matrices.
-5. The bench stubs `requestAnimationFrame`, steps `__game.frame` itself, pins quality high
-   (`quality.sample` off, `setQuality('high')`) and sets `renderer.info.autoReset = false`.
-   Reload to undo.
-6. A/B (e.g. shadows, a category hidden): run the bench, change one thing, run it, change it back,
-   run it again; report all three.
-7. JS CPU profile: the page needs the `Document-Policy: js-profiling` header (add
-   `headers: { 'Document-Policy': 'js-profiling' }` to `server` in a local, uncommitted
-   vite.config.ts, then load the page with a fresh query string so it isn't a cached 304). Then
-   `new Profiler({ sampleInterval: 1, maxBufferSize: 500000 })`, step 400 frames, `stop()`, and
-   count each sample's top frame (self) and its first non-three.js caller. Chrome samples about
-   every 4–10 ms on Windows, so take 400 frames or more.
-8. Memory soak: 10 minutes of stepped play that teleports to a new district every 30 s and spawns
-   a car every minute, logging `performance.memory`, `renderer.info.memory`, programs, scene
-   objects, canvases and DOM nodes every 30 s. Use a `MessageChannel` loop to pace frames: a hidden
-   page throttles `setTimeout` after a few minutes.
-
-## Budgets (proposed; guards to follow)
-
-| Budget | Now | Target |
-|---|---|---|
-| Server tick, 6 spread, mean / p99 | 12.7 / 28 ms | ≤ 15 / ≤ 30 ms |
-| Server stall at a clock boundary | 36–155 ms | ≤ 33 ms |
-| Snapshot, downtown, deflated with context | ~1.3 KB | ≤ 2 KB |
-| Draw calls, eye level downtown | 1,830–2,010 | ≤ 900 |
-| Draw calls, top-down | 360–540 | ≤ 400 |
-| Triangles a frame | 4.3–7.7 M | ≤ 3 M |
-| Frame CPU at eye level (this machine, loaded) | 27–39 ms | ≤ 16.7 ms |
-| Entry JS (index + lobby, gzipped) | ~0.77 MB | set by feature/perf-splash |
+3. Spots: `cheat time 12:00` + `cheat tp Crown Center`; `cheat time 22:00` + `cheat tp Lantern
+   Square`; `cheat time 12:00` + `cheat tp 330 1690` (airport terminal). Views: `__game.ui('view')`
+   until `__game.viewMode` is `top`, `chase` or `first`; step 40 frames to settle.
+4. `await __bench({ frames: 90, warm: 10 })`: frame ms (mean, p95, worst), GPU timer ms, draw calls,
+   triangles, programs, geometries, textures, heap, and the top per-frame costs (each `__game`
+   member's `update`/`sync`/`frame`, `stage.render`, the shadow pass). `__drawAttrib()` groups one
+   frame's draws by owner and pass; `__sceneStats()` counts objects, meshes, instances, casters,
+   lights and auto-updating matrices. The bench stubs `requestAnimationFrame`, steps
+   `__game.frame` itself, pins quality high and sets `renderer.info.autoReset = false`; reload to
+   undo. The JavaScript tool times out after 45 s: start long runs without awaiting them, then poll.
+5. A/B: bench, change one thing, bench, change it back, bench; report all three.
+6. Matrix walk: median of 40 `scene.updateMatrixWorld()` calls, before and after the change.
+7. JS CPU profile: serve the page with `Document-Policy: js-profiling` (a local, uncommitted
+   `headers` entry under `server` in vite.config.ts) and load it with a fresh query string (a cached
+   304 drops the header). `new Profiler({ sampleInterval: 1, maxBufferSize: 500000 })`, step 400
+   frames, `stop()`, count each sample's top frame and its first non-three.js caller.
+8. Memory soak: 10 minutes of stepped play, a new district every 30 s and a car every minute,
+   logging `performance.memory`, `renderer.info.memory`, programs, scene objects and DOM nodes every
+   30 s. Pace frames with a `MessageChannel` loop: a hidden page slows `setTimeout` after a few
+   minutes.
+9. Listing photos: wrap `__game.photos.take`, `__game.ground.prepare` and `__game.stage.snapshot`
+   with timers, ask `__game.photos.photo({ key, x, y, price })` for three properties 400–900 m
+   away, and step frames until `onReady` has fired three times.
