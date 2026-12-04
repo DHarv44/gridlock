@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 298, date: '2026-12-04', title: 'The Haymaker 3500 Dually', items: [
+    'A heavy-duty crew-cab pickup on dual rear wheels, with wide hips over them, a tow hitch under the back bumper and a gooseneck ball in the bed.',
+    'Ranch hands drive them to work, and you\'ll pass them on the lanes out by the ranches. Prestige Motors sells them.',
+    'It\'s slower off the line and heavier than the regular Haymaker, but it shoves cars aside and takes a beating.',
+  ] },
   { id: 297, date: '2026-12-04', title: 'The zoo busy from the start', items: [
     'Join during the zoo\'s opening hours and its visitors are already about, not only from the next hour on.',
   ] },
