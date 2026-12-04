@@ -26,13 +26,16 @@ import { pedSpawn } from './spawnPoints';
 /** How far off the next door is (m); how near a shot or a crash sends one off (m). They're counted
  *  out to where the despawn takes them (RULES.despawnRadius). */
 const TRIP: [number, number] = [40, 160], SPOOK = 22;
+/** How far off one with a player's order sets out from (m): out of sight, not too long a wait. */
+const ERRAND: [number, number] = [60, 110];
 
 type Fleet = NonNullable<ServiceSpec['rovers']> & { arch: number };
 
 /** A robot's order: what it's on its way to do (collect or drop), at which lot, what it's carrying,
  *  and till when it's waiting at the door it's at; the blows its lid's taken, and whether it's been
- *  broken open (it takes no more orders then, just rolls round). */
-interface Round { fleet: Fleet; leg: 'pickup' | 'drop'; lot?: number; cargo?: string; until?: number; hits?: number; open?: boolean }
+ *  broken open (it takes no more orders then, just rolls round). `for`: a player's order it's
+ *  bringing them (systems/roverOrders.ts steers it then). */
+interface Round { fleet: Fleet; leg: 'pickup' | 'drop'; lot?: number; cargo?: string; until?: number; hits?: number; open?: boolean; for?: number }
 const rounds = new WeakMap<Ped, Round>();
 
 /** The fleets the packs run: the robot's archetype, how many round each player, the wait at a door,
@@ -51,7 +54,7 @@ const roundOf = (p: Ped): Round | undefined => {
 
 const doorsOf = new WeakMap<City, Lot[]>();
 /** Every front door on a street: where a robot collects or drops. */
-function doors(city: City): Lot[] {
+export function doors(city: City): Lot[] {
   let list = doorsOf.get(city);
   if (!list) {
     list = city.lots.filter((l) => l.building && l.front >= 0 && !l.building.obb && l.building.kind !== 'hangar');
@@ -61,7 +64,7 @@ function doors(city: City): Lot[] {
 }
 
 /** Where it waits at a lot's door: on the step (its door's, if it has one off the middle). */
-function stepOf(lot: Lot): { x: number; y: number } {
+export function stepOf(lot: Lot): { x: number; y: number } {
   if (!lot.door) return frontStep(lot);
   const [dx, dy] = DIR_VEC[lot.front as 0 | 1 | 2 | 3];
   return { x: lot.door.x + dx * 0.9, y: lot.door.y + dy * 0.9 };
@@ -112,7 +115,7 @@ function doorFor(w: World, p: Ped, r: Round): Lot | undefined {
  *  near, it's loaded off the van and goes straight to a drop); none at all, round the block. */
 function go(w: World, p: Ped): void {
   const r = roundOf(p);
-  if (!r) return;
+  if (!r || r.for !== undefined) return;
   if (r.lot === undefined && !r.open) {
     let lot = doorFor(w, p, r);
     if (!lot && r.leg === 'pickup') {
@@ -171,6 +174,35 @@ function launch(w: World, f: Fleet, x: number, y: number): Ped | undefined {
   return p;
 }
 
+/** A robot of the fleet that takes orders (`rovers.shop`), out of sight of (x, y), with `cargo` in
+ *  its lid for player `pid` (systems/roverOrders.ts takes it from there). */
+export function launchErrand(w: World, x: number, y: number, cargo: string, pid: number): Ped | undefined {
+  const f = fleets().find((k) => k.shop);
+  if (!f || w.peds.size >= RULES.pedCap) return undefined;
+  let s = pedSpawn(w, x, y, ERRAND[0], ERRAND[1]);
+  for (let k = 0; !s && k < 6; k++) s = pedSpawn(w, x, y, ERRAND[0], ERRAND[1]);
+  if (!s) return undefined;
+  const p = spawnPed(w, f.arch, s.spot.x, s.spot.y, s.spot.angle);
+  christen(w, p);
+  maybeWake(w, p);
+  p.ai!.block = s.block.id;
+  rounds.set(p, { fleet: f, leg: 'drop', cargo, for: pid });
+  return p;
+}
+
+/** Its errand's done (handed over) or off: back to its rounds, after a moment where it is. */
+export function endErrand(w: World, p: Ped): void {
+  const r = roundOf(p);
+  if (!r) return;
+  delete r.for; delete r.cargo; delete r.lot;
+  r.leg = 'pickup';
+  r.until = w.time + r.fleet.dwell / 2;
+  interruptCommute(p);
+  delete p.commute;
+  p.ai!.post = { x: p.body.x, y: p.body.y, angle: p.body.angle, doing: 'Making a delivery' };
+  setTask(p, 'stand');
+}
+
 /** A robot of the fleet whose robots wake up (`rover.awake`), out of sight of (x, y): the unit. */
 export function launchAwake(w: World, x: number, y: number): Ped | undefined {
   const f = fleets().find((k) => PEDS[k.arch].rover?.awake);
@@ -184,7 +216,7 @@ export function runRovers(w: World): void {
     watchTipped(w, p);
     if (p.down > 0 || (isAwake(p) && think(w, p))) continue;
     const r = roundOf(p);
-    if (!r) continue;
+    if (!r || r.for !== undefined) continue;
     const ai = p.ai;
     if (ai.task === 'wander' && r.lot !== undefined && p.commute && p.arrivedAt === r.lot) arrive(w, p, r);
     else if (ai.task === 'stand' && (r.until === undefined || w.time >= r.until)) {

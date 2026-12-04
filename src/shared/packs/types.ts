@@ -322,6 +322,11 @@ export interface RoverPersona {
   texts: string[];
 }
 
+/** Ordering from a robot fleet's phone app (ServiceSpec.rovers.shop; server systems/roverOrders.ts):
+ *  the app's name, the `items` (item ids) on it at their price plus a delivery `fee`, and the texts
+ *  the firm sends: `placed` ({item}, {robot}) and `lost` ({item}: it couldn't be delivered, refunded). */
+export interface RoverShop { app: string; items: string[]; fee: number; placed: string; lost: string }
+
 /** How a sidewalk robot treats a player once it's awake, by the player's robot kill count. */
 export type RoverAttitude = 'friendly' | 'wary' | 'hostile' | 'fleeing';
 
@@ -779,7 +784,7 @@ export interface ServiceSpec {
    *  ('service:<id>', 'verb:<verb>', 'property:<id>', 'firm:<firm id>'), and what it's then
    *  carrying (an item id); the first is what it's loaded with off the van when none is near. It
    *  takes each order on to a door with no trade of its own. */
-  rovers?: { ped: string; near: number; dwell: number; from: { at: string; cargo: string }[] };
+  rovers?: { ped: string; near: number; dwell: number; from: { at: string; cargo: string }[]; shop?: RoverShop };
   /** Grounds laid out in the open (a zoo; world/grounds.ts): one fenced pen an exhibit, in order
    *  round the promenade, kept stocked with `count` of its `animal` (a vehicle id that `grazes`).
    *  A ranch's are its paddocks (world/ranch.ts), in order from the yard out.
