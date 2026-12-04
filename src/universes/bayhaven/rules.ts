@@ -61,6 +61,9 @@ export const RULES: Partial<Rules> = {
   // Cars are insured with Anchor Mutual: 10% of the price for cover, a 5% excess on a claim, back in a minute.
   insurer: { name: 'Anchor Mutual', premium: 0.1, excess: 0.05, minExcess: 250, wait: 60 },
   counterGun: { weapon: 'shotgun', ammo: 24 },
+  // Property's on Sellow, the town's own listings app.
+  listings: { name: 'Sellow', kinds: { house: 'Houses', flat: 'Flats', business: 'Businesses', grounds: 'Ranches & zoos' },
+    roomArea: 22, nearby: 40, bands: [50000, 150000, 500000] },
   startWeapons: [{ weapon: 'pistol', ammo: 60 }],
   citySeed: 1337,
 };

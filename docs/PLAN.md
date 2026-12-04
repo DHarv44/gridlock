@@ -688,7 +688,10 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
       - premium listings get a dusk shot with lit windows.
       Pictures are made once per property and kept, so the phone never renders live.
   - **Slices.**
-    1. The app and one listing feed over every kind of property.
+    1. The app and one listing feed over every kind of property. **Done** (server game/sellow.ts,
+       client hud/phoneSellow.ts, scripts/sellow.ts). Homes and firms are bought and sold in the
+       app. Door-bought properties, ranches and zoos still close at the property; the app routes
+       you there. Saved listings are kept on the device.
     2. Sellestimate and price history.
     3. Pictures.
     4. Player listings and offers.

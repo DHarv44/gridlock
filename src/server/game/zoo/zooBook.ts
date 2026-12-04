@@ -77,6 +77,12 @@ export class ZooBook {
     solidStands(w, this.books);
   }
 
+  /** Each zoo as the property app lists it (game/sellow.ts): its place (City.services id), price,
+   *  owner (profile key) and yesterday's takings. */
+  listings(): { k: number; place: number; price: number; owner: string | null; takings: number }[] {
+    return this.books.map((b) => ({ k: b.k, place: b.g.place, price: b.spec.price, owner: b.owner, takings: b.yesterday?.takings ?? 0 }));
+  }
+
   save(): SavedZoo[] {
     return this.books.map(({ k, owner, ticket, till, today, yesterday, pens, staff, stands }) => ({ k, owner, ticket, till, today, yesterday, pens: savePens(pens), staff, stands }));
   }
@@ -190,6 +196,8 @@ export class ZooBook {
   update(): void {
     const hour = Math.floor(this.w.gameMinutes / 60) % 24;
     if (this.lastHour >= 0 && hour !== this.lastHour) this.hourly(hour);
+    // Started mid-day (the room loaded): this hour's visitors are already in (nothing taken for them).
+    if (this.lastHour < 0) for (const b of this.books) if (!b.arrivals.length && isOpen(b.spec, hour)) b.arrivals = [Math.floor(perDay(b.spec, b.pens, b.ticket, b.stands) * hourShare(b.spec, hour))];
     this.lastHour = hour;
     // The office window, every tick (a hold-up takes the till a little at a time).
     const tills = this.books.map((b) => b.till);

@@ -352,7 +352,7 @@ export class Game {
       this.waypoint.set(p, o);
       conn.send({ t: 'waypoint', at: p ? [p.x, p.y] : null });
     };
-    this.phone.homes.mark = this.phone.firms.mark = (x, y) => { this.bigMap.onWaypoint({ x, y }); this.hud.notify('Marked on your map', 'info'); };
+    this.phone.sellow.mark = (x, y) => { this.bigMap.onWaypoint({ x, y }); this.hud.notify('Marked on your map', 'info'); };
     this.waypoint.onArrive = () => { this.hud.notify('Waypoint reached', 'info'); conn.send({ t: 'waypoint', at: null }); };
     // Browsers only reveal a controller after one of its buttons is pressed: say when one is seen.
     // Only standard gamepads count (sticks, throttles and headsets also report as gamepads).
