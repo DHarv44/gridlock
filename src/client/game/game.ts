@@ -667,6 +667,7 @@ export class Game {
     this.seatView.apply(dt, sat ? { ...sat, floor: heightAt(sat.x, sat.y) } : eyes, sat ? this.input.look() : { x: 0, y: 0 }, !sat && !own?.vid && this.input.scoped);
     // Your own body's out of the way only looking out of your eyes.
     this.view.firstPerson = this.seatView.inside && (!!sat || this.viewMode === 'first');
+    this.interiors.eyeLevel(this.seatView.inside);
     const vr = this.cam.viewRect();
     this.ground.update(vr);
     this.tumbleweeds.update(dt, vr);
