@@ -180,6 +180,8 @@ button:disabled { opacity: 0.4; cursor: default; }
 .ph-call-key { width: 100%; margin-top: 9px; font-size: 15px; font-weight: 700; padding: 10px; background: #1f7a43; }
 /* Off-screen players (hud/offscreenPlayers.ts): name and arrow pinned to the edge on their side. */
 .offscreen-players { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+/* The compass bar (hud/compass.ts): centred along the top in first and third person. */
+.compass-bar { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); pointer-events: none; max-width: 92vw; }
 /* Phone conversations (hud/talk.ts): comic speech bubbles beside your character, whose head is at
    the root's origin. The caller's bubble sits up and to the right with a lightning tail (a voice
    down a phone line); yours up and to the left with a plain tail. Lettered in bold capitals. */
