@@ -1,13 +1,17 @@
-// Games: start a game of your own (mode, public or private, how many can join) and the games
-// you've been in lately, live from the server: who's there now, or that it's empty and reopens.
-import { MODES, RULES } from '../../../shared/packs';
+// Games: the games your character has played in (their names, when you last played, and who's
+// there now, live from the server; empty ones reopen), and starting a game of your own (its name,
+// mode, who can join, how many, its server settings).
+import { MODES, type PlayedGame, RULES } from '../../../shared/packs';
 import type { RoomListing } from '../../../shared/protocol';
-import { age, card, type Front, list, type NewGame } from '../context';
+import { ago, age, card, type Front, list, type NewGame } from '../context';
 import type { Row, Screen } from '../menu';
-import { LiveRooms, recentGames } from '../rooms';
-import { cleanSettings, defaultSettings, type RoomSettings, SETTINGS } from '../../../shared/roomSettings';
+import { LiveRooms } from '../rooms';
+import { cleanSettings, defaultSettings, GAME_NAME_MAX, type RoomSettings, SETTINGS } from '../../../shared/roomSettings';
+import { gamesOf } from '../../lobby/characterStore';
 
 const PREFS = 'gridlock.newGame';
+/** How many of their games the list shows. */
+const LISTED = 8;
 
 function loadPrefs(): NewGame & { settings: RoomSettings } {
   const d = { mode: MODES[0]?.id ?? 'free', public: true, slots: RULES.maxPlayers, settings: defaultSettings() };
@@ -21,21 +25,48 @@ function loadPrefs(): NewGame & { settings: RoomSettings } {
     };
   } catch { return d; }
 }
-const savePrefs = (g: NewGame) => { try { localStorage.setItem(PREFS, JSON.stringify(g)); } catch { /* private window */ } };
+// (Each game gets a name of its own: it isn't kept for the next.)
+const savePrefs = (g: NewGame) => { try { localStorage.setItem(PREFS, JSON.stringify({ ...g, name: undefined })); } catch { /* private window */ } };
 
 const modeOf = (id: string) => MODES.find((m) => m.id === id);
 const wrap = (i: number, n: number) => ((i % n) + n) % n;
+const day = (t: number) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
 export function gamesScreen(f: Front): Screen {
   const g = loadPrefs();
-  const recent = recentGames().slice(0, 6);
-  const live = new LiveRooms(() => recent.map((r) => r.code));
+  const who = f.character();
+  const mine: PlayedGame[] = who ? gamesOf(who).slice(0, LISTED) : [];
+  const live = new LiveRooms(() => mine.map((x) => x.code));
   live.tick();
   const set = (patch: Partial<NewGame>) => { Object.assign(g, patch); savePrefs(g); };
+  const ownName = () => g.name?.trim() || `${who?.name ?? 'Your'}'s game`;
 
-  const newGame: Row[] = [
+  const yours = (x: PlayedGame, first: boolean): Row => {
+    const r: RoomListing | undefined = live.rooms.find((y) => y.code === x.code);
+    const name = r?.name || x.name || `Game ${x.code}`, mode = modeOf(r?.mode || x.mode)?.name;
+    const now = !live.loaded ? 'Checking…' : r && r.players ? `${r.players} of ${r.max} there now` : 'Nobody there';
+    return {
+      group: first ? 'Your games' : undefined, label: name,
+      sub: `Last played ${ago(x.at)} · ${now}`,
+      off: !!r && r.players >= r.max,
+      act: () => f.join(x.code, true),
+      detail: () => card(name, [
+        `${mode ? `${mode} · ` : ''}code ${x.code}`,
+        `Last played ${ago(x.at)} · first ${day(x.first)}`,
+        r && r.players ? `Going ${age(r.since)} · hosted by ${r.host}` : 'Everyone has left. Going back opens it again, private, with you in it.',
+      ], r && r.players ? list(r.names) : null),
+    };
+  };
+
+  const newGame = (): Row[] => [
     {
-      group: 'New game', label: 'Mode', value: () => modeOf(g.mode)?.name ?? g.mode,
+      group: 'New game', label: 'Name',
+      input: { placeholder: `${who?.name ?? 'Your'}'s game`, max: GAME_NAME_MAX, wide: true, value: g.name ?? '',
+        change: (t) => { g.name = t; }, enter: (t) => { g.name = t; f.menu.refresh(); } },
+      detail: () => card('Name', ['What the game is called in Multiplayer and in everyone\'s list of their games.', `Left empty, it's ${who?.name ?? 'your'}'s game.`]),
+    },
+    {
+      label: 'Mode', value: () => modeOf(g.mode)?.name ?? g.mode,
       step: (d) => set({ mode: MODES[wrap(MODES.findIndex((m) => m.id === g.mode) + d, MODES.length)].id }),
       detail: () => card(modeOf(g.mode)?.name ?? 'Mode', [modeOf(g.mode)?.blurb ?? '']),
     },
@@ -58,30 +89,15 @@ export function gamesScreen(f: Front): Screen {
       detail: () => card(s.label, [s.about, 'As host you can change it from the pause menu, Online.']),
     })),
     {
-      label: 'Start game', sub: `${modeOf(g.mode)?.name ?? ''} · ${g.public ? 'public' : 'private'} · ${g.slots} players`,
-      act: () => f.create({ ...g }),
-      detail: () => card('Start game', ['A new game of Bayhaven with you as host.', 'Others join with its code, an invite link, or from Multiplayer if it\'s public.']),
+      label: 'Start game', sub: `${ownName()} · ${modeOf(g.mode)?.name ?? ''} · ${g.public ? 'public' : 'private'} · ${g.slots} players`,
+      act: () => f.create({ ...g, name: g.name?.trim() }),
+      detail: () => card('Start game', [`${ownName()}: a new game of Bayhaven with you as host.`, 'Others join with its code, an invite link, or from Multiplayer if it\'s public.']),
     },
   ];
 
-  const recentRow = (code: string, first: boolean): Row => {
-    const r: RoomListing | undefined = live.rooms.find((x) => x.code === code);
-    const sub = !live.loaded ? 'Checking…' : r && r.players
-      ? `${modeOf(r.mode)?.name ?? r.mode} · ${r.players} of ${r.max} playing${r.public ? '' : ' · private'}`
-      : 'Nobody there · opens again, private';
-    return {
-      group: first ? 'Recent' : undefined, label: code, sub,
-      off: !!r && r.players >= r.max,
-      act: () => f.join(code, true),
-      detail: () => r && r.players
-        ? card(`Game ${code}`, [`${modeOf(r.mode)?.name ?? r.mode} · going ${age(r.since)}`, `Hosted by ${r.host}`], list(r.names))
-        : card(`Game ${code}`, ['Everyone has left this game.', 'Joining opens it again, private, with you in it.']),
-    };
-  };
-
   return {
     title: 'Games',
-    rows: () => [...newGame, ...recent.map((r, i) => recentRow(r.code, i === 0))],
+    rows: () => [...mine.map((x, i) => yours(x, i === 0)), ...newGame()],
     tick: () => live.tick(),
   };
 }

@@ -11,7 +11,7 @@ const { PEDS, RULES, VEHICLES } = await import('../src/shared/packs');
 const { damagePed, damageVehicle } = await import('../src/server/game/combat/damage');
 const { spawnPed, spawnVehicle, seatPed } = await import('../src/server/game/factory');
 const { GameDirectory } = await import('../src/server/gameDirectory');
-const { cleanSettings, defaultSettings } = await import('../src/shared/roomSettings');
+const { cleanGameName, cleanSettings, defaultSettings, GAME_NAME_MAX } = await import('../src/shared/roomSettings');
 
 let failures = 0;
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
@@ -63,10 +63,14 @@ check(again.world.settings.friendlyFire === false, 'the setting is kept with the
 
 // The lobby's gate: only the game's host may change settings.
 const games = new GameDirectory();
-const host = { name: 'Alice', send: () => {} }, guest = { name: 'Bob', send: () => {} };
-games.open('SETS', { public: false, mode: 'free', slots: 4 });
+const heard: { name?: string; mode?: string }[] = [];
+const host = { name: 'Alice', send: () => {} }, guest = { name: 'Bob', send: (m: { t: string; name?: string; mode?: string }) => { if (m.t === 'privacy') heard.push(m); } };
+games.open('SETS', { public: false, mode: 'free', slots: 4, name: cleanGameName('  Heist  night!!<script>  ') });
 games.join('SETS', host); games.join('SETS', guest);
 check(games.isHost('SETS', host) && !games.isHost('SETS', guest), 'the lobby knows the host (the first in)');
+// The game's name (front/screens/games.ts): cleaned, told to whoever joins, listed with it.
+check(heard.at(-1)?.name === 'Heist night!!script' && heard.at(-1)?.mode === 'free', `a joining player hears the game's name and mode (${heard.at(-1)?.name})`);
+check(cleanGameName('x'.repeat(40)).length === GAME_NAME_MAX && cleanGameName(7) === '', 'game names are capped and junk is dropped');
 games.leave('SETS', host);
 check(games.isHost('SETS', guest), 'when the host leaves, the next in takes over');
 

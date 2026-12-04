@@ -51,3 +51,15 @@ export function cleanSettings(raw: unknown, base: RoomSettings = defaultSettings
   if (!out.viewTop && !out.viewFirst && !out.viewChase) out.viewChase = true;
   return out;
 }
+
+/** The longest name a game can have. */
+export const GAME_NAME_MAX = 24;
+
+/** A game's name as its host typed it: letters, digits, spaces and plain punctuation, trimmed;
+ *  '' for none (it's then named for its host: gameName). */
+export function cleanGameName(raw: unknown): string {
+  return typeof raw === 'string' ? raw.replace(/[^\p{L}\p{N} '&!?.,:#-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, GAME_NAME_MAX).trim() : '';
+}
+
+/** The name a game goes by: its own, or its host's. */
+export const gameName = (name: string, host: string): string => name || (host ? `${host}'s game` : 'A game');

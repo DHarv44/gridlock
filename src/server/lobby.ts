@@ -12,6 +12,7 @@ import type { Conn } from './room';
 import { type JoinResult, LocalRoom, type RoomHost, type Seat } from './roomHost';
 import { WorkerRoom } from './workerRoom';
 import { GameDirectory, type Member } from './gameDirectory';
+import { cleanGameName } from '../shared/roomSettings';
 
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 const ROOM_IDLE_MS = 10 * 60 * 1000;
@@ -203,6 +204,7 @@ export class Lobby {
           public: !!msg.create && !resume && msg.public !== false,
           mode: typeof msg.mode === 'string' ? msg.mode : 'free',
           slots: Math.max(2, Math.min(max, Math.floor(Number(msg.slots) || max))),
+          name: cleanGameName(msg.gameName) || `${name}'s game`,
         });
         if (this.games.full(code, host.size)) { reject('That game is full.'); return; }
         room = host;

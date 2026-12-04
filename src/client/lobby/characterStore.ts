@@ -1,7 +1,7 @@
 // The player's characters, kept in this browser's local storage: looks, cash, cars, record,
 // respect. Taken along when joining a game; the server sends progress back to save here. Each is
 // tagged with its universe (UNIVERSE.id); only this universe's characters are listed.
-import { type CharacterProgress, type CharacterSave, cleanLook, cleanName, cleanVoice, MAX_CHARACTERS, RULES, UNIVERSE } from '../../shared/packs';
+import { type CharacterProgress, type CharacterSave, cleanLook, cleanName, cleanVoice, MAX_CHARACTERS, type PlayedGame, RULES, UNIVERSE } from '../../shared/packs';
 import { cleanRules, type Fate, type HardRules, hasRules, inheritance } from '../../shared/hardcore';
 
 // v3: the builder's looks (body, clothes, facial hair, accessories). Characters are kept when the
@@ -120,5 +120,39 @@ export function saveProgress(id: string, p: CharacterProgress): void {
   Object.assign(c, { cash: p.cash, bank: p.bank, crapsReceipt: p.crapsReceipt, garage: p.garage, felonies: p.felonies, crimes: p.crimes ?? c.crimes, deaths: p.deaths, xp: p.xp ?? c.xp, skills: p.skills ?? c.skills, respect: p.respect, met: p.met ?? c.met, cover: p.cover ?? c.cover, gear: p.gear ?? c.gear, robots: p.robots ?? c.robots, lastPlayed: Date.now() });
   // No spot while dead or busted: keep the last good one.
   if (p.last) c.last = p.last;
+  // Still playing in that game: it's the one they last played.
+  if (p.last?.room) played(c, p.last.room, {});
   store(list);
+}
+
+/** How many games a character remembers (the oldest drop off). */
+const GAMES_KEPT = 40;
+/** The front end's list from before games were kept per character: [{ code, at, who }]. */
+const OLD_RECENT = 'gridlock.recent';
+
+/** A character's games, last played first. Characters from before this was kept start with the
+ *  browser's old recent list (the games they joined). */
+export function gamesOf(c: CharacterSave): PlayedGame[] {
+  if (c.games) return c.games;
+  try {
+    const old = JSON.parse(localStorage.getItem(OLD_RECENT) ?? '[]') as { code?: unknown; at?: unknown; who?: unknown }[];
+    return Array.isArray(old) ? old.filter((r) => r && r.who === c.id && typeof r.code === 'string')
+      .map((r) => ({ code: r.code as string, name: '', mode: '', first: Number(r.at) || 0, at: Number(r.at) || 0 })) : [];
+  } catch { return []; }
+}
+
+/** Notes a character's game: just joined, or more about it (its name and mode, from the server). */
+export function noteGame(id: string, code: string, about: Partial<Pick<PlayedGame, 'name' | 'mode'>> = {}): void {
+  const list = loadAll();
+  const c = list.find((x) => x.id === id);
+  if (!c) return;
+  played(c, code, about);
+  store(list);
+}
+
+function played(c: CharacterSave, code: string, about: Partial<Pick<PlayedGame, 'name' | 'mode'>>): void {
+  const now = Date.now(), games = gamesOf(c);
+  const was = games.find((g) => g.code === code);
+  const g: PlayedGame = { code, name: about.name ?? was?.name ?? '', mode: about.mode ?? was?.mode ?? '', first: was?.first ?? now, at: now };
+  c.games = [g, ...games.filter((x) => x.code !== code)].slice(0, GAMES_KEPT);
 }

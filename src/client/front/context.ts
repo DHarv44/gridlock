@@ -3,7 +3,8 @@
 import type { CharacterSave } from '../../shared/packs';
 import type { Menu } from './menu';
 
-export interface NewGame { mode: string; public: boolean; slots: number; settings?: import('../../shared/roomSettings').RoomSettings }
+/** A game to start: its mode, who can join, how many, its settings and the name it's listed under. */
+export interface NewGame { mode: string; public: boolean; slots: number; settings?: import('../../shared/roomSettings').RoomSettings; name?: string }
 
 export interface Front {
   menu: Menu;
@@ -11,6 +12,8 @@ export interface Front {
   character(): CharacterSave | null;
   characters(): CharacterSave[];
   select(id: string): void;
+  /** Poses someone else beside the menus for now (null: the chosen character again): front/portrait.ts. */
+  preview(c: CharacterSave | null): void;
   /** Into a game by its code; `resume` reopens it if everyone has left. */
   join(code: string, resume?: boolean): void;
   create(g: NewGame): void;
@@ -46,6 +49,17 @@ export function list(items: string[]): HTMLElement {
 }
 
 export const isCode = (s: string) => /^[A-Z]{4}$/.test(s);
+
+/** "just now", "20 min ago", "3 h ago", "yesterday", "4 days ago", then the date: when something was. */
+export function ago(at: number): string {
+  const m = Math.max(0, Math.round((Date.now() - at) / 60000)), h = Math.floor(m / 60), d = Math.floor(h / 24);
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m} min ago`;
+  if (h < 24) return `${h} h ago`;
+  if (d < 2) return 'yesterday';
+  if (d < 7) return `${d} days ago`;
+  return new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
 
 /** "12 min", "2 h": how long a game has been going. */
 export function age(since: number): string {

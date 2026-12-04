@@ -10,6 +10,7 @@ import { type Front, isCode } from './front/context';
 import './front/front.css';
 import { launch, type LaunchDeps, type Trip } from './front/launch';
 import { Menu } from './front/menu';
+import { Portrait } from './front/portrait';
 import { charactersScreen } from './front/screens/characters';
 import { mainScreen } from './front/screens/main';
 import { whatsNewScreen } from './front/screens/whatsNew';
@@ -46,7 +47,11 @@ const showError = (text: string) => {
 const backdrop = guest ? null : new Backdrop($('view') as HTMLCanvasElement, $('fr-veil'));
 const menu = new Menu($('fr-col'), $('fr-detail'));
 menu.sound = uiSound;
-const deps: LaunchDeps = { backdrop, front, loading: $('loading'), modelsReady, error: showError, leaving: () => menu.stop() };
+// The character beside every menu (front/portrait.ts), following the screens.
+const portrait = new Portrait(front, menu, () => f.character());
+menu.onScreen = () => portrait.update();
+window.addEventListener('resize', () => portrait.update());
+const deps: LaunchDeps = { backdrop, front, loading: $('loading'), modelsReady, error: showError, leaving: () => { menu.stop(); portrait.dispose(); } };
 
 const f: Front = {
   menu,
@@ -57,7 +62,8 @@ const f: Front = {
     const all = characters().filter((c) => !lockedBy(c.fate));
     return all.find((c) => c.id === pref.get(SEL_KEY)) ?? all[0] ?? null;
   },
-  select(id) { pref.set(SEL_KEY, id); drawWho(); menu.refresh(); },
+  select(id) { pref.set(SEL_KEY, id); drawWho(); menu.refresh(); portrait.update(); },
+  preview: (c) => portrait.preview(c),
   join(code, resume = false) { go({ room: code, resume }); },
   create(g) { go({ create: g }); },
   newCharacter,
@@ -65,6 +71,7 @@ const f: Front = {
     deleteCharacter(id);
     drawWho();
     if (characters().length) menu.refresh(); else menu.home();
+    portrait.update();
   },
   error: showError,
 };

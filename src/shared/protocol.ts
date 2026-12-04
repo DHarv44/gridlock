@@ -10,7 +10,7 @@ export type StoryBubble = [name: string, text: string, ped: number, color: strin
 export const TICK_HZ = 30;
 export const SNAP_EVERY = 2;             // snapshots at 15 Hz
 export const INTERP_DELAY_MS = 120;
-export const PROTOCOL_VERSION = 46;
+export const PROTOCOL_VERSION = 47;
 /** Every Nth snapshot carries every entity in full (others list unchanged ones in `k`). */
 export const FULL_SNAP_EVERY = 30;
 
@@ -62,6 +62,9 @@ export type C2S =
   | { t: 'hello'; v: number; universe: string; name: string; room: string; create: boolean; mode?: string; char?: CharacterSave; resume?: boolean;
     /** A new game: listed for anyone to join (the default) or only by its code; how many can play. */
     public?: boolean; slots?: number;
+    /** The name a new game is listed under (shared/roomSettings.ts cleanGameName), or a reopened
+     *  one's from the player's list of their games; none: it's named for its host. */
+    gameName?: string;
     /** A new game's server settings (shared/roomSettings.ts). */
     settings?: Partial<RoomSettings>;
     /** A headless monitor (scripts/monitor.ts) watching a running room with the server's MONITOR_KEY:
@@ -307,7 +310,9 @@ export type S2C =
   /** `universe`: the room is in that universe (the page switches to it and asks again). */
   | { t: 'reject'; reason: string; universe?: string }
   /** Whether the game is public (listed, anyone may join) and whether you're its host (who can change it). */
-  | { t: 'privacy'; public: boolean; host: boolean }
+  /** Whether the game's listed and whether you host it; with its name and mode (for your list of
+   *  games: lobby/characterStore.ts noteGame). */
+  | { t: 'privacy'; public: boolean; host: boolean; name: string; mode: string }
   /** The game's server settings: on joining, and whenever the host changes them. */
   | { t: 'settings'; settings: RoomSettings }
   /** e: changed/new entities; k: ids still in view and unchanged since the last snapshot. */
@@ -548,6 +553,8 @@ export interface RoomListing {
   code: string; universe: string; players: number; max: number; names: string[];
   /** Its mode (packs MODES id), host's name, when it started (epoch ms) and whether it's listed. */
   mode: string; host: string; since: number; public: boolean;
+  /** The name its host gave it ('' for none: roomSettings.ts gameName names it for the host). */
+  name: string;
 }
 
 export const PLAYER_COLORS = ['#ff5a4f', '#4fa3ff', '#ffd34f', '#5fe07a', '#c77dff', '#ff9a3c', '#3ce0e0', '#ff6ec7'];

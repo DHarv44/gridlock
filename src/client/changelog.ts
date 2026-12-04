@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-04', title: 'Your games, by name', items: [
+    'Name your game when you start it. Its name shows in Multiplayer and in everyone\'s list of their games.',
+    'Games lists the games your character has played in, last played first, with who\'s there now. Continue at the top of the menu takes you back into the last one.',
+    'Your character stands beside every menu, not just the first, and every menu has a Back row you can pick with a controller.',
+    'Long names in the menus wrap instead of being cut off, on a phone too.',
+  ] },
   { id: 321, date: '2026-12-04', title: 'Small fixes: compass, Sellow, Swiftbox and a few names', items: [
     'On a phone, the compass along the top shrinks to fit without squashing its letters and icons.',
     'Sellow says you rent your home out, not let it, and a listing with one offer says "1 offer".',

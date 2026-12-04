@@ -13,10 +13,17 @@ games in.
   at the time of day and in the weather it is, under a dark gradient on the left. No splash art, no
   flat background.
 - **One menu column, left.** Industry-standard vertical list, big condensed type, the focused row
-  marked by a bar and brightness. Sub-screens slide in from the left, like the in-game Esc pane.
-  Nothing centered, no dimmed modal boxes; confirmations happen in place (delete is a hold).
+  marked by a bar and brightness. Sub-screens slide in from the left, like the in-game Esc pane,
+  and list in smaller type. Nothing is cut short: a long label wraps onto a second line
+  (`scripts/front-labels.ts` checks every screen at desktop, laptop and phone sizes). Nothing
+  centered, no dimmed modal boxes; confirmations happen in place (delete is a hold).
+- **The character beside every menu.** The one you play as stands beside the menus
+  (front/portrait.ts): on the title screen from mid-stomach up with their name as a credit, on the
+  other screens head to toe between the column and the panel (in Characters, whoever has focus).
+  The builder shows its own. On a phone, only the title screen has them.
 - **Every input.** Mouse, keyboard and pad (DualShock) all drive every screen: arrows / D-pad to
-  move, Enter / ✕ to choose, Esc / ○ to go back. Focus is always visible. No key-hint footers.
+  move, Enter / ✕ to choose, Esc / ○ to go back. Every screen past the first ends with a
+  **‹ Back** row too. Focus is always visible. No key-hint footers.
 - **Type and motion.** One condensed display face for titles and menu rows, one clean sans for
   everything else (both bundled, not fetched). 150–250 ms eased slides and fades, lists staggering
   in; nothing bounces.
@@ -29,9 +36,9 @@ games in.
 **Title.** GRIDLOCK over the drifting city. Any key or button opens the main menu.
 
 **Main menu.**
-1. **Continue**: a large card for the last character played: their portrait, cash, and their
-   last game (its code, mode, who's in it right now). One press puts you back in.
-2. **Games**: start and resume your own games.
+1. **Continue**, at the top: back into the character's last game, by its name. One press puts
+   you back in.
+2. **Games**: your games, and starting a new one.
 3. **Multiplayer**: find public games, join by code or invite link.
 4. **Characters**: your roster, and the character builder.
 5. **Settings**: audio, controls, graphics (the same registry as in game).
@@ -39,14 +46,16 @@ games in.
    (replaces today's pop-up).
 
 **Games.**
-- *New game*: mode (Free roam, Frag race, Tag, Money race, each with its one-line description),
-  **Public / Private**, player slots (2–6). Start.
-- *Recent games*: the games this character has played in (code, mode, last played, how many are
-  in it now). Choose one to go back in.
+- *Your games*: the games this character has played in, last played first, by name (with code,
+  mode, when they last and first played, and who's there now). Choose one to go back in. Each
+  character keeps its own list with its save (lobby/characterStore.ts gamesOf); the count shows on
+  their card.
+- *New game*: its **name** (left empty, "<character>'s game"), mode (each with its one-line
+  description), **Public / Private**, player slots (2–6), the server settings. Start.
 
 **Multiplayer.**
-- *Public games*: a browser of every public game: host, mode, players (n / max), how long it's
-  been running. Filters: mode, hide full. Choose one to join.
+- *Public games*: a browser of every public game: its name, host, mode, players (n / max), how
+  long it's been running. Filters: mode, hide full. Choose one to join.
 - *Join with a code*: four letters, or a pasted invite link.
 - Private games never appear in the list; their code or link is the only way in.
 
@@ -74,9 +83,10 @@ games in.
 - Public: listed in Multiplayer, and anyone can join while there's a free slot.
 - Private: unlisted; join only with its code or invite link.
 - The server keeps the flag in its game directory (server/gameDirectory.ts), not in the room's
-  save: a game reopened after everyone left (Continue, Recent) comes back private. `/api/rooms`
-  lists public games with mode, host and running time; `/api/rooms?codes=A,B` lists those games
-  whatever their privacy (Games › Recent).
+  save: a game reopened after everyone left (Continue, Your games) comes back private, its name
+  sent again from the player's own list. `/api/rooms` lists public games with name, mode, host and
+  running time; `/api/rooms?codes=A,B` lists those games whatever their privacy (Games › Your
+  games). The lobby tells each player their game's name and mode (protocol `privacy`).
 - The backdrop's light is a fixed late afternoon drifting toward dusk, not the clock of any game.
 
 ## Universe

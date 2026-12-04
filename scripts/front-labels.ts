@@ -76,6 +76,7 @@ const WALK = `(async () => {
   const SKIP = /^(Continue|Start game|Join|Delete|Create character|Save look|Keep editing|Discard|Random name|Randomize)/;
   const seen = new Set();
   const visit = async (path) => {
+    window.__walkAt = path;
     await wait(450);
     note(path);
     const depth = menu.stack.length;
@@ -112,11 +113,17 @@ for (const s of SIZES) {
   await send('Storage.clearDataForOrigin', { origin: new URL(url).origin, storageTypes: 'all' });
   const loaded = new Promise<void>((r) => events.push((m) => { if (m.method === 'Page.loadEventFired') r(); }));
   await send('Page.navigate', { url });
-  await loaded;
+  if (await Promise.race([loaded.then(() => false), sleep(30_000).then(() => true)])) { console.log(`FAIL ${s.name}: ${url} didn't load (is the server up?)`); process.exit(1); }
   events.length = 0;
   await sleep(800);
   let found: string[];
-  try { found = await evaluate(WALK); } catch (e) { console.log(`FAIL ${s.name}: the walk broke: ${(e as Error).message}`); total++; continue; }
+  try {
+    found = await Promise.race([evaluate(WALK), sleep(90_000).then(() => { throw new Error('timed out'); })]);
+  } catch (e) {
+    console.log(`FAIL ${s.name}: the walk broke at ${await evaluate('window.__walkAt')}: ${(e as Error).message}`);
+    total++;
+    continue;
+  }
   const uniq = [...new Set(found)];
   total += uniq.length;
   console.log(`${uniq.length ? 'FAIL' : 'ok  '} ${s.name} ${s.width}x${s.height}: ${uniq.length ? `${uniq.length} cut off` : 'everything fits'}`);
