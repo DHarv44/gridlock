@@ -15,6 +15,7 @@ import { Batch, byTile, lambert, UNIT } from './instancing';
 import { playerFade } from './playerFade';
 import { buildRocks } from './rocks';
 import { buildTrestles } from './trestles';
+import { modelTrees } from './treeModels';
 import { groundUnder } from '../../shared/world/terrain';
 import { FixturesView } from './fixtures';
 import { StreetProps } from './streetProps';
@@ -203,6 +204,8 @@ export class CityMeshes {
   }
 
   private trees(scene: THREE.Scene, city: City, rng: Rng): void {
+    // The Blender species (treeModels.ts); these lobed crowns only if they didn't load.
+    if (modelTrees(scene, city, new Rng(city.seed * 7 + 3))) return;
     const trunk = new Batch(new THREE.CylinderGeometry(0.22, 0.34, 1, 6).translate(0, 0.5, 0), lambert(), { cast: true, receive: false });
     const crown = new Batch(crownGeometry(), playerFade.wrap(lambert()));
     const greens = ['#3f6b35', '#4b7a3a', '#365e30', '#5a8a42', '#2f5530', '#6b8f3a'];

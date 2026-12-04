@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 191, date: '2026-12-04', title: 'Trees', items: [
+    'The city\'s trees are maples, plane trees, tall columnar trees and pines, each a green of its own.',
+    'Stand under one and you see its branches; from above, a lumpy crown with a soft shadow.',
+  ] },
   { id: 190, date: '2026-12-04', title: 'Street furniture', items: [
     'Lamp posts are tapered steel poles on a cast base, with a curved arm and a proper street-light head that glows at night.',
     'Fire hydrants, litter bins, newspaper boxes and mailboxes are real models now, not coloured blocks.',

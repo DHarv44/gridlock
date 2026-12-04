@@ -11,6 +11,7 @@ import dracoWrapper from 'three/examples/jsm/libs/draco/gltf/draco_wasm_wrapper.
 import { ASSETS } from '../assets';
 import furnitureGlb from '../models/furniture.glb?url';
 import streetGlb from '../models/street.glb?url';
+import treesGlb from '../models/trees.glb?url';
 
 /** One material's worth of a model: geometry in the model's own space (metres, x forward, y up). */
 export interface ModelPart { role: string; material: string; color: THREE.Color; geometry: THREE.BufferGeometry }
@@ -35,6 +36,9 @@ export const furnitureModel = (id: string): Model | undefined => furniture.get(i
 const street = new Map<string, Model>();
 /** Street furniture a car can knock over (art/street.py), named by the packs' street props. */
 export const streetModel = (id: string): Model | undefined => street.get(id);
+const trees = new Map<string, Model>();
+/** The city's tree species (art/trees.py): every one loaded, or none (the lobed stand-ins). */
+export const treeModels = (): Model[] => [...trees.values()];
 
 /** Draco's decoder ships with three; Vite gives its two files hashed URLs, so look them up by name. */
 function draco(): DRACOLoader {
@@ -94,5 +98,6 @@ export async function loadModels(): Promise<void> {
     ASSETS.weaponsGlb ? one(ASSETS.weaponsGlb, weapons) : undefined,
     one(furnitureGlb, furniture),
     one(streetGlb, street),
+    one(treesGlb, trees),
   ]);
 }

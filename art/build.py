@@ -32,8 +32,8 @@ import bpy  # noqa: E402
 
 import kit  # noqa: E402
 
-GRID = {"vehicles": 14.0, "weapons": 1.6, "furniture": 4.5, "street": 4.0}
-COLS = {"vehicles": 6, "weapons": 5, "furniture": 5, "street": 5}
+GRID = {"vehicles": 14.0, "weapons": 1.6, "furniture": 4.5, "street": 4.0, "trees": 5.0}
+COLS = {"vehicles": 6, "weapons": 5, "furniture": 5, "street": 5, "trees": 5}
 # The universe being built (--universe); Bayhaven, the default, keeps the top-level specs and output.
 UNIVERSE = "bayhaven"
 
@@ -114,8 +114,8 @@ def assemble(set_name, mid, objs, slot):
     # in a block of its own behind the vehicles.
     x0 = 0.0 if set_name in ("vehicles", "furniture") else -12.0 - cols * GRID[set_name]
     # Street furniture in a row of its own behind the furniture.
-    y0 = 20.0 if set_name == "furniture" else 40.0 if set_name == "street" else 0.0
-    if set_name == "street":
+    y0 = {"furniture": 20.0, "street": 40.0, "trees": 50.0}.get(set_name, 0.0)
+    if set_name in ("street", "trees"):
         x0 = 0.0
     root.location = (x0 + (slot % cols) * GRID[set_name], y0 - (slot // cols) * GRID[set_name] * (0.55 if set_name == "vehicles" else 0.5), 0)
     return root, kit.tris(parts)
@@ -174,18 +174,30 @@ def build_furniture(only):
     print("furniture: %d tris in all" % total)
 
 
+def build_kit(set_name, mod):
+    """A set whose builder module has MODELS and build(id, col): street furniture (street.py: the
+    packs name these by id), trees (trees.py)."""
+    def run(only):
+        total = 0
+        for slot, sid in enumerate(mod.MODELS):
+            if only and sid not in only:
+                continue
+            col = kit.coll(model_coll(set_name, sid), kit.coll(set_coll(set_name)))
+            _, n = assemble(set_name, sid, mod.build(sid, col), slot)
+            total += n
+            print("%-16s %6d tris" % (sid, n))
+        print("%s: %d tris in all" % (set_name, total))
+    return run
+
+
 def build_street(only):
-    """Street furniture a car can knock over (street.py): the packs name these by id."""
     import street
-    total = 0
-    for slot, sid in enumerate(street.MODELS):
-        if only and sid not in only:
-            continue
-        col = kit.coll(model_coll("street", sid), kit.coll(set_coll("street")))
-        _, n = assemble("street", sid, street.build(sid, col), slot)
-        total += n
-        print("%-16s %6d tris" % (sid, n))
-    print("street: %d tris in all" % total)
+    build_kit("street", street)(only)
+
+
+def build_trees(only):
+    import trees
+    build_kit("trees", trees)(only)
 
 
 def export(set_name):
@@ -242,7 +254,7 @@ def main(argv):
                         bpy.data.objects.remove(o, do_unlink=True)
                     bpy.data.collections.remove(c)
     for s in sets:
-        {"vehicles": build_vehicles, "weapons": build_weapons, "furniture": build_furniture, "street": build_street}[s](only)
+        {"vehicles": build_vehicles, "weapons": build_weapons, "furniture": build_furniture, "street": build_street, "trees": build_trees}[s](only)
         if "--export" in argv:
             export(s)
 

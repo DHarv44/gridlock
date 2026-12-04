@@ -98,6 +98,9 @@ PALETTE = {
     "keno_screen":  ((0.03, 0.10, 0.27), 0.10, 0.15, "keno_screen"),
     "speaker_cloth": ((0.06, 0.055, 0.05), 0.00, 0.95, "fixed"),
     "smoked_glass": ((0.08, 0.07, 0.06), 0.10, 0.06, "fixed"),
+    # trees (trees.py): leaves white, tinted per tree by the client
+    "leaf":        ((1.00, 1.00, 1.00), 0.00, 0.85, "leaf"),
+    "bark":        ((0.36, 0.28, 0.21), 0.00, 0.90, "bark"),
     # street furniture (street.py): the client draws `lamp` with the lamp heads' night glow
     "st_iron":     ((0.18, 0.19, 0.21), 0.35, 0.55, "fixed"),
     "st_concrete": ((0.58, 0.57, 0.54), 0.00, 0.90, "fixed"),
