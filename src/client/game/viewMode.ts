@@ -22,6 +22,10 @@ const CHASE_CAR = 7, CHASE_CAR_H = 1.6, CHASE_CAR_TILT = 0.24;
 
 const head = new HeadLook();
 
+/** Looking out of a vehicle's seat: your head's turn from its heading (rad), where a drive-by goes
+ *  (game/steering.ts); null in any other view. */
+export const seatLook = (): number | null => head.looking;
+
 /** Where the camera goes in a view: `at` where you are drawn (upstairs: over your building), `floor`
  *  the ground or floor under you, `room` the walk-in room you're in (its ceiling goes back on),
  *  `riding` the vehicle you're in. */
@@ -33,7 +37,7 @@ export function viewSpot(mode: ViewMode, own: OwnState, at: { x: number; y: numb
   if (own.vid) {
     if (chase) return { ...base, angle: own.angle, eye: CHASE_CAR_H, back: CHASE_CAR, pitch: CHASE_CAR_TILT, smooth: true };
     const e = riding ? eyePoint(riding) : { x: 0.12, y: 0, z: 1.3 };
-    const look = head.step(input, Math.hypot(own.vx, own.vy), riding ? restPitch(riding) : 0);
+    const look = head.step(input, riding ? restPitch(riding) : 0);
     return { ...base, angle: own.angle, eye: e.z, fwd: e.x, side: e.y, turn: look.yaw, pitch: look.pitch };
   }
   return { ...base, angle: input.fpYaw, pitch: input.fpPitch, ...(chase ? { eye: CHASE_FOOT_H, back: CHASE_FOOT } : { eye: EYE_FOOT }) };
