@@ -168,7 +168,9 @@ export class PlaceBuilder {
       const houses = spec.zones.every((z) => ZONES[zoneIndex(z)].layout === 'houses');
       // A harbour's premises go only to the property laid out for them (ZoneSpec.premises).
       const premises = (l: Lot) => spec.premises ? l.premises !== undefined && ZONES[l.zone].premises?.[l.premises]?.id === spec.premises : l.premises === undefined;
-      const want = (l: Lot) => zones.has(l.zone) && this.free(l) && l.campus === undefined && premises(l) && !!l.building && l.front >= 0
+      // An airport's own (the bar in its terminal) takes only the building laid out for it.
+      const airside = (l: Lot) => l.airport === spec.airport && l.service === undefined && l.property === undefined && l.studio === undefined;
+      const want = (l: Lot) => zones.has(l.zone) && (spec.airport ? airside(l) : this.free(l)) && l.campus === undefined && premises(l) && !!l.building && l.front >= 0
         && (houses ? l.use === 'yard' : l.use === 'building') && planFits(spec.interior, l);
       for (const lot of this.choose(want, spec.count, 90)) {
         lot.property = pi;
@@ -176,8 +178,9 @@ export class PlaceBuilder {
         lot.door = p.door;
         lot.pad = p.pad;
         lot.propertyId = this.properties.length;
-        const name = `${spec.name}, ${this.districtOf(lot)}`;
-        lot.name = name;
+        // (An airport's building keeps its name: the bar is the terminal's.)
+        const name = spec.airport && lot.name ? `${spec.name}, ${lot.name}` : `${spec.name}, ${this.districtOf(lot)}`;
+        if (!spec.airport) lot.name = name;
         this.properties.push({ id: this.properties.length, lot: lot.id, verb: spec.kind, spec: pi, x: p.door.x, y: p.door.y, pad: p.pad, name });
       }
     });

@@ -679,7 +679,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
        numbered stands, and the terminal facing a landside forecourt and car park. Also the control
        tower, hangars and cargo sheds, and an airside fence. The minimap draws the runway. No shops
        or homes are placed on airport lots.
-    2. *The terminal inside.* Walk through it: check-in, security, the departure lounge and the
+    2. (done 2026-12-04: world/terminalLayout.ts, the Departures Bar property, systems/airportTravellers.ts, scripts/airport-terminal.ts) *The terminal inside.* Walk through it: check-in, security, the departure lounge and the
        gates, with the airport bar airside (departure boards, apron window, carry-ons, steep
        prices).
     3. *Airliners.* A timetable from the pack. Airliners land, taxi, park at a stand, push back

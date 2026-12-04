@@ -99,6 +99,23 @@ export function windowedShell(city: City, i: Interior, fl: UpperFloor, add: Add,
   return done;
 }
 
+/** A ground-floor wall that's glazed (Box `glass`: a terminal's onto the apron): a sill, the glass to a
+ *  head under the ceiling, mullions every few metres. `add` lays the solid parts. */
+export function glazedWall(r: Rect, wallH: number, add: Add, group: THREE.Group, wall: string): void {
+  const SILL_H = 0.5, HEAD = 0.35, alongX = r.x1 - r.x0 >= r.y1 - r.y0;
+  add(r, 0, SILL_H, wall);
+  add(r, wallH - HEAD, HEAD, wall);
+  const glass = new THREE.Mesh(PANE_GEO, GLASS);
+  glass.position.set((r.x0 + r.x1) / 2, SILL_H, (r.y0 + r.y1) / 2);
+  glass.scale.set(alongX ? r.x1 - r.x0 : 0.02, wallH - HEAD - SILL_H, alongX ? 0.02 : r.y1 - r.y0);
+  group.add(glass);
+  const [s0, s1] = alongX ? [r.x0, r.x1] : [r.y0, r.y1], n = Math.max(1, Math.round((s1 - s0) / 3));
+  for (let k = 0; k <= n; k++) {
+    const s = s0 + Math.min(s1 - s0 - 0.08, Math.max(0, ((s1 - s0) * k) / n - 0.04));
+    add(alongX ? { ...r, x0: s, x1: s + 0.08 } : { ...r, y0: s, y1: s + 0.08 }, SILL_H, wallH - HEAD - SILL_H, SILL);
+  }
+}
+
 /** Floor f's ceiling (shown from your eyes only), open over its stairwell. */
 export function floorCeiling(fl: UpperFloor, color: string): THREE.Group {
   const group = new THREE.Group(), batch = new Batch(UNIT.box(), lambert(), { cast: false, receive: true });
