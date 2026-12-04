@@ -56,7 +56,8 @@ try {
   const heat = thief.heat; check(); assert.equal(thief.heat, heat);
   const passenger = joiner('Passenger'), rider = w.peds.get(passenger.pid)!;
   seatPed(w, rider, car, 1);
-  check(); assert.equal(passenger.wanted, 0);
+  // Seen riding with the wanted thief, the passenger is an accomplice (scripts/mpwanted.ts).
+  check(); assert.equal(passenger.wanted, thief.wanted);
   unseatPed(w, rider);
   const savedSeat = lastOf(w, thief, 'VINS')!;
   assert.equal(savedSeat.vehicle?.vin, car.vin);

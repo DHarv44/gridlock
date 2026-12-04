@@ -20,9 +20,11 @@ import { activeTow, recoveryMarker, towStatus, updateTowing } from '../src/serve
 import { updateVehicles, updateNpcPeds } from '../src/server/game/systems/movement';
 import { resolveContacts } from '../src/server/game/systems/contacts';
 import { updateAi } from '../src/server/game/ai/brain';
-import { createCensus } from '../src/server/game/census';
+import { createCensus, outAlone } from '../src/server/game/census';
+import { RETIRE } from '../src/server/game/families';
 import { HouseholdParking } from '../src/server/game/householdParking';
 import { ResidentPool } from '../src/server/game/residentPool';
+import { newGear } from '../src/server/game/items/gear';
 import { mayEnter, obstructedTurn } from '../src/server/game/ai/junctions';
 import { obstructsRoad } from '../src/server/game/ai/roadObstruction';
 import { footDestination } from '../src/server/game/ai/commute';
@@ -31,7 +33,10 @@ const w = new World(1337), yard = impound(w.city)!;
 assert(yard);
 const census = createCensus(w.city, w.seed);
 w.registry.setCensus(census);
-const home = census.households.reduce((a, b) => {
+// The owners: the household nearest the yard with someone home on a weekday morning (a retiree:
+// the town's working adults are all employed, and the shop counters hire anyone who isn't).
+const retired = new Set(census.residents.filter(r => !r.deceased && (r.age ?? 30) >= RETIRE && outAlone(r)).map(r => r.household));
+const home = census.households.filter(h => retired.has(h.id)).reduce((a, b) => {
   function distance(lot: number) { const p = footDestination(w, lot).entrance; return Math.hypot(p.x - yard.x, p.y - yard.y); }
   return distance(a.lot) < distance(b.lot) ? a : b;
 });
@@ -39,7 +44,7 @@ const node = w.map.nearestNode(yard.x + 420, yard.y - 250);
 const car = spawnVehicle(w, vehicleIndex('suv'), node.x, node.y, 0.3, 3, { owner: 'house:' + home.id });
 // Abandon a Bastion at a junction with a stationary queue on the shortest approach.
 const player = spawnPed(w, pedIndex('civilian'), node.x, node.y);
-player.player = { id: 1, pid: player.id, ownerKey: 'driver' } as import('../src/server/game/entities').Player;
+player.player = { id: 1, pid: player.id, ownerKey: 'driver', gear: newGear() } as import('../src/server/game/entities').Player;
 seatPed(w, player, car, 0);
 unseatPed(w, player, false);
 player.body.x = node.x + node.wv; player.body.y = node.y + node.wh;
@@ -460,7 +465,13 @@ for (const leg of ['pickup', 'delivery', 'standby']) {
   const loaded = leg === 'delivery';
   const scene = new World(1337);
   const yard = impound(scene.city)!;
-  const junction = scene.map.nearestNode(yard.x, yard.y);
+  // The junction nearest the yard with a street running west from it, long enough for the job.
+  const west = (n: typeof scene.city.nodes[number]) => n.segs.some(id => {
+    const s = scene.city.segs[id];
+    return s.axis === 'h' && s.b === n.id && !s.alley && s.x1 - s.x0 > 90;
+  });
+  const junction = scene.city.nodes.filter(west).reduce((a, b) =>
+    Math.hypot(a.x-yard.x, a.y-yard.y) < Math.hypot(b.x-yard.x, b.y-yard.y) ? a : b);
   const x = junction.x - 4, y = junction.y + 2;
   const truck = spawnVehicle(scene, vehicleIndex('towtruck'), x, y, 0.8);
   const operator = spawnPed(scene, pedIndex('civilian'), x, y);

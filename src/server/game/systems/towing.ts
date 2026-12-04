@@ -9,7 +9,7 @@ import { obbVsObb } from '../../../shared/sim/dynamic';
 import { pedWith, vehicleIndex, VEHICLES } from '../../../shared/packs';
 import { heavyImpound, impound, type Yard } from '../../../shared/world/impound';
 import { findRoute, laneOf } from '../ai/route';
-import { approachAislePickup, cancelDeparture, finishParking, departureStatus, preparePickupExit, reservePickupExit, pickupTurnState, leaveParking, recoverPickup, returnToBay } from '../ai/manoeuvres';
+import { approachAislePickup, cancelDeparture, finishParking, departureStatus, preparePickupExit, reservePickupExit, pickupTurnState, leaveParking, recoverPickup, recoveringPickup, returnToBay } from '../ai/manoeuvres';
 import { passingToPickup } from '../ai/towPass';
 import { driveTo } from '../ai/driving';
 import { fitsFlatbed } from '../../../shared/sim/wheelLift';
@@ -480,7 +480,8 @@ function updateUnit(w: World, dt: number, yard: Yard, service: Service, heavyUni
       }
       w.traceStep?.(unit, 'Pickup alignment');
       const activeTurn = pickupTurnState(driver.ai!.drive);
-      if (!(dist < 20 && !passingToPickup(truck, car) && (!activeTurn || activeTurn.finished) && recoverPickup(w, job, dt))) {
+      // Keep to a planned approach once begun: its first moves can back the bed off past 20 m.
+      if (!((dist < 20 || recoveringPickup(job)) && !passingToPickup(truck, car) && (!activeTurn || activeTurn.finished) && recoverPickup(w, job, dt))) {
         w.traceStep?.(unit, 'Route to pickup');
         driveTo(w, truck, driver, car.body.x, car.body.y, dt, { stopAt: reach, ram: false, speed: 14, pickup: car });
         const turn = pickupTurnState(driver.ai!.drive);

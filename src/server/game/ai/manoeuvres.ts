@@ -1777,6 +1777,13 @@ function pickupOptions(w: World, { truck, car }: Pickup, side: number): Maneuver
 
 // Near a blocked pickup, make room first, then approach an accessible end
 // or side of the car. Use the parking planner's vehicle and pedestrian sweeps.
+/** A flatbed part-way through a planned approach to its pickup (or backing off to make room for
+ *  one): a turn-round can carry it further off than where the plan was made. */
+export function recoveringPickup(job: Pickup): boolean {
+  const state = hitchRecovery.get(job);
+  return !!(state?.plan || state?.retreat);
+}
+
 export function recoverPickup(w: World, job: Pickup, dt: number): boolean {
   const { truck, car } = job;
   const b = truck.body;

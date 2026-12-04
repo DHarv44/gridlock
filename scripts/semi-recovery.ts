@@ -12,6 +12,7 @@ import { driveways, insideApron } from '../src/shared/world/driveway';
 import { angleDiff, rectContains } from '../src/shared/math';
 import { BTN, Mode } from '../src/shared/protocol';
 import { towAxle } from '../src/shared/sim/wheelLift';
+import { ZONES } from '../src/shared/packs';
 import { hitchOffset, trailerCentre } from '../src/shared/sim/physics';
 import { heavyImpound, impound } from '../src/shared/world/impound';
 import { spawnVehicle, removeVehicle, spawnPed, seatPed } from '../src/server/game/factory';
@@ -120,8 +121,14 @@ console.log('Player Hitch control preserves both VINs through detachment, coupli
 // An intact rig sits across the far row of the eastern industrial lot. The opposite
 // side of its block has a road behind two warehouses, but no driveway there.
 {
-  const w = new World(1337);
-  const lot = w.city.lots[1470], gate = driveways(w.map).get(lot.id)!;
+  const w = new World(1337), ways = driveways(w.map);
+  // Found by shape, not id, so a layout change can't hand it a lot with no driveway.
+  const warehousesBehind = (r: typeof w.city.lots[number]['rect']) => w.city.buildings.filter(b => b.kind === 'warehouse'
+    && b.rect.x1 > r.x0 && b.rect.x0 < r.x1 && b.rect.y0 > r.y1 - 1 && b.rect.y0 < r.y1 + 15).length;
+  const lot = w.city.lots.filter(l => l.use === 'parking' && ZONES[l.zone]?.id === 'industrial' && ways.get(l.id)?.fy === -1
+    && l.rect.x1 - l.rect.x0 >= 26 && l.rect.y1 - l.rect.y0 >= 30 && warehousesBehind(l.rect) >= 2)
+    .reduce((a, b) => b.rect.x1 > a.rect.x1 ? b : a);
+  const gate = ways.get(lot.id)!;
   const cab = spawnVehicle(w,vehicleIndex('semi'),lot.rect.x1-5.9,lot.rect.y1-16.5,Math.PI/2,1,{owner:'test:rig'});
   cab.trailer = Math.PI-0.15;
   for (const [x,y] of [[gate.x-7.2,gate.y+7],[gate.x-7.2,gate.y+3.2],[gate.x-21,lot.rect.y1-5]]) {
@@ -182,11 +189,13 @@ console.log('Player Hitch control preserves both VINs through detachment, coupli
 }
 
 // Two separate calls across town. A trailer lies diagonally across an Ironworks
-// junction, and the second rig has a stationary sedan behind it by Gas & Go.
+// junction, and the second rig has a stationary sedan behind it on Foundry Lane.
 {
   const w = new World(1337);
   const junction=w.map.nearestNode(1699,454), road=w.map.nearestSegment(1906,752).seg;
-  const rig=spawnVehicle(w,vehicleIndex('semi'),1900,road.y0+road.width/2-1,0.08,3,{owner:'test:rig'});
+  // Placed by the block, not a fixed x: the sedan sits far enough from the west junction for the
+  // wrecker to clear the box behind it, and the cab stops short of the east one.
+  const rig=spawnVehicle(w,vehicleIndex('semi'),road.x0+50,road.y0+road.width/2-1,0.08,3,{owner:'test:rig'});
   rig.trailer=0.12;
   const loose=spawnVehicle(w,vehicleIndex('semi_trailer'),junction.x-0.8,junction.y+3,-1.89,1,{owner:'test:loose'});
   for (const [type,x,y,angle] of [
@@ -205,8 +214,7 @@ console.log('Player Hitch control preserves both VINs through detachment, coupli
     const marker=recoveryMarker(w,'tractor')!;
     const shunter=[...w.vehicles.values()].find(v=>v.spec.id==='yardtractor')!;
     assert.deepEqual([marker.x,marker.y],[shunter.body.x,shunter.body.y]);
-    states.add(marker.state);
-    if (cab.recoveryMate && !cab.slot) assert(rig.towedBy,'keep the truck intact until hooked');
+    states.add(marker.state);    if (cab.recoveryMate && !cab.slot) assert(rig.towedBy,'keep the truck intact until hooked');
     updateVehicles(w,dt); updateTrailers(w,dt); w.rebuildHashes(); resolveContacts(w);
     if (first.slot && cab.slot && cab.recoveryMate && w.registry.find(cab.recoveryMate)?.slot && marker.state==='standby') break;
   }

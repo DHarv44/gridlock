@@ -57,7 +57,10 @@ function layoutYard(city: City, site: Site, heavy: boolean): Yard {
   }
   // Passenger stalls face the aisle. Keep the end clear for the flatbed to turn back.
   const bays = heavy ? longBays.map(b => b.spaces[0]) : stalls.slice(0,-2).filter(i => !stand.spaces.includes(i));
-  return {lot, x, y, fx, fy, tractorStand, bays, reserved: stand.spaces, standby: stand.pose, longBays};
+  // The heavy wrecker waits at the far end of its stand: a shunter's nose beyond a load in the long
+  // bay alongside reaches into the stand's first stall when the parcel has no stall to spare.
+  const standby = heavy ? bay(row(count-2,2,0), false).pose : stand.pose;
+  return {lot, x, y, fx, fy, tractorStand, bays, reserved: stand.spaces, standby, longBays};
 }
 
 function municipalYards(city: City) {
