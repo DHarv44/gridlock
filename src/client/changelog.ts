@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 199, date: '2026-12-04', title: 'More on the outside walls', items: [
+    'Brick and render buildings have a stone string course at each floor, and some have stone quoins up their corners.',
+    'Window frames are painted white or bronze (bare aluminium on concrete and steel), wide panes have a mullion, and the glass catches the sky.',
+    'Some windows have a blind half down or curtains drawn, by day as well as by night, and the odd flat has a box air-conditioner.',
+    'Parapets have a stone coping, with dentils under it on brick; houses have a painted fascia under the eaves.',
+  ] },
   { id: 198, date: '2026-12-04', title: 'Wheels that turn', items: [
     'Every car, truck, bike, wagon and trailer now rolls on turning wheels: as fast as it\'s going, backwards in reverse, still when it stops.',
   ] },

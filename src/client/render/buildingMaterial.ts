@@ -6,6 +6,7 @@ import { WORLD } from '../../shared/world/worldSpec';
 import { FLOOR_H } from '../../shared/world/levels';
 import { STREET_FLOOR } from './buildingStreetFloor';
 import { FINISH_FNS, WINDOW_TRIM } from './buildingFinish';
+import { FACADE_COURSES, FACADE_GLASS, FACADE_TOP } from './facadeExtras';
 
 export interface BuildingUniforms { uNight: { value: number } }
 
@@ -117,17 +118,21 @@ export function buildingMaterial(): { mat: THREE.MeshLambertMaterial; uniforms: 
             col = wallFinish(col, fin, u, v, vAcross, vSeed, vFace.y, aaU, aaV);
             vec3 wallTex = col;
             col *= 1.0 - 0.1 * step(f.y, 0.06) * step(3.0, v) * step(fin, 2.5);
+            // String courses, then frames, glass, blinds and curtains (facadeExtras.ts).
+            ${FACADE_COURSES}
             float inWin = step(0.04, f.x) * step(f.x, 0.96) * step(0.28, f.y) * step(f.y, 0.84);
             float frame = step(0.0, f.x) * step(f.x, 1.0) * step(0.24, f.y) * step(f.y, 0.88) * (1.0 - inWin);
             float wins = fits * ((cell.y >= 1.0 || kind > 1.5) ? 1.0 : 0.0);
             // Storefront glass on the ground floor of dense buildings.
             float store = fits * vFace.w * step(0.6, density) * step(v, 2.7) * step(0.6, v) * step(0.12, fract(bay)) * step(fract(bay), 0.88);
             vec3 glass = mix(vec3(0.07, 0.09, 0.12), vec3(0.32, 0.42, 0.52), 0.25 + 0.3 * density + 0.15 * h21(cell + 3.1));
-            col = mix(col, col * 1.18, frame * wins);
-            col = mix(col, glass, max(inWin * wins, store) * 0.9);
-            float lit = step(0.55, h21(cell + vWin.y * 7.0)) * inWin * wins + store * 0.8;
+            ${FACADE_GLASS}
+            col = mix(col, frameC, frame * wins);
+            col = mix(col, mix(glass, shopGlass, store), max(inWin * wins, store) * 0.9);
+            float lit = step(0.55, h21(cell + vWin.y * 7.0)) * inWin * wins * dim + store * 0.8;
             vec3 warm = mix(vec3(1.0, 0.78, 0.45), vec3(0.75, 0.85, 1.0), step(0.8, h21(cell * 1.3)));
             ${WINDOW_TRIM}
+            ${FACADE_TOP}
             ${STREET_FLOOR}
           #endif
             gWindowGlow = warm * lit * uNight * 0.85;
