@@ -66,10 +66,9 @@ and `roofStair` (the back corner the roof stairs will take, so a layout keeps ou
 - (done) **Furniture shapes** (render/furniture.ts): kick plinths, an overhanging bar top, desks on
   end panels, beds on a base, prep tables on legs, curtains on rails.
 - The roof stairwell trims shelving, racks and kitchen runs back to it instead of deleting them.
+- (done) **Bar, saloon, warehouse on LayoutCtx** (barLayout.ts, saloonLayout.ts, warehouseLayout.ts):
+  customer and barman face the bar, the warehouse customer the desk, whichever way the building faces.
 
 ## Still open
 - The club's VIP area; the fire station, respray and chop shop as walk-in venues.
-- Saloon and warehouse plans are still the old inline code in world/interiors.ts.
-- barLayout.ts faces its spots with inward±π/2, which is wrong in the mirrored (N/E-front) frames;
-  use LayoutCtx.toward like the new layouts.
 - Redrock's Doctor's Office could use the hospital layout (old-world colours are in).

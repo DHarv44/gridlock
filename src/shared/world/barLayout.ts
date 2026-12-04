@@ -5,21 +5,9 @@
 // booths, the jukebox against the front wall beside the door and the keno monitor up on it. A back
 // room behind the bar when the room's deep enough, its door off the staff aisle. The pool tables, the
 // board, the shuffleboard, the jukebox and the keno screen become table spots (world/tables.ts).
-import type { PropKind, Spot } from './interiors';
+import type { Spot } from './interiors';
+import { faces, type LayoutCtx, type LayoutSpots } from './layoutCtx';
 import { ROOF_STAIR } from './roofStairs';
-
-export interface BarRoomCtx {
-  /** Inside faces: across the frontage (a) and from the front wall in (d). */
-  ia0: number; ia1: number; iD: number;
-  T: number; Dr: number;
-  property: boolean;
-  inward: number;
-  /** The street door's middle (a) and its width; whether the building has stairs to its roof. */
-  doorA: number; gap: number; stairs: boolean;
-  wall: (a0: number, a1: number, d0: number, d1: number) => void;
-  prop: (kind: PropKind, a0: number, a1: number, d0: number, d1: number, h: number) => void;
-  at: (a: number, d: number, face: number) => Spot;
-}
 
 /** A seven-foot bar table's footprint, and the room you need round it to play. */
 const POOL_L = 2.34, POOL_W = 1.35, CUE = 1.0;
@@ -32,8 +20,8 @@ const JB_W = 0.92, JB_D = 0.62;
 /** The keno monitor and the ticket ledge under it (art/bar.py keno). */
 const KENO_W = 1.0, KENO_D = 0.25;
 
-export function barRoom(c: BarRoomCtx): { counter: Spot; clerk: Spot; desk?: Spot } {
-  const { ia0, ia1, iD, T, Dr, prop } = c;
+export function barRoom(c: LayoutCtx): LayoutSpots {
+  const { ia0, ia1, iD, T, Dr, prop } = c, f = faces(c);
   // The back room, its door at the end of the staff aisle behind the bar.
   const back = Dr >= 13 ? iD - 3.4 : iD;
   let desk: Spot | undefined;
@@ -42,7 +30,7 @@ export function barRoom(c: BarRoomCtx): { counter: Spot; clerk: Spot; desk?: Spo
     c.wall(ia1 - 0.5, ia1, back - T / 2, back + T / 2);
     if (c.property) {
       prop('desk', ia0 + 0.6, ia0 + 2.4, iD - 0.75, iD - 0.05, 0.78);
-      desk = c.at(ia0 + 1.5, iD - 1.4, c.inward);
+      desk = c.at(ia0 + 1.5, iD - 1.4, f.in);
     }
   }
   const face = back < iD ? back - T / 2 : iD;
@@ -55,7 +43,7 @@ export function barRoom(c: BarRoomCtx): { counter: Spot; clerk: Spot; desk?: Spo
     prop('stool', ia1 - 3.05, ia1 - 2.65, d - 0.2, d + 0.2, 0.75);
   }
   // The roof stairs (world/roofStairs.ts) take the back left corner when there's no back room.
-  const corner = c.stairs && back === iD;
+  const corner = !!c.roofStair && back === iD;
   // The dartboard: on the back wall in the left corner, its lane clear; where the stairs have that
   // corner, on the front wall left of the door.
   const wide = ia1 - 3.3 - ia0 >= LANE_W + 1;
@@ -105,7 +93,8 @@ export function barRoom(c: BarRoomCtx): { counter: Spot; clerk: Spot; desk?: Spo
     }
   }
   return {
-    counter: c.at(ia1 - 3.5, cd, c.inward + Math.PI / 2), clerk: c.at(ia1 - 1.2, cd, c.inward - Math.PI / 2),
+    // The customer faces the bar (+a), the barman faces back across it.
+    counter: c.at(ia1 - 3.5, cd, f.a1), clerk: c.at(ia1 - 1.2, cd, f.a0),
     ...(desk ? { desk } : {}),
   };
 }
