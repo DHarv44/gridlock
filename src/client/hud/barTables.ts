@@ -57,7 +57,7 @@ export function barScreen(i: ScreenIn): TableScreen {
   if (b.over) {
     const said = poolUi.again;
     const again = () => { send({ op: 'again' }); poolUi.again = true; };
-    return { ...base, groups: [], primary: { text: said ? `Waiting on ${b.names[1 - b.you]}` : 'Play again', price: $(b.stake), off: said || can < b.stake, act: again, key: 'Enter' } };
+    return { ...base, groups: [], primary: { text: said ? `Waiting on ${b.names[1 - b.you]}` : 'Rematch', price: $(b.stake), off: said || can < b.stake, act: again, key: 'Enter' } };
   }
   poolUi.again = false;
   const theirs = { text: b.busy ? '…' : `${b.names[b.turn]}'s shot`, off: true, act: () => {} };

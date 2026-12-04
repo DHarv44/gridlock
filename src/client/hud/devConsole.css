@@ -1,0 +1,11 @@
+/* The ` console (hud/devConsole.ts): a dark strip that slides down over the top of the screen. */
+.dcon { position: fixed; left: 0; right: 0; top: 0; z-index: 60; display: flex; flex-direction: column;
+  height: min(42vh, 380px); background: rgba(8, 10, 12, 0.92); border-bottom: 1px solid rgba(255,255,255,0.12);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.45); font: 13px/1.45 Consolas, 'Cascadia Mono', ui-monospace, monospace; color: #d6dbe0;
+  transform: translateY(-100%); visibility: hidden; transition: transform 0.16s ease-out, visibility 0s linear 0.16s; pointer-events: auto; }
+.dcon.on { transform: none; visibility: visible; transition: transform 0.16s ease-out; }
+.dcon-log { flex: 1; overflow-y: auto; padding: 10px 16px 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dcon-line.in { color: #8fb8e0; }
+.dcon-line.dim { color: #7a828a; }
+.dcon-row { display: flex; align-items: center; gap: 8px; padding: 6px 16px 10px; color: #8fb8e0; border-top: 1px solid rgba(255,255,255,0.07); }
+.dcon-row input { flex: 1; background: transparent; border: none; outline: none; color: #eef1f4; font: inherit; caret-color: #8fb8e0; }

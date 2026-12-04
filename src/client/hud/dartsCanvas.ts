@@ -9,11 +9,12 @@
 // the bull at (0, 0), +y up the board (games/darts.ts).
 import { dartsCalm, dartsMeter, dartsSway, METER_BEST, METER_MM } from '../../shared/games/barSkill';
 import { BOARD, aimFor } from '../../shared/games/darts';
-import { drawScores } from './dartsScore';
 import type { BarMatchView, DartsDart, DartsView } from '../../shared/protocol';
 import { barSound, barSoundsReady } from './barSound';
-import { drawFace } from './dartsBoard';
-import { playReplay } from './dartReplay';
+import { DOORS_OUT } from './dartsCabinet3d';
+import { chalkUp } from './dartsChalk';
+import { drawSeatCards } from './seatCards';
+import { bigCall, drawDarts3d, launchDart, pushedIn } from './dartsScene';
 import type { TableSend } from './tableFelt';
 
 export const DARTS_FELT = '<canvas class="bar-canvas" data-bar="darts"></canvas>';
@@ -40,6 +41,8 @@ export const dartsUi = {
   /** This turn's darts as last seen (null: not seen yet), how many have landed on the board here, the
    *  ones still to land (each with its thud, a big one replayed first), a replay running. */
   prev: null as DartsDart[] | null, down: 0, queue: [] as DartsDart[], playing: false,
+  /** When you last let a dart go (it leaves your hand; the next is in it once that one's landed). */
+  thrownAt: 0,
 };
 
 const landed = () => (dartsUi.v?.darts ?? []).slice(0, dartsUi.down);
@@ -55,14 +58,15 @@ function arrivals(darts: DartsDart[]): void {
   dartsUi.queue.push(...darts.slice(prev.length));
 }
 
-/** The next dart down: a thud, or (a big one: the game says which) its replay first. */
-function land(c: HTMLCanvasElement): void {
+/** The next dart down: it flies in and thuds (a big one, the game says which, with the camera
+ *  pushing in on it: bigShot.ts). */
+function land(): void {
   if (dartsUi.playing || !dartsUi.queue.length) return;
   const d = dartsUi.queue.shift()!;
-  if (d[3] && c.parentElement) {
-    dartsUi.playing = true;
-    playReplay(c.parentElement, d[0], d[1], d[2], landed().map(([x, y]) => [x, y]), () => { dartsUi.playing = false; dartsUi.down++; });
-  } else { dartsUi.down++; barSound('dart', 0.9); }
+  dartsUi.playing = true;
+  const down = () => { dartsUi.playing = false; dartsUi.down++; };
+  if (d[3]) launchDart(d[0], d[1], down, d[2], () => barSound('dart', 1));
+  else launchDart(d[0], d[1], () => { down(); barSound('dart', 0.9); });
 }
 
 export function dartsSync(v: DartsView | undefined, bar: BarMatchView, send: TableSend): void {
@@ -111,6 +115,7 @@ function letGo(): void {
   dartsUi.meter = null;
   if (!myThrow() || power < 0 || !dartsUi.holding) return;
   const p = hand();
+  dartsUi.thrownAt = performance.now();
   dartsUi.send?.({ op: 'throw', n: Math.round(p.x), m: Math.round(p.y + (power - METER_BEST) * METER_MM) });
 }
 
@@ -118,14 +123,14 @@ let running = false;
 function start(): void { if (!running) { running = true; barSoundsReady(); requestAnimationFrame(frame); } }
 function frame(): void {
   const c = document.querySelector<HTMLCanvasElement>('canvas.bar-canvas[data-bar="darts"]');
-  if (!c) { running = false; dartsUi.holding = false; dartsUi.meter = null; dartsUi.prev = null; dartsUi.queue = []; return; }
+  if (!c) { running = false; dartsUi.holding = false; dartsUi.meter = null; dartsUi.prev = null; dartsUi.queue = []; dartsUi.playing = false; return; }
   if (dartsUi.meter && !myThrow()) dartsUi.meter = null;
   // Your hand's drift moves on, quicker the longer you've held the aim.
   const now = performance.now() / 1000, dt = Math.min(0.1, Math.max(0, now - (dartsUi.lastT || now)));
   dartsUi.lastT = now;
   dartsUi.phase += dt * quick();
   if (!c.dataset.bound) bind(c);
-  land(c);
+  land();
   draw(c);
   requestAnimationFrame(frame);
 }
@@ -133,8 +138,11 @@ function frame(): void {
 function view(c: HTMLCanvasElement) {
   const dpr = window.devicePixelRatio || 1, cw = c.clientWidth * dpr, ch = c.clientHeight * dpr;
   if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
-  const s = Math.min(cw, ch - 44 * dpr) / (2 * BOARD + 30);
-  return { s, ox: cw / 2, oy: ch / 2 + 20 * dpr, dpr };
+  // The players' cards and whose throw along the top; under them the board with the chalkboards
+  // either side (all but their doors' outer edges).
+  const top = 84 * dpr, wide = 2 * (DOORS_OUT - 0.025) * 1000;
+  const s = Math.min(cw / wide, (ch - top - 8 * dpr) / (2 * BOARD + 30));
+  return { s, ox: cw / 2, oy: top + (ch - top) / 2, dpr };
 }
 
 function bind(c: HTMLCanvasElement): void {
@@ -169,9 +177,13 @@ function draw(c: HTMLCanvasElement): void {
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, c.width, c.height);
   g.setTransform(s, 0, 0, s, ox, oy);
-  drawFace(g);
-  // This turn's darts (those that have landed: a big one's still in its replay).
-  for (const [x, y] of landed()) dart(g, x, -y);
+  // The board, this turn's darts in it (those that have landed: a big one's still in its replay) and
+  // the next in your hand are 3D, under this canvas (dartsScene.ts).
+  const b = dartsUi.bar, mine = myThrow() && performance.now() - dartsUi.thrownAt > 700;
+  const h = dartsUi.holding ? hand() : dartsUi.aim ?? { x: 0, y: 0 }, pull = Math.max(0, meterNow());
+  // The chalkboards either side: the scores, and this throw's darts as they land (dartsChalk.ts).
+  if (b) chalkUp(b, dartsUi.v, landed().map((d) => d[2]));
+  drawDarts3d(c, { s, ox, oy }, landed().map(([x, y]) => [x, y]), b?.turn ?? 0, mine ? { ...h, pull } : null);
   // Your aim: where you're holding, and where it'd go now.
   if (myThrow() && dartsUi.aim && dartsUi.holding) {
     const a = dartsUi.aim, h = hand();
@@ -179,18 +191,33 @@ function draw(c: HTMLCanvasElement): void {
     g.strokeStyle = '#ffd34f'; g.lineWidth = 2.2;
     g.beginPath(); g.arc(h.x, -h.y, 5, 0, Math.PI * 2); g.moveTo(h.x - 10, -h.y); g.lineTo(h.x + 10, -h.y); g.moveTo(h.x, -h.y - 10); g.lineTo(h.x, -h.y + 10); g.stroke();
   }
-  // The scores along the top, what's happened under them.
+  // The players along the top (gone while the camera's in close), whose throw under them.
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const b = dartsUi.bar, w = c.width / dpr;
+  const w = c.width / dpr;
   if (!b) return;
-  turn(g, w, c.height / dpr, b);
-  // The scoreboard in the space left of the board.
-  const room = (ox - (BOARD + 15) * s) / dpr - 30;
-  drawScores(g, 16, 18, Math.max(120, Math.min(240, room)), b, dartsUi.v);
-  g.textAlign = 'center'; g.textBaseline = 'top'; g.font = '13px system-ui, sans-serif'; g.fillStyle = 'rgba(255,255,255,0.9)';
-  const down = landed(), darts = down.map((d) => d[2]).join('  ');
-  const all = dartsUi.v?.darts.length ?? 0;
-  g.fillText(b.waiting ? '' : down.length < all ? darts : darts && all < 3 && !dartsUi.v!.bust ? darts : b.said, w / 2, 9);
+  g.globalAlpha = Math.max(0, 1 - pushedIn() * 3);
+  if (g.globalAlpha > 0) {
+    const mt = dartsUi.v?.match;
+    drawSeatCards(g, w / 2, 6, w - 24, 46, b, b.names.map((_, i) => {
+      const p = dartsUi.v?.players[i];
+      // In a match: the sets and legs won, after their rating.
+      const won = mt ? `${mt.sets ? `S ${mt.sets[i] ?? 0} · ` : ''}L ${mt.legs[i] ?? 0}` : '';
+      const extra = won ? (gg: CanvasRenderingContext2D, x: number, y: number) => { gg.fillStyle = '#f6d86a'; gg.fillText(won, x, y); } : undefined;
+      return { score: p?.score ?? '', colour: p?.out ? 'rgba(255,255,255,0.35)' : undefined, extra };
+    }));
+    turn(g, w, c.height / dpr, b);
+  }
+  g.globalAlpha = 1;
+  // A big one's call, over the close-up.
+  const call = bigCall();
+  if (call) {
+    const h = c.height / dpr;
+    g.save(); g.translate(w / 2, h * 0.22); g.scale(call.pop, call.pop);
+    g.globalAlpha = call.a; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 46px system-ui, sans-serif';
+    g.shadowColor = 'rgba(0,0,0,0.75)'; g.shadowBlur = 18; g.fillStyle = '#ffd34f';
+    g.fillText(call.text, 0, 0);
+    g.restore();
+  }
   meter(g, w, c.height / dpr, b);
 }
 
@@ -204,7 +231,7 @@ function turn(g: CanvasRenderingContext2D, w: number, h: number, b: BarMatchView
   const thrown = Math.min(3, (dartsUi.v?.darts.length ?? 0) + 1);
   g.textAlign = 'center'; g.font = '700 17px system-ui, sans-serif';
   g.fillStyle = mine ? '#ffd34f' : 'rgba(255,255,255,0.85)';
-  g.fillText(mine ? `Your throw · dart ${thrown} of 3` : `${b.names[b.turn]}'s throw`, w / 2, 28);
+  g.fillText(mine ? `Your throw · dart ${thrown} of 3` : `${b.names[b.turn]}'s throw`, w / 2, 58);
 }
 
 /** The power meter beside the board (its best band marked), and your darts level under it. */
@@ -224,10 +251,4 @@ function meter(g: CanvasRenderingContext2D, w: number, h: number, b: BarMatchVie
   g.font = '600 12px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top'; g.fillStyle = 'rgba(255,255,255,0.8)';
   g.fillText(`Darts ${k.level}${k.levels ? ` +${k.levels}` : ''}`, x + 6, top + tall + 10);
   if (k.gear) { g.font = '10px system-ui, sans-serif'; g.fillStyle = 'rgba(255,255,255,0.5)'; g.textAlign = 'right'; g.fillText(k.gear, w - 8, top + tall + 26); }
-}
-
-function dart(g: CanvasRenderingContext2D, x: number, y: number): void {
-  g.fillStyle = 'rgba(0,0,0,0.4)'; g.beginPath(); g.arc(x + 3, y + 3, 4, 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#c0c4c8'; g.beginPath(); g.arc(x, y, 3.5, 0, Math.PI * 2); g.fill();
-  g.strokeStyle = '#2a6fb5'; g.lineWidth = 5; g.beginPath(); g.moveTo(x + 4, y + 4); g.lineTo(x + 16, y + 16); g.stroke();
 }

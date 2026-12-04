@@ -77,6 +77,7 @@ export type C2S =
   | { t: 'cover'; op: 'buy' | 'claim'; n: number } // Insurance app: cover a car type (n), or claim open claim n
   | { t: 'callcar'; model?: number }      // have one of your cars (a vehicle type you own) brought to you
   | { t: 'cheat'; number: string }        // a number dialled on the phone's keypad (cheat codes)
+  | { t: 'console'; line: string; host?: boolean } // a line typed at the ` console (host: set by the lobby, never the client's)
   | { t: 'radio'; station: number }       // retune the radio of the car you're in (-1 off)
   | { t: 'waypoint'; at: [number, number] | null } // your map waypoint (shared with whoever rides with you)
   /** The housing market (server game/housing.ts): buy a listed home, or sell one of yours. */
@@ -90,8 +91,8 @@ export type C2S =
   /** At a card or casino table (world/tables.ts, server systems/cardTables.ts): `sit` (table id,
    *  n: your buy-in at poker), `leave`, or a play: `op` the move, `n`/`m` amounts or choices, `k`
    *  card indexes, `s` a name (a bet, a cheat); `bets`: several at once (roulette: [kind, number,
-   *  amount] each, all on one spin). */
-  | { t: 'table'; op: string; table?: number; n?: number; m?: number; k?: number[]; s?: string; bets?: [string, number, number][] }
+   *  amount] each, all on one spin); `f`: darts' match, first to [legs, sets] (games/dartsMatch.ts). */
+  | { t: 'table'; op: string; table?: number; n?: number; m?: number; k?: number[]; s?: string; bets?: [string, number, number][]; f?: number[] }
   /** `net`: how the connection has been for this player since their last ping (client/net/netStats.ts). */
   | { t: 'ping'; ts: number; net?: NetReport };
 
@@ -243,6 +244,13 @@ export interface RoomPerformance {
   net?: PlayerNet[];
 }
 
+/** A song picked on a jukebox: what it is and who put it on (`next`: paid to jump the queue). */
+/** A song on a jukebox's queue: `k` its catalogue code (shared/jukebox.ts), so its cover shows. */
+export interface JukeboxPick { k: number; title: string; artist?: string; by: string; next?: boolean }
+/** The song a jukebox is playing: its station folder and file (the radio's), and when it started
+ *  (Unix ms, on the radio clock) and how long it runs (s). */
+export interface JukeboxNow extends JukeboxPick { st: string; file: string; start: number; dur: number }
+
 export type S2C =
   | { t: 'perf'; room: RoomPerformance }
   /** To a monitor: watching `room`. */
@@ -269,6 +277,7 @@ export type S2C =
   | { t: 'owners'; list: [number, string | null][] }
   | { t: 'profile'; p: Profile }
   | { t: 'msg'; kind: 'info' | 'chat' | 'kill' | 'money' | 'warn'; text: string }
+  | { t: 'console'; lines: string[] }     // what a console line printed back
   | { t: 'mission'; m: MissionInfo | null; result?: 'passed' | 'failed' }
   /** `ends`: server ms the round ends (timed modes); `it`: the player id who's "it" (tag). */
   | { t: 'mode'; mode: string; round: number; ends?: number; it?: number }
@@ -315,6 +324,8 @@ export type S2C =
   | { t: 'save'; id: string; p: CharacterProgress }
   /** The table you're playing at, as you see it (null: you've left it). */
   | { t: 'table'; v: TableView | null }
+  /** A bar's jukebox (server systems/jukebox.ts), to everyone when it changes. */
+  | { t: 'jukebox'; table: number; now: JukeboxNow | null; queue: JukeboxPick[] }
   /** Friends with a card game whose number you have: [id, name]; and the gangs whose back-room
    *  game you've been invited to (or sat in), so the map can show it. */
   | { t: 'friends'; list: [string, string][]; games?: string[] }
@@ -391,7 +402,10 @@ export interface TableView {
 export interface BarMatchView { names: string[]; you: number; stake: number; pot: number; waiting: boolean; busy: boolean; over: boolean; winner: number; turn: number; said: string; wins: number[]; variant?: string;
   host?: boolean; practice?: boolean;
   /** Your knack at this game (shared/games/barSkill.ts): level, XP, the cue or darts you play with. */
-  knack?: import('./games/barSkill').Knack }
+  knack?: import('./games/barSkill').Knack;
+  /** Each side's card: their look (players with a character) and their level at this game. */
+  seats?: BarSeat[] }
+export interface BarSeat { look?: CharLook; rating: number }
 /** The game (games/poolGames.ts), the balls as [number, x, y] in metres (on the table only); `call`:
  *  this shot calls its pocket (the 8); `push`: nine-ball's push out ('may' this shot, 'choose' take it
  *  or hand it back); `fouls` in a row each side. `shot`: the last shot, to replay from `before`
@@ -414,12 +428,14 @@ export interface PoolView {
  *  everyone's aiming at this round (if it's the same for all), each player's line on the scoreboard
  *  (cricket: their marks on 20 down to 15 and the bull), this turn's darts [x mm, y mm (up the board),
  *  label, 1 if it's shown again in the slow replay], where the thrower would aim [number, 1/2/3];
- *  practice: one player, no money. A throw sends where you let go, in mm. */
+ *  practice: one player, no money; `match`: played in legs (and sets), which leg this is and the legs
+ *  (this set's) and sets each has won. A throw sends where you let go, in mm. */
 export type DartsDart = [number, number, string, number];
 export interface DartsView {
   mode: string; name: string; round: number; target: string;
   players: { score: string; note?: string; out?: boolean; marks?: number[] }[];
   darts: DartsDart[]; aim: [number, number]; bust?: boolean; practice?: boolean;
+  match?: { leg: string; legs: number[]; sets?: number[] };
 }
 /** Shuffleboard (games/shuffleRules.ts): the weights on the board as [n, x, y] in metres (n 0..3 the
  *  first side's), the score, who threw first this frame, weights thrown in it (8: the frame's done and
@@ -433,6 +449,8 @@ export interface ShuffleView {
   first: number;
   thrown: number;
   frame: number;
+  /** Each frame played: what each side scored in it. */
+  frames: [number, number][];
   slide: { id: number; before: [number, number, number][]; n: number; x: number; y: number; vx: number; vy: number } | null;
   /** The weight in the thrower's hand, where it is now (metres), for the other screens to watch. */
   hand?: [number, number] | null;

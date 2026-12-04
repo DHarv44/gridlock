@@ -157,4 +157,62 @@ def shuffleboard(col):
     return out
 
 
-MODELS = {"pool_table": pool_table, "dartboard": dartboard, "shuffleboard": shuffleboard}
+def arch(r, zc, z0, y, n=14):
+    """Points up one side, over a half circle of radius r centred zc, and down the other to z0."""
+    pts = [(-r, y, z0)]
+    for k in range(n + 1):
+        a = math.pi - k * math.pi / n
+        pts.append((r * math.cos(a), y, zc + r * math.sin(a)))
+    pts.append((r, y, z0))
+    return pts
+
+
+def jukebox(col):
+    """A bar jukebox, its front toward -Y like the slot machine: a walnut cabinet with an arched
+    crown, neon tubes in three colours following the arch and running down the front corners, a
+    smoked-glass crown with light bars standing in it, a touchscreen tilted back at eye level with a
+    bill slot and a select strip beside it, and a speaker grille of chrome bars below. 0.9 m wide,
+    0.58 deep, 1.74 tall."""
+    W, D = 0.90, 0.58
+    hw, y0, y1 = W / 2, -D / 2, D / 2
+    zc = 1.29                      # the arch's centre: the crown tops out at zc + hw
+    out = []
+    # The cabinet: a front-view outline (square below, arched above) extruded front to back.
+    body = [(-hw, 0.06)] + [(hw * math.cos(math.pi - k * math.pi / 20), zc + hw * math.sin(math.pi - k * math.pi / 20)) for k in range(21)] + [(hw, 0.06)]
+    out.append(kit.prism("cabinet", body, y0 + 0.03, y1, col, M.get("wood_dark"), bev=0.012))
+    out.append(kit.box("plinth", -hw - 0.02, hw + 0.02, y0 - 0.01, y1 + 0.01, 0, 0.07, col, M.get("lacquer"), bev=0.008))
+    # The crown: smoked glass inside the arch, light bars standing up behind it.
+    crown = [(-hw + 0.1, zc)] + [((hw - 0.1) * math.cos(math.pi - k * math.pi / 16), zc + (hw - 0.1) * math.sin(math.pi - k * math.pi / 16)) for k in range(17)] + [(hw - 0.1, zc)]
+    out.append(kit.prism("crown", crown, y0, y0 + 0.02, col, M.get("smoked_glass")))
+    for k, x in enumerate((-0.24, -0.12, 0.0, 0.12, 0.24)):
+        top = zc + math.sqrt(max(0.0, (hw - 0.16) ** 2 - x * x))
+        out.append(kit.tube("light_bar", [(x, y0 - 0.012, zc + 0.02), (x, y0 - 0.012, top)], 0.016, col, M.get("neon_cyan" if k % 2 else "neon_amber"), n=8))
+    # Neon round the arch and down the corners: amber outside, magenta, then a chrome bead.
+    out.append(kit.tube("neon", arch(hw - 0.035, zc, 0.12, y0 + 0.01), 0.018, col, M.get("neon_amber"), n=8))
+    out.append(kit.tube("neon", arch(hw - 0.075, zc, 0.86, y0 + 0.0), 0.014, col, M.get("neon_magenta"), n=8))
+    out.append(kit.tube("bead", arch(hw - 0.1, zc, 0.86, y0 - 0.002), 0.007, col, M.get("chrome"), n=6))
+    # The touchscreen in its bezel, tilted back, at the level you read it standing.
+    bezel = kit.box("bezel", -0.27, 0.27, -0.03, 0.0, -0.02, 0.36, col, M.get("lacquer"), bev=0.008)
+    screen = kit.box("screen", -0.245, 0.245, -0.034, -0.026, 0.0, 0.33, col, M.get("jb_screen"))
+    for ob in (bezel, screen):
+        kit.place(ob, (0, y0 + 0.01, 0.9), (math.radians(-12), 0, 0))
+    out += [bezel, screen]
+    # Under it: the select strip and the bill slot, on a chrome-edged ledge.
+    out.append(kit.box("ledge", -0.33, 0.33, y0 - 0.07, y0 + 0.02, 0.8, 0.84, col, M.get("lacquer"), bev=0.006))
+    out.append(kit.box("ledge_trim", -0.335, 0.335, y0 - 0.075, y0 - 0.06, 0.795, 0.845, col, M.get("chrome")))
+    out.append(kit.box("select", -0.26, 0.08, y0 - 0.05, y0 - 0.02, 0.84, 0.848, col, M.get("neon_cyan")))
+    out.append(kit.box("bill_slot", 0.14, 0.28, y0 - 0.06, y0 - 0.01, 0.84, 0.9, col, M.get("stainless"), bev=0.004))
+    out.append(kit.box("bill_mouth", 0.16, 0.26, y0 - 0.064, y0 - 0.058, 0.865, 0.875, col, M.get("lacquer")))
+    # The speaker: dark cloth behind a run of chrome bars, a chrome frame round it.
+    out.append(kit.box("cloth", -0.3, 0.3, y0 + 0.0, y0 + 0.03, 0.2, 0.72, col, M.get("speaker_cloth")))
+    for k in range(9):
+        z = 0.24 + k * 0.058
+        out.append(kit.tube("grille_bar", [(-0.29, y0 - 0.008, z), (0.29, y0 - 0.008, z)], 0.006, col, M.get("chrome"), n=6))
+    for x in (-0.31, 0.31):
+        out.append(kit.box("grille_side", x - 0.012, x + 0.012, y0 - 0.02, y0 + 0.01, 0.18, 0.74, col, M.get("chrome")))
+    for z in (0.18, 0.74):
+        out.append(kit.box("grille_end", -0.322, 0.322, y0 - 0.02, y0 + 0.01, z - 0.012, z + 0.012, col, M.get("chrome")))
+    return out
+
+
+MODELS = {"pool_table": pool_table, "dartboard": dartboard, "shuffleboard": shuffleboard, "jukebox": jukebox}

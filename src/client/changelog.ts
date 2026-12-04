@@ -4,6 +4,86 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 135, date: '2026-12-04', title: 'Rematch at the bar games, darts match dropdowns, pool racks', items: [
+    'After pool, darts or shuffleboard, everyone at the table gets a Rematch. Against a regular, it\'s the same regular again.',
+    'A darts match is set with two number dropdowns: legs and sets to win, both starting at 1 (one game). Up to 11 legs and 7 sets.',
+    'Pool: the table shows eight-ball\'s triangle or nine-ball\'s diamond as you pick the game, before it starts.',
+  ] },
+  { id: 134, date: '2026-12-04', title: 'Darts matches in legs and sets', items: [
+    '501, 301 and cricket can be played as a match, the way the pros do: first to up to 7 legs, or first to 2, 3 or 4 sets of legs.',
+    'The throw-off goes round the players every leg, and every set.',
+    'The chalkboards and player cards keep the legs and sets, and the right-hand board says which leg you\'re on. The stake is for the whole match.',
+  ] },
+  { id: 133, date: '2026-12-03', title: 'Darts stick where they scored', items: [
+    'A dart now goes into the board exactly where it scored. Before, a slanted dart could look a few millimetres off, sometimes just outside the treble or double it was given.',
+  ] },
+  { id: 132, date: '2026-12-03', title: 'Player cards at the bar games, chalkboards by the dartboard', items: [
+    'Pool, darts and shuffleboard show a card for each player along the top: their avatar, name, rating at that game, games won and score, with whoever\'s up marked.',
+    'Regulars have their own faces, the same every time you play them.',
+    'The shuffleboard\'s lamp scoreboard is gone: just the players\' cards over the board.',
+    'The dartboard\'s cabinet doors are chalkboards: the scores (or cricket\'s marks) chalked on the left, this throw\'s darts and what just happened on the right.',
+  ] },
+  { id: 131, date: '2026-12-03', title: 'Shuffleboard scoreboard', items: [
+    'A proper bar scoreboard hangs over the shuffleboard: fifteen lamps a side lit up to each score, the scores big, who\'s up and who has the hammer.',
+    'Under it, every frame so far and what it scored.',
+    'The weights each side still has to throw sit in a tray under the board.',
+  ] },
+  { id: 130, date: '2026-12-03', title: 'Big darts up close, a cleaner shuffleboard, your time played', items: [
+    'A bullseye, treble or double no longer cuts to a replay: the camera drives in on the dart as it lands, holds on it with the call, and pulls back to the oche.',
+    'Shuffleboard shows one view of the whole board, as big as the screen allows (the small close-up above it is gone).',
+    'Your time played and the days you\'ve played on are now counted, from today.',
+    'Title screen: the latest update is bottom left and bigger; your character\'s card stands beside them with their level, time played, days played, deaths and start date.',
+  ] },
+  { id: 129, date: '2026-12-03', title: 'The console', items: [
+    'Press ` (the key under Esc) to open a console at the top of the screen; Esc or ` closes it.',
+    'Type cheat money 100000 for cash, or put a player\'s name at the end to cheat on them: cheat money 100000 Bailey Morales.',
+    'help lists the commands (help cheat lists the cheats), players lists who\'s in the game, and ↑/↓ bring back what you typed.',
+    'Everyone else in the game is still told when a cheat is used.',
+  ] },
+  { id: 128, date: '2026-12-03', title: 'Darts: a cleaner board', items: [
+    'The black ring round the dartboard and the big shadow it threw are gone: just the board, with a slight shadow for depth.',
+  ] },
+  { id: 127, date: '2026-12-03', title: 'Shuffleboard, polished', items: [
+    'The shuffleboard is 3D now, still seen from above in both views: lacquered maple in strips, the lines and numbers painted under the finish, black gutters and pit, walnut rails.',
+    'Three lamps hang along the board, with pools of light and a soft sheen on the wood.',
+    'The weights are chromed steel with your side\'s colour on the cap, and they cast shadows.',
+  ] },
+  { id: 126, date: '2026-12-03', title: 'Title screen: your nameplate and the latest update', items: [
+    'Who you\'re playing as now sits under the menu as a nameplate, clear of your character.',
+    'Beside it, the latest update: open it for everything new.',
+  ] },
+  { id: 125, date: '2026-12-03', title: 'Darts: a real board in a wall cabinet', items: [
+    'The dartboard is 3D now: sisal face, steel wire spider, black catch ring, in a wooden wall cabinet with its doors open. The scores are chalked on the left door\'s slate.',
+    'A lamp over the board: darts cast their shadows on it.',
+    'Your next dart is in your hand in the foreground: it points where it would land, sways with you and draws back as the meter runs.',
+    'Thrown darts spin through the air and shiver as they stick, in the thrower\'s colours.',
+  ] },
+  { id: 124, date: '2026-12-03', title: 'Pool pockets sized like a bar table', items: [
+    'The pockets are drawn their real size, set back into the rails behind the cushions\' jaws, as on a regulation bar table. Balls drop exactly as before.',
+  ] },
+  { id: 123, date: '2026-12-03', title: 'Pool tables in 3D', items: [
+    'The pool table is now a real 3D table, still seen from straight above: green cloth, cushions, polished wooden rails with inlaid diamonds, and leather round the pockets.',
+    'Three lamps hang over the table: light pools in the middle and every ball casts soft shadows.',
+    'Numbered solids and stripes roll as they move, and drop away down the pocket.',
+    'A proper cue in your hand, tapered from tip to butt, casting its shadow across the cloth.',
+  ] },
+  { id: 122, date: '2026-12-03', title: 'Jukebox: no paying for what\'s already next', items: [
+    'A song of yours that\'s already next to play no longer shows a "Play next" button, and can\'t be charged for one.',
+  ] },
+  { id: 121, date: '2026-12-03', title: 'Jukebox: fair play, play next, and it remembers', items: [
+    'A song of yours already waiting can be paid up to play next ($3), straight from Up next.',
+    'Everyone takes turns: the queue plays one song from each person before anyone gets a second, so one player\'s ten picks don\'t hold up the bar.',
+    'You can have up to 5 songs waiting at once. A song can\'t be queued twice, and once it has played it can\'t be picked again for 20 minutes.',
+    'Own the bar? Half of what the jukebox takes goes in the bar\'s safe, and you can skip the song that\'s on or take songs off the queue.',
+    'The jukebox is saved with the game. Leave and come back, and the queue picks up where it left off.',
+  ] },
+  { id: 120, date: '2026-12-03', title: 'Jukeboxes in every bar', items: [
+    'Every bar now has a jukebox by the door: an arched wooden cabinet with neon tubes and a lit screen showing what\'s on.',
+    'Walk up to it and its touchscreen opens. Browse by genre or by artist A to Z, open a record, and tap its songs to pick them. Every record has its own sleeve.',
+    'Pick one song or up to ten, then pay: $1 a song in the queue, or $3 a song to have it played next.',
+    'Everyone in the bar hears the same song from the same second, and the screen shows what\'s playing, how far in it is, and who picked it. With nothing queued, the bar\'s radio comes back.',
+    'Fixed: card tables, pool tables and the other bar and casino furniture showed as plain boxes after joining from the menu.',
+  ] },
   { id: 119, date: '2026-12-03', title: 'Pool: no more balls off the table, smoother aiming', items: [
     'A ball that goes into a pocket counts as in that pocket. Balls dropping near a corner\'s edge were being called off the table, which could lose you the game on the 8. Nothing leaves the table now.',
     'The aiming lines follow your aim smoothly, even on the thinnest cuts. Balls bounce off each other at the exact point they touch, so the guide and the shot agree to the hair.',

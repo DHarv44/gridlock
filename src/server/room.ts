@@ -14,6 +14,7 @@ import { updateRainPlay } from './game/systems/rainPlay';
 import { updateStageRota } from './game/systems/stageRota';
 import { toggleSit } from './game/systems/seating';
 import { dial } from './game/systems/cheats';
+import { runConsole } from './game/systems/console';
 import { Cell, newCell } from './game/missions/cell';
 import { Business } from './game/systems/business';
 import { Robberies } from './game/systems/robbery';
@@ -39,6 +40,7 @@ import { updateBuses } from './game/systems/buses';
 import { updateTrains } from './game/systems/trains';
 import { CardTables } from './game/systems/cardTables';
 import { BarGames } from './game/systems/barGames';
+import { Jukeboxes } from './game/systems/jukebox';
 import { Crews } from './game/systems/crews';
 import { dialFriend, meetFriend, sendFriends, updateInvites } from './game/systems/cardInvites';
 import { equipStart, makeAvatar, processPlayers } from './game/systems/players';
@@ -146,6 +148,9 @@ export class Room {
     this.furniture = new StreetFurniture(w);
     this.tables = new CardTables(w, (pl) => this.sendSave(pl));
     this.barGames = new BarGames(w, (pl) => this.sendSave(pl));
+    // The bar's owner's share of the jukebox goes in the bar's safe, collected like its takings.
+    const till = (propId: number, dollars: number) => this.business.safes.set(propId, (this.business.safes.get(propId) ?? 0) + dollars);
+    this.jukeboxes = new Jukeboxes(w, (pl) => this.sendSave(pl), this.econ.owners, till, save?.jukeboxes);
     this.crews = new Crews(w, save?.crews);
     this.crews.onChange = () => this.persist();
     // Story missions ask crewmates along by phone (game/story/join.ts).
@@ -196,6 +201,8 @@ export class Room {
   /** Card and casino tables (systems/cardTables.ts); pool and darts (systems/barGames.ts). */
   readonly tables: CardTables;
   readonly barGames: BarGames;
+  /** The bars' jukeboxes (systems/jukebox.ts). */
+  readonly jukeboxes: Jukeboxes;
 
   /** Headless monitors watching (watchers.ts). */
   readonly watchers = new Watchers();
@@ -258,6 +265,7 @@ export class Room {
     pl.send(this.rounds.modeMsg());
     pl.send({ t: 'gates', open: this.vaults.open() } satisfies S2C);
     this.furniture.sendTo(pl);
+    this.jukeboxes.sendTo(pl);
     sendFriends(pl);
     this.crews.joined(pl);
     w.notify('info', `${name} joined`);
@@ -419,6 +427,9 @@ export class Room {
         if (number && RULES.cellPhone) pl.send({ t: 'call', gang: number, state: 'end', text: dial(this.world, pl, number) } satisfies S2C);
         break;
       }
+      case 'console': // The ` console (systems/console.ts): what it prints back.
+        pl.send({ t: 'console', lines: runConsole({ w: this.world, pl, host: msg.host === true }, String(msg.line ?? '').slice(0, 200)) } satisfies S2C);
+        break;
       case 'talk': {
         const err = faceTalk(this.world, this.missions, pl, Number(msg.ped));
         if (err) pl.send({ t: 'msg', kind: 'info', text: err } satisfies S2C);
@@ -447,6 +458,7 @@ export class Room {
       }
       case 'table': {
         if (msg.op === 'meet') meetFriend(this.world, pl, Number(msg.table));
+        else if (this.jukeboxes.wants(msg)) this.jukeboxes.handle(pl, msg);
         else if (this.barGames.wants(pl, msg)) this.barGames.handle(pl, msg);
         else this.tables.handle(pl, msg);
         break;
@@ -564,7 +576,7 @@ export class Room {
   persist(mark?: (phase: string) => void): void {
     this.pop.checkpoint();
     for (const pl of this.world.players.values()) this.storeProfile(pl);
-    const save: RoomSave = { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, owners: [...this.econ.owners.entries()], safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), crews: this.crews.save(), profiles: this.profiles };
+    const save: RoomSave = { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, owners: [...this.econ.owners.entries()], safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), profiles: this.profiles };
     mark?.('Save capture');
     saveRoom(this.code, save, mark);
   }
@@ -697,6 +709,7 @@ export class Room {
     updateDeliveries(w);
     this.tables.update(DT);
     this.barGames.update();
+    this.jukeboxes.update();
     updateInvites(w, DT, (t) => this.tables.inUse(t));
     this.tickCount++;
     if (this.tickCount % TICK_HZ === 0) this.rounds.check(w);

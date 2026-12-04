@@ -1,0 +1,47 @@
+// The console (the ` key, client hud/devConsole.ts): a command line into the game. Each command is a
+// word and its arguments; the registry below says what each does, so more can be added beside them.
+// `cheat` runs the phone's cheats (systems/cheats.ts) on you, or on another player named at the end:
+// "cheat money 100000", "cheat money 100000 Bailey Morales". Who may use it is `consoleAccess`:
+// anyone for now, the one place to lock it to the host or an admin password later.
+import type { Player } from '../entities';
+import type { World } from '../world';
+import { cheat, cheatList } from './cheats';
+
+/** What the console's for: the world, the player typing, and whether they host the game. */
+export interface ConsoleCtx { w: World; pl: Player; host: boolean }
+interface Command { args: string; about: string; run: (c: ConsoleCtx, a: string[]) => string[] }
+
+/** Who may use the console. Open for now; lock to `c.host` (or a password) here. */
+export const consoleAccess = (_c: ConsoleCtx): boolean => true;
+
+const COMMANDS: Record<string, Command> = {
+  help: { args: '[command]', about: 'The commands, or one in full.', run: (_c, [name]) => {
+    if (name?.toLowerCase() === 'cheat') return ['cheat <cheat> [args] [player]: on you, or on the player named at the end.', ...cheatList().map((l) => `  ${l}`)];
+    const c = name ? COMMANDS[name.toLowerCase()] : undefined;
+    const line = (k: string, c: Command) => `${k}${c.args ? ` ${c.args}` : ''}: ${c.about}`;
+    if (c) return [line(name.toLowerCase(), c)];
+    return Object.entries(COMMANDS).map(([k, c]) => line(k, c));
+  } },
+  players: { args: '', about: 'Who\'s in the game.', run: ({ w }) => [...w.players.values()].map((p) => p.name) },
+  cheat: { args: '<cheat> [args] [player]', about: 'A cheat on you, or on someone (help cheat lists them).', run: ({ w, pl }, a) => {
+    if (!a.length) return ['Usage: cheat <cheat> [args] [player]. help cheat lists the cheats.'];
+    // A player named at the end (names can have spaces: the longest that matches).
+    const players = [...w.players.values()];
+    for (let k = Math.min(4, a.length - 1); k >= 1; k--) {
+      const name = a.slice(-k).join(' ').toLowerCase();
+      const who = players.find((p) => p.name.toLowerCase() === name);
+      if (who) return [cheat(w, who, a.slice(0, -k).join(' '), pl)];
+    }
+    return [cheat(w, pl, a.join(' '))];
+  } },
+};
+
+/** Runs a line typed at the console; what it prints back. */
+export function runConsole(c: ConsoleCtx, line: string): string[] {
+  if (!consoleAccess(c)) return ['The console is locked.'];
+  const [word = '', ...args] = line.trim().split(/\s+/);
+  if (!word) return [];
+  const cmd = COMMANDS[word.toLowerCase()];
+  if (!cmd) return [`Unknown command "${word}". Type help.`];
+  return cmd.run(c, args);
+}

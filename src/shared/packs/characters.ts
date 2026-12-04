@@ -124,4 +124,9 @@ export interface CharacterSave extends CharacterProgress {
   voice?: string;
   created: number;
   lastPlayed: number;
+  /** Time spent in games (seconds, while the game's on screen), the days they've played on, and the
+   *  last of those (a local YYYY-MM-DD): lobby/characterStore.ts addPlayTime. */
+  played?: number;
+  days?: number;
+  lastDay?: string;
 }

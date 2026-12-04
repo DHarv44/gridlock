@@ -2,8 +2,9 @@
 // bottles behind it and stools along its front, booths down the left wall, the pool tables in the
 // middle of the floor with room round them for a cue, the dartboard on the back wall in the left
 // corner with its lane clear in front of it, a shuffleboard table along the left wall behind the
-// booths. A back room behind the bar when the room's deep enough, its door off the staff aisle. The
-// pool tables, the board and the shuffleboard become table spots (world/tables.ts).
+// booths, the jukebox against the front wall beside the door. A back room behind the bar when the
+// room's deep enough, its door off the staff aisle. The pool tables, the board, the shuffleboard and
+// the jukebox become table spots (world/tables.ts).
 import type { PropKind, Spot } from './interiors';
 import { ROOF_STAIR } from './roofStairs';
 
@@ -26,6 +27,8 @@ const POOL_L = 2.34, POOL_W = 1.35, CUE = 1.0;
 const LANE = 3.3, LANE_W = 1.8;
 /** A twelve-foot shuffleboard table's cabinet, and the room at the end you throw from. */
 const SHUFFLE_L = 3.66, SHUFFLE_W = 0.76, SHUFFLE_END = 1.2;
+/** The jukebox's cabinet (art/bar.py jukebox), with a hand's room behind it. */
+const JB_W = 0.92, JB_D = 0.62;
 
 export function barRoom(c: BarRoomCtx): { counter: Spot; clerk: Spot; desk?: Spot } {
   const { ia0, ia1, iD, T, Dr, prop } = c;
@@ -57,6 +60,11 @@ export function barRoom(c: BarRoomCtx): { counter: Spot; clerk: Spot; desk?: Spo
   let lane: 'back' | 'front' | '' = '';
   if (wide && !corner && face - LANE >= 2.4) { prop('dartboard', ia0 + 0.6, ia0 + 1.2, face - 0.2, face, 2.0); lane = 'back'; }
   else if (wide && c.doorA - c.gap / 2 - ia0 >= LANE_W + 0.2 && face - T >= LANE + 2) { prop('dartboard', ia0 + 0.6, ia0 + 1.2, T, T + 0.2, 2.0); lane = 'front'; }
+  // The jukebox: against the front wall beside the door, on the bar's side (else the other side,
+  // when the dartboard hasn't taken it), its front to the room.
+  const jbR = c.doorA + c.gap / 2 + 0.5;
+  if (jbR + JB_W <= ia1 - 0.3) prop('jukebox', jbR, jbR + JB_W, T, T + JB_D, 1.74);
+  else if (lane !== 'front' && c.doorA - c.gap / 2 - 0.5 - JB_W >= ia0 + 0.3) prop('jukebox', c.doorA - c.gap / 2 - 0.5 - JB_W, c.doorA - c.gap / 2 - 0.5, T, T + JB_D, 1.74);
   // Down the left wall, clear of the lane and the stairs: the shuffleboard at the back, thrown from
   // its front end toward the back wall (where there's the length for it), booths in front of it.
   const bFrom = lane === 'front' ? T + LANE + 0.2 : 1.8;

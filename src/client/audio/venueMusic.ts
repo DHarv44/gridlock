@@ -18,7 +18,17 @@ const FADE_S = 0.6;
 
 /** What a venue's sound system plays: `key` names the broadcast (a station, or a venue's own mix),
  *  `stations` the stations it's made of (one, unless it shuffles). */
-export interface VenueTune { key: string; stations: string[] }
+export interface VenueTune { key: string; stations: string[]; track?: Track }
+
+/** A song the bar's jukebox is playing (game/jukeboxState.ts): its station folder, file, and when
+ *  it started and ends (Unix s, on the radio clock). */
+interface Track { st: string; file: string; start: number; end: number }
+
+/** What a bar's speakers play while its jukebox has a song on: that song, from where it's got to. */
+export function jukeboxTune(table: number, now: { st: string; file: string; start: number; dur: number }): VenueTune {
+  const start = now.start / 1000;
+  return { key: `jb:${table}:${now.start}`, stations: [now.st], track: { st: now.st, file: now.file, start, end: start + now.dur } };
+}
 
 /** The station a venue plays: of the stations its spec names (else every music station), one
  *  broadcasting from its zone, else any of them; picked by the place's id so each venue keeps its own.
@@ -39,6 +49,8 @@ export function venueStation(map: CityMap, room: Interior): VenueTune | null {
 
 /** What a tune is playing at `t`. */
 export function tuneAir(tune: VenueTune, lists: Record<string, StationList>, t: number): Item | null {
+  // A jukebox song: until it's (all but) over; then quiet until the next comes on.
+  if (tune.track) return t < tune.track.end - 0.5 ? { station: tune.track.st, file: tune.track.file, ad: false, start: tune.track.start, endsAt: tune.track.end } : null;
   if (tune.stations.length === 1) {
     const list = lists[tune.key], air = list ? onAir(tune.key, list, t) : null;
     return air ? itemOf(tune.key, air) : null;

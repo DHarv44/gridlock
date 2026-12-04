@@ -95,19 +95,25 @@ export function dial(w: World, pl: Player, number: string): string {
   return line ? cheat(w, pl, line) : 'Number not in service';
 }
 
-/** Runs one command line (`money 10000`); what to tell the player. */
-export function cheat(w: World, pl: Player, line: string): string {
+/** Runs one command line (`money 10000`) on `pl` (`by` someone else: the console, systems/console.ts);
+ *  what to tell whoever ran it. */
+export function cheat(w: World, pl: Player, line: string, by: Player = pl): string {
   const [word, ...args] = line.trim().split(/\s+/);
   const name = (word ?? '').toLowerCase();
   const c = COMMANDS[name];
-  if (!c) return `Unknown cheat "${name}"`;
+  if (!c) return `Unknown cheat "${name}". Cheats: ${Object.keys(COMMANDS).join(', ')}`;
   const me = w.peds.get(pl.pid);
-  if (!me || me.dead) return 'Not while you\'re dead';
+  if (!me || me.dead) return by === pl ? 'Not while you\'re dead' : `Not while ${pl.name}'s dead`;
   const said = c.run(w, pl, me, args);
-  // Everyone else hears of it.
-  for (const o of w.players.values()) if (o !== pl) o.send({ t: 'msg', kind: 'warn', text: `${pl.name} used a cheat: ${name}` });
+  // Everyone else hears of it (on someone else: whose, and they're told what came of it).
+  const on = by === pl ? '' : ` on ${pl.name}`;
+  for (const o of w.players.values()) if (o !== by) o.send({ t: 'msg', kind: 'warn', text: `${by.name} used a cheat${on}: ${name}` });
+  if (by !== pl) pl.send({ t: 'msg', kind: 'info', text: said });
   return said;
 }
+
+/** The cheats and what they do (the console's help). */
+export const cheatList = () => Object.entries(COMMANDS).map(([k, c]) => `${k}${c.args ? ` ${c.args}` : ''}: ${c.about}`);
 
 /** By id, then by name, then by a name containing it. */
 function find(list: { id: string; name: string }[], q: string): number {

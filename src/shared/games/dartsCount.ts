@@ -14,7 +14,7 @@ function anyFinish(left: number): { n: number; mult: number } {
 }
 
 export const x01 = (start: number, defaults: DartsOpt[]): DartsRules => ({
-  name: String(start), min: 1, opts: ['doubleIn', 'doubleOut'], defaults,
+  name: String(start), min: 1, opts: ['doubleIn', 'doubleOut'], defaults, legs: true,
   start(g) {
     g.score = Array(g.n).fill(start);
     g.flag = Array(g.n).fill(!has(g, 'doubleIn'));

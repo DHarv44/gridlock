@@ -79,6 +79,23 @@ export function deleteCharacter(id: string): void {
   store(loadAll().filter((c) => c.id !== id));
 }
 
+/** Time in a game (seconds) onto a character's play time; today counted among the days they've played. */
+export function addPlayTime(id: string, secs: number): void {
+  const list = loadAll();
+  const c = list.find((x) => x.id === id);
+  if (!c || !(secs > 0)) return;
+  c.played = (c.played ?? 0) + secs;
+  const today = new Date().toLocaleDateString('en-CA');
+  if (c.lastDay !== today) { c.lastDay = today; c.days = (c.days ?? 0) + 1; }
+  store(list);
+}
+
+/** Play time to read: 45m, 3h 20m, 2d 5h. */
+export function playTime(secs = 0): string {
+  const m = Math.floor(secs / 60), h = Math.floor(m / 60), d = Math.floor(h / 24);
+  return d ? `${d}d ${h % 24}h` : h ? `${h}h ${m % 60}m` : `${m}m`;
+}
+
 /** Saves progress the server sent for a character. */
 export function saveProgress(id: string, p: CharacterProgress): void {
   const list = loadAll();

@@ -7,7 +7,7 @@ import { cardText, isRed } from '../../shared/games/cards';
 import type { TableSpot } from '../../shared/world/tables';
 
 export type Act = (fn: () => void) => string;
-export type TableSend = (m: { op: string; table?: number; n?: number; m?: number; k?: number[]; s?: string; bets?: [string, number, number][] }) => void;
+export type TableSend = (m: { op: string; table?: number; n?: number; m?: number; k?: number[]; s?: string; bets?: [string, number, number][]; f?: number[] }) => void;
 
 export const money = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));

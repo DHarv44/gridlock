@@ -3,6 +3,7 @@
 // join their game); at the board before it starts, call regulars over, and the host starts it (on
 // your own, it's practice, for nothing); playing, Throw; won or lost, again or leave.
 import { DARTS_MODES, DARTS_RULES } from '../../shared/games/dartsGame';
+import { type DartsFormat, LEGS_TO, ONE_LEG, SETS_TO } from '../../shared/games/dartsMatch';
 import { DARTS_OPTS, type DartsMode, type DartsOpt, OPT_NAME } from '../../shared/games/dartsTypes';
 import type { YouState } from '../../shared/protocol';
 import type { TableSpot } from '../../shared/world/tables';
@@ -11,8 +12,8 @@ import { DARTS_FELT, dartsIdle, dartsSync, dartsUi, myThrow, throwDart } from '.
 import { poolUi } from './poolCanvas';
 import { money as $, type TableSend } from './tableFelt';
 
-/** The game and rules picked on the way to the board (kept while you're about). */
-export const dartsPick = { mode: '501' as DartsMode, opts: null as DartsOpt[] | null };
+/** The game, rules and match picked on the way to the board (kept while you're about). */
+export const dartsPick = { mode: '501' as DartsMode, opts: null as DartsOpt[] | null, format: { ...ONE_LEG } as DartsFormat };
 const MAX = 6;
 
 export function dartsJoin(spot: TableSpot, you: YouState, send: TableSend, lo: number, top: number): TableScreen {
@@ -27,13 +28,21 @@ export function dartsJoin(spot: TableSpot, you: YouState, send: TableSend, lo: n
       text: OPT_NAME[o], on: opts.includes(o), act: () => { dartsPick.opts = opts.includes(o) ? opts.filter((x) => x !== o) : [...opts, o]; },
     })) });
   }
+  // A race to a finish is played in legs, and sets of legs, like the pros: how many of each to win.
+  const f = dartsPick.format;
+  if (R.legs) {
+    groups.push({ name: 'Match', btns: [], selects: [
+      { label: f.sets > 1 ? 'Legs a set' : 'Legs', value: f.legs, options: LEGS_TO, set: (v) => { f.legs = v; } },
+      { label: 'Sets', value: f.sets, options: SETS_TO, set: (v) => { f.sets = v; } },
+    ] });
+  }
   groups.push({ name: 'Stake each', btns: [], size: true, slider: { min: lo, max: top, step: lo, value: poolUi.stake, label: (v) => $(v), set: (v) => { poolUi.stake = v; } } });
   return {
     title: spot.name, sub: `${$(lo)} to ${$(top)} a game`, money: cashLine(you), cash: you.cash, log: [],
     felt: DARTS_FELT, groups,
     primary: {
       text: 'Step up to the oche', price: $(poolUi.stake), off: you.cash + you.bank < lo, key: 'Enter',
-      act: () => send({ op: 'sit', table: spot.id, n: poolUi.stake, s: dartsPick.mode, k: opts.map((o) => DARTS_OPTS.indexOf(o)) }),
+      act: () => send({ op: 'sit', table: spot.id, n: poolUi.stake, s: dartsPick.mode, k: opts.map((o) => DARTS_OPTS.indexOf(o)), f: [f.legs, f.sets] }),
     },
   };
 }
@@ -60,7 +69,7 @@ export function dartsBar(i: ScreenIn): TableScreen {
   if (b.over) {
     const said = dartsUi.again;
     return { ...base, groups: [], primary: {
-      text: said ? 'Waiting on the others' : n === 1 ? 'Practise again' : 'Play again', ...(n > 1 ? { price: $(b.stake) } : {}),
+      text: said ? 'Waiting on the others' : n === 1 ? 'Practise again' : 'Rematch', ...(n > 1 ? { price: $(b.stake) } : {}),
       off: said || (n > 1 && can < b.stake), act: () => { send({ op: 'again' }); dartsUi.again = true; }, key: 'Enter',
     } };
   }

@@ -1,7 +1,7 @@
 // WebSocket connection to the game server.
 import { type CharacterSave, UNIVERSE } from '../../shared/packs';
 import { type C2S, type NetReport, PROTOCOL_VERSION, type S2C } from '../../shared/protocol';
-import { saveProgress } from '../lobby/characterStore';
+import { addPlayTime, saveProgress } from '../lobby/characterStore';
 
 export class Connection {
   private ws: WebSocket;
@@ -20,6 +20,21 @@ export class Connection {
       const id = typeof who === 'string' ? { name: who } : { name: who.name, char: who };
       this.send({ t: 'hello', v: PROTOCOL_VERSION, universe: UNIVERSE.id, room, create, mode, resume, ...game, ...id });
       this.pingTimer = setInterval(() => this.send({ t: 'ping', ts: performance.now(), net: this.report?.() }), 2000);
+      // Play time: every half minute in the game while it's on screen, onto the character.
+      if (typeof who !== 'string') {
+        let since = performance.now();
+        // (Going out of sight counts the time up to then; coming back starts the clock again.)
+        const tally = (on = !document.hidden) => { const now = performance.now(); if (on) addPlayTime(who.id, (now - since) / 1000); since = now; };
+        const timer = setInterval(tally, 30000);
+        const seen = () => { if (document.hidden) tally(true); else since = performance.now(); };
+        const gone = () => tally();
+        document.addEventListener('visibilitychange', seen);
+        window.addEventListener('pagehide', gone);
+        this.ws.addEventListener('close', () => {
+          tally(); clearInterval(timer);
+          document.removeEventListener('visibilitychange', seen); window.removeEventListener('pagehide', gone);
+        });
+      }
     };
     this.ws.onmessage = (ev) => {
       const m = JSON.parse(ev.data as string) as S2C;

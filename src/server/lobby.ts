@@ -224,6 +224,8 @@ export class Lobby {
       if (msg.t === 'privacy') { if (member) this.games.setPublic(joined, member, !!msg.public); return; }
       // Server settings: the host's only; anyone else's never reaches the room.
       if (msg.t === 'settings' && !(member && this.games.isHost(joined, member))) return;
+      // A console line goes with whether its sender hosts (whatever the client claimed).
+      if (msg.t === 'console') { room!.onMessage(seat, { ...msg, host: !!(member && this.games.isHost(joined, member)) }); return; }
       room!.onMessage(seat, msg);
     });
     ws.on('close', () => {

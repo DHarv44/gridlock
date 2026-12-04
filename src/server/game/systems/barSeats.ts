@@ -1,7 +1,8 @@
 // The seats at a bar game (systems/barGames.ts runs the table): a regular called over to play, the
 // sides trimmed when someone's gone, the stake taken, and what each player's screen is sent.
 import { PEDS, pedWith } from '../../../shared/packs';
-import type { TableView } from '../../../shared/protocol';
+import type { BarSeat, TableView } from '../../../shared/protocol';
+import { SKILL_MAX, skillLevel } from '../../../shared/games/barSkill';
 import { POOL_RULES } from '../../../shared/games/poolGames';
 import type { Player } from '../entities';
 import { spawnPed } from '../factory';
@@ -52,6 +53,14 @@ export function take(pl: Player, amount: number): void {
   pl.bank -= amount - fromCash;
 }
 
+/** A side's card on the screen: a player's look and their level at this game; a regular's level from
+ *  how good they are (their look the screen makes from their name). */
+function seatOf(w: World, s: BarSide, game: BarGame): BarSeat {
+  const pl = s.pl === undefined ? undefined : w.players.get(s.pl);
+  if (!pl) return { rating: Math.max(1, Math.min(SKILL_MAX, Math.round(1 + s.skill * (SKILL_MAX - 1)))) };
+  return { rating: skillLevel(pl.skills[game] ?? 0), ...(pl.look ? { look: pl.look } : {}) };
+}
+
 export function barView(w: World, m: BarMatch, you: number): TableView {
   const darts = m.game === 'darts';
   const names = darts ? m.sides.map((s) => `${s.name}${s.gone ? ' (gone)' : ''}`) : [m.sides[0]?.name ?? '', m.sides[1]?.name ?? 'Waiting…'];
@@ -64,6 +73,7 @@ export function barView(w: World, m: BarMatch, you: number): TableView {
       ...(m.game === 'pool' ? { variant: POOL_RULES[m.variant].name } : {}),
       ...(darts ? { variant: dartsVariant(m), host: m.sides.findIndex(isPlayer) === you, ...(m.practice ? { practice: true } : {}) } : {}),
       ...(viewer ? { knack: knack(viewer, m.game) } : {}),
+      seats: m.sides.map((s) => seatOf(w, s, m.game)),
     },
     ...(m.pool ? { pool: poolView(m) } : {}),
     ...(m.darts ? { darts: dartsView(m) } : {}),
