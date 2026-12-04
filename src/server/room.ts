@@ -47,8 +47,7 @@ import { Arcades } from './game/systems/arcade';
 import { Crews } from './game/systems/crews';
 import { dialFriend, meetFriend, sendFriends, updateInvites } from './game/systems/cardInvites';
 import { equipStart, makeAvatar, processPlayers } from './game/systems/players';
-import { admit, endLife } from './fate';
-import { hasRules } from '../shared/hardcore';
+import { admit, endLife, sendDown } from './fate';
 import { updateFires, updateProjectiles } from './game/systems/projectiles';
 import { updateTrailers } from './game/systems/trailers';
 import { updateMounts } from './game/systems/mounts';
@@ -188,12 +187,14 @@ export class Room {
     w.onCrate = (pl, pk) => this.missions.onCrate(pl, pk);
     w.onFelony = (pl) => this.sendProfile(pl);
     // One Life (server/fate.ts): the memorial to their browser, and they're out of the game.
-    w.lastLife = (pl) => {
-      const dead = endLife(w, pl);
-      if (!dead) return false;
+    // Jail Time: the sentence to their browser, and they're out of the game until it's served.
+    w.outOfPlay = (pl) => {
+      const dead = pl.mode === Mode.Dead ? endLife(w, pl) : null;
+      const jail = pl.mode === Mode.Busted ? sendDown(w, pl) : null;
+      if (!dead && !jail) return false;
       this.storeProfile(pl);
-      pl.send({ t: 'fate', id: pl.character!.id, rules: pl.hard?.rules, fate: { dead } } satisfies S2C);
-      w.notify('kill', `${pl.name} is gone for good`);
+      pl.send({ t: 'fate', id: pl.character!.id, rules: pl.hard?.rules, fate: dead ? { dead } : { jail: jail! } } satisfies S2C);
+      w.notify('kill', dead ? `${pl.name} is gone for good` : `${pl.name} got ${jail!.days} day${jail!.days === 1 ? '' : 's'}`);
       pl.close?.();
       return true;
     };
@@ -289,8 +290,9 @@ export class Room {
       close: () => conn.close(),
     };
     // Characters pick up where they left off (any room: it's the same city); others at the hospital.
-    const resume = resumeSpot(w, character?.last);
-    const spawn = resume ?? this.spawnPoint(pl);
+    // Out of jail (Jail Time): at the gate of the station they were held at.
+    const resume = fate?.release ? null : resumeSpot(w, character?.last);
+    const spawn = fate?.release ?? resume ?? this.spawnPoint(pl);
     const ped = makeAvatar(w, pl, spawn.x, spawn.y);
     equipStart(ped);
     if (resume) { ped.body.angle = resume.angle; resumeVehicle(w, pl, ped, resume, this.code); }
@@ -299,8 +301,10 @@ export class Room {
     pl.send({ t: 'welcome', id: pl.id, room: this.code, seed: w.seed, maxPlayers: RULES.maxPlayers } satisfies S2C);
     pl.send({ t: 'settings', settings: w.settings } satisfies S2C);
     this.sendSave(pl);
-    // Their rules as the server keeps them (the browser's copy may have lost them).
-    if (character && hasRules(fate!.rules)) pl.send({ t: 'fate', id: character.id, rules: fate!.rules, fate: fate!.fate } satisfies S2C);
+    // Their rules as the server keeps them (the browser's copy may have lost them), and a served
+    // sentence off their card.
+    if (character) pl.send({ t: 'fate', id: character.id, rules: fate!.rules, fate: fate!.fate } satisfies S2C);
+    if (fate?.release) w.notify('info', 'Time served. You\'re out.', pl);
     this.sendProfile(pl);
     this.sendOwners();
     this.sendHomes(pl);

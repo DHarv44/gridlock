@@ -24,8 +24,15 @@ export interface Memorial {
 /** What has happened to a character that a game can't undo: dead, or serving time until `until`. */
 export interface Fate {
   dead?: Memorial;
-  jail?: { until: number; days: number };
+  /** Inside until `until` (epoch ms), `days` game days, at the police station at `at` (they walk
+   *  out of its gate). */
+  jail?: { until: number; days: number; at?: [number, number] };
 }
+
+/** A Jail Time sentence in game days: a day, a day more for each wanted star they were caught at,
+ *  and one for every three felonies on their record (this bust's included); two weeks at most. */
+export const sentenceDays = (wanted: number, felonies: number): number =>
+  Math.min(14, 1 + Math.max(0, Math.floor(wanted)) + Math.floor(Math.max(0, felonies) / 3));
 
 export const HARD_RULES: { key: keyof HardRules; label: string; about: string }[] = [
   { key: 'oneLife', label: 'One Life',

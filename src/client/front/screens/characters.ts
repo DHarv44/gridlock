@@ -38,6 +38,7 @@ function profile(c: CharacterSave): HTMLElement {
     `${c.garage.length} car${c.garage.length === 1 ? '' : 's'} · ${c.deaths} death${c.deaths === 1 ? '' : 's'}`,
     `Last played ${new Date(c.lastPlayed).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`,
     ...(hasRules(c.rules) ? [`Rules: ${rulesLabel(c.rules)}`] : []),
+    ...(lockedBy(c.fate) === 'jail' ? [`${lockedLine(c)}: ${c.fate!.jail!.days} day${c.fate!.jail!.days === 1 ? '' : 's'}, released at the station's gate`] : []),
   ], fig, el('h4', '', 'Record'), felonies.length ? list(felonies) : el('p', '', 'Clean'),
   ...(stats.length ? [el('h4', '', 'Stats'), list(stats)] : []));
 }
