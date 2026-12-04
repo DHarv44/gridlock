@@ -72,7 +72,7 @@ export function charactersScreen(f: Front): Screen {
         const time = inside(c.fate) ? ` · Inside, ${outLine(c.fate!.jail!.until).toLowerCase()}` : '';
         return {
           label: c.name,
-          sub: `${c.id === sel?.id ? 'Playing as · ' : ''}${money(c.cash)} · ${felonies(c)} ${felonies(c) === 1 ? 'felony' : 'felonies'}${hasRules(c.rules) ? ` · ${rulesLabel(c.rules)}` : ''}${time}`,
+          sub: `${c.id === sel?.id ? 'Playing now · ' : ''}${money(c.cash)} · ${felonies(c)} ${felonies(c) === 1 ? 'felony' : 'felonies'}${hasRules(c.rules) ? ` · ${rulesLabel(c.rules)}` : ''}${time}`,
           // The one with focus stands beside the list (front/portrait.ts).
           onFocus: () => f.preview(c),
           act: () => { f.select(c.id); f.menu.back(); },
