@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { STREET_PROPS } from '../../shared/packs';
 import type { Breakables } from '../../shared/world/breakables';
 import { groundAt } from '../../shared/world/terrain';
-import { byTile, lambert, UNIT } from './instancing';
+import { byTile, lambert, TILE, UNIT } from './instancing';
 import { lampHeadMaterial } from './lampLight';
 import { propPieces, stopSign } from './propParts';
 
@@ -86,6 +86,8 @@ export class StreetPropsView {
         this.slots[i] = slots;
       }
       this.meshes.push(...tile);
+      const p0 = props.list[ids[0]];
+      for (const mesh of tile) this.tileOf.set(mesh, [p0.x, p0.y]);
     }
     props.list.forEach((p, i) => {
       for (const part of STREET_PROPS[p.kind].parts) {
@@ -107,13 +109,24 @@ export class StreetPropsView {
       // everything built of boxes (posts, signals, lamp heads) at the far one.
       mesh.geometry.boundingBox ?? mesh.geometry.computeBoundingBox();
       const low = mesh.geometry !== unit.cyl && mesh.geometry !== unit.box && mesh.geometry !== stop?.geometry && mesh.geometry.boundingBox!.max.y < 3;
-      const { center, radius } = mesh.boundingSphere!;
-      this.reach.push({ mesh, x: center.x, z: center.z, r: radius, far: low ? NEAR_DRAW : FAR_DRAW });
+      const [x, y] = this.tileOf.get(mesh)!;
+      this.follow([mesh], x, y, low ? NEAR_DRAW : FAR_DRAW);
     }
+    this.tileOf.clear();
+  }
+
+  /** Draws `meshes` only while the map tile holding (`x`, `y`) is within `far` of the camera, like
+   *  this tile's own props: a traffic light's heads (render/signalHeads.ts) go with their posts. */
+  follow(meshes: THREE.Object3D[], x: number, y: number, far = FAR_DRAW): void {
+    // The whole tile's square (and a fallen prop past its edge): every mesh of a tile is judged alike.
+    const cx = (Math.floor(x / TILE) + 0.5) * TILE, cz = (Math.floor(y / TILE) + 0.5) * TILE;
+    for (const mesh of meshes) this.reach.push({ mesh, x: cx, z: cz, r: TILE * Math.SQRT1_2 + FALL_REACH, far });
+    this.seenFrom.set(Infinity, Infinity);
   }
 
   /** Each tile's meshes and how far off they still draw (m, to the tile's nearest edge). */
-  private reach: { mesh: THREE.InstancedMesh; x: number; z: number; r: number; far: number }[] = [];
+  private reach: { mesh: THREE.Object3D; x: number; z: number; r: number; far: number }[] = [];
+  private tileOf = new Map<THREE.InstancedMesh, [number, number]>();
   private seenFrom = new THREE.Vector2(Infinity, Infinity);
 
   /** Draws only the tiles near enough to see their props (across the ground from the camera):
