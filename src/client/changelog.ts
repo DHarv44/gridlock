@@ -4,6 +4,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 137, date: '2026-12-04', title: 'Rooms you can tell apart', items: [
+    'Back rooms have floors for what they\'re for: bare concrete in stock rooms, carpet in offices, lino in kitchens, carpet in bedrooms, concrete in the cells and the bank vault.',
+    'A mat inside every door, rubber matting behind shop counters and bars where the staff stand.',
+    'Homes have rugs under the coffee table, the dining table and the beds.',
+    'The bank has a red runner from the door to the tellers.',
+  ] },
   { id: 136, date: '2026-12-04', title: 'Stocked shelves and furnished rooms', items: [
     'Shop shelves are full of what the place sells: rows of products in corner stores, racked rifles and handgun cases in gun shops, a jumble of second-hand goods at the pawn.',
     'Gun shops have target stands and ammo crates; corner stores drinks fridges, produce and a lottery stand; pawn shops a safe and guitars.',
