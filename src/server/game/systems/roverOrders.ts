@@ -38,7 +38,7 @@ export function orderRover(w: World, pl: Player, id: string): string | null {
   if (!p || p.dead || pl.mode >= Mode.Dead) return 'Not now.';
   const spec = ITEMS[itemIndex(id)];
   if (!spec?.price || !shop.items.includes(id)) return 'Not on the app.';
-  if (ordersOf(w).has(pl.pid)) return 'You\'ve an order on its way already.';
+  if (ordersOf(w).has(pl.pid)) return 'You already have an order on its way.';
   const price = spec.price + shop.fee;
   if (pl.cash + pl.bank < price) return 'Not enough money.';
   const pos = w.pedPos(p);
