@@ -10,6 +10,10 @@ export const CHANGELOG: ChangeEntry[] = [
     'Each kind has greens of its own: the evergreens darker, the birches lighter.',
     'Pines no longer crowd out everything else; the leafy trees are the common ones again.',
   ] },
+  { id: 322, date: '2026-12-04', title: 'Keno answers every press', items: [
+    'Tap or click a number on the keno board while the balls are coming out, and it\'s marked. Before, a press as a ball dropped could be lost.',
+    'On a pad or the arrow keys, moving down past Buy stays on Buy instead of jumping to Step away. B or Esc still steps away.',
+  ] },
   { id: 321, date: '2026-12-04', title: 'Small fixes: compass, Sellow, Swiftbox and a few names', items: [
     'On a phone, the compass along the top shrinks to fit without squashing its letters and icons.',
     'Sellow says you rent your home out, not let it, and a listing with one offer says "1 offer".',
