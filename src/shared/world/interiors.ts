@@ -67,8 +67,12 @@ export interface Interior {
   wings?: Spot[];
   /** A business's desk in its back room: where the owner does the books (safe, pay-off, meetings). */
   desk?: Spot;
+  /** A gun shop's workbench: where customers work on their guns (hud/gunsmith.ts). */
+  bench?: Spot;
   /** A strongroom (the bank): its steel door is a gate in the collision world that explosions open. */
   vault?: { door: Rect; room: Rect; cash: { x: number; y: number }[] };
+  /** Locked cells (InteriorPlan.cells): where Jail Time sentences are served (server/fate.ts). */
+  cells?: Rect[];
   /** Towers and apartment blocks: where the way between floors starts in the lobby (the elevator,
    *  or the stairwell's landing in an apartment block), and the floors above. */
   lift?: Spot;
@@ -114,7 +118,8 @@ function frame(lot: Lot) {
  *  roof (world/storeys.ts). */
 function build(place: Place, property: boolean, building: number, lot: Lot, layout: InteriorLayout, seed: number): Interior | null {
   const i = buildRoom(place, property, building, lot, layout, seed);
-  if (i && !i.stairs && !i.floors.length) {
+  // (Not over locked cells: a stairwell up would open one.)
+  if (i && !i.stairs && !i.floors.length && !i.cells) {
     const F = frame(lot);
     addStoreys(i, lot.building!, building, seed, F, F.along ? place.x - F.b.x0 : place.y - F.b.y0);
   }
@@ -173,6 +178,7 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
       guards: (plan.guards ?? []).map((g) => ({ spot: P(g.at, g.look ? facing(g.at, g.look) : front), arch: g.arch, ...(g.pose ? { pose: g.pose } : {}) })),
       ...(plan.wings ? { wings: plan.wings.map((g) => P(g.at, facing(g.at, g.look))) } : {}),
       ...(plan.vault ? { vault: { door: R(plan.vault.door), room: F.rect(left + plan.vault.room[0], plan.vault.room[1] >= plan.w - T ? ia1 : left + plan.vault.room[1], backOffset + plan.vault.room[2], backOffset + plan.vault.room[3]), cash: plan.vault.cash.map((c) => F.point(left + c[0], backOffset + c[1])) } } : {}),
+      ...(plan.cells ? { cells: plan.cells.map(R) } : {}),
       floors: [],
     };
   }
@@ -264,10 +270,10 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
     wall: (s0, s1, e0, e1, wh = WALL_H) => wall(s0, s1, e0, e1, wh),
     prop: (kind, s0, s1, e0, e1, ph, more) => { if (s1 - s0 > 0.05 && e1 - e0 > 0.05) props.push({ kind, rect: F.rect(s0, s1, e0, e1), h: ph, ...(more?.color ? { color: more.color } : {}), ...(more?.back ? { back: SIDE[more.back] } : {}), ...(more?.on ? { on: more.on } : {}) }); },
   };
-  let counter: Spot, clerk: Spot;
+  let counter: Spot, clerk: Spot, bench: Spot | undefined;
   if (layout === 'shop' || layout === 'kiosk') {
     const goods = (property ? PROPERTIES : SERVICES)[place.spec]?.shelves;
-    ({ counter, clerk } = shopRoom(ctx, goods === 'guns' ? 'guns' : !goods || goods === 'groceries' || goods === 'snacks' ? 'food' : 'goods', WORLD.modern));
+    ({ counter, clerk, bench } = shopRoom(ctx, goods === 'guns' ? 'guns' : !goods || goods === 'groceries' || goods === 'snacks' ? 'food' : 'goods', WORLD.modern));
   } else if (layout === 'diner') {
     ({ counter, clerk } = dinerRoom(ctx));
   } else if (layout === 'club') {
@@ -286,7 +292,7 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
     ({ counter, clerk } = warehouseRoom(ctx));
   }
   return { place, property, building, layout, room: F.rect(ia0, ia1, T, iD), wallH: WALL_H, walls, props, counter, clerk,
-    clerkArch: (!property && SERVICES[place.spec]?.clerk) || RULES.clerk, guards: [], floors: [], ...(desk ? { desk } : {}), ...(zones.length ? { zones } : {}) };
+    clerkArch: (!property && SERVICES[place.spec]?.clerk) || RULES.clerk, guards: [], floors: [], ...(desk ? { desk } : {}), ...(bench ? { bench } : {}), ...(zones.length ? { zones } : {}) };
 }
 
 /** Every walk-in place in the city, then every plain building on a street (generated, after them so

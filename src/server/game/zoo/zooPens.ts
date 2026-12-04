@@ -6,8 +6,8 @@ import type { ZooSpec } from '../../../shared/packs/zooTypes';
 import type { Grounds } from '../../../shared/world/grounds';
 import { mostIn, RESALE_SHARE, speciesOf, wellbeing, type ZooPen } from '../../../shared/zoo/wellbeing';
 
-/** A pen as it's saved: animal, count, ground, pool, shelter, glass. */
-export type SavedPen = [string, number, string, boolean, boolean, boolean];
+/** A pen as it's saved: animal, count, ground, pool, shelter, glass, how many sick. */
+export type SavedPen = [string, number, string, boolean, boolean, boolean, number?];
 
 const $ = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
 const areaOf = (g: Grounds, p: number) => { const r = g.pens[p].rect; return (r.x1 - r.x0) * (r.y1 - r.y0); };
@@ -18,14 +18,14 @@ export function startPens(spec: ZooSpec, g: Grounds, exhibits: { dressing?: stri
     const s = saved?.[p], e = exhibits[p % Math.max(1, exhibits.length)];
     const ground = spec.grounds.find((x) => x.color === pen.ground)?.id ?? spec.grounds[0].id;
     return s
-      ? { animal: s[0], count: s[1], ground: s[2], pool: s[3], shelter: s[4], glass: s[5], area: areaOf(g, p), well: 1 }
-      : { animal: pen.animal, count: pen.count, ground, pool: !!pen.pool, shelter: !!e?.dressing?.includes('shelter'), glass: e?.barrier === 'glass', area: areaOf(g, p), well: 1 };
+      ? { animal: s[0], count: s[1], ground: s[2], pool: s[3], shelter: s[4], glass: s[5], area: areaOf(g, p), well: 1, sick: s[6] ?? 0 }
+      : { animal: pen.animal, count: pen.count, ground, pool: !!pen.pool, shelter: !!e?.dressing?.includes('shelter'), glass: e?.barrier === 'glass', area: areaOf(g, p), well: 1, sick: 0 };
   });
   for (const pen of pens) pen.well = wellbeing(spec, pen).well;
   return pens;
 }
 
-export const savePens = (pens: ZooPen[]): SavedPen[] => pens.map((p) => [p.animal, p.count, p.ground, p.pool, p.shelter, p.glass]);
+export const savePens = (pens: ZooPen[]): SavedPen[] => pens.map((p) => [p.animal, p.count, p.ground, p.pool, p.shelter, p.glass, p.sick]);
 
 /** Buys `n` of `animal` into the pen (n < 0 sells that many back). `pay`: takes the money (false: not
  *  enough). An error, or null. */
@@ -36,6 +36,7 @@ export function stock(spec: ZooSpec, pen: ZooPen, animal: string, n: number, pay
     if (pen.animal !== animal || pen.count < -n) return 'There aren\'t that many to sell.';
     earn(Math.round(sp.price * RESALE_SHARE) * -n);
     pen.count += n;
+    pen.sick = Math.min(pen.sick, pen.count); // the healthy ones go first, but there's only so many
     pen.well = wellbeing(spec, pen).well;
     return null;
   }

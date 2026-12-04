@@ -81,7 +81,8 @@ export const BAYHAVEN: Universe = {
     hair: HAIR,
     hairStyle: HAIRSTYLES.map(style => style.name),
     top: ['#f2f2ee', '#16171a', '#c62a22', '#1f5bff', '#2bb34a', '#e3b30c', '#8a6db0', '#e04e8c', '#d9661b', '#5c7fa3', '#6b5a45', '#9aa5ad'],
-    bottom: ['#2c3e57', '#16171a', '#3a3a3a', '#6b5a45', '#e8e2d0', '#25324a', '#7a7466', '#5a1e14'],
+    // (The last, orange, for the county jail's uniform: places.ts `jail`.)
+    bottom: ['#2c3e57', '#16171a', '#3a3a3a', '#6b5a45', '#e8e2d0', '#25324a', '#7a7466', '#5a1e14', '#d9661b'],
     hat: ['', '#16171a', '#c62a22', '#1f5bff', '#e8e2d0', '#e3b30c', '#3c3f2e'],
   },
   defaultLook: { skin: 0, hair: 1, hairStyle: 0, top: 0, bottom: 0, hat: 0 },

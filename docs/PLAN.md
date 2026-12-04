@@ -387,7 +387,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     Route's 2D games aren't reshaped yet.
 - **Own the zoo** (asked 2026-12-04; after the parks and zoo design pass; in progress: the design
   and its four slices in [ZOO.md](ZOO.md), slice 1 done, slice 2 half done: the pens run from
-  the office; changing how they look in the world is next). The zoo is a property you
+  the office, but how they look in the world waits on the ranch work; slice 3 under way: staff,
+  wages and sickness done, escapes and the till held up next). The zoo is a property you
   can buy, like the bars and the casino. Its owner runs it as a light zoo-management game, in the
   genre of the zoo tycoon games but our own design and look, with no copied names, art or rules:
   - **The office.** A screen in the zoo office (the bar games' box) shows the grounds as a plan:
@@ -405,7 +406,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   Nouns (species, habitats, stands, prices) in the pack; the verbs (happiness, visitors, escapes) in
   the engine, so another universe could own a wildlife park or a circus menagerie.
 - **Weapon components and a gunsmith screen** (asked 2026-12-04; in progress: slice 1, parts as
-  items with their numbers, done). Guns are built from parts you can
+  items with their numbers, done; slice 2, the workbench and gunsmith screen, done). Guns are built from parts you can
   swap, worked on in a full-screen weapon-modification view in the genre of the big military
   shooters' gunsmith screens, but our own design and look:
   - **Components.** A new item kind: parts that fit a weapon's slots (optic, muzzle, barrel,
@@ -589,6 +590,19 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     offer" for a player's listing. Rent is collected automatically.
   Nouns (listing kinds, districts, price factors) in the pack; the verbs (valuation, listings,
   offers) in the engine.
+- **Homeless camps under the train tracks** (asked 2026-12-04). The user asked for "a homeless
+  camp(s) under the train tracks in places".
+  - **Where.** In some stretches of the elevated line's corridor (world/corridors.ts, the alley
+    under the viaduct), not everywhere. Seeded, more in rough districts, none by stations.
+  - **What's there.** Tents, tarps on shopping carts, cardboard and pallet shelters, a burn barrel
+    lit at night, mattresses, bags and bottles. Made with the Blender pipeline, our own design.
+  - **Who lives there.** Today's bums (systems/drifters.ts) are nobody's resident and spawn near
+    players. Make the camp's people named people of no fixed address, each with a spot in a camp:
+    they sleep there at night, drift out by day (panhandling, bins, the pee behaviour) and come
+    back. Inspection shows "Name · No fixed address". A resident who loses their job and can't
+    pay (lifeEvents, housing) can end up there, and one who finds work can move out.
+  Nouns (camp props, how many per district) in the pack; the verbs (camp spots, sleeping, sweeps)
+  in the engine.
 
 
 ## P. The AAA pass (asked 2026-12-02; the user approved every recommendation: "come up with a plan and execute until finished")

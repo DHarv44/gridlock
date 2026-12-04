@@ -5,6 +5,31 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 253, date: '2026-12-04', title: 'The county jail', items: [
+    'Bayhaven County Jail has opened. Walk in past the guard post and the sally port to the cell block: five locked cells with a bunk each, and the exercise yard behind its fence.',
+    'Two prisoners are always in, and corrections officers keep watch on the corridor and the yard.',
+    'Cell bars look like bars now, in the jail and in the police precincts, where the cells are kept locked.',
+  ] },
+  { id: 252, date: '2026-12-04', title: 'The gunsmith\'s workbench', items: [
+    'Every gun shop has a workbench along one wall. Walk up to it and press E to work on your guns.',
+    'Your gun lies large on the bench with a marker on each of its slots. Pick a slot to see the part that\'s on it and the parts you carry that fit, with bars showing the gun\'s numbers with each part against how it is now.',
+    'Fitting a part or taking one off takes a moment. What comes off goes back in your bag. A finish recolours the whole gun.',
+    'At a place of your own, right-click a gun in your inventory and pick Modify.',
+    'A part you bought can\'t go on a gun you only picked up. Buy the gun first.',
+  ] },
+  { id: 251, date: '2026-12-04', title: 'Herring Quay (in progress)', items: [
+    'A fishing harbour on the south shore, next to the Saltmarsh Docks. A timber wharf runs along the quay, with finger piers for the boats to tie up to and ladders down to the water.',
+    'A breakwater with rock armour shelters the harbour, and a red-and-white light stands on its end that lights up at night.',
+    'At one end is the boatyard\'s concrete hardstand, with a slipway down into the water.',
+    'Across the road from the quay: the fish market, the harbourmaster\'s office, a ship chandler, the Rusty Hook crew bar, bait and tackle, a crab shack, a chowder hut and tall black net lofts. The cannery, cold store and boatyard shed are in the row behind.',
+    'Saved games from before this update start fresh.',
+  ] },
+  { id: 250, date: '2026-12-04', title: 'The zoo\'s staff', items: [
+    'The zoo comes with keepers, a vet and a guard. Its owner takes more on or lets them go from the office.',
+    'Keepers look after the animals. Without enough of them, every pen fares worse and the crowds thin out.',
+    'Animals can fall sick, more often when they\'re unhappy. The vet treats them overnight. A sick animal nobody treats may die.',
+    'Wages come out of the till at midnight, and out of your own pocket if the till is short. With nothing to pay them, staff walk out.',
+  ] },
   { id: 249, date: '2026-12-04', title: 'House Call: a hit upstairs', items: [
     'A new payphone job sends you after someone in a flat or an office upstairs. Two of his crew guard his floor, and a lookout watches the lobby.',
     'Walk in the front door and the lookout radios up. His floor turns on you, and he runs for it: down the stairs and out into the street. Lose him and the job\'s gone.',

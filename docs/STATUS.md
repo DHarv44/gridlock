@@ -268,6 +268,12 @@
   leaves those grounds to it), and a death there comes off the book. The office picks a pen on the
   plan (hud/zooPenPanel.ts). Protocol `zoo` ops `animal`/`habitat` (v44). `npx tsx scripts/zoo-pens.ts`.
   Still to do: 2b, the pens' looks in the world (signs, floors, pools, shelters, fronts).
+- Owning the zoo, slice 3a (2026-12-04): ZooSpec.staff jobs (does care/cure/guard, wage, per,
+  start, most). shared/zoo/staff.ts: keepers' care across the zoo (short of them, wellbeing.ts hits
+  every pen; sick ones hit their pen). server game/zoo/zooNight.ts at midnight after the feed: wages
+  from the till then the owner (staff walk out, the dearest first, if there's nothing to pay with),
+  vets treat the sick, the untreated may die, new cases by how badly they fare. Office Staff group
+  (hud/zooStaffPanel.ts). Protocol `zoo` op `staff` (v45). `npx tsx scripts/zoo-staff.ts`.
 - Placing things in your rooms (2026-12-04, docs/GROW.md slice 1, PLAN.md R): items with `place`
   (ItemSpec.place: footprint in 0.5 m grid cells, height, model, `tag` / `on`, `solid`, `light`) go
   down in a ground-floor room of yours (a property's walk-in room, a bought home's generic one):

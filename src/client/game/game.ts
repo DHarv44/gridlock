@@ -25,6 +25,7 @@ import { dealerShop } from '../hud/dealerShop';
 import { mechanicShop } from '../hud/mechanicShop';
 import { gunShop } from '../hud/gunShop';
 import { Showroom } from '../hud/showroom';
+import { Gunsmith } from '../hud/gunsmith';
 import { verbOf } from '../../shared/verbs';
 import { OffscreenPlayers } from '../hud/offscreenPlayers';
 import { GRAVE_COLOR } from '../hud/graveIcon';
@@ -150,6 +151,7 @@ export class Game {
   });
   private garage = new PaintGarage();
   private shop = new Showroom();
+  private smith = new Gunsmith();
   private offscreen: OffscreenPlayers;
   private objectiveBadge: ObjectiveBadge;
   private phone: Phone;
@@ -300,6 +302,7 @@ export class Game {
       send: (m) => conn.send(m), isToggleKey: (code) => this.input.bindings.keys('inventory').includes(code),
       opened: () => { this.input.enabled = false; this.input.release(); }, closed: () => { this.input.enabled = true; },
       place: (i) => this.builder.start(i),
+      modify: (u) => this.openSmith('Your workbench', u),
     });
     // The ` console (hud/devConsole.ts): the game's keys are its own while it's open.
     this.console = new DevConsole(this.hud.root, {
@@ -325,6 +328,7 @@ export class Game {
       if (this.inventory.isOpen) this.inventory.nav(c);
       else if (this.garage.isOpen) this.garage.nav(c);
       else if (this.shop.isOpen) this.shop.nav(c);
+      else if (this.smith.isOpen) this.smith.nav(c);
       else if (this.tables.isOpen) this.tables.nav(c);
       else if (this.phone.capturing || this.phone.ringingNow) this.phone.nav(c);
       else if (!this.bigMap.isOpen) this.pane.nav(c);
@@ -404,7 +408,7 @@ export class Game {
     this.input.enabled = false;
     this.input.release();
     const send = (op: 'buy' | 'ticket' | 'collect', n?: number) => this.conn.send({ t: 'zoo', op, g, ...(n === undefined ? {} : { n }) });
-    const sendPen = (op: 'animal' | 'habitat', p: number, s: string, n?: number) => this.conn.send({ t: 'zoo', op, g, p, s, ...(n === undefined ? {} : { n }) });
+    const sendPen = (op: 'animal' | 'habitat' | 'staff', p: number, s: string, n?: number) => this.conn.send({ t: 'zoo', op, g, p, s, ...(n === undefined ? {} : { n }) });
     this.tables.open({ screen: () => zooOffice(this.map.city, g, place.name, this.you!, send, sendPen), leave: () => {}, close: () => { this.input.enabled = true; } });
   }
 
@@ -487,6 +491,7 @@ export class Game {
         if (!this.interact.current.property && verbOf(this.interact.current.place.verb)?.shop) { this.openShop(this.interact.current.place); break; } // shop counter (hud/showroom.ts)
         if (this.interact.current.place.verb === 'table') { this.openTable(this.interact.current.place.id); break; } // a card or casino table (hud/cardTable.ts)
         if (this.interact.current.place.verb === 'zooOffice') { this.openZooOffice(this.interact.current.place.id); break; } // hud/zooOffice.ts
+        if (this.interact.current.place.verb === 'bench') { this.openSmith(this.interact.current.place.name); break; } // a gun shop's workbench (hud/gunsmith.ts)
         if (this.you) this.interact.toggle(() => this.you!, () => this.profile, this.owners, (kind, id, place) => this.conn.send({ t: 'buy', kind, id, place }), () => this.bag);
         break;
       case 'chat': this.openChat(false); break;
@@ -496,12 +501,12 @@ export class Game {
         break;
       }
       case 'phone':
-        if (this.garage.isOpen || this.shop.isOpen || this.tables.isOpen || this.inventory.isOpen) break;
+        if (this.garage.isOpen || this.shop.isOpen || this.smith.isOpen || this.tables.isOpen || this.inventory.isOpen) break;
         if (RULES.cellPhone) this.phone.button();
         break;
       case 'view': this.viewMode = nextAllowedView(this.viewMode, this.settings); this.input.setFirstPerson(this.viewMode !== 'top'); break;
       case 'inventory':
-        if (this.garage.isOpen || this.shop.isOpen || this.tables.isOpen || this.chatting) break;
+        if (this.garage.isOpen || this.shop.isOpen || this.smith.isOpen || this.tables.isOpen || this.chatting) break;
         if (this.phone.isOpen) this.phone.close();
         if (this.pane.isOpen) this.pane.close();
         if (this.bigMap.isOpen) this.bigMap.close();
@@ -511,6 +516,7 @@ export class Game {
         if (this.inventory.isOpen) { this.inventory.close(); return; }
         if (this.garage.isOpen) { this.garage.leave(); return; }
         if (this.shop.isOpen) { this.shop.leave(); return; }
+        if (this.smith.isOpen) { this.smith.leave(); return; }
         if (this.tables.isOpen) { this.tables.back(); return; }
         if (this.phone.isOpen) { this.phone.close(); return; }
         if (this.bigMap.isOpen) { this.bigMap.close(); return; }
@@ -701,7 +707,7 @@ export class Game {
     // At the wheel it takes only the D-pad, A and B, as a ringing call does: the sticks and triggers
     // keep driving.
     const phonePad = this.phone.capturing && !this.touch.active, wheel = this.you?.mode === Mode.Driver;
-    this.input.pollPad(dt, this.inventory.isOpen || this.pane.isOpen || this.bigMap.isOpen || this.garage.isOpen || this.shop.isOpen || this.tables.isOpen || (phonePad && !wheel), this.phone.ringingNow || (phonePad && wheel));
+    this.input.pollPad(dt, this.inventory.isOpen || this.pane.isOpen || this.bigMap.isOpen || this.garage.isOpen || this.shop.isOpen || this.smith.isOpen || this.tables.isOpen || (phonePad && !wheel), this.phone.ringingNow || (phonePad && wheel));
     this.builder.padTick(); // every frame: the HUD's update, which moves the ghost, runs every other one
     this.acc += dt;
     this.statics.doors.clock = now / 1000; // doors your own steps open wait for the server (world/doorState.ts)
@@ -1033,6 +1039,14 @@ export class Game {
     this.input.release();
     if (place.verb === 'gunshop') this.shop.open(gunShop({ shop: place.name, stock, you: () => this.you, gear: () => this.bag, buy: send, close }));
     else this.shop.open(dealerShop({ shop: place.name, stock, you: () => this.you, buy: (id) => send('vehicle', id), close }));
+  }
+
+  /** A workbench (a gun shop's, or "Modify" at a place of yours): the gunsmith screen, controls off. */
+  private openSmith(where: string, gun?: number): void {
+    if (this.smith.isOpen || !this.you) return;
+    this.input.enabled = false;
+    this.input.release();
+    this.smith.open({ where, gun, gear: () => this.bag, send: (m) => this.conn.send(m), close: () => { this.input.enabled = true; } });
   }
 
   /** Mechanic: the car goes up on the stand in the showroom (hidden on the street, controls off). */
