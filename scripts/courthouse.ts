@@ -11,7 +11,7 @@ export {};
 process.env.GRIDLOCK_DATA = 'data-smoke/courthouse';
 const { rmSync } = await import('node:fs');
 rmSync('data-smoke/courthouse', { recursive: true, force: true });
-const { PROPERTIES, RULES, SERVICES } = await import('../src/shared/packs');
+const { PROFESSIONS, PROPERTIES, RULES, SERVICES } = await import('../src/shared/packs');
 const { generateCity } = await import('../src/shared/world/city');
 const { DIR_VEC } = await import('../src/shared/world/cityTypes');
 const { PORTICO_D, PORTICO_MIN_H, porticoOf } = await import('../src/shared/world/portico');
@@ -111,6 +111,39 @@ check(reachable(ch, ch.counter) && reachable(ch, ch.clerk), 'city hall: the coun
 check(reachable(ch, ch.guards[0].spot), 'city hall: the mayor\'s office');
 const po = interior('post_office');
 check(reachable(po, po.counter) && reachable(po, po.guards[0].spot), 'the post office: the counter and the sorting room');
+
+// Its people: census residents in their trades (professions.ts), hired post by post on its shifts.
+const { shownName } = await import('../src/server/game/professions');
+const { workingShift } = await import('../src/shared/shopHours');
+const pl = room.join('Visitor', { send: () => {}, close: () => {} });
+if (typeof pl === 'string') throw new Error(pl);
+room.stop();
+const roster = w.services!, census = room.census;
+const postOf = (i: Interior, k: number) => roster.posts.get(`${i.place.lot}/interior-guard/${k}`);
+const staffOf = (i: Interior, k: number) => (postOf(i, k)?.staff ?? []).filter((r) => !!r);
+const name = (r: (typeof census.residents)[number]) => shownName(r.identity!.name, r);
+const officers = staffOf(ct, 0), judges = staffOf(ct, 1), bailiffs = staffOf(ct, 2);
+check(officers.length >= 3 && officers.every((r) => r.profession === 'court_officer'), `court security at the arch round the clock (${officers.length} shifts: ${officers.map(name).join(', ')})`);
+check(judges.length >= 1 && judges.every((r) => r.profession === 'judge' && r.job!.title === 'Judge' && workingShift(r.job!.start, 10 * 60) && !workingShift(r.job!.start, 22 * 60)),
+  `a judge on the bench by day, not at night (${judges.map(name).join(', ')})`);
+check(bailiffs.length >= 1 && bailiffs.every((r) => r.profession === 'bailiff'), `a bailiff (${bailiffs.map(name).join(', ')})`);
+const atLot = (i: Interior) => census.residents.filter((r) => r.job?.lot === i.place.lot && !r.deceased);
+const window = atLot(ct).filter((r) => r.job!.role === 'clerk');
+check(window.length >= 1 && window.every((r) => r.profession === 'court_clerk'), `the clerk of court at the window (${window.map(name).join(', ')})`);
+const trades = new Set(atLot(ct).map((r) => r.profession));
+check(trades.has('parole_officer') && [...trades].every((t) => PROFESSIONS.find((p) => p.id === t)?.at?.includes('verb:court')), `the courthouse's other jobs are its trades: ${[...trades].join(', ')}`);
+const mayor = staffOf(ch, 0)[0];
+check(mayor?.profession === 'mayor', `the mayor in city hall: ${mayor && name(mayor)}`);
+const sorters = staffOf(po, 0), poCounter = atLot(po).filter((r) => r.job!.role === 'clerk');
+check(sorters.every((r) => r.profession === 'postal_worker') && sorters.length >= 1 && poCounter.every((r) => r.profession === 'postal_clerk') && poCounter.length >= 1,
+  `the post office: ${poCounter.length} postal clerks on the counter, ${sorters.length} sorters`);
+const bonds = city.interiors.find((i) => !i.property && SERVICES[i.place.spec].id === 'bail_bonds')!;
+check(atLot(bonds).filter((r) => r.job!.role === 'clerk').every((r) => r.profession === 'bail_bondsman'), 'a bail bondsman behind the counter, all hours');
+
+// Townsfolk on the squares: out for an hour or two on the benches.
+const squares = new Set(city.lots.filter((l) => l.square !== undefined).map((l) => l.id));
+const visitors = census.residents.filter((r) => r.outings?.some((o) => squares.has(o.lot)));
+check(visitors.length >= 40, `${visitors.length} townsfolk spend time on the squares`);
 
 console.log(failures ? `${failures} FAILED` : 'all passed');
 process.exit(failures ? 1 : 0);

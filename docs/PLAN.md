@@ -301,6 +301,45 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   - Tow, heavy-tow, tow-yard, semi-recovery and stolen-vehicle scripts, plus placing.ts.
   - Whichever front-menu once-over or organic-population work sign-awnings doesn't finish.
   - Bug: characterStore.saveProgress never saves `tack`/`groom` to the browser.
+  - Horse country leftovers (horse trailers shipped, changelog 309):
+    - Horses aren't drawn inside a trailer: they're kept in the registry while boxed
+      (server/game/systems/horseboxes.ts), and the client draws an empty box.
+    - AI drivers never load horses: ranch hands don't trailer stock, and `horse_rig` traffic runs empty.
+    - Trailers are sold only on the back of a dually (Prestige Motors `horse_rig` / `goose_rig`), not
+      on their own. None stand parked at the ranches, because the yard pad is where bought horses
+      are delivered (shared/world/ranch.ts).
+    - Only your own registered horse can be loaded, so a stolen horse can't be trailered to the glue works.
+    - A trailer only jack-knifes while reversing (server/game/systems/trailers.ts). A crash at speed
+      doesn't fold it.
+    - If a trailer is destroyed with horses in it, they reappear where they were loaded, unhurt.
+    - In-game, only seen spawned by cheat: horse_rig AI traffic, the gooseneck's turning, and
+      unloading on the client.
+    - The ranch's Blender art borrows the zoo's `zoo_brick` and `zoo_hay` materials
+      (art/ranch_buildings.py, art/ranch_pieces.py). Recoloring the zoo would recolor the ranch.
+    - The walk-in barn (described under horse country below).
+  - Airport slices 4–6 (see Airport, further down). Slice 3, the airliners, landed on main as #305
+    (scripts/airliners.ts) and reaches staging when main is merged in.
+    - Slice 4, airport people: tower controllers, gate agents, screeners, baggage and ramp crew,
+      marshallers, fuelers, mechanics, and shop and bar staff as census professions on shifts.
+      Pilots and cabin crew come and go with the flights. Today the tugs, baggage tractors and
+      fuel trucks drive themselves (systems/groundCrew.ts), with nobody in them.
+    - Slice 5, small planes: buy one, keep it in a hangar, and fly it, with takeoff, landing and
+      crashes.
+    - Slice 6, player work: baggage and fuel runs on the apron, and charter and cargo flights.
+    - Airport markers on the compass bar and the map, following the map's PLACE_ICON pattern.
+  - Airport rough edges:
+    - Airliners give way only to each other (`blocked` in systems/airliners.ts). Players, cars and
+      people on the runway, taxiway or apron get driven through. The ground crew
+      (systems/groundCrew.ts) has the same problem.
+    - Untested: players or NPC cars colliding with an airliner (scripted, armored, 100000 hp), and
+      airliners at a second airport or in another universe's pack.
+    - Departing airliners carry nobody: travelers in the terminal (systems/airportTravellers.ts)
+      never board.
+    - Arriving visitors spawn only with a player within 300 m of the terminal doors.
+    - The jet bridges (render/airportView.ts) were checked in the browser only once, with one
+      airliner on a stand at a time.
+    - In one test worktree, every Blender vehicle glb loaded with no parts and crashed
+      mergeGeometries. Not seen yet on the shared server; check it there.
 
 - **NEXT FREE SESSION: walk up and talk to anyone** (asked 2026-12-04; replaces click-to-inspect,
   which only works top-down with a mouse). The user's design: walk up to a person and press the
@@ -363,7 +402,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   Nouns (ranches, the glue works, horse breeds, the dually, trailers, prices) in Bayhaven's pack;
   the verbs (towing, loading animals, selling stock) in the engine.
   Built so far: ranches with staff, ownership and a vet; the glue works and its pasture; tack and
-  Cobb's Feed & Tack (changelogs 256, 277, 288). Still to do:
+  Cobb's Feed & Tack (changelogs 256, 277, 288); the dually (298); horse trailers that hitch, swing,
+  jack-knife backing up and carry your horses (309). Still to do (see the wind-down list above):
   - **Walk-in barn (interiors work).** The ranch barn is a solid Blender model on a grounds lot.
     Interiors (world/interiors.ts) lay out a lot's street building, so a barn you walk into needs
     the interior system to take a building that stands inside grounds: stalls with horses in them,
@@ -811,7 +851,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     2. (done 2026-12-04: world/terminalLayout.ts, the Departures Bar property, systems/airportTravellers.ts, scripts/airport-terminal.ts) *The terminal inside.* Walk through it: check-in, security, the departure lounge and the
        gates, with the airport bar airside (departure boards, apron window, carry-ons, steep
        prices).
-    3. *Airliners.* A timetable from the pack. Airliners land, taxi, park at a stand, push back
+    3. (done 2026-12-04: AirportSpec.traffic, movement 'jet', systems/airliners.ts, airlinerRoutes.ts, groundCrew.ts, render/airportView.ts, scripts/airliners.ts) *Airliners.* A timetable from the pack. Airliners land, taxi, park at a stand, push back
        and take off, with jet bridges and ground vehicles round them. Arrivals bring visitors.
        Add the fuel farm the fuel trucks come from.
     4. *Airport people.* PROFESSIONS on shifts with their dress: controllers in the tower, gate
@@ -888,7 +928,10 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
      `cells`, locked like the jail's); city hall with counters and the mayor's office; the post
      office with a counter, PO boxes and a sorting room. The front: steps and columns
      (world/frontage.ts). `scripts/courthouse.ts`.
-  3. **Its people.** PROFESSIONS (pack): judge, court clerk, bailiff, court security officer,
+  3. **Its people.** (People done 2026-12-04: professions.ts court/city hall/post/paper/bonds/
+     lawyer trades incl. the parole officer, archetypes judge/bailiff/court_officer/court_clerk/
+     postal/bondsman, PlanJob posts in civicPlans.ts, counter trades; outings.ts draws townsfolk
+     to the nearest square from 1.5 km. Market days next.) PROFESSIONS (pack): judge, court clerk, bailiff, court security officer,
      city hall clerk, postal worker, reporter, bail bondsman, lawyer. Posts through PlanJob
      (serviceRoster.ts): judges and courtroom staff by day, a guard at the doors round the clock,
      the post office's counter on shop hours; census jobs at those places draw these trades.

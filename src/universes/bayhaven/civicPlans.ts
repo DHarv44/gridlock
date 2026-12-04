@@ -64,10 +64,13 @@ export const COURTHOUSE_PLAN: InteriorPlan = {
   ],
   counter: [3.2, 4.3],
   clerk: [3.2, 6.1],
+  clerkArch: 'court_clerk',
+  // Census residents at work (professions.ts): security at the arch round the clock, the judge on
+  // the bench and the bailiff by the jury box by day.
   guards: [
-    { at: [9.6, 2.9], arch: 'security', look: [8, 0.5] },
-    { at: [10.6, 11.0], arch: 'executive', look: [10.6, 6] },
-    { at: [12.9, 10.9], arch: 'cop', look: [10.6, 8] },
+    { at: [9.6, 2.9], arch: 'court_officer', look: [8, 0.5], job: { profession: 'court_officer' } },
+    { at: [10.6, 11.0], arch: 'judge', look: [10.6, 6], job: { profession: 'judge' } },
+    { at: [12.9, 10.9], arch: 'bailiff', look: [10.6, 8], job: { profession: 'bailiff' } },
   ],
   cells: [[0.3, 2.55, 11.22, 13.7], [2.75, 5.0, 11.22, 13.7]],
 };
@@ -90,9 +93,10 @@ export const CITY_HALL_PLAN: InteriorPlan = {
   ],
   counter: [6, 3.8],
   clerk: [6, 5.9],
+  clerkArch: 'business',
   guards: [
-    { at: [6, 10.2], arch: 'executive', look: [6, 8.2] },
-    { at: [10.2, 1.4], arch: 'security', look: [6, 0.5] },
+    { at: [6, 10.2], arch: 'executive', look: [6, 8.2], job: { profession: 'mayor' } },
+    { at: [10.2, 1.4], arch: 'security', look: [6, 0.5], job: { profession: 'city_guard' } },
   ],
 };
 
@@ -112,7 +116,8 @@ export const POST_OFFICE_PLAN: InteriorPlan = {
   ],
   counter: [6.2, 4.3],
   clerk: [6.2, 6.3],
-  guards: [{ at: [2.2, 8.6], arch: 'worker', look: [2.2, 9.6] }],
+  clerkArch: 'postal',
+  guards: [{ at: [2.2, 8.6], arch: 'postal', look: [2.2, 9.6], job: { profession: 'postal_worker' } }],
 };
 
 // The local paper: the front desk, a bench to wait on; the newsroom behind, desks in rows, the
@@ -128,9 +133,10 @@ export const NEWSROOM_PLAN: InteriorPlan = {
   ],
   counter: [4.5, 2.0],
   clerk: [4.5, 3.8],
+  clerkArch: 'business',
   guards: [
-    { at: [4.1, 6.6], arch: 'business', look: [4.1, 5.8] },
-    { at: [6.9, 8.5], arch: 'executive', look: [6.9, 7.9] },
+    { at: [4.1, 6.6], arch: 'business', look: [4.1, 5.8], job: { profession: 'reporter' } },
+    { at: [6.9, 8.5], arch: 'executive', look: [6.9, 7.9], job: { profession: 'editor' } },
   ],
 };
 
@@ -146,7 +152,7 @@ export const BAIL_BONDS_PLAN: InteriorPlan = {
   ],
   counter: [4, 2.9],
   clerk: [4, 4.8],
-  clerkArch: 'business',
+  clerkArch: 'bondsman',
 };
 
 // A lawyer's office: reception and a couch to wait on out front, the lawyer's office behind.
@@ -161,7 +167,8 @@ export const LAW_OFFICE_PLAN: InteriorPlan = {
   ],
   counter: [6.1, 1.7],
   clerk: [6.1, 3.6],
-  guards: [{ at: [4.1, 8.0], arch: 'executive', look: [4.1, 6.8] }],
+  clerkArch: 'business',
+  guards: [{ at: [4.1, 8.0], arch: 'executive', look: [4.1, 6.8], job: { profession: 'lawyer' } }],
 };
 
 export const CIVIC_PLANS: Record<string, InteriorPlan> = {
