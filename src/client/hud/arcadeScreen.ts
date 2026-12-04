@@ -24,8 +24,8 @@ export function arcadeScreen(city: City, spot: TableSpot, you: YouState, send: T
     op: (m) => send({ ...m, table: spot.id }),
   });
   const playing = run.mode === 'play' || run.mode === 'initials';
-  // Someone beside you has put a coin in a two-player cabinet: you can join their game.
-  const joinable = game.players === 2 && arcadeOpen(spot.id) && (run.mode === 'attract' || run.mode === 'over');
+  // Someone beside you has put a coin in a cabinet for several with a seat free: you can join their game.
+  const joinable = (game.players ?? 1) > 1 && arcadeOpen(spot.id) && (run.mode === 'attract' || run.mode === 'over');
   const felt = `<div class="arc" style="--arc-main:${game.colors.main};--arc-accent:${game.colors.accent}">
     <div class="arc-marquee">${esc(game.name)}</div>
     <div class="arc-bezel"><canvas class="arc-cv" data-t="${spot.id}" width="${game.w}" height="${game.h}"></canvas></div></div>`;
@@ -36,8 +36,8 @@ export function arcadeScreen(city: City, spot: TableSpot, you: YouState, send: T
     ...(playing ? { leaveWarn: 'Walking away ends your game' } : {}),
     primary: playing ? { text: 'Playing', off: true, act: () => {} }
       : run.mode === 'coin' ? { text: 'Coin in…', off: true, act: () => {} }
-      : run.mode === 'wait' ? { text: 'Start with one player', key: 'Enter', act: () => run.go() }
-      : joinable ? { text: short ? 'Not enough cash' : 'Join in as player 2', price: $(play), off: short, key: 'Enter', act: () => { run.coin(); send({ op: 'arcJoin', table: spot.id }); } }
+      : run.mode === 'wait' ? (run.host ? { text: 'Start now', key: 'Enter', act: () => run.go() } : { text: 'Waiting for the start', off: true, act: () => {} })
+      : joinable ? { text: short ? 'Not enough cash' : 'Join in', price: $(play), off: short, key: 'Enter', act: () => { run.coin(); send({ op: 'arcJoin', table: spot.id }); } }
       : { text: short ? 'Not enough cash' : 'Insert coin', price: $(play), off: short, key: 'Enter', act: () => { run.coin(); send({ op: 'arcCoin', table: spot.id }); } },
   };
 }

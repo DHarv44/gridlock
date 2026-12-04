@@ -2,7 +2,7 @@
 // and things in single lanes (mud, puddles, hay bales). Each track is laid out from its own little
 // recipe, so it's the same every time. Metres; x along the track, h up.
 export const RES = 0.25;
-export const LANES = 4;
+export const LANES = 6;
 export const START_X = 6;
 
 export type Patch = { x: number; len: number; lane: number; kind: 'mud' | 'puddle' };

@@ -27,13 +27,14 @@ export interface Rider {
   cooled: number; done: number;
   /** For the score: perfect landings, wheelie metres; this step's landing (for the look). */
   perfects: number; wheelies: number; landed: '' | 'perfect' | 'wobble';
-  cpu: boolean; tint: number;
+  /** Whose bike it is (the player's seat at the cabinet; -1 for a computer rider), its colours. */
+  seat: number; tint: number;
 }
 
-export function newRider(lane: number, cpu: boolean, tint: number): Rider {
+export function newRider(lane: number, seat: number, tint: number): Rider {
   return {
     x: START_X, y: 0, vy: 0, v: 0, lane, laneTo: lane, air: false, pitch: 0, wheelie: 0, heat: 0, stall: 0,
-    stage: 'ride', timer: 0, bx: 0, by: 0, cooled: -1, done: -1, perfects: 0, wheelies: 0, landed: '', cpu, tint,
+    stage: 'ride', timer: 0, bx: 0, by: 0, cooled: -1, done: -1, perfects: 0, wheelies: 0, landed: '', seat, tint,
   };
 }
 
