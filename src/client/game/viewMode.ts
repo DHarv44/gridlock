@@ -42,5 +42,5 @@ export function viewSpot(mode: ViewMode, own: OwnState, at: { x: number; y: numb
     const s = riding ? sway.step(riding, own.angle, own.vx, own.vy) : sway;
     return { ...base, angle: own.angle, eye: e.z, fwd: e.x + s.fwd, side: e.y + s.side, turn: look.yaw, pitch: look.pitch + s.pitch };
   }
-  return { ...base, angle: input.fpYaw, pitch: input.fpPitch, ...(chase ? { eye: CHASE_FOOT_H, back: CHASE_FOOT } : { eye: EYE_FOOT }) };
+  return { ...base, angle: input.fpYaw, pitch: input.fpPitch, ...(chase ? { eye: CHASE_FOOT_H, back: CHASE_FOOT } : { eye: EYE_FOOT, clear: !room }) };
 }

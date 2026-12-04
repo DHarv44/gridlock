@@ -40,7 +40,7 @@ import { Crosshair, zoomFloor } from '../hud/crosshair';
 import { PaintGarage } from '../hud/paintGarage';
 import { cleanVoice, RADIO, RULES, SERVICES, TABLES, VEHICLES, ZONES } from '../../shared/packs';
 import { floats } from '../../shared/sim/kinds';
-import { obstacleLead, vehicleObstacles } from './obstacles';
+import { eyeClear, obstacleLead, vehicleObstacles } from './obstacles';
 import { MAP_SIZE, type Place } from '../../shared/world/cityTypes';
 import { BigMap } from '../hud/bigMap';
 import { Minimap } from '../hud/minimap';
@@ -200,6 +200,7 @@ export class Game {
     this.cam = new ChaseCamera(this.stage.camera);
     this.seatView = new SeatView(this.stage.camera, this.stage.scene);
     this.seatView.blocker = (x0, y0, x1, y1, z) => statics.raycast(x0, y0, x1, y1, z)?.t ?? null;
+    this.seatView.pushOut = (p, z) => eyeClear(this.store, statics, p, z);
     this.ground = cs.ground;
     this.tumbleweeds = cs.tumbleweeds;
     const meshes = cs.meshes;
@@ -669,6 +670,7 @@ export class Game {
     const seat = own?.vid && !own.driving ? this.store.all.get(own.pid)?.data[9] ?? 1 : 0;
     const eyes = !sat && own && up && !shot && this.you?.mode !== Mode.Dead
       ? viewSpot(this.viewMode, own, up, upH + own.alt, this.input, up.f === 0 ? this.seats.roomAt(own.x, own.y) : undefined, riding, seat) : null;
+    if (eyes && up && up.f !== 0) eyes.clear = false; // upstairs the street's things aren't round you
     this.seatView.apply(dt, sat ? { ...sat, floor: heightAt(sat.x, sat.y) } : eyes, sat ? this.input.look() : { x: 0, y: 0 }, !sat && !own?.vid && this.input.scoped);
     // Your own body's out of the way only looking out of your eyes.
     this.view.firstPerson = this.seatView.inside && (!!sat || this.viewMode === 'first');

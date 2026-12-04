@@ -34,11 +34,12 @@ const SHOULDER = 0.6, SHOULDER_IN = 0.35, SHOULDER_ZOOM = 0.12;
  *  (the mouse's, walking) rather than eased. `back`: the chase view, this far behind the pivot along
  *  the look (orbiting up as you look down). `smooth`: the view swings after a turning vehicle.
  *  `fwd`/`side`: the eye this far ahead of / to the right of (x, y) along `angle` (a driver's seat);
- *  `turn`: the head turned from `angle` (rad, + right), with `pitch`. */
+ *  `turn`: the head turned from `angle` (rad, + right), with `pitch`. `clear`: the eye's kept out of
+ *  vehicles and solid things (on foot, at street level). */
 export interface SeatSpot {
   x: number; y: number; floor: number; angle: number; room?: { room: Rect; wallH: number };
   eye?: number; pitch?: number; back?: number; smooth?: boolean;
-  fwd?: number; side?: number; turn?: number;
+  fwd?: number; side?: number; turn?: number; clear?: boolean;
 }
 /** The first thing solid on the line from (x0, y0) to (x1, y1) at `z` over the ground: how far
  *  along it (0..1), or null when clear (the client's collision world, shared/world/collision.ts). */
@@ -125,6 +126,12 @@ export class SeatView {
       floor + (this.spot.eye ?? EYE_H) - dy * back,
       y + Math.sin(head) * fwd - dz * back + Math.cos(head) * side,
     );
+    // On foot, a van parked against you or a container you're pressed to mustn't swallow your eyes.
+    if (this.spot.clear && this.pushOut) {
+      const p = { x: this.eye.x, y: this.eye.z };
+      this.pushOut(p, this.spot.eye ?? EYE_H);
+      this.eye.x = p.x; this.eye.z = p.y;
+    }
     this.look.set(this.eye.x + dx, this.eye.y + dy, this.eye.z + dz);
     this.m.lookAt(this.eye, this.look, this.up);
     this.toQ.setFromRotationMatrix(this.m);
@@ -140,6 +147,8 @@ export class SeatView {
 
   /** Walls and other solid things between the camera and its pivot (set by the game). */
   blocker: Blocker | null = null;
+  /** Moves a point at `z` over the ground out of anything solid it's inside (set by the game). */
+  pushOut: ((p: { x: number; y: number }, z: number) => void) | null = null;
   /** How far back the chase camera is now (m), pulled in by a wall and easing back out. */
   private reach = -1;
 
