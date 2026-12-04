@@ -35,6 +35,8 @@ export interface Household {
   sale?: { price: number; since: number };
   /** A player's home (their room profile key): nobody else lives here. */
   owner?: string;
+  /** What the player paid for it (refunded if the city's reset: server/reset.ts). */
+  paid?: number;
 }
 
 /** A member's place in their household. */
