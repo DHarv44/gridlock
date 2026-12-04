@@ -1,7 +1,7 @@
 // The inventory (packs ITEMS, docs/INVENTORY.md): what players carry, guns and all, in equip slots
 // and grids. Things are bought over counters, picked up off the street (walk over them), taken off
-// bodies, out of parked cars' trunks, tills, safes and vaults; moved about, used, dropped, handed
-// over or sold to other players, stashed at your property, fenced. Each player is sent their view
+// bodies, out of tills, safes and vaults; moved about, used, dropped, handed over or sold to other
+// players, stashed at your property or in a car's trunk (items/trunks.ts), fenced. Each player is sent their view
 // whenever it or what's around them (a stash, a trunk, someone to trade with) changes.
 import { ITEMS, RULES, vehicleIndex } from '../../../shared/packs';
 import { type BuyKind, type C2S, type GearView, Mode, PK, type S2C } from '../../../shared/protocol';
@@ -11,12 +11,13 @@ import { carried, gearWeight, newGrid, stowItem, takeOff } from './gear';
 import { arm, armedFromGear } from './gearGuns';
 import { equip, moveThing, quick, split } from './gearMove';
 import { loadInto, viewGrid, viewSlots } from './gearSave';
-import { openTrunk, trunkAt, useItem } from './itemUse';
+import { useItem } from './itemUse';
 import { lostOnBust, lostOnDeath } from './losses';
 import { drop, dropThings, roll } from './loot';
 import { buyItem, fenceItem } from './shop';
 import { Stashes } from './stashes';
 import { nearPlayers, Trades } from './trade';
+import { Trunks } from './trunks';
 
 type ItemMsg = Extract<C2S, { t: 'item' }>;
 
@@ -27,6 +28,7 @@ const LOOK_EVERY = 0.5, STREET_EVERY = 30, STREET_LIFE = 120;
 export class Inventory {
   readonly stashes: Stashes;
   readonly trades: Trades;
+  readonly trunks: Trunks;
   /** Gear changed: the room saves the character. */
   onChange: (pl: Player) => void = () => {};
   /** The last view each player was sent (JSON), so it's resent only when it changes. */
@@ -37,6 +39,7 @@ export class Inventory {
 
   constructor(private w: World, saved?: ConstructorParameters<typeof Stashes>[1]) {
     this.stashes = new Stashes(w, saved);
+    this.trunks = new Trunks(w, this.stashes);
     this.trades = new Trades(w, (pl) => this.changed(pl));
     w.onBody = (v, x, y, dropped) => this.body(v, x, y, dropped);
     w.onBusted = (pl) => this.busted(pl);
@@ -55,8 +58,11 @@ export class Inventory {
     return p && !p.dead && pl.mode < Mode.Dead ? p : undefined;
   }
 
-  /** The stash grid of yours you're at, if any. */
+  /** The grid beside your own on the screen: the open trunk you're at, else the stash of yours you're
+   *  at, if any. */
   private stashAt(pl: Player, p: Ped) {
+    const t = this.trunks.at(pl, p);
+    if (t?.open) return { name: `${t.v.spec.name} trunk`, grid: this.trunks.grid(t.v) };
     const spot = this.stashes.at(pl, p);
     return spot ? { name: spot.name, grid: this.stashes.get(spot.key) } : null;
   }
@@ -81,11 +87,7 @@ export class Inventory {
       case 'equip': said = equip(pl.gear, stash, u); break;
       case 'quick': said = stash ? quick(pl.gear, stash, u) : 'Not at a place of yours.'; break;
       case 'split': said = split(pl.gear, stash, u, Math.floor(Number(m.n))); break;
-      case 'trunk': {
-        const v = trunkAt(w, pl, p);
-        said = v && v.id === Number(m.vid) ? openTrunk(w, pl, p, v) : 'Not at its trunk.';
-        break;
-      }
+      case 'trunk': said = this.trunks.force(pl, p, Number(m.vid)); break;
     }
     if (said) w.notify('info', said, pl);
     this.changed(pl);
@@ -105,7 +107,8 @@ export class Inventory {
     const carOf = (vin: string) => { const r = w.registry.find(vin); return r ? vehicleIndex(r.model) : undefined; };
     const worn = (s: 'rig' | 'backpack') => { const t = g.slots[s]; return t && 'grids' in t ? (t.grids ?? []).map((x) => viewGrid(x, carOf)) : []; };
     const stash = p ? this.stashAt(pl, p) : null;
-    const trunk = p ? trunkAt(w, pl, p) : null;
+    const shut = p ? this.trunks.at(pl, p) : null;
+    const trunk = shut && !shut.open ? shut.v : null;
     return {
       slots: viewSlots(g, carOf), pockets: g.pockets.map((x) => viewGrid(x, carOf)), rig: worn('rig'), backpack: worn('backpack'),
       kg: Math.round(gearWeight(g) * 10) / 10,
@@ -142,6 +145,7 @@ export class Inventory {
     this.trades.update();
     if (w.time >= this.nextLook) {
       this.nextLook = w.time + LOOK_EVERY;
+      this.trunks.update();
       for (const pl of w.players.values()) this.send(pl);
     }
     if (w.time >= this.nextStreet) { this.nextStreet = w.time + STREET_EVERY; this.street(); }

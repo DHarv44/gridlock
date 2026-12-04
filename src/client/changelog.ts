@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 212, date: '2026-12-04', title: 'Hotbar and car trunks', items: [
+    'A hotbar along the foot of the screen shows your five weapon slots (1 to 5): each gun\'s picture and rounds, the one in your hands lit. Click a slot to take it up, as its number key does.',
+    'A car\'s trunk is now storage. Stand at the back of a parked car with the inventory open and its trunk is beside your gear: move things in and out as at a stash. Bigger cars have bigger trunks.',
+    'Your own car\'s trunk opens as you walk up to it, and what you leave in it stays there for good. Anyone else\'s takes its key, or picks or a crowbar, and shuts again once you walk off.',
+    'A stranger\'s trunk has whatever its owner left in it, for you to pick through instead of it all landing in your pockets.',
+  ] },
   { id: 211, date: '2026-12-04', title: 'Real traffic lights', items: [
     'Traffic lights hang from a steel mast arm over the road, one signal head over each lane, with another on the side of the post.',
     'Each head faces the traffic coming up to it, with a black backplate and a yellow reflective border, hooded lenses and the unlit lenses dimly tinted, so you can read them from behind the wheel, in first person or in the chase view.',

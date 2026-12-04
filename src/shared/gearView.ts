@@ -19,9 +19,10 @@ export interface GearView {
   /** The grids you carry: your pockets, and those of the rig and backpack you wear. */
   pockets: GearGrid[]; rig: GearGrid[]; backpack: GearGrid[];
   kg: number;
-  /** The stash at the property of yours you're at. */
+  /** The grid beside yours: the open trunk of the parked car you're at the back of (server
+   *  items/trunks.ts), else the stash at the property of yours you're at. */
   stash: { name: string; grid: GearGrid } | null;
-  /** A parked car whose trunk you're standing at and could open. */
+  /** A parked car whose shut trunk you're standing at and could get open (picks or a crowbar). */
   trunk: { vid: number; name: string } | null;
   /** Players close enough to hand things to: [player id, name]. */
   near: [number, string][];

@@ -165,10 +165,7 @@ export class Input {
     const actions = this.bindings.actionsFor(code);
     // Keep the browser from acting on game keys (Ctrl+R reload, Space scroll, Tab focus...).
     if (actions.length || (e.ctrlKey && this.enabled)) e.preventDefault();
-    if (isDown && !e.repeat && code.startsWith('Digit') && this.enabled) {
-      const d = Number(code.slice(5));
-      this.weaponWish = this.digitWish ? this.digitWish(d) : (d + 9) % 10;
-    }
+    if (isDown && !e.repeat && code.startsWith('Digit') && this.enabled) this.pickSlot(Number(code.slice(5)));
     if (e.repeat) return;
     this.press(code, isDown);
   }
@@ -288,6 +285,11 @@ export class Input {
     if (this.triggerFires) { pad.lx = t.lx; pad.ly = t.ly; return; } // on foot
     // In a vehicle the thumb points where to go, as on foot (game/steering.ts drives toward it).
     this.driveStick = { x: t.lx, y: t.ly };
+  }
+
+  /** Takes up the weapon in slot `d` (1-5: its number key, or a click on the hotbar). */
+  pickSlot(d: number): void {
+    if (this.enabled) this.weaponWish = this.digitWish ? this.digitWish(d) : (d + 9) % 10;
   }
 
   /** A tap that counts for one tick, as if the action's key was pressed and let go. */

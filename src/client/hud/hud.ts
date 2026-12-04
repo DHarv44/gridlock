@@ -1,6 +1,7 @@
 // In-game HUD (DOM overlay): money, wanted stars, health/armour, weapon, radar, feeds, chat.
 import { VEHICLES, WEAPONS } from '../../shared/packs';
 import { type GearView, Mode, type PlayerInfo, type YouState } from '../../shared/protocol';
+import { Hotbar } from './hotbar';
 import { LevelBadge } from './levelBadge';
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', parent?: HTMLElement): HTMLElementTagNameMap[K] => {
@@ -37,6 +38,8 @@ export class Hud {
   readonly bigmap: HTMLElement;
   readonly bigmapCanvas: HTMLCanvasElement;
   private shownCash = 0;
+  /** The weapon slots along the foot of the screen (hud/hotbar.ts). */
+  readonly hotbar: Hotbar;
   onChat: (text: string) => void = () => {};
 
   constructor() {
@@ -80,6 +83,7 @@ export class Hud {
     this.bigmap = el('div', 'hud-bigmap', this.root);
     this.bigmap.hidden = true;
     this.bigmapCanvas = el('canvas', '', this.bigmap);
+    this.hotbar = new Hotbar(this.root);
     this.root.hidden = false;
   }
 
@@ -93,12 +97,14 @@ export class Hud {
 
   /** A trade offer waiting for you in the inventory (hud/inventory). */
   setBag(b: GearView): void {
+    this.hotbar.setBag(b);
     this.put('bag', b.offer ? `Offer from ${b.offer.name}` : '', (v) => { this.bagEl.textContent = v; this.bagEl.hidden = !v; });
     this.bagEl.classList.toggle('full', !!b.offer);
   }
 
   update(you: YouState, clock: string, seen: boolean): void {
     this.put('clock', clock, (v) => { this.clock.textContent = v; });
+    this.hotbar.update(you);
     this.shownCash += (you.cash - this.shownCash) * 0.2;
     if (Math.abs(you.cash - this.shownCash) < 1) this.shownCash = you.cash;
     this.put('cash', `$${Math.round(this.shownCash).toLocaleString('en-US')}`, (v) => { this.cash.textContent = v; });

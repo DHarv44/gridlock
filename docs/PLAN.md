@@ -356,6 +356,23 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   - **AR4. More cabinets of our own** in classic genres (a brick-breaker, a maze chase, a
     shooter). Paper Route's 2D games (dock, pipes, range) are faithful tributes to named games, so
     they're reshaped into our own variants rather than ported.
+- **Own the zoo** (asked 2026-12-04; after the parks and zoo design pass). The zoo is a property you
+  can buy, like the bars and the casino. Its owner runs it as a light zoo-management game, in the
+  genre of the zoo tycoon games but our own design and look, with no copied names, art or rules:
+  - **The office.** A screen in the zoo office (the bar games' box) shows the grounds as a plan:
+    the enclosures, paths, stands and gates, visitors walking them, money coming in.
+  - **Animals and enclosures.** Buy animals from the species the zoo pack has. Each wants its own
+    habitat (ground, water, shelter, space, how many together) and food. A happy one is a draw; an
+    unhappy one paces, gets sick and can escape into the city (ties in with the panther easter egg).
+  - **Staff.** Keepers feed and clean, a vet keeps animals well, guards stop escapes and vandals.
+    Wages come out of the zoo's takings (the businesses' payroll, section D).
+  - **Visitors.** Census residents and tourists come by day. Ticket price, attractions, food stands,
+    restrooms and benches decide how many come, how long they stay and what they spend. The takings
+    go in the business safe, which can be robbed.
+  - **Seen in the city.** What the owner builds is the real zoo you walk round: new enclosures,
+    animals and stands appear in the world for every player.
+  Nouns (species, habitats, stands, prices) in the pack; the verbs (happiness, visitors, escapes) in
+  the engine, so another universe could own a wildlife park or a circus menagerie.
 
 
 ## P. The AAA pass (asked 2026-12-02; the user approved every recommendation: "come up with a plan and execute until finished")

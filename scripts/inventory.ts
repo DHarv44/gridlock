@@ -22,7 +22,7 @@ try {
   const G = await import('../src/server/game/items/gear');
   const { gunsIn } = await import('../src/server/game/items/gearGuns');
   const { loadGear, saveGear } = await import('../src/server/game/items/gearSave');
-  const { trunkAt } = await import('../src/server/game/items/itemUse');
+  const { trunkCells, trunkVin } = await import('../src/server/game/items/trunks');
   if (!ITEMS.length) { console.log(`${UNIVERSE.id} has no items: skipped.`); process.exit(0); }
 
   const inbox = new Map<string, { t: string }[]>();
@@ -132,19 +132,46 @@ try {
   items.handle(a, { t: 'item', op: 'quick', u: gunsIn(a.gear).find((t) => t.h.w === rifle)!.u });
   assert(!gunsIn(a.gear).some((t) => t.h.w === rifle) && items.view(a).stash!.grid.at.some((p) => p[3].id === 'rifle'), 'a gun stashed');
 
-  // A parked car's trunk: with picks; then its key opens another without any.
+  // A parked car's trunk is a grid of its own: a stranger's is got open with picks and shown beside
+  // your gear, things go in and out, and it shuts behind you; its key opens another without any; your
+  // own car's opens as you walk up and is kept with the save (a stranger's isn't).
   const car = VEHICLES.findIndex((v) => v.movement === 'wheels' && v.seats <= 4 && v.price > 0);
   const road = w.map.nearestNode(store.x + 60, store.y);
   const v = spawnVehicle(w, car, road.x, road.y, 0);
-  at(a, road.x - v.spec.length / 2 - 0.6, road.y);
-  assert.equal(trunkAt(w, a, ped(a))?.id, v.id, 'standing at the trunk with picks');
+  const behind = (veh: typeof v, dy = 0) => at(a, road.x - veh.spec.length / 2 - 0.6, road.y + dy);
+  behind(v);
+  assert.equal(items.view(a).trunk?.vid, v.id, 'standing at a shut trunk with picks');
+  assert.notEqual(items.view(a).stash?.name, `${v.spec.name} trunk`, 'shut, its inside isn\'t shown');
   items.handle(a, { t: 'item', op: 'trunk', vid: v.id });
-  assert.equal(trunkAt(w, a, ped(a)), null, 'a trunk is gone through once');
+  const inside = items.view(a).stash;
+  assert(inside && inside.name === `${v.spec.name} trunk` && items.view(a).trunk === null, 'picked open: the trunk is beside your gear');
+  assert.deepEqual([inside.grid.w, inside.grid.h], trunkCells(v.spec), 'sized to the car');
+  stow(a, 'sandwich', 1);
+  items.handle(a, { t: 'item', op: 'quick', u: u(a, 'sandwich') });
+  assert(items.view(a).stash!.grid.at.some((p) => p[3].id === 'sandwich'), 'a sandwich put in the trunk');
+  at(a, store.x, store.y); items.update(); w.time += 1; items.update();
+  behind(v);
+  assert.equal(items.view(a).trunk?.vid, v.id, 'walked off, it shut behind you');
   const v2 = spawnVehicle(w, car, road.x, road.y + 12, 0);
   G.removeWhere(a.gear, (t) => !G.isGun(t) && !!ITEMS[t.i].use && 'open' in ITEMS[t.i].use!);
   stow(a, 'carkey', 1, false, v2.vin);
-  at(a, road.x - v2.spec.length / 2 - 0.6, road.y + 12);
-  assert(G.holdsKey(a.gear, v2.vin) && trunkAt(w, a, ped(a))?.id === v2.id, 'its key opens it');
+  behind(v2, 12);
+  assert(G.holdsKey(a.gear, v2.vin) && items.view(a).stash?.name === `${v2.spec.name} trunk`, 'its key opens it');
+  const v3 = spawnVehicle(w, car, road.x, road.y + 24, 0);
+  const reg = w.registry.get(v3);
+  if (reg) reg.owner = 'player:' + a.ownerKey; else w.registry.registerSpawn(v3, 'player:' + a.ownerKey);
+  behind(v3, 24);
+  assert(items.view(a).stash?.name === `${v3.spec.name} trunk` && !items.view(a).stash!.grid.at.length, 'your own car: open, and nothing in it you didn\'t put there');
+  stow(a, 'sandwich', 1);
+  items.handle(a, { t: 'item', op: 'quick', u: u(a, 'sandwich') });
+  const savedKeys = items.stashes.save().map(([key]) => key);
+  assert(savedKeys.some((key) => trunkVin(key) === v3.vin), 'your car\'s trunk is saved');
+  assert(!savedKeys.some((key) => trunkVin(key) === v.vin), 'a stranger\'s isn\'t');
+  const { Stashes } = await import('../src/server/game/items/stashes');
+  const reloaded = new Stashes(w, items.stashes.save()), trunkKey = savedKeys.find((key) => trunkVin(key) === v3.vin)!;
+  const trunkBack = reloaded.get(trunkKey);
+  assert.deepEqual([trunkBack.w, trunkBack.h], trunkCells(v3.spec), 'reloaded at the car\'s size');
+  assert(trunkBack.at.some((p) => !G.isGun(p.t) && ITEMS[p.t.i].id === 'sandwich'), 'with what was in it');
 
   // Busted: found contraband and the guns picked up go (not a blade); anything bought stays.
   stow(a, 'weed');

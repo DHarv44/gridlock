@@ -1,0 +1,22 @@
+/* The hotbar (hud/hotbar.ts): five weapon slots along the foot of the screen, the held one lit. */
+.hud-hotbar { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 6px; pointer-events: auto; }
+.hud-hotbar[hidden] { display: none; }
+.hb-slot {
+  position: relative; width: 104px; height: 64px; padding: 0; border: 1px solid var(--line); border-radius: 4px;
+  background: var(--panel); color: var(--ink); cursor: pointer; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  transition: border-color 0.12s, background 0.12s;
+}
+.hb-slot:hover { border-color: rgba(255, 255, 255, 0.28); }
+.hb-slot.lit { border-color: var(--accent); background: rgba(40, 33, 12, 0.88); box-shadow: 0 0 0 1px var(--accent) inset; }
+.hb-slot.empty { opacity: 0.55; }
+.hb-slot img { position: absolute; inset: 6px 10px 18px; width: calc(100% - 20px); height: calc(100% - 24px); object-fit: contain; pointer-events: none; }
+.hb-key { position: absolute; left: 6px; top: 3px; font-size: 12px; font-weight: 700; color: var(--dim); }
+.hb-slot.lit .hb-key { color: var(--accent); }
+.hb-name { position: relative; max-width: 96px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--dim); }
+.hb-slot.lit .hb-name { color: var(--ink); }
+.hb-ammo { position: absolute; right: 6px; top: 3px; font-size: 11px; font-variant-numeric: tabular-nums; color: var(--ink); }
+.hb-name { margin-bottom: 3px; }
+.hb-slot.empty .hb-name { margin-bottom: 22px; }
+body.touch .hud-hotbar { display: none; }
+@media (max-width: 760px) { .hb-slot { width: 64px; height: 52px; } .hb-name { display: none; } }

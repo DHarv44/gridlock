@@ -291,6 +291,7 @@ export class Game {
     this.phone.garage = () => this.profile.garage;
     this.phone.coverOf = () => this.profile.cover;
     this.input.digitWish = (d) => digitWeapon(this.bag, this.you?.w ?? [], d);
+    this.hud.hotbar.onPick = (d) => this.input.pickSlot(d);
     // Touch play on phones and tablets (game/touch.ts): thumbs on the screen, no pad drawn.
     this.input.touch = this.touch = new TouchControls(canvas, this.hud.root, {
       inVehicle: () => this.you?.mode === Mode.Driver || this.you?.mode === Mode.Passenger,

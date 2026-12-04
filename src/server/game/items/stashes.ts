@@ -1,6 +1,6 @@
 // Stashes: what players keep at their properties (a business or home bought from the city, or a home
 // off the housing market), a grid each (RULES.stashGrid), kept with the room's save. You get at yours
-// standing at its door or inside it.
+// standing at its door or inside it. Cars' trunks are kept here too (items/trunks.ts).
 import { RULES, type SavedPlaced } from '../../../shared/packs';
 import { roomAt } from '../ai/doors';
 import type { Ped, Player } from '../entities';
@@ -9,6 +9,7 @@ import { homeDoor } from '../housing';
 import type { World } from '../world';
 import { type Grid, newGrid } from './gear';
 import { loadGrid, saveGrid } from './gearSave';
+import { trunkVin } from './trunks';
 
 /** How close (m) to a property's door counts as being at it. */
 const AT_DOOR = 6;
@@ -21,9 +22,18 @@ export class Stashes {
 
   constructor(private w: World, saved: [string, SavedPlaced[]][] = []) {
     for (const [key, rows] of Array.isArray(saved) ? saved : []) {
-      const grid = loadGrid(rows, RULES.stashGrid);
+      // A grid of another size (a car's trunk: items/trunks.ts) says so at the end of its key.
+      const m = /\|(\d+)x(\d+)$/.exec(String(key));
+      const grid = loadGrid(rows, m ? [Number(m[1]), Number(m[2])] : RULES.stashGrid);
       if (grid.at.length) this.store.set(String(key), grid);
     }
+  }
+
+  has(key: string): boolean { return this.store.has(key); }
+
+  /** Forgets every grid whose key `keep` turns down. */
+  prune(keep: (key: string) => boolean): void {
+    for (const key of [...this.store.keys()]) if (!keep(key)) this.store.delete(key);
   }
 
   /** The stash of yours you're at (owned property or bought home), if any. */
@@ -45,13 +55,15 @@ export class Stashes {
     return null;
   }
 
-  get(key: string): Grid {
+  get(key: string, size: [number, number] = RULES.stashGrid): Grid {
     let g = this.store.get(key);
-    if (!g) { g = newGrid(RULES.stashGrid); this.store.set(key, g); }
+    if (!g) { g = newGrid(size); this.store.set(key, g); }
     return g;
   }
 
+  /** What's kept: every stash with something in it, and the trunks of players' own cars. */
   save(): [string, SavedPlaced[]][] {
-    return [...this.store].filter(([, g]) => g.at.length).map(([key, g]) => [key, saveGrid(g)]);
+    const kept = (key: string) => { const vin = trunkVin(key); return !vin || !!this.w.registry.find(vin)?.owner.startsWith('player:'); };
+    return [...this.store].filter(([key, g]) => g.at.length && kept(key)).map(([key, g]) => [key, saveGrid(g)]);
   }
 }
