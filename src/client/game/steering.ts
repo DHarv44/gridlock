@@ -13,15 +13,19 @@ import { PointDrive } from './pointDrive';
 
 const DEG = Math.PI / 180;
 const TURRET_RATE = 1.5;
-/** First person: how fast the right stick all the way over turns you (rad/s). */
-const FP_PAD_TURN = 3;
 export const AUTO_AIM_CONE = 16 * DEG;
 const clamp1 = (v: number) => Math.max(-1, Math.min(1, v));
 
 export interface SteerOut { mx: number; my: number; throttle: number; steer: number; aim: number }
 
-/** Finds an auto-aim target: returns the angle to aim at, or null. */
-export type AimAssist = (x: number, y: number, facing: number) => number | null;
+/** First person or the chase view on a controller: the auto-aim only nudges a shot onto someone
+ *  this close to the crosshair (a shooter's aim assist), not the top-down view's wide cone. With
+ *  the mouse, none: the shot goes where the crosshair is. */
+const FP_PAD_ASSIST = 4 * DEG;
+
+/** Finds an auto-aim target: returns the angle to aim at, or null. `cone`: how far off the facing
+ *  someone can be (default AUTO_AIM_CONE). */
+export type AimAssist = (x: number, y: number, facing: number, cone?: number) => number | null;
 
 export class Steering {
   facing = 0;
@@ -88,9 +92,9 @@ export class Steering {
       return { mx: 0, my: 0, throttle: clamp1(fwd + pad.rt - pad.lt), steer: clamp1(turn + pad.lx), aim };
     }
     // First person (\): W/S walk the way you look, A/D sidestep; the mouse turns you (game/input.ts).
-    // On a controller the left stick walks and sidesteps the same way, the right stick turns you.
+    // On a controller the left stick walks and sidesteps the same way, analog (push further to go
+    // faster); the right stick turns you, every frame (game/padLook.ts).
     if (input.fp) {
-      if (pad.active) input.turnHead(pad.rx * FP_PAD_TURN * dt, pad.ry * FP_PAD_TURN * 0.6 * dt);
       const ahead = fwd || -pad.ly, side = turn || pad.lx, yaw = input.fpYaw;
       const c = Math.cos(yaw), s = Math.sin(yaw);
       let mx = c * ahead - s * side, my = s * ahead + c * side;
@@ -99,7 +103,7 @@ export class Steering {
       this.facing = yaw;
       input.facingHint = yaw;
       input.aimingNow = input.scoped;
-      const aim = firing ? assist(from.x, from.y, yaw) ?? yaw : yaw;
+      const aim = firing && pad.active ? assist(from.x, from.y, yaw, FP_PAD_ASSIST) ?? yaw : yaw;
       return { mx, my, throttle: 0, steer: 0, aim };
     }
     // On foot the keys are screen directions: W north, D east, S south, A west (diagonals too).

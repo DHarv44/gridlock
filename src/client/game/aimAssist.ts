@@ -11,11 +11,11 @@ const RANGE = 45;
 
 /** `weapon`: the weapon in your hand now (an index into WEAPONS, or -1). */
 export function makeAimAssist(store: EntityStore, selfPid: () => number, weapon: () => number = () => -1): AimAssist {
-  return (x, y, facing) => {
+  return (x, y, facing, narrow = AUTO_AIM_CONE) => {
     const w = WEAPONS[weapon()];
     const melee = w?.kind === 'melee';
     let best: number | null = null, bd = melee ? w.range + 1 : RANGE;
-    const cone = melee ? Math.max(AUTO_AIM_CONE, w.spread) : AUTO_AIM_CONE;
+    const cone = melee ? Math.max(narrow, w.spread) : narrow;
     const me = selfPid();
     for (const e of store.all.values()) {
       if (e.kind !== EK.Ped || e.id === me || (e.data[6] & PF.dead)) continue;

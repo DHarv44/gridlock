@@ -4,6 +4,7 @@
 import { BTN } from '../../shared/protocol';
 import { type Action, ACTIONS, Bindings } from './controls';
 import { PAD, Pad, PAD_ACTIONS, type PadAction } from './gamepad';
+import { PadLook } from './padLook';
 import { fromTouch, type TouchControls } from './touch';
 
 export type UiAction = 'action' | 'chat' | 'map' | 'menu' | 'radio' | 'radioPrev' | 'scoreOn' | 'scoreOff' | 'phone' | 'songPrev' | 'songNext' | 'inventory' | 'view';
@@ -200,6 +201,7 @@ export class Input {
   private navMode = false;
   /** Sprint on a stick click: clicked, you run until the left stick's let go (or clicked again). */
   private padRun = false;
+  private padLook = new PadLook();
 
   /** Polls the controller once per frame: buttons become actions (or menu navigation). */
   /** `callMode`: a call is ringing. The phone takes the D-pad, A and B to pick Answer or Decline
@@ -244,6 +246,11 @@ export class Input {
     if (this.inVehicle && pad.pressed('radio')) this.onUi('radio');
     if (pad.pressed('phone')) this.onUi('phone');
     if (pad.pressed('view')) this.onUi('view');
+    // First person (and the chase view): the right stick turns your head, every frame.
+    if (this.fp && this.enabled && !this.inVehicle) {
+      const [dx, dy] = this.padLook.step(dt, pad.rx, pad.ry, this.scoped);
+      if (dx || dy) this.turnHead(dx, dy);
+    }
     const click = pad.buttonFor('sprint');
     if (click !== 10 && click !== 11 || !this.enabled || this.inVehicle || Math.hypot(pad.lx, pad.ly) < 0.25) this.padRun = false;
     else if (pad.pressed('sprint')) this.padRun = !this.padRun;
