@@ -38,6 +38,8 @@ export interface RoomSave {
   crews?: [string, string, string][];
   /** The bars' jukeboxes (game/systems/jukeboxQueue.ts): what's on, what's waiting, what played lately. */
   jukeboxes?: import('./game/systems/jukeboxQueue').SavedBox[];
+  /** The arcade cabinets' high-score tables (game/systems/arcade.ts). */
+  arcade?: import('./game/systems/arcade').SavedBoard[];
   profiles: Record<string, SavedProfile>;
 }
 
