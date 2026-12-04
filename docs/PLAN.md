@@ -332,6 +332,61 @@ item reports before-and-after numbers measured the same way. The tester checks n
   Not caused by the tire fix (#320): the artist rebuilt the ambulance wrecked and intact and both
   draw clean. Likely a damage effect (under-hood smoke at damage 2+, rim sparks, tire fire) drawn
   without its soft texture. Needs a live, badly hurt ambulance to reproduce.
+- **Full code review of the codebase** (asked 2026-12-04; the integrator does it). A read of the whole
+  code base against the team's standards: best practices; no monolith files (about 300 lines at
+  most, the registry pattern for modes and kinds); no duplicated code, methods, classes or data;
+  nouns and verbs (packs in src/universes/* hold names, numbers and looks, and the engine never names
+  a pack's ids). Output: a ranked findings list with file:line, what's wrong and a suggested fix,
+  grouped into work items. The integrator reports and doesn't fix; the coordinator turns the
+  findings into backlog and sprint items for the workers and the artist. Already known: game.ts,
+  room.ts and phone.ts are over the size limit (the split pass in "Returned to the backlog").
+  Once this review is complete, the integrator also code-reviews every branch sent to it for merge,
+  against the same standards (see docs/TEAM.md).
+- **Failing script: persistence.ts** "legacy room gains a persistent citywide census" fails on staging
+  (Worker A, 2026-12-04; not caused by the front-menus work).
+- **Industrial wall kit in one mesh per tile** (perf agent, 2026-12-04): #325's kit parts add an
+  instanced mesh per tile per kind (+245 draws at eye level). Merging them per tile would cost about 50.
+  Do it after the eye-level draw distance lands, if the guard still shows a cost.
+- **Box-built low props cull at 240 m** (QA, 2026-12-04): stop signs, dumpsters and Redrock's barrels,
+  crates and troughs get the 450 m pole distance because the near test only reads model pieces
+  (breakables.ts:84). A small extra saving.
+- **Line-ending rule for the repo** (QA, 2026-12-04): there's no .gitattributes and core.autocrlf is
+  false, so an editor that saves a CRLF file as LF makes git show every line changed and every other
+  branch conflict (it happened to server/room.ts on the rent fixes). Pick one rule and add a
+  .gitattributes, renormalizing in one commit when no branches are open. Replaces the quick win
+  "normalize room.ts to LF".
+- **Fire looks flat at eye level** (the artist, 2026-12-04): the particle layer (render/particles.ts)
+  draws flat horizontal quads made for the top view, so in first person and chase view every fire,
+  the camps' burn barrels included, shows flat orange discs instead of flames. Possible fix: a small
+  additive flame mesh (crossed quads or a cone, flickered) shown at eye level only. About half a day.
+- **Swifty mission banner covers the compass on phones** (QA, 2026-12-04, pre-existing): on a 375-wide
+  phone, .hud-mission (18–82 px) draws over the compass, clock and cash.
+- **Two rented homes in one zone read the same** (QA, 2026-12-04): the lease texts say "your rented
+  home in Riverside" for both. Adding the street name would separate them. Rare.
+- **Prompts clean-up, first: the pinned first-person entry** (QA, 2026-12-04): What's new #145
+  ("First-person view (try it)") is pinned, so it's the first text every new player reads, and it
+  names keys (backslash, W and S, A and D, the left button, Esc, the right stick). Do it first in the
+  prompts clean-up, or unpin it once the first-person view is no longer news.
+- **Characters on a phone shows no figure and no details** (tester, 2026-12-04): you can't see a
+  character's look or record before picking one. Possibly a compact card for the one with focus.
+- **Traffic lights glow into the haze at night** (the user's idea, 2026-12-04; not decided): past the
+  450 m cull, from dusk, each signal's lit lens draws as one colored point (red, amber or green,
+  following the light cycle) out to the fog's end, with no housing, like the lamp halos already do
+  (lampLight.ts, one draw). By day the heads cull with their poles. The artist estimates half a day and
+  one extra draw at eye level at night. Waits for the user's verdict on how the lamp halos look at dusk.
+- **Chat box Escape error** (QA, 2026-12-04, pre-existing): closing the chat with Escape throws
+  "NotFoundError: Failed to execute 'remove'" at hud/hud.ts:198 (from 205); close() runs twice, from
+  keydown and blur. Check input.isConnected before remove().
+- **Rejoining hands out the starter kit again** (tester, 2026-12-04, pre-existing; sprint 2,
+  high): equipStart (server/game/systems/players.ts:279) runs on every join, so stashing your pistol or
+  keeping one holstered and rejoining gives a new pistol or doubles the ammo. Give the kit only to new
+  profiles or to players with no sidearm.
+- **Renting polish** (tester, 2026-12-04): you can't find your own home (homeDoor falls back to a road
+  node 4–6 buildings share; a map marker or a real door per lot); the building inspector shows a
+  rented unit as "No current residents"; Move out has no confirmation; a small lobby leaves almost no
+  room to place things; the placement prompt starts lowercase; texts are stamped a day early at
+  midnight (phone.ts:184); "Midtown / Midtown" with no photo; no For-rent filter; "Projects" vs
+  "Ashgrove" for the same listing; at 800×600 the bag overflows when the box is open.
 - **Prompts clean-up** (asked 2026-12-04). Go through every prompt and instruction a player reads:
   interaction prompts ("E Talk · Name", "Help · Unit 404"), HUD hints, phone and menu text, tutorial
   and mission texts, and changelog entries. For each one, decide whether it's needed at all (no
