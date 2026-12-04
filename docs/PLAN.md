@@ -348,7 +348,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   to: drop a coin, pick a song from its list, and it plays next for everyone in the bar, a queue if
   others have picked too; nothing queued, it falls back to the radio. Songs come from the radio
   library (content/radio), so no new audio.
-- (done 2026-12-04: AR1 #236, AR4 #239, AR2 #244 and two players #248, AR3 #255) **An arcade** (asked 2026-12-03). A walk-in amusement arcade (a business you can also buy, like
+- (done 2026-12-04: AR1 #236, AR4 #239, AR2 #244 and two players #248, AR3 #255, AR5 #MOTO; the attendant as a census hire next) **An arcade** (asked 2026-12-03). A walk-in amusement arcade (a business you can also buy, like
   the bars): a row of cabinets you see against the walls, glowing in the dark room, with their
   attract screens running. Walk up to one, feed it a quarter and it fills the screen the way the
   bar tables do (hud/barTables.ts), each cabinet a small game of our own in a classic genre (no
@@ -384,10 +384,18 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     from above, houses both sides with A throwing left and B right, a perfect day winning a
     subscriber, the training course past the finish.
   - **AR4. More cabinets of our own** in classic genres (a brick-breaker, a maze chase, a
-    shooter). Paper Route's 2D games (dock, pipes, range) are faithful tributes to named games, so
-    they're reshaped into our own variants rather than ported. Done 2026-12-04 (changelog #239):
-    Brickyard (bricks.ts), Street Heat (chase.ts, maze chase) and Riptide (shooter.ts). Paper
-    Route's 2D games aren't reshaped yet.
+    shooter). Done 2026-12-04 (changelog #239): Brickyard (bricks.ts), Street Heat (chase.ts, maze
+    chase) and Riptide (shooter.ts), kept as they are. Reshaping Paper Route's 2D games (dock,
+    pipes, range) was dropped by the user (2026-12-04).
+  - **AR5. Motocross side-scroller cabinet** (the third of the user's ask: "mudline racer, paper
+    boy and excite bike"), in that genre but our own design, names and look: HOLESHOT
+    (shared/arcade/moto: track, rider, ai, index; client/arcade/moto.ts). Side-on, four lanes of
+    one dirt profile (kickers, tabletops, doubles, whoops) with mud, puddles and hay bales in single
+    lanes; A throttle, B turbo against an engine heat gauge (overheat cuts the engine, puddles cool
+    it); stick for lanes and the bike's angle, wheelies over whoops, landings judged against the
+    ground's angle; crashes throw the rider, who runs back to the bike. Three computer riders; make
+    the qualifying time or it's over; four tracks that come round again tighter. No track editor
+    (not worth it on a coin-op). Done 2026-12-04.
 - **Own the zoo** (asked 2026-12-04; after the parks and zoo design pass; in progress: the design
   and its four slices in [ZOO.md](ZOO.md), slice 1 done, slice 2 half done: the pens run from
   the office, but how they look in the world waits on the ranch work; slice 3 under way: staff,
