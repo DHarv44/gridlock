@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 188, date: '2026-12-04', title: 'Rain round you', items: [
+    'In first person the rain now falls all around you, close up, instead of mostly in the middle distance.',
+  ] },
   { id: 187, date: '2026-12-04', title: 'Steer assist stays top-down', items: [
     'In first person and the chase view, letting go of the steering no longer pulls your car straight along the road: it holds the line you left it on.',
     'Top-down it still eases you straight, as before.',

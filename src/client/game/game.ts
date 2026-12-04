@@ -684,7 +684,11 @@ export class Game {
     // The weather over it (render/weather.ts): rain, lightning, cloud and fog, kept out of the room
     // you're in, or the cabin you're looking out of.
     const cabin = this.view.firstPerson && riding && up && own ? cabinBox(riding, up.x, up.y, own.angle) : null;
-    this.weather.update(dt, vr, this.stage.camera.position.y, this.stage.lighting.night, this.interiors.openRoom() ?? cabin);
+    // At eye level the rain falls round your eyes, not spread over the top-down view's rect (where
+    // most of it lands too far off to see but piles up in the middle distance): street audit L3.
+    const cp = this.stage.camera.position, R = 22;
+    const rainRect = this.view.firstPerson ? { x0: cp.x - R, y0: cp.z - R, x1: cp.x + R, y1: cp.z + R } : vr;
+    this.weather.update(dt, rainRect, this.stage.camera.position.y, this.stage.lighting.night, this.interiors.openRoom() ?? cabin);
     this.stage.applyWeather(this.weather.sky, this.weather.flash, this.dust);
     // Wet ground soaks in over a minute or so and dries slower.
     const rain = this.view.rain = this.weather.sky.rain;
