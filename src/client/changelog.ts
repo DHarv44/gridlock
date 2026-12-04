@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-04', title: 'No more stuck loading screen', items: [
+    'If the game is updated while you sit on the title screen, joining no longer hangs on the loading screen. The page reloads once and offers the same game again.',
+    'If the city behind the menus fails to load, the menus carry on over black and the game builds the city when you join.',
+  ] },
   { id: 326, date: '2026-12-04', title: 'Faster down in the streets', items: [
     'On foot and driving, the game skips the small things far down the street you couldn\'t make out anyway, like bollards, vents and bushes, so the frame rate is higher. Buildings, roofs and the skyline look the same as before.',
   ] },
