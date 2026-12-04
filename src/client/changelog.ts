@@ -5,6 +5,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 242, date: '2026-12-04', title: 'Running the zoo\'s pens', items: [
+    'The zoo\'s owner runs the pens from the office. Click a pen on the plan to pick it.',
+    'Each pen\'s animals show how well they are, and what they want: the right floor, a pool, a shelter, room, company of their own kind. Happier animals draw more visitors.',
+    'Buy animals in or sell them back for half what they cost. Each pen holds one kind, and only as many as its room allows. Lions and bears need a glass front first.',
+    'Change a pen\'s floor, dig a pool, put up a shelter or glaze the front. The animals in the zoo itself follow what the book says.',
+    'Animals in a zoo someone owns don\'t come back when they die: buy more.',
+  ] },
   { id: 241, date: '2026-12-04', title: 'One Life', items: [
     'A character made with One Life (or playing in a game whose host made it everyone\'s rule) is gone for good when they die. After the wasted screen you\'re back at the front end.',
     'Their card stays as a memorial: how they died, how many days they lived, the cash they had on them and their record. They can\'t be played again; choose them to delete the card.',

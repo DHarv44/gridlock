@@ -3,23 +3,26 @@
 // By the hour, while the gates are open, visitors come in (shared/zoo/attendance.ts) and, while the
 // owner's in town (as a business's income, systems/business.ts), pay at the gate. At midnight the
 // day's feed comes out of the till and the day's books close.
-import { SERVICES } from '../../../shared/packs';
+import { SERVICES, VEHICLES } from '../../../shared/packs';
 import type { ZooSpec } from '../../../shared/packs/zooTypes';
 import type { S2C } from '../../../shared/protocol';
-import { feedBill, hourShare, isOpen, type PenStock, perDay, STAY_HOURS } from '../../../shared/zoo/attendance';
+import { feedBill, hourShare, isOpen, perDay, STAY_HOURS } from '../../../shared/zoo/attendance';
 import type { ZooDay, ZooView } from '../../../shared/zoo/view';
+import { wellbeing, type ZooPen } from '../../../shared/zoo/wellbeing';
 import type { Grounds } from '../../../shared/world/grounds';
 import type { Player } from '../entities';
 import type { World } from '../world';
 import { take } from '../systems/barSeats';
+import { type SavedPen, savePens, startPens, stock, works } from './zooPens';
+import { ZooStock } from './zooStock';
 
 /** How near the office you must be to work it (m). */
 const REACH = 4;
 
 /** One zoo's book as it's saved. */
-export interface SavedZoo { k: number; owner: string | null; ticket: number; till: number; today: ZooDay; yesterday: ZooDay | null }
+export interface SavedZoo { k: number; owner: string | null; ticket: number; till: number; today: ZooDay; yesterday: ZooDay | null; pens?: SavedPen[] }
 
-interface Book extends SavedZoo { g: Grounds; spec: ZooSpec; pens: PenStock[]; arrivals: number[]; carry: number }
+interface Book extends Omit<SavedZoo, 'pens'> { g: Grounds; spec: ZooSpec; pens: ZooPen[]; arrivals: number[]; carry: number }
 
 const blankDay = (): ZooDay => ({ visitors: 0, takings: 0, feed: 0 });
 const $ = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
@@ -30,21 +33,39 @@ export class ZooBook {
   /** Something changed: `pl` whose money moved (its save), and the room's save. */
   onChange: (pl?: Player) => void = () => {};
 
+  /** The animals in the world, kept to the pens (game/zoo/zooStock.ts). */
+  private stock: ZooStock;
+  private stockAt = 0;
+
   constructor(private w: World, saved: SavedZoo[] | undefined, private ownerName: (key: string) => string) {
+    this.stock = new ZooStock(w);
     (w.city.grounds ?? []).forEach((g, k) => {
-      const spec = SERVICES[w.city.services[g.place]?.spec]?.zoo;
+      const service = SERVICES[w.city.services[g.place]?.spec], spec = service?.zoo;
       if (!spec || !g.office) return;
       const s = saved?.find((b) => b.k === k);
-      this.books.push({
+      const b: Book = {
         k, g, spec, owner: s?.owner ?? null, ticket: s?.ticket ?? spec.ticket.start, till: s?.till ?? 0,
         today: s?.today ?? blankDay(), yesterday: s?.yesterday ?? null,
-        pens: g.pens.map((p) => ({ animal: p.animal, count: p.count })), arrivals: [], carry: 0,
-      });
+        pens: startPens(spec, g, service.exhibits ?? [], s?.pens), arrivals: [], carry: 0,
+      };
+      this.books.push(b);
+      b.pens.forEach((pen, p) => this.stock.set(k, p, g.pens[p], pen.animal, pen.count, false));
     });
   }
 
   save(): SavedZoo[] {
-    return this.books.map(({ k, owner, ticket, till, today, yesterday }) => ({ k, owner, ticket, till, today, yesterday }));
+    return this.books.map(({ k, owner, ticket, till, today, yesterday, pens }) => ({ k, owner, ticket, till, today, yesterday, pens: savePens(pens) }));
+  }
+
+  /** The zoo pays: out of the till first, then the owner's own money. */
+  private payer(b: Book, pl: Player) {
+    return (cost: number): boolean => {
+      if (Math.max(0, b.till) + pl.cash + pl.bank < cost) return false;
+      const fromTill = Math.min(Math.max(0, b.till), cost);
+      b.till -= fromTill;
+      take(pl, cost - fromTill);
+      return true;
+    };
   }
 
   private bookOf(k: number): Book | undefined { return this.books.find((b) => b.k === k); }
@@ -62,7 +83,7 @@ export class ZooBook {
   }
 
   /** A message from the office: what went wrong, or null. */
-  handle(pl: Player, m: { op: string; g: number; n?: number }): string | null {
+  handle(pl: Player, m: { op: string; g: number; n?: number; p?: number; s?: string }): string | null {
     const b = this.bookOf(Number(m.g));
     if (!b) return 'No such zoo.';
     if (!this.near(pl, b)) return 'Go to the zoo office first.';
@@ -92,6 +113,17 @@ export class ZooBook {
         b.till = 0;
         break;
       }
+      case 'animal': case 'habitat': {
+        if (!mine) return 'Only the owner runs the zoo.';
+        const p = Number(m.p), pen = b.pens[p];
+        if (!pen) return 'No such pen.';
+        const err = m.op === 'animal'
+          ? stock(b.spec, pen, String(m.s), Math.round(Number(m.n)), this.payer(b, pl), (sum) => { b.till += sum; })
+          : works(b.spec, pen, String(m.s), this.payer(b, pl));
+        if (err) return err;
+        if (m.op === 'animal') this.stock.set(b.k, p, b.g.pens[p], pen.animal, pen.count, true);
+        break;
+      }
       default: return null;
     }
     this.onChange(pl);
@@ -105,6 +137,23 @@ export class ZooBook {
     const hour = Math.floor(this.w.gameMinutes / 60) % 24;
     if (this.lastHour >= 0 && hour !== this.lastHour) this.hourly(hour);
     this.lastHour = hour;
+    if (this.w.time - this.stockAt < 1) return;
+    this.stockAt = this.w.time;
+    this.stock.update((k) => !!this.bookOf(k)?.owner, (k, p) => this.died(k, p));
+  }
+
+  /** An owned zoo's animal has died: one fewer in the book, and the owner's told. */
+  private died(k: number, p: number): void {
+    const b = this.bookOf(k), pen = b?.pens[p];
+    if (!b || !pen || pen.count <= 0) return;
+    pen.count--;
+    pen.well = wellbeing(b.spec, pen).well;
+    this.stock.set(k, p, b.g.pens[p], pen.animal, pen.count, false);
+    const owner = this.ownerOf(b);
+    const name = VEHICLES.find((v) => v.id === pen.animal)?.name ?? pen.animal;
+    if (owner) this.w.notify('warn', `One of the zoo's animals is dead: a ${name.toLowerCase()}.`, owner);
+    this.onChange();
+    this.sendAll();
   }
 
   /** The hour just begun: visitors in (and out), the gate's takings; at midnight the feed and the day's books. */
