@@ -3,6 +3,7 @@ import { DISTRICTS, FACTIONS, MARK_NAMES, MISSIONS, PEDS, VEHICLES, pedWith, veh
 import type { MissionState, Ped, Vehicle } from '../entities';
 import { setTask } from '../ai/tasks';
 import { spawnPed, spawnVehicle } from '../factory';
+import { GIG } from '../serviceRoster';
 import { sidewalkPoint } from '../systems/spawnPoints';
 import type { World } from '../world';
 
@@ -86,12 +87,17 @@ export function fill(text: string, st: MissionState, extra: Record<string, strin
 
 export const markName = (w: World): string => MARK_NAMES[Math.floor(w.rng.next() * MARK_NAMES.length)];
 
-/** Releases everything a job spawned back to normal population rules. */
+/** The duty of a resident out for a job (missions/crew.ts): the street's routines leave them be. */
+export const ON_JOB = 'job';
+
+/** Releases everything a job spawned back to normal population rules: its residents back to their
+ *  day, its hired hands let go where they stand (mid-fight, they fight on). */
 export function release(w: World, st: MissionState): void {
   for (const id of st.targets) {
     const p = w.peds.get(id);
-    if (p) { p.persistent = false; continue; }
+    if (p) { p.persistent = false; if (p.duty === ON_JOB || p.duty?.startsWith(GIG)) delete p.duty; continue; }
     const v = w.vehicles.get(id);
     if (v) v.persistent = false;
   }
+  for (const c of st.crew ?? []) w.services?.dropPost(c.lot, c.key);
 }

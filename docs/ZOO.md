@@ -51,9 +51,17 @@ It's in the genre of the zoo tycoon games, but the design, names, art and number
        animals aren't replaced.
      - The office picks a pen on the plan and runs it (`hud/zooPenPanel.ts`).
      - Test: `scripts/zoo-pens.ts`.
-   - **2b (next).** The world draws the book: each pen's sign, ground colour, pool, shelter and
-     glass or railing front. It waits on the ranch work in `zooView.ts`, `groundsPaint.ts` and
-     `grounds.ts`.
+   - **2b (done).** The world draws the book, for every player, from the zoo view each client
+     already gets (`client/game/zooState.ts` onZooView):
+     - `render/zooPens.ts` redraws a zoo's pens when their looks change: each pen's viewing front
+       (railing or glass), its sign ("Coming soon" while empty), its shelter, and its dressing,
+       kept clear of a new pool or shelter. A shelter goes where the city put one, else across the
+       back (in front of a pool).
+     - `render/zooPenFloor.ts` lays the pen's floor (its ground's colour, the pool where it has
+       one) on a sheet just over the city's ground paint.
+     - `render/zooView.ts` draws only the fixed pieces now.
+     - What a pen's front collides as stays the city's: a glazed front looks like glass but still
+       stops you at the railing's height.
 3. **Staff and wellbeing.** Keepers feed and clean, so without enough of them, wellbeing falls.
    A vet keeps sickness down. Guards stop escapes and robbers. Wages come out of the takings at
    midnight, and staff quit if they aren't paid. An unhappy animal paces, falls sick, and may get

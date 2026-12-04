@@ -36,7 +36,13 @@ export type InputMsg = [number, number, number, number, number, number, number, 
 export type BuyKind = 'weapon' | 'ammo' | 'armor' | 'heal' | 'vehicle' | 'property' | 'garage' | 'respray' | 'repair' | 'chop' | 'sell' | 'deposit' | 'withdraw'
   | 'collect' | 'payoff' | 'meet' | 'floor'  // floor: id is the floor to ride to, place the interior index
   | 'lapdance'                                 // a private dance at a club's bar (place: the property)
-  | 'item' | 'goods' | 'fence';
+  | 'item' | 'goods' | 'fence'
+  | 'own' | 'till'                             // buy a service (ServiceSpec.owned), empty its till
+  | 'knacker';                                 // sell the animal you're riding at a works' gate
+
+/** A service a player can own (server game/ownedServices.ts): who does, its staff and how many are on
+ *  shift now; `till` only to its owner. */
+export interface OwnedView { place: number; owner: string | null; staff: number; on: number; mine?: boolean; till?: number }
 
 /** The bag (server game/items): `slot` is a row of your bag (or of the stash, for `unstash`), `n`
  *  how many. `give` / `offer` hand it to player `to` (offer: for `price`, which they `accept` or
@@ -246,6 +252,8 @@ export interface Profile {
   safes?: [number, number][];
   /** Gangs leaning on your businesses: [property id, gang id, when they clean out the safe (server ms)]. */
   trouble?: [number, string, number][];
+  /** Your homes and firms bought on the phone, for the maps: [door x, door y, 'home' | 'firm', name]. */
+  places?: [number, number, 'home' | 'firm', string][];
 }
 
 export interface RoomPerformance {
@@ -340,6 +348,8 @@ export type S2C =
   | { t: 'placed'; list: import('./placing').Placed[] }
   /** A zoo's office: how it stands (shared/zoo/view.ts), grounds `g`. */
   | { t: 'zoo'; g: number; v: import('./zoo/view').ZooView }
+  /** The services players can own (ServiceSpec.owned): every one, on joining and whenever one changes. */
+  | { t: 'owned'; list: OwnedView[] }
   /** Doors standing open (world/doors.ts id * 2, + 1 when swung toward +n): the whole list, sent when
    *  any door opens or shuts, and on joining. */
   | { t: 'doors'; open: number[] }

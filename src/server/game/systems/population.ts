@@ -7,7 +7,7 @@ import { approachingBusStops, planBusTrip } from './buses';
 import { parkingFits } from '../ai/parking';
 import { dist2 } from '../../../shared/math';
 import { flies } from '../../../shared/sim/kinds';
-import { type PedArchetype, PEDS, ROLE_CREWS, RULES, SERVICES, VEHICLES, ZONES, pedIndex, pedWith, vehicleIndex } from '../../../shared/packs';
+import { type PedArchetype, PEDS, PROFESSIONS, ROLE_CREWS, RULES, SERVICES, VEHICLES, ZONES, pedIndex, pedWith, vehicleIndex } from '../../../shared/packs';
 import { WORLD } from '../../../shared/world/worldSpec';
 import type { PostPose } from '../../../shared/packs/types';
 import type { Ped } from '../entities';
@@ -19,7 +19,7 @@ import { laneSpawn, pedSpawn } from './spawnPoints';
 import { inSight, SIGHT } from './sightLines';
 import { groundOf } from '../../../shared/world/levels';
 import { HouseholdParking, parkable } from '../householdParking';
-import { ServiceRoster, emergencyBehaviour } from '../serviceRoster';
+import { ServiceRoster, emergencyBehaviour, staffDuty } from '../serviceRoster';
 import { shopCounters } from '../shopStaff';
 import { ResidentPool } from '../residentPool';
 import type { Census, Resident } from '../census';
@@ -131,6 +131,16 @@ export class Population {
       for (const g of spec.guards ?? []) {
         for (let n = 0; n < g.count; n++) {
           this.guards.push({ lot:place.lot, duty:'guard/' + g.archetype + '/' + n, x: place.x + rx * (2 + n * 1.5), y: place.y + ry * (2 + n * 1.5), angle: pad.angle + Math.PI, arch: pedIndex(g.archetype), ped: 0, readyAt: 0 });
+        }
+      }
+      // Its trades (ServiceSpec.staff): where its grounds say they work (a ranch's yard), else by the door.
+      const work = (w.city.grounds ?? []).find((g) => g.place === place.id)?.work;
+      let k2 = 0;
+      for (const s of spec.staff ?? []) {
+        const arch = PROFESSIONS.find((p) => p.id === s.profession)?.arch;
+        for (let n = 0; arch && n < s.count; n++, k2++) {
+          const at = work?.length ? work[k2 % work.length] : { x: place.x + rx * (2 + k2 * 1.5), y: place.y + ry * (2 + k2 * 1.5), angle: pad.angle + Math.PI };
+          this.guards.push({ lot: place.lot, duty: staffDuty(s.profession, n), x: at.x, y: at.y, angle: at.angle, arch: pedIndex(arch), ped: 0, readyAt: 0 });
         }
       }
     }

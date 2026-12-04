@@ -76,7 +76,7 @@ export const REDROCK: Universe = {
     // The railroad: one track down the middle of an east-west street (a Front Street), a depot in
     // each town it passes; a locomotive at each end of the train, two coaches between.
     railway: { style: 'grade', axis: 'h', at: 0.55, offset: 0, stationEvery: 3, trains: 1, cars: 4, car: 'coach', ends: 'locomotive',
-      speed: 11, dwell: 14, stationName: 'Depot' },
+      speed: 11, dwell: 14, stationName: 'Depot', line: 'Railroad' },
   },
   vehicles: VEHICLES,
   weapons: WEAPONS,

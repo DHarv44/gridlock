@@ -111,6 +111,6 @@ export class StoryView {
 
   /** Radar blips: a star in each mission's colour, named on the map. */
   blips(): Blip[] {
-    return this.markers.map(([, title, giver, color, x, y]) => ({ x, y, color, shape: 'star' as const, label: `${title} (${giver}): walk into the light to start` }));
+    return this.markers.map(([, title, giver, color, x, y]) => ({ x, y, color, shape: 'star' as const, kind: 'story' as const, label: `${title} (${giver}): walk into the light to start` }));
   }
 }

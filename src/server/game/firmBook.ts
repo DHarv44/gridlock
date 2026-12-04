@@ -89,6 +89,11 @@ export class FirmBook {
     return [...this.firms.filter(f => f.player === pl.ownerKey), ...forSale].map(row);
   }
 
+  /** The player's firms on the maps: [door x, door y, name]. */
+  doors(pl: Player): [number, number, string][] {
+    return this.firms.filter(f => f.player === pl.ownerKey).map(f => { const d = homeDoor(this.w, f); return [Math.round(d.x), Math.round(d.y), f.name]; });
+  }
+
   private buyable(f: Firm): boolean { return !f.player && !f.owner.startsWith('gang:'); }
 
   /** Buys a firm: from the bank first, then cash. Error or null. */

@@ -3,38 +3,15 @@
 // with a switch for the lot, plus a search box and All / None (which act on what the search
 // shows). Plain DOM over the map so it reads at full size and clicks on it never land on the map
 // underneath. What's hidden and which groups are folded are remembered in this browser.
-import { tractorIcon, yardIcon } from './impoundIcon';
-import { heavyImpound, impound } from '../../shared/world/impound';
-import { PROPERTIES, RULES, SERVICES, STUDIOS } from '../../shared/packs';
-import { studioColor, studioStations } from '../../shared/world/studios';
-import type { MapGroup, ServiceVerb } from '../../shared/packs/types';
+import type { MapGroup } from '../../shared/packs/types';
 import type { CityMap } from '../../shared/world/city';
-import { BUS_COLOR, TRAIN_COLOR } from './transitMap';
-import { feederRoute } from '../../shared/world/busRoute';
-import { CARD_ICON } from './cardMarks';
-import { glyphCanvas } from './mapGlyphs';
-import { iconKey, STUDIO_GLYPH, studioKey } from './mapPlaces';
-import { PLACE_ICON } from './minimap';
-import { dot, house, phone } from './legendIcons';
+import { GROUPS, legendRows, type Row } from './mapLegendRows';
+import type { PlacePin } from './placePins';
 
 const STORE = 'gridlock.mapHidden';
 const FOLD_STORE = 'gridlock.mapFolded';
 
 type GroupId = MapGroup;
-const GROUPS: [GroupId, string][] = [
-  ['shops', 'Shops & garages'], ['money', 'Money'], ['clubs', 'Clubs'], ['sights', 'Sights'], ['services', 'City services'], ['work', 'Work'],
-  ['transport', 'Transport'], ['towing', 'Towing & recovery'], ['property', 'Property'], ['radio', 'Radio stations'], ['people', 'People'],
-];
-/** Each place verb's group (a new verb has to be given one). */
-const VERB_GROUP: Record<ServiceVerb | 'atm', GroupId> = {
-  gunshop: 'shops', dealer: 'shops', respray: 'shops', mechanic: 'shops', chopshop: 'shops', gas: 'shops', pawnshop: 'shops',
-  bank: 'money', atm: 'money', casino: 'money',
-  hospital: 'services', police: 'services', fire: 'services', military: 'services', jail: 'services',
-  helipad: 'transport', depot: 'work', zoo: 'sights', ranch: 'shops',
-};
-
-/** `kind`: what the search also matches (a place verb's generic name: Prestige Motors is a car dealer). */
-interface Row { key: string; label: string; icon: HTMLElement; group: GroupId; kind?: string }
 interface Group { id: GroupId; name: string; rows: Row[]; box: HTMLElement; toggle: HTMLButtonElement }
 
 export class MapLegend {
@@ -47,52 +24,10 @@ export class MapLegend {
   private search: HTMLInputElement;
   private empty: HTMLElement;
 
-  constructor(root: HTMLElement, map: CityMap, atms: number, cards = false) {
+  /** `places`: every fixed pin (hud/placePins.ts); `cards`: card games without a pin of their own. */
+  constructor(root: HTMLElement, map: CityMap, places: PlacePin[], cards = false) {
     this.hidden = load(STORE); this.folded = load(FOLD_STORE);
-    const count = new Map<string, number>();
-    for (const s of map.city.services) { const v = SERVICES[s.spec].verb; count.set(v, (count.get(v) ?? 0) + 1); }
-    if (atms) count.set('atm', atms);
-    // Properties with their own icon (a saloon) get their own row; the rest are plain 'Property'.
-    const icons = new Map<string, { color: string; glyph: string; label: string; group?: MapGroup }>();
-    let plain = 0;
-    for (const p of map.city.properties) {
-      const icon = PROPERTIES[p.spec].icon;
-      if (!icon) { plain++; continue; }
-      icons.set(icon.label, icon);
-      count.set(iconKey(icon.label), (count.get(iconKey(icon.label)) ?? 0) + 1);
-    }
-    count.set('property', plain);
-    const rows: Row[] = [
-      // A verb's label is the universe's name for its place (the first service with it: Gunsmith,
-      // Livery Stable...), else the engine's generic one.
-      ...(Object.entries(PLACE_ICON) as [ServiceVerb | 'atm', typeof PLACE_ICON.atm][]).filter(([k]) => count.has(k))
-        .map(([key, v]) => ({ key, label: SERVICES.find((s) => s.verb === key)?.name ?? v.label, icon: dot(v.color, v.glyph), group: VERB_GROUP[key], kind: v.label })),
-      ...(cards ? [{ key: 'cards', label: CARD_ICON.label, icon: dot(CARD_ICON.color, CARD_ICON.glyph), group: 'money' as const }] : []),
-      { key: 'phones', label: RULES.jobPost === 'post' ? 'Job post with work' : 'Ringing payphone', icon: phone(), group: 'work' },
-      ...(feederRoute(map.city) ? [
-        { key: 'busRoute', label: 'L feeder route', icon: dot(BUS_COLOR, '━'), group: 'transport' as const },
-        { key: 'busStops', label: 'Bus stops', icon: dot(BUS_COLOR, '•'), group: 'transport' as const },
-        { key: 'buses', label: 'In-service buses', icon: dot(BUS_COLOR, 'B'), group: 'transport' as const },
-      ] : []),
-      ...(map.city.railway?.strip ? [{ key: 'trains', label: 'L trains', icon: dot(TRAIN_COLOR, 'L'), group: 'transport' as const }] : []),
-      ...(impound(map.city) ? [
-        { key: 'impound', label: 'Vehicle impound', icon: yardIcon(), group: 'towing' as const },
-        { key: 'towTruck', label: 'Municipal flatbed', icon: yardIcon(true), group: 'towing' as const },
-      ] : []),
-      ...(heavyImpound(map.city) ? [
-        { key: 'heavyYard', label: 'Heavy recovery yard', icon: yardIcon(false, true), group: 'towing' as const },
-        { key: 'heavyTruck', label: 'Heavy wrecker', icon: yardIcon(true, true), group: 'towing' as const },
-        { key: 'yardTractor', label: 'Yard tractor', icon: tractorIcon(), group: 'towing' as const },
-      ] : []),
-      ...[...icons.values()].map((i) => ({ key: iconKey(i.label), label: i.label, icon: glyphCanvas(i.color, i.glyph, 'Bahnschrift, "Segoe UI", sans-serif') as HTMLElement, group: i.group ?? 'property' })),
-      { key: 'property', label: 'Property', icon: house(), group: 'property' },
-      // Each studio its own row; a search finds it by any station broadcast there.
-      ...(map.city.studios ?? []).map((s) => {
-        const spec = STUDIOS[s.spec];
-        return { key: studioKey(s.spec), label: spec.name, icon: dot(studioColor(spec), STUDIO_GLYPH), group: 'radio' as const, kind: `radio studio ${studioStations(spec).join(' ')}` };
-      }),
-      { key: 'players', label: 'Players', icon: dot('#ffffff', ''), group: 'people' },
-    ];
+    const { rows, count } = legendRows(map, places, cards);
 
     const box = document.createElement('div');
     box.className = 'map-legend';

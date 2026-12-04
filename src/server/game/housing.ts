@@ -159,7 +159,8 @@ export class HousingMarket {
     if (pl.bank + pl.cash < price) return `You need $${price.toLocaleString('en-US')}.`;
     const fromBank = Math.min(pl.bank, price);
     pl.bank -= fromBank; pl.cash -= price - fromBank;
-    this.takeOver(h).owner = pl.ownerKey;
+    const home = this.takeOver(h);
+    home.owner = pl.ownerKey; home.paid = price;
     this.w.notify('money', `Bought a home in ${ZONES[this.w.city.lots[h.lot].zone]?.name ?? 'the city'}: -$${price.toLocaleString('en-US')}`, pl);
     this.onChange();
     return null;
@@ -170,7 +171,7 @@ export class HousingMarket {
     const h = this.census.households[id - 1];
     if (!h || h.gone || h.owner !== pl.ownerKey) return 'That isn\'t your home.';
     const price = homePrice(this.w.city, this.census, h), paid = Math.round(price * RULES.homeSellBack);
-    delete h.owner;
+    delete h.owner; delete h.paid;
     h.sale = { price, since: this.now() };
     pl.bank += paid;
     this.w.notify('money', `Sold your home: +$${paid.toLocaleString('en-US')} to the bank`, pl);

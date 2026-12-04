@@ -11,6 +11,7 @@ import { paintAuthored } from './authoredPaint';
 import { roadWear } from './roadWear';
 import { paintNoParking } from './noParkingPaint';
 import { paintGrounds } from './groundsPaint';
+import { paintAirports } from './airportPaint';
 
 // Keep full-detail texture uploads at 512 × 512 as the camera crosses the city.
 export const CHUNK = 64;
@@ -133,6 +134,7 @@ export function* paintChunk(map: CityMap, cx: number, cy: number, canvas: HTMLCa
     for (const li of b.lots) contactShadow(ctx, city.lots[li].building?.rect);
   }
   paintGrounds(ctx, city, inView);
+  paintAirports(ctx, city, inView);
   // Red kerbs and NO PARKING stencils (a driveway's apron, next, goes over its kerb).
   if (WORLD.modern) paintNoParking(ctx, map, inView);
 

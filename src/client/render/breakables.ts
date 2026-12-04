@@ -11,6 +11,9 @@ import { lambert, UNIT } from './instancing';
 import { lampHeadMaterial } from './lampLight';
 import { streetModel } from './models';
 
+/** How much of a street lamp's light a lamp on a wall gives (lampLight.ts `dim`). */
+const WALL_LAMP_DIM = 0.15;
+
 /** One instance of a part: a box part (`part`), or a piece of a model (`turn`: its heading, rad). */
 interface Slot { mesh: THREE.InstancedMesh; index: number; part?: (typeof STREET_PROPS)[number]['parts'][number]; turn?: number }
 
@@ -52,7 +55,7 @@ function stopSign() {
 
 export class StreetPropsView {
   /** Lamp heads, for the night glows: `off` once the post is down. */
-  readonly lamps: { x: number; y: number; off?: boolean }[] = [];
+  readonly lamps: { x: number; y: number; off?: boolean; h?: number; dim?: number }[] = [];
   private slots: Slot[][] = [];
   private lampOf = new Map<number, number>();
   /** Down, from the server: prop → the way it fell. */
@@ -106,7 +109,12 @@ export class StreetPropsView {
           mesh.setColorAt(index, col.set(part.color));
           slots.push({ mesh, index, part });
         }
-        if (part.lamp) { this.lampOf.set(i, this.lamps.length); this.lamps.push({ x: p.x + p.ox * (part.out ?? 0), y: p.y + p.oy * (part.out ?? 0) }); }
+        if (part.lamp) {
+          this.lampOf.set(i, this.lamps.length);
+          // A lamp on a wall hangs lower than a street lamp's head, a dim bulb lighting a small pool.
+          const h = STREET_PROPS[p.kind].onWall ? { h: part.y ?? 0, dim: WALL_LAMP_DIM } : {};
+          this.lamps.push({ x: p.x + p.ox * (part.out ?? 0), y: p.y + p.oy * (part.out ?? 0), ...h });
+        }
       }
       this.slots.push(slots);
       this.place(i);
