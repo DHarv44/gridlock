@@ -106,6 +106,9 @@ emptied the folder for everyone, and a shared Vite cache loaded three.js twice.)
 src/client/changelog.ts gets one entry per shipped feature, in plain player language: what you can
 now do or see, not how it's built. Workers write their entry at the top with `id: 0`. The integrator
 gives it the real id (the top id on staging + 1) at merge time. Docs-only changes need no entry.
+Never renumber an entry that is already on main: What's new remembers only the highest id a
+player has seen, so a shipped entry that changes id shows as new again, and new entries numbered
+below it never show as new. An entry not yet on main may be reworded or merged into another.
 
 ## Testing: smart, not long
 
