@@ -33,7 +33,7 @@ and the tester's smoke test of staging passes (the bar is in docs/TEAM.md).
 | Smoke test of staging | Tester | To do, after rent fixes (milestone gate) |
 | Talk to anyone, slice 1: meet anyone (feature/talk-to-anyone) | Worker A | Back to Worker A: 3 minor, 3 polish from test; QA re-checks the fixes |
 | Homeless camps, slices 1–3 with props, tents and burn barrels (feature/camps-look) | Worker B | Worker B fixing the tester's camp bugs, then one test of the whole stack |
-| Front-menu once-over (feature/front-menus) | Worker A | In progress |
+| Front-menu once-over, plus a link to the source code on GitHub (feature/front-menus) | Worker A | In progress |
 | Map ring for owned services; inspector below the job box (feature/hud-polish) | Worker A | To do (from QA's commit 2bd4d1e) |
 | Swiftbox and compass must-fixes (feature/fixes-compass-orders) | Worker A | To do |
 | Offline seller keeps a sold property in their saved list? (feature/offline-sale-owned) | Worker B | To do (verify, fix if real) |
