@@ -13,13 +13,13 @@ must-fix bugs QA/QC found in today's features.
 
 | Item | Owner | State |
 |---|---|---|
-| Striped tires after driving (art/tire-stripes) | Artist | Ready to merge (first in queue; tester checks it on staging) |
+| Striped tires after driving (art/tire-stripes) | Artist | Done #320 (tester checks it on staging) |
 | American signs on models (art/american-signs) | Artist | QA passed; held until the artist rebuilds park.glb after camp props merge |
 | Camp props (art/camp-props) | Artist | Ready to merge |
-| Worktree dev servers load models empty (feature/worktree-vite-models) | Worker A | Ready to merge |
+| Worktree dev servers load models empty (feature/worktree-vite-models) | Worker A | Done (tooling, no changelog) |
 | QA small fixes and spelling leftovers (qa/staging-pass-1) | QA/QC | Ready to merge |
-| Homeless camps, slices 1 and 3 (feature/homeless-camps-3) | Worker B | In test (queued) |
-| Talk to anyone, slice 1: meet anyone (feature/talk-to-anyone) | Worker A | In test (queued) |
+| Homeless camps, slices 1 and 3 (feature/homeless-camps) | Worker B | Back to Worker B: tester found 1 major (residents home hours late), 3 minor |
+| Talk to anyone, slice 1: meet anyone (feature/talk-to-anyone) | Worker A | In test |
 | Splash screen load time (feature/perf-splash) | Worker A | In progress |
 | Rent must-fixes: tenant's things kept; no rent while away (feature/rent-fixes) | Worker B | Back to Worker B: QA must-fix (lease ends after 7 game days away) |
 | Keno nav wrap and lost mid-draw click (qa/keno-nav) | QA/QC | In progress (quick win) |
@@ -29,7 +29,7 @@ must-fix bugs QA/QC found in today's features.
 | Front-menu once-over (feature/front-menus) | Worker A | To do |
 | Swiftbox and compass must-fixes (feature/fixes-compass-orders) | Worker A | To do |
 | Camps slice 2: props placed, barrel fire (feature/camps-look) | Worker B | To do (needs camp props merged) |
-| Tire fix tidy-up: per-frame arrays, wheel material disposal (art/tire-tidy) | Artist | To do (quick win) |
+| Tire fix tidy-up: per-frame arrays, wheel material disposal (art/tire-tidy) | Artist | In progress (quick win) |
 | Offline seller keeps a sold property in their saved list? (feature/offline-sale-owned) | Worker B | In progress (quick win: verify, fix if real) |
 | Tree variety | Artist | To do |
 | Talk to anyone, slice 2: topics | Worker A | To do |
@@ -40,7 +40,7 @@ must-fix bugs QA/QC found in today's features.
   smoke test is capped. Dev-tooling and art-only items skip the tester. Code-only items QA can
   judge from the code get their QA review while they wait for the tester. The tire fix
   ships on QA's pass and the tester checks it on staging.
-- **Merges are queued.** The integrator has four merges waiting, tire stripes first. Merges come before its guide work.
+- **Merges are queued.** The integrator has two merges waiting (QA fixes, camp props). Merges come before its guide work.
 - **Binary conflicts.** American signs and camp props both rebuild park.glb. Camp props merges first, then the artist rebuilds park.glb on top of it, never by picking one side.
 - **Messages cross.** Messages queue until a session's current step ends, so reports and
   instructions sometimes pass each other. Agents start each report with a clear first line, and
