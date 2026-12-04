@@ -3,7 +3,7 @@
 // served). A character picks them when they're made and keeps them; a game's host can make either
 // one the rule for everyone in it (roomSettings.ts). The server keeps each character's fate
 // (server/fate.ts), so clearing a browser's storage doesn't bring the dead back or open the cell.
-import { RULES } from './packs';
+import { CHARACTER_LOOKS, type CharLook, COLOUR_KEYS, type LookKey, RULES, SERVICES } from './packs';
 
 export interface HardRules {
   oneLife?: boolean;
@@ -24,9 +24,9 @@ export interface Memorial {
 /** What has happened to a character that a game can't undo: dead, or serving time until `until`. */
 export interface Fate {
   dead?: Memorial;
-  /** Inside until `until` (epoch ms), `days` game days, at the police station at `at` (they walk
-   *  out of its gate). */
-  jail?: { until: number; days: number; at?: [number, number] };
+  /** Inside until `until` (epoch ms), `days` game days: in cell `cell` of the jail that's the city's
+   *  interior `jail` (server game/systems/jail.ts), walking out of its gate at `at` when it's served. */
+  jail?: { until: number; days: number; at?: [number, number]; jail?: number; cell?: number };
 }
 
 /** A Jail Time sentence in game days: a day, a day more for each wanted star they were caught at,
@@ -58,12 +58,37 @@ export const rulesLabel = (r: HardRules | undefined): string =>
 /** Real time in a game day. */
 export const GAME_DAY_MS = (24 * 60 / RULES.gameMinutesPerSecond) * 1000;
 
-/** Why a character can't be played now (dead; inside), or null: they can. */
-export function lockedBy(fate: Fate | undefined, now = Date.now()): 'dead' | 'jail' | null {
-  if (fate?.dead) return 'dead';
-  if (fate?.jail && fate.jail.until > now) return 'jail';
-  return null;
+/** Why a character can't be played (dead for good), or null: they can (a prisoner plays their time
+ *  out in their cell). */
+export const lockedBy = (fate: Fate | undefined): 'dead' | null => (fate?.dead ? 'dead' : null);
+
+/** Still serving a sentence. */
+export const inside = (fate: Fate | undefined, now = Date.now()): boolean => !!fate?.jail && fate.jail.until > now;
+
+/** "Out Fri 11:54". */
+export const outLine = (until: number): string =>
+  `Out ${new Date(until).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}`;
+
+/** A look in a jail's uniform (ServiceSpec.jail): its parts by name, its colours the palette's
+ *  nearest; the body, face and hair their own. */
+export function uniformLook(look: CharLook, uniform: Partial<Record<LookKey, string>> | undefined): CharLook {
+  const out = { ...look };
+  for (const [k, v] of Object.entries(uniform ?? {}) as [LookKey, string][]) {
+    const list = CHARACTER_LOOKS[k];
+    if (!list?.length || !v) continue;
+    if (!COLOUR_KEYS.has(k)) { const i = list.indexOf(v); if (i >= 0) out[k] = i; continue; }
+    let best = 0, bd = Infinity;
+    list.forEach((c, i) => { const d = hexDist(c, v); if (d < bd) { bd = d; best = i; } });
+    out[k] = best;
+  }
+  return out;
 }
+
+const rgb = (h: string) => { const n = parseInt(h.replace('#', ''), 16) || 0; return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+const hexDist = (a: string, b: string) => { const p = rgb(a), q = rgb(b); return (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2; };
+
+/** The uniform this universe's prisoners wear (its first place that keeps them). */
+export const jailUniform = (): Partial<Record<LookKey, string>> | undefined => SERVICES.find((s) => s.jail)?.jail?.uniform;
 
 /** "Died 4 Dec: killed by a cop". */
 export const diedLine = (m: Memorial): string =>

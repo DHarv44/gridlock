@@ -98,6 +98,14 @@ export class Stage {
 
   focus(view: View): void { this.view = view; }
 
+  /** Behind a cell's bars (a character doing Jail Time), their arms out through them, or not. */
+  bars(on: boolean): void {
+    if (on && !this.grille) this.scene.add(this.grille = grille());
+    if (this.grille) this.grille.visible = on;
+    if (this.idler) this.idler.behindBars = on;
+  }
+  private grille: THREE.Group | null = null;
+
   /** Stops drawing and hides (another screen is over it), or carries on. */
   pause(on: boolean): void {
     if (on === this.paused) return;
@@ -144,6 +152,7 @@ export class Stage {
       v.body.rotation.x = Math.sin(this.t * 0.6) * 0.012;
       v.armL.rotation.x = -0.06 - Math.sin(this.t * 1.7) * 0.015; v.armR.rotation.x = 0.06 + Math.sin(this.t * 1.7) * 0.015;
       v.root.rotation.y = this.facing + this.yaw;
+      if (this.grille) this.grille.rotation.y = v.root.rotation.y; // the cell turns with them
       this.idler?.update(dt);
     }
     this.r.render(this.scene, this.cam);
@@ -176,3 +185,34 @@ export class Stage {
 }
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+
+/** A cell front just in front of the figure (their forward is +x): painted steel rods 15 cm apart,
+ *  set so the face and both forearms fall between them, held by flat bands low, at elbow height
+ *  (the forearms hang over it: idle.ts BARS_R) and high. Metres. */
+function grille(): THREE.Group {
+  // The door's width (half): framing the figure, clear of the menu; a square post at each side.
+  const g = new THREE.Group(), X = 0.27, W = 0.72, H = 2.7;
+  const steel = new THREE.MeshStandardMaterial({ color: '#4b5058', metalness: 0.65, roughness: 0.42 });
+  const rod = new THREE.CylinderGeometry(0.013, 0.013, H, 10);
+  for (let z = 0.075; z < W; z += 0.15) for (const s of [1, -1]) {
+    const m = new THREE.Mesh(rod, steel);
+    m.position.set(X, H / 2, z * s);
+    m.castShadow = true;
+    g.add(m);
+  }
+  const post = new THREE.BoxGeometry(0.06, H, 0.06);
+  for (const s of [1, -1]) {
+    const m = new THREE.Mesh(post, steel);
+    m.position.set(X, H / 2, W * s);
+    m.castShadow = true;
+    g.add(m);
+  }
+  const band = new THREE.BoxGeometry(0.03, 0.06, W * 2);
+  for (const y of [0.14, 1.26, 2.45]) {
+    const m = new THREE.Mesh(band, steel);
+    m.position.set(X, y, 0);
+    m.castShadow = true;
+    g.add(m);
+  }
+  return g;
+}

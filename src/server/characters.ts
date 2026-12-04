@@ -93,4 +93,4 @@ function cleanLast(raw: unknown): CharacterLast | null {
 
 /** What the player's browser should save now. */
 export const progressOf = (pl: Player): CharacterProgress =>
-  ({ cash: pl.cash, bank: pl.bank, garage: [...pl.garage], felonies: { ...pl.felonies }, crimes: { ...pl.crimes }, deaths: pl.deaths, xp: pl.xp, skills: { ...pl.skills }, respect: { ...pl.respect }, met: [...pl.met], gear: saveGear(pl.gear), cover: pl.cover });
+  ({ cash: pl.cash, bank: pl.bank, garage: [...pl.garage], felonies: { ...pl.felonies }, crimes: { ...pl.crimes }, deaths: pl.deaths, xp: pl.xp, skills: { ...pl.skills }, respect: { ...pl.respect }, met: [...pl.met], gear: saveGear(pl.jailed?.custody ?? pl.gear), cover: pl.cover }); // (a prisoner's, held at the desk)

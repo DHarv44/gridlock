@@ -58,7 +58,7 @@ It's in the genre of the zoo tycoon games, but the design, names, art and number
    A vet keeps sickness down. Guards stop escapes and robbers. Wages come out of the takings at
    midnight, and staff quit if they aren't paid. An unhappy animal paces, falls sick, and may get
    out into the city. The till can be held up.
-   - **3a (done).**
+   - **3a (done, changelog #250).**
      - Staff are nouns: the pack's `ZooSpec.staff` jobs, each with a verb (`does`: care, cure or
        guard), a wage, `per`, and the `start` and `most` head counts.
      - `shared/zoo/staff.ts` holds the rules. Keepers' care covers the whole zoo; short of keepers,
@@ -70,13 +70,22 @@ It's in the genre of the zoo tycoon games, but the design, names, art and number
        - Healthy animals fall sick more often the worse they fare.
      - The office has a Staff group (`hud/zooStaffPanel.ts`).
      - Test: `scripts/zoo-staff.ts`.
-   - **3b (next): escapes.** Each hour, an owned pen whose animals fare badly may lose one, a live
-     one with a player near enough to see it. Guards make it less likely. The animal walks out of
-     its pen into the city, loose (no longer kept penned), and comes off the book. The owner and
-     the street hear about it.
-   - **3c: the till held up.** A keeper stands at the office window. Cover them with a gun (as a
-     shop's clerk, `systems/robbery.ts`) and the till comes out. The zoo's guards come for the
-     robber, and the alarm brings the police. The owner hears what was taken.
+   - **3b (done): escapes** (`server/game/zoo/zooEscape.ts`).
+     - Each hour, an owned pen whose animals fare below `RESTLESS` may lose one
+       (`shared/zoo/staff.ts` escapeChance). Each guard on duty makes it less likely.
+     - It must be a live animal in the world, with nobody within 40 m of the pen or the gate.
+     - It turns up outside the gate, loose (`systems/graze.ts` turnLoose: nothing pens it back), and
+       comes off the book. It's a stray after that, gone once nobody's about.
+     - The office warns of restless pens. The owner and the town hear when one gets out.
+     - Test: `scripts/zoo-escape.ts`.
+   - **3c (done): the till held up** (`server/game/zoo/zooTill.ts`).
+     - A keeper (`ZooSpec.office.clerk`) works the office window, kept like a shop's clerk.
+     - Cover them with a gun, as at a shop counter (`systems/robbery.ts` covering), and the till
+       comes out a little at a time. Some go for a gun instead (`fightBack`).
+     - The alarm puts the robber on the police's books, and the guards on duty
+       (`office.guard`) come out of the keepers' yard for them.
+     - The owner gets a text saying what was taken.
+     - Test: `scripts/zoo-till.ts`.
 4. **Visitors and stands.**
    - Stands (food, drink, toilets, benches, a gift shop) go in slots along the promenade, appear in
      the world, and add to what each visitor spends and how long they stay.

@@ -335,6 +335,9 @@ export interface Player {
   hard?: { rules: import('../../shared/hardcore').HardRules; played: number; joined: number; diedOf?: { cause: string; cash: number }; caught?: number };
   /** Cuts this player's connection (their story over: server/fate.ts). */
   close?: () => void;
+  /** Serving a Jail Time sentence (systems/jail.ts): where (the city's interior index, its cell),
+   *  till when (epoch ms), the look they came in with, and what they carried (held till they're out). */
+  jailed?: { jail: number; cell: number; until: number; ownLook?: CharLook; custody: import('./items/gear').Gear };
 }
 
 export interface MissionState {

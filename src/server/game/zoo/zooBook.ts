@@ -9,15 +9,17 @@ import type { ZooSpec } from '../../../shared/packs/zooTypes';
 import type { S2C } from '../../../shared/protocol';
 import { feedBill, hourShare, isOpen, perDay, STAY_HOURS } from '../../../shared/zoo/attendance';
 import type { ZooDay, ZooView } from '../../../shared/zoo/view';
-import { care, startStaff, type ZooStaff } from '../../../shared/zoo/staff';
+import { care, guardsOn, startStaff, type ZooStaff } from '../../../shared/zoo/staff';
 import { wellbeing, type ZooPen } from '../../../shared/zoo/wellbeing';
 import type { Grounds } from '../../../shared/world/grounds';
 import type { Player } from '../entities';
 import type { World } from '../world';
 import { take } from '../systems/barSeats';
 import { type SavedPen, savePens, startPens, stock, works } from './zooPens';
+import { tryEscapes } from './zooEscape';
 import { overnight } from './zooNight';
 import { ZooStock } from './zooStock';
+import { ZooTills } from './zooTill';
 
 /** How near the office you must be to work it (m). */
 const REACH = 4;
@@ -39,9 +41,13 @@ export class ZooBook {
   /** The animals in the world, kept to the pens (game/zoo/zooStock.ts). */
   private stock: ZooStock;
   private stockAt = 0;
+  /** The office windows, and whether a till's been robbed since the last word went out. */
+  readonly tills: ZooTills;
+  private robbed = false;
 
   constructor(private w: World, saved: SavedZoo[] | undefined, private ownerName: (key: string) => string) {
     this.stock = new ZooStock(w);
+    this.tills = new ZooTills(w);
     (w.city.grounds ?? []).forEach((g, k) => {
       const service = SERVICES[w.city.services[g.place]?.spec], spec = service?.zoo;
       if (!spec || !g.office) return;
@@ -162,8 +168,13 @@ export class ZooBook {
     const hour = Math.floor(this.w.gameMinutes / 60) % 24;
     if (this.lastHour >= 0 && hour !== this.lastHour) this.hourly(hour);
     this.lastHour = hour;
+    // The office window, every tick (a hold-up takes the till a little at a time).
+    const tills = this.books.map((b) => b.till);
+    this.tills.update(this.books.map((b) => ({ k: b.k, g: b.g, spec: b.spec, owner: b.owner, name: this.name(b), guards: guardsOn(b.spec, b.staff), get till() { return b.till; }, set till(n) { b.till = n; } })));
+    if (this.books.some((b, i) => b.till !== tills[i])) this.robbed = true;
     if (this.w.time - this.stockAt < 1) return;
     this.stockAt = this.w.time;
+    if (this.robbed) { this.robbed = false; this.onChange(); this.sendAll(); }
     this.stock.update((k) => !!this.bookOf(k)?.owner, (k, p) => this.died(k, p));
   }
 
@@ -201,10 +212,22 @@ export class ZooBook {
       if (b.arrivals.length > Math.ceil(STAY_HOURS)) b.arrivals.shift();
       if (!isOpen(b.spec, hour)) b.arrivals = [];
       b.today.visitors += n;
-      if (owner) { b.today.takings += n * b.ticket; b.till += n * b.ticket; }
+      if (owner) { b.today.takings += n * b.ticket; b.till += n * b.ticket; this.escapes(b, owner); }
     }
     this.onChange();
     this.sendAll();
+  }
+
+  /** Unhappy animals getting out (game/zoo/zooEscape.ts): off the book; the owner and the town hear. */
+  private escapes(b: Book, owner: Player): void {
+    const got = tryEscapes(this.w, b.k, b.g, b.pens, guardsOn(b.spec, b.staff), this.stock);
+    if (!got.length) return;
+    this.rewell(b);
+    for (const [, a] of got) {
+      const name = (VEHICLES.find((v) => v.id === a)?.name ?? a).toLowerCase();
+      this.w.notify('warn', `A ${name} has got out of ${this.name(b)}!`, owner);
+      for (const pl of this.w.players.values()) if (pl !== owner) this.w.notify('warn', `A ${name} is loose by ${this.name(b)}.`, pl);
+    }
   }
 
   /** After the feed: wages, the sick, new cases (game/zoo/zooNight.ts); the owner hears how it went. */

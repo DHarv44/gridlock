@@ -498,7 +498,7 @@ export interface DistrictSpec {
 }
 
 export type ServiceVerb = 'gunshop' | 'dealer' | 'respray' | 'mechanic' | 'chopshop' | 'hospital' | 'police'
-  | 'fire' | 'military' | 'helipad' | 'bank' | 'gas' | 'casino' | 'depot' | 'pawnshop' | 'zoo' | 'jail';
+  | 'fire' | 'military' | 'helipad' | 'bank' | 'gas' | 'casino' | 'depot' | 'pawnshop' | 'zoo' | 'jail' | 'ranch';
 
 /** A game a table runs (shared/games): poker (hold'em, five-card draw and stud) against other
  *  players, or a house game against the bank. */
@@ -590,6 +590,8 @@ export interface ServiceSpec {
   /** Placed after everything else with its own random stream (world/placegen.ts buildLate), so a
    *  service added to a pack moves nothing already placed. */
   late?: boolean;
+  /** Only on the edge of town: the outer part of the map (world/placegen.ts). */
+  outskirts?: boolean;
   atm?: boolean;               // an ATM on the wall beside the door
   interior?: InteriorLayout;    // walk in: the ground floor is laid out like this (world/interiors.ts)
   shelves?: ShelfGoods;         // what its shelves hold (default: the layout's)
@@ -607,6 +609,7 @@ export interface ServiceSpec {
   rounds?: { vehicle: string; count: number; crew: string[]; stops: number; dwell: number; parked?: number };
   /** Grounds laid out in the open (a zoo; world/grounds.ts): one fenced pen an exhibit, in order
    *  round the promenade, kept stocked with `count` of its `animal` (a vehicle id that `grazes`).
+   *  A ranch's are its paddocks (world/ranch.ts), in order from the yard out.
    *  `ground`: the pen's floor; `pool`: a pool across its back. `space`: its share of its row's
    *  length (default 1: an elephant's wider than a penguin's); `barrier`: what visitors look over,
    *  a railing (default) or a glass screen (big cats, bears); `dressing`: art/park.py models stood
@@ -947,7 +950,8 @@ export interface Universe {
    *  (server systems/cheats.ts: money, guns, gun, ammo, heal, god, wanted, car, fix, time, tp). */
   cheats?: Record<string, string>;
   /** Vehicle paint (index = colour id on the wire), its names, and the groups VehicleSpec.colors names. */
-  palette: { colors: string[]; names: string[]; civil: number[]; bright: number[]; dull: number[] };
+  /** `shop`: the indices the paint shop offers (default all; the rest are, say, horses' coats). */
+  palette: { colors: string[]; names: string[]; civil: number[]; bright: number[]; dull: number[]; shop?: number[] };
   /** Colours NPCs are dressed in beyond their archetype's look. */
   pedColors: { hair: string[]; shoes: string[] };
   /** Player characters: choices per look part (hat 0 = none, hairStyle names), the default look,

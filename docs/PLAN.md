@@ -182,7 +182,7 @@ Decided with the user (2026-11-26):
   draws and shoots you dead. AI cheats too, rarely; call one out: right, you draw and kill him, no
   shootout; wrong, a shootout. Cheating mustn't be rampant.
 
-## Scopes decide the aim zoom (asked 2026-11-26)
+## Scopes decide the aim zoom (asked 2026-11-26; done 2026-12-04 by "Weapon components and a gunsmith screen" below: an optic part's `zoom`)
 Holding Aim zooms the camera in (render/camera.ts SCOPE_ZOOM, one fixed amount today). Make the zoom
 come from the weapon in hand: a scope attachment (a pack noun: its magnification, the reticle it
 shows) sets how far the view closes in and how far out you can aim; no scope, a small zoom or
@@ -348,7 +348,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   to: drop a coin, pick a song from its list, and it plays next for everyone in the bar, a queue if
   others have picked too; nothing queued, it falls back to the radio. Songs come from the radio
   library (content/radio), so no new audio.
-- (in progress; AR1 and AR4 done 2026-12-04, changelog #236, #239; AR2 done, #244 and two players #248; AR3 to do) **An arcade** (asked 2026-12-03). A walk-in amusement arcade (a business you can also buy, like
+- (done 2026-12-04: AR1 #236, AR4 #239, AR2 #244 and two players #248, AR3 #255, AR5 #261; the attendant as a census hire next) **An arcade** (asked 2026-12-03). A walk-in amusement arcade (a business you can also buy, like
   the bars): a row of cabinets you see against the walls, glowing in the dark room, with their
   attract screens running. Walk up to one, feed it a quarter and it fills the screen the way the
   bar tables do (hud/barTables.ts), each cabinet a small game of our own in a classic genre (no
@@ -379,16 +379,27 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     game; GDScript and 3D, so no code carries over). Its data does: games/route `street.json`,
     `days.json` (Monday to Sunday spawn tables, bundle pickups), `scoring.json`, the hazards'
     behaviours (hazard.gd). A 2D canvas run in our own look and with our own twist on the rules,
-    not a copy of the original arcade game. About 500–800 new lines.
+    not a copy of the original arcade game. About 500–800 new lines. Done 2026-12-04 (changelog
+    #255): shared/arcade/route (data, street, hazards, demo, index) and client/arcade/route.ts, seen
+    from above, houses both sides with A throwing left and B right, a perfect day winning a
+    subscriber, the training course past the finish.
   - **AR4. More cabinets of our own** in classic genres (a brick-breaker, a maze chase, a
-    shooter). Paper Route's 2D games (dock, pipes, range) are faithful tributes to named games, so
-    they're reshaped into our own variants rather than ported. Done 2026-12-04 (changelog #239):
-    Brickyard (bricks.ts), Street Heat (chase.ts, maze chase) and Riptide (shooter.ts). Paper
-    Route's 2D games aren't reshaped yet.
+    shooter). Done 2026-12-04 (changelog #239): Brickyard (bricks.ts), Street Heat (chase.ts, maze
+    chase) and Riptide (shooter.ts), kept as they are. Reshaping Paper Route's 2D games (dock,
+    pipes, range) was dropped by the user (2026-12-04).
+  - **AR5. Motocross side-scroller cabinet** (the third of the user's ask: "mudline racer, paper
+    boy and excite bike"), in that genre but our own design, names and look: HOLESHOT
+    (shared/arcade/moto: track, rider, ai, index; client/arcade/moto.ts). Side-on, four lanes of
+    one dirt profile (kickers, tabletops, doubles, whoops) with mud, puddles and hay bales in single
+    lanes; A throttle, B turbo against an engine heat gauge (overheat cuts the engine, puddles cool
+    it); stick for lanes and the bike's angle, wheelies over whoops, landings judged against the
+    ground's angle; crashes throw the rider, who runs back to the bike. Three computer riders; make
+    the qualifying time or it's over; four tracks that come round again tighter. No track editor
+    (not worth it on a coin-op). Done 2026-12-04 (changelog #261).
 - **Own the zoo** (asked 2026-12-04; after the parks and zoo design pass; in progress: the design
   and its four slices in [ZOO.md](ZOO.md), slice 1 done, slice 2 half done: the pens run from
-  the office, but how they look in the world waits on the ranch work; slice 3 under way: staff,
-  wages and sickness done, escapes and the till held up next). The zoo is a property you
+  the office, but how they look in the world waits on the ranch work; slice 3 done: staff, wages,
+  sickness, escapes and the till held up; slice 4, visitors and stands, to come). The zoo is a property you
   can buy, like the bars and the casino. Its owner runs it as a light zoo-management game, in the
   genre of the zoo tycoon games but our own design and look, with no copied names, art or rules:
   - **The office.** A screen in the zoo office (the bar games' box) shows the grounds as a plan:
@@ -405,8 +416,10 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     animals and stands appear in the world for every player.
   Nouns (species, habitats, stands, prices) in the pack; the verbs (happiness, visitors, escapes) in
   the engine, so another universe could own a wildlife park or a circus menagerie.
-- **Weapon components and a gunsmith screen** (asked 2026-12-04; in progress: slice 1, parts as
-  items with their numbers, done; slice 2, the workbench and gunsmith screen, done). Guns are built from parts you can
+- **Weapon components and a gunsmith screen** (asked 2026-12-04; done 2026-12-04: parts as items
+  with their numbers; the workbench and gunsmith screen; fitted parts on the gun in hand and in its
+  pictures; an optic sets the aim zoom, top-down and in first person. Not done: parts on a gun slung
+  on your back, as no slung-gun model exists yet). Guns are built from parts you can
   swap, worked on in a full-screen weapon-modification view in the genre of the big military
   shooters' gunsmith screens, but our own design and look:
   - **Components.** A new item kind: parts that fit a weapon's slots (optic, muzzle, barrel,
@@ -472,11 +485,16 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     lived, cash, record, how they died) and you make a new character to carry on. Still to decide:
     whether anything passes to the next one (an inheritance, the property), or nothing does.
   - **Jail Time.** Get busted and the character serves a sentence of game days, longer for a bigger
-    wanted level and a longer felony record (the record already kept with the character). While
-    they're inside, their card says when they're out and they can't be played: you play another
-    character (a new one, or one you already have) until the release date, then pick them up again,
-    released at the jail's gate. What's owned stays owned (bought gear is never lost); the police
-    still keep what busting takes today.
+    wanted level and a longer felony record (the record already kept with the character). They
+    serve it in a locked cell of the nearest jail (a service with `jail` and plan `cells`:
+    Bayhaven's county jail, Redrock's sheriff; server/game/systems/jail.ts), in its uniform, with
+    what they carried held at the desk. They can still be played: they come back to the same cell
+    (kept in the character's fate file) until the release date, then the cell lets them out at the
+    jail's gate in their own clothes with their things. Served while away: they start at the gate.
+    Their card says when they're out. What's owned stays owned (bought gear is never lost); the
+    police still keep what busting takes today. On the title screen a jailed character stands
+    behind a cell's bars in the uniform, arms hanging out through them, passing the time
+    (front/builder/idle.ts BAR_ACTS, Stage.bars).
   - The two can be combined. A server's host can also make one a rule for everyone on it.
 - **Game mode: Life** (asked 2026-12-04). A role-play server mode, in the genre of the life
   role-play servers on the big military and crime sandboxes, but our own design and rules. A whole
@@ -600,9 +618,60 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     players. Make the camp's people named people of no fixed address, each with a spot in a camp:
     they sleep there at night, drift out by day (panhandling, bins, the pee behaviour) and come
     back. Inspection shows "Name · No fixed address". A resident who loses their job and can't
-    pay (lifeEvents, housing) can end up there, and one who finds work can move out.
+    pay (lifeEvents, housing) can end up there, and one who finds work can move out. (The user
+    confirmed 2026-12-04: homeless people become real census people.)
   Nouns (camp props, how many per district) in the pack; the verbs (camp spots, sleeping, sweeps)
   in the engine.
+- **Airport** (asked 2026-12-04). The user asked for an "Airport, airplanes, airliners, the jobs
+  that go along with this, and an airport bar styled as an airport bar".
+  - **The airport.** A district at the map's edge: runway(s) with lights and markings, taxiways,
+    an apron with gates and jet bridges, a terminal you can walk through (check-in, security,
+    departure lounge, gates), a control tower, hangars, a fuel farm, cargo sheds and a car park.
+    The runway runs off the map so airliners can come and go.
+  - **Airplanes.** Small planes players can buy, keep in a hangar and fly (take-off, landing,
+    crashes), building on helicopter flight (alt in the snapshot) and section I.
+  - **Airliners.** Scheduled arrivals and departures on a timetable: taxiing, take-off, landing,
+    parked at gates with ground vehicles round them. Arrivals can bring out-of-town visitors.
+  - **Jobs.** Census residents with PROFESSIONS on shifts: pilots, cabin crew, air traffic
+    controllers, gate agents, security screeners, baggage handlers, ramp crew and marshallers,
+    fuellers, aircraft mechanics, terminal shop and bar staff. Player jobs too: baggage and fuel
+    runs on the apron, charter and cargo flights in a small plane.
+  - **The airport bar.** Airside past security and styled as an airport bar: departure boards,
+    a window onto the apron, wheeled carry-ons by the stools, steep prices and travellers killing
+    time before their flight.
+  Nouns (planes, airlines, routes, the timetable, terminal shops) in the pack; the verbs (flight,
+  the schedule, ground handling) in the engine.
+- **Street sex workers** (asked 2026-12-04). The user said "add hookers", in the classic crime
+  sandbox style, kept non-explicit.
+  - **Who.** Adult census residents on night shifts, working known corners and motel strips in the
+    rough districts, dressed by profession. Some work for a pimp tied to the turf's gang.
+  - **Picking one up.** Pull up in a car and they get in; park somewhere quiet and the scene stays
+    off-screen (the camera stays outside, a short fade). You pay cash, get some health back and
+    drop them off.
+  - **Trouble.** Vice stings (an undercover officer, and a wanted star if you're caught), pimps
+    who don't like you robbing or hurting their workers, and feelings like any other resident.
+  Nouns (corners, look, prices) in the pack; the verbs (pick-up, the off-screen stop, stings) in
+  the engine.
+- **Town square and courthouse** (asked 2026-12-04). The user asked for "a town square(s),
+  courthouse, the whole to-do there".
+  - **The square.** One or more per city: a green with paths, a statue or war memorial, a
+    fountain or bandstand, benches, old trees, a clock, and lamp posts. Civic buildings face it:
+    the courthouse, city hall, a post office, an old bank, the local paper, a diner. A market on
+    some days.
+  - **The courthouse.** Steps and columns, a lobby with security, courtrooms (bench, witness
+    stand, jury box, gallery), judges' chambers, a clerk's office and holding cells. Bail
+    bondsmen and lawyers' offices across the street.
+  - **Live.** Staff are census residents with PROFESSIONS on shifts (judges, clerks, bailiffs,
+    court security, city hall staff, postal workers), and townsfolk use the square through the
+    day (habits).
+  - **Ties.** A bust can bring a court date: plead, pay bail or skip it. This links to Jail Time
+    and the county jail.
+  Nouns (buildings, monuments, offices) in the pack; the verbs (court dates, bail) in the engine.
+- **City builder mode** (asked 2026-12-04; DESIGN WITH THE USER, NOT ASSIGNED). A SimCity-style
+  game mode: a player builds their own city and attracts a population. In multiplayer, every
+  player can start building their own city. The user said "We will need to really flesh this one
+  out. Don't assign it out." The design is being worked out with the user in the coordinator
+  session. Don't start it until this entry has a full design and the user says go.
 
 
 ## P. The AAA pass (asked 2026-12-02; the user approved every recommendation: "come up with a plan and execute until finished")

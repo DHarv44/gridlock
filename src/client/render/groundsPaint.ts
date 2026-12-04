@@ -1,9 +1,10 @@
-// A zoo's grounds on the ground canvas (world/grounds.ts; groundPaint.ts calls this): lawn between
+// A zoo's grounds (and a ranch's: paintRanch) on the ground canvas (world/grounds.ts; groundPaint.ts calls this): lawn between
 // everything, a planted bed along the outside of each pen's viewing barrier, the paving (entrance
 // plaza and path, promenade, viewing bays), the keepers' concrete yard, each pen's own floor with a
 // little texture, and a pool where an exhibit has one.
 import { Rng } from '../../shared/rng';
 import type { City } from '../../shared/world/cityTypes';
+import type { Grounds } from '../../shared/world/grounds';
 
 type R = { x0: number; y0: number; x1: number; y1: number };
 const PAVING = '#c2b69a', POOL = '#3f8fb0', POOL_EDGE = '#d9d4c4', BED = '#4a3a2a', YARD = '#9a978e';
@@ -26,6 +27,7 @@ export function paintGrounds(ctx: CanvasRenderingContext2D, city: City, inView: 
   for (const g of city.grounds ?? []) {
     const z = g.rect;
     if (!inView(z.x0, z.y0, z.x1, z.y1)) continue;
+    if (g.kind === 'ranch') { paintRanch(ctx, g, fill); continue; }
     // The park's lawn stays between the pens; its own cross paths and fountain don't run through.
     fill(z, '#5c8a43');
     g.pens.forEach((pen, k) => {
@@ -48,4 +50,22 @@ export function paintGrounds(ctx: CanvasRenderingContext2D, city: City, inView: 
       fill(q, POOL);
     });
   }
+}
+
+const PASTURE = '#6d9148', LAWN = '#5f9944', GRAVEL = '#a89d86', SAND = '#cbb791';
+
+/** A ranch (world/ranch.ts): rough grass, the farmhouse's mown lawn, the gravel drive, yard and
+ *  lane, each paddock's grass, the arena's and round pens' sand. */
+function paintRanch(ctx: CanvasRenderingContext2D, g: Grounds, fill: (r: R, c: string) => void): void {
+  const s = g.place * 733;
+  fill(g.rect, PASTURE);
+  speckle(ctx, g.rect, s + 1, undefined, 6);
+  const f = g.ranch!;
+  fill(f.lawn, LAWN);
+  for (const p of [g.yard, ...g.paths]) { fill(p, GRAVEL); speckle(ctx, p, s + 7); }
+  g.pens.forEach((pen, k) => { fill(pen.rect, pen.ground); speckle(ctx, pen.rect, s + 31 * k + 3, undefined, 5); });
+  fill(f.arena, SAND);
+  speckle(ctx, f.arena, s + 11);
+  ctx.fillStyle = SAND;
+  for (const c of f.rounds) { ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2); ctx.fill(); }
 }
