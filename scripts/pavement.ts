@@ -1,13 +1,18 @@
-// Headless checks of the raised pavement (world/pavement.ts) and the street props a car runs into
-// (world/breakables.ts): the pavement stands a kerb's height on the strip along the streets, the road
-// stays at 0, crossings drop flush, the height is quick to ask; a car too slow to knock a hydrant over
-// is stopped by it and says so (the client's thunk), one fast enough knocks it flat.
+// Headless checks of street level (world/pavement.ts) and the street props a car runs into
+// (world/breakables.ts): the land (pavements, lots, parks) is at 0 and the road a kerb below it,
+// crossings and driveways ramp down to the road, a bridge's road climbs onto its deck, the ground's
+// mesh (render/streetGround.ts) lies where the height says, the height is quick to ask; a car too
+// slow to knock a hydrant over is stopped by it and says so (the client's thunk), one fast enough
+// knocks it flat; tyre marks lie on road and pavement both, cut at the kerb (render/groundSpans.ts).
 // `npx tsx scripts/pavement.ts [seed]`
-import { STREET_PROPS } from '../src/shared/packs';
+import { STREET_PROPS, ZONES } from '../src/shared/packs';
 import { Breakables } from '../src/shared/world/breakables';
 import { CityMap, generateCity } from '../src/shared/world/city';
-import { KERB_H, pavementEdges, pavementLift, RAMP, raisedPavements } from '../src/shared/world/pavement';
+import { DECK, DROP, KERB_H, pavementEdges, raisedPavements, roadAt, streetLift } from '../src/shared/world/pavement';
 import { newBody } from '../src/shared/sim/physics';
+import { groundAt, installGroundLift } from '../src/shared/world/terrain';
+import { groundSpans } from '../src/client/render/groundSpans';
+import { streetGround } from '../src/client/render/streetGround';
 
 let failed = 0;
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failed++; };
@@ -15,39 +20,85 @@ const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAI
 const seed = Number(process.argv[2] ?? 1337);
 const city = generateCity(seed);
 const map = new CityMap(city);
-check(raisedPavements(map), 'this town has raised pavements');
+const lift = (x: number, y: number) => streetLift(map, x, y);
+check(raisedPavements(map), 'this town has kerbs');
 
-// Every raised run: its middle is a kerb's height a metre in, the road outside it is at 0.
-let runs = 0, high = 0, roadLow = 0, edgeLen = 0, raisedLen = 0;
+// Every kerb: the pavement at 0 just inside it, the road outside a kerb's height down.
+let runs = 0, land = 0, roadLow = 0, edgeLen = 0, kerbLen = 0, drops = 0, dropLow = 0;
 for (const b of city.blocks) for (const e of pavementEdges(map, b)) {
   edgeLen += e.len;
   for (const [from, to] of e.runs) {
-    runs++; raisedLen += to - from;
+    runs++; kerbLen += to - from;
     const a = (from + to) / 2, x = e.ox + e.ux * a, y = e.oy + e.uy * a;
-    // A run shorter than its two ramps never reaches full height.
-    if (to - from < RAMP * 2 || Math.abs(pavementLift(map, x + e.nx, y + e.ny) - KERB_H) < 1e-6) high++;
-    if (pavementLift(map, x - e.nx * 0.5, y - e.ny * 0.5) === 0) roadLow++;
+    // A short run between two dropped kerbs never comes up to full height.
+    if (to - from < 2 || Math.abs(lift(x + e.nx * 0.1, y + e.ny * 0.1)) < 1e-6) land++;
+    if (Math.abs(lift(x - e.nx * 0.5, y - e.ny * 0.5) + KERB_H) < 1e-6) roadLow++;
+  }
+  // A dropped kerb: at the road's level at the edge, halfway up half way in, at 0 past DROP.
+  for (const [p, q] of e.drops) {
+    if (q - p < 1) continue;
+    drops++;
+    const a = (p + q) / 2, x = e.ox + e.ux * a, y = e.oy + e.uy * a;
+    const at = (d: number) => lift(x + e.nx * d, y + e.ny * d);
+    if (Math.abs(at(0) + KERB_H) < 1e-6 && at(DROP / 2) < -KERB_H * 0.3 && at(DROP / 2) > -KERB_H * 0.7 && at(DROP + 0.1) === 0) dropLow++;
   }
 }
-console.log(`  ${runs} runs, ${raisedLen.toFixed(0)} m of ${edgeLen.toFixed(0)} m of block edge raised`);
+console.log(`  ${runs} kerbs, ${kerbLen.toFixed(0)} m of ${edgeLen.toFixed(0)} m of block edge; ${drops} dropped kerbs`);
 check(runs > 100, 'there are kerbs');
-check(high === runs, `every run is KERB_H high a metre in (${high}/${runs})`);
-check(roadLow === runs, `the road beside every run is at 0 (${roadLow}/${runs})`);
+check(land === runs, `the pavement inside every kerb is at 0 (${land}/${runs})`);
+check(roadLow === runs, `the road beside every kerb is KERB_H down (${roadLow}/${runs})`);
+check(drops > 100 && dropLow === drops, `every dropped kerb ramps from the road up to the pavement (${dropLow}/${drops})`);
 
-// Junction crossings drop flush: a point on the pavement where a crossing meets it is lower.
-let gaps = 0;
-for (const b of city.blocks) for (const e of pavementEdges(map, b)) for (let k = 0; k + 1 < e.runs.length; k++) {
-  const a = (e.runs[k][1] + e.runs[k + 1][0]) / 2;
-  if (pavementLift(map, e.ox + e.ux * a + e.nx, e.oy + e.uy * a + e.ny) < KERB_H * 0.5) gaps++;
+// The land stays at 0: every lot's and park's middle; the road's middle a kerb down.
+let lots = 0, lotsFlat = 0, parks = 0;
+for (const l of city.lots) {
+  const cx = (l.rect.x0 + l.rect.x1) / 2, cy = (l.rect.y0 + l.rect.y1) / 2;
+  lots++; if (lift(cx, cy) === 0) lotsFlat++;
 }
-check(gaps > 0, `dropped kerbs between runs (${gaps})`);
+for (const b of city.blocks) if (ZONES[b.zone].layout === 'park' && lift((b.rect.x0 + b.rect.x1) / 2, (b.rect.y0 + b.rect.y1) / 2) === 0) parks++;
+check(lotsFlat === lots, `every lot's middle is at 0 (${lotsFlat}/${lots})`);
+check(parks > 0, `parks are at 0 (${parks})`);
+let roads = 0, roadsLow = 0;
+for (const s of city.segs) {
+  const x = (s.x0 + s.x1) / 2, y = (s.y0 + s.y1) / 2;
+  if (s.bridge || !roadAt(map, x, y)) continue;
+  roads++; if (Math.abs(lift(x, y) + KERB_H) < 1e-6) roadsLow++;
+}
+check(roads > 50 && roadsLow === roads, `every street's middle is KERB_H down (${roadsLow}/${roads})`);
+
+// A bridge: its road on the deck over the water, ramping down to the street across the quay.
+const r = map.river, br = city.bridges[0];
+if (r && br) {
+  const x = (br.x0 + br.x1) / 2;
+  check(Math.abs(lift(x, (r.y0 + r.y1) / 2) - DECK) < 1e-6, 'a bridge\'s road is on its deck');
+  check(Math.abs(lift(x, r.y0 - 3.01) + KERB_H) < 0.01 && lift(x, r.y0 - 1.5) > -KERB_H && lift(x, r.y0 - 1.5) < DECK, 'its approach ramps from the street up onto the deck');
+} else console.log('  (no bridge in this town)');
+
+// The ground's mesh lies where the height says: every upward face's middle within 2 cm of streetLift
+// (the kerb face's 2 cm row where a kerb meets a dropped kerb at a corner is a little off), but
+// under a bridge's deck, where it stays down out of sight.
+installGroundLift(lift);
+let tris = 0, off = 0;
+for (const [i, j] of [[10, 10], [12, 14], [15, 9], [8, 16], [20, 20]]) {
+  const geo = streetGround(map, i * 64, j * 64, 64);
+  if (!geo) continue;
+  const p = geo.getAttribute('position').array, n = geo.getAttribute('normal').array;
+  for (let k = 0; k < p.length; k += 9) {
+    if (n[k + 1] < 0.9) continue;
+    const x = (p[k] + p[k + 3] + p[k + 6]) / 3 + i * 64 + 32, h = (p[k + 1] + p[k + 4] + p[k + 7]) / 3, y = (p[k + 2] + p[k + 5] + p[k + 8]) / 3 + j * 64 + 32;
+    if (r && y > r.y0 && y < r.y1) continue;
+    tris++; if (Math.abs(h - lift(x, y)) > 0.02) off++;
+  }
+}
+check(tris > 500 && off === 0, `the ground's mesh lies within 2 cm of the street's height (${tris} faces, ${off} off)`);
+installGroundLift(null);
 
 // Asking is quick (everything drawn asks it, every frame).
 const t0 = performance.now();
 let sum = 0;
-for (let k = 0; k < 200000; k++) sum += pavementLift(map, (k * 7.31) % 2000, (k * 3.17) % 2000);
+for (let k = 0; k < 200000; k++) sum += lift((k * 7.31) % 2000, (k * 3.17) % 2000);
 const us = ((performance.now() - t0) / 200000) * 1000;
-check(Number.isFinite(sum) && us < 5, `pavementLift ${us.toFixed(2)} µs a call`);
+check(Number.isFinite(sum) && us < 5, `streetLift ${us.toFixed(2)} µs a call`);
 
 // A hydrant: slow, it stops the car and tells us how hard; fast, it's knocked flat.
 const props = new Breakables(city);
@@ -69,6 +120,45 @@ if (hi >= 0) {
   check(!slow.knocked && slow.into > 0.5, `a slow car is stopped by it (into ${slow.into.toFixed(2)} m/s)`);
   check(fast.knocked, 'a fast car knocks it flat');
 }
+
+// Tyre marks across the kerb: up onto the pavement and back off it, every piece lies on the ground
+// under it (never below its highest point: sunk under the kerb; nor 2 cm over its lowest end unless
+// it's the step itself), and the pieces join end to end.
+installGroundLift(lift);
+let crossings = 0, bad = 0;
+for (const b of city.blocks) for (const e of pavementEdges(map, b)) for (const [from, to] of e.runs) {
+  if (to - from < 3 || crossings >= 300) continue;
+  const a = (from + to) / 2, x = e.ox + e.ux * a, y = e.oy + e.uy * a;
+  for (const [sx, sy, tx, ty] of [[x - e.nx * 0.2, y - e.ny * 0.2, x + e.nx * 0.15, y + e.ny * 0.15],
+    [x + e.nx * 0.15, y + e.ny * 0.15, x - e.nx * 0.2, y - e.ny * 0.2]]) {
+    crossings++;
+    const ps = groundSpans(sx, sy, tx, ty);
+    let jx = sx, jy = sy;
+    for (const s of ps) {
+      if (Math.hypot(s.x0 - jx, s.y0 - jy) > 1e-9) bad++;
+      jx = s.x1; jy = s.y1;
+      const lo = Math.min(groundAt(s.x0, s.y0), groundAt(s.x1, s.y1)), top = Math.max(groundAt(s.x0, s.y0), groundAt(s.x1, s.y1), groundAt((s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2));
+      if (s.z < top - 1e-6 || (s.z - lo > 0.02 && Math.hypot(s.x1 - s.x0, s.y1 - s.y0) > 0.11)) bad++;
+    }
+    if (Math.hypot(jx - tx, jy - ty) > 1e-9 || ps.length < 2) bad++;
+  }
+}
+// And along a dropped kerb's ramp, 30 cm in, from the kerb's run down onto the crossing.
+let ramps = 0;
+for (const b of city.blocks) for (const e of pavementEdges(map, b)) e.runs.forEach(([from, to], k) => {
+  if (to - from < 3 || ramps >= 300 || e.hold[k][1]) return;
+  ramps++;
+  const at = (a: number) => [e.ox + e.ux * a + e.nx * 0.3, e.oy + e.uy * a + e.ny * 0.3];
+  const [sx, sy] = at(to - 1.1), [tx, ty] = at(to + 0.15);
+  for (const s of groundSpans(sx, sy, tx, ty)) {
+    const top = Math.max(groundAt(s.x0, s.y0), groundAt(s.x1, s.y1));
+    if (s.z < top - 1e-6 || s.z - Math.min(groundAt(s.x0, s.y0), groundAt(s.x1, s.y1)) > 0.03) bad++;
+  }
+});
+installGroundLift(null);
+check(ramps > 0 && bad === 0, `tyre marks down a dropped kerb's ramp follow it (${ramps} ramps, ${bad} bad)`);
+check(crossings > 0 && bad === 0, `tyre marks across the kerb lie on road and pavement (${crossings} crossings, ${bad} bad)`);
+check(groundSpans(0, 0, 0.3, 0).length === 1, 'a mark on level ground is one piece');
 
 console.log(failed ? `${failed} FAILED` : 'all ok');
 process.exit(failed ? 1 : 0);

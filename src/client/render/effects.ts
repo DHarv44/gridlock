@@ -5,6 +5,7 @@ import { WEAPONS } from '../../shared/packs';
 import { HIT, PEE_OFF } from '../../shared/protocol';
 import { groundAt } from '../../shared/world/terrain';
 import { beamTexture } from './carLights';
+import { groundSpans } from './groundSpans';
 import { ParticleLayer } from './particles';
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
@@ -188,14 +189,17 @@ export class Effects {
     if (Math.random() < 0.2) this.smoke(x, y, 2.5, 1);
   }
 
-  /** A stretch of tyre mark on the road from one wheel position to the next: laid end to end they
-   *  make an unbroken black streak that fades after a while. `k` (0..1) is how hard it slid. */
+  /** A stretch of tyre mark from one wheel position to the next: laid end to end they make an
+   *  unbroken black streak that fades after a while. `k` (0..1) is how hard it slid. On whatever the
+   *  tyre ran over, road or raised pavement: cut where it crosses the kerb (groundSpans.ts). */
   skid(x0: number, y0: number, x1: number, y1: number, k: number): void {
-    const len = Math.hypot(x1 - x0, y1 - y0);
-    if (len < 0.02) return;
-    const w = 0.3;
-    this.decals.spawn({ x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: groundAt(x1, y1) + 0.025, size: w, stretch: (len + w * 0.6) / w, rot: Math.atan2(y1 - y0, x1 - x0),
-      max: 22, r: 0.04, g: 0.04, b: 0.04, a: 0.35 + 0.3 * k });
+    if (Math.hypot(x1 - x0, y1 - y0) < 0.02) return;
+    const w = 0.3, rot = Math.atan2(y1 - y0, x1 - x0);
+    for (const s of groundSpans(x0, y0, x1, y1)) {
+      const len = Math.hypot(s.x1 - s.x0, s.y1 - s.y0);
+      this.decals.spawn({ x: (s.x0 + s.x1) / 2, y: (s.y0 + s.y1) / 2, z: s.z + 0.025, size: w, stretch: (len + w * 0.6) / w, rot,
+        max: 22, r: 0.04, g: 0.04, b: 0.04, a: 0.35 + 0.3 * k });
+    }
   }
 
   /** Someone at (x, y) facing `a` peeing on the wall PEE_OFF m ahead, for `dt` s (PF.pee; `s` the

@@ -282,6 +282,28 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 
 ## O. Roadmap (asked 2026-12-02; to pick up next, in this order)
 
+- **NEXT (top priority, asked 2026-12-04): horse country, a glue factory, dually trucks and horse
+  trailers.** Bayhaven gets horses, reusing Redrock's horse vehicles, mounts, grazing and pens
+  (server/game/systems/mounts.ts, graze.ts):
+  - **Horse farms and ranches.** On the edge of town (and later the countryside), each one has:
+    - a farmhouse, a big barn with stalls, a tack room and a hay loft;
+    - a riding arena, round pens, and post-and-rail or white board fencing round paddocks;
+    - horses grazing and moving about in them.
+    Ranch hands work there. Horses can be bought and are owned for good: you ride one, and it comes
+    to your whistle as Redrock's do. A ranch can be bought as a property, like the bars.
+  - **The glue factory.** An old brick rendering works on the industrial edge with tall stacks,
+    steam and loading bays. A fenced horse pasture is attached to it with horses grazing in it: the
+    ones waiting their turn. You can sell a horse at the gate, a dark-humoured payout, and a stolen
+    horse is worth more there than it should be.
+  - **Dually trucks.** Heavy-duty crew-cab pickups with dual rear wheels: a new vehicle with a model
+    through the Blender pipeline, in traffic round the ranches and for sale. It has a gooseneck or
+    hitch for towing.
+  - **Horse trailers.** A towed trailer (two-horse bumper-pull and a big gooseneck). This brings
+    trailer towing into the engine: hitch to a truck, it follows and swings on turns, can jack-knife
+    in a crash, and is unhitched where you leave it. Walk a horse in and out at the back ramp; the
+    horses ride inside, and trailers can be stolen with the horses in them.
+  Nouns (ranches, the glue works, horse breeds, the dually, trailers, prices) in Bayhaven's pack;
+  the verbs (towing, loading animals, selling stock) in the engine.
 - **Dancers' numbers.** Making it rain on a dancer and buying her lap dances gives a chance of
   getting her number, added to your phone contacts. Never certain: the more you've spent on her, the
   better the odds, capped at 70%, and not too easy to reach.
@@ -506,6 +528,42 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     sailing or go back to the city at the next port.
   Nouns (ships, routes, jobs, cargo, pay) in the pack; the verbs (schedules, voyages, shipboard work,
   events at sea) in the engine.
+- **A real night sky** (asked 2026-12-04). Today's stars are hashed noise in the sky dome's shader
+  (render/skyDome.ts). Replace them with the real sky, the way FIRST LIGHT (T:/Dev/first-light, the
+  user's telescope sim) does it:
+  - **Stars from a catalogue.** FIRST LIGHT's baked naked-eye Hipparcos catalogue (ESA, via CDS
+    VizieR: `tools/bake/stars_bright.py` → `data/stars_bright.bin`, positions, V magnitude and B−V
+    colour) cut to what the eye sees from a city (about magnitude 6, fewer under light pollution). Each
+    star at its true place for the city's latitude and the game clock (sidereal time), so the sky turns
+    through the night and the constellations rise and set; brightness from magnitude, colour from
+    B−V (blue-white Rigel, orange Betelgeuse), a faint twinkle near the horizon.
+  - **The Milky Way** as a faint band where the city's glow allows (NASA SVS Deep Star Maps, the
+    layer FIRST LIGHT uses: `tools/bake/milkyway.py`), shown out on the edge of town, the parks, the
+    countryside and at sea, washed out downtown.
+  - **The Moon and planets** at their real positions and phase (FIRST LIGHT's ephemeris: Astronomy
+    Engine), the Moon lighting the night a little when it's up and full.
+  - **Light pollution and weather.** Downtown's sky glow hides all but the brightest stars; cloud and
+    fog hide them all (as today); the countryside and open sea are darkest.
+  The data is baked once into a small binary under content (no download at runtime), read by the sky
+  shader; in the engine, with each universe's pack giving its latitude and year (Redrock's 1880s sky
+  has no light pollution at all).
+- **Telescopes you can buy** (asked 2026-12-04; after the real night sky). A telescope is an item
+  you buy and own for good:
+  - **Where to buy.** A camera and optics shop, plus pawn shops and stolen ones on the side. The
+    range runs from a small refractor and binoculars to a big Dobsonian and a computerised one on a
+    tripod. Invented maker names, as in FIRST LIGHT.
+  - **Using one.** Set it up anywhere: your yard, a roof, a park, out in the countryside. Look
+    through it in a first-person eyepiece view of the real sky: the Moon's craters and phase,
+    Jupiter's moons, Saturn's rings, double stars, the brighter nebulae and galaxies. What you see
+    depends on aperture, eyepiece magnification, light pollution and the weather. The computerised
+    one finds a named target for you.
+  - **Into the city.** Pointed down a street instead, it's a spyglass: zoom in on windows,
+    rooftops and people far off. That's handy for a heist, and nosy neighbours call the police if
+    they catch you at it.
+  - **Owned.** It's kept in your place, or placed there like other furniture (grow slice 1's
+    placing). It sells second-hand.
+  Nouns (telescopes, eyepieces, targets, prices) in the pack; the verbs (the eyepiece view,
+  magnification, seeing) in the engine, sharing the night sky's catalogue.
 
 
 ## P. The AAA pass (asked 2026-12-02; the user approved every recommendation: "come up with a plan and execute until finished")

@@ -82,7 +82,18 @@ below listen to it.
   orbit it (202). Perf: static city objects frozen out of the matrix walk, off-screen vehicles culled
   top-down (206).
 
-Still open: B2 industrial kit, W1 sky glow and headlights on facades, W2 reflections, peds (later).
+- **B2** Industrial kit from Blender (`art/industrial.py`): roller-door hoods, guide channels and
+  push-button boxes, wall packs lit at night, yellow guard posts, gas meters and pipe runs, electrical
+  cabinets; a modern base's perimeter in chain-link with barbed wire (226). No raised loading docks
+  or yard fences: those would change collision, so they're a lotgen job.
+- **W1** The nearest cars' headlights light walls and people at eye level; a sodium glow low over
+  the night horizon (230).
+- **W2** Wet paving mirrors the sky at a low angle, with puddles; lamps and car lights streak down
+  the wet road at night (232).
+- **P2** Peds' pieces take Blender forms (`art/people.py`): head, torso, limbs, hands, shoes and
+  hair, fitted to the wardrobe's boxes, so outfits and poses are unchanged (234).
+
+Nothing from this audit is open.
 
 ---
 

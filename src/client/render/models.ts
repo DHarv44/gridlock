@@ -13,6 +13,8 @@ import furnitureGlb from '../models/furniture.glb?url';
 import streetGlb from '../models/street.glb?url';
 import treesGlb from '../models/trees.glb?url';
 import docksGlb from '../models/docks.glb?url';
+import industrialGlb from '../models/industrial.glb?url';
+import peopleGlb from '../models/people.glb?url';
 import parkGlb from '../models/park.glb?url';
 import animalsGlb from '../models/animals.glb?url';
 
@@ -46,6 +48,12 @@ export const treeModels = (): Model[] => [...trees.values()];
 const docks = new Map<string, Model>();
 /** The docks' models (art/docks.py): the shipping container. */
 export const docksModel = (id: string): Model | undefined => docks.get(id);
+const industrial = new Map<string, Model>();
+/** The industrial kit (art/industrial.py): roller-shutter hoods, guard posts, services, chain-link. */
+export const industrialModel = (id: string): Model | undefined => industrial.get(id);
+const people = new Map<string, Model>();
+/** People's body forms (art/people.py): the shapes ped pieces take in place of boxes (pedDress.ts). */
+export const peopleForm = (id: string): Model | undefined => people.get(id);
 const park = new Map<string, Model>();
 /** Park furniture and the zoo's railings, buildings and dressing (art/park.py). */
 export const parkModel = (id: string): Model | undefined => park.get(id);
@@ -111,6 +119,8 @@ export async function loadModels(): Promise<void> {
     one(streetGlb, street),
     one(treesGlb, trees),
     one(docksGlb, docks),
+    one(industrialGlb, industrial),
+    one(peopleGlb, people),
     one(parkGlb, park),
     // The zoo's animals (art/animals.py) are vehicles too (packs: zooAnimals.ts): same map, own file.
     one(animalsGlb, vehicles),

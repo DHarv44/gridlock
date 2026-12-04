@@ -1,0 +1,183 @@
+// A flat town's ground chunk at street level (shared/world/pavement.ts says how high): the land at 0
+// (pavements, lots, parks, quays), the road a kerb's height below it, and the kerb the step between.
+// Built as one mesh per chunk in place of a flat plane, all of it wearing the chunk's paint
+// (groundPaint.ts): every block whole, its edges stepping down to the road at a kerb or ramping down
+// at a dropped kerb (corners mitred), the rest of the chunk cut into the pieces the streets, blocks,
+// quays and bridges leave, each at its height, and a face wherever two meet at different heights (a
+// bridge's ramp up across the quay; anything the kerbs leave open). People, cars and street things
+// stand on it: the client's groundAt is streetLift.
+import * as THREE from 'three';
+import type { CityMap } from '../../shared/world/city';
+import { SIDEWALK_W } from '../../shared/world/cityTypes';
+import { BATTER, blockLift, DROP, edgeUp, KERB_H, pavementEdges, RAMP, raisedPavements, roadAt, roadZ } from '../../shared/world/pavement';
+
+/** Where a kerb's face takes its colour from: just inside the edge, on the painted kerb stone. */
+const FACE_UV_DEPTH = 0.08;
+
+/** A point of the ground: map x, y; height h; and where on the paint it samples (sx, sy). */
+interface V { x: number; y: number; h: number; sx: number; sy: number }
+const at = (x: number, y: number, h: number, sx = x, sy = y): V => ({ x, y, h, sx, sy });
+
+/** This chunk's ground (centred on the chunk), or null for a town without kerbs (a flat plane). */
+export function streetGround(map: CityMap, X0: number, Y0: number, size: number): THREE.BufferGeometry | null {
+  if (!raisedPavements(map)) return null;
+  const X1 = X0 + size, Y1 = Y0 + size, cx = X0 + size / 2, cy = Y0 + size / 2;
+  const pos: number[] = [], nrm: number[] = [], uv: number[] = [];
+  const city = map.city, r = map.river;
+  const hint = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+
+  // The pieces: the chunk cut at every street's, block's, quay's and bridge's edges.
+  const xs = new Set([X0, X1]), ys = new Set([Y0, Y1]);
+  const cut = (x0: number, y0: number, x1: number, y1: number) => {
+    for (const x of [x0, x1]) if (x > X0 && x < X1) xs.add(x);
+    for (const y of [y0, y1]) if (y > Y0 && y < Y1) ys.add(y);
+  };
+  for (const s of city.segs) {
+    const hw = s.width / 2, v = s.axis === 'v';
+    cut(Math.min(s.x0, s.x1) - (v ? hw : 0), Math.min(s.y0, s.y1) - (v ? 0 : hw), Math.max(s.x0, s.x1) + (v ? hw : 0), Math.max(s.y0, s.y1) + (v ? 0 : hw));
+  }
+  for (const n of city.nodes) cut(n.x - n.wv / 2, n.y - n.wh / 2, n.x + n.wv / 2, n.y + n.wh / 2);
+  for (const b of city.blocks) cut(b.rect.x0, b.rect.y0, b.rect.x1, b.rect.y1);
+  for (const w of map.shore.walks) cut(w.x0, w.y0, w.x1, w.y1);
+  for (const b of city.bridges) cut(b.x0, b.y0, b.x1, b.y1);
+  if (r) cut(X0, r.y0 - SIDEWALK_W, X0, r.y1 + SIDEWALK_W);
+  const gx = [...xs].sort((a, b) => a - b), gy = [...ys].sort((a, b) => a - b);
+
+  // What each piece is, and the height of its ground at a point of it (a block's own: blockLift).
+  type Kind = 'block' | 'road' | 'land';
+  const kindAt = (x: number, y: number): Kind => (map.blockAt(x, y) ? 'block' : roadAt(map, x, y) ? 'road' : 'land');
+  // Under a bridge's deck (render/water.ts draws it) the ground stays down out of sight.
+  const deck = (y: number) => !!r && y > r.y0 + 1e-6 && y < r.y1 - 1e-6;
+  const zOf = (k: Kind, x: number, y: number, mx: number, my: number): number =>
+    k === 'land' ? 0 : k === 'road' ? (deck(my) ? 0 : roadZ(map, x, y)) : blockLift(map, map.blockAt(mx, my)!, x, y);
+
+  const kinds: Kind[] = [];
+  for (let j = 0; j + 1 < gy.length; j++) for (let i = 0; i + 1 < gx.length; i++) {
+    const mx = (gx[i] + gx[i + 1]) / 2, my = (gy[j] + gy[j + 1]) / 2, k = kindAt(mx, my);
+    kinds.push(k);
+    if (k === 'block') continue; // drawn whole, below
+    const z = (x: number, y: number) => zOf(k, x, y, mx, my);
+    hint.set(0, 1, 0);
+    poly([at(gx[i], gy[j], z(gx[i], gy[j])), at(gx[i + 1], gy[j], z(gx[i + 1], gy[j])), at(gx[i + 1], gy[j + 1], z(gx[i + 1], gy[j + 1])), at(gx[i], gy[j + 1], z(gx[i], gy[j + 1]))]);
+  }
+  // A face between two pieces at different heights, along each cut line (a chunk's own side only
+  // where its piece is the higher: the next chunk draws it the other way).
+  const nx = gx.length - 1, ny = gy.length - 1, E = 1e-4;
+  const side = (i: number, j: number, x: number, y: number, px: number, py: number): number => {
+    const inside = i >= 0 && i < nx && j >= 0 && j < ny;
+    const k = inside ? kinds[j * nx + i] : kindAt(px, py);
+    return zOf(k, x, y, px, py);
+  };
+  for (let j = 0; j < ny; j++) for (let i = 0; i <= nx; i++) {
+    const x = gx[i], y0 = gy[j], y1 = gy[j + 1], my = (y0 + y1) / 2;
+    const a = [side(i - 1, j, x, y0, x - E, my), side(i - 1, j, x, y1, x - E, my)];
+    const b = [side(i, j, x, y0, x + E, my), side(i, j, x, y1, x + E, my)];
+    face(at(x, y0, 0), at(x, y1, 0), a, b, 1, 0, i === 0 ? 1 : i === nx ? -1 : 0);
+  }
+  for (let j = 0; j <= ny; j++) for (let i = 0; i < nx; i++) {
+    const y = gy[j], x0 = gx[i], x1 = gx[i + 1], mx = (x0 + x1) / 2;
+    const a = [side(i, j - 1, x0, y, mx, y - E), side(i, j - 1, x1, y, mx, y - E)];
+    const b = [side(i, j, x0, y, mx, y + E), side(i, j, x1, y, mx, y + E)];
+    face(at(x0, y, 0), at(x1, y, 0), a, b, 0, 1, j === 0 ? 1 : j === ny ? -1 : 0);
+  }
+
+  // Every block over the chunk, whole: its middle flat at 0, a band DROP wide round it shaped by
+  // its kerbs and dropped kerbs, mitred at the corners.
+  for (const b of city.blocks) {
+    const br = b.rect;
+    if (br.x1 < X0 || br.x0 > X1 || br.y1 < Y0 || br.y0 > Y1) continue;
+    hint.set(0, 1, 0);
+    if (br.x1 - br.x0 > 2 * DROP && br.y1 - br.y0 > 2 * DROP) {
+      poly([at(br.x0 + DROP, br.y0 + DROP, 0), at(br.x1 - DROP, br.y0 + DROP, 0), at(br.x1 - DROP, br.y1 - DROP, 0), at(br.x0 + DROP, br.y1 - DROP, 0)]);
+    }
+    for (const e of pavementEdges(map, b)) {
+      // Where two edges' slopes meet at a corner the ground is the lower of them: rows and cuts
+      // close enough to follow it.
+      const ds = [0, BATTER, DROP / 4, DROP / 2, DROP], len = e.len;
+      const cuts = new Set([0, len, ...ds.slice(1).flatMap((d) => [d, len - d])]);
+      e.runs.forEach(([p, q], k) => { cuts.add(p); cuts.add(q); if (!e.hold[k][0]) cuts.add(p + RAMP); if (!e.hold[k][1]) cuts.add(q - RAMP); });
+      for (const [p, q] of e.drops) { cuts.add(p); cuts.add(q); }
+      const ss = [...cuts].filter((s) => s >= 0 && s <= len).sort((p, q) => p - q);
+      const pt = (s: number, d: number): V => {
+        const a = Math.min(Math.max(s, d), len - d), x = e.ox + e.ux * a + e.nx * d, y = e.oy + e.uy * a + e.ny * d;
+        const sd = d === 0 ? FACE_UV_DEPTH : d;
+        return at(x, y, blockLift(map, b, x, y), e.ox + e.ux * a + e.nx * sd, e.oy + e.uy * a + e.ny * sd);
+      };
+      hint.set(-e.nx * 0.5, 1, -e.ny * 0.5);
+      for (let k = 0; k + 1 < ss.length; k++) {
+        if (ss[k + 1] - ss[k] < 1e-4) continue;
+        for (let p = 0; p + 1 < ds.length; p++) poly([pt(ss[k], ds[p]), pt(ss[k + 1], ds[p]), pt(ss[k + 1], ds[p + 1]), pt(ss[k], ds[p + 1])]);
+      }
+      // A dropped kerb's open side, where the kerb doesn't come down to meet it along the edge.
+      for (const [p, q] of e.drops) for (const [c, toward] of [[p, 1], [q, -1]] as const) {
+        if (c < DROP || c > len - DROP || e.runs.some(([u, w]) => Math.abs(u - c) < 0.06 || Math.abs(w - c) < 0.06)) continue;
+        const x = e.ox + e.ux * c, y = e.oy + e.uy * c, low = (edgeUp(e, c + toward * 0.01, 0) - 1) * KERB_H;
+        hint.set(e.ux * toward, 0, e.uy * toward);
+        poly([at(x, y, low), at(x, y, 0), at(x + e.nx * DROP, y + e.ny * DROP, 0)]);
+      }
+    }
+  }
+
+  if (!pos.length) return null;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  return geo;
+
+  /** The face along P0-P1 between side A's heights `a` and side B's `b` (at P0, P1); (dx, dy) points
+   *  from A to B. `edge` 1/-1: on the chunk's side, A (1) or B (-1) lies past it, so the face is drawn
+   *  only where the chunk's own side is the higher. Split where the two cross. */
+  function face(p0: V, p1: V, a: number[], b: number[], dx: number, dy: number, edge: number): void {
+    const d0 = a[0] - b[0], d1 = a[1] - b[1];
+    if (Math.abs(d0) < 1e-4 && Math.abs(d1) < 1e-4) return;
+    const parts: [number, number][] = d0 * d1 < 0 ? [[0, d0 / (d0 - d1)], [d0 / (d0 - d1), 1]] : [[0, 1]];
+    for (const [t0, t1] of parts) {
+      const tm = (t0 + t1) / 2, aHigh = a[0] + (a[1] - a[0]) * tm > b[0] + (b[1] - b[0]) * tm;
+      if ((edge === 1 && aHigh) || (edge === -1 && !aHigh)) continue;
+      const lerp = (v: number[], t: number) => v[0] + (v[1] - v[0]) * t;
+      const P = (t: number) => ({ x: p0.x + (p1.x - p0.x) * t, y: p0.y + (p1.y - p0.y) * t });
+      // Paint from just inside the higher side; facing the lower.
+      const s = aHigh ? -FACE_UV_DEPTH : FACE_UV_DEPTH;
+      hint.set(aHigh ? dx : -dx, 0, aHigh ? dy : -dy);
+      const q0 = P(t0), q1 = P(t1), sx0 = q0.x + dx * s, sy0 = q0.y + dy * s, sx1 = q1.x + dx * s, sy1 = q1.y + dy * s;
+      const hi0 = Math.max(lerp(a, t0), lerp(b, t0)), lo0 = Math.min(lerp(a, t0), lerp(b, t0));
+      const hi1 = Math.max(lerp(a, t1), lerp(b, t1)), lo1 = Math.min(lerp(a, t1), lerp(b, t1));
+      poly([at(q0.x, q0.y, lo0, sx0, sy0), at(q1.x, q1.y, lo1, sx1, sy1), at(q1.x, q1.y, hi1, sx1, sy1), at(q0.x, q0.y, hi0, sx0, sy0)]);
+    }
+  }
+
+  /** A flat polygon, cut to the chunk and laid as triangles facing along `hint`. */
+  function poly(vs: V[]): void {
+    for (const [k, lim, keep] of [['x', X0, 1], ['x', X1, -1], ['y', Y0, 1], ['y', Y1, -1]] as const) {
+      const out: V[] = [];
+      for (let i = 0; i < vs.length; i++) {
+        const p = vs[i], q = vs[(i + 1) % vs.length];
+        const pin = (p[k] - lim) * keep >= -1e-9, qin = (q[k] - lim) * keep >= -1e-9;
+        if (pin) out.push(p);
+        if (pin !== qin) {
+          const t = (lim - p[k]) / (q[k] - p[k]);
+          out.push({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t, h: p.h + (q.h - p.h) * t, sx: p.sx + (q.sx - p.sx) * t, sy: p.sy + (q.sy - p.sy) * t });
+        }
+      }
+      vs = out;
+      if (vs.length < 3) return;
+    }
+    for (let i = 1; i + 1 < vs.length; i++) tri(vs[0], vs[i], vs[i + 1]);
+  }
+
+  function tri(a: V, b: V, c: V): void {
+    e1.set(b.x - a.x, b.h - a.h, b.y - a.y);
+    e2.set(c.x - a.x, c.h - a.h, c.y - a.y);
+    e1.cross(e2);
+    if (e1.lengthSq() < 1e-12) return;
+    if (e1.dot(hint) < 0) { e1.negate(); [b, c] = [c, b]; }
+    e1.normalize();
+    for (const p of [a, b, c]) {
+      pos.push(p.x - cx, p.h, p.y - cy);
+      nrm.push(e1.x, e1.y, e1.z);
+      // The paint sample, kept on this chunk's texture.
+      uv.push(Math.min(1, Math.max(0, (p.sx - X0) / size)), 1 - Math.min(1, Math.max(0, (p.sy - Y0) / size)));
+    }
+  }
+}

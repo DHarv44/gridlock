@@ -1,41 +1,42 @@
-// The pavement (street audit G1, raised): the strip SIDEWALK_W wide inside every block edge with a
-// street beside it stands a kerb's height (13 cm) over the road. A kerb stone at the road's edge, a
-// flat top across the whole pavement, and a short slope back down to the lot behind it. The kerb drops
-// flush where people cross at a junction and across every driveway and gate, ramping down either
-// side; corners where two kerbs meet are mitred. Worked out from the city alone (shared, pure), so the
-// kerb's mesh (client render/kerbs.ts) and the height everything stands at (`pavementLift`, the
-// client's groundAt) agree. Only a modern town's generated streets have one (not hills, not a
-// hand-made map).
+// Street level (street audit G1): the land is at 0 (pavements, lots, parks, yards, building floors,
+// the quays) and the carriageway a kerb's height (13 cm) below it, so the kerb is the step down to
+// the road. The kerb drops to the road where people cross at a junction and across every driveway,
+// gate and lot entrance: a ramp down across the pavement's edge, the kerb ramping down to it along
+// the street either side. A bridge's road climbs from the street onto its deck across the quay.
+// Worked out from the city alone (shared, pure), so the ground's mesh (client render/streetGround.ts)
+// and the height everything stands at (`streetLift`, the client's groundAt) agree. Only a modern
+// town's generated streets have kerbs (not hills, not a hand-made map).
 import { ZONES } from '../packs';
 import type { CityMap } from './city';
-import { type Block, type Lot, SIDEWALK_W } from './cityTypes';
+import { type Block, type Lot, MAP_SIZE, SIDEWALK_W } from './cityTypes';
 import { insideApron, openings, type Apron } from './driveway';
+import { LEVEL_BAND } from './levels';
 import { WORLD } from './worldSpec';
 
 /** The kerb's height over the road (m). */
 export const KERB_H = 0.13;
-/** The kerb face's lean back and the kerb stone's depth (the painted kerb, noParkingPaint KERB), and
- *  how far into the lot behind the pavement the ground takes to come back down (m). */
-const BATTER = 0.02, STONE = 0.32, BACK = 0.35;
-/** The pavement's cross-section: depths in from the road's edge, and the share of KERB_H at each. */
-export const DEPTH = [0, BATTER, STONE, SIDEWALK_W, SIDEWALK_W + BACK];
-export const RISE = [0, 1, 1, 1, 0];
-/** A dropped kerb's ramp along the edge (m); sampling step along an edge (m); a junction's
- *  crossing, from its mouth (m). */
+/** The kerb face's lean back (m); how far in a dropped kerb's ramp runs from the road's edge (m). */
+export const BATTER = 0.02, DROP = 1;
+/** A kerb's ramp down to a dropped kerb, along the edge (m). */
 export const RAMP = 0.9;
+/** A road bridge's deck over the water (render/water.ts draws its top there), m. */
+export const DECK = 0.1;
+/** Sampling step along an edge (m); a junction's crossing, from its mouth (m). */
 const STEP = 1, CROSS0 = 0.2, CROSS1 = 2.8;
 
 type R = { x0: number; y0: number; x1: number; y1: number };
+type Span = [number, number];
 
-/** One block edge: corner O, unit direction u along it, unit normal n into the block, its length,
- *  the stretches of it with a raised pavement, and whether a run reaching each end is mitred into the
- *  next edge's (both raised up to the corner) or ramps down to it. */
+/** One block edge: corner O, unit direction u along it, unit normal n into the block, its length;
+ *  `runs` the stretches with a kerb, `drops` those with the road outside and no kerb (crossings,
+ *  driveways); `hold[i]` says whether run i keeps the kerb's full height to each end (a corner, or no
+ *  road past it) or ramps down to the dropped kerb beside it. */
 export interface PavementEdge {
   ox: number; oy: number; ux: number; uy: number; nx: number; ny: number; len: number;
-  runs: [number, number][]; miter: [boolean, boolean];
+  runs: Span[]; drops: Span[]; hold: [boolean, boolean][];
 }
 
-/** Is there a raised pavement in this city at all. */
+/** Is there a kerb anywhere in this city. */
 export const raisedPavements = (map: CityMap): boolean => WORLD.modern && !map.city.authored && !map.city.terrain;
 
 /** A house's driveway: a strip 3.5 m wide from the house's front corner across the front yard and the
@@ -52,51 +53,91 @@ export function yardDrive(lot: Lot): R | null {
   }
 }
 
+/** The carriageway's rects (every street and junction), bucketed for a quick look-up. */
+const BUCKET = 32;
+const roadsOf = new WeakMap<CityMap, R[][]>();
+function roadIndex(map: CityMap): R[][] {
+  let idx = roadsOf.get(map);
+  if (idx) return idx;
+  const n = Math.ceil(MAP_SIZE / BUCKET);
+  idx = Array.from({ length: n * n }, () => []);
+  const put = (r: R) => {
+    for (let j = Math.max(0, Math.floor(r.y0 / BUCKET)); j <= Math.min(n - 1, Math.floor(r.y1 / BUCKET)); j++)
+      for (let i = Math.max(0, Math.floor(r.x0 / BUCKET)); i <= Math.min(n - 1, Math.floor(r.x1 / BUCKET)); i++) idx![j * n + i].push(r);
+  };
+  for (const s of map.city.segs) {
+    const hw = s.width / 2, v = s.axis === 'v';
+    put({ x0: Math.min(s.x0, s.x1) - (v ? hw : 0), x1: Math.max(s.x0, s.x1) + (v ? hw : 0), y0: Math.min(s.y0, s.y1) - (v ? 0 : hw), y1: Math.max(s.y0, s.y1) + (v ? 0 : hw) });
+  }
+  for (const d of map.city.nodes) put({ x0: d.x - d.wv / 2, x1: d.x + d.wv / 2, y0: d.y - d.wh / 2, y1: d.y + d.wh / 2 });
+  roadsOf.set(map, idx);
+  return idx;
+}
+
+/** On the carriageway (a street or junction's asphalt, a bridge; not a pavement, lot or quay). */
+export function roadAt(map: CityMap, x: number, y: number): boolean {
+  if (x < 0 || y < 0 || x >= MAP_SIZE || y >= MAP_SIZE || map.blockAt(x, y)) return false;
+  const n = Math.ceil(MAP_SIZE / BUCKET);
+  return roadIndex(map)[Math.floor(y / BUCKET) * n + Math.floor(x / BUCKET)].some((r) => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1);
+}
+
+/** The carriageway's height at a point on it: a kerb below the land, or on a bridge's deck and the
+ *  ramps up to it across the quay either side. */
+export function roadZ(map: CityMap, x: number, y: number): number {
+  const r = map.river;
+  if (r && y > r.y0 - SIDEWALK_W && y < r.y1 + SIDEWALK_W && map.city.bridges.some((b) => x >= b.x0 - 0.5 && x <= b.x1 + 0.5)) {
+    if (y >= r.y0 && y <= r.y1) return DECK;
+    const t = y < r.y0 ? (y - (r.y0 - SIDEWALK_W)) / SIDEWALK_W : (r.y1 + SIDEWALK_W - y) / SIDEWALK_W;
+    return -KERB_H + (DECK + KERB_H) * t;
+  }
+  return -KERB_H;
+}
+
 const edgesOf = new WeakMap<Block, PavementEdge[]>();
 const apronsOf = new WeakMap<CityMap, Apron[]>();
 
-/** A block's four edges (y0, y1, x0, x1) and their raised stretches. */
+/** A block's four edges (y0, y1, x0, x1): their kerbs and dropped kerbs. */
 export function pavementEdges(map: CityMap, b: Block): PavementEdge[] {
   let out = edgesOf.get(b);
   if (out) return out;
   const r = b.rect;
   const edge = (ox: number, oy: number, ux: number, uy: number, nx: number, ny: number, len: number): PavementEdge =>
-    ({ ox, oy, ux, uy, nx, ny, len, runs: [], miter: [false, false] });
+    ({ ox, oy, ux, uy, nx, ny, len, runs: [], drops: [], hold: [] });
   out = [
     edge(r.x0, r.y0, 1, 0, 0, 1, r.x1 - r.x0),
     edge(r.x0, r.y1, 1, 0, 0, -1, r.x1 - r.x0),
     edge(r.x0, r.y0, 0, 1, 1, 0, r.y1 - r.y0),
     edge(r.x1, r.y0, 0, 1, -1, 0, r.y1 - r.y0),
   ];
-  if (ZONES[b.zone].layout !== 'wild') {
-    let aprons = apronsOf.get(map);
-    if (!aprons) apronsOf.set(map, aprons = openings(map));
-    const near = aprons.filter((a) => a.x > r.x0 - 20 && a.x < r.x1 + 20 && a.y > r.y0 - 20 && a.y < r.y1 + 20);
-    // A house's driveway crosses the pavement to the road: the kerb drops there too.
-    const drives: R[] = [];
-    for (const li of b.lots) {
-      const lot = map.city.lots[li];
-      const d = lot.use === 'yard' ? yardDrive(lot) : null;
-      if (d) drives.push(d);
-    }
-    for (const e of out) e.runs = runsOf(map, e, near, drives);
-    // Corners: [edge, end] pairs that meet. A run is mitred into the next only if both reach it.
-    const reaches = (e: PavementEdge, end: number) => (end === 0 ? e.runs[0]?.[0] === 0 : e.runs[e.runs.length - 1]?.[1] === e.len);
-    const corners: [number, number, number, number][] = [[0, 0, 2, 0], [0, 1, 3, 0], [1, 0, 2, 1], [1, 1, 3, 1]];
-    for (const [a, ea, c, ec] of corners) {
-      const m = reaches(out[a], ea) && reaches(out[c], ec);
-      out[a].miter[ea] = m; out[c].miter[ec] = m;
-    }
+  let aprons = apronsOf.get(map);
+  if (!aprons) apronsOf.set(map, aprons = openings(map));
+  const near = aprons.filter((a) => a.x > r.x0 - 20 && a.x < r.x1 + 20 && a.y > r.y0 - 20 && a.y < r.y1 + 20);
+  // A house's driveway crosses the pavement to the road: the kerb drops there too.
+  const drives: R[] = [];
+  for (const li of b.lots) {
+    const lot = map.city.lots[li];
+    const d = lot.use === 'yard' ? yardDrive(lot) : null;
+    if (d) drives.push(d);
+  }
+  // Open country has no kerb: its ground slopes down to the road all along.
+  const wild = ZONES[b.zone].layout === 'wild';
+  for (const e of out) {
+    const road = spans(e, (a) => roadOutside(map, e, a));
+    e.runs = wild ? [] : spans(e, (a) => roadOutside(map, e, a) && kerbAt(map, e, a, near, drives)).filter(([p, q]) => q - p > 0.3);
+    e.drops = road.flatMap((s) => minus(s, e.runs)).filter(([p, q]) => q - p > 0.05);
+    const dropAt = (a: number) => e.drops.some(([p, q]) => a >= p - 0.05 && a <= q + 0.05);
+    e.hold = e.runs.map(([p, q]) => [p <= 0.01 || !dropAt(p), q >= e.len - 0.01 || !dropAt(q)]);
   }
   edgesOf.set(b, out);
   return out;
 }
 
-/** Is there a kerb at `a` along the edge: a street outside, and no crossing or driveway here. */
+const roadOutside = (map: CityMap, e: PavementEdge, a: number): boolean =>
+  roadAt(map, e.ox + e.ux * a - e.nx * 0.6, e.oy + e.uy * a - e.ny * 0.6);
+
+/** Is there a kerb at `a` along the edge (the road outside it): no crossing or driveway here. */
 function kerbAt(map: CityMap, e: PavementEdge, a: number, aprons: Apron[], drives: R[]): boolean {
-  const x = e.ox + e.ux * a, y = e.oy + e.uy * a;
-  if (!map.onRoad(x - e.nx * 0.6, y - e.ny * 0.6)) return false;
-  const px = x + e.nx * 0.05, py = y + e.ny * 0.05;
+  const px = e.ox + e.ux * a + e.nx * 0.05, py = e.oy + e.uy * a + e.ny * 0.05;
   if (aprons.some((ap) => insideApron(ap, px, py))) return false;
   if (drives.some((d) => px > d.x0 - 0.2 && px < d.x1 + 0.2 && py > d.y0 - 0.2 && py < d.y1 + 0.2)) return false;
   const node = map.nearestNode(px, py), along = e.ux !== 0;
@@ -105,61 +146,69 @@ function kerbAt(map: CityMap, e: PavementEdge, a: number, aprons: Apron[], drive
   return !(off < 0.6 && mouth > CROSS0 && mouth < CROSS1);
 }
 
-function runsOf(map: CityMap, e: PavementEdge, aprons: Apron[], drives: R[]): [number, number][] {
+/** The stretches of edge e where `on` holds, found to within a few centimetres. */
+function spans(e: PavementEdge, on: (a: number) => boolean): Span[] {
   const n = Math.max(1, Math.round(e.len / STEP));
   const at = (i: number) => (e.len * i) / n;
-  const on = Array.from({ length: n + 1 }, (_, i) => kerbAt(map, e, at(i), aprons, drives));
-  // Where it changes between two samples, to within a few centimetres.
+  const is = Array.from({ length: n + 1 }, (_, i) => on(at(i)));
   const edge = (lo: number, hi: number, loOn: boolean): number => {
     for (let k = 0; k < 5; k++) {
       const mid = (lo + hi) / 2;
-      if (kerbAt(map, e, mid, aprons, drives) === loOn) lo = mid; else hi = mid;
+      if (on(mid) === loOn) lo = mid; else hi = mid;
     }
     return (lo + hi) / 2;
   };
-  const runs: [number, number][] = [];
+  const out: Span[] = [];
   let from = -1;
   for (let i = 0; i <= n; i++) {
-    if (on[i] && from < 0) from = i === 0 ? 0 : edge(at(i - 1), at(i), false);
-    if (!on[i] && from >= 0) { runs.push([from, edge(at(i - 1), at(i), true)]); from = -1; }
+    if (is[i] && from < 0) from = i === 0 ? 0 : edge(at(i - 1), at(i), false);
+    if (!is[i] && from >= 0) { out.push([from, edge(at(i - 1), at(i), true)]); from = -1; }
   }
-  if (from >= 0) runs.push([from, e.len]);
-  return runs.filter(([a, b]) => b - a > 0.3);
+  if (from >= 0) out.push([from, e.len]);
+  return out;
 }
 
-/** The share (0..1) of the kerb's height at `a` along a run [from, to] of edge e: full, or ramping
- *  down to a dropped kerb (or a corner it isn't mitred into). */
-export function alongShare(e: PavementEdge, from: number, to: number, a: number): number {
-  const m0 = from === 0 && e.miter[0], m1 = to === e.len && e.miter[1];
-  return Math.max(0, Math.min(1, m0 ? 1 : (a - from) / RAMP, m1 ? 1 : (to - a) / RAMP));
+/** Span s less the spans cut out of it. */
+function minus(s: Span, cut: Span[]): Span[] {
+  let out: Span[] = [s];
+  for (const [p, q] of cut) out = out.flatMap(([a, b]): Span[] => (q <= a || p >= b ? [[a, b]] : [...(p > a ? [[a, p] as Span] : []), ...(q < b ? [[q, b] as Span] : [])]));
+  return out;
 }
 
-/** The share (0..1) of the kerb's height at depth d in from the road's edge. */
-export function acrossShare(d: number): number {
-  if (d <= 0 || d >= DEPTH[DEPTH.length - 1]) return 0;
-  for (let i = 1; i < DEPTH.length; i++) {
-    if (d <= DEPTH[i]) return RISE[i - 1] + ((RISE[i] - RISE[i - 1]) * (d - DEPTH[i - 1])) / (DEPTH[i] - DEPTH[i - 1]);
+/** The share (0..1) of a run's kerb at `a` along it: full, or ramping down to a dropped kerb. */
+export function alongShare(e: PavementEdge, i: number, a: number): number {
+  const [from, to] = e.runs[i], [h0, h1] = e.hold[i];
+  return Math.max(0, Math.min(1, h0 ? 1 : (a - from) / RAMP, h1 ? 1 : (to - a) / RAMP));
+}
+
+/** How far up from the road to the land (0..1) the ground is at `a` along edge e, `d` in from it. */
+export function edgeUp(e: PavementEdge, a: number, d: number): number {
+  const face = Math.min(1, Math.max(0, d / BATTER)), ramp = Math.min(1, Math.max(0, d / DROP));
+  for (let i = 0; i < e.runs.length; i++) {
+    const [p, q] = e.runs[i];
+    if (a < p || a > q) continue;
+    const s = alongShare(e, i, a);
+    return s * face + (1 - s) * ramp;
   }
-  return 0;
+  for (const [p, q] of e.drops) if (a >= p && a <= q) return ramp;
+  return 1;
 }
 
-/** How high the pavement stands at (x, y) (m): KERB_H on it, 0 on the road, in between on a ramp. */
-export function pavementLift(map: CityMap, x: number, y: number): number {
-  if (!raisedPavements(map)) return 0;
-  const b = map.blockAt(x, y);
-  if (!b) return 0;
-  let k = 0;
+/** The ground's height in block b at (x, y): 0, or down towards the road at a kerb or dropped kerb. */
+export function blockLift(map: CityMap, b: Block, x: number, y: number): number {
+  let up = 1;
   for (const e of pavementEdges(map, b)) {
-    const dx = x - e.ox, dy = y - e.oy;
-    const d = dx * e.nx + dy * e.ny;
-    if (d <= 0 || d >= DEPTH[DEPTH.length - 1]) continue;
-    const a = dx * e.ux + dy * e.uy;
-    for (const [from, to] of e.runs) {
-      if (a < from || a > to) continue;
-      k = Math.max(k, acrossShare(d) * alongShare(e, from, to, a));
-      break;
-    }
-    if (k >= 1) break;
+    const dx = x - e.ox, dy = y - e.oy, d = dx * e.nx + dy * e.ny;
+    if (d >= DROP) continue;
+    up = Math.min(up, edgeUp(e, dx * e.ux + dy * e.uy, Math.max(0, d)));
   }
-  return k * KERB_H;
+  return (up - 1) * KERB_H;
+}
+
+/** The ground's height at (x, y) over the flat town (m): 0 on the land, -KERB_H on the road. */
+export function streetLift(map: CityMap, x: number, y: number): number {
+  if (x >= LEVEL_BAND || !raisedPavements(map)) return 0;
+  const b = map.blockAt(x, y);
+  if (b) return blockLift(map, b, x, y);
+  return roadAt(map, x, y) ? roadZ(map, x, y) : 0;
 }
