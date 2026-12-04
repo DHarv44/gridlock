@@ -291,6 +291,17 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 
 ## O. Roadmap (asked 2026-12-02; to pick up next, in this order)
 
+- **Returned to the backlog by the wind-down to three sessions** (2026-12-04). Started or planned,
+  not finished. Each is described further down or in the notes named here:
+  - Homeless camps, slices 1–3: no code yet; the systems map is in side-session-notes/camps-systems-map.md.
+  - Fishing boats and a fishing game: six slices planned further down.
+  - Swiftbox stint easter egg (which residents worked for Swiftbox, and under what names).
+  - Blender dumpster model.
+  - City stats checks: 6 buildings with no street front, and the dead end at 639,1499.
+  - Tow, heavy-tow, tow-yard, semi-recovery and stolen-vehicle scripts, plus placing.ts.
+  - Whichever front-menu once-over or organic-population work sign-awnings doesn't finish.
+  - Bug: characterStore.saveProgress never saves `tack`/`groom` to the browser.
+
 - **NEXT FREE SESSION: walk up and talk to anyone** (asked 2026-12-04; replaces click-to-inspect,
   which only works top-down with a mouse). The user's design: walk up to a person and press the
   action button to see who they are and talk to them. Everyone can be talked to.
