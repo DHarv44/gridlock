@@ -38,7 +38,11 @@ import { Talk } from '../hud/talk';
 import { StoryView } from '../story/storyView';
 import { Crosshair, zoomFloor } from '../hud/crosshair';
 import { PaintGarage } from '../hud/paintGarage';
-import { cleanVoice, RADIO, RULES, SERVICES, TABLES, VEHICLES, ZONES } from '../../shared/packs';
+import { cleanVoice, itemIndex, RADIO, RULES, SERVICES, TABLES, VEHICLES, ZONES } from '../../shared/packs';
+import { solidBoxes } from '../../shared/placing';
+import { PlacedView } from '../render/placedView';
+import { gearItems } from '../hud/inventory/view';
+import { Builder } from './build';
 import { floats } from '../../shared/sim/kinds';
 import { eyeClear, obstacleLead, vehicleObstacles } from './obstacles';
 import { MAP_SIZE, type Place } from '../../shared/world/cityTypes';
@@ -185,6 +189,8 @@ export class Game {
   private profile: Profile = { garage: [], owned: [] };
   /** Your inventory as the server last sent it (server game/items), and its screen (hud/inventory). */
   private bag: GearView | null = null;
+  private placed!: PlacedView;
+  private builder!: Builder;
   private inventory!: InventoryScreen;
   private gameMinutes = 720;
   private seq = 0;
@@ -286,6 +292,7 @@ export class Game {
     this.inventory = new InventoryScreen({
       send: (m) => conn.send(m), isToggleKey: (code) => this.input.bindings.keys('inventory').includes(code),
       opened: () => { this.input.enabled = false; this.input.release(); }, closed: () => { this.input.enabled = true; },
+      place: (i) => this.builder.start(i),
     });
     // The ` console (hud/devConsole.ts): the game's keys are its own while it's open.
     this.console = new DevConsole(this.hud.root, {
@@ -342,6 +349,12 @@ export class Game {
     this.gas = cs.gas;
     this.interiors = cs.interiors;
     this.doorLeaves = new DoorLeaves(this.stage.scene, city, this.statics.doors, this.sound);
+    // What's put down in rooms, and build mode (render/placedView.ts, game/build.ts).
+    this.placed = new PlacedView(this.stage.scene);
+    this.builder = new Builder(city, this.placed, {
+      send: (m) => conn.send(m), pad: this.input.pad,
+      uOf: (i) => gearItems(this.bag).find((g) => !g.gun && itemIndex(g.id) === i)?.u ?? -1,
+    });
     this.view.stairUnder = (x, y) => this.statics.stairs.liftAt(x, y);
     this.quality = new QualityGovernor(this.stage);
     this.quality.onAuto = (q) => this.hud.notify(`Graphics set to ${q} for a smoother frame rate (${this.touch?.active ? 'change it in the pause menu' : 'Esc to change'})`, 'info');
@@ -433,6 +446,8 @@ export class Game {
         // One key for everything: a shop/property door (or the dealer lot) opens its menu,
         // otherwise get into the nearest car or out of this one.
         if (this.pane.isOpen) { this.pane.close(); break; }
+        if (this.builder.active) { this.builder.place(); break; }
+        if (this.builder.pickUp && !this.interact.current) { this.conn.send({ t: 'place', op: 'take', id: this.builder.pickUp.id }); break; }
         // Seated: E makes it rain (or talks) if there's someone to, else gets you up. By a free seat it
         // sits you down rather than throwing bills from where you stand (client/game/seats.ts).
         if (this.seats.verb === 'stand' && !this.faceTalk.ped) { this.conn.send({ t: 'sit' }); break; }
@@ -545,6 +560,7 @@ export class Game {
         this.interiors.setVaults(m.open);
         break;
       case 'doors': this.statics.doors.mirror(m.open); break;
+      case 'placed': this.placed.set(m.list); this.statics.placed.set(solidBoxes(m.list)); break;
       case 'owners':
         this.owners = new Map(m.list.filter((o): o is [number, string] => o[1] !== null));
         this.storefronts.setOwners(this.owners);
@@ -747,6 +763,8 @@ export class Game {
     if (own && up) this.interiors.update(up.x, up.y, !own.vid && own.alt < 0.5, isWayStrip(up.f) ? 0 : up.f);
     if (own) this.doorLeaves.update(dt, own.x, own.y, now / 1000);
     this.interiors.putGlows(this.fx.glow, lit);
+    this.placed.show(this.interiors.openIndex);
+    this.placed.putGlows(this.fx.glow);
     this.view.carTags = this.carTags();
     this.view.myAim = this.input.scoped;
     this.view.sync(this.store, dt, own, this.tags(), lit, vr);
@@ -866,10 +884,14 @@ export class Game {
     const chat = spot || you.mode !== Mode.Foot ? null : this.faceTalk.find(own, own.alt + 2.9);
     // A seat to take, or get up off (client/game/seats.ts), as the action case weighs them.
     const seat = you.mode !== Mode.Foot ? (this.seats.verb = null) : this.seats.find(own);
+    // Build mode, or a thing of yours to pick up (game/build.ts).
+    const aim = this.viewMode === 'top' && this.input.mouseActive ? this.cam.screenToWorld(this.input.crosshair().x, this.input.crosshair().y) : null;
+    const build = this.builder.prompt(own, aim, this.interiors.openIndex,this.profile.build ?? [], you.mode === Mode.Foot && !spot && !chat && !seat);
     const prompt = this.pane.isOpen ? null
+      : this.builder.active ? build
       : this.seats.verb === 'stand' ? chat ?? seat
       : this.seats.verb === 'sit' && !spot && (!chat || this.faceTalk.rain) ? seat
-      : this.interact.promptText(spot, this.owners, this.profile) ?? chat ?? seat;
+      : this.interact.promptText(spot, this.owners, this.profile) ?? chat ?? seat ?? build;
     this.hud.setPrompt(prompt);
     // Touch: one chip for whatever the action would do now (the E prompt's place without its
     // district, someone to talk to, or getting in/out). Hidden while the phone has the screen.

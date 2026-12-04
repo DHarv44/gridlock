@@ -10,6 +10,7 @@ import { fixtureRect, ringSides } from './fixtures';
 import { solidProp } from './interiors';
 import { doorsOf } from './doors';
 import { DoorWorld } from './doorState';
+import { PlacedBoxes } from './placedBoxes';
 import { StairIndex } from './stairs';
 import { gangSpots } from './gangSpots';
 import { WORLD_X } from './levels';
@@ -41,6 +42,8 @@ export class StaticWorld {
   readonly circles: Circle2[] = [];
   /** Gates standing open right now (interior indexes): the server sets them, clients mirror it. */
   readonly openGates = new Set<number>();
+  /** What players have put down in their rooms (shared/placing.ts): the server sets it, clients mirror it. */
+  readonly placed = new PlacedBoxes();
   /** Doors (world/doorState.ts) and stairwells (world/stairs.ts), walked through in sim/physics.ts. */
   readonly doors: DoorWorld;
   readonly stairs: StairIndex;
@@ -213,6 +216,7 @@ export class StaticWorld {
         }
       }
     }
+    this.placed.near(x0, y0, x1, y1, box);
   }
 
   /** Pushes a circle out of static geometry taller than z (`doors`: shut doors too, for someone

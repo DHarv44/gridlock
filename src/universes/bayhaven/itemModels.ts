@@ -61,6 +61,9 @@ export const ITEM_MODELS: Record<string, WeaponPart[]> = {
   // Shuffleboard weights: four, steel with coloured caps.
   weights_club: weights('steel', 'red'),
   weights_pro: weights('chrome', '#1f4fb5'),
+  // Grow gear: a black plastic pot, rim and all; a clamp lamp, its reflector dome over a bulb on a neck.
+  pot_plastic: [U(0, -0.15, 0.12, 0.13, '#1c1d1f'), U(0, 0.12, 0.15, 0.155, '#222326'), U(0, 0.149, 0.152, 0.14, '#3b2a1c')],
+  clamp_lamp: [B(-0.03, 0.03, -0.17, -0.11, 0.05, 'black'), U(0, -0.11, 0.08, 0.008, 'chrome'), U(0, 0.08, 0.15, 0.085, 'steel'), U(0, 0.06, 0.08, 0.05, '#fff3c4')],
 };
 
 function weights(body: WeaponMat, cap: WeaponMat): WeaponPart[] {

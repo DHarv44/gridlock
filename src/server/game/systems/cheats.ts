@@ -3,7 +3,8 @@
 // god mode, the wanted level, a vehicle, repairs, the time of day, and teleporting (to your map
 // waypoint, a place or district by name, or coordinates). Everyone else in the game is told when
 // you use one, so nobody's fooled in a shared game.
-import { CHEATS, DISTRICTS, VEHICLES, WANTED, WEAPONS, vehicleIndex } from '../../../shared/packs';
+import { CHEATS, DISTRICTS, ITEMS, itemIndex, VEHICLES, WANTED, WEAPONS, vehicleIndex } from '../../../shared/packs';
+import { carried, stowItem } from '../items/gear';
 import { MAP_SIZE } from '../../../shared/world/cityTypes';
 import type { Ped, Player, Vehicle } from '../entities';
 import { giveWeapon, spawnVehicle, unseatPed } from '../factory';
@@ -39,6 +40,12 @@ const COMMANDS: Record<string, Cheat> = {
   ammo: { args: '', about: 'Refill every weapon you carry.', run: (_w, _pl, me) => {
     for (const h of me.weapons) { const s = WEAPONS[h.w]; if (s.clip > 0) { h.clip = s.clip; h.ammo = Math.max(h.ammo, s.clip * 6); } }
     return 'Ammo refilled.';
+  } },
+  item: { args: '<id> [n]', about: 'Items into your bag (bought: yours for good).', run: (_w, pl, _me, [id, n]) => {
+    const i = itemIndex(id ?? '');
+    if (i < 0) return `No item called "${id ?? ''}". Try: ${ITEMS.map((s) => s.id).join(', ')}`;
+    const got = stowItem(carried(pl.gear), i, Math.max(1, Math.floor(Number(n) || 1)), { bought: true, gear: pl.gear });
+    return got ? `${got} × ${ITEMS[i].name}` : 'No room in your bag.';
   } },
   heal: { args: '', about: 'Full health and armour.', run: (_w, _pl, me) => { me.hp = me.spec.hp; me.armor = 100; me.burning = 0; return 'Healed, armour on.'; } },
   god: { args: '', about: 'Toggle taking no damage.', run: (_w, pl) => { pl.god = !pl.god; return pl.god ? 'God mode on.' : 'God mode off.'; } },

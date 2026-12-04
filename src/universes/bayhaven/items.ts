@@ -12,6 +12,7 @@ const CELLS: Record<string, [number, number]> = {
   chest_rig: [2, 2], tac_vest: [3, 3], daypack: [3, 3], duffel: [4, 2], hiking_pack: [4, 4],
   schoolbag: [2, 3], messenger: [3, 2], assault_pack: [3, 4], frame_pack: [4, 5],
   cue_maple: [4, 1], cue_inlaid: [4, 1], cue_carbon: [4, 1], weights_club: [2, 1], weights_pro: [2, 1],
+  pot_plastic: [2, 2], clamp_lamp: [1, 2],
 };
 
 /** Each item picks up its picture and space by id. */
@@ -73,4 +74,8 @@ export const ITEMS: ItemSpec[] = ([
   // Shuffleboard weights of your own: a truer slide, and the good ones a finer touch.
   { id: 'weights_club', name: 'Club shuffleboard weights', weight: 1.4, play: { game: 'shuffleboard', levels: 0, steady: 0.15 }, sold: ['verb:pawnshop'], price: 70, value: 20, found: { trunk: 0.2 } },
   { id: 'weights_pro', name: 'Tournament shuffleboard weights', weight: 1.5, play: { game: 'shuffleboard', levels: 1, steady: 0.3 }, sold: ['verb:pawnshop'], price: 420, value: 130 },
+  // Grow gear (docs/GROW.md): put down in a room of yours. Sold at the corner store until the
+  // hardware store opens (GROW.md slice 3).
+  { id: 'pot_plastic', name: 'Plastic plant pot', weight: 0.9, place: { cells: [1, 1], h: 0.34, model: 'pot_plastic', tag: 'pot', solid: true }, sold: ['property:corner_store'], price: 15, value: 3 },
+  { id: 'clamp_lamp', name: 'Clamp grow lamp', weight: 0.7, place: { cells: [1, 1], h: 0.95, model: 'clamp_lamp', on: 'pot', light: 1.4 }, sold: ['property:corner_store'], price: 45, value: 10 },
 ] as ItemSpec[]).map(I);

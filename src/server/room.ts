@@ -58,6 +58,7 @@ import { FirmBook } from './game/firmBook';
 import { Feelings } from './game/feelings';
 import { LifeEvents } from './game/lifeEvents';
 import { Inventory } from './game/items/inventory';
+import { Placements } from './game/items/placements';
 import { loadGear, saveGear } from './game/items/gearSave';
 import { inspectBuilding, inspectEntity } from './game/inspection';
 import { World } from './game/world';
@@ -129,6 +130,9 @@ export class Room {
     this.items = new Inventory(w, save?.stashes);
     this.items.stashes.housing = this.housing;
     this.items.onChange = (pl) => this.sendSave(pl);
+    this.placements = new Placements(w, save?.placed);
+    this.placements.housing = this.housing;
+    this.placements.onChange = (pl) => { this.items.send(pl); this.sendSave(pl); this.persist(); };
     this.feelings = new Feelings(w, this.census);
     w.onHurt = (victim, attacker) => this.feelings.hurt(victim, attacker);
     this.firms = new FirmBook(w, this.census, key => this.ownerName(key));
@@ -190,6 +194,8 @@ export class Room {
   readonly feelings: Feelings;
   /** Players' bags and stashes (game/items). */
   readonly items: Inventory;
+  /** What players have put down in their rooms (game/items/placements.ts). */
+  readonly placements: Placements;
   /** Players' crews (game/systems/crews.ts). */
   readonly crews: Crews;
   readonly missions: Missions;
@@ -275,6 +281,7 @@ export class Room {
     pl.send({ t: 'gates', open: this.vaults.open() } satisfies S2C);
     pl.send({ t: 'doors', open: this.doorways.open() } satisfies S2C);
     this.furniture.sendTo(pl);
+    this.placements.sendTo(pl);
     this.jukeboxes.sendTo(pl);
     this.keno.sendTo(pl);
     sendFriends(pl);
@@ -333,6 +340,11 @@ export class Room {
         if (pl.queue.length > 30) pl.queue.splice(0, pl.queue.length - 30);
         break;
       case 'item': this.items.handle(pl, msg); break;
+      case 'place': {
+        const err = this.placements.handle(pl, msg);
+        if (err) pl.send({ t: 'msg', kind: 'warn', text: err } satisfies S2C);
+        break;
+      }
       case 'buy': {
         const items = msg.kind === 'item' || msg.kind === 'goods' || msg.kind === 'fence';
         const err = msg.kind === 'lapdance' ? this.lapDances.buy(pl, Number(msg.place))
@@ -537,7 +549,7 @@ export class Room {
   }
 
   private sendProfile(pl: Player): void {
-    pl.send({ t: 'profile', p: { garage: pl.garage, owned: pl.owned, felonies: pl.felonies, crimes: pl.crimes, cover: pl.cover, ...this.business.profileOf(pl) } } satisfies S2C);
+    pl.send({ t: 'profile', p: { garage: pl.garage, owned: pl.owned, build: this.placements.rooms(pl), felonies: pl.felonies, crimes: pl.crimes, cover: pl.cover, ...this.business.profileOf(pl) } } satisfies S2C);
   }
 
   private ownerName(key: string): string {
@@ -590,7 +602,7 @@ export class Room {
   persist(mark?: (phase: string) => void): void {
     this.pop.checkpoint();
     for (const pl of this.world.players.values()) this.storeProfile(pl);
-    const save: RoomSave = { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, owners: [...this.econ.owners.entries()], safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), profiles: this.profiles };
+    const save: RoomSave = { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, owners: [...this.econ.owners.entries()], safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), placed: this.placements.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), profiles: this.profiles };
     mark?.('Save capture');
     saveRoom(this.code, save, mark);
   }

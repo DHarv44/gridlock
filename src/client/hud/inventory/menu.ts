@@ -8,7 +8,7 @@ import { esc } from '../tableFelt';
 import { findIn, specOf } from './view';
 
 /** What the menu sends: an item op on thing `u`. */
-export type ItemAct = (op: 'use' | 'equip' | 'quick' | 'split' | 'drop' | 'give' | 'offer', u: number, extra?: { n?: number; to?: number; price?: number }) => void;
+export type ItemAct = (op: 'use' | 'equip' | 'quick' | 'split' | 'drop' | 'give' | 'offer' | 'place', u: number, extra?: { n?: number; to?: number; price?: number }) => void;
 
 interface Entry { label: string; run: () => void; price?: (n: number) => void }
 
@@ -18,6 +18,7 @@ function entries(v: GearView, t: GearItem, act: ItemAct): Entry[] {
   const it = t.gun ? undefined : ITEMS[itemIndex(t.id)];
   const out: Entry[] = [];
   if (it?.use && !inStash) out.push({ label: 'Use', run: () => act('use', t.u) });
+  if (it?.place && !inStash) out.push({ label: 'Place', run: () => act('place', t.u) });
   if (t.gun || it?.container) out.push({ label: inSlot ? 'Take off' : 'Equip', run: () => act('equip', t.u) });
   if (v.stash) out.push({ label: inStash ? 'Take' : 'Put in the stash', run: () => act('quick', t.u) });
   if (t.n > 1) out.push({ label: `Split (${Math.floor(t.n / 2)})`, run: () => act('split', t.u, { n: Math.floor(t.n / 2) }) });

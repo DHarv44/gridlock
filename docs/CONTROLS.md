@@ -66,6 +66,9 @@ W A S D move relative to where you look.
 - The mouse points (always in a vehicle, and with Aim held on foot).
 - Left click inspects when not aiming.
 - Esc pauses and closes whatever's open.
+- Build mode ("Place" on a thing in your bag, game/build.ts): E or a left click puts it down, R turns
+  it, Esc or a right click is done. On the controller: the Action button puts it down, X turns it, B
+  is done. E beside a thing of yours picks it up.
 
 Why these choices:
 

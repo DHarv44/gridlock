@@ -579,10 +579,12 @@ To decide with the user before Q2:
 Checks: `npx tsx scripts/mission-scripts.ts` (every verb headless), `scripts/party.ts` (two players
 through a scene, a checkpoint and a travel and back).
 
-## R. Grow operation: the weed side hustle (asked 2026-12-04; designed, not started)
+## R. Grow operation: the weed side hustle (asked 2026-12-04; slice 1 done)
 
 The genre's grow-and-sell loop (plant, grow, harvest, dry, bag, mix your own strains, sell to
 regulars by text, hire residents, crew, sabotage), weed first, not gated on the story. The design,
 the props list, the hardware store and black market, mixing, and ten slices are in
 [GROW.md](GROW.md), with five open questions for the user. Slice 1 is a placement (build) mode in
 owned interiors, which later furniture and other products reuse.
+- R1. (done 2026-12-04) Placement: build mode, the placing rules, solid placed things, saved with
+  the room; a plastic pot and a clamp lamp (docs/STATUS.md "Placing things in your rooms").

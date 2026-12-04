@@ -960,6 +960,23 @@ export interface ItemSpec {
   play?: TablePlay;
   /** How likely it is to turn up, by where things are found (relative weights). */
   found?: Partial<Record<LootSource, number>>;
+  /** Something you put down in a room of yours (shared/placing.ts, docs/GROW.md Placement). */
+  place?: PlaceSpec;
+}
+
+/** How a placeable item stands in a room: `cells` its footprint on the placing grid ([across, deep],
+ *  in shared/placing.ts GRID cells), `h` how tall (m), `model` its furniture model. `tag`: what it
+ *  counts as for something that goes on it; `on`: it goes on a placed thing with that tag (a clamp
+ *  lamp on a pot), not the floor. `solid`: people walk round it and bullets stop at it. `light`: it
+ *  throws light this far (m). */
+export interface PlaceSpec {
+  cells: [number, number];
+  h: number;
+  model: string;
+  tag?: string;
+  on?: string;
+  solid?: boolean;
+  light?: number;
 }
 
 /** What a cue, darts or shuffleboard weights of your own add at the table: `levels` counts as that

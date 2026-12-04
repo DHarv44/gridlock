@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 220, date: '2026-12-04', title: 'Put things down in your own place', items: [
+    'You can now set things down in a property or home you own. Right-click it in your bag and choose Place: a ghost of it appears in front of you, green where it fits and red where it doesn\'t. Press E or click to put it down, R to turn it, Esc when you\'re done.',
+    'The first things to place are a plastic plant pot and a clamp grow lamp, sold at the corner store for now. The lamp clips onto a pot and throws a warm light on it. It\'s the start of growing your own.',
+    'What you put down stays where you left it, people walk round it, and only you can pick it back up (E beside it).',
+  ] },
   { id: 219, date: '2026-12-04', title: 'Bridge parapets are solid', items: [
     'The low concrete walls along the sides of the road bridges now stop you. Cars, bikes and people can no longer go straight through them into the river; boats still pass underneath.',
   ] },

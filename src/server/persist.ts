@@ -32,6 +32,8 @@ export interface RoomSave {
   safes?: [number, number][];
   /** What players keep at their properties (game/items/stashes.ts): [owner|place, the grid's things]. */
   stashes?: [string, SavedPlaced[]][];
+  /** What players have put down in their rooms (game/items/placements.ts). */
+  placed?: import('./game/items/placements').SavedThing[];
   /** Players' crews (game/systems/crews.ts): [member's key, crew id, name]. */
   crews?: [string, string, string][];
   /** The bars' jukeboxes (game/systems/jukeboxQueue.ts): what's on, what's waiting, what played lately. */
