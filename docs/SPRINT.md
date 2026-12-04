@@ -14,8 +14,9 @@ a performance baseline and its top fixes), ship the homeless camps and the first
 must-fix bugs QA/QC found in today's features.
 
 **Milestone 1 (staging into main) at the end of the sprint:** staging is 120 commits ahead
-of main (#298–#322). It can go to main as soon as the rent must-fixes and the camp fixes are on staging
-and the tester's smoke test of staging passes (the bar is in docs/TEAM.md).
+of main (#298–#322). Once the rent must-fixes and the camp fixes are on staging, the coordinator
+tags a release candidate (`rc-1`). The tester, QA/QC and the performance agent check that build, and
+it goes to main when it passes (the steps are in docs/TEAM.md).
 
 | Item | Owner | State |
 |---|---|---|
@@ -30,7 +31,7 @@ and the tester's smoke test of staging passes (the bar is in docs/TEAM.md).
 | Splash screen load time (feature/perf-splash) | Worker A | Perf agent confirmed; waiting on QA |
 | Tree variety: five new species, fixed species odds (art/trees) | Artist | Queued for QA (art; skips the tester) |
 | Tire fix tidy-up: per-frame arrays, wheel material disposal (art/tire-tidy) | Artist | Queued for QA (code only) |
-| Smoke test of staging | Tester | To do, after rent fixes (milestone gate) |
+| Release-candidate pass on rc-1: tester smoke, QA review, perf guard checks | Tester, QA/QC, Performance | To do, once rent and camp fixes land |
 | Talk to anyone, slice 1: meet anyone (feature/talk-to-anyone) | Worker A | Back to Worker A: 3 minor, 3 polish from test; QA re-checks the fixes |
 | Homeless camps, slices 1–3 with props, tents and burn barrels (feature/camps-look) | Worker B | Worker B fixing the tester's camp bugs, then one test of the whole stack |
 | Front-menu once-over, plus a link to the source code on GitHub (feature/front-menus) | Worker A | In progress |
