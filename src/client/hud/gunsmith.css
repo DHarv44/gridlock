@@ -1,0 +1,6 @@
+/* Weapon parts: their changes at the gun shop counter (hud/gunShop.ts) and the gunsmith screen (hud/gunsmith.ts). */
+.part-mod { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--dim); padding: 1px 0; }
+.part-mod b { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
+.part-mod.good b { color: var(--cash); }
+.part-mod.bad b { color: var(--warn); }
+.part-fits { margin-top: 6px; font-size: 11px; color: var(--dim); line-height: 1.4; }
