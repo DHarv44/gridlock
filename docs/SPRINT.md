@@ -57,8 +57,8 @@ is planned, except to finish a step already in progress.
 
 - **Tree variety** (art/trees): built; QA's two must-fixes (the blush color, species per universe)
   are waiting. The branch stays as it is.
-- **Industrial details** (art/industrial-details): QA had already passed it before the parking, so it
-  merges as is; no more work on it this sprint.
+- **Industrial details**: QA had already passed it before the parking, so it merged as #325; no
+  more work on it this sprint.
 - **Source-code link and the full changelog history** in the front menus: the user's asks. If
   Worker A already built them on the front-menus branch, they ship with it; otherwise they wait.
 - **HUD polish** (map ring for owned services; inspector below the job box): from QA's commit
