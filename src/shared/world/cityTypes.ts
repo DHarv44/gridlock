@@ -71,8 +71,9 @@ export interface Segment {
 
 /** `wild`: open country (zone layout 'wild'): ground, rock formations, ponds. `fleet`: a delivery
  *  fleet's van lot (world/fleetLot.ts). `airfield`: an airport's airside, mown grass under its
- *  runway, taxiways and apron (world/airportLots.ts). */
-export type LotUse = 'building' | 'parking' | 'plaza' | 'yard' | 'park' | 'containers' | 'pad' | 'wild' | 'fleet' | 'airfield';
+ *  runway, taxiways and apron (world/airportLots.ts). `camp`: a homeless camp under an elevated
+ *  railway (world/camps.ts): in the railway's corridor, not one of its block's lots. */
+export type LotUse = 'building' | 'parking' | 'plaza' | 'yard' | 'park' | 'containers' | 'pad' | 'wild' | 'fleet' | 'airfield' | 'camp';
 /** Open ground people go and spend time on (server outings.ts, ai/commute.ts). */
 export const OPEN_AIR: LotUse[] = ['park', 'plaza'];
 
@@ -197,6 +198,8 @@ export interface City {
   beaches?: import('./beaches').Beach[];
   /** Fishing harbours off the quay: wharf, piers, breakwater, slipway (world/harbour.ts). */
   harbours?: import('./harbour').Harbour[];
+  /** Homeless camps under an elevated railway (world/camps.ts). */
+  camps?: import('./camps').Camp[];
   /** Airports: runway, taxiways, apron and stands (world/airportLots.ts). */
   airports?: import('./airportLots').Airport[];
   cellZone: Int16Array; // zone per cell, -1 water

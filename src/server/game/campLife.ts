@@ -1,0 +1,181 @@
+// Life in the homeless camps (world/camps.ts): their people are census residents of no fixed
+// address (campCensus.ts), each with a spot in a camp. Some stay in camp all day; the rest go out
+// in the morning, drift round the streets (the bums of a zone's `drifters`: loitering, wandering,
+// peeing on walls) and walk back to camp in the evening, where they're bedded down for the night.
+// Nobody's anonymous: whoever you see is someone, with a name and a camp. The street side of it:
+// a camp's people are there when you come near it, and by day each player's rough streets get
+// their count of those out, drawn from the camps nearby. The usual despawn takes them away once
+// nobody can see them, and they're wherever their hours say when next someone comes.
+import { CAMPS, RULES, ZONES, pedIndex } from '../../shared/packs';
+import type { Camp } from '../../shared/world/camps';
+import { footDestination } from './ai/commute';
+import { setTask } from './ai/tasks';
+import { homeless } from './campCensus';
+import type { Census, Resident } from './census';
+import type { Ped } from './entities';
+import { spawnPed } from './factory';
+import { professionOf } from './professions';
+import type { ResidentPool } from './residentPool';
+import { pedSpawn } from './systems/spawnPoints';
+import type { World } from './world';
+
+/** How far round a player the out-and-about are counted (m), the share of those that loiter
+ *  rather than drift, and how far from their camp they go by day (m). */
+const RANGE = 170, LOITER = 0.7, REACH = 1000;
+/** Night, when they're bedded down rather than up and about the camp (minutes of the day). */
+const NIGHT = [22 * 60, 6 * 60];
+const BEDDED = 'Bedded down for the night', ABOUT = 'Hanging round the camp', HEADING_OUT = 'Heading out for the day';
+
+type State = 'home' | 'leaving' | 'out' | 'returning';
+
+const hash = (n: number) => { let h = Math.imul(n ^ 0x2c1b3c6d, 0x297a2d39); h ^= h >>> 15; return (Math.imul(h, 0x85ebca6b) ^ (h >>> 13)) >>> 0; };
+const within = (m: number, from: number, to: number) => ((m - from + 1440) % 1440) < ((to - from + 1440) % 1440);
+
+export class CampLife {
+  private people: Resident[] = [];
+  private campOf = new Map<Resident, Camp>();
+  /** The camp people out in the street now, and where each is in their day. */
+  private state = new Map<Ped, State>();
+
+  constructor(private w: World, private census: Census, private pool: ResidentPool) { this.refresh(); }
+
+  /** Who lives in which camp (again, after anyone's moved in or out). */
+  refresh(): void {
+    const byLot = new Map((this.w.city.camps ?? []).map((c) => [c.lot, c]));
+    this.people = [];
+    this.campOf.clear();
+    for (const r of this.census.residents) {
+      const camp = !r.deceased && homeless(r) ? byLot.get(this.census.households[r.household - 1].lot) : undefined;
+      if (!camp) continue;
+      this.people.push(r);
+      this.campOf.set(r, camp);
+    }
+  }
+
+  /** In camp at `minutes` (time of day): those who stay, and the rest from their hour back to their
+   *  hour out (each their own, in the pack's hours). */
+  inCamp(r: Resident, minutes: number): boolean {
+    const camp = this.campOf.get(r);
+    if (!camp) return false;
+    const spec = CAMPS[camp.kind], h = hash(r.id);
+    if ((h % 1000) / 1000 < spec.stay) return true;
+    const back = spec.back[0] * 60 + ((h >>> 10) % ((spec.back[1] - spec.back[0]) * 60 + 1));
+    const out = spec.out[0] * 60 + ((h >>> 20) % ((spec.out[1] - spec.out[0]) * 60 + 1));
+    return within(minutes, back, out);
+  }
+
+  /** Their place in camp. */
+  spot(r: Resident): Camp['spots'][number] | undefined {
+    const camp = this.campOf.get(r);
+    return camp?.spots[this.census.households[r.household - 1].unit - 1];
+  }
+
+  /** What they're doing at their spot. */
+  private doing(): string { return within(this.w.gameMinutes, NIGHT[0], NIGHT[1]) ? BEDDED : ABOUT; }
+
+  /** Twice a second: each one out in the street keeps their hours. */
+  update(): void {
+    const w = this.w, minutes = w.gameMinutes;
+    for (const [p, state] of this.state) {
+      const r = p.resident;
+      if (w.peds.get(p.id) !== p || p.dead || !r || !this.campOf.has(r)) { this.state.delete(p); continue; }
+      if (p.vehicle || p.down > 0 || (p.ai!.task !== 'wander' && p.ai!.task !== 'stand')) continue;
+      const camp = this.campOf.get(r)!, spot = this.spot(r)!;
+      if (this.inCamp(r, minutes)) {
+        if (state === 'home') { if (p.ai!.post) p.ai!.post.doing = this.doing(); continue; }
+        const there = Math.hypot(p.body.x - spot.x, p.body.y - spot.y) < 1.5;
+        if (state === 'returning' && (p.arrivedAt === camp.lot || there)) this.settle(p, r);
+        else if (state !== 'returning') {
+          // Time to go back: down the streets to the camp's alley, and along it to their spot.
+          p.ai!.post = null;
+          p.commute = { ...footDestination(w, camp.lot), entrance: { x: spot.x, y: spot.y } };
+          p.arrivedAt = undefined;
+          setTask(p, 'wander');
+          this.state.set(p, 'returning');
+        }
+        continue;
+      }
+      if (state === 'home') {
+        // Out for the day: up the alley to the street first.
+        p.ai!.post = { x: camp.mouth.x, y: camp.mouth.y, angle: 0, doing: HEADING_OUT };
+        setTask(p, 'stand');
+        this.state.set(p, 'leaving');
+      } else if (state === 'returning' || (state === 'leaving' && Math.hypot(p.body.x - camp.mouth.x, p.body.y - camp.mouth.y) < 1.5)) {
+        delete p.commute;
+        p.ai!.post = null;
+        p.ai!.block = -1;
+        setTask(p, 'wander');
+        this.state.set(p, 'out');
+      }
+    }
+  }
+
+  /** Home at their spot: posted there. */
+  private settle(p: Ped, r: Resident): void {
+    const spot = this.spot(r)!;
+    delete p.commute;
+    p.arrivedAt = undefined;
+    delete r.occupiedLot;
+    p.ai!.post = { x: spot.x, y: spot.y, angle: spot.angle, doing: this.doing() };
+    setTask(p, 'stand');
+    this.state.set(p, 'home');
+  }
+
+  /** Called with each player's street position as the population ticks: the camps near them are
+   *  lived in, and their streets get the camp people who're out. */
+  keep(x: number, y: number): void {
+    const w = this.w, minutes = w.gameMinutes;
+    if (w.peds.size >= RULES.pedCap) return;
+    for (const camp of w.city.camps ?? []) {
+      const cx = (camp.rect.x0 + camp.rect.x1) / 2, cy = (camp.rect.y0 + camp.rect.y1) / 2;
+      if (Math.hypot(cx - x, cy - y) > RULES.spawnRadius[1]) continue;
+      for (const r of this.people) {
+        if (this.campOf.get(r) !== camp || r.deceased || this.pool.live(r) || !this.inCamp(r, minutes)) continue;
+        const spot = this.spot(r);
+        if (!spot || w.statics.resolveCircle({ x: spot.x, y: spot.y }, 0.4)) continue;
+        this.settle(this.bring(r, spot.x, spot.y, spot.angle), r);
+      }
+    }
+    this.drift(x, y, minutes);
+  }
+
+  /** A zone's count of bums about a player by day: those of the camps nearby who're out. */
+  private drift(x: number, y: number, minutes: number): void {
+    const w = this.w, zi = w.map.zoneAt(x, y);
+    const want = zi >= 0 ? ZONES[zi].drifters : undefined;
+    for (const d of want ?? []) {
+      const arch = pedIndex(d.id);
+      let have = 0;
+      w.pedsNear(x, y, RANGE, (p) => { if (p.arch === arch && !p.dead && !p.player) have++; });
+      if (have >= d.count) continue;
+      const free = this.people.filter((r) => !r.deceased && (r.archetype ? pedIndex(r.archetype) : arch) === arch && !this.pool.live(r) &&
+        !this.inCamp(r, minutes) && this.near(r, x, y));
+      if (!free.length) continue;
+      const s = pedSpawn(w, x, y, RULES.spawnRadius[0], RULES.spawnRadius[1]);
+      if (!s) return;
+      const p = this.bring(w.rng.pick(free), s.spot.x, s.spot.y, s.spot.angle);
+      p.ai!.block = s.block.id;
+      if (w.rng.chance(LOITER)) {
+        p.ai!.post = { x: p.body.x, y: p.body.y, angle: s.spot.angle };
+        setTask(p, 'stand');
+      } else {
+        setTask(p, 'wander');
+        p.ai!.corner = Math.floor(w.rng.next() * 4);
+      }
+      this.state.set(p, 'out');
+      return; // one a tick is plenty
+    }
+  }
+
+  private near(r: Resident, x: number, y: number): boolean {
+    const m = this.campOf.get(r)!.mouth;
+    return Math.hypot(m.x - x, m.y - y) < REACH;
+  }
+
+  /** Someone from a camp, in the street at (x, y). */
+  private bring(r: Resident, x: number, y: number, angle: number): Ped {
+    const p = spawnPed(this.w, pedIndex(r.archetype ?? professionOf(r)!.arch), x, y, angle);
+    this.pool.bind(r, p);
+    return p;
+  }
+}

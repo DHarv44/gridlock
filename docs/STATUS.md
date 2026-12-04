@@ -179,8 +179,17 @@
   out against the skin. Properties with `music` play a local music station in their room
   (client audio/venueMusic.ts): one broadcasting from the club's zone (packs STUDIOS), never talk,
   on the broadcast clock; the soundtrack stands down inside.
-- Bums (2026-12-02): ped `bum`, behaviour `vagrant`, nobody's resident. Each zone's `drifters`
-  keeps that many near every player (server systems/drifters.ts; most loiter at a spot, some drift
+- Homeless camps (2026-12-04): world/camps.ts puts camps (packs CAMPS) in some stretches of the
+  L's corridor between cross streets, by ZoneSpec.camps, never by a station; each a lot of use
+  'camp' with a real block (not in block.lots). game/campCensus.ts gives them census residents of
+  no fixed address (profession life 'homeless', ped `bum`), one household per spot, appended after
+  the firms from their own Rng; they're never hired, housed, given habits or put on the market.
+  game/campLife.ts brings them out: at their spots by night ("Bedded down"), up the alley and out by
+  day (a share stay), back down it in the evening. ResidentPool leaves them to it. SAVE_VERSION 15.
+  `npx tsx scripts/camps.ts`.
+- Bums (2026-12-02; census people since the camps): ped `bum`, behaviour `vagrant`. Each zone's
+  `drifters` keeps that many near every player by day, drawn from the camps within 1 km who're out
+  (game/campLife.ts; most loiter at a spot, some drift
   round the block); the projects most, then downtown, midtown, the barrio, industrial, the docks
   and the parks. Every ~`pees` s one looks round for the nearest static (a wall, a tree, a post:
   ai/relief.ts raycasts), walks up to PEE_OFF m off it, faces it and pees for PEE_S; snapshot

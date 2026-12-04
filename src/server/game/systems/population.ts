@@ -27,7 +27,7 @@ import { mooredBoats } from './moorings';
 import { yardVans } from './depotYard';
 import { type Hours, inHours, marketVans } from './fishMarket';
 import { harbourCrew } from '../../../shared/world/harbourCrew';
-import { keepDrifters } from './drifters';
+import { CampLife } from '../campLife';
 import { keepRovers, noteFirms, runRovers } from './rovers';
 import { keepUnit } from './unit404';
 import { runOrders } from './roverOrders';
@@ -63,6 +63,8 @@ export class Population {
 
   private parking?: HouseholdParking;
   readonly residents?: ResidentPool;
+  /** The homeless camps' people (campLife.ts). */
+  readonly camps?: CampLife;
 
   constructor(private w: World, census?: Census, staffServices = false) {
     this.restoringParked = !w.registry.registrations().next().done;
@@ -82,6 +84,7 @@ export class Population {
       this.residents = new ResidentPool(w, census, this.parking, counters);
       if (restoring) this.residents.beginRestore();
       if (w.services) w.services.pool = this.residents;
+      if (w.city.camps?.length) this.camps = new CampLife(w, census, this.residents);
     }
     w.city.parking.forEach((s, i) => {
       const k = Math.floor(s.y / BUCKET) * 64 + Math.floor(s.x / BUCKET);
@@ -198,13 +201,15 @@ export class Population {
     this.residents?.resumeWalks(RESIDENT_SLICE_MS);
     this.w.traceStep?.('population', 'Station traffic');
     this.residents?.stationTraffic();
+    this.w.traceStep?.('population', 'Camp life');
+    this.camps?.update();
     for (const pl of this.w.players.values()) {
       const p = this.w.peds.get(pl.pid);
       if (!p) continue;
       const pos = groundOf(this.w.pedPos(p).x, this.w.pedPos(p).y); // upstairs: the street below
       this.w.traceStep?.(pl.pid, 'Ambient pedestrians');
       this.ambientPeds(pos.x, pos.y);
-      keepDrifters(this.w, pos.x, pos.y);
+      this.camps?.keep(pos.x, pos.y);
       keepRovers(this.w, pos.x, pos.y);
       keepUnit(this.w, pos.x, pos.y);
       this.w.traceStep?.(pl.pid, 'Ambient traffic');

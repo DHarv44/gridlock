@@ -44,7 +44,8 @@ function householdRows(w: World, census: Census, house: Household, person?: Resi
   return [
     ['Family', family.join(', ') || 'No other household members'],
     ...(away.length ? [['Relatives', away.join(', ')]] as Inspection['rows'] : []),
-    ['Home', address(w, house.lot) + ', unit ' + house.unit],
+    // A spot in a camp under the L (world/camps.ts) is no address: just the camp.
+    ['Home', address(w, house.lot) + (w.city.lots[house.lot]?.use === 'camp' ? '' : ', unit ' + house.unit)],
     ['Household vehicles', vehicles.join(', ') || 'None'],
   ];
 }

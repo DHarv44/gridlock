@@ -91,8 +91,11 @@ export class HousingMarket {
     return out;
   }
   /** A home the market deals in: lived in or empty, not a player's or rented by one, not a property
-   *  bought at its door. */
-  private market(h: Household): boolean { return !h.gone && !h.owner && !h.tenant && this.w.city.lots[h.lot].property === undefined; }
+   *  bought at its door, not a spot in a homeless camp. */
+  private market(h: Household): boolean {
+    const lot = this.w.city.lots[h.lot];
+    return !h.gone && !h.owner && !h.tenant && lot.property === undefined && lot.use !== 'camp';
+  }
   /** Busy right now: out on the street, at work at a post, on the move. */
   private busy(r: Resident): boolean {
     return !!(r.deceased || !outAlone(r) || r.job?.role || r.side || r.occupiedLot !== undefined || r.walk || r.commuteVin || r.pickupVin || this.street.live(r));

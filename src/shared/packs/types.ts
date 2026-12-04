@@ -507,9 +507,12 @@ export interface ZoneSpec {
   plazaChance: number;
   pedDensity: number;           // peds per 10,000 m2
   peds: WeightedId[];
-  /** People of no fixed address (a bum): this many of each kept about near every player here,
-   *  outside the census (server systems/drifters.ts). */
+  /** People of no fixed address (a bum): up to this many of each kept about near every player here
+   *  by day, drawn from the camps' census residents (server game/campLife.ts). */
   drifters?: { id: string; count: number }[];
+  /** The chance each stretch of an elevated railway's corridor here has a homeless camp under it
+   *  (CampSpec, world/camps.ts); none: 0. */
+  camps?: number;
   trafficDensity: number;       // cars per 100 m of road
   traffic: WeightedId[];
   parked: WeightedId[];
@@ -1114,6 +1117,16 @@ export interface SquareSpec {
   market?: { name: string; days: number[]; open: number; close: number };
 }
 
+/** A homeless camp under an elevated railway (world/camps.ts; its life, server game/campLife.ts).
+ *  `length`: how much of the corridor between two cross streets it takes (m); `people`: how many
+ *  live there, `age` their ages, all census residents of no fixed address (ProfessionSpec life
+ *  'homeless'). Most go out by day: `stay` is the share who stay in camp; the rest come back
+ *  between the `back` hours and go out again between the `out` hours. */
+export interface CampSpec {
+  name: string; length: [number, number]; people: [number, number]; age: [number, number];
+  stay: number; back: [number, number]; out: [number, number];
+}
+
 /** Parts of a player character's look (the renderer draws each); a universe lists the choices. */
 export type LookPart = 'skin' | 'hair' | 'hairStyle' | 'top' | 'bottom' | 'hat';
 
@@ -1197,6 +1210,8 @@ export interface Universe {
   studios?: StudioSpec[];
   /** Its town squares (SquareSpec), whole blocks of green. */
   squares?: SquareSpec[];
+  /** Its homeless camps' kinds (CampSpec): none, and nobody lives rough. */
+  camps?: CampSpec[];
   /** Cheat codes, dialled on the phone (GTA IV style): a number ("486-555-0150") → the command it runs
    *  (server systems/cheats.ts: money, guns, gun, ammo, heal, god, wanted, car, fix, time, tp). */
   cheats?: Record<string, string>;
@@ -1336,8 +1351,9 @@ export interface ProfessionSpec {
    *  place (verb, service, property) outranks its building and zone: if any profession names the
    *  place, only those are drawn there. */
   at?: string[];
-  /** No job: 'retired' (over working age), 'unemployed', 'child' (in the census, never out alone). */
-  life?: 'retired' | 'unemployed' | 'child';
+  /** No job: 'retired' (over working age), 'unemployed', 'child' (in the census, never out alone),
+   *  'homeless' (no fixed address: living in a camp, CampSpec). */
+  life?: 'retired' | 'unemployed' | 'child' | 'homeless';
   /** How common among those that fit (default 1). */
   weight?: number;
   /** When shifts start (hours of the day; default round the clock) and how long they last (default 8). */

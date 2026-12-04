@@ -10,6 +10,7 @@ import { createFirms, type Firm } from './firms';
 import { hauntAt } from './habits';
 import { outingAt } from './outings';
 import { assignJobs, professionOf } from './professions';
+import { addCampResidents, homeless } from './campCensus';
 
 export interface Address {
   lot: number;
@@ -176,6 +177,7 @@ export function createCensus(city: City, seed: number): Census {
   }
   const census: Census = { addresses, households, residents };
   census.firms = createFirms(city, census, seed);
+  addCampResidents(city, census, seed);
   return census;
 }
 
@@ -191,8 +193,8 @@ export function openJobSlots(census: Census): number[] {
 /** Out and about on their own: everyone but children (who are in the census, never on the street). */
 export const outAlone = (r: Resident): boolean => (r.age ?? ADULT) >= ADULT;
 
-/** Can take a job (working age, alive, not already working). */
-export const canWork = (r: Resident): boolean => !r.deceased && !r.job && (r.age ?? 30) >= ADULT && (r.age ?? 30) < 65;
+/** Can take a job (working age, alive, not already working, with an address). */
+export const canWork = (r: Resident): boolean => !r.deceased && !r.job && (r.age ?? 30) >= ADULT && (r.age ?? 30) < 65 && !homeless(r);
 
 /** Scheduled destination, including shifts spanning midnight. No offscreen tick is required. */
 export function scheduledLot(census: Census, resident: Resident, minutes: number): number {

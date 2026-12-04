@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-04', title: 'Camps under the L', items: [
+    'Homeless camps have sprung up in the alley under the L, in a few stretches between the cross streets. Most are in the rough end of town, and none are by a station.',
+    'The people living there are real people now. Look at one to see their name, "No fixed address", and which camp they live in.',
+    'At night they\'re bedded down at their spots in camp. In the morning most head up the alley and out onto the streets, and they walk back down it in the evening. A few stay in camp all day.',
+    'The bums you meet in the street are these same people, out for the day from a camp nearby.',
+  ] },
   { id: 317, date: '2026-12-04', title: 'Walk into the ranch barn', items: [
     'The barn at the ranch opens up. Walk in through the big doors at either end and down the aisle, six stalls a side.',
     'The tack room is off the aisle, with its own door out to the yard. Saddles and bridles hang on the walls, and it\'s where you buy horses and swap tack now.',

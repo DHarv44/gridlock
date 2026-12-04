@@ -18,6 +18,7 @@ import { workingShift } from '../../shared/shopHours';
 import { hireClerk, type ShopCounter } from './shopStaff';
 import { activeJob, outAlone, scheduledLot, staffJob as staffAt } from './census';
 import { householdCar } from './professions';
+import { homeless } from './campCensus';
 import { onTheWay, setTravelTimes, TransitIndex } from './transit';
 import { setHabits } from './habits';
 import type { Rng } from '../../shared/rng';
@@ -123,7 +124,8 @@ export class ResidentPool {
   nearby(x: number, y: number, eligible?: (r: Resident) => boolean, travelling = false): Resident | undefined {
     const cx = Math.floor(x / CELL), cy = Math.floor(y / CELL);
     const candidates: Resident[] = [];
-    const free = (r: Resident) => !staffAt(r, this.w.gameMinutes) && !r.deceased && outAlone(r) && r.occupiedLot === undefined && !this.walking.has(r) &&
+    // (A camp's people are brought out by campLife.ts.)
+    const free = (r: Resident) => !staffAt(r, this.w.gameMinutes) && !r.deceased && outAlone(r) && !homeless(r) && r.occupiedLot === undefined && !this.walking.has(r) &&
       !this.w.peds.has(this.active.get(r.id) ?? 0) && (!eligible || eligible(r));
     const minutes = this.w.gameMinutes;
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
@@ -141,6 +143,14 @@ export class ResidentPool {
 
   checkpoint(ped: Ped): void {
     if (!ped.resident) return;
+    // A camp's people keep their hours off the street (campLife.ts): nothing to resume.
+    if (homeless(ped.resident)) {
+      delete ped.resident.walk;
+      delete ped.resident.occupiedLot;
+      this.walking.delete(ped.resident);
+      this.occupants.delete(ped.resident);
+      return;
+    }
     if (ped.resident.occupiedLot !== undefined) this.occupants.add(ped.resident);
     delete ped.resident.walk;
     if ((ped.commute && !this.w.map.hasLot(ped.commute.lot)) ||
