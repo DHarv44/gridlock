@@ -107,13 +107,22 @@ The following are installed from npm (see package.json) and not stored in this r
   the Blender scripts in `art/` and come under the MIT licence with the code.
 - **Screenshots**: `docs/audit/*.jpg` are screenshots of this game.
 
-## Not covered by the MIT licence
+## Music: CC BY-NC 4.0
 
-The files below are not MIT-licensed. Reuse is not permitted unless the owner grants a licence for them.
+The radio music and Redrock's soundtrack are under the Creative Commons Attribution-NonCommercial 4.0
+licence, not MIT. See [LICENSE-MUSIC.md](LICENSE-MUSIC.md).
 
 | Path | What it is |
 |---|---|
 | `content/radio/` | The radio stations' songs, talk shows and commercials, made with Suno |
 | `content/redrock/soundtrack/` | Redrock's music, made with Suno |
+
+## Not covered by any open licence
+
+The files below are neither MIT nor CC licensed. Reuse is not permitted unless the owner grants a
+licence for them.
+
+| Path | What it is |
+|---|---|
 | `src/client/voice/` | Recorded and rendered voice lines |
 | `content/characters/*/model/`, `content/player/model/`, `content/voice-models/` | Reference voice clips for text-to-speech |

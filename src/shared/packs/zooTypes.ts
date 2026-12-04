@@ -15,6 +15,16 @@ export interface ZooSpecies { animal: string; price: number; feed: number; draw:
 /** A pen floor it can lay: its name and colour. */
 export interface ZooGround { id: string; name: string; color: string }
 
+/** A job at the zoo. `does` is the engine's verb for it:
+ *  - 'care': each one looks after `per` animals; short of them, the animals fare worse.
+ *  - 'cure': each one treats `per` sick animals a night.
+ *  - 'guard': watches the grounds and the till.
+ *  - 'sell': works the office window (the till that can be held up).
+ *  `profession`: the PROFESSIONS id its holders take up (dress, title, shifts); they're census
+ *  residents, hired post by post. `wage` is a day's pay, out of the till at midnight. `start` is how
+ *  many the zoo has when it's bought; `most` is as many as it can take on. */
+export interface ZooJob { id: string; name: string; does: 'care' | 'cure' | 'guard' | 'sell'; profession: string; wage: number; per: number; start: number; most: number }
+
 export interface ZooSpec {
   /** What the zoo sells for. */
   price: number;
@@ -29,4 +39,8 @@ export interface ZooSpec {
   grounds: ZooGround[];
   /** What the works cost: a new floor, a pool dug, a shelter put up, the front glazed. */
   build: { ground: number; pool: number; shelter: number; glass: number };
+  /** The jobs it can take people on for. */
+  staff: ZooJob[];
+  /** How often whoever's at the office window goes for a gun instead of the till (0..1). */
+  office: { fightBack: number };
 }

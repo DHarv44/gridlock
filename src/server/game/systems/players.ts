@@ -260,6 +260,7 @@ function respawn(w: World, pl: Player, old: Ped): void {
   p.wi = p.weapons.length - 1;
   pl.mode = Mode.Foot;
   clearHeat(pl);
+  if (busted) w.afterBust(pl, p);
 }
 
 export function makeAvatar(w: World, pl: Player, x: number, y: number): Ped {

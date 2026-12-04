@@ -1,5 +1,6 @@
 // The front end's first screen (docs/FRONTEND.md): Continue (when the character has a game to go
 // back to), Games, Multiplayer, Characters, What's new. Until there's a character, only Characters.
+import { inside, jailUniform, uniformLook } from '../../../shared/hardcore';
 import { NEWS } from '../../changelog';
 import { card, type Front } from '../context';
 import { Stage } from '../builder/stage';
@@ -24,8 +25,11 @@ export function mainScreen(f: Front): Screen {
     if (!c) { stage?.dispose(); stage = null; shown = ''; return; }
     const front = document.getElementById('front')!;
     stage ??= new Stage(front, front.querySelector('.fr-top'), { view: 'bust', facing: -0.3, anchor: FIGURE_X, idle: true });
-    const key = c.id + JSON.stringify(c.look);
-    if (key !== shown) { shown = key; stage.show(c.look); }
+    // Doing time (shared/hardcore.ts): in the uniform, behind their cell's bars.
+    const jailed = inside(c.fate), look = jailed ? uniformLook(c.look, jailUniform()) : c.look;
+    const key = c.id + JSON.stringify(look);
+    if (key !== shown) { shown = key; stage.show(look); }
+    stage.bars(jailed);
     stage.pause(false);
   };
   const off = () => document.body.classList.remove('fr-title');

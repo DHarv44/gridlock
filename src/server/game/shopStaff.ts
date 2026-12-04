@@ -1,10 +1,12 @@
 // One census job per counter and shift. Older rooms acquire the same roster on first load.
-import { SHOP_SHIFTS, SHIFT_LENGTH } from '../../shared/shopHours';
-import { RULES, SERVICES, PROPERTIES, PEDS, pedIndex } from '../../shared/packs';
+import { counterTrade } from '../../shared/counterTrade';
+import { SHOP_SHIFTS, SHIFT_LENGTH, workingShift } from '../../shared/shopHours';
+import { RULES, SERVICES, PROPERTIES, PEDS, PROFESSIONS, pedIndex } from '../../shared/packs';
 import type { Interior, Spot } from '../../shared/world/interiors';
 import { footDestination, walkingTrip } from './ai/commute';
 import { canWork, scheduledLot, type Census, type Resident } from './census';
 import { PED_RADIUS } from '../../shared/sim/physics';
+import { wageOf } from './firms';
 import type { World } from './world';
 
 export interface ShopCounter {
@@ -76,8 +78,28 @@ export function hireClerk(w: World, census: Census, counter: ShopCounter, start:
   worker.job = { lot, start, duration: SHIFT_LENGTH, role: 'clerk', travelMinutes: Math.min(12 * 60, Math.ceil(walkMinutes * 1.25 + 30)),
     ...(arch !== RULES.clerk ? { title: PEDS[pedIndex(arch)].name } : {}) };
   worker.archetype = counter.interior.clerkArch;
+  takeTrade(counter.interior, worker);
   worker.occupiedLot = scheduledLot(census, worker, w.gameMinutes);
   return worker;
+}
+
+/** A counter with a trade of its own (an arcade's attendant): its clerk is one, by title and trade. */
+function takeTrade(interior: Interior, r: Resident): void {
+  const trade = counterTrade(!!interior.property, interior.place.spec);
+  if (!trade || !r.job) return;
+  r.job.title = trade.title;
+  r.profession = trade.id;
+  r.archetype = trade.arch;
+}
+
+/** What a place's counter trade costs its owner for an hour: the wages of those on shift. */
+export function counterWages(census: Census, lot: number, minute: number): number {
+  let sum = 0;
+  for (const r of census.residents) {
+    if (r.job?.lot !== lot || r.job.role !== 'clerk' || r.deceased || !workingShift(r.job.start, minute)) continue;
+    if (PROFESSIONS.find(p => p.id === r.profession)?.counter) sum += wageOf(r);
+  }
+  return sum;
 }
 
 export function shopCounters(w: World, census: Census): Map<number, ShopCounter> {
@@ -85,7 +107,7 @@ export function shopCounters(w: World, census: Census): Map<number, ShopCounter>
   for (const interior of w.city.interiors) {
     const spec = interior.property ? PROPERTIES[interior.place.spec] : SERVICES[interior.place.spec];
     // The shop's own counter staff (a clerk, or a dealer's salesman), not a precinct's desk officer.
-    const own = (!interior.property && SERVICES[interior.place.spec]?.clerk) || RULES.clerk;
+    const own = counterTrade(!!interior.property, interior.place.spec)?.arch ?? ((!interior.property && SERVICES[interior.place.spec]?.clerk) || RULES.clerk);
     if (!interior.clerkArch || interior.clerkArch !== own) continue;
     const lot = interior.place.lot, address = census.addresses.find(a => a.lot === lot);
     if (!address) continue;
@@ -97,6 +119,8 @@ export function shopCounters(w: World, census: Census): Map<number, ShopCounter>
       if (saved && saved.occupiedLot === undefined && !saved.walk && !saved.pickupVin) {
         saved.occupiedLot = scheduledLot(census, saved, w.gameMinutes);
       }
+      // A clerk hired before their counter had a trade of its own takes it up.
+      if (saved) takeTrade(interior, saved);
       counter.staff.push(saved ?? hireClerk(w, census, counter, start));
     }
     address.jobs = Math.max(address.jobs, census.residents.filter(r => r.job?.lot === lot && !r.deceased).length);

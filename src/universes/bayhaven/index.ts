@@ -17,9 +17,10 @@ import player from '../../../content/player/player.json';
 import { INTERIOR_PLANS } from './interiorPlans';
 import { MARK_NAMES, MISSIONS, MODES } from './missions';
 import { STORY } from './story';
-import { BRIGHT, CIVIL, DULL, PALETTE, PALETTE_NAMES } from './palette';
+import { BRIGHT, CIVIL, DULL, PAINT_SHOP, PALETTE, PALETTE_NAMES } from './palette';
 import { FACTIONS, HAIR, PEDS, SHOES, SKIN } from './peds';
 import { PROPERTIES, SERVICES } from './places';
+import { RANCHES } from './ranches';
 import { CARS_BY_MEANS, PROFESSIONS } from './professions';
 import { FIRMS } from './firms';
 import { ITEMS } from './items';
@@ -53,7 +54,8 @@ export const BAYHAVEN: Universe = {
   factions: FACTIONS,
   zones: ZONES,
   districts: DISTRICTS,
-  services: SERVICES,
+  // The ranches last (ranches.ts): placed late, after everything else in town.
+  services: [...SERVICES, ...RANCHES],
   properties: PROPERTIES,
   professions: PROFESSIONS,
   carsByMeans: CARS_BY_MEANS,
@@ -74,14 +76,15 @@ export const BAYHAVEN: Universe = {
   ambience: AMBIENCE,
   studios: STUDIOS,
   cheats: CHEATS,
-  palette: { colors: PALETTE, names: PALETTE_NAMES, civil: CIVIL, bright: BRIGHT, dull: DULL },
+  palette: { colors: PALETTE, names: PALETTE_NAMES, civil: CIVIL, bright: BRIGHT, dull: DULL, shop: PAINT_SHOP },
   pedColors: { hair: HAIR, shoes: SHOES },
   looks: {
     skin: SKIN,
     hair: HAIR,
     hairStyle: HAIRSTYLES.map(style => style.name),
     top: ['#f2f2ee', '#16171a', '#c62a22', '#1f5bff', '#2bb34a', '#e3b30c', '#8a6db0', '#e04e8c', '#d9661b', '#5c7fa3', '#6b5a45', '#9aa5ad'],
-    bottom: ['#2c3e57', '#16171a', '#3a3a3a', '#6b5a45', '#e8e2d0', '#25324a', '#7a7466', '#5a1e14'],
+    // (The last, orange, for the county jail's uniform: places.ts `jail`.)
+    bottom: ['#2c3e57', '#16171a', '#3a3a3a', '#6b5a45', '#e8e2d0', '#25324a', '#7a7466', '#5a1e14', '#d9661b'],
     hat: ['', '#16171a', '#c62a22', '#1f5bff', '#e8e2d0', '#e3b30c', '#3c3f2e'],
   },
   defaultLook: { skin: 0, hair: 1, hairStyle: 0, top: 0, bottom: 0, hat: 0 },

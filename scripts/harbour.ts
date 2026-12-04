@@ -1,0 +1,74 @@
+// Headless checks of the fishing harbour (world/harbour.ts, harbourLots.ts): Bayhaven's harbour zone
+// gets its wharf, piers, breakwater and boatyard off the quay, inside the sea margin; the decks are dry
+// and the basin between them is water a boat can use; the quay's rail opens onto the wharf; every
+// premises the pack lists is laid out, the properties that trade from them take their own lots and
+// nothing else does; the boats' berths lie alongside the piers, afloat.
+// `npx tsx scripts/harbour.ts [seed]`
+import { RULES, VEHICLES, ZONES, PROPERTIES } from '../src/shared/packs';
+import { CityMap, generateCity } from '../src/shared/world/city';
+import { StaticWorld } from '../src/shared/world/collision';
+import { MAP_SIZE } from '../src/shared/world/cityTypes';
+import { WHARF_D } from '../src/shared/world/harbour';
+import { DOCK_DEPTH, moorings } from '../src/shared/world/moorings';
+import { afloat } from '../src/shared/sim/boat';
+
+let failed = 0;
+const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failed++; };
+const mid = (r: { x0: number; y0: number; x1: number; y1: number }) => ({ x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2 });
+
+const seed = Number(process.argv[2] ?? RULES.citySeed);
+const city = generateCity(seed);
+const map = new CityMap(city);
+const statics = new StaticWorld(city);
+const hs = city.harbours ?? [];
+check(hs.length === 1, `one harbour (${hs.map((h) => `${h.shore} ${Math.round(h.a)}..${Math.round(h.b)}, ${h.piers.length} piers`).join('; ')})`);
+for (const h of hs) {
+  const decks = [h.wharf, h.hard, h.slip, ...h.piers, ...h.mole];
+  check(decks.every((r) => r.x0 >= 0 && r.y0 >= 0 && r.x1 <= MAP_SIZE && r.y1 <= MAP_SIZE), 'inside the map');
+  check(decks.every((r) => { const c = mid(r); return !map.isWater(c.x, c.y) && !statics.boatWater(c.x, c.y); }), 'every deck is dry ground');
+  // The basin: between the piers, off the wharf's face, is water.
+  const across = h.shore === 'n' || h.shore === 's', sea = h.shore === 'n' || h.shore === 'w' ? -1 : 1;
+  const at = (t: number, d: number) => across ? { x: t, y: h.quay + sea * d } : { x: h.quay + sea * d, y: t };
+  const p0 = mid(h.piers[0]), p1 = mid(h.piers[1] ?? h.piers[0]);
+  const tm = across ? (p0.x + p1.x) / 2 : (p0.y + p1.y) / 2;
+  const basin = at(tm, WHARF_D + 8);
+  check(map.isWater(basin.x, basin.y) && statics.boatWater(basin.x, basin.y), 'the basin between the piers is water');
+  // The quay's rail opens onto the wharf: walk off the promenade onto it.
+  const w = mid(h.wharf), on = at(across ? w.x : w.y, 3), back = at(across ? w.x : w.y, -1.5);
+  let blocked = false;
+  for (let s = 0; s <= 1; s += 0.05) if (statics.resolveCircle({ x: back.x + (on.x - back.x) * s, y: back.y + (on.y - back.y) * s }, 0.35)) blocked = true;
+  check(!blocked, 'you walk from the promenade onto the wharf');
+  check(city.obstacles.some((o) => o.kind === 'harbour' && !o.obb), 'the light stands on the breakwater');
+  check(city.obstacles.filter((o) => o.kind === 'harbour' && o.obb).length > 40, 'armour stones along the breakwater');
+}
+
+// The premises: every one the zone lists, as many as it asks for.
+for (const z of ZONES) {
+  if (z.layout !== 'harbour') continue;
+  const zi = ZONES.indexOf(z);
+  const lots = city.lots.filter((l) => l.zone === zi && l.premises !== undefined);
+  for (const id of new Set((z.premises ?? []).map((p) => p.id))) {
+    const want = (z.premises ?? []).filter((p) => p.id === id).reduce((n, p) => n + p.count, 0);
+    const got = lots.filter((l) => z.premises![l.premises!].id === id && l.building).length;
+    check(got === want, `${id}: ${got} of ${want} laid out with a building`);
+  }
+  check(city.lots.filter((l) => l.zone === zi && l.harbour === 'quay').every((l) => l.front === -1 || l.front === city.lots.find((q) => q.zone === zi && q.harbour === 'quay')!.front), 'the quay row faces the water');
+}
+for (const p of PROPERTIES.filter((s) => s.premises)) {
+  const pi = PROPERTIES.indexOf(p);
+  const lot = city.lots.find((l) => l.property === pi);
+  check(!!lot && ZONES[lot.zone].premises?.[lot.premises!]?.id === p.premises, `${p.id} trades from its own premises`);
+}
+check(city.lots.every((l) => l.premises === undefined || l.service === undefined), 'no service takes a premises lot');
+
+// Berths alongside the piers, a boat afloat at each.
+const berths = moorings(city).filter((m) => m.berth);
+check(berths.length >= hs.reduce((n, h) => n + h.piers.length * 2, 0), `${berths.length} berths`);
+const boat = VEHICLES.find((v) => v.roles.includes('moored'))!;
+check(berths.every((m) => {
+  const off = DOCK_DEPTH + boat.width / 2 + 0.5;
+  return !map.isWater(m.x - m.nx, m.y - m.ny) && afloat({ x: m.x + m.nx * off, y: m.y + m.ny * off, angle: m.angle, vx: 0, vy: 0, av: 0, alt: 0 }, boat, statics);
+}), `a ${boat.id} is afloat at every berth, dry deck beside it`);
+
+console.log(failed ? `${failed} check(s) failed` : 'all ok');
+process.exit(failed ? 1 : 0);

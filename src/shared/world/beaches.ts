@@ -39,6 +39,8 @@ export function placeBeaches(city: City, zoneAt: (x: number, y: number) => numbe
       const across = shore === 'n' || shore === 's';
       if ((across ? railX : railY).some((p) => p > a - CLEAR && p < b + CLEAR)) continue;
       if (!across && r && b > r.y0 - CLEAR && a < r.y1 + CLEAR) continue;
+      // Not across a harbour's front (world/harbour.ts).
+      if ((city.harbours ?? []).some((h) => h.shore === shore && h.a < b + CLEAR && h.b > a - CLEAR)) continue;
       // Most of the land behind it must be beach country.
       let ok = 0;
       for (let i = 0; i < 5; i++) {

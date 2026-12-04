@@ -7,8 +7,9 @@ import type { MissionState, Ped, Player } from '../entities';
 import { removeVehicle, unseatPed } from '../factory';
 import type { World } from '../world';
 import { findCurb, findSpot, gangCar, placeName, spawnEscorts, spawnMark, spawnRide } from './helpers';
-import { clearNear, findIndoors, type Indoors } from './indoors';
+import { findIndoors, floorHint, type Indoors } from './indoors';
 import { meet } from './meet';
+import { postWatch, watchTick } from './watch';
 import { groundOf } from '../../../shared/world/levels';
 import { MarkKind } from '../../../shared/marks';
 
@@ -38,13 +39,11 @@ const hit: KindDef = {
     const s = spec(st);
     const ind = indoorsFor(w, st, from);
     if (ind) {
-      // Holed up inside: his muscle round him, and one watching the way in.
+      // Holed up inside: his muscle round him, one watching the way in, and upstairs maybe a
+      // lookout in the lobby (missions/watch.ts).
       const mark = spawnMark(w, st, st.rival, ind.spot, s.target?.hpMul ?? 1);
-      for (let k = 0; k < (s.target?.escorts ?? 0); k++) {
-        const e = k === 0 ? clearNear(w, ind, ind.entry.x, ind.entry.y, 3) : clearNear(w, ind, ind.spot.x, ind.spot.y, 3.5);
-        if (e) spawnMark(w, st, st.rival, e, 1);
-      }
       st.focus = mark.id;
+      postWatch(w, st, ind, mark, s.target?.escorts ?? 0, !!s.target?.lookout);
       return;
     }
     const at = findSpot(w, from.x, from.y, s.distance[0], s.distance[1]);
@@ -53,11 +52,14 @@ const hit: KindDef = {
     spawnEscorts(w, st, st.rival, at, s.target?.escorts ?? 0);
     st.focus = mark.id;
   },
-  tick(w, _pl, st) {
+  tick(w, pl, st) {
     const mark = w.peds.get(st.focus);
-    return !mark || mark.dead ? 'pass' : 'run';
+    if (!mark || mark.dead) return 'pass';
+    st.hint = floorHint(w, pl, st);
+    return watchTick(w, pl, st) ?? 'run';
   },
-  objective: (st) => `Kill ${st.name} in ${st.place}`,
+  objective: (st) => (st.watch?.alarm ? `${st.name} is running! Don't let him get away`
+    : st.hint ? `${st.hint}: kill ${st.name}` : `Kill ${st.name} in ${st.place}`),
 };
 
 const torch: KindDef = {

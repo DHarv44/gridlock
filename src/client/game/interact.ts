@@ -42,8 +42,11 @@ export class Interact {
       const s = city.services[g.place];
       if (s && g.office && SERVICES[s.spec]?.zoo) this.offices.push({ id: k, lot: g.lot, verb: 'zooOffice', spec: -1, x: g.office.x, y: g.office.y, name: `${s.name} · office` });
     });
+    // Gun shops' workbenches (verb 'bench', id the shop): where you work on your guns (hud/gunsmith.ts).
+    for (const s of city.services) if (s.bench) this.benches.push({ id: s.id, lot: s.lot, verb: 'bench', spec: s.spec, x: s.bench.x, y: s.bench.y, name: `${s.name} · workbench` });
   }
 
+  private benches: Place[] = [];
   private offices: Place[] = [];
 
   private lifts: Place[] = [];
@@ -82,6 +85,7 @@ export class Interact {
     for (const a of this.atms) consider(a, false);
     for (const l of this.lifts) if (Math.hypot(l.x - x, l.y - y) < 2.3) consider(l, false);
     if (!driving) for (const o of this.offices) if (Math.hypot(o.x - x, o.y - y) < 3) consider(o, false);
+    if (!driving) for (const b of this.benches) if (Math.hypot(b.x - x, b.y - y) < 2) consider(b, false);
     // Tables stand close together (a row of slot machines): only the one you're right at.
     if (!driving) for (const t of this.tables) if (Math.hypot(t.x - x, t.y - y) < 1.4) { const d = Math.hypot(t.x - x, t.y - y) - 1; if (d < bd) { bd = d; best = { place: t, property: false }; } }
     return best;

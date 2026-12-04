@@ -7,6 +7,7 @@
 // running underneath: the view blends from wherever it has the camera to your eyes and back, so
 // leaving it lands exactly where top-down play picks up.
 import * as THREE from 'three';
+import { SCOPE_ZOOM } from './camera';
 
 /** How long the camera takes to come down to your eyes, and back up (s). */
 const ZOOM_S = 0.9;
@@ -60,6 +61,8 @@ export class SeatView {
   private heading = 0;
   /** Aim held, eased 0..1. */
   private aim = 0;
+  /** The aim zoom of the optic on the gun in your hands (shared/weaponParts.ts gunStats; 0: none). */
+  optic = 0;
   private spot: SeatSpot | null = null;
   private near: number;
   private from = new THREE.Vector3();
@@ -143,7 +146,9 @@ export class SeatView {
     this.cam.quaternion.slerpQuaternions(this.fromQ, this.toQ, s);
     // The near plane comes in as the camera does (only once it's close: from up high it'd cost depth).
     this.cam.near = THREE.MathUtils.lerp(this.near, NEAR, s * s);
-    this.cam.zoom = THREE.MathUtils.lerp(1, this.spot.wide ?? 1, s) * (1 + (chase ? SHOULDER_ZOOM : AIM_ZOOM) * this.aim * s);
+    // In your eyes a fitted optic magnifies more the further its top-down zoom closes in (render/camera.ts).
+    const mag = chase ? SHOULDER_ZOOM : (1 + AIM_ZOOM) * (this.optic ? (SCOPE_ZOOM / this.optic) ** 2 : 1) - 1;
+    this.cam.zoom = THREE.MathUtils.lerp(1, this.spot.wide ?? 1, s) * (1 + mag * this.aim * s);
     this.cam.updateProjectionMatrix();
   }
 

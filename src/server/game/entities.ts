@@ -50,8 +50,13 @@ export interface Ai {
   drive: DriveState | null;
   /** `pose`: how they pass the time once there (dancing, sitting; packs/types PostPose). `doing`: what
    *  the system that put them there has them doing, in words (game/activity.ts): "Dealing cards".
-   *  `exact`: walked right onto, as a posed spot is (someone standing beside you to talk). */
-  post: { x: number; y: number; angle: number; pose?: import('../../shared/packs/types').PostPose; doing?: string; exact?: boolean } | null;
+   *  `exact`: walked right onto, as a posed spot is (someone standing beside you to talk). `run`: run
+   *  there, not walk (someone making a break for it). `straight`: the way there's already known to
+   *  be clear (missions/floorPath.ts), so straight at it. */
+  post: { x: number; y: number; angle: number; pose?: import('../../shared/packs/types').PostPose; doing?: string; exact?: boolean; run?: boolean; straight?: boolean } | null;
+  /** Under a truce for a job (a sit-down: missions/sitDown.ts): a gang member who won't jump players
+   *  on sight however little his gang thinks of them. He still fights back. */
+  truce?: boolean;
   squad: number;            // dispatch squad id, 0 none
   crew: number;             // vehicle this ped crews (cops, medics), 0 none
   panicT: number;
@@ -330,6 +335,9 @@ export interface Player {
   hard?: { rules: import('../../shared/hardcore').HardRules; played: number; joined: number; diedOf?: { cause: string; cash: number }; caught?: number };
   /** Cuts this player's connection (their story over: server/fate.ts). */
   close?: () => void;
+  /** Serving a Jail Time sentence (systems/jail.ts): where (the city's interior index, its cell),
+   *  till when (epoch ms), the look they came in with, and what they carried (held till they're out). */
+  jailed?: { jail: number; cell: number; until: number; ownLook?: CharLook; custody: import('./items/gear').Gear };
 }
 
 export interface MissionState {
@@ -350,6 +358,11 @@ export interface MissionState {
   sentKey: string;                // last objective/progress sent to the client
   /** A job indoors or upstairs: the room or floor it's in (missions/indoors.ts). */
   indoors?: import('./missions/indoors').Indoors;
+  /** Indoors: who's keeping watch, and whether they've raised the alarm (missions/watch.ts). */
+  watch?: import('./missions/watch').Watch;
+  /** Indoors: which way to the job's floor from where you are in its building ("Up to the 3rd
+   *  floor"), '' when you're on it or outside (missions/indoors.ts floorHint). */
+  hint?: string;
   /** meet: when you sat down with them (world time). */
   heldT?: number;
 }

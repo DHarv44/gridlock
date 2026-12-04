@@ -71,7 +71,19 @@ export const SERVICES: ServiceSpec[] = [
         { id: 'rock', name: 'Rock', color: '#7d7a72' }, { id: 'ice', name: 'Ice and stone', color: '#d8dcd8' },
       ],
       build: { ground: 8000, pool: 25000, shelter: 15000, glass: 30000 },
+      staff: [
+        { id: 'keeper', name: 'Keeper', does: 'care', profession: 'zookeeper', wage: 180, per: 6, start: 4, most: 12 },
+        { id: 'vet', name: 'Vet', does: 'cure', profession: 'vet', wage: 420, per: 3, start: 1, most: 3 },
+        { id: 'guard', name: 'Guard', does: 'guard', profession: 'zoo_guard', wage: 220, per: 1, start: 1, most: 4 },
+        { id: 'seller', name: 'Ticket seller', does: 'sell', profession: 'ticket_seller', wage: 150, per: 1, start: 1, most: 1 },
+      ],
+      office: { fightBack: 0.15 },
     } },
+  // The county jail (jailPlan.ts): Jail Time sentences are served in its cells, in orange
+  // (shared/hardcore.ts). Placed last, so nothing else in town moves.
+  { id: 'jail', name: 'Bayhaven County Jail', verb: 'jail', zones: ['industrial', 'midtown', 'commercial', 'barrio', 'projects'], count: 1, sign: '#5a6170', signText: 'COUNTY JAIL',
+    late: true, interior: 'jail', jobs: 8,
+    jail: { uniform: { top: 'Long sleeve', topColor: '#d9661b', bottom: 'Track pants', bottomColor: '#d9661b', shoes: 'Trainers', shoesColor: '#f2f2ee', hat: 'No hat', eyewear: 'None', chain: 'None', watch: 'None' } } },
 ];
 
 /** Every strip club, whatever its tier, has the same pin on the map (one legend row). */
@@ -97,6 +109,14 @@ export const PROPERTIES: PropertySpec[] = [
   // Neighbourhood bars: pool tables and a dartboard (tables.ts), the regulars to play for money.
   { id: 'dive_bar', outing: 'leisure', counterHours: 'extended', name: 'Bar', kind: 'business', zones: ['barrio', 'commercial', 'industrial', 'docks', 'midtown', 'projects'], count: 6, price: 60000, income: 1100, garage: 0,
     signText: 'BAR', signColor: '#e8a030', atm: true, interior: 'barroom', music: BAR_MUSIC, shuffle: true, icon: { color: '#e8a030', glyph: 'mug', label: 'Bar', group: 'clubs' }, robbery: { till: 1000, fightBack: 0.3 } },
+  // The harbour's trades (zones.ts harbour premises): the crews' bar on the quay, and the shops that
+  // fit out the boats and the anglers.
+  { id: 'crew_bar', outing: 'leisure', counterHours: 'extended', name: 'The Rusty Hook', kind: 'business', zones: ['harbour'], premises: 'crew_bar', count: 1, price: 55000, income: 1000, garage: 0,
+    signText: 'THE RUSTY HOOK', signColor: '#c8a04a', atm: true, interior: 'barroom', music: BAR_MUSIC, shuffle: true, icon: { color: '#e8a030', glyph: 'mug', label: 'Bar', group: 'clubs' }, robbery: { till: 900, fightBack: 0.45 } },
+  { id: 'chandlery', outing: 'errand', counterHours: 'day', name: 'Ship Chandler', kind: 'business', zones: ['harbour'], premises: 'chandlery', count: 1, price: 40000, income: 650, garage: 0,
+    signText: 'SHIP CHANDLER', signColor: '#2f6f9a', interior: 'shop', shelves: 'parts', robbery: { till: 600, fightBack: 0.2 } },
+  { id: 'bait_tackle', outing: 'errand', counterHours: 'day', name: 'Bait & Tackle', kind: 'business', zones: ['harbour'], premises: 'bait_tackle', count: 1, price: 22000, income: 380, garage: 0,
+    signText: 'BAIT & TACKLE', signColor: '#5e8a3a', interior: 'shop', robbery: { till: 400, fightBack: 0.1 } },
   { id: 'car_wash', name: 'Car Wash', kind: 'business', zones: ['commercial', 'industrial'], count: 3, price: 70000, income: 1300, garage: 0, signText: 'CAR WASH', signColor: '#3ab0e0', atm: true, perk: 'wash' },
   { id: 'nightclub', outing: 'leisure', counterHours: 'extended', name: 'Nightclub', kind: 'business', zones: ['midtown', 'downtown'], count: 3, price: 180000, income: 3500, garage: 0, signText: 'CLUB', signColor: '#a040ff', atm: true, perk: 'club', interior: 'club', music: NIGHTCLUB_MUSIC, shuffle: true, icon: { color: '#a040ff', glyph: '♪', label: 'Nightclub', group: 'clubs' },
     robbery: { till: 2400, fightBack: 0.35 } },
