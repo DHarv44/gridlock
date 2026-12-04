@@ -62,11 +62,19 @@ export class HousingMarket {
     // A new city's empty homes (census.ts, RULES.homeVacancy) are on the market from the start.
     const living = this.living(), now = this.now();
     for (const h of census.households) {
-      if (this.market(h) && !h.sale && !living.has(h.id)) { h.sale = { price: homePrice(w.city, census, h), since: now }; delete h.emptySince; }
+      if (this.market(h) && !h.sale && !living.has(h.id)) { h.sale = { price: this.asking(h), since: now }; delete h.emptySince; }
     }
   }
 
   private now(): number { return this.w.gameDay * 1440 + Math.floor(this.w.gameMinutes); }
+  /** What the home's asked for (and what selling it to the market is reckoned on): its Sellestimate,
+   *  its price in its district's market today. */
+  asking(h: Household): number {
+    const price = homePrice(this.w.city, this.census, h), est = this.w.estimates;
+    return est ? est.value(price, est.districtOf(h.lot)) : price;
+  }
+  /** A home's Sellestimate by its id (households index + 1), before what's been done to it. */
+  worth(id: number): number { const h = this.census.households[id - 1]; return h ? this.asking(h) : 0; }
   private living(): Set<number> {
     const out = new Set<number>();
     for (const r of this.census.residents) if (!r.deceased) out.add(r.household);
@@ -99,7 +107,7 @@ export class HousingMarket {
       } else if (living.has(h.id)) delete h.emptySince;
       else if (h.emptySince === undefined) h.emptySince = now;
       else if (now - h.emptySince >= RULES.homeVacantHours * 60) {
-        h.sale = { price: homePrice(this.w.city, this.census, h), since: now };
+        h.sale = { price: this.asking(h), since: now };
         delete h.emptySince;
         changed = true;
       }
@@ -156,7 +164,7 @@ export class HousingMarket {
       const members = this.census.residents.filter(r => r.household === h.id && !r.deceased);
       if (!members.length || members.some(r => outAlone(r) && this.busy(r))) continue;
       for (const r of members) { r.deceased = true; r.moved = true; r.mourned = true; }
-      h.sale = { price: homePrice(this.w.city, this.census, h), since: now };
+      h.sale = { price: this.asking(h), since: now };
       delete h.emptySince;
       return true;
     }
@@ -179,7 +187,7 @@ export class HousingMarket {
       const door = homeDoor(this.w, h);
       return { id: h.id, lot: h.lot, unit: h.unit, x: door.x, y: door.y,
         zone: ZONES[city.lots[h.lot].zone]?.name ?? '', area: homeArea(city, this.census, h),
-        price: h.sale?.price ?? homePrice(city, this.census, h), key: h.owner };
+        price: h.sale?.price ?? this.asking(h), key: h.owner };
     });
   }
 
@@ -205,7 +213,7 @@ export class HousingMarket {
   sell(pl: Player, id: number): string | null {
     const h = this.census.households[id - 1];
     if (!h || h.gone || h.owner !== pl.ownerKey) return 'That isn\'t your home.';
-    const price = homePrice(this.w.city, this.census, h), paid = Math.round(price * RULES.homeSellBack);
+    const price = this.asking(h), paid = Math.round(price * RULES.homeSellBack);
     delete h.owner; delete h.paid;
     h.sale = { price, since: this.now() };
     pl.bank += paid;

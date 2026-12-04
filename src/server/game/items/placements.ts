@@ -54,6 +54,13 @@ export class Placements {
     return out;
   }
 
+  /** How many things are put down on a lot (its rooms): what's been done to the place (Sellestimate). */
+  countOn(lot: number): number {
+    let n = 0;
+    for (const p of this.list) if (this.w.city.interiors[p.k]?.place.lot === lot) n++;
+    return n;
+  }
+
   /** The player's ped, on foot and alive, and the room they're standing in. */
   private here(pl: Player): { p: Ped; k: number } | string {
     const p = this.w.peds.get(pl.pid);

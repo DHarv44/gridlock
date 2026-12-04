@@ -45,7 +45,7 @@ try {
   const empty = pick();
   for (const r of members(empty.id)) r.deceased = true;
   for (let i = 0; i <= RULES.homeVacantHours && !empty.sale; i++) hour();
-  assert.ok(empty.sale && empty.sale.price === homePrice(w.city, census, empty), 'listed at its price once nobody lives there');
+  assert.ok(empty.sale && empty.sale.price === market.asking(empty), 'listed at its Sellestimate once nobody lives there');
   for (let i = 0; i < 600 && !empty.gone; i++) hour();
   assert.ok(empty.gone, 'a family buys it');
   const movedIn = census.households.find(h => !h.gone && h.lot === empty.lot && h.unit === empty.unit)!;
