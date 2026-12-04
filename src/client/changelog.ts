@@ -12,6 +12,13 @@ export const CHANGELOG: ChangeEntry[] = [
     'They know how many Swifties you\'ve wrecked. Wreck none and they\'re friendly. Wreck a few and they keep their distance. Wreck many and they come for you. Wreck a great many and they run.',
     'Wreck Unit 404 and it turns up again somewhere else a while later.',
   ] },
+  { id: 302, date: '2026-12-04', title: 'The courthouse and city hall', items: [
+    'The County Courthouse and City Hall now face the town squares. Each has stone steps and a row of columns under a pediment.',
+    'At the courthouse you go through security first: an X-ray belt and a walk-through arch, with a guard watching. Inside are the clerk of court\'s window, a courtroom with pews, the bar, counsel tables, the judge\'s bench, a witness stand and a jury box, then the judge\'s chambers and two locked holding cells.',
+    'The post office, with its PO boxes and sorting room, and the offices of The Bayhaven Courier stand on the squares too. So do a Harbor Trust branch and a diner.',
+    'Liberty Bail Bonds and two law firms have opened across the street from the court.',
+    'The city is laid out anew for them. Anything you bought is refunded or waiting in a safe deposit box at any bank.',
+  ] },
   { id: 301, date: '2026-12-04', title: 'Trouble with Swifties', items: [
     'Break a Swifty\'s lid open with a couple of blows or shots and whatever it was carrying falls out for the taking: a parcel, a burger, a sandwich.',
     'It shouts about it, reports you to the police whether anyone saw or not, and Swifty texts you about the missing order.',
