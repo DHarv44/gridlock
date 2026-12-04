@@ -774,6 +774,9 @@ export interface ServiceSpec {
   /** As near as it can be to this zone (a zone id: a glue works by the industrial district), or to
    *  the places of a verb placed before it ('verb:ranch': a feed store out by the ranches). */
   near?: string;
+  /** Kept at least `gap` metres from the places of a verb placed before it (a glue works well away
+   *  from the zoo, so the two never read as one). Where nothing that far fits, as near as it must. */
+  apart?: { verb: string; gap: number };
   /** One of them faces a town square where a lot's free (SquareHint), nearest a square if none is. */
   onSquare?: SquareHint;
   /** Its street front: `portico`, stone steps up to a row of columns under a pediment, the building

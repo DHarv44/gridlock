@@ -146,12 +146,14 @@ export class PlaceBuilder {
         && (t.site === 'grounds' ? (GROUNDS_KINDS[spec.verb]?.fit ?? groundsFit)(l) : t.site === 'compound' ? l.use === 'pad' : t.site === 'clearing' ? l.use === 'building' && l.front >= 0
           : t.site === 'forecourt' ? l.use === 'building' && l.front >= 0 && frontDepth(l) >= GAS_MIN_DEPTH && frontage(l) >= GAS_MIN_FRONTAGE
           : l.use === 'building' && l.front >= 0 && (!t.pad || !!padded(l)));
+      // Away from another verb's places where it can be (ServiceSpec.apart), else wherever it fits.
+      const away = spec.apart && this.lots.some((l) => want(l) && this.clearOf(l, spec.apart!)) ? (l: Lot) => want(l) && this.clearOf(l, spec.apart!) : want;
       let nth = 0;
       // A zoo takes the roomiest park that fits (world/grounds.ts); a ranch or a works, any. One on
       // a square if it says so (nearest one if none is free there), the rest as usual.
       const zoo = t.site === 'grounds' && !GROUNDS_KINDS[spec.verb];
       const rank = spec.near ? this.nearOf(spec.near) : zoo ? (l: Lot) => -groundsRoom(l) : spec.onSquare === 'large' ? this.nearOf('square') : undefined;
-      for (const lot of this.withSquare(spec.onSquare, want, spec.count, (w, n) => this.choose(w, n, 260, rank))) {
+      for (const lot of this.withSquare(spec.onSquare, away, spec.count, (w, n) => this.choose(w, n, 260, rank))) {
         if (t.pad && !carvePad(lot)) continue;
         if (t.site === 'forecourt') makeGasStation(lot, this.obstacles);
         if (spec.front === 'portico') buildPortico(spec, lot, this.obstacles);
@@ -265,6 +267,12 @@ export class PlaceBuilder {
 
   /** Distance² to the nearest lot of a zone, of a verb's places already placed ('verb:ranch'), or of
    *  a town square ('square'). */
+  /** Whether a lot is at least `gap` metres from every place of `verb` placed so far. */
+  private clearOf(l: Lot, { verb, gap }: { verb: string; gap: number }): boolean {
+    const x = (l.rect.x0 + l.rect.x1) / 2, y = (l.rect.y0 + l.rect.y1) / 2;
+    return this.services.every((s) => s.verb !== verb || dist2(x, y, s.x, s.y) >= gap * gap);
+  }
+
   private nearOf(near: string): (l: Lot) => number {
     const mid = (l: Lot) => [(l.rect.x0 + l.rect.x1) / 2, (l.rect.y0 + l.rect.y1) / 2];
     const verb = near.startsWith('verb:') ? near.slice(5) : undefined;
