@@ -297,6 +297,98 @@ item reports before-and-after numbers measured the same way. The tester checks n
 
 ## O. Roadmap (asked 2026-12-02; to pick up next, in this order)
 
+- **Quick wins** (2026-12-04): when an agent finishes a big task, it takes the next of these
+  small asks before starting another big one. The user's own requests come first:
+  1. The front-menu once-over (described below under "Returned to the backlog"): no truncated
+     labels, the character beside every front menu, a Back row that works on the pad, and the
+     per-character games list with Continue and game names.
+  2. Keno: pressing down from Buy wraps to "Step away", and a click on the board mid-draw can
+     be lost (hud/tableRoom.ts).
+  3. Map: owned services (a ranch, say) get the green "yours" ring (hud/placePins.ts).
+  4. Repo: normalize server/game/room.ts to LF line endings.
+  5. Swifty errand robots starting beyond their 60–110 m range (server/game/systems/rovers.ts).
+  6. The objective box covers the inspector's name and Activity rows (found by the tester).
+  7. A person a paramedic revived still reads "killed by <player>" in the inspector.
+
+- **Performance, sprint 2** (2026-12-04, from docs/PERF-BASELINE.md, which has the evidence and
+  file:line for each): spread the hourly work over ticks (fix 6); prune the census at midnight so
+  the save stops growing (fix 5); a cheaper shadow pass, re-measured after the draw-distance and
+  street-prop fixes (fix 8); merge vehicles' static parts per material (fix 9); server NPC level
+  of detail and no allocation in collision near() (fix 10); listing photos rendered small and graded
+  in a worker (fix 11); compass skips unchanged frames (fix 12); tow-truck and transit markers sent
+  only on change (fix 13). Load time (the perf agent's table L2–L5): generateCity plus ground, water
+  and rail in a Web Worker (L2); the first frame's uploads and shadow programs warmed behind the
+  veil (L3); the game chunk evaluated when idle or split (L4); three.js in a chunk of its own (L5).
+  Also: the warm menu appears 50–110 ms later since the splash work. And the menus still hitch for
+  260–440 ms a few times after the city appears: the unsliced pieces in render/cityScene.ts:78–97
+  (StaticWorld, GameTables, Interiors, the view block) could get steps() too. (The GLBs are already Draco.)
+- **Police sweeps of the homeless camps** (idea, 2026-12-04; the user thinks it could be
+  interesting). From time to time the police clear a camp: residents scatter, their shelters are
+  taken down, and the camp comes back over the following days. Open questions for the design:
+  how often, whether the player can watch, help or hinder, what happens to residents' things, and
+  how it ties to wanted level and district mood. Not started; needs a design round with the user.
+- **Black squares on a badly damaged vehicle** (tester, 2026-12-04): a damaged (not wrecked)
+  ambulance showed two large flat black squares at about wheel height, one floating off the body.
+  Not caused by the tire fix (#320): the artist rebuilt the ambulance wrecked and intact and both
+  draw clean. Likely a damage effect (under-hood smoke at damage 2+, rim sparks, tire fire) drawn
+  without its soft texture. Needs a live, badly hurt ambulance to reproduce.
+- **Full code review of the codebase** (asked 2026-12-04; the integrator does it). A read of the whole
+  code base against the team's standards: best practices; no monolith files (about 300 lines at
+  most, the registry pattern for modes and kinds); no duplicated code, methods, classes or data;
+  nouns and verbs (packs in src/universes/* hold names, numbers and looks, and the engine never names
+  a pack's ids). Output: a ranked findings list with file:line, what's wrong and a suggested fix,
+  grouped into work items. The integrator reports and doesn't fix; the coordinator turns the
+  findings into backlog and sprint items for the workers and the artist. Already known: game.ts,
+  room.ts and phone.ts are over the size limit (the split pass in "Returned to the backlog").
+  Once this review is complete, the integrator also code-reviews every branch sent to it for merge,
+  against the same standards (see docs/TEAM.md).
+- **Failing script: persistence.ts** "legacy room gains a persistent citywide census" fails on staging
+  (Worker A, 2026-12-04; not caused by the front-menus work).
+- **Industrial wall kit in one mesh per tile** (perf agent, 2026-12-04): #325's kit parts add an
+  instanced mesh per tile per kind (+245 draws at eye level). Merging them per tile would cost about 50.
+  Do it after the eye-level draw distance lands, if the guard still shows a cost.
+- **Box-built low props cull at 240 m** (QA, 2026-12-04): stop signs, dumpsters and Redrock's barrels,
+  crates and troughs get the 450 m pole distance because the near test only reads model pieces
+  (breakables.ts:84). A small extra saving.
+- **Chat box Escape error** (QA, 2026-12-04, pre-existing): closing the chat with Escape throws
+  "NotFoundError: Failed to execute 'remove'" at hud/hud.ts:198 (from 205); close() runs twice, from
+  keydown and blur. Check input.isConnected before remove().
+- **Rejoining hands out the starter kit again** (tester, 2026-12-04, pre-existing; sprint 2,
+  high): equipStart (server/game/systems/players.ts:279) runs on every join, so stashing your pistol or
+  keeping one holstered and rejoining gives a new pistol or doubles the ammo. Give the kit only to new
+  profiles or to players with no sidearm.
+- **Renting polish** (tester, 2026-12-04): you can't find your own home (homeDoor falls back to a road
+  node 4–6 buildings share; a map marker or a real door per lot); the building inspector shows a
+  rented unit as "No current residents"; Move out has no confirmation; a small lobby leaves almost no
+  room to place things; the placement prompt starts lowercase; texts are stamped a day early at
+  midnight (phone.ts:184); "Midtown / Midtown" with no photo; no For-rent filter; "Projects" vs
+  "Ashgrove" for the same listing; at 800×600 the bag overflows when the box is open.
+- **Prompts clean-up** (asked 2026-12-04). Go through every prompt and instruction a player reads:
+  interaction prompts ("E Talk · Name", "Help · Unit 404"), HUD hints, phone and menu text, tutorial
+  and mission texts, and changelog entries. For each one, decide whether it's needed at all (no
+  hint clutter) and whether the wording makes sense to a new player. Never hard-code a key: when a
+  prompt must name a control, it says "Press {action_button}" and the game fills in the right key
+  or pad button for the player's current input (keyboard, mouse, gamepad, touch), from the controls
+  table (client/game/controls.ts). The changelog needs the same token, filled in when it's shown.
+  Unclear phrasing to fix includes "Look at one" (it means inspecting a person or place with a
+  click) and "press E" across old changelog entries. Watch for controls that change with the view: inspecting
+  with a click only works top-down, and the same click fires a weapon in first and third person, so
+  a prompt must say which view it means. Output: a list of every prompt with keep,
+  reword or remove, then one pass that applies it.
+- **Lit windows read as white panels at night** (QA, 2026-12-04): every shed's lit clerestory
+  and office panes, and lit doors, are flat, evenly bright rectangles (near-white, some bluish).
+  Against dark brick they read as painted panels, not light behind glass. Suggested: dimmer, one
+  warm fluorescent tint (about 0.75/0.72/0.6), a soft vertical gradient or slight noise per pane,
+  and the same for lit doors. How many are lit is right.
+- **Street trees** (note from QA, 2026-12-04): today no city tree stands within 4 m of a road. If
+  sidewalk trees are added, use street species (no spruce in a tree pit).
+- **Industrial yard dressing** (2026-12-04, the artist's proposal): the yards between warehouses
+  are bare asphalt from above. Add pallet stacks, drum pallets, dumpsters, IBC totes, a propane
+  cage and parked forklifts. These need a worker for placement and collision boxes (like the camp
+  props) and the artist for models; drums, pallets and a skip already exist in the park set.
+- **Talk to anyone, slice 2 additions** (from the slice 1 test): other players nearby see the
+  reply bubble (the card stays private); in chase view up close, your own body hides the person.
+
 - **Returned to the backlog by the wind-down** (2026-12-04). Started or planned,
   not finished. Each is described further down or in the notes named here:
   - Homeless camps, slices 1–3: no code yet; the systems map is in side-session-notes/camps-systems-map.md.
@@ -485,10 +577,6 @@ item reports before-and-after numbers measured the same way. The tester checks n
   - Map: owned services (a ranch, say) could get the green "yours" ring (hud/placePins.ts, Profile.places).
   - Failing check scripts (failing before the wind-down): service-shifts, shop-staff and
     npc-driving. The tow scripts are listed above.
-  - Tooling: a test server started from a worktree (node_modules junctioned to the main checkout)
-    loads every Blender glb vehicle model with no parts, which crashes mergeGeometries. Two sessions
-    hit this. Probably three.js loads twice through the junction. Until it's fixed, browser checks
-    from a worktree can't be trusted.
   - Repo: server/game/room.ts has CRLF line endings; normalize them. If the user deletes
     radio.local.json, drop its .gitignore line.
   - Performance pass: watch the roughly 1,800 instanced park benches.
@@ -497,6 +585,33 @@ item reports before-and-after numbers measured the same way. The tester checks n
     responsibility, at a quiet time when no feature branch is touching them.
   - Nouns and verbs (QA/QC): the phone's protocol message type is the pack's app name, 'sellow'
     (hud/phone.ts, server/room.ts, protocol.ts). Rename it to a generic engine name such as 'listings'.
+  - Failing check scripts found on plain staging: scripts/persistence.ts ("legacy room gains a
+    persistent citywide census", zoo staff addresses) and scripts/rovers.ts ("it stops to talk").
+
+- **Health conditions for every resident** (asked 2026-12-04; roadmap, not started). The user's
+  idea: residents can be diagnosed with mental disorders and physical ailments, such as mild
+  depression, anxiety or schizophrenia, or a missing toe or one blind eye.
+  - **Data (pack nouns):** a registry of conditions, each with a display name, a kind (mental,
+    physical, addiction), a severity range, and a realistic base prevalence by age and sex. Starting
+    set:
+    - mental: mild and major depression, anxiety, panic disorder, PTSD, bipolar, schizophrenia,
+      ADHD, OCD, dementia in the elderly;
+    - addiction: alcohol, opioids, meth, gambling;
+    - physical: a missing finger or toe, blind in one eye, deaf or hard of hearing, a bad knee or
+      limp, a bad back, asthma, diabetes, a missing hand, scars.
+    A resident can have none, one or a few.
+  - **Homelessness:** the homeless have much higher odds of addiction and serious mental illness,
+    as in real life. Losing a home and traumatic life events can add a condition. The rates are
+    RULES numbers.
+  - **Effects, small and only where you'd notice:** erratic behavior in an untreated psychotic
+    episode (talking to no one, pacing, outbursts); addicts seeking a fix, nodding off and
+    hustling; depression or anxiety changing talk lines and outings; a limp slowing the walk; a
+    line or two of dialogue for being deaf or blind in one eye. Visible ones (eye patch, missing
+    hand, limp) are listed for the artist.
+  - **Shown:** on inspection and through the talk-to-anyone card and topics, in plain and
+    respectful wording.
+  - Drawn at census creation and on life events; saved with the census (SAVE_VERSION bump).
+    No treatment, doctors or medication yet; note where they would hook in.
 
 - **NEXT FREE SESSION: walk up and talk to anyone** (asked 2026-12-04; replaces click-to-inspect,
   which only works top-down with a mouse). The user's design: walk up to a person and press the
@@ -1005,6 +1120,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
     back. Inspection shows "Name · No fixed address". A resident who loses their job and can't
     pay (lifeEvents, housing) can end up there, and one who finds work can move out. (The user
     confirmed 2026-12-04: homeless people become real census people.)
+  - **Police sweeps (idea, not decided).** The camps plan left sweeps out, but that was a
+    session's choice, not the user's. The user thinks police sweeps of the camps could be
+    interesting (2026-12-04); it's on the backlog under "Police sweeps of the homeless camps".
   Nouns (camp props, how many per district) in the pack; the verbs (camp spots, sleeping) in the
   engine.
 - **Airport** (asked 2026-12-04). An airport with airplanes and airliners, the jobs that go

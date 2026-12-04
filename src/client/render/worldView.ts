@@ -3,7 +3,7 @@ import { towAxle } from '../../shared/sim/wheelLift';
 import * as THREE from 'three';
 import { type CharLook, PEDS, VEHICLES, WEAPONS } from '../../shared/packs';
 import { EK, PF, PK, VF } from '../../shared/protocol';
-import { astride, flies, onRails } from '../../shared/sim/kinds';
+import { astride, flies, isJet, onRails } from '../../shared/sim/kinds';
 import { animateLegs } from './legs';
 import { materialOf } from '../../shared/materials';
 import type { EntityStore, ViewEntity } from '../net/entities';
@@ -225,6 +225,9 @@ export class WorldView {
       const { body, shiny, lampOn, lampOff } = v.dents;
       for (const m of [body, shiny, lampOn, lampOff]) m.dispose();
     }
+    v.wheels?.material.dispose();
+    v.wheels?.depth.dispose();
+    xray.forget(v.root);
     dropTack(v);
     this.vehs.delete(id);
     this.rides.delete(id);
@@ -443,7 +446,7 @@ export class WorldView {
     const g = groundOf(rx, ry);
     // Anything on wheels or legs rides them over the curbs and the hills, on its springs
     // (render/vehicleRide.ts); a train keeps to its rails and a boat floats.
-    const jet = spec.movement === 'jet';
+    const jet = isJet(spec);
     const ride = !onRails(spec) && !boat && !jet
       ? rideOver(this.rides.get(e.id) ?? this.rides.set(e.id, newRide()).get(e.id)!, spec, rx, ry, a,
         Math.hypot(mine ? own!.vx : e.vx, mine ? own!.vy : e.vy), dt)

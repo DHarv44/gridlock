@@ -1,7 +1,8 @@
 // The city as drawn: generated from its seed, and everything standing in it (streets, buildings,
 // water, the railway, shopfronts, interiors). Built once: the front end's backdrop (front/backdrop.ts)
 // shows it behind the menus, and the game takes it over when you join (game/game.ts), so going in
-// doesn't build the city a second time.
+// doesn't build the city a second time. The backdrop builds it a piece at a time (cityBuild) so the
+// menus stay live while it does; the game, with nothing to show yet, builds it in one go.
 import { CityMap, generateCity } from '../../shared/world/city';
 import type { City } from '../../shared/world/cityTypes';
 import { StaticWorld } from '../../shared/world/collision';
@@ -13,7 +14,7 @@ import { RULES } from '../../shared/packs';
 import { addAtms } from './atms';
 import { buildFuelTanks, JetBridges } from './airportView';
 import { CityMeshes } from './cityMeshes';
-import { frozen } from './freeze';
+import { freeze, frozen } from './freeze';
 import { GameTables } from './gameTables';
 import { GasStations } from './gasStations';
 import { Graffiti } from './graffiti';
@@ -44,7 +45,14 @@ export interface CityScene {
   jetBridges: JetBridges;
 }
 
-export function buildCityScene(seed: number, canvas: HTMLCanvasElement): CityScene {
+/** The city as far as it can be seen from outside: everything but the collision world and the rooms
+ *  (which start hidden, render/interiors.ts). */
+export type CityView = Omit<CityScene, 'statics' | 'interiors'>;
+
+/** Builds the city a piece at a time: it yields null between pieces, the view once everything you can
+ *  see from outside is built (it can be drawn from then on), and returns the whole scene. The rooms
+ *  come last: their tables are the furniture models (render/models.ts), so those must be in by then. */
+export function* cityBuild(seed: number, canvas: HTMLCanvasElement): Generator<CityView | null, CityScene, void> {
   const city = generateCity(seed);
   installWays(city.ways);
   installTerrain(city.terrain);
@@ -52,21 +60,28 @@ export function buildCityScene(seed: number, canvas: HTMLCanvasElement): CitySce
   // The road a curb's height below the land (world/pavement.ts): everything on it stands on it, the
   // street props and trees built just below included.
   installGroundLift(raisedPavements(map) ? (x, y) => streetLift(map, x, y) : null);
+  yield null;
   const stage = new Stage(canvas);
   const scene = stage.scene;
   // What never moves is frozen out of the per-frame matrix walk (render/freeze.ts); trains,
   // tumbleweeds, water and the rooms keep theirs.
-  const meshes = frozen(scene, () => new CityMeshes(scene, city));
-  const built: CityScene = {
-    seed, city, map, statics: new StaticWorld(city), stage, meshes,
-    ground: new Ground(scene, map, stage.renderer),
+  // The buildings and street furniture a few milliseconds' worth at a time; nothing's drawn until
+  // the view's done, so they're frozen together at the end.
+  const before = new Set(scene.children);
+  const meshes = new CityMeshes(scene, city, true);
+  yield* sliced(meshes.steps());
+  freeze(scene.children.filter((c) => !before.has(c)));
+  yield null;
+  const ground = new Ground(scene, map, stage.renderer);
+  const water = new Water(scene, map);
+  const railway = new RailwayView(scene, city, (x, y) => map.isWater(x, y));
+  yield null;
+  const view: CityView = {
+    seed, city, map, stage, meshes, ground, water, railway,
     tumbleweeds: new Tumbleweeds(scene, map),
     gulls: new Gulls(scene, city),
-    railway: new RailwayView(scene, city, (x, y) => map.isWater(x, y)),
-    water: new Water(scene, map),
     storefronts: frozen(scene, () => new Storefronts(scene, city)),
     gas: frozen(scene, () => new GasStations(scene, city)),
-    interiors: new Interiors(scene, city, new GameTables(scene, city)),
     jetBridges: new JetBridges(scene, city),
   };
   frozen(scene, () => {
@@ -74,5 +89,34 @@ export function buildCityScene(seed: number, canvas: HTMLCanvasElement): CitySce
     buildFuelTanks(scene, city);
     if (RULES.graffiti) new Graffiti(scene, city, meshes.graffitiSpots);
   });
-  return built;
+  yield view;
+  const statics = new StaticWorld(city);
+  yield null;
+  const tables = new GameTables(scene, city);
+  yield null;
+  const interiors = new Interiors(scene, city, tables, true);
+  // The rooms a few milliseconds' worth at a time.
+  yield* sliced(interiors.prebuild());
+  return { ...view, statics, interiors };
+}
+
+/** Roughly how long a piece of a sliced build runs before giving the page a turn (ms). */
+const SLICE_MS = 12;
+
+/** Runs `steps`, yielding null whenever a slice's time is up. */
+function* sliced(steps: Iterable<unknown>): Generator<null, void, void> {
+  let from = performance.now();
+  for (const _ of steps) if (performance.now() - from > SLICE_MS) { yield null; from = performance.now(); }
+}
+
+/** Runs a build (or what's left of one) to the end. */
+export function finishBuild(build: Generator<CityView | null, CityScene, void>): CityScene {
+  for (;;) {
+    const step = build.next();
+    if (step.done) return step.value;
+  }
+}
+
+export function buildCityScene(seed: number, canvas: HTMLCanvasElement): CityScene {
+  return finishBuild(cityBuild(seed, canvas));
 }

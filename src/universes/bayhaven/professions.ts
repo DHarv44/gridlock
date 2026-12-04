@@ -127,7 +127,7 @@ export const PROFESSIONS: ProfessionSpec[] = [
   { id: 'stable_hand', title: 'Stable hand', arch: 'stable_hand', means: 0, shifts: [5, 13] },
   // The glue works (glueWorks.ts `staff`): the clerk in the weighbridge hut who buys what's brought
   // in, the rendering hands in rubber aprons, the foreman. Two shifts; nobody's there at night.
-  { id: 'gate_clerk', title: 'Weighbridge clerk', arch: 'works_clerk', means: 1, shifts: [8, 16] },
+  { id: 'gate_clerk', title: 'Scale house clerk', arch: 'works_clerk', means: 1, shifts: [8, 16] },
   { id: 'renderer', title: 'Rendering hand', arch: 'renderer', means: 0, shifts: [6, 14] },
   { id: 'works_foreman', title: 'Works foreman', arch: 'worker', means: 2, shifts: [7], hours: 10, cars: [{ id: 'dually', weight: 1 }, { id: 'pickup', weight: 1 }] },
   // The feed & tack store's counter (tack.ts): the saddler who fits what you buy.

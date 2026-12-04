@@ -2,6 +2,8 @@
 
 A top-down multiplayer sandbox for up to six friends in the browser. Choose Bayhaven for city crime and crew jobs, or Redrock Territory for frontier towns, horses and outlaws.
 
+The source code is on GitHub at https://github.com/DHarv44/gridlock, under the MIT License.
+
 ## Play
 
 ```

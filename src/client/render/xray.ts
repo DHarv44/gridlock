@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 
 const LAYER = 5;
+const PASSES = ['seen', 'shape'] as const;
 
 class Xray {
   private cur: THREE.Object3D | null = null;
@@ -23,8 +24,32 @@ class Xray {
     stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp, stencilFail: THREE.KeepStencilOp,
   });
 
+  /** A pass's material for one part. Turning wheels (wheelSpin.ts spinMesh) get a turned copy of
+   *  their own: drawn unturned, the copy sat half behind the real wheel and striped it pale. */
+  private passFor(p: THREE.Mesh, pass: 'seen' | 'shape'): THREE.Material {
+    const turned = p.userData.turned as (<M extends THREE.Material>(m: M) => M) | undefined;
+    if (!turned) return this[pass];
+    const own = (p.userData.xray ??= {}) as Record<string, THREE.Material>;
+    return (own[pass] ??= turned(this[pass]));
+  }
+
   /** This frame's subject: your ped on foot, or what you drive (worldView.ts). */
   mark(o: THREE.Object3D): void { this.next = o; }
+
+  /** A subject leaving the world (worldView.ts dropVehicle): frees its wheels' turned copies. */
+  forget(o: THREE.Object3D): void {
+    o.traverse((p) => {
+      const own = p.userData.xray as Record<string, THREE.Material> | undefined;
+      if (!own) return;
+      for (const m of Object.values(own)) m.dispose();
+      delete p.userData.xray;
+    });
+    if (this.cur === o) this.cur = null;
+  }
+
+  /** This frame's solid parts and their own materials: reused, so a frame allocates no arrays. */
+  private parts: THREE.Mesh[] = [];
+  private own: (THREE.Material | THREE.Material[])[] = [];
 
   constructor() {
     this.stage.matrixWorldAutoUpdate = false;
@@ -39,18 +64,20 @@ class Xray {
     }
     if (!o || !o.parent || !o.visible) return;
     // Solid parts only: not a headlight's beam or a glow.
-    o.traverse((p) => { if (solid(p)) p.layers.enable(LAYER); });
+    const { parts, own } = this;
+    o.traverse((p) => { if (solid(p)) { p.layers.enable(LAYER); parts.push(p as THREE.Mesh); own.push((p as THREE.Mesh).material); } });
     const { autoClear } = renderer, shadows = renderer.shadowMap.autoUpdate, mask = camera.layers.mask;
     renderer.autoClear = false;
     renderer.shadowMap.autoUpdate = false;
     camera.layers.set(LAYER);
     // Held, not added: add() would take it out of the world.
     this.stage.children.push(o);
-    this.stage.overrideMaterial = this.seen;
-    renderer.render(this.stage, camera);
-    this.stage.overrideMaterial = this.shape;
-    renderer.render(this.stage, camera);
-    this.stage.overrideMaterial = null;
+    for (const pass of PASSES) {
+      for (const p of parts) p.material = this.passFor(p, pass);
+      renderer.render(this.stage, camera);
+    }
+    for (let i = 0; i < parts.length; i++) parts[i].material = own[i];
+    parts.length = own.length = 0; // emptied each frame: holds nothing of a car once it's gone
     this.stage.children.length = 0;
     camera.layers.mask = mask;
     renderer.shadowMap.autoUpdate = shadows;

@@ -283,7 +283,7 @@ export class Game {
     this.objectiveBadge = new ObjectiveBadge(this.hud.root);
     this.compass = new Compass(this.hud.root);
     this.compassPins = compassPins(city);
-    this.phone =new Phone(this.hud.root);
+    this.phone = new Phone(this.hud.root);
     this.talk = new Talk(this.hud.root, this.sound);
     this.faceTalk = new FaceTalk(this.store, this.talk);
     this.meetCard = new MeetCard(this.hud.root, (id) => this.talk.locate(id));
