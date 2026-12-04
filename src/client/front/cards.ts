@@ -9,6 +9,7 @@ import { NEWS } from '../changelog';
 import { figureCanvas } from '../lobby/figure';
 import { playTime } from '../lobby/characterStore';
 import { el } from './context';
+import { fitCredit } from './creditFit';
 import { unseen } from './screens/whatsNew';
 
 const money = (n: number) => `$${n.toLocaleString('en-US')}`;
@@ -27,9 +28,12 @@ export function drawWho(who: HTMLElement, c: CharacterSave | null): void {
     stat('Cars', String(c.garage?.length ?? 0)), stat('Record', felonies ? String(felonies) : 'Clean', felonies ? 'hot' : ''),
   );
   t.append(el('b', '', c.name), stats);
-  // The title screen's credit: each word of the name its own line, the record under it.
+  // The title screen's credit: the first name over the last, the record under them (creditFit.ts
+  // sizes them to each other).
   const credit = who.appendChild(el('span', 'fr-credit'));
-  for (const w of c.name.trim().split(/\s+/)) credit.append(el('b', '', w));
+  const words = c.name.trim().split(/\s+/), lastWord = words.length > 1 ? words.pop()! : null;
+  const first = credit.appendChild(el('b', 'first', words.join(' ')));
+  const last = lastWord ? credit.appendChild(el('b', 'last', lastWord)) : null;
   const since = new Date(c.created).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   const rec = credit.appendChild(el('span', 'fr-credit-stats'));
   rec.append(
@@ -39,6 +43,7 @@ export function drawWho(who: HTMLElement, c: CharacterSave | null): void {
     stat('Deaths', String(c.deaths ?? 0)),
     stat('Played', playTime(c.played)), stat('Since', since),
   );
+  fitCredit(first, last, rec);
 }
 
 export function drawNews(news: HTMLElement): void {

@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 189, date: '2026-12-04', title: 'Title credit, reset', items: [
+    'On the title screen your first name now runs twice as wide as your last name, which sits under it at half the size.',
+    'Your stats underneath line up to the first name\'s width, and the whole credit stands a little further from your character.',
+  ] },
   { id: 188, date: '2026-12-04', title: 'Rain round you', items: [
     'In first person the rain now falls all around you, close up, instead of mostly in the middle distance.',
   ] },

@@ -33,11 +33,11 @@
 .fr-who-stats .hot { color: #ff8a70; }
 .fr-credit { display: none; }
 /* On the title screen the figure stands bottom right (its centre 56px + 30vh in from the right:
-   main.ts FIGURE_X; its arms reach about 20vh either side). No card there: an opening-titles credit
+   main.ts FIGURE_X; an arm held out reaches about 27vh to its side), the credit clear of it by some 60px. No card there: an opening-titles credit
    stands to its left, straight on the city, the lines fading up one after another. The latest
    update goes bottom left, under the menu. */
 body.fr-title .fr-col { bottom: 300px; }
-body.fr-title .fr-who { right: calc(128px + 52vh); bottom: 64px; width: auto; padding: 0; background: none; backdrop-filter: none;
+body.fr-title .fr-who { right: calc(128px + 56vh); bottom: 64px; width: auto; padding: 0; background: none; backdrop-filter: none;
   clip-path: none; box-shadow: none; animation: none; }
 body.fr-title .fr-who:hover { background: none; transform: none; }
 body.fr-title .fr-who .figure, body.fr-title .fr-who-text { display: none; }
@@ -45,10 +45,11 @@ body.fr-title .fr-credit { display: flex; flex-direction: column; align-items: f
   text-shadow: 0 2px 3px rgba(0,0,0,0.85), 0 6px 28px rgba(0,0,0,0.6); }
 .fr-credit b { font: clamp(84px, 15vh, 160px)/0.84 'Bebas Neue', var(--font); letter-spacing: 0.015em; color: #f6f4ee; text-transform: uppercase;
   animation: fr-credit 1.1s 0.3s ease-out backwards; }
-.fr-credit b + b { animation-delay: 0.6s; }
+/* The last name at half the first's height; the first name's size is fitted to it (creditFit.ts). */
+.fr-credit b.last { font-size: clamp(42px, 7.5vh, 80px); animation-delay: 0.6s; }
 /* The record under the name, the way the genre's stats pages list it: label left, value right on a
    faint rule, two columns. */
-.fr-credit-stats { display: grid; grid-template-columns: repeat(2, minmax(160px, auto)); gap: 2px 22px; margin-top: 18px;
+.fr-credit-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 22px; margin-top: 18px;
   animation: fr-credit 1s 1s ease-out backwards; }
 .fr-credit-stats > span { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 5px 0 4px;
   border-bottom: 1px solid rgba(255,255,255,0.14); font: 24px/1 'Bebas Neue', var(--font); letter-spacing: 0.04em; color: #f6f4ee; white-space: nowrap; }
@@ -179,7 +180,8 @@ body.fr-building .fr-card h3 { font-size: 20px; }
   body.fr-title .fr-col { bottom: 100px; }
   body.fr-title .fr-who { right: 16px; bottom: 16px; padding: 0; }
   .fr-credit b { font-size: 56px; }
-  .fr-credit-stats { grid-template-columns: repeat(2, minmax(120px, auto)); gap: 0 14px; margin-top: 10px; }
+  .fr-credit b.last { font-size: 28px; }
+  .fr-credit-stats { gap: 0 14px; margin-top: 10px; }
   .fr-credit-stats > span { font-size: 18px; }
   .fr-error { left: 26px; bottom: 14px; }
   .fr-shade { background: linear-gradient(90deg, rgba(4,6,9,0.9), rgba(4,6,9,0.55)); }
