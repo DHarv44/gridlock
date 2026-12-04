@@ -5,11 +5,17 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 249, date: '2026-12-04', title: 'The zoo\'s staff', items: [
+  { id: 250, date: '2026-12-04', title: 'The zoo\'s staff', items: [
     'The zoo comes with keepers, a vet and a guard. Its owner takes more on or lets them go from the office.',
     'Keepers look after the animals. Without enough of them, every pen fares worse and the crowds thin out.',
     'Animals can fall sick, more often when they\'re unhappy. The vet treats them overnight. A sick animal nobody treats may die.',
     'Wages come out of the till at midnight, and out of your own pocket if the till is short. With nothing to pay them, staff walk out.',
+  ] },
+  { id: 249, date: '2026-12-04', title: 'House Call: a hit upstairs', items: [
+    'A new payphone job sends you after someone in a flat or an office upstairs. Two of his crew guard his floor, and a lookout watches the lobby.',
+    'Walk in the front door and the lookout radios up. His floor turns on you, and he runs for it: down the stairs and out into the street. Lose him and the job\'s gone.',
+    'Get onto his floor without the lookout seeing you, and you can do it quietly.',
+    'The job tells you which floor he\'s on, and whether you need to go up or down.',
   ] },
   { id: 248, date: '2026-12-04', title: 'Two players on Mudline', items: [
     'Mudline takes two. Put a coin in and the cabinet waits a few seconds; anyone standing at it can join in as player 2, and you race side by side against two computer trucks.',
