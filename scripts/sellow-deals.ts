@@ -10,7 +10,9 @@ import type { SellowListing } from '../src/shared/protocol';
 const dir = mkdtempSync(join(tmpdir(), 'gridlock-deals-'));
 process.env.GRIDLOCK_DATA = dir;
 const { Room } = await import('../src/server/room');
-const { RULES } = await import('../src/shared/packs');
+const { ITEMS, RULES } = await import('../src/shared/packs');
+const { placeSpec } = await import('../src/shared/placing');
+const { newU, placeIn } = await import('../src/server/game/items/gear');
 try {
   const room = new Room('DEAL', RULES.citySeed);
   room.stop();
@@ -56,9 +58,17 @@ try {
   assert.equal(a.pl.bank, 240000, 'the seller is paid');
   assert.equal(b.pl.bank, 60000);
   assert.ok(!a.app().some(l => l.key === home.key && l.mine), 'gone from the seller\'s');
-  // A property bought at its door, sold the same way.
-  const prop = w.city.properties[0];
+  // A property bought at its door, with things kept in its stash and set down in its room, sold the
+  // same way: what the seller kept there goes to their safe deposit box (game/movingOut.ts).
+  const roomOf = (id: number) => w.city.interiors.findIndex(i => i.property && i.place.id === id);
+  const prop = w.city.properties.find(p => roomOf(p.id) >= 0)!;
   room.econ.owners.set(prop.id, a.pl.ownerKey); a.pl.owned.push(prop.id);
+  const stashes = room.items.stashes, placed = (room.placements as unknown as { list: unknown[] }).list;
+  const box = (key: string) => stashes.save().find(([k]) => k.startsWith(`${key}|deposit|`))?.[1].length ?? 0;
+  assert.ok(placeIn([stashes.get(`${a.pl.ownerKey}|p${prop.id}`)], { u: newU(), i: 0, n: 1, bought: true }), 'kept in its stash');
+  const k = roomOf(prop.id), r = w.city.interiors[k].room, furniture = ITEMS.findIndex((_, i) => placeSpec(i));
+  placed.push({ id: 9000, i: furniture, k, x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2, r: 0, owner: a.pl.ownerKey, bought: true });
+  const boxed = box(a.pl.ownerKey);
   say(a, { op: 'ask', key: 'prop:' + prop.id, amount: 90000 });
   b.pl.bank = 90000;
   say(b, { op: 'offer', key: 'prop:' + prop.id, amount: 90000 });
@@ -66,6 +76,10 @@ try {
   say(a, { op: 'accept', id: a.app().find(l => l.key === 'prop:' + prop.id)!.offers![0].id });
   assert.equal(room.econ.owners.get(prop.id), b.pl.ownerKey, 'property changed hands');
   assert.ok(b.pl.owned.includes(prop.id) && !a.pl.owned.includes(prop.id), 'their owned lists follow');
+  assert.ok(!stashes.has(`${a.pl.ownerKey}|p${prop.id}`), 'the seller\'s stash there is emptied');
+  assert.equal(room.placements.countOn(prop.lot), 0, 'what they set down is picked up');
+  assert.equal(box(a.pl.ownerKey), boxed + 2, 'both in the seller\'s safe deposit box');
+  assert.ok(a.sent.some(m => m.t === 'msg' && /safe deposit box/.test(m.text ?? '')), 'and they\'re told');
   // Offers run out.
   say(b, { op: 'ask', key: 'prop:' + prop.id, amount: 120000 });
   a.pl.bank = 100000;
