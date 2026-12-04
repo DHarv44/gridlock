@@ -485,12 +485,13 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   Nouns (crops, machines, attachments, prices) in the pack; the verbs (hitching, field cells, growth,
   selling) in the engine, so Redrock could farm with horses and a plough.
 - **Game modes: One Life and Jail Time** (asked 2026-12-04) (done: shared/hardcore.ts, server/fate.ts,
-  `npx tsx scripts/hardcore.ts`; sentence = 1 day + 1 a star + 1 per 3 felonies, 14 at most; nothing
-  passes on after a death yet, hardcore.ts `inheritance`). Hardcore rules picked when you create a
-  character (shown on its card), on top of the normal game:
+  `npx tsx scripts/hardcore.ts`, `scripts/jail.ts`; sentence = 1 day + 1 a star + 1 per 3
+  felonies, 14 at most). Hardcore rules picked when you create a character (shown on its card), on
+  top of the normal game:
   - **One Life.** Die and that character is gone for good: its card stays as a memorial (name, days
-    lived, cash, record, how they died) and you make a new character to carry on. Still to decide:
-    whether anything passes to the next one (an inheritance, the property), or nothing does.
+    lived, cash, record, how they died) and you make a new character to carry on. Nothing carries
+    over to the next one: no cash, cars or bought gear (the user's decision, 2026-12-04; hardcore.ts
+    `inheritance`), the one exception to bought gear being owned for good.
   - **Jail Time.** Get busted and the character serves a sentence of game days, longer for a bigger
     wanted level and a longer felony record (the record already kept with the character). They
     serve it in a locked cell of the nearest jail (a service with `jail` and plan `cells`:
@@ -501,7 +502,11 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     Their card says when they're out. What's owned stays owned (bought gear is never lost); the
     police still keep what busting takes today. On the title screen a jailed character stands
     behind a cell's bars in the uniform, arms hanging out through them, passing the time
-    (front/builder/idle.ts BAR_ACTS, Stage.bars).
+    (front/builder/idle.ts BAR_ACTS, Stage.bars). The jail's people are the town's: the desk
+    sergeant, the corrections officers and the warden are census residents in those trades
+    (PROFESSIONS), hired onto shifts by serviceRoster.ts and commuting home after (the yard isn't
+    kept at night, the warden works days); its two prisoners are residents held there round the
+    clock, each with a sentence (InteriorPlan `PlanJob`).
   - The two can be combined. A server's host can also make one a rule for everyone on it.
 - **Game mode: Life** (asked 2026-12-04). A role-play server mode, in the genre of the life
   role-play servers on the big military and crime sandboxes, but our own design and rules. A whole
