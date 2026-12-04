@@ -307,6 +307,8 @@ item reports before-and-after numbers measured the same way. The tester checks n
   3. Map: owned services (a ranch, say) get the green "yours" ring (hud/placePins.ts).
   4. Repo: normalize server/game/room.ts to LF line endings.
   5. Swifty errand robots starting beyond their 60–110 m range (server/game/systems/rovers.ts).
+  6. The objective box covers the inspector's name and Activity rows (found by the tester).
+  7. A person a paramedic revived still reads "killed by <player>" in the inspector.
 
 - **Returned to the backlog by the wind-down** (2026-12-04). Started or planned,
   not finished. Each is described further down or in the notes named here:

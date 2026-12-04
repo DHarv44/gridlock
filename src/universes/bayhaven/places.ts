@@ -40,8 +40,8 @@ export const SERVICES: ServiceSpec[] = [
       { at: 'firm:restaurant', cargo: 'burger' }, { at: 'property:corner_store', cargo: 'sandwich' }, { at: 'verb:gas', cargo: 'soda' }],
       // The Swiftbox app on your phone: order and a Swifty brings it to you.
       shop: { app: 'Swiftbox', items: ['burger', 'sandwich', 'coffee', 'soda', 'candy', 'bandages'], fee: 5,
-        placed: 'Swiftbox: your {item} is on its way with {robot}. Stay where you are, on foot, and it\'ll find you.',
-        lost: 'Swiftbox: we\'re sorry, your {item} couldn\'t be delivered. You\'ve been refunded in full.' } } },
+        placed: 'Your {item} is on its way with {robot}. Stay where you are, on foot, and it\'ll find you.',
+        lost: 'We\'re sorry, your {item} couldn\'t be delivered. You\'ve been refunded in full.' } } },
   { id: 'gas', outing: 'errand', counterHours: 'continuous', name: 'Gas & Go', verb: 'gas', zones: ['commercial', 'residential', 'suburbs', 'industrial', 'midtown', 'barrio'], count: 6, sign: '#d8402f', signText: 'GAS & GO', atm: true, interior: 'kiosk',
     robbery: { till: 500, fightBack: 0.1 } },
   // Pawn shops: they'll buy what you find on the street (or take off people) over the counter.

@@ -63,8 +63,8 @@ export function labelOf(act: Act, l: SellowListing, amount: number, saved: boole
     case 'accept': return `Accept ${esc(act.who)}<em>${$(act.amount)}</em>`;
     case 'decline': return `Decline ${esc(act.who)}`;
     case 'rent': return `Rent it<em>${$(l.rent ?? 0)} a day</em>`;
-    case 'letout': return `<span>‹ ${l.rent !== undefined ? 'Re-let' : 'Let'} at ${$(amount)} a day ›</span>`;
-    case 'unlet': return 'Stop letting it';
+    case 'letout': return `<span>‹ ${l.rent !== undefined ? 'Change rent to' : 'Rent out at'} ${$(amount)} a day ›</span>`;
+    case 'unlet': return 'Stop renting it out';
     case 'leave': return 'Move out';
     case 'save': return saved ? 'Saved ★' : 'Save';
     case 'go': return 'Show on map';

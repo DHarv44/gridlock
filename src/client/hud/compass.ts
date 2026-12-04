@@ -28,7 +28,8 @@ export class Compass {
     this.canvas.className = 'compass-bar';
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     this.canvas.width = W * dpr; this.canvas.height = H * dpr;
-    this.canvas.style.width = `${W}px`; this.canvas.style.height = `${H}px`;
+    // Height follows the width, so a narrow screen (style.css max-width) shrinks it without squashing.
+    this.canvas.style.width = `${W}px`; this.canvas.style.height = 'auto';
     this.ctx = this.canvas.getContext('2d')!;
     this.ctx.scale(dpr, dpr);
     this.canvas.style.display = 'none';
