@@ -85,6 +85,9 @@ user's decision (canon) or a session's invention (design). Check docs/GAME-GUIDE
   Nobody edits files in it. The only git command anyone runs there is
   `git merge --ff-only origin/staging`, after something lands on staging.
 - Before handing a branch over, merge origin/staging into it so the tester sees current code.
+- **Line endings.** Some files are CRLF and some LF, and there's no rule yet. Never change a file's
+  endings. Before every READY, `git diff --stat origin/staging...HEAD` must match the same command
+  with `--ignore-cr-at-eol`; if a file shows far more lines without the flag, restore its endings.
 
 ## Worktrees, node_modules and caches
 
