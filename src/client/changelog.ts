@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 248, date: '2026-12-04', title: 'House Call: a hit upstairs', items: [
+    'A new payphone job sends you after someone in a flat or an office upstairs. Two of his crew guard his floor, and a lookout watches the lobby.',
+    'Walk in the front door and the lookout radios up. His floor turns on you, and he runs for it: down the stairs and out into the street. Lose him and the job\'s gone.',
+    'Get onto his floor without the lookout seeing you, and you can do it quietly.',
+    'The job tells you which floor he\'s on, and whether you need to go up or down.',
+  ] },
   { id: 247, date: '2026-12-04', title: 'Health bars in the street', items: [
     'In the chase view and first person, the health bar over someone who\'s hurt now stands just above their head, faces you, and stays the same size on screen near or far. It no longer lies flat or sinks into their head.',
     'Walls and cars hide the bars of people behind them. You don\'t see your own bar from your own eyes; your health is on the HUD as before.',
