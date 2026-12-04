@@ -118,27 +118,32 @@ function index(scene: THREE.Object3D, into: Map<string, Model>): void {
   }
 }
 
-/** Loads both model sets. Resolves either way: whatever failed keeps its stand-in. */
-export async function loadModels(): Promise<void> {
+/** Loads every model set, the city's scenery first: `scenery` resolves once what the city itself is
+ *  built from (and the front end's figures) is in, `all` once everything is, the vehicles, weapons,
+ *  furniture, animals and robots after. Each resolves either way: whatever failed keeps its stand-in. */
+export function loadModels(): { scenery: Promise<void>; all: Promise<void> } {
   const loader = new GLTFLoader().setDRACOLoader(draco());
   const one = async (url: string, into: Map<string, Model>) => {
     try { index((await loader.loadAsync(url)).scene, into); } catch (e) { console.warn('models: could not load', url, e); }
   };
-  // The installed universe's models (client/assets.ts); a universe without them draws box models.
-  await Promise.all([
-    ASSETS.vehiclesGlb ? one(ASSETS.vehiclesGlb, vehicles) : undefined,
-    ASSETS.weaponsGlb ? one(ASSETS.weaponsGlb, weapons) : undefined,
-    one(furnitureGlb, furniture),
+  const scenery = Promise.all([
     one(streetGlb, street),
     one(treesGlb, trees),
     one(docksGlb, docks),
     one(industrialGlb, industrial),
     one(harbourGlb, harbour),
     one(fishingGlb, fishing),
-    one(peopleGlb, people),
     one(parkGlb, park),
+    one(peopleGlb, people),
+  ]).then(() => {});
+  const all = scenery.then(() => Promise.all([
+    // The installed universe's models (client/assets.ts); a universe without them draws box models.
+    ASSETS.vehiclesGlb ? one(ASSETS.vehiclesGlb, vehicles) : undefined,
+    ASSETS.weaponsGlb ? one(ASSETS.weaponsGlb, weapons) : undefined,
+    one(furnitureGlb, furniture),
     // The zoo's animals (art/animals.py) are vehicles too (packs: zooAnimals.ts): same map, own file.
     one(animalsGlb, vehicles),
     one(swiftyGlb, robots),
-  ]);
+  ])).then(() => {});
+  return { scenery, all };
 }

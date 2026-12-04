@@ -129,10 +129,11 @@ export class Interiors {
   private felt: Set<object>;
 
   /** `tables`: the game tables drawn as models (render/gameTables.ts): their props left out here,
-   *  their models shown with their room. The places' rooms are built now; plain buildings'
+   *  their models shown with their room. The places' rooms are built now (`later`: by prebuild, a
+   *  few at a time; any not built yet when you walk in is built then); plain buildings'
    *  (world/genericInteriors.ts) the first time you go in. */
   private furnished: ReadonlySet<object>;
-  constructor(private scene: THREE.Scene, private city: City, private tables?: Furnished) {
+  constructor(private scene: THREE.Scene, private city: City, private tables?: Furnished, later = false) {
     this.furnished = tables?.drawn ?? new Set();
     this.fill = new RoomFill(scene);
     onEyeLevel((on) => this.eyeLevel(on));
@@ -140,7 +141,17 @@ export class Interiors {
     this.signs = new StairSigns(scene, city);
     this.flights = new StairFlights(scene);
     this.felt = new Set(city.tables.map((t) => t.prop).filter((p): p is NonNullable<typeof p> => !!p));
-    city.interiors.forEach((i, k) => { if (!i.generic) this.build(i, k); });
+    if (!later) for (const _ of this.prebuild()) { /* all now */ }
+  }
+
+  /** Builds the places' rooms not built yet, one a step. */
+  *prebuild(): Generator<void> {
+    for (let k = 0; k < this.city.interiors.length; k++) {
+      const i = this.city.interiors[k];
+      if (i.generic || this.rooms.has(k)) continue;
+      this.build(i, k);
+      yield;
+    }
   }
 
   private build(i: Interior, k: number): THREE.Group {

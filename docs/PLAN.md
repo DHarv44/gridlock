@@ -310,6 +310,32 @@ item reports before-and-after numbers measured the same way. The tester checks n
   6. The objective box covers the inspector's name and Activity rows (found by the tester).
   7. A person a paramedic revived still reads "killed by <player>" in the inspector.
 
+- **Performance, sprint 2** (2026-12-04, from docs/PERF-BASELINE.md, which has the evidence and
+  file:line for each): spread the hourly work over ticks (fix 6); prune the census at midnight so
+  the save stops growing (fix 5); a cheaper shadow pass, re-measured after the draw-distance and
+  street-prop fixes (fix 8); merge vehicles' static parts per material (fix 9); server NPC level
+  of detail and no allocation in collision near() (fix 10); listing photos rendered small and graded
+  in a worker (fix 11); compass skips unchanged frames (fix 12); tow-truck and transit markers sent
+  only on change (fix 13). Load time (the perf agent's table L2–L5): generateCity plus ground, water
+  and rail in a Web Worker (L2); the first frame's uploads and shadow programs warmed behind the
+  veil (L3); the game chunk evaluated when idle or split (L4); three.js in a chunk of its own (L5).
+  Also: the warm menu appears 50–110 ms later since the splash work. And the menus still hitch for
+  260–440 ms a few times after the city appears: the unsliced pieces in render/cityScene.ts:78–97
+  (StaticWorld, GameTables, Interiors, the view block) could get steps() too. (The GLBs are already Draco.)
+- **Police sweeps of the homeless camps** (idea, 2026-12-04; the user thinks it could be
+  interesting). From time to time the police clear a camp: residents scatter, their shelters are
+  taken down, and the camp comes back over the following days. Open questions for the design:
+  how often, whether the player can watch, help or hinder, what happens to residents' things, and
+  how it ties to wanted level and district mood. Not started; needs a design round with the user.
+- **Street trees** (note from QA, 2026-12-04): today no city tree stands within 4 m of a road. If
+  sidewalk trees are added, use street species (no spruce in a tree pit).
+- **Industrial yard dressing** (2026-12-04, the artist's proposal): the yards between warehouses
+  are bare asphalt from above. Add pallet stacks, drum pallets, dumpsters, IBC totes, a propane
+  cage and parked forklifts. These need a worker for placement and collision boxes (like the camp
+  props) and the artist for models; drums, pallets and a skip already exist in the park set.
+- **Talk to anyone, slice 2 additions** (from the slice 1 test): other players nearby see the
+  reply bubble (the card stays private); in chase view up close, your own body hides the person.
+
 - **Returned to the backlog by the wind-down** (2026-12-04). Started or planned,
   not finished. Each is described further down or in the notes named here:
   - Homeless camps, slices 1–3: no code yet; the systems map is in side-session-notes/camps-systems-map.md.
@@ -1022,6 +1048,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
     back. Inspection shows "Name · No fixed address". A resident who loses their job and can't
     pay (lifeEvents, housing) can end up there, and one who finds work can move out. (The user
     confirmed 2026-12-04: homeless people become real census people.)
+  - **Police sweeps (idea, not decided).** The camps plan left sweeps out, but that was a
+    session's choice, not the user's. The user thinks police sweeps of the camps could be
+    interesting (2026-12-04); it's on the backlog under "Police sweeps of the homeless camps".
   Nouns (camp props, how many per district) in the pack; the verbs (camp spots, sleeping) in the
   engine.
 - **Airport** (asked 2026-12-04). An airport with airplanes and airliners, the jobs that go

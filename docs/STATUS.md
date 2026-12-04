@@ -268,7 +268,7 @@
   goods to fence) are bought over counters, fenced at chop shops (RULES.fenceAt), found on bodies,
   in parked cars' trunks, tills, safes, vaults and in the street; walking over things still picks
   them up. Stashes at your property or home are a grid (RULES.stashGrid). Saved with the character;
-  a bust takes every non-melee gun and the contraband. What you paid for stays with you through
+  a bust takes the guns you found (not blades) and the contraband you found. What you paid for stays with you through
   death; what you picked up (an empty found rig or backpack too) is left on the body with some of
   your cash for RULES.graveLife, marked by a headstone on your radar and city map until it's picked
   up. A gun you picked up can be bought outright at a gun shop to keep it. Server game/items/

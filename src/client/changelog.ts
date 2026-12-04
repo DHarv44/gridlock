@@ -22,6 +22,18 @@ export const CHANGELOG: ChangeEntry[] = [
     'At night they\'re bedded down at their spots in camp. In the morning most head up the alley and out onto the streets, and they walk back down it in the evening. A few stay in camp all day.',
     'The bums you meet in the street are these same people, out for the day from a camp nearby.',
   ] },
+  { id: 324, date: '2026-12-04', title: 'The title screen comes up faster', items: [
+    'The menus answer right away while the city behind them loads. The screen used to freeze for several seconds.',
+    'The city shows up behind the menus sooner, and less is downloaded before the screen can draw.',
+  ] },
+  { id: 323, date: '2026-12-04', title: 'American signs at the zoo and the glue works', items: [
+    'The zoo\'s restroom block says RESTROOMS, with WOMEN and MEN on its doors.',
+    'The hut at the glue works gate is the SCALE HOUSE now.',
+  ] },
+  { id: 322, date: '2026-12-04', title: 'Keno answers every press', items: [
+    'Tap or click a number on the keno board while the balls are coming out, and it\'s marked. Before, a press as a ball dropped could be lost.',
+    'On a pad or the arrow keys, moving down past Buy stays on Buy instead of jumping to Step away. B or Esc still steps away.',
+  ] },
   { id: 321, date: '2026-12-04', title: 'Small fixes: compass, Sellow, Swiftbox and a few names', items: [
     'On a phone, the compass along the top shrinks to fit without squashing its letters and icons.',
     'Sellow says you rent your home out, not let it, and a listing with one offer says "1 offer".',
