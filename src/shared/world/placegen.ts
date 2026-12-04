@@ -7,7 +7,7 @@ import { type Block, DIR_VEC, Dir, type Lot, type Obstacle, type Place, SIDEWALK
 import { PORTICO_MIN_H, porticoObstacles, porticoOf, porticoRecess } from './portico';
 import { GAS_MIN_DEPTH, GAS_MIN_FRONTAGE, gasLayout, KIOSK_DEPTH } from './gas';
 import { VERBS } from '../verbs';
-import { type Grounds, groundsFit, layoutGrounds } from './grounds';
+import { type Grounds, groundsFit, groundsRoom, layoutGrounds } from './grounds';
 import { FLOOR_H } from './levels';
 import { GROUNDS_KINDS } from './groundsKinds';
 
@@ -147,9 +147,11 @@ export class PlaceBuilder {
           : t.site === 'forecourt' ? l.use === 'building' && l.front >= 0 && frontDepth(l) >= GAS_MIN_DEPTH && frontage(l) >= GAS_MIN_FRONTAGE
           : l.use === 'building' && l.front >= 0 && (!t.pad || !!padded(l)));
       let nth = 0;
-      // One on a square if it says so (nearest one if none is free there), the rest as usual.
-      const near = spec.near ? this.nearOf(spec.near) : spec.onSquare === 'large' ? this.nearOf('square') : undefined;
-      for (const lot of this.withSquare(spec.onSquare, want, spec.count, (w, n) => this.choose(w, n, 260, near))) {
+      // A zoo takes the roomiest park that fits (world/grounds.ts); a ranch or a works, any. One on
+      // a square if it says so (nearest one if none is free there), the rest as usual.
+      const zoo = t.site === 'grounds' && !GROUNDS_KINDS[spec.verb];
+      const rank = spec.near ? this.nearOf(spec.near) : zoo ? (l: Lot) => -groundsRoom(l) : spec.onSquare === 'large' ? this.nearOf('square') : undefined;
+      for (const lot of this.withSquare(spec.onSquare, want, spec.count, (w, n) => this.choose(w, n, 260, rank))) {
         if (t.pad && !carvePad(lot)) continue;
         if (t.site === 'forecourt') makeGasStation(lot, this.obstacles);
         if (spec.front === 'portico') buildPortico(spec, lot, this.obstacles);

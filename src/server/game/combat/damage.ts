@@ -7,6 +7,7 @@ import { FX, Mode, PK } from '../../../shared/protocol';
 import { onAttacked, onNoise } from '../ai/reactions';
 import type { HeldWeapon, Ped, Vehicle } from '../entities';
 import { unseatPed } from '../factory';
+import { roverWrecked } from '../systems/roverTrouble';
 import { crime } from '../systems/wanted';
 import { shotInDoors } from '../systems/cargoDoors';
 import { wearParts } from './parts';
@@ -35,7 +36,11 @@ export function damagePed(w: World, v: Ped, amount: number, attackerId: number, 
     }
     onAttacked(w, v, attacker);
   }
-  if (!opts.fire && !v.vehicle) w.emit(FX.Blood, Math.round(v.body.x * 10) / 10, Math.round(v.body.y * 10) / 10);
+  // A robot (PedArchetype.rover) throws sparks, not blood.
+  if (!opts.fire && !v.vehicle) {
+    if (v.spec.rover) w.emit(FX.Spark, Math.round(v.body.x), Math.round(v.body.y));
+    else w.emit(FX.Blood, Math.round(v.body.x * 10) / 10, Math.round(v.body.y * 10) / 10);
+  }
   if (v.hp <= 0) killPed(w, v, attacker ?? null, !!opts.vehicle);
 }
 
@@ -65,7 +70,9 @@ export function killPed(w: World, v: Ped, killer: Ped | null, byVehicle = false)
   w.onBody(v, pos.x, pos.y, dropped.filter((id) => id > 0));
 
   const kp = killer?.player;
-  if (kp && killer!.id !== v.id) {
+  // A wrecked robot is no murder: it goes on the wrecker's kill count (systems/roverTrouble.ts).
+  if (v.spec.rover) roverWrecked(v, killer);
+  else if (kp && killer!.id !== v.id) {
     crime(w, killer!, lawfulFaction(v.faction) ? 'murderLaw' : byVehicle ? 'vehicularHomicide' : 'murder', pos.x, pos.y);
   }
   if (v.player) {

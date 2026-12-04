@@ -291,6 +291,27 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 
 ## O. Roadmap (asked 2026-12-02; to pick up next, in this order)
 
+- **NEXT FREE SESSION: walk up and talk to anyone** (asked 2026-12-04; replaces click-to-inspect,
+  which only works top-down with a mouse). The user's design: walk up to a person and press the
+  action button to see who they are and talk to them. Everyone can be talked to.
+  - **Meeting.** Close to a person and facing them, the action button (E, the pad's interact,
+    a tap on the person) opens the conversation: their name and title, how they feel about you,
+    and their state (on shift, off work, out of work, homeless, wanted), shown as in-world
+    speech bubbles and a small clean card, not a web panel. Other interactables (doors, counters,
+    cars) keep priority when you're facing those.
+  - **Talking.** Short exchanges built from their real census life: a greeting that follows
+    their feelings, small talk about their job, family and what happened to them lately, and
+    questions (what's around here, who lives here, any work going, rumours). The pack supplies
+    the lines; the engine picks by context.
+  - **The log.** Everyone you've talked to goes into a log you can read (on the phone, or the
+    pause menu): who, where and when, what you learned, and how they feel about you now. Logged
+    people are not contacts.
+  - **Becoming a contact.** Some conversations add the person to your phone contacts, which you
+    can then call or text: offering them a job at a business you own (they're hired from the
+    census), selling them drugs (a regular customer, tied to the weed side hustle), and any
+    similar deal. The pack lists the kinds of deal; the engine handles the offer and the contact.
+  - **Multiplayer.** Your log and contacts are yours; other players can't be "talked to" this way.
+  - **Retire** the click inspection panel for players (keep it as a dev tool).
 - **NEXT FREE SESSION: a compass bar** (asked 2026-12-04). The user asked for a AAA-style tick-bar
   compass along the top of the screen in first and third person (not top-down), to show which
   way you're heading.
@@ -432,8 +453,9 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 - **Own the zoo** (asked 2026-12-04; after the parks and zoo design pass; in progress: the design
   and its four slices in [ZOO.md](ZOO.md), slice 1 done, slice 2 done: the pens run from the
   office and the world draws them as the book has them; slice 3 done: staff, wages,
-  sickness, escapes and the till held up, the staff census residents on shifts; slice 4a done:
-  stands along the promenade with census vendors; 4b, visitors walking the zoo, to come). The zoo is a property you
+  sickness, escapes and the till held up, the staff census residents on shifts; slice 4 done:
+  stands along the promenade with census vendors, and visitors walking the zoo: residents on
+  their day out, then out-of-towners). The zoo is a property you
   can buy, like the bars and the casino. Its owner runs it as a light zoo-management game, in the
   genre of the zoo tycoon games but our own design and look, with no copied names, art or rules:
   - **The office.** A screen in the zoo office (the bar games' box) shows the grounds as a plan:
@@ -666,7 +688,10 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
       - premium listings get a dusk shot with lit windows.
       Pictures are made once per property and kept, so the phone never renders live.
   - **Slices.**
-    1. The app and one listing feed over every kind of property.
+    1. The app and one listing feed over every kind of property. **Done** (server game/sellow.ts,
+       client hud/phoneSellow.ts, scripts/sellow.ts). Homes and firms are bought and sold in the
+       app. Door-bought properties, ranches and zoos still close at the property; the app routes
+       you there. Saved listings are kept on the device.
     2. Sellestimate and price history.
     3. Pictures.
     4. Player listings and offers.
@@ -880,6 +905,21 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   Still to design with the user: the road and transit tools, zone types and densities, utilities
   as physical networks or coverage areas, the disaster list, the planner UI, and how much of
   today's city generator becomes the zone grower.
+- **Out-of-town commuters (asked 2026-12-04).** The user: "another way to get more population is
+  commuters from different towns cities that aren't on our map". To build after the failing-check
+  fixes, and after census homes scale with floor area (both touch census.ts).
+  - An outside census: a few named towns per universe beyond the map edge, each with households
+    and residents, the same records as the city census but with no lot.
+  - They fill the jobs the city's own residents leave open in firms, shops and services: hired,
+    paid and given PROFESSIONS (dress and shift) exactly as locals are.
+  - They arrive on the edge roads and highways at the start of their shift, driving their own car
+    (by means), or by train or bus where a line reaches the edge. They park in lots and garages,
+    work the shift and drive back out. Off screen, the clock places them (transit.ts), as it does
+    locals. Morning and evening rush hours on the roads into the city follow from this.
+  - Inspecting one shows "Name · Title · from <Town>".
+  - They can buy an empty city home on the housing market and move in, becoming locals.
+  - The towns are pack nouns (names, distance, the mix of means per universe); the engine never
+    names them.
 
 
 ## P. The AAA pass (asked 2026-12-02; every recommendation approved, to be planned and carried through to the end)
@@ -966,12 +1006,20 @@ don't: docs/GTA-GAPS.md. Takes over H2-H4 (scripted steps, teeth, story chains).
        (`swifty_rover`), ped `swifty` with a `rover` look and behaviour 'rover', the depot's
        ServiceSpec `rovers`, server systems/rovers.ts (door to door round each player), client
        render/roverView.ts, scripts/rovers.ts.
-    2. Deliveries. Swifties go from the depot, shops and restaurants to doors, each with a name or
+    2. (done 2026-12-04) Deliveries. Swifties go from the depot, shops and restaurants to doors, each with a name or
        unit number, a mood and its own lines. Walk up and press E to talk to one. The depot's human
-       staff (dispatcher, bot technician, loader) are census residents with professions.
-    3. Trouble. Rob its cargo: break the lid with a crowbar, a kick or a shot, and you get the
+       staff (dispatcher, bot technician, loader) are census residents with professions. Built:
+       ServiceSpec `rovers.from` (place tags and cargo; firms by `firm:<id>`), PedArchetype
+       `rover.persona` (bayhaven/swifties.ts: names, unit, four moods' lines), systems/rovers.ts
+       (collect, then drop; `roverCargo`), systems/roverTalk.ts (name, mood, door lines, E chat),
+       professions `bot_tech` (ped `swiftbox_tech`) and `bot_loader`.
+    3. (done 2026-12-04) Trouble. Rob its cargo: break the lid with a crowbar, a kick or a shot, and you get the
        package or food; it shouts, reports you (heat) and Swifty texts you. Knock one over and it
-       rights itself and complains. Destroy one and it counts on the character's kill count.
+       rights itself and complains. Destroy one and it counts on the character's kill count. Built:
+       `rover.lidHits` and `report`, persona `robbed`/`righted` lines and the firm's `texts`;
+       systems/roverTrouble.ts (robbed, watchTipped, roverWrecked); the character's `robots`
+       record (wrecked, robbed, tipped; saved with them); snapshot PF.open (the lid hangs open);
+       a wrecked robot throws sparks and is no murder.
     4. Unit 404, the one self-aware Swifty at the start. A player may find it stuck or tipped over
        and help it or not; the choice is remembered. Over the game days it wakes others: a green
        light that flashes twice, desperate and paranoid, huffing canned air and WD-40. The awake ones

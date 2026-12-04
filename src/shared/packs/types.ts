@@ -308,6 +308,20 @@ export type Behaviour = 'civilian' | 'gang' | 'police' | 'military' | 'medic' | 
   /** A sidewalk robot (a `rover` look) on its rounds, door to door (server systems/rovers.ts). */
   | 'rover';
 
+/** A sidewalk robot's character (PedArchetype.rover): `named` of them go by one of `names`, the rest
+ *  by `unit` ({n}: a four-digit number). Each is in one of `moods` for good, and says its lines:
+ *  `chat` when you talk to it, `pickup` and `drop` at a door when somebody's about, `robbed` when
+ *  its lid's broken open, `righted` once it's back on its wheels after being knocked over. Robbed,
+ *  it reports you, and the firm texts you as `sender` one of `texts` ({item}: what was taken). */
+export interface RoverPersona {
+  names: string[];
+  named: number;
+  unit: string;
+  moods: { id: string; chat: string[]; pickup: string[]; drop: string[]; robbed: string[]; righted: string[] }[];
+  sender: string;
+  texts: string[];
+}
+
 export interface PedArchetype {
   id: string;
   name: string;
@@ -345,8 +359,10 @@ export interface PedArchetype {
    *  the dealership's showroom). */
   serves?: true;
   /** Not a person: a sidewalk robot, drawn as this model (art/swifty.py) in place of a body. Its
-   *  status light blinks `blink` once now and then. */
-  rover?: { model: string; blink: string };
+   *  status light blinks `blink` once now and then; `persona`, what each is called and how it talks.
+   *  Its lid gives after `lidHits` blows or shots and what it's carrying falls out; robbed, it
+   *  reports you to the police for `report` heat. */
+  rover?: { model: string; blink: string; persona: RoverPersona; lidHits: number; report: number };
   /** What they're doing when kept at their spot (behind a counter, on a door, sat watching), as the
    *  inspect panel says it (server game/activity.ts): "Tending bar". Unset: what their behaviour does
    *  there. A dancer's moves (dancing, on the pole, a lap dance) say themselves. */
@@ -519,20 +535,28 @@ export interface PremisesSpec {
   icon?: MapIcon;
   /** Trade out front (world/fishMarket.ts, server systems/fishMarket.ts). */
   market?: MarketSpec;
+  /** Who works out in the open there, by trade (packs PROFESSIONS ids): `count` posts of each, held
+   *  by residents hired from the census on the profession's shifts (server serviceRoster.ts), and
+   *  where they stand (world/harbourCrew.ts): `stalls` behind the market's stalls, `buyers` in
+   *  front of them, `berths` on the piers by the boats, `hulls` at the boats on the hardstand,
+   *  `front` out front. Those who work inside are the census's, by the premises' own trades
+   *  (ProfessionSpec.at 'premises:<id>'). */
+  staff?: PremisesStaff[];
+  /** How many work inside (server census.ts job slots), where a size-for-size guess won't do (a
+   *  cannery's line). Default: as any workplace its height. */
+  jobs?: number;
 }
 
-/** A market's early trade: its stalls stand out front under the canopy all day; their keepers (ped
- *  archetype `keeper`) are at them from `open` to `close` (hours of the day), and from `open` until
- *  `rush` ends, `buyers` at each stall and the buyers' vans (`vans`, `vanCount` of them) on the
- *  wharf. */
+export interface PremisesStaff { profession: string; count: number; at: 'stalls' | 'buyers' | 'berths' | 'hulls' | 'front' }
+
+/** A market's early trade: its stalls stand out front under the canopy all day, `buyersPerStall`
+ *  places in front of each (PremisesSpec.staff `buyers`); from `open` until the rush ends the
+ *  buyers' vans (`vans`, `vanCount` of them) stand on the wharf. */
 export interface MarketSpec {
   stalls: number;
+  buyersPerStall: number;
   open: number;
   rush: number;
-  close: number;
-  keeper: string;
-  buyers: WeightedId[];
-  buyersPerStall: number;
   vans: WeightedId[];
   vanCount: number;
 }
@@ -729,8 +753,11 @@ export interface ServiceSpec {
   rounds?: { vehicle: string; count: number; crew: string[]; stops: number; dwell: number; parked?: number };
   /** Its sidewalk delivery robots (a ped archetype with a `rover` look; server systems/rovers.ts):
    *  about `near` of them out on the pavements round each player, rolling door to door and waiting
-   *  `dwell` seconds at each. */
-  rovers?: { ped: string; near: number; dwell: number };
+   *  `dwell` seconds at each. `from`: the places one picks an order up at, as tags
+   *  ('service:<id>', 'verb:<verb>', 'property:<id>', 'firm:<firm id>'), and what it's then
+   *  carrying (an item id); the first is what it's loaded with off the van when none is near. It
+   *  takes each order on to a door with no trade of its own. */
+  rovers?: { ped: string; near: number; dwell: number; from: { at: string; cargo: string }[] };
   /** Grounds laid out in the open (a zoo; world/grounds.ts): one fenced pen an exhibit, in order
    *  round the promenade, kept stocked with `count` of its `animal` (a vehicle id that `grazes`).
    *  A ranch's are its paddocks (world/ranch.ts), in order from the yard out.
@@ -1240,7 +1267,7 @@ export interface ProfessionSpec {
   /** Means, 0 hard up .. 3 wealthy: what their household drives (Universe.carsByMeans). */
   means: number;
   /** Workplaces it's found at, as tags: 'verb:<service verb>', 'property:<property id>',
-   *  'service:<service id>', 'building:<kind>', 'zone:<zone id>', or 'any'. A workplace's own
+   *  'service:<service id>', 'premises:<a zone's premises id>', 'building:<kind>', 'zone:<zone id>', or 'any'. A workplace's own
    *  place (verb, service, property) outranks its building and zone: if any profession names the
    *  place, only those are drawn there. */
   at?: string[];

@@ -30,22 +30,23 @@ try {
   const door = w.city.lots[shared.lot].door ?? { x: (w.city.lots[shared.lot].rect.x0 + w.city.lots[shared.lot].rect.x1) / 2, y: (w.city.lots[shared.lot].rect.y0 + w.city.lots[shared.lot].rect.y1) / 2 };
   const info = inspectBuilding(w, census, shared.lot, { body: door, vehicle: 0 } as never, () => undefined)!;
   assert.ok(info.rows.some(([k, v]) => k === 'Suite ' + shared.suite && v.startsWith(shared.name)), 'inspection lists each suite\'s firm');
-  // A player buys one on the phone.
-  const sent: { t: string; list?: { id: number; mine?: boolean; buy?: boolean }[]; from?: string; body?: string }[] = [];
+  // A player buys one on the phone (the property app, game/sellow.ts).
+  const sent: { t: string; list?: { key: string; close: string; mine?: boolean }[]; from?: string; body?: string }[] = [];
   const pl = room.join('Owner', { send: (s: string) => sent.push(JSON.parse(s)), close() {} });
   room.stop();
   if (typeof pl === 'string') throw Error(pl);
-  room.onMessage(pl, { t: 'firm', op: 'list' });
-  const listed = sent.filter(m => m.t === 'firms').at(-1)!.list!;
-  assert.ok(listed.length >= 10 && listed.every(f => f.buy), 'firms for sale near you');
-  const target = firms.find(f => f.id === listed[0].id)!, people = staff.get(target.id)!;
+  const app = () => sent.filter(m => m.t === 'sellow').at(-1)!.list!.filter(l => l.key.startsWith('firm:'));
+  room.onMessage(pl, { t: 'sellow', op: 'list' });
+  const listed = app();
+  assert.ok(listed.length >= 10 && listed.every(f => f.close === 'app'), 'firms for sale near you');
+  const target = firms.find(f => 'firm:' + f.id === listed[0].key)!, people = staff.get(target.id)!;
   const price = firmPrice(target, people);
   pl.bank = price + 500; pl.cash = 0;
-  room.onMessage(pl, { t: 'firm', op: 'buy', id: target.id });
+  room.onMessage(pl, { t: 'sellow', op: 'buy', key: 'firm:' + target.id });
   assert.equal(target.player, pl.ownerKey, 'bought');
   assert.equal(pl.bank, 500);
   assert.deepEqual(staffOf(census).get(target.id), people, 'the staff stay on');
-  assert.ok(sent.filter(m => m.t === 'firms').at(-1)!.list!.some(f => f.id === target.id && f.mine));
+  assert.ok(app().some(f => f.key === 'firm:' + target.id && f.mine), 'the app shows it as yours');
   // A day of business: payroll at midnight.
   const hour = () => { w.gameMinutes = (w.gameMinutes + 60) % 1440; room.firms.update(); };
   w.gameMinutes = 0; room.firms.update();
@@ -61,8 +62,8 @@ try {
   assert.ok(staffOf(census).get(target.id)!.length < people.length, 'unpaid staff walk out');
   // Gangs don't sell; a sold firm goes to a holding company.
   const gang = firms.find(f => f.owner.startsWith('gang:'));
-  if (gang) { room.onMessage(pl, { t: 'firm', op: 'buy', id: gang.id }); assert.equal(gang.player, undefined, 'gangs won\'t sell'); }
-  room.onMessage(pl, { t: 'firm', op: 'sell', id: target.id });
+  if (gang) { room.onMessage(pl, { t: 'sellow', op: 'buy', key: 'firm:' + gang.id }); assert.equal(gang.player, undefined, 'gangs won\'t sell'); }
+  room.onMessage(pl, { t: 'sellow', op: 'sell', key: 'firm:' + target.id });
   assert.ok(!target.player && target.owner === 'company' && pl.bank > 0, 'sold back');
   console.log(`${firms.length} firms in ${lots.size} workplaces; bought for $${price.toLocaleString('en-US')}, payroll, a walkout and a sale passed.`);
 } finally { rmSync(dir, { recursive: true, force: true }); }
