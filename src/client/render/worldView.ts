@@ -1,7 +1,7 @@
 import { towAxle } from '../../shared/sim/wheelLift';
 // Syncs interpolated entities to meshes each frame, plus per-entity effects and night glows.
 import * as THREE from 'three';
-import { type CharLook, VEHICLES, WEAPONS } from '../../shared/packs';
+import { type CharLook, PEDS, VEHICLES, WEAPONS } from '../../shared/packs';
 import { EK, PF, PK, VF } from '../../shared/protocol';
 import { astride, flies, onRails } from '../../shared/sim/kinds';
 import { animateLegs } from './legs';
@@ -28,6 +28,7 @@ import type { RailFade } from './railFade';
 import { LampLight } from './lampLight';
 import { floatBoat } from './boats';
 import { HealthBars } from './healthBars';
+import { RoverViews } from './roverView';
 import { xray } from './xray';
 import { atEyeLevel } from './eyeLevel';
 import { cabinGlass } from './cabinGlass';
@@ -145,6 +146,7 @@ export class WorldView {
 
   constructor(private scene: THREE.Scene, private fx: Effects, private lamps: { x: number; y: number; off?: boolean }[], private shells: THREE.InstancedMesh[], private railFade?: RailFade, private bridgeFade?: BridgeFade) {
     this.hpBars = new HealthBars(scene);
+    this.rovers = new RoverViews(scene);
     this.lampLight = new LampLight(scene, lamps);
     this.headlights = new HeadlightLights(scene);
     this.streaks = new WetStreaks(fx.glow);
@@ -224,6 +226,7 @@ export class WorldView {
     for (const [id, v] of this.peds) if (!seen.has(id)) { v.dispose(); this.peds.delete(id); this.dropTag(id); this.hpBars.drop(id); }
     for (const [id, v] of this.vehs) if (!seen.has(id)) this.dropVehicle(id, v);
     for (const [id, o] of this.objs) if (!seen.has(id)) { this.scene.remove(o); this.objs.delete(id); }
+    this.rovers.prune(seen);
   }
 
   dispose(): void { this.prune(new Map()); }
@@ -242,6 +245,8 @@ export class WorldView {
 
   private ped(e: ViewEntity, dt: number, own: OwnState | null, tags: Map<number, PlayerTag>): void {
     const d = e.data;
+    const robot = PEDS[d[2]]?.rover;
+    if (robot) { this.rover(e, robot, dt); return; }
     const flags = d[6];
     const tag = tags.get(e.id);
     let v = this.peds.get(e.id);
@@ -299,6 +304,15 @@ export class WorldView {
   }
 
   private hpBars: HealthBars;
+  /** Sidewalk robots: peds drawn as a model, not a body (roverView.ts). */
+  private rovers: RoverViews;
+
+  private rover(e: ViewEntity, look: { model: string; blink: string }, dt: number): void {
+    const flags = e.data[6], g = groundOf(e.x, e.y);
+    const seen = atEyeLevel() || (g.x > this.seenRect.x0 && g.x < this.seenRect.x1 && g.y > this.seenRect.y0 && g.y < this.seenRect.y1);
+    this.rovers.update(e.id, look, g.x, heightAt(e.x, e.y) + this.stairUnder(e.x, e.y), g.y, e.angle, Math.hypot(e.vx, e.vy),
+      !!(flags & PF.down), !!(flags & PF.dead), seen && this.shows(g.f), dt);
+  }
 
   /** A rider (sent with the vehicle id and seat): sits on that bike's saddle, moving with it. People
    *  are drawn larger than life to read from the air; on a life-size bike they're scaled to fit. */

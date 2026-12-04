@@ -885,9 +885,12 @@ don't: docs/GTA-GAPS.md. Takes over H2-H4 (scripted steps, teeth, story chains).
     missions (the depot and vans exist: places.ts `swiftbox`, deliveryRounds.ts).
   - (in progress, 2026-12-04) **Swifty robots** (the user's definition; canon in docs/STORY.md, The
     brand). Built in slices:
-    1. The rover. A knee-high six-wheeled cooler box with a hinged lid, a flag on a whip and eye
-       lights, made in Blender. It rolls the pavements, waits at crossings and uses the dropped
-       kerbs. A normal one's light blinks once, orange.
+    1. (done 2026-12-04) The rover. A knee-high six-wheeled cooler box with a hinged lid, a flag on
+       a whip and eye lights, made in Blender. It rolls the pavements, waits at crossings and uses
+       the dropped kerbs. A normal one's light blinks once, orange. Built: art/swifty.py
+       (`swifty_rover`), ped `swifty` with a `rover` look and behaviour 'rover', the depot's
+       ServiceSpec `rovers`, server systems/rovers.ts (door to door round each player), client
+       render/roverView.ts, scripts/rovers.ts.
     2. Deliveries. Swifties go from the depot, shops and restaurants to doors, each with a name or
        unit number, a mood and its own lines. Walk up and press E to talk to one. The depot's human
        staff (dispatcher, bot technician, loader) are census residents with professions.

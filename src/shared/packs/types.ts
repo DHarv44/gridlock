@@ -303,7 +303,9 @@ export type Behaviour = 'civilian' | 'gang' | 'police' | 'military' | 'medic' | 
   | 'dealer' | 'streetwalker' | 'guard' | 'player'
   /** Living on the street: loiters or drifts round the block, flees trouble, and pees on walls
    *  (`pees`). Nobody's resident, so he turns up without one. */
-  | 'vagrant';
+  | 'vagrant'
+  /** A sidewalk robot (a `rover` look) on its rounds, door to door (server systems/rovers.ts). */
+  | 'rover';
 
 export interface PedArchetype {
   id: string;
@@ -341,6 +343,9 @@ export interface PedArchetype {
   /** Serves the place they work at: face them and press E to do its business (a car salesman opens
    *  the dealership's showroom). */
   serves?: true;
+  /** Not a person: a sidewalk robot, drawn as this model (art/swifty.py) in place of a body. Its
+   *  status light blinks `blink` once now and then. */
+  rover?: { model: string; blink: string };
   /** What they're doing when kept at their spot (behind a counter, on a door, sat watching), as the
    *  inspect panel says it (server game/activity.ts): "Tending bar". Unset: what their behaviour does
    *  there. A dancer's moves (dancing, on the pole, a lap dance) say themselves. */
@@ -642,6 +647,10 @@ export interface ServiceSpec {
    *  seconds at each while the first of the crew walks to the door. `parked`: more of them
    *  standing in its yard, nose-in to the wall either side of the door (server systems/depotYard.ts). */
   rounds?: { vehicle: string; count: number; crew: string[]; stops: number; dwell: number; parked?: number };
+  /** Its sidewalk delivery robots (a ped archetype with a `rover` look; server systems/rovers.ts):
+   *  about `near` of them out on the pavements round each player, rolling door to door and waiting
+   *  `dwell` seconds at each. */
+  rovers?: { ped: string; near: number; dwell: number };
   /** Grounds laid out in the open (a zoo; world/grounds.ts): one fenced pen an exhibit, in order
    *  round the promenade, kept stocked with `count` of its `animal` (a vehicle id that `grazes`).
    *  A ranch's are its paddocks (world/ranch.ts), in order from the yard out.

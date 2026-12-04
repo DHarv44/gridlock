@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 286, date: '2026-12-04', title: 'Swifties on the pavements', items: [
+    'Swiftbox\'s little delivery robots are out: knee-high navy cooler boxes on six wheels, with a flag on a whip and light-up eyes.',
+    'They roll door to door along the pavements, wait at the crossings and use the dropped kerbs, and stop at each door a moment before heading to the next.',
+    'Each has its unit number, and its status light blinks Swiftbox orange now and then. Shots or trouble nearby send them scurrying off.',
+  ] },
   { id: 279, date: '2026-12-04', title: 'Dressing the alleys', items: [
     'Back alleys have dumpsters and trash cans against the walls, kept clear of the doors.',
     'A bare bulb over many a back door gives off a dim pool of light at night.',
