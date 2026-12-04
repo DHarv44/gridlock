@@ -523,6 +523,23 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   The data is baked once into a small binary under content (no download at runtime), read by the sky
   shader; in the engine, with each universe's pack giving its latitude and year (Redrock's 1880s sky
   has no light pollution at all).
+- **Telescopes you can buy** (asked 2026-12-04; after the real night sky). A telescope is an item
+  you buy and own for good:
+  - **Where to buy.** A camera and optics shop, plus pawn shops and stolen ones on the side. The
+    range runs from a small refractor and binoculars to a big Dobsonian and a computerised one on a
+    tripod. Invented maker names, as in FIRST LIGHT.
+  - **Using one.** Set it up anywhere: your yard, a roof, a park, out in the countryside. Look
+    through it in a first-person eyepiece view of the real sky: the Moon's craters and phase,
+    Jupiter's moons, Saturn's rings, double stars, the brighter nebulae and galaxies. What you see
+    depends on aperture, eyepiece magnification, light pollution and the weather. The computerised
+    one finds a named target for you.
+  - **Into the city.** Pointed down a street instead, it's a spyglass: zoom in on windows,
+    rooftops and people far off. That's handy for a heist, and nosy neighbours call the police if
+    they catch you at it.
+  - **Owned.** It's kept in your place, or placed there like other furniture (grow slice 1's
+    placing). It sells second-hand.
+  Nouns (telescopes, eyepieces, targets, prices) in the pack; the verbs (the eyepiece view,
+  magnification, seeing) in the engine, sharing the night sky's catalogue.
 
 
 ## P. The AAA pass (asked 2026-12-02; the user approved every recommendation: "come up with a plan and execute until finished")
