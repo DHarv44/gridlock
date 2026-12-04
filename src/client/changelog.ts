@@ -5,8 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 179, date: '2026-12-04', title: 'New song on The Lot Lizzard', items: [
+  { id: 180, date: '2026-12-04', title: 'New song on The Lot Lizzard', items: [
     '97.9 The Lot Lizzard has a new song: "Aunt Margaret Is the Sky" by Hollow Prism, off their new album Cloud Storage.',
+  ] },
+  { id: 179, date: '2026-12-04', title: 'Nobody appears out of thin air', items: [
+    'People and traffic now turn up round corners and behind buildings, never in plain view down the street you\'re looking along.',
+    'Cars you can see driving away down a long street stay there until they turn off or fade into the distance, instead of vanishing at 190 m.',
   ] },
   { id: 178, date: '2026-12-04', title: 'Somebody\'s driving', items: [
     'At eye level, cars close by have someone at the wheel: a dark figure in the driver\'s seat, made out through tinted glass you can half see through.',

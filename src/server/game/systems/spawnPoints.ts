@@ -1,12 +1,19 @@
 // Finding spawn spots: sidewalks for peds, lanes for traffic, roads for responders.
 import { LANE_W, type Block } from '../../../shared/world/cityTypes';
 import type { World } from '../world';
+import { inSight } from './sightLines';
 
 export interface Spot { x: number; y: number; angle: number }
 
+/** Out past `min` from every player, and for anything made a way off (not a horse whistled up
+ *  beside you), where none of them can see it from the street (systems/sightLines.ts): nobody
+ *  watches someone appear. */
 function farFromPlayers(w: World, x: number, y: number, min: number): boolean {
-  return w.nearestPlayerDist2(x, y) >= min * min;
+  return w.nearestPlayerDist2(x, y) >= min * min && (min < HIDE_PAST || !inSight(w, x, y));
 }
+
+/** Spawns from this far out (m) are made out of sight. */
+const HIDE_PAST = 30;
 
 /** A point on the sidewalk ring of a block, plus the outward-facing angle at that point. */
 export function sidewalkPoint(w: World, b: Block): Spot {
