@@ -29,7 +29,7 @@ const GROUPS: [GroupId, string][] = [
 const VERB_GROUP: Record<ServiceVerb | 'atm', GroupId> = {
   gunshop: 'shops', dealer: 'shops', respray: 'shops', mechanic: 'shops', chopshop: 'shops', gas: 'shops', pawnshop: 'shops',
   bank: 'money', atm: 'money', casino: 'money',
-  hospital: 'services', police: 'services', fire: 'services', military: 'services',
+  hospital: 'services', police: 'services', fire: 'services', military: 'services', jail: 'services',
   helipad: 'transport', depot: 'work', zoo: 'sights',
 };
 

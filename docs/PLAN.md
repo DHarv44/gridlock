@@ -347,7 +347,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   to: drop a coin, pick a song from its list, and it plays next for everyone in the bar, a queue if
   others have picked too; nothing queued, it falls back to the radio. Songs come from the radio
   library (content/radio), so no new audio.
-- (done 2026-12-04: AR1 #236, AR4 #239, AR2 #244 and two players #248, AR3 #253) **An arcade** (asked 2026-12-03). A walk-in amusement arcade (a business you can also buy, like
+- (done 2026-12-04: AR1 #236, AR4 #239, AR2 #244 and two players #248, AR3 #254) **An arcade** (asked 2026-12-03). A walk-in amusement arcade (a business you can also buy, like
   the bars): a row of cabinets you see against the walls, glowing in the dark room, with their
   attract screens running. Walk up to one, feed it a quarter and it fills the screen the way the
   bar tables do (hud/barTables.ts), each cabinet a small game of our own in a classic genre (no
@@ -379,7 +379,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     `days.json` (Monday to Sunday spawn tables, bundle pickups), `scoring.json`, the hazards'
     behaviours (hazard.gd). A 2D canvas run in our own look and with our own twist on the rules,
     not a copy of the original arcade game. About 500–800 new lines. Done 2026-12-04 (changelog
-    #253): shared/arcade/route (data, street, hazards, demo, index) and client/arcade/route.ts, seen
+    #254): shared/arcade/route (data, street, hazards, demo, index) and client/arcade/route.ts, seen
     from above, houses both sides with A throwing left and B right, a perfect day winning a
     subscriber, the training course past the finish.
   - **AR4. More cabinets of our own** in classic genres (a brick-breaker, a maze chase, a
