@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 276, date: '2026-12-04', title: 'Horse country: ranch hands and the glue works', items: [
+    'The two ranches now have names of their own: Silver Spur and Cottonwood Creek. They\'re worked by ranch hands, a stable hand and a vet, all people from town who come in for their shifts and go home after. Nobody\'s about at night.',
+    'You can buy a ranch. A cut of every horse it sells goes in its till, along with its takings by the hour, and its staff are paid out of the till at midnight.',
+    'Harlan Bros. Rendering has opened near the industrial edge: an old brick works with two smoking stacks, a weighbridge at the gate, a loading dock and a fenced pasture of horses.',
+    'Ride a horse up to the weighbridge hut and they\'ll take it off you for glue. They pay more for one that isn\'t yours, and they ask no questions. Sell your own and it\'s gone for good.',
+  ] },
   { id: 275, date: '2026-12-04', title: 'Vet\'s offices', items: [
     'Three vet\'s offices have opened round town, each with a waiting room, a front desk and a consulting room.',
     'A vet and a vet nurse work the consulting room and a receptionist the front desk. They\'re all people from the town, on their shifts, and the zoo\'s vet is one of them too.',

@@ -35,7 +35,7 @@ check(posts.filter((p) => p.title === 'Ranch hand').length === 2 && posts.some((
 const people = posts.flatMap((p) => p.staff).filter((r) => !!r);
 check(people.length === posts.reduce((n, p) => n + p.starts.length, 0), `every shift filled from the census (${people.length})`);
 const trades = ['Ranch hand', 'Stable hand', 'Vet'];
-check(people.every((r) => trades.includes(residentTitle(r!))), `they go by their trade (${people.map((r) => residentTitle(r!)).join(', ')})`);
+check(people.every((r) => trades.includes(residentTitle(r!) ?? '')),`they go by their trade (${people.map((r) => residentTitle(r!)).join(', ')})`);
 check(people.every((r) => ['ranch_hand', 'stable_hand', 'vet'].includes(r!.profession ?? '')), 'their trade is their profession');
 
 at(3);
