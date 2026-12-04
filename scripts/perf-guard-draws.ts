@@ -16,11 +16,14 @@ import { join } from 'node:path';
 
 /** [limit, target] per view. Set 2026-12-04 at 752fec2 at 1024×768, quality high, 12:00 at Crown
  *  Center, about 10% over two runs' counts (top 479–499 calls, 4.6 M triangles; chase 1,941–1,944,
- *  7.1 M; first 1,865–1,875, 7.0 M; 10.8 K objects). Traffic moves the top-down count by ~20. */
+ *  7.1 M; first 1,865–1,875, 7.0 M; 10.8 K objects). Traffic moves the top-down count by ~20.
+ *  TEMPORARY: the eye-level call limits are raised from 2,150 to 2,300 for #325's industrial wall
+ *  parts (+245 draws: chase 2,165–2,188, first 2,102–2,128 at ee70667). Lower them when
+ *  perf/draw-distance (fix 2) lands. */
 const BUDGET: Record<string, Record<'calls' | 'trisK' | 'objectsK', [number, number]>> = {
   top: { calls: [560, 400], trisK: [5200, 3000], objectsK: [12.5, 7] },
-  chase: { calls: [2150, 1000], trisK: [7900, 3000], objectsK: [12.5, 7] },
-  first: { calls: [2150, 1000], trisK: [7900, 3000], objectsK: [12.5, 7] },
+  chase: { calls: [2300, 1000], trisK: [7900, 3000], objectsK: [12.5, 7] },
+  first: { calls: [2300, 1000], trisK: [7900, 3000], objectsK: [12.5, 7] },
 };
 
 const args = process.argv.slice(2);
