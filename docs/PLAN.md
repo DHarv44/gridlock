@@ -350,6 +350,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Box-built low props cull at 240 m** (QA, 2026-12-04): stop signs, dumpsters and Redrock's barrels,
   crates and troughs get the 450 m pole distance because the near test only reads model pieces
   (breakables.ts:84). A small extra saving.
+- **Prompts clean-up, first: the pinned first-person entry** (QA, 2026-12-04): What's new #145
+  ("First-person view (try it)") is pinned, so it's the first text every new player reads, and it
+  names keys (backslash, W and S, A and D, the left button, Esc, the right stick). Do it first in the
+  prompts clean-up, or unpin it once the first-person view is no longer news.
 - **Characters on a phone shows no figure and no details** (tester, 2026-12-04): you can't see a
   character's look or record before picking one. Possibly a compact card for the one with focus.
 - **Traffic lights glow into the haze at night** (the user's idea, 2026-12-04; not decided): past the
