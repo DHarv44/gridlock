@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 185, date: '2026-12-04', title: 'Front yards', items: [
+    'Suburban yards have real clipped hedges down the sides and along the back, instead of a painted line.',
+    'Driveways run across the pavement to the road, and the kerb drops where they meet it.',
+    'Back-yard pools sit inside a raised stone coping and look sunk into the lawn.',
+  ] },
   { id: 183, date: '2026-12-04', title: 'No more black screens up close', items: [
     'In first person, a van parked tight against you or a container you\'re pressed up to no longer swallows the view: your eyes stay just outside it.',
   ] },
