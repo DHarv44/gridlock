@@ -471,11 +471,15 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     lived, cash, record, how they died) and you make a new character to carry on. Still to decide:
     whether anything passes to the next one (an inheritance, the property), or nothing does.
   - **Jail Time.** Get busted and the character serves a sentence of game days, longer for a bigger
-    wanted level and a longer felony record (the record already kept with the character). While
-    they're inside, their card says when they're out and they can't be played: you play another
-    character (a new one, or one you already have) until the release date, then pick them up again,
-    released at the jail's gate. What's owned stays owned (bought gear is never lost); the police
-    still keep what busting takes today.
+    wanted level and a longer felony record (the record already kept with the character). They
+    serve it in a locked cell of the nearest jail (a service with `jail` and plan `cells`:
+    Bayhaven's county jail, Redrock's sheriff; server/game/systems/jail.ts), in its uniform, with
+    what they carried held at the desk. They can still be played: they come back to the same cell
+    (kept in the character's fate file) until the release date, then the cell lets them out at the
+    jail's gate in their own clothes with their things. Served while away: they start at the gate.
+    Their card says when they're out. What's owned stays owned (bought gear is never lost); the
+    police still keep what busting takes today. Still to do: the front end shows a jailed
+    character behind bars, in uniform.
   - The two can be combined. A server's host can also make one a rule for everyone on it.
 - **Game mode: Life** (asked 2026-12-04). A role-play server mode, in the genre of the life
   role-play servers on the big military and crime sandboxes, but our own design and rules. A whole

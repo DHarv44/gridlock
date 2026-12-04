@@ -10,16 +10,19 @@ const { sanitizeCharacter } = await import('../src/server/characters');
 const { Room } = await import('../src/server/room');
 const { killPed } = await import('../src/server/game/combat/damage');
 const { Mode } = await import('../src/shared/protocol');
-const { RULES, UNIVERSE } = await import('../src/shared/packs');
+const { CHARACTER_LOOKS, RULES, SERVICES, UNARMED, UNIVERSE, weaponIndex } = await import('../src/shared/packs');
 const { bust } = await import('../src/server/game/systems/players');
-const { GAME_DAY_MS, sentenceDays } = await import('../src/shared/hardcore');
+const { GAME_DAY_MS, sentenceDays, uniformLook } = await import('../src/shared/hardcore');
+const { jailsIn } = await import('../src/server/game/systems/jail');
+const { giveGun } = await import('../src/server/game/items/gearGuns');
+const { saveGear } = await import('../src/server/game/items/gearSave');
 
 let failures = 0;
 const check = (ok: boolean, what: string) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) failures++; };
 
 const make = (id: string, name: string, rules?: object) => sanitizeCharacter({ id, universe: UNIVERSE.id, name, look: {}, created: 1, lastPlayed: 1, cash: 800, bank: 0, garage: [], felonies: { robbery: 2 }, crimes: {}, deaths: 0, respect: {}, played: 3000, rules })!;
 
-const room = new Room('HARD', 4242);
+const room = new Room('HARD', RULES.citySeed);
 room.stop();
 const w = room.world;
 type Sent = { t: string; [k: string]: unknown };
@@ -69,36 +72,72 @@ if (typeof s2.pl === 'string') throw new Error(s2.pl);
 check(!!s2.pl.hard?.rules.jailTime, 'rules once recorded stay (a browser dropping them doesn\'t)');
 room.leave(s2.pl);
 
-// Jail Time: a bust is a sentence; locked out till it's served, then out at the station's gate.
+// Jail Time: a bust is a sentence, served in a cell of the county jail in its uniform, what they
+// carry held at the desk; back in the cell when they come back; out at the gate when it's served.
 check(sentenceDays(0, 0) === 1 && sentenceDays(3, 6) === 6 && sentenceDays(6, 100) === 14, 'sentences: a day, a day a star, a day per three felonies, two weeks at most');
+const jails = jailsIn(w);
+check(jails.length > 0, `this town keeps prisoners (${jails.length} places)`);
+const cellOf = (x: number, y: number) => { for (const k of jails) { const c = w.city.interiors[k].cells!.findIndex((r) => x > r.x0 && x < r.x1 && y > r.y0 && y < r.y1); if (c >= 0) return { k, c }; } return null; };
 const j = join(make('jail01', 'Jailbird', { jailTime: true }));
 if (typeof j.pl === 'string') throw new Error(j.pl);
 const jp = j.pl, jped = w.peds.get(jp.pid)!;
+giveGun(jp.gear, jped, weaponIndex('pistol'), 30, true);
+const own = JSON.stringify(saveGear(jp.gear)), ownLook = { ...jp.look! };
 const keep = jp.garage.length, cashBefore = jp.cash;
 jp.wanted = 3; jp.pending = { robbery: 1 };
 bust(w, jp, jped);
-for (let i = 0; i < 400 && w.players.has(jp.id) && jp.mode === Mode.Busted; i++) room.tick();
-const sent = j.sent.find((m) => m.t === 'fate' && (m.fate as { jail?: unknown })?.jail)?.fate as { jail: { until: number; days: number; at: [number, number] } } | undefined;
-check(!!sent && j.closed() && !w.players.has(jp.id), 'a Jail Time bust: the sentence is sent and they\'re out of the game');
+for (let i = 0; i < 400 && jp.mode === Mode.Busted; i++) room.tick();
+const sent = j.sent.find((m) => m.t === 'fate' && (m.fate as { jail?: unknown })?.jail)?.fate as { jail: { until: number; days: number; at: [number, number]; cell: number } } | undefined;
+check(!!sent && w.players.has(jp.id) && !j.closed(), 'a Jail Time bust: the sentence is sent, and they stay in the game');
 check(sent?.jail.days === 1 + 3 + 1, `the sentence: 3 stars and 3 felonies is ${sent?.jail.days} days (want 5)`);
 check(!!sent && Math.abs(sent.jail.until - Date.now() - 5 * GAME_DAY_MS) < 5000, 'it runs 5 game days of real time');
-const save = [...j.sent].reverse().find((m) => m.t === 'save')?.p as { cash: number; garage: number[] } | undefined;
+const inCell = () => { const p = w.peds.get(jp.pid)!; return cellOf(p.body.x, p.body.y); };
+const here = inCell();
+check(!!here && SERVICES[w.city.interiors[here.k].place.spec].verb === 'jail', 'they\'re in a cell of the county jail');
+const uniform = uniformLook(ownLook, SERVICES[w.city.interiors[here?.k ?? 0].place.spec].jail?.uniform);
+check(JSON.stringify(jp.look) === JSON.stringify(uniform) && CHARACTER_LOOKS.topColor[jp.look!.topColor] === '#d9661b', 'in the orange uniform');
+const held = saveGear(jp.gear);
+check(!Object.keys(held.slots ?? {}).length && !(held.pockets ?? []).flat().length && w.peds.get(jp.pid)!.weapons.every((h) => h.w === UNARMED), 'with nothing on them, bare hands');
+for (let i = 0; i < 300; i++) room.tick(); // they can't walk out (the cells are locked: scripts/jail.ts); still there after a while
+check(!!inCell(), 'still in the cell a while later');
+const save = [...j.sent].reverse().find((m) => m.t === 'save')?.p as { cash: number; garage: number[]; gear: unknown } | undefined;
 check(!!save && save.garage.length === keep && save.cash === cashBefore - Math.floor(cashBefore * RULES.bustedFine), 'what they own stays theirs; the police take only the fine');
-const locked = room.join('x', { send: () => {}, close: () => {} }, make('jail01', 'Jailbird', { jailTime: true }));
-check(typeof locked === 'string' && locked.includes('inside until'), `locked out while inside: "${locked}"`);
-// Served (the clock moved on): out, at the gate.
+check(JSON.stringify(save?.gear) === own, 'what they carried is saved as theirs (held at the desk)');
+// Leave and come back while inside: the same cell, the same uniform.
+room.leave(jp);
+const back = join(make('jail01', 'Jailbird', { jailTime: true }));
+if (typeof back.pl === 'string') throw new Error(`not let back in: ${back.pl}`);
+const bp = back.pl, bpos = w.peds.get(bp.pid)!.body, there = cellOf(bpos.x, bpos.y);
+check(!!there && there.k === here?.k && there.c === sent?.jail.cell && JSON.stringify(bp.look) === JSON.stringify(uniform), 'coming back while inside: in their cell again, in uniform');
+// (Every join tops up the start kit, docs/INVENTORY.md: it goes to the desk with the rest.)
+const atDesk = JSON.stringify(saveGear(bp.jailed!.custody));
+// Served while they're on: out of the gate, their things and clothes back, off their card.
 const real = Date.now;
 Date.now = () => real() + 6 * GAME_DAY_MS;
-const out = join(make('jail01', 'Jailbird', { jailTime: true }));
+for (let i = 0; i < 40; i++) room.tick();
 Date.now = real;
-if (typeof out.pl === 'string') throw new Error(`not let out: ${out.pl}`);
-const op = w.peds.get(out.pl.pid)!;
-check(Math.hypot(op.body.x - sent!.jail.at[0], op.body.y - sent!.jail.at[1]) < 4, 'time served: they start at the station\'s gate');
-check(out.sent.some((m) => m.t === 'fate' && !(m.fate as { jail?: unknown }).jail), 'and the sentence comes off their card');
-room.leave(out.pl);
+const op = w.peds.get(bp.pid)!;
+check(!bp.jailed && Math.hypot(op.body.x - sent!.jail.at[0], op.body.y - sent!.jail.at[1]) < 2.5, 'time served: they walk out of the jail\'s gate');
+check(JSON.stringify(saveGear(bp.gear)) === atDesk && JSON.stringify(bp.look) === JSON.stringify(ownLook) && w.peds.get(bp.pid)!.weapons.some((h) => h.w === weaponIndex('pistol')), 'with their things and their own clothes back');
+check(back.sent.some((m) => m.t === 'fate' && !(m.fate as { jail?: unknown }).jail), 'and the sentence comes off their card');
+room.leave(bp);
 const next = join(make('jail01', 'Jailbird', { jailTime: true }));
-check(typeof next.pl !== 'string', 'struck off for good: in again next time');
+check(typeof next.pl !== 'string' && !next.pl.jailed, 'struck off for good: free next time');
 if (typeof next.pl !== 'string') room.leave(next.pl);
+// Served while away: they come back at the gate.
+const k2 = join(make('jail02', 'Lifer', { jailTime: true }));
+if (typeof k2.pl === 'string') throw new Error(k2.pl);
+bust(w, k2.pl, w.peds.get(k2.pl.pid)!);
+for (let i = 0; i < 400 && k2.pl.mode === Mode.Busted; i++) room.tick();
+const gate = (k2.sent.find((m) => m.t === 'fate' && (m.fate as { jail?: unknown })?.jail)?.fate as { jail: { at: [number, number] } }).jail.at;
+room.leave(k2.pl);
+Date.now = () => real() + 3 * GAME_DAY_MS;
+const k3 = join(make('jail02', 'Lifer', { jailTime: true }));
+Date.now = real;
+if (typeof k3.pl === 'string') throw new Error(k3.pl);
+const kp = w.peds.get(k3.pl.pid)!;
+check(!k3.pl.jailed && Math.hypot(kp.body.x - gate[0], kp.body.y - gate[1]) < 4, 'served while away: they start at the gate');
+room.leave(k3.pl);
 
 // A bust without Jail Time: back out of the station as before.
 const f = join(make('free01', 'Freebird'));
