@@ -8,9 +8,10 @@
 import * as THREE from 'three';
 import { VEHICLES } from '../../shared/packs';
 import type { City } from '../../shared/world/cityTypes';
-import type { Barrier } from '../../shared/world/grounds';
+import type { Barrier, Grounds } from '../../shared/world/grounds';
 import { parkModel } from './models';
 import { PropBatches } from './propBatches';
+import { startZooPens } from './zooPens';
 
 /** A barrier panel's length (art/zoo_pieces.py; a round pen's pipe panel, art/ranch_pieces.py), and
  *  a pier every this many railing panels. */
@@ -20,6 +21,40 @@ const MODEL: Record<Barrier['kind'], string> = { rail: 'zoo_rail', fence: 'pen_f
 /** The sign board's face (art/zoo_buildings.py sign_board): its size, how far in front, how high. */
 const FACE_W = 1.2, FACE_H = 0.8, FACE_OUT = 0.046, FACE_Y = 1.3;
 const LEAVES = ['#7d8a3c', '#6f7f36', '#8a9445'];
+
+const signMats = new Map<string, THREE.MeshLambertMaterial>(), plate = new THREE.PlaneGeometry(FACE_W, FACE_H);
+
+/** An exhibit sign's lettered face (one material a name, kept), stood at a sign board. */
+export function signFace(name: string, s: { x: number; y: number; angle: number }): THREE.Mesh {
+  let mat = signMats.get(name);
+  if (!mat) signMats.set(name, (mat = new THREE.MeshLambertMaterial({ map: signTexture(name) })));
+  const m = new THREE.Mesh(plate, mat);
+  m.position.set(s.x + Math.cos(s.angle) * FACE_OUT, FACE_Y, s.y + Math.sin(s.angle) * FACE_OUT);
+  m.rotation.y = Math.PI / 2 - s.angle;
+  m.matrixAutoUpdate = false;
+  m.updateMatrix();
+  return m;
+}
+
+/** A barrier's panels down its run (stretched a little to fit), as `kind`, with piers down a railing. */
+export function addRun(props: PropBatches, b: Barrier, kind: Barrier['kind'] = b.kind): void {
+  const P = kind === 'pipe' ? PIPE_PANEL : PANEL;
+  const len = Math.hypot(b.b.x - b.a.x, b.b.y - b.a.y), n = Math.max(1, Math.round(len / P)), s = len / (n * P);
+  for (let i = 0; i < n; i++) {
+    const t = (i + 0.5) / n, x = b.a.x + (b.b.x - b.a.x) * t, y = b.a.y + (b.b.y - b.a.y) * t;
+    props.add(MODEL[kind], x, y, b.face, 1, 1, s);
+    if (kind === 'rail' && i % PIER_EVERY === PIER_EVERY - 1 && i < n - 2) {
+      const tp = (i + 1) / n;
+      props.add(MODEL.pier, b.a.x + (b.b.x - b.a.x) * tp, b.a.y + (b.b.y - b.a.y) * tp, b.face);
+    }
+  }
+}
+
+/** The pen of a zoo's (not a ranch's or a works') that a point's in, if any: its pieces are the book's to draw. */
+export function penAt(g: Grounds, x: number, y: number): number {
+  if (g.kind) return -1; // a ranch's or a works' pens are the city's
+  return g.pens.findIndex((p) => x > p.rect.x0 - 0.4 && x < p.rect.x1 + 0.4 && y > p.rect.y0 - 0.4 && y < p.rect.y1 + 0.4);
+}
 
 function signTexture(name: string): THREE.CanvasTexture {
   const c = document.createElement('canvas');
@@ -40,40 +75,28 @@ function signTexture(name: string): THREE.CanvasTexture {
   return t;
 }
 
+export const LEAF_TINTS = LEAVES;
+
+/** The grounds' fixed pieces. A zoo's pens (their fronts, signs, floors and dressing) are its book's
+ *  to draw, as the owner changes them: render/zooPens.ts. */
 export function buildZoos(scene: THREE.Scene, city: City): void {
   const grounds = city.grounds ?? [];
   if (!grounds.length) return;
   const props = new PropBatches(parkModel);
-  const signs = new Map<string, THREE.MeshLambertMaterial>(), plate = new THREE.PlaneGeometry(FACE_W, FACE_H);
   for (const g of grounds) {
+    const zoo = !g.kind;
     for (const b of g.barriers) {
       if (b.kind === 'pier') { props.add(MODEL.pier, b.a.x, b.a.y, 0); continue; }
-      const P = b.kind === 'pipe' ? PIPE_PANEL : PANEL;
-      const len = Math.hypot(b.b.x - b.a.x, b.b.y - b.a.y), n = Math.max(1, Math.round(len / P)), s = len / (n * P);
-      for (let i = 0; i < n; i++) {
-        const t = (i + 0.5) / n, x = b.a.x + (b.b.x - b.a.x) * t, y = b.a.y + (b.b.y - b.a.y) * t;
-        props.add(MODEL[b.kind], x, y, b.face, 1, 1, s);
-        if (b.kind === 'rail' && i % PIER_EVERY === PIER_EVERY - 1 && i < n - 2) {
-          const tp = (i + 1) / n;
-          props.add(MODEL.pier, b.a.x + (b.b.x - b.a.x) * tp, b.a.y + (b.b.y - b.a.y) * tp, b.face);
-        }
-      }
+      if (zoo && (b.kind === 'front' || b.kind === 'glass')) continue;
+      addRun(props, b);
     }
-    g.props.forEach((p, k) => props.add(p.id, p.x, p.y, p.angle, 1, 1, p.s ?? 1, 0, LEAVES[k % LEAVES.length]));
+    g.props.forEach((p, k) => { if (penAt(g, p.x, p.y) < 0) props.add(p.id, p.x, p.y, p.angle, 1, 1, p.s ?? 1, 0, LEAVES[k % LEAVES.length]); });
+    if (zoo) continue;
     for (const s of g.signs) {
       props.add('sign_board', s.x, s.y, s.angle);
-      let mat = signs.get(s.animal);
-      if (!mat) {
-        const name = VEHICLES.find((v) => v.id === s.animal)?.name ?? s.animal;
-        signs.set(s.animal, (mat = new THREE.MeshLambertMaterial({ map: signTexture(name) })));
-      }
-      const m = new THREE.Mesh(plate, mat);
-      m.position.set(s.x + Math.cos(s.angle) * FACE_OUT, FACE_Y, s.y + Math.sin(s.angle) * FACE_OUT);
-      m.rotation.y = Math.PI / 2 - s.angle;
-      m.matrixAutoUpdate = false;
-      m.updateMatrix();
-      scene.add(m);
+      scene.add(signFace(VEHICLES.find((v) => v.id === s.animal)?.name ?? s.animal, s));
     }
   }
   props.build(scene);
+  startZooPens(scene, city);
 }

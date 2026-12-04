@@ -202,4 +202,10 @@ export const PEDS: PedArchetype[] = [
     look: { skin: SKIN, top: ['#22283a', '#2d2d33'], bottom: ['#22283a', '#16171a'] } },
   { ...base, id: 'inmate', name: 'Inmate', behaviour: 'guard', faction: 'civ', courage: 0.4, hp: 100, cash: [0, 5], atPost: 'Doing time',
     look: { skin: SKIN, top: ['#d9661b'], bottom: ['#d9661b'] } },
+  // Swifties: Swiftbox's sidewalk robots, knee-high six-wheeled cooler boxes in navy with the orange
+  // band (art/swifty.py). Rolling at a brisk walk, no cash on them and no fight in them. Their status
+  // light blinks Swiftbox orange.
+  { ...base, id: 'swifty', name: 'Swifty', behaviour: 'rover', faction: 'civ', walkSpeed: 1.7, runSpeed: 2.8, hp: 90, courage: 0, cash: [0, 0],
+    rover: { model: 'swifty_rover', blink: '#ff8a1c' },
+    look: { skin: ['#1c2a4a'], top: ['#1c2a4a'], bottom: ['#1c2a4a'] } },
 ];

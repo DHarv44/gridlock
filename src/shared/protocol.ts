@@ -260,6 +260,8 @@ export interface Profile {
   safes?: [number, number][];
   /** Gangs leaning on your businesses: [property id, gang id, when they clean out the safe (server ms)]. */
   trouble?: [number, string, number][];
+  /** Your homes and firms bought on the phone, for the maps: [door x, door y, 'home' | 'firm', name]. */
+  places?: [number, number, 'home' | 'firm', string][];
 }
 
 export interface RoomPerformance {

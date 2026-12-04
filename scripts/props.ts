@@ -43,7 +43,11 @@ for (const seed of [RULES.citySeed, 42, 99, 7]) {
       const p = props.list[i];
       if (Math.hypot(s.x - p.x, s.y - p.y) < 2) clear = false;
     });
-    const { seg } = map.nearestSegment(s.x, s.y);
+    // Its street: the nearest one that isn't a back alley (no parking there, so no tow signs), which
+    // can be as near a sign on the kerb beside its mouth.
+    const off = (g: typeof city.segs[number]) => g.axis === 'h'
+      ? Math.max(0, g.x0 - s.x, s.x - g.x1) + Math.abs(s.y - g.y0) : Math.max(0, g.y0 - s.y, s.y - g.y1) + Math.abs(s.x - g.x0);
+    const seg = city.segs.filter(g => !g.alley).reduce((a, g) => (off(g) < off(a) ? g : a));
     const horizontal = seg.axis === 'h';
     const at = horizontal ? s.x : s.y;
     const side = Math.sign(horizontal ? s.y - seg.y0 : s.x - seg.x0);

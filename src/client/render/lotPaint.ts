@@ -51,6 +51,8 @@ export function paintLot(ctx: CanvasRenderingContext2D, lot: Lot, ground: string
     case 'plaza': if (WORLD.modern) { fill('#a29d92'); slabJoints(ctx, r, 3); } else fill('#b09a72'); break;
     case 'parking': fill(WORLD.modern ? '#45484d' : '#a8906a'); break;
     case 'containers': fill('#6f6c66'); break;
+    // An airport's airside: mown grass (its paving goes over it: airportPaint.ts).
+    case 'airfield': fill('#6b8a4c'); grass(ctx, r, lot.id * 31 + 7); break;
     case 'fleet': paintFleet(ctx, lot); break;
     case 'pad': {
       // A concrete pad; before concrete, a packed-earth yard (a parade ground).

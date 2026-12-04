@@ -11,6 +11,7 @@ import { Rng } from '../rng';
 import type { Body } from '../sim/physics';
 import { type City, type Dir, LANE_W, PARK_W, type RoadNode } from './cityTypes';
 import { alleySides } from './alleys';
+import { alleyProps } from './alleyProps';
 import { obbVsCircle } from './collision';
 
 /** One piece of street furniture: its kind (STREET_PROPS index), spot, and the way over the road
@@ -74,12 +75,14 @@ export class Breakables {
       const back = (hx ? node.wv : node.wh) / 2 + 1.5, right = road.width / 2 + 0.65;
       this.list.push({kind, x: node.x - hx * back - hy * right, y: node.y - hy * back + hx * right, ox: -hx, oy: -hy});
     }
+    // Bins, dumpsters and the bulb over the door, down the back alleys.
+    this.list.push(...alleyProps(city));
     this.towSigns = [];
     if (WORLD.modern) {
       const curb = new CurbFurniture(new CityMap(city));
       for (const p of this.list) {
         const along = STREET_PROPS[p.kind].along;
-        if (along === 'signal' || along === 'stop') curb.reserve(p.x,p.y);
+        if (along === 'signal' || along === 'stop' || along === 'alley') curb.reserve(p.x,p.y);
       }
       for (const p of this.list) {
         const along = STREET_PROPS[p.kind].along;

@@ -17,8 +17,8 @@ Live, in the workbench Blender (the user watches it rebuild):
 - `blender_run <repo>/art/review.py` with `--models a,b --views front34,rear34,side,top`
   (weapons: `wside,w34`), `--grid N`, `--size WxH`, `--name sheet` → `art/out/sheet_<name>.png`.
 
-Headless (same script; Blender 5.2, its full path if it isn't on your PATH):
-`blender -b --factory-startup -P art/build.py -- --export`
+Headless (same script; Blender 5.2, found through `tools.local.json` or its install folder, see
+`scripts/tools.ts`): `npm run blender -- -b --factory-startup -P art/build.py -- --export`
 
 ## Output
 `src/client/models/vehicles.glb` and `weapons.glb`, Draco-compressed. Each model is a node named
@@ -35,7 +35,7 @@ Redrock's builders: `horse.py` (lofted horses, each leg a moving part: anim `leg
 leg_rr` pivoting at shoulder/hip), `tack.py` (saddles, bridles, harness), `team.py` (horses in
 harness with pole or shafts), `wagon.py` (running gear) with `wagon_bodies.py` / `wagon_special.py`.
 A part's optional `part` property keeps same-tagged pieces apart (a team's two horses' legs).
-Headless: `blender -b --factory-startup -P art/build.py -- --universe redrock --export`.
+Headless: `npm run blender -- -b --factory-startup -P art/build.py -- --universe redrock --export`.
 
 The build runs in its own scene (`Gridlock`) and root collection, so other projects open in the
 same Blender are never touched or exported.

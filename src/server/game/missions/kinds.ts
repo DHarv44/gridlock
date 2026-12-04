@@ -7,6 +7,7 @@ import type { MissionState, Ped, Player } from '../entities';
 import { removeVehicle, unseatPed } from '../factory';
 import type { World } from '../world';
 import { findCurb, findSpot, gangCar, placeName, spawnEscorts, spawnMark, spawnRide } from './helpers';
+import { castTarget } from './crew';
 import { findIndoors, floorHint, type Indoors } from './indoors';
 import { meet } from './meet';
 import { postStash, stashTick } from './stash';
@@ -30,7 +31,7 @@ const me = (w: World, pl: Player) => { const p = w.peds.get(pl.pid); return p ? 
 /** A job set inside or upstairs (target.where), if there's somewhere to set it. */
 const indoorsFor = (w: World, st: MissionState, from: { x: number; y: number }): Indoors | null => {
   const s = spec(st), where = s.target?.where;
-  const ind = where ? findIndoors(w, from.x, from.y, s.distance[0], s.distance[1], where === 'upstairs') : null;
+  const ind = where ? findIndoors(w, from.x, from.y, s.distance[0], s.distance[1], where === 'upstairs', s.target?.floors) : null;
   if (ind) { st.indoors = ind; st.place = ind.place; }
   return ind;
 };
@@ -42,7 +43,7 @@ const hit: KindDef = {
     if (ind) {
       // Holed up inside: his muscle round him, one watching the way in, and upstairs maybe a
       // lookout in the lobby (missions/watch.ts).
-      const mark = spawnMark(w, st, st.rival, ind.spot, s.target?.hpMul ?? 1);
+      const mark = castTarget(w, st, ind, ind.spot, s.target?.hpMul ?? 1);
       st.focus = mark.id;
       postWatch(w, st, ind, mark, s.target?.escorts ?? 0, !!s.target?.lookout);
       return;

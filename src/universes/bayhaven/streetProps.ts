@@ -46,4 +46,25 @@ export const STREET_PROPS: StreetPropSpec[] = [
     parts: [{shape: 'cyl', w: 0.09, h: 2.25, color: '#9a9da0'},
       {shape: 'stopFace', w: 0.9, h: 0.9, y: 1.9, color: '#ffffff'}],
   },
+  // Down the back alleys, in front of the buildings facing one (world/alleyProps.ts).
+  {
+    id: 'dumpster', name: 'Dumpster', along: 'alley', perLot: [0, 1], radius: 0.95, depth: 1.15, knockSpeed: 11, carDamage: 22, slow: 0.62,
+    parts: [
+      { shape: 'box', w: 1.9, h: 1.05, d: 1.1, color: '#2f5a3c' },
+      { shape: 'box', w: 1.96, h: 0.14, d: 1.16, y: 0.3, color: '#264a31' },
+      { shape: 'box', w: 1.96, h: 0.1, d: 1.18, y: 1.05, color: '#1f3a28' },
+    ],
+  },
+  {
+    id: 'alley_bin', name: 'Trash can', along: 'alley', perLot: [0, 2], radius: 0.32, knockSpeed: 2, carDamage: 3, slow: 0.96, model: 'bin',
+    parts: [{ shape: 'cyl', w: 0.6, h: 0.95, color: '#3a3f3a' }],
+  },
+  {
+    // A bare bulb in a cage over the back door: a dim pool of light at night.
+    id: 'wall_lamp', name: 'Wall lamp', along: 'alley', onWall: true, perLot: [0, 1], radius: 0.05, knockSpeed: 99, carDamage: 0, slow: 1,
+    parts: [
+      { shape: 'box', w: 0.08, h: 0.08, d: 0.5, y: 3.25, out: 0.25, color: '#2b2d30' },
+      { shape: 'box', w: 0.28, h: 0.16, d: 0.28, y: 3.1, out: 0.5, color: '#e8dcb0', lamp: true },
+    ],
+  },
 ];
