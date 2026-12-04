@@ -133,8 +133,10 @@ export class Population {
       }
     }
     // A zoo's pens, each kept stocked with its animals (world/grounds.ts), spread down the ground
-    // they roam (clear of the shelter and rocks round the back).
+    // they roam (clear of the shelter and rocks round the back). A zoo that can be owned keeps its
+    // own (game/zoo/zooStock.ts, to its book).
     for (const g of w.city.grounds ?? []) for (const pen of g.pens) {
+      if (SERVICES[w.city.services[g.place]?.spec]?.zoo) break;
       const r = pen.roam, wide = r.x1 - r.x0 >= r.y1 - r.y0, cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2;
       const leash = Math.hypot(r.x1 - r.x0, r.y1 - r.y0) + 1;
       for (let n = 0; n < pen.count; n++) {

@@ -126,6 +126,8 @@ export class TableRoom {
   /** Esc from the game: the same as the button. */
   back(): void { this.tryLeave(this.warn); }
   private warn: string | undefined;
+  /** The screen's playing with the keys and the pad itself (TableScreen.grab). */
+  private grab = false;
 
   /** Redraws from the live state; only what changed reaches the page. `tick`: the screen's own clock. */
   refresh(tick = false): void {
@@ -138,6 +140,7 @@ export class TableRoom {
     const a: Act = (fn) => { this.acts.push(fn); return `data-a="${this.acts.length - 1}"`; };
     const s = v.screen(a);
     this.warn = s.leaveWarn;
+    this.grab = !!s.grab;
     if (tick) s.tick?.();
     const btn = (b: TBtn, cls: string, key: string) => {
       if (b.key && !b.off) this.keyed.set(b.key, b.act);
@@ -200,6 +203,7 @@ export class TableRoom {
 
   nav(c: NavCmd): void {
     if (c === 'back') { this.back(); return; }
+    if (this.grab) return;
     const list = this.choices();
     if (!list.length) return;
     let i = Math.max(0, list.findIndex((b) => b.dataset.k === this.focus));
@@ -228,7 +232,7 @@ export class TableRoom {
   }
 
   private onKey(e: KeyboardEvent): void {
-    if ((e.target as HTMLElement)?.matches?.('input')) return;
+    if ((e.target as HTMLElement)?.matches?.('input') || this.grab) return;
     // A move's own key (F fold, C call, Space spin...) first; then picking and pressing.
     const own = this.keyed.get(e.code);
     if (own && !e.repeat) { e.preventDefault(); e.stopPropagation(); own(); this.refresh(); return; }

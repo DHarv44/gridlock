@@ -39,6 +39,9 @@ export interface TableScreen {
   leaveText?: string;
   /** Run on the screen's own clock, four times a second (a slot machine's auto-spin). */
   tick?: () => void;
+  /** The felt takes the keys and the pad itself (an arcade game being played): the box doesn't
+   *  move its pick or press its buttons, only leaves on Esc / B. */
+  grab?: boolean;
 }
 
 /** What you've picked but not sent yet, per game (kept while you're at the table). */

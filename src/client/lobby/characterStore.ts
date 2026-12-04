@@ -2,6 +2,7 @@
 // respect. Taken along when joining a game; the server sends progress back to save here. Each is
 // tagged with its universe (UNIVERSE.id); only this universe's characters are listed.
 import { type CharacterProgress, type CharacterSave, cleanLook, cleanName, cleanVoice, MAX_CHARACTERS, RULES, UNIVERSE } from '../../shared/packs';
+import { cleanRules, type Fate, type HardRules, hasRules, inheritance } from '../../shared/hardcore';
 
 // v3: the builder's looks (body, clothes, facial hair, accessories). Characters are kept when the
 // save changes: v2's come across once, with whatever of their look still fits (the user's call,
@@ -52,7 +53,7 @@ function store(list: CharacterSave[]): void {
 }
 
 /** Makes a new character, or returns why it can't. */
-export function createCharacter(rawName: string, look: unknown, voice?: string): CharacterSave | string {
+export function createCharacter(rawName: string, look: unknown, voice?: string, rules?: HardRules): CharacterSave | string {
   const name = cleanName(rawName);
   if (!name) return 'Names need 2–16 letters or digits.';
   const list = loadCharacters();
@@ -61,6 +62,11 @@ export function createCharacter(rawName: string, look: unknown, voice?: string):
   const now = Date.now();
   const id = [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, '0')).join('');
   const c: CharacterSave = { id, universe: UNIVERSE.id, name, look: cleanLook(look), voice: cleanVoice(voice), created: now, lastPlayed: now, cash: RULES.startCash, bank: 0, garage: [], felonies: {}, crimes: {}, deaths: 0, respect: {} };
+  if (hasRules(rules)) c.rules = cleanRules(rules);
+  // What the last One Life character to fall leaves the next one made (nothing yet: shared/hardcore.ts
+  // inheritance; a real one would also need marking as passed on, so it's only had once).
+  const fallen = list.map((x) => x.fate?.dead).filter((m) => !!m).sort((a, b) => b.at - a.at)[0];
+  if (fallen) Object.assign(c, inheritance(fallen));
   store([c, ...loadAll()]);
   return c;
 }
@@ -97,6 +103,16 @@ export function playTime(secs = 0): string {
 }
 
 /** Saves progress the server sent for a character. */
+/** A character's hardcore rules and fate from the server (server/fate.ts). */
+export function saveFate(id: string, rules?: HardRules, fate?: Fate): void {
+  const list = loadAll();
+  const c = list.find((x) => x.id === id);
+  if (!c) return;
+  if (hasRules(rules)) c.rules = cleanRules(rules);
+  if (fate?.dead || fate?.jail) c.fate = fate; else delete c.fate;
+  store(list);
+}
+
 export function saveProgress(id: string, p: CharacterProgress): void {
   const list = loadAll();
   const c = list.find((x) => x.id === id);

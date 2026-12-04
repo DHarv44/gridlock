@@ -13,7 +13,7 @@ const { PEDS, RULES, ZONES, pedIndex } = await import('../src/shared/packs');
 const { PEE_OFF, PF } = await import('../src/shared/protocol');
 const { spawnPed } = await import('../src/server/game/factory');
 const { setTask } = await import('../src/server/game/ai/tasks');
-const { pedSpawn } = await import('../src/server/game/systems/spawnPoints');
+const { DIR_VEC } = await import('../src/shared/world/cityTypes');
 const { buildSnapshot } = await import('../src/server/game/systems/snapshot');
 const { PEE_S } = await import('../src/server/game/ai/relief');
 
@@ -51,9 +51,12 @@ check(bums.every((b) => !b.resident && b.npcGender === 'male'), 'nobody\'s resid
 
 // 2. One with somewhere to pee goes and does it.
 for (const p of [...w.peds.values()]) if (!p.player) w.peds.delete(p.id);
-const s = pedSpawn(w, me.body.x, me.body.y, 6, 30)!;
-const bum = spawnPed(w, BUM, s.spot.x, s.spot.y, 0);
-bum.ai!.block = s.block.id;
+// On the pavement a few metres out from a building's front wall.
+const lot = block.lots.map((id) => w.city.lots[id]).find((l) => l.building && l.front >= 0)!;
+const [fx, fy] = DIR_VEC[lot.front as 0 | 1 | 2 | 3], br = lot.building!.rect;
+const wx = fx > 0 ? br.x1 : fx < 0 ? br.x0 : (br.x0 + br.x1) / 2, wy = fy > 0 ? br.y1 : fy < 0 ? br.y0 : (br.y0 + br.y1) / 2;
+const bum = spawnPed(w, BUM, wx + fx * 3 + fy * 2.5, wy + fy * 3 + fx * 2.5, 0);
+bum.ai!.block = block.id;
 setTask(bum, 'wander');
 bum.spec = { ...PEDS[BUM], pees: 0.6 }; // every look round, for the test
 w.rebuildHashes?.();

@@ -31,6 +31,9 @@ export function launch(d: LaunchDeps, who: CharacterSave | string, trip: Trip): 
   let started = false;
   conn.onClose = (reason) => {
     busy = false;
+    // No reason: the server ended this character's game (dead for good, or inside): back to the front,
+    // where their card says so.
+    if (started && !reason) { location.hash = ''; location.reload(); return; }
     if (started) { alert(reason); location.reload(); return; }
     d.error(reason);
   };

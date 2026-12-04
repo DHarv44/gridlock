@@ -36,7 +36,9 @@ export function drop(w: World, x: number, y: number, stacks: readonly Stack[], l
 /** Things off someone (items, a full backpack, guns with their ammo) left on the ground, a little apart. */
 export function dropThings(w: World, x: number, y: number, things: readonly Thing[], life = RULES.itemPickupLife): number[] {
   const ids: number[] = [];
-  things.forEach((t, k) => {
+  // A gun's fitted parts fall beside it, each a pickup of its own.
+  const all = things.flatMap((t): Thing[] => (isGun(t) && t.h.parts?.length ? [t, ...t.h.parts.map((i) => ({ u: 0, i, n: 1 }))] : [t]));
+  all.forEach((t, k) => {
     const a = k * 2.4, r = k ? 0.5 + 0.15 * k : 0;
     const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r;
     if (w.map.isWater(px, py)) return;

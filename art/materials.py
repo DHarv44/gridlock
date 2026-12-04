@@ -97,6 +97,14 @@ PALETTE = {
     # the keno screen (bar.py): the client draws the bar's live draw on it
     "keno_screen":  ((0.03, 0.10, 0.27), 0.10, 0.15, "keno_screen"),
     "speaker_cloth": ((0.06, 0.055, 0.05), 0.00, 0.95, "fixed"),
+    # arcade cabinets (arcade.py): the client draws the game on `arc_screen`, its name on
+    # `arc_marquee`, every cabinet's best on the board's `arc_board`, and tints `arc_trim` per game
+    "arc_body":     ((0.025, 0.025, 0.03), 0.10, 0.55, "fixed"),
+    "arc_trim":     ((0.90, 0.30, 0.20), 0.15, 0.35, "arc_trim"),
+    "arc_screen":   ((0.02, 0.02, 0.03), 0.10, 0.12, "arc_screen"),
+    "arc_marquee":  ((0.90, 0.90, 0.90), 0.00, 0.30, "arc_marquee"),
+    "arc_board":    ((0.02, 0.02, 0.03), 0.10, 0.20, "arc_board"),
+    "arc_glow":     ((0.50, 0.50, 0.90), 0.00, 1.00, "arc_glow"),
     "smoked_glass": ((0.08, 0.07, 0.06), 0.10, 0.06, "fixed"),
     # trees (trees.py): leaves white, tinted per tree by the client
     "leaf":        ((1.00, 1.00, 1.00), 0.00, 0.85, "leaf"),
@@ -138,6 +146,8 @@ PALETTE = {
     "penguin_orange": ((0.95, 0.40, 0.10), 0.00, 0.55, "fixed"),
     "camel_coat":    ((0.72, 0.56, 0.36), 0.00, 0.95, "fixed"),
     "camel_pad":     ((0.30, 0.25, 0.21), 0.00, 0.90, "fixed"),
+    "panther_coat":  ((0.035, 0.033, 0.036), 0.00, 0.55, "fixed"),
+    "panther_eye":   ((0.78, 0.66, 0.16), 0.10, 0.25, "fixed"),
     # parks and the zoo (park.py, zoo_pieces.py): render/parkView.ts and zooView.ts draw `water` glossy,
     # `glass` see-through, `sign` with the exhibit's name, `leaf` tinted like the trees
     "pk_wood":     ((0.46, 0.29, 0.16), 0.00, 0.70, "fixed"),

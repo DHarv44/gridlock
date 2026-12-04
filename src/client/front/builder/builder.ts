@@ -1,7 +1,8 @@
 // The character builder (docs/FRONTEND.md): the character full size on a lit stage over the
 // blurred city, and beside them the menu: name, the four categories (parts.ts), voice, randomise,
-// and create (or save, editing a look). Ctrl+Z / Ctrl+Y undo and redo. Leaving with changes asks.
+// a new character's hardcore rules, and create (or save, editing a look). Ctrl+Z / Ctrl+Y undo and redo. Leaving with changes asks.
 import { CHARACTER_LOOKS, type CharacterSave, cleanLook, cleanVoice, COLOUR_KEYS, type LookKey, PLAYER_VOICES } from '../../../shared/packs';
+import { HARD_RULES, type HardRules } from '../../../shared/hardcore';
 import { createCharacter, updateLook } from '../../lobby/characterStore';
 import { card, type Front } from '../context';
 import type { Row, Screen } from '../menu';
@@ -16,6 +17,8 @@ const nothing = (key: LookKey, i: number) => i === 0 && ['beard', 'hat', 'eyewea
 export function builderScreen(f: Front, edit?: CharacterSave): Screen {
   const h = new History(edit ? { name: edit.name, look: cleanLook(edit.look), voice: cleanVoice(edit.voice) } : newDraft());
   let rolledName = !edit, dirty = false;
+  // Hardcore rules: picked once, here, for a new character; they keep them (shared/hardcore.ts).
+  let rules: HardRules = {};
   let stage: Stage | null = null;
   const front = document.getElementById('front')!;
 
@@ -40,7 +43,7 @@ export function builderScreen(f: Front, edit?: CharacterSave): Screen {
   const finish = () => {
     const d = h.draft;
     if (edit) { updateLook(edit.id, d.look, d.voice); dirty = false; f.select(edit.id); f.menu.pop(); return; }
-    const c = createCharacter(d.name, d.look, d.voice);
+    const c = createCharacter(d.name, d.look, d.voice, rules);
     if (typeof c === 'string') { f.error(c); return; }
     dirty = false;
     f.select(c.id);
@@ -83,6 +86,12 @@ export function builderScreen(f: Front, edit?: CharacterSave): Screen {
       label: 'Randomise', sub: 'A whole new look', onFocus: () => b.focus('full'),
       act: () => change({ ...h.draft, name: rolledName ? rollName(h.draft.voice) : h.draft.name, look: rollLook(h.draft.look, h.draft.voice) }),
     },
+    ...(edit ? [] : HARD_RULES.map((r, i): Row => ({
+      group: i === 0 ? 'Rules' : undefined, label: r.label, value: () => (rules[r.key] ? 'On' : 'Off'),
+      onFocus: () => b.focus('full'),
+      step: () => { rules = { ...rules, [r.key]: !rules[r.key] }; dirty = true; f.menu.refresh(); },
+      detail: () => card(r.label, [r.about, 'Picked now, for good: it can\'t be switched off later.']),
+    }))),
     {
       group: ' ', label: edit ? 'Save look' : 'Create character', sub: edit ? undefined : h.draft.name, onFocus: () => b.focus('full'), act: finish,
     },

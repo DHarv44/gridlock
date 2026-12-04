@@ -43,12 +43,15 @@ import { CardTables } from './game/systems/cardTables';
 import { BarGames } from './game/systems/barGames';
 import { Jukeboxes } from './game/systems/jukebox';
 import { KenoScreens } from './game/systems/keno';
+import { Arcades } from './game/systems/arcade';
 import { Crews } from './game/systems/crews';
 import { dialFriend, meetFriend, sendFriends, updateInvites } from './game/systems/cardInvites';
 import { equipStart, makeAvatar, processPlayers } from './game/systems/players';
+import { admit, endLife, sendDown } from './fate';
 import { updateFires, updateProjectiles } from './game/systems/projectiles';
 import { updateTrailers } from './game/systems/trailers';
 import { updateMounts } from './game/systems/mounts';
+import { updateStalkers } from './game/systems/stalker';
 import { buildSnapshot, playerList } from './game/systems/snapshot';
 import { Population } from './game/systems/population';
 import { updateWanted } from './game/systems/wanted';
@@ -59,6 +62,7 @@ import { Feelings } from './game/feelings';
 import { LifeEvents } from './game/lifeEvents';
 import { Inventory } from './game/items/inventory';
 import { Placements } from './game/items/placements';
+import { ZooBook } from './game/zoo/zooBook';
 import { loadGear, saveGear } from './game/items/gearSave';
 import { inspectBuilding, inspectEntity } from './game/inspection';
 import { World } from './game/world';
@@ -133,6 +137,8 @@ export class Room {
     this.placements = new Placements(w, save?.placed);
     this.placements.housing = this.housing;
     this.placements.onChange = (pl) => { this.items.send(pl); this.sendSave(pl); this.persist(); };
+    this.zoos = new ZooBook(w, save?.zoos, (key) => this.ownerName(key));
+    this.zoos.onChange = (pl) => { if (pl) this.sendSave(pl); };
     this.feelings = new Feelings(w, this.census);
     w.onHurt = (victim, attacker) => this.feelings.hurt(victim, attacker);
     this.firms = new FirmBook(w, this.census, key => this.ownerName(key));
@@ -161,6 +167,7 @@ export class Room {
     const till = (propId: number, dollars: number) => this.business.safes.set(propId, (this.business.safes.get(propId) ?? 0) + dollars);
     this.jukeboxes = new Jukeboxes(w, (pl) => this.sendSave(pl), this.econ.owners, till, save?.jukeboxes);
     this.keno = new KenoScreens(w, (pl) => this.sendSave(pl));
+    this.arcade = new Arcades(w, (pl) => this.sendSave(pl), this.econ.owners, till, save?.arcade);
     this.crews = new Crews(w, save?.crews);
     this.crews.onChange = () => this.persist();
     // Story missions ask crewmates along by phone (game/story/join.ts).
@@ -179,6 +186,18 @@ export class Room {
     };
     w.onCrate = (pl, pk) => this.missions.onCrate(pl, pk);
     w.onFelony = (pl) => this.sendProfile(pl);
+    // One Life (server/fate.ts): the memorial to their browser, and they're out of the game.
+    // Jail Time: the sentence to their browser, and they're out of the game until it's served.
+    w.outOfPlay = (pl) => {
+      const dead = pl.mode === Mode.Dead ? endLife(w, pl) : null;
+      const jail = pl.mode === Mode.Busted ? sendDown(w, pl) : null;
+      if (!dead && !jail) return false;
+      this.storeProfile(pl);
+      pl.send({ t: 'fate', id: pl.character!.id, rules: pl.hard?.rules, fate: dead ? { dead } : { jail: jail! } } satisfies S2C);
+      w.notify('kill', dead ? `${pl.name} is gone for good` : `${pl.name} got ${jail!.days} day${jail!.days === 1 ? '' : 's'}`);
+      pl.close?.();
+      return true;
+    };
     w.onCars = (pl) => { this.sendProfile(pl); this.sendSave(pl); };
     w.earn = (pl, amount) => { pl.cash += amount; pl.earned += amount; };
     w.earnToBank = (pl, amount) => { pl.bank += amount; pl.earned += amount; };
@@ -196,6 +215,8 @@ export class Room {
   readonly items: Inventory;
   /** What players have put down in their rooms (game/items/placements.ts). */
   readonly placements: Placements;
+  /** The zoos a player can own and run (game/zoo/zooBook.ts, docs/ZOO.md). */
+  readonly zoos: ZooBook;
   /** Players' crews (game/systems/crews.ts). */
   readonly crews: Crews;
   readonly missions: Missions;
@@ -218,6 +239,8 @@ export class Room {
   readonly jukeboxes: Jukeboxes;
   /** The bars' keno screens (systems/keno.ts). */
   readonly keno: KenoScreens;
+  /** The arcades' cabinets and their high-score tables (systems/arcade.ts). */
+  readonly arcade: Arcades;
 
   /** Headless monitors watching (watchers.ts). */
   readonly watchers = new Watchers();
@@ -236,6 +259,9 @@ export class Room {
     if (character) name = character.name;
     if (w.players.size >= RULES.maxPlayers) return 'Room is full.';
     if ([...w.players.values()].some((p) => p.name.toLowerCase() === name.toLowerCase())) return 'That name is already playing in this room.';
+    // Dead (One Life) or inside (Jail Time): not playable (server/fate.ts).
+    const fate = character ? admit(character) : null;
+    if (fate?.refuse) return fate.refuse;
     const legacyName = name.toLowerCase();
     const key = character ? `character:${character.id}` : `guest:${legacyName}`;
     // Older rooms recorded only a display name. Bind that entry once on the first matching join.
@@ -260,11 +286,13 @@ export class Room {
       garageCar: 0, ping: 0, send: (m) => conn.send(JSON.stringify(m)), sendRaw: (s) => conn.send(s),
       spawnCdT: 0, bustT: 0, lastPlace: -1, gunCrimeT: -9, seenCheckT: 0, sent: new Map(), snapCount: 0,
       skills: { ...(prof.skills ?? {}) }, respect: { ...(prof.respect ?? {}) }, met: new Set(prof.met ?? []), gear: loadGear(prof.gear), mission: null, boothCd: new Map(), blownRun: 0, cell: newCell(w, prof.respect ?? {}), frags: 0, earned: 0, itTime: 0,
-      ...(character ? { character: { id: character.id }, look: character.look } : {}),
+      ...(character ? { character: { id: character.id }, look: character.look, hard: { rules: fate!.rules, played: character.played ?? 0, joined: Date.now() } } : {}),
+      close: () => conn.close(),
     };
     // Characters pick up where they left off (any room: it's the same city); others at the hospital.
-    const resume = resumeSpot(w, character?.last);
-    const spawn = resume ?? this.spawnPoint(pl);
+    // Out of jail (Jail Time): at the gate of the station they were held at.
+    const resume = fate?.release ? null : resumeSpot(w, character?.last);
+    const spawn = fate?.release ?? resume ?? this.spawnPoint(pl);
     const ped = makeAvatar(w, pl, spawn.x, spawn.y);
     equipStart(ped);
     if (resume) { ped.body.angle = resume.angle; resumeVehicle(w, pl, ped, resume, this.code); }
@@ -273,6 +301,10 @@ export class Room {
     pl.send({ t: 'welcome', id: pl.id, room: this.code, seed: w.seed, maxPlayers: RULES.maxPlayers } satisfies S2C);
     pl.send({ t: 'settings', settings: w.settings } satisfies S2C);
     this.sendSave(pl);
+    // Their rules as the server keeps them (the browser's copy may have lost them), and a served
+    // sentence off their card.
+    if (character) pl.send({ t: 'fate', id: character.id, rules: fate!.rules, fate: fate!.fate } satisfies S2C);
+    if (fate?.release) w.notify('info', 'Time served. You\'re out.', pl);
     this.sendProfile(pl);
     this.sendOwners();
     this.sendHomes(pl);
@@ -282,8 +314,10 @@ export class Room {
     pl.send({ t: 'doors', open: this.doorways.open() } satisfies S2C);
     this.furniture.sendTo(pl);
     this.placements.sendTo(pl);
+    this.zoos.sendTo(pl);
     this.jukeboxes.sendTo(pl);
     this.keno.sendTo(pl);
+    this.arcade.sendTo(pl);
     sendFriends(pl);
     this.crews.joined(pl);
     w.notify('info', `${name} joined`);
@@ -314,6 +348,7 @@ export class Room {
     const w = this.world;
     this.tables.leave(pl); // cashed out first, so it's saved
     this.barGames.leave(pl);
+    this.arcade.leave(pl);
     this.storeProfile(pl);
     this.items.forget(pl);
     this.missions.drop(pl);
@@ -343,6 +378,12 @@ export class Room {
       case 'place': {
         const err = this.placements.handle(pl, msg);
         if (err) pl.send({ t: 'msg', kind: 'warn', text: err } satisfies S2C);
+        break;
+      }
+      case 'zoo': {
+        const err = this.zoos.handle(pl, msg);
+        if (err) pl.send({ t: 'msg', kind: 'warn', text: err } satisfies S2C);
+        else this.persist();
         break;
       }
       case 'buy': {
@@ -485,6 +526,7 @@ export class Room {
         if (msg.op === 'meet') meetFriend(this.world, pl, Number(msg.table));
         else if (this.jukeboxes.wants(msg)) this.jukeboxes.handle(pl, msg);
         else if (this.keno.wants(msg)) this.keno.handle(pl, msg);
+        else if (this.arcade.wants(msg)) this.arcade.handle(pl, msg);
         else if (this.barGames.wants(pl, msg)) this.barGames.handle(pl, msg);
         else this.tables.handle(pl, msg);
         break;
@@ -602,7 +644,7 @@ export class Room {
   persist(mark?: (phase: string) => void): void {
     this.pop.checkpoint();
     for (const pl of this.world.players.values()) this.storeProfile(pl);
-    const save: RoomSave = { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, owners: [...this.econ.owners.entries()], safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), placed: this.placements.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), profiles: this.profiles };
+    const save: RoomSave = { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, owners: [...this.econ.owners.entries()], safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), placed: this.placements.save(), zoos: this.zoos.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), arcade: this.arcade.saved(), profiles: this.profiles };
     mark?.('Save capture');
     saveRoom(this.code, save, mark);
   }
@@ -691,6 +733,7 @@ export class Room {
     updateNpcPeds(w, DT);
     w.traceStep?.('room', 'Mount movement');
     updateMounts(w, DT);
+    updateStalkers(w, DT);
     w.traceStep?.('room', 'Vehicle movement');
     updateVehicles(w, DT);
     updateBurnouts(w, DT);
@@ -738,6 +781,7 @@ export class Room {
     this.barGames.update();
     this.jukeboxes.update();
     this.keno.update();
+    this.zoos.update();
     updateInvites(w, DT, (t) => this.tables.inUse(t));
     this.tickCount++;
     if (this.tickCount % TICK_HZ === 0) this.rounds.check(w);

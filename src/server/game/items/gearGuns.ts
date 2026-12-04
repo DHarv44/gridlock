@@ -69,7 +69,11 @@ export function stowThing(gear: Gear, t: Thing, p?: Ped): number {
   let got = 0;
   if (isGun(t)) {
     const had = gunsIn(gear).find((g) => g.h.w === t.h.w);
-    if (had) { had.h.ammo += t.h.ammo + t.h.clip; if (t.h.bought) had.h.bought = true; got = 1; }
+    if (had) {
+      had.h.ammo += t.h.ammo + t.h.clip; if (t.h.bought) had.h.bought = true; got = 1;
+      // The second gun's parts come off it and go with your things (they're yours too).
+      for (const i of t.h.parts ?? []) stowItem(carried(gear), i, 1, { bought: !!t.h.bought });
+    }
     else {
       const slot = GUN_SLOTS.find((s) => !gear.slots[s] && fitsSlot(s, t));
       if (slot) { gear.slots[slot] = t; got = 1; } else got = placeIn(carried(gear), t) ? 1 : 0;
