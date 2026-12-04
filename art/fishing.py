@@ -18,9 +18,12 @@ Y = 0 along it; free pieces stand on the origin:
               held by boat props: red antifouling below the waterline, topsides, a wheelhouse forward
   winch       the slipway's hauling winch on a concrete plinth: its drum, frame and motor
   fish_boxes  plastic fish boxes stacked on a pallet on the wharf
-  pot_stack   lobster pots stacked three high on the wharf, a coil of rope on top"""
+  pot_stack   lobster pots stacked three high on the wharf, a coil of rope on top
+  fish_stall  a fishmonger's stall under the market's canopy, its customer side +X: ice, the catch, a scale
+  gull_*      a herring gull in parts the client moves (gull.py)"""
 import math
 
+import gull
 import kit
 import materials as M
 import workhull
@@ -189,9 +192,44 @@ def pot_stack(col):
     return out
 
 
+def fish_stall(col):
+    """A fishmonger's stall: a steel table, its bed of ice sloping down to the customer, the catch laid
+    on it in rows head out, price tags in the ice, a hanging scale at one end, boxes under it."""
+    galv, steel, ice = M.get("st_galv"), M.get("fs_steel"), M.get("fs_ice")
+    out = [kit.prism("bed", [(-0.5, 0.8), (0.5, 0.8), (0.5, 0.86), (-0.5, 1.02)], -1.2, 1.2, col, ice)]
+    out.append(kit.prism("tray", [(-0.52, 0.74), (0.52, 0.74), (0.52, 0.9), (0.48, 0.9), (0.48, 0.8), (-0.52, 0.8)], -1.22, 1.22, col, galv))
+    for x in (-0.45, 0.45):
+        for y in (-1.1, 1.1):
+            out.append(kit.box("leg", x - 0.025, x + 0.025, y - 0.025, y + 0.025, 0.0, 0.74, col, steel))
+    out.append(kit.box("shelf", -0.45, 0.45, -1.1, 1.1, 0.18, 0.21, col, galv))
+    # The catch: silver fish, red fish and mackerel by turns along the stall.
+    kinds = ("fs_fish", "fs_fish_red", "fs_fish_dark")
+    for j, y in enumerate((-0.95, -0.62, -0.29, 0.04, 0.37, 0.7)):
+        mat = M.get(kinds[j // 2])
+        for i, x in enumerate((-0.32, 0.0, 0.32)):
+            z, yy = 0.86 + (0.5 - x) * 0.16 + 0.025, y + (i % 2) * 0.06
+            out.append(kit.lathe("fish", [(-0.17, 0.0), (-0.13, 0.024), (0.0, 0.036), (0.11, 0.03), (0.17, 0.0)], col, mat, n=6,
+                                 axis='X', at=(x, yy, z)))
+            out.append(kit.plan_prism("tail", [(x - 0.14, yy), (x - 0.21, yy - 0.045), (x - 0.21, yy + 0.045)], z - 0.008, z + 0.008, col, mat))
+    for y in (-0.8, 0.2):
+        out.append(kit.box("tag", 0.4, 0.42, y - 0.06, y + 0.06, 0.86, 0.95, col, M.get("fs_enamel")))
+    # The scale on its post at the far end: arm, dial, the pan hung under it on its chains.
+    out.append(kit.box("post", -0.5, -0.46, 1.24, 1.28, 0.0, 1.95, col, steel))
+    out.append(kit.box("arm", -0.5, 0.15, 1.24, 1.28, 1.91, 1.95, col, steel))
+    out.append(kit.lathe("dial", [(-0.03, 0.0), (-0.03, 0.12), (0.03, 0.12), (0.03, 0.0)], col, M.get("fs_enamel"), n=14, axis='X', at=(0.12, 1.26, 1.7)))
+    out.append(kit.lathe("face", [(0.031, 0.0), (0.031, 0.1), (0.034, 0.1), (0.034, 0.0)], col, M.get("fs_board"), n=14, axis='X', at=(0.12, 1.26, 1.7)))
+    out.append(kit.lathe("pan", [(1.3, 0.0), (1.3, 0.14), (1.36, 0.17), (1.38, 0.17), (1.34, 0.0)], col, galv, n=14, axis='Z', at=(0.12, 1.26, 0.0)))
+    for a in (0.0, 2.1, 4.2):
+        out.append(kit.tube("chain", [(0.12, 1.26, 1.58), (0.12 + 0.15 * math.cos(a), 1.26 + 0.15 * math.sin(a), 1.37)], 0.006, col, galv, n=3, caps=False))
+    for k, (x, y) in enumerate(((-0.1, -0.6), (-0.1, 0.5))):
+        out.append(kit.box("box", x - 0.29, x + 0.29, y - 0.24, y + 0.24, 0.21, 0.47, col, M.get("fs_box_blue" if k else "fs_box_grey")))
+    return out
+
+
 MODELS = {"canopy_bay": canopy_bay, "vent": vent, "stack": stack, "condenser": condenser, "flagpole": flagpole,
           "picnic": picnic, "net_rack": net_rack, "net_pile": net_pile, "hull": hull, "winch": winch,
-          "fish_boxes": fish_boxes, "pot_stack": pot_stack}
+          "fish_boxes": fish_boxes, "pot_stack": pot_stack, "fish_stall": fish_stall,
+          "gull_body": gull.body, "gull_wing": gull.wing, "gull_legs": gull.legs}
 
 
 def build(mid, col):

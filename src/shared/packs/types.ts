@@ -517,6 +517,24 @@ export interface PremisesSpec {
   roof?: string[];
   /** Its pin on the maps (none: unmarked). A property that takes the lot shows its own instead. */
   icon?: MapIcon;
+  /** Trade out front (world/fishMarket.ts, server systems/fishMarket.ts). */
+  market?: MarketSpec;
+}
+
+/** A market's early trade: its stalls stand out front under the canopy all day; their keepers (ped
+ *  archetype `keeper`) are at them from `open` to `close` (hours of the day), and from `open` until
+ *  `rush` ends, `buyers` at each stall and the buyers' vans (`vans`, `vanCount` of them) on the
+ *  wharf. */
+export interface MarketSpec {
+  stalls: number;
+  open: number;
+  rush: number;
+  close: number;
+  keeper: string;
+  buyers: WeightedId[];
+  buyersPerStall: number;
+  vans: WeightedId[];
+  vanCount: number;
 }
 
 /** An airport (ZoneSpec.layout 'airport'): one block in the corner of the map nearest its district,

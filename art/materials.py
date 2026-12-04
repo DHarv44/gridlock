@@ -259,6 +259,17 @@ PALETTE = {
     "fs_box_red":  ((0.70, 0.16, 0.12), 0.00, 0.55, "fixed"),
     "fs_box_grey": ((0.62, 0.64, 0.64), 0.00, 0.55, "fixed"),
     "fs_rope":     ((0.80, 0.62, 0.22), 0.00, 0.90, "fixed"),
+    "fs_ice":      ((0.90, 0.95, 0.97), 0.00, 0.45, "fixed"),
+    "fs_fish":     ((0.74, 0.78, 0.80), 0.10, 0.35, "fixed"),
+    "fs_fish_dark": ((0.30, 0.44, 0.48), 0.05, 0.40, "fixed"),
+    "fs_fish_red": ((0.78, 0.30, 0.22), 0.20, 0.40, "fixed"),
+    "fs_enamel":   ((0.86, 0.86, 0.82), 0.00, 0.35, "fixed"),
+    "fs_board":    ((0.08, 0.09, 0.09), 0.00, 0.90, "fixed"),
+    "fs_gull":     ((0.90, 0.90, 0.88), 0.00, 0.80, "fixed"),
+    "fs_gull_back": ((0.55, 0.58, 0.62), 0.00, 0.80, "fixed"),
+    "fs_gull_tip": ((0.06, 0.06, 0.07), 0.00, 0.80, "fixed"),
+    "fs_beak":     ((0.90, 0.72, 0.12), 0.00, 0.60, "fixed"),
+    "fs_gull_leg": ((0.82, 0.58, 0.52), 0.00, 0.70, "fixed"),
     # people's body forms (people.py): coloured per piece by the client
     "pp_form":     ((1.00, 1.00, 1.00), 0.00, 0.80, "fixed"),
     # weapons (names match the client's looks in render/weaponMesh.ts)
