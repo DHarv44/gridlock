@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 298, date: '2026-12-04', title: 'Ambulances out of the bay, limos off the kerb', items: [
+    'An ambulance parked nose-in at the hospital no longer pushes against the wall when it\'s called out. It backs out to the street and goes.',
+    'A limo parked tight against the kerb eases out on a gentle arc, then turns into the lane, where before it sat there for good.',
+  ] },
   { id: 297, date: '2026-12-04', title: 'The zoo busy from the start', items: [
     'Join during the zoo\'s opening hours and its visitors are already about, not only from the next hour on.',
   ] },
