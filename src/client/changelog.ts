@@ -5,10 +5,17 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 267, date: '2026-12-04', title: 'The zoo\'s own people', items: [
+  { id: 268, date: '2026-12-04', title: 'The zoo\'s own people', items: [
     'The zoo\'s keepers, vet, guards and new ticket seller are people from the town, each in their own uniform. Look at one and you\'ll see their name and job.',
     'They walk in for their shift and go home after it, so the zoo is quieter at night. Nobody at the window after hours means no till to rob.',
     'Own the zoo and hiring takes on someone out of work; letting one go puts them out of work again.',
+  ] },
+  { id: 267, date: '2026-12-04', title: 'Herring Quay: the premises (in progress)', items: [
+    'The fish market, the cannery, the cold store and the boatyard have their names painted big across their roofs, so you can find them from above, and on boards over their doors.',
+    'The crab shack, the chowder hut and the harbourmaster\'s office have awnings with their names on.',
+    'The fish market has a steel canopy along its front. The cannery has a tall flue, and the cold store has refrigeration plant down its side.',
+    'Nets hang drying outside the net lofts. The shacks and the Rusty Hook have picnic tables out front, and a flag flies over the harbourmaster\'s.',
+    'Two fishing boats are hauled out on stands in the boatyard, with the winch at the top of the slipway.',
   ] },
   { id: 266, date: '2026-12-04', title: 'Neon FM', items: [
     'The club station on 106.1 has a new name: Neon FM. Same songs.',

@@ -100,6 +100,20 @@ function layout(shore: Shore, quay: number, a: number, b: number): Harbour {
   return { shore, a, b, quay, wharf, hard, slip, piers, mole, light };
 }
 
+/** The map point `t` along a harbour's shore and `d` out to sea from its quay line. */
+export function harbourPoint(h: Harbour, t: number, d: number): [number, number] {
+  const sea = h.shore === 'n' || h.shore === 'w' ? -1 : 1;
+  return h.shore === 'n' || h.shore === 's' ? [t, h.quay + sea * d] : [h.quay + sea * d, t];
+}
+
+/** The boatyard: boats hauled out on the hardstand (`t` along, `d` out to their middle, lying bow to
+ *  sea), either side of the slipway, and the winch at the slipway's head that hauls them up it. */
+export function boatyard(h: Harbour): { hulls: { t: number; d: number }[]; winch: { t: number; d: number } } {
+  return { hulls: [{ t: h.b - 33, d: 9.5 }, { t: h.b - 8, d: 9.5 }], winch: { t: h.b - HARD_L / 2, d: 2.2 } };
+}
+/** A hauled-out boat's footprint (m): its length, its beam with the props either side. */
+const HULL_L = 11, HULL_B = 4;
+
 /** Every deck a harbour lays over the water: dry ground to walk and drive on. */
 export function harbourDecks(city: City): Rect[] {
   return (city.harbours ?? []).flatMap((h) => [h.wharf, h.hard, h.slip, ...h.piers, ...h.mole]);
@@ -117,8 +131,9 @@ export function inHarbour(city: City, shore: Shore, t: number, pad = 0): boolean
 
 const ROCK = ['#7d7b76', '#8c8982', '#6e6c68', '#97938a', '#85827b'];
 
-/** The breakwater's rock armour along its seaward faces (turned boxes), and the light at its end (a
- *  plain box): solid, kind 'harbour' (drawn by render/harbourView.ts). */
+/** The breakwater's rock armour along its seaward faces (turned boxes), the light at its end, the
+ *  boatyard's hauled-out boats and winch (plain boxes): solid, kind 'harbour' (drawn by
+ *  render/harbourView.ts and render/harbourPremises.ts). */
 export function harbourObstacles(city: City, seed: number): Obstacle[] {
   const out: Obstacle[] = [];
   let s = seed ^ 0x4a4b;
@@ -138,6 +153,14 @@ export function harbourObstacles(city: City, seed: number): Obstacle[] {
     for (let t = h.a + 1.5; t < h.a + arm - 1; t += range(1.7, 2.3)) put(t, MOLE_OUT - range(0.9, 1.6));
     const l = h.light;
     out.push({ rect: { x0: l.x - 1.6, y0: l.y - 1.6, x1: l.x + 1.6, y1: l.y + 1.6 }, h: 9, color: '#e8e4dc', kind: 'harbour' });
+    // The boatyard's hauled-out boats and its winch.
+    const box = (t: number, d: number, ht: number, hd: number, height: number) => {
+      const [ax, ay] = harbourPoint(h, t - ht, d - hd), [bx, by] = harbourPoint(h, t + ht, d + hd);
+      out.push({ rect: { x0: Math.min(ax, bx), y0: Math.min(ay, by), x1: Math.max(ax, bx), y1: Math.max(ay, by) }, h: height, color: '#2c4c70', kind: 'harbour' });
+    };
+    const y = boatyard(h);
+    for (const b of y.hulls) box(b.t, b.d, HULL_B / 2, HULL_L / 2, 5);
+    box(y.winch.t, y.winch.d, 0.9, 0.7, 1.4);
   }
   return out;
 }

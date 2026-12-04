@@ -465,9 +465,15 @@ export interface ZoneSpec {
 export interface PremisesSpec {
   id: string;
   name: string;
-  /** The board over its front (none: unsigned). */
+  /** The board over its front (none: unsigned), and its colour. */
   sign?: string;
+  signColor?: string;
   form: 'hall' | 'shed' | 'shop' | 'office' | 'loft' | 'shack';
+  /** What's fitted to it (render/harbourPremises.ts): `canopy` a steel canopy along its front,
+   *  `vents` extractor vents on its roof, `stack` a tall steel flue, `condensers` refrigeration plant
+   *  against its side, `flagpole` a mast by its door, `tables` picnic tables out front, `nets` nets
+   *  hung to dry on racks beside it. */
+  dress?: ('canopy' | 'vents' | 'stack' | 'condensers' | 'flagpole' | 'tables' | 'nets')[];
   row: 'quay' | 'back';
   /** Its frontage and height ranges (m); how many in the town. */
   frontage: [number, number];
