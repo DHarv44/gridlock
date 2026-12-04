@@ -11,6 +11,7 @@ import { floorDecals, roomZones } from './floorZones';
 import { ClubLights } from './clubLights';
 import { workFloor } from './workFloors';
 import { CAP_SHADE, floorSlab, lightPools } from './interiorKit';
+import { onEyeLevel } from './eyeLevel';
 import { RoomFill, roomCeiling } from './roomCeiling';
 import { wallFinish } from './wallFinish';
 import { FLOOR_H, groundOf } from '../../shared/world/levels';
@@ -98,6 +99,7 @@ export class Interiors {
    *  rooms are built now; plain buildings' (world/genericInteriors.ts) the first time you go in. */
   constructor(private scene: THREE.Scene, private city: City, private furnished: ReadonlySet<object> = new Set()) {
     this.fill = new RoomFill(scene);
+    onEyeLevel((on) => this.eyeLevel(on));
     this.shade = new StairShade(scene, city);
     this.signs = new StairSigns(scene, city);
     this.felt = new Set(city.tables.map((t) => t.prop).filter((p): p is NonNullable<typeof p> => !!p));
@@ -226,9 +228,9 @@ export class Interiors {
   private eyes = false;
   private fill: RoomFill;
 
-  /** The view's come down to your eyes (first person, the chase view, sat down) or gone back up:
-   *  ceilings go on or off (from above they'd hide the room). */
-  eyeLevel(on: boolean): void {
+  /** The view's come down to your eyes (render/eyeLevel.ts: first person, the chase view, sat down)
+   *  or gone back up: ceilings go on or off (from above they'd hide the room). */
+  private eyeLevel(on: boolean): void {
     if (on === this.eyes) return;
     this.eyes = on;
     for (const c of this.ceilings) c.visible = on;
