@@ -5,8 +5,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 160, date: '2026-12-04', title: 'Buildings stay standing as you walk up', items: [
+  { id: 161, date: '2026-12-04', title: 'Buildings stay standing as you walk up', items: [
     'In first person and the chase view, a shop or bar no longer vanishes down to its floor plan as you walk up to the door. The building stays standing until you step inside.',
+  ] },
+  { id: 160, date: '2026-12-04', title: 'Sit in the driver\'s seat', items: [
+    'First person in a vehicle puts you in the driver\'s seat: low in a sports car, high in a bus or a truck cab, looking down the bonnet.',
+    'Turn your head in a vehicle with the mouse or the right stick, round over your shoulders. On the move it drifts back to the road ahead.',
+    'The chase view stops short of walls instead of looking through them.',
   ] },
   { id: 159, date: '2026-12-04', title: 'Click the stick to run', items: [
     'On a controller, sprint is now on the left stick click: click it and you run until you let the stick go, or click again.',

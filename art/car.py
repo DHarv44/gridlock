@@ -352,12 +352,27 @@ class Car:
                 out += parts.wheel("wheel", x * self.L, y, wh["r"], wh["w"], self.col, rim=wh.get("rim", "rim"), spokes=wh.get("spokes", 5), side=sd)
         return out
 
+    def eye(self):
+        """The driver's eyes, for the game's first-person view: a marker (an empty with `eye`) that
+        build.py turns into the model's `eye` property. Under the roof a little behind the A-pillar
+        top, about half way up the side glass, left of the middle (left-hand drive)."""
+        g = self.s.get("cabin")
+        if not g:
+            return []
+        _, atop, ctop, _ = g["x"]
+        xf = atop - 0.3 * (atop - ctop)
+        belt = self.zt(xf) - self.cr
+        roof = curve(g["roof"], xf) * self.H
+        o = kit.marker(self.id + "_eye", (xf * self.L, 0.24 * self.W, belt + 0.55 * (roof - belt)), self.col)
+        o["eye"] = 1
+        return [o]
+
     def build(self):
         body = self.cuts(self.arches(self.lower()))
         cabin = self.greenhouse()
         bars = self.bumpers()
         rest = self.details([body, cabin] + bars) + self.extras() + self.wheels()
-        return [body] + ([cabin] if cabin else []) + bars + rest
+        return [body] + ([cabin] if cabin else []) + bars + rest + self.eye()
 
 
 def build(vid, st, dims, col):

@@ -15,7 +15,9 @@ import furnitureGlb from '../models/furniture.glb?url';
 export interface ModelPart { role: string; material: string; color: THREE.Color; geometry: THREE.BufferGeometry }
 /** A moving part: its geometry is relative to `pivot` (the model-space point it turns about). */
 export interface ModelAnim { tag: string; pivot: THREE.Vector3; parts: ModelPart[] }
-export interface Model { parts: ModelPart[]; anim: ModelAnim[] }
+/** `eye`: a vehicle's driver's eyes, from its cabin as built (art/car.py): metres from its middle,
+ *  x forward, y to the driver's right, z off the ground. */
+export interface Model { parts: ModelPart[]; anim: ModelAnim[]; eye?: { x: number; y: number; z: number } }
 
 const vehicles = new Map<string, Model>();
 const weapons = new Map<string, Model>();
@@ -66,7 +68,8 @@ function index(scene: THREE.Object3D, into: Map<string, Model>): void {
       const pivot = child.getWorldPosition(new THREE.Vector3()).applyMatrix4(toRoot);
       anim.push({ tag: child.userData.anim as string, pivot, parts: partsOf(child, child.matrixWorld.clone().invert(), () => false) });
     }
-    into.set(id, { parts: partsOf(root, toRoot, inAnim), anim });
+    const e = root.userData.eye as number[] | undefined;
+    into.set(id, { parts: partsOf(root, toRoot, inAnim), anim, ...(e ? { eye: { x: e[0], y: e[1], z: e[2] } } : {}) });
   }
 }
 
