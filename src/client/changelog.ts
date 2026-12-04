@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 306, date: '2026-12-04', title: 'Sell your places to other players', items: [
+    'In Sellow, list anything you own (a home, a business, a bar or shop, the ranch, the zoo) for other players at your own price. Set it a step at a time with left and right.',
+    'Other players make offers. The money is held from their bank as soon as they offer, and you get a text. Accept or decline in the app: accepted, it\'s theirs and the money\'s yours.',
+    'Offers run out after a day. Money held for a declined or lapsed offer goes back, and if you\'re away it waits till you\'re back in town.',
+  ] },
   { id: 305, date: '2026-12-04', title: 'Trouble with Swifties', items: [
     'Break a Swifty\'s lid open with a couple of blows or shots and whatever it was carrying falls out for the taking: a parcel, a burger, a sandwich.',
     'It shouts about it, reports you to the police whether anyone saw or not, and Swifty texts you about the missing order.',
