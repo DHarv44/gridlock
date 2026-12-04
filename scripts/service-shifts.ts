@@ -33,14 +33,15 @@ try {
   const next = (r: Resident) => scheduledLot(room.census, r, room.world.gameMinutes);
   const ids = new Set<number>();
   for (const post of staff.posts.values()) {
-    assert.deepEqual(post.staff.map(r => duty(r!)!.start), SHOP_SHIFTS.continuous);
+    // Each post on its own rota: round the clock, unless it's a place's own (a zoo's keepers, days).
+    assert.deepEqual(post.staff.map(r => duty(r!)!.start), [...post.starts]);
     for (const r of post.staff) {
       const job = r && duty(r);
       assert(r?.identity && job?.duration === 480 && job.lot === post.lot && job.post === post.key);
       assert(!ids.has(r.id) && room.census.households[r.household - 1].surname);
       ids.add(r.id);
     }
-    for (const [minute, slot] of [[359, 2], [360, 0], [839, 0], [840, 1], [1319, 1], [1320, 2], [0, 2]]) {
+    if (post.starts.join() === SHOP_SHIFTS.continuous.join()) for (const [minute, slot] of [[359, 2], [360, 0], [839, 0], [840, 1], [1319, 1], [1320, 2], [0, 2]]) {
       w.gameMinutes = minute; assert.equal(staff.current(post), post.staff[slot]);
     }
   }
