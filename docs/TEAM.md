@@ -116,6 +116,12 @@ user's decision (canon) or a session's invention (design). Check docs/GAME-GUIDE
      a player's things or progress. Anything found becomes a fix on staging and a new `rc-<n+1>`;
      the re-check covers only what changed. Then the integrator merges the tag into main and the
      coordinator tells the user.
+- **CI is the full check.** GitHub CI (.github/workflows/checks.yml) runs typecheck, the test
+  scripts and a production build on pushes to staging and main and on pull requests, skipping
+  docs-only pushes. Before merging into staging or main, the integrator checks that CI is green on
+  the branch's last push; if it isn't, the integrator tells the coordinator instead of merging. The
+  integrator still runs tsc locally at merge, but no longer runs the production build locally: CI's
+  build counts as the "production build" in the steps above.
 - Branch names: `feature/<item>` for workers, `art/<item>` for the artist.
 - The shared checkout T:\Dev\gridlock is on staging and serves the dev game on :5229 (API :5228).
   Nobody edits files in it. The only git command anyone runs there is
