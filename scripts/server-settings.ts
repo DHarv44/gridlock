@@ -72,6 +72,7 @@ check(games.isHost('SETS', host) && !games.isHost('SETS', guest), 'the lobby kno
 check(heard.at(-1)?.name === 'Heist night!!script' && heard.at(-1)?.mode === 'free', `a joining player hears the game's name and mode (${heard.at(-1)?.name})`);
 check(cleanGameName('x'.repeat(40)).length === GAME_NAME_MAX && cleanGameName(7) === '', 'game names are capped and junk is dropped');
 check(cleanGameName('Bоss night') === 'Bss night', 'look-alike letters (a Cyrillic o) are dropped from game names');
+check(cleanGameName('Café Señor Zoë') === 'Cafe Senor Zoe', `accented letters lose their accents, not the letter (${cleanGameName('Café Señor Zoë')})`);
 games.leave('SETS', host);
 check(games.isHost('SETS', guest), 'when the host leaves, the next in takes over');
 

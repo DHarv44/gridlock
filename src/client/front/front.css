@@ -109,6 +109,15 @@ body.fr-title .fr-col { bottom: calc(var(--news-h, 0px) + 76px); }
 @media (max-width: 1100px) { body.fr-title .fr-news:not([hidden]) { display: none; } }
 /* Shorter windows: the update's first line, so the menu above keeps its room. */
 @media (max-height: 980px) { .fr-news li:nth-child(2) { display: none; } }
+/* Laptop windows (1280×800, 1366×768): the title menu's rows all in view, an invite's too, with no
+   scroll to find (scripts/front-labels.ts): the news card down to its title and lower (the
+   character card with it, level), and the menu higher and a little tighter, 20px over the card. */
+@media (min-width: 761px) and (max-height: 880px) {
+  .fr-news ul { display: none; }
+  .fr-news, .fr-who { bottom: 36px; }
+  body.fr-title .fr-col { top: 144px; bottom: calc(var(--news-h, 0px) + 56px); }
+  body.fr-title .fr-col .fr-row { padding-top: 6px; padding-bottom: 6px; }
+}
 @keyframes fr-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
 .fr-col { position: absolute; left: 64px; top: 196px; bottom: 72px; width: min(470px, 42vw); overflow: hidden auto; scrollbar-width: none; padding-right: 8px; }

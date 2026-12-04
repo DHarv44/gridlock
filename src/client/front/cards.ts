@@ -63,8 +63,11 @@ export function drawNews(news: HTMLElement): void {
   const items = el('ul');
   for (const line of e.items.slice(0, NEWS_LINES)) items.append(el('li', '', line));
   news.replaceChildren(tag, el('b', '', e.title), items);
-  // The menu above ends over the card, however tall its lines make it (front.css --news-h).
-  newsWatch ??= new ResizeObserver(() => document.body.style.setProperty('--news-h', `${news.offsetHeight}px`));
+  // The menu above ends over the card, however tall its lines make it (front.css --news-h): measured
+  // now, and again whenever it changes (a font arriving, the window's size).
+  const fit = () => document.body.style.setProperty('--news-h', `${news.offsetHeight}px`);
+  fit();
+  newsWatch ??= new ResizeObserver(fit);
   newsWatch.observe(news);
 }
 

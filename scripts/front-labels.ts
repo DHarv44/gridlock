@@ -3,8 +3,8 @@
 // makes a character with the longest name allowed, and walks every screen the menus reach (not
 // into a game, nothing deleted). On each screen, and through every value an option row can take,
 // it lists any row label, value, heading, card title, news line or text box placeholder that doesn't
-// fit (ellipsized or clipped), and the menu running into the news card, the credit or the character
-// card. Joining or starting a game is stubbed out, so a public game going doesn't end the walk.
+// fit (ellipsized or clipped), the menu running into the news card, the credit or the character
+// card, and the title menu needing a scroll (with an invite link's row on top too). Joining or starting a game is stubbed out, so a public game going doesn't end the walk.
 // `npx tsx scripts/front-labels.ts [url]`, default http://localhost:5244/?mute (a running server:
 // `npm run play`, or a worktree's own on its port).
 import { spawn } from 'node:child_process';
@@ -15,6 +15,7 @@ import { join } from 'node:path';
 const url = process.argv[2] ?? 'http://localhost:5244/?mute';
 const SIZES = [
   { name: 'desktop', width: 1280, height: 800, mobile: false },
+  { name: 'wide laptop', width: 1366, height: 768, mobile: false },
   { name: 'laptop', width: 1024, height: 700, mobile: false },
   { name: 'small', width: 800, height: 600, mobile: false },
   { name: 'phone', width: 390, height: 844, mobile: true },
@@ -92,9 +93,22 @@ const WALK = `(async () => {
     return [['the news card', '#front .fr-news'], ['the character', '#front .fr-who']]
       .filter(([, q]) => meets(col, box(document.querySelector(q)))).map(([what]) => 'the menu runs into ' + what);
   };
+  // The title screen's menu needing a scroll to reach its last rows (it shows no hint that it does).
+  const scrolls = () => {
+    const c = document.querySelector('#front .fr-col');
+    return document.body.classList.contains('fr-title') && c && c.scrollHeight > c.clientHeight + 1
+      ? ['the title menu scrolls, ' + (c.scrollHeight - c.clientHeight) + ' px of rows out of view'] : [];
+  };
   // Each cut-off text once, with where it was first seen.
   const had = new Set();
-  const note = (where) => { for (const t of [...cut(), ...boxes(), ...overlaps()]) if (!had.has(t)) { had.add(t); out.push(t + '  (' + where + ')'); } };
+  const note = (where) => { for (const t of [...cut(), ...boxes(), ...overlaps(), ...scrolls()]) if (!had.has(t)) { had.add(t); out.push(t + '  (' + where + ')'); } };
+  // The title screen with an invite link's row on top too (its longest).
+  f.invite = 'WXYZ';
+  menu.refresh();
+  await wait(450);
+  note('Main, with an invite');
+  f.invite = '';
+  menu.refresh();
   // Rows that would leave the front end, delete or keep something: not chosen.
   const SKIP = /^(Continue|Start game|Join|Delete|Create character|Save look|Keep editing|Discard|Random name|Randomize)/;
   const seen = new Set();

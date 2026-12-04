@@ -6,7 +6,7 @@ import type { RoomListing } from '../../../shared/protocol';
 import { ago, age, card, type Front, list, type NewGame } from '../context';
 import type { Row, Screen } from '../menu';
 import { LiveRooms } from '../rooms';
-import { cleanSettings, defaultSettings, GAME_NAME_MAX, gameName, type RoomSettings, SETTINGS } from '../../../shared/roomSettings';
+import { cleanGameName, cleanSettings, defaultSettings, GAME_NAME_MAX, gameName, type RoomSettings, SETTINGS } from '../../../shared/roomSettings';
 import { gamesOf } from '../../lobby/characterStore';
 
 const PREFS = 'gridlock.newGame';
@@ -39,7 +39,8 @@ export function gamesScreen(f: Front): Screen {
   const live = new LiveRooms(() => mine.map((x) => x.code));
   live.tick();
   const set = (patch: Partial<NewGame>) => { Object.assign(g, patch); savePrefs(g); };
-  const ownName = () => gameName(g.name?.trim() ?? '', who?.name ?? '');
+  // (What's typed, cleaned as the server will store it: shared/roomSettings.ts cleanGameName.)
+  const ownName = () => gameName(cleanGameName(g.name), who?.name ?? '');
 
   const yours = (x: PlayedGame, first: boolean): Row => {
     const r: RoomListing | undefined = live.rooms.find((y) => y.code === x.code);
@@ -91,7 +92,7 @@ export function gamesScreen(f: Front): Screen {
     })),
     {
       label: 'Start game', sub: () => `${ownName()} · ${modeOf(g.mode)?.name ?? ''} · ${g.public ? 'public' : 'private'} · ${g.slots} players`,
-      act: () => f.create({ ...g, name: g.name?.trim() }),
+      act: () => f.create({ ...g, name: cleanGameName(g.name) }),
       detail: () => card('Start game', [`${ownName()}: a new game of ${UNIVERSE.name} with you as host.`, 'Others join with its code, an invite link, or from Multiplayer if it\'s public.']),
     },
   ];

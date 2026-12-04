@@ -57,9 +57,12 @@ export const GAME_NAME_MAX = 24;
 
 /** A game's name as its host typed it: plain letters and digits (a character name's: packs
  *  characters.ts cleanName, so no look-alike letters in the public list), spaces and plain
- *  punctuation, trimmed; '' for none (it's then named for its host: gameName). */
+ *  punctuation, trimmed; '' for none (it's then named for its host: gameName). Accented letters
+ *  lose their accents ("Café" is "Cafe"); letters from other alphabets are dropped. */
 export function cleanGameName(raw: unknown): string {
-  return typeof raw === 'string' ? raw.replace(/[^A-Za-z0-9 '&!?.,:#-]/g, '').replace(/\s+/g, ' ').trim().slice(0, GAME_NAME_MAX).trim() : '';
+  return typeof raw === 'string'
+    ? raw.normalize('NFKD').replace(/\p{M}/gu, '').replace(/[^A-Za-z0-9 '&!?.,:#-]/g, '').replace(/\s+/g, ' ').trim().slice(0, GAME_NAME_MAX).trim()
+    : '';
 }
 
 /** The name a game goes by: its own, or its host's. */
