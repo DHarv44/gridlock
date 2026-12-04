@@ -279,11 +279,17 @@
     each hour, while nobody's within 40 m. Guards make it less likely. ZooStock.loose lets the
     slot go, and graze.ts turnLoose ends keepPenned for it. It appears outside the gate as a
     stray (spot -1).
-  - The office till held up (zooTill.ts): ZooSpec.office has the clerk and guard archetypes and
-    fightBack. The keeper is kept at the window. robbery.ts `covering` is now exported and
-    shared. On the alarm, the guards on duty spawn in the yard and attack the robber. The owner
-    gets a text.
+  - The office till held up (zooTill.ts): the ticket seller on shift works the window;
+    ZooSpec.office.fightBack. robbery.ts `covering` is now exported and shared. On the alarm,
+    the guards at the gate attack the robber. The owner gets a text.
   - Tests: `npx tsx scripts/zoo-escape.ts`, `npx tsx scripts/zoo-till.ts`.
+- Owning the zoo, 3d (2026-12-04): the staff are census residents (server game/zoo/zooCrew.ts).
+  Each ZooJob names a PROFESSIONS id (zookeeper, vet, zoo_guard, ticket_seller; no `at`, so
+  assignJobs never hands them out). Each head is a roster post (serviceRoster.ts addPost/dropPost,
+  posts now carry their own `starts` and profession): hired from the out of work, the trade and
+  household means taken up; let go, out of work. On shift and arrived, they stand at their places
+  (roster take); off shift, home. Wages stay in zooNight.ts (firms skip service lots).
+  `npx tsx scripts/zoo-staff.ts`, `npx tsx scripts/zoo-till.ts`.
 - Placing things in your rooms (2026-12-04, docs/GROW.md slice 1, PLAN.md R): items with `place`
   (ItemSpec.place: footprint in 0.5 m grid cells, height, model, `tag` / `on`, `solid`, `light`) go
   down in a ground-floor room of yours (a property's walk-in room, a bought home's generic one):

@@ -31,7 +31,7 @@ try {
     [r.job, r.side].find(j => j?.lot === lot && j.post === key) as { start: number; duration: number; lot: number; post?: string } | undefined;
   const ids = new Set<number>();
   // Posts worked on every shift (the jail's day-only, night-off and round-the-clock posts: scripts/jail.ts).
-  for (const post of [...staff.posts.values()].filter(p => !p.off && !p.held)) {
+  for (const post of [...staff.posts.values()].filter(p => p.starts.length === SHOP_SHIFTS.continuous.length && !p.held)) {
     assert.deepEqual(post.staff.map(r => jobAt(r!, post.lot, post.key)?.start), SHOP_SHIFTS.continuous, `${post.lot}/${post.key} ${post.title}`);
     for (const r of post.staff) {
       const job = r && jobAt(r, post.lot, post.key);

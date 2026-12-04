@@ -2,6 +2,7 @@
 // city alone, so server physics, client prediction and drawing agree. Each fills its building footprint:
 // a shell of walls with a gap at the door (people fit, cars don't), partitions, solid furniture, the counter where you
 // do business and the spot where the clerk stands.
+import { counterTrade } from '../counterTrade';
 import type { Rect } from '../math';
 import { INTERIOR_PLANS, type InteriorLayout, PROPERTIES, RULES, SERVICES } from '../packs';
 import type { PlanJob, PostPose } from '../packs/types';
@@ -295,7 +296,7 @@ function buildRoom(place: Place, property: boolean, building: number, lot: Lot, 
     ({ counter, clerk } = warehouseRoom(ctx));
   }
   return { place, property, building, layout, room: F.rect(ia0, ia1, T, iD), wallH: WALL_H, walls, props, counter, clerk,
-    clerkArch: (!property && SERVICES[place.spec]?.clerk) || RULES.clerk, guards: [], floors: [], ...(desk ? { desk } : {}), ...(bench ? { bench } : {}), ...(zones.length ? { zones } : {}) };
+    clerkArch: counterTrade(!!property, place.spec)?.arch ?? ((!property && SERVICES[place.spec]?.clerk) || RULES.clerk), guards: [], floors: [], ...(desk ? { desk } : {}), ...(bench ? { bench } : {}), ...(zones.length ? { zones } : {}) };
 }
 
 /** Every walk-in place in the city, then every plain building on a street (generated, after them so

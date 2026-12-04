@@ -6,6 +6,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { RULES, SERVICES } from '../src/shared/packs';
+import { SHOP_SHIFTS } from '../src/shared/shopHours';
 import { scheduledLot } from '../src/server/game/census';
 import { shownName } from '../src/server/game/professions';
 import { generateCity } from '../src/shared/world/city';
@@ -63,7 +64,8 @@ if (county) {
   const room = new Room('JAIL', seed), w = room.world, roster = w.services!;
   const lot = county.place.lot, posts = [...roster.posts.values()].filter((p) => p.lot === lot);
   const post = (title: string) => posts.filter((p) => p.title.startsWith(title));
-  const on = (p: (typeof posts)[number]) => p.staff.map((r) => !!r);
+  // Which of the day's three shifts (6am, 2pm, 10pm) it's worked on, and by someone.
+  const on = (p: (typeof posts)[number]) => SHOP_SHIFTS.continuous.map((s) => !!p.staff[p.starts.indexOf(s)]);
   const desk = post('Desk sergeant')[0], officers = post('Corrections officer'), warden = post('Warden')[0], inmates = post('Inmate');
   check(!!desk && on(desk).every(Boolean), 'the desk: a desk sergeant on every shift');
   check(officers.length === 2 && officers.some((p) => on(p).every(Boolean)) && officers.some((p) => on(p).join() === 'true,true,false'),
@@ -75,7 +77,8 @@ if (county) {
   check(hires.every((r) => ['desk_sergeant', 'corrections_officer', 'warden'].includes(r!.profession ?? '')), 'their trade is the jail\'s (PROFESSIONS)');
   const o = officers[0].staff[0]!;
   check(shownName(o.identity!.name, o) === `${o.identity!.name} · Corrections officer`, `looked at: "${shownName(o.identity!.name, o)}"`);
-  check(inmates.length === 2 && inmates.every((p) => p.staff.every((r) => r && r === p.staff[0]) && p.staff[0]!.job!.duration === 1440),
+  check(inmates.length === 2 && inmates.every((p) => p.staff.length === 1 && p.staff[0]!.job!.duration === 1440 &&
+    [0, 300, 720, 1300].every((m) => { w.gameMinutes = m; return roster.current(p) === p.staff[0]; })),
     'the two prisoners: one resident each, there round the clock');
   const lifer = inmates[0]?.staff[0];
   check(!!lifer && [0, 300, 720, 1300].every((m) => scheduledLot(room.census, lifer, m) === lot) && /^Inmate, \d+ years?$/.test(lifer.job!.title ?? ''),

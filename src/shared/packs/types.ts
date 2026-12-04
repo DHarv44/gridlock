@@ -381,9 +381,19 @@ export interface MissionSpec {
     /** Upstairs: one of theirs keeps watch in the lobby, by the stairs and the lift, and radios up
      *  when he sees you come in (server missions/watch.ts). */
     lookout?: boolean;
+    /** meet: a sit-down with the rival. Their man waits up in an office with this many of his crew
+     *  on the floor, under a truce: come in the front door past their doorman (lookout) with your
+     *  gun away and you're heard out; any other way in, or a gun out, and it's off (server
+     *  missions/sitDown.ts). */
+    guards?: number;
+    /** courier, upstairs: a rival's stash, one of theirs sitting on it. Seen coming, he grabs it and
+     *  runs (server missions/stash.ts). `neighbours`: residents out at their doors on that floor. */
+    sitter?: boolean;
+    neighbours?: number;
     /** What those keeping watch shout (one of each, picked at random): on seeing you, the lookout
-     *  radioing up, and the mark as he makes a run for it. */
-    lines?: { spot?: string[]; radio?: string[]; run?: string[] };
+     *  radioing up, and the mark as he makes a run for it; at a sit-down, the doorman sending you
+     *  up (greet) and the floor at the sight of a gun (gun). */
+    lines?: { spot?: string[]; radio?: string[]; run?: string[]; greet?: string[]; gun?: string[] };
     count?: number;             // frenzy: kills needed
     weapon?: string;            // frenzy: weapon handed out for the duration
   };
@@ -459,9 +469,15 @@ export interface ZoneSpec {
 export interface PremisesSpec {
   id: string;
   name: string;
-  /** The board over its front (none: unsigned). */
+  /** The board over its front (none: unsigned), and its colour. */
   sign?: string;
+  signColor?: string;
   form: 'hall' | 'shed' | 'shop' | 'office' | 'loft' | 'shack';
+  /** What's fitted to it (render/harbourPremises.ts): `canopy` a steel canopy along its front,
+   *  `vents` extractor vents on its roof, `stack` a tall steel flue, `condensers` refrigeration plant
+   *  against its side, `flagpole` a mast by its door, `tables` picnic tables out front, `nets` nets
+   *  hung to dry on racks beside it. */
+  dress?: ('canopy' | 'vents' | 'stack' | 'condensers' | 'flagpole' | 'tables' | 'nets')[];
   row: 'quay' | 'back';
   /** Its frontage and height ranges (m); how many in the town. */
   frontage: [number, number];
@@ -1095,4 +1111,7 @@ export interface ProfessionSpec {
   hours?: number;
   /** What they drive instead of their means' cars (a cabbie's cab, a tradesman's van). */
   cars?: WeightedId[];
+  /** The trade that staffs its workplace's counter (shared/counterTrade.ts): the clerk hired for
+   *  each of the counter's shifts is one of these, in its clothes, and an owner pays their wages. */
+  counter?: boolean;
 }

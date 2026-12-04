@@ -41,6 +41,8 @@ export const PROFESSIONS: ProfessionSpec[] = [
   { id: 'cabbie', title: 'Cab driver', arch: 'civilian', means: 0, at: ['zone:commercial', 'zone:midtown', 'zone:residential'], weight: 0.25,
     shifts: CLOCK, hours: 10, cars: [{ id: 'taxi', weight: 1 }] },
   { id: 'car_wash', title: 'Car wash attendant', arch: 'retail', means: 0, at: ['property:car_wash'], weight: 1, shifts: SHOP },
+  // The arcade's change counter: its attendant on each shift is one (counter), paid by the owner.
+  { id: 'arcade_attendant', title: 'Arcade attendant', arch: 'arcade_staff', means: 0, at: ['property:arcade'], weight: 1, shifts: [8, 16], counter: true },
   // Yards and the waterfront.
   { id: 'dock_worker', title: 'Dock worker', arch: 'worker', means: 1, at: ['zone:docks'], weight: 5, shifts: CLOCK },
   { id: 'crane_operator', title: 'Crane operator', arch: 'worker', means: 2, at: ['zone:docks'], weight: 1, shifts: CLOCK },
@@ -75,6 +77,12 @@ export const PROFESSIONS: ProfessionSpec[] = [
   { id: 'dispatcher', title: 'Dispatcher', arch: 'business', means: 1, at: ['verb:depot', 'verb:police', 'verb:fire'], weight: 1, shifts: CLOCK },
   { id: 'records_clerk', title: 'Records clerk', arch: 'business', means: 1, at: ['verb:police', 'verb:fire', 'verb:military'], weight: 1, shifts: DAY },
   { id: 'contractor', title: 'Base contractor', arch: 'worker', means: 1, at: ['verb:military', 'zone:base'], weight: 1, shifts: [6, 7] },
+  // Taken on by a place itself, post by post (no `at`: never handed out with the census's job
+  // slots). The zoo's staff (server game/zoo/zooCrew.ts); a vet's also on call.
+  { id: 'zookeeper', title: 'Zookeeper', arch: 'zookeeper', means: 1, shifts: [7, 9] },
+  { id: 'vet', title: 'Vet', arch: 'vet', means: 3, shifts: [8] },
+  { id: 'zoo_guard', title: 'Zoo security', arch: 'guard', means: 1, shifts: CLOCK },
+  { id: 'ticket_seller', title: 'Ticket seller', arch: 'ticket_seller', means: 1, shifts: [9] },
   // No job.
   { id: 'retired', title: 'Retired', arch: 'elder', means: 1, life: 'retired' },
   { id: 'unemployed', title: 'Out of work', arch: 'civilian', means: 0, life: 'unemployed' },

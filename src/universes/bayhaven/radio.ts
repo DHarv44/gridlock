@@ -23,7 +23,7 @@ export const RADIO: RadioStation[] = [
   { id: 'linda-live', name: '103.3 Linda Live', color: '#b9a4ff', font: 'Bebas Neue', talk: true },
   { id: 'tyler-brooks', name: '104.5 Tyler Brooks', color: '#7ee0a1', font: 'Bebas Neue', talk: true },
   { id: 'martin', name: '105.3 Martin', color: '#ffc857', font: 'Bebas Neue', talk: true },
-  { id: 'kiss', name: '106.1 KISS FM', color: '#ff3b3b', font: 'Monoton' },
+  { id: 'kiss', name: '106.1 Neon FM', color: '#ff3b3b', font: 'Monoton' },
   // Anything that doesn't fit anywhere else.
   { id: 'wtf', name: '107.7 WTF', color: '#c86bff', font: 'Rubik Glitch' },
 ];
