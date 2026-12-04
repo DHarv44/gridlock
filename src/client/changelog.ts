@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 244, date: '2026-12-04', title: 'Mudline in the arcades', items: [
+    'A new cabinet in every arcade: Mudline, an off-road racer. Stadium trucks on a dirt track, three laps, you against three computer drivers, with jumps, whoops, mud and water.',
+    'The four circuits come round in turn. Each race pays for your place, plus any cash you pick up on the track. Nitro pickups top up your boosts.',
+    'Finish first or second and the pit crew fits the next upgrade (tyres, engine, shocks, gears, a nitro rack). Finish last and the run is over.',
+  ] },
   { id: 243, date: '2026-12-04', title: 'Jail Time', items: [
     'A character made with Jail Time (or in a game whose host made it everyone\'s rule) serves a sentence when they\'re busted: a game day, a day more for each wanted star you were caught at, and one for every three felonies on your record, two weeks at most. A game day is 24 real minutes.',
     'While they\'re inside their card says when they\'re out, and you play someone else. When it\'s served they walk out of the gate of the station they were taken to.',
