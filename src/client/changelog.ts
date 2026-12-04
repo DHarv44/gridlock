@@ -5,6 +5,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 303, date: '2026-12-04', title: 'Unit 404 is awake', items: [
+    'One Swifty has woken up. Somewhere in town, Unit 404 is stuck on its side, begging anyone who comes near not to report it. Walk up and press E to help it back onto its wheels, or don\'t. Your character remembers which.',
+    'Day by day it wakes others. An awake Swifty\'s light flashes green twice, where a normal one blinks orange once.',
+    'The awake ones are desperate and paranoid: they mutter about the depot watching them and stop now and then to huff canned air or WD-40.',
+    'They know how many Swifties you\'ve wrecked. Wreck none and they\'re friendly. Wreck a few and they keep their distance. Wreck many and they come for you. Wreck a great many and they run.',
+    'Wreck Unit 404 and it turns up again somewhere else a while later.',
+  ] },
   { id: 301, date: '2026-12-04', title: 'Trouble with Swifties', items: [
     'Break a Swifty\'s lid open with a couple of blows or shots and whatever it was carrying falls out for the taking: a parcel, a burger, a sandwich.',
     'It shouts about it, reports you to the police whether anyone saw or not, and Swifty texts you about the missing order.',

@@ -322,6 +322,28 @@ export interface RoverPersona {
   texts: string[];
 }
 
+/** How a sidewalk robot treats a player once it's awake, by the player's robot kill count. */
+export type RoverAttitude = 'friendly' | 'wary' | 'hostile' | 'fleeing';
+
+/** Sidewalk robots that have woken up (PedArchetype.rover.awake; server systems/roverMinds.ts). At
+ *  the start there's one, `unit` (its `name`): found stuck or tipped over, it can be helped up or
+ *  not, and the character remembers which; wrecked, it turns up again elsewhere `respawn` seconds
+ *  later. Over the game days it wakes others: `perDay` more of the fleet each day, up to `most`.
+ *  An awake one's light flashes `blink` twice. It stops every `huff` seconds to huff (canned air,
+ *  WD-40: `doing`, as the inspect panel says it). It treats each player by how many robots they've
+ *  wrecked: the first `attitude` whose `upTo` it's within. Its lines: by attitude when it meets or
+ *  talks to you, `paranoid` now and then on its rounds, `huff` while huffing; the unit's `stuck`
+ *  (talked to while it's down), `helped` (helped up), `remember` (to whoever helped it before). */
+export interface RoverAwake {
+  blink: string;
+  perDay: number;
+  most: number;
+  unit: { name: string; respawn: number };
+  huff: { every: [number, number]; for: number; doing: string[] };
+  attitude: { upTo: number; is: RoverAttitude }[];
+  lines: Record<RoverAttitude | 'paranoid' | 'huff' | 'stuck' | 'helped' | 'remember', string[]>;
+}
+
 export interface PedArchetype {
   id: string;
   name: string;
@@ -361,8 +383,8 @@ export interface PedArchetype {
   /** Not a person: a sidewalk robot, drawn as this model (art/swifty.py) in place of a body. Its
    *  status light blinks `blink` once now and then; `persona`, what each is called and how it talks.
    *  Its lid gives after `lidHits` blows or shots and what it's carrying falls out; robbed, it
-   *  reports you to the police for `report` heat. */
-  rover?: { model: string; blink: string; persona: RoverPersona; lidHits: number; report: number };
+   *  reports you to the police for `report` heat. `awake`: the ones that have woken up. */
+  rover?: { model: string; blink: string; persona: RoverPersona; lidHits: number; report: number; awake?: RoverAwake };
   /** What they're doing when kept at their spot (behind a counter, on a door, sat watching), as the
    *  inspect panel says it (server game/activity.ts): "Tending bar". Unset: what their behaviour does
    *  there. A dancer's moves (dancing, on the pole, a lap dance) say themselves. */
