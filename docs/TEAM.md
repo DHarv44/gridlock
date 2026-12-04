@@ -50,10 +50,25 @@ user's decision (canon) or a session's invention (design). Check docs/GAME-GUIDE
 
 - `staging` is where finished work lands. `main` changes only at milestones. The coordinator
   sets them and calls the merge, and only the integrator merges into main. Nobody else pushes
-  to main. A milestone needs: the sprint's must-fixes on staging, the tester's smoke test of
-  staging passed, tsc and a production build clean, and no known bug that loses a player's
-  things or progress. A milestone doesn't have to wait for the end of a sprint: once bug fixes
-  or quality-of-life fixes are on staging and staging meets that bar, the coordinator can call it.
+  to main. A milestone doesn't have to wait for the end of a sprint: once bug fixes or
+  quality-of-life fixes are on staging, the coordinator can call one.
+- **A milestone goes through a release-candidate pass.** The point is to catch features that
+  work alone but break each other.
+  1. The coordinator picks a staging commit and the integrator tags it `rc-<n>`. Merging into
+     staging carries on meanwhile. Only the tagged commit goes to main.
+  2. The tester plays the tagged build: a capped regression smoke test of about 20 minutes. It
+     covers a new character, the first minutes of play, each feature merged since the last
+     milestone (one happy path each), two players together, a save and rejoin, and a server
+     restart.
+  3. QA/QC reviews the same build as a whole: the changelog entries read right, menus and HUD
+     agree with each other, and nothing new overlaps or clutters. Report only.
+  4. The performance agent runs its guard checks on the tagged build against the budgets in
+     docs/PERF-BASELINE.md.
+  5. The integrator confirms tsc and a production build are clean.
+  6. The bar: all four pass, the sprint's must-fixes are in, and there's no known bug that loses
+     a player's things or progress. Anything found becomes a fix on staging and a new `rc-<n+1>`;
+     the re-check covers only what changed. Then the integrator merges the tag into main and the
+     coordinator tells the user.
 - Branch names: `feature/<item>` for workers, `art/<item>` for the artist.
 - The shared checkout T:\Dev\gridlock is on staging and serves the dev game on :5229 (API :5228).
   Nobody edits files in it. The only git command anyone runs there is

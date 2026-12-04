@@ -319,7 +319,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
   only on change (fix 13). Load time (the perf agent's table L2–L5): generateCity plus ground, water
   and rail in a Web Worker (L2); the first frame's uploads and shadow programs warmed behind the
   veil (L3); the game chunk evaluated when idle or split (L4); three.js in a chunk of its own (L5).
-  Also: the warm menu appears 50–110 ms later since the splash work. (The GLBs are already Draco.)
+  Also: the warm menu appears 50–110 ms later since the splash work. And the menus still hitch for
+  260–440 ms a few times after the city appears: the unsliced pieces in render/cityScene.ts:78–97
+  (StaticWorld, GameTables, Interiors, the view block) could get steps() too. (The GLBs are already Draco.)
 - **Police sweeps of the homeless camps** (idea, 2026-12-04; the user thinks it could be
   interesting). From time to time the police clear a camp: residents scatter, their shelters are
   taken down, and the camp comes back over the following days. Open questions for the design:
