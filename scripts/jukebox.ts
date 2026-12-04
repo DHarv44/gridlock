@@ -25,7 +25,7 @@ const cat = jukeboxCatalogue(playlists({ contentDir: UNIVERSE.contentDir, radio:
 const songs = cat.flatMap((s) => s.songs);
 check(songs.length >= 3, `the catalogue: ${songs.length} songs on ${cat.length} stations`);
 
-type Msg = { t: string; table?: number; now?: { title: string; by: string; start: number; dur: number } | null; queue?: { title: string; next?: boolean }[] };
+type Msg = { t: string; table?: number; now?: { title: string; by: string; start: number; dur: number } | null; queue?: { k: number; title: string; by: string; next?: boolean }[] };
 const join = (name: string) => {
   const msgs: Msg[] = [];
   const pl = room.join(name, { send: (d) => msgs.push(JSON.parse(d)), close: () => {} });
