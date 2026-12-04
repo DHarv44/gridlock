@@ -47,6 +47,8 @@ import { Arcades } from './game/systems/arcade';
 import { Crews } from './game/systems/crews';
 import { dialFriend, meetFriend, sendFriends, updateInvites } from './game/systems/cardInvites';
 import { equipStart, makeAvatar, processPlayers } from './game/systems/players';
+import { admit, endLife } from './fate';
+import { hasRules } from '../shared/hardcore';
 import { updateFires, updateProjectiles } from './game/systems/projectiles';
 import { updateTrailers } from './game/systems/trailers';
 import { updateMounts } from './game/systems/mounts';
@@ -184,6 +186,16 @@ export class Room {
     };
     w.onCrate = (pl, pk) => this.missions.onCrate(pl, pk);
     w.onFelony = (pl) => this.sendProfile(pl);
+    // One Life (server/fate.ts): the memorial to their browser, and they're out of the game.
+    w.lastLife = (pl) => {
+      const dead = endLife(w, pl);
+      if (!dead) return false;
+      this.storeProfile(pl);
+      pl.send({ t: 'fate', id: pl.character!.id, rules: pl.hard?.rules, fate: { dead } } satisfies S2C);
+      w.notify('kill', `${pl.name} is gone for good`);
+      pl.close?.();
+      return true;
+    };
     w.onCars = (pl) => { this.sendProfile(pl); this.sendSave(pl); };
     w.earn = (pl, amount) => { pl.cash += amount; pl.earned += amount; };
     w.earnToBank = (pl, amount) => { pl.bank += amount; pl.earned += amount; };
@@ -245,6 +257,9 @@ export class Room {
     if (character) name = character.name;
     if (w.players.size >= RULES.maxPlayers) return 'Room is full.';
     if ([...w.players.values()].some((p) => p.name.toLowerCase() === name.toLowerCase())) return 'That name is already playing in this room.';
+    // Dead (One Life) or inside (Jail Time): not playable (server/fate.ts).
+    const fate = character ? admit(character) : null;
+    if (fate?.refuse) return fate.refuse;
     const legacyName = name.toLowerCase();
     const key = character ? `character:${character.id}` : `guest:${legacyName}`;
     // Older rooms recorded only a display name. Bind that entry once on the first matching join.
@@ -269,7 +284,8 @@ export class Room {
       garageCar: 0, ping: 0, send: (m) => conn.send(JSON.stringify(m)), sendRaw: (s) => conn.send(s),
       spawnCdT: 0, bustT: 0, lastPlace: -1, gunCrimeT: -9, seenCheckT: 0, sent: new Map(), snapCount: 0,
       skills: { ...(prof.skills ?? {}) }, respect: { ...(prof.respect ?? {}) }, met: new Set(prof.met ?? []), gear: loadGear(prof.gear), mission: null, boothCd: new Map(), blownRun: 0, cell: newCell(w, prof.respect ?? {}), frags: 0, earned: 0, itTime: 0,
-      ...(character ? { character: { id: character.id }, look: character.look } : {}),
+      ...(character ? { character: { id: character.id }, look: character.look, hard: { rules: fate!.rules, played: character.played ?? 0, joined: Date.now() } } : {}),
+      close: () => conn.close(),
     };
     // Characters pick up where they left off (any room: it's the same city); others at the hospital.
     const resume = resumeSpot(w, character?.last);
@@ -282,6 +298,8 @@ export class Room {
     pl.send({ t: 'welcome', id: pl.id, room: this.code, seed: w.seed, maxPlayers: RULES.maxPlayers } satisfies S2C);
     pl.send({ t: 'settings', settings: w.settings } satisfies S2C);
     this.sendSave(pl);
+    // Their rules as the server keeps them (the browser's copy may have lost them).
+    if (character && hasRules(fate!.rules)) pl.send({ t: 'fate', id: character.id, rules: fate!.rules, fate: fate!.fate } satisfies S2C);
     this.sendProfile(pl);
     this.sendOwners();
     this.sendHomes(pl);

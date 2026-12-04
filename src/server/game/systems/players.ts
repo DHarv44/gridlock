@@ -40,7 +40,10 @@ export function processPlayers(w: World, dt: number): void {
       pl.queue.length = 0;
       pl.respawnT -= dt;
       if (p.dead) stepPedBody(w, p, dt, 0);
-      if (pl.respawnT <= 0) respawn(w, pl, p);
+      if (pl.respawnT <= 0) {
+        if (pl.mode === Mode.Dead && w.lastLife(pl)) { pl.respawnT = Infinity; continue; } // gone for good
+        respawn(w, pl, p);
+      }
       continue;
     }
     // Health creeps back once you've not been hurt for a while (and you're not on fire).
