@@ -58,7 +58,31 @@ export function furnitureParts(p: Prop, room: Rect): Part[] {
     // A curtain hangs from its rail with a gap under it.
     case 'curtain': return [{ r, y: 0.3, h: p.h - 0.35, shade: 1 }, { r, y: p.h - 0.04, h: 0.04, shade: 0.5 }];
     case 'bars': return bars(r, p.h);
+    case 'departures': case 'arch': case 'belt': case 'barrier': case 'luggage': return terminalParts(p.kind, r, p.h);
     default: return [{ r, y: FLAT_PROPS.has(p.kind) ? 0.06 : 0, h: p.h, shade: 1 }];
+  }
+}
+
+/** An airport terminal's pieces (world/terminalLayout.ts): a departure board's screens on a post, a
+ *  walk-through arch's two sides and head, a belt (the security ones with the X-ray tunnel over the
+ *  middle), a barrier's posts and its band, a carry-on with its handle up. */
+function terminalParts(kind: Prop['kind'], r: Rect, h: number): Part[] {
+  const along = r.x1 - r.x0 >= r.y1 - r.y0, len = along ? r.x1 - r.x0 : r.y1 - r.y0, s0 = along ? r.x0 : r.y0;
+  const cut = (a: number, b: number): Rect => (along ? { ...r, x0: s0 + a, x1: s0 + b } : { ...r, y0: s0 + a, y1: s0 + b });
+  switch (kind) {
+    case 'departures': return [{ r: centre(r, 0.12), y: 0, h: h - 0.9, shade: 0.7 }, { r, y: h - 0.9, h: 0.9, shade: 1 }];
+    case 'arch': return [{ r: cut(0, 0.12), y: 0, h, shade: 1 }, { r: cut(len - 0.12, len), y: 0, h, shade: 1 }, { r, y: h - 0.16, h: 0.16, shade: 0.85 }];
+    case 'belt': {
+      const out: Part[] = [{ r: inset(r, 0.04), y: 0, h: h - 0.06, shade: 0.8 }, { r, y: h - 0.06, h: 0.06, shade: 0.45 }];
+      if (h > 0.6 && len > 5) out.push({ r: inset(cut(len / 2 - 0.9, len / 2 + 0.9), -0.1), y: 0, h: 1.55, shade: 1 });
+      return out;
+    }
+    case 'barrier': {
+      const n = Math.max(1, Math.round(len / 1.2)), out: Part[] = [{ r, y: h - 0.14, h: 0.1, shade: 1 }];
+      for (let k = 0; k <= n; k++) { const s = Math.min(len - 0.05, (len * k) / n); out.push({ r: cut(Math.max(0, s - 0.025), s + 0.025), y: 0, h, shade: 0.6 }); }
+      return out;
+    }
+    default: return [{ r: inset(r, 0.02), y: 0.04, h: h - 0.12, shade: 1 }, { r: centre(r, 0.06), y: h - 0.08, h: 0.08, shade: 0.5 }];
   }
 }
 

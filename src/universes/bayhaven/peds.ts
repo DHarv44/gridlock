@@ -1,4 +1,5 @@
 import type { FactionSpec, PedArchetype } from '../../shared/packs/types';
+import { SWIFTY } from './swifties';
 
 export const SKIN = ['#f1c9a5', '#e0ac69', '#c68642', '#8d5524', '#5c3a21', '#ffdbac', '#a5704a'];
 // Civilian clothes stay clear of the gang colours (lime, red, yellow) so gangs read at a glance.
@@ -209,6 +210,9 @@ export const PEDS: PedArchetype[] = [
   // band (art/swifty.py). Rolling at a brisk walk, no cash on them and no fight in them. Their status
   // light blinks Swiftbox orange.
   { ...base, id: 'swifty', name: 'Swifty', behaviour: 'rover', faction: 'civ', walkSpeed: 1.7, runSpeed: 2.8, hp: 90, courage: 0, cash: [0, 0],
-    rover: { model: 'swifty_rover', blink: '#ff8a1c' },
+    rover: { model: 'swifty_rover', blink: '#ff8a1c', persona: SWIFTY },
     look: { skin: ['#1c2a4a'], top: ['#1c2a4a'], bottom: ['#1c2a4a'] } },
+  // The depot's robot technicians (professions.ts `bot_tech`): Swiftbox navy coveralls, a grey cap.
+  { ...base, id: 'swiftbox_tech', name: 'Robot technician', behaviour: 'civilian', faction: 'civ', cash: [20, 120], courage: 0.3, hp: 105,
+    look: { skin: SKIN, top: ['#1f2f4f'], bottom: ['#1f2f4f'], hat: ['#4a4f55', '#3a3a3a'], hatChance: 0.6 } },
 ];

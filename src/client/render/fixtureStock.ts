@@ -15,7 +15,7 @@ import { fridges, gunCase, gunRack, shelf, stepped } from './shelving';
 
 /** What a generated layout's shelves hold (a shelf behind a bar holds bottles wherever it is). */
 const SHELF: Partial<Record<Interior['layout'], ShelfGoods>> = {
-  shop: 'groceries', kiosk: 'snacks', home: 'books', office: 'books', workshop: 'parts', precinct: 'books',
+  shop: 'groceries', kiosk: 'snacks', home: 'books', office: 'books', workshop: 'parts', precinct: 'books', terminal: 'bottles',
 };
 const WOOD_PALLET = '#a8865a', CARD = ['#b88a56', '#c49a64', '#a87a48', '#d4b07a'], WRAP = ['#e8ecee', '#d8dde0'];
 const UPRIGHT = '#e06a1a', BEAM = '#2a5fa0', BINS = ['#c0392b', '#2d5f8a', '#e0a020', '#3a3a3e', '#8f969c', '#2a7a4a'];

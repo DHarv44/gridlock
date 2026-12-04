@@ -61,7 +61,7 @@ const along = (lot: Lot) => rectW(lot.rect) >= rectH(lot.rect);
 /** A park lot big enough for grounds. */
 export function groundsFit(lot: Lot): boolean {
   const long = Math.max(rectW(lot.rect), rectH(lot.rect)), short = Math.min(rectW(lot.rect), rectH(lot.rect));
-  return lot.use === 'park' && long - 8 >= MIN_L && short - 4 >= MIN_D;
+  return lot.use === 'park' && lot.square === undefined && long - 8 >= MIN_L && short - 4 >= MIN_D;
 }
 
 /** The grounds' own frame: u along the street side, v in from it. */

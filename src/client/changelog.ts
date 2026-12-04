@@ -5,6 +5,35 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 295, date: '2026-12-04', title: 'Matte tyres', items: [
+    'Tyres are dull rubber now, not shiny like the paint, so they no longer flash light and dark stripes as the wheels turn. Rims and hubcaps still shine.',
+    'The wheels on the simpler vehicles turn with the road too.',
+    'Horses you owned before tack came in keep the western saddle and bridle they always rode in, so they ride as they did.',
+  ] },
+  { id: 294, date: '2026-12-04', title: 'People at the zoo', items: [
+    'The zoo has visitors now. While it\'s open, people come in at the gate and walk the promenade, stopping at the pens to look in and at the stands\' counters. There are as many as the zoo\'s books say are in, up to a couple of dozen about at once.',
+    'Townspeople whose day out is the zoo come as themselves, and go home when it\'s over. The rest are visitors from out of town.',
+    'At closing time everyone heads for the gate.',
+  ] },
+  { id: 293, date: '2026-12-04', title: 'Swifties on the job', items: [
+    'Swifties now run real orders: they collect at the diners, restaurants, corner stores and gas stations (or come loaded off the van with a parcel) and take each order to a door.',
+    'Each one has a name or a unit number and a mood of its own: chipper, weary, officious or anxious. Some say a word at the door when you\'re about.',
+    'Walk up to one and press E to talk. It stops, has its say and rolls on with the order.',
+    'The Swiftbox depot has robot technicians and robot loaders on its staff, alongside the dispatcher.',
+  ] },
+  { id: 292, date: '2026-12-04', title: 'Town squares', items: [
+    'Bayhaven has two town squares, each a whole block of green: Founders Square in the Old Quarter and Lantern Square in midtown.',
+    'Walks cross them side to side and corner to corner, meeting at a war memorial or the founder\'s statue. Out on the diagonals stand a fountain and a Victorian bandstand.',
+    'Benches face the walks and plazas, lamps light them, old trees shade the lawns, and a cast-iron clock keeps time on the corner.',
+    'The city is laid out anew for them. Anything you bought is refunded or waiting in a safe deposit box at any bank.',
+  ] },
+  { id: 291, date: '2026-12-04', title: 'Inside Bayhaven International', items: [
+    'You can walk into the airport terminal. There are check-in desks with bag belts behind them, queue lines, and departure boards facing the doors.',
+    'Security lanes run across the hall, each with an X-ray belt and a walk-through arch. Going through an arch is the only way airside.',
+    'Airside is the departures lounge: duty-free shelves, and five gates in the glass wall onto the apron, each with a gate desk and rows of seats.',
+    'The Departures Bar is up against the glass between two gates, with stools along the bar and along a window ledge looking out over the apron, carry-ons by the stools, cafe tables and a departure board. Prices are airport prices: $11 a pint, $6 for a flat white, $15 for a wrapped sandwich. You can buy the bar.',
+    'Travellers wait at the gates and kill time at the bar. Every so often one heads off to board and someone new comes through security.',
+  ] },
   { id: 290, date: '2026-12-04', title: 'Upstairs jobs: hired hands from all over town', items: [
     'The man on the door and the muscle on the landing are people from town earning on the side. Look at one and you\'ll see their day job too, such as "Warehouse hand & Gang muscle".',
     'They come from different households now, so a job\'s crew is no longer one family.',
@@ -21,7 +50,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'The saddle matters. A western is hard to be thrown from and easy on its wind, an english is a little quicker, and a racing saddle is fastest but easiest to come off. Bareback is slowest and tires it soonest.',
     'Cobb\'s Feed & Tack stands out by the ranches, with a Saddler at the counter. Ride or lead your horse up and whatever you buy goes straight on it. You can swap pieces there or in a ranch\'s tack room, and spares stay yours for good.',
     'Feed puts a tired horse right, a bag of treats keeps its nerve for the day, and a grooming kit makes your horses heal twice as fast. Shod horses go lame later.',
-    'A horse bought at a ranch comes with a plain bridle. A horse you already own has no tack yet, so bring it to the store. Steal a horse and you get whatever tack it has on.',
+    'A horse bought at a ranch comes with a plain bridle. A horse you already owned keeps the western saddle and bridle it always rode in, so it rides as it did. Steal a horse and you get whatever tack it has on.',
   ] },
   { id: 287, date: '2026-12-04', title: 'Herring Quay: the fish market and the gulls', items: [
     'Fishmongers\' stalls stand under the fish market\'s canopy, the catch laid out on ice with a hanging scale at the end.',

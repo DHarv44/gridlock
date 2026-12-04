@@ -291,6 +291,27 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 
 ## O. Roadmap (asked 2026-12-02; to pick up next, in this order)
 
+- **NEXT FREE SESSION: walk up and talk to anyone** (asked 2026-12-04; replaces click-to-inspect,
+  which only works top-down with a mouse). The user's design: walk up to a person and press the
+  action button to see who they are and talk to them. Everyone can be talked to.
+  - **Meeting.** Close to a person and facing them, the action button (E, the pad's interact,
+    a tap on the person) opens the conversation: their name and title, how they feel about you,
+    and their state (on shift, off work, out of work, homeless, wanted), shown as in-world
+    speech bubbles and a small clean card, not a web panel. Other interactables (doors, counters,
+    cars) keep priority when you're facing those.
+  - **Talking.** Short exchanges built from their real census life: a greeting that follows
+    their feelings, small talk about their job, family and what happened to them lately, and
+    questions (what's around here, who lives here, any work going, rumours). The pack supplies
+    the lines; the engine picks by context.
+  - **The log.** Everyone you've talked to goes into a log you can read (on the phone, or the
+    pause menu): who, where and when, what you learned, and how they feel about you now. Logged
+    people are not contacts.
+  - **Becoming a contact.** Some conversations add the person to your phone contacts, which you
+    can then call or text: offering them a job at a business you own (they're hired from the
+    census), selling them drugs (a regular customer, tied to the weed side hustle), and any
+    similar deal. The pack lists the kinds of deal; the engine handles the offer and the contact.
+  - **Multiplayer.** Your log and contacts are yours; other players can't be "talked to" this way.
+  - **Retire** the click inspection panel for players (keep it as a dev tool).
 - **NEXT FREE SESSION: a compass bar** (asked 2026-12-04). The user asked for a AAA-style tick-bar
   compass along the top of the screen in first and third person (not top-down), to show which
   way you're heading.
@@ -329,6 +350,12 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     horses ride inside, and trailers can be stolen with the horses in them.
   Nouns (ranches, the glue works, horse breeds, the dually, trailers, prices) in Bayhaven's pack;
   the verbs (towing, loading animals, selling stock) in the engine.
+  Built so far: ranches with staff, ownership and a vet; the glue works and its pasture; tack and
+  Cobb's Feed & Tack (changelogs 256, 277, 288). Still to do:
+  - **Walk-in barn (interiors work).** The ranch barn is a solid Blender model on a grounds lot.
+    Interiors (world/interiors.ts) lay out a lot's street building, so a barn you walk into needs
+    the interior system to take a building that stands inside grounds: stalls with horses in them,
+    the tack room (swapping tack there today is a menu at the barn door) and a ladder to the hay loft.
 - **Dancers' numbers.** Making it rain on a dancer and buying her lap dances gives a chance of
   getting her number, added to your phone contacts. Never certain: the more you've spent on her, the
   better the odds, capped at 70%, and not too easy to reach.
@@ -426,8 +453,9 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 - **Own the zoo** (asked 2026-12-04; after the parks and zoo design pass; in progress: the design
   and its four slices in [ZOO.md](ZOO.md), slice 1 done, slice 2 done: the pens run from the
   office and the world draws them as the book has them; slice 3 done: staff, wages,
-  sickness, escapes and the till held up, the staff census residents on shifts; slice 4a done:
-  stands along the promenade with census vendors; 4b, visitors walking the zoo, to come). The zoo is a property you
+  sickness, escapes and the till held up, the staff census residents on shifts; slice 4 done:
+  stands along the promenade with census vendors, and visitors walking the zoo: residents on
+  their day out, then out-of-towners). The zoo is a property you
   can buy, like the bars and the casino. Its owner runs it as a light zoo-management game, in the
   genre of the zoo tycoon games but our own design and look, with no copied names, art or rules:
   - **The office.** A screen in the zoo office (the bar games' box) shows the grounds as a plan:
@@ -711,7 +739,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
        numbered stands, and the terminal facing a landside forecourt and car park. Also the control
        tower, hangars and cargo sheds, and an airside fence. The minimap draws the runway. No shops
        or homes are placed on airport lots.
-    2. *The terminal inside.* Walk through it: check-in, security, the departure lounge and the
+    2. (done 2026-12-04: world/terminalLayout.ts, the Departures Bar property, systems/airportTravellers.ts, scripts/airport-terminal.ts) *The terminal inside.* Walk through it: check-in, security, the departure lounge and the
        gates, with the airport bar airside (departure boards, apron window, carry-ons, steep
        prices).
     3. *Airliners.* A timetable from the pack. Airliners land, taxi, park at a stand, push back
@@ -766,7 +794,9 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     and the county jail.
   Nouns (buildings, monuments, offices) in the pack; the verbs (court dates, bail) in the engine.
   Slices (planned 2026-12-04, hardcore worktree):
-  1. **The square.** A whole block claimed for it, the way campuses are (world/campus.ts
+  1. **The square.** (Done 2026-12-04: world/squares.ts picks the block in its district,
+     world/squareLayout.ts lays it out, art/square_pieces.py the memorial, statue, bandstand and
+     clock; Founders Square, Old Quarter, and Lantern Square; `scripts/square.ts`.) A whole block claimed for it, the way campuses are (world/campus.ts
      `pickCampuses`): one or two per city in its central zones, on a grid crossing, never a
      campus's run. A deterministic layout like world/parkLayout.ts: a green with cross and diagonal
      paths, a memorial or statue at the middle, a fountain or bandstand, a clock post, benches,
@@ -942,9 +972,13 @@ don't: docs/GTA-GAPS.md. Takes over H2-H4 (scripted steps, teeth, story chains).
        (`swifty_rover`), ped `swifty` with a `rover` look and behaviour 'rover', the depot's
        ServiceSpec `rovers`, server systems/rovers.ts (door to door round each player), client
        render/roverView.ts, scripts/rovers.ts.
-    2. Deliveries. Swifties go from the depot, shops and restaurants to doors, each with a name or
+    2. (done 2026-12-04) Deliveries. Swifties go from the depot, shops and restaurants to doors, each with a name or
        unit number, a mood and its own lines. Walk up and press E to talk to one. The depot's human
-       staff (dispatcher, bot technician, loader) are census residents with professions.
+       staff (dispatcher, bot technician, loader) are census residents with professions. Built:
+       ServiceSpec `rovers.from` (place tags and cargo; firms by `firm:<id>`), PedArchetype
+       `rover.persona` (bayhaven/swifties.ts: names, unit, four moods' lines), systems/rovers.ts
+       (collect, then drop; `roverCargo`), systems/roverTalk.ts (name, mood, door lines, E chat),
+       professions `bot_tech` (ped `swiftbox_tech`) and `bot_loader`.
     3. Trouble. Rob its cargo: break the lid with a crowbar, a kick or a shot, and you get the
        package or food; it shouts, reports you (heat) and Swifty texts you. Knock one over and it
        rights itself and complains. Destroy one and it counts on the character's kill count.

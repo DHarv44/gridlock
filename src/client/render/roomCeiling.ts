@@ -31,6 +31,8 @@ const STYLE: Record<Interior['layout'], Style> = {
   shop: { ceil: TILE, fit: 'panel' }, kiosk: { ceil: TILE, fit: 'panel' }, office: { ceil: '#cfcfca', fit: 'panel' },
   showroom: { ceil: '#e2e5e7', fit: 'panel' }, bank: { ceil: '#ddd7c8', fit: 'panel' }, precinct: { ceil: '#cbcece', fit: 'panel' },
   hospital: { ceil: '#dde3e1', fit: 'panel' },
+  // An airport terminal: a high white ceiling of panels, the bar's tables under pendants.
+  terminal: { ceil: '#e4e6e6', fit: 'panel', over: ['bar'], shade: '#2f3b4c' },
   warehouse: { ceil: '#46484b', fit: 'tube', beams: '#2c2e31' }, workshop: { ceil: '#46484b', fit: 'tube', beams: '#2c2e31' },
   diner: { ceil: '#ddd1bb', fit: 'down', over: ['table', 'counter'], shade: '#b4b9bf' },
   barroom: { ceil: '#2a1d15', fit: 'down', over: ['table', 'bar'], shade: '#1f4d2e', beams: '#1a110b' },

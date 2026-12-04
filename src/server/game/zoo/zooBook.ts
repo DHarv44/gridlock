@@ -23,6 +23,7 @@ import { overnight } from './zooNight';
 import { solidStands, standWorks, startStands } from './zooStands';
 import { ZooStock } from './zooStock';
 import { ZooTills } from './zooTill';
+import { ZooVisitors } from './zooVisitors';
 
 /** How near the office you must be to work it (m). */
 const REACH = 4;
@@ -49,11 +50,14 @@ export class ZooBook {
   private robbed = false;
   /** Its staff: census residents on the roster's posts (game/zoo/zooCrew.ts). */
   readonly crew: ZooCrew;
+  /** Its visitors walking the grounds (game/zoo/zooVisitors.ts). */
+  readonly visitors: ZooVisitors;
 
   constructor(private w: World, saved: SavedZoo[] | undefined, private ownerName: (key: string) => string) {
     this.stock = new ZooStock(w);
     this.tills = new ZooTills(w);
     this.crew = new ZooCrew(w);
+    this.visitors = new ZooVisitors(w);
     (w.city.grounds ?? []).forEach((g, k) => {
       const service = SERVICES[w.city.services[g.place]?.spec], spec = service?.zoo;
       if (!spec || !g.office) return;
@@ -200,6 +204,7 @@ export class ZooBook {
     if (this.w.time - this.stockAt < 1) return;
     this.stockAt = this.w.time;
     this.crew.update(this.books);
+    this.visitors.update(this.books.map((b) => ({ ...b, inside: b.arrivals.reduce((a, n) => a + n, 0), open: isOpen(b.spec, hour) })));
     if (this.robbed) { this.robbed = false; this.onChange(); this.sendAll(); }
     this.stock.update((k) => !!this.bookOf(k)?.owner, (k, p) => this.died(k, p));
   }

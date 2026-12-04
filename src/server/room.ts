@@ -19,6 +19,7 @@ import { Cell, newCell } from './game/missions/cell';
 import { Business } from './game/systems/business';
 import { Robberies } from './game/systems/robbery';
 import { LapDances } from './game/systems/lapDances';
+import { AirportTravellers } from './game/systems/airportTravellers';
 import { DancerChats } from './game/systems/dancerChats';
 import { dialDancer } from './game/systems/dancerNumbers';
 import { Vaults } from './game/systems/vaults';
@@ -173,6 +174,7 @@ export class Room {
     this.robberies = new Robberies(w, this.econ.owners, this.business);
     this.lapDances = new LapDances(w);
     this.dancerChats = new DancerChats(w, this.lapDances);
+    this.travellers = new AirportTravellers(w);
     this.furniture = new StreetFurniture(w);
     this.tables = new CardTables(w, (pl) => this.sendSave(pl));
     this.barGames = new BarGames(w, (pl) => this.sendSave(pl));
@@ -255,6 +257,8 @@ export class Room {
   readonly lapDances: LapDances;
   /** Dancers stepping off the stage to talk (game/systems/dancerChats.ts). */
   readonly dancerChats: DancerChats;
+  /** Travellers sat airside at an airport's gates and bar (game/systems/airportTravellers.ts). */
+  readonly travellers: AirportTravellers;
   readonly furniture: StreetFurniture;
   readonly rounds: Rounds;
   /** Card and casino tables (systems/cardTables.ts); pool and darts (systems/barGames.ts). */
@@ -827,6 +831,7 @@ export class Room {
     updateStageRota(w, DT);
     this.lapDances.update(DT);
     this.dancerChats.update(DT);
+    this.travellers.update(DT);
     updateRainPlay(w);
     updateDeliveries(w);
     this.tables.update(DT);

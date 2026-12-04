@@ -24,7 +24,7 @@ const along = (lot: Lot) => rectW(lot.rect) >= rectH(lot.rect);
 /** A park lot big enough for the works and a pasture. */
 export function knackerFit(lot: Lot): boolean {
   const long = Math.max(rectW(lot.rect), rectH(lot.rect)), short = Math.min(rectW(lot.rect), rectH(lot.rect));
-  return lot.use === 'park' && long - 8 >= MIN_L && short - 4 >= MIN_D;
+  return lot.use === 'park' && lot.square === undefined && long - 8 >= MIN_L && short - 4 >= MIN_D;
 }
 
 /** Lays the works out on a park lot against its long side: its fences and buildings go into
