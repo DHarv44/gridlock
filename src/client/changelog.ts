@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 155, date: '2026-12-04', title: 'Your name in lights', items: [
+    'The title screen puts your character\'s name up big beside them, with their record listed underneath: cash, bank, level, cars, record, deaths, time played and since when.',
+  ] },
   { id: 154, date: '2026-12-04', title: 'Bar staff face the bar', items: [
     'In some bars the barman stood with his back to you and the customer faced away from the bar. Now both face across it, whichever way the bar\'s building faces.',
     'At a warehouse, the customer faces the desk and the clerk behind it.',
