@@ -5,6 +5,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 306, date: '2026-12-04', title: 'Market days on the squares', items: [
+    'Founders Square holds a market on Wednesday and Saturday mornings, from 7 until 2. Lantern Square has a farmers\' market on Sunday mornings.',
+    'Stalls go up along the walks: greengrocers, flower sellers, and bakers with their cheeses, each under its own awning.',
+    'The traders are people from town who take a stall for the morning. Look at one to see their name.',
+    'By early afternoon they pack up, and the square is open lawn again until the next market day.',
+    'The clock on your phone now shows the day of the week.',
+  ] },
   { id: 304, date: '2026-12-04', title: 'People at the courthouse and city hall', items: [
     'The courthouse is staffed by people from town. A judge in black robes sits on the bench by day, a bailiff keeps order, court security works the arch around the clock, and the clerk of court is at the window. Parole officers and court reporters fill the offices.',
     'City hall has clerks at the counter, the mayor in the back office and a guard on the door.',
