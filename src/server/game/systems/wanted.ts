@@ -62,6 +62,8 @@ export function crime(w: World, offender: Ped, kind: CrimeKind, x: number, y: nu
     if (w.time - pl.gunCrimeT < 0.6) return;
     pl.gunCrimeT = w.time;
   }
+  // It counts against what the district's places are worth (Sellestimate).
+  w.estimates?.crime(kind, x, y);
   let add = 0;
   const k = Math.min(1.5, reach);
   const seen = lawCanSee(w, x, y, RULES.heatSightRange * k);

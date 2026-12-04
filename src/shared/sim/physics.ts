@@ -257,15 +257,19 @@ export function stepTrailer(b: Body, spec: VehicleSpec, trailerAngle: number, dt
   let rate = (hvx * -Math.sin(trailerAngle) + hvy * Math.cos(trailerAngle)) / axle;
   // Reversing, true trailer kinematics fold up within seconds (articulation grows at about
   // |v|·rel/axle). A straightening term twice that strong keeps it drivable: the trailer still
-  // answers the steering but settles back in line instead of jackknifing.
+  // answers the steering but settles back in line instead of jackknifing. A short trailer with a
+  // weaker term (`straighten` under 1) still folds if you back it carelessly.
   const along = hvx * Math.cos(trailerAngle) + hvy * Math.sin(trailerAngle);
-  if (along < 0) rate -= 2 * wrapAngle(trailerAngle - b.angle) * (-along / axle);
+  if (along < 0) rate -= (t.straighten ?? 2) * wrapAngle(trailerAngle - b.angle) * (-along / axle);
   let a = trailerAngle + rate * dt;
   // Jackknife limit.
-  const rel = wrapAngle(a - b.angle);
-  if (Math.abs(rel) > 1.45) a = b.angle + Math.sign(rel) * 1.45;
+  const rel = wrapAngle(a - b.angle), fold = trailerFold(spec);
+  if (Math.abs(rel) > fold) a = b.angle + Math.sign(rel) * fold;
   return a;
 }
+
+/** How far the trailer swings off the tractor's line before it's jack-knifed against it (rad). */
+export const trailerFold = (spec: VehicleSpec): number => spec.trailer?.fold ?? 1.45;
 
 /** Centre of the trailer box for a given trailer heading. */
 export function trailerCentre(b: Body, spec: VehicleSpec, trailerAngle: number): { x: number; y: number } {

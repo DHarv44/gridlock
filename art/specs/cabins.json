@@ -121,7 +121,7 @@
   "limo": {"class": "luxury", "props": ["partition"]},
   "sports": "sport", "supercar": "sport", "roadster": "sport", "jeep": "military",
   "muscle": "classic", "lowrider": "classic",
-  "suv": "utility", "pickup": "utility",
+  "suv": "utility", "pickup": "utility", "dually": "utility",
   "police_suv": {"class": "utility", "props": ["cage", "mdt"]},
   "federal": {"class": "utility", "props": ["mdt"]},
   "van": "van", "icecream": "van",

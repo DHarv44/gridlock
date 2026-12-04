@@ -33,6 +33,9 @@ export interface Registration {
   parts?: number[]; dents?: number[];
   /** A horse's fitted tack (shared/tack.ts), kept while it's stabled or parked. */
   tack?: import('../../shared/tack').HorseTack;
+  /** A horse riding in a horse trailer: the trailer's VIN (systems/horseboxes.ts). Kept `stored`
+   *  till it's whistled down the ramp. */
+  boxedIn?: string;
 }
 export const newVin = () => randomUUID();
 export function keeper(p: Ped): string | undefined {
@@ -166,6 +169,10 @@ export class VehicleRegistry {
   owned(owner: string) { return this.byOwner.get(owner); }
   get(v: Vehicle) { return this.records.get(v.vin); }
   find(vin: string) { return this.records.get(vin); }
+  /** Horses riding in the trailer with this VIN (systems/horseboxes.ts). */
+  boxed(vin: string): Registration[] { return [...this.records.values()].filter((r) => r.boxedIn === vin); }
+  /** Whether the trailer with this VIN is still about, standing on its own or behind a cab. */
+  trailerExists(vin: string): boolean { return this.records.has(vin) || [...this.records.values()].some((r) => r.freight?.vin === vin); }
   registerSpawn(v: Vehicle, owner?: string, slot?: string): void {
     if (this.get(v)) return;
     const { x, y, angle } = v.body;

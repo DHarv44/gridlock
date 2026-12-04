@@ -89,8 +89,10 @@ export type C2S =
   | { t: 'radio'; station: number }       // retune the radio of the car you're in (-1 off)
   | { t: 'waypoint'; at: [number, number] | null } // your map waypoint (shared with whoever rides with you)
   /** The phone's property app (server game/sellow.ts): `list` asks for the listings; buy a listing
-   *  (`key`) sold in the app, or sell one of yours. */
-  | { t: 'sellow'; op: 'list' | 'buy' | 'sell'; key?: string }
+   *  (`key`) sold in the app, or sell one of yours to the market. Between players (sellowDeals.ts):
+   *  `ask` lists yours at `amount`, `withdraw` takes it down; `offer` `amount` on another player's,
+   *  `unoffer` takes yours back; `accept` / `decline` an offer (`id`) on yours. */
+  | { t: 'sellow'; op: 'list' | 'buy' | 'sell' | 'ask' | 'withdraw' | 'offer' | 'unoffer' | 'accept' | 'decline'; key?: string; amount?: number; id?: number }
   /** Putting a thing from your bag down in a room of yours (`u` the thing, room `k`, aimed at x, y,
    *  `r` quarter turns), or picking one of yours back up (shared/placing.ts, server items/placements.ts). */
   | { t: 'place'; op: 'put'; u: number; k: number; x: number; y: number; r: number }
@@ -394,7 +396,7 @@ export type S2C =
    *  game you've been invited to (or sat in), so the map can show it. */
   | { t: 'friends'; list: [string, string][]; games?: string[] }
   /** The property app's listings (asked for with `sellow` `list`, resent after you buy or sell). */
-  | { t: 'sellow'; list: SellowListing[] }
+  | { t: 'sellow'; list: SellowListing[]; trends: number[][] }
   /** Your bag, when it or what's around you changes. */
   | ({ t: 'bag' } & GearView);
 
@@ -405,11 +407,16 @@ export type SellowKind = 'house' | 'flat' | 'business' | 'grounds';
  *  yours. `key` names where it's from and which ('home:12', 'firm:3', 'prop:7', 'owned:2', 'zoo:0').
  *  `what` says what it is (a business's trade); `district` where; `area` m² and `rooms` (homes);
  *  `takings` what a business takes a day, `staff` its people. `close`: how it's bought, 'app' here
- *  or 'visit' at the property, '' not for sale; `sell` what selling yours here pays. */
+ *  or 'visit' at the property, '' not for sale; `sell` what selling yours here pays. `estimate` its
+ *  Sellestimate (server game/sellestimate.ts), and `di` its district's index into the message's
+ *  `trends` (its price history: the estimate scaled by them). A player's own listing: `ask` their
+ *  price (close 'offer' to anyone else), the `offers` on it (theirs to see), and `myOffer` yours. */
 export interface SellowListing {
   key: string; kind: SellowKind; name: string; what: string; district: string; x: number; y: number; price: number;
   area?: number; rooms?: number; garage?: number; takings?: number; staff?: number;
-  owner?: string; mine?: boolean; close: 'app' | 'visit' | ''; sell?: number;
+  owner?: string; mine?: boolean; close: 'app' | 'visit' | 'offer' | ''; sell?: number;
+  estimate: number; di: number;
+  ask?: number; offers?: { id: number; from: string; amount: number }[]; myOffer?: number;
 }
 
 /** A firm (server game/firms.ts): its building's door, what clears in a day at full staff (`net`),

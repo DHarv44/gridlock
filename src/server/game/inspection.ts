@@ -9,6 +9,7 @@ import type { Inspection } from '../../shared/protocol';
 import { activeJob, type Census, type Household, type Job, type Resident } from './census';
 import { feelingWords } from './feelings';
 import { firmOf, firmRows } from './firms';
+import { homePrice } from './housing';
 import { relation, relatives } from './kinship';
 import { professionOf, residentTitle } from './professions';
 import type { Ped } from './entities';
@@ -32,7 +33,7 @@ function householdVehicles(w: World, house: Household): string[] {
 
 /** Someone as listed among a person's family: name, what they are to them, age, and if they've died. */
 const kinLabel = (r: Resident, as?: string) => (r.identity?.name ?? 'Unknown') +
-  (as || r.age !== undefined ? ' (' + [as, r.age !== undefined && !r.deceased ? String(r.age) : undefined, r.deceased ? 'deceased' : undefined].filter(Boolean).join(', ') + ')' : '');
+  (as || r.age !== undefined ? ' (' + [as, r.age !== undefined && !r.deceased ? String(r.age) : undefined, r.deceased ? (r.moved ? 'moved away' : 'deceased') : undefined].filter(Boolean).join(', ') + ')' : '');
 
 function householdRows(w: World, census: Census, house: Household, person?: Resident): Inspection['rows'] {
   const home = census.residents.filter(r => r.household === house.id && r !== person);
@@ -124,6 +125,13 @@ export function inspectBuilding(w: World, census: Census, id: number, observer: 
     if (owner) rows.push(['Owner', owner]);
     else rows.push(['For sale', '$' + property.price.toLocaleString('en-US')]);
     if (property.garage) rows.push(['Garage', property.garage + (property.garage === 1 ? ' space' : ' spaces')]);
+  }
+  // What it's worth (Sellestimate): the property, the house, or a flat in the block on average.
+  const est = w.estimates, di = est?.districtOf(id) ?? 0;
+  if (est && property) rows.push([RULES.listings.estimateName, '$' + est.value(property.price, di, est.extra(0, property.kind === 'business' ? property.income * 24 : 0)).toLocaleString('en-US')]);
+  else if (est && homes.length) {
+    const each = homes.reduce((sum, h) => sum + est.value(homePrice(w.city, census, h), di), 0) / homes.length;
+    rows.push([RULES.listings.estimateName, '$' + (Math.round(each / 500) * 500).toLocaleString('en-US') + (homes.length > 1 ? ' a flat' : '')]);
   }
   const hours = service?.counterHours ?? property?.counterHours;
   if (hours) rows.push(['Counter hours', (counterClosed(hours, w.gameMinutes) ? 'Closed' : 'Open') + ' · ' + HOURS_LABEL[hours]]);

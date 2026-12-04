@@ -181,7 +181,7 @@ export class Phone {
       if (this.isOpen && this.screen === 'messages') this.draw(); else this.onText(m.from);
       return true;
     }
-    if (m.t === 'sellow') { this.sellow.setList(m.list); if (this.isOpen && this.screen === 'sellow') this.draw(); return true; }
+    if (m.t === 'sellow') { this.sellow.setList(m.list, m.trends); if (this.isOpen && this.screen === 'sellow') this.draw(); return true; }
     if (m.t === 'people') { this.people = m.ids; if (this.isOpen && this.screen === 'contacts') this.draw(); return true; }
     if (m.t === 'crew') { this.crew.set(m.list); if (this.isOpen && (this.screen === 'contacts' || this.screen === 'player')) this.draw(); return true; }
     if (m.t === 'crewAsk') {
@@ -239,8 +239,8 @@ export class Phone {
     if (this.isOpen && this.screen === 'insure' && this.cover.tick()) this.draw();
   }
 
-  /** Snotify's music changed (a new song, play/pause): redraw it if it's on screen. */
-  refresh(): void { if (this.isOpen && this.screen === 'snotify') this.draw(); }
+  /** Snotify's music changed (a new song, play/pause), or a listing photo's come: redraw it if it's on screen. */
+  refresh(): void { if (this.isOpen && (this.screen === 'snotify' || this.screen === 'sellow')) this.draw(); }
 
   call(g: string): void { this.send({ t: 'dial', gang: g }); this.talk = { gang: g, text: 'Calling…', until: performance.now() + 8000 }; this.open('talk'); }
 

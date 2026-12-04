@@ -62,8 +62,9 @@ export const RULES: Partial<Rules> = {
   insurer: { name: 'Anchor Mutual', premium: 0.1, excess: 0.05, minExcess: 250, wait: 60 },
   counterGun: { weapon: 'shotgun', ammo: 24 },
   // Property's on Sellow, the town's own listings app.
-  listings: { name: 'Sellow', kinds: { house: 'Houses', flat: 'Flats', business: 'Businesses', grounds: 'Ranches & zoos' },
-    roomArea: 22, nearby: 40, bands: [50000, 150000, 500000] },
+  listings: { name: 'Sellow', estimateName: 'Sellestimate', kinds: { house: 'Houses', flat: 'Flats', business: 'Businesses', grounds: 'Ranches & zoos' },
+    roomArea: 22, nearby: 40, bands: [50000, 150000, 500000], offerHours: 24,
+    estimate: { drift: 0.012, revert: 0.08, crimeKeep: 0.85, crimePer: 0.0005, crimeFloor: 0.75, item: 1500, items: 30000, takingsDays: 10, days: 30 } },
   startWeapons: [{ weapon: 'pistol', ammo: 60 }],
   citySeed: 1337,
 };

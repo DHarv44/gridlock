@@ -72,8 +72,9 @@ export class FirmBook {
     }
   }
 
-  /** The player's firms, then the `nearby` nearest for sale. */
-  list(pl: Player, nearby = NEARBY): FirmListing[] {
+  /** The player's firms, then the `nearby` nearest for sale, then any of `also` (other players'
+   *  firms they've listed for sale in the property app). */
+  list(pl: Player, nearby = NEARBY, also: readonly number[] = []): FirmListing[] {
     const staff = staffOf(this.census), me = this.w.peds.get(pl.pid);
     const at = me ? this.w.pedPos(me) : { x: 0, y: 0 };
     const row = (f: Firm): FirmListing => {
@@ -86,12 +87,28 @@ export class FirmBook {
     };
     const forSale = this.firms.filter(f => this.buyable(f)).map(f => { const r = this.w.city.lots[f.lot].rect; return { f, d: Math.hypot((r.x0 + r.x1) / 2 - at.x, (r.y0 + r.y1) / 2 - at.y) }; })
       .sort((a, b) => a.d - b.d).slice(0, nearby).map(({ f }) => f);
-    return [...this.firms.filter(f => f.player === pl.ownerKey), ...forSale].map(row);
+    const others = this.firms.filter(f => also.includes(f.id) && f.player && f.player !== pl.ownerKey);
+    return [...this.firms.filter(f => f.player === pl.ownerKey), ...forSale, ...others].map(row);
   }
 
   /** The player's firms on the maps: [door x, door y, name]. */
   doors(pl: Player): [number, number, string][] {
     return this.firms.filter(f => f.player === pl.ownerKey).map(f => { const d = homeDoor(this.w, f); return [Math.round(d.x), Math.round(d.y), f.name]; });
+  }
+
+  /** Who owns a firm among the players (their profile key), if anyone. */
+  playerOf(id: number): string | undefined { return this.firms[id - 1]?.player; }
+
+  /** A player's firm changes hands (sold to another player in the property app, game/sellowDeals.ts):
+   *  the day's books start afresh with the new owner. */
+  transfer(id: number, to: string): void {
+    const f = this.firms[id - 1];
+    if (!f) return;
+    const from = this.ownerOf(f);
+    f.player = to; delete f.ledger;
+    if (from) this.onChange(from);
+    const now = this.ownerOf(f);
+    if (now) this.onChange(now);
   }
 
   private buyable(f: Firm): boolean { return !f.player && !f.owner.startsWith('gang:'); }
