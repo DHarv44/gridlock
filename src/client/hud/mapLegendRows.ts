@@ -43,6 +43,7 @@ export function legendRows(map: CityMap, places: PlacePin[], cards: boolean): { 
   }
   for (const lot of city.lots) { const icon = premisesIcon(lot); if (icon) icons.set(icon.label, icon); }
   count.set('property', plain);
+  count.set('yours', 0); // the big map counts them as they come (BigMap.draw)
   const line = lineName(city), rail = city.railway;
   const canvas = (i: { color: string; glyph: string }) => glyphCanvas(i.color, i.glyph, FONT) as HTMLElement;
   const rows: Row[] = [

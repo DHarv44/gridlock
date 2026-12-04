@@ -52,12 +52,15 @@ const anchor: Draw = (ctx, x, y, r, ink) => {
   ctx.beginPath(); ctx.arc(x, y - r * 0.66, r * 0.14, 0, Math.PI * 2); ctx.stroke();
 };
 
-/** A tin can: its body and rims. */
+/** A tin can, upright: its body, the open lid's rim, a label band. */
 const can: Draw = (ctx, x, y, r, ink) => {
   pen(ctx, r, ink);
-  ctx.fillRect(x - r * 0.38, y - r * 0.45, r * 0.76, r * 0.9);
+  const w = r * 0.3, top = y - r * 0.45, bot = y + r * 0.5;
+  ctx.fillRect(x - w, top, w * 2, bot - top);
+  ctx.beginPath(); ctx.ellipse(x, bot, w, r * 0.1, 0, 0, Math.PI); ctx.fill();
   ctx.fillStyle = '#fff6e0';
-  ctx.fillRect(x - r * 0.38, y - r * 0.12, r * 0.76, r * 0.24);
+  ctx.beginPath(); ctx.ellipse(x, top, w, r * 0.1, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillRect(x - w, y - r * 0.05, w * 2, r * 0.2);
 };
 
 /** A boat's hull and mast. */

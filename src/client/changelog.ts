@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 284, date: '2026-12-04', title: 'Map pins, tidied', items: [
+    'The cannery\'s pin is a tin can you can tell at a glance, and the map\'s legend counts your homes and firms.',
+  ] },
   { id: 283, date: '2026-12-04', title: 'A map that shows everything', items: [
     'Railway stations and depots have pins, and Redrock\'s trains now show on the map as they run.',
     'The harbour\'s fish market, harbourmaster, cannery, cold store, boatyard, net lofts and seafood shacks have pins. So do the corner stores, diners, car washes, warehouses, hotels, vet\'s offices, Redrock\'s general stores and feed barns, and the airport.',
