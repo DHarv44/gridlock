@@ -87,7 +87,8 @@ import { setKeno } from './kenoState';
 import { FaceTalk } from './faceTalk';
 import { SeatPrompt } from './seats';
 import { SeatView } from '../render/seatView';
-import { nextView, type ViewMode, viewSpot } from './viewMode';
+import { type ViewMode, viewSpot } from './viewMode';
+import { nextAllowedView, pickView } from './viewChoice';
 import { headroom } from './headroom';
 import { StairEye } from './stairEye';
 import { DoorLeaves } from '../render/doorLeaves';
@@ -154,7 +155,7 @@ export class Game {
   private seats: SeatPrompt;
   private seatView: SeatView;
   /** \ or L3 steps through the views: top-down, first person, chase (game/viewMode.ts). */
-  private viewMode: ViewMode = 'top';
+  private viewMode: ViewMode = pickView(null);
   private weather: WeatherView;
   private weatherSound = new WeatherSound();
   /** A desert's fog is blown dust (WorldSpec.climate.fog). */
@@ -230,6 +231,7 @@ export class Game {
     this.view.roofUnder = (x, y) => statics.floorAt(x, y);
     this.view.onAir = () => { const id = this.radio.onAirStation; return id ? RADIO.find((r) => r.id === id)?.name ?? null : null; };
     this.input = new Input(canvas);
+    this.input.setFirstPerson(this.viewMode !== 'top');
     this.input.onInspect = (x, y) => {
       if (!this.running || !this.you) return;
       const screenX = this.input.anchorX + (x - this.input.anchorX) / this.cam.scope;
@@ -475,7 +477,7 @@ export class Game {
         if (this.garage.isOpen || this.shop.isOpen || this.tables.isOpen || this.inventory.isOpen) break;
         if (RULES.cellPhone) this.phone.button();
         break;
-      case 'view': this.viewMode = nextView(this.viewMode); this.input.setFirstPerson(this.viewMode !== 'top'); break;
+      case 'view': this.viewMode = nextAllowedView(this.viewMode, this.settings); this.input.setFirstPerson(this.viewMode !== 'top'); break;
       case 'inventory':
         if (this.garage.isOpen || this.shop.isOpen || this.tables.isOpen || this.chatting) break;
         if (this.phone.isOpen) this.phone.close();
@@ -588,7 +590,13 @@ export class Game {
         break;
       case 'radio': this.radio.set(m.vid, m.station); break;
       case 'privacy': this.privacy = { public: m.public, host: m.host }; this.pane.refresh(); break;
-      case 'settings': this.settings = m.settings; this.pane.refresh(); break;
+      case 'settings': {
+        this.settings = m.settings; this.pane.refresh();
+        // The host can take a view away: out of it into one still allowed.
+        const v = pickView(m.settings, this.viewMode);
+        if (v !== this.viewMode) { this.viewMode = v; this.input.setFirstPerson(v !== 'top'); }
+        break;
+      }
       case 'console': if (m.words) this.console.setWords(m.words); this.console.print(m.lines); break;
       case 'msg':
         if (m.kind === 'chat') this.hud.chatLine(m.text);
