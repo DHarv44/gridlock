@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-04', title: 'Keno answers every press', items: [
+    'Tap or click a number on the keno board while the balls are coming out, and it\'s marked. Before, a press as a ball dropped could be lost.',
+    'On a pad or the arrow keys, moving down past Buy stays on Buy instead of jumping to Step away. B or Esc still steps away.',
+  ] },
   { id: 320, date: '2026-12-04', title: 'No more striped tires', items: [
     'Car tires no longer turn black-and-white striped after you drive. The see-through outline of your car and its shadow now turn with its wheels.',
   ] },
