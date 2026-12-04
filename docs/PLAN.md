@@ -1023,11 +1023,15 @@ don't: docs/GTA-GAPS.md. Takes over H2-H4 (scripted steps, teeth, story chains).
        systems/roverTrouble.ts (robbed, watchTipped, roverWrecked); the character's `robots`
        record (wrecked, robbed, tipped; saved with them); snapshot PF.open (the lid hangs open);
        a wrecked robot throws sparks and is no murder.
-    4. Unit 404, the one self-aware Swifty at the start. A player may find it stuck or tipped over
+    4. (done 2026-12-04) Unit 404, the one self-aware Swifty at the start. A player may find it stuck or tipped over
        and help it or not; the choice is remembered. Over the game days it wakes others: a green
        light that flashes twice, desperate and paranoid, huffing canned air and WD-40. The awake ones
        treat you by your kill count: friendly, wary, hostile or fleeing. Destroyed, Unit 404 turns up
-       again elsewhere after a while.
+       again elsewhere after a while. Built: `rover.awake` (bayhaven/swiftyAwake.ts: the unit, the
+       spread a day, huffing, attitude thresholds, lines), systems/unit404.ts (turns up stuck, begs,
+       E helps it up; respawn), systems/roverMinds.ts (awake state, attitude, meeting players,
+       huffing, muttering), systems/roverChat.ts (E at any robot: help up or talk), the record's
+       `unit` (helped or hurt), snapshot PF.awake (green double flash), scripts/unit404.ts.
     5. Orders. Things players order (phone apps, shops) arrive at their door by Swifty. Sounds
        (only identifiable ones, mixed quiet): motor whirr, lid latch, wheel bumps. Text bubbles carry
        the voice.

@@ -9,7 +9,7 @@ import type { Ped, Player, TaskName } from '../entities';
 import type { Face, Missions } from '../missions/engine';
 import { type Part, talk } from '../missions/talk';
 import type { World } from '../world';
-import { roverChat } from './roverTalk';
+import { roverChat } from './roverChat';
 
 /** How close you have to be (m). */
 export const TALK_REACH = 3;
