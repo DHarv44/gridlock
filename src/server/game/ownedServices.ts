@@ -136,6 +136,12 @@ export class OwnedServices {
     return { place: b.place, owner: b.owner ? this.ownerName(b.owner) : null, staff, on, ...(mine ? { mine, till: b.till } : {}) };
   }
 
+  /** Each as the property app lists it (game/sellow.ts): its place, price, owner (profile key), what
+   *  it earns an hour staffed, and its staff. */
+  listings(): { place: number; price: number; income: number; owner: string | null; staff: number }[] {
+    return [...this.books.values()].map((b) => ({ place: b.place, price: this.spec(b).price, income: this.spec(b).income, owner: b.owner, staff: this.posts(b).length }));
+  }
+
   sendTo(pl: Player): void { pl.send({ t: 'owned', list: [...this.books.values()].map((b) => this.view(b, pl)) }); }
   sendAll(): void { for (const pl of this.w.players.values()) this.sendTo(pl); }
 }

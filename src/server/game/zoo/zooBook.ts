@@ -73,6 +73,12 @@ export class ZooBook {
     solidStands(w, this.books);
   }
 
+  /** Each zoo as the property app lists it (game/sellow.ts): its place (City.services id), price,
+   *  owner (profile key) and yesterday's takings. */
+  listings(): { k: number; place: number; price: number; owner: string | null; takings: number }[] {
+    return this.books.map((b) => ({ k: b.k, place: b.g.place, price: b.spec.price, owner: b.owner, takings: b.yesterday?.takings ?? 0 }));
+  }
+
   save(): SavedZoo[] {
     return this.books.map(({ k, owner, ticket, till, today, yesterday, pens, staff, stands }) => ({ k, owner, ticket, till, today, yesterday, pens: savePens(pens), staff, stands }));
   }

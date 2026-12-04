@@ -75,6 +75,15 @@ export const DEFAULT_RULES = {
   homeSellBack: 0.9,
   /** The most a household at each means (0 hard up .. 3 wealthy) pays for a home. */
   homeMeansCeiling: [45000, 110000, 260000] as number[],
+  /** The phone's property app (server/game/sellow.ts, client hud/phoneSellow.ts): what it's
+   *  called, what each kind of listing is called (its filters), a home's floor per room (m²: its
+   *  room count), how many businesses for sale it lists, nearest you first, and where its price
+   *  filter splits ($). */
+  listings: {
+    name: 'Listings',
+    kinds: { house: 'Houses', flat: 'Flats', business: 'Businesses', grounds: 'Ranches & zoos' } as Record<'house' | 'flat' | 'business' | 'grounds', string>,
+    roomArea: 22, nearby: 40, bands: [50000, 150000, 500000] as number[],
+  },
   /** The census (server/game/census.ts): a block of flats has a home for every this many m² of its
    *  floor space (footprint times storeys), stairs and corridors included. */
   flatArea: 240,
