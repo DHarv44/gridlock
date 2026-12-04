@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 167, date: '2026-12-04', title: 'Every dash its own', items: [
+    'Each kind of car gets its own instrument cluster, starting with saloons, taxis and police cars.',
+    'Tell-tale lamps light on the cluster for your headlights, brakes, siren and an overheating engine.',
+    'The line along the bottom of the cluster shows the radio station on air. A taxi reads FOR HIRE, and a police car shows its unit.',
+  ] },
   { id: 166, date: '2026-12-04', title: 'Lighter casinos and bars', items: [
     'The casino and bar tables, slot machines and chairs are drawn only while you are at or in their room, the same as the rest of the room. Walking past a casino in first person now costs about a hundred fewer draw calls.',
   ] },

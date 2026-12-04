@@ -38,7 +38,7 @@ import { Talk } from '../hud/talk';
 import { StoryView } from '../story/storyView';
 import { Crosshair, zoomFloor } from '../hud/crosshair';
 import { PaintGarage } from '../hud/paintGarage';
-import { cleanVoice, RULES, SERVICES, TABLES, VEHICLES, ZONES } from '../../shared/packs';
+import { cleanVoice, RADIO, RULES, SERVICES, TABLES, VEHICLES, ZONES } from '../../shared/packs';
 import { floats } from '../../shared/sim/kinds';
 import { obstacleLead, vehicleObstacles } from './obstacles';
 import { MAP_SIZE, type Place } from '../../shared/world/cityTypes';
@@ -207,6 +207,7 @@ export class Game {
     this.water = cs.water;
     this.view = new WorldView(this.stage.scene, this.fx, meshes.lamps, meshes.shells, this.railway.fade, this.water.fade);
     this.view.roofUnder = (x, y) => statics.floorAt(x, y);
+    this.view.onAir = () => { const id = this.radio.onAirStation; return id ? RADIO.find((r) => r.id === id)?.name ?? null : null; };
     this.input = new Input(canvas);
     this.input.onInspect = (x, y) => {
       if (!this.running || !this.you) return;

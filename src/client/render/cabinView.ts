@@ -37,8 +37,9 @@ export function addCabinPart(view: VehicleView, tag: CabinTag, geo: THREE.Buffer
 /** Steering ratio: the wheel's turn for the road wheels' (a car's is about 15:1), and its lock. */
 const RATIO = 15, LOCK = 2.6 * Math.PI, WHEEL_RATE = 10;
 
-/** Each frame: `inside` while it's yours and you're in its seat; its heading (rad), speed (m/s). */
-export function showCabin(v: VehicleView, spec: VehicleSpec, inside: boolean, dt: number, heading: number, speed: number): void {
+/** Each frame: `inside` while it's yours and you're in its seat; its heading (rad), speed (m/s),
+ *  flags (protocol VF) and the radio station on air. */
+export function showCabin(v: VehicleView, spec: VehicleSpec, inside: boolean, dt: number, heading: number, speed: number, flags: number, radio: string | null): void {
   const c = v.cabin;
   if (!c) return;
   if (c.shown !== inside) { c.shown = inside; for (const m of c.parts) m.visible = inside; }
@@ -53,7 +54,7 @@ export function showCabin(v: VehicleView, spec: VehicleSpec, inside: boolean, dt
   }
   c.heading = heading;
   if (c.steer && c.axis) c.steer.quaternion.setFromAxisAngle(c.axis, c.wheel);
-  face.draw(speed, spec, dt);
+  face.draw({ speed, spec, flags, radio }, dt);
 }
 
 /** The cluster face's texture coordinates: straight on from the seat (looking along +x), its left

@@ -63,7 +63,7 @@ def build(car, eye):
     # Its face stands on the dash top, leaning back a little, with a back plate, a visor over it and
     # cheeks either side.
     k = c["cluster"]
-    hx, z0, kh, kw = xc - dx * 0.55, top + cr - 0.01, k["h"], k["w"]
+    hx, z0, kh, kw = xc - dx * 0.55, top + cr + 0.006, k["h"], k["w"]
     # Back from the windscreen far enough that the visor stays under the glass (from outside, nothing
     # may show through it).
     roof_a = car.roof_at(atop)

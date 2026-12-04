@@ -74,6 +74,8 @@ export class WorldView {
   hiddenVehicle = 0;
   /** You're holding Aim right now: your weapon comes up without waiting for the server to say so. */
   myAim = false;
+  /** The station your car radio has on air, by name, for the dash (render/dashFace.ts); set by the game. */
+  onAir: () => string | null = () => null;
   /** Sat down and seeing out of your own eyes (render/seatView.ts): your own body's not drawn, nor
    *  shown through what's in front of you (xray.ts). */
   firstPerson = false;
@@ -403,7 +405,7 @@ export class WorldView {
       if (v.cab.shiny) v.cab.shiny.material = cutaway.material(v.dents.shiny);
     }
     cabinGlass(v, !!mine && this.firstPerson);
-    showCabin(v, spec, !!mine && this.firstPerson, dt, a, mine ? Math.hypot(own!.vx, own!.vy) : 0);
+    showCabin(v, spec, !!mine && this.firstPerson, dt, a, mine ? Math.hypot(own!.vx, own!.vy) : 0, flags, mine ? this.onAir() : null);
     this.carLabel(e.id, v.root, spec.height);
     if (v.turret) v.turret.rotation.y = -(e.turret - e.angle);
     // Trailer swing relative to the cab: your own rig's is predicted with the cab; others' come

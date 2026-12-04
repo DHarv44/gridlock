@@ -5,4 +5,20 @@ export interface ClientAssets {
   weaponsGlb?: string;
   /** Voiced lines: an import.meta.glob of its *.ogg clips (file name = line id) to their URLs. */
   voice: Record<string, string>;
+  /** How each kind of dash (VehicleSpec.dash) draws its instrument cluster (client render/dashFace.ts). */
+  dashFaces?: Record<string, DashFaceSpec>;
+}
+
+/** An instrument cluster: its dials left to right (`speed` in km/h to past the top speed, `revs` to
+ *  `revMax` thousand with the red from `redline`, `temp` the engine's heat, `air` a truck's brake
+ *  air), a digital readout in the middle or not, and its colours. `digital`: no needles at all, just
+ *  the readout and a bar for the revs. `screen`: a line along the bottom (the radio, or a fixed
+ *  legend such as a taxi's FOR HIRE). */
+export interface DashFaceSpec {
+  dials: ('speed' | 'revs' | 'temp' | 'air')[];
+  revMax?: number; redline?: number;
+  readout?: boolean; digital?: boolean;
+  face: string; ink: string; dim: string; needle: string; accent: string;
+  font?: string;
+  screen?: 'radio' | string;
 }
