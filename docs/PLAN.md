@@ -496,10 +496,6 @@ item reports before-and-after numbers measured the same way. The tester checks n
   - Map: owned services (a ranch, say) could get the green "yours" ring (hud/placePins.ts, Profile.places).
   - Failing check scripts (failing before the wind-down): service-shifts, shop-staff and
     npc-driving. The tow scripts are listed above.
-  - Tooling: a test server started from a worktree (node_modules junctioned to the main checkout)
-    loads every Blender glb vehicle model with no parts, which crashes mergeGeometries. Two sessions
-    hit this. Probably three.js loads twice through the junction. Until it's fixed, browser checks
-    from a worktree can't be trusted.
   - Repo: server/game/room.ts has CRLF line endings; normalize them. If the user deletes
     radio.local.json, drop its .gitignore line.
   - Performance pass: watch the roughly 1,800 instanced park benches.
