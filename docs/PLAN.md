@@ -327,6 +327,8 @@ item reports before-and-after numbers measured the same way. The tester checks n
   taken down, and the camp comes back over the following days. Open questions for the design:
   how often, whether the player can watch, help or hinder, what happens to residents' things, and
   how it ties to wanted level and district mood. Not started; needs a design round with the user.
+- **Street trees** (note from QA, 2026-12-04): today no city tree stands within 4 m of a road. If
+  sidewalk trees are added, use street species (no spruce in a tree pit).
 - **Industrial yard dressing** (2026-12-04, the artist's proposal): the yards between warehouses
   are bare asphalt from above. Add pallet stacks, drum pallets, dumpsters, IBC totes, a propane
   cage and parked forklifts. These need a worker for placement and collision boxes (like the camp

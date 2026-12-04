@@ -29,7 +29,7 @@ it goes to main when it passes (the steps are in docs/TEAM.md).
 | Performance baseline and ranked fixes (perf/baseline, docs/PERF-BASELINE.md) | Performance | Done (docs and tools) |
 | Rent must-fixes: things kept, no rent while away, lease ends after 14 real days away (user's call) (feature/rent-fixes) | Worker B | QA PASS; in test; Worker B switching the cap to 14 real days (milestone gate) |
 | Splash screen load time (feature/perf-splash) | Worker A | Done #324 |
-| Tree variety: five new species, fixed species odds (art/trees) | Artist | Queued for QA (art; skips the tester) |
+| Tree variety: five new species, fixed species odds (art/trees) | Artist | Back to the artist: QA must-fix (blush too pale; species must be per universe, Redrock keeps its own) |
 | Tire fix tidy-up: per-frame arrays, wheel material disposal (art/tire-tidy) | Artist | Queued for QA (code only) |
 | Release-candidate pass on rc-1: tester smoke, QA review, perf guard checks | Tester, QA/QC, Performance | To do, once rent and camp fixes land |
 | Talk to anyone, slice 1: meet anyone (feature/talk-to-anyone) | Worker A | Back to Worker A: 3 minor, 3 polish from test; QA re-checks the fixes |
