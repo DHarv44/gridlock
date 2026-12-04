@@ -27,7 +27,7 @@ it goes to main when it passes (the steps are in docs/TEAM.md).
 | Keno nav wrap and lost mid-draw click (qa/keno-nav) | QA/QC | Done #322 |
 | American signs on models (art/american-signs) | Artist | Done #323 |
 | Performance baseline and ranked fixes (perf/baseline, docs/PERF-BASELINE.md) | Performance | Done (docs and tools) |
-| Rent must-fixes: things kept, no rent while away, lease ends after 7 days away (feature/rent-fixes) | Worker B | QA re-review + tester next (milestone gate) |
+| Rent must-fixes: things kept, no rent while away, lease ends after 14 real days away (user's call) (feature/rent-fixes) | Worker B | QA PASS; in test; Worker B switching the cap to 14 real days (milestone gate) |
 | Splash screen load time (feature/perf-splash) | Worker A | Merging (QA PASS, perf confirmed) |
 | Tree variety: five new species, fixed species odds (art/trees) | Artist | Queued for QA (art; skips the tester) |
 | Tire fix tidy-up: per-frame arrays, wheel material disposal (art/tire-tidy) | Artist | Queued for QA (code only) |
