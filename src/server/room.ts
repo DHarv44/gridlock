@@ -66,6 +66,7 @@ import { LifeEvents } from './game/lifeEvents';
 import { Inventory } from './game/items/inventory';
 import { Placements } from './game/items/placements';
 import { ZooBook } from './game/zoo/zooBook';
+import { OwnedServices } from './game/ownedServices';
 import { loadGear, saveGear } from './game/items/gearSave';
 import { inspectBuilding, inspectEntity } from './game/inspection';
 import { World } from './game/world';
@@ -73,7 +74,7 @@ import type { CharacterSave } from '../shared/packs';
 import { progressOf } from './characters';
 import { lastOf, resumeSpot, resumeVehicle } from './resume';
 import { Watchers } from './watchers';
-import { loadRoom, type RoomSave, SAVE_VERSION, type SavedProfile, saveRoom } from './persist';
+import { carriedProfiles, loadRoom, type RoomSave, SAVE_VERSION, type SavedProfile, saveRoom } from './persist';
 import { cleanSettings } from '../shared/roomSettings';
 
 export interface Conn {
@@ -126,7 +127,8 @@ export class Room {
     const w = (this.world = new World(seed));
     this.census = save?.census ?? createCensus(w.city, seed);
     if (save) { w.gameMinutes = save.gameMinutes; w.gameDay = save.gameDay ?? 0; w.settings = cleanSettings(save.settings); }
-    this.profiles = Object.assign(Object.create(null), save?.profiles);
+    // A save that can't be loaded resets the world, never the players' own things (persist.ts).
+    this.profiles = Object.assign(Object.create(null), save ? save.profiles : carriedProfiles(code));
     w.registry.load(save?.vehicles ?? []);
     this.pop = new Population(w, this.census, true);
     if (this.pop.residents) {
@@ -155,6 +157,10 @@ export class Room {
     this.econ.business = this.business;
     this.business.onChange = (pl) => this.sendProfile(pl);
     this.business.wagesAt = (lot, minute) => counterWages(this.census, lot, minute);
+    // Services players can own (a ranch): bought at the counter, a till, staff paid at midnight.
+    this.owned = new OwnedServices(w, save?.owned, (key) => this.ownerName(key));
+    this.owned.onChange = (pl) => { if (pl) this.sendSave(pl); this.owned.sendAll(); this.persist(); };
+    this.econ.owned = this.owned;
     this.vaults = new Vaults(w);
     this.vaults.onChange = () => w.broadcast({ t: 'gates', open: this.vaults.open() } satisfies S2C);
     w.onExplosion = (x, y, r, by) => this.vaults.explosion(x, y, r, by);
@@ -231,6 +237,8 @@ export class Room {
   readonly placements: Placements;
   /** The zoos a player can own and run (game/zoo/zooBook.ts, docs/ZOO.md). */
   readonly zoos: ZooBook;
+  /** Other services a player can own (ServiceSpec.owned: a ranch; game/ownedServices.ts). */
+  readonly owned: OwnedServices;
   /** Players' crews (game/systems/crews.ts). */
   readonly crews: Crews;
   readonly missions: Missions;
@@ -334,6 +342,7 @@ export class Room {
     this.furniture.sendTo(pl);
     this.placements.sendTo(pl);
     this.zoos.sendTo(pl);
+    this.owned.sendTo(pl);
     this.jukeboxes.sendTo(pl);
     this.keno.sendTo(pl);
     this.arcade.sendTo(pl);
@@ -675,7 +684,7 @@ export class Room {
   persist(mark?: (phase: string) => void): void {
     this.pop.checkpoint();
     for (const pl of this.world.players.values()) this.storeProfile(pl);
-    const save: RoomSave = { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, owners: [...this.econ.owners.entries()], safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), placed: this.placements.save(), zoos: this.zoos.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), arcade: this.arcade.saved(), profiles: this.profiles };
+    const save: RoomSave = { vehicles: this.world.registry.save(), census: this.census, version: SAVE_VERSION, universe: UNIVERSE.id, seed: this.world.seed, mode: this.rounds.mode.id, settings: this.world.settings, gameMinutes: this.world.gameMinutes, gameDay: this.world.gameDay, owners: [...this.econ.owners.entries()], safes: [...this.business.safes.entries()], stashes: this.items.stashes.save(), placed: this.placements.save(), zoos: this.zoos.save(), owned: this.owned.save(), crews: this.crews.save(), jukeboxes: this.jukeboxes.saved(), arcade: this.arcade.saved(), profiles: this.profiles };
     mark?.('Save capture');
     saveRoom(this.code, save, mark);
   }
@@ -813,6 +822,7 @@ export class Room {
     this.jukeboxes.update();
     this.keno.update();
     this.zoos.update();
+    this.owned.update();
     updateInvites(w, DT, (t) => this.tables.inUse(t));
     this.tickCount++;
     if (this.tickCount % TICK_HZ === 0) this.rounds.check(w);

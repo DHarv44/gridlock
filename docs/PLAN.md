@@ -366,7 +366,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     a coin a play, the server's high-score table (initials, saved with the room, a board by the
     door, news on the phone for a new top score). A cabinet registry: `shared/arcade/<game>.ts`
     rules, `client/arcade/<game>.ts` canvas, one file each.
-  - **AR2. Off-road racer cabinet, ported from MUDLINE** (T:/Dev/mudline, the user's own
+  - **AR2. Off-road racer cabinet, ported from MUDLINE** (the user's own
     TypeScript game in the Super Off Road genre). A lighter version: keep the sim (src/sim/truck.ts,
     race.ts, ai.ts, particles.ts, fixed 1/120 s step, seeded rng), the track builder
     (src/track/build.ts, course.ts), 3–4 single-screen tracks of 2–3 laps, one truck, the retro
@@ -377,7 +377,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     canvas in the box, not the whole window; the track painted once and cached. About 1,700 of its
     6,900 lines. Being deterministic, the server can re-run a race from its inputs to check a score;
     two players send inputs, not mudline's heavy snapshot stream.
-  - **AR3. Delivery-run cabinet, rebuilt from Paper Route** (T:/Dev/paper-route, the user's Godot
+  - **AR3. Delivery-run cabinet, rebuilt from Paper Route** (the user's Godot
     game; GDScript and 3D, so no code carries over). Its data does: games/route `street.json`,
     `days.json` (Monday to Sunday spawn tables, bundle pickups), `scoring.json`, the hazards'
     behaviours (hazard.gd). A 2D canvas run in our own look and with our own twist on the rules,
@@ -419,10 +419,12 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     animals and stands appear in the world for every player.
   Nouns (species, habitats, stands, prices) in the pack; the verbs (happiness, visitors, escapes) in
   the engine, so another universe could own a wildlife park or a circus menagerie.
-  - **Vet's offices** (asked 2026-12-04; to come, after the zoo's staff fix). One or more per city,
-    placed by lotgen/buildingUse: a pack building with an interior and a front desk. A vet, a vet
-    nurse and a receptionist work it on shifts, census residents, and a firm you can buy owns it.
-    The zoo's vet is a census vet too (the `vet` profession).
+  - **Vet's offices** (asked 2026-12-04; done 2026-12-04). Three in Bayhaven (PROPERTIES
+    `vet_office`, placed last so nothing else moves), a business you can buy. Inside (interiorPlans.ts
+    `vet`): a waiting room, the front desk and a consulting room. A vet and a vet nurse (plan spots
+    with a PlanJob profession, hired by the roster on the day shift) and a receptionist (a counter trade)
+    are census residents, paid by the owner at the night pickup. The zoo's vet is a census vet too
+    (the `vet` profession). Not yet: anything to do at the desk (bring an animal in, buy pet food).
 - **Weapon components and a gunsmith screen** (asked 2026-12-04; done 2026-12-04: parts as items
   with their numbers; the workbench and gunsmith screen; fitted parts on the gun in hand and in its
   pictures; an optic sets the aim zoom, top-down and in first person. Not done: parts on a gun slung
@@ -485,12 +487,13 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   Nouns (crops, machines, attachments, prices) in the pack; the verbs (hitching, field cells, growth,
   selling) in the engine, so Redrock could farm with horses and a plough.
 - **Game modes: One Life and Jail Time** (asked 2026-12-04) (done: shared/hardcore.ts, server/fate.ts,
-  `npx tsx scripts/hardcore.ts`; sentence = 1 day + 1 a star + 1 per 3 felonies, 14 at most; nothing
-  passes on after a death yet, hardcore.ts `inheritance`). Hardcore rules picked when you create a
-  character (shown on its card), on top of the normal game:
+  `npx tsx scripts/hardcore.ts`, `scripts/jail.ts`; sentence = 1 day + 1 a star + 1 per 3
+  felonies, 14 at most). Hardcore rules picked when you create a character (shown on its card), on
+  top of the normal game:
   - **One Life.** Die and that character is gone for good: its card stays as a memorial (name, days
-    lived, cash, record, how they died) and you make a new character to carry on. Still to decide:
-    whether anything passes to the next one (an inheritance, the property), or nothing does.
+    lived, cash, record, how they died) and you make a new character to carry on. Nothing carries
+    over to the next one: no cash, cars or bought gear (the user's decision, 2026-12-04; hardcore.ts
+    `inheritance`), the one exception to bought gear being owned for good.
   - **Jail Time.** Get busted and the character serves a sentence of game days, longer for a bigger
     wanted level and a longer felony record (the record already kept with the character). They
     serve it in a locked cell of the nearest jail (a service with `jail` and plan `cells`:
@@ -501,7 +504,11 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     Their card says when they're out. What's owned stays owned (bought gear is never lost); the
     police still keep what busting takes today. On the title screen a jailed character stands
     behind a cell's bars in the uniform, arms hanging out through them, passing the time
-    (front/builder/idle.ts BAR_ACTS, Stage.bars).
+    (front/builder/idle.ts BAR_ACTS, Stage.bars). The jail's people are the town's: the desk
+    sergeant, the corrections officers and the warden are census residents in those trades
+    (PROFESSIONS), hired onto shifts by serviceRoster.ts and commuting home after (the yard isn't
+    kept at night, the warden works days); its two prisoners are residents held there round the
+    clock, each with a sentence (InteriorPlan `PlanJob`).
   - The two can be combined. A server's host can also make one a rule for everyone on it.
 - **Game mode: Life** (asked 2026-12-04). A role-play server mode, in the genre of the life
   role-play servers on the big military and crime sandboxes, but our own design and rules. A whole
@@ -565,8 +572,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   Nouns (ships, routes, jobs, cargo, pay) in the pack; the verbs (schedules, voyages, shipboard work,
   events at sea) in the engine.
 - **A real night sky** (asked 2026-12-04). Today's stars are hashed noise in the sky dome's shader
-  (render/skyDome.ts). Replace them with the real sky, the way FIRST LIGHT (T:/Dev/first-light, the
-  user's telescope sim) does it:
+  (render/skyDome.ts). Replace them with the real sky, the way FIRST LIGHT (the user's
+  telescope sim) does it:
   - **Stars from a catalogue.** FIRST LIGHT's baked naked-eye Hipparcos catalogue (ESA, via CDS
     VizieR: `tools/bake/stars_bright.py` → `data/stars_bright.bin`, positions, V magnitude and B−V
     colour) cut to what the eye sees from a city (about magnitude 6, fewer under light pollution). Each
@@ -649,7 +656,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   Nouns (planes, airlines, routes, the timetable, terminal shops) in the pack; the verbs (flight,
   the schedule, ground handling) in the engine.
   - **Slices.**
-    1. *The site.* A zone with layout 'airport' and its AirportSpec (runway, apron, stands,
+    1. (done 2026-12-04, #278: Bayhaven International on Gannet Point, scripts/airport-site.ts) *The site.* A zone with layout 'airport' and its AirportSpec (runway, apron, stands,
        buildings). roadgen gives it one block in a map corner, cutting the arterials and the coast
        road on its sea sides, so the runway reaches the sea wall and the approach is over the water.
        In the block: the runway with its markings, a parallel taxiway and links, the apron with
@@ -678,6 +685,21 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     who don't like you robbing or hurting their workers, and feelings like any other resident.
   Nouns (corners, look, prices) in the pack; the verbs (pick-up, the off-screen stop, stings) in
   the engine.
+- (in progress) **Back alleys** (asked 2026-12-04). The user chose "go the back alley route" to
+  win back the density lost when every building moved onto a street (#246).
+  - **Layout.** Blocks deep enough for three rows of lots get an alley near the back-to-back line.
+    The lots on both sides face the alley, with doors and interiors. Shallow blocks stay as they
+    are. About 2,300–2,500 buildings. Every building fronts a street or an alley (citystats fails
+    otherwise).
+  - **A real way through.** A narrow one-lane, two-way paved lane. Cars, peds, police and
+    ambulances can all use it: road graph and junctions, AI driving, foot navigation, the minimap
+    and the map. It meets the street at a gap in the frontage row, with a mouth and a dropped kerb
+    through the raised pavement. AI uses alleys sparingly (deliveries, parking). Police chase you in.
+  - **Dressing.** Dumpsters, bins, back doors, fire escapes on taller buildings, loading bays, a dim
+    light, graffiti in rough districts. Existing props; same breakable and collision rules.
+  - **People.** Alley-facing buildings get census homes by floor area (RULES.flatArea), so the
+    population stays at or above ~6,600, and staffing still fills.
+  Slices: layout and citystats, then navigation, then dressing.
 - **Town square and courthouse** (asked 2026-12-04). The user asked for "a town square(s),
   courthouse, the whole to-do there".
   - **The square.** One or more per city: a green with paths, a statue or war memorial, a
@@ -693,6 +715,43 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   - **Ties.** A bust can bring a court date: plead, pay bail or skip it. This links to Jail Time
     and the county jail.
   Nouns (buildings, monuments, offices) in the pack; the verbs (court dates, bail) in the engine.
+  Slices (planned 2026-12-04, hardcore worktree):
+  1. **The square.** A whole block claimed for it, the way campuses are (world/campus.ts
+     `pickCampuses`): one or two per city in its central zones, on a grid crossing, never a
+     campus's run. A deterministic layout like world/parkLayout.ts: a green with cross and diagonal
+     paths, a memorial or statue at the middle, a fountain or bandstand, a clock post, benches,
+     lamps, bins and old trees, all solid where they should be. The lots across its four streets
+     are marked as facing it. Pack: `Universe.squares` (names, which monuments, how many). Models
+     built in Blender (art/), not code-built boxes. SAVE_VERSION bump (persist.ts now keeps
+     players' things across one). `scripts/square.ts`: one per city where it fits, paths clear,
+     benches seatable, nothing blocking the streets; citystats unchanged elsewhere.
+  2. **Civic buildings on the square.** A placement hint `ServiceSpec.onSquare`: placegen picks
+     lots facing a square first. New late services: courthouse, city hall, post office, the local
+     paper; the bank and a diner prefer the square when a lot's free. Bail bondsman and a lawyer's
+     office across the street. Hand-made interiors (InteriorPlan): the courthouse with a lobby
+     with a screening arch and a guard, a courtroom (bench, witness stand, jury box, gallery
+     benches, counsel tables), judges' chambers, the clerk's office, and holding cells (plan
+     `cells`, locked like the jail's); city hall with counters and the mayor's office; the post
+     office with a counter, PO boxes and a sorting room. The front: steps and columns
+     (world/frontage.ts). `scripts/courthouse.ts`.
+  3. **Its people.** PROFESSIONS (pack): judge, court clerk, bailiff, court security officer,
+     city hall clerk, postal worker, reporter, bail bondsman, lawyer. Posts through PlanJob
+     (serviceRoster.ts): judges and courtroom staff by day, a guard at the doors round the clock,
+     the post office's counter on shop hours; census jobs at those places draw these trades.
+     Townsfolk spend time on the square (benches, the fountain, lunch) through census
+     outings/haunts, more in fine weather; a market of stalls on market days (a game-day
+     schedule), stalls and their holders from the census.
+  4. **Court dates** (engine verbs; needs 2). A bust books a court date: a game day and hour at the
+     nearest courthouse, the charge, and a bail figure from the charge and record. At the precinct
+     desk: pay bail and walk out until the date, or stay remanded until it. On the day, in the
+     courtroom: plead guilty (the lighter sentence) or not guilty (a trial: the weight of the
+     record and witnesses decides; acquitted, or a heavier sentence). Skip it: a bench warrant
+     (stars that don't wear off until you're caught; the bail is forfeit; the next sentence is
+     longer). The date and bail are kept in the character's fate file (server/fate.ts) and on
+     their card ("Court: Tue 10:00"). A Jail Time sentence is served in the county jail
+     (jail.ts); without Jail Time it's the fine, as now. Open: whether court dates come with every
+     bust or only with Jail Time (see the coordinator's report).
+  Order: 1, 2, 3, 4. Each slice pushed with its changelog entry and checks.
 - **City builder mode** (asked 2026-12-04; DESIGN WITH THE USER, NOT ASSIGNED). A SimCity-style
   game mode: a player builds their own city and attracts a population. In multiplayer, every
   player can start building their own city. The user said "We will need to really flesh this one

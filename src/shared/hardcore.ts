@@ -94,6 +94,7 @@ export const jailUniform = (): Partial<Record<LookKey, string>> | undefined => S
 export const diedLine = (m: Memorial): string =>
   `Died ${new Date(m.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}: ${m.cause.charAt(0).toLowerCase()}${m.cause.slice(1)}`;
 
-/** What a One Life character leaves the next one made after them. Undecided (docs/PLAN.md): for
- *  now nothing passes; an inheritance (some of the cash, the property) would be added here. */
+/** What a One Life character leaves the next one made after them: nothing. No cash, no cars, no bought
+ *  gear; the user's decision on 2026-12-04 ("Nothing carries over"), the one exception to bought gear
+ *  being owned for good. Don't add an inheritance here. */
 export const inheritance = (_fallen: Memorial): { cash?: number } => ({});

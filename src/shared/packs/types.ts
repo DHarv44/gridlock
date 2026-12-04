@@ -448,6 +448,9 @@ export interface ZoneSpec {
   windows: number;              // 0 no windows .. 1 glass towers
   /** Its buildings are warehouses (big sheds) rather than blocks and towers. */
   warehouses?: boolean;
+  /** A back alley runs through its blocks deep enough for two rows of lots either side of one, the
+   *  lots on both sides facing it (world/alleys.ts). */
+  alleys?: boolean;
   /** Busy streets: bins, mailboxes, newspaper boxes and bus shelters along the curb. */
   busy?: boolean;
   /** What a home here sells for, dollars per square metre of floor (server/game/housing.ts). */
@@ -535,7 +538,7 @@ export interface DistrictSpec {
 }
 
 export type ServiceVerb = 'gunshop' | 'dealer' | 'respray' | 'mechanic' | 'chopshop' | 'hospital' | 'police'
-  | 'fire' | 'military' | 'helipad' | 'bank' | 'gas' | 'casino' | 'depot' | 'pawnshop' | 'zoo' | 'jail' | 'ranch';
+  | 'fire' | 'military' | 'helipad' | 'bank' | 'gas' | 'casino' | 'depot' | 'pawnshop' | 'zoo' | 'jail' | 'ranch' | 'knacker';
 
 /** A game a table runs (shared/games): poker (hold'em, five-card draw and stud) against other
  *  players, or a house game against the bank. */
@@ -615,6 +618,8 @@ export interface ServiceSpec {
   clerk?: string;
   id: string;
   name: string;
+  /** Its places' own names, one each in turn (default `name` for all), before the district's. */
+  names?: string[];
   verb: ServiceVerb;
   zones: string[];
   count: number;
@@ -623,12 +628,26 @@ export interface ServiceSpec {
   stock?: string[];             // weapon ids (gunshop) or vehicle ids (dealer)
   spawns?: { vehicle: string; count: number }[];
   guards?: { archetype: string; count: number }[];
+  /** Who works there, by trade (packs PROFESSIONS ids): `count` posts of each, held by residents
+   *  hired from the census on the profession's shifts, in its clothes and called by its title
+   *  (server serviceRoster.ts). Off shift, nobody's at the post. */
+  staff?: { profession: string; count: number }[];
+  /** A player can buy it at its counter (server game/ownedServices.ts): `price`; `income` a game
+   *  hour while anyone's on shift; `cut` of what it sells into its till. Its `staff` are paid
+   *  (RULES.wages by their profession's means) at midnight, from the till and then the owner. */
+  owned?: { price: number; income: number; cut: number };
   price?: number;               // respray cost
   /** Placed after everything else with its own random stream (world/placegen.ts buildLate), so a
    *  service added to a pack moves nothing already placed. */
   late?: boolean;
   /** Only on the edge of town: the outer part of the map (world/placegen.ts). */
   outskirts?: boolean;
+  /** As near as it can be to this zone (a zone id): a glue works by the industrial district. */
+  near?: string;
+  /** It buys animals for what's in them (verb `knacker`): ride one up to its gate and sell it for
+   *  `value` of its price (by its condition), `stolen` times that for one that isn't yours, with one
+   *  of its `lines` said as you're paid. */
+  knacker?: { value: number; stolen: number; lines: string[] };
   atm?: boolean;               // an ATM on the wall beside the door
   interior?: InteriorLayout;    // walk in: the ground floor is laid out like this (world/interiors.ts)
   shelves?: ShelfGoods;         // what its shelves hold (default: the layout's)
@@ -682,6 +701,13 @@ export type PlanPropKind = 'counter' | 'shelf' | 'table' | 'booth' | 'bar' | 'ra
  *  a metre behind the spot (placed facing away from it), or sitting. */
 export type PostPose = 'dance' | 'pole' | 'sit' | 'lap';
 
+/** Who holds a post in a plan, as a census resident (server/game/serviceRoster.ts): `profession`, a
+ *  PROFESSIONS id (their title, street clothes and which of the day's shifts the post is worked:
+ *  those its shift starts fall in); `night: false`, nobody on it overnight (a thinner night shift);
+ *  `held`, one resident there round the clock who never goes home (a jail's prisoners: "Inmate, 3
+ *  years", their sentence drawn from who they are). */
+export interface PlanJob { profession?: string; night?: false; held?: true }
+
 /** A hand-made ground floor, in metres: `a` across the room from its left inside corner (seen from the
  *  street), `d` in from the front wall. Rects are [a0, a1, d0, d1]. The shell (with the street door)
  *  is added around it. */
@@ -696,8 +722,12 @@ export interface InteriorPlan {
   clerk: [number, number];
   /** Who works the counter (a ped archetype); the generated layouts use the clerk. */
   clerkArch?: string;
-  /** People kept at spots: `look`, the point they face (default: the street); `pose`, how they stand there. */
-  guards?: { at: [number, number]; arch: string; look?: [number, number]; pose?: PostPose }[];
+  /** The counter's job, where it isn't a shop's (a jail's desk sergeant): a PROFESSIONS id, its
+   *  title and shifts (server/game/serviceRoster.ts hires it from the census). */
+  clerkJob?: PlanJob;
+  /** People kept at spots: `look`, the point they face (default: the street); `pose`, how they stand
+   *  there; `job`, who they are at work (below). */
+  guards?: { at: [number, number]; arch: string; look?: [number, number]; pose?: PostPose; job?: PlanJob }[];
   /** Where those kept on a stage wait their turn when it's full (a club's dancers, off the stage):
    *  each spot and the point it faces. A stage holds as many as its size allows (game/systems/stageRota.ts). */
   wings?: { at: [number, number]; look: [number, number] }[];

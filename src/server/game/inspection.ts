@@ -6,11 +6,11 @@ import { groundOf } from '../../shared/world/levels';
 import type { Building } from '../../shared/world/cityTypes';
 import { DISTRICTS, FIXTURES, PROPERTIES, RULES, SERVICES, VEHICLES, vehicleIndex } from '../../shared/packs';
 import type { Inspection } from '../../shared/protocol';
-import type { Census, Household, Resident } from './census';
+import { activeJob, type Census, type Household, type Job, type Resident } from './census';
 import { feelingWords } from './feelings';
 import { firmOf, firmRows } from './firms';
 import { relation, relatives } from './kinship';
-import { residentTitle } from './professions';
+import { professionOf, residentTitle } from './professions';
 import type { Ped } from './entities';
 import type { World } from './world';
 
@@ -48,18 +48,28 @@ function householdRows(w: World, census: Census, house: Household, person?: Resi
   ];
 }
 
+/** One of someone's jobs: what they are there, where (their firm, for their first), and the hours. */
+function jobLine(w: World, census: Census, r: Resident, job: Job): string {
+  const first = job === r.job;
+  const title = job.title ?? (job.role === 'clerk' ? 'Clerk' : first ? professionOf(r)?.title : undefined);
+  return (title ? title + ' · ' : '') + ((first && firmOf(census, r)?.name) || address(w, job.lot)) + ' · ' +
+    formatGameTimeRange(job.start, job.start + job.duration);
+}
+
 function personRows(w: World, census: Census, p: Ped, viewer?: string): Inspection['rows'] {
   const r = p.resident, house = r && census.households[r.household - 1];
   const gender = r?.identity?.gender ?? p.npcGender;
-  const job = r?.job;
+  // Two jobs: the one they're at (or on their way to) now, then the other.
+  const job = r && (activeJob(r, w.gameMinutes) ?? r.job), other = r && job && (job === r.job ? r.side : r.job);
   const towOperator = w.vehicles.get(p.vehicle)?.recoveryDriver === p.id;
   const title = residentTitle(r);
   const rows: Inspection['rows'] = [
     ['Activity', activity(w, p)],
     ['Gender', gender === 'male' ? 'Male' : gender === 'female' ? 'Female' : 'Unknown'],
     ...(r?.age !== undefined ? [['Age', String(r.age)]] as Inspection['rows'] : []),
-    ['Job', job ? (title ? title + ' · ' : '') + (firmOf(census, r)?.name ?? address(w, job.lot)) + ' · ' + formatGameTimeRange(job.start, job.start + job.duration)
+    ['Job', r && job ? jobLine(w, census, r, job)
       : towOperator ? 'Tow operator' : r ? title ?? 'No assigned job' : p.spec.name],
+    ...(r && other ? [['Second job', jobLine(w, census, r, other)]] as Inspection['rows'] : []),
   ];
   const feeling = r && feelingWords(r, viewer);
   if (feeling) rows.push(['About you', feeling]);

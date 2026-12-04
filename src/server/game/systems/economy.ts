@@ -14,6 +14,8 @@ import { canDeliver } from './carDelivery';
 import { textTo } from '../missions/cell';
 import { repairAt } from './mechanic';
 import type { Business } from './business';
+import type { OwnedServices } from '../ownedServices';
+import { sellAnimal } from './knacker';
 import { ride, toRoof } from './lifts';
 
 /** Pad ids for owned properties, kept apart from service ids. */
@@ -50,6 +52,8 @@ export class Economy {
   readonly atms: Atm[];
   /** Safes, trouble and perks of owned businesses (set by the room once missions exist). */
   business: Business | null = null;
+  /** Services players can own (a ranch; set by the room). */
+  owned: OwnedServices | null = null;
 
   constructor(private w: World) {
     this.atms = atmsOf(w.city);
@@ -160,6 +164,8 @@ export class Economy {
     };
 
     switch (kind) {
+      case 'own': case 'till': return this.owned ? this.owned.act(pl, kind, place.id) : 'Not for sale.';
+      case 'knacker': return sellAnimal(w, pl, p, place);
       case 'weapon': case 'ammo': {
         const spec = SERVICES[place.spec];
         if (spec.verb !== 'gunshop' || !spec.stock?.includes(id)) return 'Not sold here.';
@@ -194,6 +200,7 @@ export class Economy {
         const error = this.deliver(pl, vi, place);
         if (error) return error;
         pay(price);
+        this.owned?.sale(place.id, price); // an owned ranch's cut of the horse
         pl.garage.push(vi);
         // A horse (comesWhenCalled) answers its new owner's whistle from the start.
         if (VEHICLES[vi].comesWhenCalled && w.vehicles.get(pl.garageCar)) pl.mount = pl.garageCar;

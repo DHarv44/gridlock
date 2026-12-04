@@ -12,13 +12,13 @@ Every vehicle and weapon model is built by script, never by hand, so it can alwa
 
 ## Commands
 Live, in the workbench Blender (the user watches it rebuild):
-- `blender_run T:/Dev/gridlock/art/build.py` builds everything; args `--set vehicles|weapons`,
+- `blender_run <repo>/art/build.py` builds everything; args `--set vehicles|weapons`,
   `--only id1,id2`, `--export`.
-- `blender_run T:/Dev/gridlock/art/review.py` with `--models a,b --views front34,rear34,side,top`
+- `blender_run <repo>/art/review.py` with `--models a,b --views front34,rear34,side,top`
   (weapons: `wside,w34`), `--grid N`, `--size WxH`, `--name sheet` → `art/out/sheet_<name>.png`.
 
-Headless (same script):
-`"C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup -P art/build.py -- --export`
+Headless (same script; Blender 5.2, its full path if it isn't on your PATH):
+`blender -b --factory-startup -P art/build.py -- --export`
 
 ## Output
 `src/client/models/vehicles.glb` and `weapons.glb`, Draco-compressed. Each model is a node named

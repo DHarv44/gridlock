@@ -48,14 +48,19 @@ export const JAIL_PLAN: InteriorPlan = {
   counter: [10, 2.5],
   clerk: [10, 4.7],
   clerkArch: 'corrections',
+  clerkJob: { profession: 'desk_sergeant' },
+  // Everyone here is a census resident (server/game/serviceRoster.ts): named, on shifts, going home
+  // after; overnight only the desk and the corridor are kept.
   guards: [
-    // On the corridor, watching the cells; in the yard.
-    { at: [4, 6.8], arch: 'corrections', look: [4, 9] },
-    { at: [18.4, 9.4], arch: 'corrections', look: [16, 12] },
+    // On the corridor, watching the cells; in the yard (shut at night).
+    { at: [4, 6.8], arch: 'corrections', look: [4, 9], job: { profession: 'corrections_officer' } },
+    { at: [18.4, 9.4], arch: 'corrections', look: [16, 12], job: { profession: 'corrections_officer', night: false } },
+    // The warden, by the files, by day.
+    { at: [15.6, 4.1], arch: 'warden', look: [10, 2], job: { profession: 'warden' } },
     // Prisoners who are always inside (the second and fourth cells): server/fate.ts keeps players
     // to the others while there's room.
-    { at: [mid(CELLS[1]), 9.6], arch: 'inmate', look: [mid(CELLS[1]), 6] },
-    { at: [mid(CELLS[3]), 10.4], arch: 'inmate', look: [mid(CELLS[3]) - 0.6, 6] },
+    { at: [mid(CELLS[1]), 9.6], arch: 'inmate', look: [mid(CELLS[1]), 6], job: { held: true } },
+    { at: [mid(CELLS[3]), 10.4], arch: 'inmate', look: [mid(CELLS[3]) - 0.6, 6], job: { held: true } },
   ],
   cells: CELLS,
 };

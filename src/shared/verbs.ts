@@ -47,6 +47,9 @@ export const VERBS: Record<ServiceVerb, VerbTraits> = {
   // A horse ranch (world/ranch.ts): paddocks kept stocked, and its `stock` of horses sold at the
   // barn's door like a dealer's cars, delivered in the yard.
   ranch: { site: 'grounds', shop: true },
+  // A rendering works (world/knacker.ts): its pasture kept stocked, and an animal ridden up to the
+  // gate sold for what's in it (ServiceSpec.knacker, server systems/knacker.ts).
+  knacker: { site: 'grounds', driveUp: true },
 };
 
 /** Traits of a place's verb; places that aren't services (ATMs, lifts, properties) have none. */
