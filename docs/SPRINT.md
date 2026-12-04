@@ -43,7 +43,7 @@ The tester, QA/QC and the performance agent check that build, and it goes to mai
 | Splash follow-ups: no hang if the game chunk is gone after a deploy (feature/splash-followups) | Bug the splash work exposes on every deploy | Worker A | To do |
 | Swiftbox and compass must-fixes (feature/fixes-compass-orders) | QA must-fixes in today's features | Worker A | To do |
 | Offline seller keeps a sold property in their save? (feature/offline-sale-owned) | Possible progress bug | Worker B | Done: not a bug (rebuilt from econ.owners on join) |
-| Perf fix 1: saves off the game tick (perf/saves-off-tick) | The hourly stutter every player feels | Worker B | Built (a1210dea); tester (save, quit, restart), QA review and perf numbers in parallel |
+| Perf fix 1: saves off the game tick (perf/saves-off-tick) | The hourly stutter every player feels | Worker B | QA CHANGES: room.ts line endings, Railway shutdown window, a save can mix moments (could hand back a rent payment), + 2 small. Tester and perf continue |
 | Perf fix 4: street props tiled, lighter models (perf/street-props) | Frame rate | Artist | Signal heads culled with their poles, back to 7 meshes (47b7541): objects 12.4 K, chase at the temporary draw limit. Merges right after draw-distance; perf agent verifies both together. The night signal glow is a backlog idea |
 | Perf fix 2: eye-level draw distance (perf/draw-distance) | Frame rate, the biggest single gain; takes back #325's cost | Artist | QA PASS; artist fixing the raised-camera ring (3 small items); perf agent verifying with street props |
 | Perf guard checks (perf/tools) | Needed for the release-candidate pass | Performance | Done; front-load.ts port and temp-folder fix in progress |
@@ -80,6 +80,9 @@ is planned, except to finish a step already in progress.
 - **A merge raised the frame cost.** #325 (industrial details) added 245 draws at eye level, found by
   the new draw guard after it merged. Fixed going forward: render and art branches get a guard run
   before MERGE; the eye-level draw distance (fix 2) takes the cost back.
+- **Line endings flip.** Twice today a branch turned server/room.ts from CRLF to LF, so git showed
+  every line changed. Fix now: a check before every READY (docs/TEAM.md). Lasting fix: the
+  line-ending rule in the backlog, done when no branches are open.
 - **Binary conflicts.** Two art branches rebuilding the same .glb conflict. The second rebuilds the
   file on top of the first, never by picking one side.
 
