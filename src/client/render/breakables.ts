@@ -201,7 +201,8 @@ export class StreetPropsView {
     if (fell !== undefined) {
       const th = this.tilt(i);
       pivot.makeTranslation(p.x, z + 0.12 * Math.sin(th), p.y)
-        .multiply(this.r1.makeRotationY(-fell)).multiply(this.r2.makeRotationZ(-th)).multiply(this.r3.makeRotationY(fell));
+        .multiply(this.r1.makeRotationY(-fell)).multiply(this.r2.makeRotationZ(-th)).multiply(this.r3.makeRotationY(fell))
+        .multiply(this.r4.makeRotationY(-this.twist(i, fell) * Math.min(1, th / (Math.PI / 2))));
     } else pivot.makeTranslation(p.x, z, p.y);
     for (const s of this.slots[i]) {
       const { part } = s;
@@ -225,12 +226,25 @@ export class StreetPropsView {
     }
   }
 
+  /** A post with an arm out over the road (a lamp's, a traffic light's mast arm) turns on its foot as
+   *  it goes over, so the arm lands flat beside it: toppled along the arm, the arm would end up
+   *  buried in the road, or standing straight up out of it toppled away from it (rad, map angle). */
+  private twist(i: number, fell: number): number {
+    const p = this.props.list[i];
+    if (!STREET_PROPS[p.kind].parts.some((pt) => pt.span === 'arm' || (pt.out ?? 0) > 0)) return 0;
+    // The arm's way round to the nearer side square to the fall.
+    let d = fell + Math.PI / 2 - Math.atan2(p.oy, p.ox);
+    d = ((d % Math.PI) + Math.PI) % Math.PI;
+    return d > Math.PI / 2 ? d - Math.PI : d;
+  }
+
   private signRotation = new THREE.Euler();
   private yAxis = new THREE.Vector3(0, 1, 0);
   private pivot = new THREE.Matrix4();
   private r1 = new THREE.Matrix4();
   private r2 = new THREE.Matrix4();
   private r3 = new THREE.Matrix4();
+  private r4 = new THREE.Matrix4();
   private v = new THREE.Vector3();
   private sc = new THREE.Vector3();
 }

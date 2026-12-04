@@ -5,10 +5,13 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 227, date: '2026-12-04', title: 'Third person by default', items: [
+  { id: 228, date: '2026-12-04', title: 'Third person by default', items: [
     'You start in the third-person view, behind you or your car. Press \\ (or L3) to change view as before.',
     'The game remembers the view you last chose and starts you in it next time.',
     'Server settings have a tick box for each view (top-down, first person, third person), so a host can choose which views everyone may use. At least one always stays on.',
+  ] },
+  { id: 227, date: '2026-12-04', title: 'Knocked-down posts lie flat', items: [
+    'A traffic light or street lamp knocked over now twists as it falls, so its arm lands flat on the road beside the pole. Before, an arm could end up buried in the road or sticking straight up out of it.',
   ] },
   { id: 226, date: '2026-12-04', title: 'Industrial streets', items: [
     'Warehouse roller doors have steel hoods, guide channels, a push-button box and a wall light over each that comes on at night.',
