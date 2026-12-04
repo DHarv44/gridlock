@@ -13,6 +13,7 @@ import { workFloor } from './workFloors';
 import { CAP_SHADE, floorSlab, lightPools } from './interiorKit';
 import { onEyeLevel } from './eyeLevel';
 import { RoomFill, roomCeiling } from './roomCeiling';
+import { wallDecor } from './wallDecor';
 import { wallFinish } from './wallFinish';
 import { FLOOR_H, groundOf } from '../../shared/world/levels';
 import { INTERIOR_PLANS } from '../../shared/packs';
@@ -148,10 +149,9 @@ export class Interiors {
     const cap = shaded(wallOf(i), CAP_SHADE);
     for (const w of i.walls) { inFp(w.rect, 0, i.wallH, wallOf(i)); inFp(w.rect, i.wallH, 0.04, cap); }
     wallFinish(i, wallOf(i), inFp);
-    dressRoom(i, add);
-    // The ceiling and its lights, shown only from your eyes.
-    const ceiling = roomCeiling(i);
-    if (ceiling) { ceiling.visible = this.eyes; group.add(ceiling); this.ceilings.push(ceiling); }
+    const stood = dressRoom(i, add);
+    // The ceiling and its lights, and what hangs on the walls: shown only from your eyes.
+    for (const o of [roomCeiling(i), wallDecor(i, k, stood)]) if (o) { o.visible = this.eyes; group.add(o); this.ceilings.push(o); }
     // Game tables (world/tables.ts) wear green baize; a plan may colour any piece its own way.
     // A dance floor is dark glass under its light show (render/clubLights.ts).
     const dances = WORLD.modern ? i.props.filter((p) => p.kind === 'dance') : [];
