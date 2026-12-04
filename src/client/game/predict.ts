@@ -72,6 +72,7 @@ export class Predictor {
     // Your horse rearing won't go; lame, it won't go faster than a trot (as the server holds it).
     if (this.mode === Mode.Driver && this.mount & VF.rearing) { c.throttle = 0; c.steer = 0; c.sprint = false; }
     if (this.mode === Mode.Driver && this.mount & VF.lame) { c.throttle = Math.min(c.throttle, 0.7); c.sprint = false; }
+    if (this.mode === Mode.Driver && this.mount & VF.reined) c.sprint = false; // a halter: no gallop
     c.up = (btn & BTN.up) !== 0;
     c.down = (btn & BTN.down) !== 0;
     const b = this.body;
@@ -150,6 +151,7 @@ export class Predictor {
     this.wear = wearOf(you.vhp, you.vid, you.vparts ? unpackParts(you.vparts) : undefined);
     this.wind = you.st;
     this.mount = you.ml;
+    this.ctl.pace = you.mp; // its gallop under its saddle (shared/tack.ts), as the server rides it
     if (!predictable) { this.active = false; this.pending.length = 0; return; }
     const [x, y, angle, vx, vy, av, alt, trailer, skid] = you.body;
     const beforeX = this.body.x, beforeY = this.body.y;

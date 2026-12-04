@@ -10,6 +10,7 @@ import type { World } from '../world';
 import { laneSpawn } from './spawnPoints';
 import { graze, grazing, keepPenned } from './graze';
 import { bolting, isLame, updateSpook } from './spook';
+import { followLeader, rides } from './tack';
 
 /** Tasks an AI rider gallops for. */
 const HURRY = new Set<TaskName>(['pursue', 'respond', 'flee', 'attack']);
@@ -26,11 +27,13 @@ export function updateMounts(w: World, dt: number): void {
     if (driver?.player && v.spec.comesWhenCalled) adopt(w, driver.player, v);
     if (driver && !driver.player && driver.ai) v.ctl.sprint = canGallop(v) && HURRY.has(driver.ai.task);
     if (v.calledBy && v.rearT <= 0 && !bolting(v)) lead(w, v, dt);
+    if (v.ledBy && v.rearT <= 0 && !bolting(v)) followLeader(w, v); // led on foot (systems/tack.ts)
     // Livestock left to itself grazes (systems/graze.ts), unless it's rearing or bolting.
     if (grazing(v) && v.rearT <= 0 && !bolting(v)) graze(w, v, dt);
     updateSpook(w, v, dt); // rearing, bolting, limping (systems/spook.ts) override the above
     keepPenned(w, v); // a zoo animal stays in its pen, whatever it's doing
-    if (galloping(v.body, v.spec, v.ctl.sprint)) v.stamina = Math.max(0, v.stamina - dt);
+    // Its saddle (or none) says how fast a gallop spends its wind (systems/tack.ts).
+    if (galloping(v.body, v.spec, v.ctl.sprint)) v.stamina = Math.max(0, v.stamina - dt * rides(v).wind);
     else v.stamina = Math.min(st.gallop, v.stamina + dt * (st.recover ?? RECOVER));
     if (v.stamina <= 0) v.blown = true;
     else if (v.blown && v.stamina >= st.gallop * WINDED) v.blown = false;
@@ -59,6 +62,7 @@ export function callMount(w: World, pl: Player): void {
   const v = pl.mount ? w.vehicles.get(pl.mount) : undefined;
   if (!v || v.wrecked) { w.notify('info', 'No horse answers your whistle.', pl); return; }
   if (v.seats.some((s) => s)) { w.notify('info', 'Someone is riding your horse.', pl); return; }
+  if (v.ledBy) { w.notify('info', v.ledBy === pl.id ? 'You\'re leading it already.' : 'Someone is leading your horse.', pl); return; }
   v.calledBy = pl.id;
   progress.delete(v);
   routes.delete(v);

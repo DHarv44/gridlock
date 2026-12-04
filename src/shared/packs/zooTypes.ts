@@ -25,6 +25,17 @@ export interface ZooGround { id: string; name: string; color: string }
  *  many the zoo has when it's bought; `most` is as many as it can take on. */
 export interface ZooJob { id: string; name: string; does: 'care' | 'cure' | 'guard' | 'sell'; profession: string; wage: number; per: number; start: number; most: number }
 
+/** A stand the owner can put up in one of the promenade's slots (Grounds.stalls; docs/ZOO.md slice 4).
+ *  `model` is its art (art/zoo_stands.py), `size` its footprint and height (m: along the walk, deep,
+ *  high), `price` what it costs to put up. The first of a kind makes the zoo a better day out:
+ *  `draw` more visitors a day, and each stays `stay` hours longer. A stand with `sell` has a counter
+ *  at its front, a vendor behind it (a census resident taking up `profession`, paid `wage` a day):
+ *  while they're on, `share` of the visitors coming in buy, `spend` each, `serves` an hour at most. */
+export interface ZooStand {
+  id: string; name: string; model: string; size: [number, number, number]; price: number; draw: number; stay: number;
+  sell?: { spend: number; share: number; serves: number; profession: string; wage: number };
+}
+
 export interface ZooSpec {
   /** What the zoo sells for. */
   price: number;
@@ -41,6 +52,8 @@ export interface ZooSpec {
   build: { ground: number; pool: number; shelter: number; glass: number };
   /** The jobs it can take people on for. */
   staff: ZooJob[];
+  /** The stands it can put up along the promenade. */
+  stands: ZooStand[];
   /** How often whoever's at the office window goes for a gun instead of the till (0..1). */
   office: { fightBack: number };
 }

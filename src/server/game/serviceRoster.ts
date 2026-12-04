@@ -55,6 +55,8 @@ export class ServiceRoster {
   private readonly available: Resident[];
   private readonly employees = new Map<string, Resident>();
   private nextReview = 0;
+  /** While addPost hires: households to hire from last. */
+  private spread?: ReadonlySet<number>;
 
   constructor(private w: World, readonly census: Census) {
     // Hands hired for one job (missions/crew.ts) work it alone: one that outlived it (a restart
@@ -157,10 +159,14 @@ export class ServiceRoster {
   }
 
   /** A post a place makes for itself (a zoo's keepers, game/zoo/zooCrew.ts): its holders hired from
-   *  the census now, on `starts`, taking up `profession`. Taken back with dropPost. */
-  addPost(lot: number, key: string, profession: string, starts: readonly number[], second = false): ServicePost {
+   *  the census now, on `starts`, taking up `profession`. Taken back with dropPost. `spread`:
+   *  households hired from last (a job's hands, missions/crew.ts: not all one family). */
+  addPost(lot: number, key: string, profession: string, starts: readonly number[], second = false, spread?: ReadonlySet<number>): ServicePost {
     const spec = PROFESSIONS.find(p => p.id === profession)!;
-    return this.posts.get(lot + '/' + key) ?? this.add(lot, key, spec.title, spec.arch, second, starts, profession);
+    const had = this.posts.get(lot + '/' + key);
+    if (had) return had;
+    this.spread = spread;
+    try { return this.add(lot, key, spec.title, spec.arch, second, starts, profession); } finally { this.spread = undefined; }
   }
 
   /** A post done away with: whoever's on duty there goes home, and its holders lose the job (out
@@ -212,7 +218,8 @@ export class ServiceRoster {
     // clear of this one: it's their second job.
     const second = post.second;
     const travel = (d: number) => Math.min(360, Math.ceil(d * 1.3 + 30));
-    let nearest = -1, distance = Infinity;
+    // Households already giving the hirer a hand (addPost `spread`) come last: the next nearest first.
+    let nearest = -1, distance = Infinity, best = Infinity;
     for (let i = 0; i < this.available.length; i++) {
       const r = this.available[i];
       if (r.deceased || r.walk || r.pickupVin || r.commuteVin || this.pool?.live(r)) continue;
@@ -221,10 +228,11 @@ export class ServiceRoster {
       if (home === post.lot) continue;
       const rect = this.w.city.lots[home].rect;
       const d = Math.hypot(rect.x0 + rect.x1 - site.x0 - site.x1, rect.y0 + rect.y1 - site.y0 - site.y1) / 2;
-      if (d >= distance) continue;
+      const rank = d + (this.spread?.has(r.household) ? 1e6 : 0);
+      if (rank >= best) continue;
       if (r.job && (!second || r.side || r.job.role ||
         shiftsClash(r.job, { lot: post.lot, start, duration: post.length ?? SHIFT_LENGTH, travelMinutes: travel(d) }))) continue;
-      distance = d; nearest = i;
+      best = rank; distance = d; nearest = i;
     }
     let r: Resident;
     if (nearest >= 0) {

@@ -18,6 +18,8 @@ import { type SavedGear, type SavedPlaced, UNIVERSE } from '../shared/packs';
 export const SAVE_VERSION = 13;
 
 export interface SavedProfile { name?: string; cash: number; bank?: number; garage: number[]; owned: number[]; felonies?: Record<string, number>; crimes?: Record<string, number>; deaths: number; xp?: number; skills?: Record<string, number>; respect?: Record<string, number>; met?: string[]; gear?: SavedGear; cover?: import('../shared/packs/characters').CarCover;
+  /** A horse owner's spare tack and grooming kit (server systems/tackStore.ts). */
+  tack?: { id: string; colour: number }[]; groom?: boolean;
   /** Owed from a reset (server/reset.ts): paid into the bank when they next join, with `notes` told them. */
   refund?: number; notes?: string[] }
 

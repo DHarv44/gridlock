@@ -5,6 +5,45 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 291, date: '2026-12-04', title: 'Town squares', items: [
+    'Bayhaven has two town squares, each a whole block of green: Founders Square in the Old Quarter and Lantern Square in midtown.',
+    'Walks cross them side to side and corner to corner, meeting at a war memorial or the founder\'s statue. Out on the diagonals stand a fountain and a Victorian bandstand.',
+    'Benches face the walks and plazas, lamps light them, old trees shade the lawns, and a cast-iron clock keeps time on the corner.',
+    'The city is laid out anew for them. Anything you bought is refunded or waiting in a safe deposit box at any bank.',
+  ] },
+  { id: 290, date: '2026-12-04', title: 'Upstairs jobs: hired hands from all over town', items: [
+    'The man on the door and the muscle on the landing are people from town earning on the side. Look at one and you\'ll see their day job too, such as "Warehouse hand & Gang muscle".',
+    'They come from different households now, so a job\'s crew is no longer one family.',
+  ] },
+  { id: 289, date: '2026-12-04', title: 'Stands at the zoo', items: [
+    'If you own the zoo, you can put up food stands, drinks kiosks, gift shops and toilets along the promenade. Pick a spot on the office\'s plan.',
+    'The first of each kind brings more visitors, and they stay longer. A counter takes money from the people who stop at it, as many as its vendor can serve in an hour.',
+    'Each counter\'s vendor is someone from town who takes the job and works a day shift behind it. Pull the stand down and they\'re out of work again. Their wages come out at midnight with the keepers\'.',
+    'The stands stand in the world for everyone to see, and you can\'t walk or drive through them.',
+  ] },
+  { id: 288, date: '2026-12-04', title: 'Horse country: tack and the feed & tack store', items: [
+    'Tack is gear now, not part of the horse. Saddles (western, english, racing), bridles, rope halters, saddle pads, blankets and horseshoes, each in a choice of colours, and you can see it on the horse.',
+    'Nothing on its head and you can only lead it on foot. A halter lets you ride, but no faster than a canter; a bridle lets it gallop.',
+    'The saddle matters. A western is hard to be thrown from and easy on its wind, an english is a little quicker, and a racing saddle is fastest but easiest to come off. Bareback is slowest and tires it soonest.',
+    'Cobb\'s Feed & Tack stands out by the ranches, with a Saddler at the counter. Ride or lead your horse up and whatever you buy goes straight on it. You can swap pieces there or in a ranch\'s tack room, and spares stay yours for good.',
+    'Feed puts a tired horse right, a bag of treats keeps its nerve for the day, and a grooming kit makes your horses heal twice as fast. Shod horses go lame later.',
+    'A horse bought at a ranch comes with a plain bridle. A horse you already own has no tack yet, so bring it to the store. Steal a horse and you get whatever tack it has on.',
+  ] },
+  { id: 287, date: '2026-12-04', title: 'Herring Quay: the fish market and the gulls', items: [
+    'Fishmongers\' stalls stand under the fish market\'s canopy, the catch laid out on ice with a hanging scale at the end.',
+    'From four in the morning the keepers are at their stalls. Until eight, buyers crowd round them and park their vans on the wharf across the road. The keepers pack up early in the afternoon.',
+    'Gulls wheel over the harbour and perch on the pot stacks, the bollards, the rooftops and the light. Walk up to one and it takes off.',
+    'Herring Quay is finished: the fishing itself comes later.',
+  ] },
+  { id: 286, date: '2026-12-04', title: 'Swifties on the pavements', items: [
+    'Swiftbox\'s little delivery robots are out: knee-high navy cooler boxes on six wheels, with a flag on a whip and light-up eyes.',
+    'They roll door to door along the pavements, wait at the crossings and use the dropped kerbs, and stop at each door a moment before heading to the next.',
+    'Each has its unit number, and its status light blinks Swiftbox orange now and then. Shots or trouble nearby send them scurrying off.',
+  ] },
+  { id: 285, date: '2026-12-04', title: 'For builders: tool paths in one file', items: [
+    'The voice, transcription and Blender scripts find their tools through one tools.local.json at the top of the project (copy tools.example.json), or by looking in the usual install folders. No environment variables to set.',
+    'npm run blender runs Blender from wherever it is installed.',
+  ] },
   { id: 284, date: '2026-12-04', title: 'Map pins, tidied', items: [
     'The cannery\'s pin is a tin can you can tell at a glance, and the map\'s legend counts your homes and firms.',
   ] },

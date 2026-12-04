@@ -30,7 +30,9 @@ export const SERVICES: ServiceSpec[] = [
   // industrial district, two or three blocks long; its vans go round the houses delivering.
   { id: 'swiftbox', name: 'Swiftbox Fulfillment', verb: 'depot', mapLabel: 'Fulfilment depot', zones: ['industrial'], count: 1, sign: '#f08a24', signText: 'SWIFTBOX',
     campus: { blocks: 3, fleet: 46 }, jobs: 60,
-    rounds: { vehicle: 'swiftbox_van', count: 4, crew: ['courier'], stops: 5, dwell: 18, parked: 10 } },
+    rounds: { vehicle: 'swiftbox_van', count: 4, crew: ['courier'], stops: 5, dwell: 18, parked: 10 },
+    // Swifties: the little robots rolling the pavements with everything else (peds.ts `swifty`).
+    rovers: { ped: 'swifty', near: 5, dwell: 8 } },
   { id: 'gas', outing: 'errand', counterHours: 'continuous', name: 'Gas & Go', verb: 'gas', zones: ['commercial', 'residential', 'suburbs', 'industrial', 'midtown', 'barrio'], count: 6, sign: '#d8402f', signText: 'GAS & GO', atm: true, interior: 'kiosk',
     robbery: { till: 500, fightBack: 0.1 } },
   // Pawn shops: they'll buy what you find on the street (or take off people) over the counter.
@@ -76,6 +78,16 @@ export const SERVICES: ServiceSpec[] = [
         { id: 'vet', name: 'Vet', does: 'cure', profession: 'vet', wage: 420, per: 3, start: 1, most: 3 },
         { id: 'guard', name: 'Guard', does: 'guard', profession: 'zoo_guard', wage: 220, per: 1, start: 1, most: 4 },
         { id: 'seller', name: 'Ticket seller', does: 'sell', profession: 'ticket_seller', wage: 150, per: 1, start: 1, most: 1 },
+      ],
+      // Along the promenade (art/zoo_stands.py): the counters' vendors are census residents.
+      stands: [
+        { id: 'food', name: 'Food stand', model: 'food_stand', size: [3.4, 2.3, 3.1], price: 18000, draw: 15, stay: 0.5,
+          sell: { spend: 9, share: 0.55, serves: 40, profession: 'stand_vendor', wage: 130 } },
+        { id: 'drinks', name: 'Drinks kiosk', model: 'drinks_stand', size: [2.6, 2.3, 3.1], price: 9000, draw: 8, stay: 0.25,
+          sell: { spend: 4, share: 0.6, serves: 60, profession: 'stand_vendor', wage: 120 } },
+        { id: 'gifts', name: 'Gift shop', model: 'gift_stand', size: [3.6, 2.3, 3.1], price: 30000, draw: 10, stay: 0.25,
+          sell: { spend: 14, share: 0.2, serves: 25, profession: 'stand_vendor', wage: 140 } },
+        { id: 'toilets', name: 'Toilets', model: 'toilet_block', size: [3.6, 2.3, 2.9], price: 22000, draw: 20, stay: 0.75 },
       ],
       office: { fightBack: 0.15 },
     } },

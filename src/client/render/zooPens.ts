@@ -1,13 +1,15 @@
 // A zoo's pens as its book has them (docs/ZOO.md slice 2b; the S2C 'zoo' view, client game/zooState.ts),
 // redrawn whenever the owner changes one, for every player: each pen's floor (render/zooPenFloor.ts)
 // and pool, its viewing front (a railing on its plinth, or glass), its shelter, its dressing, and its
-// sign lettered with what's in it ("Coming soon" while it's empty). Until a view comes in, the pens
-// are drawn as the city laid them out (world/grounds.ts). The rest of the grounds: render/zooView.ts.
+// sign lettered with what's in it ("Coming soon" while it's empty); and the stands the owner has put
+// up along the promenade (docs/ZOO.md slice 4). Until a view comes in, the pens are drawn as the city
+// laid them out (world/grounds.ts). The rest of the grounds: render/zooView.ts.
 import * as THREE from 'three';
 import { VEHICLES } from '../../shared/packs';
 import type { Rect } from '../../shared/math';
 import type { City } from '../../shared/world/cityTypes';
 import type { Grounds, GroundsProp, Pen } from '../../shared/world/grounds';
+import { standOf } from '../../shared/zoo/stands';
 import { onZooView, zooOf, zooSpecOf } from '../game/zooState';
 import { parkModel } from './models';
 import { PropBatches } from './propBatches';
@@ -100,11 +102,16 @@ export function startZooPens(scene: THREE.Scene, city: City): void {
     const g = city.grounds?.[k];
     if (!g || g.kind) return; // a ranch or a works: not a zoo
     const fronts = g.barriers.filter((b) => b.kind === 'front' || b.kind === 'glass');
-    const looks = looksOf(city, k, g, fronts), key = JSON.stringify(looks), old = drawn.get(k);
+    const looks = looksOf(city, k, g, fronts), stands = zooOf(k)?.stands ?? [], key = JSON.stringify([looks, stands]), old = drawn.get(k);
     if (old?.key === key) return;
     if (old) dispose(old.group);
-    const group = new THREE.Group(), props = new PropBatches(parkModel);
+    const group = new THREE.Group(), props = new PropBatches(parkModel), spec = zooSpecOf(city, k);
     looks.forEach((look, p) => drawPen(group, props, g, p, look, fronts[p]));
+    // The stands up in the promenade's slots (art/zoo_stands.py), their fronts to the walk.
+    stands.forEach((id, s) => {
+      const st = spec && standOf(spec, id), slot = g.stalls?.[s];
+      if (st && slot) props.add(st.model, slot.x, slot.y, slot.angle);
+    });
     props.build(group);
     scene.add(group);
     drawn.set(k, { key, group });

@@ -106,7 +106,8 @@ H1 first pass done: voiced calls (packs/calls.ts; clips by `npx tsx scripts/voic
 workbench voice tools) played as comic bubbles beside you through a payphone or cell line
 (hud/talk.ts, audio/phoneVoice.ts): Benny's welcome on a newcomer's cell, each boss's introduction,
 briefs per job kind, done / blown calls, busy and nothing-on. H2-H4 next.
-The user: payphone jobs need better interaction, "comic bubbles or something", "GTA style scripts".
+Goal: payphone jobs need richer interaction, such as comic-style speech bubbles and scripted,
+crime-sandbox-style mission scenes.
 Today a job is one of five fixed kinds with a one-line brief in a banner.
 - H1. The call: answering a payphone (or the cell) plays a short scripted exchange in comic speech
   bubbles: the gang's boss (a named character per gang, their own voice in the writing) and your
@@ -276,9 +277,17 @@ character (saved like cash; lost or partly lost on death or arrest). Needs the i
 nouns (packs hold the items, the engine the verbs), a protocol message, the HUD and phone screens.
 - Done 2026-12-02: see docs/STATUS.md "Inventory". Death markers (asked the same day): what falls off
   you when you die lies there RULES.graveLife and shows as a headstone on your radar and map.
-- Done 2026-12-02 (asked the same day, "Tarkov type"): the phone Bag became a grid inventory screen
+- Done 2026-12-02 (asked the same day, for a grid inventory like the looter-shooters'): the phone Bag became a grid inventory screen
   on I / the pad's touchpad, guns in it with equip slots, pockets + rig + backpack (docs/INVENTORY.md).
 - Not yet: items for Redrock and Dallas (their packs have none: guns only there).
+
+## Performance pass (asked 2026-12-04; last, once the roadmap is finished; all sessions together)
+- **Splash screen load time.** The user wants the splash (front) screen to come up quickly. Measure
+  cold and warm load to first interactive frame: bundle size and split, what the front loads
+  before it can draw (models, the character's 3D figure, fonts, audio, room lists, /api calls),
+  and lazy-load anything the menus don't need. Set a target and add a check that guards it.
+- Then the game itself: frame time in the busiest districts in each view, server tick cost with
+  6 players, memory, glb sizes and draw calls, snapshot size and bandwidth.
 
 ## O. Roadmap (asked 2026-12-02; to pick up next, in this order)
 
@@ -405,8 +414,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     shooter). Done 2026-12-04 (changelog #239): Brickyard (bricks.ts), Street Heat (chase.ts, maze
     chase) and Riptide (shooter.ts), kept as they are. Reshaping Paper Route's 2D games (dock,
     pipes, range) was dropped by the user (2026-12-04).
-  - **AR5. Motocross side-scroller cabinet** (the third of the user's ask: "mudline racer, paper
-    boy and excite bike"), in that genre but our own design, names and look: HOLESHOT
+  - **AR5. Motocross side-scroller cabinet** (the third of the requested cabinets, after the
+    off-road racer and the delivery run: a side-on motocross racer), in that genre but our own design, names and look: HOLESHOT
     (shared/arcade/moto: track, rider, ai, index; client/arcade/moto.ts). Side-on, four lanes of
     one dirt profile (kickers, tabletops, doubles, whoops) with mud, puddles and hay bales in single
     lanes; A throttle, B turbo against an engine heat gauge (overheat cuts the engine, puddles cool
@@ -417,8 +426,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 - **Own the zoo** (asked 2026-12-04; after the parks and zoo design pass; in progress: the design
   and its four slices in [ZOO.md](ZOO.md), slice 1 done, slice 2 done: the pens run from the
   office and the world draws them as the book has them; slice 3 done: staff, wages,
-  sickness, escapes and the till held up, the staff census residents on shifts; slice 4,
-  visitors and stands, to come). The zoo is a property you
+  sickness, escapes and the till held up, the staff census residents on shifts; slice 4a done:
+  stands along the promenade with census vendors; 4b, visitors walking the zoo, to come). The zoo is a property you
   can buy, like the bars and the casino. Its owner runs it as a light zoo-management game, in the
   genre of the zoo tycoon games but our own design and look, with no copied names, art or rules:
   - **The office.** A screen in the zoo office (the bar games' box) shows the grounds as a plan:
@@ -548,7 +557,10 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     the server's own rules shown on joining.
   Nouns (jobs, ranks, licences, fines, laws) in the pack; the verbs (roles, downed state, arrests,
   courts, economy) in the engine, so a Redrock Life server has a marshal, a judge and a doctor.
-- **The fishing district** (asked 2026-12-04; before the fishing game below). A working waterfront
+- **The fishing district** (asked 2026-12-04; before the fishing game below) (done: Herring Quay;
+  world/harbour.ts, harbourLots.ts, fishMarket.ts; art/harbour.py, fishing.py, workboat.py, gull.py;
+  render/harbourView.ts, harbourPremises.ts, gulls.ts; server systems/moorings.ts, fishMarket.ts;
+  `npx tsx scripts/harbour.ts`, `scripts/boats.ts`). A working waterfront
   district on the coast: fishing piers and wooden wharves on piles, a breakwater with a light at its
   end, slipways and a boatyard with hulls up on stands, a fish market hall (stalls, ice, scales,
   buyers at dawn), a cannery and cold store, chandlers and bait-and-tackle shops, a harbourmaster's
@@ -623,8 +635,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     placing). It sells second-hand.
   Nouns (telescopes, eyepieces, targets, prices) in the pack; the verbs (the eyepiece view,
   magnification, seeing) in the engine, sharing the night sky's catalogue.
-- **Sellow, a property app on the phone** (asked 2026-12-04). The user asked for a phone app that's
-  "a play on Zillow". It's our own parody app, with no copied names, logos or look.
+- **Sellow, a property app on the phone** (asked 2026-12-04). A phone app for browsing and buying
+  property, in the style of the big real-estate listing sites. It's our own parody app, with no copied names, logos or look.
   - **Browse.** Every property for sale or to rent in the city: houses, flats, shops, bars, the zoo,
     arcades, ranches and other businesses.
   - **Listings.** Each has a picture, price, size and rooms, district, a map pin and a price
@@ -636,10 +648,27 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     own price. They take offers and accept or turn them down in the app.
   - **Closing.** Buying still closes in person at the property, or through the app's "make an
     offer" for a player's listing. Rent is collected automatically.
+  - **Decided by the user (2026-12-04).**
+    - Sellow is the phone's one property app, replacing the Homes and Business apps and taking over
+      all they did.
+    - Only homes can be rented; businesses are for sale only.
+    - Each listing's picture is the real building, made to look like an estate agent's photo:
+      - bright daytime or golden-hour light whatever the clock says;
+      - a three-quarter view from the street, slightly wide;
+      - no people or traffic in the shot;
+      - warm colour, a light vignette and a little sharpening;
+      - premium listings get a dusk shot with lit windows.
+      Pictures are made once per property and kept, so the phone never renders live.
+  - **Slices.**
+    1. The app and one listing feed over every kind of property.
+    2. Sellestimate and price history.
+    3. Pictures.
+    4. Player listings and offers.
+    5. Renting homes.
   Nouns (listing kinds, districts, price factors) in the pack; the verbs (valuation, listings,
   offers) in the engine.
-- **Homeless camps under the train tracks** (asked 2026-12-04). The user asked for "a homeless
-  camp(s) under the train tracks in places".
+- **Homeless camps under the train tracks** (asked 2026-12-04). One or more homeless
+  camps under the elevated train tracks, in some places.
   - **Where.** In some stretches of the elevated line's corridor (world/corridors.ts, the alley
     under the viaduct), not everywhere. Seeded, more in rough districts, none by stations.
   - **What's there.** Tents, tarps on shopping carts, cardboard and pallet shelters, a burn barrel
@@ -650,10 +679,10 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     back. Inspection shows "Name · No fixed address". A resident who loses their job and can't
     pay (lifeEvents, housing) can end up there, and one who finds work can move out. (The user
     confirmed 2026-12-04: homeless people become real census people.)
-  Nouns (camp props, how many per district) in the pack; the verbs (camp spots, sleeping, sweeps)
-  in the engine.
-- **Airport** (asked 2026-12-04). The user asked for an "Airport, airplanes, airliners, the jobs
-  that go along with this, and an airport bar styled as an airport bar".
+  Nouns (camp props, how many per district) in the pack; the verbs (camp spots, sleeping) in the
+  engine.
+- **Airport** (asked 2026-12-04). An airport with airplanes and airliners, the jobs that go
+  with them, and a bar styled as a proper airport bar.
   - **The airport.** A district at the map's edge: runway(s) with lights and markings, taxiways,
     an apron with gates and jet bridges, a terminal you can walk through (check-in, security,
     departure lounge, gates), a control tower, hangars, a fuel farm, cargo sheds and a car park.
@@ -690,8 +719,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
        cabin crew who come and go with the flights.
     5. *Small planes.* Buy one, keep it in a hangar, and fly it: take-off, landing and crashes.
     6. *Player work.* Baggage and fuel runs on the apron, and charter and cargo flights.
-- **Street sex workers** (asked 2026-12-04). The user said "add hookers", in the classic crime
-  sandbox style, kept non-explicit.
+- **Street sex workers** (asked 2026-12-04). Street sex workers in the classic
+  crime-sandbox style, kept non-explicit.
   - **Who.** Adult census residents on night shifts, working known corners and motel strips in the
     rough districts, dressed by profession. Some work for a pimp tied to the turf's gang.
   - **Picking one up.** Pull up in a car and they get in; park somewhere quiet and the scene stays
@@ -703,7 +732,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   the engine.
 - (done 2026-12-04: layout and navigation #272, dressing #279: world/alleyProps.ts, `along: 'alley'`
   bins, dumpsters and wall lamps; fire escapes down into alleys; alley walls tagged most. A
-  dumpster's still box parts, no Blender model yet) **Back alleys** (asked 2026-12-04). The user chose "go the back alley route" to
+  dumpster's still box parts, no Blender model yet) **Back alleys** (asked 2026-12-04). The user chose back alleys to
   win back the density lost when every building moved onto a street (#246).
   - **Layout.** Blocks deep enough for three rows of lots get an alley near the back-to-back line.
     The lots on both sides face the alley, with doors and interiors. Shallow blocks stay as they
@@ -718,8 +747,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   - **People.** Alley-facing buildings get census homes by floor area (RULES.flatArea), so the
     population stays at or above ~6,600, and staffing still fills.
   Slices: layout and citystats, then navigation, then dressing.
-- **Town square and courthouse** (asked 2026-12-04). The user asked for "a town square(s),
-  courthouse, the whole to-do there".
+- **Town square and courthouse** (asked 2026-12-04). One or more town squares and a
+  courthouse, with everything that goes with them.
   - **The square.** One or more per city: a green with paths, a statue or war memorial, a
     fountain or bandstand, benches, old trees, a clock, and lamp posts. Civic buildings face it:
     the courthouse, city hall, a post office, an old bank, the local paper, a diner. A market on
@@ -734,7 +763,9 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     and the county jail.
   Nouns (buildings, monuments, offices) in the pack; the verbs (court dates, bail) in the engine.
   Slices (planned 2026-12-04, hardcore worktree):
-  1. **The square.** A whole block claimed for it, the way campuses are (world/campus.ts
+  1. **The square.** (Done 2026-12-04: world/squares.ts picks the block in its district,
+     world/squareLayout.ts lays it out, art/square_pieces.py the memorial, statue, bandstand and
+     clock; Founders Square, Old Quarter, and Lantern Square; `scripts/square.ts`.) A whole block claimed for it, the way campuses are (world/campus.ts
      `pickCampuses`): one or two per city in its central zones, on a grid crossing, never a
      campus's run. A deterministic layout like world/parkLayout.ts: a green with cross and diagonal
      paths, a memorial or statue at the middle, a fountain or bandstand, a clock post, benches,
@@ -772,8 +803,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   Order: 1, 2, 3, 4. Each slice pushed with its changelog entry and checks.
 - **City builder mode** (asked 2026-12-04; DESIGN WITH THE USER, NOT ASSIGNED). A SimCity-style
   game mode: a player builds their own city and attracts a population. In multiplayer, every
-  player can start building their own city. The user said "We will need to really flesh this one
-  out. Don't assign it out." The design is being worked out with the user in the coordinator
+  player can start building their own city. It needs a fuller design first and is not to be
+  assigned to a session. The design is being worked out with the user in the coordinator
   session. Don't start it until this entry has a full design and the user says go.
   Decided so far (user, 2026-12-04):
   - **Where.** A shared region map split into plots. Neighbouring players' cities sit side by
@@ -789,7 +820,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     Certain buildings must be placed by hand: civic and service buildings, utilities and
     landmarks.
   - **Time.** The city keeps running while you're offline, caught up from the clock when you
-    return, but you're never punished for being away ("don't punish them for touching grass").
+    return, but you're never punished for being away or taking a break.
     While you're offline it can only hold or grow: no disasters, no bankruptcy, no decline.
   - **Neighbours.** Everything: trade and deals (selling power, water and rubbish disposal,
     shared highways and transit), competing for residents and businesses, crime across borders
@@ -815,7 +846,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
       speed limits), appointing the police chief, the local paper's approval rating, ribbon
       cuttings and the key to the city, protests, strikes by city workers, recall petitions, a
       motorcade, and attempts on the mayor's life.
-  - **Scale (the coordinator's call, the user said "you decide").** More plots than players: a
+  - **Scale (left to the coordinator).** More plots than players: a
     3x3 region of 9 plots, each about half the size of today's city, with up to 6 players
     claiming one each. Unclaimed plots are NPC towns or open land to expand or annex into. Only
     plots with a player nearby run the full street sim; the rest tick in summary (census counts,
@@ -826,7 +857,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   today's city generator becomes the zone grower.
 
 
-## P. The AAA pass (asked 2026-12-02; the user approved every recommendation: "come up with a plan and execute until finished")
+## P. The AAA pass (asked 2026-12-02; every recommendation approved, to be planned and carried through to the end)
 
 Keeping the GTA2 top-down play exactly as it is; this is readability, finish and feedback. In order,
 each pushed as it lands (with a changelog entry):
@@ -853,9 +884,9 @@ each pushed as it lands (with a changelog entry):
 
 ## Q. Story, missions and cutscenes (asked 2026-12-02; draft, not started)
 
-The user: "we need lore, legit characters, cut scenes, we need to implement our mission engine like
-we were doing in the bonnie and clyde universe (go to different maps). This should all be
-multiplayer available but single player can do them too." Top-down and GTA2 feel stay; borrow from
+Goal: lore, real characters and cutscenes, and the mission engine built out the way the outlaw-era
+universe does it (missions that go to different maps), all playable in multiplayer and in single
+player. Top-down and GTA2 feel stay; borrow from
 the later GTAs. Story and cast: docs/STORY.md (Swiftbox above Price; draft). What GTA has that we
 don't: docs/GTA-GAPS.md. Takes over H2-H4 (scripted steps, teeth, story chains).
 
@@ -904,9 +935,12 @@ don't: docs/GTA-GAPS.md. Takes over H2-H4 (scripted steps, teeth, story chains).
     missions (the depot and vans exist: places.ts `swiftbox`, deliveryRounds.ts).
   - (in progress, 2026-12-04) **Swifty robots** (the user's definition; canon in docs/STORY.md, The
     brand). Built in slices:
-    1. The rover. A knee-high six-wheeled cooler box with a hinged lid, a flag on a whip and eye
-       lights, made in Blender. It rolls the pavements, waits at crossings and uses the dropped
-       kerbs. A normal one's light blinks once, orange.
+    1. (done 2026-12-04) The rover. A knee-high six-wheeled cooler box with a hinged lid, a flag on
+       a whip and eye lights, made in Blender. It rolls the pavements, waits at crossings and uses
+       the dropped kerbs. A normal one's light blinks once, orange. Built: art/swifty.py
+       (`swifty_rover`), ped `swifty` with a `rover` look and behaviour 'rover', the depot's
+       ServiceSpec `rovers`, server systems/rovers.ts (door to door round each player), client
+       render/roverView.ts, scripts/rovers.ts.
     2. Deliveries. Swifties go from the depot, shops and restaurants to doors, each with a name or
        unit number, a mood and its own lines. Walk up and press E to talk to one. The depot's human
        staff (dispatcher, bot technician, loader) are census residents with professions.

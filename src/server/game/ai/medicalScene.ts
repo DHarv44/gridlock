@@ -14,7 +14,8 @@ const STALL_S = 20, REACH_OVER = 2.4, REACH_S = 3;
 /** Bodies no medic could get to (shut in somewhere, up where nobody can climb): left for good, so
  *  the crew don't stand over them and no more ambulances come for them. */
 const unreachable = new WeakSet<Ped>();
-export const needsMedic = (p: Ped): boolean => p.dead && !p.player && !p.revived && !p.vehicle && !unreachable.has(p);
+/** A wrecked robot (a `rover`, systems/rovers.ts) is no medic's business. */
+export const needsMedic = (p: Ped): boolean => p.dead && !p.player && !p.revived && !p.vehicle && !p.spec.rover && !unreachable.has(p);
 
 /** Each medic's patient: how close he's got, and when he last got closer. */
 const tries = new WeakMap<Ped, { target: number; best: number; since: number }>();

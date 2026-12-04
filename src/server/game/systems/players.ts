@@ -12,6 +12,7 @@ import { callMount, canGallop } from './mounts';
 import { callCar } from './carDelivery';
 import { toggleHitch } from './hitching';
 import { reinIn } from './spook';
+import { leadInstead, reinByTack } from './tack';
 import { onAttacked } from '../ai/reactions';
 import { holdsKey } from '../items/gear';
 import { reload, tickWeapon, tryFire } from '../combat/fire';
@@ -111,6 +112,7 @@ function applyInput(w: World, pl: Player, p: Ped, inp: InputMsg, dt: number): vo
       // A mount gallops on Sprint while it has the wind (systems/mounts.ts spends and restores it).
       v.ctl.sprint = (btn & BTN.sprint) !== 0 && canGallop(v);
       reinIn(v); // a rearing horse won't go, a lame one won't go faster than a trot (systems/spook.ts)
+      reinByTack(v); // its saddle's pace; a halter won't gallop (systems/tack.ts)
       v.ctl.up = (btn & BTN.up) !== 0; v.ctl.down = (btn & BTN.down) !== 0;
       if (btn & BTN.horn) { if (v.spec.siren) v.siren = !v.siren; else if (v.spec.customers) v.tune = !v.tune; else v.horn = true; }
       if (btn & BTN.hitch) toggleHitch(w, pl, v);
@@ -216,6 +218,7 @@ function toggleVehicle(w: World, pl: Player, p: Ped): void {
   }
   if (v.owner !== pl.id) v.stolenBy = pl.id;
   v.spot = -1;
+  if (leadInstead(w, pl, v)) return; // nothing on its head to ride it by: led on foot (systems/tack.ts)
   seatPed(w, p, v, 0);
   v.ctl.throttle = 0; v.ctl.steer = 0;
 }

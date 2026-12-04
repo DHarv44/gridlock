@@ -112,3 +112,28 @@ It's in the genre of the zoo tycoon games, but the design, names, art and number
    - Stands (food, drink, toilets, benches, a gift shop) go in slots along the promenade, appear in
      the world, and add to what each visitor spends and how long they stay.
    - Residents and tourists walk the zoo by day, as many as the book says are in.
+   - **4a (done): stands.**
+     - Nouns: `ZooSpec.stands`. Bayhaven has a food stand, a drinks kiosk, a gift shop and
+       toilets. Each has its model, footprint, price, `draw` and `stay`. A stand with `sell` has a
+       counter, with `share`, `spend`, `serves`, and its vendor's `profession` and `wage`. Benches
+       aren't a stand: every viewing bay already has one.
+     - Slots: `shared/world/groundsStalls.ts` puts them in the promenade's planted verges, their
+       counters at the paving's edge. They keep clear of the viewing bays, the entrance and yard
+       paths, the lamps and each other (Bayhaven has 10). The layout is pure arithmetic, so the
+       server and the clients agree on it.
+     - Rules (`shared/zoo/stands.ts`):
+       - The first of each kind adds its `draw` to the visitors a day and its `stay` to the visit.
+         A second of a kind draws no more, but it serves more.
+       - Each hour, `share` of the visitors coming in buy at each kind of counter whose vendor is
+         on, `spend` each, up to `serves` a counter. The money goes into the till.
+       - The vendors' wages come out at midnight, before the staff's.
+     - Vendors are census residents (`zooCrew.ts`, the post `zoo/stand/<slot>`, profession
+       `stand_vendor`). They stand behind the counter on their shift. Pulling the stand down
+       leaves them out of work.
+     - The stands collide. A counter stand is a counter, its sides, and its back either side of a
+       door, with room behind for the vendor. Toilets are solid. The boxes are the `'zoo'` layer of
+       the world's placed boxes (`shared/world/placedBoxes.ts`). The server sets it from the book;
+       clients set it from the zoo view.
+     - The world draws them (`render/zooPens.ts`, models in `art/zoo_stands.py`). The office shows
+       the slots on the plan, and picking one opens the Stands group (`hud/zooStandPanel.ts`).
+     - Test: `scripts/zoo-stands.ts`.

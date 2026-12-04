@@ -247,6 +247,10 @@ export interface VehicleView {
   rearing?: number;
   /** A horse's saddle and bridle (the model's `tack` part): drawn only on an owned horse (VF.tack). */
   tack?: THREE.Mesh;
+  /** Each piece of tack it can wear (`tack_<part>`, tinted its colour, and `tack_<part>_fix`, its
+   *  buckles and irons as they are), shown by the tack code it's sent (render/tackView.ts). */
+  tackParts?: Map<string, THREE.Mesh>;
+  tackCode?: number;
   /** Pivot at the hitch; rotate it by (trailer angle - vehicle angle). */
   trailer: THREE.Group | null;
   key: string;
@@ -372,6 +376,14 @@ export function makeVehicle(type: number, colorIdx: number, wrecked: boolean): V
         m.position.copy(a.offset);
         m.visible = false;
         view.tack = m;
+        root.add(m);
+      } else if ((a.tag as string).startsWith('tack_')) {
+        // A piece of tack: hidden till it's worn; its leather or cloth tinted on its own material.
+        const tag = a.tag as string;
+        if (!tag.endsWith('_fix')) m.material = new THREE.MeshLambertMaterial({ vertexColors: true });
+        m.position.copy(a.offset);
+        m.visible = false;
+        (view.tackParts ??= new Map()).set(tag, m);
         root.add(m);
       } else if (a.tag === 'turret') {
         view.turret = new THREE.Group();

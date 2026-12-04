@@ -30,6 +30,8 @@ export interface Registration {
   /** What's wrong with it besides its health: its parts (shared/sim/parts.ts packParts) and the
    *  dents per side; absent, nothing. */
   parts?: number[]; dents?: number[];
+  /** A horse's fitted tack (shared/tack.ts), kept while it's stabled or parked. */
+  tack?: import('../../shared/tack').HorseTack;
 }
 export const newVin = () => randomUUID();
 export function keeper(p: Ped): string | undefined {
@@ -240,6 +242,7 @@ export class VehicleRegistry {
     // Its parts and bodywork, while there's anything wrong with them.
     if (allFresh(v.parts)) delete r.parts; else r.parts = packParts(v.parts);
     if (v.dents.some(Boolean)) r.dents = v.dents.map((d) => Math.round(d)); else delete r.dents;
+    if (v.tack && Object.keys(v.tack).length) r.tack = { ...v.tack }; else delete r.tack;
   }
   remove(v: Vehicle, unload: boolean): void {
     const r = this.get(v);
@@ -451,6 +454,7 @@ export class VehicleRegistry {
     v.hp = r.hp;
     if (r.parts) v.parts = unpackParts(r.parts);
     if (r.dents?.length === 4) v.dents = r.dents.map(Number);
+    if (r.tack) v.tack = { ...r.tack };
     if (v.spec.trailer && r.trailerAngle !== undefined) v.trailer = r.trailerAngle;
     this.live.set(v.vin, v);
     return v;
