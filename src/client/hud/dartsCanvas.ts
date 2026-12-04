@@ -9,10 +9,11 @@
 // the bull at (0, 0), +y up the board (games/darts.ts).
 import { dartsCalm, dartsMeter, dartsSway, METER_BEST, METER_MM } from '../../shared/games/barSkill';
 import { BOARD, aimFor } from '../../shared/games/darts';
-import { drawScores } from './dartsScore';
 import type { BarMatchView, DartsDart, DartsView } from '../../shared/protocol';
 import { barSound, barSoundsReady } from './barSound';
-import { SLATE_FROM } from './dartsCabinet3d';
+import { DOORS_OUT } from './dartsCabinet3d';
+import { chalkUp } from './dartsChalk';
+import { drawSeatCards } from './seatCards';
 import { bigCall, drawDarts3d, launchDart, pushedIn } from './dartsScene';
 import type { TableSend } from './tableFelt';
 
@@ -137,8 +138,11 @@ function frame(): void {
 function view(c: HTMLCanvasElement) {
   const dpr = window.devicePixelRatio || 1, cw = c.clientWidth * dpr, ch = c.clientHeight * dpr;
   if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
-  const s = Math.min(cw, ch - 44 * dpr) / (2 * BOARD + 30);
-  return { s, ox: cw / 2, oy: ch / 2 + 20 * dpr, dpr };
+  // The players' cards and whose throw along the top; under them the board with the chalkboards
+  // either side (all but their doors' outer edges).
+  const top = 84 * dpr, wide = 2 * (DOORS_OUT - 0.025) * 1000;
+  const s = Math.min(cw / wide, (ch - top - 8 * dpr) / (2 * BOARD + 30));
+  return { s, ox: cw / 2, oy: top + (ch - top) / 2, dpr };
 }
 
 function bind(c: HTMLCanvasElement): void {
@@ -177,6 +181,8 @@ function draw(c: HTMLCanvasElement): void {
   // the next in your hand are 3D, under this canvas (dartsScene.ts).
   const b = dartsUi.bar, mine = myThrow() && performance.now() - dartsUi.thrownAt > 700;
   const h = dartsUi.holding ? hand() : dartsUi.aim ?? { x: 0, y: 0 }, pull = Math.max(0, meterNow());
+  // The chalkboards either side: the scores, and this throw's darts as they land (dartsChalk.ts).
+  if (b) chalkUp(b, dartsUi.v, landed().map((d) => d[2]));
   drawDarts3d(c, { s, ox, oy }, landed().map(([x, y]) => [x, y]), b?.turn ?? 0, mine ? { ...h, pull } : null);
   // Your aim: where you're holding, and where it'd go now.
   if (myThrow() && dartsUi.aim && dartsUi.holding) {
@@ -185,15 +191,18 @@ function draw(c: HTMLCanvasElement): void {
     g.strokeStyle = '#ffd34f'; g.lineWidth = 2.2;
     g.beginPath(); g.arc(h.x, -h.y, 5, 0, Math.PI * 2); g.moveTo(h.x - 10, -h.y); g.lineTo(h.x + 10, -h.y); g.moveTo(h.x, -h.y - 10); g.lineTo(h.x, -h.y + 10); g.stroke();
   }
-  // The scores along the top, what's happened under them.
+  // The players along the top (gone while the camera's in close), whose throw under them.
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const w = c.width / dpr;
   if (!b) return;
-  turn(g, w, c.height / dpr, b);
-  // The scoreboard chalked on the slate of the cabinet's left door (gone while the camera's in close).
-  const room = (ox - SLATE_FROM * 1000 * s) / dpr - 34;
   g.globalAlpha = Math.max(0, 1 - pushedIn() * 3);
-  if (g.globalAlpha > 0) drawScores(g, 18, 52, Math.max(120, Math.min(240, room)), b, dartsUi.v);
+  if (g.globalAlpha > 0) {
+    drawSeatCards(g, w / 2, 6, w - 24, 46, b, b.names.map((_, i) => {
+      const p = dartsUi.v?.players[i];
+      return { score: p?.score ?? '', colour: p?.out ? 'rgba(255,255,255,0.35)' : undefined };
+    }));
+    turn(g, w, c.height / dpr, b);
+  }
   g.globalAlpha = 1;
   // A big one's call, over the close-up.
   const call = bigCall();
@@ -205,10 +214,6 @@ function draw(c: HTMLCanvasElement): void {
     g.fillText(call.text, 0, 0);
     g.restore();
   }
-  g.textAlign = 'center'; g.textBaseline = 'top'; g.font = '13px system-ui, sans-serif'; g.fillStyle = 'rgba(255,255,255,0.9)';
-  const down = landed(), darts = down.map((d) => d[2]).join('  ');
-  const all = dartsUi.v?.darts.length ?? 0;
-  g.fillText(b.waiting ? '' : down.length < all ? darts : darts && all < 3 && !dartsUi.v!.bust ? darts : b.said, w / 2, 9);
   meter(g, w, c.height / dpr, b);
 }
 
@@ -222,7 +227,7 @@ function turn(g: CanvasRenderingContext2D, w: number, h: number, b: BarMatchView
   const thrown = Math.min(3, (dartsUi.v?.darts.length ?? 0) + 1);
   g.textAlign = 'center'; g.font = '700 17px system-ui, sans-serif';
   g.fillStyle = mine ? '#ffd34f' : 'rgba(255,255,255,0.85)';
-  g.fillText(mine ? `Your throw · dart ${thrown} of 3` : `${b.names[b.turn]}'s throw`, w / 2, 28);
+  g.fillText(mine ? `Your throw · dart ${thrown} of 3` : `${b.names[b.turn]}'s throw`, w / 2, 58);
 }
 
 /** The power meter beside the board (its best band marked), and your darts level under it. */

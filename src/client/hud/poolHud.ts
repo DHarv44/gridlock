@@ -7,6 +7,7 @@ import { type Knack, poolSpin, SKILL_MAX, skillXpFor } from '../../shared/games/
 import { L, W } from '../../shared/games/pool';
 import { HOLES } from './poolTable3d';
 import type { BarMatchView, PoolView } from '../../shared/protocol';
+import { drawSeatCards } from './seatCards';
 
 export const COLOURS = ['#f4f1e8', '#e8b812', '#1f4fb5', '#c8261f', '#5b2a86', '#e46a12', '#1d7a3a', '#7a1f1f', '#151515'];
 export const colourOf = (n: number) => COLOURS[n > 8 ? n - 8 : n];
@@ -16,7 +17,7 @@ export interface Layout { s: number; ox: number; oy: number; dpr: number; ball: 
 export function layout(c: HTMLCanvasElement): Layout {
   const dpr = window.devicePixelRatio || 1, cw = c.clientWidth * dpr, ch = c.clientHeight * dpr;
   if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
-  const strip = 104 * dpr, top = 52 * dpr;
+  const strip = 104 * dpr, top = 60 * dpr;
   const s = Math.min((cw - strip) / (L + 0.42), (ch - top) / (W + 0.42));
   const oy = top / 2 + ch / 2;
   return { s, ox: (cw - strip) / 2, oy, dpr, ball: { x: cw - strip / 2, y: oy - 14 * dpr, r: 36 * dpr } };
@@ -62,24 +63,24 @@ export function drawCall(g: CanvasRenderingContext2D, pocket: number): void {
   g.beginPath(); g.arc(p.x, p.y, p.r + 0.016, 0, Math.PI * 2); g.stroke();
 }
 
-/** The names along the top (whose shot), each side's balls to pot, what just happened. */
+/** The players' cards in the top corners (whose shot, each side's balls to pot), what just happened between them. */
 export function drawTop(g: CanvasRenderingContext2D, w: number, b: BarMatchView, v: PoolView | null, said: string, ball: (x: number, y: number, n: number, r: number) => void): void {
   g.setTransform(window.devicePixelRatio || 1, 0, 0, window.devicePixelRatio || 1, 0, 0);
-  g.font = '600 14px system-ui, sans-serif'; g.textBaseline = 'top';
   const groups = v?.groups ?? [null, null], on = new Set(v?.balls.map((q) => q[0]) ?? []);
-  [0, 1].forEach((i) => {
-    const up = !b.waiting && !b.over && b.turn === i;
-    const fouls = v?.kind === '9ball' && v.fouls[i] ? ` · ${v.fouls[i]} foul${v.fouls[i] > 1 ? 's' : ''}` : '';
-    g.fillStyle = up ? '#ffd34f' : 'rgba(255,255,255,0.75)'; g.textAlign = i ? 'right' : 'left';
-    g.fillText(`${up ? '● ' : ''}${b.names[i]}${b.wins[0] + b.wins[1] ? ` · ${b.wins[i]}` : ''}${fouls}`, i ? w - 12 : 12, 6);
-    const g8 = groups[i];
-    if (!g8) return;
-    const mine = (g8 === 'solids' ? [1, 2, 3, 4, 5, 6, 7] : [9, 10, 11, 12, 13, 14, 15]).filter((n) => on.has(n));
-    (mine.length ? mine : [8]).forEach((n, k) => ball(i ? w - 20 - k * 17 : 20 + k * 17, 33, n, 7));
-  });
+  // A card a player in the corners (seatCards.ts): their balls still to pot (the 8, once they're
+  // down), nine-ball's fouls in a row.
+  drawSeatCards(g, w / 2, 6, w - 24, 46, b, [0, 1].map((i) => {
+    const g8 = groups[i], fouls = v?.kind === '9ball' && v.fouls[i] ? `${v.fouls[i]} foul${v.fouls[i] > 1 ? 's' : ''}` : '';
+    const mine = g8 ? (g8 === 'solids' ? [1, 2, 3, 4, 5, 6, 7] : [9, 10, 11, 12, 13, 14, 15]).filter((n) => on.has(n)) : [];
+    return { extra: (gg: CanvasRenderingContext2D, x: number, y: number) => {
+      if (g8) (mine.length ? mine : [8]).forEach((n, k) => ball(x + 6 + k * 14, y, n, 6));
+      if (fouls) { gg.font = '700 11px system-ui, sans-serif'; gg.fillStyle = '#ff8a70'; gg.textAlign = 'left'; gg.fillText(fouls.toUpperCase(), x, y); }
+    } };
+  }), true);
+  g.textBaseline = 'top';
   if (v?.kind === '9ball') [...on].filter((n) => n).sort((a, c) => a - c).forEach((n, k, all) => ball(w / 2 + (k - (all.length - 1) / 2) * 17, 33, n, k ? 6.5 : 8));
   g.textAlign = 'center'; g.fillStyle = 'rgba(255,255,255,0.9)'; g.font = '13px system-ui, sans-serif';
-  g.fillText(said, w / 2, 7);
+  g.fillText(said, w / 2, 7, w * 0.36);
 }
 
 /** How far back the cue's drawn: how hard it'll go, under the table. */

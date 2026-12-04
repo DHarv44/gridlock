@@ -12,7 +12,7 @@ import { DECEL, DMAX, HAND_X, R, simulate, SPAN_Y, speedFor, START_X, type Weigh
 import type { BarMatchView, ShuffleView } from '../../shared/protocol';
 import { barSound, barSoundsReady } from './barSound';
 import { drawHand, layout, toBoard } from './shuffleDraw';
-import { drawScoreboard, drawTray } from './shuffleScore';
+import { drawPlayers, drawTray, frameLine } from './shuffleScore';
 import { drawShuffle3d } from './shuffleScene';
 import type { TableSend } from './tableFelt';
 
@@ -225,17 +225,19 @@ function draw(c: HTMLCanvasElement): void {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (!b) return;
   const w = c.width / dpr;
-  // The scoreboard over the board, the weights left in the tray under it (shuffleScore.ts).
-  drawScoreboard(g, w, score.y / dpr, score.h / dpr, b, v);
+  // The players over the board, the weights left in the tray under it (shuffleScore.ts).
+  drawPlayers(g, w, score.y / dpr, score.h / dpr, b, v);
   drawTray(g, w, tray / dpr, v);
-  header(g, w, b);
+  header(g, w, b, v);
 }
 
-/** What's happened, along the top; your knack in the corner. */
-function header(g: CanvasRenderingContext2D, w: number, b: BarMatchView): void {
+/** What's happened along the top, the frame under it; your knack in the corner. */
+function header(g: CanvasRenderingContext2D, w: number, b: BarMatchView, v: ShuffleView | null): void {
   g.textBaseline = 'top';
   g.textAlign = 'center'; g.font = '13px system-ui, sans-serif'; g.fillStyle = 'rgba(255,255,255,0.9)';
   g.fillText(b.waiting ? 'Waiting for a challenger' : shuffleUi.replay ? '' : b.said, w / 2, 9);
+  g.font = '11px system-ui, sans-serif'; g.fillStyle = 'rgba(255,255,255,0.5)';
+  g.fillText(frameLine(v), w / 2, 27);
   const k = b.knack;
   if (k) {
     g.textAlign = 'right'; g.textBaseline = 'bottom'; g.font = '600 12px system-ui, sans-serif'; g.fillStyle = 'rgba(255,255,255,0.75)';

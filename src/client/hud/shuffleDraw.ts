@@ -16,15 +16,14 @@ export const SIDE_NAME = ['red', 'blue'];
 /** The screen laid out (device px): the board's view, the scoreboard's box, the tray's middle line. */
 export interface ShuffleLayout { full: BoardView; score: { y: number; h: number }; tray: number }
 
-/** For a canvas this size (device pixels): the scoreboard (up to 160 px tall, 96 at least), the board
- *  as big as the rest allows, the tray; the lot in the middle of the room between what's said along
- *  the top and the foot. */
+/** For a canvas this size (device pixels): the players' cards (56 px), the board as big as the rest
+ *  allows, the tray; the lot in the middle of the room between what's said along the top and the foot. */
 export function layout(cw: number, ch: number, dpr: number): ShuffleLayout {
-  const pad = 16 * dpr, top = 34 * dpr, foot = 30 * dpr, gap = 14 * dpr, trayH = 34 * dpr;
+  const pad = 16 * dpr, top = 46 * dpr, foot = 30 * dpr, gap = 14 * dpr, trayH = 34 * dpr, cards = 56 * dpr;
   const fx0 = -0.12, fx1 = L + PIT + 0.06, tall = W + 2 * GUT + 0.08;
-  const fs = Math.max(40, Math.min((cw - 2 * pad - 40 * dpr) / (fx1 - fx0), (ch - top - foot - 96 * dpr - trayH - 2 * gap) / tall));
+  const fs = Math.max(40, Math.min((cw - 2 * pad - 40 * dpr) / (fx1 - fx0), (ch - top - foot - cards - trayH - 2 * gap) / tall));
   const boardH = tall * fs, room = ch - top - foot;
-  const sbH = Math.max(0, Math.min(160 * dpr, room - boardH - trayH - 2 * gap));
+  const sbH = Math.max(0, Math.min(cards, room - boardH - trayH - 2 * gap));
   const y0 = top + Math.max(0, (room - (sbH + boardH + trayH + 2 * gap)) / 2);
   const boardTop = y0 + sbH + gap;
   return {

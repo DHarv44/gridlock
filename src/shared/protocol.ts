@@ -402,7 +402,10 @@ export interface TableView {
 export interface BarMatchView { names: string[]; you: number; stake: number; pot: number; waiting: boolean; busy: boolean; over: boolean; winner: number; turn: number; said: string; wins: number[]; variant?: string;
   host?: boolean; practice?: boolean;
   /** Your knack at this game (shared/games/barSkill.ts): level, XP, the cue or darts you play with. */
-  knack?: import('./games/barSkill').Knack }
+  knack?: import('./games/barSkill').Knack;
+  /** Each side's card: their look (players with a character) and their level at this game. */
+  seats?: BarSeat[] }
+export interface BarSeat { look?: CharLook; rating: number }
 /** The game (games/poolGames.ts), the balls as [number, x, y] in metres (on the table only); `call`:
  *  this shot calls its pocket (the 8); `push`: nine-ball's push out ('may' this shot, 'choose' take it
  *  or hand it back); `fouls` in a row each side. `shot`: the last shot, to replay from `before`
