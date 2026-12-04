@@ -317,6 +317,29 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     - The ranch's Blender art borrows the zoo's `zoo_brick` and `zoo_hay` materials
       (art/ranch_buildings.py, art/ranch_pieces.py). Recoloring the zoo would recolor the ranch.
     - The walk-in barn (described under horse country below).
+  - Airport slices 4–6 (see Airport, further down). Slice 3, the airliners, landed on main as #305
+    (scripts/airliners.ts) and reaches staging when main is merged in.
+    - Slice 4, airport people: tower controllers, gate agents, screeners, baggage and ramp crew,
+      marshallers, fuelers, mechanics, and shop and bar staff as census professions on shifts.
+      Pilots and cabin crew come and go with the flights. Today the tugs, baggage tractors and
+      fuel trucks drive themselves (systems/groundCrew.ts), with nobody in them.
+    - Slice 5, small planes: buy one, keep it in a hangar, and fly it, with takeoff, landing and
+      crashes.
+    - Slice 6, player work: baggage and fuel runs on the apron, and charter and cargo flights.
+    - Airport markers on the compass bar and the map, following the map's PLACE_ICON pattern.
+  - Airport rough edges:
+    - Airliners give way only to each other (`blocked` in systems/airliners.ts). Players, cars and
+      people on the runway, taxiway or apron get driven through. The ground crew
+      (systems/groundCrew.ts) has the same problem.
+    - Untested: players or NPC cars colliding with an airliner (scripted, armored, 100000 hp), and
+      airliners at a second airport or in another universe's pack.
+    - Departing airliners carry nobody: travelers in the terminal (systems/airportTravellers.ts)
+      never board.
+    - Arriving visitors spawn only with a player within 300 m of the terminal doors.
+    - The jet bridges (render/airportView.ts) were checked in the browser only once, with one
+      airliner on a stand at a time.
+    - In one test worktree, every Blender vehicle glb loaded with no parts and crashed
+      mergeGeometries. Not seen yet on the shared server; check it there.
 
 - **NEXT FREE SESSION: walk up and talk to anyone** (asked 2026-12-04; replaces click-to-inspect,
   which only works top-down with a mouse). The user's design: walk up to a person and press the
@@ -764,8 +787,12 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
        - Accepting hands it over through each source's `transfer`.
        - Known limit: things the seller put down in a sold home or property stay there, still
          theirs, so they can't reach them.
-    3. Pictures.
-    4. Player listings and offers.
+    3. Pictures. **Done** (client render/listingPhotos.ts, photoGrade.ts).
+       - The real building from across the street: a three-quarter angle, a slightly wide lens,
+         nobody about. Day or golden hour with the sun on its front, whatever the clock says; a
+         dusk shot with the windows lit for the top price band.
+       - Graded warm, sharpened, a soft vignette. Shot one at a time between frames with the
+         ground there brought up to full detail, and kept per listing for the session.
     5. Renting homes.
   Nouns (listing kinds, districts, price factors) in the pack; the verbs (valuation, listings,
   offers) in the engine.

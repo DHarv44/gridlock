@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 310, date: '2026-12-04', title: 'Sellow listing photos', items: [
+    'Every listing on Sellow now has a photo of the real building, taken from across the street the way an estate agent would: a flattering angle, the sun on its front, nobody in the way.',
+    'The priciest places get a dusk shot with the windows lit.',
+  ] },
   { id: 309, date: '2026-12-04', title: 'Horse trailers', items: [
     'Two horse trailers for the dually: a two-horse bumper-pull on the hitch behind the back bumper, and a three-horse gooseneck whose nose rides over the bed. Prestige Motors sells the dually with either one on the back.',
     'Stop with the trailer on and press Hitch to leave it standing. Back a dually up to a trailer and press Hitch to couple on.',
