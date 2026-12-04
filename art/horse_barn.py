@@ -38,7 +38,7 @@ def _tack(sd, k):
 
 def _shell(out, col):
     red, white, floor = M.get("rn_red"), M.get("rn_white"), M.get("rn_floor")
-    # The long walls (the front one round the tack room's door), the gable ends either side of the
+    # The long walls (the front one around the tack room's door), the gable ends either side of the
     # big doorway, the doors slid open over them, white-trimmed with a cross brace.
     out.append(kit.box("wall", -BW - 0.08, -BW + 0.08, -BL, BL, 0.0, 4.0, col, red))
     out.append(kit.box("wall", BW - 0.08, BW + 0.08, -BL, -TACK_DOOR, 0.0, 4.0, col, red))
@@ -174,7 +174,7 @@ def horse_barn(col):
 def horse_barn_loft(col):
     red, white, board, hay = M.get("rn_red"), M.get("rn_white"), M.get("rn_stall"), M.get("zoo_hay")
     out = []
-    # The floor round the hatch, the rail round the hatch's open sides.
+    # The floor around the hatch, the rail around the hatch's open sides.
     hx0, hx1, hy0, hy1 = HATCH
     z0 = LOFT - 0.14
     out.append(kit.box("loft_floor", -BW, BW, hy1, BL, z0, LOFT, col, board))

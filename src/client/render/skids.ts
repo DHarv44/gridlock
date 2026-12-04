@@ -1,17 +1,17 @@
-// Tyre marks and tyre smoke from cars working their tyres past grip: handbrake slides and spins,
+// Tire marks and tire smoke from cars working their tires past grip: handbrake slides and spins,
 // very fast sharp turns, slamming the brakes. The load is read from how the car moves: sideways slip
 // (a handbrake slide), cornering force (turn rate x speed) and braking (speed lost per second), in
 // m/s². Each car working hard lays an
 // unbroken streak from its rear wheels (a mark from where each wheel was to where it is now, every
 // so often) that breaks when it eases off; harder still, it smokes. `squeal` is the hardest this
-// frame (for the tyre sound).
+// frame (for the tire sound).
 import { angleDiff } from '../../shared/math';
 import type { VehicleSpec } from '../../shared/packs';
 import { skids } from '../../shared/sim/kinds';
 import { TYRES_BLOW_S } from '../../shared/sim/physics';
 import type { Effects } from './effects';
 
-/** Tyre load (m/s²) where tyres start to mark, where they smoke, and as hard as it gets. Game cars
+/** Tire load (m/s²) where tires start to mark, where they smoke, and as hard as it gets. Game cars
  *  corner far harder than real ones, so only a fast, sharp turn gets there; an ordinary corner
  *  doesn't. */
 const MARK_LOAD = 30, SMOKE_LOAD = 38, FULL_LOAD = 50;
@@ -28,7 +28,7 @@ interface Track { a: number; speed: number; load: number; wheels: number[] | nul
 
 export class Skids {
   private cars = new Map<number, Track>();
-  /** The hardest load this frame (0..1) and where, for the tyre sound. */
+  /** The hardest load this frame (0..1) and where, for the tire sound. */
   squeal = { k: 0, x: 0, y: 0 };
 
   /** Call once a frame before the cars. */
@@ -71,8 +71,8 @@ export class Skids {
     }
   }
 
-  /** A burnout: the rear tyres spinning on the spot, full squeal, smoke, rubber laid down where they
-   *  sit (and in arcs as the tail swings round). The longer it goes on the hotter the tyres get and
+  /** A burnout: the rear tires spinning on the spot, full squeal, smoke, rubber laid down where they
+   *  sit (and in arcs as the tail swings round). The longer it goes on the hotter the tires get and
    *  the more smoke pours off them, thicker and darker, until they blow (TYRES_BLOW_S). */
   private burnout(fx: Effects, t: Track, spec: VehicleSpec, x: number, y: number, a: number, dt: number): void {
     t.load = FULL_LOAD; t.a = a; t.speed = 0;

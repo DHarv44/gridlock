@@ -6,7 +6,7 @@
   "needs": ["1.5"],
   "start": {
     "at": "place:swiftbox",
-    "text": { "from": "Swifty", "body": "Good morning, family! A Standard Route is waiting for you at the depot. Standard Routes are our favourite routes." }
+    "text": { "from": "Swifty", "body": "Good morning, family! A Standard Route is waiting for you at the depot. Standard Routes are our favorite routes." }
   },
   "cast": {
     "benny": { "arch": "benny", "name": "Benny", "color": "#1f2f4f" },
@@ -26,7 +26,7 @@
       ["you", "How's my driving?"],
       ["benny", "Nobody calls that. Seven years here, on and off.\nNobody has ever called that."],
       ["benny", "It's decorative. Like the break room."],
-      ["swifty", "Good morning, family! A Standard Route: four drops.\nStandard Routes are our favourite routes."]
+      ["swifty", "Good morning, family! A Standard Route: four drops.\nStandard Routes are our favorite routes."]
     ] },
     { "do": "board", "vehicle": "van", "riders": ["benny"], "objective": "Get in the Swiftbox van" },
     { "do": "say", "lines": [

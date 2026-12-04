@@ -1,5 +1,5 @@
 // Headless check of traffic signals: drives the city and records, each time an AI car passes a
-// stop line at a signalled junction, what its light showed at that moment.
+// stop line at a signaled junction, what its light showed at that moment.
 // `npx tsx scripts/signals.ts [seconds]`
 import { lightState } from '../src/shared/world/traffic';
 

@@ -1,5 +1,5 @@
 // Every plain building on a street has a ground floor you can walk into (world/genericInteriors.ts):
-// houses and flats are homes in the census, offices and workshops are workplaces, the door is open,
+// houses and apartments are homes in the census, offices and workshops are workplaces, the door is open,
 // there's floor inside, and the places keep their interior indexes ahead of the plain buildings.
 import assert from 'node:assert/strict';
 import { RULES } from '../src/shared/packs';

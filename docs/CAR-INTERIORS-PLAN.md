@@ -8,16 +8,16 @@ and a read of `art/car.py`, `art/kit.py`, `art/parts.py`, `art/materials.py`,
 
 ## 1. What you see now
 
-First person in a vehicle puts the eye at the vehicle's centre (x, y), 1.3 m up, 0.12 m forward
+First person in a vehicle puts the eye at the vehicle's center (x, y), 1.3 m up, 0.12 m forward
 (`game.ts`: `eye: own.vid ? 1.3 : 1.65`; `seatView.ts`: `EYE_FWD`), facing straight ahead. You can't
 turn your head (yaw is forced to 0 unless seated at a table).
 
 | Vehicle | What you see | Shot |
 |---|---|---|
 | SUV (1.8 m) | Over a flat white deck at waist height. No roof, pillars, glass, dash, wheel or seats. Looking up is open sky; looking back is the same deck. | `car-01-suv-ahead.jpg`, `car-02-suv-left.jpg`, `car-03-suv-up-no-roof.jpg`, `car-04-suv-behind.jpg`, `car-05-suv-down.jpg` |
-| Sedan (1.45 m) | The dark bonnet and deck ahead with nothing round you; the eye is just under the roof line. | `car-06-sedan-ahead.jpg` |
+| Sedan (1.45 m) | The dark hood and deck ahead with nothing around you; the eye is just under the roof line. | `car-06-sedan-ahead.jpg` |
 | Police car | As the sedan; no MDT, cage or light bar from inside. | `car-07-police-ahead.jpg` |
-| Sports (1.2 m) | The eye is **above the roof**: you sit on top of the car looking down the red bonnet. | `car-11-sports-eye-above-roof.jpg` |
+| Sports (1.2 m) | The eye is **above the roof**: you sit on top of the car looking down the red hood. | `car-11-sports-eye-above-roof.jpg` |
 | Bus (3.2 m) | The eye is **inside the body**, below the window line: a pale blue band and the wheels underneath. | `car-08-bus-eye-inside-body.jpg` |
 | Semi (3.2 m) | The eye is **in the chassis**: you look out between the front wheels at the back of the grille. | `car-10-semi-eye-in-chassis.jpg` |
 | Street bike | Best of the lot: the rider is drawn (saddles), so you see your own sleeves either side and a black slab of a dash. | `car-09-streetbike.jpg` |
@@ -31,7 +31,7 @@ Why:
   (`MeshStandardMaterial`, front faces only). From inside, the roof, pillars and glass are all
   back faces, so they're culled.
 - **Glass is opaque.** The `glass` material has role `shiny` (metalness 0.9, roughness 0.08): a dark
-  mirror. That's right from outside (no empty cabins on show), but it means a transparent windscreen
+  mirror. That's right from outside (no empty cabins on show), but it means a transparent windshield
   needs a different material for your own car.
 - **One eye height for everything.** 1.3 m suits a sedan's roof, not a sports car, a bus or a semi.
 - **No look-round.** `seatView.apply` gets `{0,0}` look in a vehicle.
@@ -39,8 +39,8 @@ Why:
 ## 2. Target
 
 At the driver's eye you should see: the dash top and cluster with live needles, a steering wheel
-that turns, A-pillars and the roof edge framing the windscreen, a rear-view mirror, door cards and
-seats when you turn your head, tinted glass you see through, and your own bonnet ahead. Passengers
+that turns, A-pillars and the roof edge framing the windshield, a rear-view mirror, door cards and
+seats when you turn your head, tinted glass you see through, and your own hood ahead. Passengers
 see the same cabin from their seat. Other cars stay as they are from outside (dark glass), with an
 optional silhouette of the driver up close.
 
@@ -79,7 +79,7 @@ How it's built:
   cockpit cut that exists today. From above the greenhouse covers it, so the top-down look doesn't
   change.
 - **Inner skin for the greenhouse.** Give the greenhouse's paint faces (pillars, roof) a
-  `SOLIDIFY` (as the open-car windscreen does) or a second, inward-facing loft with a headliner
+  `SOLIDIFY` (as the open-car windshield does) or a second, inward-facing loft with a headliner
   material, so pillars and the roof are solid from inside.
 - **Export.** The interior is a child node `<id>_interior` under each vehicle (as `_trailer` is a
   sibling node today), or nodes per class `cabin_<class>` placed by the client. Prefer per vehicle,
@@ -105,7 +105,7 @@ How it's built:
   joins `shiny` for others and becomes its own mesh for yours.
 - **Interior shown only for yours (to start).** Build `<id>_interior` meshes only for the vehicle
   you're in (and the one you're entering), so there's no cost to traffic.
-- **Rain on glass** (later): a screen-space droplet layer and wiper sweep on the windscreen when
+- **Rain on glass** (later): a screen-space droplet layer and wiper sweep on the windshield when
   `wet` and you're inside.
 
 ## 5. Live dash (like the keno screen)
@@ -118,11 +118,11 @@ state changes. Do the same for the cluster:
   you're inside, idle otherwise. It's emissive at night (`emissiveMap`), like the keno and jukebox.
 - **What it shows, from state the client already has:**
   - Speed: `predict.body` velocity (`vx`, `vy`) in mph or km/h (a settings preference).
-  - Revs: derived from speed and `spec.maxSpeed` through a fake gearbox, with an idle wobble.
+  - Revs: derived from speed and `spec.maxSpeed` through a fake transmission, with an idle wobble.
     Purely cosmetic.
   - Damage: `you.vhp` drives an engine-temperature needle and a warning light.
   - Headlight and brake tell-tales: from the state `carLights.ts` already uses (there are no
-    indicators in the sim yet).
+    turn signals in the sim yet).
   - Head unit: the radio station name (`radio`).
   - Fuel: **there's no fuel in the sim** (nothing in `src/shared` or `src/server`). Either draw a
     fixed needle or leave the gauge off until fuel is a decided feature. Don't invent the system
@@ -131,7 +131,7 @@ state changes. Do the same for the cluster:
   economy, standard, sport, hyper, luxury, classic, utility, cab, vendor, transit, fleet, trucker,
   mdt, rescue, military, moto, marine, avionics; `universes/bayhaven/dashes.ts`). Give each a
   `DashSpec` in the pack: a list of dials and lamps (`{ kind: 'speed', max: 140, at: [x, y, r] }`,
-  `{ kind: 'revs', redline: 6.5 }`, `{ kind: 'lamp', of: 'lights' }`) and a face style (colours,
+  `{ kind: 'revs', redline: 6.5 }`, `{ kind: 'lamp', of: 'lights' }`) and a face style (colors,
   font). The engine draws from that list and never names a dash kind. Redrock's wagons have no
   dash, which is already handled (no `dash` = phone in hand).
 - **Needles**: draw them in the canvas (cheapest, one texture). Geometry needles (anim parts) only
@@ -148,7 +148,7 @@ state changes. Do the same for the cluster:
 ## 6. Where the camera goes
 
 - **Add an eye point to the spec**: `VehicleSpec.eye?: { x: number; y: number; z: number }` in
-  metres from the vehicle's centre (x + forward, y + to the driver's right, matching `saddles`), and
+  meters from the vehicle's center (x + forward, y + to the driver's right, matching `saddles`), and
   optionally `seats?: { x, y, z }[]` for passenger eyes. Without one, derive it: from the model's
   cabin stations (the driver's seat sits just behind the A-pillar base, y = -0.25 × width for
   left-hand drive, z = seat cushion + 0.75 m sitting eye).
@@ -175,7 +175,7 @@ state changes. Do the same for the cluster:
 - **Other cars up close** (first person only): keep the dark glass. If it looks too empty at 2–5 m,
   draw a simple seated driver silhouette (a low-poly head and shoulders) in occupied vehicles near
   you. That needs the snapshot to flag occupied vehicles (a bit, if it isn't there already).
-- **Your own exterior**: keep drawing your car's body in first person (bonnet, mirrors through the
+- **Your own exterior**: keep drawing your car's body in first person (hood, mirrors through the
   side glass). The interior goes in the same root group, so it moves, dents and breaks with it.
   Wrecked: interior goes dark like the body.
 

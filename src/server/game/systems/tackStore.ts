@@ -49,7 +49,7 @@ export function tackCounter(w: World, pl: Player, p: Ped, place: Place, kind: st
       const spec = tackSpec(tid);
       const colour = Number(c ?? 0);
       if (!spec || !shop?.tack.includes(tid)) return 'Not sold here.';
-      if (!Number.isInteger(colour) || colour < 0 || colour >= Math.max(1, spec.colours?.length ?? 0)) return 'Not in that colour.';
+      if (!Number.isInteger(colour) || colour < 0 || colour >= Math.max(1, spec.colours?.length ?? 0)) return 'Not in that color.';
       if (!pay(spec.price)) return 'Not enough money.';
       const f = { id: tid, colour };
       if (horse) fit(pl, horse, f); else (pl.tackRoom ??= []).push(f);

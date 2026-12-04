@@ -93,7 +93,7 @@ const corral: FixtureSpec = {
 const windmill: FixtureSpec = {
   id: 'windmill', site: 'yard', zones: ['homesteads'], chance: 0.3, size: [4, 4], height: 10, solid: 1.0,
   parts: [
-    // The wheel (hub first: the others turn round its centre): two blades crossing.
+    // The wheel (hub first: the others turn around its center): two blades crossing.
     p(0.0, 0.1, -0.05, 0.05, 0.9, 0.95, IRON, undefined, true),
     p(0.02, 0.08, -0.32, 0.32, 0.9, 0.95, '#8a8478', undefined, true), p(0.02, 0.08, -0.025, 0.025, 0.82, 1.0, '#8a8478', undefined, true),
     ...legs(-0.25, 0.25, -0.25, 0.25, 0.86, 0.04, '#6a6258'),
@@ -103,7 +103,7 @@ const windmill: FixtureSpec = {
   ],
 };
 
-/** A well: a round stone kerb, two posts and a little roof over the windlass. */
+/** A well: a round stone curb, two posts and a little roof over the windlass. */
 const well: FixtureSpec = {
   id: 'well', site: 'yard', zones: ['homesteads'], chance: 0.45, size: [2.4, 2.4], height: 3, solid: 1.0,
   parts: [

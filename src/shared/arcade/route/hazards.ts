@@ -1,6 +1,6 @@
-// What each hazard on the delivery run does (Paper Route's hazard.gd, one small verb a behaviour):
+// What each hazard on the delivery run does (Paper Route's hazard.gd, one small verb a behavior):
 // cars drive their lane, cross at the crossroads, joggers come down the sidewalk, dogs chase you
-// until they give up, tyres roll out across the street, mowers go to and fro on their lawn. A paper
+// until they give up, tires roll out across the street, mowers go to and fro on their lawn. A paper
 // on one stuns it a moment, for points.
 import { OBSTACLES, STREET } from './data';
 import type { Hazard } from './street';

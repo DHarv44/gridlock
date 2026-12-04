@@ -11,7 +11,7 @@ import type { Cluster, RoadLayout } from './roadgen';
 
 const sidesOf = new WeakMap<Block, Set<Dir>>();
 
-/** The sides of a block along a back alley (no pavement there). */
+/** The sides of a block along a back alley (no sidewalk there). */
 export function alleySides(city: City, b: Block): Set<Dir> {
   let out = sidesOf.get(b);
   if (out) return out;
@@ -31,7 +31,7 @@ export function alleySides(city: City, b: Block): Set<Dir> {
   return out;
 }
 
-/** How far a block's lots start from a line: past the street and its pavement (none at a corridor). */
+/** How far a block's lots start from a line: past the street and its sidewalk (none at a corridor). */
 const inner = (l: RoadLine) => l.width / 2 + (l.rail ? 0 : SIDEWALK_W);
 
 /** Adds the alleys to a clustered layout: new lines in `ys` (alleys running east-west) and `xs`

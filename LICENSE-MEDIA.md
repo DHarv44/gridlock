@@ -1,7 +1,7 @@
-# Media licence
+# Media license
 
-The game's music and voices are not under the MIT licence that covers the code (LICENSE). They are
-licensed under the **Creative Commons Attribution-NonCommercial 4.0 International licence
+The game's music and voices are not under the MIT license that covers the code (LICENSE). They are
+licensed under the **Creative Commons Attribution-NonCommercial 4.0 International License
 (CC BY-NC 4.0)**.
 
 Copyright (c) 2026 DHarv44
@@ -22,8 +22,8 @@ voices are the owner's own recordings and renders.
 
 You may copy and share these files, and remix, transform and build on them, as long as:
 
-- **Attribution**: you credit "DHarv44 (GRIDLOCK)", link to this licence, and say if you changed anything;
+- **Attribution**: you credit "DHarv44 (GRIDLOCK)", link to this license, and say if you changed anything;
 - **NonCommercial**: you do not use them for commercial purposes.
 
-This is a summary. The licence itself is at
+This is a summary. The license itself is at
 <https://creativecommons.org/licenses/by-nc/4.0/legalcode>, and its terms apply.

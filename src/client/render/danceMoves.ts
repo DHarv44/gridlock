@@ -168,7 +168,7 @@ function around(v: PedView, a: number, r: number, face: number, y: number): void
   v.body.rotation.y = a + face;
 }
 
-/** A hand on the pole at `height` (metres off the floor). */
+/** A hand on the pole at `height` (meters off the floor). */
 function grip(v: PedView, left: boolean, height: number, s: number): void {
   const b = v.body, ry = b.rotation.y, c = Math.cos(ry), sn = Math.sin(ry);
   const x = -POLE_D - b.position.x, z = -b.position.z;

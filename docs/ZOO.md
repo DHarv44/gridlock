@@ -8,7 +8,7 @@ It's in the genre of the zoo tycoon games, but the design, names, art and number
 
 - **Nouns in the pack.** `ServiceSpec.zoo` (`ZooSpec`) holds:
   - the price to buy, the ticket price and the opening hours;
-  - the species catalogue: the price, feed cost and draw of each, and its wants (ground, pool,
+  - the species catalog: the price, feed cost and draw of each, and its wants (ground, pool,
     shelter, glass front, room each, a herd size);
   - the staff roles and their wages;
   - the stands.
@@ -21,7 +21,7 @@ It's in the genre of the zoo tycoon games, but the design, names, art and number
     stock, and later staff and stands. It is saved in RoomSave.
 - **The office.** A spot in front of the keepers' hut (`Grounds.office`). E there opens the bar
   games' box (`hud/tableRoom.ts`):
-  - On the left, a plan of the grounds is drawn on a canvas: the pens in their ground colours
+  - On the left, a plan of the grounds is drawn on a canvas: the pens in their ground colors
     with their animals and how they're doing, the paths, the gate and the hut, and visitors
     walking the promenade (as many as are in).
   - On the right are the controls, which change with the slice. Anyone can look; only the owner
@@ -57,7 +57,7 @@ It's in the genre of the zoo tycoon games, but the design, names, art and number
        (railing or glass), its sign ("Coming soon" while empty), its shelter, and its dressing,
        kept clear of a new pool or shelter. A shelter goes where the city put one, else across the
        back (in front of a pool).
-     - `render/zooPenFloor.ts` lays the pen's floor (its ground's colour, the pool where it has
+     - `render/zooPenFloor.ts` lays the pen's floor (its ground's color, the pool where it has
        one) on a sheet just over the city's ground paint.
      - `render/zooView.ts` draws only the fixed pieces now.
      - What a pen's front collides as stays the city's: a glazed front looks like glass but still

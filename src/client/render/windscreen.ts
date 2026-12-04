@@ -1,11 +1,11 @@
-// Rain on the windscreen of the car you're sat in, and its wipers. Drops land on the glass as it
+// Rain on the windshield of the car you're sat in, and its wipers. Drops land on the glass as it
 // rains (more at speed), dry off slowly after, and the two blades sweep them away: parked when it's
 // dry, every few seconds in a drizzle, steadily in rain, flat out in a downpour. Seen only from the
 // seat in first person (the cabin's parts, render/cabinView.ts); the glass is found from the car's
 // own: its forward-facing panes ahead of your eyes.
 import * as THREE from 'three';
 
-/** The drops picture (px) over the whole windscreen: about 1.5 mm a pixel across a car's. */
+/** The drops picture (px) over the whole windshield: about 1.5 mm a pixel across a car's. */
 const CW = 1024, CH = 512;
 /** Drops a second at full rain, standing still; driving into it doubles them by 20 m/s. */
 const DROPS = 700;
@@ -52,7 +52,7 @@ const sprites = [1.2, 1.7, 2.4].map((r) => {
   return c;
 });
 
-/** The windscreen from the car's glass (model space): its forward-facing panes ahead of `eyeX`. */
+/** The windshield from the car's glass (model space): its forward-facing panes ahead of `eyeX`. */
 export function makeWindscreen(root: THREE.Object3D, glass: THREE.BufferGeometry, eyeX: number): Windscreen | null {
   const g = glass.index ? glass.toNonIndexed() : glass, p = g.getAttribute('position');
   const pts: number[] = [], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3();

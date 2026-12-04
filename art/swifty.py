@@ -7,7 +7,7 @@
                 Two light-up eyes behind a dark visor on the front face, a flag on a whip off the
                 back corner, an orange chevron on the lid pointing the way it rolls.
 
-On the ground, centred on the footprint, +X forward. Moving parts (build.py assemble):
+On the ground, centered on the footprint, +X forward. Moving parts (build.py assemble):
   lid     anim `lid`, pivot on the hinge line (the back edge of the lid's seam)
   eyes    anim `eyes`, the two lenses (material role `lamp`: lit at night)
   status  anim `status`, the round light on the brow the game flashes orange or green
@@ -25,7 +25,7 @@ Z0, SEAM, TOP = 0.19, 0.47, 0.55
 CORNER = 0.06
 # The brow (fixed) runs from here to the front; the lid from here back.
 SPLIT = 0.20
-# Wheels: radius, tyre width, the hubs' x and y.
+# Wheels: radius, tire width, the hubs' x and y.
 WR, WW = 0.09, 0.055
 WX, WY = (-0.235, 0.0, 0.235), 0.245
 EYE_Z, EYE_Y = 0.412, 0.085
@@ -33,7 +33,7 @@ STATUS_X = 0.27
 
 
 def rrect(x0, x1, hy, rb, rf, z, k=4):
-    """A plan rounded rectangle at height z, anticlockwise from above: corner radius rb at the
+    """A plan rounded rectangle at height z, counterclockwise from above: corner radius rb at the
     back corners, rf at the front."""
     pts = []
     for cx, cy, r, a0 in ((x1 - rf, -hy + rf, rf, -90), (x1 - rf, hy - rf, rf, 0),
@@ -130,7 +130,7 @@ def swifty_rover(col):
                               n=12, axis='X', at=(0, s * EYE_Y, EYE_Z)))
     out += tag(eyes, "eyes", (HX + 0.01, 0.0, EYE_Z))
 
-    # The status light: a small white lens dome on the brow (its own material: the game recolours
+    # The status light: a small white lens dome on the brow (its own material: the game recolors
     # it orange or green when it flashes).
     st = kit.lathe("status", [(TOP + 0.006, 0.022), (TOP + 0.016, 0.019), (TOP + 0.024, 0.01), (TOP + 0.027, 0.0)], col, M.get("white"),
                    n=10, axis='Z', at=(STATUS_X, 0, 0))

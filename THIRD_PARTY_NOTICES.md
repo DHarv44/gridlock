@@ -1,13 +1,13 @@
 # Third-party notices
 
-GRIDLOCK's own source code is under the MIT licence (LICENSE). This file lists everything in the
-repository, or in a build of the game, that has a licence of its own.
+GRIDLOCK's own source code is under the MIT license (LICENSE). This file lists everything in the
+repository, or in a build of the game, that has a license of its own.
 
 ## Sound effects: CC0 1.0 (public domain)
 
 Every file in `src/client/sfx/` was made from a recording on [Freesound](https://freesound.org)
 released under [Creative Commons 0](https://creativecommons.org/publicdomain/zero/1.0/). The files
-were trimmed and levelled for the game. CC0 asks for no credit, but the authors are credited here
+were trimmed and leveled for the game. CC0 asks for no credit, but the authors are credited here
 anyway. Each sound's full source details are in ASSETS.md.
 
 | File | Freesound sound | Author |
@@ -73,7 +73,7 @@ anyway. Each sound's full source details are in ASSETS.md.
 The fonts are installed from npm (`@fontsource/*`) and bundled into a build of the game. None are
 stored in this repository. Each package's own LICENSE file gives the font's copyright holders.
 
-| Font | Package | Licence |
+| Font | Package | License |
 |---|---|---|
 | Alfa Slab One | `@fontsource/alfa-slab-one` | SIL Open Font License 1.1 |
 | Audiowide | `@fontsource/audiowide` | SIL Open Font License 1.1 |
@@ -93,7 +93,7 @@ stored in this repository. Each package's own LICENSE file gives the font's copy
 
 The following are installed from npm (see package.json) and not stored in this repository.
 
-| Library | Licence | In a build |
+| Library | License | In a build |
 |---|---|---|
 | [three.js](https://github.com/mrdoob/three.js) | MIT | bundled into the client |
 | [ws](https://github.com/websockets/ws) | MIT | the game server |
@@ -104,12 +104,12 @@ The following are installed from npm (see package.json) and not stored in this r
 ## Made for this game
 
 - **3D models**: the `.glb` files in `src/client/models/` and `src/universes/*/models/` are built by
-  the Blender scripts in `art/` and come under the MIT licence with the code.
+  the Blender scripts in `art/` and come under the MIT license with the code.
 - **Screenshots**: `docs/audit/*.jpg` are screenshots of this game.
 
 ## Music and voices: CC BY-NC 4.0
 
-The music and the voices are under the Creative Commons Attribution-NonCommercial 4.0 licence, not
+The music and the voices are under the Creative Commons Attribution-NonCommercial 4.0 license, not
 MIT. See [LICENSE-MEDIA.md](LICENSE-MEDIA.md).
 
 | Path | What it is |

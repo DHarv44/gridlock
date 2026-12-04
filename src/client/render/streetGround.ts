@@ -1,24 +1,24 @@
 // A flat town's ground chunk at street level (shared/world/pavement.ts says how high): the land at 0
-// (pavements, lots, parks, quays), the road a kerb's height below it, and the kerb the step between.
+// (sidewalks, lots, parks, quays), the road a curb's height below it, and the curb the step between.
 // Built as one mesh per chunk in place of a flat plane, all of it wearing the chunk's paint
-// (groundPaint.ts): every block whole, its edges stepping down to the road at a kerb or ramping down
-// at a dropped kerb (corners mitred), the rest of the chunk cut into the pieces the streets, blocks,
+// (groundPaint.ts): every block whole, its edges stepping down to the road at a curb or ramping down
+// at a dropped curb (corners mitered), the rest of the chunk cut into the pieces the streets, blocks,
 // quays and bridges leave, each at its height, and a face wherever two meet at different heights (a
-// bridge's ramp up across the quay; anything the kerbs leave open). People, cars and street things
+// bridge's ramp up across the quay; anything the curbs leave open). People, cars and street things
 // stand on it: the client's groundAt is streetLift.
 import * as THREE from 'three';
 import type { CityMap } from '../../shared/world/city';
 import { SIDEWALK_W } from '../../shared/world/cityTypes';
 import { BATTER, blockLift, DROP, edgeUp, KERB_H, pavementEdges, RAMP, raisedPavements, roadAt, roadZ } from '../../shared/world/pavement';
 
-/** Where a kerb's face takes its colour from: just inside the edge, on the painted kerb stone. */
+/** Where a curb's face takes its color from: just inside the edge, on the painted curb stone. */
 const FACE_UV_DEPTH = 0.08;
 
 /** A point of the ground: map x, y; height h; and where on the paint it samples (sx, sy). */
 interface V { x: number; y: number; h: number; sx: number; sy: number }
 const at = (x: number, y: number, h: number, sx = x, sy = y): V => ({ x, y, h, sx, sy });
 
-/** This chunk's ground (centred on the chunk), or null for a town without kerbs (a flat plane). */
+/** This chunk's ground (centered on the chunk), or null for a town without curbs (a flat plane). */
 export function streetGround(map: CityMap, X0: number, Y0: number, size: number): THREE.BufferGeometry | null {
   if (!raisedPavements(map)) return null;
   const X1 = X0 + size, Y1 = Y0 + size, cx = X0 + size / 2, cy = Y0 + size / 2;
@@ -82,7 +82,7 @@ export function streetGround(map: CityMap, X0: number, Y0: number, size: number)
   }
 
   // Every block over the chunk, whole: its middle flat at 0, a band DROP wide round it shaped by
-  // its kerbs and dropped kerbs, mitred at the corners.
+  // its curbs and dropped curbs, mitered at the corners.
   for (const b of city.blocks) {
     const br = b.rect;
     if (br.x1 < X0 || br.x0 > X1 || br.y1 < Y0 || br.y0 > Y1) continue;
@@ -108,7 +108,7 @@ export function streetGround(map: CityMap, X0: number, Y0: number, size: number)
         if (ss[k + 1] - ss[k] < 1e-4) continue;
         for (let p = 0; p + 1 < ds.length; p++) poly([pt(ss[k], ds[p]), pt(ss[k + 1], ds[p]), pt(ss[k + 1], ds[p + 1]), pt(ss[k], ds[p + 1])]);
       }
-      // A dropped kerb's open side, where the kerb doesn't come down to meet it along the edge.
+      // A dropped curb's open side, where the curb doesn't come down to meet it along the edge.
       for (const [p, q] of e.drops) for (const [c, toward] of [[p, 1], [q, -1]] as const) {
         if (c < DROP || c > len - DROP || e.runs.some(([u, w]) => Math.abs(u - c) < 0.06 || Math.abs(w - c) < 0.06)) continue;
         const x = e.ox + e.ux * c, y = e.oy + e.uy * c, low = (edgeUp(e, c + toward * 0.01, 0) - 1) * KERB_H;

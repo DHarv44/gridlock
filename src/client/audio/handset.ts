@@ -1,4 +1,4 @@
-// The cell phone's own sounds, synthesised (no recordings): the ringtone, a short original melody
+// The cell phone's own sounds, synthesized (no recordings): the ringtone, a short original melody
 // played the way a handset's little speaker plays it (bright, thin, no bass), and the two-note
 // chirp of a text arriving. Both are in the room with you, so they don't fade with distance.
 

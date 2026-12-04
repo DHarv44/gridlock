@@ -1,7 +1,7 @@
-// An airport's ground crew round its stands (systems/airliners.ts tells it when an airliner parks and
+// An airport's ground crew around its stands (systems/airliners.ts tells it when an airliner parks and
 // pushes back). Each stand keeps a pushback tug and a baggage tractor parked to its side; the fuel
-// farm keeps a bowser in each bay. When an airliner's on stand the baggage tractor goes to its hold,
-// a bowser comes out from the farm to its wing, fills it and goes back, and its passengers come out
+// farm keeps a fuel truck in each bay. When an airliner's on stand the baggage tractor goes to its hold,
+// a fuel truck comes out from the farm to its wing, fills it and goes back, and its passengers come out
 // of the terminal's front doors into town; at the end the tug hooks onto its nose and pushes it back.
 // Crew vehicles are ordinary ones, driven here along short routes: take one and it's yours, and the
 // stand gets another once nobody's about.
@@ -16,9 +16,9 @@ import { type Frame, Path, type Pt } from './airlinerRoutes';
 
 /** Crew vehicles' speed (m/s) and how fast they turn to face their spot once there (rad/s). */
 const SPEED = 6, TURN = 1.2;
-/** After an airliner parks (s): the baggage tractor goes, the bowser, the passengers come out. */
+/** After an airliner parks (s): the baggage tractor goes, the fuel truck, the passengers come out. */
 const BAGS_AT = 5, FUEL_AT = 15, OFF_AT = 25;
-/** How long the bowser's at the wing (s); between passengers coming out (s). */
+/** How long the fuel truck's at the wing (s); between passengers coming out (s). */
 const FUELLING = 40, EACH_OFF = 2.2;
 /** Nobody within this (m) of a crew vehicle's spot: a lost one's replaced there unseen. */
 const UNSEEN = 160;
@@ -31,8 +31,8 @@ interface StandCrew {
   parkedAt: number; bagsOut: boolean; bowser: Car | null; fuelDone: number; off: number; nextOff: number;
 }
 
-/** Where things go round an airliner on stand, from its middle (m forward, m to its right): the
- *  baggage tractor at the aft hold; the bowser ahead of the wing, coming round past the wingtip. */
+/** Where things go around an airliner on stand, from its middle (m forward, m to its right): the
+ *  baggage tractor at the aft hold; the fuel truck ahead of the wing, coming around past the wingtip. */
 const HOLD = [-7, 3.6], WING = [9, 11.5], TIP = 19;
 
 const right = (h: number): Pt => ({ x: -Math.sin(h), y: Math.cos(h) });

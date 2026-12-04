@@ -3,7 +3,7 @@
 // the hand on a point, the elbow toward a pole, the way a person's arm finds a grip.
 import * as THREE from 'three';
 
-/** Shoulder to elbow, and elbow to the middle of the hand, life size (metres before the ped scale). */
+/** Shoulder to elbow, and elbow to the middle of the hand, life size (meters before the ped scale). */
 export const UPPER = 0.33;
 export const FORE = 0.33;
 /** The shoulders in the body's own space, life size (x forward, y up, z to the right). */

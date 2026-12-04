@@ -1,5 +1,5 @@
 """The zebra's stripes (animals.py, on a Beast from beast.py): black bands laid on the white skin a
-few millimetres proud, so they read from the street camera above and up close alike.
+few millimeters proud, so they read from the street camera above and up close alike.
 
 Over the barrel they stand upright, crossing the spine and tapering toward the belly; on the haunch
 they swing back into the nested arcs that run level across the thigh; round the neck, the face and

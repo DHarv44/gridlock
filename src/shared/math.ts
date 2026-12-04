@@ -1,4 +1,4 @@
-// Small math helpers shared by client and server. World space: x east, y south, metres.
+// Small math helpers shared by client and server. World space: x east, y south, meters.
 // Angle 0 faces +x; positive angles turn toward +y (clockwise on screen).
 
 export const TAU = Math.PI * 2;
@@ -51,7 +51,7 @@ export function insetRect(r: Rect, d: number): Rect {
   return { x0: r.x0 + d, y0: r.y0 + d, x1: r.x1 - d, y1: r.y1 - d };
 }
 
-/** Round for the wire: two decimals is centimetre precision. */
+/** Round for the wire: two decimals is centimeter precision. */
 export const r2 = (v: number): number => Math.round(v * 100) / 100;
 
 /** Stable 32-bit hash of an integer (used for deterministic per-entity looks). */

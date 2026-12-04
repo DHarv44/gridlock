@@ -15,7 +15,7 @@ export interface Parts {
   tyres: [number, number, number, number];
 }
 
-/** What a mechanic can fix, by name: the engine and each part (the tyres all together). */
+/** What a mechanic can fix, by name: the engine and each part (the tires all together). */
 export const PART_NAMES = ['engine', 'radiator', 'brakes', 'steering', 'tyres'] as const;
 export type PartName = (typeof PART_NAMES)[number];
 
@@ -34,8 +34,8 @@ export function unpackParts(a: unknown): Parts {
 /** Nothing wrong with any of them. */
 export const allFresh = (p: Parts): boolean => p.radiator >= 1 && p.brakes >= 1 && p.steering >= 1 && p.tyres.every((t) => t >= 1);
 
-/** Both rear tyres flat: on its rims. */
+/** Both rear tires flat: on its rims. */
 export const onRims = (p: Parts): boolean => p.tyres[2] <= 0 && p.tyres[3] <= 0;
 
-/** How sound the tyres are taken together (0..1): the mechanic's tyre condition. */
+/** How sound the tires are taken together (0..1): the mechanic's tire condition. */
 export const tyreCondition = (p: Parts): number => p.tyres.reduce((a, t) => a + t, 0) / 4;

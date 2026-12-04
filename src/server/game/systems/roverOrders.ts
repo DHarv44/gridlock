@@ -53,7 +53,7 @@ export function orderRover(w: World, pl: Player, id: string): string | null {
   return null;
 }
 
-/** Sets it off towards `to`: by the street to the door nearest you, then over to where you stand. */
+/** Sets it off toward `to`: by the street to the door nearest you, then over to where you stand. */
 function steer(w: World, robot: Ped, to: { x: number; y: number }): void {
   let best: { id: number; d: number } | undefined;
   for (const l of doors(w.city)) {

@@ -1,5 +1,5 @@
 """The docks (street audit T2): an ISO 20 ft shipping container, drawn by the client in place of the
-container yards' boxes (render/containerModels.ts), each in its yard colour (material `ct_paint`, role
+container yards' boxes (render/containerModels.ts), each in its yard color (material `ct_paint`, role
 `paint`); and the quay's pieces (render/quayModels.ts): the seafront railing's bay and end post, a
 mooring bollard and a timber pile.
 

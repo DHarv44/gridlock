@@ -1,4 +1,4 @@
-"""The seats, door cards and centre console of a cabin (cabin.py), fitted by its `Fit`.
+"""The seats, door cards and center console of a cabin (cabin.py), fitted by its `Fit`.
 
 Seat kinds (cabins.json `seats.kind`): `bucket` (side bolsters), `upright` (a flat, upright seat:
 trucks, buses, utility) and `bench` (one seat right across the front: old cars). `pair: false`

@@ -1,4 +1,4 @@
-// Gulls over a fishing harbour (world/harbour.ts): a few dozen herring gulls, each with a perch of its
+// Gulls over a fishing harbor (world/harbour.ts): a few dozen herring gulls, each with a perch of its
 // own (on the stacks along the wharf, the bollards out on the piers, the market's and the cannery's
 // roofs, the light's gallery, the wharf itself). By day they take turns going up to wheel over the
 // basin and the market on the wind, gliding with now and then a few wingbeats, and come back down to

@@ -19,7 +19,7 @@ export const SPRINT = 1.45;
 export const HELI_MAX_ALT = 48;
 export const HELI_CLIMB = 9;
 const HELI_DRAG = 0.45;
-/** Handbrake: share of the tyres' grip left to pull a slide back in line, friction of the locked
+/** Handbrake: share of the tires' grip left to pull a slide back in line, friction of the locked
  *  wheels (share of the brakes), how fast steering spins the car (share of its turn rate), and how
  *  much of the engine's pull a power slide gets. */
 const HANDBRAKE_GRIP = 0.16, HANDBRAKE_FRICTION = 0.65, HANDBRAKE_SPIN = 1.7, HANDBRAKE_POWER = 0.5;
@@ -27,7 +27,7 @@ const HANDBRAKE_GRIP = 0.16, HANDBRAKE_FRICTION = 0.65, HANDBRAKE_SPIN = 1.7, HA
 const SKID_GRIP = 0.15;
 /** How much less the locked wheels scrub off while you steer (share of the brakes at full lock). */
 const HANDBRAKE_SLEW = 0.5;
-/** How near the middle of a roof a helicopter's centre must be to set down on it (metres in from
+/** How near the middle of a roof a helicopter's center must be to set down on it (meters in from
  *  the edge it may hang over). */
 const HELI_PAD = 0.8;
 /** The share of gravity (m/s² per unit of grade) a wheeled vehicle feels along a slope. */
@@ -37,7 +37,7 @@ export interface Body {
   x: number; y: number; angle: number;
   vx: number; vy: number; av: number;
   alt: number;
-  /** Seconds left of a skid after a hit (sim/dynamic.ts bump): the tyres have lost their grip, so
+  /** Seconds left of a skid after a hit (sim/dynamic.ts bump): the tires have lost their grip, so
    *  the car slides and spins the way it was knocked, then catches again. */
   skid?: number;
 }
@@ -121,7 +121,7 @@ export function stepVehicle(b: Body, spec: VehicleSpec, c: Controls, dt: number,
     return stepHandbrake(b, spec, c, dt, world);
   }
   const fx = Math.cos(b.angle), fy = Math.sin(b.angle);
-  // Vehicles that pivot on their rear axle: the centre's sideways motion from turning is part of
+  // Vehicles that pivot on their rear axle: the center's sideways motion from turning is part of
   // the turn, not a skid, so it's taken out before grip acts on the slip.
   const pivot = spec.rearAxle ?? 0;
   let vf = b.vx * fx + b.vy * fy;
@@ -142,7 +142,7 @@ export function stepVehicle(b: Body, spec: VehicleSpec, c: Controls, dt: number,
   }
   if (hand) vf = approach(vf, 0, spec.brake * 0.45 * dt);
   vf -= vf * 0.04 * dt;
-  // Gravity along the slope: it labours up a hill and rolls on down one (world/terrain.ts).
+  // Gravity along the slope: it labors up a hill and rolls on down one (world/terrain.ts).
   vf -= ROLL * world.gradeAt(b.x, b.y, fx, fy) * dt;
 
   const speedK = clamp(Math.abs(vf) / spec.maxSpeed, 0, 1);
@@ -150,7 +150,7 @@ export function stepVehicle(b: Body, spec: VehicleSpec, c: Controls, dt: number,
   const turnIn = spec.turnIn ?? 0.15;
   let grip = spec.grip * (1 - turnIn * Math.abs(steer) * speedK * 1.6);
   if (hand) grip = spec.grip * 0.12;
-  // Knocked into a skid by a hit: the tyres hardly hold, so it slides the way it was hit.
+  // Knocked into a skid by a hit: the tires hardly hold, so it slides the way it was hit.
   const skid = b.skid ?? 0;
   if (skid > 0) { grip *= SKID_GRIP; b.skid = Math.max(0, skid - dt); }
   vl *= Math.exp(-Math.max(0.3, grip) * dt);
@@ -181,7 +181,7 @@ export function stepVehicle(b: Body, spec: VehicleSpec, c: Controls, dt: number,
 
 /** Handbrake on (cars and bikes; heavy rigs just brake harder through the normal step): the rear
  *  wheels lock, so the car stops carrying its speed round with it. It keeps sliding the way it was
- *  going, slowed by the locked tyres, with only a little grip pulling the slide back in line, while
+ *  going, slowed by the locked tires, with only a little grip pulling the slide back in line, while
  *  steering swings it round on the spot (steer right, it spins clockwise): hold it through a half
  *  turn and let go facing back the way you came, still sliding, for a handbrake 180. Gas while
  *  sliding pushes along the way it now points (a power slide); the brakes add to the friction. */
@@ -194,7 +194,7 @@ function stepHandbrake(b: Body, spec: VehicleSpec, c: Controls, dt: number, worl
   if (c.throttle > 0) vf += spec.accel * c.throttle * HANDBRAKE_POWER * dt;
   b.vx = fx * vf - fy * vl;
   b.vy = fy * vf + fx * vl;
-  // Locked tyres scrubbing along the road, whichever way it's sliding.
+  // Locked tires scrubbing along the road, whichever way it's sliding.
   const speed = Math.hypot(b.vx, b.vy);
   // Straight on, it slams the car to a stop; steering, the car slews round on the locked wheels and
   // scrubs off less, so it can swing right round.
@@ -215,15 +215,15 @@ function stepHandbrake(b: Body, spec: VehicleSpec, c: Controls, dt: number, worl
 export const burningOut = (spec: VehicleSpec, c: Controls, speed: number): boolean =>
   spec.movement === 'wheels' && !spec.minTurnRadius && c.handbrake && c.throttle > 0.5 && speed < BURNOUT_MAX;
 const BURNOUT_MAX = 5;
-/** Seconds of burnout before the rear tyres blow and catch (server systems/burnout.ts); the
- *  renderer's tyre smoke thickens up to it. */
+/** Seconds of burnout before the rear tires blow and catch (server systems/burnout.ts); the
+ *  renderer's tire smoke thickens up to it. */
 export const TYRES_BLOW_S = 10;
 
 /** A burnout: the driven wheels spin against the brakes, so the car barely creeps forward; steering
  *  swings the tail round the front wheels (a donut). Let go of the handbrake and it launches. */
 function stepBurnout(b: Body, spec: VehicleSpec, c: Controls, dt: number, world: StaticWorld, vf: number, vl: number): number {
   vf = approach(vf, 0.6 * c.throttle, 6 * dt);
-  // The tail swings round the front axle: the centre moves sideways with the turn.
+  // The tail swings round the front axle: the center moves sideways with the turn.
   const targetAv = c.steer * spec.turnRate * 1.3;
   b.av += (targetAv - b.av) * Math.min(1, 6 * dt);
   vl = approach(vl, -b.av * spec.length * 0.4, 20 * dt);
@@ -239,7 +239,7 @@ function stepBurnout(b: Body, spec: VehicleSpec, c: Controls, dt: number, world:
 export const galloping = (b: Body, spec: VehicleSpec, sprint: boolean): boolean =>
   !!spec.stamina && !!spec.gaits && sprint && Math.hypot(b.vx, b.vy) > spec.gaits.canter * 1.02;
 
-/** Where the trailer hitch sits: this far behind the vehicle's centre. */
+/** Where the trailer hitch sits: this far behind the vehicle's center. */
 export const hitchOffset = (spec: VehicleSpec): number => spec.trailer?.hitch ?? spec.length / 2 - 0.9;
 
 /**
@@ -251,7 +251,7 @@ export function stepTrailer(b: Body, spec: VehicleSpec, trailerAngle: number, dt
   if (!t) return b.angle;
   const c = Math.cos(b.angle), s = Math.sin(b.angle);
   const off = hitchOffset(spec);
-  // Hitch velocity = body velocity + spin × (hitch offset behind the centre).
+  // Hitch velocity = body velocity + spin × (hitch offset behind the center).
   const hvx = b.vx + b.av * (s * off), hvy = b.vy - b.av * (c * off);
   const axle = t.length * 0.8;
   let rate = (hvx * -Math.sin(trailerAngle) + hvy * Math.cos(trailerAngle)) / axle;
@@ -271,7 +271,7 @@ export function stepTrailer(b: Body, spec: VehicleSpec, trailerAngle: number, dt
 /** How far the trailer swings off the tractor's line before it's jack-knifed against it (rad). */
 export const trailerFold = (spec: VehicleSpec): number => spec.trailer?.fold ?? 1.45;
 
-/** Centre of the trailer box for a given trailer heading. */
+/** Center of the trailer box for a given trailer heading. */
 export function trailerCentre(b: Body, spec: VehicleSpec, trailerAngle: number): { x: number; y: number } {
   const off = hitchOffset(spec);
   const hx = b.x - Math.cos(b.angle) * off, hy = b.y - Math.sin(b.angle) * off;

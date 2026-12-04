@@ -161,7 +161,7 @@ function outdoorSpot(w: World, r: { x0: number; y0: number; x1: number; y1: numb
 }
 
 function sidewalk(s: Segment, t: number, side: Point): Point {
-  // A back alley has no pavement (world/alleys.ts): along its edge, a metre in from the wall side.
+  // A back alley has no sidewalk (world/alleys.ts): along its edge, a meter in from the wall side.
   const off = s.width / 2 + (s.alley ? -1 : s.bridge ? -1.2 : 1.4);
   if (s.axis === 'h') return { x: s.x0 + t, y: s.y0 + (side.y >= s.y0 ? off : -off) };
   return { x: s.x0 + (side.x >= s.x0 ? off : -off), y: s.y0 + t };
@@ -272,7 +272,7 @@ export function walkCommute(w: World, p: Ped, goal: Destination, dt: number): vo
   }
 }
 
-// A saved walk is advanced along its remaining pavement segments only when the room clock runs.
+// A saved walk is advanced along its remaining sidewalk segments only when the room clock runs.
 export function checkpointWalk(w: World, p: Ped): void {
   const route = routes.get(p);
   if (!p.resident || p.vehicle || p.dead || !route?.steps.length || route.goal !== p.commute || !w.map.hasLot(route.goal.lot) || p.ai?.task !== 'wander') return;

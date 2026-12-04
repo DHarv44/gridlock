@@ -1,5 +1,5 @@
 // Street furniture that stays put: the live traffic-light heads (render/signalHeads.ts), bus shelters, newspaper boxes (parks'
-// benches and fountains: render/parkView.ts). Lamp posts, traffic-light posts, hydrants, bins and boxes can be knocked over:
+// benches and fountains: render/parkView.ts). Lamp posts, traffic-light posts, hydrants, trash cans and boxes can be knocked over:
 // render/breakables.ts.
 import type * as THREE from 'three';
 import type { Rng } from '../../shared/rng';
@@ -10,7 +10,7 @@ import { WORLD } from '../../shared/world/worldSpec';
 import { Batch, lambert, UNIT } from './instancing';
 import { type SignalGlow, SignalHeads, type View } from './signalHeads';
 
-/** Newspaper and free-paper boxes: their makers' colours. */
+/** Newspaper and free-paper boxes: their makers' colors. */
 const PAPER_BOXES = ['#b8261d', '#1f4f8f', '#d9a32a', '#2f6a3a', '#e8e4da', '#3a3a3e'];
 
 export class StreetProps {
@@ -50,7 +50,7 @@ export class StreetProps {
       };
       // Bus shelter on busy blocks.
       if (rng.chance(0.25)) this.shelter(box, edge(1.1), r);
-      // Newspaper boxes in a row at a corner or two, by the kerb.
+      // Newspaper boxes in a row at a corner or two, by the curb.
       for (const [cx, cy, sx, sy] of [[r.x0, r.y0, 1, 1], [r.x1, r.y0, -1, 1], [r.x1, r.y1, -1, -1], [r.x0, r.y1, 1, -1]] as const) {
         if (!rng.chance(0.3)) continue;
         const alongX = rng.chance(0.5), n = rng.int(2, 3);
@@ -69,7 +69,7 @@ export class StreetProps {
     const L = 3.6, Dp = 1.4;
     const out = p.side === 0 ? -1 : p.side === 2 ? 1 : p.side === 1 ? 1 : -1;
     const bx = along ? p.x : p.x - out * 0.4, by = along ? p.y - out * 0.4 : p.y;
-    // On the raised pavement (world/pavement.ts).
+    // On the raised sidewalk (world/pavement.ts).
     const g = groundAt(bx, by);
     box.add(bx, g + 2.4, by, along ? L : Dp, 0.14, along ? Dp : L, '#d0d3d6');
     // Back panel away from the road, and a bench.

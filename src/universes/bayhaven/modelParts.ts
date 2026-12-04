@@ -13,7 +13,7 @@ export const p = (pts: [number, number][], y0: number, y1: number, paint: Paint)
   return { x: [Math.min(...xs), Math.max(...xs)], y: [y0, y1], z: [Math.min(...zs), Math.max(...zs)], paint, profile: pts };
 };
 
-/** Mirror image across the centreline (for left/right pairs). */
+/** Mirror image across the centerline (for left/right pairs). */
 export const pair = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, paint: Paint): Part[] =>
   [b(x0, x1, y0, y1, z0, z1, paint), b(x0, x1, -y1, -y0, z0, z1, paint)];
 

@@ -20,7 +20,7 @@ export const prizeOf = (place: number, trucks: number) => (place >= trucks - 1 ?
 const GRID = 4;
 /** The pit crew's upgrades, in the order they come. */
 export const UPGRADES: { name: string; add: Partial<Stats>; nitro?: number }[] = [
-  { name: 'BIG TYRES', add: { grip: 0.8, turn: 0.25 } },
+  { name: 'BIG TIRES', add: { grip: 0.8, turn: 0.25 } },
   { name: 'HOT ENGINE', add: { accel: 12 } },
   { name: 'LONG SHOCKS', add: { land: 0.08, whoop: 0.02, mud: 0.06 } },
   { name: 'TALL GEARS', add: { top: 7 } },

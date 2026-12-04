@@ -81,7 +81,7 @@ function piece(c: Ctx, style: Style): void {
       g.beginPath(); g.moveTo(-150, 92); g.lineTo(150, 92); g.stroke();
       break;
     case 'throw':
-      // A fast one-colour outline: symbol and number, no fill.
+      // A fast one-color outline: symbol and number, no fill.
       g.strokeStyle = color;
       g.save(); g.translate(-100, 0); drawSymbol(g, symbol, 170, color, accent, true); g.restore();
       word(c, number, 100, 6, 150, BLOCK, null, 0);

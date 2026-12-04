@@ -1,7 +1,7 @@
 // A nightclub's light show (render/interiors.ts): the dance floor laid in lit glass tiles that change
 // with the beat (a checkerboard flashing, waves rolling out from the middle, sweeps, sparkle, a new
-// pattern every eight bars), coloured spots roaming the room, and the DJ's booth facing the floor
-// from its far side, its front strip pulsing. The tiles are one instanced mesh per floor, recoloured
+// pattern every eight bars), colored spots roaming the room, and the DJ's booth facing the floor
+// from its far side, its front strip pulsing. The tiles are one instanced mesh per floor, recolored
 // each frame while the room is open. Looks only; the beat is the house clock's, not the music's.
 import * as THREE from 'three';
 import type { Rect } from '../../shared/math';
@@ -60,7 +60,7 @@ export class ClubLights {
         fl.mesh.setColorAt(a * fl.rows + b, this.c);
       }
       fl.mesh.instanceColor!.needsUpdate = true;
-      // Spots sweeping round the floor and the room, in the phrase's colours.
+      // Spots sweeping round the floor and the room, in the phrase's colors.
       const r = fl.rect, w = r.x1 - r.x0, h = r.y1 - r.y0, t = beat * 0.25;
       for (let s = 0; s < 4; s++) {
         const x = (r.x0 + r.x1) / 2 + Math.sin(t * (0.7 + s * 0.23) + s * 1.7) * w * 0.65;

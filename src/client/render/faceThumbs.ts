@@ -26,7 +26,7 @@ function archOf(id: string): number {
   return member >= 0 ? member : Math.max(0, PLAYER_ARCHETYPE);
 }
 
-/** A named caller's own look (a man's or a woman's hair; their gang's colour on, where they have
+/** A named caller's own look (a man's or a woman's hair; their gang's color on, where they have
  *  one), from the character creator's choices; others keep their archetype's. */
 function lookOf(id: string, n: number, arch: number): CharLook | undefined {
   const c = CALLERS.find((x) => x.id === id);
@@ -77,7 +77,7 @@ export function faceOf(id: string): string {
     url = kit.canvas.toDataURL('image/png');
     kit.scene.remove(v.root);
     v.dispose();
-  } catch { /* no WebGL: the contact keeps its colour dot */ }
+  } catch { /* no WebGL: the contact keeps its color dot */ }
   faces.set(id, url);
   return url;
 }

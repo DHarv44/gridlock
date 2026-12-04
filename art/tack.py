@@ -4,7 +4,7 @@ and reins; and driving harness (collar and hames, back pad, traces, breeching, b
 
 Everything is laid onto the horse's barrel through Horse.on_barrel / section / head_point, so it
 fits every breed. Looks (specs "saddle", "bridle", "harness"): x is in the reference horse's
-metres along the length; materials by name (materials.py)."""
+meters along the length; materials by name (materials.py)."""
 import math
 
 import horse
@@ -40,7 +40,7 @@ def saddle(h, look):
     xc = h.ax + (x0 + x1) / 2 * h.sx
     zc = h.top(xc)
     out = []
-    # Blanket (with a border of another colour showing round it), then the leather skirts.
+    # Blanket (with a border of another color showing around it), then the leather skirts.
     bl = look.get("blanket", "blanket_red")
     if look.get("border"):
         out.append(_patch("border", h, _xs(h, x0 + 0.06, x1 - 0.06), -1.32, 1.32, 0.006, col, look["border"]))
@@ -180,7 +180,7 @@ def bridle(h, look, reins="saddle", to=None):
 
 
 def collar_frame(h, look):
-    """Where the collar sits: the neck section's centre (x, z), half-sizes and its up vector."""
+    """Where the collar sits: the neck section's center (x, z), half-sizes and its up vector."""
     neck = h.path(h.st["neck"], h.b["neck"])
     i = look.get("collar_at", 1)
     x, z, hu, hs = neck[i]

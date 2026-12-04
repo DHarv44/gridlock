@@ -24,8 +24,8 @@ export function ribbon(course: Pt[], half: (i: number) => number): Pt[] {
 export interface Style { walls: string[]; roofs: string[]; kind: MapBuilding['kind']; h: [number, number]; windows: number }
 
 /** Buildings down one side of a road (side 1: its right going from `a` to `b`), each square to
- *  the road and facing it: widths, gaps and heights by `rng`, `clear` metres kept free at each
- *  end for the junctions. `setback`: from the kerb (or the sidewalk's edge). */
+ *  the road and facing it: widths, gaps and heights by `rng`, `clear` meters kept free at each
+ *  end for the junctions. `setback`: from the curb (or the sidewalk's edge). */
 export function row(rng: Rng, a: Pt, b: Pt, road: Pick<MapRoad, 'width' | 'sidewalk'>, side: 1 | -1, style: Style,
   o: { width: [number, number]; depth: [number, number]; gap: [number, number]; setback: number; clear: number; skip?: number }): MapBuilding[] {
   const d = sub(b, a), L = len(d), u = unit(d.x, d.y), n = right(u);
@@ -48,7 +48,7 @@ export function row(rng: Rng, a: Pt, b: Pt, road: Pick<MapRoad, 'width' | 'sidew
   return out;
 }
 
-/** A city block between four streets of a turned grid: `c` its centre, `u` and `v` the grid's
+/** A city block between four streets of a turned grid: `c` its center, `u` and `v` the grid's
  *  directions, `su` by `sv` its size inside the sidewalks. Two rows of buildings back to back,
  *  each facing its street across `v`, split into frontages along `u`. */
 export function block(rng: Rng, c: Pt, u: Pt, v: Pt, su: number, sv: number, style: Style, frontage: [number, number]): MapBuilding[] {

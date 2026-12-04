@@ -46,7 +46,7 @@ export function paintFleet(ctx: CanvasRenderingContext2D, lot: Lot): void {
   const W = f.width / 2, D = f.depth, rows = f.rows;
   const lo = rows[0].u0, hi = rows[rows.length - 1].u1;
   const box = (u0: number, v0: number, u1: number, v1: number, c: string) => { ctx.fillStyle = c; ctx.fillRect(u0, -v1, u1 - u0, v1 - v0); };
-  // Verges: either side, along the back, and across the front between the gates.
+  // Grass strips: either side, along the back, and across the front between the gates.
   box(-W, 0, lo - 0.4, D, VERGE);
   box(hi + 0.4, 0, W, D, VERGE);
   box(-W, D - EDGE + 0.3, W, D, VERGE);

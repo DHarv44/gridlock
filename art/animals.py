@@ -6,7 +6,7 @@ they are. Legs are anim leg_fl / leg_fr / leg_rl / leg_rr pivoting at shoulder a
 its lower leg shin_fl ... pivoting at the knee or hock (limbs.py); the penguin's two feet are
 leg_fl / leg_fr. Bayhaven's ranch horses (horses.ts) are ranch_horse.py, in the same set.
 
-Every model ends centred on its length (x forward = the head end, z up, on the ground at z 0).
+Every model ends centered on its length (x forward = the head end, z up, on the ground at z 0).
 `build.py --set animals` → src/client/models/animals.glb.
 """
 import json
@@ -31,7 +31,7 @@ def _load(name):
 
 
 def _centre(objs, dims, mid):
-    """Shift the model so its length is centred on the origin; report its size against the pack's."""
+    """Shift the model so its length is centered on the origin; report its size against the pack's."""
     xs, ys, zs = [], [], []
     for o in objs:
         for v in o.data.vertices:

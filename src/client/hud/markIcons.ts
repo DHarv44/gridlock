@@ -1,6 +1,6 @@
 // The objective icons: one line glyph per kind of objective (shared/marks.ts), drawn on a 24-unit
 // grid as stroked paths, so the badge (hud/objectiveBadge.ts, as SVG) and the ground pad
-// (render/objectivePad.ts, on a canvas) show the same thing. And each kind's colour.
+// (render/objectivePad.ts, on a canvas) show the same thing. And each kind's color.
 import { MarkKind } from '../../shared/marks';
 
 const CIRCLE = (cx: number, cy: number, r: number) => `M${cx + r} ${cy}a${r} ${r} 0 1 1 ${-2 * r} 0a${r} ${r} 0 1 1 ${2 * r} 0`;
@@ -18,7 +18,7 @@ export const MARK_ICON: Record<MarkKind, string> = {
   [MarkKind.Start]: 'M12 3.2l2.7 5.5 6 .9-4.35 4.25 1.03 6L12 17l-5.38 2.85 1.03-6L3.3 9.6l6-.9z',
 };
 
-/** The objective's colour: the house yellow, red for something to kill or wreck. */
+/** The objective's color: the house yellow, red for something to kill or wreck. */
 export const markColor = (k: MarkKind): string => (k === MarkKind.Target ? '#ff4433' : '#ffd21f');
 
 /** How the ground shows it: a ring to stand in, a pad to leave something on, a bay to park in,

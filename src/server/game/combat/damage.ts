@@ -129,7 +129,7 @@ export function damageLevels(v: Vehicle): number[] {
 
 /** `from`: where the hit came from (the shooter, the blast, the other car): that side of the body
  *  takes the dent, and the parts there wear (combat/parts.ts; `shot`: a bullet, which can puncture
- *  a tyre). Without it (fire, flames) the damage is spread round the body, and only the engine
+ *  a tire). Without it (fire, flames) the damage is spread round the body, and only the engine
  *  (its health) suffers. */
 export function damageVehicle(w: World, v: Vehicle, amount: number, attackerId: number, from?: { x: number; y: number }, shot = false): void {
   if (v.wrecked || amount <= 0) return;

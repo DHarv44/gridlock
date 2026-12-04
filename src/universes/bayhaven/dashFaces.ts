@@ -1,5 +1,5 @@
 // How each kind of Bayhaven dash (dashes.ts) draws its instrument cluster from the driver's seat
-// (client render/dashFace.ts): which dials, the readout, the colours. Kinds not listed use `standard`.
+// (client render/dashFace.ts): which dials, the readout, the colors. Kinds not listed use `standard`.
 import type { DashFaceSpec } from '../clientTypes';
 
 const plain = { face: '#0b0f13', ink: '#e9eef2', dim: '#7d8790', needle: '#ff5a1f', accent: '#d8352a' };

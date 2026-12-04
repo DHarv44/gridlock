@@ -1,5 +1,5 @@
 // Keep the fixed traffic controls at their approaches and fit movable furniture
-// along the same sidewalk. Distances are in world metres.
+// along the same sidewalk. Distances are in world meters.
 import { rectContains } from '../math';
 import { feederRoute } from './busRoute';
 import { gangSpots } from './gangSpots';
@@ -53,7 +53,7 @@ export class CurbFurniture {
         const lo = Math.max(start,z.from+0.5), hi = Math.min(end,z.to-0.5);
         const offset = z.side*(road.width/2+0.65);
         const middle = (lo + hi) / 2;
-        // Search outward from the middle in half-metre increments.
+        // Search outward from the middle in half-meter increments.
         for (let step = 0; step <= 2 * (hi - lo); step++) {
           const at = middle + (step % 2 ? -1 : 1) * Math.ceil(step / 2) * 0.5;
           if (at < lo || at > hi) continue;

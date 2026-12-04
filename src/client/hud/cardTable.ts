@@ -16,7 +16,7 @@ import { type Act, joinFelt, money as $, type TableSend } from './tableFelt';
 
 export type { TableSend };
 
-/** A button. `key`: its keyboard shortcut (a KeyboardEvent code); `tone` colours the action bar's. */
+/** A button. `key`: its keyboard shortcut (a KeyboardEvent code); `tone` colors the action bar's. */
 export interface TBtn { text: string; sub?: string; price?: string; on?: boolean; off?: boolean; act: () => void; key?: string; tone?: 'fold' | 'call' | 'raise' | 'go' }
 /** A slider (a bet size, a buy-in): `label` shows the value beside it; `set` takes the new one. */
 export interface TSlider { min: number; max: number; step: number; value: number; label: (v: number) => string; set: (v: number) => void }

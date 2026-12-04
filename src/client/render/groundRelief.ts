@@ -1,7 +1,7 @@
-// Open country's ground, painted from the land's shape (shared/world/relief.ts): colour by height
-// (pale washes, the zone's own ground, drier or redder tops), broad drifts of its ground colours,
+// Open country's ground, painted from the land's shape (shared/world/relief.ts): color by height
+// (pale washes, the zone's own ground, drier or redder tops), broad drifts of its ground colors,
 // rock layers banding the steep slopes, and hillshading lit from the north-west as maps are. Zones
-// blend into each other along wandering edges. Worked out at a metre a pixel and smoothed up.
+// blend into each other along wandering edges. Worked out at a meter a pixel and smoothed up.
 import { ZONES, type ZoneSpec } from '../../shared/packs';
 import type { CityMap } from '../../shared/world/city';
 import { relief, vnoise, warp } from '../../shared/world/relief';
@@ -12,7 +12,7 @@ const rgb = (hex: string): RGB => [parseInt(hex.slice(1, 3), 16), parseInt(hex.s
 const mix = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 export { rgb, type RGB };
 
-/** A wild zone's colours, ready to blend. */
+/** A wild zone's colors, ready to blend. */
 interface Look { amp: number; low: RGB; mid: RGB; high: RGB; drift: RGB[]; strata: RGB[] }
 const looks = new Map<number, Look | null>();
 function lookOf(zi: number): Look | null {
@@ -44,13 +44,13 @@ const RIVER: RGB = [92, 112, 104], RIVER_DEEP: RGB = [58, 84, 86];
 const BAND = 16;
 
 /**
- * Paints the chunk [X0, X0 + size) x [Y0, Y0 + size) of open country into `ctx` (in world metres).
+ * Paints the chunk [X0, X0 + size) x [Y0, Y0 + size) of open country into `ctx` (in world meters).
  * Pixels outside open country are left clear for the town painting under/over them. A generator:
  * it pauses every BAND rows, so the caller can spread the work over frames.
  */
 export function* paintRelief(ctx: CanvasRenderingContext2D, map: CityMap, X0: number, Y0: number, size: number): Generator<void> {
   const seed = map.city.seed;
-  // Each metre's zone, found at a point wobbled at two scales: where one kind of country gives way
+  // Each meter's zone, found at a point wobbled at two scales: where one kind of country gives way
   // to another the line wanders and frays, as soil and rock change, rather than ruling straight.
   const looksAt: (Look | null)[] = new Array(size * size);
   let any = false;
@@ -67,7 +67,7 @@ export function* paintRelief(ctx: CanvasRenderingContext2D, map: CityMap, X0: nu
     }
   }
   if (!any) return;
-  // Heights on the metre grid (one extra row and column for slopes).
+  // Heights on the meter grid (one extra row and column for slopes).
   const n = size + 1;
   const H = new Float32Array(n * n);
   for (let j = 0; j < n; j++) {
@@ -132,7 +132,7 @@ export function* paintRelief(ctx: CanvasRenderingContext2D, map: CityMap, X0: nu
 const M = 2;
 interface LandGrid { n: number; z: Float32Array; cut: Float32Array; rise: Float32Array; water: Uint8Array }
 
-/** The land under a chunk on the metre grid (with a margin): heights and what each point is. */
+/** The land under a chunk on the meter grid (with a margin): heights and what each point is. */
 function* landGrid(t: Terrain, X0: number, Y0: number, size: number): Generator<void, LandGrid> {
   const n = size + 2 * M + 1, N = n * n;
   const z = new Float32Array(N), cut = new Float32Array(N), rise = new Float32Array(N), water = new Uint8Array(N);
@@ -146,7 +146,7 @@ function* landGrid(t: Terrain, X0: number, Y0: number, size: number): Generator<
   return { n, z, cut, rise, water };
 }
 
-/** One zone's colour at a height (0..1) and slope, with its drift colour mixed in. */
+/** One zone's color at a height (0..1) and slope, with its drift color mixed in. */
 function zoneColor(l: Look, h: number, gx: number, gy: number, drift: number): RGB {
   let c = h < 0.5 ? mix(l.low, l.mid, h / 0.5) : mix(l.mid, l.high, (h - 0.5) / 0.5);
   if (l.drift.length) {

@@ -3,7 +3,7 @@ import { SWIFTY } from './swifties';
 import { SWIFTY_AWAKE } from './swiftyAwake';
 
 export const SKIN = ['#f1c9a5', '#e0ac69', '#c68642', '#8d5524', '#5c3a21', '#ffdbac', '#a5704a'];
-// Civilian clothes stay clear of the gang colours (lime, red, yellow) so gangs read at a glance.
+// Civilian clothes stay clear of the gang colors (lime, red, yellow) so gangs read at a glance.
 const CIV_TOP = ['#5c7fa3', '#8a5a7a', '#e8e2d0', '#3f5e6e', '#8a6db0', '#a0775a', '#2d2d33', '#9aa5ad', '#d76f9c', '#4a90a8'];
 export const HAIR = ['#1a1410', '#2b1d14', '#4a3020', '#6b4a2a', '#a07a4a', '#c9a76a', '#8a8a8a', '#d8d2c8', '#5a1e14'];
 export const SHOES = ['#141414', '#2b2018', '#e8e6e0', '#3a3a40', '#5a3a24'];
@@ -40,7 +40,7 @@ export const PEDS: PedArchetype[] = [
     look: { skin: SKIN, top: ['#2d2d33', '#25324a', '#4a4a50', '#e8e2d0'], bottom: ['#1f1f22', '#25324a'], pack: ['messenger'], packChance: 0.2 } },
   { ...base, id: 'elder', name: 'Retiree', behaviour: 'civilian', faction: 'civ', walkSpeed: 1.0, runSpeed: 3.2, hp: 70,
     look: { skin: SKIN, top: ['#b8a88a', '#9aa5ad', '#8a6db0', '#d4d0c4'], bottom: ['#6b5a45', '#7a7466'], hat: ['#6b5a45', '#d4d0c4'], hatChance: 0.5 } },
-  // Bums: nobody's resident, living on the street. Worn-out layers in faded browns and greys, a
+  // Bums: nobody's resident, living on the street. Worn-out layers in faded browns and grays, a
   // beanie often, his whole life in a bag now and then; slow, broke, scared of trouble. Every so
   // often he finds a wall (or a tree, a post) and pees on it.
   { ...base, id: 'bum', name: 'Bum', behaviour: 'vagrant', faction: 'civ', walkSpeed: 0.9, runSpeed: 3.6, hp: 75, courage: 0.08, cash: [0, 12],
@@ -77,14 +77,14 @@ export const PEDS: PedArchetype[] = [
     look: { skin: SKIN, top: ['#8a7a4e', '#7a6e48', '#6e6a3e'], bottom: ['#4e4a36', '#5a5440'], hat: ['#8a7a4e'], hatChance: 0.7 } },
   { ...base, id: 'vet', name: 'Vet', behaviour: 'civilian', faction: 'civ', cash: [40, 200], courage: 0.35, atPost: 'Seeing a patient',
     look: { skin: SKIN, top: ['#3e7a5e', '#4a8a6a'], bottom: ['#3e7a5e', '#4a8a6a'] } },
-  // A vet's office: the nurse in navy scrubs, the receptionist in the practice's teal polo.
-  { ...base, id: 'vet_nurse', name: 'Vet nurse', behaviour: 'civilian', faction: 'civ', cash: [20, 120], courage: 0.35, atPost: 'Holding a patient',
+  // A vet's office: the tech in navy scrubs, the receptionist in the practice's teal polo.
+  { ...base, id: 'vet_nurse', name: 'Vet tech', behaviour: 'civilian', faction: 'civ', cash: [20, 120], courage: 0.35, atPost: 'Holding a patient',
     look: { skin: SKIN, top: ['#2c3e66', '#34497a'], bottom: ['#2c3e66', '#34497a'] } },
   { ...base, id: 'vet_reception', name: 'Vet receptionist', behaviour: 'civilian', faction: 'civ', cash: [20, 120], courage: 0.3, atPost: 'On the front desk',
     look: { skin: SKIN, top: ['#2f9e8a', '#3aae98'], bottom: ['#16171a', '#3a3a40'] } },
   { ...base, id: 'croupier', name: 'Croupier', behaviour: 'civilian', faction: 'civ', cash: [30, 150], atPost: 'Running a table',
     look: { skin: SKIN, top: ['#f2f2ee', '#5a1e14'], bottom: ['#16171a'] } },
-  // An arcade's attendant: the staff shirt in the sign's colours, a change apron's worth of quarters.
+  // An arcade's attendant: the staff shirt in the sign's colors, a change apron's worth of quarters.
   { ...base, id: 'arcade_staff', name: 'Arcade attendant', behaviour: 'civilian', faction: 'civ', cash: [40, 200], atPost: 'Giving change',
     look: { skin: SKIN, top: ['#3cf0ff', '#d84ab8'], bottom: ['#16171a', '#2c3e57'], hat: ['#16171a', '#3cf0ff'], hatChance: 0.4 } },
 
@@ -137,8 +137,8 @@ export const PEDS: PedArchetype[] = [
   { ...base, id: 'guard', name: 'Security Guard', behaviour: 'guard', faction: 'civ', courage: 0.9, accuracy: 0.25, hp: 110, armor: 30, cash: [30, 90],
     loadout: [{ weapon: 'pistol', chance: 1, ammo: 45 }],
     look: { skin: SKIN, top: ['#4a4f55'], bottom: ['#16171a'], hat: ['#16171a'], hatChance: 0.8 } },
-  // Strip clubs (interiorPlans.ts): the dancers on the stages, the punters round them, the door
-  // staff and the bar. Dancers and punters keep their spots (dancing, sat) and scatter at gunfire.
+  // Strip clubs (interiorPlans.ts): the dancers on the stages, the customers around them, the door
+  // staff and the bar. Dancers and customers keep their spots (dancing, seated) and scatter at gunfire.
   { ...base, id: 'dancer', name: 'Dancer', behaviour: 'streetwalker', faction: 'civ', talker: 'dancer', walkSpeed: 1.2, courage: 0.15, hp: 85, cash: [150, 700], gender: 'female', rain: 100,
     look: { skin: SKIN, top: ['#e04e8c', '#c9a227', '#f2f2ee', '#16171a', '#9e1b32', '#7fd1e8', '#b0306a'], bottom: ['#16171a', '#e04e8c', '#c9a227', '#f2f2ee', '#b0306a'], build: 0.92, outfit: 'bare' },
     digits: {
@@ -184,7 +184,7 @@ export const PEDS: PedArchetype[] = [
   // Linda of Linda Live (docs/STORY.md): fifties, a lilac cardigan, pressed slacks.
   { ...base, id: 'linda', name: 'Linda', behaviour: 'civilian', faction: 'civ', gender: 'female', courage: 0.4, cash: [20, 120],
     look: { skin: ['#efc9a8'], top: ['#b9a4d8'], bottom: ['#d8cfc0'], build: 0.98 } },
-  // A neighbourhood kid (story cast): small, a hoodie, a phone always up.
+  // A neighborhood kid (story cast): small, a hoodie, a phone always up.
   { ...base, id: 'kid', name: 'Kid', behaviour: 'civilian', faction: 'civ', courage: 0.2, hp: 70, cash: [0, 15],
     look: { skin: SKIN, top: ['#e8433a', '#3d7fb8', '#6fe08a', '#16171a'], bottom: ['#2a2e35', '#3d5a80'], hat: ['#16171a', '#e8433a'], hatChance: 0.5, build: 0.78 } },
   // Ranch hands (places.ts `ranch`): work shirts, jeans, a straw or felt hat.
@@ -194,7 +194,7 @@ export const PEDS: PedArchetype[] = [
   { ...base, id: 'stable_hand', name: 'Stable hand', behaviour: 'civilian', faction: 'civ', courage: 0.4, hp: 110, cash: [10, 60],
     look: { skin: SKIN, top: ['#4f5a3c', '#5a4a3a', '#3a4a5a'], bottom: ['#4f5a3c', '#5a4a3a', '#3a4a5a'], hat: ['#2a2e35', '#6b2a22', '#3a5a3a'], hatChance: 0.6, build: 1 } },
   // The glue works (glueWorks.ts): rendering hands in rubber aprons and boots; the weighbridge
-  // clerk in a grey works coat.
+  // clerk in a gray works coat.
   { ...base, id: 'renderer', name: 'Rendering hand', behaviour: 'civilian', faction: 'civ', courage: 0.5, hp: 120, cash: [10, 50],
     look: { skin: SKIN, top: ['#d8d2c0', '#c9c2a8'], bottom: ['#2a2e2a', '#3a3a32'], hat: ['#d8d2c0', '#2a2e35'], hatChance: 0.5, build: 1.08 } },
   { ...base, id: 'works_clerk', name: 'Weighbridge clerk', behaviour: 'civilian', faction: 'civ', courage: 0.3, hp: 100, cash: [20, 90],
@@ -223,7 +223,7 @@ export const PEDS: PedArchetype[] = [
     look: { skin: SKIN, top: ['#e8e6e0'], bottom: ['#1c1f26'], hat: ['#1c1f26'], hatChance: 0.4 } },
   { ...base, id: 'court_clerk', name: 'Clerk of Court', behaviour: 'guard', faction: 'civ', courage: 0.3, hp: 90, cash: [30, 150], atPost: 'At the window',
     look: { skin: SKIN, top: ['#6a5a7a', '#5a6a5a', '#8a7a6a', '#3a4a6a'], bottom: ['#2a2a30', '#3a3a40'] } },
-  // The post office (civicPlans.ts): the postal service's light blue shirts, navy trousers, a cap.
+  // The post office (civicPlans.ts): the postal service's light blue shirts, navy pants, a cap.
   { ...base, id: 'postal', name: 'Postal worker', behaviour: 'guard', faction: 'civ', courage: 0.3, hp: 95, cash: [20, 100], atPost: 'At work',
     look: { skin: SKIN, top: ['#9fb8d8', '#a8c0dc'], bottom: ['#22304a'], hat: ['#22304a'], hatChance: 0.4 } },
   // A bail bondsman behind his counter: a leather jacket, open all hours.
@@ -236,7 +236,7 @@ export const PEDS: PedArchetype[] = [
   { ...base, id: 'swifty', name: 'Swifty', behaviour: 'rover', faction: 'civ', walkSpeed: 1.7, runSpeed: 2.8, hp: 90, courage: 0, cash: [0, 0],
     rover: { model: 'swifty_rover', blink: '#ff8a1c', persona: SWIFTY, lidHits: 2, report: 12, awake: SWIFTY_AWAKE },
     look: { skin: ['#1c2a4a'], top: ['#1c2a4a'], bottom: ['#1c2a4a'] } },
-  // The depot's robot technicians (professions.ts `bot_tech`): Swiftbox navy coveralls, a grey cap.
+  // The depot's robot technicians (professions.ts `bot_tech`): Swiftbox navy coveralls, a gray cap.
   { ...base, id: 'swiftbox_tech', name: 'Robot technician', behaviour: 'civilian', faction: 'civ', cash: [20, 120], courage: 0.3, hp: 105,
     look: { skin: SKIN, top: ['#1f2f4f'], bottom: ['#1f2f4f'], hat: ['#4a4f55', '#3a3a3a'], hatChance: 0.6 } },
 ];

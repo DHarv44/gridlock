@@ -65,7 +65,7 @@ export class GarageScene {
 
   private auto = true;
 
-  /** Shows a vehicle in a colour (palette index); rebuilt only when either changes. */
+  /** Shows a vehicle in a color (palette index); rebuilt only when either changes. */
   setCar(type: number, color: number): void {
     const key = `${type}:${color}`;
     if (key === this.carKey) return;
@@ -84,7 +84,7 @@ export class GarageScene {
     this.camera.lookAt(0, 0.7, 0);
   }
 
-  /** Starts the paint mist; `midway` runs when the booth is thickest (swap the colour then). */
+  /** Starts the paint mist; `midway` runs when the booth is thickest (swap the color then). */
   spray(midway: () => void): void {
     this.sprayT = SPRAY_S;
     this.midway = midway;

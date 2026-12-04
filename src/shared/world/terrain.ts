@@ -1,8 +1,8 @@
 // The ground's real height: open country's rolling swells, plateaus behind sheer cliffs, gorges
 // cut down to a river, trestles over them where a trail crosses; towns, water and the railway
 // level. Built once at world generation (world/terrainGen.ts) as smooth fields on a grid every
-// STEP metres; the cliffs and canyon walls are sharp profiles of those fields worked out at each
-// point asked about, so a wall is a couple of metres across however coarse the grid. Shared and
+// STEP meters; the cliffs and canyon walls are sharp profiles of those fields worked out at each
+// point asked about, so a wall is a couple of meters across however coarse the grid. Shared and
 // deterministic (no trig): the server and every client agree bit for bit. A flat world has none.
 //
 // Heights are where the ground is; a body's z stays above its own ground, so collision and cover
@@ -26,7 +26,7 @@ export interface Terrain {
   mesaH: Float32Array;
   mesaD: Float32Array;
   ramp: Float32Array;
-  /** Gorges: depth (m), signed distance (m) across from the centre line, rim half-width (m). */
+  /** Gorges: depth (m), signed distance (m) across from the center line, rim half-width (m). */
   gorgeD: Float32Array;
   gorgeS: Float32Array;
   gorgeW: Float32Array;
@@ -41,12 +41,12 @@ export interface Terrain {
  *  plateau's height the talus climbs, how far in (m) a second tier stands and its share, a canyon
  *  wall's width, and the share of its depth the ledge is at. */
 const WALL = 2.4, TALUS = 7, TALUS_H = 0.16, TIER_IN = 18, TIER_H = 0.45, CANYON_WALL = 3.4, LEDGE = 0.5;
-/** How steep a move may be (rise per metre) before the ground is a wall. */
+/** How steep a move may be (rise per meter) before the ground is a wall. */
 export const CLIFF = 1.25;
 
 const smooth = (t: number) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
-/** A plateau's rise (0..1) at signed distance d in from its rim, its wall `w` metres half-wide. */
+/** A plateau's rise (0..1) at signed distance d in from its rim, its wall `w` meters half-wide. */
 function mesaRise(d: number, w: number): number {
   if (d >= w) return 1;
   if (d >= -w) return TALUS_H + (1 - TALUS_H) * smooth((d + w) / (2 * w));
@@ -59,7 +59,7 @@ function mesaRise(d: number, w: number): number {
 const ledged = (W: number) => W >= 12;
 export const gorgeFloor = (W: number): number => Math.max(1.5, ledged(W) ? W - CANYON_WALL * 2 - 3 : W - CANYON_WALL);
 
-/** A gorge's cut (0..1 of its depth) at distance s from its centre line, rim half-width W. */
+/** A gorge's cut (0..1 of its depth) at distance s from its center line, rim half-width W. */
 function gorgeCut(s: number, W: number): number {
   const F = gorgeFloor(W);
   if (s <= F) return 1;
@@ -125,7 +125,7 @@ export function groundZ(t: Terrain | undefined, x: number, y: number, raw = fals
   return t ? groundOf(t, x, y, raw).z : 0;
 }
 
-/** Rise per metre heading along (dx, dy) (a unit vector) at (x, y): + uphill, - downhill. */
+/** Rise per meter heading along (dx, dy) (a unit vector) at (x, y): + uphill, - downhill. */
 export function grade(t: Terrain | undefined, x: number, y: number, dx: number, dy: number): number {
   if (!t) return 0;
   return (groundZ(t, x + dx * 2, y + dy * 2) - groundZ(t, x - dx * 2, y - dy * 2)) / 4;
@@ -199,7 +199,7 @@ let installed: Terrain | undefined;
 export function installTerrain(t: Terrain | undefined): void { installed = t; }
 export const installedTerrain = (): Terrain | undefined => installed;
 let lift: ((x: number, y: number) => number) | null = null;
-/** What stands on the ground, for drawing: the raised pavements (world/pavement.ts). */
+/** What stands on the ground, for drawing: the raised sidewalks (world/pavement.ts). */
 export function installGroundLift(f: ((x: number, y: number) => number) | null): void { lift = f; }
 export const groundAt = (x: number, y: number): number => groundZ(installed, x, y) + (lift ? lift(x, y) : 0);
 /** The lowest ground under a footprint of radius r: where to stand a thing so no side floats. */

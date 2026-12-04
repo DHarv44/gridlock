@@ -177,7 +177,7 @@ export class StreetPropsView {
   /** The server's first list has come (props already down then just lie there). */
   private synced = false;
 
-  /** A tall pole takes longer to come down than a bin (like a toppling rod, ~√height). */
+  /** A tall pole takes longer to come down than a trash can (like a toppling rod, ~√height). */
   private fallTime(i: number): number {
     const h = Math.max(...STREET_PROPS[this.props.list[i].kind].parts.map((p) => (p.y ?? 0) + p.h));
     return 0.25 + 0.2 * Math.sqrt(h);
@@ -204,7 +204,7 @@ export class StreetPropsView {
     if (p.signal !== undefined) this.onSignal(p.signal, fell !== undefined);
     // Tipping about the foot: turn the fall direction onto +x, tip +y over toward it, turn back.
     const pivot = this.pivot.identity();
-    // On the raised pavement where there is one (world/pavement.ts).
+    // On the raised sidewalk where there is one (world/pavement.ts).
     const z = groundAt(p.x, p.y);
     if (fell !== undefined) {
       const th = this.tilt(i);

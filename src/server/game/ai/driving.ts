@@ -147,7 +147,7 @@ function extend(w: World, d: DriveState, goal?: Destination, avoidExit?: number)
   if (next.id === seg.id) { cx = node.x + cur.hx * 4; cy = node.y + cur.hy * 4; }
   else { cx = (cur.ex + L.sx) / 2; cy = (cur.ey + L.sy) / 2; }
   const turn = seg.axis !== next.axis || next.id === seg.id;
-  // Sample a quarter ellipse tangent to both lane centres. The approach
+  // Sample a quarter ellipse tangent to both lane centers. The approach
   // and exit can have different radii where the streets have different widths.
   for (const t of [1 / 3, 2 / 3]) {
     if (seg.axis !== next.axis) {
@@ -167,7 +167,7 @@ function laneAim(P: { x: number; y: number }, d: Pick<DriveState, 'pts'>, look: 
   let tx = pt.x, ty = pt.y;
   const d0 = Math.hypot(pt.x - P.x, pt.y - P.y);
   if (pt.stop !== undefined && d0 > look) {
-    // Track the lane centre a few metres ahead, even when the stop line is a block away.
+    // Track the lane center a few meters ahead, even when the stop line is a block away.
     if (pt.axis === 'h') tx = P.x + Math.sign(pt.x - P.x) * look;
     else ty = P.y + Math.sign(pt.y - P.y) * look;
   } else if (d0 < look && d.pts[1]) {
@@ -201,7 +201,7 @@ function lanePreview(v: Vehicle, points: readonly { x: number; y: number }[], lo
 }
 
 /** Follow the upcoming bend when looking for traffic. Projecting a straight line
- * from the bonnet mid-turn can mistake a parked car on the far curb for a queue. */
+ * from the hood mid-turn can mistake a parked car on the far curb for a line of traffic. */
 function laneGap(v: Vehicle, o: Vehicle, preview: ReturnType<typeof lanePreview>): number {
   const c = Math.cos(o.body.angle), s = Math.sin(o.body.angle);
   const hl = o.spec.length / 2 + 0.12, hw = o.spec.width / 2 + (v.spec.width / 2 + 0.12);
@@ -251,13 +251,13 @@ function clearance(w: World, v: Vehicle, aggressive: boolean, keepGap = false, p
       Math.hypot(o.body.vx, o.body.vy) < 0.6;
     const standstillGap = recoveringLeader ? 4.5 : parallel && (!aggressive || keepGap) ? 2 : 0.45;
     const leadSpeed = Math.max(0, o.body.vx * c + o.body.vy * s);
-    // Follow the leader at a time gap and brake early when closing on a queue.
+    // Follow the leader at a time gap and brake early when closing on a line of traffic.
     const space = Math.max(0, gap - standstillGap);
     const cc = Math.min(space / 1.15, Math.sqrt(leadSpeed * leadSpeed + 8 * space));
     if (cc < cap) {
       blocker = o.id; cap = cc; ped = false;
       // Worth going around: parked/empty/wrecked cars, or a driven car stalled for no reason
-      // (not one patiently queuing at a light or junction).
+      // (not one patiently waiting in line at a light or junction).
       still = Math.hypot(o.body.vx, o.body.vy) < 0.5 && (o.wrecked || o.burning >= 0 || !o.seats[0] || (w.peds.get(o.seats[0])?.player ? playerBlocksLane(w, o) : o.idleT > 8));
       // Someone sitting at the wheel in the road for no reason: the one car worth honking at.
       stalled = still && !!o.seats[0] && !o.wrecked && o.burning < 0;
@@ -279,7 +279,7 @@ function clearance(w: World, v: Vehicle, aggressive: boolean, keepGap = false, p
 
 /** When turning past a stopped vehicle, the padded following corridor can overlap
  * its corner even though there is room for our wheels to straighten out. Check
- * the actual footprints a metre ahead before allowing a walking-speed creep. */
+ * the actual footprints a meter ahead before allowing a walking-speed creep. */
 function canCreep(w: World, v: Vehicle, blocker: Vehicle): boolean {
   const b = v.body, dx = blocker.body.x - b.x, dy = blocker.body.y - b.y;
   const across = Math.abs(dy * Math.cos(b.angle) - dx * Math.sin(b.angle));
@@ -304,7 +304,7 @@ function canCreep(w: World, v: Vehicle, blocker: Vehicle): boolean {
 /** Is the lane to the left (oncoming side) free of traffic for an overtake? */
 function laneClear(w: World, v: Vehicle): boolean {
   const b = v.body, c = Math.cos(b.angle), s = Math.sin(b.angle);
-  // Centre of the left lane, a bit ahead of us.
+  // Center of the left lane, a bit ahead of us.
   const lx = b.x + s * 3.8 + c * 10, ly = b.y - c * 3.8 + s * 10;
   let ok = true;
   w.vehiclesNear(lx, ly, 26, (o) => {
@@ -460,8 +460,8 @@ function unstick(w: World, v: Vehicle, d: DriveState, wanted: number, dt: number
   return false;
 }
 
-/** Red: stop. Amber: stop if you comfortably can (≤ 4 m/s² to the line), otherwise go on through.
- *  Green (or an unsignalled junction): go. */
+/** Red: stop. Yellow: stop if you comfortably can (≤ 4 m/s² to the line), otherwise go on through.
+ *  Green (or an unsignaled junction): go. */
 function mustStop(node: RoadNode, axis: 'h' | 'v', t: number, dist: number, vf: number): boolean {
   const st = lightState(node, axis, t);
   if (st === 2) return false;
@@ -471,7 +471,7 @@ function mustStop(node: RoadNode, axis: 'h' | 'v', t: number, dist: number, vf: 
 
 const signStops = new WeakMap<Vehicle, {node: RoadNode; since?: number; released: boolean}>();
 
-// Count dwell only at the front of the queue, with the bumper at the line.
+// Count dwell only at the front of the line of traffic, with the bumper at the stop line.
 function signHold(w: World, v: Vehicle, node: RoadNode, axis: 'h' | 'v', distance: number, tolerance = 1.1): boolean {
   if (!hasStopSign(node, axis)) return false;
   let stop = signStops.get(v);
@@ -599,14 +599,14 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   } else d.junctionWait = 0;
   w.traceStep?.(p.id, 'Track lane and signals');
   // Drop points we've reached or passed, except a stop line whose light still says stop: a car
-  // waiting a few metres short of it must not lose it and roll through the red.
+  // waiting a few meters short of it must not lose it and roll through the red.
   for (let k = 0; k < 3 && d.pts.length; k++) {
     const pt = d.pts[0];
     const dx = pt.x - P.x, dy = pt.y - P.y;
     const dd = Math.hypot(dx, dy);
     const ahead = dx * Math.cos(b.angle) + dy * Math.sin(b.angle);
     // A stop line only counts as passed once you're clearly into the junction: a car stopped
-    // at the line in a neighbouring lane has the point beside it, not behind it.
+    // at the line in a neighboring lane has the point beside it, not behind it.
     const passed = pt.stop !== undefined ? ahead < -2 && dd < 10 : ahead < 0 && dd < 10;
     if (pt === stop && atSign || pt === junction?.at && blockedEntry) break;
     if (!passed && pt.stop !== undefined && !panic && mustStop(w.city.nodes[pt.stop], pt.axis!, w.time, Math.max(0, ahead), vf)) break;
@@ -741,7 +741,7 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
     }
   }
   w.traceStep?.(p.id, 'Check sirens and obstructions');
-  // A siren coming: ease over to the kerb at a crawl, stop there, and stay put until it's been gone
+  // A siren coming: ease over to the curb at a crawl, stop there, and stay put until it's been gone
   // a few seconds. Fleeing drivers and other emergency vehicles don't.
   if (!panic && !v.spec.siren && sirenApproaching(w, v)) d.yieldT = 3;
   else d.yieldT = Math.max(0, d.yieldT - dt);
@@ -757,7 +757,7 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
   else target = Math.min(target, clear.cap);
   if (pulling) target = Math.min(target, d.pullT < PULL_TIME ? 4 : 0);
   // Horn only when it's called for: a person standing in the road, or a driver stopped in it for
-  // no reason, after a moment's wait; then a long pause before the next. Never at a queue, a light
+  // no reason, after a moment's wait; then a long pause before the next. Never at a line of traffic, a light
   // or an empty/wrecked car. honkT counts up while there's cause, and below zero is the pause.
   const blocked = (clear.ped || clear.cap < 1) && vf < 1 && !held;
   if (blocked && (clear.ped || clear.stalled) && clear.cap < 1.5) {
@@ -770,7 +770,7 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
     ? Math.abs(P.y - w.city.nodes[first.stop].y)
     : Math.abs(P.x - w.city.nodes[first.stop].x)) > LANE_W
     && Math.hypot(first.x - P.x, first.y - P.y) > 22;
-  w.traceStep?.(p.id, 'Choose blocked-lane manoeuvre');
+  w.traceStep?.(p.id, 'Choose blocked-lane maneuver');
   if (blocked) {
     d.blockT += dt;
     // A car can be nudged diagonally across the parking strip after starting
@@ -785,7 +785,7 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
       }
     }
     // Two occupied cars wedged at different angles can also negotiate a gap.
-    // Only one starts the manoeuvre, and a driver waiting for priority keeps it.
+    // Only one starts the maneuver, and a driver waiting for priority keeps it.
     const otherDrive = blocker && w.peds.get(blocker.seats[0])?.ai?.drive;
     const crossed = blocker && otherDrive && otherDrive.why === 'car' && !blocker.recoveryDriver &&
       Math.hypot(blocker.body.vx, blocker.body.vy) < 0.5 && Math.abs(Math.sin(b.angle - blocker.body.angle)) > 0.25;
@@ -818,11 +818,11 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
     // Offset into the adjacent passing lane.
     tx += Math.sin(b.angle) * 3.8; ty -= Math.cos(b.angle) * 3.8;
   } else if (pulling) {
-    // Over toward the kerb: aim a fixed distance right of the lane line (on a straight, the lane's
+    // Over toward the curb: aim a fixed distance right of the lane line (on a straight, the lane's
     // own direction; mid-turn, our heading), so the car settles there clear of the lane.
     const ax = pt.axis === 'h' ? Math.sign(Math.cos(b.angle)) || 1 : pt.axis === 'v' ? 0 : Math.cos(b.angle);
     const ay = pt.axis === 'v' ? Math.sign(Math.sin(b.angle)) || 1 : pt.axis === 'h' ? 0 : Math.sin(b.angle);
-    // A few metres ahead of where we are along the lane line (not its far end), then to the right.
+    // A few meters ahead of where we are along the lane line (not its far end), then to the right.
     const along = (P.x - pt.x) * ax + (P.y - pt.y) * ay;
     tx = pt.x + ax * (along + 6) - ay * PULL_OVER;
     ty = pt.y + ay * (along + 6) + ax * PULL_OVER;
@@ -834,7 +834,7 @@ export function cruise(w: World, v: Vehicle, p: Ped, dt: number, panic = false, 
     w.traceStep?.(p.id, 'Follow curb approach');
     if (spot) {
       tx = spot.x; ty = spot.y;
-      // Check the path into the reserved bay. A queue further along the travel
+      // Check the path into the reserved bay. A line of traffic further along the travel
       // lane can remain stopped for the entire duration of a valid pull-in.
       const approach = clearance(w, v, panic, true, [spot]);
       target = Math.min(roadSpeed, approach.cap, 4, Math.sqrt(5 * Math.max(0, Math.hypot(tx - P.x, ty - P.y) - 0.5)));
@@ -911,7 +911,7 @@ function driveTow(w: World, v: Vehicle, d: DriveState, x: number, y: number, tar
           angle: o.angle, hl: other.spec.length / 2, hw: other.spec.width / 2 };
         const hit = obbVsObb(hull, obstacle);
         if (!hit) continue;
-        // A parked neighbour can already be inside the safety margin. Allow
+        // A parked neighbor can already be inside the safety margin. Allow
         // parallel or separating motion only while the actual bodies stay clear.
         if (Math.hypot(o.vx, o.vy) < 0.05 &&
             hit.depth <= (obbVsObb(startHull, obstacle)?.depth ?? 0) + 0.00001 &&
@@ -1017,7 +1017,7 @@ function towCrossing(w: World, v: Vehicle, d: DriveState, seg: Segment, entry: L
   const load = v.wheelLoad && w.vehicles.get(v.wheelLoad);
   const node = entry.to;
   // A truck aligning with a pickup in this box will stop to winch it.
-  // There is no receiving lane to reserve for that final manoeuvre.
+  // There is no receiving lane to reserve for that final maneuver.
   if (!load && goal.pickup && tx === goal.pickup.body.x && ty === goal.pickup.body.y &&
       Math.abs(tx-node.x) <= node.wv/2+1 && Math.abs(ty-node.y) <= node.wh/2+1) return;
   if (!d.route.length) planDriveRoute(w, v, d, tx, ty, goal);
@@ -1033,7 +1033,7 @@ function towCrossing(w: World, v: Vehicle, d: DriveState, seg: Segment, entry: L
   return {exit: start, path, outgoing};
 }
 
-// Keep a diversion until the original pickup or drop-off street is reached.
+// Keep a detour until the original pickup or drop-off street is reached.
 // The service still owns the original pickup and its reserved impound bay.
 interface TowDiversion { car: Vehicle; tx: number; ty: number; destination: Segment }
 const towDiversions = new WeakMap<DriveState, TowDiversion>();
@@ -1045,7 +1045,7 @@ function divertFlatbed(w: World, v: Vehicle, d: DriveState, entry: LanePoints, i
   const blocker = d.blocker && w.vehicles.get(d.blocker);
   if (!pickup || v.wheelLoad || !blocker || blocker === pickup || Math.hypot(blocker.body.vx, blocker.body.vy) > 0.5) return;
   const node = entry.to;
-  // An occupied car waiting upstream of its own stop line is a normal queue.
+  // An occupied car waiting upstream of its own stop line is just waiting in line.
   if (blocker.seats[0] && (Math.abs(blocker.body.x-node.x) > node.wv/2+1 ||
       Math.abs(blocker.body.y-node.y) > node.wh/2+1) &&
       Math.abs(Math.sin(2 * blocker.body.angle)) < 0.45) return;
@@ -1133,7 +1133,7 @@ function towTrafficStop(w: World, v: Vehicle, d: DriveState, dt: number, goal: D
   const obstruction = (goal.pickup || (goal.load && v.spec.id === 'towtruck')) && other && other !== (goal.pickup ?? goal.load) &&
     Math.hypot(other.body.vx, other.body.vy) < 0.5;
   if ((goal.returning || obstruction) && !queued && cap > Math.max(3, speed + 1)) return false;
-  // A queue upstream can set a lower speed than the stop line ahead. Keep
+  // A line of traffic upstream can set a lower speed than the stop line ahead. Keep
   // its blocker visible to dispatch while the truck obeys both limits.
   const followingBlocker = lead.blocker && lead.cap < cap && !yieldAtLine;
   cap = Math.min(cap, lead.cap);
@@ -1301,7 +1301,7 @@ export function routeTo(w: World, v: Vehicle, d: DriveState, tx: number, ty: num
   const behindTruck = tow && dist > Math.max(opts.stopAt + 2, 10) && w.map.onRoad(P.x, P.y) &&
     (T.x - P.x) * Math.cos(b.angle) + (T.y - P.y) * Math.sin(b.angle) < -4;
   // A destination just beyond the next junction can have that junction as
-  // its nearest node. Aim down its receiving lane instead of at the node centre.
+  // its nearest node. Aim down its receiving lane instead of at the node center.
   const goalRoad = tow && !street && dist < 75 ? w.map.nearestSegment(T.x,T.y).seg : undefined;
   const alignedGoal = goalRoad && Math.abs(goalRoad.axis === 'h' ? T.y-P.y : T.x-P.x) < 0.8 &&
     (T.x-P.x)*Math.cos(b.angle) + (T.y-P.y)*Math.sin(b.angle) > dist*0.98 &&

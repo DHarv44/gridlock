@@ -18,11 +18,11 @@ import { ceilingHole } from './stairFlights';
  *  grid too), or a club's few dim pin-spots. */
 type Fit = 'panel' | 'tube' | 'down' | 'lamp' | 'pin';
 interface Style {
-  /** The ceiling's colour as it reads, lit by the room. */
+  /** The ceiling's color as it reads, lit by the room. */
   ceil: string; fit: Fit;
-  /** Pendants hung over these pieces, in this shade's colour. */
+  /** Pendants hung over these pieces, in this shade's color. */
   over?: PropKind[]; shade?: string;
-  /** Beams across the room's short way, this colour. */
+  /** Beams across the room's short way, this color. */
   beams?: string;
 }
 
@@ -204,7 +204,7 @@ function poolLamp(box: Box, t: Rect, H: number, glow: string): void {
   }
 }
 
-/** Colours a geometry's every vertex (the mesh draws vertex colours, unlit). */
+/** Colors a geometry's every vertex (the mesh draws vertex colors, unlit). */
 function paint(g: THREE.BufferGeometry, color: string): void {
   const c = new THREE.Color(color), n = g.getAttribute('position').count, a = new Float32Array(n * 3);
   for (let k = 0; k < n; k++) { a[k * 3] = c.r; a[k * 3 + 1] = c.g; a[k * 3 + 2] = c.b; }

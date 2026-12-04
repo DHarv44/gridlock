@@ -1,6 +1,6 @@
 // Street lamps at night as you see them from the street: the head lit (its lens glows), and a soft
 // halo round it that shows through the dark and the fog, and the few lamps nearest you light the
-// pavement, walls and cars under them for real. From above, the pools of light on the ground
+// sidewalk, walls and cars under them for real. From above, the pools of light on the ground
 // (worldView lampGlows) do the work; halo and lights are only on at eye level (eyeLevel.ts).
 import * as THREE from 'three';
 import { atEyeLevel } from './eyeLevel';
@@ -22,7 +22,7 @@ export class LampLight {
   /** Which lamps are down, as last drawn (-1: not drawn yet). */
   private shown = -1;
 
-  /** Real light from the lamps nearest you, at eye level: the pavement, walls and cars under them lit
+  /** Real light from the lamps nearest you, at eye level: the sidewalk, walls and cars under them lit
    *  warm. Always in the scene (off by day and from above) so turning them on recompiles nothing. */
   private lights: THREE.PointLight[] = [];
   private near: { i: number; d: number }[] = [];

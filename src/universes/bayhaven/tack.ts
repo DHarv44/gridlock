@@ -1,7 +1,7 @@
 // Bayhaven's horse tack and its feed & tack store (nouns: packs/tackTypes.ts; the verbs: server
 // systems/tack.ts). Saddles in three kinds, each in the leathers of the trade; bridles and rope
 // halters; pads and blankets in their cloths; shoes; feed, treats and a grooming kit. Fitted, each
-// shows on the horse (art/ranch_horse.py `tack_<part>`) in its colour.
+// shows on the horse (art/ranch_horse.py `tack_<part>`) in its color.
 import type { ServiceSpec } from '../../shared/packs/types';
 import type { HorseGoodSpec, TackColour, TackSpec } from '../../shared/packs/tackTypes';
 
@@ -9,7 +9,7 @@ const c = (name: string, hex: string): TackColour => ({ name, hex });
 const LEATHER = [c('Saddle tan', '#b07a45'), c('Chestnut', '#7a4528'), c('Dark oil', '#4a2e1c'), c('Black', '#1e1a18'), c('Oxblood', '#5e1e1a'), c('Natural', '#cfa878')];
 const BRIDLE = [c('Dark oil', '#4a2e1c'), c('Black', '#1e1a18'), c('Saddle tan', '#b07a45'), c('Chestnut', '#7a4528')];
 const ROPE = [c('Red', '#b8322a'), c('Royal blue', '#2a4ab0'), c('Black', '#1e1e22'), c('Hunter green', '#2e5a34'), c('Orange', '#d9661b'), c('Natural', '#d8c9a0')];
-const CLOTH = [c('Red', '#a8282a'), c('Navy', '#1e2a4a'), c('Forest green', '#24442c'), c('Turquoise', '#2a8a8a'), c('Cream', '#e2d8c0'), c('Purple', '#4e2a6a'), c('Grey', '#6a6a6e')];
+const CLOTH = [c('Red', '#a8282a'), c('Navy', '#1e2a4a'), c('Forest green', '#24442c'), c('Turquoise', '#2a8a8a'), c('Cream', '#e2d8c0'), c('Purple', '#4e2a6a'), c('Gray', '#6a6a6e')];
 
 export const TACK: TackSpec[] = [
   // Saddles: a western's deep seat holds you on (comfort); an english is lighter and a touch

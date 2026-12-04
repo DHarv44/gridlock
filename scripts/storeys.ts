@@ -1,5 +1,5 @@
-// Survey of buildings' storeys: for every building, how tall it is, what's inside, and how many of
-// its storeys you can walk. `npx tsx scripts/storeys.ts`
+// Survey of buildings' stories: for every building, how tall it is, what's inside, and how many of
+// its stories you can walk. `npx tsx scripts/storeys.ts`
 export {};
 process.env.GRIDLOCK_DATA = 'data-smoke/storeys';
 const { Room } = await import('../src/server/room');
@@ -26,14 +26,14 @@ city.buildings.forEach((b, bi) => {
   rows.set(key, r);
 });
 let S = 0, Wk = 0;
-console.log('kind       interior                 buildings  storeys  walkable  with stairs');
+console.log('kind       interior                 buildings  stories  walkable  with stairs');
 for (const [k, r] of [...rows].sort((a, b) => b[1].storeys - a[1].storeys)) {
   S += r.storeys; Wk += r.walk;
   console.log(`${k.padEnd(36)} ${String(r.n).padStart(6)} ${String(r.storeys).padStart(8)} ${String(r.walk).padStart(9)} ${String(r.roof).padStart(11)}`);
 }
-console.log(`all: ${city.buildings.length} buildings, ${S} storeys, ${Wk} walkable (${(100 * Wk / S).toFixed(1)}%)`);
+console.log(`all: ${city.buildings.length} buildings, ${S} stories, ${Wk} walkable (${(100 * Wk / S).toFixed(1)}%)`);
 const sc = new Map<string, number>(); for (const s of short) sc.set(s, (sc.get(s) ?? 0) + 1);
-console.log('walk-in buildings short of storeys:', [...sc].map(([k, n]) => `${k}: ${n}`).join('; '));
+console.log('walk-in buildings short of stories:', [...sc].map(([k, n]) => `${k}: ${n}`).join('; '));
 // Why a building has no ground floor to walk into.
 const why = new Map<string, number>();
 city.buildings.forEach((b, bi) => {

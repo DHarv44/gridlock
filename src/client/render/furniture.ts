@@ -13,7 +13,7 @@ import { BACK, backOf, SEAT_H } from '../../shared/world/seats';
 export interface Part { r: Rect; y: number; h: number; shade: number }
 
 const tmp = new Color();
-/** A colour darkened by `s` (1 = as is). */
+/** A color darkened by `s` (1 = as is). */
 export const shaded = (c: string, s: number): string => (s === 1 ? c : '#' + tmp.set(c).multiplyScalar(s).getHexString());
 
 /** How thick a table top or a stage's deck is; how far a stage's deck overhangs its base (m). */

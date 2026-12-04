@@ -19,14 +19,14 @@ export const PROFESSIONS: ProfessionSpec[] = [
   { id: 'office_security', title: 'Security guard', arch: 'security', means: 1, at: [...OFFICES, ...YARDS], weight: 0.6, shifts: CLOCK },
   { id: 'cleaner', title: 'Cleaner', arch: 'civilian', means: 0, at: ['any'], weight: 0.5, shifts: [5, 18] },
   // Shops and streets.
-  { id: 'shop_assistant', title: 'Shop assistant', arch: 'retail', means: 1, at: [...SHOPS, 'property:corner_store'], weight: 3, shifts: SHOP },
+  { id: 'shop_assistant', title: 'Sales clerk', arch: 'retail', means: 1, at: [...SHOPS, 'property:corner_store'], weight: 3, shifts: SHOP },
   { id: 'hairdresser', title: 'Hairdresser', arch: 'retail', means: 1, at: SHOPS, weight: 0.5, shifts: [9] },
   { id: 'baker', title: 'Baker', arch: 'cook', means: 1, at: SHOPS, weight: 0.4, shifts: [4, 5] },
   { id: 'butcher', title: 'Butcher', arch: 'cook', means: 1, at: SHOPS, weight: 0.3, shifts: [7] },
   { id: 'tailor', title: 'Tailor', arch: 'retail', means: 1, at: SHOPS, weight: 0.3, shifts: [9] },
   { id: 'pharmacist', title: 'Pharmacist', arch: 'medical', means: 2, at: SHOPS, weight: 0.4, shifts: [8, 14] },
   { id: 'dentist', title: 'Dentist', arch: 'medical', means: 3, at: ['zone:commercial', 'zone:midtown', 'zone:residential', 'zone:suburbs'], weight: 0.25, shifts: [8] },
-  { id: 'dental_nurse', title: 'Dental nurse', arch: 'medical', means: 1, at: ['zone:commercial', 'zone:midtown', 'zone:residential', 'zone:suburbs'], weight: 0.35, shifts: [8] },
+  { id: 'dental_nurse', title: 'Dental assistant', arch: 'medical', means: 1, at: ['zone:commercial', 'zone:midtown', 'zone:residential', 'zone:suburbs'], weight: 0.35, shifts: [8] },
   { id: 'clinic_nurse', title: 'Clinic nurse', arch: 'medical', means: 2, at: ['zone:residential', 'zone:projects', 'zone:barrio'], weight: 0.4, shifts: [7, 15] },
   { id: 'realtor', title: 'Real estate agent', arch: 'business', means: 2, at: SHOPS, weight: 0.5, shifts: [9] },
   { id: 'insurance_clerk', title: 'Insurance clerk', arch: 'business', means: 1, at: [...SHOPS, 'zone:midtown'], weight: 0.8, shifts: DAY },
@@ -57,7 +57,7 @@ export const PROFESSIONS: ProfessionSpec[] = [
   // Places with a trade of their own.
   { id: 'nurse', title: 'Nurse', arch: 'medical', means: 2, at: ['verb:hospital'], weight: 4, shifts: [7, 15, 23] },
   { id: 'doctor', title: 'Doctor', arch: 'medical', means: 3, at: ['verb:hospital'], weight: 1.5, shifts: [7, 19], hours: 12 },
-  { id: 'porter', title: 'Hospital porter', arch: 'medical', means: 1, at: ['verb:hospital'], weight: 1, shifts: [7, 15, 23] },
+  { id: 'porter', title: 'Hospital orderly', arch: 'medical', means: 1, at: ['verb:hospital'], weight: 1, shifts: [7, 15, 23] },
   { id: 'teller', title: 'Bank teller', arch: 'business', means: 2, at: ['verb:bank'], weight: 3, shifts: DAY },
   // The county jail (jailPlan.ts): officers round the clock (fewer overnight), the desk sergeant, the warden by day.
   { id: 'corrections_officer', title: 'Corrections officer', arch: 'security', means: 1, at: ['verb:jail'], weight: 5, shifts: [6, 6, 14, 14, 22] },
@@ -93,10 +93,10 @@ export const PROFESSIONS: ProfessionSpec[] = [
   { id: 'casino_security', title: 'Casino security', arch: 'security', means: 1, at: ['verb:casino'], weight: 1, shifts: [12, 20, 4] },
   { id: 'car_salesman', title: 'Car salesman', arch: 'business', means: 2, at: ['verb:dealer'], weight: 3, shifts: [9] },
   { id: 'mechanic', title: 'Mechanic', arch: 'mechanic', means: 1, at: ['verb:dealer', 'verb:respray', 'verb:chopshop', 'verb:helipad'], weight: 2, shifts: SHOP },
-  { id: 'panel_beater', title: 'Panel beater', arch: 'mechanic', means: 1, at: ['verb:respray', 'verb:chopshop'], weight: 1, shifts: SHOP },
+  { id: 'panel_beater', title: 'Auto body tech', arch: 'mechanic', means: 1, at: ['verb:respray', 'verb:chopshop'], weight: 1, shifts: SHOP },
   { id: 'pilot', title: 'Pilot', arch: 'executive', means: 3, at: ['verb:helipad'], weight: 1, shifts: [6, 14] },
   { id: 'attendant', title: 'Gas station attendant', arch: 'retail', means: 0, at: ['verb:gas'], weight: 3, shifts: CLOCK },
-  { id: 'gun_clerk', title: 'Gun shop assistant', arch: 'retail', means: 1, at: ['verb:gunshop'], weight: 2, shifts: SHOP },
+  { id: 'gun_clerk', title: 'Gun shop clerk', arch: 'retail', means: 1, at: ['verb:gunshop'], weight: 2, shifts: SHOP },
   { id: 'pawnbroker', title: 'Pawnbroker', arch: 'retail', means: 1, at: ['verb:pawnshop'], weight: 2, shifts: SHOP },
   { id: 'dispatcher', title: 'Dispatcher', arch: 'business', means: 1, at: ['verb:depot', 'verb:police', 'verb:fire'], weight: 1, shifts: CLOCK },
   // The Swiftbox depot's robot floor (server systems/rovers.ts): technicians keep the Swifties
@@ -105,14 +105,14 @@ export const PROFESSIONS: ProfessionSpec[] = [
   { id: 'bot_loader', title: 'Robot loader', arch: 'courier', means: 0, at: ['service:swiftbox'], weight: 3, shifts: CLOCK },
   { id: 'records_clerk', title: 'Records clerk', arch: 'business', means: 1, at: ['verb:police', 'verb:fire', 'verb:military'], weight: 1, shifts: DAY },
   { id: 'contractor', title: 'Base contractor', arch: 'worker', means: 1, at: ['verb:military', 'zone:base'], weight: 1, shifts: [6, 7] },
-  // The vet's offices: a vet and a vet nurse in the consulting room (interiorPlans.ts `vet`, hired
+  // The vet's offices: a vet and a vet tech in the consulting room (interiorPlans.ts `vet`, hired
   // post by post), the receptionist on the front desk (counter), paid by the owner. The zoo takes
   // its vet on as one too.
   { id: 'vet', title: 'Vet', arch: 'vet', means: 3, at: ['property:vet_office'], weight: 1, shifts: [8] },
-  { id: 'vet_nurse', title: 'Vet nurse', arch: 'vet_nurse', means: 2, at: ['property:vet_office'], weight: 1, shifts: [8] },
+  { id: 'vet_nurse', title: 'Vet tech', arch: 'vet_nurse', means: 2, at: ['property:vet_office'], weight: 1, shifts: [8] },
   { id: 'vet_receptionist', title: 'Vet receptionist', arch: 'vet_reception', means: 1, at: ['property:vet_office'], weight: 1, shifts: [9], counter: true },
   // Taken on by a place itself, post by post (no `at`: never handed out with the census's job
-  // slots). A gang's hired hands for a job (server missions/crew.ts), in its colours on the day.
+  // slots). A gang's hired hands for a job (server missions/crew.ts), in its colors on the day.
   { id: 'gang_muscle', title: 'Gang muscle', arch: 'worker', means: 0, shifts: NIGHT },
   // The zoo's staff (server game/zoo/zooCrew.ts).
   { id: 'zookeeper', title: 'Zookeeper', arch: 'zookeeper', means: 1, shifts: [7, 9] },

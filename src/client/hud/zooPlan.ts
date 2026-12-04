@@ -1,5 +1,5 @@
 // The zoo office's plan (hud/zooOffice.ts): the grounds drawn from above on the box's canvas, laid
-// long side across. The paths, the pens in their ground colours with their pools and fronts, the
+// long side across. The paths, the pens in their ground colors with their pools and fronts, the
 // stands' slots along the promenade, the keepers' yard and the gate. Each pen's animals amble about it as dots, its name and head count
 // lettered on it. Visitors wander the paths, as many as the book says are in (game/zooState.ts).
 // It runs on its own clock while the canvas is up.

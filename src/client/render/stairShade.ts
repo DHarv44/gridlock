@@ -1,4 +1,4 @@
-// In a stairwell (world/stairs.ts), everything but the stairwell is greyed out: a flat grey veil
+// In a stairwell (world/stairs.ts), everything but the stairwell is grayed out: a flat gray veil
 // drawn over the whole view, with a hole cut where the stairwell is. It's laid at the stairwell's
 // wall tops so the hole lines up with its walls from the overhead camera, and drawn last without a
 // depth test so tall buildings out in the street go under it too.

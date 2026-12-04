@@ -57,7 +57,7 @@ function crossesShore(site: ReturnType<typeof moorings>[number], along: number):
   }
   return false;
 }
-// The quay's landings (a harbour's berths lie off its own piers, world/harbour.ts: no quay rail there).
+// The quay's landings (a harbor's berths lie off its own piers, world/harbour.ts: no quay rail there).
 const sites = moorings(w.city).filter((m) => !m.berth);
 check(sites.every(site => crossesShore(site, 0)), 'a car can drive onto and off every dock');
 check(sites.every(site => !crossesShore(site, 8) && !crossesShore(site, -8)), 'rails stop a full-speed sedan on both sides of every dock');
@@ -174,7 +174,7 @@ for (const spec of [...VEHICLES.filter(floats), sedan]) {
   cruise(traffic, commuter, driver, 1 / 30);
   if (floats(spec)) check(!commuter.ctl.handbrake && commuter.ctl.throttle > 0, `traffic continues over a ${spec.name} below the bridge`);
   else {
-    // A queue closes up a little (server ai/driving.ts), then holds short of the car ahead.
+    // A line of cars closes up a little (server ai/driving.ts), then holds short of the car ahead.
     const start = { ...commuter.body };
     let touched = false;
     for (let t = 0; t < 60; t++) {

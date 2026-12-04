@@ -1,7 +1,7 @@
-"""The fishing harbour's dressing (PLAN.md section O), fitted by the client (render/harbourPremises.ts)
+"""The fishing harbor's dressing (PLAN.md section O), fitted by the client (render/harbourPremises.ts)
 to the premises the pack asks for it (ZoneSpec.premises `dress`) and to the boatyard's hardstand.
 
-Wall pieces stand on the ground with their back on the wall at X = 0, facing +X (out), centred on
+Wall pieces stand on the ground with their back on the wall at X = 0, facing +X (out), centered on
 Y = 0 along it; free pieces stand on the origin:
   canopy_bay  4 m (Y -2..2) of a market hall's steel canopy along its front, 3.6 m out: a sloping
               sheet roof with its gutter, a rafter and a post at the bay's start, a lamp under it
@@ -166,7 +166,7 @@ def winch(col):
 
 
 def fish_boxes(col):
-    """Plastic fish boxes stacked on a pallet, four to a layer, in the colours of the boats that own them."""
+    """Plastic fish boxes stacked on a pallet, four to a layer, in the colors of the boats that own them."""
     out = [kit.box("pallet", -0.6, 0.6, -0.5, 0.5, 0.0, 0.14, col, M.get("fs_table"))]
     tones = ("fs_box_blue", "fs_box_blue", "fs_box_red", "fs_box_grey")
     for k in range(5):

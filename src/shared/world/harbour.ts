@@ -1,15 +1,15 @@
-// A fishing harbour (PLAN.md section O) off the quay wherever the shore's land is laid out as one
+// A fishing harbor (PLAN.md section O) off the quay wherever the shore's land is laid out as one
 // (ZoneSpec.layout 'harbour'): a timber wharf on piles along the promenade, finger piers out from it
 // for the boats to lie alongside, a breakwater round the basin with a light at its end, and at one end
 // a concrete hardstand for the boatyard with a slipway running down into the water. All of it fits the
-// sea margin past the quay. The decks are dry ground (CityMap.isWater); the breakwater's rock armour
+// sea margin past the quay. The decks are dry ground (CityMap.isWater); the breakwater's rock armor
 // and the light are solid (City.obstacles). Worked out from the city alone, so the server and every
 // client agree.
 import type { Rect } from '../math';
 import { ZONES } from '../packs';
 import { type City, LAND0, LAND1, MAP_SIZE, type Obstacle, SIDEWALK_W } from './cityTypes';
 
-/** Which shore: the sea lies that way (n: towards y = 0, w: towards x = 0). As world/beaches.ts. */
+/** Which shore: the sea lies that way (n: toward y = 0, w: toward x = 0). As world/beaches.ts. */
 type Shore = 'n' | 's' | 'w' | 'e';
 
 export interface Harbour {
@@ -21,7 +21,7 @@ export interface Harbour {
   hard: Rect;
   slip: Rect;
   piers: Rect[];
-  /** The breakwater: its root arm out from the quay, then its arm across the harbour mouth. */
+  /** The breakwater: its root arm out from the quay, then its arm across the harbor mouth. */
   mole: Rect[];
   /** The light at the breakwater's end. */
   light: { x: number; y: number };
@@ -31,7 +31,7 @@ export interface Harbour {
 export const WHARF_D = 10, PIER_L = 26, PIER_W = 3.6, MOLE_OUT = 54, MOLE_W = 7;
 /** The hardstand's length along the shore and depth out; the slipway's width and reach past it. */
 export const HARD_L = 40, HARD_D = 20, SLIP_W = 7, SLIP_L = 20;
-/** Piers stand this far apart (m); the harbour wants this much shore at least (m). */
+/** Piers stand this far apart (m); the harbor wants this much shore at least (m). */
 const PIER_EVERY = 38, MIN_SPAN = 150;
 /** How far inland the zone is read (m): past the coast road, on the blocks. */
 const INLAND = 40;
@@ -59,7 +59,7 @@ export function placeHarbours(city: City, zoneAt: (x: number, y: number) => numb
   for (const shore of ['n', 's', 'w', 'e'] as const) {
     const across = shore === 'n' || shore === 's';
     const inl = shore === 'n' || shore === 'w' ? LAND0 + INLAND : LAND1 - INLAND;
-    // Runs of harbour land along this shore, sampled every 5 m.
+    // Runs of harbor land along this shore, sampled every 5 m.
     let start = -1;
     const runs: [number, number][] = [];
     for (let t = LAND0 + 40; t <= LAND1 - 40; t += 5) {
@@ -76,7 +76,7 @@ export function placeHarbours(city: City, zoneAt: (x: number, y: number) => numb
   return out;
 }
 
-/** The harbour along `a`..`b`: the breakwater from the end at `a`, the hardstand at `b`. */
+/** The harbor along `a`..`b`: the breakwater from the end at `a`, the hardstand at `b`. */
 function layout(shore: Shore, quay: number, a: number, b: number): Harbour {
   const R = (t0: number, t1: number, d0: number, d1: number) => harbourRect(shore, quay, t0, t1, d0, d1);
   // The breakwater's arm across the mouth reaches three-fifths of the way along, at most 150 m.
@@ -100,7 +100,7 @@ function layout(shore: Shore, quay: number, a: number, b: number): Harbour {
   return { shore, a, b, quay, wharf, hard, slip, piers, mole, light };
 }
 
-/** The map point `t` along a harbour's shore and `d` out to sea from its quay line. */
+/** The map point `t` along a harbor's shore and `d` out to sea from its quay line. */
 export function harbourPoint(h: Harbour, t: number, d: number): [number, number] {
   const sea = h.shore === 'n' || h.shore === 'w' ? -1 : 1;
   return h.shore === 'n' || h.shore === 's' ? [t, h.quay + sea * d] : [h.quay + sea * d, t];
@@ -114,7 +114,7 @@ export function boatyard(h: Harbour): { hulls: { t: number; d: number }[]; winch
 /** A hauled-out boat's footprint (m): its length, its beam with the props either side. */
 const HULL_L = 11, HULL_B = 4;
 
-/** What's stacked on a harbour's wharf, every few metres along it (`t`) a little back from its face
+/** What's stacked on a harbor's wharf, every few meters along it (`t`) a little back from its face
  *  (`d`): fish boxes on pallets, or lobster pots (`pots`), turned a touch off square (`turn`, rad);
  *  clear of the piers' roots, where the crews come and go, and of the bollards along the face. */
 export function wharfStacks(h: Harbour): { t: number; d: number; pots: boolean; turn: number }[] {
@@ -131,24 +131,24 @@ export function wharfStacks(h: Harbour): { t: number; d: number; pots: boolean; 
 /** A stack's footprint (m), along the wharf and across it, and its height. */
 export const STACK = { l: 2.6, w: 1.1, h: 1.4 };
 
-/** Every deck a harbour lays over the water: dry ground to walk and drive on. */
+/** Every deck a harbor lays over the water: dry ground to walk and drive on. */
 export function harbourDecks(city: City): Rect[] {
   return (city.harbours ?? []).flatMap((h) => [h.wharf, h.hard, h.slip, ...h.piers, ...h.mole]);
 }
 
-/** Where a harbour's quay meets the promenade: the waterfront rail opens there (world/waterfront.ts). */
+/** Where a harbor's quay meets the promenade: the waterfront rail opens there (world/waterfront.ts). */
 export function harbourFronts(city: City): Rect[] {
   return (city.harbours ?? []).flatMap((h) => [h.wharf, h.hard, h.mole[0]]);
 }
 
-/** Whether the shore at `t` along `shore` is a harbour's (its own moorings take the place of the coast's). */
+/** Whether the shore at `t` along `shore` is a harbor's (its own moorings take the place of the coast's). */
 export function inHarbour(city: City, shore: Shore, t: number, pad = 0): boolean {
   return (city.harbours ?? []).some((h) => h.shore === shore && t > h.a - pad && t < h.b + pad);
 }
 
 const ROCK = ['#7d7b76', '#8c8982', '#6e6c68', '#97938a', '#85827b'];
 
-/** The breakwater's rock armour along its seaward faces (turned boxes), the light at its end, the
+/** The breakwater's rock armor along its seaward faces (turned boxes), the light at its end, the
  *  boatyard's hauled-out boats and winch, the stacks on the wharf (plain boxes): solid, kind 'harbour' (drawn by
  *  render/harbourView.ts and render/harbourPremises.ts). */
 export function harbourObstacles(city: City, seed: number): Obstacle[] {

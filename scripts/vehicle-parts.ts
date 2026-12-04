@@ -1,5 +1,5 @@
 // Headless checks of vehicle parts (shared/sim/parts.ts): hits wear the parts on the side they land,
-// bullets puncture tyres, worn parts change how it drives (bent steering pulls, a flat front pulls
+// bullets puncture tires, worn parts change how it drives (bent steering pulls, a flat front pulls
 // its way, worn brakes stop late), a leaking radiator overheats the engine, duct tape and a toolkit
 // patch it up only so far, a mechanic fixes what you choose for a price, Paint & Body does only the
 // bodywork, and it all keeps when the car's put away.
@@ -54,10 +54,10 @@ const ahead = (d: number) => ({ x: car.body.x + Math.cos(car.body.angle) * d, y:
   damageVehicle(w, car, 120, 0, ahead(50));
   const p = car.parts;
   check(p.radiator < 0.8 && p.steering < 0.9 && p.tyres[0] < 1 && p.brakes === 1 && p.tyres[2] === 1,
-    `a front-end smash: radiator ${pct(p.radiator)}, steering ${pct(p.steering)}, front tyres ${pct(p.tyres[0])}; brakes and rear tyres untouched`);
+    `a front-end smash: radiator ${pct(p.radiator)}, steering ${pct(p.steering)}, front tires ${pct(p.tyres[0])}; brakes and rear tires untouched`);
   fresh();
   damageVehicle(w, car, 120, 0, ahead(-50));
-  check(car.parts.brakes < 1 && car.parts.tyres[3] < 1 && car.parts.radiator === 1, `a rear-ender: brakes ${pct(car.parts.brakes)}, rear tyres ${pct(car.parts.tyres[3])}, radiator untouched`);
+  check(car.parts.brakes < 1 && car.parts.tyres[3] < 1 && car.parts.radiator === 1, `a rear-ender: brakes ${pct(car.parts.brakes)}, rear tires ${pct(car.parts.tyres[3])}, radiator untouched`);
   fresh();
   const was = RULES.puncture;
   RULES.puncture = 1;
@@ -65,7 +65,7 @@ const ahead = (d: number) => ({ x: car.body.x + Math.cos(car.body.angle) * d, y:
   damageVehicle(w, car, 10, 0, left, true);
   RULES.puncture = was;
   check((car.parts.tyres[0] === 0 || car.parts.tyres[2] === 0) && car.parts.tyres[1] === 1 && car.parts.tyres[3] === 1,
-    `a bullet from the left punctures a left tyre (${car.parts.tyres.map(pct).join(' ')})`);
+    `a bullet from the left punctures a left tire (${car.parts.tyres.map(pct).join(' ')})`);
   fresh();
   damageVehicle(w, car, 60, 0);
   check(car.hp < car.spec.hp && car.parts.radiator === 1, 'fire (no side) hurts only the engine');
@@ -87,7 +87,7 @@ const wander = (s: number) => { start(); for (let i = 0; i < s * 30; i++) tick(1
   car.parts.tyres[0] = 0;
   const flat = wander(2.5);
   check(flat < -0.05, `a flat front-left pulls it left (${flat.toFixed(3)} rad)`);
-  /** Metres from 20 m/s to a stop on the brakes. */
+  /** Meters from 20 m/s to a stop on the brakes. */
   const stopping = () => {
     start();
     car.body.vx = 20;
@@ -174,12 +174,12 @@ if (shop) {
   check(car.hp === car.spec.hp * 0.5 && car.parts.tyres[0] === 0, 'and only the radiator');
   const cash = pl.cash;
   check(room.econ.buy(pl, 'repair', 'all', shop.id) === null && car.hp === car.spec.hp && car.parts.tyres.every((t) => t === 1) && pl.cash < cash,
-    `fix everything: engine and tyres too, $${cash - pl.cash}`);
+    `fix everything: engine and tires too, $${cash - pl.cash}`);
   check(car.dents[0] === 150, 'the mechanic leaves the bodywork');
   check(room.econ.buy(pl, 'repair', 'all', shop.id) === 'Nothing wrong with that.', 'nothing left to fix: nothing charged');
   car.parts.brakes = 0; pl.cash = 1;
   check(room.econ.buy(pl, 'repair', 'brakes', shop.id) === 'Not enough money.' && car.parts.brakes === 0, 'no money, no brakes');
-  // Paint & Body: the dents and the paint, nothing under the bonnet.
+  // Paint & Body: the dents and the paint, nothing under the hood.
   const body = w.city.services.find((s) => SERVICES[s.spec].verb === 'respray' && s.pad);
   if (body?.pad) {
     car.body.x = body.pad.x; car.body.y = body.pad.y; me.body.x = body.pad.x; me.body.y = body.pad.y;

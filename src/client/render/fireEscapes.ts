@@ -1,5 +1,5 @@
 // The fire escapes' ladders (world/fireEscapes.ts), drawn where the server has them: two iron
-// stiles bolted off the wall from the pavement to above the parapet, rungs between, and the stiles
+// stiles bolted off the wall from the sidewalk to above the parapet, rungs between, and the stiles
 // bent over the parapet at the top as handholds to climb off by.
 import type { City } from '../../shared/world/cityTypes';
 import { fireEscapes } from '../../shared/world/fireEscapes';
@@ -25,7 +25,7 @@ export function addFireEscapes(city: City, box: Batch): void {
       box.add(x - l.out.x * (OFF + 0.3), l.h, y - l.out.y * (OFF + 0.3), STILE, ABOVE, STILE, IRON);
     }
     for (let z = RUNG_GAP; z < l.h + ABOVE - 0.2; z += RUNG_GAP) box.add(cx, z, cy, sx(HALF * 2, RUNG), RUNG, sz(HALF * 2, RUNG), IRON);
-    // Brackets holding it off the wall, every few metres.
+    // Brackets holding it off the wall, every few meters.
     for (let z = 1.5; z < l.h; z += 4) {
       for (const s of [-1, 1]) {
         const x = cx + along.x * HALF * s - l.out.x * OFF / 2, y = cy + along.y * HALF * s - l.out.y * OFF / 2;

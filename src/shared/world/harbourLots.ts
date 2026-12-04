@@ -1,15 +1,15 @@
-// A harbour's blocks (ZoneSpec.layout 'harbour'): a row of lots along the side facing the water,
+// A harbor's blocks (ZoneSpec.layout 'harbour'): a row of lots along the side facing the water,
 // each facing the quay, and a row behind facing the street at the back. The zone's premises (the fish
-// market, the harbourmaster, a crew bar, net lofts, a cannery...) take the lots in the pack's order,
-// the quay row's along the quay and the back row's behind, across the harbour's blocks; lots left
+// market, the harbormaster, a crew bar, net lofts, a cannery...) take the lots in the pack's order,
+// the quay row's along the quay and the back row's behind, across the harbor's blocks; lots left
 // over are small plain premises. Each building is built to its form: a market hall or a shed fills
-// its lot, a shopfront or loft stands at the pavement, a shack sits small behind its tables.
+// its lot, a shopfront or loft stands at the sidewalk, a shack sits small behind its tables.
 import { type Rect, rectH, rectW } from '../math';
 import type { PremisesSpec, ZoneSpec } from '../packs/types';
 import type { Rng } from '../rng';
 import { type Block, type Building, Dir, LAND0, LAND1, type Lot } from './cityTypes';
 
-/** What the lot builder lends the harbour's layout. */
+/** What the lot builder lends the harbor's layout. */
 export interface LotHost {
   rng: Rng;
   addLot(block: Block, rect: Rect, use: Lot['use'], front: Dir | -1): Lot;

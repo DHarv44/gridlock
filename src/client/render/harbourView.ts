@@ -1,8 +1,8 @@
-// A fishing harbour's structures (world/harbour.ts) from Blender models (art/harbour.py): the wharf in
+// A fishing harbor's structures (world/harbour.ts) from Blender models (art/harbour.py): the wharf in
 // 4 m bays along the quay with its fender piles, bollards and ladders down its face; each finger pier
 // in bays out from it, its pile heads, bollards both sides and a ladder off its end; the breakwater's
-// crown walk and wave wall down its root arm and across the mouth, its armour stones (the obstacles'
-// own boxes, turned and coloured) and the light on its head, which lights at night with the street
+// crown walk and wave wall down its root arm and across the mouth, its armor stones (the obstacles'
+// own boxes, turned and colored) and the light on its head, which lights at night with the street
 // lamps; the boatyard's hardstand and the slipway down from it. Nothing is drawn if the models
 // didn't load: the decks are still dry ground, the stones still solid.
 import * as THREE from 'three';
@@ -12,14 +12,14 @@ import { Kit } from './industrialKit';
 import { Batch, lambert } from './instancing';
 import { harbourModel } from './models';
 
-/** A bay of the wharf, the piers and the breakwater, as modelled (m). */
+/** A bay of the wharf, the piers and the breakwater, as modeled (m). */
 const BAY = 4;
 /** Bollards along the wharf's face every so far (m), ladders every so far. */
 const BOLLARD_EVERY = 8, LADDER_EVERY = 26;
 /** The light's lantern height (m), for the night glow (render/lampLight.ts). */
 const LANTERN = 6.9;
 
-/** Draws every harbour; its lights' heads, for the night glow. */
+/** Draws every harbor; its lights' heads, for the night glow. */
 export function buildHarbours(scene: THREE.Scene, city: City): { x: number; y: number; h: number }[] {
   const lamps: { x: number; y: number; h: number }[] = [];
   if (!city.harbours?.length || !harbourModel('wharf_bay')) return lamps;
@@ -74,8 +74,8 @@ function harbour(kit: Kit, h: Harbour): void {
   put('slip', h.b - HARD_L / 2, HARD_D, out);
 }
 
-/** The breakwaters' armour stones (City.obstacles 'harbour' with a turned box), each a lumpy stone
- *  in its own colour, sat down a little into the water. */
+/** The breakwaters' armor stones (City.obstacles 'harbour' with a turned box), each a lumpy stone
+ *  in its own color, sat down a little into the water. */
 function stones(scene: THREE.Scene, city: City): void {
   const models = ['rock0', 'rock1', 'rock2'].map((id) => harbourModel(id)?.parts[0]?.geometry).filter((g): g is THREE.BufferGeometry => !!g);
   if (!models.length) return;

@@ -96,7 +96,7 @@ export class LotBuilder {
         ...(corridor(ys[c.j1 + 1]) || (sea && !sea.north) ? [Dir.S] : []), ...(corridor(xs[c.i0]) || sea?.west ? [Dir.W] : []),
       ] as Dir[]);
       this.sea = sea;
-      // Sides along a back alley (world/alleys.ts): lots face it, but there's no pavement.
+      // Sides along a back alley (world/alleys.ts): lots face it, but there's no sidewalk.
       this.alleys = new Set<Dir>([
         ...(ys[c.j0].alley ? [Dir.N] : []), ...(xs[c.i1 + 1].alley ? [Dir.E] : []),
         ...(ys[c.j1 + 1].alley ? [Dir.S] : []), ...(xs[c.i0].alley ? [Dir.W] : []),
@@ -195,7 +195,7 @@ export class LotBuilder {
   }
 
   /** A campus (world/campus.ts): one long shed facing its yard, the yard on a long side (an
-   *  arterial's if one runs past), a staff car park across the end. */
+   *  arterial's if one runs past), a staff parking lot across the end. */
   private campus(block: Block, area: Rect, z: ZoneSpec): void {
     const r = block.rect, along = rectW(r) >= rectH(r);
     const sides = (along ? [Dir.N, Dir.S] : [Dir.W, Dir.E]).filter((d) => !this.backs.has(d));
@@ -234,7 +234,7 @@ export class LotBuilder {
     if (roll < z.parkingChance + z.plazaChance) { this.addLot(block, r, 'plaza', front); return; }
     const s = this.rng.range(z.lot.setback[0], z.lot.setback[1]);
     const b = insetRect(r, Math.max(1, s));
-    // A deep lot keeps its building at the front; the rest is its yard, court or car park behind.
+    // A deep lot keeps its building at the front; the rest is its yard, court or parking lot behind.
     const deep = z.lot.max;
     if (front === Dir.N) b.y1 = Math.min(b.y1, b.y0 + deep);
     else if (front === Dir.S) b.y0 = Math.max(b.y0, b.y1 - deep);

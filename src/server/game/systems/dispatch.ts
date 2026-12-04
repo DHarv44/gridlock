@@ -123,7 +123,7 @@ export class Dispatch {
     const active = [...w.squads.values()].filter(s => s.key === 'fire' && s.incident);
     const send = (target: number, x: number, y: number) => {
       if (w.nearestPlayerDist2(x, y) > 150 * 150) return;
-      // Firefighters search within 25 metres of their assigned location.
+      // Firefighters search within 25 meters of their assigned location.
       if (active.some(s => s.incident!.target === target || dist2(x, y, s.incident!.x, s.incident!.y) < 25 * 25)) return;
       const squad = this.spawnSquad(call.squad, 'fire', 0, { x, y }, (d) => setTask(w.peds.get(d)!, 'respond', 0, x, y));
       if (squad) {

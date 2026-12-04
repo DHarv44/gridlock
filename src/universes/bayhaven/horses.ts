@@ -3,7 +3,7 @@
 // whistle): `legs`, `flesh`; they graze when nobody's on them (systems/graze.ts) and come to the
 // whistle of whoever last rode them. Bought at a ranch they're yours for good, and an owned horse
 // wears its saddle and bridle (the Blender model's `tack` part, shown on owned horses only); one
-// taken out of a paddock is ridden bareback. Coats are palette colours (palette.ts, after the
+// taken out of a paddock is ridden bareback. Coats are palette colors (palette.ts, after the
 // paints). Drawn from Blender models (art/ranch_horse.py → client/models/animals.glb); the box
 // model here, in fractions of the horse's size, stands in until it loads.
 import type { Paint, Part, VehicleSpec } from '../../shared/packs/types';

@@ -1,7 +1,7 @@
-"""Armoured trucks: the MRAP and the police SWAT truck. A crew box and a bonnet, each a chamfered
-section run along the length (the crew box's front leaning back as the windscreen), wheel wells cut
-in, a V-hull underneath on the MRAP; glass, doors and lamps laid onto the armour as decals.
-Lengths are fractions of the vehicle length (+ = front), heights metres."""
+"""Armored trucks: the MRAP and the police SWAT truck. A crew box and a hood, each a chamfered
+section run along the length (the crew box's front leaning back as the windshield), wheel wells cut
+in, a V-hull underneath on the MRAP; glass, doors and lamps laid onto the armor as decals.
+Lengths are fractions of the vehicle length (+ = front), heights meters."""
 import math
 
 import armored_cab
@@ -12,7 +12,7 @@ import parts
 
 def section(name, x0, x1, hw, z0, z1, chamfer, col, mat, lean=0.0, lean_from=None, nose=0.0):
     """A chamfered box section from x0 (rear) to x1 (front). The front face leans back by `lean`
-    metres at the top (from height `lean_from`); `nose` pulls the bottom of the front back."""
+    meters at the top (from height `lean_from`); `nose` pulls the bottom of the front back."""
     c = chamfer
     pts = [(-hw, z0), (hw, z0), (hw, z1 - c), (hw - c * 0.8, z1), (-hw + c * 0.8, z1), (-hw, z1 - c)]
     lf = z0 if lean_from is None else lean_from
@@ -33,7 +33,7 @@ def build(vid, st, dims, col):
     wh = st["wheel"]
     r = wh["r"]
     z0 = st.get("floor", r * 1.55)
-    xb = st["box_front"] * L          # where the crew box's front meets the bonnet
+    xb = st["box_front"] * L          # where the crew box's front meets the hood
     lean = st.get("lean", 0.45)
     belt = st.get("belt", H - 0.85)
     box = section("crew", -L / 2, xb, hw, z0, H, st.get("chamfer", 0.2), col, "paint", lean=lean, lean_from=belt)
@@ -73,7 +73,7 @@ def build(vid, st, dims, col):
         out.append(kit.tube("mirror_arm", [ma, (ma[0] + 0.05, sd * (hw + 0.35), ma[2] + 0.05)], 0.02, col, M.get("trim"), n=6))
         out.append(kit.box("mirror", ma[0] - 0.02, ma[0] + 0.1, sd * (hw + 0.3) - 0.08, sd * (hw + 0.3) + 0.08, ma[2] - 0.15, ma[2] + 0.2, col, M.get("trim"), bev=0.015))
     skin = parts.Surface([box, hood])
-    # Windscreen (two panes), side windows, doors, lamps, grille.
+    # Windshield (two panes), side windows, doors, lamps, grille.
     wz = (belt + H - 0.12) / 2
     for sd in (1, -1):
         out.append(parts.decal("screen", skin, (L / 2 + 2, sd * hw * 0.45, wz), (0, 1, 0), (0, 0, 1), hw * 0.82, H - belt - 0.3, (-1, 0, 0), col, "glass", nu=2, nv=2, depth=0.02))

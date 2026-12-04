@@ -1,6 +1,6 @@
 """Bayhaven's ranch horses (packs: src/universes/bayhaven/horses.ts), built by animals.py into the
 `animals` set. Each is a Beast (beast.py) in the tinted coat `paint`, so one model wears every coat
-the pack gives it (bay, chestnut, grey ...), with a horse's hair mane and forelock (horse.py), its
+the pack gives it (bay, chestnut, gray ...), with a horse's hair mane and forelock (horse.py), its
 white markings and, last, every piece of tack it can wear (fitted_tack.py), each its own moving part
 `tack_<part>` that the game shows only while the horse wears it.
 

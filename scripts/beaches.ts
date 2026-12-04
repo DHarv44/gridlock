@@ -29,7 +29,7 @@ check(beaches.every((b, i) => beaches.every((o, j) => i === j || !overlap(b.rect
 
 for (const b of beaches) {
   const r = b.rect, mx = (r.x0 + r.x1) / 2, my = (r.y0 + r.y1) / 2;
-  // Out from the quay: n is towards y = 0.
+  // Out from the quay: n is toward y = 0.
   const out = { n: [0, -1], s: [0, 1], w: [-1, 0], e: [1, 0] }[b.shore];
   const depth = Math.min(r.x1 - r.x0, r.y1 - r.y0);
   const quay = { x: b.shore === 'w' ? r.x1 : b.shore === 'e' ? r.x0 : mx, y: b.shore === 'n' ? r.y1 : b.shore === 's' ? r.y0 : my };

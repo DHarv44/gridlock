@@ -1,6 +1,6 @@
 // Jobs indoors: who keeps watch, and what they do when they see you (missions/kinds.ts posts them).
-// Upstairs, a lookout (target.lookout) stands in the lobby by the stairs and the lift, facing the
-// front door; on the job's floor one guard faces the lift (or the stairs' landing) and the rest stay
+// Upstairs, a lookout (target.lookout) stands in the lobby by the stairs and the elevator, facing the
+// front door; on the job's floor one guard faces the elevator (or the stairs' landing) and the rest stay
 // by the mark. Each sees what's in front of him, clear of walls, and anyone right beside him; seeing
 // you for a moment is enough. A guard who sees you shouts and goes for you, and the floor is up in
 // arms. The lookout shouts too, and radios up a moment later unless he's down first. Up in arms, the
@@ -43,7 +43,7 @@ export interface Watch {
    *  where he fell. */
   stash?: 'there' | 'held' | 'dropped';
 }
-/** A point on the way out; `down`: the way down to the lobby (the lift, the stairs' landing). */
+/** A point on the way out; `down`: the way down to the lobby (the elevator, the stairs' landing). */
 export interface Leg { x: number; y: number; down?: boolean }
 
 /** How far a watcher sees (m), how wide (each side of where he faces), how near he notices you
@@ -86,7 +86,7 @@ export function postWatch(w: World, st: MissionState, ind: Indoors, mark: Ped, g
   wt.list.push({ id: l.id, role: 'lookout', seen: 0 });
 }
 
-/** Where a lookout stands in a lobby: out between the way up (the lift, the stairs) and the front
+/** Where a lookout stands in a lobby: out between the way up (the elevator, the stairs) and the front
  *  door, where he can see in through the door, facing it. Null: nowhere in sight of it. */
 function lobbyPost(w: World, i: Indoors['building']): Spot | null {
   const foot = i.lift ?? i.stairs?.landing, door = i.place;
@@ -186,7 +186,7 @@ function run(w: World, pl: Player, st: MissionState): 'fail' | null {
       const at = wt.path[0];
       if (wt.path.length > 1 && dist(m.body.x, m.body.y, at.x, at.y) < (at.down ? TAKE_LIFT : PASS)) {
         wt.path.shift();
-        // The way down (the lift, or the stairs' landing): down he goes, to the lobby's.
+        // The way down (the elevator, or the stairs' landing): down he goes, to the lobby's.
         if (at.down) { const d = liftOn(st.indoors!.building, 0) ?? at; m.body.x = d.x; m.body.y = d.y; m.body.vx = m.body.vy = 0; }
         continue;
       }
@@ -200,7 +200,7 @@ function run(w: World, pl: Player, st: MissionState): 'fail' | null {
     else if (m.ai!.post?.x !== to.x || m.ai!.post.y !== to.y || m.ai!.task !== 'stand') { m.ai!.post = { x: to.x, y: to.y, angle: 0, exact: true, run: true, straight: true }; setTask(m, 'stand'); }
     return null;
   }
-  // Out of the front door (his way spent): off down the street, the pavement, an alley, wherever.
+  // Out of the front door (his way spent): off down the street, the sidewalk, an alley, wherever.
   if (floorOf(m.body.x) > 0) return null;
   let chaser: { x: number; y: number } | undefined, near = CHASE;
   for (const o of w.players.values()) {

@@ -3,7 +3,7 @@ import type { RoadNode } from './cityTypes';
 
 export const CYCLE = 22;
 
-/** 0 red, 1 amber, 2 green for traffic travelling along `axis` at time t (server seconds). */
+/** 0 red, 1 amber, 2 green for traffic traveling along `axis` at time t (server seconds). */
 export function lightState(node: RoadNode, axis: 'h' | 'v', t: number): 0 | 1 | 2 {
   if (!node.lights) return 2;
   const phase = (t + node.id * 3.7) % CYCLE;

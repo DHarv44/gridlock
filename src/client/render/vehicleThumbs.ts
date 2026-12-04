@@ -6,7 +6,7 @@ import { makeVehicle } from './vehicleMesh';
 
 const thumbs = new Map<string, string>();
 
-/** `key` -> image URL for each vehicle type in its showroom colour (palette index). */
+/** `key` -> image URL for each vehicle type in its showroom color (palette index). */
 export function vehicleThumbs(items: { key: string; type: number; color: number }[]): Map<string, string> {
   const todo = items.filter((i) => !thumbs.has(i.key));
   if (!todo.length) return thumbs;

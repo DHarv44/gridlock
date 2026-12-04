@@ -1,5 +1,5 @@
 // A meeting: someone from the gang waits for you indoors (sat down, where there's a seat) or up in
-// a flat or office (MissionSpec.target.where). Go to them and hear them out. Some meetings are a
+// an apartment or office (MissionSpec.target.where). Go to them and hear them out. Some meetings are a
 // set-up (target.escorts): the rival gang comes in the way you did, and you get out alive, back
 // on the street, or drop them all. A sit-down (target.guards) is with the rival's man, his crew
 // watching how you come in (missions/sitDown.ts).

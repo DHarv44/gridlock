@@ -1,5 +1,5 @@
 // Where people sit: indoors, chairs and stools (one each), a desk's swivel chair (world/deskChair.ts),
-// couches, booths and benches (one place every PLACE metres along them, against their back), on the
+// couches, booths and benches (one place every PLACE meters along them, against their back), on the
 // ground floor or upstairs. Anyone can sit there: the customers a plan seats, or a player pressing E
 // (server systems/seating.ts). A long seat's back is on the side nearest the room's wall
 // (render/furniture.ts draws it there). Each place knows its cushion's height, so whoever sits there

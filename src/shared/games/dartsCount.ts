@@ -1,6 +1,6 @@
 // Darts modes that count down or race round: 501 and 301 (each from their number down to exactly 0,
 // double in and double out as you choose; a bust puts the turn's score back), and Round the Clock
-// (1 to 20 in order, then the bull; doubles and trebles can skip you ahead).
+// (1 to 20 in order, then the bull; doubles and triples can skip you ahead).
 import { target as checkout } from './darts';
 import { type DartsOpt, type DartsRules, has, numOf } from './dartsTypes';
 
@@ -51,7 +51,7 @@ const clockName = (k: number) => (k >= CLOCK.length ? 'done' : CLOCK[k] === 25 ?
 
 export const clock: DartsRules = {
   name: 'Round the Clock', min: 1, opts: ['skip'], defaults: [],
-  start(g) { g.score = Array(g.n).fill(0); return `Round the Clock: 1 to 20 in order, then the bull.${has(g, 'skip') ? ' Doubles and trebles skip ahead.' : ''}`; },
+  start(g) { g.score = Array(g.n).fill(0); return `Round the Clock: 1 to 20 in order, then the bull.${has(g, 'skip') ? ' Doubles and triples skip ahead.' : ''}`; },
   dart(g, hit, names) {
     const me = g.turn, who = names[me], want = CLOCK[g.score[me]];
     if (numOf(hit) !== want) { g.said = `${who}: ${hit.label}. Still on ${clockName(g.score[me])}.`; return 0; }

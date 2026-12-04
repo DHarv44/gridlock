@@ -73,10 +73,10 @@ for (let i = 0; i < 45; i++) {
   stepVehicle(car.body, car.spec, car.ctl, 1/30, w.statics, true);
 }
 assert(peakYawRate < 0.26, 'settle into the lane without a sharp heading correction');
-assert(Math.abs(car.body.y - lane.sy) < 0.35, 'recover lane centre before the next junction');
+assert(Math.abs(car.body.y - lane.sy) < 0.35, 'recover lane center before the next junction');
 assert.equal(brakeTicks, 0, 'a slight cruise overshoot needs no brake lights');
 
-// A stopped driver ahead stays in the queue longer than the old forced-pass timer.
+// A stopped driver ahead stays in line longer than the old forced-pass timer.
 const lead = driver(car.body.x + 22, lane.sy, 0);
 let heldTicks = 0;
 for (let i = 0; i < 600; i++) {
@@ -137,7 +137,7 @@ assert(registration.slot?.startsWith('parking:'));
 assert.deepEqual(registration.parked, registration.at);
 assert(Math.hypot(parked.body.x - traffic.car.body.x, parked.body.y - traffic.car.body.y) > 1);
 
-// Tick a queue on both sides plus cross traffic from rest through a real four-way junction.
+// Tick a line of cars on both sides plus cross traffic from rest through a real four-way junction.
 w.vehicles.clear(); w.peds.clear();
 // A crossroads of streets (not where a back alley crosses one: it's a lane wide).
 const four = w.city.nodes.find(n => n.segs.length === 4 && !n.lights && !n.segs.some(id => w.city.segs[id].alley))!;
@@ -174,9 +174,9 @@ tryFire(w, shooter);
 assert(target.car.hp < target.car.spec.hp && target.ped.ai!.panicT > 0, 'a direct hit spooks a driver beyond the close gunfire radius');
 cruise(w, target.car, target.ped, 1/30, true);
 assert(target.car.ctl.throttle > 0 && !target.car.ctl.handbrake, 'the driver accelerates with a clear escape lane');
-console.log('Blocked exits, restored traffic, four-way queues and driver gunfire reactions passed');
+console.log('Blocked exits, restored traffic, four-way lines and driver gunfire reactions passed');
 
-// A crooked parked car narrows a one-lane approach. A queue can pass inside
+// A crooked parked car narrows a one-lane approach. A line of cars can pass inside
 // its lane, and the parked car stays where the owner left it.
 w.vehicles.clear(); w.peds.clear();
 const narrow = w.city.segs.find(s => s.parking && s.axis === 'h' && s.x1 - s.x0 > 110)!;
@@ -192,7 +192,7 @@ for (let tick = 0; tick < 900 && line.some(q => q.car.body.x < nose.body.x + 6);
       { ...q.car.body, hl: q.car.spec.length/2, hw: q.car.spec.width/2 }), 'pass the protruding car without contact');
   }
 }
-assert(line.every(q => q.car.body.x > nose.body.x + 5), 'the whole queue advances past the crooked car');
+assert(line.every(q => q.car.body.x > nose.body.x + 5), 'the whole line advances past the crooked car');
 
 // Leave a stationary car in the selected exit for the entire test. The lead
 // driver must pick a free, legal exit without waiting for that car to disappear.
@@ -216,9 +216,9 @@ for (let i = 0; i < 30 * 50 && !cleared; i++) {
   cleared = entered && !inside;
 }
 assert(cleared, 'a permanently blocked exit does not strand traffic when a legal alternate is open');
-console.log('Curbside queue and blocked-exit recovery passed');
+console.log('Curbside line and blocked-exit recovery passed');
 
-// A box truck must cross the centre line to clear this crooked taxi near a stop line.
+// A box truck must cross the center line to clear this crooked taxi near a stop line.
 for (const traffic of [false, true]) {
   w.vehicles.clear(); w.peds.clear();
   const end = laneOf(w, narrow, -1, 0);
@@ -296,7 +296,7 @@ console.log('Box truck waits for oncoming traffic, clears an angled taxi and mer
   assert.equal(cruisingCurb(scene, car, goal)?.index, marked.index, 'a newly vacated space is noticed within a quarter second');
 }
 
-// A commuter leaving a perpendicular stall must get past the neighbouring row.
+// A commuter leaving a perpendicular stall must get past the neighboring row.
 // A parallel-parked commuter must make the same handoff with cars on both bumpers.
 for (const inLot of [false, true]) {
   const scene = new World(1337);
@@ -361,7 +361,7 @@ for (const inLot of [false, true]) {
     }
   }
   assert(departed, 'driver joins traffic and continues down the road');
-  if (inLot) assert(backedUp, 'driver uses reverse to manoeuvre out of the lot');
+  if (inLot) assert(backedUp, 'driver uses reverse to maneuver out of the lot');
 }
 console.log('Occupied lot and curb departures passed.');
 
@@ -485,7 +485,7 @@ for (const scenario of ['bus at exit', 'bus mid-turn', 'SUV in junction']) {
   assert(mayEnter(w, waiting, n, 'h', exit, false, [exit]));
 }
 
-// Both drivers meet on the centreline. Decide controls from the same frame.
+// Both drivers meet on the centerline. Decide controls from the same frame.
 {
   w.vehicles.clear(); w.peds.clear();
   const x = (seg.x0 + seg.x1) / 2, y = seg.y0;
@@ -605,7 +605,7 @@ console.log('Sedan and courier van cleared diagonal SUV on all four approaches')
   const counts = new Set<number>();
   let approaches = 0;
   for (const n of scene.city.nodes) {
-    // A back alley stops at its dropped kerb like any driveway, with no sign up (world/alleys.ts).
+    // A back alley stops at its dropped curb like any driveway, with no sign up (world/alleys.ts).
     const arms = n.segs.map(id => scene.city.segs[id]).filter(s => hasStopSign(n, s.axis) && !s.alley);
     counts.add(arms.length);
     approaches += arms.length;
@@ -885,7 +885,7 @@ console.log('Driveway priority, opposed drivers and blocked-rear recovery passed
         lock = sign;
       }
       const box = (v: typeof taxi) => ({...v.body, hl:v.spec.length/2, hw:v.spec.width/2});
-      for (const other of parked) assert(!obbVsObb(box(taxi),box(other)), 'taxi clears neighbouring stalls');
+      for (const other of parked) assert(!obbVsObb(box(taxi),box(other)), 'taxi clears neighboring stalls');
     }
     assert.equal(reversals, 0, 'clear stall can be entered in forward gear');
     assert(steerChanges <= 1, 'no repeated countersteering while parking');
@@ -1005,7 +1005,7 @@ for (const layout of ['clear', 'signal', 'T']) for (const model of ['sedan', 'va
     }
   }
   assert(dir*(car.body.x-exit.sx) >= 15, model + ' completes junction turn');
-  const maxDrift = towing ? 0.85 : layout === 'signal' ? 0.65 : 0.5;  assert(drift < maxDrift, model + ' exits on its lane centre at ' + layout);
+  const maxDrift = towing ? 0.85 : layout === 'signal' ? 0.65 : 0.5;  assert(drift < maxDrift, model + ' exits on its lane center at ' + layout);
   assert(counterYaw < 0.02, model + ' unwinds steering without a second sharp correction');
   if (north) {
     assert(taxi && cabbie && waited);
@@ -1047,8 +1047,8 @@ for (const layout of ['clear', 'signal', 'T']) for (const model of ['sedan', 'va
     removeVehicle(scene,car);
   }
 }
-// A limo bound for a lot parks at the kerb instead (long vehicles never turn across a lot's stalls:
-// vehicleRegistry.ts availableParking), on a pair of kerb spaces, and releases both pulling out.
+// A limo bound for a lot parks at the curb instead (long vehicles never turn across a lot's stalls:
+// vehicleRegistry.ts availableParking), on a pair of curb spaces, and releases both pulling out.
 {
   const scene = new World(1337);
   const [id, gate] = [...driveways(scene.map)].find(([id, g]) =>
@@ -1071,7 +1071,7 @@ for (const layout of ['clear', 'signal', 'T']) for (const model of ['sedan', 'va
     updateAi(scene,1/30);
     updateVehicles(scene,1/30);
   }
-  assert(!driver.vehicle && legallyParked(scene,car), 'limo finishes inside its two kerb spaces');
+  assert(!driver.vehicle && legallyParked(scene,car), 'limo finishes inside its two curb spaces');
   const record = scene.registry.get(car)!;
   assert(record.slot && record.parkingSpaces?.length === 2);
   assert(record.parkingSpaces.every(i => scene.city.parking[i].lot === undefined), 'a limo never parks across a lot\'s stalls');
@@ -1087,10 +1087,10 @@ for (const layout of ['clear', 'signal', 'T']) for (const model of ['sedan', 'va
     cruise(scene,car,driver,1/30);
     updateVehicles(scene,1/30);  }
   assert(car.departureBay === undefined && scene.map.onRoad(car.body.x,car.body.y),
-    'limo leaves its paired kerb spaces and rejoins traffic');
+    'limo leaves its paired curb spaces and rejoins traffic');
 }
 
-// A straight tractor and trailer spans three kerb spaces in a row (rigs never turn across a lot's
+// A straight tractor and trailer spans three curb spaces in a row (rigs never turn across a lot's
 // stalls: vehicleRegistry.ts availableParking). Occupying even the middle space breaks the run.
 {
   const scene = new World(1337);

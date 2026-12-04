@@ -1,5 +1,5 @@
 // RIPTIDE's look (its rules: shared/arcade/shooter.ts): the bay at night scrolling past, piers down
-// both sides, the grey patrol gunboat with its wake, the smugglers' red skiffs, green gunboats,
+// both sides, the gray patrol gunboat with its wake, the smugglers' red skiffs, green gunboats,
 // helicopters with their rotors going and the rust-red barge, tracer and crates on the water.
 import { HALF, SHOOTER_GEOM as K, type Foe, type ShooterState } from '../../shared/arcade/shooter';
 import type { ArcadeLook } from './look';
@@ -64,7 +64,7 @@ export const SHOOTER_LOOK: ArcadeLook<ShooterState> = {
       text(g, c.gun ? 'G' : '$', x + 2, y + 2, c.gun ? '#ff6b35' : '#9dff9d');
     }
     for (const f of s.foes) drawFoe(g, f, s.t);
-    // Ours: grey, a gun forward (two when it's taken a crate of them); blinking while it can't be hit.
+    // Ours: gray, a gun forward (two when it's taken a crate of them); blinking while it can't be hit.
     if (s.sunk <= 0 && !(s.safe > 0 && (s.t >> 2) & 1)) {
       boat(g, Math.round(s.x), Math.round(s.y), 14, 20, '#a9b4c4', '#e6ecf5', false);
       g.fillStyle = '#3a4456';

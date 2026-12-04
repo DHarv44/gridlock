@@ -1,4 +1,4 @@
-// A dartboard's face, drawn in board millimetres (the bull at (0, 0), the canvas's y down, 20 at the
+// A dartboard's face, drawn in board millimeters (the bull at (0, 0), the canvas's y down, 20 at the
 // top): the 3D board's face texture (dartsModels3d.ts).
 import { BOARD, BULL, DOUBLE, ORDER, OUTER_BULL, TREBLE } from '../../shared/games/darts';
 

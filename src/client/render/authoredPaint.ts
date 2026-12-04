@@ -1,6 +1,6 @@
 // A hand-made map's ground (world/authored.ts): its painted patches (yards, fields, dust), water
-// with a muddy bank, and roads at any angle, each by what it's made of: paved (centre dashes),
-// red brick, or dirt (wheel ruts, no kerb). Called by groundPaint.ts for each chunk it paints.
+// with a muddy bank, and roads at any angle, each by what it's made of: paved (center dashes),
+// red brick, or dirt (wheel ruts, no curb). Called by groundPaint.ts for each chunk it paints.
 import { Rng } from '../../shared/rng';
 import type { CityMap } from '../../shared/world/city';
 import { segLength } from '../../shared/world/city';
@@ -15,7 +15,7 @@ const DASH = '#d9d3c2';
 
 type View = (x0: number, y0: number, x1: number, y1: number) => boolean;
 
-/** The four corners of a band along a road, `half` either side of its centre line, out past
+/** The four corners of a band along a road, `half` either side of its center line, out past
  *  each end by `ext`. */
 function band(s: Segment, half: number, ext: number): Pt[] {
   const ux = s.ux ?? 1, uy = s.uy ?? 0, nx = -uy * half, ny = ux * half;
@@ -77,7 +77,7 @@ function rail(s: Segment, side: number): Pt[] {
   return [p(0, 0), p(len, 0), p(len, 1.1 * side), p(0, 1.1 * side)];
 }
 
-/** Paved: a dashed centre line, kept off the junctions. */
+/** Paved: a dashed center line, kept off the junctions. */
 function dashes(ctx: CanvasRenderingContext2D, s: Segment): void {
   const ux = s.ux ?? 1, uy = s.uy ?? 0, len = segLength(s), keep = s.width * 0.7;
   ctx.strokeStyle = DASH; ctx.lineWidth = 0.18; ctx.setLineDash([3, 4]);

@@ -5,6 +5,14 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 319, date: '2026-12-04', title: 'Tow trucks finish the job', items: [
+    'The yard tractor can drop a trailer in the heavy impound again. The heavy wrecker used to park right where the tractor\'s nose has to go.',
+    'A flatbed lining up for a pickup sticks to its plan, instead of giving up and circling when its first move backs it off.',
+  ] },
+  { id: 318, date: '2026-12-04', title: 'Spelled the American way', items: [
+    'Signs, menus, messages, missions and descriptions now use American spelling and words: curb, tire, color, gray, harbor, neighbor, sidewalk, apartment, parking lot, windshield.',
+    'Darts calls a triple a triple now, not a treble.',
+  ] },
   { id: 317, date: '2026-12-04', title: 'Walk into the ranch barn', items: [
     'The barn at the ranch opens up. Walk in through the big doors at either end and down the aisle, six stalls a side.',
     'The tack room is off the aisle, with its own door out to the yard. Saddles and bridles hang on the walls, and it\'s where you buy horses and swap tack now.',
@@ -33,11 +41,11 @@ export const CHANGELOG: ChangeEntry[] = [
     'You can have one order on its way at a time.',
   ] },
   { id: 312, date: '2026-12-04', title: 'Airliners at Bayhaven International', items: [
-    'Airliners fly in and out of the airport on a timetable, in Gannet Air, Coastal Airways and Evergreen colours. They come in steeply over the rooftops or over the water, depending on the day, and climb away out of sight.',
-    'Each one lands, rolls out, taxis to a free stand and parks nose in. A jet bridge swings out to its door, a baggage tractor drives to the hold, and a fuel bowser comes out from the new fuel farm past the hangars.',
+    'Airliners fly in and out of the airport on a timetable, in Gannet Air, Coastal Airways and Evergreen colors. They come in steeply over the rooftops or over the water, depending on the day, and climb away out of sight.',
+    'Each one lands, rolls out, taxis to a free stand and parks nose in. A jet bridge swings out to its door, a baggage tractor drives to the hold, and a fuel truck comes out from the new fuel farm past the hangars.',
     'When it\'s time to go, a tug pushes it back onto the taxiway. It taxis to the end of the runway, holds short if something is landing, and takes off.',
     'Passengers off each arrival come out of the terminal\'s front doors into town.',
-    'The tugs, baggage tractors and bowsers can be taken like any other vehicle.',
+    'The tugs, baggage tractors and fuel trucks can be taken like any other vehicle.',
   ] },
   { id: 311, date: '2026-12-04', title: 'People at the courthouse and city hall', items: [
     'The courthouse is staffed by people from town. A judge in black robes sits on the bench by day, a bailiff keeps order, court security works the arch around the clock, and the clerk of court is at the window. Parole officers and court reporters fill the offices.',
@@ -98,7 +106,7 @@ export const CHANGELOG: ChangeEntry[] = [
   { id: 302, date: '2026-12-04', title: 'Sellestimate, and homes on the market from day one', items: [
     'Every place in Sellow now has a Sellestimate: what it\'s worth today, listed or not, with a chart of the last 30 days. Each district\'s market drifts day to day, and crime there drags its prices down for a while.',
     'Homes are listed at their Sellestimate, and selling yours back pays on it. Looking over a building shows its Sellestimate too.',
-    'A new city has a few dozen homes standing empty and for sale across town, houses and flats. When the market runs thin, families sell up slower and now and then one moves away.',
+    'A new city has a few dozen homes standing empty and for sale across town, houses and apartments. When the market runs thin, families sell up slower and now and then one moves away.',
   ] },
   { id: 301, date: '2026-12-04', title: 'The Haymaker 3500 Dually', items: [
     'A heavy-duty crew-cab pickup on dual rear wheels, with wide hips over them, a tow hitch under the back bumper and a gooseneck ball in the bed.',
@@ -109,13 +117,13 @@ export const CHANGELOG: ChangeEntry[] = [
     'Bayhaven Zoo sits in the town\'s biggest park, so it has a pen for every exhibit: elephants, giraffes, lions, zebras, a rhino, penguins, bears and camels.',
     'With more animals to care for, letting keepers go shows in how the animals fare.',
   ] },
-  { id: 299, date: '2026-12-04', title: 'Ambulances out of the bay, limos off the kerb', items: [
+  { id: 299, date: '2026-12-04', title: 'Ambulances out of the bay, limos off the curb', items: [
     'An ambulance parked nose-in at the hospital no longer pushes against the wall when it\'s called out. It backs out to the street and goes.',
-    'A limo parked tight against the kerb eases out on a gentle arc, then turns into the lane, where before it sat there for good.',
+    'A limo parked tight against the curb eases out on a gentle arc, then turns into the lane, where before it sat there for good.',
   ] },
   { id: 298, date: '2026-12-04', title: 'Herring Quay\'s working people', items: [
-    'The harbour is worked by townspeople with names and trades: fish market traders behind the stalls, fish buyers in front of them, skippers and fishermen on the piers by their boats, boatwrights at the hulls on the hardstand, and cooks at the crab shack and chowder hut hatches.',
-    'Inside, the cannery, cold store, net lofts, boatyard, market and harbourmaster\'s office have their own staff, and the chandlery, bait shop and crew bar have their own clerks and bartenders.',
+    'The harbor is worked by townspeople with names and trades: fish market traders behind the stalls, fish buyers in front of them, skippers and fishermen on the piers by their boats, boatwrights at the hulls on the hardstand, and cooks at the crab shack and chowder hut hatches.',
+    'Inside, the cannery, cold store, net lofts, boatyard, market and harbormaster\'s office have their own staff, and the chandlery, bait shop and crew bar have their own clerks and bartenders.',
     'They keep the hours of the trade. The boats and the market start at four in the morning and are done by early afternoon, the buyers come for the dawn rush, and the cannery and cold store run two shifts. The quay goes quiet at night.',
     'Each place is a business with a name, and it pays its people.',
   ] },
@@ -123,12 +131,12 @@ export const CHANGELOG: ChangeEntry[] = [
     'Join during the zoo\'s opening hours and its visitors are already about, not only from the next hour on.',
   ] },
   { id: 296, date: '2026-12-04', title: 'Sellow: every property in one app', items: [
-    'The phone\'s Homes and Business apps are now one app, Sellow. It lists every house, flat, business, ranch and zoo in town, with the district, price, floor space and rooms, garage, a business\'s takings and staff, and who owns it.',
+    'The phone\'s Homes and Business apps are now one app, Sellow. It lists every house, apartment, business, ranch and zoo in town, with the district, price, floor space and rooms, garage, a business\'s takings and staff, and who owns it.',
     'Filter by what it is, where it is and the price. Save the ones you like; they stay on your phone.',
     'Homes and businesses are bought and sold right in the app. Bars, shops, houses with a garage, the ranch and the zoo are bought at the property, and Show on map takes you there.',
   ] },
-  { id: 295, date: '2026-12-04', title: 'Matte tyres', items: [
-    'Tyres are dull rubber now, not shiny like the paint, so they no longer flash light and dark stripes as the wheels turn. Rims and hubcaps still shine.',
+  { id: 295, date: '2026-12-04', title: 'Matte tires', items: [
+    'Tires are dull rubber now, not shiny like the paint, so they no longer flash light and dark stripes as the wheels turn. Rims and hubcaps still shine.',
     'The wheels on the simpler vehicles turn with the road too.',
     'Horses you owned before tack came in keep the western saddle and bridle they always rode in, so they ride as they did.',
   ] },
@@ -150,24 +158,24 @@ export const CHANGELOG: ChangeEntry[] = [
     'The city is laid out anew for them. Anything you bought is refunded or waiting in a safe deposit box at any bank.',
   ] },
   { id: 291, date: '2026-12-04', title: 'Inside Bayhaven International', items: [
-    'You can walk into the airport terminal. There are check-in desks with bag belts behind them, queue lines, and departure boards facing the doors.',
+    'You can walk into the airport terminal. There are check-in desks with bag belts behind them, rope lines, and departure boards facing the doors.',
     'Security lanes run across the hall, each with an X-ray belt and a walk-through arch. Going through an arch is the only way airside.',
     'Airside is the departures lounge: duty-free shelves, and five gates in the glass wall onto the apron, each with a gate desk and rows of seats.',
     'The Departures Bar is up against the glass between two gates, with stools along the bar and along a window ledge looking out over the apron, carry-ons by the stools, cafe tables and a departure board. Prices are airport prices: $11 a pint, $6 for a flat white, $15 for a wrapped sandwich. You can buy the bar.',
-    'Travellers wait at the gates and kill time at the bar. Every so often one heads off to board and someone new comes through security.',
+    'Travelers wait at the gates and kill time at the bar. Every so often one heads off to board and someone new comes through security.',
   ] },
   { id: 290, date: '2026-12-04', title: 'Upstairs jobs: hired hands from all over town', items: [
     'The man on the door and the muscle on the landing are people from town earning on the side. Look at one and you\'ll see their day job too, such as "Warehouse hand & Gang muscle".',
     'They come from different households now, so a job\'s crew is no longer one family.',
   ] },
   { id: 289, date: '2026-12-04', title: 'Stands at the zoo', items: [
-    'If you own the zoo, you can put up food stands, drinks kiosks, gift shops and toilets along the promenade. Pick a spot on the office\'s plan.',
+    'If you own the zoo, you can put up food stands, drinks kiosks, gift shops and restrooms along the promenade. Pick a spot on the office\'s plan.',
     'The first of each kind brings more visitors, and they stay longer. A counter takes money from the people who stop at it, as many as its vendor can serve in an hour.',
     'Each counter\'s vendor is someone from town who takes the job and works a day shift behind it. Pull the stand down and they\'re out of work again. Their wages come out at midnight with the keepers\'.',
     'The stands stand in the world for everyone to see, and you can\'t walk or drive through them.',
   ] },
   { id: 288, date: '2026-12-04', title: 'Horse country: tack and the feed & tack store', items: [
-    'Tack is gear now, not part of the horse. Saddles (western, english, racing), bridles, rope halters, saddle pads, blankets and horseshoes, each in a choice of colours, and you can see it on the horse.',
+    'Tack is gear now, not part of the horse. Saddles (western, english, racing), bridles, rope halters, saddle pads, blankets and horseshoes, each in a choice of colors, and you can see it on the horse.',
     'Nothing on its head and you can only lead it on foot. A halter lets you ride, but no faster than a canter; a bridle lets it gallop.',
     'The saddle matters. A western is hard to be thrown from and easy on its wind, an english is a little quicker, and a racing saddle is fastest but easiest to come off. Bareback is slowest and tires it soonest.',
     'Cobb\'s Feed & Tack stands out by the ranches, with a Saddler at the counter. Ride or lead your horse up and whatever you buy goes straight on it. You can swap pieces there or in a ranch\'s tack room, and spares stay yours for good.',
@@ -177,12 +185,12 @@ export const CHANGELOG: ChangeEntry[] = [
   { id: 287, date: '2026-12-04', title: 'Herring Quay: the fish market and the gulls', items: [
     'Fishmongers\' stalls stand under the fish market\'s canopy, the catch laid out on ice with a hanging scale at the end.',
     'From four in the morning the keepers are at their stalls. Until eight, buyers crowd round them and park their vans on the wharf across the road. The keepers pack up early in the afternoon.',
-    'Gulls wheel over the harbour and perch on the pot stacks, the bollards, the rooftops and the light. Walk up to one and it takes off.',
+    'Gulls wheel over the harbor and perch on the pot stacks, the bollards, the rooftops and the light. Walk up to one and it takes off.',
     'Herring Quay is finished: the fishing itself comes later.',
   ] },
-  { id: 286, date: '2026-12-04', title: 'Swifties on the pavements', items: [
+  { id: 286, date: '2026-12-04', title: 'Swifties on the sidewalks', items: [
     'Swiftbox\'s little delivery robots are out: knee-high navy cooler boxes on six wheels, with a flag on a whip and light-up eyes.',
-    'They roll door to door along the pavements, wait at the crossings and use the dropped kerbs, and stop at each door a moment before heading to the next.',
+    'They roll door to door along the sidewalks, wait at the crossings and use the dropped curbs, and stop at each door a moment before heading to the next.',
     'Each has its unit number, and its status light blinks Swiftbox orange now and then. Shots or trouble nearby send them scurrying off.',
   ] },
   { id: 285, date: '2026-12-04', title: 'For builders: tool paths in one file', items: [
@@ -194,9 +202,9 @@ export const CHANGELOG: ChangeEntry[] = [
   ] },
   { id: 283, date: '2026-12-04', title: 'A map that shows everything', items: [
     'Railway stations and depots have pins, and Redrock\'s trains now show on the map as they run.',
-    'The harbour\'s fish market, harbourmaster, cannery, cold store, boatyard, net lofts and seafood shacks have pins. So do the corner stores, diners, car washes, warehouses, hotels, vet\'s offices, Redrock\'s general stores and feed barns, and the airport.',
+    'The harbor\'s fish market, harbormaster, cannery, cold store, boatyard, net lofts and seafood shacks have pins. So do the corner stores, diners, car washes, warehouses, hotels, vet\'s offices, Redrock\'s general stores and feed barns, and the airport.',
     'Story mission starts, a business of yours that a gang is leaning on, and the homes and firms you bought on the phone each get a pin and a row in the legend.',
-    'The radar draws each place\'s symbol, not just a coloured dot, and hides whatever you\'ve switched off in the map\'s legend.',
+    'The radar draws each place\'s symbol, not just a colored dot, and hides whatever you\'ve switched off in the map\'s legend.',
     'Each kind of place is listed under its own name: a gun shop is a gun shop, not the name of the first one in town. The Saloon sits with the clubs.',
   ] },
   { id: 282, date: '2026-12-04', title: 'A new city never costs you what you bought', items: [
@@ -205,15 +213,15 @@ export const CHANGELOG: ChangeEntry[] = [
     'You\'re told what was refunded and held the next time you join.',
   ] },
   { id: 281, date: '2026-12-04', title: 'Upstairs jobs: real people', items: [
-    'The people in House Call, The Stash and Sit-Down are townsfolk now. The man you\'re sent after works or lives in the building, the stash\'s minder lives there, and the neighbours at their doors are the floor\'s tenants.',
+    'The people in House Call, The Stash and Sit-Down are townsfolk now. The man you\'re sent after works or lives in the building, the stash\'s minder lives there, and the neighbors at their doors are the floor\'s tenants.',
     'The man on the door and the muscle on the landing are hired for the day from people out of work nearby, as a doorman, a security guard or gang muscle. Look at one to see their name and what they are.',
     'Kill one and they\'re gone from the town for good, and their family mourns them. Whoever\'s left standing goes home when the job\'s over.',
-    'The Stash is always kept in someone\'s flat.',
+    'The Stash is always kept in someone\'s apartment.',
   ] },
   { id: 280, date: '2026-12-04', title: 'Bayhaven International (in progress)', items: [
-    'The city has an airport on Gannet Point, in the south-west corner. Its runway runs down the west coast to the sea wall, with its numbers, threshold bars and centreline painted on.',
+    'The city has an airport on Gannet Point, in the south-west corner. Its runway runs down the west coast to the sea wall, with its numbers, threshold bars and centerline painted on.',
     'Alongside are the taxiway, the apron with five numbered stands, the terminal, the control tower, two hangars and two cargo sheds.',
-    'On the landside are the terminal\'s forecourt, a big car park, a staff car park and the cargo trucks\' yard. A fence keeps you off the airside, apart from two vehicle gates.',
+    'On the landside are the terminal\'s forecourt, a big parking lot, a staff parking lot and the cargo trucks\' yard. A fence keeps you off the airside, apart from two vehicle gates.',
     'It shows on the map. No planes yet: the terminal\'s inside, the airliners and the people who work there come next.',
   ] },
   { id: 279, date: '2026-12-04', title: 'Dressing the alleys', items: [
@@ -250,9 +258,9 @@ export const CHANGELOG: ChangeEntry[] = [
     'When an update starts a game\'s city afresh, everyone keeps their cash, cars, record and everything they carry, bought guns included. Only property in the old city is lost.',
   ] },
   { id: 272, date: '2026-12-04', title: 'Back alleys', items: [
-    'The deep city blocks now have a narrow alley running through the middle, lined with shops, flats and workshops that face onto it.',
+    'The deep city blocks now have a narrow alley running through the middle, lined with shops, apartments and workshops that face onto it.',
     'Alleys are real ways through: you can drive, run or chase down them, and police and ambulances follow you in. Traffic mostly sticks to the streets.',
-    'Each alley meets the street at a dropped kerb. About 2,300 buildings stand in Bayhaven, and around 6,600 people live there.',
+    'Each alley meets the street at a dropped curb. About 2,300 buildings stand in Bayhaven, and around 6,600 people live there.',
     'The city has changed shape, so saved games start fresh.',
   ] },
   { id: 271, date: '2026-12-04', title: 'The people at the jail', items: [
@@ -267,10 +275,10 @@ export const CHANGELOG: ChangeEntry[] = [
     'Walk away from a shared game and your truck or bike carries on by itself until the flag.',
   ] },
   { id: 269, date: '2026-12-04', title: 'The Stash', items: [
-    'A new payphone job: a rival gang keeps a package in a flat upstairs. One of theirs sits on it, there\'s a lookout in the lobby, and the neighbours are out at their doors.',
+    'A new payphone job: a rival gang keeps a package in an apartment upstairs. One of theirs sits on it, there\'s a lookout in the lobby, and the neighbors are out at their doors.',
     'Walk in the front door and the lookout radios up. Their man grabs the package and runs for the street with it. Drop him and pick it up where he fell, or lose him and the job\'s gone.',
     'Come in unseen, up the fire escape and over the roof, and you can take it from under his nose.',
-    'The neighbours run from trouble, and anything they see they report to the police.',
+    'The neighbors run from trouble, and anything they see they report to the police.',
   ] },
   { id: 268, date: '2026-12-04', title: 'The zoo\'s own people', items: [
     'The zoo\'s keepers, vet, guards and new ticket seller are people from the town, each in their own uniform. Look at one and you\'ll see their name and job.',
@@ -279,14 +287,14 @@ export const CHANGELOG: ChangeEntry[] = [
   ] },
   { id: 267, date: '2026-12-04', title: 'Herring Quay: the premises (in progress)', items: [
     'The fish market, the cannery, the cold store and the boatyard have their names painted big across their roofs, so you can find them from above, and on boards over their doors.',
-    'The crab shack, the chowder hut and the harbourmaster\'s office have awnings with their names on.',
+    'The crab shack, the chowder hut and the harbormaster\'s office have awnings with their names on.',
     'The fish market has a steel canopy along its front. The cannery has a tall flue, and the cold store has refrigeration plant down its side.',
-    'Nets hang drying outside the net lofts. The shacks and the Rusty Hook have picnic tables out front, and a flag flies over the harbourmaster\'s.',
+    'Nets hang drying outside the net lofts. The shacks and the Rusty Hook have picnic tables out front, and a flag flies over the harbormaster\'s.',
     'Two fishing boats are hauled out on stands in the boatyard, with the winch at the top of the slipway.',
   ] },
   { id: 266, date: '2026-12-04', title: 'Neon FM', items: [
     'The club station on 106.1 has a new name: Neon FM. Same songs.',
-    'The game\'s music now has its own licence, CC BY-NC 4.0: free to share and remix with credit, not for commercial use. The code stays MIT.',
+    'The game\'s music now has its own license, CC BY-NC 4.0: free to share and remix with credit, not for commercial use. The code stays MIT.',
   ] },
   { id: 265, date: '2026-12-04', title: 'Sit-Down', items: [
     'A new payphone job: a rival gang wants to talk. Their man waits in an office upstairs, with two of his crew on the floor and a doorman in the lobby, and they\'ve agreed not to shoot first.',
@@ -328,20 +336,20 @@ export const CHANGELOG: ChangeEntry[] = [
     'A keeper now works the zoo office window. Point a gun at them and they\'ll empty the till for as long as you keep them covered, unless they go for a gun first.',
     'A few seconds in, the alarm goes off: the police are called and the zoo\'s guards come out of the keepers\' yard for you. The owner gets a text saying what was taken.',
   ] },
-  { id: 257, date: '2026-12-04', title: 'Fuller blocks of flats', items: [
-    'A block of flats now has as many homes as its floors have room for, so a wide block houses more families than a narrow one.',
+  { id: 257, date: '2026-12-04', title: 'Fuller apartment buildings', items: [
+    'An apartment building now has as many homes as its floors have room for, so a wide block houses more families than a narrow one.',
     'About 6,600 people live in Bayhaven again, as many as before every building moved onto a street.',
   ] },
   { id: 256, date: '2026-12-04', title: 'Horse country', items: [
     'Two horse ranches out on the edge of town: a farmhouse, a big red barn with a tack room and hay loft, a hay shed, two round pens, a riding arena with jumps, and paddocks fenced in post-and-rail with horses grazing in them. Ranch hands work the yard.',
-    'Six breeds: quarter horses, paint horses, thoroughbreds, Arabians, Clydesdales and mustangs, in bay, chestnut, black, grey, white, palomino, buckskin and roan, with white blazes, socks and a Clydesdale\'s feathered feet.',
+    'Six breeds: quarter horses, paint horses, thoroughbreds, Arabians, Clydesdales and mustangs, in bay, chestnut, black, gray, white, palomino, buckskin and roan, with white blazes, socks and a Clydesdale\'s feathered feet.',
     'Buy a horse at the barn door. It\'s yours for good, waits saddled in the yard, and comes to your whistle.',
     'Take one out of a paddock and you ride it bareback, and it stays wherever you leave it.',
   ] },
   { id: 255, date: '2026-12-04', title: 'Paper Route at the arcade', items: [
     'A new cabinet in every arcade: Paper Route. Ride a bike up a street at dawn with a bag of papers, Monday to Sunday, houses on both sides.',
     'A throws left and B throws right. A subscriber\'s mailbox is worth the most and their doorstep less. Miss a subscriber or break their window and they cancel; get through a day without either and you win a new one.',
-    'Bins, joggers, dogs, mowers, rolling tyres and traffic get busier as the week goes on. Hit them with a paper for points, and pick up bundles at the kerb to refill your bag.',
+    'Trash cans, joggers, dogs, mowers, rolling tires and traffic get busier as the week goes on. Hit them with a paper for points, and pick up bundles at the curb to refill your bag.',
     'Past the finish there\'s a training course with targets, ramps and cones. Three falls and the game is over.',
   ] },
   { id: 254, date: '2026-12-04', title: 'Fire escapes', items: [
@@ -356,15 +364,15 @@ export const CHANGELOG: ChangeEntry[] = [
   { id: 252, date: '2026-12-04', title: 'The gunsmith\'s workbench', items: [
     'Every gun shop has a workbench along one wall. Walk up to it and press E to work on your guns.',
     'Your gun lies large on the bench with a marker on each of its slots. Pick a slot to see the part that\'s on it and the parts you carry that fit, with bars showing the gun\'s numbers with each part against how it is now.',
-    'Fitting a part or taking one off takes a moment. What comes off goes back in your bag. A finish recolours the whole gun.',
+    'Fitting a part or taking one off takes a moment. What comes off goes back in your bag. A finish recolors the whole gun.',
     'At a place of your own, right-click a gun in your inventory and pick Modify.',
     'A part you bought can\'t go on a gun you only picked up. Buy the gun first.',
   ] },
   { id: 251, date: '2026-12-04', title: 'Herring Quay (in progress)', items: [
-    'A fishing harbour on the south shore, next to the Saltmarsh Docks. A timber wharf runs along the quay, with finger piers for the boats to tie up to and ladders down to the water.',
-    'A breakwater with rock armour shelters the harbour, and a red-and-white light stands on its end that lights up at night.',
+    'A fishing harbor on the south shore, next to the Saltmarsh Docks. A timber wharf runs along the quay, with finger piers for the boats to tie up to and ladders down to the water.',
+    'A breakwater with rock armor shelters the harbor, and a red-and-white light stands on its end that lights up at night.',
     'At one end is the boatyard\'s concrete hardstand, with a slipway down into the water.',
-    'Across the road from the quay: the fish market, the harbourmaster\'s office, a ship chandler, the Rusty Hook crew bar, bait and tackle, a crab shack, a chowder hut and tall black net lofts. The cannery, cold store and boatyard shed are in the row behind.',
+    'Across the road from the quay: the fish market, the harbormaster\'s office, a ship chandler, the Rusty Hook crew bar, bait and tackle, a crab shack, a chowder hut and tall black net lofts. The cannery, cold store and boatyard shed are in the row behind.',
     'Saved games from before this update start fresh.',
   ] },
   { id: 250, date: '2026-12-04', title: 'The zoo\'s staff', items: [
@@ -374,7 +382,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'Wages come out of the till at midnight, and out of your own pocket if the till is short. With nothing to pay them, staff walk out.',
   ] },
   { id: 249, date: '2026-12-04', title: 'House Call: a hit upstairs', items: [
-    'A new payphone job sends you after someone in a flat or an office upstairs. Two of his crew guard his floor, and a lookout watches the lobby.',
+    'A new payphone job sends you after someone in an apartment or an office upstairs. Two of his crew guard his floor, and a lookout watches the lobby.',
     'Walk in the front door and the lookout radios up. His floor turns on you, and he runs for it: down the stairs and out into the street. Lose him and the job\'s gone.',
     'Get onto his floor without the lookout seeing you, and you can do it quietly.',
     'The job tells you which floor he\'s on, and whether you need to go up or down.',
@@ -390,9 +398,9 @@ export const CHANGELOG: ChangeEntry[] = [
     'From above nothing changes.',
   ] },
   { id: 246, date: '2026-12-04', title: 'Every building on a street', items: [
-    'City blocks are now laid out along their streets: every office block, block of flats, shop and warehouse faces a street and has a front door on it. No more buildings boxed in behind others with no way in.',
-    'Deep lots keep the building at the front, with a yard, loading court or car park behind it.',
-    'Every building you can walk into has its storeys too, up the stairs to the roof.',
+    'City blocks are now laid out along their streets: every office block, apartment building, shop and warehouse faces a street and has a front door on it. No more buildings boxed in behind others with no way in.',
+    'Deep lots keep the building at the front, with a yard, loading court or parking lot behind it.',
+    'Every building you can walk into has its floors too, up the stairs to the roof.',
     'The city is laid out afresh, so saved rooms start over.',
   ] },
   { id: 245, date: '2026-12-04', title: 'Characters when nobody can play', items: [
@@ -401,7 +409,7 @@ export const CHANGELOG: ChangeEntry[] = [
   { id: 244, date: '2026-12-04', title: 'Mudline in the arcades', items: [
     'A new cabinet in every arcade: Mudline, an off-road racer. Stadium trucks on a dirt track, three laps, you against three computer drivers, with jumps, whoops, mud and water.',
     'The four circuits come round in turn. Each race pays for your place, plus any cash you pick up on the track. Nitro pickups top up your boosts.',
-    'Finish first or second and the pit crew fits the next upgrade (tyres, engine, shocks, gears, a nitro rack). Finish last and the run is over.',
+    'Finish first or second and the pit crew fits the next upgrade (tires, engine, shocks, gears, a nitro rack). Finish last and the run is over.',
   ] },
   { id: 243, date: '2026-12-04', title: 'Jail Time', items: [
     'A character made with Jail Time (or in a game whose host made it everyone\'s rule) serves a sentence when they\'re busted: a game day, a day more for each wanted star you were caught at, and one for every three felonies on your record, two weeks at most. A game day is 24 real minutes.',
@@ -425,8 +433,8 @@ export const CHANGELOG: ChangeEntry[] = [
     'It runs off once it\'s done, or the moment it\'s shot at. Shoot it dead and it stays where it fell.',
   ] },
   { id: 239, date: '2026-12-04', title: 'Two more arcade games', items: [
-    'Street Heat: drive a getaway car round the city blocks picking up the cash in the road, with patrol cars hunting you. Every night is a new neighbourhood. Drop oil behind you to spin a patrol car out, and drive through the paint shop to lose them for a while.',
-    'Riptide: take the harbour patrol\'s gunboat against waves of smugglers: skiffs, gunboats that shoot back, helicopters and their barge. A helicopter you shoot down drops a crate of cash or a second gun, and smoke clears their bullets off the water.',
+    'Street Heat: drive a getaway car round the city blocks picking up the cash in the road, with patrol cars hunting you. Every night is a new neighborhood. Drop oil behind you to spin a patrol car out, and drive through the paint shop to lose them for a while.',
+    'Riptide: take the harbor patrol\'s gunboat against waves of smugglers: skiffs, gunboats that shoot back, helicopters and their barge. A helicopter you shoot down drops a crate of cash or a second gun, and smoke clears their bullets off the water.',
     'Both are in every arcade beside Brickyard, a dollar a play, each with its own high-score table.',
   ] },
   { id: 238, date: '2026-12-04', title: 'Hardcore rules for new characters', items: [
@@ -453,19 +461,19 @@ export const CHANGELOG: ChangeEntry[] = [
   ] },
   { id: 234, date: '2026-12-04', title: 'People with shape', items: [
     'People have rounded heads with a jaw, sloping shoulders, round tapered arms and legs, hands and shoes with a toe, in place of plain boxes.',
-    'Outfits, colours, hair and poses are the same as before, just shaped.',
+    'Outfits, colors, hair and poses are the same as before, just shaped.',
   ] },
-  { id: 233, date: '2026-12-04', title: 'Roads below the kerb', items: [
-    'The road now sits a kerb\'s height below everything beside it. Pavements, yards, parks, car parks and shop fronts are all level with each other, and the kerb is the step down to the road.',
-    'At crossings, driveways and car-park entrances the pavement ramps down to the road.',
+  { id: 233, date: '2026-12-04', title: 'Roads below the curb', items: [
+    'The road now sits a curb\'s height below everything beside it. Sidewalks, yards, parks, parking lots and shop fronts are all level with each other, and the curb is the step down to the road.',
+    'At crossings, driveways and parking-lot entrances the sidewalk ramps down to the road.',
     'A bridge\'s road climbs gently from the street onto the deck across the riverside walk.',
   ] },
   { id: 232, date: '2026-12-04', title: 'Wet roads', items: [
     'At street level after rain, wet paving reflects the sky at a low angle, and puddles lie here and there.',
     'At night, street lamps and car lights leave long streaks of light on the wet road, as they do in real rain.',
   ] },
-  { id: 231, date: '2026-12-04', title: 'Licence', items: [
-    'The game\'s source code now has an MIT licence. The sounds, fonts and libraries it uses are listed with their own licences in THIRD_PARTY_NOTICES.md.',
+  { id: 231, date: '2026-12-04', title: 'License', items: [
+    'The game\'s source code now has an MIT license. The sounds, fonts and libraries it uses are listed with their own licenses in THIRD_PARTY_NOTICES.md.',
   ] },
   { id: 230, date: '2026-12-04', title: 'Night lights', items: [
     'At street level, headlights now light the walls, shutters, cars and people in front of them, not just the road.',
@@ -494,22 +502,22 @@ export const CHANGELOG: ChangeEntry[] = [
   { id: 225, date: '2026-12-04', title: 'Placing things with a controller', items: [
     'Putting things down in your rooms now works properly on a controller: X turns the thing every time and B always finishes. Before, B was sometimes missed, X made you jump, and B reloaded your gun.',
   ] },
-  { id: 224, date: '2026-12-04', title: 'Tyre marks on the pavement', items: [
-    'Skid marks now show wherever the tyres were, on the road or up on the raised pavement.',
-    'A slide across the kerb leaves an unbroken streak, up the kerb and along the pavement.',
+  { id: 224, date: '2026-12-04', title: 'Tire marks on the sidewalk', items: [
+    'Skid marks now show wherever the tires were, on the road or up on the raised sidewalk.',
+    'A slide across the curb leaves an unbroken streak, up the curb and along the sidewalk.',
   ] },
   { id: 223, date: '2026-12-04', title: 'Workbenches and sofas', items: [
-    'A workshop\'s bench is a proper workbench now: a thick wooden top on square legs, a vice on the front edge, a tool chest, parts trays and a drill on it, and tools hung on a pegboard behind. You work at it standing, so you can\'t sit on it any more.',
+    'A workshop\'s bench is a proper workbench now: a thick wooden top on square legs, a vise on the front edge, a tool chest, parts trays and a drill on it, and tools hung on a pegboard behind. You work at it standing, so you can\'t sit on it any more.',
     'The sofa in a house\'s front room is a sofa, with a back and arms, and you sink into it like the other couches.',
   ] },
   { id: 222, date: '2026-12-04', title: 'Upstairs in more buildings', items: [
-    'Narrow office blocks and blocks of flats now have their upper floors too: the stairs run along a side wall, with rooms off a corridor beside them.',
+    'Narrow office blocks and apartment buildings now have their upper floors too: the stairs run along a side wall, with rooms off a corridor beside them.',
     'The bank, the police station, the casino, the strip clubs and the bars have stairs up through every floor as well. They sit in a corner clear of the vault, the cells, the bar and the stage.',
   ] },
   { id: 221, date: '2026-12-04', title: 'Every floor of a building', items: [
-    'Office blocks, blocks of flats, towers, houses, shops, bars, diners, clubs, workshops and the hospital now have every storey their windows show, up to nine, and you can walk all of them.',
-    'Stairs go up through every floor to the roof door; buildings of five storeys or more have an elevator beside them too. A two-storey house\'s stairs stop at its bedrooms.',
-    'Each floor has a corridor with rooms off it, fitted out for the building: offices and meeting rooms, flats with a kitchen, table, sofa and bedroom, the stores and office over a shop or bar, hospital wards, a house\'s bedrooms.',
+    'Office blocks, apartment buildings, towers, houses, shops, bars, diners, clubs, workshops and the hospital now have every floor their windows show, up to nine, and you can walk all of them.',
+    'Stairs go up through every floor to the roof door; buildings of five stories or more have an elevator beside them too. A two-story house\'s stairs stop at its bedrooms.',
+    'Each floor has a corridor with rooms off it, fitted out for the building: offices and meeting rooms, apartments with a kitchen, table, sofa and bedroom, the stores and office over a shop or bar, hospital wards, a house\'s bedrooms.',
     'A tower\'s floors step in where its shaft does, and the windows you look out of upstairs are the ones the building shows outside. Upstairs has a ceiling over you in first person.',
     'Fixed houses whose back rooms couldn\'t be reached from the front room.',
   ] },
@@ -529,11 +537,11 @@ export const CHANGELOG: ChangeEntry[] = [
     'Trying a locked door rattles its handle.',
   ] },
   { id: 216, date: '2026-12-04', title: 'Parks and the zoo, rebuilt', items: [
-    'Parks have gravel cross paths and a paved round plaza with a two-tier stone fountain, its water spilling over the bowl. Cast-iron benches line the paths facing them, with lamp posts, litter bins and flower planters, and the trees keep off the paths.',
+    'Parks have gravel cross paths and a paved round plaza with a two-tier stone fountain, its water spilling over the bowl. Cast-iron benches line the paths facing them, with lamp posts, trash cans and flower planters, and the trees keep off the paths.',
     'Every park, plaza and zoo bench is a seat: walk up and press E to sit on it, as with a chair indoors. The fountains are solid now.',
-    'The zoo has a proper gate with its name over it and ticket booths either side, a long promenade with lamps, and a viewing bay at every exhibit with a bench, a bin and a sign saying who lives there.',
+    'The zoo has a proper gate with its name over it and ticket booths either side, a long promenade with lamps, and a viewing bay at every exhibit with a bench, a trash can and a sign saying who lives there.',
     'Each pen is sized for its animal and dressed for it: shelters, rocks, logs, hay, troughs and acacias. You look in over a low stone wall and railing, or through glass at the lions and bears, with timber fences between the pens and a keepers\' yard round the back.',
-    'Lions, elephants, giraffes, zebras, rhinos, bears, penguins and camels are now properly modelled animals, with the right walk for each, from a penguin\'s waddle to a giraffe\'s long stride. They wander their pens, sometimes come up to the front to look at you, and stay inside even when they bolt.',
+    'Lions, elephants, giraffes, zebras, rhinos, bears, penguins and camels are now properly modeled animals, with the right walk for each, from a penguin\'s waddle to a giraffe\'s long stride. They wander their pens, sometimes come up to the front to look at you, and stay inside even when they bolt.',
   ] },
   { id: 215, date: '2026-12-04', title: 'Doors that open, stairs you climb', items: [
     'Shop, bar, house, back-room and roof doors are real hinged doors now. Walk into one and it swings open away from you, then swings shut behind you a moment later. People in the street use them too.',
@@ -568,14 +576,14 @@ export const CHANGELOG: ChangeEntry[] = [
     'The name on top of a shop\'s awning now reads from the road on every side of the street, with its letters standing up toward the building.',
     'From straight above you only see the name on top. The lettering along the front and ends shows when you\'re down in the street.',
   ] },
-  { id: 209, date: '2026-12-04', title: 'Raised pavements and kerb bumps', items: [
-    'Pavements now stand a kerb\'s height above the road all the way across, stepping down where people cross at junctions and at every driveway.',
-    'People, parked cars, street furniture, bus shelters, payphones and cash machines stand on the pavement instead of sinking into it.',
-    'Cars ride over kerbs on their springs: each wheel climbs or drops on its own, so the car pitches, leans and bounces. At the wheel or in the chase view you feel it too.',
-    'Knocking over a hydrant, bin or box makes a clank and jolts the car. Running into one too slowly to knock it down stops you with a thunk.',
+  { id: 209, date: '2026-12-04', title: 'Raised sidewalks and curb bumps', items: [
+    'Sidewalks now stand a curb\'s height above the road all the way across, stepping down where people cross at junctions and at every driveway.',
+    'People, parked cars, street furniture, bus shelters, payphones and cash machines stand on the sidewalk instead of sinking into it.',
+    'Cars ride over curbs on their springs: each wheel climbs or drops on its own, so the car pitches, leans and bounces. At the wheel or in the chase view you feel it too.',
+    'Knocking over a hydrant, trash can or box makes a clank and jolts the car. Running into one too slowly to knock it down stops you with a thunk.',
   ] },
   { id: 208, date: '2026-12-04', title: 'The quayside', items: [
-    'The seafront and the river quays have a proper railing now: steel posts and rails on a concrete upstand, instead of a solid grey wall.',
+    'The seafront and the river quays have a proper railing now: steel posts and rails on a concrete upstand, instead of a solid gray wall.',
     'Docks have timber mooring piles at their corners and cast-iron bollards along the water\'s edge.',
   ] },
   { id: 207, date: '2026-12-04', title: 'Menus in the games\' box', items: [
@@ -588,9 +596,9 @@ export const CHANGELOG: ChangeEntry[] = [
     'Buildings, street furniture, shop signs and gas stations no longer cost the game anything to keep in place each frame: they never move, so their positions are worked out once.',
     'From above, vehicles off the edge of the screen are skipped, as people already were.',
   ] },
-  { id: 205, date: '2026-12-04', title: 'Your name, centre stage', items: [
+  { id: 205, date: '2026-12-04', title: 'Your name, center stage', items: [
     'On the title screen your character\'s name now stands in the middle of the city, between the menu and your figure, with the first name as big as the screen allows.',
-    'Your record sits centred under it.',
+    'Your record sits centered under it.',
   ] },
   { id: 204, date: '2026-12-04', title: 'Holstered guns, steadier footing, phone at the wheel', items: [
     'People who carry a gun keep it put away until they mean to use it: a bartender, a doorman or someone out for a walk no longer stands about with a weapon in hand. It comes out when they fight, make an arrest or give chase.',
@@ -600,27 +608,27 @@ export const CHANGELOG: ChangeEntry[] = [
   ] },
   { id: 203, date: '2026-12-04', title: 'The jukebox shows what it\'s playing', items: [
     'The screen on a bar\'s jukebox now shows the same Home page as its touchscreen: what\'s playing with its sleeve and record, how far through and who picked it, what\'s up next, and tonight\'s featured records.',
-    'It\'s live: the whole bar sees songs start, finish and get queued, the progress bar and clock run, and the screen is washed in the colours of what\'s on.',
+    'It\'s live: the whole bar sees songs start, finish and get queued, the progress bar and clock run, and the screen is washed in the colors of what\'s on.',
   ] },
   { id: 202, date: '2026-12-04', title: 'Chase camera: ceilings and looking round', items: [
-    'Indoors and upstairs, the chase camera stops just under the ceiling or the floor above: look down and it goes no higher, so it never ends up inside the storey over you.',
+    'Indoors and upstairs, the chase camera stops just under the ceiling or the floor above: look down and it goes no higher, so it never ends up inside the floor over you.',
     'Driving in the chase view, the right stick (or the mouse) swings the camera all the way round your vehicle, and up over it or down low. Leave it a moment while you\'re moving and it eases back behind you; parked, it stays where you put it.',
     'A drive-by fires where the chase camera looks (out of the windows you can shoot from).',
   ] },
   { id: 201, date: '2026-12-04', title: 'Shop awnings', items: [
-    'Every named shop, bank, station and office in town has a canvas awning in its own colours, striped or plain, slanting out over the sidewalk above its door.',
+    'Every named shop, bank, station and office in town has a canvas awning in its own colors, striped or plain, slanting out over the sidewalk above its door.',
     'The name is printed big on top, so you can read it from above, and along the front and both ends, so you can read it walking or driving past.',
     'The names light up after dark. The old flat boards and the signs sticking out from the walls are gone.',
   ] },
   { id: 200, date: '2026-12-04', title: 'More on the outside walls', items: [
     'Brick and render buildings have a stone string course at each floor, and some have stone quoins up their corners.',
-    'Window frames are painted white or bronze (bare aluminium on concrete and steel), wide panes have a mullion, and the glass catches the sky.',
-    'Some windows have a blind half down or curtains drawn, by day as well as by night, and the odd flat has a box air-conditioner.',
+    'Window frames are painted white or bronze (bare aluminum on concrete and steel), wide panes have a mullion, and the glass catches the sky.',
+    'Some windows have a blind half down or curtains drawn, by day as well as by night, and the odd apartment has a box air-conditioner.',
     'Parapets have a stone coping, with dentils under it on brick; houses have a painted fascia under the eaves.',
   ] },
   { id: 199, date: '2026-12-04', title: 'Shipping containers', items: [
     'The container yards hold real shipping containers: ribbed steel walls and roofs, corner castings, forklift pockets, and cargo doors with their locking bars.',
-    'Stacks mix their colours, and each box is turned and weathered its own way.',
+    'Stacks mix their colors, and each box is turned and weathered its own way.',
   ] },
   { id: 198, date: '2026-12-04', title: 'Wheels that turn', items: [
     'Every car, truck, bike, wagon and trailer now rolls on turning wheels: as fast as it\'s going, backwards in reverse, still when it stops.',
@@ -660,7 +668,7 @@ export const CHANGELOG: ChangeEntry[] = [
   ] },
   { id: 190, date: '2026-12-04', title: 'Street furniture', items: [
     'Lamp posts are tapered steel poles on a cast base, with a curved arm and a proper street-light head that glows at night.',
-    'Fire hydrants, litter bins, newspaper boxes and mailboxes are real models now, not coloured blocks.',
+    'Fire hydrants, trash cans, newspaper boxes and mailboxes are real models now, not colored blocks.',
   ] },
   { id: 189, date: '2026-12-04', title: 'Title credit, reset', items: [
     'On the title screen your first name now runs twice as wide as your last name, which sits under it at half the size.',
@@ -675,11 +683,11 @@ export const CHANGELOG: ChangeEntry[] = [
     'Want it in every view? Settings → Steer assist in every view (off by default).',
   ] },
   { id: 186, date: '2026-12-04', title: 'Ground underfoot', items: [
-    'Up close, lawns show blades, clumps and the odd dry patch, and pavements and tarmac have grit and wear, instead of a smooth flat colour.',
+    'Up close, lawns show blades, clumps and the odd dry patch, and sidewalks and asphalt have grit and wear, instead of a smooth flat color.',
   ] },
   { id: 185, date: '2026-12-04', title: 'Front yards', items: [
     'Suburban yards have real clipped hedges down the sides and along the back, instead of a painted line.',
-    'Driveways run across the pavement to the road, and the kerb drops where they meet it.',
+    'Driveways run across the sidewalk to the road, and the curb drops where they meet it.',
     'Back-yard pools sit inside a raised stone coping and look sunk into the lawn.',
   ] },
   { id: 184, date: '2026-12-04', title: 'WTF in the bars and clubs', items: [
@@ -690,9 +698,9 @@ export const CHANGELOG: ChangeEntry[] = [
   { id: 183, date: '2026-12-04', title: 'No more black screens up close', items: [
     'In first person, a van parked tight against you or a container you\'re pressed up to no longer swallows the view: your eyes stay just outside it.',
   ] },
-  { id: 182, date: '2026-12-04', title: 'Kerbs', items: [
-    'Pavements now have a real kerb: a 13 cm step up from the road, painted red where there\'s no parking.',
-    'The kerb drops flush where people cross at junctions and across every driveway and gate.',
+  { id: 182, date: '2026-12-04', title: 'Curbs', items: [
+    'Sidewalks now have a real curb: a 13 cm step up from the road, painted red where there\'s no parking.',
+    'The curb drops flush where people cross at junctions and across every driveway and gate.',
   ] },
   { id: 181, date: '2026-12-04', title: 'Front doors', items: [
     'Shops and offices have glazed double doors with push bars where you walk in, softly lit from the lobby at night.',
@@ -715,13 +723,13 @@ export const CHANGELOG: ChangeEntry[] = [
     'Looking out of a car\'s seat, your head moves with it: thrown out of a hard turn, forward when you stamp on the brakes, back a touch as it pulls away.',
   ] },
   { id: 176, date: '2026-12-04', title: 'Wipers on', items: [
-    'Rain lands on your windscreen as fine drops, faster when you drive into it, and dries off slowly after.',
+    'Rain lands on your windshield as fine drops, faster when you drive into it, and dries off slowly after.',
     'The wipers sweep it clear: every few seconds in a drizzle, steadily in rain, flat out in a storm, and they park when it stops.',
     'Rain no longer falls inside the car you\'re sat in.',
     'Dented cars\' lamps no longer vanish.',
   ] },
   { id: 175, date: '2026-12-04', title: 'Mirrors that work', items: [
-    'The rear-view mirror shows the road behind you, live, out of the back window, reversed like a real one. It sits on the windscreen where a glance up and across finds it.',
+    'The rear-view mirror shows the road behind you, live, out of the back window, reversed like a real one. It sits on the windshield where a glance up and across finds it.',
     'On High graphics the door mirrors work too: your own flank down the inside edge and the lane behind.',
   ] },
   { id: 174, date: '2026-12-04', title: 'Riding along', items: [
@@ -731,8 +739,8 @@ export const CHANGELOG: ChangeEntry[] = [
   ] },
   { id: 173, date: '2026-12-04', title: 'Cockpits for everything', items: [
     'Helicopters have a real cockpit: an instrument panel with live gauges under a glare shield, the cyclic and collective, pedals and the seats, with the walls and roof round you and glass you can see out of.',
-    'Armoured trucks are lined in painted metal round their windscreen and windows, with a dash, wheel and benches down the back.',
-    'Motorbikes have live clocks. Riding in first person you are tucked down over the tank, with the clocks at the bottom of your view, and your own rider no longer gets in the way.',
+    'Armored trucks are lined in painted metal round their windshield and windows, with a dash, wheel and benches down the back.',
+    'Motorcycles have live clocks. Riding in first person you are tucked down over the tank, with the clocks at the bottom of your view, and your own rider no longer gets in the way.',
     'The jeep and the Spyder have a dash and wheel too, and the Spyder\'s seats now sit down in the car.',
     'In a tank you ride as the commander, head and shoulders out of the turret.',
   ] },
@@ -782,13 +790,13 @@ export const CHANGELOG: ChangeEntry[] = [
   ] },
   { id: 162, date: '2026-12-04', title: 'Look out through the glass', items: [
     'From the driver\'s seat you look out through tinted windows, framed by the pillars, with the roof lining over your head.',
-    'Turn your head and the side windows show the street, your mirror and your bonnet. From outside, other cars\' glass stays dark.',
+    'Turn your head and the side windows show the street, your mirror and your hood. From outside, other cars\' glass stays dark.',
   ] },
   { id: 161, date: '2026-12-04', title: 'Buildings stay standing as you walk up', items: [
     'In first person and the chase view, a shop or bar no longer vanishes down to its floor plan as you walk up to the door. The building stays standing until you step inside.',
   ] },
   { id: 160, date: '2026-12-04', title: 'Sit in the driver\'s seat', items: [
-    'First person in a vehicle puts you in the driver\'s seat: low in a sports car, high in a bus or a truck cab, looking down the bonnet.',
+    'First person in a vehicle puts you in the driver\'s seat: low in a sports car, high in a bus or a truck cab, looking down the hood.',
     'Turn your head in a vehicle with the mouse or the right stick, round over your shoulders. On the move it drifts back to the road ahead.',
     'The chase view stops short of walls instead of looking through them.',
   ] },
@@ -805,14 +813,14 @@ export const CHANGELOG: ChangeEntry[] = [
     'Walls have skirting boards, and by venue wood panelling in bars, a red band under a chrome rail in diners, and a bumper rail along the hospital\'s walls.',
   ] },
   { id: 157, date: '2026-12-04', title: 'Street lamps light the street', items: [
-    'At night in first person and the chase view, the lamps around you throw warm light on the pavement, the walls and passing cars.',
+    'At night in first person and the chase view, the lamps around you throw warm light on the sidewalk, the walls and passing cars.',
     'Pools of lamplight carry on far down the street, not just around you.',
   ] },
   { id: 156, date: '2026-12-04', title: 'Streets that hold up close', items: [
     'In first person and the chase view, shop signs stand up over the door, with a sign sticking out from the wall you can read from along the sidewalk.',
     'Trees, awnings and the railway over you stay solid at street level, with no see-through speckle.',
     'Street lamps glow at night with a soft halo, and tree canopies aren\'t black underneath any more.',
-    'From the street you see a proper sky: deeper blue overhead, greyer under cloud, and stars on clear nights. Far down a long street, the air hazes.',
+    'From the street you see a proper sky: deeper blue overhead, grayer under cloud, and stars on clear nights. Far down a long street, the air hazes.',
   ] },
   { id: 155, date: '2026-12-04', title: 'Your name in lights', items: [
     'The title screen puts your character\'s name up big beside them, with their record listed underneath: cash, bank, level, cars, record, deaths, time played and since when.',
@@ -894,8 +902,8 @@ export const CHANGELOG: ChangeEntry[] = [
     'A forklift is parked out of the way, and oil stains mark warehouse and workshop floors.',
   ] },
   { id: 138, date: '2026-12-04', title: 'Nightclubs light up', items: [
-    'Club dance floors are lit glass tiles that change on the beat: flashing checkerboards, waves rolling out from the middle, sweeps and sparkle, a new pattern every eight bars.',
-    'Coloured spotlights roam the floor, and the DJ works decks in a booth facing the dancers.',
+    'Club dance floors are lit glass tiles that change on the beat: flashing checcurboards, waves rolling out from the middle, sweeps and sparkle, a new pattern every eight bars.',
+    'Colored spotlights roam the floor, and the DJ works decks in a booth facing the dancers.',
     'The wall behind the club bar is lined with bottles.',
   ] },
   { id: 137, date: '2026-12-04', title: 'Rooms you can tell apart', items: [
@@ -909,7 +917,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'Gun shops have target stands and ammo crates; corner stores drinks fridges, produce and a lottery stand; pawn shops a safe and guitars.',
     'Bottles line the shelves behind every bar, and the bars have beer taps, a brass rail and a till.',
     'Warehouse racking holds pallets of boxes, wrapped loads and drums. Counters have tills, diners sauces and a pie case.',
-    'Offices have screens, keyboards and chairs at the desks; homes have made beds, a sink and hob, and plates on the table.',
+    'Offices have screens, keyboards and chairs at the desks; homes have made beds, a sink and stovetop, and plates on the table.',
   ] },
   { id: 135, date: '2026-12-04', title: 'Rematch at the bar games, darts match dropdowns, pool racks', items: [
     'After pool, darts or shuffleboard, everyone at the table gets a Rematch. Against a regular, it\'s the same regular again.',
@@ -922,7 +930,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'The chalkboards and player cards keep the legs and sets, and the right-hand board says which leg you\'re on. The stake is for the whole match.',
   ] },
   { id: 133, date: '2026-12-03', title: 'Darts stick where they scored', items: [
-    'A dart now goes into the board exactly where it scored. Before, a slanted dart could look a few millimetres off, sometimes just outside the treble or double it was given.',
+    'A dart now goes into the board exactly where it scored. Before, a slanted dart could look a few millimeters off, sometimes just outside the triple or double it was given.',
   ] },
   { id: 132, date: '2026-12-03', title: 'Player cards at the bar games, chalkboards by the dartboard', items: [
     'Pool, darts and shuffleboard show a card for each player along the top: their avatar, name, rating at that game, games won and score, with whoever\'s up marked.',
@@ -936,7 +944,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'The weights each side still has to throw sit in a tray under the board.',
   ] },
   { id: 130, date: '2026-12-03', title: 'Big darts up close, a cleaner shuffleboard, your time played', items: [
-    'A bullseye, treble or double no longer cuts to a replay: the camera drives in on the dart as it lands, holds on it with the call, and pulls back to the oche.',
+    'A bullseye, triple or double no longer cuts to a replay: the camera drives in on the dart as it lands, holds on it with the call, and pulls back to the oche.',
     'Shuffleboard shows one view of the whole board, as big as the screen allows (the small close-up above it is gone).',
     'Your time played and the days you\'ve played on are now counted, from today.',
     'Title screen: the latest update is bottom left and bigger; your character\'s card stands beside them with their level, time played, days played, deaths and start date.',
@@ -953,7 +961,7 @@ export const CHANGELOG: ChangeEntry[] = [
   { id: 127, date: '2026-12-03', title: 'Shuffleboard, polished', items: [
     'The shuffleboard is 3D now, still seen from above in both views: lacquered maple in strips, the lines and numbers painted under the finish, black gutters and pit, walnut rails.',
     'Three lamps hang along the board, with pools of light and a soft sheen on the wood.',
-    'The weights are chromed steel with your side\'s colour on the cap, and they cast shadows.',
+    'The weights are chromed steel with your side\'s color on the cap, and they cast shadows.',
   ] },
   { id: 126, date: '2026-12-03', title: 'Title screen: your nameplate and the latest update', items: [
     'Who you\'re playing as now sits under the menu as a nameplate, clear of your character.',
@@ -963,7 +971,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'The dartboard is 3D now: sisal face, steel wire spider, black catch ring, in a wooden wall cabinet with its doors open. The scores are chalked on the left door\'s slate.',
     'A lamp over the board: darts cast their shadows on it.',
     'Your next dart is in your hand in the foreground: it points where it would land, sways with you and draws back as the meter runs.',
-    'Thrown darts spin through the air and shiver as they stick, in the thrower\'s colours.',
+    'Thrown darts spin through the air and shiver as they stick, in the thrower\'s colors.',
   ] },
   { id: 124, date: '2026-12-03', title: 'Pool pockets sized like a bar table', items: [
     'The pockets are drawn their real size, set back into the rails behind the cushions\' jaws, as on a regulation bar table. Balls drop exactly as before.',
@@ -999,7 +1007,7 @@ export const CHANGELOG: ChangeEntry[] = [
   { id: 118, date: '2026-12-03', title: 'New mission markers', items: [
     'The spinning yellow arrow is gone. The objective is now marked on the ground, and the marking shows what to do there.',
     'Deliveries put a parcel pad on the doorstep. Parking jobs outline the bay. A car to take or a mark to kill gets brackets that follow it.',
-    'One marker per job: a delivery points at the door the whole time, not at the kerb, then the van, then the door. While you need a box, a small ring at the van\'s back doors shows where to get one.',
+    'One marker per job: a delivery points at the door the whole time, not at the curb, then the van, then the door. While you need a box, a small ring at the van\'s back doors shows where to get one.',
     'Off screen, a round badge with the same icon rides the screen edge and points the way, with the distance. On screen it hangs over the spot and fades as you arrive.',
     'Close by, the distance is measured straight rather than along the roads.',
   ] },
@@ -1023,14 +1031,14 @@ export const CHANGELOG: ChangeEntry[] = [
     'Swiftbox parcels are a new item. Pawn shops and salvage yards will buy them too.',
   ] },
   { id: 114, date: '2026-12-03', title: 'Story: Special Handling', items: [
-    'After Leave With Neighbour, Benny texts you: the fourth story mission, at the Swiftbox depot.',
+    'After Leave With Neighbor, Benny texts you: the fourth story mission, at the Swiftbox depot.',
     'Three boxes with no stickers go to Benny\'s place by Brickfield. Carry them into his house.',
     'The kid next door films the whole thing, until Benny pays him off in sneakers.',
     'Then Benny shows you round, and you find out where Swiftbox\'s missing parcels go.',
   ] },
-  { id: 113, date: '2026-12-03', title: 'Story: Leave With Neighbour', items: [
-    'After Time Off Task, Swifty texts you about a Neighbourhood Route: the third story mission, at the Swiftbox depot.',
-    'Five drops on Maple Court. Three customers are out, so leave their parcels with a neighbour. Mind the dog next door.',
+  { id: 113, date: '2026-12-03', title: 'Story: Leave With Neighbor', items: [
+    'After Time Off Task, Swifty texts you about a Neighborhood Route: the third story mission, at the Swiftbox depot.',
+    'Five drops on Maple Court. Three customers are out, so leave their parcels with a neighbor. Mind the dog next door.',
     'Meet Linda of Linda Live. She takes the parcels "for safety", then swears she never had them.',
     'Get one back from her back yard without her seeing you. A faint cone on the ground shows where she\'s looking. If she sees you, she reports you and your pay is docked.',
   ] },
@@ -1048,12 +1056,12 @@ export const CHANGELOG: ChangeEntry[] = [
     'The Swiftbox Shift marker starts as soon as you walk into it, even if you finished your last shift close by.',
   ] },
   { id: 109, date: '2026-12-03', title: 'Swiftbox deliveries rebuilt', items: [
-    'Swiftbox: the arrow sends you to the kerb outside each drop, not onto the front lawn. Park anywhere close and get out.',
+    'Swiftbox: the arrow sends you to the curb outside each drop, not onto the front lawn. Park anywhere close and get out.',
     'Swiftbox: grab a box from the back of the van, from either side near the back or from the back doors. A van backed up against a wall still gives one up.',
     'Houses have a front path, a step and a doormat at the front door. That\'s where the box goes, and you can hand it over from anywhere on the step.',
     'Some drops are at businesses: shops, bars, diners, gas stations, showrooms and office lobbies. The arrow takes you to the door, in, and up to the counter. Deliveries never go upstairs, into homes or apartment blocks, or into the clubs.',
     'The job panel names each drop: "Drive to the next drop: Gas & Go, Riverside".',
-    'Every house and business on the delivery list has been checked: you can walk from the kerb to each one and hand the box over.',
+    'Every house and business on the delivery list has been checked: you can walk from the curb to each one and hand the box over.',
   ] },
   { id: 108, date: '2026-12-03', title: 'New song on The Lot Lizzard', items: [
     '97.9 The Lot Lizzard has a new song: "I\'m Not the Founder\'s Kid" by Muddy Water Reunion.',
@@ -1065,7 +1073,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'Gang payphones no longer offer Upstairs Pickup. For now, every package job is picked up and dropped off out on the street.',
   ] },
   { id: 105, date: '2026-12-03', title: 'Swiftbox drops on the ground floor', items: [
-    'Swiftbox: every delivery goes to a front door at street level, on Four Minutes, Priority and the regular shifts. No more carrying boxes up to flats and offices.',
+    'Swiftbox: every delivery goes to a front door at street level, on Four Minutes, Priority and the regular shifts. No more carrying boxes up to apartments and offices.',
   ] },
   { id: 104, date: '2026-12-03', title: 'The Mullet in the bars', items: [
     'Bars now mix 100.3 The Mullet in with The Eagle, The Lot Lizzard and Flannel FM.',
@@ -1081,7 +1089,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'Shuffleboard: on the whole board at the bottom, the 1, 2 and 3 scoring numbers are at the far end on the right, where you score. They used to be at your end.',
   ] },
   { id: 100, date: '2026-12-03', title: 'Replays that matter', items: [
-    'Darts: a bull, treble or double only gets the slow-motion replay when it counts in the game you\'re playing. A treble on a dead Cricket number, a bust, a double before you\'re on, or a number that isn\'t this round\'s just lands.',
+    'Darts: a bull, triple or double only gets the slow-motion replay when it counts in the game you\'re playing. A triple on a dead Cricket number, a bust, a double before you\'re on, or a number that isn\'t this round\'s just lands.',
     'Darts: the winning dart is always replayed.',
   ] },
   { id: 99, date: '2026-12-03', title: 'Quicker Killer, shuffleboard fix', items: [
@@ -1095,7 +1103,7 @@ export const CHANGELOG: ChangeEntry[] = [
   ] },
   { id: 97, date: '2026-12-03', title: 'Darts: eight games, up to six players', items: [
     'Dartboards play 501, 301, Cricket, Killer, Baseball, Round the Clock, Shanghai and Halve-It. Whoever steps up first picks the game.',
-    'Switch rules on or off when you step up: double in and double out for 501 and 301, cut-throat Cricket, doubles and trebles skipping ahead round the clock, all 20 rounds of Shanghai, five lives in Killer.',
+    'Switch rules on or off when you step up: double in and double out for 501 and 301, cut-throat Cricket, doubles and triples skipping ahead round the clock, all 20 rounds of Shanghai, five lives in Killer.',
     'One to six at a board. Other players can step up and you can call regulars over until the first player starts the game. Everyone stakes the same and the winner takes the pot.',
     'On your own it\'s free practice: no stake, and half the usual darts XP.',
     'Walk away mid-game and you lose your stake. Everyone else plays on.',
@@ -1140,7 +1148,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'Bars\' radios shuffle between The Eagle, The Lot Lizzard and Flannel FM, a song off each in turn.',
   ] },
   { id: 90, date: '2026-12-03', title: 'One Benny', items: [
-    'Benny from Swiftbox is the only Benny now. The old Benny Lutz no longer rings newcomers or nudges you towards payphone work.',
+    'Benny from Swiftbox is the only Benny now. The old Benny Lutz no longer rings newcomers or nudges you toward payphone work.',
     'The Swiftbox shift marker stays at the depot when the next story mission is waiting there too: it stands a few steps beside it.',
     'A shift is your own: starting one doesn\'t ring your crew, and each of you can take a shift of your own.',
   ] },
@@ -1165,19 +1173,19 @@ export const CHANGELOG: ChangeEntry[] = [
     'Two drops need a signature: wait at the door with the box until the customer finally comes down.',
   ] },
   { id: 85, date: '2026-12-03', title: 'Upstairs deliveries you can find', items: [
-    'A parcel for an office or a flat goes to its door in the corridor, and it\'s delivered the moment you reach it.',
+    'A parcel for an office or an apartment goes to its door in the corridor, and it\'s delivered the moment you reach it.',
     'The objective says which floor from the moment you set off, and tells you when you\'re on the wrong one.',
     'On the right floor the yellow arrow hangs over the door. Jobs up in a tower or a block get the arrow on their floor too.',
   ] },
   { id: 84, date: '2026-12-03', title: 'Swiftbox shifts', items: [
     'After your first Swiftbox shift, the depot always has another: walk into its marker for a shift whenever you like.',
-    'Every shift is a new route: two to seven parcels to homes anywhere in the city, some of them up in a flat.',
+    'Every shift is a new route: two to seven parcels to homes anywhere in the city, some of them up in an apartment.',
     'It pays $60 a shift, however many parcels. Shifts run until Swiftbox fires you.',
     'Finishing a mission on a marker no longer starts the next one under you: step away first.',
   ] },
   { id: 83, date: '2026-12-03', title: 'Music in the bars', items: [
     'Bars play the radio now: The Eagle, The Gallows, New Country, Radio Bayhaven or The Lot Lizzard, whichever broadcasts from that part of town.',
-    'Strip clubs pick their station by neighbourhood too.',
+    'Strip clubs pick their station by neighborhood too.',
     'It\'s the same song a car outside is playing, and it fades in at the door.',
   ] },
   { id: 82, date: '2026-12-03', title: 'Your phone rides on the dash', items: [
@@ -1186,7 +1194,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'The radar stays up while you drive.',
   ] },
   { id: 81, date: '2026-12-03', title: 'New song on The Lot Lizzard', items: [
-    '97.9 The Lot Lizzard plays "Window Four" by The Waiting Room, off Now Serving: nearly five minutes of swirling organ about the longest queue in Bayhaven.',
+    '97.9 The Lot Lizzard plays "Window Four" by The Waiting Room, off Now Serving: nearly five minutes of swirling organ about the longest line in Bayhaven.',
   ] },
   { id: 80, date: '2026-12-03', title: 'Default controls', items: [
     'Controls now have two layouts, for keyboard and controller each: Default, laid out the way the big open-world games do it, and Custom, your own.',
@@ -1200,7 +1208,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'Pool tables and dartboards play at any hour, even after the bar\'s counter shuts.',
     'Walk up to a pool table someone\'s using and you get the bar\'s other one. If another player\'s waiting there, you take them on; if not, play a regular.',
     'Pool sounds: the cue on the ball, balls clacking as hard as they hit, the crack of the break, a ball dropping into a pocket. Darts thud into the board.',
-    'Hit a bullseye, a treble or a double and you see it again in 3D: the dart leaves the hand, the camera follows it down to the board, and it shivers to a stop.',
+    'Hit a bullseye, a triple or a double and you see it again in 3D: the dart leaves the hand, the camera follows it down to the board, and it shivers to a stop.',
     'Pulling the cue back shows a power meter, and the Aim buttons hold the aim where they put it.',
   ] },
   { id: 78, date: '2026-12-03', title: 'XP and levels', items: [
@@ -1266,24 +1274,24 @@ export const CHANGELOG: ChangeEntry[] = [
     'A passer-by who sees it only reports it: that alone isn\'t a star, but a second one is.',
   ] },
   { id: 66, date: '2026-12-02', title: 'Long cars park on the street', items: [
-    'Limos, semis and other long vehicles park at the kerb, taking a couple of spaces end to end, instead of sitting crossways over a row of a parking lot\'s spaces.',
+    'Limos, semis and other long vehicles park at the curb, taking a couple of spaces end to end, instead of sitting crossways over a row of a parking lot\'s spaces.',
     'NO PARKING stencils look less worn.',
   ] },
   { id: 65, date: '2026-12-02', title: 'Driveways left unpainted', items: [
-    'The red kerb paint stops either side of a driveway or a parking lot\'s entrance, as in a real city. It\'s still no parking across it: block it and you\'ll be towed.',
+    'The red curb paint stops either side of a driveway or a parking lot\'s entrance, as in a real city. It\'s still no parking across it: block it and you\'ll be towed.',
   ] },
-  { id: 64, date: '2026-12-02', title: 'Unbroken red kerbs', items: [
-    'A bit of kerb between two red stretches that\'s too short to park a car in is red too, so the kerb reads as one run, the way a city paints it.',
+  { id: 64, date: '2026-12-02', title: 'Unbroken red curbs', items: [
+    'A bit of curb between two red stretches that\'s too short to park a car in is red too, so the curb reads as one run, the way a city paints it.',
   ] },
   { id: 63, date: '2026-12-02', title: 'No parking, plain to see', items: [
-    'Where you can\'t park, the kerb is painted red, scuffed where tyres have rubbed it.',
+    'Where you can\'t park, the curb is painted red, scuffed where tires have rubbed it.',
     'Longer no-parking stretches in front of driveways have NO PARKING stencilled in the lane.',
     'Leave a car there and the tow truck will come for it, as before.',
   ] },
   { id: 62, date: '2026-12-02', title: 'What you buy is yours', items: [
     'Busted, the police only take guns you found or took off someone, and anything illegal. Guns you bought from a shop stay with you, as they already did when you die.',
     'Every car you own is insured. If one is destroyed, claim it in the phone\'s Insurance app: pay the excess and it\'s back in your garage a minute later. If another player wrecked it, they pay and your claim is free.',
-    'A car you call comes out of your garage repaired: engine, tyres, parts and bodywork.',
+    'A car you call comes out of your garage repaired: engine, tires, parts and bodywork.',
   ] },
   { id: 61, date: '2026-12-02', title: 'Server settings', items: [
     'Whoever starts a game picks its server settings on the New game screen, and as host can change them any time from the pause menu, under Online.',
@@ -1292,7 +1300,7 @@ export const CHANGELOG: ChangeEntry[] = [
   ] },
   { id: 60, date: '2026-12-02', title: 'Your car finds you', items: [
     'A car you call takes the short way to you, through traffic, instead of circling the blocks round you.',
-    'It parks at the kerb near you, pulling in from the right side of the road.',
+    'It parks at the curb near you, pulling in from the right side of the road.',
   ] },
   { id: 59, date: '2026-12-02', title: 'A tidier map', items: [
     'Zoomed out, pins that crowd together become one with a count on it; hover it to see what\'s there.',
@@ -1302,7 +1310,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'Floors are made of something: shop tiles, a diner\'s checks, wooden boards at home, sealed concrete in warehouses and workshops, carpet in offices and the casino, terrazzo in banks and towers.',
     'Cut walls get a dark top edge, so a room\'s plan reads clearly from above.',
     'Each kind of place keeps its own things against the walls: coolers at gas kiosks, a jukebox in diners, speaker stacks in clubs, filing cabinets at precincts, pallets in warehouses, tool chests in workshops, bookshelves and TVs at home.',
-    'Ceiling lights throw pools on the floor, brighter at night, in each place\'s own colour.',
+    'Ceiling lights throw pools on the floor, brighter at night, in each place\'s own color.',
   ] },
   { id: 57, date: '2026-12-02', title: 'Better light', items: [
     'By day the sun is stronger and the sky fills less, so sunlit sides stand out from shaded ones.',
@@ -1311,7 +1319,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'Rain soaks the streets darker, and they dry out after it stops.',
   ] },
   { id: 56, date: '2026-12-02', title: 'Lived-in streets', items: [
-    'Roads show their age: worn wheel paths, cracks, filled-in trenches, and a gutter along each kerb with drains and litter.',
+    'Roads show their age: worn wheel paths, cracks, filled-in trenches, and a gutter along each curb with drains and litter.',
     'Newspaper boxes stand at busy corners.',
   ] },
   { id: 55, date: '2026-12-02', title: 'Only busts go on your record', items: [
@@ -1364,7 +1372,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'Their looks keep what fits the builder and start plain where it doesn\'t: Characters › Edit look to dress them again.',
   ] },
   { id: 43, date: '2026-12-02', title: 'Your character on the title screen', items: [
-    'The character you\'re playing as now stands front and centre on the title screen, from the waist up, lit like the character builder.',
+    'The character you\'re playing as now stands front and center on the title screen, from the waist up, lit like the character builder.',
     'Turn them with the right stick, Q and E, or by dragging.',
   ] },
   { id: 42, date: '2026-12-02', title: 'Dancers take turns on stage', items: [
@@ -1384,9 +1392,9 @@ export const CHANGELOG: ChangeEntry[] = [
   ] },
   { id: 39, date: '2026-12-02', title: 'A new character builder', items: [
     'Build your character full size on a lit stage. The camera moves to whatever you\'re changing, and you can turn them by dragging, with the right stick, or with Q and E.',
-    'New: body types and height, facial hair, and styles for tops, bottoms, shoes and hats (hoodies, jackets, shirt and tie, skirts, boots, fedoras and more), each in its own colour.',
+    'New: body types and height, facial hair, and styles for tops, bottoms, shoes and hats (hoodies, jackets, shirt and tie, skirts, boots, fedoras and more), each in its own color.',
     'Accessories: glasses, sunglasses and aviators, gold and silver chains, and watches.',
-    'Randomise everything or one category at a time. Ctrl+Z undoes, and you can edit an existing character\'s look from Characters.',
+    'Randomize everything or one category at a time. Ctrl+Z undoes, and you can edit an existing character\'s look from Characters.',
     'Characters made before this update are gone: make a new one.',
   ] },
   { id: 38, date: '2026-12-02', title: 'Dancers off the stage', items: [
@@ -1436,9 +1444,9 @@ export const CHANGELOG: ChangeEntry[] = [
     'Lightning has its thunder: a close crack right after the flash, or a distant roll a few seconds later.',
   ] },
   { id: 28, date: '2026-12-02', title: 'Jobs indoors and upstairs', items: [
-    'House Call: a rival is hiding out in a flat or office upstairs, with muscle on the stairs. Go up and get him.',
+    'House Call: a rival is hiding out in an apartment or office upstairs, with muscle on the stairs. Go up and get him.',
     'Last Call: a rival soldier is drinking in a bar or club, with company.',
-    'Upstairs Pickup: the package is up in a flat. You have to get up there, into the room with it.',
+    'Upstairs Pickup: the package is up in an apartment. You have to get up there, into the room with it.',
     'New kind of job, the meeting: go and hear someone out, indoors or upstairs. Sometimes it\'s a set-up, and you have to get out alive.',
     'The job arrow points at the building when the job is upstairs, and the objective says which floor.',
   ] },
@@ -1481,7 +1489,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'Passengers can turn right round and shoot out of the back window at whoever\'s chasing you. The driver still can\'t fire behind.',
   ] },
   { id: 21, date: '2026-12-02', title: 'Stairs to the roof', items: [
-    'Every building two storeys or taller that isn\'t a house now has stairs in a back corner, up to a door on the roof.',
+    'Every building two stories or taller that isn\'t a house now has stairs in a back corner, up to a door on the roof.',
     'Walk in off the street and up onto the roof, or land a helicopter up there and take the stairs down.',
   ] },
   { id: 20, date: '2026-12-02', title: 'People have lives off the clock', items: [
@@ -1493,7 +1501,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'Cars you buy stay yours after a server restart, and in any room you join: press H or use the phone\'s Cars app and they\'re brought to you.',
   ] },
   { id: 18, date: '2026-12-02', title: 'Faces in your contacts', items: [
-    'Every contact in your phone has a face, in their gang\'s colours: Nico and Lupe in Varrio green, Declan and Danny in Local 9 red, and so on.',
+    'Every contact in your phone has a face, in their gang\'s colors: Nico and Lupe in Varrio green, Declan and Danny in Local 9 red, and so on.',
     'The caller\'s face shows big when they ring and while you\'re on the call.',
   ] },
   { id: 17, date: '2026-12-02', title: 'Paramedics get on with it', items: [
@@ -1524,7 +1532,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'She keeps what you throw.',
   ] },
   { id: 12, date: '2026-12-02', title: 'CarPal is back to full size', items: [
-    'The car screen is full size again, bottom centre: apps down the left (Dashboard, Maps, Audio, Phone, Messages) and the app beside them.',
+    'The car screen is full size again, bottom center: apps down the left (Dashboard, Maps, Audio, Phone, Messages) and the app beside them.',
     'The phone button (P, or LB on a controller) puts CarPal away and brings it back, like the phone on foot. It remembers which you left it.',
     'A call coming in brings CarPal up by itself, and it goes away again when the call ends.',
     'Strip clubs play rock, rap or country: The Eagle, Radio Bayhaven or New Country.',
@@ -1578,7 +1586,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'Strip clubs (pink heart) and nightclubs (purple note) have their own pins on the map and rows in its legend.',
   ] },
   { id: 3, date: '2026-12-02', title: 'Strip clubs', items: [
-    'Peaches: cheap dives by the docks, the industrial estate, the projects and the barrio. One plywood stage, one pole, a bouncer on the door.',
+    'Peaches: cheap dives by the docks, the industrial park, the projects and the barrio. One plywood stage, one pole, a bouncer on the door.',
     'Velvet Room in commercial and midtown: a main stage with a runway, three poles, booths and tables.',
     'The Crown Club downtown: a gold main stage, two side stages, a private VIP room and three bouncers.',
     'Dancers dance on the stages and the punters sit and watch. Every club can be bought as a business or robbed at the bar.',
@@ -1588,12 +1596,12 @@ export const CHANGELOG: ChangeEntry[] = [
     'Below 30% health the edges of your screen go blood red and pulse, stronger the closer you are to dying.',
   ] },
   { id: 1, date: '2026-12-02', title: 'Car damage and repairs', items: [
-    'Cars now track their parts: engine, radiator, brakes, steering and each tyre. Hits damage the side they land on, and bullets can blow a tyre.',
-    'Damage shows in how it drives: bent steering pulls, a flat front tugs its way, worn brakes stop late, both rear tyres gone and you\'re on the rims.',
+    'Cars now track their parts: engine, radiator, brakes, steering and each tire. Hits damage the side they land on, and bullets can blow a tire.',
+    'Damage shows in how it drives: bent steering pulls, a flat front tugs its way, worn brakes stop late, both rear tires gone and you\'re on the rims.',
     'A smashed radiator leaks: drive on it and the engine overheats, steams and loses power until it seizes.',
     'Mechanics (Auto Repair, the R on the map): pull onto the pad and choose what to fix, or fix everything.',
     'Paint shops are now Paint & Body: new paint and the dents knocked out. Engines and parts are the mechanic\'s job.',
-    'Duct tape patches a car up to 40%, a toolkit to 75%. Neither fixes tyres or bodywork.',
+    'Duct tape patches a car up to 40%, a toolkit to 75%. Neither fixes tires or bodywork.',
   ] },
 ];
 

@@ -1,6 +1,6 @@
 // The delivery-run cabinet's numbers, from the user's Paper Route (the paper-route repo, games/route:
-// street.json, days.json, scoring.json, obstacles.json). Metres and seconds; x across the street
-// (the near side's houses at -14.5, its kerb at -1.5, the far kerb at 8.4), s along it.
+// street.json, days.json, scoring.json, obstacles.json). Meters and seconds; x across the street
+// (the near side's houses at -14.5, its curb at -1.5, the far curb at 8.4), s along it.
 
 export const SCORE = {
   mailbox: 250, doorstep: 100, window: 75, bundle: 20, target: 150, ramp: 100,
@@ -10,7 +10,7 @@ export const SCORE = {
 export const STREET = {
   lots: 20, lotLength: 14, startRun: 26, intersectionAfter: 10, intersectionLength: 16,
   bonusGap: 18, bonusLength: 120, finishRun: 20,
-  /** The near side, across: house fronts, the porch's edge, the mailboxes, the kerb, the lane line, the far kerb. */
+  /** The near side, across: house fronts, the porch's edge, the mailboxes, the curb, the lane line, the far curb. */
   front: -11, porch: -9.6, mailbox: -4, curb: -1.5, laneLine: 3.5, farCurb: 8.4,
   rideMin: -10.3, rideMax: 7.9,
   zones: { lawn: [-9.6, -4.8], sidewalk: [-3.3, -1.9], kerb: [-2, -1.9], nearLane: [0.6, 1.6], farLane: [5.4, 6.4] } as Record<string, [number, number]>,

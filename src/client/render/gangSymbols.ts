@@ -1,5 +1,5 @@
 // Gang symbols for graffiti: a registry of drawers keyed by symbol kind (the pack says which kind
-// a gang uses). Simple, instantly recognisable shapes: each draws centred on (0, 0) within a box
+// a gang uses). Simple, instantly recognizable shapes: each draws centered on (0, 0) within a box
 // of size s, filled with `color`, details in `accent`. Strokes use the current strokeStyle as the
 // outline so the art code can draw outline-only "throws" too.
 type Draw = (ctx: CanvasRenderingContext2D, s: number, color: string, accent: string, outlineOnly: boolean) => void;

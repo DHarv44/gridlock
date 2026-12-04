@@ -87,7 +87,7 @@ function vehicleHit(w: World, a: Vehicle, b: Vehicle, h: Hit): void {
   if (impact > RULES.crashSafe) {
     const base = (impact - RULES.crashSafe) * RULES.crashDamage;
     const da = a.seats[0], db = b.seats[0];
-    // Each takes the dent on the side facing the other (the normal points from b towards a).
+    // Each takes the dent on the side facing the other (the normal points from b toward a).
     damageVehicle(w, a, base * clamp(mb / ma, 0.15, 4) * (b.spec.crushes ? 4 : 1), db, { x: a.body.x - h.nx * 50, y: a.body.y - h.ny * 50 });
     damageVehicle(w, b, base * clamp(ma / mb, 0.15, 4) * (a.spec.crushes ? 4 : 1), da, { x: b.body.x + h.nx * 50, y: b.body.y + h.ny * 50 });
     // Metal on metal strikes sparks (a horse or a wagon doesn't: shared/materials.ts).

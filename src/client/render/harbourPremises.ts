@@ -1,10 +1,10 @@
-// The fishing harbour's premises (ZoneSpec.premises, world/harbourLots.ts) as the pack dresses them.
+// The fishing harbor's premises (ZoneSpec.premises, world/harbourLots.ts) as the pack dresses them.
 // Their names, where a premises isn't a property (Storefronts names those): on an awning over the door
 // of a shop, an office or a shack (shopAwnings.ts), and on a hall or a shed painted big across its roof,
 // reading from the road for the camera overhead, and along a board high on its front for the street.
 // Their kit (art/fishing.py, PremisesSpec.dress): the market's canopy along its front, roof extractors,
-// the cannery's flue, the cold store's condensers down its side, the harbourmaster's flagpole, picnic
-// tables out front, nets drying by the lofts. And each harbour's boatyard: boats hauled out on the
+// the cannery's flue, the cold store's condensers down its side, the harbormaster's flagpole, picnic
+// tables out front, nets drying by the lofts. And each harbor's boatyard: boats hauled out on the
 // hardstand either side of the slipway, the winch at its head (world/harbour.ts boatyard); fish boxes
 // and lobster pots stacked along the wharf; the market's stalls out front (world/fishMarket.ts).
 import * as THREE from 'three';
@@ -20,7 +20,7 @@ import { playerFade } from './playerFade';
 import { type ShopAwnings, shopSign } from './shopAwnings';
 
 const paintCache = new Map<string, THREE.CanvasTexture>();
-/** The name in white capitals on a band of the premises' colour, bordered. */
+/** The name in white capitals on a band of the premises' color, bordered. */
 function paint(text: string, bg: string): THREE.CanvasTexture {
   const hit = paintCache.get(text + bg);
   if (hit) return hit;

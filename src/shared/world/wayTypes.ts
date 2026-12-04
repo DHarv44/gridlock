@@ -1,7 +1,7 @@
 // Raised ways: an elevated railway's viaduct (world/railgen.ts). It runs along one line of the grid
 // (its own corridor through the blocks, world/corridors.ts) on its own strip off the map (world/
 // levels.ts: strip WAY0 + index), so nothing on it touches the street; drawing puts it back over its
-// corridor at the height its profile gives. Sizes in metres.
+// corridor at the height its profile gives. Sizes in meters.
 
 export { MAX_WAYS, WAY0 } from './levels';
 

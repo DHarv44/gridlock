@@ -36,7 +36,7 @@ class H:
         return self.rake_ * max(0.0, t) ** 3 * z / (self.D + self.sheer)
 
     def section(self, t, n=2.6, m=9):
-        """Half a section at t: [(y, z)] from the keel on the centreline out and up to the gunwale."""
+        """Half a section at t: [(y, z)] from the keel on the centerline out and up to the gunwale."""
         b, k = self.breadth(t), self.keel(t)
         d = self.top(t) - k
         pts = []

@@ -1,4 +1,4 @@
-// A zoo pen's floor as its book has it (render/zooPens.ts): its ground's colour with a little texture
+// A zoo pen's floor as its book has it (render/zooPens.ts): its ground's color with a little texture
 // and the pool where it has one, painted onto a sheet laid just over the city's ground paint (which
 // has the pen as the city laid it out: render/groundsPaint.ts), so a new floor or a pool dug shows
 // at once without repainting the ground.
@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import type { Rect } from '../../shared/math';
 import { POOL, POOL_EDGE, speckle } from './groundsPaint';
 
-/** Pixels a metre, and the most a side. */
+/** Pixels a meter, and the most a side. */
 const RES = 4, MAX = 256;
 /** How high over the ground paint it lies. */
 const LIFT = 0.03;
@@ -16,7 +16,7 @@ export function penFloor(r: Rect, color: string, pool: Rect | undefined, seed: n
   const c = document.createElement('canvas');
   c.width = Math.min(MAX, Math.ceil(w * RES)); c.height = Math.min(MAX, Math.ceil(h * RES));
   const g = c.getContext('2d')!;
-  // Drawn in world metres: the canvas's top row is the pen's y0 edge.
+  // Drawn in world meters: the canvas's top row is the pen's y0 edge.
   g.setTransform(c.width / w, 0, 0, c.height / h, -r.x0 * (c.width / w), -r.y0 * (c.height / h));
   g.fillStyle = color; g.fillRect(r.x0, r.y0, w, h);
   speckle(g, r, seed);

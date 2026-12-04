@@ -1,5 +1,5 @@
 // Who lives in a home (census.ts): a family as a household, made up the way households are in a
-// city. A house is mostly families; a flat as often a single person, a couple or flatmates. Ages and
+// city. A house is mostly families; an apartment as often a single person, a couple or roommates. Ages and
 // each member's place in the family come with it; names come later (familyNames.ts).
 import { Rng } from '../../shared/rng';
 import type { Gender } from '../../shared/packs/characters';

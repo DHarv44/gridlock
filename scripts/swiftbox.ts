@@ -1,4 +1,4 @@
-// Headless check of Swiftbox (a campus service with rounds): its fulfilment centre fills a run of
+// Headless check of Swiftbox (a campus service with rounds): its fulfillment center fills a run of
 // two or three blocks in the industrial district beside an arterial, residents work there, and its
 // vans go out, pull up at homes while the courier walks to the door, and come back.
 // `npx tsx scripts/swiftbox.ts [seed]`
@@ -16,7 +16,7 @@ room.stop();
 const w = room.world, c = w.city;
 const si = SERVICES.findIndex((s) => s.campus);
 const place = c.services.find((p) => p.spec === si);
-check(!!place, `the fulfilment centre is on the map (${place?.name})`);
+check(!!place, `the fulfillment center is on the map (${place?.name})`);
 if (!place) process.exit(1);
 const lot = c.lots[place.lot], block = c.blocks[lot.block];
 const shed = lot.building!.rect;

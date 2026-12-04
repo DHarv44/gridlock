@@ -1,6 +1,6 @@
 // The shapes a ped's pieces take (street audit P2; art/people.py): the head, torso, limbs, hands,
 // shoes and hair are Blender forms that fill a unit box, stretched by pedDress.ts box() to each
-// piece's own box, so every size, colour and pose stays the wardrobe's. Until the forms load (or
+// piece's own box, so every size, color and pose stays the wardrobe's. Until the forms load (or
 // if they don't), the pieces are plain boxes.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';

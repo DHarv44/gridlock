@@ -19,7 +19,7 @@ export function workFloor(i: Interior, add: Add): void {
   const rng = new Rng(i.building * 613 + 11), room = i.room;
   const solid = [...i.props.map((p) => p.rect), ...i.walls.map((w) => w.rect)];
   const clear = (r: Rect) => inside(r, room) && !solid.some((s) => overlaps(s, r));
-  // Aisle lines a quarter-metre off each long face of the racking.
+  // Aisle lines a quarter-meter off each long face of the racking.
   for (const p of i.props) {
     if (p.kind !== 'rack') continue;
     const r = p.rect, horiz = r.x1 - r.x0 >= r.y1 - r.y0;

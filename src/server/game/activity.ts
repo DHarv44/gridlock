@@ -1,5 +1,5 @@
 // What someone's doing, in words, for the inspect panel (game/inspection.ts). The engine names its
-// own verbs here: its tasks, the poses kept at a spot (dancing, sitting), what its behaviours do when
+// own verbs here: its tasks, the poses kept at a spot (dancing, sitting), what its behaviors do when
 // kept at one, and what its systems post people to do (AiState.post.doing: dealing cards, a delivery).
 // What a kind of person does at their spot is the pack's (PedArchetype.atPost: "Tending bar").
 import type { Behaviour, PostPose } from '../../shared/packs/types';
@@ -24,7 +24,7 @@ const GOING: Record<Exclude<PostPose, 'sit'>, string> = {
   dance: 'Heading for the stage', pole: 'Heading for the pole', lap: 'Going over to a customer',
 };
 
-/** Kept at a spot with nothing more said about it: what each behaviour does there. */
+/** Kept at a spot with nothing more said about it: what each behavior does there. */
 const AT_POST: Record<Behaviour, string> = {
   civilian: 'Standing', gang: 'Hanging out', police: 'On duty', military: 'Standing guard', medic: 'On standby',
   firefighter: 'On standby', dealer: 'Waiting for customers', streetwalker: 'Waiting for customers', guard: 'On guard',

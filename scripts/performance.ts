@@ -157,7 +157,7 @@ try {
       w.peds.size, w.vehicles.size, worstPhase, worstPhaseMs.toFixed(1), registered,
       saveBytes === undefined ? '' : Math.round(saveBytes / 1024)].join(','));
   }
-  if (scenario === 'ride') console.log('Feeder bus distance (metres),' + Math.round(rideDistance));
+  if (scenario === 'ride') console.log('Feeder bus distance (meters),' + Math.round(rideDistance));
   console.log('phase,mean_ms_per_tick,worst_ms,largest_phase_on_over_budget_ticks');
   for (const [phase, stats] of [...totals].sort((a, b) => b[1].ms - a[1].ms)) {
     console.log([phase, (stats.ms / (minutes * TICK_HZ * 60)).toFixed(3), stats.worst.toFixed(1), stats.over].join(','));

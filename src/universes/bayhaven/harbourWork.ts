@@ -21,14 +21,14 @@ export const HARBOUR_PEDS: PedArchetype[] = [
     look: { skin: SKIN, top: ['#f2f2ee', '#e8eef0', '#9ab8d0'], bottom: ['#f2f2ee', '#2c3e57'], hat: ['#f2f2ee', '#2c3e57'], hatChance: 0.6 } },
   { ...base, id: 'fish_buyer', name: 'Fish buyer', cash: [150, 600], atPost: 'Buying fish',
     look: { skin: SKIN, top: ['#3e4a3a', '#4a3e30', '#2e3a44'], bottom: ['#2a2e35', '#4a4236'], hat: ['#3a3630', '#2a2e35'], hatChance: 0.5 } },
-  // The cannery's and the cold store's hands: white coats, hairnets, blue trousers.
+  // The cannery's and the cold store's hands: white coats, hairnets, blue pants.
   { ...base, id: 'cannery_hand', name: 'Cannery worker',
     look: { skin: SKIN, top: ['#eef2f2', '#e2e8ea'], bottom: ['#3d5a80', '#2c3e57'], hat: ['#eef2f2'], hatChance: 1 } },
   // The boatyard's hands in coveralls.
   { ...base, id: 'boatwright', name: 'Boatwright', courage: 0.4, hp: 115, atPost: 'Working on the hull',
     look: { skin: SKIN, top: ['#3a4a5a', '#4f5a3c', '#5c4a3a'], bottom: ['#3a4a5a', '#4f5a3c', '#5c4a3a'], hat: ['#2a2e35', '#6b2a22'], hatChance: 0.4, build: 1.04 } },
-  // The harbour office: white shirt, navy trousers, a peaked cap.
-  { ...base, id: 'harbour_officer', name: 'Harbour officer', courage: 0.5, cash: [40, 180],
+  // The harbor office: white shirt, navy pants, a peaked cap.
+  { ...base, id: 'harbour_officer', name: 'Harbor officer', courage: 0.5, cash: [40, 180],
     look: { skin: SKIN, top: ['#f2f2ee', '#1f2f4f'], bottom: ['#16171a', '#1f2f4f'], hat: ['#16171a'], hatChance: 0.9 } },
   // Behind the chandlery's and the bait shop's counters: a guernsey or a check shirt.
   { ...base, id: 'chandler', name: 'Chandler', cash: [40, 160], atPost: 'Minding the counter',
@@ -51,8 +51,8 @@ export const HARBOUR_PROFESSIONS: ProfessionSpec[] = [
   { id: 'cannery_foreman', title: 'Cannery foreman', arch: 'worker', means: 2, at: ['premises:cannery'], weight: 0.6, shifts: [6], hours: 10 },
   { id: 'cold_store_hand', title: 'Cold store hand', arch: 'cannery_hand', means: 1, at: ['premises:cold_store'], shifts: [5, 13] },
   { id: 'net_mender', title: 'Net mender', arch: 'fisherman', means: 1, at: ['premises:net_loft'], shifts: DAY, hours: 8 },
-  { id: 'harbourmaster', title: 'Harbourmaster', arch: 'harbour_officer', means: 2, at: ['premises:harbourmaster'], weight: 0.4, shifts: [6], hours: 10 },
-  { id: 'harbour_officer', title: 'Harbour officer', arch: 'harbour_officer', means: 1, at: ['premises:harbourmaster'], shifts: [6, 14] },
+  { id: 'harbourmaster', title: 'Harbormaster', arch: 'harbour_officer', means: 2, at: ['premises:harbourmaster'], weight: 0.4, shifts: [6], hours: 10 },
+  { id: 'harbour_officer', title: 'Harbor officer', arch: 'harbour_officer', means: 1, at: ['premises:harbourmaster'], shifts: [6, 14] },
   // At the shops' counters (shopStaff.ts), and in their back rooms.
   { id: 'chandler', title: 'Chandler', arch: 'chandler', means: 1, at: ['property:chandlery'], shifts: DAY, counter: true },
   { id: 'tackle_clerk', title: 'Bait & tackle clerk', arch: 'chandler', means: 0, at: ['property:bait_tackle'], shifts: [5], counter: true },
@@ -64,9 +64,9 @@ export const HARBOUR_FIRMS: FirmSpec[] = [
   { id: 'fishing', trade: 'Fishing company', at: ['premises:net_loft'], revenue: 30,
     names: ['{surname} & Sons Fishing', '{surname} Fisheries', 'Northern Star Fishing', '{place} Trawlers'] },
   { id: 'cannery', trade: 'Cannery', at: ['premises:cannery'], revenue: 34, names: ['Bayhaven Canning Co.'] },
-  { id: 'cold_store', trade: 'Cold storage', at: ['premises:cold_store'], revenue: 30, names: ['Harbour Cold Storage', '{surname} Cold Stores'] },
+  { id: 'cold_store', trade: 'Cold storage', at: ['premises:cold_store'], revenue: 30, names: ['Harbor Cold Storage', '{surname} Cold Stores'] },
   { id: 'boatyard', trade: 'Boatyard', at: ['premises:boat_shed'], revenue: 32, names: ['{surname} Boatyard', '{surname} & {surname2} Boatbuilders'] },
-  { id: 'harbour_authority', trade: 'Harbour authority', at: ['premises:harbourmaster'], revenue: 28, names: ['Herring Quay Harbour Authority'] },
+  { id: 'harbour_authority', trade: 'Harbor authority', at: ['premises:harbourmaster'], revenue: 28, names: ['Herring Quay Harbor Authority'] },
   { id: 'crab_shack', trade: 'Seafood shack', at: ['premises:crab_shack'], revenue: 26, names: ['The Crab Shack'] },
   { id: 'chowder_hut', trade: 'Seafood shack', at: ['premises:chowder_hut'], revenue: 26, names: ['The Chowder Hut'] },
 ];

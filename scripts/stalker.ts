@@ -79,7 +79,7 @@ check(hit >= 0, `it runs him down and pounces (${hit.toFixed(1)} s)`);
 check(bum.hp < bum.spec.hp && bum.down > 0, `he's down and hurt (${Math.round(bum.hp)} hp)`);
 tick(0.3);
 const near = Math.hypot(cat.body.x - bum.body.x, cat.body.y - bum.body.y);
-check(near < cat.spec.length / 2 + 0.6, `it's on him (${near.toFixed(2)} m centre to him)`);
+check(near < cat.spec.length / 2 + 0.6, `it's on him (${near.toFixed(2)} m center to him)`);
 tick(7, () => currentHunt(w)?.phase === 'flee');
 check(bum.dead, 'mauled to death');
 check(currentHunt(w)?.phase === 'flee', 'then it runs off');

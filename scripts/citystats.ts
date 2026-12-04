@@ -20,7 +20,7 @@ console.log('properties', c.properties.length, c.properties.slice(0, 4).map((p) 
 const maxH = Math.max(...c.buildings.map((b) => b.h));
 console.log('tallest', maxH.toFixed(1));
 // Every building fronts a street or a back alley (world/frontage.ts, alleys.ts): past its lot's front
-// edge (and the pavement, if any) is road. Not a compound's, which face its yard inside the walls,
+// edge (and the sidewalk, if any) is road. Not a compound's, which face its yard inside the walls,
 // nor a hand-made map's, which carry their own door.
 const map = new CityMap(c);
 const fronts = (b: (typeof c.buildings)[number]) => {

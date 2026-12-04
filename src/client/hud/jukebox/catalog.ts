@@ -1,4 +1,4 @@
-// The jukebox's catalogue as its screen browses it: genres (the music stations, packs RADIO), each
+// The jukebox's catalog as its screen browses it: genres (the music stations, packs RADIO), each
 // with its albums (an artist's songs on one record), and every song by its code. Loaded once from
 // the radio listing (/api/radio, the server's radio.ts) the first time a jukebox is opened.
 import { RADIO, UNIVERSE } from '../../../shared/packs';
@@ -13,7 +13,7 @@ export interface Catalog { genres: Genre[]; albums: Album[]; song: Map<number, J
 let cat: Catalog | null = null;
 let loading = false;
 
-/** The catalogue, or null while it loads (asked for again on the next redraw). */
+/** The catalog, or null while it loads (asked for again on the next redraw). */
 export function catalog(): Catalog | null {
   if (!cat && !loading) {
     loading = true;

@@ -1,9 +1,9 @@
 // Bayhaven Zoo's animals (places.ts `exhibits`; world/grounds.ts lays out their pens). On the
 // engine's mounts: `legs`, `flesh` (they bleed and lie down), nobody rides them, and they graze,
 // ambling about their pen (server systems/graze.ts) until gunfire sends them bolting. They're drawn
-// from Blender models (art/animals.py → client/models/animals.glb, coats coloured in Blender); the
+// from Blender models (art/animals.py → client/models/animals.glb, coats colored in Blender); the
 // box models here, in fractions of each one's size (x along, + the head end; y across; z up), stand
-// in until it loads; legs tagged so the gait swings them, taking the hide's colour (`body`, the
+// in until it loads; legs tagged so the gait swings them, taking the hide's color (`body`, the
 // palette index in `colors`). `stride` scales the horse-tuned strides to each animal's own.
 import type { Paint, Part, VehicleSpec } from '../../shared/packs/types';
 
@@ -88,7 +88,7 @@ const penguin = (): Part[] => [
   ...legs2(0, 0.3, 0.06, 0.3, 0.12),
 ];
 
-/** A dromedary: a tan coat over paler legs (the hide colour), one hump, the neck bowed forward. */
+/** A dromedary: a tan coat over paler legs (the hide color), one hump, the neck bowed forward. */
 const TAN = '#8a6236', MUZZLE = '#5e4228';
 const camel = (): Part[] => [
   b(-0.34, 0.18, -0.4, 0.4, 0.5, 0.78, TAN), b(-0.2, 0.04, -0.3, 0.3, 0.78, 0.95, TAN), b(-0.14, -0.02, -0.2, 0.2, 0.95, 1.0, TAN),

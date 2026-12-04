@@ -29,7 +29,7 @@ export function following(truck: Vehicle, car: Vehicle, cab: Pose, previous: Pos
 export function clearBody(w: World, v: Vehicle, p: Pose, partner?: Vehicle, from?: Pose): boolean {
   const box = { ...p, hl: v.spec.length / 2 + 0.06, hw: v.spec.width / 2 + 0.05 };
   if (w.statics.resolveObb({ ...p }, box.hl, box.hw) || w.map.isWater(p.x, p.y)) return false;
-  // At contact, the extra planning margin can already enclose a neighbour.
+  // At contact, the extra planning margin can already enclose a neighbor.
   // Let the rig open that gap while preserving the real body boundaries.
   const blocked = (obstacle: Obb) => {
     const hit = obbVsObb(box, obstacle);

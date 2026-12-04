@@ -35,7 +35,7 @@ export interface BarMatch {
   practice?: boolean;
   pool?: PoolGame; darts?: DartsGame; shuffle?: ShuffleGame;
   shot: PoolView['shot']; slide?: ShuffleView['slide']; shotId: number;
-  /** Shuffleboard: the weight in the thrower's hand, where it is (metres). */
+  /** Shuffleboard: the weight in the thrower's hand, where it is (meters). */
   hand?: [number, number] | null;
   /** Nothing more until then (a shot rolling, darts on show, the regular thinking). */
   busyUntil: number;
@@ -95,7 +95,7 @@ function poolMove(w: World, m: BarMatch, seat: number, msg: Move): string | null
   const angle = Number(msg.n) / 10000, power = Number(msg.m) / 1000;
   let spin = Number(k[0] ?? 0) / 100, side = Number(k[1] ?? 0) / 100;
   if (![angle, power, spin, side].every(Number.isFinite)) return null;
-  // No further off centre than your skill (and cue) lets you strike it.
+  // No further off center than your skill (and cue) lets you strike it.
   const pl = playerAt(w, m, seat), most = pl ? poolSpin(knack(pl, 'pool')) : 1, off = Math.hypot(spin, side);
   if (off > most) { spin *= most / off; side *= most / off; }
   const pocket = Math.round(Number(k[2] ?? -1));

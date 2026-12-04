@@ -1,7 +1,7 @@
 // Open country's rock (city.rocks, shared/world/landforms.ts), drawn as it collides: round in plan.
 // A mesa or butte column is sheer, stepped at a couple of ledges, banded in its rock layers and
 // flat on top; a lump or boulder is a weathered, faceted stone. A few shapes of each, scaled per
-// rock (radius, height), turned and coloured per rock, instanced per map tile.
+// rock (radius, height), turned and colored per rock, instanced per map tile.
 import * as THREE from 'three';
 import { Rng } from '../../shared/rng';
 import type { City } from '../../shared/world/cityTypes';
@@ -77,7 +77,7 @@ export function buildRocks(scene: THREE.Scene, city: City): void {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   const shapes = [0, 1, 2, 3].map((v) => ({ mesa: new Batch(mesaGeo(v), mat), lump: new Batch(lumpGeo(v), mat) }));
   for (const r of city.rocks) {
-    // Turned by where it stands, so neighbours made from one shape don't line up.
+    // Turned by where it stands, so neighbors made from one shape don't line up.
     const rot = ((r.x * 12.9898 + r.y * 78.233) % 1) * Math.PI * 2;
     const s = shapes[r.v % shapes.length];
     // Footed on the lowest ground under it (world/terrain.ts), its height above that.

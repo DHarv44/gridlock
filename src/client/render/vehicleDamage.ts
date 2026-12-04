@@ -23,7 +23,7 @@ float dN(vec3 p) {
              mix(mix(dH(i + vec3(0, 0, 1)), dH(i + vec3(1, 0, 1)), f.x), mix(dH(i + vec3(0, 1, 1)), dH(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }
 // How hard each side's damage reaches this point (front, rear, left, right). A worse hit reaches
-// further in: at the worst, the whole bonnet (or boot, or door line).
+// further in: at the worst, the whole hood (or trunk, or door line).
 vec4 dentSides(vec3 p) {
   return vec4(
     smoothstep(uHalf.x - 0.5 - 1.2 * uDent.x, uHalf.x, p.x) * uDent.x,

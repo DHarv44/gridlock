@@ -14,7 +14,7 @@ const ASK_LASTS = 120_000, ASK_AGAIN = 15_000;
 /** Saved: [member's key, crew id, member's name]. */
 export type SavedCrew = [string, string, string];
 
-/** A contacts row: [player id (negative: a crewmate who's away), name, colour, in your crew, asked you]. */
+/** A contacts row: [player id (negative: a crewmate who's away), name, color, in your crew, asked you]. */
 type Row = [number, string, string, number, number];
 const AWAY = '#8a8f98';
 

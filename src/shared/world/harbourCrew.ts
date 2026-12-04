@@ -1,4 +1,4 @@
-// Where a harbour premises' people work out in the open (PremisesSpec.staff): a market's traders
+// Where a harbor premises' people work out in the open (PremisesSpec.staff): a market's traders
 // behind their stalls and its buyers in front, a net loft's boat crew on the pier beside a berth, the
 // boatyard's hands at the boats hauled out on the hardstand, a shack's cook at its hatch. Each spot is
 // a post (server serviceRoster.ts) held by a resident on the trade's shifts; nobody stands there off
@@ -12,7 +12,7 @@ import { type Front, premisesFronts } from './premisesFront';
 
 export interface CrewSpot extends Spot { lot: number; profession: string; n: number }
 
-/** How far in from a berth's mooring point a crew stands (towards the boat, m), and apart along it. */
+/** How far in from a berth's mooring point a crew stands (toward the boat, m), and apart along it. */
 const BERTH_IN = 1.2, BERTH_APART = 2.2;
 /** How far a boatwright stands from a hauled-out boat's middle, across it (m). */
 const HULL_SIDE = 2.7;
@@ -23,7 +23,7 @@ export function harbourCrew(city: City): CrewSpot[] {
   if (!fronts.length) return out;
   const market = new Map(markets(city).map(m => [m.front.lot.id, m]));
   const berths = moorings(city).filter(m => m.berth);
-  // Each net loft's crew takes a berth of its own, spread along the harbour nearest it.
+  // Each net loft's crew takes a berth of its own, spread along the harbor nearest it.
   const lofts = fronts.filter(f => f.spec.staff!.some(s => s.at === 'berths'));
   const berthOf = new Map<number, Mooring>();
   for (const h of city.harbours ?? []) {
@@ -53,7 +53,7 @@ function place(city: City, f: Front, s: PremisesStaff, n: number, crew: number, 
     case 'hulls': {
       const h = nearest(city, f);
       if (!h) return;
-      // Alternate boats, on the side towards the slipway between them.
+      // Alternate boats, on the side toward the slipway between them.
       const hulls = boatyard(h).hulls, k = n % hulls.length, b = hulls[k], side = k === 0 ? 1 : -1;
       const [x, y] = harbourPoint(h, b.t + side * HULL_SIDE, b.d + (n >= hulls.length ? 2.5 : -1.5));
       const [cx, cy] = harbourPoint(h, b.t, b.d + (n >= hulls.length ? 2.5 : -1.5));
@@ -66,7 +66,7 @@ function place(city: City, f: Front, s: PremisesStaff, n: number, crew: number, 
   }
 }
 
-/** The harbour a premises works off: the nearest. */
+/** The harbor a premises works off: the nearest. */
 function nearest(city: City, f: Front): Harbour | undefined {
   const cx = (f.b.x0 + f.b.x1) / 2, cy = (f.b.y0 + f.b.y1) / 2;
   let best: Harbour | undefined, dist = Infinity;

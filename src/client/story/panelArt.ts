@@ -1,5 +1,5 @@
 // Drawings for story comic panels (shared/story/types.ts StoryPanel.art), by name. Flat, bold, inked
-// like the talk bubbles; `currentColor` is the mission's colour. Generic on purpose: what a panel is
+// like the talk bubbles; `currentColor` is the mission's color. Generic on purpose: what a panel is
 // about comes from its caption and text (the content), so one drawing serves many missions.
 const INK = 'stroke="#121417" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"';
 

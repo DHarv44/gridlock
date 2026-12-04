@@ -360,7 +360,7 @@ export class Game {
     this.bigMap = new BigMap(this.hud.bigmap, this.hud.bigmapCanvas, this.map);
     this.waypoint = new Waypoint(city);
     this.jobRoute = new JobRoute(city);
-    // Your waypoint goes to the server too: whoever rides with you sees it, in your colour.
+    // Your waypoint goes to the server too: whoever rides with you sees it, in your color.
     this.bigMap.onWaypoint = (p) => {
       const o = this.ownState(1);
       this.waypoint.set(p, o);
@@ -484,7 +484,7 @@ export class Game {
   private storefronts: Storefronts;
   private quality: QualityGovernor;
 
-  /** Signal lamps follow the server clock; they also cast a small coloured glow. */
+  /** Signal lamps follow the server clock; they also cast a small colored glow. */
 
   /** The chat box: `now` (a tap) focuses it at once so a phone's keyboard comes up. */
   private openChat(now: boolean): void {
@@ -726,7 +726,7 @@ export class Game {
 
   /** `ts`: the frame's own time from requestAnimationFrame, on the display's beat. Timing frames
    *  by when this code happens to start (performance.now) wobbles a few ms frame to frame, and
-   *  at speed that put your car, and the camera with it, centimetres off on some frames: the
+   *  at speed that put your car, and the camera with it, centimeters off on some frames: the
    *  whole world shimmered while your car looked still. */
   private frame(ts = performance.now()): void {
     if (!this.running) return;
@@ -789,7 +789,7 @@ export class Game {
       this.cam.update(dt, g.x, g.y, 0, 0, own.alt + upH, g.x, g.y, false, true, 1 / shot.zoom, true);
       this.sound.listenerX = disp.x; this.sound.listenerY = disp.y; this.sound.listenerZ = upH;
     } else if (own && disp && up) {
-      // GTA2: centred on you on foot; leads along travel in vehicles.
+      // GTA2: centered on you on foot; leads along travel in vehicles.
       this.cam.update(dt, disp.x, disp.y, own.vx, own.vy, own.alt + upH, disp.x, disp.y, !!own.vid, this.input.scoped, zoomFloor(this.input), this.touch.active);
       this.sound.listenerX = disp.x; this.sound.listenerY = disp.y; this.sound.listenerZ = upH;
     }
@@ -806,7 +806,7 @@ export class Game {
     const eyes = !sat && own && up && !shot && this.you?.mode !== Mode.Dead
       ? viewSpot(this.viewMode, own, up, stood, this.input, walkIn, riding, seat, ceil) : null;
     if (eyes && up && up.f !== 0) eyes.clear = false; // upstairs the street's things aren't round you
-    // In your car, your eyes ride its body on its springs: up a kerb, a knock (render/vehicleRide.ts).
+    // In your car, your eyes ride its body on its springs: up a curb, a knock (render/vehicleRide.ts).
     const ride = eyes && own?.vid ? this.view.rideOf(own.vid) : undefined;
     if (eyes && ride && own) {
       eyes.floor = ride.z + own.alt;
@@ -962,7 +962,7 @@ export class Game {
     return e ? groundOf(e.x, e.y) : p;
   }
 
-  /** `own` where you really are (lifts, doors); `disp` where you are over the map (radar, map, route). */
+  /** `own` where you really are (elevators, doors); `disp` where you are over the map (radar, map, route). */
   private updateHud(own: OwnState | null, disp: OwnState | null, clock: string): void {
     const you = this.you;
     if (!you || !own || !disp) return;
@@ -1040,7 +1040,7 @@ export class Game {
   private carRoute?: JobRoute;
 
   /** Waypoints to draw: yours, and those of the other players riding in your vehicle, each in its
-   *  owner's colour with a road route from where you are. */
+   *  owner's color with a road route from where you are. */
   private waypointMarks(wp: Waypoint, from: { x: number; y: number }, vid: number): Mark[] {
     const mine = this.players.find((p) => p.id === this.myId);
     const marks: Mark[] = wp.point ? [{ point: wp.point, route: wp.route, color: mine?.color ?? '#ff4fd8' }] : [];

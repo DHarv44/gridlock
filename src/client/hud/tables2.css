@@ -72,7 +72,7 @@
 .pc.deal { animation: pc-deal 0.32s ease-out both; }
 @keyframes pc-deal { from { opacity: 0; transform: translate(0, -40px) rotate(-12deg) scale(0.8); } to { opacity: 1; transform: none; } }
 
-/* Chips coloured by value, as casino chips go. */
+/* Chips colored by value, as casino chips go. */
 .tchip.w { background: #e8e6df; color: #222; border-color: rgba(0,0,0,0.35); }
 .tchip.f { background: #b3262c; } .tchip.q { background: #1f7a43; } .tchip.c1 { background: #1b1b1e; }
 .tchip.c5 { background: #6a2a8a; } .tchip.k1 { background: #c98a1a; color: #221a08; } .tchip.k5 { background: #c2185b; }

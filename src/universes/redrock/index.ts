@@ -38,10 +38,10 @@ import { GUN_PARTS } from './gunParts';
 import { DISTRICTS, ZONES } from './zones';
 import { AMBIENCE } from './ambience';
 
-/** Paint (index = colour id): horse coats first, then wagon paint. */
+/** Paint (index = color id): horse coats first, then wagon paint. */
 const COLORS = ['#6b3e22', '#8a4a24', '#1c1a18', '#8f8f8a', '#e8e4d8', '#c9a05a', '#a88a5e', '#7a5a52',
   '#3e5a3a', '#7a2a20', '#8a7356', '#28324a', '#b8902e'];
-const NAMES = ['Bay', 'Chestnut', 'Black', 'Grey', 'White', 'Palomino', 'Dun', 'Roan',
+const NAMES = ['Bay', 'Chestnut', 'Black', 'Gray', 'White', 'Palomino', 'Dun', 'Roan',
   'Wagon green', 'Barn red', 'Weathered', 'Navy', 'Coach yellow'];
 
 /** The bank (vault) and the lockup use Bayhaven's floor plans, staffed with Redrock's people: the
@@ -51,7 +51,7 @@ const PLANS = Object.fromEntries(Object.entries(INTERIOR_PLANS).flatMap(([k, p])
   guards: p.guards?.map((g) => ({ ...g, arch: g.arch === 'cop' ? 'deputy' : g.arch })),
 }])) as typeof INTERIOR_PLANS;
 
-/** A leather vest, for the gunsmith's armour rack. */
+/** A leather vest, for the gunsmith's armor rack. */
 const VEST: WeaponPart[] = [
   { shape: 'box', x: [-0.18, 0.18], y: [0, 0.5], z: [-0.2, 0.2], mat: '#5a3a20' },
   { shape: 'box', x: [-0.02, 0.02], y: [0.05, 0.48], z: [-0.21, 0.21], mat: 'brass' },

@@ -13,7 +13,7 @@ texts, contacts and cheats, an inventory, weather and day and night, a living ce
 players, free roam, frag race, money race and tag, friendly fire as a server setting.
 
 ## 1. Story and how it's told (milestone Q; the user's ask)
-The biggest gap. GTA is a story game with a sandbox round it; we're a sandbox with jobs.
+The biggest gap. GTA is a story game with a sandbox around it; we're a sandbox with jobs.
 - **Story missions from named contacts**, each a scripted mission with its own set-up, not a job
   kind with a target (III onwards). Our jobs are six fixed kinds.
 - **Mission markers with the giver's mark** on the radar (III's letters, the later games' initials).
@@ -42,7 +42,7 @@ The biggest gap. GTA is a story game with a sandbox round it; we're a sandbox wi
   moving with the news and the gangs. Built for top-down; our inventory and fences are half of it.
 - **Heists with prep** (V, Online): scope the place, steal the gear and the getaway car, pick a
   crew and an approach, then the job. We have the bank vault as a one-off.
-- **Turf wars** (SA): take a gang's district block by block and hold it; your gang's colour spreads.
+- **Turf wars** (SA): take a gang's district block by block and hold it; your gang's color spreads.
   We have turf on the map but no way to change it.
 - **Hobbies and minigames**: we have cards and craps, and (2026-12-02) pool and darts in the bars;
   GTA also has bowling, arcades, dates (SA, IV). Low priority.
@@ -67,7 +67,7 @@ The biggest gap. GTA is a story game with a sandbox round it; we're a sandbox wi
 ## 5. Weapons, fighting, driving
 - **Lock-on aim on a pad** (SA, IV, V): top-down GTA2 had auto-aim; we have it for melee only.
 - **Weapon mods and tints** (V); scopes are in the roadmap (PLAN "Scopes decide the aim zoom").
-- **Vehicle mods** (SA's garages, V's custom shops): engine, armour, bulletproof tyres, looks. We
+- **Vehicle mods** (SA's garages, V's custom shops): engine, armor, bulletproof tires, looks. We
   have repair and respray.
 - **Planes and parachutes** (SA, V): we have helicopters only.
 - **Car theft that takes a moment**: smashing a window, hot-wiring (IV, Chinatown Wars' minigame).

@@ -36,7 +36,7 @@ export interface DriveState {
   passing: number;          // id of the stationary obstacle being passed
   bypassT: number;          // > 0 while steering around a blockage
   yieldT: number;           // > 0 while pulled over for a siren (counts down once it's gone)
-  pullT: number;            // how long we've been pulling over (ease to the kerb, then stop)
+  pullT: number;            // how long we've been pulling over (ease to the curb, then stop)
   why: string;              // what limited speed this tick (diagnostics)
 }
 
@@ -117,13 +117,13 @@ export interface Ped {
 export interface Vehicle {
   towedBy?: number;
   liftedEnd?: 1 | -1; // End held by the wheel lift, positive for the front axle.
-  forkReach?: number; // Deployed axle cradle, metres behind the cab centre.
+  forkReach?: number; // Deployed axle cradle, meters behind the cab center.
   forkHeight?: number;
   wheelLoad?: number; // Entity rolling behind a heavy wrecker.
-  recoveryPose?: { x: number; y: number; angle: number }; // Next low-speed manoeuvre step.
+  recoveryPose?: { x: number; y: number; angle: number }; // Next low-speed maneuver step.
   publicService?: boolean;
   stationLot?: number;
-  /** Where a service vehicle's headed; `stop`: pulling up there at the kerb (a delivery). */
+  /** Where a service vehicle's headed; `stop`: pulling up there at the curb (a delivery). */
   serviceGoal?: {x: number; y: number; returning?: boolean; stop?: boolean; bay?: {x:number;y:number;angle:number}};
   serviceParked?: boolean;
   waitingForCrew?: boolean;
@@ -142,8 +142,8 @@ export interface Vehicle {
   color: number;
   hp: number;
   burning: number;          // -1 not burning, else seconds on fire
-  /** Seconds of burnout the tyres have taken (cooling off between), and seconds left of the rear
-   *  tyres burning once they've blown (systems/burnout.ts). */
+  /** Seconds of burnout the tires have taken (cooling off between), and seconds left of the rear
+   *  tires burning once they've blown (systems/burnout.ts). */
   burnT?: number; tyreFire?: number;
   /** Its mechanical parts besides the engine (its hp): shared/sim/parts.ts. Hits wear them
    *  (combat/parts.ts), a mechanic fixes them (systems/mechanic.ts). */

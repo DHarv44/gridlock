@@ -1,4 +1,4 @@
-// Collects many copies of one geometry (position, scale, yaw, colour) into InstancedMeshes,
+// Collects many copies of one geometry (position, scale, yaw, color) into InstancedMeshes,
 // split into map tiles so the renderer (and the shadow pass) can frustum-cull each tile.
 import * as THREE from 'three';
 import { markBuilding } from './buildingPicking';
@@ -38,7 +38,7 @@ export class Batch {
 
   constructor(private geo: THREE.BufferGeometry, private mat: THREE.Material, private shadows: { cast: boolean; receive: boolean } = { cast: true, receive: true }) {}
 
-  /** (x, z) is the ground position in world metres, y the base height. */
+  /** (x, z) is the ground position in world meters, y the base height. */
   add(x: number, y: number, z: number, sx: number, sy: number, sz: number, color: string, rot = 0): void {
     this.items.push({ x, y, z, sx, sy, sz, rot, color, owner: this.owner, lot: this.lot });
   }

@@ -37,7 +37,7 @@ pl.met.add('story:1.1'); pl.met.add('story:1.2'); pl.met.add('story:1.3');
 tick(20);
 const m14 = (last('story')?.markers ?? []).find((m) => m[0] === '1.4');
 check(!!m14 && m14[2] === 'Benny', '1.4\'s marker shows once 1.3 is passed (from Benny)');
-check(got.some((m) => m.t === 'text' && m.from === 'Benny' && m.body.includes('favour')), 'Benny texts you for a favour');
+check(got.some((m) => m.t === 'text' && m.from === 'Benny' && m.body.includes('favor')), 'Benny texts you for a favor');
 put({ x: m14![4] + 40, y: m14![5] }); tick(2); put({ x: m14![4], y: m14![5] }); tick(3);
 check(run()?.mission.id === '1.4', '1.4 starts');
 

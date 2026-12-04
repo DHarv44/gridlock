@@ -1,5 +1,5 @@
-// Shop names printed on canvas, all in one texture: each name once per colourway, either on a plate
-// (the awning's colour with a thin rule round it, for the slope seen from above) or bare lettering
+// Shop names printed on canvas, all in one texture: each name once per colorway, either on a plate
+// (the awning's color with a thin rule round it, for the slope seen from above) or bare lettering
 // (for the valance and cheeks, filling their height). Packed in shelves; every mesh that prints a
 // name samples its patch, so all the names draw with one material.
 import * as THREE from 'three';
@@ -19,7 +19,7 @@ export class NameAtlas {
   private x = 0;
   private y = 0;
 
-  /** The name's patch (its uv is filled in by build()): on a plate of `plate`'s colour ruled in
+  /** The name's patch (its uv is filled in by build()): on a plate of `plate`'s color ruled in
    *  `rule`, or bare lettering when `plate` is null. */
   add(text: string, plate: string | null, ink: string, rule: string): NamePatch {
     const key = `${text}|${plate}|${ink}|${rule}`;

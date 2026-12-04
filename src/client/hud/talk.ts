@@ -11,7 +11,7 @@ import type { Sound } from '../audio/sound';
 import { clipOf } from '../audio/voiceClips';
 
 /** One bubble: a voiced line (`id` names its clip): the caller's, or yours (`who` empty). A story
- *  line (client/story) names who says it, hangs over their ped and has their colour. */
+ *  line (client/story) names who says it, hangs over their ped and has their color. */
 interface Step { who: string; text: string; id?: string; name?: string; color?: string; ped?: number }
 type TalkMsg = Extract<S2C, { t: 'talk' }>;
 
@@ -43,7 +43,7 @@ export class Talk {
   onLine: (who: string | null, via: TalkVia) => void = () => {};
   /** Where a ped's head is (world x, height, y), for bubbles said face to face. */
   locate: (ped: number) => { x: number; h: number; y: number } | null = () => null;
-  /** The colour of a ped's side (their faction), for their name face to face. */
+  /** The color of a ped's side (their faction), for their name face to face. */
   pedColor: (ped: number) => string = () => '#5a6470';
   /** Your character's voice (packs/calls.ts PLAYER_VOICES). */
   voice = DEFAULT_VOICE;
@@ -142,13 +142,13 @@ export class Talk {
     this.busy = false;
   }
 
-  /** `face`: said in person (a plain tail, over them), in their side's colour; null on the phone. */
+  /** `face`: said in person (a plain tail, over them), in their side's color; null on the phone. */
   private show(s: Step, face: string | null): void {
     const name = s.name ?? (s.who ? CALLERS.find((c) => c.id === s.who)?.name ?? s.who : '');
     this.root.innerHTML = !s.who
       ? `<div class="tb tb-you"><span>${esc(s.text)}</span></div>`
       : face !== null
-        // Side colours can be pale (townsfolk's tan): darkened so the name reads on the bubble.
+        // Side colors can be pale (townsfolk's tan): darkened so the name reads on the bubble.
         ? `<div class="tb tb-face"><b class="tb-name" style="color:color-mix(in srgb, ${face} 60%, #121417)">${esc(name)}</b><span>${esc(s.text)}</span></div>`
         : `<div class="tb tb-them">${BOLT}<b class="tb-name" style="color:${colorOf(s.who)}">${esc(name)}</b><span>${esc(s.text)}</span></div>`;
     this.root.classList.add('on');

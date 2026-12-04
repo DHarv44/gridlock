@@ -1,5 +1,5 @@
 // The fixed places both maps pin (hud/bigMap.ts, hud/minimap.ts), each under its legend toggle:
-// every service by its verb's icon, ATMs, radio studios, a harbour's premises that no property has
+// every service by its verb's icon, ATMs, radio studios, a harbor's premises that no property has
 // taken (the fish market: ZoneSpec.premises' icon), and the railway's stations. The names come
 // from the packs (ServiceSpec.mapLabel, MapIcon, RailSpec); the engine owns only the generic icon
 // per verb.
@@ -59,7 +59,7 @@ export function verbLabel(verb: ServiceVerb | 'atm'): string {
   return SERVICES.find((s) => s.verb === verb && s.mapLabel)?.mapLabel ?? PLACE_ICON[verb].label;
 }
 
-/** A harbour lot's premises icon (the fish market's), unless a property has taken the lot (it
+/** A harbor lot's premises icon (the fish market's), unless a property has taken the lot (it
  *  shows its own pin). */
 export function premisesIcon(lot: Lot): MapIcon | undefined {
   if (lot.premises === undefined || lot.property !== undefined) return undefined;
@@ -92,7 +92,7 @@ export function placePins(city: City, atms: Atm[], rooms: CardVenue[]): PlacePin
     out.push({ key: verb, x: s.x, y: s.y, color: icon.color, glyph: icon.glyph, label: floor ? [s.name, ...floor.games].join('\n') : s.name });
   }
   for (const a of atms) out.push({ key: 'atm', x: a.x, y: a.y, color: PLACE_ICON.atm.color, glyph: PLACE_ICON.atm.glyph, label: 'ATM', r: 6.5 });
-  // Radio studios: in the station's colour (or the shared building's); the label lists what's
+  // Radio studios: in the station's color (or the shared building's); the label lists what's
   // broadcast there.
   for (const s of city.studios ?? []) {
     const spec = STUDIOS[s.spec], stations = studioStations(spec);

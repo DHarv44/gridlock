@@ -9,6 +9,7 @@ import { resolveContacts } from '../src/server/game/systems/contacts';
 import { ResidentPool } from '../src/server/game/residentPool';
 import { HouseholdParking } from '../src/server/game/householdParking';
 import { createCensus } from '../src/server/game/census';
+import { RETIRE } from '../src/server/game/families';
 import { footDestination } from '../src/server/game/ai/commute';
 import { updateAi } from '../src/server/game/ai/brain';
 import { heavyHome, heavyRecovery, type HeavyRecovery } from '../src/server/game/systems/heavyRecovery';
@@ -88,11 +89,14 @@ console.log('Simultaneous flatbed and heavy calls delivered, both trucks back at
 // The regular claim appears first in the registry. With one eligible family
 // member the just-delivered heavy vehicle gets that driver on the next urgent scan.
 const scene = new World(1337), census = createCensus(scene.city,scene.seed);
-const home = census.households.reduce((best,h) => {
+// A retiree: home on a weekday morning (the town's working adults are all employed, many across town).
+const retiree = (r: (typeof census.residents)[number]) => !r.deceased && (r.age ?? 30) >= RETIRE;
+const retired = new Set(census.residents.filter(retiree).map(r => r.household));
+const home = census.households.filter(h => retired.has(h.id)).reduce((best,h) => {
   const distance = (lot: number) => { const p=footDestination(scene,lot).entrance; return Math.hypot(p.x-heavy.x,p.y-heavy.y); };
   return distance(h.lot) < distance(best.lot) ? h : best;
 });
-const member = census.residents.find(r => r.household === home.id)!;
+const member = census.residents.find(r => r.household === home.id && retiree(r))!;
 for (const r of census.residents) if (r.household === home.id && r !== member) r.deceased = true;
 const owner = 'house:'+home.id;
 function impounded(model: string, bay: number, p: {x:number;y:number;angle:number}) {
@@ -122,7 +126,7 @@ for (let i=0; i<30*360; i++) {
 assert(collected && exited,'owner walks to the bus and drives it out of the heavy yard');
 assert.equal(scene.registry.get(oversize)?.impoundBay,undefined);
 assert.equal(scene.registry.get(reg)?.impoundBay,regular.bays[0]);
-console.log('Owner prioritised the heavy bay, collected the original bus and drove onto the street.');
+console.log('Owner prioritized the heavy bay, collected the original bus and drove onto the street.');
 
 // Before the split the shared yard used one four-stall run in the second row.
 // Old impounds, a pending heavy call and a resident parked at the new depot

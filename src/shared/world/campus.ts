@@ -1,5 +1,5 @@
 // Campuses: a service that fills a run of whole city blocks (ServiceSpec.campus), the streets between
-// them closed off: a fulfilment centre's long shed with its truck yard and staff car park. The road
+// them closed off: a fulfillment center's long shed with its truck yard and staff parking lot. The road
 // layout claims the blocks (pickCampuses) and the lot builder lays the site out (layoutCampus).
 // Both run on server and clients, so arithmetic only, no randomness of their own.
 import { type Rect, rectH, rectW } from '../math';
@@ -43,13 +43,13 @@ export function pickCampuses(xs: RoadLine[], ys: RoadLine[], cellZone: Int16Arra
 }
 
 /** The site inside a campus block's sidewalks: the shed, the yard in front of it (where its pad
- *  is carved), a staff car park across one end and (`fleet` m wide) a van lot between them.
+ *  is carved), a staff parking lot across one end and (`fleet` m wide) a van lot between them.
  *  `front`: the long side the yard opens onto. */
 export function layoutCampus(area: Rect, front: Dir, fleet = 0): { shed: Rect; shedLot: Rect; parking: Rect; vans: Rect | null } {
   const along = front === Dir.N || front === Dir.S;
   const length = along ? rectW(area) : rectH(area);
   const depth = along ? rectH(area) : rectW(area);
-  // The car park takes the far end; the yard is deep enough for an articulated lorry to turn in.
+  // The parking lot takes the far end; the yard is deep enough for an articulated truck to turn in.
   const park = Math.min(40, length * 0.18), vans = Math.min(fleet, length * 0.25);
   const yard = Math.min(30, depth * 0.35), back = 5, ends = 6;
   const cut = (lo: number, hi: number): Rect => (along ? { ...area, x0: lo, x1: hi } : { ...area, y0: lo, y1: hi });

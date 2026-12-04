@@ -21,7 +21,7 @@ export interface MechanicVisit {
 
 interface PartItem extends ShowItem { part: PartName | 'all' }
 
-const LABEL: Record<PartName, string> = { engine: 'Engine', radiator: 'Radiator', brakes: 'Brakes', steering: 'Steering', tyres: 'Tyres' };
+const LABEL: Record<PartName, string> = { engine: 'Engine', radiator: 'Radiator', brakes: 'Brakes', steering: 'Steering', tyres: 'Tires' };
 
 export function mechanicShop(v: MechanicVisit): ShopSpec<PartItem> {
   const spec = VEHICLES[v.type];

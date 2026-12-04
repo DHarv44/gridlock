@@ -12,10 +12,10 @@ export interface EyePoint { x: number; y: number; z: number }
 const CAB_OVER = 2.6;
 /** A rider's eye over the saddle (m). */
 const RIDER_EYE = 0.8;
-/** On a motorbike the head's down over the tank, chin toward the clocks. */
+/** On a motorcycle the head's down over the tank, chin toward the gauges. */
 const BIKE_EYE = 0.62;
 
-/** Metres from the vehicle's middle: x forward, y to the driver's right, z off the ground, for
+/** Meters from the vehicle's middle: x forward, y to the driver's right, z off the ground, for
  *  `seat` (0: the driver's). A passenger on a saddle is on theirs; in a seat, beside the driver
  *  (seat 1) or in the rows behind. */
 export function eyePoint(spec: VehicleSpec, seat = 0): EyePoint {
@@ -70,8 +70,8 @@ export function cabinBox(spec: VehicleSpec, x: number, y: number, angle: number)
   return { x0: x - ex, y0: y - ey, x1: x + ex, y1: y + ey };
 }
 
-/** Where the head rests (rad, + down): a rider looks down the road over the bike's clocks; in a
- *  seat you look straight out of the windscreen. */
+/** Where the head rests (rad, + down): a rider looks down the road over the bike's gauges; in a
+ *  seat you look straight out of the windshield. */
 export function restPitch(spec: VehicleSpec): number {
   return spec.movement === 'bike' ? 0.38 : 0;
 }

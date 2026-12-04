@@ -27,7 +27,7 @@ function stop(p: Ped): void {
 
 /** Steers toward a point with simple unsticking. Returns remaining distance. */
 export function moveToward(w: World, p: Ped, tx: number, ty: number, speed: number, _dt: number): number {
-  // Someone on another floor of a building (world/levels.ts): go via its door and lift.
+  // Someone on another floor of a building (world/levels.ts): go via its door and elevator.
   const via = route(w, p, tx, ty);
   if (via) { tx = via.x; ty = via.y; }
   const dx = tx - p.body.x, dy = ty - p.body.y;
@@ -70,7 +70,7 @@ function snapToBlock(w: World, p: Ped): boolean {
   return true;
 }
 
-/** Walks the sidewalk ring around a block, sometimes crossing to a neighbouring block. */
+/** Walks the sidewalk ring around a block, sometimes crossing to a neighboring block. */
 export function wander(w: World, p: Ped, dt: number): void {
   const ai = p.ai!;
   if (ai.block < 0 && !snapToBlock(w, p)) { stop(p); return; }
@@ -280,7 +280,7 @@ export function extinguish(w: World, p: Ped, dt: number): boolean {
 export function returnToVehicle(w: World, p: Ped, dt: number): boolean {
   const v = w.vehicles.get(p.ai!.target);
   if (!v || v.wrecked || p.ai!.t > 30) return true;
-  // Approach the door from outside. Pedestrian navigation correctly treats the vehicle centre as blocked.
+  // Approach the door from outside. Pedestrian navigation correctly treats the vehicle center as blocked.
   const b = v.body, c = Math.cos(b.angle), s = Math.sin(b.angle);
   const dx = p.body.x - b.x, dy = p.body.y - b.y;
   const side = (dy * c - dx * s >= 0 ? 1 : -1) * (v.spec.width / 2 + 0.9);

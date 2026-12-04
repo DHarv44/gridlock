@@ -7,7 +7,7 @@ import { ZONES } from '../../shared/packs';
 import type { CityMap } from '../../shared/world/city';
 import { groundZ, installedTerrain } from '../../shared/world/terrain';
 
-/** Metres between vertices (finer where there are cliffs, so their edges don't zig-zag along the
+/** Meters between vertices (finer where there are cliffs, so their edges don't zig-zag along the
  *  triangles), and the height of one rock layer on a cliff face. */
 const RES = 2, FINE = 1, LAYER = 2.4;
 
@@ -68,7 +68,7 @@ function* bent(x0: number, y0: number, size: number, RES: number): Generator<voi
   return geo;
 }
 
-/** The rock layers a chunk's cliffs show: its zone's strata, else its rock colours. */
+/** The rock layers a chunk's cliffs show: its zone's strata, else its rock colors. */
 export function strataOf(map: CityMap, x: number, y: number): string[] {
   const z = map.zoneAt(x, y);
   const w = z >= 0 ? ZONES[z].wild : undefined;

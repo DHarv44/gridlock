@@ -1,6 +1,6 @@
 // Which parts a hit wears (shared/sim/parts.ts): those on the side it lands. A front-end smash
 // stoves in the radiator and bends the steering; a rear-ender gets the brake lines and the back
-// tyres; a side hit the tyres on that side and the steering. Bullets can puncture a tyre. Only
+// tires; a side hit the tires on that side and the steering. Bullets can puncture a tire. Only
 // wheeled vehicles have them.
 import { RULES } from '../../../shared/packs';
 import type { Vehicle } from '../entities';
@@ -14,10 +14,10 @@ const BY_SIDE: Wears[] = [
   { steering: 0.4, tyres: [0.5, 0, 0.5, 0] },
   { steering: 0.4, tyres: [0, 0.5, 0, 0.5] },
 ];
-/** The tyres a bullet from each side could find. */
+/** The tires a bullet from each side could find. */
 const EXPOSED = [[0, 1], [2, 3], [0, 2], [1, 3]];
 
-/** Wears `v`'s parts on `side` by a hit of `amount`; `shot`: a bullet, which may puncture a tyre. */
+/** Wears `v`'s parts on `side` by a hit of `amount`; `shot`: a bullet, which may puncture a tire. */
 export function wearParts(w: World, v: Vehicle, amount: number, side: number, shot: boolean): void {
   if (v.spec.movement !== 'wheels') return;
   const k = (amount / v.spec.hp) * RULES.partWear, by = BY_SIDE[side], p = v.parts;

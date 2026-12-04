@@ -1,4 +1,4 @@
-// Box dimensions and centres in the player model's coordinates (+X faces forward).
+// Box dimensions and centers in the player model's coordinates (+X faces forward).
 export type HairBox = [depth: number, height: number, width: number, x: number, y: number, z: number];
 const crown: HairBox = [0.27, 0.07, 0.25, -0.01, 1.87, 0];
 const nape: HairBox = [0.08, 0.18, 0.25, -0.12, 1.74, 0];

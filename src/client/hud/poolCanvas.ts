@@ -26,7 +26,7 @@ export const poolUi = {
   /** The aim's held where it is (the pointer doesn't move it); how far the cue's drawn back (0..1);
    *  the stroke coming through; the shot sent and not back yet (since when). */
   locked: false, pull: 0, stroke: null as { at: number; from: number } | null, pending: false, pendingAt: 0,
-  /** Ball in hand: the cue ball being dragged (table metres). The pocket called for the 8 (-1 none),
+  /** Ball in hand: the cue ball being dragged (table meters). The pocket called for the 8 (-1 none),
    *  and whether you picked it (else it follows the aim); this shot's a push out. */
   drag: null as { x: number; y: number } | null, call: -1, callSet: false, push: false,
   /** The replay's knocks still to be heard (sim seconds); when your own cue was heard. */
@@ -193,7 +193,7 @@ function cue(balls: [number, number, number][]): CueAt | null {
   const c = balls.find((b) => b[0] === 0);
   if (!c) return null;
   const dx = Math.cos(poolUi.aim), dy = Math.sin(poolUi.aim);
-  // Struck off centre: the tip sits a little to that side.
+  // Struck off center: the tip sits a little to that side.
   const ox = -dy * poolUi.side * R * 0.6, oy = dx * poolUi.side * R * 0.6;
   const s = poolUi.stroke;
   const drawn = s ? s.from * (1 - Math.min(1, (performance.now() - s.at) / STROKE_MS)) : poolUi.pull;

@@ -15,7 +15,7 @@ export const isCabinTag = (t: unknown): t is CabinTag => t === 'interior' || t =
 
 export interface Cabin {
   parts: THREE.Object3D[];
-  /** Rain and wipers on its windscreen, once you've sat in it (null: it has none). */
+  /** Rain and wipers on its windshield, once you've sat in it (null: it has none). */
   screen?: Windscreen | null;
   steer?: THREE.Mesh;
   axis?: THREE.Vector3;
@@ -54,7 +54,7 @@ const RATIO = 15, LOCK = 2.6 * Math.PI, WHEEL_RATE = 10;
 export function showCabin(v: VehicleView, spec: VehicleSpec, inside: boolean, dt: number, heading: number, speed: number, flags: number, radio: string | null, rain = 0): void {
   const c = v.cabin;
   if (!c) return;
-  // The windscreen's drops and wipers, made the first time you sit in it (render/windscreen.ts).
+  // The windshield's drops and wipers, made the first time you sit in it (render/windscreen.ts).
   if (inside && c.screen === undefined) {
     c.screen = v.cab.glass ? makeWindscreen(v.root, v.cab.glass.geometry, eyePoint(spec).x) : null;
     if (c.screen) for (const p of windscreenParts(c.screen)) { p.visible = c.shown; c.parts.push(p); }

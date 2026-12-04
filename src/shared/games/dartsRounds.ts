@@ -1,8 +1,8 @@
 // Darts modes played over a set number of rounds, every player aiming at the same thing each round;
 // the highest score after the last round wins (level at the top: those play on, a round at a time,
-// on the bull). Baseball: nine innings, inning n the n's (a single 1 run, a double 2, a treble 3).
-// Shanghai: round n the n's, scoring what you hit; a single, double and treble of it in one turn wins
-// outright. Halve-It: a target each round (a number, any double, any treble, the bull); miss it with
+// on the bull). Baseball: nine innings, inning n the n's (a single 1 run, a double 2, a triple 3).
+// Shanghai: round n the n's, scoring what you hit; a single, double and triple of it in one turn wins
+// outright. Halve-It: a target each round (a number, any double, any triple, the bull); miss it with
 // all three darts and your score's halved.
 import type { Hit } from './darts';
 import { type DartsGame, type DartsRules, bullMarks, has, numOf, plural } from './dartsTypes';
@@ -14,7 +14,7 @@ const bullText = 'Sudden death: the bull';
 
 export const baseball: DartsRules = {
   name: 'Baseball', min: 1, opts: [], defaults: [], rounds: () => 9,
-  start(g) { g.score = Array(g.n).fill(0); return 'Baseball: nine innings, the 1s in the first up to the 9s. A single is a run, a double two, a treble three.'; },
+  start(g) { g.score = Array(g.n).fill(0); return 'Baseball: nine innings, the 1s in the first up to the 9s. A single is a run, a double two, a triple three.'; },
   dart(g, hit, names) {
     const me = g.turn, who = names[me];
     const runs = extra(g, 9) ? bullMarks(hit) : numOf(hit) === g.round ? hit.mult : 0;
@@ -34,14 +34,14 @@ export const baseball: DartsRules = {
 const shanghaiRounds = (g: DartsGame) => (has(g, 'long') ? 20 : 7);
 export const shanghai: DartsRules = {
   name: 'Shanghai', min: 1, opts: ['long'], defaults: [], rounds: shanghaiRounds,
-  start(g) { g.score = Array(g.n).fill(0); return `Shanghai: ${shanghaiRounds(g)} rounds, the 1s first. A single, double and treble of the number in one turn wins outright.`; },
+  start(g) { g.score = Array(g.n).fill(0); return `Shanghai: ${shanghaiRounds(g)} rounds, the 1s first. A single, double and triple of the number in one turn wins outright.`; },
   dart(g, hit, names) {
     const me = g.turn, who = names[me], end = extra(g, shanghaiRounds(g));
     const pts = end ? (bullMarks(hit) ? hit.score : 0) : numOf(hit) === g.round ? hit.score : 0;
     g.score[me] += pts;
     g.said = `${who}: ${hit.label}${pts ? `, ${pts}` : ''}`;
     if (!end && g.darts.length === 3 && [1, 2, 3].every((m) => g.darts.some((d) => numOf(d.hit) === g.round && d.hit.mult === m))) {
-      g.winner = me; g.said = `Shanghai! ${who} hits the single, double and treble ${g.round} and wins.`;
+      g.winner = me; g.said = `Shanghai! ${who} hits the single, double and triple ${g.round} and wins.`;
       return 100;
     }
     return pts;
@@ -52,10 +52,10 @@ export const shanghai: DartsRules = {
   line: (g, i) => ({ score: String(g.score[i]) }),
 };
 
-/** Halve-It's rounds: a number, any double (-2), any treble (-3), the bull (25). */
+/** Halve-It's rounds: a number, any double (-2), any triple (-3), the bull (25). */
 const HALVE = [15, 16, -2, 17, 18, -3, 19, 20, 25];
 const halveTarget = (g: DartsGame) => (g.round > HALVE.length ? 25 : HALVE[g.round - 1]);
-const halveName = (t: number) => (t === -2 ? 'any double' : t === -3 ? 'any treble' : t === 25 ? 'the bull' : `the ${t}s`);
+const halveName = (t: number) => (t === -2 ? 'any double' : t === -3 ? 'any triple' : t === 25 ? 'the bull' : `the ${t}s`);
 const onTarget = (t: number, h: Hit) => (t === -2 ? h.mult === 2 : t === -3 ? h.mult === 3 : numOf(h) === t);
 export const halveit: DartsRules = {
   name: 'Halve-It', min: 1, opts: [], defaults: [], rounds: () => HALVE.length,

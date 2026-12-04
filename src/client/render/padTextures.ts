@@ -1,7 +1,7 @@
 // The objective's ground marking, drawn once per look onto a canvas: a ring to stand in, a pad on a
 // doorstep to leave the box on, a bay's outline to park in, brackets round something that moves, a
 // dashed edge round an area. Crisp line work with a dark under-stroke so it reads on sunlit concrete
-// and wet tarmac alike, and the objective's icon (hud/markIcons.ts) in it where it helps.
+// and wet asphalt alike, and the objective's icon (hud/markIcons.ts) in it where it helps.
 import * as THREE from 'three';
 import type { MarkKind } from '../../shared/marks';
 import { MARK_ICON, markColor, type PadShape } from '../hud/markIcons';
@@ -9,7 +9,7 @@ import { MARK_ICON, markColor, type PadShape } from '../hud/markIcons';
 const S = 512;
 const cache = new Map<string, THREE.CanvasTexture>();
 
-/** Strokes a path twice: a soft dark edge under it, then the colour with a little glow. */
+/** Strokes a path twice: a soft dark edge under it, then the color with a little glow. */
 function line(g: CanvasRenderingContext2D, color: string, width: number, path: () => void): void {
   g.save();
   g.lineCap = 'round'; g.lineJoin = 'round';
@@ -20,7 +20,7 @@ function line(g: CanvasRenderingContext2D, color: string, width: number, path: (
   g.restore();
 }
 
-/** The icon, `size` px across, centred at (x, y), turned `rot` (rad). */
+/** The icon, `size` px across, centered at (x, y), turned `rot` (rad). */
 function icon(g: CanvasRenderingContext2D, kind: MarkKind, color: string, x: number, y: number, size: number, rot = 0): void {
   const p = new Path2D(MARK_ICON[kind]), k = size / 24;
   g.save();

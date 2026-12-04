@@ -1,6 +1,6 @@
-"""The fishing harbour's working boats (packs: bayhaven/workboats.ts), on the hull workhull.py lofts,
+"""The fishing harbor's working boats (packs: bayhaven/workboats.ts), on the hull workhull.py lofts,
 fitted to the game's box (length along X, the bow forward; width; Z up from the keel). The hull's
-topsides are `paint` (each boat its own colour in the game), red antifouling below the waterline
+topsides are `paint` (each boat its own color in the game), red antifouling below the waterline
 the game floats them to (render/boats.ts: 22 % of the height):
   trawler   a stern trawler: high bow, the wheelhouse forward with its mast and radar, the fish hold's
             hatch amidships, the net drum aft and the gantry over the stern with the trawl doors

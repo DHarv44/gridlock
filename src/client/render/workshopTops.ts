@@ -1,6 +1,6 @@
 // A workshop's workbench top (render/fixtureTops.ts calls in): an engineer's vice bolted to the front
 // edge at one end, then along the bench a red tool chest, a parts tray, a drill or a coil of cable,
-// and spanners, a hammer and a saw hung on the pegboard behind (render/furniture.ts draws the board).
+// and wrenches, a hammer and a saw hung on the pegboard behind (render/furniture.ts draws the board).
 // Looks only.
 import type { Rng } from '../../shared/rng';
 import type { Add, Frame } from './fixtureFrame';

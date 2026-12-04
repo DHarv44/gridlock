@@ -15,7 +15,7 @@ export const FACTIONS: FactionSpec[] = [
   { id: 'law', name: 'County Law', color: '#c9a227', hostile: [], lawful: true },
   { id: 'cavalry', name: 'Fort Garnet Cavalry', color: '#28324a', hostile: [], lawful: true },
   { id: 'services', name: 'Doctor & Volunteers', color: '#e6dcc0', hostile: [] },
-  // Outlaw outfits: each has its own colour (bandanas, flags on its job posts) and its territory.
+  // Outlaw outfits: each has its own color (bandanas, flags on its job posts) and its territory.
   { id: 'dry_creek', name: 'Dry Creek Outfit', color: '#b8442a', hostile: ['vultures', 'lantern'], gang: true, carColor: 1 },
   { id: 'vultures', name: 'Vulture Ridge Gang', color: '#2a2018', hostile: ['dry_creek', 'lantern'], gang: true, carColor: 2 },
   { id: 'lantern', name: 'Lantern Men', color: '#d9a62b', hostile: ['dry_creek', 'vultures'], gang: true, carColor: 5 },

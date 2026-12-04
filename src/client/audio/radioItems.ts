@@ -3,7 +3,7 @@
 import { RADIO, UNIVERSE } from '../../shared/packs';
 import type { OnAir } from '../../shared/radioSchedule';
 
-/** The station a car's radio comes tuned to: scrambled from its id, so neighbouring cars differ, and
+/** The station a car's radio comes tuned to: scrambled from its id, so neighboring cars differ, and
  *  the server's `salt`, so it changes each time the server starts. */
 export function carStation(vid: number, salt: number): number {
   const v = (vid ^ salt) >>> 0;

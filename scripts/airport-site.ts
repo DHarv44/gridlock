@@ -49,7 +49,7 @@ for (const a of aps) {
   check(tower.building?.kind === 'tower', `the tower, ${tower.building?.h} m`);
   check(lots.filter((l) => l.airport === 'hangar').length > 0 && lots.filter((l) => l.airport === 'cargo').length > 0, 'hangars and cargo sheds');
   check(a.stands.length > 0 && a.stands.every((p) => p.x >= a.apron.x0 && p.x <= a.apron.x1 && p.y >= a.apron.y0 && p.y <= a.apron.y1), `${a.stands.length} stands, on the apron`);
-  check(lots.some((l) => l.airport === 'landside' && l.use === 'parking') && lots.some((l) => l.airport === 'landside' && l.use === 'plaza'), 'a forecourt and car parks');
+  check(lots.some((l) => l.airport === 'landside' && l.use === 'parking') && lots.some((l) => l.airport === 'landside' && l.use === 'plaza'), 'a forecourt and parking lots');
   check(city.obstacles.some((o) => o.kind === 'fence' && overlap(o.rect, s)), 'the airside fence');
   // (But the airport's own: its bar takes the terminal.)
   check(lots.every((l) => l.service === undefined && (l.property === undefined || !!PROPERTIES[l.property].airport) && l.studio === undefined), 'no shop, service or studio on its lots but its own');

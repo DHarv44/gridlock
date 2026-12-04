@@ -1,5 +1,5 @@
 """Wagon bodies with their own trade (Redrock), on wagon.py's running gear: the stagecoach, the fire
-company's water wagon and the army's gatling wagon. Metres from the wagon's centre; looks from the
+company's water wagon and the army's gatling wagon. Meters from the wagon's center; looks from the
 style (specs/redrock/vehicles.json). Shared pieces (bench, plank bed, lamps) are in wagon_bodies.py."""
 import math
 
@@ -28,9 +28,9 @@ def coach(st, L, W, H, col):
     xf, xb = body[0][0], body[-1][0]
     hw = max(s[3] for s in body)
     out.append(kit.box("roof", xb + 0.04, xf - 0.04, -hw + 0.03, hw - 0.03, zt - 0.02, zt + 0.04, col, M.get(st.get("roof", paint)), bev=0.02))
-    for sd in (1, -1):  # the roof's edge moulding
+    for sd in (1, -1):  # the roof's edge molding
         out.append(kit.box("eave", xb + 0.03, xf - 0.03, sd * (hw - 0.03) - 0.015, sd * (hw - 0.03) + 0.015, zt + 0.02, zt + 0.06, col, M.get("lacquer")))
-    # Doors (centre) and the windows fore and aft, pinstriped; the belt rail along each side.
+    # Doors (center) and the windows fore and aft, pinstriped; the belt rail along each side.
     for sd in (1, -1):
         for wx0, wx1, door in ((-0.3, 0.3, True), (0.45, 0.8, False), (-0.8, -0.45, False)):
             yw = sd * (_side_y(body, (wx0 + wx1) / 2) + 0.004)

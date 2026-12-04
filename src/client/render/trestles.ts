@@ -1,6 +1,6 @@
 // Timber trestles carrying the trails over the gorges (shared/world/terrain.ts Terrain.trestles):
 // a plank deck at the rims' height, a rail along each side, and bents (pairs of posts, braced) every
-// few metres standing down to the canyon floor below. Built once, merged and instanced.
+// few meters standing down to the canyon floor below. Built once, merged and instanced.
 import * as THREE from 'three';
 import type { City } from '../../shared/world/cityTypes';
 import { groundZ } from '../../shared/world/terrain';
@@ -34,7 +34,7 @@ export function buildTrestles(scene: THREE.Scene, city: City): void {
         box.add(rx, deckAt(f) + RAIL - 0.14, ry, len / parts + 0.05, 0.14, 0.14, RAIL_C, rot);
       }
     }
-    // Bents: a post at each side, down to the ground under it, with a cross-tie every few metres.
+    // Bents: a post at each side, down to the ground under it, with a cross-tie every few meters.
     const bents = Math.max(1, Math.floor(len / BENT));
     for (let q = 1; q < bents; q++) {
       const f = q / bents, top = deckAt(f) - DECK;

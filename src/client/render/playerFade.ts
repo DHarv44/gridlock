@@ -1,5 +1,5 @@
 // Seeing yourself from above: awnings, canopies, shop signs and tree crowns over you open up in the
-// same screen-door stipple as the elevated railway (overheadFade.ts), a few metres round you and
+// same screen-door stipple as the elevated railway (overheadFade.ts), a few meters round you and
 // only above your head, so a roof's cornice or the next block stays whole.
 import * as THREE from 'three';
 import { OverheadFade } from './overheadFade';

@@ -1,6 +1,6 @@
 """Cabin interiors for closed cars, seen only from the driver's seat in the game (first person): the
 dash with its instrument cluster under a hood, the steering wheel on its column, seats, door cards,
-a centre console and the rear-view mirror, plus each class's props (a taxi's partition, a bus's
+a center console and the rear-view mirror, plus each class's props (a taxi's partition, a bus's
 rows, a police car's laptop...). One layout per class (specs/cabins.json), fitted to each body from
 its cabin stations, belt line and the driver's eye (car.py).
 
@@ -56,7 +56,7 @@ class Fit:
         self.roof_a = car.roof_at(self.atop)
         d = c["dash"]
         # The dash reaches back to `gap` short of your eyes; its crest sits `below` them, but never
-        # above the windscreen's line (from outside nothing may show through it), nor below the deck.
+        # above the windshield's line (from outside nothing may show through it), nor below the deck.
         self.dx = min(1.6, max(0.3, self.xc - (ex + d.get("gap", 0.72))))
         self.xk = self.xc - self.dx * 0.55
         self.crest = max(self.top + d["crest"], min(ez - d.get("below", 0.27), self.glass_z(self.xk) - 0.03))
@@ -86,7 +86,7 @@ class Fit:
         return out
 
     def glass_z(self, x):
-        """The windscreen's height at x (Blender metres): from the deck at the cowl up to the roof at
+        """The windshield's height at x (Blender meters): from the deck at the cowl up to the roof at
         the A-pillar's top."""
         span = max(0.05, (self.cowl - self.atop) * self.car.L)
         return self.top + (self.roof_a - self.top) * min(1.0, max(0.0, (self.cowl * self.car.L - x) / span))
@@ -154,7 +154,7 @@ def build(car, eye):
 
 
 def _dash(f):
-    """Across the cabin: a crest under the windscreen, a rounded lip toward you, the lower face
+    """Across the cabin: a crest under the windshield, a rounded lip toward you, the lower face
     receding to the footwells."""
     col, d = f.car.col, f.c["dash"]
     xc, dx, xk, base, lip = f.xc, f.dx, f.xk, f.base, d["lip"]
@@ -170,7 +170,7 @@ def _dash(f):
 def _cluster(f):
     """The instrument cluster in front of the driver, under its hood: the face stands on the dash
     top, leaning back a little, with a visor over it and cheeks either side. Back from the
-    windscreen far enough that the visor stays under the glass."""
+    windshield far enough that the visor stays under the glass."""
     col, d, k = f.car.col, f.c["dash"], f.c["cluster"]
     hx, z0, kh, kw = f.xk, f.crest + 0.006, k["h"], k["w"]
     while z0 + kh + 0.03 > f.glass_z(hx + 0.07) - 0.02 and hx > f.lip_x:
@@ -198,12 +198,12 @@ def _wheelhouses(f):
 
 
 def _mirror(f):
-    """The rear-view mirror, on a short stem from the windscreen a hand's width under the roof (so it
+    """The rear-view mirror, on a short stem from the windshield a hand's width under the roof (so it
     sits well out in front of you, where a glance up and across finds it)."""
     col = f.car.col
     span = max(0.05, (f.cowl - f.atop) * f.car.L)
 
-    def on_glass(z):  # where the windscreen is at height z
+    def on_glass(z):  # where the windshield is at height z
         return f.cowl * f.car.L - span * (z - f.top) / max(0.05, f.roof_a - f.top)
 
     # Its foot a little to the driver's side of the middle (+y), so a glance up and across finds it.

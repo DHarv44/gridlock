@@ -1,5 +1,5 @@
 // An upper floor's outer walls seen from inside, with the windows the facade shows outside
-// (render/buildingMaterial.ts: bays fitted to each face, a pane in each, one row a storey) cut through
+// (render/buildingMaterial.ts: bays fitted to each face, a pane in each, one row a floor) cut through
 // them and glazed, a sill under each; and the floor's ceiling, over everything but the stairwell, seen
 // only from your eyes (from above it would hide the floor). Worked out from the building's blocks
 // (world/massing.ts) by the same sums the facade shader does, so a window you look out of is a
@@ -17,7 +17,7 @@ import { Batch, lambert, UNIT } from './instancing';
 type Add = (r: Rect, y: number, h: number, color: string) => void;
 
 const WALL_H = 2.8, CEIL = 0.15;
-/** A pane's share of its frame across and its sill and head (of the storey), as the facade draws them. */
+/** A pane's share of its frame across and its sill and head (of the floor), as the facade draws them. */
 const PANE = WORLD.modern ? { half: 0.46, sill: 0.28, head: 0.84 } : { half: 0.38, sill: 0.3, head: 0.78 };
 const GLASS = new THREE.MeshLambertMaterial({ color: WORLD.modern ? '#9fb6c8' : '#b9b29a', transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide });
 const SILL = WORLD.modern ? '#d9d9d4' : '#6a4a2e';
@@ -44,7 +44,7 @@ function panes(m: Mass, face: { from: number; width: number }, y0: number, y1: n
 }
 
 type Face = { m: Mass; from: number; width: number; out: boolean };
-/** The faces of the building's blocks an outer wall (ground coords) stands against on this storey
+/** The faces of the building's blocks an outer wall (ground coords) stands against on this floor
  *  (a block of two heights: both halves' along a wall of the lower floors); `out`: the face is on
  *  the wall's low side (x0 / y0). */
 function facesOf(ms: Mass[], w: Rect, top: number, alongX: boolean): Face[] {
@@ -100,7 +100,7 @@ export function windowedShell(city: City, i: Interior, fl: UpperFloor, add: Add,
 }
 
 /** A ground-floor wall that's glazed (Box `glass`: a terminal's onto the apron): a sill, the glass to a
- *  head under the ceiling, mullions every few metres. `add` lays the solid parts. */
+ *  head under the ceiling, mullions every few meters. `add` lays the solid parts. */
 export function glazedWall(r: Rect, wallH: number, add: Add, group: THREE.Group, wall: string): void {
   const SILL_H = 0.5, HEAD = 0.35, alongX = r.x1 - r.x0 >= r.y1 - r.y0;
   add(r, 0, SILL_H, wall);

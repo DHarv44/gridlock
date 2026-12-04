@@ -1,8 +1,8 @@
-"""Grow gear (docs/GROW.md): the things players put down in their rooms. Metres, Z up, the front
-toward -Y, each standing on the floor at the origin (the game's placing grid centres them).
+"""Grow gear (docs/GROW.md): the things players put down in their rooms. Meters, Z up, the front
+toward -Y, each standing on the floor at the origin (the game's placing grid centers them).
 
-pot_plastic: a black moulded plant pot (about 30 cm across, 34 cm tall): a tapered wall with two
-moulded bands, a rolled rim, the inside wall down to a heaped fill of compost.
+pot_plastic: a black molded plant pot (about 30 cm across, 34 cm tall): a tapered wall with two
+molded bands, a rolled rim, the inside wall down to a heaped fill of compost.
 clamp_lamp: a clamp grow lamp as it stands clipped to that pot's back rim: a spring clamp, a
 gooseneck up and over, and a spun reflector dome over a warm bulb, hanging over the pot's middle;
 its cord runs off the back.
@@ -17,7 +17,7 @@ RIM_R, RIM_Z = 0.162, 0.34
 def pot_plastic(col):
     wall = [
         (0.0, 0.0), (0.0, 0.112), (0.012, 0.118),            # the base, rounded at the foot
-        (0.10, 0.126), (0.104, 0.130), (0.112, 0.130), (0.116, 0.127),   # a moulded band
+        (0.10, 0.126), (0.104, 0.130), (0.112, 0.130), (0.116, 0.127),   # a molded band
         (0.20, 0.138), (0.204, 0.142), (0.212, 0.142), (0.216, 0.139),   # and another
         (0.305, 0.148),
         (0.31, 0.157), (0.325, RIM_R), (RIM_Z - 0.006, RIM_R - 0.001), (RIM_Z, 0.156),  # the rolled rim

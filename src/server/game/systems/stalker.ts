@@ -105,7 +105,7 @@ function lair(w: World, prey: Ped): { x: number; y: number } | null {
   return null;
 }
 
-/** Whether its run from (x0, y0) to (x1, y1) would pass within a few metres of a player (it isn't
+/** Whether its run from (x0, y0) to (x1, y1) would pass within a few meters of a player (it isn't
  *  after them, and at a gallop it would knock them flat). */
 function crossesPlayer(w: World, x0: number, y0: number, x1: number, y1: number): boolean {
   const dx = x1 - x0, dy = y1 - y0, l2 = dx * dx + dy * dy || 1;

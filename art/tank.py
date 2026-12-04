@@ -1,5 +1,5 @@
 """Battle tank: a sloped hull between two track runs, road wheels behind side skirts, and a turret
-(a separate part pivoting on the hull) carrying the gun. Metres, x forward."""
+(a separate part pivoting on the hull) carrying the gun. Meters, x forward."""
 import math
 
 import kit

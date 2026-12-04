@@ -1,7 +1,7 @@
 // A truck on the racer cabinet's track (ported from MUDLINE's arcade handling, the mudline repo,
 // src/sim/truck.ts, without the sprung suspension or bridges): steering that needs speed to bite,
 // grip that lets the back step out, mud and water that slow you, jumps that throw you and whoops
-// that hop you, and the barrier you bounce off. Plus the dust, spray and tyre marks it leaves.
+// that hop you, and the barrier you bounce off. Plus the dust, spray and tire marks it leaves.
 import { DIRT, JUMP, MUD, nearAt, sdAt, surfAt, type Track, WATER, WHOOPS } from './track';
 
 export interface Stats {
@@ -20,7 +20,7 @@ export const NO_CONTROLS: Controls = { steer: 0, gas: 0, brake: 0, nitro: false 
 export interface Truck {
   slot: number; human: boolean; name: string; color: number; radius: number; stats: Stats;
   x: number; y: number; z: number; vz: number; vx: number; vy: number; h: number;
-  /** Nearest centreline sample; laps done; next checkpoint; checkpoints passed; progress; place now. */
+  /** Nearest centerline sample; laps done; next checkpoint; checkpoints passed; progress; place now. */
   idx: number; lap: number; cp: number; passed: number; score: number; pos: number;
   finished: boolean; finishTime: number; place: number;
   nitro: number; nitroT: number; nitroHeld: boolean; cash: number;
@@ -37,7 +37,7 @@ export interface RaceWorld {
   track: Track;
   rand: () => number;
   parts: Particle[];
-  /** Pairs of wheel positions to stamp onto the track as tyre marks (the look takes them). */
+  /** Pairs of wheel positions to stamp onto the track as tire marks (the look takes them). */
   marks: number[];
 }
 

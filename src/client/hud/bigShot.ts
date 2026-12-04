@@ -1,4 +1,4 @@
-// A big dart (a bullseye, a treble or a double: games/darts.ts shownAgain) on the table screen's
+// A big dart (a bullseye, a triple or a double: games/darts.ts shownAgain) on the table screen's
 // board (dartsScene.ts): no cut away. As it leaves the hand the camera drives in after it, arriving
 // as it thuds home, off to one side so the dart stands out of the board; a kick as it goes in, a
 // hold on it shivering with what it scored called over it, and back out to the oche. All inside the
@@ -42,8 +42,8 @@ export function shotCamera(cam: THREE.PerspectiveCamera, eye: number, off: [numb
   return k;
 }
 
-const NAMES: Record<string, string> = { T: 'Treble', D: 'Double' };
-/** What a big dart's called: Bullseye!, Treble 20, Double 16. */
+const NAMES: Record<string, string> = { T: 'Triple', D: 'Double' };
+/** What a big dart's called: Bullseye!, Triple 20, Double 16. */
 export const callOf = (label: string) => (label === 'Bull' ? 'Bullseye!' : `${NAMES[label[0]] ?? ''} ${label.slice(1)}`.trim());
 
 /** The call over the board: once it's in, until the camera starts back (its opacity, and a pop). */

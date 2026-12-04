@@ -1,6 +1,6 @@
 // The housing market (PLAN M5). When nobody's left living in a home (they died, or moved out) it goes
 // up for sale, priced by its district and size. A family buys it after a while: someone leaving a
-// shared flat or their parents' home, or newcomers to the city with their own jobs. A city keeps a
+// shared apartment or their parents' home, or newcomers to the city with their own jobs. A city keeps a
 // few homes on the market (RULES.homeVacancy): some stand empty from the start, and while the
 // market's thin, families sell up slower and now and then one moves out of town. Some of the
 // market's empty homes are up for rent instead (rentals.ts), taken by a family the same way. Players
@@ -22,7 +22,7 @@ import type { World } from './world';
  *  its rent a day if it's up for rent, and who rents it (rentals.ts). */
 export type HomeInfo = Omit<HomeListing, 'owner' | 'mine'> & { key?: string; forSale: boolean; rent?: number; tenant?: Household['tenant'] };
 
-/** Floor area of a home (m²): a house is its footprint; a flat its share of the block's floors. */
+/** Floor area of a home (m²): a house is its footprint; an apartment its share of the building's floors. */
 export function homeArea(city: City, census: Census, h: Household): number {
   const b = city.lots[h.lot].building;
   if (!b) return 60;
@@ -138,7 +138,7 @@ export class HousingMarket {
   /** Someone buys the home and moves in: true if anyone could. */
   private moveIn(h: Household, rng: Rng): boolean {
     const price = h.sale?.price ?? this.asking(h), means = meansFor(price);
-    // Leaving home: a flatmate, or a grown child, who can afford it.
+    // Leaving home: a roommate, or a grown child, who can afford it.
     const leavers = this.census.residents.filter(r => (r.role === 'roommate' || r.role === 'child') && !this.busy(r) &&
       !this.census.households[r.household - 1].gone && (professionOf(r)?.means ?? 0) >= means);
     if (leavers.length && rng.chance(0.5)) {

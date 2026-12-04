@@ -32,7 +32,7 @@ function slate(w: number, h: number): HTMLCanvasElement {
   return c;
 }
 
-/** A chalkboard's surface, `w` × `h` metres: its material (the cabinet hangs it). */
+/** A chalkboard's surface, `w` × `h` meters: its material (the cabinet hangs it). */
 export function chalkboard(w: number, h: number): THREE.MeshStandardMaterial {
   const c = document.createElement('canvas');
   c.width = PX; c.height = Math.round((PX * h) / w);

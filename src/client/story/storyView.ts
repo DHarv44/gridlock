@@ -1,5 +1,5 @@
 // The story on the client (server game/story): markers for the missions you can start (a column of
-// light in the mission's colour, and a blip), the comic panels and scenes the server plays you (a
+// light in the mission's color, and a blip), the comic panels and scenes the server plays you (a
 // scene: letterbox bars, the camera on whoever's talking, their bubbles), and the bubbles said while
 // you play. Tells the server when you've seen a panel or a scene through.
 import * as THREE from 'three';
@@ -24,7 +24,7 @@ export class StoryView {
   private letterbox = document.createElement('div');
   /** A scene playing: what the camera's on (a point, or a ped) and how far it's pushed in. */
   private shot: { focus: [number, number] | number; zoom: number } | null = null;
-  /** The mission's colour (from its job panel), for the panels' drawings. */
+  /** The mission's color (from its job panel), for the panels' drawings. */
   private color = '#ffd21f';
   private t = 0;
 
@@ -109,7 +109,7 @@ export class StoryView {
     });
   }
 
-  /** Radar blips: a star in each mission's colour, named on the map. */
+  /** Radar blips: a star in each mission's color, named on the map. */
   blips(): Blip[] {
     return this.markers.map(([, title, giver, color, x, y]) => ({ x, y, color, shape: 'star' as const, kind: 'story' as const, label: `${title} (${giver}): walk into the light to start` }));
   }

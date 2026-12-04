@@ -157,7 +157,7 @@ export class CityMeshes {
       else obs.add((r.x0 + r.x1) / 2, 0, (r.y0 + r.y1) / 2, r.x1 - r.x0, o.h, r.y1 - r.y0, o.color);
     }
     for (const stop of feederRoute(city)?.stops ?? []) {
-      // On the ground where it stands: the pavement, or the road a kerb below it (world/pavement.ts).
+      // On the ground where it stands: the sidewalk, or the road a curb below it (world/pavement.ts).
       const g = groundAt(stop.x + 1, stop.y);
       obs.add(stop.x + 1, g, stop.y, 0.14, 2.5, 0.14, '#71868a');
       obs.add(stop.x + 1, g + 2.1, stop.y, 0.85, 0.63, 0.18, '#3ce6d0');
@@ -170,12 +170,12 @@ export class CityMeshes {
     this.fixtures = new FixturesView(scene, city);
     this.trees(scene, city, rng);
     this.props = new StreetProps(scene, city, rng);
-    // Lamp posts, hydrants, bins and boxes: knockable (shared/world/breakables.ts).
+    // Lamp posts, hydrants, trash cans and boxes: knockable (shared/world/breakables.ts).
     this.furniture = new StreetPropsView(scene, new Breakables(city));
     drawTowSigns(scene, this.furniture.props.towSigns);
     this.furniture.onSignal = (k, down) => this.props.setSignalDown(k, down);
     // Parks, plazas and the zoo (render/parkView.ts, zooView.ts); park lamps light up with the street's.
-    // A fishing harbour's wharf, piers, breakwater and light (render/harbourView.ts).
+    // A fishing harbor's wharf, piers, breakwater and light (render/harbourView.ts).
     this.lamps = [...this.furniture.lamps, ...buildParks(scene, city), ...buildHarbours(scene, city)];
     // Civic buildings' porticos (render/civicView.ts).
     buildPorticos(scene, city);

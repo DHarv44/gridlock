@@ -1,4 +1,4 @@
-"""The inside of an armoured truck's crew box (armored.py), from the driver's seat: the armour's own
+"""The inside of an armored truck's crew box (armored.py), from the driver's seat: the armor's own
 faces are one-sided and culled from inside, so this lines it in painted metal everywhere but its
 windows (the glass decals), and fits a dash, cluster, wheel and seats from cabin.py to it, with
 bench seats down the troop compartment. All `anim: interior` (shown only to the crew) but the
@@ -14,7 +14,7 @@ import materials as M
 
 
 class BoxFit:
-    """cabin.Fit's fields for a box: the dash against the windscreen's foot at the belt."""
+    """cabin.Fit's fields for a box: the dash against the windshield's foot at the belt."""
 
     def __init__(self, vid, c, col, L, eye, xb, belt, z0, inner):
         import math
@@ -38,7 +38,7 @@ class BoxFit:
 
 
 def build(vid, col, L, H, hw, z0, xb, lean, belt, panes, windows):
-    """`panes`: the windscreen's two panes ((y0, y1), (z0, z1)) each side of the middle; `windows`:
+    """`panes`: the windshield's two panes ((y0, y1), (z0, z1)) each side of the middle; `windows`:
     the side windows ((x0, x1), (z0, z1))."""
     c = cabin.layout(vid)
     if not c:
@@ -64,8 +64,8 @@ def build(vid, col, L, H, hw, z0, xb, lean, belt, panes, windows):
 
 
 def _lining(col, L, H, hw, z0, xb, lean, belt, panes, windows):
-    """Floor, roof, back wall, the front (leaning back like the armour) round its two panes, and the
-    side walls round their windows."""
+    """Floor, roof, back wall, the front (leaning back like the armor) around its two panes, and the
+    side walls around their windows."""
     metal, t = M.get("cabin_metal"), 0.04
     (py0, py1), (pz0, pz1) = panes
     x0, yw, top = -L / 2 + 0.06, hw - 0.04, H - 0.05
@@ -74,7 +74,7 @@ def _lining(col, L, H, hw, z0, xb, lean, belt, panes, windows):
            kit.box("back", x0, x0 + t, -yw, yw, z0, top, col, metal)]
 
     def front(za, zb, ya, yb):
-        """A slab of the front wall from za to zb, across ya..yb, on the armour's lean."""
+        """A slab of the front wall from za to zb, across ya..yb, on the armor's lean."""
         def x(z):
             return xb - 0.05 - lean * max(0.0, (z - belt)) / max(0.01, H - belt)
         return kit.prism("front", [(x(za), za), (x(zb), zb), (x(zb) - t, zb), (x(za) - t, za)], ya, yb, col, metal)

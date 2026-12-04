@@ -1,5 +1,5 @@
 // Cricket: 20 down to 15 and the bull. Three marks closes a number for you (a double is two, a
-// treble three; the outer bull one, the bullseye two); past that, a number you've closed and someone
+// triple three; the outer bull one, the bullseye two); past that, a number you've closed and someone
 // else hasn't scores. Close everything while ahead on points (or level) and you've won. Cut-throat:
 // the points go on everyone still open instead, and the lowest wins.
 import { type DartsGame, type DartsRules, bullMarks, has, numOf } from './dartsTypes';

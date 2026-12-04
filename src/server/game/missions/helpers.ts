@@ -9,7 +9,7 @@ import type { World } from '../world';
 
 export interface Spot { x: number; y: number; angle: number }
 
-/** A sidewalk point roughly [min, max] metres from (x, y). */
+/** A sidewalk point roughly [min, max] meters from (x, y). */
 export function findSpot(w: World, x: number, y: number, min: number, max: number): Spot {
   for (let k = 0; k < 30; k++) {
     const a = w.rng.next() * Math.PI * 2, d = w.rng.range(min, max);
@@ -22,7 +22,7 @@ export function findSpot(w: World, x: number, y: number, min: number, max: numbe
   return sidewalkPoint(w, b);
 }
 
-/** A curb parking spot near a point roughly [min, max] metres away (for parked targets). */
+/** A curb parking spot near a point roughly [min, max] meters away (for parked targets). */
 export function findCurb(w: World, x: number, y: number, min: number, max: number): Spot {
   const want = findSpot(w, x, y, min, max);
   let best: Spot = want, bd = Infinity;
