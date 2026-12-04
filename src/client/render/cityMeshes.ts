@@ -22,6 +22,7 @@ import { groundAt, groundUnder } from '../../shared/world/terrain';
 import { FixturesView } from './fixtures';
 import { StreetProps } from './streetProps';
 import { buildParks } from './parkView';
+import { buildHarbours } from './harbourView';
 import { buildZoos } from './zooView';
 import { StreetPropsView } from './breakables';
 import { Breakables } from '../../shared/world/breakables';
@@ -143,7 +144,7 @@ export class CityMeshes {
     for (const o of city.obstacles) {
       if (o.kind === 'fence' && fenced && !o.obb) continue;
       if (o.kind === 'pump' || o.kind === 'pole') continue; // gas stations draw their own (gasStations.ts)
-      if (o.kind === 'fountain' || o.kind === 'zoo') continue; // parkView.ts, zooView.ts
+      if (o.kind === 'fountain' || o.kind === 'zoo' || o.kind === 'harbour') continue; // parkView.ts, zooView.ts, harbourView.ts
       if (o.kind === 'container' && boxes) continue;
       const r = o.rect;
       // Turned (a hand-made map); drawing only, so an angle is fine here.
@@ -169,7 +170,8 @@ export class CityMeshes {
     drawTowSigns(scene, this.furniture.props.towSigns);
     this.furniture.onSignal = (k, down) => this.props.setSignalDown(k, down);
     // Parks, plazas and the zoo (render/parkView.ts, zooView.ts); park lamps light up with the street's.
-    this.lamps = [...this.furniture.lamps, ...buildParks(scene, city)];
+    // A fishing harbour's wharf, piers, breakwater and light (render/harbourView.ts).
+    this.lamps = [...this.furniture.lamps, ...buildParks(scene, city), ...buildHarbours(scene, city)];
     buildZoos(scene, city);
   }
 

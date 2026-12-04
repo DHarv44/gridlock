@@ -6,8 +6,11 @@ import { waterfront } from './waterfront';
 import type { Rect } from '../math';
 import { VEHICLES } from '../packs';
 import { type City, LAND0, LAND1 } from './cityTypes';
+import type { Shore } from './beaches';
+import { inHarbour, PIER_L, WHARF_D } from './harbour';
 
-export interface Mooring { x: number; y: number; nx: number; ny: number; angle: number }
+/** `berth`: a harbour's, alongside its own deck (world/harbour.ts), no landing laid for it. */
+export interface Mooring { x: number; y: number; nx: number; ny: number; angle: number; berth?: boolean }
 
 /** Metres between moorings along the river, and round the coast. */
 const RIVER_STEP = 170;
@@ -31,13 +34,42 @@ export function moorings(city: City): Mooring[] {
       out.push(k % 2 ? { x, y: south, nx: 0, ny: -1, angle: Math.PI } : { x, y: north, nx: 0, ny: 1, angle: 0 });
     }
   }
-  // The coast: the island's four shores (a landlocked map has none).
+  // The coast: the island's four shores (a landlocked map has none), but for a harbour's stretch.
+  const coast = (shore: Shore, m: Mooring) => { if (!inHarbour(city, shore, shore === 'n' || shore === 's' ? m.x : m.y, HARBOUR_CLEAR)) out.push(m); };
   if (city.edge === 'sea') for (let t = LAND0 + COAST_FIRST; t < LAND1 - COAST_FIRST; t += COAST_STEP) {
-    out.push({ x: t, y: lo, nx: 0, ny: -1, angle: 0 });
-    out.push({ x: t, y: hi, nx: 0, ny: 1, angle: Math.PI });
+    coast('n', { x: t, y: lo, nx: 0, ny: -1, angle: 0 });
+    coast('s', { x: t, y: hi, nx: 0, ny: 1, angle: Math.PI });
     if (river && t > river.y0 - BRIDGE_CLEAR && t < river.y1 + BRIDGE_CLEAR) continue;
-    out.push({ x: lo, y: t, nx: -1, ny: 0, angle: Math.PI / 2 });
-    out.push({ x: hi, y: t, nx: 1, ny: 0, angle: -Math.PI / 2 });
+    coast('w', { x: lo, y: t, nx: -1, ny: 0, angle: Math.PI / 2 });
+    coast('e', { x: hi, y: t, nx: 1, ny: 0, angle: -Math.PI / 2 });
+  }
+  out.push(...harbourBerths(city));
+  return out;
+}
+
+/** A coast mooring keeps this far from a harbour (m). */
+const HARBOUR_CLEAR = 30;
+
+/** A harbour's berths: alongside each pier, bow out to sea, and along the wharf's face between every
+ *  other pair of piers. The mooring point lies DOCK_DEPTH in from the deck's edge, so the boat ties up
+ *  to the deck itself (`berth`: no landing of its own). */
+function harbourBerths(city: City): Mooring[] {
+  const out: Mooring[] = [];
+  for (const h of city.harbours ?? []) {
+    const across = h.shore === 'n' || h.shore === 's', sea = h.shore === 'n' || h.shore === 'w' ? -1 : 1;
+    const bow = across ? (sea > 0 ? Math.PI / 2 : -Math.PI / 2) : (sea > 0 ? 0 : Math.PI);
+    const at = (t: number, d: number) => across ? { x: t, y: h.quay + sea * d } : { x: h.quay + sea * d, y: t };
+    h.piers.forEach((p, k) => {
+      const t0 = across ? p.x0 : p.y0, t1 = across ? p.x1 : p.y1, d = WHARF_D + PIER_L / 2;
+      for (const [edge, s] of [[t0, -1], [t1, 1]] as const) {
+        const q = at(edge - s * DOCK_DEPTH, d);
+        out.push({ ...q, nx: across ? s : 0, ny: across ? 0 : s, angle: bow, berth: true });
+      }
+      const next = h.piers[k + 1];
+      if (!next || k % 2) return;
+      const mid = ((across ? next.x0 : next.y0) + t1) / 2, q = at(mid, WHARF_D - DOCK_DEPTH);
+      out.push({ ...q, nx: across ? 0 : sea, ny: across ? sea : 0, angle: across ? 0 : Math.PI / 2, berth: true });
+    });
   }
   return out;
 }

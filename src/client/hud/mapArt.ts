@@ -48,6 +48,13 @@ export function bakeCityMap(map: CityMap, scale: number): HTMLCanvasElement {
   if (map.river) ctx.fillRect(0, map.river.y0, MAP_SIZE, map.river.y1 - map.river.y0);
   ctx.fillStyle = '#79634c';
   for (const d of map.docks) ctx.fillRect(d.x0, d.y0, d.x1 - d.x0, d.y1 - d.y0);
+  // A harbour's wharf and piers in timber, its hardstand, slipway and breakwater in concrete.
+  for (const h of city.harbours ?? []) {
+    for (const d of [h.wharf, ...h.piers]) ctx.fillRect(d.x0, d.y0, d.x1 - d.x0, d.y1 - d.y0);
+    ctx.fillStyle = '#8d8b85';
+    for (const d of [h.hard, h.slip, ...h.mole]) ctx.fillRect(d.x0, d.y0, d.x1 - d.x0, d.y1 - d.y0);
+    ctx.fillStyle = '#79634c';
+  }
   ctx.fillStyle = MAP_COLORS.sand;
   for (const { rect: r } of city.beaches ?? []) ctx.fillRect(r.x0, r.y0, r.x1 - r.x0, r.y1 - r.y0);
   for (const b of city.blocks) {

@@ -397,8 +397,11 @@ export interface ZoneSpec {
   lot: { min: number; max: number; setback: [number, number]; height: [number, number]; coverage: number; width?: [number, number] };
   /** `wild`: open country (no sidewalks; roads only along arterial lines, as trails; `wild` says
    *  what the ground holds). */
-  layout: 'buildings' | 'houses' | 'park' | 'docks' | 'compound' | 'wild';
+  layout: 'buildings' | 'houses' | 'park' | 'docks' | 'compound' | 'wild' | 'harbour';
   wild?: WildSpec;
+  /** A harbour's premises (layout 'harbour', world/harbourLots.ts), laid out in this order along its
+   *  quay row and the row behind. */
+  premises?: PremisesSpec[];
   wall: string[];               // building wall colours
   roof: string[];
   trees: number;                // trees per 1000 m2 of open ground
@@ -431,6 +434,27 @@ export interface ZoneSpec {
   ambience?: ZoneAmbience;
   /** Its stretch of sea coast may have a sand beach (WorldSpec.beaches). */
   beach?: boolean;
+}
+
+/** One of a harbour's premises (a fish market, a cannery, a net loft...): the lot laid out for it
+ *  and the building on it. `form` is how it's built and dressed: `hall` a market hall open to the
+ *  quay, `shed` a big working shed, `shop` a shopfront, `office` a small two-storey office, `loft` a
+ *  tall narrow timber loft, `shack` a hut with a serving hatch and tables out front. A property
+ *  (PropertySpec.premises) may take the lot and do business in it. */
+export interface PremisesSpec {
+  id: string;
+  name: string;
+  /** The board over its front (none: unsigned). */
+  sign?: string;
+  form: 'hall' | 'shed' | 'shop' | 'office' | 'loft' | 'shack';
+  row: 'quay' | 'back';
+  /** Its frontage and height ranges (m); how many in the town. */
+  frontage: [number, number];
+  h: [number, number];
+  count: number;
+  /** Its own wall and roof colours (default: the zone's). */
+  wall?: string[];
+  roof?: string[];
 }
 
 /** A zone's ambience: background recordings (client sfx names) and how loud each is, 0..1, by day
@@ -622,6 +646,9 @@ export interface PropertySpec {
   name: string;
   kind: 'home' | 'business';
   zones: string[];
+  /** It only takes a harbour lot laid out as these premises (ZoneSpec.premises id), and no lot
+   *  laid out as any is taken by anything else. */
+  premises?: string;
   count: number;
   price: number;
   income: number;               // dollars per game hour (businesses)

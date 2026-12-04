@@ -11,8 +11,9 @@ import { type SavedGear, type SavedPlaced, UNIVERSE } from '../shared/packs';
  *  (v2: the universe; v3: highway and railway corridors through the blocks; v4: no highways;
  *  v5: the merge with TlKGames' fork: census, vehicle registry, game day, waterfronts;
  *  v6: campus sites, the Swiftbox fulfilment centre's run of blocks; v7: the census as families
- *  with ages, professions and means); older saves are left unread. */
-export const SAVE_VERSION = 9;
+ *  with ages, professions and means; v10: the fishing harbour's district and its premises);
+ *  older saves are left unread. */
+export const SAVE_VERSION = 10;
 
 export interface SavedProfile { name?: string; cash: number; bank?: number; garage: number[]; owned: number[]; felonies?: Record<string, number>; crimes?: Record<string, number>; deaths: number; xp?: number; skills?: Record<string, number>; respect?: Record<string, number>; met?: string[]; gear?: SavedGear; cover?: import('../shared/packs/characters').CarCover }
 
