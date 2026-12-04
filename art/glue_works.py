@@ -5,11 +5,11 @@ render/zooView.ts places them from world/knacker.ts, whose footprints match thes
                the painted sign band along the +X front (the road), three loading bays on a raised
                dock under a canopy along the back, steam pipes out to the stacks behind
   glue_stack   a round brick chimney 25.6 m tall on a stone plinth, iron bands and a ladder, sooty top
-  gate_hut     the weighbridge hut by the gate: brick, flat roof, a sliding window and ledge on +Y
-               (the drive), its door on -Y
-  weighbridge  the steel plate let into the drive (along X) with its ramps
+  gate_hut     the scale house by the gate (SCALE HOUSE): brick, flat roof, a sliding window and
+               ledge on +Y (the drive), its door on -Y
+  weighbridge  the truck scale: a steel plate let into the drive (along X) with its ramps
   drums        a pallet of oil drums with a couple more beside it
-  skip         an open steel skip, rusted, half full of scrap
+  skip         an open steel dumpster, rusted, half full of scrap
   pallets      a stack of old pallets
 Each stands on the origin, Z up, its front toward +X."""
 import math
@@ -188,7 +188,7 @@ def gate_hut(col):
     out.append(kit.box("frame", -0.03, 0.03, 1.7, 1.75, 1.05, 2.05, col, M.get("rn_white")))
     out.append(kit.box("ledge", -1.0, 1.0, 1.7, 2.05, 0.98, 1.05, col, stone))
     out.append(kit.box("sign", -1.2, 1.2, 1.7, 1.74, 2.15, 2.5, col, M.get("gw_sign")))
-    out.append(text("sign", "WEIGHBRIDGE", 0.2, (0.0, 1.76, 2.32), FACE_Y, col, "gw_cream", depth=0.01))
+    out.append(text("sign", "SCALE HOUSE", 0.2, (0.0, 1.76, 2.32), FACE_Y, col, "gw_cream", depth=0.01))
     out.append(kit.box("door", -0.45, 0.45, -1.73, -1.7, 0.0, 2.1, col, M.get("rn_green")))
     _sq_window(out, col, 1.4, 0.0, 1.1, 2.0, 1.0, 1)
     out.append(kit.box("pipe", -1.25, -1.15, 1.7, 1.8, 0.0, 2.8, col, M.get("rn_bar")))

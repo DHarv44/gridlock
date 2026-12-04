@@ -3,13 +3,13 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PALETTE, type Paint, type Part, VEHICLES, type VehicleSpec } from '../../shared/packs';
-import { onLegs } from '../../shared/sim/kinds';
+import { isJet, onLegs } from '../../shared/sim/kinds';
 import { hitchOffset } from '../../shared/sim/physics';
 import { densify, shapeGeometry, widthAt } from './bodyShape';
 import { type Model, type ModelPart, vehicleModel } from './models';
 import { type Dents, makeDents, setDents } from './vehicleDamage';
 import { addCabinPart, bySide, type Cabin, type CabinTag, isCabinTag } from './cabinView';
-import { hubbed, type WheelSpin, wheelSpin } from './wheelSpin';
+import { hubbed, spinMesh, type WheelSpin, wheelSpin } from './wheelSpin';
 
 const NAMED: Record<string, string> = {
   glass: '#1b2632', dark: '#202326', chrome: '#c9ccd0', trim: '#2a2c30', headlight: '#fff6d8', taillight: '#c4161c',
@@ -61,7 +61,7 @@ function boxWheels(spec: VehicleSpec, axleOverride?: number[]): THREE.BufferGeom
 }
 
 function wheels(spec: VehicleSpec, axleOverride: number[] | undefined, hubs: number[]): THREE.BufferGeometry[] {
-  if (spec.movement === 'rotor' || spec.movement === 'boat' || spec.movement === 'jet' || onLegs(spec)) return [];
+  if (spec.movement === 'rotor' || spec.movement === 'boat' || isJet(spec) || onLegs(spec)) return [];
   const out: THREE.BufferGeometry[] = [];
   const r = spec.movement === 'bike' ? 0.32 : spec.movement === 'tracks' ? 0 : Math.min(0.48, spec.height * 0.24);
   if (r === 0) return out;
@@ -276,7 +276,7 @@ export interface VehicleView {
 function addWheels(view: VehicleView, geo: THREE.BufferGeometry | null | undefined, into: THREE.Object3D): void {
   if (!geo) return;
   view.wheels ??= wheelSpin();
-  const m = new THREE.Mesh(geo, view.wheels.material);
+  const m = spinMesh(geo, view.wheels);
   m.castShadow = true;
   m.receiveShadow = true;
   into.add(m);

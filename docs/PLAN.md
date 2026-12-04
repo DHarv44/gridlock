@@ -297,6 +297,45 @@ item reports before-and-after numbers measured the same way. The tester checks n
 
 ## O. Roadmap (asked 2026-12-02; to pick up next, in this order)
 
+- **Quick wins** (2026-12-04): when an agent finishes a big task, it takes the next of these
+  small asks before starting another big one. The user's own requests come first:
+  1. The front-menu once-over (described below under "Returned to the backlog"): no truncated
+     labels, the character beside every front menu, a Back row that works on the pad, and the
+     per-character games list with Continue and game names.
+  2. Keno: pressing down from Buy wraps to "Step away", and a click on the board mid-draw can
+     be lost (hud/tableRoom.ts).
+  3. Map: owned services (a ranch, say) get the green "yours" ring (hud/placePins.ts).
+  4. Repo: normalize server/game/room.ts to LF line endings.
+  5. Swifty errand robots starting beyond their 60–110 m range (server/game/systems/rovers.ts).
+  6. The objective box covers the inspector's name and Activity rows (found by the tester).
+  7. A person a paramedic revived still reads "killed by <player>" in the inspector.
+
+- **Performance, sprint 2** (2026-12-04, from docs/PERF-BASELINE.md, which has the evidence and
+  file:line for each): spread the hourly work over ticks (fix 6); prune the census at midnight so
+  the save stops growing (fix 5); a cheaper shadow pass, re-measured after the draw-distance and
+  street-prop fixes (fix 8); merge vehicles' static parts per material (fix 9); server NPC level
+  of detail and no allocation in collision near() (fix 10); listing photos rendered small and graded
+  in a worker (fix 11); compass skips unchanged frames (fix 12); tow-truck and transit markers sent
+  only on change (fix 13). Load time (the perf agent's table L2–L5): generateCity plus ground, water
+  and rail in a Web Worker (L2); the first frame's uploads and shadow programs warmed behind the
+  veil (L3); the game chunk evaluated when idle or split (L4); three.js in a chunk of its own (L5).
+  Also: the warm menu appears 50–110 ms later since the splash work. And the menus still hitch for
+  260–440 ms a few times after the city appears: the unsliced pieces in render/cityScene.ts:78–97
+  (StaticWorld, GameTables, Interiors, the view block) could get steps() too. (The GLBs are already Draco.)
+- **Police sweeps of the homeless camps** (idea, 2026-12-04; the user thinks it could be
+  interesting). From time to time the police clear a camp: residents scatter, their shelters are
+  taken down, and the camp comes back over the following days. Open questions for the design:
+  how often, whether the player can watch, help or hinder, what happens to residents' things, and
+  how it ties to wanted level and district mood. Not started; needs a design round with the user.
+- **Street trees** (note from QA, 2026-12-04): today no city tree stands within 4 m of a road. If
+  sidewalk trees are added, use street species (no spruce in a tree pit).
+- **Industrial yard dressing** (2026-12-04, the artist's proposal): the yards between warehouses
+  are bare asphalt from above. Add pallet stacks, drum pallets, dumpsters, IBC totes, a propane
+  cage and parked forklifts. These need a worker for placement and collision boxes (like the camp
+  props) and the artist for models; drums, pallets and a skip already exist in the park set.
+- **Talk to anyone, slice 2 additions** (from the slice 1 test): other players nearby see the
+  reply bubble (the card stays private); in chase view up close, your own body hides the person.
+
 - **Returned to the backlog by the wind-down** (2026-12-04). Started or planned,
   not finished. Each is described further down or in the notes named here:
   - Homeless camps, slices 1–3: no code yet; the systems map is in side-session-notes/camps-systems-map.md.
@@ -485,10 +524,6 @@ item reports before-and-after numbers measured the same way. The tester checks n
   - Map: owned services (a ranch, say) could get the green "yours" ring (hud/placePins.ts, Profile.places).
   - Failing check scripts (failing before the wind-down): service-shifts, shop-staff and
     npc-driving. The tow scripts are listed above.
-  - Tooling: a test server started from a worktree (node_modules junctioned to the main checkout)
-    loads every Blender glb vehicle model with no parts, which crashes mergeGeometries. Two sessions
-    hit this. Probably three.js loads twice through the junction. Until it's fixed, browser checks
-    from a worktree can't be trusted.
   - Repo: server/game/room.ts has CRLF line endings; normalize them. If the user deletes
     radio.local.json, drop its .gitignore line.
   - Performance pass: watch the roughly 1,800 instanced park benches.
@@ -497,6 +532,33 @@ item reports before-and-after numbers measured the same way. The tester checks n
     responsibility, at a quiet time when no feature branch is touching them.
   - Nouns and verbs (QA/QC): the phone's protocol message type is the pack's app name, 'sellow'
     (hud/phone.ts, server/room.ts, protocol.ts). Rename it to a generic engine name such as 'listings'.
+  - Failing check scripts found on plain staging: scripts/persistence.ts ("legacy room gains a
+    persistent citywide census", zoo staff addresses) and scripts/rovers.ts ("it stops to talk").
+
+- **Health conditions for every resident** (asked 2026-12-04; roadmap, not started). The user's
+  idea: residents can be diagnosed with mental disorders and physical ailments, such as mild
+  depression, anxiety or schizophrenia, or a missing toe or one blind eye.
+  - **Data (pack nouns):** a registry of conditions, each with a display name, a kind (mental,
+    physical, addiction), a severity range, and a realistic base prevalence by age and sex. Starting
+    set:
+    - mental: mild and major depression, anxiety, panic disorder, PTSD, bipolar, schizophrenia,
+      ADHD, OCD, dementia in the elderly;
+    - addiction: alcohol, opioids, meth, gambling;
+    - physical: a missing finger or toe, blind in one eye, deaf or hard of hearing, a bad knee or
+      limp, a bad back, asthma, diabetes, a missing hand, scars.
+    A resident can have none, one or a few.
+  - **Homelessness:** the homeless have much higher odds of addiction and serious mental illness,
+    as in real life. Losing a home and traumatic life events can add a condition. The rates are
+    RULES numbers.
+  - **Effects, small and only where you'd notice:** erratic behavior in an untreated psychotic
+    episode (talking to no one, pacing, outbursts); addicts seeking a fix, nodding off and
+    hustling; depression or anxiety changing talk lines and outings; a limp slowing the walk; a
+    line or two of dialogue for being deaf or blind in one eye. Visible ones (eye patch, missing
+    hand, limp) are listed for the artist.
+  - **Shown:** on inspection and through the talk-to-anyone card and topics, in plain and
+    respectful wording.
+  - Drawn at census creation and on life events; saved with the census (SAVE_VERSION bump).
+    No treatment, doctors or medication yet; note where they would hook in.
 
 - **NEXT FREE SESSION: walk up and talk to anyone** (asked 2026-12-04; replaces click-to-inspect,
   which only works top-down with a mouse). The user's design: walk up to a person and press the
@@ -986,6 +1048,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
     back. Inspection shows "Name · No fixed address". A resident who loses their job and can't
     pay (lifeEvents, housing) can end up there, and one who finds work can move out. (The user
     confirmed 2026-12-04: homeless people become real census people.)
+  - **Police sweeps (idea, not decided).** The camps plan left sweeps out, but that was a
+    session's choice, not the user's. The user thinks police sweeps of the camps could be
+    interesting (2026-12-04); it's on the backlog under "Police sweeps of the homeless camps".
   Nouns (camp props, how many per district) in the pack; the verbs (camp spots, sleeping) in the
   engine.
 - **Airport** (asked 2026-12-04). An airport with airplanes and airliners, the jobs that go

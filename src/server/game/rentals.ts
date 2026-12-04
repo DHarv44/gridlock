@@ -54,7 +54,7 @@ export class Rentals {
       }
       case 'letout': {
         if (h.owner !== me) return 'That isn\'t your home.';
-        if (h.tenant) return 'It\'s let already.';
+        if (h.tenant) return 'It\'s rented out already.';
         const rent = Math.round(Number(amount));
         if (!(rent > 0)) return 'Name a rent.';
         h.let = { rent, since: this.now() };
