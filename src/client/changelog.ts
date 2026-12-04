@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 294, date: '2026-12-04', title: 'Matte tyres', items: [
+    'Tyres are dull rubber now, not shiny like the paint, so they no longer flash light and dark stripes as the wheels turn. Rims and hubcaps still shine.',
+    'The wheels on the simpler vehicles turn with the road too.',
+    'Horses you owned before tack came in keep the western saddle and bridle they always rode in, so they ride as they did.',
+  ] },
   { id: 293, date: '2026-12-04', title: 'Swifties on the job', items: [
     'Swifties now run real orders: they collect at the diners, restaurants, corner stores and gas stations (or come loaded off the van with a parcel) and take each order to a door.',
     'Each one has a name or a unit number and a mood of its own: chipper, weary, officious or anxious. Some say a word at the door when you\'re about.',
@@ -40,7 +45,7 @@ export const CHANGELOG: ChangeEntry[] = [
     'The saddle matters. A western is hard to be thrown from and easy on its wind, an english is a little quicker, and a racing saddle is fastest but easiest to come off. Bareback is slowest and tires it soonest.',
     'Cobb\'s Feed & Tack stands out by the ranches, with a Saddler at the counter. Ride or lead your horse up and whatever you buy goes straight on it. You can swap pieces there or in a ranch\'s tack room, and spares stay yours for good.',
     'Feed puts a tired horse right, a bag of treats keeps its nerve for the day, and a grooming kit makes your horses heal twice as fast. Shod horses go lame later.',
-    'A horse bought at a ranch comes with a plain bridle. A horse you already own has no tack yet, so bring it to the store. Steal a horse and you get whatever tack it has on.',
+    'A horse bought at a ranch comes with a plain bridle. A horse you already owned keeps the western saddle and bridle it always rode in, so it rides as it did. Steal a horse and you get whatever tack it has on.',
   ] },
   { id: 287, date: '2026-12-04', title: 'Herring Quay: the fish market and the gulls', items: [
     'Fishmongers\' stalls stand under the fish market\'s canopy, the catch laid out on ice with a hanging scale at the end.',
