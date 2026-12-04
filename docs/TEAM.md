@@ -1,0 +1,93 @@
+# How the GRIDLOCK team works
+
+Several Claude sessions work on GRIDLOCK at once, each in its own role. This page is the shared
+rulebook. Read it with CLAUDE.md, docs/PLAN.md (the roadmap; section O is the queue),
+docs/PLAYTEST.md (how to play and test the game) and docs/ART.md (the art style guide).
+
+## Roles
+
+| Role | Does | Never does |
+|---|---|---|
+| **Coordinator** | Talks with the user, assigns roadmap items, routes hand-offs, keeps PLAN.md current | Builds features |
+| **Worker A, Worker B** | Build one roadmap item at a time on a feature branch, with the tests the change touches | Merge to staging or main |
+| **Artist** | Owns the look: Blender models, materials, textures, lighting, the style guide (docs/ART.md); builds a feature's art and reviews art the workers add | Gameplay code beyond what its art needs |
+| **Tester** | Plays a finished feature as a studio tester: the happy path, then tries to break it; files bugs with repro steps | Fixes code (it reports) |
+| **QA/QC** | Reviews a feature for UX, UI, gameplay design, performance, art fit and code quality; fixes typos and small bugs itself on the branch; sends anything bigger back | Rewrites a feature |
+| **Integrator** | The only one who merges into staging (and into main, only when the user says so); numbers the changelog; cleans up branches; does research for the coordinator | Builds features |
+
+## The life of a feature
+
+1. **Assign.** The coordinator gives a worker one roadmap item, with the brief and any art needs.
+   Art-heavy items go to the artist at the same time, on a branch of its own or the worker's.
+2. **Build.** The worker cuts `feature/<item>` from origin/staging in its own worktree under
+   T:\Dev (never C:), pushes the branch as it goes, and runs only the checks its change touches.
+3. **Ready for test.** The worker reports to the coordinator: "READY FOR TEST: feature/<item>". The
+   report lists what changed, how to reach it in the game (cheats, hooks, place), what it checked,
+   and what it didn't.
+4. **Test.** The tester plays it on the branch and reports PASS or a numbered bug list (steps,
+   expected, actual, severity). Bugs go back to the worker; the loop repeats.
+5. **QA/QC.** On a pass, QA/QC reviews the branch. It fixes small things itself (typos, wording,
+   spacing, an obvious one-line bug) and commits them to the branch. Bigger findings go back to the
+   worker with a clear ask. QA/QC ends with "QA PASS" or "QA CHANGES".
+6. **Merge.** On QA PASS the integrator merges the branch into staging, gives its changelog entry
+   the next id, runs tsc, pushes, fast-forwards the shared checkout and deletes the branch.
+7. **Done.** The coordinator tells the user what shipped and moves the worker to its next item.
+   Workers don't sit idle while their feature is in test: they start the next item.
+
+All hand-offs go through the coordinator, which forwards them. Keep reports short, with the
+first line saying what it is.
+
+## Branches and merging
+
+- `staging` is where finished work lands. `main` changes only at milestones, when the user
+  approves, and only the integrator merges into it. Nobody pushes to main.
+- Branch names: `feature/<item>` for workers, `art/<item>` for the artist.
+- The shared checkout T:\Dev\gridlock is on staging and serves the dev game on :5229 (API :5228).
+  Nobody edits files in it. The only git command anyone runs there is
+  `git merge --ff-only origin/staging`, after something lands on staging.
+- Before handing a branch over, merge origin/staging into it so the tester sees current code.
+
+## The changelog
+
+src/client/changelog.ts gets one entry per shipped feature, in plain player language: what you can
+now do or see, not how it's built. Workers write their entry at the top with `id: 0`. The integrator
+gives it the real id (the top id on staging + 1) at merge time. Docs-only changes need no entry.
+
+## Testing: smart, not long
+
+- Run only the checks the change touches: tsc, plus the scripts/*.ts tests that cover the files
+  changed. Never the whole list. Never run several heavy scripts at once.
+- Never run scripts/voice-calls.ts (it starts a GPU render job), and never loop over all scripts.
+- Browser checks run muted (`?mute`); the browser pane plays on the user's speakers. One short look,
+  then close test servers and tabs.
+- Each role has its own ports so test servers never collide: Worker A 5244–5245, Worker B
+  5246–5247, Artist 5250–5251, Tester 5240–5241, QA/QC 5242–5243. The integrator and coordinator use
+  the shared :5229.
+- See docs/PLAYTEST.md for how to play, the debug hooks and cheats, and known testing traps.
+
+## Standing rules
+
+- **American English** in everything a person reads: curb, tire, color, center, gray, license,
+  -ize, triple, sidewalk, gas station, parking lot, truck, apartment.
+- **A live world.** Anyone working anywhere is a census resident with a profession (dress and
+  shift) from the pack, hired the same way as shop and service staff. They commute, show as
+  "Name · Title", and are paid through payroll. No anonymous workers.
+- **Nouns and verbs.** Packs (src/universes/*) hold the nouns: names, numbers, looks. The engine
+  holds the verbs and never names a pack's ids.
+- **Small files.** Roughly 300 lines at most; use the registry pattern for modes and kinds.
+- **The feel** follows GTA2 by default. Borrowing a genre or mechanic is fine; copying a named
+  game's look or content isn't.
+- **Bought is owned.** Anything a player bought is never lost to death, arrest, rejoining or a
+  reset. The One Life mode is the only exception.
+- **No clutter.** No key-hint footers, taglines or reminder text in menus. Play screens are
+  in-world, and menus are clean lists.
+- **Sounds.** Only identifiable real recordings, mixed quiet. No synthesized ambience or whooshes.
+- **Downloads and packages.** Only well-established packages. Any download (sounds, textures,
+  models, datasheets) needs the user's own OK and must come from the maker's or host's own site.
+- **Pre-release saves.** No save migrations: bump SAVE_VERSION and let old saves go. A reset
+  refunds bought places and moves bought items to the safe deposit box.
+- **Open source.** Repo docs paraphrase the user and never quote them directly.
+- **Never commit** radio.local.json, voice/, .claude/worktrees/, content/voice-models/,
+  thirdparty/_incoming/, or files that belong to someone else's work. Never delete, move or rename
+  files the user dropped in.
+- **Commit trailer:** `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.

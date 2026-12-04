@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 316, date: '2026-12-04', title: 'The glue works moves out', items: [
+    'Harlan Bros. Rendering used to stand right next to the zoo in Halcyon Park, so the two looked like one place. It\'s moved out to Shoreline Park, near Cottonwood Creek Ranch, well away from the zoo.',
+  ] },
   { id: 315, date: '2026-12-04', title: 'Homes for rent on Sellow', items: [
     'Sellow now lists homes for rent as well as for sale. Rent one and the first day comes out of your bank. You start there and keep your stash there, but it isn\'t yours to sell.',
     'Rent is due each midnight from your bank. Fall behind and you get a text; three days behind and you\'re evicted.',
