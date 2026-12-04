@@ -72,5 +72,33 @@ export const INTERIOR_PLANS: Partial<Record<InteriorLayout, InteriorPlan>> = {
     cells: [[0.3, 3.4, 7.3, 10.2], [3.6, 6.6, 7.3, 10.2], [6.8, 9.8, 7.3, 10.2]],
   },
   jail: JAIL_PLAN,
+  // A vet's office: the waiting room out front (a bench down the left wall, a rack of pet food
+  // against the partition), the front desk on the right with the receptionist behind it, and the
+  // consulting room behind the partition (its doorway on the left): the steel exam table with the vet
+  // behind it and the nurse at its side, a desk and the medicine shelves. All three are census hires
+  // (professions.ts), on their shifts.
+  vet: {
+    w: 10, d: 10.5,
+    floor: '#d8d9d2', wall: '#e4eee8',
+    walls: [
+      { r: [0.3, 1.4, 6.6, 6.9], h: 2.8 }, { r: [2.6, 9.7, 6.6, 6.9], h: 2.8 },   // partition, doorway at 1.4-2.6
+    ],
+    props: [
+      { r: [6.4, 9.0, 3.8, 4.4], h: 1.1, kind: 'counter' },                        // the front desk
+      { r: [6.4, 9.7, 6.15, 6.6], h: 1.8, kind: 'shelf' },                         // files behind it
+      { r: [0.5, 1.0, 1.2, 4.6], h: 0.5, kind: 'bench' },                          // waiting
+      { r: [3.2, 4.8, 6.15, 6.6], h: 1.5, kind: 'shelf', color: '#c9a86a' },       // pet food for sale
+      { r: [4.2, 6.0, 8.0, 8.8], h: 0.9, kind: 'table', color: '#b8bec4' },        // the exam table
+      { r: [6.8, 9.6, 9.75, 10.15], h: 1.9, kind: 'shelf', color: '#e8ecef' },     // medicines
+      { r: [0.5, 2.0, 9.4, 10.1], h: 0.78, kind: 'desk' },
+    ],
+    counter: [7.7, 3.1],
+    clerk: [7.7, 5.3],
+    clerkArch: 'vet_reception',
+    guards: [
+      { at: [5.1, 9.5], arch: 'vet', look: [5.1, 8.4], profession: 'vet' },
+      { at: [3.5, 8.4], arch: 'vet_nurse', look: [5.1, 8.4], profession: 'vet_nurse' },
+    ],
+  },
   ...STRIP_CLUBS,
 };

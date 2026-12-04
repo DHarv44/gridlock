@@ -69,6 +69,9 @@ export class ServiceRoster {
     }
     // A room's people, called what they are: a security guard, a club's dancers and its bouncer.
     for (const interior of w.city.interiors) for (const [i, guard] of interior.guards.entries()) {
+      // A spot with a trade (a vet's consulting room): hired as one, on its shifts, as their only job.
+      const trade = guard.profession ? PROFESSIONS.find(p => p.id === guard.profession) : undefined;
+      if (trade) { this.add(interior.place.lot, 'interior-guard/' + i, trade.title, trade.arch, false, (trade.shifts ?? [9]).map(h => h * 60), trade.id); continue; }
       // The seated (a club's customers) are nobody's second job.
       this.add(interior.place.lot, 'interior-guard/' + i, PEDS[pedIndex(guard.arch)].name, guard.arch, guard.pose !== 'sit');
     }

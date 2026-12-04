@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 269, date: '2026-12-04', title: 'Vet\'s offices', items: [
+    'Three vet\'s offices have opened round town, each with a waiting room, a front desk and a consulting room.',
+    'A vet and a vet nurse work the consulting room and a receptionist the front desk. They\'re all people from the town, on their shifts, and the zoo\'s vet is one of them too.',
+    'You can buy one like any business. Its takings come in by the hour, and you pay its staff at the night pickup.',
+  ] },
   { id: 268, date: '2026-12-04', title: 'The zoo\'s own people', items: [
     'The zoo\'s keepers, vet, guards and new ticket seller are people from the town, each in their own uniform. Look at one and you\'ll see their name and job.',
     'They walk in for their shift and go home after it, so the zoo is quieter at night. Nobody at the window after hours means no till to rob.',

@@ -665,8 +665,10 @@ export interface InteriorPlan {
   clerk: [number, number];
   /** Who works the counter (a ped archetype); the generated layouts use the clerk. */
   clerkArch?: string;
-  /** People kept at spots: `look`, the point they face (default: the street); `pose`, how they stand there. */
-  guards?: { at: [number, number]; arch: string; look?: [number, number]; pose?: PostPose }[];
+  /** People kept at spots: `look`, the point they face (default: the street); `pose`, how they stand there.
+   *  `profession`: a trade (PROFESSIONS id) whoever stands there is hired as, in its clothes and on
+   *  its shifts (a vet in the consulting room), instead of the archetype round the clock. */
+  guards?: { at: [number, number]; arch: string; look?: [number, number]; pose?: PostPose; profession?: string }[];
   /** Where those kept on a stage wait their turn when it's full (a club's dancers, off the stage):
    *  each spot and the point it faces. A stage holds as many as its size allows (game/systems/stageRota.ts). */
   wings?: { at: [number, number]; look: [number, number] }[];

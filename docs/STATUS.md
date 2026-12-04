@@ -290,6 +290,12 @@
   household means taken up; let go, out of work. On shift and arrived, they stand at their places
   (roster take); off shift, home. Wages stay in zooNight.ts (firms skip service lots).
   `npx tsx scripts/zoo-staff.ts`, `npx tsx scripts/zoo-till.ts`.
+- Vet's offices (2026-12-04, PLAN.md O): PROPERTIES `vet_office` (last, count 3), interior plan
+  `vet` (universes/bayhaven/interiorPlans.ts). InteriorPlan guards can name a `profession`: the
+  roster hires that spot as the trade, on its shifts, as a first job (serviceRoster.ts). Professions
+  vet, vet_nurse (at property:vet_office) and vet_receptionist (counter); peds vet_nurse,
+  vet_reception. shopStaff.ts counterWages also counts those trade spots, so the owner pays all three.
+  `npx tsx scripts/vet-office.ts`.
 - Placing things in your rooms (2026-12-04, docs/GROW.md slice 1, PLAN.md R): items with `place`
   (ItemSpec.place: footprint in 0.5 m grid cells, height, model, `tag` / `on`, `solid`, `light`) go
   down in a ground-floor room of yours (a property's walk-in room, a bought home's generic one):

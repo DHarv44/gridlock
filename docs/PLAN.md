@@ -417,10 +417,12 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     animals and stands appear in the world for every player.
   Nouns (species, habitats, stands, prices) in the pack; the verbs (happiness, visitors, escapes) in
   the engine, so another universe could own a wildlife park or a circus menagerie.
-  - **Vet's offices** (asked 2026-12-04; to come, after the zoo's staff fix). One or more per city,
-    placed by lotgen/buildingUse: a pack building with an interior and a front desk. A vet, a vet
-    nurse and a receptionist work it on shifts, census residents, and a firm you can buy owns it.
-    The zoo's vet is a census vet too (the `vet` profession).
+  - **Vet's offices** (asked 2026-12-04; done 2026-12-04). Three in Bayhaven (PROPERTIES
+    `vet_office`, placed last so nothing else moves), a business you can buy. Inside (interiorPlans.ts
+    `vet`): a waiting room, the front desk and a consulting room. A vet and a vet nurse (plan spots
+    with a `profession`, hired by the roster on their shifts) and a receptionist (a counter trade)
+    are census residents, paid by the owner at the night pickup. The zoo's vet is a census vet too
+    (the `vet` profession). Not yet: anything to do at the desk (bring an animal in, buy pet food).
 - **Weapon components and a gunsmith screen** (asked 2026-12-04; done 2026-12-04: parts as items
   with their numbers; the workbench and gunsmith screen; fitted parts on the gun in hand and in its
   pictures; an optic sets the aim zoom, top-down and in first person. Not done: parts on a gun slung
