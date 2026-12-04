@@ -3,6 +3,7 @@
 // properties get a FOR SALE board out front. Signs lie flat and read north-up from the camera.
 import { markBuilding } from './buildingPicking';
 import { playerFade } from './playerFade';
+import { onEyeLevel } from './eyeLevel';
 import * as THREE from 'three';
 import { PROPERTIES, SERVICES, STUDIOS } from '../../shared/packs';
 import { studioColor } from '../../shared/world/studios';
@@ -62,12 +63,16 @@ const readableInk = (bg: string) => {
 
 const flatGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const boxGeo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+const planeGeo = new THREE.PlaneGeometry(1, 1);
 
 interface Glow { x: number; y: number; r: number; g: number; b: number; size: number }
 
 export class Storefronts {
   private forSale = new Map<number, THREE.Object3D>();
   private glows: Glow[] = [];
+  /** Signs for one view or the other: flat boards read from above, upright ones from the street. */
+  private flat: THREE.Object3D[] = [];
+  private upright: THREE.Object3D[] = [];
 
   constructor(private scene: THREE.Scene, city: City) {
     for (const s of city.services) {
@@ -83,6 +88,10 @@ export class Storefronts {
       this.forSaleBoard(p, lot);
     }
     for (const s of city.studios ?? []) this.front(s, city.lots[s.lot], STUDIOS[s.spec].sign, studioColor(STUDIOS[s.spec]), false);
+    onEyeLevel((eyes) => {
+      for (const o of this.flat) o.visible = !eyes;
+      for (const o of this.upright) o.visible = eyes;
+    });
   }
 
   /** Door, fascia and sign on the street side of a building. */
@@ -149,10 +158,47 @@ export class Storefronts {
       board.rotation.y = dx > 0 ? Math.PI / 2 : -Math.PI / 2;
       board.updateMatrix();
     }
-    add(boxGeo, playerFade.wrap(new THREE.MeshLambertMaterial({ color: '#2a2c30' })), sx, doorH + 1.25, sy, along ? w + 0.2 : h + 0.2, 0.14, along ? h + 0.2 : w + 0.2);
+    const backing = add(boxGeo, playerFade.wrap(new THREE.MeshLambertMaterial({ color: '#2a2c30' })), sx, doorH + 1.25, sy, along ? w + 0.2 : h + 0.2, 0.14, along ? h + 0.2 : w + 0.2);
+    this.flat.push(board, backing);
+    this.standing(text, color, along, dx, dy, along ? mid : fcx, along ? fcy : mid, facadeLen, doorH, along ? wx : wy, doorW, b);
     const c = new THREE.Color(color);
     this.glows.push({ x: sx, y: sy, r: c.r, g: c.g, b: c.b, size: w * 1.6 });
     if (!garage) this.glows.push({ x: wx + dx * 2.4, y: wy + dy * 2.4, r: 1, g: 0.8, b: 0.5, size: 5 });
+  }
+
+  /** The signs you read standing in the street (seen out of your own eyes; from above the flat
+   *  board does): the name on the face of the fascia, and a blade sign standing out from the wall
+   *  beside the door, so it reads walking along the sidewalk too. (cx, cy) is the fascia's centre
+   *  across the frontage, `door` the door's place along it. */
+  private standing(text: string, color: string, along: boolean, dx: number, dy: number, cx: number, cy: number,
+    facadeLen: number, doorH: number, door: number, doorW: number, b: { x0: number; y0: number; x1: number; y1: number }): void {
+    const tex = signTexture(text, color, readableInk(color));
+    const aspect = (tex.image as HTMLCanvasElement).width / (tex.image as HTMLCanvasElement).height;
+    const mat = new THREE.MeshBasicMaterial({ map: tex });
+    const face = Math.atan2(dx, dy);
+    const put = (x: number, y: number, z: number, sx: number, sy: number, turn: number) => {
+      const m = new THREE.Mesh(planeGeo, mat);
+      m.position.set(x, y, z);
+      m.scale.set(sx, sy, 1);
+      m.rotation.y = turn;
+      m.matrixAutoUpdate = false;
+      m.updateMatrix();
+      m.visible = false;
+      this.scene.add(m);
+      this.upright.push(m);
+    };
+    // On the fascia (doorH + 0.5 up, 1.1 tall, 0.3 deep), just proud of its face.
+    const fw = Math.min(facadeLen * 0.88, 0.9 * aspect), fh = fw / aspect, fy = doorH + 1.05;
+    put(cx + dx * 0.17, fy, cy + dy * 0.17, fw, fh, face);
+    // The blade: out from the fascia beside the door, a face either way along the sidewalk.
+    const out = 1.3, bh = Math.max(0.3, Math.min(0.7, out / aspect)), bw = Math.min(out, bh * aspect);
+    const lo = (along ? b.x0 : b.y0) + 0.4, hi = (along ? b.x1 : b.y1) - 0.4;
+    const at = Math.min(hi, Math.max(lo, door + doorW / 2 + 0.9));
+    const ox = along ? at : cx + dx * (0.17 + bw / 2), oz = along ? cy + dy * (0.17 + bw / 2) : at;
+    for (const s of [1, -1]) {
+      const turn = along ? s * Math.PI / 2 : (s > 0 ? 0 : Math.PI);
+      put(ox + (along ? s * 0.012 : 0), fy - 0.75, oz + (along ? 0 : s * 0.012), bw, bh, turn);
+    }
   }
 
   /** A realtor board in the front yard / on the sidewalk, hidden once the property is bought. */
@@ -175,6 +221,18 @@ export class Storefronts {
     board.scale.set(2.6, 1, 0.95);
     board.position.y = 2.25;
     group.add(post, board);
+    this.flat.push(board);
+    // From the street: the same board standing on its post, a face to the street and one to the lot.
+    const mat = new THREE.MeshBasicMaterial({ map: label });
+    for (const s of [1, -1]) {
+      const up = new THREE.Mesh(planeGeo, mat);
+      up.scale.set(1.2, 0.45, 1);
+      up.position.set(s * dx * 0.07, 1.9, s * dy * 0.07);
+      up.rotation.y = Math.atan2(s * dx, s * dy);
+      up.visible = false;
+      group.add(up);
+      this.upright.push(up);
+    }
     group.position.set(x, 0, y);
     this.scene.add(group);
     markBuilding(group, lot.id);

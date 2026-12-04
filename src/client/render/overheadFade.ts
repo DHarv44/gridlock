@@ -1,5 +1,11 @@
 // Shared screen-door pattern: openings match through every layer of an overhead structure.
 import * as THREE from 'three';
+import { onEyeLevel } from './eyeLevel';
+
+/** 0 while you see out of your own eyes: the cutaways are for seeing yourself from above, so at eye
+ *  level every one of them stays shut. */
+const cutawayOn = { value: 1 };
+onEyeLevel((eyes) => { cutawayOn.value = eyes ? 0 : 1; });
 
 export class OverheadFade {
   protected focus = { value: new THREE.Vector4() };
@@ -18,6 +24,7 @@ export class OverheadFade {
       shader.uniforms.uCutawayBounds = { value: this.bounds };
       shader.uniforms.uCutawayFocus = this.focus;
       shader.uniforms.uCutawayShape = { value: this.shape };
+      shader.uniforms.uCutawayOn = cutawayOn;
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vCutawayPosition;')
         .replace('#include <project_vertex>', `#include <project_vertex>
@@ -27,9 +34,9 @@ export class OverheadFade {
           #endif
           vCutawayPosition = (modelMatrix * cutawayPosition).xyz;`);
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vCutawayPosition;\nuniform vec4 uCutawayFocus;\nuniform vec4 uCutawayBounds;\nuniform vec4 uCutawayShape;')
+        .replace('#include <common>', '#include <common>\nvarying vec3 vCutawayPosition;\nuniform vec4 uCutawayFocus;\nuniform vec4 uCutawayBounds;\nuniform vec4 uCutawayShape;\nuniform float uCutawayOn;')
         .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-          if (uCutawayFocus.w > 0.0 && vCutawayPosition.y > uCutawayFocus.y + uCutawayShape.z && vCutawayPosition.y < uCutawayFocus.y + uCutawayShape.w &&
+          if (uCutawayOn > 0.5 && uCutawayFocus.w > 0.0 && vCutawayPosition.y > uCutawayFocus.y + uCutawayShape.z && vCutawayPosition.y < uCutawayFocus.y + uCutawayShape.w &&
               all(greaterThanEqual(vCutawayPosition.xz, uCutawayBounds.xy)) && all(lessThanEqual(vCutawayPosition.xz, uCutawayBounds.zw))) {
             float mask = uCutawayFocus.w * (1.0 - smoothstep(uCutawayShape.x, uCutawayShape.y, distance(vCutawayPosition.xz, uCutawayFocus.xz)));
             float pattern = mod(floor(gl_FragCoord.x) + 2.0 * floor(gl_FragCoord.y), 4.0);

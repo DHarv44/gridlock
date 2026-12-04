@@ -21,9 +21,14 @@ import { NpcPicker } from './npcPicker';
 import { Skids } from './skids';
 import type { BridgeFade } from './water';
 import type { RailFade } from './railFade';
+import { LampLight } from './lampLight';
 import { floatBoat } from './boats';
 import { HealthBars } from './healthBars';
 import { xray } from './xray';
+import { atEyeLevel } from './eyeLevel';
+
+/** At eye level, lamp pools are drawn this far round you (m). */
+const POOLS = 160;
 
 export interface OwnState { pid: number; vid: number; x: number; y: number; angle: number; alt: number; driving: boolean; vx: number; vy: number; trailer?: number }
 /** `me`: your own character (drawn in your colours and look, never with a name over it). */
@@ -67,7 +72,8 @@ export class WorldView {
   hiddenVehicle = 0;
   /** You're holding Aim right now: your weapon comes up without waiting for the server to say so. */
   myAim = false;
-  /** Sat down and seeing out of your own eyes (render/seatView.ts): your own body's not drawn. */
+  /** Sat down and seeing out of your own eyes (render/seatView.ts): your own body's not drawn, nor
+   *  shown through what's in front of you (xray.ts). */
   firstPerson = false;
 
   /** Other players riding inside vehicles (not drawn: their ped's in the car), by vehicle id: their
@@ -118,7 +124,11 @@ export class WorldView {
 
   constructor(private scene: THREE.Scene, private fx: Effects, private lamps: { x: number; y: number; off?: boolean }[], private shells: THREE.InstancedMesh[], private railFade?: RailFade, private bridgeFade?: BridgeFade) {
     this.hpBars = new HealthBars(scene);
+    this.lampLight = new LampLight(scene, lamps);
   }
+
+  /** Lamp heads lit and their halos at eye level (lampLight.ts). */
+  private lampLight: LampLight;
 
   sync(store: EntityStore, dt: number, own: OwnState | null, tags: Map<number, PlayerTag>, night: number, view: { x0: number; y0: number; x1: number; y1: number }): void {
     this.time += dt;
@@ -136,7 +146,11 @@ export class WorldView {
       }
     }
     this.prune(store.all);
-    if (night > 0.05) this.lampGlows(night, view);
+    // From the street you see lamps far down the road, past the top-down view's edge.
+    const cx = own?.x ?? (view.x0 + view.x1) / 2, cy = own?.y ?? (view.y0 + view.y1) / 2;
+    const pools = atEyeLevel() ? { x0: cx - POOLS, y0: cy - POOLS, x1: cx + POOLS, y1: cy + POOLS } : view;
+    if (night > 0.05) this.lampGlows(night, pools);
+    this.lampLight.update(night, cx, cy);
     this.fx.glow.update(dt);
     this.fx.beams.update(dt);
   }
@@ -213,7 +227,7 @@ export class WorldView {
     }
     // Sitting, you're where the seat has you, facing its way (server systems/seating.ts), not your aim.
     const isMe = own && own.pid === e.id && !own.vid, mine = isMe && !(flags & PF.sit);
-    if (isMe) xray.mark(v.root);
+    if (isMe && !this.firstPerson) xray.mark(v.root);
     const x = mine ? own!.x : e.x, y = mine ? own!.y : e.y, a = mine ? own!.angle : e.angle;
     // Jump: a 0.5 s arc, started when the server says this ped is hopping.
     if (flags & PF.jump && v.hop <= 0) v.hop = 0.5;
@@ -352,7 +366,7 @@ export class WorldView {
       this.scene.add(v.root);
     }
     const mine = own && own.vid === e.id && own.driving;
-    if (mine) xray.mark(v.root);
+    if (mine && !this.firstPerson) xray.mark(v.root);
     const rx = mine ? own!.x : e.x, ry = mine ? own!.y : e.y, a = mine ? own!.angle : e.angle;
     // On a train's viaduct (world/ways.ts): over its corridor at the track's height; out in the
     // hills (world/terrain.ts), on the slope and tilted with it.
@@ -506,10 +520,12 @@ export class WorldView {
   }
 
   private lampGlows(night: number, v: { x0: number; y0: number; x1: number; y1: number }): void {
+    const eyes = atEyeLevel();
     for (const l of this.lamps) {
       if (l.off || l.x < v.x0 || l.x > v.x1 || l.y < v.y0 || l.y > v.y1) continue;
       this.fx.glow.put(l.x, l.y, 0.06, 18, 1, 0, 1, 0.78, 0.45, 0.28 * night);
-      this.fx.glow.put(l.x, l.y, 6.6, 1.2, 1, 0, 1, 0.9, 0.7, 0.9 * night);
+      // The head seen from above; at eye level it's lit itself, with a halo (lampLight.ts).
+      if (!eyes) this.fx.glow.put(l.x, l.y, 6.6, 1.2, 1, 0, 1, 0.9, 0.7, 0.9 * night);
     }
   }
 }

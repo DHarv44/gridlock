@@ -1,11 +1,13 @@
 // The front end's two cards (front.css): who you're playing as, and the latest update.
 // Who: on most screens a small card bottom right, under the figure; on the title screen no card at
-// all but an opening-titles credit beside the figure ("Starring", then their name). The update: on
+// all but an opening-titles credit beside the figure: their name, big, their record under it. The update: on
 // the title screen, bottom left under the menu.
 import '@fontsource/bebas-neue/latin-400.css';
 import type { CharacterSave } from '../../shared/packs';
+import { levelProgress } from '../../shared/levels';
 import { NEWS } from '../changelog';
 import { figureCanvas } from '../lobby/figure';
+import { playTime } from '../lobby/characterStore';
 import { el } from './context';
 import { unseen } from './screens/whatsNew';
 
@@ -25,10 +27,18 @@ export function drawWho(who: HTMLElement, c: CharacterSave | null): void {
     stat('Cars', String(c.garage?.length ?? 0)), stat('Record', felonies ? String(felonies) : 'Clean', felonies ? 'hot' : ''),
   );
   t.append(el('b', '', c.name), stats);
-  // The title screen's credit: each word of the name its own line.
+  // The title screen's credit: each word of the name its own line, the record under it.
   const credit = who.appendChild(el('span', 'fr-credit'));
-  credit.append(el('small', '', 'Starring'));
   for (const w of c.name.trim().split(/\s+/)) credit.append(el('b', '', w));
+  const since = new Date(c.created).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const rec = credit.appendChild(el('span', 'fr-credit-stats'));
+  rec.append(
+    stat('Cash', money(c.cash), 'cash'), stat('Bank', money(c.bank ?? 0)),
+    stat('Level', String(levelProgress(c.xp ?? 0).level)), stat('Cars', String(c.garage?.length ?? 0)),
+    stat('Record', felonies ? `${felonies} ${felonies === 1 ? 'felony' : 'felonies'}` : 'Clean', felonies ? 'hot' : ''),
+    stat('Deaths', String(c.deaths ?? 0)),
+    stat('Played', playTime(c.played)), stat('Since', since),
+  );
 }
 
 export function drawNews(news: HTMLElement): void {

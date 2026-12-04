@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { STREET_PROPS } from '../../shared/packs';
 import type { Breakables } from '../../shared/world/breakables';
 import { lambert, UNIT } from './instancing';
+import { lampHeadMaterial } from './lampLight';
 
 interface Slot { mesh: THREE.InstancedMesh; index: number; part: (typeof STREET_PROPS)[number]['parts'][number] }
 
@@ -59,8 +60,10 @@ export class StreetPropsView {
   private meshes: THREE.InstancedMesh[] = [];
 
   constructor(scene: THREE.Scene, readonly props: Breakables) {
-    const count = { cyl: 0, box: 0, stopFace: 0 };
-    for (const p of props.list) for (const part of STREET_PROPS[p.kind].parts) count[part.shape]++;
+    // Lamp heads are their own boxes, to glow at night (lampLight.ts).
+    const count = { cyl: 0, box: 0, stopFace: 0, head: 0 };
+    const kind = (part: (typeof STREET_PROPS)[number]['parts'][number]) => (part.lamp && part.shape === 'box' ? 'head' : part.shape);
+    for (const p of props.list) for (const part of STREET_PROPS[p.kind].parts) count[kind(part)]++;
     const make = (geo: THREE.BufferGeometry, n: number, material: THREE.Material | THREE.Material[] = lambert()) => {
       const mesh = new THREE.InstancedMesh(geo, material, Math.max(1, n));
       mesh.castShadow = true; mesh.receiveShadow = true;
@@ -69,14 +72,14 @@ export class StreetPropsView {
       this.meshes.push(mesh);
       return mesh;
     };
-    const meshes = { cyl: make(UNIT.cyl(8), count.cyl), box: make(UNIT.box(), count.box),
+    const meshes = { cyl: make(UNIT.cyl(8), count.cyl), box: make(UNIT.box(), count.box), head: make(UNIT.box(), count.head, lampHeadMaterial),
       stopFace: count.stopFace ? (() => { const sign = stopSign(); return make(sign.geometry, count.stopFace, sign.materials); })() : undefined };
-    const used = { cyl: 0, box: 0, stopFace: 0 };
+    const used = { cyl: 0, box: 0, stopFace: 0, head: 0 };
     const col = new THREE.Color();
     props.list.forEach((p, i) => {
       const slots: Slot[] = [];
       for (const part of STREET_PROPS[p.kind].parts) {
-        const mesh = meshes[part.shape]!, index = used[part.shape]++;
+        const k = kind(part), mesh = meshes[k]!, index = used[k]++;
         mesh.setColorAt(index, col.set(part.color));
         slots.push({ mesh, index, part });
         if (part.lamp) { this.lampOf.set(i, this.lamps.length); this.lamps.push({ x: p.x + p.ox * (part.out ?? 0), y: p.y + p.oy * (part.out ?? 0) }); }
