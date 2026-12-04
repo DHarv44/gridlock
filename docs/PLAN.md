@@ -614,6 +614,30 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     warden checks), with illegal catches sold on the side.
   Nouns (species, gear, boats, waters, prices) in the pack; the verbs (bites, the fight, the hold,
   selling) in the engine, so Redrock fishes a river with a cane pole.
+  **Slices (planned 2026-12-04):**
+  1. **Fish and their waters.** Pack FISH: species, the waters each lives in, its depth band, hours,
+     seasons, weight range and length-for-weight, fight, price a kilo and legal minimum. Engine
+     shared/world/waters.ts: what water a point is (river, pond, the harbour basin, inshore, deep sea
+     by distance off the coast, a reef where the pack places one) and its depth. A catch is an item
+     with its species, weight and length; the profile keeps a log with records. A headless script
+     checks which fish bite where and when.
+  2. **Angling.** Rods, reels, lines, hooks, lures and baits as items, sold at the Bait & Tackle and
+     the chandlery. Cast from the shore, a pier or a boat: the float or lure lands where you aim and
+     how hard you throw. The bite comes from the water, the bait, the depth, the hour and the
+     weather. The fight shows on the rod's bend and the line, in-world (no web panel): the fish runs,
+     you reel against it under the drag, and too much tension snaps the line. Land it with a net.
+     Catches go in your bag and the log.
+  3. **Selling and the rules.** The fish market, the cannery and the seafood shacks buy at the day's
+     price, which drifts day to day. A fishing licence from the harbourmaster's office, with size
+     and bag limits. A fisheries warden (a census profession on shifts) checks catches, and
+     undersized or unlicensed fish are a crime. They sell on the side at a back door for less.
+  4. **Boats of your own.** A dinghy, a bass boat and a sport-fishing boat, modelled through the Blender
+     pipeline, alongside the trawler and lobster boat. They're bought at the boatyard, owned for good,
+     and moored at a berth of yours. A fish finder in the wheelhouse shows depth and shoals.
+  5. **Commercial fishing.** Lobster pots set with a buoy, left to soak and hauled; longlines; the
+     trawler's net. The catch fills the hold (crates aboard), and you sell it at the market at the
+     day's prices. A crew of players works one boat: the skipper at the wheel, the rest on deck gear.
+  6. **Redrock.** Its river fished with a cane pole and worms: pack nouns only, proving the split.
 - **Cruise ships and cargo ships** (asked 2026-12-04). Big ships that come into port on a schedule and
   sail out to sea: a cruise liner at a cruise terminal, container ships at the docks' cranes, a tanker
   offshore. Players can take jobs on them and go to sea for a while:
