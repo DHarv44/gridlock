@@ -1,0 +1,127 @@
+// Server performance guard (docs/PERF-BASELINE.md "Budgets"): one room with six players spread
+// over the map, checked against the budgets in under a minute, to run before a merge. Exit code 1
+// if a check is over its limit.
+// `node --expose-gc --import tsx scripts/perf-guard.ts [days=2]` (about 50 s)
+// Each check has a limit and a target:
+//   - limit: today's number plus a margin. Over it, the change made things worse, so it fails.
+//   - target: the budget. Over it, the check only says so.
+// When a fix lands, lower its limit in the same change. Thread CPU is the gate for the steady tick;
+// wall time moves with the machine's load.
+import { mkdtempSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { TICK_HZ, type InputMsg } from '../src/shared/protocol';
+import { Rng } from '../src/shared/rng';
+
+/** [limit, target] per check; ms unless noted. Set 2026-12-04 at 752fec2 from five runs on a loaded
+ *  machine (the range seen is in each comment); targets are PERF-BASELINE.md's budgets. */
+const BUDGET = {
+  'boot (new Room)': [5000, 3000], // 2.5–3.2 s
+  'tick cpu mean': [18, 12], // 11.9–17.1 (one-segment mean); 13.2–13.6 best of four segments
+  'tick wall p99': [50, 30], // 22.6–34.8
+  'entities simulated': [800, 800], // 591–622: more is a design change; raise on purpose
+  'worst hour tick': [500, 33], // 189–341 (finding 1: saves on the hour)
+  'worst midnight tick': [300, 33], // 87–184
+  'census records/day': [60, 0], // 43–44 (finding 5: nothing is pruned)
+  'save (persist)': [90, 33], // 20–36, best of three
+  'save size KiB': [4300, 3800], // 3,723–3,775 after two days
+} as const;
+type Check = keyof typeof BUDGET;
+
+const DAYS = Math.max(2, Number(process.argv[2] ?? 2));
+const SPREAD = ['Crown Center', 'Northgate', 'Ironworks', 'Pier Nine', 'Ashgrove', 'Cobalt Bay'];
+const WARM_S = 40, MEASURE_S = 20;
+const dir = mkdtempSync(join(tmpdir(), 'gridlock-guard-'));
+process.env.GRIDLOCK_DATA = dir;
+process.env.GRIDLOCK_DEV = '1';
+const rng = new Rng(1337);
+Math.random = () => rng.next();
+const cpu = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; };
+const started = performance.now();
+
+const results: [Check, number][] = [];
+const record = (name: Check, v: number) => results.push([name, v]);
+
+try {
+  const { Room } = await import('../src/server/room');
+  let t = performance.now();
+  const room = new Room('GARD', 1337);
+  room.stop();
+  record('boot (new Room)', performance.now() - t);
+  const w = room.world;
+
+  const players = SPREAD.map((_, i) => {
+    const pl = room.join(`guard${i}`, { send() {}, close() {} });
+    if (typeof pl === 'string') throw new Error(pl);
+    return pl;
+  });
+  room.stop();
+  for (const [i, pl] of players.entries()) {
+    room.onMessage(pl, { t: 'console', line: `cheat tp ${SPREAD[i]}` } as never);
+    room.onMessage(pl, { t: 'console', line: 'cheat god' } as never);
+  }
+
+  // Steady play: the players wander slowly; population fills in during the warm-up.
+  let seq = 0, k = 0;
+  const input = (i: number): InputMsg => [++seq, Math.sin(k / 90 + i) * 0.5, Math.cos(k / 90 + i) * 0.5, 0, 0, k / 90, 0, -1];
+  const run = (ticks: number) => {
+    const wall: number[] = [];
+    let c = 0;
+    for (let n = 0; n < ticks; n++, k++) {
+      for (const [i, pl] of players.entries()) pl.queue.push(input(i));
+      const s = performance.now(), cs = cpu();
+      room.tick();
+      wall.push(performance.now() - s);
+      c += cpu() - cs;
+    }
+    return { wall, cpuMean: c / ticks };
+  };
+  run(WARM_S * TICK_HZ);
+  // The steady tick in four segments; the cheapest segment's CPU is the least disturbed by
+  // whatever else the machine is doing.
+  const segs = [0, 1, 2, 3].map(() => run((MEASURE_S / 4) * TICK_HZ));
+  const wall = segs.flatMap((s) => s.wall).sort((a, b) => a - b);
+  record('tick cpu mean', Math.min(...segs.map((s) => s.cpuMean)));
+  record('tick wall p99', wall[Math.ceil(wall.length * 0.99) - 1]);
+  record('entities simulated', w.peds.size + w.vehicles.size);
+
+  // Game days, an hour at a time: each hour is jumped to just short of its turn and 30 ticks run
+  // across it (a day is 720 ticks, not 43,200). The worst tick of each hour is its clock work. The
+  // first day fills the census's records (the save grows ~1 MB at its midnight), so growth is
+  // counted from the end of day one.
+  const census = (room as unknown as { census: { residents: unknown[]; households: unknown[] } }).census;
+  const records = () => census.residents.length + census.households.length;
+  let worstHour = 0, worstMidnight = 0, after1 = 0;
+  for (let d = 0; d < DAYS; d++) {
+    const from = Math.floor(w.gameMinutes / 60) % 24;
+    for (let h = from; h < 24; h++) {
+      w.gameMinutes = (h + 1) * 60 - 0.5;
+      const worst = Math.max(...run(30).wall);
+      if (h === 23) { worstMidnight = Math.max(worstMidnight, worst); break; }
+      worstHour = Math.max(worstHour, worst);
+    }
+    if (d === 0) after1 = records();
+  }
+  record('worst hour tick', worstHour);
+  record('worst midnight tick', worstMidnight);
+  record('census records/day', (records() - after1) / Math.max(1, DAYS - 1));
+
+  // Saves of the aged room: the synchronous persist() and the file it writes.
+  const saver = room as unknown as { persist(): void };
+  const save = () => { const s = performance.now(); saver.persist(); return performance.now() - s; };
+  record('save (persist)', Math.min(save(), save(), save()));
+  record('save size KiB', statSync(join(dir, 'room-GARD.json')).size / 1024);
+} finally {
+  rmSync(dir, { recursive: true, force: true });
+}
+
+let failed = 0;
+console.log(`server perf guard: 6 players spread, ${WARM_S}+${MEASURE_S} s of play, ${DAYS} game day(s), ${((performance.now() - started) / 1000).toFixed(0)} s`);
+for (const [name, v] of results) {
+  const [limit, target] = BUDGET[name];
+  const state = v > limit ? 'FAIL' : v > target ? 'over target' : 'ok';
+  if (v > limit) failed++;
+  console.log(`${state === 'FAIL' ? 'FAIL' : 'ok  '} ${name.padEnd(22)} ${v.toFixed(v < 100 ? 1 : 0).padStart(8)}   limit ${String(limit).padStart(5)}, target ${String(target).padStart(5)}${state === 'over target' ? '  (over target)' : ''}`);
+}
+console.log(failed ? `${failed} over the limit` : 'all within limits');
+process.exit(failed ? 1 : 0);
