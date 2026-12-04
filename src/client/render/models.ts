@@ -10,6 +10,7 @@ import dracoWasm from 'three/examples/jsm/libs/draco/gltf/draco_decoder.wasm?url
 import dracoWrapper from 'three/examples/jsm/libs/draco/gltf/draco_wasm_wrapper.js?url';
 import { ASSETS } from '../assets';
 import furnitureGlb from '../models/furniture.glb?url';
+import streetGlb from '../models/street.glb?url';
 
 /** One material's worth of a model: geometry in the model's own space (metres, x forward, y up). */
 export interface ModelPart { role: string; material: string; color: THREE.Color; geometry: THREE.BufferGeometry }
@@ -31,6 +32,9 @@ export const vehicleModel = (id: string): Model | undefined => vehicles.get(id);
 export const weaponGlb = (id: string): Model | undefined => weapons.get(id);
 /** Casino and card-room furniture (art/furniture.py), the same in every universe. */
 export const furnitureModel = (id: string): Model | undefined => furniture.get(id);
+const street = new Map<string, Model>();
+/** Street furniture a car can knock over (art/street.py), named by the packs' street props. */
+export const streetModel = (id: string): Model | undefined => street.get(id);
 
 /** Draco's decoder ships with three; Vite gives its two files hashed URLs, so look them up by name. */
 function draco(): DRACOLoader {
@@ -89,5 +93,6 @@ export async function loadModels(): Promise<void> {
     ASSETS.vehiclesGlb ? one(ASSETS.vehiclesGlb, vehicles) : undefined,
     ASSETS.weaponsGlb ? one(ASSETS.weaponsGlb, weapons) : undefined,
     one(furnitureGlb, furniture),
+    one(streetGlb, street),
   ]);
 }

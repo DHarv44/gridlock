@@ -1,14 +1,17 @@
 // Street furniture vehicles knock over (shared/world/breakables.ts, packs/streetProps.ts): drawn
 // standing, or lying where it fell, the way it was hit. The server says what's down; your own car
 // knocks things over at once in the prediction (game/predict.ts) and the server confirms. Lamp
-// posts light the street at night while standing (`lamps`).
+// posts light the street at night while standing (`lamps`). A prop with a Blender model (packs
+// `model`, art/street.py) is drawn as that, turned to face its road; the rest as their box parts.
 import * as THREE from 'three';
 import { STREET_PROPS } from '../../shared/packs';
 import type { Breakables } from '../../shared/world/breakables';
 import { lambert, UNIT } from './instancing';
 import { lampHeadMaterial } from './lampLight';
+import { streetModel } from './models';
 
-interface Slot { mesh: THREE.InstancedMesh; index: number; part: (typeof STREET_PROPS)[number]['parts'][number] }
+/** One instance of a part: a box part (`part`), or a piece of a model (`turn`: its heading, rad). */
+interface Slot { mesh: THREE.InstancedMesh; index: number; part?: (typeof STREET_PROPS)[number]['parts'][number]; turn?: number }
 
 function stopSign() {
   const canvas = document.createElement('canvas');
@@ -63,7 +66,12 @@ export class StreetPropsView {
     // Lamp heads are their own boxes, to glow at night (lampLight.ts).
     const count = { cyl: 0, box: 0, stopFace: 0, head: 0 };
     const kind = (part: (typeof STREET_PROPS)[number]['parts'][number]) => (part.lamp && part.shape === 'box' ? 'head' : part.shape);
-    for (const p of props.list) for (const part of STREET_PROPS[p.kind].parts) count[kind(part)]++;
+    const modelOf = (k: number) => { const id = STREET_PROPS[k].model; return id ? streetModel(id) : undefined; };
+    const ofKind = new Map<number, number>();
+    for (const p of props.list) {
+      ofKind.set(p.kind, (ofKind.get(p.kind) ?? 0) + 1);
+      if (!modelOf(p.kind)) for (const part of STREET_PROPS[p.kind].parts) count[kind(part)]++;
+    }
     const make = (geo: THREE.BufferGeometry, n: number, material: THREE.Material | THREE.Material[] = lambert()) => {
       const mesh = new THREE.InstancedMesh(geo, material, Math.max(1, n));
       mesh.castShadow = true; mesh.receiveShadow = true;
@@ -75,13 +83,28 @@ export class StreetPropsView {
     const meshes = { cyl: make(UNIT.cyl(8), count.cyl), box: make(UNIT.box(), count.box), head: make(UNIT.box(), count.head, lampHeadMaterial),
       stopFace: count.stopFace ? (() => { const sign = stopSign(); return make(sign.geometry, count.stopFace, sign.materials); })() : undefined };
     const used = { cyl: 0, box: 0, stopFace: 0, head: 0 };
+    // A model's pieces, one instanced mesh each per kind of prop (the lens: the lamp heads' glow).
+    const pieces = new Map<number, THREE.InstancedMesh[]>(), usedOf = new Map<number, number>();
+    for (const [k, n] of ofKind) {
+      const model = modelOf(k);
+      if (model) pieces.set(k, model.parts.map((pt) => make(pt.geometry, n, pt.role === 'lamp' ? lampHeadMaterial : new THREE.MeshLambertMaterial({ color: pt.color }))));
+    }
     const col = new THREE.Color();
     props.list.forEach((p, i) => {
       const slots: Slot[] = [];
+      const own = pieces.get(p.kind);
+      if (own) {
+        const index = usedOf.get(p.kind) ?? 0;
+        usedOf.set(p.kind, index + 1);
+        // Its +x out toward the road.
+        for (const mesh of own) slots.push({ mesh, index, turn: Math.atan2(-p.oy, p.ox) });
+      }
       for (const part of STREET_PROPS[p.kind].parts) {
-        const k = kind(part), mesh = meshes[k]!, index = used[k]++;
-        mesh.setColorAt(index, col.set(part.color));
-        slots.push({ mesh, index, part });
+        if (!own) {
+          const k = kind(part), mesh = meshes[k]!, index = used[k]++;
+          mesh.setColorAt(index, col.set(part.color));
+          slots.push({ mesh, index, part });
+        }
         if (part.lamp) { this.lampOf.set(i, this.lamps.length); this.lamps.push({ x: p.x + p.ox * (part.out ?? 0), y: p.y + p.oy * (part.out ?? 0) }); }
       }
       this.slots.push(slots);
@@ -174,7 +197,13 @@ export class StreetPropsView {
         .multiply(this.r1.makeRotationY(-fell)).multiply(this.r2.makeRotationZ(-th)).multiply(this.r3.makeRotationY(fell));
     } else pivot.makeTranslation(p.x, 0, p.y);
     for (const s of this.slots[i]) {
-      const { part } = s, y = part.y ?? 0, reach = p.reach ?? 0;
+      const { part } = s;
+      if (!part) {
+        this.m.compose(this.v.set(0, 0, 0), this.q.setFromAxisAngle(this.yAxis, s.turn ?? 0), this.sc.set(1, 1, 1));
+        s.mesh.setMatrixAt(s.index, this.m.premultiply(pivot));
+        continue;
+      }
+      const y = part.y ?? 0, reach = p.reach ?? 0;
       // A traffic light's arm spans its road; its head hangs at the tip.
       const out = part.span === 'arm' ? reach / 2 : part.span === 'end' ? reach - 0.3 : part.out ?? 0;
       const sx = part.w, sy = part.h, sz = part.span === 'arm' ? reach + 0.15 : part.d ?? part.w;
@@ -190,6 +219,7 @@ export class StreetPropsView {
   }
 
   private signRotation = new THREE.Euler();
+  private yAxis = new THREE.Vector3(0, 1, 0);
   private pivot = new THREE.Matrix4();
   private r1 = new THREE.Matrix4();
   private r2 = new THREE.Matrix4();

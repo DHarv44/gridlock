@@ -32,8 +32,8 @@ import bpy  # noqa: E402
 
 import kit  # noqa: E402
 
-GRID = {"vehicles": 14.0, "weapons": 1.6, "furniture": 4.5}
-COLS = {"vehicles": 6, "weapons": 5, "furniture": 5}
+GRID = {"vehicles": 14.0, "weapons": 1.6, "furniture": 4.5, "street": 4.0}
+COLS = {"vehicles": 6, "weapons": 5, "furniture": 5, "street": 5}
 # The universe being built (--universe); Bayhaven, the default, keeps the top-level specs and output.
 UNIVERSE = "bayhaven"
 
@@ -113,7 +113,10 @@ def assemble(set_name, mid, objs, slot):
     # Vehicles run from the origin toward +x; weapons sit in their own block to the left; furniture
     # in a block of its own behind the vehicles.
     x0 = 0.0 if set_name in ("vehicles", "furniture") else -12.0 - cols * GRID[set_name]
-    y0 = 20.0 if set_name == "furniture" else 0.0
+    # Street furniture in a row of its own behind the furniture.
+    y0 = 20.0 if set_name == "furniture" else 40.0 if set_name == "street" else 0.0
+    if set_name == "street":
+        x0 = 0.0
     root.location = (x0 + (slot % cols) * GRID[set_name], y0 - (slot // cols) * GRID[set_name] * (0.55 if set_name == "vehicles" else 0.5), 0)
     return root, kit.tris(parts)
 
@@ -171,6 +174,20 @@ def build_furniture(only):
     print("furniture: %d tris in all" % total)
 
 
+def build_street(only):
+    """Street furniture a car can knock over (street.py): the packs name these by id."""
+    import street
+    total = 0
+    for slot, sid in enumerate(street.MODELS):
+        if only and sid not in only:
+            continue
+        col = kit.coll(model_coll("street", sid), kit.coll(set_coll("street")))
+        _, n = assemble("street", sid, street.build(sid, col), slot)
+        total += n
+        print("%-16s %6d tris" % (sid, n))
+    print("street: %d tris in all" % total)
+
+
 def export(set_name):
     path = out_path(set_name)
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -225,7 +242,7 @@ def main(argv):
                         bpy.data.objects.remove(o, do_unlink=True)
                     bpy.data.collections.remove(c)
     for s in sets:
-        {"vehicles": build_vehicles, "weapons": build_weapons, "furniture": build_furniture}[s](only)
+        {"vehicles": build_vehicles, "weapons": build_weapons, "furniture": build_furniture, "street": build_street}[s](only)
         if "--export" in argv:
             export(s)
 

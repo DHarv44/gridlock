@@ -202,6 +202,9 @@ export interface StreetPropSpec {
    *  as it's down (a hydrant). */
   fx?: 'spark' | 'water' | 'jet';
   parts: StreetPropPart[];
+  /** A model built in Blender (art/street.py) drawn in place of `parts` once it's loaded: +x out
+   *  toward the road. `parts` still say where a lamp's head is and stand in until then. */
+  model?: string;
 }
 
 export interface WeaponSpec {

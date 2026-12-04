@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 190, date: '2026-12-04', title: 'Street furniture', items: [
+    'Lamp posts are tapered steel poles on a cast base, with a curved arm and a proper street-light head that glows at night.',
+    'Fire hydrants, litter bins, newspaper boxes and mailboxes are real models now, not coloured blocks.',
+  ] },
   { id: 189, date: '2026-12-04', title: 'Title credit, reset', items: [
     'On the title screen your first name now runs twice as wide as your last name, which sits under it at half the size.',
     'Your stats underneath line up to the first name\'s width, and the whole credit stands a little further from your character.',
