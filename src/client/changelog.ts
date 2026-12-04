@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 239, date: '2026-12-04', title: 'Two more arcade games', items: [
+    'Street Heat: drive a getaway car round the city blocks picking up the cash in the road, with patrol cars hunting you. Every night is a new neighbourhood. Drop oil behind you to spin a patrol car out, and drive through the paint shop to lose them for a while.',
+    'Riptide: take the harbour patrol\'s gunboat against waves of smugglers: skiffs, gunboats that shoot back, helicopters and their barge. A helicopter you shoot down drops a crate of cash or a second gun, and smoke clears their bullets off the water.',
+    'Both are in every arcade beside Brickyard, a dollar a play, each with its own high-score table.',
+  ] },
   { id: 238, date: '2026-12-04', title: 'Hardcore rules for new characters', items: [
     'Making a character, you can switch on One Life (a death is the end of them) and Jail Time (a bust means serving a sentence before you can play them again). They\'re picked for good, and shown on the character\'s card.',
     'Starting a game, the host can make either rule everyone\'s, whatever their characters were made with (and change it later from the pause menu, Online).',
