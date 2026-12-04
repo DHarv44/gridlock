@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 156, date: '2026-12-04', title: 'Streets that hold up close', items: [
+    'In first person and the chase view, shop signs stand up over the door, with a sign sticking out from the wall you can read from along the sidewalk.',
+    'Trees, awnings and the railway over you stay solid at street level, with no see-through speckle.',
+    'Street lamps glow at night with a soft halo, and tree canopies aren\'t black underneath any more.',
+    'From the street you see a proper sky: deeper blue overhead, greyer under cloud, and stars on clear nights. Far down a long street, the air hazes.',
+  ] },
   { id: 155, date: '2026-12-04', title: 'Your name in lights', items: [
     'The title screen puts your character\'s name up big beside them, with their record listed underneath: cash, bank, level, cars, record, deaths, time played and since when.',
   ] },
