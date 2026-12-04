@@ -4,6 +4,7 @@ in, a V-hull underneath on the MRAP; glass, doors and lamps laid onto the armour
 Lengths are fractions of the vehicle length (+ = front), heights metres."""
 import math
 
+import armored_cab
 import kit
 import materials as M
 import parts
@@ -88,6 +89,11 @@ def build(vid, st, dims, col):
     out.append(parts.decal("grille", skin, (L / 2 + 2, 0, hood_top - 0.25), (0, 1, 0), (0, 0, 1), hw * 0.7, 0.3, (-1, 0, 0), col, "grille", nu=4, nv=1, depth=0.01))
     out.append(parts.decal("rear_door", skin, (-L / 2 - 2, 0, (z0 + H) / 2), (0, 1, 0), (0, 0, 1), hw * 0.9, H - z0 - 0.35, (1, 0, 0), col, "trim", nu=2, nv=2, lift=0.006))
     out.append(parts.decal("rear_win", skin, (-L / 2 - 2, 0, belt + 0.2), (0, 1, 0), (0, 0, 1), 0.3, 0.25, (1, 0, 0), col, "glass", nu=1, nv=1, depth=0.02))
+    # The crew's side of all that: lining round the same panes and windows, the cab and benches.
+    ph, wh_ = (H - belt - 0.3) / 2, (H - belt - 0.35) / 2
+    panes = ((hw * 0.04, hw * 0.86), (wz - ph, wz + ph))
+    wins = [((wx * L - 0.18, wx * L + 0.18), (wz - wh_, wz + wh_)) for wx in st.get("windows", [])]
+    out += armored_cab.build(vid, col, L, H, hw, z0, xb, lean, belt, panes, wins)
     # Roof: gun ring or hatch, antennas, light bar, lettering.
     roof_x = st.get("roof_x", -0.1) * L
     if st.get("gun"):

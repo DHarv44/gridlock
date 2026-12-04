@@ -92,7 +92,7 @@ const LIST: VehicleSpec[] = [
 
   // Added later: appended so existing type indices (saved garages) keep their meaning.
   { ...car, engine: 'engine_sport', id: 'roadster', name: 'Spyder', turnIn: 0.4, length: 4.2, width: 1.85, height: 1.15, mass: 1150, maxSpeed: 44, accel: 13.5, brake: 28, grip: 9.5, turnRate: 2.8, hp: 260, seats: 2, openTop: true, price: 48000, colors: 'bright', roles: ['traffic', 'parked'], shape: S.roadster, model: M.roadster(),
-    saddles: [{ x: -0.45, y: -0.39, z: 0.66, lean: -0.15 }, { x: -0.45, y: 0.39, z: 0.66, lean: -0.15 }] },
+    saddles: [{ x: -0.45, y: -0.39, z: 0.41, lean: -0.15 }, { x: -0.45, y: 0.39, z: 0.41, lean: -0.15 }] },
 
   // Military utility vehicles: the Humvee and the MRAP, each also as a gun truck whose driver
   // aims a roof machine gun.

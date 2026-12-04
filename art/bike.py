@@ -35,6 +35,18 @@ def bike_wheel(name, x, r, w, col, spokes, rim="rim"):
     return out
 
 
+def clocks(cx, cz, w, h, col):
+    """The instruments facing the rider, leaning back: a housing (always there) and its face, the
+    `dash_screen` the game draws live dials on, shown only to the rider (`anim: interior`)."""
+    lean = 0.5 * h
+    house = kit.prism("clocks", [(cx + 0.012, cz - h / 2 - 0.015), (cx + lean + 0.012, cz + h / 2 + 0.012), (cx + lean + 0.06, cz + h / 2),
+                                 (cx + 0.06, cz - h / 2 - 0.02)], -w / 2 - 0.012, w / 2 + 0.012, col, M.get("trim"), bev=0.008)
+    face = kit.prism("clock_face", [(cx, cz - h / 2), (cx + lean, cz + h / 2), (cx + lean + 0.012, cz + h / 2), (cx + 0.012, cz - h / 2)],
+                     -w / 2, w / 2, col, M.get("dash_screen"))
+    face["anim"] = "interior"
+    return [house, face]
+
+
 def chopper(st, col):
     """Long and low: raked forks out front, a tall thin front wheel, a fat rear, a V-twin, ape-hangers."""
     fx, rx = st["axles"]
@@ -67,6 +79,8 @@ def chopper(st, col):
     out.append(kit.lathe("lamp", [(0.0, 0.0), (0.0, 0.08), (0.1, 0.085), (0.11, 0.0)], col, M.get("chrome"), n=12, axis='X', at=(head[0] + 0.04, 0, head[2] - 0.05)))
     out.append(kit.lathe("lens", [(0.11, 0.0), (0.11, 0.075), (0.115, 0.0)], col, M.get("head"), n=12, axis='X', at=(head[0] + 0.04, 0, head[2] - 0.05)))
     out.append(kit.box("tail", -1.22, -1.19, -0.04, 0.04, 0.6, 0.64, col, M.get("tail")))
+    # A speedo set into the top of the tank.
+    out += clocks(0.06, 0.9, 0.16, 0.06, col)
     return out
 
 
@@ -102,6 +116,7 @@ def police(st, col, dims):
     out.append(kit.tube("mast", [(-0.75, 0.0, 1.1), (-0.75, 0.0, 1.5)], 0.008, col, M.get("trim"), n=4))
     out.append(kit.box("tail", -1.1, -1.07, -0.05, 0.05, 0.72, 0.77, col, M.get("tail")))
     out.append(kit.tube("bars", [(head[0] - 0.05, -0.36, head[2] + 0.1), (head[0], 0, head[2] + 0.06), (head[0] - 0.05, 0.36, head[2] + 0.1)], 0.016, col, M.get("trim"), n=6))
+    out += clocks(head[0] + 0.02, head[2] + 0.17, 0.26, 0.09, col)
     return out
 
 
@@ -159,4 +174,6 @@ def build(vid, st, dims, col):
         out.append(kit.box("lamp", 0.79, 0.81, -0.07, 0.07, 0.74, 0.82, col, M.get("head")))
         out.append(kit.box("tail", -0.86, -0.84, -0.05, 0.05, 0.9, 0.95, col, M.get("tail")))
         out.append(shell("front_fender", [(fx - 0.2, 0.06, r + 0.3, r + 0.32), (fx, 0.08, r + 0.33, r + 0.38), (fx + 0.2, 0.06, r + 0.25, r + 0.28)], col, "paint"))
+    # Clocks: small ones on the dirt bike's bars, a wide pod under the sports bike's screen.
+    out += clocks(head[0] - 0.06, head[2] + 0.12, 0.13, 0.06, col) if dirt else clocks(head[0] + 0.02, head[2] + 0.12, 0.24, 0.085, col)
     return out

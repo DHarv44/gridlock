@@ -228,7 +228,11 @@ export class WorldView {
       this.peds.set(e.id, v);
       this.scene.add(v.root);
     }
-    if (this.ride(e, v, tags)) { pedShadowLod(v, false); v.root.matrixWorldAutoUpdate = true; return; }
+    if (this.ride(e, v, tags)) {
+      // Your own rider isn't drawn from your own eyes (the camera sits in its head), as on foot.
+      if (this.firstPerson && own && own.pid === e.id) v.root.visible = false;
+      pedShadowLod(v, false); v.root.matrixWorldAutoUpdate = true; return;
+    }
     if (v.root.parent !== this.scene) {
       this.scene.add(v.root);
       v.root.scale.setScalar(1);

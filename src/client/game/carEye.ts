@@ -12,6 +12,8 @@ export interface EyePoint { x: number; y: number; z: number }
 const CAB_OVER = 2.6;
 /** A rider's eye over the saddle (m). */
 const RIDER_EYE = 0.8;
+/** On a motorbike the head's down over the tank, chin toward the clocks. */
+const BIKE_EYE = 0.62;
 
 /** Metres from the vehicle's middle: x forward, y to the driver's right, z off the ground. The pack's
  *  word first, then the model's own cabin (art/car.py marks it), then a guess from the size. */
@@ -20,12 +22,22 @@ export function eyePoint(spec: VehicleSpec): EyePoint {
   const built = vehicleModel(spec.bodyModelId ?? spec.id)?.eye;
   if (built) return built;
   const s = spec.saddles?.[0];
-  if (s) return { x: s.x - 0.1, y: s.y ?? 0, z: s.z + RIDER_EYE };
+  // Up the rider's back as they lean (forward, tucked on a sports bike; back on a chopper).
+  if (s) {
+    const lean = s.lean ?? 0, r = spec.movement === 'bike' ? BIKE_EYE : RIDER_EYE;
+    return { x: s.x + r * Math.sin(lean) - 0.05, y: s.y ?? 0, z: s.z + r * Math.cos(lean) };
+  }
   const { length: l, width: w, height: h } = spec;
   // Sitting eye height runs with the roof: about 1.0 m in a sports car, 1.15 in a saloon, 1.4 in an
   // SUV, 2.4 up in a truck cab. Left-hand drive: the driver's left of the middle.
   if (h > CAB_OVER) return { x: l / 2 - 1.15, y: -0.3 * w, z: h * 0.74 };
   return { x: -0.04 * l, y: -0.22 * w, z: h * 0.76 + 0.05 };
+}
+
+/** Where the head rests (rad, + down): a rider looks down the road over the bike's clocks; in a
+ *  seat you look straight out of the windscreen. */
+export function restPitch(spec: VehicleSpec): number {
+  return spec.movement === 'bike' ? 0.38 : 0;
 }
 
 /** How far the head turns in a vehicle (rad): round over either shoulder, up, down at the dash. */
@@ -44,11 +56,11 @@ export class HeadLook {
 
   /** Each frame in a vehicle's first person: the head after the mouse or stick (they turn
    *  `input.fpYaw`/`fpPitch`, game/input.ts), the turn taken as a change since last frame. */
-  step(input: Input, speed: number): { yaw: number; pitch: number } {
+  step(input: Input, speed: number, rest = 0): { yaw: number; pitch: number } {
     const now = performance.now() / 1000, dt = this.at ? Math.min(0.1, now - this.at) : 0;
     const fresh = !this.at;
     this.at = now;
-    if (fresh) { this.yaw = 0; this.pitch = 0; this.lastYaw = input.fpYaw; this.lastPitch = input.fpPitch; }
+    if (fresh) { this.yaw = 0; this.pitch = rest; this.lastYaw = input.fpYaw; this.lastPitch = input.fpPitch; }
     const dy = input.fpYaw - this.lastYaw, dp = input.fpPitch - this.lastPitch;
     this.lastYaw = input.fpYaw; this.lastPitch = input.fpPitch;
     this.yaw = Math.max(-TURN, Math.min(TURN, this.yaw + dy));
@@ -56,7 +68,7 @@ export class HeadLook {
     this.idle = dy || dp ? 0 : this.idle + dt;
     if (this.idle > SETTLE_AFTER && speed > MOVING) {
       const k = Math.exp(-dt * SETTLE);
-      this.yaw *= k; this.pitch *= k;
+      this.yaw *= k; this.pitch = rest + (this.pitch - rest) * k;
     }
     return { yaw: this.yaw, pitch: this.pitch };
   }

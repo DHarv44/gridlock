@@ -7,7 +7,7 @@ import type { VehicleSpec } from '../../shared/packs';
 import type { OwnState } from '../render/worldView';
 import type { SeatSpot } from '../render/seatView';
 import type { Input } from './input';
-import { eyePoint, HeadLook } from './carEye';
+import { eyePoint, HeadLook, restPitch } from './carEye';
 
 export type ViewMode = 'top' | 'first' | 'chase';
 
@@ -33,7 +33,7 @@ export function viewSpot(mode: ViewMode, own: OwnState, at: { x: number; y: numb
   if (own.vid) {
     if (chase) return { ...base, angle: own.angle, eye: CHASE_CAR_H, back: CHASE_CAR, pitch: CHASE_CAR_TILT, smooth: true };
     const e = riding ? eyePoint(riding) : { x: 0.12, y: 0, z: 1.3 };
-    const look = head.step(input, Math.hypot(own.vx, own.vy));
+    const look = head.step(input, Math.hypot(own.vx, own.vy), riding ? restPitch(riding) : 0);
     return { ...base, angle: own.angle, eye: e.z, fwd: e.x, side: e.y, turn: look.yaw, pitch: look.pitch };
   }
   return { ...base, angle: input.fpYaw, pitch: input.fpPitch, ...(chase ? { eye: CHASE_FOOT_H, back: CHASE_FOOT } : { eye: EYE_FOOT }) };

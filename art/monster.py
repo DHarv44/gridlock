@@ -42,6 +42,9 @@ def build(vid, st, dims, col):
     shell = Shell(vid + "_shell", sh, {"length": sh["len"], "width": sh["w"], "height": sh["h"]}, col).build()
     for o in shell:
         o.location.z += lift
+        if o.get("pivot"):  # the cabin's steering wheel turns on its hub, lifted with it
+            p = o["pivot"]
+            o["pivot"] = (p[0], p[1], p[2] + lift)
     out = list(shell)
     track = W / 2 - tw / 2 - 0.02
     frame_y = sh["w"] * 0.3

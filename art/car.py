@@ -381,7 +381,13 @@ class Car:
         put the driver half way down it)."""
         g = self.s.get("cabin")
         if not g:
-            return None
+            # An open car: in the front seats (extras), the head just ahead of the backrest, where
+            # the game draws its riders' heads (the pack's saddles sit on these cushions).
+            seats = [e for e in self.s.get("extras", []) if e["kind"] == "seats"]
+            if not seats:
+                return None
+            s = max(seats, key=lambda e: e["x"])
+            return ((s["x"] - 0.04) * self.L + 0.05, self.hw * 0.42, s["z"] * self.H + 0.18 + 0.74)
         _, atop, ctop, _ = g["x"]
         back = (cabin.layout(self.id) or {}).get("eye_back", 0.5)
         xf = atop - min(0.3 * (atop - ctop), back / self.L)

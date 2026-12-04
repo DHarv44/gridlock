@@ -25,4 +25,12 @@ export const DASH_FACES: Record<string, DashFaceSpec> = {
   rescue: { ...plain, dials: ['speed', 'revs', 'temp'], revMax: 6, redline: 5, readout: false, screen: 'RESPONDING' },
   military: { face: '#1c2016', ink: '#d7d0a8', dim: '#6f6d55', needle: '#ffb000', accent: '#ffb000', dials: ['speed', 'revs', 'temp'], revMax: 4,
     redline: 3.2, readout: false },
+  // A bike's clocks: a big rev counter, the speed in figures beside it.
+  moto: { face: '#050607', ink: '#f2f4f5', dim: '#80878d', needle: '#ff6a1f', accent: '#ff2a2a', dials: ['revs', 'speed'], revMax: 12, redline: 10.5,
+    readout: true, screen: 'radio' },
+  marine: { face: '#0b1620', ink: '#e8f0f4', dim: '#6f8796', needle: '#ffffff', accent: '#e23b2b', dials: ['revs', 'temp'], revMax: 6, redline: 5,
+    readout: true, screen: 'radio' },
+  // A helicopter's panel: airspeed, rotor and engine, and the radio's frequency.
+  avionics: { face: '#101214', ink: '#f0f0f0', dim: '#7a7f84', needle: '#f5f5f5', accent: '#38d86a', dials: ['speed', 'revs', 'temp'], revMax: 10,
+    redline: 9.6, readout: false, screen: 'radio' },
 };

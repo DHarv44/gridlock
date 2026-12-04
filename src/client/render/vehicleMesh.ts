@@ -131,7 +131,8 @@ function fromModel(m: Model, body: string, wrecked: boolean): Built {
     // The cabin (art/cabin.py): its dash face apart, to take the live dials (render/cabinView.ts).
     const screen = a.tag === 'interior' ? a.parts.filter((p) => p.role === 'dash_screen') : [];
     const rest = screen.length ? a.parts.filter((p) => p.role !== 'dash_screen') : a.parts;
-    const geo = mergeGeometries(rest.map((p) => tinted(p, body, wrecked)));
+    // (A bike's clocks are only the face: nothing else to merge.)
+    const geo = rest.length ? mergeGeometries(rest.map((p) => tinted(p, body, wrecked))) : null;
     if (geo) animated.push({ tag: a.tag as Part['tag'], geo, offset: a.pivot.clone(), glb: true, ...(a.tag === 'steer' && m.steerAxis ? { axis: m.steerAxis } : {}) });
     if (screen.length && !wrecked) animated.push({ tag: 'dash', geo: mergeGeometries(screen.map((p) => p.geometry.clone()))!, offset: a.pivot.clone(), glb: true });
   }

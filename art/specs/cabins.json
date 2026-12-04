@@ -81,6 +81,27 @@
    "props": ["rows", "farebox"],
    "eye_back": 0.95
   },
+  "armored": {
+   "dash": {"crest": 0.03, "lip": 0.18, "gap": 0.74, "below": 0.4, "mat": "cabin_metal", "top": "cabin_dark"},
+   "cluster": {"w": 0.4, "h": 0.13},
+   "wheel": {"r": 0.21, "grip": 0.02, "rake": 34, "reach": 0.45, "drop": 0.46, "spokes": 3, "mat": "cabin_dark"},
+   "seats": {"kind": "upright", "w": 0.52, "depth": 0.5, "recline": 10, "mat": "cabin_vinyl"},
+   "rear": false, "console": true, "mirror": false,
+   "doors": {"mat": "cabin_metal", "arm": "cabin_vinyl"},
+   "props": ["switches"]
+  },
+  "heli": {
+   "kind": "aircraft", "eye": [0.145, -0.42, 1.74], "floor": 0.62, "pair": true,
+   "panel": {"x": 0.85, "z0": 0.98, "z1": 1.24, "w": 0.62, "mat": "cabin_dark"},
+   "cluster": {"w": 0.42, "h": 0.15},
+   "seats": {"kind": "bucket", "w": 0.5, "depth": 0.48, "recline": 14, "mat": "cabin_seat"}
+  },
+  "gunship": {
+   "kind": "aircraft", "eye": [0.15, 0.0, 2.08], "floor": 1.0, "tandem": 1.45, "drop": 0.5,
+   "panel": {"x": 0.6, "z0": 1.45, "z1": 1.7, "w": 0.42, "mat": "cabin_metal"},
+   "cluster": {"w": 0.38, "h": 0.14},
+   "seats": {"kind": "bucket", "w": 0.5, "depth": 0.46, "recline": 12, "mat": "canvas"}
+  },
   "military": {
    "dash": {"crest": 0.03, "lip": 0.16, "gap": 0.74, "below": 0.32, "mat": "cabin_metal", "top": "cabin_dark"},
    "cluster": {"w": 0.34, "h": 0.12},
@@ -98,7 +119,7 @@
   "taxi": {"class": "saloon", "props": ["partition", "meter"]},
   "police": {"class": "saloon", "props": ["cage", "mdt"]},
   "limo": {"class": "luxury", "props": ["partition"]},
-  "sports": "sport", "supercar": "sport",
+  "sports": "sport", "supercar": "sport", "roadster": "sport", "jeep": "military",
   "muscle": "classic", "lowrider": "classic",
   "suv": "utility", "pickup": "utility",
   "police_suv": {"class": "utility", "props": ["cage", "mdt"]},
@@ -106,6 +127,9 @@
   "van": "van", "icecream": "van",
   "bus": "bus",
   "boxtruck": "truck", "ambulance": "truck", "firetruck": "truck", "garbage": "truck", "semi": "truck",
-  "army_truck": "military", "humvee": "military", "humvee_gun": "military"
+  "army_truck": "military", "humvee": "military", "humvee_gun": "military",
+  "monster": "utility",
+  "swat": {"class": "armored", "props": ["mdt"]}, "mrap": "armored", "mrap_gun": "armored",
+  "heli_police": "heli", "heli_news": "heli", "heli_civil": "heli", "gunship": "gunship"
  }
 }

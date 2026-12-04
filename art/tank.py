@@ -65,4 +65,8 @@ def build(vid, st, dims, col):
     tur.append(kit.tube("mg", [(tx - 0.3, -0.5, tz + 1.25), (tx + 0.6, -0.5, tz + 1.25)], 0.03, col, M.get("trim"), n=6))
     for o in tur:
         o["anim"], o["pivot"] = "turret", piv
-    return out + tur
+    # First person: the commander riding turned out, head and shoulders above the turret roof, on the
+    # turret's axis so it turns under you. (Buttoned up, a tank's crew sees only through periscopes.)
+    eye = kit.marker(vid + "_eye", (tx - 0.2, 0.0, tz + 0.95 + 0.72), col)
+    eye["eye"] = 1
+    return out + tur + [eye]

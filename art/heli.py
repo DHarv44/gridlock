@@ -3,6 +3,7 @@ rounded sections whose front and upper faces are glass; the rotors are separate 
 origins on the shaft so the game can spin them. Station x are fractions of length."""
 import math
 
+import cockpit
 import kit
 import materials as M
 
@@ -40,7 +41,15 @@ def pod(name, stations, col, glass_rule, n=16, accent=None):
             else:
                 fm.append(0)
     fm += [0, 0]
-    return kit.recalc(kit.mesh(name, v, f, col, [M.get(m) for m in mats], face_mats=fm, smooth=True, sharp=50))
+    ob = kit.recalc(kit.mesh(name, v, f, col, [M.get(m) for m in mats], face_mats=fm, smooth=True, sharp=50))
+    # An inner skin, so the walls and roof are there from the crew's seats (one-sided faces are
+    # culled from inside): lining where it's painted, glass where it's glass. Never seen from outside.
+    for m in ["headliner", "glass", "cabin_dark"] + (["headliner"] if accent else []):
+        ob.data.materials.append(M.get(m))
+    sk = ob.modifiers.new("Inner", 'SOLIDIFY')
+    sk.thickness, sk.offset, sk.use_rim = 0.03, -1.0, True
+    sk.material_offset, sk.material_offset_rim = len(mats), len(mats)
+    return ob
 
 
 def blade_set(name, centre, radius, chord, n, col, phase=0.0, plane='XY', thick=0.03):
@@ -150,4 +159,5 @@ def gunship(vid, st, dims, col):
 
 
 def build(vid, st, dims, col):
-    return gunship(vid, st, dims, col) if st.get("type") == "gunship" else utility(vid, st, dims, col)
+    out = gunship(vid, st, dims, col) if st.get("type") == "gunship" else utility(vid, st, dims, col)
+    return out + cockpit.build(vid, dims["length"], col)

@@ -23,12 +23,15 @@ _data = None
 
 
 def layout(vid):
-    """The cabin class for a vehicle id (a truck's cab is `<id>_cab`), with that vehicle's own props
-    added to the class's; or None."""
+    """The cabin class for a vehicle id (a truck's cab is `<id>_cab`, a monster truck's body
+    `<id>_shell`), with that vehicle's own props added to the class's; or None."""
     global _data
     if _data is None:
         _data = json.load(open(SPECS)) if os.path.exists(SPECS) else {"classes": {}, "vehicles": {}}
-    v = _data["vehicles"].get(vid[:-4] if vid.endswith("_cab") else vid)
+    for suffix in ("_cab", "_shell"):
+        if vid.endswith(suffix):
+            vid = vid[:-len(suffix)]
+    v = _data["vehicles"].get(vid)
     if isinstance(v, str):
         v = {"class": v}
     c = _data["classes"].get(v["class"]) if v else None
@@ -89,6 +92,34 @@ class Fit:
         return self.top + (self.roof_a - self.top) * min(1.0, max(0.0, (self.cowl * self.car.L - x) / span))
 
 
+class OpenFit(Fit):
+    """An open car's cockpit (car.py `cuts`): the dash against the cut's front wall at the body's
+    line, under the windscreen extra. Its seats are the car's own (extras), seen from outside too."""
+
+    def __init__(self, car, c, eye):
+        cut = next(k for k in car.s["cuts"] if k.get("mat", "interior") == "interior")
+        self.car, self.c, self.eye = car, c, eye
+        ex, _, ez = eye
+        x0, x1 = cut["x"]
+        self.rear = x0
+        self.xc = x1 * car.L
+        self.floor = cut["z"] * car.H
+        self.top = car.zt(x1) - car.cr
+        self.inner = car.hw * cut.get("y", 0.86) - 0.005
+        d = c["dash"]
+        self.dx = min(0.6, max(0.25, self.xc - (ex + d.get("gap", 0.72))))
+        self.xk = self.xc - self.dx * 0.55
+        self.crest = self.top + d["crest"]
+        self.base = self.top
+        self.lip_x = self.xc - self.dx
+        self.ct = ez - 0.78
+        self.back = ex - 0.22
+        self.arches = []
+
+    def glass_z(self, x):
+        return 99.0
+
+
 def _tag(obs, tag="interior"):
     for o in obs:
         o["anim"] = tag
@@ -98,8 +129,17 @@ def _tag(obs, tag="interior"):
 def build(car, eye):
     """`car`: the car.Car being built; `eye`: its driver's eye (x, y, z). Returns the objects."""
     c = layout(car.id)
-    if not c or not car.s.get("cabin"):
+    if not c:
         return []
+    if not car.s.get("cabin"):
+        if not car.s.get("cuts"):
+            return []
+        f = OpenFit(car, c, eye)
+        out = _dash(f) + _cluster(f) + (cabin_seats.console(f) if c.get("console") else [])
+        for p in c["props"]:
+            out += cabin_props.PROPS[p](f)
+        _tag(out)
+        return out + _wheel(f)
     f = Fit(car, c, eye)
     out = _dash(f) + _cluster(f)
     out += cabin_seats.seats(f) + cabin_seats.doors(f) + _wheelhouses(f)
