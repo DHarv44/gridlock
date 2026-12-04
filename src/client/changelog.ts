@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 0, date: '2026-12-04', title: 'Tents and burn barrels under the L', items: [
+    'The camps under the L look lived in now. Behind each person\'s spot there\'s a tent, a tarp over a shopping cart, a cardboard or pallet shelter, or just a mattress, with bags, crates and loaded carts in between and bottles lying about.',
+    'Tents, carts and shelters are solid, so you have to walk around them. The middle of the alley stays clear.',
+    'Every camp has a burn barrel at its far end. From dusk it\'s alight, with flames over the rim and a warm glow on the ground around it.',
+  ] },
   { id: 0, date: '2026-12-04', title: 'Down and out, and back on their feet', items: [
     'A household where nobody has a job or a pension can fall behind on the rent. Fall far enough behind and they\'re evicted, and their home goes up for sale or rent.',
     'Grown-ups who lose their home move into a camp under the L. A family with children leaves town instead.',

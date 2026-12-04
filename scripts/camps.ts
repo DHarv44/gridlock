@@ -9,7 +9,8 @@ const dir = mkdtempSync(join(tmpdir(), 'gridlock-camps-'));
 process.env.GRIDLOCK_DATA = dir;
 process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
 const { Room } = await import('../src/server/room');
-const { RULES } = await import('../src/shared/packs');
+const { CAMPS, RULES } = await import('../src/shared/packs');
+const { campSolid } = await import('../src/shared/world/campProps');
 const { viaductExtent } = await import('../src/shared/world/railgen');
 const { homeless } = await import('../src/server/game/campCensus');
 const { canWork } = await import('../src/server/game/census');
@@ -45,6 +46,26 @@ check(camps.every((c) => { const l = city.lots[c.lot]; return l.use === 'camp' &
   'each a camp lot with a real block, not one of the block\'s lots');
 check(camps.every((c) => c.spots.every((s) => !w.statics.resolveCircle({ x: s.x, y: s.y }, 0.4) && !w.map.isWater(s.x, s.y))), 'every spot clear to stand on');
 
+// 1b. What stands in them (world/campProps.ts): a shelter behind each spot, a barrel, all in the
+// corridor, the middle clear, and the solid ones solid.
+const specOf = (c: (typeof camps)[number], p: (typeof camps)[number]['props'][number]) => CAMPS[c.kind].props![p.p];
+check(camps.every((c) => c.props.filter((p) => specOf(c, p).role === 'shelter').length === c.spots.length), 'a shelter at every spot');
+check(camps.every((c) => c.props.filter((p) => specOf(c, p).role === 'fire').length === 1), 'a burn barrel in each');
+check(camps.every((c) => c.props.every((p) => Math.abs(across(p) - r.pos) + (r.axis === 'v' ? p.hx : p.hy) <= r.width / 2 + 1e-6)), 'everything inside the corridor');
+const solid = camps.flatMap((c) => c.props.map((p) => campSolid(c, p)).filter((s) => !!s));
+const blocked = (x: number, y: number, rad: number) => solid.some((s) => ('r' in s ? Math.hypot(x - s.x, y - s.y) < s.r + rad
+  : x > s.x0 - rad && x < s.x1 + rad && y > s.y0 - rad && y < s.y1 + rad));
+check(camps.every((c) => c.spots.every((s) => !blocked(s.x, s.y, 0.4))), 'nothing on anyone\'s spot');
+check(camps.every((c) => c.spots.every((s) => {
+  // From the middle of the alley, straight out to the spot.
+  for (let t = 0; t <= 1; t += 0.1) { const x = r.axis === 'v' ? r.pos + (s.x - r.pos) * t : s.x, y = r.axis === 'v' ? s.y : r.pos + (s.y - r.pos) * t; if (blocked(x, y, 0.35)) return false; }
+  return true;
+})), 'a clear way from the middle of the alley to each spot');
+check(camps.every((c) => { const sh = c.props.find((p) => specOf(c, p).solid && specOf(c, p).role === 'shelter'); return !sh || !!w.statics.resolveCircle({ x: sh.x, y: sh.y }, 0.3); }), 'shelters are solid');
+const kinds = new Map<string, number>();
+for (const c of camps) for (const p of c.props) kinds.set(specOf(c, p).id, (kinds.get(specOf(c, p).id) ?? 0) + 1);
+console.log('     ', [...kinds].map(([k, n]) => `${k} ${n}`).join(', '));
+
 // 2. Who lives there: census residents of no fixed address.
 const people = census.residents.filter((p) => homeless(p));
 const lots = new Set(camps.map((c) => c.lot));
@@ -70,8 +91,11 @@ const seen = () => mine.map((p) => [p, w.peds.get((room as unknown as { pop: { r
 const night = seen().filter(([p]) => life.inCamp(p, w.gameMinutes));
 check(night.length === mine.length && night.every(([, ped]) => !!ped), `at half eleven all ${mine.length} of this camp are home`);
 check(night.every(([p, ped]) => { const s = life.spot(p)!; return Math.hypot(ped!.body.x - s.x, ped!.body.y - s.y) < 1.6; }), 'each at their spot');
-const one = night[0][1]!;
-check(activity(w, one) === 'Bedded down for the night', `bedded down (${activity(w, one)})`);
+// Bedded down; one may be up peeing against the wall behind (behaviour vagrant: relief.ts).
+const PEEING = 'Peeing on a wall';
+const one = night.map(([, ped]) => ped!).find((ped) => activity(w, ped) !== PEEING) ?? night[0][1]!;
+check(night.every(([, ped]) => [PEEING, 'Bedded down for the night'].includes(activity(w, ped!))) && activity(w, one) === 'Bedded down for the night',
+  `bedded down (${activity(w, one)})`);
 check(shownName(one.npcName!, one.resident) === one.npcName + ' · No fixed address', `shown as "${shownName(one.npcName!, one.resident)}"`);
 const card = inspectEntity(w, census, one.id);
 console.log('     ', JSON.stringify(card?.rows.filter(([k]) => ['Job', 'Home', 'Activity'].includes(k))));
@@ -82,9 +106,10 @@ tick(40);
 const day = seen();
 const stayers = day.filter(([p]) => life.inCamp(p, w.gameMinutes)), leavers = day.filter(([p]) => !life.inCamp(p, w.gameMinutes));
 check(leavers.length > 0, `${leavers.length} go out for the day, ${stayers.length} stay`);
-check(stayers.every(([p, ped]) => { const s = life.spot(p)!; return !!ped && Math.hypot(ped.body.x - s.x, ped.body.y - s.y) < 1.6 && activity(w, ped) === 'Hanging around the camp'; }),
+check(stayers.every(([p, ped]) => { const s = life.spot(p)!; return !!ped && Math.hypot(ped.body.x - s.x, ped.body.y - s.y) < 1.6 && ['Hanging around the camp', PEEING].includes(activity(w, ped)); }),
   'those who stay hang around the camp');
-const gone = leavers.filter(([p, ped]) => { const s = life.spot(p)!; return !ped || Math.hypot(ped.body.x - s.x, ped.body.y - s.y) > 6; });
+// Out of camp: not settled at their spot any more (one whose spot is by the mouth may wander near it).
+const gone = leavers.filter(([p, ped]) => { const s = life.spot(p)!; return !ped || (ped.ai?.task !== 'stand' && Math.hypot(ped.body.x - s.x, ped.body.y - s.y) > 3); });
 check(gone.length === leavers.length, `the others have left their spots (${gone.length} of ${leavers.length})`);
 
 // 5. At night one out in the street walks back down the alley to their spot.
@@ -95,6 +120,7 @@ if (back) {
   let t = 0;
   const s = life.spot(p)!;
   while (t < 120 && Math.hypot(ped!.body.x - s.x, ped!.body.y - s.y) > 1.6) { tick(1); t++; }
+  tick(2); // the last steps, and settled in
   check(Math.hypot(ped!.body.x - s.x, ped!.body.y - s.y) <= 1.6 && ped!.ai!.task === 'stand', `${ped!.npcName} walks home to his spot (${t} s)`);
 } else check(false, 'someone out to walk home');
 

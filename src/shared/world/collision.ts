@@ -7,6 +7,7 @@ import { rectContains } from '../math';
 import type { City } from './cityTypes';
 import { MAP_SIZE } from './cityTypes';
 import { FIXTURES } from '../packs';
+import { campSolid } from './campProps';
 import { fixtureRect, ringSides } from './fixtures';
 import { solidProp } from './interiors';
 import { doorsOf } from './doors';
@@ -111,6 +112,13 @@ export class StaticWorld {
     const ways = wayCollision(city, (x, y) => this.boatWater(x, y));
     for (const b of ways.boxes) this.addBox(b);
     for (const c of ways.circles) this.addCircle(c);
+    // Homeless camps under it (world/campProps.ts): shelters, gear, the burn barrel.
+    for (const camp of city.camps ?? []) {
+      for (const p of camp.props) {
+        const s = campSolid(camp, p);
+        if (s && 'r' in s) this.addCircle(s); else if (s) this.addBox(s);
+      }
+    }
     // Roof doors' stair housings (world/roofDoors.ts): walls up on the roof, solid to anyone up there.
     for (const d of roofDoors(city)) this.addBox({ ...d.house, h: d.h + d.tall, z0: d.h });
     this.doors = new DoorWorld(doorsOf(city));

@@ -24,6 +24,7 @@ import { FixturesView } from './fixtures';
 import { StreetProps } from './streetProps';
 import { buildParks } from './parkView';
 import { buildPorticos } from './civicView';
+import { buildCamps } from './campView';
 import { buildMarkets } from './marketView';
 import { buildHarbours } from './harbourView';
 import { buildPremises } from './harbourPremises';
@@ -179,6 +180,8 @@ export class CityMeshes {
     this.lamps = [...this.furniture.lamps, ...buildParks(scene, city), ...buildHarbours(scene, city)];
     // Civic buildings' porticos (render/civicView.ts).
     buildPorticos(scene, city);
+    // Homeless camps under the L (render/campView.ts).
+    buildCamps(scene, city);
     // The squares' market stalls, up on market days (render/marketView.ts).
     buildMarkets(scene, city);
     // Its premises' kit and the boats hauled out in its boatyard (render/harbourPremises.ts).

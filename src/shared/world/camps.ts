@@ -9,6 +9,7 @@ import { CAMPS, ZONES } from '../packs';
 import { Rng } from '../rng';
 import type { Rect } from '../math';
 import type { City, Lot } from './cityTypes';
+import { type CampProp, layCampProps } from './campProps';
 import { viaductExtent } from './railgen';
 
 export interface Camp {
@@ -20,12 +21,15 @@ export interface Camp {
   spots: { x: number; y: number; angle: number }[];
   /** Which kind (CAMPS index). */
   kind: number;
+  /** What stands in it: shelters, gear, litter, its burn barrel (world/campProps.ts). */
+  props: CampProp[];
 }
 
 /** Clear of a station's stair towers and exits (m, beyond its platform's end); in from the street. */
 const STATION_CLEAR = 6, MOUTH_GAP = 2;
-/** The spots' rows (m out from the line's middle) and how far apart along it. */
-const ROW = 6.4, PITCH = 3.2;
+/** The spots' rows (m out from the line's middle: clear of the viaduct's columns at 3.8, room for a
+ *  shelter behind) and how far apart along it. */
+const ROW = 5.6, PITCH = 3.2;
 
 type Zone = (x: number, y: number) => number;
 type Block = (x: number, y: number) => { id: number; zone: number } | null;
@@ -90,7 +94,8 @@ export function placeCamps(city: City, zoneAt: Zone, blockAt: Block, isWater: (x
     const lot: Lot = { id: city.lots.length, rect, block: s.block.id, zone: zoneAt((rect.x0 + rect.x1) / 2, (rect.y0 + rect.y1) / 2), use: 'camp', front: -1, name: spec.name };
     if (lot.zone < 0) lot.zone = s.block.zone;
     city.lots.push(lot);
-    camps.push({ lot: lot.id, rect, mouth: at(s.edge + s.side * 0.5, 0), spots, kind });
+    const props = layCampProps(city.seed, lot.id, kind, v, r.pos, half, spots, n1, s.side, PITCH);
+    camps.push({ lot: lot.id, rect, mouth: at(s.edge + s.side * 0.5, 0), spots, kind, props });
   }
   return camps;
 }

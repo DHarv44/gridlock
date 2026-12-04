@@ -192,7 +192,12 @@
   the free camp spots nearest their old home, a family with children (or too many for the camps)
   out of town, the home listed. A camp resident of working age may be hired (hiredPerDay) and move
   into the cheapest listed home they can afford (HousingMarket.takeHome), else stays in camp.
-  No police sweeps. `npx tsx scripts/camps.ts`, `scripts/evictions.ts`.
+  No police sweeps. What's in them (world/campProps.ts, CampSpec.props, models art/camp.py in the
+  park set): a shelter behind each spot backing onto the alley's side, gear between spots, litter,
+  a burn barrel at the far end; solid ones in collision.ts. render/campView.ts draws every camp in
+  one PropBatches (stand-in boxes for solid things until the models load); CampFires lights the
+  barrels from dusk (flames, smoke, a glow pool, a real light at the nearest).
+  `npx tsx scripts/camps.ts`, `scripts/evictions.ts`.
 - Bums (2026-12-02; census people since the camps): ped `bum`, behaviour `vagrant`. Each zone's
   `drifters` keeps that many near every player by day, drawn from the camps within 1 km who're out
   (game/campLife.ts; most loiter at a spot, some drift
