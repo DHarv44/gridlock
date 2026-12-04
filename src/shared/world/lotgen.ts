@@ -8,6 +8,7 @@ import { WORLD } from './worldSpec';
 import { lotStalls } from './parkingLayout';
 import { landforms } from './landforms';
 import { layoutCampus } from './campus';
+import { frontageLots } from './frontage';
 import { parkClear } from './parkLayout';
 import type { RoadLayout } from './roadgen';
 
@@ -149,9 +150,8 @@ export class LotBuilder {
       case 'houses': this.houses(block, area, z); break;
       case 'compound': this.compound(block, area, z); break;
       default: {
-        const rects: Rect[] = [];
-        splitRect(area, z.lot.min, z.lot.max, this.rng, rects);
-        for (const r of rects) this.genericLot(block, r, area, z);
+        // Every lot runs back from a street (world/frontage.ts).
+        for (const r of frontageLots(area, this.backs, z.lot.min, z.lot.max, this.rng)) this.genericLot(block, r, area, z);
       }
     }
   }
@@ -195,6 +195,12 @@ export class LotBuilder {
     if (roll < z.parkingChance + z.plazaChance) { this.addLot(block, r, 'plaza', front); return; }
     const s = this.rng.range(z.lot.setback[0], z.lot.setback[1]);
     const b = insetRect(r, Math.max(1, s));
+    // A deep lot keeps its building at the front; the rest is its yard, court or car park behind.
+    const deep = z.lot.max;
+    if (front === Dir.N) b.y1 = Math.min(b.y1, b.y0 + deep);
+    else if (front === Dir.S) b.y0 = Math.max(b.y0, b.y1 - deep);
+    else if (front === Dir.W) b.x1 = Math.min(b.x1, b.x0 + deep);
+    else if (front === Dir.E) b.x0 = Math.max(b.x0, b.x1 - deep);
     if (rectW(b) < 6 || rectH(b) < 6) { this.addLot(block, r, 'plaza', front); return; }
     const lot = this.addLot(block, r, 'building', front);
     const h = this.rng.range(z.lot.height[0], z.lot.height[1]);

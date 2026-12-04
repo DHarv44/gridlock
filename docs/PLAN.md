@@ -318,7 +318,7 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
   mauls him. Rare enough to be a surprise when a player sees it. Built: the black panther (art/
   animals.py, zooAnimals.ts `stalks`), server systems/stalker.ts (about once in 30 min spent with a
   bum in sight, 10 min rest after), `scripts/stalker.ts`, the phone cheat command `stalk`.
-- **Bug: buildings with no street** (asked 2026-12-03). About a fifth of the city's buildings
+- (done 2026-12-04, changelog #246) **Bug: buildings with no street** (asked 2026-12-03). About a fifth of the city's buildings
   (400-530 of ~2,500 across seeds 1, 7, 99, 12345) stand on lots that touch no street (`front -1`):
   no door, no interior, no shop or property, unreachable. Mostly in residential, commercial, projects and barrio
   blocks. Cause: `lotgen.ts` `splitRect` cuts a block in half along its longer side again and again
@@ -572,6 +572,21 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     placing). It sells second-hand.
   Nouns (telescopes, eyepieces, targets, prices) in the pack; the verbs (the eyepiece view,
   magnification, seeing) in the engine, sharing the night sky's catalogue.
+- **Sellow, a property app on the phone** (asked 2026-12-04). The user asked for a phone app that's
+  "a play on Zillow". It's our own parody app, with no copied names, logos or look.
+  - **Browse.** Every property for sale or to rent in the city: houses, flats, shops, bars, the zoo,
+    arcades, ranches and other businesses.
+  - **Listings.** Each has a picture, price, size and rooms, district, a map pin and a price
+    history. A business's listing shows its takings.
+  - **Finding.** Filters, saved favourites, and "take me there", which sets the GPS route.
+  - **Sellestimate.** A value for every property, including ones not for sale. It moves with the
+    district, its crime and what's been done to the place.
+  - **Owners.** Players can list their own property for sale or rent to other players at their
+    own price. They take offers and accept or turn them down in the app.
+  - **Closing.** Buying still closes in person at the property, or through the app's "make an
+    offer" for a player's listing. Rent is collected automatically.
+  Nouns (listing kinds, districts, price factors) in the pack; the verbs (valuation, listings,
+  offers) in the engine.
 
 
 ## P. The AAA pass (asked 2026-12-02; the user approved every recommendation: "come up with a plan and execute until finished")
