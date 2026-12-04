@@ -1,6 +1,7 @@
 """The docks (street audit T2): an ISO 20 ft shipping container, drawn by the client in place of the
 container yards' boxes (render/containerModels.ts), each in its yard colour (material `ct_paint`, role
-`paint`).
+`paint`); and the quay's pieces (render/quayModels.ts): the seafront railing's bay and end post, a
+mooring bollard and a timber pile.
 
 The container stands at the origin on the ground, its length along +X, Z up: 6.06 m long, 2.44 m wide,
 2.59 m high. Walls set in between the top and bottom rails, corner posts with steel castings top and
@@ -49,7 +50,46 @@ def container(col):
     return out
 
 
-MODELS = {"container": container}
+RAIL_H, KERB_H, KERB_W = 1.05, 0.3, 0.28
+
+
+def rail_bay(col):
+    """A 2 m bay of the quay railing, along +X from -1 to 1, its post at -X: a concrete upstand, a
+    square steel post with a cap, a top rail and a mid rail (tubes). The client tiles bays along the
+    seafront's railing runs (render/quayModels.ts) and closes each run with a rail_post."""
+    conc, steel = M.get("st_concrete"), M.get("qy_rail")
+    out = [kit.box("kerb", -1.0, 1.0, -KERB_W / 2, KERB_W / 2, 0.0, KERB_H, col, conc)]
+    out.append(kit.box("cope", -1.0, 1.0, -KERB_W / 2 - 0.015, KERB_W / 2 + 0.015, KERB_H, KERB_H + 0.04, col, conc))
+    out += rail_post(col, -1.0)
+    for z in (RAIL_H - 0.03, 0.62):
+        out.append(kit.tube("rail", [(-1.0, 0, z), (1.0, 0, z)], 0.03, col, steel, n=8, caps=False))
+    return out
+
+
+def rail_post(col, x=0.0):
+    steel = M.get("qy_rail")
+    return [kit.box("post", x - 0.035, x + 0.035, -0.035, 0.035, KERB_H, RAIL_H, col, steel),
+            kit.box("cap", x - 0.045, x + 0.045, -0.045, 0.045, RAIL_H, RAIL_H + 0.03, col, steel)]
+
+
+def bollard(col):
+    """A cast-iron mooring bollard: a flared foot, a waisted barrel and a rounded head with a lip
+    the line can't slip off."""
+    iron = M.get("qy_bollard")
+    return [kit.lathe("bollard", [(0.0, 0.0), (0.0, 0.2), (0.05, 0.19), (0.1, 0.13), (0.3, 0.12), (0.36, 0.17),
+                                  (0.42, 0.17), (0.46, 0.12), (0.48, 0.0)], col, iron, n=14, axis='Z')]
+
+
+def pile(col):
+    """A timber mooring pile at a dock's corner: a squared post standing 0.8 m proud of the deck,
+    its top chamfered, an iron band near the top."""
+    wood, iron = M.get("qy_pile"), M.get("qy_bollard")
+    out = [kit.box("pile", -0.13, 0.13, -0.13, 0.13, -0.4, 0.95, col, wood, bev=0.02)]
+    out.append(kit.box("band", -0.14, 0.14, -0.14, 0.14, 0.72, 0.8, col, iron))
+    return out
+
+
+MODELS = {"container": container, "rail_bay": rail_bay, "rail_post": rail_post, "bollard": bollard, "pile": pile}
 
 
 def build(mid, col):

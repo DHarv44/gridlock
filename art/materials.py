@@ -116,6 +116,9 @@ PALETTE = {
     "st_paper":    ((0.86, 0.84, 0.78), 0.00, 0.90, "fixed"),
     # docks (docks.py): a container's paint, tinted per container by the client
     "ct_paint":    ((1.00, 1.00, 1.00), 0.30, 0.60, "paint"),
+    "qy_rail":     ((0.16, 0.24, 0.22), 0.40, 0.50, "fixed"),
+    "qy_bollard":  ((0.10, 0.10, 0.11), 0.30, 0.60, "fixed"),
+    "qy_pile":     ((0.33, 0.25, 0.18), 0.00, 0.90, "fixed"),
     # weapons (names match the client's looks in render/weaponMesh.ts)
     "w_steel":    ((0.44, 0.46, 0.48), 0.80, 0.38, "steel"),
     "w_black":    ((0.12, 0.125, 0.135), 0.50, 0.50, "black"),

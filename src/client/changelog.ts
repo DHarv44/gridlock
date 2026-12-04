@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 208, date: '2026-12-04', title: 'The quayside', items: [
+    'The seafront and the river quays have a proper railing now: steel posts and rails on a concrete upstand, instead of a solid grey wall.',
+    'Docks have timber mooring piles at their corners and cast-iron bollards along the water\'s edge.',
+  ] },
   { id: 207, date: '2026-12-04', title: 'Menus in the games\' box', items: [
     'The pause menu no longer slides out from the left: Esc or Start opens it in the same box as the bar games and shop counters, with its tabs along the top.',
     'Controls, and the menus at shops, properties, ATMs and elevators, open in that box too.',

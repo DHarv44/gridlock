@@ -5,6 +5,7 @@ import type { Rect } from '../../shared/math';
 import { Rng } from '../../shared/rng';
 import type { CityMap } from '../../shared/world/city';
 import { waterfrontRails, RAIL_HEIGHT } from '../../shared/world/waterfront';
+import { dockFittings, quayRails } from './quayModels';
 import { LANE_W } from '../../shared/world/cityTypes';
 import { WORLD } from '../../shared/world/worldSpec';
 import { Batch, lambert, UNIT } from './instancing';
@@ -96,6 +97,8 @@ export class Water {
     if (r) plane(lo, r.y0, hi, r.y1);
     for (const p of map.city.ponds) plane(p.x0, p.y0, p.x1, p.y1);
     const timber = new Batch(UNIT.box(), lambert());
+    // Piles and bollards from Blender (quayModels.ts); timber posts if they didn't load.
+    const fitted = dockFittings(scene, map.docks, (x, y) => map.isWater(x, y));
     for (const d of map.docks) {
       const w = d.x1 - d.x0, h = d.y1 - d.y0, cx = (d.x0 + d.x1) / 2, cy = (d.y0 + d.y1) / 2;
       const horizontal = w > h, count = Math.round(Math.max(w, h) / 0.35);
@@ -104,12 +107,14 @@ export class Water {
         timber.add(horizontal ? d.x0 + t * w : cx, 0.05, horizontal ? cy : d.y0 + t * h,
           horizontal ? w / count - 0.02 : w, 0.12, horizontal ? h : h / count - 0.02, ['#967552', '#886a4c', '#907153'][i % 3]);
       }
-      for (const x of [d.x0 + 0.18, d.x1 - 0.18]) for (const y of [d.y0 + 0.18, d.y1 - 0.18])
+      if (!fitted) for (const x of [d.x0 + 0.18, d.x1 - 0.18]) for (const y of [d.y0 + 0.18, d.y1 - 0.18])
         timber.add(x, 0, y, 0.24, 0.4, 0.24, '#584431');
     }
     timber.build(scene);
+    const runs = waterfrontRails(map.city, map.shore, map.docks);
+    // The railing from Blender (quayModels.ts); a concrete parapet if it didn't load.
     const rails = new Batch(UNIT.box(), lambert());
-    for (const wall of waterfrontRails(map.city, map.shore, map.docks)) {
+    if (!quayRails(scene, runs)) for (const wall of runs) {
       const w = wall.x1 - wall.x0, l = wall.y1 - wall.y0;
       const x = (wall.x0 + wall.x1) / 2, y = (wall.y0 + wall.y1) / 2;
       // Concrete parapet with a lighter cap, like the rails of the road bridges.
