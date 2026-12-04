@@ -5,10 +5,24 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 298, date: '2026-12-04', title: 'The Haymaker 3500 Dually', items: [
+  { id: 301, date: '2026-12-04', title: 'The Haymaker 3500 Dually', items: [
     'A heavy-duty crew-cab pickup on dual rear wheels, with wide hips over them, a tow hitch under the back bumper and a gooseneck ball in the bed.',
     'Ranch hands drive them to work, and you\'ll pass them on the lanes out by the ranches. Prestige Motors sells them.',
     'It\'s slower off the line and heavier than the regular Haymaker, but it shoves cars aside and takes a beating.',
+  ] },
+  { id: 300, date: '2026-12-04', title: 'The zoo has room for all its animals again', items: [
+    'Bayhaven Zoo sits in the town\'s biggest park, so it has a pen for every exhibit: elephants, giraffes, lions, zebras, a rhino, penguins, bears and camels.',
+    'With more animals to care for, letting keepers go shows in how the animals fare.',
+  ] },
+  { id: 299, date: '2026-12-04', title: 'Ambulances out of the bay, limos off the kerb', items: [
+    'An ambulance parked nose-in at the hospital no longer pushes against the wall when it\'s called out. It backs out to the street and goes.',
+    'A limo parked tight against the kerb eases out on a gentle arc, then turns into the lane, where before it sat there for good.',
+  ] },
+  { id: 298, date: '2026-12-04', title: 'Herring Quay\'s working people', items: [
+    'The harbour is worked by townspeople with names and trades: fish market traders behind the stalls, fish buyers in front of them, skippers and fishermen on the piers by their boats, boatwrights at the hulls on the hardstand, and cooks at the crab shack and chowder hut hatches.',
+    'Inside, the cannery, cold store, net lofts, boatyard, market and harbourmaster\'s office have their own staff, and the chandlery, bait shop and crew bar have their own clerks and bartenders.',
+    'They keep the hours of the trade. The boats and the market start at four in the morning and are done by early afternoon, the buyers come for the dawn rush, and the cannery and cold store run two shifts. The quay goes quiet at night.',
+    'Each place is a business with a name, and it pays its people.',
   ] },
   { id: 297, date: '2026-12-04', title: 'The zoo busy from the start', items: [
     'Join during the zoo\'s opening hours and its visitors are already about, not only from the next hour on.',
