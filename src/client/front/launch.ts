@@ -2,7 +2,7 @@
 // the server's welcome hands the backdrop's built city to the game (front/backdrop.ts), so going in
 // doesn't build Bayhaven again.
 import type { CharacterSave } from '../../shared/packs';
-import { Game } from '../game/game';
+import type { Game } from '../game/game';
 import { Connection } from '../net/connection';
 import type { Backdrop } from './backdrop';
 import type { NewGame } from './context';
@@ -21,6 +21,13 @@ export interface LaunchDeps {
 export interface Trip { create?: NewGame; room?: string; resume?: boolean }
 
 let busy = false;
+
+/** The game's own code (everything past the menus), a chunk of its own: the front screen comes up
+ *  without it, and it's fetched in the background once the menus have settled (preloadGame), or on
+ *  the way in at the latest. */
+let gameCode: Promise<typeof import('../game/game')> | null = null;
+const loadGame = () => (gameCode ??= import('../game/game'));
+export const preloadGame = (): void => { void loadGame(); };
 
 /** `who`: the character, or a guest's name (?play=Name). */
 export function launch(d: LaunchDeps, who: CharacterSave | string, trip: Trip): void {
@@ -51,7 +58,7 @@ export function launch(d: LaunchDeps, who: CharacterSave | string, trip: Trip): 
     d.loading.hidden = false;
     d.front.hidden = true;
     // Let the loading screen paint (and the models arrive) before the game sets up.
-    void d.modelsReady.then(() => setTimeout(() => {
+    void Promise.all([loadGame(), d.modelsReady]).then(([{ Game }]) => setTimeout(() => {
       const game = new Game(conn, m.id, m.room, m.seed, () => { location.hash = ''; location.reload(); }, d.backdrop?.handOver());
       game.setVoice(typeof who === 'string' ? undefined : who.voice);
       (window as unknown as { __game: Game }).__game = game; // dev/debug hook

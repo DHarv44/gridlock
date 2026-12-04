@@ -40,6 +40,9 @@ export class TableRoom {
   private timer = 0;
   /** A slider being dragged: the side isn't redrawn under it. */
   private dragging = false;
+  /** A pointer held down on the felt: it isn't redrawn under it, so the click lands (a keno number
+   *  pressed as a ball comes out). */
+  private pressing = false;
   /** Leaving asked once (it costs you): a second press within a few seconds gets up. */
   private leaveArmed = 0;
   private history = false;
@@ -80,8 +83,14 @@ export class TableRoom {
       el.blur();
       this.refresh();
     });
-    this.root.addEventListener('pointerdown', (e) => { if ((e.target as HTMLElement).matches('input[type=range]')) this.dragging = true; });
-    window.addEventListener('pointerup', () => { if (this.dragging) { this.dragging = false; this.refresh(); } });
+    this.root.addEventListener('pointerdown', (e) => {
+      const el = e.target as HTMLElement;
+      if (el.matches('input[type=range]')) this.dragging = true;
+      if (el.closest('.tr-felt')) this.pressing = true;
+    });
+    // (The click that follows a press redraws; a press dragged off is caught up by the clock.)
+    window.addEventListener('pointerup', () => { this.pressing = false; if (this.dragging) { this.dragging = false; this.refresh(); } });
+    window.addEventListener('pointercancel', () => { this.pressing = false; });
     document.body.append(this.fade, this.root);
   }
 
@@ -175,7 +184,7 @@ export class TableRoom {
     const top = `<div class="tr-title"><h2>${esc(s.title)}</h2><span>${esc(s.sub)}</span></div><div class="tr-money">${esc(s.money)}</div>
       ${btn({ text: armed ? `${s.leaveWarn}. Again to leave` : s.leaveText ?? 'Leave table', act: () => this.tryLeave(s.leaveWarn) }, `tr-leave${armed ? ' armed' : ''}`, 'leave')}`;
     const feltEl = this.root.querySelector('.tr-felt')!;
-    if (s.felt !== this.felt) {
+    if (s.felt !== this.felt && !this.pressing) {
       // A list that scrolls (`data-scroll`, a jukebox's songs) keeps its place through the redraw.
       const kept = new Map([...feltEl.querySelectorAll<HTMLElement>('[data-scroll]')].map((e) => [e.dataset.scroll!, [e.scrollTop, e.scrollLeft]]));
       this.felt = s.felt; feltEl.innerHTML = s.felt;
@@ -231,12 +240,14 @@ export class TableRoom {
       return;
     }
     if (f && c === 'up') { this.focus = 'felt'; this.auto = false; this.mark(); return; }
-    const list = this.choices();
+    // Under a felt with picks of its own the foot's moves stop at their ends, and leaving is B or
+    // Esc only: down from Buy used to land on the way out.
+    const list = f ? this.choices().filter((b) => !b.closest('.tr-top')) : this.choices();
     if (!list.length) return;
     let i = Math.max(0, list.findIndex((b) => b.dataset.k === this.focus));
     if (c === 'ok') { list[i]?.click(); return; }
-    if (c === 'up' || c === 'left') i = (i - 1 + list.length) % list.length;
-    else if (c === 'down' || c === 'right') i = (i + 1) % list.length;
+    if (c === 'up' || c === 'left') i = f ? Math.max(0, i - 1) : (i - 1 + list.length) % list.length;
+    else if (c === 'down' || c === 'right') i = f ? Math.min(list.length - 1, i + 1) : (i + 1) % list.length;
     else return;
     this.focus = list[i].dataset.k ?? '';
     this.auto = false;

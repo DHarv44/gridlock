@@ -310,6 +310,54 @@ item reports before-and-after numbers measured the same way. The tester checks n
   6. The objective box covers the inspector's name and Activity rows (found by the tester).
   7. A person a paramedic revived still reads "killed by <player>" in the inspector.
 
+- **Performance, sprint 2** (2026-12-04, from docs/PERF-BASELINE.md, which has the evidence and
+  file:line for each): spread the hourly work over ticks (fix 6); prune the census at midnight so
+  the save stops growing (fix 5); a cheaper shadow pass, re-measured after the draw-distance and
+  street-prop fixes (fix 8); merge vehicles' static parts per material (fix 9); server NPC level
+  of detail and no allocation in collision near() (fix 10); listing photos rendered small and graded
+  in a worker (fix 11); compass skips unchanged frames (fix 12); tow-truck and transit markers sent
+  only on change (fix 13). Load time (the perf agent's table L2–L5): generateCity plus ground, water
+  and rail in a Web Worker (L2); the first frame's uploads and shadow programs warmed behind the
+  veil (L3); the game chunk evaluated when idle or split (L4); three.js in a chunk of its own (L5).
+  Also: the warm menu appears 50–110 ms later since the splash work. And the menus still hitch for
+  260–440 ms a few times after the city appears: the unsliced pieces in render/cityScene.ts:78–97
+  (StaticWorld, GameTables, Interiors, the view block) could get steps() too. (The GLBs are already Draco.)
+- **Police sweeps of the homeless camps** (idea, 2026-12-04; the user thinks it could be
+  interesting). From time to time the police clear a camp: residents scatter, their shelters are
+  taken down, and the camp comes back over the following days. Open questions for the design:
+  how often, whether the player can watch, help or hinder, what happens to residents' things, and
+  how it ties to wanted level and district mood. Not started; needs a design round with the user.
+- **Black squares on a badly damaged vehicle** (tester, 2026-12-04): a damaged (not wrecked)
+  ambulance showed two large flat black squares at about wheel height, one floating off the body.
+  Not caused by the tire fix (#320): the artist rebuilt the ambulance wrecked and intact and both
+  draw clean. Likely a damage effect (under-hood smoke at damage 2+, rim sparks, tire fire) drawn
+  without its soft texture. Needs a live, badly hurt ambulance to reproduce.
+- **Prompts clean-up** (asked 2026-12-04). Go through every prompt and instruction a player reads:
+  interaction prompts ("E Talk · Name", "Help · Unit 404"), HUD hints, phone and menu text, tutorial
+  and mission texts, and changelog entries. For each one, decide whether it's needed at all (no
+  hint clutter) and whether the wording makes sense to a new player. Never hard-code a key: when a
+  prompt must name a control, it says "Press {action_button}" and the game fills in the right key
+  or pad button for the player's current input (keyboard, mouse, gamepad, touch), from the controls
+  table (client/game/controls.ts). The changelog needs the same token, filled in when it's shown.
+  Unclear phrasing to fix includes "Look at one" (it means inspecting a person or place with a
+  click) and "press E" across old changelog entries. Watch for controls that change with the view: inspecting
+  with a click only works top-down, and the same click fires a weapon in first and third person, so
+  a prompt must say which view it means. Output: a list of every prompt with keep,
+  reword or remove, then one pass that applies it.
+- **Lit windows read as white panels at night** (QA, 2026-12-04): every shed's lit clerestory
+  and office panes, and lit doors, are flat, evenly bright rectangles (near-white, some bluish).
+  Against dark brick they read as painted panels, not light behind glass. Suggested: dimmer, one
+  warm fluorescent tint (about 0.75/0.72/0.6), a soft vertical gradient or slight noise per pane,
+  and the same for lit doors. How many are lit is right.
+- **Street trees** (note from QA, 2026-12-04): today no city tree stands within 4 m of a road. If
+  sidewalk trees are added, use street species (no spruce in a tree pit).
+- **Industrial yard dressing** (2026-12-04, the artist's proposal): the yards between warehouses
+  are bare asphalt from above. Add pallet stacks, drum pallets, dumpsters, IBC totes, a propane
+  cage and parked forklifts. These need a worker for placement and collision boxes (like the camp
+  props) and the artist for models; drums, pallets and a skip already exist in the park set.
+- **Talk to anyone, slice 2 additions** (from the slice 1 test): other players nearby see the
+  reply bubble (the card stays private); in chase view up close, your own body hides the person.
+
 - **Returned to the backlog by the wind-down** (2026-12-04). Started or planned,
   not finished. Each is described further down or in the notes named here:
   - Homeless camps, slices 1–3: no code yet; the systems map is in side-session-notes/camps-systems-map.md.
@@ -1022,6 +1070,9 @@ item reports before-and-after numbers measured the same way. The tester checks n
     back. Inspection shows "Name · No fixed address". A resident who loses their job and can't
     pay (lifeEvents, housing) can end up there, and one who finds work can move out. (The user
     confirmed 2026-12-04: homeless people become real census people.)
+  - **Police sweeps (idea, not decided).** The camps plan left sweeps out, but that was a
+    session's choice, not the user's. The user thinks police sweeps of the camps could be
+    interesting (2026-12-04); it's on the backlog under "Police sweeps of the homeless camps".
   Nouns (camp props, how many per district) in the pack; the verbs (camp spots, sleeping) in the
   engine.
 - **Airport** (asked 2026-12-04). An airport with airplanes and airliners, the jobs that go

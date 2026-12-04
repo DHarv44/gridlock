@@ -8,7 +8,7 @@ import { Backdrop } from './front/backdrop';
 import { drawNews as drawNewsCard, drawWho as drawWhoCard } from './front/cards';
 import { type Front, isCode } from './front/context';
 import './front/front.css';
-import { launch, type LaunchDeps, type Trip } from './front/launch';
+import { launch, type LaunchDeps, preloadGame, type Trip } from './front/launch';
 import { Menu } from './front/menu';
 import { Portrait } from './front/portrait';
 import { charactersScreen } from './front/screens/characters';
@@ -19,8 +19,10 @@ import { builderScreen } from './front/builder/builder';
 import { deleteCharacter, loadCharacters } from './lobby/characterStore';
 import { loadModels } from './render/models';
 
-// The Blender-built vehicles and weapons load while you're in the menus.
-const modelsReady = loadModels();
+// The Blender-built models load while you're in the menus: the city's scenery first (the backdrop
+// waits for it), then the vehicles, weapons and furniture (a game waits for all of it).
+const models = loadModels();
+const modelsReady = models.all;
 
 const $ = (id: string) => document.getElementById(id)!;
 const front = $('front'), errorEl = $('fr-error'), who = $('fr-who'), news = $('fr-news');
@@ -102,8 +104,13 @@ if (guest) {
   who.addEventListener('click', () => { if (menu.screen?.title !== 'Characters') menu.push(charactersScreen(f)); });
   news.addEventListener('click', () => { menu.push(whatsNewScreen()); drawNews(); });
   menu.push(mainScreen(f));
+  // Load-time marks (scripts/front-load.ts, docs/PLAN.md "Performance pass"): the menus are up,
+  // the city's scenery models are in, the city's first frame (front/backdrop.ts).
+  performance.mark('front:menu');
   (window as unknown as { __front: unknown }).__front = { menu, backdrop, f }; // dev/debug hook
-  // After the models: the game takes this city over, and its tables need their furniture built.
-  void modelsReady.catch(() => {}).then(() => backdrop!.start(RULES.citySeed));
+  // The city once its scenery's in (the game takes it over; its rooms wait for the furniture), and
+  // the game's own code fetched in the background once everything's in.
+  void models.scenery.then(() => { performance.mark('front:models'); return backdrop!.start(RULES.citySeed, modelsReady); });
+  void modelsReady.then(() => setTimeout(preloadGame, 1500));
   if (!characters().length) newCharacter();
 }
