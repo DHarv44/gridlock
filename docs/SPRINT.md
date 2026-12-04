@@ -37,7 +37,7 @@ The tester, QA/QC and the performance agent check that build, and it goes to mai
 | Tire fix tidy-up (art/tire-tidy) | Leak fix in the tire work | Artist | Done (no changelog) |
 | Game guide (docs/GAME-GUIDE.md) | Team needs it | Integrator | Done |
 | Rent must-fixes; lease ends after 14 real days away (feature/rent-fixes) | QA must-fix; can lose players' things; milestone gate | Worker B | Line endings fixed (32bae756); MERGE sent to the integrator |
-| Homeless camps, slices 1–3 (feature/camps-look) | Goal | Worker B | Tester PASS on dc69c94; short check of 9ea8738 (/evict, /layoff, no car) next. Art review: layout and light pass; Worker B redoing the lying pose (face down, not curled on the side) and mattress sleepers |
+| Homeless camps, slices 1–3 (feature/camps-look) | Goal | Worker B | Tester PASS on 9ea8738 (one dev-command fix); QA review next (priority). Art review: layout and light pass; Worker B redoing the lying pose (face down, not curled on the side) and mattress sleepers |
 | Talk to anyone, slice 1 (feature/talk-to-anyone) | Goal | Worker A | QA confirmed the tester's 6 fixes; QA CHANGES: the talk prompt hard-codes E (must-fix) + 3 small. Worker A after front-menus; the tester after camps |
 | Front-menu once-over (feature/front-menus) | The user's ask; labels cut off and Back broken on the pad | Worker A | Tester PASS (3 polish added); QA CHANGES (4 must-fix: the menu figure comes back on resize, invite row first, server checks mode, news card cuts sentences; 11 small); fixes after Talk S1 |
 | Splash follow-ups: no hang if the game chunk is gone after a deploy (feature/splash-followups) | Bug the splash work exposes on every deploy | Worker A | To do |

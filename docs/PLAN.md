@@ -362,6 +362,10 @@ item reports before-and-after numbers measured the same way. The tester checks n
   rented and bought homes, bought gear and the safe deposit box, games list), and what happens to
   places the character owns in games other people still play. It's the player's own choice, so
   bought things can go with it (the one exception to "bought is owned", stated plainly on the card).
+- **Job titles don't match workplaces** (tester, 2026-12-04, pre-existing): for example a butcher at
+  Northgate Threads (a clothes shop) and a social worker at a restaurant.
+- **A fresh join had a Pistol at 0/0** (tester, 2026-12-04, seen on the camps branch, not caused by
+  it): check on staging alongside "Rejoining hands out the starter kit again".
 - **Fire looks flat at eye level** (the artist, 2026-12-04): the particle layer (render/particles.ts)
   draws flat horizontal quads made for the top view, so in first person and chase view every fire,
   the camps' burn barrels included, shows flat orange discs instead of flames. Possible fix: a small
