@@ -29,6 +29,8 @@ const CELL = 120;
 const PARKING_SWEEP_SECONDS = 3;
 const PARKING_SLICE_MS = 1.5;
 const WALK_TO_WORK = 160; // metres along the sidewalk route
+/** How far (m) the clerk going off has to be from the till before the next shift steps up to it. */
+const HANDOVER = 2.5;
 const key = (x: number, y: number) => x + ':' + y;
 
 // The walker can finish a step just short of the open waypoint beside a bumper or corner.
@@ -304,7 +306,7 @@ export class ResidentPool {
 
   private indoorPosition(goal: Destination, resident: Resident) {
     const counter = resident.job?.role === 'clerk' && resident.job.lot === goal.lot && this.counters.get(goal.lot);
-    return counter ? counter.relief : indoorSpot(this.w, goal, resident.id);
+    return (counter && counter.relief) || indoorSpot(this.w, goal, resident.id);
   }
 
   private staffCounters(): void {
@@ -347,6 +349,11 @@ export class ResidentPool {
           continue;
         }
         if (!due || distance >= 220 ** 2 || (!ped && r.walk) || r.pickupVin) continue;
+        // One at a time behind the counter: the clerk going off comes out before the next steps in.
+        if (counter.staff.some((o, k) => {
+          const out = k !== slot && o && w.peds.get(this.active.get(o.id) ?? 0);
+          return out && !out.dead && !out.vehicle && Math.hypot(out.body.x - post.x, out.body.y - post.y) < HANDOVER;
+        })) continue;
         if (!ped && r.occupiedLot === lot) {
           ped = spawnPed(w, pedIndex(counter.interior.clerkArch), post.x, post.y, post.angle);
           this.bind(r, ped);
