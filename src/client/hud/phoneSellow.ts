@@ -4,10 +4,11 @@
 // for its details: buy it (or sell yours) here when it sells on the app, save it, or have it put on
 // your map; the rest are bought at the property. Saved listings are kept on this device.
 import { RULES } from '../../shared/packs';
-import type { SellowKind, SellowListing } from '../../shared/protocol';
+import type { C2S, SellowKind, SellowListing } from '../../shared/protocol';
 import type { NavCmd } from '../game/input';
+import { type Act, actionsOf, labelOf, priced, sendAct, startAmount, stepOf } from './phoneSellowActions';
 
-export type SellowSend = (m: { t: 'sellow'; op: 'list' | 'buy' | 'sell'; key?: string }) => void;
+export type SellowSend = (m: Extract<C2S, { t: 'sellow' }>) => void;
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const $ = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
@@ -18,7 +19,6 @@ const SAVED = 'gridlock.sellow.saved';
 type Show = 'all' | SellowKind | 'sale' | 'saved' | 'mine';
 type Filter = 'show' | 'where' | 'price';
 const FILTERS: Filter[] = ['show', 'where', 'price'];
-type Action = 'deal' | 'save' | 'go';
 
 const shows = (): Show[] => ['all', ...(Object.keys(RULES.listings.kinds) as SellowKind[]), 'sale', 'saved', 'mine'];
 const showName = (s: Show): string =>
@@ -45,14 +45,20 @@ export class SellowApp {
   private saved = new Set(loadSaved());
   /** Puts a waypoint on the map (the game's). */
   mark: (x: number, y: number) => void = () => {};
+  /** A listing's photo (render/listingPhotos.ts): its data URL, or '' till it's taken. */
+  photo: (l: SellowListing) => string = () => '';
 
   constructor(private send: SellowSend) {}
 
   /** Opened: back to the list, and a fresh one asked for. */
   open(): void { this.viewing = null; this.sel = 0; this.send({ t: 'sellow', op: 'list' }); }
 
-  setList(list: SellowListing[]): void {
+  /** Each district's market over the days kept (listings' `di`), oldest first. */
+  private trends: number[][] = [];
+
+  setList(list: SellowListing[], trends: number[][]): void {
     this.all = list;
+    this.trends = trends;
     if (this.viewing !== null && !this.current()) this.viewing = null;
     this.clamp();
   }
@@ -74,11 +80,10 @@ export class SellowApp {
       .sort((a, b) => rank(a) - rank(b) || a.price - b.price);
   }
 
-  private actions(l: SellowListing): Action[] {
-    return [...(l.sell !== undefined || (l.close === 'app' && !l.mine) ? ['deal' as const] : []), 'save', 'go'];
-  }
+  /** The price on a listing's price row (listing yours, an offer on theirs). */
+  private amount = 0;
 
-  private rows(): number { const l = this.current(); return l ? this.actions(l).length : FILTERS.length + this.shown().length; }
+  private rows(): number { const l = this.current(); return l ? actionsOf(l).length : FILTERS.length + this.shown().length; }
   private clamp(): void { this.sel = Math.min(this.sel, Math.max(0, this.rows() - 1)); }
 
   private step(k: Filter, d: number): void {
@@ -90,8 +95,9 @@ export class SellowApp {
   /** The D-pad and A; false when 'back' leaves the app (the phone goes home). */
   nav(c: NavCmd): boolean {
     if (c === 'back') { if (this.viewing === null) return false; this.viewing = null; this.sel = this.from; this.clamp(); return true; }
-    const n = this.rows();
-    if (this.viewing === null && this.sel < FILTERS.length && (c === 'left' || c === 'right')) this.step(FILTERS[this.sel], c === 'left' ? -1 : 1);
+    const n = this.rows(), l = this.current(), side = c === 'left' ? -1 : c === 'right' ? 1 : 0;
+    if (!l && this.sel < FILTERS.length && side) this.step(FILTERS[this.sel], side);
+    else if (l && side && priced(actionsOf(l)[this.sel])) this.amount = Math.max(stepOf(l), this.amount + side * stepOf(l));
     else if (c === 'ok') this.choose(this.sel);
     else if (n && (c === 'down' || c === 'right')) this.sel = (this.sel + 1) % n;
     else if (n && (c === 'up' || c === 'left')) this.sel = (this.sel - 1 + n) % n;
@@ -103,16 +109,15 @@ export class SellowApp {
     if (!l) {
       if (i < FILTERS.length) { this.step(FILTERS[i], 1); return; }
       const pick = this.shown()[i - FILTERS.length];
-      if (pick) { this.viewing = pick.key; this.from = i; this.sel = 0; }
+      if (pick) { this.viewing = pick.key; this.from = i; this.sel = 0; this.amount = startAmount(pick); }
       return;
     }
-    const a = this.actions(l)[i];
-    if (a === 'deal') this.send({ t: 'sellow', op: l.mine ? 'sell' : 'buy', key: l.key });
-    else if (a === 'go') this.mark(l.x, l.y);
-    else if (a === 'save') {
+    const act: Act | undefined = actionsOf(l)[i];
+    if (act?.a === 'go') this.mark(l.x, l.y);
+    else if (act?.a === 'save') {
       if (!this.saved.delete(l.key)) this.saved.add(l.key);
       try { localStorage.setItem(SAVED, JSON.stringify([...this.saved])); } catch { /* private mode: kept for the session */ }
-    }
+    } else if (act) sendAct(this.send, act, l, this.amount);
   }
 
   draw(box: HTMLElement, redraw: () => void): void {
@@ -131,27 +136,46 @@ export class SellowApp {
       const list = this.shown();
       if (!list.length) box.insertAdjacentHTML('beforeend', '<p class="ph-empty">Nothing matches.</p>');
       list.forEach((it, i) => box.appendChild(row(FILTERS.length + i, this.line(it))));
+      const on = list[this.sel - FILTERS.length];
+      if (on) this.photo(on); // ready by the time it's opened
       return;
     }
     box.innerHTML = this.head(l);
-    this.actions(l).forEach((a, i) => box.appendChild(row(i,
-      a === 'deal' ? (l.mine ? `Sell<em>${$(l.sell ?? l.price)}</em>` : `Buy<em>${$(l.price)}</em>`)
-        : a === 'save' ? (this.saved.has(l.key) ? 'Saved ★' : 'Save') : 'Show on map')));
+    actionsOf(l).forEach((act, i) => box.appendChild(row(i, labelOf(act, l, this.amount, this.saved.has(l.key)))));
   }
 
   /** A listing in the list: name, then whose / what / where, and its price. */
   private line(l: SellowListing): string {
-    const tag = l.mine ? 'Yours' : l.close ? '' : 'Not for sale';
+    const tag = l.mine ? (l.ask !== undefined ? `Yours, listed · ${l.offers?.length ?? 0} offers` : 'Yours') : l.close === 'offer' ? `${l.owner ?? ''}'s` : l.close ? '' : 'Not for sale';
     const sub = [tag, RULES.listings.kinds[l.kind], l.district].filter(Boolean).join(' · ');
-    return `<span class="ph-from">${this.saved.has(l.key) ? '★ ' : ''}${esc(l.name)}<small>${esc(sub)}</small></span><em>${$(l.price)}</em>`;
+    return `<span class="ph-from">${this.saved.has(l.key) ? '★ ' : ''}${esc(l.name)}<small>${esc(sub)}</small></span><em>${$(l.ask ?? l.price)}</em>`;
+  }
+
+  /** Its Sellestimate, and how it's moved over the days kept: its district's market scaled to it. */
+  private history(l: SellowListing): string {
+    const series = this.trends[l.di] ?? [], now = series.at(-1) ?? 1;
+    const values = series.map((f) => (l.estimate * f) / now);
+    let chart = '', change = '';
+    if (values.length > 1) {
+      const lo = Math.min(...values), hi = Math.max(...values), span = hi - lo || 1;
+      const points = values.map((v, i) => `${((i / (values.length - 1)) * 100).toFixed(1)},${(28 - ((v - lo) / span) * 26).toFixed(1)}`).join(' ');
+      chart = `<svg class="ph-chart" viewBox="0 0 100 30" preserveAspectRatio="none"><polyline points="${points}"/></svg>`;
+      const pct = ((values.at(-1)! - values[0]) / values[0]) * 100;
+      change = ` <em>${pct >= 0 ? '+' : ''}${pct.toFixed(1)}% in ${values.length - 1} days</em>`;
+    }
+    return `<div class="ph-balance"><small>${esc(RULES.listings.estimateName)}</small><b>${$(l.estimate)}${change}</b>${chart}</div>`;
   }
 
   /** A listing's details. */
   private head(l: SellowListing): string {
     const fact = (k: string, v: string) => `<div class="ph-balance"><small>${esc(k)}</small><b>${esc(v)}</b></div>`;
+    const photo = this.photo(l);
     return `<div class="ph-title">${esc(l.name)}</div>` +
+      (photo ? `<img class="ph-photo" src="${photo}" alt="">` : '<div class="ph-photo"></div>') +
       fact(l.what, l.district) +
-      fact(l.mine ? 'Worth' : 'Price', $(l.price)) +
+      (l.ask !== undefined ? fact(l.mine ? 'Your price' : 'Asking', $(l.ask)) : fact(l.mine ? 'Worth' : 'Price', $(l.price))) +
+      (l.myOffer !== undefined ? fact('Your offer', $(l.myOffer)) : '') +
+      this.history(l) +
       (l.area ? fact('Floor', `${l.area} m²${l.rooms ? ` · ${l.rooms} room${l.rooms > 1 ? 's' : ''}` : ''}`) : '') +
       (l.garage ? fact('Garage', `${l.garage} car${l.garage > 1 ? 's' : ''}`) : '') +
       (l.takings !== undefined ? fact('Takings a day', $(l.takings)) : '') +

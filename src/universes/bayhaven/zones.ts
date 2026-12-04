@@ -159,7 +159,8 @@ export const ZONES: ZoneSpec[] = [
     trees: 3.5, parkingChance: 0, plazaChance: 0, pedDensity: 2.2,
     peds: [{ id: 'civilian', weight: 6 }, { id: 'elder', weight: 2 }, { id: 'tourist', weight: 1 }, { id: 'dealer', weight: 0.4 }, { id: 'cop', weight: 0.4 }],
     drifters: [{ id: 'bum', count: 3 }],
-    trafficDensity: 0.4, traffic: civTraffic, parked: civParked, parkedDensity: 0.3, roadDrop: 0.5, windows: 0, ambience: AMB.park, beach: true,
+    // Horse country (the ranches are on park lots): duallies on the lanes and verges.
+    trafficDensity: 0.4, traffic: [...civTraffic, { id: 'dually', weight: 3 }, { id: 'horse_rig', weight: 1 }], parked: [...civParked, { id: 'dually', weight: 2.5 }], parkedDensity: 0.3, roadDrop: 0.5, windows: 0, ambience: AMB.park, beach: true,
   },
   {
     id: 'base', name: 'Fort Calder', mapColor: '#4a5238', ground: '#7d7a62', sidewalk: '#8f8c7a',

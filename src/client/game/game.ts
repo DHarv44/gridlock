@@ -31,6 +31,9 @@ import { OffscreenPlayers } from '../hud/offscreenPlayers';
 import { GRAVE_COLOR } from '../hud/graveIcon';
 import { burstHydrants } from './hydrants';
 import { ObjectiveBadge } from '../hud/objectiveBadge';
+import { cameraFacing, Compass } from '../hud/compass';
+import { type CompassMark, compassMarks, compassPins } from '../hud/compassMarks';
+import type { PlacePin } from '../hud/placePins';
 import { Phone } from '../hud/phone';
 import { InventoryScreen } from '../hud/inventory/screen';
 import { DevConsole } from '../hud/devConsole';
@@ -59,6 +62,7 @@ import { EntityStore } from '../net/entities';
 import { ChaseCamera } from '../render/camera';
 import { Effects } from '../render/effects';
 import type { Ground } from '../render/ground';
+import { ListingPhotos } from '../render/listingPhotos';
 import type { Tumbleweeds } from '../render/tumbleweeds';
 import type { Gulls } from '../render/gulls';
 import type { Stage } from '../render/scene';
@@ -162,6 +166,10 @@ export class Game {
   private smith = new Gunsmith();
   private offscreen: OffscreenPlayers;
   private objectiveBadge: ObjectiveBadge;
+  /** The compass bar (hud/compass.ts), its markers as of the last HUD pass, and the city's places. */
+  private compass: Compass;
+  private compassMarks: CompassMark[] = [];
+  private compassPins: PlacePin[];
   private phone: Phone;
   private talk: Talk;
   /** Story missions: markers, panels, scenes (client/story). */
@@ -268,7 +276,9 @@ export class Game {
     this.jobs.myId = myId;
     this.offscreen = new OffscreenPlayers(this.hud.root);
     this.objectiveBadge = new ObjectiveBadge(this.hud.root);
-    this.phone = new Phone(this.hud.root);
+    this.compass = new Compass(this.hud.root);
+    this.compassPins = compassPins(city);
+    this.phone =new Phone(this.hud.root);
     this.talk = new Talk(this.hud.root, this.sound);
     this.faceTalk = new FaceTalk(this.store, this.talk);
     this.story = new StoryView(this.stage.scene, this.hud.root, this.talk, (m) => conn.send(m), (id) => {
@@ -365,6 +375,10 @@ export class Game {
     // Ctrl is the default fire key: guard against Ctrl+W / Ctrl+R closing the game by accident.
     if (import.meta.env.PROD) window.onbeforeunload = (e) => { if (this.running) e.preventDefault(); };
     this.buildingUniforms = meshes.uniforms;
+    // Sellow's listing photos, taken between frames (render/listingPhotos.ts).
+    this.photos = new ListingPhotos(this.stage, this.ground, city, meshes.uniforms.uNight, () => this.view.crowd());
+    this.photos.onReady = () => this.phone.refresh();
+    this.phone.sellow.photo = (l) => this.photos.photo({ key: l.key, x: l.x, y: l.y, price: l.price });
     this.props = meshes.props;
     this.storefronts = cs.storefronts;
     this.gas = cs.gas;
@@ -383,6 +397,7 @@ export class Game {
   }
 
   private railway: RailwayView;
+  private photos: ListingPhotos;
   private buildingUniforms: { uNight: { value: number } };
   /** The table you're sat at, as the server shows it; friends whose number you have. */
   private tableView: TableView | null = null;
@@ -796,6 +811,8 @@ export class Game {
     this.seatView.apply(dt, sat ? { ...sat, floor: heightAt(sat.x, sat.y) } : eyes, sat ? this.input.look() : { x: 0, y: 0 }, !sat && !own?.vid && this.input.scoped);
     // Your own body's out of the way only looking out of your eyes.
     this.view.firstPerson = this.seatView.inside && (!!sat || this.viewMode === 'first');
+    // A listing photo's taken before the frame's own lighting and render, which put everything back.
+    this.photos.pump();
     const vr = this.cam.viewRect();
     this.ground.update(vr);
     this.tumbleweeds.update(dt, vr);
@@ -869,6 +886,9 @@ export class Game {
       this.crosshair.ahead(this.stage.camera, { x: up.x + Math.cos(this.aimAngle) * 30, h: upH + own.alt + 1.3, y: up.y + Math.sin(this.aimAngle) * 30 }, this.input);
     } else this.crosshair.update(this.stage.camera, own && up && !this.seatView.k ? { x: up.x, h: upH + own.alt + 1.2, y: up.y } : null, this.input, this.cam.scope, this.hoverName);
     this.offscreen.update(this.stage.camera, this.players, this.myId, (p) => this.playerSpot(p), this.jobs.it);
+    // The compass bar in first and third person: the way the camera looks on foot, the vehicle's in one.
+    const facing = own && disp && this.seatView.inside && this.you?.mode !== Mode.Dead ? (own.vid ? own.angle : cameraFacing(this.stage.camera)) : null;
+    this.compass.update(facing, disp ?? { x: 0, y: 0 }, this.compassMarks);
     this.objectiveBadge.update(this.stage.camera, dt, this.you, this.jobs.objectiveAt(this.you), this.heading.job, up?.f ?? 0);
     this.updateHud(own, disp, clock);
     this.performancePanel.frame(now, this.stage.renderer.info, this.conn.rtt);
@@ -1001,6 +1021,9 @@ export class Game {
       return route.length > 1 && straight > CROW_M ? route.reduce((s, p, i) => (i ? s + Math.hypot(p.x - route[i - 1].x, p.y - route[i - 1].y) : 0), 0) : straight;
     };
     this.heading = { waypoint: far(wp.point, wp.route), job: far(you.mt ? { x: you.mt[0], y: you.mt[1] } : null, job.route) };
+    this.compassMarks = compassMarks({ me: disp, marks, waypointFar: this.heading.waypoint, objective: you.mt ? { x: you.mt[0], y: you.mt[1] } : null,
+      objectiveFar: this.heading.job, blips: blips.filter((b) => b.kind || b.shape !== 'star'), pins: this.compassPins, room: this.settings,
+      players: this.players.filter((p) => p.id !== this.myId).map((p) => ({ ...this.playerSpot(p), color: p.color, name: p.name, it: p.id === this.jobs.it })) });
     if (this.bigMap.isOpen) {
       this.bigMap.draw({ me: { x: disp.x, y: disp.y, angle: own.angle }, players: this.players, meId: this.myId, owned, owners: this.owners,
         towTruck: you.towTruck, heavyTowTruck: you.heavyTowTruck, yardTractor: you.yardTractor, transit: you.transit, blips, waypoint: wp.point, marks, jobRoute: job.route, cards: this.cardMarks });

@@ -291,6 +291,40 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 
 ## O. Roadmap (asked 2026-12-02; to pick up next, in this order)
 
+- **Returned to the backlog by the wind-down to three sessions** (2026-12-04). Started or planned,
+  not finished. Each is described further down or in the notes named here:
+  - Homeless camps, slices 1–3: no code yet; the systems map is in side-session-notes/camps-systems-map.md.
+  - Fishing boats and a fishing game: six slices planned further down.
+  - Swiftbox stint easter egg (which residents worked for Swiftbox, and under what names).
+  - Blender dumpster model.
+  - City stats checks: 6 buildings with no street front, and the dead end at 639,1499.
+  - Tow, heavy-tow, tow-yard, semi-recovery and stolen-vehicle scripts, plus placing.ts.
+  - Whichever front-menu once-over or organic-population work sign-awnings doesn't finish.
+  - Bug: characterStore.saveProgress never saves `tack`/`groom` to the browser.
+  - Airport slices 4–6 (see Airport, further down). Slice 3, the airliners, landed on main as #305
+    (scripts/airliners.ts) and reaches staging when main is merged in.
+    - Slice 4, airport people: tower controllers, gate agents, screeners, baggage and ramp crew,
+      marshallers, fuelers, mechanics, and shop and bar staff as census professions on shifts.
+      Pilots and cabin crew come and go with the flights. Today the tugs, baggage tractors and
+      fuel trucks drive themselves (systems/groundCrew.ts), with nobody in them.
+    - Slice 5, small planes: buy one, keep it in a hangar, and fly it, with takeoff, landing and
+      crashes.
+    - Slice 6, player work: baggage and fuel runs on the apron, and charter and cargo flights.
+    - Airport markers on the compass bar and the map, following the map's PLACE_ICON pattern.
+  - Airport rough edges:
+    - Airliners give way only to each other (`blocked` in systems/airliners.ts). Players, cars and
+      people on the runway, taxiway or apron get driven through. The ground crew
+      (systems/groundCrew.ts) has the same problem.
+    - Untested: players or NPC cars colliding with an airliner (scripted, armored, 100000 hp), and
+      airliners at a second airport or in another universe's pack.
+    - Departing airliners carry nobody: travelers in the terminal (systems/airportTravellers.ts)
+      never board.
+    - Arriving visitors spawn only with a player within 300 m of the terminal doors.
+    - The jet bridges (render/airportView.ts) were checked in the browser only once, with one
+      airliner on a stand at a time.
+    - In one test worktree, every Blender vehicle glb loaded with no parts and crashed
+      mergeGeometries. Not seen yet on the shared server; check it there.
+
 - **NEXT FREE SESSION: walk up and talk to anyone** (asked 2026-12-04; replaces click-to-inspect,
   which only works top-down with a mouse). The user's design: walk up to a person and press the
   action button to see who they are and talk to them. Everyone can be talked to.
@@ -312,7 +346,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     similar deal. The pack lists the kinds of deal; the engine handles the offer and the contact.
   - **Multiplayer.** Your log and contacts are yours; other players can't be "talked to" this way.
   - **Retire** the click inspection panel for players (keep it as a dev tool).
-- **NEXT FREE SESSION: a compass bar** (asked 2026-12-04). The user asked for a AAA-style tick-bar
+- **A compass bar** (asked 2026-12-04; done: client hud/compass.ts, compassMarks.ts,
+  game/compassSettings.ts; room setting `compassPlayers`). The user asked for a AAA-style tick-bar
   compass along the top of the screen in first and third person (not top-down), to show which
   way you're heading.
   - **The bar.** A horizontal strip centred on your heading: degree ticks, the N/NE/E/... letters,
@@ -613,6 +648,30 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     warden checks), with illegal catches sold on the side.
   Nouns (species, gear, boats, waters, prices) in the pack; the verbs (bites, the fight, the hold,
   selling) in the engine, so Redrock fishes a river with a cane pole.
+  **Slices (planned 2026-12-04):**
+  1. **Fish and their waters.** Pack FISH: species, the waters each lives in, its depth band, hours,
+     seasons, weight range and length-for-weight, fight, price a kilo and legal minimum. Engine
+     shared/world/waters.ts: what water a point is (river, pond, the harbour basin, inshore, deep sea
+     by distance off the coast, a reef where the pack places one) and its depth. A catch is an item
+     with its species, weight and length; the profile keeps a log with records. A headless script
+     checks which fish bite where and when.
+  2. **Angling.** Rods, reels, lines, hooks, lures and baits as items, sold at the Bait & Tackle and
+     the chandlery. Cast from the shore, a pier or a boat: the float or lure lands where you aim and
+     how hard you throw. The bite comes from the water, the bait, the depth, the hour and the
+     weather. The fight shows on the rod's bend and the line, in-world (no web panel): the fish runs,
+     you reel against it under the drag, and too much tension snaps the line. Land it with a net.
+     Catches go in your bag and the log.
+  3. **Selling and the rules.** The fish market, the cannery and the seafood shacks buy at the day's
+     price, which drifts day to day. A fishing licence from the harbourmaster's office, with size
+     and bag limits. A fisheries warden (a census profession on shifts) checks catches, and
+     undersized or unlicensed fish are a crime. They sell on the side at a back door for less.
+  4. **Boats of your own.** A dinghy, a bass boat and a sport-fishing boat, modelled through the Blender
+     pipeline, alongside the trawler and lobster boat. They're bought at the boatyard, owned for good,
+     and moored at a berth of yours. A fish finder in the wheelhouse shows depth and shoals.
+  5. **Commercial fishing.** Lobster pots set with a buoy, left to soak and hauled; longlines; the
+     trawler's net. The catch fills the hold (crates aboard), and you sell it at the market at the
+     day's prices. A crew of players works one boat: the skipper at the wheel, the rest on deck gear.
+  6. **Redrock.** Its river fished with a cane pole and worms: pack nouns only, proving the split.
 - **Cruise ships and cargo ships** (asked 2026-12-04). Big ships that come into port on a schedule and
   sail out to sea: a cruise liner at a cruise terminal, container ships at the docks' cranes, a tanker
   offshore. Players can take jobs on them and go to sea for a while:
@@ -692,9 +751,31 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
        client hud/phoneSellow.ts, scripts/sellow.ts). Homes and firms are bought and sold in the
        app. Door-bought properties, ranches and zoos still close at the property; the app routes
        you there. Saved listings are kept on the device.
-    2. Sellestimate and price history.
-    3. Pictures.
-    4. Player listings and offers.
+       - The market doesn't open empty, as the coordinator asked. About 4% of homes stand empty and
+         listed in a new city. While listings are thin, families sell up slower and now and then
+         one moves out of town (RULES.homeVacancy and the rules after it).
+    2. Sellestimate and price history. **Done** (server game/sellestimate.ts).
+       - Each district has a market that drifts daily and a crime discount that fades. A new city
+         is given a made-up past.
+       - Estimate = price × factor + items put down + a business's days of takings.
+       - Home asking prices and sell-backs follow it. Building inspection shows it.
+       - The app charts the days kept from the district trends sent with the list.
+    4. (done early, before 3) Player listings and offers. **Done** (server game/sellowDeals.ts,
+       client hud/phoneSellowActions.ts, scripts/sellow-deals.ts).
+       - An owner lists anything of theirs (home, firm, property, ranch, zoo) at a price set a
+         step at a time; others make offers.
+       - Offer money is held from the buyer at once. It comes back on decline, withdrawal, expiry
+         (RULES.listings.offerHours) or the listing coming down. Money owed to a player who's away
+         waits till they're back.
+       - Accepting hands it over through each source's `transfer`.
+       - Known limit: things the seller put down in a sold home or property stay there, still
+         theirs, so they can't reach them.
+    3. Pictures. **Done** (client render/listingPhotos.ts, photoGrade.ts).
+       - The real building from across the street: a three-quarter angle, a slightly wide lens,
+         nobody about. Day or golden hour with the sun on its front, whatever the clock says; a
+         dusk shot with the windows lit for the top price band.
+       - Graded warm, sharpened, a soft vignette. Shot one at a time between frames with the
+         ground there brought up to full detail, and kept per listing for the session.
     5. Renting homes.
   Nouns (listing kinds, districts, price factors) in the pack; the verbs (valuation, listings,
   offers) in the engine.
