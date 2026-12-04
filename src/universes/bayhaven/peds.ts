@@ -72,6 +72,9 @@ export const PEDS: PedArchetype[] = [
     look: { skin: SKIN, top: ['#4a4f55', '#3a3d44'], bottom: ['#16171a'], hat: ['#16171a'], hatChance: 0.6 } },
   { ...base, id: 'croupier', name: 'Croupier', behaviour: 'civilian', faction: 'civ', cash: [30, 150], atPost: 'Running a table',
     look: { skin: SKIN, top: ['#f2f2ee', '#5a1e14'], bottom: ['#16171a'] } },
+  // An arcade's attendant: the staff shirt in the sign's colours, a change apron's worth of quarters.
+  { ...base, id: 'arcade_staff', name: 'Arcade attendant', behaviour: 'civilian', faction: 'civ', cash: [40, 200], atPost: 'Giving change',
+    look: { skin: SKIN, top: ['#3cf0ff', '#d84ab8'], bottom: ['#16171a', '#2c3e57'], hat: ['#16171a', '#3cf0ff'], hatChance: 0.4 } },
 
   { ...base, id: 'v22_soldier', name: 'Varrio 22 soldier', behaviour: 'gang', faction: 'v22', courage: 0.85, accuracy: 0.4, hp: 110, cash: [20, 160],
     loadout: [{ weapon: 'pistol', chance: 0.6, ammo: 45 }, { weapon: 'smg', chance: 0.3, ammo: 96 }, { weapon: 'bat', chance: 0.3, ammo: 0 }, { weapon: 'machete', chance: 0.15, ammo: 0 }, { weapon: 'molotov', chance: 0.06, ammo: 2 }],
