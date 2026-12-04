@@ -113,6 +113,8 @@ export interface Lot {
   square?: number;
   /** Its front looks across the street onto this square (SQUARES index): civic buildings go here. */
   facesSquare?: number;
+  /** Its building has a portico on its front (ServiceSpec.front; world/portico.ts). */
+  portico?: true;
   /** A harbour's lot (world/harbourLots.ts): on the quay row facing the water, or the row behind;
    *  `premises` what it was laid out for (its zone's ZoneSpec.premises index). */
   harbour?: 'quay' | 'back';
@@ -152,8 +154,9 @@ export interface Obstacle {
   // pump islands, sign poles: gas stations; rock: open country's buttes and outcrops, cliffs at the edge
   // fountain: a park's basin (world/parkLayout.ts); zoo: a zoo's railings and pen barriers (world/grounds.ts),
   // both drawn from Blender models by their own renderers (render/parkView.ts, zooView.ts); harbour: a
-  // harbour's light (world/harbour.ts, render/harbourView.ts)
-  kind: 'container' | 'fence' | 'wall' | 'crane' | 'pump' | 'pole' | 'rock' | 'fountain' | 'zoo' | 'harbour';
+  // harbour's light (world/harbour.ts, render/harbourView.ts); portico: a civic building's columns
+  // (world/portico.ts, render/civicView.ts)
+  kind: 'container' | 'fence' | 'wall' | 'crane' | 'pump' | 'pole' | 'rock' | 'fountain' | 'zoo' | 'harbour' | 'portico';
   /** Turned to any angle: the exact box; `rect` bounds it. */
   obb?: Obb2;
 }

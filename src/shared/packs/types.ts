@@ -582,7 +582,15 @@ export interface DistrictSpec {
 }
 
 export type ServiceVerb = 'gunshop' | 'dealer' | 'respray' | 'mechanic' | 'chopshop' | 'hospital' | 'police'
-  | 'fire' | 'military' | 'helipad' | 'bank' | 'gas' | 'casino' | 'depot' | 'pawnshop' | 'zoo' | 'jail' | 'ranch' | 'knacker' | 'saddlery';
+  | 'fire' | 'military' | 'helipad' | 'bank' | 'gas' | 'casino' | 'depot' | 'pawnshop' | 'zoo' | 'jail' | 'ranch' | 'knacker' | 'saddlery'
+  /** Civic offices, on a town square where there's one (ServiceSpec.onSquare): a courthouse, city
+   *  hall, a post office, the local paper, and the bail bondsmen and lawyers across the street. */
+  | 'court' | 'city_hall' | 'post_office' | 'newspaper' | 'bail_bonds' | 'lawyer';
+
+/** Where on a town square a place goes (world/placegen.ts): the biggest free lot facing one that it
+ *  fits (`large`: a courthouse, city hall), or the smallest (`small`: a bank branch, a diner, leaving
+ *  the big ones). One of its `count` goes there; the rest go about town as usual. */
+export type SquareHint = 'large' | 'small';
 
 /** A game a table runs (shared/games): poker (hold'em, five-card draw and stud) against other
  *  players, or a house game against the bank. */
@@ -692,6 +700,11 @@ export interface ServiceSpec {
   /** As near as it can be to this zone (a zone id: a glue works by the industrial district), or to
    *  the places of a verb placed before it ('verb:ranch': a feed store out by the ranches). */
   near?: string;
+  /** One of them faces a town square where a lot's free (SquareHint), nearest a square if none is. */
+  onSquare?: SquareHint;
+  /** Its street front: `portico`, stone steps up to a row of columns under a pediment, the building
+   *  set back to make room (world/portico.ts). */
+  front?: 'portico';
   /** It buys animals for what's in them (verb `knacker`): ride one up to its gate and sell it for
    *  `value` of its price (by its condition), `stolen` times that for one that isn't yours, with one
    *  of its `lines` said as you're paid. */
@@ -753,7 +766,10 @@ export type InteriorLayout = 'shop' | 'diner' | 'club' | 'saloon' | 'barroom' | 
 
 /** Furniture a hand-made plan can place. `stage` and `seat` are walked over (drawn, not solid). */
 export type PlanPropKind = 'counter' | 'shelf' | 'table' | 'booth' | 'bar' | 'rack' | 'desk' | 'stool' | 'dance' | 'bench' | 'bars' | 'slots'
-  | 'stage' | 'pole' | 'seat' | 'couch' | 'bed';
+  | 'stage' | 'pole' | 'seat' | 'couch' | 'bed'
+  /** Security screening (a courthouse's lobby): a walk-through arch (walked through), the X-ray belt,
+   *  a line of belt barrier. */
+  | 'arch' | 'belt' | 'barrier';
 /** How someone placed at a spot passes the time there: dancing on the spot, dancing on a pole half
  *  a metre behind the spot (placed facing away from it), or sitting. */
 export type PostPose = 'dance' | 'pole' | 'sit' | 'lap';
@@ -811,6 +827,8 @@ export interface PropertySpec {
   /** It only takes an airport's building laid out as this (world/airportLots.ts), keeping the
    *  building's own name (the airport's bar takes its terminal). */
   airport?: 'terminal';
+  /** One of them faces a town square where a lot's free (ServiceSpec.onSquare). */
+  onSquare?: SquareHint;
   count: number;
   price: number;
   income: number;               // dollars per game hour (businesses)

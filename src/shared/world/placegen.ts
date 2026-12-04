@@ -2,8 +2,9 @@
 import { dist2, type Rect, rectH, rectW } from '../math';
 import { DISTRICTS, INTERIOR_PLANS, PROPERTIES, SERVICES, STUDIOS, ZONES, zoneIndex } from '../packs';
 import type { Rng } from '../rng';
-import type { InteriorLayout } from '../packs/types';
+import type { InteriorLayout, ServiceSpec, SquareHint } from '../packs/types';
 import { type Block, DIR_VEC, Dir, type Lot, type Obstacle, type Place, SIDEWALK_W } from './cityTypes';
+import { PORTICO_MIN_H, porticoObstacles, porticoOf, porticoRecess } from './portico';
 import { GAS_MIN_DEPTH, GAS_MIN_FRONTAGE, gasLayout, KIOSK_DEPTH } from './gas';
 import { VERBS } from '../verbs';
 import { type Grounds, groundsFit, layoutGrounds } from './grounds';
@@ -88,7 +89,27 @@ function planFits(interior: InteriorLayout | undefined, l: Lot): boolean {
   return (ns ? rectW(b) : rectH(b)) >= plan.w + 0.6 && (ns ? rectH(b) : rectW(b)) >= plan.d + 0.6;
 }
 
+/** planFits, for a service with a portico (world/portico.ts): what's left of the building once it's
+ *  set back for one. */
+function serviceFits(spec: ServiceSpec, l: Lot): boolean {
+  if (spec.front !== 'portico') return planFits(spec.interior, l);
+  const plan = spec.interior ? INTERIOR_PLANS[spec.interior] : undefined;
+  const b = l.use === 'building' ? porticoRecess(l, (plan?.d ?? 8) + 0.6) : null;
+  return !!b && (!plan || (l.front === Dir.N || l.front === Dir.S ? rectW(b) : rectH(b)) >= plan.w + 0.6);
+}
+
+/** Sets the building back and stands the portico on its front (its columns solid). */
+function buildPortico(spec: ServiceSpec, lot: Lot, obstacles: Obstacle[]): void {
+  const plan = spec.interior ? INTERIOR_PLANS[spec.interior] : undefined;
+  const b = lot.building!;
+  b.rect = porticoRecess(lot, (plan?.d ?? 8) + 0.6)!;
+  b.h = Math.max(b.h, PORTICO_MIN_H);
+  lot.portico = true;
+  obstacles.push(...porticoObstacles(porticoOf(lot)));
+}
+
 const frontage = (l: Lot) => (l.front === Dir.N || l.front === Dir.S ? rectW(l.rect) : rectH(l.rect));
+const area = (l: Lot) => (l.building ? rectW(l.building.rect) * rectH(l.building.rect) : 0);
 
 export class PlaceBuilder {
   readonly services: Place[] = [];
@@ -116,7 +137,7 @@ export class PlaceBuilder {
       const spec = SERVICES[si];
       const zones = new Set(spec.zones.map(zoneIndex));
       const t = VERBS[spec.verb];
-      const fits = (l: Lot) => planFits(spec.interior, l);
+      const fits = (l: Lot) => serviceFits(spec, l);
       // A campus service takes the shed laid out for it (world/campus.ts); nothing else does.
       const want = (l: Lot) => spec.campus ? l.campus === si && this.free(l) : zones.has(l.zone) && this.free(l) && l.campus === undefined && l.premises === undefined && fits(l)
         && (!spec.outskirts || this.outward(l) >= OUTSKIRTS)
@@ -126,9 +147,12 @@ export class PlaceBuilder {
           : t.site === 'forecourt' ? l.use === 'building' && l.front >= 0 && frontDepth(l) >= GAS_MIN_DEPTH && frontage(l) >= GAS_MIN_FRONTAGE
           : l.use === 'building' && l.front >= 0 && (!t.pad || !!padded(l)));
       let nth = 0;
-      for (const lot of this.choose(want, spec.count, 260, spec.near ? this.nearOf(spec.near) : undefined)) {
+      // One on a square if it says so (nearest one if none is free there), the rest as usual.
+      const near = spec.near ? this.nearOf(spec.near) : spec.onSquare === 'large' ? this.nearOf('square') : undefined;
+      for (const lot of this.withSquare(spec.onSquare, want, spec.count, (w, n) => this.choose(w, n, 260, near))) {
         if (t.pad && !carvePad(lot)) continue;
         if (t.site === 'forecourt') makeGasStation(lot, this.obstacles);
+        if (spec.front === 'portico') buildPortico(spec, lot, this.obstacles);
         lot.service = si;
         // Each its own name where the pack gives several (two ranches in one district).
         const name = `${spec.names?.[nth++ % spec.names.length] ?? spec.name}, ${this.districtOf(lot)}`;
@@ -172,7 +196,7 @@ export class PlaceBuilder {
       const airside = (l: Lot) => l.airport === spec.airport && l.service === undefined && l.property === undefined && l.studio === undefined;
       const want = (l: Lot) => zones.has(l.zone) && (spec.airport ? airside(l) : this.free(l)) && l.campus === undefined && premises(l) && !!l.building && l.front >= 0
         && (houses ? l.use === 'yard' : l.use === 'building') && planFits(spec.interior, l);
-      for (const lot of this.choose(want, spec.count, 90)) {
+      for (const lot of this.withSquare(spec.onSquare, want, spec.count, (w, n) => this.choose(w, n, 90))) {
         lot.property = pi;
         const p = frontPoints(lot);
         lot.door = p.door;
@@ -228,14 +252,23 @@ export class PlaceBuilder {
     return DISTRICTS[this.blocks[lot.block].district]?.name ?? 'Bayhaven';
   }
 
-  /** Picks up to n lots, spreading them apart (farthest-point sampling over a shuffled pool). */
-  /** How far a lot is from the nearest of a zone's (m, middle to middle): ServiceSpec.near. */
-  /** Distance² to the nearest lot of a zone, or of a verb's places already placed ('verb:ranch'). */
+  /** `n` lots: one facing a town square first where `hint` asks for it and one's free that it wants
+   *  (the biggest or the smallest: SquareHint), then the rest from `rest`. */
+  private withSquare(hint: SquareHint | undefined, want: (l: Lot) => boolean, n: number, rest: (want: (l: Lot) => boolean, n: number) => Lot[]): Lot[] {
+    const facing = hint ? this.lots.filter((l) => l.facesSquare !== undefined && want(l)) : [];
+    if (!facing.length) return rest(want, n);
+    const sq = facing.sort((a, b) => (hint === 'large' ? area(b) - area(a) : area(a) - area(b)) || a.id - b.id)[0];
+    return [sq, ...rest((l) => l !== sq && want(l), n - 1)];
+  }
+
+  /** Distance² to the nearest lot of a zone, of a verb's places already placed ('verb:ranch'), or of
+   *  a town square ('square'). */
   private nearOf(near: string): (l: Lot) => number {
     const mid = (l: Lot) => [(l.rect.x0 + l.rect.x1) / 2, (l.rect.y0 + l.rect.y1) / 2];
     const verb = near.startsWith('verb:') ? near.slice(5) : undefined;
-    const zone = verb ? -1 : zoneIndex(near);
-    const theirs = this.lots.filter((l) => verb ? l.service !== undefined && SERVICES[l.service]?.verb === verb : l.zone === zone).map(mid);
+    const zone = verb || near === 'square' ? -1 : zoneIndex(near);
+    const theirs = this.lots.filter((l) => near === 'square' ? l.square !== undefined
+      : verb ? l.service !== undefined && SERVICES[l.service]?.verb === verb : l.zone === zone).map(mid);
     return (l) => { const [x, y] = mid(l); return theirs.reduce((d, [ox, oy]) => Math.min(d, dist2(x, y, ox, oy)), Infinity); };
   }
 
