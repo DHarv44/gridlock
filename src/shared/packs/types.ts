@@ -369,6 +369,12 @@ export interface MissionSpec {
     /** hit/courier/meet: the mark, the package or the contact is inside a walk-in place, or up the
      *  stairs in a flat or office (server missions/indoors.ts). */
     where?: 'inside' | 'upstairs';
+    /** Upstairs: one of theirs keeps watch in the lobby, by the stairs and the lift, and radios up
+     *  when he sees you come in (server missions/watch.ts). */
+    lookout?: boolean;
+    /** What those keeping watch shout (one of each, picked at random): on seeing you, the lookout
+     *  radioing up, and the mark as he makes a run for it. */
+    lines?: { spot?: string[]; radio?: string[]; run?: string[] };
     count?: number;             // frenzy: kills needed
     weapon?: string;            // frenzy: weapon handed out for the duration
   };
