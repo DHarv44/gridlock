@@ -191,6 +191,17 @@ export class HousingMarket {
     });
   }
 
+  /** A home's player owner (their profile key), if it's a player's. */
+  ownerOf(id: number): string | undefined { const h = this.census.households[id - 1]; return h && !h.gone ? h.owner : undefined; }
+
+  /** A player's home changes hands (sold to another player in the property app, game/sellowDeals.ts). */
+  transfer(id: number, to: string, paid: number): void {
+    const h = this.census.households[id - 1];
+    if (!h || h.gone) return;
+    h.owner = to; h.paid = paid;
+    this.onChange();
+  }
+
   /** The homes a player owns. */
   owned(key: string): Household[] { return this.census.households.filter(h => !h.gone && h.owner === key); }
 

@@ -701,6 +701,16 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
        - Estimate = price × factor + items put down + a business's days of takings.
        - Home asking prices and sell-backs follow it. Building inspection shows it.
        - The app charts the days kept from the district trends sent with the list.
+    4. (done early, before 3) Player listings and offers. **Done** (server game/sellowDeals.ts,
+       client hud/phoneSellowActions.ts, scripts/sellow-deals.ts).
+       - An owner lists anything of theirs (home, firm, property, ranch, zoo) at a price set a
+         step at a time; others make offers.
+       - Offer money is held from the buyer at once. It comes back on decline, withdrawal, expiry
+         (RULES.listings.offerHours) or the listing coming down. Money owed to a player who's away
+         waits till they're back.
+       - Accepting hands it over through each source's `transfer`.
+       - Known limit: things the seller put down in a sold home or property stay there, still
+         theirs, so they can't reach them.
     3. Pictures.
     4. Player listings and offers.
     5. Renting homes.

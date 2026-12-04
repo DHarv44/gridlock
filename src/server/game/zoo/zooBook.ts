@@ -83,6 +83,16 @@ export class ZooBook {
     return this.books.map((b) => ({ k: b.k, place: b.g.place, price: b.spec.price, owner: b.owner, takings: b.yesterday?.takings ?? 0 }));
   }
 
+  /** A player's zoo changes hands (sold to another player in the property app, game/sellowDeals.ts):
+   *  its till, books and staff go with it. */
+  transfer(k: number, to: string): void {
+    const b = this.books.find((x) => x.k === k);
+    if (!b) return;
+    b.owner = to;
+    this.onChange();
+    this.sendAll();
+  }
+
   save(): SavedZoo[] {
     return this.books.map(({ k, owner, ticket, till, today, yesterday, pens, staff, stands }) => ({ k, owner, ticket, till, today, yesterday, pens: savePens(pens), staff, stands }));
   }

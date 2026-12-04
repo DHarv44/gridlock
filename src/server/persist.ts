@@ -47,6 +47,8 @@ export interface RoomSave {
   zoos?: import('./game/zoo/zooBook').SavedZoo[];
   /** The districts' property markets and their recent days (game/sellestimate.ts). */
   estimates?: import('./game/sellestimate').SavedEstimates;
+  /** Players' own listings, offers and money owed back (game/sellowDeals.ts). */
+  deals?: import('./game/sellowDeals').SavedDeals;
   /** Owned services' books (game/ownedServices.ts: a ranch). */
   owned?: import('./game/ownedServices').SavedOwned[];
   /** Players' crews (game/systems/crews.ts): [member's key, crew id, name]. */
