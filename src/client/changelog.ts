@@ -4,6 +4,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 139, date: '2026-12-04', title: 'Working warehouses', items: [
+    'Warehouse floors are painted: yellow lines down every aisle of racking and a hatched loading bay inside the door.',
+    'A forklift is parked out of the way, and oil stains mark warehouse and workshop floors.',
+  ] },
   { id: 138, date: '2026-12-04', title: 'Nightclubs light up', items: [
     'Club dance floors are lit glass tiles that change on the beat: flashing checkerboards, waves rolling out from the middle, sweeps and sparkle, a new pattern every eight bars.',
     'Coloured spotlights roam the floor, and the DJ works decks in a booth facing the dancers.',
