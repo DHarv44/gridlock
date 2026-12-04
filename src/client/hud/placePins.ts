@@ -1,0 +1,103 @@
+// The fixed places both maps pin (hud/bigMap.ts, hud/minimap.ts), each under its legend toggle:
+// every service by its verb's icon, ATMs, radio studios, a harbour's premises that no property has
+// taken (the fish market: ZoneSpec.premises' icon), and the railway's stations. The names come
+// from the packs (ServiceSpec.mapLabel, MapIcon, RailSpec); the engine owns only the generic icon
+// per verb.
+import { SERVICES, STUDIOS, ZONES } from '../../shared/packs';
+import type { MapGroup, MapIcon, ServiceVerb } from '../../shared/packs/types';
+import type { Atm } from '../../shared/world/atms';
+import type { City, Lot } from '../../shared/world/cityTypes';
+import { studioColor, studioStations } from '../../shared/world/studios';
+import type { CardVenue } from '../../shared/world/tables';
+import { iconKey, STUDIO_GLYPH, studioKey } from './mapPlaces';
+import { TRAIN_COLOR } from './transitMap';
+
+/** Every service verb's map icon (typed by the verbs, so a new verb can't go without one), with
+ *  the engine's generic name for it. */
+export const PLACE_ICON: Record<ServiceVerb | 'atm', { color: string; label: string; glyph: string }> = {
+  casino: { color: '#d9b53a', label: 'Casino', glyph: '♠' },
+  depot: { color: '#f08a24', label: 'Delivery depot', glyph: 'W' },
+  gunshop: { color: '#ff4a3d', label: 'Gun shop', glyph: 'G' },
+  dealer: { color: '#4fa3ff', label: 'Car dealer', glyph: 'D' },
+  respray: { color: '#ffd34f', label: 'Paint & body', glyph: 'P' },
+  mechanic: { color: '#6fb6ff', label: 'Mechanic', glyph: 'R' },
+  chopshop: { color: '#ff9a3c', label: 'Chop shop', glyph: 'C' },
+  pawnshop: { color: '#d4a64a', label: 'Pawn shop', glyph: '◎' },
+  hospital: { color: '#ffffff', label: 'Hospital', glyph: '+' },
+  police: { color: '#5a7dff', label: 'Police', glyph: '★' },
+  fire: { color: '#c0303a', label: 'Fire station', glyph: 'F' },
+  helipad: { color: '#e8e8e8', label: 'Heliport', glyph: 'H' },
+  military: { color: '#7fa05a', label: 'Military base', glyph: 'M' },
+  bank: { color: '#3fbf7f', label: 'Bank', glyph: '$' },
+  gas: { color: '#ff7a45', label: 'Gas station', glyph: '⛽' },
+  atm: { color: '#8fe0b0', label: 'ATM', glyph: 'A' },
+  zoo: { color: '#9ccf4a', label: 'Zoo', glyph: 'Z' },
+  jail: { color: '#8a93a6', label: 'Jail', glyph: 'J' },
+  ranch: { color: '#c98a4a', label: 'Ranch', glyph: 'shoe' },
+};
+
+/** Each place verb's legend group (a new verb has to be given one). */
+export const VERB_GROUP: Record<ServiceVerb | 'atm', MapGroup> = {
+  gunshop: 'shops', dealer: 'shops', respray: 'shops', mechanic: 'shops', chopshop: 'shops', gas: 'shops', pawnshop: 'shops',
+  bank: 'money', atm: 'money', casino: 'money',
+  hospital: 'services', police: 'services', fire: 'services', military: 'services', jail: 'services',
+  helipad: 'transport', depot: 'work', zoo: 'sights', ranch: 'shops',
+};
+
+/** What the legend calls every place with a verb: the universe's name for it (the first service
+ *  that sets ServiceSpec.mapLabel: Redrock's "Gunsmith"), else the engine's generic one. */
+export function verbLabel(verb: ServiceVerb | 'atm'): string {
+  return SERVICES.find((s) => s.verb === verb && s.mapLabel)?.mapLabel ?? PLACE_ICON[verb].label;
+}
+
+/** A harbour lot's premises icon (the fish market's), unless a property has taken the lot (it
+ *  shows its own pin). */
+export function premisesIcon(lot: Lot): MapIcon | undefined {
+  if (lot.premises === undefined || lot.property !== undefined) return undefined;
+  return ZONES[lot.zone]?.premises?.[lot.premises]?.icon;
+}
+
+/** The railway stations' legend toggle and pin. */
+export const STATIONS = 'stations';
+export const STATION_ICON = { color: TRAIN_COLOR, glyph: 'train' };
+
+/** Story mission starts, your businesses in trouble, the homes and firms you bought on the phone
+ *  (a firm's pin: FIRM_GLYPH): their legend toggles and pins. */
+export const BLIP_KIND = {
+  story: { label: 'Story mission start', glyph: '!', color: '#c9a0ff' },
+  trouble: { label: 'Business in trouble', glyph: '✕', color: '#ff3b30' },
+  yours: { label: 'Your homes & firms', glyph: '⌂', color: '#6fe08a' },
+} as const;
+export const FIRM_GLYPH = '◆';
+
+export interface PlacePin { key: string; x: number; y: number; color: string; glyph: string; label: string; r?: number }
+
+/** Every fixed pin in the city. `rooms`: card rooms with their own pin (a casino's floor), whose
+ *  games go on its hover label. */
+export function placePins(city: City, atms: Atm[], rooms: CardVenue[]): PlacePin[] {
+  const out: PlacePin[] = [];
+  for (const s of city.services) {
+    const verb = SERVICES[s.spec].verb, icon = PLACE_ICON[verb];
+    const floor = rooms.find((v) => Math.hypot(v.x - s.x, v.y - s.y) < 1);
+    out.push({ key: verb, x: s.x, y: s.y, color: icon.color, glyph: icon.glyph, label: floor ? [s.name, ...floor.games].join('\n') : s.name });
+  }
+  for (const a of atms) out.push({ key: 'atm', x: a.x, y: a.y, color: PLACE_ICON.atm.color, glyph: PLACE_ICON.atm.glyph, label: 'ATM', r: 6.5 });
+  // Radio studios: in the station's colour (or the shared building's); the label lists what's
+  // broadcast there.
+  for (const s of city.studios ?? []) {
+    const spec = STUDIOS[s.spec], stations = studioStations(spec);
+    out.push({ key: studioKey(s.spec), x: s.x, y: s.y, color: studioColor(spec), glyph: STUDIO_GLYPH,
+      label: stations.length > 1 || stations[0] !== spec.name ? [spec.name, ...stations].join('\n') : spec.name });
+  }
+  for (const lot of city.lots) {
+    const icon = premisesIcon(lot);
+    if (!icon) continue;
+    const at = lot.door ?? { x: (lot.rect.x0 + lot.rect.x1) / 2, y: (lot.rect.y0 + lot.rect.y1) / 2 };
+    out.push({ key: iconKey(icon.label), x: at.x, y: at.y, color: icon.color, glyph: icon.glyph, label: lot.name ?? icon.label, r: 8.5 });
+  }
+  const rail = city.railway;
+  for (const st of rail?.stations ?? []) {
+    out.push({ key: STATIONS, x: rail!.axis === 'h' ? st.a : rail!.pos, y: rail!.axis === 'h' ? rail!.pos : st.a, ...STATION_ICON, label: st.name });
+  }
+  return out;
+}

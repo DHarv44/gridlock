@@ -45,9 +45,12 @@ function board(w: World, p: Ped, bus: Vehicle) {
   const seat = freeSeat(bus, 1);
   if (seat < 1 || (!p.player && seat === bus.seats.length - 1)) return false;
   seatPed(w, p, bus, seat);
-  if (p.player) w.notify('info', 'On the L feeder bus. Press Enter at a stop to get off.', p.player);
+  if (p.player) w.notify('info', `On ${feederName(w)}. Press Enter at a stop to get off.`, p.player);
   return true;
 }
+
+/** "the L feeder bus": named after the railway line it feeds (RailSpec.line). */
+const feederName = (w: World): string => w.city.railway ? `the ${w.city.railway.spec.line} feeder bus` : 'the feeder bus';
 
 function spawn(w: World, route: BusRoute, index: number) {
   const s = route.stops[index], road = w.city.segs[s.road];
@@ -123,7 +126,7 @@ export function busEnter(w: World, pl: Player, p: Ped) {
   const bus = service.buses.find(v => v.feeder?.next === si && v.feeder.dwell > 0);
   if (!bus || !board(w, p, bus)) {
     service.queue.set(pl.id, si);
-    w.notify('info', 'Waiting for the L feeder bus.', pl);
+    w.notify('info', `Waiting for ${feederName(w)}.`, pl);
   }
   return true;
 }

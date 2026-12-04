@@ -489,6 +489,8 @@ export interface PremisesSpec {
   /** Its own wall and roof colours (default: the zone's). */
   wall?: string[];
   roof?: string[];
+  /** Its pin on the maps (none: unmarked). A property that takes the lot shows its own instead. */
+  icon?: MapIcon;
 }
 
 /** A zone's ambience: background recordings (client sfx names) and how loud each is, 0..1, by day
@@ -592,6 +594,9 @@ export interface ServiceSpec {
   id: string;
   name: string;
   verb: ServiceVerb;
+  /** What the map legend calls every place with this verb (the first service that says; default
+   *  the engine's generic name for the verb: "Guns", "Car dealer"). */
+  mapLabel?: string;
   zones: string[];
   count: number;
   sign: string;
@@ -732,12 +737,16 @@ export interface PropertySpec {
   lapDance?: { price: number; seconds: number };
   /** The counter can be held up. Owned by another player, a hold-up takes from its safe instead. */
   robbery?: RobberySpec;
-  /** Its own pin on the maps instead of the plain property marker (with its own legend toggle,
-   *  `label`): a colour and a glyph, a character or one of the drawn ones (hud/mapGlyphs.ts:
-   *  'mug'). Hovering it on the big map also lists the games its tables deal. `group`: the map
-   *  legend's group it's listed under (default 'property'). */
-  icon?: { color: string; glyph: string; label: string; group?: MapGroup };
+  /** Its own pin on the maps instead of the plain property marker (MapIcon). Hovering it on the big
+   *  map also lists the games its tables deal. */
+  icon?: MapIcon;
 }
+
+/** A place's own pin on the maps (with its own legend toggle, `label`): a colour and a glyph, a
+ *  character or one of the drawn ones (hud/mapGlyphs.ts: 'mug', 'cup', 'bowl', 'fish', 'anchor',
+ *  'can', 'boat', 'bed', 'shoe', 'train'). `group`: the map legend's group it's listed under (default
+ *  'property'). */
+export interface MapIcon { color: string; glyph: string; label: string; group?: MapGroup }
 
 /** The city map legend's groups (hud/mapLegend.ts lists them in order, with their names). */
 export type MapGroup = 'shops' | 'money' | 'clubs' | 'sights' | 'services' | 'work' | 'transport' | 'towing' | 'property' | 'radio' | 'people';
@@ -837,6 +846,9 @@ export interface RailSpec {
   dwell: number;
   /** What a station is called on the map ("Station", "Depot"). */
   stationName: string;
+  /** The line's name on the map and in messages ("L": "L trains", "the L feeder bus"); its first
+   *  letter marks a train on the maps. */
+  line: string;
   /** A vehicle at each end of every train (locomotives), facing outward, so one always leads;
    *  `car` makes up the rest. Without it every car is `car`. */
   ends?: string;
