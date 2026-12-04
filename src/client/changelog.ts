@@ -5,6 +5,11 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 193, date: '2026-12-04', title: 'Title credit fits any screen', items: [
+    'Your name and stats on the title screen are now one block that scales with the window, from a laptop to an ultrawide.',
+    'Your first name fills the block, your last name half of it, and the stats line up underneath at the same width; short names are spaced out to fit.',
+    'It sits on the same line as the news card and stays well clear of your character.',
+  ] },
   { id: 192, date: '2026-12-04', title: 'Trees', items: [
     'The city\'s trees are maples, plane trees, tall columnar trees and pines, each a green of its own.',
     'Stand under one and you see its branches; from above, a lumpy crown with a soft shadow.',

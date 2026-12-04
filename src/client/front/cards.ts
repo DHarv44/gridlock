@@ -43,7 +43,7 @@ export function drawWho(who: HTMLElement, c: CharacterSave | null): void {
     stat('Deaths', String(c.deaths ?? 0)),
     stat('Played', playTime(c.played)), stat('Since', since),
   );
-  fitCredit(first, last, rec);
+  fitCredit(credit, first, last);
 }
 
 export function drawNews(news: HTMLElement): void {

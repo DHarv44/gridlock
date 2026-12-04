@@ -32,33 +32,46 @@
 .fr-who-stats .cash { color: #8fdc8f; }
 .fr-who-stats .hot { color: #ff8a70; }
 .fr-credit { display: none; }
-/* On the title screen the figure stands bottom right (its centre 56px + 30vh in from the right:
-   main.ts FIGURE_X; an arm held out reaches about 27vh to its side), the credit clear of it by some 60px. No card there: an opening-titles credit
-   stands to its left, straight on the city, the lines fading up one after another. The latest
-   update goes bottom left, under the menu. */
+/* The title screen is laid out from one width, the credit's (--cw), a share of the height as the
+   figure is: it stands bottom right, its centre 56px + 30vh in from the right (main.ts FIGURE_X),
+   an arm held out reaching some 25vh to its side (--fig: its silhouette, in from the right). The
+   credit stands a gap clear of that (--cr: its right edge), its foot on the latest update's line;
+   it narrows to leave the update its room, and once the update's gone (narrow windows) takes it. */
+body.fr-title {
+  --fig: calc(56px + 55vh);
+  --cr: calc(var(--fig) + 7vh);
+  --cw: clamp(240px, min(34vh, 100vw - var(--cr) - 412px), 560px);
+}
+@media (max-width: 1100px) { body.fr-title { --cw: clamp(220px, min(34vh, 100vw - var(--cr) - 112px), 560px); } }
 body.fr-title .fr-col { bottom: 300px; }
-body.fr-title .fr-who { right: calc(128px + 56vh); bottom: 64px; width: auto; padding: 0; background: none; backdrop-filter: none;
+body.fr-title .fr-who { right: var(--cr); bottom: 52px; width: var(--cw); padding: 0; background: none; backdrop-filter: none;
   clip-path: none; box-shadow: none; animation: none; }
 body.fr-title .fr-who:hover { background: none; transform: none; }
 body.fr-title .fr-who .figure, body.fr-title .fr-who-text { display: none; }
-body.fr-title .fr-credit { display: flex; flex-direction: column; align-items: flex-end; text-align: right;
+/* An opening-titles credit straight on the city, the lines fading up one after another, a faint
+   shade behind it so it reads over a lit street. Every size in it is a share of its width. */
+body.fr-title .fr-credit { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: flex-end; width: 100%; text-align: right;
   text-shadow: 0 2px 3px rgba(0,0,0,0.85), 0 6px 28px rgba(0,0,0,0.6); }
-.fr-credit b { font: clamp(84px, 15vh, 160px)/0.84 'Bebas Neue', var(--font); letter-spacing: 0.015em; color: #f6f4ee; text-transform: uppercase;
-  animation: fr-credit 1.1s 0.3s ease-out backwards; }
-/* The last name at half the first's height; the first name's size is fitted to it (creditFit.ts). */
-.fr-credit b.last { font-size: clamp(42px, 7.5vh, 80px); animation-delay: 0.6s; }
+body.fr-title .fr-credit::before { content: ''; position: absolute; inset: -16% -12%; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(4,6,9,0.42), rgba(4,6,9,0)); }
+/* The first name fills the width, the last name half of it (creditFit.ts sizes them). */
+.fr-credit b { font: calc(var(--cw, 360px) * 0.6)/0.84 'Bebas Neue', var(--font); letter-spacing: 0.015em; color: #f6f4ee; text-transform: uppercase;
+  white-space: nowrap; animation: fr-credit 1.1s 0.3s ease-out backwards; }
+.fr-credit b.last { font-size: calc(var(--cw, 360px) * 0.3); animation-delay: 0.6s; }
 /* The record under the name, the way the genre's stats pages list it: label left, value right on a
-   faint rule, two columns. */
-.fr-credit-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 22px; margin-top: 18px;
+   faint rule, two columns, as wide as the first name. */
+.fr-credit-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; box-sizing: border-box;
+  gap: calc(var(--cw, 360px) * 0.006) calc(var(--cw, 360px) * 0.06); margin-top: calc(var(--cw, 360px) * 0.05);
   animation: fr-credit 1s 1s ease-out backwards; }
-.fr-credit-stats > span { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 5px 0 4px;
-  border-bottom: 1px solid rgba(255,255,255,0.14); font: 24px/1 'Bebas Neue', var(--font); letter-spacing: 0.04em; color: #f6f4ee; white-space: nowrap; }
-.fr-credit-stats em { font: 600 11px var(--font); font-style: normal; letter-spacing: 0.26em; text-transform: uppercase; color: rgba(236,240,245,0.62); }
+.fr-credit-stats > span { display: flex; align-items: baseline; justify-content: space-between; gap: calc(var(--cw, 360px) * 0.03);
+  padding: calc(var(--cw, 360px) * 0.014) 0 calc(var(--cw, 360px) * 0.011);
+  border-bottom: 1px solid rgba(255,255,255,0.14); font: calc(var(--cw, 360px) * 0.066)/1 'Bebas Neue', var(--font); letter-spacing: 0.04em; color: #f6f4ee; white-space: nowrap; }
+.fr-credit-stats em { font: 600 calc(var(--cw, 360px) * 0.03) var(--font); font-style: normal; letter-spacing: 0.26em; text-transform: uppercase; color: rgba(236,240,245,0.62); }
 .fr-credit-stats .cash { color: #8fdc8f; }
 .fr-credit-stats .hot { color: #ff8a70; }
 body.fr-title .fr-who:hover .fr-credit b { color: #fff; }
 @keyframes fr-credit { from { opacity: 0; transform: translateY(6px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
-.fr-news { display: none; position: absolute; bottom: 52px; left: 64px; width: min(480px, calc(100vw - 52vh - 568px)); box-sizing: border-box;
+.fr-news { display: none; position: absolute; bottom: 52px; left: 64px; width: min(480px, calc(100vw - var(--cr, 0px) - var(--cw, 0px) - 112px)); box-sizing: border-box;
   flex-direction: column; gap: 8px; padding: 20px 26px 22px 24px; text-align: left; cursor: pointer;
   background: linear-gradient(100deg, rgba(10,12,16,0.86), rgba(10,12,16,0.66)); backdrop-filter: blur(14px) saturate(1.15);
   border: none; color: var(--ink); font-family: var(--font);
@@ -179,10 +192,7 @@ body.fr-building .fr-card h3 { font-size: 20px; }
   .fr-who-stats { gap: 14px; }
   body.fr-title .fr-col { bottom: 100px; }
   body.fr-title .fr-who { right: 16px; bottom: 16px; padding: 0; }
-  .fr-credit b { font-size: 56px; }
-  .fr-credit b.last { font-size: 28px; }
-  .fr-credit-stats { gap: 0 14px; margin-top: 10px; }
-  .fr-credit-stats > span { font-size: 18px; }
+  body.fr-title { --cw: min(280px, calc(100vw - 32px)); }
   .fr-error { left: 26px; bottom: 14px; }
   .fr-shade { background: linear-gradient(90deg, rgba(4,6,9,0.9), rgba(4,6,9,0.55)); }
 }
