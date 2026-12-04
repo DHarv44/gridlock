@@ -28,7 +28,11 @@ export function hubbed(geo: THREE.BufferGeometry, hubs: number[]): THREE.BufferG
 const TURN = `float wheelA = -uRoll / max(hub.y, 0.05);
   mat2 wheelR = mat2(cos(wheelA), sin(wheelA), -sin(wheelA), cos(wheelA));`;
 
-export interface WheelSpin { material: THREE.MeshStandardMaterial; roll: { value: number } }
+/** `depth`: the same turn for the sun's shadow map (the mesh's customDepthMaterial). A pass that
+ *  draws the wheels unturned puts an unturned copy over the turned one once the car has rolled:
+ *  the shadow map shadowed each tire with its own copy, and the x-ray of the car you drive showed
+ *  pale stripes round every wheel. */
+export interface WheelSpin { material: THREE.MeshStandardMaterial; depth: THREE.MeshDepthMaterial; roll: { value: number } }
 
 /** Rubber: the tires (the darkest colors on a wheel, in linear light) are matte and not metal, so
  *  their facets don't flash in bands as they turn; rims and hubcaps keep the body's sheen. */
@@ -50,7 +54,30 @@ export function wheelSpin(): WheelSpin {
     shader.fragmentShader = shader.fragmentShader.replace('#include <metalnessmap_fragment>', RUBBER);
   };
   material.customProgramCacheKey = () => 'wheel-spin';
-  return { material, roll };
+  const depth = turnedCopy(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), roll);
+  return { material, depth, roll };
+}
+
+/** Turns a material's vertices like the wheels' (positions only: for passes with no lighting). */
+function turnedCopy<M extends THREE.Material>(m: M, roll: { value: number }): M {
+  const key = m.customProgramCacheKey();
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.uRoll = roll;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec2 hub;\nuniform float uRoll;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${TURN}\ntransformed.xy = hub + wheelR * (transformed.xy - hub);`);
+  };
+  m.customProgramCacheKey = () => key + '|wheel-turn';
+  return m;
+}
+
+/** A mesh of turning wheels: drawn, shadowed and seen through things (render/xray.ts) turned alike.
+ *  `userData.turned` gives any pass that draws it with a material of its own a turned copy. */
+export function spinMesh(geo: THREE.BufferGeometry, spin: WheelSpin): THREE.Mesh {
+  const m = new THREE.Mesh(geo, spin.material);
+  m.customDepthMaterial = spin.depth;
+  m.userData.turned = <M extends THREE.Material>(base: M): M => turnedCopy(base.clone() as M, spin.roll);
+  return m;
 }
 
 /** Each frame: rolled on by its speed along its heading (m/s) for `dt` s (backwards turns them back). */

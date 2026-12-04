@@ -152,7 +152,7 @@ export class SellowApp {
 
   /** A listing in the list: name, then whose / what / where, and its price. */
   private line(l: SellowListing): string {
-    const tag = l.renting ? 'You rent it' : l.mine ? (l.ask !== undefined ? `Yours, listed · ${l.offers?.length ?? 0} offers` : l.tenant ? `Yours, let to ${l.tenant}` : 'Yours')
+    const tag = l.renting ? 'You rent it' : l.mine ? (l.ask !== undefined ? `Yours, listed · ${l.offers?.length ?? 0} offer${l.offers?.length === 1 ? '' : 's'}` : l.tenant ? `Yours, rented to ${l.tenant}` : 'Yours')
       : l.close === 'offer' ? `${l.owner ?? ''}'s` : l.close ? '' : l.rent !== undefined ? 'For rent' : 'Not for sale';
     const sub = [tag, RULES.listings.kinds[l.kind], l.district].filter(Boolean).join(' · ');
     const rentOnly = !l.mine && !l.close && l.rent !== undefined;
@@ -184,7 +184,7 @@ export class SellowApp {
       (l.ask !== undefined ? fact(l.mine ? 'Your price' : 'Asking', $(l.ask)) : fact(l.mine ? 'Worth' : 'Price', $(l.price))) +
       (l.myOffer !== undefined ? fact('Your offer', $(l.myOffer)) : '') +
       (l.renting ? fact('Your rent', `${$(l.tenantRent ?? 0)} a day`) + (l.owed ? fact('Rent owed', $(l.owed)) : '')
-        : l.tenant ? fact('Let to', `${l.tenant} · ${$(l.tenantRent ?? 0)} a day`)
+        : l.tenant ? fact('Rented to',`${l.tenant} · ${$(l.tenantRent ?? 0)} a day`)
         : l.rent !== undefined ? fact(l.mine ? 'Up for rent' : 'Rent', `${$(l.rent)} a day`) : '') +
       this.history(l) +
       (l.area ? fact('Floor', `${l.area} m²${l.rooms ? ` · ${l.rooms} room${l.rooms > 1 ? 's' : ''}` : ''}`) : '') +
