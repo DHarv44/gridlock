@@ -13,7 +13,7 @@
 // Default http://localhost:5244/?mute, 3 warm runs. A first visit opens the character builder
 // (no saved characters); that's what's measured, cold and warm alike.
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -24,20 +24,33 @@ const BROWSERS = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/P
 const exe = process.env.CHROME ?? BROWSERS.find((b) => existsSync(b));
 if (!exe) { console.log('no Chrome or Edge found (set CHROME=path)'); process.exit(1); }
 
-const PORT = 9333;
+// Port 0: Chrome picks a free port and writes it to DevToolsActivePort in its profile, so this never
+// attaches to another tool's browser.
 const profile = mkdtempSync(join(tmpdir(), 'gridlock-front-'));
-const chrome = spawn(exe, [`--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, '--headless=new', '--window-size=1280,800',
+const chrome = spawn(exe, ['--remote-debugging-port=0', `--user-data-dir=${profile}`, '--headless=new', '--window-size=1280,800',
   '--no-first-run', '--no-default-browser-check', '--mute-audio', '--autoplay-policy=no-user-gesture-required', 'about:blank'], { stdio: 'ignore' });
-const done = () => { chrome.kill(); setTimeout(() => rmSync(profile, { recursive: true, force: true }), 500); };
-process.on('exit', done);
-
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const closed = new Promise<void>((r) => chrome.once('exit', () => r()));
+/** Closes the browser, waits for it to go, deletes its profile (with retries while Windows lets go
+ *  of its files), then exits: a profile is ~30–140 MB, and they'd pile up in %TEMP%. */
+const finish = async (code: number): Promise<never> => {
+  chrome.kill();
+  await Promise.race([closed, sleep(5000)]);
+  try { rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { console.log(`could not delete ${profile}`); }
+  process.exit(code);
+};
+process.once('SIGINT', () => void finish(130));
+process.once('unhandledRejection', (e) => { console.log(e); void finish(1); });
+
 let page = '';
 for (let i = 0; i < 50 && !page; i++) {
   await sleep(200);
-  try { page = ((await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json()) as { type: string; webSocketDebuggerUrl: string }[]).find((t) => t.type === 'page')?.webSocketDebuggerUrl ?? ''; } catch { /* starting */ }
+  try {
+    const port = readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0].trim();
+    page = ((await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()) as { type: string; webSocketDebuggerUrl: string }[]).find((t) => t.type === 'page')?.webSocketDebuggerUrl ?? '';
+  } catch { /* starting */ }
 }
-if (!page) { console.log('the browser did not start'); process.exit(1); }
+if (!page) { console.log('the browser did not start'); await finish(1); }
 
 const ws = new WebSocket(page);
 await new Promise((r) => ws.addEventListener('open', r, { once: true }));
@@ -103,4 +116,4 @@ if (runs.length) {
   row('warm med', med);
 }
 ws.close();
-process.exit(0);
+await finish(0);
