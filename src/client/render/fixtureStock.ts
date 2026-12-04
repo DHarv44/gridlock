@@ -9,7 +9,7 @@ import type { ShelfGoods } from '../../shared/packs/types';
 import { Rng } from '../../shared/rng';
 import type { Interior, Prop } from '../../shared/world/interiors';
 import { WORLD } from '../../shared/world/worldSpec';
-import { type Add, frameOf, type Frame } from './fixtureFrame';
+import { type Add, frameOf, type Frame, sideToward } from './fixtureFrame';
 import { dressTop } from './fixtureTops';
 
 type Goods = ShelfGoods;
@@ -44,6 +44,14 @@ export function goodsOf(layout: Interior['layout'], i?: Interior): Goods | undef
 export function stockRoom(layout: Interior['layout'], room: Rect, props: Prop[], add: Add, i?: Interior): void {
   const bars = props.filter((p) => p.kind === 'bar');
   const own = goodsOf(layout, i);
+  // A bar with nothing behind it gets its back-bar on the wall there: bottles to the ceiling.
+  for (const b of bars) {
+    if (props.some((p) => p.kind === 'shelf' && overlaps(grow(b.rect, 2.4), p.rect))) continue;
+    const back = backBar(b, room, i);
+    if (!back) continue;
+    add(back.rect, 0, back.h, '#2a1a14');
+    shelf(back, frameOf(back, room), 'bottles', new Rng(seed(back.rect)), add);
+  }
   for (const p of props) {
     const rng = new Rng(seed(p.rect));
     if (p.kind === 'shelf') {
@@ -55,6 +63,18 @@ export function stockRoom(layout: Interior['layout'], room: Rect, props: Prop[],
     } else if (p.kind === 'rack') rack(p, frameOf(p, room), layout === 'workshop' ? 'parts' : 'pallets', rng, add);
     else dressTop(layout, room, p, props, rng, add, i);
   }
+}
+
+/** The back-bar a bar's staff turn to: against the wall on the far side from its customers, when
+ *  that wall is a step or two behind it. */
+function backBar(b: Prop, room: Rect, i?: Interior): Prop | undefined {
+  const r = b.rect, cx = i ? i.counter.x : (room.x0 + room.x1) / 2, cy = i ? i.counter.y : (room.y0 + room.y1) / 2;
+  const s = sideToward(b, cx, cy), D = 0.4;
+  const rect: Rect | undefined = s.x < 0 ? (room.x1 - r.x1 > 0.8 && room.x1 - r.x1 <= 2.6 ? { x0: room.x1 - D, x1: room.x1, y0: r.y0, y1: r.y1 } : undefined)
+    : s.x > 0 ? (r.x0 - room.x0 > 0.8 && r.x0 - room.x0 <= 2.6 ? { x0: room.x0, x1: room.x0 + D, y0: r.y0, y1: r.y1 } : undefined)
+    : s.y < 0 ? (room.y1 - r.y1 > 0.8 && room.y1 - r.y1 <= 2.6 ? { x0: r.x0, x1: r.x1, y0: room.y1 - D, y1: room.y1 } : undefined)
+    : r.y0 - room.y0 > 0.8 && r.y0 - room.y0 <= 2.6 ? { x0: r.x0, x1: r.x1, y0: room.y0, y1: room.y0 + D } : undefined;
+  return rect && { kind: 'shelf', rect, h: 1.9 };
 }
 
 /** Facings in runs of one product, a strip of price tags along each face, the uprights at its ends. */
