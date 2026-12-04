@@ -347,6 +347,22 @@ item reports before-and-after numbers measured the same way. The tester checks n
 - **Industrial wall kit in one mesh per tile** (perf agent, 2026-12-04): #325's kit parts add an
   instanced mesh per tile per kind (+245 draws at eye level). Merging them per tile would cost about 50.
   Do it after the eye-level draw distance lands, if the guard still shows a cost.
+- **Box-built low props cull at 240 m** (QA, 2026-12-04): stop signs, dumpsters and Redrock's barrels,
+  crates and troughs get the 450 m pole distance because the near test only reads model pieces
+  (breakables.ts:84). A small extra saving.
+- **Chat box Escape error** (QA, 2026-12-04, pre-existing): closing the chat with Escape throws
+  "NotFoundError: Failed to execute 'remove'" at hud/hud.ts:198 (from 205); close() runs twice, from
+  keydown and blur. Check input.isConnected before remove().
+- **Rejoining hands out the starter kit again** (tester, 2026-12-04, pre-existing; sprint 2,
+  high): equipStart (server/game/systems/players.ts:279) runs on every join, so stashing your pistol or
+  keeping one holstered and rejoining gives a new pistol or doubles the ammo. Give the kit only to new
+  profiles or to players with no sidearm.
+- **Renting polish** (tester, 2026-12-04): you can't find your own home (homeDoor falls back to a road
+  node 4–6 buildings share; a map marker or a real door per lot); the building inspector shows a
+  rented unit as "No current residents"; Move out has no confirmation; a small lobby leaves almost no
+  room to place things; the placement prompt starts lowercase; texts are stamped a day early at
+  midnight (phone.ts:184); "Midtown / Midtown" with no photo; no For-rent filter; "Projects" vs
+  "Ashgrove" for the same listing; at 800×600 the bag overflows when the box is open.
 - **Prompts clean-up** (asked 2026-12-04). Go through every prompt and instruction a player reads:
   interaction prompts ("E Talk · Name", "Help · Unit 404"), HUD hints, phone and menu text, tutorial
   and mission texts, and changelog entries. For each one, decide whether it's needed at all (no
