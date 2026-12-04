@@ -1,6 +1,6 @@
 // The front end's first screen (docs/FRONTEND.md): Continue (when the character has a game to go
 // back to), Games, Multiplayer, Characters, What's new. Until there's a character, only Characters.
-import { CHANGELOG } from '../../changelog';
+import { NEWS } from '../../changelog';
 import { card, type Front } from '../context';
 import { Stage } from '../builder/stage';
 import type { Screen } from '../menu';
@@ -70,9 +70,9 @@ export function mainScreen(f: Front): Screen {
           detail: () => card('Settings', ['Volume, graphics quality, and your keys and controller buttons.', 'The pause menu in a game changes the same settings.']),
         },
         {
-          label: 'What\'s new', sub: fresh ? `${fresh} new update${fresh === 1 ? '' : 's'}` : CHANGELOG[0]?.title ?? '',
+          label: 'What\'s new', sub: fresh ? `${fresh} new update${fresh === 1 ? '' : 's'}` : NEWS[0]?.title ?? '',
           act: () => f.menu.push(whatsNewScreen()),
-          detail: () => card('What\'s new', CHANGELOG.slice(0, 3).map((e) => `${e.title} · ${e.date}`)),
+          detail: () => card('What\'s new', NEWS.slice(0, 3).map((e) => `${e.title} · ${e.pinned ? 'pinned' : e.date}`)),
         },
       ];
     },

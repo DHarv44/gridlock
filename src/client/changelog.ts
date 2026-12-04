@@ -1,16 +1,22 @@
 // What changed, newest first: the front end lists every update; What's new badges the ones not yet seen after an
 // update reloads the game (front/screens/whatsNew.ts). Every push that changes the game adds one entry at
 // the top, with the next id: a short title and a few plain lines a player would care about.
-export interface ChangeEntry { id: number; date: string; title: string; items: string[] }
+// `pinned`: kept at the top of What's new and on the front page's news, however many come after it.
+export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 146, date: '2026-12-04', title: 'First-person controls, life-size people', items: [
-    'In first person (\\) the mouse is your head: move it to look round, W and S walk the way you\'re looking, A and D step sideways, the left button fires. Esc lets the mouse go; click to take it back.',
-    'On a controller in first person, the left stick walks and sidesteps, the right stick turns you.',
-    'People are drawn life size, true to the cars, doors and furniture round them, instead of half as big again.',
+  { id: 147, date: '2026-12-04', title: 'First person stays on top', items: [
+    'The first-person view is pinned to the top of What\'s new and the front page, so it\'s easy to find.',
   ] },
-  { id: 145, date: '2026-12-04', title: 'First-person view (try it)', items: [
-    'Press \\ to see the city out of your own eyes, walking or driving, facing the way you face. \\ again goes back to the view from above.',
+  { id: 146, date: '2026-12-04', title: 'Life-size people', items: [
+    'People are drawn life size, true to the cars, doors and furniture round them, instead of half as big again.',
+    'First person gets proper controls: the mouse is your head, W and S walk the way you look, A and D sidestep.',
+  ] },
+  { id: 145, date: '2026-12-04', title: 'First-person view (try it)', pinned: true, items: [
+    'Press \\ to see the city out of your own eyes. \\ again goes back to the view from above.',
+    'The mouse is your head: move it to look round. W and S walk the way you\'re looking, A and D step sideways, the left button fires.',
+    'Esc lets the mouse go; click the game to take it back.',
+    'On a controller, the left stick walks and sidesteps, the right stick turns you.',
     'It\'s in Controls under General, to put on another key.',
   ] },
   { id: 144, date: '2026-12-04', title: 'Look around from your seat', items: [
@@ -744,3 +750,6 @@ export const CHANGELOG: ChangeEntry[] = [
     'Duct tape patches a car up to 40%, a toolkit to 75%. Neither fixes tyres or bodywork.',
   ] },
 ];
+
+/** The updates as What's new and the front page show them: pinned ones first, then newest first. */
+export const NEWS: ChangeEntry[] = [...CHANGELOG.filter((e) => e.pinned), ...CHANGELOG.filter((e) => !e.pinned)];
