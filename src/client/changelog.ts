@@ -5,6 +5,10 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 163, date: '2026-12-04', title: 'Something on the walls', items: [
+    'In first person and the chase view, rooms have things on their walls: a lit menu board behind the diner counter, a mirror over the bottles behind the bar, and blue aisle signs hanging over shop shelves.',
+    'Diners hang old photos and posters, and bars neon signs and TVs. The hospital has notice boards and direction signs, warehouses have safety signs, and homes and offices have pictures and a clock.',
+  ] },
   { id: 162, date: '2026-12-04', title: 'Look out through the glass', items: [
     'From the driver\'s seat you look out through tinted windows, framed by the pillars, with the roof lining over your head.',
     'Turn your head and the side windows show the street, your mirror and your bonnet. From outside, other cars\' glass stays dark.',
