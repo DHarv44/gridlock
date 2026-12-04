@@ -5,6 +5,9 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 160, date: '2026-12-04', title: 'Buildings stay standing as you walk up', items: [
+    'In first person and the chase view, a shop or bar no longer vanishes down to its floor plan as you walk up to the door. The building stays standing until you step inside.',
+  ] },
   { id: 159, date: '2026-12-04', title: 'Click the stick to run', items: [
     'On a controller, sprint is now on the left stick click: click it and you run until you let the stick go, or click again.',
     'The view (from above, first person, chase) moves to the right stick click.',
