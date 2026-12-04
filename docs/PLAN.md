@@ -391,7 +391,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 - **Own the zoo** (asked 2026-12-04; after the parks and zoo design pass; in progress: the design
   and its four slices in [ZOO.md](ZOO.md), slice 1 done, slice 2 half done: the pens run from
   the office, but how they look in the world waits on the ranch work; slice 3 done: staff, wages,
-  sickness, escapes and the till held up; slice 4, visitors and stands, to come). The zoo is a property you
+  sickness, escapes and the till held up, the staff census residents on shifts; slice 4,
+  visitors and stands, to come). The zoo is a property you
   can buy, like the bars and the casino. Its owner runs it as a light zoo-management game, in the
   genre of the zoo tycoon games but our own design and look, with no copied names, art or rules:
   - **The office.** A screen in the zoo office (the bar games' box) shows the grounds as a plan:
@@ -408,6 +409,10 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     animals and stands appear in the world for every player.
   Nouns (species, habitats, stands, prices) in the pack; the verbs (happiness, visitors, escapes) in
   the engine, so another universe could own a wildlife park or a circus menagerie.
+  - **Vet's offices** (asked 2026-12-04; to come, after the zoo's staff fix). One or more per city,
+    placed by lotgen/buildingUse: a pack building with an interior and a front desk. A vet, a vet
+    nurse and a receptionist work it on shifts, census residents, and a firm you can buy owns it.
+    The zoo's vet is a census vet too (the `vet` profession).
 - **Weapon components and a gunsmith screen** (asked 2026-12-04; in progress: slice 1, parts as
   items with their numbers, done; slice 2, the workbench and gunsmith screen, done). Guns are built from parts you can
   swap, worked on in a full-screen weapon-modification view in the genre of the big military
