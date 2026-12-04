@@ -5,6 +5,12 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
+  { id: 285, date: '2026-12-04', title: 'Herring Quay: the fish market and the gulls', items: [
+    'Fishmongers\' stalls stand under the fish market\'s canopy, the catch laid out on ice with a hanging scale at the end.',
+    'From four in the morning the keepers are at their stalls. Until eight, buyers crowd round them and park their vans on the wharf across the road. The keepers pack up early in the afternoon.',
+    'Gulls wheel over the harbour and perch on the pot stacks, the bollards, the rooftops and the light. Walk up to one and it takes off.',
+    'Herring Quay is finished: the fishing itself comes later.',
+  ] },
   { id: 284, date: '2026-12-04', title: 'Map pins, tidied', items: [
     'The cannery\'s pin is a tin can you can tell at a glance, and the map\'s legend counts your homes and firms.',
   ] },

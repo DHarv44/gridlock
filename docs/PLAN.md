@@ -548,7 +548,10 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
     the server's own rules shown on joining.
   Nouns (jobs, ranks, licences, fines, laws) in the pack; the verbs (roles, downed state, arrests,
   courts, economy) in the engine, so a Redrock Life server has a marshal, a judge and a doctor.
-- **The fishing district** (asked 2026-12-04; before the fishing game below). A working waterfront
+- **The fishing district** (asked 2026-12-04; before the fishing game below) (done: Herring Quay;
+  world/harbour.ts, harbourLots.ts, fishMarket.ts; art/harbour.py, fishing.py, workboat.py, gull.py;
+  render/harbourView.ts, harbourPremises.ts, gulls.ts; server systems/moorings.ts, fishMarket.ts;
+  `npx tsx scripts/harbour.ts`, `scripts/boats.ts`). A working waterfront
   district on the coast: fishing piers and wooden wharves on piles, a breakwater with a light at its
   end, slipways and a boatyard with hulls up on stands, a fish market hall (stalls, ice, scales,
   buyers at dawn), a cannery and cold store, chandlers and bait-and-tackle shops, a harbourmaster's
