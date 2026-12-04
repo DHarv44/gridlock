@@ -7,6 +7,8 @@
 // With a url, it uses that server instead. The server must allow the `tp` cheat.
 // Exit code 1 if a count is over its limit. Limits are today's counts plus a margin; targets are
 // the budgets. When a fix lands, lower its limits in the same change.
+// For a before/after: GUARD_SPOT="x y" (or a place's name) measures there instead, unchecked;
+// GUARD_FRAMES=120 times more frames (default 10).
 import { type ChildProcess, spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -24,6 +26,7 @@ const BUDGET: Record<string, Record<'calls' | 'trisK' | 'objectsK', [number, num
 const args = process.argv.slice(2);
 const given = args.find((a) => a.startsWith('http'));
 const PORT = Number(process.env.GUARD_PORT ?? 5254);
+const SPOT = process.env.GUARD_SPOT ?? 'Crown Center', FRAMES = Number(process.env.GUARD_FRAMES ?? 10);
 const base = given ?? `http://localhost:${PORT}`;
 const started = performance.now();
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -117,7 +120,7 @@ const MEASURE = `(async () => {
   info.autoReset = false;
   const step = async (n) => { for (let i = 0; i < n; i++) { await wait(16); g.frame(performance.now()); } };
   g.conn.send({ t: 'console', line: 'cheat god' });
-  g.conn.send({ t: 'console', line: 'cheat tp Crown Center' });
+  g.conn.send({ t: 'console', line: ${JSON.stringify(`cheat tp ${SPOT}`)} });
   await step(90);
   const out = {};
   for (const v of ['top', 'chase', 'first']) {
@@ -126,7 +129,7 @@ const MEASURE = `(async () => {
     g.input.fpYaw = 0; g.input.fpPitch = 0;
     await step(30);
     const calls = [], tris = [], ms = [];
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < ${FRAMES}; i++) {
       await wait(16);
       info.reset();
       const s = performance.now();
@@ -138,23 +141,26 @@ const MEASURE = `(async () => {
     g.stage.scene.traverse(() => objects++);
     const med = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
     const at = g.ownState(1);
-    out[v] = { calls: med(calls), trisK: Math.round(med(tris) / 1000), objectsK: +(objects / 1000).toFixed(1), ms: +med(ms).toFixed(1), at: [Math.round(at.x), Math.round(at.y)] };
+    const mean = ms.reduce((a, b) => a + b, 0) / ms.length;
+    out[v] = { calls: med(calls), trisK: Math.round(med(tris) / 1000), objectsK: +(objects / 1000).toFixed(1), ms: +med(ms).toFixed(1), meanMs: +mean.toFixed(1), at: [Math.round(at.x), Math.round(at.y)] };
   }
   return out;
 })()`;
-interface View { calls: number; trisK: number; objectsK: number; ms: number; at: number[] }
+interface View { calls: number; trisK: number; objectsK: number; ms: number; meanMs: number; at: number[] }
 const res = await evaluate(MEASURE) as Record<string, View> | { error: string };
 if ('error' in res) { console.log(`FAIL ${res.error}`); await exit(1); }
 
 let failed = 0;
-console.log(`client draw guard: ${base}, Crown Center at noon, 1024×768, quality high, ${((performance.now() - started) / 1000).toFixed(0)} s`);
+const checked = SPOT === 'Crown Center';
+console.log(`client draw guard: ${base}, ${SPOT} at noon${checked ? '' : ' (not checked)'}, 1024×768, quality high, ${FRAMES} frames, ${((performance.now() - started) / 1000).toFixed(0)} s`);
 for (const [view, r] of Object.entries(res as Record<string, View>)) {
   const parts = (['calls', 'trisK', 'objectsK'] as const).map((k) => {
     const v = r[k], [limit, target] = BUDGET[view][k];
+    if (!checked) return `${k} ${v}`;
     if (v > limit) failed++;
     return `${v > limit ? 'FAIL ' : ''}${k} ${v} (limit ${limit}, target ${target}${v > target && v <= limit ? ', over target' : ''})`;
   });
-  console.log(`${view.padEnd(6)} ${parts.join('; ')}; frame ${r.ms} ms (not checked) at ${r.at.join(',')}`);
+  console.log(`${view.padEnd(6)} ${parts.join('; ')}; frame ${r.ms} ms median, ${r.meanMs} mean (not checked) at ${r.at.join(',')}`);
 }
 console.log(failed ? `${failed} over the limit` : 'all within limits');
 await exit(failed ? 1 : 0);
