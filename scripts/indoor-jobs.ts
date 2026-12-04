@@ -106,7 +106,9 @@ if (ladder && roofDoor) {
   check(!st.watch!.radioAt, 'the lookout never saw you come in over the roof');
   p.body.x = ladder.top.x; p.body.y = ladder.top.y; p.body.alt = ladder.h;
   walk(ladder.out.x, ladder.out.y, 6);
-  check(me().body.alt < 0.5 && floorOf(me().body.x) === 0 && Math.hypot(me().body.x - ladder.foot.x, me().body.y - ladder.foot.y) < 3, 'down the ladder to the street');
+  const down = me().body.alt < 0.5 && floorOf(me().body.x) === 0 && Math.hypot(me().body.x - ladder.foot.x, me().body.y - ladder.foot.y) < 3;
+  check(down, 'down the ladder to the street');
+  if (!down) console.log('   me', me().body.x.toFixed(1), me().body.y.toFixed(1), 'alt', me().body.alt.toFixed(2), 'top', ladder.top.x.toFixed(1), ladder.top.y.toFixed(1), 'h', ladder.h, 'dead', me().dead, 'vehicle', me().vehicle);
 }
 console.log(`(${ladders(w).length} fire escapes in the city)`);
 room.missions.drop(pl);

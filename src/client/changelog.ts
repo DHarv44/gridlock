@@ -5,9 +5,15 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 265, date: '2026-12-04', title: 'Neon FM', items: [
+  { id: 266, date: '2026-12-04', title: 'Neon FM', items: [
     'The club station on 106.1 has a new name: Neon FM. Same songs.',
     'The game\'s music now has its own licence, CC BY-NC 4.0: free to share and remix with credit, not for commercial use. The code stays MIT.',
+  ] },
+  { id: 265, date: '2026-12-04', title: 'Sit-Down', items: [
+    'A new payphone job: a rival gang wants to talk. Their man waits in an office upstairs, with two of his crew on the floor and a doorman in the lobby, and they\'ve agreed not to shoot first.',
+    'Come in the front door: the doorman sends you up. Keep your gun away and you\'re heard out.',
+    'Draw a gun and they tell you once to put it away. Turn up on the floor any other way, or hurt one of them, and the meeting\'s off and they come for you.',
+    'House Call: the man you\'re after is never boxed in somewhere you can\'t reach, he no longer gets stuck making his run, and the lobby lookout doesn\'t spot you up on the roof.',
   ] },
   { id: 264, date: '2026-12-04', title: 'Arcade attendants', items: [
     'Every arcade\'s change counter is staffed by an arcade attendant in the staff shirt. They\'re people from town who work the day or the evening shift and walk to work and home again.',

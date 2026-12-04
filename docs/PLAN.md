@@ -314,8 +314,8 @@ nouns (packs hold the items, the engine the verbs), a protocol message, the HUD 
 - **Indoor and upstairs missions (in progress).** Jobs that send you into buildings and up the
   stairs: a hit on someone on an upper floor, a meeting, a pickup. Done: the upstairs hit (House
   Call: a lobby lookout who radios up, guards, a mark who runs for the street); the back way in
-  (fire escapes up to the roof door, world/fireEscapes.ts). Still to come: the meeting, the pickup
-  from a flat.
+  (fire escapes up to the roof door, world/fireEscapes.ts); the meeting (Sit-Down: the rival's man
+  in an upstairs office under a truce, missions/sitDown.ts). Still to come: the pickup from a flat.
 - (done) **Easter egg: a bum attacked by a panther** (asked 2026-12-02; after the zoo, which brings the
   animals). One of the city's bums gets jumped by a panther: it comes out of nowhere, pounces and
   mauls him. Rare enough to be a surprise when a player sees it. Built: the black panther (art/
