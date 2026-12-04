@@ -164,4 +164,10 @@ export const PEDS: PedArchetype[] = [
   // Ranch hands (places.ts `ranch`): work shirts, jeans, a straw or felt hat.
   { ...base, id: 'ranch_hand', name: 'Ranch hand', behaviour: 'civilian', faction: 'civ', courage: 0.5, hp: 120, cash: [20, 120],
     look: { skin: SKIN, top: ['#8a3a2a', '#5c7fa3', '#6b6450', '#a8a08a', '#3e5a7a'], bottom: ['#2c3e57', '#34465e'], hat: ['#c9b48a', '#6b5a45', '#3a3024'], hatChance: 0.9, build: 1.05 } },
+  // The county jail (jailPlan.ts): its officers, and the prisoners always in its cells.
+  { ...base, id: 'corrections', name: 'Corrections Officer', behaviour: 'guard', faction: 'police', courage: 0.9, accuracy: 0.35, hp: 110, armor: 30, cash: [20, 80], atPost: 'On duty',
+    loadout: [{ weapon: 'pistol', chance: 1, ammo: 30 }],
+    look: { skin: SKIN, top: ['#5c6b5a'], bottom: ['#2a2e35'], hat: ['#2a2e35'], hatChance: 0.3, build: 1.08 } },
+  { ...base, id: 'inmate', name: 'Inmate', behaviour: 'guard', faction: 'civ', courage: 0.4, hp: 100, cash: [0, 5], atPost: 'Doing time',
+    look: { skin: SKIN, top: ['#d9661b'], bottom: ['#d9661b'] } },
 ];

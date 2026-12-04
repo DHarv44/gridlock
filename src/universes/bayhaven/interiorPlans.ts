@@ -1,4 +1,5 @@
 import type { InteriorLayout, InteriorPlan } from '../../shared/packs/types';
+import { JAIL_PLAN } from './jailPlan';
 import { STRIP_CLUBS } from './stripClubs';
 
 // Hand-made ground floors (shared/world/interiors.ts places them behind the street door). Metres:
@@ -48,17 +49,18 @@ export const INTERIOR_PLANS: Partial<Record<InteriorLayout, InteriorPlan>> = {
     clerk: [4.3, 16.6],
     guards: [{ at: [12, 2.0], arch: 'guard' }, { at: [20, 15.5], arch: 'guard' }],
   },
-  // Police precinct: a waiting area, the front desk with the desk sergeant, three barred cells along
-  // the back, and an office.
+  // Police precinct: a waiting area, the front desk with the desk sergeant, three locked barred cells
+  // along the back (a town without a jail keeps its prisoners in them: Redrock's sheriff), and an office.
   precinct: {
     w: 18, d: 10.5,
     walls: [
-      // Cell bars along d 7.2 (a gap into each cell), and the walls between cells.
-      { r: [0.3, 1.2, 7.1, 7.3], h: 2.6 }, { r: [2.1, 4.4, 7.1, 7.3], h: 2.6 }, { r: [5.3, 7.6, 7.1, 7.3], h: 2.6 }, { r: [8.5, 10.0, 7.1, 7.3], h: 2.6 },
-      { r: [3.4, 3.6, 7.3, 10.2], h: 2.6 }, { r: [6.6, 6.8, 7.3, 10.2], h: 2.6 }, { r: [9.8, 10.0, 7.3, 10.2], h: 2.6 },
+      // The walls beside and between the cells.
+      { r: [0, 0.3, 7.1, 10.5], h: 2.6 },
+      { r: [3.4, 3.6, 7.3, 10.2], h: 2.6 }, { r: [6.6, 6.8, 7.3, 10.2], h: 2.6 }, { r: [9.8, 10.0, 7.1, 10.2], h: 2.6 },
       { r: [10.0, 11.2, 7.1, 7.3], h: 2.8 }, { r: [12.4, 17.7, 7.1, 7.3], h: 2.8 },  // office wall, door at 11.2-12.4
     ],
     props: [
+      { r: [0.3, 9.8, 7.12, 7.28], h: 2.6, kind: 'bars' },   // the cells' fronts, locked
       { r: [5.0, 13.0, 4.5, 5.3], h: 1.1, kind: 'counter' },
       { r: [0.6, 1.1, 1.4, 4.4], h: 0.5, kind: 'bench' }, { r: [16.9, 17.4, 1.4, 4.4], h: 0.5, kind: 'bench' },
       { r: [0.6, 2.6, 9.4, 9.9], h: 0.45, kind: 'bench' }, { r: [3.9, 5.9, 9.4, 9.9], h: 0.45, kind: 'bench' }, { r: [7.1, 9.1, 9.4, 9.9], h: 0.45, kind: 'bench' },
@@ -67,6 +69,8 @@ export const INTERIOR_PLANS: Partial<Record<InteriorLayout, InteriorPlan>> = {
     counter: [9, 3.7],
     clerk: [9, 6.2],
     clerkArch: 'cop',
+    cells: [[0.3, 3.4, 7.3, 10.2], [3.6, 6.6, 7.3, 10.2], [6.8, 9.8, 7.3, 10.2]],
   },
+  jail: JAIL_PLAN,
   ...STRIP_CLUBS,
 };

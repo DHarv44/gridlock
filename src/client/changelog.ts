@@ -5,11 +5,16 @@
 export interface ChangeEntry { id: number; date: string; title: string; items: string[]; pinned?: boolean }
 
 export const CHANGELOG: ChangeEntry[] = [
-  { id: 253, date: '2026-12-04', title: 'Horse country', items: [
+  { id: 254, date: '2026-12-04', title: 'Horse country', items: [
     'Two horse ranches out on the edge of town: a farmhouse, a big red barn with a tack room and hay loft, a hay shed, two round pens, a riding arena with jumps, and paddocks fenced in post-and-rail with horses grazing in them. Ranch hands work the yard.',
     'Six breeds: quarter horses, paint horses, thoroughbreds, Arabians, Clydesdales and mustangs, in bay, chestnut, black, grey, white, palomino, buckskin and roan, with white blazes, socks and a Clydesdale\'s feathered feet.',
     'Buy a horse at the barn door. It\'s yours for good, waits saddled in the yard, and comes to your whistle.',
     'Take one out of a paddock and you ride it bareback, and it stays wherever you leave it.',
+  ] },
+  { id: 253, date: '2026-12-04', title: 'The county jail', items: [
+    'Bayhaven County Jail has opened. Walk in past the guard post and the sally port to the cell block: five locked cells with a bunk each, and the exercise yard behind its fence.',
+    'Two prisoners are always in, and corrections officers keep watch on the corridor and the yard.',
+    'Cell bars look like bars now, in the jail and in the police precincts, where the cells are kept locked.',
   ] },
   { id: 252, date: '2026-12-04', title: 'The gunsmith\'s workbench', items: [
     'Every gun shop has a workbench along one wall. Walk up to it and press E to work on your guns.',
